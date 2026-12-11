@@ -1,4 +1,4 @@
-/* Sea of Thieves — procedural world: 8320x8320, real 26x26 chart grid, 93 islands */
+/* Keg Lords — procedural world: 8320x8320, real 26x26 chart grid, 93 islands */
 (function () {
   'use strict';
 

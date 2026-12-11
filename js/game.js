@@ -1,8 +1,8 @@
-/* Ancient Isles — game loop, sailing, digging, trading, input, saves */
+/* Keg Lords — game loop, sailing, digging, trading, input, saves */
 (function () {
   'use strict';
 
-  var W = 480, H = 320, SAVE_KEY = 'seaoftheives.save.v2';
+  var W = 480, H = 320, SAVE_KEY = 'keg_lords.save.v2';
   var canvas, ctx;
   var VALUE = [150, 350, 750, 1500];
   var REP = [30, 60, 120, 240];
@@ -26,6 +26,14 @@
     atmoW: [0.25, 0.25, 0.25, 0.25], weather: [], burnCd: 0, geyserCd: 0, burnFlash: 0, lastSafe: null,
     stepAcc: 0, wakeAcc: 0, saveTimer: 0, bobTime: 0
   };
+  /* G.gold / G.hoard used to be caches that went stale; they are now live views of the Crew wallets */
+  ['gold', 'hoard'].forEach(function (k) {
+    Object.defineProperty(G, k, {
+      enumerable: true, configurable: true,
+      get: function () { return window.Crew ? (k === 'gold' ? Crew.personal() : Crew.hoard()) : 0; },
+      set: function () { /* wallets only change through Crew */ }
+    });
+  });
   var ATMO_TINT = [
     [255, 250, 220, 0.06], [180, 235, 190, 0.08],
     [25, 35, 48, 0.28], [65, 22, 12, 0.26]
@@ -126,6 +134,7 @@
       localStorage.setItem(SAVE_KEY, JSON.stringify(data));
       if (window.Crew) Crew.save();
       G.hasSave = true;
+      if (window.Account) Account.touch();
     } catch (e) { }
   }
 
@@ -135,8 +144,6 @@
       if (!raw) return false;
       var d = JSON.parse(raw);
       if (!d || d.v !== 2) return false;
-      G.gold = window.Crew ? Crew.personal() : (d.gold || 0);
-      G.hoard = window.Crew ? Crew.hoard() : 0;
       G.rep = d.rep || 0;
       G.upgrades = d.upgrades || G.upgrades;
       G.upgrades.hull = G.upgrades.hull || 0;
@@ -170,10 +177,17 @@
     } catch (e) { return false; }
   }
 
+  /* New Voyage resets the local RUN only (sloop, maps, cargo, voyage). Crew Hoard, tavern tier,
+     cosmetics and the shared logbook belong to the crew / account and are never wiped here.
+     A pirate bound to an account also keeps the synced wallet (gold, ship upgrades, faction XP). */
   function newGame() {
-    G.gold = 0; G.hoard = 0; G.rep = 0;
-    G.upgrades = { speed: 0, turn: 0, shovel: 0, spy: false, livery: 0, hull: 0, cannon: 0, cutlass: 0 };
-    if (window.Crew) { Crew.S.personal = 0; Crew.S.voyage = null; Crew.save(); }
+    var bound = !!(window.Cloud && Cloud.signedIn());
+    if (!bound) {
+      G.rep = 0;
+      G.upgrades = { speed: 0, turn: 0, shovel: 0, spy: false, livery: 0, hull: 0, cannon: 0, cutlass: 0 };
+      if (window.Crew) Crew.S.personal = 0;
+    }
+    if (window.Crew) { Crew.S.voyage = null; Crew.S.boarding = null; Crew.save(); }
     G.maps = []; G.mapTab = 0; G.carry = null; G.groundChest = null;
     G.usedBottles = {}; G.gifts = {}; G.vaults = {}; G.home = false; G.purse = false; G.spyView = false;
     G.sloop.chests = []; G.sloop.sail = 0; G.sloop.speed = 0;
@@ -183,7 +197,7 @@
     G.player.x = wk.x; G.player.y = wk.y;
     G.mode = 'sail';
     G.cam.x = G.sloop.x; G.cam.y = G.sloop.y; G.camLock = null;
-    Art.bakeSloop(0);
+    Art.bakeSloop(G.upgrades.livery || 0, window.Cosmetics ? Cosmetics.shipSpec() : null);
     var m1 = randomMap();
     if (m1) G.maps.push(m1);
     var m2 = randomMap();
@@ -279,7 +293,18 @@
       handleTap(vx, vy);
     });
     canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-    document.addEventListener('visibilitychange', function () { if (document.hidden) save(); });
+    /* iOS suspends WebAudio when Safari is backgrounded: park the scheduler, then wake the
+       context and rebuild it when the player comes back (no tap needed). */
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        save();
+        try { Chiptune.pause(); } catch (e) { }
+      } else if (audioReady) {
+        try { Chiptune.resume(); } catch (e) { }
+      }
+    });
+    window.addEventListener('pageshow', function (e) { if (e.persisted && audioReady) { try { Chiptune.resume(); } catch (er) { } } });
+    window.addEventListener('pagehide', function () { save(); });
   }
 
   function ensureAudio() {
@@ -306,7 +331,8 @@
       var ht = hotspotAt(G.hotspots, vx, vy);
       if (!ht) return;
       Chiptune.sfx('ui');
-      if (ht.act === 'new') newGame();
+      if (ht.act === 'account') { if (window.Account) Account.open(); }
+      else if (ht.act === 'new') newGame();
       else if (ht.act === 'continue') { if (load()) { G.state = 'play'; addToast('WELCOME BACK, CAPTAIN', 'gold'); } else newGame(); }
       return;
     }
@@ -328,6 +354,8 @@
       }
       case 'buy': buyItem(h.id); break;
       case 'equip': equipItem(h.id); break;
+      case 'account': if (window.Account) Account.open(); break;
+      case 'worldcycle': Crew.cycleWorld(); Chiptune.sfx('ui'); break;
       case 'tier': tavernTier(); break;
       case 'kit': tavernKit(h.id); break;
       case 'donate': donate(h.index); break;
@@ -679,8 +707,6 @@
     var out = Crew.turnIn(base, tier, REP[tier]);
     G.rep += out.rep;
     G.carry = null;
-    G.gold = Crew.personal();
-    G.hoard = Crew.hoard();
     G.tally = {
       base: out.base, total: out.total, personal: out.personal, hoard: out.hoard,
       rep: out.rep, coOpPct: out.coOpPct, ashen: ashen, tier: tier,
@@ -698,7 +724,6 @@
     var res = Cosmetics.buy(id);
     if (res.ok) { Chiptune.sfx('buy'); addToast(res.msg, 'gold'); }
     else { Chiptune.sfx('error'); addToast(res.msg, 'grey'); }
-    G.gold = Crew.personal();
   }
   function equipItem(id) {
     var it = Cosmetics.find(id);
@@ -739,8 +764,6 @@
     Crew.logLine('DONATED ' + n + 'g TO THE CREW HOARD.');
     Chiptune.sfx('coin');
     addToast('+' + n + ' TO THE CREW HOARD', 'gold');
-    G.gold = Crew.personal();
-    G.hoard = Crew.hoard();
   }
 
   function signVoyage() {
@@ -847,8 +870,6 @@
   /* ---------------- update ---------------- */
   function update(dt) {
     G.time += dt;
-    G.gold = window.Crew ? Crew.personal() : G.gold;
-    G.hoard = window.Crew ? Crew.hoard() : (G.hoard || 0);
     G.sosBlink += dt;
     G.voyageTick += dt;
     if (G.voyageTick > 0.5) {
@@ -1052,8 +1073,8 @@
         (Math.random() * 40 - 20), -20 - Math.random() * 50,
         i % 3 ? '#e85d04' : '#ffba08', 2, 0.7, -60);
     }
-    var lost = Math.min(10, G.gold);
-    if (lost > 0) G.gold -= lost;
+    var lost = Math.min(10, Crew.personal());
+    if (lost > 0) Crew.spendPersonal(lost);      /* persisted wallet, so a refresh cannot undo the loss */
     var safe = G.lastSafe;
     if (safe) { G.player.x = safe.x; G.player.y = safe.y; }
     else G.player.y = Math.max(10, G.player.y - 18);
@@ -1606,13 +1627,20 @@
   }
 
   /* ---------------- boot ---------------- */
+  /* Integer scale only: every art pixel maps to a whole number of device pixels, so GBA pixels stay
+     crisp (no half-pixel shimmer on iPads and desktops). Below 1x the game letterboxes via CSS. */
   function resize() {
     var vw = window.innerWidth, vh = window.innerHeight;
-    var scale = Math.min(vw / W, vh / H);
-    if (scale > 1.9) scale = Math.floor(scale * 2) / 2;
-    scale = Math.max(0.6, scale);
-    canvas.style.width = Math.floor(W * scale) + 'px';
-    canvas.style.height = Math.floor(H * scale) + 'px';
+    var fit = Math.min(vw / W, vh / H);
+    if (fit >= 1) {
+      var k = Math.max(1, Math.floor(fit));
+      canvas.style.width = (W * k) + 'px';
+      canvas.style.height = (H * k) + 'px';
+    } else {
+      /* a viewport smaller than 480x320 CSS px (small phones in portrait): shrink to fit, keep aspect */
+      canvas.style.width = Math.floor(W * fit) + 'px';
+      canvas.style.height = Math.floor(H * fit) + 'px';
+    }
   }
 
   function loop(ts) {
@@ -1638,6 +1666,7 @@
     if (G.hasSave) load();
 
     bindInput();
+    if (window.Crew) Crew.onToast(addToast);
     document.getElementById('btnSpy').classList.toggle('hidden', !G.upgrades.spy);
     document.getElementById('musicLabel').textContent = G.music ? 'MUSIC' : 'MUTED';
 
@@ -1667,6 +1696,20 @@
     stageComplete: stageComplete, openBattle: openBattle, openDeck: openDeck,
     signVoyage: signVoyage, buyItem: buyItem, equipItem: equipItem,
     donate: donate, equipItemById: equipItem, openStage: openStage,
+    toast: addToast,
+    /* the cloud profile just replaced keg_lords.save.v2 / the wallet: re-read it live */
+    reloadFromStorage: function (wallet) {
+      if (load()) {
+        if (wallet && wallet.shipUpgrades) G.upgrades = wallet.shipUpgrades;
+        if (wallet && wallet.factionXp && typeof wallet.factionXp.rep === 'number') G.rep = wallet.factionXp.rep;
+        document.getElementById('btnSpy').classList.toggle('hidden', !G.upgrades.spy);
+      } else if (wallet) {
+        if (wallet.shipUpgrades) G.upgrades = wallet.shipUpgrades;
+        if (wallet.factionXp && typeof wallet.factionXp.rep === 'number') G.rep = wallet.factionXp.rep;
+      }
+      G.hasSave = !!localStorage.getItem(SAVE_KEY);
+      if (window.Cosmetics) { try { Art.bakeSloop(G.upgrades.livery || 0, Cosmetics.shipSpec()); } catch (e) { } }
+    },
     get state() { return G.state; },
     g: G
   };

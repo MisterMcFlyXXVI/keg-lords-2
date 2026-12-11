@@ -1,10 +1,9 @@
-# HANDOFF — Sea of Thieves (GBA pixel PWA)
+# HANDOFF — Keg Lords (GBA pixel PWA)
 
-**Repo:** `MisterMcFlyXXVI/keg-lords-2` · branch `main` (work branch `freebuff/08c1090f1aeee01be140bd8f`)
-**Last visual pass:** full GBA pixel overhaul (new `js/px.js` engine, behind-the-helm deck, rebuilt battles, parchment UI, 32×40 pirate).
-**State of the tree:** nothing committed since `8a8e2ec Create Blank.txt`; every file below is untracked working-tree content.
+**Repo:** `MisterMcFlyXXVI/keg-lords-2`
+**Latest pass:** rebrand to Keg Lords, Supabase Auth + account binding, multi-world crews with invite codes, and the sync/payout/mobile fixes from the old audit (section 6 lists what changed; sections 2 and 4 are rewritten to match).
 
-Read section 2 before touching anything. The save format and the crew economy are the parts that break players' progress.
+Read section 2 before touching anything. The save format, the crew economy and the SQL functions are the parts that break players' progress.
 
 ---
 
@@ -28,13 +27,14 @@ Zero build step, zero bundler, zero `package.json`. Plain ES5 script tags in a f
 | `js/crew.js` | 611 | **Persistence core**: personal gold / crew hoard, voyages, SOS, first mates, tavern tiers, Supabase REST transport + 1.5 s poll. |
 | `js/cosmetics.js` | 232 | Shop stock, palettes, ownership/equip, ship spec, pirate sprite variants. |
 | `js/audio.js` | 287 | Procedural chiptune music + SFX on WebAudio (`window.Chiptune`). |
-| `js/supabase-config.js` | 7 | `window.SOFS_SUPABASE = { url, key }`. Placeholders ⇒ offline mode. |
-| `sw.js` | 61 | Cache-first service worker, `CACHE = 'sea-of-thieves-v9'`, 15 assets. |
+| `js/cloud.js` | ~190 | **New.** Supabase transport with no library: GoTrue auth (password, magic link, refresh), PostgREST/RPC `fetch`, invite-link capture, and the one-time `seaoftheives.*` → `keg_lords.*` key migration. Loaded right after the config. |
+| `js/account.js` | ~330 | **New.** ACCOUNT & CREW modal (a DOM overlay, so iOS shows a real keyboard), local-save → `kl_profiles` binding/sync, world create/join/switch UI, invite handling. Initialised last. |
+| `js/supabase-config.js` | 9 | `window.KEG_LORDS_SUPABASE = { url, key }`. Placeholders ⇒ offline mode. |
+| `sw.js` | 61 | Cache-first service worker, `CACHE = 'keg-lords-v10'`, 19 assets; Supabase requests bypass it. |
 | `manifest.webmanifest` | 45 | PWA manifest (standalone, portrait-agnostic, icons). |
-| `supabase/schema.sql` | 43 | 3 tables + indexes + RLS policies. **Has a syntax bug — see 2.4.** |
+| `supabase/schema.sql` | ~420 | 5 `kl_*` tables, RLS, 13 RPCs. Re-runnable (`DROP POLICY IF EXISTS` + `CREATE POLICY`). Tested against Postgres 16. |
 | `icon.svg`, `icon-192.png`, `icon-512.png` | — | Icons. |
 | `screenshots/*.png` | 58 files | Reference captures from the visual pass (not shipped, not cached). |
-| `Blank.txt` | 1 | Placeholder from the initial commit. |
 
 No CSS, JS test, or config files exist outside this list. The verification harnesses used during development live outside the repo (`/tmp/verify/run.mjs`, `hazards.mjs`, `@napi-rs/canvas` headless) and are not committed — recreate them if you need them.
 
@@ -62,7 +62,7 @@ deckConcertina, deckHold, voyageTick, sosBlink, stageWas
 ```
 v, crewId, personal, hoard, hoardTier, kit{},
 me {id,name,cosmetics{coat,hat,patch,blade},ship{livery,emblem,figurehead,lantern}},
-voyage, friends[], log[], events[], seen{}, seenEid,
+voyage, friends[], log[], events[], worldId, worldName, inviteCode, worlds[], cursor, processed{}, outbox[], paid{},
 boarding, crewName, lastDirty, heroism, mateEarnings,
 cos {owned{},ship{},pirate{}}            // injected lazily by Cosmetics.cos()
 ```
@@ -98,7 +98,7 @@ cos {owned{},ship{},pirate{}}            // injected lazily by Cosmetics.cos()
 Transitions live in `pressA/pressB` (`js/game.js:303-400`) and the hotspot `switch` (`js/game.js:336-345`):
 `title → play` (`newGame`/`continue`), `play ⇄ map` (chart), `play → dialog` (NPCs), `play → shop|tavern|tally`, `play → deck` (voyage table "DECK" hotspot, or boarding a friend as mate), `play → battle` (`openBattle`), `landfall + stage` (`openStage`), `battle→play` and `stage→play` when their phase returns to idle.
 
-Script load order in `index.html`: `supabase-config → audio → art → px → world → crew → cosmetics → ui → screens → battle → stages → game`. `Px.init()`, `Crew.init()`, `Cosmetics.init()`, `Art.init()`, `Game.init()` are called at the end. **`px.js` must come after `art.js` and before `battle.js`/`screens.js`.**
+Script load order in `index.html`: `supabase-config → cloud → audio → art → px → world → crew → cosmetics → ui → screens → battle → stages → game → account`. `Px.init()`, `Crew.init()`, `Cosmetics.init()`, `Art.init()`, `Game.init()`, `Account.init()` are called at the end. **`px.js` must come after `art.js` and before `battle.js`/`screens.js`.**
 
 ---
 
@@ -108,55 +108,42 @@ Script load order in `index.html`: `supabase-config → audio → art → px →
 
 | Key | Writer | Schema |
 |---|---|---|
-| `seaoftheives.crew.v1` | `Crew.save()` (`js/crew.js:81`) | whole `Crew.S` object, JSON. Authoritative for gold, hoard, tiers, kit, cosmetics, voyage, friends, log, events (`events` capped at 240), `seen` map, `seenEid`. |
-| `seaoftheives.save.v2` | `Game.save()` (`js/game.js:126`) | `{v:2, gold, rep, upgrades, music, sloop{x,y,angle,sail,chests[{tier,ashen}]}, player{x,y,dir}, mode, carry, groundChest, usedBottles, gifts, vaults, home, purse, spy, maps[{id,spotId,island,islandName,label,x,y,tier,found,dug,strikes}]}` |
+| `keg_lords.crew.v1` | `Crew.save()` | whole `Crew.S`: wallet (`personal`, `hoardBase` = last server hoard, `hoard` = base + queued ops), tier, kit, cosmetics (`cos`), voyage, friends, log, `worldId/worldName/inviteCode/worlds`, `cursor`, `processed` (event-id set, capped 600), `outbox` (queued idempotent server ops), `paid` (battle ids already paid), `tw` (tailwinds sent). |
+| `keg_lords.save.v2` | `Game.save()` | unchanged shape: `{v:2, gold, rep, upgrades, music, sloop, player, mode, carry, groundChest, usedBottles, gifts, vaults, home, purse, spy, maps[]}`. `gold` is a legacy mirror. |
+| `keg_lords.auth.v1` | `Cloud` | `{access_token, refresh_token, expires_at, user:{id,email}}` |
+| `keg_lords.cloud.v1` | `Account` | `{uid, rev, hash, at}`: last synced profile revision for this device |
+| `keg_lords.invite.v1` | `Cloud` | pending `?invite=` code (survives the magic-link redirect) |
 
-Migration rules: `Crew.load()` accepts any superset of the key; `Crew.migrate()` copies `save.v2.gold` into `S.personal` when the crew save has no wallet. `Game.load()` **overwrites** `G.gold/G.hoard` from `Crew.personal()/Crew.hoard()` (`js/game.js:138-139`), so `save.v2.gold` is a legacy mirror only. `Game.save()` returns early while `state === 'title'`.
+`Cloud` migrates `seaoftheives.crew.v1` / `seaoftheives.save.v2` into the new names on load (copy, then remove the old key; never overwrites an existing new key). `G.gold` / `G.hoard` are now getters over `Crew.personal()` / `Crew.hoard()`; there is no cache to go stale.
 
-Note the key misspelling `seaoftheives` (not `seaofthethieves`). Keep it; changing it wipes saves.
+### 2.2 Supabase objects (`supabase/schema.sql`)
 
-### 2.2 Supabase objects (from `supabase/schema.sql`)
+| Table | Purpose |
+|---|---|
+| `kl_profiles` | `user_id` PK → `auth.users`. `display_name, personal_gold, wallet jsonb {personalGold, cosmetics, ship, cos, shipUpgrades, factionXp, heroism}, save jsonb, rev`. Written only by `kl_save_profile` (optimistic concurrency on `rev`). |
+| `kl_worlds` | `id, name, invite_code (unique, 6 chars, no I/O/0/1), founder_id, hoard, hoard_tier, kit, max_members (4)`. |
+| `kl_world_members` | `(world_id, user_id)` PK, `pirate_name, cosmetics, voyage jsonb` (owner's published voyage — what a First Mate boards), `ship jsonb`. Members may update only those columns on their own row. |
+| `kl_world_events` | `id bigint identity` (server id), `client_uid uuid` (echo detection), `dedupe_key` (deterministic keys, partial unique), `kind, n, name, voyage_id, payload`. Members may insert only `log, mate_offer, mate_board, mate_leave, tailwind, sos`; `hoard/victory/defeat` come from RPCs. |
+| `kl_active_battles` | one row per `(world_id, voyage_id)`: `boss_hp, max_boss_hp, sloop_hp, max_sloop_hp, encounter_type, active_defenders jsonb, status 'active'\|'resolved', result, resolved_by/at`. |
 
-| Table | Columns | Client use |
-|---|---|---|
-| `sofs_crew` | `id text pk, name text, data jsonb, updated bigint` | One row per crew on `Crew.init()`; `data.tier` only. Upserted, never read back. |
-| `sofs_events` | `eid bigint pk, crew_id text, kind text, n int, pid text, name text, voyage_id text, t bigint, inserted timestamptz` | Append-only combat/hoard log. `kind ∈ {dmg, repair, hoard, mate_cut}`. Index `(crew_id, eid)`. |
-| `sofs_defenders` | `crew_id, voyage_id, pid, name, cosmetics jsonb, station text, updated bigint`, PK `(crew_id, voyage_id, pid)` | Who mans which gun. Upserted with `resolution=merge-duplicates`. |
+RLS is on for every table; the only readers are authenticated members of the row's world (`kl_is_member()`), and profiles are readable only by their owner. Everything atomic is a `SECURITY DEFINER` RPC that re-checks `auth.uid()`:
+`kl_create_world, kl_join_world` (row lock ⇒ the 4-pirate cap can't be raced), `kl_leave_world, kl_my_worlds, kl_world_state` (one poll round trip: world + members + battles + events after cursor), `kl_hoard_add, kl_hoard_spend` (server owns the price list), `kl_begin_battle, kl_battle_delta, kl_battle_station, kl_resolve_battle`, `kl_save_profile`.
 
-No RPCs. All access is PostgREST:
+### 2.3 Modes
 
-- **Write** `POST /rest/v1/sofs_events` with `Prefer: return=minimal` (`pushEvent`).
-- **Read** `GET /rest/v1/sofs_events?crew_id=eq.<id>&eid=gt.<seenEid>&order=eid.asc&limit=200`.
-- **Read** `GET /rest/v1/sofs_defenders?crew_id=eq.<id>&order=updated.desc&limit=40`.
-- **Upsert** `POST /rest/v1/sofs_crew` and `/sofs_defenders` with `Prefer: resolution=merge-duplicates`.
+- **Offline / local pirate** (`supabase-config.js` placeholders, or signed out): everything runs from localStorage; the four seeded friends are simulated on their own clocks. `Crew.inWorld()` is false.
+- **Bound pirate**: signed in with Supabase Auth (password or magic link). The local save + wallet migrate into `kl_profiles` on first sign-in; later logins pull the cloud save, or show an explicit USE CLOUD / KEEP THIS DEVICE choice when both sides changed.
+- **In a world** (`Crew.inWorld()`): the world row, members, battles and events are authoritative. Real crewmates replace the seeded friends (`friend.real = true`, never simulated). Poll = `flushOutbox → flushBattle → kl_world_state` every 1.5 s. Network down ⇒ ops stay in `S.outbox` and replay idempotently.
 
-Transport is `remote()` (`js/crew.js:29-45`). Every failure is swallowed and returns `null` — the game never blocks on the network.
+### 2.4 Sync rules (what the code now guarantees)
 
-**Polling interval: 1500 ms**, from `setInterval(poll + tickVoyage, 1500)` in `Crew.init()` (`js/crew.js:578`). There is **no Realtime subscription**; the brief's "polling/Realtime" is polling only.
+1. **Battle payout is exactly-once.** Every defender's `Battle.finish` queues the same `kl_resolve_battle`. The first caller flips `status → 'resolved'` under a row lock and credits the hoard in the same transaction with dedupe key `resolve:<battle id>`; everyone else gets `already:true`. Each client then pays its own Personal Gold once, guarded by `S.paid[battle_id]`, and only if it is in `active_defenders`. Offline, a `v.battle.status/applied` flag makes `Crew.resolveBattle` idempotent.
+2. **Events can't collide or be skipped.** Ids are server identity ids. The cursor is `max(id)`, but each poll asks from `cursor - 100` and drops anything in `S.processed` (ids and `u:<client_uid>`), so a late-committing lower id is still seen exactly once.
+3. **Boss HP is on the row.** `Crew.damage/repair` apply locally, accumulate in `PEND`, and flush as atomic `kl_battle_delta` (clamped server-side). Displayed HP = row + unflushed deltas. A late joiner reads the row on its first poll.
+4. **First Mate / Tailwind sync.** `offerMate/boardAsMate/unboard` post `mate_*` events and republish the voyage snapshot; the captain's client applies `mate_board`, so `assignedMate()` (stages, battle AI mate, deck sprite) works. `applyTailwind` computes the cut once and posts it; every client applies the same `cut` to `arrivalAt` (guarded by `v.tailwind`, `S.tw`).
+5. **Defenders are per battle row** (heartbeat every 8 s, dropped after 30 s), so stale ghosts from old voyages can't appear.
 
-### 2.3 Offline fallback
-
-`ONLINE` is true only when `url` and `key` exist and the URL does not match `/YOUR-|example/i` (`js/crew.js:41`). With the shipped placeholders every `remote()` resolves `null` immediately, `poll()` is a no-op, and the whole game runs from localStorage. Friends, their voyages and their SOS calls are **seeded locally** (`seedFriends`, 4 fixed friends) and simulated on their own clocks by `tickVoyage`, with a 150 s auto-resolve for unattended friend battles (75 % win). So the "multi-crew" experience is real offline, just nobody else's device is involved.
-
-### 2.4 Known races, gaps and edge cases
-
-**P0 — `schema.sql` will not run as written.** `CREATE POLICY IF NOT EXISTS` is not valid PostgreSQL (`create table if not exists` is; `CREATE POLICY` has no `IF NOT EXISTS` — only `DROP POLICY IF EXISTS` accepts it, see https://www.postgresql.org/docs/current/sql-createpolicy.html). Running the file in the Supabase SQL editor errors on the three policy lines, leaving the tables without policies and RLS enabled → every request 401s. Fix by `DROP POLICY IF EXISTS ... ; CREATE POLICY ...` (see 5.1).
-
-**P0 — double payout on a co-op win.** `Battle.finish()` calls `Crew.resolveBattle(v, true)` on **every** device that is in the fight (`js/battle.js:191`). `resolveBattle` calls `addPersonal(hero)` and `addHoard(...)`, both of which write locally *and* push a `hoard` event; the other phone applies that event on its next poll. Result: personal gold and hoard credited twice per defender, heroism inflated, and the same voyage can be resolved twice. Fix: only the defender with the lowest `pid` (or a `sofs_crew.data.resolved_voyage`) resolves and broadcasts a `victory` event.
-
-**P0 — `eid` collisions and dropped events.** `pushEvent` builds `eid = Date.now()*1000 + (S.events.length % 1000)` (`js/crew.js:246`). Two phones can produce the same eid in the same millisecond with the same local event count → primary-key conflict, insert rejected, silently lost. Worse, `poll()` uses `eid=gt.seenEid` as a watermark: any event that lands with a *lower* eid (clock skew between phones, retry after an offline burst) is **never fetched again**. Fix: server-generated id (`bigint generated always as identity`) + a per-crew `since` timestamp with overlap, or a `created_at` cursor.
-
-**P1 — First Mate is cosmetic-only across devices.** `offerMate()` and `boardAsMate()` mutate `S.voyage.firstMate` / `S.boarding` in local memory and `save()` to localStorage (`js/crew.js:520-545`). Nothing is pushed. A remote captain never learns a human boarded, never sees the mate on the deck, and `applyTailwind()` (also local) changes `arrivalAt` on one phone only — the two clocks then disagree about when the voyage lands. The AI mate (`battle.js:272-296`, `aiDefenders`) and the stage mate (`stages.js:296-310`) only exist because `Crew.joinBattle` injects `{ ai: true }` from the *local* copy.
-
-**P1 — boss HP is not authoritative.** Boss `hp`/`sloopHp` live only in `S.voyage.boss` and are re-derived by replaying `dmg`/`repair` events. A phone that joins mid-fight or misses events sees a different bar; `Crew.BOSSES` base HP is the same for everyone, so drift is silent. No row ever stores current HP, and nothing clamps a `repair` event above `maxSloopHp` on the sender side (`applyEvent` clamps only the receiver).
-
-**P2 — defender rows are never pruned.** `sofs_defenders` grows forever; the query pulls the newest 40 rows for the whole crew (no `voyage_id` filter), `mergeDefender` drops rows whose voyage is unknown, and stale stations from finished voyages can still render as crew ghosts until they age out of the 40-row window.
-
-**P2 — `seenEid` never resets** and is local per device, so a reinstall replays history (fine) but a clock-skewed device can permanently park its watermark above newer server ids.
-
-**P2 — open RLS.** Every table has `for all using (true) with check (true)` for the anon key. Anyone with the key can read/write any crew. Acceptable for a friends-only game, unacceptable if published; needs at least a per-crew secret.
-
-**P3 — `sofs_crew` is write-only.** `data.tier` is pushed but never read, so two phones in one crew keep independent tavern tiers and hoards. The split-wallet model is per-device by design right now.
+Known limits: hoard seeds and donations are client-asserted (capped per call) because personal gold lives client-side; there is no Realtime subscription (polling only); a voyage lives on the device that signed it (the profile syncs save + wallet, not the in-flight voyage).
 
 ---
 
@@ -210,6 +197,8 @@ Legend: **[COMPLETE]** playable and wired end to end · **[PARTIAL / STUBBED]** 
 
 ### 4.1 Functional bugs
 
+**Fixed in the latest pass:** items 1–6 and 8 below (schema, double payout, event ids, First Mate/tailwind sync, wallet cache + lava, `newGame`, boss HP). Item 7 is fixed for worlds; items 9–10 remain.
+
 1. **`supabase/schema.sql` cannot execute** (`CREATE POLICY IF NOT EXISTS`) — online sync is dead on arrival for anyone who follows the README steps. See 2.4/5.1.
 2. **Co-op victory pays twice** (2.4). Every extra defender doubles the payout.
 3. **`eid` collision / watermark data loss** (2.4).
@@ -236,14 +225,16 @@ The anti-clip-art rules were applied to the new views only. Remaining offenders,
 
 ### 4.3 Mobile / iOS Safari
 
-- **Audio unlock** is a `{once:true}` listener on the first `pointerdown|keydown|touchstart` (`js/game.js:1657-1659`). After app-switching, iOS suspends the context; `ensureAudio()` resumes it on the next input (`js/game.js:286-292`), but there is **no `visibilitychange` handler**, so returning to the app can leave the soundtrack silent until the player taps a button. `Chiptune.unlock()` also only restarts the music scheduler if `musicOn && !timer` — a suspended-then-resumed timer is not rebuilt.
-- **Half-integer canvas scaling**: `resize()` snaps to `floor(scale*2)/2` above 1.9, so a 1.5× screen maps one art pixel to 1.5 device pixels — uneven pixel widths, visible on iPad and desktop. Use integer scales only, or set the CSS size to `480*k` with `k = floor(scale)`.
+- **Audio unlock (fixed: `visibilitychange` now calls `Chiptune.pause()` / `Chiptune.resume()` which wakes the context and rebuilds the scheduler; `pageshow` does the same).** It is still a `{once:true}` listener on the first `pointerdown|keydown|touchstart` (`js/game.js:1657-1659`). After app-switching, iOS suspends the context; `ensureAudio()` resumes it on the next input (`js/game.js:286-292`), but there is **no `visibilitychange` handler**, so returning to the app can leave the soundtrack silent until the player taps a button. `Chiptune.unlock()` also only restarts the music scheduler if `musicOn && !timer` — a suspended-then-resumed timer is not rebuilt.
+- **Canvas scaling (fixed)**: `resize()` now uses `k = max(1, floor(fit))`, so every art pixel is a whole number of CSS pixels. Only a viewport narrower than 480 CSS px (a phone in portrait) falls back to a fractional shrink-to-fit, because clipping the game would be worse.
 - **Touch targets**: D-pad is a fixed 158 px grid at `left 14 / bottom 14`; A/B are bottom-right. On small phones in landscape the D-pad overlaps the bottom HUD band (the battle command bar sits at y 278–320), which eats taps on `PORT`/`STARBOARD`. `touch-action:none` and `user-scalable=no` are set correctly; safe-area insets are respected for the pads but **not** for the top-right spy/music buttons on notched phones (they use `--safeT`, that part is fine).
 - **No landscape lock/prompt**; the game is 3:2 and letterboxes, which is acceptable but should be called out in the install copy.
 - **PWA manifest** is served 403 by the preview host (no `Content-Type` for `.webmanifest`), so install prompts fail in the *preview* only; static hosts serve it correctly. Service worker is cache-first with a manual `CACHE` bump — **bump `sw.js` on every JS change or players keep the old build.**
 - No haptics, no gamepad, no multi-touch chord (A+B) support beyond separate buttons.
 
 ### 4.4 Dead / unused code
+
+(`Blank.txt` and the `sofs_*` tables are gone.)
 
 - `js/ui.js:19-27` `SHOP_ITEMS` is superseded by `Cosmetics.ITEMS`; the list is still referenced by legacy shop draw paths only.
 - `G.turn` upgrade is bought and saved but never read by the sailing code (`speedBonus` uses only `speed`).
@@ -253,21 +244,17 @@ The anti-clip-art rules were applied to the new views only. Remaining offenders,
 
 ---
 
-## 5. RECOMMENDED PRIORITY QUEUE FOR CLAUDE
+## 5. RECOMMENDED NEXT STEPS
 
-**1. Make Supabase actually usable — `supabase/schema.sql`.**
-Replace the three `create policy if not exists` lines with `drop policy if exists …; create policy …;`. Then set `js/supabase-config.js` from a real project and test two browsers in one crew: sign a voyage on A, verify B receives the SOS within 1.5 s and both bosses show the same HP. Nothing downstream is worth fixing until two devices can share a fight.
+1. Deck cutscene into the voyage loop and the three missing passive route events (old queue item 4; section 3.2).
+2. Pixel-art cleanup of the remaining clip-art sites (section 4.2).
+3. Optional: Supabase Realtime instead of 1.5 s polling; move donations/hoard seeding behind server-verified wallet transfers if the game is ever public.
+4. Fishing/cooking/pets and Athena/Pirate Legend (sections 3.4, 3.5) need design decisions first.
 
-**2. Stop the double payout — `Crew.resolveBattle` (`js/crew.js:452`) + `Battle.finish` (`js/battle.js:180-191`).**
-Add an idempotency guard (`sofs_crew.data.resolved` or "lowest pid wins"), make `addPersonal/addHoard` skip the event push for victory credits, and clear `v.bossAt`/`v.stageDone` once. Also fix `Crew.pushEvent` eids (server-generated id or `bigint` cursor) and the `seenEid` watermark so late events are not dropped.
+## 6. WHAT CHANGED IN THE KEG LORDS PASS
 
-**3. Sync the First Mate — `Crew.offerMate` / `boardAsMate` / `applyTailwind` (`js/crew.js:520-556`).**
-Persist `firstMate`, `boarding` and `tailwind` through a `sofs_defenders`-style row (or a `sofs_crew.data.mate` blob), extend the 1.5 s poll to read it, and have `Battle.stationDefs` honour a remote mate instead of the local `ai:true` stub. This is what makes "idle crew voyaging" real rather than a single-device illusion.
-
-**4. Build the deck cutscene into the voyage loop — `Game.updateDeck` (`js/game.js:806`) + `Screens.drawDeck` (`js/screens.js:380`) + `Px.scene`.**
-Auto-open the deck when a voyage departs and when the encounter starts (not only from the table), and add the three missing passive route events the brief names: flotsam harpoon (tap to hook bonus cargo), storm wheel trim (short steer-the-wheel mini-beat that removes a tailwind debuff), sandbar row-ashore (rhythm tap to free the hull). Each should write to the voyage (`cargo`, `limping`, `remainingMs`) so it is not cosmetic. `Px` already has every sprite these need.
-
-**5. Finish the pixel pass where it is still clip-art, then fix wallet/mobile drift.**
-Replace the `ellipse()` hull in `Art`'s sloop bake (`js/art.js:1863-1961`) and the gradient sky/sun in `js/stages.js:530-544` with dithered bakes (tile the same ramps from `js/px.js`); then remove the `G.gold` cache in favour of `Crew.personal()` at every read site, make `burnPirate` call `Crew.spendPersonal`, make `newGame()` reset `Crew.S`, add a `visibilitychange` audio resume, and force integer canvas scaling in `resize()` (`js/game.js:1609`).
-
-After those five: fishing/cooking/pets and Athena/Pirate Legend are the two whole systems that have no code at all (section 3.4, 3.5). Both need design decisions, not just implementation — do not start them before the sync contract is stable.
+- **Rebrand:** title/meta/manifest/`sw.js` (`keg-lords-v10`), pixel title crest (two iron-hooped kegs), `localStorage` → `keg_lords.*` with silent migration.
+- **Accounts:** `js/cloud.js`, `js/account.js`, `kl_profiles`, ACCOUNT & CREW buttons on the title screen and in the tavern.
+- **Worlds:** `kl_worlds / kl_world_members / kl_world_events / kl_active_battles`, invite codes and `?invite=` links, world switcher (tap the tavern header when you belong to more than one), RLS.
+- **Bug fixes:** double payout, event ids/watermark, boss HP persistence, First Mate + tailwind sync, lava via `Crew.spendPersonal`, `newGame()` keeps hoard/cosmetics (and the whole wallet when signed in), integer scaling, iOS audio resume.
+- **Setup (static host such as Vercel, no build step):** run `supabase/schema.sql` in the Supabase SQL editor; paste Project URL + anon key into `js/supabase-config.js`; in Supabase *Authentication → URL Configuration* set the Site URL to your deployed URL and add it under Redirect URLs (needed for magic links and invite links).

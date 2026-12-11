@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Sea of Thieves — A Pixel Pirate Adventure</title>
+<title>Keg Lords — A Pixel Pirate Adventure</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0a141b">
-<meta name="description" content="Sea of Thieves in 32-bit pixels: sail every region, dig up treasure and cash in. A GBA-style pirate adventure.">
+<meta name="description" content="Keg Lords: a GBA-style pixel pirate adventure. Sail every region, dig up treasure and split the grog money with up to four crewmates.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Sea of Thieves">
+<meta name="apple-mobile-web-app-title" content="Keg Lords">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -117,11 +117,50 @@
     #dpad, #abtns{ opacity:.55; }
     #dpad:hover, #abtns:hover{ opacity:.95; }
   }
+
+  /* ACCOUNT & CREW modal (DOM, so iOS can show a real keyboard) */
+  #acct{ position:fixed; inset:0; z-index:60; display:none; align-items:center; justify-content:center;
+    background:rgba(4,10,15,.82); padding:max(10px,var(--safeT)) max(10px,var(--safeR)) max(10px,var(--safeB)) max(10px,var(--safeL));
+    touch-action:manipulation; }
+  #acct.on{ display:flex; }
+  #acct .acbox{ width:min(460px,100%); max-height:100%; display:flex; flex-direction:column; background:#f4d58d; color:#2b1a0c;
+    border:3px solid #6b3f1d; box-shadow:0 0 0 3px #2b1a0c, 0 14px 40px rgba(0,0,0,.7); }
+  #acct .achd{ display:flex; align-items:center; justify-content:space-between; padding:8px 10px; background:#0a141b; color:#f9c74f;
+    letter-spacing:.14em; font-size:13px; }
+  #acct .acbd{ overflow-y:auto; -webkit-overflow-scrolling:touch; padding:8px 12px 14px; font-size:12px; letter-spacing:.04em; line-height:1.45;
+    -webkit-user-select:text; user-select:text; touch-action:pan-y; }
+  #acct h3{ margin:12px 0 6px; font-size:12px; letter-spacing:.2em; color:#6b3f1d; border-bottom:2px solid #6b3f1d; padding-bottom:3px; }
+  #acct p{ margin:4px 0 8px; }
+  #acct .dim{ color:#7a5a32; }
+  #acct input{ display:block; width:100%; margin:6px 0; padding:10px; font:inherit; font-size:16px; letter-spacing:.06em; color:#2b1a0c;
+    background:#fff6dc; border:2px solid #6b3f1d; border-radius:0; -webkit-appearance:none; appearance:none;
+    -webkit-user-select:text; user-select:text; touch-action:manipulation; }
+  #acct .row{ display:flex; gap:6px; align-items:center; margin:6px 0; }
+  #acct .row input{ margin:0; flex:1; min-width:0; }
+  #acct .acb{ -webkit-appearance:none; appearance:none; cursor:pointer; font:inherit; font-size:12px; letter-spacing:.1em; padding:10px 10px;
+    min-height:40px; color:#caf0f8; background:#184e77; border:2px solid #0a141b; flex:1; touch-action:manipulation; }
+  #acct .achd .acb{ flex:none; min-height:0; padding:6px 10px; background:#6b3f1d; color:#f4d58d; }
+  #acct .acb.dim{ background:#7a5a32; color:#f4d58d; }
+  #acct .acb.wide{ flex:1 1 100%; }
+  #acct .acb:disabled{ opacity:.5; }
+  #acct .acb:active{ background:#48cae4; color:#0a141b; }
+  #acct .acm{ margin:6px 0; padding:8px; background:#fff6dc; border:2px solid #6b3f1d; word-break:break-word; }
+  #acct .acm.err{ border-color:#a4161a; color:#a4161a; }
+  #acct .acm.ok{ border-color:#1f6f66; color:#1f6f66; }
+  #acct .acm.warn{ border-color:#e85d04; }
+  #acct .wr{ display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px; margin:4px 0; background:rgba(107,63,29,.12); border:2px solid transparent; }
+  #acct .wr.on{ border-color:#1f6f66; background:rgba(31,111,102,.14); }
+  #acct .wr .row{ margin:0; flex:none; }
+  #acct .wr .acb{ flex:none; min-height:34px; padding:6px 8px; }
+  #acct .tag{ padding:6px 8px; background:#1f6f66; color:#fff; font-size:11px; letter-spacing:.1em; }
+  #acct .inv{ text-align:center; margin:10px 0 4px; font-size:11px; letter-spacing:.2em; color:#6b3f1d; }
+  #acct .inv b{ display:block; font-size:30px; letter-spacing:.3em; color:#2b1a0c; padding-top:2px; }
+  #acct .lg{ padding:3px 0; border-bottom:1px dashed rgba(107,63,29,.4); font-size:11px; }
 </style>
 </head>
 <body>
 <div id="stage">
-  <canvas id="screen" width="480" height="320" aria-label="Ancient Isles game screen"></canvas>
+  <canvas id="screen" width="480" height="320" aria-label="Keg Lords game screen"></canvas>
 </div>
 
 <div id="ui">
@@ -168,6 +207,7 @@
 <div id="boot"><div>HOLD FAST, CHARTS AHEAD<span class="b">_</span></div></div>
 
 <script src="js/supabase-config.js"></script>
+<script src="js/cloud.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/art.js"></script>
 <script src="js/px.js"></script>
@@ -179,6 +219,7 @@
 <script src="js/battle.js"></script>
 <script src="js/stages.js"></script>
 <script src="js/game.js"></script>
+<script src="js/account.js"></script>
 <script>
 window.addEventListener('load', function () {
   try {
@@ -189,6 +230,7 @@ window.addEventListener('load', function () {
     if (window.Cosmetics) Cosmetics.init();
     if (window.UI) UI.init();
     if (window.Game) Game.init();
+    if (window.Account) Account.init();
   } catch (e) {
     console.error(e);
     var b = document.getElementById('boot');

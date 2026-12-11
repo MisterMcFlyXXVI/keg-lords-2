@@ -1,16 +1,20 @@
-/* Crew — personal gold, crew hoard, voyages, SOS encounters and First Mates.
-   Works offline from localStorage; syncs through Supabase when js/supabase-config.js
-   holds a real project URL and anon key. */
+/* Crew — personal gold, crew hoard, voyages, SOS encounters, First Mates and shared worlds.
+   Offline: everything runs from localStorage with a simulated crew.
+   Online (Supabase configured + signed in + a world joined): the world row, crew members,
+   active battles and events are the source of truth and this module just mirrors them. */
 (function () {
   'use strict';
 
-  var KEY = 'seaoftheives.crew.v1';
-  var GAME_KEY = 'seaoftheives.save.v2';
+  var KEY = 'keg_lords.crew.v1';
+  var GAME_KEY = 'keg_lords.save.v2';
   var BASE_MS = 6 * 60 * 1000;          /* 6 real minutes for a voyage */
   var ENCOUNTER_CHANCE = 0.35;
   var MATE_CUT = 0.25;                  /* 25% generated bonus for the first mate */
   var PERSONAL_SHARE = 0.60;
   var HOARD_SHARE = 0.40;
+  var MAX_CREW = 4;
+  var POLL_MS = 1500;
+  var PROCESSED_CAP = 600;
 
   var TIERS = [
     { n: 1, name: 'BEACH CAMP', cost: 0 },
@@ -34,37 +38,22 @@
     merchant: { name: 'MERCHANT ALLIANCE', stage: 'MERCHANT' }
   };
 
-  /* ------- Supabase transport (REST + 1.5 s polling) ------- */
-  var CFG = window.SOFS_SUPABASE || {};
-  var ONLINE = !!(CFG.url && CFG.key && !/YOUR-|example/i.test(CFG.url));
-  var API = ONLINE ? String(CFG.url).replace(/\/+$/, '') + '/rest/v1/' : '';
-  var lastSync = 0, syncTimer = null, listeners = [];
-
-  function headers() {
-    return { 'apikey': CFG.key, 'Authorization': 'Bearer ' + CFG.key, 'Content-Type': 'application/json' };
-  }
-  function remote(table, body, prefer) {
-    if (!ONLINE) return Promise.resolve(null);
-    var opt = { method: body ? 'POST' : 'GET', headers: headers() };
-    if (body) {
-      opt.body = JSON.stringify(body);
-      if (prefer) opt.headers['Prefer'] = prefer;
-    }
-    return fetch(API + table, opt).then(function (r) {
-      if (!r.ok) throw new Error(table + ' ' + r.status);
-      var ct = r.headers.get('content-type') || '';
-      return ct.indexOf('json') >= 0 ? r.json() : null;
-    }).catch(function () { return null; });
-  }
-
   var S = {
-    v: 1, crewId: '', personal: 0, hoard: 0, hoardTier: 1, kit: {},
+    v: 2, crewId: '', personal: 0, hoard: 0, hoardBase: 0, hoardTier: 1, kit: {},
     me: { id: '', name: 'CAPTAIN', cosmetics: { coat: 'crimson', hat: 'tricorn', patch: 'black', blade: 'steel' },
       ship: { livery: 0, emblem: 'none', figurehead: 'none', lantern: 'warm' } },
-    voyage: null, friends: [], log: [], events: [], seen: {},
-    boarding: null, crewName: 'THE SALT CREW', lastDirty: 0, seenEid: 0,
-    heroism: 0, mateEarnings: 0
+    voyage: null, friends: [], log: [], events: [],
+    /* shared worlds */
+    worldId: '', worldName: '', inviteCode: '', worlds: [], memberCount: 1, solo: null,
+    cursor: 0, processed: {}, outbox: [], paid: {}, tw: {},
+    boarding: null, crewName: 'THE SALT CREW', heroism: 0, mateEarnings: 0
   };
+
+  /* volatile (never saved) */
+  var NET = { ok: true, polling: false, lastPub: '', lastPubAt: 0, lastOutboxAt: 0 };
+  var PEND = {};          /* voyage id -> {boss, sloop} HP deltas not yet acknowledged by the server */
+  var INFL = {};          /* deltas currently in flight */
+  var listeners = [], toastFns = [], syncTimer = null;
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function rid(p) { return p + Math.floor(Math.random() * 1e9).toString(36); }
@@ -75,6 +64,9 @@
     return m + ':' + (s < 10 ? '0' : '') + s;
   }
   function emit() { listeners.forEach(function (f) { try { f(); } catch (e) { } }); }
+  function notify(msg, color) { toastFns.forEach(function (f) { try { f(msg, color || 'gold'); } catch (e) { } }); }
+  function inWorld() { return !!(window.Cloud && Cloud.signedIn() && S.worldId); }
+  function myId() { return S.me.id; }
 
   /* ------- persistence ------- */
   function save() {
@@ -90,6 +82,14 @@
       S.friends = S.friends || [];
       S.events = S.events || [];
       S.log = S.log || [];
+      S.processed = S.processed || {};
+      S.outbox = S.outbox || [];
+      S.paid = S.paid || {};
+      S.tw = S.tw || {};
+      S.worlds = S.worlds || [];
+      if (typeof S.hoardBase !== 'number') S.hoardBase = S.hoard | 0;
+      refreshHoard();
+      delete S.seen; delete S.seenEid; delete S.lastDirty;
       return true;
     } catch (e) { return false; }
   }
@@ -172,22 +172,37 @@
     S.personal = Math.max(0, S.personal + Math.round(n));
     save(); emit();
   }
-  function addHoard(n) {
-    n = Math.round(n);
-    if (!n) return;
-    S.hoard = Math.max(0, S.hoard + n);
-    pushEvent({ kind: 'hoard', n: n, pid: S.me.id, name: S.me.name, voyage_id: S.voyage ? S.voyage.id : '' });
-    save(); emit();
-  }
   function spendPersonal(n) {
+    n = Math.round(n);
     if (S.personal < n) return false;
     S.personal -= n; save(); emit(); return true;
   }
-  function spendHoard(n) {
+
+  /* The displayed hoard = what the world row says + what is still queued for the server. */
+  function pendingHoard() {
+    var sum = 0;
+    for (var i = 0; i < S.outbox.length; i++) {
+      var o = S.outbox[i];
+      if (o.world !== S.worldId) continue;
+      if (o.op === 'hoard_add') sum += o.n;
+      else if (o.op === 'spend') sum -= o.cost;
+    }
+    return sum;
+  }
+  function refreshHoard() { S.hoard = Math.max(0, (S.hoardBase | 0) + (inWorld() ? pendingHoard() : 0)); }
+
+  function addHoard(n, key) {
+    n = Math.round(n);
+    if (n <= 0) return;
+    if (inWorld()) queue({ op: 'hoard_add', world: S.worldId, n: n, key: key || Cloud.uuid() });
+    else S.hoardBase = (S.hoardBase | 0) + n;
+    refreshHoard();
+    save(); emit();
+  }
+  function spendHoardLocal(n) {
     if (S.hoard < n) return false;
-    S.hoard -= n;
-    pushEvent({ kind: 'hoard', n: -n, pid: S.me.id, name: S.me.name, voyage_id: S.voyage ? S.voyage.id : '' });
-    save(); emit(); return true;
+    S.hoardBase -= n; refreshHoard(); save(); emit();
+    return true;
   }
 
   /* Loot split shown on the GBA tally screen. */
@@ -221,54 +236,305 @@
       if (S.friends[i].id === pid) { S.friends[i].earned = (S.friends[i].earned || 0) + amount; }
     }
     if (pid === S.me.id) S.mateEarnings += amount;
-    pushEvent({ kind: 'mate_cut', n: amount, pid: pid, name: S.me.name, voyage_id: S.voyage ? S.voyage.id : '' });
   }
 
-  /* ------- event log (damage / hoard / rescues) ------- */
-  function pushEvent(ev) {
-    ev.eid = now() * 1000 + (S.events.length % 1000);
-    ev.crew_id = S.crewId;
-    ev.t = now();
-    if (!ev.voyage_id) ev.voyage_id = '';
-    S.events.push(ev);
-    if (S.events.length > 240) S.events.shift();
-    S.seen[ev.eid] = 1;
-    S.seenEid = Math.max(S.seenEid, ev.eid);
-    applyEvent(ev, true);
-    if (ONLINE) remote('sofs_events', ev, 'return=minimal');
-    return ev;
+  /* ------- offline-safe outbox (every op is idempotent on the server) ------- */
+  function queue(op) {
+    S.outbox.push(op);
+    save();
+    setTimeout(poll, 30);
   }
-  function applyEvent(ev, local) {
-    if (!ev) return;
-    if (ev.kind === 'hoard' && !local && ev.pid !== S.me.id) {
-      S.hoard = Math.max(0, S.hoard + (ev.n | 0));
-      logLine(ev.name + ' moved ' + (ev.n > 0 ? ev.n + 'g INTO' : (-ev.n) + 'g OUT OF') + ' THE HOARD.');
+  function isTransient(e) { return !e || !e.status || e.status >= 500 || e.status === 401 || e.status === 408 || e.status === 429; }
+  function dropOp(op) {
+    var i = S.outbox.indexOf(op);
+    if (i >= 0) S.outbox.splice(i, 1);
+  }
+  function runOp(op) {
+    if (op.op === 'hoard_add') {
+      return Cloud.rpc('kl_hoard_add', { p_world: op.world, p_n: op.n, p_key: op.key, p_who: S.me.name })
+        .then(function (r) { if (r && r.world) setWorld(r.world); });
     }
-    var v = voyageById(ev.voyage_id);
-    if (!v || !v.boss) return;
-    if (ev.kind === 'dmg') v.boss.hp = Math.max(0, v.boss.hp - (ev.n | 0));
-    else if (ev.kind === 'repair') v.boss.sloopHp = Math.min(v.boss.maxSloopHp, v.boss.sloopHp + (ev.n | 0));
-  }
-  function poll() {
-    if (!ONLINE) return;
-    remote('sofs_events?crew_id=eq.' + encodeURIComponent(S.crewId) + '&eid=gt.' + S.seenEid + '&order=eid.asc&limit=200')
-      .then(function (rows) {
-        if (!rows || !rows.length) return;
-        rows.forEach(function (ev) {
-          if (S.seen[ev.eid]) return;
-          S.seen[ev.eid] = 1;
-          S.seenEid = Math.max(S.seenEid, ev.eid);
-          S.events.push(ev);
-          applyEvent(ev, false);
+    if (op.op === 'spend') {
+      return Cloud.rpc('kl_hoard_spend', { p_world: op.world, p_action: op.action, p_arg: String(op.arg), p_key: op.key, p_who: S.me.name })
+        .then(function (r) {
+          if (r && r.world) setWorld(r.world);
+          if (r && r.ok === false) notify(r.msg || 'THE HOARD COULD NOT PAY', 'red');
         });
-        save(); emit();
+    }
+    if (op.op === 'resolve') {
+      return Cloud.rpc('kl_resolve_battle', { p_battle: op.battle, p_win: op.win, p_boss_delta: op.bd | 0, p_sloop_delta: op.sd | 0 })
+        .then(function (row) { if (row) applyBattleRow(row); });
+    }
+    if (op.op === 'event') {
+      return Cloud.insert('kl_world_events', op.row).catch(function (e) {
+        if (e && e.status === 409) return null;     /* already stored: unique (world_id, client_uid) */
+        throw e;
       });
-    remote('sofs_defenders?crew_id=eq.' + encodeURIComponent(S.crewId) + '&order=updated.desc&limit=40')
-      .then(function (rows) {
-        if (!rows || !rows.length) return;
-        rows.forEach(function (r) { mergeDefender(r); });
-        emit();
+    }
+    return Promise.resolve();
+  }
+  function flushOutbox() {
+    if (!inWorld() || !S.outbox.length) return Promise.resolve();
+    var chain = Promise.resolve();
+    S.outbox.slice().forEach(function (op) {
+      chain = chain.then(function () {
+        return runOp(op).then(function () { dropOp(op); }, function (e) {
+          if (isTransient(e)) throw e;
+          dropOp(op);
+          notify('CREW SYNC REFUSED: ' + (e.message || 'ERROR'), 'red');
+        });
       });
+    });
+    return chain.then(function () { refreshHoard(); save(); }, function () { /* transient: keep the rest queued */ });
+  }
+
+  /* ------- event stream (server ids + processed set; no watermark loss) ------- */
+  function markProcessed(key) {
+    S.processed[key] = 1;
+    var keys = Object.keys(S.processed);
+    if (keys.length > PROCESSED_CAP) {
+      keys.sort(function (a, b) { return (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0); });
+      for (var i = 0; i < keys.length - PROCESSED_CAP; i++) delete S.processed[keys[i]];
+    }
+  }
+  function postEvent(kind, payload, voyageId, n) {
+    if (!inWorld()) return;
+    var uid = Cloud.uuid();
+    markProcessed('u:' + uid);          /* our own echo is ignored when the poll returns it */
+    queue({
+      op: 'event', world: S.worldId,
+      row: { world_id: S.worldId, client_uid: uid, user_id: Cloud.userId(), kind: kind, n: n | 0,
+        name: S.me.name, voyage_id: voyageId || null, payload: payload || {} }
+    });
+  }
+
+  function processEvent(ev) {
+    if (!ev) return;
+    var idKey = String(ev.id);
+    if (S.processed[idKey] || S.processed['u:' + ev.client_uid]) { S.processed[idKey] = 1; return; }
+    markProcessed(idKey);
+    markProcessed('u:' + ev.client_uid);
+    var p = ev.payload || {}, mine = ev.user_id === Cloud.userId();
+    if (ev.kind === 'log') {
+      if (p.text) logLine(p.text);
+    } else if (ev.kind === 'hoard') {
+      if (!mine) logLine((ev.name || 'A PIRATE') + ' MOVED ' + (ev.n > 0 ? ev.n + 'g INTO' : (-ev.n) + 'g OUT OF') + ' THE HOARD.');
+    } else if (ev.kind === 'mate_offer') {
+      if (p.mate && p.mate.id === S.me.id && p.owner !== S.me.id && !S.boarding) {
+        S.boarding = { owner: p.owner, name: ev.name || 'A CAPTAIN', voyage: p.voyage_id, at: now() };
+        logLine((ev.name || 'A CAPTAIN') + ' PLEDGED YOU AS FIRST MATE.');
+        notify((ev.name || 'A CAPTAIN') + ' MADE YOU FIRST MATE', 'gold');
+      }
+    } else if (ev.kind === 'mate_board') {
+      var v = S.voyage;
+      if (p.owner === S.me.id && v && v.id === p.voyage_id && p.mate && (!v.firstMate || v.firstMate.id === p.mate.id)) {
+        v.firstMate = { id: p.mate.id, name: p.mate.name, cosmetics: p.mate.cosmetics };
+        logLine(p.mate.name + ' BOARDED YOUR SLOOP AS FIRST MATE.');
+        notify(p.mate.name + ' BOARDED AS FIRST MATE', 'gold');
+        publish(true);
+      }
+    } else if (ev.kind === 'mate_leave') {
+      var v2 = S.voyage;
+      if (p.owner === S.me.id && v2 && v2.id === p.voyage_id && v2.firstMate && v2.firstMate.id === p.mate_id) {
+        v2.firstMate = null;
+        logLine('YOUR FIRST MATE LEFT THE DECK.');
+        publish(true);
+      }
+    } else if (ev.kind === 'tailwind') {
+      applyTailwindCut(voyageById(p.voyage_id), p.cut | 0);
+    }
+  }
+
+  /* ------- world state mirror ------- */
+  function setWorld(w) {
+    if (!w || w.id !== S.worldId) return;
+    S.hoardBase = w.hoard | 0;
+    S.hoardTier = w.hoard_tier || 1;
+    S.kit = w.kit || {};
+    S.worldName = w.name; S.inviteCode = w.invite_code; S.crewName = String(w.name || '').toUpperCase();
+    refreshHoard();
+  }
+
+  function publicCos() {
+    var c = {};
+    for (var k in S.me.cosmetics) c[k] = S.me.cosmetics[k];
+    c.ship = S.me.ship;
+    return c;
+  }
+  function snapshotOf(v) {
+    var o = {};
+    for (var k in v) if (k !== 'boss' && k !== 'defenders' && k !== 'battle' && k !== 'stowed') o[k] = v[k];
+    return o;
+  }
+  /* one snapshot upload at a time: a slow older PATCH can never land after a newer one */
+  function publish(force) {
+    if (!inWorld()) return;
+    if (NET.pubBusy) { NET.pubAgain = true; return; }
+    var snap = S.voyage ? snapshotOf(S.voyage) : null;
+    var sj = JSON.stringify(snap);
+    var t = now();
+    if (!force && sj === NET.lastPub && t - NET.lastPubAt < 8000) return;
+    NET.lastPub = sj; NET.lastPubAt = t;
+    var ship = null;
+    try { var g = Game.g.sloop; ship = { x: Math.round(g.x), y: Math.round(g.y), angle: +(+g.angle).toFixed(2) }; } catch (e) { }
+    NET.pubBusy = true;
+    Cloud.patch('kl_world_members?world_id=eq.' + S.worldId + '&user_id=eq.' + Cloud.userId(), {
+      voyage: snap, ship: ship, cosmetics: publicCos(), pirate_name: S.me.name, updated_at: new Date().toISOString()
+    }).catch(function () { NET.lastPub = ''; }).then(function () {
+      NET.pubBusy = false;
+      if (NET.pubAgain) { NET.pubAgain = false; publish(true); }
+    });
+  }
+
+  function applyMembers(members) {
+    var me = Cloud.userId(), out = [];
+    S.memberCount = members.length;
+    members.forEach(function (m) {
+      if (m.user_id === me) return;
+      var f = friendById(m.user_id) || { id: m.user_id };
+      f.real = true; f.name = m.name || 'PIRATE'; f.cosmetics = m.cosmetics || {}; f.ship = m.ship || null;
+      var snap = m.voyage;
+      if (snap && snap.id) {
+        var cur = f.voyage && f.voyage.id === snap.id ? f.voyage : null;
+        if (cur) {
+          var keep = { boss: cur.boss, defenders: cur.defenders, battle: cur.battle, barrelsCollected: cur.barrelsCollected };
+          var optimisticMate = cur.firstMate;
+          for (var k in snap) cur[k] = snap[k];
+          cur.boss = keep.boss; cur.defenders = keep.defenders; cur.battle = keep.battle;
+          if (keep.barrelsCollected && !snap.barrelsCollected) cur.barrelsCollected = keep.barrelsCollected;
+          if (!snap.firstMate && optimisticMate && S.boarding && S.boarding.voyage === snap.id && now() - S.boarding.at < 10000) {
+            cur.firstMate = optimisticMate;
+          }
+        } else f.voyage = snap;
+        /* a boarding that the captain never accepted ends */
+        if (S.boarding && S.boarding.owner === f.id && S.boarding.voyage === snap.id && now() - S.boarding.at > 10000
+          && snap.firstMate && snap.firstMate.id !== me) {
+          S.boarding = null;
+          notify('THAT SLOOP ALREADY HAS A FIRST MATE', 'grey');
+        }
+      } else f.voyage = null;
+      out.push(f);
+    });
+    S.friends = out;
+  }
+
+  function mergeRowDefenders(v, row) {
+    var old = v.defenders || [], out = [], t = now(), seen = {};
+    (row.active_defenders || []).forEach(function (d) {
+      var prev = null;
+      for (var i = 0; i < old.length; i++) if (old[i].pid === d.pid) prev = old[i];
+      var changed = !prev || prev.srv !== d.last;
+      var entry = {
+        pid: d.pid, name: d.name, cosmetics: d.cosmetics, srv: d.last,
+        station: (d.pid === S.me.id && prev) ? prev.station : d.station,
+        last: changed || d.pid === S.me.id ? t : prev.last
+      };
+      if (d.pid !== S.me.id && t - entry.last > 30000) return;     /* missed heartbeats: gone */
+      seen[d.pid] = 1;
+      out.push(entry);
+    });
+    /* keep my local entry and the local AI first mate until the row says otherwise */
+    old.forEach(function (d) { if (!seen[d.pid] && (d.ai || d.pid === S.me.id)) out.push(d); });
+    v.defenders = out;
+  }
+
+  function applyBattleRow(row) {
+    if (!row || !row.voyage_id) return;
+    var v = voyageById(row.voyage_id);
+    if (!v) return;
+    v.battle = v.battle || {};
+    v.battle.id = row.id; v.battle.status = row.status; v.battle.type = row.encounter_type; v.battle.result = row.result;
+    if (row.status === 'active') {
+      var pend = PEND[v.id] || { boss: 0, sloop: 0 }, fl = INFL[v.id] || { boss: 0, sloop: 0 };
+      v.boss = v.boss || { type: row.encounter_type };
+      v.boss.type = row.encounter_type;
+      v.boss.maxHp = row.max_boss_hp; v.boss.maxSloopHp = row.max_sloop_hp;
+      v.boss.hp = clamp(row.boss_hp + pend.boss + fl.boss, 0, row.max_boss_hp);
+      v.boss.sloopHp = clamp(row.sloop_hp + pend.sloop + fl.sloop, 0, row.max_sloop_hp);
+      mergeRowDefenders(v, row);
+      if (v.battle.needStation && S.activeVoyageId === v.id) { v.battle.needStation = false; sendStation(v); }
+    } else {
+      onBattleResolved(v, row);
+    }
+  }
+
+  function rewardFor(type) { return 120 + (type === 'kraken' ? 3 : 2) * 60; }
+
+  /* Runs once per battle per device, whoever resolved it. */
+  function onBattleResolved(v, row) {
+    var win = row.result === 'win';
+    var firstTime = !v.battle.applied;
+    v.battle.applied = true;
+    /* 1. every defender is paid their Personal Gold exactly once */
+    if (win && !S.paid[row.id]) {
+      var defended = (row.active_defenders || []).some(function (d) { return d.pid === S.me.id; });
+      if (defended) {
+        S.paid[row.id] = 1;
+        var hero = rewardFor(row.encounter_type);
+        S.heroism += hero;
+        S.personal += hero;
+        logLine('RESCUE: ' + BOSSES[row.encounter_type].name + ' BEATEN. +' + hero + ' PERSONAL GOLD AND HEROISM.');
+      }
+    }
+    /* 2. the voyage owner moves their own sloop on (cargo, cleared, back to sailing) */
+    if (S.voyage && S.voyage.id === v.id) {
+      if (firstTime || (v.encounter && !v.encounter.cleared)) applyResolutionToVoyage(v, win, row.encounter_type);
+    } else {
+      v.boss = null;
+    }
+    /* 3. an open battle screen on this voyage ends the same way */
+    if (window.Battle && Battle.syncResolved) { try { Battle.syncResolved(v.id, win); } catch (e) { } }
+    save(); emit();
+  }
+
+  function applyState(st) {
+    if (!st) return;
+    if (!st.world) {
+      /* no longer a member of this world */
+      notify('YOU ARE NO LONGER IN ' + (S.worldName || 'THAT WORLD'), 'red');
+      leaveLocal();
+      return;
+    }
+    setWorld(st.world);
+    applyMembers(st.members || []);
+    (st.battles || []).forEach(applyBattleRow);
+    var maxId = S.cursor;
+    (st.events || []).forEach(function (ev) {
+      processEvent(ev);
+      if (ev.id > maxId) maxId = ev.id;
+    });
+    S.cursor = maxId;
+    save(); emit();
+  }
+
+  function flushBattle() {
+    if (!inWorld()) return Promise.resolve();
+    var jobs = [];
+    Object.keys(PEND).forEach(function (vid) {
+      var p = PEND[vid], v = voyageById(vid);
+      if (!v || !v.battle || v.battle.status === 'resolved') { delete PEND[vid]; return; }
+      if (!v.battle.id || (!p.boss && !p.sloop)) return;
+      var d = { boss: p.boss, sloop: p.sloop };
+      p.boss = 0; p.sloop = 0;
+      INFL[vid] = d;
+      jobs.push(Cloud.rpc('kl_battle_delta', { p_battle: v.battle.id, p_boss_delta: d.boss, p_sloop_delta: d.sloop })
+        .then(function (row) { delete INFL[vid]; applyBattleRow(row); }, function () {
+          delete INFL[vid]; p.boss += d.boss; p.sloop += d.sloop;     /* network blip: try again next tick */
+        }));
+    });
+    return Promise.all(jobs);
+  }
+
+  function poll() {
+    if (!inWorld() || NET.polling) return;
+    NET.polling = true;
+    /* an SOS raised while offline registers itself as soon as the network is back */
+    if (S.voyage && S.voyage.status === 'under_attack') registerBattle(S.voyage);
+    flushOutbox().then(flushBattle).then(function () {
+      return Cloud.rpc('kl_world_state', { p_world: S.worldId, p_since: Math.max(0, S.cursor - 100) });
+    }).then(function (st) { NET.ok = true; applyState(st); })
+      .catch(function () { NET.ok = false; })
+      .then(function () { NET.polling = false; publish(false); });
   }
 
   /* ------- defenders & stations ------- */
@@ -278,20 +544,13 @@
     v.defenders = v.defenders || [];
     return v.defenders;
   }
-  function mergeDefender(r) {
-    var v = voyageById(r.voyage_id);
-    if (!v) return;
-    v.defenders = v.defenders || [];
-    for (var i = 0; i < v.defenders.length; i++) {
-      if (v.defenders[i].pid === r.pid) {
-        v.defenders[i].station = r.station;
-        v.defenders[i].last = r.updated || now();
-        v.defenders[i].name = r.name || v.defenders[i].name;
-        if (r.cosmetics) v.defenders[i].cosmetics = r.cosmetics;
-        return;
-      }
-    }
-    v.defenders.push({ pid: r.pid, name: r.name || 'PIRATE', cosmetics: r.cosmetics || null, station: r.station || 'port', last: r.updated || now() });
+  function sendStation(v) {
+    if (!inWorld() || !v.battle || !v.battle.id) { if (v.battle) v.battle.needStation = true; return; }
+    var mine = null, list = defendersOf(v.id);
+    for (var i = 0; i < list.length; i++) if (list[i].pid === S.me.id) mine = list[i];
+    Cloud.rpc('kl_battle_station', {
+      p_battle: v.battle.id, p_station: mine ? mine.station : 'port', p_name: S.me.name, p_cosmetics: S.me.cosmetics
+    }).then(function (row) { if (row) applyBattleRow(row); }).catch(function () { });
   }
   function setStation(station, voyageId) {
     var v = voyageId ? voyageById(voyageId) : (S.activeVoyageId ? voyageById(S.activeVoyageId) : S.voyage);
@@ -301,11 +560,13 @@
     for (var i = 0; i < list.length; i++) if (list[i].pid === S.me.id) mine = list[i];
     if (!mine) { mine = { pid: S.me.id, name: S.me.name, cosmetics: S.me.cosmetics, station: station, last: now() }; list.push(mine); }
     mine.station = station; mine.last = now();
-    if (ONLINE) remote('sofs_defenders', {
-      crew_id: S.crewId, voyage_id: v.id, pid: S.me.id, name: S.me.name,
-      cosmetics: S.me.cosmetics, station: station, updated: now()
-    }, 'resolution=merge-duplicates');
+    sendStation(v);
     save();
+  }
+  /* keeps this pirate's gun listed on every other phone while the fight lasts */
+  function heartbeatStation() {
+    var v = S.activeVoyageId ? voyageById(S.activeVoyageId) : null;
+    if (v && v.battle && v.battle.status === 'active' && window.Battle && Battle.isOpen && Battle.isOpen()) sendStation(v);
   }
   function joinBattle(voyageId) {
     var v = voyageById(voyageId);
@@ -323,21 +584,31 @@
       for (var j = 0; j < v.defenders.length; j++) if (v.defenders[j].pid === v.firstMate.id) mateHas = true;
       if (!mateHas) v.defenders.push({ pid: v.firstMate.id, name: v.firstMate.name, cosmetics: v.firstMate.cosmetics, station: 'center', last: now(), ai: true });
     }
+    sendStation(v);
     save();
     return v;
   }
+
+  function addPending(v, boss, sloop) {
+    if (!inWorld() || !v.battle || v.battle.status === 'resolved') return;
+    var p = PEND[v.id] = PEND[v.id] || { boss: 0, sloop: 0 };
+    p.boss += boss; p.sloop += sloop;
+  }
   function damage(voyageId, n) {
-    pushEvent({ kind: 'dmg', n: Math.round(n), pid: S.me.id, name: S.me.name, voyage_id: voyageId });
-    save();
+    var v = voyageById(voyageId);
+    if (!v || !v.boss) return;
+    var d = Math.min(Math.round(n), v.boss.hp);
+    v.boss.hp -= d;
+    addPending(v, -d, 0);
   }
   function repair(voyageId, n) {
-    pushEvent({ kind: 'repair', n: Math.round(n), pid: S.me.id, name: S.me.name, voyage_id: voyageId });
-    save();
+    var v = voyageById(voyageId);
+    if (!v || !v.boss) return;
+    var before = v.boss.sloopHp;
+    v.boss.sloopHp = clamp(before + Math.round(n), 0, v.boss.maxSloopHp);   /* sender-side clamp */
+    addPending(v, 0, v.boss.sloopHp - before);
   }
-  function hullDamage(voyageId, n) {
-    pushEvent({ kind: 'repair', n: -Math.abs(Math.round(n)), pid: S.me.id, name: S.me.name, voyage_id: voyageId });
-    save();
-  }
+  function hullDamage(voyageId, n) { repair(voyageId, -Math.abs(Math.round(n))); }
 
   /* ------- voyages ------- */
   function voyageById(id) {
@@ -356,6 +627,11 @@
     for (var i = 0; i < S.friends.length; i++) if (S.friends[i].id === id) return S.friends[i];
     return null;
   }
+  function ownerIdOf(v) {
+    if (S.voyage && S.voyage.id === v.id) return S.me.id;
+    for (var i = 0; i < S.friends.length; i++) if (S.friends[i].voyage && S.friends[i].voyage.id === v.id) return S.friends[i].id;
+    return '';
+  }
 
   function startVoyage(fromIslandId, faction) {
     if (S.voyage && S.voyage.status !== 'done') return S.voyage;
@@ -371,6 +647,7 @@
     S.voyage = v;
     logLine('VOYAGE SIGNED: ' + from.name + ' TO ' + to.name + ' FOR THE ' + FACTION[faction].name + '.');
     save(); emit();
+    publish(true);
     return v;
   }
 
@@ -382,14 +659,34 @@
     return { type: (v.encounter && v.encounter.type) || 'skelly_sloop', hp: def.hp, maxHp: def.hp, sloopHp: hull, maxSloopHp: hull };
   }
 
+  /* Registers the SOS on the world's active battle row (idempotent per voyage). */
+  function registerBattle(v) {
+    if (!inWorld() || (v.battle && v.battle.id) || !v.boss) return;
+    var owner = ownerIdOf(v);
+    if (!owner) return;
+    v.battle = v.battle || { status: 'active' };
+    if (now() - (v.battle.reg || 0) < 5000) return;      /* a request is already on its way */
+    v.battle.reg = now();
+    Cloud.rpc('kl_begin_battle', {
+      p_world: S.worldId, p_voyage: v.id, p_owner: owner, p_type: v.boss.type,
+      p_boss_hp: v.boss.maxHp, p_sloop_hp: v.boss.maxSloopHp
+    }).then(function (row) { applyBattleRow(row); }).catch(function () { });
+  }
+
   function beginBattle(v) {
     v.boss = v.boss || bossFor(v);
-    v.remainingMs = Math.max(12000, v.arrivalAt - now());
-    v.status = 'under_attack';
-    S.boarding = null;
+    var mineV = S.voyage && S.voyage.id === v.id;
+    if (mineV) {
+      v.remainingMs = Math.max(12000, v.arrivalAt - now());
+      v.status = 'under_attack';
+      S.boarding = null;
+    }
+    v.battle = v.battle || { status: 'active' };
+    registerBattle(v);
     joinBattle(v.id);
-    logLine('[!] SOS: ' + BOSSES[v.boss.type].name + ' is on ' + v.toName + ' RUN. ' + S.me.name + ' called the crew.');
+    if (mineV) logLine('[!] SOS: ' + BOSSES[v.boss.type].name + ' is on ' + v.toName + ' RUN. ' + S.me.name + ' called the crew.');
     save(); emit();
+    if (mineV) publish(true);
   }
 
   function deliverCargo(v) {
@@ -415,13 +712,14 @@
           beginBattle(v); changed = true;
         } else if (t >= v.arrivalAt) {
           deliverCargo(v); changed = true;
+          publish(true);
         }
       }
     }
-    /* friends sail on their own clocks (asynchronous crew) */
+    /* simulated friends sail on their own clocks; real crewmates are driven by their own phones */
     for (var i = 0; i < S.friends.length; i++) {
       var f = S.friends[i], fv = f.voyage;
-      if (!fv) continue;
+      if (!fv || f.real) continue;
       if (fv.status === 'sailing') {
         if (fv.encounter && !fv.encounter.cleared && t >= fv.encounter.at) {
           fv.boss = fv.boss || bossFor(fv);
@@ -456,44 +754,73 @@
     }
     for (var i = 0; i < S.friends.length; i++) {
       var f = S.friends[i];
-      if (f.voyage && f.voyage.status === 'under_attack') {
+      if (f.voyage && f.voyage.status === 'under_attack' && !(f.voyage.battle && f.voyage.battle.status === 'resolved')) {
         list.push({ owner: f.id, ownerName: f.name, v: f.voyage, mine: false });
       }
     }
     return list;
   }
 
-  /* Win/lose resolution. Never deletes the voyage. */
-  function resolveBattle(v, win) {
-    v.boss = v.boss || bossFor(v);
+  /* The owner's sloop moves on once the encounter is settled. Idempotent. */
+  function applyResolutionToVoyage(v, win, type) {
+    if (!v.encounter || v.encounter.cleared) return false;
+    type = type || (v.boss && v.boss.type) || v.encounter.type || 'skelly_sloop';
+    v.cargo = v.cargo || [];
+    v.encounter.cleared = true;
+    v.status = 'sailing';
+    v.bossAt = 0;
     if (win) {
-      var bonusTier = v.boss.type === 'kraken' ? 3 : 2;
-      v.cargo = v.cargo || [];
-      v.cargo.push({ tier: bonusTier, ashen: false, kind: v.boss.type === 'megalodon' ? 'MEAT' : 'CAPTAIN' });
-      v.encounter.cleared = true;
-      v.status = 'sailing';
-      var hero = 120 + bonusTier * 60;
+      var bonusTier = type === 'kraken' ? 3 : 2;
+      v.cargo.push({ tier: bonusTier, ashen: false, kind: type === 'megalodon' ? 'MEAT' : 'CAPTAIN' });
       v.arrivalAt = now() + v.remainingMs;
-      v.bossAt = 0;
-      S.heroism += hero;
-      addPersonal(hero);
-      addHoard(Math.round(hero * 0.5));
-      logLine('RESCUE: ' + BOSSES[v.boss.type].name + ' BEATEN. +' + hero + ' HEROISM, BONUS LOOT ABOARD.');
-      v.boss = null;
+      logLine('BONUS LOOT ABOARD AFTER THE ' + BOSSES[type].name + '.');
     } else {
-      v.cargo = v.cargo || [];
       if (v.cargo.length) v.cargo.pop();
       else if (v.supplies > 0) v.supplies--;
       v.stolen = (v.stolen || 0) + 1;
-      v.encounter.cleared = true;
       v.limping = true;
-      v.status = 'sailing';
       v.remainingMs = Math.round(v.remainingMs * 2);
       v.arrivalAt = now() + v.remainingMs;
-      v.bossAt = 0;
-      logLine('THE ' + BOSSES[v.boss.type].name + ' TOOK CARGO AND LEFT THE SLOOP LIMPING AT HALF SPEED.');
-      v.boss = null;
+      logLine('THE ' + BOSSES[type].name + ' TOOK CARGO AND LEFT THE SLOOP LIMPING AT HALF SPEED.');
     }
+    v.boss = null;
+    publish(true);
+    return true;
+  }
+
+  /* Win/lose resolution. Never deletes the voyage, and runs at most once per battle:
+     - in a world, every defender just queues the same server RPC (first caller resolves,
+       the Crew Hoard is credited inside that one transaction) and the result row drives
+       the payout;
+     - offline, a status flag on the voyage's battle makes the local resolution idempotent. */
+  function resolveBattle(v, win) {
+    v.battle = v.battle || { status: 'active' };
+    if (v.battle.status === 'resolved' || v.battle.applied) return;     /* idempotent: never re-run */
+    v.boss = v.boss || bossFor(v);
+    if (inWorld() && v.battle.id) {
+      var p = PEND[v.id] || { boss: 0, sloop: 0 };
+      var bd = p.boss, sd = p.sloop;
+      delete PEND[v.id];
+      for (var i = 0; i < S.outbox.length; i++) if (S.outbox[i].op === 'resolve' && S.outbox[i].battle === v.battle.id) return;
+      queue({ op: 'resolve', world: S.worldId, battle: v.battle.id, win: !!win, bd: bd, sd: sd });
+      return;
+    }
+    /* local / simulated crew */
+    v.battle.status = 'resolved'; v.battle.applied = true;
+    var type = v.boss.type;
+    var mine = S.voyage && S.voyage.id === v.id;
+    var defended = mine || (v.defenders || []).some(function (d) { return d.pid === S.me.id && !d.ai; });
+    if (win) {
+      var hero = rewardFor(type);
+      var key = 'local:' + v.id;
+      if (!S.paid[key]) {
+        S.paid[key] = 1;
+        if (defended) { S.heroism += hero; S.personal += hero; }
+        addHoard(Math.round(hero * 0.5), key);
+        logLine('RESCUE: ' + BOSSES[type].name + ' BEATEN. ' + (defended ? '+' + hero + ' HEROISM, ' : '') + 'BONUS LOOT ABOARD.');
+      }
+    }
+    applyResolutionToVoyage(v, win, type);
     save(); emit();
   }
 
@@ -502,19 +829,25 @@
     return S.friends.map(function (f) { return { friend: f, v: f.voyage }; })
       .filter(function (x) { return x.v && (x.v.status === 'sailing' || x.v.status === 'landfall' || x.v.status === 'under_attack'); });
   }
+  function matePayload(v, mate) { return { owner: ownerIdOf(v) || S.me.id, voyage_id: v.id, mate: mate }; }
   function boardAsMate(ownerId) {
     var f = friendById(ownerId);
     if (!f || !f.voyage) return null;
     S.boarding = { owner: f.id, name: f.name, voyage: f.voyage.id, at: now() };
-    f.voyage.firstMate = { id: S.me.id, name: S.me.name, cosmetics: S.me.cosmetics };
+    var mate = { id: S.me.id, name: S.me.name, cosmetics: S.me.cosmetics };
+    f.voyage.firstMate = mate;
     logLine('BOARDED ' + f.name + "'S SLOOP AS FIRST MATE.");
+    postEvent('mate_board', matePayload(f.voyage, mate), f.voyage.id);
     save(); emit();
     return f.voyage;
   }
   function unboard() {
     if (!S.boarding) return;
     var f = friendById(S.boarding.owner);
-    if (f && f.voyage && f.voyage.firstMate && f.voyage.firstMate.id === S.me.id) f.voyage.firstMate = null;
+    if (f && f.voyage && f.voyage.firstMate && f.voyage.firstMate.id === S.me.id) {
+      postEvent('mate_leave', { owner: f.id, voyage_id: f.voyage.id, mate_id: S.me.id }, f.voyage.id);
+      f.voyage.firstMate = null;
+    }
     S.boarding = null; save(); emit();
   }
   function offerMate(friendId) {
@@ -522,31 +855,49 @@
     if (!v || !f) return false;
     v.firstMate = { id: f.id, name: f.name, cosmetics: f.cosmetics };
     logLine(f.name + ' JOINED AS YOUR ASSIGNED FIRST MATE.');
+    postEvent('mate_offer', { owner: S.me.id, voyage_id: v.id, mate: v.firstMate }, v.id);
     save(); emit();
+    publish(true);
     return true;
   }
   function assignedMate() { return S.voyage && S.voyage.firstMate ? S.voyage.firstMate : null; }
 
-  /* Tailwind: only a first mate can boost the captain's voyage. */
-  function applyTailwind(voyageId) {
-    var v = voyageById(voyageId);
-    if (!v || v.tailwind || v.status !== 'sailing') return false;
+  /* Tailwind: only a first mate can boost the captain's voyage. The cut is computed once by the
+     mate and carried in the event, so the captain and every crewmate move arrival_at identically. */
+  function applyTailwindCut(v, cut) {
+    if (!v || v.tailwind || v.status !== 'sailing' || cut <= 0) return false;
+    cut = Math.min(cut, Math.max(0, v.arrivalAt - now()));
     v.tailwind = true;
-    var cut = Math.round(Math.max(0, v.arrivalAt - now()) * 0.15);
     v.arrivalAt -= cut;
     v.remainingMs = Math.max(0, v.remainingMs - cut);
-    logLine('CONCERTINA TAILWIND: 15% OFF THE ' + v.toName + ' RUN.');
+    logLine('CONCERTINA TAILWIND: ' + fmtMs(cut) + ' OFF THE ' + v.toName + ' RUN.');
+    if (S.voyage && S.voyage.id === v.id) publish(true);
     save(); emit();
     return true;
   }
+  function applyTailwind(voyageId) {
+    var v = voyageById(voyageId);
+    if (!v || v.tailwind || v.status !== 'sailing' || S.tw[voyageId]) return false;
+    var cut = Math.round(Math.max(0, v.arrivalAt - now()) * 0.15);
+    if (!applyTailwindCut(v, cut)) return false;
+    S.tw[voyageId] = 1;
+    postEvent('tailwind', { voyage_id: voyageId, cut: cut }, voyageId, cut);
+    return true;
+  }
 
-  /* ------- hoard tiers ------- */
+  /* ------- hoard tiers (server owns the price list online) ------- */
   function unlockNextTier() {
     var next = TIERS[S.hoardTier] || null;
     if (!next) return { ok: false, msg: 'THE TAVERN IS FULLY RESTORED' };
     if (S.hoard < next.cost) return { ok: false, msg: 'THE HOARD NEEDS ' + (next.cost - S.hoard) + 'g MORE' };
-    spendHoard(next.cost);
-    S.hoardTier = next.n;
+    if (inWorld()) {
+      queue({ op: 'spend', world: S.worldId, action: 'tier', arg: next.n, cost: next.cost, key: Cloud.uuid() });
+      S.hoardTier = next.n;
+      refreshHoard();
+    } else {
+      spendHoardLocal(next.cost);
+      S.hoardTier = next.n;
+    }
     logLine('CREW HOARD UNLOCKED ' + next.name + '.');
     save(); emit();
     return { ok: true, msg: next.name + ' OPEN' };
@@ -557,8 +908,14 @@
     if (!it || S.kit[id]) return { ok: false, msg: 'ALREADY BUILT' };
     if (S.hoardTier < 2) return { ok: false, msg: 'UNLOCK TIER 2 FIRST' };
     if (S.hoard < it.cost) return { ok: false, msg: 'THE HOARD NEEDS ' + (it.cost - S.hoard) + 'g MORE' };
-    spendHoard(it.cost);
-    S.kit[id] = true;
+    if (inWorld()) {
+      queue({ op: 'spend', world: S.worldId, action: 'kit', arg: id, cost: it.cost, key: Cloud.uuid() });
+      S.kit[id] = true;
+      refreshHoard();
+    } else {
+      spendHoardLocal(it.cost);
+      S.kit[id] = true;
+    }
     logLine('HIDEOUT KIT BUILT: ' + it.name + '.');
     save(); emit();
     return { ok: true, msg: it.name + ' BUILT' };
@@ -570,34 +927,163 @@
     if (S.log.length > 40) S.log.pop();
   }
 
+  /* ------- shared worlds ------- */
+  function resetWorldMirror() {
+    S.cursor = 0; S.processed = {}; S.friends = []; S.events = []; S.memberCount = 1;
+    PEND = {}; INFL = {}; NET.lastPub = '';
+    if (S.voyage) { S.voyage.defenders = []; S.voyage.battle = null; if (S.voyage.status === 'under_attack' && S.voyage.boss) S.voyage.boss = null; }
+  }
+  function enterWorld(w, seededFromSolo) {
+    if (!S.worldId) S.solo = seededFromSolo ? null : { hoard: S.hoardBase | 0, tier: S.hoardTier, kit: S.kit };
+    S.worldId = w.id;
+    resetWorldMirror();
+    S.me.id = Cloud.userId();
+    setWorld(w);
+    logLine('SAILING IN ' + String(w.name).toUpperCase() + '. INVITE CODE ' + w.invite_code + '.');
+    save(); emit();
+    publish(true);
+    poll();
+    return w;
+  }
+  /* back to the offline simulation (sign-out, or last world left) */
+  function leaveLocal() {
+    var solo = S.solo;
+    S.worldId = ''; S.worldName = ''; S.inviteCode = ''; S.worlds = [];
+    S.hoardBase = solo ? solo.hoard : 0; S.hoardTier = solo ? solo.tier : 1; S.kit = solo ? solo.kit : {};
+    S.solo = null; S.crewName = 'THE SALT CREW'; S.outbox = [];
+    resetWorldMirror();
+    seedFriends();
+    refreshHoard();
+    save(); emit();
+  }
+  function ident() { return { p_pirate: S.me.name, p_cosmetics: publicCos() }; }
+
+  function refreshWorlds() {
+    if (!window.Cloud || !Cloud.signedIn()) { S.worlds = []; return Promise.resolve([]); }
+    return Cloud.rpc('kl_my_worlds', {}).then(function (list) {
+      S.worlds = list || [];
+      if (S.worldId && !S.worlds.some(function (w) { return w.id === S.worldId; })) {
+        if (S.worlds.length) switchWorld(S.worlds[0].id); else leaveLocal();
+      }
+      save(); emit();
+      return S.worlds;
+    });
+  }
+  function createWorld(name) {
+    var seed = !S.worldId;
+    return Cloud.rpc('kl_create_world', {
+      p_name: name || 'Keg Lords', p_pirate: S.me.name, p_cosmetics: publicCos(),
+      p_hoard: seed ? (S.hoardBase | 0) : 0, p_tier: seed ? S.hoardTier : 1, p_kit: seed ? S.kit : {}
+    }).then(function (w) {
+      enterWorld(w, seed);
+      return refreshWorlds().then(function () { return w; });
+    });
+  }
+  function joinWorld(code) {
+    code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (code.length !== 6) return Promise.reject(new Error('INVITE CODES ARE 6 LETTERS OR DIGITS'));
+    return Cloud.rpc('kl_join_world', { p_code: code, p_pirate: S.me.name, p_cosmetics: publicCos() }).then(function (w) {
+      if (w.id !== S.worldId) enterWorld(w, false);
+      return refreshWorlds().then(function () { return w; });
+    });
+  }
+  function switchWorld(id) {
+    var w = null;
+    S.worlds.forEach(function (x) { if (x.id === id) w = x; });
+    if (!w || w.id === S.worldId) return Promise.resolve();
+    S.worldId = w.id;
+    resetWorldMirror();
+    setWorld(w);
+    notify('NOW SAILING IN ' + String(w.name).toUpperCase(), 'gold');
+    save(); emit(); publish(true); poll();
+    return Promise.resolve();
+  }
+  function leaveWorld(id) {
+    return Cloud.rpc('kl_leave_world', { p_world: id }).then(function () {
+      if (id === S.worldId) { S.worldId = ''; }
+      return refreshWorlds().then(function (list) {
+        if (!S.worldId) { if (list.length) return switchWorld(list[0].id); leaveLocal(); }
+      });
+    });
+  }
+  function signedInChanged() {
+    if (!window.Cloud) return Promise.resolve();
+    if (!Cloud.signedIn()) { if (S.worldId) leaveLocal(); return Promise.resolve(); }
+    S.me.id = Cloud.userId();
+    return refreshWorlds().then(function (list) {
+      if (!S.worldId && list.length) {
+        var w = list[0];
+        S.worldId = w.id; resetWorldMirror(); setWorld(w);
+        S.solo = S.solo || { hoard: S.hoardBase | 0, tier: S.hoardTier, kit: S.kit };
+        save(); emit(); publish(true); poll();
+      }
+    }).catch(function () { });
+  }
+  function rename(name) {
+    name = String(name || '').replace(/[^A-Za-z0-9 .'\-]/g, '').toUpperCase().slice(0, 14).trim();
+    if (!name) return false;
+    S.me.name = name; save(); emit(); publish(true);
+    return true;
+  }
+
+  /* ------- cloud profile (wallet) bridge ------- */
+  function exportWallet() {
+    return {
+      personalGold: S.personal, name: S.me.name, cosmetics: S.me.cosmetics, ship: S.me.ship,
+      cos: S.cos || null, heroism: S.heroism, mateEarnings: S.mateEarnings
+    };
+  }
+  function importWallet(w) {
+    if (!w) return;
+    if (typeof w.personalGold === 'number') S.personal = Math.max(0, w.personalGold | 0);
+    if (w.name) S.me.name = w.name;
+    if (w.cosmetics) S.me.cosmetics = w.cosmetics;
+    if (w.ship) S.me.ship = w.ship;
+    if (w.cos) S.cos = w.cos;
+    if (typeof w.heroism === 'number') S.heroism = w.heroism;
+    if (typeof w.mateEarnings === 'number') S.mateEarnings = w.mateEarnings;
+    save(); emit();
+  }
+
   function init() {
     if (S.me.id) return;
     var fromSave = load();
     S.crewId = S.crewId || 'crew-' + Math.floor(Math.random() * 1e9).toString(36);
     S.me.id = S.me.id || 'p' + Math.floor(Math.random() * 1e9).toString(36);
     if (!fromSave) migrate();
-    seedFriends();
+    if (S.worldId && !(window.Cloud && Cloud.signedIn())) {
+      S.worldId = ''; S.friends = []; S.outbox = [];
+      if (S.solo) { S.hoardBase = S.solo.hoard; S.hoardTier = S.solo.tier; S.kit = S.solo.kit; S.solo = null; }
+    }
+    if (S.worldId) S.me.id = Cloud.userId();
+    if (!S.worldId) seedFriends();
+    refreshHoard();
     if (!S.log.length) logLine('THE CREW LOG IS OPEN. SIGN A VOYAGE AND SPLIT THE LOOT.');
     save();
-    syncTimer = setInterval(function () { poll(); tickVoyage(); }, 1500);
-    if (ONLINE) remote('sofs_crew', { id: S.crewId, name: S.crewName, data: { tier: S.hoardTier }, updated: now() }, 'resolution=merge-duplicates');
+    syncTimer = setInterval(function () { poll(); tickVoyage(); }, POLL_MS);
+    setInterval(heartbeatStation, 8000);
+    if (window.Cloud) Cloud.onAuth(function () { signedInChanged(); });
     tickVoyage();
+    if (S.worldId) poll();
   }
 
   window.Crew = {
-    init: init, S: S, TIERS: TIERS, KIT: KIT, BOSSES: BOSSES, FACTION: FACTION,
-    online: function () { return ONLINE; },
+    init: init, S: S, TIERS: TIERS, KIT: KIT, BOSSES: BOSSES, FACTION: FACTION, MAX_CREW: MAX_CREW,
+    online: function () { return inWorld(); },
+    inWorld: inWorld,
+    netOk: function () { return NET.ok; },
+    pending: function () { return S.outbox.length; },
     personal: function () { return S.personal; },
     hoard: function () { return S.hoard; },
     me: function () { return S.me; },
     addPersonal: addPersonal, addHoard: addHoard,
-    spendPersonal: spendPersonal, spendHoard: spendHoard,
+    spendPersonal: spendPersonal,
     turnIn: turnIn, mateCut: MATE_CUT, personalShare: PERSONAL_SHARE, hoardShare: HOARD_SHARE,
     voyage: function () { return S.voyage; },
     startVoyage: startVoyage, tickVoyage: tickVoyage, voyageById: voyageById,
     beginBattle: beginBattle, resolveBattle: resolveBattle,
     joinBattle: joinBattle, defendersOf: defendersOf, setStation: setStation,
-    damage: damage, repair: repair, hullDamage: hullDamage, applyEvent: applyEvent,
+    damage: damage, repair: repair, hullDamage: hullDamage,
     sosList: sosList, speedBonus: speedBonus, voyageDuration: voyageDuration,
     friends: function () { return S.friends; }, friendVoyages: friendVoyages,
     boardAsMate: boardAsMate, unboard: unboard, boarding: function () { return S.boarding; },
@@ -606,6 +1092,25 @@
     log: function () { return S.log; }, logLine: logLine,
     friendById: friendById, fmtMs: fmtMs, timeLeft: function (v) { return Math.max(0, v.arrivalAt - now()); },
     onTick: function (fn) { listeners.push(fn); },
+    onToast: function (fn) { toastFns.push(fn); },
+    /* worlds */
+    worlds: function () { return S.worlds; },
+    world: function () { return S.worldId ? { id: S.worldId, name: S.worldName, code: S.inviteCode, members: S.memberCount } : null; },
+    refreshWorlds: refreshWorlds, createWorld: createWorld, joinWorld: joinWorld,
+    switchWorld: switchWorld, leaveWorld: leaveWorld, signedInChanged: signedInChanged,
+    cycleWorld: function () {
+      if (S.worlds.length < 2) return;
+      var i = 0;
+      S.worlds.forEach(function (w, n) { if (w.id === S.worldId) i = n; });
+      switchWorld(S.worlds[(i + 1) % S.worlds.length].id);
+    },
+    rename: rename, exportWallet: exportWallet, importWallet: importWallet,
+    reloadFromStorage: function () {
+      var keep = S.me.id;
+      if (load()) { if (!S.me.id) S.me.id = keep; }
+      refreshHoard(); emit();
+    },
+    syncNow: function () { poll(); publish(true); },
     save: save
   };
 })();

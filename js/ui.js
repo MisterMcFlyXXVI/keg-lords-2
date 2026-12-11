@@ -33,6 +33,22 @@
     return { rank: r, next: next };
   }
 
+  /* pixel keg crest: staves, iron hoops, a glint that drifts down the barrel */
+  function drawKeg(ctx, x, y, t) {
+    var wood = ['#6b3f1d', '#8b5a2b', '#a9713a'], hoop = '#b8c4cc', dark = '#2b1a0c';
+    ctx.fillStyle = dark; ctx.fillRect(x + 2, y, 24, 2); ctx.fillRect(x + 2, y + 38, 24, 2);
+    ctx.fillRect(x, y + 6, 2, 28); ctx.fillRect(x + 26, y + 6, 2, 28);
+    ctx.fillRect(x + 1, y + 2, 1, 4); ctx.fillRect(x + 26, y + 2, 1, 4); ctx.fillRect(x + 1, y + 34, 1, 4); ctx.fillRect(x + 26, y + 34, 1, 4);
+    for (var c = 0; c < 6; c++) {                      /* staves */
+      ctx.fillStyle = wood[c % 3];
+      ctx.fillRect(x + 2 + c * 4, y + 2, 4, 36);
+    }
+    ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(x + 2, y + 30, 24, 8);   /* belly shade */
+    [8, 18, 28].forEach(function (hy) { ctx.fillStyle = hoop; ctx.fillRect(x, y + hy - 1, 28, 3); ctx.fillStyle = '#6e7d87'; ctx.fillRect(x, y + hy + 1, 28, 1); });
+    ctx.fillStyle = dark; ctx.fillRect(x + 12, y + 20, 4, 4);                  /* bung */
+    var gy = Math.floor((t * 7) % 40);
+    ctx.fillStyle = 'rgba(255,240,200,.5)'; ctx.fillRect(x + 5, y + 2 + Math.min(gy, 34), 2, 3);
+  }
   function pixelSea(ctx, t) {
     var f = Math.floor(t / 260) % 4;
     var tile = Art.TILES.deep[f];
@@ -255,7 +271,7 @@
       var questIds = {};
       (g.maps || []).forEach(function (m) { if (!m.dug) questIds[m.island] = true; });
       var DOT = { outpost: '#f9c74f', hideout: '#a4161a', fort: '#e3d5b8', seaport: '#90e0ef' };
-      /* every island is a dot, so the whole Sea of Thieves fits on one chart */
+      /* every island is a dot, so the whole sea fits on one chart */
       World.islands.forEach(function (is) {
         if (is.decor) return;
         var cx = Math.round(x + (is.parts[0].x / World.SIZE) * size);
@@ -446,10 +462,12 @@
       pixelSea(ctx, g.time);
       ctx.fillStyle = 'rgba(6,16,25,.35)';
       ctx.fillRect(0, 0, W, H);
-      /* logo plaque */
+      /* logo plaque with the Keg Lords crest */
       Art.panel(ctx, 70, 42, 340, 88, 'wood');
-      Art.text(ctx, 'SEA OF', 240, 54, { color: 'gold', align: 'center', scale: 3, shadow: 'dark' });
-      Art.text(ctx, 'THIEVES', 240, 80, { color: 'white', align: 'center', scale: 3, shadow: 'dark' });
+      drawKeg(ctx, 86, 62, g.time);
+      drawKeg(ctx, 366, 62, g.time + 1.3);
+      Art.text(ctx, 'KEG', 240, 54, { color: 'gold', align: 'center', scale: 3, shadow: 'dark' });
+      Art.text(ctx, 'LORDS', 240, 80, { color: 'white', align: 'center', scale: 3, shadow: 'dark' });
       Art.text(ctx, 'A PIXEL PIRATE ADVENTURE', 240, 108, { color: 'teal', align: 'center', shadow: 'dark' });
       /* sloop sailing by */
       var spr = Art.sloop.sets[0] && Art.sloop.sets[0][2];
@@ -470,8 +488,12 @@
       Art.panel(ctx, 150, y, 180, 24, 'dark');
       Art.text(ctx, 'NEW VOYAGE', 240, y + 8, { color: 'gold', align: 'center', shadow: 'dark' });
       hot.push({ x: 150, y: y, w: 180, h: 24, act: 'new' });
-      Art.text(ctx, 'WASD/ARROWS MOVE   Z/SPACE  A   X/SHIFT  B   M  MAP', 240, 292, { color: 'teal', align: 'center', shadow: 'dark' });
-      Art.text(ctx, 'TAP TO SAIL', 240, 303, { color: 'grey', align: 'center', shadow: 'dark' });
+      y += 28;
+      var signed = window.Cloud && Cloud.signedIn();
+      Art.panel(ctx, 150, y, 180, 20, 'parch');
+      Art.text(ctx, 'ACCOUNT & CREW', 240, y + 6, { color: 'dark', align: 'center', shadow: null });
+      hot.push({ x: 150, y: y, w: 180, h: 20, act: 'account' });
+      Art.text(ctx, signed ? 'BOUND: ' + Cloud.email().toUpperCase().slice(0, 28) : 'LOCAL PIRATE  -  SAVE STAYS ON THIS DEVICE', 240, 307, { color: signed ? 'green' : 'grey', align: 'center', shadow: 'dark' });
       return hot;
     },
     /* ---------- HUD ---------- */

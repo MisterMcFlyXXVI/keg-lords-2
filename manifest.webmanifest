@@ -1,7 +1,7 @@
 {
-  "name": "Sea of Thieves — A Pixel Pirate Adventure",
-  "short_name": "Sea of Thieves",
-  "description": "Sail every region of the Sea of Thieves in 32-bit pixels. Dig up treasure and cash in.",
+  "name": "Keg Lords",
+  "short_name": "Keg Lords",
+  "description": "Keg Lords: a pixel pirate adventure. Sail, dig up treasure, and split the loot with your crew.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

@@ -126,7 +126,11 @@
     Art.panel(ctx, 12, 8, 456, 240, 'wood');
     Art.text(ctx, 'THE GLORIOUS SEA DOG', 20, 16, { color: 'white', shadow: 'dark' });
     Art.text(ctx, 'CREW HOARD ' + hoard() + ' G', 460, 16, { color: 'gold', align: 'right', shadow: 'dark' });
-    Art.text(ctx, 'K-11 TAVERN LEDGER', 20, 28, { color: 'teal', shadow: 'dark' });
+    var wInfo = window.Crew && Crew.world ? Crew.world() : null;
+    var multi = window.Crew && Crew.worlds && Crew.worlds().length > 1;
+    Art.text(ctx, 'K-11 LEDGER' + (wInfo ? '  -  ' + String(wInfo.name).toUpperCase().slice(0, 18) + ' ' + wInfo.code : '  -  LOCAL CREW') + (multi ? '  [TAP: NEXT WORLD]' : ''),
+      20, 28, { color: 'teal', shadow: 'dark' });
+    if (multi) hot.push({ x: 16, y: 24, w: 300, h: 14, act: 'worldcycle' });
     var sosNow = window.Crew ? Crew.sosList() : [];
     if (sosNow.length) {
       var blink = Math.sin(g.time * 8) > 0;
@@ -178,7 +182,10 @@
     ctx.fillRect(280, 272, 160, 24);
     Art.text(ctx, '[A] REST HERE', 360, 280, { color: 'white', align: 'center', shadow: 'dark' });
     hot.push({ x: 280, y: 272, w: 160, h: 24, act: 'rest' });
-    Art.text(ctx, '[B] CLOSE', 240, 308, { color: 'teal', align: 'center', shadow: 'dark' });
+    Art.text(ctx, '[B] CLOSE', 20, 309, { color: 'teal', shadow: 'dark' });
+    Art.panel(ctx, 330, 300, 138, 18, 'parch');
+    Art.text(ctx, 'ACCOUNT & CREW', 399, 305, { color: 'dark', align: 'center', shadow: null });
+    hot.push({ x: 330, y: 300, w: 138, h: 18, act: 'account' });
     hot.push({ x: 0, y: 0, w: W, h: 6, act: 'close' });
     return hot;
   }
@@ -340,7 +347,7 @@
     var hot = [];
     Art.panel(ctx, 12, 36, 456, 240, 'parch');
     Art.text(ctx, 'CREW ROSTER  -  ' + Crew.S.crewName, 28, 44, { color: 'dark', shadow: null });
-    Art.text(ctx, Crew.online() ? 'SUPABASE LIVE' : 'OFFLINE - LOCAL CREW', 456, 44, { color: Crew.online() ? 'green' : 'brown', align: 'right', shadow: null });
+    Art.text(ctx, Crew.online() ? 'LIVE ' + (Crew.world().code) + '  ' + Crew.S.memberCount + '/4' + (Crew.netOk() ? '' : '  LINK DOWN') : 'OFFLINE - LOCAL CREW', 456, 44, { color: Crew.online() ? (Crew.netOk() ? 'green' : 'red') : 'brown', align: 'right', shadow: null });
     var y = 62;
     /* me */
     ctx.fillStyle = 'rgba(122,90,50,.18)';

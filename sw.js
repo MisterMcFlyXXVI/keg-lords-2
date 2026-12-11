@@ -1,5 +1,5 @@
-/* Sea of Thieves — offline service worker (cache first, zero backend) */
-var CACHE = 'sea-of-thieves-v9';
+/* Keg Lords — offline service worker (cache first for the game shell; Supabase traffic is never cached) */
+var CACHE = 'keg-lords-v10';
 var ASSETS = [
   './',
   'index.html',
@@ -8,6 +8,7 @@ var ASSETS = [
   'icon-192.png',
   'icon-512.png',
   'js/supabase-config.js',
+  'js/cloud.js',
   'js/audio.js',
   'js/art.js',
   'js/px.js',
@@ -18,7 +19,8 @@ var ASSETS = [
   'js/screens.js',
   'js/battle.js',
   'js/stages.js',
-  'js/game.js'
+  'js/game.js',
+  'js/account.js'
 ];
 
 self.addEventListener('install', function (ev) {
@@ -44,8 +46,11 @@ self.addEventListener('activate', function (ev) {
 self.addEventListener('fetch', function (ev) {
   var req = ev.request;
   if (req.method !== 'GET') return;
+  /* only the app shell is ours: Supabase (auth, REST, RPC) goes straight to the network */
+  if (new URL(req.url).origin !== self.location.origin) return;
   ev.respondWith(
-    caches.match(req).then(function (hit) {
+    /* ignoreSearch: an invite link (?invite=GROG42) must still open the cached shell offline */
+    caches.match(req, { ignoreSearch: true }).then(function (hit) {
       if (hit) return hit;
       return fetch(req).then(function (res) {
         if (res && res.status === 200 && res.type === 'basic') {

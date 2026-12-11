@@ -44,12 +44,16 @@
     return true;
   }
 
+  /* another phone resolved this battle first: end it here the same way (finish() is idempotent) */
+  function syncResolved(voyageId, win) {
+    if (B.open && B.v && B.v.id === voyageId && B.phase === 'fight') finish(win);
+  }
   function close() { B.open = false; B.phase = 'idle'; }
   function isOpen() { return B.open; }
 
   /* ---------------- helpers ---------------- */
   function myId() { return (Crew.me && Crew.me().id) || ''; }
-  function fresh(def) { return def && (nowMs() - (def.last || 0) < 6000); }
+  function fresh(def) { return def && (nowMs() - (def.last || 0) < 25000); }
   function stationDefs() {
     var out = [], list = [], v = B.v;
     if (!v) return out;
@@ -152,8 +156,9 @@
   function setStation(st) {
     if (!B.open) return;
     B.station = st;
-    /* only publish the station on our own voyage; a friend's SOS keeps it local */
-    if (Crew.S.voyage && B.v && Crew.S.voyage.id === B.v.id) Crew.setStation(st);
+    /* every defender publishes their gun, on their own SOS or a crewmate's, so the server's
+       active_defenders list (and the payout) knows who fought */
+    if (B.v) Crew.setStation(st, B.v.id);
     try { Chiptune.sfx('ui'); } catch (e) { }
   }
 
@@ -751,7 +756,7 @@
   }
 
   window.Battle = {
-    open: open, close: close, isOpen: isOpen,
+    open: open, close: close, isOpen: isOpen, syncResolved: syncResolved,
     update: update, draw: draw,
     pressA: pressA, pressB: pressB, pressBUp: pressBUp,
     move: move, handleTap: handleTap,

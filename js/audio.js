@@ -31,6 +31,9 @@
       sfxBus.gain.value = 0.85;
       sfxBus.connect(master);
       noiseBuf = makeNoise();
+      ctx.onstatechange = function () {
+        if (ctx && ctx.state === 'running' && musicOn && !timer) startMusic();
+      };
       if (musicOn) startMusic();
     } catch (e) { ctx = null; }
   }
@@ -42,6 +45,22 @@
   }
 
   function ready() { return !!ctx && ctx.state === 'running'; }
+
+  /* iOS Safari suspends (or "interrupts") the AudioContext when the app is backgrounded and its
+     setInterval scheduler is throttled, so a returning player would hear nothing or a burst of
+     stale notes. pause() drops the scheduler; resume() wakes the context and rebuilds it. */
+  function pause() {
+    if (timer) { clearInterval(timer); timer = null; }
+  }
+  function resume() {
+    if (!ctx) return;
+    var restart = function () {
+      if (ctx && ctx.state === 'running' && musicOn) { pause(); startMusic(); }
+    };
+    var p = null;
+    try { p = ctx.resume(); } catch (e) { }
+    if (p && p.then) p.then(restart, restart); else restart();
+  }
 
   /* ---------- note helpers ---------- */
   var SEMI = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 };
@@ -277,6 +296,8 @@
   window.Chiptune = {
     init: init,
     unlock: unlock,
+    pause: pause,
+    resume: resume,
     setMusic: setMusic,
     musicOn: function () { return musicOn; },
     isReady: ready,
