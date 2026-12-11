@@ -203,14 +203,21 @@
     d.r(13, 18, 6, 2, '#5a2a1a');
   });
   BUST.tavern = bake(function (d) {
-    var k = ['#8a5a3a', '#b87a52', '#dc9e74', '#f6c49c'];
-    d.r(3, 24, 26, 8, '#2a1a2a'); d.r(4, 24, 24, 7, '#4a2a3e'); d.dith(4, 24, 24, 2, '#4a2a3e', '#2a1a2a');
-    d.r(4, 24, 24, 2, '#e8d5a7'); d.r(5, 26, 22, 1, '#c9bda4');
-    d.r(21, 24, 9, 5, '#8a6a3a'); d.r(23, 25, 5, 3, '#f2e6c8');                                 /* towel */
-    head(d, k); d.r(12, 5, 8, 2, '#6b4a32'); d.r(13, 4, 6, 1, '#8a6248');                        /* balding */
-    eyes(d, '#5a8a4a', '#24401a');
-    d.r(8, 17, 16, 4, '#8a6248'); d.r(8, 17, 16, 1, '#6b4a32'); d.r(8, 20, 16, 1, '#6b4a32'); d.r(11, 21, 10, 2, '#5a2a1a');
-    d.r(6, 19, 2, 3, '#a87a52'); d.r(24, 19, 2, 3, '#a87a52');
+    var k = ['#7a4a30', '#b87a52', '#e0a276', '#f8cfae'];
+    /* maroon coat, cream apron, brass buttons */
+    d.r(2, 24, 28, 8, '#1a0f1e'); d.r(3, 24, 26, 7, '#4a2a3e'); d.dith(3, 24, 26, 2, '#6a3a52', '#4a2a3e');
+    d.r(11, 24, 10, 8, '#e8d5a7'); d.r(12, 24, 8, 1, '#f7ecc8'); d.r(13, 27, 6, 1, '#c9bda4');
+    d.r(12, 28, 2, 2, '#f9c74f'); d.r(18, 28, 2, 2, '#f9c74f');
+    head(d, k);
+    /* bald crown with a shine, side tufts */
+    d.r(12, 5, 9, 2, k[3]); d.r(13, 4, 7, 1, '#ffe6cc'); d.r(9, 8, 2, 4, '#7a5238'); d.r(22, 8, 2, 4, '#7a5238');
+    eyes(d, '#6ab04a', '#24401a'); d.r(11, 10, 4, 1, '#5a3a22'); d.r(18, 10, 4, 1, '#5a3a22');   /* brows */
+    /* big cream moustache and a dark smile under it */
+    d.r(7, 16, 18, 3, '#f7ecc8'); d.r(7, 18, 18, 1, '#c9bda4'); d.r(9, 15, 3, 2, '#f7ecc8'); d.r(20, 15, 3, 2, '#f7ecc8');
+    d.r(14, 20, 5, 2, '#5a2a1a'); d.r(15, 20, 3, 1, '#2a0f10');
+    /* clay pipe in the corner of the mouth */
+    d.r(23, 20, 4, 1, '#8a5a32'); d.r(26, 19, 3, 3, '#a8761a'); d.r(27, 20, 1, 1, '#2a1206');
+    if (false) { }
   });
 
   /* Lord Flameheart: a laughing skull of embers (two jaw frames for the laugh) */

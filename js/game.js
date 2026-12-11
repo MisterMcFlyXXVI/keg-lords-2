@@ -933,6 +933,7 @@
     }
     G.digCooldown = Math.max(0, G.digCooldown - dt);
     G.digAnim = Math.max(0, G.digAnim - dt);
+    if (window.Pets && Pets.tick) Pets.tick(dt);
     G.shake = Math.max(0, G.shake - dt * 40);
     G.toasts.forEach(function (t) { t.age += dt; });
     G.toasts = G.toasts.filter(function (t) { return t.age < 2.8; });
