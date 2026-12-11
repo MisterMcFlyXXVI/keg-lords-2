@@ -141,6 +141,27 @@
     d.r(23, 26, 2, 5, '#e0a93a'); d.r(26, 27, 2, 5, '#c9a227'); d.r(29, 26, 2, 4, '#e0a93a'); d.r(23, 26, 2, 1, '#ffe08a'); d.r(26, 27, 2, 1, '#ffe08a'); d.r(23, 30, 1, 2, '#5a3d0a'); d.r(28, 31, 1, 1, '#5a3d0a');
   });
 
+  /* Senior Factor Vance: Trade Syndicate clerk, navy coat, brass spectacles, ledger and pen */
+  BUST.vance = bake(function (d) {
+    var k = ['#6b4a3a', '#a5785e', '#d2a385', '#f0c8a8'];
+    /* navy coat with a brass-ruled collar */
+    d.r(3, 24, 26, 8, '#0a1428'); d.r(4, 24, 24, 7, '#14284a'); d.dith(4, 24, 24, 2, '#14284a', '#0a1428'); d.r(4, 24, 3, 7, '#2a4a8a');
+    d.r(11, 24, 10, 2, '#f4ecd8'); d.r(12, 26, 8, 1, '#c9bda4');
+    d.r(14, 26, 4, 6, '#e0a93a'); d.r(14, 26, 1, 6, '#ffe08a'); d.r(14, 28, 4, 1, '#5a3d0a');
+    /* ledger on the left, pen nib on the right */
+    d.r(3, 26, 9, 6, '#1b110c'); d.r(4, 27, 7, 4, '#e8d5a7'); d.r(5, 28, 5, 1, '#5a4630'); d.r(5, 30, 5, 1, '#5a4630');
+    d.r(22, 24, 2, 8, '#3d2412'); d.r(23, 22, 2, 3, '#c9bda4'); d.r(24, 21, 1, 1, '#8a7a5a');
+    head(d, k);
+    d.r(11, 7, 11, 2, '#2a2a34'); d.dith(12, 6, 9, 2, '#3a3a44', '#2a2a34'); d.r(13, 6, 7, 1, '#4a4a56');   /* oiled hair */
+    eyes(d, '#7a8a98', '#2a3038');
+    /* brass spectacles */
+    d.r(9, 11, 5, 1, '#e0a93a'); d.r(9, 15, 5, 1, '#e0a93a'); d.r(9, 11, 1, 5, '#e0a93a'); d.r(13, 11, 1, 5, '#e0a93a');
+    d.r(18, 11, 5, 1, '#e0a93a'); d.r(18, 15, 5, 1, '#e0a93a'); d.r(18, 11, 1, 5, '#e0a93a'); d.r(22, 11, 1, 5, '#e0a93a');
+    d.r(14, 12, 4, 1, '#c9a227');
+    d.r(12, 18, 3, 1, '#4a3a2a'); d.r(18, 18, 3, 1, '#4a3a2a'); d.r(13, 20, 7, 1, '#8a5a48'); d.r(15, 19, 1, 1, k[2]);   /* thin mouth */
+    d.r(8, 20, 1, 3, k[1]); d.r(23, 20, 1, 3, k[1]);
+  });
+
   /* Lord Flameheart: a laughing skull of embers (two jaw frames for the laugh) */
   function flame(open) {
     return bake(function (d) {
@@ -170,6 +191,8 @@
     humphrey: { name: 'MASTER HUMPHREY', bg: ['#0a2a1c', '#103a28'], sub: 'TREASURE GUILD KEEPER' },
     flameheart: { name: 'LORD FLAMEHEART', bg: ['#2a0a02', '#4a1604'], sub: 'SKY TAUNT BOSS' }
   };
+
+  INFO.vance = { bg: ['#0a1a2a', '#102438'], name: 'SENIOR FACTOR VANCE', sub: 'TRADE SYNDICATE' };
 
   /* frame + live details: navy outline, mahogany bevel, dithered bust backdrop */
   function drawBust(ctx, key, x, y, t, sc) {
@@ -223,12 +246,12 @@
   TALK.draw = function (ctx, g, hot) {
     if (!Z) return;
     var y = 214, inf = INFO[Z.key];
-    Art.panel(ctx, 10, y, 460, 96, 'dark');
+    Art.panel(ctx, 10, y, 460, 96, 'parch');
     drawBust(ctx, Z.key, 18, y + 10, Z.t, 1);
-    T(ctx, inf.name, 66, y + 10, 'gold', 'left'); T(ctx, inf.sub, 458, y + 10, 'grey', 'right');
+    T(ctx, inf.name, 66, y + 10, 'ink', 'left'); T(ctx, inf.sub, 458, y + 10, 'brown', 'right');
     R(ctx, 66, y + 21, 392, 1, '#5a2a1a');
     var full = Z.lines[Z.idx] || '', shown = full.slice(0, Math.floor(Z.chars));
-    Art.wrap(shown, 52).slice(0, 5).forEach(function (ln, i) { T(ctx, ln, 66, y + 28 + i * 11, 'white', 'left'); });
+    Art.wrap(shown, 52).slice(0, 5).forEach(function (ln, i) { T(ctx, ln, 66, y + 28 + i * 11, 'ink', 'left'); });
     var done = Z.chars >= full.length;
     if (done && !lastLine() && Math.sin(Z.t * 6) > 0) T(ctx, '[A]', 454, y + 80, 'gold', 'right');
     if (done && lastLine()) {
@@ -358,7 +381,40 @@
     if (id === 'hoarders') say('humphrey', ['WELCOME TO THE TREASURE GUILD. EVERYTHING GLITTERS HERE.', 'THE KEYS ON MY RING OPEN NOTHING NOW. I KEEP THEM FOR COMFORT.'], humphreyMenu);
     else if (id === 'souls') say('olivia', ['THE SKULL ORDER KEEPS THE LOG OF THE LOST.', 'SIT. THE SMOKE WILL TELL US WHAT THE SEA WILL DO.'], oliviaMenu);
     else if (id === 'anglers') talkMerrick();
+    else if (id === 'merchant') talkVance();
     else talkLarinna();
+  }
+
+  /* ------------------------------------------------------------ Senior Factor Vance and the cargo contracts */
+  function vanceMenu() {
+    var S = Extras.S(), c = S.contract;
+    var m = [];
+    if (c) {
+      var cd = Extras.cargoCond(), pay = Extras.cargoPay();
+      m.push({ label: 'DELIVER: ' + Extras.cargoName(c.kind) + '  ' + Math.round(cd) + '%  +' + pay + ' G', col: cd > 40 ? 'green' : 'red', fn: function () {
+        if (cd <= 0) { reply(['IT SPOILED ON THE WAY. NOBODY PAYS FOR A BURIED LEDGER.', 'DITCH IT AND TAKE A FRESH CONTRACT.'], vanceMenu); Extras.cargoDrop(); return; }
+        var out = Extras.cargoDeliver();
+        reply(['SIGNED, SEALED AND WEIGHED. ' + out.pay + ' GOLD, SPLIT ' + out.personal + ' TO YOU AND ' + out.hoard + ' TO THE HOARD.', 'THE SYNDICATE WILL REMEMBER THE NAME.'], vanceMenu);
+      } });
+    } else {
+      ['rum', 'plants', 'animals'].forEach(function (kind) {
+        var pay = Extras.cargoBase(kind);
+        m.push({ label: 'TAKE: ' + Extras.cargoName(kind) + '  ' + pay + ' G', fn: function () {
+          Extras.cargoTake(kind);
+          reply([Extras.cargoBrief(kind)], vanceMenu);
+        } });
+      });
+    }
+    m.push({ label: 'LEAVE', fn: function () { return 'close'; } });
+    return m;
+  }
+  function talkVance() {
+    var S = Extras.S(), lv = Extras.levelOf('merchant'), rank = (window.UI && UI.rankName ? UI.rankName(Game.g.rep) : 'SWAB');
+    var lines = ['SENIOR FACTOR VANCE, TRADE SYNDICATE. I BUY CARGO, NOT STORIES.'
+      , 'SYNDICATE STANDING: LEVEL ' + lv + '. YOUR RANK IS ' + rank + ', WHICH OPENS THE BIGGER LOADS.'
+      , 'TAKE A CONTRACT. KEEP IT FRESH. DELIVER IT AT ANY SYNDICATE TENT.'];
+    if (S.contract) lines.splice(2, 1, 'YOU ARE CARRYING ' + Extras.cargoName(S.contract.kind) + '. IT IS AT ' + Math.round(Extras.cargoCond()) + ' PERCENT. DELIVER IT BEFORE IT SPOILS.');
+    say('vance', lines, vanceMenu);
   }
   function talkRamsey() {
     var S = Extras.S(), n = Extras.maxedGuilds();
@@ -435,7 +491,7 @@
   });
 
   window.Portraits = { figure: figure, SP: SP,
-    BUST: BUST, INFO: INFO, drawBust: drawBust, say: say, reply: reply, talkGuild: talkGuild, talkLarinna: talkLarinna, talkMerrick: talkMerrick,
+    BUST: BUST, INFO: INFO, drawBust: drawBust, say: say, reply: reply, talkGuild: talkGuild, talkLarinna: talkLarinna, talkMerrick: talkMerrick, talkVance: talkVance,
     talkRamsey: talkRamsey, talkFlame: talkFlame, bounties: bounties, actors: function () { return ACT; }
   };
 })();

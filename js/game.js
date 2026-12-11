@@ -568,6 +568,7 @@
     G.player.x = sp.x; G.player.y = sp.y;
     G.sloop.sail = 0; G.sloop.speed = 0;
     G.mode = 'foot';
+    if (window.Extras && Extras.cargoRefresh) Extras.cargoRefresh();   /* water the plants, feed the animals */
     Chiptune.sfx('anchor');
     addToast('ANCHOR DROPPED. EXPLORE THE ISLE!', 'teal');
     G.cam.x = G.player.x; G.cam.y = G.player.y;
@@ -1192,6 +1193,7 @@
     if (t === World.T.SHALLOW && s.sail === 2 && Math.abs(s.speed) > 120 && G.scrapeCd <= 0) {
       G.scrapeCd = 2.5; G.hullWear = Math.min(60, (G.hullWear || 0) + 5); G.shake = 4;
       Chiptune.sfx('clunk'); addToast('SHOAL! HULL SCRAPED -5', 'red');
+      if (window.Extras && Extras.cargoHit) Extras.cargoHit('rum');
     }
     var factor = clamp(Math.abs(s.speed) / 70, 0.15, 1);
     var turn = 1.55 * (0.35 + 0.65 * factor) * CL.turn * (1 + (G.upgrades.turn ? 0.38 : 0));

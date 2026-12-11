@@ -121,6 +121,47 @@
     ids.forEach(function (id) { cos.owned[id] = 1; });
     try { Crew.save(); } catch (e) { }
   }
+  /* ------------------------------------------------------------ Syndicate cargo contracts */
+  var CARGO = {
+    rum: { name: 'CRATE OF RUM BOTTLES', base: 380, decay: 0.04, brief: 'RUM BOTTLES. THEY DO NOT LIKE SHOALS. FULL SAIL OVER A SHALLOW SMASHES A BOTTLE (-12%).' },
+    plants: { name: 'LUSH ISLAND PLANTS', base: 420, decay: 0.06, brief: 'LIVE PLANTS. THEY DRY OUT AS YOU SAIL. PUT ASHORE ON ANY ISLAND TO WATER THEM AND RESET THE CLOCK.' },
+    animals: { name: 'LIVE SNAKES AND PIGS', base: 500, decay: 0.09, brief: 'LIVE ANIMALS. THEY GET RESTLESS. PUT ASHORE ON ANY ISLAND TO FEED AND CALM THEM.' }
+  };
+  function cargoBase(k) { return CARGO[k] ? CARGO[k].base : 0; }
+  function cargoName(k) { return CARGO[k] ? CARGO[k].name : 'CARGO'; }
+  function cargoBrief(k) { return CARGO[k] ? CARGO[k].brief : 'CARGO.'; }
+  function cargoTake(k) {
+    if (!CARGO[k]) return null;
+    S.contract = { kind: k, started: Date.now(), base: Math.round(CARGO[k].base * (1 + levelOf('merchant') * 0.02)), hits: 0 };
+    save(); toast('CONTRACT SIGNED: ' + CARGO[k].name, 'teal'); return S.contract;
+  }
+  function cargoCond() {
+    var c = S.contract; if (!c) return 0;
+    var mins = (Date.now() - c.started) / 60000;
+    var dmg = (CARGO[c.kind] ? CARGO[c.kind].decay : 0.15) * mins * 100;
+    return Math.max(0, Math.min(100, 100 - dmg - (c.hits || 0) * 12));
+  }
+  function cargoPay() {
+    var c = S.contract; if (!c) return 0;
+    var mins = (Date.now() - c.started) / 60000;
+    var speed = Math.max(0, 1 - mins / 30);
+    return Math.round(c.base * (cargoCond() / 100) * (1 + 0.25 * speed));
+  }
+  function cargoHit(kind) { var c = S.contract; if (c && c.kind === (kind || 'rum')) { c.hits = (c.hits || 0) + 1; save(); } }
+  function cargoRefresh() {
+    var c = S.contract; if (!c) return;
+    c.started = Date.now(); c.hits = 0; save();
+  }
+  function cargoDrop() { S.contract = null; save(); }
+  function cargoDeliver() {
+    var c = S.contract; if (!c) return { pay: 0, personal: 0, hoard: 0 };
+    var pay = cargoPay();
+    var out = Crew.turnIn(pay, 1, 80);
+    S.contract = null; save();
+    guildXp('merchant', 260);
+    return { pay: pay, personal: out.personal, hoard: out.hoard };
+  }
+
   function checkLegend() {
     if (S.legend.unlocked || maxedGuilds() < 3) return;
     S.legend.unlocked = true;
@@ -755,6 +796,9 @@
     hudSpots: hudSpots, openHub: openHub, openRecap: openRecap, deckA: deckA, pending: pending,
     GUILDS: GUILDS, levelOf: levelOf, need: need, guildXp: guildXp, maxedGuilds: maxedGuilds, guildName: guildName,
     milestoneId: milestoneId, guildPerk: guildPerk, MILESTONE: MM,
+    CARGO: CARGO, cargoBase: cargoBase, cargoName: cargoName, cargoBrief: cargoBrief, cargoTake: cargoTake,
+    cargoCond: cargoCond, cargoPay: cargoPay, cargoHit: cargoHit, cargoRefresh: cargoRefresh,
+    cargoDrop: cargoDrop, cargoDeliver: cargoDeliver,
     legendUnlocked: function () { return S.legend.unlocked; }, grant: grant, recap: recap, addItem: addItem,
     fireImmune: fireImmune, onStageStart: onStageStart, onBattleStart: onBattleStart, onBattleEnd: onBattleEnd,
     absorbHull: absorbHull, reloadMul: reloadMul, onMonsterSlain: onMonsterSlain, setProvision: setProvision, PROV: PROV,
