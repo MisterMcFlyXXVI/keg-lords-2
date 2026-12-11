@@ -33,21 +33,99 @@
     return { rank: r, next: next };
   }
 
-  /* pixel keg crest: staves, iron hoops, a glint that drifts down the barrel */
-  function drawKeg(ctx, x, y, t) {
-    var wood = ['#6b3f1d', '#8b5a2b', '#a9713a'], hoop = '#b8c4cc', dark = '#2b1a0c';
-    ctx.fillStyle = dark; ctx.fillRect(x + 2, y, 24, 2); ctx.fillRect(x + 2, y + 38, 24, 2);
-    ctx.fillRect(x, y + 6, 2, 28); ctx.fillRect(x + 26, y + 6, 2, 28);
-    ctx.fillRect(x + 1, y + 2, 1, 4); ctx.fillRect(x + 26, y + 2, 1, 4); ctx.fillRect(x + 1, y + 34, 1, 4); ctx.fillRect(x + 26, y + 34, 1, 4);
-    for (var c = 0; c < 6; c++) {                      /* staves */
-      ctx.fillStyle = wood[c % 3];
-      ctx.fillRect(x + 2 + c * 4, y + 2, 4, 36);
+  /* Gunpowder keg crest: a sideways crimson-painted barrel in 3/4 view (60x52 px sprite).
+     Bulged staves with curved seams, worn paint over wood, two riveted iron hoops, a nailed
+     parchment label with a Jolly Roger, and a hemp fuse with a 2-frame spark. flip mirrors it. */
+  var KEG = {
+    out: '#1b110c', paint: ['#e66445', '#c93b2b', '#9c2320', '#5a1414'], seam: '#3a0d0d',
+    wood: ['#8b5a2b', '#6b3f1d'], iron: '#1e222b', iron2: '#2a2f3a', spec: '#4a5366',
+    parch: '#efe4c8', parchShade: '#cbb789', ink: '#171412', hemp: ['#b8975a', '#8a6a38'], spark: ['#ff9e1b', '#fff275']
+  };
+  var KEG_SKULL = ['.XXXXX.', 'XXXXXXX', 'X..X..X', 'XXX.XXX', '.XXXXX.', '.X.X.X.'];
+  var KEG_BONES = ['XX.....XX', '.XX...XX.', '..XXXXX..', '.XX...XX.', 'XX.....XX'];
+  function kegHalf(c) { var d = (c - 26) / 26; return Math.round(13 + 4 * (1 - d * d)); }
+  function drawKeg(ctx, x, y, t, flip) {
+    var TOTAL = 60, CY = 34;
+    function px(lx, ly, w, h, col) {
+      ctx.fillStyle = col;
+      ctx.fillRect(flip ? x + TOTAL - lx - w : x + lx, y + ly, w, h);
     }
-    ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(x + 2, y + 30, 24, 8);   /* belly shade */
-    [8, 18, 28].forEach(function (hy) { ctx.fillStyle = hoop; ctx.fillRect(x, y + hy - 1, 28, 3); ctx.fillStyle = '#6e7d87'; ctx.fillRect(x, y + hy + 1, 28, 1); });
-    ctx.fillStyle = dark; ctx.fillRect(x + 12, y + 20, 4, 4);                  /* bung */
-    var gy = Math.floor((t * 7) % 40);
-    ctx.fillStyle = 'rgba(255,240,200,.5)'; ctx.fillRect(x + 5, y + 2 + Math.min(gy, 34), 2, 3);
+    function hash(a, b) { var h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return (h ^ (h >>> 16)) >>> 0; }
+    var P = KEG.paint, seams = [0.28, 0.52, 0.76], c, r;
+    /* ground shadow */
+    px(6, CY + 19, 50, 2, 'rgba(0,0,0,.28)');
+    /* body: one column at a time so the staves bulge in the middle */
+    for (c = 0; c <= 52; c++) {
+      var h = kegHalf(c), top = CY - h, bot = CY + h, span = bot - top;
+      for (r = top; r <= bot; r++) {
+        var col;
+        if (r === top || r === bot || c === 0 || c === 52) col = KEG.out;
+        else {
+          var u = (r - top) / span;
+          col = u < 0.13 ? P[0] : u < 0.40 ? P[1] : u < 0.74 ? P[2] : P[3];
+          for (var q = 0; q < 3; q++) if (r === Math.round(top + seams[q] * span)) col = u < 0.74 ? P[3] : KEG.seam;   /* curved stave seams */
+          var g = hash(c, r);
+          if (g % 19 === 0) col = KEG.wood[g % 2];                      /* worn paint: bare wood showing */
+          else if (g % 41 === 1 && u > 0.13) col = u < 0.5 ? P[0] : P[1];  /* chalky flecks */
+        }
+        px(c, r, 1, 1, col);
+      }
+    }
+    /* two riveted wrought-iron hoops */
+    [11, 37].forEach(function (hc) {
+      for (var cc = hc; cc < hc + 4; cc++) {
+        var hh = kegHalf(cc), tp = CY - hh, bt = CY + hh;
+        for (var rr = tp; rr <= bt; rr++) {
+          var ic = (rr === tp || rr === bt) ? KEG.out : (cc === hc || cc === hc + 3) ? KEG.iron : KEG.iron2;
+          px(cc, rr, 1, 1, ic);
+        }
+        px(cc, tp + 1, 1, 1, cc === hc + 1 ? KEG.spec : KEG.iron);          /* specular glint on the top edge */
+      }
+      px(hc + 1, CY - 6, 1, 1, KEG.spec); px(hc + 2, CY + 6, 1, 1, KEG.spec);  /* rivets */
+      px(hc + 1, CY + 6, 1, 1, KEG.out); px(hc + 2, CY - 6, 1, 1, KEG.out);
+    });
+    /* flat end cap, seen at an angle: a bare-wood ellipse with a rim and rings */
+    var hEnd = kegHalf(52);
+    for (c = 53; c <= 59; c++) {
+      var dx = c - 52, e = Math.round(hEnd * Math.sqrt(Math.max(0, 1 - (dx / 7.5) * (dx / 7.5))));
+      for (r = CY - e; r <= CY + e; r++) {
+        var ec = (r === CY - e || r === CY + e || c === 59 || (e < 2 && c > 57)) ? KEG.out
+          : (Math.abs(r - CY) > e - 2) ? KEG.paint[2]
+            : ((dx + Math.abs(r - CY)) % 4 === 0 ? KEG.wood[1] : KEG.wood[0]);
+        px(c, r, 1, 1, ec);
+      }
+    }
+    px(55, CY - 1, 2, 2, KEG.wood[1]);
+    /* parchment label nailed to the belly */
+    var lx = 19, ly = CY - 7;
+    px(lx, ly, 14, 14, KEG.parch);
+    px(lx, ly + 13, 14, 1, KEG.parchShade); px(lx + 13, ly, 1, 14, KEG.parchShade);
+    px(lx + 1, ly + 12, 12, 1, KEG.parchShade);
+    px(lx + 11, ly, 3, 1, P[2]); px(lx + 12, ly + 1, 2, 1, P[2]);      /* tattered top-right corner */
+    px(lx, ly + 5, 1, 1, P[2]);                                        /* torn left edge */
+    [[1, 1], [12, 1], [1, 12], [12, 12]].forEach(function (n) {
+      px(lx + n[0], ly + n[1], 1, 1, KEG.iron);                         /* nail heads */
+    });
+    px(lx + 12, ly + 2, 1, 1, KEG.parchShade);
+    var jx = lx + 2, jy = ly + 3, i, j;
+    for (i = 0; i < KEG_BONES.length; i++) for (j = 0; j < 9; j++) if (KEG_BONES[i][j] === 'X') px(jx + j, jy + 4 + i, 1, 1, KEG.ink);
+    for (i = 0; i < KEG_SKULL.length; i++) for (j = 0; j < 7; j++) {
+      if (KEG_SKULL[i][j] === 'X') px(jx + 1 + j, jy + i, 1, 1, KEG.ink);
+      else if (i >= 2 && i <= 3) px(jx + 1 + j, jy + i, 1, 1, KEG.parch);   /* eye sockets and nose cut clean */
+    }
+    /* bung hole and twisted hemp fuse */
+    var bx = 45, bt2 = CY - kegHalf(45);
+    px(bx - 1, bt2 + 1, 4, 2, KEG.out); px(bx, bt2 + 1, 2, 1, '#000');
+    var fuse = [[1, 0], [2, -1], [2, -2], [3, -3], [3, -4], [4, -5]];
+    fuse.forEach(function (f, k) { px(bx + f[0], bt2 + f[1], 1, 1, KEG.hemp[k % 2]); px(bx + f[0] - 1, bt2 + f[1], 1, 1, KEG.hemp[(k + 1) % 2]); });
+    var fx = bx + 4, fy = bt2 - 6, fr = Math.floor(t * 8) % 2;
+    if (fr === 0) {
+      px(fx, fy, 1, 1, KEG.spark[1]); px(fx - 1, fy - 1, 1, 1, KEG.spark[0]); px(fx + 1, fy - 1, 1, 1, KEG.spark[0]);
+      px(fx, fy - 2, 1, 1, KEG.spark[0]);
+    } else {
+      px(fx, fy, 1, 1, KEG.spark[0]); px(fx - 1, fy, 1, 1, KEG.spark[1]); px(fx + 1, fy, 1, 1, KEG.spark[1]);
+      px(fx, fy - 1, 1, 1, KEG.spark[1]); px(fx - 1, fy - 2, 1, 1, KEG.spark[0]); px(fx + 1, fy - 2, 1, 1, KEG.spark[0]);
+    }
   }
   function pixelSea(ctx, t) {
     var f = Math.floor(t / 260) % 4;
@@ -464,8 +542,8 @@
       ctx.fillRect(0, 0, W, H);
       /* logo plaque with the Keg Lords crest */
       Art.panel(ctx, 70, 42, 340, 88, 'wood');
-      drawKeg(ctx, 86, 62, g.time);
-      drawKeg(ctx, 366, 62, g.time + 1.3);
+      drawKeg(ctx, 80, 52, g.time, false);
+      drawKeg(ctx, 340, 52, g.time + 0.5, true);
       Art.text(ctx, 'KEG', 240, 54, { color: 'gold', align: 'center', scale: 3, shadow: 'dark' });
       Art.text(ctx, 'LORDS', 240, 80, { color: 'white', align: 'center', scale: 3, shadow: 'dark' });
       Art.text(ctx, 'A PIXEL PIRATE ADVENTURE', 240, 108, { color: 'teal', align: 'center', shadow: 'dark' });
