@@ -1,5 +1,5 @@
 /* Keg Lords — offline service worker (cache first for the game shell; Supabase traffic is never cached) */
-var CACHE = 'keg-lords-v14';
+var CACHE = 'keg-lords-v15';
 var ASSETS = [
   './',
   'index.html',

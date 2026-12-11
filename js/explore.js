@@ -1,4 +1,4 @@
-/* Keg Lords — free-roam island life: foraging, wildlife hunting, and the 25-entry Field Journal
+/* Keg Lords — free-roam island life: foraging, wildlife hunting, and the Field Journal
    (castaway journals, lantern-lit cave murals, cairns and playful easter eggs). Every island can be explored any time. */
 (function () {
   'use strict';
@@ -153,7 +153,13 @@
     { key: 'banjo', title: 'FIREFLY BANJO', text: 'THE BANJO BY THE CAMPFIRE IS IN TUNE. WHEN YE PLAY, THE FIREFLIES COME OUT TO DANCE.' },
     { key: 'shrine', title: "FOUNDERS' BARREL SHRINE", text: 'A SMALL SHRINE, FOUR CANDLES AND ONE ANCIENT KEG. THE PLAQUE READS: FOR THOSE WHO SAILED BEFORE US.' },
     { key: 'turtle', title: 'THE SLEEPING ISLET', text: 'THE ISLET BREATHES. IT IS A TURTLE THE SIZE OF A CHAPEL, SLEEPING IN THE SUN. YE PAT ITS SHELL AND IT SIGHS.' },
-    { key: 'bottletree', title: 'THE BOTTLE TREE', text: 'A PALM HUNG WITH A HUNDRED BOTTLES. PUT YER EAR TO ONE AND THE SEA WHISPERS: KEEP SAILING.' }
+    { key: 'bottletree', title: 'THE BOTTLE TREE', text: 'A PALM HUNG WITH A HUNDRED BOTTLES. PUT YER EAR TO ONE AND THE SEA WHISPERS: KEEP SAILING.' },
+    { key: 'mcfly', title: 'HERE LIES MISTERMCFLYXXVI', text: 'A SKELETON IN A PUFFY VEST, A BUSTED HOVERBOARD AT HIS FEET. THE PLAQUE: HE SAID HE WOULD BE BACK IN A MINUTE. THAT WAS 88 YEARS AGO.' },
+    { key: 'onion', title: 'HERE LIES REDALIUMCEPA', text: 'A SKELETON HUGGING A GREAT RED ONION AND WEEPING, THOUGH HE HAS NO EYES TO WEEP WITH. THE PLAQUE: HE HAD LAYERS. SO MANY LAYERS.' },
+    { key: 'officer', title: 'HERE LIES OFFIZERWEENIE', text: 'A SKELETON IN A CONSTABLE CAP, ONE BONY HAND SALUTING, THE OTHER STILL GRIPPING A HOT SAUSAGE. THE PLAQUE: HE DIED ON DUTY. THE SAUSAGE DID NOT.' },
+    { key: 'cheez', title: 'HERE LIES DOUBLEXCHEEZ', text: 'A SKELETON BURIED IN CHEESE UP TO THE RIBS, WITH A VERY SMUG MOUSE ON HIS HEAD. THE PLAQUE: DOUBLE THE CHEESE. HALF THE REGRETS.' },
+    { key: 'sandcastle', title: 'THE LONELY SANDCASTLE', text: 'A PERFECT LITTLE SANDCASTLE, FLAG AND ALL. THE TIDE NEVER TAKES IT. NOBODY KNOWS WHO KEEPS BUILDING IT.' },
+    { key: 'duck', title: 'THE RUBBER DUCK OF DESTINY', text: 'A YELLOW DUCK SITS ON A ROCK, WATCHING THE HORIZON WITH GREAT PURPOSE. YE FEEL JUDGED. YE FEEL BLESSED.' }
   ];
   var DEFS = [];
   STORIES.forEach(function (st, s) { st.pages.forEach(function (p, i) { DEFS.push({ id: 'j' + s + i, type: 'journal', title: st.title + ' ' + (i + 1) + '/4', text: p }); }); });
@@ -185,7 +191,7 @@
   function discover(d) {
     if (found(d.id)) return false;
     S().field.found[d.id] = now(); Extras.stat('journal', 1); Extras.guildXp('merchant', 120);
-    toast('FIELD JOURNAL ' + count() + '/25: ' + d.title.slice(0, 26), 'gold'); sfx('chest'); Extras.save(); return true;
+    toast('FIELD JOURNAL ' + count() + '/' + DEFS.length + ': ' + d.title.slice(0, 26), 'gold'); sfx('chest'); Extras.save(); return true;
   }
 
   /* ------------------------------------------------------------ per-island population */
@@ -279,9 +285,56 @@
     } else drawEgg(ctx, p, t);
   }
   var OB = ['#14100c', '#4a2f1b', '#7a5028', '#b27a3c'];
+
+  /* seated/fallen skeleton with per-person props; plaque is a driftwood board with the handle written on it */
+  function remains(ctx, x, y, t, who) {
+    var B = '#e8e0cc', B2 = '#b0a488', O = D;
+    function plaque(name) { R(ctx, x - 19, y - 14, 3, 14, O); R(ctx, x - 18, y - 14, 1, 14, OB[3]); R(ctx, x - 22, y - 11, 9, 3, O); R(ctx, x - 21, y - 10, 7, 1, OB[3]); Art.text(ctx, name, x, y - 48, { color: 'white', align: 'center', shadow: 'dark' }); }
+    function mound() { R(ctx, x - 14, y - 4, 31, 5, O); R(ctx, x - 13, y - 3, 29, 3, '#b49a62'); R(ctx, x - 13, y - 3, 29, 1, '#d8c48a'); }
+    function skull(sx, sy) { R(ctx, sx, sy, 10, 10, O); R(ctx, sx + 1, sy + 1, 8, 7, B); R(ctx, sx + 1, sy + 1, 8, 1, '#fff'); R(ctx, sx + 2, sy + 3, 2, 3, O); R(ctx, sx + 6, sy + 3, 2, 3, O); R(ctx, sx + 4, sy + 6, 2, 1, O); R(ctx, sx + 2, sy + 8, 6, 2, B2); for (var q = 0; q < 3; q++) R(ctx, sx + 3 + q * 2, sy + 8, 1, 2, O); }
+    function torso(sx, sy, col) { R(ctx, sx, sy, 12, 11, O); R(ctx, sx + 1, sy + 1, 10, 9, col || 'rgba(0,0,0,0)'); for (var r = 0; r < 3; r++) { R(ctx, sx + 2, sy + 2 + r * 3, 8, 1, B); R(ctx, sx + 5, sy + 1, 2, 9, B2); } }
+    mound();
+    if (who === 'mcfly') {
+      plaque('MISTERMCFLYXXVI');
+      R(ctx, x - 12, y - 6, 28, 4, O); R(ctx, x - 11, y - 5, 26, 2, '#e8559a'); R(ctx, x - 11, y - 5, 26, 1, '#ff9ac8'); R(ctx, x - 14, y - 5, 3, 2, '#9ac8ff'); R(ctx, x + 14, y - 5, 3, 2, '#9ac8ff');   /* pink hoverboard */
+      torso(x - 3, y - 17, '#d86a1a'); R(ctx, x - 3, y - 17, 12, 3, '#ff9a3a'); R(ctx, x + 2, y - 15, 1, 8, O);                                                                                  /* orange puffy vest */
+      skull(x - 2, y - 28); R(ctx, x - 3, y - 29, 12, 2, '#c24a4a');                                                                                                                              /* bandana */
+      R(ctx, x + 9, y - 14, 5, 2, O); R(ctx, x + 10, y - 14, 4, 1, B); R(ctx, x - 7, y - 14, 5, 2, O); R(ctx, x - 6, y - 14, 4, 1, B);
+      if (Math.floor(t * 2) & 1) { R(ctx, x + 14, y - 8, 2, 1, '#9ac8ff'); R(ctx, x + 16, y - 7, 2, 1, '#caf0f8'); }
+    } else if (who === 'onion') {
+      plaque('REDALIUMCEPA');
+      torso(x - 7, y - 16, 'rgba(0,0,0,0)'); skull(x - 6, y - 27); R(ctx, x - 6, y - 17, 12, 1, B);
+      ball(ctx, x + 7, y - 12, 8, ['#14100c', '#6a1030', '#a8204a', '#e0508a']); R(ctx, x + 2, y - 13, 12, 1, '#6a1030'); R(ctx, x + 1, y - 10, 12, 1, '#6a1030'); R(ctx, x + 6, y - 22, 3, 5, O); R(ctx, x + 7, y - 21, 1, 4, '#8a6a3a');   /* big red onion */
+      R(ctx, x - 6, y - 10, 5, 3, O); R(ctx, x - 5, y - 10, 4, 2, B);
+      var d2 = (t * 1.5) % 1; R(ctx, x - 5, Math.round(y - 20 + d2 * 12), 1, 2, '#7dd6ff'); R(ctx, x + 1, Math.round(y - 20 + ((d2 + 0.5) % 1) * 12), 1, 2, '#7dd6ff');   /* tears */
+    } else if (who === 'officer') {
+      plaque('OFFIZERWEENIE');
+      torso(x - 5, y - 17, '#1f3a6a'); R(ctx, x - 5, y - 17, 12, 3, '#3a5a9a'); R(ctx, x + 3, y - 14, 3, 3, '#f9c74f'); R(ctx, x + 4, y - 13, 1, 1, '#fff');   /* blue coat, badge */
+      skull(x - 4, y - 28); R(ctx, x - 6, y - 31, 14, 3, O); R(ctx, x - 5, y - 30, 12, 1, '#1f3a6a'); R(ctx, x - 3, y - 36, 10, 6, O); R(ctx, x - 2, y - 35, 8, 4, '#1f3a6a'); R(ctx, x + 1, y - 34, 2, 2, '#f9c74f');   /* constable cap */
+      R(ctx, x + 7, y - 24, 3, 6, O); R(ctx, x + 8, y - 24, 1, 6, B); R(ctx, x + 6, y - 32 - (Math.floor(t * 3) & 1), 6, 2, O);                                                                                 /* salute */
+      R(ctx, x - 14, y - 11, 12, 5, O); R(ctx, x - 13, y - 10, 10, 3, '#c85a2a'); R(ctx, x - 13, y - 10, 10, 1, '#e88a4a'); R(ctx, x - 10, y - 9, 6, 1, '#f9c74f'); R(ctx, x - 12, y - 8, 8, 1, '#7a2a10');   /* hot sausage in a bun */
+    } else {
+      plaque('DOUBLEXCHEEZ');
+      for (var i = 0; i < 2; i++) { var cx = x - 16 + i * 26; R(ctx, cx, y - 12, 12, 9, O); R(ctx, cx + 1, y - 11, 10, 7, '#f9c74f'); R(ctx, cx + 1, y - 11, 10, 2, '#ffe08a'); R(ctx, cx + 2, y - 8, 2, 2, '#c9a227'); R(ctx, cx + 7, y - 7, 2, 2, '#c9a227'); }
+      torso(x - 7, y - 20, '#f9c74f'); R(ctx, x - 7, y - 11, 14, 8, O); R(ctx, x - 6, y - 10, 12, 6, '#f9c74f'); R(ctx, x - 6, y - 10, 12, 2, '#ffe08a'); R(ctx, x - 3, y - 8, 2, 2, '#c9a227'); R(ctx, x + 2, y - 7, 2, 2, '#c9a227');   /* cheese heap */
+      skull(x - 6, y - 31); R(ctx, x - 5, y - 24, 8, 1, B);
+      var mx = Math.round(Math.sin(t * 2) * 1); R(ctx, x - 2 + mx, y - 37, 6, 5, O); R(ctx, x - 1 + mx, y - 36, 4, 3, '#9a9aa8'); R(ctx, x + mx, y - 40, 2, 3, O); R(ctx, x + 3 + mx, y - 40, 2, 3, O); R(ctx, x + 4 + mx, y - 36, 1, 1, '#e04a4a'); R(ctx, x + 5 + mx, y - 34, 4, 1, '#e8a0a0');
+    }
+  }
   function drawEgg(ctx, p, t) {
     var x = p.x, y = p.y, k = p.d.key;
-    if (k === 'chess') {
+    if (k === 'mcfly' || k === 'onion' || k === 'officer' || k === 'cheez') remains(ctx, x, y, t, k);
+    else if (k === 'sandcastle') {
+      R(ctx, x - 16, y - 4, 33, 5, '#8a6a32'); R(ctx, x - 15, y - 3, 31, 3, '#d8c48a'); R(ctx, x - 15, y - 3, 31, 1, '#efe0a8');
+      [[-14, 10], [10, 10], [-3, 16]].forEach(function (c, i) { R(ctx, x + c[0] - 1, y - 4 - c[1], 9 + (i === 2 ? 2 : 0), c[1], '#8a6a32'); R(ctx, x + c[0], y - 4 - c[1], 7 + (i === 2 ? 2 : 0), c[1] - 1, '#d8c48a'); R(ctx, x + c[0], y - 4 - c[1], 7 + (i === 2 ? 2 : 0), 1, '#efe0a8'); for (var m = 0; m < 3; m++) R(ctx, x + c[0] + m * 3, y - 6 - c[1], 2, 2, '#d8c48a'); R(ctx, x + c[0] + 3, y - 12 + (i === 2 ? -6 : 0), 2, 3, '#6a5a32'); });
+      R(ctx, x - 1, y - 16, 5, 5, '#8a6a32'); R(ctx, x, y - 15, 3, 3, '#6a5a32'); R(ctx, x + 1, y - 30, 1, 14, D); R(ctx, x + 2, y - 30 + (Math.floor(t * 3) & 1), 7, 4, '#e04a4a'); R(ctx, x + 2, y - 30, 7, 1, '#ff8a8a');
+      R(ctx, x - 20, y - 3, 4, 1, '#caf0f8'); R(ctx, x + 19, y - 2, 4, 1, '#caf0f8');
+    } else if (k === 'duck') {
+      rock(ctx, x - 14, y - 10, 29, 11); rock(ctx, x - 9, y - 15, 19, 7); var bb = Math.round(Math.sin(t * 2) * 1);
+      ball(ctx, x, y - 22 + bb, 6, ['#8a5a00', '#e0a000', '#ffd21a', '#fff27a']); ball(ctx, x + 4, y - 31 + bb, 4, ['#8a5a00', '#e0a000', '#ffd21a', '#fff27a']);
+      R(ctx, x + 8, y - 32 + bb, 5, 3, D); R(ctx, x + 8, y - 32 + bb, 4, 2, '#e8601a'); R(ctx, x + 5, y - 33 + bb, 1, 1, D); R(ctx, x - 6, y - 24 + bb, 3, 3, '#e0a000');
+      R(ctx, x - 6, y - 36 + bb, 14, 2, '#14100c'); R(ctx, x - 3, y - 40 + bb, 8, 4, '#14100c'); R(ctx, x - 2, y - 39 + bb, 6, 2, '#b3202e');
+    } else if (k === 'chess') {
       /* two skeletons seated at a checker board on a barrel; one's hand hovers over a piece */
       R(ctx, x - 12, y - 14, 25, 14, OB[0]); R(ctx, x - 11, y - 13, 23, 12, OB[2]); R(ctx, x - 11, y - 13, 5, 12, OB[3]); R(ctx, x + 6, y - 13, 5, 12, OB[1]); R(ctx, x - 12, y - 8, 25, 1, '#14100c');
       for (var i = 0; i < 6; i++) for (var j = 0; j < 2; j++) R(ctx, x - 9 + i * 3, y - 17 + j * 3, 3, 3, (i + j) & 1 ? '#2a2420' : '#e8e0cc');
@@ -339,11 +392,12 @@
     if (d.type === 'journal') return { label: '[A] READ CASTAWAY JOURNAL', run: function () { discover(d); LORE.t = d; Extras.open('lore'); } };
     if (d.type === 'cairn') return got ? null : { label: '[A] DIG UNDER THE CAIRN', run: function () { p.hit = (p.hit | 0) + 1; sfx('dig'); g.shake = 2; if (p.hit >= 3) { var gold = ri(70, 160); Crew.addPersonal(gold); toast('+' + gold + 'G BURIED UNDER THE CAIRN', 'gold'); discover(d); } } };
     if (d.type === 'mural') return { label: got ? '[B] LANTERN: LIGHT THE MURAL' : '[B] RAISE LANTERN TO THE WALL', run: function () { toast('RAISE YOUR LANTERN [B] BESIDE THE WALL', 'teal'); } };
-    var k = d.key, lab = { chess: '[A] WATCH THE GAME', crab: '[A] GREET THE CRAB', banjo: '[A] PLAY THE BANJO', shrine: '[A] RAISE A TOAST', turtle: '[A] PAT THE SHELL', bottletree: '[A] LISTEN TO A BOTTLE' }[k];
+    var k = d.key, lab = { mcfly: '[A] PAY YER RESPECTS', onion: '[A] PAY YER RESPECTS', officer: '[A] SALUTE', cheez: '[A] PAY YER RESPECTS', sandcastle: '[A] ADMIRE THE CASTLE', duck: '[A] PAT THE DUCK', chess: '[A] WATCH THE GAME', crab: '[A] GREET THE CRAB', banjo: '[A] PLAY THE BANJO', shrine: '[A] RAISE A TOAST', turtle: '[A] PAT THE SHELL', bottletree: '[A] LISTEN TO A BOTTLE' }[k];
     return { label: lab, run: function () {
       if (k === 'banjo') { p.fire = 6; p.flies = 1; ['D4', 'F4', 'A4', 'F4', 'D4', 'A3'].forEach(function (n, i) { setTimeout(function () { Chiptune.note(n, 'banjo', 0.2); }, i * 170); }); }
       if (k === 'shrine' && !got) Extras.guildXp('souls', 150);
-      if (k === 'crab') sfx('pickup');
+      if (k === 'crab' || k === 'duck' || k === 'sandcastle') sfx('pickup');
+      if (k === 'mcfly' || k === 'onion' || k === 'officer' || k === 'cheez') { if (!got) Extras.guildXp('souls', 120); sfx('chest'); }
       if (discover(d) || true) { LORE.t = d; Extras.open('lore'); }
     } };
   }
@@ -369,7 +423,7 @@
     T(ctx, d.type === 'journal' ? 'CASTAWAY JOURNAL' : d.type === 'egg' ? 'A CURIOUS SIGHT' : 'FIELD NOTE', 240, 50, 'brown', 'center', null);
     T(ctx, d.title, 240, 64, 'ink', 'center', null); R(ctx, 80, 76, 320, 1, '#a9743f');
     wrapLines(d.text || '', 46).forEach(function (l, i) { T(ctx, l, 240, 88 + i * 12, 'ink', 'center', null); });
-    T(ctx, 'FIELD JOURNAL ' + count() + '/25', 240, 232, 'brown', 'center', null);
+    T(ctx, 'FIELD JOURNAL ' + count() + '/' + DEFS.length + '', 240, 232, 'brown', 'center', null);
     btn(hot, ctx, 190, 244, 100, 16, 'CLOSE', function () { Extras.close(); });
   };
   Extras.register('lore', LORE);
@@ -378,9 +432,9 @@
   var JSORT = ['journal', 'mural', 'egg', 'cairn'], JNAME = { journal: 'JOURNAL', mural: 'MURAL', egg: 'EASTER EGG', cairn: 'CAIRN' };
   function drawJournal(ctx, g, hot, M) {
     var s = S(), pl = place(); var n = count();
-    T(ctx, 'FIELD JOURNAL  ' + n + '/25 DISCOVERIES', 20, 40, 'teal');
+    T(ctx, 'FIELD JOURNAL  ' + n + '/' + DEFS.length + ' DISCOVERIES', 20, 40, 'teal');
     T(ctx, 'PATHFINDER ' + (s.path ? s.path + ' TRAILS' : 'NONE YET') + '   LETTERS ' + s.letters, 460, 40, 'gold', 'right');
-    R(ctx, 20, 50, 440, 5, '#0c141c'); R(ctx, 21, 51, Math.round(438 * n / 25), 3, '#52b788');
+    R(ctx, 20, 50, 440, 5, '#0c141c'); R(ctx, 21, 51, Math.round(438 * n / DEFS.length), 3, '#52b788');
     var list = []; JSORT.forEach(function (t) { DEFS.forEach(function (d) { if (d.type === t) list.push(d); }); });
     var per = 7, start = M.scroll || 0, y = 60;
     for (var i = start; i < Math.min(list.length, start + per); i++) {
