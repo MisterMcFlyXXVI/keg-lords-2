@@ -53,7 +53,7 @@
     function hash(a, b) { var h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return (h ^ (h >>> 16)) >>> 0; }
     var P = KEG.paint, seams = [0.28, 0.52, 0.76], c, r;
     /* ground shadow */
-    px(6, CY + 19, 50, 2, 'rgba(0,0,0,.28)');
+    px(5, CY + 20, 52, 2, 'rgba(0,0,0,.28)');
     /* body: one column at a time so the staves bulge in the middle */
     for (c = 0; c <= 52; c++) {
       var h = kegHalf(c), top = CY - h, bot = CY + h, span = bot - top;
@@ -84,18 +84,23 @@
       px(hc + 1, CY - 6, 1, 1, KEG.spec); px(hc + 2, CY + 6, 1, 1, KEG.spec);  /* rivets */
       px(hc + 1, CY + 6, 1, 1, KEG.out); px(hc + 2, CY - 6, 1, 1, KEG.out);
     });
-    /* flat end cap, seen at an angle: a bare-wood ellipse with a rim and rings */
-    var hEnd = kegHalf(52);
-    for (c = 53; c <= 59; c++) {
-      var dx = c - 52, e = Math.round(hEnd * Math.sqrt(Math.max(0, 1 - (dx / 7.5) * (dx / 7.5))));
-      for (r = CY - e; r <= CY + e; r++) {
-        var ec = (r === CY - e || r === CY + e || c === 59 || (e < 2 && c > 57)) ? KEG.out
-          : (Math.abs(r - CY) > e - 2) ? KEG.paint[2]
-            : ((dx + Math.abs(r - CY)) % 4 === 0 ? KEG.wood[1] : KEG.wood[0]);
+    /* flat end cap: a full ellipse disc seen at an angle (rim, wood face, two growth rings, bung dot) */
+    var ry = kegHalf(52), ecx = 52, erx = 7;
+    for (c = ecx - erx; c <= ecx + erx; c++) {
+      for (r = CY - ry; r <= CY + ry; r++) {
+        var ddx = (c - ecx) / erx, ddy = (r - CY) / ry, dd = ddx * ddx + ddy * ddy;
+        if (dd > 1) continue;
+        var ec = dd > 0.8 ? KEG.out : dd > 0.62 ? KEG.paint[2]
+          : (dd > 0.3 && dd < 0.4) ? KEG.wood[1] : dd < 0.04 ? KEG.out : KEG.wood[0];
+        if (dd <= 0.62 && ddy < -0.3 && ec === KEG.wood[0]) ec = '#a9713a';       /* top-lit face */
         px(c, r, 1, 1, ec);
       }
     }
-    px(55, CY - 1, 2, 2, KEG.wood[1]);
+    /* two stubby black legs */
+    [8, 41].forEach(function (lc) {
+      var lb = CY + kegHalf(lc + 1);
+      px(lc, lb, 4, 3, '#171412'); px(lc, lb + 3, 5, 1, '#171412');
+    });
     /* parchment label nailed to the belly */
     var lx = 19, ly = CY - 7;
     px(lx, ly, 14, 14, KEG.parch);
