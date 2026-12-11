@@ -17,16 +17,18 @@
   var PROCESSED_CAP = 600;
 
   var TIERS = [
-    { n: 1, name: 'BEACH CAMP', cost: 0 },
-    { n: 2, name: 'SHIPWRIGHT WORKSHOP', cost: 10000 },
-    { n: 3, name: 'RESTORED SEA DOG TAVERN', cost: 35000 }
+    { n: 1, name: 'DRIFTWOOD CAMP', cost: 0, desc: 'CANVAS TENTS, A DRIFTWOOD FIRE AND A PLANK BAR.' },
+    { n: 2, name: 'RESTORED SHIPWRIGHT WORKSHOP', cost: 10000, desc: 'DRY-DOCK CRANE + REPAIR BENCH. +10% SLOOP HULL FOR THE CREW.' },
+    { n: 3, name: 'GRAND SEA DOG HALL', cost: 35000, desc: 'TROPHY WALL + KEG STATUES. +10% CREW HOARD PAYOUT.' }
   ];
+  /* ids stay as the server's price list knows them (supabase kl_hoard_spend); the names are the hideout props */
   var KIT = [
-    { id: 'lanterns', name: 'TAVERN LANTERNS', cost: 1500, desc: 'WARM LIGHTS ON THE HIDEOUT DECK.' },
-    { id: 'stage', name: 'MUSIC STAGE', cost: 2500, desc: 'CREW CONCERTINA NIGHTS. +5% TAILWIND.' },
-    { id: 'range', name: 'CANNON RANGE', cost: 3000, desc: 'PRACTICE TARGETS. +5% BOSS DAMAGE.' },
-    { id: 'kitchen', name: 'SHIP GALLEY', cost: 2000, desc: 'SOUP AND BISCUITS. +10 SLOOP HULL.' }
+    { id: 'stage', name: 'GROG & SHANTY STAGE', cost: 2500, desc: 'CONCERTINA NIGHTS. +5% TAILWIND.' },
+    { id: 'range', name: "CARTOGRAPHER'S WAR TABLE", cost: 3000, desc: 'PLAN THE ATTACK. +5% BOSS DAMAGE.' },
+    { id: 'kitchen', name: 'GALLEY HEARTH & SMOKEHOUSE', cost: 2000, desc: 'HOT SOUP. +10 SLOOP HULL.' },
+    { id: 'lanterns', name: 'ARMORY & TROPHY VAULT', cost: 1500, desc: 'HIDDEN SPECTRAL GROTTO STAIRS.' }
   ];
+
   var BOSSES = {
     skelly_sloop: { name: 'SKELETON SLOOP', hp: 130, sloop: 100, short: 'SKELETON SLOOP' },
     megalodon: { name: 'MEGALODON', hp: 170, sloop: 100, short: 'MEGALODON' },
@@ -214,6 +216,7 @@
     var total = Math.round(base * coop);
     var personal = Math.round(total * PERSONAL_SHARE);
     var hoard = total - personal;
+    if (S.hoardTier >= 3) hoard = Math.round(hoard * 1.1);   /* Grand Sea Dog Hall: +10% crew hoard payout */
     addPersonal(personal);
     addHoard(hoard);
     var mateBonus = 0, mateName = '';
@@ -658,6 +661,7 @@
   function bossFor(v) {
     var def = BOSSES[(v.encounter && v.encounter.type) || 'skelly_sloop'];
     var hull = def.sloop + (S.kit.kitchen ? 10 : 0);
+    if (S.hoardTier >= 2) hull = Math.round(hull * 1.1);   /* Restored Shipwright Workshop: +10% hull for every crewmate */
     var up = window.Game && Game.g ? Game.g.upgrades : null;
     if (up && up.hull) hull += 30;
     return { type: (v.encounter && v.encounter.type) || 'skelly_sloop', hp: def.hp, maxHp: def.hp, sloopHp: hull, maxSloopHp: hull };

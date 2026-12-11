@@ -1504,7 +1504,7 @@
       });
       (is.plaza || []).forEach(function (s) { paintBlob(s[0], s[1], s[2], T.STONE, false); });
     });
-    islands.forEach(function (is) { if (is.kind === 'outpost' || is.kind === 'hideout') layoutTown(is); });
+    islands.forEach(function (is) { if (is.kind === 'outpost') layoutTown(is); });
     /* clear the pads around buildings so they do not sit on cliffs */
     islands.forEach(function (is) {
       (is.landmarks || []).forEach(function (lm) {

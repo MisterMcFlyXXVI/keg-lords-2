@@ -147,8 +147,9 @@
       ctx.fillRect(20, y, 440, 24);
       ctx.fillStyle = owned ? '#52b788' : next ? '#f9c74f' : '#37657a';
       ctx.fillRect(20, y, 440, 1);
-      Art.text(ctx, 'TIER ' + t.n + '  ' + t.name, 28, y + 8, { color: owned ? 'white' : next ? 'gold' : 'grey', shadow: 'dark' });
-      Art.text(ctx, owned ? 'OPEN' : next ? t.cost + ' G' : 'LOCKED', 450, y + 8, { color: owned ? 'green' : next ? 'gold' : 'grey', align: 'right', shadow: 'dark' });
+      Art.text(ctx, 'TIER ' + t.n + '  ' + t.name, 28, y + 4, { color: owned ? 'white' : next ? 'gold' : 'grey', shadow: 'dark' });
+      if (t.desc) Art.text(ctx, t.desc, 28, y + 14, { color: owned ? 'green' : 'grey', shadow: 'dark' });
+      Art.text(ctx, owned ? 'OPEN' : next ? t.cost + ' G' : 'LOCKED', 450, y + 9, { color: owned ? 'green' : next ? 'gold' : 'grey', align: 'right', shadow: 'dark' });
       if (next) hot.push({ x: 20, y: y, w: 440, h: 24, act: 'tier' });
       y += 27;
     }
