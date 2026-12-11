@@ -47,10 +47,32 @@
     for (var i = 0; i < 5; i++) rect(g, 23 + i * 3, 35, 1, 6, K[0]);
     outline(c, '#0a0f14'); CLOUD.fort = c;
     var P = ['#241a33', '#3b2a52', '#5a4478', '#8a74a8'];
-    c = cv(64, 50); g = c.getContext('2d');
-    blob(g, 32, 38, 26, 8, P[1], P[2], P[0]); rect(g, 8, 34, 48, 4, P[1]); rect(g, 6, 32, 6, 4, P[2]); rect(g, 52, 31, 6, 5, P[2]);
-    [[16, 8, 10], [32, 2, 14], [48, 10, 9]].forEach(function (m) { rect(g, m[0], m[1] + 6, 2, 30 - m[1], P[0]); blob(g, m[0] + 1, m[1] + 12, 8, m[2] * 0.8 | 0, P[2], P[3], P[1]); rect(g, m[0] - 6, m[1] + 18, 14, 2, P[1]); });
-    for (var q = 0; q < 6; q++) rect(g, 12 + q * 8, 35, 2, 2, '#7dffd1');
+    c = cv(64, 52); g = c.getContext('2d');
+    /* hull: raked bow and stern, planked, with a gun-deck stripe */
+    for (var hy = 0; hy < 8; hy++) { var inset = Math.round(hy * 1.3); rect(g, 6 + inset, 38 + hy, 52 - inset * 2 + (hy < 3 ? 0 : 0), 1, hy < 2 ? P[2] : hy < 6 ? P[1] : P[0]); }
+    rect(g, 3, 35, 8, 3, P[2]); rect(g, 53, 33, 8, 5, P[2]); rect(g, 2, 33, 3, 3, P[1]); rect(g, 58, 31, 4, 2, P[3]);   /* bowsprit + stern castle */
+    for (var gp = 0; gp < 6; gp++) rect(g, 12 + gp * 7, 41, 3, 2, '#7dffd1');                                              /* ghostly gunports */
+    /* three masts, each with a square course and topsail: flat panels, tattered hems, no balloons */
+    [[14, 9, 5], [32, 2, 7], [50, 11, 5]].forEach(function (m) {
+      var mx = m[0], top = m[1], sw = m[2];
+      rect(g, mx, top, 2, 36 - top + 2, P[0]);                                                                              /* mast */
+      rect(g, mx - 1, top - 3, 4, 3, P[3]); rect(g, mx + 2, top - 3, 6, 2, '#7dffd1');                                       /* crow's nest + pennant */
+      [[top + 3, 8], [top + 14, 9]].forEach(function (sl, i) {
+        var y0 = sl[0], h = sl[1], w = sw * 2 - (i ? 0 : 2), x0 = mx + 1 - Math.floor(w / 2);
+        rect(g, x0 - 2, y0 - 1, w + 4, 1, P[0]);                                                                            /* yardarm */
+        for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++) {
+          var edge = yy > h - 3 && ((xx * 5 + yy * 3 + mx) % 4 === 0);                                                      /* tattered hem */
+          if (edge) continue;
+          var col = xx < 2 ? P[3] : xx > w - 3 ? P[1] : ((xx + yy) & 1 ? P[2] : P[3]);
+          if (yy > h - 4) col = (xx + yy) & 1 ? P[1] : P[2];
+          g.fillStyle = col; g.fillRect(x0 + xx, y0 + yy, 1, 1);
+        }
+        rect(g, x0 + Math.floor(w / 2), y0 + 2, 1, h - 5, P[1]); rect(g, x0 + 2, y0 + 3, 2, 2, P[0]); rect(g, x0 + w - 4, y0 + 3, 2, 2, P[0]);   /* seam + rips */
+      });
+      for (var rg = 0; rg < 14; rg++) { g.fillStyle = P[1]; g.fillRect(mx + 1 + (mx < 32 ? -rg : rg) , top + rg * 2, 1, 1); }                                /* shrouds down to the rail */
+    });
+    /* a few wisps of cloud under the keel so it reads as storm-cloud, not a model ship */
+    blob(g, 14, 49, 8, 2, P[1], P[2], P[0]); blob(g, 32, 50, 12, 2, P[1], P[2], P[0]); blob(g, 50, 49, 8, 2, P[1], P[2], P[0]);
     outline(c, '#0a0714'); CLOUD.fleet = c;
     var E = ['#2a0a02', '#8a2b08', '#e07418', '#ffd166'];
     c = cv(48, 60); g = c.getContext('2d');
@@ -66,7 +88,7 @@
     ctx.drawImage(c, x, y, w, h);
     var K = KINDS[kind], pul = Math.sin(t * 3) > 0;
     if (kind === 'fort') { var ec = pul ? '#bfffbf' : K.col; R(ctx, x + Math.round(19 * sc), y + Math.round(18 * sc), Math.max(1, Math.round(4 * sc)), Math.max(1, Math.round(4 * sc)), ec); R(ctx, x + Math.round(34 * sc), y + Math.round(18 * sc), Math.max(1, Math.round(4 * sc)), Math.max(1, Math.round(4 * sc)), ec); }
-    else if (kind === 'fleet') { if (Math.floor(t * 2) % 2) R(ctx, x + Math.round(30 * sc), y + Math.round(3 * sc), Math.max(1, Math.round(3 * sc)), Math.max(1, Math.round(3 * sc)), '#7dffd1'); }
+    else if (kind === 'fleet') { if (Math.floor(t * 2) % 2) R(ctx, x + Math.round(34 * sc), y + Math.round(1 * sc), Math.max(1, Math.round(3 * sc)), Math.max(1, Math.round(3 * sc)), '#7dffd1'); }
     else for (var e = 0; e < 7; e++) { var q = (t * 0.6 + e / 7) % 1; R(ctx, x + Math.round((8 + e * 5 + Math.sin(q * 8 + e) * 3) * sc), y + Math.round((50 - q * 50) * sc), Math.max(1, Math.round(sc * 1.4)), Math.max(1, Math.round(sc * 1.4)), q < 0.5 ? '#ffd166' : '#e07418'); }
   }
 
