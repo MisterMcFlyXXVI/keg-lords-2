@@ -478,3 +478,20 @@ Measured 122 frames in 2014ms (60.6 FPS) in Chromium at the K-11 shore with all 
 
 Not in this pass: grain inside the baked tile atlases (it is an overlay), icicle fringes under eaves,
 new NPC idle frames (the existing four-frame loop is unchanged), and hull pitch beyond the existing bob.
+
+## 24. Gilded Sands arc, Trimmed Sails, Crow's Nest kegs (js/arc.js)
+
+- **Opening:** Port Merrick at D-10 is now **GILDED SANDS**. `Arc.begin()` (called by `newGame`) wakes
+  the captain on foot at its tavern with a 2,500 G pouch and a bottle in the sand. `[A]` on the bottle
+  opens a parchment with the Mister McFly note; the flag is kept in `localStorage.kl_arc_v1`.
+- **Larinna:** her menu sells a sloop for 2,000 G from the pouch (`Arc.buySloop`).
+- **K-11:** an old crew chest and journal sit by the Sea Dog camp; `[A]` reads the crew journal.
+- **Trimmed Sails:** sail state 3, `[0, 84, 170, 110]` speed table (65% of full). While trimmed and
+  moving, `Arc.tick` rolls a catch every 20-30 s from `Fishing.SPECIES` for the current region, toasts
+  `CAUGHT: <name>!` and keeps the last 12 in `Arc.hold()`.
+- **Crow's Nest kegs:** `[K]` near any fort landmark hauls a keg (max 3), drawn red-banded in the nest
+  in `Arc.deck`. In a storm with kegs aboard, a sizzle warning is followed by an ignition that blows
+  the nest, shakes the screen, drops sails to half and takes 40 hull.
+
+Not built: the scripted maiden-voyage encounter, keg detonation damage inside `Battle`, the sea-chart
+fish icon, a granted starter X map, and per-keeper one-line tips. Tuned under `Arc.state()`.

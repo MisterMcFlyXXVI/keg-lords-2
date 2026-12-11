@@ -767,7 +767,7 @@
       if (g.mode === 'sail') {
         Art.panel(ctx, 184, 6, 112, 20, 'dark');
         ctx.drawImage(Art.icons.sail, 190, 9);
-        Art.text(ctx, ['SAILS FURLED', 'HALF SAIL', 'FULL SAIL'][g.sloop.sail], 240, 12, { color: g.sloop.sail === 2 ? 'gold' : 'white', align: 'center', shadow: 'dark' });
+        Art.text(ctx, window.Arc ? Arc.sailName(g.sloop.sail) : ['SAILS FURLED', 'HALF SAIL', 'FULL SAIL'][g.sloop.sail], 240, 12, { color: g.sloop.sail === 3 ? 'teal' : g.sloop.sail === 2 ? 'gold' : 'white', align: 'center', shadow: 'dark' });
       }
       /* current island label under compass */
       if (g.targetName) {

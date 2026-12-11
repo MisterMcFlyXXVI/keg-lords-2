@@ -398,6 +398,10 @@
       S.daily.prog = {}; S.daily.claimed = {}; S.daily.bonus = 0; Extras.save(); sfx('map');
       lrep([free ? 'ONE FREE REROLL A DAY. HERE IS THE NEW SHEET.' : 'ONE HUNDRED GOLD WELL SPENT. NEW SHEET, SAME RULES.'], larinnaMenu);
     } });
+    if (window.Arc && !Arc.sloopBought()) m.push({ label: 'BUY A SLOOP (2,000 G FROM THE POUCH)', col: 'gold', fn: function () {
+      if (Arc.buySloop()) lrep(['SHE FLOATS AND SHE ANSWERS THE TILLER.', 'TAP [A] AT THE HELM TO RAISE SAIL.', 'SAIL EAST FOR K-11. THE CAMP IS STILL WARM.'], larinnaMenu);
+      else lrep(['COME BACK WITH THE POUCH FULL, CAPTAIN.'], larinnaMenu);
+    } });
     m.push({ label: 'LEAVE', fn: function () { return 'close'; } });
     return m;
   }

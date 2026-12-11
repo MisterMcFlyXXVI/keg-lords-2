@@ -205,6 +205,7 @@
     if (m2 && (!m1 || m2.spotId !== m1.spotId)) G.maps.push(m2);
     G.state = 'play';
     G.tally = null;
+    if (window.Arc) Arc.begin();
     save();
     addToast('ANCHOR AND SAIL, CAPTAIN!', 'gold');
   }
@@ -450,10 +451,11 @@
     if (G.mode === 'foot' && window.Extras && Extras.footB()) return;
     if (G.mode === 'sail') {
       /* sails: stopped -> half -> full -> stopped */
-      G.sloop.sail = (G.sloop.sail + 1) % 3;
+      G.sloop.sail = (G.sloop.sail + 1) % 4;
       G.sloop.anchored = false;
       Chiptune.sfx('sail');
-      addToast(['SAILS FURLED', 'HALF SAIL', 'FULL SAIL'][G.sloop.sail], 'teal');
+      addToast(window.Arc ? Arc.sailName(G.sloop.sail) : ['SAILS FURLED', 'HALF SAIL', 'FULL SAIL'][G.sloop.sail], 'teal');
+      if (G.sloop.sail === 3) addToast('LINE OVER THE STERN: FISH WILL COME', 'gold');
     } else {
       G.player.sprint = !G.player.sprint;
       Chiptune.sfx('ui');
@@ -932,6 +934,7 @@
   /* ---------------- update ---------------- */
   function update(dt) {
     G.time += dt;
+    if (window.Arc) Arc.tick(dt);
     G.sosBlink += dt;
     if (window.Extras) Extras.frame(dt, G);
     G.voyageTick += dt;
@@ -1198,7 +1201,7 @@
     var cur = World.currentAt(s.x, s.y);
     var withFlow = Math.cos(s.angle - cur.a);
     G.slipstream = s.sail > 0 && cur.m > 0.3 && withFlow > 0.7;
-    var target = [0, 84, 170][s.sail] * CL.speed * (G.tailwind ? 1.25 : 1) * (G.slipstream ? 1.15 : 1) * (1 + (G.upgrades.speed ? 0.25 : 0));
+    var target = [0, 84, 170, 110][s.sail] * CL.speed * (G.tailwind ? 1.25 : 1) * (G.slipstream ? 1.15 : 1) * (1 + (G.upgrades.speed ? 0.25 : 0));
     if (s.sail === 0) target = 0;
     var accel = 70 * CL.accel;
     if (s.speed < target) s.speed = Math.min(target, s.speed + accel * dt);
@@ -1261,7 +1264,9 @@
     drawWorld();
     drawAtmosphere();
     if (window.Life) Life.sky(ctx, G);
-    if (G.state === 'extra') {
+    if (G.state === 'arcscroll' && window.Arc) {
+      G.hotspots = Arc.drawScroll(ctx, G.time);
+    } else if (G.state === 'extra') {
       G.hotspots = Extras.draw(ctx, G);
     } else if (G.state === 'map') {
       G.hotspots = UI.drawMap(ctx, G);
@@ -1309,6 +1314,7 @@
     if (window.Frost) Frost.drawFloes(ctx, x0, y0, x1, y1, G);
     drawEntitiesAndProps(x0, y0, x1, y1);
     if (window.Life) Life.actors(ctx, x0, y0, x1, y1, G);
+    if (window.Arc) Arc.drawWorld(ctx, G.time);
 
     /* particles */
     for (var i = 0; i < particles.length; i++) {
