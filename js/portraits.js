@@ -395,6 +395,9 @@
   }
   var SP = {
     larinna: { coat: '#252c38', coat2: '#171b24', coat3: '#3a4556', trim: '#6e4a2c', skin: '#d49a68', skin2: '#a56a3f', mark: true },
+    humphrey: { coat: '#1f5a3a', coat2: '#123a24', coat3: '#2f8f4e', trim: '#e0a93a', skin: '#e0b088', skin2: '#b08058', beard: '#6a5a3a', hat: 'wide', mark: true },
+    olivia: { coat: '#4a2670', coat2: '#2a1442', coat3: '#7a46b0', trim: '#b88ae6', skin: '#c89a78', skin2: '#9a6a48', hat: 'wide', mark: true },
+    factor: { coat: '#8a6a22', coat2: '#5a4414', coat3: '#c9a227', trim: '#fdf6e3', skin: '#d49a68', skin2: '#a56a3f', mark: true },
     merrick: { coat: '#2b3b4d', coat2: '#18222e', coat3: '#41566e', trim: '#c9a227', skin: '#c08458', skin2: '#8e5636', beard: '#8a9096', hat: 'wide', pegs: true, trumpet: true, rod: true, mark: true }
   };
   function placeActors() {
@@ -403,6 +406,14 @@
     var seen = {};
     World.interacts.forEach(function (it) {
       if (it.kind === 'rest' && it.island === 'seadog' && !seen.l) { seen.l = 1; var p = spot(it, 46, 6); ACT.push({ id: 'larinna', x: p.x, y: p.y, label: '[A] TALK TO LARINNA', run: talkLarinna, sp: SP.larinna }); }
+    });
+    /* outpost towns: Larinna holds the porch, each guild tent keeps its keeper */
+    (World.landmarks || []).forEach(function (lm) {
+      var qq;
+      if (lm.type === 'tavern' && lm.npc === 'tavern' && lm.island !== 'seadog') { qq = spot(lm, 52, 30); ACT.push({ id: 'larinna@' + lm.island, x: qq.x, y: qq.y, label: '[A] TALK TO LARINNA', run: talkLarinna, sp: SP.larinna }); }
+      if (lm.town === 'guild:hoarders') { qq = spot(lm, 34, 30); ACT.push({ id: 'humphrey@' + lm.island, x: qq.x, y: qq.y, label: '[A] TALK TO MASTER HUMPHREY', run: function () { talkGuild('hoarders'); }, sp: SP.humphrey }); }
+      if (lm.town === 'guild:souls') { qq = spot(lm, 34, 30); ACT.push({ id: 'olivia@' + lm.island, x: qq.x, y: qq.y, label: '[A] TALK TO MADAME OLIVIA', run: function () { talkGuild('souls'); }, sp: SP.olivia }); }
+      if (lm.town === 'guild:merchant') { qq = spot(lm, 34, 30); ACT.push({ id: 'syndic@' + lm.island, x: qq.x, y: qq.y, label: '[A] TALK TO THE SYNDICATE FACTOR', run: function () { talkGuild('merchant'); }, sp: SP.factor }); }
     });
     World.islands.forEach(function (is) {
       if (is.decor || is.kind !== 'seaport' || !is.parts || !is.parts[0]) return;

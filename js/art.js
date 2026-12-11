@@ -1832,6 +1832,11 @@
     { name: 'ASHEN CHAR', sail: '#4a4a4a', shade: '#2a2a2a', edge: '#e85d04', hull: '#2b2118', trim: '#e85d04' },
     { name: 'SPECTRAL GHOST SHIP', sail: '#a8e6ee', shade: '#5fb8c8', edge: '#e8ffff', hull: '#6f8f9a', trim: '#9ffcff' }
   ];
+  var SHIPPARTS = {
+    cannon: { iron: ['#2b2118', '#6c757d'], brass: ['#6a4a12', '#e0a93a'], obsidian: ['#14101c', '#7a4ab0'], ghost: ['#4a7a88', '#caf0f8'], ember: ['#3a1008', '#e85d04'], gilded: ['#5a3d0a', '#ffe08a'], coral: ['#7a2a30', '#ff9a8a'] },
+    capstan: { oak: ['#d9a066', '#6b3f1d'], iron: ['#7a7a88', '#2a2a34'], brass: ['#e0a93a', '#6a4a12'], bone: ['#e8e0cc', '#8a7a5a'], ghost: ['#9ffcff', '#2f7a88'], ember: ['#e85d04', '#3a1008'] },
+    wheel: { oak: ['#7a5028', '#b27a3c'], brass: ['#e0a93a', '#a8761a'], bone: ['#e8e0cc', '#b0a488'], obsidian: ['#241a34', '#7a4ab0'], ghost: ['#9ffcff', '#5fb8c8'], ember: ['#3a1008', '#e85d04'], gilded: ['#ffe08a', '#a8761a'] }
+  };
   var SLOOP = { sets: [], livery: 0, size: 148, spec: {} };
   var S = 3, SW = 148;
   var LANTERN_COL = { warm: '#ffbe5a', ghost: '#7ad7d7', ember: '#e85d04' };
@@ -1908,15 +1913,23 @@
         g.strokeStyle = L.trim; g.lineWidth = 1;
         g.beginPath(); g.moveTo(48, 0); g.lineTo(58, 0); g.stroke();
         /* cannons */
-        g.fillStyle = '#2b2118';
+        var CN = SHIPPARTS.cannon[spec.cannon] || SHIPPARTS.cannon.iron;
+        g.fillStyle = CN[0];
         g.fillRect(-8, -12, 6, 3); g.fillRect(8, -12, 6, 3);
         g.fillRect(-8, 9, 6, 3); g.fillRect(8, 9, 6, 3);
-        g.fillStyle = '#6c757d';
+        g.fillStyle = CN[1];
         g.fillRect(11, -11.5, 2, 2); g.fillRect(-5, -11.5, 2, 2);
         g.fillRect(11, 9.5, 2, 2); g.fillRect(-5, 9.5, 2, 2);
         /* capstan, hatch, barrels */
-        g.fillStyle = '#d9a066'; g.fillRect(-33, -3, 6, 6);
-        g.fillStyle = '#6b3f1d'; g.fillRect(-31, -1, 2, 2);
+        var CP = SHIPPARTS.capstan[spec.capstan] || SHIPPARTS.capstan.oak;
+        g.fillStyle = CP[0]; g.fillRect(-33, -3, 6, 6);
+        g.fillStyle = CP[1]; g.fillRect(-31, -1, 2, 2);
+        g.fillRect(-34, -1, 1, 2); g.fillRect(-27, -1, 1, 2);
+        /* helm wheel at the stern */
+        var WH = SHIPPARTS.wheel[spec.wheel] || SHIPPARTS.wheel.oak;
+        g.fillStyle = WH[1]; g.fillRect(-41, -4, 1, 8); g.fillRect(-44, -1, 7, 2);
+        g.fillStyle = WH[0]; g.fillRect(-42, -3, 3, 6); g.fillRect(-43, -2, 5, 4);
+        g.fillStyle = '#14100c'; g.fillRect(-41, -1, 1, 2);
         g.fillStyle = L.trim; g.fillRect(-18, -5, 9, 10);
         g.fillStyle = '#3d2412'; g.fillRect(-17, -4, 7, 8);
         g.fillStyle = '#3d2412'; g.fillRect(-16, -3, 5, 1); g.fillRect(-16, 1, 5, 1);
@@ -2251,7 +2264,7 @@
 
   /* ============ API ============ */
   window.Art = {
-    P: P, LIVERIES: LIVERIES, PROP: PROP, TILES: T, FOAM: FOAM, FRINGE: FRINGE, SHORE: SHORE, WATER_EDGE: WATER_EDGE, pirate: pirate,
+    P: P, LIVERIES: LIVERIES, SHIPPARTS: SHIPPARTS, PROP: PROP, TILES: T, FOAM: FOAM, FRINGE: FRINGE, SHORE: SHORE, WATER_EDGE: WATER_EDGE, pirate: pirate,
     npc: npcArt, sloop: SLOOP, icons: icons, font: FONTS,
     bakePirateVariant: bakePirateVariant, pirateFor: pirateFor, LANTERN_COL: LANTERN_COL,
     init: function () {

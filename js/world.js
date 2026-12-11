@@ -1020,7 +1020,7 @@
     campfire: { art: 'campfire', solid: 0 }, cloth: { art: 'cloth', solid: 0 },
     shrine: { art: 'shrine', solid: 12 }, waterfall: { art: 'waterfall', solid: 0 },
     tavern: { art: 'tavern', solid: 0 }, unicorn: { art: 'unicorn', solid: 0 },
-    shipwright: { art: 'shipwright', solid: 0 }, tent: { art: 'tent', solid: 0 },
+    shipwright: { art: 'dockyard', solid: 0 }, weaponsmith: { art: 'weaponsmith', art2: 'weaponsmith2', solid: 0 }, outfitter: { art: 'outfitter', solid: 0 }, emporium: { art: 'emporium', solid: 0 }, clothier: { art: 'clothier', solid: 0 }, tent_treasure: { art: 'tent_treasure', solid: 0 }, tent_skull: { art: 'tent_skull', solid: 0 }, tent_trade: { art: 'tent_trade', solid: 0 }, grogbarrel: { art: 'grogbarrel', solid: 0 }, tent: { art: 'tent', solid: 0 },
     hut: { art: 'hut', solid: 0 }, keep: { art: 'keep', solid: 0 }, cannon: { art: 'cannon', solid: 0 }
   };
 
@@ -1108,6 +1108,46 @@
     return 'TAVERN KEEPER';
   }
 
+  /* ---- walkable outpost town: weaponsmith, outfitter (+ emporium loft), clothier and the three guild tents ---- */
+  function layoutTown(is) {
+    var lms = is.landmarks || [];
+    function find(t) { return lms.filter(function (l) { return l.type === t; })[0]; }
+    var tv = find('tavern'), tn = find('tent'), sh = find('shipwright');
+    if (!tv || !tn || !sh) return;
+    var cx = (tv.x + tn.x + sh.x) / 3, cy = (tv.y + tn.y + sh.y) / 3;
+    var placed = lms.map(function (l) { return { x: l.x, y: l.y, r: l.type === 'tavern' || l.type === 'tent' || l.type === 'shipwright' ? 52 : 18 }; });
+    function okAt(x, y, r) {
+      var pts = [[0, 0], [-28, 0], [28, 0], [-28, 14], [28, 14], [0, 14], [0, -10]];
+      for (var i = 0; i < pts.length; i++) if (!isWalkable(x + pts[i][0], y + pts[i][1])) return false;
+      for (var j = 0; j < placed.length; j++) if (Math.hypot(placed[j].x - x, (placed[j].y - y) * 1.2) < r + placed[j].r) return false;
+      return true;
+    }
+    function put(type, town, name, fx, fy, rad) {
+      var best = null;
+      for (var ring = 0; ring < 14 && !best; ring++) {
+        for (var a = 0; a < 24 && !best; a++) {
+          var ang = a * Math.PI / 12 + ring * 0.37, rr = 40 + ring * 20;
+          var x = Math.round(cx + fx + Math.cos(ang) * rr), y = Math.round(cy + fy + Math.sin(ang) * rr * 0.8);
+          if (okAt(x, y, rad)) best = { x: x, y: y };
+        }
+      }
+      if (!best) best = { x: Math.round(cx + fx), y: Math.round(cy + fy) };
+      var lm = { type: type, x: best.x, y: best.y, solid: true, name: name, town: town };
+      lms.push(lm); placed.push({ x: best.x, y: best.y, r: rad });
+      return lm;
+    }
+    var ow = put('outfitter', 'outfitter', 'EQUIPMENT OUTFITTER', -30, 46, 50);
+    put('weaponsmith', 'weapons', 'WEAPONSMITH', 40, 56, 50);
+    put('clothier', 'clothier', 'GENERAL CLOTHING', -50, -50, 48);
+    /* the Emporium rides a timber loft on top of the outfitter */
+    lms.push({ type: 'emporium', x: ow.x + 2, y: ow.y - 26, name: 'THE EMPORIUM', town: 'emporium' });
+    put('tent_treasure', 'guild:hoarders', 'TREASURE GUILD', 30, -70, 44);
+    put('tent_skull', 'guild:souls', 'SKULL ORDER', -90, 10, 44);
+    put('tent_trade', 'guild:merchant', 'TRADE SYNDICATE', 100, 0, 44);
+    lms.push({ type: 'grogbarrel', x: tv.x + 40, y: tv.y + 30, name: 'GROG BARREL', town: 'grog' });
+    paintBlob(Math.round(cx), Math.round(cy), 58, T.STONE, false);
+  }
+
   function placeLandmarks() {
     islands.forEach(function (is) {
       (is.landmarks || []).forEach(function (lm) {
@@ -1118,8 +1158,9 @@
         if (lm.shop) entry.shop = true;
         addProp(lm.type, lm.x, lm.y, { name: lm.name, region: is.region });
         /* push art-specific footprint for big buildings */
-        if (['tavern', 'unicorn', 'tent', 'shipwright', 'hut', 'keep'].indexOf(lm.type) >= 0) {
-          var fw = lm.type === 'keep' ? 34 : lm.type === 'hut' ? 20 : 66;
+        if (lm.town) entry.town = lm.town;
+        if (['tavern', 'unicorn', 'tent', 'shipwright', 'hut', 'keep'].concat(['weaponsmith', 'outfitter', 'emporium', 'clothier', 'tent_treasure', 'tent_skull', 'tent_trade']).indexOf(lm.type) >= 0 && lm.type !== 'emporium') {
+          var fw = lm.type === 'keep' ? 34 : lm.type === 'hut' ? 20 : lm.type === 'shipwright' ? 84 : 66;
           markSolid(lm.x, lm.y - 14, fw, 40);
           solid[idx(Math.floor(lm.x / TILE), Math.floor(lm.y / TILE))] |= 1;
         }
@@ -1463,10 +1504,11 @@
       });
       (is.plaza || []).forEach(function (s) { paintBlob(s[0], s[1], s[2], T.STONE, false); });
     });
+    islands.forEach(function (is) { if (is.kind === 'outpost' || is.kind === 'hideout') layoutTown(is); });
     /* clear the pads around buildings so they do not sit on cliffs */
     islands.forEach(function (is) {
       (is.landmarks || []).forEach(function (lm) {
-        if (['tavern', 'unicorn', 'tent', 'shipwright', 'tower', 'keep', 'hut'].indexOf(lm.type) < 0) return;
+        if (['tavern', 'unicorn', 'tent', 'shipwright', 'tower', 'keep', 'hut'].concat(['weaponsmith', 'outfitter', 'emporium', 'clothier', 'tent_treasure', 'tent_skull', 'tent_trade']).indexOf(lm.type) < 0) return;
         paintBlob(lm.x, lm.y + 8, lm.type === 'tower' ? 32 : lm.type === 'hut' ? 34 : 62, T.SAND, false);
       });
     });

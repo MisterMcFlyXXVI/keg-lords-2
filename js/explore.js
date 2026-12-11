@@ -199,7 +199,7 @@
   function pop(is) {
     if (POP[is.id]) return POP[is.id];
     var rng = mulberry(hash('pop' + is.id)), fl = [], bs = [], list = BY_REGION[is.region] || BY_REGION.sea, bl = BEAST_BY[is.region] || BEAST_BY.sea;
-    var nf = is.kind === 'large' || is.kind === 'fort' ? 12 : 7, nb = is.kind === 'large' || is.kind === 'fort' ? 5 : 3;
+    var town = is.kind === 'outpost' || is.kind === 'hideout', nf = town ? 2 : is.kind === 'large' || is.kind === 'fort' ? 12 : 7, nb = town ? 0 : is.kind === 'large' || is.kind === 'fort' ? 5 : 3;
     for (var i = 0; i < nf; i++) { var p = spotOn(is, rng), kind = rng() < 0.22 ? 'mushroom' : list[Math.floor(rng() * list.length)]; fl.push({ key: is.id + ':f' + i, k: kind, x: p.x, y: p.y }); }
     for (var j = 0; j < nb; j++) { var q = spotOn(is, rng), k = bl[Math.floor(rng() * bl.length)]; bs.push({ key: is.id + ':b' + j, k: k, hx: q.x, hy: q.y, x: q.x, y: q.y, tx: q.x, ty: q.y, dir: 1, ph: rng() * 6, hp: BEAST[k].hp, hit: 0, tele: 0, wait: 0, stun: 0, charmed: 0, dead: false }); }
     return (POP[is.id] = { fl: fl, bs: bs });

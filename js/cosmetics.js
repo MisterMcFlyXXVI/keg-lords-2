@@ -217,7 +217,8 @@
 
   function shipSpec() {
     var c = cos();
-    return { livery: c.ship.livery, emblem: c.ship.emblem, figurehead: c.ship.figurehead, lantern: c.ship.lantern };
+    var tw = window.Extras && Extras.S && Extras.S().town ? Extras.S().town.eq : {};
+    return { livery: c.ship.livery, emblem: c.ship.emblem, figurehead: c.ship.figurehead, lantern: c.ship.lantern, cannon: tw.cannon || 'iron', capstan: tw.capstan || 'oak', wheel: tw.wheel || 'oak' };
   }
   function lanternColor() {
     var l = cos().ship.lantern;

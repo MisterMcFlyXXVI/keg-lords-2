@@ -30,7 +30,7 @@
   function priceOf(key) { var k = parse(key), s = SPECIES.filter(function (x) { return x.id === k.sp; })[0]; return s.price + VAR_PRICE[k.v]; }
 
   /* x,y = feet centre. state: sit | sleep | dance | walk. Faces right unless flip. */
-  function draw(ctx, x, y, key, state, t, flip) {
+  function drawRaw(ctx, x, y, key, state, t, flip) {
     var k = parse(key), p = PAL[k.sp] && PAL[k.sp][k.v]; if (!p) return;
     var bob = state === 'dance' ? -Math.abs(Math.round(Math.sin(t * 9) * 3)) : state === 'walk' ? -(Math.floor(t * 10) % 2) : 0;
     var f = flip ? -1 : 1, X = Math.round(x), Y = Math.round(y + bob);
@@ -117,6 +117,10 @@
     var cur = S.pets.active; T(ctx, cur ? 'SHIPMATE: ' + nameOf(cur) : 'NO SHIPMATE YET', 20, 232, cur ? 'gold' : 'grey', 'left');
   }
 
+  function draw(ctx, x, y, key, state, t, flip) {
+    drawRaw(ctx, x, y, key, state, t, flip);
+    if (window.Town && Town.petFx) { var k = parse(key); Town.petFx(ctx, Math.round(x), Math.round(y + (state === 'dance' ? -Math.abs(Math.round(Math.sin(t * 9) * 3)) : 0)), flip ? -1 : 1, k.sp, t, state); }
+  }
   /* ---- placement hooks ---- */
   var trail = [], walkT = 0, lastP = null, st = { x: 0, y: 0, fx: 1 }, stageT = 0;
   function active() { var s = Extras.S(); return s.pets.active || ''; }

@@ -1627,6 +1627,7 @@
     var bob = G.digAnim > 0 ? Math.round(Math.sin(G.digAnim * 25) * 1) : 0;
     if (window.Pets) Pets.drawFoot(ctx, p, G.time, 1 / 60);
     ctx.drawImage(img, Math.round(p.x - 16), Math.round(p.y - 39 + bob));
+    if (window.Town) Town.gear(ctx, p.x - 16, p.y - 39 + bob, p.dir, p.frame);
     if (G.carry) {
       var ch = Art.PROP[G.carry.ashen ? 'chest_ashen' : 'chest' + G.carry.tier] || Art.PROP['chest' + G.carry.tier];
       ctx.drawImage(ch.c, Math.round(p.x - ch.ax), Math.round(p.y - 40));
@@ -1635,9 +1636,10 @@
     if (G.digAnim > 0) {
       /* shovel swing */
       var a = Math.sin(G.digAnim * 18) * 3;
-      ctx.fillStyle = '#8b5a2b';
+      var sk = window.Town ? Town.skinCol('t_shovel') : null;
+      ctx.fillStyle = sk ? sk[1] : '#8b5a2b';
       ctx.fillRect(Math.round(p.x + 7), Math.round(p.y - 12 + a), 2, 9);
-      ctx.fillStyle = '#adb5bd';
+      ctx.fillStyle = sk ? sk[3] : '#adb5bd';
       ctx.fillRect(Math.round(p.x + 6), Math.round(p.y - 4 + a), 4, 3);
     }
     /* dig spot cue */
