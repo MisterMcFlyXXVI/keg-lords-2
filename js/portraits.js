@@ -256,6 +256,166 @@
   INFO.hunter = { bg: ['#0f2a30', '#17404a'], name: "HUNTER'S CALL", sub: 'ANGLERS GUILD' };
   INFO.seadog = { bg: ['#141420', '#20203a'], name: 'SEA DOG KEEPER', sub: 'THE OLD ARENA, K-11' };
   INFO.tavern = { bg: ['#2a1420', '#3e1f30'], name: 'TAVERN KEEPER', sub: 'OUTPOST' };
+  INFO.captain = { bg: ['#0e1a2a', '#16304a'], name: 'YOUR CAPTAIN', sub: 'KEG LORDS' };
+
+  /* ------------------------------------------------------- the player captain's bust
+     Baked from the equipped coat, hat and patch, then the costume set from js/costume.js
+     is mirrored here at bust scale so the portrait matches the figure on deck. */
+  var CAP = { key: '', c: null };
+  function sh2(hex) {
+    function mix(a, b, t) {
+      var A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16);
+      var r = Math.round(((A >> 16 & 255) + ((B >> 16 & 255) - (A >> 16 & 255)) * t));
+      var g = Math.round(((A >> 8 & 255) + ((B >> 8 & 255) - (A >> 8 & 255)) * t));
+      var bl = Math.round(((A & 255) + ((B & 255) - (A & 255)) * t));
+      return '#' + ((1 << 24) + (r << 16) + (g << 8) + bl).toString(16).slice(1);
+    }
+    return { d: mix(hex, '#0a1024', 0.5), b: hex, m: mix(hex, '#fff6d8', 0.24), h: mix(hex, '#ffffff', 0.55) };
+  }
+  function capPal() {
+    var p = {
+      coat: '#a4161a', coat2: '#6a040f', hat: '#1b263b', hat2: '#0f1a26', trim: '#f9c74f',
+      skin: '#e8bd94', skin2: '#bd9068', patch: '#0a141b', costume: ''
+    };
+    try {
+      var c = window.Cosmetics ? Cosmetics.cos().pirate : null;
+      var f = (window.Cosmetics && Cosmetics.framePal) ? Cosmetics.framePal(c) : {};
+      for (var k in f) if (k !== 'name' && f[k]) p[k] = f[k];
+      var pc = (window.Cosmetics && Cosmetics.PATCH && c) ? (Cosmetics.PATCH[c.patch] || {}) : {};
+      if (pc.patch) p.patch = pc.patch;
+      if (c && c.costume) p.costume = c.costume;
+    } catch (e) { }
+    return p;
+  }
+  function capKey() {
+    try {
+      var c = Cosmetics.cos().pirate;
+      return [c.coat, c.hat, c.patch, c.blade, c.costume || ''].join('|');
+    } catch (e) { return 'default'; }
+  }
+  function bakeCaptain(pal) {
+    var OUT2 = '#141824';
+    var coat = sh2(pal.coat), coat2 = sh2(pal.coat2 || pal.coat), hat = sh2(pal.hat), hat2 = sh2(pal.hat2 || pal.hat);
+    var trim = sh2(pal.trim || '#f9c74f'), skin = sh2(pal.skin || '#e8bd94');
+    var BONE = sh2('#e8e0cc'), TEAL = sh2('#8fe8d8'), AMBER = sh2('#f9a825'), GOLD = sh2('#e0a93a');
+    var COPPER = sh2('#b87333'), MAGMA = sh2('#ff8a1c'), OBS = sh2('#241a30'), COBALT = sh2('#2f4f9a');
+    var set = pal.costume || '';
+    return bake(function (d) {
+      /* shoulders and coat body */
+      d.r(3, 25, 26, 7, OUT2); d.r(4, 25, 24, 6, coat.d); d.r(5, 25, 22, 5, coat.b);
+      d.dith(5, 25, 22, 1, coat.b, coat.m);
+      d.r(10, 26, 12, 5, coat.b); d.r(10, 26, 12, 1, coat.m);
+      /* high collar, cravat and buttons */
+      d.r(9, 22, 14, 3, coat2.d); d.r(10, 22, 12, 2, coat2.b); d.r(15, 22, 2, 3, trim.b);
+      d.r(11, 27, 1, 4, coat2.d); d.r(20, 27, 1, 4, coat2.d);
+      d.r(13, 28, 1, 1, trim.b); d.r(13, 30, 1, 1, trim.b); d.r(18, 28, 1, 1, trim.b); d.r(18, 30, 1, 1, trim.b);
+      /* head and face */
+      head(d, [skin.d, skin.d, skin.b, skin.h]);
+      eyes(d, '#1b110c', null);
+      d.r(14, 19, 4, 1, skin.d); d.r(12, 20, 8, 1, skin.d);
+      /* hat: tricorn unless a costume replaces it */
+      if (set !== 'kraken' && set !== 'ember' && set !== 'spectral' && set !== 'vault') {
+        d.r(4, 6, 24, 3, OUT2); d.r(5, 5, 22, 2, hat.d); d.r(6, 3, 20, 3, hat.b); d.r(6, 3, 20, 1, hat.m);
+        d.r(5, 8, 22, 1, trim.b); d.r(15, 4, 2, 1, trim.h);
+      }
+      /* eye patch over the right eye */
+      if (set !== 'kraken' && set !== 'vault' && pal.patch) {
+        d.r(17, 11, 5, 4, pal.patch); d.r(16, 11, 1, 1, '#2a1a10'); d.r(22, 12, 1, 2, '#2a1a10');
+      }
+      if (set === 'bone') {
+        [-1, 1].forEach(function (s) {
+          var x0 = s < 0 ? 2 : 21;
+          d.r(x0, 25, 9, 6, OUT2); d.r(x0 + 1, 26, 7, 4, BONE.d); d.r(x0 + 1, 26, 7, 3, BONE.b);
+          d.r(x0 + 2, 26, 3, 1, BONE.h);
+          d.r(x0 + 1, 19, 2, 4, OUT2); d.r(x0 + 1, 19, 1, 3, BONE.b);
+          d.r(x0 + 4, 18, 2, 5, OUT2); d.r(x0 + 4, 18, 1, 4, BONE.b);
+          d.r(x0 + 7, 20, 2, 3, OUT2); d.r(x0 + 7, 20, 1, 2, BONE.b);
+        });
+        for (var i = 0; i < 3; i++) {
+          d.r(9, 26 + i * 2, 14, 1, coat2.d);
+          d.r(10, 26 + i * 2, 4, 1, BONE.b); d.r(18, 26 + i * 2, 4, 1, BONE.b);
+        }
+        d.r(15, 24, 2, 6, BONE.b); d.r(15, 24, 1, 3, BONE.h);
+        /* horned skull crest on the crown */
+        d.r(13, 0, 6, 4, OUT2); d.r(14, 0, 4, 3, BONE.d); d.r(14, 0, 3, 2, BONE.b);
+        d.r(14, 2, 1, 1, '#0b1020'); d.r(16, 2, 1, 1, '#0b1020');
+        d.r(11, 1, 2, 2, OUT2); d.r(11, 1, 1, 1, BONE.b); d.r(19, 1, 2, 2, OUT2); d.r(20, 1, 1, 1, BONE.b);
+      } else if (set === 'ember') {
+        [-1, 1].forEach(function (s) {
+          var x0 = s < 0 ? 3 : 22;
+          d.r(x0, 23, 8, 7, OUT2); d.r(x0 + 1, 24, 6, 5, OBS.b); d.r(x0 + 1, 24, 3, 2, OBS.m);
+        });
+        [[10, 30], [12, 31], [21, 30], [19, 31], [15, 30], [17, 31]].forEach(function (p, i) {
+          d.r(p[0], p[1], 1, 1, i % 2 ? MAGMA.b : '#ffd166');
+        });
+        /* brimmed hat with a flame tongue on the crown */
+        d.r(4, 5, 24, 2, OUT2); d.r(5, 4, 22, 2, OBS.d); d.r(6, 1, 20, 4, OUT2); d.r(7, 1, 18, 3, OBS.b);
+        d.r(7, 1, 9, 1, OBS.m); d.r(5, 6, 22, 1, MAGMA.d);
+        /* two flame tongues clear of the crown so the hat reads as burning */
+        d.r(11, 0, 2, 2, '#ffd166'); d.r(11, 0, 1, 1, '#fff3b0');
+        d.r(17, 0, 2, 2, MAGMA.d); d.r(18, 0, 1, 1, '#ffd166');
+      } else if (set === 'kraken') {
+        /* cephalopod hood with a dark face opening and amber eyes */
+        d.r(2, 2, 28, 7, OUT2); d.r(3, 3, 26, 5, coat.d); d.r(5, 2, 22, 4, coat.b); d.r(8, 2, 10, 2, coat.m);
+        d.r(2, 8, 28, 2, OUT2); d.r(3, 8, 26, 2, trim.d);
+        d.r(11, 4, 10, 5, '#1c1024'); d.r(11, 4, 10, 1, coat.d);
+        d.r(12, 5, 3, 2, AMBER.b); d.r(12, 5, 1, 1, '#fff3b0');
+        d.r(17, 5, 3, 2, AMBER.b); d.r(17, 5, 1, 1, '#fff3b0');
+        d.r(14, 8, 4, 1, AMBER.d);
+        /* collar tentacles and cuffs */
+        [[8, 21], [11, 22], [20, 21], [17, 22]].forEach(function (p, i) {
+          d.r(p[0], p[1], 4, 3, OUT2); d.r(p[0], p[1], 3, 2, trim.b);
+          d.r(p[0] + (i < 2 ? 1 : 0), p[1] + 2, 2, 2, trim.b); d.r(p[0] + 2, p[1] + 3, 1, 1, trim.d);
+        });
+        d.r(23, 28, 4, 3, OUT2); d.r(24, 28, 2, 2, trim.b);
+        d.r(6, 27, 2, 1, BONE.d); d.r(26, 26, 1, 1, BONE.b);
+      } else if (set === 'spectral') {
+        for (var x2 = 5; x2 < 27; x2++) {
+          var h2 = x2 % 3 === 0 ? 3 : x2 % 3 === 1 ? 1 : 2;
+          d.r(x2, 30, 1, h2, OUT2); d.r(x2, 30, 1, h2 - 1, TEAL.b);
+        }
+        d.r(4, 25, 1, 6, TEAL.b); d.r(27, 25, 1, 6, TEAL.b); d.r(5, 24, 2, 1, TEAL.d); d.r(25, 24, 2, 1, TEAL.d);
+        /* pierced phantom bicorne with an ectoplasm feather */
+        d.r(2, 4, 28, 3, OUT2); d.r(3, 3, 26, 2, TEAL.d); d.r(5, 2, 22, 2, TEAL.b);
+        d.r(4, 0, 3, 2, OUT2); d.r(25, 0, 3, 2, OUT2); d.r(5, 1, 1, 1, TEAL.b); d.r(26, 1, 1, 1, TEAL.b);
+        d.r(15, 4, 1, 1, '#0d1a22'); d.r(19, 4, 1, 1, '#0d1a22');
+        d.r(27, 1, 2, 4, OUT2); d.r(28, 1, 1, 3, TEAL.b); d.r(28, 2, 1, 1, TEAL.m);
+      } else if (set === 'admiral') {
+        [-1, 1].forEach(function (s) {
+          var x0 = s < 0 ? 1 : 23;
+          d.r(x0, 23, 8, 5, OUT2); d.r(x0 + 1, 24, 6, 2, GOLD.b); d.r(x0 + 1, 24, 4, 1, GOLD.h);
+          for (var fx = x0 + 1; fx < x0 + 7; fx += 2) d.r(fx, 26, 1, 2, GOLD.b);
+        });
+        d.r(8, 21, 16, 2, coat2.d); d.r(9, 21, 14, 1, coat2.b);
+        d.r(12, 27, 1, 1, GOLD.h); d.r(19, 27, 1, 1, GOLD.h);
+        /* plumed bicorne */
+        d.r(3, 5, 26, 2, OUT2); d.r(4, 4, 24, 2, hat.d); d.r(6, 2, 20, 3, hat.b); d.r(6, 2, 20, 1, hat.m);
+        d.r(4, 7, 24, 1, GOLD.b);
+        d.r(26, 1, 2, 5, '#f4ecd8'); d.r(27, 0, 2, 3, '#e3d5b8'); d.r(28, 3, 2, 3, '#f4ecd8');
+      } else if (set === 'vault') {
+        d.r(3, 23, 26, 8, OUT2); d.r(4, 24, 24, 6, COBALT.b); d.r(4, 24, 24, 1, COBALT.m);
+        d.r(6, 27, 20, 1, GOLD.b); d.r(6, 29, 20, 1, GOLD.d);
+        /* helmet and amber visor */
+        d.r(5, 5, 22, 7, OUT2); d.r(6, 5, 20, 6, COBALT.d); d.r(7, 4, 18, 2, COBALT.b); d.r(7, 4, 18, 1, COBALT.m);
+        d.r(8, 11, 16, 3, OUT2); d.r(9, 11, 14, 2, '#f0a020'); d.r(9, 11, 14, 1, '#ffcf6b');
+        d.r(15, 11, 2, 1, '#fff3b0');
+        /* wrist pip-pad */
+        d.r(24, 27, 5, 4, OUT2); d.r(25, 28, 3, 2, '#1b3a22'); d.r(26, 28, 1, 1, '#7dff5a'); d.r(25, 29, 1, 1, '#4fbf35');
+      } else if (set === 'still') {
+        d.r(2, 23, 28, 9, OUT2); d.r(3, 24, 26, 7, '#5a3a1c');
+        for (var sx = 4; sx < 28; sx += 3) { d.r(sx, 24, 1, 7, '#7a4a26'); d.r(sx, 24, 1, 1, '#a8761a'); }
+        d.r(3, 26, 26, 1, '#b87333'); d.r(3, 29, 26, 1, '#8a5a24');
+        /* copper still hat with a spout and a drip */
+        d.r(6, 2, 20, 8, OUT2); d.r(7, 3, 18, 6, COPPER.b); d.r(9, 2, 14, 3, COPPER.m); d.r(7, 7, 18, 1, COPPER.d);
+        d.r(24, 1, 5, 2, OUT2); d.r(25, 1, 4, 1, COPPER.b); d.r(26, 3, 1, 2, COPPER.d); d.r(26, 5, 1, 1, '#ffd166');
+      }
+    });
+  }
+  function ensureCaptain() {
+    var k = capKey();
+    if (CAP.key !== k || !CAP.c) { CAP.c = bakeCaptain(capPal()); CAP.key = k; }
+    BUST.captain = CAP.c;
+  }
 
   /* frame + live details: navy outline, mahogany bevel, dithered bust backdrop */
   function drawBust(ctx, key, x, y, t, sc) {
@@ -266,6 +426,7 @@
     var ix = x + 3 * sc, iy = y + 3 * sc, is = s - 6 * sc;
     R(ctx, ix, iy, is, is, inf.bg[0]);
     for (var j = 0; j < 17; j++) for (var i = 0; i < 17; i++) if ((i + j) & 1) R(ctx, ix + i * 2 * sc, iy + j * 2 * sc, 2 * sc, 2 * sc, inf.bg[1]);
+    if (key === 'captain') ensureCaptain();
     var cv = BUST[key === 'flameheart' && Math.sin(t * 9) > 0.15 ? 'flameheart2' : key];
     var bob = key === 'flameheart' ? Math.round(Math.sin(t * 9) * 0.8) : 0;
     ctx.drawImage(cv, ix + 0.5 * sc * 2, iy + bob * sc, 32 * sc, 32 * sc);
@@ -278,6 +439,20 @@
     else if (key === 'ramsey') { if (Math.sin(t * 4) > 0) R(ctx, bx + 26 * sc, by + 20 * sc, 2 * sc, sc, '#fff3b0'); for (var g2 = 0; g2 < 4; g2++) { var gg = (t * 0.5 + g2 / 4) % 1; R(ctx, bx + Math.round((23 + g2 * 2) * sc), by + Math.round((22 - gg * 14) * sc), sc, sc, '#ffe08a'); } }
     else if (key === 'humphrey') { if (Math.floor(t * 2) % 4 === 0) R(ctx, bx + 24 * sc, by + 26 * sc, 2 * sc, sc, '#fff3b0'); }
     else if (key === 'merrick') { var np = (t * 0.8) % 1; if (np < 0.9) R(ctx, bx + Math.round((30 + np * 4) * sc), by + Math.round((13 - np * 6) * sc), sc, 2 * sc, '#caf0f8'); }
+    else if (key === 'captain') {
+      var st = capPal().costume;
+      if (st === 'ember') {
+        var ef = Math.floor(t * 6) % 3;
+        for (var q2 = 0; q2 < 3; q2++) R(ctx, bx + (14 + q2 * 2) * sc, by + (0 - (q2 === ef ? 1 : 0)) * sc, sc, (2 + (q2 === ef ? 1 : 0)) * sc, q2 === 1 ? '#ffd166' : '#f08a1c');
+      } else if (st === 'spectral') {
+        var ff = Math.floor(t * 3) % 2;
+        R(ctx, bx + 28 * sc, by + (1 - ff) * sc, sc, 3 * sc, '#9ffcff');
+      } else if (st === 'kraken') {
+        if (Math.sin(t * 3) > 0.4) { R(ctx, bx + 12 * sc, by + 5 * sc, 2 * sc, sc, '#fff3b0'); R(ctx, bx + 17 * sc, by + 5 * sc, 2 * sc, sc, '#fff3b0'); }
+      } else if (st === 'still') {
+        if (Math.floor(t * 2) % 2) R(ctx, bx + 26 * sc, by + 5 * sc, sc, sc, '#ffd166');
+      }
+    }
   }
 
   /* ------------------------------------------------------------ dialogue screen */

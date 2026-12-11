@@ -213,6 +213,20 @@
     for (gk in (X.wheels || {})) whN[gk] = X.wheels[gk];
     ship.push({ id: 'whl', name: 'WHEELS', items: Object.keys(whN).map(function (k) { return twItem('wh_' + k, whN[k][0], whN[k][1], 'wheel', k, 'THE HELM WHEEL AT THE STERN.', { ship: 1, wheel: k }); }) });
     ship.push({ id: 'set', name: 'SETS', items: SETS.map(setItem) });
+    /* name your ship: the same row shape as the other shipwright stock, opened as a text screen */
+    ship.unshift({ id: 'name', name: 'NAME', items: [{
+      id: 'ship_name', name: 'NAME YOUR SHIP', price: 0, desc: 'CARVE A NAME INTO THE STERN BOARD. THE FIRST NAME IS FREE, A RENAME COSTS 500 G.', pv: { ship: 1 }, req: 0,
+      has: function () { return false; },
+      worn: function () { return false; },
+      buy: function () { if (window.ShipName) ShipName.open(); return { ok: true, msg: '' }; },
+      equip: function () { if (window.ShipName) ShipName.open(); return true; }
+    }, {
+      id: 'ship_crest', name: 'CARVED CREST', price: 0, desc: 'THE CREST THAT FRAMES YOUR NAMEPLATE. EARNED FROM COMMENDATIONS.', pv: { ship: 1 }, req: 0,
+      has: function () { return true; },
+      worn: function () { return true; },
+      buy: function () { return { ok: true, msg: 'CREST: ' + (window.ShipName ? ShipName.crest().toUpperCase() : 'CARVED OAK') }; },
+      equip: function () { return true; }
+    }] });
     STORES.ship = { title: 'THE SHIPWRIGHT', sub: 'PIER DOCKYARD', tabs: ship };
 
     /* ---- Weaponsmith ---- */

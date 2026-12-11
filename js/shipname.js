@@ -86,6 +86,8 @@
 
   /* small carved nameboard; h = 20, w given by the caller */
   function plaque(ctx, x, y, w, style, nameOverride) {
+    /* accept the crest object that crest() returns as well as its id */
+    if (style && style.id) style = style.id;
     var P = PAL[style] || PAL.oak, h = 20;
     w = Math.max(40, Math.round(w));
     /* 1px dark outline */
@@ -109,13 +111,20 @@
     for (i = 0; i < name.length; i++) total += tw(name[i]) + gap;
     while (total > avail && gap > 0) { gap -= 1; total = 0; for (i = 0; i < name.length; i++) total += tw(name[i]) + gap; }
     var shown = name;
-    while (shown.length > 3 && total > avail) { shown = shown.slice(0, -2) + '..'; total = 0; for (i = 0; i < shown.length; i++) total += tw(shown[i]) + gap; }
+    /* cut at least two glyphs each pass, or the tail stays the same length and this never ends */
+    while (shown.length > 3 && total > avail) {
+      shown = shown.slice(0, Math.max(1, shown.length - 3)) + '..';
+      total = 0; for (i = 0; i < shown.length; i++) total += tw(shown[i]) + gap;
+    }
     var cx = x + Math.round((w - total) / 2) + (gap < 0 ? gap : 0);
     var cy = y + 7;
+    /* Art.text only knows the named font atlases, so a hex colour would fall back to white */
+    var NAME = { oak: ['parch', 'dark'], gilded: ['ink', 'brown'], bone: ['ink', 'brown'], charred: ['gold', 'ink'], spectral: ['white', 'dark'] };
+    var NM = NAME[style] || NAME.oak;
     for (i = 0; i < shown.length; i++) {
       /* dark inset shadow then the letter, so it reads as carved into the wood */
-      text(ctx, shown[i], cx + 1, cy + 1, { color: P.shade });
-      text(ctx, shown[i], cx, cy, { color: P.ink });
+      text(ctx, shown[i], cx + 1, cy + 1, { color: NM[1], shadow: null });
+      text(ctx, shown[i], cx, cy, { color: NM[0], shadow: null });
       cx += tw(shown[i]) + gap;
     }
     return { x: x, y: y, w: w, h: h };

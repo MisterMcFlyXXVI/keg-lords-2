@@ -935,6 +935,7 @@
   function update(dt) {
     G.time += dt;
     if (window.Arc) Arc.tick(dt);
+    if (window.Curse) Curse.tick(dt);
     G.sosBlink += dt;
     if (window.Extras) Extras.frame(dt, G);
     G.voyageTick += dt;
@@ -1191,6 +1192,7 @@
   function updateSail(dt, up, down, left, right) {
     var s = G.sloop;
     var steer = (right ? 1 : 0) - (left ? 1 : 0);
+    if (window.Curse) steer += Curse.sway();
     /* the hull class sets the top speed and how hard she answers the wheel */
     var CL = window.Cosmetics ? Cosmetics.shipClass() : { speed: 1, accel: 1, turn: 1 };
     /* the wind drifts slowly; trim the sails into it for a tailwind surge */
@@ -1319,6 +1321,7 @@
     if (window.Life) Life.actors(ctx, x0, y0, x1, y1, G);
     if (window.Arc) Arc.drawWorld(ctx, G.time);
     if (window.Rewards) Rewards.world(ctx, G);
+    if (window.Curse) Curse.draw(ctx, G);
 
     /* particles */
     for (var i = 0; i < particles.length; i++) {

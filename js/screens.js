@@ -72,6 +72,20 @@
       hot.push({ x: 20, y: y, w: 300, h: 22, act: own ? 'equip' : 'buy', id: it.id });
       y += 24;
     }
+    /* shipwright: name the ship, on the same shelf as the stock */
+    if (CATKEY[g.shopCat] === 'shipwright' && window.ShipName) {
+      var ny = 220;
+      ctx.fillStyle = '#1a2430';
+      ctx.fillRect(20, ny, 300, 22);
+      ctx.fillStyle = 'rgba(255,255,255,.06)';
+      ctx.fillRect(20, ny, 300, 1);
+      ctx.fillStyle = '#3f6f80';
+      ctx.fillRect(20, ny + 21, 300, 1);
+      Art.text(ctx, 'NAME YOUR SHIP: ' + ShipName.get(), 28, ny + 7, { color: 'gold', shadow: 'dark' });
+      Art.text(ctx, String(ShipName.crest().id || ShipName.crest()).toUpperCase(), 312, ny + 7, { color: 'teal', align: 'right', shadow: 'dark' });
+      hot.push({ x: 20, y: ny, w: 300, h: 22, fn: function () { ShipName.open(); } });
+    }
+
     /* scroll arrows */
     if (items.length > rows) {
       ctx.fillStyle = 'rgba(8,17,24,.8)';
@@ -399,6 +413,7 @@
       y += 42;
       if (y > 190) break;
     }
+    if (window.ShipName && ShipName.plaque) ShipName.plaque(ctx, 24, 220, 150, ShipName.crest());
     Art.text(ctx, 'TAP A CREWMATE TO HOP ABOARD AS FIRST MATE.', 240, 248, { color: 'brown', align: 'center', shadow: null });
     Art.text(ctx, 'YOUR MATE EARNS A 25% BONUS CUT ON TURN-IN.', 240, 260, { color: 'brown', align: 'center', shadow: null });
     Art.text(ctx, CREW_HINT, 240, 285, { color: 'teal', align: 'center', shadow: 'dark' });
@@ -473,6 +488,8 @@
       Art.text(ctx, 'HOLD [B] TO PLAY THE CONCERTINA', 240, 293, { color: 'ink', align: 'center', shadow: null });
       Art.text(ctx, 'TAP BARRELS FOR THEIR HOLD', 240, 303, { color: 'brown', align: 'center', shadow: null });
     }
+    /* the ship's name on a carved board at the stern rail, beside the helm, clear of the crew and wheel */
+    if (!isMate && window.ShipName && ShipName.plaque) ShipName.plaque(ctx, 372, 74, 96, ShipName.crest());
     if (window.Pets) Pets.drawDeck(ctx, g);
     var pe = window.Extras ? Extras.pending() : null;
     if (pe) {

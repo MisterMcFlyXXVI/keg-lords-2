@@ -565,6 +565,8 @@
         Art.text(ctx, '[!] CREW SOS  [A] MAN CANNONS', 164, 36, { color: 'white', align: 'center', shadow: 'dark' });
       }
       if (g.mapTab === 0) {
+        /* the ship's name on its carved board, above the chart and the sloop mark */
+        if (window.ShipName && ShipName.plaque) ShipName.plaque(ctx, 100, 26, 128, ShipName.crest());
         UI.drawChart(ctx, g, 26, 44, 232);
         /* trimmed sails: the lure trails behind the sloop mark */
         if (g.sloop.sail === 3) {

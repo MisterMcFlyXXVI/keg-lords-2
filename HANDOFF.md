@@ -652,3 +652,16 @@ anywhere in play. The old halo and scattered dot cloud are gone: only 2-4 edge p
 
 Still open: portrait busts do not show the new silhouettes; the shipwright shelf has no NAME YOUR SHIP row; the
 plaque is on the K-11 wall only, not yet on the deck stern rail, the chart banner or the roster.
+
+## 38. Naming visibility, portrait busts, cursed chests, ammo
+
+Ship naming is reachable from the outpost shipwright shelf, the town shipwright NAME tab, the K-11 plaque and [V].
+The carved board draws on the deck stern rail, above the chart, and in the crew roster. shipname.js fixes: plaque()
+accepts the crest object, the truncation loop always shortens, and plaque text uses named Art colours.
+Portraits.drawBust mirrors the seven costume silhouettes on the 32x32 captain bust.
+js/curse.js: Sorrow bilge (bail [B], 30 hull at full), Rage heat (splash [B], fire ring, 25 hull), Thousand Grogs
+sway; tick/draw/sway hooked in game.js. js/ammo.js: iron, chainshot, firebomb, blunderbomb with recoil, smoke
+ring, 40 ms hitstop and shake in battle.js; [C] cycles; barrels do not stock it yet.
+
+Live browser verification still blocked: the preview host answers 404 for every path while the same server
+answers 200 locally with the preview Host header, so the cloud browser never reaches this VM.

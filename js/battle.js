@@ -137,6 +137,20 @@
       if (B.capLit > 0) { dmg = Math.round(dmg * 1.8); label = (label ? label + ' ' : '') + 'LIT!'; }
       else { dmg = Math.round(dmg * 0.4); label = 'SHADOW'; }
     }
+    /* specialised ammo: iron returns null and leaves every number exactly as before */
+    var am = window.Ammo ? Ammo.resolve(dmg, crit) : null;
+    if (am) {
+      dmg = am.dmg; crit = am.crit || crit;
+      label = (label ? label + ' ' : '') + am.label;
+      B.ammoCol = am.color;
+      if (am.bind) { B.mastSnap = am.bind; B.stun = Math.max(B.stun, 1.2); }
+      if (am.interrupt) { B.bossPhase = 'idle'; B.chargeT = 0; B.shotLeft = 0; B.stun = Math.max(B.stun, 1.2); }
+      if (am.burn) B.deckFire = am.burn;
+    }
+    /* impact weight: recoil, smoke ring and 40ms of hitstop on a hit */
+    if (label !== 'MISS') {
+      B.recoil = 0.14; B.ring = 0.24; B.ringX = STATION_X[myStation()] || 116; B.hitStop = 0.04;
+    }
     Crew.damage(B.v.id, dmg);
     B.shots.push({ x: STATION_X[myStation()] || 116, y: 218, tx: BOSS_X - 12, ty: LANES[B.aim] + 8, t: 0, dur: 0.24, crit: crit });
     floatText(BOSS_X - 18, LANES[B.aim], '-' + dmg + (label ? ' ' + label : ''), crit ? 'gold' : 'white');
@@ -339,6 +353,16 @@
     if (!B.open || !B.v) return;
     B.t += dt;
     B.banner += dt;
+    /* 40ms hitstop: the whole fight holds still for a few frames after a solid hit */
+    if (B.hitStop > 0) { B.hitStop = Math.max(0, B.hitStop - dt); return; }
+    B.recoil = Math.max(0, (B.recoil || 0) - dt);
+    B.ring = Math.max(0, (B.ring || 0) - dt);
+    B.mastSnap = Math.max(0, (B.mastSnap || 0) - dt);
+    B.deckFire = Math.max(0, (B.deckFire || 0) - dt);
+    if (window.Ammo) {
+      var burn = Ammo.tick(dt);
+      if (burn > 0 && B.v.boss && B.v.boss.hp > 0) Crew.damage(B.v.id, burn);
+    }
     B.shake = Math.max(0, B.shake - dt * 22);
     var camT = B.station === "port" ? -30 : B.station === "starboard" ? 30 : 0;
     B.camX = (B.camX || 0) + (camT - (B.camX || 0)) * Math.min(1, dt * 9);
@@ -527,7 +551,10 @@
       ctx.save();
       ctx.translate(x + (left ? 96 * SC : 0), y);
       ctx.scale(left ? -SC : SC, SC);
-      if (firing) ctx.translate(left ? -4 : 4, 0);   /* recoil */
+      /* two-frame barrel recoil: short on the first frame, long on the second */
+      var rec = firing ? 4 : 0;
+      if (B.recoil > 0) rec += (B.recoil > 0.07 ? 7 : 4);
+      if (rec) ctx.translate(left ? -rec : rec, 0);
       ctx.drawImage(Px.cannon(), 0, 0);
       /* fuse burning in the touch hole */
       var spark = Math.sin(B.t * 30) > 0 ? '#ffd166' : '#ff6b35';
@@ -554,6 +581,17 @@
         }
       }
       ctx.restore();
+      /* two-frame expanding white smoke ring at the muzzle */
+      if (B.ring > 0) {
+        var rk = 1 - B.ring / 0.24;
+        var rw = Math.round(6 + rk * 30), rh = Math.round(3 + rk * 12);
+        var rx = Math.round((B.ringX || 116) - rw / 2), ry = Math.round(210 - rh / 2);
+        ctx.fillStyle = rk < 0.5 ? '#ffffff' : 'rgba(227,234,236,.75)';
+        ctx.fillRect(rx, ry, rw, 1); ctx.fillRect(rx, ry + rh, rw, 1);
+        ctx.fillRect(rx, ry, 1, rh); ctx.fillRect(rx + rw, ry, 1, rh);
+        ctx.fillStyle = B.ammoCol || '#cfd8dc';
+        ctx.fillRect(rx + Math.round(rw / 2) - 1, ry + Math.round(rh / 2), 2, 2);
+      }
     }
   }
 
@@ -636,6 +674,9 @@
     ctx.fillRect(12, 57, 144, 8);
     ctx.fillStyle = hf > 0.5 ? '#48cae4' : hf > 0.25 ? '#f9c74f' : '#e85d04';
     ctx.fillRect(12, 57, Math.round(144 * hf), 8);
+
+    /* loaded shot and the three special drums, with a clickable [C] chip */
+    if (window.Ammo) { try { Ammo.draw(ctx, 6, 74, B.hotspots); } catch (e) { } }
 
     /* crow's nest kegs: a live [K] action while the fight runs */
     if (window.Arc && Arc.kegs() > 0) {
@@ -809,6 +850,7 @@
       if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) {
         if (h.act === 'close') { B.done = true; return true; }
         if (h.act === 'station') { setStation(STATIONS[h.index]); return true; }
+        if (h.act === 'ammo') { if (window.Ammo) Ammo.cycle(); try { Chiptune.sfx('ui'); } catch (e) { } return true; }
         if (h.act === 'fire') { pressA(); return true; }
         if (h.act === 'brace') { pressB(); return true; }
       }
@@ -831,6 +873,16 @@
     if (window.Game && Game.toast) Game.toast('KEG DETONATED: 250 DAMAGE', 'gold');
     return true;
   }
+
+  /* [C] cycles the loaded shot while the fight runs */
+  window.addEventListener('keydown', function (e) {
+    if (!B.open || B.phase !== 'fight' || e.repeat) return;
+    if (e.code !== 'KeyC' || !window.Ammo) return;
+    var t = Ammo.cycle();
+    try { Chiptune.sfx('ui'); } catch (er) { }
+    if (window.Game && Game.toast) Game.toast('LOADED: ' + t.name, 'gold');
+    e.preventDefault(); e.stopImmediatePropagation();
+  }, true);
 
   window.Battle = {
     kegBlast: kegBlast,
