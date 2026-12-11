@@ -66,36 +66,68 @@
     for (var p = -16; p <= 16; p += 8) R(c, WOOD[0], x + p - 1, y - 7, 3, 6);
     R(c, WOOD[0], x - 17, y - 8, 35, 2); R(c, WOOD[2], x - 16, y - 7, 33, 1);
   }
-  function ratlines(c, x, yTop, yBot, spread) {
+  /* where the bulwarks actually are on a given screen row (sampled from the baked deck) */
+  var edge = {};
+  function deckEdges(y, cam) {
+    var D = window.Px && Px.DECK; if (!D || !D.img) return [150, 330];
+    var key = y;
+    if (!edge[key]) {
+      try {
+        var iy = y - D.y0, w = D.img.width, d = D.img.getContext('2d').getImageData(0, iy, w, 1).data, lo = -1, hi = -1;
+        for (var x = 0; x < w; x++) if (d[x * 4 + 3] > 128) { if (lo < 0) lo = x; hi = x; }
+        edge[key] = [lo - 32, hi - 32];
+      } catch (e) { edge[key] = [150, 330]; }
+    }
+    return edge[key];
+  }
+  /* shrouds: a rope ladder up each side from the rail to the crow's nest, rungs tied between two rope lines */
+  function rope(c, x0, y0, x1, y1, col) { var n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (var i = 0; i <= n; i++) R(c, col, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, 2, 1); }
+  function ratlines(c, x, yTop, yBot, cam) {
+    var e = deckEdges(yBot, cam);
     for (var s = -1; s <= 1; s += 2) {
-      var xt = x + s * 8, xb = x + s * spread;
-      for (var i = 0; i <= 52; i++) { var f = i / 52; R(c, WOOD[0], xt + (xb - xt) * f, yTop + (yBot - yTop) * f, 2, 1); }
-      /* rungs */
-      for (var r = 1; r < 12; r++) {
-        var f2 = r / 12, rx = xt + (xb - xt) * f2, ry = yTop + (yBot - yTop) * f2, rw = Math.round(Math.abs(xb - xt) * 0.0 + 6 + f2 * 10);
-        R(c, '#c9b99a', rx - (s < 0 ? 0 : rw), ry, rw, 1);
-        R(c, WOOD[1], rx - (s < 0 ? 0 : rw), ry + 1, rw, 1);
+      var rail = s < 0 ? e[0] + 7 : e[1] - 7, inner = rail - s * 14;
+      var xt0 = x + s * 7, xt1 = x + s * 14;
+      rope(c, xt1, yTop, rail, yBot, WOOD[0]);          /* outer shroud */
+      rope(c, xt0, yTop, inner, yBot, WOOD[0]);         /* inner shroud */
+      for (var r = 1; r < 14; r++) {                    /* rungs, spaced evenly down the slant */
+        var f = r / 14, ya = yTop + (yBot - yTop) * f, xa = xt0 + (inner - xt0) * f, xb = xt1 + (rail - xt1) * f;
+        R(c, '#c9b99a', Math.min(xa, xb), ya, Math.abs(xb - xa), 1);
+        R(c, WOOD[1], Math.min(xa, xb), ya + 1, Math.abs(xb - xa), 1);
       }
+      /* deadeyes where the shrouds meet the rail */
+      R(c, WOOD[0], rail - 2, yBot - 1, 6, 5); R(c, WOOD[3], rail - 1, yBot, 4, 3);
+      R(c, WOOD[0], inner - 2, yBot - 1, 6, 5); R(c, WOOD[3], inner - 1, yBot, 4, 3);
     }
   }
-  function stays(c, x, yTop) {
-    var tgt = [[x - 190, 140], [x + 190, 140], [x - 100, 108], [x + 100, 108]];
-    tgt.forEach(function (tg) { for (var i = 0; i <= 60; i++) { var f = i / 60; R(c, WOOD[0], x + (tg[0] - x) * f, yTop + (tg[1] - yTop) * f, 1, 1); if (i % 12 === 6) R(c, '#c9b99a', x + (tg[0] - x) * f, yTop + (tg[1] - yTop) * f, 2, 2); } });
+  /* mast partner at the deck: a boot of planking, a belaying-pin rail and a coil of rope */
+  function mastFoot(c, x, y) {
+    R(c, WOOD[0], x - 14, y - 6, 28, 12); R(c, WOOD[2], x - 13, y - 5, 26, 10); R(c, WOOD[3], x - 13, y - 5, 26, 2); R(c, WOOD[1], x - 13, y + 3, 26, 2);
+    R(c, '#7a7a88', x - 13, y - 1, 26, 1);
+    for (var i = -10; i <= 10; i += 5) { R(c, WOOD[0], x + i - 1, y - 9, 3, 4); R(c, '#e8dcc0', x + i, y - 9, 1, 2); }
+    for (var k = 0; k < 3; k++) { R(c, WOOD[0], x + 15 + k, y - 1 + k, 12 - k * 2, 3); R(c, '#c9b99a', x + 16 + k, y + k, 10 - k * 2, 1); }
   }
 
-  /* a smaller sail on a fore/mizzen mast, in the equipped livery */
-  function miniSail(c, t, x, y, w, h, L, em, k, ph) {
-    var bob = Math.round(Math.sin(t * 1.3 + ph) * 1);
+  /* a square sail hung from a yard on the foremast / spritsail (seen from astern, so a flat canvas panel) */
+  function squareSail(c, t, x, y, w, h, L, em, k, ph) {
+    var bob = Math.round(Math.sin(t * 1.3 + ph)), body = Math.round(h * k);
     y += bob;
-    var hh = Math.round(h * k);
-    R(c, WOOD[0], x - w / 2 - 3, y - 2, w + 6, 4); R(c, WOOD[3], x - w / 2 - 2, y - 1, w + 4, 2);   /* yardarm */
-    R(c, WOOD[0], x - w / 2 - 1, y + 2, w + 2, hh + 1);
-    R(c, L.sail, x - w / 2, y + 2, w, hh);
-    R(c, L.shade, x - w / 2, y + 2 + Math.round(hh * 0.55), w, Math.round(hh * 0.45));
-    for (var yy = 0; yy < hh; yy += 2) for (var xx = 0; xx < w; xx += 2) if (((xx + yy) >> 1) & 1) R(c, L.shade, x - w / 2 + xx, y + 2 + yy, 1, 1);
-    R(c, L.trim, x - w / 2, y + 2 + hh - 3, w, 2);
-    for (var n = 0; n < w; n += 6) R(c, WOOD[0], x - w / 2 + n + 1, y + 2 + hh, 3, 1);        /* notched hem */
-    if (em && hh > 14) { R(c, L.trim, x - 4, y + 2 + Math.round(hh * 0.3), 8, 8); R(c, L.shade, x - 3, y + 3 + Math.round(hh * 0.3), 6, 6); R(c, L.trim, x - 1, y + 4 + Math.round(hh * 0.3), 2, 4); }
+    R(c, WOOD[0], x - w / 2 - 4, y - 2, w + 8, 5); R(c, WOOD[3], x - w / 2 - 3, y - 1, w + 6, 2); R(c, WOOD[1], x - w / 2 - 3, y + 1, w + 6, 1);
+    if (k < 0.3) {                                       /* brailed up to the yard */
+      R(c, WOOD[0], x - w / 2 + 2, y + 3, w - 4, 7);
+      for (var i = 0; i < w - 6; i += 3) R(c, i & 3 ? L.sail : L.shade, x - w / 2 + 3 + i, y + 4, 3, 5);
+      for (var q = 8; q < w - 4; q += 22) R(c, '#c9b99a', x - w / 2 + q, y + 3, 2, 7);
+      return;
+    }
+    R(c, WOOD[0], x - w / 2, y + 3, w, body + 1);
+    R(c, L.sail, x - w / 2 + 1, y + 3, w - 2, body - 1);
+    for (var yy = 0; yy < body; yy++) {
+      if (yy > body * 0.45) for (var xx = 0; xx < w - 2; xx += 2) if (((xx >> 1) + yy) & 1) R(c, L.shade, x - w / 2 + 1 + xx, y + 3 + yy, 1, 1);
+      if (yy % 12 === 11) R(c, L.shade, x - w / 2 + 1, y + 3 + yy, w - 2, 1);
+    }
+    for (var s2 = 1; s2 < 5; s2++) R(c, L.shade, x - w / 2 + Math.round(w * s2 / 5), y + 3, 1, body - 1);
+    R(c, L.trim, x - w / 2 + 1, y + 3 + body - 4, w - 2, 2);
+    for (var n = 0; n < w - 8; n += 12) { R(c, '#14100c', x - w / 2 + 5 + n, y + 3 + body - 1, 5, 2); }   /* notched hem */
+    if (em && body > 20) { var ey = y + 3 + Math.round(body * 0.3); R(c, WOOD[0], x - 7, ey - 1, 14, 14); R(c, L.trim, x - 6, ey, 12, 12); R(c, L.shade, x - 4, ey + 2, 8, 8); R(c, L.trim, x - 1, ey + 3, 2, 6); }
   }
 
   var anim = { k: 1 };
@@ -112,7 +144,7 @@
 
   function klass() { try { return (window.Cosmetics && Cosmetics.cos().ship.klass) || 'sloop'; } catch (e) { return 'sloop'; } }
 
-  /* everything between the deck and the main sail: masts first (behind), then the crow's nest and rigging */
+  /* everything between the deck and the main sail: foremast sails far ahead, then the main mast with its rigging */
   var last = 0;
   function masts(c, t, o) {
     var dt = Math.min(0.1, Math.max(0, t - last)); last = t;
@@ -121,37 +153,36 @@
     var L = (o && o.livery) || { sail: '#fdf6e3', shade: '#d9cbb0', trim: '#f4d58d' };
     var em = o && o.spec && o.spec.emblem && o.spec.emblem !== 'none';
     var kl = (o && o.spec && o.spec.klass) || klass();
-    /* distant masts stand on the foredeck: smaller, hazier */
+    /* the foremast stands on the foredeck, dead ahead on the centreline; the main mast hides its shaft, so only its sails show */
     if (kl === 'galleon' || kl === 'brigantine') {
-      mastShaft(c, cx - 62 - 2, 92, 196, 4);
-      miniSail(c, t, cx - 62, 98, 48, 52, L, em, k, 1.3);
+      mastShaft(c, cx - 3, 82, 194, 6);
+      squareSail(c, t, cx, 90, kl === 'galleon' ? 176 : 150, 58, L, em, k, 1.3);
     }
-    if (kl === 'galleon') {
-      mastShaft(c, cx + 64 - 2, 96, 196, 4);
-      miniSail(c, t, cx + 64, 102, 44, 46, L, em, k, 2.6);
-    }
-    stays(c, cx, 74);
-    mastShaft(c, cx - 5, 8, 240, 10);
-    ratlines(c, cx, 86, 246, 112);
-    nest(c, cx, 70);
-    /* gold truck + pennant at the very top */
-    R(c, WOOD[0], cx - 3, 0, 6, 4); R(c, '#e0a93a', cx - 2, 1, 4, 2);
-    var fl = Math.round(Math.sin(t * 7) * 1);
-    R(c, '#14100c', cx + 3, 3, 14, 5); R(c, L.trim, cx + 3, 4, 13 + fl, 3);
+    if (kl === 'galleon') squareSail(c, t, cx, 166, 78, 22, L, false, k, 2.2);      /* spritsail under the bowsprit */
+    /* main mast: planted in a boot on the deck, climbing past the crow's nest into the sail */
+    mastShaft(c, cx - 6, 8, 236, 12);
+    ratlines(c, cx, 84, 262, cam);
+    nest(c, cx, 68);
+    mastFoot(c, cx, 238);
+    R(c, WOOD[0], cx - 4, 0, 8, 4); R(c, '#e0a93a', cx - 3, 1, 6, 2);
+    var fl = Math.round(Math.sin(t * 7));
+    R(c, '#14100c', cx + 4, 3, 16, 6); R(c, L.trim, cx + 4, 4, 15 + fl, 4);
   }
 
   /* the main sail gets raised/lowered; px.js calls this in place of its plain drawImage */
   function drawSailImg(c, img, x, y, o) {
     var k = anim.k, w = img.width, h = img.height, yard = 10;
     c.drawImage(img, 0, 0, w, yard, x, y, w, yard);
+    if (k < 0.3) {                       /* furled: a rolled bundle of canvas lashed along the yard */
+      var L = (o && o.livery) || { sail: '#fdf6e3', shade: '#d9cbb0' };
+      R(c, WOOD[0], x + 70, y + yard - 1, w - 140, 11);
+      for (var i = 0; i < w - 148; i += 4) { R(c, (i >> 2) & 1 ? L.sail : L.shade, x + 74 + i, y + yard, 4, 9); }
+      R(c, L.shade, x + 74, y + yard + 6, w - 148, 3);
+      for (var q = 0; q < 8; q++) { R(c, WOOD[0], x + 96 + q * 52, y + yard - 1, 4, 11); R(c, '#c9b99a', x + 97 + q * 52, y + yard, 2, 9); }
+      return;
+    }
     var bodyH = Math.max(6, Math.round((h - yard) * k));
     c.drawImage(img, 0, yard, w, h - yard, x, y + yard, w, bodyH);
-    if (k < 0.4) {                       /* brailed up: a rolled bundle of canvas lashed under the yard */
-      var L = (o && o.livery) || { sail: '#fdf6e3', shade: '#d9cbb0' };
-      for (var i = 0; i < w - 60; i += 3) { R(c, i & 3 ? L.sail : L.shade, x + 30 + i, y + yard + bodyH, 3, 5); }
-      R(c, '#141824', x + 30, y + yard + bodyH + 5, w - 60, 1);
-      for (var q = 0; q < 9; q++) R(c, '#c9b99a', x + 40 + q * 56, y + yard + bodyH, 3, 6);
-    }
   }
 
   window.Rigging = { chop: chop, wake: wake, masts: masts, drawSailImg: drawSailImg, sailK: sailK, level: level, SEA4: SEA4 };

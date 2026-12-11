@@ -522,15 +522,6 @@
     R(g, '#3d2412', 6, 8, w - 12, 1);
     dith(g, 8, 3, w - 16, 3, '#c8935a', 4);
     for (var bb = 0; bb < 9; bb++) R(g, BRASS.d, 30 + bb * 60, 2, 3, 6);
-    /* two rigging shrouds angling down to the deck cleats, plus buntlines */
-    var rig = [[104, 196], [440, 348], [212, 240], [332, 304]];
-    for (var k = 0; k < rig.length; k++) {
-      line(g, rig[k][0], 9, rig[k][1], h, '#2b2118', 2);
-      line(g, rig[k][0] + 1, 9, rig[k][1] + 1, h, '#6b5334', 1);
-      for (var kk = 0; kk < 3; kk++) {
-        PX(g, '#c9b99a', rig[k][0] + Math.round((rig[k][1] - rig[k][0]) * (kk / 3)), 9 + Math.round((h - 9) * (kk / 3)));
-      }
-    }
     return c;
   }
 
