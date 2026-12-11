@@ -2041,6 +2041,8 @@
               g.fillStyle = '#52b788';
               g.fillRect(ex - 4, ey, 2, 4); g.fillRect(ex + 3, ey, 2, 4); g.fillRect(ex - 1, ey, 2, 5);
               g.fillStyle = '#0a141b'; g.fillRect(ex, ey - 2, 1, 1);
+            } else if (window.Art && Art.EMB && Art.EMB[em]) {
+              Art.EMB[em](g, ex, ey, L);
             } else if (em === 'sun') {
               g.fillStyle = '#f9c74f'; g.fillRect(ex - 2, ey - 2, 5, 5);
               g.fillStyle = '#e09f3e';
@@ -2066,6 +2068,8 @@
             g.fillStyle = '#6a040f'; g.fillRect(59, -1, 2, 2);
             g.fillStyle = '#f9c74f'; g.fillRect(56, -3, 1, 2); g.fillRect(58, -3, 1, 2);
             g.fillStyle = '#fdf6e3'; g.fillRect(60, 0, 1, 1);
+          } else if (window.Art && Art.FIG && Art.FIG[fg]) {
+            Art.FIG[fg](g, L);
           } else if (fg === 'skull') {
             g.fillStyle = '#fdf6e3'; g.fillRect(55, -3, 4, 4);
             g.fillStyle = '#0a141b'; g.fillRect(56, -2, 1, 1); g.fillRect(58, -2, 1, 1);
@@ -2280,7 +2284,7 @@
 
   /* ============ API ============ */
   window.Art = {
-    P: P, LIVERIES: LIVERIES, SHIPPARTS: SHIPPARTS, PROP: PROP, TILES: T, FOAM: FOAM, FRINGE: FRINGE, SHORE: SHORE, WATER_EDGE: WATER_EDGE, pirate: pirate,
+    P: P, EMB: {}, FIG: {}, LANTERN_COL: LANTERN_COL, LIVERIES: LIVERIES, SHIPPARTS: SHIPPARTS, PROP: PROP, TILES: T, FOAM: FOAM, FRINGE: FRINGE, SHORE: SHORE, WATER_EDGE: WATER_EDGE, pirate: pirate,
     npc: npcArt, sloop: SLOOP, icons: icons, font: FONTS,
     bakePirateVariant: bakePirateVariant, pirateFor: pirateFor, LANTERN_COL: LANTERN_COL,
     init: function () {

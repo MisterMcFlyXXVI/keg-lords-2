@@ -24,9 +24,9 @@
   /* ids stay as the server's price list knows them (supabase kl_hoard_spend); the names are the hideout props */
   var KIT = [
     { id: 'stage', name: 'GROG & SHANTY STAGE', cost: 2500, desc: 'CONCERTINA NIGHTS. +5% TAILWIND.' },
-    { id: 'range', name: "CARTOGRAPHER'S WAR TABLE", cost: 3000, desc: 'PLAN THE ATTACK. +5% BOSS DAMAGE.' },
-    { id: 'kitchen', name: 'GALLEY HEARTH & SMOKEHOUSE', cost: 2000, desc: 'HOT SOUP. +10 SLOOP HULL.' },
-    { id: 'lanterns', name: 'ARMORY & TROPHY VAULT', cost: 1500, desc: 'HIDDEN SPECTRAL GROTTO STAIRS.' }
+    { id: 'range', name: "CARTOGRAPHER'S WAR TABLE", cost: 4000, desc: 'PLAN THE ATTACK. +5% BOSS DAMAGE.' },
+    { id: 'kitchen', name: 'GALLEY HEARTH & SMOKEHOUSE', cost: 5000, desc: 'HOT SOUP. +10 SLOOP HULL.' },
+    { id: 'lanterns', name: 'ARMORY & TROPHY VAULT', cost: 7500, desc: 'HIDDEN SPECTRAL GROTTO STAIRS.' }
   ];
 
   var BOSSES = {

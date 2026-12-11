@@ -164,23 +164,27 @@
       worn: function () { var c = Cosmetics.cos().ship, e = TW().eq; return String(c.livery) === String(s.hull) && c.emblem === s.emblem && c.figurehead === s.figurehead && c.lantern === s.lantern && e.cannon === s.cannon && e.capstan === s.capstan && e.wheel === s.wheel; },
       buy: function () { if (!Crew.spendPersonal(s.price)) return { ok: false, msg: 'NOT ENOUGH PERSONAL GOLD' }; Cosmetics.cos().owned['hull_' + s.hull] = 1; TW().owned[s.id] = 1; this.equip(); return { ok: true, msg: s.name + ' FITTED' }; },
       equip: function () { var c = Cosmetics.cos(); c.ship.livery = s.hull; c.ship.emblem = s.emblem; c.ship.figurehead = s.figurehead; c.ship.lantern = s.lantern; var me = Crew.S.me.ship; me.livery = s.hull; me.emblem = s.emblem; me.figurehead = s.figurehead; me.lantern = s.lantern;
-        var e = TW().eq; e.cannon = s.cannon; e.capstan = s.capstan; e.wheel = s.wheel; Crew.save(); Extras.save(); rebake(); return true; } };
+        c.ship.klass = s.klass || 'sloop'; me.klass = c.ship.klass; var e = TW().eq; e.cannon = s.cannon; e.capstan = s.capstan; e.wheel = s.wheel; Crew.save(); Extras.save(); rebake(); return true; } };
   }
   function ids(list) { return list.filter(Boolean); }
 
   function build() {
+    var X = window.Catalog || {};
     /* ---- Shipwright ---- */
     var ship = [];
     ship.push({ id: 'up', name: 'UPGRADE', items: ids(['up_sails', 'up_hull', 'up_cannon', 'up_shovel'].map(function (i) { return cosItem(i, { ship: 1 }); })) });
-    ship.push({ id: 'hull', name: 'HULLS', items: ids(['hull_0', 'hull_1', 'hull_2', 'hull_3', 'hull_4', 'hull_6', 'hull_7', 'hull_8', 'hull_9'].map(function (i) { var it = cosItem(i, { ship: 1 }); if (it) it.pv.hull = parseInt(Cosmetics.find(i).val, 10); return it; })) });
-    ship.push({ id: 'sail', name: 'SAILS', items: ids(['em_none', 'em_skull', 'em_cutlass', 'em_kraken', 'em_sun'].map(function (i) { var it = cosItem(i, { ship: 1 }); it.pv.emblem = Cosmetics.find(i).val; return it; })) });
-    ship.push({ id: 'fig', name: 'FIGURE', items: ids(['fg_none', 'fg_mermaid', 'fg_dragon', 'fg_skull'].map(function (i) { var it = cosItem(i, { ship: 1 }); it.pv.figurehead = Cosmetics.find(i).val; return it; })) });
-    ship.push({ id: 'glow', name: 'LIGHTS', items: ids(['ln_warm', 'ln_ghost', 'ln_ember'].map(function (i) { var it = cosItem(i, { ship: 1 }); it.pv.lantern = Cosmetics.find(i).val; return it; })) });
+    ship.push({ id: 'hull', name: 'HULLS', items: ids(['hull_0', 'hull_1', 'hull_2', 'hull_3', 'hull_4', 'hull_6', 'hull_7', 'hull_8', 'hull_9'].concat(X.hulls || []).map(function (i) { var it = cosItem(i, { ship: 1 }); if (it) it.pv.hull = parseInt(Cosmetics.find(i).val, 10); return it; })) });
+    ship.push({ id: 'sail', name: 'SAILS', items: ids(['em_none', 'em_skull', 'em_cutlass', 'em_kraken', 'em_sun'].concat(X.emblems || []).map(function (i) { var it = cosItem(i, { ship: 1 }); it.pv.emblem = Cosmetics.find(i).val; return it; })) });
+    ship.push({ id: 'fig', name: 'FIGURE', items: ids(['fg_none', 'fg_mermaid', 'fg_dragon', 'fg_skull'].concat(X.figs || []).map(function (i) { var it = cosItem(i, { ship: 1 }); it.pv.figurehead = Cosmetics.find(i).val; return it; })) });
+    ship.push({ id: 'glow', name: 'LIGHTS', items: ids(['ln_warm', 'ln_ghost', 'ln_ember'].concat(X.lights || []).map(function (i) { var it = cosItem(i, { ship: 1 }); it.pv.lantern = Cosmetics.find(i).val; return it; })) });
     var gunN = { iron: ['IRON GUNS', 0], brass: ['BRASS GUNS', 700], coral: ['CORAL GUNS', 800], obsidian: ['OBSIDIAN GUNS', 1100], ghost: ['GHOST GUNS', 1300], ember: ['EMBER GUNS', 1000], gilded: ['GILDED GUNS', 1500] };
+    var gk; for (gk in (X.guns || {})) gunN[gk] = X.guns[gk];
     ship.push({ id: 'gun', name: 'GUNS', items: Object.keys(gunN).map(function (k) { return twItem('cn_' + k, gunN[k][0], gunN[k][1], 'cannon', k, 'THE LOOK OF EVERY GUN ON YOUR DECK.', { ship: 1, cannon: k }); }) });
     var capN = { oak: ['OAK CAPSTAN', 0], iron: ['IRON CAPSTAN', 400], brass: ['BRASS CAPSTAN', 600], bone: ['BONE CAPSTAN', 700], ghost: ['GHOST CAPSTAN', 900], ember: ['EMBER CAPSTAN', 800] };
+    for (gk in (X.caps || {})) capN[gk] = X.caps[gk];
     ship.push({ id: 'cap', name: 'CAPSTAN', items: Object.keys(capN).map(function (k) { return twItem('cp_' + k, capN[k][0], capN[k][1], 'capstan', k, 'THE ANCHOR WINCH ON THE AFT DECK.', { ship: 1, capstan: k }); }) });
     var whN = { oak: ['OAK WHEEL', 0], brass: ['BRASS WHEEL', 500], bone: ['BONE WHEEL', 650], obsidian: ['OBSIDIAN WHEEL', 850], ghost: ['GHOST WHEEL', 900], ember: ['EMBER WHEEL', 800], gilded: ['GILDED WHEEL', 1100] };
+    for (gk in (X.wheels || {})) whN[gk] = X.wheels[gk];
     ship.push({ id: 'whl', name: 'WHEELS', items: Object.keys(whN).map(function (k) { return twItem('wh_' + k, whN[k][0], whN[k][1], 'wheel', k, 'THE HELM WHEEL AT THE STERN.', { ship: 1, wheel: k }); }) });
     ship.push({ id: 'set', name: 'SETS', items: SETS.map(setItem) });
     STORES.ship = { title: 'THE SHIPWRIGHT', sub: 'PIER DOCKYARD', tabs: ship };
@@ -205,8 +209,8 @@
     function ghs(slotName, label, mul) { return TSK.map(function (k) { return twItem('g_' + slotName + '_' + k.id, k.n + ' ' + label, Math.round((k.p + 200) * mul / 10) * 10, slotName, k.id, 'A ' + k.n + ' ' + label + '. WORN IN THE FIELD.', { gear: slotName, skin: k.id }); }); }
     function cl(slot, vals) { return ids(vals.map(function (i) { var it = cosItem(i, { look: 1 }); if (it) it.pv.slot = Cosmetics.find(i).slot, it.pv.val = Cosmetics.find(i).val; return it; })); }
     STORES.cloth = { title: 'GENERAL CLOTHING', sub: 'OUTFITS AND TRIMMINGS', tabs: [
-      { id: 'hat', name: 'HATS', items: cl('hat', ['ha_tricorn', 'ha_bandana', 'ha_plume', 'ha_crown', 'ha_seacap', 'ha_bicorn', 'ha_krakenhat', 'ha_obsidian']) },
-      { id: 'coat', name: 'COATS', items: cl('coat', ['co_crimson', 'co_emerald', 'co_teal', 'co_char', 'co_ivory', 'co_midnight', 'co_sailor', 'co_admiral', 'co_seadog', 'co_kraken', 'co_ember']) },
+      { id: 'hat', name: 'HATS', items: cl('hat', ['ha_tricorn', 'ha_bandana', 'ha_plume', 'ha_crown', 'ha_seacap', 'ha_bicorn', 'ha_krakenhat', 'ha_obsidian'].concat(X.hats || [])) },
+      { id: 'coat', name: 'COATS', items: cl('coat', ['co_crimson', 'co_emerald', 'co_teal', 'co_char', 'co_ivory', 'co_midnight', 'co_sailor', 'co_admiral', 'co_seadog', 'co_kraken', 'co_ember'].concat(X.coats || [])) },
       { id: 'boot', name: 'BOOTS', items: worn('boots', 'BOOTS', 1) },
       { id: 'glv', name: 'GLOVES', items: worn('gloves', 'GLOVES', 0.7) },
       { id: 'belt', name: 'BELTS', items: worn('belt', 'BELT', 0.6) },
@@ -226,6 +230,7 @@
     var po = pf.map(function (p) { return twItem(p[0], p[1], p[2], p[3], p[4], p[5], { pet: S().pets.active || 'parrot:0', fit: p[3], val: p[4] }); });
     po.unshift({ id: 'pf_none', name: 'STRIP OUTFIT', price: 0, desc: 'REMOVE ALL PET OUTFITS.', pv: { pet: S().pets.active || 'parrot:0' }, has: function () { return true; }, worn: function () { var e = TW().eq; return !e.pethat && !e.petcoat && !e.petcollar && !e.petstyle; }, buy: function () { return { ok: true, msg: '' }; }, equip: function () { var e = TW().eq; delete e.pethat; delete e.petcoat; delete e.petcollar; delete e.petstyle; Extras.save(); return true; } });
     STORES.emporium = { title: 'THE EMPORIUM', sub: 'SHIPBOARD PETS', tabs: [{ id: 'pets', name: 'PETS', items: sp }, { id: 'fit', name: 'OUTFITS', items: po }] };
+    if (X.extend) X.extend(STORES, twItem);
   }
 
   /* ------------------------------------------------------------ live preview */
@@ -281,7 +286,9 @@
     function r(a, b, w, h, c) { ctx.fillStyle = c; ctx.fillRect(X + (f > 0 ? a : -a - w), Y + b, w, h); }
     if (e.petstyle === 'spectral') { ctx.globalAlpha = 0.28; r(-8, -20, 17, 21, '#7ad7d7'); ctx.globalAlpha = 1; for (var i = 0; i < 3; i++) r(-7 + ((i * 7 + Math.floor(t * 6)) % 15), -22 - ((i * 5 + Math.floor(t * 9)) % 5), 1, 1, '#e8ffff'); }
     if (e.petstyle === 'cursed') { ctx.globalAlpha = 0.32; r(-8, -20, 17, 21, '#7a46b0'); ctx.globalAlpha = 1; for (var j = 0; j < 3; j++) r(-6 + ((j * 6 + Math.floor(t * 7)) % 13), -22 - ((j * 4 + Math.floor(t * 8)) % 6), 1, 2, j & 1 ? '#8aff6a' : '#b88ae6'); r(2, hd[1] + 3, 1, 1, '#ff3a3a'); r(4, hd[1] + 3, 1, 1, '#ff3a3a'); }
-    if (e.petcoat) { var cc = e.petcoat === 'red' ? ['#14100c', '#b3302e', '#e0594a'] : ['#14100c', '#2a4a8a', '#4a7ac0']; r(-4, -10, 9, 7, cc[0]); r(-3, -9, 7, 5, cc[1]); r(-3, -9, 7, 1, cc[2]); r(0, -9, 1, 5, '#f9c74f'); }
+    if (e.petstyle === 'radmut') { for (var rm = 0; rm < 4; rm++) r(-7 + ((rm * 5 + Math.floor(t * 5)) % 14), -21 - ((rm * 3 + Math.floor(t * 8)) % 6), 1, 1, rm & 1 ? '#7dff5a' : '#d6ff4a'); r(-6, -3, 12, 1, '#2f7a1a'); r(2, hd[1] + 3, 1, 1, '#7dff5a'); r(4, hd[1] + 3, 1, 1, '#7dff5a'); r(-4, -10, 9, 3, '#14100c'); r(-3, -9, 7, 1, '#f9c61a'); r(-1, -9, 3, 1, '#14100c'); }
+    if (e.petcoat === 'cask') { r(-5, -12, 11, 8, '#14100c'); r(-4, -11, 9, 6, '#5a3a1c'); r(-4, -11, 9, 1, '#b87333'); r(-4, -8, 9, 1, '#2a1a10'); r(-4, -6, 9, 1, '#b87333'); r(-1, -12, 3, 1, '#f0c070'); r(5, -9, 2, 3, '#b87333'); }
+    if (e.petcoat && e.petcoat !== 'cask') { var cc = e.petcoat === 'red' ? ['#14100c', '#b3302e', '#e0594a'] : ['#14100c', '#2a4a8a', '#4a7ac0']; r(-4, -10, 9, 7, cc[0]); r(-3, -9, 7, 5, cc[1]); r(-3, -9, 7, 1, cc[2]); r(0, -9, 1, 5, '#f9c74f'); }
     if (e.petcollar) { r(-3, -9, 7, 2, '#14100c'); r(-2, -9, 5, 1, '#7a46b0'); r(0, -8, 1, 1, '#f9c74f'); }
     if (e.pethat === 'tri') { r(hd[0] - 3, hd[1] - 3, 7, 3, '#14100c'); r(hd[0] - 2, hd[1] - 2, 5, 1, '#1b263b'); r(hd[0] - 4, hd[1] - 1, 9, 1, '#14100c'); r(hd[0], hd[1] - 2, 1, 1, '#f9c74f'); }
     if (e.pethat === 'bic') { r(hd[0] - 4, hd[1] - 3, 9, 3, '#14100c'); r(hd[0] - 3, hd[1] - 2, 7, 2, '#0e1a30'); r(hd[0] - 3, hd[1] - 2, 7, 1, '#f9c74f'); r(hd[0] - 5, hd[1] - 4, 2, 2, '#14100c'); r(hd[0] + 4, hd[1] - 4, 2, 2, '#14100c'); }

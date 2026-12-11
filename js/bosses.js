@@ -109,48 +109,64 @@
     if (pose === 'stunned') for (var q = 0; q < 3; q++) { var a = t * 4 + q * 2.1; R(ctx, '#ffd166', bx + 18 + Math.round(Math.cos(a) * 14), by + 6 + Math.round(Math.sin(a) * 4), 3, 3); }
   }
 
-  /* ================================================================ KRAKEN: 5 articulated segments per tentacle */
+  /* ================================================================ KRAKEN: S-coiling, tapering tentacles */
   var KT = ['#06101a', '#10303c', '#1d5560', '#3d8a8a'];       /* ink-black teal hide */
-  function tentacle(ctx, t, up, x, baseY, variant, slam) {
-    up = Math.max(0, Math.min(1, up)); if (up <= 0.02) return;
-    var N = 5, seglen = 46, ph = variant * 1.7 + 0.4, pts = [[x + 22, baseY]], ang = -Math.PI / 2 + (variant === 0 ? 0.28 : variant === 2 ? -0.28 : 0.04);
-    var tele = !slam && up > 0.78, curl = slam ? 1 : 0;
-    for (var i = 0; i < N; i++) {
-      var sw = Math.sin(t * 1.9 + ph + i * 0.9) * (tele ? 0.16 : 0.34) * (1 - i * 0.08);
-      /* a slam folds each joint over, pointing the tip at the gunwale below */
-      var bend = curl ? 0.55 + i * 0.28 : (tele ? -0.18 - i * 0.05 : 0.12 * i);
-      ang += (i === 0 ? sw * 0.4 : sw * 0.6 + (variant === 1 ? -bend : bend * (variant === 0 ? 1 : -1)) * 0.5);
-      var L = seglen * (i === N - 1 ? 0.8 : 1) * (0.55 + 0.45 * up);
-      var p = pts[i]; pts.push([p[0] + Math.cos(ang) * L, p[1] + Math.sin(ang) * L]);
-    }
-    var vis = Math.max(2, Math.ceil(N * up));
-    /* body: tapering chain of thick lines, dark -> mid -> highlight, then suction cups on the inner edge */
-    for (var s = 0; s < vis && s < N; s++) {
-      var a = pts[s], b = pts[s + 1], w0 = 24 - s * 4, w1 = 24 - (s + 1) * 4 + 1, steps = 14;
-      for (var k = 0; k <= steps; k++) {
-        var u = k / steps, cx = a[0] + (b[0] - a[0]) * u, cy = a[1] + (b[1] - a[1]) * u, w = Math.max(5, Math.round(w0 + (w1 - w0) * u));
-        R(ctx, KT[0], cx - w / 2 - 1, cy - w / 2 - 1, w + 2, w + 2); R(ctx, KT[1], cx - w / 2, cy - w / 2, w, w); R(ctx, KT[2], cx - w / 2 + 1, cy - w / 2 + 1, Math.max(2, w * 0.6), Math.max(2, w * 0.55)); R(ctx, KT[3], cx - w / 2 + 1, cy - w / 2 + 1, Math.max(1, w * 0.25), 1);
-        if ((k + s) % 3 === 0) R(ctx, KT[0], cx + w * 0.15, cy - 1, 1, 1);
-      }
-      /* two rows of suction cups along the underside */
-      var dx = b[0] - a[0], dy = b[1] - a[1], len = Math.max(1, Math.hypot(dx, dy)), nx = -dy / len, ny = dx / len;
-      for (var m = 1; m < 6; m++) {
-        var uu = m / 6, wx = a[0] + dx * uu, wy = a[1] + dy * uu, ww = Math.max(5, w0 + (w1 - w0) * uu) / 2 - 1.5;
-        [0, 1].forEach(function (row) { var px = wx + nx * (ww * (0.15 + row * 0.5)) * (variant === 1 ? -1 : 1), py = wy + ny * (ww * (0.15 + row * 0.5)) * (variant === 1 ? -1 : 1); var r = Math.max(1, Math.round(2.4 - s * 0.35)); R(ctx, '#0a1620', px - r, py - r, r * 2 + 1, r * 2 + 1); R(ctx, '#d8c8c0', px - r + 1, py - r + 1, r * 2 - 1, r * 2 - 1); R(ctx, '#8a7a7a', px, py, 1, 1); });
-      }
-      /* joint knuckle */
-      R(ctx, KT[0], b[0] - 3, b[1] - 3, 7, 7); R(ctx, KT[2], b[0] - 2, b[1] - 2, 5, 5); R(ctx, KT[3], b[0] - 2, b[1] - 2, 2, 1);
-    }
-    /* telegraph: the tip glows and a warning flicker shows where it will land */
-    var tip = pts[Math.min(vis, N)];
-    if (tele && Math.sin(t * 28) > 0) { R(ctx, '#ff3a3a', tip[0] - 4, tip[1] - 4, 9, 9); R(ctx, '#ffd0d0', tip[0] - 1, tip[1] - 1, 3, 3); }
-    if (slam) { ctx.globalAlpha = 0.5; for (var sp = 0; sp < 5; sp++) R(ctx, '#e8fbff', tip[0] - 14 + sp * 7, tip[1] + 4 - (sp % 2) * 5, 3, 2); ctx.globalAlpha = 1; }
+  var KTD = ['#04080e', '#0a1c26', '#123640', '#1f5a5e'];      /* the same hide seen through deep water */
+  function sdisc(ctx, cx, cy, r, col) {
+    var ri = Math.max(1, Math.round(r)); ctx.fillStyle = col;
+    for (var dy = -ri; dy <= ri; dy++) { var hw = Math.round(Math.sqrt(Math.max(0, ri * ri - dy * dy + 0.25))); ctx.fillRect(Math.round(cx) - hw, Math.round(cy) + dy, hw * 2 + 1, 1); }
   }
-  /* bioluminescent ripples + ink-black dithered water behind the head */
+  /* opts: k = scale, len = full length, deep = haze ramp.  slamP: seconds into a slam (undefined = none). */
+  function tentacle(ctx, t, up, x, baseY, variant, slam, slamP, opts) {
+    up = Math.max(0, Math.min(1, up)); if (up <= 0.02) return;
+    opts = opts || {};
+    var k = opts.k || 1, N = Math.max(30, Math.round(66 * k + 14)), ramp = opts.deep ? KTD : KT, L = (opts.len || 236) * k * (0.3 + 0.7 * up), step = L / N;
+    var side = variant === 1 ? -1 : 1, ph = variant * 2.1 + 0.6 + (opts.ph || 0);
+    var th0 = -Math.PI / 2 + (variant === 0 ? 0.34 : variant === 2 ? -0.34 : 0.06) + (opts.lean || 0);
+    var tele = slam && slamP === undefined && up > 0.75;
+    var pk = slamP === undefined ? 0 : Math.min(1, slamP / 0.28);
+    pk = pk * pk * (3 - 2 * pk);
+    var fold = variant === 2 ? -1 : 1;
+    var pts = [], px = x, py = baseY, rad = [];
+    for (var i = 0; i <= N; i++) {
+      var s = i / N;
+      var th = th0 + Math.sin(s * 5.4 + ph + t * 1.5) * (0.12 + 0.52 * Math.min(1, s * 1.6)) * (tele ? 0.45 : 1) * (1 - pk * 0.6);
+      th += side * 3.1 * Math.pow(Math.max(0, (s - 0.78) / 0.22), 2) * (1 - pk);            /* the tip curls */
+      if (tele) th += -fold * 0.9 * s * s;                                                  /* rears back to strike */
+      if (pk) th += fold * pk * 2.9 * Math.pow(s, 1.15);                                     /* folds over and drops onto the rail */
+      pts.push([px, py]);
+      rad.push((13 * k) * Math.pow(1 - s, 0.85) + 2.2 * Math.max(0.6, k));
+      px += Math.cos(th) * step; py += Math.sin(th) * step;
+    }
+    var i2;
+    for (i2 = 0; i2 <= N; i2++) sdisc(ctx, pts[i2][0], pts[i2][1], rad[i2] + 1, ramp[0]);              /* 1px dark outline */
+    for (i2 = 0; i2 <= N; i2++) sdisc(ctx, pts[i2][0], pts[i2][1], rad[i2], ramp[1]);
+    for (i2 = 0; i2 <= N; i2++) { if (rad[i2] > 3) sdisc(ctx, pts[i2][0] - rad[i2] * 0.22, pts[i2][1] - rad[i2] * 0.26, rad[i2] * 0.66, ramp[2]); }
+    for (i2 = 0; i2 <= N; i2 += 2) { if (rad[i2] > 5) sdisc(ctx, pts[i2][0] - rad[i2] * 0.36, pts[i2][1] - rad[i2] * 0.4, rad[i2] * 0.28, ramp[3]); }
+    /* mottling: dithered dark flecks on the shaded flank */
+    ctx.fillStyle = ramp[0];
+    for (i2 = 3; i2 < N; i2 += 3) { if (rad[i2] > 4) { ctx.fillRect(Math.round(pts[i2][0] + rad[i2] * 0.45), Math.round(pts[i2][1] + (i2 % 2)), 1, 1); ctx.fillRect(Math.round(pts[i2][0] + rad[i2] * 0.2), Math.round(pts[i2][1] + rad[i2] * 0.5), 1, 1); } }
+    /* pale suction cups in a row down the inner curve */
+    if (k > 0.45) for (i2 = 6; i2 < N - 2; i2 += 5) {
+      var a = pts[i2 - 1], b = pts[i2 + 1], dx = b[0] - a[0], dy = b[1] - a[1], ln = Math.max(0.01, Math.hypot(dx, dy)), nx = -dy / ln * side, ny = dx / ln * side;
+      var cr = Math.max(1, Math.round(rad[i2] * 0.2)), cx = pts[i2][0] + nx * rad[i2] * 0.55, cy = pts[i2][1] + ny * rad[i2] * 0.55;
+      sdisc(ctx, cx, cy, cr + 1, ramp[0]); sdisc(ctx, cx, cy, cr, opts.deep ? '#6a8a8c' : '#e0d2c4'); if (cr > 1) sdisc(ctx, cx, cy, cr - 1, opts.deep ? '#35504f' : '#8f7f7c');
+    }
+    var tip = pts[N];
+    /* telegraph: the tip glows red where it will land */
+    if (tele && Math.sin(t * 26) > 0) { R(ctx, '#ff3a3a', tip[0] - 4, tip[1] - 4, 9, 9); R(ctx, '#ffd0d0', tip[0] - 1, tip[1] - 1, 3, 3); }
+    /* impact: pixel spray thrown off the rail */
+    if (pk >= 1 && slamP < 0.75) for (var sp = 0; sp < 9; sp++) { var f = (slamP - 0.28) / 0.47; R(ctx, sp % 2 ? '#eafcff' : '#9fd8e6', tip[0] - 20 + sp * 5, tip[1] - Math.round(Math.sin(f * 3 + sp) * 14 * (1 - f)) - 2, 2, 2); }
+    /* where it breaks the surface: a collar of foam */
+    if (opts.foam) for (var fx = -14; fx <= 14; fx += 3) { R(ctx, (fx & 1) ? '#eafcff' : '#9fd8e6', x + fx * k - 1, baseY + 1 + ((fx * 7) & 1), 3, 1); }
+  }
+  /* bioluminescent ripples spreading over the ink-black water (solid pixels, no alpha) */
   function krakenWater(ctx, t, cx) {
-    for (var i = 0; i < 14; i++) {
-      var rx = cx - 190 + ((i * 53 + t * 14) % 400), ry = 132 + ((i * 37) % 70), ph = (t * 1.3 + i * 0.7) % 3, rw = 8 + ph * 7;
-      ctx.globalAlpha = Math.max(0, 0.75 - ph * 0.25); R(ctx, i & 1 ? '#7dffd1' : '#4fd8e6', rx, ry, rw, 1); R(ctx, i & 1 ? '#7dffd1' : '#4fd8e6', rx + 2, ry + 1, Math.max(1, rw - 4), 1); ctx.globalAlpha = 1;
+    for (var i = 0; i < 16; i++) {
+      var rx = cx - 210 + ((i * 53 + t * 14) % 430), ry = 134 + ((i * 37) % 72), ph = (t * 1.3 + i * 0.7) % 3, rw = 8 + ph * 7, col = i & 1 ? '#7dffd1' : '#4fd8e6';
+      if (ph > 2.4) continue;
+      if (ph < 1.4) { R(ctx, col, rx, ry, rw, 1); R(ctx, col, rx + 2, ry + 1, Math.max(1, rw - 4), 1); }
+      else { for (var d = 0; d < rw; d += 2) R(ctx, col, rx + d, ry + ((d >> 1) & 1), 1, 1); }
     }
   }
 

@@ -1,5 +1,5 @@
 /* Keg Lords — offline service worker (cache first for the game shell; Supabase traffic is never cached) */
-var CACHE = 'keg-lords-v19';
+var CACHE = 'keg-lords-v20';
 var ASSETS = [
   './',
   'index.html',
@@ -12,6 +12,7 @@ var ASSETS = [
   'js/audio.js',
   'js/art.js',
   'js/px.js',
+  'js/rigging.js',
   'js/world.js',
   'js/crew.js',
   'js/cosmetics.js',
@@ -28,7 +29,7 @@ var ASSETS = [
   'js/rituals.js',
   'js/trails.js',
   'js/explore.js',
-  'js/town.js', 'js/hideout.js', 'js/frost.js',
+  'js/town.js', 'js/catalog.js', 'js/hideout.js', 'js/frost.js',
   'js/bosses.js',
   'js/storefront.js',
   'js/game.js',

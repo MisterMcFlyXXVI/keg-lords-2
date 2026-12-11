@@ -405,7 +405,7 @@ begin
     if p_arg::integer <> w.hoard_tier + 1 then return jsonb_build_object('ok', false, 'msg', 'TIER ALREADY CHANGED', 'world', public.kl_world_json(w)); end if;
     cost := case w.hoard_tier when 1 then 10000 else 35000 end;
   elsif p_action = 'kit' then
-    cost := case p_arg when 'lanterns' then 1500 when 'stage' then 2500 when 'range' then 3000 when 'kitchen' then 2000 else null end;
+    cost := case p_arg when 'lanterns' then 7500 when 'stage' then 2500 when 'range' then 4000 when 'kitchen' then 5000 else null end;
     if cost is null then raise exception 'BAD_KIT'; end if;
     if w.hoard_tier < 2 then return jsonb_build_object('ok', false, 'msg', 'UNLOCK TIER 2 FIRST', 'world', public.kl_world_json(w)); end if;
     if coalesce((w.kit ->> p_arg)::boolean, false) then return jsonb_build_object('ok', false, 'msg', 'ALREADY BUILT', 'world', public.kl_world_json(w)); end if;

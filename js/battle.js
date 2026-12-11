@@ -257,7 +257,11 @@
       } else {
         for (var i = 0; i < 3; i++) {
           var t = B.tentacles[i];
-          if (t.down) t.up = Math.max(0, t.up - dt * 2.6);
+          if (t.slamming !== undefined) {                     /* telegraphed slam: fold over, hit the rail, drag back under */
+            t.slamming += dt;
+            if (t.hurt && t.slamming >= 0.28) { t.hurt = false; B.shake = 7; hurt(10); try { Chiptune.sfx('clunk'); } catch (e) { } }
+            if (t.slamming > 0.78) t.up = Math.max(0, t.up - dt * 2.2);
+          } else if (t.down) t.up = Math.max(0, t.up - dt * 2.6);
           else t.up = Math.min(1, t.up + dt * 2.0);
         }
         B.slamT = (B.slamT || 0) + dt;
@@ -268,8 +272,8 @@
           for (var q = 0; q < 3; q++) if (B.tentacles[q].slam && !B.tentacles[q].down) hitLane = q;
           if (hitLane >= 0) {
             B.tentacles[hitLane].down = true;
+            B.tentacles[hitLane].slamming = 0; B.tentacles[hitLane].hurt = true;
             B.slamT = 0;
-            hurt(10);
           }
         }
         if (B.bossT > 3.4) { B.tentacles = null; B.bossT = 0; B.bossPhase = 'idle'; }
@@ -406,15 +410,17 @@
       Px.dith(ctx, cx - 110, 150, 220, 58, '#1c1022', 7);
       Px.dith(ctx, cx - 150, 186, 300, 20, '#0d0913', 5);
       if (window.Bosses) Bosses.krakenWater(ctx, B.t, cx);
-      /* the head rises, glowing eyes above the waterline */
-      var hb = Math.round(Math.sin(B.t * 1.1) * 2);
-      ctx.drawImage(window.Bosses ? Bosses.khead() : Px.B.khead, Math.round(cx - 68), 112 + hb);
-      Px.dith(ctx, cx - 40, 96 + hb, 84, 14, '#8ce07a', 3);
-      /* bubbles rising from the deep */
-      for (var e = 0; e < 6; e++) {
-        var ex = cx - 110 + ((e * 43 + B.t * 22) % 220);
-        var ey = 186 - ((B.t * 26 + e * 17) % 60);
-        ctx.fillStyle = e % 2 ? 'rgba(140,224,122,.55)' : 'rgba(232,251,255,.45)';
+      /* two more arms writhe in the deep: one far off in the haze, one mid-water */
+      var bg = 0.72 + Math.sin(B.t * 0.7) * 0.12, mid = 0.8 + Math.sin(B.t * 0.9 + 2) * 0.1;
+      if (window.Bosses) {
+        Bosses.tentacle(ctx, B.t, bg, cx - 128, 150, 2, false, undefined, { k: 0.5, len: 210, deep: true, foam: true, ph: 1.1, lean: -0.1 });
+        Bosses.tentacle(ctx, B.t, mid, cx + 112, 196, 0, false, undefined, { k: 0.74, len: 210, deep: true, foam: true, ph: 3.4, lean: 0.12 });
+      }
+      /* bioluminescent motes rising from the deep (solid pixels) */
+      for (var e = 0; e < 7; e++) {
+        var ex = cx - 120 + ((e * 43 + B.t * 22) % 240);
+        var ey = 190 - ((B.t * 26 + e * 17) % 62);
+        ctx.fillStyle = e % 2 ? '#4fd8e6' : '#7dffd1';
         ctx.fillRect(Math.round(ex), Math.round(ey), 1 + (e % 2), 1 + (e % 2));
       }
     }
@@ -429,7 +435,6 @@
       ctx.fillRect(Math.round(kx + 1), Math.round(ky + 1), 10, 4);
       ctx.fillStyle = '#2b2118';
       ctx.fillRect(Math.round(kx), Math.round(ky + 6), 12, 2);
-      Px.dith(ctx, kx - 8, ky - 6, 28, 20, '#8ce07a', 3);
       ctx.fillStyle = '#ffd166';
       ctx.fillRect(Math.round(kx + 5), Math.round(ky - 4), 2, 4);
     }
@@ -444,8 +449,8 @@
       if (up <= 0.02) continue;
       var bx = [22, 216, 402][i] + cam;
       var slam = !!(t && t.slam);
-      Px.tentacle(ctx, B.t, up, bx, 322, i, slam);
-      if (slam && up > 0.5) {
+      Px.tentacle(ctx, B.t, up, bx, 322, i, slam, t ? t.slamming : undefined, { k: 1.05, len: 252, foam: false, ph: i * 0.9 });
+      if (false) {
         /* spray thrown off the rail where it lands */
         for (var s = 0; s < 7; s++) {
           ctx.fillStyle = s % 2 ? '#eafcff' : '#9fd8e6';
@@ -545,13 +550,17 @@
     var bx = 240 + cam, y = LANE_Y[B.aim] + 6;
     var ret = Px.reticle();
     ctx.drawImage(ret, Math.round(bx - 15), Math.round(y - 15));
-    /* dotted pixel trajectory from the near gunwale */
-    for (var i = 0; i < 6; i++) {
-      var t = i / 6;
-      var px = bx + (1 - t) * (myStation() === 'port' ? -170 : myStation() === 'starboard' ? 170 : 0);
-      var py = y + 60 * (1 - t) * 0.7;
-      ctx.fillStyle = i % 2 ? 'rgba(232,251,255,.75)' : 'rgba(249,199,79,.75)';
-      ctx.fillRect(Math.round(px), Math.round(py), 2, 2);
+    /* a crisp sight line from the near gunwale (solid pixels, no dots) */
+    var sx0 = bx + (myStation() === 'port' ? -170 : myStation() === 'starboard' ? 170 : 0), sy0 = y + 42;
+    for (var i = 0; i <= 120; i++) {
+      var t = i / 120, px = sx0 + (bx - sx0) * t, py = sy0 + (y - sy0) * t;
+      if (t > 0.86) break;
+      ctx.fillStyle = '#14100c'; ctx.fillRect(Math.round(px) - 1, Math.round(py) - 1, 3, 3);
+    }
+    for (var j = 0; j <= 120; j++) {
+      var u = j / 120, qx = sx0 + (bx - sx0) * u, qy = sy0 + (y - sy0) * u;
+      if (u > 0.86) break;
+      ctx.fillStyle = j % 16 < 8 ? '#fff3b0' : '#f9c74f'; ctx.fillRect(Math.round(qx), Math.round(qy), 1, 1);
     }
   }
 
@@ -567,7 +576,7 @@
     Art.text(ctx, defenders + ' AT THE GUNS', 236, 20, { color: 'ink', align: 'right', shadow: null });
     /* boss health in a dark frame */
     Art.panel(ctx, 252, 4, 222, 34, 'dark');
-    Art.text(ctx, 'MONSTER HULL', 260, 9, { color: 'teal', shadow: 'dark' });
+    Art.text(ctx, B.bossType === 'kraken' ? 'THE KRAKEN' : B.bossType === 'megalodon' ? 'THE MEGALODON' : 'SKELETON SLOOP', 260, 9, { color: 'teal', shadow: 'dark' });
     Art.text(ctx, Math.max(0, Math.ceil(boss.hp)) + '/' + boss.maxHp, 466, 9, { color: 'gold', align: 'right', shadow: 'dark' });
     Art.panel(ctx, 258, 20, 210, 12, 'dark');
     ctx.fillStyle = '#2b1a12';

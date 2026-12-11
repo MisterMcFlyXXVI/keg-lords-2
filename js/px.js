@@ -477,6 +477,11 @@
       R(g, sh.b, in3, y3, w - in3 * 2, 1);
     }
     R(g, OUTW, inset(ry / HGT), ry, w - inset(ry / HGT) * 2, 1);
+    /* trim stripe and notched hem */
+    var hi = inset(1), hx0 = inset(0.97);
+    R(g, L.trim, hx0, HGT - 5, w - hx0 * 2, 2);
+    R(g, OUTW, hx0, HGT - 6, w - hx0 * 2, 1);
+    for (var nx = hx0; nx < w - hx0 - 6; nx += 14) { g.clearRect(nx + 5, HGT - 3, 4, 4); g.clearRect(nx + 6, HGT - 4, 2, 1); R(g, OUTW, nx + 4, HGT - 3, 1, 3); R(g, OUTW, nx + 9, HGT - 3, 1, 3); }
     /* crew emblem stitched on the canvas */
     var em = spec && spec.emblem;
     if (em && em !== 'none') {
@@ -499,6 +504,8 @@
         R(g, '#52b788', ex - 10, ey + 2, 5, 8); R(g, '#52b788', ex + 5, ey + 2, 5, 8);
         R(g, '#52b788', ex - 2, ey + 2, 5, 10);
         R(g, '#0a141b', ex - 4, ey - 5, 2, 2); R(g, '#0a141b', ex + 2, ey - 5, 2, 2);
+      } else if (window.Px && Px.EMB && Px.EMB[em]) {
+        Px.EMB[em](g, ex, ey, L);
       } else if (em === 'sun') {
         disc(g, ex, ey, 10, L.trim);
         disc(g, ex, ey, 6, '#ffe07a');
@@ -1314,17 +1321,18 @@
     }
   }
 
-  function sail(ctx, t, livery, spec, cam) {
+  function sail(ctx, t, livery, spec, cam, o) {
     var img = B.sailCache;
     if (!img || B.sailKey !== sailKey(livery, spec)) {
       img = bakeSail(livery, spec);
       B.sailCache = img; B.sailKey = sailKey(livery, spec);
     }
     var bob = Math.round(Math.sin(t * 1.3) * 2);
-    ctx.drawImage(img, Math.round(-32 + (cam || 0) * 0.7), bob - 4);
+    if (window.Rigging) Rigging.drawSailImg(ctx, img, Math.round(-32 + (cam || 0) * 0.7), bob - 4, { livery: livery });
+    else ctx.drawImage(img, Math.round(-32 + (cam || 0) * 0.7), bob - 4);
   }
   function sailKey(l, s) {
-    return (l ? l.sail + l.shade + l.trim : '') + '|' + (s ? s.emblem || '' : '');
+    return (l ? l.sail + l.shade + l.trim : '') + '|' + (s ? s.emblem || '' : '') + '|' + (l ? l.hem || '' : '');
   }
 
   /* the helm: wheel, binnacle, captain (back view) and optional mate */
@@ -1378,10 +1386,12 @@
     oceanBands(ctx, o.weather || 'clear', cam);
     landmarks(ctx, t, cam);
     crests(ctx, t, cam, 1);
+    if (window.Rigging) { Rigging.chop(ctx, t, cam, false); Rigging.wake(ctx, t, cam); }
     if (o.before) o.before(ctx);
     deck(ctx, t, cam, o.livery, o.spec, o);
     if (o.between) o.between(ctx);
-    sail(ctx, t, o.livery, o.spec, cam);
+    if (window.Rigging) Rigging.masts(ctx, t, o);
+    sail(ctx, t, o.livery, o.spec, cam, o);
     helm(ctx, t, o);
     if (o.after) o.after(ctx);
   }
@@ -1436,6 +1446,6 @@
     reticle: function () { return B.reticle; },
     dith: dithOnMain, checker: checkerMain, R: R, line: line,
     bakeDeckCaptain: bakeDeckCaptain, bakeDeckMate: bakeDeckMate,
-    B: B
+    B: B, EMB: {}
   };
 })();

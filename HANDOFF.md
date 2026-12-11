@@ -300,3 +300,12 @@ New modules (all ES5 IIFEs on `window`, registered in `index.html` + `sw.js`, ca
 **Server price list caveat:** `kl_hoard_spend` in `supabase/schema.sql` owns kit ids/prices (`lanterns 1500, stage 2500, range 3000, kitchen 2000`). The four hideout props reuse those ids so shared worlds keep working: `stage`=Grog & Shanty Stage, `range`=Cartographer's War Table, `kitchen`=Galley Hearth & Smokehouse, `lanterns`=Armory & Trophy Vault. The design prices (2500/4000/5000/7500) need a server migration to take effect; client prices mirror the server.
 Tier effects: tier 2 = +10% sloop hull (`Crew bossFor`), tier 3 = +10% hoard share in `Crew turnIn`.
 Not done: tavern exterior warm-window glow at night, interior bar counter, moored sloop physically at the pier (shown only in the shipwright preview).
+
+## 10. Frozen Frontier, Kraken rewrite, rigging, specialty catalogue
+
+- `js/frost.js`: 5th region (SW), snowfall/aurora/blizzard FX, Chilled/Frostbite hazard (warm via campfire/lantern/hot galley meal), glacierfish in `fishing.js`.
+- Kraken: no head. `Bosses.tentacle(ctx,t,up,x,baseY,variant,slam,slamP,opts)` is a spine-integrated S-coil stamped with discs (outline/base/shade/highlight), suction cups, red telegraph tip, slam fold-over (`B.tentacles[i].slamming` timeline in `battle.js`; damage lands 0.28s into the slam). Two extra deep-water arms are drawn behind the three lane arms. HUD label is boss-specific (`THE KRAKEN`). Aim guide is now a solid pixel line.
+- `js/rigging.js`: layered perspective chop (`Rigging.chop`), bow wake, main mast + crow's nest + ratlines + stays, fore/mizzen masts by `Cosmetics.cos().ship.klass` (`sloop` / `brigantine` / `galleon`), and the main sail is raised/lowered from `Game.g.sloop.sail` (FURLED / HALF / FULL). Hooked from `Px.scene`.
+- `js/catalog.js`: 14 new hulls (12 classic sets, Vault-13 Pioneer, Angel's Share), emblems (`Px.EMB` / `Art.EMB`), figureheads (`Art.FIG`), lanterns, gun/capstan/wheel finishes, gear skins, coats/hat, pet outfits, ship sets (`Town.SETS`, with `klass`), plus the moored sloop at outpost piers and tavern window glow at night. `town.js build()` reads `window.Catalog` (`X`) for extra list entries and calls `X.extend`.
+- `kl_hoard_spend` prices: stage 2500, range (War Table) 4000, kitchen (Galley Hearth) 5000, lanterns (Armory & Trophy Vault) 7500. Applied to the live DB (migration `hoard_kit_prices_v2`), `supabase/schema.sql` and `Crew.KIT`.
+- SW cache `keg-lords-v20`.
