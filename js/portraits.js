@@ -284,6 +284,11 @@
   var Z = null;
   var TALK = { overWorld: true };
   function say(key, lines, menu, opt) {
+    /* first visit to a keeper: one in-character line about what they sell, then the usual talk */
+    if (window.Arc && Arc.tipLine) {
+      var tip = Arc.tipLine(key);
+      if (tip) lines = [tip].concat(lines || []);
+    }
     Extras.open('talk', { key: key, lines: lines, menu: menu || null, opt: opt || {} });
   }
   function reply(lines, menu) { if (!Z) return; Z.lines = lines; Z.idx = 0; Z.chars = 0; if (menu !== undefined) Z.menu = menu; sfx('talk'); }

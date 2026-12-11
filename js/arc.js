@@ -226,6 +226,7 @@
       }
     }
     if (S.burned > 0) S.burned -= dt;
+    maidenCheck(g);
     /* prompt for the bottle, the chest, and kegs at a fort */
     var p = prompt(), lab = p ? p.t : null;
     if (!lab && g.mode === 'sail' && fortNear()) lab = S.kegs >= 3 ? "[K] CROW'S NEST FULL (3/3)" : '[K] KEG UP (' + S.kegs + '/3)';
@@ -288,6 +289,42 @@
   }
   function sloopBought() { return S.sloopBought; }
 
+  /* ---- first-visit keeper tips ---- */
+  var TIPS = {
+    shipwright: 'I FIT HULLS AND SAILS. BUY THE NEXT CLASS AND YOUR SLOOP TAKES MORE PUNISHMENT.',
+    merrick: 'I BUY FISH BY THE POUND. LAND THEM AT A SEAPOST AND I PAY IN GOLD.',
+    hoarder: 'I TRADE TREASURE MAPS. DIG WHERE THE X SITS AND CARRY IT BACK TO ME.',
+    hunter: 'I BUY SKELETON HEADS. BOUNTIES PAY BETTER WHEN THE ORDER IS ANGRY.',
+    souls: 'THE ORDER BUYS BONES AND CURSED RELICS. CLEAR A BOUNTY AND I WRITE YOUR NAME DOWN.',
+    merchant: 'CARGO CONTRACTS PAY ON DELIVERY. KEEP IT DRY AND KEEP IT ON TIME.',
+    tailor: 'OUTFITS AND LIVERY. DRESS THE CAPTAIN FIRST, THEN PAINT THE SAILS.',
+    outfitter: 'TOOLS, INSTRUMENTS AND A SHARPER SPYGLASS. CHECK THE RACK BEFORE YOU SAIL.',
+    weaponsmith: 'EDGES AND POWDER. A CUTLASS THAT BITES IS WORTH THE GOLD.',
+    tavern: 'ALE, RUMOURS AND A DRY BED. REST HERE AND THE VOYAGE SAVES.',
+    seadog: 'THIS CAMP IS YOURS NOW. RESTORE IT AND THE CREW COMES BACK.'
+  };
+  function tipLine(key) {
+    var k = String(key || '').toLowerCase();
+    var line = TIPS[k];
+    if (!line || store('tip_' + k)) return null;
+    store('tip_' + k, true);
+    return line;
+  }
+
+  /* ---- maiden voyage: one beginner skiff on the first sail from Golden Sands ---- */
+  var maidenFrom = null;
+  function maidenCheck(g) {
+    if (!g || !sloopBought() || store('maiden')) return;
+    if (g.mode !== 'sail' || (g.sloop.speed | 0) < 20) return;
+    var v = window.Crew && Crew.voyage ? Crew.voyage() : null;
+    if (!v || v.status !== 'sailing' || v.encounter) return;
+    if (!maidenFrom) maidenFrom = { x: g.sloop.x, y: g.sloop.y };
+    if (Math.hypot(g.sloop.x - maidenFrom.x, g.sloop.y - maidenFrom.y) < 520) return;
+    store('maiden', true);
+    v.encounter = { at: Date.now() + 1200, type: 'skelly_sloop', cleared: false, maiden: true };
+    toast('A ROVING MARAUDER SKIFF! AIM WITH THE CANNONS, TRIM YOUR SAILS, PATCH THE HULL', 'red');
+  }
+
   /* ---------------------------------------------------------------- deck overlay */
   function deck(ctx, G) {
     var g = G_() || G; if (!g) return;
@@ -333,6 +370,7 @@
       begin: realBegin, tick: tick, drawWorld: drawWorld, drawScroll: drawScroll, prompt: prompt,
       close: close, sailName: sailName, kegUp: kegUp, kegs: kegs, hold: hold, buySloop: buySloop,
       sloopBought: sloopBought, deck: deck, catchFish: catchFish, fortNear: fortNear, takeKeg: takeKeg,
+      tipLine: tipLine,
       state: function () { return S; }
     };
   }

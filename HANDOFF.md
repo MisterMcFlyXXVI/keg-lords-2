@@ -520,3 +520,17 @@ frame renders), so the nest kegs and stern rod remain visually unverified.
 Still open: keeper one-line tips, the scripted maiden-voyage skiff, and the deck/chart screenshots.
 The headless canvas stopped repainting after the state was forced, so captures show a stale water
 frame and prove nothing.
+
+## 27. Keeper tips and the maiden skiff
+
+- `Arc.tipLine(key)` holds one in-character line per keeper (shipwright, merrick, hoarder, hunter, souls,
+  merchant, tailor, outfitter, weaponsmith, tavern, seadog). `portraits.say()` prepends it once, then
+  sets `kl_arc_v1.tip_<key>` so it never repeats.
+- `Arc.maidenCheck` runs in the play tick: after Larinna sells the sloop, the first voyage that travels
+  520px from where it started gets a forced `{ type: skelly_sloop, maiden: true }` encounter (the
+  voyage encounter shape Crew already understands) plus a tutorial toast. One time only
+  (`kl_arc_v1.maiden`).
+
+The forced skiff uses the standard skelly sloop hull, not a custom 200 HP stat block.
+Deck view capture is still unverified: the preview browser dropped its CDP connection and a manual
+`Screens.drawDeck` frame could not be saved.
