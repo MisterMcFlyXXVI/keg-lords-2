@@ -84,18 +84,6 @@
       px(hc + 1, CY - 6, 1, 1, KEG.spec); px(hc + 2, CY + 6, 1, 1, KEG.spec);  /* rivets */
       px(hc + 1, CY + 6, 1, 1, KEG.out); px(hc + 2, CY - 6, 1, 1, KEG.out);
     });
-    /* flat end cap: a full ellipse disc seen at an angle (rim, wood face, two growth rings, bung dot) */
-    var ry = kegHalf(52), ecx = 52, erx = 7;
-    for (c = ecx - erx; c <= ecx + erx; c++) {
-      for (r = CY - ry; r <= CY + ry; r++) {
-        var ddx = (c - ecx) / erx, ddy = (r - CY) / ry, dd = ddx * ddx + ddy * ddy;
-        if (dd > 1) continue;
-        var ec = dd > 0.8 ? KEG.out : dd > 0.62 ? KEG.paint[2]
-          : (dd > 0.3 && dd < 0.4) ? KEG.wood[1] : dd < 0.04 ? KEG.out : KEG.wood[0];
-        if (dd <= 0.62 && ddy < -0.3 && ec === KEG.wood[0]) ec = '#a9713a';       /* top-lit face */
-        px(c, r, 1, 1, ec);
-      }
-    }
     /* two stubby black legs */
     [8, 41].forEach(function (lc) {
       var lb = CY + kegHalf(lc + 1);
