@@ -1278,8 +1278,6 @@
       G.hotspots = Restoration.drawScreen(ctx, G);
     } else if (G.state === 'tavernroom' && window.Restoration) {
       G.hotspots = Restoration.drawRoom(ctx, G);
-    } else if (G.state === 'museumroom' && window.Restoration) {
-      G.hotspots = Restoration.drawMuseumRoom(ctx, G);
     } else if (G.state === 'tally') {
       G.hotspots = Screens.drawTally(ctx, G);
     } else {

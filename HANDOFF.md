@@ -426,3 +426,9 @@ Real save keys drive the cases (no fake counters):
 - `Extras.S().dex` — the fishing species journal.
 - `Extras.S().field.found` — castaway field pages.
 The ledger gallery page reads the same four counters. `[B] LEAVE` returns to the tavern.
+
+## 21. Museum removed
+
+The museum wing, its walkable room, its gallery page, its art and its 7,500 G purchase are gone.
+The tavern alcove where the door stood is boarded over. The `bestiary` and `treasure` save records
+stay (they are cheap and may be useful later), but nothing reads them now.
