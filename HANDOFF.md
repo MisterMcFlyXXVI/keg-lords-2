@@ -380,3 +380,9 @@ baked tile art, not in the draw loop.
 `drawDockEdge` runs for every DOCK tile that touches the sea: a 1px hard shadow where the deck
 hangs over water, a two-frame 1px foam ring, and pilings every 8px on that edge. Interior pier
 tiles draw nothing extra, so long piers stay clean.
+
+## 17. Island contour shadow
+
+Water tiles that touch land now darken their land-facing 3px at 34% before the foam is drawn, so
+an island reads as one mass sitting in the sea instead of a row of loose tiles. Works for all four
+regions because it is drawn from the same land mask the foam uses.

@@ -1527,7 +1527,16 @@
             if (isLand(tx + 1, ty)) mask |= 2;
             if (isLand(tx, ty + 1)) mask |= 4;
             if (isLand(tx - 1, ty)) mask |= 8;
-            if (mask) ctx.drawImage((Art.FOAM_R[rgName] || Art.FOAM)[wf][mask], px, py);
+            if (mask) {
+              /* contour shadow: the sea darkens for 3px under the island so the land reads
+                 as one mass instead of a row of loose tiles */
+              ctx.fillStyle = 'rgba(4,12,18,.34)';
+              if (mask & 1) ctx.fillRect(px, py, 16, 3);
+              if (mask & 4) ctx.fillRect(px, py + 13, 16, 3);
+              if (mask & 8) ctx.fillRect(px, py, 3, 16);
+              if (mask & 2) ctx.fillRect(px + 13, py, 3, 16);
+              ctx.drawImage((Art.FOAM_R[rgName] || Art.FOAM)[wf][mask], px, py);
+            }
             else {
               ctx.globalAlpha = 0.16;
               ctx.fillStyle = oc.deep;
