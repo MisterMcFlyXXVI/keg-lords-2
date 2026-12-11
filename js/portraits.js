@@ -423,7 +423,7 @@
     }
   });
 
-  window.Portraits = {
+  window.Portraits = { figure: figure, SP: SP,
     BUST: BUST, INFO: INFO, drawBust: drawBust, say: say, reply: reply, talkGuild: talkGuild, talkLarinna: talkLarinna, talkMerrick: talkMerrick,
     talkRamsey: talkRamsey, talkFlame: talkFlame, bounties: bounties, actors: function () { return ACT; }
   };

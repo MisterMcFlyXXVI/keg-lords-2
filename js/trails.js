@@ -192,24 +192,64 @@
 
   /* ------------------------------------------------------------ world art: totem, ribcage, wreck + gulls, sparkles */
   function drawTotem(ctx, x, y, t, lit) {
-    R(ctx, x - 8, y - 1, 17, 3, 'rgba(0,0,0,.3)');
-    var seg = [['#5a3a1e', '#7a5028', '#a06a34'], ['#4a2f1b', '#6a4624', '#8a5a2c'], ['#5a3a1e', '#7a5028', '#a06a34']];
-    for (var i = 0; i < 3; i++) { var yy = y - 10 - i * 14; R(ctx, x - 6, yy, 13, 14, '#1b110c'); R(ctx, x - 5, yy + 1, 11, 12, seg[i][1]); R(ctx, x - 5, yy + 1, 3, 12, seg[i][2]); R(ctx, x + 3, yy + 1, 3, 12, seg[i][0]); }
-    var eye = lit ? '#fff275' : '#2a1a10';
-    R(ctx, x - 4, y - 36, 3, 3, eye); R(ctx, x + 1, y - 36, 3, 3, eye); R(ctx, x - 3, y - 29, 7, 2, '#1b110c'); R(ctx, x - 5, y - 22, 11, 2, '#c9a227'); R(ctx, x - 7, y - 40, 15, 3, '#1b110c'); R(ctx, x - 6, y - 40, 13, 2, '#6a4624'); R(ctx, x - 9, y - 38, 4, 2, '#caf0f8'); R(ctx, x + 6, y - 38, 4, 2, '#caf0f8');
-    if (lit) for (var s = 0; s < 6; s++) { var q = (t * 1.5 + s / 6) % 1; R(ctx, x - 8 + s * 3, y - 40 - q * 14, 1, 1, '#fff275'); }
+    R(ctx, x - 10, y - 1, 21, 4, 'rgba(0,0,0,.3)'); R(ctx, x - 9, y - 4, 19, 4, '#14100c'); R(ctx, x - 8, y - 3, 17, 2, '#6a6a76'); R(ctx, x - 8, y - 3, 17, 1, '#8a8a94');
+    var W = ['#1b110c', '#4a2f1b', '#7a5028', '#b27a3c'];
+    function seg(yy, h, hw) { R(ctx, x - hw - 1, yy, hw * 2 + 3, h, W[0]); R(ctx, x - hw, yy + 1, hw * 2 + 1, h - 2, W[2]); R(ctx, x - hw, yy + 1, 3, h - 2, W[3]); R(ctx, x + hw - 2, yy + 1, 3, h - 2, W[1]); for (var g = 0; g < h - 3; g += 4) R(ctx, x - hw + 4, yy + 3 + g, hw, 1, W[1]); }
+    seg(y - 16, 12, 6);
+    /* middle: a grinning beast mask with fangs */
+    seg(y - 30, 14, 6); R(ctx, x - 4, y - 25, 9, 4, W[0]); for (var f = 0; f < 4; f++) R(ctx, x - 3 + f * 2, y - 25, 1, 3, '#f4ecd8'); R(ctx, x - 5, y - 28, 11, 1, '#c9a227');
+    /* top: face with brow, eyes, beak nose */
+    seg(y - 46, 16, 7); R(ctx, x - 6, y - 41, 13, 2, W[0]); R(ctx, x - 1, y - 39, 3, 5, W[1]); R(ctx, x - 1, y - 35, 3, 1, W[0]);
+    var eye = lit ? '#fff275' : '#14100c'; R(ctx, x - 5, y - 40, 4, 3, eye); R(ctx, x + 2, y - 40, 4, 3, eye); if (lit) { R(ctx, x - 4, y - 39, 2, 1, '#fff'); R(ctx, x + 3, y - 39, 2, 1, '#fff'); }
+    /* carved wings + crest + feathers */
+    R(ctx, x - 14, y - 40, 7, 3, W[0]); R(ctx, x - 13, y - 39, 5, 1, '#1f9aa8'); R(ctx, x - 12, y - 37, 4, 3, W[0]); R(ctx, x - 11, y - 37, 2, 2, '#e85d04');
+    R(ctx, x + 8, y - 40, 7, 3, W[0]); R(ctx, x + 8, y - 39, 5, 1, '#1f9aa8'); R(ctx, x + 8, y - 37, 4, 3, W[0]); R(ctx, x + 9, y - 37, 2, 2, '#e85d04');
+    R(ctx, x - 4, y - 52, 9, 6, W[0]); R(ctx, x - 3, y - 51, 7, 4, '#c9a227'); R(ctx, x - 3, y - 51, 7, 1, '#ffe08a'); R(ctx, x - 1, y - 55, 3, 4, '#e85d04');
+    if (lit) { ctx.globalAlpha = 0.18; R(ctx, x - 16, y - 58, 33, 60, '#fff275'); ctx.globalAlpha = 1; for (var s = 0; s < 7; s++) { var q = (t * 1.5 + s / 7) % 1; R(ctx, x - 9 + s * 3, Math.round(y - 52 - q * 14), 1, 1, '#fff275'); } }
   }
   function drawRib(ctx, x, y) {
-    R(ctx, x - 14, y - 1, 29, 3, 'rgba(0,0,0,.25)'); R(ctx, x - 12, y - 4, 25, 3, '#c9bda4'); R(ctx, x - 12, y - 4, 25, 1, '#f4ecd8');
-    for (var i = 0; i < 5; i++) { var rx = x - 10 + i * 5; R(ctx, rx, y - 13, 2, 10, '#e8e0cc'); R(ctx, rx, y - 14, 4, 2, '#f4ecd8'); R(ctx, rx + 1, y - 12, 1, 8, '#b9ad94'); }
-    R(ctx, x + 11, y - 10, 5, 7, '#e8e0cc'); R(ctx, x + 12, y - 8, 1, 1, '#14100c'); R(ctx, x + 14, y - 8, 1, 1, '#14100c');
+    R(ctx, x - 22, y - 1, 45, 4, 'rgba(0,0,0,.25)');
+    /* sand drift over the spine */
+    R(ctx, x - 22, y - 5, 40, 5, '#b49a62'); R(ctx, x - 20, y - 6, 36, 2, '#d8c48a'); R(ctx, x - 20, y - 6, 36, 1, '#efe0a8');
+    /* spine vertebrae */
+    for (var v = 0; v < 8; v++) { R(ctx, x - 20 + v * 5, y - 9, 4, 4, '#14100c'); R(ctx, x - 19 + v * 5, y - 8, 2, 2, v & 1 ? '#e8e0cc' : '#f4ecd8'); }
+    /* curved ribs: each an arc rising from the spine, wider in the middle */
+    for (var i = 0; i < 6; i++) {
+      var rx = x - 17 + i * 6, h = [8, 12, 15, 15, 12, 8][i];
+      for (var k = 0; k < h; k++) { var bow = Math.round(Math.sin(k / h * 1.7) * 4); R(ctx, rx + bow - 1, y - 9 - k, 3, 1, '#14100c'); }
+      for (var k2 = 0; k2 < h; k2++) { var bow2 = Math.round(Math.sin(k2 / h * 1.7) * 4); R(ctx, rx + bow2, y - 9 - k2, 1, 1, '#f4ecd8'); R(ctx, rx + bow2 + 1, y - 9 - k2, 1, 1, k2 & 1 ? '#c9bda4' : '#b0a488'); }
+    }
+    /* skull at the head end */
+    R(ctx, x + 14, y - 14, 12, 12, '#14100c'); R(ctx, x + 15, y - 13, 10, 8, '#e8e0cc'); R(ctx, x + 15, y - 13, 10, 2, '#f4ecd8'); R(ctx, x + 22, y - 12, 2, 7, '#b0a488'); R(ctx, x + 16, y - 10, 3, 3, '#14100c'); R(ctx, x + 21, y - 10, 3, 3, '#14100c'); R(ctx, x + 19, y - 7, 2, 1, '#14100c');
+    R(ctx, x + 16, y - 5, 8, 3, '#d8d0b8'); for (var t = 0; t < 4; t++) R(ctx, x + 17 + t * 2, y - 5, 1, 2, '#14100c');
   }
   function drawWreck(ctx, x, y, t) {
-    R(ctx, x - 26, y + 2, 54, 5, '#0a1a2a'); R(ctx, x - 24, y - 4, 50, 8, '#2a160a'); R(ctx, x - 22, y - 5, 44, 3, '#4a2f1b'); R(ctx, x - 22, y - 5, 44, 1, '#7a5028');
-    R(ctx, x + 6, y - 24, 3, 22, '#3a2412'); R(ctx, x + 6, y - 24, 3, 2, '#6a4624'); R(ctx, x + 9, y - 22, 9, 8, '#c9bda4'); R(ctx, x + 12, y - 20, 6, 6, '#9a8e76');
-    for (var r = 0; r < 4; r++) R(ctx, Math.round(x - 24 + r * 14 + Math.sin(t * 2 + r) * 2), y + 6, 8, 1, '#caf0f8');
-    for (var gl = 0; gl < 5; gl++) { var a = t * 1.1 + gl * 1.26, gx = x + Math.cos(a) * 38, gy = y - 30 + Math.sin(a) * 12 - gl % 2 * 4; R(ctx, Math.round(gx), Math.round(gy), 3, 1, '#f4ecd8'); R(ctx, Math.round(gx) - 1, Math.round(gy) - 1, 1, 1, '#f4ecd8'); R(ctx, Math.round(gx) + 3, Math.round(gy) - 1, 1, 1, '#f4ecd8'); }
+    var bob = Math.round(Math.sin(t * 1.4) * 1), W = ['#14100c', '#3a2412', '#5a3a1e', '#8a5a2c'];
+    /* tilted hull: stern up on the left, bow low and broken on the right */
+    ctx.globalAlpha = 0.35; R(ctx, x - 30, y + 3 + bob, 62, 5, '#06101c'); ctx.globalAlpha = 1;
+    for (var c = -28; c <= 28; c++) {
+      var u = (c + 28) / 56, top = Math.round(y - 14 + u * 9 + bob), bot = Math.round(y + 3 - Math.pow(Math.abs(u - 0.4) * 1.7, 2) * 4 + bob);
+      R(ctx, x + c, top, 1, bot - top + 1, W[0]);
+      R(ctx, x + c, top + 1, 1, bot - top - 1, ((c + 40) % 9) < 1 ? W[1] : (bot - top > 8 ? W[2] : W[1]));
+      for (var pl = top + 3; pl < bot - 1; pl += 4) R(ctx, x + c, pl, 1, 1, W[1]);
+      R(ctx, x + c, top + 1, 1, 1, W[3]);
+    }
+    /* broken ribs and a gaping hole in the hull */
+    for (var r = 0; r < 5; r++) { var rxx = x - 16 + r * 9, th = 4 + (r * 5) % 6; R(ctx, rxx, Math.round(y - 4 + bob - th), 2, th, W[0]); R(ctx, rxx, Math.round(y - 4 + bob - th), 1, th, W[3]); }
+    R(ctx, x + 6, Math.round(y - 5 + bob), 9, 6, '#06101c'); R(ctx, x + 7, Math.round(y - 4 + bob), 7, 4, '#0c2236');
+    /* broken mast with torn sail and rope */
+    R(ctx, x - 11, y - 34 + bob, 4, 24, W[0]); R(ctx, x - 10, y - 34 + bob, 2, 24, W[2]); R(ctx, x - 10, y - 34 + bob, 1, 24, W[3]); R(ctx, x - 12, y - 35 + bob, 6, 2, W[0]);
+    R(ctx, x - 8, y - 33 + bob, 12, 3, W[0]); R(ctx, x - 7, y - 32 + bob, 11, 1, W[3]);
+    for (var cl = 0; cl < 11; cl++) { var drop = 6 + Math.round(Math.sin(cl * 1.3) * 2) + (cl % 3) * 2 + Math.round(Math.sin(t * 2 + cl) * 1); R(ctx, x - 7 + cl, y - 30 + bob, 1, drop + 1, '#14100c'); R(ctx, x - 7 + cl, y - 30 + bob, 1, drop, cl & 1 ? '#d8d0b8' : '#b0a488'); }
+    R(ctx, x + 3, y - 29 + bob, 1, 12, '#9a8e76');
+    /* tattered flag */
+    R(ctx, x - 9, y - 38 + bob, 6, 3, W[0]); R(ctx, x - 8, y - 37 + bob, 4, 1, '#e8e0cc'); R(ctx, x - 8, y - 38 + bob, 2, 1, '#14100c');
+    /* foam around hull and drifting planks */
+    for (var f = 0; f < 6; f++) R(ctx, Math.round(x - 28 + f * 11 + Math.sin(t * 2 + f) * 2), y + 5 + bob + (f & 1), 6, 1, '#caf0f8');
+    R(ctx, Math.round(x + 34 + Math.sin(t) * 2), y + 4, 7, 2, W[0]); R(ctx, Math.round(x + 35 + Math.sin(t) * 2), y + 4, 5, 1, W[2]);
+    for (var gl = 0; gl < 5; gl++) { var a = t * 1.1 + gl * 1.26, gx = x + Math.cos(a) * 38, gy = y - 34 + Math.sin(a) * 12 - gl % 2 * 4, fl = Math.floor(t * 6 + gl) & 1; R(ctx, Math.round(gx), Math.round(gy), 3, 1, '#f4ecd8'); R(ctx, Math.round(gx) - 1, Math.round(gy) - 1 + fl, 1, 1, '#f4ecd8'); R(ctx, Math.round(gx) + 3, Math.round(gy) - 1 + fl, 1, 1, '#f4ecd8'); }
   }
+
   Extras.world({
     update: function (dt, g) { update(dt, g); updateSalv(dt, g); },
     action: footDig, sail: sail,
@@ -300,5 +340,5 @@
 
   /* bottles can carry a trail */
   Extras.bottleTrail = function () { if (trail() || Math.random() > 0.35) return false; return start(Math.random() < 0.8 ? SHORT : LONG, 'bottle'); };
-  window.Trails = { start: start, trail: trail, cur: curLeg, open: function () { SC.local = false; Extras.open('scroll'); }, cellOf: cellOf, dbg: function () { return { t: trail(), SC: SC, FIN: FIN }; }, advance: advance };
+  window.Trails = { art: { totem: drawTotem, rib: drawRib, wreck: drawWreck }, start: start, trail: trail, cur: curLeg, open: function () { SC.local = false; Extras.open('scroll'); }, cellOf: cellOf, dbg: function () { return { t: trail(), SC: SC, FIN: FIN }; }, advance: advance };
 })();
