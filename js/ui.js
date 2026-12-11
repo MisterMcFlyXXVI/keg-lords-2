@@ -555,6 +555,10 @@
       Art.panel(ctx, 6, 4, 468, 312, 'wood');
       Art.text(ctx, "SHIP'S CHART  AND  QUESTS", 16, 13, { color: 'white', shadow: 'dark' });
       Art.text(ctx, 'PERSONAL ' + g.gold + '   HOARD ' + (g.hoard || 0), 440, 13, { color: 'gold', align: 'right', shadow: 'dark' });
+      if (window.Emissary && Emissary.active && Emissary.active()) {
+        Art.panel(ctx, 248, 6, 96, 14, 'dark');
+        Art.text(ctx, 'EMISSARY ' + Emissary.grade() + ' x' + Emissary.mult().toFixed(2), 296, 10, { color: 'gold', align: 'center', shadow: 'dark' });
+      }
       /* main frame */
       Art.panel(ctx, 12, 28, 296, 260, 'parch');
       var sosList = window.Crew ? Crew.sosList() : [];

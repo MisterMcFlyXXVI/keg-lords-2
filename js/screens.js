@@ -303,9 +303,16 @@
     Art.text(ctx, 'VOYAGE TABLE', 396, 42, { color: 'gold', align: 'center', shadow: 'dark' });
     var lbl = v ? (v.status === 'under_attack' ? 'UNDER ATTACK' : v.status === 'landfall' ? 'LANDFALL' : v.status === 'done' ? 'DONE' : 'SAILING') : 'NO VOYAGE';
     Art.text(ctx, lbl, 396, 56, { color: v && v.status === 'under_attack' ? 'red' : 'teal', align: 'center', shadow: 'dark' });
+    if (window.Emissary && Emissary.active && Emissary.active()) {
+      Art.text(ctx, 'G' + Emissary.grade(), 456, 56, { color: 'gold', align: 'right', shadow: 'dark' });
+    }
     if (!v) {
       Art.text(ctx, 'SIGN A CREW VOYAGE', 396, 80, { color: 'white', align: 'center', shadow: 'dark' });
       Art.text(ctx, 'AND SPLIT THE LOOT', 396, 92, { color: 'grey', align: 'center', shadow: 'dark' });
+      if (window.Emissary && Emissary.active && Emissary.active()) {
+        Art.text(ctx, 'EMISSARY ' + Emissary.grade() + '  x' + Emissary.mult().toFixed(2), 396, 64, { color: 'gold', align: 'center', shadow: 'dark' });
+        Art.text(ctx, 'JOBS LOCKED TO ' + Emissary.FACTIONS[Emissary.active()].short, 396, 76, { color: 'red', align: 'center', shadow: 'dark' });
+      }
       Art.text(ctx, '60% PERSONAL', 396, 110, { color: 'gold', align: 'center', shadow: 'dark' });
       Art.text(ctx, '40% HOARD', 396, 122, { color: 'green', align: 'center', shadow: 'dark' });
       ctx.fillStyle = 'rgba(72,202,228,.22)';
@@ -502,6 +509,13 @@
     Art.text(ctx, '[DOWN] GALLEY', 437, 58, { color: 'gold', align: 'center', shadow: 'dark' });
     hot.push({ x: 400, y: 54, w: 74, h: 16, act: 'galley' });
     if (v.tailwind) Art.text(ctx, 'TAILWIND USED', 474, 60, { color: 'gold', align: 'right', shadow: 'dark' });
+    /* the emissary pennant at the mainmast head, and the desk chip beside the galley door */
+    if (window.Emissary && Emissary.active && Emissary.active()) {
+      Emissary.drawPennant(ctx, 232, 50, 1, g.time);
+      Art.panel(ctx, 6, 52, 92, 16, 'dark');
+      Art.text(ctx, 'EMISSARY ' + Emissary.grade(), 52, 56, { color: 'gold', align: 'center', shadow: 'dark' });
+      hot.push({ x: 6, y: 52, w: 92, h: 16, act: 'emissary' });
+    }
     hot.push({ x: 0, y: 0, w: 56, h: 28, act: 'close' });
     return hot;
   }

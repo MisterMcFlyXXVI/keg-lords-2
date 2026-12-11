@@ -227,6 +227,8 @@
     var total = Math.round(base * coop);
     /* a guild at level 50 pays that faction 10% more */
     if (window.Extras && Extras.guildPerk) total = Math.round(total * Extras.guildPerk((S.voyage && S.voyage.faction) || 'hoarders'));
+    /* a raised emissary flag multiplies the payout by its grade */
+    if (window.Emissary && Emissary.turnInMult) total = Math.round(total * Emissary.turnInMult(1));
     var personal = Math.round(total * PERSONAL_SHARE);
     var hoard = total - personal;
     if (S.hoardTier >= 3) hoard = Math.round(hoard * 1.1);   /* Grand Sea Dog Hall: +10% crew hoard payout */
@@ -665,6 +667,11 @@
     if (v.encounter) {
       var frac = 0.45 + Math.random() * 0.25;
       v.encounter.at = now() + Math.round(v.durationMs * frac);
+    }
+    /* a raised flag draws the attention of the Crimson Reapers */
+    if (window.Emissary && Emissary.hunterRoll && Emissary.hunterRoll()) {
+      v.encounter = { at: now() + Math.round(v.durationMs * 0.55), type: 'skelly_sloop', cleared: false, hunter: true };
+      notify('A CRIMSON REAPER HUNTER SAILS FOR YOU', 'red');
     }
     S.voyage = v;
     logLine('VOYAGE SIGNED: ' + from.name + ' TO ' + to.name + ' FOR THE ' + FACTION[faction].name + '.');

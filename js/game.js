@@ -379,6 +379,9 @@
       case 'stage': openStage(); break;
       case 'deck': openDeck(); break;
       case 'galley': Extras.open('galley'); break;
+      case 'emissary': if (window.Emissary) Emissary.open(); break;
+      case 'pick': if (window.Emissary && G.state === 'emissary') Emissary.act({ act: 'pick', index: h.index }); break;
+      case 'raise': case 'lower': if (window.Emissary && G.state === 'emissary') Emissary.act({ act: h.act }); break;
       case 'fish': openFishing(); break;
       case 'pack': Extras.openHub(0); break;
       case 'pets': Extras.openHub(4); break;
@@ -752,6 +755,8 @@
     var base = chestGold(G.carry);
     var out = Crew.turnIn(base, tier, REP[tier]);
     G.rep += out.rep;
+    /* a raised flag earns grade for its own faction */
+    if (window.Emissary) Emissary.addGrade(80 + tier * 40);
     if (window.Extras) {
       Extras.guildXp((Crew.voyage() || {}).faction || 'hoarders', [100, 200, 320, 450][tier] * (G.carry && G.carry.curse ? 1.5 : 1)); Extras.stat('chest', 1);
       /* museum: every treasure kind the crew has brought up */
@@ -825,7 +830,14 @@
 
   function signVoyage() {
     var isle = currentIsland() || World.islandById(World.spawn.island) || null;
-    var v = Crew.startVoyage(isle ? isle.id : 'plunder', ['hoarders', 'souls', 'merchant'][G.maps.length % 3]);
+    var fac = ['hoarders', 'souls', 'merchant'][G.maps.length % 3];
+    /* an emissary flag locks the voyage board to its own faction until it is lowered */
+    if (window.Emissary && Emissary.active && Emissary.active()) {
+      var lock = Emissary.lockedTo();
+      if (lock && !Emissary.allows(fac)) { Chiptune.sfx('error'); addToast('LOWER YOUR EMISSARY FLAG FIRST', 'red'); return; }
+      if (lock) fac = lock === 'reaper' ? 'souls' : (Crew.FACTION[lock] ? lock : fac);
+    }
+    var v = Crew.startVoyage(isle ? isle.id : 'plunder', fac);
     if (!v) { Chiptune.sfx('error'); return; }
     G.mapTab = G.maps.length + 1;
     Chiptune.sfx('sail');
@@ -869,6 +881,7 @@
   function openStage() {
     var v = Crew.voyage();
     if (!v || v.status !== 'landfall') { Chiptune.sfx('error'); addToast('NO LANDFALL TO PLAY YET', 'red'); return; }
+    if (window.Emissary && Emissary.active && Emissary.active() && !Emissary.allows(v.faction)) { Chiptune.sfx('error'); addToast('LOWER YOUR EMISSARY FLAG FIRST', 'red'); return; }
     if (v.stageDone) { Chiptune.sfx('error'); addToast('THIS STAGE IS ALREADY CLEARED', 'grey'); return; }
     G.stageWas = false;
     G.state = 'stage';
@@ -905,6 +918,7 @@
   function stageComplete(res) {
     var v = Crew.voyage();
     if (res.stageDone && window.Extras) Extras.guildXp(res.faction || (v && v.faction) || 'hoarders', 350);
+    if (res.stageDone && window.Emissary) Emissary.addGrade(140);
     if (v) {
       v.stageDone = !!res.stageDone;
       Crew.save();
@@ -1269,6 +1283,7 @@
     if (window.Life) Life.sky(ctx, G);
     if (G.state === 'shipname' && window.ShipName) { G.hotspots = ShipName.draw(ctx, G); return; }
     if (G.state === 'commend' && window.Cmd) { G.hotspots = Cmd.draw(ctx, G); return; }
+    if (G.state === 'emissary' && window.Emissary) { G.hotspots = Emissary.draw(ctx, G); return; }
     if (G.state === 'arcscroll' && window.Arc) {
       G.hotspots = Arc.drawScroll(ctx, G.time);
     } else if (G.state === 'extra') {

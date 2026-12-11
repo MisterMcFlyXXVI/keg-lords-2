@@ -228,6 +228,8 @@
     }
     Crew.resolveBattle(B.v, win);
     if (win && window.Extras) Extras.onMonsterSlain(B.bossType);
+    /* sinking under a flag snaps it; a win fills the grade meter */
+    if (window.Emissary) { if (win) Emissary.addGrade(120); else Emissary.sink(); }
   }
 
   /* ---------------- boss AI ---------------- */

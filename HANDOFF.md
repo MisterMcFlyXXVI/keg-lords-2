@@ -665,3 +665,12 @@ ring, 40 ms hitstop and shake in battle.js; [C] cycles; barrels do not stock it 
 
 Live browser verification still blocked: the preview host answers 404 for every path while the same server
 answers 200 locally with the preview Host header, so the cloud browser never reaches this VM.
+
+## 39. Faction Emissary flags, grades and hunters
+
+js/emissary.js: five factions (hoarders, souls, merchant, anglers, reaper), grades I-V with 1.0/1.33/1.67/2.0/2.5x
+(reaper 1.5-2.5x), retirement 500/1500/3000/5000 split 60/40, sinking wipes the flag, hunter risk 15-55%,
+mission lock via allows(), pennant and corner badge drawing, table screen with [E] or the docked [EMISSARY] chip.
+game.js renders state 'emissary', routes pick/raise/lower taps. crew.js applies turnInMult and installs the
+hunter encounter. screens/ui draw the deck masthead pennant and the chart grade chip. battle.js calls sink on a loss.
+Still missing: a physical Emissary Table prop beside the guild tents and the K-11 envoy desk.
