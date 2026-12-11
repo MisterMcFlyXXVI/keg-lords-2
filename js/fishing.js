@@ -25,12 +25,15 @@
     cinder: ['#1a1210', '#4a3a34', '#7a6a60', '#ff9e1b'], shell: ['#5a3a2a', '#a8704a', '#e0a878', '#fff0d8'],
     magma: ['#4a0f08', '#c2351a', '#ff7a1a', '#ffe06a'], forsaken: ['#1a1428', '#3a2c5a', '#6a4c9a', '#d0b0ff'],
     emberlight: ['#3a1408', '#e85d04', '#ffba08', '#fff8c8'],
+    frostfin: ['#17344a', '#3b7a9c', '#8ad0e8', '#f0fcff'], rimescale: ['#2a3f55', '#6a8fae', '#b8d4e8', '#ffffff'],
+    aurora: ['#10304a', '#22a58c', '#7a6ae0', '#b8ffd8'], permafrost: ['#1c2a38', '#46607a', '#7f9bb4', '#d4e4f0'],
+    glacialking: ['#0a2038', '#1f6aa0', '#5ec8e8', '#fffbe0'],
     marlin: ['#0a2a4a', '#1d5a8c', '#4fa0d8', '#e8f4ff'], wreck: ['#2a2418', '#5a4a2a', '#8a7448', '#c8b480']
   };
   var FAMS = {
     fin: { name: 'FINBACK', L: 24, H: 12 }, reef: { name: 'REEFRUNNER', L: 26, H: 9 }, anc: { name: 'ANCESTOR', L: 26, H: 14 },
     thorn: { name: 'THORNBACK', L: 24, H: 12 }, brim: { name: 'BRIMFISH', L: 20, H: 15 }, marlin: { name: 'MARLIN', L: 38, H: 10 },
-    wreck: { name: 'WRECKFISH', L: 28, H: 12 }
+    wreck: { name: 'WRECKFISH', L: 28, H: 12 }, glac: { name: 'GLACIERFISH', L: 26, H: 12 }
   };
   var SPECIES = [];
   function grp(fam, region, mul, list, tags, glow) {
@@ -48,10 +51,15 @@
   grp('anc', 'ancient', 1.3, ['Sand', 'Sapphire', 'Mist', 'Relic', 'Starlight'], ['', '', 'rain', '', 'night'], [0, 0, 0, 0, 1]);
   grp('thorn', 'wilds', 1.5, ['Russet', 'Dune', 'Coral', 'Mire', 'Abyssal'], ['', 'day', '', '', 'night'], [0, 0, 0, 0, 0]);
   grp('brim', 'roar', 1.7, ['Cinder', 'Shell', 'Magma', 'Forsaken', 'Emberlight'], ['', '', '', '', 'night'], [0, 0, 1, 0, 1]);
+  /* the Frozen Frontier: five Glacierfish variants (each also rolls as a 20% trophy) */
+  [['frostfin', 'FROSTFIN GLACIERFISH', 1, 34, ''], ['rimescale', 'RIME-SCALE GLACIERFISH', 2, 52, 'day'], ['aurora', 'AURORA GLACIERFISH', 3, 84, 'night'],
+   ['permafrost', 'PERMAFROST GLACIERFISH', 4, 150, ''], ['glacialking', 'GLACIAL KING', 5, 290, 'night']].forEach(function (g) {
+    SPECIES.push({ id: 'glac_' + g[0], name: g[1], fam: 'glac', region: 'frost', rar: g[2], base: g[3], pal: PAL[g[0]], tag: g[4], glow: g[0] === 'aurora' || g[0] === 'glacialking' });
+  });
   SPECIES.push({ id: 'marlin_tempest', name: 'TEMPEST MARLIN', fam: 'marlin', region: 'storm', rar: 5, base: 420, pal: PAL.marlin, tag: 'storm', glow: false });
   SPECIES.push({ id: 'wreck_hull', name: 'HULL-LURKER WRECKFISH', fam: 'wreck', region: 'wreck', rar: 4, base: 260, pal: PAL.wreck, tag: 'wreck', glow: false });
   var BY = {}; SPECIES.forEach(function (s) { BY[s.id] = s; });
-  var REGION_NAME = { all: 'ALL WATERS', shore: 'CORAL SHALLOWS', ancient: 'EMERALD ISLES', wilds: 'CRAGGY WILDS', roar: 'VOLCANIC CALDERA', storm: 'STORM SPECIAL', wreck: 'WRECK SPECIAL' };
+  var REGION_NAME = { all: 'ALL WATERS', shore: 'CORAL SHALLOWS', ancient: 'EMERALD ISLES', wilds: 'CRAGGY WILDS', roar: 'VOLCANIC CALDERA', frost: 'GLACIAL SEA', storm: 'STORM SPECIAL', wreck: 'WRECK SPECIAL' };
 
   /* ------------------------------------------------------------ sprite baking */
   var cache = {};
@@ -95,11 +103,12 @@
       if (sp.fam === 'anc' && t > 0.55 && x % 4 === 0) for (y = -half + 1; y < half; y++) if (y % 2 === 0) m[cy + y][x0 + x] = 1;
       if (sp.fam === 'thorn' && x % 4 === 0 && t > 0.1) { m[cy - half - 1][x0 + x] = 2; if (t > 0.3) m[cy - half - 2][x0 + x] = 1; }
       if (sp.fam === 'wreck' && ((x * 7 + hh) % 9 === 0)) for (y = -half; y <= half; y += 2) m[cy + y][x0 + x] = 1;
+      if (sp.fam === 'glac' && x % 3 === 1 && half > 2 && t > 0.15 && t < 0.85) { m[cy - 1][x0 + x] = 4; if (x % 6 === 1) m[cy + 1][x0 + x] = 3; }
       if (sp.fam === 'brim' && (x + hh) % 5 === 0 && half > 2) { m[cy][x0 + x] = 4; m[cy - 2][x0 + x] = 4; }
     }
     /* dorsal fin */
     var d0 = Math.round(L * 0.3), d1 = Math.round(L * (sp.fam === 'marlin' ? 0.62 : sp.fam === 'wreck' ? 0.8 : 0.62));
-    var hgt = { fin: 5, reef: 4, anc: 3, thorn: 3, brim: 4, marlin: 6, wreck: 3 }[sp.fam] * (trophy ? 1.3 : 1);
+    var hgt = { fin: 5, reef: 4, anc: 3, thorn: 3, brim: 4, marlin: 6, wreck: 3, glac: 4 }[sp.fam] * (trophy ? 1.3 : 1);
     for (x = d0; x < d1; x++) {
       var tt = (x - d0) / (d1 - d0), top = cy - Math.round(prof(sp.fam, x / (L - 1)) * HH / 2);
       var fh = Math.round(hgt * (sp.fam === 'marlin' ? Math.sin(Math.PI * Math.min(1, tt * 0.7 + 0.1)) : 1 - tt * 0.9));

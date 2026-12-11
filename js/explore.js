@@ -21,14 +21,14 @@
     ember: { name: 'EMBER-PINEAPPLE', val: 40, prov: 'fire', col: '#ff7a1a' },
     mushroom: { name: 'STARLIGHT MUSHROOM', val: 90, prov: 'tempest', col: '#9ffcff', night: true }
   };
-  var BY_REGION = { shore: ['banana', 'coconut', 'mango'], ancient: ['mango', 'pomegranate', 'coconut'], wilds: ['pomegranate', 'banana', 'coconut'], roar: ['ember', 'coconut'], sea: ['coconut', 'banana'] };
+  var BY_REGION = { shore: ['banana', 'coconut', 'mango'], ancient: ['mango', 'pomegranate', 'coconut'], wilds: ['pomegranate', 'banana', 'coconut'], roar: ['ember', 'coconut'], sea: ['coconut', 'banana'], frost: ['pomegranate', 'pomegranate', 'mushroom'] };
   var BEAST = {
     boar: { name: 'WILD BOAR', hp: 3, sp: 34, item: 'WILD BOAR HAUNCH', val: 70, prov: 'reef', xp: 'souls' },
     fowl: { name: 'PLUMED FOWL', hp: 1, sp: 46, item: 'PLUMED FOWL LEG', val: 40, prov: 'hearty', xp: 'souls' },
     viper: { name: 'SAND VIPER', hp: 2, sp: 30, item: 'SAND VIPER FILLET', val: 60, prov: 'fire', xp: 'souls' },
     crab: { name: 'ARMORED CRAB', hp: 3, sp: 22, item: 'ARMORED CRAB CLAW', val: 55, prov: 'reef', xp: 'souls' }
   };
-  var BEAST_BY = { shore: ['crab', 'fowl', 'viper'], ancient: ['boar', 'fowl', 'crab'], wilds: ['boar', 'boar', 'crab', 'fowl'], roar: ['viper', 'crab', 'viper'], sea: ['crab', 'fowl'] };
+  var BEAST_BY = { shore: ['crab', 'fowl', 'viper'], ancient: ['boar', 'fowl', 'crab'], wilds: ['boar', 'boar', 'crab', 'fowl'], roar: ['viper', 'crab', 'viper'], sea: ['crab', 'fowl'], frost: ['boar', 'crab'] };
 
   /* ------------------------------------------------------------ sprites (flat rects, 4-tone, dark outline) */
   var D = '#14100c';

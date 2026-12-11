@@ -225,6 +225,7 @@
   function setProvision(kind, q) {
     S.prov = { kind: kind, q: q, fire: 0 };
     toast('READY: ' + PROV[kind].name + (q < 1 ? ' (SEARED)' : ''), 'gold'); sfx('buy'); save();
+    if (window.Frost) Frost.warm('A HOT MEAL WARMS YOU THROUGH');
   }
   function fireImmune() { return !!(S.prov && S.prov.kind === 'fire' && S.prov.fire > 0); }
   function onStageStart(region) {

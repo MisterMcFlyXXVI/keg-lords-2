@@ -346,15 +346,15 @@
       /* sea colour wash: one tint per regional sea, blended by the world field */
       if (World.regionWeights) {
         if (!UI._seas) {
-          var sc = document.createElement('canvas');
-          sc.width = 26; sc.height = 26;
+          var WR = 104, sc = document.createElement('canvas');
+          sc.width = WR; sc.height = WR;
           var sg = sc.getContext('2d');
-          var SEA = [[72, 202, 228], [45, 138, 107], [61, 90, 91], [122, 42, 31]];
-          for (var sr = 0; sr < 26; sr++) {
-            for (var scx = 0; scx < 26; scx++) {
-              var sw = World.regionWeights((scx + 0.5) * World.CELL, (sr + 0.5) * World.CELL);
+          var SEA = [[72, 202, 228], [45, 138, 107], [61, 90, 91], [122, 42, 31], [60, 130, 176]];
+          for (var sr = 0; sr < WR; sr++) {
+            for (var scx = 0; scx < WR; scx++) {
+              var sw = World.regionWeights((scx + 0.5) * World.SIZE / WR, (sr + 0.5) * World.SIZE / WR);
               var rr = 0, gg = 0, bb = 0;
-              for (var si = 0; si < 4; si++) {
+              for (var si = 0; si < 5; si++) {
                 rr += SEA[si][0] * sw[si]; gg += SEA[si][1] * sw[si]; bb += SEA[si][2] * sw[si];
               }
               sg.fillStyle = 'rgb(' + Math.round(rr) + ',' + Math.round(gg) + ',' + Math.round(bb) + ')';
@@ -392,6 +392,7 @@
         }
         return true;
       }
+      World.islands.forEach(function (is0) { if (is0.decor) return; occupied.push({ x: x + (is0.parts[0].x / World.SIZE) * size - 3, y: y + (is0.parts[0].y / World.SIZE) * size - 3, w: 7, h: 7 }); });
       var ORDER = {
         below: ['below', 'above', 'right', 'left'], above: ['above', 'below', 'right', 'left'],
         left: ['left', 'right', 'below', 'above'], right: ['right', 'left', 'below', 'above']
@@ -414,10 +415,10 @@
             var w = Math.max(Art.textWidth(name), withLabel ? Art.textWidth(label) : 0) + 4;
             var h = withLabel ? 16 : 8;
             var lx, ly, align;
-            if (pos === 'below') { lx = cx - w / 2; ly = cy + 7; align = 'center'; }
-            else if (pos === 'above') { lx = cx - w / 2; ly = cy - 6 - h; align = 'center'; }
-            else if (pos === 'right') { lx = cx + 6; ly = cy - 3; align = 'left'; }
-            else { lx = cx - w - 6; ly = cy - 3; align = 'left'; }
+            if (pos === 'below') { lx = cx - w / 2; ly = cy + 9; align = 'center'; }
+            else if (pos === 'above') { lx = cx - w / 2; ly = cy - 8 - h; align = 'center'; }
+            else if (pos === 'right') { lx = cx + 8; ly = cy - 4; align = 'left'; }
+            else { lx = cx - w - 8; ly = cy - 4; align = 'left'; }
             if (lx < x + 1 || lx + w > x + size - 1 || ly < y - 2 || ly + h > y + size - 1) continue;
             if (!free(lx, ly, w, h)) continue;
             occupied.push({ x: lx, y: ly, w: w, h: h });

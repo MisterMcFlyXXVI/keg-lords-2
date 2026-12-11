@@ -23,7 +23,7 @@
     cam: { x: 1620, y: 3990 }, shake: 0,
     spyView: false, music: true, usedBottles: {}, gifts: {}, vaults: {}, home: false, purse: false,
     hotspots: [], currentIsland: null, targetName: '', region: '', sloopRegion: '',
-    atmoW: [0.25, 0.25, 0.25, 0.25], weather: [], burnCd: 0, geyserCd: 0, burnFlash: 0, lastSafe: null,
+    atmoW: [0.25, 0.25, 0.25, 0.25, 0], weather: [], burnCd: 0, geyserCd: 0, burnFlash: 0, lastSafe: null,
     stepAcc: 0, wakeAcc: 0, saveTimer: 0, bobTime: 0
   };
   /* G.gold / G.hoard used to be caches that went stale; they are now live views of the Crew wallets */
@@ -36,7 +36,7 @@
   });
   var ATMO_TINT = [
     [255, 250, 220, 0.06], [180, 235, 190, 0.08],
-    [25, 35, 48, 0.28], [65, 22, 12, 0.26]
+    [25, 35, 48, 0.28], [65, 22, 12, 0.26], [190, 225, 255, 0.10]
   ];
   function chestName(c) { if (c.curse && window.Extras) return Extras.curseName(c.curse); return (c.ashen ? 'ASHEN ' : '') + TIER_NAME[c.tier] + ' CHEST'; }
   function chestGold(c) { return Math.round(VALUE[c.tier] * (c.ashen ? 1.5 : 1) * (c.curse ? 3 : 1)); }
@@ -1000,7 +1000,7 @@
     var awy = G.mode === 'foot' ? G.player.y : G.sloop.y;
     var targetW = World.regionWeights(awx, awy);
     var ak = Math.min(1, 1 - Math.exp(-dt / 0.9));
-    for (var wi = 0; wi < 4; wi++) G.atmoW[wi] += (targetW[wi] - G.atmoW[wi]) * ak;
+    for (var wi = 0; wi < 5; wi++) G.atmoW[wi] += (targetW[wi] - G.atmoW[wi]) * ak;
     G.burnCd = Math.max(0, G.burnCd - dt);
     G.geyserCd = Math.max(0, G.geyserCd - dt);
     G.burnFlash = Math.max(0, G.burnFlash - dt * 2.4);
@@ -1052,7 +1052,7 @@
     var p = G.player;
     var vx = (right ? 1 : 0) - (left ? 1 : 0);
     var vy = (down ? 1 : 0) - (up ? 1 : 0);
-    var speed = (G.carry ? 58 : 88) * (p.sprint ? 1.32 : 1);
+    var speed = (G.carry ? 58 : 88) * (p.sprint ? 1.32 : 1) * (G.chillMul || 1);
     var moving = false;
     if (vx || vy) {
       var len = Math.hypot(vx, vy);
@@ -1262,6 +1262,7 @@
     var x1 = x0 + viewW, y1 = y0 + viewH;
 
     drawTiles(x0, y0, x1, y1);
+    if (window.Frost) Frost.drawFloes(ctx, x0, y0, x1, y1, G);
     drawEntitiesAndProps(x0, y0, x1, y1);
 
     /* particles */
@@ -1332,9 +1333,10 @@
     }
     /* regional sunlight / gloom / volcanic haze */
     var r = 0, g = 0, b = 0, al = 0;
-    for (var t = 0; t < 4; t++) { r += ATMO_TINT[t][0] * w[t]; g += ATMO_TINT[t][1] * w[t]; b += ATMO_TINT[t][2] * w[t]; al += ATMO_TINT[t][3] * w[t]; }
+    for (var t = 0; t < 5; t++) { r += ATMO_TINT[t][0] * w[t]; g += ATMO_TINT[t][1] * w[t]; b += ATMO_TINT[t][2] * w[t]; al += ATMO_TINT[t][3] * w[t]; }
     ctx.fillStyle = 'rgba(' + Math.round(r) + ',' + Math.round(g) + ',' + Math.round(b) + ',' + al.toFixed(3) + ')';
     ctx.fillRect(0, 0, W, H);
+    if (window.Frost) Frost.drawFx(ctx, G, w[4]);
     /* weather particles */
     for (var i = 0; i < G.weather.length; i++) {
       var p = G.weather[i];

@@ -22,7 +22,7 @@
   };
 
   /* ============ REGIONAL BIOME PALETTES ============ */
-  var REGIONS = ['shore', 'ancient', 'wilds', 'roar'];
+  var REGIONS = ['shore', 'ancient', 'wilds', 'roar', 'frost'];
   var PALS = {
     shore: {
       deep: '#0077b6', deep2: '#0096c7', deep3: '#005f8f', deepCrest: '#48cae4',
@@ -78,6 +78,21 @@
     }
   };
 
+  /* the Frozen Frontier: glacial indigo-teal sea, packed snow, blue-grey rock, ice-rimed shores */
+  PALS.frost = {
+    deep: '#0e293d', deep2: '#18425e', deep3: '#0a1e2e', deepCrest: '#8ae0ea',
+    shallow: '#296482', shallow2: '#4a96b0', shallow3: '#1c4c68', shallowHi: '#e8ffff',
+    foam: '#ffffff', foam2: '#d8f4ff',
+    sand: '#e4eef8', sand2: '#cfe0ee', sand3: '#f6fbff', sandDark: '#8aa6c0',
+    grass: '#c4d8e6', grass2: '#a6c0d4', grass3: '#e0eef8', grass4: '#7c9bb4', high: '#b2cade',
+    cliff: '#58788f', cliff2: '#425e74', cliff3: '#304658', cliffHi: '#bfe0f0',
+    rock: '#6b8196', rockHi: '#a8c4d8', rockLow: '#4a6074', rockCrack: '#2e4254',
+    rockCrackHi: '#8ab0c8', rockMoss: '#7aa8b0', rockMoss2: '#a0d0d4',
+    stone: '#8aa0b4', stone2: '#6a8098', stone3: '#4a6076',
+    path: '#a8bccc', path2: '#8aa0b4', path3: '#6a8098',
+    shoreEdge: '#dff4ff', shoreEdge2: '#9fd8e6', fringe: '#f4fbff'
+  };
+
   function withPal(pal, fn) {
     var old = {};
     Object.keys(pal).forEach(function (k) { old[k] = P[k]; P[k] = pal[k]; });
@@ -89,7 +104,8 @@
     shore: { deep: '#0077b6', deep2: '#0096c7', crest: '#48cae4', shallow: '#48cae4', shallow2: '#90e0ef' },
     ancient: { deep: '#184e77', deep2: '#1e6091', crest: '#34a0a4', shallow: '#34a0a4', shallow2: '#52b69a' },
     wilds: { deep: '#1b263b', deep2: '#2b3a4a', crest: '#3d5a5b', shallow: '#3d5a5b', shallow2: '#778da9' },
-    roar: { deep: '#1a1423', deep2: '#2b192e', crest: '#e85d04', shallow: '#4a2427', shallow2: '#8a4a3a' }
+    roar: { deep: '#1a1423', deep2: '#2b192e', crest: '#e85d04', shallow: '#4a2427', shallow2: '#8a4a3a' },
+    frost: { deep: '#0e293d', deep2: '#18425e', crest: '#8ae0ea', shallow: '#296482', shallow2: '#4a96b0' }
   };
   function hexRgb(h) {
     var n = parseInt(h.slice(1), 16);
@@ -104,8 +120,8 @@
     var out = {}, keys = ['deep', 'deep2', 'crest', 'shallow', 'shallow2'];
     for (var q = 0; q < keys.length; q++) {
       var k = keys[q], r = 0, g = 0, b = 0;
-      for (var i = 0; i < 4; i++) {
-        var c = OCEAN_RGB[REGIONS[i]][k], w = weights ? weights[i] : (i === 1 ? 1 : 0);
+      for (var i = 0; i < REGIONS.length; i++) {
+        var c = OCEAN_RGB[REGIONS[i]][k], w = weights ? (weights[i] || 0) : (i === 1 ? 1 : 0);
         r += c[0] * w; g += c[1] * w; b += c[2] * w;
       }
       out[k] = 'rgb(' + Math.round(r) + ',' + Math.round(g) + ',' + Math.round(b) + ')';

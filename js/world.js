@@ -489,10 +489,10 @@
      =================================================================== */
   var REGION_NAME = {
     shore: 'SHORES OF PLENTY', ancient: 'THE ANCIENT ISLES',
-    wilds: 'THE WILDS', roar: "THE DEVIL'S ROAR", sea: "NO MAN'S SEA"
+    wilds: 'THE WILDS', roar: "THE DEVIL'S ROAR", frost: 'THE FROZEN FRONTIER', sea: "NO MAN'S SEA"
   };
   function buildRegionField() {
-    var anchors = [[], [], [], []];
+    var anchors = [[], [], [], [], []];
     islands.forEach(function (is) {
       if (is.decor) return;
       var rg = is.region === 'sea' ? (SEA_TERRAIN[is.id] || 'ancient') : is.region;
@@ -500,11 +500,11 @@
       if (k === undefined) return;
       anchors[k].push([is.parts[0].x / CELL, is.parts[0].y / CELL]);
     });
-    var F = new Float32Array(GRID * GRID * 4);
+    var F = new Float32Array(GRID * GRID * 5);
     for (var r = 0; r < GRID; r++) {
       for (var c = 0; c < GRID; c++) {
-        var x = c + 0.5, y = r + 0.5, w = [0, 0, 0, 0], sum = 0;
-        for (var k = 0; k < 4; k++) {
+        var x = c + 0.5, y = r + 0.5, w = [0, 0, 0, 0, 0], sum = 0;
+        for (var k = 0; k < 5; k++) {
           var best = 1e9;
           for (var i = 0; i < anchors[k].length; i++) {
             var d = Math.hypot(anchors[k][i][0] - x, anchors[k][i][1] - y);
@@ -513,23 +513,23 @@
           w[k] = 1 / Math.pow(best + 0.55, 3);
           sum += w[k];
         }
-        for (var q = 0; q < 4; q++) F[(r * GRID + c) * 4 + q] = w[q] / sum;
+        for (var q = 0; q < 5; q++) F[(r * GRID + c) * 5 + q] = w[q] / sum;
       }
     }
     for (var pass = 0; pass < 2; pass++) {
       var G2 = new Float32Array(F.length);
       for (var r2 = 0; r2 < GRID; r2++) {
         for (var c2 = 0; c2 < GRID; c2++) {
-          for (var q2 = 0; q2 < 4; q2++) {
+          for (var q2 = 0; q2 < 5; q2++) {
             var acc = 0, n = 0;
             for (var oy = -1; oy <= 1; oy++) {
               for (var ox = -1; ox <= 1; ox++) {
                 var rr = Math.max(0, Math.min(GRID - 1, r2 + oy));
                 var cc = Math.max(0, Math.min(GRID - 1, c2 + ox));
-                acc += F[(rr * GRID + cc) * 4 + q2]; n++;
+                acc += F[(rr * GRID + cc) * 5 + q2]; n++;
               }
             }
-            G2[(r2 * GRID + c2) * 4 + q2] = acc / n;
+            G2[(r2 * GRID + c2) * 5 + q2] = acc / n;
           }
         }
       }
@@ -539,25 +539,25 @@
   }
 
   function regionWeights(wx, wy) {
-    if (!regionField) return [0, 1, 0, 0];
+    if (!regionField) return [0, 1, 0, 0, 0];
     var u = wx / CELL - 0.5, v = wy / CELL - 0.5;
     var c0 = Math.floor(u), r0 = Math.floor(v), fu = u - c0, fv = v - r0;
-    var out = [0, 0, 0, 0];
+    var out = [0, 0, 0, 0, 0];
     for (var dy = 0; dy < 2; dy++) {
       for (var dx = 0; dx < 2; dx++) {
         var c = Math.max(0, Math.min(GRID - 1, c0 + dx));
         var r = Math.max(0, Math.min(GRID - 1, r0 + dy));
         var wt = (dx ? fu : 1 - fu) * (dy ? fv : 1 - fv);
-        for (var k = 0; k < 4; k++) out[k] += regionField[(r * GRID + c) * 4 + k] * wt;
+        for (var k = 0; k < 5; k++) out[k] += regionField[(r * GRID + c) * 5 + k] * wt;
       }
     }
-    var sum = out[0] + out[1] + out[2] + out[3] || 1;
-    for (var q = 0; q < 4; q++) out[q] /= sum;
+    var sum = out[0] + out[1] + out[2] + out[3] + out[4] || 1;
+    for (var q = 0; q < 5; q++) out[q] /= sum;
     return out;
   }
   function regionIndexAt(wx, wy) {
     var w = regionWeights(wx, wy), best = 0;
-    for (var i = 1; i < 4; i++) if (w[i] > w[best]) best = i;
+    for (var i = 1; i < 5; i++) if (w[i] > w[best]) best = i;
     return best;
   }
   function regionAt(wx, wy) { return REGION_KEYS[regionIndexAt(wx, wy)]; }
@@ -567,10 +567,10 @@
      =================================================================== */
   var TAVERN_NAME = {
     shore: 'THE SUNKEN SOT', ancient: 'THE DROWNED RAT',
-    wilds: 'THE GILDED GOBLET', roar: 'THE ROARING GULL', sea: 'THE SEA DOG TAVERN'
+    wilds: 'THE GILDED GOBLET', roar: 'THE ROARING GULL', frost: 'THE FROSTBITE FLAGON', sea: 'THE SEA DOG TAVERN'
   };
-  var REGION_KEYS = ['shore', 'ancient', 'wilds', 'roar'];
-  var REGION_INDEX = { shore: 0, ancient: 1, wilds: 2, roar: 3 };
+  var REGION_KEYS = ['shore', 'ancient', 'wilds', 'roar', 'frost'];
+  var REGION_INDEX = { shore: 0, ancient: 1, wilds: 2, roar: 3, frost: 4 };
   /* central no-man's-sea islands borrow the nearest main biome for terrain */
   var SEA_TERRAIN = { seadog: 'shore', reapers: 'wilds', uncharted1: 'ancient', uncharted2: 'ancient' };
   var regionField = null;
@@ -580,6 +580,7 @@
     ancient: { palm: 16, fern: 18, rock: 7, bush: 8, boulder: 4, barrel: 2 },
     wilds: { deadtree: 12, bramble: 9, rock: 12, boulder: 6, driftwood: 6, banner: 3, skull: 3, bones: 2, cage: 2, wreck: 1 },
     roar: { stump: 10, crystal: 6, rock: 13, boulder: 8, skull: 3, bones: 4, geyser: 3 },
+    frost: { icespike: 10, snowpine: 12, rock: 8, snowmound: 9, boulder: 5, icechunk: 7, bones: 1 },
     sea: { palm: 8, fern: 6, rock: 8, bush: 5, boulder: 4 }
   };
   var SCENIC_BY_REGION = {
@@ -587,6 +588,7 @@
     ancient: ['pillar', 'ruinwall', 'totem', 'serpent_painting', 'stone_arch'],
     wilds: ['deadtree', 'wreck', 'bramble', 'ribcage', 'banner'],
     roar: ['crystal', 'stump', 'geyser', 'bones', 'cavemouth'],
+    frost: ['icewreck', 'glaciarch', 'icespike', 'snowpine', 'campfire'],
     sea: ['wreck', 'ruinwall', 'pillar', 'campfire']
   };
 
@@ -672,9 +674,28 @@
     ['roaringsands', 'ROARING SANDS', 'small', 'U', 21, 'roar'],
     ['scorched', 'SCORCHED PASS', 'small', 'X', 11, 'roar'],
 
+
+    /* THE FROZEN FRONTIER: the south-west quadrant */
+    ['rimehold', 'RIMEHOLD GLACIAL OUTPOST', 'outpost', 'C', 21, 'frost'],
+    ['frostbite', 'FROSTBITE SEAPOST', 'seaport', 'E', 23, 'frost'],
+    ['icebreaker', 'ICEBREAKER SEA FORT', 'fort', 'B', 18, 'frost'],
+    ['glaciarch', 'THE GLACIER ARCH', 'large', 'H', 22, 'frost'],
+    ['icebound', 'THE ICEBOUND GALLEON', 'large', 'A', 24, 'frost'],
+    ['narwhal', 'NARWHAL REACH', 'large', 'G', 25, 'frost'],
+    ['whitecap', 'WHITECAP CRAG', 'large', 'E', 20, 'frost'],
+    ['rimecay', 'RIME CAY', 'small', 'A', 16, 'frost'],
+    ['floeshelf', 'FLOE SHELF', 'small', 'C', 16, 'frost'],
+    ['hoarfrost', 'HOARFROST ATOLL', 'small', 'D', 18, 'frost'],
+    ['snowdrift', 'SNOWDRIFT KEY', 'small', 'G', 21, 'frost'],
+    ['icicle', 'ICICLE ROCK', 'small', 'B', 21, 'frost'],
+    ['blizzardbluff', 'BLIZZARD BLUFF', 'small', 'F', 22, 'frost'],
+    ['shiverspire', 'SHIVERSPIRE', 'small', 'D', 26, 'frost'],
+    ['aurorarest', 'AURORA REST', 'small', 'B', 26, 'frost'],
+    ['crackedkeel', 'CRACKED KEEL ISLE', 'small', 'C', 23, 'frost'],
+
     ['seadog', 'THE GLORIOUS SEA DOG', 'hideout', 'K', 11, 'sea'],
-    ['uncharted1', 'UNCHARTED ISLAND', 'small', 'K', 9, 'sea'],
-    ['uncharted2', 'UNCHARTED ISLAND', 'small', 'N', 13, 'sea'],
+    ['uncharted1', 'HOLLOW CAY', 'small', 'K', 9, 'sea'],
+    ['uncharted2', 'THE WANDERING ROCK', 'small', 'N', 13, 'sea'],
     ['reapers', "THE REAPER'S HIDEOUT", 'large', 'I', 12, 'sea']
   ];
 
@@ -719,16 +740,49 @@
       }
       is.parts.push(E(cx, cy, 42, 36, 0, 0.14, seed));
     } else {
-      is.parts.push(E(cx, cy, RX, RY, rot, 0.09 + rnd() * 0.04, seed));
-      var lobes = kind === 'seaport' ? 1 : 2 + Math.floor(rnd() * 2);
-      for (var l = 0; l < lobes; l++) {
-        var la = a0 + l * (Math.PI * 2 / lobes) + rnd() * 0.6;
-        is.parts.push(E(cx + Math.cos(la) * RX * 0.6, cy + Math.sin(la) * RY * 0.6,
-          RX * (0.26 + rnd() * 0.16), RY * (0.24 + rnd() * 0.16), rot + rnd() * 0.8, 0.12, seed + 4 + l * 3));
+      var style = (kind === 'outpost' || kind === 'seaport' || kind === 'hideout') ? 0 : (nameSeed(id) >>> 4) % 6;
+      if (id === 'glaciarch') style = 6; else if (id === 'icebound') style = 3; else if (id === 'whitecap') style = 5;
+      var wob0 = 0.09 + rnd() * 0.04, ba = a0 + Math.PI;
+      if (style === 1) {                                   /* crescent: a bite out of one flank */
+        is.parts.push(E(cx, cy, RX * 1.05, RY * 0.9, rot, wob0, seed));
+        is.parts.push(E(cx + Math.cos(a0) * RX * 0.72, cy + Math.sin(a0) * RY * 0.6, RX * 0.3, RY * 0.3, rot, 0.12, seed + 4));
+        is.parts.push(S(cx + Math.cos(ba) * RX * 0.8, cy + Math.sin(ba) * RY * 0.8, RX * 0.46, RY * 0.4, ba, 0.12, seed + 11));
+      } else if (style === 2) {                            /* chain: three beads along a spine */
+        is.parts.push(E(cx, cy, RX * 0.72, RY * 0.72, rot, wob0, seed));
+        for (var cb = -1; cb <= 1; cb += 2) is.parts.push(E(cx + Math.cos(rot) * RX * 0.88 * cb, cy + Math.sin(rot) * RY * 0.88 * cb, RX * 0.44, RY * 0.4, rot + cb * 0.3, 0.1, seed + 4 + cb * 3));
+        is.parts.push(S(cx + Math.cos(rot + 1.57) * RX * 0.86, cy + Math.sin(rot + 1.57) * RY * 0.86, RX * 0.32, RY * 0.22, rot, 0.14, seed + 9));
+      } else if (style === 3) {                            /* horn: long, narrow, with a curled tail */
+        is.parts.push(E(cx, cy, RX * 1.3, RY * 0.62, rot, wob0, seed));
+        is.parts.push(E(cx + Math.cos(rot) * RX * 1.1, cy + Math.sin(rot) * RY * 0.9 + RY * 0.35, RX * 0.3, RY * 0.4, rot + 0.7, 0.1, seed + 5));
+        is.parts.push(S(cx - Math.cos(rot) * RX * 0.2, cy + RY * 0.62, RX * 0.3, RY * 0.14, rot, 0.14, seed + 12));
+      } else if (style === 4) {                            /* twin lobes with a pinched neck */
+        is.parts.push(E(cx, cy, RX * 0.8, RY * 0.8, rot, wob0, seed));
+        is.parts.push(E(cx + Math.cos(a0) * RX * 0.95, cy + Math.sin(a0) * RY * 0.95, RX * 0.58, RY * 0.56, rot + 0.4, 0.1, seed + 4));
+        is.parts.push(S(cx + Math.cos(a0 + 1.7) * RX * 0.8, cy + Math.sin(a0 + 1.7) * RY * 0.8, RX * 0.22, RY * 0.22, 0, 0.1, seed + 8));
+      } else if (style === 5) {                            /* star: four arms and four coves */
+        is.parts.push(E(cx, cy, RX * 0.7, RY * 0.7, rot, wob0, seed));
+        for (var sa = 0; sa < 4; sa++) {
+          var an2 = a0 + sa * Math.PI / 2;
+          is.parts.push(E(cx + Math.cos(an2) * RX * 0.78, cy + Math.sin(an2) * RY * 0.78, RX * 0.34, RY * 0.3, an2, 0.1, seed + 3 + sa * 2));
+          is.parts.push(S(cx + Math.cos(an2 + Math.PI / 4) * RX * 0.98, cy + Math.sin(an2 + Math.PI / 4) * RY * 0.98, RX * 0.2, RY * 0.2, 0, 0.1, seed + 20 + sa));
+        }
+      } else if (style === 6) {                            /* glacier arch: two pillars joined by a bridge over a lagoon */
+        is.parts.push(E(cx - RX * 0.7, cy, RX * 0.42, RY * 0.8, rot, 0.1, seed));
+        is.parts.push(E(cx + RX * 0.7, cy, RX * 0.42, RY * 0.8, rot, 0.1, seed + 3));
+        is.parts.push(E(cx, cy - RY * 0.55, RX * 0.8, RY * 0.22, 0, 0.08, seed + 6));
+        is.parts.push(E(cx, cy + RY * 0.5, RX * 0.55, RY * 0.3, 0, 0.1, seed + 8));
+        is.parts.push(S(cx, cy + RY * 0.0, RX * 0.3, RY * 0.22, 0, 0.1, seed + 11));
+      } else {
+        is.parts.push(E(cx, cy, RX, RY, rot, wob0, seed));
+        var lobes = kind === 'seaport' ? 1 : 2 + Math.floor(rnd() * 2);
+        for (var l = 0; l < lobes; l++) {
+          var la = a0 + l * (Math.PI * 2 / lobes) + rnd() * 0.6;
+          is.parts.push(E(cx + Math.cos(la) * RX * 0.6, cy + Math.sin(la) * RY * 0.6,
+            RX * (0.26 + rnd() * 0.16), RY * (0.24 + rnd() * 0.16), rot + rnd() * 0.8, 0.12, seed + 4 + l * 3));
+        }
+        is.parts.push(S(cx + Math.cos(ba) * RX * 0.96, cy + Math.sin(ba) * RY * 0.96,
+          RX * 0.24, RY * 0.24, ba, 0.14, seed + 11));
       }
-      var ba = a0 + Math.PI;
-      is.parts.push(S(cx + Math.cos(ba) * RX * 0.96, cy + Math.sin(ba) * RY * 0.96,
-        RX * 0.24, RY * 0.24, ba, 0.14, seed + 11));
     }
 
     /* --- highland and volcanic ground --- */
@@ -1021,6 +1075,7 @@
     shrine: { art: 'shrine', solid: 12 }, waterfall: { art: 'waterfall', solid: 0 },
     tavern: { art: 'tavern', solid: 0 }, unicorn: { art: 'unicorn', solid: 0 },
     shipwright: { art: 'dockyard', solid: 0 }, weaponsmith: { art: 'weaponsmith', art2: 'weaponsmith2', solid: 0 }, outfitter: { art: 'outfitter', solid: 0 }, emporium: { art: 'emporium', solid: 0 }, clothier: { art: 'clothier', solid: 0 }, tent_treasure: { art: 'tent_treasure', solid: 0 }, tent_skull: { art: 'tent_skull', solid: 0 }, tent_trade: { art: 'tent_trade', solid: 0 }, grogbarrel: { art: 'grogbarrel', solid: 0 }, tent: { art: 'tent', solid: 0 },
+    icespike: { art: 'icespike', solid: 7 }, snowpine: { art: 'snowpine', solid: 6 }, snowmound: { art: 'snowmound', solid: 0 }, icechunk: { art: 'icechunk', solid: 7 }, icewreck: { art: 'icewreck', solid: 20 }, glaciarch: { art: 'glaciarch', solid: 0 },
     hut: { art: 'hut', solid: 0 }, keep: { art: 'keep', solid: 0 }, cannon: { art: 'cannon', solid: 0 }
   };
 
@@ -1148,15 +1203,26 @@
     paintBlob(Math.round(cx), Math.round(cy), 58, T.STONE, false);
   }
 
+  var FROST_BLD = ['tavern', 'tent', 'shipwright', 'weaponsmith', 'outfitter', 'emporium', 'clothier', 'tent_treasure', 'tent_skull', 'tent_trade', 'grogbarrel', 'hut', 'keep', 'tower'];
+  /* a prop that landed in the sea (odd silhouettes) hops to the nearest dry ground */
+  function dry(o, gx, gy) {
+    var t = terrain[idx(Math.floor(o[gx] / TILE), Math.floor(o[gy] / TILE))];
+    if (t === T.DEEP || t === T.SHALLOW || t === T.SANDBAR) { var p = findWalkable(o[gx], o[gy], 220); o[gx] = p.x; o[gy] = p.y; }
+  }
   function placeLandmarks() {
     islands.forEach(function (is) {
       (is.landmarks || []).forEach(function (lm) {
+        if (lm.type !== 'tavern' && lm.type !== 'tent' && lm.type !== 'shipwright') dry(lm, 'x', 'y');
         var entry = { island: is.id, type: lm.type, x: lm.x, y: lm.y, name: lm.name || '', rot: lm.rot || 0, region: is.region };
         landmarks.push(entry);
         if (lm.talk) entry.npc = lm.talk;
         if (lm.sell) entry.sell = true;
         if (lm.shop) entry.shop = true;
-        addProp(lm.type, lm.x, lm.y, { name: lm.name, region: is.region });
+        var lp = addProp(lm.type, lm.x, lm.y, { name: lm.name, region: is.region });
+        if (is.region === 'frost' && window.Frost && FROST_BLD.indexOf(lm.type) >= 0) {      /* snow-capped roofs + icicles */
+          var sa = Frost.snow(lp.art); if (sa) lp.art = sa;
+          if (lp.art2) { var sb = Frost.snow(lp.art2.replace(/_snow$/, '')); if (sb) lp.art2 = sb; }
+        }
         /* push art-specific footprint for big buildings */
         if (lm.town) entry.town = lm.town;
         if (['tavern', 'unicorn', 'tent', 'shipwright', 'hut', 'keep'].concat(['weaponsmith', 'outfitter', 'emporium', 'clothier', 'tent_treasure', 'tent_skull', 'tent_trade']).indexOf(lm.type) >= 0 && lm.type !== 'emporium') {
@@ -1184,6 +1250,7 @@
   function placeBottles() {
     islands.forEach(function (is) {
       (is.bottles || []).forEach(function (b, i) {
+        dry(b, 0, 1);
         addProp('bottle', b[0], b[1]);
         interacts.push({ kind: 'bottle', x: b[0], y: b[1], r: 26, island: is.id, name: 'MESSAGE IN A BOTTLE', id: is.id + '_b' + i });
       });
@@ -1310,12 +1377,16 @@
       { sea: [38, 156, 208], shall: [107, 213, 232], sand: [255, 235, 176], grass: [154, 214, 88], high: [124, 192, 63], rock: [214, 205, 190], stone: [206, 212, 218], wood: [166, 116, 72], cave: [58, 58, 66], lava: [232, 93, 4] },
       { sea: [24, 78, 119], shall: [52, 140, 146], sand: [224, 159, 62], grass: [45, 106, 79], high: [36, 92, 67], rock: [95, 117, 104], stone: [124, 143, 131], wood: [160, 110, 70], cave: [36, 40, 51], lava: [232, 93, 4] },
       { sea: [43, 58, 74], shall: [61, 90, 91], sand: [138, 129, 124], grass: [74, 78, 54], high: [63, 68, 48], rock: [58, 63, 69], stone: [73, 80, 87], wood: [139, 90, 43], cave: [36, 40, 48], lava: [232, 93, 4] },
-      { sea: [58, 26, 28], shall: [112, 54, 50], sand: [52, 50, 52], grass: [36, 38, 41], high: [43, 45, 50], rock: [34, 37, 42], stone: [43, 45, 66], wood: [139, 90, 43], cave: [18, 16, 20], lava: [232, 93, 4] }
+      { sea: [58, 26, 28], shall: [112, 54, 50], sand: [52, 50, 52], grass: [36, 38, 41], high: [43, 45, 50], rock: [34, 37, 42], stone: [43, 45, 66], wood: [139, 90, 43], cave: [18, 16, 20], lava: [232, 93, 4] },
+      { sea: [14, 41, 61], shall: [41, 100, 130], sand: [228, 238, 248], grass: [196, 216, 230], high: [178, 202, 222], rock: [88, 120, 143], stone: [138, 160, 180], wood: [139, 90, 43], cave: [36, 52, 66], lava: [232, 93, 4] }
     ];
-    var regGrid = new Uint8Array(GRID * GRID);
-    for (var rc = 0; rc < GRID; rc++) {
-      for (var rr = 0; rr < GRID; rr++) {
-        regGrid[rr * GRID + rc] = regionIndexAt((rc + 0.5) * CELL, (rr + 0.5) * CELL);
+    /* biome borders follow the smoothed region field with a little coastline-style noise, so they curve instead of stepping */
+    var RL = 275, regLo = new Uint8Array(RL * RL);
+    for (var rj = 0; rj < RL; rj++) {
+      for (var ri2 = 0; ri2 < RL; ri2++) {
+        var wxr = (ri2 + 0.5) * (SIZE / RL), wyr = (rj + 0.5) * (SIZE / RL);
+        var nz = Math.sin(wxr * 0.0021 + wyr * 0.0013) * 0.14 + Math.sin(wxr * 0.0047 - wyr * 0.0039 + 1.7) * 0.09 + Math.sin(wxr * 0.011 + wyr * 0.0087) * 0.04;
+        regLo[rj * RL + ri2] = regionIndexAt(wxr + nz * CELL, wyr - nz * CELL * 0.8);
       }
     }
     function shade(col, f) {
@@ -1327,7 +1398,7 @@
         var t = terrain[idx(tx, ty)];
         var ci = Math.min(GRID - 1, Math.floor(px * step / CELL));
         var cj = Math.min(GRID - 1, Math.floor(py * step / CELL));
-        var P0 = REG_COL[regGrid[cj * GRID + ci]];
+        var P0 = REG_COL[regLo[Math.min(RL - 1, (py >> 1)) * RL + Math.min(RL - 1, (px >> 1))]];
         var col;
         if (t === T.DEEP) col = P0.sea;
         else if (t === T.SHALLOW) col = P0.shall;
