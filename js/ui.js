@@ -566,6 +566,16 @@
       }
       if (g.mapTab === 0) {
         UI.drawChart(ctx, g, 26, 44, 232);
+        /* trimmed sails: the lure trails behind the sloop mark */
+        if (g.sloop.sail === 3) {
+          var bx = Math.round(26 + (g.sloop.x / World.SIZE) * 232) + 7, by = Math.round(44 + (g.sloop.y / World.SIZE) * 232) + 9;
+          ctx.fillStyle = '#caf0f8';
+          for (var li = 0; li < 6; li++) ctx.fillRect(bx + li, by + (li & 1 ? 1 : 0), 1, 1);
+          ctx.fillStyle = '#14100c'; ctx.fillRect(bx + 7, by + 1, 5, 4);
+          ctx.fillStyle = '#c2351a'; ctx.fillRect(bx + 7, by, 2, 1);
+          ctx.fillStyle = '#f4ecd8'; ctx.fillRect(bx + 8, by + 2, 3, 1);
+          ctx.fillStyle = '#14100c'; ctx.fillRect(bx + 12, by + 2, 2, 1);
+        }
         if (window.Crew && Crew.voyage() && Crew.voyage().status === 'sailing') {
           var dsx = Math.round(26 + (g.sloop.x / World.SIZE) * 232), dsy = Math.round(44 + (g.sloop.y / World.SIZE) * 232);
           hot.push({ x: dsx - 16, y: dsy - 16, w: 32, h: 32, act: 'deck' });

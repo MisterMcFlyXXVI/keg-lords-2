@@ -508,3 +508,15 @@ fish icon, a granted starter X map, and per-keeper one-line tips. Tuned under `A
 Still missing: the scripted maiden-voyage skiff, keeper one-line tips, the starter X map grant, and
 the sea chart bobber icon. Deck view with kegs could not be captured (state is `deck` but the world
 frame renders), so the nest kegs and stern rod remain visually unverified.
+
+## 26. Outpost audit, chart lure, starter map
+
+- Plunder Outpost (J-18) and Ancient Spire Outpost (Q-17) already exist once in `blueprint()`; adding
+  them to `ISLANDS` was what duplicated them. Verified: one island each, `dupLabels: 0` across 109
+  islands.
+- Sea chart: a lure and bobber now trail the sloop mark while trimmed (ui.js drawMap).
+- `Game.randomMap` exported; reading the K-11 journal grants one starter X map once (`kl_arc_v1.xmap`).
+
+Still open: keeper one-line tips, the scripted maiden-voyage skiff, and the deck/chart screenshots.
+The headless canvas stopped repainting after the state was forced, so captures show a stale water
+frame and prove nothing.

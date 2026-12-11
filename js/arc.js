@@ -129,6 +129,15 @@
   function openCrew() {
     S.scroll = 'crew'; S.chest.done = true; store('crew', true);
     var g = G_(); if (g) g.state = 'arcscroll';
+    /* the starter X map: pinned under the chest lid, straight onto the chart */
+    if (g && window.Game && Game.randomMap && !store('xmap')) {
+      var m = Game.randomMap();
+      if (m) {
+        g.maps.push(m);
+        store('xmap', true);
+        toast('STARTER X MAP ADDED TO YOUR CHART', 'gold');
+      }
+    }
     sfx('chest');
   }
   function close() {

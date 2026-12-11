@@ -1909,6 +1909,7 @@
   }
 
   window.Game = {
+    randomMap: randomMap,
     init: init, pressA: pressA, pressB: pressB,
     save: save, load: load, newGame: newGame,
     stageComplete: stageComplete, openBattle: openBattle, openDeck: openDeck,
