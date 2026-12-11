@@ -1,0 +1,1673 @@
+/* Ancient Isles — game loop, sailing, digging, trading, input, saves */
+(function () {
+  'use strict';
+
+  var W = 480, H = 320, SAVE_KEY = 'seaoftheives.save.v2';
+  var canvas, ctx;
+  var VALUE = [150, 350, 750, 1500];
+  var REP = [30, 60, 120, 240];
+  var TIER_NAME = ['CASTAWAY\'S', 'SEAFARER\'S', 'MARAUDER\'S', 'CAPTAIN\'S'];
+
+  var G = {
+    state: 'title', time: 0, mode: 'sail', hasSave: false,
+    gold: 0, hoard: 0, rep: 0,
+    upgrades: { speed: 0, turn: 0, shovel: 0, spy: false, livery: 0, hull: 0, cannon: 0, cutlass: 0 },
+    shopCat: 0, shopSel: 0, shopScroll: 0, tally: null,
+    deckConcertina: 0, deckHold: false, voyageTick: 0, sosBlink: 0, stageWas: false,
+    maps: [], mapTab: 0, shopIndex: 0,
+    sloop: { x: 1620, y: 3990, angle: -1.6, speed: 0, sail: 0, chests: [] },
+    player: { x: 1564, y: 3930, dir: 'down', frame: 0, anim: 0, walking: false },
+    carry: null, groundChest: null,
+    dialog: null, prompt: '', toasts: [],
+    digStrikes: 0, digCooldown: 0, digAnim: 0,
+    cam: { x: 1620, y: 3990 }, shake: 0,
+    spyView: false, music: true, usedBottles: {}, gifts: {}, vaults: {}, home: false, purse: false,
+    hotspots: [], currentIsland: null, targetName: '', region: '', sloopRegion: '',
+    atmoW: [0.25, 0.25, 0.25, 0.25], weather: [], burnCd: 0, geyserCd: 0, burnFlash: 0, lastSafe: null,
+    stepAcc: 0, wakeAcc: 0, saveTimer: 0, bobTime: 0
+  };
+  var ATMO_TINT = [
+    [255, 250, 220, 0.06], [180, 235, 190, 0.08],
+    [25, 35, 48, 0.28], [65, 22, 12, 0.26]
+  ];
+  function chestName(c) { return (c.ashen ? 'ASHEN ' : '') + TIER_NAME[c.tier] + ' CHEST'; }
+  function chestGold(c) { return Math.round(VALUE[c.tier] * (c.ashen ? 1.5 : 1)); }
+
+  var keys = {}, dirs = { up: false, down: false, left: false, right: false };
+  var audioReady = false;
+
+  /* ---------------- helpers ---------------- */
+  function rng(a) { return Math.random() * (a || 1); }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function dist(a, b, c, d) { return Math.hypot(a - c, b - d); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  function findWaterNear(x, y) {
+    for (var r = 0; r < 900; r += 12) {
+      for (var i = 0; i < 24; i++) {
+        var a = i / 24 * Math.PI * 2;
+        var nx = x + Math.cos(a) * r, ny = y + Math.sin(a) * r;
+        if (!World.blocked(nx, ny, true)) return { x: nx, y: ny };
+      }
+    }
+    return { x: x, y: y };
+  }
+
+  function addToast(text, color) {
+    G.toasts.push({ text: text, age: 0, color: color || 'white' });
+    if (G.toasts.length > 4) G.toasts.shift();
+  }
+
+  function say(name, portrait, lines) {
+    G.dialog = { name: name, portrait: portrait || null, lines: lines, idx: 0, chars: 0 };
+    G.state = 'dialog';
+    Chiptune.sfx('talk');
+  }
+
+  /* ---------------- map creation ---------------- */
+  function newMap(islandId, tier) {
+    var pool = World.treasures.filter(function (t) { return t.island === islandId; });
+    if (!pool.length) return null;
+    var used = {};
+    G.maps.forEach(function (m) { used[m.spotId] = true; });
+    var free = pool.filter(function (t) { return !used[t.id]; });
+    var spot = (free.length ? free : pool)[Math.floor(Math.random() * (free.length ? free.length : pool.length))];
+    var is = World.islandById(islandId);
+    var m = {
+      id: 'm' + Date.now() + Math.floor(Math.random() * 999),
+      spotId: spot.id, island: islandId,
+      islandName: is ? is.name : 'UNCHARTED',
+      label: is ? is.label : '?-?',
+      x: spot.x, y: spot.y, tier: tier,
+      found: false, dug: false, strikes: 0, canvas: null
+    };
+    if (window.UI) UI.bakeMap(m);
+    return m;
+  }
+
+  function randomTier() {
+    var r = Math.random();
+    if (r < 0.42) return 0;
+    if (r < 0.72) return 1;
+    if (r < 0.91) return 2;
+    return 3;
+  }
+
+  function randomMap() {
+    var list = World.islands.filter(function (i) { return !i.decor && i.id !== 'plunder' && i.id !== 'spire'; });
+    var is = list[Math.floor(Math.random() * list.length)];
+    return newMap(is.id, randomTier());
+  }
+
+  function giveMap(m, source) {
+    if (!m) return;
+    G.maps.push(m);
+    addToast('NEW TREASURE MAP: ' + m.islandName, 'gold');
+    Chiptune.sfx('map');
+    save();
+  }
+
+  /* ---------------- save / load ---------------- */
+  function save() {
+    if (G.state === 'title') return;
+    try {
+      var data = {
+        v: 2, gold: G.gold, rep: G.rep, upgrades: G.upgrades, music: G.music,
+        sloop: { x: G.sloop.x, y: G.sloop.y, angle: G.sloop.angle, sail: G.sloop.sail,
+          chests: G.sloop.chests.map(function (c) { return { tier: c.tier, ashen: !!c.ashen }; }) },
+        player: { x: G.player.x, y: G.player.y, dir: G.player.dir },
+        mode: G.mode, carry: G.carry ? { tier: G.carry.tier, ashen: !!G.carry.ashen } : null,
+        groundChest: G.groundChest ? { x: G.groundChest.x, y: G.groundChest.y, tier: G.groundChest.tier, ashen: !!G.groundChest.ashen } : null,
+        usedBottles: G.usedBottles, gifts: G.gifts, vaults: G.vaults, home: G.home, purse: G.purse, spy: G.spyView,
+        maps: G.maps.map(function (m) {
+          return { id: m.id, spotId: m.spotId, island: m.island, islandName: m.islandName, label: m.label, x: m.x, y: m.y, tier: m.tier, found: m.found, dug: m.dug, strikes: m.strikes };
+        })
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+      if (window.Crew) Crew.save();
+      G.hasSave = true;
+    } catch (e) { }
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return false;
+      var d = JSON.parse(raw);
+      if (!d || d.v !== 2) return false;
+      G.gold = window.Crew ? Crew.personal() : (d.gold || 0);
+      G.hoard = window.Crew ? Crew.hoard() : 0;
+      G.rep = d.rep || 0;
+      G.upgrades = d.upgrades || G.upgrades;
+      G.upgrades.hull = G.upgrades.hull || 0;
+      G.upgrades.cannon = G.upgrades.cannon || 0;
+      G.upgrades.cutlass = G.upgrades.cutlass || 0;
+      if (d.music !== undefined) G.music = d.music;
+      G.sloop.x = d.sloop.x; G.sloop.y = d.sloop.y; G.sloop.angle = d.sloop.angle;
+      G.sloop.sail = d.sloop.sail || 0;
+      G.sloop.chests = (d.sloop.chests || []).map(function (c) {
+        return typeof c === 'number' ? { tier: c, ashen: false } : { tier: c.tier, ashen: !!c.ashen };
+      });
+      G.player.x = d.player.x; G.player.y = d.player.y; G.player.dir = d.player.dir || 'down';
+      G.mode = d.mode === 'foot' ? 'foot' : 'sail';
+      G.carry = d.carry === null || d.carry === undefined ? null
+        : typeof d.carry === 'number' ? { tier: d.carry, ashen: false }
+          : { tier: d.carry.tier, ashen: !!d.carry.ashen };
+      G.groundChest = d.groundChest ? {
+        x: d.groundChest.x, y: d.groundChest.y, tier: d.groundChest.tier, ashen: !!d.groundChest.ashen
+      } : null;
+      G.usedBottles = d.usedBottles || {}; G.gifts = d.gifts || {};
+      G.vaults = d.vaults || {}; G.home = !!d.home; G.purse = !!d.purse;
+      G.spyView = !!d.spy;
+      G.maps = (d.maps || []).map(function (m) {
+        m.canvas = null;
+        if (window.UI) UI.bakeMap(m);
+        return m;
+      });
+      Art.bakeSloop(G.upgrades.livery || 0, window.Cosmetics ? Cosmetics.shipSpec() : null);
+      G.hasSave = true;
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function newGame() {
+    G.gold = 0; G.hoard = 0; G.rep = 0;
+    G.upgrades = { speed: 0, turn: 0, shovel: 0, spy: false, livery: 0, hull: 0, cannon: 0, cutlass: 0 };
+    if (window.Crew) { Crew.S.personal = 0; Crew.S.voyage = null; Crew.save(); }
+    G.maps = []; G.mapTab = 0; G.carry = null; G.groundChest = null;
+    G.usedBottles = {}; G.gifts = {}; G.vaults = {}; G.home = false; G.purse = false; G.spyView = false;
+    G.sloop.chests = []; G.sloop.sail = 0; G.sloop.speed = 0;
+    var sp = findWaterNear(World.spawn.x, World.spawn.y);
+    G.sloop.x = sp.x; G.sloop.y = sp.y; G.sloop.angle = World.spawn.angle;
+    var wk = World.findWalkable(World.spawn.walk.x, World.spawn.walk.y, 80);
+    G.player.x = wk.x; G.player.y = wk.y;
+    G.mode = 'sail';
+    G.cam.x = G.sloop.x; G.cam.y = G.sloop.y; G.camLock = null;
+    Art.bakeSloop(0);
+    var m1 = randomMap();
+    if (m1) G.maps.push(m1);
+    var m2 = randomMap();
+    if (m2 && (!m1 || m2.spotId !== m1.spotId)) G.maps.push(m2);
+    G.state = 'play';
+    G.tally = null;
+    save();
+    addToast('ANCHOR AND SAIL, CAPTAIN!', 'gold');
+  }
+
+  /* ---------------- input ---------------- */
+  function bindInput() {
+    function setKey(code, v) {
+      keys[code] = v;
+    }
+    window.addEventListener('keydown', function (e) {
+      if (e.repeat) { if (['KeyM', 'Escape'].indexOf(e.code) >= 0) e.preventDefault(); return; }
+      setKey(e.code, true);
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].indexOf(e.code) >= 0) e.preventDefault();
+      if (e.code === 'KeyZ' || e.code === 'Space') { pressA(); }
+      else if (e.code === 'KeyX' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') { pressB(); }
+      else if (e.code === 'KeyM') { toggleMap(); }
+      else if (e.code === 'Escape') { closeOverlay(); }
+      else if (G.state === 'battle') {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') Battle.move('left');
+        else if (e.code === 'ArrowRight' || e.code === 'KeyD') Battle.move('right');
+        else if (e.code === 'ArrowUp' || e.code === 'KeyW') Battle.move('up');
+        else if (e.code === 'ArrowDown' || e.code === 'KeyS') Battle.move('down');
+      } else if (G.state === 'stage') {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') Stages.move('left');
+        else if (e.code === 'ArrowRight' || e.code === 'KeyD') Stages.move('right');
+      } else if (e.code === 'ArrowLeft' && (G.state === 'map')) { G.mapTab = Math.max(0, G.mapTab - 1); Chiptune.sfx('ui'); }
+      else if (e.code === 'ArrowRight' && (G.state === 'map')) { G.mapTab = Math.min(G.maps.length + 2, G.mapTab + 1); Chiptune.sfx('ui'); }
+    }, { passive: false });
+    window.addEventListener('keyup', function (e) {
+      setKey(e.code, false);
+      if (e.code === 'KeyX' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+        if (G.state === 'battle') Battle.pressBUp();
+        if (G.state === 'deck') G.deckHold = false;
+      }
+      if (G.state === 'stage') {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') Stages.release('left');
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') Stages.release('right');
+      }
+    });
+
+    /* d-pad */
+    Array.prototype.forEach.call(document.querySelectorAll('.dbtn'), function (btn) {
+      var dir = btn.getAttribute('data-dir');
+      function down(e) {
+        e.preventDefault(); dirs[dir] = true; btn.classList.add('on'); ensureAudio();
+        if (G.state === 'battle') Battle.move(dir);
+        else if (G.state === 'stage' && (dir === 'left' || dir === 'right')) Stages.move(dir);
+      }
+      function up(e) {
+        e.preventDefault(); dirs[dir] = false; btn.classList.remove('on');
+        if (G.state === 'stage' && (dir === 'left' || dir === 'right')) Stages.release(dir);
+      }
+      btn.addEventListener('pointerdown', down);
+      btn.addEventListener('pointerup', up);
+      btn.addEventListener('pointercancel', up);
+      btn.addEventListener('pointerleave', up);
+      btn.addEventListener('lostpointercapture', up);
+      btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    });
+    var ba = document.getElementById('btnA'), bb = document.getElementById('btnB');
+    ba.addEventListener('pointerdown', function (e) { e.preventDefault(); ba.classList.add('on'); ensureAudio(); pressA(); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { ba.addEventListener(ev, function () { ba.classList.remove('on'); }); });
+    bb.addEventListener('pointerdown', function (e) { e.preventDefault(); bb.classList.add('on'); ensureAudio(); pressB(); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { bb.addEventListener(ev, function () { bb.classList.remove('on'); }); });
+    document.getElementById('btnMap').addEventListener('click', function (e) { e.preventDefault(); ensureAudio(); toggleMap(); });
+    document.getElementById('btnMusic').addEventListener('click', function (e) {
+      e.preventDefault(); ensureAudio();
+      G.music = !G.music;
+      Chiptune.setMusic(G.music);
+      document.getElementById('musicLabel').textContent = G.music ? 'MUSIC' : 'MUTED';
+      save();
+    });
+    document.getElementById('btnSpy').addEventListener('click', function (e) {
+      e.preventDefault();
+      if (!G.upgrades.spy) { addToast('BUY A SPYGLASS AT THE SHIPWRIGHT', 'red'); return; }
+      G.spyView = !G.spyView;
+      Chiptune.sfx('ui');
+    });
+    document.getElementById('btnSpy').classList.add('hidden');
+
+    canvas.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      ensureAudio();
+      var r = canvas.getBoundingClientRect();
+      var vx = (e.clientX - r.left) / r.width * W;
+      var vy = (e.clientY - r.top) / r.height * H;
+      handleTap(vx, vy);
+    });
+    canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) save(); });
+  }
+
+  function ensureAudio() {
+    if (!audioReady) {
+      try { Chiptune.init(); Chiptune.unlock(); } catch (e) { }
+      audioReady = true;
+      if (G.music) Chiptune.setMusic(true);
+      document.getElementById('musicLabel').textContent = G.music ? 'MUSIC' : 'MUTED';
+    } else {
+      Chiptune.unlock();
+    }
+  }
+
+  function hotspotAt(list, vx, vy) {
+    for (var i = 0; i < list.length; i++) {
+      var h = list[i];
+      if (vx >= h.x && vx <= h.x + h.w && vy >= h.y && vy <= h.y + h.h) return h;
+    }
+    return null;
+  }
+
+  function handleTap(vx, vy) {
+    if (G.state === 'title') {
+      var ht = hotspotAt(G.hotspots, vx, vy);
+      if (!ht) return;
+      Chiptune.sfx('ui');
+      if (ht.act === 'new') newGame();
+      else if (ht.act === 'continue') { if (load()) { G.state = 'play'; addToast('WELCOME BACK, CAPTAIN', 'gold'); } else newGame(); }
+      return;
+    }
+    if (G.state === 'battle') { Battle.handleTap(vx, vy); return; }
+    if (G.state === 'stage') { Stages.handleTap(vx, vy); return; }
+    if (G.state === 'dialog') { advanceDialog(); return; }
+    var h = hotspotAt(G.hotspots, vx, vy);
+    if (!h) return;
+    switch (h.act) {
+      case 'close': closeOverlay(); break;
+      case 'voyage': case 'crew': G.state = h.act; Chiptune.sfx('ui'); break;
+      case 'tab': G.mapTab = h.index; Chiptune.sfx('ui'); break;
+      case 'cat': G.shopCat = h.index | 0; G.shopSel = 0; G.shopScroll = 0; Chiptune.sfx('ui'); break;
+      case 'scroll': {
+        var list = Cosmetics.byCat(Screens.CATS ? ['shipwright', 'clothier', 'equipment'][G.shopCat] : 'shipwright');
+        G.shopSel = clamp((G.shopSel | 0) + (h.index | 0), 0, list.length - 1);
+        Chiptune.sfx('ui');
+        break;
+      }
+      case 'buy': buyItem(h.id); break;
+      case 'equip': equipItem(h.id); break;
+      case 'tier': tavernTier(); break;
+      case 'kit': tavernKit(h.id); break;
+      case 'donate': donate(h.index); break;
+      case 'rest': tavernRest(); break;
+      case 'sign': signVoyage(); break;
+      case 'battle': openBattle(null); break;
+      case 'battle2': openBattle(h.owner); break;
+      case 'stage': openStage(); break;
+      case 'deck': openDeck(); break;
+      case 'mate': assignMate(); break;
+      case 'board':
+        if (Crew.boardAsMate(h.owner)) { addToast('ABOARD AS FIRST MATE', 'gold'); openDeck(); }
+        break;
+      case 'unboard': Crew.unboard(); addToast('BACK ON YOUR OWN DECK', 'teal'); break;
+      case 'barrel': if (Screens.deckBarrel(G)) { Chiptune.sfx('pickup'); addToast('SUPPLIES STOWED', 'gold'); } break;
+    }
+  }
+
+  function toggleMap() {
+    if (G.state === 'map') { G.state = 'play'; }
+    else if (G.state === 'play' || G.state === 'dialog' || G.state === 'shop' || G.state === 'tavern' || G.state === 'tally' || G.state === 'deck' || G.state === 'voyage' || G.state === 'crew') {
+      G.state = 'map'; G.dialog = null; G.tally = null; G.deckHold = false; Chiptune.sfx('map');
+    }
+  }
+  function closeOverlay() {
+    if (G.state === 'battle') { return; }
+    if (G.state === 'stage') { Stages.abandon(); return; }
+    if (G.state === 'map' || G.state === 'shop' || G.state === 'tavern' || G.state === 'tally'
+      || G.state === 'deck' || G.state === 'voyage' || G.state === 'crew') {
+      G.state = 'play'; G.tally = null; G.deckHold = false; Chiptune.sfx('ui');
+    } else if (G.state === 'dialog') { G.dialog = null; G.state = 'play'; }
+  }
+
+  function pressA() {
+    ensureAudio();
+    if (G.state === 'title') { newGame(); Chiptune.sfx('ui'); return; }
+    if (G.state === 'battle') { Battle.pressA(); return; }
+    if (G.state === 'stage') { Stages.pressA(); return; }
+    if (G.state === 'tally') { G.state = 'play'; G.tally = null; Chiptune.sfx('ui'); return; }
+    if (G.state === 'tavern') { tavernRest(); return; }
+    if (G.state === 'deck') {
+      if (Screens.deckBarrel(G)) { Chiptune.sfx('pickup'); addToast('SUPPLIES STOWED', 'gold'); }
+      return;
+    }
+    if (G.state === 'voyage' || G.state === 'crew') { closeOverlay(); return; }
+    if (G.state === 'dialog') { advanceDialog(); return; }
+    if (G.state === 'map') {
+      var sos = Crew.sosList();
+      if (sos.length && (G.mapTab === G.maps.length + 1 || G.mapTab === G.maps.length + 2)) {
+        openBattle(sos[0].mine ? null : sos[0].owner);
+        return;
+      }
+      closeOverlay(); return;
+    }
+    if (G.state === 'shop') { closeOverlay(); return; }
+    if (G.state !== 'play') return;
+    var myVoyage = Crew.voyage();
+    if (myVoyage && myVoyage.status === 'under_attack') { openBattle(null); return; }
+    doAction();
+  }
+  function pressB() {
+    ensureAudio();
+    if (G.state === 'battle') { Battle.pressB(); return; }
+    if (G.state === 'stage') { Stages.pressB(); return; }
+    if (G.state === 'deck') { G.deckHold = true; return; }
+    if (G.state === 'map' || G.state === 'shop' || G.state === 'tavern' || G.state === 'tally' || G.state === 'voyage' || G.state === 'crew') { closeOverlay(); return; }
+    if (G.state === 'dialog') { advanceDialog(); return; }
+    if (G.state === 'title') return;
+    if (G.state !== 'play') return;
+    if (G.mode === 'sail') {
+      /* sails: stopped -> half -> full -> stopped */
+      G.sloop.sail = (G.sloop.sail + 1) % 3;
+      G.sloop.anchored = false;
+      Chiptune.sfx('sail');
+      addToast(['SAILS FURLED', 'HALF SAIL', 'FULL SAIL'][G.sloop.sail], 'teal');
+    } else {
+      G.player.sprint = !G.player.sprint;
+      Chiptune.sfx('ui');
+      addToast(G.player.sprint ? 'SPRINT ON' : 'SPRINT OFF', 'teal');
+    }
+  }
+
+  function advanceDialog() {
+    var d = G.dialog;
+    if (!d) { G.state = 'play'; return; }
+    var full = d.lines[d.idx] || '';
+    if (d.chars < full.length) { d.chars = full.length; Chiptune.sfx('ui'); return; }
+    d.idx++;
+    d.chars = 0;
+    if (d.idx >= d.lines.length) {
+      G.dialog = null;
+      G.state = 'play';
+      G.pendingSell = null;
+    } else Chiptune.sfx('talk');
+  }
+
+  /* ---------------- interactions ---------------- */
+  function currentIsland() {
+    var px = G.mode === 'foot' ? G.player.x : G.sloop.x;
+    var py = G.mode === 'foot' ? G.player.y : G.sloop.y;
+    return World.islandAt(px, py);
+  }
+
+  function activeMap() {
+    /* position based: the X itself is what matters, so a dig never soft-locks
+       because the pirate stands on a neighbour tile */
+    var reach = G.upgrades.shovel ? 40 : 30;
+    var best = null, bd = 1e9;
+    for (var i = 0; i < G.maps.length; i++) {
+      var m = G.maps[i];
+      if (m.dug) continue;
+      var d = dist(G.player.x, G.player.y, m.x, m.y);
+      if (d < reach && d < bd) { bd = d; best = m; }
+    }
+    return best;
+  }
+
+  function nearInteract(kinds) {
+    var best = null, bd = 1e9;
+    for (var i = 0; i < World.interacts.length; i++) {
+      var it = World.interacts[i];
+      if (kinds.indexOf(it.kind) < 0) continue;
+      var d = dist(G.player.x, G.player.y, it.x, it.y);
+      if (d < it.r && d < bd) { bd = d; best = it; }
+    }
+    return best;
+  }
+
+  function actionLabel(ctx) {
+    if (ctx.type === 'shop') return '[A] OPEN SHIPWRIGHT SHOP';
+    if (ctx.type === 'bottle') return '[A] READ BOTTLE';
+    if (ctx.type === 'gift') return '[A] TAKE TREASURE MAP';
+    if (ctx.type === 'vault') return '[A] OPEN THE FORT VAULT';
+    if (ctx.type === 'rest') return '[A] ENTER THE GLORIOUS SEA DOG';
+    if (ctx.type === 'voyage') return '[A] VOYAGE TABLE';
+    return '[A] TALK TO ' + (ctx.it.name || 'PIRATE');
+  }
+
+  function getAction() {
+    if (G.mode === 'foot') {
+      var sell = nearInteract(['sell']);
+      if (G.carry && sell) return { type: 'sell', it: sell, label: '[A] SELL ' + chestName(G.carry) + ' +' + chestGold(G.carry) + 'G' };
+      var shore = dist(G.player.x, G.player.y, G.sloop.x, G.sloop.y) < 92;
+      if (G.carry && shore) return { type: 'load', label: '[A] LOAD CHEST ON DECK' };
+      if (G.groundChest && dist(G.player.x, G.player.y, G.groundChest.x, G.groundChest.y) < 40)
+        return { type: 'take', label: '[A] TAKE ' + chestName(G.groundChest) };
+      /* the X wins over the sloop and over bottles, so a dig can never be blocked */
+      var dm = G.carry ? null : activeMap();
+      if (dm) return { type: 'dig', map: dm, label: '[A] DIG FOR TREASURE' };
+      /* the closest thing wins: a bottle beside the shop must not block it */
+      var ctx = null, cd = 1e9;
+      function pick(it, type) {
+        if (!it) return;
+        var d = dist(G.player.x, G.player.y, it.x, it.y);
+        if (d < cd) { cd = d; ctx = { type: type, it: it }; }
+      }
+      pick(nearInteract(['shop']), 'shop');
+      pick(nearInteract(['voyage']), 'voyage');
+      pick(nearInteract(['bottle']), 'bottle');
+      pick(nearInteract(['vault']), 'vault');
+      pick(nearInteract(['rest']), 'rest');
+      if (!G.carry) {
+        var gift = nearInteract(['mapgift']);
+        if (gift && !G.gifts[gift.island]) pick(gift, 'gift');
+        pick(nearInteract(['talk']), 'talk');
+      }
+      var sloopD = dist(G.player.x, G.player.y, G.sloop.x, G.sloop.y);
+      if (ctx && (!shore || cd < sloopD)) return { type: ctx.type, it: ctx.it, label: actionLabel(ctx) };
+      if (shore) {
+        if (G.sloop.chests.length) return { type: 'unload', label: '[A] TAKE CHEST FROM DECK' };
+        return { type: 'board', label: '[A] BOARD SLOOP' };
+      }
+      if (ctx) return { type: ctx.type, it: ctx.it, label: actionLabel(ctx) };
+    } else {
+      var sh = World.nearestLand(G.sloop.x, G.sloop.y, 150) || World.nearestShore(G.sloop.x, G.sloop.y, 155);
+      if (sh) return { type: 'disembark', shore: sh, label: '[A] DROP ANCHOR & DISEMBARK' };
+    }
+    return null;
+  }
+
+  function doAction() {
+    var act = getAction();
+    if (!act) { Chiptune.sfx('error'); return; }
+    switch (act.type) {
+      case 'disembark': {
+        var sp = World.findWalkable(act.shore.x, act.shore.y, 80);
+        G.player.x = sp.x; G.player.y = sp.y;
+        G.sloop.sail = 0; G.sloop.speed = 0;
+        G.mode = 'foot';
+        Chiptune.sfx('anchor');
+        addToast('ANCHOR DROPPED', 'teal');
+        G.cam.x = G.player.x; G.cam.y = G.player.y;
+        save();
+        break;
+      }
+      case 'board':
+        G.mode = 'sail';
+        G.sloop.sail = 0;
+        Chiptune.sfx('sail');
+        addToast('ON DECK - PRESS B TO SET SAIL', 'teal');
+        save();
+        break;
+      case 'unload': {
+        var carried = G.sloop.chests.pop();
+        if (carried) {
+          G.carry = { tier: carried.tier, ashen: !!carried.ashen };
+          Chiptune.sfx('pickup');
+          addToast('CARRYING ' + chestName(G.carry), 'gold');
+          save();
+        }
+        break;
+      }
+      case 'take':
+        G.carry = { tier: G.groundChest.tier, ashen: !!G.groundChest.ashen };
+        G.groundChest = null;
+        Chiptune.sfx('pickup');
+        addToast('CARRYING ' + chestName(G.carry), 'gold');
+        save();
+        break;
+      case 'load':
+        G.sloop.chests.push({ tier: G.carry.tier, ashen: !!G.carry.ashen });
+        Chiptune.sfx('chest');
+        addToast('CHEST STOWED ON DECK', 'gold');
+        G.carry = null;
+        save();
+        break;
+      case 'sell':
+        sellChest();
+        break;
+      case 'dig':
+        digAt(act.map);
+        break;
+      case 'bottle':
+        readBottle(act.it);
+        break;
+      case 'gift': {
+        G.gifts[act.it.island] = true;
+        var hunter = act.it.name === "HUNTER'S CALL";
+        var gm = newMap(randomOtherIsland(act.it.island), randomTier());
+        if (gm) giveMap(gm);
+        if (hunter) say("HUNTER'S CALL", 'hunter', ['THE SEA GIVES UP ITS SECRETS TO THOSE WHO LOOK.', 'A NOTE FROM A FLOATING BARREL NAMES ' + (gm ? gm.label : 'A SPOT') + ' ON ' + (gm ? gm.islandName : 'THE ISLES') + '.', 'DIG IT UP AND SELL IT WHERE YOU LIKE.']);
+        else say('GOLD HOARDER', 'hoarder', ['TAKE THIS CHART, PIRATE.', '"X" MARKS THE SPOT ON ' + (gm ? gm.islandName + ', ' + gm.label : 'THE ISLES') + '.', 'DIG DEEP AND BRING THE GOLD BACK HERE.']);
+        save();
+        break;
+      }
+      case 'vault': {
+        var vid = act.it.island;
+        if (G.vaults[vid]) {
+          say('FORT VAULT', null, ['THE VAULT IS BARE NOW.', 'THE SKELETONS TOOK EVERYTHING BUT THE DUST.']);
+          break;
+        }
+        G.vaults[vid] = true;
+        var fm = newMap(vid, 3);
+        if (fm) giveMap(fm);
+        Chiptune.sfx('clunk');
+        say('FORT VAULT', null, ['THE OLD DOOR GROANS OPEN.', 'A CHARTER IS INSIDE FOR ' + (fm ? fm.label : 'THIS FORT') + '.', 'DIG IT UP BEFORE THE SKELETONS COME BACK.']);
+        save();
+        break;
+      }
+      case 'rest':
+        G.state = 'tavern';
+        Chiptune.sfx('ui');
+        break;
+      case 'voyage':
+        G.state = 'map';
+        G.mapTab = G.maps.length + 1;
+        Chiptune.sfx('map');
+        break;
+      case 'shop':
+        G.state = 'shop'; G.shopIndex = 0; Chiptune.sfx('ui');
+        break;
+      case 'talk':
+        talkTo(act.it);
+        break;
+    }
+  }
+
+  function randomOtherIsland(exclude) {
+    var list = World.islands.filter(function (i) { return !i.decor && i.id !== exclude && (i.treasure || []).length; });
+    var pick = list[Math.floor(Math.random() * list.length)];
+    return pick ? pick.id : 'crook';
+  }
+
+  function digAt(map) {
+    if (G.digCooldown > 0) return;
+    G.digCooldown = 0.42;
+    G.digAnim = 0.38;
+    var need = G.upgrades.shovel ? 2 : 4;
+    map.strikes++;
+    var px = G.player.x + (Math.random() * 20 - 10);
+    var py = G.player.y + 2;
+    for (var i = 0; i < 9; i++) {
+      spawnParticle(px + (Math.random() * 12 - 6), py, (Math.random() * 60 - 30), -30 - Math.random() * 60, '#e09f3e', 2, 0.5, 220);
+    }
+    if (G.mode === 'foot') G.player.anim = 3;
+    if (map.strikes >= need) {
+      Chiptune.sfx('clunk');
+      setTimeout(function () { Chiptune.sfx('chest'); }, 160);
+      var isle = World.islandById(map.island);
+      G.groundChest = { x: map.x, y: map.y, tier: map.tier, ashen: !!(isle && isle.region === 'roar') };
+      map.dug = true;
+      G.digStrikes = 0;
+      addToast('TREASURE FOUND!', 'gold');
+      for (var k = 0; k < 18; k++) {
+        spawnParticle(map.x + (Math.random() * 16 - 8), map.y, (Math.random() * 80 - 40), -40 - Math.random() * 90, Math.random() > 0.5 ? '#caf0f8' : '#ffd166', 2, 0.7, 240);
+      }
+      save();
+    } else {
+      if (map.strikes === need - 1) setTimeout(function () { Chiptune.sfx('clunk'); }, 120);
+      Chiptune.sfx('dig');
+    }
+  }
+
+  function readBottle(it) {
+    if (G.usedBottles[it.id]) return;
+    G.usedBottles[it.id] = true;
+    World.props.forEach(function (p) { if (Math.abs(p.x - it.x) < 3 && Math.abs(p.y - it.y) < 3) p.hidden = true; });
+    var m = newMap(randomOtherIsland(it.island), randomTier());
+    if (m) G.maps.push(m);
+    say('SODDEN NOTE', null, ['THE INK RUNS BUT THE X IS CLEAR.', '"X" MARKS ' + (m ? m.islandName + ' AT ' + m.label : 'A HIDDEN SPOT') + '.', 'A NEW MAP IS IN YOUR SATCHEL.']);
+    Chiptune.sfx('map');
+    save();
+  }
+
+  function talkTo(it) {
+    if (it.npc === 'hoarder') {
+      say('GOLD HOARDER', 'hoarder', ['GOLD, GOLD, GLORIOUS GOLD!', 'BRING ME CHESTS FROM THE ISLES AND I MAKE YOU RICH.', 'WITH ' + G.gold + ' GOLD IN YOUR POCKET, YOU ARE ' + (UI.rankFor(G.rep).rank.name) + '.']);
+    } else if (it.npc === 'shipwright') {
+      say('SHIPWRIGHT', 'shipwright', ['THE SEA BITES HARD OUT HERE. BUY A STRONGER HULL.', 'MY SAILS CATCH THE WIND LIKE A GULL.', 'TAP AN ITEM AND I FIT IT BEFORE YOU BLINK.']);
+    } else if (it.npc === 'hunter') {
+      say("HUNTER'S CALL", 'hunter', ['FRESH FISH AND OLD RUM, THAT IS WHAT WE SELL.', 'SAILORS DROP NOTES IN BOTTLES ALL OVER THE SEA.', 'TAKE ONE. IT COSTS YOU NOTHING BUT A DIG.']);
+    } else if (it.npc === 'seadog') {
+      say('SEA DOG KEEPER', 'seadog', ['YOU FOUND THE OLD ARENA ISLAND.', 'THE GLORIOUS SEA DOG STILL POURS FOR ANY CAPTAIN.', 'REST HERE AND I MARK YOUR VOYAGE IN THE LOG.']);
+    } else if (it.region === 'roar') {
+      say('TAVERN KEEPER', 'tavern', ['MORROW\'S PEAK IS THE LAST WARM FIRE IN THE ROAR.', 'ASH FALLS LIKE SNOW AND THE LAVA NEVER SLEEPS.', 'SAIL SOUTH OF THE FORT IF YOU VALUE YOUR HULL.']);
+    } else if (it.region === 'wilds') {
+      say('TAVERN KEEPER', 'tavern', ['THE WILDS ARE GREEN AND FULL OF TEETH.', 'KRAKEN\'S FALL IS A GOOD PLACE TO LOSE A SHIP.', 'KEEP A MAP IN YOUR POCKET AND A SHOVEL IN YOUR HAND.']);
+    } else if (it.region === 'shore') {
+      say('TAVERN KEEPER', 'tavern', ['THE SHORES OF PLENTY ARE KIND TO NEW CREWS.', 'SANCTUARY OUTPOST HAS THE BEST GROG IN THE NORTH.', 'SAIL WEST AND YOU WILL FIND A HUNDRED SMALL ISLES.']);
+    } else {
+      say('TAVERN KEEPER', 'tavern', ['THE DROWNED RAT POURS THE BEST GROG IN THE ISLES.', 'THEY SAY DEVIL\'S RIDGE GLOWS AT NIGHT.', 'AND THIEVES\' HAVEN HAS TWO MOUTHS. BOTH BITE.']);
+    }
+  }
+
+  /* ---------- dual economy: turn-in split + GBA tally ---------- */
+  function sellChest() {
+    var tier = G.carry.tier, ashen = !!G.carry.ashen;
+    var base = chestGold(G.carry);
+    var out = Crew.turnIn(base, tier, REP[tier]);
+    G.rep += out.rep;
+    G.carry = null;
+    G.gold = Crew.personal();
+    G.hoard = Crew.hoard();
+    G.tally = {
+      base: out.base, total: out.total, personal: out.personal, hoard: out.hoard,
+      rep: out.rep, coOpPct: out.coOpPct, ashen: ashen, tier: tier,
+      mateBonus: out.mateBonus, mateName: out.mateName
+    };
+    G.state = 'tally';
+    Chiptune.sfx('sell');
+    setTimeout(function () { Chiptune.sfx('coin'); }, 260);
+    addToast('+' + out.personal + ' PERSONAL   +' + out.hoard + ' HOARD', 'gold');
+    Crew.logLine('TURNED IN ' + (ashen ? 'ASHEN ' : '') + TIER_NAME[tier] + ' CHEST: +' + out.personal + 'g PERSONAL, +' + out.hoard + 'g HOARD.');
+    save();
+  }
+
+  function buyItem(id) {
+    var res = Cosmetics.buy(id);
+    if (res.ok) { Chiptune.sfx('buy'); addToast(res.msg, 'gold'); }
+    else { Chiptune.sfx('error'); addToast(res.msg, 'grey'); }
+    G.gold = Crew.personal();
+  }
+  function equipItem(id) {
+    var it = Cosmetics.find(id);
+    if (Cosmetics.equip(id)) {
+      Chiptune.sfx('ui');
+      addToast((it ? it.name : 'ITEM') + ' WORN', 'gold');
+    } else { Chiptune.sfx('error'); addToast('NOT OWNED', 'grey'); }
+  }
+
+  /* ---------- crew hoard, voyage table, deck ---------- */
+  function tavernRest() {
+    G.home = true;
+    G.state = 'play';
+    if (!G.purse) {
+      G.purse = true;
+      Crew.addPersonal(300);
+      addToast('+300 GOLD - OLD ARENA PURSE', 'gold');
+    }
+    save();
+    Chiptune.sfx('sell');
+    addToast('HIDEOUT SET - VOYAGE SAVED', 'gold');
+  }
+  function tavernTier() {
+    var r = Crew.unlockNextTier();
+    if (r.ok) Chiptune.sfx('buy'); else Chiptune.sfx('error');
+    addToast(r.msg, r.ok ? 'gold' : 'grey');
+  }
+  function tavernKit(id) {
+    var r = Crew.buyKit(id);
+    if (r.ok) Chiptune.sfx('buy'); else Chiptune.sfx('error');
+    addToast(r.msg, r.ok ? 'gold' : 'grey');
+  }
+  function donate(n) {
+    n = n | 0;
+    if (Crew.personal() < n) { Chiptune.sfx('error'); addToast('NOT ENOUGH PERSONAL GOLD', 'red'); return; }
+    Crew.spendPersonal(n);
+    Crew.addHoard(n);
+    Crew.logLine('DONATED ' + n + 'g TO THE CREW HOARD.');
+    Chiptune.sfx('coin');
+    addToast('+' + n + ' TO THE CREW HOARD', 'gold');
+    G.gold = Crew.personal();
+    G.hoard = Crew.hoard();
+  }
+
+  function signVoyage() {
+    var isle = currentIsland() || World.islandById(World.spawn.island) || null;
+    var v = Crew.startVoyage(isle ? isle.id : 'plunder', ['hoarders', 'souls', 'merchant'][G.maps.length % 3]);
+    if (!v) { Chiptune.sfx('error'); return; }
+    G.mapTab = G.maps.length + 1;
+    Chiptune.sfx('sail');
+    addToast('VOYAGE SIGNED: ' + v.toName, 'gold');
+  }
+  function assignMate() {
+    var friends = Crew.friends();
+    var v = Crew.voyage();
+    if (!v) { Chiptune.sfx('error'); return; }
+    var pick = null;
+    for (var i = 0; i < friends.length; i++) {
+      var contains = v.firstMate && v.firstMate.id === friends[i].id;
+      if (!contains) { pick = friends[i]; break; }
+    }
+    if (!pick) { Chiptune.sfx('error'); return; }
+    Crew.offerMate(pick.id);
+    Chiptune.sfx('map');
+    addToast(pick.name + ' JOINS AS FIRST MATE', 'gold');
+  }
+  function openDeck() {
+    if (window.Crew) Crew.tickVoyage();
+    G.state = 'deck';
+    G.deckConcertina = 0;
+    G.deckHold = false;
+    Chiptune.sfx('ui');
+  }
+  function openBattle(ownerId) {
+    var v = ownerId ? (Crew.friendById(ownerId) || {}).voyage : Crew.voyage();
+    if (!v) return;
+    if (!v.boss) {
+      if (v.status !== 'under_attack') { Chiptune.sfx('error'); addToast('NO CREW SOS', 'grey'); return; }
+      Crew.beginBattle(v);
+    }
+    if (Battle.open(v.id)) { G.state = 'battle'; Chiptune.sfx('sail'); }
+  }
+  function openStage() {
+    var v = Crew.voyage();
+    if (!v || v.status !== 'landfall') { Chiptune.sfx('error'); addToast('NO LANDFALL TO PLAY YET', 'red'); return; }
+    if (v.stageDone) { Chiptune.sfx('error'); addToast('THIS STAGE IS ALREADY CLEARED', 'grey'); return; }
+    G.stageWas = false;
+    G.state = 'stage';
+    Stages.open(v.faction);
+    Chiptune.sfx('sail');
+  }
+  function syncVoyage() {
+    var v = Crew.voyage();
+    if (!v) return;
+    if (v.status === 'landfall' && v.cargo && v.cargo.length && !v.stowed) {
+      v.stowed = true;
+      var n = v.cargo.length;
+      v.cargo.forEach(function (c) { G.sloop.chests.push({ tier: c.tier, ashen: !!c.ashen }); });
+      v.cargo = [];
+      addToast(n + ' CARGO ON THE DECK', 'gold');
+      Crew.save();
+      save();
+    }
+  }
+  function updateDeck(dt) {
+    if (!G.deckHold) { G.deckConcertina = 0; return; }
+    var b = Crew.boarding();
+    var v = b ? (Crew.friendById(b.owner) || {}).voyage : null;
+    if (!v || v.status !== 'sailing') { G.deckConcertina = 0; return; }
+    G.deckConcertina += dt;
+    G.noteT = (G.noteT || 0) + dt;
+    if (G.noteT > 0.42) { G.noteT = 0; Chiptune.sfx('talk'); }
+    if (G.deckConcertina > 1.2 && Crew.applyTailwind(v.id)) {
+      addToast('CONCERTINA TAILWIND  15% OFF THEIR RUN', 'gold');
+      Chiptune.sfx('sell');
+    }
+  }
+  function stageComplete(res) {
+    var v = Crew.voyage();
+    if (v) {
+      v.stageDone = !!res.stageDone;
+      Crew.save();
+    }
+    var n = 0;
+    (res.chests || []).forEach(function (c) {
+      G.sloop.chests.push({ tier: c.tier | 0, ashen: !!c.ashen });
+      n++;
+    });
+    if (n) {
+      addToast('+' + n + ' CARGO STOWED ON DECK', 'gold');
+      Chiptune.sfx('chest');
+    }
+    if (res.bonusChests) addToast('FIRST MATE BONUS: +' + res.bonusChests + ' CARGO', 'gold');
+    save();
+  }
+
+  function buy(index) { buyItem(index); }
+
+  /* ---------------- particles ---------------- */
+  var particles = [];
+  function spawnParticle(x, y, vx, vy, color, size, life, grav) {
+    if (particles.length > 260) particles.shift();
+    particles.push({ x: x, y: y, vx: vx || 0, vy: vy || 0, color: color, size: size || 2, life: life || 0.5, max: life || 0.5, grav: grav === undefined ? 200 : grav });
+  }
+
+  /* ---------------- update ---------------- */
+  function update(dt) {
+    G.time += dt;
+    G.gold = window.Crew ? Crew.personal() : G.gold;
+    G.hoard = window.Crew ? Crew.hoard() : (G.hoard || 0);
+    G.sosBlink += dt;
+    G.voyageTick += dt;
+    if (G.voyageTick > 0.5) {
+      G.voyageTick = 0;
+      if (window.Crew) { Crew.tickVoyage(); syncVoyage(); }
+    }
+    G.digCooldown = Math.max(0, G.digCooldown - dt);
+    G.digAnim = Math.max(0, G.digAnim - dt);
+    G.shake = Math.max(0, G.shake - dt * 40);
+    G.toasts.forEach(function (t) { t.age += dt; });
+    G.toasts = G.toasts.filter(function (t) { return t.age < 2.8; });
+
+    if (G.dialog) {
+      var full = G.dialog.lines[G.dialog.idx] || '';
+      if (G.dialog.chars < full.length) {
+        var before = Math.floor(G.dialog.chars);
+        G.dialog.chars = Math.min(full.length, G.dialog.chars + dt * 46);
+        if (Math.floor(G.dialog.chars) > before && before % 2 === 0) Chiptune.sfx('talk');
+      }
+    }
+
+    for (var i = particles.length - 1; i >= 0; i--) {
+      var p = particles[i];
+      p.life -= dt;
+      if (p.life <= 0) { particles.splice(i, 1); continue; }
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.grav * dt;
+      if (p.grav > 0) p.vx *= 0.96;
+    }
+
+    if (G.state === 'battle') {
+      Battle.update(dt);
+      if (Battle.done) {
+        Battle.close();
+        G.state = 'play';
+        Crew.tickVoyage();
+        addToast('BACK ON DECK', 'teal');
+      }
+      return;
+    }
+    if (G.state === 'stage') {
+      Stages.update(dt);
+      if (Stages.isOpen()) G.stageWas = true;
+      if (G.stageWas && Stages.phase() === 'idle') { G.stageWas = false; G.state = 'play'; }
+      return;
+    }
+    if (G.state === 'deck') { updateDeck(dt); return; }
+    if (G.state !== 'play') {
+      return;
+    }
+
+    var up = keys['KeyW'] || keys['ArrowUp'] || dirs.up;
+    var down = keys['KeyS'] || keys['ArrowDown'] || dirs.down;
+    var left = keys['KeyA'] || keys['ArrowLeft'] || dirs.left;
+    var right = keys['KeyD'] || keys['ArrowRight'] || dirs.right;
+
+    if (G.mode === 'foot') updateFoot(dt, up, down, left, right);
+    else updateSail(dt, up, down, left, right);
+
+    /* target island label + regional sea */
+    var is = currentIsland();
+    G.currentIsland = is;
+    G.sloopRegion = World.regionAt(G.sloop.x, G.sloop.y);
+    G.region = is ? (is.region || 'ancient') : G.sloopRegion;
+    G.targetName = is ? is.name + '  ' + is.label : (G.mode === 'sail' ? nearestIslandName() : '');
+    G.sloopLabel = World.label(G.sloop.x, G.sloop.y);
+    G.prompt = '';
+    var act = getAction();
+    if (act) G.prompt = act.label;
+
+    /* map found flag */
+    G.maps.forEach(function (m) {
+      if (!m.found && m.island === (is && is.id) && dist(G.player.x, G.player.y, m.x, m.y) < 70) {
+        m.found = true;
+        addToast('YOU ARE CLOSE TO AN X', 'red');
+      }
+    });
+
+    /* regional atmosphere eases in over ~2.5 s as the sea changes */
+    var awx = G.mode === 'foot' ? G.player.x : G.sloop.x;
+    var awy = G.mode === 'foot' ? G.player.y : G.sloop.y;
+    var targetW = World.regionWeights(awx, awy);
+    var ak = Math.min(1, 1 - Math.exp(-dt / 0.9));
+    for (var wi = 0; wi < 4; wi++) G.atmoW[wi] += (targetW[wi] - G.atmoW[wi]) * ak;
+    G.burnCd = Math.max(0, G.burnCd - dt);
+    G.geyserCd = Math.max(0, G.geyserCd - dt);
+    G.burnFlash = Math.max(0, G.burnFlash - dt * 2.4);
+    updateWeather(dt);
+
+    /* camera */
+    var tx = G.mode === 'foot' ? G.player.x : G.sloop.x;
+    var ty = G.mode === 'foot' ? G.player.y : G.sloop.y;
+    var z = camZoom();
+    var halfW = W / 2 / z, halfH = H / 2 / z;
+    tx = clamp(tx, halfW, World.SIZE - halfW);
+    ty = clamp(ty, halfH, World.SIZE - halfH);
+    G.cam.x = lerp(G.cam.x, tx, Math.min(1, dt * 6));
+    G.cam.y = lerp(G.cam.y, ty, Math.min(1, dt * 6));
+    if (G.camLock) { G.cam.x = G.camLock.x; G.cam.y = G.camLock.y; }
+
+    /* autosave */
+    G.saveTimer += dt;
+    if (G.saveTimer > 8) { G.saveTimer = 0; save(); }
+  }
+
+  function nearestIslandName() {
+    /* a pier means the island is right there, even if a small cay is closer */
+    var dockIsle = null, dockD = 1e9;
+    World.islands.forEach(function (is) {
+      if (is.decor) return;
+      (is.docks || []).forEach(function (dk) {
+        var d = dist(G.sloop.x, G.sloop.y, dk.x + dk.w / 2, dk.y + dk.h / 2);
+        if (d < dockD) { dockD = d; dockIsle = is; }
+      });
+    });
+    if (dockIsle && dockD < 340) return 'NEAR ' + dockIsle.name;
+    var best = null, bd = 1e9;
+    World.islands.forEach(function (is) {
+      if (is.decor) return;
+      var d = dist(G.sloop.x, G.sloop.y, is.parts[0].x, is.parts[0].y);
+      if (d < bd) { bd = d; best = is; }
+    });
+    if (best && bd < 400) return 'NEAR ' + best.name;
+    return 'OPEN SEA  ' + World.label(G.sloop.x, G.sloop.y);
+  }
+
+  function camZoom() {
+    if (G.mode === 'sail' && G.spyView) return 0.5;
+    return 1;
+  }
+
+  function updateFoot(dt, up, down, left, right) {
+    var p = G.player;
+    var vx = (right ? 1 : 0) - (left ? 1 : 0);
+    var vy = (down ? 1 : 0) - (up ? 1 : 0);
+    var speed = (G.carry ? 58 : 88) * (p.sprint ? 1.32 : 1);
+    var moving = false;
+    if (vx || vy) {
+      var len = Math.hypot(vx, vy);
+      vx /= len; vy /= len;
+      var nx = p.x + vx * speed * dt;
+      var ny = p.y + vy * speed * dt;
+      if (!blockedFoot(nx, p.y)) p.x = nx; else if (vx) { /* bump */ }
+      if (!blockedFoot(p.x, ny)) p.y = ny;
+      moving = true;
+      if (Math.abs(vx) > Math.abs(vy)) p.dir = vx > 0 ? 'right' : 'left';
+      else p.dir = vy > 0 ? 'down' : 'up';
+      p.anim += dt * (p.sprint ? 11 : 8);
+      p.frame = Math.floor(p.anim) % 4;
+      G.stepAcc += speed * dt;
+      var stepLen = p.sprint ? 30 : 26;
+      if (G.stepAcc > stepLen) {
+        G.stepAcc = 0;
+        var s = World.surf(p.x, p.y);
+        if (s === 'water') Chiptune.sfx('splash');
+        else if (s === 'sand') Chiptune.sfx('step_sand');
+        else if (s === 'grass') Chiptune.sfx('step_grass');
+        else if (s === 'stone') Chiptune.sfx('step_stone');
+        else Chiptune.sfx('step_wood');
+      }
+    } else {
+      p.frame = 0;
+      p.anim = 0;
+    }
+    p.walking = moving;
+    /* small world edge clamp */
+    p.x = clamp(p.x, 8, World.SIZE - 8);
+    p.y = clamp(p.y, 8, World.SIZE - 8);
+
+    /* hazard: lava scorches and throws the pirate back */
+    if (World.at(p.x, p.y) === World.T.LAVA) burnPirate();
+    else G.lastSafe = { x: p.x, y: p.y };
+    /* hazard: steam geysers erupt on a slow cycle */
+    if (G.geyserCd <= 0) {
+      var gs = World.geysers;
+      for (var gi = 0; gi < gs.length; gi++) {
+        var gg = gs[gi];
+        if (dist(p.x, p.y, gg.x, gg.y) > 46) continue;
+        var phase = (G.time * 0.9 + gg.seed * 0.13) % 5;
+        if (phase > 0.55) continue;
+        G.geyserCd = 1.3; G.shake = 5;
+        Chiptune.sfx('geyser');
+        var ang = Math.atan2(p.y - gg.y, p.x - gg.x) || -Math.PI / 2;
+        p.x = clamp(p.x + Math.cos(ang) * 28, 8, World.SIZE - 8);
+        p.y = clamp(p.y + Math.sin(ang) * 28 - 4, 8, World.SIZE - 8);
+        for (var sp = 0; sp < 16; sp++) {
+          spawnParticle(gg.x + (Math.random() * 16 - 8), gg.y - 6, (Math.random() * 50 - 25), -30 - Math.random() * 70,
+            sp % 3 ? '#c2ccd1' : '#f1f3f5', 2, 0.8, -50);
+        }
+        addToast('GEYSER BLAST!', 'red');
+        break;
+      }
+    }
+  }
+
+  function burnPirate() {
+    if (G.burnCd > 0) return;
+    G.burnCd = 1.5; G.shake = 6; G.burnFlash = 0.9;
+    Chiptune.sfx('burn');
+    for (var i = 0; i < 14; i++) {
+      spawnParticle(G.player.x + (Math.random() * 16 - 8), G.player.y + (Math.random() * 10 - 5),
+        (Math.random() * 40 - 20), -20 - Math.random() * 50,
+        i % 3 ? '#e85d04' : '#ffba08', 2, 0.7, -60);
+    }
+    var lost = Math.min(10, G.gold);
+    if (lost > 0) G.gold -= lost;
+    var safe = G.lastSafe;
+    if (safe) { G.player.x = safe.x; G.player.y = safe.y; }
+    else G.player.y = Math.max(10, G.player.y - 18);
+    addToast(lost ? 'LAVA SCORCHED YOU  -' + lost + ' GOLD' : 'LAVA SCORCHED YOU', 'red');
+    save();
+  }
+
+  /* ---------------- weather ---------------- */
+  function weatherAdd(type, x, y, vx, vy, life, size) {
+    if (G.weather.length > 280) G.weather.shift();
+    G.weather.push({ type: type, x: x, y: y, vx: vx, vy: vy, life: life, max: life, size: size || 1 });
+  }
+  function updateWeather(dt) {
+    var w = G.atmoW;
+    function chance(wt, rate) { return Math.random() < wt * rate * dt; }
+    /* Shores: gulls overhead and sea spray */
+    if (chance(w[0], 0.5)) weatherAdd('gull', W + 12, 26 + Math.random() * 110, -24 - Math.random() * 14, 0, 24, 2);
+    if (chance(w[0], 4)) weatherAdd('spray', Math.random() * W, 150 + Math.random() * 165, 0, 0, 0.5 + Math.random() * 0.4, 1);
+    /* Ancient Isles: golden pollen and leaf motes */
+    if (chance(w[1], 10)) weatherAdd('pollen', Math.random() * W, Math.random() * H, 4 + Math.random() * 8, -3 + Math.random() * 6, 4 + Math.random() * 3, 1);
+    if (chance(w[1], 2)) weatherAdd('leaf', Math.random() * W, Math.random() * H, 12 + Math.random() * 8, 5 + Math.random() * 6, 5, 2);
+    /* Wilds: drizzle, wind mist and rarer heavy gusts */
+    if (chance(w[2], 55)) weatherAdd('rain', Math.random() * (W + 120), -8, -70 - Math.random() * 40, 260 + Math.random() * 80, 1.5, 4);
+    if (chance(w[2], 5)) weatherAdd('mist', Math.random() * W, Math.random() * H, 22 + Math.random() * 16, 0, 3, 1);
+    /* Devil's Roar: falling ash and rising embers */
+    if (chance(w[3], 26)) weatherAdd('ash', Math.random() * W, -6, -10 - Math.random() * 10, 22 + Math.random() * 18, 8 + Math.random() * 4, 1 + (Math.random() < 0.3 ? 1 : 0));
+    if (chance(w[3], 12)) weatherAdd('ember', Math.random() * W, H + 6, (Math.random() * 16 - 8), -26 - Math.random() * 26, 3.5, 1);
+
+    for (var i = G.weather.length - 1; i >= 0; i--) {
+      var p = G.weather[i];
+      p.life -= dt;
+      if (p.life <= 0) { G.weather.splice(i, 1); continue; }
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.type === 'gull' || p.type === 'rain') p.x += Math.sin(G.time * 3 + i) * 6 * dt;
+      if (p.y < -20 || p.x < -30 || p.x > W + 40 || p.y > H + 20) G.weather.splice(i, 1);
+    }
+  }
+
+  function blockedFoot(x, y) {
+    return World.blocked(x - 5, y) || World.blocked(x + 5, y) || World.blocked(x, y - 4) || World.blocked(x, y + 4);
+  }
+
+  function updateSail(dt, up, down, left, right) {
+    var s = G.sloop;
+    var steer = (right ? 1 : 0) - (left ? 1 : 0);
+    var target = [0, 84, 170][s.sail] * (1 + (G.upgrades.speed ? 0.25 : 0));
+    if (s.sail === 0) target = 0;
+    var accel = 70;
+    if (s.speed < target) s.speed = Math.min(target, s.speed + accel * dt);
+    else s.speed = Math.max(target, s.speed - accel * 1.4 * dt);
+
+    var t = World.at(s.x, s.y);
+    var speedMul = t === World.T.SHALLOW ? 0.55 : 1;
+    var factor = clamp(Math.abs(s.speed) / 70, 0.15, 1);
+    var turn = 1.55 * (0.35 + 0.65 * factor) * (1 + (G.upgrades.turn ? 0.38 : 0));
+    s.angle += steer * turn * dt;
+    if (Math.abs(s.angle) > Math.PI * 4) s.angle = s.angle % (Math.PI * 2);
+    if (s.speed > 1) {
+      var nx = s.x + Math.cos(s.angle) * s.speed * speedMul * dt;
+      var ny = s.y + Math.sin(s.angle) * s.speed * speedMul * dt;
+      var ahead = 30;
+      var bx = nx + Math.cos(s.angle) * ahead, by = ny + Math.sin(s.angle) * ahead;
+      if (World.blocked(bx, by, true) || World.blocked(nx, ny, true)) {
+        s.speed *= (G.upgrades.turn ? -0.15 : -0.3);
+        G.shake = 3;
+        Chiptune.sfx('clunk');
+        for (var i = 0; i < 6; i++) spawnParticle(bx, by, (Math.random() * 60 - 30), (Math.random() * 40 - 30), '#caf0f8', 2, 0.4, 60);
+      } else {
+        s.x = clamp(nx, 20, World.SIZE - 20);
+        s.y = clamp(ny, 20, World.SIZE - 20);
+      }
+      /* wake */
+      G.wakeAcc += dt;
+      if (G.wakeAcc > 0.05 && Math.abs(s.speed) > 24) {
+        G.wakeAcc = 0;
+        var back = 36;
+        var wx = s.x - Math.cos(s.angle) * back, wy = s.y - Math.sin(s.angle) * back;
+        var side = (Math.random() > 0.5 ? 1 : -1) * (8 + Math.random() * 10);
+        spawnParticle(wx + Math.cos(s.angle + Math.PI / 2) * side, wy + Math.sin(s.angle + Math.PI / 2) * side,
+          -Math.cos(s.angle) * 18 + (Math.random() * 10 - 5), -Math.sin(s.angle) * 18 + (Math.random() * 10 - 5),
+          Math.random() > 0.5 ? '#caf0f8' : '#90e0ef', 3, 0.7, -6);
+      }
+    }
+  }
+
+  /* ---------------- render ---------------- */
+  function render() {
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#184e77';
+    ctx.fillRect(0, 0, W, H);
+    if (G.state === 'title') {
+      G.hotspots = UI.drawTitle(ctx, G);
+      return;
+    }
+    if (G.state === 'battle') { G.hotspots = Battle.draw(ctx); return; }
+    if (G.state === 'stage') { G.hotspots = Stages.draw(ctx); return; }
+    drawWorld();
+    drawAtmosphere();
+    if (G.state === 'map') {
+      G.hotspots = UI.drawMap(ctx, G);
+    } else if (G.state === 'shop') {
+      G.hotspots = Screens.drawShop(ctx, G);
+    } else if (G.state === 'deck') {
+      G.hotspots = Screens.drawDeck(ctx, G);
+    } else if (G.state === 'voyage') {
+      G.hotspots = Screens.drawVoyage(ctx, G);
+    } else if (G.state === 'crew') {
+      G.hotspots = Screens.drawCrew(ctx, G);
+    } else if (G.state === 'tavern') {
+      G.hotspots = Screens.drawTavern(ctx, G);
+    } else if (G.state === 'tally') {
+      G.hotspots = Screens.drawTally(ctx, G);
+    } else {
+      UI.drawHUD(ctx, G);
+      if (G.state === 'dialog') UI.drawDialogue(ctx, G);
+    }
+  }
+
+  function drawWorld() {
+    var z = camZoom();
+    var shakeX = G.shake ? (Math.random() * G.shake - G.shake / 2) : 0;
+    var shakeY = G.shake ? (Math.random() * G.shake - G.shake / 2) : 0;
+    ctx.save();
+    ctx.translate(W / 2 + shakeX, H / 2 + shakeY);
+    ctx.scale(z, z);
+    ctx.translate(-G.cam.x, -G.cam.y);
+
+    var viewW = W / z, viewH = H / z;
+    var x0 = G.cam.x - viewW / 2, y0 = G.cam.y - viewH / 2;
+    var x1 = x0 + viewW, y1 = y0 + viewH;
+
+    drawTiles(x0, y0, x1, y1);
+    drawEntitiesAndProps(x0, y0, x1, y1);
+
+    /* particles */
+    for (var i = 0; i < particles.length; i++) {
+      var p = particles[i];
+      if (p.x < x0 - 20 || p.x > x1 + 20 || p.y < y0 - 20 || p.y > y1 + 20) continue;
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.life / p.max));
+      ctx.fillStyle = p.color;
+      ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  function drawAtmosphere() {
+    var w = G.atmoW, z = camZoom();
+    /* Wilds: low cloud shadows sliding across the sea */
+    if (w[2] > 0.01) {
+      for (var ci = 0; ci < 3; ci++) {
+        var cx = ((G.time * 12 + ci * 190) % (W + 300)) - 150;
+        var cy = 110 + ci * 60;
+        ctx.fillStyle = 'rgba(8,14,24,' + (0.11 * w[2]).toFixed(3) + ')';
+        ctx.beginPath(); ctx.ellipse(cx, cy, 96, 22, 0, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    /* Roar: pulsing heat glow from lava in view */
+    if (w[3] > 0.01) {
+      var gx0 = Math.floor((G.cam.x - W / 2 / z) / 16) - 1;
+      var gx1 = Math.floor((G.cam.x + W / 2 / z) / 16) + 1;
+      var gy0 = Math.floor((G.cam.y - H / 2 / z) / 16) - 1;
+      var gy1 = Math.floor((G.cam.y + H / 2 / z) / 16) + 1;
+      var pulse = 0.10 + 0.05 * Math.sin(G.time * 4);
+      var glowN = 0;
+      ctx.globalCompositeOperation = 'lighter';
+      for (var gy = gy0; gy <= gy1 && glowN < 10; gy += 3) {
+        for (var gx = gx0; gx <= gx1 && glowN < 10; gx += 3) {
+          if (gx < 0 || gy < 0 || gx >= World.N || gy >= World.N) continue;
+          if (World.terrain[gy * World.N + gx] !== World.T.LAVA) continue;
+          var sx = W / 2 + (gx * 16 + 8 - G.cam.x) * z;
+          var sy = H / 2 + (gy * 16 + 8 - G.cam.y) * z;
+          var gr = ctx.createRadialGradient(sx, sy, 0, sx, sy, 38 * z);
+          gr.addColorStop(0, 'rgba(255,120,20,' + (pulse * w[3]).toFixed(3) + ')');
+          gr.addColorStop(1, 'rgba(255,60,0,0)');
+          ctx.fillStyle = gr;
+          ctx.fillRect(sx - 38 * z, sy - 38 * z, 76 * z, 76 * z);
+          glowN++;
+        }
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    /* Roar: caldera smoke rising on every volcanic island */
+    if (w[3] > 0.01) {
+      for (var ii = 0; ii < World.islands.length; ii++) {
+        var is = World.islands[ii];
+        if (is.decor || is.region !== 'roar') continue;
+        var sx2 = W / 2 + (is.parts[0].x - G.cam.x) * z;
+        var sy2 = H / 2 + (is.parts[0].y - G.cam.y) * z;
+        if (sx2 < -160 || sx2 > W + 160 || sy2 < -180 || sy2 > H + 200) continue;
+        for (var k = 0; k < 7; k++) {
+          var rise = (G.time * 9 + k * 15 + ii * 5) % 105;
+          var py = sy2 - 44 - rise;
+          var px = sx2 + Math.sin(G.time * 0.6 + k * 1.3 + ii) * (5 + rise * 0.08);
+          var rad = 5 + rise * 0.10;
+          ctx.fillStyle = 'rgba(78,80,86,' + ((0.20 - k * 0.02) * w[3]).toFixed(3) + ')';
+          ctx.beginPath(); ctx.arc(px, py, rad, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+    /* regional sunlight / gloom / volcanic haze */
+    var r = 0, g = 0, b = 0, al = 0;
+    for (var t = 0; t < 4; t++) { r += ATMO_TINT[t][0] * w[t]; g += ATMO_TINT[t][1] * w[t]; b += ATMO_TINT[t][2] * w[t]; al += ATMO_TINT[t][3] * w[t]; }
+    ctx.fillStyle = 'rgba(' + Math.round(r) + ',' + Math.round(g) + ',' + Math.round(b) + ',' + al.toFixed(3) + ')';
+    ctx.fillRect(0, 0, W, H);
+    /* weather particles */
+    for (var i = 0; i < G.weather.length; i++) {
+      var p = G.weather[i];
+      var a = Math.min(1, p.life / (p.type === 'rain' ? 0.55 : p.max));
+      if (p.type === 'gull') {
+        var flap = Math.sin(G.time * 9 + i) * 2;
+        ctx.strokeStyle = 'rgba(255,255,255,' + (0.6 * a).toFixed(2) + ')';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(p.x - 3, p.y + flap); ctx.lineTo(p.x, p.y); ctx.lineTo(p.x + 3, p.y + flap);
+        ctx.stroke();
+      } else if (p.type === 'rain') {
+        ctx.fillStyle = 'rgba(190,212,224,' + (0.40 * a).toFixed(2) + ')';
+        ctx.fillRect(p.x, p.y, 1, 6);
+      } else if (p.type === 'mist') {
+        ctx.fillStyle = 'rgba(150,168,178,' + (0.10 * a).toFixed(2) + ')';
+        ctx.fillRect(p.x, p.y, 30, 2);
+      } else if (p.type === 'ash') {
+        ctx.fillStyle = 'rgba(198,198,194,' + (0.55 * a).toFixed(2) + ')';
+        ctx.fillRect(p.x, p.y, p.size, p.size);
+      } else if (p.type === 'ember') {
+        ctx.fillStyle = 'rgba(255,160,30,' + (0.9 * a).toFixed(2) + ')';
+        ctx.fillRect(p.x, p.y, 1, 2);
+        ctx.fillStyle = 'rgba(255,220,120,' + (0.5 * a).toFixed(2) + ')';
+        ctx.fillRect(p.x, p.y, 1, 1);
+      } else if (p.type === 'pollen') {
+        ctx.fillStyle = 'rgba(255,225,130,' + (0.55 * a).toFixed(2) + ')';
+        ctx.fillRect(p.x, p.y, 1, 1);
+      } else if (p.type === 'leaf') {
+        ctx.fillStyle = 'rgba(120,160,80,' + (0.6 * a).toFixed(2) + ')';
+        ctx.fillRect(p.x, p.y, 2, 1);
+      } else if (p.type === 'spray') {
+        ctx.fillStyle = 'rgba(255,255,255,' + (0.65 * a).toFixed(2) + ')';
+        ctx.fillRect(p.x, p.y, 2, 1);
+      }
+    }
+    /* Wilds: warm storm-lantern glow on docks */
+    if (w[2] > 0.05 && World.lanterns) {
+      ctx.globalCompositeOperation = 'lighter';
+      for (var li = 0; li < World.lanterns.length; li++) {
+        var lp = World.lanterns[li];
+        var lx = W / 2 + (lp.x - G.cam.x) * z, ly = H / 2 + (lp.y - 14 - G.cam.y) * z;
+        if (lx < -20 || lx > W + 20 || ly < -20 || ly > H + 20) continue;
+        var lg = ctx.createRadialGradient(lx, ly, 0, lx, ly, 22 * z);
+        lg.addColorStop(0, 'rgba(255,190,90,' + (0.16 * w[2]).toFixed(3) + ')');
+        lg.addColorStop(1, 'rgba(255,150,40,0)');
+        ctx.fillStyle = lg;
+        ctx.fillRect(lx - 22 * z, ly - 22 * z, 44 * z, 44 * z);
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    /* lava scorch flash */
+    if (G.burnFlash > 0) {
+      ctx.fillStyle = 'rgba(200,34,10,' + (G.burnFlash * 0.42).toFixed(3) + ')';
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  function drawTiles(x0, y0, x1, y1) {
+    var T = World.T, terrain = World.terrain;
+    var wf = Math.floor(G.time * 3) % 4;
+    var tx0 = Math.floor(x0 / 16) - 1, ty0 = Math.floor(y0 / 16) - 1;
+    var tx1 = Math.floor(x1 / 16) + 1, ty1 = Math.floor(y1 / 16) + 1;
+    tx0 = Math.max(0, tx0); ty0 = Math.max(0, ty0);
+    tx1 = Math.min(World.N - 1, tx1); ty1 = Math.min(World.N - 1, ty1);
+    for (var ty = ty0; ty <= ty1; ty++) {
+      for (var tx = tx0; tx <= tx1; tx++) {
+        var id = ty * World.N + tx;
+        var t = terrain[id];
+        var px = tx * 16, py = ty * 16;
+        var hash = (tx * 73 + ty * 151) % 97;
+        var variant = hash % 3;
+        var wv = (hash % 3) * 4 + wf;
+        if (t === T.DEEP || t === T.SHALLOW || t === T.SANDBAR) {
+          /* ocean colour blends smoothly between the four regional seas */
+          var oc = Art.ocean(World.regionWeights(px + 8, py + 8));
+          var shallow = t !== T.DEEP;
+          var rgName = World.REGION_KEYS[World.regionIndexAt(px + 8, py + 8)];
+          ctx.fillStyle = shallow ? oc.shallow : oc.deep;
+          ctx.fillRect(px, py, 16, 16);
+          ctx.drawImage(shallow ? Art.WATERPAT.shallow[wv] : Art.WATERPAT.deep[wv], px, py);
+          if (!shallow) {
+            var dm = 0;
+            if (isShallowAt(tx, ty - 1)) dm |= 1;
+            if (isShallowAt(tx + 1, ty)) dm |= 2;
+            if (isShallowAt(tx, ty + 1)) dm |= 4;
+            if (isShallowAt(tx - 1, ty)) dm |= 8;
+            if (dm) ctx.drawImage(Art.WATER_EDGE[wf & 1][dm], px, py);
+          } else {
+            if (t === T.SANDBAR && hash % 2 === 0) {
+              ctx.globalAlpha = 0.55;
+              ctx.drawImage((Art.TILES_R[rgName] || Art.TILES).sandbar[0], px, py);
+              ctx.globalAlpha = 1;
+            }
+            var mask = 0;
+            if (isLand(tx, ty - 1)) mask |= 1;
+            if (isLand(tx + 1, ty)) mask |= 2;
+            if (isLand(tx, ty + 1)) mask |= 4;
+            if (isLand(tx - 1, ty)) mask |= 8;
+            if (mask) ctx.drawImage((Art.FOAM_R[rgName] || Art.FOAM)[wf][mask], px, py);
+            else {
+              ctx.globalAlpha = 0.16;
+              ctx.fillStyle = oc.deep;
+              ctx.fillRect(px, py, 16, 16);
+              ctx.globalAlpha = 1;
+            }
+          }
+        } else {
+          drawLandTile(t, px, py, variant, tx, ty);
+          /* cliff drop shadow */
+          if (t === T.CLIFF && ty + 1 < World.N) {
+            var below = terrain[(ty + 1) * World.N + tx];
+            if (below !== T.CLIFF) {
+              ctx.fillStyle = 'rgba(10,20,27,.30)';
+              ctx.fillRect(px, py + 14, 16, 6);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  function isShallowAt(tx, ty) {
+    if (tx < 0 || ty < 0 || tx >= World.N || ty >= World.N) return false;
+    var t = World.terrain[ty * World.N + tx];
+    return t === World.T.SHALLOW || t === World.T.SANDBAR;
+  }
+
+  function isLand(tx, ty) {
+    if (tx < 0 || ty < 0 || tx >= World.N || ty >= World.N) return false;
+    var t = World.terrain[ty * World.N + tx];
+    return t !== World.T.DEEP && t !== World.T.SHALLOW && t !== World.T.SANDBAR;
+  }
+
+  function drawLandTile(t, px, py, variant, tx, ty) {
+    var T = World.T;
+    var rgName = World.REGION_KEYS[World.regionIndexAt(px + 8, py + 8)];
+    var TS = Art.TILES_R[rgName] || Art.TILES;
+    if (t === T.SAND) { ctx.drawImage(TS.sand[variant], px, py); drawShore(px, py, tx, ty); }
+    else if (t === T.GRASS) { ctx.drawImage(TS.grass[variant], px, py); drawFringe(px, py, tx, ty); }
+    else if (t === T.HIGH) { ctx.drawImage(TS.high[variant], px, py); drawFringe(px, py, tx, ty); }
+    else if (t === T.PATH) ctx.drawImage(TS.path[hashVariant(tx, ty, 2)], px, py);
+    else if (t === T.CLIFF) {
+      var north = tileAt(tx, ty - 1), south = tileAt(tx, ty + 1);
+      var walkNorth = north === T.HIGH || north === T.GRASS || north === T.STONE || north === T.PATH || north === T.RAMP || north === T.SAND;
+      var walkSouth = south !== T.CLIFF && south !== T.DEEP && south !== T.SHALLOW;
+      var cv = (tx * 7 + ty * 13) % 4;
+      if (walkNorth) ctx.drawImage(TS.cliff[cv], px, py);
+      else if (walkSouth) ctx.drawImage(TS.cliffFace[cv], px, py);
+      else ctx.drawImage(TS.cliffBody[cv], px, py);
+    }
+    else if (t === T.DOCK) ctx.drawImage(TS.dock[hashVariant(tx, ty, 2)], px, py);
+    else if (t === T.BRIDGE) ctx.drawImage(TS.bridge[0], px, py);
+    else if (t === T.STONE) ctx.drawImage(TS.stone[hashVariant(tx, ty, 2)], px, py);
+    else if (t === T.CAVE) ctx.drawImage(TS.cave[hashVariant(tx, ty, 2)], px, py);
+    else if (t === T.RAMP) ctx.drawImage(TS.ramp[0], px, py);
+    else if (t === T.LAVA) {
+      ctx.drawImage(TS.lava[hashVariant(tx, ty, 3)], px, py);
+      var pulse = 0.35 + 0.25 * Math.sin(G.time * 3.4 + tx * 1.7 + ty * 2.3);
+      ctx.fillStyle = 'rgba(255,150,0,' + pulse.toFixed(2) + ')';
+      ctx.fillRect(px + 3, py + 6, 3, 1);
+      ctx.fillStyle = 'rgba(255,209,102,' + (pulse * 0.7).toFixed(2) + ')';
+      ctx.fillRect(px + 9, py + 11, 2, 1);
+    }
+    else ctx.drawImage(TS.sand[variant], px, py);
+  }
+  function hashVariant(tx, ty, n) { return (tx * 7 + ty * 13) % n; }
+
+  function tileAt(tx, ty) {
+    if (tx < 0 || ty < 0 || tx >= World.N || ty >= World.N) return World.T.DEEP;
+    return World.terrain[ty * World.N + tx];
+  }
+
+  function drawShore(px, py, tx, ty) {
+    var T = World.T, m = 0;
+    if (isWater(tx, ty - 1)) m |= 1;
+    if (isWater(tx + 1, ty)) m |= 2;
+    if (isWater(tx, ty + 1)) m |= 4;
+    if (isWater(tx - 1, ty)) m |= 8;
+    if (m) {
+      var rg = World.REGION_KEYS[World.regionIndexAt(px + 8, py + 8)];
+      ctx.drawImage((Art.SHORE_R[rg] || Art.SHORE)[m], px, py);
+    }
+  }
+
+  function isWater(tx, ty) {
+    var t = tileAt(tx, ty);
+    return t === World.T.SHALLOW || t === World.T.DEEP;
+  }
+
+  function drawFringe(px, py, tx, ty) {
+    var T = World.T, m = 0;
+    if (tileAt(tx, ty - 1) === T.SAND) m |= 1;
+    if (tileAt(tx + 1, ty) === T.SAND) m |= 2;
+    if (tileAt(tx, ty + 1) === T.SAND) m |= 4;
+    if (tileAt(tx - 1, ty) === T.SAND) m |= 8;
+    if (m) {
+      var rg = World.REGION_KEYS[World.regionIndexAt(px + 8, py + 8)];
+      ctx.drawImage((Art.FRINGE_R[rg] || Art.FRINGE)[m], px, py);
+    }
+  }
+
+  function drawEntitiesAndProps(x0, y0, x1, y1) {
+    var list = [];
+    var bandSize = World.SIZE / 20;
+    var b0 = Math.max(0, Math.floor(y0 / bandSize) - 1);
+    var b1 = Math.min(19, Math.floor(y1 / bandSize) + 1);
+    for (var b = b0; b <= b1; b++) {
+      var arr = World.propBands[b];
+      if (!arr) continue;
+      for (var i = 0; i < arr.length; i++) {
+        var p = arr[i];
+        if (p.hidden) continue;
+        if (p.x < x0 - 80 || p.x > x1 + 80 || p.y < y0 - 130 || p.y > y1 + 60) continue;
+        list.push(p);
+      }
+    }
+    /* chest on ground */
+    if (G.groundChest) list.push({ type: 'groundchest', x: G.groundChest.x, y: G.groundChest.y, chest: G.groundChest, solidR: 0 });
+    /* player + sloop markers */
+    var pY = G.mode === 'foot' ? G.player.y : 1e9;
+    var sY = G.sloop.y;
+    var playerDrawn = false, shipDrawn = false;
+    list.sort(function (a, b) { return a.y - b.y; });
+    for (var k = 0; k < list.length; k++) {
+      var pr = list[k];
+      if (!playerDrawn && pY <= pr.y) { drawPlayer(); playerDrawn = true; }
+      if (!shipDrawn && sY <= pr.y) { drawSloop(); shipDrawn = true; }
+      drawProp(pr);
+    }
+    if (!playerDrawn) drawPlayer();
+    if (!shipDrawn) drawSloop();
+  }
+
+  function drawProp(p) {
+    if (p.type === 'npc') {
+      var frames = Art.npc[p.npc];
+      if (!frames) return;
+      var f = Math.abs(Math.floor(G.time * 1.4 + (p.x % 7))) % frames.length;
+      var img = frames[f] || frames[0];
+      ctx.fillStyle = 'rgba(0,0,0,.22)';
+      ctx.fillRect(p.x - 6, p.y - 2, 13, 3);
+      ctx.drawImage(img, Math.round(p.x - 16), Math.round(p.y - 39));
+      return;
+    }
+    if (p.type === 'groundchest') {
+      var ch = Art.PROP[p.chest.ashen ? 'chest_ashen' : 'chest' + p.chest.tier] || Art.PROP['chest' + p.chest.tier];
+      var bob = Math.sin(G.time * 3) * 1;
+      ctx.drawImage(Art.PROP.hole.c, Math.round(p.x - 10), Math.round(p.y - 6));
+      ctx.drawImage(ch.c, Math.round(p.x - ch.ax), Math.round(p.y - ch.ay - 4 + bob));
+      ctx.drawImage(Art.PROP.sparkle.c, Math.round(p.x + 8), Math.round(p.y - 20 + bob));
+      return;
+    }
+    var art = Art.PROP[p.art];
+    if (!art) return;
+    if (p.type === 'crystal' && G.atmoW[3] > 0.25) {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = 'rgba(255,110,20,' + (0.10 * G.atmoW[3]).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(p.x, p.y - 18, 22, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    var img = art.c;
+    if (p.art2 && Math.floor(G.time * 0.8 + (p.x % 5)) % 2 === 0) img = Art.PROP[p.art2].c;
+    var ox = Math.round(p.x - art.ax), oy = Math.round(p.y - art.ay);
+    /* prop shadow for tall things */
+    if (art.h > 20) {
+      ctx.fillStyle = 'rgba(10,20,27,.20)';
+      ctx.fillRect(ox + Math.round(art.w * 0.18), oy + art.h - 3, Math.round(art.w * 0.64), 3);
+    }
+    if (p.rot) {
+      ctx.save();
+      ctx.translate(Math.round(p.x), Math.round(p.y));
+      ctx.scale(-1, 1);
+      ctx.drawImage(img, -art.ax, -art.ay);
+      ctx.restore();
+    } else {
+      ctx.drawImage(img, ox, oy);
+    }
+  }
+
+  function drawPlayer() {
+    if (G.mode !== 'foot') return;
+    var p = G.player;
+    var frames = Art.pirate[p.dir] || Art.pirate.down;
+    var img = frames[p.frame] || frames[0];
+    ctx.fillStyle = 'rgba(10,20,27,.26)';
+    ctx.fillRect(Math.round(p.x - 6), Math.round(p.y - 2), 13, 3);
+    var bob = G.digAnim > 0 ? Math.round(Math.sin(G.digAnim * 25) * 1) : 0;
+    ctx.drawImage(img, Math.round(p.x - 16), Math.round(p.y - 39 + bob));
+    if (G.carry) {
+      var ch = Art.PROP[G.carry.ashen ? 'chest_ashen' : 'chest' + G.carry.tier] || Art.PROP['chest' + G.carry.tier];
+      ctx.drawImage(ch.c, Math.round(p.x - ch.ax), Math.round(p.y - 40));
+    }
+    if (G.digAnim > 0) {
+      /* shovel swing */
+      var a = Math.sin(G.digAnim * 18) * 3;
+      ctx.fillStyle = '#8b5a2b';
+      ctx.fillRect(Math.round(p.x + 7), Math.round(p.y - 12 + a), 2, 9);
+      ctx.fillStyle = '#adb5bd';
+      ctx.fillRect(Math.round(p.x + 6), Math.round(p.y - 4 + a), 4, 3);
+    }
+    /* dig spot cue */
+    var m = activeMap();
+    if (m) {
+      var blink = Math.sin(G.time * 5) > 0;
+      if (blink) {
+        ctx.fillStyle = '#c1121f';
+        ctx.fillRect(Math.round(m.x - 1), Math.round(m.y - 9), 2, 8);
+        ctx.fillRect(Math.round(m.x - 5), Math.round(m.y - 5), 10, 2);
+      }
+    }
+  }
+
+  function drawSloop() {
+    var s = G.sloop;
+    var idx = ((Math.round(s.angle / (Math.PI / 8)) % 16) + 16) % 16;
+    var set = Art.sloop.sets[idx];
+    if (!set) return;
+    var sailFrame = [0, 1, 2][s.sail];
+    var img = set[sailFrame];
+    var bob = Math.sin(G.time * 2.2) * 1.2;
+    var half = Art.sloop.size / 2;
+    var px = Math.round(s.x - half), py = Math.round(s.y - half + bob);
+    /* wake behind anchored ship */
+    if (Math.abs(s.speed) < 4) {
+      ctx.fillStyle = 'rgba(202,240,248,.20)';
+      ctx.fillRect(Math.round(s.x - 46), Math.round(s.y - 2), 10, 2);
+    }
+    ctx.drawImage(img, px, py);
+    /* deck cargo */
+    var chests = s.chests;
+    for (var i = 0; i < chests.length && i < 4; i++) {
+      var lx = -20 + (i % 2) * 12, ly = -7 + Math.floor(i / 2) * 11;
+      var rx = lx * Math.cos(s.angle) - ly * Math.sin(s.angle);
+      var ry = lx * Math.sin(s.angle) + ly * Math.cos(s.angle);
+      var cargo = chests[i];
+      var sc = Art.PROP[cargo && cargo.ashen ? 'chest_small_ashen' : 'chest_small'] || Art.PROP.chest_small;
+      ctx.drawImage(sc.c, Math.round(s.x + rx - sc.ax), Math.round(s.y + ry - sc.ay + bob));
+    }
+    /* anchored marker */
+    if (s.sail === 0 && Math.abs(s.speed) < 6 && G.mode === 'sail') {
+      ctx.drawImage(Art.icons.anchor, Math.round(s.x - 6), Math.round(s.y - 40));
+    }
+  }
+
+  /* ---------------- boot ---------------- */
+  function resize() {
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var scale = Math.min(vw / W, vh / H);
+    if (scale > 1.9) scale = Math.floor(scale * 2) / 2;
+    scale = Math.max(0.6, scale);
+    canvas.style.width = Math.floor(W * scale) + 'px';
+    canvas.style.height = Math.floor(H * scale) + 'px';
+  }
+
+  function loop(ts) {
+    var dt = Math.min(0.05, (ts - (loop.last || ts)) / 1000);
+    loop.last = ts;
+    G.bobTime += dt;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  function init() {
+    canvas = document.getElementById('screen');
+    ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.mozImageSmoothingEnabled = false;
+    ctx.webkitImageSmoothingEnabled = false;
+    resize();
+    window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', function () { setTimeout(resize, 120); });
+
+    try { G.hasSave = !!localStorage.getItem(SAVE_KEY); } catch (e) { G.hasSave = false; }
+    if (G.hasSave) load();
+
+    bindInput();
+    document.getElementById('btnSpy').classList.toggle('hidden', !G.upgrades.spy);
+    document.getElementById('musicLabel').textContent = G.music ? 'MUSIC' : 'MUTED';
+
+    /* place ship on valid water */
+    if (!G.hasSave) {
+      G.sloop.x = World.spawn.x; G.sloop.y = World.spawn.y; G.sloop.angle = World.spawn.angle;
+      G.player.x = World.spawn.walk.x; G.player.y = World.spawn.walk.y;
+    } else {
+      G.sloop.angle = G.sloop.angle || World.spawn.angle;
+    }
+    var sp = findWaterNear(G.sloop.x, G.sloop.y);
+    G.sloop.x = sp.x; G.sloop.y = sp.y;
+    G.cam.x = G.sloop.x; G.cam.y = G.sloop.y;
+    G.state = 'title';
+
+    /* first gesture unlocks audio */
+    ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) {
+      window.addEventListener(ev, function () { ensureAudio(); }, { once: true, passive: true });
+    });
+
+    requestAnimationFrame(loop);
+  }
+
+  window.Game = {
+    init: init, pressA: pressA, pressB: pressB,
+    save: save, load: load, newGame: newGame,
+    stageComplete: stageComplete, openBattle: openBattle, openDeck: openDeck,
+    signVoyage: signVoyage, buyItem: buyItem, equipItem: equipItem,
+    donate: donate, equipItemById: equipItem, openStage: openStage,
+    get state() { return G.state; },
+    g: G
+  };
+})();

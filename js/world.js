@@ -1,0 +1,1567 @@
+/* Sea of Thieves — procedural world: 8320x8320, real 26x26 chart grid, 93 islands */
+(function () {
+  'use strict';
+
+  var TILE = 16, CELL = 320, GRID = 26, SIZE = CELL * GRID, N = SIZE / TILE; // 520 tiles
+  var T = {
+    DEEP: 0, SHALLOW: 1, SANDBAR: 2, SAND: 3, GRASS: 4, HIGH: 5,
+    PATH: 6, CLIFF: 7, DOCK: 8, BRIDGE: 9, STONE: 10, CAVE: 11, RAMP: 12, LAVA: 13
+  };
+  var WALKABLE = {};
+  WALKABLE[T.SHALLOW] = WALKABLE[T.SANDBAR] = WALKABLE[T.SAND] = WALKABLE[T.GRASS] =
+    WALKABLE[T.HIGH] = WALKABLE[T.PATH] = WALKABLE[T.DOCK] = WALKABLE[T.BRIDGE] =
+    WALKABLE[T.STONE] = WALKABLE[T.CAVE] = WALKABLE[T.RAMP] = true;
+  /* lava can be stepped on, but the pirate is scorched and thrown back */
+  WALKABLE[T.LAVA] = true;
+
+  var terrain = new Uint8Array(N * N);
+  var solid = new Uint8Array(N * N); // bit1 = blocks pirate, bit2 = blocks sloop
+  var patch = new Uint8Array(N * N); // 1 path/dock/etc (kept out of scatter)
+  var islands = [], landmarks = [], interacts = [], treasures = [], props = [], geysers = [], lanterns = [];
+  var propBands = [], shore = [], shoreBuckets = {}, chart = null, spawn = null;
+
+  function hash2(x, y, s) {
+    var h = x * 374761393 + y * 668265263 + s * 2246822519;
+    h = (h ^ (h >> 13)) * 1274126177;
+    return ((h ^ (h >> 16)) >>> 0) / 4294967296;
+  }
+  function noise2(x, y, s) {
+    var xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+    var u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    var a = hash2(xi, yi, s), b = hash2(xi + 1, yi, s), c = hash2(xi, yi + 1, s), d = hash2(xi + 1, yi + 1, s);
+    return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+  }
+  function fbm(x, y, s) { return noise2(x, y, s) * 0.65 + noise2(x * 2.1, y * 2.1, s + 9) * 0.35; }
+  function mulberry(a) {
+    return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }
+  function idx(tx, ty) { return ty * N + tx; }
+
+  function E(x, y, rx, ry, rot, wob, seed) { return { op: 'add', x: x, y: y, rx: rx, ry: ry, rot: rot || 0, wob: wob === undefined ? 0.09 : wob, seed: seed || 1 }; }
+  function S(x, y, rx, ry, rot, wob, seed) { return { op: 'sub', x: x, y: y, rx: rx, ry: ry, rot: rot || 0, wob: wob === undefined ? 0.10 : wob, seed: seed || 3 }; }
+  function B(x, y, rx, ry, thick, a0, a1) { return { op: 'band', x: x, y: y, rx: rx, ry: ry, rot: 0, wob: 0.06, seed: 5, thick: thick || 0.26, a0: a0, a1: a1 }; }
+
+  function partP(pt, wx, wy) {
+    var dx = wx - pt.x, dy = wy - pt.y;
+    var ca = Math.cos(-pt.rot), sa = Math.sin(-pt.rot);
+    var lx = dx * ca - dy * sa, ly = dx * sa + dy * ca;
+    var nx = lx / pt.rx, ny = ly / pt.ry;
+    var p = Math.sqrt(nx * nx + ny * ny);
+    var a = Math.atan2(ly, lx);
+    if (pt.wob) p *= 1 + pt.wob * Math.sin(a * 3 + pt.seed * 1.7) + pt.wob * 0.55 * Math.sin(a * 5 - pt.seed * 2.3);
+    if (pt.op === 'band') {
+      p = Math.abs(p - 1) / pt.thick;
+      if (pt.a0 !== undefined) {
+        var aa = a; if (aa < pt.a0 || aa > pt.a1) p = 9;
+      }
+    }
+    return p;
+  }
+
+  /* real chart: columns A-Z, rows 1-26, one square is one CELL wide */
+  function label(x, y) {
+    var c = Math.max(0, Math.min(GRID - 1, Math.floor(x / CELL)));
+    var r = Math.max(0, Math.min(GRID - 1, Math.floor(y / CELL)));
+    return String.fromCharCode(65 + c) + '-' + (r + 1);
+  }
+
+  /* ============ ISLAND BLUEPRINTS ============ */
+  function blueprint() {
+    /* Real in-game coordinates: column letter c, row r, one square = CELL px */
+    function gx(c) { return (c - 0.5) * CELL; }
+    function gy(r) { return (r - 0.5) * CELL; }
+    var PL = { x: gx(10), y: gy(18) };   /* Plunder Outpost      J-18 */
+    var SP = { x: gx(17) - 60, y: gy(17) };   /* Ancient Spire Outpost Q-17 */
+    var TH = { x: gx(12) + 90, y: gy(20) }; /* Thieves' Haven    L-20 */
+    var CR = { x: gx(13), y: gy(16) };   /* Crook's Hollow       M-16 */
+    var DE = { x: gx(16), y: gy(19) };   /* Devil's Ridge        P-19 */
+    var DI = { x: gx(5), y: gy(17) };    /* Discovery Ridge      E-17 */
+    var SB = { x: gx(8), y: gy(19) };    /* Shark Bait Cove      H-19 */
+    var SN = { x: gx(11), y: gy(16) };   /* Snake Island         K-16 */
+    var LO = { x: gx(9), y: gy(20) };    /* Lookout Point        I-20 */
+    var BO = { x: gx(11) - 100, y: gy(20) }; /* Booty Isle       K-20 */
+    var CA = { x: gx(11), y: gy(14) };   /* Castaway Isle        K-14 */
+    var CU = { x: gx(13), y: gy(18) };   /* Cutlass Cay          M-18 */
+    var FO = { x: gx(9), y: gy(14) };    /* Fools Lagoon         I-14 */
+    var PA = { x: gx(12), y: gy(17) };   /* Paradise Spring      L-17 */
+
+    return [
+      {
+        id: 'plunder', name: 'PLUNDER OUTPOST', kind: 'outpost',
+        /* full green body, sandy north-west shelf, rocky spine west/north,
+           sheltered bay cut into the south-east */
+        parts: [
+          E(PL.x, PL.y, 215, 200, 0.10, 0.10, 3),
+          E(PL.x + 110, PL.y - 110, 115, 95, 0.20, 0.12, 8),
+          E(PL.x - 40, PL.y + 175, 90, 72, 0, 0.14, 5),
+          S(PL.x + 95, PL.y + 145, 120, 100, -0.30, 0.12, 4),
+          S(PL.x - 195, PL.y + 15, 66, 78, 0.20, 0.14, 9)
+        ],
+        highlands: [
+          { x: PL.x - 70, y: PL.y - 120, rx: 84, ry: 58, type: 'rock' },
+          { x: PL.x - 150, y: PL.y - 75, rx: 46, ry: 72, type: 'rock' },
+          { x: PL.x + 55, y: PL.y - 20, rx: 100, ry: 84, type: 'high' },
+          { x: PL.x + 150, y: PL.y - 108, rx: 46, ry: 40, type: 'rock' }
+        ],
+        paths: [
+          [PL.x + 150, PL.y + 25], [PL.x + 95, PL.y + 15], [PL.x + 55, PL.y - 30],
+          [PL.x - 10, PL.y - 60], [PL.x - 90, PL.y - 40], [PL.x - 140, PL.y + 55],
+          [PL.x - 95, PL.y + 95], [PL.x - 60, PL.y - 105], [PL.x - 80, PL.y - 150]
+        ],
+        docks: [
+          { x: PL.x + 140, y: PL.y + 30, w: 36, h: 250 },
+          { x: PL.x - 262, y: PL.y - 18, w: 120, h: 32 }
+        ],
+        bridges: [],
+        scatter: { palm: 16, fern: 14, rock: 10, bush: 8, boulder: 4, barrel: 3, crate: 2 },
+        landmarks: [
+          { type: 'tavern', x: PL.x - 150, y: PL.y + 72, solid: true, name: 'DROWNED RAT TAVERN', talk: 'tavern' },
+          { type: 'tent', x: PL.x + 68, y: PL.y + 18, solid: true, name: 'GOLD HOARDER TENT', sell: true, talk: 'hoarder' },
+          { type: 'shipwright', x: PL.x + 152, y: PL.y + 14, solid: true, name: 'SHIPWRIGHT', shop: true, talk: 'shipwright' },
+          { type: 'stone_arch', x: PL.x - 5, y: PL.y - 72, solid: true },
+          { type: 'beacon', x: PL.x - 82, y: PL.y - 152 },
+          { type: 'timber', x: PL.x + 128, y: PL.y + 34 },
+          { type: 'barrel', x: PL.x + 120, y: PL.y + 62 }, { type: 'barrel', x: PL.x + 112, y: PL.y + 74 },
+          { type: 'crate', x: PL.x + 160, y: PL.y + 48 }, { type: 'lantern', x: PL.x + 60, y: PL.y + 46, solid: true }
+        ],
+        treasure: [[PL.x - 20, PL.y - 190], [PL.x - 95, PL.y + 95], [PL.x + 55, PL.y + 40]],
+        bottles: [[PL.x - 40, PL.y - 185]]
+      },
+      {
+        id: 'spire', name: 'ANCIENT SPIRE OUTPOST', kind: 'outpost',
+        /* round main mass under a stacked mesa, north islet with pier,
+           long sandy tail east, cliffy south rim */
+        parts: [
+          E(SP.x, SP.y, 205, 175, -0.08, 0.08, 5),
+          E(SP.x + 235, SP.y + 45, 130, 55, 0.18, 0.12, 9),
+          E(SP.x - 25, SP.y - 235, 88, 68, 0, 0.12, 2)
+        ],
+        highlands: [
+          { x: SP.x, y: SP.y - 10, rx: 150, ry: 130, type: 'high' },
+          { x: SP.x - 15, y: SP.y - 25, rx: 92, ry: 78, type: 'high' },
+          { x: SP.x - 25, y: SP.y - 40, rx: 46, ry: 36, type: 'rock' },
+          { x: SP.x + 120, y: SP.y + 105, rx: 90, ry: 55, type: 'rock' }
+        ],
+        ramps: [[SP.x - 120, SP.y - 30, 22], [SP.x - 70, SP.y - 80, 22], [SP.x + 10, SP.y - 70, 22], [SP.x + 60, SP.y + 5, 22]],
+        paths: [
+          [SP.x - 20, SP.y + 130], [SP.x - 110, SP.y + 60], [SP.x - 145, SP.y - 10],
+          [SP.x - 90, SP.y - 70], [SP.x - 10, SP.y - 90], [SP.x + 60, SP.y - 40],
+          [SP.x + 40, SP.y + 20], [SP.x + 85, SP.y + 95], [SP.x + 240, SP.y + 45]
+        ],
+        docks: [
+          { x: SP.x - 45, y: SP.y - 330, w: 36, h: 105 },
+          { x: SP.x + 265, y: SP.y + 20, w: 120, h: 32 }
+        ],
+        bridges: [
+          { x: SP.x - 10, y: SP.y + 90, w: 26, h: 80 },
+          { x: SP.x + 120, y: SP.y - 55, w: 80, h: 22 },
+          { x: SP.x - 58, y: SP.y - 250, w: 26, h: 110 }
+        ],
+        scatter: { palm: 20, fern: 16, rock: 12, bush: 8, boulder: 5, barrel: 2, crate: 2 },
+        landmarks: [
+          { type: 'unicorn', x: SP.x - 175, y: SP.y + 40, solid: true, name: 'UNICORN TAVERN', talk: 'tavern' },
+          { type: 'tent', x: SP.x - 60, y: SP.y + 150, solid: true, name: 'GOLD HOARDER TENT', sell: true, talk: 'hoarder' },
+          { type: 'shipwright', x: SP.x + 215, y: SP.y + 55, solid: true, name: 'SHIPWRIGHT', shop: true, talk: 'shipwright' },
+          { type: 'tower', x: SP.x - 20, y: SP.y - 48, solid: true, name: 'SUMMIT LOOKOUT' },
+          { type: 'lantern', x: SP.x - 92, y: SP.y - 6, solid: true },
+          { type: 'lantern', x: SP.x + 70, y: SP.y + 36, solid: true },
+          { type: 'crate', x: SP.x + 200, y: SP.y + 20 }, { type: 'barrel', x: SP.x + 186, y: SP.y + 38 }
+        ],
+        treasure: [[SP.x + 60, SP.y + 120], [SP.x - 90, SP.y + 95], [SP.x + 180, SP.y + 30]],
+        bottles: [[SP.x - 62, SP.y - 222]]
+      },
+      {
+        id: 'thieves', name: "THIEVES' HAVEN", kind: 'atoll',
+        /* high ring around a deep lagoon: four cliff arcs leave a north,
+           a western and a southern entrance */
+        parts: [
+          B(TH.x, TH.y, 245, 225, 0.30, -0.55, 0.85),
+          B(TH.x, TH.y, 245, 225, 0.30, 1.05, 2.30),
+          B(TH.x, TH.y, 245, 225, 0.30, 2.50, 3.70),
+          B(TH.x, TH.y, 245, 225, 0.30, 3.90, 5.30),
+          E(TH.x - 300, TH.y + 30, 100, 82, 0.1, 0.13, 6),
+          E(TH.x, TH.y, 58, 48, 0, 0.14, 3)
+        ],
+        highlands: [
+          { x: TH.x - 70, y: TH.y - 185, rx: 150, ry: 55, type: 'high' },
+          { x: TH.x + 175, y: TH.y - 70, rx: 90, ry: 78, type: 'high' },
+          { x: TH.x - 160, y: TH.y + 150, rx: 118, ry: 68, type: 'high' },
+          { x: TH.x, y: TH.y, rx: 44, ry: 34, type: 'rock' }
+        ],
+        paths: [
+          [TH.x - 120, TH.y - 170], [TH.x, TH.y - 150], [TH.x + 120, TH.y - 120],
+          [TH.x + 170, TH.y - 40], [TH.x + 120, TH.y + 80], [TH.x + 30, TH.y + 150],
+          [TH.x - 100, TH.y + 140], [TH.x - 170, TH.y + 30], [TH.x - 380, TH.y + 50]
+        ],
+        docks: [
+          { x: TH.x - 18, y: TH.y + 55, w: 36, h: 105 },
+          { x: TH.x - 400, y: TH.y + 40, w: 130, h: 32 }
+        ],
+        bridges: [
+          { x: TH.x - 13, y: TH.y + 44, w: 26, h: 130 }
+        ],
+        scatter: { palm: 34, fern: 24, rock: 14, bush: 10, boulder: 6, lantern: 4 },
+        landmarks: [
+          { type: 'wreck', x: TH.x + 8, y: TH.y + 6, solid: true },
+          { type: 'ruinwall', x: TH.x + 128, y: TH.y - 128, solid: true },
+          { type: 'pillar', x: TH.x - 60, y: TH.y + 130, solid: true },
+          { type: 'pillar', x: TH.x + 60, y: TH.y + 130, solid: true },
+          { type: 'painting', x: TH.x - 150, y: TH.y - 60 },
+          { type: 'serpent_painting', x: TH.x - 250, y: TH.y + 120 },
+          { type: 'lantern', x: TH.x - 20, y: TH.y + 60, solid: true },
+          { type: 'lantern', x: TH.x + 40, y: TH.y + 30, solid: true },
+          { type: 'campfire', x: TH.x - 110, y: TH.y + 20 },
+          { type: 'crate', x: TH.x + 70, y: TH.y + 20 }
+        ],
+        treasure: [[TH.x - 120, TH.y - 180], [TH.x + 180, TH.y + 40], [TH.x - 330, TH.y + 40]],
+        bottles: [[TH.x - 260, TH.y + 120], [TH.x + 200, TH.y + 160]]
+      },
+      {
+        id: 'crook', name: "CROOK'S HOLLOW", kind: 'hollow',
+        /* kidney body with a western bay, high south-east cliffs,
+           a cave tunnel under the central ridge and an eastern waterfall */
+        parts: [
+          E(CR.x, CR.y, 215, 190, 0.05, 0.09, 7),
+          S(CR.x - 190, CR.y - 5, 100, 92, 0, 0.13, 3),
+          E(CR.x - 25, CR.y - 195, 68, 58, 0, 0.16, 5),
+          E(CR.x + 80, CR.y + 185, 95, 65, 0.30, 0.14, 9)
+        ],
+        highlands: [
+          { x: CR.x + 110, y: CR.y + 78, rx: 105, ry: 85, type: 'rock' },
+          { x: CR.x + 40, y: CR.y + 30, rx: 75, ry: 60, type: 'high' },
+          { x: CR.x - 60, y: CR.y - 105, rx: 60, ry: 45, type: 'high' }
+        ],
+        caves: [{ x: CR.x + 30, y: CR.y - 20, rx: 72, ry: 22, rot: 0.1 }],
+        paths: [
+          [CR.x - 175, CR.y - 5], [CR.x - 90, CR.y - 10], [CR.x + 20, CR.y - 15],
+          [CR.x + 90, CR.y - 45], [CR.x + 60, CR.y + 70], [CR.x + 140, CR.y + 110],
+          [CR.x + 95, CR.y + 175]
+        ],
+        docks: [{ x: CR.x - 300, y: CR.y - 20, w: 130, h: 34 }],
+        bridges: [],
+        scatter: { palm: 18, fern: 22, rock: 9, bush: 8, boulder: 4, log: 3 },
+        landmarks: [
+          { type: 'cavemouth', x: CR.x - 48, y: CR.y - 18, solid: false },
+          { type: 'cavemouth', x: CR.x + 108, y: CR.y - 12, solid: false },
+          { type: 'lantern', x: CR.x - 20, y: CR.y - 22, solid: true },
+          { type: 'lantern', x: CR.x + 60, y: CR.y - 18, solid: true },
+          { type: 'waterfall', x: CR.x + 178, y: CR.y + 40 },
+          { type: 'pillar', x: CR.x + 152, y: CR.y + 120, solid: true },
+          { type: 'ruinwall', x: CR.x - 110, y: CR.y + 112, solid: true },
+          { type: 'log', x: CR.x - 135, y: CR.y + 55 },
+          { type: 'campfire', x: CR.x - 150, y: CR.y + 130 }
+        ],
+        treasure: [[CR.x - 60, CR.y + 120], [CR.x + 150, CR.y - 60], [CR.x + 20, CR.y + 160]],
+        bottles: [[CR.x - 230, CR.y + 40]]
+      },
+      {
+        id: 'devil', name: "DEVIL'S RIDGE", kind: 'ridge',
+        /* jagged crescent with a west bay and a long south-west sand tail,
+           sheer twin peaks on the east */
+        parts: [
+          E(DE.x, DE.y, 195, 170, -0.15, 0.10, 6),
+          E(DE.x + 80, DE.y - 105, 100, 78, 0.10, 0.12, 4),
+          E(DE.x - 225, DE.y + 150, 115, 44, 0.50, 0.16, 8),
+          S(DE.x - 150, DE.y + 20, 90, 78, 0.20, 0.14, 3)
+        ],
+        highlands: [
+          { x: DE.x + 70, y: DE.y - 40, rx: 110, ry: 90, type: 'rock' },
+          { x: DE.x + 10, y: DE.y + 70, rx: 85, ry: 65, type: 'high' },
+          { x: DE.x - 40, y: DE.y - 90, rx: 55, ry: 40, type: 'high' }
+        ],
+        paths: [
+          [DE.x - 225, DE.y + 150], [DE.x - 160, DE.y + 80], [DE.x - 90, DE.y + 40],
+          [DE.x - 20, DE.y + 10], [DE.x + 50, DE.y - 20], [DE.x + 80, DE.y - 62]
+        ],
+        docks: [], bridges: [],
+        scatter: { palm: 16, fern: 12, rock: 12, bush: 6, boulder: 7 },
+        landmarks: [
+          { type: 'altar', x: DE.x + 82, y: DE.y - 58, solid: true },
+          { type: 'totem', x: DE.x + 40, y: DE.y - 30, solid: true },
+          { type: 'totem', x: DE.x + 122, y: DE.y + 10, solid: true },
+          { type: 'painting', x: DE.x + 105, y: DE.y - 15 },
+          { type: 'serpent_painting', x: DE.x + 55, y: DE.y + 95 },
+          { type: 'skull', x: DE.x + 20, y: DE.y - 60 }
+        ],
+        treasure: [[DE.x + 60, DE.y - 20], [DE.x - 150, DE.y + 100]],
+        bottles: [[DE.x - 260, DE.y + 170]]
+      },
+      {
+        id: 'discovery', name: 'DISCOVERY RIDGE', kind: 'spine',
+        /* main ridge with a rocky north headland, a south tail and a
+           chain of three small isles to the west */
+        parts: [
+          E(DI.x + 75, DI.y + 20, 150, 130, 0.10, 0.09, 2),
+          E(DI.x + 40, DI.y - 115, 92, 70, 0.10, 0.13, 6),
+          E(DI.x + 135, DI.y + 145, 88, 68, 0.30, 0.14, 8),
+          E(DI.x - 45, DI.y - 60, 44, 38, 0, 0.16, 3),
+          E(DI.x - 85, DI.y - 10, 28, 24, 0, 0.16, 5),
+          E(DI.x - 40, DI.y + 70, 26, 22, 0, 0.16, 7)
+        ],
+        highlands: [
+          { x: DI.x + 75, y: DI.y + 15, rx: 95, ry: 75, type: 'high' },
+          { x: DI.x + 40, y: DI.y - 120, rx: 52, ry: 40, type: 'rock' }
+        ],
+        paths: [[DI.x + 15, DI.y + 90], [DI.x + 60, DI.y + 30], [DI.x + 95, DI.y - 20], [DI.x + 70, DI.y - 100], [DI.x + 130, DI.y - 60]],
+        docks: [], bridges: [],
+        scatter: { palm: 14, fern: 16, rock: 9, bush: 10, boulder: 5 },
+        landmarks: [
+          { type: 'monolith', x: DI.x + 30, y: DI.y + 40 },
+          { type: 'monolith', x: DI.x + 65, y: DI.y + 70 },
+          { type: 'monolith', x: DI.x + 95, y: DI.y + 35 },
+          { type: 'wreck', x: DI.x + 175, y: DI.y + 170, solid: true },
+          { type: 'boulder', x: DI.x + 120, y: DI.y + 110 }
+        ],
+        treasure: [[DI.x + 75, DI.y - 40], [DI.x + 150, DI.y + 130]],
+        bottles: [[DI.x + 20, DI.y + 95]]
+      },
+      {
+        id: 'sharkbait', name: 'SHARK BAIT COVE', kind: 'atoll',
+        /* four crescent atolls in a ring, turquoise channels, a small
+           rocky centre with shark totems and shrines */
+        parts: [
+          B(SB.x, SB.y, 225, 210, 0.30, -0.55, 0.85),
+          B(SB.x, SB.y, 225, 210, 0.30, 1.05, 2.30),
+          B(SB.x, SB.y, 225, 210, 0.30, 2.50, 3.70),
+          B(SB.x, SB.y, 225, 210, 0.30, 3.90, 5.30),
+          E(SB.x, SB.y, 56, 46, 0, 0.14, 3)
+        ],
+        highlands: [
+          { x: SB.x, y: SB.y, rx: 46, ry: 38, type: 'rock' },
+          { x: SB.x + 40, y: SB.y - 180, rx: 90, ry: 40, type: 'high' }
+        ],
+        paths: [[SB.x, SB.y - 30], [SB.x, SB.y + 30], [SB.x - 36, SB.y], [SB.x + 36, SB.y]],
+        docks: [], bridges: [],
+        scatter: { palm: 20, fern: 8, rock: 5, bush: 6, boulder: 2 },
+        landmarks: [
+          { type: 'shark', x: SB.x, y: SB.y - 44, rot: 0 },
+          { type: 'shark', x: SB.x, y: SB.y + 44, rot: 2 },
+          { type: 'shark', x: SB.x - 44, y: SB.y, rot: 3 },
+          { type: 'shark', x: SB.x + 44, y: SB.y, rot: 1 },
+          { type: 'campfire', x: SB.x - 30, y: SB.y + 20 },
+          { type: 'crate', x: SB.x + 30, y: SB.y + 10 },
+          { type: 'shrine', x: SB.x - 120, y: SB.y - 160 },
+          { type: 'shrine', x: SB.x + 130, y: SB.y + 150 }
+        ],
+        treasure: [[SB.x - 150, SB.y - 150], [SB.x + 150, SB.y + 140]],
+        bottles: [[SB.x - 255, SB.y + 40], [SB.x + 240, SB.y - 60]]
+      },
+      {
+        id: 'snake', name: 'SNAKE ISLAND', kind: 'cluster',
+        /* three isles in a row with shallow wading channels between */
+        parts: [
+          E(SN.x - 145, SN.y - 5, 62, 50, 0.10, 0.14, 3),
+          E(SN.x, SN.y, 120, 72, -0.12, 0.10, 5),
+          E(SN.x + 45, SN.y + 18, 72, 52, 0.20, 0.12, 8),
+          E(SN.x + 165, SN.y - 12, 66, 54, 0, 0.14, 9)
+        ],
+        highlands: [
+          { x: SN.x - 5, y: SN.y - 20, rx: 58, ry: 38, type: 'high' },
+          { x: SN.x + 170, y: SN.y - 15, rx: 40, ry: 30, type: 'rock' },
+          { x: SN.x - 145, y: SN.y - 10, rx: 30, ry: 22, type: 'high' }
+        ],
+        paths: [[SN.x - 180, SN.y], [SN.x - 100, SN.y], [SN.x, SN.y], [SN.x + 100, SN.y], [SN.x + 190, SN.y]],
+        docks: [], bridges: [],
+        scatter: { palm: 30, fern: 22, rock: 8, bush: 8, boulder: 3 },
+        landmarks: [
+          { type: 'serpent', x: SN.x - 60, y: SN.y - 30, rot: 0 },
+          { type: 'serpent', x: SN.x + 80, y: SN.y + 10, rot: 1 },
+          { type: 'serpent', x: SN.x - 150, y: SN.y + 25, rot: 2 },
+          { type: 'totem', x: SN.x + 10, y: SN.y - 35 }
+        ],
+        treasure: [[SN.x - 10, SN.y + 15], [SN.x + 150, SN.y + 5]],
+        bottles: [[SN.x - 190, SN.y + 40], [SN.x + 200, SN.y + 30]]
+      },
+      {
+        id: 'lookout', name: 'LOOKOUT POINT', kind: 'bluff',
+        /* low bluff with a rocky south rim, a north beach and an east spit */
+        parts: [
+          E(LO.x, LO.y, 195, 100, 0, 0.10, 2),
+          E(LO.x + 165, LO.y + 15, 68, 38, 0, 0.16, 5),
+          E(LO.x - 60, LO.y - 20, 80, 70, 0, 0.12, 7)
+        ],
+        highlands: [
+          { x: LO.x - 30, y: LO.y + 35, rx: 120, ry: 50, type: 'rock' },
+          { x: LO.x - 120, y: LO.y - 5, rx: 65, ry: 42, type: 'high' }
+        ],
+        paths: [[LO.x - 150, LO.y - 10], [LO.x - 80, LO.y - 20], [LO.x - 30, LO.y - 30], [LO.x + 80, LO.y - 10], [LO.x + 160, LO.y - 10]],
+        docks: [], bridges: [],
+        scatter: { palm: 8, fern: 12, rock: 6, bush: 5, boulder: 3 },
+        landmarks: [
+          { type: 'tower', x: LO.x - 30, y: LO.y - 32, solid: true },
+          { type: 'lantern', x: LO.x - 100, y: LO.y - 5, solid: true }
+        ],
+        treasure: [[LO.x - 10, LO.y - 55], [LO.x + 120, LO.y + 10]],
+        bottles: [[LO.x + 190, LO.y + 20]]
+      },
+      {
+        id: 'booty', name: 'BOOTY ISLE', kind: 'islet',
+        /* steep tooth: a broad palm crown, a narrow neck and a small south lobe */
+        parts: [
+          E(BO.x, BO.y - 35, 92, 86, 0.10, 0.13, 3),
+          E(BO.x + 35, BO.y - 55, 50, 42, 0, 0.15, 6),
+          E(BO.x, BO.y + 45, 24, 36, 0, 0.10, 7),
+          E(BO.x - 5, BO.y + 115, 48, 42, 0, 0.16, 5)
+        ],
+        highlands: [
+          { x: BO.x + 35, y: BO.y - 55, rx: 42, ry: 32, type: 'rock' },
+          { x: BO.x - 20, y: BO.y - 20, rx: 40, ry: 30, type: 'high' }
+        ],
+        paths: [[BO.x, BO.y + 150], [BO.x, BO.y + 45], [BO.x - 10, BO.y - 20], [BO.x + 10, BO.y - 70]],
+        docks: [], bridges: [],
+        scatter: { palm: 4, fern: 4, rock: 6, boulder: 3 },
+        landmarks: [
+          { type: 'rock', x: BO.x + 55, y: BO.y - 20 },
+          { type: 'skull', x: BO.x - 30, y: BO.y + 70 }
+        ],
+        treasure: [[BO.x - 10, BO.y - 20]],
+        bottles: [[BO.x - 60, BO.y + 110]]
+      },
+      {
+        id: 'castaway', name: 'CASTAWAY ISLE', kind: 'cay',
+        /* low sandbar with crooked palms, barrels and a half-buried rowboat */
+        parts: [E(CA.x, CA.y, 48, 108, 0, 0.10, 4)],
+        highlands: [{ x: CA.x, y: CA.y, rx: 30, ry: 64, type: 'high' }],
+        paths: [], docks: [], bridges: [],
+        scatter: { palm: 6, fern: 3, rock: 2, barrel: 4, crate: 2, bush: 2 },
+        landmarks: [
+          { type: 'rowboat', x: CA.x + 38, y: CA.y + 70 },
+          { type: 'barrel', x: CA.x - 24, y: CA.y + 10 },
+          { type: 'barrel', x: CA.x - 14, y: CA.y + 28 },
+          { type: 'skull', x: CA.x + 16, y: CA.y - 30 }
+        ],
+        treasure: [[CA.x, CA.y - 40]], bottles: [[CA.x - 20, CA.y + 96]]
+      },
+      {
+        id: 'cutlass', name: 'CUTLASS CAY', kind: 'cay',
+        /* long narrow reef with a sharp rock middle and a north islet */
+        parts: [
+          E(CU.x, CU.y - 135, 26, 20, 0, 0.20, 3),
+          E(CU.x, CU.y, 44, 98, 0.05, 0.12, 5),
+          E(CU.x - 12, CU.y + 112, 30, 26, 0, 0.16, 8)
+        ],
+        highlands: [{ x: CU.x, y: CU.y, rx: 24, ry: 40, type: 'rock' }],
+        paths: [], docks: [], bridges: [],
+        scatter: { palm: 6, fern: 3, rock: 8, boulder: 3 },
+        landmarks: [
+          { type: 'skull', x: CU.x + 14, y: CU.y + 40 },
+          { type: 'boulder', x: CU.x + 20, y: CU.y - 60 }
+        ],
+        treasure: [[CU.x, CU.y + 20]], bottles: [[CU.x - 30, CU.y + 100]]
+      },
+      {
+        id: 'fools', name: 'FOOLS LAGOON', kind: 'cay',
+        /* crescent sand cay with a shallow tidal pool on its sheltered side */
+        parts: [
+          E(FO.x, FO.y, 150, 108, 0.15, 0.12, 4),
+          S(FO.x + 55, FO.y + 20, 55, 42, 0, 0.14, 6)
+        ],
+        highlands: [{ x: FO.x - 55, y: FO.y - 25, rx: 58, ry: 38, type: 'high' }],
+        paths: [[FO.x - 90, FO.y + 30], [FO.x - 20, FO.y + 10]], docks: [], bridges: [],
+        scatter: { palm: 8, fern: 5, rock: 3, bush: 3 },
+        landmarks: [{ type: 'lantern', x: FO.x - 60, y: FO.y + 40 }],
+        treasure: [[FO.x - 40, FO.y + 30]], bottles: [[FO.x - 60, FO.y + 60]]
+      },
+      {
+        id: 'paradise', name: 'PARADISE SPRING', kind: 'spring',
+        /* lush green isle with a freshwater pond and small cascades */
+        parts: [E(PA.x, PA.y, 155, 125, 0, 0.09, 6)],
+        ponds: [[PA.x, PA.y, 52, 40]],
+        highlands: [
+          { x: PA.x - 45, y: PA.y - 55, rx: 58, ry: 36, type: 'high' },
+          { x: PA.x + 62, y: PA.y - 32, rx: 40, ry: 28, type: 'high' }
+        ],
+        paths: [[PA.x - 90, PA.y + 90], [PA.x - 70, PA.y + 40], [PA.x - 66, PA.y - 5], [PA.x - 20, PA.y - 50]],
+        docks: [], bridges: [],
+        scatter: { palm: 18, fern: 16, rock: 8, bush: 6, boulder: 3 },
+        landmarks: [
+          { type: 'waterfall', x: PA.x - 58, y: PA.y - 5 },
+          { type: 'lantern', x: PA.x + 60, y: PA.y + 40 }
+        ],
+        treasure: [[PA.x + 80, PA.y + 40]], bottles: [[PA.x - 90, PA.y + 60]]
+      },
+    ].concat(genAll());
+  }
+
+  /* ===================================================================
+     REGION FIELD: island-weighted influence used for ocean colour,
+     weather, hazards and the chart quadrants.
+     =================================================================== */
+  var REGION_NAME = {
+    shore: 'SHORES OF PLENTY', ancient: 'THE ANCIENT ISLES',
+    wilds: 'THE WILDS', roar: "THE DEVIL'S ROAR", sea: "NO MAN'S SEA"
+  };
+  function buildRegionField() {
+    var anchors = [[], [], [], []];
+    islands.forEach(function (is) {
+      if (is.decor) return;
+      var rg = is.region === 'sea' ? (SEA_TERRAIN[is.id] || 'ancient') : is.region;
+      var k = REGION_INDEX[rg];
+      if (k === undefined) return;
+      anchors[k].push([is.parts[0].x / CELL, is.parts[0].y / CELL]);
+    });
+    var F = new Float32Array(GRID * GRID * 4);
+    for (var r = 0; r < GRID; r++) {
+      for (var c = 0; c < GRID; c++) {
+        var x = c + 0.5, y = r + 0.5, w = [0, 0, 0, 0], sum = 0;
+        for (var k = 0; k < 4; k++) {
+          var best = 1e9;
+          for (var i = 0; i < anchors[k].length; i++) {
+            var d = Math.hypot(anchors[k][i][0] - x, anchors[k][i][1] - y);
+            if (d < best) best = d;
+          }
+          w[k] = 1 / Math.pow(best + 0.55, 3);
+          sum += w[k];
+        }
+        for (var q = 0; q < 4; q++) F[(r * GRID + c) * 4 + q] = w[q] / sum;
+      }
+    }
+    for (var pass = 0; pass < 2; pass++) {
+      var G2 = new Float32Array(F.length);
+      for (var r2 = 0; r2 < GRID; r2++) {
+        for (var c2 = 0; c2 < GRID; c2++) {
+          for (var q2 = 0; q2 < 4; q2++) {
+            var acc = 0, n = 0;
+            for (var oy = -1; oy <= 1; oy++) {
+              for (var ox = -1; ox <= 1; ox++) {
+                var rr = Math.max(0, Math.min(GRID - 1, r2 + oy));
+                var cc = Math.max(0, Math.min(GRID - 1, c2 + ox));
+                acc += F[(rr * GRID + cc) * 4 + q2]; n++;
+              }
+            }
+            G2[(r2 * GRID + c2) * 4 + q2] = acc / n;
+          }
+        }
+      }
+      F = G2;
+    }
+    regionField = F;
+  }
+
+  function regionWeights(wx, wy) {
+    if (!regionField) return [0, 1, 0, 0];
+    var u = wx / CELL - 0.5, v = wy / CELL - 0.5;
+    var c0 = Math.floor(u), r0 = Math.floor(v), fu = u - c0, fv = v - r0;
+    var out = [0, 0, 0, 0];
+    for (var dy = 0; dy < 2; dy++) {
+      for (var dx = 0; dx < 2; dx++) {
+        var c = Math.max(0, Math.min(GRID - 1, c0 + dx));
+        var r = Math.max(0, Math.min(GRID - 1, r0 + dy));
+        var wt = (dx ? fu : 1 - fu) * (dy ? fv : 1 - fv);
+        for (var k = 0; k < 4; k++) out[k] += regionField[(r * GRID + c) * 4 + k] * wt;
+      }
+    }
+    var sum = out[0] + out[1] + out[2] + out[3] || 1;
+    for (var q = 0; q < 4; q++) out[q] /= sum;
+    return out;
+  }
+  function regionIndexAt(wx, wy) {
+    var w = regionWeights(wx, wy), best = 0;
+    for (var i = 1; i < 4; i++) if (w[i] > w[best]) best = i;
+    return best;
+  }
+  function regionAt(wx, wy) { return REGION_KEYS[regionIndexAt(wx, wy)]; }
+
+  /* ===================================================================
+     EXPANSION: every region and island on the real 26x26 chart.
+     =================================================================== */
+  var TAVERN_NAME = {
+    shore: 'THE SUNKEN SOT', ancient: 'THE DROWNED RAT',
+    wilds: 'THE GILDED GOBLET', roar: 'THE ROARING GULL', sea: 'THE SEA DOG TAVERN'
+  };
+  var REGION_KEYS = ['shore', 'ancient', 'wilds', 'roar'];
+  var REGION_INDEX = { shore: 0, ancient: 1, wilds: 2, roar: 3 };
+  /* central no-man's-sea islands borrow the nearest main biome for terrain */
+  var SEA_TERRAIN = { seadog: 'shore', reapers: 'wilds', uncharted1: 'ancient', uncharted2: 'ancient' };
+  var regionField = null;
+
+  var SCATTER_BY_REGION = {
+    shore: { palm: 14, fern: 8, rock: 5, bush: 6, boulder: 2, coral: 8, hibiscus: 6, crate: 2, barrel: 1 },
+    ancient: { palm: 16, fern: 18, rock: 7, bush: 8, boulder: 4, barrel: 2 },
+    wilds: { deadtree: 12, bramble: 9, rock: 12, boulder: 6, driftwood: 6, banner: 3, skull: 3, bones: 2, cage: 2, wreck: 1 },
+    roar: { stump: 10, crystal: 6, rock: 13, boulder: 8, skull: 3, bones: 4, geyser: 3 },
+    sea: { palm: 8, fern: 6, rock: 8, bush: 5, boulder: 4 }
+  };
+  var SCENIC_BY_REGION = {
+    shore: ['coral', 'campfire', 'cavemouth', 'tower', 'hibiscus'],
+    ancient: ['pillar', 'ruinwall', 'totem', 'serpent_painting', 'stone_arch'],
+    wilds: ['deadtree', 'wreck', 'bramble', 'ribcage', 'banner'],
+    roar: ['crystal', 'stump', 'geyser', 'bones', 'cavemouth'],
+    sea: ['wreck', 'ruinwall', 'pillar', 'campfire']
+  };
+
+  /* id, name, kind, column, row, region — real in-game squares */
+  var ISLANDS = [
+    ['sanctuary', 'SANCTUARY OUTPOST', 'outpost', 'F', 7, 'shore'],
+    ['merrick', 'PORT MERRICK', 'outpost', 'D', 10, 'shore'],
+    ['galleon', "GALLEON'S GRAVE OUTPOST", 'outpost', 'R', 8, 'wilds'],
+    ['dagger', 'DAGGER TOOTH OUTPOST', 'outpost', 'M', 8, 'wilds'],
+    ['morrow', "MORROW'S PEAK OUTPOST", 'outpost', 'V', 17, 'roar'],
+
+    ['spoils', 'THE SPOILS OF PLENTY STORE', 'seaport', 'B', 7, 'shore'],
+    ['northstar', 'THE NORTH STAR SEAPOST', 'seaport', 'H', 10, 'shore'],
+    ['finest', 'THE FINEST TRADING POST', 'seaport', 'F', 17, 'ancient'],
+    ['stephens', "STEPHEN'S SPOILS", 'seaport', 'L', 15, 'ancient'],
+    ['wildstore', 'THE WILD TREASURES STORE', 'seaport', 'O', 4, 'wilds'],
+    ['paceseast', 'THREE PACES EAST SEAPOST', 'seaport', 'S', 10, 'wilds'],
+    ['brians', "BRIAN'S BAZAAR", 'seaport', 'Y', 12, 'roar'],
+    ['roaringtraders', 'ROARING TRADERS', 'seaport', 'U', 20, 'roar'],
+
+    ['keelhaul', 'KEEL HAUL FORT', 'fort', 'C', 6, 'shore'],
+    ['hiddenkeep', 'HIDDEN SPRING KEEP', 'fort', 'I', 8, 'shore'],
+    ['sailorsknot', "SAILOR'S KNOT STRONGHOLD", 'fort', 'E', 14, 'shore'],
+    ['lostgold', 'LOST GOLD FORT', 'fort', 'H', 17, 'ancient'],
+    ['damned', 'FORT OF THE DAMNED', 'fort', 'L', 14, 'ancient'],
+    ['crowsnest', "THE CROW'S NEST FORTRESS", 'fort', 'O', 17, 'ancient'],
+    ['skullkeep', 'SKULL KEEP', 'fort', 'P', 9, 'wilds'],
+    ['krakenwatch', 'KRAKEN WATCHTOWER', 'fort', 'L', 6, 'wilds'],
+    ['sharkfin', 'SHARK FIN CAMP', 'fort', 'P', 5, 'wilds'],
+    ['molten', 'MOLTEN SANDS FORTRESS', 'fort', 'Z', 11, 'roar'],
+
+    ['cannoncove', 'CANNON COVE', 'large', 'G', 10, 'shore'],
+    ['crescent', 'CRESCENT ISLE', 'large', 'B', 9, 'shore'],
+    ['lonecove', 'LONE COVE', 'large', 'H', 6, 'shore'],
+    ['mermaids', "MERMAID'S HIDEAWAY", 'large', 'B', 13, 'shore'],
+    ['sailorsbounty', "SAILOR'S BOUNTY", 'large', 'C', 4, 'shore'],
+    ['smugglers', "SMUGGLERS' BAY", 'large', 'F', 3, 'shore'],
+    ['wanderers', 'WANDERERS REFUGE', 'large', 'F', 12, 'shore'],
+    ['plundervalley', 'PLUNDER VALLEY', 'large', 'G', 16, 'ancient'],
+    ['krakensfall', "KRAKEN'S FALL", 'large', 'R', 12, 'wilds'],
+    ['marauders', "MARAUDER'S ARCH", 'large', 'Q', 3, 'wilds'],
+    ['oldfaithful', 'OLD FAITHFUL ISLE', 'large', 'M', 4, 'wilds'],
+    ['shipwreckbay', 'SHIPWRECK BAY', 'large', 'M', 10, 'wilds'],
+    ['crookedmasts', 'THE CROOKED MASTS', 'large', 'O', 11, 'wilds'],
+    ['sunkengrove', 'THE SUNKEN GROVE', 'large', 'P', 7, 'wilds'],
+    ['ashenreaches', 'ASHEN REACHES', 'large', 'V', 23, 'roar'],
+    ['fetchers', "FETCHER'S REST", 'large', 'V', 12, 'roar'],
+    ['flintlock', 'FLINTLOCK PENINSULA', 'large', 'W', 14, 'roar'],
+    ['rubysfall', "RUBY'S FALL", 'large', 'Y', 16, 'roar'],
+    ['devilsthirst', "THE DEVIL'S THIRST", 'large', 'W', 21, 'roar'],
+
+    ['bouldercay', 'BOULDER CAY', 'small', 'G', 5, 'shore'],
+    ['whispers', 'LAGOON OF WHISPERS', 'small', 'D', 12, 'shore'],
+    ['lonelyisle', 'LONELY ISLE', 'small', 'G', 8, 'shore'],
+    ['picaroon', 'PICAROON PALMS', 'small', 'I', 4, 'shore'],
+    ['rapier', 'RAPIER CAY', 'small', 'D', 8, 'shore'],
+    ['rumrunner', 'RUM RUNNER ISLE', 'small', 'H', 9, 'shore'],
+    ['saltysands', 'SALTY SANDS', 'small', 'G', 3, 'shore'],
+    ['sandyshallows', 'SANDY SHALLOWS', 'small', 'D', 5, 'shore'],
+    ['seadogrest', "SEA DOG'S REST", 'small', 'C', 11, 'shore'],
+    ['twingroves', 'TWIN GROVES', 'small', 'H', 11, 'shore'],
+    ['barnacle', 'BARNACLE CAY', 'small', 'O', 15, 'ancient'],
+    ['chicken', 'CHICKEN ISLE', 'small', 'I', 16, 'ancient'],
+    ['mutineer', 'MUTINEER ROCK', 'small', 'N', 19, 'ancient'],
+    ['oldsalts', 'OLD SALTS ATOLL', 'small', 'F', 18, 'ancient'],
+    ['blacksand', 'BLACK SAND ATOLL', 'small', 'O', 3, 'wilds'],
+    ['blackwater', 'BLACK WATER ENCLAVE', 'small', 'R', 5, 'wilds'],
+    ['blindmans', "BLIND MAN'S LAGOON", 'small', 'N', 6, 'wilds'],
+    ['lastwords', 'ISLE OF LAST WORDS', 'small', 'O', 9, 'wilds'],
+    ['liarsbackbone', "LIAR'S BACKBONE", 'small', 'S', 11, 'wilds'],
+    ['plight', "PLUNDERER'S PLIGHT", 'small', 'Q', 6, 'wilds'],
+    ['scurvy', 'SCURVY ISLEY', 'small', 'K', 4, 'wilds'],
+    ['sharktooth', 'SHARK TOOTH KEY', 'small', 'P', 13, 'wilds'],
+    ['shiver', 'SHIVER RETREAT', 'small', 'Q', 11, 'wilds'],
+    ['trirock', 'TRI-ROCK ISLE', 'small', 'R', 10, 'wilds'],
+    ['brimstone', 'BRIMSTONE ROCK', 'small', 'X', 18, 'roar'],
+    ['cinder', 'CINDER ISLET', 'small', 'U', 14, 'roar'],
+    ['cursewater', 'CURSEWATER SHORES', 'small', 'Y', 13, 'roar'],
+    ['flamesend', "FLAME'S END", 'small', 'V', 19, 'roar'],
+    ['brink', 'THE FORSAKEN BRINK', 'small', 'U', 16, 'roar'],
+    ['glowstone', 'GLOWSTONE CAY', 'small', 'Z', 18, 'roar'],
+    ['magmatide', "MAGMA'S TIDE", 'small', 'Y', 20, 'roar'],
+    ['roaringsands', 'ROARING SANDS', 'small', 'U', 21, 'roar'],
+    ['scorched', 'SCORCHED PASS', 'small', 'X', 11, 'roar'],
+
+    ['seadog', 'THE GLORIOUS SEA DOG', 'hideout', 'K', 11, 'sea'],
+    ['uncharted1', 'UNCHARTED ISLAND', 'small', 'K', 9, 'sea'],
+    ['uncharted2', 'UNCHARTED ISLAND', 'small', 'N', 13, 'sea'],
+    ['reapers', "THE REAPER'S HIDEOUT", 'large', 'I', 12, 'sea']
+  ];
+
+  function cellX(col) { return (col.charCodeAt(0) - 65 + 0.5) * CELL; }
+  function cellY(row) { return (row - 0.5) * CELL; }
+  function nameSeed(s) {
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+
+  function genAll() {
+    var out = [];
+    for (var i = 0; i < ISLANDS.length; i++) out.push(genIsland(ISLANDS[i]));
+    return out;
+  }
+
+  function genIsland(d) {
+    var id = d[0], name = d[1], kind = d[2], col = d[3], row = d[4], region = d[5];
+    var rnd = mulberry(nameSeed(id));
+    var cx = cellX(col), cy = cellY(row);
+    var big = kind === 'outpost' || kind === 'large' || kind === 'hideout';
+    var base = big ? 180 + rnd() * 30
+      : kind === 'fort' ? 116 + rnd() * 14
+        : kind === 'seaport' ? 60 + rnd() * 6
+          : 66 + rnd() * 46;
+    var RX = base * (0.94 + rnd() * 0.26), RY = base * (0.86 + rnd() * 0.24);
+    var rot = (rnd() - 0.5) * 0.6, a0 = rnd() * Math.PI * 2;
+    var seed = Math.floor(rnd() * 900) + 2;
+    var is = {
+      id: id, name: name, kind: kind, region: region,
+      parts: [], highlands: [], paths: [], carve: [], docks: [], bridges: [],
+      scatter: {}, landmarks: [], treasure: [], bottles: [], ponds: [], lava: [], plaza: []
+    };
+
+    /* --- silhouette --- */
+    var ring = { oldsalts: 1, blackwater: 1, trirock: 1, magmatide: 1 }[id];
+    if (ring) {
+      for (var g = 0; g < 4; g++) {
+        var st = -0.5 + g * 1.55 + rnd() * 0.2;
+        is.parts.push(B(cx, cy, RX, RY, 0.28, st, st + 1.2));
+      }
+      is.parts.push(E(cx, cy, 42, 36, 0, 0.14, seed));
+    } else {
+      is.parts.push(E(cx, cy, RX, RY, rot, 0.09 + rnd() * 0.04, seed));
+      var lobes = kind === 'seaport' ? 1 : 2 + Math.floor(rnd() * 2);
+      for (var l = 0; l < lobes; l++) {
+        var la = a0 + l * (Math.PI * 2 / lobes) + rnd() * 0.6;
+        is.parts.push(E(cx + Math.cos(la) * RX * 0.6, cy + Math.sin(la) * RY * 0.6,
+          RX * (0.26 + rnd() * 0.16), RY * (0.24 + rnd() * 0.16), rot + rnd() * 0.8, 0.12, seed + 4 + l * 3));
+      }
+      var ba = a0 + Math.PI;
+      is.parts.push(S(cx + Math.cos(ba) * RX * 0.96, cy + Math.sin(ba) * RY * 0.96,
+        RX * 0.24, RY * 0.24, ba, 0.14, seed + 11));
+    }
+
+    /* --- highland and volcanic ground --- */
+    if (kind === 'fort') {
+      is.highlands.push({ x: cx, y: cy + RY * 0.08, rx: RX * 0.5, ry: RY * 0.46, type: 'high' });
+    } else if (kind !== 'seaport') {
+      var hn = 2 + Math.floor(rnd() * 2);
+      for (var h = 0; h < hn; h++) {
+        var ha = a0 + h * 2.2 + rnd() * 0.9, hf = 0.16 + rnd() * 0.16;
+        is.highlands.push({
+          x: cx + Math.cos(ha) * RX * hf, y: cy + Math.sin(ha) * RY * hf,
+          rx: RX * (0.28 + rnd() * 0.12), ry: RY * (0.24 + rnd() * 0.12), type: 'high'
+        });
+      }
+    }
+    if (region === 'roar' && kind !== 'seaport') {
+      var nL = kind === 'large' ? 2 : 1;
+      for (var lv = 0; lv < nL; lv++) {
+        var la2 = a0 + 2.2 + lv * 2.4 + rnd() * 0.6;
+        is.lava.push([cx + Math.cos(la2) * RX * 0.7, cy + Math.sin(la2) * RY * 0.7, 20 + rnd() * 16, 14 + rnd() * 10]);
+      }
+    }
+    /* the big Roar islands carry a smoking caldera on the skyline */
+    if (region === 'roar' && (kind === 'large' || kind === 'fort' || kind === 'outpost')) {
+      is.landmarks.push({ type: 'volcano', x: cx + RX * 0.06, y: cy - RY * 0.12, name: 'CALDERA' });
+    }
+
+    var scKey = id === 'reapers' ? 'wilds' : region;
+    var sc = SCATTER_BY_REGION[scKey] || SCATTER_BY_REGION.ancient;
+    var sscale = kind === 'seaport' ? 0.35 : kind === 'small' ? 0.6 : 1;
+    Object.keys(sc).forEach(function (k) { is.scatter[k] = Math.max(1, Math.round(sc[k] * sscale)); });
+
+    /* --- pier wherever somebody lives --- */
+    var dk = null, inner = null;
+    if (kind === 'outpost' || kind === 'seaport' || kind === 'fort' || kind === 'hideout') {
+      var dir = Math.floor(rnd() * 4), len = kind === 'seaport' ? 120 : 150;
+      var off = kind === 'seaport' ? (rnd() > 0.5 ? 44 : -44) : (rnd() - 0.5) * RX * 0.34;
+      if (dir === 0) {
+        dk = { x: cx + off - 17, y: cy - RY - len + 52, w: 34, h: len };
+        inner = { x: cx + off, y: cy - RY + 44 };
+      } else if (dir === 1) {
+        dk = { x: cx + RX - 52, y: cy + off - 17, w: len, h: 34 };
+        inner = { x: cx + RX - 44, y: cy + off };
+      } else if (dir === 2) {
+        dk = { x: cx + off - 17, y: cy + RY - 52, w: 34, h: len };
+        inner = { x: cx + off, y: cy + RY - 44 };
+      } else {
+        dk = { x: cx - RX - len + 52, y: cy + off - 17, w: len, h: 34 };
+        inner = { x: cx - RX + 44, y: cy + off };
+      }
+      is.docks.push(dk);
+    }
+
+    function spot(angle, frac) {
+      return { x: cx + Math.cos(angle) * RX * frac, y: cy + Math.sin(angle) * RY * frac };
+    }
+    function link(a, b) { is.carve.push([a.x, a.y, b.x, b.y]); }
+
+    /* --- landmarks --- */
+    if (kind === 'outpost') {
+      var spT = { x: cx - RX * 0.32, y: cy - RY * 0.12 };
+      var spH = { x: cx + RX * 0.34, y: cy - RY * 0.14 };
+      var spS = { x: cx + RX * 0.3, y: cy + RY * 0.34 };
+      is.landmarks.push({ type: 'tavern', x: spT.x, y: spT.y, talk: 'tavern', name: TAVERN_NAME[region] });
+      is.landmarks.push({ type: 'tent', x: spH.x, y: spH.y, sell: true, talk: 'hoarder', name: 'GOLD HOARDER TENT' });
+      is.landmarks.push({ type: 'shipwright', x: spS.x, y: spS.y, shop: true, talk: 'shipwright', name: 'SHIPWRIGHT' });
+      var bc = spot(a0 + 5.3, 0.42);
+      is.landmarks.push({ type: 'beacon', x: bc.x, y: bc.y });
+      var l1 = { x: cx - RX * 0.1, y: cy + RY * 0.12 }, l2 = { x: cx - RX * 0.05, y: cy + RY * 0.3 };
+      is.landmarks.push({ type: 'lantern', x: l1.x, y: l1.y });
+      is.landmarks.push({ type: 'lantern', x: l2.x, y: l2.y });
+      is.landmarks.push({ type: 'crate', x: spS.x + 20, y: spS.y + 26 });
+      is.landmarks.push({ type: 'barrel', x: spH.x - 22, y: spH.y + 24 });
+      is.plaza.push([spH.x, spH.y + 16, 46]);
+      if (inner) { link(inner, spT); link(inner, spH); link(inner, spS); link({ x: cx, y: cy }, inner); }
+    } else if (kind === 'hideout') {
+      var sdT = { x: cx - RX * 0.34, y: cy - RY * 0.12 };
+      var sdH = { x: cx + RX * 0.36, y: cy - RY * 0.1 };
+      var sdS = { x: cx + RX * 0.3, y: cy + RY * 0.36 };
+      is.landmarks.push({ type: 'tavern', x: sdT.x, y: sdT.y, talk: 'seadog', home: true, name: 'THE GLORIOUS SEA DOG' });
+      is.landmarks.push({ type: 'tent', x: sdH.x, y: sdH.y, sell: true, talk: 'hoarder', name: 'GOLD HOARDER TENT' });
+      is.landmarks.push({ type: 'shipwright', x: sdS.x, y: sdS.y, shop: true, talk: 'shipwright', name: 'SHIPWRIGHT' });
+      is.landmarks.push({ type: 'pillar', x: cx - RX * 0.24, y: cy + RY * 0.18 });
+      is.landmarks.push({ type: 'pillar', x: cx + RX * 0.24, y: cy + RY * 0.18 });
+      is.landmarks.push({ type: 'campfire', x: cx, y: cy + RY * 0.42 });
+      is.landmarks.push({ type: 'skull', x: cx + RX * 0.3, y: cy - RY * 0.2 });
+      is.plaza.push([cx, cy + RY * 0.1, 78]);
+      if (inner) { link(inner, sdT); link(inner, sdH); link(inner, sdS); link({ x: cx, y: cy }, inner); }
+    } else if (kind === 'seaport') {
+      is.landmarks.push({ type: 'hut', x: cx, y: cy + 4, talk: 'hunter', gift: true, name: "HUNTER'S CALL" });
+      is.landmarks.push({ type: 'lantern', x: cx - 32, y: cy + 22 });
+      is.landmarks.push({ type: 'barrel', x: cx + 28, y: cy + 14 });
+      is.landmarks.push({ type: 'crate', x: cx + 22, y: cy + 28 });
+      if (inner) link(inner, { x: cx, y: cy + 18 });
+    } else if (kind === 'fort') {
+      is.landmarks.push({ type: 'keep', x: cx, y: cy + RY * 0.05, vault: true, name: 'FORT VAULT' });
+      is.landmarks.push({ type: 'ruinwall', x: cx - RX * 0.52, y: cy + RY * 0.36 });
+      is.landmarks.push({ type: 'ruinwall', x: cx + RX * 0.5, y: cy + RY * 0.32 });
+      is.landmarks.push({ type: 'cannon', x: cx - RX * 0.6, y: cy + RY * 0.04 });
+      is.landmarks.push({ type: 'cannon', x: cx + RX * 0.6, y: cy + RY * 0.04 });
+      is.landmarks.push({ type: 'skull', x: cx + 26, y: cy + RY * 0.44 });
+      is.plaza.push([cx, cy + RY * 0.26, 36]);
+      if (inner) { link(inner, { x: cx, y: cy + RY * 0.34 }); link({ x: cx, y: cy + RY * 0.34 }, { x: cx, y: cy + 26 }); }
+    } else {
+      var names = SCENIC_BY_REGION[region] || SCENIC_BY_REGION.ancient;
+      var n = kind === 'small' ? 1 : 2;
+      for (var q = 0; q < n; q++) {
+        var pa2 = a0 + q * 2.6 + rnd(), pf = 0.3 + rnd() * 0.24;
+        var lp = spot(pa2, pf);
+        is.landmarks.push({ type: names[Math.floor(rnd() * names.length) % names.length], x: lp.x, y: lp.y });
+      }
+      var nf = spot(a0 + 0.6, 0.34);
+      is.landmarks.push({ type: 'campfire', x: nf.x, y: nf.y });
+    }
+
+    /* --- treasure and bottles --- */
+    var tn = kind === 'fort' ? 4 : kind === 'seaport' ? 1 : kind === 'small' ? 2 : 3;
+    for (var t = 0; t < tn; t++) {
+      var ta = a0 + 1.1 + t * 1.9 + rnd() * 0.5;
+      var tp = spot(ta, 0.44 + rnd() * 0.26);
+      is.treasure.push([tp.x, tp.y]);
+    }
+    var bn = kind === 'fort' ? 0 : kind === 'seaport' ? 1 : kind === 'small' ? 1 : 2;
+    for (var b = 0; b < bn; b++) {
+      var bp = spot(a0 + 0.4 + b * 2.7 + rnd() * 0.6, 0.6 + rnd() * 0.16);
+      is.bottles.push([bp.x, bp.y]);
+    }
+    return is;
+  }
+
+  function carveLine(ax, ay, bx, by, width) {
+    var len = Math.hypot(bx - ax, by - ay), steps = Math.max(1, Math.ceil(len / 6));
+    for (var s = 0; s <= steps; s++) {
+      var x = ax + (bx - ax) * s / steps, y = ay + (by - ay) * s / steps;
+      var tx0 = Math.floor((x - width) / TILE), tx1 = Math.floor((x + width) / TILE);
+      var ty0 = Math.floor((y - width) / TILE), ty1 = Math.floor((y + width) / TILE);
+      for (var ty = ty0; ty <= ty1; ty++) {
+        for (var tx = tx0; tx <= tx1; tx++) {
+          if (tx < 0 || ty < 0 || tx >= N || ty >= N) continue;
+          if (Math.hypot(tx * TILE + 8 - x, ty * TILE + 8 - y) > width) continue;
+          var ii = idx(tx, ty), cur = terrain[ii];
+          if (cur === T.DEEP || cur === T.SHALLOW || cur === T.SANDBAR) continue;
+          terrain[ii] = T.PATH; patch[ii] = 1;
+        }
+      }
+    }
+  }
+
+  function paintIsland(is) {
+    var minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+    for (var i = 0; i < is.parts.length; i++) {
+      var p = is.parts[i];
+      minX = Math.min(minX, p.x - p.rx * 1.4); maxX = Math.max(maxX, p.x + p.rx * 1.4);
+      minY = Math.min(minY, p.y - p.ry * 1.4); maxY = Math.max(maxY, p.y + p.ry * 1.4);
+    }
+    minX = Math.max(0, Math.floor(minX / TILE)); minY = Math.max(0, Math.floor(minY / TILE));
+    maxX = Math.min(N - 1, Math.ceil(maxX / TILE)); maxY = Math.min(N - 1, Math.ceil(maxY / TILE));
+    is.bounds = { x0: minX, y0: minY, x1: maxX, y1: maxY };
+    var seed = is.name.length * 31 + is.parts.length * 7;
+
+    for (var ty = minY; ty <= maxY; ty++) {
+      for (var tx = minX; tx <= maxX; tx++) {
+        var wx = tx * TILE + 8, wy = ty * TILE + 8;
+        var inside = false, bestP = 9;
+        for (var k = 0; k < is.parts.length; k++) {
+          var pt = is.parts[k];
+          var q = partP(pt, wx, wy);
+          if (pt.op === 'sub') { if (q <= 1) inside = false; }
+          else { if (q <= 1) inside = true; if (q < bestP) bestP = q; }
+        }
+        var id = idx(tx, ty);
+        if (inside) {
+          var jitter = fbm(wx / 90, wy / 90, seed) * 0.10;
+          var sandEdge = 0.84 + jitter;
+          var t = (bestP > sandEdge) ? T.SAND : T.GRASS;
+          if (t === T.GRASS) {
+            var gv = fbm(wx / 140, wy / 140, seed + 21);
+            if (gv > 0.68 && bestP > 0.55) t = T.HIGH;
+          }
+          terrain[id] = t;
+          /* highland tiers */
+          for (var h = 0; h < (is.highlands || []).length; h++) {
+            var hl = is.highlands[h];
+            var ph = Math.sqrt(Math.pow((wx - hl.x) / hl.rx, 2) + Math.pow((wy - hl.y) / hl.ry, 2));
+            ph *= 1 + 0.10 * Math.sin(Math.atan2(wy - hl.y, wx - hl.x) * 4 + h);
+            if (ph < 0.84) terrain[id] = hl.type === 'rock' ? T.CLIFF : T.HIGH;
+            else if (ph < 1.0) terrain[id] = T.CLIFF;
+          }
+        } else if (terrain[id] === T.DEEP && bestP < 1.22 + fbm(wx / 60, wy / 60, seed) * 0.10) {
+          terrain[id] = T.SHALLOW;
+        }
+      }
+    }
+    /* sandbars / shallows around the island */
+    if (!is.decor) {
+      var r = mulberry(seed * 977 + 13);
+      for (var s = 0; s < 6; s++) {
+        var ang = r() * Math.PI * 2, rad = 1.0 + r() * 0.13;
+        var cx = is.parts[0].x + Math.cos(ang) * is.parts[0].rx * rad;
+        var cy = is.parts[0].y + Math.sin(ang) * is.parts[0].ry * rad;
+        var rr = 16 + r() * 30;
+        paintBlob(cx, cy, rr, T.SANDBAR, true);
+      }
+    }
+  }
+
+  function paintBlob(wx, wy, radius, id, onlyWater) {
+    var tx0 = Math.max(0, Math.floor((wx - radius) / TILE)), tx1 = Math.min(N - 1, Math.ceil((wx + radius) / TILE));
+    var ty0 = Math.max(0, Math.floor((wy - radius) / TILE)), ty1 = Math.min(N - 1, Math.ceil((wy + radius) / TILE));
+    for (var ty = ty0; ty <= ty1; ty++) {
+      for (var tx = tx0; tx <= tx1; tx++) {
+        var dx = tx * TILE + 8 - wx, dy = ty * TILE + 8 - wy;
+        if (dx * dx + dy * dy > radius * radius) continue;
+        var id2 = idx(tx, ty);
+        if (onlyWater && terrain[id2] !== T.SHALLOW && terrain[id2] !== T.DEEP) continue;
+        if (!onlyWater && WALKABLE[terrain[id2]] === undefined) continue;
+        terrain[id2] = id;
+      }
+    }
+  }
+
+  function paintRect(x0, y0, x1, y1, id, onlyWater) {
+    var tx0 = Math.max(0, Math.floor(x0 / TILE)), tx1 = Math.min(N - 1, Math.floor(x1 / TILE));
+    var ty0 = Math.max(0, Math.floor(y0 / TILE)), ty1 = Math.min(N - 1, Math.floor(y1 / TILE));
+    for (var ty = ty0; ty <= ty1; ty++) {
+      for (var tx = tx0; tx <= tx1; tx++) {
+        var i = idx(tx, ty);
+        if (onlyWater && terrain[i] !== T.SHALLOW && terrain[i] !== T.DEEP) continue;
+        terrain[i] = id; patch[i] = 1;
+      }
+    }
+  }
+
+  function paintPolyline(pts, width, id) {
+    for (var i = 0; i < pts.length - 1; i++) {
+      var ax = pts[i][0], ay = pts[i][1], bx = pts[i + 1][0], by = pts[i + 1][1];
+      var len = Math.hypot(bx - ax, by - ay), steps = Math.max(1, Math.ceil(len / 8));
+      for (var s = 0; s <= steps; s++) {
+        var x = ax + (bx - ax) * s / steps, y = ay + (by - ay) * s / steps;
+        var tx0 = Math.floor((x - width) / TILE), tx1 = Math.floor((x + width) / TILE);
+        var ty0 = Math.floor((y - width) / TILE), ty1 = Math.floor((y + width) / TILE);
+        for (var ty = ty0; ty <= ty1; ty++) {
+          for (var tx = tx0; tx <= tx1; tx++) {
+            if (tx < 0 || ty < 0 || tx >= N || ty >= N) continue;
+            var d = Math.hypot(tx * TILE + 8 - x, ty * TILE + 8 - y);
+            if (d > width) continue;
+            var ii = idx(tx, ty);
+            var cur = terrain[ii];
+            if (cur === T.DEEP || cur === T.SHALLOW || cur === T.SANDBAR) terrain[ii] = T.BRIDGE;
+            else if (cur !== T.CLIFF || id === T.RAMP) terrain[ii] = id;
+            patch[ii] = 1;
+          }
+        }
+      }
+    }
+  }
+
+  function markSolid(wx, wy, w, h) {
+    var tx0 = Math.max(0, Math.floor((wx - w / 2) / TILE)), tx1 = Math.min(N - 1, Math.floor((wx + w / 2) / TILE));
+    var ty0 = Math.max(0, Math.floor((wy - h / 2) / TILE)), ty1 = Math.min(N - 1, Math.floor((wy + h / 2) / TILE));
+    for (var ty = ty0; ty <= ty1; ty++) for (var tx = tx0; tx <= tx1; tx++) solid[idx(tx, ty)] |= 1;
+  }
+
+  var PROP_DEFS = {
+    palm: { art: 'palm0', art2: 'palm1', solid: 8, scale: 1 },
+    deadtree: { art: 'deadtree', solid: 8 }, driftwood: { art: 'driftwood', solid: 6 },
+    bramble: { art: 'bramble', solid: 0 }, ribcage: { art: 'ribcage', solid: 14 },
+    banner: { art: 'banner', solid: 4 }, cage: { art: 'cage', solid: 5 },
+    stump: { art: 'stump', solid: 7 }, crystal: { art: 'crystal', solid: 7 },
+    geyser: { art: 'geyser', solid: 6, geyser: true },
+    volcano: { art: 'volcano', solid: 0 },
+    coral: { art: 'coral', solid: 0 }, hibiscus: { art: 'hibiscus', solid: 0 },
+    fern: { art: 'fern', solid: 0 }, bush: { art: 'bush', solid: 0 },
+    rock: { art: 'rock', solid: 9 }, boulder: { art: 'boulder', solid: 14 },
+    barrel: { art: 'barrel', solid: 7 }, crate: { art: 'crate', solid: 7 },
+    post: { art: 'post', solid: 0 },
+    log: { art: 'log', solid: 9 }, timber: { art: 'timber', solid: 10 },
+    pillar: { art: 'pillar', solid: 9 }, ruinwall: { art: 'ruinwall', solid: 0 },
+    monolith: { art: 'monolith', solid: 8 }, totem: { art: 'totem', solid: 9 },
+    shark: { art: 'shark', solid: 10 }, serpent: { art: 'serpent', solid: 9 },
+    altar: { art: 'altar', solid: 14 }, beacon: { art: 'beacon', solid: 6 },
+    lantern: { art: 'lantern', solid: 0 }, bottle: { art: 'bottle', solid: 0 },
+    skull: { art: 'skull', solid: 0 }, bones: { art: 'bones', solid: 0 },
+    hole: { art: 'hole', solid: 0 }, sparkle: { art: 'sparkle', solid: 0 },
+    cave: { art: 'cavemouth', solid: 0 }, stone_arch: { art: 'stone_arch', solid: 34 },
+    tower: { art: 'tower', solid: 0 }, wreck: { art: 'wreck', solid: 0 },
+    cavemouth: { art: 'cavemouth', solid: 0 }, rowboat: { art: 'rowboat', solid: 0 },
+    painting: { art: 'painting', solid: 0 }, serpent_painting: { art: 'serpent_painting', solid: 0 },
+    campfire: { art: 'campfire', solid: 0 }, cloth: { art: 'cloth', solid: 0 },
+    shrine: { art: 'shrine', solid: 12 }, waterfall: { art: 'waterfall', solid: 0 },
+    tavern: { art: 'tavern', solid: 0 }, unicorn: { art: 'unicorn', solid: 0 },
+    shipwright: { art: 'shipwright', solid: 0 }, tent: { art: 'tent', solid: 0 },
+    hut: { art: 'hut', solid: 0 }, keep: { art: 'keep', solid: 0 }, cannon: { art: 'cannon', solid: 0 }
+  };
+
+  function addProp(type, x, y, opts) {
+    opts = opts || {};
+    var def = PROP_DEFS[type] || PROP_DEFS.rock;
+    var p = {
+      type: type, x: x, y: y, art: def.art, art2: def.art2 || null,
+      solidR: opts.solidR !== undefined ? opts.solidR : (def.solid || 0),
+      scale: def.scale || 1, seed: (x * 7 + y * 13) | 0, name: opts.name || null,
+      rot: opts.rot || 0, npc: opts.npc || null, region: opts.region || 'ancient'
+    };
+    props.push(p);
+    if (p.solidR) markSolid(x, y - 4, p.solidR * 2, p.solidR * 1.4);
+    if (def.geyser) geysers.push({ x: x, y: y, seed: (x * 3 + y * 5) % 97 });
+    if (type === 'lantern' || type === 'beacon') lanterns.push({ x: x, y: y, region: opts.region || 'ancient' });
+    return p;
+  }
+
+  function addNPC(kind, x, y) {
+    props.push({ type: 'npc', npc: kind, x: x, y: y, art: null, solidR: 0, scale: 1, seed: 0 });
+  }
+
+  function buildProps() {
+    islands.forEach(function (is) {
+      if (is.decor) return;
+      var b = is.bounds, cand = [];
+      for (var ty = b.y0; ty <= b.y1; ty++) {
+        for (var tx = b.x0; tx <= b.x1; tx++) {
+          var i = idx(tx, ty), t = terrain[i];
+          if (t !== T.SAND && t !== T.GRASS && t !== T.HIGH) continue;
+          if (patch[i] || solid[i]) continue;
+          var wx = tx * TILE + 8, wy = ty * TILE + 8;
+          var near = false;
+          for (var li = 0; li < landmarks.length; li++) {
+            var lm = landmarks[li];
+            if (lm.island !== is.id) continue;
+            if (Math.hypot(lm.x - wx, lm.y - wy) < (lm.type === 'shipwright' || lm.type === 'tavern' || lm.type === 'unicorn' || lm.type === 'tent' || lm.type === 'keep' || lm.type === 'hut' ? 110 : 46)) { near = true; break; }
+          }
+          if (!near) cand.push([wx, wy, t]);
+        }
+      }
+      var r = mulberry(is.name.length * 733 + 17);
+      var sc = Object.keys(is.scatter || {});
+      for (var s = 0; s < sc.length; s++) {
+        var key = sc[s], count = Math.ceil(is.scatter[key] * 1.7);
+        for (var c = 0; c < count; c++) {
+          var tries = 0, pick = null;
+          while (tries++ < 40) {
+            var cnd = cand[Math.floor(r() * cand.length)];
+            if (!cnd) break;
+            if (key === 'palm' && cnd[2] === T.HIGH && r() > 0.4) continue;
+            if (key === 'fern' && cnd[2] === T.SAND && r() > 0.3) continue;
+            if (key === 'rock' && cnd[2] === T.SAND && r() > 0.5) continue;
+            pick = cnd; break;
+          }
+          if (pick) addProp(key, pick[0] + (r() * 8 - 4), pick[1] + (r() * 8 - 4), { region: is.region });
+        }
+      }
+    });
+    /* decorative sea rocks */
+    for (var i = 0; i < 26; i++) {
+      var r2 = mulberry(i * 991 + 3);
+      var x = 120 + r2() * (SIZE - 240), y = 120 + r2() * (SIZE - 240);
+      if (isLandNear(x, y, 90)) continue;
+      addProp(r2() > 0.6 ? 'boulder' : 'rock', x, y);
+    }
+  }
+
+  function isLandNear(x, y, radius) {
+    var t0 = Math.floor((x - radius) / TILE), t1 = Math.floor((x + radius) / TILE);
+    var s0 = Math.floor((y - radius) / TILE), s1 = Math.floor((y + radius) / TILE);
+    for (var ty = s0; ty <= s1; ty++) for (var tx = t0; tx <= t1; tx++) {
+      if (tx < 0 || ty < 0 || tx >= N || ty >= N) continue;
+      var t = terrain[idx(tx, ty)];
+      if (t === T.SAND || t === T.GRASS || t === T.HIGH || t === T.CLIFF) return true;
+    }
+    return false;
+  }
+
+  function interactName(lm) {
+    if (lm.type === 'hut') return "HUNTER'S CALL";
+    if (lm.type === 'tent') return 'GOLD HOARDER';
+    if (lm.type === 'shipwright') return 'SHIPWRIGHT';
+    return 'TAVERN KEEPER';
+  }
+
+  function placeLandmarks() {
+    islands.forEach(function (is) {
+      (is.landmarks || []).forEach(function (lm) {
+        var entry = { island: is.id, type: lm.type, x: lm.x, y: lm.y, name: lm.name || '', rot: lm.rot || 0, region: is.region };
+        landmarks.push(entry);
+        if (lm.talk) entry.npc = lm.talk;
+        if (lm.sell) entry.sell = true;
+        if (lm.shop) entry.shop = true;
+        addProp(lm.type, lm.x, lm.y, { name: lm.name, region: is.region });
+        /* push art-specific footprint for big buildings */
+        if (['tavern', 'unicorn', 'tent', 'shipwright', 'hut', 'keep'].indexOf(lm.type) >= 0) {
+          var fw = lm.type === 'keep' ? 34 : lm.type === 'hut' ? 20 : 66;
+          markSolid(lm.x, lm.y - 14, fw, 40);
+          solid[idx(Math.floor(lm.x / TILE), Math.floor(lm.y / TILE))] |= 1;
+        }
+        if (lm.talk) {
+          addNPC(lm.talk, lm.x - 16, lm.y + 16);
+          interacts.push({ kind: 'talk', npc: lm.talk, x: lm.x, y: lm.y + 22, r: 46, island: is.id, name: interactName(lm) });
+        }
+        if (lm.sell) interacts.push({ kind: 'sell', x: lm.x, y: lm.y + 30, r: 64, island: is.id, name: 'GOLD HOARDER' });
+        if (lm.shop) interacts.push({ kind: 'shop', x: lm.x, y: lm.y + 30, r: 58, island: is.id, name: 'SHIPWRIGHT' });
+        /* every trading outpost keeps a voyage table beside the hoarder */
+        if (lm.sell) interacts.push({ kind: 'voyage', x: lm.x - 30, y: lm.y + 26, r: 46, island: is.id, name: 'VOYAGE TABLE' });
+        /* Gold Hoarder and Hunter's Call each hand out one map per island */
+        if (lm.sell) interacts.push({ kind: 'mapgift', x: lm.x + 6, y: lm.y + 26, r: 40, island: is.id, name: 'STACK OF MAPS' });
+        if (lm.gift) interacts.push({ kind: 'mapgift', x: lm.x, y: lm.y + 24, r: 46, island: is.id, name: "HUNTER'S CALL" });
+        if (lm.vault) interacts.push({ kind: 'vault', x: lm.x, y: lm.y + 26, r: 58, island: is.id, name: 'FORT VAULT' });
+        if (lm.home) interacts.push({ kind: 'rest', x: lm.x, y: lm.y + 30, r: 58, island: is.id, name: 'THE GLORIOUS SEA DOG' });
+      });
+    });
+  }
+
+  function placeBottles() {
+    islands.forEach(function (is) {
+      (is.bottles || []).forEach(function (b, i) {
+        addProp('bottle', b[0], b[1]);
+        interacts.push({ kind: 'bottle', x: b[0], y: b[1], r: 26, island: is.id, name: 'MESSAGE IN A BOTTLE', id: is.id + '_b' + i });
+      });
+    });
+  }
+
+  function findWalkable(wx, wy, maxR) {
+    for (var r = 0; r <= (maxR || 128); r += 8) {
+      for (var a = 0; a < 16; a++) {
+        var ang = a * Math.PI / 8;
+        var x = wx + Math.cos(ang) * r, y = wy + Math.sin(ang) * r;
+        if (isWalkable(x, y) && terrain[idx(Math.floor(x / TILE), Math.floor(y / TILE))] !== T.LAVA) return { x: x, y: y };
+      }
+    }
+    return { x: wx, y: wy };
+  }
+
+  function isWalkable(wx, wy) {
+    if (wx < 0 || wy < 0 || wx >= SIZE || wy >= SIZE) return false;
+    var tx = Math.floor(wx / TILE), ty = Math.floor(wy / TILE);
+    var i = idx(tx, ty);
+    if (!WALKABLE[terrain[i]]) return false;
+    if (solid[i] & 1) return false;
+    return true;
+  }
+
+  function blocked(wx, wy, isShip) {
+    if (wx < 4 || wy < 4 || wx >= SIZE - 4 || wy >= SIZE - 4) return true;
+    var tx = Math.floor(wx / TILE), ty = Math.floor(wy / TILE);
+    var i = idx(tx, ty), t = terrain[i];
+    if (t === T.CLIFF) return true;
+    if (isShip) {
+      if (t !== T.DEEP && t !== T.SHALLOW) return true;
+      if (t === T.SHALLOW && solid[i] & 1) return true;
+    } else {
+      if (!WALKABLE[t]) return true;
+      if (solid[i] & 1) return true;
+    }
+    return false;
+  }
+
+  function surf(wx, wy) {
+    var t = terrain[idx(Math.floor(wx / TILE), Math.floor(wy / TILE))];
+    if (t === T.SAND || t === T.PATH) return 'sand';
+    if (t === T.GRASS || t === T.HIGH) return 'grass';
+    if (t === T.DOCK || t === T.BRIDGE || t === T.RAMP) return 'wood';
+    if (t === T.STONE || t === T.CLIFF || t === T.LAVA) return 'stone';
+    if (t === T.SHALLOW || t === T.SANDBAR) return 'water';
+    return 'wood';
+  }
+
+  function buildShores() {
+    shore = [];
+    for (var ty = 0; ty < N; ty++) {
+      for (var tx = 0; tx < N; tx++) {
+        var t = terrain[idx(tx, ty)];
+        if (!WALKABLE[t] || t === T.SHALLOW || t === T.SANDBAR) continue;
+        var near = false;
+        for (var d = 0; d < 4; d++) {
+          var nx = tx + [0, 1, 0, -1][d], ny = ty + [-1, 0, 1, 0][d];
+          if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
+          var nt = terrain[idx(nx, ny)];
+          if (nt === T.SHALLOW || nt === T.DEEP) { near = true; break; }
+        }
+        if (!near) continue;
+        var pt = { x: tx * TILE + 8, y: ty * TILE + 8, dock: t === T.DOCK };
+        shore.push(pt);
+        var key = Math.floor(pt.x / 256) + ',' + Math.floor(pt.y / 256);
+        (shoreBuckets[key] = shoreBuckets[key] || []).push(pt);
+      }
+    }
+  }
+
+  function nearestShore(x, y, maxD) {
+    maxD = maxD || 90;
+    var best = null, bd = maxD * maxD;
+    var cx = Math.floor(x / 256), cy = Math.floor(y / 256);
+    for (var oy = -1; oy <= 1; oy++) {
+      for (var ox = -1; ox <= 1; ox++) {
+        var arr = shoreBuckets[(cx + ox) + ',' + (cy + oy)];
+        if (!arr) continue;
+        for (var i = 0; i < arr.length; i++) {
+          var dx = arr[i].x - x, dy = arr[i].y - y, d = dx * dx + dy * dy;
+          if (d < bd) { bd = d; best = arr[i]; }
+        }
+      }
+    }
+    return best;
+  }
+
+  function nearestLand(x, y, maxD) {
+    maxD = maxD || 96;
+    var tx0 = Math.max(0, Math.floor((x - maxD) / TILE)), tx1 = Math.min(N - 1, Math.floor((x + maxD) / TILE));
+    var ty0 = Math.max(0, Math.floor((y - maxD) / TILE)), ty1 = Math.min(N - 1, Math.floor((y + maxD) / TILE));
+    var best = null, bd = maxD * maxD;
+    for (var ty = ty0; ty <= ty1; ty++) {
+      for (var tx = tx0; tx <= tx1; tx++) {
+        var px = tx * TILE + 8, py = ty * TILE + 8;
+        var dx = px - x, dy = py - y, d = dx * dx + dy * dy;
+        if (d > bd) continue;
+        if (!isWalkable(px, py)) continue;
+        var t = terrain[idx(tx, ty)];
+        if (t === T.SHALLOW || t === T.SANDBAR) continue;
+        bd = d; best = { x: px, y: py };
+      }
+    }
+    return best;
+  }
+
+  function rgb(hex) {
+    var n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function bakeChart() {
+    var c = document.createElement('canvas');
+    c.width = 550; c.height = 550;
+    var g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    var img = g.createImageData(550, 550);
+    var d = img.data;
+    var step = SIZE / 550;
+    /* the chart is painted in the four biome palettes so its quadrants read at a glance */
+    var REG_COL = [
+      { sea: [38, 156, 208], shall: [107, 213, 232], sand: [255, 235, 176], grass: [154, 214, 88], high: [124, 192, 63], rock: [214, 205, 190], stone: [206, 212, 218], wood: [166, 116, 72], cave: [58, 58, 66], lava: [232, 93, 4] },
+      { sea: [24, 78, 119], shall: [52, 140, 146], sand: [224, 159, 62], grass: [45, 106, 79], high: [36, 92, 67], rock: [95, 117, 104], stone: [124, 143, 131], wood: [160, 110, 70], cave: [36, 40, 51], lava: [232, 93, 4] },
+      { sea: [43, 58, 74], shall: [61, 90, 91], sand: [138, 129, 124], grass: [74, 78, 54], high: [63, 68, 48], rock: [58, 63, 69], stone: [73, 80, 87], wood: [139, 90, 43], cave: [36, 40, 48], lava: [232, 93, 4] },
+      { sea: [58, 26, 28], shall: [112, 54, 50], sand: [52, 50, 52], grass: [36, 38, 41], high: [43, 45, 50], rock: [34, 37, 42], stone: [43, 45, 66], wood: [139, 90, 43], cave: [18, 16, 20], lava: [232, 93, 4] }
+    ];
+    var regGrid = new Uint8Array(GRID * GRID);
+    for (var rc = 0; rc < GRID; rc++) {
+      for (var rr = 0; rr < GRID; rr++) {
+        regGrid[rr * GRID + rc] = regionIndexAt((rc + 0.5) * CELL, (rr + 0.5) * CELL);
+      }
+    }
+    function shade(col, f) {
+      return [Math.min(255, Math.round(col[0] * f)), Math.min(255, Math.round(col[1] * f)), Math.min(255, Math.round(col[2] * f))];
+    }
+    for (var py = 0; py < 550; py++) {
+      for (var px = 0; px < 550; px++) {
+        var tx = Math.floor(px * step / TILE), ty = Math.floor(py * step / TILE);
+        var t = terrain[idx(tx, ty)];
+        var ci = Math.min(GRID - 1, Math.floor(px * step / CELL));
+        var cj = Math.min(GRID - 1, Math.floor(py * step / CELL));
+        var P0 = REG_COL[regGrid[cj * GRID + ci]];
+        var col;
+        if (t === T.DEEP) col = P0.sea;
+        else if (t === T.SHALLOW) col = P0.shall;
+        else if (t === T.SANDBAR) col = P0.shall;
+        else if (t === T.SAND || t === T.PATH) col = P0.sand;
+        else if (t === T.GRASS) col = P0.grass;
+        else if (t === T.HIGH) col = P0.high;
+        else if (t === T.CLIFF) col = P0.rock;
+        else if (t === T.STONE) col = P0.stone;
+        else if (t === T.CAVE) col = P0.cave;
+        else if (t === T.LAVA) col = P0.lava;
+        else col = P0.wood;
+        if ((t === T.GRASS || t === T.HIGH) && ((px * 3 + py * 5) % 11 === 0)) col = shade(col, 1.18);
+        if (t === T.DEEP && ((px * 7 + py * 5) % 29 === 0)) col = shade(col, 1.22);
+        var o = (py * 550 + px) * 4;
+        d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    chart = c;
+  }
+
+  /* ============ CONNECTIVITY ============ */
+  var components = null, compSizes = [];
+  function labelComponents() {
+    var comp = new Int32Array(N * N).fill(-1);
+    var sizes = [], cid = 0, sx = [], sy = [];
+    for (var ty = 0; ty < N; ty++) {
+      for (var tx = 0; tx < N; tx++) {
+        var i0 = ty * N + tx;
+        if (comp[i0] !== -1 || !WALKABLE[terrain[i0]] || (solid[i0] & 1)) continue;
+        comp[i0] = cid; sx.length = 0; sy.length = 0; sx.push(tx); sy.push(ty);
+        var n = 0;
+        while (sx.length) {
+          var x = sx.pop(), y = sy.pop(); n++;
+          if (x > 0) { var a1 = y * N + x - 1; if (comp[a1] === -1 && WALKABLE[terrain[a1]] && !(solid[a1] & 1)) { comp[a1] = cid; sx.push(x - 1); sy.push(y); } }
+          if (x < N - 1) { var a2 = y * N + x + 1; if (comp[a2] === -1 && WALKABLE[terrain[a2]] && !(solid[a2] & 1)) { comp[a2] = cid; sx.push(x + 1); sy.push(y); } }
+          if (y > 0) { var a3 = (y - 1) * N + x; if (comp[a3] === -1 && WALKABLE[terrain[a3]] && !(solid[a3] & 1)) { comp[a3] = cid; sx.push(x); sy.push(y - 1); } }
+          if (y < N - 1) { var a4 = (y + 1) * N + x; if (comp[a4] === -1 && WALKABLE[terrain[a4]] && !(solid[a4] & 1)) { comp[a4] = cid; sx.push(x); sy.push(y + 1); } }
+        }
+        sizes.push(n); cid++;
+      }
+    }
+    components = comp; compSizes = sizes;
+    return comp;
+  }
+
+  function connectLand() {
+    var comp = labelComponents();
+    islands.forEach(function (is) {
+      if (is.decor) return;
+      var b = is.bounds, counts = {}, best = -1, bestN = -1;
+      /* prefer the component with the most sea-shore tiles (so a landing always works) */
+      shore.forEach(function (pt) {
+        if (pt.x < b.x0 * TILE || pt.x > (b.x1 + 1) * TILE || pt.y < b.y0 * TILE || pt.y > (b.y1 + 1) * TILE) return;
+        var c = comp[Math.floor(pt.y / TILE) * N + Math.floor(pt.x / TILE)];
+        if (c < 0) return;
+        counts[c] = (counts[c] || 0) + 1;
+        if (counts[c] > bestN) { bestN = counts[c]; best = c; }
+      });
+      if (best < 0) {
+        for (var ty = b.y0; ty <= b.y1; ty++) for (var tx = b.x0; tx <= b.x1; tx++) {
+          var c2 = comp[ty * N + tx];
+          if (c2 >= 0 && compSizes[c2] > bestN) { bestN = compSizes[c2]; best = c2; }
+        }
+      }
+      if (best < 0) return;
+      is.mainComp = best;
+      function snap(obj) {
+        var tx = Math.floor(obj.x / TILE), ty = Math.floor(obj.y / TILE);
+        if (tx >= 0 && ty >= 0 && tx < N && ty < N && comp[ty * N + tx] === best) return;
+        for (var r = 1; r <= 48; r++) {
+          for (var a = 0; a < 20; a++) {
+            var nx = tx + Math.round(Math.cos(a / 20 * 6.283) * r);
+            var ny = ty + Math.round(Math.sin(a / 20 * 6.283) * r);
+            if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
+            if (comp[ny * N + nx] === best) {
+              obj.x = nx * TILE + 8; obj.y = ny * TILE + 8;
+              return;
+            }
+          }
+        }
+      }
+      treasures.filter(function (t) { return t.island === is.id; }).forEach(snap);
+      interacts.filter(function (it) { return it.island === is.id; }).forEach(snap);
+    });
+  }
+
+  /* ============ INIT ============ */
+  function init() {
+    terrain.fill(T.DEEP);
+    solid.fill(0);
+    patch.fill(0);
+    var list = blueprint();
+    var used = {};
+    list.forEach(function (is) {
+      /* chart label from the real position, never duplicated */
+      if (is.decor) { is.label = ''; } else {
+        var lab = label(is.parts[0].x, is.parts[0].y);
+        if (used[lab]) {
+          var col = Math.floor(is.parts[0].x / CELL), row = Math.floor(is.parts[0].y / CELL);
+          var best = null, bd = 1e9;
+          for (var c = 0; c < GRID; c++) {
+            for (var r = 0; r < GRID; r++) {
+              var L = String.fromCharCode(65 + c) + '-' + (r + 1);
+              if (used[L]) continue;
+              var dd = (c - col) * (c - col) + (r - row) * (r - row);
+              if (dd < bd) { bd = dd; best = L; }
+            }
+          }
+          if (best) lab = best;
+        }
+        used[lab] = true;
+        is.label = lab;
+      }
+      if (!is.region) is.region = 'ancient';
+      islands.push(is);
+      paintIsland(is);
+    });
+    buildRegionField();
+    /* freshwater ponds (Paradise Spring) */
+    list.forEach(function (is) {
+      (is.ponds || []).forEach(function (p) {
+        var rx = p[2], ry = p[3];
+        for (var ty = Math.floor((p[1] - ry) / TILE); ty <= Math.floor((p[1] + ry) / TILE); ty++) {
+          for (var tx = Math.floor((p[0] - rx) / TILE); tx <= Math.floor((p[0] + rx) / TILE); tx++) {
+            if (tx < 0 || ty < 0 || tx >= N || ty >= N) continue;
+            var dx = (tx * TILE + 8 - p[0]) / rx, dy = (ty * TILE + 8 - p[1]) / ry;
+            if (dx * dx + dy * dy > 1) continue;
+            var i3 = idx(tx, ty);
+            if (terrain[i3] === T.SAND || terrain[i3] === T.GRASS || terrain[i3] === T.HIGH) terrain[i3] = T.SHALLOW;
+          }
+        }
+      });
+    });
+    /* docks, paths, volcanic ground and plazas */
+    list.forEach(function (is) {
+      (is.docks || []).forEach(function (d) {
+        paintRect(d.x, d.y, d.x + d.w, d.y + d.h, T.DOCK, false);
+      });
+      (is.bridges || []).forEach(function (b) { paintRect(b.x, b.y, b.x + b.w, b.y + b.h, T.BRIDGE, false); });
+      (is.caves || []).forEach(function (c) {
+        var tx0 = Math.floor((c.x - c.rx) / TILE), tx1 = Math.floor((c.x + c.rx) / TILE);
+        var ty0 = Math.floor((c.y - c.ry) / TILE), ty1 = Math.floor((c.y + c.ry) / TILE);
+        for (var ty = ty0; ty <= ty1; ty++) {
+          for (var tx = tx0; tx <= tx1; tx++) {
+            if (tx < 0 || ty < 0 || tx >= N || ty >= N) continue;
+            var dx = (tx * TILE + 8 - c.x) / c.rx, dy = (ty * TILE + 8 - c.y) / c.ry;
+            var nn = fbm(tx * 0.7, ty * 0.7, 71);
+            if (Math.abs(dx) < 0.9 + nn * 0.18 && Math.abs(dy) < 0.75 + nn * 0.5) {
+              terrain[idx(tx, ty)] = T.CAVE;
+              patch[idx(tx, ty)] = 1;
+            }
+          }
+        }
+      });
+      (is.paths || []).forEach(function (p) { paintPolyline(p, 6, T.PATH); });
+      /* stairs across cliff bands for the big climbs */
+      (is.ramps || []).forEach(function (r) { paintBlob(r[0], r[1], r[2] || 20, T.RAMP, false); });
+      /* worn tracks from the pier to every building, cut through rock */
+      (is.carve || []).forEach(function (c) { carveLine(c[0], c[1], c[2], c[3], 5); });
+      /* lava pools (Devil's Roar) */
+      (is.lava || []).forEach(function (p) {
+        for (var ty = Math.floor((p[1] - p[3]) / TILE); ty <= Math.floor((p[1] + p[3]) / TILE); ty++) {
+          for (var tx = Math.floor((p[0] - p[2]) / TILE); tx <= Math.floor((p[0] + p[2]) / TILE); tx++) {
+            if (tx < 0 || ty < 0 || tx >= N || ty >= N) continue;
+            var dx = (tx * TILE + 8 - p[0]) / p[2], dy = (ty * TILE + 8 - p[1]) / p[3];
+            if (dx * dx + dy * dy > 1) continue;
+            var li = idx(tx, ty);
+            if (terrain[li] === T.SHALLOW || terrain[li] === T.DEEP) continue;
+            terrain[li] = T.LAVA;
+          }
+        }
+      });
+      (is.plaza || []).forEach(function (s) { paintBlob(s[0], s[1], s[2], T.STONE, false); });
+    });
+    /* clear the pads around buildings so they do not sit on cliffs */
+    islands.forEach(function (is) {
+      (is.landmarks || []).forEach(function (lm) {
+        if (['tavern', 'unicorn', 'tent', 'shipwright', 'tower', 'keep', 'hut'].indexOf(lm.type) < 0) return;
+        paintBlob(lm.x, lm.y + 8, lm.type === 'tower' ? 32 : lm.type === 'hut' ? 34 : 62, T.SAND, false);
+      });
+    });
+    placeLandmarks();
+    placeBottles();
+    buildProps();
+    /* pier posts along every dock edge */
+    list.forEach(function (is) {
+      (is.docks || []).forEach(function (d) {
+        var vertical = d.h > d.w;
+        if (vertical) {
+          for (var y = d.y; y < d.y + d.h; y += 52) {
+            addProp('post', d.x - 2, y);
+            addProp('post', d.x + d.w + 2, y);
+          }
+        } else {
+          for (var x = d.x - 4; x < d.x + d.w + 4; x += 52) {
+            addProp('post', x, d.y - 2);
+            addProp('post', x, d.y + d.h + 2);
+          }
+        }
+      });
+    });
+    /* treasures on walkable ground */
+    islands.forEach(function (is) {
+      (is.treasure || []).forEach(function (t, i) {
+        var p = findWalkable(t[0], t[1], 120);
+        treasures.push({ island: is.id, x: p.x, y: p.y, id: is.id + '_t' + i, islandName: is.name });
+      });
+    });
+    buildShores();
+    connectLand();
+    /* sort props into y bands for fast drawing */
+    props.sort(function (a, b) { return a.y - b.y; });
+    for (var i = 0; i < 20; i++) propBands.push([]);
+    props.forEach(function (p) { propBands[Math.max(0, Math.min(19, Math.floor(p.y / (SIZE / 20))))].push(p); });
+    bakeChart();
+    /* start at the Plunder Outpost pier */
+    var plunder = null;
+    for (var pi = 0; pi < islands.length; pi++) if (islands[pi].id === 'plunder') plunder = islands[pi];
+    var pier = plunder && plunder.docks[0];
+    spawn = { x: 3040, y: 5960, angle: -Math.PI / 2 };
+    if (pier) {
+      spawn.x = pier.x + pier.w / 2;
+      spawn.y = pier.y + pier.h + 84;
+    }
+    spawn.walk = findWalkable(spawn.x, spawn.y - 150, 120);
+    islands.forEach(function (is) { is.treasureSpots = (is.treasure || []).length; });
+  }
+
+  function islandById(id) { for (var i = 0; i < islands.length; i++) if (islands[i].id === id) return islands[i]; return null; }
+
+  window.World = {
+    TILE: TILE, SIZE: SIZE, N: N, T: T, CELL: CELL, GRID: GRID, REGION_NAME: REGION_NAME,
+    REGION_KEYS: REGION_KEYS, regionField: function () { return regionField; },
+    regionWeights: regionWeights, regionIndexAt: regionIndexAt, regionAt: regionAt,
+    get geysers() { return geysers; },
+    get lanterns() { return lanterns; },
+    ISLAND_TABLE: ISLANDS, TAVERN_NAME: TAVERN_NAME,
+    terrain: terrain, solid: solid, islands: islands, landmarks: landmarks,
+    interacts: interacts, treasures: treasures, props: props, propBands: propBands,
+    get shore() { return shore; },
+    get chart() { return chart; },
+    get spawn() { return spawn; },
+    init: init,
+    at: function (wx, wy) {
+      if (wx < 0 || wy < 0 || wx >= SIZE || wy >= SIZE) return T.DEEP;
+      return terrain[idx(Math.floor(wx / TILE), Math.floor(wy / TILE))];
+    },
+    islandAt: function (wx, wy) {
+      for (var i = 0; i < islands.length; i++) {
+        var is = islands[i];
+        if (is.decor) continue;
+        var b = is.bounds;
+        if (wx > b.x0 * TILE && wx < (b.x1 + 1) * TILE && wy > b.y0 * TILE && wy < (b.y1 + 1) * TILE) {
+          if (isWalkable(wx, wy) || World.at(wx, wy) === T.SHALLOW) return is;
+        }
+      }
+      return null;
+    },
+    isWalkable: isWalkable,
+    blocked: blocked,
+    surf: surf,
+    findWalkable: findWalkable,
+    nearestShore: nearestShore,
+    nearestLand: nearestLand,
+    islandById: islandById,
+    label: label,
+    get components() { return components; },
+    compOf: function (wx, wy) {
+      if (!components) return -1;
+      var tx = Math.floor(wx / TILE), ty = Math.floor(wy / TILE);
+      if (tx < 0 || ty < 0 || tx >= N || ty >= N) return -1;
+      return components[ty * N + tx];
+    },
+    getChart: function () { return chart; }
+  };
+})();

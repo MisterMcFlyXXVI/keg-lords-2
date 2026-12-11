@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sea of Thieves — A Pixel Pirate Adventure</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0a141b">
+<meta name="description" content="Sea of Thieves in 32-bit pixels: sail every region, dig up treasure and cash in. A GBA-style pirate adventure.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sea of Thieves">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{
+    --ink:#0a141b; --parch:#f4d58d; --foam:#caf0f8; --teal:#48cae4; --deep:#184e77;
+    --pad: rgba(10,22,30,.55); --padEdge: rgba(202,240,248,.42);
+    --safeB: env(safe-area-inset-bottom, 0px); --safeL: env(safe-area-inset-left, 0px);
+    --safeR: env(safe-area-inset-right, 0px); --safeT: env(safe-area-inset-top, 0px);
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; height:100%; overflow:hidden; background:#05080b; }
+  body{
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
+    -webkit-tap-highlight-color: transparent; touch-action:none;
+    color:#caf0f8;
+  }
+  #stage{
+    position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+    background:
+      radial-gradient(120% 90% at 50% 0%, #12262f 0%, #0a141b 55%, #05080b 100%);
+  }
+  #screen{
+    display:block; width:960px; height:640px; max-width:100vw; max-height:100vh;
+    image-rendering: pixelated; image-rendering: crisp-edges;
+    touch-action:none; outline:none;
+    box-shadow: 0 0 0 2px #16262f, 0 0 0 4px #0a141b, 0 18px 60px rgba(0,0,0,.75);
+    background:#0d3b52;
+  }
+  /* boot splash */
+  #boot{
+    position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+    background:#081118; color:#90e0ef; letter-spacing:.35em; font-size:13px; z-index:50;
+    transition: opacity .35s ease;
+  }
+  #boot.hide{ opacity:0; pointer-events:none; }
+  #boot .b{ animation: blink 1s steps(2,end) infinite; }
+  @keyframes blink{ 50%{ opacity:0; } }
+
+  #ui{ position:fixed; inset:0; pointer-events:none; z-index:20; }
+  .pxbtn{
+    pointer-events:auto; -webkit-appearance:none; appearance:none; cursor:pointer;
+    font: inherit; font-size:11px; letter-spacing:.12em; color:#caf0f8;
+    background: rgba(10,22,30,.66); border:2px solid var(--padEdge);
+    padding:7px 9px; line-height:1; display:inline-flex; align-items:center; gap:6px;
+    clip-path: polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px));
+    text-shadow: 0 1px 0 #000;
+  }
+  .pxbtn:active{ background: rgba(72,202,228,.35); transform: translateY(1px); }
+  .pxbtn svg{ display:block; }
+  #topRight{ position:absolute; top: calc(var(--safeT) + 10px); right: calc(var(--safeR) + 10px);
+    display:flex; gap:7px; align-items:flex-start; }
+  #topRight .pxbtn{ opacity:.9; }
+  #btnSpy{ color:#f4d58d; }
+  .hidden{ display:none !important; }
+
+  /* D-pad */
+  #dpad{
+    position:absolute; left: calc(var(--safeL) + 14px); bottom: calc(var(--safeB) + 14px);
+    width:158px; height:158px; display:grid; grid-template-columns:repeat(3,1fr);
+    grid-template-rows:repeat(3,1fr); gap:3px; pointer-events:none; opacity:.92;
+  }
+  .dbtn{
+    pointer-events:auto; -webkit-appearance:none; appearance:none; cursor:pointer;
+    background: var(--pad); border:2px solid var(--padEdge); color:#caf0f8;
+    display:flex; align-items:center; justify-content:center; padding:0;
+    clip-path: polygon(0 5px,5px 5px,5px 0,calc(100% - 5px) 0,calc(100% - 5px) 5px,100% 5px,100% calc(100% - 5px),calc(100% - 5px) calc(100% - 5px),calc(100% - 5px) 100%,5px 100%,5px calc(100% - 5px),0 calc(100% - 5px));
+    touch-action:none;
+  }
+  .dbtn:active, .dbtn.on{ background: rgba(72,202,228,.42); }
+  .dbtn.up{ grid-area:1/2; } .dbtn.left{ grid-area:2/1; }
+  .dbtn.right{ grid-area:2/3; } .dbtn.down{ grid-area:3/2; }
+  #dpad .hub{ grid-area:2/2; border:2px solid rgba(202,240,248,.16); background:rgba(10,22,30,.35);
+    clip-path:none; }
+  .dbtn svg{ width:22px; height:22px; shape-rendering:crispEdges; }
+
+  /* A / B */
+  #abtns{ position:absolute; right: calc(var(--safeR) + 16px); bottom: calc(var(--safeB) + 14px);
+    width:190px; height:150px; pointer-events:none; }
+  .abtn{
+    pointer-events:auto; -webkit-appearance:none; appearance:none; position:absolute;
+    width:76px; height:76px; border-radius:50%; cursor:pointer;
+    font: inherit; font-size:22px; font-weight:700; color:#08131a;
+    border:3px solid rgba(202,240,248,.75); touch-action:none;
+    text-shadow: 0 1px 0 rgba(255,255,255,.45);
+    clip-path: polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%);
+    background: radial-gradient(120% 120% at 35% 25%, #e9f7fb 0%, #a8dbe6 55%, #5fa9bb 100%);
+    box-shadow: inset 0 -4px 0 rgba(0,0,0,.22);
+  }
+  .abtn:active, .abtn.on{ transform: translateY(2px) scale(.97); filter:brightness(1.15); }
+  .abtn.a{ right:4px; bottom:34px; }
+  .abtn.b{ right:88px; bottom:0px; background: radial-gradient(120% 120% at 35% 25%, #ffe3b0 0%, #e6b877 55%, #b9822f 100%); }
+  .abtn span{ display:block; margin-top:-2px; }
+  .abtn small{ display:block; font-size:8px; letter-spacing:.06em; opacity:.62; margin-top:2px; }
+
+  @media (max-height: 520px){
+    #dpad{ width:126px; height:126px; }
+    .abtn{ width:64px; height:64px; font-size:18px; }
+    #abtns{ width:166px; height:128px; }
+    .abtn.b{ right:78px; }
+    .pxbtn{ font-size:10px; padding:6px 7px; }
+  }
+  @media (min-width: 900px) and (pointer:fine){
+    #dpad, #abtns{ opacity:.55; }
+    #dpad:hover, #abtns:hover{ opacity:.95; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="screen" width="480" height="320" aria-label="Ancient Isles game screen"></canvas>
+</div>
+
+<div id="ui">
+  <div id="topRight">
+    <button class="pxbtn" id="btnSpy" aria-label="Spyglass view">
+      <svg width="14" height="14" viewBox="0 0 12 12" shape-rendering="crispEdges" fill="currentColor">
+        <path d="M1 5h3v3H1zM4 4h3v5H4zM7 3h4v7H7z"/>
+      </svg><span>SPY</span>
+    </button>
+    <button class="pxbtn" id="btnMusic" aria-label="Toggle music">
+      <svg width="14" height="14" viewBox="0 0 12 12" shape-rendering="crispEdges" fill="currentColor">
+        <path d="M4 2h6v2H6v5H4zM2 7h2v3H2zM2 8h1v2H2z"/>
+      </svg><span id="musicLabel">MUSIC</span>
+    </button>
+    <button class="pxbtn" id="btnMap" aria-label="Map and quests">
+      <svg width="14" height="14" viewBox="0 0 12 12" shape-rendering="crispEdges" fill="currentColor">
+        <path d="M1 2h3v8H1zM5 3h2v7H5zM8 2h3v8H8z"/>
+      </svg><span>MAP</span>
+    </button>
+  </div>
+
+  <div id="dpad">
+    <button class="dbtn up" data-dir="up" aria-label="Up">
+      <svg viewBox="0 0 12 12" fill="currentColor"><path d="M5 1h2v2H5zM4 3h4v2H4zM3 5h6v2H3zM5 7h2v4H5z"/></svg>
+    </button>
+    <button class="dbtn left" data-dir="left" aria-label="Left">
+      <svg viewBox="0 0 12 12" fill="currentColor"><path d="M1 5h2v2H1zM3 4h2v4H3zM5 3h2v6H5zM7 5h4v2H7z"/></svg>
+    </button>
+    <div class="hub"></div>
+    <button class="dbtn right" data-dir="right" aria-label="Right">
+      <svg viewBox="0 0 12 12" fill="currentColor"><path d="M9 5h2v2H9zM7 4h2v4H7zM5 3h2v6H5zM1 5h4v2H1z"/></svg>
+    </button>
+    <button class="dbtn down" data-dir="down" aria-label="Down">
+      <svg viewBox="0 0 12 12" fill="currentColor"><path d="M5 1h2v4H5zM3 5h6v2H3zM4 7h4v2H4zM5 9h2v2H5z"/></svg>
+    </button>
+  </div>
+
+  <div id="abtns">
+    <button class="abtn b" id="btnB" aria-label="B button"><span>B</span><small>SAIL/RUN</small></button>
+    <button class="abtn a" id="btnA" aria-label="A button"><span>A</span><small>ACT</small></button>
+  </div>
+</div>
+
+<div id="boot"><div>HOLD FAST, CHARTS AHEAD<span class="b">_</span></div></div>
+
+<script src="js/supabase-config.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/art.js"></script>
+<script src="js/px.js"></script>
+<script src="js/world.js"></script>
+<script src="js/crew.js"></script>
+<script src="js/cosmetics.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/screens.js"></script>
+<script src="js/battle.js"></script>
+<script src="js/stages.js"></script>
+<script src="js/game.js"></script>
+<script>
+window.addEventListener('load', function () {
+  try {
+    if (window.Art) Art.init();
+    if (window.Px) Px.init();
+    if (window.World) World.init();
+    if (window.Crew) Crew.init();
+    if (window.Cosmetics) Cosmetics.init();
+    if (window.UI) UI.init();
+    if (window.Game) Game.init();
+  } catch (e) {
+    console.error(e);
+    var b = document.getElementById('boot');
+    if (b) b.innerHTML = '<div style="color:#f4d58d">CHART ERROR: ' + (e && e.message ? e.message : 'unknown') + '</div>';
+    return;
+  }
+  setTimeout(function () {
+    var b = document.getElementById('boot');
+    if (b) b.classList.add('hide');
+  }, 120);
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
+});
+</script>
+</body>
+</html>
