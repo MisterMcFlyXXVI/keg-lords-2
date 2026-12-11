@@ -343,7 +343,7 @@
       if (!ht) return;
       Chiptune.sfx('ui');
       if (ht.act === 'account') { if (window.Account) Account.open(); }
-      else if (ht.act === 'new') newGame();
+      else if (ht.act === 'new') { if (window.Pirate) Pirate.open(); else newGame(); }
       else if (ht.act === 'continue') { if (load()) { G.state = 'play'; addToast('WELCOME BACK, CAPTAIN', 'gold'); } else newGame(); }
       return;
     }
@@ -1258,6 +1258,7 @@
       G.hotspots = UI.drawTitle(ctx, G);
       return;
     }
+    if (G.state === 'pirates' && window.Pirate) { G.hotspots = Pirate.draw(ctx, G); return; }
     if (G.state === 'battle') { G.hotspots = Battle.draw(ctx); return; }
     if (G.state === 'stage') { G.hotspots = Stages.draw(ctx); return; }
     if (G.state === 'extra' && !Extras.overWorld()) { G.hotspots = Extras.draw(ctx, G); return; }

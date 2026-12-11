@@ -534,3 +534,18 @@ frame and prove nothing.
 The forced skiff uses the standard skelly sloop hull, not a custom 200 HP stat block.
 Deck view capture is still unverified: the preview browser dropped its CDP connection and a manual
 `Screens.drawDeck` frame could not be saved.
+
+## 28. Infinite Pirate Generator (js/pirate.js)
+
+`Pirate.open()` from the title NEW CREW button shows eight procedurally rolled captains on
+barrel pedestals under lantern strings. Each roll picks build, skin, hair style, beard, hat,
+coat, eyepatch, hook, peg, scar, gold tooth and tattoo, then bakes a 32x32 bust (flat rects,
+4-tone ramps, 1px outline pass) cached by seed.
+
+Keys: arrows turn, X spins the unlocked slots (lantern smoke puff), Y favourites a slot,
+A confirms. A confirm writes the look to `Extras.S().look`, `Crew.S.me.look` and
+`localStorage[keg_lords.look]`, then starts the normal new game at Golden Sands.
+
+Scope: only the carousel shipped from this request. Commendations, specialised cannon ammo,
+the bow harpoon, cursed chest hazards, tavern social features, world events and the audio pass
+are not built.
