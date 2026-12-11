@@ -608,3 +608,15 @@ captain had before.
 
 Offline harness: `node verify_shots/reward-harness.js` stubs Cosmetics/Art/Extras and prints the
 registered palettes, hull item values and the wear/put-away results.
+
+## 34. Reward colours and auras tuned on a real render
+
+The chat preview proxy answered 404 for the dev server, so the tuning was done with a Node harness that
+runs the shipped `art.js`, `cosmetics.js` and `rewards.js` on @napi-rs/canvas: `verify_shots/render-rewards.js`
+(2x detail sheet) and `verify_shots/render-1x.js` (true 1x captains on sea water plus chart-scale ships).
+
+Changes from what the renders showed: halo is now an oval of 1px rows (it read as a hard box), mote ring
+is 3px and bright, particle counts up (fire 11, ink/ghost 9, frost/gold 10, barnacle 10), coat palettes
+pushed apart (fuse near-black + hot orange trim, ink violet + lilac trim, gold-leaf bright gold, barnacle
+olive, frost ice blue, storm slate blue), Kraken-Ink sail lifted from near-black to `#4a3068`, Spire Banner
+from `#e85d04` to `#c94a0a` so the sail is not a flat slab.

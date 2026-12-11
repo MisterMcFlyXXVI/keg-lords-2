@@ -42,12 +42,12 @@
      the sloop on the chart, the deck view and in battle. All of them are legend items: they never
      appear in a shop until the commendation hands them over. */
   var COAT_PAL = {
-    fuse: { name: 'BLASTED FUSE COAT', coat: '#3a2a1c', coat2: '#1a120a', trim: '#f08a1c' },
-    ink: { name: 'KRAKEN-INK COAT', coat: '#2a1a3c', coat2: '#140c1e', trim: '#7a5aa8' },
-    goldleaf: { name: 'GOLD-LEAF CAPTAIN COAT', coat: '#a8761a', coat2: '#5a3d0a', trim: '#fff3b0' },
-    barnacle: { name: 'BARNACLE HULL COAT', coat: '#5a5a4a', coat2: '#2f2f26', trim: '#c4bca6' },
-    frost: { name: 'GLACIER-SCALE COAT', coat: '#2a5a6a', coat2: '#12323a', trim: '#e8f7ff' },
-    storm: { name: 'STORM-GLASS COAT', coat: '#3a4a6a', coat2: '#1a2238', trim: '#dfeaff' }
+    fuse: { name: 'BLASTED FUSE COAT', coat: '#2b1d12', coat2: '#120b06', trim: '#ff8a1c' },
+    ink: { name: 'KRAKEN-INK COAT', coat: '#3a2154', coat2: '#180c24', trim: '#9a6ae0' },
+    goldleaf: { name: 'GOLD-LEAF CAPTAIN COAT', coat: '#c99a2a', coat2: '#7a5a10', trim: '#fff6c8' },
+    barnacle: { name: 'BARNACLE HULL COAT', coat: '#55604f', coat2: '#2a322a', trim: '#d8d2ba' },
+    frost: { name: 'GLACIER-SCALE COAT', coat: '#2f6f86', coat2: '#123c4a', trim: '#eafaff' },
+    storm: { name: 'STORM-GLASS COAT', coat: '#42557c', coat2: '#1c2740', trim: '#e6f0ff' }
   };
   var HAT_PAL = {
     singed: { name: 'SINGED TRICORN', hat: '#2a2018', hat2: '#120c08', trim: '#e85d04' },
@@ -89,10 +89,10 @@
       }
     });
     var LIV = {
-      ink: { name: 'KRAKEN INK', sail: '#2a1a3c', shade: '#140c1e', edge: '#7a5aa8', hull: '#241a2c', trim: '#8a6ab8' },
+      ink: { name: 'KRAKEN INK', sail: '#4a3068', shade: '#2a1a3c', edge: '#b49ae8', hull: '#241a2c', trim: '#8a6ab8' },
       storm: { name: 'STORM GLASS', sail: '#c8d6ea', shade: '#7a8aa8', edge: '#ffffff', hull: '#2a3a52', trim: '#dfeaff' },
       glacier: { name: 'GLACIER SCALE', sail: '#dff2fb', shade: '#8fc4d8', edge: '#ffffff', hull: '#5e8a9a', trim: '#b6e6f5' },
-      ember: { name: 'SPIRE BANNER', sail: '#e85d04', shade: '#8a2a06', edge: '#ffd166', hull: '#3a1a10', trim: '#ffd166' }
+      ember: { name: 'SPIRE BANNER', sail: '#c94a0a', shade: '#7a2a06', edge: '#ffd166', hull: '#3a1a10', trim: '#ffd166' }
     };
     for (var lk in LIV) {
       var id = 'hull_' + lk;
@@ -168,7 +168,7 @@
   function aura(ctx, x, y, t, kind) {
     x = Math.round(x); y = Math.round(y);
     if (kind === 'fire') {
-      for (var i = 0; i < 7; i++) {
+      for (var i = 0; i < 11; i++) {
         var ph = ((t * 1.2 + i * 0.37) % 1);
         var fx = x + Math.round(Math.sin(t * 3 + i * 1.7) * 7 + (i - 3) * 2);
         var fy = y - 6 - Math.round(ph * 20);
@@ -178,7 +178,7 @@
       }
       ctx.fillStyle = 'rgba(255,150,40,.10)'; ctx.fillRect(x - 10, y - 22, 20, 24);
     } else if (kind === 'ink') {
-      for (var k = 0; k < 5; k++) {
+      for (var k = 0; k < 9; k++) {
         var dp = ((t * 0.5 + k * 0.23) % 1);
         var ix = x - 8 + k * 4, iy = y - 26 + dp * 24;
         ctx.fillStyle = dp > 0.8 ? 'rgba(40,20,60,0)' : 'rgba(40,24,64,.85)';
@@ -187,7 +187,7 @@
       }
       ctx.fillStyle = 'rgba(60,30,90,.12)'; ctx.fillRect(x - 9, y - 26, 18, 26);
     } else if (kind === 'ghost') {
-      for (var g = 0; g < 5; g++) {
+      for (var g = 0; g < 9; g++) {
         var a = t * 0.8 + g * 1.26;
         var gx = x + Math.round(Math.cos(a) * 9), gy = y - 14 + Math.round(Math.sin(a * 1.4) * 8);
         ctx.fillStyle = 'rgba(200,240,240,' + (0.35 + 0.3 * Math.sin(a * 2)).toFixed(2) + ')';
@@ -195,7 +195,7 @@
         ctx.fillStyle = 'rgba(160,220,230,.18)'; ctx.fillRect(gx - 1, gy + 2, 4, 1);
       }
     } else if (kind === 'frost') {
-      for (var f = 0; f < 6; f++) {
+      for (var f = 0; f < 10; f++) {
         var fph = ((t * 0.6 + f * 0.19) % 1);
         var fx2 = x - 8 + f * 3, fy2 = y - 4 - fph * 18;
         ctx.fillStyle = fph > 0.7 ? '#e8f7ff' : '#9fd8e6';
@@ -203,7 +203,7 @@
       }
       ctx.fillStyle = 'rgba(200,236,248,.30)'; ctx.fillRect(x + 4, y - 18, 3, 1); ctx.fillRect(x + 5, y - 17, 2, 1);
     } else if (kind === 'gold') {
-      for (var q = 0; q < 6; q++) {
+      for (var q = 0; q < 10; q++) {
         var gq = ((t * 0.9 + q * 0.31) % 1);
         var qx = x - 9 + q * 4 + Math.round(Math.sin(t * 2 + q) * 2), qy = y - 6 - gq * 22;
         ctx.fillStyle = gq > 0.6 ? '#fff3b0' : gq > 0.3 ? '#f9c74f' : '#c9973f';
@@ -218,7 +218,7 @@
         ctx.fillStyle = '#9fb6d8'; ctx.fillRect(sx + (s % 2 ? 1 : -1), sy + 3, 1, 2);
       }
     } else if (kind === 'barnacle') {
-      for (var b = 0; b < 6; b++) {
+      for (var b = 0; b < 10; b++) {
         var bx = x - 7 + b * 3, by = y - 8 + (b % 2);
         ctx.fillStyle = '#c4bca6'; ctx.fillRect(bx, by, 1, 1);
         ctx.fillStyle = '#8a8272'; if (b % 3 === 0) ctx.fillRect(bx, by + 1, 1, 1);
@@ -265,9 +265,24 @@
   function boost(ctx, x, y, t, kind) {
     if (!kind) return;
     var col = HALO[kind] || '255,255,255';
-    for (var i = 0; i < 4; i++) {
-      ctx.fillStyle = 'rgba(' + col + ',' + (0.13 - i * 0.03).toFixed(2) + ')';
-      ctx.fillRect(x - 12 - i * 3, y - 32 - i * 3, 24 + i * 6, 34 + i * 6);
+    /* halo follows an oval body shape in 1px rows, so it never reads as a hard box */
+    for (var row = 0; row < 30; row += 2) {
+      var ry = y - 3 - row;
+      var t2 = (row - 14) / 15;            /* -1 bottom .. 1 top */
+      var wide = Math.round(13 * Math.sqrt(Math.max(0, 1 - t2 * t2)));
+      if (wide <= 0) continue;
+      ctx.fillStyle = 'rgba(' + col + ',0.24)';
+      ctx.fillRect(x - wide, ry, wide * 2, 2);
+      if (wide > 4) { ctx.fillStyle = 'rgba(' + col + ',0.11)'; ctx.fillRect(x - wide - 2, ry, 2, 2); ctx.fillRect(x + wide, ry, 2, 2); }
+    }
+    /* a bright 2px rim of motes, so the aura still reads when the captain is 20px tall */
+    for (var m = 0; m < 16; m++) {
+      var a2 = t * 1.1 + m * 0.63;
+      var mx = x + Math.round(Math.cos(a2) * (8 + (m % 4)));
+      var my = y - 16 + Math.round(Math.sin(a2 * 1.3) * 15);
+      ctx.fillStyle = 'rgba(' + col + ',0.85)';
+      ctx.fillRect(mx, my, 3, 3);
+      if (m % 4 === 0) { ctx.fillStyle = 'rgba(' + col + ',0.45)'; ctx.fillRect(mx - 1, my + 2, 4, 2); }
     }
     aura(ctx, x, y, t, kind);
     aura(ctx, x + 1, y, t + 0.7, kind);
