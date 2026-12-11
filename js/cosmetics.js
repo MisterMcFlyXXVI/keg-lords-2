@@ -215,6 +215,18 @@
     return window.Art ? (Art.pirateFor ? Art.pirateFor(key) : Art.pirate) : null;
   }
 
+  /* hull class: the size sets the handling, the top speed and the battle hull */
+  var SHIPCLASS = {
+    sloop: { name: 'SLOOP', trait: 'SMALL AND NIMBLE', speed: 1.00, accel: 1.25, turn: 1.28, hull: 1.00 },
+    brigantine: { name: 'BRIGANTINE', trait: 'MEDIUM AND FAST', speed: 1.16, accel: 1.00, turn: 0.95, hull: 1.25 },
+    galleon: { name: 'GALLEON', trait: 'BIG AND STRONG', speed: 0.86, accel: 0.70, turn: 0.70, hull: 1.60 }
+  };
+  function shipClass(k) {
+    var key = k;
+    if (!key) { try { key = cos().ship.klass; } catch (e) { key = 'sloop'; } }
+    return SHIPCLASS[key] || SHIPCLASS.sloop;
+  }
+
   function shipSpec() {
     var c = cos();
     var tw = window.Extras && Extras.S && Extras.S().town ? Extras.S().town.eq : {};
@@ -234,7 +246,7 @@
   window.Cosmetics = {
     ITEMS: ITEMS, COAT: COAT, HAT: HAT, PATCH: PATCH, BLADE: BLADE,
     init: init, byCat: byCat, find: find, owned: owned, equipped: equipped,
-    buy: buy, equip: equip, cos: cos, shipSpec: shipSpec,
+    buy: buy, equip: equip, cos: cos, shipSpec: shipSpec, shipClass: shipClass, SHIPCLASS: SHIPCLASS,
     artFor: artFor, keyFor: keyFor, framePal: framePal, bakePirate: bakePirate,
     lanternColor: lanternColor, sailColor: sailColor
   };

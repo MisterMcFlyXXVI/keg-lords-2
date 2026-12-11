@@ -664,6 +664,8 @@
     if (S.hoardTier >= 2) hull = Math.round(hull * 1.1);   /* Restored Shipwright Workshop: +10% hull for every crewmate */
     var up = window.Game && Game.g ? Game.g.upgrades : null;
     if (up && up.hull) hull += 30;
+    /* a galleon can take a beating, a sloop cannot */
+    if (window.Cosmetics && Cosmetics.shipClass) hull = Math.round(hull * Cosmetics.shipClass().hull);
     return { type: (v.encounter && v.encounter.type) || 'skelly_sloop', hp: def.hp, maxHp: def.hp, sloopHp: hull, maxSloopHp: hull };
   }
 

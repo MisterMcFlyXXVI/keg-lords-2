@@ -391,7 +391,8 @@
   var T = Town.SETS;
   SETS.forEach(function (s, i) {
     var hullIdx = hid({ bilge: 0, admiral2: 1, sovereign: 2, crimson: 3, deepkraken: 4, crawler: 5, parrot: 6, ashdrag: 7, darkadv: 8, phoenix: 9, nightfall: 10, legend: 11, vault13: 12, angelshare: 13 }[s[0]]);
-    T.push({ id: 'set_' + s[0], name: s[1], price: s[10], hull: hullIdx, klass: s[2], emblem: s[3], figurehead: s[4], lantern: s[5], cannon: s[6], capstan: s[7], wheel: s[8], desc: s[9], hat: s[12] });
+    var cls = window.Cosmetics && Cosmetics.SHIPCLASS ? Cosmetics.SHIPCLASS[s[2]] : null;
+    T.push({ id: 'set_' + s[0], name: s[1], price: s[10], hull: hullIdx, klass: s[2], emblem: s[3], figurehead: s[4], lantern: s[5], cannon: s[6], capstan: s[7], wheel: s[8], desc: s[9] + (cls ? ' ' + cls.name + ': ' + cls.trait + '.' : ''), hat: s[12] });
     var cd = s[11];
     if (cd[0] !== 'vaultcoat' && cd[0] !== 'distiller') {
       C.COAT[cd[0]] = { name: cd[1], coat: cd[2], coat2: cd[3], trim: cd[4] };

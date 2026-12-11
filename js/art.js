@@ -1869,7 +1869,7 @@
         var g = gc(big);
         /* hull length by class: sloop, brigantine, galleon */
         var KL = spec.klass || 'sloop';
-        var KX = KL === 'galleon' ? 1.16 : KL === 'brigantine' ? 1.08 : 1;
+        var KX = KL === 'galleon' ? 1.18 : KL === 'brigantine' ? 1.09 : 1;
         g.save();
         g.translate(big.width / 2, big.height / 2);
         g.rotate(a * Math.PI / 8);

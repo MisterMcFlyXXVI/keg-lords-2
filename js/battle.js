@@ -667,7 +667,7 @@
     Art.text(ctx, win ? 'SHIP SAVED!' : 'SLOOP OVERRUN', 240, 92, { color: win ? 'ink' : 'red', align: 'center', scale: 2, shadow: null });
     var lines = win
       ? ['THE ' + B.bossName + ' FALLS BACK INTO THE DEEP.', 'BONUS LOOT IS ON THE DECK.', 'HEROISM GOLD AND REP FOR EVERY DEFENDER.', 'THE TAVERN LOGBOOK HAS THE TALE.']
-      : ['THE ' + B.bossName + ' TORE ONE PIECE OF CARGO FREE.', 'THE SLOOP LIMPS HOME AT HALF SPEED.', 'THE VOYAGE IS NOT LOST.', 'THE CREW CAN STILL TURN IN THE REST.'];
+      : ['THE ' + B.bossName + ' TORE ONE PIECE OF CARGO FREE.', 'THE ' + ((specNow().klass || 'sloop') + '').toUpperCase() + ' LIMPS HOME AT HALF SPEED.', 'THE VOYAGE IS NOT LOST.', 'THE CREW CAN STILL TURN IN THE REST.'];
     for (var i = 0; i < lines.length; i++) {
       Art.text(ctx, lines[i], 240, 122 + i * 13, { color: win ? 'ink' : 'brown', align: 'center', shadow: null });
     }

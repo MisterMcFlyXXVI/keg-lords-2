@@ -1170,16 +1170,18 @@
   function updateSail(dt, up, down, left, right) {
     var s = G.sloop;
     var steer = (right ? 1 : 0) - (left ? 1 : 0);
-    var target = [0, 84, 170][s.sail] * (1 + (G.upgrades.speed ? 0.25 : 0));
+    /* the hull class sets the top speed and how hard she answers the wheel */
+    var CL = window.Cosmetics ? Cosmetics.shipClass() : { speed: 1, accel: 1, turn: 1 };
+    var target = [0, 84, 170][s.sail] * CL.speed * (1 + (G.upgrades.speed ? 0.25 : 0));
     if (s.sail === 0) target = 0;
-    var accel = 70;
+    var accel = 70 * CL.accel;
     if (s.speed < target) s.speed = Math.min(target, s.speed + accel * dt);
     else s.speed = Math.max(target, s.speed - accel * 1.4 * dt);
 
     var t = World.at(s.x, s.y);
     var speedMul = t === World.T.SHALLOW ? 0.55 : 1;
     var factor = clamp(Math.abs(s.speed) / 70, 0.15, 1);
-    var turn = 1.55 * (0.35 + 0.65 * factor) * (1 + (G.upgrades.turn ? 0.38 : 0));
+    var turn = 1.55 * (0.35 + 0.65 * factor) * CL.turn * (1 + (G.upgrades.turn ? 0.38 : 0));
     s.angle += steer * turn * dt;
     if (Math.abs(s.angle) > Math.PI * 4) s.angle = s.angle % (Math.PI * 2);
     if (s.speed > 1) {
