@@ -33,6 +33,104 @@
     return { rank: r, next: next };
   }
 
+  /* ---------- title screen flourishes: ghost skulls, a gold-heaped chest, a one-eyed monkey ---------- */
+  var SKULL_ROWS = [
+    '....OOOOOOOO....', '..OOWWWWWWWWOO..', '.OWWWWWWWWWWWWSO', '.OWWWWWWWWWWWWSO', 'OWWWWWWWWWWWWWSO',
+    'OWWEEEWWWWEEEWSO', 'OWEEEEEWWEEEEESO', 'OWEEEEEWWEEEEESO', 'OWWEEEWWWWEEEWSO', '.OWWWWWNNWWWWSO.',
+    '.OWWWWWWWWWWWSO.', '..OWWWWWWWWWSO..', '...OWEWEWEWEWO..', '...OWWWWWWWWWO..', '....OOOOOOOOO...'];
+  var SKULL_PAL = { O: '#1b110c', W: '#efe4c8', S: '#cbb789', E: '#171412', N: '#171412' };
+  function spr(ctx, x, y, rows, pal) {
+    for (var r = 0; r < rows.length; r++) for (var c = 0; c < rows[r].length; c++) {
+      var col = pal[rows[r][c]];
+      if (col) { ctx.fillStyle = col; ctx.fillRect(x + c, y + r, 1, 1); }
+    }
+  }
+  function phash(a, b) { var h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return (h ^ (h >>> 16)) >>> 0; }
+  function sparkle(ctx, cx, cy, ph, t) {
+    var v = Math.sin(t * 3 + ph);
+    if (v < 0.55) return;
+    ctx.fillStyle = v > 0.9 ? '#ffffff' : '#fff275';
+    ctx.fillRect(cx, cy, 1, 1);
+    if (v > 0.8) { ctx.fillRect(cx - 1, cy, 1, 1); ctx.fillRect(cx + 1, cy, 1, 1); ctx.fillRect(cx, cy - 1, 1, 1); ctx.fillRect(cx, cy + 1, 1, 1); }
+  }
+  /* bone skull with ghost-fire eyes: teal wisps keep flowing up out of the sockets */
+  function drawGhostSkull(ctx, x, y, t) {
+    spr(ctx, x, y, SKULL_ROWS, SKULL_PAL);
+    [4, 11].forEach(function (ex, side) {
+      var fl = (Math.floor(t * 9 + side) % 2) ? '#9ffcff' : '#6ee7f2';
+      ctx.fillStyle = '#27c3d6'; ctx.fillRect(x + ex - 1, y + 6, 3, 2);
+      ctx.fillStyle = fl; ctx.fillRect(x + ex, y + 6, 1, 2); ctx.fillRect(x + ex - 1, y + 7, 3, 1);
+      for (var k = 0; k < 4; k++) {
+        var ph = (t * 1.5 + k * 0.25 + side * 0.13) % 1;
+        var wx = x + ex + Math.round(Math.sin(ph * 7 + k * 1.7 + side) * 2.2);
+        var wy = y + 5 - Math.round(ph * 16);
+        ctx.fillStyle = ph < 0.3 ? '#9ffcff' : ph < 0.6 ? '#4fd8e6' : ph < 0.85 ? '#1f8fa8' : '#175a72';
+        ctx.fillRect(wx, wy, ph < 0.5 ? 2 : 1, ph < 0.5 ? 2 : 1);
+      }
+    });
+  }
+  /* open chest heaped with gold, a spinning coin and twinkles */
+  function drawGoldChest(ctx, x, y, t) {
+    function R(a, b, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x + a, y + b, w, h); }
+    var GOLD = ['#f9c74f', '#ffd166', '#e8a317'];
+    R(2, 0, 32, 10, '#1b110c'); R(3, 1, 30, 8, '#6b3f1d'); R(3, 1, 30, 2, '#8b5a2b');   /* open lid */
+    R(8, 1, 3, 8, '#1e222b'); R(25, 1, 3, 8, '#1e222b'); R(9, 1, 1, 1, '#4a5366'); R(26, 1, 1, 1, '#4a5366');
+    for (var r = 0; r < 6; r++) {                                                        /* heap */
+      var ry = 9 - r * 3, rw = 32 - r * 5, rx = 18 - Math.floor(rw / 2);
+      for (var cx = 0; cx < rw; cx += 4) {
+        var h = phash(r, cx), c = GOLD[h % 3];
+        R(rx + cx, ry, 4, 3, '#8a5a0a'); R(rx + cx + 1, ry, 2, 2, c);
+        if (h % 5 === 0) R(rx + cx + 1, ry, 1, 1, '#fff3b0');
+      }
+    }
+    R(0, 10, 36, 15, '#1b110c'); R(1, 11, 34, 13, '#8b5a2b');                            /* chest body */
+    R(1, 11, 34, 2, '#a9713a'); R(1, 16, 34, 1, '#6b3f1d'); R(1, 20, 34, 1, '#6b3f1d'); R(1, 23, 34, 1, '#5a3418');
+    R(4, 10, 3, 15, '#1e222b'); R(29, 10, 3, 15, '#1e222b'); R(5, 11, 1, 1, '#4a5366'); R(30, 11, 1, 1, '#4a5366');
+    R(5, 18, 1, 1, '#4a5366'); R(30, 18, 1, 1, '#4a5366');
+    R(15, 13, 6, 7, '#8a5a0a'); R(16, 14, 4, 5, '#f9c74f'); R(17, 15, 2, 2, '#1b110c'); R(16, 14, 4, 1, '#fff3b0');
+    [[-8, 21], [-4, 23], [38, 22], [42, 24]].forEach(function (cn, i) {                  /* spilled coins */
+      R(cn[0], cn[1], 4, 3, '#8a5a0a'); R(cn[0] + 1, cn[1], 2, 2, GOLD[i % 3]);
+    });
+    var sw = Math.round(Math.abs(Math.cos(t * 4)) * 4) + 1, by = -18 - Math.round(Math.abs(Math.sin(t * 2)) * 3);
+    R(18 - Math.floor(sw / 2), by, sw, 6, '#8a5a0a'); R(18 - Math.floor(sw / 2) + (sw > 1 ? 1 : 0), by + 1, Math.max(1, sw - 2), 4, '#ffd166');
+    [[4, -6, 0], [30, -2, 1.7], [18, -26, 3.1], [-2, 14, 4.2], [37, 12, 5.3]].forEach(function (sp) { sparkle(ctx, x + sp[0], y + sp[1], sp[2], t); });
+  }
+  /* a monkey in a red bandana with a black eye patch, waving, tail swaying, hugging a coin */
+  function drawMonkey(ctx, x, y, t) {
+    var F = '#6b3f1d', Fd = '#4a2a12', Tn = '#e0aa6e', Ts = '#b9824a', K = '#171412', Rd = '#c93b2b', Rs = '#8e2420', Wh = '#efe4c8', Gd = '#f9c74f';
+    function R(a, b, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x + a, y + b, w, h); }
+    var wave = Math.floor(t * 3) % 2, blink = (t % 3.4) > 3.25, flap = Math.floor(t * 5) % 2;
+    R(-6, 27, 36, 14, '#1b110c'); R(-5, 28, 34, 12, '#8b5a2b'); R(-5, 28, 34, 2, '#a9713a');   /* crate */
+    R(-5, 33, 34, 1, '#6b3f1d'); R(-5, 38, 34, 1, '#5a3418');
+    for (var d = 0; d < 10; d++) { R(-4 + d * 3, 29 + d, 2, 1, '#6b3f1d'); R(25 - d * 3, 29 + d, 2, 1, '#6b3f1d'); }
+    for (var i = 0; i < 11; i++) {                                                          /* tail */
+      var tx = 19 + Math.round(i * 1.2), ty = 24 - Math.round(i * 1.7 + Math.sin(i * 0.6 + t * 3) * 1.5);
+      R(tx, ty, 2, 2, i === 10 ? '#8b5a2b' : Fd);
+    }
+    R(5, 15, 14, 10, F); R(8, 16, 8, 8, Tn); R(8, 16, 8, 1, Ts);                           /* body, belly */
+    R(4, 23, 6, 4, F); R(14, 23, 6, 4, F); R(3, 26, 8, 2, Tn); R(13, 26, 8, 2, Tn);        /* legs, feet */
+    R(2, 16, 3, 8, F); R(1, 22, 4, 3, F); R(-1, 19, 4, 4, '#8a5a0a'); R(0, 19, 2, 3, Gd); R(0, 19, 1, 1, '#fff3b0');   /* arm hugging a coin */
+    if (wave) { R(19, 9, 3, 9, F); R(19, 7, 3, 3, Tn); } else { R(19, 16, 3, 8, F); R(19, 22, 3, 3, Tn); }
+    R(6, 2, 12, 1, F); R(5, 3, 14, 10, F); R(6, 13, 12, 1, F);                              /* head */
+    R(2, 6, 3, 5, F); R(3, 7, 1, 3, Tn); R(19, 6, 3, 5, F); R(20, 7, 1, 3, Tn); R(2, 11, 1, 2, Gd);   /* ears, hoop */
+    R(7, 6, 10, 8, Tn); R(9, 10, 6, 4, '#f0c892'); R(11, 11, 1, 1, K); R(13, 11, 1, 1, K);  /* face, muzzle */
+    R(10, 13, 4, 1, K); R(11, 13, 2, 1, Wh);
+    R(8, 6, 3, 1, Fd);
+    if (blink) R(8, 8, 3, 1, K); else { R(8, 7, 3, 3, Wh); R(9, 8, 2, 2, K); }               /* open eye */
+    R(13, 6, 4, 4, K); R(14, 6, 1, 1, '#4a5366');                                           /* eye patch */
+    R(12, 5, 1, 1, K); R(11, 4, 1, 1, K); R(10, 3, 1, 1, K); R(17, 8, 1, 1, K); R(18, 9, 1, 1, K);   /* strap */
+    R(5, 1, 14, 3, Rd); R(5, 3, 14, 1, Rs); R(8, 2, 1, 1, Wh); R(12, 2, 1, 1, Wh); R(16, 2, 1, 1, Wh);   /* bandana */
+    R(19, 2, 3, 2, Rd); R(21, 4 + flap, 2, 3, Rd); R(19, 4, 2, 2 + flap, Rs);               /* knot and fluttering tails */
+  }
+  function drawTitleDecor(ctx, t) {
+    drawGhostSkull(ctx, 88, 27, t);
+    drawGhostSkull(ctx, 376, 27, t + 0.4);
+    drawGoldChest(ctx, 52, 168, t);
+    drawMonkey(ctx, 362, 170, t);
+    [[24, 140, 0.5], [150, 150, 2.2], [330, 150, 3.4], [440, 140, 1.1], [30, 250, 4.6], [452, 250, 5.9], [200, 60, 2.9], [282, 100, 0.2]]
+      .forEach(function (sp) { sparkle(ctx, sp[0], sp[1], sp[2], t); });
+  }
+
   /* Gunpowder keg crest: a sideways crimson-painted barrel in 3/4 view (60x52 px sprite).
      Bulged staves with curved seams, worn paint over wood, two riveted iron hoops, a nailed
      parchment label with a Jolly Roger, and a hemp fuse with a 2-frame spark. flip mirrors it. */
@@ -537,6 +635,7 @@
       Art.panel(ctx, 70, 42, 340, 88, 'wood');
       drawKeg(ctx, 80, 52, g.time, false);
       drawKeg(ctx, 340, 52, g.time + 0.5, true);
+      drawTitleDecor(ctx, g.time);
       Art.text(ctx, 'KEG', 240, 54, { color: 'gold', align: 'center', scale: 3, shadow: 'dark' });
       Art.text(ctx, 'LORDS', 240, 80, { color: 'white', align: 'center', scale: 3, shadow: 'dark' });
       Art.text(ctx, 'A PIXEL PIRATE ADVENTURE', 240, 108, { color: 'teal', align: 'center', shadow: 'dark' });
