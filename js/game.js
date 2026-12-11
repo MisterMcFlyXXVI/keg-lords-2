@@ -1265,6 +1265,7 @@
     drawWorld();
     drawAtmosphere();
     if (window.Life) Life.sky(ctx, G);
+    if (G.state === 'commend' && window.Cmd) { G.hotspots = Cmd.draw(ctx, G); return; }
     if (G.state === 'arcscroll' && window.Arc) {
       G.hotspots = Arc.drawScroll(ctx, G.time);
     } else if (G.state === 'extra') {

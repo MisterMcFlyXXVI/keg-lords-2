@@ -823,6 +823,7 @@
     var boss = B.v.boss;
     if (!boss || boss.hp <= 0) return false;
     Arc.takeKeg();
+    if (window.Cmd) Cmd.bump('keg', 1);
     boss.hp = Math.max(0, boss.hp - 250);
     B.hitFlash = 0.5; B.shake = 10;
     if (window.Game && Game.g) Game.g.shake = 10;

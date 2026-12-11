@@ -1,0 +1,159 @@
+/* Keg Lords — Commendations ledger: 24 tracked milestones with unlocks.
+   Progress reads data the game already keeps (bestiary, treasure, fish dex, field pages, hoard,
+   trails) plus a small counter map in Extras.S().cd for events other systems report. */
+(function () {
+  'use strict';
+  var W = 480, H = 320, BK = '#14100c';
+  var PARCH = ['#8a7448', '#c9b99a', '#e3d5b8', '#f4ecd8'];
+
+  var LIST = [
+    { id: 'first_blood', g: 'combat', n: 'FIRST BLOOD', d: 'SLAIN YOUR FIRST BOSS.', c: 'boss', goal: 1, r: 'SALT-STAINED BANDANA' },
+    { id: 'skiff', g: 'combat', n: 'SKIFF SCRAPPER', d: 'SINK 3 SKELETON SLOOPS.', c: 'skelly', goal: 3, r: 'CHARRED BOWSPRIT' },
+    { id: 'powder', g: 'combat', n: 'POWDER MONKEY', d: "DETONATE 5 CROW'S NEST KEGS IN BATTLE.", c: 'keg', goal: 5, r: 'BLASTED FUSE COAT + SINGED TRICORN' },
+    { id: 'deep', g: 'combat', n: 'BANE OF THE DEEP', d: 'SLAY THE KRAKEN AND THE MEGALODON.', c: 'deep', goal: 2, r: 'ABYSSAL JAWBONE FIGUREHEAD + KRAKEN-INK SAILS' },
+    { id: 'storm', g: 'sailing', n: 'STORM CHASER', d: 'RIDE OUT 3 STORMS WITH KEGS ABOARD.', c: 'storm', goal: 3, r: 'LIGHTNING-ROD FIGUREHEAD + STORM-GLASS LANTERN' },
+    { id: 'sails', g: 'sailing', n: "TRIMMER'S PATIENCE", d: 'SAIL 20 MINUTES UNDER TRIMMED SAILS.', c: 'trim', goal: 20, r: 'GLACIER-SCALE SAILS' },
+    { id: 'voyage10', g: 'sailing', n: 'OLD SALT', d: 'COMPLETE 10 VOYAGES.', c: 'voyage', goal: 10, r: 'WEATHERED HELM' },
+    { id: 'lagoon', g: 'sailing', n: 'SHALLOW DRAUGHT', d: 'CROSS 25 SHALLOW TILES LANDFALL TO LANDFALL.', c: 'shallow', goal: 25, r: 'SANDBAR KEEL' },
+    { id: 'fish5', g: 'fishing', n: 'FISHMONGER', d: 'LAND 5 SPECIES.', c: 'fish', goal: 5, r: 'BONE HOOK CHARM' },
+    { id: 'gross', g: 'fishing', n: 'THE ONE THAT GOT AWAY', d: 'LAND A 90G FISH.', c: 'bigfish', goal: 1, r: 'GILDED HARPOONER CUTLASS' },
+    { id: 'angler', g: 'fishing', n: 'MASTER ANGLER OF THE FIVE SEAS', d: 'CATCH EVERY REGION, INCLUDING A GLACIERFISH.', c: 'regions', goal: 5, r: 'GLACIER-SCALE SAILS' },
+    { id: 'trophy', g: 'fishing', n: 'TROPHY WALL', d: 'LAND 3 TROPHY FISH.', c: 'trophy', goal: 3, r: 'STUFFED MARLIN HAT' },
+    { id: 'treasure5', g: 'factions', n: 'TREASURE TALLY', d: 'TURN IN ALL FIVE TREASURE KINDS.', c: 'treasure', goal: 5, r: 'HOARDER LEDGER SATCHEL' },
+    { id: 'order', g: 'factions', n: 'ORDER OF BONES', d: 'CLEAR 10 BOUNTIES.', c: 'bounty', goal: 10, r: 'SKULL ORDER MASK' },
+    { id: 'trade', g: 'factions', n: 'CARGOMASTER', d: 'DELIVER 5 CARGO CONTRACTS.', c: 'cargo', goal: 5, r: 'MERCHANT ACCOUNTANT COAT' },
+    { id: 'letter', g: 'factions', n: "LARINNA'S FAVOUR", d: 'REDEEM 3 LETTERS OF RECOMMENDATION.', c: 'letter', goal: 3, r: 'DOCKMASTER TRICORN' },
+    { id: 'hoard5', g: 'hoard', n: 'FULL POCKET', d: 'REACH A 5,000g CREW HOARD.', c: 'hoard', goal: 5000, r: 'GILDED TANKARD' },
+    { id: 'hoard15', g: 'hoard', n: 'HOARD ARCHITECT', d: 'CONTRIBUTE 15,000g TO THE K-11 HOARD.', c: 'hoard', goal: 15000, r: 'SOVEREIGN GUILDMASTER TITLE' },
+    { id: 'tier3', g: 'hoard', n: 'THE HALL STANDS', d: 'RAISE THE TAVERN TO TIER 3.', c: 'tier', goal: 3, r: 'SEA DOG CREST' },
+    { id: 'restore', g: 'hoard', n: 'HOMECOMING', d: 'FINISH ALL FOUR K-11 RESTORATION STAGES.', c: 'stage', goal: 4, r: 'SPIRE BANNER PENNANT' },
+    { id: 'pages', g: 'explore', n: 'FIELD SCHOLAR', d: 'FIND 10 FIELD PAGES.', c: 'pages', goal: 10, r: "EXPLORER'S JOURNAL COVER" },
+    { id: 'trails', g: 'explore', n: 'PATHFINDER', d: 'FINISH 3 CARTOGRAPHER TRAILS.', c: 'trails', goal: 3, r: 'TRAILBLAZER COMPASS' },
+    { id: 'wrecks', g: 'explore', n: 'DEPTHS DIVER', d: 'LOOT 10 SUNKEN WRECKS.', c: 'wreck', goal: 10, r: 'BARNACLE HULL + BRASS DIVING HELM' },
+    { id: 'commended', g: 'explore', n: 'COMMENDED', d: 'EARN 10 OTHER COMMENDATIONS.', c: 'cmd', goal: 10, r: 'GOLD-LEAF CAPTAIN COAT' }
+  ];
+  var GROUPS = [['combat', 'COMBAT'], ['sailing', 'SAILING'], ['fishing', 'FISHING'], ['factions', 'FACTIONS'], ['hoard', 'CREW HOARD'], ['explore', 'EXPLORATION']];
+
+  function S() { var s = window.Extras ? Extras.S() : {}; if (!s.cd) s.cd = {}; if (!s.cmd) s.cmd = {}; return s; }
+  function bump(key, n) {
+    var s = S();
+    s.cd[key] = (s.cd[key] | 0) + (n || 1);
+    if (window.Extras) Extras.save();
+    check();
+  }
+  function count(key) {
+    var s = S(), b = s.bestiary || {}, t = s.treasure || {}, d = s.dex || {}, f = (s.field && s.field.found) || {};
+    var C = window.Crew && Crew.S ? Crew.S : {};
+    switch (key) {
+      case 'boss': var nb = 0; for (var bk in b) if (b[bk]) nb++; return nb;
+      case 'skelly': return b.skelly_sloop | 0;
+      case 'deep': return (b.kraken ? 1 : 0) + (b.megalodon ? 1 : 0);
+      case 'fish': return Object.keys(d).length;
+      case 'treasure': return Object.keys(t).length;
+      case 'pages': return Object.keys(f).length;
+      case 'trails': return s.trailDone | 0;
+      case 'hoard': return Math.max(C.hoardBase | 0, C.hoard | 0);
+      case 'tier': return C.hoardTier | 0;
+      case 'stage': return window.Restoration && Restoration.stage ? Restoration.stage() : 1;
+      case 'cmd': return Object.keys(s.cmd).length;
+      default: return (s.cd[key] | 0);
+    }
+  }
+  function earned(c) { return count(c.c) >= c.goal; }
+  function unlockedList() { return LIST.filter(function (c) { return S().cmd[c.id]; }); }
+
+  function check() {
+    var s = S(), got = 0;
+    for (var i = 0; i < LIST.length; i++) {
+      var c = LIST[i];
+      if (s.cmd[c.id]) { got++; continue; }
+      if (earned(c)) {
+        s.cmd[c.id] = Date.now();
+        got++;
+        if (window.Game && Game.toast) Game.toast('COMMENDATION: ' + c.n, 'gold');
+        if (window.Chiptune) try { Chiptune.sfx('chest'); } catch (e) { }
+      }
+    }
+    if (window.Extras) Extras.save();
+  }
+
+  /* ---------------------------------------------------------------- screen */
+  var V = { tab: 0, sel: 0 };
+  function open() {
+    var g = window.Game && Game.g; if (g) g.state = 'commend';
+    check();
+  }
+  function draw(ctx, g) {
+    var hot = [], t = g && g.time || 0, s = S();
+    ctx.fillStyle = '#0b1420'; ctx.fillRect(0, 0, W, H);
+    Art.panel(ctx, 6, 4, 468, 312, 'wood');
+    Art.text(ctx, 'COMMENDATIONS', 18, 12, { color: 'gold', shadow: 'dark' });
+    var got = 0; for (var q = 0; q < LIST.length; q++) if (s.cmd[LIST[q].id]) got++;
+    Art.text(ctx, got + '/' + LIST.length + ' EARNED', 462, 12, { color: 'teal', align: 'right', shadow: 'dark' });
+
+    /* tabs */
+    var tx = 16;
+    for (var gi = 0; gi < GROUPS.length; gi++) {
+      var sel = V.tab === gi;
+      var w = Art.textWidth(GROUPS[gi][1]) + 14;
+      ctx.fillStyle = sel ? '#2a3a4a' : '#152430';
+      ctx.fillRect(tx, 24, w, 16);
+      Art.text(ctx, GROUPS[gi][1], tx + w / 2, 28, { color: sel ? 'gold' : 'teal', align: 'center', shadow: 'dark' });
+      hot.push({ x: tx, y: 24, w: w, h: 16, fn: function (i) { return function () { V.tab = i; V.sel = 0; }; }(gi) });
+      tx += w + 4;
+    }
+    /* rows for the current group */
+    var rows = LIST.filter(function (c) { return c.g === GROUPS[V.tab][0]; });
+    var y = 46;
+    for (var i = 0; i < rows.length && i < 5; i++) {
+      var c = rows[i], have = !!s.cmd[c.id], at = count(c.c), frac = Math.min(1, at / c.goal);
+      var on = V.sel === i;
+      ctx.fillStyle = on ? '#243444' : '#12202c';
+      ctx.fillRect(16, y, 448, 44);
+      ctx.fillStyle = on ? '#ffd166' : '#2a3a4a'; ctx.fillRect(16, y, 3, 44);
+      Art.text(ctx, (have ? '[X] ' : '[ ] ') + c.n, 26, y + 5, { color: have ? 'gold' : 'white', shadow: 'dark' });
+      Art.text(ctx, c.d, 26, y + 17, { color: 'teal', shadow: 'dark' });
+      Art.text(ctx, have ? 'EARNED' : at + ' / ' + c.goal, 452, y + 5, { color: have ? 'gold' : 'white', align: 'right', shadow: 'dark' });
+      ctx.fillStyle = '#0b1620'; ctx.fillRect(26, y + 30, 260, 6);
+      ctx.fillStyle = have ? '#f9c74f' : frac > 0 ? '#48cae4' : '#243444';
+      ctx.fillRect(26, y + 30, Math.round(260 * frac), 6);
+      var rw = c.r.length > 26 ? c.r.slice(0, 25) + '..' : c.r;
+      Art.text(ctx, 'UNLOCKS: ' + rw, 292, y + 30, { color: have ? 'gold' : 'grey', shadow: 'dark' });
+      hot.push({ x: 16, y: y, w: 448, h: 44, fn: function (idx) { return function () { V.sel = idx; }; }(i) });
+      y += 47;
+    }
+    /* next up: the nearest unfinished commendation, so the list always points forward */
+    var next = null, best = 1e9;
+    for (var n2 = 0; n2 < LIST.length; n2++) {
+      var cc = LIST[n2];
+      if (s.cmd[cc.id]) continue;
+      var f2 = count(cc.c) / cc.goal;
+      if (f2 > best) continue;
+      best = f2; next = cc;
+    }
+    if (next) {
+      Art.panel(ctx, 16, 250, 448, 34, 'parch');
+      Art.text(ctx, 'NEXT UP: ' + next.n, 26, 256, { color: 'ink', shadow: null });
+      Art.text(ctx, count(next.c) + ' / ' + next.goal + '   ' + next.d, 26, 268, { color: 'brown', shadow: null });
+    }
+    Art.text(ctx, '[B] CLOSE   TABS WITH [<] [>]', 240, 300, { color: 'white', align: 'center', shadow: 'dark' });
+    hot.push({ x: 0, y: 292, w: W, h: 24, fn: function () { Game.g.state = 'play'; }, act: 'commendclose' });
+    return hot;
+  }
+
+  window.addEventListener('keydown', function (e) {
+    if (e.repeat) return;
+    var g = window.Game && Game.g; if (!g) return;
+    if (e.code === 'KeyC' && g.state === 'play') { open(); e.preventDefault(); e.stopImmediatePropagation(); return; }
+    if (g.state !== 'commend') return;
+    if (e.code === 'ArrowLeft') { V.tab = (V.tab + GROUPS.length - 1) % GROUPS.length; e.stopImmediatePropagation(); }
+    else if (e.code === 'ArrowRight') { V.tab = (V.tab + 1) % GROUPS.length; e.stopImmediatePropagation(); }
+    else if (e.code === 'KeyX' || e.code === 'Escape' || e.code === 'KeyB') { g.state = 'play'; e.stopImmediatePropagation(); }
+  }, true);
+
+  window.Cmd = {
+    open: open, draw: draw, bump: bump, check: check, count: count,
+    list: function () { return LIST; }, groups: function () { return GROUPS; },
+    state: function () { return V; }
+  };
+})();

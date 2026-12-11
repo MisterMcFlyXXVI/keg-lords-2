@@ -559,3 +559,17 @@ hooks, hats, beards, patches and scars carry over. Feet sit on the barrel top wi
 
 [N] opens a name box: type up to 14 characters, Enter keeps, Esc cancels. The custom name is stored
 with the look and shown on the plate under the lineup.
+
+## 30. Commendations ledger (js/commend.js)
+
+24 commendations in six tabs (combat, sailing, fishing, factions, crew hoard, exploration).
+`Cmd.check()` reads counters the game already keeps (boss bestiary, treasure kinds, fish dex, field
+pages, trails, crew hoard and tier, restoration stage) plus `Extras.S().cd` for events other systems
+report (`Cmd.bump(key, n)`, already called by the battle keg blast). Unlocks land in
+`Extras.S().cmd` with a toast and a chime.
+
+Screen: state `commend`, opened with [C] in play, tabs with arrows, row shows name, condition,
+progress bar, earned mark and the cosmetic it unlocks. A NEXT UP strip points at the nearest
+unfinished one.
+
+Not wired yet: the shop lock badges and the cosmetic items themselves only exist as named rewards.
