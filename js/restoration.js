@@ -744,6 +744,11 @@
         ctx.fillStyle = '#c9973f'; ctx.fillRect(240 - tw / 2 + 2, 19, tw - 4, 1);
         Art.text(ctx, ti.length > 44 ? ti.slice(0, 43) + '..' : ti, 240, 10, { color: 'gold', align: 'center', shadow: 'dark' });
       }
+      /* carved nameboard for the ship, hung by the tavern door; click it to christen the vessel */
+      if (window.ShipName) {
+        ShipName.plaque(ctx, 372, 44, 96, ShipName.crest());
+        hot.push({ x: 372, y: 44, w: 96, h: 22, act: 'shipname', fn: function () { ShipName.open(); } });
+      }
     }
     return hot;
   }

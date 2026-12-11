@@ -2024,6 +2024,8 @@
           /* canvas */
           sailShape(sx0, sx1, L.shade);
           sailShape(sx0 + 1, sx1 - 2, L.sail);
+          /* painted sail emblem for the reward sets */
+          if (window.SailMotif && spec.motif) { try { SailMotif.draw(g, mx, top, bot, chord, spec, L); } catch (e) { } }
           /* seams + reef band */
           g.fillStyle = 'rgba(60,40,20,.32)';
           var seam = Math.max(3, Math.round(chord / 4));
@@ -2100,6 +2102,8 @@
             g.fillStyle = '#6a040f'; g.fillRect(59, -1, 2, 2);
             g.fillStyle = '#f9c74f'; g.fillRect(56, -3, 1, 2); g.fillRect(58, -3, 1, 2);
             g.fillStyle = '#fdf6e3'; g.fillRect(60, 0, 1, 1);
+          } else if (window.SailMotif && SailMotif.figurehead && SailMotif.figurehead(g, 0, 0, spec.figurehead)) {
+            /* custom bow piece drawn by the sail module */
           } else if (window.Art && Art.FIG && Art.FIG[fg]) {
             Art.FIG[fg](g, L);
           } else if (fg === 'skull') {
@@ -2245,7 +2249,10 @@
     ['down', 'up', 'right'].forEach(function (dir) {
       for (var f = 0; f < 4; f++) {
         var c = cv(32, 40);
-        drawCaptain(gc(c), dir, f, merged);
+        var gg = gc(c);
+        drawCaptain(gg, dir, f, merged);
+        /* silhouette overlays for the reward sets (spiked pauldrons, tentacle hoods, plate, tatters) */
+        if (window.Costume) { try { Costume.draw(gg, dir, f, merged); } catch (e) { } }
         set[dir].push(c);
         if (dir === 'right') set.left.push(mirror(c));
       }

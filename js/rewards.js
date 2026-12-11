@@ -42,18 +42,20 @@
      the sloop on the chart, the deck view and in battle. All of them are legend items: they never
      appear in a shop until the commendation hands them over. */
   var COAT_PAL = {
-    fuse: { name: 'BLASTED FUSE COAT', coat: '#2b1d12', coat2: '#120b06', trim: '#ff8a1c' },
-    ink: { name: 'KRAKEN-INK COAT', coat: '#3a2154', coat2: '#180c24', trim: '#9a6ae0' },
-    goldleaf: { name: 'GOLD-LEAF CAPTAIN COAT', coat: '#c99a2a', coat2: '#7a5a10', trim: '#fff6c8' },
-    barnacle: { name: 'BARNACLE HULL COAT', coat: '#55604f', coat2: '#2a322a', trim: '#d8d2ba' },
-    frost: { name: 'GLACIER-SCALE COAT', coat: '#2f6f86', coat2: '#123c4a', trim: '#eafaff' },
-    storm: { name: 'STORM-GLASS COAT', coat: '#42557c', coat2: '#1c2740', trim: '#e6f0ff' }
+    fuse: { name: 'BLASTED FUSE COAT', coat: '#2b1d12', coat2: '#120b06', trim: '#ff8a1c', costume: 'ember' },
+    ink: { name: 'KRAKEN-INK COAT', coat: '#3a2154', coat2: '#180c24', trim: '#9a6ae0', costume: 'kraken' },
+    goldleaf: { name: 'GOLD-LEAF CAPTAIN COAT', coat: '#c99a2a', coat2: '#7a5a10', trim: '#fff6c8', costume: 'admiral' },
+    barnacle: { name: 'BARNACLE HULL COAT', coat: '#55604f', coat2: '#2a322a', trim: '#d8d2ba', costume: 'still' },
+    frost: { name: 'GLACIER-SCALE COAT', coat: '#2f6f86', coat2: '#123c4a', trim: '#eafaff', costume: 'spectral' },
+    storm: { name: 'STORM-GLASS COAT', coat: '#42557c', coat2: '#1c2740', trim: '#e6f0ff', costume: 'vault' },
+    bone: { name: 'BONE CRUSHER COAT', coat: '#3a3428', coat2: '#1a1610', trim: '#e8e0cc', costume: 'bone' }
   };
   var HAT_PAL = {
     singed: { name: 'SINGED TRICORN', hat: '#2a2018', hat2: '#120c08', trim: '#e85d04' },
     marlin: { name: 'STUFFED MARLIN HAT', hat: '#3a5a7a', hat2: '#1f3348', trim: '#e8e2cf' },
     bone: { name: 'SKULL ORDER MASK', hat: '#e8e0cc', hat2: '#8a7a5a', trim: '#2a1a3c' },
-    gilt: { name: 'GILT DOCKMASTER TRICORN', hat: '#1b3a34', hat2: '#0e1f1c', trim: '#f9c74f' }
+    gilt: { name: 'GILT DOCKMASTER TRICORN', hat: '#1b3a34', hat2: '#0e1f1c', trim: '#f9c74f' },
+    crest: { name: 'HORNED SKULL CREST TRICORN', hat: '#2a2418', hat2: '#14100a', trim: '#e8e0cc' }
   };
 
   /* reward -> the item it hands over */
@@ -69,7 +71,7 @@
     hoard15: { item: 'co_goldleaf', kind: 'coat', val: 'goldleaf' },
     restore: { item: 'hull_ember', kind: 'hull', val: 'ember' },
     first_blood: { item: 'ha_bone', kind: 'hat', val: 'bone' },
-    skiff: { item: 'ha_singed', kind: 'hat', val: 'singed' },
+    skiff: { item: 'co_bone', kind: 'coat', val: 'bone' },
     trophy: { item: 'ha_marlin', kind: 'hat', val: 'marlin' },
     trophy2: null,
     letter: { item: 'ha_gilt', kind: 'hat', val: 'gilt' },
@@ -264,29 +266,26 @@
   };
   function boost(ctx, x, y, t, kind) {
     if (!kind) return;
-    var col = HALO[kind] || '255,255,255';
-    /* halo follows an oval body shape in 1px rows, so it never reads as a hard box */
-    for (var row = 0; row < 30; row += 2) {
-      var ry = y - 3 - row;
-      var t2 = (row - 14) / 15;            /* -1 bottom .. 1 top */
-      var wide = Math.round(13 * Math.sqrt(Math.max(0, 1 - t2 * t2)));
-      if (wide <= 0) continue;
-      ctx.fillStyle = 'rgba(' + col + ',0.24)';
-      ctx.fillRect(x - wide, ry, wide * 2, 2);
-      if (wide > 4) { ctx.fillStyle = 'rgba(' + col + ',0.11)'; ctx.fillRect(x - wide - 2, ry, 2, 2); ctx.fillRect(x + wide, ry, 2, 2); }
+    /* No halo and no scatter cloud: a few tight pixels on the silhouette edge, cycling on three frames.
+       Fire licks at the shoulders and cuffs, frost glints on the brim, ink drips off the hem. */
+    var f3 = Math.round(t * 5) % 3;
+    function dot(c, dx, dy, w, h) { ctx.fillStyle = c; ctx.fillRect(x + dx, y + dy, w || 1, h || 1); }
+    if (kind === 'fire') {
+      dot('#ffd166', -6, -30 - f3, 1, 2); dot('#ff8a1c', -4, -32 + f3, 1, 1);
+      dot('#c2351a', 5, -29 + f3, 1, 1); dot('#ff8a1c', 7, -14, 1, 1);
+    } else if (kind === 'frost') {
+      dot('#e8f7ff', -7, -26 - f3, 1, 1); dot('#b6e6f5', 6, -22 + f3, 1, 1); dot('#ffffff', 1, -33, 1, 1);
+    } else if (kind === 'ink') {
+      dot('#6a4a90', -7, -2 + f3, 1, 2); dot('#2a1a3c', 5, -1 + f3, 1, 2); dot('#9a6ae0', -2, -3, 1, 1);
+    } else if (kind === 'ghost') {
+      dot('rgba(200,240,240,.75)', -8, -20 + f3, 1, 1); dot('rgba(200,240,240,.55)', 7, -10, 1, 1); dot('rgba(160,220,230,.8)', 0, -34, 1, 1);
+    } else if (kind === 'gold') {
+      dot('#fff3b0', -6, -28 - f3, 1, 1); dot('#f9c74f', 6, -18 + f3, 1, 1); dot('#c9973f', -3, -31, 1, 1);
+    } else if (kind === 'storm') {
+      if (f3 !== 1) { dot('#dfeaff', -6, -30 + f3 * 2, 1, 2); dot('#9fb6d8', -5, -28 + f3 * 2, 1, 2); }
+    } else if (kind === 'barnacle') {
+      dot('#c4bca6', -8, -11, 1, 1); dot('#8a8272', 7, -9 + f3, 1, 1);
     }
-    /* a bright 2px rim of motes, so the aura still reads when the captain is 20px tall */
-    for (var m = 0; m < 16; m++) {
-      var a2 = t * 1.1 + m * 0.63;
-      var mx = x + Math.round(Math.cos(a2) * (8 + (m % 4)));
-      var my = y - 16 + Math.round(Math.sin(a2 * 1.3) * 15);
-      ctx.fillStyle = 'rgba(' + col + ',0.85)';
-      ctx.fillRect(mx, my, 3, 3);
-      if (m % 4 === 0) { ctx.fillStyle = 'rgba(' + col + ',0.45)'; ctx.fillRect(mx - 1, my + 2, 4, 2); }
-    }
-    aura(ctx, x, y, t, kind);
-    aura(ctx, x + 1, y, t + 0.7, kind);
-    aura(ctx, x - 1, y - 1, t + 1.4, kind);
   }
 
   /* drawn in world space: captain embers and ship overlays together */
@@ -311,4 +310,11 @@
     register: register, grant: grant, garment: garment,
     world: world, aura: aura, boost: boost, sails: sails, name: function (id) { return R[id] ? R[id].name : null; }
   };
+
+  /* [V] anywhere in play christens the ship (the shipwright and K-11 plaques call ShipName.open too) */
+  window.addEventListener('keydown', function (e) {
+    if (e.repeat || e.code !== 'KeyV') return;
+    var g = window.Game && Game.g; if (!g || g.state !== 'play' || !window.ShipName) return;
+    e.preventDefault(); e.stopImmediatePropagation(); ShipName.open();
+  }, true);
 })();

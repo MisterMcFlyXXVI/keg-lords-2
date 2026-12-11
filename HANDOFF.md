@@ -636,3 +636,19 @@ beam of about 13, so the sail band, the 100px yard and its caps all hung out pas
 sail span to the beam (12 sloop, 13 brigantine, 14 galleon), shortening the yard to the sail, dropping the
 masthead pennant, clamping the deck sail shadow, and moving the guns fully inside the gunwale: a dark port notch,
 a dark barrel and a bright muzzle face, nothing beyond the hull. Checked at 4x and at half chart scale.
+
+## 37. True silhouette pass, sail motifs, ship naming
+
+New modules: `js/costume.js` (7 set overlays on the 32x40 captain: bone spikes + ribcage + horned crest, ember plate
+with magma cracks and a 3-frame fire hat, kraken tentacle trim and cephalopod hood with amber eyes, spectral
+tattered hem with rim light and phantom bicorne, admiral epaulets and plume, vault visor and pip-pad, still
+barrel-stave pauldrons and copper still hat), `js/sailmotif.js` (kraken, bone, ember, spectral, gilded sail art
+plus 6 pixel figureheads) and `js/shipname.js` (22-char naming, free first time then 500 G, five crest plaque
+styles, christening screen).
+
+Wired: `art.js` calls Costume.draw after the base captain and SailMotif.draw after the sail; `game.js` renders
+state `shipname`; rewards carry a `costume` id; the K-11 tavern hangs a plaque that opens naming; `[V]` opens it
+anywhere in play. The old halo and scattered dot cloud are gone: only 2-4 edge pixels per frame now.
+
+Still open: portrait busts do not show the new silhouettes; the shipwright shelf has no NAME YOUR SHIP row; the
+plaque is on the K-11 wall only, not yet on the deck stern rail, the chart banner or the roster.
