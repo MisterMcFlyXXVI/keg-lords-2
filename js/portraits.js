@@ -1,0 +1,430 @@
+/* Keg Lords — original 32x32 GBA dialogue portraits and the people behind them.
+   Captain Ramsey, Larinna, Old Merrick, Madame Olivia, Master Humphrey, Lord Flameheart.
+   Busts are baked once from flat pixel rects (3-4 tone ramps, dithered seams, 1px dark outline). */
+(function () {
+  'use strict';
+  var U = Extras.U || Extras.util, R = U.R, T = U.T, btn = U.btn, sfx = U.sfx, toast = U.toast, clamp = U.clamp, ri = U.ri;
+  var W = 480, H = 320, OUT = '#0b1020';
+
+  /* ------------------------------------------------------------ bake helpers */
+  function mk() { var c = document.createElement('canvas'); c.width = 32; c.height = 32; return c; }
+  function outline(g) {
+    var im = g.getImageData(0, 0, 32, 32), d = im.data, out = [];
+    function a(x, y) { return x < 0 || y < 0 || x > 31 || y > 31 ? 0 : d[(y * 32 + x) * 4 + 3]; }
+    for (var y = 0; y < 32; y++) for (var x = 0; x < 32; x++) if (!a(x, y) && (a(x - 1, y) || a(x + 1, y) || a(x, y - 1) || a(x, y + 1))) out.push([x, y]);
+    g.fillStyle = OUT; out.forEach(function (p) { g.fillRect(p[0], p[1], 1, 1); });
+  }
+  function bake(fn, post) {
+    var c = mk(), g = c.getContext('2d');
+    var d = {
+      r: function (x, y, w, h, col) { g.fillStyle = col; g.fillRect(x, y, w, h); },
+      m: function (x, y, w, h, col) { g.fillStyle = col; g.fillRect(x, y, w, h); g.fillRect(32 - x - w, y, w, h); },
+      oval: function (cx, cy, rx, ry, col) { g.fillStyle = col; for (var y = -ry; y <= ry; y++) { var w = Math.floor(rx * Math.sqrt(Math.max(0, 1 - (y * y) / (ry * ry + 0.3))) + 0.5); g.fillRect(cx - w, cy + y, w * 2 + 1, 1); } },
+      dith: function (x, y, w, h, c1, c2) { for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) { g.fillStyle = (i + j) & 1 ? c2 : c1; g.fillRect(x + i, y + j, 1, 1); } }
+    };
+    fn(d);
+    outline(g);
+    if (post) post(g);
+    return c;
+  }
+  /* shared head: ramp = [dark, shade, base, light] */
+  function head(d, k, o) {
+    o = o || {};
+    d.oval(16, 14, 7, 8, k[1]); d.oval(15, 13, 6, 7, k[2]);
+    d.dith(10, 8, 5, 3, k[2], k[3]); d.dith(20, 10, 2, 9, k[2], k[1]);
+    d.r(11, 21, 10, 1, k[1]); d.r(16, 14, 2, 3, k[1]); d.r(16, 14, 1, 2, k[3]);
+    d.r(8, 14, 1, 3, k[1]); d.r(24, 14, 1, 3, k[1]);
+  }
+  function eyes(d, col, pup) { d.r(12, 12, 3, 2, '#f4ecd8'); d.r(18, 12, 3, 2, '#f4ecd8'); d.r(13, 12, 2, 2, col || '#1b110c'); d.r(19, 12, 2, 2, col || '#1b110c'); if (pup) { d.r(13, 12, 1, 1, pup); d.r(19, 12, 1, 1, pup); } }
+
+  /* ------------------------------------------------------------ the six busts */
+  var BUST = {};
+
+  /* Captain Ramsey: translucent teal-emerald ghost, plumed tricorn, gold-braided coat, glowing tankard */
+  BUST.ramsey = bake(function (d) {
+    var k = ['#0e3b3a', '#1f7a6e', '#4fc9a8', '#b8f5df'];
+    /* coat + gold braid */
+    d.r(4, 24, 24, 8, '#0f4a44'); d.r(5, 24, 22, 7, '#16665c'); d.dith(5, 24, 22, 2, '#16665c', '#0f4a44');
+    d.r(15, 24, 2, 8, '#f9c74f'); d.r(10, 26, 1, 5, '#c9a227'); d.r(21, 26, 1, 5, '#c9a227');
+    d.r(4, 24, 5, 3, '#f9c74f'); d.r(23, 24, 5, 3, '#f9c74f'); d.r(4, 26, 5, 1, '#9a7a14'); d.r(23, 26, 5, 1, '#9a7a14');
+    for (var i = 0; i < 3; i++) { d.r(13, 27 + i * 2, 1, 1, '#ffe08a'); d.r(18, 27 + i * 2, 1, 1, '#ffe08a'); }
+    head(d, k);
+    d.r(10, 18, 12, 4, '#1f7a6e'); d.dith(10, 20, 12, 2, '#1f7a6e', '#0e3b3a'); d.r(14, 19, 4, 1, '#b8f5df');   /* gaunt beard */
+    eyes(d, '#e8fff9', null);
+    d.r(12, 12, 1, 2, '#0e3b3a'); d.r(20, 12, 1, 2, '#0e3b3a');
+    d.r(11, 11, 4, 1, '#0e3b3a'); d.r(18, 11, 4, 1, '#0e3b3a');                                                   /* heavy brows */
+    /* plumed tricorn */
+    d.r(5, 7, 22, 3, '#0a2a30'); d.r(7, 3, 18, 5, '#12494f'); d.r(7, 3, 18, 1, '#1d6a72');
+    d.r(5, 9, 22, 1, '#f9c74f'); d.r(7, 7, 18, 1, '#f9c74f'); d.r(15, 5, 2, 2, '#ffe08a');
+    d.r(21, 1, 3, 3, '#b8f5df'); d.r(23, 0, 3, 2, '#4fc9a8'); d.r(25, 2, 3, 4, '#1f7a6e'); d.r(26, 5, 2, 3, '#b8f5df'); d.r(24, 4, 2, 2, '#4fc9a8');
+    /* tankard */
+    d.r(22, 22, 8, 9, '#6b4423'); d.r(23, 23, 6, 7, '#a8761a'); d.r(23, 23, 2, 7, '#e0a93a'); d.r(22, 21, 8, 2, '#fff3b0'); d.r(30, 24, 2, 4, '#6b4423'); d.r(26, 26, 1, 3, '#7a4a18');
+  }, function (g) {   /* ghostly: wispy lower body, dithered holes */
+    var im = g.getImageData(0, 0, 32, 32), px = im.data;
+    for (var y = 0; y < 32; y++) for (var x = 0; x < 32; x++) {
+      var i = (y * 32 + x) * 4; if (!px[i + 3]) continue;
+      var hole = (y >= 27 && ((x + y) & 1)) || (y >= 29 && (x & 1)) || ((x * 7 + y * 13) % 17 === 0 && y > 14 && y < 24);
+      if (hole && !(x >= 22 && y >= 21)) px[i + 3] = 0;       /* the tankard stays solid */
+      else if (!(x >= 22 && y >= 21)) px[i + 3] = 215;
+    }
+    g.putImageData(im, 0, 0);
+  });
+
+  /* Larinna: weathered explorer, dark coat, red bandana, scar */
+  BUST.larinna = bake(function (d) {
+    var k = ['#6b3f22', '#a56a3f', '#d49a68', '#f0c597'];
+    d.r(4, 24, 24, 8, '#171b24'); d.r(5, 24, 22, 7, '#252c38'); d.dith(5, 24, 22, 2, '#252c38', '#171b24');
+    d.r(4, 24, 5, 2, '#3a4556'); d.r(23, 24, 5, 2, '#3a4556');
+    d.r(12, 22, 8, 3, '#171b24'); d.r(13, 24, 6, 1, k[1]);                                                        /* collar */
+    for (var i = 0; i < 7; i++) d.r(7 + i * 2, 25 + i, 2, 1, '#6e4a2c');                                         /* strap */
+    d.r(14, 29, 3, 3, '#c9a227'); d.r(15, 30, 1, 1, '#6e4a2c');
+    d.r(7, 10, 3, 12, '#2a1a12'); d.r(22, 10, 3, 12, '#3a2418'); d.r(6, 18, 2, 7, '#2a1a12');                    /* hair + pony */
+    head(d, k);
+    eyes(d, '#2a1a12', null); d.r(12, 11, 3, 1, '#3a2418'); d.r(18, 11, 3, 1, '#3a2418');
+    d.r(11, 16, 1, 1, k[1]); d.r(21, 16, 1, 1, k[1]); d.r(12, 17, 2, 1, k[1]);                                    /* weather lines */
+    d.r(19, 11, 1, 1, '#f0c597'); d.r(20, 12, 1, 1, '#f0c597'); d.r(20, 13, 1, 1, '#f0c597'); d.r(21, 14, 1, 1, '#f0c597'); /* scar */
+    d.r(14, 19, 5, 1, '#8a3f3f'); d.r(15, 20, 3, 1, k[1]);
+    /* red bandana + knot */
+    d.r(8, 5, 17, 5, '#7a1020'); d.r(9, 4, 15, 2, '#b3202e'); d.r(8, 9, 17, 1, '#e04a4a'); d.dith(9, 7, 15, 2, '#b3202e', '#7a1020');
+    d.r(23, 8, 4, 3, '#b3202e'); d.r(26, 10, 3, 5, '#7a1020'); d.r(25, 12, 2, 4, '#b3202e'); d.r(11, 6, 2, 1, '#f08a8a'); d.r(16, 6, 2, 1, '#f08a8a');
+  });
+
+  /* Old Merrick: double peg-legged angler, scarred, wide-brimmed hat, brass speaking trumpet */
+  BUST.merrick = bake(function (d) {
+    var k = ['#5b3320', '#8e5636', '#c08458', '#e0aa7e'];
+    d.r(0, 24, 32, 8, '#18222e'); d.r(1, 24, 30, 7, '#2b3b4d'); d.dith(1, 24, 30, 2, '#2b3b4d', '#18222e'); d.r(2, 24, 6, 2, '#41566e'); d.r(24, 24, 6, 2, '#41566e');
+    for (var i = 0; i < 4; i++) d.r(15, 26 + i * 2, 2, 1, '#c9a227');
+    d.r(1, 11, 3, 18, '#4a2f1b'); d.r(1, 11, 1, 18, '#8a5a30'); d.r(0, 14, 5, 1, '#9aa3ab'); d.r(0, 22, 5, 1, '#9aa3ab');   /* propped peg leg */
+    head(d, k);
+    d.r(10, 17, 12, 6, '#8a9096'); d.dith(10, 17, 12, 2, '#8a9096', '#c4c9ce'); d.r(10, 22, 12, 1, '#555a60'); d.r(13, 18, 6, 1, '#c4c9ce');   /* beard */
+    d.r(12, 11, 3, 1, '#c4c9ce'); d.r(18, 11, 3, 1, '#c4c9ce');
+    eyes(d, '#1b110c', null);
+    d.r(11, 9, 1, 1, '#c24a4a'); d.r(12, 10, 1, 1, '#c24a4a'); d.r(13, 11, 1, 1, '#c24a4a'); d.r(14, 12, 1, 1, '#c24a4a'); d.r(15, 13, 1, 1, '#c24a4a');   /* scar */
+    /* wide-brimmed hat */
+    d.r(2, 7, 28, 3, '#2b1a0f'); d.r(3, 6, 26, 1, '#6e4a2c'); d.r(9, 1, 14, 6, '#4a2f1b'); d.r(9, 1, 14, 1, '#6e4a2c'); d.r(9, 5, 14, 2, '#1b110c'); d.r(15, 5, 2, 2, '#c9a227');
+    d.dith(4, 9, 24, 1, '#2b1a0f', '#4a2f1b');
+    /* brass speaking trumpet */
+    d.r(19, 19, 4, 3, '#a8761a'); d.r(22, 17, 5, 5, '#e0a93a'); d.r(22, 17, 5, 1, '#ffe08a'); d.r(26, 14, 5, 11, '#e0a93a'); d.r(26, 14, 1, 11, '#ffe08a'); d.r(29, 15, 2, 9, '#5a3d0a'); d.r(30, 16, 1, 7, '#2a1a0a');
+  });
+
+  /* Madame Olivia: hooded violet-eyed seer, dark face paint */
+  BUST.olivia = bake(function (d) {
+    var h = ['#1a0f2e', '#2e1a4d', '#4b2a7a', '#6f45a8'];
+    d.r(3, 23, 26, 9, h[1]); d.r(4, 23, 24, 8, h[2]); d.dith(4, 23, 24, 3, h[2], h[1]); d.r(4, 23, 3, 8, h[3]); d.r(10, 24, 12, 1, '#c9a227');
+    for (var i = 0; i < 4; i++) d.r(8 + i * 5, 27 + (i & 1) * 2, 1, 1, '#f9c74f');
+    d.oval(16, 13, 11, 12, h[1]); d.oval(16, 13, 10, 11, h[2]); d.dith(8, 3, 9, 3, h[2], h[3]);
+    d.oval(16, 14, 6, 8, '#b8a6c9'); d.oval(16, 14, 5, 7, '#9a88b0'); d.dith(19, 9, 2, 10, '#9a88b0', '#7d6a8f'); d.dith(12, 8, 4, 2, '#b8a6c9', '#d7c9e3');
+    d.r(12, 12, 3, 2, '#e8c9ff'); d.r(18, 12, 3, 2, '#e8c9ff'); d.r(13, 12, 2, 2, '#c24dff'); d.r(19, 12, 2, 2, '#c24dff');   /* glowing violet eyes */
+    d.r(11, 11, 5, 1, '#7a2dd0'); d.r(17, 11, 5, 1, '#7a2dd0'); d.r(12, 14, 3, 1, '#7a2dd0'); d.r(18, 14, 3, 1, '#7a2dd0');
+    d.r(12, 15, 1, 4, '#120a1f'); d.r(20, 15, 1, 4, '#120a1f'); d.r(16, 7, 1, 3, '#120a1f'); d.r(15, 19, 3, 1, '#120a1f'); d.r(16, 20, 1, 2, '#120a1f');   /* face paint */
+    d.r(14, 17, 5, 1, '#5a2a6a');
+    d.r(14, 22, 5, 2, '#c9a227'); d.r(16, 22, 1, 2, '#ffe08a');
+  });
+
+  /* Master Humphrey: greed-cursed merchant, tarnished gold plates on his cheek, ring of brass keys */
+  BUST.humphrey = bake(function (d) {
+    var k = ['#6b3b25', '#a5603c', '#d28d5c', '#f2b988'];
+    d.r(3, 24, 26, 8, '#06301f'); d.r(4, 24, 24, 7, '#0d5a38'); d.dith(4, 24, 24, 2, '#0d5a38', '#06301f'); d.r(4, 24, 4, 7, '#1b8a56');
+    d.r(14, 24, 4, 8, '#f9c74f'); d.r(14, 24, 1, 8, '#ffe08a'); d.r(5, 24, 6, 1, '#f9c74f'); d.r(21, 24, 6, 1, '#f9c74f');
+    for (var i = 0; i < 3; i++) { d.r(8, 27 + i * 2, 2, 1, '#c9a227'); d.r(22, 27 + i * 2, 2, 1, '#c9a227'); }
+    d.r(11, 22, 10, 3, '#f4ecd8'); d.r(13, 23, 6, 1, '#c9bda4');                                                    /* ruff */
+    d.r(8, 8, 3, 7, '#8a9096'); d.r(22, 8, 3, 7, '#8a9096');
+    head(d, k);
+    d.r(11, 6, 11, 3, k[2]); d.dith(12, 5, 8, 2, k[3], k[2]); d.r(13, 5, 7, 1, '#6e6a60');                        /* thin comb-over */
+    eyes(d, '#ffd24a', '#7a4a00'); d.r(12, 10, 3, 1, '#4a3a2a'); d.r(18, 10, 3, 1, '#4a3a2a');
+    d.r(12, 18, 9, 3, '#f4ecd8'); d.r(12, 18, 9, 1, '#6b1018'); d.r(12, 20, 9, 1, '#6b1018'); for (var t = 0; t < 4; t++) d.r(13 + t * 2, 19, 1, 1, '#c9bda4'); d.r(11, 18, 1, 2, '#6b1018'); d.r(21, 18, 1, 2, '#6b1018');   /* greedy grin */
+    /* tarnished gold fused to the cheek */
+    d.r(8, 14, 5, 6, '#6b5a1f'); d.r(9, 15, 4, 4, '#a28a2d'); d.r(9, 15, 2, 1, '#d4b94a'); d.r(8, 17, 1, 1, '#3a3010'); d.r(12, 16, 1, 1, '#3a3010'); d.dith(13, 14, 2, 6, k[2], '#a28a2d');
+    d.r(10, 18, 1, 1, '#d4b94a');
+    /* ring of brass keys */
+    d.r(22, 24, 8, 1, '#a8761a'); d.r(21, 25, 1, 5, '#a8761a'); d.r(30, 25, 1, 5, '#a8761a'); d.r(22, 30, 8, 1, '#a8761a'); d.r(22, 25, 8, 5, '#0d5a38');
+    d.r(23, 26, 2, 5, '#e0a93a'); d.r(26, 27, 2, 5, '#c9a227'); d.r(29, 26, 2, 4, '#e0a93a'); d.r(23, 26, 2, 1, '#ffe08a'); d.r(26, 27, 2, 1, '#ffe08a'); d.r(23, 30, 1, 2, '#5a3d0a'); d.r(28, 31, 1, 1, '#5a3d0a');
+  });
+
+  /* Lord Flameheart: a laughing skull of embers (two jaw frames for the laugh) */
+  function flame(open) {
+    return bake(function (d) {
+      var k = ['#7a1b05', '#c4410a', '#f08a1c', '#ffd166'];
+      d.oval(16, 12, 13, 11, k[0]); d.oval(16, 12, 12, 10, k[1]); d.oval(15, 11, 10, 8, k[2]); d.dith(8, 4, 10, 4, k[2], k[3]); d.r(10, 4, 6, 2, k[3]);
+      d.dith(21, 8, 4, 10, k[2], k[1]);
+      d.r(5, 12, 6, 6, '#2a0a02'); d.r(21, 12, 6, 6, '#2a0a02'); d.r(6, 13, 4, 4, '#5a1604'); d.r(22, 13, 4, 4, '#5a1604');
+      d.r(7, 14, 2, 3, '#ffd166'); d.r(23, 14, 2, 3, '#ffd166'); d.r(8, 13, 1, 1, '#fff3b0'); d.r(24, 13, 1, 1, '#fff3b0');       /* flame pupils */
+      d.r(5, 10, 6, 1, '#2a0a02'); d.r(21, 10, 6, 1, '#2a0a02'); d.r(11, 9, 1, 1, '#2a0a02'); d.r(20, 9, 1, 1, '#2a0a02');       /* wicked brows */
+      d.r(14, 18, 4, 3, '#2a0a02'); d.r(15, 19, 2, 1, '#5a1604');
+      var jy = open ? 24 : 22, jh = open ? 8 : 6;
+      d.r(8, jy, 16, jh, k[0]); d.r(9, jy, 14, jh - 1, k[1]); d.dith(9, jy, 14, 2, k[2], k[1]);
+      d.r(9, jy + 1, 14, 1, '#2a0a02');
+      for (var i = 0; i < 7; i++) d.r(9 + i * 2, jy + 2, 1, 2, '#fff3b0');
+      if (open) { d.r(10, jy + 3, 12, 4, '#2a0a02'); d.r(13, jy + 5, 6, 2, '#c4410a'); }
+      d.r(9, 20, 14, 2, '#2a0a02'); for (var j = 0; j < 7; j++) d.r(10 + j * 2, 20, 1, 2, '#fff3b0');
+      d.r(2, 3, 2, 2, '#ffd166'); d.r(28, 5, 2, 2, '#ffd166'); d.r(5, 0, 2, 3, '#f08a1c'); d.r(25, 1, 2, 3, '#f08a1c');
+    });
+  }
+  BUST.flameheart = flame(false); BUST.flameheart2 = flame(true);
+
+  var INFO = {
+    ramsey: { name: 'CAPTAIN RAMSEY', bg: ['#0b2a30', '#12404a'], sub: 'SPECTRAL FOUNDER' },
+    larinna: { name: 'LARINNA', bg: ['#141a2c', '#1d2a48'], sub: 'TAVERN ADVENTURER' },
+    merrick: { name: 'OLD MERRICK', bg: ['#10243a', '#1a3a5a'], sub: 'SEAPOST ANGLER' },
+    olivia: { name: 'MADAME OLIVIA', bg: ['#1a0f2e', '#2a1a4a'], sub: 'SKULL ORDER MYSTIC' },
+    humphrey: { name: 'MASTER HUMPHREY', bg: ['#0a2a1c', '#103a28'], sub: 'TREASURE GUILD KEEPER' },
+    flameheart: { name: 'LORD FLAMEHEART', bg: ['#2a0a02', '#4a1604'], sub: 'SKY TAUNT BOSS' }
+  };
+
+  /* frame + live details: navy outline, mahogany bevel, dithered bust backdrop */
+  function drawBust(ctx, key, x, y, t, sc) {
+    sc = sc || 1; var s = 40 * sc;
+    var inf = INFO[key]; if (!inf) return;
+    R(ctx, x, y, s, s, '#0b1426'); R(ctx, x + sc, y + sc, s - 2 * sc, s - 2 * sc, '#5a2a1a'); R(ctx, x + sc, y + sc, s - 2 * sc, sc, '#8a4a2a'); R(ctx, x + sc, y + s - 2 * sc, s - 2 * sc, sc, '#3a1a0e');
+    R(ctx, x + 2 * sc, y + 2 * sc, s - 4 * sc, s - 4 * sc, '#0b1426');
+    var ix = x + 3 * sc, iy = y + 3 * sc, is = s - 6 * sc;
+    R(ctx, ix, iy, is, is, inf.bg[0]);
+    for (var j = 0; j < 17; j++) for (var i = 0; i < 17; i++) if ((i + j) & 1) R(ctx, ix + i * 2 * sc, iy + j * 2 * sc, 2 * sc, 2 * sc, inf.bg[1]);
+    var cv = BUST[key === 'flameheart' && Math.sin(t * 9) > 0.15 ? 'flameheart2' : key];
+    var bob = key === 'flameheart' ? Math.round(Math.sin(t * 9) * 0.8) : 0;
+    ctx.drawImage(cv, ix + 0.5 * sc * 2, iy + bob * sc, 32 * sc, 32 * sc);
+    R(ctx, x + 2 * sc, y + 2 * sc, 2 * sc, 2 * sc, '#f9c74f'); R(ctx, x + s - 4 * sc, y + 2 * sc, 2 * sc, 2 * sc, '#f9c74f');
+    R(ctx, x + 2 * sc, y + s - 4 * sc, 2 * sc, 2 * sc, '#f9c74f'); R(ctx, x + s - 4 * sc, y + s - 4 * sc, 2 * sc, 2 * sc, '#f9c74f');
+    /* live details (all flat pixels) */
+    var bx = ix + 1 * sc, by = iy;
+    if (key === 'olivia') for (var p = 0; p < 9; p++) { var ph = (t * 0.45 + p / 9) % 1, a = ph * 7 + p; R(ctx, bx + Math.round((16 + Math.sin(a) * (4 + ph * 8)) * sc), by + Math.round((30 - ph * 28) * sc), 1 * sc + (p & 1) * sc, 1 * sc + (p & 1) * sc, ph < 0.5 ? '#c24dff' : '#7a2dd0'); }
+    else if (key === 'flameheart') for (var e = 0; e < 8; e++) { var q = (t * 0.7 + e / 8) % 1; R(ctx, bx + Math.round((4 + e * 3.6 + Math.sin(q * 9 + e) * 2) * sc), by + Math.round((12 - q * 22) * sc), sc, sc, q < 0.4 ? '#ffd166' : q < 0.75 ? '#f08a1c' : '#5a3a30'); }
+    else if (key === 'ramsey') { if (Math.sin(t * 4) > 0) R(ctx, bx + 26 * sc, by + 20 * sc, 2 * sc, sc, '#fff3b0'); for (var g2 = 0; g2 < 4; g2++) { var gg = (t * 0.5 + g2 / 4) % 1; R(ctx, bx + Math.round((23 + g2 * 2) * sc), by + Math.round((22 - gg * 14) * sc), sc, sc, '#ffe08a'); } }
+    else if (key === 'humphrey') { if (Math.floor(t * 2) % 4 === 0) R(ctx, bx + 24 * sc, by + 26 * sc, 2 * sc, sc, '#fff3b0'); }
+    else if (key === 'merrick') { var np = (t * 0.8) % 1; if (np < 0.9) R(ctx, bx + Math.round((30 + np * 4) * sc), by + Math.round((13 - np * 6) * sc), sc, 2 * sc, '#caf0f8'); }
+  }
+
+  /* ------------------------------------------------------------ dialogue screen */
+  var Z = null;
+  var TALK = { overWorld: true };
+  function say(key, lines, menu, opt) {
+    Extras.open('talk', { key: key, lines: lines, menu: menu || null, opt: opt || {} });
+  }
+  function reply(lines, menu) { if (!Z) return; Z.lines = lines; Z.idx = 0; Z.chars = 0; if (menu !== undefined) Z.menu = menu; sfx('talk'); }
+  TALK.open = function (o) { Z = { key: o.key, lines: o.lines, idx: 0, chars: 0, menu: o.menu, sel: 0, t: 0, opt: o.opt }; sfx('talk'); };
+  TALK.close = function () { var f = Z && Z.opt && Z.opt.onClose; Z = null; if (f) f(); };
+  TALK.update = function (dt) { if (!Z) return; Z.t += dt; Z.chars += dt * 48; if (((Z.chars | 0) % 3 === 0) && Z.chars < (Z.lines[Z.idx] || '').length && Math.random() < 0.3) sfx('talk'); };
+  function lastLine() { return Z.idx >= Z.lines.length - 1; }
+  function items() { return Z.menu && typeof Z.menu === 'function' ? Z.menu() : (Z.menu || []); }
+  function advance() {
+    if (!Z) return;
+    var full = Z.lines[Z.idx] || '';
+    if (Z.chars < full.length) { Z.chars = full.length; return; }
+    if (!lastLine()) { Z.idx++; Z.chars = 0; sfx('talk'); return; }
+    var it = items();
+    if (it.length) { choose(it[clamp(Z.sel, 0, it.length - 1)]); return; }
+    Extras.close();
+  }
+  function choose(m) { if (!m) return; sfx('ui'); if (m.fn) { var r = m.fn(); if (r === 'close') Extras.close(); } else Extras.close(); }
+  TALK.A = advance;
+  TALK.back = function () { Extras.close(); };
+  TALK.nav = function (d) { if (!Z || !lastLine()) return; var n = items().length; if (!n) return; if (d === 'up') Z.sel = (Z.sel + n - 1) % n; else if (d === 'down') Z.sel = (Z.sel + 1) % n; sfx('ui'); };
+  TALK.tap = function () { advance(); };
+  TALK.draw = function (ctx, g, hot) {
+    if (!Z) return;
+    var y = 214, inf = INFO[Z.key];
+    Art.panel(ctx, 10, y, 460, 96, 'dark');
+    drawBust(ctx, Z.key, 18, y + 10, Z.t, 1);
+    T(ctx, inf.name, 66, y + 10, 'gold', 'left'); T(ctx, inf.sub, 458, y + 10, 'grey', 'right');
+    R(ctx, 66, y + 21, 392, 1, '#5a2a1a');
+    var full = Z.lines[Z.idx] || '', shown = full.slice(0, Math.floor(Z.chars));
+    Art.wrap(shown, 52).slice(0, 5).forEach(function (ln, i) { T(ctx, ln, 66, y + 28 + i * 11, 'white', 'left'); });
+    var done = Z.chars >= full.length;
+    if (done && !lastLine() && Math.sin(Z.t * 6) > 0) T(ctx, '[A]', 454, y + 80, 'gold', 'right');
+    if (done && lastLine()) {
+      var it = items();
+      if (it.length) {
+        var mh = it.length * 17 + 8, my = y - mh - 4;
+        Art.panel(ctx, 226, my, 244, mh, 'wood');
+        it.forEach(function (m, i) {
+          var yy = my + 5 + i * 17, on = i === Z.sel;
+          Art.panel(ctx, 232, yy, 232, 15, on ? 'parch' : 'dark');
+          T(ctx, (on ? '> ' : '') + m.label, 240, yy + 4, on ? 'ink' : (m.col || 'gold'), 'left', on ? null : 'dark');
+          (function (mm, ii) { hot.push({ x: 232, y: yy, w: 232, h: 15, fn: function () { Z.sel = ii; choose(mm); } }); })(m, i);
+        });
+      } else if (Math.sin(Z.t * 6) > 0) T(ctx, '[A] CLOSE', 454, y + 80, 'gold', 'right');
+    }
+  };
+  Extras.register('talk', TALK);
+
+  /* ------------------------------------------------------------ daily bounties and letters */
+  var POOL = [
+    { id: 'fish', t: 'LAND {n} FISH', n: [3, 5], gold: 90, xp: 'anglers' },
+    { id: 'chest', t: 'TURN IN {n} CHEST', n: [1, 2], gold: 140, xp: 'hoarders' },
+    { id: 'forage', t: 'FORAGE {n} PLANTS', n: [4, 7], gold: 70, xp: 'merchant' },
+    { id: 'hunt', t: 'HUNT {n} ISLAND BEASTS', n: [2, 3], gold: 100, xp: 'souls' },
+    { id: 'event', t: 'RESOLVE {n} ROUTE EVENTS', n: [2, 3], gold: 90, xp: 'souls' },
+    { id: 'cook', t: 'COOK {n} MEAL', n: [1, 2], gold: 80, xp: 'anglers' },
+    { id: 'clue', t: 'SOLVE {n} TRAIL CLUE', n: [1, 1], gold: 160, xp: 'hoarders' },
+    { id: 'journal', t: 'FIND {n} FIELD SECRET', n: [1, 2], gold: 110, xp: 'merchant' }
+  ];
+  function hashStr(s) { var h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
+  function bounties() {
+    Extras.dailyRoll();
+    var S = Extras.S(), h = hashStr(S.daily.day), idx = [], out = [];
+    while (idx.length < 3) { h = (h * 1103515245 + 12345) >>> 0; var k = h % POOL.length; if (idx.indexOf(k) < 0) idx.push(k); }
+    idx.forEach(function (k, i) { var p = POOL[k]; h = (h * 1103515245 + 12345) >>> 0; var n = p.n[0] + (h % (p.n[1] - p.n[0] + 1)); out.push({ i: i, p: p, n: n, got: Math.min(n, S.daily.prog[p.id] | 0), done: (S.daily.prog[p.id] | 0) >= n, claimed: !!S.daily.claimed[i] }); });
+    return out;
+  }
+  function claim(b) {
+    var S = Extras.S();
+    S.daily.claimed[b.i] = 1; Crew.addPersonal(b.p.gold); Extras.guildXp(b.p.xp, 300);
+    toast('BOUNTY DONE +' + b.p.gold + 'G  +300 ' + Extras.guildName(b.p.xp), 'gold'); sfx('sell');
+    var all = bounties().every(function (x) { return x.claimed; });
+    if (all && !S.daily.bonus) { S.daily.bonus = 1; S.letters++; toast('LETTER OF RECOMMENDATION EARNED', 'teal'); }
+    Extras.save();
+  }
+  var LARINNA_OPEN = 'I need a very, very large drink.';
+  function lrep(lines, menu) { reply([LARINNA_OPEN].concat(lines), menu); }
+  function redeemMenu() {
+    var S = Extras.S();
+    var m = Extras.GUILDS.map(function (gd) {
+      var lv = Extras.levelOf(gd.id);
+      return { label: gd.name + '  LV ' + lv + (lv >= 50 ? ' MAX' : ' -> ' + (lv + 1)), col: lv >= 50 ? 'grey' : 'gold', fn: function () {
+        if (S.letters < 1 || lv >= 50) { sfx('error'); return; }
+        S.letters--; var lo = Extras.need(lv + 1); if ((S.xp[gd.id] | 0) < lo) S.xp[gd.id] = lo;
+        toast(Extras.guildName(gd.id) + ' LEVEL ' + (lv + 1) + ' (LETTER)', 'gold'); sfx('chest'); Extras.guildXp(gd.id, 0); Extras.save();
+        lrep(['LETTER STAMPED AND SEALED. ' + gd.name + ' RAISES YOU A FULL LEVEL.'], larinnaMenu);
+      } };
+    });
+    m.push({ label: 'BACK', fn: function () { lrep(['ANYTHING ELSE, CAPTAIN?'], larinnaMenu); } });
+    return m;
+  }
+  function larinnaMenu() {
+    var S = Extras.S(), bs = bounties();
+    var m = bs.map(function (b) {
+      var lab = b.p.t.replace('{n}', b.n) + (b.claimed ? '  DONE' : '  ' + b.got + '/' + b.n);
+      return { label: (b.done && !b.claimed ? 'CLAIM: ' : '') + lab, col: b.claimed ? 'grey' : b.done ? 'green' : 'gold', fn: function () {
+        if (b.claimed) { lrep(['YOU ALREADY COLLECTED THAT ONE. COME BACK TOMORROW.'], larinnaMenu); return; }
+        if (!b.done) { lrep(['NOT YET. ' + b.p.t.replace('{n}', b.n) + '. THE PAY IS ' + b.p.gold + ' GOLD AND GUILD XP.'], larinnaMenu); return; }
+        claim(b); lrep(['CLEAN WORK. THE GOLD IS YOURS.'], larinnaMenu);
+      } };
+    });
+    m.push({ label: 'REDEEM LETTER OF RECOMMENDATION (' + S.letters + ')', col: S.letters ? 'teal' : 'grey', fn: function () {
+      if (!S.letters) { lrep(['NO LETTERS IN YOUR POCKET. CLEAR ALL THREE BOUNTIES OR FINISH A CARTOGRAPHER TRAIL.'], larinnaMenu); return; }
+      lrep(['A LETTER GETS YOU A FULL GUILD LEVEL. PICK THE GUILD THAT WILL VOUCH FOR YOU.'], redeemMenu);
+    } });
+    m.push({ label: 'LEAVE', fn: function () { return 'close'; } });
+    return m;
+  }
+  function talkLarinna() {
+    say('larinna', [LARINNA_OPEN, 'NEW FACE ON THE DOCK, OR AN OLD ONE WITH NEW SCARS? EITHER WAY, I PAY FOR WORK DONE.', 'THREE BOUNTIES EVERY DAY. CLEAR THEM ALL AND I WRITE YOU A LETTER OF RECOMMENDATION.'], larinnaMenu);
+  }
+
+  /* ------------------------------------------------------------ the other keepers */
+  function merrickMenu() {
+    var S = Extras.S(), bag = S.bag.filter(function (e) { return e.kind === 'fish'; });
+    var tot = bag.reduce(function (a, e) { return a + Math.round(e.val * [1, 1.25, 1.75, 0.1][e.cook | 0]); }, 0);
+    return [
+      { label: 'SELL ALL FISH (' + bag.length + ')  ' + tot + 'G', col: bag.length ? 'gold' : 'grey', fn: function () {
+        if (!bag.length) { reply(['YOUR NETS ARE EMPTY. COME BACK WITH SCALES.'], merrickMenu); return; }
+        Fishing.sellEntries(bag); reply(['HARR! GOOD HAUL. THE SEA OWES ME NOTHING AND YOU OWE ME LESS.'], merrickMenu);
+      } },
+      { label: 'TELL ME A TALL TALE', fn: function () { tale(); } },
+      { label: 'LEAVE', fn: function () { return 'close'; } }
+    ];
+  }
+  var TALES = [
+    ['A KRAKEN ONCE SWALLOWED MY LEFT LEG. I ASKED FOR IT BACK. IT SENT A PEG.', 'THEN IT SWALLOWED THE OTHER, JUST TO SEE HOW I TOOK IT.'],
+    ['THE MEGALODON IS BIGGER THAN YOUR SLOOP AND TWICE AS HUNGRY.', 'I HOLLERED THROUGH THIS TRUMPET AT IT FOR AN HOUR. IT TIPPED ME ONE HAKE.'],
+    ['THERE IS A TEMPEST MARLIN OUT IN THE SQUALLS THAT FIGHTS LIKE A THUNDERCLAP.', 'LAND ONE AND I WILL EAT MY HAT. THE BRIM, ANYWAY.'],
+    ['A WRECKFISH LIVES IN EVERY SUNKEN HULL. HULL-LURKER, I CALL THEM.', 'THEY ONLY BITE WHEN THE FLOTSAM IS NEAR. LISTEN FOR THE GULLS.']
+  ];
+  function tale() { var t = TALES[Math.floor(Math.random() * TALES.length)]; reply(t, merrickMenu); }
+  function talkMerrick() { say('merrick', ['AHOY, LANDLUBBER! MIND THE PEGS, THEY BITE THE DECKBOARDS.', Fishing.nearSeapost() ? 'I BUY FISH. ALL SIZES, ALL SMELLS.' : 'FIND A SEAPOST AND I BUY YOUR FISH.'], merrickMenu); }
+
+  function oliviaMenu() {
+    var S = Extras.S();
+    return [
+      { label: 'READ THE HORIZON (FREE)', fn: function () { reply(window.Horizon ? Horizon.omen() : ['THE SEA IS QUIET.'], oliviaMenu); } },
+      { label: 'OFFER 120G FOR A BLESSING', col: Crew.personal() >= 120 ? 'gold' : 'grey', fn: function () {
+        if (Crew.personal() < 120) { sfx('error'); reply(['THE SPIRITS TAKE COIN, NOT PROMISES.'], oliviaMenu); return; }
+        Crew.addPersonal(-120); Extras.guildXp('souls', 220); reply(['THE INCENSE TURNS. THE SKULL ORDER REMEMBERS YOU. +220 XP.'], oliviaMenu);
+      } },
+      { label: 'LEAVE', fn: function () { return 'close'; } }
+    ];
+  }
+  function humphreyMenu() {
+    return [
+      { label: 'PAY 150G TITHE', col: Crew.personal() >= 150 ? 'gold' : 'grey', fn: function () {
+        if (Crew.personal() < 150) { sfx('error'); reply(['HA! NO GOLD, NO GUILD. TRY AGAIN WITH A FATTER PURSE.'], humphreyMenu); return; }
+        Crew.addPersonal(-150); Crew.addHoard(40); Extras.guildXp('hoarders', 200); reply(['EXQUISITE. THE GUILD LEDGER SHINES. +200 XP AND 40G TO THE HOARD.'], humphreyMenu);
+      } },
+      { label: 'ASK ABOUT THE GOLD ON HIS FACE', fn: function () { reply(['A MERE BLEMISH! I SIMPLY... KEPT A LITTLE TOO CLOSE TO A CURSED PLATE.', 'IT WARMS WHEN GOLD IS NEAR. GOLD IS ALWAYS NEAR.'], humphreyMenu); } },
+      { label: 'LEAVE', fn: function () { return 'close'; } }
+    ];
+  }
+  function talkGuild(id) {
+    if (id === 'hoarders') say('humphrey', ['WELCOME TO THE TREASURE GUILD. EVERYTHING GLITTERS HERE.', 'THE KEYS ON MY RING OPEN NOTHING NOW. I KEEP THEM FOR COMFORT.'], humphreyMenu);
+    else if (id === 'souls') say('olivia', ['THE SKULL ORDER KEEPS THE LOG OF THE LOST.', 'SIT. THE SMOKE WILL TELL US WHAT THE SEA WILL DO.'], oliviaMenu);
+    else if (id === 'anglers') talkMerrick();
+    else talkLarinna();
+  }
+  function talkRamsey() {
+    var S = Extras.S(), n = Extras.maxedGuilds();
+    say('ramsey', ['YE CAME DOWN THE STAIRS. GOOD. MOST ONLY HEAR THE RUMOURS.', 'GLORY OUTLASTS GOLD, CAPTAIN. GOLD SINKS WITH THE SHIP. A NAME SAILS ON.',
+      'YE HAVE MADE ' + n + ' OF THE GUILDS YOURS. ' + (S.legend.runs ? 'AND ' + S.legend.runs + ' LEGEND VOYAGES. THE GROTTO KNOWS YE.' : 'NOW GO EARN THE GROTTO.')],
+    [{ label: 'THANK YOU, CAPTAIN', fn: function () { return 'close'; } }]);
+  }
+  function talkFlame(lines) {
+    say('flameheart', lines || ['HAHAHA! LITTLE SLOOP, LITTLE SAILORS! I WILL WARM MY HANDS ON YOUR TIMBERS!', 'COME AND SEE WHAT BURNS BRIGHTEST, MORTAL!'], [{ label: 'WE ARE COMING', fn: function () { return 'close'; } }]);
+  }
+
+  /* ------------------------------------------------------------ world actors: Larinna by the tavern, Merrick at Seaposts */
+  var ACT = null;
+  function figure(ctx, x, y, t, sp) {
+    var sway = Math.round(Math.sin(t * 2 + x) * 0.6);
+    R(ctx, x - 6, y - 1, 13, 3, 'rgba(0,0,0,.28)');
+    /* legs */
+    if (sp.pegs) { R(ctx, x - 4, y - 12, 3, 12, '#4a2f1b'); R(ctx, x - 4, y - 12, 1, 12, '#8a5a30'); R(ctx, x - 5, y - 1, 5, 2, '#2b1a0f'); R(ctx, x + 2, y - 12, 3, 12, '#4a2f1b'); R(ctx, x + 2, y - 12, 1, 12, '#8a5a30'); R(ctx, x + 1, y - 1, 5, 2, '#2b1a0f'); R(ctx, x - 4, y - 8, 3, 1, '#9aa3ab'); R(ctx, x + 2, y - 8, 3, 1, '#9aa3ab'); }
+    else { R(ctx, x - 4, y - 11, 3, 11, '#1b110c'); R(ctx, x + 2, y - 11, 3, 11, '#1b110c'); R(ctx, x - 5, y - 1, 5, 2, '#0b0b10'); R(ctx, x + 1, y - 1, 5, 2, '#0b0b10'); }
+    /* body */
+    R(ctx, x - 7, y - 24, 15, 13, sp.coat2); R(ctx, x - 6, y - 24, 13, 12, sp.coat); R(ctx, x - 6, y - 24, 3, 12, sp.coat3);
+    R(ctx, x - 1, y - 24, 2, 12, sp.trim); R(ctx, x - 7, y - 14, 15, 1, '#14100c');
+    /* head */
+    R(ctx, x - 4, y - 33, 9, 9, '#14100c'); R(ctx, x - 3, y - 32, 7, 7, sp.skin); R(ctx, x + 2, y - 32, 2, 7, sp.skin2); R(ctx, x - 2, y - 30, 1, 2, '#1b110c'); R(ctx, x + 2, y - 30, 1, 2, '#1b110c');
+    if (sp.beard) { R(ctx, x - 3, y - 28, 7, 4, sp.beard); R(ctx, x - 2, y - 28, 5, 1, '#c4c9ce'); }
+    if (sp.hat === 'wide') { R(ctx, x - 9, y - 34, 19, 3, '#2b1a0f'); R(ctx, x - 5, y - 40, 11, 6, '#4a2f1b'); R(ctx, x - 5, y - 36, 11, 2, '#1b110c'); }
+    else { R(ctx, x - 4, y - 36, 9, 5, '#b3202e'); R(ctx, x - 4, y - 33, 9, 1, '#7a1020'); R(ctx, x + 4, y - 34, 4, 2, '#b3202e'); R(ctx, x + 6 + sway, y - 33, 2, 5, '#7a1020'); }
+    /* arms + props */
+    R(ctx, x - 9, y - 23, 3, 9, sp.coat2); R(ctx, x + 7, y - 23, 3, 9, sp.coat2); R(ctx, x - 9, y - 15, 3, 2, sp.skin); R(ctx, x + 7, y - 15, 3, 2, sp.skin);
+    if (sp.trumpet) { R(ctx, x + 8, y - 24, 3, 6, '#e0a93a'); R(ctx, x + 9, y - 30, 5, 7, '#e0a93a'); R(ctx, x + 12, y - 31, 2, 9, '#5a3d0a'); R(ctx, x + 9, y - 30, 1, 7, '#ffe08a'); }
+    if (sp.rod) { R(ctx, x - 12, y - 40, 1, 28, '#6e4a2c'); R(ctx, x - 12, y - 40, 7, 1, '#6e4a2c'); R(ctx, x - 6, y - 40, 1, 7, '#caf0f8'); }
+    /* exclamation */
+    if (sp.mark && Math.sin(t * 4) > -0.2) { R(ctx, x - 1, y - 52 + sway, 3, 7, '#f9c74f'); R(ctx, x - 1, y - 43 + sway, 3, 2, '#f9c74f'); }
+  }
+  var SP = {
+    larinna: { coat: '#252c38', coat2: '#171b24', coat3: '#3a4556', trim: '#6e4a2c', skin: '#d49a68', skin2: '#a56a3f', mark: true },
+    merrick: { coat: '#2b3b4d', coat2: '#18222e', coat3: '#41566e', trim: '#c9a227', skin: '#c08458', skin2: '#8e5636', beard: '#8a9096', hat: 'wide', pegs: true, trumpet: true, rod: true, mark: true }
+  };
+  function placeActors() {
+    ACT = [];
+    function spot(it, dx, dy) { var p = World.findWalkable(it.x + dx, it.y + dy, 70); return { x: p.x, y: p.y }; }
+    var seen = {};
+    World.interacts.forEach(function (it) {
+      if (it.kind === 'rest' && it.island === 'seadog' && !seen.l) { seen.l = 1; var p = spot(it, 46, 6); ACT.push({ id: 'larinna', x: p.x, y: p.y, label: '[A] TALK TO LARINNA', run: talkLarinna, sp: SP.larinna }); }
+    });
+    World.islands.forEach(function (is) {
+      if (is.decor || is.kind !== 'seaport' || !is.parts || !is.parts[0]) return;
+      var anchor = World.interacts.filter(function (it) { return it.island === is.id; })[0] || { x: is.parts[0].x, y: is.parts[0].y };
+      var q = spot(anchor, 42, 12); ACT.push({ id: 'merrick@' + is.id, x: q.x, y: q.y, label: '[A] TALK TO OLD MERRICK', run: talkMerrick, sp: SP.merrick });
+    });
+  }
+  Extras.world({
+    actors: function (list, x0, y0, x1, y1) {
+      if (!ACT) { if (!World.interacts || !World.interacts.length) return; placeActors(); }
+      ACT.forEach(function (a) { if (a.x < x0 - 40 || a.x > x1 + 40 || a.y < y0 - 40 || a.y > y1 + 70) return; list.push({ type: 'field', x: a.x, y: a.y, a: { draw: function (ctx, t) { figure(ctx, Math.round(a.x), Math.round(a.y), t, a.sp); } } }); });
+    },
+    action: function () {
+      if (!ACT || !window.Game || Game.g.mode !== 'foot') return null;
+      var p = Game.g.player;
+      for (var i = 0; i < ACT.length; i++) { var a = ACT[i]; if (Math.hypot(a.x - p.x, a.y - p.y) < 34) return { label: a.label, run: a.run }; }
+      return null;
+    }
+  });
+
+  window.Portraits = {
+    BUST: BUST, INFO: INFO, drawBust: drawBust, say: say, reply: reply, talkGuild: talkGuild, talkLarinna: talkLarinna, talkMerrick: talkMerrick,
+    talkRamsey: talkRamsey, talkFlame: talkFlame, bounties: bounties, actors: function () { return ACT; }
+  };
+})();

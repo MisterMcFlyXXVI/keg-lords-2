@@ -518,6 +518,7 @@
           hot.push({ x: dsx - 16, y: dsy - 16, w: 32, h: 32, act: 'deck' });
           Art.text(ctx, 'TAP SLOOP: DECK VIEW', 164, 49, { color: 'gold', align: 'center', shadow: 'dark' });
         }
+        if (window.Extras) Extras.drawChartFx(ctx, g, 26, 44, 232, hot);
         Art.text(ctx, 'SLOOP ' + (g.sloopLabel || '--'), 22, 279, { color: 'dark', shadow: null });
         var realm = 'OPEN SEA';
         var near = null, nd = 1e9;

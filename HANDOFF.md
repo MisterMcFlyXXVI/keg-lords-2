@@ -264,7 +264,7 @@ The anti-clip-art rules were applied to the new views only. Remaining offenders,
 Supabase: `supabase/schema.sql` is applied to the live project (all five `kl_*` tables, RLS on, 8 policies, 13 RPCs executable only by `authenticated`; `kl_gen_code` is internal). `js/supabase-config.js` holds the project URL and the public anon key.
 
 New files (loaded after `stages.js`, before `game.js`):
-- `js/extras.js` — core. Persistent state `keg_lords.extras.v1` (also exported in the cloud wallet as `wallet.extras`). Route events at 25/55/80% of a voyage (`scheduleTick`), Captain's Log recap, hub screens (LOG/BAG/DEX/GUILDS/PETS), guild levels (cumulative XP `25*L*(L+1)/2`, level 50 = 31,875 XP), Pirate Legend unlock (3 guilds at 50), provisions (cooked meals), HUD buttons.
+- `js/extras.js` — core. Persistent state `keg_lords.extras.v1` (also exported in the cloud wallet as `wallet.extras`). Route events at 25/55/80% of a voyage (`scheduleTick`), Captain's Log recap, hub screens (LOG/BAG/DEX/GUILDS/PETS), guild levels (cumulative XP `round(10500*L*(L+1)/2550)`, level 50 = 10,500 XP; voyages give 350 XP, chest turn-ins 100/200/320/450 by tier), Pirate Legend unlock (3 guilds at 50), provisions (cooked meals), HUD buttons.
 - `js/fishing.js` — 32 species (5 Finbacks, 4 regions x 5, Tempest Marlin, Hull-Lurker Wreckfish) baked as 4-tone dithered sprites with 20% trophy variants; rail fishing minigame; fish bag; Seapost sales; galley cooking (raw, seared, golden, burnt).
 - `js/pets.js` — 5 species x 4 variants, placement on bow, galley perch, deck dance, shore follow.
 - `js/legend.js` — Spectral Grotto and the 3-stage Legend Voyage (relic dig, arena duel, cargo run) ending in the Chest of Legends.
@@ -277,3 +277,13 @@ Design decisions to know about:
 - Route-event delays (+2/+3/+3 min) apply to the captain's own voyage only. A First Mate playing live earns the reward locally; it does not change the captain's clock.
 - Fire immunity ends all damage for 45s while on foot in the Roar region (there are no caldera stages in the current build).
 - Cosmetics flagged `legend: true` stay out of the shops until earned.
+
+
+## 8. Characters, World Events, Riddle Trails & Free-Roam pass
+New modules (script order after `legend.js`): `portraits.js`, `horizon.js`, `rituals.js`, `trails.js`, `explore.js`. They plug into `Extras` through `Extras.world({update, actors, action, sail, footB, hud, hudDraw, chart, horizon, post})`; `game.js` calls `Extras.fieldList/fieldAction/sailAction/footB/postFx` and `Extras.drawChartFx/drawHorizon` (Sea Chart, deck view).
+- **portraits.js**: baked 32x32 busts (Ramsey, Larinna, Old Merrick, Madame Olivia, Master Humphrey, Lord Flameheart) + `talk` dialogue screen with menus. Larinna (always opens with "I need a very, very large drink.") gives 3 daily bounties and Letters of Recommendation (+1 full guild level); Merrick buys fish at Seaposts; Olivia/Humphrey/Merrick/Larinna are reachable from the GUILDS tab TALK buttons; Ramsey from the Spectral Grotto.
+- **horizon.js**: one world event about every 45 min (Skull Cloud = Fort Raid, Galleon Cloud = Skeleton Fleet, Ember Tornado = Volcanic Boss), shown on the Sea Chart and the deck-view horizon; Flameheart taunts over fleet/ember; sail within range and press A to engage the `fray` broadside minigame.
+- **rituals.js**: cursed chests (Sorrow/Grogs/Rage, 3x gold, fields `curse/calm/heat` on `G.carry`), Cannon Player Launch (`[LAUNCH]`), Grog Barrel wobble (tavern + galley), instruments with First Mate harmony (`[PLAY]`, `Chiptune.note`), lantern raise on `[B]` (foot mode, near a lantern spot).
+- **trails.js**: Cartographer's Trails (3 or 4 legs: island clue, open-sea wreck salvage, hidden Ancient Cache). Started at the tavern, or from message bottles (35%). No auto-pin; the Sea Chart shows the grid.
+- **explore.js**: foraging, wildlife (boar, plumed fowl, sand viper, armored crab; raw meat goes to the galley/Seaposts), 25 Field Journal discoveries (JOURNAL hub tab). `[EXPLORE]` HUD button drops anchor at any island.
+Existing islands are the biome maps; no separate map screens were added.

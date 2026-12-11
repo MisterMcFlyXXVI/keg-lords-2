@@ -183,12 +183,14 @@
   var COOK = ['RAW', 'SEARED', 'PERFECT', 'BURNT'];
   var COOK_MUL = [1, 1.25, 1.75, 0.1];
   function itemName(e) {
+    if (e.name) return e.name;
     var base = e.kind === 'fish' ? (BY[e.id] ? BY[e.id].name : 'FISH') + (e.tr ? ' (TROPHY)' : '')
       : e.kind === 'steak' ? (e.id === 'steakK' ? 'KRAKEN STEAK' : 'MEGALODON STEAK') + ' (TROPHY)' : e.kind === 'fruit' ? 'SEA FRUIT' : 'FIREBOMB';
     return base;
   }
   function itemValue(e) { return Math.round(e.val * COOK_MUL[e.cook | 0]); }
   function provKind(e) {
+    if (e.prov) return e.prov;
     if (e.kind === 'steak') return 'tempest';
     if (e.kind === 'fruit') return 'hearty';
     if (e.kind !== 'fish') return null;
@@ -198,7 +200,7 @@
     if (sp.fam === 'reef' || sp.fam === 'anc') return 'reef';
     return 'hearty';
   }
-  function cookable(e) { return e.kind === 'fish' || e.kind === 'steak' || e.kind === 'fruit'; }
+  function cookable(e) { return e.kind === 'fish' || e.kind === 'steak' || e.kind === 'fruit' || e.kind === 'meat'; }
   function nearSeapost() { return window.Game && Game.nearSeapost ? Game.nearSeapost() : false; }
 
   function sellEntries(list) {
@@ -327,7 +329,7 @@
     var d = S.dex[f.sp.id] || (S.dex[f.sp.id] = { n: 0, tr: 0, best: 0 });
     d.n++; if (f.tr) d.tr = 1; d.best = Math.max(d.best, f.size);
     var ok = Extras.addItem(entry);
-    Extras.guildXp('anglers', 6 + f.sp.rar * 5 + (f.tr ? 14 : 0));
+    Extras.guildXp('anglers', 20 + f.sp.rar * 10 + (f.tr ? 40 : 0)); Extras.stat('fish', 1);
     F.res = { fish: f, val: val, isNew: isNew, stored: ok }; F.phase = 'result'; F.t = 0;
     sfx(f.tr ? 'chest' : 'coin'); Extras.save();
   }
@@ -442,7 +444,7 @@
       Q.pan = { e: l[clamp(Q.sel, 0, l.length - 1)], t: 0 }; sfx('burn'); say('SIZZLE... PULL AT THE GOLDEN WINDOW');
     } else {
       var st = stageOf(Q.pan.t), e = Q.pan.e;
-      e.cook = st === 0 ? 0 : st; Q.pan = null;
+      e.cook = st === 0 ? 0 : st; Q.pan = null; if (st > 0) Extras.stat('cook', 1);
       if (st === 2) { sfx('chest'); say('PERFECT! GOLDEN-BROWN. EAT IT FROM THE BAG.'); }
       else if (st === 1) { sfx('coin'); say('SEARED - HALF STRENGTH. NOT BAD.'); }
       else if (st === 3) { sfx('error'); say('BURNT TO A CINDER. ONLY FIT FOR GULLS.'); }
@@ -540,6 +542,8 @@
     T(ctx, pv ? 'READY: ' + Extras.PROV[pv.kind].name + (pv.q < 1 ? ' (SEARED)' : '') : 'NO MEAL READY', 14, 23, pv ? 'green' : 'grey', 'left');
     btn(hot, ctx, 420, 44, 54, 16, 'BAG', function () { Extras.openHub(1); });
     btn(hot, ctx, 420, 64, 54, 16, 'BACK', function () { Extras.close('deck'); });
+    btn(hot, ctx, 398, 84, 76, 16, 'GROG BARREL', function () { Rituals.drink(); });
+    btn(hot, ctx, 420, 104, 54, 16, 'PLAY', function () { Extras.open('play'); });
     if (Q.msgT > 0) { Art.panel(ctx, 80, 112, 320, 18, 'parch'); T(ctx, Q.msg, 240, 117, 'ink', 'center', null); }
     hot.push({ x: 330, y: 160, w: 130, h: 70, fn: function () { GALLEY.A(); } });
   };
@@ -549,7 +553,7 @@
   window.Fishing = {
     SPECIES: SPECIES, BY: BY, drawFish: drawFish, bake: bake, roll: roll, context: context, itemName: itemName, REGION_NAME: REGION_NAME,
     dbg: function () { return { F: F, Q: Q }; },
-    drawBag: drawBag, drawDex: drawDex, sizeFor: sizeFor, valueFor: valueFor, provKind: provKind
+    sellEntries: sellEntries, nearSeapost: nearSeapost, drawBag: drawBag, drawDex: drawDex, sizeFor: sizeFor, valueFor: valueFor, provKind: provKind
   };
   /* the hub looks the drawers up under 'fish' */
   Extras.register('fish', (function () { FISH.drawBag = drawBag; FISH.drawDex = drawDex; return FISH; })());

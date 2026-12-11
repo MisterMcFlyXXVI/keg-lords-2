@@ -1,0 +1,268 @@
+/* Keg Lords — Horizon world events. Every ~45 minutes one cloud forms on the horizon:
+   a Green-Eyed Skull Cloud (Fort Raid), a Galleon Cloud (Skeleton Fleet) or a Fiery Ember Tornado (Volcanic Boss).
+   Lord Flameheart laughs down from the sky over the fleet and ember events. Engage with [A] when your sloop reaches the cloud. */
+(function () {
+  'use strict';
+  var U = Extras.util, R = U.R, T = U.T, btn = U.btn, sfx = U.sfx, toast = U.toast, clamp = U.clamp, rnd = U.rnd, ri = U.ri, bands = U.bands;
+  var W = 480, H = 320, MIN = 60000;
+  function S() { return Extras.S(); }
+  function G() { return window.Game ? Game.g : null; }
+  function now() { return Date.now(); }
+
+  var KINDS = {
+    fort: { name: 'FORT RAID', cloud: 'GREEN-EYED SKULL CLOUD', hp: 6, hull: 4, fire: 3.4, gold: 240, xp: 'hoarders', col: '#7dff7d' },
+    fleet: { name: 'SKELETON FLEET', cloud: 'GALLEON CLOUD', hp: 8, hull: 4, fire: 2.9, gold: 300, xp: 'souls', col: '#c9a8ff', taunt: true },
+    ember: { name: 'VOLCANIC BOSS', cloud: 'FIERY EMBER TORNADO', hp: 10, hull: 4, fire: 2.4, gold: 460, xp: 'souls', col: '#ffb347', taunt: true }
+  };
+  var TAUNTS = ['HAHAHA! SAIL CLOSER, LITTLE SLOOP!', 'I WILL WARM MY HANDS ON YOUR TIMBERS!', 'BURN, BURN, BURN! HAHAHA!', 'YOUR GOLD WILL MAKE LOVELY EMBERS!', 'FEED THE FIRE, MORTAL!'];
+
+  /* ------------------------------------------------------------ cloud sprites (baked once, flat pixels) */
+  function cv(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+  function blob(g, cx, cy, rx, ry, base, hi, lo) {
+    for (var y = -ry; y <= ry; y++) {
+      var w = Math.floor(rx * Math.sqrt(Math.max(0, 1 - (y * y) / (ry * ry + 0.3))) + 0.5);
+      for (var x = -w; x <= w; x++) {
+        var c = base;
+        if (y < -ry * 0.35 && x < w * 0.3) c = (x + y) & 1 ? hi : base;
+        else if (y > ry * 0.4) c = (x + y) & 1 ? lo : base;
+        else if (x > w * 0.55) c = (x + y) & 1 ? lo : base;
+        g.fillStyle = c; g.fillRect(cx + x, cy + y, 1, 1);
+      }
+    }
+  }
+  function rect(g, x, y, w, h, c) { g.fillStyle = c; g.fillRect(x, y, w, h); }
+  function outline(c, col) {
+    var g = c.getContext('2d'), im = g.getImageData(0, 0, c.width, c.height), d = im.data, w = c.width, h = c.height, out = [];
+    function a(x, y) { return x < 0 || y < 0 || x >= w || y >= h ? 0 : d[(y * w + x) * 4 + 3]; }
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) if (!a(x, y) && (a(x - 1, y) || a(x + 1, y) || a(x, y - 1) || a(x, y + 1))) out.push([x, y]);
+    g.fillStyle = col; out.forEach(function (p) { g.fillRect(p[0], p[1], 1, 1); });
+  }
+  var CLOUD = {};
+  (function () {
+    var K = ['#1c2430', '#2f3b4b', '#4a5a70', '#7a8aa0'];
+    var c = cv(56, 50), g = c.getContext('2d');
+    blob(g, 28, 18, 24, 16, K[2], K[3], K[1]); blob(g, 12, 24, 10, 8, K[2], K[3], K[1]); blob(g, 44, 24, 10, 8, K[2], K[3], K[1]); blob(g, 28, 38, 14, 8, K[1], K[2], K[0]);
+    rect(g, 16, 14, 10, 10, K[0]); rect(g, 31, 14, 10, 10, K[0]); rect(g, 17, 15, 8, 8, '#0a0f14'); rect(g, 32, 15, 8, 8, '#0a0f14');
+    rect(g, 26, 25, 4, 5, K[0]); rect(g, 22, 34, 12, 1, K[0]);
+    for (var i = 0; i < 5; i++) rect(g, 23 + i * 3, 35, 1, 6, K[0]);
+    outline(c, '#0a0f14'); CLOUD.fort = c;
+    var P = ['#241a33', '#3b2a52', '#5a4478', '#8a74a8'];
+    c = cv(64, 50); g = c.getContext('2d');
+    blob(g, 32, 38, 26, 8, P[1], P[2], P[0]); rect(g, 8, 34, 48, 4, P[1]); rect(g, 6, 32, 6, 4, P[2]); rect(g, 52, 31, 6, 5, P[2]);
+    [[16, 8, 10], [32, 2, 14], [48, 10, 9]].forEach(function (m) { rect(g, m[0], m[1] + 6, 2, 30 - m[1], P[0]); blob(g, m[0] + 1, m[1] + 12, 8, m[2] * 0.8 | 0, P[2], P[3], P[1]); rect(g, m[0] - 6, m[1] + 18, 14, 2, P[1]); });
+    for (var q = 0; q < 6; q++) rect(g, 12 + q * 8, 35, 2, 2, '#7dffd1');
+    outline(c, '#0a0714'); CLOUD.fleet = c;
+    var E = ['#2a0a02', '#8a2b08', '#e07418', '#ffd166'];
+    c = cv(48, 60); g = c.getContext('2d');
+    blob(g, 24, 8, 22, 8, '#3a3a44', '#6a6a78', '#1c1c24');
+    var rws = [[16, 20, 10], [14, 18, 14], [12, 16, 20], [10, 14, 26], [8, 11, 32], [6, 8, 38], [5, 6, 44], [4, 5, 50], [3, 4, 56]];
+    rws.forEach(function (r, i) { var cx = 24 + Math.round(Math.sin(i * 1.1) * 3); for (var x = -r[0]; x <= r[0]; x++) { var edge = Math.abs(x) > r[0] - 2; g.fillStyle = edge ? E[1] : (x + i) & 1 ? E[2] : E[1]; if (!edge && Math.abs(x) < r[0] * 0.4) g.fillStyle = (x + i) & 1 ? E[3] : E[2]; g.fillRect(cx + x, r[2] - 6, 1, 6); } });
+    outline(c, '#1a0602'); CLOUD.ember = c;
+  })();
+
+  function cloudSize(kind) { var c = CLOUD[kind]; return { w: c.width, h: c.height }; }
+  function drawCloud(ctx, kind, cx, cy, sc, t) {
+    var c = CLOUD[kind], w = Math.round(c.width * sc), h = Math.round(c.height * sc), x = Math.round(cx - w / 2), y = Math.round(cy - h / 2);
+    ctx.drawImage(c, x, y, w, h);
+    var K = KINDS[kind], pul = Math.sin(t * 3) > 0;
+    if (kind === 'fort') { var ec = pul ? '#bfffbf' : K.col; R(ctx, x + Math.round(19 * sc), y + Math.round(18 * sc), Math.max(1, Math.round(4 * sc)), Math.max(1, Math.round(4 * sc)), ec); R(ctx, x + Math.round(34 * sc), y + Math.round(18 * sc), Math.max(1, Math.round(4 * sc)), Math.max(1, Math.round(4 * sc)), ec); }
+    else if (kind === 'fleet') { if (Math.floor(t * 2) % 2) R(ctx, x + Math.round(30 * sc), y + Math.round(3 * sc), Math.max(1, Math.round(3 * sc)), Math.max(1, Math.round(3 * sc)), '#7dffd1'); }
+    else for (var e = 0; e < 7; e++) { var q = (t * 0.6 + e / 7) % 1; R(ctx, x + Math.round((8 + e * 5 + Math.sin(q * 8 + e) * 3) * sc), y + Math.round((50 - q * 50) * sc), Math.max(1, Math.round(sc * 1.4)), Math.max(1, Math.round(sc * 1.4)), q < 0.5 ? '#ffd166' : '#e07418'); }
+  }
+
+  /* ------------------------------------------------------------ spawning */
+  function compass(dx, dy) { var a = Math.atan2(dy, dx), names = ['EAST', 'SOUTHEAST', 'SOUTH', 'SOUTHWEST', 'WEST', 'NORTHWEST', 'NORTH', 'NORTHEAST']; return names[(Math.round(a / (Math.PI / 4)) + 8) % 8]; }
+  function pickSpot(g) {
+    for (var i = 0; i < 60; i++) {
+      var a = rnd(0, Math.PI * 2), d = rnd(600, 2600), x = clamp(g.sloop.x + Math.cos(a) * d, 240, World.SIZE - 240), y = clamp(g.sloop.y + Math.sin(a) * d, 240, World.SIZE - 240);
+      if (!World.blocked(x, y, true) && !World.nearestLand(x, y, 140)) return { x: x, y: y };
+    }
+    return { x: clamp(g.sloop.x + 700, 240, World.SIZE - 240), y: g.sloop.y };
+  }
+  function spawn(g) {
+    var p = pickSpot(g), kind = World.regionAt(p.x, p.y) === 'roar' ? 'ember' : (Math.random() < 0.5 ? 'fort' : 'fleet');
+    var s = S(); s.we = { kind: kind, x: Math.round(p.x), y: Math.round(p.y), born: now(), until: now() + 35 * MIN };
+    s.weNext = now() + 45 * MIN * rnd(0.9, 1.1);
+    toast('A ' + KINDS[kind].cloud + ' GATHERS ON THE HORIZON', KINDS[kind].taunt ? 'red' : 'teal'); sfx('error');
+    try { Crew.logLine('A ' + KINDS[kind].name + ' CLOUD FORMS ON THE HORIZON.'); } catch (e) { }
+    Extras.save();
+  }
+  var tick = 0, tauntT = 0, banner = null;
+  function update(dt, g) {
+    if (!window.World || !World.islands || !World.islands.length || g.state === 'title') return;
+    tick += dt; if (banner) { banner.t -= dt; if (banner.t <= 0) banner = null; }
+    if (tick < 1) return; tick = 0;
+    var s = S(), n = now();
+    Extras.dailyRoll();
+    if (s.we && n >= s.we.until) { s.we = null; toast('THE HORIZON CLOUD BLOWS OVER', 'grey'); Extras.save(); }
+    if (!s.we && n >= (s.weNext || 0)) spawn(g);
+    if (s.we && g.state === 'play' && g.mode === 'sail') {
+      var K = KINDS[s.we.kind], d = Math.hypot(s.we.x - g.sloop.x, s.we.y - g.sloop.y);
+      if (K.taunt && d < 1100) { tauntT -= 1; if (tauntT <= 0) { tauntT = 24; banner = { t: 5, s: TAUNTS[ri(0, TAUNTS.length - 1)] }; sfx('error'); } }
+      if (K.taunt && d < 330 && !s.we.talked) { s.we.talked = 1; Extras.save(); Portraits.talkFlame(); }
+    }
+  }
+  function omen() {
+    var g = G(), s = S();
+    if (!s.we) { var m = Math.max(1, Math.round(((s.weNext || now()) - now()) / MIN)); return ['THE SMOKE LIES FLAT. NO STORM-CLOUD STIRS.', 'THE NEXT OMEN GATHERS IN ABOUT ' + m + ' MINUTES.']; }
+    var K = KINDS[s.we.kind], d = Math.round(Math.hypot(s.we.x - g.sloop.x, s.we.y - g.sloop.y) / 16);
+    return ['THE SMOKE CURLS INTO A ' + K.cloud + '.', 'IT RISES ' + compass(s.we.x - g.sloop.x, s.we.y - g.sloop.y) + ' OF YOUR SLOOP, ABOUT ' + d + ' TILES OFF.', 'IT FADES IN ' + Math.max(1, Math.round((s.we.until - now()) / MIN)) + ' MINUTES. ' + K.name + ' AWAITS.'];
+  }
+  function leftTxt(e) { var m = Math.max(0, Math.round((e.until - now()) / 1000)); return Math.floor(m / 60) + ':' + ('0' + (m % 60)).slice(-2); }
+
+  /* ------------------------------------------------------------ Sea Chart + behind-the-helm horizon */
+  function chart(ctx, g, x, y, sz) {
+    var e = S().we; if (!e) return;
+    var K = KINDS[e.kind], cx = Math.round(x + e.x / World.SIZE * sz), cy = Math.round(y + e.y / World.SIZE * sz), t = g.time;
+    var r = 9 + Math.round(Math.abs(Math.sin(t * 2)) * 4);
+    ctx.fillStyle = K.col; for (var a = 0; a < 16; a++) { var an = a / 16 * Math.PI * 2 + t * 0.6; ctx.fillRect(Math.round(cx + Math.cos(an) * r), Math.round(cy + Math.sin(an) * r), 1, 1); }
+    drawCloud(ctx, e.kind, cx, cy, 0.42, t);
+    if (K.taunt) ctx.drawImage(Portraits.BUST.flameheart, cx - 7, cy - 24, 14, 14);
+    R(ctx, x + 2, y + 2, 128, 22, 'rgba(8,14,22,.85)'); R(ctx, x + 2, y + 2, 128, 1, K.col);
+    T(ctx, K.name, x + 6, y + 6, 'white', 'left'); T(ctx, K.cloud.slice(0, 22) + '  ' + leftTxt(e), x + 6, y + 15, 'grey', 'left');
+    if (K.taunt && Math.floor(t * 2) % 2) T(ctx, 'LORD FLAMEHEART LAUGHS', x + sz - 4, y + sz - 12, 'red', 'right');
+  }
+  function horizon(ctx, g) {
+    var e = S().we, v = window.Crew ? Crew.voyage() : null;
+    if (!e || !v) return;
+    var K = KINDS[e.kind], dx = e.x - g.sloop.x, dy = e.y - g.sloop.y, d = Math.hypot(dx, dy);
+    var rel = Math.atan2(dy, dx) - (g.sloop.angle || 0); rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+    var x = clamp(240 + rel / (Math.PI / 2) * 230, 80, 400), sc = clamp(1.5 - d / 1500, 0.6, 1.2);
+    var t = g.time, y = 128 + Math.round(Math.sin(t * 0.8) * 1);
+    if (K.taunt) {
+      var fx = Math.round(x - 32), fy = 50;
+      ctx.drawImage(Portraits.BUST[Math.sin(t * 9) > 0.15 ? 'flameheart2' : 'flameheart'], fx, fy, 64, 64);
+      var line = TAUNTS[Math.floor(t / 4) % TAUNTS.length], px = fx > 250 ? fx - 196 : fx + 68;
+      Art.panel(ctx, px, fy + 22, 190, 16, 'dark'); T(ctx, line, px + 95, fy + 27, 'red', 'center');
+    }
+    drawCloud(ctx, e.kind, x, y, sc, t);
+    ctx.globalAlpha = 0.5; R(ctx, 0, 117, W, 1, K.col); ctx.globalAlpha = 1;
+  }
+
+  /* ------------------------------------------------------------ HUD */
+  function hud(b, g) {
+    var e = S().we; if (!e) return;
+    var K = KINDS[e.kind];
+    b('[EVENT]', 'evt', K.taunt ? 'red' : 'teal', function () { g.state = 'map'; g.mapTab = 0; sfx('map'); });
+  }
+  function hudDraw(ctx, g) {
+    if (banner && g.state === 'play') { Art.panel(ctx, 70, 28, 320, 22, 'dark'); R(ctx, 74, 32, 14, 14, '#2a0a02'); ctx.drawImage(Portraits.BUST.flameheart, 74, 32, 14, 14); T(ctx, 'FLAMEHEART: ' + banner.s, 94, 36, 'red', 'left'); }
+  }
+  function sail() {
+    var g = G(), e = S().we; if (!e || g.mode !== 'sail') return null;
+    if (Math.hypot(e.x - g.sloop.x, e.y - g.sloop.y) > 140) return null;
+    return { label: '[A] ENGAGE: ' + KINDS[e.kind].name, run: function () { Extras.open('fray', { kind: e.kind }); } };
+  }
+
+  /* ------------------------------------------------------------ the engagement: broadsides against the manifested foe */
+  var F = null;
+  var FRAY = { overWorld: false };
+  FRAY.open = function (o) {
+    var K = KINDS[o.kind];
+    F = { k: o.kind, K: K, hp: K.hp, hull: K.hull, lane: 1, t: 0, reload: 0, balls: [], tele: [], nextFire: 2.4, ph: 'play', shake: 0, msg: 'LEFT/RIGHT: DODGE   [A]: FIRE IN THE GREEN', flash: 0, hitT: 0, splash: [] };
+  };
+  FRAY.close = function () { F = null; };
+  function mark() { return (Math.sin(F.t * 2.7) + 1) / 2; }
+  FRAY.nav = function (d) { if (!F || F.ph !== 'play') return; if (d === 'left') F.lane = Math.max(0, F.lane - 1); else if (d === 'right') F.lane = Math.min(2, F.lane + 1); };
+  FRAY.A = function () {
+    if (!F) return;
+    if (F.ph === 'win' || F.ph === 'lose') { Extras.close('play'); return; }
+    if (F.reload > 0) return;
+    F.reload = 0.55; sfx('sword');
+    var good = Math.abs(mark() - 0.5) < 0.17;
+    F.balls.push({ x: 120 + F.lane * 120, y: 240, hit: good, t: 0 });
+  };
+  FRAY.back = function () { if (F && F.ph === 'play') { F.msg = 'NO RETREAT! FIGHT ON, CAPTAIN'; sfx('error'); } else Extras.close('play'); };
+  FRAY.update = function (dt) {
+    if (!F) return;
+    F.t += dt; F.reload = Math.max(0, F.reload - dt); F.shake = Math.max(0, F.shake - dt * 6); F.hitT = Math.max(0, F.hitT - dt);
+    if (F.ph !== 'play') return;
+    F.balls.forEach(function (b) { b.t += dt * 1.8; });
+    F.balls = F.balls.filter(function (b) {
+      if (b.t >= 1) { if (b.hit) { F.hp--; F.hitT = 0.3; F.shake = 2; sfx('clunk'); if (F.hp <= 0) win(); } else { F.splash.push({ x: b.x, y: 90, t: 0 }); sfx('splash'); } return false; }
+      return true;
+    });
+    F.splash.forEach(function (s) { s.t += dt; }); F.splash = F.splash.filter(function (s) { return s.t < 0.5; });
+    F.nextFire -= dt;
+    if (F.nextFire <= 0) {
+      var lanes = [ri(0, 2)]; if (F.k === 'ember' && F.hp <= F.K.hp / 2) { var l2 = ri(0, 2); if (l2 !== lanes[0]) lanes.push(l2); }
+      lanes.forEach(function (l) { F.tele.push({ lane: l, t: 1.0 }); });
+      F.nextFire = F.K.fire * rnd(0.8, 1.2); sfx('burn');
+    }
+    F.tele.forEach(function (tl) {
+      tl.t -= dt;
+      if (tl.t <= 0 && F.ph === 'play') {
+        if (tl.lane === F.lane) { F.hull--; F.shake = 5; F.flash = 0.3; sfx('clunk'); F.msg = 'HIT!'; if (F.hull <= 0) { F.ph = 'lose'; sfx('error'); } }
+        else { F.msg = 'DODGED!'; sfx('coin'); }
+      }
+    });
+    F.tele = F.tele.filter(function (tl) { return tl.t > 0; });
+    F.flash = Math.max(0, F.flash - dt);
+  };
+  function win() {
+    F.ph = 'win'; var K = F.K, s = S(), g = G();
+    Crew.addPersonal(K.gold); Crew.addHoard(Math.round(K.gold / 2)); Extras.guildXp(K.xp, 350);
+    var curse = Extras.rollCurse(0.4);
+    g.sloop.chests.push({ tier: 2, ashen: F.k === 'ember', curse: curse });
+    F.reward = { gold: K.gold, hoard: Math.round(K.gold / 2), curse: curse };
+    s.we = null; s.weDone++; Extras.stat('event', 0);
+    try { Crew.logLine('THE ' + K.name + ' IS BROKEN: +' + K.gold + 'g PERSONAL, +' + Math.round(K.gold / 2) + 'g HOARD.'); } catch (e) { }
+    sfx('chest'); Extras.save();
+  }
+  function drawShip(ctx, x, y, t) {
+    var b = Math.round(Math.sin(t * 3 + x) * 1);
+    R(ctx, x - 20, y + 6 + b, 40, 8, '#2a160a'); R(ctx, x - 18, y + 3 + b, 36, 6, '#6e4a2c'); R(ctx, x - 18, y + 3 + b, 36, 1, '#a8743c');
+    R(ctx, x - 14, y + 11 + b, 28, 1, '#9a6a35'); R(ctx, x - 1, y - 26 + b, 3, 30, '#4a2f1b');
+    R(ctx, x + 2, y - 24 + b, 14, 20, '#e8e0cc'); R(ctx, x + 2, y - 24 + b, 14, 1, '#fff'); R(ctx, x + 10, y - 24 + b, 6, 20, '#c9bda4'); R(ctx, x + 2, y - 6 + b, 14, 2, '#b9ad94');
+    R(ctx, x - 12, y - 4 + b, 12, 8, '#a4161a'); R(ctx, x - 12, y - 4 + b, 12, 1, '#e04a4a');
+  }
+  FRAY.draw = function (ctx, g, hot) {
+    if (!F) return;
+    var t = F.t, K = F.K, sx = F.shake ? Math.round(rnd(-F.shake, F.shake)) : 0;
+    ctx.save(); ctx.translate(sx, 0);
+    var dark = F.k === 'ember';
+    bands(ctx, 0, 118, dark ? ['#2a0f0a', '#4a1a0a', '#7a2a0c', '#a8480f'] : F.k === 'fleet' ? ['#10182a', '#1c2744', '#2c3a64', '#44558a'] : ['#16212b', '#22303c', '#33465a', '#4d6580']);
+    bands(ctx, 118, H, dark ? ['#3a1408', '#2e1006', '#240c05', '#1a0903'] : ['#12303f', '#0f2834', '#0c202b', '#091822']);
+    for (var i = 0; i < 4; i++) U.waveRow(ctx, t, 150 + i * 36, dark ? '#a8480f' : '#2f6f8a', 6 + i * 3);
+    /* the foe */
+    var jig = Math.round(Math.sin(t * 6) * (F.hitT > 0 ? 3 : 0.6));
+    if (F.k === 'fort') {
+      R(ctx, 60, 96, 360, 24, '#2a2420'); R(ctx, 60, 96, 360, 3, '#6a5a48'); for (var m = 0; m < 12; m++) R(ctx, 64 + m * 30, 88, 14, 10, '#2a2420'); R(ctx, 200, 60, 80, 44, '#3a342c'); R(ctx, 200, 60, 80, 4, '#7a6a54'); R(ctx, 214, 72, 10, 14, '#7dff7d'); R(ctx, 256, 72, 10, 14, '#7dff7d');
+      drawCloud(ctx, 'fort', 240 + jig, 38, 1.5, t);
+    } else if (F.k === 'fleet') {
+      for (var s = 0; s < 3; s++) { var gx = 100 + s * 140 + Math.round(Math.sin(t + s) * 6); drawCloud(ctx, 'fleet', gx + jig, 88, 1.15, t + s); }
+      ctx.drawImage(Portraits.BUST[Math.sin(t * 9) > 0.15 ? 'flameheart2' : 'flameheart'], 208, 4, 64, 64);
+    } else {
+      drawCloud(ctx, 'ember', 240 + jig, 64, 2.2, t);
+      ctx.drawImage(Portraits.BUST[Math.sin(t * 9) > 0.15 ? 'flameheart2' : 'flameheart'], 208, 0, 64, 64);
+    }
+    /* telegraphed lanes */
+    F.tele.forEach(function (tl) { var lx = 120 + tl.lane * 120, a = (Math.floor(tl.t * 10) % 2) ? '#ff5a2a' : '#ffd166'; R(ctx, lx - 18, 130, 36, 1, a); R(ctx, lx - 18, 130, 1, 130, a); R(ctx, lx + 17, 130, 1, 130, a); for (var q = 0; q < 8; q++) R(ctx, lx - 2, 134 + q * 14 + Math.floor((1 - tl.t) * 14), 4, 6, a); });
+    F.balls.forEach(function (b) { var by = 240 - b.t * 150; R(ctx, b.x - 2, Math.round(by) - 2, 5, 5, '#14100c'); R(ctx, b.x - 1, Math.round(by) - 1, 2, 2, '#9aa3ab'); });
+    F.splash.forEach(function (s) { for (var k = 0; k < 6; k++) R(ctx, s.x - 12 + k * 5, Math.round(100 - Math.sin(s.t * 6) * 8 - k % 2 * 3), 2, 2, '#caf0f8'); });
+    if (F.flash > 0 && Math.floor(F.flash * 20) % 2) ctx.globalAlpha = 0.4;
+    drawShip(ctx, 120 + F.lane * 120, 250, t);
+    ctx.globalAlpha = 1;
+    ctx.restore();
+    /* HUD: foe HP, hull, timing bar */
+    Art.panel(ctx, 8, 6, 190, 30, 'dark'); T(ctx, K.name, 16, 12, 'gold', 'left');
+    R(ctx, 16, 24, 174, 7, '#0c141c'); R(ctx, 17, 25, Math.round(172 * F.hp / K.hp), 5, '#e85d04');
+    Art.panel(ctx, 8, 40, 110, 16, 'dark'); T(ctx, 'HULL', 14, 45, 'white', 'left'); for (var hh = 0; hh < K.hull; hh++) R(ctx, 48 + hh * 16, 44, 12, 8, hh < F.hull ? '#52b788' : '#3a1818');
+    Art.panel(ctx, 100, 292, 280, 20, 'dark'); R(ctx, 108, 298, 264, 8, '#0c141c'); R(ctx, 108 + Math.round(264 * 0.33), 298, Math.round(264 * 0.34), 8, '#2a6a3a'); R(ctx, 108 + Math.round(264 * 0.5) - 1, 298, 2, 8, '#7dff7d');
+    var mx = 108 + Math.round(mark() * 262); R(ctx, mx - 1, 294, 4, 16, '#fff3b0'); if (F.reload > 0) R(ctx, 108, 311, Math.round(264 * (1 - F.reload / 0.55)), 1, '#9aa3ab');
+    if (F.ph === 'play') { Art.panel(ctx, 100, 266, 280, 16, 'parch'); T(ctx, F.msg, 240, 271, 'ink', 'center', null); }
+    hot.push({ x: 150, y: 250, w: 100, h: 40, fn: function () { FRAY.nav('left'); } }); hot.push({ x: 262, y: 250, w: 100, h: 40, fn: function () { FRAY.nav('right'); } });
+    hot.push({ x: 100, y: 288, w: 280, h: 28, fn: function () { FRAY.A(); } });
+    if (F.ph === 'win' || F.ph === 'lose') {
+      Art.panel(ctx, 90, 90, 300, 112, 'parch');
+      T(ctx, F.ph === 'win' ? K.name + ' BROKEN!' : 'YOUR HULL IS SPLINTERED', 240, 100, 'ink', 'center', null);
+      if (F.ph === 'win') { T(ctx, '+' + F.reward.gold + ' PERSONAL   +' + F.reward.hoard + ' HOARD', 240, 118, 'brown', 'center', null); T(ctx, '+350 GUILD XP', 240, 130, 'brown', 'center', null); T(ctx, F.reward.curse ? Extras.curseName(F.reward.curse) + ' ON DECK!' : 'A CHEST IS LASHED TO THE DECK.', 240, 146, F.reward.curse ? 'red' : 'ink', 'center', null); }
+      else T(ctx, 'THE CLOUD STILL HANGS ON THE HORIZON. TRY AGAIN.', 240, 124, 'brown', 'center', null);
+      btn(hot, ctx, 190, 172, 100, 18, 'CONTINUE', function () { Extras.close('play'); });
+    }
+  };
+  Extras.register('fray', FRAY);
+
+  Extras.world({ update: update, chart: chart, horizon: horizon, hud: hud, hudDraw: hudDraw, sail: sail });
+  window.Horizon = { KINDS: KINDS, CLOUD: CLOUD, drawCloud: drawCloud, omen: omen, spawn: function () { spawn(G()); }, compass: compass, banner: function () { banner = { t: 5, s: TAUNTS[0] }; } };
+})();

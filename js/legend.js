@@ -153,6 +153,7 @@
       T(ctx, 'THE SPECTRAL GROTTO', 240, 30, 'ink', 'center', null);
       T(ctx, 'BELOW THE K-11 TAVERN, WHERE LEGENDS GO TO BE HAUNTED.', 240, 42, 'brown', 'center', null);
       spectralChest(ctx, 240, 80, U.M.t, S.legend.runs > 0);
+      if (window.Portraits) { Portraits.drawBust(ctx, 'ramsey', 54, 56, U.M.t, 1); btn(hot, ctx, 48, 100, 104, 16, 'TALK: RAMSEY', function () { Portraits.talkRamsey(); }); }
       var lines = ['LEGEND VOYAGE  -  THREE TRIALS', '1  THE RELIC DIG   FIND 3 SHARDS IN 9 DIGS', '2  THE ARENA   DUEL THE SPECTRAL QUARTERMASTER', '3  THE CARGO RUN   CARRY THE CHEST THROUGH GHOST FIRE'];
       lines.forEach(function (l, i) { T(ctx, l, 240, 128 + i * 12, i ? 'ink' : 'brown', 'center', null); });
       T(ctx, 'REWARD: THE CHEST OF LEGENDS', 240, 178, 'ink', 'center', null);

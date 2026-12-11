@@ -15,7 +15,13 @@
       pets: { owned: {}, active: '' },
       xp: { hoarders: 0, souls: 0, merchant: 0, anglers: 0 },
       storm: 0, flotsamAt: 0,
-      legend: { unlocked: false, runs: 0, done: false }
+      legend: { unlocked: false, runs: 0, done: false },
+      /* characters / world / trails / exploration pass */
+      daily: { day: '', prog: {}, claimed: {} }, letters: 0,
+      we: null, weNext: 0, weDone: 0,
+      trail: null, trailDone: 0, path: 0,
+      field: { found: {}, taken: {}, stash: {}, tale: {}, firsts: {} },
+      grog: 0, mateTune: 0
     };
   }
   function merge(base, d) {
@@ -77,7 +83,7 @@
     { id: 'anglers', name: "ANGLER'S GUILD", col: 'green' }
   ];
   var MAXLV = 50;
-  function need(L) { return 25 * L * (L + 1) / 2; }   /* cumulative xp to reach level L: lv50 = 31,875 */
+  function need(L) { return Math.round(10500 * L * (L + 1) / 2550); }   /* cumulative xp to reach level L: lv50 = 10,500 */
   function levelOf(id) { var x = S.xp[id] | 0, L = 0; while (L < MAXLV && x >= need(L + 1)) L++; return L; }
   function guildName(id) { for (var i = 0; i < GUILDS.length; i++) if (GUILDS[i].id === id) return GUILDS[i].name; return id; }
   function guildXp(id, n) {
@@ -109,6 +115,7 @@
 
   /* ------------------------------------------------------------ captain's log recap */
   function recap(title, text, gold) {
+    stat('event', 1);
     S.recap.unshift({ t: now(), title: title, text: text, gold: gold | 0 });
     if (S.recap.length > 40) S.recap.length = 40;
     S.unseen++;
@@ -138,7 +145,7 @@
     st.done[i] = 1;
     var g;
     if (e.id === 'flotsam') {
-      g = ri(20, 35); addGold(g); guildXp('merchant', 8);
+      g = ri(20, 35); addGold(g); guildXp('merchant', 8); if (Extras.giveCurseChest && Math.random() < 0.12) Extras.giveCurseChest();
       recap(e.name, 'THE CREW HAULED IN DRIFTING SUPPLIES: +' + g + 'g. THE DETOUR COST ' + e.delay + ' MIN.' + (why ? ' (' + why + ')' : ''), g);
     } else if (e.id === 'squall') {
       guildXp('souls', 8);
@@ -285,7 +292,7 @@
   function overWorld() { var m = mod(); return !!(m && m.overWorld); }
 
   /* ---- hub: LOG / BAG / DEX / GUILDS / PETS ---- */
-  var TABS = ['LOG', 'BAG', 'DEX', 'GUILDS', 'PETS'];
+  var TABS = ['LOG', 'BAG', 'DEX', 'GUILDS', 'PETS', 'JOURNAL'];
   function openHub(tab) {
     M.tab = tab === undefined ? 0 : tab; M.scroll = 0;
     open('hub');
@@ -306,13 +313,13 @@
       ctx.fillStyle = 'rgba(6,10,16,.80)'; ctx.fillRect(0, 0, W, H);
       Art.panel(ctx, 10, 8, 460, 304, 'wood');
       for (var i = 0; i < TABS.length; i++) {
-        var on = i === M.tab, x = 18 + i * 74;
-        Art.panel(ctx, x, 14, 70, 16, on ? 'parch' : 'dark');
-        T(ctx, TABS[i] + (i === 0 && S.unseen ? ' (' + S.unseen + ')' : ''), x + 35, 19, on ? 'ink' : 'gold', 'center', on ? null : 'dark');
-        (function (ii) { hot.push({ x: x, y: 14, w: 70, h: 16, fn: function () { M.tab = ii; M.scroll = 0; sfx('ui'); if (ii === 0) S.unseen = 0; } }); })(i);
+        var on = i === M.tab, x = 18 + i * 72;
+        Art.panel(ctx, x, 14, 68, 16, on ? 'parch' : 'dark');
+        T(ctx, TABS[i] + (i === 0 && S.unseen ? ' (' + S.unseen + ')' : ''), x + 34, 19, on ? 'ink' : 'gold', 'center', on ? null : 'dark');
+        (function (ii) { hot.push({ x: x, y: 14, w: 68, h: 16, fn: function () { M.tab = ii; M.scroll = 0; sfx('ui'); if (ii === 0) S.unseen = 0; } }); })(i);
       }
       R(ctx, 18, 34, 444, 1, '#a9743f');
-      var fn = [HUB.log, HUB.bag, HUB.dex, HUB.guilds, HUB.pets][M.tab];
+      var fn = [HUB.log, HUB.bag, HUB.dex, HUB.guilds, HUB.pets, HUB.journal][M.tab];
       fn(ctx, g, hot);
       btn(hot, ctx, 330, 290, 56, 16, 'CLOSE', function () { close(); });
     },
@@ -337,6 +344,7 @@
     },
     bag: function (ctx, g, hot) { var f = M.mods.fish; if (f) f.drawBag(ctx, g, hot, M); },
     dex: function (ctx, g, hot) { var f = M.mods.fish; if (f) f.drawDex(ctx, g, hot, M); },
+    journal: function (ctx, g, hot) { var f = M.mods.explore; if (f) f.drawJournal(ctx, g, hot, M); },
     pets: function (ctx, g, hot) { var p = M.mods.pets; if (p) p.drawShop(ctx, g, hot, M); },
     guilds: function (ctx, g, hot) {
       T(ctx, 'GUILD STANDING  -  LEVEL 50 IN ANY THREE MAKES A PIRATE LEGEND', 20, 40, 'teal');
@@ -344,6 +352,7 @@
         var gd = GUILDS[i], y = 56 + i * 44, lv = levelOf(gd.id), xp = S.xp[gd.id] | 0;
         Art.panel(ctx, 20, y, 440, 38, 'dark');
         T(ctx, gd.name, 30, y + 6, gd.col, 'left');
+        if (window.Portraits) (function (gid) { btn(hot, ctx, 330, y + 3, 78, 14, 'TALK', function () { Portraits.talkGuild(gid); }); })(gd.id);
         T(ctx, 'LV ' + lv + (lv >= MAXLV ? '  MAX' : ''), 450, y + 6, lv >= MAXLV ? 'gold' : 'white', 'right');
         var lo = need(lv), hi = lv >= MAXLV ? lo + 1 : need(lv + 1);
         var f = lv >= MAXLV ? 1 : (xp - lo) / (hi - lo);
@@ -360,7 +369,7 @@
         T(ctx, 'LEGEND VOYAGES RUN ' + S.legend.runs, 30, 270, 'ink', 'left', null);
       } else {
         T(ctx, 'LEGEND PROGRESS  ' + n + ' OF 3 GUILDS AT LEVEL 50', 30, 244, 'gold', 'left');
-        T(ctx, 'EARN XP: CHESTS, ISLAND STAGES, FISH SALES, ROUTE EVENTS.', 30, 258, 'grey', 'left');
+        T(ctx, 'EARN XP: CHESTS, VOYAGES, FISH, FORAGING, TRAILS, BOUNTIES.', 30, 258, 'grey', 'left');
       }
     },
     back: function () { close(); }
@@ -644,6 +653,7 @@
       if (p.fire > 0) { p.fire -= dt; if (p.fire <= 0) { S.prov = null; toast('CINDER PLATE WORE OFF', 'grey'); save(); } }
     }
     if (M.mods.pets && M.mods.pets.frame) M.mods.pets.frame(dt, g);
+    if (g.state !== 'title') eachW(function (m) { if (m.update) m.update(dt, g); });
     frameAcc += dt;
     if (frameAcc < 0.5) return;
     frameAcc = 0;
@@ -689,12 +699,21 @@
   /* HUD buttons (play state only): DECK VIEW while a voyage is sailing, CAST LINE in the sloop, PACK for log/bag/guilds */
   function hudSpots(ctx, g) {
     var hot = [], v = window.Crew ? Crew.voyage() : null, y = 66;
-    function b(label, act, col) { Art.panel(ctx, 398, y, 76, 16, 'dark'); T(ctx, label, 436, y + 5, col || 'gold', 'center'); hot.push({ x: 398, y: y, w: 76, h: 16, act: act }); y += 19; }
+    function b(label, act, col, fn) { Art.panel(ctx, 398, y, 76, 16, 'dark'); T(ctx, label, 436, y + 5, col || 'gold', 'center'); var h = { x: 398, y: y, w: 76, h: 16, act: act }; if (fn) h.fn = fn; hot.push(h); y += 19; }
     if (v && (v.status === 'sailing' || v.status === 'under_attack')) b('[DECK VIEW]', 'deck', L.pending ? 'red' : 'gold');
     if (g.mode === 'sail') b('[CAST LINE]', 'fish', 'teal');
+    for (var wi = 0; wi < WM.length; wi++) { if (WM[wi].hudDraw) WM[wi].hudDraw(ctx, g); if (WM[wi].hud) WM[wi].hud(b, g); }
     b('[PACK]' + (S.unseen ? ' ' + S.unseen : ''), 'pack', S.unseen ? 'red' : 'white');
     return hot;
   }
+  /* ---- world-layer plug-ins (actors, actions, horizon, chart overlays) ---- */
+  var WM = [];
+  function world(m) { WM.push(m); }
+  function eachW(fn) { for (var i = 0; i < WM.length; i++) fn(WM[i]); }
+  function firstW(name) { for (var i = 0; i < WM.length; i++) if (WM[i][name]) { var r = WM[i][name](); if (r) return r; } return null; }
+  function todayKey() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function dailyRoll() { if (S.daily.day !== todayKey()) { S.daily = { day: todayKey(), prog: {}, claimed: {} }; save(); } }
+  function stat(name, n) { dailyRoll(); S.daily.prog[name] = (S.daily.prog[name] | 0) + (n === undefined ? 1 : n); save(); }
   function exportSave() { var c = JSON.parse(JSON.stringify(S)); c.ev = {}; return c; }
   function importSave(d) {
     if (!d || d.v !== 1) return;
@@ -705,6 +724,14 @@
   window.Extras = {
     S: function () { return S; }, save: save, register: register, open: open, close: close, active: active, overWorld: overWorld,
     frame: frame, update: update, draw: draw, pressA: pressA, releaseA: releaseA, pressB: pressB, back: back, nav: nav, tap: tap,
+    world: world, stat: stat, todayKey: todayKey, dailyRoll: dailyRoll,
+    fieldList: function (l, a, b, c, d) { eachW(function (m) { if (m.actors) m.actors(l, a, b, c, d); }); },
+    fieldAction: function () { return firstW('action'); }, sailAction: function () { return firstW('sail'); },
+    footB: function () { return !!firstW('footB'); },
+    drawActor: function (ctx, a, t) { if (a.draw) a.draw(ctx, t, a); },
+    postFx: function (ctx, cv, t) { eachW(function (m) { if (m.post) m.post(ctx, cv, t); }); },
+    drawChartFx: function (ctx, g, x, y, sz, hot) { eachW(function (m) { if (m.chart) m.chart(ctx, g, x, y, sz, hot); }); },
+    drawHorizon: function (ctx, g) { eachW(function (m) { if (m.horizon) m.horizon(ctx, g); }); },
     hudSpots: hudSpots, openHub: openHub, openRecap: openRecap, deckA: deckA, pending: pending,
     GUILDS: GUILDS, levelOf: levelOf, need: need, guildXp: guildXp, maxedGuilds: maxedGuilds, guildName: guildName,
     legendUnlocked: function () { return S.legend.unlocked; }, grant: grant, recap: recap, addItem: addItem,

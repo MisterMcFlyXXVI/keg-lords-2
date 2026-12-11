@@ -38,8 +38,8 @@
     [255, 250, 220, 0.06], [180, 235, 190, 0.08],
     [25, 35, 48, 0.28], [65, 22, 12, 0.26]
   ];
-  function chestName(c) { return (c.ashen ? 'ASHEN ' : '') + TIER_NAME[c.tier] + ' CHEST'; }
-  function chestGold(c) { return Math.round(VALUE[c.tier] * (c.ashen ? 1.5 : 1)); }
+  function chestName(c) { if (c.curse && window.Extras) return Extras.curseName(c.curse); return (c.ashen ? 'ASHEN ' : '') + TIER_NAME[c.tier] + ' CHEST'; }
+  function chestGold(c) { return Math.round(VALUE[c.tier] * (c.ashen ? 1.5 : 1) * (c.curse ? 3 : 1)); }
 
   var keys = {}, dirs = { up: false, down: false, left: false, right: false };
   var audioReady = false;
@@ -122,10 +122,10 @@
       var data = {
         v: 2, gold: G.gold, rep: G.rep, upgrades: G.upgrades, music: G.music,
         sloop: { x: G.sloop.x, y: G.sloop.y, angle: G.sloop.angle, sail: G.sloop.sail,
-          chests: G.sloop.chests.map(function (c) { return { tier: c.tier, ashen: !!c.ashen }; }) },
+          chests: G.sloop.chests.map(function (c) { return { tier: c.tier, ashen: !!c.ashen, curse: c.curse || null }; }) },
         player: { x: G.player.x, y: G.player.y, dir: G.player.dir },
-        mode: G.mode, carry: G.carry ? { tier: G.carry.tier, ashen: !!G.carry.ashen } : null,
-        groundChest: G.groundChest ? { x: G.groundChest.x, y: G.groundChest.y, tier: G.groundChest.tier, ashen: !!G.groundChest.ashen } : null,
+        mode: G.mode, carry: G.carry ? { tier: G.carry.tier, ashen: !!G.carry.ashen, curse: G.carry.curse || null, calm: G.carry.calm || 0, heat: G.carry.heat || 0 } : null,
+        groundChest: G.groundChest ? { x: G.groundChest.x, y: G.groundChest.y, tier: G.groundChest.tier, ashen: !!G.groundChest.ashen, curse: G.groundChest.curse || null } : null,
         usedBottles: G.usedBottles, gifts: G.gifts, vaults: G.vaults, home: G.home, purse: G.purse, spy: G.spyView,
         maps: G.maps.map(function (m) {
           return { id: m.id, spotId: m.spotId, island: m.island, islandName: m.islandName, label: m.label, x: m.x, y: m.y, tier: m.tier, found: m.found, dug: m.dug, strikes: m.strikes };
@@ -153,15 +153,15 @@
       G.sloop.x = d.sloop.x; G.sloop.y = d.sloop.y; G.sloop.angle = d.sloop.angle;
       G.sloop.sail = d.sloop.sail || 0;
       G.sloop.chests = (d.sloop.chests || []).map(function (c) {
-        return typeof c === 'number' ? { tier: c, ashen: false } : { tier: c.tier, ashen: !!c.ashen };
+        return typeof c === 'number' ? { tier: c, ashen: false } : { tier: c.tier, ashen: !!c.ashen, curse: c.curse || null };
       });
       G.player.x = d.player.x; G.player.y = d.player.y; G.player.dir = d.player.dir || 'down';
       G.mode = d.mode === 'foot' ? 'foot' : 'sail';
       G.carry = d.carry === null || d.carry === undefined ? null
         : typeof d.carry === 'number' ? { tier: d.carry, ashen: false }
-          : { tier: d.carry.tier, ashen: !!d.carry.ashen };
+          : { tier: d.carry.tier, ashen: !!d.carry.ashen, curse: d.carry.curse || null, calm: d.carry.calm || 0, heat: d.carry.heat || 0 };
       G.groundChest = d.groundChest ? {
-        x: d.groundChest.x, y: d.groundChest.y, tier: d.groundChest.tier, ashen: !!d.groundChest.ashen
+        x: d.groundChest.x, y: d.groundChest.y, tier: d.groundChest.tier, ashen: !!d.groundChest.ashen, curse: d.groundChest.curse || null
       } : null;
       G.usedBottles = d.usedBottles || {}; G.gifts = d.gifts || {};
       G.vaults = d.vaults || {}; G.home = !!d.home; G.purse = !!d.purse;
@@ -351,6 +351,7 @@
     if (G.state === 'dialog') { advanceDialog(); return; }
     var h = hotspotAt(G.hotspots, vx, vy);
     if (!h) return;
+    if (h.fn) { h.fn(vx, vy); return; }
     switch (h.act) {
       case 'close': closeOverlay(); break;
       case 'voyage': case 'crew': G.state = h.act; Chiptune.sfx('ui'); break;
@@ -445,6 +446,7 @@
     if (G.state === 'dialog') { advanceDialog(); return; }
     if (G.state === 'title') return;
     if (G.state !== 'play') return;
+    if (G.mode === 'foot' && window.Extras && Extras.footB()) return;
     if (G.mode === 'sail') {
       /* sails: stopped -> half -> full -> stopped */
       G.sloop.sail = (G.sloop.sail + 1) % 3;
@@ -525,6 +527,8 @@
       /* the X wins over the sloop and over bottles, so a dig can never be blocked */
       var dm = G.carry ? null : activeMap();
       if (dm) return { type: 'dig', map: dm, label: '[A] DIG FOR TREASURE' };
+      var fa = window.Extras ? Extras.fieldAction() : null;
+      if (fa) return { type: 'field', fa: fa, label: fa.label };
       /* the closest thing wins: a bottle beside the shop must not block it */
       var ctx = null, cd = 1e9;
       function pick(it, type) {
@@ -550,27 +554,35 @@
       }
       if (ctx) return { type: ctx.type, it: ctx.it, label: actionLabel(ctx) };
     } else {
+      var sfa = window.Extras ? Extras.sailAction() : null;
+      if (sfa) return { type: 'field', fa: sfa, label: sfa.label };
       var sh = World.nearestLand(G.sloop.x, G.sloop.y, 150) || World.nearestShore(G.sloop.x, G.sloop.y, 155);
-      if (sh) return { type: 'disembark', shore: sh, label: '[A] DROP ANCHOR & DISEMBARK' };
+      if (sh) return { type: 'disembark', shore: sh, label: '[A] EXPLORE SHORE (DROP ANCHOR)' };
     }
     return null;
   }
 
+  function disembark(shore) {
+    var sp = World.findWalkable(shore.x, shore.y, 80);
+    G.player.x = sp.x; G.player.y = sp.y;
+    G.sloop.sail = 0; G.sloop.speed = 0;
+    G.mode = 'foot';
+    Chiptune.sfx('anchor');
+    addToast('ANCHOR DROPPED. EXPLORE THE ISLE!', 'teal');
+    G.cam.x = G.player.x; G.cam.y = G.player.y;
+    save();
+  }
+  function exploreShore() {
+    if (G.mode !== 'sail' || G.state !== 'play') return;
+    var sh = World.nearestLand(G.sloop.x, G.sloop.y, 150) || World.nearestShore(G.sloop.x, G.sloop.y, 155);
+    if (sh) disembark(sh); else { Chiptune.sfx('error'); addToast('SAIL CLOSER TO LAND', 'grey'); }
+  }
   function doAction() {
     var act = getAction();
     if (!act) { Chiptune.sfx('error'); return; }
     switch (act.type) {
-      case 'disembark': {
-        var sp = World.findWalkable(act.shore.x, act.shore.y, 80);
-        G.player.x = sp.x; G.player.y = sp.y;
-        G.sloop.sail = 0; G.sloop.speed = 0;
-        G.mode = 'foot';
-        Chiptune.sfx('anchor');
-        addToast('ANCHOR DROPPED', 'teal');
-        G.cam.x = G.player.x; G.cam.y = G.player.y;
-        save();
-        break;
-      }
+      case 'field': act.fa.run(); break;
+      case 'disembark': disembark(act.shore); break;
       case 'board':
         G.mode = 'sail';
         G.sloop.sail = 0;
@@ -581,7 +593,7 @@
       case 'unload': {
         var carried = G.sloop.chests.pop();
         if (carried) {
-          G.carry = { tier: carried.tier, ashen: !!carried.ashen };
+          G.carry = { tier: carried.tier, ashen: !!carried.ashen, curse: carried.curse || null, calm: 0, heat: 0 };
           Chiptune.sfx('pickup');
           addToast('CARRYING ' + chestName(G.carry), 'gold');
           save();
@@ -589,20 +601,21 @@
         break;
       }
       case 'take':
-        G.carry = { tier: G.groundChest.tier, ashen: !!G.groundChest.ashen };
+        G.carry = { tier: G.groundChest.tier, ashen: !!G.groundChest.ashen, curse: G.groundChest.curse || null, calm: 0, heat: 0 };
         G.groundChest = null;
         Chiptune.sfx('pickup');
         addToast('CARRYING ' + chestName(G.carry), 'gold');
         save();
         break;
       case 'load':
-        G.sloop.chests.push({ tier: G.carry.tier, ashen: !!G.carry.ashen });
+        G.sloop.chests.push({ tier: G.carry.tier, ashen: !!G.carry.ashen, curse: G.carry.curse || null });
         Chiptune.sfx('chest');
         addToast('CHEST STOWED ON DECK', 'gold');
         G.carry = null;
         save();
         break;
       case 'sell':
+        if (window.Extras && Extras.curseBlock(G.carry)) { Chiptune.sfx('error'); break; }
         sellChest();
         break;
       case 'dig':
@@ -675,7 +688,7 @@
       Chiptune.sfx('clunk');
       setTimeout(function () { Chiptune.sfx('chest'); }, 160);
       var isle = World.islandById(map.island);
-      G.groundChest = { x: map.x, y: map.y, tier: map.tier, ashen: !!(isle && isle.region === 'roar') };
+      G.groundChest = { x: map.x, y: map.y, tier: map.tier, ashen: !!(isle && isle.region === 'roar'), curse: window.Extras ? Extras.rollCurse(0.08) : null };
       map.dug = true;
       G.digStrikes = 0;
       addToast('TREASURE FOUND!', 'gold');
@@ -693,6 +706,10 @@
     if (G.usedBottles[it.id]) return;
     G.usedBottles[it.id] = true;
     World.props.forEach(function (p) { if (Math.abs(p.x - it.x) < 3 && Math.abs(p.y - it.y) < 3) p.hidden = true; });
+    if (window.Extras && Extras.bottleTrail && Extras.bottleTrail()) {
+      say('SODDEN NOTE', null, ['THE INK RUNS, BUT THE VERSE IS LEGIBLE.', 'THIS IS NO TREASURE MAP. IT IS A CARTOGRAPHER\'S RIDDLE.', 'OPEN [TRAIL] ON THE HUD AND DEDUCE THE DESTINATION.']);
+      Chiptune.sfx('map'); save(); return;
+    }
     var m = newMap(randomOtherIsland(it.island), randomTier());
     if (m) G.maps.push(m);
     say('SODDEN NOTE', null, ['THE INK RUNS BUT THE X IS CLEAR.', '"X" MARKS ' + (m ? m.islandName + ' AT ' + m.label : 'A HIDDEN SPOT') + '.', 'A NEW MAP IS IN YOUR SATCHEL.']);
@@ -726,7 +743,7 @@
     var base = chestGold(G.carry);
     var out = Crew.turnIn(base, tier, REP[tier]);
     G.rep += out.rep;
-    if (window.Extras) Extras.guildXp((Crew.voyage() || {}).faction || 'hoarders', out.rep);
+    if (window.Extras) { Extras.guildXp((Crew.voyage() || {}).faction || 'hoarders', [100, 200, 320, 450][tier] * (G.carry && G.carry.curse ? 1.5 : 1)); Extras.stat('chest', 1); }
     G.carry = null;
     G.tally = {
       base: out.base, total: out.total, personal: out.personal, hoard: out.hoard,
@@ -868,7 +885,7 @@
   }
   function stageComplete(res) {
     var v = Crew.voyage();
-    if (res.stageDone && window.Extras) Extras.guildXp(res.faction || (v && v.faction) || 'hoarders', 90);
+    if (res.stageDone && window.Extras) Extras.guildXp(res.faction || (v && v.faction) || 'hoarders', 350);
     if (v) {
       v.stageDone = !!res.stageDone;
       Crew.save();
@@ -1040,6 +1057,7 @@
     if (vx || vy) {
       var len = Math.hypot(vx, vy);
       vx /= len; vy /= len;
+      if (G.carry && G.carry.curse === 'grogs') { var st = Math.sin(G.time * 4.3) * 0.75 + Math.sin(G.time * 9.1) * 0.25; vx += -vy * st; vy += vx * st * 0.4; }
       var nx = p.x + vx * speed * dt;
       var ny = p.y + vy * speed * dt;
       if (!blockedFoot(nx, p.y)) p.x = nx; else if (vx) { /* bump */ }
@@ -1535,6 +1553,7 @@
       }
     }
     /* chest on ground */
+    if (window.Extras) Extras.fieldList(list, x0, y0, x1, y1);
     if (G.groundChest) list.push({ type: 'groundchest', x: G.groundChest.x, y: G.groundChest.y, chest: G.groundChest, solidR: 0 });
     /* player + sloop markers */
     var pY = G.mode === 'foot' ? G.player.y : 1e9;
@@ -1552,6 +1571,7 @@
   }
 
   function drawProp(p) {
+    if (p.type === 'field') { Extras.drawActor(ctx, p.a, G.time); return; }
     if (p.type === 'npc') {
       var frames = Art.npc[p.npc];
       if (!frames) return;
@@ -1610,6 +1630,7 @@
     if (G.carry) {
       var ch = Art.PROP[G.carry.ashen ? 'chest_ashen' : 'chest' + G.carry.tier] || Art.PROP['chest' + G.carry.tier];
       ctx.drawImage(ch.c, Math.round(p.x - ch.ax), Math.round(p.y - 40));
+      if (G.carry.curse && window.Extras) Extras.drawCurse(ctx, G.carry, p.x, p.y - 40, G.time);
     }
     if (G.digAnim > 0) {
       /* shovel swing */
@@ -1687,6 +1708,7 @@
     G.bobTime += dt;
     update(dt);
     render();
+    if (window.Extras && Extras.postFx) Extras.postFx(ctx, canvas, G.time);
     requestAnimationFrame(loop);
   }
 
@@ -1735,6 +1757,7 @@
     signVoyage: signVoyage, buyItem: buyItem, equipItem: equipItem,
     donate: donate, equipItemById: equipItem, openStage: openStage,
     toast: addToast,
+    exploreShore: exploreShore,
     held: function () { return { a: !!G.aHeld, left: !!(keys['KeyA'] || keys['ArrowLeft'] || dirs.left), right: !!(keys['KeyD'] || keys['ArrowRight'] || dirs.right), up: !!(keys['KeyW'] || keys['ArrowUp'] || dirs.up), down: !!(keys['KeyS'] || keys['ArrowDown'] || dirs.down) }; },
     giveMap: function () { var m = randomMap(); if (m) { G.maps.push(m); save(); addToast('A SEALED BOTTLE CHART WASHES ABOARD', 'gold'); } },
     nearSeapost: function () {

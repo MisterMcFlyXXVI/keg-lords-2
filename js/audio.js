@@ -293,7 +293,20 @@
     return vol;
   }
 
+  /* ---------- instrument notes (concertina, hurdy-gurdy, drum, banjo) ---------- */
+  function playNote(name, voice, dur) {
+    if (!ready()) return;
+    var t = ctx.currentTime + 0.005, m = typeof name === 'number' ? name : nm(name), fr = f(m);
+    try {
+      if (voice === 'drum') { noise(t, 0.16, 'lowpass', 520, 90, 0.26, sfxBus, 0.8); tri(t, 96, 0.14, 0.22); }
+      else if (voice === 'banjo') { pulse(t, fr, 0.14, 0.09, sfxBus, 3800); pulse(t, fr * 2, 0.06, 0.04, sfxBus, 6000); }
+      else if (voice === 'hurdy') { tri(t, fr, dur || 0.4, 0.12); tri(t, fr / 2, dur || 0.4, 0.07); }
+      else { pulse(t, fr, dur || 0.3, 0.07, sfxBus, 2600); tri(t, fr * 1.005, dur || 0.3, 0.06); }
+    } catch (e) { }
+  }
+
   window.Chiptune = {
+    note: playNote,
     init: init,
     unlock: unlock,
     pause: pause,

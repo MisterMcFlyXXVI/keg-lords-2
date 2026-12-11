@@ -189,6 +189,13 @@
     Art.panel(ctx, 262, 300, 62, 18, 'dark');
     Art.text(ctx, 'PETS', 293, 305, { color: 'gold', align: 'center', shadow: 'dark' });
     hot.push({ x: 262, y: 300, w: 62, h: 18, act: 'pets' });
+    if (window.Rituals) {
+      var tb = function (x, w, label, fn) { Art.panel(ctx, x, 236, w, 18, 'dark'); Art.text(ctx, label, x + w / 2, 241, { color: 'gold', align: 'center', shadow: 'dark' }); hot.push({ x: x, y: 236, w: w, h: 18, fn: fn }); };
+      tb(92, 82, 'GROG BARREL', function () { Rituals.drink(); });
+      tb(178, 52, 'PLAY', function () { Extras.open('play'); });
+      tb(234, 140, "CARTOGRAPHER'S TRAILS", function () { Trails.open(); });
+      tb(378, 66, 'FIELD LOG', function () { Extras.openHub(5); });
+    }
     if (window.Extras && Extras.legendUnlocked()) {
       var pulse = Math.floor(g.time * 3) % 2;
       Art.panel(ctx, 80, 300, 176, 18, 'dark');
@@ -430,6 +437,7 @@
       }
     });
 
+    if (window.Extras) Extras.drawHorizon(ctx, g);
     /* voyage plaque, GBA parchment with ink type */
     Art.panel(ctx, 6, 6, 258, 40, 'parch');
     Art.text(ctx, isMate ? 'FIRST MATE OF ' + captain.name : 'YOUR SLOOP', 16, 12, { color: 'ink', shadow: null });
