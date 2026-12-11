@@ -361,3 +361,16 @@ stationed at the centre, A douses the fire instead of repairing.
 
 Code: `Crew.CAPTAINS`, `Crew.BOSSES.cap_*`, `Crew.bossFor` (maps captains onto the sloop
 body), `battle.js` `fireCannon` / `bossAI` / `pressA` and the FIRE! bar in the HUD.
+
+## 15. Currents and contact shadows
+
+- `World.currentAt(x,y)` returns `{a, m}`: a smooth flow field, stable for the same water.
+- `updateSail`: sailing with the flow (dot > 0.7, m > 0.3) sets `G.slipstream` and +150p
+  speed, and the hull drifts with the current every frame.
+- `drawCurrents` lays flat teal arrowheads over water on a 190 px grid; the vane panel shows
+  `SLIPSTREAM +15%`.
+- Props now draw a crisp 2px contact shadow at their true ground point (`p.y`) instead of a
+  translucent 3px band, and short props get one too.
+
+Still not done: pier pilings with foam rings and the island silhouette rework. Both live in the
+baked tile art, not in the draw loop.

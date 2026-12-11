@@ -1186,7 +1186,11 @@
     G.wind += Math.sin(G.time * 0.05) * dt * 0.25;
     var intoWind = Math.cos(s.angle - G.wind);
     G.tailwind = s.sail === 2 && intoWind > 0.82;
-    var target = [0, 84, 170][s.sail] * CL.speed * (G.tailwind ? 1.25 : 1) * (1 + (G.upgrades.speed ? 0.25 : 0));
+    /* a current running with the bow gives a slipstream surge */
+    var cur = World.currentAt(s.x, s.y);
+    var withFlow = Math.cos(s.angle - cur.a);
+    G.slipstream = s.sail > 0 && cur.m > 0.3 && withFlow > 0.7;
+    var target = [0, 84, 170][s.sail] * CL.speed * (G.tailwind ? 1.25 : 1) * (G.slipstream ? 1.15 : 1) * (1 + (G.upgrades.speed ? 0.25 : 0));
     if (s.sail === 0) target = 0;
     var accel = 70 * CL.accel;
     if (s.speed < target) s.speed = Math.min(target, s.speed + accel * dt);
@@ -1206,8 +1210,8 @@
     s.angle += steer * turn * dt;
     if (Math.abs(s.angle) > Math.PI * 4) s.angle = s.angle % (Math.PI * 2);
     if (s.speed > 1) {
-      var nx = s.x + Math.cos(s.angle) * s.speed * speedMul * dt;
-      var ny = s.y + Math.sin(s.angle) * s.speed * speedMul * dt;
+      var nx = s.x + Math.cos(s.angle) * s.speed * speedMul * dt + Math.cos(cur.a) * cur.m * 22 * dt;
+      var ny = s.y + Math.sin(s.angle) * s.speed * speedMul * dt + Math.sin(cur.a) * cur.m * 22 * dt;
       var ahead = 30;
       var bx = nx + Math.cos(s.angle) * ahead, by = ny + Math.sin(s.angle) * ahead;
       if (World.blocked(bx, by, true) || World.blocked(nx, ny, true)) {
@@ -1286,6 +1290,7 @@
 
     drawTiles(x0, y0, x1, y1);
     drawWindStreaks(x0, y0, x1, y1);
+    drawCurrents(x0, y0, x1, y1);
     if (window.Frost) Frost.drawFloes(ctx, x0, y0, x1, y1, G);
     drawEntitiesAndProps(x0, y0, x1, y1);
 
@@ -1323,6 +1328,24 @@
     }
   }
 
+  /* Current slipstreams: five flat dots in an arrowhead, laid on a coarse grid over water. */
+  function drawCurrents(x0, y0, x1, y1) {
+    var step = 190;
+    var gx0 = Math.floor(x0 / step) * step, gy0 = Math.floor(y0 / step) * step;
+    for (var gx = gx0; gx <= x1; gx += step) {
+      for (var gy = gy0; gy <= y1; gy += step) {
+        var c = World.currentAt(gx, gy);
+        if (c.m < 0.2) continue;
+        var t = World.at(gx, gy);
+        if (t !== 0 && t !== World.T.SHALLOW) continue;
+        ctx.fillStyle = c.m > 0.55 ? '#9fe8d8' : '#5f9aa8';
+        for (var k = 0; k < 3; k++) ctx.fillRect(Math.round(gx + Math.cos(c.a) * k * 5), Math.round(gy + Math.sin(c.a) * k * 5), 2, 2);
+        ctx.fillRect(Math.round(gx + Math.cos(c.a + 0.55) * 11), Math.round(gy + Math.sin(c.a + 0.55) * 11), 2, 2);
+        ctx.fillRect(Math.round(gx + Math.cos(c.a - 0.55) * 11), Math.round(gy + Math.sin(c.a - 0.55) * 11), 2, 2);
+      }
+    }
+  }
+
   /* Wind vane: a needle along the wind and a ribbon that flutters faster with a tailwind. */
   function drawWindVane() {
     var x = 350, y = 4, w = 124, h = 36, cx = x + 20, cy = y + 15;
@@ -1341,7 +1364,8 @@
       ctx.fillStyle = G.tailwind ? (r & 1 ? '#ffd166' : '#ffe08a') : (r & 1 ? '#8ec8e0' : '#caf0f8');
       ctx.fillRect(x + 48 + r * 9, cy - 2 + off, 6, 2);
     }
-    Art.text(ctx, G.tailwind ? 'TAILWIND +25%' : 'WIND ' + Math.round((G.wind || 0) * 57.3) % 360 + '\u00b0', x + 6, y + 24, { color: G.tailwind ? 'gold' : 'teal', shadow: 'dark' });
+    var lab = G.slipstream ? 'SLIPSTREAM +15%' : G.tailwind ? 'TAILWIND +25%' : 'WIND ' + Math.round((G.wind || 0) * 57.3) % 360 + '\u00b0';
+    Art.text(ctx, lab, x + 6, y + 24, { color: G.slipstream ? 'teal' : G.tailwind ? 'gold' : 'teal', shadow: 'dark' });
   }
 
   function drawAtmosphere() {
@@ -1670,10 +1694,11 @@
     var img = art.c;
     if (p.art2 && Math.floor(G.time * 0.8 + (p.x % 5)) % 2 === 0) img = Art.PROP[p.art2].c;
     var ox = Math.round(p.x - art.ax), oy = Math.round(p.y - art.ay);
-    /* prop shadow for tall things */
-    if (art.h > 20) {
-      ctx.fillStyle = 'rgba(10,20,27,.20)';
-      ctx.fillRect(ox + Math.round(art.w * 0.18), oy + art.h - 3, Math.round(art.w * 0.64), 3);
+    /* crisp contact shadow on the true ground point, 2px, no gradient */
+    if (art.h > 6) {
+      var sw = Math.max(5, Math.round(art.w * 0.62));
+      ctx.fillStyle = '#0f1a22';
+      ctx.fillRect(Math.round(p.x - sw / 2), Math.round(p.y) - 2, sw, 2);
     }
     if (p.rot) {
       ctx.save();

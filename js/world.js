@@ -1360,6 +1360,14 @@
     return true;
   }
 
+  /* Ocean currents: a smooth, deterministic flow field, so the same water always runs the
+     same way. {a: heading in radians, m: strength 0..1}. Cheap enough to sample per frame. */
+  function currentAt(wx, wy) {
+    var a = Math.sin(wx * 0.0016 + 1.7) * 1.5 + Math.cos(wy * 0.0013 - 0.6) * 1.5;
+    var m = Math.sin(wx * 0.0009 + wy * 0.0011) * 0.5 + 0.5;
+    return { a: a, m: m };
+  }
+
   function blocked(wx, wy, isShip) {
     if (wx < 4 || wy < 4 || wx >= SIZE - 4 || wy >= SIZE - 4) return true;
     var tx = Math.floor(wx / TILE), ty = Math.floor(wy / TILE);
@@ -1716,7 +1724,7 @@
   function islandById(id) { for (var i = 0; i < islands.length; i++) if (islands[i].id === id) return islands[i]; return null; }
 
   window.World = {
-    TILE: TILE, SIZE: SIZE, N: N, T: T, CELL: CELL, GRID: GRID, REGION_NAME: REGION_NAME,
+    TILE: TILE, SIZE: SIZE, N: N, T: T, CELL: CELL, GRID: GRID, REGION_NAME: REGION_NAME, currentAt: currentAt,
     REGION_KEYS: REGION_KEYS, regionField: function () { return regionField; },
     regionWeights: regionWeights, regionIndexAt: regionIndexAt, regionAt: regionAt,
     get geysers() { return geysers; },
