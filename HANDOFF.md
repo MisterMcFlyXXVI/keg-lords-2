@@ -549,3 +549,13 @@ A confirms. A confirm writes the look to `Extras.S().look`, `Crew.S.me.look` and
 Scope: only the carousel shipped from this request. Commendations, specialised cannon ammo,
 the bow harpoon, cursed chest hazards, tavern social features, world events and the audio pass
 are not built.
+
+## 29. Full-body animated pirates and custom names
+
+`js/pirate.js` rebuilt: the carousel now bakes 26x44 full bodies instead of busts. Each captain wears
+one of three starter rigs (deckhand stripes and trousers, torn rags, bare chest and shorts) and
+idles in a two-frame loop at one of four activities: concertina, grog, cutlass or flintlock. Peg legs,
+hooks, hats, beards, patches and scars carry over. Feet sit on the barrel top with a 2px shadow.
+
+[N] opens a name box: type up to 14 characters, Enter keeps, Esc cancels. The custom name is stored
+with the look and shown on the plate under the lineup.
