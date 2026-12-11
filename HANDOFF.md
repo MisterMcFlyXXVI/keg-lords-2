@@ -432,3 +432,21 @@ The ledger gallery page reads the same four counters. `[B] LEAVE` returns to the
 The museum wing, its walkable room, its gallery page, its art and its 7,500 G purchase are gone.
 The tavern alcove where the door stood is boarded over. The `bestiary` and `treasure` save records
 stay (they are cheap and may be useful later), but nothing reads them now.
+
+## 22. K-11 purchases go through the shared crew world
+
+Stage, stall and decor keys live in `Crew.S.kit` (`r2..r4`, `s_<shop>`, `d_<decor>`) instead of
+`Extras.S().restore`. `Restoration.pay()` calls `Crew.buyRestore(key, cost)`, which queues the same
+`kl_hoard_spend` op the hideout kit uses with `p_action = restore`. The server checks the price,
+deducts `kl_worlds.hoard` and merges `kit` with the new key. Solo play (no crew world) falls back
+to `spendHoardLocal`.
+
+Order rules now live on the server: `r3` needs `r2`, `r4` needs `r3`, stalls and displays need
+`r2`. Price list: r2 5000, r3 10000, r4 20000, s_ship 3500, s_tailor 3500, s_galley 3000,
+s_envoy 6000, d_pets 2500, d_gold 2000, d_bones 3000, d_jaw 2500, d_kraken 2500.
+
+Existing saves keep their buildings: the first `Restoration` read copies `Extras.restore` into the kit.
+
+**Apply `supabase/restore_spend.sql` in the Supabase SQL editor.** Until it runs, an in-world purchase
+fails on the server (BAD_ACTION) and the building does not persist. `schema.sql` already has it for
+fresh installs.

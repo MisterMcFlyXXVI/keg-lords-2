@@ -952,6 +952,28 @@
     return { ok: true, msg: it.name + ' BUILT' };
   }
 
+  /* K-11 restoration. Same path as the hideout kit: the spend is queued into the shared world, the
+     server owns the price list (kl_hoard_spend, p_action = 'restore') and returns the new world,
+     so the deducted hoard and the finished building come back from the server. */
+  function buyRestore(key, cost) {
+    key = String(key || ''); cost = cost | 0;
+    if (!key) return { ok: false, msg: 'NOTHING TO BUILD' };
+    S.kit = S.kit || {};
+    if (S.kit[key]) return { ok: false, msg: 'ALREADY BUILT' };
+    if ((S.hoard | 0) < cost) return { ok: false, msg: 'THE HOARD NEEDS ' + (cost - (S.hoard | 0)) + 'g MORE' };
+    if (inWorld()) {
+      queue({ op: 'spend', world: S.worldId, action: 'restore', arg: key, cost: cost, key: Cloud.uuid() });
+      S.kit[key] = true;
+      refreshHoard();
+    } else {
+      if (!spendHoardLocal(cost)) return { ok: false, msg: 'THE HOARD NEEDS ' + (cost - (S.hoard | 0)) + 'g MORE' };
+      S.kit[key] = true;
+    }
+    logLine('K-11 WORKS PAID FROM THE CREW HOARD: ' + key.toUpperCase() + ' (' + cost + 'g).');
+    save(); emit();
+    return { ok: true, msg: 'PAID ' + cost + 'g FROM THE CREW HOARD' };
+  }
+
   /* ------- logbook ------- */
   function logLine(text) {
     S.log.unshift({ t: now(), text: text });
@@ -1119,7 +1141,7 @@
     friends: function () { return S.friends; }, friendVoyages: friendVoyages,
     boardAsMate: boardAsMate, unboard: unboard, boarding: function () { return S.boarding; },
     offerMate: offerMate, assignedMate: assignedMate, applyTailwind: applyTailwind,
-    unlockNextTier: unlockNextTier, buyKit: buyKit,
+    unlockNextTier: unlockNextTier, buyKit: buyKit, buyRestore: buyRestore,
     log: function () { return S.log; }, logLine: logLine,
     friendById: friendById, fmtMs: fmtMs, timeLeft: function (v) { return Math.max(0, v.arrivalAt - now()); },
     onTick: function (fn) { listeners.push(fn); },

@@ -289,22 +289,43 @@
     { id: 'kraken', name: 'KRAKEN TROPHY CASE', short: 'KRAKEN CASE', cost: 2500, art: 'rest_kraken', desc: 'NEEDS A KRAKEN SLAIN.', boss: 'kraken' }
   ];
 
-  function S() {
-    var E = Extras.S();
-    E.restore = E.restore || { stage: 1, shops: {}, decor: {} };
-    var r = E.restore;
-    r.stage = r.stage || 1; r.shops = r.shops || {}; r.decor = r.decor || {};
-    return r;
+  /* K-11 state lives in the crew kit (Crew.S.kit), the same jsonb the shared world stores,
+     so a building bought on one device is there on every device and after a reload. */
+  var adopted = false;
+  function K() {
+    var C = window.Crew && Crew.S;
+    if (!C) return {};
+    C.kit = C.kit || {};
+    if (!adopted) {
+      adopted = true;
+      var r = (window.Extras && Extras.S().restore) || null;
+      if (r) {
+        var st = r.stage | 0;
+        if (st >= 2) C.kit.r2 = true; if (st >= 3) C.kit.r3 = true; if (st >= 4) C.kit.r4 = true;
+        for (var s in (r.shops || {})) if (r.shops[s]) C.kit['s_' + s] = true;
+        for (var d in (r.decor || {})) if (r.decor[d]) C.kit['d_' + d] = true;
+      }
+    }
+    return C.kit;
   }
-  function stage() { return Math.max(1, Math.min(4, S().stage)); }
-  function shopOwned(id) { return !!S().shops[id]; }
-  function decorOwned(id) { return !!S().decor[id]; }
+  function stage() { var k = K(); return k.r4 ? 4 : k.r3 ? 3 : k.r2 ? 2 : 1; }
+  function shopOwned(id) { return !!K()['s_' + id]; }
+  function decorOwned(id) { return !!K()['d_' + id]; }
   function toast(t, c) { if (window.Game && Game.toast) Game.toast(t, c || 'gold'); }
   function hoard() { return window.Crew && Crew.S ? (Crew.S.hoard | 0) : 0; }
-  function spend(n) {
-    var C = window.Crew && Crew.S; if (!C) return false;
-    if ((C.hoard | 0) < n) return false;
-    C.hoard = (C.hoard | 0) - n;
+  /* one payment path: Crew.buyRestore queues the spend into the shared world, the server checks
+     the price and deducts the hoard, and the kit key comes back on the next world read. */
+  function pay(key, cost) {
+    var C = window.Crew && Crew.S;
+    if (!C) return false;
+    if (Crew.buyRestore) {
+      var r = Crew.buyRestore(key, cost);
+      if (r && r.ok) return true;
+      toast((r && r.msg) || 'THE HOARD COULD NOT PAY', 'red');
+      return false;
+    }
+    if ((C.hoard | 0) < cost) return false;
+    C.hoard = (C.hoard | 0) - cost; K()[key] = true;
     if (Crew.save) Crew.save();
     return true;
   }
@@ -321,8 +342,7 @@
   function buyStage() {
     var n = stage() + 1; if (n > 4) return false;
     var def = STAGES[n - 1];
-    if (!spend(def.cost)) { toast('THE HOARD IS SHORT: ' + def.cost + ' G', 'red'); return false; }
-    S().stage = n; save();
+    if (!pay('r' + n, def.cost)) return false;
     toast('K-11 RESTORED: ' + def.name, 'gold');
     if (window.Chiptune) { try { Chiptune.sfx('chest'); } catch (e) { } }
     return true;
@@ -331,8 +351,8 @@
     var def = null; for (var i = 0; i < SHOPS.length; i++) if (SHOPS[i].id === id) def = SHOPS[i];
     if (!def || shopOwned(id)) return false;
     if (stage() < 2) { toast('RESTORE STAGE 2 FIRST', 'red'); return false; }
-    if (!spend(def.cost)) { toast('THE HOARD IS SHORT: ' + def.cost + ' G', 'red'); return false; }
-    S().shops[id] = 1; save(); toast('BUILT ON K-11: ' + def.name, 'gold');
+    if (!pay('s_' + id, def.cost)) return false;
+    toast('BUILT ON K-11: ' + def.name, 'gold');
     if (id === 'galley' && window.Crew && Crew.S && Crew.S.voyage) Crew.S.voyage.supplies = (Crew.S.voyage.supplies | 0) + 1;
     return true;
   }
@@ -340,8 +360,8 @@
     var def = null; for (var i = 0; i < DECOR.length; i++) if (DECOR[i].id === id) def = DECOR[i];
     if (!def || decorOwned(id)) return false;
     if (def.boss && !slain(def.boss)) { toast('SLAY THE ' + def.boss.toUpperCase() + ' FIRST', 'red'); return false; }
-    if (!spend(def.cost)) { toast('THE HOARD IS SHORT: ' + def.cost + ' G', 'red'); return false; }
-    S().decor[id] = 1; save(); toast('DISPLAYED: ' + def.name, 'gold');
+    if (!pay('d_' + id, def.cost)) return false;
+    toast('DISPLAYED: ' + def.name, 'gold');
     return true;
   }
 
@@ -721,7 +741,7 @@
     openRoom: openRoom,
     openScreen: function () { if (window.Game && Game.g) { Game.g.state = 'restore'; } },
     STAGES: STAGES, SHOPS: SHOPS, DECOR: DECOR,
-    S: S, stage: stage, shopOwned: shopOwned, decorOwned: decorOwned,
+    kit: K, stage: stage, shopOwned: shopOwned, decorOwned: decorOwned,
     buyStage: buyStage, buyShop: buyShop, buyDecor: buyDecor,
     voyBonus: voyBonus, hullBonus: hullBonus, hoardBonus: hoardBonus, goldLevel: goldLevel,
     goldCost: 2000, hoard: hoard, slain: slain,
