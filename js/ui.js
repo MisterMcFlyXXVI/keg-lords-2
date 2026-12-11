@@ -107,7 +107,7 @@
       else if (i >= 2 && i <= 3) px(jx + 1 + j, jy + i, 1, 1, KEG.parch);   /* eye sockets and nose cut clean */
     }
     /* bung hole and twisted hemp fuse */
-    var bx = 45, bt2 = CY - kegHalf(45);
+    var bx = 25, bt2 = CY - kegHalf(26);
     px(bx - 1, bt2 + 1, 4, 2, KEG.out); px(bx, bt2 + 1, 2, 1, '#000');
     var fuse = [[1, 0], [2, -1], [2, -2], [3, -3], [3, -4], [4, -5]];
     fuse.forEach(function (f, k) { px(bx + f[0], bt2 + f[1], 1, 1, KEG.hemp[k % 2]); px(bx + f[0] - 1, bt2 + f[1], 1, 1, KEG.hemp[(k + 1) % 2]); });
