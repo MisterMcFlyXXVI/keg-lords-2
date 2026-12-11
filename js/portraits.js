@@ -162,6 +162,57 @@
     d.r(8, 20, 1, 3, k[1]); d.r(23, 20, 1, 3, k[1]);
   });
 
+  /* ---- outpost keepers ---- */
+  BUST.hoarder = bake(function (d) {
+    var k = ['#6b4a32', '#9c7050', '#c99a72', '#e8c09a'];
+    d.r(2, 23, 28, 9, '#0b2f1a'); d.r(3, 23, 26, 8, '#14603a'); d.dith(3, 23, 26, 2, '#14603a', '#0b2f1a');
+    d.r(4, 23, 24, 3, '#1f8a52'); d.r(12, 26, 8, 6, '#f2c14e'); d.r(13, 27, 6, 4, '#a8761a');   /* coin pouch */
+    d.r(9, 26, 3, 3, '#ffe08a'); d.r(6, 29, 3, 3, '#e0a93a');
+    head(d, k); d.r(10, 4, 12, 4, '#14351f'); d.r(9, 2, 14, 3, '#0d2416'); d.dith(10, 5, 12, 2, '#1f5a34', '#14351f');  /* green hood */
+    eyes(d, '#ffd24a', '#7a4a00'); d.r(13, 20, 6, 1, '#5a2a1a'); d.r(15, 21, 1, 1, '#ffe08a');
+    d.r(21, 14, 2, 1, '#c9a227');
+  });
+  BUST.wright = bake(function (d) {
+    var k = ['#5a4030', '#8a6248', '#b98a68', '#dbaf8a'];
+    d.r(3, 24, 26, 8, '#2a1c12'); d.r(4, 24, 24, 7, '#4a3220'); d.dith(4, 24, 24, 2, '#4a3220', '#2a1c12');   /* leather apron */
+    d.r(11, 24, 10, 5, '#8a6a3a'); d.r(12, 25, 8, 3, '#6b5028');
+    d.r(22, 22, 3, 10, '#5b3a1a'); d.r(21, 20, 5, 4, '#8a8f96'); d.r(21, 20, 5, 1, '#c8ccd2');   /* hammer */
+    head(d, k); d.r(10, 6, 12, 2, '#a83a2a'); d.r(9, 7, 14, 1, '#7a2418');                    /* bandana */
+    eyes(d, '#2a2a2a', '#0a0a0a'); d.r(8, 15, 3, 2, '#3a2a22'); d.r(20, 16, 2, 1, '#3a2a22');   /* soot */
+    d.r(13, 19, 7, 2, '#4a2a1a'); for (var i = 0; i < 3; i++) d.r(14 + i * 2, 19, 1, 1, '#e8d5a7');
+  });
+  BUST.hunter = bake(function (d) {
+    var k = ['#7a4a2a', '#a86a42', '#cf8f60', '#eeb588'];
+    d.r(2, 23, 28, 9, '#16303a'); d.r(3, 23, 26, 8, '#22505c'); d.dith(3, 23, 26, 2, '#22505c', '#16303a');
+    d.r(2, 22, 28, 3, '#5a4a32'); for (var f = 0; f < 9; f++) d.r(3 + f * 3, 21, 2, 2, f & 1 ? '#8a7050' : '#c8b088');   /* fur collar */
+    head(d, k); d.r(9, 5, 14, 3, '#2a2018'); d.r(10, 4, 12, 1, '#3a3028');
+    eyes(d, '#3ab0c0', '#123a44');
+    d.r(9, 17, 14, 6, k[1]); d.r(9, 17, 14, 1, '#8a5a38'); d.r(12, 22, 8, 2, '#8a5a38'); d.r(13, 21, 6, 1, '#e8d5a7');   /* big beard */
+    d.r(22, 24, 8, 3, '#7aa8b8'); d.r(30, 25, 2, 2, '#8ac0d0');   /* fish on the rail */
+  });
+  BUST.seadog = bake(function (d) {
+    var k = ['#7a3a2a', '#a85a40', '#d08a64', '#f0b892'];
+    d.r(3, 24, 26, 8, '#1a1a26'); d.r(4, 24, 24, 7, '#2c2c3e'); d.dith(4, 24, 24, 2, '#2c2c3e', '#1a1a26');
+    d.r(4, 24, 24, 2, '#f2e6c8'); d.r(5, 26, 22, 1, '#c9bda4');
+    d.r(22, 25, 7, 7, '#8a5e28'); d.r(23, 26, 5, 5, '#c9a227'); d.r(24, 27, 3, 3, '#f2e6c8');   /* tankard */
+    head(d, k);
+    d.r(7, 6, 18, 3, '#141420'); d.r(9, 3, 14, 3, '#14203a'); d.r(3, 6, 6, 2, '#141420'); d.r(23, 6, 6, 2, '#141420');   /* tricorn */
+    d.r(14, 3, 4, 2, '#e8d5a7');
+    eyes(d, '#f2c14e', '#7a4a00'); d.r(7, 11, 5, 4, '#1a1a26'); d.r(7, 12, 5, 1, '#3a3a4a');   /* eyepatch */
+    d.r(8, 18, 16, 3, k[1]); d.r(8, 18, 16, 1, '#8a4a30'); d.r(10, 20, 4, 1, '#e8d5a7'); d.r(17, 20, 4, 1, '#e8d5a7');
+    d.r(13, 18, 6, 2, '#5a2a1a');
+  });
+  BUST.tavern = bake(function (d) {
+    var k = ['#8a5a3a', '#b87a52', '#dc9e74', '#f6c49c'];
+    d.r(3, 24, 26, 8, '#2a1a2a'); d.r(4, 24, 24, 7, '#4a2a3e'); d.dith(4, 24, 24, 2, '#4a2a3e', '#2a1a2a');
+    d.r(4, 24, 24, 2, '#e8d5a7'); d.r(5, 26, 22, 1, '#c9bda4');
+    d.r(21, 24, 9, 5, '#8a6a3a'); d.r(23, 25, 5, 3, '#f2e6c8');                                 /* towel */
+    head(d, k); d.r(12, 5, 8, 2, '#6b4a32'); d.r(13, 4, 6, 1, '#8a6248');                        /* balding */
+    eyes(d, '#5a8a4a', '#24401a');
+    d.r(8, 17, 16, 4, '#8a6248'); d.r(8, 17, 16, 1, '#6b4a32'); d.r(8, 20, 16, 1, '#6b4a32'); d.r(11, 21, 10, 2, '#5a2a1a');
+    d.r(6, 19, 2, 3, '#a87a52'); d.r(24, 19, 2, 3, '#a87a52');
+  });
+
   /* Lord Flameheart: a laughing skull of embers (two jaw frames for the laugh) */
   function flame(open) {
     return bake(function (d) {
@@ -193,6 +244,11 @@
   };
 
   INFO.vance = { bg: ['#0a1a2a', '#102438'], name: 'SENIOR FACTOR VANCE', sub: 'TRADE SYNDICATE' };
+  INFO.hoarder = { bg: ['#0d2418', '#14351f'], name: 'GOLD HOARDER', sub: 'HOARDERS GUILD' };
+  INFO.wright = { bg: ['#241410', '#33201a'], name: 'SHIPWRIGHT', sub: 'DOCKYARD' };
+  INFO.hunter = { bg: ['#0f2a30', '#17404a'], name: "HUNTER'S CALL", sub: 'ANGLERS GUILD' };
+  INFO.seadog = { bg: ['#141420', '#20203a'], name: 'SEA DOG KEEPER', sub: 'THE OLD ARENA, K-11' };
+  INFO.tavern = { bg: ['#2a1420', '#3e1f30'], name: 'TAVERN KEEPER', sub: 'OUTPOST' };
 
   /* frame + live details: navy outline, mahogany bevel, dithered bust backdrop */
   function drawBust(ctx, key, x, y, t, sc) {
@@ -284,7 +340,7 @@
   function hashStr(s) { var h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
   function bounties() {
     Extras.dailyRoll();
-    var S = Extras.S(), h = hashStr(S.daily.day), idx = [], out = [];
+    var S = Extras.S(), h = hashStr(S.daily.day + ':' + (S.daily.seed | 0)), idx = [], out = [];
     while (idx.length < 3) { h = (h * 1103515245 + 12345) >>> 0; var k = h % POOL.length; if (idx.indexOf(k) < 0) idx.push(k); }
     idx.forEach(function (k, i) { var p = POOL[k]; h = (h * 1103515245 + 12345) >>> 0; var n = p.n[0] + (h % (p.n[1] - p.n[0] + 1)); out.push({ i: i, p: p, n: n, got: Math.min(n, S.daily.prog[p.id] | 0), done: (S.daily.prog[p.id] | 0) >= n, claimed: !!S.daily.claimed[i] }); });
     return out;
@@ -326,6 +382,14 @@
     m.push({ label: 'REDEEM LETTER OF RECOMMENDATION (' + S.letters + ')', col: S.letters ? 'teal' : 'grey', fn: function () {
       if (!S.letters) { lrep(['NO LETTERS IN YOUR POCKET. CLEAR ALL THREE BOUNTIES OR FINISH A CARTOGRAPHER TRAIL.'], larinnaMenu); return; }
       lrep(['A LETTER GETS YOU A FULL GUILD LEVEL. PICK THE GUILD THAT WILL VOUCH FOR YOU.'], redeemMenu);
+    } });
+    var free = !S.daily.reroll;
+    m.push({ label: 'REROLL BOUNTIES (' + (free ? 'FREE TODAY' : '100G') + ')', col: free ? 'teal' : 'gold', fn: function () {
+      if (free) S.daily.reroll = 1;
+      else if (!Crew.spendPersonal(100)) { lrep(['ONE HUNDRED GOLD FOR A NEW SHEET, CAPTAIN. YOU ARE SHORT.'], larinnaMenu); return; }
+      S.daily.seed = (S.daily.seed | 0) + 1;
+      S.daily.prog = {}; S.daily.claimed = {}; S.daily.bonus = 0; Extras.save(); sfx('map');
+      lrep([free ? 'ONE FREE REROLL A DAY. HERE IS THE NEW SHEET.' : 'ONE HUNDRED GOLD WELL SPENT. NEW SHEET, SAME RULES.'], larinnaMenu);
     } });
     m.push({ label: 'LEAVE', fn: function () { return 'close'; } });
     return m;
@@ -384,6 +448,36 @@
     else if (id === 'merchant') talkVance();
     else talkLarinna();
   }
+
+  /* ------------------------------------------------------------ outpost keepers (portrait dialogue) */
+  function outpostLines(kind, it) {
+    var g = (window.Game && Game.g) || {}, S = Extras.S();
+    var rank = (window.UI && UI.rankName) ? UI.rankName(g.rep || 0) : 'SWAB';
+    var L;
+    if (kind === 'hoarder') {
+      L = ['GOLD, GOLD, GLORIOUS GOLD!', 'BRING ME CHESTS FROM THE ISLES AND I MAKE YOU RICH.'];
+      L.push((g.gold | 0) >= 3500 ? 'THAT PURSE SINGS, ' + rank + '. THE GOOD SHELF IS OPEN TO YOU.' : 'YOU ARE A ' + rank + ' WITH ' + (g.gold | 0) + ' GOLD. BOTH CAN GROW.');
+      if ((g.hullWear | 0) > 0) L.push('AND YOUR HULL IS SCARRED. THE WRIGHT FIXES THAT FOR 120.');
+    } else if (kind === 'wright') {
+      L = ['THE SEA BITES HARD OUT HERE. BUY A STRONGER HULL.', 'MY SAILS CATCH THE WIND LIKE A GULL.'];
+      L.push((g.hullWear | 0) > 0 ? 'YOUR PLANKING IS CHEWED (-' + g.hullWear + ' HULL). REPAIR IT BEFORE THE SEA FINDS THE HOLE.' : 'THE HULL IS SOUND. GO AND RUIN IT.');
+    } else if (kind === 'hunter') {
+      L = ['FRESH FISH AND OLD RUM, THAT IS WHAT WE SELL.', 'SAILORS DROP NOTES IN BOTTLES ALL OVER THE SEA.'];
+      L.push(S.contract ? 'AND THAT CARGO IN YOUR HOLD WILL NOT KEEP. PUT ASHORE AND SEE TO IT.' : 'TAKE A NOTE IN A BOTTLE. IT COSTS YOU NOTHING BUT A DIG.');
+    } else if (kind === 'seadog') {
+      L = ['THE OLD ARENA IS A HIDEOUT NOW. NO GAMES, JUST GROG.', 'THE GLORIOUS SEA DOG STILL POURS FOR ANY CAPTAIN.'];
+      L.push('YOU SAIL AS A ' + rank + '. THIS ISLAND HAS SEEN WORSE THAN YOU.');
+    } else {
+      var reg = (it && it.region) || 'shore';
+      L = reg === 'roar' ? ['MORROW\'S PEAK IS THE LAST WARM FIRE IN THE ROAR.', 'ASH FALLS LIKE SNOW AND THE LAVA NEVER SLEEPS.']
+        : reg === 'wilds' ? ['THE WILDS ARE GREEN AND FULL OF TEETH.', 'KRAKEN\'S FALL IS A GOOD PLACE TO LOSE A SHIP.']
+          : reg === 'shore' ? ['THE SHORES OF PLENTY ARE KIND TO NEW CREWS.', 'SANCTUARY OUTPOST HAS THE BEST GROG IN THE NORTH.']
+            : ['THE DROWNED RAT POURS THE BEST GROG IN THE ISLES.', 'THEY SAY DEVIL\'S RIDGE GLOWS AT NIGHT.'];
+      L.push((g.maps && g.maps.length) ? 'YOU CARRY ' + g.maps.length + ' MAP' + (g.maps.length > 1 ? 'S' : '') + '. DIG BEFORE THE RUM RUNS OUT.' : 'NO MAPS IN YOUR PACK. BUY ONE AND I POUR WHILE YOU DIG.');
+    }
+    return L;
+  }
+  function talkOutpost(kind, it) { say(kind, outpostLines(kind, it)); }
 
   /* ------------------------------------------------------------ Senior Factor Vance and the cargo contracts */
   function vanceMenu() {
@@ -491,7 +585,7 @@
   });
 
   window.Portraits = { figure: figure, SP: SP,
-    BUST: BUST, INFO: INFO, drawBust: drawBust, say: say, reply: reply, talkGuild: talkGuild, talkLarinna: talkLarinna, talkMerrick: talkMerrick, talkVance: talkVance,
+    BUST: BUST, INFO: INFO, drawBust: drawBust, say: say, reply: reply, talkGuild: talkGuild, talkLarinna: talkLarinna, talkMerrick: talkMerrick, talkVance: talkVance, talkOutpost: talkOutpost,
     talkRamsey: talkRamsey, talkFlame: talkFlame, bounties: bounties, actors: function () { return ACT; }
   };
 })();

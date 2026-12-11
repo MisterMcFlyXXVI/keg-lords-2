@@ -773,7 +773,7 @@
   function eachW(fn) { for (var i = 0; i < WM.length; i++) fn(WM[i]); }
   function firstW(name) { for (var i = 0; i < WM.length; i++) if (WM[i][name]) { var r = WM[i][name](); if (r) return r; } return null; }
   function todayKey() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
-  function dailyRoll() { if (S.daily.day !== todayKey()) { S.daily = { day: todayKey(), prog: {}, claimed: {} }; save(); } }
+  function dailyRoll() { if (S.daily.day !== todayKey()) { S.daily = { day: todayKey(), prog: {}, claimed: {}, bonus: 0, seed: 0, reroll: 0 }; save(); } }
   function stat(name, n) { dailyRoll(); S.daily.prog[name] = (S.daily.prog[name] | 0) + (n === undefined ? 1 : n); save(); }
   function exportSave() { var c = JSON.parse(JSON.stringify(S)); c.ev = {}; return c; }
   function importSave(d) {

@@ -720,6 +720,11 @@
   }
 
   function talkTo(it) {
+    if (window.Portraits && Portraits.talkOutpost) {
+      var kind = it.npc === 'shipwright' ? 'wright' : (it.npc || 'tavern');
+      Portraits.talkOutpost(kind, it);
+      return;
+    }
     if (it.npc === 'hoarder') {
       say('GOLD HOARDER', 'hoarder', ['GOLD, GOLD, GLORIOUS GOLD!', 'BRING ME CHESTS FROM THE ISLES AND I MAKE YOU RICH.', 'WITH ' + G.gold + ' GOLD IN YOUR POCKET, YOU ARE ' + (UI.rankFor(G.rep).rank.name) + '.']);
     } else if (it.npc === 'shipwright') {
