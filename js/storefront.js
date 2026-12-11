@@ -261,5 +261,5 @@
 
   /* ===== warm window glow overlay for taverns (drawn by town.js on top) ===== */
   PROP.townReady = { c: cv(1, 1), w: 1, h: 1, ax: 0, ay: 0 };
-  window.Storefront = { ramps: { WD: WD, ST: ST, RED: RED, TEAL: TEAL, PLUM: PLUM, GOLD: GOLD } };
+  window.Storefront = { ramps: { WD: WD, ST: ST, SAND: SAND, RED: RED, TEAL: TEAL, PLUM: PLUM, GOLD: GOLD, GRN: GRN, CREAM: CREAM }, h: { reg: reg, R: R, dith: dith, cv: cv, planks: planks, stones: stones, gable: gable, shedRoof: shedRoof, awning: awning, window2: window2, lantern: lantern, barrel: barrel, crate: crate, ground: ground, sack: sack, cutlass: cutlass } };
 })();

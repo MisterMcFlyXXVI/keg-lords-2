@@ -362,7 +362,7 @@
   /* ------------------------------------------------------------ town directory, actions, fast travel */
   var LABEL = { outfitter: 'EQUIPMENT OUTFITTER', weaponsmith: 'WEAPONSMITH', clothier: 'GENERAL CLOTHING', emporium: 'THE EMPORIUM', shipwright: 'THE SHIPWRIGHT', tavern: 'THE TAVERN', tent_treasure: 'TREASURE GUILD', tent_skull: 'SKULL ORDER', tent_trade: 'TRADE SYNDICATE', tent: 'GOLD HOARDER', grogbarrel: 'GROG BARREL' };
   var ORDER = ['shipwright', 'weaponsmith', 'outfitter', 'emporium', 'clothier', 'tavern', 'grogbarrel', 'tent', 'tent_treasure', 'tent_skull', 'tent_trade'];
-  function door(lm) { return lm.type === 'emporium' ? { x: lm.x + 44, y: lm.y + 4 } : lm.type === 'shipwright' ? { x: lm.x + 6, y: lm.y + 8 } : { x: lm.x, y: lm.y + 16 }; }
+  function door(lm) { return lm.type === 'emporium' ? { x: lm.x + 82, y: lm.y + 28 } : lm.type === 'shipwright' ? { x: lm.x + 6, y: lm.y + 8 } : { x: lm.x, y: lm.y + 16 }; }
   function townOf(g) {
     var best = null, bd = 520;
     (World.landmarks || []).forEach(function (lm) { if (lm.type !== 'shipwright' && lm.type !== 'tavern') return; var d = Math.hypot(lm.x - g.player.x, lm.y - g.player.y); if (d < bd) { bd = d; best = lm.island; } });

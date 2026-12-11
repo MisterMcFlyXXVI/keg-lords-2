@@ -179,6 +179,20 @@
     ctx.fillStyle = '#ffd166';
     for (var i = 0; i < 12; i++) { var px = x - 6 + ((i * 5) % (w + 12)), py = y - 5 + ((i * 3) % (h + 10)); if ((px + py + Math.floor(t * 4)) & 1) ctx.fillRect(px, py, 1, 1); }
   }
+  /* pixel smoke rings: solid dither-pixel rings that widen, drift and thin as they climb */
+  function smokeRings(ctx, cx, cy, t, seed) {
+    for (var i = 0; i < 4; i++) {
+      var f = ((t * 0.28 + i * 0.25 + (seed % 7) * 0.1) % 1), r = 2 + Math.round(f * 6), x = cx + Math.round(Math.sin(f * 4 + i) * 5 + f * 10), y = cy - Math.round(f * 40);
+      var col = f < 0.5 ? '#d8d8e0' : f < 0.8 ? '#a8a8b8' : '#7a7a8a', n = 8 + r;
+      for (var k = 0; k < n; k++) { if (f > 0.65 && (k & 1)) continue; var a = k / n * Math.PI * 2; ctx.fillStyle = k % 5 === 0 ? '#ffffff' : col; ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.62), 1 + (f < 0.4 ? 1 : 0), 1); }
+    }
+  }
+  function incense(ctx, x, y, t) {
+    for (var i = 0; i < 14; i++) {
+      var f = ((t * 0.35 + i / 14) % 1), px = x + Math.round(Math.sin(f * 9 + i) * (3 + f * 8)), py = y - Math.round(f * 46);
+      ctx.fillStyle = f < 0.4 ? '#d8b0ff' : f < 0.75 ? '#9a5ae0' : '#5a2a9a'; ctx.fillRect(px, py, f < 0.5 ? 2 : 1, f < 0.5 ? 2 : 1);
+    }
+  }
   Extras.world({
     actors: function (list, x0, y0, x1, y1) {
       if (!window.World || !World.islands) return;
@@ -201,11 +215,18 @@
           for (var f = 0; f < 6; f++) { ctx.fillStyle = f & 1 ? '#e8fbff' : '#9fd8e6'; ctx.fillRect(Math.round(tipX - 40 + f * 15 + Math.sin(t * 2 + f) * 2), Math.round(tipY + 12 + (f % 2) * 2 + bob), 5, 1); }
         } } });
       });
-      /* warm lit windows on every tavern when the sun is down */
-      if (night()) (World.landmarks || []).forEach(function (lm) {
-        if (lm.type !== 'tavern' && lm.type !== 'unicorn') return;
-        if (lm.x < x0 - 80 || lm.x > x1 + 80 || lm.y < y0 - 80 || lm.y > y1 + 120) return;
-        list.push({ type: 'field', x: lm.x, y: lm.y + 1, a: { draw: function (ctx, t) { glow(ctx, Math.round(lm.x - 27), Math.round(lm.y - 44), 8, 9, t); glow(ctx, Math.round(lm.x + 19), Math.round(lm.y - 44), 8, 9, t); } } });
+      /* tavern: windows blaze at night; a chimney puffs pixel smoke rings by day and night */
+      (World.landmarks || []).forEach(function (lm) {
+        if (lm.type !== 'tavern' || lm.x < x0 - 90 || lm.x > x1 + 90 || lm.y < y0 - 60 || lm.y > y1 + 200) return;
+        list.push({ type: 'field', x: lm.x, y: lm.y + 1, a: { draw: function (ctx, t) {
+          if (night()) { var gl = Art.PROP.op_tavern_glow; if (gl) ctx.drawImage(gl.c, Math.round(lm.x - gl.ax), Math.round(lm.y - gl.ay)); }
+          smokeRings(ctx, lm.x + 35, lm.y - 133, t, lm.x);
+        } } });
+      });
+      /* skull-order brazier: swirling violet incense */
+      (World.landmarks || []).forEach(function (lm) {
+        if (lm.type !== 'tent_skull' || lm.x < x0 - 90 || lm.x > x1 + 90 || lm.y < y0 - 60 || lm.y > y1 + 200) return;
+        list.push({ type: 'field', x: lm.x, y: lm.y + 1, a: { draw: function (ctx, t) { incense(ctx, lm.x - 33, lm.y - 28, t); } } });
       });
     }
   });

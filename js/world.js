@@ -1073,8 +1073,8 @@
     painting: { art: 'painting', solid: 0 }, serpent_painting: { art: 'serpent_painting', solid: 0 },
     campfire: { art: 'campfire', solid: 0 }, cloth: { art: 'cloth', solid: 0 },
     shrine: { art: 'shrine', solid: 12 }, waterfall: { art: 'waterfall', solid: 0 },
-    tavern: { art: 'tavern', solid: 0 }, unicorn: { art: 'unicorn', solid: 0 },
-    shipwright: { art: 'dockyard', solid: 0 }, weaponsmith: { art: 'weaponsmith', art2: 'weaponsmith2', solid: 0 }, outfitter: { art: 'outfitter', solid: 0 }, emporium: { art: 'emporium', solid: 0 }, clothier: { art: 'clothier', solid: 0 }, tent_treasure: { art: 'tent_treasure', solid: 0 }, tent_skull: { art: 'tent_skull', solid: 0 }, tent_trade: { art: 'tent_trade', solid: 0 }, grogbarrel: { art: 'grogbarrel', solid: 0 }, tent: { art: 'tent', solid: 0 },
+    tavern: { art: 'op_tavern', solid: 0 }, unicorn: { art: 'unicorn', solid: 0 },
+    shipwright: { art: 'op_yard', solid: 0 }, weaponsmith: { art: 'op_forge', art2: 'op_forge2', solid: 0 }, outfitter: { art: 'op_outfit', solid: 0 }, emporium: { art: 'op_emporium', solid: 0 }, clothier: { art: 'op_tailor', solid: 0 }, tent_treasure: { art: 'op_tent_treasure', solid: 0 }, tent_skull: { art: 'op_tent_skull', solid: 0 }, tent_trade: { art: 'op_tent_trade', solid: 0 }, grogbarrel: { art: 'op_grog', solid: 0 }, tent: { art: 'tent', solid: 0 },
     icespike: { art: 'icespike', solid: 7 }, snowpine: { art: 'snowpine', solid: 6 }, snowmound: { art: 'snowmound', solid: 0 }, icechunk: { art: 'icechunk', solid: 7 }, icewreck: { art: 'icewreck', solid: 20 }, glaciarch: { art: 'glaciarch', solid: 0 },
     hut: { art: 'hut', solid: 0 }, keep: { art: 'keep', solid: 0 }, cannon: { art: 'cannon', solid: 0 }
   };

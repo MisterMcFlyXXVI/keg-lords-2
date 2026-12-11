@@ -309,3 +309,10 @@ Not done: tavern exterior warm-window glow at night, interior bar counter, moore
 - `js/catalog.js`: 14 new hulls (12 classic sets, Vault-13 Pioneer, Angel's Share), emblems (`Px.EMB` / `Art.EMB`), figureheads (`Art.FIG`), lanterns, gun/capstan/wheel finishes, gear skins, coats/hat, pet outfits, ship sets (`Town.SETS`, with `klass`), plus the moored sloop at outpost piers and tavern window glow at night. `town.js build()` reads `window.Catalog` (`X`) for extra list entries and calls `X.extend`.
 - `kl_hoard_spend` prices: stage 2500, range (War Table) 4000, kitchen (Galley Hearth) 5000, lanterns (Armory & Trophy Vault) 7500. Applied to the live DB (migration `hoard_kit_prices_v2`), `supabase/schema.sql` and `Crew.KIT`.
 - SW cache `keg-lords-v20`.
+
+## 11. Outpost architecture pass (in progress, merged as-is)
+
+- `js/outpost.js` (new, loads after `storefront.js`, uses `Storefront.h` helpers) registers `op_*` props: `op_tavern` (+ `op_tavern_glow` night-window overlay), `op_grog`, `op_yard` (shipwright), `op_forge`/`op_forge2` (weaponsmith, 2 frames), `op_outfit`, `op_emporium` (loft with exterior stair; floor sits 50px above its anchor so it rests on the outfitter canopy), `op_tailor`, `op_tent_treasure`, `op_tent_skull`, `op_tent_trade`. `world.js PROP_DEFS` points the landmark types at them. `town.js door()` for the emporium moved to the stair foot (`+82,+28`).
+- `catalog.js` actors draw tavern chimney smoke rings, night window glow, and violet incense at the skull hut.
+- Checked in a browser at Plunder Outpost, no console errors. Known gaps: `layoutTown` spacing in `world.js` still uses the old, smaller footprints so the bigger buildings crowd each other (the Skull Order hut sits in front of the tavern; the loft and outfitter stack as intended). Raise the `put(...)` radii and `okAt` spacing next. Night glow, snow variants of the new props, the other outposts and the shop-door prompts were not re-checked.
+- Rigging fix: shrouds anchor to the sampled bulwark edge, mast has a deck boot, fore sails sit on the centreline; the galleon's mizzen is behind the camera so it isn't drawn.
