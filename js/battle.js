@@ -590,7 +590,7 @@
     var hull = boss.sloopHp || 0, maxHull = boss.maxSloopHp || 100;
     var hf = Math.max(0, Math.min(1, hull / maxHull));
     Art.panel(ctx, 6, 40, 156, 30, 'dark');
-    Art.text(ctx, 'SLOOP HULL', 12, 45, { color: 'teal', shadow: 'dark' });
+    Art.text(ctx, ((specNow().klass || 'sloop') + ' HULL').toUpperCase(), 12, 45, { color: 'teal', shadow: 'dark' });
     Art.text(ctx, Math.max(0, Math.ceil(hull)) + '/' + maxHull, 156, 45, { color: hf < 0.35 ? 'red' : 'white', align: 'right', shadow: 'dark' });
     ctx.fillStyle = '#2b1a12';
     ctx.fillRect(12, 57, 144, 8);
@@ -687,7 +687,9 @@
       Px.crests(ctx, B.t, cam, 1);
       drawMonsters(ctx, cam);
       Px.deck(ctx, B.t, cam, liveryNow(), specNow(), { noBarrels: false });
-      Px.sail(ctx, B.t, liveryNow(), specNow(), cam);
+      /* mast, shrouds and crow's nest, then the main sail dropped below the SOS panels */
+      if (window.Rigging) Rigging.masts(ctx, B.t, { cam: cam, livery: liveryNow(), spec: specNow() });
+      Px.sail(ctx, B.t, liveryNow(), specNow(), cam, { y: 54 });
       Px.helm(ctx, B.t, { cam: cam, cosmetics: myCos(), captain: true, mate: null });
       drawTentacles(ctx, cam);
       if (B.phase === 'fight' || B.phase === 'intro') drawStationGear(ctx, cam);

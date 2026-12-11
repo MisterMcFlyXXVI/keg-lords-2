@@ -245,7 +245,7 @@
     var real = Cosmetics.shipSpec(), cos = Cosmetics.cos(), spec = {};
     for (var k in real) spec[k] = real[k];
     var liv = cos.ship.livery;
-    if (ov.set) { var s = ov.set; liv = s.hull; spec.emblem = s.emblem; spec.figurehead = s.figurehead; spec.lantern = s.lantern; spec.cannon = s.cannon; spec.capstan = s.capstan; spec.wheel = s.wheel; }
+    if (ov.set) { var s = ov.set; liv = s.hull; spec.emblem = s.emblem; spec.figurehead = s.figurehead; spec.lantern = s.lantern; spec.cannon = s.cannon; spec.capstan = s.capstan; spec.wheel = s.wheel; spec.klass = s.klass || 'sloop'; }
     if (ov.hull !== undefined) liv = ov.hull;
     ['emblem', 'figurehead', 'lantern', 'cannon', 'capstan', 'wheel'].forEach(function (p) { if (ov[p]) spec[p] = ov[p]; });
     var key = liv + JSON.stringify(spec);

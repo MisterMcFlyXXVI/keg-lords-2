@@ -1867,10 +1867,13 @@
       for (var f = 0; f < 3; f++) {
         var big = cv(SW * S, SW * S);
         var g = gc(big);
+        /* hull length by class: sloop, brigantine, galleon */
+        var KL = spec.klass || 'sloop';
+        var KX = KL === 'galleon' ? 1.16 : KL === 'brigantine' ? 1.08 : 1;
         g.save();
         g.translate(big.width / 2, big.height / 2);
         g.rotate(a * Math.PI / 8);
-        g.scale(S, S);
+        g.scale(S * KX, S);
 
         function poly(pts, col) {
           g.fillStyle = col;
@@ -1928,14 +1931,27 @@
         g.beginPath(); g.moveTo(44, 0); g.lineTo(62, 0); g.stroke();
         g.strokeStyle = L.trim; g.lineWidth = 1;
         g.beginPath(); g.moveTo(48, 0); g.lineTo(58, 0); g.stroke();
-        /* cannons */
+        /* cannons: a barrel in each gunport, muzzle ring pointing out over the water,
+           carriage on the deck behind the port. More ports on the bigger hulls. */
         var CN = SHIPPARTS.cannon[spec.cannon] || SHIPPARTS.cannon.iron;
-        g.fillStyle = CN[0];
-        g.fillRect(-8, -12, 6, 3); g.fillRect(8, -12, 6, 3);
-        g.fillRect(-8, 9, 6, 3); g.fillRect(8, 9, 6, 3);
-        g.fillStyle = CN[1];
-        g.fillRect(11, -11.5, 2, 2); g.fillRect(-5, -11.5, 2, 2);
-        g.fillRect(11, 9.5, 2, 2); g.fillRect(-5, 9.5, 2, 2);
+        /* two ports a side, set in the gaps between the sails so the barrels read */
+        var GUNX = KL === 'galleon' ? [-13, 13] : KL === 'brigantine' ? [-26, 0] : [-20, 20];
+        for (var gi = 0; gi < GUNX.length; gi++) {
+          for (var gs = -1; gs <= 1; gs += 2) {
+            var gx = GUNX[gi], gy = gs * 10;
+            /* gunport notch cut into the gunwale */
+            g.fillStyle = '#1e1209'; g.fillRect(gx - 2, gs < 0 ? gy - 3 : gy, 5, 3);
+            /* carriage on the deck behind the port */
+            g.fillStyle = '#5c3a21'; g.fillRect(gx - 3, gs < 0 ? gy + 1 : gy - 3, 6, 2);
+            /* barrel, pointing out over the water: light metal over a dark underside */
+            var by = gs < 0 ? gy - 9 : gy, my = gs < 0 ? gy - 11 : gy + 9;
+            g.fillStyle = CN[1]; g.fillRect(gx - 1, by, 4, 9);
+            g.fillStyle = CN[0]; g.fillRect(gx - 1, gs < 0 ? gy - 3 : gy, 4, 3);
+            /* muzzle ring and bore */
+            g.fillStyle = CN[0]; g.fillRect(gx - 2, my, 6, 2);
+            g.fillStyle = '#14100c'; g.fillRect(gx - 1, gs < 0 ? my : my + 1, 4, 1);
+          }
+        }
         /* capstan, hatch, barrels */
         var CP = SHIPPARTS.capstan[spec.capstan] || SHIPPARTS.capstan.oak;
         g.fillStyle = CP[0]; g.fillRect(-33, -3, 6, 6);
@@ -1957,75 +1973,89 @@
         g.fillStyle = L.sail; g.fillRect(-49, -8, 5, 3);
 
         /* mast base */
-        g.fillStyle = '#4a2c17'; g.fillRect(-2, -3, 5, 6);
-
-        /* sail */
+        /* masts and canvas: one for a sloop, two for a brigantine, three for a galleon */
+        var MASTS = KL === 'galleon'
+          ? [[-30, 11, 26], [-4, 13, 34], [22, 10, 24]]
+          : KL === 'brigantine'
+            ? [[-14, 14, 32], [16, 11, 26]]
+            : [[-1, 21, 42]];
+        var MAIN = KL === 'galleon' ? 1 : 0;
+        for (var mi = 0; mi < MASTS.length; mi++) {
+          var mx = MASTS[mi][0], chord = MASTS[mi][1], half = MASTS[mi][2];
+          var isMain = mi === MAIN;
+          /* mast base */
+          g.fillStyle = '#4a2c17'; g.fillRect(mx - 2, -3, 5, 6);
         if (f === 0) {
           /* furled canvas rolled along the yard */
+          var fl = Math.round(half * 0.6) + 1;
           g.fillStyle = '#4a2c17';
-          g.beginPath(); g.ellipse(-1, 0, 3.6, 25, 0, 0, Math.PI * 2); g.fill();
+          g.beginPath(); g.ellipse(mx - 1, 0, 3.6, fl, 0, 0, Math.PI * 2); g.fill();
           g.fillStyle = '#c9b99a';
-          g.beginPath(); g.ellipse(-2, 0, 2.6, 23, 0, 0, Math.PI * 2); g.fill();
+          g.beginPath(); g.ellipse(mx - 2, 0, 2.6, fl - 2, 0, 0, Math.PI * 2); g.fill();
           g.fillStyle = '#8f7d5e';
-          g.beginPath(); g.ellipse(-4, 0, 1.4, 22, 0, 0, Math.PI * 2); g.fill();
+          g.beginPath(); g.ellipse(mx - 4, 0, 1.4, fl - 3, 0, 0, Math.PI * 2); g.fill();
           g.fillStyle = '#7a4a26';
-          for (var yy0 = -18; yy0 <= 18; yy0 += 9) g.fillRect(-6, yy0, 6, 1.4);
-          g.fillStyle = L.trim; g.fillRect(-8, -26, 1.6, 52);
-          g.fillStyle = '#5c3a21'; g.fillRect(-5, -2, 8, 4);
+          for (var yy0 = -fl + 7; yy0 <= fl - 7; yy0 += 9) g.fillRect(mx - 6, yy0, 6, 1.4);
+          g.fillStyle = L.trim; g.fillRect(mx - 8, -fl - 1, 1.6, fl * 2 + 2);
+          g.fillStyle = '#5c3a21'; g.fillRect(mx - 5, -2, 8, 4);
         } else {
           var bill = f === 2 ? 5 : 2;
-          var top = -21, bot = 21;
-          function sailShape(x0, x1, color) {
+          var top = -half, bot = half;
+          var sx0 = mx - 6, sx1 = mx - 6 + chord + bill;
+          function sailShape(a0, a1, color) {
             g.fillStyle = color;
-            var radius = 6;
+            var radius = Math.max(4, Math.round(chord * 0.3));
             for (var yy = top; yy <= bot; yy++) {
               var ins = 0;
               if (yy < top + radius) ins = Math.round((radius - (yy - top)) * 0.8);
               else if (yy > bot - radius) ins = Math.round((radius - (bot - yy)) * 0.8);
-              var lx = x0 + ins, rx = x1 - ins;
+              var lx = a0 + ins, rx = a1 - ins;
               if (rx > lx) g.fillRect(lx, yy, rx - lx, 1);
             }
           }
           /* sail shadow on the deck */
           g.fillStyle = 'rgba(0,0,0,.16)';
-          g.beginPath(); g.ellipse(4, 3, 15, 27, 0, 0, Math.PI * 2); g.fill();
+          g.beginPath(); g.ellipse(mx + 5, 3, Math.round(chord * 0.7), Math.round(half * 0.64), 0, 0, Math.PI * 2); g.fill();
           /* canvas */
-          sailShape(-7, 14 + bill, L.shade);
-          sailShape(-6, 12 + bill, L.sail);
+          sailShape(sx0, sx1, L.shade);
+          sailShape(sx0 + 1, sx1 - 2, L.sail);
           /* seams + reef band */
           g.fillStyle = 'rgba(60,40,20,.32)';
-          for (var sx = 0; sx <= 2; sx++) {
-            g.fillRect(-1 + sx * 5, top + 4, 1, (bot - top) - 8);
+          var seam = Math.max(3, Math.round(chord / 4));
+          for (var sx = 0; sx < chord - 3; sx += seam) {
+            g.fillRect(sx0 + 6 + sx, top + 4, 1, (bot - top) - 8);
           }
           g.fillStyle = 'rgba(0,0,0,.25)';
-          g.fillRect(-6, top + 1, 19 + bill, 1.6);
+          g.fillRect(sx0 + 1, top + 1, chord + bill - 2, 1.6);
           g.fillStyle = 'rgba(0,0,0,.15)';
-          g.fillRect(-5, top + 9, 17 + bill, 1.5);
-          g.fillRect(-5, bot - 10, 17 + bill, 1.5);
+          g.fillRect(sx0 + 2, top + 9, chord + bill - 4, 1.5);
+          g.fillRect(sx0 + 2, bot - 10, chord + bill - 4, 1.5);
           g.fillStyle = 'rgba(255,255,255,.22)';
-          g.fillRect(-5, top + 5, 3, (bot - top) - 10);
+          g.fillRect(sx0 + 2, top + 5, 3, (bot - top) - 10);
           /* bolt rope around the leech */
           g.strokeStyle = 'rgba(0,0,0,.30)'; g.lineWidth = 1.2;
           g.beginPath();
-          g.moveTo(12 + bill, top + 6); g.lineTo(12 + bill, bot - 6); g.stroke();
+          g.moveTo(sx1 - 2, top + 6); g.lineTo(sx1 - 2, bot - 6); g.stroke();
           /* brace ropes */
           g.strokeStyle = '#d9cbb0'; g.lineWidth = 0.8;
-          g.beginPath(); g.moveTo(15 + bill, -19); g.lineTo(28, -11); g.stroke();
-          g.beginPath(); g.moveTo(15 + bill, 19); g.lineTo(28, 11); g.stroke();
+          g.beginPath(); g.moveTo(sx1, top + 2); g.lineTo(sx1 + 12, top + 10); g.stroke();
+          g.beginPath(); g.moveTo(sx1, bot - 2); g.lineTo(sx1 + 12, bot - 10); g.stroke();
           /* yard, mast, caps */
           g.strokeStyle = '#4a2c17'; g.lineWidth = 2.6;
-          g.beginPath(); g.moveTo(-13, -31); g.lineTo(-13, 31); g.stroke();
-          g.fillStyle = '#5c3a21'; g.fillRect(-5, -3, 8, 6);
-          g.fillStyle = L.trim; g.fillRect(-16, -33, 4, 5); g.fillRect(-16, 28, 4, 5);
+          g.beginPath(); g.moveTo(mx - 12, top - 8); g.lineTo(mx - 12, bot + 8); g.stroke();
+          g.fillStyle = '#5c3a21'; g.fillRect(mx - 5, -3, 8, 6);
+          g.fillStyle = L.trim; g.fillRect(mx - 15, top - 12, 4, 5); g.fillRect(mx - 15, bot + 7, 4, 5);
           g.fillStyle = '#3d2412';
-          g.fillRect(-15, -16, 3, 2); g.fillRect(-15, 0, 3, 2); g.fillRect(-15, 14, 3, 2);
-          /* pennant */
-          g.fillStyle = L.edge; g.fillRect(-12, -37, 12, 4);
-          g.fillStyle = L.sail; g.fillRect(-12, -36, 9, 2);
-          /* sail emblem, stitched cloth */
+          g.fillRect(mx - 14, top + 5, 3, 2); g.fillRect(mx - 14, -1, 3, 2); g.fillRect(mx - 14, bot - 7, 3, 2);
+          if (isMain) {
+            /* pennant on the main masthead */
+            g.fillStyle = L.edge; g.fillRect(mx - 11, top - 16, 12, 4);
+            g.fillStyle = L.sail; g.fillRect(mx - 11, top - 15, 9, 2);
+          }
+          /* sail emblem, stitched cloth, on the main sail only */
           var em = spec.emblem || 'none';
-          if (em !== 'none') {
-            var ex = 1, ey = -3;
+          if (isMain && em !== 'none') {
+            var ex = mx + 2, ey = -3;
             if (em === 'skull') {
               g.fillStyle = '#fdf6e3'; g.fillRect(ex - 3, ey - 3, 7, 5);
               g.fillRect(ex - 2, ey + 2, 5, 2);
@@ -2052,6 +2082,7 @@
             g.fillStyle = 'rgba(0,0,0,.20)';
             g.fillRect(ex - 6, ey + 6, 13, 1);
           }
+        }
         }
 
         /* figurehead on the bow */

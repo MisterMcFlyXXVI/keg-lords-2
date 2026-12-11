@@ -1319,8 +1319,9 @@
       B.sailCache = img; B.sailKey = sailKey(livery, spec);
     }
     var bob = Math.round(Math.sin(t * 1.3) * 2);
-    if (window.Rigging) Rigging.drawSailImg(ctx, img, Math.round(-32 + (cam || 0) * 0.7), bob - 4, { livery: livery });
-    else ctx.drawImage(img, Math.round(-32 + (cam || 0) * 0.7), bob - 4);
+    var sy = (o && o.y != null) ? o.y : -4;
+    if (window.Rigging) Rigging.drawSailImg(ctx, img, Math.round(-32 + (cam || 0) * 0.7), bob + sy, { livery: livery });
+    else ctx.drawImage(img, Math.round(-32 + (cam || 0) * 0.7), bob + sy);
   }
   function sailKey(l, s) {
     return (l ? l.sail + l.shade + l.trim : '') + '|' + (s ? s.emblem || '' : '') + '|' + (l ? l.hem || '' : '');
