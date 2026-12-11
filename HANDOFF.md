@@ -413,3 +413,16 @@ six decor tracks, all paid from the Crew Hoard and drawn on the island:
 (save), the hearth, the long table and the museum door (opens the gallery page). `[B] LEAVE`
 returns to the island. Entered from K-11 by `[A] ENTER THE GRAND TAVERN` once stage 4 is built.
 Gold piles and the Kraken case stand on the floor and are drawn after the floor so they are visible.
+
+## 20. Walkable museum wing
+
+`Restoration.openMuseumRoom()` opens `G.state = 'museumroom'`: stone gallery with four glass cases
+(treasure tiers + ashen + cursed, bestiary skull/fin/tentacle, angler species count, field pages),
+brass plaques, a velvet rope and the captain walking with `Game.held()`.
+
+Real save keys drive the cases (no fake counters):
+- `Extras.S().bestiary` — now written by `Extras.onMonsterSlain(type)` for every slain boss.
+- `Extras.S().treasure` — `t1..t3`, `ashen`, `curse`, written in `game.js sellChest()`.
+- `Extras.S().dex` — the fishing species journal.
+- `Extras.S().field.found` — castaway field pages.
+The ledger gallery page reads the same four counters. `[B] LEAVE` returns to the tavern.

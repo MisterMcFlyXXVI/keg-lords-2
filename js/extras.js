@@ -317,6 +317,7 @@
   }
   function reloadMul() { return M.naval ? M.naval.reload : 1; }
   function onMonsterSlain(type) {
+    if (type) { S.bestiary = S.bestiary || {}; S.bestiary[type] = (S.bestiary[type] | 0) + 1; save(); }
     if (type !== 'megalodon' && type !== 'kraken') return;
     var id = type === 'kraken' ? 'steakK' : 'steakM';
     addItem({ kind: 'steak', id: id, val: type === 'kraken' ? 220 : 140, cook: 0 });

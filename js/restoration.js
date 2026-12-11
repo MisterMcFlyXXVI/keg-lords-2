@@ -375,19 +375,27 @@
   }
 
   /* ---- museum entries: one pedestal per discovery ---- */
+  /* --- what the crew has actually found: real save keys, no guesses --- */
+  function dexCount() { var S = Extras.S(); return S.dex ? Object.keys(S.dex).length : 0; }
+  function pageCount() { var S = Extras.S(); return S.field && S.field.found ? Object.keys(S.field.found).length : 0; }
+  function beastCount() { var S = Extras.S(), n = 0; if (S.bestiary) for (var k in S.bestiary) if (S.bestiary[k]) n++; return n; }
+  function treasureKinds() {
+    var T = Extras.S().treasure || {}, n = 0;
+    ['t1', 't2', 't3', 'ashen', 'curse'].forEach(function (k) { if (T[k]) n++; });
+    return n;
+  }
   function museumEntries() {
     var E = Extras.S(), out = [];
-    var jn = (E.field && E.field.found && E.field.found.length) || (E.stats && E.stats.journal) || (E.journal | 0) || 0;
-    out.push({ t: 'FIELD JOURNAL', n: Math.min(25, jn), max: 25, lore: 'THE CASTAWAY NOTES OF K-11, ONE PAGE AT A TIME.' });
+    out.push({ t: 'TREASURE TYPES', n: treasureKinds(), max: 5, lore: 'TIER ONE TO THREE, ASHEN AND CURSED, EACH IN ITS OWN CASE.' });
+    out.push({ t: 'BESTIARY', n: beastCount(), max: 4, lore: 'SKELETON, CAPTAIN, MEGALODON AND KRAKEN, MOUNTED AND NAMED.' });
+    out.push({ t: "ANGLER'S JOURNAL", n: dexCount(), max: 16, lore: 'EVERY SPECIES YOU HAVE LANDED, PRESSED AND LABELLED.' });
+    out.push({ t: 'FIELD JOURNAL PAGES', n: pageCount(), max: 25, lore: 'CASTAWAY NOTES FROM THE CASTAWAY CAMPS OF THE ISLES.' });
+    out.push({ t: 'CURIOS', n: treasureKinds() + beastCount() + pageCount(), max: 99, lore: 'ODDS AND ENDS THE CREW COULD NOT THROW AWAY.' });
     var sets = 0;
     if (window.Town && Town.SETS && E.town && E.town.owned) {
       for (var s = 0; s < Town.SETS.length; s++) if (E.town.owned[Town.SETS[s].id]) sets++;
     }
-    out.push({ t: 'SHIPS IN BOTTLES', n: sets, max: window.Town && Town.SETS ? Town.SETS.length : 12, lore: 'EVERY HULL SET YOU OWN, BOTTLED AND LABELLED.' });
-    out.push({ t: 'CURSED CHESTS', n: (E.stats && E.stats.chest) || 0, max: 99, lore: 'REPLICAS OF THE CHESTS THAT FOUGHT BACK.' });
-    var trail = (E.trails && E.trails.length) || (E.stats && E.stats.clue) || 0;
-    out.push({ t: "CARTOGRAPHER'S RELICS", n: trail, max: 8, lore: 'TRAIL CLUES AND BENT COMPASSES.' });
-    out.push({ t: 'BESTIARY', n: slain('megalodon') + slain('kraken') + slain('skelly_sloop'), max: 3, lore: 'THE THINGS THAT TRIED TO SINK YOU.' });
+    out.push({ t: 'SHIPS IN BOTTLES', n: sets, max: window.Town && Town.SETS ? Town.SETS.length : 12, lore: 'EVERY HULL SET YOU OWN, BOTTLED.' });
     return out;
   }
 
@@ -652,7 +660,7 @@
     return false;
   }
   function openRoom() { if (window.Game && Game.g) { Game.g.state = 'tavernroom'; RM.x = 240; RM.y = 268; } }
-  function openMuseum() { page = 'museum'; if (window.Game && Game.g) Game.g.state = 'restore'; }
+  function openMuseum() { if (window.Game && Game.g) { Game.g.state = 'museumroom'; MS.x = 240; MS.y = 272; } }
   function roomInteract(what) {
     if (what === 'bar') { toast('THE KEEPER POURS. YOU REST AND THE VOYAGE IS SAVED.', 'gold'); if (window.Game && Game.save) Game.save(); return; }
     if (what === 'hearth') { toast('THE FIRE IS WARM AND THE JARS ARE FULL.', 'teal'); return; }
@@ -799,8 +807,137 @@
     return hot;
   }
 
+  /* ================================================================ WALKABLE MUSEUM WING */
+  var MS = { x: 240, y: 272, dir: 'up', frame: 0, t: 0 };
+  var CASES = [
+    { id: 'treasure', x: 26, title: 'TREASURE', lore: 'CHESTS OF EVERY TIER, ASHEN AND CURSED. THE HOARD THAT BUILT THIS ROOM.' },
+    { id: 'beast', x: 136, title: 'BESTIARY', lore: 'SKELETON, CAPTAIN, MEGALODON, KRAKEN. NONE OF THEM SAILED AGAIN.' },
+    { id: 'fish', x: 246, title: "ANGLER'S JOURNAL", lore: 'EVERY SPECIES THE CREW LANDED, PRESSED ON A CARD AND NAMED.' },
+    { id: 'page', x: 356, title: 'FIELD PAGES', lore: 'CASTAWAY NOTES, INK RUNNING, THE X STILL CLEAR.' }
+  ];
+  function museumCount(id) {
+    if (id === 'treasure') return treasureKinds();
+    if (id === 'beast') return Math.min(4, beastCount());
+    if (id === 'fish') return dexCount();
+    return pageCount();
+  }
+  function drawMuseumRoom(ctx, g) {
+    var hot = [], t = g && g.time || 0;
+    stepMuseum(1 / 60);
+    ctx.fillStyle = '#0b0d12'; ctx.fillRect(0, 0, 480, 320);
+    /* stone wall */
+    ctx.fillStyle = '#2e323c'; ctx.fillRect(16, 26, 448, 110);
+    for (var wy = 0; wy < 7; wy++) for (var wx = 0; wx < 22; wx++) {
+      ctx.fillStyle = (wx + wy) & 1 ? '#353a45' : '#2e323c';
+      ctx.fillRect(16 + wx * 21 + ((wy & 1) ? 10 : 0), 26 + wy * 15, 21, 15);
+      ctx.fillStyle = '#22262e';
+      ctx.fillRect(16 + wx * 21 + ((wy & 1) ? 10 : 0), 40 + wy * 15, 21, 1);
+    }
+    ctx.fillStyle = '#14100c'; ctx.fillRect(16, 26, 448, 4); ctx.fillRect(16, 132, 448, 6);
+    /* floor first, so the cases stand on it and their plaques stay visible */
+    ctx.fillStyle = '#3a342c'; ctx.fillRect(16, 138, 448, 168);
+    for (var fy = 0; fy < 12; fy++) for (var fx2 = 0; fx2 < 15; fx2++) {
+      ctx.fillStyle = (fx2 + fy) & 1 ? '#443e34' : '#3a342c';
+      ctx.fillRect(16 + fx2 * 30, 138 + fy * 14, 30, 14);
+      ctx.fillStyle = '#2a251e'; ctx.fillRect(16 + fx2 * 30, 151 + fy * 14, 30, 1);
+    }
+    ctx.fillStyle = '#241811'; ctx.fillRect(16, 138, 448, 2);
+    /* the four cases */
+    for (var i = 0; i < CASES.length; i++) {
+      var c = CASES[i], n = museumCount(c.id), lit = n > 0;
+      ctx.fillStyle = '#3a2a1a'; ctx.fillRect(c.x, 96, 96, 84);          /* case body */
+      ctx.fillStyle = '#241811'; ctx.fillRect(c.x, 96, 96, 3);
+      ctx.fillStyle = lit ? '#1d3448' : '#1a1d24'; ctx.fillRect(c.x + 6, 104, 84, 62);   /* glass */
+      ctx.fillStyle = lit ? '#3d6f8a' : '#2a2f38'; ctx.fillRect(c.x + 6, 104, 84, 2);
+      ctx.fillStyle = '#14100c'; ctx.fillRect(c.x + 6, 166, 84, 2);
+      /* contents */
+      if (c.id === 'treasure') {
+        var T = Extras.S().treasure || {};
+        var kinds = [['t1', '#a8761a'], ['t2', '#c9a227'], ['t3', '#e0a93a'], ['ashen', '#8a8a8a'], ['curse', '#8a4ae0']];
+        for (var k = 0; k < 5; k++) {
+          var on = !!T[kinds[k][0]], cx2 = c.x + 12 + k * 15;
+          ctx.fillStyle = on ? kinds[k][1] : '#2a2f38';
+          ctx.fillRect(cx2, on ? 128 : 134, 11, 9);
+          ctx.fillStyle = on ? '#541' : '#232830'; ctx.fillRect(cx2, 126, 11, 3);
+          ctx.fillStyle = '#14100c'; ctx.fillRect(cx2 + 5, 131, 1, 3);
+        }
+      } else if (c.id === 'beast') {
+        var B = Extras.S().bestiary || {}, keys = ['skelly_sloop', 'cap_gilded', 'megalodon', 'kraken'];
+        for (var b = 0; b < 4; b++) {
+          var has = !!B[keys[b]], bx = c.x + 12 + b * 19;
+          if (has) {
+            if (keys[b] === 'megalodon') { ctx.fillStyle = '#c8ccd2'; for (var z = 0; z < 4; z++) ctx.fillRect(bx + z * 2, 136 - z, 2, 2); ctx.fillRect(bx, 140, 10, 4); }
+            else if (keys[b] === 'kraken') { ctx.fillStyle = '#7a46b0'; for (var z2 = 0; z2 < 5; z2++) ctx.fillRect(bx + z2, 138 - z2 * 2, 3, 2); }
+            else { skull(ctx, bx, 130, '#e8dfc0'); }
+          } else { ctx.fillStyle = '#232830'; ctx.fillRect(bx, 132, 10, 12); }
+        }
+      } else if (c.id === 'fish') {
+        var nf = Math.min(6, n);
+        for (var f = 0; f < 6; f++) {
+          var fx = c.x + 10 + f * 13, onf = f < nf;
+          ctx.fillStyle = onf ? (f & 1 ? '#4fc9a8' : '#90e0ef') : '#232830';
+          ctx.fillRect(fx, 132, 9, 5); ctx.fillRect(fx + 9, 133, 2, 3);
+          if (onf) { ctx.fillStyle = '#14100c'; ctx.fillRect(fx + 2, 133, 1, 1); }
+        }
+      } else {
+        var np = Math.min(5, Math.ceil(n / 5));
+        for (var p = 0; p < 5; p++) {
+          var px2 = c.x + 12 + p * 15, onp = p < np;
+          ctx.fillStyle = onp ? '#e8d5a7' : '#232830'; ctx.fillRect(px2, 130, 10, 12);
+          if (onp) { ctx.fillStyle = '#8a7346'; ctx.fillRect(px2 + 2, 133, 6, 1); ctx.fillRect(px2 + 2, 136, 5, 1); }
+        }
+      }
+      /* brass plaque */
+      ctx.fillStyle = '#a8761a'; ctx.fillRect(c.x + 20, 180, 56, 9);
+      ctx.fillStyle = '#ffe08a'; ctx.fillRect(c.x + 20, 180, 56, 1);
+      Art.text(ctx, c.id === 'beast' ? 'BESTIARY' : c.id === 'fish' ? 'ANGLERS' : c.id === 'page' ? 'PAGES' : 'TREASURE',
+        c.x + 48, 182, { color: 'dark', align: 'center' });
+      /* candle light on the case */
+      var fl = Math.floor(t * 5 + i) % 3;
+      ctx.fillStyle = fl === 0 ? '#ffd36b' : '#f0a63a';
+      ctx.fillRect(c.x + 4, 92, 2, 4); ctx.fillRect(c.x + 90, 92, 2, 4);
+    }
+    /* velvet rope in front of the cases */
+    ctx.fillStyle = '#a8761a'; ctx.fillRect(44, 206, 2, 12); ctx.fillRect(424, 206, 2, 12);
+    ctx.fillStyle = '#7a1f22'; ctx.fillRect(44, 202, 382, 4);
+    ctx.fillStyle = '#b3302e'; ctx.fillRect(44, 202, 382, 1);
+    /* the captain */
+    var fr = (window.Art && Art.pirate) ? (Art.pirate[MS.dir] || Art.pirate.down) : null;
+    ctx.fillStyle = 'rgba(10,20,27,.30)'; ctx.fillRect(Math.round(MS.x - 6), Math.round(MS.y - 2), 13, 3);
+    if (fr) ctx.drawImage(fr[MS.frame] || fr[0], Math.round(MS.x - 16), Math.round(MS.y - 39));
+    /* plaque readout when close to a case */
+    var near = null;
+    for (var ci = 0; ci < CASES.length; ci++) {
+      var cc = CASES[ci];
+      if (Math.abs(MS.x - (cc.x + 48)) < 52 && MS.y < 236) { near = cc; break; }
+    }
+    if (near) {
+      Art.panel(ctx, 40, 286, 400, 28, 'parch');
+      Art.text(ctx, near.title + '  ' + museumCount(near.id) + ' ON DISPLAY', 240, 290, { color: 'ink', align: 'center' });
+      Art.text(ctx, near.lore.slice(0, 62), 240, 300, { color: 'brown', align: 'center' });
+    } else {
+      Art.panel(ctx, 40, 292, 400, 20, 'parch');
+      Art.text(ctx, 'WALK UP TO A CASE TO READ ITS PLAQUE', 240, 297, { color: 'ink', align: 'center' });
+    }
+    Art.panel(ctx, 8, 4, 96, 16, 'dark');
+    Art.text(ctx, '[B] LEAVE', 56, 8, { color: 'teal', align: 'center', shadow: 'dark' });
+    hot.push({ x: 8, y: 4, w: 96, h: 16, fn: function () { Game.g.state = 'tavernroom'; } });
+    return hot;
+  }
+  function stepMuseum(dt) {
+    var held = window.Game && Game.held ? Game.held() : { left: false, right: false, up: false, down: false };
+    var vx = (held.right ? 1 : 0) - (held.left ? 1 : 0), vy = (held.down ? 1 : 0) - (held.up ? 1 : 0);
+    if (vx || vy) {
+      MS.t += dt; MS.frame = Math.floor(MS.t * 7) % 4;
+      MS.dir = vy < 0 ? 'up' : vy > 0 ? 'down' : vx > 0 ? 'right' : 'left';
+      MS.x = Math.max(40, Math.min(432, MS.x + vx * 84 * dt));
+      MS.y = Math.max(196, Math.min(278, MS.y + vy * 84 * dt));
+    } else MS.frame = 0;
+  }
+
   window.Restoration = {
-    drawScreen: drawScreen, drawRoom: drawRoom, openRoom: openRoom, openMuseum: openMuseum,
+    drawScreen: drawScreen, drawRoom: drawRoom, drawMuseumRoom: drawMuseumRoom, openMuseumRoom: function () { if (window.Game && Game.g) { Game.g.state = 'museumroom'; MS.x = 240; MS.y = 272; } },
+    openRoom: openRoom, openMuseum: openMuseum,
     openScreen: function () { if (window.Game && Game.g) { Game.g.state = 'restore'; } },
     STAGES: STAGES, SHOPS: SHOPS, DECOR: DECOR,
     S: S, stage: stage, shopOwned: shopOwned, decorOwned: decorOwned,

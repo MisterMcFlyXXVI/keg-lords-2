@@ -750,7 +750,15 @@
     var base = chestGold(G.carry);
     var out = Crew.turnIn(base, tier, REP[tier]);
     G.rep += out.rep;
-    if (window.Extras) { Extras.guildXp((Crew.voyage() || {}).faction || 'hoarders', [100, 200, 320, 450][tier] * (G.carry && G.carry.curse ? 1.5 : 1)); Extras.stat('chest', 1); }
+    if (window.Extras) {
+      Extras.guildXp((Crew.voyage() || {}).faction || 'hoarders', [100, 200, 320, 450][tier] * (G.carry && G.carry.curse ? 1.5 : 1)); Extras.stat('chest', 1);
+      /* museum: every treasure kind the crew has brought up */
+      var TR = Extras.S().treasure = Extras.S().treasure || {};
+      TR['t' + (tier + 1)] = (TR['t' + (tier + 1)] | 0) + 1;
+      if (ashen) TR.ashen = (TR.ashen | 0) + 1;
+      if (G.carry && G.carry.curse) TR.curse = (TR.curse | 0) + 1;
+      Extras.save();
+    }
     G.carry = null;
     G.tally = {
       base: out.base, total: out.total, personal: out.personal, hoard: out.hoard,
@@ -1270,6 +1278,8 @@
       G.hotspots = Restoration.drawScreen(ctx, G);
     } else if (G.state === 'tavernroom' && window.Restoration) {
       G.hotspots = Restoration.drawRoom(ctx, G);
+    } else if (G.state === 'museumroom' && window.Restoration) {
+      G.hotspots = Restoration.drawMuseumRoom(ctx, G);
     } else if (G.state === 'tally') {
       G.hotspots = Screens.drawTally(ctx, G);
     } else {
