@@ -216,8 +216,14 @@
     window.addEventListener('keydown', function (e) {
       if (e.repeat) { if (['KeyM', 'Escape'].indexOf(e.code) >= 0) e.preventDefault(); return; }
       setKey(e.code, true);
+      if (e.code === 'KeyZ' || e.code === 'Space') G.aHeld = true;
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].indexOf(e.code) >= 0) e.preventDefault();
-      if (e.code === 'KeyZ' || e.code === 'Space') { pressA(); }
+      if (e.code === 'KeyF' && G.state === 'play') { openFishing(); }
+      else if (G.state === 'extra' && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyS', 'KeyA', 'KeyD'].indexOf(e.code) >= 0) {
+        Extras.nav({ ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' }[e.code]);
+      }
+      else if (G.state === 'deck' && e.code === 'ArrowDown') { Extras.open('galley'); }
+      else if (e.code === 'KeyZ' || e.code === 'Space') { pressA(); }
       else if (e.code === 'KeyX' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') { pressB(); }
       else if (e.code === 'KeyM') { toggleMap(); }
       else if (e.code === 'Escape') { closeOverlay(); }
@@ -234,6 +240,7 @@
     }, { passive: false });
     window.addEventListener('keyup', function (e) {
       setKey(e.code, false);
+      if (e.code === 'KeyZ' || e.code === 'Space') { G.aHeld = false; if (G.state === 'extra') Extras.releaseA(); }
       if (e.code === 'KeyX' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
         if (G.state === 'battle') Battle.pressBUp();
         if (G.state === 'deck') G.deckHold = false;
@@ -250,6 +257,8 @@
       function down(e) {
         e.preventDefault(); dirs[dir] = true; btn.classList.add('on'); ensureAudio();
         if (G.state === 'battle') Battle.move(dir);
+        else if (G.state === 'extra') Extras.nav(dir);
+        else if (G.state === 'deck' && dir === 'down') Extras.open('galley');
         else if (G.state === 'stage' && (dir === 'left' || dir === 'right')) Stages.move(dir);
       }
       function up(e) {
@@ -264,8 +273,8 @@
       btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     });
     var ba = document.getElementById('btnA'), bb = document.getElementById('btnB');
-    ba.addEventListener('pointerdown', function (e) { e.preventDefault(); ba.classList.add('on'); ensureAudio(); pressA(); });
-    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { ba.addEventListener(ev, function () { ba.classList.remove('on'); }); });
+    ba.addEventListener('pointerdown', function (e) { e.preventDefault(); ba.classList.add('on'); G.aHeld = true; ensureAudio(); pressA(); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { ba.addEventListener(ev, function () { ba.classList.remove('on'); G.aHeld = false; if (G.state === 'extra') Extras.releaseA(); }); });
     bb.addEventListener('pointerdown', function (e) { e.preventDefault(); bb.classList.add('on'); ensureAudio(); pressB(); });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { bb.addEventListener(ev, function () { bb.classList.remove('on'); }); });
     document.getElementById('btnMap').addEventListener('click', function (e) { e.preventDefault(); ensureAudio(); toggleMap(); });
@@ -338,6 +347,7 @@
     }
     if (G.state === 'battle') { Battle.handleTap(vx, vy); return; }
     if (G.state === 'stage') { Stages.handleTap(vx, vy); return; }
+    if (G.state === 'extra') { Extras.tap(vx, vy); return; }
     if (G.state === 'dialog') { advanceDialog(); return; }
     var h = hotspotAt(G.hotspots, vx, vy);
     if (!h) return;
@@ -365,6 +375,11 @@
       case 'battle2': openBattle(h.owner); break;
       case 'stage': openStage(); break;
       case 'deck': openDeck(); break;
+      case 'galley': Extras.open('galley'); break;
+      case 'fish': openFishing(); break;
+      case 'pack': Extras.openHub(0); break;
+      case 'pets': Extras.openHub(4); break;
+      case 'stairs': if (Extras.legendUnlocked()) Legend.open(); else { Chiptune.sfx('error'); addToast('ONLY PIRATE LEGENDS KNOW THESE STAIRS', 'grey'); } break;
       case 'mate': assignMate(); break;
       case 'board':
         if (Crew.boardAsMate(h.owner)) { addToast('ABOARD AS FIRST MATE', 'gold'); openDeck(); }
@@ -375,12 +390,14 @@
   }
 
   function toggleMap() {
+    if (G.state === 'extra') { Extras.back(); return; }
     if (G.state === 'map') { G.state = 'play'; }
     else if (G.state === 'play' || G.state === 'dialog' || G.state === 'shop' || G.state === 'tavern' || G.state === 'tally' || G.state === 'deck' || G.state === 'voyage' || G.state === 'crew') {
       G.state = 'map'; G.dialog = null; G.tally = null; G.deckHold = false; Chiptune.sfx('map');
     }
   }
   function closeOverlay() {
+    if (G.state === 'extra') { Extras.back(); return; }
     if (G.state === 'battle') { return; }
     if (G.state === 'stage') { Stages.abandon(); return; }
     if (G.state === 'map' || G.state === 'shop' || G.state === 'tavern' || G.state === 'tally'
@@ -394,9 +411,11 @@
     if (G.state === 'title') { newGame(); Chiptune.sfx('ui'); return; }
     if (G.state === 'battle') { Battle.pressA(); return; }
     if (G.state === 'stage') { Stages.pressA(); return; }
+    if (G.state === 'extra') { Extras.pressA(); return; }
     if (G.state === 'tally') { G.state = 'play'; G.tally = null; Chiptune.sfx('ui'); return; }
     if (G.state === 'tavern') { tavernRest(); return; }
     if (G.state === 'deck') {
+      if (window.Extras && Extras.deckA()) return;
       if (Screens.deckBarrel(G)) { Chiptune.sfx('pickup'); addToast('SUPPLIES STOWED', 'gold'); }
       return;
     }
@@ -420,6 +439,7 @@
     ensureAudio();
     if (G.state === 'battle') { Battle.pressB(); return; }
     if (G.state === 'stage') { Stages.pressB(); return; }
+    if (G.state === 'extra') { Extras.pressB(); return; }
     if (G.state === 'deck') { G.deckHold = true; return; }
     if (G.state === 'map' || G.state === 'shop' || G.state === 'tavern' || G.state === 'tally' || G.state === 'voyage' || G.state === 'crew') { closeOverlay(); return; }
     if (G.state === 'dialog') { advanceDialog(); return; }
@@ -706,6 +726,7 @@
     var base = chestGold(G.carry);
     var out = Crew.turnIn(base, tier, REP[tier]);
     G.rep += out.rep;
+    if (window.Extras) Extras.guildXp((Crew.voyage() || {}).faction || 'hoarders', out.rep);
     G.carry = null;
     G.tally = {
       base: out.base, total: out.total, personal: out.personal, hoard: out.hoard,
@@ -788,6 +809,11 @@
     Chiptune.sfx('map');
     addToast(pick.name + ' JOINS AS FIRST MATE', 'gold');
   }
+  function openFishing() {
+    if (G.state !== 'play') return;
+    if (G.mode !== 'sail') { Chiptune.sfx('error'); addToast('CAST FROM THE SLOOP RAIL - BOARD YOUR SLOOP', 'grey'); return; }
+    Extras.open('fish');
+  }
   function openDeck() {
     if (window.Crew) Crew.tickVoyage();
     G.state = 'deck';
@@ -802,7 +828,7 @@
       if (v.status !== 'under_attack') { Chiptune.sfx('error'); addToast('NO CREW SOS', 'grey'); return; }
       Crew.beginBattle(v);
     }
-    if (Battle.open(v.id)) { G.state = 'battle'; Chiptune.sfx('sail'); }
+    if (Battle.open(v.id)) { G.state = 'battle'; Chiptune.sfx('sail'); if (window.Extras) Extras.onBattleStart(v); }
   }
   function openStage() {
     var v = Crew.voyage();
@@ -811,6 +837,7 @@
     G.stageWas = false;
     G.state = 'stage';
     Stages.open(v.faction);
+    if (window.Extras) Extras.onStageStart(G.region);
     Chiptune.sfx('sail');
   }
   function syncVoyage() {
@@ -841,6 +868,7 @@
   }
   function stageComplete(res) {
     var v = Crew.voyage();
+    if (res.stageDone && window.Extras) Extras.guildXp(res.faction || (v && v.faction) || 'hoarders', 90);
     if (v) {
       v.stageDone = !!res.stageDone;
       Crew.save();
@@ -871,6 +899,7 @@
   function update(dt) {
     G.time += dt;
     G.sosBlink += dt;
+    if (window.Extras) Extras.frame(dt, G);
     G.voyageTick += dt;
     if (G.voyageTick > 0.5) {
       G.voyageTick = 0;
@@ -903,6 +932,7 @@
       Battle.update(dt);
       if (Battle.done) {
         Battle.close();
+        if (window.Extras) Extras.onBattleEnd();
         G.state = 'play';
         Crew.tickVoyage();
         addToast('BACK ON DECK', 'teal');
@@ -916,6 +946,7 @@
       return;
     }
     if (G.state === 'deck') { updateDeck(dt); return; }
+    if (G.state === 'extra') { Extras.update(dt); return; }
     if (G.state !== 'play') {
       return;
     }
@@ -1066,6 +1097,7 @@
 
   function burnPirate() {
     if (G.burnCd > 0) return;
+    if (window.Extras && Extras.fireImmune()) return;
     G.burnCd = 1.5; G.shake = 6; G.burnFlash = 0.9;
     Chiptune.sfx('burn');
     for (var i = 0; i < 14; i++) {
@@ -1172,9 +1204,12 @@
     }
     if (G.state === 'battle') { G.hotspots = Battle.draw(ctx); return; }
     if (G.state === 'stage') { G.hotspots = Stages.draw(ctx); return; }
+    if (G.state === 'extra' && !Extras.overWorld()) { G.hotspots = Extras.draw(ctx, G); return; }
     drawWorld();
     drawAtmosphere();
-    if (G.state === 'map') {
+    if (G.state === 'extra') {
+      G.hotspots = Extras.draw(ctx, G);
+    } else if (G.state === 'map') {
       G.hotspots = UI.drawMap(ctx, G);
     } else if (G.state === 'shop') {
       G.hotspots = Screens.drawShop(ctx, G);
@@ -1190,6 +1225,7 @@
       G.hotspots = Screens.drawTally(ctx, G);
     } else {
       UI.drawHUD(ctx, G);
+      G.hotspots = G.state === 'play' ? Extras.hudSpots(ctx, G) : [];
       if (G.state === 'dialog') UI.drawDialogue(ctx, G);
     }
   }
@@ -1569,6 +1605,7 @@
     ctx.fillStyle = 'rgba(10,20,27,.26)';
     ctx.fillRect(Math.round(p.x - 6), Math.round(p.y - 2), 13, 3);
     var bob = G.digAnim > 0 ? Math.round(Math.sin(G.digAnim * 25) * 1) : 0;
+    if (window.Pets) Pets.drawFoot(ctx, p, G.time, 1 / 60);
     ctx.drawImage(img, Math.round(p.x - 16), Math.round(p.y - 39 + bob));
     if (G.carry) {
       var ch = Art.PROP[G.carry.ashen ? 'chest_ashen' : 'chest' + G.carry.tier] || Art.PROP['chest' + G.carry.tier];
@@ -1620,6 +1657,7 @@
       var sc = Art.PROP[cargo && cargo.ashen ? 'chest_small_ashen' : 'chest_small'] || Art.PROP.chest_small;
       ctx.drawImage(sc.c, Math.round(s.x + rx - sc.ax), Math.round(s.y + ry - sc.ay + bob));
     }
+    if (window.Pets) Pets.drawBow(ctx, s, bob, G.time);
     /* anchored marker */
     if (s.sail === 0 && Math.abs(s.speed) < 6 && G.mode === 'sail') {
       ctx.drawImage(Art.icons.anchor, Math.round(s.x - 6), Math.round(s.y - 40));
@@ -1697,6 +1735,13 @@
     signVoyage: signVoyage, buyItem: buyItem, equipItem: equipItem,
     donate: donate, equipItemById: equipItem, openStage: openStage,
     toast: addToast,
+    held: function () { return { a: !!G.aHeld, left: !!(keys['KeyA'] || keys['ArrowLeft'] || dirs.left), right: !!(keys['KeyD'] || keys['ArrowRight'] || dirs.right), up: !!(keys['KeyW'] || keys['ArrowUp'] || dirs.up), down: !!(keys['KeyS'] || keys['ArrowDown'] || dirs.down) }; },
+    giveMap: function () { var m = randomMap(); if (m) { G.maps.push(m); save(); addToast('A SEALED BOTTLE CHART WASHES ABOARD', 'gold'); } },
+    nearSeapost: function () {
+      var px = G.mode === 'foot' ? G.player.x : G.sloop.x, py = G.mode === 'foot' ? G.player.y : G.sloop.y;
+      for (var i = 0; i < World.islands.length; i++) { var is = World.islands[i]; if (is.kind === 'seaport' && is.parts && is.parts[0] && Math.hypot(is.parts[0].x - px, is.parts[0].y - py) < 300) return true; }
+      return false;
+    },
     /* the cloud profile just replaced keg_lords.save.v2 / the wallet: re-read it live */
     reloadFromStorage: function (wallet) {
       if (load()) {

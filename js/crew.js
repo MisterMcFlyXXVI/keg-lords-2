@@ -33,9 +33,9 @@
     kraken: { name: 'KRAKEN', hp: 210, sloop: 100, short: 'KRAKEN' }
   };
   var FACTION = {
-    hoarders: { name: 'GOLD HOARDERS', stage: 'HOARDER' },
-    souls: { name: 'ORDER OF SOULS', stage: 'SOULS' },
-    merchant: { name: 'MERCHANT ALLIANCE', stage: 'MERCHANT' }
+    hoarders: { name: 'TREASURE GUILD', stage: 'HOARDER' },
+    souls: { name: 'SKULL ORDER', stage: 'SOULS' },
+    merchant: { name: 'TRADE SYNDICATE', stage: 'MERCHANT' }
   };
 
   var S = {
@@ -608,7 +608,11 @@
     v.boss.sloopHp = clamp(before + Math.round(n), 0, v.boss.maxSloopHp);   /* sender-side clamp */
     addPending(v, 0, v.boss.sloopHp - before);
   }
-  function hullDamage(voyageId, n) { repair(voyageId, -Math.abs(Math.round(n))); }
+  function hullDamage(voyageId, n) {
+    n = Math.abs(Math.round(n));
+    if (window.Extras) n = Extras.absorbHull(n);
+    if (n > 0) repair(voyageId, -n);
+  }
 
   /* ------- voyages ------- */
   function voyageById(id) {

@@ -183,12 +183,20 @@
 
   function hurtPlayer(n, fromX) {
     if (!P || P.inv > 0) return;
+    if (window.Extras && Extras.fireImmune()) return;
+    if (P.shield > 0) { P.shield--; P.inv = 1.0; sfx('ui'); return; }
     P.hp -= n;
     P.inv = 1.2; P.hurt = 0.4;
     P.vx = (P.x < fromX ? -1 : 1) * 150;
     if (P.onGround) P.vy = -170;
     sfx('burn');
     if (P.hp <= 0) die();
+  }
+
+  function boost(frac, shield) {
+    if (!P) return;
+    P.hp = Math.min(stages.heartsMax, P.hp + Math.max(1, Math.round(stages.heartsMax * frac)));
+    P.shield = (P.shield || 0) + (shield | 0);
   }
 
   function die() {
@@ -808,8 +816,10 @@
     var pDir = P.face > 0 ? 'right' : 'left';
     var pFrame = (Math.abs(P.vx) > 6 && P.onGround) ? Math.floor(P.anim) % 4 : 0;
     if (P.hurt > 0 && Math.floor(stages.time * 20) % 2 === 0) ctx.globalAlpha = 0.5;
+    if (window.Pets) Pets.drawStage(ctx, P, stages.time);
     drawSlash(ctx, P);
     drawPirate(ctx, P, pFrames, pDir, pFrame, !!P.carry, null);
+    if (P.shield > 0) { ctx.fillStyle = 'rgba(158,252,255,.55)'; ctx.fillRect(Math.round(P.x - 9), Math.round(P.y - 40), 18, 1); ctx.fillRect(Math.round(P.x - 10), Math.round(P.y - 39), 1, 36); ctx.fillRect(Math.round(P.x + 9), Math.round(P.y - 39), 1, 36); }
     ctx.globalAlpha = 1;
     /* carried items in hand */
     if (P.carry) {
@@ -881,7 +891,7 @@
   window.Stages = {
     open: open, close: close, update: update, draw: draw,
     pressA: pressA, pressB: pressB, move: move, release: release, releaseAll: releaseAll,
-    handleTap: handleTap, abandon: abandon,
+    handleTap: handleTap, abandon: abandon, boost: boost,
     isOpen: function () { return stages.open; },
     phase: function () { return stages.phase; },
     stage: stages, player: function () { return P; }, mate: function () { return M; }

@@ -77,7 +77,8 @@
   }
   function reloadTime() {
     var up = window.Game && Game.g ? Game.g.upgrades : null;
-    return up && up.cannon ? 0.32 : 0.5;
+    var base = up && up.cannon ? 0.32 : 0.5;
+    return base * (window.Extras ? Extras.reloadMul() : 1);
   }
 
   function floatText(x, y, text, color) {
@@ -194,6 +195,7 @@
       try { Chiptune.sfx('burn'); } catch (e) { }
     }
     Crew.resolveBattle(B.v, win);
+    if (win && window.Extras) Extras.onMonsterSlain(B.bossType);
   }
 
   /* ---------------- boss AI ---------------- */

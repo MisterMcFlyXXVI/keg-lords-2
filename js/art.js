@@ -1829,7 +1829,8 @@
     { name: 'SOVEREIGN GOLD', sail: '#2a9d8f', shade: '#1f6f66', edge: '#f4d58d', hull: '#a9743f', trim: '#f9c74f' },
     { name: 'SEA DOG CRIMSON', sail: '#a4161a', shade: '#6a040f', edge: '#e3d5b8', hull: '#7a4a26', trim: '#f4d58d' },
     { name: 'GHOSTLY TEAL', sail: '#7ad7d7', shade: '#48cae4', edge: '#caf0f8', hull: '#b8c9c9', trim: '#caf0f8' },
-    { name: 'ASHEN CHAR', sail: '#4a4a4a', shade: '#2a2a2a', edge: '#e85d04', hull: '#2b2118', trim: '#e85d04' }
+    { name: 'ASHEN CHAR', sail: '#4a4a4a', shade: '#2a2a2a', edge: '#e85d04', hull: '#2b2118', trim: '#e85d04' },
+    { name: 'SPECTRAL GHOST SHIP', sail: '#a8e6ee', shade: '#5fb8c8', edge: '#e8ffff', hull: '#6f8f9a', trim: '#9ffcff' }
   ];
   var SLOOP = { sets: [], livery: 0, size: 148, spec: {} };
   var S = 3, SW = 148;

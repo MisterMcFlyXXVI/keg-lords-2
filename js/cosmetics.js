@@ -8,13 +8,16 @@
     teal: { name: 'TEAL COAT', coat: '#1d6f8b', coat2: '#134f63', trim: '#caf0f8' },
     char: { name: 'ASHEN COAT', coat: '#4a4a4a', coat2: '#2a2a2a', trim: '#e85d04' },
     ivory: { name: 'IVORY COAT', coat: '#e3d5b8', coat2: '#c9b99a', trim: '#8b5a2b' },
-    midnight: { name: 'MIDNIGHT COAT', coat: '#1d3557', coat2: '#0d1b2a', trim: '#90e0ef' }
+    midnight: { name: 'MIDNIGHT COAT', coat: '#1d3557', coat2: '#0d1b2a', trim: '#90e0ef' },
+    royal: { name: 'ROYAL CAPTAIN COAT', coat: '#5a2a8c', coat2: '#3a1766', trim: '#f9c74f' },
+    spectral: { name: 'SPECTRAL COAT', coat: '#4fa8b8', coat2: '#27707f', trim: '#e8ffff' }
   };
   var HAT = {
     tricorn: { name: 'TRICORN', hat: '#1b263b', hat2: '#0f1a26', trim: '#f9c74f' },
     bandana: { name: 'HEAD BANDANA', hat: '#a4161a', hat2: '#6a040f', trim: '#f4d58d' },
     plume: { name: "CAPTAIN'S PLUME", hat: '#1b263b', hat2: '#0f1a26', trim: '#e85d04' },
-    crown: { name: 'ASHEN CROWN', hat: '#2b2118', hat2: '#15100b', trim: '#e85d04' }
+    crown: { name: 'ASHEN CROWN', hat: '#2b2118', hat2: '#15100b', trim: '#e85d04' },
+    spectral: { name: 'SPECTRAL TRICORN', hat: '#4fa8b8', hat2: '#27707f', trim: '#9ffcff' }
   };
   var PATCH = {
     black: { name: 'BLACK EYE PATCH', patch: '#0a141b' },
@@ -40,6 +43,10 @@
     { id: 'hull_1', cat: 'shipwright', slot: 'hull', val: '1', name: 'SOVEREIGN EMERALD', price: 750, desc: 'EMERALD CANVAS WITH GOLD TRIM.' },
     { id: 'hull_2', cat: 'shipwright', slot: 'hull', val: '2', name: 'SEA DOG CRIMSON', price: 750, desc: 'BLOOD RED CANVAS, DARK HULL.' },
     { id: 'hull_3', cat: 'shipwright', slot: 'hull', val: '3', name: 'GHOSTLY TEAL', price: 1200, desc: 'PALE TEAL CANVAS, GHOST LIGHT.' },
+    { id: 'co_royal', cat: 'clothier', slot: 'coat', val: 'royal', name: 'ROYAL CAPTAIN COAT', price: 0, legend: true, desc: 'ROYAL VIOLET AND GOLD. PIRATE LEGENDS ONLY.' },
+    { id: 'co_spectral', cat: 'clothier', slot: 'coat', val: 'spectral', name: 'SPECTRAL COAT', price: 0, legend: true, desc: 'WOVEN FROM GROTTO MIST. LEGEND VOYAGE REWARD.' },
+    { id: 'ha_spectral', cat: 'clothier', slot: 'hat', val: 'spectral', name: 'SPECTRAL TRICORN', price: 0, legend: true, desc: 'COLD FIRE ON THE BRIM. LEGEND VOYAGE REWARD.' },
+    { id: 'hull_5', cat: 'shipwright', slot: 'hull', val: '5', name: 'SPECTRAL GHOST SHIP', price: 0, legend: true, desc: 'A PALE HULL THAT SAILS ON MOONLIGHT. LEGEND REWARD.' },
     { id: 'hull_4', cat: 'shipwright', slot: 'hull', val: '4', name: 'ASHEN CHAR', price: 1500, desc: 'BLACKENED HULL FROM THE ROAR.' },
     /* --- sail emblems --- */
     { id: 'em_none', cat: 'shipwright', slot: 'emblem', val: 'none', name: 'PLAIN SAILS', price: 0, desc: 'NO MARK ON THE CANVAS.' },
@@ -94,7 +101,7 @@
     for (var i = 0; i < ITEMS.length; i++) if (ITEMS[i].id === id) return ITEMS[i];
     return null;
   }
-  function byCat(cat) { return ITEMS.filter(function (i) { return i.cat === cat; }); }
+  function byCat(cat) { return ITEMS.filter(function (i) { return i.cat === cat && (!i.legend || !!cos().owned[i.id]); }); }
   function upgradeLevel(up) {
     var u = window.Game && Game.g ? Game.g.upgrades : null;
     if (!u) return 0;
@@ -139,6 +146,7 @@
       Game.save();
       return { ok: true, msg: it.name + ' FITTED' };
     }
+    if (it.legend) return { ok: false, msg: 'EARNED THROUGH THE LEGEND TRACK' };
     if (cos().owned[it.id]) return { ok: false, msg: 'ALREADY OWNED' };
     if (!Crew.spendPersonal(it.price)) return { ok: false, msg: 'NOT ENOUGH PERSONAL GOLD' };
     cos().owned[it.id] = 1;

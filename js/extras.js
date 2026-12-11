@@ -1,0 +1,717 @@
+/* Keg Lords — Extras core: route events, captain's log, guild levels, provisions, hub screens.
+   Fishing/galley live in fishing.js, pets in pets.js, the Legend Voyage in legend.js.
+   Everything here is original to Keg Lords and drawn with flat pixel rects (no gradients). */
+(function () {
+  'use strict';
+
+  var W = 480, H = 320, KEY = 'keg_lords.extras.v1';
+
+  /* ------------------------------------------------------------ persistent state */
+  function fresh() {
+    return {
+      v: 1, ev: {}, recap: [], unseen: 0, mateDone: {},
+      bag: [], dex: {},
+      prov: null, absorb: 0,
+      pets: { owned: {}, active: '' },
+      xp: { hoarders: 0, souls: 0, merchant: 0, anglers: 0 },
+      storm: 0, flotsamAt: 0,
+      legend: { unlocked: false, runs: 0, done: false }
+    };
+  }
+  function merge(base, d) {
+    Object.keys(base).forEach(function (k) {
+      if (d[k] === undefined) return;
+      if (base[k] && typeof base[k] === 'object' && !Array.isArray(base[k]) && d[k] && typeof d[k] === 'object') {
+        Object.keys(d[k]).forEach(function (j) { base[k][j] = d[k][j]; });
+      } else base[k] = d[k];
+    });
+    return base;
+  }
+  function load() {
+    try { var d = JSON.parse(localStorage.getItem(KEY)); if (d && d.v === 1) return merge(fresh(), d); } catch (e) { }
+    return fresh();
+  }
+  var S = load();
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { }
+    if (window.Account && Account.touch) { try { Account.touch(); } catch (e) { } }
+  }
+
+  /* ------------------------------------------------------------ helpers */
+  function now() { return Date.now(); }
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function ri(a, b) { return Math.floor(rnd(a, b + 1)); }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function R(ctx, x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); }
+  function T(ctx, s, x, y, col, al, sh) { return Art.text(ctx, s, x, y, { color: col || 'white', align: al, shadow: sh === undefined ? 'dark' : sh }); }
+  function sfx(n) { try { Chiptune.sfx(n); } catch (e) { } }
+  function toast(t, c) { if (window.Game && Game.toast) Game.toast(t, c || 'gold'); }
+  function G() { return window.Game ? Game.g : null; }
+  function held() { return window.Game && Game.held ? Game.held() : { a: false, left: false, right: false, up: false, down: false }; }
+  /* flat banded sky or sea: dithered 2-row seam between bands, no gradients */
+  function bands(ctx, y0, y1, cols) {
+    var n = cols.length, bh = Math.ceil((y1 - y0) / n);
+    for (var i = 0; i < n; i++) {
+      var ya = y0 + i * bh, yb = Math.min(y1, ya + bh);
+      R(ctx, 0, ya, W, yb - ya, cols[i]);
+      if (i > 0) for (var x = 0; x < W; x += 2) { ctx.fillStyle = cols[i - 1]; ctx.fillRect(x + (Math.floor(ya) & 1), ya, 1, 1); ctx.fillRect(x + ((Math.floor(ya) + 1) & 1), ya + 1, 1, 1); }
+    }
+  }
+  function disc(ctx, cx, cy, r, c) {
+    ctx.fillStyle = c;
+    for (var y = -r; y <= r; y++) { var w = Math.floor(Math.sqrt(r * r - y * y + 0.4)); ctx.fillRect(Math.round(cx) - w, Math.round(cy) + y, w * 2 + 1, 1); }
+  }
+  function btn(hot, ctx, x, y, w, h, label, fn, o) {
+    o = o || {};
+    var on = o.enabled !== false;
+    Art.panel(ctx, x, y, w, h, o.style || (on ? 'dark' : 'dark'));
+    T(ctx, label, x + w / 2, y + Math.floor((h - 7) / 2), on ? (o.color || 'gold') : 'grey', 'center');
+    if (on || o.always) hot.push({ x: x, y: y, w: w, h: h, fn: fn });
+  }
+
+  /* ------------------------------------------------------------ guilds */
+  var GUILDS = [
+    { id: 'hoarders', name: 'TREASURE GUILD', col: 'gold' },
+    { id: 'souls', name: 'SKULL ORDER', col: 'teal' },
+    { id: 'merchant', name: 'TRADE SYNDICATE', col: 'white' },
+    { id: 'anglers', name: "ANGLER'S GUILD", col: 'green' }
+  ];
+  var MAXLV = 50;
+  function need(L) { return 25 * L * (L + 1) / 2; }   /* cumulative xp to reach level L: lv50 = 31,875 */
+  function levelOf(id) { var x = S.xp[id] | 0, L = 0; while (L < MAXLV && x >= need(L + 1)) L++; return L; }
+  function guildName(id) { for (var i = 0; i < GUILDS.length; i++) if (GUILDS[i].id === id) return GUILDS[i].name; return id; }
+  function guildXp(id, n) {
+    if (S.xp[id] === undefined || !n) return;
+    var b = levelOf(id);
+    S.xp[id] += Math.round(n);
+    var a = levelOf(id);
+    if (a > b) { toast(guildName(id) + ' LEVEL ' + a, 'gold'); sfx('sell'); }
+    checkLegend();
+    save();
+  }
+  function maxedGuilds() { var n = 0; GUILDS.forEach(function (g) { if (levelOf(g.id) >= MAXLV) n++; }); return n; }
+  function grant(ids) {
+    var cos = window.Crew && Crew.S && Crew.S.cos;
+    if (!cos || !cos.owned) return;
+    ids.forEach(function (id) { cos.owned[id] = 1; });
+    try { Crew.save(); } catch (e) { }
+  }
+  function checkLegend() {
+    if (S.legend.unlocked || maxedGuilds() < 3) return;
+    S.legend.unlocked = true;
+    grant(['co_royal']);
+    toast('PIRATE LEGEND! ROYAL CAPTAIN COAT EARNED', 'gold');
+    toast('A STAIRCASE OPENS BELOW THE K-11 TAVERN', 'teal');
+    sfx('chest');
+    try { Crew.logLine('A NEW PIRATE LEGEND IS CROWNED. THE K-11 STAIRCASE IS OPEN.'); } catch (e) { }
+    save();
+  }
+
+  /* ------------------------------------------------------------ captain's log recap */
+  function recap(title, text, gold) {
+    S.recap.unshift({ t: now(), title: title, text: text, gold: gold | 0 });
+    if (S.recap.length > 40) S.recap.length = 40;
+    S.unseen++;
+    try { Crew.logLine(title + ': ' + text); } catch (e) { }
+    save();
+  }
+
+  /* ------------------------------------------------------------ route events */
+  var EV = [
+    { id: 'flotsam', at: 0.25, name: 'DRIFTING FLOTSAM', delay: 2, key: 'A', verb: 'FIRE HARPOON' },
+    { id: 'squall', at: 0.55, name: 'SQUALL LINE', delay: 3, key: 'A', verb: 'STEADY THE HELM' },
+    { id: 'sandbar', at: 0.80, name: 'UNCHARTED SANDBAR', delay: 3, key: 'A', verb: 'ROW ASHORE' }
+  ];
+  var LIVE_WINDOW = 15000;
+  var L = { pending: null };           /* live event waiting for the player to press A */
+
+  function delayVoyage(v, min) {
+    if (!v || !min) return;
+    v.arrivalAt += min * 60000;
+    v.remainingMs = Math.max(0, v.arrivalAt - now());
+    try { Crew.save(); Crew.syncNow(); } catch (e) { }
+  }
+  function addGold(n) { try { Crew.addPersonal(n); } catch (e) { } }
+
+  function autoResolve(v, i, why) {
+    var e = EV[i], st = S.ev[v.id];
+    st.done[i] = 1;
+    var g;
+    if (e.id === 'flotsam') {
+      g = ri(20, 35); addGold(g); guildXp('merchant', 8);
+      recap(e.name, 'THE CREW HAULED IN DRIFTING SUPPLIES: +' + g + 'g. THE DETOUR COST ' + e.delay + ' MIN.' + (why ? ' (' + why + ')' : ''), g);
+    } else if (e.id === 'squall') {
+      guildXp('souls', 8);
+      recap(e.name, 'THE CREW WEATHERED THE SQUALL. NO CARGO LOST. THE STORM COST ' + e.delay + ' MIN.' + (why ? ' (' + why + ')' : ''), 0);
+    } else {
+      g = ri(45, 80); addGold(g); guildXp('hoarders', 8);
+      recap(e.name, 'THE CREW GRABBED A WASHED-UP TRINKET: +' + g + 'g. THE STOP COST ' + e.delay + ' MIN.' + (why ? ' (' + why + ')' : ''), g);
+    }
+    delayVoyage(v, e.delay);
+    if (e.id === 'flotsam') S.flotsamAt = now();
+    if (document.hidden === false) toast(e.name + ' PASSED - SEE THE CAPTAIN\'S LOG', 'teal');
+    save();
+  }
+
+  function watching(g) {
+    if (!g || g.state !== 'deck' || document.hidden) return null;
+    var b = window.Crew && Crew.boarding();
+    if (b) { var f = Crew.friendById(b.owner); return f && f.voyage && f.voyage.status === 'sailing' ? { v: f.voyage, mate: true } : null; }
+    var v = Crew.voyage();
+    return v && v.status === 'sailing' ? { v: v, mate: false } : null;
+  }
+
+  function scheduleTick(g) {
+    if (M.mode === 'live') return;
+    var t = now();
+    /* the captain's own route: every due event resolves automatically unless the deck view is open */
+    var v = window.Crew ? Crew.voyage() : null;
+    if (v && v.status === 'sailing') {
+      var st = S.ev[v.id];
+      if (!st) {
+        st = S.ev[v.id] = { done: {}, at: t };
+        var keys = Object.keys(S.ev); if (keys.length > 8) delete S.ev[keys[0]];
+      }
+      var dur = v.durationMs || (v.arrivalAt - v.startedAt);
+      var w = watching(g);
+      for (var i = 0; i < EV.length; i++) {
+        if (st.done[i]) continue;
+        if (t < v.startedAt + dur * EV[i].at) break;
+        if (L.pending && L.pending.vid === v.id && L.pending.idx === i) {
+          if (t > L.pending.until) { L.pending = null; autoResolve(v, i, 'MISSED'); }
+        } else if (w && !w.mate && !L.pending && !M.mode) {
+          L.pending = { vid: v.id, idx: i, until: t + LIVE_WINDOW, mate: false };
+          sfx('ui'); toast(EV[i].name + '! PRESS [A]', 'gold');
+        } else if (!L.pending) {
+          autoResolve(v, i);
+        }
+        break;
+      }
+    }
+    /* a First Mate watching the captain's deck can also play the live event (reward is theirs) */
+    var w2 = watching(g);
+    if (w2 && w2.mate && !L.pending && !M.mode) {
+      var fv = w2.v, fd = fv.durationMs || (fv.arrivalAt - fv.startedAt);
+      for (var j = 0; j < EV.length; j++) {
+        var key = fv.id + ':' + j, at = fv.startedAt + fd * EV[j].at;
+        if (S.mateDone[key] || t < at) continue;
+        if (t - at > 90000) { S.mateDone[key] = 1; continue; }
+        L.pending = { vid: fv.id, idx: j, until: t + LIVE_WINDOW, mate: true }; sfx('ui'); toast(EV[j].name + '! PRESS [A]', 'gold');
+        break;
+      }
+    }
+    if (L.pending && (!w2 || w2.v.id !== L.pending.vid) && !M.mode) {
+      /* left the deck: the event resolves on its own */
+      var pv = Crew.voyage();
+      if (!L.pending.mate && pv && pv.id === L.pending.vid) autoResolve(pv, L.pending.idx, 'LEFT THE DECK');
+      L.pending = null;
+    }
+  }
+
+  /* ------------------------------------------------------------ provisions (cooked food buffs) */
+  var PROV = {
+    reef: { name: 'REEF FEAST', desc: '60% HP + OVERHEAL SHIELD IN SHORE STAGES' },
+    fire: { name: 'CINDER PLATE', desc: '45S FIRE AND LAVA IMMUNITY IN THE CALDERA' },
+    tempest: { name: 'STORM BANQUET', desc: 'FULL HP, DOUBLE OVERHEAL, +20% CANNON RELOAD IN SOS FIGHTS' },
+    hearty: { name: 'SAILOR STEW', desc: '30% HP IN STAGES, 25% HULL IN SOS FIGHTS' }
+  };
+  function setProvision(kind, q) {
+    S.prov = { kind: kind, q: q, fire: 0 };
+    toast('READY: ' + PROV[kind].name + (q < 1 ? ' (SEARED)' : ''), 'gold'); sfx('buy'); save();
+  }
+  function fireImmune() { return !!(S.prov && S.prov.kind === 'fire' && S.prov.fire > 0); }
+  function onStageStart(region) {
+    var p = S.prov; if (!p) return;
+    if (p.kind === 'reef') {
+      Stages.boost(0.6 * p.q, p.q >= 1 ? 1 : 0); toast('REEF FEAST: HEALED + SHIELD', 'green'); S.prov = null;
+    } else if (p.kind === 'hearty') {
+      Stages.boost(0.3 * p.q, 0); toast('SAILOR STEW: HEALED', 'green'); S.prov = null;
+    } else if (p.kind === 'fire' && region === 'roar' && !p.fire) {
+      p.fire = 45 * p.q + 0.01; toast('FIRE IMMUNITY 45 SECONDS', 'gold');
+    }
+    save();
+  }
+  function onBattleStart(v) {
+    var p = S.prov; M.naval = null;
+    if (!p || !v) return;
+    if (p.kind === 'tempest') {
+      Crew.repair(v.id, 9999); S.absorb = Math.round(40 * p.q); M.naval = { reload: p.q >= 1 ? 0.8 : 0.9 };
+      toast('STORM BANQUET: FULL HULL + SHIELD', 'green'); S.prov = null;
+    } else if (p.kind === 'hearty') {
+      Crew.repair(v.id, Math.round(25 * p.q)); toast('SAILOR STEW: HULL MENDED', 'green'); S.prov = null;
+    }
+    save();
+  }
+  function onBattleEnd() { M.naval = null; S.absorb = 0; }
+  function absorbHull(n) {
+    if (S.absorb <= 0) return n;
+    var a = Math.min(S.absorb, n); S.absorb -= a; return n - a;
+  }
+  function reloadMul() { return M.naval ? M.naval.reload : 1; }
+  function onMonsterSlain(type) {
+    if (type !== 'megalodon' && type !== 'kraken') return;
+    var id = type === 'kraken' ? 'steakK' : 'steakM';
+    addItem({ kind: 'steak', id: id, val: type === 'kraken' ? 220 : 140, cook: 0 });
+    toast('+1 ' + (type === 'kraken' ? 'KRAKEN' : 'MEGALODON') + ' STEAK', 'gold');
+    Crew.logLine('A ' + type.toUpperCase() + ' STEAK WENT INTO THE HOLD.');
+  }
+  function addItem(e) {
+    if (S.bag.length >= 48) { toast('THE HOLD IS FULL', 'red'); return false; }
+    S.bag.push(e); save(); return true;
+  }
+
+  /* ------------------------------------------------------------ screen manager */
+  var M = { mode: null, prev: 'play', hot: [], tab: 0, naval: null, t: 0, mods: {}, scroll: 0, sel: 0 };
+  function register(name, mod) { M.mods[name] = mod; }
+  function open(mode, opt) {
+    var g = G(); if (!g) return;
+    if (!M.mode) M.prev = g.state === 'extra' ? 'play' : g.state;
+    M.mode = mode; M.t = 0; M.opt = opt || {};
+    g.state = 'extra'; g.deckHold = false;
+    var mod = M.mods[mode];
+    if (mod && mod.open) mod.open(M.opt);
+    sfx('ui');
+  }
+  function close(toState) {
+    var g = G(); if (!g) return;
+    var mod = M.mods[M.mode]; if (mod && mod.close) mod.close();
+    M.mode = null; M.hot = [];
+    g.state = toState || M.prev || 'play';
+    if (g.state === 'extra') g.state = 'play';
+    sfx('ui');
+  }
+  function active() { return !!M.mode; }
+  function mod() { return M.mods[M.mode]; }
+  function overWorld() { var m = mod(); return !!(m && m.overWorld); }
+
+  /* ---- hub: LOG / BAG / DEX / GUILDS / PETS ---- */
+  var TABS = ['LOG', 'BAG', 'DEX', 'GUILDS', 'PETS'];
+  function openHub(tab) {
+    M.tab = tab === undefined ? 0 : tab; M.scroll = 0;
+    open('hub');
+    if (M.tab === 0) S.unseen = 0;
+  }
+  function openRecap() { open('recap'); }
+  function fmtAgo(t) {
+    var s = Math.max(0, Math.round((now() - t) / 1000));
+    if (s < 90) return s + 'S AGO';
+    if (s < 5400) return Math.round(s / 60) + ' MIN AGO';
+    return Math.round(s / 3600) + ' H AGO';
+  }
+  function wrapLines(txt, n) { return Art.wrap ? Art.wrap(txt, n) : [txt]; }
+
+  var HUB = {
+    overWorld: true,
+    draw: function (ctx, g, hot) {
+      ctx.fillStyle = 'rgba(6,10,16,.80)'; ctx.fillRect(0, 0, W, H);
+      Art.panel(ctx, 10, 8, 460, 304, 'wood');
+      for (var i = 0; i < TABS.length; i++) {
+        var on = i === M.tab, x = 18 + i * 74;
+        Art.panel(ctx, x, 14, 70, 16, on ? 'parch' : 'dark');
+        T(ctx, TABS[i] + (i === 0 && S.unseen ? ' (' + S.unseen + ')' : ''), x + 35, 19, on ? 'ink' : 'gold', 'center', on ? null : 'dark');
+        (function (ii) { hot.push({ x: x, y: 14, w: 70, h: 16, fn: function () { M.tab = ii; M.scroll = 0; sfx('ui'); if (ii === 0) S.unseen = 0; } }); })(i);
+      }
+      R(ctx, 18, 34, 444, 1, '#a9743f');
+      var fn = [HUB.log, HUB.bag, HUB.dex, HUB.guilds, HUB.pets][M.tab];
+      fn(ctx, g, hot);
+      btn(hot, ctx, 330, 290, 56, 16, 'CLOSE', function () { close(); });
+    },
+    log: function (ctx, g, hot) {
+      T(ctx, "CAPTAIN'S LOG  -  ROUTE EVENTS AT 25%, 55%, 80%", 20, 40, 'teal');
+      var list = S.recap, y = 54;
+      if (!list.length) { T(ctx, 'NOTHING YET. SAIL A CREW VOYAGE.', 24, y + 8, 'grey'); }
+      var per = 4, start = M.scroll;
+      for (var i = start; i < Math.min(list.length, start + per); i++) {
+        var e = list[i];
+        Art.panel(ctx, 20, y, 440, 54, 'parch');
+        T(ctx, e.title, 28, y + 6, 'ink', 'left', null);
+        T(ctx, fmtAgo(e.t), 452, y + 6, 'brown', 'right', null);
+        wrapLines(e.text, 66).slice(0, 3).forEach(function (ln, k) { T(ctx, ln, 28, y + 19 + k * 10, 'ink', 'left', null); });
+        y += 58;
+      }
+      if (list.length > per) {
+        btn(hot, ctx, 96, 290, 50, 16, 'PREV', function () { M.scroll = Math.max(0, M.scroll - per); sfx('ui'); }, { enabled: M.scroll > 0 });
+        btn(hot, ctx, 150, 290, 50, 16, 'NEXT', function () { M.scroll = Math.min(list.length - 1, M.scroll + per); sfx('ui'); }, { enabled: M.scroll + per < list.length });
+      }
+      T(ctx, 'STORM-RUNNER REP ' + S.storm, 96, 276, 'gold', 'left');
+    },
+    bag: function (ctx, g, hot) { var f = M.mods.fish; if (f) f.drawBag(ctx, g, hot, M); },
+    dex: function (ctx, g, hot) { var f = M.mods.fish; if (f) f.drawDex(ctx, g, hot, M); },
+    pets: function (ctx, g, hot) { var p = M.mods.pets; if (p) p.drawShop(ctx, g, hot, M); },
+    guilds: function (ctx, g, hot) {
+      T(ctx, 'GUILD STANDING  -  LEVEL 50 IN ANY THREE MAKES A PIRATE LEGEND', 20, 40, 'teal');
+      for (var i = 0; i < GUILDS.length; i++) {
+        var gd = GUILDS[i], y = 56 + i * 44, lv = levelOf(gd.id), xp = S.xp[gd.id] | 0;
+        Art.panel(ctx, 20, y, 440, 38, 'dark');
+        T(ctx, gd.name, 30, y + 6, gd.col, 'left');
+        T(ctx, 'LV ' + lv + (lv >= MAXLV ? '  MAX' : ''), 450, y + 6, lv >= MAXLV ? 'gold' : 'white', 'right');
+        var lo = need(lv), hi = lv >= MAXLV ? lo + 1 : need(lv + 1);
+        var f = lv >= MAXLV ? 1 : (xp - lo) / (hi - lo);
+        R(ctx, 30, y + 20, 420, 8, '#0c141c'); R(ctx, 31, y + 21, 418, 6, '#22303e');
+        R(ctx, 31, y + 21, Math.max(1, Math.round(418 * clamp(f, 0, 1))), 6, lv >= MAXLV ? '#f9c74f' : '#52b788');
+        for (var d = 1; d < 10; d++) R(ctx, 30 + Math.round(42 * d), y + 21, 1, 6, '#0c141c');
+        T(ctx, xp + ' XP' + (lv < MAXLV ? '  NEXT ' + hi : ''), 30, y + 30, 'grey', 'left');
+      }
+      var n = maxedGuilds();
+      Art.panel(ctx, 20, 236, 440, 46, S.legend.unlocked ? 'parch' : 'dark');
+      if (S.legend.unlocked) {
+        T(ctx, 'PIRATE LEGEND', 30, 244, 'ink', 'left', null);
+        T(ctx, 'ROYAL COAT OWNED. TAKE THE K-11 TAVERN STAIRS.', 30, 258, 'brown', 'left', null);
+        T(ctx, 'LEGEND VOYAGES RUN ' + S.legend.runs, 30, 270, 'ink', 'left', null);
+      } else {
+        T(ctx, 'LEGEND PROGRESS  ' + n + ' OF 3 GUILDS AT LEVEL 50', 30, 244, 'gold', 'left');
+        T(ctx, 'EARN XP: CHESTS, ISLAND STAGES, FISH SALES, ROUTE EVENTS.', 30, 258, 'grey', 'left');
+      }
+    },
+    back: function () { close(); }
+  };
+
+  var RECAP = {
+    overWorld: true,
+    draw: function (ctx, g, hot) {
+      ctx.fillStyle = 'rgba(6,10,16,.82)'; ctx.fillRect(0, 0, W, H);
+      Art.panel(ctx, 40, 24, 400, 270, 'parch');
+      T(ctx, "CAPTAIN'S LOG RECAP", 240, 34, 'ink', 'center', null);
+      T(ctx, 'WHILE YOU WERE AWAY...', 240, 46, 'brown', 'center', null);
+      var list = S.recap.slice(0, S.unseen || 3), y = 62;
+      if (!list.length) T(ctx, 'A QUIET SEA. NOTHING HAPPENED.', 240, 120, 'ink', 'center', null);
+      list.slice(0, 5).forEach(function (e) {
+        T(ctx, e.title + (e.gold ? '   +' + e.gold + 'g' : ''), 54, y, 'ink', 'left', null);
+        wrapLines(e.text, 58).slice(0, 2).forEach(function (ln, k) { T(ctx, ln, 54, y + 11 + k * 10, 'brown', 'left', null); });
+        y += 38;
+      });
+      btn(hot, ctx, 190, 268, 100, 18, 'AYE, CAPTAIN', function () { S.unseen = 0; save(); close('play'); });
+    },
+    A: function () { S.unseen = 0; save(); close('play'); },
+    back: function () { S.unseen = 0; save(); close('play'); }
+  };
+
+  /* ------------------------------------------------------------ live route events */
+  var LIVE = { overWorld: false, st: null };
+  function startLive() {
+    var p = L.pending; if (!p) return false;
+    var e = EV[p.idx];
+    L.pending = null;
+    open('live', { idx: p.idx, vid: p.vid, mate: p.mate });
+    return true;
+  }
+  function liveSkyCols() { var h = new Date().getHours(); return h >= 19 || h < 6 ? ['#0b1220', '#13203a', '#1d3557', '#2c4f7a'] : ['#48cae4', '#7fd8ee', '#a8e6f4', '#caf0f8']; }
+  function seaCols() { var h = new Date().getHours(); return h >= 19 || h < 6 ? ['#0f2a44', '#0d2238', '#0a1b2e', '#081523'] : ['#1f6f8b', '#1b6a86', '#175f7a', '#124f66']; }
+  function waveRow(ctx, t, y, col, sp) {
+    for (var x = -8; x < W; x += 24) {
+      var wx = Math.round(x + ((t * sp) % 24)), wy = y + Math.round(Math.sin((x + t * 20) * 0.05) * 1);
+      R(ctx, wx, wy, 10, 1, col); R(ctx, wx + 3, wy - 1, 4, 1, col);
+    }
+  }
+
+  LIVE.open = function (o) {
+    var e = EV[o.idx], s = LIVE.st = { idx: o.idx, vid: o.vid, mate: o.mate, t: 0, phase: 'intro', res: null, got: [] };
+    if (e.id === 'flotsam') {
+      s.rx = 300; s.ry = 190; s.limit = 14; s.shots = 0; s.harp = null; s.items = [];
+      for (var i = 0; i < 6; i++) s.items.push(makeFloat(i));
+    } else if (e.id === 'squall') {
+      s.needle = 0; s.v = 0; s.zone = 0; s.limit = 18; s.need = 8; s.gust = rnd(0, 6); s.flash = 0;
+    } else {
+      s.limit = 15; s.px = 70; s.py = 200; s.dir = 'right'; s.frame = 0; s.anim = 0; s.dig = 0; s.found = 0; s.pouch = false;
+      s.spots = [];
+      for (var k = 0; k < 3; k++) s.spots.push({ x: ri(90, 370), y: ri(150, 245), got: false, v: ri(30, 55) });
+      s.pouchPos = { x: ri(130, 350), y: ri(165, 240), got: false, v: ri(80, 140) };
+    }
+  };
+  function makeFloat(i) {
+    var r = Math.random(), kind = r < 0.55 ? 'crate' : r < 0.82 ? 'bomb' : 'bottle';
+    return { kind: kind, x: 240 + i * 75 + rnd(0, 30), y: ri(150, 255), sp: rnd(20, 36), ph: rnd(0, 6), hit: false, sink: 0 };
+  }
+  function drawFloat(ctx, f, t) {
+    var y = Math.round(f.y + Math.sin(t * 2 + f.ph) * 2), x = Math.round(f.x);
+    if (f.hit) { ctx.globalAlpha = Math.max(0, 1 - f.sink); y += Math.round(f.sink * 8); }
+    if (f.kind === 'crate') {
+      R(ctx, x - 9, y - 8, 18, 14, '#1b110c'); R(ctx, x - 8, y - 7, 16, 12, '#8b5a2b'); R(ctx, x - 8, y - 7, 16, 2, '#a9743f');
+      R(ctx, x - 8, y - 1, 16, 1, '#6b3f1d'); R(ctx, x - 1, y - 7, 2, 12, '#6b3f1d'); R(ctx, x - 7, y - 6, 1, 1, '#f9c74f');
+    } else if (f.kind === 'bomb') {
+      disc(ctx, x, y - 1, 8, '#1b110c'); disc(ctx, x, y - 1, 7, '#2a2a33'); R(ctx, x - 4, y - 5, 3, 2, '#4a5366');
+      R(ctx, x + 1, y - 11, 1, 4, '#8b5a2b'); if (Math.floor(t * 8) % 2) R(ctx, x + 1, y - 13, 2, 2, '#ff9e1b'); else R(ctx, x, y - 13, 2, 2, '#fff275');
+    } else {
+      R(ctx, x - 4, y - 7, 8, 12, '#1b110c'); R(ctx, x - 3, y - 6, 6, 10, '#7ad7a0'); R(ctx, x - 1, y - 10, 2, 4, '#1b110c');
+      R(ctx, x - 1, y - 9, 2, 3, '#8b5a2b'); R(ctx, x - 2, y - 3, 4, 4, '#efe4c8'); R(ctx, x - 3, y - 6, 1, 8, '#c5f5da');
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function resolveLive(win, info) {
+    var s = LIVE.st, e = EV[s.idx], v = Crew.voyageById ? Crew.voyageById(s.vid) : null;
+    var mine = !s.mate && v && Crew.voyage() && Crew.voyage().id === v.id;
+    var st = mine ? S.ev[v.id] : null;
+    var msg = '', g = 0;
+    if (e.id === 'flotsam') {
+      var crates = 0, bombs = 0, bottles = 0;
+      s.got.forEach(function (k) { if (k === 'crate') crates++; else if (k === 'bomb') bombs++; else bottles++; });
+      g = crates * ri(40, 70);
+      if (g) addGold(g);
+      for (var i = 0; i < bombs; i++) addItem({ kind: 'bomb', id: 'firebomb', val: 90, cook: 0 });
+      for (var j = 0; j < bottles; j++) { if (window.Game && Game.giveMap) Game.giveMap(); }
+      msg = 'HARPOONED ' + crates + ' CRATE' + (crates === 1 ? '' : 'S') + ' (+' + g + 'g)' + (bombs ? ', ' + bombs + ' FIREBOMB' : '') + (bottles ? ', A SEALED BOTTLE CHART' : '') + '.';
+      guildXp('merchant', 14 + s.got.length * 6);
+      S.flotsamAt = now();
+    } else if (e.id === 'squall') {
+      if (win) { S.storm++; guildXp('souls', 24); msg = 'STEADIED THE HELM. THE STORM DELAY IS CANCELED. +1 STORM-RUNNER REP.'; }
+      else { guildXp('souls', 6); msg = 'THE SQUALL BEAT YOU BACK. +' + e.delay + ' MIN.'; }
+    } else {
+      g = 0;
+      s.spots.forEach(function (sp) { if (sp.got) g += sp.v; });
+      if (s.pouchPos.got) g += s.pouchPos.v;
+      if (g) addGold(g);
+      if (s.found >= 3) addItem({ kind: 'fruit', id: 'fruit', val: 25, cook: 0 });
+      msg = 'SCOOPED ' + s.found + ' SHINY THING' + (s.found === 1 ? '' : 'S') + ' (+' + g + 'g)' + (s.pouchPos.got ? ', INCLUDING A COIN POUCH' : '') + '.';
+      guildXp('hoarders', 12 + s.found * 6);
+    }
+    if (s.mate) { S.mateDone[s.vid + ':' + s.idx] = 1; msg += ' (AS FIRST MATE: REWARD IS YOURS)'; }
+    else if (mine && st) {
+      st.done[s.idx] = 1;
+      if (!(e.id === 'squall' && win)) delayVoyage(v, e.delay);
+    }
+    recap(e.name + ' (LIVE)', msg, g);
+    s.res = { win: win, msg: msg, g: g };
+    s.phase = 'result';
+    sfx(win || e.id !== 'squall' ? 'chest' : 'error');
+    save();
+  }
+
+  LIVE.update = function (dt) {
+    var s = LIVE.st; if (!s) return;
+    var e = EV[s.idx], h = held();
+    s.t += dt;
+    if (s.phase === 'intro') { if (s.t > 1.6) { s.phase = 'play'; s.t = 0; } return; }
+    if (s.phase === 'result') return;
+    if (e.id === 'flotsam') {
+      var sp = 90 * dt;
+      if (h.left) s.rx -= sp; if (h.right) s.rx += sp; if (h.up) s.ry -= sp; if (h.down) s.ry += sp;
+      s.rx = clamp(s.rx, 120, 470); s.ry = clamp(s.ry, 135, 290);
+      s.items.forEach(function (f) { f.x -= f.sp * dt; if (f.x < -20) { f.x = 490 + rnd(0, 100); f.y = ri(150, 255); f.hit = false; f.sink = 0; f.kind = makeFloat(0).kind; } if (f.hit) f.sink += dt * 2; });
+      if (s.harp) {
+        s.harp.t += dt;
+        if (!s.harp.done && s.harp.t >= 0.28) {
+          s.harp.done = true;
+          for (var i = 0; i < s.items.length; i++) {
+            var f = s.items[i];
+            if (!f.hit && Math.abs(f.x - s.harp.x) < 16 && Math.abs(f.y - s.harp.y) < 14) {
+              f.hit = true; s.got.push(f.kind); sfx('chest'); break;
+            }
+          }
+          if (!s.got.length || s.harp.miss === undefined) { /* splash only */ }
+        }
+        if (s.harp.t > 0.6) s.harp = null;
+      }
+      if (s.t >= s.limit) resolveLive(s.got.length > 0);
+    } else if (e.id === 'squall') {
+      s.gust += dt;
+      var wind = -(1.1 + 0.7 * Math.sin(s.gust * 1.7) + 0.5 * Math.sin(s.gust * 4.3 + 1));
+      var acc = wind + (h.a ? 3.1 : 0);
+      s.v = (s.v + acc * dt) * 0.96; s.needle = clamp(s.needle + s.v * dt * 1.4, -1.2, 1.2);
+      if (Math.abs(s.needle) > 1.1) s.v *= -0.3;
+      if (Math.abs(s.needle) < 0.2) s.zone += dt;
+      if (Math.random() < dt * 0.6) s.flash = 0.2;
+      s.flash = Math.max(0, s.flash - dt);
+      if (s.zone >= s.need) resolveLive(true);
+      else if (s.t >= s.limit) resolveLive(false);
+    } else {
+      var spd = 70, dx = 0, dy = 0;
+      if (h.left) dx = -1; if (h.right) dx = 1; if (h.up) dy = -1; if (h.down) dy = 1;
+      if (dx || dy) {
+        var nx = s.px + dx * spd * dt, ny = s.py + dy * spd * dt;
+        if (inIsland(nx, ny)) { s.px = nx; s.py = ny; }
+        s.dir = dx < 0 ? 'left' : dx > 0 ? 'right' : dy < 0 ? 'up' : 'down'; s.anim += dt * 8; s.frame = Math.floor(s.anim) % 4;
+      }
+      s.spots.forEach(function (p) { if (!p.got && Math.hypot(p.x - s.px, p.y - s.py) < 12) { p.got = true; s.found++; sfx('coin'); } });
+      var pp = s.pouchPos;
+      if (!pp.got && Math.hypot(pp.x - s.px, pp.y - s.py) < 14 && h.a) { s.dig += dt; if (s.dig > 0.6) { pp.got = true; s.found++; sfx('chest'); } } else s.dig = 0;
+      if (s.t >= s.limit || (s.found >= 4)) resolveLive(s.found > 0);
+    }
+  };
+  function inIsland(x, y) { var dx = (x - 240) / 190, dy = (y - 205) / 62; return dx * dx + dy * dy <= 1; }
+
+  LIVE.draw = function (ctx, g, hot) {
+    var s = LIVE.st; if (!s) return;
+    var e = EV[s.idx], t = M.t;
+    var storm = e.id === 'squall';
+    bands(ctx, 0, 130, storm ? ['#1a2230', '#232e40', '#2e3c52', '#3d4f68'] : liveSkyCols());
+    bands(ctx, 130, H, storm ? ['#17283a', '#132131', '#0f1a28', '#0b131e'] : seaCols());
+    R(ctx, 0, 130, W, 1, storm ? '#0b131e' : '#caf0f8');
+    [0, 1, 2, 3, 4].forEach(function (i) { waveRow(ctx, t, 150 + i * 34, storm ? '#3d5a78' : '#7fd8ee', 8 + i * 4); });
+    /* distant clouds */
+    for (var c = 0; c < 4; c++) { var cx = ((t * (6 + c * 2) + c * 150) % 600) - 60; R(ctx, cx, 40 + c * 14, 70, 8, storm ? '#0f1520' : '#fdf6e3'); R(ctx, cx + 10, 34 + c * 14, 40, 8, storm ? '#0f1520' : '#fdf6e3'); }
+    if (e.id === 'flotsam') drawFlotsam(ctx, s, t);
+    else if (e.id === 'squall') drawSquall(ctx, s, t);
+    else drawSandbar(ctx, s, t);
+    /* HUD strip */
+    Art.panel(ctx, 6, 6, 300, 30, 'dark');
+    T(ctx, e.name + (s.mate ? '  (AS MATE)' : ''), 14, 11, 'gold');
+    var left = Math.max(0, s.limit - s.t);
+    T(ctx, s.phase === 'play' ? Math.ceil(left) + 'S LEFT' : '', 298, 11, 'white', 'right');
+    var prompt = s.phase === 'intro' ? e.name + ' AHEAD!' :
+      e.id === 'flotsam' ? '[A] FIRE HARPOON   D-PAD OR TAP TO AIM' :
+      e.id === 'squall' ? 'HOLD [A] STEADY THE HELM' : 'D-PAD WALK   HOLD [A] ON X TO DIG';
+    if (s.phase !== 'result') T(ctx, prompt, 14, 24, 'teal');
+    if (s.phase === 'intro') {
+      Art.panel(ctx, 110, 120, 260, 44, 'parch');
+      T(ctx, e.name, 240, 130, 'ink', 'center', null);
+      T(ctx, ['SPOT THE FLOATING CARGO!', 'HOLD THE HEADING STEADY!', 'ROW ASHORE AND SCOOP THE SHINIES!'][s.idx], 240, 144, 'brown', 'center', null);
+    }
+    if (s.phase === 'result') {
+      Art.panel(ctx, 70, 100, 340, 110, 'parch');
+      T(ctx, s.res.win || e.id !== 'squall' ? 'WELL SAILED!' : 'ROUGH WEATHER', 240, 110, 'ink', 'center', null);
+      wrapLines(s.res.msg, 52).slice(0, 4).forEach(function (ln, k) { T(ctx, ln, 240, 128 + k * 11, 'brown', 'center', null); });
+      btn(hot, ctx, 190, 184, 100, 18, 'BACK ON DECK', function () { closeLive(); });
+    }
+  };
+  function closeLive() { LIVE.st = null; close('deck'); }
+  function drawFlotsam(ctx, s, t) {
+    /* sloop bow rail with a harpoon gun */
+    R(ctx, 0, 266, 130, 54, '#1b110c'); R(ctx, 0, 268, 128, 52, '#8b5a2b'); R(ctx, 0, 268, 128, 3, '#a9743f');
+    for (var i = 0; i < 128; i += 16) R(ctx, i, 272, 1, 48, '#6b3f1d');
+    R(ctx, 56, 240, 8, 30, '#4a5366'); R(ctx, 54, 236, 12, 8, '#1e222b'); R(ctx, 64, 238, 40, 4, '#4a5366');
+    s.items.forEach(function (f) { drawFloat(ctx, f, t); });
+    if (s.harp) {
+      var k = Math.min(1, s.harp.t / 0.28), hx = 104 + (s.harp.x - 104) * k, hy = 240 + (s.harp.y - 240) * k;
+      for (var q = 0; q < 12; q++) { var u = q / 12 * k; R(ctx, 104 + (s.harp.x - 104) * u, 240 + (s.harp.y - 240) * u, 1, 1, '#efe4c8'); }
+      R(ctx, hx - 2, hy - 1, 5, 3, '#adb5bd'); R(ctx, hx + 2, hy, 2, 1, '#fdf6e3');
+      if (s.harp.t > 0.28) for (var r = 0; r < 3; r++) R(ctx, s.harp.x - 6 + r * 6, s.harp.y + 4 - Math.round((s.harp.t - 0.28) * 20), 2, 1, '#caf0f8');
+    }
+    var rx = Math.round(s.rx), ry = Math.round(s.ry), b = Math.floor(t * 4) % 2;
+    ctx.fillStyle = b ? '#fff275' : '#f9c74f';
+    ctx.fillRect(rx - 10, ry, 7, 1); ctx.fillRect(rx + 4, ry, 7, 1); ctx.fillRect(rx, ry - 10, 1, 7); ctx.fillRect(rx, ry + 4, 1, 7);
+    R(ctx, rx - 1, ry - 1, 3, 3, '#c1121f');
+    T(ctx, 'HIT ' + s.got.length, 474, 42, 'gold', 'right');
+  }
+  function drawSquall(ctx, s, t) {
+    /* rain */
+    for (var i = 0; i < 70; i++) { var rx = (i * 53 + Math.floor(t * 380)) % 500 - 10, ry = (i * 97 + Math.floor(t * 520)) % 330; R(ctx, rx, ry, 1, 5, '#7a97b8'); }
+    /* helm wheel */
+    var wx = 240, wy = 250;
+    disc(ctx, wx, wy, 34, '#1b110c'); disc(ctx, wx, wy, 31, '#6b3f1d'); disc(ctx, wx, wy, 22, '#2a1c10');
+    for (var k = 0; k < 8; k++) { var a = k * Math.PI / 4 + s.needle * 1.2; R(ctx, wx + Math.cos(a) * 30 - 2, wy + Math.sin(a) * 30 - 2, 5, 5, '#c9a227'); R(ctx, wx + Math.cos(a) * 14, wy + Math.sin(a) * 14, 3, 3, '#8b5a2b'); }
+    disc(ctx, wx, wy, 6, '#c9a227');
+    /* compass */
+    var cx = 240, cy = 120;
+    Art.panel(ctx, cx - 100, cy - 28, 200, 60, 'dark');
+    R(ctx, cx - 90, cy, 180, 2, '#37657a');
+    R(ctx, cx - 18, cy - 8, 36, 18, '#1d3b34'); R(ctx, cx - 18, cy - 8, 36, 1, '#52b788'); R(ctx, cx - 18, cy + 9, 36, 1, '#52b788');
+    var nx = Math.round(cx + s.needle * 84);
+    R(ctx, nx - 1, cy - 12, 3, 26, Math.abs(s.needle) < 0.2 ? '#a7c957' : '#c1121f'); R(ctx, nx - 2, cy - 14, 5, 3, '#fdf6e3');
+    T(ctx, 'STEADY ' + s.zone.toFixed(1) + ' / ' + s.need + 'S', cx, cy + 20, 'gold', 'center');
+    if (s.flash > 0) { ctx.fillStyle = 'rgba(253,246,227,.28)'; ctx.fillRect(0, 0, W, H); }
+  }
+  function drawSandbar(ctx, s, t) {
+    /* island built row by row so edges stay pixel crisp */
+    for (var y = 0; y < 130; y++) {
+      var yy = 143 + y, dy = (yy - 205) / 62; if (dy * dy > 1) continue;
+      var half = Math.floor(190 * Math.sqrt(1 - dy * dy)), shore = Math.floor(190 * Math.sqrt(Math.max(0, 1 - Math.pow((yy - 205) / 56, 2))));
+      R(ctx, 240 - half, yy, half * 2, 1, '#cbb37c');
+      R(ctx, 240 - half, yy, half * 2 + 1, 1, '#b8a068');
+      R(ctx, 240 - shore + 3, yy, Math.max(0, shore * 2 - 6), 1, (yy + Math.floor(shore)) % 5 === 0 ? '#e8d5a7' : '#dcc794');
+    }
+    for (var d = 0; d < 28; d++) R(ctx, 90 + ((d * 37) % 300), 160 + ((d * 53) % 90), 2, 1, '#b8a068');
+    /* palm */
+    R(ctx, 372, 150, 4, 34, '#6b3f1d'); R(ctx, 366, 146, 16, 3, '#2a9d4f'); R(ctx, 360, 150, 14, 3, '#1b6b34'); R(ctx, 376, 150, 14, 3, '#1b6b34'); R(ctx, 370, 143, 8, 3, '#52b788');
+    /* dinghy */
+    R(ctx, 26, 214, 34, 8, '#1b110c'); R(ctx, 27, 215, 32, 6, '#8b5a2b'); R(ctx, 28, 214, 30, 2, '#a9743f');
+    s.spots.forEach(function (p) { if (!p.got) { var tw = Math.floor(t * 4) % 2; R(ctx, p.x - 2, p.y - 2, 5, 5, tw ? '#fff275' : '#f9c74f'); R(ctx, p.x - 1, p.y - 1, 3, 3, '#fff3b0'); if (tw) { R(ctx, p.x - 4, p.y, 1, 1, '#fff'); R(ctx, p.x + 4, p.y, 1, 1, '#fff'); R(ctx, p.x, p.y - 4, 1, 1, '#fff'); } } });
+    var pp = s.pouchPos;
+    if (!pp.got) { R(ctx, pp.x - 4, pp.y - 1, 9, 2, '#8a3f1f'); R(ctx, pp.x - 1, pp.y - 4, 2, 8, '#8a3f1f'); if (s.dig > 0) R(ctx, pp.x - 8, pp.y + 6, Math.round(16 * s.dig / 0.6), 3, '#f9c74f'); }
+    var frames = Art.pirate[s.dir] || Art.pirate.down, img = frames[s.frame] || frames[0];
+    R(ctx, Math.round(s.px - 6), Math.round(s.py - 2), 13, 3, 'rgba(10,20,27,.35)');
+    ctx.drawImage(img, Math.round(s.px - 16), Math.round(s.py - 39));
+    T(ctx, 'FOUND ' + s.found, 474, 42, 'gold', 'right');
+  }
+  LIVE.A = function () { var s = LIVE.st; if (!s) return;
+    if (s.phase === 'play' && EV[s.idx].id === 'flotsam' && !s.harp) { s.harp = { x: s.rx, y: s.ry, t: 0, done: false }; sfx('cannon'); }
+  };
+  LIVE.tap = function (x, y) { var s = LIVE.st; if (s && s.phase === 'play' && EV[s.idx].id === 'flotsam') { s.rx = clamp(x, 120, 470); s.ry = clamp(y, 135, 290); } };
+  LIVE.back = function () {
+    var s = LIVE.st; if (!s) { close('deck'); return; }
+    if (s.phase === 'result') closeLive();
+    else if (s.phase === 'play') resolveLive(EV[s.idx].id === 'squall' ? false : (s.got.length > 0 || s.found > 0));
+  };
+
+  /* ------------------------------------------------------------ dispatch from the game loop */
+  var frameAcc = 0, recapShown = false, recapOnOpen = true;
+  function frame(dt, g) {
+    M.t += dt;
+    /* cooked fire immunity countdown + stage/lava start */
+    var p = S.prov;
+    if (p && p.kind === 'fire') {
+      if (!p.fire && g.mode === 'foot' && g.region === 'roar' && g.state === 'play') { p.fire = 45 * p.q + 0.01; toast('FIRE IMMUNITY 45 SECONDS', 'gold'); }
+      if (p.fire > 0) { p.fire -= dt; if (p.fire <= 0) { S.prov = null; toast('CINDER PLATE WORE OFF', 'grey'); save(); } }
+    }
+    if (M.mods.pets && M.mods.pets.frame) M.mods.pets.frame(dt, g);
+    frameAcc += dt;
+    if (frameAcc < 0.5) return;
+    frameAcc = 0;
+    if (window.Crew && g.state !== 'title') {
+      scheduleTick(g);
+      if (recapOnOpen && S.unseen > 0 && g.state === 'play' && !document.hidden) { recapOnOpen = false; openRecap(); }
+      else if (g.state === 'play') recapOnOpen = recapOnOpen && true;
+    }
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) recapOnOpen = true; });
+
+  function update(dt) {
+    var m = mod(); if (!m) return;
+    if (m.update) m.update(dt, G());
+  }
+  function draw(ctx, g) {
+    var m = mod(), hot = [];
+    if (!m) { M.hot = hot; return hot; }
+    if (m.draw) m.draw(ctx, g, hot);
+    M.hot = hot;
+    return hot;
+  }
+  function pressA() { var m = mod(); if (m && m.A) m.A(); }
+  function releaseA() { var m = mod(); if (m && m.Aup) m.Aup(); }
+  function pressB() { var m = mod(); if (m && m.B) m.B(); else if (m && m.back) m.back(); else close(); }
+  function back() { var m = mod(); if (m && m.back) m.back(); else close(); }
+  function nav(dir) { var m = mod(); if (m && m.nav) m.nav(dir); }
+  function tap(x, y) {
+    var m = mod();
+    for (var i = M.hot.length - 1; i >= 0; i--) {
+      var h = M.hot[i];
+      if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) { if (h.fn) h.fn(x, y); return; }
+    }
+    if (m && m.tap) m.tap(x, y);
+  }
+
+  /* the deck view asks first whether A should start a live event */
+  function deckA() { if (L.pending) return startLive(); return false; }
+  function pending() { return L.pending ? EV[L.pending.idx] : null; }
+
+  register('hub', HUB); register('recap', RECAP); register('live', LIVE);
+
+  /* HUD buttons (play state only): DECK VIEW while a voyage is sailing, CAST LINE in the sloop, PACK for log/bag/guilds */
+  function hudSpots(ctx, g) {
+    var hot = [], v = window.Crew ? Crew.voyage() : null, y = 66;
+    function b(label, act, col) { Art.panel(ctx, 398, y, 76, 16, 'dark'); T(ctx, label, 436, y + 5, col || 'gold', 'center'); hot.push({ x: 398, y: y, w: 76, h: 16, act: act }); y += 19; }
+    if (v && (v.status === 'sailing' || v.status === 'under_attack')) b('[DECK VIEW]', 'deck', L.pending ? 'red' : 'gold');
+    if (g.mode === 'sail') b('[CAST LINE]', 'fish', 'teal');
+    b('[PACK]' + (S.unseen ? ' ' + S.unseen : ''), 'pack', S.unseen ? 'red' : 'white');
+    return hot;
+  }
+  function exportSave() { var c = JSON.parse(JSON.stringify(S)); c.ev = {}; return c; }
+  function importSave(d) {
+    if (!d || d.v !== 1) return;
+    S = merge(fresh(), d); save();
+  }
+  function reset() { S = fresh(); save(); }
+
+  window.Extras = {
+    S: function () { return S; }, save: save, register: register, open: open, close: close, active: active, overWorld: overWorld,
+    frame: frame, update: update, draw: draw, pressA: pressA, releaseA: releaseA, pressB: pressB, back: back, nav: nav, tap: tap,
+    hudSpots: hudSpots, openHub: openHub, openRecap: openRecap, deckA: deckA, pending: pending,
+    GUILDS: GUILDS, levelOf: levelOf, need: need, guildXp: guildXp, maxedGuilds: maxedGuilds, guildName: guildName,
+    legendUnlocked: function () { return S.legend.unlocked; }, grant: grant, recap: recap, addItem: addItem,
+    fireImmune: fireImmune, onStageStart: onStageStart, onBattleStart: onBattleStart, onBattleEnd: onBattleEnd,
+    absorbHull: absorbHull, reloadMul: reloadMul, onMonsterSlain: onMonsterSlain, setProvision: setProvision, PROV: PROV,
+    exportSave: exportSave, importSave: importSave, reset: reset,
+    util: { R: R, T: T, disc: disc, bands: bands, btn: btn, rnd: rnd, ri: ri, clamp: clamp, sfx: sfx, toast: toast, held: held, G: G, waveRow: waveRow, liveSkyCols: liveSkyCols, seaCols: seaCols, wrapLines: wrapLines, M: M },
+    debug: { live: function () { return LIVE.st; }, fire: function (i) { var v = Crew.voyage(); if (v) { var st = S.ev[v.id] || (S.ev[v.id] = { done: {}, at: now() }); L.pending = { vid: v.id, idx: i, until: now() + LIVE_WINDOW, mate: false }; } } }
+  };
+})();

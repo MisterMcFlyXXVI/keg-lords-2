@@ -186,6 +186,15 @@
     Art.panel(ctx, 330, 300, 138, 18, 'parch');
     Art.text(ctx, 'ACCOUNT & CREW', 399, 305, { color: 'dark', align: 'center', shadow: null });
     hot.push({ x: 330, y: 300, w: 138, h: 18, act: 'account' });
+    Art.panel(ctx, 262, 300, 62, 18, 'dark');
+    Art.text(ctx, 'PETS', 293, 305, { color: 'gold', align: 'center', shadow: 'dark' });
+    hot.push({ x: 262, y: 300, w: 62, h: 18, act: 'pets' });
+    if (window.Extras && Extras.legendUnlocked()) {
+      var pulse = Math.floor(g.time * 3) % 2;
+      Art.panel(ctx, 80, 300, 176, 18, 'dark');
+      Art.text(ctx, 'HIDDEN STAIRS: SPECTRAL GROTTO', 168, 305, { color: pulse ? 'teal' : 'white', align: 'center', shadow: 'dark' });
+      hot.push({ x: 80, y: 300, w: 176, h: 18, act: 'stairs' });
+    }
     hot.push({ x: 0, y: 0, w: W, h: 6, act: 'close' });
     return hot;
   }
@@ -447,6 +456,17 @@
       Art.text(ctx, 'HOLD [B] TO PLAY THE CONCERTINA', 240, 293, { color: 'ink', align: 'center', shadow: null });
       Art.text(ctx, 'TAP BARRELS FOR THEIR HOLD', 240, 303, { color: 'brown', align: 'center', shadow: null });
     }
+    if (window.Pets) Pets.drawDeck(ctx, g);
+    var pe = window.Extras ? Extras.pending() : null;
+    if (pe) {
+      var bl = Math.sin(g.time * 8) > 0;
+      Art.panel(ctx, 110, 78, 260, 34, 'parch');
+      Art.text(ctx, '[!] ' + pe.name, 240, 84, { color: bl ? 'red' : 'ink', align: 'center', shadow: null });
+      Art.text(ctx, '[A] ' + pe.verb, 240, 97, { color: 'brown', align: 'center', shadow: null });
+    }
+    Art.panel(ctx, 400, 54, 74, 16, 'dark');
+    Art.text(ctx, '[DOWN] GALLEY', 437, 58, { color: 'gold', align: 'center', shadow: 'dark' });
+    hot.push({ x: 400, y: 54, w: 74, h: 16, act: 'galley' });
     if (v.tailwind) Art.text(ctx, 'TAILWIND USED', 474, 60, { color: 'gold', align: 'right', shadow: 'dark' });
     hot.push({ x: 0, y: 0, w: 56, h: 28, act: 'close' });
     return hot;

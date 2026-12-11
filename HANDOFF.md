@@ -258,3 +258,22 @@ The anti-clip-art rules were applied to the new views only. Remaining offenders,
 - **Worlds:** `kl_worlds / kl_world_members / kl_world_events / kl_active_battles`, invite codes and `?invite=` links, world switcher (tap the tavern header when you belong to more than one), RLS.
 - **Bug fixes:** double payout, event ids/watermark, boss HP persistence, First Mate + tailwind sync, lava via `Crew.spendPersonal`, `newGame()` keeps hoard/cosmetics (and the whole wallet when signed in), integer scaling, iOS audio resume.
 - **Setup (static host such as Vercel, no build step):** run `supabase/schema.sql` in the Supabase SQL editor; paste Project URL + anon key into `js/supabase-config.js`; in Supabase *Authentication → URL Configuration* set the Site URL to your deployed URL and add it under Redirect URLs (needed for magic links and invite links).
+
+## 7. Gameplay systems pass (route events, fishing, galley, pets, Legend)
+
+Supabase: `supabase/schema.sql` is applied to the live project (all five `kl_*` tables, RLS on, 8 policies, 13 RPCs executable only by `authenticated`; `kl_gen_code` is internal). `js/supabase-config.js` holds the project URL and the public anon key.
+
+New files (loaded after `stages.js`, before `game.js`):
+- `js/extras.js` — core. Persistent state `keg_lords.extras.v1` (also exported in the cloud wallet as `wallet.extras`). Route events at 25/55/80% of a voyage (`scheduleTick`), Captain's Log recap, hub screens (LOG/BAG/DEX/GUILDS/PETS), guild levels (cumulative XP `25*L*(L+1)/2`, level 50 = 31,875 XP), Pirate Legend unlock (3 guilds at 50), provisions (cooked meals), HUD buttons.
+- `js/fishing.js` — 32 species (5 Finbacks, 4 regions x 5, Tempest Marlin, Hull-Lurker Wreckfish) baked as 4-tone dithered sprites with 20% trophy variants; rail fishing minigame; fish bag; Seapost sales; galley cooking (raw, seared, golden, burnt).
+- `js/pets.js` — 5 species x 4 variants, placement on bow, galley perch, deck dance, shore follow.
+- `js/legend.js` — Spectral Grotto and the 3-stage Legend Voyage (relic dig, arena duel, cargo run) ending in the Chest of Legends.
+
+Game state `'extra'` hands update/draw/input to `Extras`. Hooks: `Game.update` calls `Extras.frame`; `Crew.hullDamage` calls `Extras.absorbHull`; `Battle` reload uses `Extras.reloadMul` and win calls `Extras.onMonsterSlain`; `Stages.boost` and shield/fire-immunity checks in `hurtPlayer`; `Game.burnPirate` checks `Extras.fireImmune`.
+
+Design decisions to know about:
+- `[B]` still cycles the sails. Casting a line is the `[CAST LINE]` HUD button or the `F` key (and `[B]` leaves the fishing screen).
+- Region mapping for fish: shore = Coral Shallows, ancient = Emerald Isles, wilds = Craggy Wilds, roar = Volcanic Caldera.
+- Route-event delays (+2/+3/+3 min) apply to the captain's own voyage only. A First Mate playing live earns the reward locally; it does not change the captain's clock.
+- Fire immunity ends all damage for 45s while on foot in the Roar region (there are no caldera stages in the current build).
+- Cosmetics flagged `legend: true` stay out of the shops until earned.

@@ -48,6 +48,7 @@
     var g = Game.g;
     w.shipUpgrades = g.upgrades;
     w.factionXp = { rep: g.rep | 0, heroism: Crew.S.heroism | 0 };
+    if (window.Extras) w.extras = Extras.exportSave();
     return { name: Crew.S.me.name, wallet: w, save: save };
   }
   function hasLocalProgress() {
@@ -61,6 +62,7 @@
     var w = cloud.wallet || {};
     if (!w.name && cloud.display_name) w.name = cloud.display_name;
     Crew.importWallet(w);
+    if (window.Extras && w.extras) Extras.importSave(w.extras);
     Game.reloadFromStorage(w);
     writeSync({ uid: Cloud.userId(), rev: cloud.rev, hash: hashOf(collect()), at: Date.now() });
     view.choice = null;

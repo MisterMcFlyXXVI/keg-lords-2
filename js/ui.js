@@ -513,6 +513,11 @@
       }
       if (g.mapTab === 0) {
         UI.drawChart(ctx, g, 26, 44, 232);
+        if (window.Crew && Crew.voyage() && Crew.voyage().status === 'sailing') {
+          var dsx = Math.round(26 + (g.sloop.x / World.SIZE) * 232), dsy = Math.round(44 + (g.sloop.y / World.SIZE) * 232);
+          hot.push({ x: dsx - 16, y: dsy - 16, w: 32, h: 32, act: 'deck' });
+          Art.text(ctx, 'TAP SLOOP: DECK VIEW', 164, 49, { color: 'gold', align: 'center', shadow: 'dark' });
+        }
         Art.text(ctx, 'SLOOP ' + (g.sloopLabel || '--'), 22, 279, { color: 'dark', shadow: null });
         var realm = 'OPEN SEA';
         var near = null, nd = 1e9;
