@@ -126,6 +126,7 @@ $$;
 create or replace function public.kl_world_json(w public.kl_worlds)
 returns jsonb
 language sql immutable
+set search_path = public
 as $$
   select jsonb_build_object(
     'id', w.id, 'name', w.name, 'invite_code', w.invite_code, 'founder_id', w.founder_id,
@@ -575,3 +576,8 @@ begin
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
 end $$;
+
+-- internal helpers: not callable from the API
+revoke execute on function public.kl_gen_code() from public, anon, authenticated;
+revoke execute on function public.kl_world_json(public.kl_worlds) from public, anon;
+grant execute on function public.kl_world_json(public.kl_worlds) to authenticated;
