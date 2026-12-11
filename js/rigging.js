@@ -111,7 +111,12 @@
   function squareSail(c, t, x, y, w, h, L, em, k, ph) {
     var bob = Math.round(Math.sin(t * 1.3 + ph)), body = Math.round(h * k);
     y += bob;
-    R(c, WOOD[0], x - w / 2 - 4, y - 2, w + 8, 5); R(c, WOOD[3], x - w / 2 - 3, y - 1, w + 6, 2); R(c, WOOD[1], x - w / 2 - 3, y + 1, w + 6, 1);
+    /* the yard: a spar with a lit top edge and trim caps on the arms, not a bare dark bar */
+    R(c, WOOD[0], x - w / 2 - 4, y - 3, w + 8, 5);
+    R(c, WOOD[2], x - w / 2 - 3, y - 2, w + 6, 2);
+    R(c, WOOD[3], x - w / 2 - 3, y - 2, w + 6, 1);
+    R(c, WOOD[1], x - w / 2 - 3, y + 1, w + 6, 1);
+    R(c, L.trim, x - w / 2 - 5, y - 3, 3, 4); R(c, L.trim, x + w / 2 + 2, y - 3, 3, 4);
     if (k < 0.3) {                                       /* brailed up to the yard */
       R(c, WOOD[0], x - w / 2 + 2, y + 3, w - 4, 7);
       for (var i = 0; i < w - 6; i += 3) R(c, i & 3 ? L.sail : L.shade, x - w / 2 + 3 + i, y + 4, 3, 5);

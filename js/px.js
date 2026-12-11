@@ -247,9 +247,9 @@
       R(g, lit, 110, 10, 2, 22);
       R(g, lit, 130, 26, 2, 16);
     } else {
-      /* palms on the crest */
+      /* palms on the crest: trunks rooted in the ridge, not hanging in the sky */
       for (var p = 0; p < 7; p++) {
-        var px = 20 + Math.floor(r() * (w - 40)), py = 28 + Math.floor(r() * 12);
+        var px = 20 + Math.floor(r() * (w - 40)), py = 70 + Math.floor(r() * 8);
         R(g, near, px, py - 12, 1, 12);
         R(g, near, px - 4, py - 13, 9, 2);
         R(g, near, px - 6, py - 11, 3, 1);
@@ -1241,8 +1241,8 @@
     ctx.drawImage(B.isle[1], Math.round(470 - (drift * 0.6) % 900 + (cam || 0) * 0.5), base + 26);
     ctx.drawImage(B.isle[2], Math.round(300 - (drift * 0.35) % 1200 + (cam || 0) * 0.6), base + 32);
     /* a passing crewmate sloop with coloured sails */
-    drawFarSloop(ctx, Math.round(((t * 6) % 900) - 220), HORIZON - 16, '#a4161a', '#f4d58d');
-    drawFarSloop(ctx, Math.round(560 - ((t * 4) % 1100)), HORIZON - 12, '#2a9d8f', '#caf0f8');
+    drawFarSloop(ctx, Math.round(((t * 6) % 900) - 220), HORIZON - 7, '#a4161a', '#f4d58d');
+    drawFarSloop(ctx, Math.round(560 - ((t * 4) % 1100)), HORIZON - 6, '#2a9d8f', '#caf0f8');
     /* waterline foam where sea meets sky */
     checkerMain(ctx, 0, HORIZON - 2, W, 2, '#c9eef7', 0);
     dithOnMain(ctx, 0, HORIZON, W, 3, '#e8fbff', 5);

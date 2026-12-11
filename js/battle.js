@@ -487,22 +487,25 @@
       ctx.fillStyle = '#90e0ef';
       ctx.fillRect(231 + cam, 224, 12, 3);
     } else {
-      /* the gun on the near rail: port points out to the left, starboard to the right */
+      /* the gun on the near rail: port points out to the left, starboard to the right.
+         Scaled down and set on the planks so its carriage sits on the deck, with the
+         barrel over the bulwark instead of hanging off the hull. */
       var left = st === 'port';
-      var x = left ? 40 : 342;
-      var y = 220;
-      if (firing) x += left ? -4 : 4;   /* recoil */
+      var SC = 0.75;
+      var x = (left ? 166 : 242) + (cam || 0);
+      var y = 248;
       ctx.save();
-      if (left) { ctx.translate(x + 96, 0); ctx.scale(-1, 1); ctx.drawImage(Px.cannon(), 0, y); }
-      else ctx.drawImage(Px.cannon(), x, y);
-      ctx.restore();
+      ctx.translate(x + (left ? 96 * SC : 0), y);
+      ctx.scale(left ? -SC : SC, SC);
+      if (firing) ctx.translate(left ? -4 : 4, 0);   /* recoil */
+      ctx.drawImage(Px.cannon(), 0, 0);
       /* fuse burning in the touch hole */
       var spark = Math.sin(B.t * 30) > 0 ? '#ffd166' : '#ff6b35';
       ctx.fillStyle = spark;
-      ctx.fillRect(Math.round(left ? x + 84 : x + 10), y + 10, 2, 2);
+      ctx.fillRect(left ? 84 : 10, 10, 2, 2);
       if (firing) {
-        var mx = left ? x + 4 : x + 92;
-        var my = y + 20;
+        var mx = left ? 4 : 92;
+        var my = 20;
         for (var f = 0; f < 4; f++) {
           var fr = [7, 12, 9, 5][f];
           ctx.fillStyle = f % 2 ? '#ffd166' : '#fff6d8';
@@ -520,6 +523,7 @@
           Px.dith(ctx, sxp - 7, my - 4 - life * 30, 12, 6, '#e3eaec', 3);
         }
       }
+      ctx.restore();
     }
   }
 
