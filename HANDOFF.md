@@ -628,3 +628,11 @@ sticking out of the hull. They are now short, dark and tied to the yard. (2) The
 finish colour as their whole body, so a brass gun was a pale bar. The barrel is now a dark 12px body with a
 1px highlight, a bright muzzle ring with a black bore, a trunnion band and a shadow on the water.
 Checked at 2x on a baked sloop and at 0.4 chart scale: no pale bars stick out of the hull.
+
+## 36. The real oar culprits on the sloop sprite
+
+At 4x the "oars" were the yard and masthead pennant, not the guns: the canvas half-span was 42 against a hull
+beam of about 13, so the sail band, the 100px yard and its caps all hung out past the hull. Fixed by clamping the
+sail span to the beam (12 sloop, 13 brigantine, 14 galleon), shortening the yard to the sail, dropping the
+masthead pennant, clamping the deck sail shadow, and moving the guns fully inside the gunwale: a dark port notch,
+a dark barrel and a bright muzzle face, nothing beyond the hull. Checked at 4x and at half chart scale.

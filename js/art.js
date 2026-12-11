@@ -1943,16 +1943,15 @@
             g.fillStyle = '#1e1209'; g.fillRect(gx - 2, gs < 0 ? gy - 3 : gy, 5, 3);
             /* carriage on the deck behind the port */
             g.fillStyle = '#5c3a21'; g.fillRect(gx - 3, gs < 0 ? gy + 1 : gy - 3, 6, 2);
-            /* barrel: dark body, bright muzzle ring and a water shadow, so it reads as a gun */
-            var BL = 12;
-            var by = gs < 0 ? gy - BL + 1 : gy + 1;
-            var my = gs < 0 ? gy - BL - 1 : gy + BL - 1;
-            g.fillStyle = CN[0]; g.fillRect(gx - 1, by, 3, BL);
-            g.fillStyle = CN[1]; g.fillRect(gx - 1, gs < 0 ? by : by + BL - 1, 3, 1);
-            g.fillStyle = CN[1]; g.fillRect(gx - 2, my, 5, 2);
-            g.fillStyle = '#14100c'; g.fillRect(gx - 1, my, 3, 1);
-            g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(gx - 1, gs < 0 ? my + 2 : my - 2, 4, 1);
-            g.fillStyle = CN[1]; g.fillRect(gx - 1, gs < 0 ? gy - 3 : gy + 2, 3, 1);
+            /* the gun sits inside the gunwale: a dark port, a barrel just inside it and a bright
+               muzzle face. Nothing pokes out past the hull, so it can never read as an oar. */
+            var by = gs < 0 ? gy - 8 : gy + 1;
+            var my = gs < 0 ? gy - 6 : gy + 4;
+            g.fillStyle = CN[0]; g.fillRect(gx - 2, by, 4, 8);
+            g.fillStyle = CN[1]; g.fillRect(gx - 2, by, 4, 1);
+            g.fillStyle = CN[1]; g.fillRect(gx - 2, my, 4, 2);
+            g.fillStyle = '#14100c'; g.fillRect(gx - 1, my, 2, 1);
+            g.fillStyle = '#1e1209'; g.fillRect(gx - 3, gs < 0 ? gy - 3 : gy + 1, 6, 2);
           }
         }
         /* capstan, hatch, barrels */
@@ -2003,7 +2002,10 @@
           g.fillStyle = '#5c3a21'; g.fillRect(mx - 5, -2, 8, 4);
         } else {
           var bill = f === 2 ? 5 : 2;
-          var top = -half, bot = half;
+          /* the canvas must stay inside the hull beam: a sail wider than the ship reads as a slab,
+             and its yard sticks out like an oar. Clamp the span to the beam. */
+          var span = Math.min(half, KL === 'galleon' ? 14 : KL === 'brigantine' ? 13 : 12);
+          var top = -span, bot = span;
           var sx0 = mx - 6, sx1 = mx - 6 + chord + bill;
           function sailShape(a0, a1, color) {
             g.fillStyle = color;
@@ -2018,7 +2020,7 @@
           }
           /* sail shadow on the deck */
           g.fillStyle = 'rgba(0,0,0,.16)';
-          g.beginPath(); g.ellipse(mx + 5, 3, Math.round(chord * 0.7), Math.round(half * 0.64), 0, 0, Math.PI * 2); g.fill();
+          g.beginPath(); g.ellipse(mx + 5, 2, Math.min(Math.round(chord * 0.7), 12), Math.min(Math.round(half * 0.64), 12), 0, 0, Math.PI * 2); g.fill();
           /* canvas */
           sailShape(sx0, sx1, L.shade);
           sailShape(sx0 + 1, sx1 - 2, L.sail);
@@ -2045,16 +2047,12 @@
           g.beginPath(); g.moveTo(sx1 - 1, bot - 6); g.lineTo(mx - 9, bot + 1); g.stroke();
           /* yard, mast, caps */
           g.strokeStyle = '#4a2c17'; g.lineWidth = 2.6;
-          g.beginPath(); g.moveTo(mx - 12, top - 8); g.lineTo(mx - 12, bot + 8); g.stroke();
+          g.beginPath(); g.moveTo(mx - 12, top + 1); g.lineTo(mx - 12, bot - 1); g.stroke();
           g.fillStyle = '#5c3a21'; g.fillRect(mx - 5, -3, 8, 6);
-          g.fillStyle = L.trim; g.fillRect(mx - 15, top - 12, 4, 5); g.fillRect(mx - 15, bot + 7, 4, 5);
+          g.fillStyle = '#3d2412'; g.fillRect(mx - 15, top - 1, 4, 3); g.fillRect(mx - 15, bot - 2, 4, 3);
           g.fillStyle = '#3d2412';
-          g.fillRect(mx - 14, top + 5, 3, 2); g.fillRect(mx - 14, -1, 3, 2); g.fillRect(mx - 14, bot - 7, 3, 2);
-          if (isMain) {
-            /* pennant on the main masthead */
-            g.fillStyle = L.edge; g.fillRect(mx - 11, top - 16, 12, 4);
-            g.fillStyle = L.sail; g.fillRect(mx - 11, top - 15, 9, 2);
-          }
+          g.fillRect(mx - 14, top + 3, 3, 2); g.fillRect(mx - 14, -1, 3, 2); g.fillRect(mx - 14, bot - 5, 3, 2);
+          /* no masthead pennant on the top-down sprite: it floated outside the hull and read as a stick */
           /* sail emblem, stitched cloth, on the main sail only */
           var em = spec.emblem || 'none';
           if (isMain && em !== 'none') {
