@@ -596,3 +596,15 @@ Ledger: [A] takes the reward, [A] again wears it, a third press puts it away. Wo
 WORN NOW and sets the title plate in the K-11 tavern.
 
 Known: the effects are still thin at 1x on a 20px captain.
+
+## 33. Rewards as real garments and sail liveries
+
+`js/rewards.js` registers six coat palettes (fuse, ink, goldleaf, barnacle, frost, storm), four hat
+palettes (singed, marlin, bone, gilt) and four new `Art.LIVERIES` entries (KRAKEN INK, STORM GLASS,
+GLACIER SCALE, SPIRE BANNER) as legend items, so they never appear in a shop shelf. Taking a
+commendation calls `Rewards.grant`, wearing calls `Cosmetics.equip`, which bakes the captain sprite
+or re-bakes the sloop at the new livery. Putting it away writes back the coat, hat and livery the
+captain had before.
+
+Offline harness: `node verify_shots/reward-harness.js` stubs Cosmetics/Art/Extras and prints the
+registered palettes, hull item values and the wear/put-away results.

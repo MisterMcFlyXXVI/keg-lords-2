@@ -123,9 +123,20 @@
       var pv = s.wearPrev[id];
       s.wear = null;
       if (pv && window.Cosmetics) {
-        try { if (pv.coatId) Cosmetics.equip(pv.coatId); } catch (e) { }
-        try { if (pv.hatId) Cosmetics.equip(pv.hatId); } catch (e2) { }
-        try { if (pv.hullId) Cosmetics.equip(pv.hullId); } catch (e3) { }
+        var c2 = Cosmetics.cos();
+        try {
+          if (pv.coat) c2.pirate.coat = pv.coat;
+          if (pv.hat) c2.pirate.hat = pv.hat;
+          if (Crew && Crew.S && Crew.S.me && Crew.S.me.cosmetics) { Crew.S.me.cosmetics.coat = c2.pirate.coat; Crew.S.me.cosmetics.hat = c2.pirate.hat; }
+          if (Cosmetics.bakePirate) Cosmetics.bakePirate();
+        } catch (e) { }
+        try {
+          if (pv.hull !== undefined && pv.hull !== null) {
+            c2.ship.livery = pv.hull;
+            if (Crew && Crew.S && Crew.S.me && Crew.S.me.ship) Crew.S.me.ship.livery = pv.hull;
+            if (window.Art) Art.bakeSloop(pv.hull, Cosmetics.shipSpec());
+          }
+        } catch (e3) { }
       }
       if (window.Extras) Extras.save();
       if (window.Game && Game.toast) Game.toast('PUT AWAY: ' + R[id].name, 'grey');
@@ -133,8 +144,7 @@
     }
     /* remember what he had on, then put the reward on for real */
     var c = window.Cosmetics ? Cosmetics.cos() : null;
-    s.wearPrev[id] = c ? { coat: 'crimson', coatId: 'co_' + (c.pirate.coat || 'crimson'), hatId: 'ha_' + (c.pirate.hat || 'tricorn'), hull: c.ship.livery, hullId: 'hull_' + c.ship.livery } : {};
-    if (c && c.pirate) { s.wearPrev[id].coatId = 'co_' + c.pirate.coat; s.wearPrev[id].hatId = 'ha_' + c.pirate.hat; }
+    s.wearPrev[id] = c ? { coat: c.pirate.coat, hat: c.pirate.hat, hull: c.ship.livery } : {};
     s.wear = id; s.wearOwned[id] = 1;
     var g = GARMENT[id];
     if (g) {
