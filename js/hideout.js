@@ -342,6 +342,7 @@
       for (var i = 0; i < World.props.length; i++) { var p = World.props[i]; if (p.type === 'tavern' && Math.abs(p.x - lm.x) < 2 && Math.abs(p.y - lm.y) < 2) { p.art = 'hall' + tier; p.art2 = null; break; } }
       if (lm.x < x0 - 220 || lm.x > x1 + 220 || lm.y < y0 - 160 || lm.y > y1 + 160) return;
       var L = layout(lm);
+      if (window.Restoration) Restoration.drawActors(list, x0, y0, x1, y1);   /* restored stages, stalls, decor */
       function add(key, art, anim) {
         var q = L.pos[key], a = PROP[art]; if (!q || !a) return;
         list.push({ type: 'field', x: q.x, y: q.y, a: { draw: function (ctx, t) {
@@ -365,6 +366,7 @@
     },
     action: function () {
       var lm = hideoutLm(); if (!lm || !window.Game || Game.g.mode !== 'foot') return null;
+      if (window.Restoration) { var ra = Restoration.actions(); if (ra) return ra; }
       var kit = (window.Crew && Crew.S && Crew.S.kit) || {}; if (!kit.lanterns) return null;
       var L = layout(lm), q = L.pos.stairs, p = Game.g.player;
       if (Math.hypot(q.x - p.x, q.y - p.y) < 34) return { label: '[A] DESCEND THE SPECTRAL STAIRS', run: grotto };

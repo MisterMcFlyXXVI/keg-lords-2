@@ -1266,6 +1266,8 @@
       G.hotspots = Screens.drawCrew(ctx, G);
     } else if (G.state === 'tavern') {
       G.hotspots = Screens.drawTavern(ctx, G);
+    } else if (G.state === 'restore' && window.Restoration) {
+      G.hotspots = Restoration.drawScreen(ctx, G);
     } else if (G.state === 'tally') {
       G.hotspots = Screens.drawTally(ctx, G);
     } else {

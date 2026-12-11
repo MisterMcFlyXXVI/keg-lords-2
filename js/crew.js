@@ -177,6 +177,7 @@
   function voyageDuration() {
     var mul = 1 - speedBonus();
     if (S.kit.stage) mul *= 0.95;   /* Music Stage kit: crew tailwind */
+    if (window.Restoration) mul *= (1 - Restoration.voyBonus());   /* restored pier: faster turn-in */
     return Math.round(BASE_MS * mul);
   }
 
@@ -229,6 +230,7 @@
     var personal = Math.round(total * PERSONAL_SHARE);
     var hoard = total - personal;
     if (S.hoardTier >= 3) hoard = Math.round(hoard * 1.1);   /* Grand Sea Dog Hall: +10% crew hoard payout */
+    if (window.Restoration) hoard = Math.round(hoard * (1 + Restoration.hoardBonus()));   /* summit tavern +15% */
     addPersonal(personal);
     addHoard(hoard);
     var mateBonus = 0, mateName = '';
@@ -657,6 +659,7 @@
     var from = islandById(fromIslandId) || { id: 'plunder', name: 'PLUNDER OUTPOST' };
     var to = pickIsland(from.id);
     var v = makeVoyage(from, to, faction);
+    if (window.Restoration && Restoration.shopOwned('galley')) v.supplies = (v.supplies | 0) + 1;   /* hot ration at home */
     v.durationMs = voyageDuration();
     v.arrivalAt = now() + v.durationMs;
     if (v.encounter) {
@@ -678,6 +681,7 @@
     if (up && up.hull) hull += 30;
     /* a galleon can take a beating, a sloop cannot */
     if (window.Cosmetics && Cosmetics.shipClass) hull = Math.round(hull * Cosmetics.shipClass().hull);
+    if (window.Restoration) hull = Math.round(hull * (1 + Restoration.hullBonus()));   /* dry-dock */
     var wear = (window.Game && Game.g && Game.g.hullWear) || 0;
     hull = Math.max(30, hull - wear);   /* shoal scrapes come out of the battle hull until repaired */
     /* a captain sails a skeleton sloop hull, so the boarding fight is the same fight */

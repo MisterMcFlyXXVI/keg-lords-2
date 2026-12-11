@@ -386,3 +386,21 @@ tiles draw nothing extra, so long piers stay clean.
 Water tiles that touch land now darken their land-facing 3px at 34% before the foam is drawn, so
 an island reads as one mass sitting in the sea instead of a row of loose tiles. Works for all four
 regions because it is drawn from the same land mask the foam uses.
+
+## 18. K-11 Base Restoration (`js/restoration.js`)
+
+Four structural stages (0 / 5,000 / 10,000 / 20,000 hoard), four crew-funded stalls (stage 2+) and
+six decor tracks, all paid from the Crew Hoard and drawn on the island:
+
+- `Restoration.STAGES` drives the pier + cliff lift (S2), the shipwright dry-dock (S3) and the summit
+  tavern with banners (S4). Bonuses: `voyBonus()` -10% voyage duration, `hullBonus()` +15% hull in
+  `Crew.bossFor`, `hoardBonus()` +15% hoard in `Crew.turnIn`.
+- `SHOPS`: shipwright stall (Town ship screen), outfitter loft (cloth), galley (+1 supply per voyage
+  in `startVoyage`), guild envoy (Portance merchant menu).
+- `DECOR`: pet sanctuary, gold vault (piles scale with the hoard in four sizes), bone detailing,
+  Megalodon jaw arch and Kraken case (gated on a kill), museum wing.
+- `drawActors()` is called from `hideout.js` so every purchase appears on K-11; `actions()` adds the
+  `[A]` prompts at the stalls and the museum.
+- `drawScreen()` is the RESTORE page: face-on spire elevation plus stage / stall / decor cards and a
+  museum gallery page. Reached from the tavern ledger `RESTORATION >` button (`G.state === 'restore'`).
+- Persistence: `Extras.S().restore = { stage, shops, decor }`.
