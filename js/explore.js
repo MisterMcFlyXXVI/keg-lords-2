@@ -32,44 +32,105 @@
 
   /* ------------------------------------------------------------ sprites (flat rects, 4-tone, dark outline) */
   var D = '#14100c';
+  /* shaded sphere: ramp = [outline, shade, base, light] */
+  function ball(ctx, cx, cy, r, k) {
+    for (var yy = -r - 1; yy <= r + 1; yy++) for (var xx = -r - 1; xx <= r + 1; xx++) {
+      var d = Math.sqrt(xx * xx + yy * yy); if (d > r + 0.9) continue;
+      var c = k[2]; if (d > r - 0.4) c = k[0]; else if (xx + yy > r * 0.5) c = (xx + yy) & 1 ? k[1] : k[2]; else if (xx + yy < -r * 0.6) c = (xx + yy) & 1 ? k[3] : k[2];
+      R(ctx, cx + xx, cy + yy, 1, 1, c);
+    }
+  }
+  /* a drooping leaf/frond: path of 2-3px strokes along an arc, ramp light on top */
+  function frond(ctx, x, y, dir, len, lift, k, w) {
+    var pts = [];
+    for (var i = 0; i <= len; i++) pts.push([x + dir * i, Math.round(y - Math.sin(i / len * 1.9) * lift + i * i / (len * 1.4))]);
+    pts.forEach(function (p) { R(ctx, p[0], p[1] - 1, 1, (w || 3) + 1, k[0]); });
+    pts.forEach(function (p, i) { R(ctx, p[0], p[1], 1, 1, k[3]); R(ctx, p[0], p[1] + 1, 1, (w || 3) - 2 || 1, i & 1 ? k[2] : k[1]); if ((w || 3) > 2) R(ctx, p[0], p[1] + (w || 3) - 1, 1, 1, k[1]); });
+  }
+  var GR = ['#0e3a1c', '#1f6b3a', '#2f8f4e', '#7ad86a'];
   function plant(ctx, kind, x, y, t, ripe) {
-    R(ctx, x - 6, y - 1, 13, 3, 'rgba(0,0,0,.25)');
+    R(ctx, x - 8, y - 1, 17, 3, 'rgba(0,0,0,.25)');
+    var sw = Math.round(Math.sin(t * 1.4 + x) * 1);
     if (kind === 'mushroom') {
-      var g = Math.sin(t * 3) > 0 ? '#caffff' : '#9ffcff'; [[-4, 0, 4], [1, -2, 5], [5, 1, 3]].forEach(function (m) { R(ctx, x + m[0] - 1, y + m[1] - 4, 3, 5, '#3a4a58'); R(ctx, x + m[0] - m[2], y + m[1] - 8, m[2] * 2 + 1, 4, D); R(ctx, x + m[0] - m[2] + 1, y + m[1] - 7, m[2] * 2 - 1, 3, ripe ? g : '#3a5a6a'); });
-      if (ripe) for (var i = 0; i < 4; i++) R(ctx, x - 8 + i * 5, y - 14 - ((t * 8 + i * 5) % 8), 1, 1, '#caffff');
+      var g = Math.sin(t * 3) > 0 ? '#caffff' : '#9ffcff';
+      [[-5, 1, 4], [1, -1, 5], [6, 2, 3]].forEach(function (m) { R(ctx, m[0] + x - 1, y + m[1] - 5, 3, 6, D); R(ctx, m[0] + x, y + m[1] - 5, 1, 5, '#6a7a88'); R(ctx, m[0] + x + 1, y + m[1] - 5, 1, 5, '#3a4a58'); R(ctx, x + m[0] - m[2] - 1, y + m[1] - 10, m[2] * 2 + 3, 5, D); R(ctx, x + m[0] - m[2], y + m[1] - 9, m[2] * 2 + 1, 4, ripe ? g : '#3a5a6a'); R(ctx, x + m[0] - m[2], y + m[1] - 9, m[2] * 2 + 1, 1, ripe ? '#fff' : '#5a7a8a'); if (ripe) { R(ctx, x + m[0] - 1, y + m[1] - 8, 1, 1, '#4fd8e6'); R(ctx, x + m[0] + 2, y + m[1] - 7, 1, 1, '#4fd8e6'); } });
+      if (ripe) for (var i = 0; i < 5; i++) R(ctx, x - 9 + i * 4, y - 16 - ((t * 8 + i * 5) % 9), 1, 1, '#caffff');
       return;
     }
-    if (kind === 'ember') { for (var s = 0; s < 5; s++) R(ctx, x - 9 + s * 4, y - 12 - (s % 2) * 3, 2, 9, '#2b6b3a'); R(ctx, x - 5, y - 10, 10, 10, D); R(ctx, x - 4, y - 9, 8, 8, ripe ? '#e85d04' : '#6a3a1a'); R(ctx, x - 4, y - 9, 3, 8, ripe ? '#ff9a3a' : '#7a4a22'); R(ctx, x - 1, y - 6, 2, 2, ripe ? '#ffd166' : '#5a3a1a'); R(ctx, x - 3, y - 14, 6, 4, '#2b6b3a'); return; }
-    var trunk = kind === 'pomegranate' ? 0 : 1;
-    if (trunk) { R(ctx, x - 1, y - 18, 3, 18, '#4a2f1b'); R(ctx, x - 1, y - 18, 1, 18, '#7a5028'); }
-    var c1 = '#1f6b3a', c2 = '#2f8f4e', c3 = '#5cc06a', top = kind === 'pomegranate' ? y - 14 : y - 26;
-    R(ctx, x - 13, top + 4, 27, 9, D); R(ctx, x - 12, top + 5, 25, 7, c1); R(ctx, x - 9, top, 19, 6, D); R(ctx, x - 8, top + 1, 17, 5, c2); R(ctx, x - 7, top + 1, 8, 2, c3);
-    if (ripe) { var f = FLORA[kind].col; [[-8, 8], [0, 10], [7, 7], [-3, 4]].forEach(function (o) { R(ctx, x + o[0], top + o[1], 3, 3, D); R(ctx, x + o[0], top + o[1], 2, 2, f); }); }
-    if (kind === 'banana' && ripe) { R(ctx, x + 2, top + 12, 2, 5, '#ffd166'); R(ctx, x + 4, top + 12, 2, 4, '#f4b942'); }
+    if (kind === 'ember') {
+      [[-9, -13, -1], [-6, -17, -1], [0, -19, 0], [6, -17, 1], [9, -13, 1]].forEach(function (l) { for (var i = 0; i < 10; i++) { var lx = x + Math.round(l[0] * i / 9 * 0.9) + l[2] * 0, ly = y - 8 - Math.round((-l[1]) * i / 9); R(ctx, x + Math.round(l[0] * (i / 9)), y - 10 + Math.round(l[1] * (i / 9) + 8), 3, 2, D); } });
+      [[-9, -13], [-6, -17], [0, -19], [6, -17], [9, -13]].forEach(function (l) { for (var i = 0; i < 10; i++) R(ctx, x + Math.round(l[0] * (i / 9)), y - 10 + Math.round(l[1] * (i / 9) + 8), 2, 1, i > 7 ? '#ff7a1a' : i & 1 ? '#2f8f4e' : '#1f6b3a'); });
+      R(ctx, x - 7, y - 12, 15, 13, D);
+      for (var yy = 0; yy < 11; yy++) for (var xx = 0; xx < 13; xx++) { var cell = ((xx + yy) % 4 === 0) || ((xx - yy + 40) % 4 === 0); var base = ripe ? (cell ? '#8a2b08' : (xx + yy) & 1 ? '#ff9a2a' : '#e85d04') : (cell ? '#3a2a14' : '#6a4a22'); R(ctx, x - 6 + xx, y - 11 + yy, 1, 1, base); }
+      if (ripe) { R(ctx, x - 5, y - 10, 2, 2, '#ffd166'); R(ctx, x + 1, y - 7, 2, 2, '#fff3b0'); ctx.globalAlpha = 0.18 + 0.08 * Math.sin(t * 5); R(ctx, x - 11, y - 16, 23, 20, '#ff7a1a'); ctx.globalAlpha = 1; }
+      return;
+    }
+    if (kind === 'pomegranate') {
+      R(ctx, x - 12, y - 14, 25, 14, D); R(ctx, x - 11, y - 13, 23, 12, GR[1]); R(ctx, x - 10, y - 13, 21, 3, GR[2]); R(ctx, x - 9, y - 12, 8, 2, GR[3]); for (var q = 0; q < 12; q++) R(ctx, x - 10 + (q * 5) % 21, y - 8 + (q * 3) % 6, 2, 1, GR[0]);
+      if (ripe) [[-8, -9], [-1, -11], [6, -8], [-4, -4], [3, -5]].forEach(function (o) { ball(ctx, x + o[0], y + o[1], 2, ['#3a0508', '#8a1018', '#d0222e', '#ff6a6a']); R(ctx, x + o[0] - 1, y + o[1] - 3, 3, 1, '#3a0508'); });
+      return;
+    }
+    if (kind === 'banana') {
+      R(ctx, x - 2, y - 16, 5, 16, D); R(ctx, x - 1, y - 16, 3, 16, '#9aa66a'); R(ctx, x - 1, y - 16, 1, 16, '#c8d28a'); R(ctx, x + 1, y - 16, 1, 16, '#6a7a44');
+      [[-1, 12, 5], [1, 12, 5], [-1, 8, 4], [1, 8, 4], [-1, 5, 3]].forEach(function (f, i) { frond(ctx, x + (f[0] < 0 ? -1 : 2), y - 16 + (i > 3 ? -2 : 0), f[0], f[1], f[2] + sw * 0, GR, 4); });
+      if (ripe) { R(ctx, x + 2, y - 14, 2, 3, '#6a2a5a'); for (var b = 0; b < 3; b++) for (var f2 = 0; f2 < 3; f2++) { R(ctx, x + 3 + f2 * 2, y - 12 + b * 3 + f2 % 2, 2, 3, D); R(ctx, x + 3 + f2 * 2, y - 12 + b * 3 + f2 % 2, 1, 2, '#ffe08a'); R(ctx, x + 4 + f2 * 2, y - 11 + b * 3 + f2 % 2, 1, 2, '#e0a93a'); } }
+      return;
+    }
+    if (kind === 'coconut') {
+      for (var tr = 0; tr < 24; tr++) { var tx = x + Math.round(Math.sin(tr / 24 * 1.6) * 5); R(ctx, tx - 2, y - tr, 5, 1, D); R(ctx, tx - 1, y - tr, 3, 1, tr % 4 < 2 ? '#8a5a30' : '#6a4424'); R(ctx, tx - 1, y - tr, 1, 1, '#b07a44'); }
+      var tx2 = x + Math.round(Math.sin(1.6) * 5), ty = y - 24;
+      [[-1, 9, 5], [1, 9, 5], [-1, 6, 7], [1, 6, 7], [-1, 4, 2], [1, 4, 2]].forEach(function (f, i) { frond(ctx, tx2, ty + (i > 3 ? -1 : 0), f[0], f[1] + 2, f[2], GR, 3); });
+      R(ctx, tx2 - 2, ty, 5, 3, D); if (ripe) { ball(ctx, tx2 - 2, ty + 3, 2, ['#1b110c', '#4a2f1b', '#7a5028', '#a8743c']); ball(ctx, tx2 + 2, ty + 3, 2, ['#1b110c', '#4a2f1b', '#7a5028', '#a8743c']); ball(ctx, tx2, ty + 5, 2, ['#1b110c', '#4a2f1b', '#7a5028', '#a8743c']); }
+      return;
+    }
+    /* mango: round shaded canopy on a short trunk */
+    R(ctx, x - 2, y - 10, 5, 10, D); R(ctx, x - 1, y - 10, 3, 10, '#6a4424'); R(ctx, x - 1, y - 10, 1, 10, '#a06a34');
+    ball(ctx, x, y - 19, 11, [GR[0], GR[1], GR[2], GR[3]]); ball(ctx, x - 7, y - 14, 6, [GR[0], GR[1], GR[2], GR[3]]); ball(ctx, x + 7, y - 14, 6, [GR[0], GR[1], GR[2], GR[3]]);
+    for (var lf = 0; lf < 10; lf++) R(ctx, x - 9 + (lf * 7) % 18, y - 24 + (lf * 5) % 12, 2, 1, GR[3]);
+    if (ripe) [[-7, -12], [1, -9], [8, -13], [-2, -15]].forEach(function (o) { R(ctx, x + o[0], y + o[1] - 2, 1, 2, '#5a3a1e'); ball(ctx, x + o[0], y + o[1] + 1, 2, ['#3a1004', '#d0541a', '#f08a1c', '#ffd166']); R(ctx, x + o[0] + 1, y + o[1], 1, 2, '#c4410a'); });
   }
   function beast(ctx, b, t) {
     var x = Math.round(b.x), y = Math.round(b.y), f = b.dir < 0 ? -1 : 1, leg = Math.floor(t * 8 + b.ph) & 1, k = b.k;
     function rx(ox, w) { return f > 0 ? x + ox : x - ox - w + 1; }
-    R(ctx, x - 7, y - 1, 15, 3, 'rgba(0,0,0,.25)');
+    R(ctx, x - 9, y - 1, 19, 3, 'rgba(0,0,0,.25)');
     if (k === 'boar') {
-      R(ctx, rx(-8, 17), y - 11, 17, 9, D); R(ctx, rx(-7, 15), y - 10, 15, 7, '#6b4a30'); R(ctx, rx(-7, 15), y - 10, 15, 2, '#8a6a48'); R(ctx, rx(-6, 11), y - 12, 9, 2, '#3a2418');
-      R(ctx, rx(6, 6), y - 10, 6, 6, D); R(ctx, rx(7, 5), y - 9, 5, 4, '#7a5a3a'); R(ctx, rx(10, 3), y - 5, 3, 1, '#f4ecd8'); R(ctx, rx(9, 1), y - 8, 1, 1, '#14100c');
-      R(ctx, rx(-6, 3), y - 3, 3, 3 + leg, D); R(ctx, rx(3, 3), y - 3, 3, 3 + (1 - leg), D);
-      if (b.tele > 0 && Math.floor(t * 12) % 2) R(ctx, x - 2, y - 20, 3, 6, '#ff3a1a');
+      /* hooves + legs */
+      [[-8, leg], [-4, 1 - leg], [4, leg], [8, 1 - leg]].forEach(function (l) { R(ctx, rx(l[0] - 1, 3), y - 5 - l[1], 3, 5 + l[1], D); R(ctx, rx(l[0], 1), y - 5 - l[1], 1, 4, '#5a3a28'); R(ctx, rx(l[0] - 1, 3), y - 1 - l[1] + 1, 3, 1, '#14100c'); });
+      /* body: dark back, mid flank, light belly */
+      R(ctx, rx(-10, 22), y - 14, 22, 11, D); R(ctx, rx(-9, 20), y - 13, 20, 9, '#5a3a28'); R(ctx, rx(-9, 20), y - 13, 20, 3, '#3a2418'); R(ctx, rx(-8, 18), y - 10, 18, 3, '#7a5236'); R(ctx, rx(-8, 16), y - 6, 16, 2, '#a07850'); R(ctx, rx(-5, 6), y - 11, 6, 1, '#8a6240');
+      for (var m = 0; m < 6; m++) R(ctx, rx(-9 + m * 3, 2), y - 16 + (m & 1), 2, 3, '#2a1a10');            /* bristle mane */
+      /* head, snout, tusks, ear, eye */
+      R(ctx, rx(9, 8), y - 13, 8, 9, D); R(ctx, rx(10, 6), y - 12, 6, 7, '#6a4630'); R(ctx, rx(14, 4), y - 9, 4, 5, D); R(ctx, rx(15, 3), y - 8, 3, 3, '#c08a78'); R(ctx, rx(16, 1), y - 7, 1, 1, '#14100c');
+      R(ctx, rx(13, 1), y - 5, 1, 3, '#f4ecd8'); R(ctx, rx(15, 1), y - 5, 1, 3, '#f4ecd8'); R(ctx, rx(10, 3), y - 15, 3, 3, D); R(ctx, rx(11, 1), y - 14, 1, 2, '#c08a78'); R(ctx, rx(12, 2), y - 11, 2, 2, '#14100c'); R(ctx, rx(12, 1), y - 11, 1, 1, '#fff3b0');
+      R(ctx, rx(-12, 2), y - 12, 2, 4, D); R(ctx, rx(-13, 1), y - 13, 1, 3, '#3a2418');                          /* tail */
+      if (b.tele > 0 && Math.floor(t * 12) % 2) { R(ctx, x - 2, y - 26, 4, 7, '#ff3a1a'); R(ctx, x - 2, y - 17, 4, 2, '#ff3a1a'); }
     } else if (k === 'fowl') {
-      R(ctx, rx(-5, 11), y - 12, 11, 8, D); R(ctx, rx(-4, 9), y - 11, 9, 6, '#1f9aa8'); R(ctx, rx(-4, 5), y - 11, 5, 3, '#5cd6e0'); R(ctx, rx(-8, 5), y - 16, 4, 8, '#e85d04'); R(ctx, rx(-9, 3), y - 18, 3, 5, '#ffd166');
-      R(ctx, rx(3, 4), y - 15, 4, 5, D); R(ctx, rx(4, 3), y - 14, 3, 3, '#e04a4a'); R(ctx, rx(7, 2), y - 13, 2, 1, '#f9c74f'); R(ctx, rx(-2, 1), y - 4, 1, 3 + leg, D); R(ctx, rx(1, 1), y - 4, 1, 3 + (1 - leg), D);
+      R(ctx, rx(-1, 1), y - 5, 1, 4 + leg, D); R(ctx, rx(3, 1), y - 5, 1, 4 + (1 - leg), D); R(ctx, rx(-2, 3), y - 1 - leg, 3, 1, '#c9a227'); R(ctx, rx(2, 3), y - 1 - (1 - leg), 3, 1, '#c9a227');
+      for (var pl = 0; pl < 4; pl++) { R(ctx, rx(-11 + pl, 4), y - 16 + pl * 2 + (Math.floor(t * 4 + pl) & 1), 5, 3, D); R(ctx, rx(-10 + pl, 3), y - 15 + pl * 2 + (Math.floor(t * 4 + pl) & 1), 4, 1, ['#e85d04', '#ffd166', '#1f9aa8', '#7ad86a'][pl]); }
+      R(ctx, rx(-6, 13), y - 13, 13, 9, D); R(ctx, rx(-5, 11), y - 12, 11, 7, '#1f8a98'); R(ctx, rx(-5, 11), y - 12, 11, 2, '#5cd6e0'); R(ctx, rx(-3, 6), y - 9, 6, 3, '#e8c24a'); R(ctx, rx(0, 5), y - 10, 5, 1, '#2f6a78');
+      R(ctx, rx(5, 6), y - 18, 6, 8, D); R(ctx, rx(6, 4), y - 17, 4, 6, '#2a9ab0'); R(ctx, rx(8, 3), y - 15, 3, 1, '#e04a4a'); R(ctx, rx(10, 3), y - 14, 3, 2, '#f9c74f'); R(ctx, rx(7, 1), y - 16, 1, 1, '#14100c');
+      R(ctx, rx(6, 1), y - 21, 1, 3, '#e85d04'); R(ctx, rx(8, 1), y - 22, 1, 4, '#ffd166'); R(ctx, rx(10, 1), y - 21, 1, 3, '#e85d04');                                 /* crest */
     } else if (k === 'viper') {
-      var up = b.charmed ? 8 + Math.round(Math.sin(t * 3) * 2) : 0;
-      for (var i = 0; i < 8; i++) { var sy = y - 3 + Math.round(Math.sin(t * 5 + i * 0.9) * 1.5); R(ctx, rx(-9 + i * 2, 3), sy - 1, 3, 4, D); R(ctx, rx(-9 + i * 2, 3) + 0, sy, 3, 2, i & 1 ? '#c9a24a' : '#8a6a2c'); }
-      R(ctx, rx(7, 4), y - 5 - up, 4, 4 + up, D); R(ctx, rx(8, 2), y - 4 - up, 2, 3 + up, '#c9a24a'); R(ctx, rx(10, 2), y - 4 - up, 1, 1, '#e04a4a'); if (Math.floor(t * 4) & 1) R(ctx, rx(11, 3), y - 3 - up, 3, 1, '#e04a4a');
-      if (b.charmed) for (var n = 0; n < 3; n++) R(ctx, x - 6 + n * 5, y - 20 - ((t * 10 + n * 4) % 8), 2, 3, '#caf0f8');
+      var N = 15, pts = [];
+      for (var i = 0; i < N; i++) { var u = i / (N - 1); pts.push([-15 + u * 26, -3 + Math.round(Math.sin(u * 6.5 + t * (b.charmed ? 1.5 : 4)) * (b.charmed ? 2 : 3))]); }
+      var up = b.charmed ? 11 + Math.round(Math.sin(t * 3) * 1) : 0;
+      if (b.charmed) { for (var c = 0; c < 3; c++) { R(ctx, x - 8, y - 4 + c * 0, 17, 1, D); } R(ctx, x - 9, y - 5, 19, 5, D); R(ctx, x - 8, y - 4, 17, 3, '#8a6a2c'); R(ctx, x - 8, y - 4, 17, 1, '#c9a24a'); for (var d = 0; d < 6; d++) R(ctx, x - 7 + d * 3, y - 3, 2, 1, '#4a3a1a'); R(ctx, rx(2, 5), y - 5 - up, 5, up + 1, D); R(ctx, rx(3, 3), y - 5 - up, 3, up, '#c9a24a'); for (var dd = 0; dd < up; dd += 3) R(ctx, rx(3, 3), y - 5 - dd, 3, 1, '#6a4a1a'); }
+      else pts.forEach(function (p, i) { R(ctx, rx(p[0] - 1, 4), y + p[1] - 1, 4, 5, D); });
+      if (!b.charmed) pts.forEach(function (p, i) { var wd = i > 12 ? 2 : 3; R(ctx, rx(p[0], 3), y + p[1], 3, wd, i % 4 < 2 ? '#c9a24a' : '#8a6a2c'); R(ctx, rx(p[0], 3), y + p[1], 3, 1, i % 4 < 2 ? '#e8c870' : '#a88a3c'); if (i % 4 === 1) R(ctx, rx(p[0] + 1, 1), y + p[1] + 1, 1, 1, '#4a3a1a'); });
+      var hx = b.charmed ? 3 : 10, hy = b.charmed ? -5 - up : -3 + pts[N - 1][1];
+      R(ctx, rx(hx - 1, 8), y + hy - 2, 8, 6, D); R(ctx, rx(hx, 6), y + hy - 1, 6, 4, '#c9a24a'); R(ctx, rx(hx, 6), y + hy - 1, 6, 1, '#e8c870'); R(ctx, rx(hx + 4, 1), y + hy, 1, 1, '#e04a4a'); R(ctx, rx(hx + 2, 1), y + hy - 1, 1, 1, '#14100c');
+      if (b.charmed) { R(ctx, rx(hx - 3, 12), y + hy + 1, 12, 3, D); R(ctx, rx(hx - 2, 10), y + hy + 2, 10, 1, '#8a6a2c'); }
+      if (Math.floor(t * 4) & 1) { R(ctx, rx(hx + 6, 3), y + hy + 1, 3, 1, '#e04a4a'); R(ctx, rx(hx + 8, 1), y + hy, 1, 3, '#e04a4a'); }
+      if (b.charmed) for (var n = 0; n < 4; n++) { var q = (t * 0.9 + n / 4) % 1; R(ctx, x - 9 + n * 6, Math.round(y - 22 - q * 10), 2, 3, n & 1 ? '#caf0f8' : '#9ffcff'); }
     } else {
-      R(ctx, x - 7, y - 8, 15, 7, D); R(ctx, x - 6, y - 7, 13, 5, '#5a7388'); R(ctx, x - 6, y - 7, 13, 2, '#8aa6bc'); R(ctx, x - 2, y - 7, 1, 5, '#3a5266'); R(ctx, x + 2, y - 7, 1, 5, '#3a5266');
-      R(ctx, x - 9, y - 10, 4, 4, D); R(ctx, x - 8, y - 9, 2, 2, '#c24a4a'); R(ctx, x + 6, y - 10, 4, 4, D); R(ctx, x + 7, y - 9, 2, 2, '#c24a4a'); R(ctx, x - 4, y - 10, 1, 3, D); R(ctx, x + 3, y - 10, 1, 3, D);
-      for (var l = 0; l < 3; l++) { R(ctx, x - 6 + l * 5, y - 2, 1, 2 + leg, D); }
+      /* armored crab: segmented shell, big claws, stalk eyes, walking legs */
+      for (var l = 0; l < 4; l++) { var lx = x - 8 + l * 5 + (l > 1 ? 1 : 0), lo = (l + leg) & 1; R(ctx, lx, y - 4, 1, 3 + lo, D); R(ctx, lx - 1 + (l < 2 ? -1 : 1), y - 5, 2, 1, D); }
+      R(ctx, x - 9, y - 11, 19, 8, D); R(ctx, x - 8, y - 10, 17, 6, '#5a7388'); R(ctx, x - 8, y - 10, 17, 2, '#9ab6cc'); R(ctx, x - 8, y - 6, 17, 2, '#3a5266'); R(ctx, x - 5, y - 10, 1, 6, '#2a3e50'); R(ctx, x, y - 10, 1, 6, '#2a3e50'); R(ctx, x + 5, y - 10, 1, 6, '#2a3e50'); R(ctx, x - 6, y - 9, 3, 1, '#c8e0f0');
+      R(ctx, x - 13, y - 15, 7, 6, D); R(ctx, x - 12, y - 14, 5, 4, '#c24a4a'); R(ctx, x - 12, y - 14, 5, 1, '#e87a7a'); R(ctx, x - 10, y - 11, 1, 1, D); R(ctx, x - 9, y - 10, 2, 3, D);
+      R(ctx, x + 7, y - 15, 7, 6, D); R(ctx, x + 8, y - 14, 5, 4, '#c24a4a'); R(ctx, x + 8, y - 14, 5, 1, '#e87a7a'); R(ctx, x + 8, y - 11, 1, 1, D); R(ctx, x + 6, y - 10, 2, 3, D);
+      R(ctx, x - 4, y - 14, 1, 4, D); R(ctx, x + 3, y - 14, 1, 4, D); R(ctx, x - 5, y - 16, 3, 3, D); R(ctx, x + 2, y - 16, 3, 3, D); R(ctx, x - 4, y - 15, 1, 1, '#fff3b0'); R(ctx, x + 3, y - 15, 1, 1, '#fff3b0');
     }
-    if (b.hit > 0) { R(ctx, x - 3, y - 22, 7, 5, '#fff3b0'); }
+    if (b.hit > 0) { R(ctx, x - 3, y - 28, 7, 5, '#fff3b0'); R(ctx, x - 1, y - 30, 3, 9, '#fff3b0'); }
   }
 
   /* ------------------------------------------------------------ the 25 discoveries */

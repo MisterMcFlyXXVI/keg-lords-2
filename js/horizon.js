@@ -39,13 +39,27 @@
   }
   var CLOUD = {};
   (function () {
-    var K = ['#1c2430', '#2f3b4b', '#4a5a70', '#7a8aa0'];
-    var c = cv(56, 50), g = c.getContext('2d');
-    blob(g, 28, 18, 24, 16, K[2], K[3], K[1]); blob(g, 12, 24, 10, 8, K[2], K[3], K[1]); blob(g, 44, 24, 10, 8, K[2], K[3], K[1]); blob(g, 28, 38, 14, 8, K[1], K[2], K[0]);
-    rect(g, 16, 14, 10, 10, K[0]); rect(g, 31, 14, 10, 10, K[0]); rect(g, 17, 15, 8, 8, '#0a0f14'); rect(g, 32, 15, 8, 8, '#0a0f14');
-    rect(g, 26, 25, 4, 5, K[0]); rect(g, 22, 34, 12, 1, K[0]);
-    for (var i = 0; i < 5; i++) rect(g, 23 + i * 3, 35, 1, 6, K[0]);
-    outline(c, '#0a0f14'); CLOUD.fort = c;
+    var K = ['#141b26', '#283446', '#465a74', '#8095b0'];
+    var c = cv(60, 54), g = c.getContext('2d');
+    /* cloud-wisps trailing off the cranium so it reads as storm-cloud */
+    blob(g, 8, 20, 6, 5, K[2], K[3], K[1]); blob(g, 52, 20, 6, 5, K[2], K[3], K[1]); blob(g, 12, 9, 7, 5, K[2], K[3], K[1]); blob(g, 48, 9, 7, 5, K[2], K[3], K[1]);
+    /* cranium, cheekbones, jaw */
+    blob(g, 30, 19, 21, 17, K[2], K[3], K[1]);
+    for (var cy = 30; cy < 42; cy++) { var hw = cy < 34 ? 16 - (cy - 30) : 12 - Math.floor((cy - 34) / 3); for (var cx = -hw; cx <= hw; cx++) { g.fillStyle = cx < -hw + 3 ? K[3] : cx > hw - 4 ? K[1] : (cx + cy) & 1 ? K[2] : K[3]; if (cy > 38) g.fillStyle = (cx + cy) & 1 ? K[1] : K[2]; g.fillRect(30 + cx, cy, 1, 1); } }
+    /* eye sockets: heavy brow, deep dark, glowing green core */
+    [[19, 1], [41, -1]].forEach(function (e) { var ex = e[0]; rect(g, ex - 7, 17, 14, 2, K[0]); rect(g, ex - 6, 19, 12, 9, '#05080c'); rect(g, ex - 5, 28, 10, 1, '#05080c'); rect(g, ex - 3, 21, 6, 5, '#1f6a2a'); rect(g, ex - 2, 22, 4, 3, '#7dff7d'); rect(g, ex - 1, 22, 1, 1, '#eaffea'); });
+    /* nose cavity + cracks */
+    rect(g, 28, 29, 5, 1, '#05080c'); rect(g, 27, 30, 7, 3, '#05080c'); rect(g, 29, 33, 3, 1, '#05080c');
+    rect(g, 36, 6, 1, 3, K[0]); rect(g, 37, 9, 1, 3, K[0]); rect(g, 38, 12, 1, 2, K[0]); rect(g, 22, 7, 1, 2, K[0]); rect(g, 21, 9, 1, 3, K[0]);
+    /* teeth: upper row and a clacking lower jaw */
+    var open = 1;
+    for (var th = 0; th < 7; th++) { rect(g, 22 + th * 3, 36, 2, 5, th & 1 ? '#c9d4e0' : '#9aa8b8'); rect(g, 22 + th * 3, 36, 2, 1, '#e8f0f8'); }
+    rect(g, 22, 41, 20, 1, '#05080c');
+    for (var lt = 0; lt < 6; lt++) rect(g, 23 + lt * 3, 42, 2, 3, lt & 1 ? '#9aa8b8' : '#7a8a9c');
+    rect(g, 24, 45, 16, 2, K[1]); rect(g, 26, 47, 12, 1, K[0]);
+    /* ragged dark vapour hanging below */
+    blob(g, 22, 51, 5, 2, K[1], K[2], K[0]); blob(g, 38, 51, 6, 2, K[1], K[2], K[0]);
+    outline(c, '#05080c'); CLOUD.fort = c;
     var P = ['#241a33', '#3b2a52', '#5a4478', '#8a74a8'];
     c = cv(64, 52); g = c.getContext('2d');
     /* hull: raked bow and stern, planked, with a gun-deck stripe */
@@ -74,11 +88,24 @@
     /* a few wisps of cloud under the keel so it reads as storm-cloud, not a model ship */
     blob(g, 14, 49, 8, 2, P[1], P[2], P[0]); blob(g, 32, 50, 12, 2, P[1], P[2], P[0]); blob(g, 50, 49, 8, 2, P[1], P[2], P[0]);
     outline(c, '#0a0714'); CLOUD.fleet = c;
-    var E = ['#2a0a02', '#8a2b08', '#e07418', '#ffd166'];
-    c = cv(48, 60); g = c.getContext('2d');
-    blob(g, 24, 8, 22, 8, '#3a3a44', '#6a6a78', '#1c1c24');
-    var rws = [[16, 20, 10], [14, 18, 14], [12, 16, 20], [10, 14, 26], [8, 11, 32], [6, 8, 38], [5, 6, 44], [4, 5, 50], [3, 4, 56]];
-    rws.forEach(function (r, i) { var cx = 24 + Math.round(Math.sin(i * 1.1) * 3); for (var x = -r[0]; x <= r[0]; x++) { var edge = Math.abs(x) > r[0] - 2; g.fillStyle = edge ? E[1] : (x + i) & 1 ? E[2] : E[1]; if (!edge && Math.abs(x) < r[0] * 0.4) g.fillStyle = (x + i) & 1 ? E[3] : E[2]; g.fillRect(cx + x, r[2] - 6, 1, 6); } });
+    var E = ['#3a0a02', '#9a2a08', '#e86a14', '#ffd166'];
+    c = cv(52, 62); g = c.getContext('2d');
+    /* storm cap: layered dark smoke with lava lightning */
+    blob(g, 26, 8, 24, 7, '#3a3a46', '#6a6a7c', '#1a1a22'); blob(g, 14, 12, 12, 6, '#2c2c36', '#5a5a6c', '#14141a'); blob(g, 38, 12, 12, 6, '#2c2c36', '#5a5a6c', '#14141a');
+    rect(g, 10, 12, 1, 3, E[2]); rect(g, 11, 15, 1, 2, E[3]); rect(g, 40, 11, 1, 3, E[2]); rect(g, 39, 14, 1, 2, E[3]); rect(g, 26, 14, 1, 2, E[2]);
+    /* funnel rows: width shrinks, centre sways; diagonal swirl bands, hot core, dark rim */
+    for (var r = 0; r < 44; r++) {
+      var u = r / 43, hw = Math.round(20 * Math.pow(1 - u, 0.8) + 2), cx = 26 + Math.round(Math.sin(u * 5.2) * (4 + 5 * u));
+      for (var x = -hw; x <= hw; x++) {
+        var rim = Math.abs(x) >= hw - 1, band = ((x * 2 + r * 3) % 12 + 12) % 12, core = Math.abs(x) < hw * 0.35;
+        var col = rim ? E[0] : core ? (band < 5 ? E[3] : E[2]) : band < 4 ? E[3] : band < 8 ? E[2] : E[1];
+        if (!rim && Math.abs(x) >= hw - 3 && (x + r) & 1) col = E[1];
+        g.fillStyle = col; g.fillRect(cx + x, 14 + r, 1, 1);
+      }
+    }
+    /* flung debris and sparks */
+    [[4, 24], [46, 30], [8, 40], [44, 46], [12, 52]].forEach(function (d, i) { rect(g, d[0], d[1], 3, 2, E[0]); rect(g, d[0], d[1], 2, 1, i & 1 ? E[2] : E[1]); });
+    rect(g, 24, 58, 5, 3, '#3a3a46'); rect(g, 22, 60, 9, 1, '#1a1a22');
     outline(c, '#1a0602'); CLOUD.ember = c;
   })();
 
