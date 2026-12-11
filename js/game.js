@@ -1285,6 +1285,7 @@
     var x1 = x0 + viewW, y1 = y0 + viewH;
 
     drawTiles(x0, y0, x1, y1);
+    drawWindStreaks(x0, y0, x1, y1);
     if (window.Frost) Frost.drawFloes(ctx, x0, y0, x1, y1, G);
     drawEntitiesAndProps(x0, y0, x1, y1);
 
@@ -1298,6 +1299,49 @@
     }
     ctx.globalAlpha = 1;
     ctx.restore();
+    if (G.mode === 'sail') drawWindVane();
+  }
+
+  /* Wind you can see: flat dashes sliding along G.wind over open water, longer and paler
+     in a tailwind. 1px pixels, no gradients, and nothing drawn over land. */
+  function drawWindStreaks(x0, y0, x1, y1) {
+    var WT = World.T, water = (WT.WATER !== undefined ? WT.WATER : 0), shallow = WT.SHALLOW;
+    var a = G.wind || 0, cx = Math.cos(a), cy = Math.sin(a);
+    var span = 640, speed = G.tailwind ? 104 : 58;
+    var drift = (G.time * speed) % span;
+    for (var i = 0; i < 54; i++) {
+      var wx = x0 + ((((i * 137.5) % span) + cx * drift) % span + span) % span;
+      var wy = y0 + ((((i * 71.3) % span) + cy * drift) % span + span) % span;
+      if (wx < x0 || wx > x1 || wy < y0 || wy > y1) continue;
+      var t = World.at(wx, wy);
+      if (t !== water && t !== shallow) continue;
+      var len = G.tailwind ? 11 : 8;
+      for (var k = 0; k < len; k++) {
+        ctx.fillStyle = k === 0 ? (G.tailwind ? '#e8fbff' : '#caf0f8') : (G.tailwind ? '#9fd8e8' : '#7fb8cc');
+        ctx.fillRect(Math.round(wx - cx * k), Math.round(wy - cy * k), 1, 1);
+      }
+    }
+  }
+
+  /* Wind vane: a needle along the wind and a ribbon that flutters faster with a tailwind. */
+  function drawWindVane() {
+    var x = 350, y = 4, w = 124, h = 36, cx = x + 20, cy = y + 15;
+    Art.panel(ctx, x, y, w, h, 'dark');
+    var a = G.wind || 0;
+    for (var i = 0; i < 10; i++) {
+      ctx.fillStyle = i >= 7 ? '#ffd166' : i >= 4 ? '#caf0f8' : '#7fb8cc';
+      ctx.fillRect(Math.round(cx + Math.cos(a) * i), Math.round(cy + Math.sin(a) * i * 0.75), 1, 1);
+    }
+    ctx.fillStyle = '#ffe08a';
+    ctx.fillRect(Math.round(cx + Math.cos(a) * 10) + 1, Math.round(cy + Math.sin(a) * 7.5), 1, 1);
+    ctx.fillRect(Math.round(cx + Math.cos(a) * 10), Math.round(cy + Math.sin(a) * 7.5) + 1, 1, 1);
+    var spd = G.tailwind ? 15 : 8;
+    for (var r = 0; r < 6; r++) {
+      var off = Math.round(Math.sin(G.time * spd + r * 0.85) * 1.8);
+      ctx.fillStyle = G.tailwind ? (r & 1 ? '#ffd166' : '#ffe08a') : (r & 1 ? '#8ec8e0' : '#caf0f8');
+      ctx.fillRect(x + 48 + r * 9, cy - 2 + off, 6, 2);
+    }
+    Art.text(ctx, G.tailwind ? 'TAILWIND +25%' : 'WIND ' + Math.round((G.wind || 0) * 57.3) % 360 + '\u00b0', x + 6, y + 24, { color: G.tailwind ? 'gold' : 'teal', shadow: 'dark' });
   }
 
   function drawAtmosphere() {
