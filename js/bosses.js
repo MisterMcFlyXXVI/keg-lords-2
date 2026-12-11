@@ -1,0 +1,309 @@
+/* Keg Lords — boss visual overhaul: 112x72 Megalodon with a 3-frame jaw-unhinge breach, a 3-tentacle Kraken with
+   5 articulated segments and suction-cup rows, and a 3/4-view cursed Skeleton Sloop. Replaces Px.meg / Px.skelly / Px.tentacle. */
+(function () {
+  'use strict';
+  var OUT = '#0a0c18';
+  function cv(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; var g = c.getContext('2d'); g.imageSmoothingEnabled = false; return c; }
+  function R(g, col, x, y, w, h) { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), w, h); }
+  function P(g, col, x, y) { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), 1, 1); }
+  function dith(g, col, x, y, w, h, ph) { g.fillStyle = col; for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) if (((i + j + (ph || 0)) & 1) === 0) g.fillRect(x + i, y + j, 1, 1); }
+  function outline(c, col) {
+    var g = c.getContext('2d'), w = c.width, h = c.height, id = g.getImageData(0, 0, w, h), d = id.data, add = [];
+    function a(x, y) { return x < 0 || y < 0 || x >= w || y >= h ? 0 : d[(y * w + x) * 4 + 3]; }
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) if (a(x, y) < 128 && (a(x - 1, y) > 128 || a(x + 1, y) > 128 || a(x, y - 1) > 128 || a(x, y + 1) > 128)) add.push(x, y);
+    g.fillStyle = col || OUT; for (var i = 0; i < add.length; i += 2) g.fillRect(add[i], add[i + 1], 1, 1);
+  }
+  function line(g, x0, y0, x1, y1, col, th) {
+    var n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); th = th || 1;
+    for (var i = 0; i <= n; i++) { g.fillStyle = col; g.fillRect(Math.round(x0 + (x1 - x0) * i / n - (th - 1) / 2), Math.round(y0 + (y1 - y0) * i / n - (th - 1) / 2), th, th); }
+  }
+  function poly(g, pts, col) { g.fillStyle = col; g.beginPath(); g.moveTo(pts[0][0] + 0.5, pts[0][1] + 0.5); for (var i = 1; i < pts.length; i++) g.lineTo(pts[i][0] + 0.5, pts[i][1] + 0.5); g.closePath(); g.fill(); }
+  /* hard-edged polygon: fill then threshold the antialiasing away */
+  function hard(c) { var g = c.getContext('2d'), id = g.getImageData(0, 0, c.width, c.height), d = id.data; for (var i = 3; i < d.length; i += 4) d[i] = d[i] > 110 ? 255 : 0; g.putImageData(id, 0, 0); }
+
+  /* ================================================================ MEGALODON 112x72 */
+  var BK = ['#14183a', '#2a3260', '#45508a', '#6878b0'];      /* slate-indigo back */
+  var BL = ['#8a96bc', '#b4bedc', '#d8dff0', '#f4f7ff'];      /* pale belly */
+  var CY = 34;
+  function bh(x) { return 17.5 * Math.pow(Math.sin(Math.PI * Math.min(1, (x + 7) / 98)), 0.75); }
+  function megBody(jaw) {
+    var c = cv(112, 72), g = c.getContext('2d'), HINGE = 40, drop = [0, 6, 14][jaw];
+    for (var x = 0; x < 88; x++) {
+      var half = bh(x), top = Math.round(CY - half * 0.98), bot = Math.round(CY + half * 0.82), mouth = Math.round(CY + 4 + (x < 8 ? -1 : 0));
+      var jawPart = x < HINGE, d = jawPart ? Math.round(drop * (1 - x / HINGE)) : 0;
+      for (var y = top; y <= bot; y++) {
+        var yy = y, isJaw = jawPart && y > mouth;
+        if (isJaw) yy = y + d;
+        var v = (y - top) / Math.max(1, bot - top), col;
+        if (v < 0.1) col = BK[3]; else if (v < 0.34) col = BK[2]; else if (v < 0.5) col = BK[1]; else if (v < 0.58) col = ((x + y) & 1) ? BK[1] : BL[0]; else if (v < 0.78) col = BL[1]; else if (v < 0.94) col = BL[2]; else col = BL[3];
+        if (x % 11 === 3 && v > 0.12 && v < 0.4) col = BK[3];
+        R(g, col, x, yy, 1, 1);
+      }
+      /* mouth interior when open */
+      if (jawPart && d > 0) for (var my = mouth + 1; my <= mouth + d; my++) { var depth = x / HINGE; R(g, depth > 0.7 ? '#2a0612' : ((x + my) & 1 ? '#5a0f20' : '#3a0a16'), x, my, 1, 1); }
+    }
+    /* jagged teeth: upper row hangs from the mouth line, lower row rises from the jaw */
+    for (var tx = 4; tx < 38; tx += 4) {
+      var th = 3 + ((tx * 5) % 3);
+      R(g, '#10132a', tx - 1, CY + 4, 4, th + 1); R(g, '#f4f7ff', tx, CY + 4, 2, th); R(g, '#c4cde4', tx + 1, CY + 5, 1, th - 1); R(g, '#f4f7ff', tx, CY + 4 + th, 1, 1);
+      if (jaw > 0) { var jy = CY + 4 + Math.round(drop * (1 - tx / HINGE)) + 1; R(g, '#10132a', tx + 1, jy - th, 4, th + 1); R(g, '#e2e8f4', tx + 2, jy - th, 2, th); R(g, '#f4f7ff', tx + 2, jy - th, 1, 1); }
+    }
+    if (jaw === 2) { R(g, '#b3302e', 20, CY + 12, 14, 3); R(g, '#e0594a', 22, CY + 12, 8, 1); }   /* tongue */
+    /* gills */
+    for (var gi = 0; gi < 3; gi++) { line(g, 44 + gi * 3, CY - 9, 42 + gi * 3, CY + 2, '#0c0f26', 1); line(g, 45 + gi * 3, CY - 9, 43 + gi * 3, CY + 2, BK[3], 1); }
+    /* old scars and battle marks */
+    line(g, 18, CY - 12, 30, CY - 4, '#e8e4d0', 1); line(g, 20, CY - 13, 24, CY - 9, BK[1], 1); line(g, 56, CY - 10, 64, CY - 2, '#e8e4d0', 1);
+    /* barnacles */
+    [[62, CY - 14], [68, CY - 11], [74, CY - 6], [8, CY - 4], [10, CY - 5], [30, CY - 14]].forEach(function (b) { R(g, '#14183a', b[0], b[1], 3, 3); R(g, '#d8d4bc', b[0], b[1], 2, 2); P(g, '#fff', b[0], b[1]); });
+    /* dorsal fin */
+    poly(g, [[44, CY - 17], [52, CY - 34], [64, CY - 17]], BK[2]); poly(g, [[48, CY - 18], [53, CY - 31], [58, CY - 18]], BK[3]); line(g, 52, CY - 33, 62, CY - 18, BK[1], 1); R(g, '#e8e4d0', 55, CY - 27, 1, 5);
+    /* pectoral fin, swept back */
+    poly(g, [[34, CY + 11], [52, CY + 12], [38, CY + 26]], BK[1]); poly(g, [[36, CY + 12], [48, CY + 12], [39, CY + 22]], BK[2]); line(g, 36, CY + 12, 39, CY + 24, BK[3], 1);
+    /* small dorsal 2 + anal fin near the tail */
+    poly(g, [[70, CY - 7], [74, CY - 14], [80, CY - 5]], BK[2]); poly(g, [[68, CY + 8], [74, CY + 15], [78, CY + 6]], BK[1]);
+    hard(c); outline(c); return c;
+  }
+  var MEGB = [], TAILB = null;
+  function megTail() {
+    var c = cv(32, 56), g = c.getContext('2d');
+    poly(g, [[0, 26], [4, 22], [20, 2], [31, 0], [24, 22], [16, 28], [24, 34], [28, 44], [30, 55], [18, 46], [4, 30]], BK[2]);
+    poly(g, [[4, 25], [20, 5], [26, 3], [20, 21], [12, 26]], BK[3]);
+    poly(g, [[8, 30], [16, 29], [24, 38], [27, 48], [16, 42]], BK[1]);
+    line(g, 3, 26, 28, 3, BK[3], 1); line(g, 4, 28, 26, 52, BK[1], 1); R(g, '#e8e4d0', 18, 12, 1, 5); R(g, '#e8e4d0', 19, 17, 1, 3);
+    hard(c); outline(c); return c;
+  }
+  function megEyes(ctx, x, y, t, pose) {
+    if (pose === 'stunned') { line(ctx, x - 3, y - 3, x + 3, y + 3, '#e8e4d0', 1); line(ctx, x + 3, y - 3, x - 3, y + 3, '#e8e4d0', 1); return; }
+    var pulse = 0.7 + 0.3 * Math.sin(t * 7);
+    R(ctx, '#1c0a00', x - 4, y - 3, 9, 7); R(ctx, '#7a3a00', x - 3, y - 2, 7, 5); R(ctx, '#ffb000', x - 2, y - 2, 5, 4); R(ctx, pulse > 0.8 ? '#fff0a0' : '#ffd24a', x - 1, y - 2, 3, 2);
+    R(ctx, '#2a1400', x, y - 2, 1, 4); R(ctx, '#14183a', x - 4, y - 5, 10, 2);
+    glow(ctx, x, y, 9, '#ffb000', 0.45 * pulse);
+  }
+  /* four-frame churning surf foam along the waterline */
+  function megFoam(ctx, x, wy, t, big) {
+    var f = Math.floor(t * 8) & 3;
+    for (var i = 0; i < 14; i++) {
+      var fx = x + 2 + i * 8 + [0, 2, 4, 2][(f + i) & 3] - 2, fy = wy + [0, 1, 0, -1][(f + i * 2) & 3];
+      var w = 5 + ((i + f) % 3) * 2;
+      R(ctx, (i + f) & 1 ? '#e8fbff' : '#9fd8e6', fx, fy, w, 1); R(ctx, '#ffffff', fx + 1, fy - 1, w - 3, 1);
+      if ((i + f) % 3 === 0) { R(ctx, '#e8fbff', fx + 2, fy - 3 - (big ? 2 : 0), 1, 1); R(ctx, '#9fd8e6', fx + 4, fy - 4 - (big ? 2 : 0), 1, 1); }
+      if ((i + f) % 4 === 1) dith(ctx, '#7ac8dc', fx - 1, fy + 1, w + 2, 2, f);
+    }
+  }
+  function meg(ctx, t, pose, x, y) {
+    if (!MEGB.length) { MEGB = [megBody(0), megBody(1), megBody(2)]; TAILB = megTail(); }
+    var jaw = pose === 'swim' ? (Math.floor(t * 0.9) % 4 === 3 ? 1 : 0) : pose === 'stunned' ? 1 : [2, 2, 1, 2, 0, 1][Math.floor(t * 5) % 6];
+    var bob = pose === 'swim' ? Math.round(Math.sin(t * 2.4) * 1) : pose === 'stunned' ? 3 : -2;
+    var bx = Math.round(x - 8), by = Math.round(y + bob - (pose === 'charge' ? 4 : 0));
+    var wy = by + (pose === 'charge' ? 52 : 47);
+    Px_dith(ctx, bx + 6, wy - 3, 94, 14, '#0b2a3a', 6); Px_dith(ctx, bx + 12, wy + 2, 80, 8, '#123c50', 7);
+    /* sweeping tail: sliced vertical shear so it flexes along its length */
+    var sway = pose === 'stunned' ? 0 : 1;
+    for (var s = 0; s < 32; s += 2) { var off = Math.round(Math.sin(t * 3.2 - s * 0.14) * (2 + s * 0.08) * sway); ctx.drawImage(TAILB, s, 0, 2, 56, bx + 80 + s, by + 6 + off, 2, 56); }
+    ctx.drawImage(MEGB[jaw], bx, by);
+    megEyes(ctx, bx + 14, by + CY - 6, t, pose);
+    /* body submerged: water dither over the underside */
+    Px_dith(ctx, bx + 2, wy, 90, 7, '#123c50', 7); Px_dith(ctx, bx + 6, wy + 5, 80, 6, '#0b2a3a', 5);
+    megFoam(ctx, bx, wy, t, pose === 'charge');
+    if (pose === 'charge') for (var k = 0; k < 6; k++) { var kk = (t * 3 + k * 0.37) % 1; R(ctx, '#e8fbff', bx - 6 - Math.round(kk * 20), Math.round(wy - 6 - kk * 16 + (k % 2) * 6), 2, 2); }
+    if (pose === 'stunned') for (var q = 0; q < 3; q++) { var a = t * 4 + q * 2.1; R(ctx, '#ffd166', bx + 18 + Math.round(Math.cos(a) * 14), by + 6 + Math.round(Math.sin(a) * 4), 3, 3); }
+  }
+
+  /* ================================================================ KRAKEN: 5 articulated segments per tentacle */
+  var KT = ['#06101a', '#10303c', '#1d5560', '#3d8a8a'];       /* ink-black teal hide */
+  function tentacle(ctx, t, up, x, baseY, variant, slam) {
+    up = Math.max(0, Math.min(1, up)); if (up <= 0.02) return;
+    var N = 5, seglen = 46, ph = variant * 1.7 + 0.4, pts = [[x + 22, baseY]], ang = -Math.PI / 2 + (variant === 0 ? 0.28 : variant === 2 ? -0.28 : 0.04);
+    var tele = !slam && up > 0.78, curl = slam ? 1 : 0;
+    for (var i = 0; i < N; i++) {
+      var sw = Math.sin(t * 1.9 + ph + i * 0.9) * (tele ? 0.16 : 0.34) * (1 - i * 0.08);
+      /* a slam folds each joint over, pointing the tip at the gunwale below */
+      var bend = curl ? 0.55 + i * 0.28 : (tele ? -0.18 - i * 0.05 : 0.12 * i);
+      ang += (i === 0 ? sw * 0.4 : sw * 0.6 + (variant === 1 ? -bend : bend * (variant === 0 ? 1 : -1)) * 0.5);
+      var L = seglen * (i === N - 1 ? 0.8 : 1) * (0.55 + 0.45 * up);
+      var p = pts[i]; pts.push([p[0] + Math.cos(ang) * L, p[1] + Math.sin(ang) * L]);
+    }
+    var vis = Math.max(2, Math.ceil(N * up));
+    /* body: tapering chain of thick lines, dark -> mid -> highlight, then suction cups on the inner edge */
+    for (var s = 0; s < vis && s < N; s++) {
+      var a = pts[s], b = pts[s + 1], w0 = 24 - s * 4, w1 = 24 - (s + 1) * 4 + 1, steps = 14;
+      for (var k = 0; k <= steps; k++) {
+        var u = k / steps, cx = a[0] + (b[0] - a[0]) * u, cy = a[1] + (b[1] - a[1]) * u, w = Math.max(5, Math.round(w0 + (w1 - w0) * u));
+        R(ctx, KT[0], cx - w / 2 - 1, cy - w / 2 - 1, w + 2, w + 2); R(ctx, KT[1], cx - w / 2, cy - w / 2, w, w); R(ctx, KT[2], cx - w / 2 + 1, cy - w / 2 + 1, Math.max(2, w * 0.6), Math.max(2, w * 0.55)); R(ctx, KT[3], cx - w / 2 + 1, cy - w / 2 + 1, Math.max(1, w * 0.25), 1);
+        if ((k + s) % 3 === 0) R(ctx, KT[0], cx + w * 0.15, cy - 1, 1, 1);
+      }
+      /* two rows of suction cups along the underside */
+      var dx = b[0] - a[0], dy = b[1] - a[1], len = Math.max(1, Math.hypot(dx, dy)), nx = -dy / len, ny = dx / len;
+      for (var m = 1; m < 6; m++) {
+        var uu = m / 6, wx = a[0] + dx * uu, wy = a[1] + dy * uu, ww = Math.max(5, w0 + (w1 - w0) * uu) / 2 - 1.5;
+        [0, 1].forEach(function (row) { var px = wx + nx * (ww * (0.15 + row * 0.5)) * (variant === 1 ? -1 : 1), py = wy + ny * (ww * (0.15 + row * 0.5)) * (variant === 1 ? -1 : 1); var r = Math.max(1, Math.round(2.4 - s * 0.35)); R(ctx, '#0a1620', px - r, py - r, r * 2 + 1, r * 2 + 1); R(ctx, '#d8c8c0', px - r + 1, py - r + 1, r * 2 - 1, r * 2 - 1); R(ctx, '#8a7a7a', px, py, 1, 1); });
+      }
+      /* joint knuckle */
+      R(ctx, KT[0], b[0] - 3, b[1] - 3, 7, 7); R(ctx, KT[2], b[0] - 2, b[1] - 2, 5, 5); R(ctx, KT[3], b[0] - 2, b[1] - 2, 2, 1);
+    }
+    /* telegraph: the tip glows and a warning flicker shows where it will land */
+    var tip = pts[Math.min(vis, N)];
+    if (tele && Math.sin(t * 28) > 0) { R(ctx, '#ff3a3a', tip[0] - 4, tip[1] - 4, 9, 9); R(ctx, '#ffd0d0', tip[0] - 1, tip[1] - 1, 3, 3); }
+    if (slam) { ctx.globalAlpha = 0.5; for (var sp = 0; sp < 5; sp++) R(ctx, '#e8fbff', tip[0] - 14 + sp * 7, tip[1] + 4 - (sp % 2) * 5, 3, 2); ctx.globalAlpha = 1; }
+  }
+  /* bioluminescent ripples + ink-black dithered water behind the head */
+  function krakenWater(ctx, t, cx) {
+    for (var i = 0; i < 14; i++) {
+      var rx = cx - 190 + ((i * 53 + t * 14) % 400), ry = 132 + ((i * 37) % 70), ph = (t * 1.3 + i * 0.7) % 3, rw = 8 + ph * 7;
+      ctx.globalAlpha = Math.max(0, 0.75 - ph * 0.25); R(ctx, i & 1 ? '#7dffd1' : '#4fd8e6', rx, ry, rw, 1); R(ctx, i & 1 ? '#7dffd1' : '#4fd8e6', rx + 2, ry + 1, Math.max(1, rw - 4), 1); ctx.globalAlpha = 1;
+    }
+  }
+
+  /* ================================================================ SKELETON SLOOP: 3/4 view, 160x124 */
+  var SK = null;
+  function bakeSkelly() {
+    var c = cv(160, 124), g = c.getContext('2d');
+    var HULL = ['#0a1018', '#18242e', '#2a3c48', '#46606e'], EM = ['#06231c', '#0f4a38', '#1f7a5a', '#4ad6a0'], MID = ['#080e1c', '#141e38', '#243458', '#3a5080'], BN = ['#8a8470', '#b8b29a', '#d8d4bc', '#f4f0dc'];
+    /* water shadow */
+    dith(g, '#06101a', 10, 104, 140, 8, 0);
+    /* hull: high stern castle, low bow, side planks visible, 3/4 deck above */
+    for (var y = 74; y < 108; y++) {
+      var u = (y - 74) / 34, x0 = Math.round(14 + u * 10), x1 = Math.round(146 - u * 28);
+      for (var x = x0; x < x1; x++) {
+        var col = HULL[2]; if (y < 78) col = HULL[3]; else if (y > 100) col = HULL[0]; else if (y > 94) col = HULL[1];
+        if ((y - 74) % 6 === 5) col = HULL[0]; if (((x + (Math.floor((y - 74) / 6) * 9)) % 23) === 0) col = HULL[1];
+        R(g, col, x, y, 1, 1);
+      }
+    }
+    for (var pl = 0; pl < 8; pl++) { R(g, EM[1], 24 + pl * 14, 92 + (pl & 1) * 3, 6, 1); }
+    /* barnacle/algae rot along the waterline */
+    for (var br = 0; br < 12; br++) R(g, EM[(br & 1) + 1], 30 + br * 9, 101 + (br % 3), 4, 1);
+    /* deck surface in perspective (parallelogram), rail */
+    poly(g, [[16, 74], [144, 74], [150, 64], [22, 64]], '#3a2c1c'); poly(g, [[18, 74], [142, 74], [147, 66], [24, 66]], '#5a4630');
+    for (var dp = 0; dp < 14; dp++) line(g, 24 + dp * 9, 66, 20 + dp * 9, 74, '#2a1e12', 1);
+    R(g, HULL[3], 16, 72, 128, 2); R(g, HULL[0], 16, 74, 128, 1);
+    /* low stern castle with a glowing captain's window */
+    R(g, HULL[0], 12, 56, 36, 18); R(g, HULL[2], 13, 57, 34, 16); R(g, HULL[3], 13, 57, 34, 2); R(g, HULL[1], 13, 66, 34, 6);
+    for (var sp2 = 0; sp2 < 8; sp2++) R(g, HULL[1], 14 + sp2 * 4, 59, 1, 13);
+    R(g, HULL[0], 10, 54, 40, 4); R(g, HULL[3], 11, 55, 38, 1);
+    [[18, 60], [34, 60]].forEach(function (w) { R(g, '#06231c', w[0], w[1], 9, 8); R(g, '#7dffd1', w[0] + 1, w[1] + 1, 7, 6); R(g, '#c8fff0', w[0] + 1, w[1] + 1, 7, 2); R(g, HULL[0], w[0] + 4, w[1] + 1, 1, 6); });
+    /* gun ports with skeletal gunners */
+    for (var gp = 0; gp < 4; gp++) {
+      var px = 54 + gp * 20, py = 84;
+      R(g, '#04100c', px - 1, py - 1, 14, 12); R(g, '#7dffd1', px, py, 12, 10); R(g, '#0f4a38', px, py + 6, 12, 4);
+      R(g, BN[1], px + 2, py + 2, 6, 6); R(g, BN[3], px + 2, py + 2, 6, 1); R(g, '#04100c', px + 3, py + 4, 2, 2); R(g, '#04100c', px + 6, py + 4, 2, 2); R(g, '#04100c', px + 4, py + 7, 3, 1);
+      R(g, '#14100c', px + 1, py + 8, 10, 3); R(g, '#2a3c48', px + 2, py + 8, 8, 2); R(g, HULL[0], px + 8, py + 8, 6, 3);
+      R(g, BN[2], px + 9, py + 3, 2, 5);
+    }
+    /* masts first, so the sails hang in front */
+    [[82, 2, 72], [124, 18, 56], [30, 36, 40]].forEach(function (m) { R(g, '#14100c', m[0] - 2, m[1], 5, m[2]); R(g, '#3a2c1c', m[0] - 1, m[1], 3, m[2]); R(g, '#5a4630', m[0] - 1, m[1], 1, m[2]); R(g, '#14100c', m[0] - 4, m[1] - 3, 9, 4); R(g, '#3a2c1c', m[0] - 3, m[1] - 2, 7, 2); });
+    /* a billowing, tattered sail: curved leech, jagged hem, stitched emerald patch, sewn skull */
+    function sail(cx, ytop, w, h, curve, patch, skull) {
+      var TEETH = [0, 4, 1, 6, 2, 5, 0, 3, 7, 2, 5, 1, 4, 0, 6, 3];
+      R(g, '#14100c', cx - w / 2 - 3, ytop - 1, w + 6, 4); R(g, '#5a4630', cx - w / 2 - 2, ytop, w + 4, 1); R(g, BN[1], cx - w / 2 - 5, ytop - 1, 3, 4); R(g, BN[1], cx + w / 2 + 2, ytop - 1, 3, 4);
+      for (var r = 0; r < h; r++) {
+        var u = r / (h - 1), bil = Math.sin(u * Math.PI), sh = Math.round(bil * curve);
+        for (var sx = 0; sx < w; sx++) {
+          var hem = h - 1 - TEETH[(sx + cx) % 16] * (r > h - 9 ? 1 : 0); if (r > hem) continue;
+          if (r > 4 && r < h - 5 && sx > 3 && sx < w - 4 && ((sx * 7 + r * 13 + cx) % 53 === 0)) continue;
+          var X = cx - w / 2 + sx + (sx > w / 2 ? sh : Math.round(sh * 0.4));
+          var col = sx < 3 ? MID[3] : sx >= w - 4 ? MID[0] : r < 3 ? MID[3] : r > h - 7 ? ((sx + r) & 1 ? MID[0] : MID[1]) : (r % 9 === 8 ? MID[1] : (sx % 10 === 9 ? MID[1] : MID[2]));
+          if (bil > 0.6 && sx > w * 0.55 && sx < w - 4) col = MID[1];
+          R(g, col, X, ytop + 3 + r, 1, 1);
+        }
+      }
+      if (patch) { var pxx = cx - w / 2 + patch[0] + Math.round(Math.sin(patch[1] / h * Math.PI) * curve * 0.4), pyy = ytop + 3 + patch[1]; R(g, EM[0], pxx - 1, pyy - 1, 13, 12); R(g, EM[2], pxx, pyy, 11, 10); R(g, EM[3], pxx, pyy, 11, 1); dith(g, EM[1], pxx, pyy + 7, 11, 3, 0); for (var st = 0; st < 5; st++) { P(g, EM[0], pxx + 1 + st * 2, pyy); P(g, EM[0], pxx + 1 + st * 2, pyy + 9); } }
+      if (skull) { var kx = cx - 5 + Math.round(Math.sin(skull / h * Math.PI) * curve * 0.4), ky = ytop + 3 + skull; R(g, '#04100c', kx - 1, ky - 1, 13, 14); R(g, BN[3], kx, ky, 11, 9); R(g, BN[1], kx + 7, ky, 4, 9); R(g, '#04100c', kx + 2, ky + 3, 3, 3); R(g, '#04100c', kx + 6, ky + 3, 3, 3); R(g, '#7dffd1', kx + 3, ky + 4, 1, 1); R(g, '#7dffd1', kx + 7, ky + 4, 1, 1); R(g, '#04100c', kx + 5, ky + 6, 1, 2); R(g, BN[2], kx + 2, ky + 9, 7, 2); R(g, '#04100c', kx + 4, ky + 9, 1, 2); R(g, '#04100c', kx + 6, ky + 9, 1, 2); }
+      /* shrouds from yard ends back to the deck */
+      line(g, cx - w / 2 - 3, ytop + 3, cx - w / 2 - 12, 66, '#8a7a5a', 1); line(g, cx + w / 2 + 3, ytop + 3, cx + w / 2 + 12, 66, '#8a7a5a', 1);
+    }
+    sail(82, 5, 44, 24, 6, [6, 11], 0);
+    sail(82, 34, 50, 28, 7, null, 6);
+    sail(124, 21, 34, 28, 5, [14, 12], 0);
+    sail(30, 38, 20, 14, 3, null, 0);
+    /* tattered pirate flag atop the main mast */
+    R(g, '#14100c', 83, -1, 22, 11); R(g, '#06231c', 84, 0, 20, 9); R(g, BN[3], 90, 1, 7, 5); R(g, '#06231c', 91, 3, 2, 2); R(g, '#06231c', 94, 3, 2, 2); R(g, BN[1], 91, 6, 5, 1); R(g, '#06231c', 103, 3, 3, 3); R(g, '#06231c', 102, 8, 3, 2);
+    /* ribcage bowsprit: a bone spine with curved ribs arching under it */
+    line(g, 132, 70, 158, 58, BN[1], 4); line(g, 132, 69, 158, 57, BN[3], 1); line(g, 132, 72, 158, 60, BN[0], 1);
+    for (var rb = 0; rb < 6; rb++) { var rx = 134 + rb * 4, ry = 70 - rb * 2; for (var a = 0; a < 7; a++) { P(g, BN[2], rx + Math.round(Math.sin(a * 0.45) * 3), ry + 1 + a); P(g, BN[0], rx + 1 + Math.round(Math.sin(a * 0.45) * 3), ry + 1 + a); } }
+    R(g, BN[2], 156, 52, 6, 8); R(g, BN[3], 156, 52, 6, 2); R(g, '#04100c', 157, 55, 2, 2); R(g, '#04100c', 160, 55, 1, 2);       /* skull at the tip */
+    /* hanging lantern posts (glow is animated at draw time) */
+    [[60, 62], [96, 60], [128, 58]].forEach(function (l) { R(g, '#14100c', l[0], l[1], 2, 12); R(g, '#14100c', l[0] - 3, l[1] - 6, 8, 7); R(g, '#7dffd1', l[0] - 2, l[1] - 5, 6, 5); R(g, '#c8fff0', l[0] - 1, l[1] - 5, 3, 2); R(g, '#14100c', l[0] - 3, l[1] - 7, 8, 2); });
+    /* powder keg at the bow (the fuse lives in the fuse state) */
+    R(g, '#14100c', 118, 60, 14, 14); R(g, '#4a6b2c', 119, 61, 12, 12); R(g, '#6ab04c', 120, 61, 10, 3); R(g, '#2b2118', 119, 66, 12, 2); R(g, '#8ae07a', 120, 62, 2, 8);
+    hard(c); outline(c); return c;
+  }
+  var LANT = [[60, 62], [96, 60], [128, 58]];
+  function skelly(ctx, t, x, y, state) {
+    if (!SK) SK = bakeSkelly();
+    var bob = Math.round(Math.sin(t * 1.6) * 1);
+    ctx.drawImage(SK, Math.round(x), Math.round(y + bob));
+    /* lantern glow, pulsing (dithered halos) */
+    LANT.forEach(function (l, i) { var pl = 0.5 + 0.5 * Math.sin(t * 3 + i * 1.7); glow(ctx, Math.round(x + l[0] + 1), Math.round(y + bob + l[1] - 2), 12 + Math.round(pl * 3), '#7dffd1', 0.55); });
+    for (var gp = 0; gp < 4; gp++) { if (Math.sin(t * 5 + gp * 2.1) > 0.4) glow(ctx, Math.round(x + 60 + gp * 20), Math.round(y + bob + 89), 9, '#7dffd1', 0.5); }
+    /* sails stir */
+    for (var s = 0; s < 6; s++) { var wv = Math.sin(t * 2 + s) * 1; R(ctx, '#243458', x + 58 + s * 6 + wv, y + bob + 36 + (s % 2) * 20, 2, 1); }
+    if (state === 'fuse') {
+      var on = Math.sin(t * 24) > 0;
+      line(ctx, x + 126, y + bob + 60, x + 134, y + bob + 52, '#8a6a3a', 1);
+      for (var i = 0; i < 4; i++) { R(ctx, on ? '#ffd166' : '#ff9e00', x + 134 + (i % 2) * 2 + Math.round(Math.sin(t * 40 + i) * 2), y + bob + 50 - i * 2, 2, 2); }
+      R(ctx, '#ffffff', x + 134, y + bob + 51, 1, 1);
+      glow(ctx, Math.round(x + 135), Math.round(y + bob + 50), 12, '#ffd166', 0.6);
+    }
+  }
+
+  /* dithering helper compatible with Px's (kept local so the file has no hard dependency order) */
+  function glowFn(ctx, cx, cy, r, col, a) {
+    ctx.fillStyle = col; var prev = ctx.globalAlpha; ctx.globalAlpha = a === undefined ? 0.55 : a;
+    for (var j = -r; j <= r; j++) for (var i = -r; i <= r; i++) { var d = Math.sqrt(i * i + j * j); if (d > r) continue; var lvl = 1 - d / r; if (BAY[((cy + j) & 3) * 4 + ((cx + i) & 3)] < lvl * 16) ctx.fillRect(Math.round(cx + i), Math.round(cy + j), 1, 1); }
+    ctx.globalAlpha = prev;
+  }
+  var BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  var glow = glowFn;
+  function Px_dith(ctx, x, y, w, h, col, level) { ctx.fillStyle = col; for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) { if (BAY[(j & 3) * 4 + (i & 3)] < (level || 8)) ctx.fillRect(Math.round(x + i), Math.round(y + j), 1, 1); } }
+
+
+  /* ================================================================ KRAKEN HEAD 136x92 */
+  var KH = null;
+  function bakeKHead() {
+    var c = cv(136, 92), g = c.getContext('2d');
+    var SK2 = ['#0a1620', '#17323f', '#28586a', '#4c8f9a'];
+    /* mantle: pointed hood sweeping up to a crest, widest at the eye line */
+    function half(y) { if (y < 2 || y > 74) return 0; var t = y < 44 ? (y - 2) / 42 : (74 - y) / 30; return Math.round(58 * Math.pow(Math.max(0, t), y < 44 ? 0.62 : 0.5)); }
+    for (var y = 2; y <= 74; y++) {
+      var h = half(y); if (h < 1) continue;
+      for (var x = 68 - h; x < 68 + h; x++) {
+        var lit = (x - (68 - h)) / (2 * h);           /* 0 left .. 1 right */
+        var v = (1 - lit) * 0.7 + (y < 30 ? 0.15 : 0) - (y > 56 ? 0.25 : 0);
+        var col = v > 0.62 ? SK2[3] : v > 0.4 ? SK2[2] : v > 0.18 ? SK2[1] : SK2[0];
+        var edge = Math.abs(v - 0.62) < 0.04 || Math.abs(v - 0.4) < 0.04 || Math.abs(v - 0.18) < 0.04;
+        if (edge && ((x + y) & 1)) col = v > 0.62 ? SK2[2] : v > 0.4 ? SK2[1] : v > 0.18 ? SK2[0] : SK2[1];
+        R(g, col, x, y, 1, 1);
+      }
+    }
+    /* mantle ribs and mottled warts */
+    for (var r = 0; r < 5; r++) { var rx = 68 + (r - 2) * 11; for (var yy = 6; yy < 36; yy++) if ((yy + r) % 3) P(g, SK2[0], rx + Math.round(Math.sin(yy / 6 + r) * 1.5), yy + Math.round(Math.abs(r - 2) * 3)); }
+    [[30, 44], [44, 52], [96, 50], [108, 42], [58, 20], [80, 24], [70, 34]].forEach(function (w) { R(g, SK2[3], w[0], w[1], 2, 2); P(g, SK2[0], w[0] + 1, w[1] + 2); });
+    /* brow ridges and glowing eyes (the old geometry: sockets at x=44 / 92) */
+    [44, 92].forEach(function (ex, i) {
+      R(g, SK2[0], ex - 17, 24, 36, 5); R(g, SK2[2], ex - 15, 25, 32, 2);
+      R(g, OUT, ex - 13, 30, 27, 18); R(g, '#3a1a10', ex - 12, 31, 25, 16);
+      R(g, '#c8661a', ex - 10, 33, 21, 12); R(g, '#ffb347', ex - 9, 34, 19, 9); R(g, '#ffe07a', ex - 7, 35, 15, 4);
+      dith(g, '#ff8a2a', ex - 11, 44, 23, 2, 0);
+      R(g, '#0a0c18', ex - 2 + (i ? -1 : 1), 33, 4, 13);                 /* slit pupil */
+      R(g, '#fff6c8', ex - 8, 35, 3, 2);
+    });
+    /* beak and maw */
+    R(g, OUT, 55, 54, 26, 22);
+    poly(g, [[57, 55], [79, 55], [76, 74], [68, 77], [60, 74]], '#1a0a12'); hard(c);
+    poly(g, [[58, 55], [68, 70], [78, 55]], '#d8c8a0');
+    poly(g, [[60, 55], [68, 66], [76, 55]], '#a8946c');
+    R(g, '#f4ead0', 66, 55, 4, 8);
+    for (var k = 0; k < 4; k++) { poly(g, [[58 + k * 6, 66], [60 + k * 6, 72], [62 + k * 6, 66]], '#e8f0f0'); }
+    /* suckers + foam at the waterline */
+    [[24, 72], [108, 70], [66, 80]].forEach(function (s) { R(g, '#d8c4b0', s[0] - 2, s[1] - 2, 5, 5); R(g, '#8c6a58', s[0] - 1, s[1] - 1, 3, 3); P(g, OUT, s[0], s[1]); });
+    hard(c); outline(c);
+    var g2 = c.getContext('2d');
+    for (var fx = 6; fx < 130; fx += 4) { R(g2, '#eafcff', fx, 76 + (fx % 3), 3, 1); dith(g2, '#9fd8e6', fx, 78, 4, 3, 1); }
+    return c;
+  }
+
+  /* install over Px */
+  window.Bosses = { khead: function () { return KH || (KH = bakeKHead()); }, meg: meg, skelly: skelly, tentacle: tentacle, krakenWater: krakenWater, bakeSkelly: function () { SK = SK || bakeSkelly(); return SK; }, megFrame: function (j) { if (!MEGB.length) { MEGB = [megBody(0), megBody(1), megBody(2)]; TAILB = megTail(); } return MEGB[j]; }, tail: function () { if (!TAILB) { MEGB = [megBody(0), megBody(1), megBody(2)]; TAILB = megTail(); } return TAILB; } };
+  if (window.Px) { Px.meg = meg; Px.skelly = skelly; Px.tentacle = tentacle; }
+})();

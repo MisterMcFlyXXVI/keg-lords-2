@@ -405,9 +405,10 @@
       Px.dith(ctx, cx - 150, 132, 300, 76, '#140d1c', 6);
       Px.dith(ctx, cx - 110, 150, 220, 58, '#1c1022', 7);
       Px.dith(ctx, cx - 150, 186, 300, 20, '#0d0913', 5);
+      if (window.Bosses) Bosses.krakenWater(ctx, B.t, cx);
       /* the head rises, glowing eyes above the waterline */
       var hb = Math.round(Math.sin(B.t * 1.1) * 2);
-      ctx.drawImage(Px.B.khead, Math.round(cx - 68), 112 + hb);
+      ctx.drawImage(window.Bosses ? Bosses.khead() : Px.B.khead, Math.round(cx - 68), 112 + hb);
       Px.dith(ctx, cx - 40, 96 + hb, 84, 14, '#8ce07a', 3);
       /* bubbles rising from the deep */
       for (var e = 0; e < 6; e++) {
