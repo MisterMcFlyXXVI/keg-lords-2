@@ -345,6 +345,61 @@
   FISH.back = FISH.B;
   FISH.tap = function (x, y) { if (F && F.phase === 'result') FISH.A(); };
 
+
+  /* ---- rail-fishing visual pass: ring ripples, darting fish shadows, a rod that flexes, trophy pose ---- */
+  var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  function ring(ctx, cx, cy, rx, ry, col, lvl) {                 /* 1px dithered elliptical ripple (flat water ring) */
+    ctx.fillStyle = col;
+    for (var a = 0; a < 64; a++) {
+      var an = a / 64 * Math.PI * 2, x = Math.round(cx + Math.cos(an) * rx), y = Math.round(cy + Math.sin(an) * ry);
+      if (BAYER[(y & 3) * 4 + (x & 3)] < lvl) ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  function shadowFish(ctx, x, y, dir, t, len, col) {              /* dark darting silhouette with a wagging tail */
+    var tail = Math.round(Math.sin(t * 9 + x * 0.1) * 2);
+    for (var i = 0; i < len; i++) {
+      var half = Math.round(Math.sin((i + 1) / (len + 1) * Math.PI) * (len / 5 + 1));
+      ctx.fillStyle = col; ctx.fillRect(x + i * dir, y - half, 1, half * 2 + 1);
+    }
+    for (var k = 1; k < 5; k++) { ctx.fillRect(x - k * dir, y + Math.round(tail * k / 4) - k + 1, 1, k * 2 - 1); }
+  }
+  function darters(ctx, t, c) {
+    var col = c.storm ? '#0b131e' : c.night ? '#08121e' : '#0f4a66';
+    for (var i = 0; i < 4; i++) {
+      var sp = 18 + i * 7, y = 176 + i * 30 + Math.round(Math.sin(t * 0.8 + i) * 3);
+      var ph = (t * sp + i * 131) % 640 - 80, burst = Math.sin(t * 0.6 + i * 2) > 0.8 ? 3 : 1;
+      var x = ((ph * burst) % 600 + 600) % 600 - 60, dir = i & 1 ? -1 : 1, px = dir > 0 ? x : 480 - x;
+      ctx.globalAlpha = 0.8; shadowFish(ctx, Math.round(px), y, dir, t, 12 + (i % 3) * 4, col); ctx.globalAlpha = 1;
+      ring(ctx, Math.round(px) + (dir > 0 ? 4 : -4), y, 5 + (t * 4 + i) % 5, 2, '#caf0f8', 3);
+    }
+  }
+  function bentRod(ctx, rx, ry, bend, t) {                        /* flexes: quadratic curve; returns the tip */
+    var tx = 150 - bend * 0.35, ty = 160 + bend * 0.9, mx = (rx + tx) / 2 + 2, my = (ry + ty) / 2 + bend * 0.5 - 4;
+    var px = rx, py = ry;
+    for (var q = 0; q <= 90; q++) {
+      var u = q / 90, a = (1 - u) * (1 - u), b = 2 * (1 - u) * u, c2 = u * u;
+      var x = Math.round(a * rx + b * mx + c2 * tx), y = Math.round(a * ry + b * my + c2 * ty);
+      var th = u < 0.35 ? 4 : u < 0.7 ? 3 : 2;
+      R(ctx, x, y + 1, th, th, '#2b1a0f'); R(ctx, x, y, th, Math.max(1, th - 1), u < 0.3 ? '#a9743f' : '#c9975a');
+      if (q % 24 === 12) R(ctx, x, y - 1, 1, 1, '#e8c98a');
+    }
+    R(ctx, rx - 5, ry - 1, 8, 4, '#4a2c17'); R(ctx, rx - 5, ry - 1, 8, 1, '#8b5a2b');            /* cork grip */
+    R(ctx, rx + 2, ry + 3, 5, 5, '#14100c'); R(ctx, rx + 3, ry + 4, 3, 3, '#caa24a');           /* reel */
+    if (bend > 8 && Math.floor(t * 14) % 2) R(ctx, rx + 3, ry + 4, 1, 3, '#f9c74f');
+    return { x: tx, y: ty };
+  }
+  function trophyPose(ctx, x, y, f, t) {                          /* pirate hoists the catch overhead */
+    var fr = Art.pirate.down || Art.pirate.right; var bob = Math.round(Math.sin(t * 5) * 1);
+    ctx.drawImage(fr[0], x, y + bob);
+    R(ctx, x + 3, y + bob + 12, 3, 3, '#e8b28a'); R(ctx, x + 26, y + bob + 12, 3, 3, '#e8b28a');
+    R(ctx, x + 4, y + bob + 3, 2, 10, '#b3202e'); R(ctx, x + 26, y + bob + 3, 2, 10, '#b3202e');   /* arms up */
+    drawFish(ctx, x + 16, y - 14 + bob, f.sp, f.tr, false, t, 1);
+    if (f.tr) for (var i = 0; i < 8; i++) {
+      var an = t * 2 + i * 0.785, rr = 22 + Math.round(Math.sin(t * 6 + i) * 4), sx = Math.round(x + 16 + Math.cos(an) * rr), sy = Math.round(y - 14 + Math.sin(an) * rr * 0.7);
+      if (Math.floor(t * 8 + i) % 3) { R(ctx, sx, sy, 1, 3, '#fff3b0'); R(ctx, sx - 1, sy + 1, 3, 1, '#fff3b0'); }
+    }
+  }
+
   function drawRail(ctx, t) {
     R(ctx, 0, 258, 170, 62, '#1b110c'); R(ctx, 0, 260, 168, 60, '#8b5a2b'); R(ctx, 0, 260, 168, 3, '#a9743f');
     for (var i = 8; i < 168; i += 20) R(ctx, i, 264, 1, 56, '#6b3f1d');
@@ -359,14 +414,16 @@
     bands(ctx, 150, H, c.storm ? ['#17283a', '#132131', '#0f1a28', '#0b131e'] : Extras.util.seaCols());
     R(ctx, 0, 150, W, 1, c.storm ? '#0b131e' : '#caf0f8');
     for (var i = 0; i < 6; i++) Extras.util.waveRow(ctx, t, 162 + i * 22, c.storm ? '#3d5a78' : '#7fd8ee', 6 + i * 3);
+    darters(ctx, t, c);
     if (c.night) { for (var s = 0; s < 18; s++) R(ctx, (s * 67) % 470 + 4, (s * 29) % 90 + 8, 1, 1, (s + Math.floor(t * 2)) % 3 ? '#fdf6e3' : '#90e0ef'); disc(ctx, 410, 40, 12, '#fdf6e3'); disc(ctx, 415, 36, 10, '#13203a'); }
     else disc(ctx, 410, 44, 14, '#fff3b0');
     drawRail(ctx, t);
     /* the pirate with a rod */
     var fr = Art.pirate.right || Art.pirate.down;
     ctx.drawImage(fr[0], 40, 212);
-    var rx = 80, ry = 206, tipx = 150, tipy = 160;
-    for (var q = 0; q <= 14; q++) { var uu = q / 14; R(ctx, rx + (tipx - rx) * uu, ry + (tipy - ry) * uu - Math.sin(uu * Math.PI) * 3, 2, 2, '#6b3f1d'); }
+    var rx = 80, ry = 206;
+    var bendAmt = F.phase === 'fight' ? 6 + F.tension * 16 + Math.sin(t * 10) * 1.5 : F.phase === 'bite' ? 7 + Math.sin(t * 22) * 3 : F.phase === 'cast' ? -5 + (F.castT / 0.55) * 9 : F.phase === 'wait' ? 1 + Math.sin(t * 2) : 0;
+    var tp = bentRod(ctx, rx, ry, bendAmt, t), tipx = Math.round(tp.x), tipy = Math.round(tp.y);
     /* bobber + line */
     var bx = F.bx, by = F.by;
     if (F.phase === 'ready') { bx = tipx; by = tipy + 8; }
@@ -376,7 +433,8 @@
     for (var l = 0; l <= 24; l++) { var lu = l / 24; var lx = tipx + (bx - tipx) * lu, ly = tipy + (by - tipy) * lu + Math.sin(lu * Math.PI) * (F.phase === 'fight' ? 3 + F.tension * -3 : 6); R(ctx, lx, ly, 1, 1, F.tension > 0.85 && F.phase === 'fight' ? '#c1121f' : '#fdf6e3'); }
     if (F.phase !== 'ready') {
       R(ctx, bx - 2, by - 3, 5, 4, '#fdf6e3'); R(ctx, bx - 2, by - 3, 5, 2, '#c1121f'); R(ctx, bx - 1, by + 1, 3, 1, '#1b110c');
-      if (F.phase === 'wait') { var rr = (F.ring % 1.2) / 1.2; R(ctx, bx - 4 - rr * 10, by + 3, 8 + rr * 20, 1, 'rgba(202,240,248,.6)'); }
+      if (F.phase === 'wait' || F.phase === 'ready') for (var rg = 0; rg < 3; rg++) { var rr = ((F.ring || t) / 1.2 + rg / 3) % 1; ring(ctx, bx, by + 3, 3 + rr * 16, 1 + rr * 5, rr < 0.5 ? '#eafcff' : '#9fd8e6', rr < 0.7 ? 8 : 4); }
+      if (F.phase === 'fight') for (var rf = 0; rf < 4; rf++) { var rq = (t * 1.6 + rf / 4) % 1; ring(ctx, bx, by + 3, 4 + rq * 22, 1 + rq * 7, '#eafcff', rq < 0.6 ? 10 : 5); }
       if (F.phase === 'bite') { var jj = Math.floor(t * 12) % 2; R(ctx, bx - 8, by + 2, 16, 2, '#caf0f8'); R(ctx, bx - 5, by - 4 - jj * 3, 2, 2, '#caf0f8'); R(ctx, bx + 4, by - 3 + jj * 2, 2, 2, '#caf0f8'); }
     }
     if (F.shadow && (F.phase === 'wait')) { ctx.globalAlpha = 0.5; R(ctx, F.shadow.x - 8, F.shadow.y, 16, 5, '#0a1b2e'); R(ctx, F.shadow.x + 8, F.shadow.y + 1, 4, 3, '#0a1b2e'); ctx.globalAlpha = 1; }
@@ -411,7 +469,8 @@
       var r = F.res, f = r.fish;
       Art.panel(ctx, 100, 70, 280, 150, 'parch');
       T(ctx, f.tr ? 'TROPHY CATCH!' : 'YOU LANDED A', 240, 80, f.tr ? 'ink' : 'brown', 'center', null);
-      drawFish(ctx, 240, 128, f.sp, f.tr, false, t, 2);
+      drawFish(ctx, 262, 128, f.sp, f.tr, false, t, 2);
+      trophyPose(ctx, 110, 128, f, t);
       T(ctx, f.sp.name + (f.tr ? ' *' : ''), 240, 166, 'ink', 'center', null);
       T(ctx, f.size + ' CM    WORTH ' + r.val + 'g' + (r.isNew ? '    NEW!' : ''), 240, 178, 'brown', 'center', null);
       T(ctx, r.stored ? 'STOWED IN THE BAG. COOK IT BELOW DECK OR SELL AT A SEAPOST.' : 'THE HOLD IS FULL - THIS ONE WENT BACK.', 240, 192, 'ink', 'center', null);
@@ -431,7 +490,7 @@
   GALLEY.update = function (dt) {
     if (!Q) return;
     Q.t += dt; Q.msgT = Math.max(0, Q.msgT - dt);
-    if (Q.pan) { Q.pan.t += dt; if (Math.random() < dt * 14) Q.smoke.push({ x: 392 + rnd(-12, 12), y: 236, a: 0 }); }
+    if (Q.pan) { Q.pan.t += dt; if (Math.random() < dt * 18) Q.smoke.push({ x: 392 + rnd(-14, 14), y: 214, a: 0 }); }
     Q.smoke.forEach(function (s) { s.y -= dt * 26; s.a += dt; }); Q.smoke = Q.smoke.filter(function (s) { return s.a < 1; });
     if (Q.pan && Q.pan.t > STAGE_AT[3] + 0.0 && !Q.pan.warned) { Q.pan.warned = true; sfx('error'); }
   };
@@ -506,7 +565,24 @@
     if (Q.pan) {
       var st = stageOf(Q.pan.t); drawFood(ctx, 397, 216, Q.pan.e, st, t);
     }
-    Q.smoke.forEach(function (s) { ctx.globalAlpha = 1 - s.a; R(ctx, s.x + Math.sin(s.a * 6) * 3, s.y, 3, 3, '#caf0f8'); ctx.globalAlpha = 1; });
+    /* rising steam: 3x3 dithered wisps that thin out; grey-black once the pan is burning */
+    var burn = Q.pan && stageOf(Q.pan.t) === 3;
+    Q.smoke.forEach(function (s, si) {
+      var sx3 = Math.round(s.x + Math.sin(s.a * 6 + si) * 3), sy3 = Math.round(s.y), pc = burn ? (s.a < 0.5 ? '#4a4f57' : '#2a2f38') : (s.a < 0.5 ? '#f4f7ff' : '#b8d8e4');
+      ctx.fillStyle = pc;
+      var sz = s.a < 0.35 ? 2 : s.a < 0.7 ? 3 : 4;
+      for (var yy = 0; yy < sz; yy++) for (var xx = 0; xx < sz; xx++) if (((xx + yy + si) & 1) === 0 || s.a < 0.3) ctx.fillRect(sx3 + xx, sy3 + yy, 1, 1);
+    });
+    if (Q.pan) {                                    /* oil sizzle: popping bubbles + hot sparks around the food */
+      for (var bb = 0; bb < 7; bb++) {
+        var bph = (t * 3 + bb * 0.37) % 1, bx2 = 372 + ((bb * 11 + Math.floor(t * 3 + bb)) % 50), by2 = 218 - Math.round(bph * 3);
+        if (bph < 0.7) { R(ctx, bx2, by2, 2, 1, '#fff3b0'); if (bph > 0.5) R(ctx, bx2, by2 - 1, 1, 1, '#ffd166'); }
+      }
+      for (var sp = 0; sp < 5; sp++) {
+        var spp = (t * 2.4 + sp * 0.23) % 1, spx = 397 + Math.round((sp - 2) * 9 * spp) + Math.round(Math.sin(sp * 3.1) * 4), spy = 214 - Math.round(Math.sin(spp * Math.PI) * 14);
+        R(ctx, spx, spy, 1, 1, spp < 0.5 ? '#fff275' : '#ff9e1b');
+      }
+    }
     /* stage thermometer */
     Art.panel(ctx, 262, 228, 124, 68, 'dark');
     var names = ['RAW', 'SEAR', 'GOLD', 'BURN'], cc = ['#e8b4a0', '#c28a4a', '#f9c74f', '#3a2c24'];
@@ -556,5 +632,5 @@
     sellEntries: sellEntries, nearSeapost: nearSeapost, drawBag: drawBag, drawDex: drawDex, sizeFor: sizeFor, valueFor: valueFor, provKind: provKind
   };
   /* the hub looks the drawers up under 'fish' */
-  Extras.register('fish', (function () { FISH.drawBag = drawBag; FISH.drawDex = drawDex; return FISH; })());
+  Extras.register('fish', (function () { FISH.drawBag = drawBag; FISH.drawDex = drawDex; window.FishFx = { pose: trophyPose, rod: bentRod, ring: ring, darters: darters, drawFish: drawFish }; return FISH; })());
 })();

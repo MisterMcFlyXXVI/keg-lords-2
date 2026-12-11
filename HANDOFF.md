@@ -287,3 +287,16 @@ New modules (script order after `legend.js`): `portraits.js`, `horizon.js`, `rit
 - **trails.js**: Cartographer's Trails (3 or 4 legs: island clue, open-sea wreck salvage, hidden Ancient Cache). Started at the tavern, or from message bottles (35%). No auto-pin; the Sea Chart shows the grid.
 - **explore.js**: foraging, wildlife (boar, plumed fowl, sand viper, armored crab; raw meat goes to the galley/Seaposts), 25 Field Journal discoveries (JOURNAL hub tab). `[EXPLORE]` HUD button drops anchor at any island.
 Existing islands are the biome maps; no separate map screens were added.
+
+## 9. Outpost towns, boss overhaul & hideout tiers pass
+New modules (all ES5 IIFEs on `window`, registered in `index.html` + `sw.js`, cache `keg-lords-v18`):
+- `js/storefront.js` — bakes storefront `Art.PROP`s (`dockyard`, `weaponsmith`/`weaponsmith2`, `outfitter`, `emporium`, `clothier`, `tent_*`, `grogbarrel`). `Art.init()` bakes its own props after this file, so never reuse an existing prop name.
+- `js/town.js` — shop roster (`Town.STORES`: ship / weapons / outfit / cloth / emporium), collector ship sets, gear skins, pet outfits, `[FAST TRAVEL]` (`'ftravel'`), live sloop preview. State is `Extras.S().town = {owned, eq}`; spends personal gold only.
+- `js/bosses.js` — replaces `Px.meg/skelly/tentacle`; `Bosses.khead()` is the Kraken head used by `battle.js`; `Bosses.krakenWater` is the ink water.
+- `js/hideout.js` — tier buildings (`hall1..3`) + kit props. `Extras.world` actors swap the seadog tavern prop's `art` per `Crew.S.hoardTier` and draw owned kit props. Spectral Grotto stairs unlock with the vault kit item (one-time 750 personal gold + ghost-fire guns `cn_ghost`).
+- `world.js` `layoutTown()` runs for `outpost` islands only (not the hideout).
+- Fishing (`FishFx`), galley steam and the shore-stage parallax backdrop (`stages.js drawSky`) were redrawn in place.
+
+**Server price list caveat:** `kl_hoard_spend` in `supabase/schema.sql` owns kit ids/prices (`lanterns 1500, stage 2500, range 3000, kitchen 2000`). The four hideout props reuse those ids so shared worlds keep working: `stage`=Grog & Shanty Stage, `range`=Cartographer's War Table, `kitchen`=Galley Hearth & Smokehouse, `lanterns`=Armory & Trophy Vault. The design prices (2500/4000/5000/7500) need a server migration to take effect; client prices mirror the server.
+Tier effects: tier 2 = +10% sloop hull (`Crew bossFor`), tier 3 = +10% hoard share in `Crew turnIn`.
+Not done: tavern exterior warm-window glow at night, interior bar counter, moored sloop physically at the pier (shown only in the shipwright preview).

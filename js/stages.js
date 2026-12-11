@@ -535,30 +535,80 @@
   }
 
   /* ---------------- drawing ---------------- */
+  /* ---- layered parallax backdrop: banded sky, sun/moon + stars, drifting clouds, far isles, mid ridge, sea strip ---- */
+  var BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  function hx(c) { return [parseInt(c.substr(1, 2), 16), parseInt(c.substr(3, 2), 16), parseInt(c.substr(5, 2), 16)]; }
+  function mixc(a, b, t) { var A = hx(a), B = hx(b); return 'rgb(' + Math.round(A[0] + (B[0] - A[0]) * t) + ',' + Math.round(A[1] + (B[1] - A[1]) * t) + ',' + Math.round(A[2] + (B[2] - A[2]) * t) + ')'; }
+  function bdith(ctx, x, y, w, h, col, lvl) { ctx.fillStyle = col; for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) if (BAYER4[((y + j) & 3) * 4 + ((x + i) & 3)] < lvl) ctx.fillRect(x + i, y + j, 1, 1); }
+  var LAY = { hoarders: { far: '#2b7f8c', mid: '#1f5a60', sea: ['#2fa4b8', '#1d6f8b', '#145a73', '#0e3f58'], cloud: ['#ffffff', '#cdeff7', '#9fd8e6'] },
+              souls: { far: '#3a2b58', mid: '#271b3e', sea: ['#3b2f66', '#2a2050', '#1d163c', '#120e28'], cloud: ['#9a86c0', '#6f5a9a', '#4a3a74'] },
+              merchant: { far: '#2c6a4a', mid: '#1c4a34', sea: ['#3a9a78', '#2a7a5c', '#1f5c46', '#133c2e'], cloud: ['#eaf6c8', '#c4dc98', '#98b86c'] } };
   function drawSky(ctx) {
-    var c = SKY[stages.faction] || SKY.hoarders;
-    var g = ctx.createLinearGradient(0, 0, 0, GROUND);
-    g.addColorStop(0, c[0]); g.addColorStop(0.55, c[1]); g.addColorStop(1, c[2]);
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, GROUND);
-    /* sun / moon */
-    ctx.fillStyle = stages.faction === 'souls' ? 'rgba(230,230,255,.75)' : 'rgba(255,240,190,.8)';
-    ctx.beginPath(); ctx.arc(stages.faction === 'souls' ? 380 : 90, 54, 18, 0, Math.PI * 2); ctx.fill();
-    /* far island silhouettes */
-    ctx.fillStyle = 'rgba(10,30,40,.28)';
-    for (var i = 0; i < 6; i++) {
-      var ix = (i * 97 + 30) % W;
-      ctx.beginPath();
-      ctx.ellipse(ix, GROUND - 4, 46, 20, 0, Math.PI, 0);
-      ctx.fill();
+    var f = stages.faction, c = SKY[f] || SKY.hoarders, L = LAY[f] || LAY.hoarders, t = stages.time, cam = stages.cam || 0, HOR = 196;
+    /* sky in 7 flat bands with dithered seams (no gradient) */
+    var bands = 7, bh = Math.ceil(HOR / bands);
+    for (var i = 0; i < bands; i++) {
+      var u = i / (bands - 1), col = u < 0.5 ? mixc(c[0], c[1], u * 2) : mixc(c[1], c[2], (u - 0.5) * 2);
+      ctx.fillStyle = col; ctx.fillRect(0, i * bh, W, bh + 1);
+      if (i < bands - 1) bdith(ctx, 0, (i + 1) * bh - 2, W, 2, mixc(c[0], c[2], Math.min(1, u + 0.18)), 8);
     }
-    /* clouds */
-    ctx.fillStyle = 'rgba(255,255,255,.28)';
+    /* stars (souls: dense and twinkling; others: a few at the top) */
+    var ns = f === 'souls' ? 46 : 8;
+    for (var s2 = 0; s2 < ns; s2++) { var sx = (s2 * 83 + 17) % W, sy = (s2 * 37 + 5) % 100; if ((s2 + Math.floor(t * 2)) % 4) { ctx.fillStyle = f === 'souls' ? '#f0e6ff' : 'rgba(255,255,255,.0)'; ctx.fillRect(sx, sy, 1, 1); } }
+    /* sun or moon: pixel disc + dithered halo, parallax .02 */
+    var ox = Math.round(-cam * 0.02), mx = (f === 'souls' ? 380 : 90) + ox, my = 54, rad = 17;
+    ctx.fillStyle = f === 'souls' ? '#8a76c0' : '#fff3b0';
+    for (var hy = -rad - 22; hy <= rad + 22; hy++) for (var hxx = -rad - 22; hxx <= rad + 22; hxx++) {
+      var dd = Math.sqrt(hxx * hxx + hy * hy); if (dd <= rad || dd > rad + 22) continue;
+      var lv = dd < rad + 7 ? 9 : dd < rad + 14 ? 4 : 2;
+      if (BAYER4[((my + hy) & 3) * 4 + ((mx + hxx) & 3)] < lv) ctx.fillRect(mx + hxx, my + hy, 1, 1);
+    }
+    for (var yy = -rad; yy <= rad; yy++) { var hw = Math.round(Math.sqrt(rad * rad - yy * yy)); ctx.fillStyle = f === 'souls' ? '#dcd6f0' : '#fff3b0'; ctx.fillRect(mx - hw, my + yy, hw * 2, 1); if (yy > rad * 0.3) { ctx.fillStyle = f === 'souls' ? '#b8aedc' : '#ffd36b'; ctx.fillRect(mx - hw, my + yy, hw * 2, 1); } }
+    if (f === 'souls') { ctx.fillStyle = '#a498cc'; ctx.fillRect(mx - 6, my - 6, 4, 3); ctx.fillRect(mx + 3, my + 2, 5, 3); ctx.fillRect(mx - 8, my + 6, 3, 2); }
+    /* clouds: blocky 3-tone puffs, parallax .06 */
     for (var k = 0; k < 4; k++) {
-      var cx = ((k * 140 + stages.time * 8) % (W + 90)) - 45;
-      ctx.fillRect(cx, 26 + k * 13, 42, 5);
-      ctx.fillRect(cx + 8, 22 + k * 13, 26, 5);
+      var cxp = Math.round(((k * 150 + t * 6 - cam * 0.06) % (W + 120) + (W + 120)) % (W + 120)) - 60, cy = 24 + k * 15, cw = 36 + (k % 3) * 10;
+      ctx.fillStyle = L.cloud[2]; ctx.fillRect(cxp, cy + 5, cw, 4); ctx.fillRect(cxp + 6, cy + 1, cw - 14, 6);
+      ctx.fillStyle = L.cloud[1]; ctx.fillRect(cxp + 2, cy + 3, cw - 6, 4); ctx.fillRect(cxp + 8, cy, cw - 20, 4);
+      ctx.fillStyle = L.cloud[0]; ctx.fillRect(cxp + 8, cy, cw - 24, 2); ctx.fillRect(cxp + 4, cy + 3, 8, 2);
     }
+    /* far isles (parallax .12): stepped profiles with a dithered haze at the waterline */
+    var fo = Math.round(-cam * 0.12);
+    for (var i2 = 0; i2 < 6; i2++) {
+      var ix = ((i2 * 130 + 20 + fo) % (W + 160) + (W + 160)) % (W + 160) - 80, iw = 70 + (i2 % 3) * 22, ih = 16 + (i2 % 4) * 7;
+      ctx.fillStyle = L.far;
+      for (var r = 0; r < ih; r += 2) { var inset = Math.round(Math.pow(1 - r / ih, 1.6) * iw * 0.34); ctx.fillRect(ix + inset, HOR - ih + r, iw - inset * 2, 2); }
+      ctx.fillStyle = mixc(L.far, c[2], 0.35); ctx.fillRect(ix + Math.round(iw * 0.38), HOR - ih - 6, 2, 6); ctx.fillRect(ix + Math.round(iw * 0.38) - 3, HOR - ih - 8, 8, 2);
+      bdith(ctx, ix, HOR - 5, iw, 5, c[2], 6);
+    }
+    /* mid ridge with palm / ruin silhouettes (parallax .3) */
+    var mo = Math.round(-cam * 0.3);
+    ctx.fillStyle = L.mid;
+    for (var x2 = -20; x2 < W + 20; x2 += 4) {
+      var wx = x2 - mo, h = 14 + Math.round(Math.sin(wx * 0.021) * 6 + Math.sin(wx * 0.07) * 3 + Math.sin(wx * 0.004) * 8);
+      ctx.fillRect(x2, HOR - h + 12, 4, h);
+    }
+    for (var pn = 0; pn < 9; pn++) {
+      var pxm = ((pn * 71 + 14 + mo) % (W + 100) + (W + 100)) % (W + 100) - 50, sw = Math.round(Math.sin(t * 1.3 + pn) * 1);
+      ctx.fillStyle = L.mid; ctx.fillRect(pxm, HOR - 18, 2, 18);
+      if (f === 'souls') { ctx.fillRect(pxm - 4, HOR - 30, 10, 12); ctx.fillRect(pxm - 2, HOR - 34, 6, 4); }      /* ruined towers */
+      else if (f === 'merchant') { ctx.fillRect(pxm - 6, HOR - 26, 14, 2); ctx.fillRect(pxm + 6, HOR - 26, 2, 12); }  /* cargo cranes */
+      else { ctx.fillRect(pxm - 8 + sw, HOR - 22, 9, 2); ctx.fillRect(pxm + 1 + sw, HOR - 24, 9, 2); ctx.fillRect(pxm - 4, HOR - 26, 8, 2); }
+    }
+    /* sea strip: 4 tone bands, scrolling wave rows (parallax .55), a far sail drifting past */
+    for (var sb = 0; sb < 4; sb++) { ctx.fillStyle = L.sea[sb]; ctx.fillRect(0, HOR + sb * 14, W, 15); if (sb) bdith(ctx, 0, HOR + sb * 14 - 1, W, 2, L.sea[sb - 1], 7); }
+    ctx.fillStyle = f === 'souls' ? '#8a76c0' : '#eafcff'; ctx.fillRect(0, HOR, W, 1);
+    var wo = -cam * 0.55;
+    for (var wr = 0; wr < 4; wr++) {
+      var wy = HOR + 6 + wr * 14, sp = 10 + wr * 6;
+      for (var wxs = -40; wxs < W + 40; wxs += 40 + wr * 6) {
+        var wxp = Math.round(((wxs + t * sp + wo) % (W + 80) + (W + 80)) % (W + 80)) - 40, ww = 8 + wr * 3;
+        ctx.fillStyle = L.sea[Math.max(0, wr - 1)]; ctx.fillRect(wxp, wy, ww, 1); ctx.fillStyle = f === 'souls' ? '#6a58a0' : '#9fd8e6'; ctx.fillRect(wxp + 2, wy - 1, ww - 4, 1);
+      }
+    }
+    var shx = Math.round(((t * 6 - cam * 0.18) % (W + 90) + (W + 90)) % (W + 90)) - 45, shy = HOR - 1;
+    ctx.fillStyle = '#10182a'; ctx.fillRect(shx - 8, shy - 2, 16, 3); ctx.fillRect(shx - 6, shy, 12, 1);
+    ctx.fillStyle = f === 'souls' ? '#6a58a0' : '#f4efe2'; ctx.fillRect(shx - 1, shy - 12, 7, 10); ctx.fillStyle = '#c4c9ce'; ctx.fillRect(shx - 1, shy - 12, 2, 10); ctx.fillStyle = '#10182a'; ctx.fillRect(shx - 2, shy - 14, 1, 13);
   }
 
   function drawGround(ctx) {
