@@ -91,11 +91,30 @@
     var b = levelOf(id);
     S.xp[id] += Math.round(n);
     var a = levelOf(id);
-    if (a > b) { toast(guildName(id) + ' LEVEL ' + a, 'gold'); sfx('sell'); }
+    if (a > b) { toast(guildName(id) + ' LEVEL ' + a, 'gold'); sfx('sell'); claimMilestones(id, b, a); }
     checkLegend();
     save();
   }
   function maxedGuilds() { var n = 0; GUILDS.forEach(function (g) { if (levelOf(g.id) >= MAXLV) n++; }); return n; }
+  /* guild milestones: an exclusive coat at 10, 25 and 50, and +10% payout at 50 */
+  var MM = {
+    hoarders: { 10: 'co_hoard10', 25: 'co_hoard25', 50: 'co_hoard50' },
+    souls: { 10: 'co_soul10', 25: 'co_soul25', 50: 'co_soul50' },
+    merchant: { 10: 'co_merch10', 25: 'co_merch25', 50: 'co_merch50' },
+    anglers: { 10: 'co_fish10', 25: 'co_fish25', 50: 'co_fish50' }
+  };
+  function milestoneId(id, L) { var m = MM[id]; return m ? m[L] : null; }
+  function guildPerk(id) { return levelOf(id) >= 50 ? 1.10 : 1; }
+  function claimMilestones(id, from, to) {
+    [10, 25, 50].forEach(function (L) {
+      if (!(from < L && to >= L)) return;
+      var cid = milestoneId(id, L); if (!cid) return;
+      grant([cid]);
+      var nm = 'GUILD MILESTONE'; try { nm = Cosmetics.find(cid).name; } catch (e) { }
+      toast(guildName(id) + ' LV ' + L + ': ' + nm, 'gold');
+      try { Crew.logLine(guildName(id) + ' REACHED LEVEL ' + L + '. ' + nm + ' EARNED.'); } catch (e) { }
+    });
+  }
   function grant(ids) {
     var cos = window.Crew && Crew.S && Crew.S.cos;
     if (!cos || !cos.owned) return;
@@ -735,6 +754,7 @@
     drawHorizon: function (ctx, g) { eachW(function (m) { if (m.horizon) m.horizon(ctx, g); }); },
     hudSpots: hudSpots, openHub: openHub, openRecap: openRecap, deckA: deckA, pending: pending,
     GUILDS: GUILDS, levelOf: levelOf, need: need, guildXp: guildXp, maxedGuilds: maxedGuilds, guildName: guildName,
+    milestoneId: milestoneId, guildPerk: guildPerk, MILESTONE: MM,
     legendUnlocked: function () { return S.legend.unlocked; }, grant: grant, recap: recap, addItem: addItem,
     fireImmune: fireImmune, onStageStart: onStageStart, onBattleStart: onBattleStart, onBattleEnd: onBattleEnd,
     absorbHull: absorbHull, reloadMul: reloadMul, onMonsterSlain: onMonsterSlain, setProvision: setProvision, PROV: PROV,

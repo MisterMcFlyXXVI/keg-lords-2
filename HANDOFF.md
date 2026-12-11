@@ -317,6 +317,16 @@ Not done: tavern exterior warm-window glow at night, interior bar counter, moore
 - Checked in a browser at Plunder Outpost, no console errors. Known gaps: `layoutTown` spacing in `world.js` still uses the old, smaller footprints so the bigger buildings crowd each other (the Skull Order hut sits in front of the tavern; the loft and outfitter stack as intended). Raise the `put(...)` radii and `okAt` spacing next. Night glow, snow variants of the new props, the other outposts and the shop-door prompts were not re-checked.
 - Rigging fix: shrouds anchor to the sampled bulwark edge, mast has a deck boot, fore sails sit on the centreline; the galleon's mizzen is behind the camera so it isn't drawn.
 
+## 13. Progression spine and sea hazards (partial pass)
+
+- `ui.js RANKS` is now five XP tiers: SWAB 0, DECKHAND 400, BOSUN 1,200, MASTER MARINER 3,000, PIRATE LORD 6,500, with PIRATE LEGEND as the sixth state (three guilds at level 50, shown by `rankName()`). `rankIdx()` and `rankName()` are exported.
+- `town.js` rank gates every shop line by price: 3,500 g and up needs BOSUN, 10,000 g and up needs PIRATE LORD, a brigantine hull needs BOSUN and a galleon hull needs MASTER MARINER. The row tag shows the rank in red, the button reads LOCKED, and `buy()` refuses with `NEEDS <RANK>`. The four legacy sets now carry a class and a hat (`kraken` brigantine + krakenhat, `ember` sloop + ashhelm, `admiral` galleon + gadbicorn, `spectre` galleon + spectralcirclet).
+- `extras.js` guild milestones: level 10, 25 and 50 grant an exclusive coat per guild (12 in `catalog.js`, shown in the coat tab marked EARN IT and never sold), and level 50 pays that faction 10% more through `guildPerk()` in `Crew.turnIn()`.
+- K-11 hoard tier 3 costs 20,000 now (was 35,000).
+- Wind: `Game.g.wind` drifts slowly; full sail within about 35 degrees of it gives a +25% tailwind surge (`G.tailwind`). Measured 213 speed against the 170 base.
+- Shoals: full sail over shallow water scrapes the hull (-5 to `G.hullWear`, crunch SFX, 2.5 s cooldown). The wear comes off the battle hull (`crew.js bossFor`) until REPAIR HULL (120 g) is bought at the shipwright.
+- Rumor loop: a turn-in with no maps left marks a fresh island, so the map tab is never empty.
+
 ## 12. Outpost spacing, Megalodon, matching sets and chart polish
 
 - `world.js layoutTown()`: `TOWN_FOOT` holds the real half-width of every outpost prop. The three hand-placed anchors (tavern, hoarder tent, shipwright) are spread first, then each shop is placed by a 4-scale search (1, 0.86, 0.72, 0.58) over 22 rings x 36 angles that scores walkable ground and box clearance. A final pass parts any pair whose wall boxes still touch, sideways first. Spacing is an AABB (`0.9 x half-width` by `0.52 x half-width`), so wide buildings pack side by side without their walls meeting. The Emporium loft picks the offset above the outfitter that leaves its stair foot reachable, and the stair foot is reserved so nothing is placed on it. The grog barrel is placed on the clearest of 12 spots around the tavern.

@@ -24,7 +24,8 @@
     spyView: false, music: true, usedBottles: {}, gifts: {}, vaults: {}, home: false, purse: false,
     hotspots: [], currentIsland: null, targetName: '', region: '', sloopRegion: '',
     atmoW: [0.25, 0.25, 0.25, 0.25, 0], weather: [], burnCd: 0, geyserCd: 0, burnFlash: 0, lastSafe: null,
-    stepAcc: 0, wakeAcc: 0, saveTimer: 0, bobTime: 0
+    stepAcc: 0, wakeAcc: 0, saveTimer: 0, bobTime: 0,
+    wind: 0.7, tailwind: false, hullWear: 0, scrapeCd: 0
   };
   /* G.gold / G.hoard used to be caches that went stale; they are now live views of the Crew wallets */
   ['gold', 'hoard'].forEach(function (k) {
@@ -755,6 +756,8 @@
     setTimeout(function () { Chiptune.sfx('coin'); }, 260);
     addToast('+' + out.personal + ' PERSONAL   +' + out.hoard + ' HOARD', 'gold');
     Crew.logLine('TURNED IN ' + (ashen ? 'ASHEN ' : '') + TIER_NAME[tier] + ' CHEST: +' + out.personal + 'g PERSONAL, +' + out.hoard + 'g HOARD.');
+    /* never a dead end: a tavern rumor marks a fresh island */
+    if (!G.maps.length) { var rm = randomMap(); if (rm) { G.maps.push(rm); addToast('A TAVERN RUMOR MARKS A NEW ISLAND', 'teal'); } }
     save();
   }
 
@@ -1172,7 +1175,11 @@
     var steer = (right ? 1 : 0) - (left ? 1 : 0);
     /* the hull class sets the top speed and how hard she answers the wheel */
     var CL = window.Cosmetics ? Cosmetics.shipClass() : { speed: 1, accel: 1, turn: 1 };
-    var target = [0, 84, 170][s.sail] * CL.speed * (1 + (G.upgrades.speed ? 0.25 : 0));
+    /* the wind drifts slowly; trim the sails into it for a tailwind surge */
+    G.wind += Math.sin(G.time * 0.05) * dt * 0.25;
+    var intoWind = Math.cos(s.angle - G.wind);
+    G.tailwind = s.sail === 2 && intoWind > 0.82;
+    var target = [0, 84, 170][s.sail] * CL.speed * (G.tailwind ? 1.25 : 1) * (1 + (G.upgrades.speed ? 0.25 : 0));
     if (s.sail === 0) target = 0;
     var accel = 70 * CL.accel;
     if (s.speed < target) s.speed = Math.min(target, s.speed + accel * dt);
@@ -1180,6 +1187,12 @@
 
     var t = World.at(s.x, s.y);
     var speedMul = t === World.T.SHALLOW ? 0.55 : 1;
+    /* full sail over a shoal scrapes the hull: -5, with a crunch */
+    if (G.scrapeCd > 0) G.scrapeCd -= dt;
+    if (t === World.T.SHALLOW && s.sail === 2 && Math.abs(s.speed) > 120 && G.scrapeCd <= 0) {
+      G.scrapeCd = 2.5; G.hullWear = Math.min(60, (G.hullWear || 0) + 5); G.shake = 4;
+      Chiptune.sfx('clunk'); addToast('SHOAL! HULL SCRAPED -5', 'red');
+    }
     var factor = clamp(Math.abs(s.speed) / 70, 0.15, 1);
     var turn = 1.55 * (0.35 + 0.65 * factor) * CL.turn * (1 + (G.upgrades.turn ? 0.38 : 0));
     s.angle += steer * turn * dt;

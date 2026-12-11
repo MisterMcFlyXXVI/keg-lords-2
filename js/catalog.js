@@ -401,8 +401,42 @@
     }
   });
 
+  /* ---------------------------------------------------------- guild milestone coats (granted, never sold) */
+  var GUILDCOAT = {
+    hoarders: [['hoard10', "HOARDER'S SASH COAT", '#6b4a1a', '#3a2810', '#e0a93a'],
+      ['hoard25', 'GILDED TREASURE COAT', '#c9a227', '#6b4a1a', '#fff3b0'],
+      ['hoard50', 'TREASURE LORD COAT', '#ffe08a', '#8a6a20', '#fdf6e3']],
+    souls: [['soul10', 'SKULL ORDER CASSOCK', '#2a3a44', '#141c22', '#7ad7d7'],
+      ['soul25', 'BONE-SEWN CASSOCK', '#e8e0cc', '#8a7a5a', '#7ad7d7'],
+      ['soul50', 'SPECTRAL ORDER ROBE', '#7ad7d7', '#2f7a88', '#e8ffff']],
+    merchant: [['merch10', 'SYNDICATE CLERK COAT', '#2a4a8a', '#14284a', '#f4d58d'],
+      ['merch25', "FACTOR'S GILT COAT", '#14284a', '#0a1428', '#e0a93a'],
+      ['merch50', 'SYNDICATE LORD COAT', '#3a2a7a', '#1a1040', '#ffe08a']],
+    anglers: [['fish10', "ANGLER'S OILSKIN", '#3a5a3a', '#1a2a1a', '#a7c957'],
+      ['fish25', 'TIDEWARDEN WADERS', '#1d6f8b', '#0e2e36', '#8ae0ea'],
+      ['fish50', "ANGLER'S GRAND COAT", '#52b788', '#1a4a34', '#fff3b0']]
+  };
+  var GMILESTONE = [];
+  Object.keys(GUILDCOAT).forEach(function (gid) {
+    GUILDCOAT[gid].forEach(function (c, i) {
+      C.COAT[c[0]] = { name: c[1], coat: c[2], coat2: c[3], trim: c[4] };
+      C.ITEMS.push({ id: 'co_' + c[0], cat: 'clothier', slot: 'coat', val: c[0], name: c[1], price: 0, desc: 'A GUILD MILESTONE. EARN IT AT ' + ['LEVEL 10', 'LEVEL 25', 'LEVEL 50'][i] + '.' });
+      GMILESTONE.push('co_' + c[0]);
+    });
+  });
+
   /* ---------------------------------------------------------- post-build: rename, add pet outfits */
   X.extend = function (STORES, twItem) {
+    /* the milestone coats sit in the coat tab, marked EARN IT until a guild hands one over */
+    var ct = null; STORES.cloth.tabs.forEach(function (t) { if (t.id === 'coat') ct = t; });
+    if (ct) GMILESTONE.forEach(function (id) {
+      var it = Cosmetics.find(id); if (!it) return;
+      ct.items.push({ id: id, name: it.name, price: 0, desc: it.desc, pv: { look: 1, slot: 'coat', val: it.val }, req: 0,
+        has: function () { return !!Cosmetics.cos().owned[id]; },
+        worn: function () { return Cosmetics.cos().pirate.coat === it.val; },
+        buy: function () { return { ok: false, msg: 'EARN IT FROM THE GUILD' }; },
+        equip: function () { Cosmetics.equip(id); return true; } });
+    });
     function rename(store, id, name, desc) { STORES[store].tabs.forEach(function (t) { t.items.forEach(function (it) { if (it.id === id) { it.name = name; if (desc) it.desc = desc; } }); }); }
     rename('weapons', 'w_flint_vault', 'LASER-EMITTER FLINTLOCK', 'A FLINTLOCK WITH A LENS WHERE THE FLINT WAS.');
     rename('weapons', 'w_blunder_vault', 'LASER-EMITTER BLUNDERBUSS');

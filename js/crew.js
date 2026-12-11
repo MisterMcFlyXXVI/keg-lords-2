@@ -19,7 +19,7 @@
   var TIERS = [
     { n: 1, name: 'DRIFTWOOD CAMP', cost: 0, desc: 'CANVAS TENTS, A DRIFTWOOD FIRE AND A PLANK BAR.' },
     { n: 2, name: 'RESTORED SHIPWRIGHT WORKSHOP', cost: 10000, desc: 'DRY-DOCK CRANE + REPAIR BENCH. +10% SLOOP HULL FOR THE CREW.' },
-    { n: 3, name: 'GRAND SEA DOG HALL', cost: 35000, desc: 'TROPHY WALL + KEG STATUES. +10% CREW HOARD PAYOUT.' }
+    { n: 3, name: 'GRAND SEA DOG HALL', cost: 20000, desc: 'TROPHY WALL + KEG STATUES. +10% CREW HOARD PAYOUT.' }
   ];
   /* ids stay as the server's price list knows them (supabase kl_hoard_spend); the names are the hideout props */
   var KIT = [
@@ -214,6 +214,8 @@
     var coop = 1 + Math.min(3, Math.max(0, defenders - 1)) * 0.10;
     if (S.kit.range) coop += 0.02;
     var total = Math.round(base * coop);
+    /* a guild at level 50 pays that faction 10% more */
+    if (window.Extras && Extras.guildPerk) total = Math.round(total * Extras.guildPerk((S.voyage && S.voyage.faction) || 'hoarders'));
     var personal = Math.round(total * PERSONAL_SHARE);
     var hoard = total - personal;
     if (S.hoardTier >= 3) hoard = Math.round(hoard * 1.1);   /* Grand Sea Dog Hall: +10% crew hoard payout */
@@ -666,6 +668,8 @@
     if (up && up.hull) hull += 30;
     /* a galleon can take a beating, a sloop cannot */
     if (window.Cosmetics && Cosmetics.shipClass) hull = Math.round(hull * Cosmetics.shipClass().hull);
+    var wear = (window.Game && Game.g && Game.g.hullWear) || 0;
+    hull = Math.max(30, hull - wear);   /* shoal scrapes come out of the battle hull until repaired */
     return { type: (v.encounter && v.encounter.type) || 'skelly_sloop', hp: def.hp, maxHp: def.hp, sloopHp: hull, maxSloopHp: hull };
   }
 

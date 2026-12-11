@@ -4,9 +4,14 @@
 
   var W = 480, H = 320;
   var RANKS = [
-    { xp: 0, name: 'ROGUE' }, { xp: 120, name: 'CORSAIR' }, { xp: 320, name: 'BUCCANEER' },
-    { xp: 700, name: 'FREEBOOTER' }, { xp: 1400, name: 'PIRATE LORD' }
+    { xp: 0, name: 'SWAB' }, { xp: 400, name: 'DECKHAND' }, { xp: 1200, name: 'BOSUN' },
+    { xp: 3000, name: 'MASTER MARINER' }, { xp: 6500, name: 'PIRATE LORD' }
   ];
+  function rankIdx(xp) { var i = 0; for (var k = 0; k < RANKS.length; k++) if (xp >= RANKS[k].xp) i = k; return i; }
+  function rankName(xp) {
+    if (window.Extras && Extras.legendUnlocked && Extras.legendUnlocked()) return 'PIRATE LEGEND';
+    return RANKS[rankIdx(xp)].name;
+  }
   var TIER_NAME = ['CASTAWAY', 'SEAFARER', 'MARAUDER', 'CAPTAIN'];
   var TIER_COLOR = ['brown', 'teal', 'gold', 'red'];
 
@@ -26,11 +31,9 @@
   ];
 
   function rankFor(xp) {
-    var r = RANKS[0], next = null;
-    for (var i = 0; i < RANKS.length; i++) {
-      if (xp >= RANKS[i].xp) { r = RANKS[i]; next = RANKS[i + 1] || null; }
-    }
-    return { rank: r, next: next };
+    var i = rankIdx(xp);
+    if (window.Extras && Extras.legendUnlocked && Extras.legendUnlocked()) return { rank: { xp: 6500, name: 'PIRATE LEGEND' }, next: null, idx: 5, legend: true };
+    return { rank: RANKS[i], next: RANKS[i + 1] || null, idx: i };
   }
 
   /* ---------- title screen flourishes: ghost skulls, a gold-heaped chest, a one-eyed monkey ---------- */
@@ -230,6 +233,8 @@
     SHOP_ITEMS: SHOP_ITEMS,
     RANKS: RANKS,
     rankFor: rankFor,
+    rankIdx: rankIdx,
+    rankName: rankName,
     TIER_NAME: TIER_NAME,
     init: function () { },
     /* ---------- treasure map parchment ---------- */
