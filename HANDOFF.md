@@ -374,3 +374,9 @@ body), `battle.js` `fireCannon` / `bossAI` / `pressA` and the FIRE! bar in the H
 
 Still not done: pier pilings with foam rings and the island silhouette rework. Both live in the
 baked tile art, not in the draw loop.
+
+## 16. Piers with pilings and foam
+
+`drawDockEdge` runs for every DOCK tile that touches the sea: a 1px hard shadow where the deck
+hangs over water, a two-frame 1px foam ring, and pilings every 8px on that edge. Interior pier
+tiles draw nothing extra, so long piers stay clean.

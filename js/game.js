@@ -1550,6 +1550,37 @@
     }
   }
 
+  /* A pier that ends over water gets what a real one has: a dark lip, a 1px foam ring and
+     pilings every 8 px. Only the tiles that touch the sea are drawn, so long piers stay clean. */
+  function drawDockEdge(px, py, tx, ty) {
+    var T = World.T, wf = Math.floor(G.time * 3) % 4;
+    var sides = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+    for (var i = 0; i < 4; i++) {
+      var dx = sides[i][0], dy = sides[i][1], t = tileAt(tx + dx, ty + dy);
+      if (t !== T.DEEP && t !== T.SHALLOW) continue;
+      /* hard shadow where the deck hangs over the sea */
+      ctx.fillStyle = '#1b110c';
+      if (dy) ctx.fillRect(px, dy < 0 ? py - 1 : py + 16, 16, dy < 0 ? 1 : 1);
+      else ctx.fillRect(dx < 0 ? px - 1 : px + 16, py, 1, 16);
+      /* foam ring, two frames, no gradient */
+      ctx.fillStyle = wf < 2 ? '#e6fbff' : '#bcdfe8';
+      if (dy) ctx.fillRect(px + 1, dy < 0 ? py - 2 : py + 17, 14, 1);
+      else ctx.fillRect(dx < 0 ? px - 2 : px + 17, py + 1, 1, 14);
+      /* pilings */
+      for (var k = 3; k < 16; k += 8) {
+        var bx, by;
+        if (dy) { bx = px + k; by = dy < 0 ? py - 5 : py + 15; }
+        else { bx = dx < 0 ? px - 4 : px + 15; by = py + k; }
+        ctx.fillStyle = '#3d2412';
+        ctx.fillRect(bx, by, dy ? 3 : 5, dy ? 5 : 3);
+        ctx.fillStyle = dy < 0 ? '#7a4a26' : '#241811';
+        ctx.fillRect(bx, dy ? by : by + 2, 3, 1);
+        ctx.fillStyle = '#6b4224';
+        ctx.fillRect(bx, dy ? by + 1 : by, dy ? 1 : 1, dy ? 3 : 1);
+      }
+    }
+  }
+
   function isShallowAt(tx, ty) {
     if (tx < 0 || ty < 0 || tx >= World.N || ty >= World.N) return false;
     var t = World.terrain[ty * World.N + tx];
@@ -1579,7 +1610,7 @@
       else if (walkSouth) ctx.drawImage(TS.cliffFace[cv], px, py);
       else ctx.drawImage(TS.cliffBody[cv], px, py);
     }
-    else if (t === T.DOCK) ctx.drawImage(TS.dock[hashVariant(tx, ty, 2)], px, py);
+    else if (t === T.DOCK) { ctx.drawImage(TS.dock[hashVariant(tx, ty, 2)], px, py); drawDockEdge(px, py, tx, ty); }
     else if (t === T.BRIDGE) ctx.drawImage(TS.bridge[0], px, py);
     else if (t === T.STONE) ctx.drawImage(TS.stone[hashVariant(tx, ty, 2)], px, py);
     else if (t === T.CAVE) ctx.drawImage(TS.cave[hashVariant(tx, ty, 2)], px, py);
