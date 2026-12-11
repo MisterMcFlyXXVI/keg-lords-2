@@ -34,18 +34,124 @@
     commended: { aura: 'gold', name: 'GOLD-LEAF CAPTAIN COAT' }
   };
 
-  function S() { if (!window.Extras) return {}; var s = Extras.S(); if (!s.wear) s.wear = null; if (!s.wearOwned) s.wearOwned = {}; return s; }
+  function S() { if (!window.Extras) return {}; var s = Extras.S(); if (!s.wear) s.wear = null; if (!s.wearOwned) s.wearOwned = {}; if (!s.wearPrev) s.wearPrev = {}; return s; }
+
+  /* ------------------------------------------------- real garments and sails
+     Coats and hats are palette entries the captain baker already draws, so a reward here is a
+     garment he can wear. Sails are livery entries in Art.LIVERIES, so a hull reward really repaints
+     the sloop on the chart, the deck view and in battle. All of them are legend items: they never
+     appear in a shop until the commendation hands them over. */
+  var COAT_PAL = {
+    fuse: { name: 'BLASTED FUSE COAT', coat: '#3a2a1c', coat2: '#1a120a', trim: '#f08a1c' },
+    ink: { name: 'KRAKEN-INK COAT', coat: '#2a1a3c', coat2: '#140c1e', trim: '#7a5aa8' },
+    goldleaf: { name: 'GOLD-LEAF CAPTAIN COAT', coat: '#a8761a', coat2: '#5a3d0a', trim: '#fff3b0' },
+    barnacle: { name: 'BARNACLE HULL COAT', coat: '#5a5a4a', coat2: '#2f2f26', trim: '#c4bca6' },
+    frost: { name: 'GLACIER-SCALE COAT', coat: '#2a5a6a', coat2: '#12323a', trim: '#e8f7ff' },
+    storm: { name: 'STORM-GLASS COAT', coat: '#3a4a6a', coat2: '#1a2238', trim: '#dfeaff' }
+  };
+  var HAT_PAL = {
+    singed: { name: 'SINGED TRICORN', hat: '#2a2018', hat2: '#120c08', trim: '#e85d04' },
+    marlin: { name: 'STUFFED MARLIN HAT', hat: '#3a5a7a', hat2: '#1f3348', trim: '#e8e2cf' },
+    bone: { name: 'SKULL ORDER MASK', hat: '#e8e0cc', hat2: '#8a7a5a', trim: '#2a1a3c' },
+    gilt: { name: 'GILT DOCKMASTER TRICORN', hat: '#1b3a34', hat2: '#0e1f1c', trim: '#f9c74f' }
+  };
+
+  /* reward -> the item it hands over */
+  var GARMENT = {
+    powder: { item: 'co_fuse', kind: 'coat', val: 'fuse' },
+    deep: { item: 'hull_ink', kind: 'hull', val: 'ink' },
+    storm: { item: 'hull_storm', kind: 'hull', val: 'storm' },
+    sails: { item: 'hull_glacier', kind: 'hull', val: 'glacier' },
+    angler: { item: 'hull_glacier', kind: 'hull', val: 'glacier' },
+    wrecks: { item: 'co_barnacle', kind: 'coat', val: 'barnacle' },
+    pages: { item: 'co_frost', kind: 'coat', val: 'frost' },
+    commended: { item: 'co_goldleaf', kind: 'coat', val: 'goldleaf' },
+    hoard15: { item: 'co_goldleaf', kind: 'coat', val: 'goldleaf' },
+    restore: { item: 'hull_ember', kind: 'hull', val: 'ember' },
+    first_blood: { item: 'ha_bone', kind: 'hat', val: 'bone' },
+    skiff: { item: 'ha_singed', kind: 'hat', val: 'singed' },
+    trophy: { item: 'ha_marlin', kind: 'hat', val: 'marlin' },
+    trophy2: null,
+    letter: { item: 'ha_gilt', kind: 'hat', val: 'gilt' },
+    voyage10: { item: 'co_storm', kind: 'coat', val: 'storm' }
+  };
+  var REG = false;
+  function register() {
+    if (REG) return true;
+    if (!window.Cosmetics || !window.Art || !Art.LIVERIES) return false;
+    var C = Cosmetics;
+    [['coat', COAT_PAL], ['hat', HAT_PAL]].forEach(function (pair) {
+      var slot = pair[0], pal = pair[1];
+      for (var k in pal) {
+        C[slot === 'coat' ? 'COAT' : 'HAT'][k] = pal[k];
+        var it = { id: (slot === 'coat' ? 'co_' : 'ha_') + k, cat: 'clothier', slot: slot, val: k, name: pal[k].name, price: 0, legend: true, desc: 'COMMENDATION REWARD. YOU EARNED THIS.' };
+        if (!C.find(it.id)) C.ITEMS.push(it);
+      }
+    });
+    var LIV = {
+      ink: { name: 'KRAKEN INK', sail: '#2a1a3c', shade: '#140c1e', edge: '#7a5aa8', hull: '#241a2c', trim: '#8a6ab8' },
+      storm: { name: 'STORM GLASS', sail: '#c8d6ea', shade: '#7a8aa8', edge: '#ffffff', hull: '#2a3a52', trim: '#dfeaff' },
+      glacier: { name: 'GLACIER SCALE', sail: '#dff2fb', shade: '#8fc4d8', edge: '#ffffff', hull: '#5e8a9a', trim: '#b6e6f5' },
+      ember: { name: 'SPIRE BANNER', sail: '#e85d04', shade: '#8a2a06', edge: '#ffd166', hull: '#3a1a10', trim: '#ffd166' }
+    };
+    for (var lk in LIV) {
+      var id = 'hull_' + lk;
+      if (C.find(id)) continue;
+      var idx = Art.LIVERIES.length;
+      Art.LIVERIES.push(LIV[lk]);
+      C.ITEMS.push({ id: id, cat: 'shipwright', slot: 'hull', val: String(idx), name: LIV[lk].name + ' SAILS', price: 0, legend: true, desc: 'COMMENDATION REWARD. HOISTED BY YOUR OWN HAND.' });
+    }
+    REG = true;
+    return true;
+  }
+  function garment(id) { register(); return GARMENT[id] || null; }
+  function grant(id) {
+    register();
+    var g = garment(id), s = S();
+    s.wearOwned[id] = 1;
+    if (g && window.Cosmetics) { var c = Cosmetics.cos(); c.owned[g.item] = 1; }
+    if (window.Extras) Extras.save();
+    return true;
+  }
   function own(id) { var s = S(); s.wearOwned[id] = 1; if (window.Extras) Extras.save(); }
   function wear(id) {
     var s = S();
     if (!R[id]) return false;
-    if (s.wear === id) { s.wear = null; if (window.Extras) Extras.save(); return false; }
+    register();
+    if (s.wear === id) {
+      /* put it away: hand back the outfit and the hull the captain had before */
+      var pv = s.wearPrev[id];
+      s.wear = null;
+      if (pv && window.Cosmetics) {
+        try { if (pv.coatId) Cosmetics.equip(pv.coatId); } catch (e) { }
+        try { if (pv.hatId) Cosmetics.equip(pv.hatId); } catch (e2) { }
+        try { if (pv.hullId) Cosmetics.equip(pv.hullId); } catch (e3) { }
+      }
+      if (window.Extras) Extras.save();
+      if (window.Game && Game.toast) Game.toast('PUT AWAY: ' + R[id].name, 'grey');
+      return false;
+    }
+    /* remember what he had on, then put the reward on for real */
+    var c = window.Cosmetics ? Cosmetics.cos() : null;
+    s.wearPrev[id] = c ? { coat: 'crimson', coatId: 'co_' + (c.pirate.coat || 'crimson'), hatId: 'ha_' + (c.pirate.hat || 'tricorn'), hull: c.ship.livery, hullId: 'hull_' + c.ship.livery } : {};
+    if (c && c.pirate) { s.wearPrev[id].coatId = 'co_' + c.pirate.coat; s.wearPrev[id].hatId = 'ha_' + c.pirate.hat; }
     s.wear = id; s.wearOwned[id] = 1;
+    var g = GARMENT[id];
+    if (g) {
+      try { c.owned[g.item] = c.owned[g.item] || 1; } catch (e3) { }
+      try { Cosmetics.equip(g.item); } catch (e4) { }
+    }
     if (window.Extras) Extras.save();
     if (window.Game && Game.toast) Game.toast('WEARING: ' + R[id].name, 'gold');
     return true;
   }
-  function worn() { var s = S(); return s.wear && R[s.wear] ? R[s.wear] : null; }
+  function worn() {
+    var s = S();
+    if (!s.wear || !R[s.wear]) return null;
+    var out = {}; for (var k in R[s.wear]) out[k] = R[s.wear][k];
+    out.__id = s.wear;
+    return out;
+  }
   function has(id) { return !!S().wearOwned[id]; }
 
   /* ------------------------------------------------------------ captain auras */
@@ -166,14 +272,18 @@
       if (G.mode === 'foot' && G.player) boost(ctx, G.player.x, G.player.y, t, w.aura);
       else if (G.sloop) boost(ctx, G.sloop.x, G.sloop.y + 6, t, w.aura);
     }
-    if (G.sloop && w.sail) {
+    var g = w.__id ? GARMENT[w.__id] : null;
+    if (G.sloop && w.sail && !(g && g.kind === 'hull')) {
       var bob = Math.round(Math.sin(t * 2.2) * 1);
       sails(ctx, Math.round(G.sloop.x), Math.round(G.sloop.y - 26 + bob), t, w.sail);
     }
   }
 
+  try { register(); } catch (e) { }
+
   window.Rewards = {
     all: function () { return R; }, wear: wear, worn: worn, own: own, has: has,
+    register: register, grant: grant, garment: garment,
     world: world, aura: aura, boost: boost, sails: sails, name: function (id) { return R[id] ? R[id].name : null; }
   };
 })();

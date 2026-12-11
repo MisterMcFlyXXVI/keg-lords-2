@@ -69,6 +69,7 @@
     if (!s.cmdOwned) s.cmdOwned = {};
     if (s.cmdOwned[c.id]) { if (window.Game && Game.toast) Game.toast('ALREADY IN YOUR WARDROBE', 'grey'); return false; }
     s.cmdOwned[c.id] = Date.now();
+    if (window.Rewards) Rewards.grant(c.id);
     if (window.Extras) Extras.save();
     if (window.Game && Game.toast) Game.toast('WARDROBE: ' + c.r, 'gold');
     if (window.Chiptune) try { Chiptune.sfx('coin'); } catch (e) { }
