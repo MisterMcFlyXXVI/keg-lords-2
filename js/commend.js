@@ -144,7 +144,11 @@
       var rw = c.r.length > 22 ? c.r.slice(0, 21) + '..' : c.r;
       var taken = collected(c);
       Art.text(ctx, 'UNLOCKS: ' + rw, 296, y + 30, { color: have ? 'gold' : 'grey', shadow: 'dark' });
-      if (have) Art.text(ctx, taken ? 'IN WARDROBE' : '[A] TAKE', 452, y + 17, { color: taken ? 'teal' : 'red', align: 'right', shadow: 'dark' });
+      if (have) {
+        var wearing = window.Rewards && Rewards.worn() && Rewards.worn().name === c.r;
+        Art.text(ctx, wearing ? 'WORN NOW' : taken ? '[A] WEAR' : '[A] TAKE', 452, y + 17,
+          { color: wearing ? 'gold' : taken ? 'teal' : 'red', align: 'right', shadow: 'dark' });
+      }
       hot.push({ x: 16, y: y, w: 448, h: 44, fn: function (idx) { return function () { V.sel = idx; }; }(i) });
       y += 47;
     }
@@ -178,7 +182,11 @@
     else if (e.code === 'ArrowRight') { V.tab = (V.tab + 1) % GROUPS.length; e.stopImmediatePropagation(); }
     else if (e.code === 'KeyZ' || e.code === 'Space' || e.code === 'Enter') {
       var rows = LIST.filter(function (c) { return c.g === GROUPS[V.tab][0]; });
-      if (rows[V.sel]) collect(rows[V.sel].id);
+      if (rows[V.sel]) {
+        var row = rows[V.sel];
+        if (collected(row)) { if (window.Rewards) Rewards.wear(row.id); }
+        else collect(row.id);
+      }
       e.stopImmediatePropagation();
     }
     else if (e.code === 'KeyX' || e.code === 'Escape' || e.code === 'KeyB') { g.state = 'play'; e.stopImmediatePropagation(); }

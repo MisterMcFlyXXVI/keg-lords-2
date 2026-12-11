@@ -583,3 +583,16 @@ commendation is visible in play.
 
 Still to do: the named cosmetics themselves (coats, sails, figureheads) are not modelled as items in
 the tailor or shipwright stock yet.
+
+## 32. Reward effects you can wear (js/rewards.js)
+
+`Rewards` maps all 24 commendation rewards to a look: an aura kind (fire, ink, ghost, frost, gold,
+storm, barnacle) and/or a sail overlay (ink, glacier, storm, charred, ember, barnacle, sandbar).
+Hand-placed pixels, no gradients: embers, ink drips, ghost wisps, frost shards, coin sparks, storm
+arcs, barnacle crust. `Rewards.boost` adds a soft dithered halo and three offset particle passes so
+the effect reads next to a small captain. `Rewards.world(ctx, G)` is hooked after `Arc.drawWorld`.
+
+Ledger: [A] takes the reward, [A] again wears it, a third press puts it away. Worn reward shows as
+WORN NOW and sets the title plate in the K-11 tavern.
+
+Known: the effects are still thin at 1x on a 20px captain.

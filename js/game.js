@@ -1317,6 +1317,7 @@
     drawEntitiesAndProps(x0, y0, x1, y1);
     if (window.Life) Life.actors(ctx, x0, y0, x1, y1, G);
     if (window.Arc) Arc.drawWorld(ctx, G.time);
+    if (window.Rewards) Rewards.world(ctx, G);
 
     /* particles */
     for (var i = 0; i < particles.length; i++) {
