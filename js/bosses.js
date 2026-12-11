@@ -22,43 +22,87 @@
   function hard(c) { var g = c.getContext('2d'), id = g.getImageData(0, 0, c.width, c.height), d = id.data; for (var i = 3; i < d.length; i += 4) d[i] = d[i] > 110 ? 255 : 0; g.putImageData(id, 0, 0); }
 
   /* ================================================================ MEGALODON 112x72 */
-  var BK = ['#14183a', '#2a3260', '#45508a', '#6878b0'];      /* slate-indigo back */
-  var BL = ['#8a96bc', '#b4bedc', '#d8dff0', '#f4f7ff'];      /* pale belly */
+  var BK = ['#111634', '#232b56', '#3e4a82', '#6678b4'];      /* deep-slate back */
+  var BL = ['#7e8cb4', '#a8b4d4', '#cfd8ee', '#f4f7ff'];      /* pale belly */
+  var GUM = ['#3a0a16', '#6a1424', '#9a2a38'];
+  var SCAR = '#e8e4d0', BARN = ['#141018', '#b8b096', '#efe7cc'];
   var CY = 34;
   function bh(x) { return 17.5 * Math.pow(Math.sin(Math.PI * Math.min(1, (x + 7) / 98)), 0.75); }
   function megBody(jaw) {
     var c = cv(112, 72), g = c.getContext('2d'), HINGE = 40, drop = [0, 6, 14][jaw];
     for (var x = 0; x < 88; x++) {
-      var half = bh(x), top = Math.round(CY - half * 0.98), bot = Math.round(CY + half * 0.82), mouth = Math.round(CY + 4 + (x < 8 ? -1 : 0));
+      var half = bh(x), top = Math.round(CY - half * 0.98), bot = Math.round(CY + half * 0.84), mouth = Math.round(CY + 4 + (x < 8 ? -1 : 0));
       var jawPart = x < HINGE, d = jawPart ? Math.round(drop * (1 - x / HINGE)) : 0;
       for (var y = top; y <= bot; y++) {
         var yy = y, isJaw = jawPart && y > mouth;
         if (isJaw) yy = y + d;
         var v = (y - top) / Math.max(1, bot - top), col;
-        if (v < 0.1) col = BK[3]; else if (v < 0.34) col = BK[2]; else if (v < 0.5) col = BK[1]; else if (v < 0.58) col = ((x + y) & 1) ? BK[1] : BL[0]; else if (v < 0.78) col = BL[1]; else if (v < 0.94) col = BL[2]; else col = BL[3];
-        if (x % 11 === 3 && v > 0.12 && v < 0.4) col = BK[3];
+        if (v < 0.07) col = BK[3];
+        else if (v < 0.20) col = (x & 1) ? BK[3] : BK[2];
+        else if (v < 0.34) col = BK[2];
+        else if (v < 0.42) col = ((x + y) & 1) ? BK[2] : BK[1];
+        else if (v < 0.50) col = BK[1];
+        else if (v < 0.56) col = ((x + y) & 1) ? BK[1] : BL[0];
+        else if (v < 0.68) col = BL[0];
+        else if (v < 0.76) col = ((x + y) & 1) ? BL[0] : BL[1];
+        else if (v < 0.88) col = BL[1];
+        else if (v < 0.96) col = BL[2];
+        else col = BL[3];
+        if (x % 11 === 3 && v > 0.12 && v < 0.34) col = BK[1];              /* lateral line pores */
+        if (v > 0.46 && v < 0.50 && x % 3 === 1) col = BL[1];               /* pale flank seam */
         R(g, col, x, yy, 1, 1);
       }
-      /* mouth interior when open */
-      if (jawPart && d > 0) for (var my = mouth + 1; my <= mouth + d; my++) { var depth = x / HINGE; R(g, depth > 0.7 ? '#2a0612' : ((x + my) & 1 ? '#5a0f20' : '#3a0a16'), x, my, 1, 1); }
+      /* throat and gum ridge behind the open jaw */
+      if (jawPart && d > 0) {
+        for (var my = mouth + 1; my <= mouth + d; my++) {
+          var depth = x / HINGE;
+          R(g, depth > 0.7 ? '#2a0612' : ((x + my) & 1 ? '#5a0f20' : GUM[0]), x, my, 1, 1);
+        }
+        if (x % 7 === 2) R(g, '#7a1a2a', x, mouth + 1, 1, Math.max(1, d - 1));
+      }
     }
-    /* jagged teeth: upper row hangs from the mouth line, lower row rises from the jaw */
-    for (var tx = 4; tx < 38; tx += 4) {
-      var th = 3 + ((tx * 5) % 3);
-      R(g, '#10132a', tx - 1, CY + 4, 4, th + 1); R(g, '#f4f7ff', tx, CY + 4, 2, th); R(g, '#c4cde4', tx + 1, CY + 5, 1, th - 1); R(g, '#f4f7ff', tx, CY + 4 + th, 1, 1);
-      if (jaw > 0) { var jy = CY + 4 + Math.round(drop * (1 - tx / HINGE)) + 1; R(g, '#10132a', tx + 1, jy - th, 4, th + 1); R(g, '#e2e8f4', tx + 2, jy - th, 2, th); R(g, '#f4f7ff', tx + 2, jy - th, 1, 1); }
+    /* mouth: dark gum line, then two rows of irregular teeth */
+    R(g, '#10132a', 1, CY + 2, 39, 1);
+    R(g, GUM[1], 2, CY + 3, 37, 2); R(g, GUM[2], 2, CY + 3, 37, 1);
+    for (var tx = 3; tx < 38; tx += 3) {
+      var th = 2 + ((tx * 3) % 4), tw = ((tx + jaw) & 1) ? 2 : 3;
+      R(g, '#10132a', tx - 1, CY + 4, tw + 2, th + 1);
+      R(g, '#f4f7ff', tx, CY + 4, tw, th);
+      R(g, '#c4cde4', tx + tw - 1, CY + 5, 1, Math.max(1, th - 1));
+      R(g, '#ffffff', tx, CY + 4, 1, 1);
+      if (jaw > 0) {
+        var jy = CY + 4 + Math.round(drop * (1 - tx / HINGE)) + 1;
+        R(g, '#10132a', tx, jy - th - 1, tw + 2, th + 2);
+        R(g, '#e2e8f4', tx + 1, jy - th, tw - 1, th);
+        R(g, '#ffffff', tx + 1, jy - th, 1, 1);
+      }
     }
-    if (jaw === 2) { R(g, '#b3302e', 20, CY + 12, 14, 3); R(g, '#e0594a', 22, CY + 12, 8, 1); }   /* tongue */
-    /* gills */
-    for (var gi = 0; gi < 3; gi++) { line(g, 44 + gi * 3, CY - 9, 42 + gi * 3, CY + 2, '#0c0f26', 1); line(g, 45 + gi * 3, CY - 9, 43 + gi * 3, CY + 2, BK[3], 1); }
-    /* old scars and battle marks */
-    line(g, 18, CY - 12, 30, CY - 4, '#e8e4d0', 1); line(g, 20, CY - 13, 24, CY - 9, BK[1], 1); line(g, 56, CY - 10, 64, CY - 2, '#e8e4d0', 1);
-    /* barnacles */
-    [[62, CY - 14], [68, CY - 11], [74, CY - 6], [8, CY - 4], [10, CY - 5], [30, CY - 14]].forEach(function (b) { R(g, '#14183a', b[0], b[1], 3, 3); R(g, '#d8d4bc', b[0], b[1], 2, 2); P(g, '#fff', b[0], b[1]); });
-    /* dorsal fin */
-    poly(g, [[44, CY - 17], [52, CY - 34], [64, CY - 17]], BK[2]); poly(g, [[48, CY - 18], [53, CY - 31], [58, CY - 18]], BK[3]); line(g, 52, CY - 33, 62, CY - 18, BK[1], 1); R(g, '#e8e4d0', 55, CY - 27, 1, 5);
-    /* pectoral fin, swept back */
+    if (jaw === 2) { R(g, '#8a1024', 18, CY + 13, 18, 3); R(g, '#c4303a', 20, CY + 13, 12, 1); }   /* tongue */
+    /* five gill slits with a pale rim */
+    for (var gi = 0; gi < 5; gi++) {
+      line(g, '#0c0f26', 43 + gi * 3, CY - 11, 40 + gi * 3, CY + 2, 1);
+      line(g, 44 + gi * 3, CY - 11, 41 + gi * 3, CY + 2, BK[3], 1);
+    }
+    /* battle scars: pale healed cuts with a shadowed edge */
+    [[16, CY - 13, 33, CY - 4], [52, CY - 12, 67, CY - 1], [24, CY + 2, 35, CY + 8], [58, CY + 5, 66, CY + 11]].forEach(function (s2) {
+      line(g, SCAR, s2[0], s2[1], s2[2], s2[3], 1);
+      line(g, BK[0], s2[0] + 1, s2[1] + 1, s2[2] + 1, s2[3] + 1, 1);
+      R(g, SCAR, s2[0] - 1, s2[1] + 1, 1, 1);
+    });
+    /* barnacle clusters along the ridge and the jaw hinge */
+    [[63, CY - 15], [67, CY - 12], [72, CY - 15], [70, CY - 8], [77, CY - 10], [8, CY - 6], [11, CY - 4], [27, CY - 16], [30, CY - 14], [81, CY + 1]].forEach(function (b) {
+      R(g, BARN[0], b[0] - 1, b[1] - 1, 4, 4);
+      R(g, BARN[1], b[0], b[1], 3, 3);
+      R(g, BARN[2], b[0], b[1], 2, 2);
+      P(g, '#ffffff', b[0], b[1]);
+      P(g, BARN[0], b[0] + 2, b[1] + 2);
+    });
+    /* notched dorsal fin */
+    poly(g, [[44, CY - 17], [52, CY - 34], [64, CY - 17]], BK[2]); poly(g, [[48, CY - 18], [53, CY - 31], [58, CY - 18]], BK[3]); line(g, 52, CY - 33, 62, CY - 18, BK[1], 1); R(g, SCAR, 55, CY - 27, 1, 5);
+    R(g, BK[0], 49, CY - 24, 3, 2); R(g, BK[0], 59, CY - 21, 2, 1);
+    /* pectoral fin, swept back, with fin rays and a bitten trailing edge */
     poly(g, [[34, CY + 11], [52, CY + 12], [38, CY + 26]], BK[1]); poly(g, [[36, CY + 12], [48, CY + 12], [39, CY + 22]], BK[2]); line(g, 36, CY + 12, 39, CY + 24, BK[3], 1);
+    for (var fr = 0; fr < 5; fr++) line(g, BK[0], 37 + fr * 3, CY + 13, 36 + fr * 2, CY + 21 + (fr & 1), 1);
     /* small dorsal 2 + anal fin near the tail */
     poly(g, [[70, CY - 7], [74, CY - 14], [80, CY - 5]], BK[2]); poly(g, [[68, CY + 8], [74, CY + 15], [78, CY + 6]], BK[1]);
     hard(c); outline(c); return c;
@@ -75,9 +119,15 @@
   function megEyes(ctx, x, y, t, pose) {
     if (pose === 'stunned') { line(ctx, x - 3, y - 3, x + 3, y + 3, '#e8e4d0', 1); line(ctx, x + 3, y - 3, x - 3, y + 3, '#e8e4d0', 1); return; }
     var pulse = 0.7 + 0.3 * Math.sin(t * 7);
-    R(ctx, '#1c0a00', x - 4, y - 3, 9, 7); R(ctx, '#7a3a00', x - 3, y - 2, 7, 5); R(ctx, '#ffb000', x - 2, y - 2, 5, 4); R(ctx, pulse > 0.8 ? '#fff0a0' : '#ffd24a', x - 1, y - 2, 3, 2);
-    R(ctx, '#2a1400', x, y - 2, 1, 4); R(ctx, '#14183a', x - 4, y - 5, 10, 2);
-    glow(ctx, x, y, 9, '#ffb000', 0.45 * pulse);
+    R(ctx, '#0c0a18', x - 5, y - 4, 11, 9);                  /* sunken socket */
+    R(ctx, '#5a2a00', x - 4, y - 3, 9, 7);                  /* amber rim */
+    R(ctx, '#ffb000', x - 3, y - 3, 7, 6);
+    R(ctx, '#ffd24a', x - 2, y - 2, 5, 4);
+    R(ctx, pulse > 0.8 ? '#fff6c0' : '#ffe08a', x - 1, y - 2, 3, 2);
+    R(ctx, '#1a0a00', x, y - 3, 1, 6);                      /* slit pupil */
+    R(ctx, '#14183a', x - 5, y - 6, 11, 2);                 /* heavy brow ridge */
+    R(ctx, '#3e4a82', x - 4, y - 6, 9, 1);
+    glow(ctx, x, y, 11, '#ffb000', 0.45 * pulse);
   }
   /* four-frame churning surf foam along the waterline */
   function megFoam(ctx, x, wy, t, big) {

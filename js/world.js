@@ -1164,42 +1164,125 @@
   }
 
   /* ---- walkable outpost town: weaponsmith, outfitter (+ emporium loft), clothier and the three guild tents ---- */
+  /* real half-widths of the baked outpost props (js/outpost.js), in world pixels */
+  var TOWN_FOOT = {
+    tavern: 74, shipwright: 80, weaponsmith: 68, outfitter: 68, emporium: 74, clothier: 62,
+    tent: 62, tent_treasure: 66, tent_skull: 64, tent_trade: 66, grogbarrel: 22
+  };
   function layoutTown(is) {
     var lms = is.landmarks || [];
     function find(t) { return lms.filter(function (l) { return l.type === t; })[0]; }
     var tv = find('tavern'), tn = find('tent'), sh = find('shipwright');
     if (!tv || !tn || !sh) return;
+    function foot(t) { return TOWN_FOOT[t] || 34; }
+    /* spacing uses the solid body of each building as a box: walls may not touch, tall signs and awnings may overlap */
+    function gapR(t) { return Math.round(foot(t) * 0.94); }
+    function boxOf(t) { var f2 = foot(t); return { w: Math.round(f2 * 0.9), h: Math.round(f2 * 0.52) }; }
+    /* 1. the three hand-placed anchors are spread first, so the filler buildings have room between them */
+    var trio = [tv, tn, sh];
+    for (var pass = 0; pass < 5; pass++) {
+      for (var i = 0; i < trio.length; i++) for (var j = i + 1; j < trio.length; j++) {
+        var a = trio[i], b = trio[j];
+        var dx = b.x - a.x, dy = (b.y - a.y) * 1.1, dd = Math.hypot(dx, dy), need = gapR(a.type) + gapR(b.type) + 8;
+        if (dd < 1 || dd >= need) continue;
+        var ux = dx / dd, uy = dy / dd, push = Math.ceil((need - dd) / 2) + 1;
+        /* both anchors give way; placeLandmarks() hops any anchor that lands in the sea back to dry ground */
+        b.x = Math.round(b.x + ux * push); b.y = Math.round(b.y + uy * push);
+        a.x = Math.round(a.x - ux * push); a.y = Math.round(a.y - uy * push);
+      }
+    }
     var cx = (tv.x + tn.x + sh.x) / 3, cy = (tv.y + tn.y + sh.y) / 3;
-    var placed = lms.map(function (l) { return { x: l.x, y: l.y, r: l.type === 'tavern' || l.type === 'tent' || l.type === 'shipwright' ? 52 : 18 }; });
-    function okAt(x, y, r) {
-      var pts = [[0, 0], [-28, 0], [28, 0], [-28, 14], [28, 14], [0, 14], [0, -10]];
+    var placed = lms.map(function (l) { var b = boxOf(l.type); return { x: l.x, y: l.y, w: b.w, h: b.h }; });
+    function onLand(x, y, r) {
+      var w = Math.max(24, Math.round(r * 0.62)), bb = Math.round(r * 0.34);
+      var pts = [[0, 0], [-w, 0], [w, 0], [-w, bb], [w, bb], [0, bb], [0, -bb], [0, -Math.round(r * 0.45)]];
       for (var i = 0; i < pts.length; i++) if (!isWalkable(x + pts[i][0], y + pts[i][1])) return false;
-      for (var j = 0; j < placed.length; j++) if (Math.hypot(placed[j].x - x, (placed[j].y - y) * 1.2) < r + placed[j].r) return false;
       return true;
     }
-    function put(type, town, name, fx, fy, rad) {
-      var best = null;
-      for (var ring = 0; ring < 14 && !best; ring++) {
-        for (var a = 0; a < 24 && !best; a++) {
-          var ang = a * Math.PI / 12 + ring * 0.37, rr = 40 + ring * 20;
-          var x = Math.round(cx + fx + Math.cos(ang) * rr), y = Math.round(cy + fy + Math.sin(ang) * rr * 0.8);
-          if (okAt(x, y, rad)) best = { x: x, y: y };
+    /* axis-aligned gap: negative means the two building boxes overlap */
+    function clearance(x, y, r) {
+      var best = 1e9, w = r * 0.9, h = r * 0.52;
+      for (var j = 0; j < placed.length; j++) {
+        var p = placed[j];
+        var dx = Math.abs(x - p.x) - (w + p.w), dy = Math.abs(y - p.y) * 1.15 - (h + p.h);
+        var d = Math.max(dx, dy);
+        if (d < best) best = d;
+      }
+      return best;
+    }
+    /* 2. a new building needs walkable ground and the most clearance we can find, even on a small island */
+    function put(type, town, name, fx, fy) {
+      var body = gapR(type), landR = Math.round(foot(type) * 0.62), scales = [1, 0.86, 0.72, 0.58];
+      var pick = null, landBest = null, landScore = -1e9, anyBest = null, anyScore = -1e9;
+      for (var sc = 0; sc < scales.length && !pick; sc++) {
+        var rad = Math.round(body * scales[sc]);
+        for (var ring = 0; ring < 22 && !pick; ring++) {
+          for (var a = 0; a < 36 && !pick; a++) {
+            var ang = a * Math.PI / 18 + ring * 0.41, rr = 70 + ring * 16;
+            var x = Math.round(cx + fx + Math.cos(ang) * rr), y = Math.round(cy + fy + Math.sin(ang) * rr * 0.78);
+            if (x < 40 || y < 40 || x > SIZE - 40 || y > SIZE - 40) continue;
+            var cl = clearance(x, y, rad), land = onLand(x, y, landR);
+            if (cl > anyScore) { anyScore = cl; anyBest = { x: x, y: y }; }
+            if (land && cl > landScore) { landScore = cl; landBest = { x: x, y: y }; }
+            if (land && cl >= 0) pick = { x: x, y: y };
+          }
         }
       }
-      if (!best) best = { x: Math.round(cx + fx), y: Math.round(cy + fy) };
+      var best = pick || landBest || anyBest || { x: Math.round(cx + fx), y: Math.round(cy + fy) };
       var lm = { type: type, x: best.x, y: best.y, solid: true, name: name, town: town };
-      lms.push(lm); placed.push({ x: best.x, y: best.y, r: rad });
+      var pb = boxOf(type);
+      lms.push(lm); placed.push({ x: best.x, y: best.y, w: pb.w, h: pb.h });
       return lm;
     }
-    var ow = put('outfitter', 'outfitter', 'EQUIPMENT OUTFITTER', -30, 46, 50);
-    put('weaponsmith', 'weapons', 'WEAPONSMITH', 40, 56, 50);
-    put('clothier', 'clothier', 'GENERAL CLOTHING', -50, -50, 48);
-    /* the Emporium rides a timber loft on top of the outfitter */
-    lms.push({ type: 'emporium', x: ow.x + 2, y: ow.y - 26, name: 'THE EMPORIUM', town: 'emporium' });
-    put('tent_treasure', 'guild:hoarders', 'TREASURE GUILD', 30, -70, 44);
-    put('tent_skull', 'guild:souls', 'SKULL ORDER', -90, 10, 44);
-    put('tent_trade', 'guild:merchant', 'TRADE SYNDICATE', 100, 0, 44);
-    lms.push({ type: 'grogbarrel', x: tv.x + 40, y: tv.y + 30, name: 'GROG BARREL', town: 'grog' });
+    var ow = put('outfitter', 'outfitter', 'EQUIPMENT OUTFITTER', -46, 58);
+    /* the Emporium rides a timber loft above the outfitter: pick the offset that leaves the stair foot reachable */
+    var loftR = Math.round(foot('emporium') * 0.5);
+    var emBest = null, emScore = -1e9;
+    [[30, -34], [2, -42], [-30, -36], [62, -30], [30, -58], [-62, -30]].forEach(function (c) {
+      var ex = ow.x + c[0], ey = ow.y + c[1];
+      var doorOK = isWalkable(ex + 88, ey + 27);
+      var score = Math.min(clearance(ex, ey, loftR), clearance(ex + 88, ey + 27, 20)) + (doorOK ? 60 : 0) - Math.abs(c[0]) * 0.1;
+      if (score > emScore) { emScore = score; emBest = { x: ex, y: ey, doorOK: doorOK }; }
+    });
+    var em = { type: 'emporium', x: emBest.x, y: emBest.y, name: 'THE EMPORIUM', town: 'emporium' };
+    if (!emBest.doorOK) { var sf = findWalkable(em.x + 88, em.y + 27, 90); em.x += Math.round(sf.x - (em.x + 88)); em.y += Math.round(sf.y - (em.y + 27)); }
+    lms.push(em);
+    placed.push({ x: em.x, y: em.y, w: Math.round(foot('emporium') * 0.66), h: Math.round(foot('emporium') * 0.34) });  /* the loft only, not the canopy under it */
+    placed.push({ x: em.x + 88, y: em.y + 27, w: 18, h: 18 });                    /* keep the stair foot approach clear */
+    put('weaponsmith', 'weapons', 'WEAPONSMITH', 62, 64);
+    put('clothier', 'clothier', 'GENERAL CLOTHING', -64, -58);
+    put('tent_treasure', 'guild:hoarders', 'TREASURE GUILD', 34, -80);
+    put('tent_skull', 'guild:souls', 'SKULL ORDER', -112, 8);
+    put('tent_trade', 'guild:merchant', 'TRADE SYNDICATE', 128, 4);
+    /* 3. final pass: part any pair whose wall boxes still touch, sideways first, without leaving dry land */
+    var ground = lms.filter(function (l) { return TOWN_FOOT[l.type] && l.type !== 'emporium'; });
+    for (var it = 0; it < 10; it++) {
+      var moved = false;
+      for (var i2 = 0; i2 < ground.length; i2++) for (var j2 = i2 + 1; j2 < ground.length; j2++) {
+        var A = ground[i2], B = ground[j2], ba = boxOf(A.type), bb2 = boxOf(B.type);
+        var ddx = B.x - A.x, ddy = (B.y - A.y) * 1.15, needX = ba.w + bb2.w + 2, needY = ba.h + bb2.h + 2;
+        if (Math.abs(ddx) >= needX || Math.abs(ddy) >= needY) continue;
+        var ox = needX - Math.abs(ddx), oy = needY - Math.abs(ddy), sx = ddx < 0 ? -1 : 1, sy = ddy < 0 ? -1 : 1, nx, ny;
+        if (ox <= oy * 1.2) {
+          nx = Math.round(B.x + sx * ox); if (isWalkable(nx, B.y)) { B.x = nx; moved = true; }
+          else { nx = Math.round(A.x - sx * ox); if (isWalkable(nx, A.y)) { A.x = nx; moved = true; } }
+        } else {
+          ny = Math.round(B.y + sy * oy / 1.15); if (isWalkable(B.x, ny)) { B.y = ny; moved = true; }
+          else { ny = Math.round(A.y - sy * oy / 1.15); if (isWalkable(A.x, ny)) { A.y = ny; moved = true; } }
+        }
+      }
+      if (!moved) break;
+    }
+    /* the grog barrel stands clear of the tavern porch, never in a doorway */
+    var bScore = -1e9, bPick = null;
+    for (var bi = 0; bi < 12; bi++) {
+      var bang = bi * Math.PI / 6, brr = foot('tavern') + 30;
+      var bx2 = Math.round(tv.x + Math.cos(bang) * brr), by2 = Math.round(tv.y + Math.sin(bang) * brr * 0.8);
+      var bsc = clearance(bx2, by2, 46) - (isWalkable(bx2, by2) ? 0 : 200);
+      if (bsc > bScore) { bScore = bsc; bPick = { x: bx2, y: by2 }; }
+    }
+    if (!isWalkable(bPick.x, bPick.y)) { var bp = findWalkable(bPick.x, bPick.y, 110); bPick = { x: bp.x, y: bp.y }; }
+    lms.push({ type: 'grogbarrel', x: Math.round(bPick.x), y: Math.round(bPick.y), name: 'GROG BARREL', town: 'grog' });
     paintBlob(Math.round(cx), Math.round(cy), 58, T.STONE, false);
   }
 

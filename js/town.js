@@ -161,10 +161,16 @@
     function has() { return !!Cosmetics.cos().owned['set:' + s.id] || (Cosmetics.cos().owned['hull_' + s.hull] && TW().owned[s.id]); }
     return { id: s.id, name: s.name, price: s.price, desc: s.desc, pv: { set: s },
       has: has,
-      worn: function () { var c = Cosmetics.cos().ship, e = TW().eq; return String(c.livery) === String(s.hull) && c.emblem === s.emblem && c.figurehead === s.figurehead && c.lantern === s.lantern && e.cannon === s.cannon && e.capstan === s.capstan && e.wheel === s.wheel; },
+      worn: function () { var c = Cosmetics.cos().ship, e = TW().eq; return String(c.livery) === String(s.hull) && c.emblem === s.emblem && c.figurehead === s.figurehead && c.lantern === s.lantern && e.cannon === s.cannon && e.capstan === s.capstan && e.wheel === s.wheel && (!s.hat || Cosmetics.cos().pirate.hat === s.hat); },
       buy: function () { if (!Crew.spendPersonal(s.price)) return { ok: false, msg: 'NOT ENOUGH PERSONAL GOLD' }; Cosmetics.cos().owned['hull_' + s.hull] = 1; TW().owned[s.id] = 1; this.equip(); return { ok: true, msg: s.name + ' FITTED' }; },
       equip: function () { var c = Cosmetics.cos(); c.ship.livery = s.hull; c.ship.emblem = s.emblem; c.ship.figurehead = s.figurehead; c.ship.lantern = s.lantern; var me = Crew.S.me.ship; me.livery = s.hull; me.emblem = s.emblem; me.figurehead = s.figurehead; me.lantern = s.lantern;
-        c.ship.klass = s.klass || 'sloop'; me.klass = c.ship.klass; var e = TW().eq; e.cannon = s.cannon; e.capstan = s.capstan; e.wheel = s.wheel; Crew.save(); Extras.save(); rebake(); return true; } };
+        c.ship.klass = s.klass || 'sloop'; me.klass = c.ship.klass; var e = TW().eq; e.cannon = s.cannon; e.capstan = s.capstan; e.wheel = s.wheel;
+        /* the set ships with its own sail crest, figurehead and matching hat */
+        if (window.Cosmetics) {
+          ['em_' + s.emblem, 'fg_' + s.figurehead].forEach(function (id) { var it = Cosmetics.find(id); if (it) Cosmetics.cos().owned[it.id] = 1; });
+          if (s.hat) { var hi = Cosmetics.find('ha_' + s.hat); if (hi) { Cosmetics.cos().owned[hi.id] = 1; Cosmetics.equip(hi.id); } }
+        }
+        Crew.save(); Extras.save(); rebake(); return true; } };
   }
   function ids(list) { return list.filter(Boolean); }
 
@@ -362,7 +368,7 @@
   /* ------------------------------------------------------------ town directory, actions, fast travel */
   var LABEL = { outfitter: 'EQUIPMENT OUTFITTER', weaponsmith: 'WEAPONSMITH', clothier: 'GENERAL CLOTHING', emporium: 'THE EMPORIUM', shipwright: 'THE SHIPWRIGHT', tavern: 'THE TAVERN', tent_treasure: 'TREASURE GUILD', tent_skull: 'SKULL ORDER', tent_trade: 'TRADE SYNDICATE', tent: 'GOLD HOARDER', grogbarrel: 'GROG BARREL' };
   var ORDER = ['shipwright', 'weaponsmith', 'outfitter', 'emporium', 'clothier', 'tavern', 'grogbarrel', 'tent', 'tent_treasure', 'tent_skull', 'tent_trade'];
-  function door(lm) { return lm.type === 'emporium' ? { x: lm.x + 82, y: lm.y + 28 } : lm.type === 'shipwright' ? { x: lm.x + 6, y: lm.y + 8 } : { x: lm.x, y: lm.y + 16 }; }
+  function door(lm) { return lm.type === 'emporium' ? { x: lm.x + 88, y: lm.y + 27 } : lm.type === 'shipwright' ? { x: lm.x + 6, y: lm.y + 8 } : { x: lm.x, y: lm.y + 16 }; }
   function townOf(g) {
     var best = null, bd = 520;
     (World.landmarks || []).forEach(function (lm) { if (lm.type !== 'shipwright' && lm.type !== 'tavern') return; var d = Math.hypot(lm.x - g.player.x, lm.y - g.player.y); if (d < bd) { bd = d; best = lm.island; } });
@@ -407,7 +413,7 @@
       (World.landmarks || []).forEach(function (lm) {
         if (!lm.town && lm.type !== 'shipwright') return;
         if (lm.town && lm.town.indexOf('guild') === 0) return;
-        var d = door(lm), dist = Math.hypot(d.x - g.player.x, d.y - g.player.y), lim = lm.type === 'emporium' ? 26 : lm.type === 'grogbarrel' ? 34 : 46;
+        var d = door(lm), dist = Math.hypot(d.x - g.player.x, d.y - g.player.y), lim = lm.type === 'emporium' ? 34 : lm.type === 'grogbarrel' ? 34 : 46;
         if (dist < lim && dist < bd) { bd = dist; best = lm; }
       });
       if (!best) return null;

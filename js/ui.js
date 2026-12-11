@@ -371,6 +371,22 @@
       }
       var GRID = World.GRID || 26;
       var cell = size / GRID;
+      /* wave troughs: 1px dither dashes over open water, laid on a per-cell checker so the sea reads as 16-bit pixel art */
+      (function () {
+        var cs = Math.max(2, Math.round(cell));
+        for (var ry = 0; ry < GRID; ry++) {
+          for (var rx = 0; rx < GRID; rx++) {
+            if (MAP_COLORS[World.at((rx + 0.5) * World.SIZE / GRID, (ry + 0.5) * World.SIZE / GRID)]) continue;
+            var ox2 = Math.round(x + rx * cell), oy2 = Math.round(y + ry * cell), ph = (ry * 7 + rx * 3) & 3;
+            ctx.fillStyle = 'rgba(176,244,255,.22)';
+            ctx.fillRect(ox2 + ((ph * 3) % cs), oy2 + ((ph * 5 + 1) % cs), 2, 1);
+            ctx.fillRect(ox2 + ((ph * 5 + 2) % cs), oy2 + ((ph * 3 + 2) % cs), 1, 1);
+            ctx.fillStyle = 'rgba(6,48,68,.20)';
+            ctx.fillRect(ox2 + ((ph * 7 + 1) % cs), oy2 + ((ph * 2 + 4) % cs), 2, 1);
+            ctx.fillRect(ox2 + ((ph * 2 + 3) % cs), oy2 + ((ph * 7 + 3) % cs), 1, 1);
+          }
+        }
+      })();
       ctx.fillStyle = 'rgba(202,240,248,.16)';
       for (var i = 1; i < GRID; i++) {
         ctx.fillRect(x + Math.round(i * cell), y, 1, size);
@@ -392,7 +408,21 @@
         }
         return true;
       }
-      World.islands.forEach(function (is0) { if (is0.decor) return; occupied.push({ x: x + (is0.parts[0].x / World.SIZE) * size - 3, y: y + (is0.parts[0].y / World.SIZE) * size - 3, w: 7, h: 7 }); });
+      /* every island marks its whole silhouette as taken, so names can never sit on island art */
+      var extOf = {};
+      World.islands.forEach(function (is0) {
+        if (is0.decor) return;
+        var cx0 = Math.round(x + (is0.parts[0].x / World.SIZE) * size), cy0 = Math.round(y + (is0.parts[0].y / World.SIZE) * size);
+        var bx0 = cx0, by0 = cy0, bx1 = cx0, by1 = cy0;
+        if (is0.bounds) {
+          bx0 = Math.round(x + (is0.bounds.x0 * 16 / World.SIZE) * size) - 1;
+          by0 = Math.round(y + (is0.bounds.y0 * 16 / World.SIZE) * size) - 1;
+          bx1 = Math.round(x + ((is0.bounds.x1 + 1) * 16 / World.SIZE) * size) + 1;
+          by1 = Math.round(y + ((is0.bounds.y1 + 1) * 16 / World.SIZE) * size) + 1;
+        }
+        extOf[is0.id] = Math.max(6, Math.ceil(Math.max(bx1 - bx0, by1 - by0) / 2) + 2);
+        occupied.push({ x: bx0, y: by0, w: Math.max(9, bx1 - bx0), h: Math.max(9, by1 - by0) });
+      });
       var ORDER = {
         below: ['below', 'above', 'right', 'left'], above: ['above', 'below', 'right', 'left'],
         left: ['left', 'right', 'below', 'above'], right: ['right', 'left', 'below', 'above']
@@ -402,42 +432,59 @@
         discovery: 'left', sharkbait: 'left', snake: 'above', lookout: 'below', booty: 'right',
         castaway: 'right', cutlass: 'below', fools: 'above', paradise: 'right'
       };
-      function put(cx, cy, nm, label, quest, side) {
+      function put(cx, cy, nm, label, quest, side, ext) {
         var full = nm.replace(' OUTPOST', '');
-        var short = full.split(' ')[0].replace(/,$/, '');
-        var hasLab = !!label;
+        var words = full.split(' ');
+        while (words.length > 1 && /^(THE|A|OF|OLD)$/i.test(words[0])) words.shift();
+        var short = words[0].replace(/,$/, '');
+        for (var wi = 1; wi < words.length && (short + ' ' + words[wi]).length <= 12; wi++) short += ' ' + words[wi];
+        var off = Math.max(8, ext || 8), hasLab = !!label;
         var variants = [{ n: full, lab: hasLab }, { n: full, lab: 0 }, { n: short, lab: hasLab }, { n: short, lab: 0 }];
         var posOrder = ORDER[side] || ORDER.below;
+        var DIR = { below: [0, 1], above: [0, -1], right: [1, 0], left: [-1, 0] };
+        var spare = null;
+        function place(name, withLabel, w, h, lx, ly, align, force) {
+          lx = Math.round(lx); ly = Math.round(ly);
+          /* stay inside the frame: never on the grid letters, never off the chart */
+          if (lx < x + 2 || lx + w > x + size - 2 || ly < y + 1 || ly + h > y + size - 1) return false;
+          if (!free(lx, ly, w, h)) {
+            if (!force) { if (!spare) spare = { name: name, withLabel: withLabel, w: w, h: h, lx: lx, ly: ly, align: align }; return false; }
+          }
+          occupied.push({ x: lx, y: ly, w: w, h: h });
+          ctx.fillStyle = quest ? '#f9c74f' : '#fdf6e3';
+          ctx.fillRect(Math.round(cx) - 1, Math.round(cy) - 1, 3, 3);
+          ctx.fillStyle = '#0a141b';
+          ctx.fillRect(Math.round(cx), Math.round(cy), 1, 1);
+          var col = quest ? 'gold' : 'white';
+          var tx = align === 'center' ? cx : lx + 2;
+          ctx.fillStyle = 'rgba(6,22,34,.62)';
+          ctx.fillRect(lx - 1, ly - 1, w, h - 1);
+          Art.text(ctx, name, tx, ly, { color: col, align: align, shadow: 'dark' });
+          if (withLabel) Art.text(ctx, label, tx, ly + 8, { color: 'gold', align: align, shadow: 'dark' });
+          return true;
+        }
         for (var pi = 0; pi < posOrder.length; pi++) {
-          var pos = posOrder[pi];
-          for (var vi = 0; vi < variants.length; vi++) {
-            var v = variants[vi], name = v.n, withLabel = v.lab;
-            var w = Math.max(Art.textWidth(name), withLabel ? Art.textWidth(label) : 0) + 4;
-            var h = withLabel ? 16 : 8;
-            var lx, ly, align;
-            if (pos === 'below') { lx = cx - w / 2; ly = cy + 9; align = 'center'; }
-            else if (pos === 'above') { lx = cx - w / 2; ly = cy - 8 - h; align = 'center'; }
-            else if (pos === 'right') { lx = cx + 8; ly = cy - 4; align = 'left'; }
-            else { lx = cx - w - 8; ly = cy - 4; align = 'left'; }
-            if (lx < x + 1 || lx + w > x + size - 1 || ly < y - 2 || ly + h > y + size - 1) continue;
-            if (!free(lx, ly, w, h)) continue;
-            occupied.push({ x: lx, y: ly, w: w, h: h });
-            ctx.fillStyle = quest ? '#f9c74f' : '#fdf6e3';
-            ctx.fillRect(Math.round(cx) - 1, Math.round(cy) - 1, 3, 3);
-            ctx.fillStyle = '#0a141b';
-            ctx.fillRect(Math.round(cx), Math.round(cy), 1, 1);
-            var col = quest ? 'gold' : 'white';
-            var tx = align === 'center' ? cx : lx + 2;
-            ctx.fillStyle = 'rgba(6,22,34,.62)';
-            ctx.fillRect(lx - 1, ly - 1, w, h - 1);
-            Art.text(ctx, name, tx, ly, { color: col, align: align, shadow: 'dark' });
-            if (withLabel) Art.text(ctx, label, tx, ly + 8, { color: 'gold', align: align, shadow: 'dark' });
-            return true;
+          var d2 = DIR[posOrder[pi]];
+          for (var di = 0; di < 3; di++) {
+            var dd2 = off + 1 + di * 10;
+            for (var vi = 0; vi < variants.length; vi++) {
+              var v = variants[vi], name = v.n, withLabel = v.lab;
+              var w = Math.max(Art.textWidth(name), withLabel ? Art.textWidth(label) : 0) + 4;
+              var h = withLabel ? 16 : 8, lx, ly, align;
+              if (d2[1] > 0) { lx = cx - w / 2; ly = cy + dd2; align = 'center'; }
+              else if (d2[1] < 0) { lx = cx - w / 2; ly = cy - dd2 - h; align = 'center'; }
+              else if (d2[0] > 0) { lx = cx + dd2; ly = cy - 4; align = 'left'; }
+              else { lx = cx - w - dd2; ly = cy - 4; align = 'left'; }
+              if (place(name, withLabel, w, h, lx, ly, align)) return true;
+            }
           }
         }
-        /* no free room: leave the dot unlabelled rather than print soup */
+        /* a crowded sea: take the closest in-frame spot rather than lose the name */
+        if (spare) return place(spare.name, spare.withLabel, spare.w, spare.h, spare.lx, spare.ly, spare.align, true);
         return false;
       }
+      /* reserve the sloop marker so no name lands under it */
+      if (g.sloop) occupied.push({ x: Math.round(x + (g.sloop.x / World.SIZE) * size) - 5, y: Math.round(y + (g.sloop.y / World.SIZE) * size) - 8, w: 11, h: 15 });
       var questIds = {};
       (g.maps || []).forEach(function (m) { if (!m.dug) questIds[m.island] = true; });
       var DOT = { outpost: '#f9c74f', hideout: '#a4161a', fort: '#e3d5b8', seaport: '#90e0ef' };
@@ -459,7 +506,7 @@
           var cx = x + (is.parts[0].x / World.SIZE) * size;
           var cy = y + (is.parts[0].y / World.SIZE) * size;
           var side = cx < x + size * 0.28 ? 'right' : cx > x + size * 0.72 ? 'left' : 'below';
-          put(cx, cy, is.name, '', !!questIds[is.id], side);
+          put(cx, cy, is.name, '', !!questIds[is.id], side, extOf[is.id]);
         });
       /* the Devil's Shroud: a red fog wall around the charted world */
       for (var sh = 0; sh < size; sh++) {

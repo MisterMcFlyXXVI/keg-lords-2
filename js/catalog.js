@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   var C = Cosmetics, L = Art.LIVERIES;
-  function night() { var h = new Date().getHours(); return h >= 19 || h < 6; }
+  function night() { var h = new Date().getHours(); return h >= 17 || h < 6; }   /* dusk onward: the tavern windows blaze */
   function R(g, col, x, y, w, h) { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), w, h); }
 
   /* ---------------------------------------------------------- hull liveries (index continues after 9) */
@@ -77,6 +77,251 @@
     C.ITEMS.push({ id: 'em_' + k, cat: 'shipwright', slot: 'emblem', val: k, name: EMNAME[k][0], price: EMNAME[k][2], desc: EMNAME[k][1] });
   });
 
+  /* ---------------------------------------------------------- classic sail crests: one distinct crest per set (12 in all) */
+  function cP(g, col, x, y) { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), 1, 1); }
+  function cL(g, col, x0, y0, x1, y1, t) {
+    var n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); t = t || 1;
+    for (var i = 0; i <= n; i++) R(g, col, Math.round(x0 + (x1 - x0) * i / n - (t - 1) / 2), Math.round(y0 + (y1 - y0) * i / n - (t - 1) / 2), t, t);
+  }
+  var CREST = {
+    /* heraldic lion, claws out, on a gold mane */
+    lion: function (g, ex, ey, L) {
+      var k = '#241a0a', a = '#e0a93a', b = '#f9c74f', d = '#a8761a', hi = '#ffe08a';
+      for (var i = 0; i < 14; i++) { var an = i / 14 * Math.PI * 2; R(g, k, ex + Math.cos(an) * 11 - 2, ey - 4 + Math.sin(an) * 11 - 2, 5, 5); }
+      for (i = 0; i < 14; i++) { var a2 = i / 14 * Math.PI * 2; R(g, i & 1 ? a : d, ex + Math.cos(a2) * 10 - 2, ey - 4 + Math.sin(a2) * 10 - 2, 4, 4); }
+      R(g, a, ex - 6, ey - 10, 13, 12); R(g, b, ex - 6, ey - 10, 13, 2); R(g, hi, ex - 4, ey - 9, 5, 2);
+      R(g, k, ex - 3, ey - 6, 3, 3); R(g, k, ex + 1, ey - 6, 3, 3); cP(g, hi, ex - 2, ey - 5); cP(g, hi, ex + 2, ey - 5);
+      R(g, k, ex - 1, ey - 2, 4, 2);
+      R(g, d, ex - 4, ey + 2, 10, 9); R(g, a, ex - 3, ey + 3, 7, 7);
+      R(g, a, ex + 4, ey + 1, 4, 3); R(g, b, ex + 6, ey - 2, 3, 3); R(g, hi, ex + 7, ey - 2, 1, 1);
+      R(g, a, ex - 6, ey + 9, 3, 5); R(g, a, ex + 2, ey + 9, 3, 5); R(g, d, ex - 6, ey + 13, 3, 1); R(g, d, ex + 2, ey + 13, 3, 1);
+      for (i = 0; i < 4; i++) R(g, d, ex - 12 + i, ey + 3 + i * 2, 2, 2);
+    },
+    /* a gold key, wards down */
+    goldkey: function (g, ex, ey, L) {
+      var k = '#2a1c04', a = '#f9c74f', b = '#e0a93a', hi = '#fff3b0';
+      R(g, k, ex - 9, ey - 15, 14, 13); R(g, a, ex - 8, ey - 14, 12, 11); R(g, b, ex - 8, ey - 14, 12, 2);
+      R(g, L.sail, ex - 5, ey - 11, 6, 5); R(g, b, ex - 5, ey - 11, 6, 1);
+      R(g, k, ex - 3, ey - 3, 5, 17); R(g, a, ex - 2, ey - 2, 3, 15); R(g, hi, ex - 2, ey - 2, 1, 15);
+      R(g, k, ex + 1, ey + 4, 6, 3); R(g, a, ex + 1, ey + 5, 5, 1); R(g, k, ex + 1, ey + 8, 5, 3); R(g, a, ex + 1, ey + 9, 4, 1);
+      R(g, k, ex - 7, ey + 13, 9, 3); R(g, a, ex - 6, ey + 13, 8, 1);
+    },
+    /* skull over crossed bones */
+    skullx: function (g, ex, ey, L) {
+      var k = '#14100c', b = '#f4f7ff', d = '#c9c2b8';
+      cL(g, k, ex - 13, ey + 7, ex + 11, ey - 11, 3); cL(g, k, ex + 13, ey + 7, ex - 11, ey - 11, 3);
+      cL(g, b, ex - 12, ey + 6, ex + 10, ey - 10, 1); cL(g, b, ex + 12, ey + 6, ex - 10, ey - 10, 1);
+      R(g, b, ex - 15, ey - 13, 4, 4); R(g, b, ex + 11, ey + 5, 4, 4); R(g, b, ex + 11, ey - 13, 4, 4); R(g, b, ex - 15, ey + 5, 4, 4);
+      R(g, k, ex - 8, ey - 9, 17, 16); R(g, b, ex - 7, ey - 8, 15, 12); R(g, b, ex - 5, ey + 4, 11, 4); R(g, d, ex - 7, ey + 2, 15, 2);
+      R(g, k, ex - 4, ey - 5, 4, 5); R(g, k, ex + 2, ey - 5, 4, 5); R(g, '#2fa4b8', ex - 3, ey - 4, 2, 2); R(g, '#2fa4b8', ex + 3, ey - 4, 2, 2);
+      R(g, k, ex - 1, ey + 0, 3, 3);
+      for (var t = 0; t < 4; t++) R(g, k, ex - 4 + t * 3, ey + 6, 1, 2);
+    },
+    /* a coiling tentacle with suckers */
+    tentacle: function (g, ex, ey, L) {
+      var k = '#06231c', a = '#1f6f66', b = '#2fa4b8', hi = '#7dffd1';
+      var path = [[-2, -14], [5, -9], [8, -2], [4, 5], [-3, 9], [-2, 14]];
+      for (var i = 0; i < path.length - 1; i++) {
+        for (var t = 0; t <= 6; t++) {
+          var f = t / 6, x = ex + path[i][0] + (path[i + 1][0] - path[i][0]) * f, y = ey + path[i][1] + (path[i + 1][1] - path[i][1]) * f;
+          var rr = Math.round(7 - (i * 6 + t) * 0.16);
+          R(g, k, x - rr, y - rr, rr * 2 + 1, rr * 2 + 1);
+          R(g, a, x - rr + 1, y - rr + 1, rr * 2 - 1, rr * 2 - 1);
+          R(g, b, x - rr + 1, y - rr + 1, Math.max(1, rr - 1), Math.max(1, rr - 1));
+          if (rr > 3) cP(g, hi, x - rr + 1, y - rr + 1);
+        }
+      }
+      var pk = [[-4, -6], [6, -4], [7, 2], [3, 9], [-1, 13]];
+      pk.forEach(function (p) { R(g, k, ex + p[0] - 1, ey + p[1] - 1, 4, 4); R(g, '#e0d2c4', ex + p[0], ey + p[1], 2, 2); cP(g, '#8f7f7c', ex + p[0], ey + p[1]); });
+    },
+    /* red crab, claws raised */
+    crab: function (g, ex, ey, L) {
+      var k = '#14100c', r1 = '#b3302e', r2 = '#e0594a', hi = '#ffd6c8';
+      R(g, k, ex - 10, ey - 9, 3, 7); R(g, k, ex + 5, ey - 9, 3, 7);
+      R(g, '#fdf6e3', ex - 10, ey - 10, 3, 3); R(g, '#fdf6e3', ex + 5, ey - 10, 3, 3);
+      R(g, k, ex - 9, ey + 1, 19, 13); R(g, r1, ex - 8, ey + 2, 17, 11); R(g, r2, ex - 8, ey + 2, 17, 3); R(g, hi, ex - 6, ey + 3, 6, 1);
+      R(g, k, ex - 17, ey - 4, 8, 8); R(g, r1, ex - 16, ey - 3, 6, 6); R(g, r2, ex - 16, ey - 3, 6, 2);
+      R(g, k, ex + 9, ey - 4, 8, 8); R(g, r1, ex + 10, ey - 3, 6, 6); R(g, r2, ex + 10, ey - 3, 6, 2);
+      R(g, k, ex - 15, ey + 3, 3, 3); R(g, k, ex + 12, ey + 3, 3, 3);
+      for (var i = 0; i < 4; i++) { R(g, k, ex - 8 + i * 5, ey + 12, 2, 3); cL(g, k, ex - 8 + i * 5, ey + 15, ex - 10 + i * 5, ey + 17, 1); }
+    },
+    /* two dragon fangs over a scaled jaw */
+    dragonfang: function (g, ex, ey, L) {
+      var k = '#14100c', a = '#f4f7ff', b = '#c9d6dc', sc = '#4a1a10', gum = '#8a1024';
+      R(g, sc, ex - 14, ey - 14, 29, 9); R(g, '#6a2a14', ex - 14, ey - 14, 29, 2);
+      for (var i = 0; i < 5; i++) R(g, '#e85d04', ex - 12 + i * 6, ey - 11, 1, 5);
+      R(g, gum, ex - 14, ey - 6, 29, 4); R(g, '#c4303a', ex - 12, ey - 6, 25, 1);
+      cL(g, k, ex - 9, ey - 3, ex - 6, ey + 15, 3); cL(g, a, ex - 9, ey - 3, ex - 6, ey + 13, 1);
+      cL(g, k, ex + 8, ey - 3, ex + 5, ey + 15, 3); cL(g, a, ex + 8, ey - 3, ex + 5, ey + 13, 1);
+      cL(g, b, ex - 8, ey - 1, ex - 7, ey + 10, 1); cL(g, b, ex + 7, ey - 1, ex + 6, ey + 10, 1);
+    },
+    /* eight-point compass star, north in red */
+    compassstar: function (g, ex, ey, L) {
+      var k = '#14100c', g1 = '#f9c74f', g2 = '#ffe08a', d = '#a8761a', r = '#c1121f';
+      var pts = [[0, -16], [4, -4], [11, -11], [5, 0], [16, 0], [5, 3], [11, 11], [4, 5], [0, 16], [-4, 5], [-11, 11], [-5, 3], [-16, 0], [-5, 0], [-11, -11], [-4, -4]];
+      for (var i = 0; i < pts.length; i++) {
+        var p = pts[i], q = pts[(i + 1) % pts.length];
+        var n = 16;
+        for (var t = 0; t <= n; t++) {
+          var f = t / n, ax = ex, ay = ey, bx = ex + p[0], by = ey + p[1], cx2 = ex + q[0], cy2 = ey + q[1];
+          if (t === n) break;
+          var u = t / n, x = ax + (bx - ax) * u, y = ay + (by - ay) * u;
+          R(g, i & 1 ? g2 : g1, x, y, 1, 1);
+        }
+        cL(g, d, ex, ey, ex + p[0], ey + p[1], 1);
+      }
+      R(g, r, ex - 1, ey - 16, 3, 6); R(g, '#fdf6e3', ex - 1, ey - 16, 1, 3);
+      R(g, k, ex - 2, ey - 2, 5, 5); R(g, g2, ex - 1, ey - 1, 3, 3);
+    },
+    /* phoenix wing, swept up */
+    phoenixwing: function (g, ex, ey, L) {
+      var k = '#3a1008', a = '#e85d04', b = '#ffd166', c = '#e63946';
+      for (var i = 0; i < 5; i++) {
+        var w = 26 - i * 4, x = ex - 13 + i * 2, y = ey - 10 + i * 5;
+        R(g, k, x - 1, y - 1, w + 2, 6); R(g, i & 1 ? a : b, x, y, w, 4); R(g, k, x, y + 3, w, 1);
+        R(g, b, x, y, 2, 4);
+      }
+      R(g, k, ex + 8, ey - 14, 9, 9); R(g, c, ex + 9, ey - 13, 7, 7); R(g, b, ex + 11, ey - 11, 3, 3);
+      R(g, a, ex - 4, ey + 14, 3, 3); R(g, b, ex + 1, ey + 15, 2, 2);
+    },
+    /* obsidian crystal cluster */
+    obsidian: function (g, ex, ey, L) {
+      var k = '#07060c', a = '#241a34', b = '#4a2a6a', hi = '#b88ae6';
+      function shard(x, top, hw, h) {
+        for (var y = 0; y < h; y++) {
+          var ww = Math.max(1, Math.round(hw * Math.min(1, y / (h * 0.55))));
+          R(g, k, x - ww - 1, top + y, ww * 2 + 2, 1);
+          R(g, y < h * 0.5 ? b : a, x - ww, top + y, ww * 2, 1);
+          R(g, hi, x - ww, top + y, 1, 1);
+          if ((y & 3) === 2) cP(g, k, x + ww - 1, top + y);
+        }
+      }
+      shard(ex - 8, ey - 8, 6, 21); shard(ex + 7, ey - 4, 5, 17); shard(ex, ey - 14, 5, 26);
+      R(g, k, ex - 15, ey + 11, 31, 4); R(g, a, ex - 14, ey + 11, 29, 2); R(g, hi, ex - 12, ey + 11, 6, 1);
+    },
+    /* mystic eye with a slit pupil and rays */
+    eye: function (g, ex, ey, L) {
+      var k = '#14100c', w0 = '#fdf6e3', ir = '#2fa4b8', gl = '#8ef0ff', pu = '#0a141b';
+      for (var i = -15; i <= 15; i++) { var hh = Math.round(9 * Math.sqrt(Math.max(0, 1 - (i / 15) * (i / 15)))); R(g, k, ex + i, ey - hh, 1, hh * 2 + 1); }
+      for (i = -13; i <= 13; i++) { var h2 = Math.round(7 * Math.sqrt(Math.max(0, 1 - (i / 13) * (i / 13)))); R(g, w0, ex + i, ey - h2 + 1, 1, h2 * 2 - 1); }
+      for (i = -5; i <= 5; i++) { var h3 = Math.round(5 * Math.sqrt(Math.max(0, 1 - (i / 5) * (i / 5)))); R(g, ir, ex + i, ey - h3, 1, h3 * 2 + 1); }
+      R(g, gl, ex - 2, ey - 4, 2, 2); R(g, pu, ex - 1, ey - 5, 3, 11);
+      R(g, k, ex - 2, ey + 1, 5, 2);
+      for (i = 0; i < 6; i++) { var an = i / 6 * Math.PI * 2; R(g, k, ex + Math.cos(an) * 13 - 1, ey + Math.sin(an) * 12 - 1, 3, 3); R(g, gl, ex + Math.cos(an) * 13, ey + Math.sin(an) * 12, 1, 1); }
+    }
+  };
+  var CRESTMETA = {
+    lion: ['LION RAMPANT CREST', 1200, '#f9c74f', 'A GOLD LION WITH ITS CLAWS OUT.'],
+    goldkey: ['GOLD KEY CREST', 1100, '#f9c74f', 'A HEAVY GILDED KEY, WARDS DOWN.'],
+    skullx: ['SKULL AND CROSSBONES CREST', 1000, '#f4f7ff', 'BONES BEHIND, SKULL IN FRONT.'],
+    tentacle: ['TENTACLE CREST', 1100, '#2fa4b8', 'ONE COILING ARM, SUCKERS SHOWING.'],
+    crab: ['CRAB CLAW CREST', 900, '#e0594a', 'TWO CLAWS, ONE VERY BAD TEMPER.'],
+    dragonfang: ['DRAGON FANG CREST', 1400, '#e85d04', 'TWO FANGS OVER A SCALED JAW.'],
+    compassstar: ['COMPASS STAR CREST', 900, '#ffe08a', 'EIGHT POINTS. NORTH IS RED.'],
+    phoenixwing: ['PHOENIX WING CREST', 1400, '#e85d04', 'A WING OF FIVE FEATHER BARS.'],
+    obsidian: ['OBSIDIAN CRYSTAL CREST', 1500, '#b88ae6', 'BLACK GLASS SHARDS, VIOLET EDGE.'],
+    eye: ['MYSTIC EYE CREST', 1500, '#2fa4b8', 'IT LOOKS BACK AT YOU.'],
+    anchor: ['STEEL ANCHOR', 700, '#c9d6dc', 'HONEST IRON.'],
+    parrot: ['SCARLET PARROT', 800, '#e63946', 'LOUD AND PROUD.']
+  };
+  Object.keys(CREST).forEach(function (k) {
+    if (k === 'anchor' || k === 'parrot') return;          /* already sold as em_anchor / em_parrot */
+    Px.EMB[k] = CREST[k];
+    C.ITEMS.push({ id: 'em_' + k, cat: 'shipwright', slot: 'emblem', val: k, name: CRESTMETA[k][0], price: CRESTMETA[k][1], desc: CRESTMETA[k][3] });
+  });
+
+  /* ---------------------------------------------------------- classic figureheads: a carved bow piece per set */
+  var FIGS = {
+    anchor: function (g) {
+      R(g, '#14100c', 54, -7, 8, 3); R(g, '#c9d6dc', 55, -7, 6, 1);
+      R(g, '#14100c', 57, -4, 3, 10); R(g, '#c9d6dc', 58, -4, 1, 9);
+      R(g, '#14100c', 52, 1, 11, 3); R(g, '#c9d6dc', 53, 2, 9, 1);
+      R(g, '#14100c', 51, -1, 2, 6); R(g, '#14100c', 62, -1, 2, 6);
+      R(g, '#c9d6dc', 52, 0, 1, 4); R(g, '#c9d6dc', 62, 0, 1, 4);
+    },
+    lion: function (g) {
+      R(g, '#241a0a', 53, -5, 11, 9); R(g, '#e0a93a', 54, -4, 9, 7); R(g, '#f9c74f', 55, -4, 6, 2);
+      R(g, '#241a0a', 56, -2, 2, 2); R(g, '#241a0a', 60, -2, 2, 2); R(g, '#241a0a', 58, 1, 2, 2);
+      R(g, '#a8761a', 54, 3, 9, 2); R(g, '#f9c74f', 63, 0, 2, 3);
+    },
+    goldkey: function (g) {
+      R(g, '#2a1c04', 54, -7, 7, 6); R(g, '#f9c74f', 55, -6, 5, 4); R(g, '#2a1c04', 56, -5, 3, 2);
+      R(g, '#2a1c04', 56, -1, 4, 7); R(g, '#f9c74f', 57, -1, 2, 6);
+      R(g, '#f9c74f', 59, 2, 3, 1); R(g, '#f9c74f', 59, 4, 2, 1);
+    },
+    skullx: function (g) {
+      R(g, '#14100c', 51, -1, 12, 2); R(g, '#f4f7ff', 52, -1, 10, 1);
+      R(g, '#14100c', 54, -6, 8, 7); R(g, '#f4f7ff', 55, -5, 6, 5); R(g, '#14100c', 56, -4, 2, 2); R(g, '#14100c', 59, -4, 2, 2); R(g, '#14100c', 57, -1, 2, 1);
+    },
+    tentacle: function (g) {
+      var p = [[2, -6], [6, -5], [7, -1], [4, 3], [7, 5]];
+      for (var i = 0; i < p.length; i++) { R(g, '#06231c', 53 + p[i][0] - 2, p[i][1] - 2, 5, 5); R(g, '#2fa4b8', 53 + p[i][0] - 1, p[i][1] - 1, 3, 3); R(g, '#7dffd1', 53 + p[i][0] - 1, p[i][1] - 1, 1, 1); }
+      R(g, '#e0d2c4', 60, -3, 2, 2); R(g, '#e0d2c4', 59, 2, 2, 2);
+    },
+    crab: function (g) {
+      R(g, '#14100c', 54, -1, 7, 5); R(g, '#b3302e', 55, 0, 5, 4); R(g, '#e0594a', 55, 0, 5, 1);
+      R(g, '#14100c', 51, -5, 4, 4); R(g, '#e0594a', 52, -4, 2, 2); R(g, '#14100c', 62, -5, 4, 4); R(g, '#e0594a', 63, -4, 2, 2);
+      R(g, '#fdf6e3', 55, -4, 2, 2); R(g, '#fdf6e3', 59, -4, 2, 2);
+    },
+    parrot: function (g) {
+      R(g, '#14100c', 55, -5, 6, 9); R(g, '#e63946', 56, -4, 4, 8); R(g, '#2a9d8f', 56, 2, 4, 2);
+      R(g, '#fdf6e3', 60, -3, 4, 3); R(g, '#14100c', 62, -2, 2, 2); R(g, '#f9c74f', 60, -1, 2, 2);
+      R(g, '#e63946', 53, 3, 4, 2);
+    },
+    dragonfang: function (g) {
+      R(g, '#4a1a10', 52, -6, 12, 5); R(g, '#6a2a14', 52, -6, 12, 1); R(g, '#e85d04', 54, -5, 1, 3); R(g, '#e85d04', 58, -5, 1, 3); R(g, '#8a1024', 52, -2, 12, 2);
+      R(g, '#14100c', 55, 0, 3, 6); R(g, '#f4f7ff', 56, 0, 1, 5); R(g, '#14100c', 60, 0, 3, 5); R(g, '#f4f7ff', 61, 0, 1, 4);
+    },
+    compassstar: function (g) {
+      var pts = [[0, -7], [2, -2], [7, -3], [3, 0], [6, 4], [1, 3], [0, 6], [-1, 3], [-6, 4], [-3, 0], [-7, -3], [-2, -2]];
+      for (var i = 0; i < pts.length; i++) R(g, i & 1 ? '#ffe08a' : '#f9c74f', 58 + pts[i][0], pts[i][1], 1, 1);
+      R(g, '#14100c', 57, -1, 3, 3); R(g, '#c1121f', 58, -7, 1, 3);
+    },
+    phoenixwing: function (g) {
+      for (var i = 0; i < 4; i++) { R(g, '#3a1008', 53 + i, -5 + i * 3, 11 - i * 2, 3); R(g, i & 1 ? '#e85d04' : '#ffd166', 54 + i, -5 + i * 3, 9 - i * 2, 1); }
+      R(g, '#e63946', 61, -6, 2, 3); R(g, '#ffd166', 62, -6, 1, 1);
+    },
+    obsidian: function (g) {
+      for (var i = 0; i < 3; i++) { var x = 54 + i * 4, h = 6 + (i === 1 ? 3 : 0); R(g, '#07060c', x, -h, 4, h + 4); R(g, '#4a2a6a', x + 1, -h + 1, 2, h + 2); R(g, '#b88ae6', x + 1, -h + 1, 1, 2); }
+      R(g, '#07060c', 52, 2, 14, 3); R(g, '#241a34', 53, 2, 12, 1);
+    },
+    eye: function (g) {
+      R(g, '#14100c', 52, -4, 13, 6); R(g, '#fdf6e3', 53, -3, 11, 4); R(g, '#2fa4b8', 56, -3, 5, 4); R(g, '#0a141b', 58, -4, 1, 6); R(g, '#8ef0ff', 56, -2, 1, 1);
+    }
+  };
+  var FIGMETA = {
+    anchor: ['ANCHOR FIGUREHEAD', 1500], lion: ['LION FIGUREHEAD', 2000], goldkey: ['GOLD KEY FIGUREHEAD', 1900],
+    skullx: ['SKULL AND CROSSBONES FIGUREHEAD', 1800], tentacle: ['TENTACLE FIGUREHEAD', 1900], crab: ['CRAB CLAW FIGUREHEAD', 1700],
+    parrot: ['PARROT FIGUREHEAD', 1700], dragonfang: ['DRAGON FANG FIGUREHEAD', 2200], compassstar: ['COMPASS STAR FIGUREHEAD', 1800],
+    phoenixwing: ['PHOENIX WING FIGUREHEAD', 2300], obsidian: ['OBSIDIAN CRYSTAL FIGUREHEAD', 2400], eye: ['MYSTIC EYE FIGUREHEAD', 2400]
+  };
+  Object.keys(FIGS).forEach(function (k) {
+    Art.FIG[k] = FIGS[k];
+    C.ITEMS.push({ id: 'fg_' + k, cat: 'shipwright', slot: 'figurehead', val: k, name: FIGMETA[k][0], price: FIGMETA[k][1], desc: 'A CARVED BOW PIECE FOR THE ' + k.toUpperCase() + ' SET.' });
+  });
+
+  /* ---------------------------------------------------------- a matching hat for every classic set */
+  var HATSET = {
+    bilgerag: ['CASTAWAY HEADRAG', '#8a7a5a', '#4a3f2a', '#c9b99a'],
+    gadbicorn: ['GRAND ADMIRAL BICORN', '#14284a', '#0a1428', '#f9c74f'],
+    sovcrown: ['ROYAL SOVEREIGN CROWN', '#5a2aa0', '#2a1060', '#f9c74f'],
+    dogband: ['SEA DOG BANDANA', '#a4161a', '#6a040f', '#e8c2a0'],
+    deephat: ['KRAKEN-HIDE TRICORN', '#1d6f8b', '#0e2e36', '#8ae0ea'],
+    crawlerhood: ['ABYSSAL HOOD', '#103a44', '#061a22', '#7dffd1'],
+    parrcap: ['PARROT FEATHER CAP', '#52b788', '#2d6a4f', '#e63946'],
+    ashhelm: ['DRAGON-SCALE HELM', '#4a1a10', '#2a0a06', '#e85d04'],
+    darkhood: ['TWILIGHT HOOD', '#34344a', '#1a1a28', '#8a8aa0'],
+    phohat: ['PHOENIX PLUME HAT', '#e0a93a', '#a8761a', '#e85d04'],
+    nightcrown: ['OBSIDIAN NIGHTFALL CROWN', '#241a34', '#0a0810', '#b88ae6'],
+    spectralcirclet: ['SPECTRAL LEGEND CIRCLET', '#4fa8b8', '#27707f', '#e8ffff']
+  };
+  Object.keys(HATSET).forEach(function (k) {
+    var h = HATSET[k];
+    C.HAT[k] = { name: h[0], hat: h[1], hat2: h[2], trim: h[3] };
+    C.ITEMS.push({ id: 'ha_' + k, cat: 'clothier', slot: 'hat', val: k, name: h[0], price: 850, desc: 'THE MATCHING HAT FOR THE ' + h[0].replace(' HAT', '').replace(' CROWN', '').replace(' HOOD', '').replace(' CIRCLET', '').replace(' HELM', '').replace(' BICORN', '').replace(' BANDANA', '').replace(' HEADRAG', '').replace(' TRICORN', '').replace(' CAP', '') + ' SET.' });
+  });
+  var HATKEYS = Object.keys(HATSET), FIGKEYS = Object.keys(FIGS);
+
   /* ---------------------------------------------------------- figureheads (bow pixel art, 12px) */
   Art.FIG.atom = function (g) {
     R(g, '#14100c', 54, -4, 8, 8); R(g, '#dfe8f0', 55, -3, 6, 6); R(g, '#1f4fa8', 57, -1, 2, 2); R(g, '#f9c61a', 55, -5, 2, 1); R(g, '#f9c61a', 60, 3, 2, 1);
@@ -112,24 +357,26 @@
   C.ITEMS.push({ id: 'bl_charred', cat: 'weapons', slot: 'blade', val: 'charred', name: 'CHARRED-STAVE CUTLASS', price: 1500, desc: 'A BARREL STAVE, ALLIGATOR-CHARRED AND SHARPENED.' });
 
   var SETS = [
-    ['bilge', 'CASTAWAY BILGE RAT SET', 'sloop', 'none', 'none', 'warm', 'iron', 'oak', 'oak', 'BURLAP CANVAS. A HULL HELD BY HOPE.', 3200, ['bilge', 'CASTAWAY COAT', '#8a7a5a', '#4a3f2a', '#c9b99a']],
-    ['admiral2', 'GRAND ADMIRAL SET', 'galleon', 'anchor', 'mermaid', 'warm', 'gilded', 'brass', 'gilded', 'THREE MASTS OF NAVY AND GOLD.', 9500, ['grandadm', 'GRAND ADMIRAL COAT', '#14284a', '#0a1428', '#f9c74f']],
-    ['sovereign', 'ROYAL SOVEREIGN SET', 'galleon', 'crown', 'dragon', 'warm', 'gilded', 'brass', 'gilded', 'VIOLET AND GOLD. KNEEL, PLEASE.', 9800, ['sovcoat', 'ROYAL SOVEREIGN COAT', '#5a2aa0', '#2a1060', '#f9c74f']],
-    ['crimson', 'CRIMSON SEA DOG SET', 'brigantine', 'skull', 'skull', 'ember', 'iron', 'iron', 'oak', 'BLOOD CANVAS, TWO MASTS, ONE GRUDGE.', 6200, ['crimcoat', 'SEA DOG CRIMSON COAT', '#a4161a', '#6a040f', '#e8c2a0']],
-    ['deepkraken', 'DEEP-SEA KRAKEN SET', 'brigantine', 'kraken', 'skull', 'ghost', 'obsidian', 'bone', 'bone', 'COLD HIDE-TEAL AND A SIGIL.', 7000, ['deepk', 'DEEP-SEA KRAKEN COAT', '#1d6f8b', '#0e2e36', '#8ae0ea']],
-    ['crawler', 'ABYSSAL OCEAN CRAWLER SET', 'brigantine', 'kraken', 'skull', 'ghost', 'ghost', 'ghost', 'obsidian', 'BIOLUMINESCENT TRIM ON AN ABYSS HULL.', 8000, ['crawl', 'ABYSSAL CRAWLER COAT', '#103a44', '#061a22', '#7dffd1']],
-    ['parrot', 'TROPICAL PARROT SET', 'sloop', 'parrot', 'mermaid', 'warm', 'brass', 'brass', 'brass', 'JUNGLE GREEN, A LOUD SAIL.', 5200, ['parrcoat', 'TROPICAL PARROT COAT', '#52b788', '#2d6a4f', '#e63946']],
-    ['ashdrag', 'ASHEN DRAGON SET', 'brigantine', 'sun', 'dragon', 'ember', 'ember', 'ember', 'ember', 'SCORCHED CANVAS, DRAGON PROW.', 7400, ['ashdcoat', 'ASHEN DRAGON COAT', '#4a1a10', '#2a0a06', '#e85d04']],
-    ['darkadv', 'DARK ADVENTURER SET', 'sloop', 'cutlass', 'none', 'ghost', 'obsidian', 'iron', 'obsidian', 'TWILIGHT GREY. NO QUESTIONS ASKED.', 5600, ['darkcoat', 'DARK ADVENTURER COAT', '#34344a', '#1a1a28', '#8a8aa0']],
-    ['phoenix', 'GILDED PHOENIX SET', 'galleon', 'phoenix', 'dragon', 'ember', 'gilded', 'brass', 'gilded', 'GOLD CANVAS, EMBER EDGE, THREE MASTS.', 11000, ['phoecoat', 'GILDED PHOENIX COAT', '#e0a93a', '#a8761a', '#e85d04']],
-    ['nightfall', 'OBSIDIAN NIGHTFALL SET', 'brigantine', 'skull', 'skull', 'ghost', 'obsidian', 'bone', 'obsidian', 'BLACK GLASS AND VIOLET THREAD.', 8600, ['nightcoat', 'OBSIDIAN NIGHTFALL COAT', '#241a34', '#0a0810', '#b88ae6']],
-    ['legend', 'SPECTRAL LEGEND SET', 'galleon', 'skull', 'skull', 'ghost', 'ghost', 'ghost', 'ghost', 'A GHOST FLEET IN ONE HULL.', 12500, ['legcoat', 'SPECTRAL LEGEND COAT', '#4fa8b8', '#27707f', '#e8ffff']],
+    ['bilge', 'CASTAWAY BILGE RAT SET', 'sloop', 'anchor', 'anchor', 'warm', 'iron', 'oak', 'oak', 'BURLAP CANVAS. A HULL HELD BY HOPE.', 3200, ['bilge', 'CASTAWAY COAT', '#8a7a5a', '#4a3f2a', '#c9b99a'], 'bilgerag'],
+    ['admiral2', 'GRAND ADMIRAL SET', 'galleon', 'lion', 'lion', 'warm', 'gilded', 'brass', 'gilded', 'THREE MASTS OF NAVY AND GOLD.', 9500, ['grandadm', 'GRAND ADMIRAL COAT', '#14284a', '#0a1428', '#f9c74f'], 'gadbicorn'],
+    ['sovereign', 'ROYAL SOVEREIGN SET', 'galleon', 'goldkey', 'goldkey', 'warm', 'gilded', 'brass', 'gilded', 'VIOLET AND GOLD. KNEEL, PLEASE.', 9800, ['sovcoat', 'ROYAL SOVEREIGN COAT', '#5a2aa0', '#2a1060', '#f9c74f'], 'sovcrown'],
+    ['crimson', 'CRIMSON SEA DOG SET', 'brigantine', 'skullx', 'skullx', 'ember', 'iron', 'iron', 'oak', 'BLOOD CANVAS, TWO MASTS, ONE GRUDGE.', 6200, ['crimcoat', 'SEA DOG CRIMSON COAT', '#a4161a', '#6a040f', '#e8c2a0'], 'dogband'],
+    ['deepkraken', 'DEEP-SEA KRAKEN SET', 'brigantine', 'tentacle', 'tentacle', 'ghost', 'obsidian', 'bone', 'bone', 'COLD HIDE-TEAL AND A SIGIL.', 7000, ['deepk', 'DEEP-SEA KRAKEN COAT', '#1d6f8b', '#0e2e36', '#8ae0ea'], 'deephat'],
+    ['crawler', 'ABYSSAL OCEAN CRAWLER SET', 'brigantine', 'crab', 'crab', 'ghost', 'ghost', 'ghost', 'obsidian', 'BIOLUMINESCENT TRIM ON AN ABYSS HULL.', 8000, ['crawl', 'ABYSSAL CRAWLER COAT', '#103a44', '#061a22', '#7dffd1'], 'crawlerhood'],
+    ['parrot', 'TROPICAL PARROT SET', 'sloop', 'parrot', 'parrot', 'warm', 'brass', 'brass', 'brass', 'JUNGLE GREEN, A LOUD SAIL.', 5200, ['parrcoat', 'TROPICAL PARROT COAT', '#52b788', '#2d6a4f', '#e63946'], 'parrcap'],
+    ['ashdrag', 'ASHEN DRAGON SET', 'brigantine', 'dragonfang', 'dragonfang', 'ember', 'ember', 'ember', 'ember', 'SCORCHED CANVAS, DRAGON PROW.', 7400, ['ashdcoat', 'ASHEN DRAGON COAT', '#4a1a10', '#2a0a06', '#e85d04'], 'ashhelm'],
+    ['darkadv', 'DARK ADVENTURER SET', 'sloop', 'compassstar', 'compassstar', 'ghost', 'obsidian', 'iron', 'obsidian', 'TWILIGHT GREY. NO QUESTIONS ASKED.', 5600, ['darkcoat', 'DARK ADVENTURER COAT', '#34344a', '#1a1a28', '#8a8aa0'], 'darkhood'],
+    ['phoenix', 'GILDED PHOENIX SET', 'galleon', 'phoenixwing', 'phoenixwing', 'ember', 'gilded', 'brass', 'gilded', 'GOLD CANVAS, EMBER EDGE, THREE MASTS.', 11000, ['phoecoat', 'GILDED PHOENIX COAT', '#e0a93a', '#a8761a', '#e85d04'], 'phohat'],
+    ['nightfall', 'OBSIDIAN NIGHTFALL SET', 'brigantine', 'obsidian', 'obsidian', 'ghost', 'obsidian', 'bone', 'obsidian', 'BLACK GLASS AND VIOLET THREAD.', 8600, ['nightcoat', 'OBSIDIAN NIGHTFALL COAT', '#241a34', '#0a0810', '#b88ae6'], 'nightcrown'],
+    ['legend', 'SPECTRAL LEGEND SET', 'galleon', 'eye', 'eye', 'ghost', 'ghost', 'ghost', 'ghost', 'A GHOST FLEET IN ONE HULL.', 12500, ['legcoat', 'SPECTRAL LEGEND COAT', '#4fa8b8', '#27707f', '#e8ffff'], 'spectralcirclet'],
     ['vault13', 'VAULT-13 PIONEER SET', 'galleon', 'atom', 'atom', 'radium', 'vault', 'vault', 'vault', 'COBALT AND HAZARD-YELLOW RIVETED HULL. GEAR-AND-LIGHTNING SAILS. CHROME ATOM FIGUREHEAD. RADIUM LANTERNS.', 13500, ['vaultcoat', 'VAULT JUMPSUIT COAT', '#1f4fa8', '#10306a', '#f9c61a']],
     ['angelshare', "ANGEL'S SHARE SET", 'galleon', 'still', 'stag', 'still', 'still', 'still', 'still', 'CHARRED OAK, IRON HOOPS, AMBER BURLAP. COPPER POT-STILL CANNONS.', 13500, ['distiller', "MASTER DISTILLER'S LEATHER APRON", '#7a4a26', '#3a2412', '#b87333']]
   ];
   var X = {
     hulls: [], emblems: Object.keys(EM).map(function (k) { return 'em_' + k; }),
-    figs: ['fg_atom', 'fg_stag'], lights: ['ln_radium', 'ln_still'], coats: ['co_vault', 'co_distiller'], hats: ['ha_visor'],
+    figs: ['fg_atom', 'fg_stag'].concat(FIGKEYS.map(function (k) { return 'fg_' + k; })),
+    lights: ['ln_radium', 'ln_still'], coats: ['co_vault', 'co_distiller'],
+    hats: ['ha_visor'].concat(HATKEYS.map(function (k) { return 'ha_' + k; })),
     guns: { vault: ['VAULT RIVET-GUNS', 1400], still: ['COPPER POT-STILL CANNONS', 1400] },
     caps: { vault: ['VAULT CAPSTAN', 900], still: ['COPPER STILL CAPSTAN', 900] },
     wheels: { still: ['BARREL-HEAD HELM WHEEL', 1200], vault: ['REACTOR-DIAL WHEEL', 1200] }
@@ -144,7 +391,7 @@
   var T = Town.SETS;
   SETS.forEach(function (s, i) {
     var hullIdx = hid({ bilge: 0, admiral2: 1, sovereign: 2, crimson: 3, deepkraken: 4, crawler: 5, parrot: 6, ashdrag: 7, darkadv: 8, phoenix: 9, nightfall: 10, legend: 11, vault13: 12, angelshare: 13 }[s[0]]);
-    T.push({ id: 'set_' + s[0], name: s[1], price: s[10], hull: hullIdx, klass: s[2], emblem: s[3], figurehead: s[4], lantern: s[5], cannon: s[6], capstan: s[7], wheel: s[8], desc: s[9] });
+    T.push({ id: 'set_' + s[0], name: s[1], price: s[10], hull: hullIdx, klass: s[2], emblem: s[3], figurehead: s[4], lantern: s[5], cannon: s[6], capstan: s[7], wheel: s[8], desc: s[9], hat: s[12] });
     var cd = s[11];
     if (cd[0] !== 'vaultcoat' && cd[0] !== 'distiller') {
       C.COAT[cd[0]] = { name: cd[1], coat: cd[2], coat2: cd[3], trim: cd[4] };
