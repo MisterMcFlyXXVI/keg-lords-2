@@ -470,10 +470,10 @@
     if (window.Life) Life.deck(ctx, g, v);
     if (window.Arc) Arc.deck(ctx, g);
     /* voyage plaque, GBA parchment with ink type */
-    Art.panel(ctx, 6, 6, 258, 40, 'parch');
+    Art.panel(ctx, 6, 6, 224, 40, 'parch');
     Art.text(ctx, isMate ? 'FIRST MATE OF ' + captain.name : 'YOUR SLOOP', 16, 12, { color: 'ink', shadow: null });
     Art.text(ctx, 'TO ' + v.toName, 16, 25, { color: 'brown', shadow: null });
-    Art.text(ctx, Crew.FACTION[v.faction].name, 254, 25, { color: 'brown', align: 'right', shadow: null });
+    Art.text(ctx, Crew.FACTION[v.faction].name, 220, 25, { color: 'brown', align: 'right', shadow: null });
     Art.panel(ctx, 270, 6, 204, 40, 'dark');
     Art.text(ctx, Crew.fmtMs(Crew.timeLeft(v)) + (v.limping ? '  LIMP' : ''), 470, 12, { color: v.limping ? 'red' : 'white', align: 'right', shadow: 'dark' });
     bar(ctx, 278, 30, 188, 8, 1 - Crew.timeLeft(v) / Math.max(1, v.arrivalAt - v.startedAt), v.limping ? '#e85d04' : '#f9c74f');
@@ -511,9 +511,9 @@
     if (v.tailwind) Art.text(ctx, 'TAILWIND USED', 474, 60, { color: 'gold', align: 'right', shadow: 'dark' });
     /* the emissary pennant at the mainmast head, and the desk chip beside the galley door */
     if (window.Emissary && Emissary.active && Emissary.active()) {
-      Emissary.drawPennant(ctx, 232, 50, 1, g.time);
+      Emissary.drawPennant(ctx, 247, 76, 1, g.time);
       Art.panel(ctx, 6, 52, 92, 16, 'dark');
-      Art.text(ctx, 'EMISSARY ' + Emissary.grade(), 52, 56, { color: 'gold', align: 'center', shadow: 'dark' });
+      Art.text(ctx, 'EMISSARY ' + Emissary.roman(Emissary.grade()), 52, 56, { color: 'gold', align: 'center', shadow: 'dark' });
       hot.push({ x: 6, y: 52, w: 92, h: 16, act: 'emissary' });
     }
     hot.push({ x: 0, y: 0, w: 56, h: 28, act: 'close' });

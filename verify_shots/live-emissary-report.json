@@ -1,0 +1,408 @@
+{
+  "info": {
+    "hasModule": true,
+    "tables": 35,
+    "tents": 21,
+    "islands": [
+      "plunder",
+      "sanctuary",
+      "merrick",
+      "galleon",
+      "dagger",
+      "morrow",
+      "rimehold"
+    ]
+  },
+  "audit": [
+    {
+      "kind": "oak",
+      "faction": "hoarders",
+      "island": "plunder",
+      "gapToNearestBuilding": 3,
+      "nearest": "timber@plunder",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "oak",
+      "faction": "souls",
+      "island": "plunder",
+      "gapToNearestBuilding": 21,
+      "nearest": "tent_skull@plunder",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "oak",
+      "faction": "merchant",
+      "island": "plunder",
+      "gapToNearestBuilding": 21,
+      "nearest": "tent_trade@plunder",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "oak",
+      "faction": "hoarders",
+      "island": "sanctuary",
+      "gapToNearestBuilding": 13.230998301471118,
+      "nearest": "tavern@sanctuary",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "oak",
+      "faction": "souls",
+      "island": "sanctuary",
+      "gapToNearestBuilding": 27,
+      "nearest": "tent_skull@sanctuary",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "oak",
+      "faction": "merchant",
+      "island": "sanctuary",
+      "gapToNearestBuilding": 21,
+      "nearest": "tent_trade@sanctuary",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "oak",
+      "faction": "hoarders",
+      "island": "merrick",
+      "gapToNearestBuilding": 12,
+      "nearest": "tavern@merrick",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "oak",
+      "faction": "souls",
+      "island": "merrick",
+      "gapToNearestBuilding": 4,
+      "nearest": "tent_skull@merrick",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "oak",
+      "faction": "merchant",
+      "island": "merrick",
+      "gapToNearestBuilding": 21,
+      "nearest": "tent_trade@merrick",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "oak",
+      "faction": "hoarders",
+      "island": "galleon",
+      "gapToNearestBuilding": 11.546836599615744,
+      "nearest": "tavern@galleon",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "oak",
+      "faction": "souls",
+      "island": "galleon",
+      "gapToNearestBuilding": 17,
+      "nearest": "tent_skull@galleon",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "oak",
+      "faction": "merchant",
+      "island": "galleon",
+      "gapToNearestBuilding": 9,
+      "nearest": "tent_trade@galleon",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "oak",
+      "faction": "hoarders",
+      "island": "dagger",
+      "gapToNearestBuilding": 12.563629879666223,
+      "nearest": "tavern@dagger",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "oak",
+      "faction": "souls",
+      "island": "dagger",
+      "gapToNearestBuilding": 21,
+      "nearest": "tent_skull@dagger",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "oak",
+      "faction": "merchant",
+      "island": "dagger",
+      "gapToNearestBuilding": 17,
+      "nearest": "tent_trade@dagger",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "oak",
+      "faction": "hoarders",
+      "island": "morrow",
+      "gapToNearestBuilding": 7,
+      "nearest": "tent@morrow",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "oak",
+      "faction": "souls",
+      "island": "morrow",
+      "gapToNearestBuilding": 21,
+      "nearest": "tent_skull@morrow",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "oak",
+      "faction": "merchant",
+      "island": "morrow",
+      "gapToNearestBuilding": 21,
+      "nearest": "tent_trade@morrow",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "oak",
+      "faction": "hoarders",
+      "island": "rimehold",
+      "gapToNearestBuilding": 4,
+      "nearest": "tent@rimehold",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "oak",
+      "faction": "souls",
+      "island": "rimehold",
+      "gapToNearestBuilding": 3.625948934273822,
+      "nearest": "snowpine@icicle",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "oak",
+      "faction": "merchant",
+      "island": "rimehold",
+      "gapToNearestBuilding": 14,
+      "nearest": "weaponsmith@rimehold",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "oak",
+      "faction": "anglers",
+      "island": "plunder",
+      "gapToNearestBuilding": 4,
+      "nearest": "outfitter@plunder",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "reaper",
+      "faction": "reaper",
+      "island": "plunder",
+      "gapToNearestBuilding": 64,
+      "nearest": "tavern@plunder",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "oak",
+      "faction": "anglers",
+      "island": "sanctuary",
+      "gapToNearestBuilding": 10.104816632959,
+      "nearest": "beacon@sanctuary",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "reaper",
+      "faction": "reaper",
+      "island": "sanctuary",
+      "gapToNearestBuilding": 54,
+      "nearest": "tent_trade@sanctuary",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "oak",
+      "faction": "anglers",
+      "island": "merrick",
+      "gapToNearestBuilding": 6,
+      "nearest": "tent_treasure@merrick",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "reaper",
+      "faction": "reaper",
+      "island": "merrick",
+      "gapToNearestBuilding": 87.20106815052213,
+      "nearest": "crate@merrick",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "oak",
+      "faction": "anglers",
+      "island": "galleon",
+      "gapToNearestBuilding": 3.7775344887991196,
+      "nearest": "beacon@galleon",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "reaper",
+      "faction": "reaper",
+      "island": "galleon",
+      "gapToNearestBuilding": 33,
+      "nearest": "weaponsmith@galleon",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "oak",
+      "faction": "anglers",
+      "island": "dagger",
+      "gapToNearestBuilding": 7,
+      "nearest": "tent@dagger",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "reaper",
+      "faction": "reaper",
+      "island": "dagger",
+      "gapToNearestBuilding": 81,
+      "nearest": "tent_skull@dagger",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "oak",
+      "faction": "anglers",
+      "island": "morrow",
+      "gapToNearestBuilding": 27,
+      "nearest": "tent_treasure@morrow",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "reaper",
+      "faction": "reaper",
+      "island": "morrow",
+      "gapToNearestBuilding": 113,
+      "nearest": "grogbarrel@morrow",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "oak",
+      "faction": "anglers",
+      "island": "rimehold",
+      "gapToNearestBuilding": 6,
+      "nearest": "tent_treasure@rimehold",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "reaper",
+      "faction": "reaper",
+      "island": "rimehold",
+      "gapToNearestBuilding": 16.665008001938986,
+      "nearest": "campfire@icicle",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": null
+    },
+    {
+      "kind": "master",
+      "faction": "hoarders",
+      "island": "seadog",
+      "gapToNearestBuilding": 109.27144479908702,
+      "nearest": "campfire@seadog",
+      "walkable": true,
+      "onWater": false,
+      "deskDistance": 45
+    }
+  ],
+  "prompt": "[A] EMISSARY TABLE",
+  "screen": {
+    "inked": 1234,
+    "edgeInk": []
+  },
+  "shots": [
+    "200-table-treasure.png",
+    "200z-table-treasure.png",
+    "201-table-skull.png",
+    "201z-table-skull.png",
+    "202-table-trade.png",
+    "202z-table-trade.png",
+    "203-table-angler-pier.png",
+    "203z-table-angler-pier.png",
+    "204-table-reaper-headland.png",
+    "204z-table-reaper-headland.png",
+    "205-table-k11-envoy.png",
+    "205z-table-k11-envoy.png",
+    "206-table-prompt.png",
+    "206z-table-prompt.png",
+    "212-key-e-opens-table.png",
+    "207-emissary-screen.png",
+    "207z-emissary-right.png",
+    "207y-emissary-rows.png",
+    "208-deck-pennant.png",
+    "211-chart-chip.png",
+    "209-hud-badge.png",
+    "210-tavern-room-table.png"
+  ],
+  "errors": []
+}

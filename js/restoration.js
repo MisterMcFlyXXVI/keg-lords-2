@@ -708,6 +708,8 @@
     ctx.fillStyle = '#7a5028'; ctx.fillRect(214, 216, 52, 30);
     ctx.fillStyle = '#b27a3c'; ctx.fillRect(210, 210, 60, 6);
     ctx.fillStyle = '#e0a93a'; ctx.fillRect(222, 204, 6, 6); ctx.fillRect(244, 204, 6, 6);
+    /* the Master Emissary Voting Table, carried in from the envoy desk */
+    if (window.EmissaryTable) EmissaryTable.roomDraw(ctx, t);
     /* dust in the hearth light, sparks off the fire */
     if (window.Life) Life.room(ctx, t);
     /* the captain */
@@ -727,6 +729,10 @@
     if (near(166, 196, 46)) prompt = { t: '[A] THE BAR', fn: function () { roomInteract('bar'); } };
     else if (near(360, 196, 52)) prompt = { t: '[A] THE HEARTH', fn: function () { roomInteract('hearth'); } };
     else if (near(240, 250, 44)) prompt = { t: '[A] SIT AT THE LONG TABLE', fn: function () { toast('THE CREW DRINKS TO THE NEXT VOYAGE.', 'teal'); } };
+    else if (window.EmissaryTable) {
+      var et = EmissaryTable.roomAct(near);
+      if (et) prompt = { t: et.label, fn: et.fn };
+    }
     if (prompt) {
       Art.panel(ctx, 140, 292, 200, 18, 'parch');
       Art.text(ctx, prompt.t, 240, 297, { color: 'ink', align: 'center' });

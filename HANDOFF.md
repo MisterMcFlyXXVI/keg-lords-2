@@ -673,4 +673,10 @@ js/emissary.js: five factions (hoarders, souls, merchant, anglers, reaper), grad
 mission lock via allows(), pennant and corner badge drawing, table screen with [E] or the docked [EMISSARY] chip.
 game.js renders state 'emissary', routes pick/raise/lower taps. crew.js applies turnInMult and installs the
 hunter encounter. screens/ui draw the deck masthead pennant and the chart grade chip. battle.js calls sink on a loss.
-Still missing: a physical Emissary Table prop beside the guild tents and the K-11 envoy desk.
+js/emissarytable.js draws the carved oak Emissary Tables in the world: one beside each guild tent (hoarders,
+souls, merchant), one Angler table at each outpost's water line, a Reaper bone cage and crimson altar near the
+headland, and the K-11 Master Voting Table beside the Guild Envoy Desk once it is built; the same master table
+stands inside the Grand Tavern. Placement is solved against the building colliders (gap >= 3 px, walkable, dry
+land), [A] opens the table screen and [E] works while standing at one. Posts: 3 tables per outpost (21), an
+Angler and a Reaper table on each of the seven outposts, plus K-11 = 35.
+Verified live in headless Chromium: verify_shots/live-emissary.js (overlap report, screenshots 200-212).

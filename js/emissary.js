@@ -251,14 +251,15 @@
     /* pole with a brass cap */
     R(ctx, x, y - 1 * s, 1 * s, 14 * s, OUT);
     R(ctx, x, y - 1 * s, 1 * s, 1 * s, f.trim);
-    var fw = 12 * s, fh = 8 * s;
+    var fw = 16 * s, fh = 10 * s;
     for (var row = 0; row < fh; row++) {
       /* two-wave sway, one pixel of travel per four rows */
       var off = Math.round(Math.sin(time * 3 + row * 0.7) * 0.8) * s;
       /* a true swallowtail: the last two rows step in, so the tail reads as a fork */
       var notch = row >= fh - 2 ? (row - (fh - 2) + 1) * 2 * s : 0;
       var w = Math.max(1, fw - notch);
-      var col = row === 0 ? OUT : row === 1 ? f.trim : row < fh - 2 ? f.field : f.deep;
+      /* deep field so the pale emblem always reads, a bright trim band at the hoist */
+      var col = row === 0 ? OUT : row === 1 ? f.trim : row === 3 ? f.field : f.deep;
       R(ctx, x + 1 * s + off, y + row, w, 1, col);
     }
     /* dark edge along the trailing fork */
@@ -280,7 +281,7 @@
     R(ctx, x + 1, y + 1, 28, 20, f.deep);
     R(ctx, x + 1, y + 1, 28, 1, f.trim);
     emblem(ctx, id, x + 3, y + 8, 1);
-    text(ctx, roman(g), x + 24, y + 3, { color: f.emblem, align: 'center', shadow: 'dark' });
+    text(ctx, roman(g), x + 20, y + 3, { color: 'white', align: 'center', shadow: 'dark' });
     /* meter bar along the bottom: filled part in gold, empty in slate */
     R(ctx, x + 2, y + 17, 26, 2, '#0b1420');
     R(ctx, x + 2, y + 17, Math.max(0, Math.round(26 * m)), 2, f.trim);
@@ -336,7 +337,7 @@
     text(ctx, 'YOUR FLAG', 390, 50, { color: 'gold', align: 'center', shadow: 'dark' });
     if (f2) {
       drawPennant(ctx, 330, 66, 2, t);
-      text(ctx, f2.short, 434, 64, { color: f2.trim, align: 'right', shadow: 'dark' });
+      text(ctx, f2.short, 434, 64, { color: 'white', align: 'right', shadow: 'dark' });
       text(ctx, 'GRADE ' + roman(grade()), 434, 76, { color: 'white', align: 'right', shadow: 'dark' });
       /* grade ladder with the meter fill */
       var gy = 90;
@@ -344,7 +345,7 @@
         var on = i <= grade();
         R(ctx, 326, gy, 16, 8, on ? (i === grade() ? '#f9c74f' : f2.trim) : '#12202c');
         R(ctx, 326, gy, 16, 1, OUT);
-        text(ctx, roman(i), 334, gy + 1, { color: on ? '#14100c' : 'grey', align: 'center', shadow: null });
+        text(ctx, roman(i), 334, gy + 1, { color: on ? 'ink' : 'grey', align: 'center', shadow: null });
         text(ctx, (cur === 'reaper' ? REAPER_MULT : BASE_MULT)[i - 1].toFixed(2) + 'x', 384, gy + 1, { color: on ? 'gold' : 'grey', shadow: 'dark' });
         R(ctx, 424, gy + 3, 30, 2, '#0b1420');
         R(ctx, 424, gy + 3, Math.round(30 * (i < grade() ? 1 : i === grade() ? meter() : 0)), 2, f2.trim);
@@ -405,6 +406,8 @@
   /* --------------------------------------------------------------- hooks */
   function docked(g) {
     if (!g || g.mode !== 'foot') return false;
+    /* the carved table in front of you counts as a docked table, wherever the sloop lies */
+    try { if (window.EmissaryTable && EmissaryTable.near(g, 44)) return true; } catch (e0) { }
     /* at an outpost town or the restored K-11: the guild stalls are only there */
     try {
       if (window.World && World.nearTown && World.nearTown(g.sloop)) return true;
@@ -425,8 +428,8 @@
   function hudDraw(ctx, g) {
     if (isOpen()) { draw(ctx, g); return; }
     if (!active()) return;
-    /* corner badge, under the gold readout and clear of the PACK chip column */
-    drawBadge(ctx, 6, 40);
+    /* corner badge, under the HUD readout and clear of the PACK chip column */
+    drawBadge(ctx, 6, 62);
   }
 
   function chart(ctx, g, x, y, sz, hot) {
