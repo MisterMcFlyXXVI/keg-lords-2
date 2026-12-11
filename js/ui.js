@@ -91,9 +91,9 @@
     [[-8, 21], [-4, 23], [38, 22], [42, 24]].forEach(function (cn, i) {                  /* spilled coins */
       R(cn[0], cn[1], 4, 3, '#8a5a0a'); R(cn[0] + 1, cn[1], 2, 2, GOLD[i % 3]);
     });
-    var sw = Math.round(Math.abs(Math.cos(t * 4)) * 4) + 1, by = -18 - Math.round(Math.abs(Math.sin(t * 2)) * 3);
+    var sw = Math.round(Math.abs(Math.cos(t * 4)) * 4) + 1, by = -9 - Math.round(Math.abs(Math.sin(t * 2)) * 3);
     R(18 - Math.floor(sw / 2), by, sw, 6, '#8a5a0a'); R(18 - Math.floor(sw / 2) + (sw > 1 ? 1 : 0), by + 1, Math.max(1, sw - 2), 4, '#ffd166');
-    [[4, -6, 0], [30, -2, 1.7], [18, -26, 3.1], [-2, 14, 4.2], [37, 12, 5.3]].forEach(function (sp) { sparkle(ctx, x + sp[0], y + sp[1], sp[2], t); });
+    [[6, -4, 0], [30, -3, 1.7], [18, -12, 3.1], [-2, 14, 4.2], [37, 12, 5.3]].forEach(function (sp) { sparkle(ctx, x + sp[0], y + sp[1], sp[2], t); });
   }
   /* a monkey in a red bandana with a black eye patch, waving, tail swaying, hugging a coin */
   function drawMonkey(ctx, x, y, t) {
@@ -125,8 +125,8 @@
   function drawTitleDecor(ctx, t) {
     drawGhostSkull(ctx, 88, 27, t);
     drawGhostSkull(ctx, 376, 27, t + 0.4);
-    drawGoldChest(ctx, 52, 168, t);
-    drawMonkey(ctx, 362, 170, t);
+    drawGoldChest(ctx, 112, 16, t);
+    drawMonkey(ctx, 338, 0, t);
     [[24, 140, 0.5], [150, 150, 2.2], [330, 150, 3.4], [440, 140, 1.1], [30, 250, 4.6], [452, 250, 5.9], [200, 60, 2.9], [282, 100, 0.2]]
       .forEach(function (sp) { sparkle(ctx, sp[0], sp[1], sp[2], t); });
   }
