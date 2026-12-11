@@ -735,6 +735,16 @@
     Art.panel(ctx, 8, 4, 96, 16, 'dark');
     Art.text(ctx, '[B] LEAVE', 56, 8, { color: 'teal', align: 'center', shadow: 'dark' });
     hot.push({ x: 8, y: 4, w: 96, h: 16, fn: function () { Game.g.state = 'play'; } });
+    /* the captain's earned title, painted on a small brass plate over the bar */
+    if (window.Cmd && Cmd.title) {
+      var ti = Cmd.title();
+      if (ti) {
+        var tw = Math.min(300, Art.textWidth(ti) + 20);
+        Art.panel(ctx, 240 - tw / 2, 6, tw, 15, 'dark');
+        ctx.fillStyle = '#c9973f'; ctx.fillRect(240 - tw / 2 + 2, 19, tw - 4, 1);
+        Art.text(ctx, ti.length > 44 ? ti.slice(0, 43) + '..' : ti, 240, 10, { color: 'gold', align: 'center', shadow: 'dark' });
+      }
+    }
     return hot;
   }
 

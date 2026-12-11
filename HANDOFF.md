@@ -573,3 +573,13 @@ progress bar, earned mark and the cosmetic it unlocks. A NEXT UP strip points at
 unfinished one.
 
 Not wired yet: the shop lock badges and the cosmetic items themselves only exist as named rewards.
+
+## 31. Commendation rewards you can take and wear as a title
+
+On the ledger, [A] on an earned row calls `Cmd.collect(id)`: it writes `Extras.S().cmdOwned[id]`
+and toasts `WARDROBE: <reward>`. The row then reads IN WARDROBE. `Cmd.title()` returns the last
+collected reward name, and the K-11 tavern room paints it on a brass plate over the bar, so an earned
+commendation is visible in play.
+
+Still to do: the named cosmetics themselves (coats, sails, figureheads) are not modelled as items in
+the tailor or shipwright stock yet.

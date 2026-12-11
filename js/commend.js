@@ -60,6 +60,30 @@
     }
   }
   function earned(c) { return count(c.c) >= c.goal; }
+  function collected(c) { return !!(S().cmdOwned && S().cmdOwned[c.id]); }
+  /* collecting a reward puts its name in the wardrobe and, for a complete set, sets the title */
+  function collect(id) {
+    var s = S(), c = null;
+    for (var i = 0; i < LIST.length; i++) if (LIST[i].id === id) c = LIST[i];
+    if (!c || !s.cmd[c.id]) return false;
+    if (!s.cmdOwned) s.cmdOwned = {};
+    if (s.cmdOwned[c.id]) { if (window.Game && Game.toast) Game.toast('ALREADY IN YOUR WARDROBE', 'grey'); return false; }
+    s.cmdOwned[c.id] = Date.now();
+    if (window.Extras) Extras.save();
+    if (window.Game && Game.toast) Game.toast('WARDROBE: ' + c.r, 'gold');
+    if (window.Chiptune) try { Chiptune.sfx('coin'); } catch (e) { }
+    return true;
+  }
+  function title() {
+    var s = S();
+    if (!s.cmdOwned) return null;
+    var last = null, at = 0;
+    for (var i = 0; i < LIST.length; i++) {
+      var c = LIST[i];
+      if (s.cmdOwned[c.id] && s.cmdOwned[c.id] > at) { at = s.cmdOwned[c.id]; last = c; }
+    }
+    return last ? last.r : null;
+  }
   function unlockedList() { return LIST.filter(function (c) { return S().cmd[c.id]; }); }
 
   function check() {
@@ -117,8 +141,10 @@
       ctx.fillStyle = '#0b1620'; ctx.fillRect(26, y + 30, 260, 6);
       ctx.fillStyle = have ? '#f9c74f' : frac > 0 ? '#48cae4' : '#243444';
       ctx.fillRect(26, y + 30, Math.round(260 * frac), 6);
-      var rw = c.r.length > 26 ? c.r.slice(0, 25) + '..' : c.r;
-      Art.text(ctx, 'UNLOCKS: ' + rw, 292, y + 30, { color: have ? 'gold' : 'grey', shadow: 'dark' });
+      var rw = c.r.length > 22 ? c.r.slice(0, 21) + '..' : c.r;
+      var taken = collected(c);
+      Art.text(ctx, 'UNLOCKS: ' + rw, 296, y + 30, { color: have ? 'gold' : 'grey', shadow: 'dark' });
+      if (have) Art.text(ctx, taken ? 'IN WARDROBE' : '[A] TAKE', 452, y + 17, { color: taken ? 'teal' : 'red', align: 'right', shadow: 'dark' });
       hot.push({ x: 16, y: y, w: 448, h: 44, fn: function (idx) { return function () { V.sel = idx; }; }(i) });
       y += 47;
     }
@@ -132,11 +158,13 @@
       best = f2; next = cc;
     }
     if (next) {
-      Art.panel(ctx, 16, 250, 448, 34, 'parch');
-      Art.text(ctx, 'NEXT UP: ' + next.n, 26, 256, { color: 'ink', shadow: null });
-      Art.text(ctx, count(next.c) + ' / ' + next.goal + '   ' + next.d, 26, 268, { color: 'brown', shadow: null });
+      Art.panel(ctx, 16, 246, 448, 34, 'parch');
+      Art.text(ctx, 'NEXT UP: ' + next.n, 26, 252, { color: 'ink', shadow: null });
+      Art.text(ctx, count(next.c) + ' / ' + next.goal + '   ' + next.d, 26, 264, { color: 'brown', shadow: null });
     }
-    Art.text(ctx, '[B] CLOSE   TABS WITH [<] [>]', 240, 300, { color: 'white', align: 'center', shadow: 'dark' });
+    var tt = title();
+    Art.text(ctx, (tt ? 'TITLE: ' + (tt.length > 30 ? tt.slice(0, 29) + '..' : tt) + '   ' : '') + '[B] CLOSE   [<] [>] TABS   [A] TAKE REWARD',
+      240, 293, { color: tt ? 'gold' : 'white', align: 'center', shadow: 'dark' });
     hot.push({ x: 0, y: 292, w: W, h: 24, fn: function () { Game.g.state = 'play'; }, act: 'commendclose' });
     return hot;
   }
@@ -148,11 +176,17 @@
     if (g.state !== 'commend') return;
     if (e.code === 'ArrowLeft') { V.tab = (V.tab + GROUPS.length - 1) % GROUPS.length; e.stopImmediatePropagation(); }
     else if (e.code === 'ArrowRight') { V.tab = (V.tab + 1) % GROUPS.length; e.stopImmediatePropagation(); }
+    else if (e.code === 'KeyZ' || e.code === 'Space' || e.code === 'Enter') {
+      var rows = LIST.filter(function (c) { return c.g === GROUPS[V.tab][0]; });
+      if (rows[V.sel]) collect(rows[V.sel].id);
+      e.stopImmediatePropagation();
+    }
     else if (e.code === 'KeyX' || e.code === 'Escape' || e.code === 'KeyB') { g.state = 'play'; e.stopImmediatePropagation(); }
   }, true);
 
   window.Cmd = {
     open: open, draw: draw, bump: bump, check: check, count: count,
+    collect: collect, collected: collected, title: title,
     list: function () { return LIST; }, groups: function () { return GROUPS; },
     state: function () { return V; }
   };
