@@ -344,3 +344,20 @@ Not done: tavern exterior warm-window glow at night, interior bar counter, moore
 - `rigging.js squareSail()`: the yard is a brown spar with a lit top edge and trim caps on the arms, not a bare dark bar that sticks out past the canvas.
 - `battle.js`: the Naval SOS backdrop now draws the mast, shrouds, ratlines and crow's nest (`Rigging.masts`) and drops the main sail to y=54 so it shows below the SOS panels instead of hiding behind them. The hull bar names the class (`SLOOP HULL`, `BRIGANTINE HULL`, `GALLEON HULL`).
 - Verified in headless Chromium: all 7 shop towns place with no wall-box overlap (worst pair 1-2 px clear; the grog barrel touches the hoarder tent by 11 px on Rimehold), every shop prompt fires (including the Emporium stair foot), the 12 sets bake their crest and figurehead, all 5 shop screens draw, and no JS console errors. The only console noise is the preview host's 403 for `manifest.webmanifest`.
+
+## 14. Skull Order elemental captains (no arena)
+
+The old arena island stays the K-11 hideout. There is no arena there and none is planned.
+
+Skull Order voyages (faction `souls`) now roll a captain half of the time: `cap_gilded`,
+`cap_shadow`, `cap_ashen`. Each sails a skeleton-sloop hull, so the boarding fight is the
+same fight, and each has one counter:
+
+- **Gilded**: gold plating halves every shot (x0.5). Hit the powder keg in his lane to crack
+the armour for 4 s; cracked hits do x1.6.
+- **Shadow**: x0.4 in the dark, x1.8 for 2 s every 3.5 s when the moonlight catches him.
+- **Ashen**: sets the deck alight. `B.fire` builds to 100 and burns hull every 2 s. When
+stationed at the centre, A douses the fire instead of repairing.
+
+Code: `Crew.CAPTAINS`, `Crew.BOSSES.cap_*`, `Crew.bossFor` (maps captains onto the sloop
+body), `battle.js` `fireCannon` / `bossAI` / `pressA` and the FIRE! bar in the HUD.

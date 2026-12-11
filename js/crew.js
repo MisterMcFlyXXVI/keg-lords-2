@@ -29,8 +29,17 @@
     { id: 'lanterns', name: 'ARMORY & TROPHY VAULT', cost: 7500, desc: 'HIDDEN SPECTRAL GROTTO STAIRS.' }
   ];
 
+  /* Skull Order elemental captains: same hull as a skeleton sloop, one counter each */
+  var CAPTAINS = {
+    gilded: { name: 'THE GILDED CAPTAIN', hp: 150, short: 'GILDED CAPTAIN', col: '#f9c74f', tell: 'GOLD PLATING BLUNTS EVERY SHOT. LURE THE POWDER KEG INTO HIS LANE TO CRACK IT.' },
+    shadow: { name: 'THE SHADOW CAPTAIN', hp: 160, short: 'SHADOW CAPTAIN', col: '#8a4ae0', tell: 'HE SINKS INTO SHADOW. FIRE ONLY WHEN THE MOONLIGHT CATCHES HIM.' },
+    ashen: { name: 'THE ASHEN CAPTAIN', hp: 140, short: 'ASHEN CAPTAIN', col: '#f08a1c', tell: 'HE SETS YOUR DECK ALIGHT. LEAVE THE GUNS AND DOUSE THE FIRE AT THE CENTRE STATION.' }
+  };
   var BOSSES = {
     skelly_sloop: { name: 'SKELETON SLOOP', hp: 130, sloop: 100, short: 'SKELETON SLOOP' },
+    cap_gilded: { name: 'THE GILDED CAPTAIN', hp: 150, sloop: 100, short: 'GILDED CAPTAIN', captain: 'gilded' },
+    cap_shadow: { name: 'THE SHADOW CAPTAIN', hp: 160, sloop: 100, short: 'SHADOW CAPTAIN', captain: 'shadow' },
+    cap_ashen: { name: 'THE ASHEN CAPTAIN', hp: 140, sloop: 100, short: 'ASHEN CAPTAIN', captain: 'ashen' },
     megalodon: { name: 'MEGALODON', hp: 170, sloop: 100, short: 'MEGALODON' },
     kraken: { name: 'KRAKEN', hp: 210, sloop: 100, short: 'KRAKEN' }
   };
@@ -135,6 +144,7 @@
     if (Math.random() < ENCOUNTER_CHANCE) {
       var frac = 0.45 + Math.random() * 0.25;
       var type = ['skelly_sloop', 'megalodon', 'kraken'][Math.floor(Math.random() * 3)];
+      if (faction === 'souls' && Math.random() < 0.5) type = ['cap_gilded', 'cap_shadow', 'cap_ashen'][Math.floor(Math.random() * 3)];
       enc = { at: started + Math.round(dur * frac), type: type, cleared: false };
     }
     return {
@@ -670,7 +680,10 @@
     if (window.Cosmetics && Cosmetics.shipClass) hull = Math.round(hull * Cosmetics.shipClass().hull);
     var wear = (window.Game && Game.g && Game.g.hullWear) || 0;
     hull = Math.max(30, hull - wear);   /* shoal scrapes come out of the battle hull until repaired */
-    return { type: (v.encounter && v.encounter.type) || 'skelly_sloop', hp: def.hp, maxHp: def.hp, sloopHp: hull, maxSloopHp: hull };
+    /* a captain sails a skeleton sloop hull, so the boarding fight is the same fight */
+    var cap = def.captain || null;
+    return { type: (v.encounter && v.encounter.type) || 'skelly_sloop', captain: cap, name: def.short || def.name,
+      hp: def.hp, maxHp: def.hp, sloopHp: hull, maxSloopHp: hull };
   }
 
   /* Registers the SOS on the world's active battle row (idempotent per voyage). */
@@ -1082,7 +1095,7 @@
   }
 
   window.Crew = {
-    init: init, S: S, TIERS: TIERS, KIT: KIT, BOSSES: BOSSES, FACTION: FACTION, MAX_CREW: MAX_CREW,
+    init: init, S: S, TIERS: TIERS, KIT: KIT,     BOSSES: BOSSES, CAPTAINS: CAPTAINS, FACTION: FACTION, MAX_CREW: MAX_CREW,
     online: function () { return inWorld(); },
     inWorld: inWorld,
     netOk: function () { return NET.ok; },

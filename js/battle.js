@@ -28,6 +28,7 @@
   function open(voyageId) {
     var v = Crew.voyageById(voyageId);
     if (!v) return false;
+    if (!v.boss && Crew.bossFor) v.boss = Crew.bossFor(v);
     if (!v.boss) v.boss = { type: (v.encounter && v.encounter.type) || 'skelly_sloop', hp: 130, maxHp: 130, sloopHp: 100, maxSloopHp: 100 };
     Crew.joinBattle(voyageId);
     B.v = v; B.open = true; B.done = false; B.phase = 'intro'; B.t = 0;
@@ -38,7 +39,10 @@
     B.shots = []; B.enemy = []; B.parts = []; B.floats = [];
     B.aiT = 0; B.aiRepairT = 0; B.resultT = 0; B.win = false;
     B.bossType = v.boss.type;
-    B.bossName = (Crew.BOSSES[v.boss.type] || { name: 'MONSTER' }).name;
+    B.captain = v.boss.captain || null;
+    B.capLit = 0; B.litT = 0; B.capArmour = 0; B.fire = 0; B.fireT = 0;
+    if (B.captain) B.bossType = 'skelly_sloop';   /* captains sail a sloop hull */
+    B.bossName = v.boss.name || (Crew.BOSSES[v.boss.type] || { name: 'MONSTER' }).name;
     Crew.setStation('port');
     try { Chiptune.sfx('clunk'); } catch (e) { }
     return true;
@@ -125,6 +129,14 @@
     } else {
       label = '';
     }
+    if (B.captain === 'gilded') {
+      if (crit) { B.capArmour = 4; label = 'ARMOUR CRACKED!'; }
+      else if (B.capArmour > 0) { dmg = Math.round(dmg * 1.6); label = 'CRACKED'; }
+      else { dmg = Math.round(dmg * 0.5); label = 'BLUNT'; }
+    } else if (B.captain === 'shadow') {
+      if (B.capLit > 0) { dmg = Math.round(dmg * 1.8); label = (label ? label + ' ' : '') + 'LIT!'; }
+      else { dmg = Math.round(dmg * 0.4); label = 'SHADOW'; }
+    }
     Crew.damage(B.v.id, dmg);
     B.shots.push({ x: STATION_X[myStation()] || 116, y: 218, tx: BOSS_X - 12, ty: LANES[B.aim] + 8, t: 0, dur: 0.24, crit: crit });
     floatText(BOSS_X - 18, LANES[B.aim], '-' + dmg + (label ? ' ' + label : ''), crit ? 'gold' : 'white');
@@ -137,6 +149,12 @@
     if (myStation() === 'center') {
       if (B.repairCd > 0) return;
       B.repairCd = 0.4;
+      if (B.fire > 0) {   /* the ashen captain's fire: leave the guns and douse it */
+        B.fire = 0; B.fireT = 0;
+        puff(116, 210, '#90e0ef', 12, 60); floatText(130, 196, 'DOUSED', 'teal');
+        try { Chiptune.sfx('splash'); } catch (e) { }
+        return;
+      }
       Crew.repair(B.v.id, 6);
       puff(116, 210, '#90e0ef', 5, 30);
       floatText(130, 196, '+6 HULL', 'green');
@@ -203,6 +221,18 @@
     if (!B.v.boss) return;
     if (B.stun > 0) { B.stun -= dt; return; }
     B.bossT += dt;
+    if (B.captain) {
+      if (B.capArmour > 0) B.capArmour = Math.max(0, B.capArmour - dt);
+      if (B.captain === 'shadow') {
+        if (B.capLit > 0) B.capLit = Math.max(0, B.capLit - dt);
+        else { B.litT += dt; if (B.litT > 3.5) { B.litT = 0; B.capLit = 2; floatText(BOSS_X - 24, LANES[0] - 4, 'MOONLIGHT!', 'teal'); } }
+      }
+      if (B.captain === 'ashen') {
+        B.fire = Math.min(100, B.fire + 4 * dt);
+        B.fireT += dt;
+        if (B.fireT > 2) { B.fireT = 0; if (B.fire > 1) { Crew.repair(B.v.id, -Math.max(1, Math.round(B.fire / 20))); B.hitFlash = 0.3; } }
+      }
+    }
     if (B.bossType === 'skelly_sloop') {
       if (B.bossPhase === 'idle' && B.bossT > 2.4) { B.bossPhase = 'fuse'; B.bossT = 0; B.fuse = 0; }
       else if (B.bossPhase === 'fuse') {
@@ -580,9 +610,15 @@
     Art.text(ctx, defenders + ' AT THE GUNS', 236, 20, { color: 'ink', align: 'right', shadow: null });
     /* boss health in a dark frame */
     Art.panel(ctx, 252, 4, 222, 34, 'dark');
-    Art.text(ctx, B.bossType === 'kraken' ? 'THE KRAKEN' : B.bossType === 'megalodon' ? 'THE MEGALODON' : 'SKELETON SLOOP', 260, 9, { color: 'teal', shadow: 'dark' });
+    Art.text(ctx, B.captain ? B.bossName : B.bossType === 'kraken' ? 'THE KRAKEN' : B.bossType === 'megalodon' ? 'THE MEGALODON' : 'SKELETON SLOOP', 260, 9, { color: 'teal', shadow: 'dark' });
     Art.text(ctx, Math.max(0, Math.ceil(boss.hp)) + '/' + boss.maxHp, 466, 9, { color: 'gold', align: 'right', shadow: 'dark' });
     Art.panel(ctx, 258, 20, 210, 12, 'dark');
+    if (B.fire > 0) {   /* ashen captain: the deck is burning */
+      ctx.fillStyle = '#2a1206'; ctx.fillRect(260, 34, 206, 5);
+      ctx.fillStyle = '#f08a1c'; ctx.fillRect(260, 34, Math.round(206 * Math.min(1, B.fire / 100)), 5);
+      ctx.fillStyle = '#ffd166'; ctx.fillRect(260, 34, Math.round(206 * Math.min(1, B.fire / 100)), 2);
+      Art.text(ctx, 'FIRE!', 466, 41, { color: 'gold', align: 'right', shadow: 'dark' });
+    }
     ctx.fillStyle = '#2b1a12';
     ctx.fillRect(260, 22, 206, 8);
     ctx.fillStyle = frac > 0.5 ? '#7bd88f' : frac > 0.22 ? '#f9c74f' : '#e85d04';
