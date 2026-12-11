@@ -450,3 +450,31 @@ Existing saves keep their buildings: the first `Restoration` read copies `Extras
 **Apply `supabase/restore_spend.sql` in the Supabase SQL editor.** Until it runs, an in-world purchase
 fails on the server (BAD_ACTION) and the building does not persist. `schema.sql` already has it for
 fresh installs.
+
+## 23. Ambient life, surface grain and weather (js/life.js)
+
+New module, hooked in four places: `Life.world` + `Life.actors` in `game.js drawWorld`, `Life.sky`
+after `drawAtmosphere`, `Life.deck` in `screens.js drawDeck`, `Life.room` in the tavern room.
+
+- **Ground grain:** one hashed decal per 22px cell — shells, pebbles, driftwood, tide wrack, crab
+  holes on sand; swaying grass tufts, wildflowers, canopy dapple, mossy flagstones on grass; moss and
+  cracks on stone and docks; frost glitter and rimed rock in the frost region; ash drift and glowing
+  grit in the roar region. Nothing is stored; the cost follows the camera view.
+- **Shore:** dithered wet-sand tide lines on sand that touches water, plus travelling water glints
+  that turn silver at night and amber at dusk.
+- **Wildlife:** gulls that hop, preen and flush upward when the captain is within 70px, crabs that
+  sidestep and bury themselves within 42px, butterflies by day, fireflies at night, pigs on grass,
+  a cat and dog at every tavern landmark.
+- **Wind and smoke:** pennants at taverns, beacons, arches and tents sway with `G.wind`; smoke and
+  embers drift at the wind's angle from beacons, forges and taverns.
+- **Sea life:** flying fish ahead of the bow and a dolphin arc in the wake while sailing.
+- **Sky:** drifting dithered fog banks, lightning flashes in storms, an indigo night veil with stars
+  and a warm dusk band. Veils are 2x2 baked checker patterns, so a full-screen grade is one fillRect.
+- **Deck:** two hanging lanterns with warm dithered light pools at night, rigging ropes that breathe
+  with the wind, a rope coil that shifts with the swell, two gulls on the wind.
+- **Interior:** dust motes in the hearth light and rising sparks in the tavern room.
+
+Measured 122 frames in 2014ms (60.6 FPS) in Chromium at the K-11 shore with all layers on.
+
+Not in this pass: grain inside the baked tile atlases (it is an overlay), icicle fringes under eaves,
+new NPC idle frames (the existing four-frame loop is unchanged), and hull pitch beyond the existing bob.

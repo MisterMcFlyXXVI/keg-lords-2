@@ -445,6 +445,7 @@
     });
 
     if (window.Extras) Extras.drawHorizon(ctx, g);
+    if (window.Life) Life.deck(ctx, g, v);
     /* voyage plaque, GBA parchment with ink type */
     Art.panel(ctx, 6, 6, 258, 40, 'parch');
     Art.text(ctx, isMate ? 'FIRST MATE OF ' + captain.name : 'YOUR SLOOP', 16, 12, { color: 'ink', shadow: null });

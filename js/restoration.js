@@ -708,6 +708,8 @@
     ctx.fillStyle = '#7a5028'; ctx.fillRect(214, 216, 52, 30);
     ctx.fillStyle = '#b27a3c'; ctx.fillRect(210, 210, 60, 6);
     ctx.fillStyle = '#e0a93a'; ctx.fillRect(222, 204, 6, 6); ctx.fillRect(244, 204, 6, 6);
+    /* dust in the hearth light, sparks off the fire */
+    if (window.Life) Life.room(ctx, t);
     /* the captain */
     var frames = (window.Art && Art.pirate) ? (Art.pirate[RM.dir] || Art.pirate.down) : null;
     ctx.fillStyle = 'rgba(10,20,27,.30)'; ctx.fillRect(Math.round(RM.x - 6), Math.round(RM.y - 2), 13, 3);

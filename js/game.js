@@ -1260,6 +1260,7 @@
     if (G.state === 'extra' && !Extras.overWorld()) { G.hotspots = Extras.draw(ctx, G); return; }
     drawWorld();
     drawAtmosphere();
+    if (window.Life) Life.sky(ctx, G);
     if (G.state === 'extra') {
       G.hotspots = Extras.draw(ctx, G);
     } else if (G.state === 'map') {
@@ -1301,10 +1302,13 @@
     var x1 = x0 + viewW, y1 = y0 + viewH;
 
     drawTiles(x0, y0, x1, y1);
+    /* surface grain and tide lines sit under the props, so a barrel never floats on bare sand */
+    if (window.Life) Life.world(ctx, x0, y0, x1, y1, G);
     drawWindStreaks(x0, y0, x1, y1);
     drawCurrents(x0, y0, x1, y1);
     if (window.Frost) Frost.drawFloes(ctx, x0, y0, x1, y1, G);
     drawEntitiesAndProps(x0, y0, x1, y1);
+    if (window.Life) Life.actors(ctx, x0, y0, x1, y1, G);
 
     /* particles */
     for (var i = 0; i < particles.length; i++) {
