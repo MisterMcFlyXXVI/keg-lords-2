@@ -479,6 +479,7 @@
   function actions() {
     var L = lm(); if (!L || !window.Game || Game.g.mode !== 'foot') return null;
     var P0 = spot(L), p = Game.g.player, best = null, bd = 1e9;
+    if (stage() >= 4 && Math.hypot(L.x - p.x, L.y - p.y) < 50) return { label: '[A] ENTER THE GRAND TAVERN', run: openRoom };
     function near(q, r) { var d = Math.hypot(q.x - p.x, q.y - p.y); return d < r ? d : -1; }
     SPOTS.forEach(function (s) {
       if (!visible(s)) return;
@@ -634,8 +635,173 @@
     card(ctx, hot, 170, 286, 140, 20, 'BACK', null, null, 'gold', function () { page = 'main'; });
   }
 
+  /* ================================================================ WALKABLE GRAND TAVERN */
+  var RM = { x: 240, y: 262, dir: 'up', frame: 0, t: 0, lastA: false };
+  var SOLID = [
+    { x: 78, y: 108, w: 176, h: 74 },     /* the bar */
+    { x: 300, y: 96, w: 120, h: 86 },     /* hearth */
+    { x: 428, y: 116, w: 44, h: 66 },     /* kraken case */
+    { x: 26, y: 96, w: 52, h: 86 },       /* museum doorway */
+    { x: 212, y: 214, w: 56, h: 34 }      /* long table */
+  ];
+  function solidAt(x, y) {
+    for (var i = 0; i < SOLID.length; i++) {
+      var s = SOLID[i];
+      if (x > s.x - 6 && x < s.x + s.w + 6 && y > s.y + 8 && y < s.y + s.h + 8) return true;
+    }
+    return false;
+  }
+  function openRoom() { if (window.Game && Game.g) { Game.g.state = 'tavernroom'; RM.x = 240; RM.y = 268; } }
+  function openMuseum() { page = 'museum'; if (window.Game && Game.g) Game.g.state = 'restore'; }
+  function roomInteract(what) {
+    if (what === 'bar') { toast('THE KEEPER POURS. YOU REST AND THE VOYAGE IS SAVED.', 'gold'); if (window.Game && Game.save) Game.save(); return; }
+    if (what === 'hearth') { toast('THE FIRE IS WARM AND THE JARS ARE FULL.', 'teal'); return; }
+    if (what === 'museum') { openMuseum(); return; }
+    if (what === 'jaw') { toast('A MEGALODON JAW. THE TEETH ARE STILL SHARP.', 'gold'); return; }
+    if (what === 'kraken') { toast('COILED TENTACLE AND BEAK IN BRASS AND GLASS.', 'gold'); return; }
+    if (what === 'shipwright' && shopOwned('ship')) { if (window.Town && Town.openStore) Town.openStore('ship'); return; }
+    if (what === 'tailor' && shopOwned('tailor')) { if (window.Town && Town.openStore) Town.openStore('cloth'); return; }
+  }
+  function roomStep(dt) {
+    var held = window.Game && Game.held ? Game.held() : { left: false, right: false, up: false, down: false, a: false };
+    var vx = (held.right ? 1 : 0) - (held.left ? 1 : 0), vy = (held.down ? 1 : 0) - (held.up ? 1 : 0);
+    if (vx || vy) {
+      RM.t += dt; RM.frame = Math.floor(RM.t * 7) % 4;
+      RM.dir = vy < 0 ? 'up' : vy > 0 ? 'down' : vx > 0 ? 'right' : 'left';
+      var nx = RM.x + vx * 84 * dt, ny = RM.y + vy * 84 * dt;
+      if (!solidAt(nx, RM.y) && nx > 56 && nx < 428) RM.x = nx;
+      if (!solidAt(RM.x, ny) && ny > 206 && ny < 292) RM.y = ny;
+    } else RM.frame = 0;
+  }
+  function drawRoom(ctx, g) {
+    var hot = [], t = g && g.time || 0;
+    roomStep(1 / 60);
+    ctx.fillStyle = '#0d0a08'; ctx.fillRect(0, 0, 480, 320);
+    /* back wall: timber panels and cross beams */
+    ctx.fillStyle = '#3a2416'; ctx.fillRect(20, 30, 440, 126);
+    for (var i = 0; i < 44; i++) {
+      ctx.fillStyle = i & 1 ? '#452c1b' : '#3a2416'; ctx.fillRect(20 + i * 10, 30, 10, 126);
+      ctx.fillStyle = '#241608'; ctx.fillRect(20 + i * 10, 30, 1, 126);
+    }
+    ctx.fillStyle = '#241608'; ctx.fillRect(20, 30, 440, 5); ctx.fillRect(20, 150, 440, 6);
+    ctx.fillStyle = '#5a3a22'; ctx.fillRect(20, 31, 440, 1); ctx.fillRect(20, 151, 440, 1);
+    /* skull sconces when the bone track is owned */
+    if (decorOwned('bones')) {
+      [46, 190, 400, 440].forEach(function (x) {
+        skull(ctx, x, 52, '#e8dfc0');
+        ctx.fillStyle = Math.floor(t * 6 + x) % 2 ? '#ffd36b' : '#f0a63a';
+        ctx.fillRect(x + 2, 48, 2, 4);
+        ctx.fillStyle = '#ffd36b'; ctx.fillRect(x + 6, 49, 1, 3);
+      });
+    }
+    /* crew banners */
+    if (stage() >= 4) {
+      [[120, '#c2351a'], [360, '#a8761a']].forEach(function (b) {
+        ctx.fillStyle = '#14100c'; ctx.fillRect(b[0] - 1, 36, 20, 26);
+        ctx.fillStyle = b[1]; ctx.fillRect(b[0], 37, 18, 22);
+        ctx.fillStyle = '#f4ecd8'; ctx.fillRect(b[0] + 6, 42, 6, 6);
+        for (var f = 0; f < 4; f++) { ctx.fillStyle = b[1]; ctx.fillRect(b[0] + f * 5, 59, 5 - (f & 1), 3); }
+      });
+    }
+    /* hearth with a live fire, and the jaw arch above it */
+    ctx.fillStyle = '#4a4a56'; ctx.fillRect(300, 96, 120, 86);
+    for (var s = 0; s < 6; s++) { ctx.fillStyle = '#5a5a66'; ctx.fillRect(302, 98 + s * 14, 116, 1); }
+    ctx.fillStyle = '#14100c'; ctx.fillRect(318, 118, 84, 64);
+    ctx.fillStyle = '#2a1206'; ctx.fillRect(320, 120, 80, 62);
+    var fl = Math.floor(t * 8) % 3;
+    ctx.fillStyle = '#3a1a08'; ctx.fillRect(328, 168, 66, 8);
+    ctx.fillStyle = '#c2351a'; ctx.fillRect(330, 156, 60, 14);
+    ctx.fillStyle = '#f08a1c'; ctx.fillRect(336, 146, 48, 14);
+    ctx.fillStyle = '#ffd166'; ctx.fillRect(344 + fl * 2, 136 + fl, 26, 14);
+    ctx.fillStyle = '#fff3b0'; ctx.fillRect(352, 142, 8, 8);
+    if (decorOwned('jaw')) {
+      ctx.fillStyle = '#e8dfc0';
+      for (var j = 0; j < 14; j++) ctx.fillRect(316 + j * 6, 104 + (j % 2) * 3, 3, 7);
+      ctx.fillStyle = '#cfc4a4'; ctx.fillRect(312, 100, 96, 4);
+    }
+    /* the bar */
+    ctx.fillStyle = '#2a1a0e'; ctx.fillRect(78, 108, 176, 74);
+    ctx.fillStyle = '#7a5028'; ctx.fillRect(80, 110, 172, 70);
+    for (var p = 0; p < 12; p++) { ctx.fillStyle = '#6a4224'; ctx.fillRect(80 + p * 14, 110, 1, 70); }
+    ctx.fillStyle = '#b27a3c'; ctx.fillRect(74, 100, 184, 10);
+    ctx.fillStyle = '#14100c'; ctx.fillRect(74, 108, 184, 2);
+    ctx.fillStyle = '#e0a93a'; for (var m = 0; m < 5; m++) ctx.fillRect(92 + m * 30, 94, 6, 6);
+    ctx.fillStyle = '#f4f7ff'; ctx.fillRect(92, 92, 6, 2); ctx.fillRect(122, 92, 6, 2);
+    /* keeper behind the bar */
+    ctx.fillStyle = '#14100c'; ctx.fillRect(150, 78, 22, 26);
+    ctx.fillStyle = '#a83a2a'; ctx.fillRect(152, 80, 18, 22);
+    ctx.fillStyle = '#e8c09a'; ctx.fillRect(155, 70, 12, 12);
+    ctx.fillStyle = '#4a2a1a'; ctx.fillRect(154, 68, 14, 4);
+    ctx.fillStyle = '#14100c'; ctx.fillRect(157, 74, 2, 2); ctx.fillRect(163, 74, 2, 2);
+    /* shelves of bottles behind him */
+    ctx.fillStyle = '#241608'; ctx.fillRect(140, 34, 44, 34);
+    [['#7a1f22'], ['#1d6f8b'], ['#a8761a']].forEach(function (c, i) {
+      for (var b = 0; b < 7; b++) { ctx.fillStyle = c[0]; ctx.fillRect(143 + b * 6, 40 + i * 10, 3, 6); }
+    });
+    /* gold piles at the bar foot, scaled by the hoard */
+
+    /* museum doorway */
+    ctx.fillStyle = '#14100c'; ctx.fillRect(26, 96, 52, 86);
+    ctx.fillStyle = decorOwned('museum') ? '#2a2a36' : '#1a1a22'; ctx.fillRect(28, 98, 48, 82);
+    if (decorOwned('museum')) {
+      ctx.fillStyle = '#ffd36b'; ctx.fillRect(34, 120, 36, 60);
+      ctx.fillStyle = '#e0a93a'; for (var q = 0; q < 6; q++) ctx.fillRect(34, 122 + q * 10, 36, 1);
+    }
+    /* floor */
+    ctx.fillStyle = '#5a3a22'; ctx.fillRect(20, 156, 440, 150);
+    for (var fy = 0; fy < 15; fy++) {
+      ctx.fillStyle = fy & 1 ? '#63412a' : '#55351f';
+      ctx.fillRect(20, 156 + fy * 10, 440, 9);
+      ctx.fillStyle = '#3a2416'; ctx.fillRect(20, 165 + fy * 10, 440, 1);
+    }
+    ctx.fillStyle = '#2a1a0e'; ctx.fillRect(20, 156, 4, 150); ctx.fillRect(456, 156, 4, 150);
+    /* long table with mugs */
+    ctx.fillStyle = '#14100c'; ctx.fillRect(212, 214, 56, 34);
+    ctx.fillStyle = '#7a5028'; ctx.fillRect(214, 216, 52, 30);
+    ctx.fillStyle = '#b27a3c'; ctx.fillRect(210, 210, 60, 6);
+    ctx.fillStyle = '#e0a93a'; ctx.fillRect(222, 204, 6, 6); ctx.fillRect(244, 204, 6, 6);
+    /* pedestals along the back if the museum is open */
+    if (decorOwned('museum')) {
+      for (var pd = 0; pd < 3; pd++) {
+        ctx.fillStyle = '#4a4a56'; ctx.fillRect(212 + pd * 20, 118, 12, 26);
+        ctx.fillStyle = '#7a7a88'; ctx.fillRect(212 + pd * 20, 118, 12, 2);
+        ctx.fillStyle = '#f9c74f'; ctx.fillRect(215 + pd * 20, 112, 6, 6);
+      }
+    }
+    /* the captain */
+    var frames = (window.Art && Art.pirate) ? (Art.pirate[RM.dir] || Art.pirate.down) : null;
+    ctx.fillStyle = 'rgba(10,20,27,.30)'; ctx.fillRect(Math.round(RM.x - 6), Math.round(RM.y - 2), 13, 3);
+    if (frames) ctx.drawImage(frames[RM.frame] || frames[0], Math.round(RM.x - 16), Math.round(RM.y - 39));
+    /* gold piles and the trophy case stand on the floor, so they draw last */
+    var gl = goldLevel();
+    if (gl >= 0) {
+      var gart = PROP['rest_gold' + gl];
+      ctx.fillStyle = 'rgba(10,20,27,.35)'; ctx.fillRect(96, 236, 46, 2);
+      ctx.drawImage(gart.c, 96 - gart.ax + 4, 238 - gart.ay);
+    }
+    if (decorOwned('kraken')) { var kk = PROP.rest_kraken; ctx.drawImage(kk.c, 408 - kk.ax, 274 - kk.ay); }
+    /* prompts */
+    function near(x, y, r) { return Math.hypot(x - RM.x, y - RM.y) < r; }
+    var prompt = null;
+    if (near(166, 196, 46)) prompt = { t: '[A] THE BAR', fn: function () { roomInteract('bar'); } };
+    else if (near(360, 196, 52)) prompt = { t: '[A] THE HEARTH', fn: function () { roomInteract('hearth'); } };
+    else if (near(52, 196, 44)) prompt = decorOwned('museum') ? { t: '[A] THE MUSEUM', fn: openMuseum } : { t: 'THE MUSEUM WING IS BARE', fn: null };
+    else if (near(240, 250, 44)) prompt = { t: '[A] SIT AT THE LONG TABLE', fn: function () { toast('THE CREW DRINKS TO THE NEXT VOYAGE.', 'teal'); } };
+    if (prompt) {
+      Art.panel(ctx, 140, 292, 200, 18, 'parch');
+      Art.text(ctx, prompt.t, 240, 297, { color: 'ink', align: 'center' });
+      if (prompt.fn) hot.push({ x: 0, y: 288, w: 480, h: 26, fn: prompt.fn });
+    }
+    /* leave */
+    Art.panel(ctx, 8, 4, 96, 16, 'dark');
+    Art.text(ctx, '[B] LEAVE', 56, 8, { color: 'teal', align: 'center', shadow: 'dark' });
+    hot.push({ x: 8, y: 4, w: 96, h: 16, fn: function () { Game.g.state = 'play'; } });
+    return hot;
+  }
+
   window.Restoration = {
-    drawScreen: drawScreen, openScreen: function () { if (window.Game && Game.g) { Game.g.state = 'restore'; } },
+    drawScreen: drawScreen, drawRoom: drawRoom, openRoom: openRoom, openMuseum: openMuseum,
+    openScreen: function () { if (window.Game && Game.g) { Game.g.state = 'restore'; } },
     STAGES: STAGES, SHOPS: SHOPS, DECOR: DECOR,
     S: S, stage: stage, shopOwned: shopOwned, decorOwned: decorOwned,
     buyStage: buyStage, buyShop: buyShop, buyDecor: buyDecor,

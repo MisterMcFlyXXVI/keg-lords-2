@@ -404,3 +404,12 @@ six decor tracks, all paid from the Crew Hoard and drawn on the island:
 - `drawScreen()` is the RESTORE page: face-on spire elevation plus stage / stall / decor cards and a
   museum gallery page. Reached from the tavern ledger `RESTORATION >` button (`G.state === 'restore'`).
 - Persistence: `Extras.S().restore = { stage, shops, decor }`.
+
+## 19. Walkable Grand Tavern interior
+
+`Restoration.openRoom()` sets `G.state = 'tavernroom'`; `drawRoom` draws one flat 480x320 room
+(timber wall, bar, keeper, stove fire, long table, museum doorway) and moves the captain with
+`Game.held()` at 84 px/s inside bounds, blocked by five furniture rects. `[A]` prompts at the bar
+(save), the hearth, the long table and the museum door (opens the gallery page). `[B] LEAVE`
+returns to the island. Entered from K-11 by `[A] ENTER THE GRAND TAVERN` once stage 4 is built.
+Gold piles and the Kraken case stand on the floor and are drawn after the floor so they are visible.
