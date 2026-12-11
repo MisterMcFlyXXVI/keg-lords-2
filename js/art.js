@@ -1943,13 +1943,16 @@
             g.fillStyle = '#1e1209'; g.fillRect(gx - 2, gs < 0 ? gy - 3 : gy, 5, 3);
             /* carriage on the deck behind the port */
             g.fillStyle = '#5c3a21'; g.fillRect(gx - 3, gs < 0 ? gy + 1 : gy - 3, 6, 2);
-            /* barrel, pointing out over the water: light metal over a dark underside */
-            var by = gs < 0 ? gy - 9 : gy, my = gs < 0 ? gy - 11 : gy + 9;
-            g.fillStyle = CN[1]; g.fillRect(gx - 1, by, 4, 9);
-            g.fillStyle = CN[0]; g.fillRect(gx - 1, gs < 0 ? gy - 3 : gy, 4, 3);
-            /* muzzle ring and bore */
-            g.fillStyle = CN[0]; g.fillRect(gx - 2, my, 6, 2);
-            g.fillStyle = '#14100c'; g.fillRect(gx - 1, gs < 0 ? my : my + 1, 4, 1);
+            /* barrel: dark body, bright muzzle ring and a water shadow, so it reads as a gun */
+            var BL = 12;
+            var by = gs < 0 ? gy - BL + 1 : gy + 1;
+            var my = gs < 0 ? gy - BL - 1 : gy + BL - 1;
+            g.fillStyle = CN[0]; g.fillRect(gx - 1, by, 3, BL);
+            g.fillStyle = CN[1]; g.fillRect(gx - 1, gs < 0 ? by : by + BL - 1, 3, 1);
+            g.fillStyle = CN[1]; g.fillRect(gx - 2, my, 5, 2);
+            g.fillStyle = '#14100c'; g.fillRect(gx - 1, my, 3, 1);
+            g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(gx - 1, gs < 0 ? my + 2 : my - 2, 4, 1);
+            g.fillStyle = CN[1]; g.fillRect(gx - 1, gs < 0 ? gy - 3 : gy + 2, 3, 1);
           }
         }
         /* capstan, hatch, barrels */
@@ -2036,10 +2039,10 @@
           g.strokeStyle = 'rgba(0,0,0,.30)'; g.lineWidth = 1.2;
           g.beginPath();
           g.moveTo(sx1 - 2, top + 6); g.lineTo(sx1 - 2, bot - 6); g.stroke();
-          /* brace ropes */
-          g.strokeStyle = '#d9cbb0'; g.lineWidth = 0.8;
-          g.beginPath(); g.moveTo(sx1, top + 2); g.lineTo(sx1 + 12, top + 10); g.stroke();
-          g.beginPath(); g.moveTo(sx1, bot - 2); g.lineTo(sx1 + 12, bot - 10); g.stroke();
+          /* brace ropes: short, dark and tied to the yard, so they never read as oars */
+          g.strokeStyle = 'rgba(58,40,24,.55)'; g.lineWidth = 1;
+          g.beginPath(); g.moveTo(sx1 - 1, top + 6); g.lineTo(mx - 9, top - 1); g.stroke();
+          g.beginPath(); g.moveTo(sx1 - 1, bot - 6); g.lineTo(mx - 9, bot + 1); g.stroke();
           /* yard, mast, caps */
           g.strokeStyle = '#4a2c17'; g.lineWidth = 2.6;
           g.beginPath(); g.moveTo(mx - 12, top - 8); g.lineTo(mx - 12, bot + 8); g.stroke();

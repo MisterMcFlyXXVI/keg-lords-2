@@ -620,3 +620,11 @@ is 3px and bright, particle counts up (fire 11, ink/ghost 9, frost/gold 10, barn
 pushed apart (fuse near-black + hot orange trim, ink violet + lilac trim, gold-leaf bright gold, barnacle
 olive, frost ice blue, storm slate blue), Kraken-Ink sail lifted from near-black to `#4a3068`, Spire Banner
 from `#e85d04` to `#c94a0a` so the sail is not a flat slab.
+
+## 35. Oar-looking bits on the sloop hull
+
+Two causes. (1) The pale brace ropes ran 12px out from the sail leech at 0.8px width, which read as thin oars
+sticking out of the hull. They are now short, dark and tied to the yard. (2) The cannon barrels used the bright
+finish colour as their whole body, so a brass gun was a pale bar. The barrel is now a dark 12px body with a
+1px highlight, a bright muzzle ring with a black bore, a trunnion band and a shadow on the water.
+Checked at 2x on a baked sloop and at 0.4 chart scale: no pale bars stick out of the hull.
