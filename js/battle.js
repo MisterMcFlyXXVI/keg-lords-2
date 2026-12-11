@@ -637,6 +637,13 @@
     ctx.fillStyle = hf > 0.5 ? '#48cae4' : hf > 0.25 ? '#f9c74f' : '#e85d04';
     ctx.fillRect(12, 57, Math.round(144 * hf), 8);
 
+    /* crow's nest kegs: a live [K] action while the fight runs */
+    if (window.Arc && Arc.kegs() > 0) {
+      Art.panel(ctx, 172, 42, 96, 20, 'parch');
+      Art.text(ctx, '[K] FIRE KEG', 180, 47, { color: 'red', shadow: null });
+      Art.text(ctx, Arc.kegs() + ' IN THE NEST', 260, 47, { color: 'brown', align: 'right', shadow: null });
+    }
+
     /* brace meter */
     Art.panel(ctx, 168, 40, 90, 30, 'dark');
     Art.text(ctx, 'BRACE [B]', 174, 45, { color: B.braceCd > 0 ? 'grey' : 'white', shadow: 'dark' });
@@ -809,7 +816,23 @@
     return false;
   }
 
+  /* [K] FIRE KEG: one crow's nest keg, 250 AoE on the boss */
+  function kegBlast() {
+    if (!B.open || !B.v) return false;
+    if (!window.Arc || Arc.kegs() <= 0) return false;
+    var boss = B.v.boss;
+    if (!boss || boss.hp <= 0) return false;
+    Arc.takeKeg();
+    boss.hp = Math.max(0, boss.hp - 250);
+    B.hitFlash = 0.5; B.shake = 10;
+    if (window.Game && Game.g) Game.g.shake = 10;
+    try { Chiptune.sfx('boom'); } catch (e) { }
+    if (window.Game && Game.toast) Game.toast('KEG DETONATED: 250 DAMAGE', 'gold');
+    return true;
+  }
+
   window.Battle = {
+    kegBlast: kegBlast,
     open: open, close: close, isOpen: isOpen, syncResolved: syncResolved,
     update: update, draw: draw,
     pressA: pressA, pressB: pressB, pressBUp: pressBUp,

@@ -47,7 +47,7 @@
     var g = G_(); if (!g || !window.World) return;
     S.sloopBought = store('sloop');
     S.kegs = 0; S.hold = []; S.timer = 0; S.warn = 0; S.burned = 0;
-    var is = islandNamed(/GILDED SANDS/i) || islandNamed(/SANDS/i);
+    var is = islandNamed(/GOLDEN SANDS/i) || islandNamed(/GILDED SANDS/i) || islandNamed(/SANDS/i);
     if (is) {
       var lm = landmarkOn(is);
       if (lm && window.World && World.findWalkable) {
@@ -231,7 +231,10 @@
     if (g.state === 'arcscroll' && (code === 'KeyZ' || code === 'Space' || code === 'KeyX' || code === 'Escape')) { close(); return true; }
     if (g.state !== 'play') return false;
     if ((code === 'KeyZ' || code === 'Space') && prompt()) { prompt().fn(); return true; }
-    if (code === 'KeyK') { if (kegUp()) return true; }
+    if (code === 'KeyK') {
+      if (window.Battle && Battle.isOpen && Battle.isOpen() && Battle.kegBlast && Battle.kegBlast()) return true;
+      if (kegUp()) return true;
+    }
     return false;
   }
 
@@ -263,6 +266,7 @@
     return true;
   }
   function kegs() { return S.kegs; }
+  function takeKeg() { if (S.kegs <= 0) return false; S.kegs--; return true; }
   function hold() { return S.hold; }
   function buySloop() {
     var g = G_(); if (!g) return false;
@@ -319,7 +323,7 @@
     window.Arc = {
       begin: realBegin, tick: tick, drawWorld: drawWorld, drawScroll: drawScroll, prompt: prompt,
       close: close, sailName: sailName, kegUp: kegUp, kegs: kegs, hold: hold, buySloop: buySloop,
-      sloopBought: sloopBought, deck: deck, catchFish: catchFish, fortNear: fortNear,
+      sloopBought: sloopBought, deck: deck, catchFish: catchFish, fortNear: fortNear, takeKeg: takeKeg,
       state: function () { return S; }
     };
   }

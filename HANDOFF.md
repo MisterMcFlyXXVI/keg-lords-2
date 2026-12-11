@@ -495,3 +495,16 @@ new NPC idle frames (the existing four-frame loop is unchanged), and hull pitch 
 
 Not built: the scripted maiden-voyage encounter, keg detonation damage inside `Battle`, the sea-chart
 fish icon, a granted starter X map, and per-keeper one-line tips. Tuned under `Arc.state()`.
+
+## 25. Golden Sands rename and combat kegs
+
+- D-10 is `GOLDEN SANDS OUTPOST` (id stays `merrick`). `Arc.begin` matches /GOLDEN SANDS/ first.
+- The rest of the chart already carries classic names (Sanctuary, Galleon's Grave, Dagger Tooth, Morrow's Peak,
+  the eight seaposts, the forts and the named islands). Plunder Outpost and Ancient Spire Outpost are
+  not on this chart yet; adding them produced duplicate chart entries, so they were removed.
+- `Battle.kegBlast()` + `[K] FIRE KEG`: one nest keg, 250 damage, shake, boom, toast. Measured
+  900 -> 650 HP and 2 -> 1 keg. Arc routes [K] to the battle while one is open.
+
+Still missing: the scripted maiden-voyage skiff, keeper one-line tips, the starter X map grant, and
+the sea chart bobber icon. Deck view with kegs could not be captured (state is `deck` but the world
+frame renders), so the nest kegs and stern rod remain visually unverified.

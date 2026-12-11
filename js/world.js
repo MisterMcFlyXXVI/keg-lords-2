@@ -595,7 +595,7 @@
   /* id, name, kind, column, row, region — real in-game squares */
   var ISLANDS = [
     ['sanctuary', 'SANCTUARY OUTPOST', 'outpost', 'F', 7, 'shore'],
-    ['merrick', 'GILDED SANDS', 'outpost', 'D', 10, 'shore'],
+    ['merrick', 'GOLDEN SANDS OUTPOST', 'outpost', 'D', 10, 'shore'],
     ['galleon', "GALLEON'S GRAVE OUTPOST", 'outpost', 'R', 8, 'wilds'],
     ['dagger', 'DAGGER TOOTH OUTPOST', 'outpost', 'M', 8, 'wilds'],
     ['morrow', "MORROW'S PEAK OUTPOST", 'outpost', 'V', 17, 'roar'],
