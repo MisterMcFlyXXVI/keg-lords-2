@@ -234,6 +234,112 @@
     function q(v) { v = Math.max(0, Math.min(255, Math.round(v))); return ('0' + v.toString(16)).slice(-2); }
     return '#' + q(A[0] + (B[0] - A[0]) * t) + q(A[1] + (B[1] - A[1]) * t) + q(A[2] + (B[2] - A[2]) * t);
   }
+  /* ============ 32-BIT LIMESTONE: FOUR DIRECTIONAL PLANES, NO ALL-OVER MOSAIC ============
+     Sun sits high and to the upper left. 1 = sunlit cream, 2 = warm mid, 3 = cool slate,
+     4 = deep slate. Every plane is a broad slab, never a per-pixel Voronoi cell. */
+  var LS = ['#7d8792', '#a3acb5', '#dfd5b8', '#f4edd4'], LS_EDGE = '#2b303a';
+  var MS = ['#183320', '#2d5a36', '#4b8b48', '#7bc462'];
+  function hsh(n) {
+    n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d);
+    n = Math.imul(n ^ (n >>> 12), 0x297a2d39);
+    n ^= n >>> 15;
+    return (n >>> 0) / 4294967296;
+  }
+  /* broad bedding slabs + cross joints: two low-frequency planes instead of crackle cells */
+  function slabRock(g, W, H, inside, shade, seed) {
+    var n = W * H, tone = new Int8Array(n), dist = new Float32Array(n), minX = new Int32Array(H).fill(W), maxX = new Int32Array(H).fill(-1), x, y, p, INF = 1e6;
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+      p = y * W + x;
+      if (!inside(x, y)) { dist[p] = 0; tone[p] = -1; continue; }
+      dist[p] = INF;
+      if (x < minX[y]) minX[y] = x;
+      if (x > maxX[y]) maxX[y] = x;
+    }
+    /* chamfer distance to the silhouette: the mass reads as a rounded volume, not a flat plate */
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+      p = y * W + x; if (tone[p] < 0) continue;
+      var d = dist[p];
+      if (x > 0) d = Math.min(d, dist[p - 1] + 1);
+      if (y > 0) d = Math.min(d, dist[p - W] + 1);
+      if (x > 0 && y > 0) d = Math.min(d, dist[p - W - 1] + 1.414);
+      if (x + 1 < W && y > 0) d = Math.min(d, dist[p - W + 1] + 1.414);
+      dist[p] = d;
+    }
+    for (y = H - 1; y >= 0; y--) for (x = W - 1; x >= 0; x--) {
+      p = y * W + x; if (tone[p] < 0) continue;
+      d = dist[p];
+      if (x + 1 < W) d = Math.min(d, dist[p + 1] + 1);
+      if (y + 1 < H) d = Math.min(d, dist[p + W] + 1);
+      if (x + 1 < W && y + 1 < H) d = Math.min(d, dist[p + W + 1] + 1.414);
+      if (x > 0 && y + 1 < H) d = Math.min(d, dist[p + W - 1] + 1.414);
+      dist[p] = d;
+    }
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+      p = y * W + x;
+      if (tone[p] < 0) continue;
+      var v = (x - minX[y]) / Math.max(1, maxX[y] - minX[y]);
+      /* surface slope: the left and upper flanks face the sun, the right and lower flanks
+         turn to slate. Broad 54/72px beds add angular facet breaks, never per-pixel cells. */
+      var gx = (x + 1 < W ? dist[p + 1] : dist[p]) - (x > 0 ? dist[p - 1] : dist[p]);
+      var gy = (y + 1 < H ? dist[p + W] : dist[p]) - (y > 0 ? dist[p - W] : dist[p]);
+      var lum = 0.70 + gx * 0.15 + gy * 0.11 + (0.5 - v) * 0.10 + (shade(x + 0.5, y + 0.5) - 0.7) * 0.42;
+      var fa = Math.floor((x - y * 0.55) / 54), fb = Math.floor((x * 0.35 + y * 0.94) / 72);
+      lum += (hsh(fa * 73 + fb * 191 + seed) - 0.5) * 0.13;
+      /* 0 = deep slate, 1 = cool slate, 2 = warm cream, 3 = sunlit cream */
+      tone[p] = lum < 0.44 ? 0 : lum < 0.60 ? 1 : lum < 0.765 ? 2 : 3;
+    }
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+      p = y * W + x;
+      var t = tone[p];
+      if (t < 0) continue;
+      var l = x > 0 ? tone[p - 1] : -1, u = y > 0 ? tone[p - W] : -1;
+      var drop = Math.min(l >= 0 ? t - l : 0, u >= 0 ? t - u : 0);       /* into shadow */
+      var rise = Math.min(l >= 0 ? l - t : 0, u >= 0 ? u - t : 0);       /* into light */
+      var c = LS[t];
+      if (!inside(x - 1, y) || !inside(x, y - 1)) c = LS[3];             /* sunlit upper-left rim */
+      else if (!inside(x + 1, y) || !inside(x, y + 1)) c = LS[0];         /* shaded lower-right rim */
+      else if (drop >= 2) c = LS_EDGE;                                    /* crisp 1px ridge */
+      else if (rise >= 2) c = LS[3];                                      /* lit lip on the other side */
+      else if (rise >= 1 && ((x + y) & 1)) c = LS[Math.min(3, t + 1)];     /* 1px dither at a soft step */
+      PX(g, c, x, y);
+    }
+  }
+  /* 1-2px cast shadow on the water/ground south and east of a rock silhouette */
+  function rockShadow(c, inside, len) {
+    var g = gc(c), W = c.width, H = c.height;
+    len = len || 2;
+    for (var y = 1; y < H; y++) for (var x = 0; x < W - 1; x++) {
+      if (inside(x, y)) continue;
+      var hit = false;
+      for (var d = 1; d <= len && !hit; d++) if (inside(x, y - d) || inside(x + d, y)) hit = true;
+      if (!hit) continue;
+      if (len > 1 && ((x + y) & 1)) continue;                            /* 50% checker, 4-tone flat */
+      g.fillStyle = 'rgba(18,34,44,.5)';
+      g.fillRect(x, y, 1, 1);
+    }
+  }
+  /* lush moss cluster: 4 tones, 1px dark outline, sits flush on a ledge */
+  function mossPatch(g, inside, cx, cy, w, h, seed) {
+    var r = (seed || 7) >>> 0;
+    function rnd() { r = (Math.imul(r, 1664525) + 1013904223) >>> 0; return r / 4294967296; }
+    var map = {}, x0 = Math.round(cx - w / 2), y0 = Math.round(cy - h / 2);
+    var n = Math.max(5, Math.round(w * h / 20));
+    for (var i = 0; i < n; i++) {
+      var bx = x0 + Math.round(rnd() * w), by = y0 + Math.round(rnd() * h);
+      var rx = 2 + Math.round(rnd() * 3), ry = 1 + Math.round(rnd() * 2);
+      for (var yy = -ry; yy <= ry; yy++) for (var xx = -rx; xx <= rx; xx++) {
+        if ((xx * xx) / (rx * rx) + (yy * yy) / (ry * ry) > 1) continue;
+        var px = bx + xx, py = by + yy;
+        if (!inside(px, py)) continue;
+        map[px + ',' + py] = yy < -ry * 0.35 ? MS[3] : yy > ry * 0.35 ? MS[1] : (((px + py) & 1) ? MS[2] : MS[1]);
+      }
+    }
+    Object.keys(map).forEach(function (k) {
+      var q = k.split(','), px = +q[0], py = +q[1];
+      var edge = !map[(px - 1) + ',' + py] || !map[(px + 1) + ',' + py] || !map[px + ',' + (py - 1)] || !map[px + ',' + (py + 1)];
+      PX(g, edge ? MS[0] : map[k], px, py);
+    });
+  }
   /* 1px dark outline around a baked sprite; interior holes are outlined too */
   function outlineSprite(c, col) {
     var w = c.width, h = c.height, g = gc(c), id = g.getImageData(0, 0, w, h), d = id.data, add = [];
@@ -348,31 +454,39 @@
       if (v) { R(c, P.path3, 3, 7, 6, 2); R(c, P.path2, 3, 9, 6, 1); }
     });
   }
+  /* directional slab rock: sunlit cream top-left planes, cool slate right planes, one crisp ridge.
+     No all-over mosaic: the tonal steps come from the plane edges, never from per-pixel crackle. */
   function rockTile(c, v, rim) {
-    var r = rnd(310 + v * 131);
     R(c, P.rock, 0, 0, 16, 16);
-    for (var i = 0; i < 9; i++) {
-      var bx = Math.floor(r() * 12), by = Math.floor(r() * 12);
-      var bw = 2 + Math.floor(r() * 4), bh = 1 + Math.floor(r() * 3);
-      R(c, i % 3 === 0 ? P.rockHi : P.rockLow, bx, by, bw, bh);
-    }
-    for (var k = 0; k < 3; k++) {
-      var x = Math.floor(r() * 13), y = Math.floor(r() * 10);
-      var len = 3 + Math.floor(r() * 4);
-      for (var s = 0; s < len; s++) {
-        PX(c, P.rockCrack, (x + (r() > 0.6 ? 1 : 0)) % 16, (y + s) % 16);
-        if (r() > 0.65) PX(c, P.rockCrackHi, (x + 2) % 16, (y + s) % 16);
-      }
-    }
-    for (var h = 0; h < 6; h++) PX(c, P.rockHi, Math.floor(r() * 16), Math.floor(r() * 14));
-    R(c, 'rgba(10,20,27,.26)', 0, 14, 16, 2);
+    R(c, P.rockHi, 0, 0, 16, 5);
+    R(c, P.rock, 0, 5, 10, 6);
+    R(c, P.rockLow, 10, 3, 6, 13);
+    R(c, P.rockCrack, 9, 1, 1, 13);                                   /* one crisp ridge, not a grid */
+    R(c, P.rockCrackHi, 10, 1, 1, 3);
+    R(c, P.rockHi, 0, 0, 16, 1);
+    R(c, 'rgba(10,20,27,.30)', 0, 14, 16, 2);
+    dith(c, 0, 5, 10, 2, P.rockHi, 2, v);
+    dith(c, 10, 10, 6, 5, P.rockCrack, 2, v);
     if (rim) {
-      R(c, P.rockMoss, 0, 0, 16, 3);
-      dith(c, 0, 0, 16, 3, P.rockMoss2, 2, v);
+      R(c, P.rockMoss, 0, 0, 16, 2);
+      dith(c, 0, 0, 16, 2, P.rockMoss2, 2, v);
       PX(c, P.grass3, 4 + v * 3, 1);
-      R(c, 'rgba(10,20,27,.35)', 0, 3, 16, 2);
+      R(c, 'rgba(10,20,27,.35)', 0, 3, 16, 1);
     }
     if (v % 2 === 0) { R(c, P.rockMoss, 11 + (v % 3), rim ? 4 : 1, 3, 2); PX(c, P.rockMoss2, 12, rim ? 4 : 1); }
+  }
+  /* cream/slate limestone plateau tile: sunlit top plane, warm mid, cool shadow foot */
+  /* one warm plane per tile: the directional light/shadow faces are painted per cliff mass at
+     draw time (south and east rims only), so the plateau never shows a per-tile band grid. */
+  function mkLimestone(v) {
+    return mk(function (c) {
+      R(c, LS[2], 0, 0, 16, 16);
+      dith(c, 0, 0, 16, 16, LS[3], 4, v);
+      var r = rnd(610 + v * 53);
+      for (var i = 0; i < 5; i++) PX(c, (i & 1) ? '#d6ccb0' : '#eae2c8', Math.floor(r() * 16), Math.floor(r() * 16));
+      if (v === 1) PX(c, MS[3], 4, 8);
+      if (v === 2) { R(c, MS[1], 11, 11, 2, 1); PX(c, MS[2], 12, 11); }
+    });
   }
   function mkCliff(v) { return mk(function (c) { rockTile(c, v, true); }); }
   function mkCliffBody(v) { return mk(function (c) { rockTile(c, v, false); }); }
@@ -384,34 +498,35 @@
       R(c, P.rockHi, 0, 0, 16, 1);
     });
   }
+  /* individual deck planks: 1px dark umber seams, alternating grain, butt joints, nails */
   function mkDock(v) {
     return mk(function (c) {
-      /* broad deck planks, dark seams, no repeating side rails */
-      R(c, '#8a5a30', 0, 0, 16, 16);
-      var r = rnd(140 + v * 37);
-      for (var y = 0; y < 16; y += 5) {
-        R(c, (y / 5) % 2 ? '#a9743f' : '#9a6738', 0, y, 16, 4);
-        R(c, '#7a4a26', 0, y + 4, 16, 1);
-        R(c, '#c8935a', 0, y, 16, 1);
-        /* butt joints and nails */
-        var jx = Math.floor(r() * 12) + 2;
-        R(c, '#5c3a21', jx, y, 1, 4);
-        PX(c, '#3d2412', jx - 2, y + 2);
-        PX(c, '#3d2412', jx + 2, y + 2);
-        if (r() > 0.6) R(c, '#8a5a30', 1 + Math.floor(r() * 10), y + 2, 3, 1);
+      var r = rnd(140 + v * 37), tones = ['#8a5a30', '#9a6738', '#a9743f'];
+      R(c, '#24150c', 0, 0, 16, 16);
+      for (var y = 1, n = 0; y < 16; y += 5, n++) {
+        R(c, tones[(n + v) % 3], 0, y, 16, 4);
+        R(c, '#c8935a', 0, y, 16, 1);                       /* sunlit plank edge */
+        R(c, '#7a4a26', 0, y + 1, 16, 1);                   /* grain shadow under the lip */
+        R(c, '#24150c', 0, y + 4, 16, 1);                   /* 1px umber seam */
+        var jx = 2 + Math.floor(r() * 12);
+        R(c, '#5c3a21', jx, y, 1, 4);                       /* butt joint */
+        PX(c, '#24150c', jx - 2, y + 2); PX(c, '#24150c', jx + 2, y + 2);
+        if (r() > 0.55) R(c, '#7a4a26', 1 + Math.floor(r() * 9), y + 2, 4, 1);
       }
-      dith(c, 0, 0, 16, 16, '#7a4a26', 2);
-      R(c, '#5c3a21', 0, 15, 16, 1);
+      R(c, '#24150c', 0, 15, 16, 1);
       if (v === 1) { PX(c, '#c9a227', 4, 8); PX(c, '#c9a227', 4, 9); }
     });
   }
   function mkBridge() {
     return mk(function (c) {
-      R(c, P.wood2, 0, 0, 16, 16);
-      R(c, P.wood3, 2, 0, 12, 16);
-      for (var y = 0; y < 16; y += 4) { R(c, P.wood, 2, y, 12, 3); R(c, P.wood2, 2, y + 3, 12, 1); }
-      R(c, P.gold3, 0, 0, 1, 16); R(c, P.gold3, 15, 0, 1, 16);
-      R(c, P.wood2, 0, 0, 1, 16); R(c, P.wood2, 15, 0, 1, 16);
+      R(c, '#24150c', 0, 0, 16, 16);
+      for (var y = 1, n = 0; y < 16; y += 4, n++) {
+        R(c, n % 2 ? '#8a5a30' : '#9a6738', 2, y, 12, 3);
+        R(c, '#c8935a', 2, y, 12, 1);
+        R(c, '#24150c', 2, y + 3, 12, 1);
+      }
+      R(c, P.gold3, 0, 0, 1, 16); R(c, P.gold3, 15, 0, 1, 16);   /* brass rail */
+      R(c, '#24150c', 1, 0, 1, 16); R(c, '#24150c', 14, 0, 1, 16);
     });
   }
   function mkStone(v) {
@@ -2725,6 +2840,7 @@
   window.Art = {
     P: P, EMB: {}, FIG: {}, LANTERN_COL: LANTERN_COL, LIVERIES: LIVERIES, SHIPPARTS: SHIPPARTS, PROP: PROP, TILES: T, FOAM: FOAM, FRINGE: FRINGE, SHORE: SHORE, WATER_EDGE: WATER_EDGE, pirate: pirate,
     npc: npcArt, sloop: SLOOP, icons: icons, font: FONTS,
+    LS: LS, LS_EDGE: LS_EDGE, MS: MS, slabRock: slabRock, rockShadow: rockShadow, mossPatch: mossPatch,
     bakePirateVariant: bakePirateVariant, pirateFor: pirateFor, LANTERN_COL: LANTERN_COL,
     init: function () {
       T.deep = []; T.shallow = [];
@@ -2747,6 +2863,7 @@
       T.dock = [mkDock(0), mkDock(1)];
       T.bridge = [mkBridge()];
       T.stone = [mkStone(0), mkStone(1)];
+      T.limestone = [mkLimestone(0), mkLimestone(1), mkLimestone(2)];
       T.cave = [mkCave(0), mkCave(1)];
       T.ramp = [mkRamp()];
       T.rock = [mkRockTile()];
@@ -2754,7 +2871,7 @@
       T.lava = [mkLava(0), mkLava(1), mkLava(2)];
       /* four biome tilesets, plus their foam, shore lip and grass fringe */
       REGIONS.forEach(function (rg) {
-        var set = { dock: T.dock, bridge: T.bridge, ramp: T.ramp, lava: T.lava, rock: T.rock, sandbar: T.sandbar };
+        var           set = { dock: T.dock, bridge: T.bridge, ramp: T.ramp, lava: T.lava, rock: T.rock, sandbar: T.sandbar, limestone: T.limestone };
         FOAM_R[rg] = []; SHORE_R[rg] = []; FRINGE_R[rg] = [];
         withPal(PALS[rg], function () {
           set.sand = [mkSand(0), mkSand(1), mkSand(2)];
@@ -2765,6 +2882,7 @@
           set.cliffBody = [mkCliffBody(0), mkCliffBody(1), mkCliffBody(2), mkCliffBody(3)];
           set.cliffFace = [mkCliffFace(0), mkCliffFace(1), mkCliffFace(2), mkCliffFace(3)];
           set.stone = [mkStone(0), mkStone(1)];
+          set.limestone = [mkLimestone(0), mkLimestone(1), mkLimestone(2)];
           set.cave = [mkCave(0), mkCave(1)];
           set.sandbar = [mkHiShallow()];
           buildFoam(FOAM_R[rg]);

@@ -60,6 +60,9 @@
     }
   }
   function windowLit(g, x, y, w, h, tint) {
+    /* warm amber bloom: a 1px rim plus a 50% dither ring, so the glass reads lit by day and night */
+    R(g, '#7a4a10', x - 2, y - 2, w + 4, h + 4);
+    dith(g, '#a8761a', x - 2, y - 2, w + 4, h + 4, 0);
     R(g, '#14100c', x - 1, y - 1, w + 2, h + 2); R(g, tint || GLOW, x, y, w, h); dith(g, '#fff0b0', x, y, w, h, 1);
     R(g, WD[1], x + (w >> 1), y, 1, h); R(g, WD[1], x, y + (h >> 1), w, 1);
     R(g, WD[3], x - 1, y + h + 1, w + 2, 1);
@@ -299,7 +302,7 @@
         if (u > 0.7 && ((x + y) & 1)) c = k[Math.max(0, k.indexOf(c) - 1)];
         P(g, c, x, y);
       }
-      P(g, k[0], cx - half, y); P(g, k[0], cx + half, y);
+      P(g, k[3], cx - half, y); P(g, k[0], cx + half, y);
     }
     R(g, k[0], cx - halfTop - 2, yTop - 1, halfTop * 2 + 5, 3); R(g, k[3], cx - halfTop, yTop - 1, halfTop * 2 + 1, 1);   /* gunwale */
   }
@@ -481,46 +484,20 @@
   /* ================================================================ K-11 — TRACED LIMESTONE ROCKS
      Each rock is traced from the K-11 painting (window.K11TRACE, in picture pixels; one sprite pixel = SP picture
      pixels). Faceted planes in four cream tones, hard crevices, moss on the ledges and a surf line at the waterline. */
-  var LS4 = ['#6f6a58', '#a39c84', '#d8d1b5', '#f7f2de'];
   function inPoly(pts, x, y) { var c = false; for (var i = 0, j = pts.length - 1; i < pts.length; j = i++) { var xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1]; if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) c = !c; } return c; }
+  /* broad directional light/shadow planes on cream limestone: no Voronoi cells, no crackle fill */
   function facetRock(g, W, H, inside, seed, cell, shade) {
-    var r = seed >>> 0; function rnd() { r = (r * 1664525 + 1013904223) >>> 0; return r / 4294967296; }
-    var gw = Math.ceil(W / cell) + 1, gh = Math.ceil(H / cell) + 1, n = gw * gh, sx = new Float32Array(n), sy = new Float32Array(n), sl = new Float32Array(n);
-    for (var j = 0; j < gh; j++) for (var i = 0; i < gw; i++) { var k = j * gw + i; sx[k] = (i + rnd()) * cell; sy[k] = (j + rnd()) * cell; }
-    for (k = 0; k < n; k++) sl[k] = shade(sx[k], sy[k]) + (rnd() - 0.5) * 0.5;
-    var id = new Int32Array(W * H).fill(-1), tone = new Int8Array(W * H).fill(-1);
-    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
-      if (!inside(x, y)) continue;
-      var ci = Math.floor(x / cell), cj = Math.floor(y / cell), best = 0, bd = 1e12;
-      for (var dj = -1; dj <= 1; dj++) for (var di = -1; di <= 1; di++) {
-        var ii = ci + di, jj = cj + dj; if (ii < 0 || jj < 0 || ii >= gw || jj >= gh) continue;
-        var q = jj * gw + ii, dx = (x - sx[q]) * 1.5, dy = (y - sy[q]) * 0.62, dd = dx * dx + dy * dy;
-        if (dd < bd) { bd = dd; best = q; }
-      }
-      id[y * W + x] = best; tone[y * W + x] = Math.max(0, Math.min(3, Math.floor(sl[best] * 4)));
-    }
-    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
-      var p = y * W + x; if (id[p] < 0) continue;
-      var t = tone[p], rn = x + 1 < W ? p + 1 : -1, dn = y + 1 < H ? p + W : -1, ln = x > 0 ? p - 1 : -1, un = y > 0 ? p - W : -1;
-      function edge(nq) { return nq >= 0 && id[nq] >= 0 && id[nq] !== id[p] && (tone[nq] !== tone[p] || ((id[p] * 7 + id[nq] * 13) % 3) === 0); }
-      var crack = edge(rn) || edge(dn);
-      var bevel = (ln >= 0 && id[ln] >= 0 && id[ln] !== id[p]) || (un >= 0 && id[un] >= 0 && id[un] !== id[p]);
-      if (crack) t = Math.max(0, t - (t === 3 ? 2 : 1));                 /* crisp crevice on the shadow side of every plane */
-      else if (bevel) t = Math.min(3, t + 1);                            /* lit bevel on the upper-left lip */
-      if (t === 2 && ((x + y) & 1) && (id[p] % 5 === 0)) t = 1;
-      P(g, LS4[t], x, y);
-    }
+    Art.slabRock(g, W, H, inside, shade, seed);
   }
   function mossTufts(g, W, H, inside, seed, n) {
-    var r = seed; function rnd() { r = (r * 1664525 + 1013904223) >>> 0; return r / 4294967296; }
-    for (var i = 0; i < n; i++) { var x = Math.floor(rnd() * W), y = Math.floor(rnd() * H * 0.95); if (inside(x, y) && inside(x, y - 3) && inside(x + 4, y)) { R(g, GR[1], x, y - 1, 4, 2); R(g, GR[2], x + 1, y - 2, 2, 1); P(g, GR[3], x + 1, y - 2); } }
-  }
-  function mossPatch(g, inside, cx, cy, w, h) {
-    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
-      var dx = (x - w / 2) / (w / 2), dy = (y - h / 2) / (h / 2); if (dx * dx + dy * dy > 1) continue;
-      var px = Math.round(cx - w / 2 + x), py = Math.round(cy - h / 2 + y); if (!inside(px, py)) continue;
-      P(g, dy < -0.3 ? GR[3] : ((px + py) & 1) ? GR[2] : GR[1], px, py);
+    var r = seed >>> 0; function rnd() { r = (r * 1664525 + 1013904223) >>> 0; return r / 4294967296; }
+    for (var i = 0; i < n; i++) {
+      var x = Math.floor(rnd() * W), y = Math.floor(rnd() * H * 0.95);
+      if (inside(x, y) && inside(x, y - 2) && inside(x + 4, y)) Art.mossPatch(g, inside, x + 2, y - 1, 7, 4, seed + i * 7);
     }
+  }
+  function mossPatch(g, inside, cx, cy, w, h, seed) {
+    Art.mossPatch(g, inside, cx, cy, w, h, seed || 31);
   }
   function stairBand(g, a, b, w) {                     /* timber stair painted on the rock face */
     var dx = b[0] - a[0], dy = b[1] - a[1], n = Math.max(1, Math.round(Math.hypot(dx, dy) * 2)), ux = dx / n, uy = dy / n, l = Math.hypot(ux, uy) || 1, px = -uy / l, py = ux / l;
@@ -531,8 +508,10 @@
   }
   function foamLine(c, inside, ok) {                    /* light surf where the rock meets the water */
     var g = c.getContext('2d'), W = c.width, H = c.height;
-    for (var y = 1; y < H; y++) for (var x = 0; x < W; x++) {
-      if (inside(x, y) || !inside(x, y - 1) || !ok(x, y)) continue;
+    for (var y = Math.round(H * 0.52); y < H - 1; y++) for (var x = 0; x < W; x++) {
+      if (inside(x, y) || !inside(x, y + 1) || !ok(x, y)) continue;
+      if (!inside(x - 1, y + 1) || !inside(x + 1, y + 1)) continue;   /* flat seaward rim only */
+      if ((x + y) & 3) continue;                          /* broken surf, not a sticker outline */
       R(g, '#e8fbff', x, y, 1, 1);
       if (y + 1 < H && !inside(x, y + 1) && (x & 1)) R(g, '#a9e4f2', x, y + 1, 1, 1);
     }
@@ -550,11 +529,12 @@
     reg(name, W, H, Math.round((s[0] - bx0) / SPX), Math.round((s[1] - by0) / SPX), function (g) {
       facetRock(g, W, H, inside, o.seed, o.cell, function (x, y) { var q = pic(x, y); return o.shade(q[0], q[1]); });
       mossTufts(g, W, H, inside, o.seed + 3, o.moss || 10);
-      (o.patches || []).forEach(function (m) { var q = spr(m[0], m[1]); mossPatch(g, inside, q[0], q[1], m[2] / SPX, m[3] / SPX); });
+      (o.patches || []).forEach(function (m) { var q = spr(m[0], m[1]); mossPatch(g, inside, q[0], q[1], m[2] / SPX, m[3] / SPX, m[0] | 0); });
       if (o.extra) o.extra(g, spr);
     });
     PROP[name].noShadow = true;
     foamLine(PROP[name].c, inside, function (x, y) { var q = pic(x, y); return !(o.noFoam && o.noFoam(q[0], q[1])); });
+    Art.rockShadow(PROP[name].c, inside, 2);
   }
   function segD(px, py, l) { var dx = l[2] - l[0], dy = l[3] - l[1], u = Math.max(0, Math.min(1, ((px - l[0]) * dx + (py - l[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(px - l[0] - dx * u, py - l[1] - dy * u); }
   function k11Cut(ox, oy) {

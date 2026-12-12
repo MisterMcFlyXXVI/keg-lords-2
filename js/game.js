@@ -1714,12 +1714,12 @@
     var T = World.T, COL = {}, ALT = {};
     COL[T.DEEP] = '#1d6f8b'; COL[T.SHALLOW] = '#5ac8d8'; COL[T.SANDBAR] = '#e8d08a';
     COL[T.SAND] = '#f2d38a'; COL[T.GRASS] = '#6ab04c'; COL[T.HIGH] = '#4f8a3d';
-    COL[T.CLIFF] = '#8a8a7a'; COL[T.STONE] = '#b0b0b0'; COL[T.LIMESTONE] = '#e8e2d0'; COL[T.PATH] = '#c9a66b';
+    COL[T.CLIFF] = '#8a8a7a'; COL[T.STONE] = '#b0b0b0'; COL[T.LIMESTONE] = '#f4edd4'; COL[T.PATH] = '#c9a66b';
     COL[T.DOCK] = '#8b5a2b'; COL[T.BRIDGE] = '#9a6a3a'; COL[T.CAVE] = '#3a3a42';
     COL[T.LAVA] = '#e85d04'; COL[T.RAMP] = '#a98a5a';
     ALT[T.DEEP] = '#246f86'; ALT[T.SHALLOW] = '#76d6e0'; ALT[T.SANDBAR] = '#d7bf7e';
     ALT[T.SAND] = '#dcc07c'; ALT[T.GRASS] = '#78b957'; ALT[T.HIGH] = '#62994b';
-    ALT[T.CLIFF] = '#99998a'; ALT[T.STONE] = '#c0c0bb'; ALT[T.LIMESTONE] = '#d6cfba'; ALT[T.PATH] = '#b8955f';
+    ALT[T.CLIFF] = '#99998a'; ALT[T.STONE] = '#c0c0bb'; ALT[T.LIMESTONE] = '#dfd5b8'; ALT[T.PATH] = '#b8955f';
     ALT[T.DOCK] = '#9b6738'; ALT[T.BRIDGE] = '#ab7a48'; ALT[T.CAVE] = '#474750';
     ALT[T.LAVA] = '#ff7a14'; ALT[T.RAMP] = '#b99a67';
     var sx = Math.floor(x0 / step) * step, sy = Math.floor(y0 / step) * step;
@@ -1733,18 +1733,11 @@
       ctx.fillStyle = t === T.LIMESTONE ? ((hb & 3) === 0 ? (ALT[t] || '#d6cfba') : (COL[t] || '#e8e2d0')) : ((hb & 7) === 0 ? (ALT[t] || '#246f86') : (COL[t] || '#1d6f8b'));
       ctx.fillRect(x, y, step, step);
       if (t === T.LIMESTONE) {
-        /* faceted limestone: broad angled planes, sparse cracks and a pale ledge line */
-        if ((hb & 3) === 1) {
-          ctx.fillStyle = '#d0c8b2';
-          ctx.beginPath(); ctx.moveTo(x, y + step); ctx.lineTo(x + step, y); ctx.lineTo(x + step, y + step); ctx.closePath(); ctx.fill();
-        }
-        if ((hb & 7) === 3) {
-          ctx.fillStyle = '#c2b9a2';
-          ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + step, y + step); ctx.lineTo(x, y + step); ctx.closePath(); ctx.fill();
-        }
-        ctx.fillStyle = '#c9c1ab';
-        if ((hb & 7) === 0) ctx.fillRect(x + (hb % step), y, 1, step);
-        if ((hb & 15) === 0) ctx.fillRect(x, y + (hb % step), step, 1);
+        /* directional limestone: one warm plane per block, a cool shadow face on the seaward
+           south and east rims. No mosaic patchwork, no per-block crackle. */
+        ctx.fillStyle = (hb & 3) === 0 ? '#dfd5b8' : '#f4edd4';
+        ctx.fillRect(x, y, step, step);
+        if ((hb & 7) === 0) { ctx.fillStyle = '#2b303a'; ctx.fillRect(x + (hb % step), y, 1, step); }
         /* sheer seaward faces: a dark drop on the south and east rim, a sunlit lip on the north and west */
         var rim = Math.max(7, Math.round(step * 0.45));
         var sWater = World.at(x + step / 2, y + step) === T.DEEP || World.at(x + step / 2, y + step) === T.SHALLOW;
@@ -1840,34 +1833,95 @@
         else if (t === T.DOCK) img = TS.dock[hash % 2];
         else if (t === T.BRIDGE) img = TS.bridge[0];
         else if (t === T.STONE) img = TS.stone[hash % 2];
-        else if (t === T.LIMESTONE) img = TS.stone[hash % 2];
+        else if (t === T.LIMESTONE) img = (TS.limestone || TS.stone)[hash % 3];
         else if (t === T.CAVE) img = TS.cave[hash % 2];
         else if (t === T.RAMP) img = TS.ramp[0];
         else if (t === T.CLIFF) img = TS.cliff[hash % 4];
         else if (t === T.LAVA) img = TS.lava[hash % 3];
+        /* below one pixel per tile the nearest-neighbour sample would pick the 1px umber tile
+           border and turn a whole pier into a black slab: draw a flat deck with a lit top lip */
+        if ((t === T.DOCK || t === T.BRIDGE) && (w <= 2 || h <= 2)) {
+          hctx.fillStyle = t === T.BRIDGE ? '#9a6a3a' : '#a9743f'; hctx.fillRect(sx, sy, w, h);
+          hctx.fillStyle = '#c8935a'; hctx.fillRect(sx, sy, w, 1);
+          hctx.fillStyle = '#7a4a26'; hctx.fillRect(sx, sy + h - 1, w, 1);
+          img = null;
+        }
         if (img) hctx.drawImage(img, 0, 0, 16, 16, sx, sy, w, h);
-        /* solid 1px screen-space coast outline; no per-tile grid */
-        var edge = '#21323a';
-        if (!isLand(tx, ty - 1) || !isLand(tx + 1, ty) || !isLand(tx, ty + 1) || !isLand(tx - 1, ty)) {
-          hctx.fillStyle = edge;
+        /* planks stay readable at any zoom: 1px umber seams on a fixed world pitch */
+        if ((t === T.DOCK || t === T.BRIDGE) && img) {
+          var pitch = Math.max(2, Math.round(5 * z)), off = Math.round((py % 5) * z);
+          hctx.fillStyle = '#24150c';
+          for (var pj2 = off; pj2 < h; pj2 += pitch) hctx.fillRect(sx, sy + pj2, w, 1);
+          hctx.fillStyle = 'rgba(200,147,90,.55)';
+          for (pj2 = off + 1; pj2 < h; pj2 += pitch) hctx.fillRect(sx, sy + pj2, w, 1);
+        }
+        /* map zoom: a plain 1px edge keeps the coast readable below 2px per tile */
+        if (z < 0.125) {
+          hctx.fillStyle = '#24333c';
           if (!isLand(tx, ty - 1)) hctx.fillRect(sx, sy, w, 1);
           if (!isLand(tx + 1, ty)) hctx.fillRect(sx + w - 1, sy, 1, h);
           if (!isLand(tx, ty + 1)) hctx.fillRect(sx, sy + h - 1, w, 1);
           if (!isLand(tx - 1, ty)) hctx.fillRect(sx, sy, 1, h);
         }
-        /* wet sand lip and a 1px foam line on the water side */
-        if (t === T.SAND) {
-          if (!isLand(tx, ty + 1) && h > 2) { hctx.fillStyle = 'rgba(160,122,74,.55)'; hctx.fillRect(sx, sy + h - 2, w, 1); }
+        /* limestone: sheer seaward faces get the cool slate planes, the inland lip stays sunlit */
+        if (t === T.LIMESTONE) {
+          var deepS = tileAt(tx, ty + 1) !== T.LIMESTONE, deepE = tileAt(tx + 1, ty) !== T.LIMESTONE;
+          var sh2 = Math.max(1, Math.round(Math.min(h * 0.5, 6 * z)));
+          var sw2 = Math.max(1, Math.round(Math.min(w * 0.5, 6 * z)));
+          if (deepS) {
+            hctx.fillStyle = '#a3acb5'; hctx.fillRect(sx, sy + h - sh2, w, sh2);
+            hctx.fillStyle = '#7d8792'; hctx.fillRect(sx, sy + h - Math.max(1, sh2 >> 1), w, Math.max(1, sh2 >> 1));
+            hctx.fillStyle = '#2b303a'; hctx.fillRect(sx, sy + h - 1, w, 1);
+          } else {
+            hctx.fillStyle = '#f4edd4'; hctx.fillRect(sx, sy, w, Math.max(1, Math.round(2 * z)));
+          }
+          if (deepE) {
+            hctx.fillStyle = '#a3acb5'; hctx.fillRect(sx + w - sw2, sy, sw2, h);
+            hctx.fillStyle = '#7d8792'; hctx.fillRect(sx + w - Math.max(1, sw2 >> 1), sy, Math.max(1, sw2 >> 1), h);
+            hctx.fillStyle = '#2b303a'; hctx.fillRect(sx + w - 1, sy, 1, h);
+          }
+          if (tileAt(tx - 1, ty) !== T.LIMESTONE) { hctx.fillStyle = '#f4edd4'; hctx.fillRect(sx, sy, Math.max(1, Math.round(2 * z)), h); }
+          if (tileAt(tx, ty - 1) !== T.LIMESTONE) { hctx.fillStyle = '#f4edd4'; hctx.fillRect(sx, sy, w, Math.max(1, Math.round(2 * z))); }
         }
       }
-      if (t === T.SHALLOW || t === T.SANDBAR || t === T.DEEP) {
-        var landTouch = isLand(tx, ty - 1) || isLand(tx + 1, ty) || isLand(tx, ty + 1) || isLand(tx - 1, ty);
-        if (landTouch) {
-          hctx.fillStyle = wf % 2 ? '#d9f7fb' : '#aee6ee';
-          if (isLand(tx, ty - 1)) hctx.fillRect(sx, sy, w, 1);
-          if (isLand(tx + 1, ty)) hctx.fillRect(sx + w - 1, sy, 1, h);
-          if (isLand(tx, ty + 1)) hctx.fillRect(sx, sy + h - 1, w, 1);
-          if (isLand(tx - 1, ty)) hctx.fillRect(sx, sy, 1, h);
+    }
+    /* 1px dithered coast: reef shallows, surf foam and a jittered dark edge, at screen resolution */
+    World.coastBand(hctx, x0, y0, x1, y1, {
+      k: z, sx: function (wx) { return (wx - camX) * z + W / 2; }, sy: function (wy) { return (wy - camY) * z + H / 2; }
+    }, wf);
+    /* deck furniture: support pilings, railing posts and a foam ring on every pier tile that meets water */
+    var dw = Math.max(2, Math.round(6 * z)), dh = Math.max(3, Math.round(7 * z));
+    for (var dty = ty0; dty <= ty1; dty++) for (var dtx = tx0; dtx <= tx1; dtx++) {
+      var dt = World.at(dtx * 16 + 8, dty * 16 + 8);
+      if (dt !== T.DOCK && dt !== T.BRIDGE) continue;
+      var sides = [[0, -1], [0, 1], [-1, 0], [1, 0]], any = false;
+      for (var si = 0; si < 4; si++) {
+        var nb = World.at((dtx + sides[si][0]) * 16 + 8, (dty + sides[si][1]) * 16 + 8);
+        if (nb === T.DEEP || nb === T.SHALLOW) { any = true; break; }
+      }
+      if (!any) continue;
+      var dx0 = EX(dtx * 16), dy0 = EY(dty * 16), dx1 = EX(dtx * 16 + 16), dy1 = EY(dty * 16 + 16);
+      var dwd = Math.max(1, dx1 - dx0), dht = Math.max(1, dy1 - dy0);
+      for (si = 0; si < 4; si++) {
+        var ox = sides[si][0], oy = sides[si][1];
+        var tn = World.at((dtx + ox) * 16 + 8, (dty + oy) * 16 + 8);
+        if (tn !== T.DEEP && tn !== T.SHALLOW) continue;
+        var horiz = oy !== 0, span = horiz ? dwd : dht, along = 0;
+        for (var q = 2; q < span; q += Math.max(4, Math.round(8 * z)), along++) {
+          var bx = horiz ? dx0 + q : (ox < 0 ? dx0 : dx1 - dw);
+          var by = horiz ? (oy < 0 ? dy0 - dh : dy1) : dy0 + q;
+          /* piling down into the water, with a white foam ring at the foot */
+          hctx.fillStyle = '#2a1a10'; hctx.fillRect(bx, by, horiz ? dw : dw, dh);
+          hctx.fillStyle = '#6b4224'; hctx.fillRect(bx, by, horiz ? 1 : dw, horiz ? dh : 1);
+          hctx.fillStyle = '#3d2412'; hctx.fillRect(bx + (horiz ? dw - 1 : 0), by + (horiz ? 0 : dh - 1), horiz ? 1 : dw, 1);
+          hctx.fillStyle = wf % 2 ? '#e8fbfe' : '#bde6ee';
+          hctx.fillRect(bx - 1, by + dh - 1, (horiz ? dw : dw) + 2, 1);
+          /* railing post standing on the deck edge */
+          var rx = horiz ? dx0 + q + 1 : (ox < 0 ? dx0 : dx1 - 2), ry = horiz ? (oy < 0 ? dy0 : dy1 - Math.max(3, Math.round(6 * z))) : dy0 + q;
+          var rh = Math.max(3, Math.round(6 * z));
+          hctx.fillStyle = '#1b110c'; hctx.fillRect(rx, ry, 2, rh);
+          hctx.fillStyle = '#7a5028'; hctx.fillRect(rx, ry, 1, rh - 1);
+          hctx.fillStyle = '#b27a3c'; hctx.fillRect(rx, ry, 1, 1);
         }
       }
     }
@@ -2028,7 +2082,7 @@
   function landBase(t) {
     var T = World.T;
     return t === T.SAND ? '#f2d38a' : t === T.GRASS ? '#6ab04c' : t === T.HIGH ? '#4f8a3d' :
-      t === T.PATH ? '#c9a66b' : t === T.CLIFF ? '#8a8a7a' : t === T.LIMESTONE ? '#e8e2d0' : t === T.DOCK ? '#8b5a2b' :
+      t === T.PATH ? '#c9a66b' : t === T.CLIFF ? '#8a8a7a' : t === T.LIMESTONE ? '#dfd5b8' : t === T.DOCK ? '#8b5a2b' :
         t === T.BRIDGE ? '#9a6a3a' : t === T.STONE ? '#b0b0b0' : t === T.CAVE ? '#3a3a42' :
           t === T.RAMP ? '#a98a5a' : t === T.LAVA ? '#e85d04' : '#f2d38a';
   }
@@ -2053,7 +2107,7 @@
     else if (t === T.DOCK) { blitTile(TS.dock[hashVariant(tx, ty, 2)], px, py); drawDockEdge(px, py, tx, ty); }
     else if (t === T.BRIDGE) blitTile(TS.bridge[0], px, py);
     else if (t === T.STONE) blitTile(TS.stone[hashVariant(tx, ty, 2)], px, py);
-    else if (t === T.LIMESTONE) blitTile(TS.stone[hashVariant(tx, ty, 2)], px, py);
+    else if (t === T.LIMESTONE) blitTile((TS.limestone || TS.stone)[hashVariant(tx, ty, 3)], px, py);
     else if (t === T.CAVE) blitTile(TS.cave[hashVariant(tx, ty, 2)], px, py);
     else if (t === T.RAMP) blitTile(TS.ramp[0], px, py);
     else if (t === T.LAVA) {

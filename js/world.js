@@ -3559,6 +3559,111 @@
 
   function islandById(id) { for (var i = 0; i < islands.length; i++) if (islands[i].id === id) return islands[i]; return null; }
 
+  /* ---------- 1px coastline pass, drawn in screen space ----------
+     The terrain grid is 16px, so a per-tile fill leaves chunky stair-step water blocks.
+     This pass draws the coast one screen pixel at a time: turquoise reef shallows in an
+     ordered checkerboard, a crisp 1px dark edge with a per-pixel jitter, white surf foam
+     on two animation frames, and a 2px cast shadow on the south and east faces. */
+  var COAST_PAT = null;
+  function coastPattern(ctx) {
+    if (COAST_PAT) return COAST_PAT;
+    function pat(col, phase) {
+      var c = document.createElement('canvas'); c.width = 2; c.height = 2;
+      var g = c.getContext('2d'); g.fillStyle = col;
+      g.fillRect(phase & 1, 0, 1, 1); g.fillRect((phase & 1) ^ 1, 1, 1, 1);
+      return ctx.createPattern(c, 'repeat');
+    }
+    COAST_PAT = { reef: pat('rgba(104,220,230,.85)', 0), reef2: pat('rgba(150,240,246,.55)', 1), shadow: pat('rgba(12,28,38,.34)', 1) };
+    return COAST_PAT;
+  }
+  function coastJit(x, y) { var n = Math.imul((x | 0) * 374761393 + (y | 0) * 668265263, 1274126177); return ((n >>> 0) % 3) - 1; }
+  function coastBand(ctx, x0, y0, x1, y1, P, frame) {
+    var k = P.k || 1;
+    if (16 * k < 2) return;                         /* below 2px a tile the grid is already 1px */
+    var tx0 = Math.max(0, Math.floor(x0 / 16) - 1), ty0 = Math.max(0, Math.floor(y0 / 16) - 1);
+    var tx1 = Math.min(N - 1, Math.floor(x1 / 16) + 1), ty1 = Math.min(N - 1, Math.floor(y1 / 16) + 1);
+    var pat = coastPattern(ctx), f = frame & 1;
+    var EDGE = '#24333c', FOAM = f ? '#ffffff' : '#e8fbfe', FOAM2 = f ? '#cdeef6' : '#a9e4f2';
+    var rb = k > 0.55 ? 6 : k > 0.3 ? 4 : k > 0.1 ? 3 : 1;
+    var ch = Math.max(1, Math.round(3 * k));
+    /* a 2px checker on a 3px tile is invisible and a pattern fill is slow: use flat tints below 6px */
+    var big = 16 * k >= 6;
+    var reefStyle = big ? pat.reef : 'rgba(110,222,232,.42)';
+    var reefStyle2 = big ? pat.reef2 : 'rgba(150,240,246,.30)';
+    var shadowStyle = big ? pat.shadow : 'rgba(12,28,38,.22)';
+    /* one terrain read per tile, shared by its four neighbours: the chunk lookup is the
+       expensive part of this pass and a naive 5-lookups-per-tile version halves the frame rate */
+    var tw = tx1 - tx0 + 1, pad = new Uint8Array(tw + 2);
+    var rowA = new Uint8Array(tw + 2), rowB = new Uint8Array(tw + 2), rowC = new Uint8Array(tw + 2);
+    function fillRow(ty, arr) {
+      arr[0] = arr[tw + 1] = 0;
+      if (ty < 0 || ty >= N) { arr.fill(0); return; }
+      for (var i = 0; i < tw; i++) {
+        var tx = tx0 + i;
+        if (tx < 0 || tx >= N) { arr[i + 1] = 0; continue; }
+        var t = tileAtWorld(tx * 16 + 8, ty * 16 + 8);
+        arr[i + 1] = (t !== T.DEEP && t !== T.SHALLOW && t !== T.SANDBAR) ? 1 : 0;
+      }
+    }
+    fillRow(ty0 - 1, rowA); fillRow(ty0, rowB);
+    for (var ty = ty0; ty <= ty1; ty++) {
+      fillRow(ty + 1, rowC);
+      for (var ix = 0; ix < tw; ix++) {
+      var tx = tx0 + ix;
+      var L = rowB[ix + 1], n = rowA[ix + 1], e = rowB[ix + 2], s = rowC[ix + 1], wl = rowB[ix];
+      if (!L && !(n || e || s || wl)) continue;
+      if (L && n && e && s && wl) continue;
+      var X = Math.round(P.sx(tx * 16)), Y = Math.round(P.sy(ty * 16));
+      var w = Math.max(1, Math.round(P.sx(tx * 16 + 16)) - X), h = Math.max(1, Math.round(P.sy(ty * 16 + 16)) - Y);
+      var i, j;
+      if (!L) {
+        /* reef shallows and surf, seen from the water side */
+        if (n) {
+          ctx.fillStyle = FOAM; ctx.fillRect(X, Y, w, 1);                        /* 1px surf line */
+          if (big) { ctx.fillStyle = FOAM2; ctx.fillRect(X, Y + 1, w, 1); }
+          ctx.fillStyle = shadowStyle; ctx.fillRect(X, Y + 1, w, Math.min(2, h - 1));
+          if (h > 3) { ctx.fillStyle = reefStyle; ctx.fillRect(X, Y + 3, w, Math.min(rb, h - 3)); }
+        }
+        if (s) {
+          ctx.fillStyle = FOAM; ctx.fillRect(X, Y + h - 1, w, 1);
+          if (big) { ctx.fillStyle = FOAM2; ctx.fillRect(X, Y + h - 2, w, 1); }
+          if (h > 3) { ctx.fillStyle = reefStyle2; ctx.fillRect(X, Y + Math.max(0, h - 3 - rb), w, Math.min(rb, h - 3)); }
+        }
+        if (wl) {
+          ctx.fillStyle = FOAM; ctx.fillRect(X, Y, 1, h);
+          if (big) { ctx.fillStyle = FOAM2; ctx.fillRect(X + 1, Y, 1, h); }
+          ctx.fillStyle = shadowStyle; ctx.fillRect(X + 1, Y, Math.min(2, w - 1), h);
+          if (w > 3) { ctx.fillStyle = reefStyle; ctx.fillRect(X + 3, Y, Math.min(rb, w - 3), h); }
+        }
+        if (e) {
+          ctx.fillStyle = FOAM; ctx.fillRect(X + w - 1, Y, 1, h);
+          if (big) { ctx.fillStyle = FOAM2; ctx.fillRect(X + w - 2, Y, 1, h); }
+          if (w > 3) { ctx.fillStyle = reefStyle2; ctx.fillRect(X + Math.max(0, w - 3 - rb), Y, Math.min(rb, w - 3), h); }
+        }
+        continue;
+      }
+      /* chamfer every outer corner: the block step becomes a short 1px dither diagonal */
+      if (!s && !e) { ctx.fillStyle = reefStyle; ctx.fillRect(X + w - ch, Y + h - ch, ch, ch); ctx.fillStyle = FOAM; for (i = 0; i < ch; i++) ctx.fillRect(X + w - ch + i, Y + h - ch + i, 1, ch - i); }
+      if (!s && !wl) { ctx.fillStyle = reefStyle; ctx.fillRect(X, Y + h - ch, ch, ch); ctx.fillStyle = FOAM; for (i = 0; i < ch; i++) ctx.fillRect(X + ch - 1 - i, Y + h - ch + i, i + 1, 1); }
+      if (!n && !e) { ctx.fillStyle = reefStyle; ctx.fillRect(X + w - ch, Y, ch, ch); ctx.fillStyle = FOAM; for (i = 0; i < ch; i++) ctx.fillRect(X + w - ch + i, Y + i, 1, ch - i); }
+      if (!n && !wl) { ctx.fillStyle = reefStyle; ctx.fillRect(X, Y, ch, ch); ctx.fillStyle = FOAM; for (i = 0; i < ch; i++) ctx.fillRect(X, Y + i, ch - i, 1); }
+      /* land side: one crisp dark pixel per column/row, jittered so the tile step breaks up */
+      var seg = Math.max(2, Math.round(4 * k));
+      if (!s) for (i = 0; i < w; i += seg) {
+        j = coastJit(tx * 31 + (i / seg | 0), ty);
+        ctx.fillStyle = EDGE; ctx.fillRect(X + i, Y + h - 1 - (j > 0 ? 1 : 0), Math.min(seg, w - i), 1);
+      }
+      if (!n) { ctx.fillStyle = EDGE; ctx.fillRect(X, Y, w, 1); }
+      if (!e) for (j = 0; j < h; j += seg) {
+        var jj = coastJit(tx, ty * 31 + (j / seg | 0));
+        ctx.fillStyle = EDGE; ctx.fillRect(X + w - 1 - (jj > 0 ? 1 : 0), Y + j, 1, Math.min(seg, h - j));
+      }
+      if (!wl) { ctx.fillStyle = EDGE; ctx.fillRect(X, Y, 1, h); }
+      }
+      var rot = rowA; rowA = rowB; rowB = rowC; rowC = rot;
+    }
+  }
+
   window.World = {
     TILE: TILE, SIZE: SIZE, N: N, T: T, CELL: CELL, GRID: GRID, REGION_NAME: REGION_NAME, currentAt: currentAt, TOWN_FOOT: TOWN_FOOT, TOWN_SCALE: TOWN_SCALE,
     REGION_KEYS: REGION_KEYS, regionField: function () { return regionField; },
@@ -3570,7 +3675,7 @@
     interacts: interacts, treasures: treasures, props: props, propBands: propBands,
     get chart() { return chart; },
     get spawn() { return spawn; },
-    init: init,
+    init: init, coastBand: coastBand,
     at: tileAtWorld,
     tileAt: tileAtWorld,
     chunkStats: function () { return { cached: chunks.size, generated: chunkMiss, hits: chunkHit, solids: solidBuckets.size }; },
