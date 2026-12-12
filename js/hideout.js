@@ -286,6 +286,206 @@
     R(g, GR[2], 40, 2, 6, 3); R(g, RD[3], 24, 7, 3, 3);
   }
 
+  /* ================================================================ K-11 — GLORIOUS SEA DOG HALL
+     A stacked, inverted galleon hull on X-braced stilts: crimson awnings, stained glass, a
+     walkable door at the foot and a crew-hoard vault under the stern. */
+  function bakeSeaDogHall(g, W, H) {
+    var cx = 105, base = 188;
+    /* contact shadow: two hard dithered tones, never a soft ellipse */
+    dith(g, '#1a1008', 18, base - 4, 174, 4, 0);
+    dith(g, '#2b1a0c', 28, base - 2, 154, 3, 1);
+    /* X-braced timber stilts */
+    [34, 66, 104, 142, 174].forEach(function (sx, si) {
+      R(g, WD[0], sx - 3, 126, 7, 62); R(g, WD[2], sx - 2, 126, 4, 62); R(g, WD[3], sx - 2, 126, 1, 60);
+      R(g, WD[0], sx - 5, base - 2, 11, 3);
+      if (si < 4) {
+        line(g, WD[1], sx + 2, 132, sx + 30, 180); line(g, WD[3], sx + 3, 132, sx + 31, 180);
+        line(g, WD[1], sx + 30, 132, sx + 2, 180); line(g, WD[3], sx + 31, 132, sx + 3, 180);
+        R(g, IR[1], sx + 14, 154, 4, 4);
+      }
+    });
+    /* lower inverted hull: broad sheer, tapered keel, barnacled waterline */
+    for (var y = 92; y <= 132; y++) {
+      var u = (y - 92) / 40, half = Math.round(82 - u * 24);
+      for (var x = cx - half; x <= cx + half; x++) {
+        var v = (x - (cx - half)) / (half * 2);
+        var c = v < 0.10 ? WD[3] : v < 0.34 ? WD[2] : v < 0.72 ? WD[1] : WD[0];
+        if (y % 7 === 0) c = WD[0];
+        if (y % 7 === 1) c = WD[2];
+        if (y % 6 === 3) c = WD[1];
+        if ((x * 5 + y * 3) % 37 === 0) c = WD[0];
+        R(g, c, x, y, 1, 1);
+      }
+      R(g, WD[0], cx - half, y, 1, 1); R(g, WD[0], cx + half, y, 1, 1);
+    }
+    R(g, WD[0], cx - 82, 92, 164, 2); R(g, WD[3], cx - 80, 92, 160, 1);
+    /* keel band and iron bolts */
+    R(g, IR[1], cx - 58, 129, 116, 3); R(g, IR[2], cx - 56, 129, 112, 1);
+    for (var b = 0; b < 9; b++) P(g, IR[3], cx - 52 + b * 13, 130);
+    /* curved hull ribs, iron bands and gun ports: the lower storey reads as a ship, not a box */
+    for (var hr = 0; hr < 7; hr++) {
+      var hx = cx - 72 + hr * 24;
+      line(g, WD[0], hx, 96, hx + (hr < 3 ? -6 : 6), 128);
+      line(g, WD[3], hx + 1, 98, hx + (hr < 3 ? -5 : 7), 126);
+    }
+    R(g, IR[1], cx - 78, 108, 156, 2); R(g, IR[2], cx - 76, 108, 152, 1);
+    [cx - 56, cx - 24, cx + 24, cx + 56].forEach(function (gx) {
+      R(g, '#0c0805', gx - 5, 114, 11, 8); R(g, IR[1], gx - 4, 115, 9, 6); R(g, '#2b2b30', gx - 2, 117, 5, 3); P(g, IR[3], gx - 1, 117);
+    });
+    /* bowsprit, figurehead, stern gallery and stern lantern */
+    line(g, WD[0], cx + 68, 66, cx + 128, 28); line(g, WD[3], cx + 68, 65, cx + 128, 27);
+    line(g, CV[1], cx + 128, 28, cx + 96, 12); line(g, CV[1], cx + 128, 28, cx + 150, 54);
+    R(g, WD[1], cx + 124, 24, 9, 5); R(g, WD[3], cx + 124, 24, 9, 1);
+    R(g, GD[1], cx + 128, 22, 7, 7); R(g, GD[3], cx + 130, 24, 3, 3); P(g, '#14100c', cx + 132, 25);
+    R(g, WD[0], cx - 94, 96, 24, 34); R(g, WD[2], cx - 92, 98, 20, 30);
+    for (var sw = 0; sw < 3; sw++) { R(g, WD[0], cx - 88, 102 + sw * 9, 12, 7); R(g, GD[1], cx - 87, 103 + sw * 9, 10, 5); R(g, GD[3], cx - 86, 104 + sw * 9, 4, 2); }
+    R(g, WD[3], cx - 94, 96, 24, 1); R(g, WD[0], cx - 94, 128, 24, 2);
+    R(g, IR[1], cx - 92, 74, 2, 18); R(g, GD[1], cx - 96, 90, 10, 12); R(g, GD[3], cx - 94, 92, 6, 8);
+    dith(g, '#4a2a0a', cx - 100, 88, 18, 16, 2);
+    /* crimson awnings over the lower gun deck */
+    [cx - 66, cx - 22, cx + 22, cx + 66].forEach(function (ax0) {
+      for (var aj = 0; aj < 7; aj++) R(g, aj < 2 ? RD[3] : aj < 5 ? RD[2] : RD[1], ax0 - 14 + aj, 98 + aj, 28 - aj * 2, 1);
+      R(g, RD[0], ax0 - 14, 105, 28, 1);
+    });
+    /* lower deck windows and the walk-in door */
+    [42, 68, 142, 168].forEach(function (wx) {
+      R(g, WD[0], wx - 1, 104, 16, 14); R(g, GD[1], wx, 105, 14, 12); R(g, GD[3], wx + 1, 106, 12, 4);
+      R(g, WD[1], wx + 6, 105, 1, 12); R(g, WD[1], wx, 111, 14, 1);
+    });
+    R(g, WD[0], cx - 22, 112, 44, 78); R(g, WD[1], cx - 20, 114, 40, 76);
+    R(g, '#241812', cx - 17, 116, 34, 74); R(g, WD[2], cx - 15, 118, 30, 72);
+    R(g, WD[0], cx - 1, 118, 2, 72); R(g, GD[2], cx - 6, 146, 3, 3); R(g, GD[2], cx + 3, 146, 3, 3);
+    R(g, WD[3], cx - 20, 112, 40, 2);
+    /* middle storey: timber gallery with crimson awnings */
+    planks(g, cx - 66, 58, 132, 34, WD);
+    for (var px = cx - 66; px < cx + 66; px += 22) R(g, WD[0], px, 58, 2, 34);
+    R(g, WD[0], cx - 70, 90, 140, 3); R(g, WD[3], cx - 68, 90, 136, 1);
+    for (var rl = cx - 62; rl < cx + 62; rl += 8) R(g, WD[2], rl, 86, 2, 5);
+    R(g, WD[3], cx - 64, 85, 128, 1);
+    /* crimson awnings over the gallery */
+    for (var aw = 0; aw < 4; aw++) {
+      var ax0 = cx - 62 + aw * 32;
+      for (var aj = 0; aj < 8; aj++) R(g, aj < 2 ? RD[3] : aj < 5 ? RD[2] : RD[1], ax0 + aj, 54 + aj, 28 - aj * 2, 1);
+      R(g, RD[0], ax0, 62, 28, 1);
+    }
+    /* stained glass and lit windows */
+    stained(g, cx - 50, 64, 12, 16); stained(g, cx + 38, 64, 12, 16);
+    windowLit(g, cx - 22, 66, 12, 12, '#ffcf6a'); windowLit(g, cx + 10, 66, 12, 12, '#ffcf6a');
+    /* upper storey: narrow wheelhouse with a steep roof */
+    planks(g, cx - 42, 30, 84, 28, WD);
+    for (var ux = cx - 42; ux < cx + 42; ux += 18) R(g, WD[0], ux, 30, 2, 28);
+    R(g, WD[0], cx - 46, 56, 92, 3); R(g, WD[3], cx - 44, 56, 88, 1);
+    roof(g, cx - 50, 8, 100, 24, SL); R(g, SL[0], cx - 50, 31, 100, 1);
+    stained(g, cx - 7, 34, 14, 12);
+    windowLit(g, cx - 32, 36, 10, 9); windowLit(g, cx + 22, 36, 10, 9);
+    /* two masts, crossyards, rigging and crimson banners */
+    R(g, WD[0], cx - 2, 0, 4, 34); R(g, WD[3], cx - 1, 0, 1, 34);
+    R(g, WD[1], cx - 8, 4, 16, 3); R(g, WD[3], cx - 7, 4, 14, 1);
+    R(g, WD[0], cx + 28, 8, 3, 26); R(g, WD[3], cx + 29, 8, 1, 26);
+    R(g, WD[1], cx + 22, 12, 15, 2); R(g, WD[3], cx + 23, 12, 13, 1);
+    line(g, CV[1], cx + 30, 10, cx + 68, 66); line(g, CV[1], cx + 30, 10, cx - 2, 0);
+    line(g, CV[1], cx - 2, 0, cx - 94, 96); line(g, CV[1], cx + 30, 8, cx + 94, 92);
+    /* ship's wheel on the upper gallery */
+    R(g, WD[0], cx + 54, 46, 12, 2); R(g, WD[1], cx + 58, 40, 2, 12); R(g, WD[2], cx + 56, 42, 6, 1); R(g, WD[2], cx + 56, 49, 6, 1);
+    for (var bn = 0; bn < 2; bn++) {
+      var bx = bn ? cx + 46 : cx - 58;
+      R(g, IR[1], bx, 12, 2, 34); R(g, IR[2], bx, 12, 1, 34);
+      for (var bj = 0; bj < 24; bj++) R(g, bj % 5 === 0 ? RD[1] : RD[2], bx + 2, 14 + bj, 16 - (bj > 16 ? (bj - 16) : 0), 1);
+      R(g, RD[3], bx + 2, 14, 16, 1); R(g, GD[2], bx + 7, 20, 5, 5); R(g, GD[3], bx + 8, 21, 3, 3);
+    }
+    /* hoist beam and hanging cargo */
+    R(g, WD[0], cx + 58, 40, 34, 3); R(g, WD[3], cx + 58, 40, 34, 1);
+    line(g, CV[1], cx + 88, 42, cx + 88, 70); R(g, IR[2], cx + 86, 68, 5, 4);
+    R(g, WD[1], cx + 78, 72, 20, 14); R(g, WD[3], cx + 78, 72, 20, 1); R(g, IR[1], cx + 78, 78, 20, 2);
+    /* a few gulls and a warm lantern */
+    R(g, '#e8e4d0', 24, 18, 4, 1); R(g, '#e8e4d0', 29, 20, 3, 1);
+    lantern(g, cx - 76, 72);
+  }
+  reg('sd_hall', 250, 190, 105, 190, bakeSeaDogHall);
+
+  /* ================================================================ K-11 — PALE LIMESTONE PEAK
+     A towering, faceted white rock with a navigable arch cut through its eastern foot. */
+  function bakeSeaDogPeak(g, W, H) {
+    var cx = 120, base = 296;
+    var LS = ['#6e6858', '#a8a08c', '#d4ccb8', '#f0ead8'];
+    dith(g, '#1a1814', 20, base - 5, 200, 5, 0);
+    dith(g, '#2b2820', 34, base - 3, 172, 4, 1);
+    /* broad base */
+    for (var y = 236; y < base; y++) {
+      var u = (y - 236) / (base - 236), half = Math.round(88 + u * 28);
+      for (var x = cx - half; x <= cx + half; x++) {
+        var v = (x - (cx - half)) / (half * 2);
+        var c = v < 0.12 ? LS[3] : v < 0.42 ? LS[2] : v < 0.78 ? LS[1] : LS[0];
+        if ((x * 7 + y * 5) % 41 === 0) c = LS[0];
+        if (y % 17 === 0) c = LS[1];
+        R(g, c, x, y, 1, 1);
+      }
+      R(g, LS[0], cx - half, y, 1, 1); R(g, LS[0], cx + half, y, 1, 1);
+    }
+    /* the spire: a jagged white needle with stepped facets */
+    for (var yy = 18; yy < 250; yy++) {
+      var t = (yy - 18) / 232;
+      var hw = Math.round(10 + t * 58 + Math.sin(yy * 0.11) * 4);
+      var lean = Math.round(Math.sin(yy * 0.045) * 7);
+      for (var xx = -hw; xx <= hw; xx++) {
+        var vv = (xx + hw) / (hw * 2);
+        var cc = vv < 0.16 ? LS[3] : vv < 0.48 ? LS[2] : vv < 0.82 ? LS[1] : LS[0];
+        if (yy % 19 === 0) cc = LS[1];
+        if (yy % 19 === 1) cc = LS[3];
+        if ((xx * 3 + yy * 7) % 53 === 0) cc = LS[0];
+        R(g, cc, cx + xx + lean, yy, 1, 1);
+      }
+      R(g, LS[0], cx - hw + lean, yy, 1, 1); R(g, LS[0], cx + hw + lean, yy, 1, 1);
+    }
+    /* dark strata cracks and mossy ledges */
+    for (var s = 0; s < 7; s++) {
+      var sy = 48 + s * 27, sx = cx - 34 + (s % 3) * 18;
+      line(g, LS[0], sx, sy, sx + 34, sy + 4); line(g, LS[1], sx + 2, sy + 1, sx + 30, sy + 4);
+      if (s % 2 === 0) R(g, GR[1], sx + 8, sy + 5, 12, 2);
+    }
+    /* navigable arch through the eastern foot: a black throat with a pale rim */
+    for (var ay = 238; ay < 292; ay++) {
+      var ah = Math.round(Math.sqrt(Math.max(0, 1 - Math.pow((ay - 292) / 54, 2))) * 34);
+      if (ah < 1) continue;
+      for (var ax = cx + 48 - ah; ax <= cx + 48 + ah; ax++) {
+        var edge = ah - Math.abs(ax - (cx + 48));
+        R(g, edge < 3 ? LS[3] : (ay > 276 ? '#0a141b' : '#101820'), ax, ay, 1, 1);
+      }
+    }
+    for (var ar = 0; ar < 10; ar++) R(g, LS[2], cx + 14 + ar * 7, 234, 7, 4);
+    /* surf and wet band */
+    for (var wx = 28; wx < 212; wx += 4) R(g, (wx & 4) ? '#a9e4f2' : '#7ac8dc', wx, base - 2 + (wx % 3), 3, 1);
+    dith(g, '#7ac8dc', 30, base - 8, 180, 4, 2);
+  }
+  reg('sd_peak', 240, 300, 120, 300, bakeSeaDogPeak);
+
+  /* the detached north-east rock needle: a sleek pale triangle, no pier */
+  function bakeSeaDogNeedle(g, W, H) {
+    var cx = 55, base = 184;
+    var LS = ['#6e6858', '#a8a08c', '#d4ccb8', '#f0ead8'];
+    dith(g, '#1a1814', 12, base - 4, 86, 4, 0);
+    for (var y = 12; y < base; y++) {
+      var t = (y - 12) / (base - 12);
+      var half = Math.round(4 + t * 38 + Math.sin(y * 0.13) * 2);
+      var lean = Math.round(Math.sin(y * 0.05) * 3);
+      for (var x = -half; x <= half; x++) {
+        var v = (x + half) / (half * 2);
+        var c = v < 0.18 ? LS[3] : v < 0.50 ? LS[2] : v < 0.82 ? LS[1] : LS[0];
+        if (y % 15 === 0) c = LS[1];
+        if ((x * 3 + y * 5) % 31 === 0) c = LS[0];
+        R(g, c, cx + x + lean, y, 1, 1);
+      }
+      R(g, LS[0], cx - half + lean, y, 1, 1); R(g, LS[0], cx + half + lean, y, 1, 1);
+    }
+    for (var s = 0; s < 4; s++) {
+      var sy = 42 + s * 31, sx = cx - 18 + (s % 2) * 10;
+      line(g, LS[0], sx, sy, sx + 22, sy + 3);
+      if (s % 2 === 0) R(g, GR[1], sx + 5, sy + 4, 8, 2);
+    }
+    for (var wx = 12; wx < 100; wx += 4) R(g, (wx & 4) ? '#a9e4f2' : '#7ac8dc', wx, base - 2 + (wx % 3), 3, 1);
+  }
+  reg('sd_needle', 110, 190, 55, 190, bakeSeaDogNeedle);
+
   reg('hall1', 110, 76, 55, 76, bakeHall1);
   reg('hall2', 150, 104, 75, 104, bakeHall2);
   reg('hall3', 178, 136, 89, 136, bakeHall3);
@@ -339,7 +539,7 @@
       var lm = hideoutLm(); if (!lm || !World.props) return;
       var tier = tierNow(), kit = (window.Crew && Crew.S && Crew.S.kit) || {};
       /* swap the hideout tavern prop to match the tier */
-      for (var i = 0; i < World.props.length; i++) { var p = World.props[i]; if (p.type === 'tavern' && Math.abs(p.x - lm.x) < 2 && Math.abs(p.y - lm.y) < 2) { p.art = 'hall' + tier; p.art2 = null; break; } }
+      for (var i = 0; i < World.props.length; i++) { var p = World.props[i]; if (p.type === 'tavern' && Math.abs(p.x - lm.x) < 2 && Math.abs(p.y - lm.y) < 2) { p.art = (tier >= 3 || (window.Restoration && Restoration.stage && Restoration.stage() >= 4)) ? 'sd_hall' : 'hall' + tier; p.art2 = null; break; } }
       if (lm.x < x0 - 220 || lm.x > x1 + 220 || lm.y < y0 - 160 || lm.y > y1 + 160) return;
       var L = layout(lm);
       if (window.Restoration) Restoration.drawActors(list, x0, y0, x1, y1);   /* restored stages, stalls, decor */

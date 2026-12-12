@@ -1717,12 +1717,16 @@
     ALT[T.DOCK] = '#9b6738'; ALT[T.BRIDGE] = '#ab7a48'; ALT[T.CAVE] = '#474750';
     ALT[T.LAVA] = '#ff7a14'; ALT[T.RAMP] = '#b99a67';
     var sx = Math.floor(x0 / step) * step, sy = Math.floor(y0 / step) * step;
+    /* one flat deep-sea fill: no per-block water seams at overview zoom */
+    ctx.fillStyle = COL[T.DEEP]; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
     for (var y = sy; y < y1; y += step) for (var x = sx; x < x1; x += step) {
       var t = World.at(x + step / 2, y + step / 2);
       var hb = (((x / step) | 0) * 73856093 ^ ((y / step) | 0) * 19349663) >>> 0;
+      if (t === T.DEEP) continue;
+      if (t === T.SHALLOW || t === T.SANDBAR) { ctx.fillStyle = COL[t] || '#5ac8d8'; ctx.fillRect(x, y, step, step); continue; }
       ctx.fillStyle = (hb & 7) === 0 ? (ALT[t] || '#246f86') : (COL[t] || '#1d6f8b');
       ctx.fillRect(x, y, step, step);
-      /* irregular 1px flecks, not a fixed screen grid */
+      /* irregular 1px flecks on land only: open water stays flat, with no block grid */
       ctx.fillStyle = ALT[t] || '#246f86';
       for (var k = 0; k < 7; k++) {
         var fh = (hb + k * 2654435761) >>> 0;

@@ -399,8 +399,9 @@
   function spot(lm0) {
     if (cache && cache.lm === lm0) return cache.pos;
     var pos = {};
+    var k = (lm0.scale || 2.5) / 2.5;
     SPOTS.forEach(function (s) {
-      var w = World.findWalkable(lm0.x + s.dx, lm0.y + s.dy, 70);
+      var w = World.findWalkable(lm0.x + s.dx * k, lm0.y + s.dy * k, 90);
       pos[s.key] = { x: w.x, y: w.y };
     });
     cache = { lm: lm0, pos: pos };
@@ -421,9 +422,10 @@
       var a = PROP[s.art], q = P0[s.key];
       if (!a || !q || q.x < x0 - 260 || q.x > x1 + 260 || q.y < y0 - 200 || q.y > y1 + 200) return;
       list.push({ type: 'field', x: q.x, y: q.y, a: { draw: function (ctx, t) {
+        var ps = 2.2;
         ctx.fillStyle = 'rgba(10,20,27,.26)';
-        ctx.fillRect(Math.round(q.x - a.w * 0.34), Math.round(q.y - 2), Math.round(a.w * 0.68), 2);
-        ctx.drawImage(a.c, Math.round(q.x - a.ax), Math.round(q.y - a.ay));
+        ctx.fillRect(Math.round(q.x - a.w * ps * 0.34), Math.round(q.y - 2), Math.round(a.w * ps * 0.68), 2);
+        ctx.drawImage(a.c, Math.round(q.x - a.ax * ps), Math.round(q.y - a.ay * ps), Math.round(a.w * ps), Math.round(a.h * ps));
         if (s.key === 'lift' || s.key === 'drydock') {
           var f = Math.floor(t * 2) & 1;
           ctx.fillStyle = f ? '#ffd36b' : '#e0a93a';
