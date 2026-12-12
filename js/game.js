@@ -22,7 +22,7 @@
     digStrikes: 0, digCooldown: 0, digAnim: 0,
     cam: { x: 1620, y: 3990 }, shake: 0,
     spyView: false, music: true, usedBottles: {}, gifts: {}, vaults: {}, home: false, purse: false,
-    hotspots: [], currentIsland: null, targetName: '', region: '', sloopRegion: '',
+    hotspots: [], titleSel: 0, titleRows: [], currentIsland: null, targetName: '', region: '', sloopRegion: '',
     atmoW: [0.25, 0.25, 0.25, 0.25, 0], weather: [], burnCd: 0, geyserCd: 0, burnFlash: 0, lastSafe: null,
     stepAcc: 0, wakeAcc: 0, saveTimer: 0, bobTime: 0,
     wind: 0.7, tailwind: false, hullWear: 0, scrapeCd: 0
@@ -220,6 +220,10 @@
       setKey(e.code, true);
       if (e.code === 'KeyZ' || e.code === 'Space') G.aHeld = true;
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].indexOf(e.code) >= 0) e.preventDefault();
+      /* the title menu and the pirate carousel take the arrows first, so a keyboard player
+         never falls through to the world movement keys while a menu is open */
+      var navKey = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'up', KeyS: 'down' }[e.code];
+      if (navKey && (G.state === 'title' || G.state === 'pirates')) { e.preventDefault(); navMenu(navKey); return; }
       if (e.code === 'KeyF' && G.state === 'play') { openFishing(); }
       else if (G.state === 'extra' && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyS', 'KeyA', 'KeyD'].indexOf(e.code) >= 0) {
         Extras.nav({ ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' }[e.code]);
@@ -253,11 +257,13 @@
       }
     });
 
-    /* d-pad */
+    /* d-pad: menus get the press as a cursor move, the world gets it as a held direction */
     Array.prototype.forEach.call(document.querySelectorAll('.dbtn'), function (btn) {
       var dir = btn.getAttribute('data-dir');
       function down(e) {
-        e.preventDefault(); dirs[dir] = true; btn.classList.add('on'); ensureAudio();
+        e.preventDefault(); ensureAudio(); btn.classList.add('on');
+        if (navMenu(dir)) return;
+        dirs[dir] = true;
         if (G.state === 'battle') Battle.move(dir);
         else if (G.state === 'extra') Extras.nav(dir);
         else if (G.state === 'deck' && dir === 'down') Extras.open('galley');
@@ -342,9 +348,14 @@
       var ht = hotspotAt(G.hotspots, vx, vy);
       if (!ht) return;
       Chiptune.sfx('ui');
-      if (ht.act === 'account') { if (window.Account) Account.open(); }
-      else if (ht.act === 'new') { if (window.Pirate) Pirate.open(); else newGame(); }
-      else if (ht.act === 'continue') { if (load()) { G.state = 'play'; addToast('WELCOME BACK, CAPTAIN', 'gold'); } else newGame(); }
+      (G.titleRows || []).forEach(function (r, i) { if (r.act === ht.act) G.titleSel = i; });
+      titleAct(ht.act);
+      return;
+    }
+    if (G.state === 'pirates' && window.Pirate) {
+      var hp = hotspotAt(G.hotspots, vx, vy);
+      if (!hp) return;
+      if (hp.fn) hp.fn(vx, vy);
       return;
     }
     if (G.state === 'battle') { Battle.handleTap(vx, vy); return; }
@@ -403,6 +414,7 @@
     }
   }
   function closeOverlay() {
+    if (G.state === 'pirates') { if (window.Pirate) Pirate.back(); return; }
     if (G.state === 'extra') { Extras.back(); return; }
     if (G.state === 'battle') { return; }
     if (G.state === 'stage') { Stages.abandon(); return; }
@@ -412,9 +424,42 @@
     } else if (G.state === 'dialog') { G.dialog = null; G.state = 'play'; }
   }
 
+  /* the opening menu: the d-pad moves the focus, [A] takes the focused row, a tap does both */
+  function titleAct(act) {
+    if (act === 'account') { if (window.Account) Account.open(); return; }
+    if (act === 'new') { if (window.Pirate) Pirate.open(); else newGame(); return; }
+    if (act === 'continue') { if (load()) { G.state = 'play'; addToast('WELCOME BACK, CAPTAIN', 'gold'); } else newGame(); }
+  }
+  function navMenu(dir) {
+    if (G.state === 'title') {
+      var rows = G.titleRows || [];
+      if (!rows.length) return false;
+      var i = clamp(G.titleSel | 0, 0, rows.length - 1);
+      if (dir === 'up') i = (i - 1 + rows.length) % rows.length;
+      else if (dir === 'down') i = (i + 1) % rows.length;
+      else return false;
+      if (i !== G.titleSel) { G.titleSel = i; Chiptune.sfx('ui'); }
+      return true;
+    }
+    if (G.state === 'pirates' && window.Pirate) return Pirate.nav(dir);
+    if (G.state === 'map' && (dir === 'left' || dir === 'right')) {
+      var tab = clamp((G.mapTab | 0) + (dir === 'left' ? -1 : 1), 0, G.maps.length + 2);
+      if (tab !== G.mapTab) { G.mapTab = tab; Chiptune.sfx('ui'); }
+      return true;
+    }
+    return false;
+  }
+
   function pressA() {
     ensureAudio();
-    if (G.state === 'title') { newGame(); Chiptune.sfx('ui'); return; }
+    if (G.state === 'title') {
+      var rows = G.titleRows || [];
+      var row = rows[clamp(G.titleSel | 0, 0, Math.max(0, rows.length - 1))];
+      Chiptune.sfx('ui');
+      titleAct(row ? row.act : 'new');
+      return;
+    }
+    if (G.state === 'pirates') { if (window.Pirate) Pirate.pressA(); return; }
     if (G.state === 'battle') { Battle.pressA(); return; }
     if (G.state === 'stage') { Stages.pressA(); return; }
     if (G.state === 'extra') { Extras.pressA(); return; }
@@ -443,6 +488,7 @@
   }
   function pressB() {
     ensureAudio();
+    if (G.state === 'pirates') { if (window.Pirate) Pirate.back(); return; }
     if (G.state === 'battle') { Battle.pressB(); return; }
     if (G.state === 'stage') { Stages.pressB(); return; }
     if (G.state === 'extra') { Extras.pressB(); return; }
@@ -1096,8 +1142,11 @@
       if (G.carry && G.carry.curse === 'grogs') { var st = Math.sin(G.time * 4.3) * 0.75 + Math.sin(G.time * 9.1) * 0.25; vx += -vy * st; vy += vx * st * 0.4; }
       var nx = p.x + vx * speed * dt;
       var ny = p.y + vy * speed * dt;
-      if (!blockedFoot(nx, p.y)) p.x = nx; else if (vx) { /* bump */ }
-      if (!blockedFoot(p.x, ny)) p.y = ny;
+      if (!footMove(p, nx, ny)) {
+        /* diagonal into a closed corner: take whichever single axis is open */
+        if (!blockedFoot(nx, p.y)) p.x = nx;
+        else if (!blockedFoot(p.x, ny)) p.y = ny;
+      }
       moving = true;
       if (Math.abs(vx) > Math.abs(vy)) p.dir = vx > 0 ? 'right' : 'left';
       else p.dir = vy > 0 ? 'down' : 'up';
@@ -1199,8 +1248,34 @@
     }
   }
 
+  /* A tight 10x8 foot box centred on the boots: the hats, shoulders and hair never touch a wall.
+     The four corners, the four edge midpoints and the centre all have to be clear, so a corner
+     of a wall is the only thing the box can catch on. */
   function blockedFoot(x, y) {
-    return World.blocked(x - 5, y) || World.blocked(x + 5, y) || World.blocked(x, y - 4) || World.blocked(x, y + 4);
+    var hw = 5, hh = 4;
+    return World.blocked(x - hw, y - hh) || World.blocked(x + hw, y - hh)
+      || World.blocked(x - hw, y + hh) || World.blocked(x + hw, y + hh)
+      || World.blocked(x - hw, y) || World.blocked(x + hw, y)
+      || World.blocked(x, y - hh) || World.blocked(x, y + hh);
+  }
+
+  /* One foot step with automatic corner-sliding. When the step lands on the corner of a wall,
+     a post or a cliff, the pirate sidesteps one pixel toward the opening and keeps walking,
+     so he rounds the corner instead of stopping dead on a 1px snag. A flat wall face still stops him. */
+  function footMove(p, nx, ny) {
+    if (!blockedFoot(nx, ny)) { p.x = nx; p.y = ny; return true; }
+    var horiz = Math.abs(nx - p.x) >= Math.abs(ny - p.y);
+    for (var k = 0; k < 8; k++) {
+      var s = (k >> 1) + 1, sg = (k & 1) ? 1 : -1;
+      var sx = horiz ? 0 : s * sg, sy = horiz ? s * sg : 0;
+      if (blockedFoot(p.x + sx, p.y + sy)) continue;      /* the side step itself must be open */
+      if (blockedFoot(nx + sx, ny + sy)) continue;        /* and it must open the forward step */
+      var mx = sx === 0 ? 0 : (sx > 0 ? 1 : -1);
+      var my = sy === 0 ? 0 : (sy > 0 ? 1 : -1);
+      if (!blockedFoot(p.x + mx, p.y + my)) { p.x += mx; p.y += my; }
+      return true;
+    }
+    return false;
   }
 
   function updateSail(dt, up, down, left, right) {

@@ -1099,6 +1099,54 @@
     for (var ty = ty0; ty <= ty1; ty++) for (var tx = tx0; tx <= tx1; tx++) solid[idx(tx, ty)] |= 1;
   }
 
+  /* the same box as markSolid, cleared again: a prop that is taken out of the map must not
+     leave an invisible collider behind */
+  function clearSolid(wx, wy, w, h) {
+    var tx0 = Math.max(0, Math.floor((wx - w / 2) / TILE)), tx1 = Math.min(N - 1, Math.floor((wx + w / 2) / TILE));
+    var ty0 = Math.max(0, Math.floor((wy - h / 2) / TILE)), ty1 = Math.min(N - 1, Math.floor((wy + h / 2) / TILE));
+    for (var ty = ty0; ty <= ty1; ty++) for (var tx = tx0; tx <= tx1; tx++) solid[idx(tx, ty)] &= ~1;
+  }
+
+  /* A prop wedged between cliffs or water leaves a one-tile pocket that traps the player.
+     Any solid prop with fewer than two open sides comes out of the map, on every island. */
+  function pruneTrapProps() {
+    var keep = ['post', 'lantern', 'bottle', 'tavern', 'unicorn', 'shipwright', 'weaponsmith', 'outfitter', 'emporium', 'clothier', 'tent', 'tent_treasure', 'tent_skull', 'tent_trade', 'grogbarrel', 'hut', 'keep'];
+    for (var i = props.length - 1; i >= 0; i--) {
+      var p = props[i];
+      if (!p.solidR || keep.indexOf(p.type) >= 0) continue;
+      var onIsland = false;
+      for (var k = 0; k < islands.length && !onIsland; k++) {
+        var b = islands[k].bounds;
+        onIsland = p.x > b.x0 * TILE && p.x < (b.x1 + 1) * TILE && p.y > b.y0 * TILE && p.y < (b.y1 + 1) * TILE;
+      }
+      if (!onIsland) continue;                       /* open-sea rocks stay */
+      var rx = Math.max(8, p.solidR), ry = Math.max(6, Math.round(p.solidR * 0.7)), free = 0;
+      if (isWalkable(p.x, p.y + ry + 2)) free++;
+      if (isWalkable(p.x, p.y - ry * 2)) free++;
+      if (isWalkable(p.x - rx - 2, p.y - 2)) free++;
+      if (isWalkable(p.x + rx + 2, p.y - 2)) free++;
+      if (free >= 2) continue;
+      clearSolid(p.x, p.y - 4, p.solidR * 2, p.solidR * 1.4);
+      props.splice(i, 1);
+    }
+  }
+
+  /* decorative barrels, crates, timber and loose rock step out of every outpost promenade */
+  function clearTownClutter(is) {
+    if (!is || !is.landmarks || is.kind !== 'outpost') return;
+    var builds = is.landmarks.filter(function (l) { return TOWN_FOOT[l.type]; });
+    if (!builds.length) return;
+    var clutter = ['barrel', 'crate', 'lantern', 'timber', 'rock', 'boulder', 'stump', 'driftwood'];
+    is.landmarks = is.landmarks.filter(function (l) {
+      if (TOWN_FOOT[l.type] || clutter.indexOf(l.type) < 0) return true;
+      for (var i = 0; i < builds.length; i++) {
+        var b = builds[i], f = TOWN_FOOT[b.type];
+        if (Math.abs(l.x - b.x) < f * 0.45 + TOWN_GAP && Math.abs(l.y - (b.y + 18)) < TOWN_GAP + 26) return false;
+      }
+      return true;
+    });
+  }
+
   var PROP_DEFS = {
     palm: { art: 'palm0', art2: 'palm1', solid: 8, scale: 1 },
     deadtree: { art: 'deadtree', solid: 8 }, driftwood: { art: 'driftwood', solid: 6 },
@@ -1166,8 +1214,11 @@
           for (var li = 0; li < landmarks.length; li++) {
             var lm = landmarks[li];
             if (lm.island !== is.id) continue;
-            if (Math.hypot(lm.x - wx, lm.y - wy) < (TOWN_FOOT[lm.type] ? 84 : lm.type === 'shipwright' || lm.type === 'tavern' || lm.type === 'unicorn' || lm.type === 'tent' || lm.type === 'keep' || lm.type === 'hut' ? 110 : 46)) { near = true; break; }
-            if (TOWN_FOOT[lm.type]) { var dp = doorPoint(lm); if (Math.hypot(dp.x - wx, dp.y - wy) < 60) { near = true; break; } }
+            /* an outpost keeps a wide clear promenade around every building, so palms, rocks and
+               barrels never spawn in the walk between shops */
+            var town = is.kind === 'outpost';
+            if (Math.hypot(lm.x - wx, lm.y - wy) < (TOWN_FOOT[lm.type] ? (town ? 168 : 84) : lm.type === 'shipwright' || lm.type === 'tavern' || lm.type === 'unicorn' || lm.type === 'tent' || lm.type === 'keep' || lm.type === 'hut' ? 110 : 46)) { near = true; break; }
+            if (TOWN_FOOT[lm.type]) { var dp = doorPoint(lm); if (Math.hypot(dp.x - wx, dp.y - wy) < (town ? 112 : 60)) { near = true; break; } }
           }
           if (!near) cand.push([wx, wy, t]);
         }
@@ -1223,8 +1274,8 @@
     tavern: 74, unicorn: 74, shipwright: 80, weaponsmith: 68, outfitter: 68, emporium: 74, clothier: 62,
     tent: 62, tent_treasure: 66, tent_skull: 64, tent_trade: 66, grogbarrel: 22
   };
-  /* every building keeps a full 2.5-3 tile (40-48px) open path around its walls and its doorway */
-  var TOWN_GAP = 46;
+  /* every building keeps a full 3-4 tile (48-64px) open path around its walls and its doorway */
+  var TOWN_GAP = 58;
   /* the doorway of every outpost building, in world pixels (matches the baked art in js/outpost.js) */
   function doorPoint(l) {
     return l.type === 'emporium' ? { x: l.x + 88, y: l.y + 27 }
@@ -1517,7 +1568,7 @@
         var bx2 = Math.round(tv.x + Math.cos(bang) * brr), by2 = Math.round(tv.y + Math.sin(bang) * brr * 0.86);
         if (!isWalkable(bx2, by2)) continue;
         var bsc = clearance(bx2, by2 - 6, 30, 22);
-        if (bsc >= 46) { bFull = { x: bx2, y: by2 }; break; }
+        if (bsc >= 52) { bFull = { x: bx2, y: by2 }; break; }
         if (bsc > bScore) { bScore = bsc; bPick = { x: bx2, y: by2 }; }
       }
     }
@@ -1630,7 +1681,7 @@
       return Math.min(gapTo(bx4, by4 - 6, 30, 22, wallAll.concat([loftB])),
         gapTo(bx4, by4 - 6, 30, 22, fans));
     }
-    if (barrelClear(bg.x, bg.y) < 44) {
+    if (barrelClear(bg.x, bg.y) < 52) {
       var bgBest2 = barrelClear(bg.x, bg.y), bgFound = null, bgPick = null;
       for (var br3 = 56; br3 <= 224 && !bgFound; br3 += 10) {
         for (var ba3 = 0; ba3 < 24 && !bgFound; ba3++) {
@@ -1638,7 +1689,7 @@
           var bxx = Math.round(tv.x + Math.cos(an3) * br3), byy = Math.round(tv.y + Math.sin(an3) * br3);
           if (!isWalkable(bxx, byy)) continue;
           var g7 = barrelClear(bxx, byy);
-          if (g7 >= 46) { bgFound = { x: bxx, y: byy }; break; }
+          if (g7 >= 52) { bgFound = { x: bxx, y: byy }; break; }
           if (g7 > bgBest2 + 0.5) { bgBest2 = g7; bgPick = { x: bxx, y: byy }; }
         }
       }
@@ -1653,12 +1704,13 @@
     lms.forEach(function (l) {
       if (!TOWN_FOOT[l.type]) return;
       var f2 = front(l);
-      carveLine(plaza.x, plaza.y, f2[0], f2[1], 7);
+      carveLine(plaza.x, plaza.y, f2[0], f2[1], 24);     /* 48px of open promenade to every door */
     });
-    carveLine(plaza.x, plaza.y, hb.x, hb.y, 8);
+    /* the main boardwalk: square to harbour to pier head, 56-64px of clear walk all the way */
+    carveLine(plaza.x, plaza.y, hb.x, hb.y, 30);
     if (is.docks && is.docks[0]) {
       var dk0 = is.docks[0];
-      carveLine(hb.x, hb.y, dk0.x + dk0.w / 2, dk0.y + dk0.h / 2, 8);
+      carveLine(hb.x, hb.y, dk0.x + dk0.w / 2, dk0.y + dk0.h / 2, 30);
     }
   }
 
@@ -1684,9 +1736,11 @@
         }
         /* push art-specific footprint for big buildings */
         if (lm.town) entry.town = lm.town;
-        if (['tavern', 'unicorn', 'tent', 'shipwright', 'hut', 'keep'].concat(['weaponsmith', 'outfitter', 'emporium', 'clothier', 'tent_treasure', 'tent_skull', 'tent_trade']).indexOf(lm.type) >= 0 && lm.type !== 'emporium') {
-          var fw = TOWN_FOOT[lm.type] ? Math.round(TOWN_FOOT[lm.type] * 0.9) : lm.type === 'keep' ? 34 : lm.type === 'hut' ? 20 : lm.type === 'shipwright' ? 84 : 66;
-          if (TOWN_FOOT[lm.type]) markSolidWall(lm.x, lm.y, fw, 44);
+                  if (['tavern', 'unicorn', 'tent', 'shipwright', 'hut', 'keep'].concat(['weaponsmith', 'outfitter', 'emporium', 'clothier', 'tent_treasure', 'tent_skull', 'tent_trade']).indexOf(lm.type) >= 0 && lm.type !== 'emporium') {
+          /* only the solid walls block: narrower than the roof and one tile shallower, so awnings,
+             porches and roof overhangs are walk-under space instead of invisible air walls */
+          var fw = TOWN_FOOT[lm.type] ? Math.round(TOWN_FOOT[lm.type] * 0.76) : lm.type === 'keep' ? 34 : lm.type === 'hut' ? 20 : lm.type === 'shipwright' ? 84 : 66;
+          if (TOWN_FOOT[lm.type]) markSolidWall(lm.x, lm.y, fw, 30);
           else markSolid(lm.x, lm.y - 14, fw, 40);
           solid[idx(Math.floor(lm.x / TILE), Math.floor(lm.y / TILE))] |= 1;
         }
@@ -2025,6 +2079,41 @@
     list.forEach(function (is) { delete is._home; });
   }
 
+  /* Jagged shore tiles snag the boot on a 1px point. Erode every one-tile land spur and fill every
+     one-tile water hole, so the beach and cliff collide as one rounded contour instead of a saw
+     edge. Docks, paths, ramps, caves, lava and built ground are never touched. */
+  function smoothCoast() {
+    var keep = [T.DOCK, T.BRIDGE, T.PATH, T.RAMP, T.STONE, T.CAVE, T.LAVA];
+    function land(i) {
+      var t = terrain[i];
+      return WALKABLE[t] !== undefined && t !== T.SHALLOW && t !== T.SANDBAR;
+    }
+    islands.forEach(function (is) {
+      if (is.decor || !is.bounds) return;
+      var b = is.bounds, cut = [], fill = [];
+      for (var ty = b.y0; ty <= b.y1; ty++) {
+        for (var tx = b.x0; tx <= b.x1; tx++) {
+          var i = idx(tx, ty), t = terrain[i];
+          if (land(i)) {
+            if (keep.indexOf(t) >= 0 || (solid[i] & 1)) continue;
+            var n = 0;
+            if (tx > 0 && land(idx(tx - 1, ty))) n++;
+            if (tx < N - 1 && land(idx(tx + 1, ty))) n++;
+            if (ty > 0 && land(idx(tx, ty - 1))) n++;
+            if (ty < N - 1 && land(idx(tx, ty + 1))) n++;
+            if (n <= 1) cut.push(i);
+          } else if (t === T.SHALLOW || t === T.DEEP) {
+            if (tx > 0 && tx < N - 1 && ty > 0 && ty < N - 1
+              && land(idx(tx - 1, ty)) && land(idx(tx + 1, ty))
+              && land(idx(tx, ty - 1)) && land(idx(tx, ty + 1))) fill.push(i);
+          }
+        }
+      }
+      cut.forEach(function (i) { terrain[i] = T.SHALLOW; });
+      fill.forEach(function (i) { terrain[i] = T.GRASS; });
+    });
+  }
+
   /* ============ INIT ============ */
   function init() {
     terrain.fill(T.DEEP);
@@ -2060,6 +2149,7 @@
       paintIsland(is);
     });
     buildRegionField();
+    smoothCoast();
     /* freshwater ponds (Paradise Spring) */
     list.forEach(function (is) {
       (is.ponds || []).forEach(function (p) {
@@ -2096,11 +2186,11 @@
           }
         }
       });
-      (is.paths || []).forEach(function (p) { paintPolyline(p, 6, T.PATH); });
+      (is.paths || []).forEach(function (p) { paintPolyline(p, is.kind === 'outpost' ? 16 : 6, T.PATH); });
       /* stairs across cliff bands for the big climbs */
       (is.ramps || []).forEach(function (r) { paintBlob(r[0], r[1], r[2] || 20, T.RAMP, false); });
       /* worn tracks from the pier to every building, cut through rock */
-      (is.carve || []).forEach(function (c) { carveLine(c[0], c[1], c[2], c[3], 5); });
+      (is.carve || []).forEach(function (c) { carveLine(c[0], c[1], c[2], c[3], is.kind === 'outpost' ? 16 : 5); });
       /* lava pools (Devil's Roar) */
       (is.lava || []).forEach(function (p) {
         for (var ty = Math.floor((p[1] - p[3]) / TILE); ty <= Math.floor((p[1] + p[3]) / TILE); ty++) {
@@ -2117,6 +2207,7 @@
       (is.plaza || []).forEach(function (s) { paintBlob(s[0], s[1], s[2], T.STONE, false); });
     });
     islands.forEach(function (is) { if (is.kind === 'outpost') layoutTown(is); });
+    islands.forEach(function (is) { if (is.kind === 'outpost') clearTownClutter(is); });
     /* clear the pads around buildings so they do not sit on cliffs */
     islands.forEach(function (is) {
       (is.landmarks || []).forEach(function (lm) {
@@ -2127,6 +2218,7 @@
     placeLandmarks();
     placeBottles();
     buildProps();
+    pruneTrapProps();
     /* pier posts along every dock edge */
     list.forEach(function (is) {
       (is.docks || []).forEach(function (d) {

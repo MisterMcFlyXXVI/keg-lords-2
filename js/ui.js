@@ -767,21 +767,28 @@
         ctx.fillStyle = 'rgba(202,240,248,.45)';
         ctx.fillRect(196, 216 + bob, 12, 1); ctx.fillRect(272, 218 + bob, 14, 1);
       }
+      /* the rows are a real menu: titleSel is the d-pad focus, and every row is also a tap target */
       var y = g.hasSave ? 226 : 240;
-      if (g.hasSave) {
-        Art.panel(ctx, 150, y, 180, 24, 'parch');
-        Art.text(ctx, 'CONTINUE VOYAGE', 240, y + 8, { color: 'dark', align: 'center', shadow: null });
-        hot.push({ x: 150, y: y, w: 180, h: 24, act: 'continue' });
-        y += 28;
+      var rows = [];
+      if (g.hasSave) { rows.push({ act: 'continue', label: 'CONTINUE VOYAGE', y: y, h: 24, panel: 'parch' }); y += 28; }
+      rows.push({ act: 'new', label: 'NEW VOYAGE', y: y, h: 24, panel: 'dark' }); y += 28;
+      rows.push({ act: 'account', label: 'ACCOUNT & CREW', y: y, h: 20, panel: 'parch' });
+      if (g.titleSel === undefined || g.titleSel === null) g.titleSel = 0;
+      if (g.titleSel < 0 || g.titleSel >= rows.length) g.titleSel = 0;
+      for (var ri = 0; ri < rows.length; ri++) {
+        var r = rows[ri], on = ri === g.titleSel;
+        Art.panel(ctx, 150, r.y, 180, r.h, r.panel);
+        if (on) {
+          ctx.fillStyle = '#ffd166';
+          ctx.fillRect(150, r.y, 180, 1); ctx.fillRect(150, r.y + r.h - 1, 180, 1);
+          ctx.fillRect(150, r.y, 1, r.h); ctx.fillRect(329, r.y, 1, r.h);
+          Art.text(ctx, '>', 158, r.y + (r.h > 22 ? 8 : 6), { color: 'gold', shadow: 'dark' });
+        }
+        Art.text(ctx, r.label, 240, r.y + (r.h > 22 ? 8 : 6), { color: r.panel === 'parch' ? 'dark' : 'gold', align: 'center', shadow: r.panel === 'parch' ? null : 'dark' });
+        hot.push({ x: 150, y: r.y, w: 180, h: r.h, act: r.act });
       }
-      Art.panel(ctx, 150, y, 180, 24, 'dark');
-      Art.text(ctx, 'NEW VOYAGE', 240, y + 8, { color: 'gold', align: 'center', shadow: 'dark' });
-      hot.push({ x: 150, y: y, w: 180, h: 24, act: 'new' });
-      y += 28;
+      g.titleRows = rows;
       var signed = window.Cloud && Cloud.signedIn();
-      Art.panel(ctx, 150, y, 180, 20, 'parch');
-      Art.text(ctx, 'ACCOUNT & CREW', 240, y + 6, { color: 'dark', align: 'center', shadow: null });
-      hot.push({ x: 150, y: y, w: 180, h: 20, act: 'account' });
       Art.text(ctx, signed ? 'BOUND: ' + Cloud.email().toUpperCase().slice(0, 28) : 'LOCAL PIRATE  -  SAVE STAYS ON THIS DEVICE', 240, 307, { color: signed ? 'green' : 'grey', align: 'center', shadow: 'dark' });
       return hot;
     },

@@ -1,0 +1,1875 @@
+{
+ "menu": {
+  "start": {
+   "state": "title",
+   "sel": 0,
+   "psel": 0
+  },
+  "dpadDownWorked": true,
+  "afterDown": {
+   "state": "title",
+   "sel": 1,
+   "psel": 0
+  },
+  "afterSecondDown": {
+   "state": "title",
+   "sel": 0,
+   "psel": 0
+  },
+  "afterUp": {
+   "state": "title",
+   "sel": 1,
+   "psel": 0
+  },
+  "afterA": {
+   "state": "pirates",
+   "sel": 0,
+   "psel": 0
+  },
+  "aOpenedPirate": true
+ },
+ "carousel": {
+  "start": 0,
+  "right1": 1,
+  "right2": 2,
+  "left": 1,
+  "down": 2,
+  "up": 1,
+  "tap": 2,
+  "afterB": "title",
+  "afterA2": "pirates",
+  "afterConfirm": "play",
+  "startPlace": {
+   "plunderName": "PLUNDER OUTPOST",
+   "island": "GOLDEN SANDS OUTPOST",
+   "mode": "foot",
+   "player": {
+    "x": 1114,
+    "y": 3143
+   },
+   "spawnWalk": {
+    "x": 3264,
+    "y": 5932
+   }
+  }
+ },
+ "walk": {
+  "steps": [
+   {
+    "dir": "down",
+    "dx": 0,
+    "dy": 63.1
+   },
+   {
+    "dir": "right",
+    "dx": 26.4,
+    "dy": 0
+   },
+   {
+    "dir": "up",
+    "dx": 0,
+    "dy": -70.4
+   },
+   {
+    "dir": "left",
+    "dx": -52.8,
+    "dy": 0
+   }
+  ],
+  "route": {
+   "town": "GOLDEN SANDS OUTPOST",
+   "start": {
+    "x": 1114,
+    "y": 3143
+   },
+   "legs": [
+    {
+     "name": "bottle",
+     "ok": true,
+     "end": {
+      "x": 959,
+      "y": 3080
+     },
+     "target": {
+      "x": 952,
+      "y": 3064
+     },
+     "holds": 14,
+     "stuck": 0,
+     "ms": 4085
+    },
+    {
+     "name": "tavern",
+     "ok": true,
+     "end": {
+      "x": 1083,
+      "y": 3112
+     },
+     "target": {
+      "x": 1084,
+      "y": 3113
+     },
+     "holds": 12,
+     "stuck": 1,
+     "ms": 3443
+    },
+    {
+     "name": "shipwright",
+     "ok": true,
+     "end": {
+      "x": 1290,
+      "y": 3144
+     },
+     "target": {
+      "x": 1286,
+      "y": 3147
+     },
+     "holds": 17,
+     "stuck": 1,
+     "ms": 4761
+    },
+    {
+     "name": "weaponsmith",
+     "ok": true,
+     "end": {
+      "x": 1142,
+      "y": 3254
+     },
+     "target": {
+      "x": 1126,
+      "y": 3250
+     },
+     "holds": 18,
+     "stuck": 1,
+     "ms": 4830
+    },
+    {
+     "name": "outfitter",
+     "ok": true,
+     "end": {
+      "x": 937,
+      "y": 3064
+     },
+     "target": {
+      "x": 934,
+      "y": 3061
+     },
+     "holds": 27,
+     "stuck": 1,
+     "ms": 7489
+    },
+    {
+     "name": "clothier",
+     "ok": true,
+     "end": {
+      "x": 1014,
+      "y": 2923
+     },
+     "target": {
+      "x": 1022,
+      "y": 2917
+     },
+     "holds": 14,
+     "stuck": 0,
+     "ms": 3826
+    },
+    {
+     "name": "emporium",
+     "ok": true,
+     "end": {
+      "x": 1162,
+      "y": 3017
+     },
+     "target": {
+      "x": 1167,
+      "y": 3029
+     },
+     "holds": 17,
+     "stuck": 1,
+     "ms": 4819
+    },
+    {
+     "name": "table0",
+     "ok": true,
+     "end": {
+      "x": 1196,
+      "y": 3017
+     },
+     "target": {
+      "x": 1202,
+      "y": 3025
+     },
+     "holds": 2,
+     "stuck": 0,
+     "ms": 656
+    },
+    {
+     "name": "table1",
+     "ok": true,
+     "end": {
+      "x": 1063,
+      "y": 3316
+     },
+     "target": {
+      "x": 1063,
+      "y": 3324
+     },
+     "holds": 28,
+     "stuck": 0,
+     "ms": 7763
+    },
+    {
+     "name": "table2",
+     "ok": true,
+     "end": {
+      "x": 1156,
+      "y": 3316
+     },
+     "target": {
+      "x": 1166,
+      "y": 3306
+     },
+     "holds": 6,
+     "stuck": 0,
+     "ms": 1659
+    },
+    {
+     "name": "table3",
+     "ok": true,
+     "end": {
+      "x": 1079,
+      "y": 2796
+     },
+     "target": {
+      "x": 1072,
+      "y": 2792
+     },
+     "holds": 42,
+     "stuck": 1,
+     "ms": 11457
+    },
+    {
+     "name": "table4",
+     "ok": true,
+     "end": {
+      "x": 896,
+      "y": 2872
+     },
+     "target": {
+      "x": 896,
+      "y": 2876
+     },
+     "holds": 17,
+     "stuck": 0,
+     "ms": 4464
+    }
+   ],
+   "stuck": 6
+  }
+ },
+ "towns": [
+  {
+   "id": "plunder",
+   "name": "PLUNDER OUTPOST",
+   "start": {
+    "x": 3272,
+    "y": 5638
+   },
+   "area": 84556,
+   "doors": [
+    {
+     "type": "tavern",
+     "door": {
+      "x": 2827,
+      "y": 5718
+     },
+     "reach": true,
+     "walkWidth": 240
+    },
+    {
+     "type": "tent",
+     "door": {
+      "x": 3100,
+      "y": 5635
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "shipwright",
+     "door": {
+      "x": 3299,
+      "y": 5626
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "tent_trade",
+     "door": {
+      "x": 3186,
+      "y": 5527
+     },
+     "reach": true,
+     "walkWidth": 145
+    },
+    {
+     "type": "weaponsmith",
+     "door": {
+      "x": 2997,
+      "y": 5778
+     },
+     "reach": true,
+     "walkWidth": 203
+    },
+    {
+     "type": "outfitter",
+     "door": {
+      "x": 2955,
+      "y": 5647
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "emporium",
+     "door": {
+      "x": 3043,
+      "y": 5494
+     },
+     "reach": true,
+     "walkWidth": 118
+    },
+    {
+     "type": "clothier",
+     "door": {
+      "x": 2810,
+      "y": 5566
+     },
+     "reach": true,
+     "walkWidth": 118
+    },
+    {
+     "type": "tent_treasure",
+     "door": {
+      "x": 2693,
+      "y": 5606
+     },
+     "reach": true,
+     "walkWidth": 154
+    },
+    {
+     "type": "tent_skull",
+     "door": {
+      "x": 3118,
+      "y": 5812
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "grogbarrel",
+     "door": {
+      "x": 2723,
+      "y": 5776
+     },
+     "reach": true,
+     "walkWidth": 136
+    }
+   ],
+   "tables": [
+    {
+     "kind": "oak",
+     "reach": true
+    },
+    {
+     "kind": "oak",
+     "reach": true
+    },
+    {
+     "kind": "oak",
+     "reach": true
+    },
+    {
+     "kind": "oak",
+     "reach": true
+    },
+    {
+     "kind": "reaper",
+     "reach": true
+    }
+   ],
+   "bottles": [
+    {
+     "kind": "bottle",
+     "at": {
+      "x": 2984,
+      "y": 5338,
+      "d": 1
+     }
+    }
+   ],
+   "props": [
+    {
+     "kind": "sell",
+     "name": "GOLD HOARDER",
+     "at": {
+      "x": 3100,
+      "y": 5650,
+      "d": 1
+     }
+    },
+    {
+     "kind": "voyage",
+     "name": "VOYAGE TABLE",
+     "at": {
+      "x": 3070,
+      "y": 5646,
+      "d": 1
+     }
+    },
+    {
+     "kind": "mapgift",
+     "name": "STACK OF MAPS",
+     "at": {
+      "x": 3106,
+      "y": 5646,
+      "d": 1
+     }
+    },
+    {
+     "kind": "shop",
+     "name": "SHIPWRIGHT",
+     "at": {
+      "x": 3294,
+      "y": 5648,
+      "d": 1
+     }
+    }
+   ],
+   "minWalkWidth": 118,
+   "minWallGap": 68,
+   "minWallPair": "tavern/grogbarrel",
+   "unreachable": []
+  },
+  {
+   "id": "spire",
+   "name": "ANCIENT SPIRE OUTPOST",
+   "start": {
+    "x": 5182,
+    "y": 4804
+   },
+   "area": 75584,
+   "doors": [
+    {
+     "type": "unicorn",
+     "door": {
+      "x": 4972,
+      "y": 5353
+     },
+     "reach": true,
+     "walkWidth": 215
+    },
+    {
+     "type": "tent",
+     "door": {
+      "x": 5135,
+      "y": 5509
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "shipwright",
+     "door": {
+      "x": 5531,
+      "y": 5366
+     },
+     "reach": true,
+     "walkWidth": 224
+    },
+    {
+     "type": "tent_trade",
+     "door": {
+      "x": 5006,
+      "y": 5217
+     },
+     "reach": true,
+     "walkWidth": 227
+    },
+    {
+     "type": "weaponsmith",
+     "door": {
+      "x": 5337,
+      "y": 5342
+     },
+     "reach": true,
+     "walkWidth": 86
+    },
+    {
+     "type": "outfitter",
+     "door": {
+      "x": 5217,
+      "y": 5411
+     },
+     "reach": true,
+     "walkWidth": 102
+    },
+    {
+     "type": "emporium",
+     "door": {
+      "x": 5237,
+      "y": 5300
+     },
+     "reach": true,
+     "walkWidth": 173
+    },
+    {
+     "type": "clothier",
+     "door": {
+      "x": 5098,
+      "y": 5370
+     },
+     "reach": true,
+     "walkWidth": 102
+    },
+    {
+     "type": "tent_treasure",
+     "door": {
+      "x": 5430,
+      "y": 5527
+     },
+     "reach": true,
+     "walkWidth": 189
+    },
+    {
+     "type": "tent_skull",
+     "door": {
+      "x": 5363,
+      "y": 5221
+     },
+     "reach": true,
+     "walkWidth": 168
+    },
+    {
+     "type": "grogbarrel",
+     "door": {
+      "x": 4865,
+      "y": 5370
+     },
+     "reach": true,
+     "walkWidth": 150
+    }
+   ],
+   "tables": [
+    {
+     "kind": "oak",
+     "reach": true
+    },
+    {
+     "kind": "oak",
+     "reach": true
+    },
+    {
+     "kind": "oak",
+     "reach": true
+    },
+    {
+     "kind": "oak",
+     "reach": true
+    },
+    {
+     "kind": "reaper",
+     "reach": true
+    }
+   ],
+   "bottles": [
+    {
+     "kind": "bottle",
+     "at": {
+      "x": 5132,
+      "y": 4964,
+      "d": 1
+     }
+    }
+   ],
+   "props": [
+    {
+     "kind": "sell",
+     "name": "GOLD HOARDER",
+     "at": {
+      "x": 5134,
+      "y": 5524,
+      "d": 1
+     }
+    },
+    {
+     "kind": "voyage",
+     "name": "VOYAGE TABLE",
+     "at": {
+      "x": 5104,
+      "y": 5520,
+      "d": 1
+     }
+    },
+    {
+     "kind": "mapgift",
+     "name": "STACK OF MAPS",
+     "at": {
+      "x": 5140,
+      "y": 5520,
+      "d": 1
+     }
+    },
+    {
+     "kind": "shop",
+     "name": "SHIPWRIGHT",
+     "at": {
+      "x": 5526,
+      "y": 5388,
+      "d": 1
+     }
+    }
+   ],
+   "minWalkWidth": 86,
+   "minWallGap": 51,
+   "minWallPair": "emporium/clothier",
+   "unreachable": []
+  },
+  {
+   "id": "sanctuary",
+   "name": "SANCTUARY OUTPOST",
+   "start": {
+    "x": 2088,
+    "y": 2080
+   },
+   "area": 68080,
+   "doors": [
+    {
+     "type": "tavern",
+     "door": {
+      "x": 1710,
+      "y": 2069
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "tent",
+     "door": {
+      "x": 1878,
+      "y": 2202
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "shipwright",
+     "door": {
+      "x": 1685,
+      "y": 2247
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "tent_trade",
+     "door": {
+      "x": 1879,
+      "y": 2075
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "weaponsmith",
+     "door": {
+      "x": 1588,
+      "y": 2128
+     },
+     "reach": true,
+     "walkWidth": 202
+    },
+    {
+     "type": "outfitter",
+     "door": {
+      "x": 1748,
+      "y": 1940
+     },
+     "reach": true,
+     "walkWidth": 152
+    },
+    {
+     "type": "emporium",
+     "door": {
+      "x": 1866,
+      "y": 1887
+     },
+     "reach": true,
+     "walkWidth": 166
+    },
+    {
+     "type": "clothier",
+     "door": {
+      "x": 1976,
+      "y": 1937
+     },
+     "reach": true,
+     "walkWidth": 233
+    },
+    {
+     "type": "tent_treasure",
+     "door": {
+      "x": 1550,
+      "y": 2002
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "tent_skull",
+     "door": {
+      "x": 1470,
+      "y": 2160
+     },
+     "reach": true,
+     "walkWidth": 132
+    },
+    {
+     "type": "grogbarrel",
+     "door": {
+      "x": 1850,
+      "y": 1962
+     },
+     "reach": true,
+     "walkWidth": 241
+    }
+   ],
+   "tables": [
+    {
+     "kind": "oak",
+     "reach": true
+    },
+    {
+     "kind": "oak",
+     "reach": true
+    },
+    {
+     "kind": "oak",
+     "reach": true
+    },
+    {
+     "kind": "oak",
+     "reach": true
+    }
+   ],
+   "bottles": [
+    {
+     "kind": "bottle",
+     "at": {
+      "x": 1896,
+      "y": 2200,
+      "d": 0
+     }
+    },
+    {
+     "kind": "bottle",
+     "at": {
+      "x": 1606,
+      "y": 2018,
+      "d": 0
+     }
+    }
+   ],
+   "props": [
+    {
+     "kind": "sell",
+     "name": "GOLD HOARDER",
+     "at": {
+      "x": 1878,
+      "y": 2216,
+      "d": 0
+     }
+    },
+    {
+     "kind": "voyage",
+     "name": "VOYAGE TABLE",
+     "at": {
+      "x": 1848,
+      "y": 2212,
+      "d": 0
+     }
+    },
+    {
+     "kind": "mapgift",
+     "name": "STACK OF MAPS",
+     "at": {
+      "x": 1884,
+      "y": 2212,
+      "d": 0
+     }
+    },
+    {
+     "kind": "shop",
+     "name": "SHIPWRIGHT",
+     "at": {
+      "x": 1680,
+      "y": 2270,
+      "d": 1
+     }
+    }
+   ],
+   "minWalkWidth": 132,
+   "minWallGap": 34,
+   "minWallPair": "outfitter/emporium",
+   "unreachable": []
+  },
+  {
+   "id": "merrick",
+   "name": "GOLDEN SANDS OUTPOST",
+   "start": {
+    "x": 1120,
+    "y": 2612
+   },
+   "area": 72232,
+   "doors": [
+    {
+     "type": "tavern",
+     "door": {
+      "x": 1084,
+      "y": 3113
+     },
+     "reach": true,
+     "walkWidth": 208
+    },
+    {
+     "type": "tent",
+     "door": {
+      "x": 1189,
+      "y": 2974
+     },
+     "reach": true,
+     "walkWidth": 202
+    },
+    {
+     "type": "shipwright",
+     "door": {
+      "x": 1286,
+      "y": 3139
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "tent_trade",
+     "door": {
+      "x": 1209,
+      "y": 2853
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "weaponsmith",
+     "door": {
+      "x": 1126,
+      "y": 3250
+     },
+     "reach": true,
+     "walkWidth": 233
+    },
+    {
+     "type": "outfitter",
+     "door": {
+      "x": 934,
+      "y": 3061
+     },
+     "reach": true,
+     "walkWidth": 237
+    },
+    {
+     "type": "emporium",
+     "door": {
+      "x": 1167,
+      "y": 3029
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "clothier",
+     "door": {
+      "x": 1022,
+      "y": 2917
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "tent_treasure",
+     "door": {
+      "x": 989,
+      "y": 3258
+     },
+     "reach": true,
+     "walkWidth": 210
+    },
+    {
+     "type": "tent_skull",
+     "door": {
+      "x": 1275,
+      "y": 3272
+     },
+     "reach": true,
+     "walkWidth": 183
+    },
+    {
+     "type": "grogbarrel",
+     "door": {
+      "x": 885,
+      "y": 3196
+     },
+     "reach": true,
+     "walkWidth": 102
+    }
+   ],
+   "tables": [
+    {
+     "kind": "oak",
+     "reach": true
+    },
+    {
+     "kind": "oak",
+     "reach": true
+    },
+    {
+     "kind": "oak",
+     "reach": true
+    },
+    {
+     "kind": "oak",
+     "reach": true
+    },
+    {
+     "kind": "reaper",
+     "reach": true
+    }
+   ],
+   "bottles": [
+    {
+     "kind": "bottle",
+     "at": {
+      "x": 952,
+      "y": 3064,
+      "d": 0
+     }
+    },
+    {
+     "kind": "bottle",
+     "at": {
+      "x": 1272,
+      "y": 2942,
+      "d": 1
+     }
+    }
+   ],
+   "props": [
+    {
+     "kind": "sell",
+     "name": "GOLD HOARDER",
+     "at": {
+      "x": 1190,
+      "y": 2988,
+      "d": 1
+     }
+    },
+    {
+     "kind": "voyage",
+     "name": "VOYAGE TABLE",
+     "at": {
+      "x": 1160,
+      "y": 2984,
+      "d": 1
+     }
+    },
+    {
+     "kind": "mapgift",
+     "name": "STACK OF MAPS",
+     "at": {
+      "x": 1196,
+      "y": 2984,
+      "d": 1
+     }
+    },
+    {
+     "kind": "shop",
+     "name": "SHIPWRIGHT",
+     "at": {
+      "x": 1280,
+      "y": 3162,
+      "d": 1
+     }
+    }
+   ],
+   "minWalkWidth": 102,
+   "minWallGap": 59,
+   "minWallPair": "tent/emporium",
+   "unreachable": []
+  },
+  {
+   "id": "galleon",
+   "name": "GALLEON'S GRAVE OUTPOST",
+   "start": {
+    "x": 5258,
+    "y": 2400
+   },
+   "area": 80940,
+   "doors": [
+    {
+     "type": "tavern",
+     "door": {
+      "x": 5640,
+      "y": 2447
+     },
+     "reach": true,
+     "walkWidth": 198
+    },
+    {
+     "type": "tent",
+     "door": {
+      "x": 5507,
+      "y": 2354
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "shipwright",
+     "door": {
+      "x": 5701,
+      "y": 2253
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "tent_trade",
+     "door": {
+      "x": 5433,
+      "y": 2245
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "weaponsmith",
+     "door": {
+      "x": 5763,
+      "y": 2458
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "outfitter",
+     "door": {
+      "x": 5522,
+      "y": 2549
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "emporium",
+     "door": {
+      "x": 5642,
+      "y": 2544
+     },
+     "reach": true,
+     "walkWidth": 102
+    },
+    {
+     "type": "clothier",
+     "door": {
+      "x": 5401,
+      "y": 2548
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "tent_treasure",
+     "door": {
+      "x": 5829,
+      "y": 2597
+     },
+     "reach": true,
+     "walkWidth": 118
+    },
+    {
+     "type": "tent_skull",
+     "door": {
+      "x": 5828,
+      "y": 2346
+     },
+     "reach": true,
+     "walkWidth": 239
+    },
+    {
+     "type": "grogbarrel",
+     "door": {
+      "x": 5620,
+      "y": 2602
+     },
+     "reach": true,
+     "walkWidth": 175
+    }
+   ],
+   "tables": [
+    {
+     "kind": "oak",
+     "reach": true
+    },
+    {
+     "kind": "oak",
+     "reach": true
+    },
+    {
+     "kind": "oak",
+     "reach": true
+    },
+    {
+     "kind": "oak",
+     "reach": true
+    },
+    {
+     "kind": "reaper",
+     "reach": true
+    }
+   ],
+   "bottles": [
+    {
+     "kind": "bottle",
+     "at": {
+      "x": 5744,
+      "y": 2508,
+      "d": 1
+     }
+    },
+    {
+     "kind": "bottle",
+     "at": {
+      "x": 5400,
+      "y": 2336,
+      "d": 1
+     }
+    }
+   ],
+   "props": [
+    {
+     "kind": "sell",
+     "name": "GOLD HOARDER",
+     "at": {
+      "x": 5508,
+      "y": 2368,
+      "d": 1
+     }
+    },
+    {
+     "kind": "voyage",
+     "name": "VOYAGE TABLE",
+     "at": {
+      "x": 5478,
+      "y": 2364,
+      "d": 1
+     }
+    },
+    {
+     "kind": "mapgift",
+     "name": "STACK OF MAPS",
+     "at": {
+      "x": 5514,
+      "y": 2364,
+      "d": 1
+     }
+    },
+    {
+     "kind": "shop",
+     "name": "SHIPWRIGHT",
+     "at": {
+      "x": 5696,
+      "y": 2276,
+      "d": 1
+     }
+    }
+   ],
+   "minWalkWidth": 102,
+   "minWallGap": -14,
+   "minWallPair": "outfitter/emporium",
+   "unreachable": []
+  },
+  {
+   "id": "dagger",
+   "name": "DAGGER TOOTH OUTPOST",
+   "start": {
+    "x": 3640,
+    "y": 2400
+   },
+   "area": 77656,
+   "doors": [
+    {
+     "type": "tavern",
+     "door": {
+      "x": 4038,
+      "y": 2450
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "tent",
+     "door": {
+      "x": 3904,
+      "y": 2361
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "shipwright",
+     "door": {
+      "x": 4110,
+      "y": 2259
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "tent_trade",
+     "door": {
+      "x": 3825,
+      "y": 2253
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "weaponsmith",
+     "door": {
+      "x": 4169,
+      "y": 2426
+     },
+     "reach": true,
+     "walkWidth": 206
+    },
+    {
+     "type": "outfitter",
+     "door": {
+      "x": 4030,
+      "y": 2612
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "emporium",
+     "door": {
+      "x": 4238,
+      "y": 2583
+     },
+     "reach": true,
+     "walkWidth": 134
+    },
+    {
+     "type": "clothier",
+     "door": {
+      "x": 3908,
+      "y": 2518
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "tent_treasure",
+     "door": {
+      "x": 4295,
+      "y": 2478
+     },
+     "reach": true,
+     "walkWidth": 187
+    },
+    {
+     "type": "tent_skull",
+     "door": {
+      "x": 4249,
+      "y": 2331
+     },
+     "reach": true,
+     "walkWidth": 217
+    },
+    {
+     "type": "grogbarrel",
+     "door": {
+      "x": 4017,
+      "y": 2352
+     },
+     "reach": true,
+     "walkWidth": 198
+    }
+   ],
+   "tables": [
+    {
+     "kind": "oak",
+     "reach": true
+    },
+    {
+     "kind": "oak",
+     "reach": true
+    },
+    {
+     "kind": "oak",
+     "reach": true
+    },
+    {
+     "kind": "oak",
+     "reach": true
+    }
+   ],
+   "bottles": [
+    {
+     "kind": "bottle",
+     "at": {
+      "x": 3796,
+      "y": 2440,
+      "d": 1
+     }
+    },
+    {
+     "kind": "bottle",
+     "at": {
+      "x": 4128,
+      "y": 2278,
+      "d": 0
+     }
+    }
+   ],
+   "props": [
+    {
+     "kind": "sell",
+     "name": "GOLD HOARDER",
+     "at": {
+      "x": 3904,
+      "y": 2376,
+      "d": 1
+     }
+    },
+    {
+     "kind": "voyage",
+     "name": "VOYAGE TABLE",
+     "at": {
+      "x": 3874,
+      "y": 2372,
+      "d": 1
+     }
+    },
+    {
+     "kind": "mapgift",
+     "name": "STACK OF MAPS",
+     "at": {
+      "x": 3910,
+      "y": 2372,
+      "d": 1
+     }
+    },
+    {
+     "kind": "shop",
+     "name": "SHIPWRIGHT",
+     "at": {
+      "x": 4104,
+      "y": 2282,
+      "d": 1
+     }
+    }
+   ],
+   "minWalkWidth": 134,
+   "minWallGap": 55,
+   "minWallPair": "shipwright/grogbarrel",
+   "unreachable": []
+  },
+  {
+   "id": "morrow",
+   "name": "MORROW'S PEAK OUTPOST",
+   "start": {
+    "x": 6880,
+    "y": 5496
+   },
+   "area": 86400,
+   "doors": [
+    {
+     "type": "tavern",
+     "door": {
+      "x": 6909,
+      "y": 5278
+     },
+     "reach": true,
+     "walkWidth": 213
+    },
+    {
+     "type": "tent",
+     "door": {
+      "x": 6799,
+      "y": 5411
+     },
+     "reach": true,
+     "walkWidth": 196
+    },
+    {
+     "type": "shipwright",
+     "door": {
+      "x": 6723,
+      "y": 5188
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "tent_trade",
+     "door": {
+      "x": 6682,
+      "y": 5425
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "weaponsmith",
+     "door": {
+      "x": 6913,
+      "y": 5156
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "outfitter",
+     "door": {
+      "x": 7039,
+      "y": 5282
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "emporium",
+     "door": {
+      "x": 7157,
+      "y": 5229
+     },
+     "reach": true,
+     "walkWidth": 150
+    },
+    {
+     "type": "clothier",
+     "door": {
+      "x": 6976,
+      "y": 5435
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "tent_treasure",
+     "door": {
+      "x": 7052,
+      "y": 5052
+     },
+     "reach": true,
+     "walkWidth": 183
+    },
+    {
+     "type": "tent_skull",
+     "door": {
+      "x": 6839,
+      "y": 5062
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "grogbarrel",
+     "door": {
+      "x": 6802,
+      "y": 5322
+     },
+     "reach": true,
+     "walkWidth": 241
+    }
+   ],
+   "tables": [
+    {
+     "kind": "oak",
+     "reach": true
+    },
+    {
+     "kind": "oak",
+     "reach": true
+    },
+    {
+     "kind": "oak",
+     "reach": true
+    },
+    {
+     "kind": "oak",
+     "reach": true
+    },
+    {
+     "kind": "reaper",
+     "reach": true
+    }
+   ],
+   "bottles": [
+    {
+     "kind": "bottle",
+     "at": {
+      "x": 7064,
+      "y": 5224,
+      "d": 0
+     }
+    },
+    {
+     "kind": "bottle",
+     "at": {
+      "x": 6680,
+      "y": 5310,
+      "d": 1
+     }
+    }
+   ],
+   "props": [
+    {
+     "kind": "sell",
+     "name": "GOLD HOARDER",
+     "at": {
+      "x": 6800,
+      "y": 5426,
+      "d": 1
+     }
+    },
+    {
+     "kind": "voyage",
+     "name": "VOYAGE TABLE",
+     "at": {
+      "x": 6770,
+      "y": 5422,
+      "d": 1
+     }
+    },
+    {
+     "kind": "mapgift",
+     "name": "STACK OF MAPS",
+     "at": {
+      "x": 6806,
+      "y": 5422,
+      "d": 1
+     }
+    },
+    {
+     "kind": "shop",
+     "name": "SHIPWRIGHT",
+     "at": {
+      "x": 6718,
+      "y": 5210,
+      "d": 1
+     }
+    }
+   ],
+   "minWalkWidth": 150,
+   "minWallGap": 34,
+   "minWallPair": "outfitter/emporium",
+   "unreachable": []
+  },
+  {
+   "id": "rimehold",
+   "name": "RIMEHOLD GLACIAL OUTPOST",
+   "start": {
+    "x": 800,
+    "y": 6716
+   },
+   "area": 55744,
+   "doors": [
+    {
+     "type": "tavern",
+     "door": {
+      "x": 885,
+      "y": 6530
+     },
+     "reach": true,
+     "walkWidth": 203
+    },
+    {
+     "type": "tent",
+     "door": {
+      "x": 723,
+      "y": 6684
+     },
+     "reach": true,
+     "walkWidth": 182
+    },
+    {
+     "type": "shipwright",
+     "door": {
+      "x": 651,
+      "y": 6492
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "tent_trade",
+     "door": {
+      "x": 606,
+      "y": 6718
+     },
+     "reach": true,
+     "walkWidth": 162
+    },
+    {
+     "type": "weaponsmith",
+     "door": {
+      "x": 827,
+      "y": 6434
+     },
+     "reach": true,
+     "walkWidth": 165
+    },
+    {
+     "type": "outfitter",
+     "door": {
+      "x": 1007,
+      "y": 6550
+     },
+     "reach": true,
+     "walkWidth": 211
+    },
+    {
+     "type": "emporium",
+     "door": {
+      "x": 1095,
+      "y": 6497
+     },
+     "reach": true,
+     "walkWidth": 54
+    },
+    {
+     "type": "clothier",
+     "door": {
+      "x": 859,
+      "y": 6693
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "tent_treasure",
+     "door": {
+      "x": 914,
+      "y": 6340
+     },
+     "reach": true,
+     "walkWidth": 209
+    },
+    {
+     "type": "tent_skull",
+     "door": {
+      "x": 758,
+      "y": 6337
+     },
+     "reach": true,
+     "walkWidth": 241
+    },
+    {
+     "type": "grogbarrel",
+     "door": {
+      "x": 781,
+      "y": 6588
+     },
+     "reach": true,
+     "walkWidth": 165
+    }
+   ],
+   "tables": [
+    {
+     "kind": "oak",
+     "reach": true
+    },
+    {
+     "kind": "oak",
+     "reach": true
+    },
+    {
+     "kind": "oak",
+     "reach": true
+    },
+    {
+     "kind": "oak",
+     "reach": true
+    },
+    {
+     "kind": "reaper",
+     "reach": true
+    }
+   ],
+   "bottles": [
+    {
+     "kind": "bottle",
+     "at": {
+      "x": 956,
+      "y": 6572,
+      "d": 1
+     }
+    },
+    {
+     "kind": "bottle",
+     "at": {
+      "x": 668,
+      "y": 6618,
+      "d": 1
+     }
+    }
+   ],
+   "props": [
+    {
+     "kind": "sell",
+     "name": "GOLD HOARDER",
+     "at": {
+      "x": 724,
+      "y": 6698,
+      "d": 1
+     }
+    },
+    {
+     "kind": "voyage",
+     "name": "VOYAGE TABLE",
+     "at": {
+      "x": 694,
+      "y": 6694,
+      "d": 1
+     }
+    },
+    {
+     "kind": "mapgift",
+     "name": "STACK OF MAPS",
+     "at": {
+      "x": 730,
+      "y": 6694,
+      "d": 1
+     }
+    },
+    {
+     "kind": "shop",
+     "name": "SHIPWRIGHT",
+     "at": {
+      "x": 646,
+      "y": 6514,
+      "d": 1
+     }
+    }
+   ],
+   "minWalkWidth": 54,
+   "minWallGap": 34,
+   "minWallPair": "outfitter/emporium",
+   "unreachable": []
+  }
+ ],
+ "islands": [
+  {
+   "id": "thieves",
+   "area": 2788,
+   "treasure": 3,
+   "treasureOK": 3,
+   "bottles": 2,
+   "bottlesOK": 2
+  },
+  {
+   "id": "crook",
+   "area": 9948,
+   "treasure": 3,
+   "treasureOK": 3,
+   "bottles": 1,
+   "bottlesOK": 1
+  },
+  {
+   "id": "devil",
+   "area": 7384,
+   "treasure": 2,
+   "treasureOK": 2,
+   "bottles": 1,
+   "bottlesOK": 1
+  },
+  {
+   "id": "sharkbait",
+   "area": 8132,
+   "treasure": 2,
+   "treasureOK": 2,
+   "bottles": 2,
+   "bottlesOK": 2
+  },
+  {
+   "id": "snake",
+   "area": 4142,
+   "treasure": 2,
+   "treasureOK": 2,
+   "bottles": 2,
+   "bottlesOK": 2
+  },
+  {
+   "id": "paradise",
+   "area": 4326,
+   "treasure": 1,
+   "treasureOK": 1,
+   "bottles": 1,
+   "bottlesOK": 1
+  },
+  {
+   "id": "sanctuary",
+   "area": 16880,
+   "treasure": 3,
+   "treasureOK": 3,
+   "bottles": 2,
+   "bottlesOK": 2
+  },
+  {
+   "id": "galleon",
+   "area": 20058,
+   "treasure": 3,
+   "treasureOK": 3,
+   "bottles": 2,
+   "bottlesOK": 2
+  },
+  {
+   "id": "dagger",
+   "area": 19236,
+   "treasure": 3,
+   "treasureOK": 3,
+   "bottles": 2,
+   "bottlesOK": 2
+  },
+  {
+   "id": "morrow",
+   "area": 21416,
+   "treasure": 3,
+   "treasureOK": 3,
+   "bottles": 2,
+   "bottlesOK": 2
+  },
+  {
+   "id": "merrick",
+   "area": 17868,
+   "treasure": 3,
+   "treasureOK": 3,
+   "bottles": 2,
+   "bottlesOK": 2
+  }
+ ],
+ "errors": []
+}

@@ -298,9 +298,24 @@
       return t === T.SHALLOW || t === T.DEEP || t === T.SANDBAR;
     } catch (e) { return false; }
   }
+  /* the table has to stand on the same walkable land as its own tent or harbour: a spot across a
+     creek, behind a cliff or on a split islet looks fine and can never be reached on foot */
+  function sameLand(x, y, refX, refY) {
+    try {
+      if (!window.World || !World.compOf || refX === undefined) return true;
+      var a = World.compOf(x, y), b = World.compOf(refX, refY);
+      return a < 0 || b < 0 || a === b;
+    } catch (e) { return true; }
+  }
   /* a table must stand on open ground: if a spot is not walkable, hop to the nearest dry tile */
-  function seat(t) {
-    if (walkable(t.x, t.y) && !isWater(t.x, t.y)) return t;
+  function seat(t, refX, refY) {
+    if (walkable(t.x, t.y) && !isWater(t.x, t.y) && sameLand(t.x, t.y, refX, refY)) return t;
+    for (var r = 0; r <= 260; r += 8) {
+      for (var a = 0; a < 16; a++) {
+        var x = t.x + Math.cos(a * Math.PI / 8) * r, y = t.y + Math.sin(a * Math.PI / 8) * r;
+        if (walkable(x, y) && !isWater(x, y) && sameLand(x, y, refX, refY)) { t.x = Math.round(x); t.y = Math.round(y); return t; }
+      }
+    }
     var w = window.World ? World.findWalkable(t.x, t.y, 260) : t;
     t.x = Math.round(w.x); t.y = Math.round(w.y);
     return t;
@@ -328,10 +343,10 @@
       for (var i = 0; i < cand.length; i++) {
         var x = l.x + cand[i][0], y = l.y + cand[i][1];
         var g = gapOf(x, y, lms, placed, l);
-        if (g > bestGap) { bestGap = g; spot = { x: Math.round(x), y: Math.round(y) }; break; }
+        if (g > bestGap && sameLand(x, y, l.x, l.y + 40)) { bestGap = g; spot = { x: Math.round(x), y: Math.round(y) }; break; }
       }
       if (!spot) spot = snap(l.x - 56, l.y + 82, lms, placed, l);
-      var t = seat({ kind: 'oak', faction: f, x: spot.x, y: spot.y, island: l.island, name: 'EMISSARY TABLE' });
+      var t = seat({ kind: 'oak', faction: f, x: spot.x, y: spot.y, island: l.island, name: 'EMISSARY TABLE' }, l.x, l.y + 40);
       placed.push(spot); out.push(t);
       (byIsland[l.island] || (byIsland[l.island] = [])).push(l);
     });
@@ -362,11 +377,11 @@
       }
       if (pier) {
         var q = snap(pier.x, pier.y, lms, placed);
-        placed.push(q); out.push(seat({ kind: 'oak', faction: 'anglers', x: q.x, y: q.y, island: isl, name: 'EMISSARY TABLE' }));
+        placed.push(q); out.push(seat({ kind: 'oak', faction: 'anglers', x: q.x, y: q.y, island: isl, name: 'EMISSARY TABLE' }, cx, cy));
       }
       if (head && (!pier || Math.hypot(head.x - pier.x, head.y - pier.y) > 90)) {
         var h2 = snap(head.x, head.y, lms, placed);
-        placed.push(h2); out.push(seat({ kind: 'reaper', faction: 'reaper', x: h2.x, y: h2.y, island: isl, name: "REAPER'S ALTAR" }));
+        placed.push(h2); out.push(seat({ kind: 'reaper', faction: 'reaper', x: h2.x, y: h2.y, island: isl, name: "REAPER'S ALTAR" }, cx, cy));
       }
     });
     /* K-11: the Master Voting Table stands right beside the Guild Envoy Desk on the dock platform */

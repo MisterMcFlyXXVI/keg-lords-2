@@ -201,9 +201,33 @@
   }
   function current() { return ST.slots[ST.sel]; }
 
+  function tick() { try { if (window.Chiptune) Chiptune.sfx('ui'); } catch (e) { } }
+  /* the on-screen d-pad, the arrow keys and the clickable lineup all land here */
+  function nav(dir) {
+    if (ST.edit) return false;
+    if (dir === 'left' || dir === 'up') ST.sel = (ST.sel + 7) % 8;
+    else if (dir === 'right' || dir === 'down') ST.sel = (ST.sel + 1) % 8;
+    else return false;
+    tick();
+    return true;
+  }
+  function pressA() {
+    if (ST.edit) return true;                /* while typing, [A] must not set sail */
+    confirm();
+    return true;
+  }
+  function back() {
+    if (ST.edit) { endEdit(false); return true; }
+    var g = window.Game && Game.g;
+    if (g) g.state = 'title';
+    tick();
+    return true;
+  }
+
   function confirm() {
     var p = current();
     if (!p) return;
+    tick();
     try {
       if (window.Extras && Extras.S) { var S = Extras.S(); S.look = p; Extras.save(); }
       if (window.Crew && Crew.S && Crew.S.me) { Crew.S.me.look = p; if (Crew.save) Crew.save(); }
@@ -290,7 +314,16 @@
         ctx.fillStyle = '#ffd166'; ctx.fillRect(ax - 34, by + 46, 68, 2);
         ctx.fillStyle = '#f9c74f'; ctx.fillRect(ax - 16, by + 50, 32, 1);
       }
-      hot.push({ x: ax - 34, y: by - ih, w: 68, h: 96, fn: function (idx) { return function () { ST.sel = idx; }; }(i) });
+      /* tap a side pirate to bring it to the middle, tap the middle one again to sail as him */
+      hot.push({
+        x: ax - 34, y: by - ih, w: 68, h: 96, fn: function (idx) {
+          return function () {
+            if (ST.edit) return;
+            if (idx === ST.sel) { confirm(); return; }
+            ST.sel = idx; tick();
+          };
+        }(i)
+      });
     }
 
     for (var k = ST.smoke.length - 1; k >= 0; k--) {
@@ -331,8 +364,11 @@
       if (ch && ch.length === 1 && /[A-Za-z0-9 .'\-]/.test(ch)) { if (ST.edit.text.length < 14) ST.edit.text += ch.toUpperCase(); return true; }
       return true;                                        /* swallow everything while typing */
     }
-    if (code === 'ArrowLeft' || code === 'KeyA') { ST.sel = (ST.sel + 7) % 8; return true; }
-    if (code === 'ArrowRight' || code === 'KeyD') { ST.sel = (ST.sel + 1) % 8; return true; }
+    if (code === 'ArrowLeft' || code === 'KeyA') { nav('left'); return true; }
+    if (code === 'ArrowRight' || code === 'KeyD') { nav('right'); return true; }
+    if (code === 'ArrowUp' || code === 'KeyW') { nav('up'); return true; }
+    if (code === 'ArrowDown' || code === 'KeyS') { nav('down'); return true; }
+    if (code === 'KeyB' || code === 'Escape') { back(); return true; }
     if (code === 'KeyN') { startEdit(); return true; }
     if (code === 'KeyX') { spin(); return true; }
     if (code === 'KeyY') { ST.fav[ST.sel] = !ST.fav[ST.sel]; return true; }
@@ -347,6 +383,7 @@
 
   window.Pirate = {
     open: open, draw: draw, spin: spin, confirm: confirm, current: current,
+    nav: nav, pressA: pressA, back: back,
     startEdit: startEdit, endEdit: endEdit, slots: function () { return ST.slots; },
     state: function () { return ST; },
     look: function () { try { return JSON.parse(localStorage.getItem('keg_lords.look') || 'null'); } catch (e) { return null; } }
