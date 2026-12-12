@@ -1708,12 +1708,12 @@
     var T = World.T, COL = {}, ALT = {};
     COL[T.DEEP] = '#1d6f8b'; COL[T.SHALLOW] = '#5ac8d8'; COL[T.SANDBAR] = '#e8d08a';
     COL[T.SAND] = '#f2d38a'; COL[T.GRASS] = '#6ab04c'; COL[T.HIGH] = '#4f8a3d';
-    COL[T.CLIFF] = '#8a8a7a'; COL[T.STONE] = '#b0b0b0'; COL[T.PATH] = '#c9a66b';
+    COL[T.CLIFF] = '#8a8a7a'; COL[T.STONE] = '#b0b0b0'; COL[T.LIMESTONE] = '#e8e2d0'; COL[T.PATH] = '#c9a66b';
     COL[T.DOCK] = '#8b5a2b'; COL[T.BRIDGE] = '#9a6a3a'; COL[T.CAVE] = '#3a3a42';
     COL[T.LAVA] = '#e85d04'; COL[T.RAMP] = '#a98a5a';
     ALT[T.DEEP] = '#246f86'; ALT[T.SHALLOW] = '#76d6e0'; ALT[T.SANDBAR] = '#d7bf7e';
     ALT[T.SAND] = '#dcc07c'; ALT[T.GRASS] = '#78b957'; ALT[T.HIGH] = '#62994b';
-    ALT[T.CLIFF] = '#99998a'; ALT[T.STONE] = '#c0c0bb'; ALT[T.PATH] = '#b8955f';
+    ALT[T.CLIFF] = '#99998a'; ALT[T.STONE] = '#c0c0bb'; ALT[T.LIMESTONE] = '#d6cfba'; ALT[T.PATH] = '#b8955f';
     ALT[T.DOCK] = '#9b6738'; ALT[T.BRIDGE] = '#ab7a48'; ALT[T.CAVE] = '#474750';
     ALT[T.LAVA] = '#ff7a14'; ALT[T.RAMP] = '#b99a67';
     var sx = Math.floor(x0 / step) * step, sy = Math.floor(y0 / step) * step;
@@ -1724,8 +1724,46 @@
       var hb = (((x / step) | 0) * 73856093 ^ ((y / step) | 0) * 19349663) >>> 0;
       if (t === T.DEEP) continue;
       if (t === T.SHALLOW || t === T.SANDBAR) { ctx.fillStyle = COL[t] || '#5ac8d8'; ctx.fillRect(x, y, step, step); continue; }
-      ctx.fillStyle = (hb & 7) === 0 ? (ALT[t] || '#246f86') : (COL[t] || '#1d6f8b');
+      ctx.fillStyle = t === T.LIMESTONE ? ((hb & 3) === 0 ? (ALT[t] || '#d6cfba') : (COL[t] || '#e8e2d0')) : ((hb & 7) === 0 ? (ALT[t] || '#246f86') : (COL[t] || '#1d6f8b'));
       ctx.fillRect(x, y, step, step);
+      if (t === T.LIMESTONE) {
+        /* faceted limestone: broad angled planes, sparse cracks and a pale ledge line */
+        if ((hb & 3) === 1) {
+          ctx.fillStyle = '#d0c8b2';
+          ctx.beginPath(); ctx.moveTo(x, y + step); ctx.lineTo(x + step, y); ctx.lineTo(x + step, y + step); ctx.closePath(); ctx.fill();
+        }
+        if ((hb & 7) === 3) {
+          ctx.fillStyle = '#c2b9a2';
+          ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + step, y + step); ctx.lineTo(x, y + step); ctx.closePath(); ctx.fill();
+        }
+        ctx.fillStyle = '#c9c1ab';
+        if ((hb & 7) === 0) ctx.fillRect(x + (hb % step), y, 1, step);
+        if ((hb & 15) === 0) ctx.fillRect(x, y + (hb % step), step, 1);
+        /* sheer seaward faces: a dark drop on the south and east rim, a sunlit lip on the north and west */
+        var rim = Math.max(7, Math.round(step * 0.45));
+        var sWater = World.at(x + step / 2, y + step) === T.DEEP || World.at(x + step / 2, y + step) === T.SHALLOW;
+        var eWater = World.at(x + step, y + step / 2) === T.DEEP || World.at(x + step, y + step / 2) === T.SHALLOW;
+        if (sWater) {
+          ctx.fillStyle = '#9a917c'; ctx.fillRect(x, y + step - rim, step, rim);
+          ctx.fillStyle = '#5f594b'; ctx.fillRect(x, y + step - Math.max(3, rim * 0.5), step, Math.max(3, rim * 0.5));
+          ctx.fillStyle = '#4c473c';
+          for (var vx = x + 2; vx < x + step; vx += 3) ctx.fillRect(vx, y + step - rim, 1, rim);
+        }
+        if (eWater) {
+          ctx.fillStyle = '#9a917c'; ctx.fillRect(x + step - rim, y, rim, step);
+          ctx.fillStyle = '#5f594b'; ctx.fillRect(x + step - Math.max(3, rim * 0.5), y, Math.max(3, rim * 0.5), step);
+          ctx.fillStyle = '#4c473c';
+          for (var vy = y + 2; vy < y + step; vy += 3) ctx.fillRect(x + step - rim, vy, rim, 1);
+        }
+        if (World.at(x + step / 2, y) === T.DEEP || World.at(x + step / 2, y) === T.SHALLOW) {
+          ctx.fillStyle = '#d8d0bc'; ctx.fillRect(x, y, step, Math.max(4, Math.round(rim * 0.45)));
+          ctx.fillStyle = '#f6f1e2'; ctx.fillRect(x, y, step, Math.max(2, Math.round(step * 0.09)));
+        }
+        if (World.at(x, y + step / 2) === T.DEEP || World.at(x, y + step / 2) === T.SHALLOW) {
+          ctx.fillStyle = '#d8d0bc'; ctx.fillRect(x, y, Math.max(4, Math.round(rim * 0.45)), step);
+          ctx.fillStyle = '#f6f1e2'; ctx.fillRect(x, y, Math.max(2, Math.round(step * 0.09)), step);
+        }
+      }
       /* irregular 1px flecks on land only: open water stays flat, with no block grid */
       ctx.fillStyle = ALT[t] || '#246f86';
       for (var k = 0; k < 7; k++) {
@@ -1740,6 +1778,14 @@
         if (World.at(x + step / 2, y) === T.DEEP || World.at(x + step / 2, y) === T.SHALLOW) ctx.fillRect(x, y, step, Math.max(2, step * 0.05));
         if (World.at(x + step / 2, y + step) === T.DEEP || World.at(x + step / 2, y + step) === T.SHALLOW) ctx.fillRect(x, y + step - Math.max(2, step * 0.05), step, Math.max(2, step * 0.05));
       }
+    }
+    /* a soft cast shadow on the shallows south and east of the limestone: the cliffs read as raised, not painted on */
+    var sh = Math.max(5, Math.round(step * 0.3));
+    for (var y2 = sy; y2 < y1; y2 += step) for (var x2 = sx; x2 < x1; x2 += step) {
+      var t2 = World.at(x2 + step / 2, y2 + step / 2);
+      if (t2 !== T.DEEP && t2 !== T.SHALLOW) continue;
+      if (World.at(x2 + step / 2, y2 - step / 2) === T.LIMESTONE) { ctx.fillStyle = 'rgba(10,20,27,.28)'; ctx.fillRect(x2, y2, step, sh); }
+      if (World.at(x2 - step / 2, y2 + step / 2) === T.LIMESTONE) { ctx.fillStyle = 'rgba(10,20,27,.28)'; ctx.fillRect(x2, y2, sh, step); }
     }
   }
 
@@ -1788,6 +1834,7 @@
         else if (t === T.DOCK) img = TS.dock[hash % 2];
         else if (t === T.BRIDGE) img = TS.bridge[0];
         else if (t === T.STONE) img = TS.stone[hash % 2];
+        else if (t === T.LIMESTONE) img = TS.stone[hash % 2];
         else if (t === T.CAVE) img = TS.cave[hash % 2];
         else if (t === T.RAMP) img = TS.ramp[0];
         else if (t === T.CLIFF) img = TS.cliff[hash % 4];
@@ -1917,9 +1964,9 @@
           if (!isLand(tx, ty + 1)) ctx.fillRect(px, py + 15, 16, 1);
           if (!isLand(tx - 1, ty)) ctx.fillRect(px, py, 1, 16);
           /* cliff drop shadow */
-          if (t === T.CLIFF && ty + 1 < World.N) {
+          if ((t === T.CLIFF || t === T.LIMESTONE) && ty + 1 < World.N) {
             var below = World.at(px + 8, py + 24);
-            if (below !== T.CLIFF) {
+            if (below !== t) {
               ctx.fillStyle = 'rgba(10,20,27,.30)';
               ctx.fillRect(px, py + 14, 16, 6);
             }
@@ -1975,7 +2022,7 @@
   function landBase(t) {
     var T = World.T;
     return t === T.SAND ? '#f2d38a' : t === T.GRASS ? '#6ab04c' : t === T.HIGH ? '#4f8a3d' :
-      t === T.PATH ? '#c9a66b' : t === T.CLIFF ? '#8a8a7a' : t === T.DOCK ? '#8b5a2b' :
+      t === T.PATH ? '#c9a66b' : t === T.CLIFF ? '#8a8a7a' : t === T.LIMESTONE ? '#e8e2d0' : t === T.DOCK ? '#8b5a2b' :
         t === T.BRIDGE ? '#9a6a3a' : t === T.STONE ? '#b0b0b0' : t === T.CAVE ? '#3a3a42' :
           t === T.RAMP ? '#a98a5a' : t === T.LAVA ? '#e85d04' : '#f2d38a';
   }
@@ -2000,6 +2047,7 @@
     else if (t === T.DOCK) { blitTile(TS.dock[hashVariant(tx, ty, 2)], px, py); drawDockEdge(px, py, tx, ty); }
     else if (t === T.BRIDGE) blitTile(TS.bridge[0], px, py);
     else if (t === T.STONE) blitTile(TS.stone[hashVariant(tx, ty, 2)], px, py);
+    else if (t === T.LIMESTONE) blitTile(TS.stone[hashVariant(tx, ty, 2)], px, py);
     else if (t === T.CAVE) blitTile(TS.cave[hashVariant(tx, ty, 2)], px, py);
     else if (t === T.RAMP) blitTile(TS.ramp[0], px, py);
     else if (t === T.LAVA) {

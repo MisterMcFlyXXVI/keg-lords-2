@@ -466,12 +466,18 @@
     dith(g, '#1a1814', 12, base - 4, 86, 4, 0);
     for (var y = 12; y < base; y++) {
       var t = (y - 12) / (base - 12);
-      var half = Math.round(4 + t * 38 + Math.sin(y * 0.13) * 2);
+      /* concave, stepped profile: broad sheer foot, narrow jagged crown */
+      var half = Math.round(4 + Math.pow(t, 0.45) * 40 + Math.sin(y * 0.19) * 3);
+      if (y % 27 < 3) half -= 4;
       var lean = Math.round(Math.sin(y * 0.05) * 3);
       for (var x = -half; x <= half; x++) {
         var v = (x + half) / (half * 2);
-        var c = v < 0.18 ? LS[3] : v < 0.50 ? LS[2] : v < 0.82 ? LS[1] : LS[0];
-        if (y % 15 === 0) c = LS[1];
+        var c = v < 0.12 ? LS[3] : v < 0.34 ? LS[2] : v < 0.66 ? LS[1] : LS[0];
+        if (y % 31 === 0) c = LS[1];
+        if (v > 0.66 && (x + y) % 7 === 0) c = '#5b5548';
+        if (Math.abs(x - Math.round(half * 0.12)) < 1 && y > 40) c = LS[0];
+        if (Math.abs(x + Math.round(half * 0.34)) < 1 && y > 60) c = LS[1];
+        if ((x * 5 + y * 3) % 37 === 0) c = LS[0];
         if ((x * 3 + y * 5) % 31 === 0) c = LS[0];
         R(g, c, cx + x + lean, y, 1, 1);
       }

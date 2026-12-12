@@ -8,7 +8,7 @@
   var CHUNK = 256, CT = CHUNK / TILE;   // 16x16 tiles per streamed chunk
   var T = {
     DEEP: 0, SHALLOW: 1, SANDBAR: 2, SAND: 3, GRASS: 4, HIGH: 5,
-    PATH: 6, CLIFF: 7, DOCK: 8, BRIDGE: 9, STONE: 10, CAVE: 11, RAMP: 12, LAVA: 13
+    PATH: 6, CLIFF: 7, DOCK: 8, BRIDGE: 9, STONE: 10, CAVE: 11, RAMP: 12, LAVA: 13, LIMESTONE: 14
   };
   var WALKABLE = {};
   WALKABLE[T.SHALLOW] = WALKABLE[T.SANDBAR] = WALKABLE[T.SAND] = WALKABLE[T.GRASS] =
@@ -54,7 +54,11 @@
     var t = T.DEEP;
     if (inside) {
       var jitter = fbm(wx / 900, wy / 900, is.seed) * 0.10;
-      if (is.golden || is.k11) {
+      if (is.k11) {
+        /* Sea Dogs is sheer limestone: every rock tile is unwalkable. Only docks, bridges,
+           catwalks and the tavern decks are ever laid over it. */
+        t = T.LIMESTONE;
+      } else if (is.golden) {
         /* tropical cay: pale sand is the base; hand-cut inland grass patches keep a clean,
            readable silhouette instead of sprinkling noise across the entire beach */
         t = T.SAND;
@@ -74,8 +78,8 @@
         var hl = is.highlands[h];
         var ph = Math.sqrt(Math.pow((wx - hl.x) / hl.rx, 2) + Math.pow((wy - hl.y) / hl.ry, 2));
         ph *= 1 + 0.10 * Math.sin(Math.atan2(wy - hl.y, wx - hl.x) * 4 + h);
-        if (ph < 0.8) t = hl.type === 'rock' ? T.CLIFF : hl.type === 'stone' ? T.STONE : T.HIGH;
-        else if ((hl.type === 'rock' || hl.type === 'stone') && ph < 0.94) t = hl.type === 'stone' ? T.STONE : T.CLIFF;
+        if (ph < 0.8) t = hl.type === 'rock' ? T.CLIFF : hl.type === 'stone' ? T.STONE : hl.type === 'limestone' ? T.LIMESTONE : T.HIGH;
+        else if ((hl.type === 'rock' || hl.type === 'stone' || hl.type === 'limestone') && ph < 0.94) t = hl.type === 'stone' ? T.STONE : hl.type === 'limestone' ? T.LIMESTONE : T.CLIFF;
       }
     } else if (bestP < 1.22 + fbm(wx / 600, wy / 600, is.seed) * 0.10) t = T.SHALLOW;
     /* sandbars */
@@ -93,7 +97,7 @@
       var dvx = dpp[2] - dpp[0], dvy = dpp[3] - dpp[1], dl2 = dvx * dvx + dvy * dvy || 1;
       var dq = ((wx - dpp[0]) * dvx + (wy - dpp[1]) * dvy) / dl2;
       dq = Math.max(0, Math.min(1, dq));
-      if (Math.hypot(wx - (dpp[0] + dvx * dq), wy - (dpp[1] + dvy * dq)) <= (is.dockW || 64) * 0.5) t = T.DOCK;
+      if (Math.hypot(wx - (dpp[0] + dvx * dq), wy - (dpp[1] + dvy * dq)) <= (dpp[4] || is.dockW || 64) * 0.5) t = T.DOCK;
     }
     for (var cv = 0; cv < (is.caves || []).length; cv++) { var c = is.caves[cv]; if (Math.pow((wx - c.x) / c.rx, 2) + Math.pow((wy - c.y) / c.ry, 2) <= 1) t = T.CAVE; }
     for (var lv = 0; lv < (is.lava || []).length; lv++) { var l = is.lava[lv]; if (Math.pow((wx - l[0]) / l[2], 2) + Math.pow((wy - l[1]) / l[3], 2) <= 1) t = T.LAVA; }
@@ -106,12 +110,13 @@
       q = Math.max(0, Math.min(1, q));
       return Math.hypot(wx - (a[0] + vx * q), wy - (a[1] + vy * q)) <= w;
     }
+    var pathTile = is.k11 ? T.BRIDGE : T.PATH;
     for (var pi = 1; pi < (is.paths || []).length; pi++) {
-      if (nearLine(is.paths[pi - 1], is.paths[pi], is.pathW || 24)) { t = (t === T.DEEP || t === T.SHALLOW || t === T.SANDBAR) ? T.BRIDGE : T.PATH; break; }
+      if (nearLine(is.paths[pi - 1], is.paths[pi], is.pathW || 24)) { t = (t === T.DEEP || t === T.SHALLOW || t === T.SANDBAR) ? T.BRIDGE : pathTile; break; }
     }
     for (var ci = 0; ci < (is.carve || []).length; ci++) {
       var c2 = is.carve[ci];
-      if (nearLine([c2[0], c2[1]], [c2[2], c2[3]], is.carveW || 24)) t = (t === T.DEEP || t === T.SHALLOW || t === T.SANDBAR) ? T.BRIDGE : T.PATH;
+      if (nearLine([c2[0], c2[1]], [c2[2], c2[3]], c2[4] || is.carveW || 24)) t = (t === T.DEEP || t === T.SHALLOW || t === T.SANDBAR) ? T.BRIDGE : pathTile;
     }
     /* freshwater ponds (Paradise Spring) */
     for (var po = 0; po < (is.ponds || []).length; po++) {
@@ -122,7 +127,7 @@
     for (var lm = 0; lm < (is.landmarks || []).length; lm++) {
       var l2 = is.landmarks[lm];
       if (!TOWN_FOOT[l2.type]) continue;
-      if (Math.hypot(wx - l2.x, wy - (l2.y + 8)) <= TOWN_FOOT[l2.type] * TOWN_SCALE * 1.15 && t !== T.DOCK && t !== T.BRIDGE) t = T.SAND;
+      if (Math.hypot(wx - l2.x, wy - (l2.y + 8)) <= TOWN_FOOT[l2.type] * TOWN_SCALE * 1.15 && t !== T.DOCK && t !== T.BRIDGE) t = is.k11 ? T.DOCK : T.SAND;
     }
     return t;
   }
@@ -1038,10 +1043,10 @@
       is.parts.push(E(se0.x, se0.y, SR * 0.30, SR * 0.18, sa + 0.16, 0.09, seed + 11));
       var n0 = sat(SR * 1.08, -SR * 0.62);
       is.parts.push(E(n0.x, n0.y, SR * 0.13, SR * 0.30, sa + 0.10, 0.10, seed + 13));
-      is.highlands.push({ x: n0.x, y: n0.y, rx: SR * 0.13 * 0.78, ry: SR * 0.30 * 0.86, type: 'stone' });
+      is.highlands.push({ x: n0.x, y: n0.y, rx: SR * 0.13 * 0.78, ry: SR * 0.30 * 0.86, type: 'limestone' });
       /* the white limestone crown on the NE half */
-      is.highlands.push({ x: ne0.x, y: ne0.y - SR * 0.40 * 0.10, rx: SR * 0.54 * 0.45, ry: SR * 0.40 * 0.60, type: 'stone' });
-      is.highlands.push({ x: ne0.x + SR * 0.54 * 0.16, y: ne0.y - SR * 0.40 * 0.34, rx: SR * 0.54 * 0.24, ry: SR * 0.40 * 0.32, type: 'stone' });
+      is.highlands.push({ x: ne0.x, y: ne0.y - SR * 0.40 * 0.10, rx: SR * 0.54 * 0.45, ry: SR * 0.40 * 0.60, type: 'limestone' });
+      is.highlands.push({ x: ne0.x + SR * 0.54 * 0.16, y: ne0.y - SR * 0.40 * 0.34, rx: SR * 0.54 * 0.24, ry: SR * 0.40 * 0.32, type: 'limestone' });
       is.harbour = { x: sw0.x, y: sw0.y + SR * 0.42, dir: Math.PI / 2 };
       is.sd = { sa: sa, sax: sax, say: say };
     }
@@ -1354,8 +1359,8 @@
             var hl = is.highlands[h];
             var ph = Math.sqrt(Math.pow((wx - hl.x) / hl.rx, 2) + Math.pow((wy - hl.y) / hl.ry, 2));
             ph *= 1 + 0.10 * Math.sin(Math.atan2(wy - hl.y, wx - hl.x) * 4 + h);
-            if (ph < 0.84) terrain[id] = hl.type === 'rock' ? T.CLIFF : hl.type === 'stone' ? T.STONE : T.HIGH;
-            else if (ph < 1.0) terrain[id] = hl.type === 'stone' ? T.STONE : T.CLIFF;
+            if (ph < 0.84) terrain[id] = hl.type === 'rock' ? T.CLIFF : hl.type === 'stone' ? T.STONE : hl.type === 'limestone' ? T.LIMESTONE : T.HIGH;
+            else if (ph < 1.0) terrain[id] = hl.type === 'stone' ? T.STONE : hl.type === 'limestone' ? T.LIMESTONE : T.CLIFF;
           }
         } else if (terrain[id] === T.DEEP && bestP < 1.22 + fbm(wx / 60, wy / 60, seed) * 0.10) {
           terrain[id] = T.SHALLOW;
@@ -1864,47 +1869,45 @@
     addProp('barrel', Math.round(nw.x - 40), Math.round(nw.y + 80));
     addProp('lantern', Math.round(is.docks[0].x + 40), Math.round(is.docks[0].y + is.docks[0].h - 24), { scale: 1.8 });
   }
-  /* K-11, reference layout: a diagonal SW-to-NE spine with four detached rock islets, a white
-     limestone needle, three satellite piers and the stacked galleon-hull tavern on the SW shelf. */
+  /* K-11, reference layout: a diagonal SW-to-NE spine with four detached bare rock islets, a white
+     limestone needle, one long main pier and the stacked galleon-hull tavern on the SW shelf. */
   function layoutSeaDogV2(is) {
     var main = is.parts[0], sw = is.parts[1], ne = is.parts[2], west = is.parts[3], south = is.parts[4], se = is.parts[5], needle = is.parts[6];
     var SR = main.rx, sa = -0.70, sax = Math.cos(sa), say = Math.sin(sa);
     function at(t, off) { return { x: main.x + sax * t - say * off, y: main.y + say * t + sax * off }; }
-    is.grassPatches = [
-      { x: sw.x, y: sw.y, rx: sw.rx * 0.58, ry: sw.ry * 0.48, seed: 2.2 },
-      { x: main.x, y: main.y, rx: main.rx * 0.46, ry: main.ry * 0.34, seed: 4.6 },
-      { x: west.x, y: west.y, rx: west.rx * 0.62, ry: west.ry * 0.48, seed: 6.1 },
-      { x: south.x, y: south.y, rx: south.rx * 0.62, ry: south.ry * 0.48, seed: 8.3 },
-      { x: se.x, y: se.y, rx: se.rx * 0.62, ry: se.ry * 0.48, seed: 10.5 }
-    ];
-    function trail(pts) {
-      for (var i = 1; i < pts.length; i++) is.carve.push([Math.round(pts[i - 1].x), Math.round(pts[i - 1].y), Math.round(pts[i].x), Math.round(pts[i].y)]);
+    is.grassPatches = [];
+    /* every walkable span is timber: a boardwalk, a catwalk or a stair, never bare rock */
+    function trail(pts, w) {
+      for (var i = 1; i < pts.length; i++) is.carve.push([Math.round(pts[i - 1].x), Math.round(pts[i - 1].y), Math.round(pts[i].x), Math.round(pts[i].y), w || 64]);
     }
     function dockPath(ax, ay, bx, by, w) {
-      is.dockPaths.push([Math.round(ax), Math.round(ay), Math.round(bx), Math.round(by)]);
+      is.dockPaths.push([Math.round(ax), Math.round(ay), Math.round(bx), Math.round(by), w]);
       is.docks.push({ x: Math.round(bx - w * 0.7), y: Math.round(by - w * 0.7), w: Math.round(w * 1.4), h: Math.round(w * 1.4) });
     }
     is.docks = []; is.dockPaths = []; is.bridges = []; is.paths = []; is.plaza = []; is.carve = []; is.landmarks = []; is.caves = [];
     /* long main pier jutting SW from the tavern shelf */
     var p0 = at(-SR * 0.92, -SR * 0.02), p1 = at(-SR * 1.98, SR * 0.18);
     dockPath(p0.x, p0.y, p1.x, p1.y, 180);
-    /* west islet: SW-pointing pier */
-    dockPath(west.x - west.rx * 0.72, west.y + west.ry * 0.30, west.x - west.rx * 0.72 - SR * 0.78, west.y + west.ry * 0.30 + SR * 0.58, 120);
-    /* south islet: west-pointing pier */
-    dockPath(south.x - south.rx * 0.72, south.y, south.x - south.rx * 0.72 - SR * 0.88, south.y, 120);
-    /* south-east islet: south-pointing pier */
-    dockPath(se.x, se.y + se.ry * 0.72, se.x, se.y + se.ry * 0.72 + SR * 0.88, 120);
-    /* 64px walkable spine and terraces */
-    trail([at(-SR * 0.55, 0), at(-SR * 0.20, 0), at(SR * 0.20, 0), at(SR * 0.55, 0), at(SR * 0.86, 0)]);
-    trail([at(-SR * 0.55, 0), at(-SR * 0.82, 0), at(-SR * 1.02, 0)]);
-    trail([at(-SR * 0.55, 0), at(-SR * 0.55, -SR * 0.28), at(-SR * 0.34, -SR * 0.40)]);
-    trail([at(-SR * 0.55, 0), at(-SR * 0.55, SR * 0.28), at(-SR * 0.34, SR * 0.40)]);
-    trail([at(SR * 0.55, 0), at(SR * 0.74, SR * 0.20), at(SR * 0.82, SR * 0.34)]);
-    trail([at(-SR * 0.55, 0), at(-SR * 0.78, -SR * 0.12), at(-SR * 0.90, -SR * 0.16)]);
+    /* the detached islets stay bare rock: no piers, no props */
+    /* lower boardwalk: a timber ring around the rock base at the foot of the tavern */
+    var ring = [];
+    for (var ra = 0; ra < 14; ra++) {
+      var an = ra / 14 * Math.PI * 2;
+      ring.push(at(-SR * 0.55 + Math.cos(an) * SR * 0.30, -SR * 0.02 + Math.sin(an) * SR * 0.24));
+    }
+    ring.push(ring[0]);
+    trail(ring, 72);
+    /* winding cliffside stairs and catwalks up to the museum wing, the pet garden and the peak arch */
+    trail([at(-SR * 0.55, 0), at(-SR * 0.20, 0), at(SR * 0.20, 0), at(SR * 0.55, 0), at(SR * 0.86, 0)], 64);
+    trail([at(-SR * 0.55, 0), at(-SR * 0.82, 0), at(-SR * 1.02, 0)], 72);
+    trail([at(-SR * 0.55, 0), at(-SR * 0.55, -SR * 0.28), at(-SR * 0.34, -SR * 0.40)], 64);
+    trail([at(-SR * 0.55, 0), at(-SR * 0.55, SR * 0.28), at(-SR * 0.34, SR * 0.40)], 64);
+    trail([at(SR * 0.55, 0), at(SR * 0.74, SR * 0.20), at(SR * 0.82, SR * 0.34)], 64);
+    trail([at(-SR * 0.55, 0), at(-SR * 0.78, -SR * 0.12), at(-SR * 0.90, -SR * 0.16)], 64);
     is.pathW = 64; is.carveW = 64; is.dockW = 180;
     /* the tavern and its four-stage hideout terraces */
     var tv = at(-SR * 0.55, -SR * 0.02);
-    is.landmarks.push({ type: 'tavern', x: Math.round(tv.x), y: Math.round(tv.y), talk: 'seadog', home: true, art: 'sd_hall', scale: 8.5, name: 'THE GLORIOUS SEA DOG TAVERN (K-11)' });
+    is.landmarks.push({ type: 'tavern', x: Math.round(tv.x), y: Math.round(tv.y), talk: 'seadog', home: true, art: 'sd_hall', scale: 14.0, name: 'THE GLORIOUS SEA DOG TAVERN (K-11)' });
     var dry = at(-SR * 0.78, SR * 0.30);
     is.landmarks.push({ type: 'shipwright', x: Math.round(dry.x), y: Math.round(dry.y), shop: true, talk: 'shipwright', name: 'SHIPWRIGHT DRY-DOCK' });
     var camp = at(-SR * 0.82, -SR * 0.26);
@@ -1913,21 +1916,44 @@
     is.landmarks.push({ type: 'hut', x: Math.round(museum.x), y: Math.round(museum.y), scale: 2.2, name: 'CURIOSITIES MUSEUM WING' });
     var pets = at(-SR * 0.28, -SR * 0.30);
     is.landmarks.push({ type: 'hut', x: Math.round(pets.x), y: Math.round(pets.y), scale: 2.2, name: 'PET MONUMENT GARDEN' });
-    var grotto = at(SR * 0.70, SR * 0.30);
+    var grotto = at(-SR * 0.24, SR * 0.34);
     is.landmarks.push({ type: 'cave', x: Math.round(grotto.x), y: Math.round(grotto.y), scale: 2.5, name: 'SPECTRAL GROTTO' });
-    var fire = at(-SR * 0.70, SR * 0.18);
+    var fire = { x: camp.x + 70, y: camp.y + 40 };
     is.landmarks.push({ type: 'campfire', x: Math.round(fire.x), y: Math.round(fire.y), scale: 2.0 });
     var look = at(-SR * 0.90, -SR * 0.14);
     is.landmarks.push({ type: 'tower', x: Math.round(look.x), y: Math.round(look.y), scale: 2.5, name: 'LOOKOUT SCAFFOLDING' });
-    is.landmarks.push({ type: 'beacon', x: Math.round(ne.x + ne.rx * 0.10), y: Math.round(ne.y - ne.ry * 0.30), scale: 2.0 });
     is.landmarks.push({ type: 'grogbarrel', x: Math.round(tv.x + 70), y: Math.round(tv.y + 40), scale: 2.0, name: 'CREW HOARD VAULT' });
     is.landmarks.push({ type: 'pillar', x: Math.round(pets.x - 54), y: Math.round(pets.y + 30), scale: 2.0 });
     is.landmarks.push({ type: 'pillar', x: Math.round(pets.x + 54), y: Math.round(pets.y + 30), scale: 2.0 });
-    is.plaza.push([Math.round(tv.x), Math.round(tv.y + 28), 150]);
-    /* the pale limestone peak and the navigable sea-arch */
+    is.plaza = [];
+    /* timber decks: the only flat ground on K-11 */
+    function deck(cx, cy, w, h) { is.docks.push({ x: Math.round(cx - w / 2), y: Math.round(cy - h / 2), w: Math.round(w), h: Math.round(h) }); }
+    deck(tv.x, tv.y, 2100, 1500);
+    deck(camp.x, camp.y, 380, 280);
+    deck(look.x, look.y, 340, 260);
+    deck(museum.x, museum.y, 380, 280);
+    deck(pets.x, pets.y, 360, 260);
+    deck(dry.x, dry.y, 440, 320);
+    deck(grotto.x, grotto.y, 320, 260);
+    /* stairs and catwalks join every deck to the lower boardwalk */
+    trail([p0, ring[0]], 80);
+    trail([ring[0], tv], 80);
+    trail([tv, at(-SR * 0.62, -SR * 0.12), at(-SR * 0.58, -SR * 0.24), at(-SR * 0.50, -SR * 0.32), museum], 64);
+    trail([tv, at(-SR * 0.42, -SR * 0.20), pets], 64);
+    trail([tv, at(-SR * 0.70, SR * 0.18), dry], 64);
+    trail([tv, at(-SR * 0.78, -SR * 0.12), camp], 64);
+    trail([tv, at(-SR * 0.82, -SR * 0.10), look], 64);
+    trail([tv, at(-SR * 0.10, SR * 0.20), at(-SR * 0.20, SR * 0.30), grotto], 64);
+    /* the pale limestone peak and the navigable sea-arch; the NE needle stays bare rock */
     addProp('sd_peak', Math.round(ne.x), Math.round(ne.y - ne.ry * 0.12), { scale: 11.0 });
-    addProp('sd_needle', Math.round(needle.x), Math.round(needle.y), { scale: 4.0 });
+    /* faceted limestone spires on the main spine; the NE needle itself stays bare */
+    addProp('sd_needle', Math.round(at(-SR * 0.18, -SR * 0.30).x), Math.round(at(-SR * 0.18, -SR * 0.30).y), { scale: 16.0 });
+    addProp('sd_needle', Math.round(at(SR * 0.12, SR * 0.24).x), Math.round(at(SR * 0.12, SR * 0.24).y), { scale: 14.0 });
+    addProp('sd_needle', Math.round(at(-SR * 0.92, SR * 0.42).x), Math.round(at(-SR * 0.92, SR * 0.42).y), { scale: 14.0 });
+    addProp('sd_needle', Math.round(at(SR * 0.36, -SR * 0.18).x), Math.round(at(SR * 0.36, -SR * 0.18).y), { scale: 14.0 });
+    addProp('sd_needle', Math.round(at(SR * 0.60, SR * 0.06).x), Math.round(at(SR * 0.60, SR * 0.06).y), { scale: 16.0 });
     addProp('sanct_arch', Math.round(grotto.x + 40), Math.round(grotto.y - 10), { scale: 4.0 });
+    addProp('hole', Math.round(grotto.x - 10), Math.round(grotto.y + 30), { scale: 2.4 });
     /* camp, pier cargo, banners and the cliff terraces */
     addProp('banner', Math.round(camp.x - 30), Math.round(camp.y + 20), { scale: 1.8 });
     addProp('banner', Math.round(tv.x - 110), Math.round(tv.y + 20), { scale: 2.2 });
@@ -1941,27 +1967,24 @@
     addProp('lantern', Math.round(tv.x - 80), Math.round(tv.y + 70), { scale: 1.8 });
     addProp('lantern', Math.round(tv.x + 80), Math.round(tv.y + 70), { scale: 1.8 });
     addProp('lantern', Math.round(grotto.x - 30), Math.round(grotto.y + 40), { scale: 1.8 });
-    /* palms and ground cover on the main spine and the detached islets */
-    function grove(type, gx, gy, rx, ry, n, seed0, sc) {
+    /* no palms or grass: only small moss tufts on the rock ledges, and boulders at the waterline */
+    function ledge(type, gx, gy, rx, ry, n, seed0, sc) {
       for (var i = 0; i < n; i++) {
         var a = i * 2.39996 + seed0, r = Math.sqrt((i + 0.5) / n);
         var x = gx + Math.cos(a) * rx * r, y = gy + Math.sin(a) * ry * r, t = evalIslandTile(is, x, y);
-        if (t === World.T.SAND || t === World.T.GRASS || t === World.T.HIGH) addProp(type, Math.round(x), Math.round(y), sc ? { scale: sc } : null);
+        if (t === World.T.LIMESTONE || t === World.T.CLIFF) addProp(type, Math.round(x), Math.round(y), sc ? { scale: sc } : null);
       }
     }
-    grove('palm', sw.x, sw.y, sw.rx * 0.72, sw.ry * 0.72, 18, 0.4, 2.2);
-    grove('palm', main.x, main.y, main.rx * 0.60, main.ry * 0.60, 12, 1.7, 2.0);
-    grove('palm', west.x, west.y, west.rx * 0.70, west.ry * 0.70, 8, 2.8, 1.8);
-    grove('palm', south.x, south.y, south.rx * 0.70, south.ry * 0.70, 8, 3.4, 1.8);
-    grove('palm', se.x, se.y, se.rx * 0.70, se.ry * 0.70, 8, 4.1, 1.8);
-    grove('fern', sw.x, sw.y, sw.rx * 0.66, sw.ry * 0.66, 18, 5.2);
-    grove('bush', main.x, main.y, main.rx * 0.62, main.ry * 0.62, 14, 6.3);
-    grove('hibiscus', sw.x, sw.y, sw.rx * 0.55, sw.ry * 0.55, 10, 7.4);
-    grove('boulder', sw.x, sw.y, sw.rx * 0.82, sw.ry * 0.82, 8, 8.5, 2.0);
-    grove('boulder', west.x, west.y, west.rx * 0.82, west.ry * 0.82, 5, 9.6, 1.8);
-    grove('boulder', south.x, south.y, south.rx * 0.82, south.ry * 0.82, 5, 10.7, 1.8);
-    grove('boulder', se.x, se.y, se.rx * 0.82, se.ry * 0.82, 5, 11.8, 1.8);
-    is.scatter = { palm: 18, fern: 14, bush: 10, hibiscus: 8, rock: 10, boulder: 8, driftwood: 10, lantern: 4, barrel: 3, crate: 3 };
+    ledge('bush', sw.x, sw.y, sw.rx * 0.80, sw.ry * 0.80, 10, 0.4, 0.8);
+    ledge('bush', main.x, main.y, main.rx * 0.70, main.ry * 0.70, 12, 1.7, 0.8);
+    ledge('bush', west.x, west.y, west.rx * 0.78, west.ry * 0.78, 4, 2.8, 0.7);
+    ledge('bush', south.x, south.y, south.rx * 0.78, south.ry * 0.78, 4, 3.4, 0.7);
+    ledge('bush', se.x, se.y, se.rx * 0.78, se.ry * 0.78, 4, 4.1, 0.7);
+    ledge('boulder', sw.x, sw.y, sw.rx * 0.86, sw.ry * 0.86, 8, 8.5, 2.0);
+    ledge('boulder', west.x, west.y, west.rx * 0.86, west.ry * 0.86, 5, 9.6, 1.8);
+    ledge('boulder', south.x, south.y, south.rx * 0.86, south.ry * 0.86, 5, 10.7, 1.8);
+    ledge('boulder', se.x, se.y, se.rx * 0.86, se.ry * 0.86, 5, 11.8, 1.8);
+    is.scatter = { bush: 14, rock: 10, boulder: 8, driftwood: 6, lantern: 4, barrel: 3, crate: 3 };
     is.startPoint = { x: Math.round(p1.x), y: Math.round(p1.y) };
     is.sx = Math.round(p1.x); is.sy = Math.round(p1.y);
     is.bottles = [[Math.round(camp.x + 20), Math.round(camp.y + 54)]];
@@ -2506,7 +2529,7 @@
     if (t === T.SAND || t === T.PATH) return 'sand';
     if (t === T.GRASS || t === T.HIGH) return 'grass';
     if (t === T.DOCK || t === T.BRIDGE || t === T.RAMP) return 'wood';
-    if (t === T.STONE || t === T.CLIFF || t === T.LAVA) return 'stone';
+    if (t === T.STONE || t === T.CLIFF || t === T.LIMESTONE || t === T.LAVA) return 'stone';
     if (t === T.SHALLOW || t === T.SANDBAR) return 'water';
     return 'wood';
   }
