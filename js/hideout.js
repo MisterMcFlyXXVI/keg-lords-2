@@ -360,91 +360,51 @@
 
   /* ================================================================ K-11 — PALE LIMESTONE PEAK
      A towering, faceted white rock with a navigable arch cut through its eastern foot. */
+  /* faceted limestone: a voronoi of flat planes lit from the NW, each plane one of four cream tones, hard edges between
+     planes, moss tufts on ledges and a dithered surf line. inside(x,y) is the silhouette. */
+  var LS4 = ['#6f6a58', '#a39c84', '#d8d1b5', '#f7f2de'];
+  function inPoly(pts, x, y) { var c = false; for (var i = 0, j = pts.length - 1; i < pts.length; j = i++) { var xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1]; if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) c = !c; } return c; }
+  function facetRock(g, W, H, inside, seed, n, light) {
+    var sx = [], sy = [], st = [], r = seed;
+    function rnd() { r = (r * 1664525 + 1013904223) >>> 0; return r / 4294967296; }
+    for (var i = 0; i < n; i++) { sx.push(rnd() * W); sy.push(rnd() * H); st.push((rnd() - 0.5) * 1.3); }
+    var id = new Int16Array(W * H).fill(-1), tone = new Int8Array(W * H).fill(-1);
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+      if (!inside(x, y)) continue;
+      var best = 0, bd = 1e9;
+      for (var k = 0; k < n; k++) { var dx = (x - sx[k]) * 1.0, dy = (y - sy[k]) * 1.35, dd = dx * dx + dy * dy; if (dd < bd) { bd = dd; best = k; } }
+      id[y * W + x] = best;
+      var L = 1.55 - (sx[best] / W) * 1.35 * light + (1 - sy[best] / H) * 0.35 + st[best];
+      tone[y * W + x] = Math.max(0, Math.min(3, Math.floor(L * 2.1 + 0.35)));
+    }
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+      var q = y * W + x; if (id[q] < 0) continue;
+      var t = tone[q];
+      var rn = x + 1 < W ? q + 1 : -1, dn = y + 1 < H ? q + W : -1;
+      var edge = (rn >= 0 && id[rn] >= 0 && id[rn] !== id[q] && tone[rn] < t) || (dn >= 0 && id[dn] >= 0 && id[dn] !== id[q] && tone[dn] < t);
+      if (edge) t = Math.max(0, t - 1);
+      if (t === 2 && ((x + y) & 1) && ((id[q] & 3) === 0)) t = 1;                       /* dither inside shaded planes */
+      P(g, LS4[t], x, y);
+    }
+  }
+  function mossTufts(g, W, H, inside, seed, n) {
+    var r = seed; function rnd() { r = (r * 1664525 + 1013904223) >>> 0; return r / 4294967296; }
+    for (var i = 0; i < n; i++) { var x = Math.floor(rnd() * W), y = Math.floor(rnd() * H * 0.9); if (inside(x, y) && inside(x, y - 3)) { R(g, GR[1], x, y - 1, 4, 2); R(g, GR[2], x + 1, y - 2, 2, 1); P(g, GR[3], x + 1, y - 2); } }
+  }
+  function surf(g, W, base) { for (var wx = 6; wx < W - 6; wx += 3) R(g, (wx & 3) ? '#a9e4f2' : '#e8fbff', wx, base - 1 - (wx % 4 === 0 ? 1 : 0), 2, 1); dith(g, '#7ac8dc', 8, base - 6, W - 16, 4, 1); }
+  var PEAK = [[110, 3], [122, 5], [128, 28], [140, 44], [150, 72], [166, 88], [174, 120], [196, 150], [206, 184], [226, 214], [238, 262], [238, 296], [4, 296], [8, 268], [26, 246], [34, 214], [56, 196], [60, 164], [80, 142], [86, 104], [96, 80], [98, 44], [104, 24]];
+  var ARCH = { cx: 178, cy: 296, rx: 30, ry: 52 };
+  function peakIn(x, y) { if (!inPoly(PEAK, x, y)) return false; var dx = (x - ARCH.cx) / ARCH.rx, dy = (y - ARCH.cy) / ARCH.ry; return dx * dx + dy * dy > 1; }
   function bakeSeaDogPeak(g, W, H) {
-    var cx = 120, base = 296;
-    var LS = ['#6e6858', '#a8a08c', '#d4ccb8', '#f0ead8'];
-    dith(g, '#1a1814', 20, base - 5, 200, 5, 0);
-    dith(g, '#2b2820', 34, base - 3, 172, 4, 1);
-    /* broad base */
-    for (var y = 236; y < base; y++) {
-      var u = (y - 236) / (base - 236), half = Math.round(88 + u * 28);
-      for (var x = cx - half; x <= cx + half; x++) {
-        var v = (x - (cx - half)) / (half * 2);
-        var c = v < 0.12 ? LS[3] : v < 0.42 ? LS[2] : v < 0.78 ? LS[1] : LS[0];
-        if ((x * 7 + y * 5) % 41 === 0) c = LS[0];
-        if (y % 17 === 0) c = LS[1];
-        R(g, c, x, y, 1, 1);
-      }
-      R(g, LS[0], cx - half, y, 1, 1); R(g, LS[0], cx + half, y, 1, 1);
-    }
-    /* the spire: a jagged white needle with stepped facets */
-    for (var yy = 18; yy < 250; yy++) {
-      var t = (yy - 18) / 232;
-      var hw = Math.round(10 + t * 58 + Math.sin(yy * 0.11) * 4);
-      var lean = Math.round(Math.sin(yy * 0.045) * 7);
-      for (var xx = -hw; xx <= hw; xx++) {
-        var vv = (xx + hw) / (hw * 2);
-        var cc = vv < 0.16 ? LS[3] : vv < 0.48 ? LS[2] : vv < 0.82 ? LS[1] : LS[0];
-        if (yy % 19 === 0) cc = LS[1];
-        if (yy % 19 === 1) cc = LS[3];
-        if ((xx * 3 + yy * 7) % 53 === 0) cc = LS[0];
-        R(g, cc, cx + xx + lean, yy, 1, 1);
-      }
-      R(g, LS[0], cx - hw + lean, yy, 1, 1); R(g, LS[0], cx + hw + lean, yy, 1, 1);
-    }
-    /* dark strata cracks and mossy ledges */
-    for (var s = 0; s < 7; s++) {
-      var sy = 48 + s * 27, sx = cx - 34 + (s % 3) * 18;
-      line(g, LS[0], sx, sy, sx + 34, sy + 4); line(g, LS[1], sx + 2, sy + 1, sx + 30, sy + 4);
-      if (s % 2 === 0) R(g, GR[1], sx + 8, sy + 5, 12, 2);
-    }
-    /* navigable arch through the eastern foot: a black throat with a pale rim */
-    for (var ay = 238; ay < 292; ay++) {
-      var ah = Math.round(Math.sqrt(Math.max(0, 1 - Math.pow((ay - 292) / 54, 2))) * 34);
-      if (ah < 1) continue;
-      for (var ax = cx + 48 - ah; ax <= cx + 48 + ah; ax++) {
-        var edge = ah - Math.abs(ax - (cx + 48));
-        R(g, edge < 3 ? LS[3] : (ay > 276 ? '#0a141b' : '#101820'), ax, ay, 1, 1);
-      }
-    }
-    for (var ar = 0; ar < 10; ar++) R(g, LS[2], cx + 14 + ar * 7, 234, 7, 4);
-    /* surf and wet band */
-    for (var wx = 28; wx < 212; wx += 4) R(g, (wx & 4) ? '#a9e4f2' : '#7ac8dc', wx, base - 2 + (wx % 3), 3, 1);
-    dith(g, '#7ac8dc', 30, base - 8, 180, 4, 2);
+    facetRock(g, W, H, peakIn, 71, 150, 1.0);
+    mossTufts(g, W, H, peakIn, 5, 22); surf(g, W, 296);
   }
   reg('sd_peak', 240, 300, 120, 300, bakeSeaDogPeak);
 
   /* the detached north-east rock needle: a sleek pale triangle, no pier */
-  function bakeSeaDogNeedle(g, W, H) {
-    var cx = 55, base = 184;
-    var LS = ['#6e6858', '#a8a08c', '#d4ccb8', '#f0ead8'];
-    dith(g, '#1a1814', 12, base - 4, 86, 4, 0);
-    for (var y = 12; y < base; y++) {
-      var t = (y - 12) / (base - 12);
-      /* concave, stepped profile: broad sheer foot, narrow jagged crown */
-      var half = Math.round(4 + Math.pow(t, 0.45) * 40 + Math.sin(y * 0.19) * 3);
-      if (y % 27 < 3) half -= 4;
-      var lean = Math.round(Math.sin(y * 0.05) * 3);
-      for (var x = -half; x <= half; x++) {
-        var v = (x + half) / (half * 2);
-        var c = v < 0.12 ? LS[3] : v < 0.34 ? LS[2] : v < 0.66 ? LS[1] : LS[0];
-        if (y % 31 === 0) c = LS[1];
-        if (v > 0.66 && (x + y) % 7 === 0) c = '#5b5548';
-        if (Math.abs(x - Math.round(half * 0.12)) < 1 && y > 40) c = LS[0];
-        if (Math.abs(x + Math.round(half * 0.34)) < 1 && y > 60) c = LS[1];
-        if ((x * 5 + y * 3) % 37 === 0) c = LS[0];
-        if ((x * 3 + y * 5) % 31 === 0) c = LS[0];
-        R(g, c, cx + x + lean, y, 1, 1);
-      }
-      R(g, LS[0], cx - half + lean, y, 1, 1); R(g, LS[0], cx + half + lean, y, 1, 1);
-    }
-    for (var s = 0; s < 4; s++) {
-      var sy = 42 + s * 31, sx = cx - 18 + (s % 2) * 10;
-      line(g, LS[0], sx, sy, sx + 22, sy + 3);
-      if (s % 2 === 0) R(g, GR[1], sx + 5, sy + 4, 8, 2);
-    }
-    for (var wx = 12; wx < 100; wx += 4) R(g, (wx & 4) ? '#a9e4f2' : '#7ac8dc', wx, base - 2 + (wx % 3), 3, 1);
-  }
+  var NEEDLE = [[58, 3], [64, 24], [74, 52], [80, 84], [96, 120], [104, 156], [106, 186], [6, 186], [10, 158], [26, 128], [34, 96], [46, 64], [52, 26]];
+  function needleIn(x, y) { return inPoly(NEEDLE, x, y); }
+  function bakeSeaDogNeedle(g, W, H) { facetRock(g, W, H, needleIn, 33, 55, 1.0); surf(g, W, 186); }
   reg('sd_needle', 110, 190, 55, 190, bakeSeaDogNeedle);
 
   reg('hall1', 110, 76, 55, 76, bakeHall1);

@@ -1973,6 +1973,8 @@
     trail([tv, at(-SR * 0.10, SR * 0.20), at(-SR * 0.20, SR * 0.30), grotto], 64);
     /* the pale limestone peak and the navigable sea-arch; the NE needle stays bare rock */
     addProp('sd_peak', Math.round(ne.x), Math.round(ne.y - ne.ry * 0.12), { scale: 5.5 });
+    /* open the sea-arch as a real water channel through the rock beneath the sprite's arch */
+    is.parts.push(S(Math.round(ne.x) + 319, Math.round(ne.y - ne.ry * 0.12) - 70, 190, 150, 0, 0.04, 5));
     /* faceted limestone spires on the main spine; the NE needle itself stays bare */
     addProp('sd_needle', Math.round(at(SR * 0.0, -SR * 0.40).x), Math.round(at(SR * 0.0, -SR * 0.40).y), { scale: 7.5 });
     addProp('sd_needle', Math.round(at(SR * 0.12, SR * 0.24).x), Math.round(at(SR * 0.12, SR * 0.24).y), { scale: 6.5 });
