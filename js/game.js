@@ -1044,6 +1044,7 @@
   /* ---------------- update ---------------- */
   function update(dt) {
     G.time += dt;
+    if (window.Ambient) Ambient.frame(dt, G);
     if (window.Arc) Arc.tick(dt);
     if (window.Curse) Curse.tick(dt);
     G.sosBlink += dt;
@@ -1456,17 +1457,18 @@
   function drawNightGlow() {
     var z = camZoom(), r = Math.max(5, Math.round(18 * Math.max(0.6, Math.min(1.4, z * 2.2))));
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    var flick = Math.floor(G.time * 3 + (World.lanterns.length || 0)) % 2;
     for (var i = 0; i < World.lanterns.length; i++) {
       var l = World.lanterns[i];
       var sx = Math.round((l.x - G.cam.x) * z + W / 2), sy = Math.round((l.y - G.cam.y) * z + H / 2 - 6);
       if (sx < -r || sy < -r || sx > W + r || sy > H + r) continue;
       for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) {
         var q = Math.abs(dx) + Math.abs(dy);
-        if (q > r || ((dx + dy) & 1)) continue;
-        ctx.fillStyle = q < r * 0.45 ? 'rgba(255,196,96,.16)' : 'rgba(255,142,46,.08)';
+        if (q > r || ((dx + dy + flick) & 1)) continue;
+        ctx.fillStyle = q < r * 0.45 ? (flick ? 'rgba(255,196,96,.18)' : 'rgba(255,206,120,.13)') : (flick ? 'rgba(255,142,46,.09)' : 'rgba(255,166,60,.06)');
         ctx.fillRect(sx + dx, sy + dy, 1, 1);
       }
-      ctx.fillStyle = '#ffe7a6'; ctx.fillRect(sx - 1, sy - 1, 3, 3);
+      ctx.fillStyle = flick ? '#ffe7a6' : '#ffd98a'; ctx.fillRect(sx - 1, sy - 1, 3, 3);
       ctx.fillStyle = 'rgba(255,190,80,.35)'; ctx.fillRect(sx - 3, sy + 1, 7, 1);
     }
     ctx.restore();
@@ -1486,12 +1488,16 @@
     var x1 = x0 + viewW, y1 = y0 + viewH;
 
     drawTiles(x0, y0, x1, y1);
+    /* compiled GBA terrain layer: dithered edges, 1px outlines, contact shadows */
+    if (window.IslandCompiler) IslandCompiler.drawLayers(ctx, x0, y0, x1, y1, z);
+    if (window.Ambient) Ambient.ground(ctx, x0, y0, x1, y1, G);
     /* surface grain and tide lines sit under the props, so a barrel never floats on bare sand */
     if (window.Life) Life.world(ctx, x0, y0, x1, y1, G);
     drawWindStreaks(x0, y0, x1, y1);
     drawCurrents(x0, y0, x1, y1);
     if (window.Frost) Frost.drawFloes(ctx, x0, y0, x1, y1, G);
     drawEntitiesAndProps(x0, y0, x1, y1);
+    if (window.Ambient) Ambient.actors(ctx, x0, y0, x1, y1, G);
     if (window.Life) Life.actors(ctx, x0, y0, x1, y1, G);
     if (window.Arc) Arc.drawWorld(ctx, G.time);
     if (window.Rewards) Rewards.world(ctx, G);
@@ -2165,6 +2171,8 @@
     var veg = p.type === 'palm' || p.type === 'fern' || p.type === 'bush' || p.type === 'hibiscus' || p.type === 'coral';
     var sc = (p.scale || 1) * (veg && camZoom() < 0.08 ? 2.2 : 1);
     var ox = Math.round(p.x - art.ax * sc), oy = Math.round(p.y - art.ay * sc);
+    /* wind: palm canopies, hanging signs and pier banners move one whole pixel */
+    if (window.Ambient) ox += Ambient.sway(p, G);
     /* crisp contact shadow on the true ground point, 2px, no gradient */
     if (art.h > 6 && !art.noShadow) {
       var sw = Math.max(5, Math.round(art.w * 0.62 * sc));
@@ -2182,6 +2190,7 @@
     } else {
       ctx.drawImage(img, ox, oy);
     }
+    if (window.Ambient) Ambient.prop(ctx, p, art, ox, oy, sc, G);
   }
 
   function drawPlayer() {
