@@ -1903,7 +1903,16 @@
     /* long main pier jutting SW from the tavern shelf */
     var p0 = at(-SR * 0.92, -SR * 0.02), p1 = at(-SR * 1.98, SR * 0.18);
     dockPath(p0.x, p0.y, p1.x, p1.y, 180);
-    /* the detached islets stay bare rock: no piers, no props */
+    /* satellite islets keep their own water channels (no bridge to the spine). Piers per the blueprint:
+       west islet jutting SW, south islet jutting W, south-east islet jutting S, the NE needle stays bare rock */
+    function lpier(x0, y0, x1, y1, ax, ay, w) {            /* main arm + short cross arm = the blueprint's L-shaped landings */
+      dockPath(x0, y0, x1, y1, w); dockPath(x1, y1, x1 + ax, y1 + ay, w);
+      addProp('barrel', Math.round(x1 + ax * 0.5), Math.round(y1 + ay * 0.5 - 30), { scale: 1.2 });
+      addProp('crate', Math.round(x1 + ax * 0.5 + 40), Math.round(y1 + ay * 0.5 + 10), { scale: 1.2 });
+    }
+    lpier(west.x - west.rx * 0.30, west.y + west.ry * 0.55, west.x - west.rx * 0.30 - SR * 0.34, west.y + west.ry * 0.55 + SR * 0.34, SR * 0.16, SR * 0.16, 150);
+    lpier(south.x - south.rx * 0.75, south.y + south.ry * 0.25, south.x - south.rx * 0.75 - SR * 0.52, south.y + south.ry * 0.25, 0, SR * 0.20, 150);
+    lpier(se.x + se.rx * 0.10, se.y + se.ry * 0.55, se.x + se.rx * 0.10, se.y + se.ry * 0.55 + SR * 0.42, -SR * 0.16, 0, 150);
     /* lower boardwalk: a timber ring around the rock base at the foot of the tavern */
     var ring = [];
     for (var ra = 0; ra < 14; ra++) {
