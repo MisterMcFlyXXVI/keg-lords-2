@@ -1338,19 +1338,29 @@
     /* the Emporium rides a timber loft above the outfitter: pick the offset that leaves the stair foot reachable */
     var emBest = null, emScore = -1e9;
     var loftW = boxOf('emporium').w, loftH = boxOf('emporium').h;
-    [[30, -44], [0, -56], [64, -40], [30, -74], [72, -60], [0, -86]].forEach(function (c) {
+    [[30, -44], [0, -56], [64, -40], [88, -30], [104, -24], [30, -74], [72, -60], [0, -86],
+      [44, -88], [16, -96], [76, -78], [0, -108], [120, -40]].forEach(function (c) {
       var ex = ow.x + c[0], ey = ow.y + c[1];
       /* the stair foot must stand on open ground, clear of the outfitter it stands over */
       var stair = clearance(ex + 88, ey + 27, 30, 30, owBox);
       var doorOK = isWalkable(ex + 88, ey + 27) && stair >= 26;
-      var gap = Math.min(clearance(ex, ey - halfH('emporium'), loftW, loftH, owBox), clearance(ex + 88, ey + 53, 44, 42));
-      var sc = Math.min(gap, 80) * 2 + (doorOK ? 60 : -90) - Math.abs(c[0]) * 0.1;
+      /* score on the real walls only: the door fans below are paths, not walls, and they flatten every gap */
+      var wallGap = clearance(ex, ey - halfH('emporium'), loftW, loftH, owBox);
+      lms.forEach(function (l0) {
+        if (!TOWN_FOOT[l0.type] || l0 === ow || l0 === emBest) return;
+        var b0 = boxOf(l0.type);
+        var d0 = Math.max(Math.abs(ex - l0.x) - (loftW + b0.w) / 2,
+          Math.abs((ey - halfH('emporium')) - (l0.y - halfH(l0.type))) - (loftH + b0.h) / 2);
+        if (d0 < wallGap) wallGap = d0;
+      });
+      var gap = Math.min(wallGap, clearance(ex + 88, ey + 53, 44, 42));
+      var sc = Math.min(gap, 60) * 4 + (doorOK ? 120 : -120) - Math.abs(c[0]) * 0.05;
       if (sc > emScore) { emScore = sc; emBest = { x: ex, y: ey, doorOK: doorOK }; }
     });
     var em = { type: 'emporium', x: emBest.x, y: emBest.y, name: 'THE EMPORIUM', town: 'emporium' };
     /* the stair foot must be standable: step the loft until it is, but never far off the outfitter */
     for (var st = 0; st < 6; st++) {
-      if (isWalkable(em.x + 88, em.y + 27) && isWalkable(em.x + 88, em.y + 43)) break;
+      if (isWalkable(em.x + 88, em.y + 27) && isWalkable(em.x + 88, em.y + 35) && isWalkable(em.x + 88, em.y + 43)) break;
       var sf = findWalkable(em.x + 88, em.y + 27, 80);
       var sx2 = Math.round(sf.x - (em.x + 88)), sy2 = Math.round(sf.y - (em.y + 27));
       if (!sx2 && !sy2) break;
@@ -1368,7 +1378,7 @@
        doorway walkable ground to open onto; the two repairs take turns */
     var ground = lms.filter(function (l) { return TOWN_FOOT[l.type] && l.type !== 'emporium'; });
     /* the loft overhangs nothing: step it sideways off any neighbour it leans over, never back onto one */
-    for (var ls2 = 0; ls2 < 8; ls2++) {
+    for (var ls2 = 0; ls2 < 12; ls2++) {
       var nearGap = 1e9;
       function gapAt(ex, ey) {
         var m = 1e9;
@@ -1496,20 +1506,145 @@
     }
     repair();
 
-    /* 4. the grog barrel stands on the plaza clear of the tavern porch, never in a doorway */
+    /* 4. the grog barrel stands on the plaza clear of the tavern porch, never in a doorway:
+       step out over the ring until it has a full open path to every wall, nearest spot first */
     boxes.length = 0;
     ground.forEach(function (l) { book(l); });
-    var bScore = -1e9, bPick = null;
-    for (var bi = 0; bi < 16; bi++) {
-      var bang = bi * Math.PI / 8, brr = foot('tavern') * 0.62 + 52;
-      var bx2 = Math.round(tv.x + Math.cos(bang) * brr), by2 = Math.round(tv.y + Math.sin(bang) * brr * 0.8);
-      if (!isWalkable(bx2, by2)) continue;
-      var bsc = clearance(bx2, by2 - 6, 30, 22);
-      if (bsc > bScore) { bScore = bsc; bPick = { x: bx2, y: by2 }; }
+    var bScore = -1e9, bPick = null, bFull = null;
+    for (var brr = 92; brr <= 168 && !bFull; brr += 8) {
+      for (var bi = 0; bi < 16; bi++) {
+        var bang = bi * Math.PI / 8 + 0.21;
+        var bx2 = Math.round(tv.x + Math.cos(bang) * brr), by2 = Math.round(tv.y + Math.sin(bang) * brr * 0.86);
+        if (!isWalkable(bx2, by2)) continue;
+        var bsc = clearance(bx2, by2 - 6, 30, 22);
+        if (bsc >= 46) { bFull = { x: bx2, y: by2 }; break; }
+        if (bsc > bScore) { bScore = bsc; bPick = { x: bx2, y: by2 }; }
+      }
     }
+    bPick = bFull || bPick;
     if (!bPick) bPick = { x: tv.x + 60, y: tv.y + 40 };
     if (!isWalkable(bPick.x, bPick.y)) { var bp = findWalkable(bPick.x, bPick.y, 110); bPick = { x: bp.x, y: bp.y }; }
     lms.push({ type: 'grogbarrel', x: Math.round(bPick.x), y: Math.round(bPick.y), name: 'GROG BARREL', town: 'grog' });
+
+    /* 4b. clearance polish: the loft and the barrel carry no building box, so sweep them last.
+       Neither may come nearer than 44px to a wall, a doorway, the other one, or itself a doorway */
+    var bg = lms[lms.length - 1];
+    function gapTo(sx, sy, w, h, list) {
+      var m = 1e9;
+      for (var q3 = 0; q3 < list.length; q3++) {
+        var b = list[q3];
+        var dd = Math.max(Math.abs(sx - b.x) - (w + b.w) / 2, Math.abs(sy - b.y) - (h + b.h) / 2);
+        if (dd < m) m = dd;
+      }
+      return m;
+    }
+    /* the loft stands over its own outfitter by design, so that one wall is not in its list */
+    var wallAll = [], wallNoOut = [], fans = [];
+    function bookSweep() {
+      wallAll.length = 0; wallNoOut.length = 0; fans.length = 0;
+      ground.forEach(function (l) {
+        var b = boxOf(l.type), d = doorOf(l);
+        var wb = { x: l.x, y: l.y - halfH(l.type), w: b.w, h: b.h };
+        wallAll.push(wb);
+        if (l !== ow) wallNoOut.push(wb);
+        fans.push({ x: d.x, y: d.y + 26, w: 44, h: 42 });
+      });
+    }
+    bookSweep();
+    /* markSolidWall() runs after the layout, so a doorway must clear the blocked tile band of every wall
+       right now: the same 44px band, across the same width, and never the tile under its own door */
+    function tileBlocked(px, py) {
+      var tx = Math.floor(px / TILE), ty = Math.floor(py / TILE);
+      for (var q5 = 0; q5 < ground.length; q5++) {
+        var l5 = ground[q5], bw5 = boxOf(l5.type).w;
+        var tx0 = Math.floor((l5.x - bw5 / 2) / TILE), tx1 = Math.floor((l5.x + bw5 / 2) / TILE);
+        var ty0 = Math.floor((l5.y - 44) / TILE), ty1 = Math.ceil(l5.y / TILE) - 1;
+        if (tx >= tx0 && tx <= tx1 && ty >= ty0 && ty <= ty1) return true;
+      }
+      return false;
+    }
+    function loftDoorOK(lx2, ly2) {
+      var dx5 = lx2 + 88;
+      return isWalkable(dx5, ly2 + 27) && isWalkable(dx5, ly2 + 35) && isWalkable(dx5, ly2 + 43)
+        && !tileBlocked(dx5, ly2 + 27) && !tileBlocked(dx5, ly2 + 43);
+    }
+    function loftClear(lx2, ly2) {
+      /* the loft walls and the landing in front of its door both need a full open path */
+      return Math.min(gapTo(lx2, ly2 - halfH('emporium'), loftW, loftH, wallNoOut),
+        gapTo(lx2 + 88, ly2 + 53, 44, 42, wallNoOut));
+    }
+    /* the loft lifts out of the forge's eaves and the tavern's gable, and a neighbour that still
+       snuggles up to it steps back: three rounds settle every harbour */
+    var emHome = { x: em.x, y: em.y }, loftB = { x: em.x, y: em.y - halfH('emporium'), w: loftW, h: loftH };
+    var OFFS = [];
+    for (var oy3 = -200; oy3 <= 60; oy3 += 8) {
+      for (var ox3 = -160; ox3 <= 160; ox3 += 8) OFFS.push([ox3, oy3]);
+    }
+    OFFS.sort(function (a, b) { return Math.hypot(a[0], a[1] * 1.3) - Math.hypot(b[0], b[1] * 1.3); });
+    for (var lt = 0; lt < 3; lt++) {
+      if (loftClear(em.x, em.y) >= 44 && loftDoorOK(em.x, em.y)) break;
+      /* 1. the loft takes the nearest berth that clears the whole town and keeps its stair reachable */
+      var lgBest = loftClear(em.x, em.y), lgFound = null, lgFallback = null, doorNow = loftDoorOK(em.x, em.y);
+      for (var oi = 0; oi < OFFS.length && !lgFound; oi++) {
+        var o3 = OFFS[oi];
+        var nx3 = emHome.x + o3[0], ny3 = emHome.y + o3[1];
+        if (!loftDoorOK(nx3, ny3)) continue;              /* the stair foot and the doorway stay reachable */
+        var g6 = loftClear(nx3, ny3);
+        if (g6 >= 44) { lgFound = { x: nx3, y: ny3 }; break; }
+        /* a blocked doorway outranks a tight wall gap: take a berth that opens the door */
+        if (!doorNow && g6 > lgBest + 4) { lgBest = g6; lgFallback = { x: nx3, y: ny3 }; }
+      }
+      if (lgFound) em.x = lgFound.x, em.y = lgFound.y;
+      else if (lgFallback) em.x = lgFallback.x, em.y = lgFallback.y;
+      loftB = { x: em.x, y: em.y - halfH('emporium'), w: loftW, h: loftH };
+      if (loftClear(em.x, em.y) >= 44 && loftDoorOK(em.x, em.y)) break;
+      /* 2. the neighbour it leans on steps back, with its own open path kept on every side */
+      for (var gi = 0; gi < ground.length; gi++) {
+        var l = ground[gi];
+        if (l === ow) continue;
+        var b = boxOf(l.type);
+        var lb = { x: l.x, y: l.y - halfH(l.type), w: b.w, h: b.h };
+        if (gapTo(lb.x, lb.y, lb.w, lb.h, [loftB]) >= 44) continue;
+        var away = Math.atan2(lb.y - loftB.y, lb.x - loftB.x), pulled = false;
+        for (var ring8 = 0; ring8 < 4 && !pulled; ring8++) {
+          for (var an8 = 0; an8 < 8 && !pulled; an8++) {
+            var a8 = away + [0, 1, -1, 2, -2, 3, -3, 4][an8] * Math.PI / 4;
+            var nx8 = Math.round(l.x + Math.cos(a8) * (20 + ring8 * 20));
+            var ny8 = Math.round(l.y + Math.sin(a8) * (20 + ring8 * 20));
+            if (!fits(l, nx8, ny8)) continue;
+            var okAll = true;
+            for (var gj = 0; gj < ground.length && okAll; gj++) {
+              if (gj === gi) continue;
+              if (gapTo(nx8, ny8 - halfH(l.type), b.w, b.h, [wallAll[gj]]) < 44) okAll = false;
+            }
+            if (gapTo(nx8, ny8 - halfH(l.type), b.w, b.h, [loftB]) < 44) okAll = false;
+            if (!okAll) continue;
+            l.x = nx8; l.y = ny8; pulled = true;
+          }
+        }
+      }
+      bookSweep();
+    }
+    /* the barrel rolls out of every doorway, the tavern porch and the loft stair until it clears 44px */
+    function barrelClear(bx4, by4) {
+      return Math.min(gapTo(bx4, by4 - 6, 30, 22, wallAll.concat([loftB])),
+        gapTo(bx4, by4 - 6, 30, 22, fans));
+    }
+    if (barrelClear(bg.x, bg.y) < 44) {
+      var bgBest2 = barrelClear(bg.x, bg.y), bgFound = null, bgPick = null;
+      for (var br3 = 56; br3 <= 224 && !bgFound; br3 += 10) {
+        for (var ba3 = 0; ba3 < 24 && !bgFound; ba3++) {
+          var an3 = ba3 * Math.PI / 12 + 0.13;
+          var bxx = Math.round(tv.x + Math.cos(an3) * br3), byy = Math.round(tv.y + Math.sin(an3) * br3);
+          if (!isWalkable(bxx, byy)) continue;
+          var g7 = barrelClear(bxx, byy);
+          if (g7 >= 46) { bgFound = { x: bxx, y: byy }; break; }
+          if (g7 > bgBest2 + 0.5) { bgBest2 = g7; bgPick = { x: bxx, y: byy }; }
+        }
+      }
+      bgPick = bgFound || bgPick;
+      if (bgPick) { bg.x = bgPick.x; bg.y = bgPick.y; }
+    }
 
     /* 5. cobbles on the square, worn tracks from it to every doorway and down to the quay */
     function front(l) { var d = doorOf(l); return [d.x, d.y + 14]; }
@@ -1852,6 +1987,10 @@
     }
     var ports = list.filter(function (i) { return i.kind === 'outpost'; });
     ports.forEach(function (p) { p._reach = reach(p); });
+    /* every isle remembers where the sea chart grid put it: the total nudge stays under two thirds of a
+       chart cell, so a neighbour never drifts away from its own grid square, and never touches a port */
+    var CAP = 192;
+    list.forEach(function (is) { is._home = { x: is.parts[0].x, y: is.parts[0].y }; });
     for (var pass = 0; pass < 5; pass++) {
       var moved = 0;
       list.forEach(function (is) {
@@ -1861,7 +2000,11 @@
           var dx = is.parts[0].x - p.parts[0].x, dy = is.parts[0].y - p.parts[0].y;
           var dd = Math.hypot(dx, dy) || 1, need = p._reach + r0 + 54;
           if (dd >= need) return;
-          var push = Math.min(64, need - dd), ux = dx / dd, uy = dy / dd;
+          var used = Math.hypot(is.parts[0].x - is._home.x, is.parts[0].y - is._home.y);
+          if (used >= CAP) return;
+          var push = Math.min(64, need - dd, CAP - used);
+          if (push < 2) return;
+          var ux = dx / dd, uy = dy / dd;
           (is.parts || []).forEach(function (q) { q.x += ux * push; q.y += uy * push; });
           ['highlands', 'caves'].forEach(function (k) {
             (is[k] || []).forEach(function (o) { o.x += ux * push; o.y += uy * push; });
@@ -1879,6 +2022,7 @@
       if (!moved) break;
     }
     ports.forEach(function (p) { delete p._reach; });
+    list.forEach(function (is) { delete is._home; });
   }
 
   /* ============ INIT ============ */

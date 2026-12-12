@@ -405,10 +405,14 @@
         Art.text(ctx, String(k + 1), x - 4, y + k * cell + cell / 2 - 3, { color: 'teal', align: 'right', shadow: 'dark' });
       }
       /* island names with collision avoidance */
-      var occupied = [];
-      function free(x0, y0, w, h) {
+      var occupied = [], drawn = [];
+      /* a 2D bounding-box test: own = the island the name belongs to, whose own art it may cross when
+         the sea around it is already full */
+      function free(x0, y0, w, h, own, allowMinor) {
         for (var q = 0; q < occupied.length; q++) {
           var r0 = occupied[q];
+          if (own && r0.own === own) continue;
+          if (allowMinor && r0.minor) continue;
           if (x0 < r0.x + r0.w && x0 + w > r0.x && y0 < r0.y + r0.h && y0 + h > r0.y) return false;
         }
         return true;
@@ -426,7 +430,8 @@
           by1 = Math.round(y + ((is0.bounds.y1 + 1) * 16 / World.SIZE) * size) + 1;
         }
         extOf[is0.id] = Math.max(6, Math.ceil(Math.max(bx1 - bx0, by1 - by0) / 2) + 2);
-        occupied.push({ x: bx0, y: by0, w: Math.max(9, bx1 - bx0), h: Math.max(9, by1 - by0) });
+        occupied.push({ x: bx0, y: by0, w: Math.max(9, bx1 - bx0), h: Math.max(9, by1 - by0), own: is0.id,
+          minor: is0.kind !== 'outpost' && is0.kind !== 'hideout' });
       });
       var ORDER = {
         below: ['below', 'above', 'right', 'left'], above: ['above', 'below', 'right', 'left'],
@@ -437,55 +442,78 @@
         discovery: 'left', sharkbait: 'left', snake: 'above', lookout: 'below', booty: 'right',
         castaway: 'right', cutlass: 'below', fools: 'above', paradise: 'right'
       };
-      function put(cx, cy, nm, label, quest, side, ext) {
+      /* a name gets every anchor around its dot (above, below, left, right), slid sideways along the
+         icon, and only then may it cross its own island art: so no two names can ever overlap */
+      function put(cx, cy, nm, label, quest, side, ext, own) {
         var full = nm.replace(' OUTPOST', '');
         var words = full.split(' ');
         while (words.length > 1 && /^(THE|A|OF|OLD)$/i.test(words[0])) words.shift();
         var short = words[0].replace(/,$/, '');
         for (var wi = 1; wi < words.length && (short + ' ' + words[wi]).length <= 12; wi++) short += ' ' + words[wi];
-        var off = Math.max(8, ext || 8), hasLab = !!label;
-        var variants = [{ n: full, lab: hasLab }, { n: full, lab: 0 }, { n: short, lab: hasLab }, { n: short, lab: 0 }];
+        var off = Math.max(8, ext || 8);
+        /* the same name may stack on two lines: that is how a long port keeps its whole name on a full sea */
+        var two = null;
+        if (words.length > 1) {
+          var mid = Math.ceil(words.length / 2);
+          two = [words.slice(0, mid).join(' '), words.slice(mid).join(' ')];
+        }
+        var variants = [{ r: [full] }];
+        if (two) variants.push({ r: two });
+        variants.push({ r: [short] });
         var posOrder = ORDER[side] || ORDER.below;
         var DIR = { below: [0, 1], above: [0, -1], right: [1, 0], left: [-1, 0] };
+        var SLIDE = [0, -1, 1, -2, 2];
         var spare = null;
-        function place(name, withLabel, w, h, lx, ly, align, force) {
+        function place(rows, w, h, lx, ly, align, ownSkip, force, allowMinor) {
           lx = Math.round(lx); ly = Math.round(ly);
           /* stay inside the frame: never on the grid letters, never off the chart */
-          if (lx < x + 2 || lx + w > x + size - 2 || ly < y + 1 || ly + h > y + size - 1) return false;
-          if (!free(lx, ly, w, h)) {
-            if (!force) { if (!spare) spare = { name: name, withLabel: withLabel, w: w, h: h, lx: lx, ly: ly, align: align }; return false; }
+          if (lx < x + 2 || lx + w > x + size - 2 || ly < y + 3 || ly + h > y + size - 3) return false;
+          if (!free(lx, ly, w, h, ownSkip, allowMinor)) {
+            if (!force) { if (!spare) spare = { rows: rows, w: w, h: h, lx: lx, ly: ly, align: align }; return false; }
           }
-          occupied.push({ x: lx, y: ly, w: w, h: h });
+          occupied.push({ x: lx, y: ly, w: w, h: h, own: own });
+          drawn.push({ id: own, name: rows.join(' '), x: lx, y: ly, w: w, h: h, forced: !!force });
           ctx.fillStyle = quest ? '#f9c74f' : '#fdf6e3';
           ctx.fillRect(Math.round(cx) - 1, Math.round(cy) - 1, 3, 3);
           ctx.fillStyle = '#0a141b';
           ctx.fillRect(Math.round(cx), Math.round(cy), 1, 1);
-          var col = quest ? 'gold' : 'white';
-          var tx = align === 'center' ? cx : lx + 2;
           ctx.fillStyle = 'rgba(6,22,34,.62)';
           ctx.fillRect(lx - 1, ly - 1, w, h - 1);
-          Art.text(ctx, name, tx, ly, { color: col, align: align, shadow: 'dark' });
-          if (withLabel) Art.text(ctx, label, tx, ly + 8, { color: 'gold', align: align, shadow: 'dark' });
+          for (var ri = 0; ri < rows.length; ri++) {
+            if (!rows[ri]) continue;
+            Art.text(ctx, rows[ri], align === 'center' ? lx + w / 2 : lx + 2, ly + ri * 8,
+              { color: quest ? 'gold' : 'white', align: align, shadow: 'dark' });
+          }
           return true;
         }
-        for (var pi = 0; pi < posOrder.length; pi++) {
-          var d2 = DIR[posOrder[pi]];
-          for (var di = 0; di < 3; di++) {
-            var dd2 = off + 1 + di * 10;
+        function sweep(ownSkip, allowMinor) {
+          for (var pi = 0; pi < posOrder.length; pi++) {
+            var d2 = DIR[posOrder[pi]];
             for (var vi = 0; vi < variants.length; vi++) {
-              var v = variants[vi], name = v.n, withLabel = v.lab;
-              var w = Math.max(Art.textWidth(name), withLabel ? Art.textWidth(label) : 0) + 4;
-              var h = withLabel ? 16 : 8, lx, ly, align;
-              if (d2[1] > 0) { lx = cx - w / 2; ly = cy + dd2; align = 'center'; }
-              else if (d2[1] < 0) { lx = cx - w / 2; ly = cy - dd2 - h; align = 'center'; }
-              else if (d2[0] > 0) { lx = cx + dd2; ly = cy - 4; align = 'left'; }
-              else { lx = cx - w - dd2; ly = cy - 4; align = 'left'; }
-              if (place(name, withLabel, w, h, lx, ly, align)) return true;
+              var rows = variants[vi].r;
+              var w = 4, h = rows.length === 2 ? 16 : 8;
+              for (var ri2 = 0; ri2 < rows.length; ri2++) w = Math.max(w, Art.textWidth(rows[ri2]) + 4);
+              for (var di = 0; di < 6; di++) {
+                var dd2 = off + 1 + di * 10;
+                for (var si = 0; si < SLIDE.length; si++) {
+                  var k = SLIDE[si], lx, ly, align;
+                  if (d2[1] > 0) { lx = cx - w / 2 + k * (w / 2 + 2); ly = cy + dd2; align = 'center'; }
+                  else if (d2[1] < 0) { lx = cx - w / 2 + k * (w / 2 + 2); ly = cy - dd2 - h; align = 'center'; }
+                  else if (d2[0] > 0) { lx = cx + dd2; ly = cy - 4 + k * 9; align = 'left'; }
+                  else { lx = cx - w - dd2; ly = cy - 4 + k * 9; align = 'left'; }
+                  if (place(rows, w, h, lx, ly, align, ownSkip, false, allowMinor)) return true;
+                }
+              }
             }
           }
+          return false;
         }
-        /* a crowded sea: take the closest in-frame spot rather than lose the name */
-        if (spare) return place(spare.name, spare.withLabel, spare.w, spare.h, spare.lx, spare.ly, spare.align, true);
+        /* 1. a clear berth in open water, 2. clear of every other island but free to cross its own art */
+        if (sweep(null)) return true;
+        if (own && sweep(own)) return true;
+        if (own && sweep(own, true)) return true;   /* a small isle's art gives way, never another port */
+        /* 3. a crowded sea: the first in-frame berth, drawn anyway rather than lose the port name */
+        if (spare) return place(spare.rows, spare.w, spare.h, spare.lx, spare.ly, spare.align, own, true, true);
         return false;
       }
       /* reserve the sloop marker so no name lands under it */
@@ -505,16 +533,30 @@
         ctx.fillStyle = q ? '#f9c74f' : (DOT[is.kind] || '#fdf6e3');
         ctx.fillRect(cx, cy, s2, s2);
       });
-      /* names would turn 93 islands into soup: only the outposts and the hideout get one */
-      World.islands.filter(function (i) { return !i.decor && (i.kind === 'outpost' || i.kind === 'hideout'); })
-        .forEach(function (is) {
-          var cx = x + (is.parts[0].x / World.SIZE) * size;
-          var cy = y + (is.parts[0].y / World.SIZE) * size;
-          var side = cx < x + size * 0.28 ? 'right' : cx > x + size * 0.72 ? 'left' : 'below';
-          /* a shorter port name keeps the chart labels off each other and off the sea lanes */
-          var shortName = is.kind === 'outpost' ? is.name.replace(' GLACIAL OUTPOST', ' GLACIAL').replace(' OUTPOST', '') : is.name;
-          put(cx, cy, shortName, '', !!questIds[is.id], side, extOf[is.id]);
-        });
+      /* names would turn 93 islands into soup: the outposts and the hideout get one. The quest island is
+         placed first so it always finds a berth, and the small hideouts keep silent on a tiny chart */
+      var showMinor = size >= 200;
+      var labelIsles = World.islands.filter(function (i) {
+        if (i.decor) return false;
+        if (i.kind === 'outpost') return true;
+        return i.kind === 'hideout' && showMinor;
+      });
+      labelIsles.sort(function (a, b) {
+        var qa = questIds[a.id] ? 0 : a.kind === 'outpost' ? 1 : 2;
+        var qb = questIds[b.id] ? 0 : b.kind === 'outpost' ? 1 : 2;
+        return qa - qb || a.parts[0].x - b.parts[0].x;
+      });
+      labelIsles.forEach(function (is) {
+        var cx = x + (is.parts[0].x / World.SIZE) * size;
+        var cy = y + (is.parts[0].y / World.SIZE) * size;
+        var side = cx < x + size * 0.28 ? 'right' : cx > x + size * 0.72 ? 'left' : 'below';
+        /* a shorter port name keeps the chart labels off each other and off the sea lanes */
+        var shortName = is.kind === 'outpost' ? is.name.replace(' GLACIAL OUTPOST', ' GLACIAL').replace(' OUTPOST', '') : is.name;
+        put(cx, cy, shortName, '', !!questIds[is.id], side, extOf[is.id], is.id);
+      });
+      /* debug hook for the chart audit: every box drawn, and every port that found no berth */
+      window.__chartLabels = drawn;
+      window.__chartMissing = labelIsles.filter(function (i) { return !drawn.some(function (d) { return d.id === i.id; }); }).map(function (i) { return i.id; });
       /* the Devil's Shroud: a red fog wall around the charted world */
       for (var sh = 0; sh < size; sh++) {
         var jag = 2 + Math.round(2 * Math.sin(sh * 1.7) + 2 * Math.cos(sh * 0.7));

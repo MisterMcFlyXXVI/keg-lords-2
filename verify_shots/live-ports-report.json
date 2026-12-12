@@ -1,0 +1,217 @@
+{
+ "towns": [
+  {
+   "id": "sanctuary",
+   "name": "SANCTUARY OUTPOST",
+   "buildings": 11,
+   "centre": {
+    "x": 1742,
+    "y": 2062
+   }
+  },
+  {
+   "id": "spire",
+   "name": "ANCIENT SPIRE OUTPOST",
+   "buildings": 11,
+   "centre": {
+    "x": 5190,
+    "y": 5345
+   }
+  },
+  {
+   "id": "dagger",
+   "name": "DAGGER TOOTH OUTPOST",
+   "buildings": 11,
+   "centre": {
+    "x": 4053,
+    "y": 2405
+   }
+  },
+  {
+   "id": "morrow",
+   "name": "MORROW'S PEAK OUTPOST",
+   "buildings": 11,
+   "centre": {
+    "x": 6875,
+    "y": 5251
+   }
+  }
+ ],
+ "chart": {
+  "labels": 9,
+  "overlaps": [],
+  "missing": [],
+  "labelsOnDots": [
+   "merrick covers northstar",
+   "merrick covers cannoncove",
+   "merrick covers twingroves",
+   "seadog covers sharktooth",
+   "seadog covers uncharted2"
+  ],
+  "boxes": [
+   {
+    "id": "rimehold",
+    "name": "RIMEHOLD GLACIAL",
+    "x": 103,
+    "y": 232,
+    "w": 99,
+    "h": 8,
+    "forced": false
+   },
+   {
+    "id": "merrick",
+    "name": "GOLDEN SANDS",
+    "x": 72,
+    "y": 125,
+    "w": 39,
+    "h": 16,
+    "forced": false
+   },
+   {
+    "id": "sanctuary",
+    "name": "SANCTUARY",
+    "x": 47,
+    "y": 48,
+    "w": 57,
+    "h": 8,
+    "forced": false
+   },
+   {
+    "id": "plunder",
+    "name": "PLUNDER",
+    "x": 88,
+    "y": 246,
+    "w": 45,
+    "h": 8,
+    "forced": false
+   },
+   {
+    "id": "dagger",
+    "name": "DAGGER TOOTH",
+    "x": 195,
+    "y": 107,
+    "w": 39,
+    "h": 16,
+    "forced": false
+   },
+   {
+    "id": "spire",
+    "name": "ANCIENT SPIRE",
+    "x": 131,
+    "y": 260,
+    "w": 81,
+    "h": 8,
+    "forced": false
+   },
+   {
+    "id": "galleon",
+    "name": "GALLEON'S GRAVE",
+    "x": 136,
+    "y": 47,
+    "w": 93,
+    "h": 8,
+    "forced": false
+   },
+   {
+    "id": "morrow",
+    "name": "MORROW'S",
+    "x": 137,
+    "y": 247,
+    "w": 51,
+    "h": 8,
+    "forced": false
+   },
+   {
+    "id": "seadog",
+    "name": "THE GLORIOUS SEA DOG",
+    "x": 58,
+    "y": 150,
+    "w": 123,
+    "h": 8,
+    "forced": false
+   }
+  ]
+ },
+ "touch": {
+  "before": {
+   "x": 1030,
+   "y": 3075,
+   "dir": "down"
+  },
+  "afterPad": {
+   "x": 1034,
+   "y": 3075,
+   "dir": "right"
+  },
+  "afterTap": {
+   "state": "play",
+   "x": 1034,
+   "y": 3075
+  },
+  "afterDrag": {
+   "state": "play",
+   "x": 1034,
+   "y": 3075
+  },
+  "shop": {
+   "x": 1121,
+   "y": 3218
+  },
+  "afterA": {
+   "state": "extra"
+  },
+  "canvasBox": {
+   "x": 20,
+   "y": 30,
+   "w": 960,
+   "h": 640
+  },
+  "pad": true
+ },
+ "night": [
+  {
+   "when": "dusk",
+   "hour": "18"
+  },
+  {
+   "when": "night",
+   "hour": "21"
+  }
+ ],
+ "shots": [
+  "310-chart.png",
+  "310z-chart.png",
+  "320-town-sanctuary-west.png",
+  "320z-town-sanctuary-west.png",
+  "320-town-sanctuary-east.png",
+  "320-town-sanctuary-square.png",
+  "320-town-sanctuary-pier.png",
+  "321-town-spire-west.png",
+  "321z-town-spire-west.png",
+  "321-town-spire-east.png",
+  "321-town-spire-square.png",
+  "321-town-spire-pier.png",
+  "322-town-dagger-west.png",
+  "322z-town-dagger-west.png",
+  "322-town-dagger-east.png",
+  "322-town-dagger-square.png",
+  "322-town-dagger-pier.png",
+  "323-town-morrow-west.png",
+  "323z-town-morrow-west.png",
+  "323-town-morrow-east.png",
+  "323-town-morrow-square.png",
+  "323-town-morrow-pier.png",
+  "330-touch-dpad-right.png",
+  "331-touch-after-swipe.png",
+  "332-touch-shop-a.png",
+  "340-dusk-merrick.png",
+  "340-dusk-sanctuary.png",
+  "340-dusk-galleon.png",
+  "340z-dusk-windows.png",
+  "341-night-merrick.png",
+  "341-night-sanctuary.png",
+  "341-night-galleon.png",
+  "341z-night-windows.png"
+ ],
+ "errors": []
+}

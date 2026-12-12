@@ -719,3 +719,48 @@ verify_shots/live-towns.js):
 - Emissary tables 24-50 px off the nearest wall (most >= 40), all on walkable ground;
 - 0 page errors. Shots: 300-306 (Golden Sands, Plunder, Galleon's Grave full and zoomed, pier, guild row,
   table prompt, chart).
+
+## 41. Outpost clearance polish, chart label de-crowding, ports 4-7 verified (v87)
+
+The last five crowded pairs are gone and the Sea Chart labels no longer collide.
+
+- `layoutTown()`: the Emporium loft is scored on the real walls only (the doorway fans below are paths, not
+  walls) and its offset list now reaches the low, right-hand berths. After the town settles, pass 4b sweeps the
+  loft and the grog barrel, which carry no building box: the loft tries every 8 px offset around its outfitter
+  berth (x -160..160, y -200..60) and takes the nearest spot where its walls and its stair landing are 44 px
+  clear of every other wall, its doorway tiles are free (`tileBlocked()` mirrors the `markSolidWall()` band that
+  runs later, at x+88 y+27/35/43) and its stair foot is walkable. A neighbour that still leans on the loft steps
+  back itself (16 directions, its own 44 px path kept), so the loft never drifts across the town.
+- `grogbarrel`: step 4 scans two radii of 24 angles for a 46 px berth; pass 4b then rolls it out over rings of
+  56-224 px until it clears every wall, every doorway fan and the loft by 44 px.
+- `spreadOutports()` keeps a per-island displacement cap (`CAP = 192`, under two thirds of a 320 px chart cell):
+  a neighbour is nudged, never relocated to another grid square. True land-to-land distances are unchanged
+  from v86 (the audit's neighbour figures are a bounding-radius estimate, not a tile distance).
+- `js/ui.js` chart labels: a 2D bounding-box pass with four stages. Every name tries above/below/left/right of
+  its icon, four distances, five sideways slides, as one line and as two stacked lines; then it may cross its
+  own island art, then a minor isle's art (never another port's), and only a last-resort berth overlaps. Text is
+  always centred inside its own backing bar (a slid label used to spill onto its neighbour), the port name is
+  only shortened when the whole name cannot fit, and `#__chartLabels` / `#__chartMissing` expose what was drawn
+  for the audit.
+
+Verified live at http://127.0.0.1:3000/ in headless Chromium (`verify_shots/town-audit.js`,
+`verify_shots/live-ports.js`, `verify_shots/probe-gaps.js`, `verify_shots/probe-chart.js`):
+
+- building-to-building wall gaps: 46-51 px on all 8 outposts, zero pairs under 46 (was 11/26/34/40/44);
+- Emporium loft vs weaponsmith / tavern / clothier: 46 px or more everywhere (was 11 px at Ancient Spire, 26 px
+  at Golden Sands); grog barrel vs tavern: 46-129 px (was 34-47);
+- 0 blocked doorways (every door, hall and loft landing opens on walkable ground); 5 doorways sit 22-43 px from
+  the nearest wall, all walkable and all pre-existing; Emissary tables 24-38 px off the nearest wall in 2 cases
+  (`rimehold` 24, `dagger` 38), both standable;
+- Sea Chart: 9 labels drawn (8 outposts + the hideout), 0 overlaps, 0 missing ports, names read in full
+  ("GOLDEN SANDS", "DAGGER TOOTH" and "MORROW'S" on two lines, "ANCIENT SPIRE", "GALLEON'S GRAVE",
+  "THE GLORIOUS SEA DOG", "RIMEHOLD GLACIAL"); two labels sit over a small isle's 2-4 px marker dot but never
+  over its art or another label;
+- touch: a held right d-pad press walked the captain east (x 1030 -> 1034, dir right), a canvas tap and a long
+  6-step swipe both left the game in `play` with the captain in place, and the A button at the weaponsmith door
+  opened the shop screen; 0 page errors;
+- dusk (18:00) and night (21:00) runs show the tavern and shop windows lit and the lantern pools on the cobbles.
+  Same camera at Golden Sands with the clock fixed by a Date stub: day (12:05) world mean 126.8, night (21:05)
+  world mean 80.4, sample grass pixel 115,155,87 -> 50,68,60, so the night grade reaches the town as well as the
+  sea. Shots: 310 chart (+crop), 320-323 the four ports (west, east, square, pier), 330-332 touch, 340-341
+  dusk/night, 352/353 the same square at noon and at 21:00.
