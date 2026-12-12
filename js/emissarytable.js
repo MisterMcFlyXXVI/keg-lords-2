@@ -446,6 +446,7 @@
         for (var i = 0; i < all.length; i++) {
           var t = all[i];
           if (t.x < x0 - 90 || t.x > x1 + 90 || t.y < y0 - 70 || t.y > y1 + 70) continue;
+          if (window.Intro && Intro.quiet && Intro.quiet(t.x, t.y)) continue;
           (function (q) {
             list.push({ type: 'field', x: q.x, y: q.y, a: { draw: function (ctx, tt) { draw(ctx, q.x, q.y, q.kind, q.faction, tt); } } });
           })(t);

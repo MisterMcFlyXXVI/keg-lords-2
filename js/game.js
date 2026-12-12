@@ -20,7 +20,7 @@
     carry: null, groundChest: null,
     dialog: null, prompt: '', toasts: [],
     digStrikes: 0, digCooldown: 0, digAnim: 0,
-    cam: { x: 1620, y: 3990 }, shake: 0,
+    cam: { x: 1620, y: 3990 }, shake: 0, camZoomFx: null,
     spyView: false, music: true, usedBottles: {}, gifts: {}, vaults: {}, home: false, purse: false,
     hotspots: [], titleSel: 0, titleRows: [], currentIsland: null, targetName: '', region: '', sloopRegion: '',
     atmoW: [0.25, 0.25, 0.25, 0.25, 0], weather: [], burnCd: 0, geyserCd: 0, burnFlash: 0, lastSafe: null,
@@ -224,6 +224,12 @@
          never falls through to the world movement keys while a menu is open */
       var navKey = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'up', KeyS: 'down' }[e.code];
       if (navKey && (G.state === 'title' || G.state === 'pirates')) { e.preventDefault(); navMenu(navKey); return; }
+      /* START skips the opening cutscene; START on the beach skips the wake-up beat */
+      if (e.code === 'Enter' && (G.state === 'intro' || G.state === 'wake')) {
+        e.preventDefault();
+        if (window.Intro) { if (G.state === 'wake') Intro.finish(); else Intro.skip(); }
+        return;
+      }
       if (e.code === 'KeyF' && G.state === 'play') { openFishing(); }
       else if (G.state === 'extra' && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyS', 'KeyA', 'KeyD'].indexOf(e.code) >= 0) {
         Extras.nav({ ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' }[e.code]);
@@ -344,6 +350,7 @@
   }
 
   function handleTap(vx, vy) {
+    if ((G.state === 'intro' || G.state === 'wake') && window.Intro) { Intro.tap(vx, vy); return; }
     if (G.state === 'title') {
       var ht = hotspotAt(G.hotspots, vx, vy);
       if (!ht) return;
@@ -414,6 +421,8 @@
     }
   }
   function closeOverlay() {
+    if (G.state === 'intro') { if (window.Intro) Intro.skip(); return; }
+    if (G.state === 'wake') { if (window.Intro) Intro.finish(); return; }
     if (G.state === 'pirates') { if (window.Pirate) Pirate.back(); return; }
     if (G.state === 'extra') { Extras.back(); return; }
     if (G.state === 'battle') { return; }
@@ -452,6 +461,8 @@
 
   function pressA() {
     ensureAudio();
+    if (G.state === 'intro') { if (window.Intro) Intro.pressA(); return; }
+    if (G.state === 'wake') { if (window.Intro) Intro.finish(); return; }
     if (G.state === 'title') {
       var rows = G.titleRows || [];
       var row = rows[clamp(G.titleSel | 0, 0, Math.max(0, rows.length - 1))];
@@ -488,6 +499,7 @@
   }
   function pressB() {
     ensureAudio();
+    if (G.state === 'intro' || G.state === 'wake') { if (window.Intro) { if (G.state === 'wake') Intro.finish(); else Intro.skip(); } return; }
     if (G.state === 'pirates') { if (window.Pirate) Pirate.back(); return; }
     if (G.state === 'battle') { Battle.pressB(); return; }
     if (G.state === 'stage') { Stages.pressB(); return; }
@@ -632,6 +644,12 @@
   }
   function doAction() {
     var act = getAction();
+    /* Arc's Message Bottle sits in the sand at the captain's boots: its own [A] prompt wins
+       unless the captain is standing at a shop counter */
+    if (window.Arc && Arc.prompt) {
+      var ap = Arc.prompt();
+      if (ap && (!act || act.type !== 'shop')) { ap.fn(); return; }
+    }
     if (!act) { Chiptune.sfx('error'); return; }
     switch (act.type) {
       case 'field': act.fa.run(); break;
@@ -1044,6 +1062,8 @@
       if (G.stageWas && Stages.phase() === 'idle') { G.stageWas = false; G.state = 'play'; }
       return;
     }
+    if (G.state === 'intro' && window.Intro) { Intro.update(dt); return; }
+    if (G.state === 'wake' && window.Intro) { Intro.update(dt); return; }
     if (G.state === 'deck') { updateDeck(dt); return; }
     if (G.state === 'extra') { Extras.update(dt); return; }
     if (G.state !== 'play') {
@@ -1126,6 +1146,7 @@
   }
 
   function camZoom() {
+    if (G.camZoomFx) return G.camZoomFx;          /* the wake-up pushes in, then eases back */
     if (G.mode === 'sail' && G.spyView) return 0.5;
     return 1;
   }
@@ -1349,6 +1370,7 @@
       G.hotspots = UI.drawTitle(ctx, G);
       return;
     }
+    if (G.state === 'intro' && window.Intro) { G.hotspots = Intro.draw(ctx, G); return; }
     if (G.state === 'pirates' && window.Pirate) { G.hotspots = Pirate.draw(ctx, G); return; }
     if (G.state === 'battle') { G.hotspots = Battle.draw(ctx); return; }
     if (G.state === 'stage') { G.hotspots = Stages.draw(ctx); return; }
@@ -1356,6 +1378,7 @@
     drawWorld();
     drawAtmosphere();
     if (window.Life) Life.sky(ctx, G);
+    if (G.state === 'wake' && window.Intro) { G.hotspots = []; Intro.drawScreen(ctx, G); return; }
     if (G.state === 'shipname' && window.ShipName) { G.hotspots = ShipName.draw(ctx, G); return; }
     if (G.state === 'commend' && window.Cmd) { G.hotspots = Cmd.draw(ctx, G); return; }
     if (G.state === 'emissary' && window.Emissary) { G.hotspots = Emissary.draw(ctx, G); return; }
@@ -1872,6 +1895,7 @@
 
   function drawPlayer() {
     if (G.mode !== 'foot') return;
+    if (G.state === 'wake') return;      /* the wake-up draws its own prone / kneeling captain */
     var p = G.player;
     var frames = Art.pirate[p.dir] || Art.pirate.down;
     var img = frames[p.frame] || frames[0];

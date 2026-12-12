@@ -234,7 +234,13 @@
       localStorage.setItem('keg_lords.look', JSON.stringify(p));
     } catch (e) { }
     var g = window.Game && Game.g;
-    if (g) { g.state = 'title'; if (window.Game && Game.newGame) Game.newGame(); }
+    /* the opening cutscene owns the new run now: it starts the game underneath, then wakes you
+       on the Golden Sands beach in the captain you just picked */
+    if (g) {
+      g.state = 'title';
+      if (window.Intro && Intro.begin) Intro.begin();
+      else if (window.Game && Game.newGame) Game.newGame();
+    }
     if (window.Game && Game.toast) Game.toast('YOU SAIL AS ' + p.name, 'gold');
   }
 

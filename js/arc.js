@@ -371,6 +371,7 @@
       close: close, sailName: sailName, kegUp: kegUp, kegs: kegs, hold: hold, buySloop: buySloop,
       sloopBought: sloopBought, deck: deck, catchFish: catchFish, fortNear: fortNear, takeKeg: takeKeg,
       tipLine: tipLine,
+      bottlePos: function () { return S.bottle; },
       state: function () { return S; }
     };
   }

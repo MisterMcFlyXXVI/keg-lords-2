@@ -1,0 +1,132 @@
+{
+ "panels": [
+  {
+   "state": "intro",
+   "phase": "panel",
+   "panel": 0
+  },
+  {
+   "state": "intro",
+   "phase": "panel",
+   "panel": 1
+  },
+  {
+   "state": "intro",
+   "phase": "panel",
+   "panel": 2
+  }
+ ],
+ "wake": {
+  "entered": true,
+  "prone": {
+   "wake": 0.85,
+   "zoom": 1.719,
+   "x": 1112,
+   "y": 3320,
+   "island": "GOLDEN SANDS OUTPOST"
+  },
+  "kneel": {
+   "wake": 1.55,
+   "zoom": 1.82
+  },
+  "standing": {
+   "wake": 2.5,
+   "zoom": 1.95
+  }
+ },
+ "talk": {
+  "opened": true,
+  "state": {
+   "state": "extra",
+   "phase": "golden",
+   "panel": 2
+  },
+  "lines": {
+   "phase": "golden"
+  },
+  "after": {
+   "state": "play",
+   "phase": "done",
+   "bottle": {
+    "x": 1132,
+    "y": 3322,
+    "done": false
+   }
+  }
+ },
+ "beacon": {
+  "bottle": {
+   "x": 1132,
+   "y": 3322,
+   "done": true
+  },
+  "player": {
+   "x": 1112,
+   "y": 3320
+  },
+  "dist": 20,
+  "state": "arcscroll",
+  "prompt": "[A] THE BOTTLE IN THE SAND",
+  "afterRead": {
+   "state": "play",
+   "done": true
+  }
+ },
+ "skip": {
+  "skipped": true,
+  "state": {
+   "state": "wake",
+   "phase": "wake",
+   "panel": 0
+  }
+ },
+ "look": {
+  "introLook": {
+   "seed": 1374000262,
+   "build": 1,
+   "skin": 1,
+   "hair": 3,
+   "hairStyle": 2,
+   "beard": 2,
+   "rig": 0,
+   "rag": 1,
+   "hat": 2,
+   "act": 0,
+   "patch": true,
+   "hook": false,
+   "peg": false,
+   "scar": true,
+   "teeth": false,
+   "name": "SEAWRACK"
+  },
+  "generator": {
+   "seed": 1374000262,
+   "build": 1,
+   "skin": 1,
+   "hair": 3,
+   "hairStyle": 2,
+   "beard": 2,
+   "rig": 0,
+   "rag": 1,
+   "hat": 2,
+   "act": 0,
+   "patch": true,
+   "hook": false,
+   "peg": false,
+   "scar": true,
+   "teeth": false,
+   "name": "SEAWRACK"
+  },
+  "bustReady": true
+ },
+ "errors": [],
+ "started": {
+  "picked": {
+   "state": "pirates",
+   "phase": "idle",
+   "panel": 0
+  },
+  "inIntro": true
+ },
+ "readState": "arcscroll"
+}
