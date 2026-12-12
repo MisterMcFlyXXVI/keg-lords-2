@@ -971,27 +971,25 @@
         is.parts.push(E(cx - RX * 0.98, cy - RY * 0.02, RX * 0.2, RY * 0.16, 0.2, 0.06, seed + 7));  /* stern castle */
         is.highlands.push({ x: cx, y: cy - RY * 0.12, rx: RX * 0.6, ry: RY * 0.26, type: 'rock' });
         is.bridges.push({ x: cx - RX * 0.5, y: cy + RY * 0.4, w: 14, h: RY * 0.5 }, { x: cx + RX * 0.36, y: cy + RY * 0.4, w: 14, h: RY * 0.5 });
-      } else {                                                   /* Golden Sands: a true crescent harbour and twin palm cays */
-        var GR = RX;                                             /* square footprint: ~8,500 x ~8,500 px at D-10 */
+      } else {                                                   /* Golden Sands: four-islet reference layout */
+        var GR = RX;
         is.golden = true;
-        is.parts.push(E(cx, cy - GR * 0.24, GR * 0.94, GR * 0.62, 0, 0.055, seed));       /* north ridge and tavern shelf */
-        is.parts.push(E(cx - GR * 0.58, cy + GR * 0.14, GR * 0.34, GR * 0.50, -0.22, 0.07, seed + 3)); /* west arm */
-        is.parts.push(E(cx + GR * 0.58, cy + GR * 0.14, GR * 0.34, GR * 0.50, 0.22, 0.07, seed + 5));  /* east arm */
-        is.parts.push(E(cx + GR * 0.10, cy - GR * 0.66, GR * 0.46, GR * 0.17, 0.08, 0.06, seed + 7));  /* high north shoulder */
-        is.parts.push(S(cx, cy + GR * 0.16, GR * 0.56, GR * 0.32, 0, 0.045, seed + 9));    /* sheltered central lagoon */
-        is.parts.push(S(cx - GR * 0.70, cy + GR * 0.30, GR * 0.10, GR * 0.055, -0.2, 0.05, seed + 15)); /* tide pool */
-        is.parts.push(S(cx + GR * 0.74, cy + GR * 0.24, GR * 0.075, GR * 0.045, 0.2, 0.05, seed + 17));
-        is.parts.push(E(cx - GR * 0.36, cy + GR * 0.90, GR * 0.18, GR * 0.11, 0.12, 0.10, seed + 11));  /* south-west palm cay */
-        is.parts.push(E(cx + GR * 0.36, cy + GR * 0.90, GR * 0.18, GR * 0.11, -0.12, 0.10, seed + 13));/* south-east palm cay */
-        is.parts.push(E(cx - GR * 0.86, cy - GR * 0.30, GR * 0.09, GR * 0.12, 0, 0.12, seed + 19));     /* outer rock */
-        is.parts.push(E(cx + GR * 0.91, cy - GR * 0.20, GR * 0.075, GR * 0.10, 0, 0.12, seed + 21));
-        is.highlands = [
-          { x: cx - GR * 0.42, y: cy - GR * 0.52, rx: GR * 0.20, ry: GR * 0.13, type: 'high' },
-          { x: cx + GR * 0.46, y: cy - GR * 0.54, rx: GR * 0.16, ry: GR * 0.11, type: 'high' },
-          { x: cx - GR * 0.78, y: cy - GR * 0.22, rx: GR * 0.11, ry: GR * 0.14, type: 'rock' },
-          { x: cx + GR * 0.84, y: cy - GR * 0.12, rx: GR * 0.10, ry: GR * 0.13, type: 'rock' }
-        ];
-        is.harbour = { x: cx, y: cy + GR * 0.30, dir: Math.PI / 2 };
+        /* 0 NW tall vertical bean: shops and the north-west pier */
+        is.parts.push(E(cx - GR * 0.42, cy - GR * 0.48, GR * 0.28, GR * 0.42, -0.08, 0.055, seed));
+        /* 1 SW teardrop: harbour pier, L-dock, shipwright */
+        is.parts.push(E(cx - GR * 0.42, cy + GR * 0.28, GR * 0.20, GR * 0.24, 0.10, 0.06, seed + 3));
+        /* 2 central round tavern hub */
+        is.parts.push(E(cx + GR * 0.02, cy - GR * 0.02, GR * 0.24, GR * 0.20, 0.02, 0.05, seed + 5));
+        /* 3 eastern long north-south sandy islet: start cove and east pier */
+        is.parts.push(E(cx + GR * 0.50, cy + GR * 0.02, GR * 0.15, GR * 0.32, 0.03, 0.055, seed + 7));
+        /* sea stacks in the reef shallows */
+        is.parts.push(E(cx + GR * 0.06, cy - GR * 0.52, GR * 0.035, GR * 0.045, 0, 0.10, seed + 9));
+        is.parts.push(E(cx + GR * 0.18, cy - GR * 0.38, GR * 0.028, GR * 0.040, 0.2, 0.10, seed + 11));
+        is.parts.push(E(cx + GR * 0.08, cy + GR * 0.35, GR * 0.032, GR * 0.042, 0, 0.10, seed + 13));
+        is.parts.push(E(cx + GR * 0.32, cy + GR * 0.38, GR * 0.030, GR * 0.045, 0, 0.10, seed + 15));
+        /* Boulders are individual grounded prop clusters, not flat highland ellipses. */
+        is.highlands = [];
+        is.harbour = { x: cx - GR * 0.42, y: cy + GR * 0.55, dir: Math.PI / 2 };
       }
     }
     if (id === 'seadog') {                                       /* face-on twin spires flanking the tavern */
@@ -1684,6 +1682,118 @@
     addProp('lantern', Math.round(cx + 110), Math.round(cy + g * 0.20), { scale: 1.8 });
     addProp('lantern', Math.round(cx + g * 0.08), Math.round(cy - g * 0.20), { scale: 1.6 });
   }
+
+  /* Golden Sands, reference layout: four separate islets joined by four timber bridges, with two
+     long harbour piers, a north-west shop pier and an east ocean pier. Called after scaling. */
+  function layoutGoldenSandsV2(is) {
+    var nw = is.parts[0], sw = is.parts[1], mid = is.parts[2], east = is.parts[3];
+    var carve = [];
+    function trail(pts) { for (var i = 1; i < pts.length; i++) carve.push([Math.round(pts[i - 1][0]), Math.round(pts[i - 1][1]), Math.round(pts[i][0]), Math.round(pts[i][1])]); }
+    function bridge(pts) {
+      trail(pts);
+      for (var i = 1; i < pts.length; i++) {
+        var ax = pts[i - 1][0], ay = pts[i - 1][1], bx = pts[i][0], by = pts[i][1];
+        var dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+        for (var d = 46; d < len - 20; d += 82) {
+          var x = ax + dx * d / len, y = ay + dy * d / len;
+          addProp('post', Math.round(x + nx * 42), Math.round(y + ny * 42), { scale: 1.8 });
+          addProp('post', Math.round(x - nx * 42), Math.round(y - ny * 42), { scale: 1.8 });
+        }
+        addProp('lantern', Math.round(ax + dx * 0.05), Math.round(ay + dy * 0.05), { scale: 1.5 });
+        addProp('lantern', Math.round(bx - dx * 0.05), Math.round(by - dy * 0.05), { scale: 1.5 });
+      }
+    }
+    var nwb = [nw.x + nw.rx * 0.16, nw.y + nw.ry * 0.72];
+    var swt = [sw.x + sw.rx * 0.10, sw.y - sw.ry * 0.68];
+    var nwm = [nw.x + nw.rx * 0.71, nw.y + nw.ry * 0.26];
+    var midn = [mid.x - mid.rx * 0.72, mid.y - mid.ry * 0.38];
+    var swm = [sw.x + sw.rx * 0.62, sw.y - sw.ry * 0.55];
+    var mids = [mid.x - mid.rx * 0.48, mid.y + mid.ry * 0.58];
+    var mide = [mid.x + mid.rx * 0.82, mid.y + mid.ry * 0.02];
+    var eastw = [east.x - east.rx * 0.84, east.y - east.ry * 0.10];
+    /* Heel of the map: short NW-to-SW bridge, two diagonals into the tavern hub, and the long east span. */
+    bridge([nwb, [(nwb[0] + swt[0]) / 2, (nwb[1] + swt[1]) / 2], swt]);
+    bridge([nwm, [(nwm[0] + midn[0]) / 2 + 30, (nwm[1] + midn[1]) / 2], midn]);
+    bridge([swm, [(swm[0] + mids[0]) / 2 - 20, (swm[1] + mids[1]) / 2], mids]);
+    bridge([mide, [(mide[0] + eastw[0]) / 2, (mide[1] + eastw[1]) / 2], eastw]);
+    /* Shops spine on the NW bean, shipwright spine on the SW teardrop, tavern paths and the east cove trail. */
+    trail([[nw.x + nw.rx * 0.16, nw.y + nw.ry * 0.66], [nw.x + nw.rx * 0.08, nw.y + nw.ry * 0.28], [nw.x - nw.rx * 0.04, nw.y - nw.ry * 0.08],
+      [nw.x - nw.rx * 0.24, nw.y - nw.ry * 0.34], [nw.x - nw.rx * 0.46, nw.y - nw.ry * 0.58], [nw.x - nw.rx * 0.50, nw.y - nw.ry * 0.76]]);
+    trail([[nw.x + nw.rx * 0.05, nw.y + nw.ry * 0.25], [nw.x + nw.rx * 0.34, nw.y + nw.ry * 0.08]]);
+    trail([[nw.x - nw.rx * 0.45, nw.y - nw.ry * 0.58], [nw.x - nw.rx * 0.12, nw.y - nw.ry * 0.70]]);
+    trail([[sw.x + sw.rx * 0.10, sw.y - sw.ry * 0.58], [sw.x + sw.rx * 0.02, sw.y - sw.ry * 0.08], [sw.x - sw.rx * 0.16, sw.y + sw.ry * 0.22], [sw.x - sw.rx * 0.22, sw.y + sw.ry * 0.64]]);
+    trail([[sw.x + sw.rx * 0.02, sw.y - sw.ry * 0.08], [sw.x + sw.rx * 0.58, sw.y + sw.ry * 0.06]]);
+    trail([[mid.x - mid.rx * 0.64, mid.y - mid.ry * 0.34], [mid.x - mid.rx * 0.24, mid.y - mid.ry * 0.16], [mid.x + mid.rx * 0.10, mid.y - mid.ry * 0.02], [mid.x + mid.rx * 0.72, mid.y]]);
+    trail([[mid.x - mid.rx * 0.36, mid.y + mid.ry * 0.42], [mid.x, mid.y + mid.ry * 0.22], [mid.x + mid.rx * 0.46, mid.y + mid.ry * 0.08]]);
+    trail([[east.x - east.rx * 0.70, east.y - east.ry * 0.12], [east.x - east.rx * 0.10, east.y - east.ry * 0.02], [east.x + east.rx * 0.30, east.y + east.ry * 0.30], [east.x + east.rx * 0.12, east.y + east.ry * 0.62]]);
+    trail([[east.x + east.rx * 0.02, east.y - east.ry * 0.05], [east.x + east.rx * 0.10, east.y - east.ry * 0.55]]);
+    is.carve = carve; is.paths = []; is.plaza = []; is.bridges = [];
+    is.pathW = 64; is.carveW = 64;
+    /* Docks: 0 SW long pier, 1 its L arm, 2 NW shop pier, 3 east ocean pier. */
+    is.docks = [
+      { x: Math.round(sw.x - sw.rx * 0.28), y: Math.round(sw.y + sw.ry * 0.50), w: 190, h: Math.round(goldenScale(is) * 0.34) },
+      { x: Math.round(sw.x - sw.rx * 0.28 - goldenScale(is) * 0.22), y: Math.round(sw.y + sw.ry * 0.50 + goldenScale(is) * 0.34 - 150), w: Math.round(goldenScale(is) * 0.22 + 190), h: 150 },
+      { x: Math.round(nw.x - nw.rx - 520), y: Math.round(nw.y - nw.ry * 0.62), w: 590, h: 96 },
+      { x: Math.round(east.x + east.rx - 50), y: Math.round(east.y - 40), w: Math.round(goldenScale(is) * 0.28), h: 150 }
+    ];
+    is.harbour = { x: is.docks[0].x + 95, y: is.docks[0].y + is.docks[0].h, dir: Math.PI / 2 };
+    is.sx = is.docks[0].x + 95; is.sy = sw.y + sw.ry * 0.3;
+    is.startPoint = { x: Math.round(east.x + east.rx * 0.10), y: Math.round(east.y + east.ry * 0.58) };
+    is.bottles = [[is.startPoint.x + 34, is.startPoint.y + 40]];
+    addProp('bottle', is.startPoint.x + 34, is.startPoint.y + 40, { scale: 7 });
+    for (var dr0 = 0; dr0 < 9; dr0++) addProp('driftwood', is.startPoint.x + 50 + dr0 * 8, is.startPoint.y + 70 + (dr0 % 3) * 11, { scale: 2.8 });
+    addProp('lantern', is.startPoint.x - 38, is.startPoint.y + 70, { scale: 2 });
+    function set(type, x, y) { var l = is.landmarks.filter(function (q) { return q.type === type; })[0]; if (l) { l.x = Math.round(x); l.y = Math.round(y); } }
+    set('tavern', mid.x, mid.y - mid.ry * 0.06);
+    set('shipwright', sw.x - sw.rx * 0.10, sw.y - sw.ry * 0.04);
+    set('tent', nw.x - nw.rx * 0.34, nw.y - nw.ry * 0.46);
+    set('tent_treasure', nw.x + nw.rx * 0.26, nw.y - nw.ry * 0.18);
+    set('tent_skull', nw.x - nw.rx * 0.34, nw.y + nw.ry * 0.18);
+    set('tent_trade', nw.x + nw.rx * 0.24, nw.y + nw.ry * 0.34);
+    set('beacon', nw.x - nw.rx * 0.10, nw.y - nw.ry * 0.70);
+    set('grogbarrel', mid.x + mid.rx * 0.24, mid.y + mid.ry * 0.10);
+    var goldPalms = is.landmarks.filter(function (l) { return l.type === 'gold_palm'; });
+    if (goldPalms[0]) { goldPalms[0].x = east.x + east.rx * 0.16; goldPalms[0].y = east.y + east.ry * 0.30; goldPalms[0].name = 'EAST PALM GROVE'; }
+    if (goldPalms[1]) { goldPalms[1].x = sw.x + sw.rx * 0.48; goldPalms[1].y = sw.y + sw.ry * 0.10; goldPalms[1].name = 'HARBOUR PALMS'; }
+    var lamps = is.landmarks.filter(function (l) { return l.type === 'lantern'; });
+    var lp = [[nw.x, nw.y + nw.ry * 0.2], [nw.x, nw.y - nw.ry * 0.4], [sw.x, sw.y - sw.ry * 0.3], [sw.x, sw.y + sw.ry * 0.35], [mid.x - mid.rx * 0.3, mid.y], [mid.x + mid.rx * 0.3, mid.y], [east.x, east.y]];
+    lamps.forEach(function (l, i) { var s = lp[i % lp.length]; l.x = Math.round(s[0]); l.y = Math.round(s[1]); });
+    function grove(type, gx, gy, rx, ry, n, seed0, sc) {
+      for (var i = 0; i < n; i++) {
+        var a = i * 2.39996 + seed0, r = Math.sqrt((i + 0.5) / n);
+        var x = gx + Math.cos(a) * rx * r, y = gy + Math.sin(a) * ry * r, t = evalIslandTile(is, x, y);
+        if (t === World.T.SAND || t === World.T.GRASS || t === World.T.HIGH) addProp(type, Math.round(x), Math.round(y), sc ? { scale: sc } : null);
+      }
+    }
+    grove('palm', nw.x, nw.y, nw.rx * 0.86, nw.ry * 0.86, 78, 0.4, 2.2);
+    grove('palm', sw.x, sw.y, sw.rx * 0.82, sw.ry * 0.82, 42, 1.7, 2.3);
+    grove('palm', mid.x, mid.y, mid.rx * 0.74, mid.ry * 0.74, 22, 2.8, 2.0);
+    grove('palm', east.x, east.y, east.rx * 0.76, east.ry * 0.76, 54, 3.4, 2.2);
+    grove('fern', nw.x, nw.y, nw.rx * 0.76, nw.ry * 0.76, 38, 4.1);
+    grove('fern', sw.x, sw.y, sw.rx * 0.76, sw.ry * 0.76, 26, 5.2);
+    grove('fern', east.x, east.y, east.rx * 0.68, east.ry * 0.68, 32, 6.3);
+    grove('bush', nw.x, nw.y, nw.rx * 0.86, nw.ry * 0.80, 30, 7.4);
+    grove('bush', mid.x, mid.y, mid.rx * 0.76, mid.ry * 0.70, 18, 8.5);
+    grove('hibiscus', nw.x, nw.y, nw.rx * 0.70, nw.ry * 0.70, 22, 9.0);
+    grove('hibiscus', east.x, east.y, east.rx * 0.60, east.ry * 0.60, 16, 10.2);
+    grove('boulder', nw.x + nw.rx * 0.4, nw.y - nw.ry * 0.2, nw.rx * 0.30, nw.ry * 0.26, 9, 11.0);
+    grove('boulder', sw.x - sw.rx * 0.2, sw.y + sw.ry * 0.1, sw.rx * 0.42, sw.ry * 0.38, 9, 12.0);
+    grove('boulder', mid.x + mid.rx * 0.3, mid.y + mid.ry * 0.2, mid.rx * 0.34, mid.ry * 0.30, 7, 13.0);
+    grove('boulder', east.x + east.rx * 0.2, east.y, east.rx * 0.34, east.ry * 0.40, 8, 14.0);
+    grove('driftwood', east.x, east.y + east.ry * 0.40, east.rx * 0.55, east.ry * 0.22, 12, 15.0);
+    for (var hp2 = 0; hp2 < 12; hp2++) {
+      var hh = hp2 * 2.39996;
+      addProp('palm', Math.round(nw.x + Math.cos(hh) * nw.rx * 0.48), Math.round(nw.y + Math.sin(hh) * nw.ry * 0.55), { scale: 2.6 });
+      addProp('palm', Math.round(east.x + Math.cos(hh) * east.rx * 0.42), Math.round(east.y + Math.sin(hh) * east.ry * 0.60), { scale: 2.5 });
+    }
+    addProp('barrel', Math.round(sw.x + 50), Math.round(sw.y + 20));
+    addProp('crate', Math.round(sw.x + 90), Math.round(sw.y + 40));
+    addProp('barrel', Math.round(mid.x + 60), Math.round(mid.y + 30));
+    addProp('crate', Math.round(mid.x + 90), Math.round(mid.y + 55));
+    addProp('barrel', Math.round(nw.x - 40), Math.round(nw.y + 80));
+    addProp('lantern', Math.round(is.docks[0].x + 40), Math.round(is.docks[0].y + is.docks[0].h - 24), { scale: 1.8 });
+  }
+  function goldenScale(is) { var p = is.parts[0]; return Math.max(p.rx, p.ry) / 0.28; }
 
   function layoutTown(is) {
     is.carve = is.carve || []; is.plaza = is.plaza || []; is.paths = is.paths || [];
@@ -2829,7 +2939,7 @@
     });
     buildRegionField();
     /* Golden Sands is authored directly; the generic spoke town is never used there */
-    islands.forEach(function (is) { if (is.id === 'merrick') layoutGoldenSands(is); });
+    islands.forEach(function (is) { if (is.id === 'merrick') layoutGoldenSandsV2(is); });
     /* towns first: their plazas and carved lanes become part of the streamed terrain */
     islands.forEach(function (is) { if (is.kind === 'outpost' && is.id !== 'merrick') layoutTown(is); });
     islands.forEach(function (is) { if (is.kind === 'outpost' && is.id !== 'merrick') clearTownClutter(is); });
