@@ -407,6 +407,77 @@
   reg('sd_hall', 176, 300, 148, 219, bakeSeaDogHall);
   PROP.sd_hall.noShadow = true;
 
+  /* the same tower before it is restored: mode 1 = derelict (stage 1), mode 2 = half-mended (stages 2-3).
+     Bleached driftwood, faded crimson, dark or boarded openings, torn sails. */
+  var FADE = ['#3a2422', '#5e3a34', '#80524a', '#a37466'];
+  var HALL_OPEN = [[58, 128, 6, 10], [74, 128, 6, 10], [112, 126, 9, 12], [91, 132, 12, 28], [126, 144, 6, 8], [144, 144, 6, 8],
+    [104, 60, 6, 5], [47, 185, 11, 11], [71, 185, 11, 11], [95, 185, 11, 11], [122, 184, 13, 26]];
+  var HALL_SAILS = [[101, 7, 28, 15], [72, 25, 24, 20], [11, 103, 17, 42], [22, 170, 37, 36], [94, 170, 35, 34]];
+  function hex(r, g2, b) { return '#' + ((1 << 24) | (r << 16) | (g2 << 8) | b).toString(16).slice(1); }
+  function boardOver(g, x, y, w, h) {                  /* two nailed planks across an opening */
+    var k = DW;
+    for (var i = 0; i < 2; i++) {
+      var by = y + Math.round(h * (i ? 0.62 : 0.22)) - 1;
+      R(g, k[0], x - 2, by - 1, w + 4, 5); R(g, k[2], x - 1, by, w + 2, 3); R(g, k[3], x - 1, by, w + 2, 1);
+      P(g, IR[2], x, by + 1); P(g, IR[2], x + w - 1, by + 1);
+    }
+    if (h > 14) { line(g, k[0], x, y + 1, x + w - 1, y + h - 2); line(g, k[2], x + 1, y + 1, x + w - 1, y + h - 3); }
+  }
+  function weatherHall(g, W, H, mode) {
+    var img = g.getImageData(0, 0, W, H), d = img.data, map = {};
+    if (mode === 1) { WD.forEach(function (c, i) { map[c] = DW[i]; }); RD.forEach(function (c, i) { map[c] = FADE[i]; }); }
+    [GLOW, '#fff0b0', '#fff6c8', GD[2], GD[3]].forEach(function (c) { map[c] = mode === 1 ? '#241a14' : null; });
+    for (var q = 0; q < d.length; q += 4) {
+      if (d[q + 3] < 128) continue;
+      var to = map[hex(d[q], d[q + 1], d[q + 2])]; if (!to) continue;
+      d[q] = parseInt(to.substr(1, 2), 16); d[q + 1] = parseInt(to.substr(3, 2), 16); d[q + 2] = parseInt(to.substr(5, 2), 16);
+    }
+    g.putImageData(img, 0, 0);
+    var r = 91; function rnd() { r = (r * 1664525 + 1013904223) >>> 0; return r / 4294967296; }
+    /* torn or patched sail-cloth */
+    HALL_SAILS.forEach(function (sl) {
+      for (var n = 0; n < (mode === 1 ? 9 : 3); n++) {
+        var hx = sl[0] + Math.floor(rnd() * sl[2]), hy = sl[1] + Math.floor(sl[3] * (0.35 + rnd() * 0.65)), hw = 2 + Math.floor(rnd() * 4), hh = 2 + Math.floor(rnd() * 4);
+        if (mode === 1) g.clearRect(hx, hy, hw, hh); else { R(g, CV[2], hx, hy, hw, hh); R(g, CV[1], hx, hy + hh - 1, hw, 1); }
+      }
+    });
+    HALL_OPEN.forEach(function (o, i) { if (mode === 1 || i % 3 === 0) boardOver(g, o[0], o[1], o[2], o[3]); });
+    if (mode === 1) {                                   /* barnacles and weed on the belly, a sprung plank on the balcony */
+      moss(g, 40, 232, 16); moss(g, 96, 240, 14); moss(g, 70, 152, 8);
+      R(g, DW[0], 60, 208, 10, 2); R(g, DW[0], 120, 210, 8, 3);
+      for (var bn = 0; bn < 14; bn++) P(g, '#d8d1b5', 36 + Math.floor(rnd() * 90), 236 + Math.floor(rnd() * 12));
+    }
+  }
+  reg('sd_hall_ruin', 176, 300, 148, 219, function (g, W, H) { bakeSeaDogHall(g, W, H); weatherHall(g, W, H, 1); });
+  reg('sd_hall_mend', 176, 300, 148, 219, function (g, W, H) { bakeSeaDogHall(g, W, H); weatherHall(g, W, H, 2); });
+  PROP.sd_hall_ruin.noShadow = true; PROP.sd_hall_mend.noShadow = true;
+
+  /* any camp building before its unlock: weathered to grey driftwood with planks nailed across its face */
+  function boarded(art) {
+    var key = art + '_boarded', a = PROP[art];
+    if (PROP[key] || !a) return PROP[key] ? key : art;
+    var c = cv(a.w, a.h), g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(a.c, 0, 0);
+    var img = g.getImageData(0, 0, a.w, a.h), d = img.data;
+    for (var q = 0; q < d.length; q += 4) {
+      if (d[q + 3] < 128) continue;
+      var lum = d[q] * 0.3 + d[q + 1] * 0.59 + d[q + 2] * 0.11, t = lum < 40 ? 0.35 : 0.72;
+      var wr = lum * 0.86 + 18, wg = lum * 0.8 + 12, wb = lum * 0.68 + 6;
+      /* quantise to four driftwood steps so it stays flat pixel art */
+      wr = Math.round(wr / 24) * 24; wg = Math.round(wg / 24) * 24; wb = Math.round(wb / 24) * 24;
+      d[q] = Math.min(255, Math.round(d[q] * (1 - t) + wr * t)); d[q + 1] = Math.min(255, Math.round(d[q + 1] * (1 - t) + wg * t)); d[q + 2] = Math.min(255, Math.round(d[q + 2] * (1 - t) + wb * t));
+    }
+    g.putImageData(img, 0, 0);
+    var w = a.w, h = a.h, y0 = Math.round(h * 0.42), y1 = Math.round(h * 0.86), x0 = Math.round(w * 0.18), x1 = Math.round(w * 0.82);
+    [[x0, y0, x1, y1], [x1, y0, x0, y1]].forEach(function (b) {
+      for (var o = -1; o <= 1; o++) line(g, o ? DW[2] : DW[3], b[0], b[1] + o, b[2], b[3] + o);
+      line(g, DW[0], b[0], b[1] + 2, b[2], b[3] + 2);
+      P(g, IR[2], b[0] + (b[2] > b[0] ? 1 : -1), b[1]); P(g, IR[2], b[2] + (b[2] > b[0] ? -1 : 1), b[3]);
+    });
+    R(g, DW[0], x0 - 1, Math.round((y0 + y1) / 2) - 2, x1 - x0 + 2, 5); R(g, DW[2], x0, Math.round((y0 + y1) / 2) - 1, x1 - x0, 3); R(g, DW[3], x0, Math.round((y0 + y1) / 2) - 1, x1 - x0, 1);
+    PROP[key] = { c: c, w: a.w, h: a.h, ax: a.ax, ay: a.ay };
+    return key;
+  }
+
   /* ================================================================ K-11 — TRACED LIMESTONE ROCKS
      Each rock is traced from the K-11 painting (window.K11TRACE, in picture pixels; one sprite pixel = SP picture
      pixels). Faceted planes in four cream tones, hard crevices, moss on the ledges and a surf line at the waterline. */
@@ -568,12 +639,41 @@
       ctx.fillStyle = ph < 0.6 ? '#f4f7ff' : '#b0b0be'; ctx.fillRect(sx, sy, 2, 1); if (ph < 0.4) ctx.fillRect(sx + 1, sy - 1, 1, 1);
     }
   }
+  /* K-11 camp dressing: the traced tower at every stage (derelict, mended, restored) and every camp building
+     boarded up until its own unlock */
+  var CAMP = null;
+  function campDress(lm, tier) {
+    var R0 = window.Restoration, st = (R0 && R0.stage) ? R0.stage() : 1;
+    var deco = function (id) { return !!(R0 && R0.decorOwned && R0.decorOwned(id)); };
+    if (!CAMP) {
+      CAMP = [];
+      var rules = {
+        'LOOKOUT SCAFFOLDING': function (st, tier, deco) { return st >= 2 || tier >= 2; },
+        'SHIPWRIGHT DRY-DOCK': function (st, tier, deco) { return st >= 3 || tier >= 2; },
+        'CURIOSITIES MUSEUM WING': function (st, tier, deco) { return st >= 3 || tier >= 3; },
+        'PET MONUMENT GARDEN': function (st, tier, deco) { return deco('pets'); },
+        'CREW HOARD VAULT': function (st, tier, deco) { return deco('gold') || tier >= 3; },
+        'SPECTRAL GROTTO': function (st, tier, deco) { return st >= 4 || tier >= 3; }
+      };
+      var pets = null;
+      World.props.forEach(function (p) {
+        if (p.type === 'tavern' && Math.abs(p.x - lm.x) < 2 && Math.abs(p.y - lm.y) < 2) CAMP.push({ p: p, hall: true });
+        else if (p.name && rules[p.name] && Math.hypot(p.x - lm.x, p.y - lm.y) < 2400) { CAMP.push({ p: p, base: p.art, key: p.name }); if (p.name === 'PET MONUMENT GARDEN') pets = p; }
+      });
+      if (pets) World.props.forEach(function (p) { if (p.type === 'pillar' && Math.hypot(p.x - pets.x, p.y - pets.y) < 80) CAMP.push({ p: p, base: p.art, key: 'PET MONUMENT GARDEN' }); });
+      CAMP.rules = rules;
+    }
+    CAMP.forEach(function (c) {
+      if (c.hall) { c.p.art = (tier >= 3 || st >= 4) ? 'sd_hall' : (st >= 2 || tier >= 2) ? 'sd_hall_mend' : 'sd_hall_ruin'; c.p.art2 = null; return; }
+      var open = CAMP.rules[c.key](st, tier, deco); c.p.art = open ? c.base : boarded(c.base); c.p.art2 = null;
+    });
+  }
   Extras.world({
     actors: function (list, x0, y0, x1, y1) {
       var lm = hideoutLm(); if (!lm || !World.props) return;
       var tier = tierNow(), kit = (window.Crew && Crew.S && Crew.S.kit) || {};
       /* swap the hideout tavern prop to match the tier */
-      for (var i = 0; i < World.props.length; i++) { var p = World.props[i]; if (p.type === 'tavern' && Math.abs(p.x - lm.x) < 2 && Math.abs(p.y - lm.y) < 2) { p.art = (tier >= 3 || (window.Restoration && Restoration.stage && Restoration.stage() >= 4)) ? 'sd_hall' : 'hall' + tier; p.art2 = null; break; } }
+      campDress(lm, tier);
       if (lm.x < x0 - 220 || lm.x > x1 + 220 || lm.y < y0 - 160 || lm.y > y1 + 160) return;
       var L = layout(lm);
       if (window.Restoration) Restoration.drawActors(list, x0, y0, x1, y1);   /* restored stages, stalls, decor */
