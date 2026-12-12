@@ -1767,8 +1767,12 @@
         var oc = Art.ocean(World.regionWeights(px + 8, py + 8));
         base = t === T.DEEP ? oc.deep : t === T.SHALLOW ? oc.shallow : '#e8d08a';
         hctx.fillStyle = base; hctx.fillRect(sx, sy, w, h);
-        img = (t === T.DEEP ? Art.WATERPAT.deep : Art.WATERPAT.shallow)[(hash % 3) * 4 + wf];
-        if (img) hctx.drawImage(img, 0, 0, 16, 16, sx, sy, w, h);
+        /* Below one screen pixel per 16px tile the animated pattern aliases into a regular
+           dark water grid. Keep the open sea flat and put the detail only on the coast. */
+        if (z >= 0.075) {
+          img = (t === T.DEEP ? Art.WATERPAT.deep : Art.WATERPAT.shallow)[(hash % 3) * 4 + wf];
+          if (img) hctx.drawImage(img, 0, 0, 16, 16, sx, sy, w, h);
+        }
         if (t === T.SANDBAR) { hctx.fillStyle = '#d7bf7e'; hctx.fillRect(sx, sy, w, h); }
       } else {
         base = landBase(t);

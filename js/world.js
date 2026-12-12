@@ -54,8 +54,16 @@
     var t = T.DEEP;
     if (inside) {
       var jitter = fbm(wx / 900, wy / 900, is.seed) * 0.10;
-      t = bestP > 0.84 + jitter ? T.SAND : T.GRASS;
-      if (t === T.GRASS && fbm(wx / 1400, wy / 1400, is.seed + 21) > 0.68 && bestP > 0.55) t = T.HIGH;
+      if (is.golden) {
+        /* tropical cay: pale sand is the base; grass arrives in tight noisy pockets inland */
+        t = T.SAND;
+        var pocket = fbm(wx / 620, wy / 700, is.seed + 31) + fbm(wx / 170, wy / 190, is.seed + 57) * 0.22;
+        if (bestP < 0.84 && pocket > 0.63) t = T.GRASS;
+        if (t === T.GRASS && bestP < 0.58 && fbm(wx / 260, wy / 300, is.seed + 73) > 0.66) t = T.HIGH;
+      } else {
+        t = bestP > 0.84 + jitter ? T.SAND : T.GRASS;
+        if (t === T.GRASS && fbm(wx / 1400, wy / 1400, is.seed + 21) > 0.68 && bestP > 0.55) t = T.HIGH;
+      }
       for (var h = 0; h < (is.highlands || []).length; h++) {
         var hl = is.highlands[h];
         var ph = Math.sqrt(Math.pow((wx - hl.x) / hl.rx, 2) + Math.pow((wy - hl.y) / hl.ry, 2));
@@ -182,6 +190,9 @@
     var p = Math.sqrt(nx * nx + ny * ny);
     var a = Math.atan2(ly, lx);
     if (pt.wob) p *= 1 + pt.wob * Math.sin(a * 3 + pt.seed * 1.7) + pt.wob * 0.55 * Math.sin(a * 5 - pt.seed * 2.3);
+    /* fine coastal vertices: only hand-authored rough shores ask for this, so map islands
+       keep their clean chart silhouettes */
+    if (pt.wob >= 0.12) p *= 1 + 0.052 * Math.sin(a * 11 + pt.seed * 3.1) + 0.030 * Math.sin(a * 17 - pt.seed * 1.3);
     if (pt.op === 'band') {
       p = Math.abs(p - 1) / pt.thick;
       if (pt.a0 !== undefined) {
@@ -975,18 +986,18 @@
         var GR = RX;
         is.golden = true;
         /* 0 NW tall vertical bean: shops and the north-west pier */
-        is.parts.push(E(cx - GR * 0.42, cy - GR * 0.48, GR * 0.28, GR * 0.42, -0.08, 0.055, seed));
+        is.parts.push(E(cx - GR * 0.42, cy - GR * 0.48, GR * 0.28, GR * 0.42, -0.08, 0.15, seed));
         /* 1 SW teardrop: harbour pier, L-dock, shipwright */
-        is.parts.push(E(cx - GR * 0.42, cy + GR * 0.28, GR * 0.20, GR * 0.24, 0.10, 0.06, seed + 3));
+        is.parts.push(E(cx - GR * 0.42, cy + GR * 0.28, GR * 0.20, GR * 0.24, 0.10, 0.16, seed + 3));
         /* 2 central round tavern hub */
-        is.parts.push(E(cx + GR * 0.02, cy - GR * 0.02, GR * 0.24, GR * 0.20, 0.02, 0.05, seed + 5));
+        is.parts.push(E(cx + GR * 0.02, cy - GR * 0.02, GR * 0.24, GR * 0.20, 0.02, 0.15, seed + 5));
         /* 3 eastern long north-south sandy islet: start cove and east pier */
-        is.parts.push(E(cx + GR * 0.50, cy + GR * 0.02, GR * 0.15, GR * 0.32, 0.03, 0.055, seed + 7));
+        is.parts.push(E(cx + GR * 0.50, cy + GR * 0.02, GR * 0.15, GR * 0.32, 0.03, 0.17, seed + 7));
         /* sea stacks in the reef shallows */
-        is.parts.push(E(cx + GR * 0.06, cy - GR * 0.52, GR * 0.035, GR * 0.045, 0, 0.10, seed + 9));
-        is.parts.push(E(cx + GR * 0.18, cy - GR * 0.38, GR * 0.028, GR * 0.040, 0.2, 0.10, seed + 11));
-        is.parts.push(E(cx + GR * 0.08, cy + GR * 0.35, GR * 0.032, GR * 0.042, 0, 0.10, seed + 13));
-        is.parts.push(E(cx + GR * 0.32, cy + GR * 0.38, GR * 0.030, GR * 0.045, 0, 0.10, seed + 15));
+        is.parts.push(E(cx + GR * 0.06, cy - GR * 0.52, GR * 0.035, GR * 0.045, 0, 0.20, seed + 9));
+        is.parts.push(E(cx + GR * 0.18, cy - GR * 0.38, GR * 0.028, GR * 0.040, 0.2, 0.20, seed + 11));
+        is.parts.push(E(cx + GR * 0.08, cy + GR * 0.35, GR * 0.032, GR * 0.042, 0, 0.20, seed + 13));
+        is.parts.push(E(cx + GR * 0.32, cy + GR * 0.38, GR * 0.030, GR * 0.045, 0, 0.20, seed + 15));
         /* Boulders are individual grounded prop clusters, not flat highland ellipses. */
         is.highlands = [];
         is.harbour = { x: cx - GR * 0.42, y: cy + GR * 0.55, dir: Math.PI / 2 };
@@ -1731,10 +1742,10 @@
     is.pathW = 64; is.carveW = 64;
     /* Docks: 0 SW long pier, 1 its L arm, 2 NW shop pier, 3 east ocean pier. */
     is.docks = [
-      { x: Math.round(sw.x - sw.rx * 0.28), y: Math.round(sw.y + sw.ry * 0.50), w: 190, h: Math.round(goldenScale(is) * 0.34) },
-      { x: Math.round(sw.x - sw.rx * 0.28 - goldenScale(is) * 0.22), y: Math.round(sw.y + sw.ry * 0.50 + goldenScale(is) * 0.34 - 150), w: Math.round(goldenScale(is) * 0.22 + 190), h: 150 },
-      { x: Math.round(nw.x - nw.rx * 0.85 - 520), y: Math.round(nw.y - nw.ry * 0.55), w: 620, h: 96 },
-      { x: Math.round(east.x + east.rx - 50), y: Math.round(east.y - 40), w: Math.round(goldenScale(is) * 0.28), h: 150 }
+      { x: Math.round(sw.x - sw.rx * 0.34), y: Math.round(sw.y + sw.ry * 0.50), w: 330, h: Math.round(goldenScale(is) * 0.27) },
+      { x: Math.round(sw.x - sw.rx * 0.34 - goldenScale(is) * 0.17), y: Math.round(sw.y + sw.ry * 0.50 + goldenScale(is) * 0.27 - 250), w: Math.round(goldenScale(is) * 0.17 + 330), h: 250 },
+      { x: Math.round(nw.x - nw.rx * 0.85 - 550), y: Math.round(nw.y - nw.ry * 0.48), w: 620, h: 190 },
+      { x: Math.round(east.x + east.rx - 50), y: Math.round(east.y - 60), w: Math.round(goldenScale(is) * 0.22), h: 260 }
     ];
     is.harbour = { x: is.docks[0].x + 95, y: is.docks[0].y + is.docks[0].h, dir: Math.PI / 2 };
     is.sx = is.docks[0].x + 95; is.sy = sw.y + sw.ry * 0.3;
@@ -1781,6 +1792,16 @@
     grove('boulder', mid.x + mid.rx * 0.3, mid.y + mid.ry * 0.2, mid.rx * 0.34, mid.ry * 0.30, 7, 13.0);
     grove('boulder', east.x + east.rx * 0.2, east.y, east.rx * 0.34, east.ry * 0.40, 8, 14.0);
     grove('driftwood', east.x, east.y + east.ry * 0.40, east.rx * 0.55, east.ry * 0.22, 12, 15.0);
+    /* tan boulder clusters break every shoreline instead of leaving a clean oval rim */
+    [[nw, 15], [sw, 11], [mid, 11], [east, 13]].forEach(function (pair, pi) {
+      var isl = pair[0], n = pair[1];
+      for (var bi = 0; bi < n; bi++) {
+        var ba = bi * 2.39996 + pi * 0.8, br = 0.80 + ((bi * 7) % 5) * 0.035;
+        var bx = isl.x + Math.cos(ba) * isl.rx * br, by = isl.y + Math.sin(ba) * isl.ry * br;
+        var bt = evalIslandTile(is, bx, by);
+        if (bt === World.T.SAND || bt === World.T.GRASS || bt === World.T.HIGH) addProp('boulder', Math.round(bx), Math.round(by), { scale: 2.1 + (bi % 3) * 0.25 });
+      }
+    });
     for (var hp2 = 0; hp2 < 12; hp2++) {
       var hh = hp2 * 2.39996;
       addProp('palm', Math.round(nw.x + Math.cos(hh) * nw.rx * 0.48), Math.round(nw.y + Math.sin(hh) * nw.ry * 0.55), { scale: 2.6 });
