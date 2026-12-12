@@ -1972,15 +1972,11 @@
     trail([tv, at(-SR * 0.82, -SR * 0.10), look], 64);
     trail([tv, at(-SR * 0.10, SR * 0.20), at(-SR * 0.20, SR * 0.30), grotto], 64);
     /* the pale limestone peak and the navigable sea-arch; the NE needle stays bare rock */
-    addProp('sd_peak', Math.round(ne.x), Math.round(ne.y - ne.ry * 0.12), { scale: 5.5 });
+    var PKS = 9, pkx = Math.round(tv.x + 1150), pky = Math.round(tv.y + 420);
+    addProp('sd_peak', pkx, pky, { scale: PKS });
     /* open the sea-arch as a real water channel through the rock beneath the sprite's arch */
-    is.parts.push(S(Math.round(ne.x) + 319, Math.round(ne.y - ne.ry * 0.12) - 70, 190, 150, 0, 0.04, 5));
+    is.parts.push(S(pkx + 58 * PKS, pky - 18 * PKS, 30 * PKS, 30 * PKS, 0, 0.04, 5));
     /* faceted limestone spires on the main spine; the NE needle itself stays bare */
-    addProp('sd_needle', Math.round(at(SR * 0.0, -SR * 0.40).x), Math.round(at(SR * 0.0, -SR * 0.40).y), { scale: 7.5 });
-    addProp('sd_needle', Math.round(at(SR * 0.12, SR * 0.24).x), Math.round(at(SR * 0.12, SR * 0.24).y), { scale: 6.5 });
-    addProp('sd_needle', Math.round(at(-SR * 0.20, SR * 0.34).x), Math.round(at(-SR * 0.20, SR * 0.34).y), { scale: 6.0 });
-    addProp('sd_needle', Math.round(at(SR * 0.36, -SR * 0.18).x), Math.round(at(SR * 0.36, -SR * 0.18).y), { scale: 6.5 });
-    addProp('sd_needle', Math.round(at(SR * 0.60, SR * 0.06).x), Math.round(at(SR * 0.60, SR * 0.06).y), { scale: 7.5 });
     addProp('sanct_arch', Math.round(grotto.x + 40), Math.round(grotto.y - 10), { scale: 4.0 });
     addProp('hole', Math.round(grotto.x - 10), Math.round(grotto.y + 30), { scale: 2.4 });
     /* camp, pier cargo, banners and the cliff terraces */
