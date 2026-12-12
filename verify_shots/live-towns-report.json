@@ -1,0 +1,83 @@
+{
+ "towns": [
+  {
+   "id": "merrick",
+   "name": "GOLDEN SANDS OUTPOST",
+   "n": 11,
+   "cx": 1086,
+   "cy": 3064,
+   "dock": {
+    "x": 1120,
+    "y": 2721
+   },
+   "bounds": {
+    "x0": 46,
+    "y0": 166,
+    "x1": 94,
+    "y1": 214
+   }
+  },
+  {
+   "id": "plunder",
+   "name": "PLUNDER OUTPOST",
+   "n": 11,
+   "cx": 3022,
+   "cy": 5647,
+   "dock": {
+    "x": 3264,
+    "y": 5820
+   },
+   "bounds": {
+    "x0": 163,
+    "y0": 325,
+    "x1": 217,
+    "y1": 376
+   }
+  },
+  {
+   "id": "galleon",
+   "name": "GALLEON'S GRAVE OUTPOST",
+   "n": 11,
+   "cx": 5649,
+   "cy": 2412,
+   "dock": {
+    "x": 5257,
+    "y": 2400
+   },
+   "bounds": {
+    "x0": 324,
+    "y0": 126,
+    "x1": 376,
+    "y1": 174
+   }
+  }
+ ],
+ "prompt": {
+  "x": 1283,
+  "y": 2936
+ },
+ "shots": [
+  "300-town-merrick-west.png",
+  "300z-town-merrick-west.png",
+  "301-town-merrick-east.png",
+  "301z-town-merrick-east.png",
+  "302-town-merrick-pier.png",
+  "300-town-plunder-west.png",
+  "300z-town-plunder-west.png",
+  "301-town-plunder-east.png",
+  "301z-town-plunder-east.png",
+  "302-town-plunder-pier.png",
+  "300-town-galleon-west.png",
+  "300z-town-galleon-west.png",
+  "301-town-galleon-east.png",
+  "301z-town-galleon-east.png",
+  "302-town-galleon-pier.png",
+  "303-town-goldensands-emporium.png",
+  "303z-town-goldensands-emporium.png",
+  "304-town-goldensands-guildrow.png",
+  "305-town-goldensands-table-prompt.png",
+  "306-chart.png",
+  "306z-chart.png"
+ ],
+ "errors": []
+}

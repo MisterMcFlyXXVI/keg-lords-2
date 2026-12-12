@@ -1,0 +1,4154 @@
+{
+ "outposts": [
+  {
+   "id": "plunder",
+   "name": "PLUNDER OUTPOST",
+   "region": "ancient",
+   "centre": {
+    "x": 3040,
+    "y": 5600
+   },
+   "extent": 412,
+   "area": {
+    "tiles": 928,
+    "w": 784,
+    "h": 720
+   },
+   "neighbour": {
+    "d": 71,
+    "id": "sharkbait"
+   },
+   "buildings": [
+    {
+     "type": "tavern",
+     "x": 2801,
+     "y": 5743
+    },
+    {
+     "type": "tent",
+     "x": 3107,
+     "y": 5622
+    },
+    {
+     "type": "shipwright",
+     "x": 3287,
+     "y": 5618
+    },
+    {
+     "type": "tent_trade",
+     "x": 3186,
+     "y": 5511
+    },
+    {
+     "type": "weaponsmith",
+     "x": 3016,
+     "y": 5760
+    },
+    {
+     "type": "outfitter",
+     "x": 2955,
+     "y": 5631
+    },
+    {
+     "type": "emporium",
+     "x": 2955,
+     "y": 5555
+    },
+    {
+     "type": "clothier",
+     "x": 3078,
+     "y": 5515
+    },
+    {
+     "type": "tent_treasure",
+     "x": 2842,
+     "y": 5617
+    },
+    {
+     "type": "tent_skull",
+     "x": 3126,
+     "y": 5773
+    },
+    {
+     "type": "grogbarrel",
+     "x": 2891,
+     "y": 5773
+    }
+   ],
+   "pairs": [
+    {
+     "a": "tavern",
+     "b": "grogbarrel",
+     "d": 47
+    },
+    {
+     "a": "tent_trade",
+     "b": "clothier",
+     "d": 50
+    },
+    {
+     "a": "emporium",
+     "b": "tent_treasure",
+     "d": 50
+    },
+    {
+     "a": "weaponsmith",
+     "b": "tent_skull",
+     "d": 51
+    },
+    {
+     "a": "outfitter",
+     "b": "tent_treasure",
+     "d": 53
+    },
+    {
+     "a": "emporium",
+     "b": "clothier",
+     "d": 62
+    },
+    {
+     "a": "shipwright",
+     "b": "tent_trade",
+     "d": 65
+    },
+    {
+     "a": "tent",
+     "b": "clothier",
+     "d": 75
+    },
+    {
+     "a": "tent",
+     "b": "tent_trade",
+     "d": 79
+    },
+    {
+     "a": "outfitter",
+     "b": "clothier",
+     "d": 81
+    },
+    {
+     "a": "weaponsmith",
+     "b": "grogbarrel",
+     "d": 85
+    },
+    {
+     "a": "tavern",
+     "b": "tent_treasure",
+     "d": 88
+    },
+    {
+     "a": "tavern",
+     "b": "outfitter",
+     "d": 90
+    },
+    {
+     "a": "tent",
+     "b": "emporium",
+     "d": 91
+    },
+    {
+     "a": "tent",
+     "b": "outfitter",
+     "d": 94
+    },
+    {
+     "a": "weaponsmith",
+     "b": "outfitter",
+     "d": 94
+    },
+    {
+     "a": "tent",
+     "b": "weaponsmith",
+     "d": 103
+    },
+    {
+     "a": "outfitter",
+     "b": "tent_skull",
+     "d": 112
+    },
+    {
+     "a": "weaponsmith",
+     "b": "tent_treasure",
+     "d": 114
+    },
+    {
+     "a": "tent",
+     "b": "shipwright",
+     "d": 116
+    },
+    {
+     "a": "tent",
+     "b": "tent_skull",
+     "d": 118
+    },
+    {
+     "a": "shipwright",
+     "b": "tent_skull",
+     "d": 122
+    },
+    {
+     "a": "outfitter",
+     "b": "grogbarrel",
+     "d": 131
+    },
+    {
+     "a": "shipwright",
+     "b": "clothier",
+     "d": 145
+    },
+    {
+     "a": "tent_treasure",
+     "b": "grogbarrel",
+     "d": 145
+    },
+    {
+     "a": "tavern",
+     "b": "emporium",
+     "d": 150
+    },
+    {
+     "a": "tavern",
+     "b": "weaponsmith",
+     "d": 151
+    },
+    {
+     "a": "tent_trade",
+     "b": "emporium",
+     "d": 168
+    },
+    {
+     "a": "weaponsmith",
+     "b": "emporium",
+     "d": 170
+    },
+    {
+     "a": "tent_trade",
+     "b": "outfitter",
+     "d": 171
+    },
+    {
+     "a": "tent",
+     "b": "grogbarrel",
+     "d": 178
+    },
+    {
+     "a": "clothier",
+     "b": "tent_treasure",
+     "d": 178
+    },
+    {
+     "a": "emporium",
+     "b": "tent_skull",
+     "d": 185
+    },
+    {
+     "a": "tent_skull",
+     "b": "grogbarrel",
+     "d": 196
+    },
+    {
+     "a": "shipwright",
+     "b": "weaponsmith",
+     "d": 204
+    },
+    {
+     "a": "tent",
+     "b": "tent_treasure",
+     "d": 207
+    },
+    {
+     "a": "emporium",
+     "b": "grogbarrel",
+     "d": 207
+    },
+    {
+     "a": "weaponsmith",
+     "b": "clothier",
+     "d": 210
+    },
+    {
+     "a": "tent_trade",
+     "b": "weaponsmith",
+     "d": 214
+    },
+    {
+     "a": "tavern",
+     "b": "clothier",
+     "d": 216
+    },
+    {
+     "a": "clothier",
+     "b": "tent_skull",
+     "d": 225
+    },
+    {
+     "a": "tent_treasure",
+     "b": "tent_skull",
+     "d": 226
+    },
+    {
+     "a": "tent_trade",
+     "b": "tent_skull",
+     "d": 229
+    },
+    {
+     "a": "tavern",
+     "b": "tent",
+     "d": 245
+    },
+    {
+     "a": "clothier",
+     "b": "grogbarrel",
+     "d": 247
+    },
+    {
+     "a": "tent_trade",
+     "b": "grogbarrel",
+     "d": 255
+    },
+    {
+     "a": "tavern",
+     "b": "tent_skull",
+     "d": 263
+    },
+    {
+     "a": "shipwright",
+     "b": "emporium",
+     "d": 263
+    },
+    {
+     "a": "shipwright",
+     "b": "outfitter",
+     "d": 265
+    },
+    {
+     "a": "tent_trade",
+     "b": "tent_treasure",
+     "d": 285
+    },
+    {
+     "a": "tavern",
+     "b": "tent_trade",
+     "d": 322
+    },
+    {
+     "a": "shipwright",
+     "b": "grogbarrel",
+     "d": 350
+    },
+    {
+     "a": "shipwright",
+     "b": "tent_treasure",
+     "d": 379
+    },
+    {
+     "a": "tavern",
+     "b": "shipwright",
+     "d": 417
+    }
+   ],
+   "doors": [
+    {
+     "type": "tavern",
+     "walk": true,
+     "nearest": 65,
+     "who": "grogbarrel",
+     "terr": 3,
+     "at": {
+      "x": 2801,
+      "y": 5759
+     },
+     "blk": []
+    },
+    {
+     "type": "tent",
+     "walk": true,
+     "nearest": 79,
+     "who": "weaponsmith",
+     "terr": 3,
+     "at": {
+      "x": 3107,
+      "y": 5638
+     },
+     "blk": []
+    },
+    {
+     "type": "shipwright",
+     "walk": true,
+     "nearest": 105,
+     "who": "tent_trade",
+     "terr": 3,
+     "at": {
+      "x": 3293,
+      "y": 5626
+     },
+     "blk": []
+    },
+    {
+     "type": "tent_trade",
+     "walk": true,
+     "nearest": 50,
+     "who": "shipwright",
+     "terr": 3,
+     "at": {
+      "x": 3186,
+      "y": 5527
+     },
+     "blk": []
+    },
+    {
+     "type": "weaponsmith",
+     "walk": true,
+     "nearest": 66,
+     "who": "tent_skull",
+     "terr": 3,
+     "at": {
+      "x": 3016,
+      "y": 5776
+     },
+     "blk": []
+    },
+    {
+     "type": "outfitter",
+     "walk": true,
+     "nearest": 68,
+     "who": "tent_treasure",
+     "terr": 3,
+     "at": {
+      "x": 2955,
+      "y": 5647
+     },
+     "blk": []
+    },
+    {
+     "type": "emporium",
+     "walk": true,
+     "nearest": 21,
+     "who": "tent",
+     "terr": 6,
+     "at": {
+      "x": 3043,
+      "y": 5582
+     },
+     "blk": []
+    },
+    {
+     "type": "clothier",
+     "walk": true,
+     "nearest": 51,
+     "who": "tent",
+     "terr": 3,
+     "at": {
+      "x": 3078,
+      "y": 5531
+     },
+     "blk": []
+    },
+    {
+     "type": "tent_treasure",
+     "walk": true,
+     "nearest": 64,
+     "who": "tavern",
+     "terr": 3,
+     "at": {
+      "x": 2842,
+      "y": 5633
+     },
+     "blk": []
+    },
+    {
+     "type": "tent_skull",
+     "walk": true,
+     "nearest": 64,
+     "who": "weaponsmith",
+     "terr": 3,
+     "at": {
+      "x": 3126,
+      "y": 5789
+     },
+     "blk": []
+    }
+   ],
+   "tables": [
+    {
+     "kind": "oak",
+     "x": 3169,
+     "y": 5416,
+     "near": "tent_trade",
+     "d": 69,
+     "walk": true,
+     "terr": 4
+    },
+    {
+     "kind": "oak",
+     "x": 2733,
+     "y": 5627,
+     "near": "tent_treasure",
+     "d": 64,
+     "walk": true,
+     "terr": 8
+    },
+    {
+     "kind": "oak",
+     "x": 3046,
+     "y": 5908,
+     "near": "tent_skull",
+     "d": 109,
+     "walk": true,
+     "terr": 4
+    },
+    {
+     "kind": "oak",
+     "x": 3235,
+     "y": 5799,
+     "near": "tent_skull",
+     "d": 65,
+     "walk": true,
+     "terr": 8
+    },
+    {
+     "kind": "reaper",
+     "x": 3241,
+     "y": 5930,
+     "near": "tent_skull",
+     "d": 131,
+     "walk": true,
+     "terr": 8
+    }
+   ],
+   "dock": {
+    "x": 3238.8,
+    "y": 5642.6,
+    "w": 51.12,
+    "h": 355
+   }
+  },
+  {
+   "id": "spire",
+   "name": "ANCIENT SPIRE OUTPOST",
+   "region": "ancient",
+   "centre": {
+    "x": 5220,
+    "y": 5280
+   },
+   "extent": 583,
+   "area": {
+    "tiles": 941,
+    "w": 880,
+    "h": 752
+   },
+   "neighbour": {
+    "d": 53,
+    "id": "crowsnest"
+   },
+   "buildings": [
+    {
+     "type": "tent",
+     "x": 5134.8,
+     "y": 5493
+    },
+    {
+     "type": "shipwright",
+     "x": 5525.3,
+     "y": 5358.1
+    },
+    {
+     "type": "tent_trade",
+     "x": 5006,
+     "y": 5201
+    },
+    {
+     "type": "weaponsmith",
+     "x": 5328,
+     "y": 5318
+    },
+    {
+     "type": "outfitter",
+     "x": 5221,
+     "y": 5395
+    },
+    {
+     "type": "emporium",
+     "x": 5253,
+     "y": 5329
+    },
+    {
+     "type": "clothier",
+     "x": 5098,
+     "y": 5354
+    },
+    {
+     "type": "tent_treasure",
+     "x": 5430,
+     "y": 5511
+    },
+    {
+     "type": "tent_skull",
+     "x": 5363,
+     "y": 5205
+    },
+    {
+     "type": "grogbarrel",
+     "x": 4874,
+     "y": 5337
+    }
+   ],
+   "pairs": [
+    {
+     "a": "weaponsmith",
+     "b": "emporium",
+     "d": 11
+    },
+    {
+     "a": "weaponsmith",
+     "b": "outfitter",
+     "d": 46
+    },
+    {
+     "a": "outfitter",
+     "b": "clothier",
+     "d": 65
+    },
+    {
+     "a": "tent",
+     "b": "outfitter",
+     "d": 66
+    },
+    {
+     "a": "weaponsmith",
+     "b": "tent_skull",
+     "d": 78
+    },
+    {
+     "a": "emporium",
+     "b": "tent_skull",
+     "d": 86
+    },
+    {
+     "a": "emporium",
+     "b": "clothier",
+     "d": 94
+    },
+    {
+     "a": "tent",
+     "b": "clothier",
+     "d": 107
+    },
+    {
+     "a": "shipwright",
+     "b": "tent_skull",
+     "d": 112
+    },
+    {
+     "a": "shipwright",
+     "b": "tent_treasure",
+     "d": 119
+    },
+    {
+     "a": "tent_trade",
+     "b": "clothier",
+     "d": 121
+    },
+    {
+     "a": "tent_trade",
+     "b": "grogbarrel",
+     "d": 125
+    },
+    {
+     "a": "shipwright",
+     "b": "weaponsmith",
+     "d": 131
+    },
+    {
+     "a": "tent",
+     "b": "emporium",
+     "d": 132
+    },
+    {
+     "a": "tent",
+     "b": "weaponsmith",
+     "d": 143
+    },
+    {
+     "a": "emporium",
+     "b": "tent_treasure",
+     "d": 148
+    },
+    {
+     "a": "outfitter",
+     "b": "tent_treasure",
+     "d": 149
+    },
+    {
+     "a": "outfitter",
+     "b": "tent_skull",
+     "d": 155
+    },
+    {
+     "a": "tent_trade",
+     "b": "outfitter",
+     "d": 159
+    },
+    {
+     "a": "weaponsmith",
+     "b": "tent_treasure",
+     "d": 159
+    },
+    {
+     "a": "weaponsmith",
+     "b": "clothier",
+     "d": 172
+    },
+    {
+     "a": "tent_trade",
+     "b": "emporium",
+     "d": 184
+    },
+    {
+     "a": "clothier",
+     "b": "grogbarrel",
+     "d": 186
+    },
+    {
+     "a": "shipwright",
+     "b": "emporium",
+     "d": 203
+    },
+    {
+     "a": "clothier",
+     "b": "tent_skull",
+     "d": 208
+    },
+    {
+     "a": "tent",
+     "b": "grogbarrel",
+     "d": 223
+    },
+    {
+     "a": "tent",
+     "b": "tent_treasure",
+     "d": 238
+    },
+    {
+     "a": "shipwright",
+     "b": "outfitter",
+     "d": 238
+    },
+    {
+     "a": "tent",
+     "b": "tent_skull",
+     "d": 256
+    },
+    {
+     "a": "tent",
+     "b": "tent_trade",
+     "d": 260
+    },
+    {
+     "a": "tent_trade",
+     "b": "weaponsmith",
+     "d": 262
+    },
+    {
+     "a": "tent_treasure",
+     "b": "tent_skull",
+     "d": 272
+    },
+    {
+     "a": "clothier",
+     "b": "tent_treasure",
+     "d": 274
+    },
+    {
+     "a": "tent_trade",
+     "b": "tent_skull",
+     "d": 299
+    },
+    {
+     "a": "outfitter",
+     "b": "grogbarrel",
+     "d": 307
+    },
+    {
+     "a": "tent",
+     "b": "shipwright",
+     "d": 327
+    },
+    {
+     "a": "emporium",
+     "b": "grogbarrel",
+     "d": 336
+    },
+    {
+     "a": "shipwright",
+     "b": "clothier",
+     "d": 363
+    },
+    {
+     "a": "tent_trade",
+     "b": "tent_treasure",
+     "d": 365
+    },
+    {
+     "a": "weaponsmith",
+     "b": "grogbarrel",
+     "d": 414
+    },
+    {
+     "a": "tent_skull",
+     "b": "grogbarrel",
+     "d": 450
+    },
+    {
+     "a": "shipwright",
+     "b": "tent_trade",
+     "d": 454
+    },
+    {
+     "a": "tent_treasure",
+     "b": "grogbarrel",
+     "d": 516
+    },
+    {
+     "a": "shipwright",
+     "b": "grogbarrel",
+     "d": 605
+    }
+   ],
+   "doors": [
+    {
+     "type": "tent",
+     "walk": true,
+     "nearest": 104,
+     "who": "outfitter",
+     "terr": 3,
+     "at": {
+      "x": 5135,
+      "y": 5509
+     },
+     "blk": []
+    },
+    {
+     "type": "shipwright",
+     "walk": true,
+     "nearest": 103,
+     "who": "tent_treasure",
+     "terr": 3,
+     "at": {
+      "x": 5531,
+      "y": 5366
+     },
+     "blk": []
+    },
+    {
+     "type": "tent_trade",
+     "walk": true,
+     "nearest": 97,
+     "who": "clothier",
+     "terr": 3,
+     "at": {
+      "x": 5006,
+      "y": 5217
+     },
+     "blk": []
+    },
+    {
+     "type": "weaponsmith",
+     "walk": true,
+     "nearest": 61,
+     "who": "outfitter",
+     "terr": 3,
+     "at": {
+      "x": 5328,
+      "y": 5334
+     },
+     "blk": []
+    },
+    {
+     "type": "outfitter",
+     "walk": true,
+     "nearest": 43,
+     "who": "tent",
+     "terr": 3,
+     "at": {
+      "x": 5221,
+      "y": 5411
+     },
+     "blk": []
+    },
+    {
+     "type": "emporium",
+     "walk": true,
+     "nearest": 28,
+     "who": "weaponsmith",
+     "terr": 6,
+     "at": {
+      "x": 5341,
+      "y": 5356
+     },
+     "blk": []
+    },
+    {
+     "type": "clothier",
+     "walk": true,
+     "nearest": 77,
+     "who": "outfitter",
+     "terr": 3,
+     "at": {
+      "x": 5098,
+      "y": 5370
+     },
+     "blk": []
+    },
+    {
+     "type": "tent_treasure",
+     "walk": true,
+     "nearest": 159,
+     "who": "shipwright",
+     "terr": 3,
+     "at": {
+      "x": 5430,
+      "y": 5527
+     },
+     "blk": []
+    },
+    {
+     "type": "tent_skull",
+     "walk": true,
+     "nearest": 54,
+     "who": "weaponsmith",
+     "terr": 3,
+     "at": {
+      "x": 5363,
+      "y": 5221
+     },
+     "blk": []
+    }
+   ],
+   "tables": [
+    {
+     "kind": "oak",
+     "x": 4977,
+     "y": 5403,
+     "near": "clothier",
+     "d": 78,
+     "walk": true,
+     "terr": 3
+    },
+    {
+     "kind": "oak",
+     "x": 5307,
+     "y": 5503,
+     "near": "tent_treasure",
+     "d": 78,
+     "walk": true,
+     "terr": 3
+    },
+    {
+     "kind": "oak",
+     "x": 5334,
+     "y": 5407,
+     "near": "emporium",
+     "d": 52,
+     "walk": true,
+     "terr": 6
+    },
+    {
+     "kind": "oak",
+     "x": 5130,
+     "y": 4877,
+     "near": "tent_trade",
+     "d": 298,
+     "walk": true,
+     "terr": 3
+    },
+    {
+     "kind": "reaper",
+     "x": 5646,
+     "y": 5306,
+     "near": "shipwright",
+     "d": 69,
+     "walk": true,
+     "terr": 8
+    }
+   ],
+   "dock": {
+    "x": 5156.099999999999,
+    "y": 4811.4,
+    "w": 51.12,
+    "h": 149.1
+   }
+  },
+  {
+   "id": "sanctuary",
+   "name": "SANCTUARY OUTPOST",
+   "region": "shore",
+   "centre": {
+    "x": 1760,
+    "y": 2080
+   },
+   "extent": 372,
+   "area": {
+    "tiles": 812,
+    "w": 736,
+    "h": 592
+   },
+   "neighbour": {
+    "d": 70,
+    "id": "lonelyisle"
+   },
+   "buildings": [
+    {
+     "type": "tavern",
+     "x": 1702,
+     "y": 2072
+    },
+    {
+     "type": "tent",
+     "x": 1871,
+     "y": 2183
+    },
+    {
+     "type": "shipwright",
+     "x": 1667,
+     "y": 2223
+    },
+    {
+     "type": "tent_trade",
+     "x": 1981,
+     "y": 2143
+    },
+    {
+     "type": "weaponsmith",
+     "x": 1592,
+     "y": 2091
+    },
+    {
+     "type": "outfitter",
+     "x": 1744,
+     "y": 1961
+    },
+    {
+     "type": "emporium",
+     "x": 1816,
+     "y": 1901
+    },
+    {
+     "type": "clothier",
+     "x": 1875,
+     "y": 2062
+    },
+    {
+     "type": "tent_treasure",
+     "x": 1550,
+     "y": 1986
+    },
+    {
+     "type": "tent_skull",
+     "x": 1486,
+     "y": 2134
+    },
+    {
+     "type": "grogbarrel",
+     "x": 1792,
+     "y": 2102
+    }
+   ],
+   "pairs": [
+    {
+     "a": "clothier",
+     "b": "grogbarrel",
+     "d": 45
+    },
+    {
+     "a": "tavern",
+     "b": "weaponsmith",
+     "d": 46
+    },
+    {
+     "a": "tavern",
+     "b": "grogbarrel",
+     "d": 47
+    },
+    {
+     "a": "weaponsmith",
+     "b": "tent_skull",
+     "d": 47
+    },
+    {
+     "a": "tent_trade",
+     "b": "clothier",
+     "d": 48
+    },
+    {
+     "a": "tent",
+     "b": "grogbarrel",
+     "d": 49
+    },
+    {
+     "a": "tent",
+     "b": "tent_trade",
+     "d": 52
+    },
+    {
+     "a": "weaponsmith",
+     "b": "tent_treasure",
+     "d": 70
+    },
+    {
+     "a": "tavern",
+     "b": "outfitter",
+     "d": 73
+    },
+    {
+     "a": "outfitter",
+     "b": "clothier",
+     "d": 73
+    },
+    {
+     "a": "shipwright",
+     "b": "grogbarrel",
+     "d": 79
+    },
+    {
+     "a": "tavern",
+     "b": "tent_treasure",
+     "d": 89
+    },
+    {
+     "a": "tent",
+     "b": "clothier",
+     "d": 89
+    },
+    {
+     "a": "shipwright",
+     "b": "weaponsmith",
+     "d": 90
+    },
+    {
+     "a": "weaponsmith",
+     "b": "outfitter",
+     "d": 95
+    },
+    {
+     "a": "tavern",
+     "b": "tent",
+     "d": 108
+    },
+    {
+     "a": "tavern",
+     "b": "shipwright",
+     "d": 109
+    },
+    {
+     "a": "tavern",
+     "b": "clothier",
+     "d": 112
+    },
+    {
+     "a": "tent_treasure",
+     "b": "tent_skull",
+     "d": 115
+    },
+    {
+     "a": "shipwright",
+     "b": "tent_skull",
+     "d": 116
+    },
+    {
+     "a": "emporium",
+     "b": "clothier",
+     "d": 129
+    },
+    {
+     "a": "outfitter",
+     "b": "grogbarrel",
+     "d": 130
+    },
+    {
+     "a": "tavern",
+     "b": "emporium",
+     "d": 133
+    },
+    {
+     "a": "outfitter",
+     "b": "tent_treasure",
+     "d": 134
+    },
+    {
+     "a": "tent",
+     "b": "shipwright",
+     "d": 140
+    },
+    {
+     "a": "shipwright",
+     "b": "clothier",
+     "d": 144
+    },
+    {
+     "a": "tent_trade",
+     "b": "grogbarrel",
+     "d": 149
+    },
+    {
+     "a": "tavern",
+     "b": "tent_skull",
+     "d": 154
+    },
+    {
+     "a": "weaponsmith",
+     "b": "emporium",
+     "d": 160
+    },
+    {
+     "a": "weaponsmith",
+     "b": "grogbarrel",
+     "d": 160
+    },
+    {
+     "a": "tent_trade",
+     "b": "outfitter",
+     "d": 177
+    },
+    {
+     "a": "tent",
+     "b": "outfitter",
+     "d": 190
+    },
+    {
+     "a": "emporium",
+     "b": "grogbarrel",
+     "d": 190
+    },
+    {
+     "a": "shipwright",
+     "b": "tent_treasure",
+     "d": 195
+    },
+    {
+     "a": "outfitter",
+     "b": "tent_skull",
+     "d": 199
+    },
+    {
+     "a": "tent_treasure",
+     "b": "grogbarrel",
+     "d": 202
+    },
+    {
+     "a": "emporium",
+     "b": "tent_treasure",
+     "d": 203
+    },
+    {
+     "a": "tent_trade",
+     "b": "emporium",
+     "d": 208
+    },
+    {
+     "a": "tavern",
+     "b": "tent_trade",
+     "d": 216
+    },
+    {
+     "a": "shipwright",
+     "b": "outfitter",
+     "d": 220
+    },
+    {
+     "a": "tent",
+     "b": "weaponsmith",
+     "d": 221
+    },
+    {
+     "a": "weaponsmith",
+     "b": "clothier",
+     "d": 225
+    },
+    {
+     "a": "shipwright",
+     "b": "tent_trade",
+     "d": 248
+    },
+    {
+     "a": "tent",
+     "b": "emporium",
+     "d": 250
+    },
+    {
+     "a": "tent",
+     "b": "tent_treasure",
+     "d": 263
+    },
+    {
+     "a": "clothier",
+     "b": "tent_treasure",
+     "d": 267
+    },
+    {
+     "a": "tent_skull",
+     "b": "grogbarrel",
+     "d": 267
+    },
+    {
+     "a": "emporium",
+     "b": "tent_skull",
+     "d": 268
+    },
+    {
+     "a": "shipwright",
+     "b": "emporium",
+     "d": 280
+    },
+    {
+     "a": "tent",
+     "b": "tent_skull",
+     "d": 328
+    },
+    {
+     "a": "tent_trade",
+     "b": "weaponsmith",
+     "d": 329
+    },
+    {
+     "a": "clothier",
+     "b": "tent_skull",
+     "d": 332
+    },
+    {
+     "a": "tent_trade",
+     "b": "tent_treasure",
+     "d": 372
+    },
+    {
+     "a": "tent_trade",
+     "b": "tent_skull",
+     "d": 437
+    }
+   ],
+   "doors": [
+    {
+     "type": "tavern",
+     "walk": true,
+     "nearest": 64,
+     "who": "weaponsmith",
+     "terr": 3,
+     "at": {
+      "x": 1702,
+      "y": 2088
+     },
+     "blk": []
+    },
+    {
+     "type": "tent",
+     "walk": true,
+     "nearest": 65,
+     "who": "tent_trade",
+     "terr": 3,
+     "at": {
+      "x": 1871,
+      "y": 2199
+     },
+     "blk": []
+    },
+    {
+     "type": "shipwright",
+     "walk": true,
+     "nearest": 119,
+     "who": "grogbarrel",
+     "terr": 3,
+     "at": {
+      "x": 1673,
+      "y": 2231
+     },
+     "blk": []
+    },
+    {
+     "type": "tent_trade",
+     "walk": true,
+     "nearest": 67,
+     "who": "tent",
+     "terr": 3,
+     "at": {
+      "x": 1981,
+      "y": 2159
+     },
+     "blk": []
+    },
+    {
+     "type": "weaponsmith",
+     "walk": true,
+     "nearest": 61,
+     "who": "tavern",
+     "terr": 3,
+     "at": {
+      "x": 1592,
+      "y": 2107
+     },
+     "blk": []
+    },
+    {
+     "type": "outfitter",
+     "walk": true,
+     "nearest": 49,
+     "who": "tavern",
+     "terr": 3,
+     "at": {
+      "x": 1744,
+      "y": 1977
+     },
+     "blk": []
+    },
+    {
+     "type": "emporium",
+     "walk": true,
+     "nearest": 94,
+     "who": "clothier",
+     "terr": 4,
+     "at": {
+      "x": 1904,
+      "y": 1928
+     },
+     "blk": []
+    },
+    {
+     "type": "clothier",
+     "walk": true,
+     "nearest": 58,
+     "who": "grogbarrel",
+     "terr": 3,
+     "at": {
+      "x": 1875,
+      "y": 2078
+     },
+     "blk": []
+    },
+    {
+     "type": "tent_treasure",
+     "walk": true,
+     "nearest": 46,
+     "who": "weaponsmith",
+     "terr": 3,
+     "at": {
+      "x": 1550,
+      "y": 2002
+     },
+     "blk": []
+    },
+    {
+     "type": "tent_skull",
+     "walk": true,
+     "nearest": 60,
+     "who": "weaponsmith",
+     "terr": 3,
+     "at": {
+      "x": 1486,
+      "y": 2150
+     },
+     "blk": []
+    }
+   ],
+   "tables": [
+    {
+     "kind": "oak",
+     "x": 1919,
+     "y": 2253,
+     "near": "tent",
+     "d": 44,
+     "walk": true,
+     "terr": 4
+    },
+    {
+     "kind": "oak",
+     "x": 1533,
+     "y": 2245,
+     "near": "shipwright",
+     "d": 83,
+     "walk": true,
+     "terr": 3
+    },
+    {
+     "kind": "oak",
+     "x": 1150,
+     "y": 2464,
+     "near": "tent_skull",
+     "d": 304,
+     "walk": true,
+     "terr": 4
+    },
+    {
+     "kind": "oak",
+     "x": 2028,
+     "y": 2032,
+     "near": "tent_trade",
+     "d": 85,
+     "walk": true,
+     "terr": 3
+    },
+    {
+     "kind": "reaper",
+     "x": 1993,
+     "y": 1921,
+     "near": "clothier",
+     "d": 117,
+     "walk": true,
+     "terr": 3
+    }
+   ],
+   "dock": {
+    "x": 1983.8694775085264,
+    "y": 2058,
+    "w": 210,
+    "h": 44
+   }
+  },
+  {
+   "id": "merrick",
+   "name": "GOLDEN SANDS OUTPOST",
+   "region": "shore",
+   "centre": {
+    "x": 1120,
+    "y": 3040
+   },
+   "extent": 358,
+   "area": {
+    "tiles": 883,
+    "w": 640,
+    "h": 768
+   },
+   "neighbour": {
+    "d": 73,
+    "id": "seadogrest"
+   },
+   "buildings": [
+    {
+     "type": "tavern",
+     "x": 1091,
+     "y": 3072
+    },
+    {
+     "type": "tent",
+     "x": 1171,
+     "y": 2974
+    },
+    {
+     "type": "shipwright",
+     "x": 1274,
+     "y": 3131
+    },
+    {
+     "type": "tent_trade",
+     "x": 1209,
+     "y": 2854
+    },
+    {
+     "type": "weaponsmith",
+     "x": 1121,
+     "y": 3218
+    },
+    {
+     "type": "outfitter",
+     "x": 978,
+     "y": 3044
+    },
+    {
+     "type": "emporium",
+     "x": 1050,
+     "y": 3008
+    },
+    {
+     "type": "clothier",
+     "x": 986,
+     "y": 2923
+    },
+    {
+     "type": "tent_treasure",
+     "x": 875,
+     "y": 3150
+    },
+    {
+     "type": "tent_skull",
+     "x": 1010,
+     "y": 3223
+    },
+    {
+     "type": "grogbarrel",
+     "x": 1181,
+     "y": 3102
+    }
+   ],
+   "pairs": [
+    {
+     "a": "tavern",
+     "b": "emporium",
+     "d": 26
+    },
+    {
+     "a": "tavern",
+     "b": "grogbarrel",
+     "d": 47
+    },
+    {
+     "a": "shipwright",
+     "b": "grogbarrel",
+     "d": 47
+    },
+    {
+     "a": "emporium",
+     "b": "clothier",
+     "d": 47
+    },
+    {
+     "a": "tavern",
+     "b": "outfitter",
+     "d": 49
+    },
+    {
+     "a": "weaponsmith",
+     "b": "tent_skull",
+     "d": 52
+    },
+    {
+     "a": "tavern",
+     "b": "tent",
+     "d": 60
+    },
+    {
+     "a": "tent",
+     "b": "emporium",
+     "d": 60
+    },
+    {
+     "a": "outfitter",
+     "b": "tent_treasure",
+     "d": 72
+    },
+    {
+     "a": "tent_treasure",
+     "b": "tent_skull",
+     "d": 77
+    },
+    {
+     "a": "weaponsmith",
+     "b": "grogbarrel",
+     "d": 81
+    },
+    {
+     "a": "shipwright",
+     "b": "weaponsmith",
+     "d": 86
+    },
+    {
+     "a": "outfitter",
+     "b": "clothier",
+     "d": 86
+    },
+    {
+     "a": "tent",
+     "b": "tent_trade",
+     "d": 88
+    },
+    {
+     "a": "emporium",
+     "b": "grogbarrel",
+     "d": 88
+    },
+    {
+     "a": "tavern",
+     "b": "weaponsmith",
+     "d": 111
+    },
+    {
+     "a": "tavern",
+     "b": "clothier",
+     "d": 111
+    },
+    {
+     "a": "emporium",
+     "b": "tent_treasure",
+     "d": 112
+    },
+    {
+     "a": "tavern",
+     "b": "shipwright",
+     "d": 114
+    },
+    {
+     "a": "tent",
+     "b": "shipwright",
+     "d": 115
+    },
+    {
+     "a": "tent_trade",
+     "b": "emporium",
+     "d": 116
+    },
+    {
+     "a": "tent",
+     "b": "grogbarrel",
+     "d": 117
+    },
+    {
+     "a": "tavern",
+     "b": "tent_skull",
+     "d": 118
+    },
+    {
+     "a": "tent",
+     "b": "clothier",
+     "d": 129
+    },
+    {
+     "a": "tent_skull",
+     "b": "grogbarrel",
+     "d": 132
+    },
+    {
+     "a": "tent",
+     "b": "outfitter",
+     "d": 135
+    },
+    {
+     "a": "weaponsmith",
+     "b": "outfitter",
+     "d": 139
+    },
+    {
+     "a": "outfitter",
+     "b": "tent_skull",
+     "d": 146
+    },
+    {
+     "a": "tavern",
+     "b": "tent_treasure",
+     "d": 153
+    },
+    {
+     "a": "shipwright",
+     "b": "emporium",
+     "d": 155
+    },
+    {
+     "a": "outfitter",
+     "b": "grogbarrel",
+     "d": 163
+    },
+    {
+     "a": "tent_trade",
+     "b": "clothier",
+     "d": 165
+    },
+    {
+     "a": "clothier",
+     "b": "grogbarrel",
+     "d": 168
+    },
+    {
+     "a": "tent_trade",
+     "b": "outfitter",
+     "d": 171
+    },
+    {
+     "a": "weaponsmith",
+     "b": "emporium",
+     "d": 175
+    },
+    {
+     "a": "tavern",
+     "b": "tent_trade",
+     "d": 180
+    },
+    {
+     "a": "emporium",
+     "b": "tent_skull",
+     "d": 182
+    },
+    {
+     "a": "weaponsmith",
+     "b": "tent_treasure",
+     "d": 186
+    },
+    {
+     "a": "clothier",
+     "b": "tent_treasure",
+     "d": 193
+    },
+    {
+     "a": "shipwright",
+     "b": "tent_skull",
+     "d": 199
+    },
+    {
+     "a": "tent",
+     "b": "weaponsmith",
+     "d": 209
+    },
+    {
+     "a": "tent",
+     "b": "tent_skull",
+     "d": 216
+    },
+    {
+     "a": "shipwright",
+     "b": "clothier",
+     "d": 224
+    },
+    {
+     "a": "shipwright",
+     "b": "outfitter",
+     "d": 229
+    },
+    {
+     "a": "shipwright",
+     "b": "tent_trade",
+     "d": 235
+    },
+    {
+     "a": "tent_trade",
+     "b": "grogbarrel",
+     "d": 237
+    },
+    {
+     "a": "tent",
+     "b": "tent_treasure",
+     "d": 238
+    },
+    {
+     "a": "weaponsmith",
+     "b": "clothier",
+     "d": 260
+    },
+    {
+     "a": "tent_treasure",
+     "b": "grogbarrel",
+     "d": 266
+    },
+    {
+     "a": "clothier",
+     "b": "tent_skull",
+     "d": 267
+    },
+    {
+     "a": "tent_trade",
+     "b": "tent_treasure",
+     "d": 275
+    },
+    {
+     "a": "tent_trade",
+     "b": "weaponsmith",
+     "d": 329
+    },
+    {
+     "a": "shipwright",
+     "b": "tent_treasure",
+     "d": 333
+    },
+    {
+     "a": "tent_trade",
+     "b": "tent_skull",
+     "d": 336
+    }
+   ],
+   "doors": [
+    {
+     "type": "tavern",
+     "walk": true,
+     "nearest": 65,
+     "who": "grogbarrel",
+     "terr": 3,
+     "at": {
+      "x": 1091,
+      "y": 3088
+     },
+     "blk": []
+    },
+    {
+     "type": "tent",
+     "walk": true,
+     "nearest": 36,
+     "who": "tavern",
+     "terr": 3,
+     "at": {
+      "x": 1171,
+      "y": 2990
+     },
+     "blk": []
+    },
+    {
+     "type": "shipwright",
+     "walk": true,
+     "nearest": 74,
+     "who": "grogbarrel",
+     "terr": 3,
+     "at": {
+      "x": 1280,
+      "y": 3139
+     },
+     "blk": []
+    },
+    {
+     "type": "tent_trade",
+     "walk": true,
+     "nearest": 64,
+     "who": "tent",
+     "terr": 3,
+     "at": {
+      "x": 1209,
+      "y": 2870
+     },
+     "blk": []
+    },
+    {
+     "type": "weaponsmith",
+     "walk": true,
+     "nearest": 67,
+     "who": "tent_skull",
+     "terr": 3,
+     "at": {
+      "x": 1121,
+      "y": 3234
+     },
+     "blk": []
+    },
+    {
+     "type": "outfitter",
+     "walk": true,
+     "nearest": 58,
+     "who": "tent_treasure",
+     "terr": 3,
+     "at": {
+      "x": 978,
+      "y": 3060
+     },
+     "blk": []
+    },
+    {
+     "type": "emporium",
+     "walk": true,
+     "nearest": -2,
+     "who": "tavern",
+     "terr": 6,
+     "at": {
+      "x": 1138,
+      "y": 3035
+     },
+     "blk": []
+    },
+    {
+     "type": "clothier",
+     "walk": true,
+     "nearest": 62,
+     "who": "outfitter",
+     "terr": 3,
+     "at": {
+      "x": 986,
+      "y": 2939
+     },
+     "blk": []
+    },
+    {
+     "type": "tent_treasure",
+     "walk": true,
+     "nearest": 91,
+     "who": "tent_skull",
+     "terr": 3,
+     "at": {
+      "x": 875,
+      "y": 3166
+     },
+     "blk": []
+    },
+    {
+     "type": "tent_skull",
+     "walk": true,
+     "nearest": 65,
+     "who": "weaponsmith",
+     "terr": 3,
+     "at": {
+      "x": 1010,
+      "y": 3239
+     },
+     "blk": []
+    }
+   ],
+   "tables": [
+    {
+     "kind": "oak",
+     "x": 1283,
+     "y": 2936,
+     "near": "tent_trade",
+     "d": 56,
+     "walk": true,
+     "terr": 6
+    },
+    {
+     "kind": "oak",
+     "x": 1026,
+     "y": 3309,
+     "near": "tent_skull",
+     "d": 60,
+     "walk": true,
+     "terr": 3
+    },
+    {
+     "kind": "oak",
+     "x": 1138,
+     "y": 3305,
+     "near": "weaponsmith",
+     "d": 61,
+     "walk": true,
+     "terr": 3
+    },
+    {
+     "kind": "oak",
+     "x": 1072,
+     "y": 2792,
+     "near": "tent_trade",
+     "d": 92,
+     "walk": true,
+     "terr": 3
+    },
+    {
+     "kind": "reaper",
+     "x": 1236,
+     "y": 3260,
+     "near": "weaponsmith",
+     "d": 69,
+     "walk": true,
+     "terr": 3
+    }
+   ],
+   "dock": {
+    "x": 1098,
+    "y": 2616.4560067045027,
+    "w": 44,
+    "h": 210
+   }
+  },
+  {
+   "id": "galleon",
+   "name": "GALLEON'S GRAVE OUTPOST",
+   "region": "wilds",
+   "centre": {
+    "x": 5600,
+    "y": 2400
+   },
+   "extent": 391,
+   "area": {
+    "tiles": 967,
+    "w": 704,
+    "h": 624
+   },
+   "neighbour": {
+    "d": 43,
+    "id": "sunkengrove"
+   },
+   "buildings": [
+    {
+     "type": "tavern",
+     "x": 5636,
+     "y": 2423
+    },
+    {
+     "type": "tent",
+     "x": 5528,
+     "y": 2361
+    },
+    {
+     "type": "shipwright",
+     "x": 5695,
+     "y": 2250
+    },
+    {
+     "type": "tent_trade",
+     "x": 5456,
+     "y": 2241
+    },
+    {
+     "type": "weaponsmith",
+     "x": 5747,
+     "y": 2438
+    },
+    {
+     "type": "outfitter",
+     "x": 5610,
+     "y": 2581
+    },
+    {
+     "type": "emporium",
+     "x": 5637,
+     "y": 2507
+    },
+    {
+     "type": "clothier",
+     "x": 5505,
+     "y": 2504
+    },
+    {
+     "type": "tent_treasure",
+     "x": 5844,
+     "y": 2558
+    },
+    {
+     "type": "tent_skull",
+     "x": 5807,
+     "y": 2321
+    },
+    {
+     "type": "grogbarrel",
+     "x": 5673,
+     "y": 2351
+    }
+   ],
+   "pairs": [
+    {
+     "a": "tavern",
+     "b": "grogbarrel",
+     "d": 34
+    },
+    {
+     "a": "tavern",
+     "b": "emporium",
+     "d": 46
+    },
+    {
+     "a": "weaponsmith",
+     "b": "emporium",
+     "d": 46
+    },
+    {
+     "a": "tavern",
+     "b": "tent",
+     "d": 47
+    },
+    {
+     "a": "tavern",
+     "b": "weaponsmith",
+     "d": 47
+    },
+    {
+     "a": "shipwright",
+     "b": "tent_skull",
+     "d": 47
+    },
+    {
+     "a": "outfitter",
+     "b": "clothier",
+     "d": 47
+    },
+    {
+     "a": "weaponsmith",
+     "b": "grogbarrel",
+     "d": 52
+    },
+    {
+     "a": "tavern",
+     "b": "clothier",
+     "d": 70
+    },
+    {
+     "a": "emporium",
+     "b": "clothier",
+     "d": 71
+    },
+    {
+     "a": "weaponsmith",
+     "b": "tent_skull",
+     "d": 82
+    },
+    {
+     "a": "weaponsmith",
+     "b": "tent_treasure",
+     "d": 86
+    },
+    {
+     "a": "tent",
+     "b": "tent_trade",
+     "d": 88
+    },
+    {
+     "a": "shipwright",
+     "b": "grogbarrel",
+     "d": 90
+    },
+    {
+     "a": "tent_skull",
+     "b": "grogbarrel",
+     "d": 95
+    },
+    {
+     "a": "tent",
+     "b": "shipwright",
+     "d": 103
+    },
+    {
+     "a": "tent",
+     "b": "grogbarrel",
+     "d": 107
+    },
+    {
+     "a": "tent",
+     "b": "emporium",
+     "d": 108
+    },
+    {
+     "a": "weaponsmith",
+     "b": "outfitter",
+     "d": 108
+    },
+    {
+     "a": "tavern",
+     "b": "tent_skull",
+     "d": 109
+    },
+    {
+     "a": "tent",
+     "b": "clothier",
+     "d": 111
+    },
+    {
+     "a": "emporium",
+     "b": "grogbarrel",
+     "d": 118
+    },
+    {
+     "a": "tavern",
+     "b": "outfitter",
+     "d": 123
+    },
+    {
+     "a": "clothier",
+     "b": "grogbarrel",
+     "d": 130
+    },
+    {
+     "a": "tavern",
+     "b": "shipwright",
+     "d": 135
+    },
+    {
+     "a": "tavern",
+     "b": "tent_trade",
+     "d": 144
+    },
+    {
+     "a": "emporium",
+     "b": "tent_treasure",
+     "d": 144
+    },
+    {
+     "a": "tavern",
+     "b": "tent_treasure",
+     "d": 145
+    },
+    {
+     "a": "emporium",
+     "b": "tent_skull",
+     "d": 148
+    },
+    {
+     "a": "shipwright",
+     "b": "weaponsmith",
+     "d": 153
+    },
+    {
+     "a": "tent",
+     "b": "weaponsmith",
+     "d": 161
+    },
+    {
+     "a": "shipwright",
+     "b": "tent_trade",
+     "d": 173
+    },
+    {
+     "a": "tent_treasure",
+     "b": "grogbarrel",
+     "d": 173
+    },
+    {
+     "a": "outfitter",
+     "b": "tent_treasure",
+     "d": 174
+    },
+    {
+     "a": "tent_trade",
+     "b": "grogbarrel",
+     "d": 177
+    },
+    {
+     "a": "weaponsmith",
+     "b": "clothier",
+     "d": 184
+    },
+    {
+     "a": "tent",
+     "b": "outfitter",
+     "d": 185
+    },
+    {
+     "a": "outfitter",
+     "b": "grogbarrel",
+     "d": 195
+    },
+    {
+     "a": "tent_treasure",
+     "b": "tent_skull",
+     "d": 203
+    },
+    {
+     "a": "shipwright",
+     "b": "emporium",
+     "d": 219
+    },
+    {
+     "a": "tent",
+     "b": "tent_skull",
+     "d": 222
+    },
+    {
+     "a": "shipwright",
+     "b": "clothier",
+     "d": 222
+    },
+    {
+     "a": "outfitter",
+     "b": "tent_skull",
+     "d": 225
+    },
+    {
+     "a": "tent_trade",
+     "b": "emporium",
+     "d": 228
+    },
+    {
+     "a": "tent_trade",
+     "b": "weaponsmith",
+     "d": 231
+    },
+    {
+     "a": "tent_trade",
+     "b": "clothier",
+     "d": 231
+    },
+    {
+     "a": "clothier",
+     "b": "tent_skull",
+     "d": 245
+    },
+    {
+     "a": "tent",
+     "b": "tent_treasure",
+     "d": 258
+    },
+    {
+     "a": "shipwright",
+     "b": "tent_treasure",
+     "d": 274
+    },
+    {
+     "a": "clothier",
+     "b": "tent_treasure",
+     "d": 281
+    },
+    {
+     "a": "tent_trade",
+     "b": "tent_skull",
+     "d": 293
+    },
+    {
+     "a": "shipwright",
+     "b": "outfitter",
+     "d": 296
+    },
+    {
+     "a": "tent_trade",
+     "b": "outfitter",
+     "d": 305
+    },
+    {
+     "a": "tent_trade",
+     "b": "tent_treasure",
+     "d": 329
+    }
+   ],
+   "doors": [
+    {
+     "type": "tavern",
+     "walk": true,
+     "nearest": 65,
+     "who": "weaponsmith",
+     "terr": 3,
+     "at": {
+      "x": 5636,
+      "y": 2439
+     },
+     "blk": []
+    },
+    {
+     "type": "tent",
+     "walk": true,
+     "nearest": 59,
+     "who": "tavern",
+     "terr": 3,
+     "at": {
+      "x": 5528,
+      "y": 2377
+     },
+     "blk": []
+    },
+    {
+     "type": "shipwright",
+     "walk": true,
+     "nearest": 62,
+     "who": "tent_skull",
+     "terr": 3,
+     "at": {
+      "x": 5701,
+      "y": 2258
+     },
+     "blk": []
+    },
+    {
+     "type": "tent_trade",
+     "walk": true,
+     "nearest": 64,
+     "who": "tent",
+     "terr": 3,
+     "at": {
+      "x": 5456,
+      "y": 2257
+     },
+     "blk": []
+    },
+    {
+     "type": "weaponsmith",
+     "walk": true,
+     "nearest": 62,
+     "who": "tavern",
+     "terr": 3,
+     "at": {
+      "x": 5747,
+      "y": 2454
+     },
+     "blk": []
+    },
+    {
+     "type": "outfitter",
+     "walk": true,
+     "nearest": 83,
+     "who": "clothier",
+     "terr": 3,
+     "at": {
+      "x": 5610,
+      "y": 2597
+     },
+     "blk": []
+    },
+    {
+     "type": "emporium",
+     "walk": true,
+     "nearest": 74,
+     "who": "tent_treasure",
+     "terr": 6,
+     "at": {
+      "x": 5725,
+      "y": 2534
+     },
+     "blk": []
+    },
+    {
+     "type": "clothier",
+     "walk": true,
+     "nearest": 59,
+     "who": "outfitter",
+     "terr": 3,
+     "at": {
+      "x": 5505,
+      "y": 2520
+     },
+     "blk": []
+    },
+    {
+     "type": "tent_treasure",
+     "walk": true,
+     "nearest": 126,
+     "who": "weaponsmith",
+     "terr": 3,
+     "at": {
+      "x": 5844,
+      "y": 2574
+     },
+     "blk": []
+    },
+    {
+     "type": "tent_skull",
+     "walk": true,
+     "nearest": 58,
+     "who": "weaponsmith",
+     "terr": 3,
+     "at": {
+      "x": 5807,
+      "y": 2337
+     },
+     "blk": []
+    }
+   ],
+   "tables": [
+    {
+     "kind": "oak",
+     "x": 5327,
+     "y": 2367,
+     "near": "tent_trade",
+     "d": 100,
+     "walk": true,
+     "terr": 6
+    },
+    {
+     "kind": "oak",
+     "x": 5775,
+     "y": 2648,
+     "near": "tent_treasure",
+     "d": 64,
+     "walk": true,
+     "terr": 3
+    },
+    {
+     "kind": "oak",
+     "x": 5853,
+     "y": 2401,
+     "near": "tent_skull",
+     "d": 54,
+     "walk": true,
+     "terr": 4
+    },
+    {
+     "kind": "oak",
+     "x": 5328,
+     "y": 2448,
+     "near": "clothier",
+     "d": 134,
+     "walk": true,
+     "terr": 3
+    },
+    {
+     "kind": "reaper",
+     "x": 5434,
+     "y": 2615,
+     "near": "clothier",
+     "d": 85,
+     "walk": true,
+     "terr": 3
+    }
+   ],
+   "dock": {
+    "x": 5152.323073392081,
+    "y": 2378,
+    "w": 210,
+    "h": 44
+   }
+  },
+  {
+   "id": "dagger",
+   "name": "DAGGER TOOTH OUTPOST",
+   "region": "wilds",
+   "centre": {
+    "x": 4000,
+    "y": 2400
+   },
+   "extent": 414,
+   "area": {
+    "tiles": 887,
+    "w": 752,
+    "h": 512
+   },
+   "neighbour": {
+    "d": 58,
+    "id": "shipwreckbay"
+   },
+   "buildings": [
+    {
+     "type": "tavern",
+     "x": 4032,
+     "y": 2426
+    },
+    {
+     "type": "tent",
+     "x": 3922,
+     "y": 2355
+    },
+    {
+     "type": "shipwright",
+     "x": 4104,
+     "y": 2256
+    },
+    {
+     "type": "tent_trade",
+     "x": 3848,
+     "y": 2249
+    },
+    {
+     "type": "weaponsmith",
+     "x": 4143,
+     "y": 2426
+    },
+    {
+     "type": "outfitter",
+     "x": 4010,
+     "y": 2574
+    },
+    {
+     "type": "emporium",
+     "x": 4111,
+     "y": 2551
+    },
+    {
+     "type": "clothier",
+     "x": 3904,
+     "y": 2502
+    },
+    {
+     "type": "tent_treasure",
+     "x": 4276,
+     "y": 2466
+    },
+    {
+     "type": "tent_skull",
+     "x": 4217,
+     "y": 2320
+    },
+    {
+     "type": "grogbarrel",
+     "x": 4032,
+     "y": 2348
+    }
+   ],
+   "pairs": [
+    {
+     "a": "tavern",
+     "b": "grogbarrel",
+     "d": 40
+    },
+    {
+     "a": "tavern",
+     "b": "weaponsmith",
+     "d": 47
+    },
+    {
+     "a": "shipwright",
+     "b": "tent_skull",
+     "d": 48
+    },
+    {
+     "a": "outfitter",
+     "b": "clothier",
+     "d": 48
+    },
+    {
+     "a": "tavern",
+     "b": "tent",
+     "d": 49
+    },
+    {
+     "a": "tavern",
+     "b": "clothier",
+     "d": 67
+    },
+    {
+     "a": "weaponsmith",
+     "b": "tent_skull",
+     "d": 71
+    },
+    {
+     "a": "weaponsmith",
+     "b": "grogbarrel",
+     "d": 71
+    },
+    {
+     "a": "tent",
+     "b": "grogbarrel",
+     "d": 72
+    },
+    {
+     "a": "weaponsmith",
+     "b": "tent_treasure",
+     "d": 73
+    },
+    {
+     "a": "tent",
+     "b": "tent_trade",
+     "d": 74
+    },
+    {
+     "a": "shipwright",
+     "b": "grogbarrel",
+     "d": 81
+    },
+    {
+     "a": "tavern",
+     "b": "emporium",
+     "d": 87
+    },
+    {
+     "a": "weaponsmith",
+     "b": "emporium",
+     "d": 87
+    },
+    {
+     "a": "emporium",
+     "b": "tent_treasure",
+     "d": 102
+    },
+    {
+     "a": "tent_treasure",
+     "b": "tent_skull",
+     "d": 112
+    },
+    {
+     "a": "tavern",
+     "b": "outfitter",
+     "d": 113
+    },
+    {
+     "a": "weaponsmith",
+     "b": "outfitter",
+     "d": 113
+    },
+    {
+     "a": "tent",
+     "b": "clothier",
+     "d": 115
+    },
+    {
+     "a": "tent",
+     "b": "shipwright",
+     "d": 118
+    },
+    {
+     "a": "clothier",
+     "b": "grogbarrel",
+     "d": 122
+    },
+    {
+     "a": "tavern",
+     "b": "tent_skull",
+     "d": 123
+    },
+    {
+     "a": "tavern",
+     "b": "shipwright",
+     "d": 132
+    },
+    {
+     "a": "shipwright",
+     "b": "weaponsmith",
+     "d": 135
+    },
+    {
+     "a": "tavern",
+     "b": "tent_trade",
+     "d": 139
+    },
+    {
+     "a": "tent_trade",
+     "b": "grogbarrel",
+     "d": 144
+    },
+    {
+     "a": "emporium",
+     "b": "clothier",
+     "d": 146
+    },
+    {
+     "a": "tent_skull",
+     "b": "grogbarrel",
+     "d": 146
+    },
+    {
+     "a": "tent",
+     "b": "emporium",
+     "d": 158
+    },
+    {
+     "a": "tent",
+     "b": "weaponsmith",
+     "d": 163
+    },
+    {
+     "a": "emporium",
+     "b": "grogbarrel",
+     "d": 165
+    },
+    {
+     "a": "shipwright",
+     "b": "tent_treasure",
+     "d": 176
+    },
+    {
+     "a": "tavern",
+     "b": "tent_treasure",
+     "d": 181
+    },
+    {
+     "a": "weaponsmith",
+     "b": "clothier",
+     "d": 181
+    },
+    {
+     "a": "tent",
+     "b": "outfitter",
+     "d": 184
+    },
+    {
+     "a": "shipwright",
+     "b": "tent_trade",
+     "d": 190
+    },
+    {
+     "a": "outfitter",
+     "b": "grogbarrel",
+     "d": 191
+    },
+    {
+     "a": "emporium",
+     "b": "tent_skull",
+     "d": 193
+    },
+    {
+     "a": "tent_treasure",
+     "b": "grogbarrel",
+     "d": 204
+    },
+    {
+     "a": "outfitter",
+     "b": "tent_treasure",
+     "d": 206
+    },
+    {
+     "a": "shipwright",
+     "b": "clothier",
+     "d": 214
+    },
+    {
+     "a": "outfitter",
+     "b": "tent_skull",
+     "d": 219
+    },
+    {
+     "a": "tent_trade",
+     "b": "clothier",
+     "d": 221
+    },
+    {
+     "a": "tent_trade",
+     "b": "weaponsmith",
+     "d": 235
+    },
+    {
+     "a": "tent",
+     "b": "tent_skull",
+     "d": 238
+    },
+    {
+     "a": "clothier",
+     "b": "tent_skull",
+     "d": 256
+    },
+    {
+     "a": "shipwright",
+     "b": "emporium",
+     "d": 257
+    },
+    {
+     "a": "tent_trade",
+     "b": "emporium",
+     "d": 264
+    },
+    {
+     "a": "shipwright",
+     "b": "outfitter",
+     "d": 283
+    },
+    {
+     "a": "tent_trade",
+     "b": "outfitter",
+     "d": 290
+    },
+    {
+     "a": "tent",
+     "b": "tent_treasure",
+     "d": 296
+    },
+    {
+     "a": "tent_trade",
+     "b": "tent_skull",
+     "d": 311
+    },
+    {
+     "a": "clothier",
+     "b": "tent_treasure",
+     "d": 314
+    },
+    {
+     "a": "tent_trade",
+     "b": "tent_treasure",
+     "d": 369
+    }
+   ],
+   "doors": [
+    {
+     "type": "tavern",
+     "walk": true,
+     "nearest": 65,
+     "who": "weaponsmith",
+     "terr": 3,
+     "at": {
+      "x": 4032,
+      "y": 2442
+     },
+     "blk": []
+    },
+    {
+     "type": "tent",
+     "walk": true,
+     "nearest": 61,
+     "who": "tavern",
+     "terr": 3,
+     "at": {
+      "x": 3922,
+      "y": 2371
+     },
+     "blk": []
+    },
+    {
+     "type": "shipwright",
+     "walk": true,
+     "nearest": 63,
+     "who": "tent_skull",
+     "terr": 3,
+     "at": {
+      "x": 4110,
+      "y": 2264
+     },
+     "blk": []
+    },
+    {
+     "type": "tent_trade",
+     "walk": true,
+     "nearest": 50,
+     "who": "tent",
+     "terr": 3,
+     "at": {
+      "x": 3848,
+      "y": 2265
+     },
+     "blk": []
+    },
+    {
+     "type": "weaponsmith",
+     "walk": true,
+     "nearest": 62,
+     "who": "tavern",
+     "terr": 3,
+     "at": {
+      "x": 4143,
+      "y": 2442
+     },
+     "blk": []
+    },
+    {
+     "type": "outfitter",
+     "walk": true,
+     "nearest": 78,
+     "who": "clothier",
+     "terr": 3,
+     "at": {
+      "x": 4010,
+      "y": 2590
+     },
+     "blk": []
+    },
+    {
+     "type": "emporium",
+     "walk": true,
+     "nearest": 102,
+     "who": "tent_treasure",
+     "terr": 6,
+     "at": {
+      "x": 4199,
+      "y": 2578
+     },
+     "blk": []
+    },
+    {
+     "type": "clothier",
+     "walk": true,
+     "nearest": 60,
+     "who": "outfitter",
+     "terr": 3,
+     "at": {
+      "x": 3904,
+      "y": 2518
+     },
+     "blk": []
+    },
+    {
+     "type": "tent_treasure",
+     "walk": true,
+     "nearest": 87,
+     "who": "weaponsmith",
+     "terr": 3,
+     "at": {
+      "x": 4276,
+      "y": 2482
+     },
+     "blk": []
+    },
+    {
+     "type": "tent_skull",
+     "walk": true,
+     "nearest": 47,
+     "who": "weaponsmith",
+     "terr": 3,
+     "at": {
+      "x": 4217,
+      "y": 2336
+     },
+     "blk": []
+    }
+   ],
+   "tables": [
+    {
+     "kind": "oak",
+     "x": 3714,
+     "y": 2345,
+     "near": "tent_trade",
+     "d": 89,
+     "walk": true,
+     "terr": 6
+    },
+    {
+     "kind": "oak",
+     "x": 4230,
+     "y": 2546,
+     "near": "tent_treasure",
+     "d": 54,
+     "walk": true,
+     "terr": 3
+    },
+    {
+     "kind": "oak",
+     "x": 4161,
+     "y": 2625,
+     "near": "emporium",
+     "d": 48,
+     "walk": true,
+     "terr": 3
+    },
+    {
+     "kind": "oak",
+     "x": 3711,
+     "y": 2448,
+     "near": "clothier",
+     "d": 150,
+     "walk": true,
+     "terr": 3
+    },
+    {
+     "kind": "reaper",
+     "x": 4231,
+     "y": 2177,
+     "near": "shipwright",
+     "d": 76,
+     "walk": true,
+     "terr": 3
+    }
+   ],
+   "dock": {
+    "x": 3535.062317308039,
+    "y": 2378,
+    "w": 210,
+    "h": 44
+   }
+  },
+  {
+   "id": "morrow",
+   "name": "MORROW'S PEAK OUTPOST",
+   "region": "roar",
+   "centre": {
+    "x": 6880,
+    "y": 5280
+   },
+   "extent": 393,
+   "area": {
+    "tiles": 995,
+    "w": 688,
+    "h": 848
+   },
+   "neighbour": {
+    "d": 51,
+    "id": "brink"
+   },
+   "buildings": [
+    {
+     "type": "tavern",
+     "x": 6899,
+     "y": 5284
+    },
+    {
+     "type": "tent",
+     "x": 6802,
+     "y": 5390
+    },
+    {
+     "type": "shipwright",
+     "x": 6723,
+     "y": 5181
+    },
+    {
+     "type": "tent_trade",
+     "x": 6690,
+     "y": 5442
+    },
+    {
+     "type": "weaponsmith",
+     "x": 6885,
+     "y": 5156
+    },
+    {
+     "type": "outfitter",
+     "x": 7014,
+     "y": 5265
+    },
+    {
+     "type": "emporium",
+     "x": 7086,
+     "y": 5205
+    },
+    {
+     "type": "clothier",
+     "x": 7011,
+     "y": 5410
+    },
+    {
+     "type": "tent_treasure",
+     "x": 6958,
+     "y": 5054
+    },
+    {
+     "type": "tent_skull",
+     "x": 6802,
+     "y": 5075
+    },
+    {
+     "type": "grogbarrel",
+     "x": 6809,
+     "y": 5314
+    }
+   ],
+   "pairs": [
+    {
+     "a": "tent",
+     "b": "grogbarrel",
+     "d": 44
+    },
+    {
+     "a": "weaponsmith",
+     "b": "tent_skull",
+     "d": 46
+    },
+    {
+     "a": "tavern",
+     "b": "grogbarrel",
+     "d": 47
+    },
+    {
+     "a": "tavern",
+     "b": "outfitter",
+     "d": 51
+    },
+    {
+     "a": "tent",
+     "b": "tent_trade",
+     "d": 54
+    },
+    {
+     "a": "shipwright",
+     "b": "tent_skull",
+     "d": 64
+    },
+    {
+     "a": "weaponsmith",
+     "b": "tent_treasure",
+     "d": 67
+    },
+    {
+     "a": "tavern",
+     "b": "tent",
+     "d": 74
+    },
+    {
+     "a": "weaponsmith",
+     "b": "outfitter",
+     "d": 74
+    },
+    {
+     "a": "tavern",
+     "b": "weaponsmith",
+     "d": 90
+    },
+    {
+     "a": "tavern",
+     "b": "clothier",
+     "d": 94
+    },
+    {
+     "a": "tent_trade",
+     "b": "grogbarrel",
+     "d": 94
+    },
+    {
+     "a": "shipwright",
+     "b": "weaponsmith",
+     "d": 95
+    },
+    {
+     "a": "tent_treasure",
+     "b": "tent_skull",
+     "d": 98
+    },
+    {
+     "a": "tavern",
+     "b": "shipwright",
+     "d": 107
+    },
+    {
+     "a": "outfitter",
+     "b": "clothier",
+     "d": 113
+    },
+    {
+     "a": "emporium",
+     "b": "tent_treasure",
+     "d": 113
+    },
+    {
+     "a": "tavern",
+     "b": "emporium",
+     "d": 120
+    },
+    {
+     "a": "shipwright",
+     "b": "grogbarrel",
+     "d": 122
+    },
+    {
+     "a": "weaponsmith",
+     "b": "emporium",
+     "d": 137
+    },
+    {
+     "a": "tavern",
+     "b": "tent_trade",
+     "d": 146
+    },
+    {
+     "a": "weaponsmith",
+     "b": "grogbarrel",
+     "d": 147
+    },
+    {
+     "a": "tent",
+     "b": "clothier",
+     "d": 153
+    },
+    {
+     "a": "tent",
+     "b": "outfitter",
+     "d": 154
+    },
+    {
+     "a": "outfitter",
+     "b": "tent_skull",
+     "d": 155
+    },
+    {
+     "a": "clothier",
+     "b": "grogbarrel",
+     "d": 164
+    },
+    {
+     "a": "outfitter",
+     "b": "grogbarrel",
+     "d": 165
+    },
+    {
+     "a": "shipwright",
+     "b": "tent_treasure",
+     "d": 169
+    },
+    {
+     "a": "tavern",
+     "b": "tent_skull",
+     "d": 171
+    },
+    {
+     "a": "emporium",
+     "b": "clothier",
+     "d": 173
+    },
+    {
+     "a": "outfitter",
+     "b": "tent_treasure",
+     "d": 176
+    },
+    {
+     "a": "tent",
+     "b": "shipwright",
+     "d": 177
+    },
+    {
+     "a": "tavern",
+     "b": "tent_treasure",
+     "d": 192
+    },
+    {
+     "a": "tent",
+     "b": "weaponsmith",
+     "d": 202
+    },
+    {
+     "a": "weaponsmith",
+     "b": "clothier",
+     "d": 222
+    },
+    {
+     "a": "emporium",
+     "b": "tent_skull",
+     "d": 222
+    },
+    {
+     "a": "tent",
+     "b": "emporium",
+     "d": 223
+    },
+    {
+     "a": "shipwright",
+     "b": "outfitter",
+     "d": 224
+    },
+    {
+     "a": "shipwright",
+     "b": "clothier",
+     "d": 224
+    },
+    {
+     "a": "shipwright",
+     "b": "tent_trade",
+     "d": 227
+    },
+    {
+     "a": "tent_skull",
+     "b": "grogbarrel",
+     "d": 228
+    },
+    {
+     "a": "emporium",
+     "b": "grogbarrel",
+     "d": 234
+    },
+    {
+     "a": "tent_treasure",
+     "b": "grogbarrel",
+     "d": 249
+    },
+    {
+     "a": "tent_trade",
+     "b": "weaponsmith",
+     "d": 252
+    },
+    {
+     "a": "tent_trade",
+     "b": "clothier",
+     "d": 263
+    },
+    {
+     "a": "tent_trade",
+     "b": "outfitter",
+     "d": 264
+    },
+    {
+     "a": "tent",
+     "b": "tent_skull",
+     "d": 283
+    },
+    {
+     "a": "shipwright",
+     "b": "emporium",
+     "d": 294
+    },
+    {
+     "a": "clothier",
+     "b": "tent_skull",
+     "d": 303
+    },
+    {
+     "a": "tent",
+     "b": "tent_treasure",
+     "d": 304
+    },
+    {
+     "a": "clothier",
+     "b": "tent_treasure",
+     "d": 324
+    },
+    {
+     "a": "tent_trade",
+     "b": "emporium",
+     "d": 333
+    },
+    {
+     "a": "tent_trade",
+     "b": "tent_skull",
+     "d": 333
+    },
+    {
+     "a": "tent_trade",
+     "b": "tent_treasure",
+     "d": 354
+    }
+   ],
+   "doors": [
+    {
+     "type": "tavern",
+     "walk": true,
+     "nearest": 54,
+     "who": "tent",
+     "terr": 3,
+     "at": {
+      "x": 6899,
+      "y": 5300
+     },
+     "blk": []
+    },
+    {
+     "type": "tent",
+     "walk": true,
+     "nearest": 67,
+     "who": "tent_trade",
+     "terr": 3,
+     "at": {
+      "x": 6802,
+      "y": 5406
+     },
+     "blk": []
+    },
+    {
+     "type": "shipwright",
+     "walk": true,
+     "nearest": 104,
+     "who": "tent_skull",
+     "terr": 3,
+     "at": {
+      "x": 6729,
+      "y": 5189
+     },
+     "blk": []
+    },
+    {
+     "type": "tent_trade",
+     "walk": true,
+     "nearest": 69,
+     "who": "tent",
+     "terr": 3,
+     "at": {
+      "x": 6690,
+      "y": 5458
+     },
+     "blk": []
+    },
+    {
+     "type": "weaponsmith",
+     "walk": true,
+     "nearest": 66,
+     "who": "tavern",
+     "terr": 3,
+     "at": {
+      "x": 6885,
+      "y": 5172
+     },
+     "blk": []
+    },
+    {
+     "type": "outfitter",
+     "walk": true,
+     "nearest": 66,
+     "who": "tavern",
+     "terr": 3,
+     "at": {
+      "x": 7014,
+      "y": 5281
+     },
+     "blk": []
+    },
+    {
+     "type": "emporium",
+     "walk": true,
+     "nearest": 138,
+     "who": "clothier",
+     "terr": 1,
+     "at": {
+      "x": 7174,
+      "y": 5232
+     },
+     "blk": []
+    },
+    {
+     "type": "clothier",
+     "walk": true,
+     "nearest": 132,
+     "who": "tavern",
+     "terr": 3,
+     "at": {
+      "x": 7011,
+      "y": 5426
+     },
+     "blk": []
+    },
+    {
+     "type": "tent_treasure",
+     "walk": true,
+     "nearest": 43,
+     "who": "weaponsmith",
+     "terr": 3,
+     "at": {
+      "x": 6958,
+      "y": 5070
+     },
+     "blk": []
+    },
+    {
+     "type": "tent_skull",
+     "walk": true,
+     "nearest": 37,
+     "who": "weaponsmith",
+     "terr": 3,
+     "at": {
+      "x": 6802,
+      "y": 5091
+     },
+     "blk": []
+    }
+   ],
+   "tables": [
+    {
+     "kind": "oak",
+     "x": 6736,
+     "y": 5522,
+     "near": "tent_trade",
+     "d": 54,
+     "walk": true,
+     "terr": 3
+    },
+    {
+     "kind": "oak",
+     "x": 6866,
+     "y": 4974,
+     "near": "tent_treasure",
+     "d": 54,
+     "walk": true,
+     "terr": 3
+    },
+    {
+     "kind": "oak",
+     "x": 6706,
+     "y": 5071,
+     "near": "tent_skull",
+     "d": 52,
+     "walk": true,
+     "terr": 4
+    },
+    {
+     "kind": "oak",
+     "x": 6837,
+     "y": 5541,
+     "near": "tent_trade",
+     "d": 102,
+     "walk": true,
+     "terr": 3
+    },
+    {
+     "kind": "reaper",
+     "x": 7146,
+     "y": 5361,
+     "near": "outfitter",
+     "d": 86,
+     "walk": true,
+     "terr": 3
+    }
+   ],
+   "dock": {
+    "x": 6863,
+    "y": 5519.1842483443415,
+    "w": 34,
+    "h": 210
+   }
+  },
+  {
+   "id": "rimehold",
+   "name": "RIMEHOLD GLACIAL OUTPOST",
+   "region": "frost",
+   "centre": {
+    "x": 800,
+    "y": 6560
+   },
+   "extent": 325,
+   "area": {
+    "tiles": 670,
+    "w": 496,
+    "h": 592
+   },
+   "neighbour": {
+    "d": 51,
+    "id": "icicle"
+   },
+   "buildings": [
+    {
+     "type": "tavern",
+     "x": 886,
+     "y": 6531
+    },
+    {
+     "type": "tent",
+     "x": 726,
+     "y": 6663
+    },
+    {
+     "type": "shipwright",
+     "x": 651,
+     "y": 6483
+    },
+    {
+     "type": "tent_trade",
+     "x": 618,
+     "y": 6680
+    },
+    {
+     "type": "weaponsmith",
+     "x": 824,
+     "y": 6447
+    },
+    {
+     "type": "outfitter",
+     "x": 996,
+     "y": 6534
+    },
+    {
+     "type": "emporium",
+     "x": 1007,
+     "y": 6460
+    },
+    {
+     "type": "clothier",
+     "x": 874,
+     "y": 6664
+    },
+    {
+     "type": "tent_treasure",
+     "x": 914,
+     "y": 6358
+    },
+    {
+     "type": "tent_skull",
+     "x": 774,
+     "y": 6351
+    },
+    {
+     "type": "grogbarrel",
+     "x": 796,
+     "y": 6561
+    }
+   ],
+   "pairs": [
+    {
+     "a": "tavern",
+     "b": "weaponsmith",
+     "d": 46
+    },
+    {
+     "a": "tavern",
+     "b": "outfitter",
+     "d": 46
+    },
+    {
+     "a": "tavern",
+     "b": "grogbarrel",
+     "d": 47
+    },
+    {
+     "a": "tent",
+     "b": "tent_trade",
+     "d": 50
+    },
+    {
+     "a": "tavern",
+     "b": "emporium",
+     "d": 54
+    },
+    {
+     "a": "weaponsmith",
+     "b": "tent_treasure",
+     "d": 54
+    },
+    {
+     "a": "weaponsmith",
+     "b": "tent_skull",
+     "d": 61
+    },
+    {
+     "a": "emporium",
+     "b": "tent_treasure",
+     "d": 64
+    },
+    {
+     "a": "tent",
+     "b": "grogbarrel",
+     "d": 70
+    },
+    {
+     "a": "clothier",
+     "b": "grogbarrel",
+     "d": 71
+    },
+    {
+     "a": "tent_treasure",
+     "b": "tent_skull",
+     "d": 82
+    },
+    {
+     "a": "shipwright",
+     "b": "tent_skull",
+     "d": 90
+    },
+    {
+     "a": "tent",
+     "b": "clothier",
+     "d": 92
+    },
+    {
+     "a": "outfitter",
+     "b": "clothier",
+     "d": 98
+    },
+    {
+     "a": "shipwright",
+     "b": "grogbarrel",
+     "d": 99
+    },
+    {
+     "a": "tavern",
+     "b": "tent",
+     "d": 100
+    },
+    {
+     "a": "tavern",
+     "b": "clothier",
+     "d": 101
+    },
+    {
+     "a": "weaponsmith",
+     "b": "grogbarrel",
+     "d": 103
+    },
+    {
+     "a": "shipwright",
+     "b": "weaponsmith",
+     "d": 106
+    },
+    {
+     "a": "weaponsmith",
+     "b": "outfitter",
+     "d": 111
+    },
+    {
+     "a": "weaponsmith",
+     "b": "emporium",
+     "d": 119
+    },
+    {
+     "a": "tavern",
+     "b": "tent_treasure",
+     "d": 135
+    },
+    {
+     "a": "tent_trade",
+     "b": "grogbarrel",
+     "d": 138
+    },
+    {
+     "a": "outfitter",
+     "b": "tent_treasure",
+     "d": 141
+    },
+    {
+     "a": "tavern",
+     "b": "tent_skull",
+     "d": 142
+    },
+    {
+     "a": "tent",
+     "b": "shipwright",
+     "d": 148
+    },
+    {
+     "a": "shipwright",
+     "b": "clothier",
+     "d": 159
+    },
+    {
+     "a": "outfitter",
+     "b": "grogbarrel",
+     "d": 160
+    },
+    {
+     "a": "shipwright",
+     "b": "tent_trade",
+     "d": 163
+    },
+    {
+     "a": "outfitter",
+     "b": "tent_skull",
+     "d": 163
+    },
+    {
+     "a": "tavern",
+     "b": "shipwright",
+     "d": 166
+    },
+    {
+     "a": "emporium",
+     "b": "grogbarrel",
+     "d": 168
+    },
+    {
+     "a": "emporium",
+     "b": "tent_skull",
+     "d": 171
+    },
+    {
+     "a": "emporium",
+     "b": "clothier",
+     "d": 172
+    },
+    {
+     "a": "tent",
+     "b": "weaponsmith",
+     "d": 184
+    },
+    {
+     "a": "weaponsmith",
+     "b": "clothier",
+     "d": 185
+    },
+    {
+     "a": "tent_treasure",
+     "b": "grogbarrel",
+     "d": 192
+    },
+    {
+     "a": "shipwright",
+     "b": "tent_treasure",
+     "d": 197
+    },
+    {
+     "a": "tent_trade",
+     "b": "clothier",
+     "d": 198
+    },
+    {
+     "a": "tent_trade",
+     "b": "weaponsmith",
+     "d": 199
+    },
+    {
+     "a": "tent_skull",
+     "b": "grogbarrel",
+     "d": 199
+    },
+    {
+     "a": "tavern",
+     "b": "tent_trade",
+     "d": 205
+    },
+    {
+     "a": "tent",
+     "b": "outfitter",
+     "d": 212
+    },
+    {
+     "a": "tent",
+     "b": "emporium",
+     "d": 220
+    },
+    {
+     "a": "tent",
+     "b": "tent_treasure",
+     "d": 273
+    },
+    {
+     "a": "clothier",
+     "b": "tent_treasure",
+     "d": 274
+    },
+    {
+     "a": "shipwright",
+     "b": "outfitter",
+     "d": 278
+    },
+    {
+     "a": "tent",
+     "b": "tent_skull",
+     "d": 280
+    },
+    {
+     "a": "clothier",
+     "b": "tent_skull",
+     "d": 281
+    },
+    {
+     "a": "shipwright",
+     "b": "emporium",
+     "d": 287
+    },
+    {
+     "a": "tent_trade",
+     "b": "tent_treasure",
+     "d": 288
+    },
+    {
+     "a": "tent_trade",
+     "b": "tent_skull",
+     "d": 295
+    },
+    {
+     "a": "tent_trade",
+     "b": "outfitter",
+     "d": 318
+    },
+    {
+     "a": "tent_trade",
+     "b": "emporium",
+     "d": 326
+    }
+   ],
+   "doors": [
+    {
+     "type": "tavern",
+     "walk": true,
+     "nearest": 64,
+     "who": "outfitter",
+     "terr": 3,
+     "at": {
+      "x": 886,
+      "y": 6547
+     },
+     "blk": []
+    },
+    {
+     "type": "tent",
+     "walk": true,
+     "nearest": 63,
+     "who": "tent_trade",
+     "terr": 3,
+     "at": {
+      "x": 726,
+      "y": 6679
+     },
+     "blk": []
+    },
+    {
+     "type": "shipwright",
+     "walk": true,
+     "nearest": 114,
+     "who": "grogbarrel",
+     "terr": 3,
+     "at": {
+      "x": 657,
+      "y": 6491
+     },
+     "blk": []
+    },
+    {
+     "type": "tent_trade",
+     "walk": true,
+     "nearest": 65,
+     "who": "tent",
+     "terr": 3,
+     "at": {
+      "x": 618,
+      "y": 6696
+     },
+     "blk": []
+    },
+    {
+     "type": "weaponsmith",
+     "walk": true,
+     "nearest": 22,
+     "who": "tavern",
+     "terr": 3,
+     "at": {
+      "x": 824,
+      "y": 6463
+     },
+     "blk": []
+    },
+    {
+     "type": "outfitter",
+     "walk": true,
+     "nearest": 61,
+     "who": "tavern",
+     "terr": 3,
+     "at": {
+      "x": 996,
+      "y": 6550
+     },
+     "blk": []
+    },
+    {
+     "type": "emporium",
+     "walk": true,
+     "nearest": 136,
+     "who": "tent_treasure",
+     "terr": 1,
+     "at": {
+      "x": 1095,
+      "y": 6487
+     },
+     "blk": []
+    },
+    {
+     "type": "clothier",
+     "walk": true,
+     "nearest": 105,
+     "who": "tent",
+     "terr": 3,
+     "at": {
+      "x": 874,
+      "y": 6680
+     },
+     "blk": []
+    },
+    {
+     "type": "tent_treasure",
+     "walk": true,
+     "nearest": 44,
+     "who": "weaponsmith",
+     "terr": 3,
+     "at": {
+      "x": 914,
+      "y": 6374
+     },
+     "blk": []
+    },
+    {
+     "type": "tent_skull",
+     "walk": true,
+     "nearest": 37,
+     "who": "weaponsmith",
+     "terr": 3,
+     "at": {
+      "x": 774,
+      "y": 6367
+     },
+     "blk": []
+    }
+   ],
+   "tables": [
+    {
+     "kind": "oak",
+     "x": 774,
+     "y": 6800,
+     "near": "clothier",
+     "d": 110,
+     "walk": true,
+     "terr": 6
+    },
+    {
+     "kind": "oak",
+     "x": 978,
+     "y": 6602,
+     "near": "outfitter",
+     "d": 42,
+     "walk": true,
+     "terr": 4
+    },
+    {
+     "kind": "oak",
+     "x": 774,
+     "y": 6713,
+     "near": "tent",
+     "d": 24,
+     "walk": true,
+     "terr": 4
+    }
+   ],
+   "dock": {
+    "x": 783,
+    "y": 6739.283960684143,
+    "w": 34,
+    "h": 210
+   }
+  }
+ ],
+ "errors": [],
+ "tightest": [
+  {
+   "id": "spire",
+   "a": "weaponsmith",
+   "b": "emporium",
+   "d": 11
+  },
+  {
+   "id": "merrick",
+   "a": "tavern",
+   "b": "emporium",
+   "d": 26
+  },
+  {
+   "id": "galleon",
+   "a": "tavern",
+   "b": "grogbarrel",
+   "d": 34
+  },
+  {
+   "id": "dagger",
+   "a": "tavern",
+   "b": "grogbarrel",
+   "d": 40
+  },
+  {
+   "id": "morrow",
+   "a": "tent",
+   "b": "grogbarrel",
+   "d": 44
+  },
+  {
+   "id": "sanctuary",
+   "a": "clothier",
+   "b": "grogbarrel",
+   "d": 45
+  },
+  {
+   "id": "rimehold",
+   "a": "tavern",
+   "b": "weaponsmith",
+   "d": 46
+  },
+  {
+   "id": "plunder",
+   "a": "tavern",
+   "b": "grogbarrel",
+   "d": 47
+  }
+ ]
+}

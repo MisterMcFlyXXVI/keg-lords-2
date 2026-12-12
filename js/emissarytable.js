@@ -222,15 +222,19 @@
     try { return window.World && World.isWalkable(x, y); } catch (e) { return false; }
   }
   function landmarkBox(l) {
+    /* the real walls of a town building: half of its baked width, standing on the ground line */
+    var f = (window.World && World.TOWN_FOOT && World.TOWN_FOOT[l.type]) || 0;
+    if (f) return { x: l.x, y: l.y - Math.round(f * 0.26), hw: Math.round(f * 0.45), hh: Math.round(f * 0.26) };
     var bar = l.type === 'grogbarrel';
     var hw = bar ? 14 : HW, hh = bar ? 12 : HH;
     return { x: l.x, y: l.y - (bar ? 6 : HH), hw: hw, hh: hh };   /* body stands on the ground line */
   }
   /* the free space around a proposed spot, in pixels: negative means a building or a table overlaps it */
-  function gapOf(x, y, landmarks, placed) {
+  function gapOf(x, y, landmarks, placed, own) {
     if (!walkable(x, y) || isWater(x, y)) return -1e9;
     var tw = 18, th = 13, best = 1e9;
     for (var i = 0; i < landmarks.length; i++) {
+      if (landmarks[i] === own) continue;
       var b = landmarkBox(landmarks[i]);
       var g = Math.max(Math.abs(x - b.x) - (tw + b.hw), Math.abs(y - b.y) - (th + b.hh));
       if (g < best) best = g;
@@ -239,18 +243,52 @@
       var q = Math.max(Math.abs(x - placed[j].x) - 30, Math.abs(y - placed[j].y) - 24);
       if (q < best) best = q;
     }
+    /* the tent the table belongs to keeps its own frontage: a little closer, never touching */
+    if (own) {
+      var ob = landmarkBox(own);
+      var og = Math.max(Math.abs(x - ob.x) - (tw + ob.hw), Math.abs(y - ob.y) - (th + ob.hh));
+      best = Math.min(best, og + 8);
+    }
     return best;
   }
-  function clearOf(x, y, landmarks, placed) { return gapOf(x, y, landmarks, placed) >= 3; }
-  function snap(x, y, landmarks, placed) {
-    if (clearOf(x, y, landmarks, placed)) return { x: Math.round(x), y: Math.round(y) };
-    /* spiral out, keeping the same side of the building, until a clean patch of ground */
-    for (var r = 6; r <= 220; r += 6) {
-      for (var a = 0; a < 24; a++) {
-        var ang = a * Math.PI / 12, px = x + Math.cos(ang) * r, py = y + Math.sin(ang) * r * 0.9;
-        if (clearOf(px, py, landmarks, placed)) return { x: Math.round(px), y: Math.round(py) };
+  /* a table needs a full 3 tiles of open path on every side, so nothing crowds the vote */
+  var CLEAR = 50;
+  function clearOf(x, y, landmarks, placed, own) { return gapOf(x, y, landmarks, placed, own) >= CLEAR; }
+  /* the pier rail: the landward corners of the dock, where the angler can cast from the table */
+  function railSpots(is, lms, placed) {
+    var d = is && is.docks && is.docks[0];
+    if (!d) return [];
+    var vertical = d.h > d.w, out = [];
+    var step = 22;
+    if (vertical) {
+      for (var y = d.y; y <= d.y + d.h; y += step) {
+        out.push({ x: d.x - 26, y: y }, { x: d.x + d.w + 26, y: y });
+      }
+    } else {
+      for (var x = d.x; x <= d.x + d.w; x += step) {
+        out.push({ x: x, y: d.y - 26 }, { x: x, y: d.y + d.h + 26 });
       }
     }
+    return out.filter(function (p) { return !isWater(p.x, p.y) && walkable(p.x, p.y) && coastal(p.x, p.y) && clearOf(p.x, p.y, lms, placed); });
+  }
+  function snap(x, y, landmarks, placed, own) {
+    if (clearOf(x, y, landmarks, placed, own)) return { x: Math.round(x), y: Math.round(y) };
+    /* spiral out, keeping the same side of the building, until a clean patch of ground */
+    for (var r = 8; r <= 320; r += 8) {
+      for (var a = 0; a < 32; a++) {
+        var ang = a * Math.PI / 16, px = x + Math.cos(ang) * r, py = y + Math.sin(ang) * r * 0.9;
+        if (clearOf(px, py, landmarks, placed, own)) return { x: Math.round(px), y: Math.round(py) };
+      }
+    }
+    /* no clean ring left: take the widest patch of dry ground within reach */
+    var best = null, bestG = -1e9;
+    for (var gy = -280; gy <= 280; gy += 16) {
+      for (var gx = -280; gx <= 280; gx += 16) {
+        var g = gapOf(x + gx, y + gy, landmarks, placed, own);
+        if (g > bestG) { bestG = g; best = { x: Math.round(x + gx), y: Math.round(y + gy) }; }
+      }
+    }
+    if (best && bestG > -1e8) return best;
     var w = window.World ? World.findWalkable(x, y, 200) : { x: x, y: y };
     return { x: Math.round(w.x), y: Math.round(w.y) };
   }
@@ -259,6 +297,13 @@
       var t = World.at(x, y), T = World.T;
       return t === T.SHALLOW || t === T.DEEP || t === T.SANDBAR;
     } catch (e) { return false; }
+  }
+  /* a table must stand on open ground: if a spot is not walkable, hop to the nearest dry tile */
+  function seat(t) {
+    if (walkable(t.x, t.y) && !isWater(t.x, t.y)) return t;
+    var w = window.World ? World.findWalkable(t.x, t.y, 260) : t;
+    t.x = Math.round(w.x); t.y = Math.round(w.y);
+    return t;
   }
   function coastal(x, y) {
     return isWater(x + 20, y) || isWater(x - 20, y) || isWater(x, y + 16) || isWater(x, y - 16)
@@ -276,18 +321,17 @@
     lms.forEach(function (l) {
       var f = GUILD[l.type];
       if (!f) return;
-      /* beside the entrance, on the cobbles of the guild frontage: the guild master holds the
-         right of the door, so the table takes the clearer side and never shares his talk spot */
-      var cand = [[-38, 30], [-44, 34], [-34, 34], [38, 30], [44, 34], [-52, 30], [52, 30], [-40, 22], [40, 22], [0, 40]];
-      var spot = null, bestGap = 2.9;
+      /* in the guild forecourt, a full 3 tiles clear of the tent wall, left of the door: the guild
+         master holds the right of the entrance, so the table stays out of his talk spot */
+      var cand = [[-46, 80], [46, 80], [-60, 76], [60, 76], [-32, 88], [32, 88], [-74, 82], [74, 82], [-54, 64], [54, 64]];
+      var spot = null, bestGap = CLEAR;
       for (var i = 0; i < cand.length; i++) {
         var x = l.x + cand[i][0], y = l.y + cand[i][1];
-        var g = gapOf(x, y, lms, placed);
-        if (g > bestGap + 1.5) { bestGap = g; spot = { x: Math.round(x), y: Math.round(y) }; }
-        if (i === 2 && spot) break;              /* a clean spot on the first preferred side wins */
+        var g = gapOf(x, y, lms, placed, l);
+        if (g > bestGap) { bestGap = g; spot = { x: Math.round(x), y: Math.round(y) }; break; }
       }
-      if (!spot) spot = snap(l.x - 38, l.y + 30, lms, placed);
-      var t = { kind: 'oak', faction: f, x: spot.x, y: spot.y, island: l.island, name: 'EMISSARY TABLE' };
+      if (!spot) spot = snap(l.x - 56, l.y + 82, lms, placed, l);
+      var t = seat({ kind: 'oak', faction: f, x: spot.x, y: spot.y, island: l.island, name: 'EMISSARY TABLE' });
       placed.push(spot); out.push(t);
       (byIsland[l.island] || (byIsland[l.island] = [])).push(l);
     });
@@ -297,7 +341,7 @@
       group.forEach(function (l) { cx += l.x; cy += l.y; });
       cx /= group.length; cy /= group.length;
       var pier = null, head = null, bestPier = 1e9, bestHead = -1;
-      for (var r = 40; r <= 360; r += 10) {
+      for (var r = 40; r <= 380; r += 10) {
         for (var a = 0; a < 24; a++) {
           var ang = a * Math.PI / 12;
           var x = cx + Math.cos(ang) * r, y = cy + Math.sin(ang) * r * 0.9;
@@ -306,13 +350,23 @@
           if (r > bestHead) { bestHead = r; head = { x: x, y: y }; }
         }
       }
+      /* the angler table goes on the pier rail when the harbour has one, else at the nearest water line */
+      var rails = railSpots(World.islandById(isl), lms, placed);
+      if (rails.length) {
+        var rp = null, rd = 1e9;
+        rails.forEach(function (q2) {
+          var d2 = Math.hypot(q2.x - cx, q2.y - cy);
+          if (d2 < rd) { rd = d2; rp = q2; }
+        });
+        pier = rp;
+      }
       if (pier) {
         var q = snap(pier.x, pier.y, lms, placed);
-        placed.push(q); out.push({ kind: 'oak', faction: 'anglers', x: q.x, y: q.y, island: isl, name: 'EMISSARY TABLE' });
+        placed.push(q); out.push(seat({ kind: 'oak', faction: 'anglers', x: q.x, y: q.y, island: isl, name: 'EMISSARY TABLE' }));
       }
       if (head && (!pier || Math.hypot(head.x - pier.x, head.y - pier.y) > 90)) {
         var h2 = snap(head.x, head.y, lms, placed);
-        placed.push(h2); out.push({ kind: 'reaper', faction: 'reaper', x: h2.x, y: h2.y, island: isl, name: "REAPER'S ALTAR" });
+        placed.push(h2); out.push(seat({ kind: 'reaper', faction: 'reaper', x: h2.x, y: h2.y, island: isl, name: "REAPER'S ALTAR" }));
       }
     });
     /* K-11: the Master Voting Table stands right beside the Guild Envoy Desk on the dock platform */

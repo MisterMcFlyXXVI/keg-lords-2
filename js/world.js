@@ -718,10 +718,13 @@
     var rnd = mulberry(nameSeed(id));
     var cx = cellX(col), cy = cellY(row);
     var big = kind === 'outpost' || kind === 'large' || kind === 'hideout';
-    var base = big ? 180 + rnd() * 30
-      : kind === 'fort' ? 116 + rnd() * 14
-        : kind === 'seaport' ? 60 + rnd() * 6
-          : 66 + rnd() * 46;
+    /* each of the outposts carries a whole harbour town, so its landmass is half again as wide
+       as a broad isle: two arms round a cove, a beach shelf and a rocky headland */
+    var base = kind === 'outpost' ? 252 + rnd() * 22
+      : big ? 180 + rnd() * 30
+        : kind === 'fort' ? 116 + rnd() * 14
+          : kind === 'seaport' ? 60 + rnd() * 6
+            : 66 + rnd() * 46;
     var RX = base * (0.94 + rnd() * 0.26), RY = base * (0.86 + rnd() * 0.24);
     var rot = (rnd() - 0.5) * 0.6, a0 = rnd() * Math.PI * 2;
     var seed = Math.floor(rnd() * 900) + 2;
@@ -739,6 +742,26 @@
         is.parts.push(B(cx, cy, RX, RY, 0.28, st, st + 1.2));
       }
       is.parts.push(E(cx, cy, 42, 36, 0, 0.14, seed));
+    } else if (kind === 'outpost') {
+      /* harbour silhouette: a wide main mass, two arms running out to the water with the
+         cove between them, a low beach shelf and the rocky headland across the bay */
+      var hd = Math.floor(rnd() * 4);
+      var ha = hd * Math.PI / 2;
+      var hux = Math.cos(ha), huy = Math.sin(ha), qux = -huy, quy = hux;
+      is.hd = hd;
+      is.harbour = { x: cx + hux * RX * 0.92, y: cy + huy * RY * 0.92, dir: ha };
+      is.parts.push(E(cx, cy, RX, RY, 0.05, 0.05, seed));
+      is.parts.push(E(cx + hux * RX * 0.60, cy + huy * RY * 0.60, RX * 0.32, RY * 0.32, ha, 0.07, seed + 2));
+      for (var arm = -1; arm <= 1; arm += 2) {
+        is.parts.push(E(cx + hux * RX * 0.56 + qux * RX * 0.54 * arm,
+          cy + huy * RY * 0.56 + quy * RY * 0.54 * arm,
+          RX * 0.36, RY * 0.26, ha + arm * 0.62, 0.08, seed + 4 + arm));
+      }
+      is.parts.push(E(cx - hux * RX * 0.54 + qux * RX * 0.44,
+        cy - huy * RY * 0.54 + quy * RY * 0.44,
+        RX * 0.36, RY * 0.32, ha + 2.3, 0.09, seed + 7));
+      /* the cove itself: a bite out of the harbour rim, the pier lands in it */
+      is.parts.push(S(cx + hux * RX * 0.86, cy + huy * RY * 0.86, RX * 0.30, RY * 0.30, ha, 0.08, seed + 9));
     } else {
       var style = (kind === 'outpost' || kind === 'seaport' || kind === 'hideout') ? 0 : (nameSeed(id) >>> 4) % 6;
       if (id === 'glaciarch') style = 6; else if (id === 'icebound') style = 3; else if (id === 'whitecap') style = 5;
@@ -788,6 +811,18 @@
     /* --- highland and volcanic ground --- */
     if (kind === 'fort') {
       is.highlands.push({ x: cx, y: cy + RY * 0.08, rx: RX * 0.5, ry: RY * 0.46, type: 'high' });
+    } else if (kind === 'outpost') {
+      /* one low rise behind the town and the rocky headland over the bay: the harbour floor stays flat */
+      var hb0 = is.harbour || { dir: a0 };
+      var hbx = Math.cos(hb0.dir), hby = Math.sin(hb0.dir);
+      is.highlands.push({
+        x: cx - hbx * RX * 0.56 - hby * RX * 0.42, y: cy - hby * RY * 0.56 + hbx * RY * 0.42,
+        rx: RX * 0.26, ry: RY * 0.24, type: 'rock'
+      });
+      is.highlands.push({
+        x: cx - hbx * RX * 0.26 + hby * RX * 0.26, y: cy - hby * RY * 0.28 - hbx * RY * 0.24,
+        rx: RX * 0.18, ry: RY * 0.14, type: 'high'
+      });
     } else if (kind !== 'seaport') {
       var hn = 2 + Math.floor(rnd() * 2);
       for (var h = 0; h < hn; h++) {
@@ -820,18 +855,24 @@
     if (kind === 'outpost' || kind === 'seaport' || kind === 'fort' || kind === 'hideout') {
       var dir = Math.floor(rnd() * 4), len = kind === 'seaport' ? 120 : 150;
       var off = kind === 'seaport' ? (rnd() > 0.5 ? 44 : -44) : (rnd() - 0.5) * RX * 0.34;
+      var dw = 34;
+      if (kind === 'outpost' && is.harbour) { dir = is.hd; len = 210; off = 0; dw = 44; }
       if (dir === 0) {
-        dk = { x: cx + off - 17, y: cy - RY - len + 52, w: 34, h: len };
+        dk = { x: cx + off - dw / 2, y: cy - RY - len + 52, w: dw, h: len };
         inner = { x: cx + off, y: cy - RY + 44 };
       } else if (dir === 1) {
-        dk = { x: cx + RX - 52, y: cy + off - 17, w: len, h: 34 };
+        dk = { x: cx + RX - 52, y: cy + off - dw / 2, w: len, h: dw };
         inner = { x: cx + RX - 44, y: cy + off };
       } else if (dir === 2) {
         dk = { x: cx + off - 17, y: cy + RY - 52, w: 34, h: len };
         inner = { x: cx + off, y: cy + RY - 44 };
       } else {
-        dk = { x: cx - RX - len + 52, y: cy + off - 17, w: len, h: 34 };
+        dk = { x: cx - RX - len + 52, y: cy + off - dw / 2, w: len, h: dw };
         inner = { x: cx - RX + 44, y: cy + off };
+      }
+      if (kind === 'outpost' && is.harbour) {
+        /* the quay meets the town on the harbour axis, inside the cove */
+        inner = { x: cx + hux * RX * 0.40, y: cy + huy * RY * 0.40 };
       }
       is.docks.push(dk);
     }
@@ -843,21 +884,26 @@
 
     /* --- landmarks --- */
     if (kind === 'outpost') {
-      var spT = { x: cx - RX * 0.32, y: cy - RY * 0.12 };
-      var spH = { x: cx + RX * 0.34, y: cy - RY * 0.14 };
-      var spS = { x: cx + RX * 0.3, y: cy + RY * 0.34 };
+      /* the three districts sit on the harbour axis: pier head, cobble square, guild row on the rise */
+      var hb = is.harbour, hxx = Math.cos(hb.dir), hyy = Math.sin(hb.dir), qxx = -hyy, qyy = hxx;
+      var opp = function (fh, fp) {
+        return { x: cx + hxx * RX * fh + qxx * RX * fp, y: cy + hyy * RY * fh + qyy * RY * fp };
+      };
+      var spS = opp(0.46, 0.30);                       /* pier head: shipwright shack */
+      var spT = opp(0.04, 0.10);                       /* town square: tavern on the cobbles */
+      var spH = opp(0.26, -0.34);                      /* market side: gold hoarder tent */
       is.landmarks.push({ type: 'tavern', x: spT.x, y: spT.y, talk: 'tavern', name: TAVERN_NAME[region] });
       is.landmarks.push({ type: 'tent', x: spH.x, y: spH.y, sell: true, talk: 'hoarder', name: 'GOLD HOARDER TENT' });
       is.landmarks.push({ type: 'shipwright', x: spS.x, y: spS.y, shop: true, talk: 'shipwright', name: 'SHIPWRIGHT' });
-      var bc = spot(a0 + 5.3, 0.42);
+      var bc = opp(-0.50, 0.40);                       /* the headland overlook */
       is.landmarks.push({ type: 'beacon', x: bc.x, y: bc.y });
-      var l1 = { x: cx - RX * 0.1, y: cy + RY * 0.12 }, l2 = { x: cx - RX * 0.05, y: cy + RY * 0.3 };
+      var l1 = opp(-0.22, 0.04), l2 = opp(0.30, 0.02);
       is.landmarks.push({ type: 'lantern', x: l1.x, y: l1.y });
       is.landmarks.push({ type: 'lantern', x: l2.x, y: l2.y });
-      is.landmarks.push({ type: 'crate', x: spS.x + 20, y: spS.y + 26 });
-      is.landmarks.push({ type: 'barrel', x: spH.x - 22, y: spH.y + 24 });
-      is.plaza.push([spH.x, spH.y + 16, 46]);
-      if (inner) { link(inner, spT); link(inner, spH); link(inner, spS); link({ x: cx, y: cy }, inner); }
+      is.landmarks.push({ type: 'crate', x: spS.x + 26, y: spS.y + 30 });
+      is.landmarks.push({ type: 'barrel', x: spH.x - 26, y: spH.y + 28 });
+      is.plaza.push([spT.x, spT.y + 22, 96]);
+      if (inner) { link(inner, spT); link(inner, spH); link(inner, spS); link(spT, bc); }
     } else if (kind === 'hideout') {
       var sdT = { x: cx - RX * 0.34, y: cy - RY * 0.12 };
       var sdH = { x: cx + RX * 0.36, y: cy - RY * 0.1 };
@@ -1040,6 +1086,13 @@
     }
   }
 
+  /* a town building blocks the tiles its walls stand on, but never the tile under its doorway */
+  function markSolidWall(wx, groundY, w, h) {
+    var tx0 = Math.max(0, Math.floor((wx - w / 2) / TILE)), tx1 = Math.min(N - 1, Math.floor((wx + w / 2) / TILE));
+    var ty0 = Math.max(0, Math.floor((groundY - h) / TILE)), ty1 = Math.min(N - 1, Math.ceil(groundY / TILE) - 1);
+    for (var ty = ty0; ty <= ty1; ty++) for (var tx = tx0; tx <= tx1; tx++) solid[idx(tx, ty)] |= 1;
+  }
+
   function markSolid(wx, wy, w, h) {
     var tx0 = Math.max(0, Math.floor((wx - w / 2) / TILE)), tx1 = Math.min(N - 1, Math.floor((wx + w / 2) / TILE));
     var ty0 = Math.max(0, Math.floor((wy - h / 2) / TILE)), ty1 = Math.min(N - 1, Math.floor((wy + h / 2) / TILE));
@@ -1113,7 +1166,8 @@
           for (var li = 0; li < landmarks.length; li++) {
             var lm = landmarks[li];
             if (lm.island !== is.id) continue;
-            if (Math.hypot(lm.x - wx, lm.y - wy) < (lm.type === 'shipwright' || lm.type === 'tavern' || lm.type === 'unicorn' || lm.type === 'tent' || lm.type === 'keep' || lm.type === 'hut' ? 110 : 46)) { near = true; break; }
+            if (Math.hypot(lm.x - wx, lm.y - wy) < (TOWN_FOOT[lm.type] ? 84 : lm.type === 'shipwright' || lm.type === 'tavern' || lm.type === 'unicorn' || lm.type === 'tent' || lm.type === 'keep' || lm.type === 'hut' ? 110 : 46)) { near = true; break; }
+            if (TOWN_FOOT[lm.type]) { var dp = doorPoint(lm); if (Math.hypot(dp.x - wx, dp.y - wy) < 60) { near = true; break; } }
           }
           if (!near) cand.push([wx, wy, t]);
         }
@@ -1166,124 +1220,311 @@
   /* ---- walkable outpost town: weaponsmith, outfitter (+ emporium loft), clothier and the three guild tents ---- */
   /* real half-widths of the baked outpost props (js/outpost.js), in world pixels */
   var TOWN_FOOT = {
-    tavern: 74, shipwright: 80, weaponsmith: 68, outfitter: 68, emporium: 74, clothier: 62,
+    tavern: 74, unicorn: 74, shipwright: 80, weaponsmith: 68, outfitter: 68, emporium: 74, clothier: 62,
     tent: 62, tent_treasure: 66, tent_skull: 64, tent_trade: 66, grogbarrel: 22
   };
+  /* every building keeps a full 2.5-3 tile (40-48px) open path around its walls and its doorway */
+  var TOWN_GAP = 46;
+  /* the doorway of every outpost building, in world pixels (matches the baked art in js/outpost.js) */
+  function doorPoint(l) {
+    return l.type === 'emporium' ? { x: l.x + 88, y: l.y + 27 }
+      : l.type === 'shipwright' ? { x: l.x + 6, y: l.y + 8 }
+        : { x: l.x, y: l.y + 16 };
+  }
   function layoutTown(is) {
     var lms = is.landmarks || [];
     function find(t) { return lms.filter(function (l) { return l.type === t; })[0]; }
-    var tv = find('tavern'), tn = find('tent'), sh = find('shipwright');
+    var tv = find('tavern') || find('unicorn'), tn = find('tent'), sh = find('shipwright');
     if (!tv || !tn || !sh) return;
     function foot(t) { return TOWN_FOOT[t] || 34; }
-    /* spacing uses the solid body of each building as a box: walls may not touch, tall signs and awnings may overlap */
-    function gapR(t) { return Math.round(foot(t) * 0.94); }
     function boxOf(t) { var f2 = foot(t); return { w: Math.round(f2 * 0.9), h: Math.round(f2 * 0.52) }; }
-    /* 1. the three hand-placed anchors are spread first, so the filler buildings have room between them */
-    var trio = [tv, tn, sh];
-    for (var pass = 0; pass < 5; pass++) {
-      for (var i = 0; i < trio.length; i++) for (var j = i + 1; j < trio.length; j++) {
-        var a = trio[i], b = trio[j];
-        var dx = b.x - a.x, dy = (b.y - a.y) * 1.1, dd = Math.hypot(dx, dy), need = gapR(a.type) + gapR(b.type) + 8;
-        if (dd < 1 || dd >= need) continue;
-        var ux = dx / dd, uy = dy / dd, push = Math.ceil((need - dd) / 2) + 1;
-        /* both anchors give way; placeLandmarks() hops any anchor that lands in the sea back to dry ground */
-        b.x = Math.round(b.x + ux * push); b.y = Math.round(b.y + uy * push);
-        a.x = Math.round(a.x - ux * push); a.y = Math.round(a.y - uy * push);
-      }
+    function halfH(t) { return Math.round(foot(t) * 0.26); }
+    /* the doorway of every shop, and the open ground in front of it */
+    function doorOf(l) { return doorPoint(l); }
+    /* the town is laid out on the harbour axis: h points out to the pier, q runs across the bay */
+    var hb = is.harbour;
+    var cx0 = is.parts[0].x, cy0 = is.parts[0].y;
+    if (!hb) {
+      var d0 = is.docks && is.docks[0];
+      var ax = cx0, ay = cy0;
+      if (d0) { ax = Math.max(d0.x, Math.min(cx0, d0.x + d0.w)); ay = Math.max(d0.y, Math.min(cy0, d0.y + d0.h)); }
+      hb = { dir: Math.atan2(ay - cy0, ax - cx0), x: ax, y: ay };
     }
-    var cx = (tv.x + tn.x + sh.x) / 3, cy = (tv.y + tn.y + sh.y) / 3;
-    var placed = lms.map(function (l) { var b = boxOf(l.type); return { x: l.x, y: l.y, w: b.w, h: b.h }; });
-    function onLand(x, y, r) {
-      var w = Math.max(24, Math.round(r * 0.62)), bb = Math.round(r * 0.34);
-      var pts = [[0, 0], [-w, 0], [w, 0], [-w, bb], [w, bb], [0, bb], [0, -bb], [0, -Math.round(r * 0.45)]];
-      for (var i = 0; i < pts.length; i++) if (!isWalkable(x + pts[i][0], y + pts[i][1])) return false;
-      return true;
-    }
-    /* axis-aligned gap: negative means the two building boxes overlap */
-    function clearance(x, y, r) {
-      var best = 1e9, w = r * 0.9, h = r * 0.52;
-      for (var j = 0; j < placed.length; j++) {
-        var p = placed[j];
-        var dx = Math.abs(x - p.x) - (w + p.w), dy = Math.abs(y - p.y) * 1.15 - (h + p.h);
-        var d = Math.max(dx, dy);
+    var hx = Math.cos(hb.dir), hy = Math.sin(hb.dir), qx = -hy, qy = hx;
+    var RX = is.parts[0].rx || 200, RY = is.parts[0].ry || 180;
+    var cx = cx0, cy = cy0;
+    function at(fh, fp) { return { x: Math.round(cx + hx * RX * fh + qx * RX * fp), y: Math.round(cy + hy * RY * fh + qy * RY * fp) }; }
+
+    var boxes = [];
+    function addBox(x, y, w, h) { boxes.push({ x: x, y: y, w: w, h: h }); }
+    /* axis-aligned gap to the nearest wall or doorway: negative means something overlaps */
+    function clearance(x, y, w, h, skip) {
+      var best = 1e9;
+      for (var j = 0; j < boxes.length; j++) {
+        var b = boxes[j];
+        if (b === skip) continue;
+        var d = Math.max(Math.abs(x - b.x) - (w + b.w) / 2, Math.abs(y - b.y) - (h + b.h) / 2);
         if (d < best) best = d;
       }
       return best;
     }
-    /* 2. a new building needs walkable ground and the most clearance we can find, even on a small island */
-    function put(type, town, name, fx, fy) {
-      var body = gapR(type), landR = Math.round(foot(type) * 0.62), scales = [1, 0.86, 0.72, 0.58];
-      var pick = null, landBest = null, landScore = -1e9, anyBest = null, anyScore = -1e9;
-      for (var sc = 0; sc < scales.length && !pick; sc++) {
-        var rad = Math.round(body * scales[sc]);
-        for (var ring = 0; ring < 22 && !pick; ring++) {
-          for (var a = 0; a < 36 && !pick; a++) {
-            var ang = a * Math.PI / 18 + ring * 0.41, rr = 70 + ring * 16;
-            var x = Math.round(cx + fx + Math.cos(ang) * rr), y = Math.round(cy + fy + Math.sin(ang) * rr * 0.78);
-            if (x < 40 || y < 40 || x > SIZE - 40 || y > SIZE - 40) continue;
-            var cl = clearance(x, y, rad), land = onLand(x, y, landR);
-            if (cl > anyScore) { anyScore = cl; anyBest = { x: x, y: y }; }
-            if (land && cl > landScore) { landScore = cl; landBest = { x: x, y: y }; }
-            if (land && cl >= 0) pick = { x: x, y: y };
-          }
+    function onLand(x, y, r) {
+      var w = Math.max(24, Math.round(r * 0.66)), bb = Math.round(r * 0.34);
+      var pts = [[0, 0], [-w, 0], [w, 0], [-w * 0.6, bb], [w * 0.6, bb], [0, bb], [0, -bb], [0, -Math.round(r * 0.52)]];
+      for (var i = 0; i < pts.length; i++) if (!isWalkable(x + pts[i][0], y + pts[i][1])) return false;
+      return true;
+    }
+    /* reserve a building: its walls, and the 2.5 tiles of path in front of its door */
+    function book(l) {
+      var b = boxOf(l.type), d = doorOf(l);
+      addBox(l.x, l.y - halfH(l.type), b.w, b.h);
+      addBox(d.x, d.y + 26, 44, 42);
+    }
+
+    /* 1. the three hand-placed anchors are spread first, so the filler buildings have room between them */
+    var trio = [tv, tn, sh];
+    for (var pass = 0; pass < 8; pass++) {
+      for (var i = 0; i < trio.length; i++) for (var j = i + 1; j < trio.length; j++) {
+        var a = trio[i], b = trio[j];
+        var dx = b.x - a.x, dy = (b.y - a.y) * 1.1, dd = Math.hypot(dx, dy);
+        var need = Math.round(foot(a.type) * 0.94) + Math.round(foot(b.type) * 0.94) + TOWN_GAP;
+        if (dd < 1 || dd >= need) continue;
+        var ux = dx / dd, uy = dy / dd, push = Math.ceil((need - dd) / 2) + 1;
+        b.x = Math.round(b.x + ux * push); b.y = Math.round(b.y + uy * push);
+        a.x = Math.round(a.x - ux * push); a.y = Math.round(a.y - uy * push);
+      }
+    }
+    lms.forEach(function (l) { if (TOWN_FOOT[l.type]) book(l); });
+
+    /* 2. a new building needs walkable ground and a full open path on every side */
+    function put(type, town, name, target) {
+      var f2 = foot(type), body = boxOf(type), landR = Math.round(f2 * 0.66);
+      var pick = null, best = null, bestScore = -1e9;
+      for (var ring = 0; ring < 26 && !pick; ring++) {
+        for (var a = 0; a < 32 && !pick; a++) {
+          var ang = a * Math.PI / 16 + ring * 0.39, rr = 22 + ring * 20;
+          var x = Math.round(target.x + Math.cos(ang) * rr), y = Math.round(target.y + Math.sin(ang) * rr * 0.84);
+          if (x < 40 || y < 40 || x > SIZE - 40 || y > SIZE - 40) continue;
+          if (!onLand(x, y, landR)) continue;
+          var cl = clearance(x, y - halfH(type), body.w, body.h);
+          if (cl > bestScore) { bestScore = cl; best = { x: x, y: y }; }
+          if (cl >= TOWN_GAP) pick = { x: x, y: y };
         }
       }
-      var best = pick || landBest || anyBest || { x: Math.round(cx + fx), y: Math.round(cy + fy) };
-      var lm = { type: type, x: best.x, y: best.y, solid: true, name: name, town: town };
-      var pb = boxOf(type);
-      lms.push(lm); placed.push({ x: best.x, y: best.y, w: pb.w, h: pb.h });
+      if (!pick) {
+        /* no patch with the full buffer in that quarter: take the widest one on dry land near it */
+        var bb = is.bounds;
+        var gx0 = Math.max(bb.x0 * TILE, target.x - 240), gx1 = Math.min((bb.x1 + 1) * TILE, target.x + 240);
+        var gy0 = Math.max(bb.y0 * TILE, target.y - 220), gy1 = Math.min((bb.y1 + 1) * TILE, target.y + 220);
+        for (var gy = gy0; gy <= gy1; gy += 12) {
+          for (var gx = gx0; gx <= gx1; gx += 12) {
+            if (!onLand(gx, gy, landR)) continue;
+            var c2 = clearance(gx, gy - halfH(type), body.w, body.h) - Math.hypot(gx - target.x, gy - target.y) * 0.05;
+            if (c2 > bestScore) { bestScore = c2; best = { x: gx, y: gy }; }
+          }
+        }
+        pick = best || { x: Math.round(target.x), y: Math.round(target.y) };
+      }
+      var lm = { type: type, x: pick.x, y: pick.y, solid: true, name: name, town: town };
+      lms.push(lm); book(lm);
       return lm;
     }
-    var ow = put('outfitter', 'outfitter', 'EQUIPMENT OUTFITTER', -46, 58);
+    /* harbour pier district: the shipwright keeps the pier head (hand-placed), the trade booth the dock base */
+    put('tent_trade', 'guild:merchant', 'TRADE SYNDICATE', at(0.34, -0.44));
+    /* town square: forge, tailors and the outfitter round the cobbles, each with a walk between */
+    put('weaponsmith', 'weapons', 'WEAPONSMITH', at(-0.04, 0.48));
+    var ow = put('outfitter', 'outfitter', 'EQUIPMENT OUTFITTER', at(-0.32, 0.18));
+    var owBox = boxes[boxes.length - 2];            /* the outfitter's own walls: the loft may stand over them */
     /* the Emporium rides a timber loft above the outfitter: pick the offset that leaves the stair foot reachable */
-    var loftR = Math.round(foot('emporium') * 0.5);
     var emBest = null, emScore = -1e9;
-    [[30, -34], [2, -42], [-30, -36], [62, -30], [30, -58], [-62, -30]].forEach(function (c) {
+    var loftW = boxOf('emporium').w, loftH = boxOf('emporium').h;
+    [[30, -44], [0, -56], [64, -40], [30, -74], [72, -60], [0, -86]].forEach(function (c) {
       var ex = ow.x + c[0], ey = ow.y + c[1];
-      var doorOK = isWalkable(ex + 88, ey + 27);
-      var score = Math.min(clearance(ex, ey, loftR), clearance(ex + 88, ey + 27, 20)) + (doorOK ? 60 : 0) - Math.abs(c[0]) * 0.1;
-      if (score > emScore) { emScore = score; emBest = { x: ex, y: ey, doorOK: doorOK }; }
+      /* the stair foot must stand on open ground, clear of the outfitter it stands over */
+      var stair = clearance(ex + 88, ey + 27, 30, 30, owBox);
+      var doorOK = isWalkable(ex + 88, ey + 27) && stair >= 26;
+      var gap = Math.min(clearance(ex, ey - halfH('emporium'), loftW, loftH, owBox), clearance(ex + 88, ey + 53, 44, 42));
+      var sc = Math.min(gap, 80) * 2 + (doorOK ? 60 : -90) - Math.abs(c[0]) * 0.1;
+      if (sc > emScore) { emScore = sc; emBest = { x: ex, y: ey, doorOK: doorOK }; }
     });
     var em = { type: 'emporium', x: emBest.x, y: emBest.y, name: 'THE EMPORIUM', town: 'emporium' };
-    if (!emBest.doorOK) { var sf = findWalkable(em.x + 88, em.y + 27, 90); em.x += Math.round(sf.x - (em.x + 88)); em.y += Math.round(sf.y - (em.y + 27)); }
-    lms.push(em);
-    placed.push({ x: em.x, y: em.y, w: Math.round(foot('emporium') * 0.66), h: Math.round(foot('emporium') * 0.34) });  /* the loft only, not the canopy under it */
-    placed.push({ x: em.x + 88, y: em.y + 27, w: 18, h: 18 });                    /* keep the stair foot approach clear */
-    put('weaponsmith', 'weapons', 'WEAPONSMITH', 62, 64);
-    put('clothier', 'clothier', 'GENERAL CLOTHING', -64, -58);
-    put('tent_treasure', 'guild:hoarders', 'TREASURE GUILD', 34, -80);
-    put('tent_skull', 'guild:souls', 'SKULL ORDER', -112, 8);
-    put('tent_trade', 'guild:merchant', 'TRADE SYNDICATE', 128, 4);
-    /* 3. final pass: part any pair whose wall boxes still touch, sideways first, without leaving dry land */
+    /* the stair foot must be standable: step the loft until it is, but never far off the outfitter */
+    for (var st = 0; st < 6; st++) {
+      if (isWalkable(em.x + 88, em.y + 27) && isWalkable(em.x + 88, em.y + 43)) break;
+      var sf = findWalkable(em.x + 88, em.y + 27, 80);
+      var sx2 = Math.round(sf.x - (em.x + 88)), sy2 = Math.round(sf.y - (em.y + 27));
+      if (!sx2 && !sy2) break;
+      if (Math.abs(sx2) > 56) sx2 = 56 * (sx2 < 0 ? -1 : 1);
+      if (Math.abs(sy2) > 56) sy2 = 56 * (sy2 < 0 ? -1 : 1);
+      em.x += sx2; em.y += sy2;
+    }
+    lms.push(em); book(em);
+    put('clothier', 'clothier', 'GENERAL CLOTHING', at(-0.34, -0.30));
+    /* guild row on the rise above the bay */
+    put('tent_treasure', 'guild:hoarders', 'TREASURE GUILD', at(-0.40, 0.32));
+    put('tent_skull', 'guild:souls', 'SKULL ORDER', at(-0.06, 0.56));
+
+    /* 3. final pass: part any two walls that still sit closer than a full open path, and give every
+       doorway walkable ground to open onto; the two repairs take turns */
     var ground = lms.filter(function (l) { return TOWN_FOOT[l.type] && l.type !== 'emporium'; });
-    for (var it = 0; it < 10; it++) {
+    /* the loft overhangs nothing: step it sideways off any neighbour it leans over, never back onto one */
+    for (var ls2 = 0; ls2 < 8; ls2++) {
+      var nearGap = 1e9;
+      function gapAt(ex, ey) {
+        var m = 1e9;
+        ground.forEach(function (l) {
+          var b = boxOf(l.type);
+          var g2 = Math.max(Math.abs(ex - l.x) - (loftW + b.w) / 2,
+            Math.abs((ey - halfH('emporium')) - (l.y - halfH(l.type))) - (loftH + b.h) / 2);
+          if (g2 < m) m = g2;
+        });
+        return m;
+      }
+      nearGap = gapAt(em.x, em.y);
+      if (nearGap >= 24) break;
+      var dirX = em.x >= ow.x ? 20 : -20;
+      if (gapAt(em.x + dirX, em.y) > nearGap) em.x += dirX;
+      else if (gapAt(em.x, em.y - 20) > nearGap) em.y -= 20;
+      else break;
+    }
+    /* a building may not step onto another building's wall or into another building's doorway */
+    function wallFree(mover, nx, ny) {
+      var bm = boxOf(mover.type), my = ny - halfH(mover.type);
+      for (var q = 0; q < ground.length; q++) {
+        var o2 = ground[q];
+        if (o2 === mover) continue;
+        var bo = boxOf(o2.type);
+        /* the tile grid rounds every wall out to 16px, so keep a tile of slack */
+        if (Math.abs(nx - o2.x) < (bm.w + bo.w) / 2 + 4 && Math.abs(my - (o2.y - halfH(o2.type))) < (bm.h + bo.h) / 2 + 8) return false;
+      }
+      return true;
+    }
+    function doorFree(mover, nx, ny) {
+      var bm = boxOf(mover.type), my = ny - halfH(mover.type);
+      for (var q = 0; q < ground.length; q++) {
+        var o2 = ground[q];
+        if (o2 === mover) continue;
+        var d2 = doorOf(o2);
+        if (Math.abs(nx - d2.x) < bm.w / 2 + 23 && Math.abs(my - (d2.y + 26)) < bm.h / 2 + 22) return false;
+      }
+      return true;
+    }
+    function fits(mover, nx, ny) {
+      return onLand(nx, ny, Math.round(foot(mover.type) * 0.6)) && wallFree(mover, nx, ny) && doorFree(mover, nx, ny);
+    }
+    function repair() {
+
+    for (var it = 0; it < 24; it++) {
       var moved = false;
       for (var i2 = 0; i2 < ground.length; i2++) for (var j2 = i2 + 1; j2 < ground.length; j2++) {
         var A = ground[i2], B = ground[j2], ba = boxOf(A.type), bb2 = boxOf(B.type);
-        var ddx = B.x - A.x, ddy = (B.y - A.y) * 1.15, needX = ba.w + bb2.w + 2, needY = ba.h + bb2.h + 2;
+        var ay = A.y - halfH(A.type), by = B.y - halfH(B.type);
+        var ddx = B.x - A.x, ddy = by - ay;
+        var needX = (ba.w + bb2.w) / 2 + TOWN_GAP, needY = (ba.h + bb2.h) / 2 + TOWN_GAP;
         if (Math.abs(ddx) >= needX || Math.abs(ddy) >= needY) continue;
-        var ox = needX - Math.abs(ddx), oy = needY - Math.abs(ddy), sx = ddx < 0 ? -1 : 1, sy = ddy < 0 ? -1 : 1, nx, ny;
-        if (ox <= oy * 1.2) {
-          nx = Math.round(B.x + sx * ox); if (isWalkable(nx, B.y)) { B.x = nx; moved = true; }
-          else { nx = Math.round(A.x - sx * ox); if (isWalkable(nx, A.y)) { A.x = nx; moved = true; } }
-        } else {
-          ny = Math.round(B.y + sy * oy / 1.15); if (isWalkable(B.x, ny)) { B.y = ny; moved = true; }
-          else { ny = Math.round(A.y - sy * oy / 1.15); if (isWalkable(A.x, ny)) { A.y = ny; moved = true; } }
+        var ox = needX - Math.abs(ddx), oy = needY - Math.abs(ddy), sx = ddx < 0 ? -1 : 1, sy = ddy < 0 ? -1 : 1;
+        var pairs = ox <= oy
+          ? [[B, sx * (ox / 2 + 1), 0], [A, -sx * (ox / 2 + 1), 0]]
+          : [[B, 0, sy * (oy / 2 + 1)], [A, 0, -sy * (oy / 2 + 1)]];
+        for (var pk = 0; pk < pairs.length; pk++) {
+          var o = pairs[pk], tx = Math.round(o[0].x + o[1]), ty = Math.round(o[0].y + o[2]);
+          /* walls come first: if a doorway-free spot is not available, still part the walls */
+          if (!fits(o[0], tx, ty) && !(onLand(tx, ty, Math.round(foot(o[0].type) * 0.6)) && wallFree(o[0], tx, ty))) continue;
+          o[0].x = tx; o[0].y = ty; moved = true;
+          break;
         }
       }
       if (!moved) break;
     }
-    /* the grog barrel stands clear of the tavern porch, never in a doorway */
+    /* barrels, crates and lanterns step out of every doorway */
+    lms.forEach(function (l) {
+      if (TOWN_FOOT[l.type]) return;
+      var blocked = false;
+      ground.forEach(function (g) {
+        var d = doorOf(g);
+        if (Math.abs(l.x - d.x) < 42 && Math.abs(l.y - (d.y + 26)) < 42) blocked = true;
+      });
+      var dp0 = doorPoint(em);
+      if (Math.abs(l.x - dp0.x) < 42 && Math.abs(l.y - (dp0.y + 26)) < 42) blocked = true;
+      if (!blocked) return;
+      var ang = Math.atan2(l.y - cy, l.x - cx);
+      l.x = Math.round(l.x + Math.cos(ang) * 48); l.y = Math.round(l.y + Math.sin(ang) * 48);
+      var w = findWalkable(l.x, l.y, 70); l.x = Math.round(w.x); l.y = Math.round(w.y);
+    });
+    /* every doorway opens onto walkable ground: hop a building clear of the rock until it does */
+    ground.forEach(function (l) {
+      for (var t2 = 0; t2 < 6; t2++) {
+        var d = doorOf(l);
+        if (isWalkable(d.x, d.y + 8) && isWalkable(d.x, d.y + 24)) break;
+        var p = findWalkable(d.x, d.y + 16, 90);
+        var nx = Math.round(l.x + (p.x - d.x)), ny = Math.round(l.y + (p.y - d.y));
+        if (nx === l.x && ny === l.y) ny = l.y - 20;
+        if (!fits(l, nx, ny)) {
+          /* straight back from the square, then the other way: the doorway needs open ground */
+          var alt = [[0, -24], [24, 0], [-24, 0], [0, 24]];
+          var movedOK = false;
+          for (var q2 = 0; q2 < alt.length && !movedOK; q2++) {
+            if (fits(l, l.x + alt[q2][0], l.y + alt[q2][1])) { nx = l.x + alt[q2][0]; ny = l.y + alt[q2][1]; movedOK = true; }
+          }
+          if (!movedOK) break;
+        }
+        l.x = nx; l.y = ny;
+      }
+    });
+    }
+    for (var round = 0; round < 3; round++) repair();
+    /* a doorway may never open into a wall: step the neighbour off it, then settle the pairs again */
+    for (var t4 = 0; t4 < 30; t4++) {
+      var shifted = false;
+      ground.forEach(function (l) {
+        var d = doorOf(l);
+        ground.forEach(function (o) {
+          if (o === l) return;
+          var b = boxOf(o.type);
+          var g3 = Math.max(Math.abs(d.x - o.x) - b.w / 2, Math.abs((d.y + 26) - (o.y - halfH(o.type))) - b.h / 2);
+          if (g3 >= 42) return;
+          var ux = o.x - d.x, uy = (o.y - halfH(o.type)) - (d.y + 26);
+          var dd = Math.hypot(ux, uy) || 1, step = 16;
+          for (var k = 0; k < 4; k++) {
+            var nx2 = Math.round(o.x + (ux / dd) * step), ny2 = Math.round(o.y + (uy / dd) * step);
+            if (fits(o, nx2, ny2)) { o.x = nx2; o.y = ny2; shifted = true; break; }
+            step += 16;
+          }
+        });
+      });
+      if (!shifted) break;
+    }
+    repair();
+
+    /* 4. the grog barrel stands on the plaza clear of the tavern porch, never in a doorway */
+    boxes.length = 0;
+    ground.forEach(function (l) { book(l); });
     var bScore = -1e9, bPick = null;
-    for (var bi = 0; bi < 12; bi++) {
-      var bang = bi * Math.PI / 6, brr = foot('tavern') + 30;
+    for (var bi = 0; bi < 16; bi++) {
+      var bang = bi * Math.PI / 8, brr = foot('tavern') * 0.62 + 52;
       var bx2 = Math.round(tv.x + Math.cos(bang) * brr), by2 = Math.round(tv.y + Math.sin(bang) * brr * 0.8);
-      var bsc = clearance(bx2, by2, 46) - (isWalkable(bx2, by2) ? 0 : 200);
+      if (!isWalkable(bx2, by2)) continue;
+      var bsc = clearance(bx2, by2 - 6, 30, 22);
       if (bsc > bScore) { bScore = bsc; bPick = { x: bx2, y: by2 }; }
     }
+    if (!bPick) bPick = { x: tv.x + 60, y: tv.y + 40 };
     if (!isWalkable(bPick.x, bPick.y)) { var bp = findWalkable(bPick.x, bPick.y, 110); bPick = { x: bp.x, y: bp.y }; }
     lms.push({ type: 'grogbarrel', x: Math.round(bPick.x), y: Math.round(bPick.y), name: 'GROG BARREL', town: 'grog' });
-    paintBlob(Math.round(cx), Math.round(cy), 58, T.STONE, false);
+
+    /* 5. cobbles on the square, worn tracks from it to every doorway and down to the quay */
+    function front(l) { var d = doorOf(l); return [d.x, d.y + 14]; }
+    var plaza = at(0.02, 0.08);
+    paintBlob(Math.round(plaza.x), Math.round(plaza.y), 92, T.STONE, false);
+    lms.forEach(function (l) {
+      if (!TOWN_FOOT[l.type]) return;
+      var f2 = front(l);
+      carveLine(plaza.x, plaza.y, f2[0], f2[1], 7);
+    });
+    carveLine(plaza.x, plaza.y, hb.x, hb.y, 8);
+    if (is.docks && is.docks[0]) {
+      var dk0 = is.docks[0];
+      carveLine(hb.x, hb.y, dk0.x + dk0.w / 2, dk0.y + dk0.h / 2, 8);
+    }
   }
 
   var FROST_BLD = ['tavern', 'tent', 'shipwright', 'weaponsmith', 'outfitter', 'emporium', 'clothier', 'tent_treasure', 'tent_skull', 'tent_trade', 'grogbarrel', 'hut', 'keep', 'tower'];
@@ -1309,8 +1550,9 @@
         /* push art-specific footprint for big buildings */
         if (lm.town) entry.town = lm.town;
         if (['tavern', 'unicorn', 'tent', 'shipwright', 'hut', 'keep'].concat(['weaponsmith', 'outfitter', 'emporium', 'clothier', 'tent_treasure', 'tent_skull', 'tent_trade']).indexOf(lm.type) >= 0 && lm.type !== 'emporium') {
-          var fw = lm.type === 'keep' ? 34 : lm.type === 'hut' ? 20 : lm.type === 'shipwright' ? 84 : 66;
-          markSolid(lm.x, lm.y - 14, fw, 40);
+          var fw = TOWN_FOOT[lm.type] ? Math.round(TOWN_FOOT[lm.type] * 0.9) : lm.type === 'keep' ? 34 : lm.type === 'hut' ? 20 : lm.type === 'shipwright' ? 84 : 66;
+          if (TOWN_FOOT[lm.type]) markSolidWall(lm.x, lm.y, fw, 44);
+          else markSolid(lm.x, lm.y - 14, fw, 40);
           solid[idx(Math.floor(lm.x / TILE), Math.floor(lm.y / TILE))] |= 1;
         }
         if (lm.talk) {
@@ -1578,12 +1820,76 @@
     });
   }
 
+  /* grow one hand-built island about its centre: the landmass changes, every building keeps its size */
+  function scaleIsland(is, k) {
+    var c = is.parts[0];
+    function mx(o) { return { x: c.x + (o.x - c.x) * k, y: c.y + (o.y - c.y) * k }; }
+    (is.parts || []).forEach(function (p) { var q = mx(p); p.x = q.x; p.y = q.y; p.rx *= k; p.ry *= k; });
+    (is.highlands || []).forEach(function (p) { var q = mx(p); p.x = q.x; p.y = q.y; p.rx *= k; p.ry *= k; });
+    (is.paths || []).forEach(function (p) { var q = mx({ x: p[0], y: p[1] }); p[0] = q.x; p[1] = q.y; });
+    (is.ramps || []).forEach(function (p) { var q = mx({ x: p[0], y: p[1] }); p[0] = q.x; p[1] = q.y; p[2] *= k; });
+    (is.caves || []).forEach(function (p) { var q = mx(p); p.x = q.x; p.y = q.y; p.rx *= k; p.ry *= k; });
+    (is.docks || []).forEach(function (d) { var q = mx({ x: d.x + d.w / 2, y: d.y + d.h / 2 }); d.w *= k; d.h *= k; d.x = q.x - d.w / 2; d.y = q.y - d.h / 2; });
+    (is.bridges || []).forEach(function (d) { var q = mx({ x: d.x + d.w / 2, y: d.y + d.h / 2 }); d.w *= k; d.h *= k; d.x = q.x - d.w / 2; d.y = q.y - d.h / 2; });
+    (is.landmarks || []).forEach(function (l) { var q = mx(l); l.x = q.x; l.y = q.y; });
+    (is.treasure || []).forEach(function (p) { var q = mx({ x: p[0], y: p[1] }); p[0] = q.x; p[1] = q.y; });
+    (is.bottles || []).forEach(function (p) { var q = mx({ x: p[0], y: p[1] }); p[0] = q.x; p[1] = q.y; });
+    (is.lava || []).forEach(function (p) { var q = mx({ x: p[0], y: p[1] }); p[0] = q.x; p[1] = q.y; p[2] *= k; p[3] *= k; });
+    (is.plaza || []).forEach(function (p) { var q = mx({ x: p[0], y: p[1] }); p[0] = q.x; p[1] = q.y; p[2] *= k; });
+    return is;
+  }
+
+  /* the outposts are far wider than one chart cell: nudge any neighbouring isle that would touch
+     one, so every port keeps a channel of open water on all sides and the chart dots stay apart */
+  function spreadOutports(list) {
+    function reach(is) {
+      var m = 0;
+      (is.parts || []).forEach(function (p) {
+        var d = Math.hypot(p.x - is.parts[0].x, p.y - is.parts[0].y) + Math.max(p.rx, p.ry) * 1.16;
+        if (d > m) m = d;
+      });
+      return m;
+    }
+    var ports = list.filter(function (i) { return i.kind === 'outpost'; });
+    ports.forEach(function (p) { p._reach = reach(p); });
+    for (var pass = 0; pass < 5; pass++) {
+      var moved = 0;
+      list.forEach(function (is) {
+        if (is.kind === 'outpost' || is.decor) return;
+        var r0 = reach(is);
+        ports.forEach(function (p) {
+          var dx = is.parts[0].x - p.parts[0].x, dy = is.parts[0].y - p.parts[0].y;
+          var dd = Math.hypot(dx, dy) || 1, need = p._reach + r0 + 54;
+          if (dd >= need) return;
+          var push = Math.min(64, need - dd), ux = dx / dd, uy = dy / dd;
+          (is.parts || []).forEach(function (q) { q.x += ux * push; q.y += uy * push; });
+          ['highlands', 'caves'].forEach(function (k) {
+            (is[k] || []).forEach(function (o) { o.x += ux * push; o.y += uy * push; });
+          });
+          ['paths', 'treasure', 'bottles', 'lava', 'plaza', 'ramps'].forEach(function (k) {
+            (is[k] || []).forEach(function (o) { o[0] += ux * push; o[1] += uy * push; });
+          });
+          (is.landmarks || []).forEach(function (l) { l.x += ux * push; l.y += uy * push; });
+          ['docks', 'bridges'].forEach(function (k) {
+            (is[k] || []).forEach(function (d) { d.x += ux * push; d.y += uy * push; });
+          });
+          moved++;
+        });
+      });
+      if (!moved) break;
+    }
+    ports.forEach(function (p) { delete p._reach; });
+  }
+
   /* ============ INIT ============ */
   function init() {
     terrain.fill(T.DEEP);
     solid.fill(0);
     patch.fill(0);
     var list = blueprint();
+    /* the two hand-built harbours grow with the six procedural ones; neighbours make room, the charts stay readable */
+    list.forEach(function (is) { if (is.id === 'plunder' || is.id === 'spire') scaleIsland(is, 1.42); });
+    spreadOutports(list);
     var used = {};
     list.forEach(function (is) {
       /* chart label from the real position, never duplicated */
@@ -1671,7 +1977,7 @@
     islands.forEach(function (is) {
       (is.landmarks || []).forEach(function (lm) {
         if (['tavern', 'unicorn', 'tent', 'shipwright', 'tower', 'keep', 'hut'].concat(['weaponsmith', 'outfitter', 'emporium', 'clothier', 'tent_treasure', 'tent_skull', 'tent_trade']).indexOf(lm.type) < 0) return;
-        paintBlob(lm.x, lm.y + 8, lm.type === 'tower' ? 32 : lm.type === 'hut' ? 34 : 62, T.SAND, false);
+        paintBlob(lm.x, lm.y + 8, TOWN_FOOT[lm.type] ? 42 : lm.type === 'tower' ? 32 : lm.type === 'hut' ? 34 : 62, T.SAND, false);
       });
     });
     placeLandmarks();
@@ -1724,7 +2030,7 @@
   function islandById(id) { for (var i = 0; i < islands.length; i++) if (islands[i].id === id) return islands[i]; return null; }
 
   window.World = {
-    TILE: TILE, SIZE: SIZE, N: N, T: T, CELL: CELL, GRID: GRID, REGION_NAME: REGION_NAME, currentAt: currentAt,
+    TILE: TILE, SIZE: SIZE, N: N, T: T, CELL: CELL, GRID: GRID, REGION_NAME: REGION_NAME, currentAt: currentAt, TOWN_FOOT: TOWN_FOOT,
     REGION_KEYS: REGION_KEYS, regionField: function () { return regionField; },
     regionWeights: regionWeights, regionIndexAt: regionIndexAt, regionAt: regionAt,
     get geysers() { return geysers; },

@@ -680,3 +680,42 @@ stands inside the Grand Tavern. Placement is solved against the building collide
 land), [A] opens the table screen and [E] works while standing at one. Posts: 3 tables per outpost (21), an
 Angler and a Reaper table on each of the seven outposts, plus K-11 = 35.
 Verified live in headless Chromium: verify_shots/live-emissary.js (overlap report, screenshots 200-212).
+
+## 40. Outpost islands widen to harbour towns (v86)
+
+The outposts were built on chart-cell islands and the town filled them to the brim. `world.js` now gives every
+outpost a harbour silhouette of its own and twice the walkable land:
+
+- `genIsland()`: `kind === 'outpost'` uses `base = 252 + rnd()*22` (was 180+30) and a new part set: a wide main
+  mass, a low beach shelf, two arms running out to the water, a cove bite between them and a rocky headland
+  across the bay. `is.harbour` holds the cove mouth and its axis; the pier is 44 wide, 210 long and runs out of
+  the cove. The two hand-built harbours (plunder, spire) are grown 1.42x by `scaleIsland()`, which scales the
+  parts, highlands, docks, paths and landmark anchor points about the island centre and leaves every building
+  at its baked size.
+- `spreadOutports()` runs on the blueprint list before painting: any island that comes within 54 px of an
+  outpost is pushed out along the line between the two centres (max 64 px a pass, 5 passes) so each port keeps
+  a channel of water. Chart dots are drawn at island centres at a fixed 2x2 px, so the icons stay the same size;
+  outpost labels on the chart are shortened ("GOLDEN SANDS", "DAGGER TOOTH", "RIMEHOLD GLACIAL") to keep them
+  off each other.
+- `layoutTown()` is rewritten. The town is laid out on `is.harbour.dir` (h = out to the pier, q = across the
+  bay): shipwright at the pier head, trade booth at the dock base, tavern + grog barrel on the cobbles, forge,
+  outfitter (+ Emporium loft) and clothier round the square, treasure and skull tents on the rise. Every
+  building reserves its walls plus a 44x42 px doorway fan, `TOWN_GAP = 46` (2.9 walk tiles) is required between
+  wall boxes, and the final repair pass parts walls, keeps doorways on walkable ground and steps neighbours off
+  a doorway (repair takes three turns). `markSolidWall()` blocks the wall tiles but never the tile under the
+  doorway; `buildProps()` keeps 84 px off town buildings and 60 px off their doorways.
+- `js/emissarytable.js`: `landmarkBox()` now uses the real `World.TOWN_FOOT` boxes, `CLEAR` rose 3 -> 50 px,
+  guild tables stand in the tent forecourt about 3 tiles clear of the wall (left of the door, away from the
+  master's talk spot), the Angler table moves to the pier rail when the harbour has a dock, and `seat()` puts a
+  table back on dry ground if a spot has lost its footing.
+
+Verified live at http://127.0.0.1:3000/ in headless Chromium (verify_shots/town-audit.js,
+verify_shots/live-towns.js):
+
+- walkable land per outpost 670-995 tiles (was 429-595), land boxes 496x592 to 880x784;
+- building-to-building wall gaps 11-46 px: 46 px everywhere except spire weaponsmith/loft 11, merrick
+  tavern/loft 26, galleon tavern/grog barrel 34, dagger tavern/grog barrel 40, morrow tent/grog barrel 44;
+- 0 blocked doorways (every door opens on walkable ground), 7 doorways under 40 px to the nearest wall;
+- Emissary tables 24-50 px off the nearest wall (most >= 40), all on walkable ground;
+- 0 page errors. Shots: 300-306 (Golden Sands, Plunder, Galleon's Grave full and zoomed, pier, guild row,
+  table prompt, chart).

@@ -511,7 +511,9 @@
           var cx = x + (is.parts[0].x / World.SIZE) * size;
           var cy = y + (is.parts[0].y / World.SIZE) * size;
           var side = cx < x + size * 0.28 ? 'right' : cx > x + size * 0.72 ? 'left' : 'below';
-          put(cx, cy, is.name, '', !!questIds[is.id], side, extOf[is.id]);
+          /* a shorter port name keeps the chart labels off each other and off the sea lanes */
+          var shortName = is.kind === 'outpost' ? is.name.replace(' GLACIAL OUTPOST', ' GLACIAL').replace(' OUTPOST', '') : is.name;
+          put(cx, cy, shortName, '', !!questIds[is.id], side, extOf[is.id]);
         });
       /* the Devil's Shroud: a red fog wall around the charted world */
       for (var sh = 0; sh < size; sh++) {
