@@ -1733,7 +1733,7 @@
     is.docks = [
       { x: Math.round(sw.x - sw.rx * 0.28), y: Math.round(sw.y + sw.ry * 0.50), w: 190, h: Math.round(goldenScale(is) * 0.34) },
       { x: Math.round(sw.x - sw.rx * 0.28 - goldenScale(is) * 0.22), y: Math.round(sw.y + sw.ry * 0.50 + goldenScale(is) * 0.34 - 150), w: Math.round(goldenScale(is) * 0.22 + 190), h: 150 },
-      { x: Math.round(nw.x - nw.rx - 520), y: Math.round(nw.y - nw.ry * 0.62), w: 590, h: 96 },
+      { x: Math.round(nw.x - nw.rx * 0.85 - 520), y: Math.round(nw.y - nw.ry * 0.55), w: 620, h: 96 },
       { x: Math.round(east.x + east.rx - 50), y: Math.round(east.y - 40), w: Math.round(goldenScale(is) * 0.28), h: 150 }
     ];
     is.harbour = { x: is.docks[0].x + 95, y: is.docks[0].y + is.docks[0].h, dir: Math.PI / 2 };
