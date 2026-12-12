@@ -58,10 +58,16 @@
         /* Sea Dogs is sheer limestone: every rock tile is unwalkable. Only docks, bridges,
            catwalks and the tavern decks are ever laid over it. */
         t = T.LIMESTONE;
-      } else if (is.golden) {
+      } else if (is.golden || is.sanctuary) {
         /* tropical cay: pale sand is the base; hand-cut inland grass patches keep a clean,
            readable silhouette instead of sprinkling noise across the entire beach */
         t = T.SAND;
+        if (is.sanctuary) {
+          if (is.stackPoly && sancInPoly(is.stackPoly, wx, wy)) t = T.LIMESTONE;
+          else for (var sg = 0; sg < (is.grassPolys || []).length; sg++) {
+            if (sancInPoly(is.grassPolys[sg], wx, wy)) { t = T.HIGH; break; }
+          }
+        }
         var gps = is.grassPatches || [];
         for (var gp = 0; gp < gps.length; gp++) {
           var pa = gps[gp];
@@ -81,7 +87,20 @@
         if (ph < 0.8) t = hl.type === 'rock' ? T.CLIFF : hl.type === 'stone' ? T.STONE : hl.type === 'limestone' ? T.LIMESTONE : T.HIGH;
         else if ((hl.type === 'rock' || hl.type === 'stone' || hl.type === 'limestone') && ph < 0.94) t = hl.type === 'stone' ? T.STONE : hl.type === 'limestone' ? T.LIMESTONE : T.CLIFF;
       }
+      /* Sanctuary: every traced boulder polygon is sheer cliff. The test also looks half a tile
+         outward, so no grass tile ever peeks past the drawn rock silhouette. */
+      for (var cp = 0; cp < (is.cliffPolys || []).length; cp++) {
+        var cpl = is.cliffPolys[cp];
+        if (wx < cpl.x0 - 8 || wx > cpl.x1 + 8 || wy < cpl.y0 - 8 || wy > cpl.y1 + 8) continue;
+        if (sancInPoly(cpl.pts, wx, wy) || sancInPoly(cpl.pts, wx - 7, wy) || sancInPoly(cpl.pts, wx + 7, wy)
+          || sancInPoly(cpl.pts, wx, wy - 7) || sancInPoly(cpl.pts, wx, wy + 7)) { t = T.CLIFF; break; }
+      }
     } else if (bestP < 1.22 + fbm(wx / 600, wy / 600, is.seed) * 0.10) t = T.SHALLOW;
+    /* the inner lagoon is traced turquoise: the whole bay is shallow water */
+    for (var lg = 0; lg < (is.lagoons || []).length; lg++) {
+      var lgw = is.lagoons[lg];
+      if ((t === T.DEEP || t === T.SHALLOW) && wx >= lgw.x0 && wx <= lgw.x1 && wy >= lgw.y0 && wy <= lgw.y1 && sancInPoly(lgw.pts, wx, wy)) t = T.SHALLOW;
+    }
     /* sandbars */
     if (t === T.DEEP || t === T.SHALLOW) {
       for (var sb = 0; sb < (is.sandbars || []).length; sb++) {
@@ -126,8 +145,9 @@
     /* building pads keep the door dry */
     for (var lm = 0; lm < (is.landmarks || []).length; lm++) {
       var l2 = is.landmarks[lm];
-      if (!TOWN_FOOT[l2.type]) continue;
-      if (!is.k11 && Math.hypot(wx - l2.x, wy - (l2.y + 8)) <= TOWN_FOOT[l2.type] * TOWN_SCALE * 1.15 && t !== T.DOCK && t !== T.BRIDGE) t = is.k11 ? T.DOCK : T.SAND;
+      if (!TOWN_FOOT[l2.type] || is.sanctuary) continue;
+      if (!is.k11 && t !== T.DEEP && t !== T.SHALLOW && t !== T.SANDBAR && t !== T.DOCK && t !== T.BRIDGE
+        && Math.hypot(wx - l2.x, wy - (l2.y + 8)) <= TOWN_FOOT[l2.type] * (l2.scale || TOWN_SCALE) * 1.15) t = T.SAND;
     }
     return t;
   }
@@ -1931,6 +1951,471 @@
   };
   K11TRACE.rock = K11TRACE.main.slice(0, K11TRACE.main.findIndex(function (p) { return p[0] === 712 && p[1] === 772; }) + 1).concat([[760, 762], [800, 790], [1000, 640], [1060, 600], [1100, 560], [1115, 500], [1160, 400], [1220, 300], [1225, 232], [1278, 180], [1288, 140], [1295, 90]]);
 
+  /* =============================================================== SANCTUARY OUTPOST (F-7)
+     Traced 1:1 from the Gemini GBA reference painting (watermarked_img_14654083041177094718.jpg).
+     Every vertex below is a pixel in that 1536x1024 picture. tx() is the only transform:
+     world = origin + (picture - C) * K. Terrain footprints and sprite silhouettes read the SAME
+     polygons, so no sand leaks past a rock edge and no rock tile is walkable. */
+  var SANCTUARY = window.SANCTUARYTRACE = {
+    C: [768, 512], K: 0.8, SP: 2.5,
+    /* --- land silhouettes (sand base) --- */
+    main: [[126, 612], [136, 566], [168, 522], [216, 486], [274, 462], [330, 436], [390, 408], [448, 384], [502, 360],
+      [556, 338], [606, 318], [650, 320], [676, 342], [694, 382], [716, 416], [752, 430], [792, 414], [836, 392],
+      [880, 370], [928, 344], [978, 322], [1034, 310], [1086, 314], [1122, 338], [1136, 372], [1120, 408], [1086, 436],
+      [1048, 462], [1016, 494], [988, 526], [960, 556], [934, 582], [902, 604], [864, 620], [818, 632], [772, 642],
+      [724, 652], [676, 662], [628, 672], [578, 678], [528, 678], [478, 674], [430, 668], [382, 662], [334, 656],
+      [286, 650], [238, 646], [190, 638], [148, 628]],
+    north: [[366, 168], [386, 132], [426, 104], [478, 86], [534, 74], [590, 78], [642, 96], [680, 122], [696, 152],
+      [688, 184], [660, 206], [620, 218], [578, 228], [548, 244], [520, 258], [486, 268], [452, 262], [418, 246],
+      [392, 222], [370, 198]],
+    se: [[1062, 832], [1076, 796], [1104, 770], [1144, 754], [1192, 748], [1240, 756], [1284, 776], [1316, 806],
+      [1332, 842], [1326, 880], [1300, 908], [1262, 928], [1216, 940], [1168, 940], [1122, 928], [1090, 908], [1068, 882]],
+    stack: [[1080, 104], [1102, 66], [1142, 44], [1188, 38], [1234, 50], [1270, 80], [1284, 116], [1268, 150],
+      [1232, 174], [1186, 184], [1140, 174], [1102, 150]],
+    /* --- inland grass (highland green, walkable) --- */
+    grass: [
+      [[168, 604], [190, 520], [242, 468], [320, 428], [420, 408], [520, 430], [580, 470], [612, 540], [592, 600], [520, 642], [420, 660], [320, 660], [230, 650]],
+      [[588, 352], [650, 324], [724, 346], [772, 400], [762, 452], [700, 476], [640, 466], [600, 420]],
+      [[790, 402], [832, 360], [892, 336], [962, 322], [1032, 322], [1102, 346], [1128, 392], [1110, 442], [1060, 472], [1000, 484], [930, 502], [870, 502], [820, 462]],
+      [[678, 542], [750, 512], [832, 506], [902, 522], [950, 562], [950, 612], [900, 642], [820, 656], [740, 652], [690, 612]],
+      [[268, 664], [360, 648], [452, 660], [526, 680], [604, 690], [660, 700], [620, 716], [520, 720], [420, 712], [330, 690]],
+      [[398, 158], [430, 118], [482, 98], [540, 90], [598, 98], [648, 122], [674, 158], [654, 194], [600, 210], [540, 224], [480, 224], [432, 200]]
+    ],
+    /* --- limestone: one polygon per boulder, shared by the cliff terrain and the sprite --- */
+    rocks: [
+      { id: 'sanc_mtn_w', moss: 18, sort: [300, 588], poly: [[198, 470], [218, 424], [252, 392], [300, 372], [352, 368], [398, 386], [424, 420], [430, 466], [420, 510], [392, 548], [350, 574], [300, 586], [250, 578], [214, 552], [196, 516]] },
+      { id: 'sanc_mtn_c', moss: 14, sort: [420, 550], poly: [[332, 404], [356, 368], [400, 346], [452, 340], [500, 352], [534, 382], [546, 424], [538, 470], [512, 510], [474, 538], [426, 548], [380, 538], [344, 510], [326, 470]] },
+      { id: 'sanc_mtn_e', moss: 12, sort: [520, 476], poly: [[470, 398], [496, 366], [540, 352], [584, 360], [612, 388], [624, 428], [618, 470], [596, 510], [560, 540], [516, 546], [486, 526], [470, 492], [462, 446]] },
+      { id: 'sanc_mtn_sw', moss: 20, sort: [262, 612], poly: [[190, 514], [212, 484], [250, 466], [292, 470], [322, 490], [334, 524], [326, 562], [302, 592], [266, 610], [226, 606], [200, 586], [186, 552]] },
+      { id: 'sanc_ne_a', moss: 10, sort: [1006, 388], poly: [[952, 334], [972, 300], [1010, 284], [1048, 292], [1068, 318], [1064, 354], [1038, 378], [1000, 386], [966, 368]] },
+      { id: 'sanc_ne_b', moss: 8, sort: [1052, 384], poly: [[1006, 330], [1026, 302], [1062, 296], [1088, 316], [1092, 348], [1072, 374], [1040, 382], [1016, 366]] },
+      { id: 'sanc_se_a', moss: 12, sort: [1218, 908], poly: [[1150, 842], [1170, 808], [1212, 790], [1256, 798], [1284, 824], [1288, 860], [1262, 890], [1222, 906], [1180, 896], [1154, 872]] },
+      { id: 'sanc_se_b', moss: 12, sort: [1148, 918], poly: [[1090, 872], [1110, 842], [1148, 830], [1184, 844], [1194, 874], [1178, 904], [1142, 916], [1106, 904]] },
+      { id: 'sanc_se_c', moss: 8, sort: [1260, 944], poly: [[1198, 900], [1220, 878], [1262, 874], [1294, 892], [1304, 918], [1282, 940], [1244, 944], [1210, 928]] },
+      { id: 'sanc_stack_a', foam: 1, moss: 0, sort: [1190, 184], poly: [[1084, 110], [1104, 72], [1142, 48], [1188, 40], [1234, 52], [1266, 80], [1276, 114], [1258, 146], [1222, 166], [1180, 172], [1136, 160], [1100, 138]] },
+      { id: 'sanc_stack_b', foam: 1, moss: 0, sort: [1224, 184], poly: [[1160, 148], [1180, 120], [1214, 112], [1244, 128], [1250, 156], [1230, 178], [1198, 184], [1170, 170]] },
+      { id: 'sanc_stack_c', foam: 1, moss: 0, sort: [1120, 186], poly: [[1090, 150], [1106, 130], [1134, 128], [1150, 148], [1146, 172], [1120, 186], [1096, 174]] },
+      { id: 'sanc_sea_a', foam: 1, moss: 0, sort: [258, 262], poly: [[236, 240], [250, 222], [274, 216], [292, 230], [296, 250], [282, 264], [258, 266]] },
+      { id: 'sanc_sea_b', foam: 1, moss: 0, sort: [668, 294], poly: [[646, 276], [660, 258], [682, 258], [696, 272], [694, 290], [676, 300], [654, 294]] },
+      { id: 'sanc_sea_c', foam: 1, moss: 0, sort: [1076, 516], poly: [[1058, 498], [1072, 484], [1092, 490], [1100, 506], [1090, 522], [1068, 524]] }
+    ],
+    /* --- timber cut into the rock sprites so the stair cases and decks stay visible --- */
+    cuts: [[586, 460, 700, 542], [644, 506, 708, 580], [386, 440, 470, 496], [328, 468, 408, 516], [220, 510, 304, 556], [298, 550, 360, 596]],
+    cutWalks: [[[250, 690], [272, 640], [246, 604], [278, 560], [318, 524], [360, 498], [404, 470], 40], [[660, 520], [676, 566], [660, 606], [696, 626], 38]],
+    /* --- decks and piers (picture rects: x0, y0, x1, y1) --- */
+    decks: [
+      [592, 470, 692, 536], [646, 510, 702, 574], [392, 446, 466, 492], [334, 474, 404, 512], [226, 516, 300, 552], [304, 556, 356, 592],
+      [414, 640, 472, 902], [306, 800, 420, 888], [44, 598, 214, 644], [706, 108, 818, 150],
+      [1122, 398, 1452, 438], [1392, 358, 1468, 496], [1352, 420, 1452, 500], [960, 806, 1086, 846], [1188, 700, 1244, 760], [604, 688, 664, 708]
+    ],
+    /* --- walk lines (picture points, final item = world width) --- */
+    walks: [
+      [[550, 236], [512, 362], 46],
+      [[712, 696], [780, 708], [866, 724], 50],
+      [[648, 518], [672, 560], [660, 604], [694, 624], 36],
+      [[250, 690], [272, 640], [244, 604], [278, 560], [320, 524], [366, 496], [404, 470], 36],
+      [[404, 470], [440, 468], 36]
+    ],
+    /* --- sandy town trails --- */
+    trails: [
+      [[444, 688], [520, 676], [580, 660], [640, 646], [700, 620], [742, 584]],
+      [[742, 584], [790, 596], [840, 632], [872, 664]],
+      [[742, 584], [800, 540], [860, 512], [920, 470], [980, 432], [1040, 402]],
+      [[452, 610], [520, 596], [580, 584], [640, 586]],
+      [[330, 850], [380, 830], [430, 806]]
+    ],
+    /* --- buildings and props, picture coordinates --- */
+    buildings: [
+      { type: 'tavern', art: 'sanc_tavern', block: [100, 34], x: 612, y: 522, talk: 'tavern', name: 'THE SUNKEN SOT' },
+      { type: 'shipwright', art: 'sanc_yard', block: [62, 30], x: 352, y: 860, shop: true, talk: 'shipwright', name: 'SANCTUARY SHIPWRIGHT' },
+      { type: 'tent_skull', art: 'sanc_skull', block: [46, 26], x: 952, y: 404, town: 'guild:souls', talk: 'souls', name: 'SKULL ORDER' },
+      { type: 'weaponsmith', art: 'sanc_forge', block: [56, 28], x: 990, y: 470, town: 'weapons', name: 'WEAPONSMITH' },
+      { type: 'tent_treasure', art: 'sanc_guild', block: [46, 26], x: 858, y: 486, town: 'guild:hoarders', talk: 'hoarder', name: 'TREASURE GUILD' },
+      { type: 'outfitter', art: 'sanc_outfit', block: [46, 24], x: 795, y: 542, town: 'outfit', name: 'EQUIPMENT OUTFITTER' },
+      { type: 'clothier', art: 'sanc_cloth', block: [46, 24], x: 1058, y: 396, town: 'cloth', name: 'GENERAL CLOTHING' },
+      { type: 'tent', art: 'sanc_canopy', block: [60, 24], x: 904, y: 558, sell: true, talk: 'hoarder', name: 'GOLD HOARDER' },
+      { type: 'tent_trade', art: 'sanc_cargo', block: [58, 26], x: 1404, y: 492, town: 'guild:merchant', talk: 'merchant', name: 'TRADE SYNDICATE' }
+    ],
+    palms: [[395, 150], [425, 110], [455, 160], [505, 120], [545, 95], [588, 120], [632, 145], [662, 175], [600, 180], [520, 175], [470, 135], [372, 186],
+      [170, 594], [205, 562], [245, 622], [330, 650], [380, 622], [300, 600], [215, 524], [270, 500], [196, 640],
+      [600, 352], [640, 360], [700, 392], [740, 422], [786, 442], [700, 330],
+      [860, 382], [900, 352], [940, 362], [880, 422], [920, 432], [960, 424], [1000, 362], [1040, 392], [1072, 350],
+      [760, 502], [790, 472], [822, 522], [852, 470], [884, 562], [934, 602], [700, 472],
+      [1122, 300], [1100, 322], [330, 690], [560, 690], [626, 682],
+      [1082, 800], [1112, 780], [1142, 770], [1232, 770], [1292, 792], [1322, 832], [1290, 900],
+      [250, 700], [300, 706], [400, 650], [520, 646], [700, 556], [742, 496], [806, 470], [850, 406], [952, 428], [1006, 500], [1066, 462], [1120, 412], [1050, 560], [960, 570], [880, 600], [800, 620], [700, 630], [610, 640], [520, 660]],
+    ferns: [[300, 690], [470, 660], [660, 622], [740, 520], [930, 540], [1010, 430], [1180, 430], [560, 356], [500, 186], [430, 200], [190, 620], [860, 660], [1250, 730],
+      [260, 520], [330, 470], [400, 440], [470, 420], [540, 400], [620, 380], [690, 420], [760, 430], [830, 400], [1060, 390], [1090, 450],
+      [420, 640], [560, 620], [640, 590], [720, 580], [780, 560], [860, 540], [980, 520], [1040, 560], [880, 620], [700, 660], [520, 680], [360, 640], [240, 680],
+      [1110, 800], [1160, 780], [1270, 800], [1210, 860], [560, 120], [600, 200], [640, 160], [480, 220], [420, 150]],
+    boulders: [[392, 678], [520, 700], [660, 664], [762, 620], [880, 560], [1006, 472], [1082, 384], [286, 646], [1140, 424], [590, 306], [430, 236], [690, 148], [1240, 780], [1150, 928]],
+    barrels: [[482, 662], [500, 672], [930, 500], [420, 820], [438, 830]],
+    crates: [[516, 660], [532, 668], [912, 516], [1382, 470], [1400, 480], [906, 610], [626, 650]],
+    campfires: [[810, 520]],
+    firepit: [610, 132],
+    tents: [[576, 100, 'sanc_tent_a'], [482, 178, 'sanc_tent_b']],
+    trestle: [[315, 660], [700, 660], [740, 730]],
+    start: [444, 694],
+    moor: [506, 872]
+  };
+
+  function sancInPoly(pts, x, y) {
+    var c = false;
+    for (var i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      var xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
+      if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) c = !c;
+    }
+    return c;
+  }
+  function sancSeg(px, py, ax, ay, bx, by) {
+    var dx = bx - ax, dy = by - ay;
+    var u = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(px - ax - dx * u, py - ay - dy * u);
+  }
+  function sancCut(ox, oy) {
+    var TR = SANCTUARY, i, k;
+    for (i = 0; i < TR.cuts.length; i++) { var r = TR.cuts[i]; if (ox >= r[0] && ox <= r[2] && oy >= r[1] && oy <= r[3]) return true; }
+    for (i = 0; i < TR.cutWalks.length; i++) {
+      var w = TR.cutWalks[i], wd = w[w.length - 1];
+      for (k = 1; k < w.length - 1; k++) if (sancSeg(ox, oy, w[k - 1][0], w[k - 1][1], w[k][0], w[k][1]) < wd) return true;
+    }
+    return false;
+  }
+
+  /* ---- GBA pixel-art bake for the traced boulders (same polygon as the cliff terrain) ---- */
+  var SANC_TONE = ['#6a6250', '#9a9178', '#cec3a3', '#f6f0d7'];
+  var SANC_DONE = false;
+  function sancArt(name, W, H, ax, ay, draw) {
+    var c = document.createElement('canvas'); c.width = W; c.height = H;
+    var g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    draw(g);
+    Art.PROP[name] = { c: c, w: W, h: H, ax: ax, ay: ay };
+    return Art.PROP[name];
+  }
+  function sancBakeRocks() {
+    if (SANC_DONE) return; SANC_DONE = true;
+    var TR = SANCTUARY, SP = TR.SP;
+    TR.rocks.forEach(function (rk, ri) {
+      var pts = rk.poly, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      pts.forEach(function (p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); });
+      var bx = x0 - 8, by = y0 - 8, W = Math.ceil((x1 + 10 - bx) / SP), H = Math.ceil((y1 + 12 - by) / SP);
+      var sp = pts.map(function (p) { return [(p[0] - bx) / SP, (p[1] - by) / SP]; });
+      function inside(x, y) {
+        if (x < 0 || y < 0 || x >= W || y >= H) return false;
+        if (!sancInPoly(sp, x + 0.5, y + 0.5)) return false;
+        if (sancCut(bx + (x + 0.5) * SP, by + (y + 0.5) * SP)) return false;
+        return true;
+      }
+      sancArt(rk.id, W, H, Math.round((rk.sort[0] - bx) / SP), Math.round((rk.sort[1] - by) / SP), function (g) {
+        var r = (ri * 977 + 13) >>> 0;
+        function rnd() { r = (r * 1664525 + 1013904223) >>> 0; return r / 4294967296; }
+        /* faceted planes: jittered Voronoi cells, lit from the north-west */
+        var cell = Math.max(7, Math.round(W / 16)), gw = Math.ceil(W / cell) + 1, gh = Math.ceil(H / cell) + 1, n = gw * gh;
+        var sx = new Float32Array(n), sy = new Float32Array(n), sl = new Float32Array(n);
+        for (var j = 0; j < gh; j++) for (var i = 0; i < gw; i++) { var q = j * gw + i; sx[q] = (i + rnd()) * cell; sy[q] = (j + rnd()) * cell; }
+        for (q = 0; q < n; q++) {
+          sl[q] = 0.60 - Math.max(0, (sx[q] - W * 0.45) / (W || 1)) * 0.36 - Math.max(0, (sy[q] - H * 0.55) / (H || 1)) * 0.24 + (rnd() - 0.5) * 0.22;
+        }
+        var id = new Int32Array(W * H).fill(-1), tone = new Int8Array(W * H).fill(-1);
+        for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+          if (!inside(x, y)) continue;
+          var ci = Math.floor(x / cell), cj = Math.floor(y / cell), best = 0, bd = 1e12;
+          for (var dj = -1; dj <= 1; dj++) for (var di = -1; di <= 1; di++) {
+            var ii = ci + di, jj = cj + dj; if (ii < 0 || jj < 0 || ii >= gw || jj >= gh) continue;
+            var qq = jj * gw + ii, ddx = (x - sx[qq]) * 1.45, ddy = (y - sy[qq]) * 0.62, dd = ddx * ddx + ddy * ddy;
+            if (dd < bd) { bd = dd; best = qq; }
+          }
+          id[y * W + x] = best; tone[y * W + x] = Math.max(0, Math.min(3, Math.floor(sl[best] * 4)));
+        }
+        for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+          var p = y * W + x; if (id[p] < 0) continue;
+          var t = tone[p], rn = x + 1 < W ? p + 1 : -1, dn = y + 1 < H ? p + W : -1, ln = x > 0 ? p - 1 : -1, un = y > 0 ? p - W : -1;
+          function edge(nq) { return nq >= 0 && id[nq] >= 0 && id[nq] !== id[p] && (tone[nq] !== tone[p] || ((id[p] * 7 + id[nq] * 13) % 3) === 0); }
+          var crack = edge(rn) || edge(dn);
+          var bevel = (ln >= 0 && id[ln] >= 0 && id[ln] !== id[p]) || (un >= 0 && id[un] >= 0 && id[un] !== id[p]);
+          if (crack) t = Math.max(0, t - (t === 3 ? 2 : 1));
+          else if (bevel) t = Math.min(3, t + 1);
+          if (t === 2 && ((x + y) & 1) && (id[p] % 5 === 0)) t = 1;
+          g.fillStyle = SANC_TONE[t]; g.fillRect(x, y, 1, 1);
+        }
+        /* hard GBA silhouette rim: dark on the shadow side, lit on the upper-left, dark base lip */
+        for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+          if (!inside(x, y)) continue;
+          if (!inside(x + 1, y) || !inside(x, y + 1) || (!inside(x, y + 2) && !inside(x + 1, y + 1))) {
+            g.fillStyle = SANC_TONE[0]; g.fillRect(x, y, 1, 1);
+          } else if (!inside(x - 1, y) || !inside(x, y - 1)) {
+            g.fillStyle = SANC_TONE[3]; g.fillRect(x, y, 1, 1);
+          }
+        }
+        /* moss tufts on the ledges */
+        var mr = ri * 31 + 7;
+        for (var mi = 0; mi < (rk.moss || 0); mi++) {
+          mr = (mr * 1664525 + 1013904223) >>> 0;
+          var mx = Math.floor((mr / 4294967296) * W), my = Math.floor((((mr >>> 9) / 4194304) % 1) * H * 0.8);
+          if (!inside(mx, my) || !inside(mx, my - 2) || !inside(mx + 3, my)) continue;
+          g.fillStyle = '#4f7a35'; g.fillRect(mx, my - 1, 4, 2);
+          g.fillStyle = '#7fae4b'; g.fillRect(mx + 1, my - 2, 2, 1);
+          g.fillStyle = '#a9cf6a'; g.fillRect(mx + 1, my - 2, 1, 1);
+        }
+      });
+      /* surf line where a sea stack meets the water */
+      if (rk.foam) {
+        var pr = Art.PROP[rk.id], c2 = pr.c, g2 = c2.getContext('2d');
+        for (var yy = 1; yy < pr.h - 1; yy++) for (var xx = 0; xx < pr.w; xx++) {
+          if (inside(xx, yy) || !inside(xx, yy - 1)) continue;
+          g2.fillStyle = '#e8fbff'; g2.fillRect(xx, yy, 1, 1);
+          if ((xx & 1) && yy + 1 < pr.h) { g2.fillStyle = '#a9e4f2'; g2.fillRect(xx, yy + 1, 1, 1); }
+        }
+      }
+      Art.PROP[rk.id].noShadow = true;
+    });
+  }
+  function sancRoof(g, W, h, r0, r1, eave, c1, c2, c3) {
+    for (var y = r0; y <= r1; y++) {
+      var t = (y - r0) / Math.max(1, r1 - r0), hw = Math.round((W / 2 - eave) + eave * t);
+      g.fillStyle = c1; g.fillRect(Math.round(W / 2 - hw), y, hw * 2, 1);
+      g.fillStyle = c2; g.fillRect(Math.round(W / 2 - hw), y, 2, 1);
+      if (((y - r0) % 3) === 0) { g.fillStyle = c3; g.fillRect(Math.round(W / 2 - hw) + 1, y, hw * 2 - 2, 1); }
+    }
+  }
+  function sancShack(name, W, H, roof, roof2, wall, light, emblem) {
+    sancArt(name, W, H, Math.round(W / 2), H - 1, function (g) {
+      var wx = Math.round(W * 0.12), ww = W - wx * 2, wy = Math.round(H * 0.46), wh = H - wy - 1;
+      g.fillStyle = wall; g.fillRect(wx, wy, ww, wh);
+      g.fillStyle = light; g.fillRect(wx, wy, 2, wh);
+      g.fillStyle = '#3a2a1c';
+      for (var y = wy + 3; y < wy + wh; y += 3) g.fillRect(wx + 1, y, ww - 2, 1);
+      g.fillStyle = '#1a120c'; g.fillRect(Math.round(W / 2) - 3, wy + wh - 9, 6, 9);
+      g.fillStyle = '#f2c14e'; g.fillRect(Math.round(W / 2) + 2, wy + wh - 5, 1, 1);
+      sancRoof(g, W, H, Math.round(H * 0.10), wy, Math.round(W * 0.20), roof, roof2, '#5a2418');
+      g.fillStyle = '#3a1e14'; g.fillRect(wx - 1, wy - 1, ww + 2, 1);
+      if (emblem) { g.fillStyle = emblem; g.fillRect(wx + 2, wy + 3, 4, 3); g.fillStyle = '#2a1a10'; g.fillRect(wx + 3, wy + 4, 2, 1); }
+    });
+  }
+  function sancBakeBuildings() {
+    /* the tavern: two storeys, steep red tile roof, timber frame, lit windows and a hanging sign */
+    sancArt('sanc_tavern', 70, 62, 35, 60, function (g) {
+      var W = 70;
+      /* stone plinth and timber ground floor */
+      g.fillStyle = '#6a6152'; g.fillRect(10, 49, 50, 9);
+      g.fillStyle = '#8d836e'; g.fillRect(10, 49, 50, 2);
+      g.fillStyle = '#8a6238'; g.fillRect(12, 31, 46, 20);
+      g.fillStyle = '#c08a50'; g.fillRect(12, 31, 46, 2);
+      g.fillStyle = '#3a2a1c'; for (var y = 35; y < 50; y += 4) g.fillRect(13, y, 44, 1);
+      /* upper storey, slightly jettied */
+      g.fillStyle = '#e2d2aa'; g.fillRect(8, 22, 54, 12);
+      g.fillStyle = '#3a2a1c'; g.fillRect(8, 22, 54, 1); g.fillRect(8, 33, 54, 1);
+      for (var bx = 8; bx < 62; bx += 9) g.fillRect(bx, 22, 1, 12);
+      g.fillRect(8, 26, 54, 1);
+      /* red tile roof, steep pitch with a ridge and a dormer */
+      for (y = 0; y < 22; y++) {
+        var t = y / 22, hw = Math.round(16 + t * 20);
+        g.fillStyle = '#8e3324'; g.fillRect(35 - hw, y + 2, hw * 2, 1);
+        g.fillStyle = '#b9502f'; g.fillRect(35 - hw, y + 2, 5, 1);
+        if ((y & 1) === 0) { g.fillStyle = '#6a2418'; g.fillRect(35 - hw + 1, y + 2, hw * 2 - 2, 1); }
+      }
+      g.fillStyle = '#5a2014'; g.fillRect(22, 2, 26, 2);
+      g.fillStyle = '#c8623c'; g.fillRect(24, 2, 22, 1);
+      g.fillStyle = '#e2d2aa'; g.fillRect(44, 8, 6, 6); g.fillStyle = '#8e3324'; g.fillRect(43, 6, 8, 2);
+      g.fillStyle = '#f2c14e'; g.fillRect(45, 9, 4, 3);
+      /* chimney */
+      g.fillStyle = '#7a7264'; g.fillRect(14, 4, 6, 12); g.fillStyle = '#9d9583'; g.fillRect(14, 4, 2, 12);
+      g.fillStyle = '#4a4438'; g.fillRect(13, 3, 8, 2);
+      /* ground floor windows and door */
+      g.fillStyle = '#2a1a10'; g.fillRect(17, 37, 9, 7); g.fillRect(44, 37, 9, 7);
+      g.fillStyle = '#f2c14e'; g.fillRect(18, 38, 7, 5); g.fillRect(45, 38, 7, 5);
+      g.fillStyle = '#3a2a1c'; g.fillRect(18, 40, 7, 1); g.fillRect(45, 40, 7, 1);
+      g.fillStyle = '#1a120c'; g.fillRect(31, 38, 9, 12);
+      g.fillStyle = '#f2c14e'; g.fillRect(38, 44, 1, 1);
+      g.fillStyle = '#6e4c2a'; g.fillRect(29, 36, 13, 2);
+      /* porch posts and hanging sign */
+      g.fillStyle = '#5a4630'; g.fillRect(27, 50, 2, 8); g.fillRect(43, 50, 2, 8);
+      g.fillStyle = '#8a6238'; g.fillRect(55, 24, 8, 1); g.fillStyle = '#6e4c2a'; g.fillRect(62, 25, 1, 5);
+      g.fillStyle = '#b8472c'; g.fillRect(56, 26, 6, 4); g.fillStyle = '#e8e2cf'; g.fillRect(57, 27, 4, 2);
+      g.fillStyle = '#3a2a1c'; g.fillRect(58, 30, 2, 2);
+    });
+    sancShack('sanc_skull', 23, 22, '#8c3b2a', '#c2623c', '#8a6238', '#c08a50', '#e8e2cf');
+    sancShack('sanc_forge', 27, 23, '#7d3324', '#b0533a', '#7a5632', '#a97c48', '#f2c14e');
+    sancShack('sanc_guild', 23, 22, '#8c3b2a', '#c2623c', '#8a6238', '#c08a50', '#f2c14e');
+    sancShack('sanc_cloth', 22, 21, '#2f6b45', '#4f9463', '#8a6238', '#c08a50', '#e8e2cf');
+    sancShack('sanc_outfit', 22, 21, '#a8763a', '#d2a35e', '#8a6238', '#c08a50', '#e8e2cf');
+    /* shipwright: shack on the piling platform with a slipway and a hull under repair */
+    sancArt('sanc_yard', 33, 30, 17, 29, function (g) {
+      g.fillStyle = '#6e4c2a'; g.fillRect(2, 20, 29, 2);
+      g.fillStyle = '#8a6238'; for (var x = 3; x < 30; x += 3) g.fillRect(x, 21, 2, 1);
+      g.fillStyle = '#8a6238'; g.fillRect(4, 12, 17, 9);
+      g.fillStyle = '#3a2a1c'; for (var y = 14; y < 20; y += 3) g.fillRect(5, y, 15, 1);
+      g.fillStyle = '#1a120c'; g.fillRect(15, 16, 5, 5);
+      sancRoof(g, 24, 30, 6, 12, 4, '#8c3b2a', '#c2623c', '#5a2418');
+      g.fillStyle = '#5a4630'; g.fillRect(22, 14, 2, 8); g.fillRect(29, 12, 2, 10);
+      g.fillStyle = '#c9b088'; g.fillRect(23, 17, 8, 1);
+      g.fillStyle = '#7a5632'; g.fillRect(23, 18, 8, 3);
+      g.fillStyle = '#3a2a1c'; g.fillRect(24, 20, 6, 1);
+      g.fillStyle = '#d8c8a0'; g.fillRect(25, 15, 4, 1);
+    });
+    /* big cream canvas canopy: the Gold Hoarder tent in the south clearing */
+    sancArt('sanc_canopy', 38, 31, 19, 30, function (g) {
+      g.fillStyle = '#5a4630'; g.fillRect(4, 12, 1, 18); g.fillRect(33, 12, 1, 18);
+      g.fillStyle = '#c9b088'; g.fillRect(5, 4, 28, 2);
+      for (var y = 6; y < 22; y++) {
+        var edge = y < 14 ? 3 + (y - 6) : 11;
+        g.fillStyle = ((y >> 1) & 1) ? '#f2e6c4' : '#e2d2a8'; g.fillRect(19 - edge, y, edge * 2, 1);
+      }
+      g.fillStyle = '#a8926c'; for (var x = 6; x < 32; x += 5) g.fillRect(x, 8, 1, 12);
+      g.fillStyle = '#7a2f1e'; g.fillRect(5, 21, 28, 2);
+      g.fillStyle = '#c9b088'; g.fillRect(8, 23, 9, 6); g.fillStyle = '#8a6238'; g.fillRect(9, 24, 7, 5);
+      g.fillStyle = '#6e4c2a'; g.fillRect(18, 24, 8, 5); g.fillStyle = '#c9a24a'; g.fillRect(19, 24, 6, 1);
+      g.fillStyle = '#3a2a1c'; g.fillRect(19, 25, 6, 4);
+      g.fillStyle = '#e8dcc0'; g.fillRect(27, 24, 6, 4); g.fillStyle = '#b8a888'; g.fillRect(27, 27, 6, 1);
+    });
+    /* Trade Syndicate cargo stall: wide striped awning, counter, sacks and crates on the T-pier */
+    sancArt('sanc_cargo', 38, 34, 19, 33, function (g) {
+      g.fillStyle = '#6e4c2a'; g.fillRect(1, 12, 2, 21); g.fillRect(35, 12, 2, 21);
+      g.fillStyle = '#4a3320'; g.fillRect(1, 32, 36, 2);
+      g.fillStyle = '#b8472c'; g.fillRect(2, 3, 34, 4);
+      g.fillStyle = '#f0dfb4'; for (var x = 4; x < 36; x += 6) g.fillRect(x, 7, 3, 3);
+      g.fillStyle = '#7a2f1e'; g.fillRect(2, 10, 34, 2);
+      g.fillStyle = '#8a6238'; g.fillRect(3, 19, 32, 3);
+      g.fillStyle = '#c08a50'; g.fillRect(3, 19, 32, 1);
+      g.fillStyle = '#5a4630'; g.fillRect(5, 23, 9, 9); g.fillRect(25, 22, 9, 10);
+      g.fillStyle = '#3a2a1c'; g.fillRect(6, 24, 7, 8); g.fillRect(26, 23, 7, 9);
+      g.fillStyle = '#b8a06a'; g.fillRect(15, 25, 7, 7);
+      g.fillStyle = '#d8c8a0'; g.fillRect(16, 24, 5, 2);
+      g.fillStyle = '#c9a24a'; g.fillRect(26, 27, 7, 2);
+      g.fillStyle = '#3a2a1c'; g.fillRect(5, 30, 9, 1); g.fillRect(25, 30, 9, 1);
+      g.fillStyle = '#e8dcc0'; g.fillRect(15, 12, 6, 4); g.fillStyle = '#8a3a24'; g.fillRect(16, 13, 4, 2);
+    });
+    /* two canvas tents for the north islet: rust and pale tan, A-frame with guy ropes */
+    function sancTent(name, c1, c2, c3) {
+      sancArt(name, 28, 22, 14, 21, function (g) {
+        for (var y = 5; y < 21; y++) {
+          var hw = Math.round(3 + (y - 5) * 0.72);
+          g.fillStyle = c1; g.fillRect(14 - hw, y, hw * 2, 1);
+          g.fillStyle = c2; g.fillRect(14, y, hw, 1);
+          if ((y & 1) === 0) { g.fillStyle = c3; g.fillRect(14 - hw, y, 1, 1); }
+        }
+        g.fillStyle = c3; g.fillRect(13, 4, 2, 2);
+        g.fillStyle = '#241812'; g.fillRect(12, 13, 4, 8);
+        g.fillStyle = '#f2c14e'; g.fillRect(13, 15, 1, 2);
+        g.fillStyle = '#5a4630'; g.fillRect(2, 19, 24, 1);
+        g.fillStyle = '#8a6238'; g.fillRect(4, 8, 1, 9); g.fillRect(23, 9, 1, 8);
+      });
+    }
+    sancTent('sanc_tent_a', '#a8452c', '#c8623c', '#e2a36e');
+    sancTent('sanc_tent_b', '#d8c49a', '#efe1bc', '#f7efd8');
+    /* the north islet fire-pit ring: twelve stones round a coal bed */
+    sancArt('sanc_firepit', 15, 11, 7, 10, function (g) {
+      var ring = [[2, 4], [4, 2], [7, 1], [10, 2], [12, 4], [12, 7], [10, 9], [7, 10], [4, 9], [2, 7]];
+      ring.forEach(function (p, i) {
+        g.fillStyle = i % 2 ? '#b8ae94' : '#8e866f'; g.fillRect(p[0], p[1], 2, 2);
+        g.fillStyle = '#e0d8c0'; g.fillRect(p[0], p[1], 1, 1);
+      });
+      g.fillStyle = '#3a2a1c'; g.fillRect(5, 4, 5, 4);
+      g.fillStyle = '#8a3a24'; g.fillRect(6, 5, 3, 2);
+      g.fillStyle = '#f2c14e'; g.fillRect(7, 5, 1, 1);
+      g.fillStyle = '#c9bfa4'; g.fillRect(3, 5, 1, 1); g.fillRect(11, 6, 1, 1);
+    });
+    /* flag post on the T-head */
+    sancArt('sanc_flag', 6, 15, 3, 14, function (g) {
+      g.fillStyle = '#4a3a24'; g.fillRect(2, 0, 1, 15);
+      g.fillStyle = '#f2ecd8'; g.fillRect(3, 1, 3, 2); g.fillRect(3, 3, 2, 2);
+      g.fillStyle = '#2a1a10'; g.fillRect(5, 1, 1, 1);
+    });
+  }
+
+  /* Sanctuary is laid out from the trace above: one transform, one silhouette set for terrain and art. */
+  function layoutSanctuaryV2(is) {
+    var TR = SANCTUARY, K = TR.K, O = { x: is.parts[0].x, y: is.parts[0].y };
+    function tx(ix, iy) { return { x: Math.round(O.x + (ix - TR.C[0]) * K), y: Math.round(O.y + (iy - TR.C[1]) * K) }; }
+    function wp(pts) { return pts.map(function (p) { var q = tx(p[0], p[1]); return [q.x, q.y]; }); }
+    function polyPart(pts, reef) {
+      var w = wp(pts), x0 = 1e12, x1 = -1e12, y0 = 1e12, y1 = -1e12;
+      w.forEach(function (p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); });
+      var cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      return { op: 'add', x: cx, y: cy, rx: (x1 - x0) / 2, ry: (y1 - y0) / 2, rot: 0, wob: 0, seed: 1, reef: reef || 90,
+        poly: w.map(function (p) { return [p[0] - cx, p[1] - cy]; }), bx0: x0 - cx, bx1: x1 - cx, by0: y0 - cy, by1: y1 - cy };
+    }
+    sancBakeRocks(); sancBakeBuildings();
+    is.sanctuary = true;
+    is.traceO = { x: O.x, y: O.y }; is.traceK = K;
+    is.parts = [polyPart(TR.main, 110), polyPart(TR.north, 80), polyPart(TR.se, 70), polyPart(TR.stack, 46)];
+    is.stackPoly = wp(TR.stack);
+    is.lagoons = [wp([[866, 706], [918, 664], [978, 640], [1046, 636], [1108, 660], [1146, 706], [1128, 772], [1078, 806], [1018, 812], [956, 792], [900, 760]])].map(function (w) {
+      var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      w.forEach(function (p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); });
+      return { x0: x0, x1: x1, y0: y0, y1: y1, pts: w };
+    });
+    is.grassPolys = TR.grass.map(wp);
+    is.cliffPolys = TR.rocks.map(function (rk) {
+      var w = wp(rk.poly), x0 = 1e12, x1 = -1e12, y0 = 1e12, y1 = -1e12;
+      w.forEach(function (p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); });
+      return { x0: x0, y0: y0, x1: x1, y1: y1, pts: w };
+    });
+    is.highlands = []; is.harbour = null;
+    is.docks = []; is.dockPaths = []; is.paths = []; is.carve = []; is.plaza = []; is.bridges = []; is.caves = [];
+    is.landmarks = []; is.sandbars = []; is.lava = []; is.ponds = [];
+    is.scatter = {}; is.pathW = 14;
+    TR.decks.forEach(function (d) {
+      var a = tx(d[0], d[1]), b = tx(d[2], d[3]);
+      is.docks.push({ x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y });
+    });
+    TR.walks.forEach(function (w) {
+      var wd = Math.round(w[w.length - 1] * K);
+      for (var i = 1; i < w.length - 1; i++) {
+        var a = tx(w[i - 1][0], w[i - 1][1]), b = tx(w[i][0], w[i][1]);
+        is.dockPaths.push([a.x, a.y, b.x, b.y, wd]);
+      }
+    });
+    TR.trails.forEach(function (t) { is.paths.push(wp(t)); });
+    /* buildings: hand placed on the traced sand, every one with 48px of open ground at its door */
+    TR.buildings.forEach(function (b) {
+      var q = tx(b.x, b.y), lm = { type: b.type, x: q.x, y: q.y, scale: 1, name: b.name };
+      if (b.art) lm.art = b.art;
+      if (b.talk) lm.talk = b.talk;
+      if (b.shop) lm.shop = true;
+      if (b.sell) lm.sell = true;
+      if (b.town) lm.town = b.town;
+      is.landmarks.push(lm);
+      if (b.art && b.block) markSolidWall(q.x, q.y, b.block[0], b.block[1]);
+    });
+    /* the flag post on the T-head and the rowboat in the lagoon */
+    var fl = tx(1428, 356); addProp('post', fl.x, fl.y, { art: 'sanc_flag', scale: 2, solidR: 0 });
+    var rb = tx(846, 690); addProp('rowboat', rb.x, rb.y, { scale: 1 });
+    /* traced rocks: the sprite and the cliff terrain share these polygons */
+    var SS = TR.SP * K;
+    TR.rocks.forEach(function (rk) {
+      var q = tx(rk.sort[0], rk.sort[1]);
+      addProp(rk.id === 'sanc_stack_a' ? 'boulder' : rk.id, q.x, q.y, { art: rk.id, scale: SS, solidR: 7, region: 'shore' });
+    });
+    /* palms, ferns, tents and campaign props from the reference */
+    /* 48px of open ground round every building: no palm, fern, boulder or crate stands in that ring */
+    function clutterOK(p, rad) {
+      for (var i = 0; i < TR.buildings.length; i++) {
+        var b = TR.buildings[i];
+        if (Math.hypot(p[0] - b.x, p[1] - b.y) < (b.type === 'tavern' ? 168 : (rad || 108))) return false;
+      }
+      return true;
+    }
+    TR.palms.forEach(function (p) { if (!clutterOK(p)) return; var q = tx(p[0], p[1]); addProp('palm', q.x, q.y, { scale: 1.6, region: 'shore' }); });
+    TR.ferns.forEach(function (p) { if (!clutterOK(p, 74)) return; var q = tx(p[0], p[1]); addProp('fern', q.x, q.y, { scale: 1.4, region: 'shore' }); });
+    TR.boulders.forEach(function (p) { if (!clutterOK(p, 96)) return; var q = tx(p[0], p[1]); addProp('boulder', q.x, q.y, { scale: 1.5, region: 'shore' }); });
+    TR.barrels.forEach(function (p) { var q = tx(p[0], p[1]); addProp('barrel', q.x, q.y, { region: 'shore' }); });
+    TR.crates.forEach(function (p) { var q = tx(p[0], p[1]); addProp('crate', q.x, q.y, { region: 'shore' }); });
+    TR.campfires.forEach(function (p) { var q = tx(p[0], p[1]); addProp('campfire', q.x, q.y, { region: 'shore' }); });
+    TR.tents.forEach(function (p) { var q = tx(p[0], p[1]); addProp('tent', q.x, q.y, { art: p[2], scale: 2, solidR: 0, region: 'shore' }); });
+    var fp = tx(TR.firepit[0], TR.firepit[1]); addProp('campfire', fp.x, fp.y, { art: 'sanc_firepit', scale: 2, solidR: 0, region: 'shore' });
+    TR.trestle.forEach(function (p) { var q = tx(p[0], p[1]); addProp('timber', q.x, q.y, { scale: 1 }); });
+    /* the inner lagoon and the outpost cove keep clear turquoise water */
+    is.sandbars.push({ x: tx(748, 760).x, y: tx(748, 760).y, r: 26 }, { x: tx(1006, 700).x, y: tx(1006, 700).y, r: 30 });
+    /* story furniture: three digs, two bottles, the pier head start */
+    [[700, 600], [320, 650], [1072, 430]].forEach(function (p) { var q = tx(p[0], p[1]); is.treasure.push([q.x, q.y]); });
+    [[560, 688], [1116, 420]].forEach(function (p) { var q = tx(p[0], p[1]); is.bottles.push([q.x, q.y]); });
+    var st = tx(TR.start[0], TR.start[1]);
+    is.startPoint = { x: st.x, y: st.y }; is.sx = st.x; is.sy = st.y;
+    is.harbour = { x: st.x, y: st.y, dir: Math.PI / 2 };
+    var mo = tx(TR.moor[0], TR.moor[1]); is.moor = { x: mo.x, y: mo.y };
+  }
+
   function layoutSeaDogV2(is) {
     var TR = K11TRACE, O = { x: is.parts[0].x, y: is.parts[0].y }, KK = TR.K;
     function tx(ox, oy) { return { x: Math.round(O.x + (ox - TR.C[0]) * KK), y: Math.round(O.y + (oy - TR.C[1]) * KK) }; }
@@ -3144,13 +3629,14 @@
       scaleIsland(is, target / islandWidth(is));
       is.pathW = is.kind === 'outpost' ? 40 : is.tier === 3 ? 32 : 24;
       is.carveW = is.kind === 'outpost' ? 40 : 24;
+      if (is.id === 'sanctuary') layoutSanctuaryV2(is);
       if (is.id === 'seadog') {
         layoutSeaDogV2(is);
         var kx0 = 1e12, kx1 = -1e12, ky0 = 1e12, ky1 = -1e12;
         is.parts.forEach(function (q) { kx0 = Math.min(kx0, q.x - q.rx); kx1 = Math.max(kx1, q.x + q.rx); ky0 = Math.min(ky0, q.y - q.ry); ky1 = Math.max(ky1, q.y + q.ry); });
         K11BOX = { x0: kx0 - 1400, x1: kx1 + 1400, y0: ky0 - 1400, y1: ky1 + 1400 };
       }
-      if (is.id !== 'merrick' && is.id !== 'seadog') addGreatTrail(is, list);
+      if (is.id !== 'merrick' && is.id !== 'seadog' && is.id !== 'sanctuary') addGreatTrail(is, list);
       computeBounds(is);
       if (!is.region) is.region = 'ancient';
       islands.push(is);
@@ -3177,8 +3663,8 @@
     /* Golden Sands is authored directly; the generic spoke town is never used there */
     islands.forEach(function (is) { if (is.id === 'merrick') { layoutGoldenSandsV2(is); clearGoldenClutter(is); } });
     /* towns first: their plazas and carved lanes become part of the streamed terrain */
-    islands.forEach(function (is) { if (is.kind === 'outpost' && is.id !== 'merrick') layoutTown(is); });
-    islands.forEach(function (is) { if (is.kind === 'outpost' && is.id !== 'merrick') clearTownClutter(is); });
+    islands.forEach(function (is) { if (is.kind === 'outpost' && is.id !== 'merrick' && is.id !== 'sanctuary') layoutTown(is); });
+    islands.forEach(function (is) { if (is.kind === 'outpost' && is.id !== 'merrick' && is.id !== 'sanctuary') clearTownClutter(is); });
     islands.forEach(computeBounds);
     placeLandmarks();
     placeBottles();

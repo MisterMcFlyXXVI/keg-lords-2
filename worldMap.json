@@ -58,5 +58,51 @@
       "SW L-dock",
       "east L-pier"
     ]
+  },
+  "F-7": {
+    "id": "sanctuary",
+    "name": "Sanctuary Outpost (F-7)",
+    "region": "shore",
+    "source": "traced 1:1 from the Gemini GBA reference painting (watermarked_img_14654083041177094718.jpg) into window.SANCTUARYTRACE in js/world.js; 1536x1024 picture pixels, one transform world = origin + (picture - [768,512]) * 0.8, all art drawn at integer 2x",
+    "terrain": "sand, grass and timber decks are walkable; every traced limestone polygon is sheer unwalkable cliff, shared pixel for pixel by the terrain footprint and the boulder sprite silhouette; the northeast sea stack is bare limestone with no pier and no building",
+    "islands": {
+      "main": "wide western headland under a multi-tiered limestone boulder mountain ringed by timber cliff stairs and L-shaped wrap-around decks; the tavern sits in the deck recess on the eastern rock face; the sand narrows at the central neck and rises northeast into the second rocky headland",
+      "north": "oval palm islet with a stone fire-pit ring, two canvas tents and a short pier east; joined to the main island by one long straight timber footbridge over the channel",
+      "southeast": "rounded rocky islet at the south-east mouth of the turquoise inner lagoon, crowned by a boulder cluster and a small palm grove, with short piers west and north",
+      "northeast": "bare jagged sea-stack cluster northeast of the main island, plus scattered sea rocks and sandbars"
+    },
+    "piers": {
+      "south": "long main pier south from the central beach; shipwright shack on the left piling platform, moored sloop on the right",
+      "east": "long pier east from the northeast headland to a T-head dock with flag post and the covered Trade Syndicate cargo stall on its south side",
+      "west": "short pier west off the southwest beach",
+      "lagoon": "diagonal pier south-east into the inner turquoise lagoon, rowboat moored beside it",
+      "islet": "short piers west and north off the southeast islet"
+    },
+    "buildings": {
+      "west": [
+        "tavern (The Sunken Sot)"
+      ],
+      "south_pier": [
+        "shipwright"
+      ],
+      "clearing": [
+        "Treasure Guild",
+        "Gold Hoarder tent",
+        "Equipment Outfitter"
+      ],
+      "northeast": [
+        "Skull Order",
+        "Weaponsmith",
+        "General Clothing"
+      ],
+      "east_t_pier": [
+        "Trade Syndicate cargo stall"
+      ]
+    },
+    "landmarks": {
+      "fire_pit": "stone ring on the north islet",
+      "flag_post": "on the east T-head",
+      "sloop": "moored on the right side of the main south pier"
+    }
   }
 }

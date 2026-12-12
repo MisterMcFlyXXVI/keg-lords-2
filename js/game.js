@@ -2107,8 +2107,9 @@
       for (var i = 0; i < arr.length; i++) {
         var p = arr[i];
         if (p.hidden) continue;
-        var pa = Art.PROP[p.art]; if (pa && pa.w * (p.scale || 1) < 260 && pa.h * (p.scale || 1) < 260) pa = null;      /* big sprites cull on their full drawn box, not their foot */
-        if (pa) { if (p.x + (pa.w - pa.ax) * p.scale < x0 || p.x - pa.ax * p.scale > x1 || p.y + (pa.h - pa.ay) * p.scale < y0 || p.y - pa.ay * p.scale > y1) continue; }
+        var pa = Art.PROP[p.art];
+        /* every sprite, large or small, culls on its full drawn box: a traced cliff half off-screen still draws */
+        if (pa) { if (p.x + (pa.w - pa.ax) * p.scale < x0 - 16 || p.x - pa.ax * p.scale > x1 + 16 || p.y + (pa.h - pa.ay) * p.scale < y0 - 16 || p.y - pa.ay * p.scale > y1 + 16) continue; }
         else if (p.x < x0 - 80 || p.x > x1 + 80 || p.y < y0 - 130 || p.y > y1 + 60) continue;
         list.push(p);
       }
