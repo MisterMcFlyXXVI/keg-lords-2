@@ -198,6 +198,12 @@
     Art.text(ctx, '[A] REST HERE', 360, 280, { color: 'white', align: 'center', shadow: 'dark' });
     hot.push({ x: 280, y: 272, w: 160, h: 24, act: 'rest' });
     Art.text(ctx, '[B] CLOSE', 20, 309, { color: 'teal', shadow: 'dark' });
+    if (window.Crew && Crew.isFounder && Crew.isFounder()) {
+      ctx.fillStyle = '#14100c'; ctx.fillRect(339, 301, 122, 16); ctx.fillStyle = '#5a0d10'; ctx.fillRect(340, 302, 120, 14); ctx.fillStyle = '#8f1d10'; ctx.fillRect(340, 302, 120, 1);
+      Art.text(ctx, '[RESET CREW]', 400, 306, { color: 'white', align: 'center', shadow: 'dark' });
+      hot.push({ x: 340, y: 302, w: 120, h: 14, act: 'resetcrew', index: 1 });
+    }
+    resetModal(ctx, hot);
     Art.panel(ctx, 330, 300, 138, 18, 'parch');
     Art.text(ctx, 'ACCOUNT & CREW', 399, 305, { color: 'dark', align: 'center', shadow: null });
     hot.push({ x: 330, y: 300, w: 138, h: 18, act: 'account' });
@@ -532,7 +538,47 @@
     return true;
   }
 
+
+  /* ---- creator-only triple-lock crew reset ---- */
+  var RESET = { step: 0, at: 0, msg: '' };
+  var RSTEPS = [null,
+    { txt: '[ARE YOU SURE?]', x: 70, y: 214, w: 170, line: 'THIS WIPES THE CREW HOARD, K-11 UPGRADES AND THE STORY.' },
+    { txt: '[REALLY SURE? - PERMANENTLY WIPE]', x: 220, y: 180, w: 240, line: 'THERE IS NO UNDO. EVERY CREWMATE LOSES THIS PROGRESS.' }];
+  function resetModal(ctx, hot) {
+    if (!RESET.step) return;
+    if (Date.now() - RESET.at > 9000) { RESET.step = 0; return; }
+    var st = RSTEPS[RESET.step];
+    hot.length = 0;                                             /* nothing underneath can be tapped while it is open */
+    ctx.fillStyle = 'rgba(30,0,0,.72)'; ctx.fillRect(0, 0, 480, 320);
+    var blink = Math.floor(Date.now() / 260) % 2;
+    ctx.fillStyle = '#14100c'; ctx.fillRect(36, 70, 408, 190);
+    ctx.fillStyle = blink ? '#d62828' : '#8f1d10'; ctx.fillRect(38, 72, 404, 186);
+    ctx.fillStyle = '#2a0608'; ctx.fillRect(42, 76, 396, 178);
+    for (var i = 0; i < 396; i += 12) { ctx.fillStyle = '#f9c74f'; ctx.fillRect(42 + i, 76, 6, 3); ctx.fillStyle = '#14100c'; ctx.fillRect(48 + i, 76, 6, 3); }
+    Art.text(ctx, 'DANGER: RESET CREW PROGRESS', 240, 90, { color: 'red', align: 'center', shadow: 'dark' });
+    Art.text(ctx, 'STEP ' + RESET.step + ' OF 2', 240, 104, { color: 'gold', align: 'center', shadow: 'dark' });
+    Art.text(ctx, st.line, 240, 124, { color: 'white', align: 'center', shadow: 'dark' });
+    if (RESET.msg) Art.text(ctx, RESET.msg, 240, 140, { color: 'gold', align: 'center', shadow: 'dark' });
+    ctx.fillStyle = '#14100c'; ctx.fillRect(st.x - 1, st.y - 1, st.w + 2, 22); ctx.fillStyle = '#b3141c'; ctx.fillRect(st.x, st.y, st.w, 20); ctx.fillStyle = '#e8453c'; ctx.fillRect(st.x, st.y, st.w, 1);
+    Art.text(ctx, st.txt, st.x + st.w / 2, st.y + 6, { color: 'white', align: 'center', shadow: 'dark' });
+    hot.push({ x: st.x, y: st.y, w: st.w, h: 20, act: 'resetcrew', index: RESET.step + 1 });
+    ctx.fillStyle = '#14100c'; ctx.fillRect(39, 229, 112, 22); ctx.fillStyle = '#1d3b34'; ctx.fillRect(40, 230, 110, 20);
+    Art.text(ctx, '[B] KEEP MY CREW', 95, 236, { color: 'green', align: 'center', shadow: 'dark' });
+    hot.push({ x: 40, y: 230, w: 110, h: 20, act: 'resetcrew', index: 0 });
+  }
+  function resetAct(n) {
+    if (!window.Crew || !Crew.isFounder || !Crew.isFounder()) { RESET.step = 0; return; }
+    if (n === 0) { RESET.step = 0; RESET.msg = ''; return; }
+    if (n === 1) { RESET.step = 1; RESET.at = Date.now(); RESET.msg = ''; return; }
+    if (n === 2 && RESET.step === 1) { RESET.step = 2; RESET.at = Date.now(); return; }
+    if (n === 3 && RESET.step === 2) {
+      RESET.step = 0;
+      Crew.resetCrew(function (r) { if (window.Game && Game.toast) Game.toast(r.ok ? 'CREW PROGRESS RESET' : r.msg, r.ok ? 'gold' : 'red'); });
+    }
+  }
+
   window.Screens = {
+    resetAct: resetAct, resetOpen: function () { return RESET.step > 0; },
     drawShop: drawShop, drawTavern: drawTavern, drawTally: drawTally,
     drawVoyage: drawVoyage, drawCrew: drawCrew, drawDeck: drawDeck,
     deckBarrel: deckBarrel, bar: bar, CATS: CATS

@@ -370,6 +370,7 @@
     S.hoardBase = w.hoard | 0;
     S.hoardTier = w.hoard_tier || 1;
     S.kit = w.kit || {};
+    S.founderId = w.founder_id || S.founderId || '';
     S.worldName = w.name; S.inviteCode = w.invite_code; S.crewName = String(w.name || '').toUpperCase();
     refreshHoard();
   }
@@ -1127,7 +1128,29 @@
     if (S.worldId) poll();
   }
 
+  /* ---- creator-only crew reset: wipes the shared Hoard, K-11 tiers/kit and the story arc ---- */
+  function isFounder() {
+    if (inWorld()) return !!(S.me && S.me.id && S.founderId && S.founderId === S.me.id);
+    return true;                                  /* an offline crew is your own: you are its founder */
+  }
+  function wipeLocalCrew() {
+    S.hoardBase = 0; S.hoard = 0; S.hoardTier = 1; S.kit = {};
+    try { var E = window.Extras && Extras.S(); if (E) { delete E.story; if (E.town) { delete E.town.grotto; } Extras.save(); } } catch (e) { }
+    try { var o = JSON.parse(localStorage.getItem('kl_arc_v1') || '{}'); ['xmap'].forEach(function (k) { delete o[k]; }); localStorage.setItem('kl_arc_v1', JSON.stringify(o)); } catch (e) { }
+    refreshHoard(); logLine('THE CREW STARTS AGAIN FROM NOTHING.'); save(); emit();
+  }
+  function resetCrew(cb) {
+    if (!isFounder()) { if (cb) cb({ ok: false, msg: 'ONLY THE CREW CREATOR CAN DO THIS' }); return; }
+    if (!inWorld()) { wipeLocalCrew(); if (cb) cb({ ok: true }); return; }
+    Cloud.rpc('kl_reset_world', { p_world: S.worldId }).then(function (r) {
+      if (r && r.world) setWorld(r.world);
+      S.outbox = (S.outbox || []).filter(function (o) { return o.op !== 'hoard_add' && o.op !== 'spend'; });
+      wipeLocalCrew(); if (cb) cb({ ok: true });
+    }).catch(function () { if (cb) cb({ ok: false, msg: 'COULD NOT RESET: CHECK YOUR CONNECTION' }); });
+  }
+
   window.Crew = {
+    isFounder: isFounder, resetCrew: resetCrew,
     init: init, S: S, TIERS: TIERS, KIT: KIT,     BOSSES: BOSSES, CAPTAINS: CAPTAINS, FACTION: FACTION, MAX_CREW: MAX_CREW,
     online: function () { return inWorld(); },
     inWorld: inWorld,

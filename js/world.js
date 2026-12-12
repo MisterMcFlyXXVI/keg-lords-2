@@ -808,6 +808,40 @@
       }
     }
 
+    /* --- signature silhouettes: hand-shaped landmarks for the four story islands --- */
+    if (id === 'sanctuary' || id === 'galleon' || id === 'merrick') {
+      is.parts = []; is.hd = 1; hux = 0; huy = 1; qux = -1; quy = 0; ha = Math.PI / 2;
+      is.harbour = { x: cx, y: cy + RY * 0.92, dir: ha };
+      if (id === 'sanctuary') {                                  /* crescent sandbar round a turquoise lagoon, sea-arch on the north ridge */
+        is.parts.push(E(cx, cy - RY * 0.1, RX * 0.8, RY * 0.62, 0, 0.06, seed));
+        is.parts.push(E(cx - RX * 0.7, cy + RY * 0.42, RX * 0.3, RY * 0.5, -0.3, 0.07, seed + 3));
+        is.parts.push(E(cx + RX * 0.7, cy + RY * 0.42, RX * 0.3, RY * 0.5, 0.3, 0.07, seed + 5));
+        is.parts.push(E(cx, cy - RY * 0.72, RX * 0.62, RY * 0.2, 0, 0.06, seed + 7));
+        is.parts.push(S(cx, cy + RY * 0.52, RX * 0.4, RY * 0.26, 0, 0.05, seed + 9));       /* the lagoon */
+        is.parts.push(S(cx, cy - RY * 0.74, RX * 0.1, RY * 0.09, 0, 0.04, seed + 11));      /* arch window */
+        is.highlands.push({ x: cx, y: cy - RY * 0.72, rx: RX * 0.5, ry: RY * 0.16, type: 'rock' });
+        is.bridges.push({ x: cx - RX * 0.74, y: cy + RY * 0.3, w: RX * 0.4, h: 12 }, { x: cx + RX * 0.34, y: cy + RY * 0.3, w: RX * 0.4, h: 12 });
+      } else if (id === 'galleon') {                             /* a wrecked galleon hull riding the central sea stack */
+        is.parts.push(E(cx, cy + RY * 0.1, RX * 0.55, RY * 0.5, 0, 0.1, seed));
+        is.parts.push(E(cx - RX * 0.1, cy - RY * 0.18, RX * 0.98, RY * 0.3, 0.2, 0.05, seed + 3));   /* hull */
+        is.parts.push(E(cx + RX * 0.96, cy - RY * 0.4, RX * 0.22, RY * 0.12, 0.55, 0.06, seed + 5)); /* bow */
+        is.parts.push(E(cx - RX * 0.98, cy - RY * 0.02, RX * 0.2, RY * 0.16, 0.2, 0.06, seed + 7));  /* stern castle */
+        is.highlands.push({ x: cx, y: cy - RY * 0.12, rx: RX * 0.6, ry: RY * 0.26, type: 'rock' });
+        is.bridges.push({ x: cx - RX * 0.5, y: cy + RY * 0.4, w: 14, h: RY * 0.5 }, { x: cx + RX * 0.36, y: cy + RY * 0.4, w: 14, h: RY * 0.5 });
+      } else {                                                   /* Golden Sands: crescent harbour, twin palm islets, boardwalk loop */
+        is.parts.push(E(cx, cy - RY * 0.1, RX, RY * 0.78, 0, 0.05, seed));
+        is.parts.push(S(cx, cy + RY * 0.86, RX * 0.55, RY * 0.4, 0, 0.06, seed + 9));
+        is.parts.push(E(cx - RX * 0.96, cy + RY * 0.7, RX * 0.2, RY * 0.17, 0.3, 0.1, seed + 3));
+        is.parts.push(E(cx + RX * 0.96, cy + RY * 0.7, RX * 0.2, RY * 0.17, -0.3, 0.1, seed + 5));
+        var bw = RX * 0.8, bh = RY * 0.62;                       /* boardwalk loop, wide planks for touch */
+        is.bridges.push({ x: cx - bw / 2, y: cy - bh / 2 - 8, w: bw, h: 16 }, { x: cx - bw / 2, y: cy + bh / 2 - 8, w: bw, h: 16 },
+          { x: cx - bw / 2 - 8, y: cy - bh / 2, w: 16, h: bh }, { x: cx + bw / 2 - 8, y: cy - bh / 2, w: 16, h: bh });
+      }
+    }
+    if (id === 'seadog') {                                       /* face-on twin spires flanking the tavern */
+      is.highlands.push({ x: cx - RX * 0.4, y: cy - RY * 0.55, rx: RX * 0.14, ry: RY * 0.2, type: 'rock' }, { x: cx + RX * 0.4, y: cy - RY * 0.55, rx: RX * 0.14, ry: RY * 0.2, type: 'rock' });
+    }
+
     /* --- highland and volcanic ground --- */
     if (kind === 'fort') {
       is.highlands.push({ x: cx, y: cy + RY * 0.08, rx: RX * 0.5, ry: RY * 0.46, type: 'high' });

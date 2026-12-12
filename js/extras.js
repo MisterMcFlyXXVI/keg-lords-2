@@ -354,7 +354,7 @@
   function overWorld() { var m = mod(); return !!(m && m.overWorld); }
 
   /* ---- hub: LOG / BAG / DEX / GUILDS / PETS ---- */
-  var TABS = ['LOG', 'BAG', 'DEX', 'GUILDS', 'PETS', 'JOURNAL'];
+  var TABS = ['LOG', 'BAG', 'DEX', 'GUILDS', 'PETS', 'JOURNAL', 'STORY'];
   function openHub(tab) {
     M.tab = tab === undefined ? 0 : tab; M.scroll = 0;
     open('hub');
@@ -375,13 +375,13 @@
       ctx.fillStyle = 'rgba(6,10,16,.80)'; ctx.fillRect(0, 0, W, H);
       Art.panel(ctx, 10, 8, 460, 304, 'wood');
       for (var i = 0; i < TABS.length; i++) {
-        var on = i === M.tab, x = 18 + i * 72;
-        Art.panel(ctx, x, 14, 68, 16, on ? 'parch' : 'dark');
-        T(ctx, TABS[i] + (i === 0 && S.unseen ? ' (' + S.unseen + ')' : ''), x + 34, 19, on ? 'ink' : 'gold', 'center', on ? null : 'dark');
-        (function (ii) { hot.push({ x: x, y: 14, w: 68, h: 16, fn: function () { M.tab = ii; M.scroll = 0; sfx('ui'); if (ii === 0) S.unseen = 0; } }); })(i);
+        var on = i === M.tab, x = 18 + i * 64;
+        Art.panel(ctx, x, 14, 61, 16, on ? 'parch' : 'dark');
+        T(ctx, TABS[i] + (i === 0 && S.unseen ? ' (' + S.unseen + ')' : ''), x + 30, 19, on ? 'ink' : 'gold', 'center', on ? null : 'dark');
+        (function (ii) { hot.push({ x: x, y: 14, w: 61, h: 16, fn: function () { M.tab = ii; M.scroll = 0; sfx('ui'); if (ii === 0) S.unseen = 0; } }); })(i);
       }
       R(ctx, 18, 34, 444, 1, '#a9743f');
-      var fn = [HUB.log, HUB.bag, HUB.dex, HUB.guilds, HUB.pets, HUB.journal][M.tab];
+      var fn = [HUB.log, HUB.bag, HUB.dex, HUB.guilds, HUB.pets, HUB.journal, HUB.story][M.tab];
       fn(ctx, g, hot);
       btn(hot, ctx, 330, 290, 56, 16, 'CLOSE', function () { close(); });
     },
@@ -406,6 +406,7 @@
     },
     bag: function (ctx, g, hot) { var f = M.mods.fish; if (f) f.drawBag(ctx, g, hot, M); },
     dex: function (ctx, g, hot) { var f = M.mods.fish; if (f) f.drawDex(ctx, g, hot, M); },
+    story: function (ctx, g, hot) { if (window.Story) Story.drawLog(ctx, g, hot); },
     journal: function (ctx, g, hot) { var f = M.mods.explore; if (f) f.drawJournal(ctx, g, hot, M); },
     pets: function (ctx, g, hot) { var p = M.mods.pets; if (p) p.drawShop(ctx, g, hot, M); },
     guilds: function (ctx, g, hot) {

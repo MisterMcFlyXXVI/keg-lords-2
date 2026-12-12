@@ -390,6 +390,7 @@
       case 'tier': tavernTier(); break;
       case 'kit': tavernKit(h.id); break;
       case 'donate': donate(h.index); break;
+      case 'resetcrew': Screens.resetAct(h.index); break;
       case 'rest': tavernRest(); break;
       case 'sign': signVoyage(); break;
       case 'battle': openBattle(null); break;

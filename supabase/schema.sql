@@ -590,3 +590,25 @@ end $$;
 revoke execute on function public.kl_gen_code() from public, anon, authenticated;
 revoke execute on function public.kl_world_json(public.kl_worlds) from public, anon;
 grant execute on function public.kl_world_json(public.kl_worlds) to authenticated;
+
+-- ============================================================ RPC: founder-only crew reset
+create or replace function public.kl_reset_world(p_world uuid)
+returns jsonb
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+  uid uuid := auth.uid();
+  w public.kl_worlds;
+begin
+  if uid is null then raise exception 'NOT_A_MEMBER' using errcode = '42501'; end if;
+  select * into w from public.kl_worlds where id = p_world for update;
+  if w.id is null then raise exception 'NO_WORLD'; end if;
+  if w.founder_id <> uid then raise exception 'FOUNDER_ONLY' using errcode = '42501'; end if;
+  update public.kl_worlds set hoard = 0, hoard_tier = 1, kit = '{}'::jsonb, updated_at = now()
+   where id = p_world returning * into w;
+  return jsonb_build_object('ok', true, 'world', public.kl_world_json(w));
+end;
+$$;
+revoke all on function public.kl_reset_world(uuid) from public, anon;
+grant execute on function public.kl_reset_world(uuid) to authenticated;
