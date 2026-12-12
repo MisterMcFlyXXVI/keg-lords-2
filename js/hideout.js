@@ -289,117 +289,72 @@
   /* ================================================================ K-11 — GLORIOUS SEA DOG HALL
      A stacked, inverted galleon hull on X-braced stilts: crimson awnings, stained glass, a
      walkable door at the foot and a crew-hoard vault under the stern. */
+  function shell(g, cx, yTop, h, halfTop, halfBot, k, seed) {        /* one curved galleon hull: wide rail, tapering belly, plank courses */
+    for (var y = yTop; y < yTop + h; y++) {
+      var u = (y - yTop) / h, half = Math.round(halfBot + (halfTop - halfBot) * Math.pow(Math.cos(u * Math.PI / 2), 0.7));
+      for (var x = cx - half; x <= cx + half; x++) {
+        var v = (x - (cx - half)) / (half * 2 || 1), c = v < 0.12 ? k[3] : v < 0.4 ? k[2] : v < 0.78 ? k[1] : k[0];
+        var row = (y - yTop) % 6; if (row === 0) c = k[0]; else if (row === 1 && v < 0.78) c = k[3] === c ? c : k[2];
+        if (((x * 7 + y * 3 + seed) % 41) === 0) c = k[0];
+        if (u > 0.7 && ((x + y) & 1)) c = k[Math.max(0, k.indexOf(c) - 1)];
+        P(g, c, x, y);
+      }
+      P(g, k[0], cx - half, y); P(g, k[0], cx + half, y);
+    }
+    R(g, k[0], cx - halfTop - 2, yTop - 1, halfTop * 2 + 5, 3); R(g, k[3], cx - halfTop, yTop - 1, halfTop * 2 + 1, 1);   /* gunwale */
+  }
+  function moss(g, x, y, w) { for (var i = 0; i < w; i += 2) { R(g, GR[1], x + i, y - 1 - ((i * 3) % 3), 2, 2 + ((i * 5) % 2)); P(g, GR[3], x + i, y - 2 - ((i * 3) % 3)); } }
   function bakeSeaDogHall(g, W, H) {
     var cx = 105, base = 188;
-    /* contact shadow: two hard dithered tones, never a soft ellipse */
-    dith(g, '#1a1008', 18, base - 4, 174, 4, 0);
-    dith(g, '#2b1a0c', 28, base - 2, 154, 3, 1);
-    /* X-braced timber stilts */
-    [34, 66, 104, 142, 174].forEach(function (sx, si) {
-      R(g, WD[0], sx - 3, 126, 7, 62); R(g, WD[2], sx - 2, 126, 4, 62); R(g, WD[3], sx - 2, 126, 1, 60);
-      R(g, WD[0], sx - 5, base - 2, 11, 3);
-      if (si < 4) {
-        line(g, WD[1], sx + 2, 132, sx + 30, 180); line(g, WD[3], sx + 3, 132, sx + 31, 180);
-        line(g, WD[1], sx + 30, 132, sx + 2, 180); line(g, WD[3], sx + 31, 132, sx + 3, 180);
-        R(g, IR[1], sx + 14, 154, 4, 4);
-      }
+    dith(g, '#1a1008', 8, base - 4, 194, 4, 0); dith(g, '#2b1a0c', 18, base - 2, 174, 3, 1);        /* grounded contact shadow */
+    /* X-braced timber stilts under the belly, with a walk-in arch between the centre pair */
+    [14, 40, 170, 196].forEach(function (sx) {
+      R(g, WD[0], sx - 4, 118, 9, 70); R(g, WD[2], sx - 3, 118, 5, 70); R(g, WD[3], sx - 3, 118, 1, 68); R(g, WD[0], sx - 6, base - 2, 13, 3);
     });
-    /* lower inverted hull: broad sheer, tapered keel, barnacled waterline */
-    for (var y = 92; y <= 132; y++) {
-      var u = (y - 92) / 40, half = Math.round(82 - u * 24);
-      for (var x = cx - half; x <= cx + half; x++) {
-        var v = (x - (cx - half)) / (half * 2);
-        var c = v < 0.10 ? WD[3] : v < 0.34 ? WD[2] : v < 0.72 ? WD[1] : WD[0];
-        if (y % 7 === 0) c = WD[0];
-        if (y % 7 === 1) c = WD[2];
-        if (y % 6 === 3) c = WD[1];
-        if ((x * 5 + y * 3) % 37 === 0) c = WD[0];
-        R(g, c, x, y, 1, 1);
-      }
-      R(g, WD[0], cx - half, y, 1, 1); R(g, WD[0], cx + half, y, 1, 1);
-    }
-    R(g, WD[0], cx - 82, 92, 164, 2); R(g, WD[3], cx - 80, 92, 160, 1);
-    /* keel band and iron bolts */
-    R(g, IR[1], cx - 58, 129, 116, 3); R(g, IR[2], cx - 56, 129, 112, 1);
-    for (var b = 0; b < 9; b++) P(g, IR[3], cx - 52 + b * 13, 130);
-    /* curved hull ribs, iron bands and gun ports: the lower storey reads as a ship, not a box */
-    for (var hr = 0; hr < 7; hr++) {
-      var hx = cx - 72 + hr * 24;
-      line(g, WD[0], hx, 96, hx + (hr < 3 ? -6 : 6), 128);
-      line(g, WD[3], hx + 1, 98, hx + (hr < 3 ? -5 : 7), 126);
-    }
-    R(g, IR[1], cx - 78, 108, 156, 2); R(g, IR[2], cx - 76, 108, 152, 1);
-    [cx - 56, cx - 24, cx + 24, cx + 56].forEach(function (gx) {
-      R(g, '#0c0805', gx - 5, 114, 11, 8); R(g, IR[1], gx - 4, 115, 9, 6); R(g, '#2b2b30', gx - 2, 117, 5, 3); P(g, IR[3], gx - 1, 117);
+    [[14, 40], [170, 196]].forEach(function (pr) {
+      for (var lv = 0; lv < 2; lv++) { var y0 = 126 + lv * 30, y1 = y0 + 28;
+        line(g, WD[1], pr[0] + 3, y0, pr[1] - 3, y1); line(g, WD[3], pr[0] + 4, y0, pr[1] - 2, y1);
+        line(g, WD[1], pr[1] - 3, y0, pr[0] + 3, y1); line(g, WD[3], pr[1] - 2, y0, pr[0] + 4, y1);
+        R(g, WD[0], pr[0], y1, pr[1] - pr[0], 2); }
     });
-    /* bowsprit, figurehead, stern gallery and stern lantern */
-    line(g, WD[0], cx + 68, 66, cx + 128, 28); line(g, WD[3], cx + 68, 65, cx + 128, 27);
-    line(g, CV[1], cx + 128, 28, cx + 96, 12); line(g, CV[1], cx + 128, 28, cx + 150, 54);
-    R(g, WD[1], cx + 124, 24, 9, 5); R(g, WD[3], cx + 124, 24, 9, 1);
-    R(g, GD[1], cx + 128, 22, 7, 7); R(g, GD[3], cx + 130, 24, 3, 3); P(g, '#14100c', cx + 132, 25);
-    R(g, WD[0], cx - 94, 96, 24, 34); R(g, WD[2], cx - 92, 98, 20, 30);
-    for (var sw = 0; sw < 3; sw++) { R(g, WD[0], cx - 88, 102 + sw * 9, 12, 7); R(g, GD[1], cx - 87, 103 + sw * 9, 10, 5); R(g, GD[3], cx - 86, 104 + sw * 9, 4, 2); }
-    R(g, WD[3], cx - 94, 96, 24, 1); R(g, WD[0], cx - 94, 128, 24, 2);
-    R(g, IR[1], cx - 92, 74, 2, 18); R(g, GD[1], cx - 96, 90, 10, 12); R(g, GD[3], cx - 94, 92, 6, 8);
-    dith(g, '#4a2a0a', cx - 100, 88, 18, 16, 2);
-    /* crimson awnings over the lower gun deck */
-    [cx - 66, cx - 22, cx + 22, cx + 66].forEach(function (ax0) {
-      for (var aj = 0; aj < 7; aj++) R(g, aj < 2 ? RD[3] : aj < 5 ? RD[2] : RD[1], ax0 - 14 + aj, 98 + aj, 28 - aj * 2, 1);
-      R(g, RD[0], ax0 - 14, 105, 28, 1);
-    });
-    /* lower deck windows and the walk-in door */
-    [42, 68, 142, 168].forEach(function (wx) {
-      R(g, WD[0], wx - 1, 104, 16, 14); R(g, GD[1], wx, 105, 14, 12); R(g, GD[3], wx + 1, 106, 12, 4);
-      R(g, WD[1], wx + 6, 105, 1, 12); R(g, WD[1], wx, 111, 14, 1);
-    });
-    R(g, WD[0], cx - 22, 112, 44, 78); R(g, WD[1], cx - 20, 114, 40, 76);
-    R(g, '#241812', cx - 17, 116, 34, 74); R(g, WD[2], cx - 15, 118, 30, 72);
-    R(g, WD[0], cx - 1, 118, 2, 72); R(g, GD[2], cx - 6, 146, 3, 3); R(g, GD[2], cx + 3, 146, 3, 3);
-    R(g, WD[3], cx - 20, 112, 40, 2);
-    /* middle storey: timber gallery with crimson awnings */
-    planks(g, cx - 66, 58, 132, 34, WD);
-    for (var px = cx - 66; px < cx + 66; px += 22) R(g, WD[0], px, 58, 2, 34);
-    R(g, WD[0], cx - 70, 90, 140, 3); R(g, WD[3], cx - 68, 90, 136, 1);
-    for (var rl = cx - 62; rl < cx + 62; rl += 8) R(g, WD[2], rl, 86, 2, 5);
-    R(g, WD[3], cx - 64, 85, 128, 1);
-    /* crimson awnings over the gallery */
-    for (var aw = 0; aw < 4; aw++) {
-      var ax0 = cx - 62 + aw * 32;
-      for (var aj = 0; aj < 8; aj++) R(g, aj < 2 ? RD[3] : aj < 5 ? RD[2] : RD[1], ax0 + aj, 54 + aj, 28 - aj * 2, 1);
-      R(g, RD[0], ax0, 62, 28, 1);
-    }
-    /* stained glass and lit windows */
-    stained(g, cx - 50, 64, 12, 16); stained(g, cx + 38, 64, 12, 16);
-    windowLit(g, cx - 22, 66, 12, 12, '#ffcf6a'); windowLit(g, cx + 10, 66, 12, 12, '#ffcf6a');
-    /* upper storey: narrow wheelhouse with a steep roof */
-    planks(g, cx - 42, 30, 84, 28, WD);
-    for (var ux = cx - 42; ux < cx + 42; ux += 18) R(g, WD[0], ux, 30, 2, 28);
-    R(g, WD[0], cx - 46, 56, 92, 3); R(g, WD[3], cx - 44, 56, 88, 1);
-    roof(g, cx - 50, 8, 100, 24, SL); R(g, SL[0], cx - 50, 31, 100, 1);
-    stained(g, cx - 7, 34, 14, 12);
-    windowLit(g, cx - 32, 36, 10, 9); windowLit(g, cx + 22, 36, 10, 9);
-    /* two masts, crossyards, rigging and crimson banners */
-    R(g, WD[0], cx - 2, 0, 4, 34); R(g, WD[3], cx - 1, 0, 1, 34);
-    R(g, WD[1], cx - 8, 4, 16, 3); R(g, WD[3], cx - 7, 4, 14, 1);
-    R(g, WD[0], cx + 28, 8, 3, 26); R(g, WD[3], cx + 29, 8, 1, 26);
-    R(g, WD[1], cx + 22, 12, 15, 2); R(g, WD[3], cx + 23, 12, 13, 1);
-    line(g, CV[1], cx + 30, 10, cx + 68, 66); line(g, CV[1], cx + 30, 10, cx - 2, 0);
-    line(g, CV[1], cx - 2, 0, cx - 94, 96); line(g, CV[1], cx + 30, 8, cx + 94, 92);
-    /* ship's wheel on the upper gallery */
-    R(g, WD[0], cx + 54, 46, 12, 2); R(g, WD[1], cx + 58, 40, 2, 12); R(g, WD[2], cx + 56, 42, 6, 1); R(g, WD[2], cx + 56, 49, 6, 1);
-    for (var bn = 0; bn < 2; bn++) {
-      var bx = bn ? cx + 46 : cx - 58;
-      R(g, IR[1], bx, 12, 2, 34); R(g, IR[2], bx, 12, 1, 34);
-      for (var bj = 0; bj < 24; bj++) R(g, bj % 5 === 0 ? RD[1] : RD[2], bx + 2, 14 + bj, 16 - (bj > 16 ? (bj - 16) : 0), 1);
-      R(g, RD[3], bx + 2, 14, 16, 1); R(g, GD[2], bx + 7, 20, 5, 5); R(g, GD[3], bx + 8, 21, 3, 3);
-    }
-    /* hoist beam and hanging cargo */
-    R(g, WD[0], cx + 58, 40, 34, 3); R(g, WD[3], cx + 58, 40, 34, 1);
-    line(g, CV[1], cx + 88, 42, cx + 88, 70); R(g, IR[2], cx + 86, 68, 5, 4);
-    R(g, WD[1], cx + 78, 72, 20, 14); R(g, WD[3], cx + 78, 72, 20, 1); R(g, IR[1], cx + 78, 78, 20, 2);
-    /* a few gulls and a warm lantern */
+    /* tier 1: the great belly hull */
+    shell(g, cx, 82, 62, 98, 40, WD, 1);
+    [cx - 66, cx - 34, cx + 34, cx + 66].forEach(function (gx) { R(g, '#0c0805', gx - 6, 102, 13, 9); R(g, IR[1], gx - 5, 103, 11, 7); R(g, '#2b2b30', gx - 3, 105, 7, 4); P(g, IR[3], gx - 1, 105); R(g, RD[1], gx - 6, 100, 13, 2); });
+    R(g, IR[1], cx - 84, 114, 168, 2); R(g, IR[2], cx - 82, 114, 164, 1); for (var bo = 0; bo < 12; bo++) P(g, IR[3], cx - 76 + bo * 14, 115);
+    /* walk-in stern door arch, lit hall beyond */
+    R(g, WD[0], cx - 22, 126, 44, 62); R(g, '#241812', cx - 19, 129, 38, 59); R(g, '#8a4a22', cx - 17, 134, 34, 54); dith(g, GD[2], cx - 17, 134, 34, 20, 0);
+    R(g, WD[0], cx - 1, 134, 2, 54); R(g, GD[2], cx - 6, 156, 3, 3); R(g, GD[2], cx + 3, 156, 3, 3); R(g, WD[3], cx - 22, 126, 44, 2);
+    lantern(g, cx - 30, 134); lantern(g, cx + 27, 134);
+    /* wrap-around balcony rail on the gunwale */
+    for (var rl = cx - 94; rl < cx + 94; rl += 7) { R(g, WD[1], rl, 76, 2, 7); R(g, WD[3], rl, 76, 1, 7); }
+    R(g, WD[0], cx - 96, 75, 192, 2); R(g, WD[3], cx - 95, 75, 190, 1);
+    /* crimson awnings + hanging banners */
+    for (var aw = 0; aw < 3; aw++) { var ax0 = cx - 78 + aw * 56; for (var aj = 0; aj < 7; aj++) R(g, aj < 2 ? RD[3] : aj < 5 ? RD[2] : RD[1], ax0 + aj, 88 + aj, 40 - aj * 2, 1); R(g, RD[0], ax0, 95, 40, 1); }
+    [cx - 92, cx + 84].forEach(function (bx) { R(g, IR[1], bx, 82, 2, 6); for (var bj = 0; bj < 26; bj++) R(g, bj % 6 === 0 ? RD[1] : RD[2], bx + 2, 84 + bj, 8 - (bj > 20 ? bj - 20 : 0), 1); R(g, GD[2], bx + 4, 92, 3, 3); });
+    moss(g, cx - 90, 82, 18); moss(g, cx + 66, 82, 20);
+    /* tier 2: the stern-castle hull with the stained-glass hall */
+    shell(g, cx, 48, 34, 68, 46, WD, 9);
+    R(g, WD[0], cx - 72, 47, 145, 2);
+    stained(g, cx - 44, 56, 12, 16); stained(g, cx + 32, 56, 12, 16); windowLit(g, cx - 20, 58, 12, 12, '#ffcf6a'); windowLit(g, cx + 8, 58, 12, 12, '#ffcf6a');
+    for (var aw2 = 0; aw2 < 2; aw2++) { var bx2 = aw2 ? cx + 30 : cx - 66; for (var ak = 0; ak < 6; ak++) R(g, ak < 2 ? RD[3] : ak < 4 ? RD[2] : RD[1], bx2 + ak, 50 + ak, 36 - ak * 2, 1); }
+    for (var rl2 = cx - 68; rl2 < cx + 68; rl2 += 7) { R(g, WD[1], rl2, 42, 2, 6); }
+    R(g, WD[0], cx - 70, 41, 140, 2); R(g, WD[3], cx - 69, 41, 138, 1);
+    /* tier 3: the domed cedar-shingle chart house and quarterdeck */
+    for (var y = 16; y < 42; y++) { var u2 = (y - 16) / 26, hw = Math.round(46 * Math.sqrt(Math.max(0, 1 - Math.pow(1 - u2, 2.2)))); if (u2 < 0.04) hw = 8;
+      for (var x = cx - hw; x <= cx + hw; x++) { var odd = (Math.floor((x + hw) / 6) + (y >> 2)) & 1; var v2 = (x - (cx - hw)) / (hw * 2 || 1); var c2 = v2 < 0.15 ? WD[3] : odd ? WD[2] : WD[1]; if (v2 > 0.8) c2 = WD[0]; if ((y & 3) === 0) c2 = WD[0]; P(g, c2, x, y); }
+      P(g, WD[0], cx - hw, y); P(g, WD[0], cx + hw, y); }
+    planks(g, cx - 40, 30, 80, 12, WD); windowLit(g, cx - 28, 31, 9, 8, '#ffcf6a'); windowLit(g, cx + 19, 31, 9, 8, '#ffcf6a'); stained(g, cx - 6, 30, 12, 10);
+    moss(g, cx - 20, 18, 14);
+    /* cannon, wheel, masts, rigging and tattered crimson pennants */
+    R(g, IR[0], cx - 62, 24, 20, 6); R(g, IR[2], cx - 62, 25, 20, 2); R(g, IR[1], cx - 66, 22, 6, 9); R(g, WD[1], cx - 46, 29, 14, 4);
+    R(g, WD[0], cx - 2, 0, 4, 24); R(g, WD[3], cx - 1, 0, 1, 24); R(g, WD[1], cx - 9, 4, 18, 2);
+    R(g, WD[0], cx + 24, 6, 3, 18); R(g, WD[3], cx + 25, 6, 1, 18);
+    line(g, CV[1], cx, 2, cx - 94, 78); line(g, CV[1], cx, 2, cx + 66, 44); line(g, CV[1], cx + 26, 8, cx + 90, 74);
+    for (var pn = 0; pn < 2; pn++) { var px0 = pn ? cx + 4 : cx - 24, py0 = pn ? 5 : 8; for (var pj = 0; pj < 12; pj++) R(g, pj % 4 === 0 ? RD[1] : RD[2], px0 - (pn ? 0 : 6) + (pj >> 1), py0 + pj, 18 - pj, 1); R(g, RD[3], px0 - (pn ? 0 : 6), py0, 18, 1); }
+    /* hoist beam, bowsprit and hanging cargo */
+    line(g, WD[0], cx + 68, 50, cx + 124, 20); line(g, WD[3], cx + 68, 49, cx + 124, 19);
+    R(g, WD[0], cx + 84, 60, 36, 3); R(g, WD[3], cx + 84, 60, 36, 1); line(g, CV[1], cx + 116, 62, cx + 116, 92); R(g, IR[2], cx + 114, 90, 5, 4); R(g, WD[1], cx + 106, 94, 20, 14); R(g, WD[3], cx + 106, 94, 20, 1); R(g, IR[1], cx + 106, 100, 20, 2);
     R(g, '#e8e4d0', 24, 18, 4, 1); R(g, '#e8e4d0', 29, 20, 3, 1);
-    lantern(g, cx - 76, 72);
   }
   reg('sd_hall', 250, 190, 105, 190, bakeSeaDogHall);
 

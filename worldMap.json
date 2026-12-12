@@ -3,13 +3,13 @@
     "id": "seadog",
     "name": "The Glorious Sea Dog Tavern (K-11)",
     "region": "sea",
-    "terrain": "limestone only; walkable = timber piers, boardwalk ring, stairs/catwalks, tavern decks",
-    "spine": "SW-NE diagonal: stacked-galleon tavern on stilts (SW), limestone peak + sea-arch (NE)",
+    "terrain": "limestone only, unwalkable; reef shallows unwadeable on foot; walkable = timber docks, boardwalk ring, stairs/catwalks, tavern decks",
+    "main": "SW-NE spine: stacked-galleon tavern (sd_hall) on X-braced stilts at SW, white limestone peak + sea-arch at NE",
     "satellites": {
-      "west": "pier SW (L landing)",
-      "south": "pier W (L landing), no bridge to spine",
-      "southeast": "pier S (L landing)",
-      "northeast": "bare needle, no pier"
+      "west": "SW-jutting L pier",
+      "south": "W-jutting L pier, open channel",
+      "southeast": "S-jutting L pier",
+      "northeast": "bare needle east of the peak, no pier"
     }
   },
   "D-10": {
