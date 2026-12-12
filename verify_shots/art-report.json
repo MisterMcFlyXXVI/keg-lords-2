@@ -1,0 +1,97 @@
+{
+  "shots": [
+    "art-01-duel-idle.png",
+    "art-02-duel-telegraph.png",
+    "art-03-duel-strike.png",
+    "art-04-riddle.png",
+    "art-05-story-log.png",
+    "art-06-portrait-larinna.png",
+    "art-06b-portrait-humphrey.png",
+    "art-06c-portrait-flameheart.png",
+    "art-07-stage-hoarders.png",
+    "art-08-stage-snakes.png",
+    "art-09-shop-ui.png",
+    "art-10-crew-ui.png",
+    "art-11-galleon-wreck.png",
+    "art-12-sanctuary-arch.png",
+    "art-13-golden-palms.png",
+    "art-14-k11-spires.png",
+    "art-14b-sea-dog-tavern.png",
+    "art-15-naval-hud.png"
+  ],
+  "errors": [],
+  "notes": {
+    "look": {
+      "name": "SALT VANE",
+      "skin": [
+        "#6b4a3a",
+        "#8a6248",
+        "#c99a72",
+        "#e8c09a"
+      ],
+      "hair": [
+        "#2b1a10",
+        "#3a2318",
+        "#5a3a24",
+        "#7a5234"
+      ],
+      "rag": [
+        "#3a1f5a",
+        "#a4161a",
+        "#e8c13a",
+        "#fff2b0"
+      ],
+      "hat": [
+        "#1b263b",
+        "#2a3a52",
+        "#3a4e6a",
+        "#f9c74f"
+      ],
+      "p": {
+        "hat": 0,
+        "beard": 2,
+        "patch": 1,
+        "scar": 1
+      }
+    },
+    "voyage": {
+      "sv": null,
+      "fn": "function",
+      "keys": [
+        [
+          "voyage",
+          "function"
+        ],
+        [
+          "voyageById",
+          "function"
+        ],
+        [
+          "bossFor",
+          "undefined"
+        ],
+        [
+          "joinBattle",
+          "function"
+        ]
+      ]
+    },
+    "art-11-galleon-wreck.png": [
+      5886,
+      2444
+    ],
+    "art-12-sanctuary-arch.png": [
+      1592,
+      2336
+    ],
+    "art-13-golden-palms.png": [
+      866,
+      3226
+    ],
+    "art-14-k11-spires.png": [
+      3360,
+      3272
+    ],
+    "battle": "open veolalv"
+  }
+}

@@ -40,137 +40,214 @@
   /* ------------------------------------------------------------ the six busts */
   var BUST = {};
 
-  /* Captain Ramsey: translucent teal-emerald ghost, plumed tricorn, gold-braided coat, glowing tankard */
+  /* Captain Ramsey: spectral pirate lord, broad plumed tricorn, braided beard, turquoise phantom coat */
   BUST.ramsey = bake(function (d) {
-    var k = ['#0e3b3a', '#1f7a6e', '#4fc9a8', '#b8f5df'];
-    /* coat + gold braid */
-    d.r(4, 24, 24, 8, '#0f4a44'); d.r(5, 24, 22, 7, '#16665c'); d.dith(5, 24, 22, 2, '#16665c', '#0f4a44');
-    d.r(15, 24, 2, 8, '#f9c74f'); d.r(10, 26, 1, 5, '#c9a227'); d.r(21, 26, 1, 5, '#c9a227');
-    d.r(4, 24, 5, 3, '#f9c74f'); d.r(23, 24, 5, 3, '#f9c74f'); d.r(4, 26, 5, 1, '#9a7a14'); d.r(23, 26, 5, 1, '#9a7a14');
-    for (var i = 0; i < 3; i++) { d.r(13, 27 + i * 2, 1, 1, '#ffe08a'); d.r(18, 27 + i * 2, 1, 1, '#ffe08a'); }
+    var k = ['#062e2b', '#0f5a4c', '#2fa183', '#a8f0d0'];
+    /* ghost halo: ordered dither, solid pixels only */
+    d.dith(1, 22, 30, 8, '#0b3a34', '#123f3a');
+    d.dith(2, 20, 28, 2, '#0b3a34', '#123f3a');
+    /* broad shoulders, phantom coat, gold epaulettes */
+    d.r(0, 25, 32, 7, '#041b1a');
+    d.r(1, 25, 30, 6, '#0d4a40'); d.r(2, 25, 28, 2, '#156354');
+    d.dith(2, 27, 28, 3, '#0d4a40', '#0a382f');
+    d.r(5, 25, 7, 4, '#1b7a62'); d.r(20, 25, 7, 4, '#1b7a62');
+    d.r(0, 24, 7, 3, '#0a2a24'); d.r(1, 24, 5, 2, '#c9a227'); d.r(1, 24, 3, 1, '#ffe08a');
+    d.r(25, 24, 7, 3, '#0a2a24'); d.r(26, 24, 5, 2, '#c9a227'); d.r(26, 24, 3, 1, '#ffe08a');
+    d.r(15, 25, 2, 7, '#f2c14e'); d.r(15, 25, 1, 7, '#ffe9a8');
+    d.r(4, 27, 1, 4, '#c9a227'); d.r(27, 27, 1, 4, '#c9a227');
+    /* head, ghost shading, heavy brows, commanding eyes */
     head(d, k);
-    d.r(10, 18, 12, 4, '#1f7a6e'); d.dith(10, 20, 12, 2, '#1f7a6e', '#0e3b3a'); d.r(14, 19, 4, 1, '#b8f5df');   /* gaunt beard */
-    eyes(d, '#e8fff9', null);
-    d.r(12, 12, 1, 2, '#0e3b3a'); d.r(20, 12, 1, 2, '#0e3b3a');
-    d.r(11, 11, 4, 1, '#0e3b3a'); d.r(18, 11, 4, 1, '#0e3b3a');                                                   /* heavy brows */
-    /* plumed tricorn */
-    d.r(5, 7, 22, 3, '#0a2a30'); d.r(7, 3, 18, 5, '#12494f'); d.r(7, 3, 18, 1, '#1d6a72');
-    d.r(5, 9, 22, 1, '#f9c74f'); d.r(7, 7, 18, 1, '#f9c74f'); d.r(15, 5, 2, 2, '#ffe08a');
-    d.r(21, 1, 3, 3, '#b8f5df'); d.r(23, 0, 3, 2, '#4fc9a8'); d.r(25, 2, 3, 4, '#1f7a6e'); d.r(26, 5, 2, 3, '#b8f5df'); d.r(24, 4, 2, 2, '#4fc9a8');
-    /* tankard */
-    d.r(22, 22, 8, 9, '#6b4423'); d.r(23, 23, 6, 7, '#a8761a'); d.r(23, 23, 2, 7, '#e0a93a'); d.r(22, 21, 8, 2, '#fff3b0'); d.r(30, 24, 2, 4, '#6b4423'); d.r(26, 26, 1, 3, '#7a4a18');
-  }, function (g) {   /* ghostly: wispy lower body, dithered holes */
+    d.dith(9, 8, 3, 4, k[2], k[3]);
+    d.r(11, 11, 4, 1, k[0]); d.r(18, 11, 4, 1, k[0]);
+    eyes(d, '#0a3a34', null); d.r(13, 12, 1, 1, '#eafff8'); d.r(19, 12, 1, 1, '#eafff8');
+    d.r(16, 14, 2, 2, k[0]); d.r(16, 14, 1, 1, k[3]);
+    /* broad grin above three heavy braided beard strands, gold beads */
+    d.r(13, 17, 6, 1, '#062e2b'); d.r(14, 17, 2, 1, '#eafff8'); d.r(18, 17, 1, 1, '#c9a227');
+    d.r(11, 18, 10, 1, k[1]); d.r(11, 19, 2, 1, k[2]); d.r(14, 19, 5, 1, k[2]); d.r(20, 19, 1, 1, k[2]);
+    d.r(12, 20, 2, 5, k[1]); d.r(15, 20, 2, 6, k[1]); d.r(19, 20, 2, 5, k[1]);
+    d.r(12, 25, 1, 1, k[2]); d.r(15, 26, 1, 1, k[2]); d.r(19, 25, 1, 1, k[2]);
+    d.r(12, 22, 1, 1, '#c9a227'); d.r(15, 23, 1, 1, '#c9a227'); d.r(19, 22, 1, 1, '#c9a227');
+    /* cutlass hilt low left, glowing tankard right (in front of the coat) */
+    d.r(1, 29, 7, 2, '#3a2a12'); d.r(2, 28, 5, 1, '#8a5a1a'); d.r(4, 28, 3, 1, '#ffe08a'); d.r(6, 30, 1, 2, '#c9a227'); d.r(1, 30, 5, 1, '#c8ccd2');
+    d.r(23, 24, 8, 7, '#1b0f0a'); d.r(24, 24, 6, 6, '#9a6a1e'); d.r(24, 24, 2, 5, '#e0a93a'); d.r(23, 24, 8, 1, '#fff3b0'); d.r(30, 25, 2, 2, '#9a6a1e'); d.r(28, 26, 1, 2, '#5a3a0a'); d.r(25, 25, 1, 1, '#ffe9a8'); d.r(24, 29, 6, 1, '#5a3a0a');
+    /* upturned plumed tricorn: raised corners, dipped centre, big pale plume */
+    d.r(0, 4, 6, 4, '#04191a'); d.r(26, 3, 6, 4, '#04191a');
+    d.r(1, 6, 30, 3, '#04191a'); d.r(2, 6, 28, 1, '#0b3a38');
+    d.r(6, 2, 20, 5, '#0a2f2f'); d.r(7, 3, 18, 3, '#14544c'); d.r(8, 3, 16, 1, '#2f8a72');
+    d.r(1, 8, 30, 1, '#c9a227'); d.r(2, 8, 12, 1, '#ffe08a'); d.r(15, 4, 2, 1, '#c9a227');
+    d.r(23, 0, 4, 1, '#a8f0d0'); d.r(25, 1, 4, 1, '#8fe0c8'); d.r(27, 2, 4, 2, '#4fc9a8'); d.r(29, 4, 3, 3, '#a8f0d0'); d.r(30, 7, 2, 2, '#4fc9a8'); d.r(23, 0, 3, 2, '#eafff8'); d.r(26, 3, 1, 1, '#2fa183'); d.r(28, 5, 1, 1, '#2fa183');
+  }, function (g) {   /* ghostly: wispy body, dithered holes; metal props stay solid */
     var im = g.getImageData(0, 0, 32, 32), px = im.data;
     for (var y = 0; y < 32; y++) for (var x = 0; x < 32; x++) {
       var i = (y * 32 + x) * 4; if (!px[i + 3]) continue;
-      var hole = (y >= 27 && ((x + y) & 1)) || (y >= 29 && (x & 1)) || ((x * 7 + y * 13) % 17 === 0 && y > 14 && y < 24);
-      if (hole && !(x >= 22 && y >= 21)) px[i + 3] = 0;       /* the tankard stays solid */
-      else if (!(x >= 22 && y >= 21)) px[i + 3] = 215;
+      var solidProp = (x >= 22 && y >= 23) || (x <= 8 && y >= 27);
+      var hole = !solidProp && ((y >= 28 && ((x + y) & 1)) || (y >= 30 && (x & 1)) || ((x * 7 + y * 13) % 19 === 0 && y > 15 && y < 25));
+      if (hole) px[i + 3] = 0;
+      else if (!solidProp) px[i + 3] = 222;
     }
     g.putImageData(im, 0, 0);
   });
 
-  /* Larinna: weathered explorer, dark coat, red bandana, scar */
+  /* Larinna: weathered explorer, feathered tricorn, navy coat, brass-bound tankard */
   BUST.larinna = bake(function (d) {
-    var k = ['#6b3f22', '#a56a3f', '#d49a68', '#f0c597'];
-    d.r(4, 24, 24, 8, '#171b24'); d.r(5, 24, 22, 7, '#252c38'); d.dith(5, 24, 22, 2, '#252c38', '#171b24');
-    d.r(4, 24, 5, 2, '#3a4556'); d.r(23, 24, 5, 2, '#3a4556');
-    d.r(12, 22, 8, 3, '#171b24'); d.r(13, 24, 6, 1, k[1]);                                                        /* collar */
-    for (var i = 0; i < 7; i++) d.r(7 + i * 2, 25 + i, 2, 1, '#6e4a2c');                                         /* strap */
-    d.r(14, 29, 3, 3, '#c9a227'); d.r(15, 30, 1, 1, '#6e4a2c');
-    d.r(7, 10, 3, 12, '#2a1a12'); d.r(22, 10, 3, 12, '#3a2418'); d.r(6, 18, 2, 7, '#2a1a12');                    /* hair + pony */
-    head(d, k);
-    eyes(d, '#2a1a12', null); d.r(12, 11, 3, 1, '#3a2418'); d.r(18, 11, 3, 1, '#3a2418');
-    d.r(11, 16, 1, 1, k[1]); d.r(21, 16, 1, 1, k[1]); d.r(12, 17, 2, 1, k[1]);                                    /* weather lines */
-    d.r(19, 11, 1, 1, '#f0c597'); d.r(20, 12, 1, 1, '#f0c597'); d.r(20, 13, 1, 1, '#f0c597'); d.r(21, 14, 1, 1, '#f0c597'); /* scar */
-    d.r(14, 19, 5, 1, '#8a3f3f'); d.r(15, 20, 3, 1, k[1]);
-    /* red bandana + knot */
-    d.r(8, 5, 17, 5, '#7a1020'); d.r(9, 4, 15, 2, '#b3202e'); d.r(8, 9, 17, 1, '#e04a4a'); d.dith(9, 7, 15, 2, '#b3202e', '#7a1020');
-    d.r(23, 8, 4, 3, '#b3202e'); d.r(26, 10, 3, 5, '#7a1020'); d.r(25, 12, 2, 4, '#b3202e'); d.r(11, 6, 2, 1, '#f08a8a'); d.r(16, 6, 2, 1, '#f08a8a');
+    var k = ['#5a3320', '#8a5534', '#c98a5c', '#eeb98a'];
+    /* navy expedition coat with leather baldric and gold buckles */
+    d.r(2, 24, 28, 8, '#0d1119'); d.r(3, 24, 26, 7, '#1d2532'); d.dith(4, 26, 24, 4, '#1d2532', '#141a24');
+    d.r(3, 24, 4, 2, '#3a4556'); d.r(25, 24, 4, 2, '#3a4556');
+    d.r(7, 25, 6, 5, '#26303f'); d.r(19, 25, 6, 5, '#26303f');
+    for (var i = 0; i < 7; i++) d.r(6 + i * 2, 25 + i, 2, 1, '#6e4a2c');
+    d.r(14, 25, 2, 6, '#c9a227'); d.r(14, 25, 1, 6, '#ffe08a'); d.r(9, 28, 2, 2, '#c9a227');
+    /* tankard in her left hand: brass bands, dark ale, foam head */
+    d.r(2, 24, 7, 7, '#1b110c'); d.r(3, 25, 5, 5, '#8a5a24'); d.r(3, 25, 5, 1, '#c9a227'); d.r(3, 29, 5, 1, '#c9a227'); d.r(3, 26, 2, 3, '#e0a93a'); d.r(8, 25, 2, 3, '#8a5a24'); d.r(3, 24, 6, 1, '#fff3b0'); d.r(4, 23, 4, 1, '#fdf6e3');
+    /* head and face: scar, weather lines, gold hoop, smirk */
+    head(d, k); eyes(d, '#2a1a12', null);
+    d.r(12, 11, 3, 1, '#3a2418'); d.r(18, 11, 3, 1, '#3a2418');
+    d.r(19, 10, 1, 1, '#f0c597'); d.r(20, 11, 1, 1, '#f0c597'); d.r(20, 12, 1, 1, '#f0c597'); d.r(21, 13, 1, 1, '#f0c597');
+    d.r(11, 16, 1, 1, k[1]); d.r(21, 16, 1, 1, k[1]); d.r(12, 17, 2, 1, k[1]);
+    d.r(14, 19, 5, 1, '#7a2a2a'); d.r(15, 20, 4, 1, k[1]); d.r(18, 19, 1, 1, '#fdf6e3');
+    d.r(23, 14, 1, 1, '#ffe08a'); d.r(23, 15, 1, 2, '#c9a227');  /* hoop earring */
+    /* dark hair, high ponytail escaping the hat */
+    d.r(7, 9, 3, 8, '#2a1a12'); d.r(22, 9, 3, 8, '#3a2418'); d.r(24, 12, 2, 7, '#2a1a12'); d.r(26, 15, 2, 5, '#3a2418');
+    /* upturned feathered tricorn: raised corners, cream plume, red spine */
+    d.r(1, 4, 6, 4, '#0a0d13'); d.r(25, 3, 6, 4, '#0a0d13');
+    d.r(3, 6, 26, 3, '#0a0d13'); d.r(4, 5, 24, 2, '#1a2433'); d.r(6, 5, 20, 1, '#31435a');
+    d.r(7, 2, 16, 4, '#16202e'); d.r(8, 3, 14, 2, '#25344a'); d.r(1, 8, 30, 1, '#b3202e');
+    d.r(22, 0, 4, 2, '#fdf6e3'); d.r(24, 1, 4, 3, '#e3d5b8'); d.r(27, 3, 4, 3, '#fdf6e3'); d.r(29, 6, 2, 3, '#c9b99a');
+    d.r(22, 0, 3, 2, '#ffffff'); d.r(24, 1, 2, 2, '#b3202e'); d.r(26, 3, 1, 3, '#b3202e'); d.r(28, 5, 1, 3, '#b3202e');
+    d.r(4, 8, 10, 1, '#e0a93a');
   });
 
-  /* Old Merrick: double peg-legged angler, scarred, wide-brimmed hat, brass speaking trumpet */
+  /* Old Merrick: tattooed angler on twin pegs, grey beard, wide hat, fishing rod */
   BUST.merrick = bake(function (d) {
-    var k = ['#5b3320', '#8e5636', '#c08458', '#e0aa7e'];
-    d.r(0, 24, 32, 8, '#18222e'); d.r(1, 24, 30, 7, '#2b3b4d'); d.dith(1, 24, 30, 2, '#2b3b4d', '#18222e'); d.r(2, 24, 6, 2, '#41566e'); d.r(24, 24, 6, 2, '#41566e');
-    for (var i = 0; i < 4; i++) d.r(15, 26 + i * 2, 2, 1, '#c9a227');
-    d.r(1, 11, 3, 18, '#4a2f1b'); d.r(1, 11, 1, 18, '#8a5a30'); d.r(0, 14, 5, 1, '#9aa3ab'); d.r(0, 22, 5, 1, '#9aa3ab');   /* propped peg leg */
+    var k = ['#4a2a1a', '#7a4a2e', '#b87850', '#dda376'];
+    /* rod over the right shoulder, drawn first so it sits behind the hat */
+    d.r(29, 2, 1, 24, '#4a2f1b'); d.r(29, 2, 1, 6, '#8a5a30'); d.r(29, 2, 3, 1, '#8a5a30'); d.r(31, 3, 1, 7, '#caf0f8'); d.r(30, 10, 2, 2, '#c24a4a'); d.r(31, 12, 1, 1, '#c8ccd2');
+    d.r(1, 24, 30, 8, '#0b1520'); d.r(2, 24, 28, 7, '#1f2f42'); d.dith(3, 26, 26, 4, '#1f2f42', '#152233');
+    /* tarred coat with rope belt and brass buckle */
+    for (var i = 0; i < 4; i++) d.r(16, 26 + i * 2, 1, 1, '#c9a227');
+    d.r(3, 29, 26, 1, '#6e4a2c'); d.r(14, 28, 4, 3, '#c9a227'); d.r(15, 29, 2, 2, '#5a3d0a');
+    /* twin peg legs, iron bands and tips */
+    d.r(0, 28, 6, 4, '#2b1a0f'); d.r(1, 27, 4, 4, '#4a2f1b'); d.r(1, 27, 1, 4, '#8a5a30'); d.r(1, 30, 4, 1, '#9aa3ab'); d.r(1, 31, 4, 1, '#555a60');
+    d.r(9, 28, 6, 4, '#2b1a0f'); d.r(10, 27, 4, 4, '#4a2f1b'); d.r(10, 27, 1, 4, '#8a5a30'); d.r(10, 30, 4, 1, '#9aa3ab'); d.r(10, 31, 4, 1, '#555a60');
+    /* head, grey beard, red scar, gold tooth */
     head(d, k);
-    d.r(10, 17, 12, 6, '#8a9096'); d.dith(10, 17, 12, 2, '#8a9096', '#c4c9ce'); d.r(10, 22, 12, 1, '#555a60'); d.r(13, 18, 6, 1, '#c4c9ce');   /* beard */
-    d.r(12, 11, 3, 1, '#c4c9ce'); d.r(18, 11, 3, 1, '#c4c9ce');
-    eyes(d, '#1b110c', null);
-    d.r(11, 9, 1, 1, '#c24a4a'); d.r(12, 10, 1, 1, '#c24a4a'); d.r(13, 11, 1, 1, '#c24a4a'); d.r(14, 12, 1, 1, '#c24a4a'); d.r(15, 13, 1, 1, '#c24a4a');   /* scar */
-    /* wide-brimmed hat */
-    d.r(2, 7, 28, 3, '#2b1a0f'); d.r(3, 6, 26, 1, '#6e4a2c'); d.r(9, 1, 14, 6, '#4a2f1b'); d.r(9, 1, 14, 1, '#6e4a2c'); d.r(9, 5, 14, 2, '#1b110c'); d.r(15, 5, 2, 2, '#c9a227');
-    d.dith(4, 9, 24, 1, '#2b1a0f', '#4a2f1b');
-    /* brass speaking trumpet */
-    d.r(19, 19, 4, 3, '#a8761a'); d.r(22, 17, 5, 5, '#e0a93a'); d.r(22, 17, 5, 1, '#ffe08a'); d.r(26, 14, 5, 11, '#e0a93a'); d.r(26, 14, 1, 11, '#ffe08a'); d.r(29, 15, 2, 9, '#5a3d0a'); d.r(30, 16, 1, 7, '#2a1a0a');
+    d.r(9, 16, 14, 7, '#8a9096'); d.dith(9, 16, 14, 2, '#8a9096', '#c4c9ce');
+    d.r(9, 22, 14, 1, '#555a60'); d.r(13, 17, 6, 1, '#c4c9ce'); d.r(14, 20, 4, 1, '#e8e4d0');
+    eyes(d, '#1b110c', null); d.r(12, 11, 3, 1, '#c4c9ce'); d.r(18, 11, 3, 1, '#c4c9ce');
+    d.r(11, 9, 1, 1, '#c24a4a'); d.r(12, 10, 1, 1, '#c24a4a'); d.r(13, 11, 1, 1, '#c24a4a'); d.r(14, 12, 1, 1, '#c24a4a');
+    d.r(15, 19, 1, 1, '#ffe08a');
+    /* anchor tattoo on the cheek and a gull tattoo on the chest */
+    d.r(21, 15, 1, 3, '#2a6a7a'); d.r(20, 16, 3, 1, '#2a6a7a'); d.r(20, 17, 1, 1, '#2a6a7a'); d.r(22, 17, 1, 1, '#2a6a7a');
+    d.r(6, 26, 2, 1, '#2a6a7a'); d.r(5, 25, 1, 1, '#2a6a7a'); d.r(8, 25, 1, 1, '#2a6a7a'); d.r(7, 27, 1, 1, '#2a6a7a');
+    /* wide-brimmed hat with a green gull feather */
+    d.r(1, 7, 30, 3, '#1b110c'); d.r(2, 6, 28, 1, '#6e4a2c'); d.r(8, 1, 16, 6, '#3a2418'); d.r(8, 1, 16, 1, '#6e4a2c'); d.r(8, 5, 16, 2, '#1b110c');
+    d.r(16, 5, 2, 2, '#c9a227'); d.r(25, 1, 4, 2, '#2a9d8f'); d.r(27, 2, 3, 3, '#4fd8c8');
   });
 
-  /* Madame Olivia: hooded violet-eyed seer, dark face paint */
+  /* Madame Olivia: hooded violet-eyed seer, mystic shawl, floating skull-lanterns */
   BUST.olivia = bake(function (d) {
-    var h = ['#1a0f2e', '#2e1a4d', '#4b2a7a', '#6f45a8'];
-    d.r(3, 23, 26, 9, h[1]); d.r(4, 23, 24, 8, h[2]); d.dith(4, 23, 24, 3, h[2], h[1]); d.r(4, 23, 3, 8, h[3]); d.r(10, 24, 12, 1, '#c9a227');
-    for (var i = 0; i < 4; i++) d.r(8 + i * 5, 27 + (i & 1) * 2, 1, 1, '#f9c74f');
-    d.oval(16, 13, 11, 12, h[1]); d.oval(16, 13, 10, 11, h[2]); d.dith(8, 3, 9, 3, h[2], h[3]);
-    d.oval(16, 14, 6, 8, '#b8a6c9'); d.oval(16, 14, 5, 7, '#9a88b0'); d.dith(19, 9, 2, 10, '#9a88b0', '#7d6a8f'); d.dith(12, 8, 4, 2, '#b8a6c9', '#d7c9e3');
-    d.r(12, 12, 3, 2, '#e8c9ff'); d.r(18, 12, 3, 2, '#e8c9ff'); d.r(13, 12, 2, 2, '#c24dff'); d.r(19, 12, 2, 2, '#c24dff');   /* glowing violet eyes */
+    var h = ['#1a0f2e', '#2e1a4d', '#4b2a7a', '#8a5ac0'];
+    /* mystic shawl: layered violet cloth, gold fringe, star stitch */
+    d.r(1, 24, 30, 8, '#0f0820'); d.r(2, 24, 28, 7, h[2]); d.dith(3, 24, 26, 4, h[2], h[1]);
+    d.r(2, 24, 4, 7, h[3]); d.r(26, 24, 4, 7, h[1]);
+    for (var i = 0; i < 8; i++) d.r(2 + i * 4, 30, 3, 1, i & 1 ? '#c9a227' : '#8a6a1a');
+    d.r(15, 25, 2, 7, '#c9a227'); d.r(15, 25, 1, 7, '#ffe08a');
+    d.r(7, 27, 1, 1, '#e8c9ff'); d.r(23, 27, 1, 1, '#e8c9ff'); d.r(11, 29, 1, 1, '#c9a227'); d.r(20, 29, 1, 1, '#c9a227');
+    /* hood */
+    d.oval(16, 13, 12, 12, '#0f0820'); d.oval(16, 13, 11, 11, h[1]); d.oval(16, 12, 10, 10, h[2]);
+    d.dith(7, 4, 9, 4, h[2], h[3]); d.dith(21, 7, 3, 10, h[2], h[1]);
+    /* face */
+    d.oval(16, 14, 6, 8, '#b8a6c9'); d.oval(16, 14, 5, 7, '#9a88b0'); d.dith(19, 9, 2, 10, '#9a88b0', '#7d6a8f');
+    d.dith(12, 8, 4, 2, '#b8a6c9', '#d7c9e3');
+    d.r(12, 12, 3, 2, '#e8c9ff'); d.r(18, 12, 3, 2, '#e8c9ff'); d.r(13, 12, 2, 2, '#c24dff'); d.r(19, 12, 2, 2, '#c24dff');
+    d.r(13, 12, 1, 1, '#ffffff'); d.r(19, 12, 1, 1, '#ffffff');
     d.r(11, 11, 5, 1, '#7a2dd0'); d.r(17, 11, 5, 1, '#7a2dd0'); d.r(12, 14, 3, 1, '#7a2dd0'); d.r(18, 14, 3, 1, '#7a2dd0');
-    d.r(12, 15, 1, 4, '#120a1f'); d.r(20, 15, 1, 4, '#120a1f'); d.r(16, 7, 1, 3, '#120a1f'); d.r(15, 19, 3, 1, '#120a1f'); d.r(16, 20, 1, 2, '#120a1f');   /* face paint */
-    d.r(14, 17, 5, 1, '#5a2a6a');
-    d.r(14, 22, 5, 2, '#c9a227'); d.r(16, 22, 1, 2, '#ffe08a');
+    d.r(12, 15, 1, 4, '#120a1f'); d.r(20, 15, 1, 4, '#120a1f'); d.r(16, 7, 1, 3, '#120a1f'); d.r(15, 19, 3, 1, '#4a2a5a');
+    d.r(14, 17, 5, 1, '#5a2a6a'); d.r(15, 18, 1, 1, '#c24dff'); d.r(18, 18, 1, 1, '#c24dff');
+    /* two violet skull-lanterns on chains, glowing sockets */
+    d.r(1, 20, 6, 1, '#2a1a3a'); d.r(1, 21, 7, 7, '#0f0820'); d.r(2, 21, 5, 6, '#e8e0f0'); d.dith(3, 22, 3, 3, '#e8e0f0', '#b8a6c9');
+    d.r(3, 23, 1, 2, '#c24dff'); d.r(5, 23, 1, 2, '#c24dff'); d.r(3, 25, 3, 1, '#120a1f'); d.r(4, 21, 2, 1, '#c9a227');
+    d.r(25, 21, 6, 7, '#0f0820'); d.r(26, 21, 4, 6, '#e8e0f0'); d.r(26, 23, 1, 2, '#c24dff'); d.r(29, 23, 1, 2, '#c24dff'); d.r(26, 25, 3, 1, '#120a1f'); d.r(24, 21, 7, 1, '#c9a227');
   });
 
-  /* Master Humphrey: greed-cursed merchant, tarnished gold plates on his cheek, ring of brass keys */
+  /* Master Humphrey: greed-cursed merchant, gold-encrusted cheek and knuckles, jeweled rings,
+     emerald velvet coat, brass monocle and a gold-toothed smirk */
   BUST.humphrey = bake(function (d) {
-    var k = ['#6b3b25', '#a5603c', '#d28d5c', '#f2b988'];
-    d.r(3, 24, 26, 8, '#06301f'); d.r(4, 24, 24, 7, '#0d5a38'); d.dith(4, 24, 24, 2, '#0d5a38', '#06301f'); d.r(4, 24, 4, 7, '#1b8a56');
-    d.r(14, 24, 4, 8, '#f9c74f'); d.r(14, 24, 1, 8, '#ffe08a'); d.r(5, 24, 6, 1, '#f9c74f'); d.r(21, 24, 6, 1, '#f9c74f');
-    for (var i = 0; i < 3; i++) { d.r(8, 27 + i * 2, 2, 1, '#c9a227'); d.r(22, 27 + i * 2, 2, 1, '#c9a227'); }
-    d.r(11, 22, 10, 3, '#f4ecd8'); d.r(13, 23, 6, 1, '#c9bda4');                                                    /* ruff */
-    d.r(8, 8, 3, 7, '#8a9096'); d.r(22, 8, 3, 7, '#8a9096');
+    var k = ['#4a2a1a', '#7a4a2c', '#a86a40', '#d49a6a'];
+    var g1 = ['#5a4a12', '#8a6a1a', '#c9a227', '#ffe9a8'];
+    /* emerald velvet coat: deep green, gold trim, jewel buttons */
+    d.r(1, 24, 30, 8, '#04180f'); d.r(2, 24, 28, 7, '#0d4a2e'); d.dith(3, 26, 26, 4, '#0d4a2e', '#083020');
+    d.r(2, 24, 5, 7, '#116b3f'); d.r(25, 24, 5, 7, '#0a3a24');
+    d.r(1, 24, 7, 2, '#c9a227'); d.r(24, 24, 7, 2, '#c9a227'); d.r(2, 24, 4, 1, '#ffe9a8'); d.r(25, 24, 4, 1, '#ffe9a8');
+    d.r(15, 24, 2, 8, '#c9a227'); d.r(15, 24, 1, 8, '#ffe9a8');
+    d.r(5, 27, 2, 2, '#18a058'); d.r(6, 28, 1, 1, '#7dffb0'); d.r(25, 27, 2, 2, '#c0243a'); d.r(26, 28, 1, 1, '#ff8a9a');
+    /* gold-encrusted cheek, temple plates and gold knuckles */
+    d.r(7, 13, 5, 7, '#1b1206'); d.r(8, 14, 4, 5, g1[2]); d.r(8, 14, 3, 1, g1[3]); d.r(8, 17, 1, 1, g1[0]); d.r(11, 15, 1, 1, g1[0]); d.dith(12, 13, 2, 7, k[2], g1[2]);
+    d.r(3, 26, 7, 3, '#2b1a0f'); d.r(4, 26, 5, 2, g1[2]); d.r(4, 26, 3, 1, g1[3]);
+    /* jeweled rings: emerald and ruby */
+    d.r(5, 25, 1, 1, '#18a058'); d.r(5, 24, 1, 1, '#7dffb0'); d.r(8, 25, 1, 1, '#c0243a');
+    /* head + comb-over + greedy smirk with gold tooth */
     head(d, k);
-    d.r(11, 6, 11, 3, k[2]); d.dith(12, 5, 8, 2, k[3], k[2]); d.r(13, 5, 7, 1, '#6e6a60');                        /* thin comb-over */
-    eyes(d, '#ffd24a', '#7a4a00'); d.r(12, 10, 3, 1, '#4a3a2a'); d.r(18, 10, 3, 1, '#4a3a2a');
-    d.r(12, 18, 9, 3, '#f4ecd8'); d.r(12, 18, 9, 1, '#6b1018'); d.r(12, 20, 9, 1, '#6b1018'); for (var t = 0; t < 4; t++) d.r(13 + t * 2, 19, 1, 1, '#c9bda4'); d.r(11, 18, 1, 2, '#6b1018'); d.r(21, 18, 1, 2, '#6b1018');   /* greedy grin */
-    /* tarnished gold fused to the cheek */
-    d.r(8, 14, 5, 6, '#6b5a1f'); d.r(9, 15, 4, 4, '#a28a2d'); d.r(9, 15, 2, 1, '#d4b94a'); d.r(8, 17, 1, 1, '#3a3010'); d.r(12, 16, 1, 1, '#3a3010'); d.dith(13, 14, 2, 6, k[2], '#a28a2d');
-    d.r(10, 18, 1, 1, '#d4b94a');
-    /* ring of brass keys */
-    d.r(22, 24, 8, 1, '#a8761a'); d.r(21, 25, 1, 5, '#a8761a'); d.r(30, 25, 1, 5, '#a8761a'); d.r(22, 30, 8, 1, '#a8761a'); d.r(22, 25, 8, 5, '#0d5a38');
-    d.r(23, 26, 2, 5, '#e0a93a'); d.r(26, 27, 2, 5, '#c9a227'); d.r(29, 26, 2, 4, '#e0a93a'); d.r(23, 26, 2, 1, '#ffe08a'); d.r(26, 27, 2, 1, '#ffe08a'); d.r(23, 30, 1, 2, '#5a3d0a'); d.r(28, 31, 1, 1, '#5a3d0a');
+    d.r(11, 6, 11, 3, k[2]); d.dith(12, 5, 8, 2, k[3], k[2]); d.r(13, 5, 7, 1, '#6e6a60');
+    eyes(d, '#ffd24a', '#7a4a00');
+    d.r(12, 10, 3, 1, '#4a3a2a'); d.r(18, 10, 3, 1, '#4a3a2a');
+    d.r(12, 18, 9, 3, '#f4ecd8'); d.r(12, 18, 9, 1, '#6b1018'); d.r(12, 20, 9, 1, '#6b1018');
+    for (var t = 0; t < 4; t++) d.r(13 + t * 2, 19, 1, 1, '#c9bda4');
+    d.r(11, 18, 1, 2, '#6b1018'); d.r(21, 18, 1, 2, '#6b1018'); d.r(16, 19, 1, 1, '#ffe9a8');
+    d.r(15, 21, 3, 1, k[1]);
+    /* brass monocle over the left eye, chain looping to the coat */
+    d.r(11, 10, 7, 1, '#e0a93a'); d.r(11, 15, 7, 1, '#e0a93a'); d.r(11, 10, 1, 6, '#e0a93a'); d.r(17, 10, 1, 6, '#e0a93a');
+    d.r(12, 11, 5, 4, '#1b2a24'); d.r(12, 11, 5, 1, '#ffe9a8'); d.r(18, 16, 1, 2, '#c9a227'); d.r(19, 18, 1, 2, '#c9a227');
+    /* brass keys on a ring at the collar */
+    d.r(22, 25, 8, 1, '#a8761a'); d.r(21, 26, 1, 4, '#a8761a'); d.r(30, 26, 1, 4, '#a8761a'); d.r(22, 30, 8, 1, '#a8761a');
+    d.r(23, 27, 2, 4, '#e0a93a'); d.r(26, 28, 2, 3, '#c9a227'); d.r(29, 27, 2, 4, '#e0a93a'); d.r(23, 27, 2, 1, '#ffe9a8');
   });
 
-  /* Senior Factor Vance: Trade Syndicate clerk, navy coat, brass spectacles, ledger and pen */
+  /* Senior Factor Vance: Trade Syndicate clerk, navy coat, brass spectacles, ledger and spyglass */
   BUST.vance = bake(function (d) {
-    var k = ['#6b4a3a', '#a5785e', '#d2a385', '#f0c8a8'];
-    /* navy coat with a brass-ruled collar */
-    d.r(3, 24, 26, 8, '#0a1428'); d.r(4, 24, 24, 7, '#14284a'); d.dith(4, 24, 24, 2, '#14284a', '#0a1428'); d.r(4, 24, 3, 7, '#2a4a8a');
+    var k = ['#5a3a2c', '#8a6250', '#c08a6a', '#e8b996'];
+    /* navy syndicate coat, brass buttons, cream cravat */
+    d.r(1, 24, 30, 8, '#060d1a'); d.r(2, 24, 28, 7, '#10223a'); d.dith(3, 26, 26, 4, '#10223a', '#0a1728');
+    d.r(2, 24, 4, 7, '#1e3e6a'); d.r(26, 24, 4, 7, '#0a1728');
     d.r(11, 24, 10, 2, '#f4ecd8'); d.r(12, 26, 8, 1, '#c9bda4');
-    d.r(14, 26, 4, 6, '#e0a93a'); d.r(14, 26, 1, 6, '#ffe08a'); d.r(14, 28, 4, 1, '#5a3d0a');
-    /* ledger on the left, pen nib on the right */
-    d.r(3, 26, 9, 6, '#1b110c'); d.r(4, 27, 7, 4, '#e8d5a7'); d.r(5, 28, 5, 1, '#5a4630'); d.r(5, 30, 5, 1, '#5a4630');
-    d.r(22, 24, 2, 8, '#3d2412'); d.r(23, 22, 2, 3, '#c9bda4'); d.r(24, 21, 1, 1, '#8a7a5a');
+    d.r(15, 25, 2, 7, '#e0a93a'); d.r(15, 25, 1, 7, '#ffe9a8');
+    d.r(5, 27, 1, 1, '#ffe9a8'); d.r(5, 29, 1, 1, '#ffe9a8'); d.r(26, 27, 1, 1, '#ffe9a8'); d.r(26, 29, 1, 1, '#ffe9a8');
+    /* ledger with a wax seal and quill under the left arm */
+    d.r(1, 26, 9, 6, '#1b110c'); d.r(2, 27, 7, 4, '#e8d5a7'); d.r(3, 28, 5, 1, '#5a4630'); d.r(3, 30, 5, 1, '#5a4630'); d.r(2, 26, 1, 4, '#8a5a30'); d.r(7, 29, 2, 2, '#a4161a'); d.r(8, 30, 1, 1, '#ffe08a');
+    d.r(0, 23, 2, 4, '#e3d5b8'); d.r(0, 22, 1, 1, '#8a7a5a');
+    /* brass spyglass raised in the right hand, three drawn tubes */
+    d.r(23, 22, 8, 1, '#5a3d0a'); d.r(24, 21, 3, 3, '#5a3d0a'); d.r(25, 22, 3, 1, '#b8861a'); d.r(27, 21, 3, 3, '#5a3d0a'); d.r(28, 22, 3, 1, '#e0a93a'); d.r(28, 22, 1, 1, '#ffe9a8'); d.r(24, 21, 1, 1, '#ffe9a8');
+    /* head, oiled hair, brass spectacles, thin mouth */
     head(d, k);
-    d.r(11, 7, 11, 2, '#2a2a34'); d.dith(12, 6, 9, 2, '#3a3a44', '#2a2a34'); d.r(13, 6, 7, 1, '#4a4a56');   /* oiled hair */
+    d.r(11, 7, 11, 2, '#2a2a34'); d.dith(12, 6, 9, 2, '#3a3a44', '#2a2a34'); d.r(13, 6, 7, 1, '#4a4a56');
     eyes(d, '#7a8a98', '#2a3038');
-    /* brass spectacles */
     d.r(9, 11, 5, 1, '#e0a93a'); d.r(9, 15, 5, 1, '#e0a93a'); d.r(9, 11, 1, 5, '#e0a93a'); d.r(13, 11, 1, 5, '#e0a93a');
     d.r(18, 11, 5, 1, '#e0a93a'); d.r(18, 15, 5, 1, '#e0a93a'); d.r(18, 11, 1, 5, '#e0a93a'); d.r(22, 11, 1, 5, '#e0a93a');
     d.r(14, 12, 4, 1, '#c9a227');
-    d.r(12, 18, 3, 1, '#4a3a2a'); d.r(18, 18, 3, 1, '#4a3a2a'); d.r(13, 20, 7, 1, '#8a5a48'); d.r(15, 19, 1, 1, k[2]);   /* thin mouth */
+    d.r(12, 18, 3, 1, '#4a3a2a'); d.r(18, 18, 3, 1, '#4a3a2a'); d.r(13, 20, 7, 1, '#8a5a48'); d.r(15, 19, 1, 1, k[2]);
     d.r(8, 20, 1, 3, k[1]); d.r(23, 20, 1, 3, k[1]);
   });
 
   /* ---- outpost keepers ---- */
   BUST.hoarder = bake(function (d) {
-    var k = ['#6b4a32', '#9c7050', '#c99a72', '#e8c09a'];
-    d.r(2, 23, 28, 9, '#0b2f1a'); d.r(3, 23, 26, 8, '#14603a'); d.dith(3, 23, 26, 2, '#14603a', '#0b2f1a');
-    d.r(4, 23, 24, 3, '#1f8a52'); d.r(12, 26, 8, 6, '#f2c14e'); d.r(13, 27, 6, 4, '#a8761a');   /* coin pouch */
-    d.r(9, 26, 3, 3, '#ffe08a'); d.r(6, 29, 3, 3, '#e0a93a');
-    head(d, k); d.r(10, 4, 12, 4, '#14351f'); d.r(9, 2, 14, 3, '#0d2416'); d.dith(10, 5, 12, 2, '#1f5a34', '#14351f');  /* green hood */
-    eyes(d, '#ffd24a', '#7a4a00'); d.r(13, 20, 6, 1, '#5a2a1a'); d.r(15, 21, 1, 1, '#ffe08a');
-    d.r(21, 14, 2, 1, '#c9a227');
+    var k = ['#5a3a20', '#8a5a34', '#bc8454', '#e0ad7e'];
+    var g1 = ['#5a4a12', '#8a6a1a', '#c9a227', '#ffe9a8'];
+    d.r(1, 23, 30, 9, '#04180f'); d.r(2, 23, 28, 8, '#0b4a2c'); d.dith(3, 25, 26, 5, '#0b4a2c', '#073a22');
+    d.r(2, 23, 4, 8, '#126b42'); d.r(26, 23, 4, 8, '#073a22');
+    d.r(2, 23, 28, 2, '#c9a227'); d.r(3, 23, 10, 1, '#ffe9a8');
+    /* coin hoard at the collar + a fat pouch */
+    d.r(12, 26, 8, 6, '#2b1a0f'); d.r(13, 26, 6, 5, '#8a6a1a'); d.r(13, 26, 3, 4, '#e0a93a'); d.r(14, 27, 1, 1, '#ffe9a8');
+    d.r(9, 27, 3, 3, '#c9a227'); d.r(10, 28, 1, 1, '#ffe9a8'); d.r(20, 28, 3, 3, '#b8861a');
+    /* gold-plated hand and jeweled rings */
+    d.r(3, 26, 6, 3, '#2b1a0f'); d.r(4, 26, 4, 2, g1[2]); d.r(4, 26, 3, 1, g1[3]); d.r(5, 25, 1, 1, '#18a058'); d.r(7, 25, 1, 1, '#c0243a');
+    /* head, hood, gold cheek, monocle, longer greedy grin */
+    head(d, k);
+    d.r(10, 4, 12, 4, '#0a2a18'); d.r(9, 2, 14, 3, '#061d10'); d.dith(10, 5, 12, 2, '#14703f', '#0a2a18');
+    d.r(3, 12, 4, 8, '#061d10'); d.r(25, 12, 4, 8, '#061d10');
+    eyes(d, '#ffd24a', '#7a4a00');
+    d.r(13, 20, 7, 1, '#4a1a14'); d.r(15, 21, 1, 1, '#ffe9a8'); d.r(19, 20, 1, 1, '#ffe9a8');
+    d.r(8, 14, 4, 6, g1[2]); d.r(8, 14, 3, 1, g1[3]); d.r(9, 17, 1, 1, g1[0]);
+    d.r(19, 10, 7, 1, '#e0a93a'); d.r(19, 15, 7, 1, '#e0a93a'); d.r(19, 10, 1, 6, '#e0a93a'); d.r(25, 10, 1, 6, '#e0a93a'); d.r(20, 11, 5, 4, '#1b2a24');
   });
   BUST.wright = bake(function (d) {
     var k = ['#5a4030', '#8a6248', '#b98a68', '#dbaf8a'];
@@ -220,26 +297,48 @@
     if (false) { }
   });
 
-  /* Lord Flameheart: a laughing skull of embers (two jaw frames for the laugh) */
-  function flame(open) {
+  /* Lord Flameheart: spectral form and boss form. open jaw is the laugh frame.
+     Boss: towering crimson-orange skull, ornate burning bicorne, spectral beard tendrils. */
+  function flame(open, boss) {
     return bake(function (d) {
-      var k = ['#7a1b05', '#c4410a', '#f08a1c', '#ffd166'];
-      d.oval(16, 12, 13, 11, k[0]); d.oval(16, 12, 12, 10, k[1]); d.oval(15, 11, 10, 8, k[2]); d.dith(8, 4, 10, 4, k[2], k[3]); d.r(10, 4, 6, 2, k[3]);
-      d.dith(21, 8, 4, 10, k[2], k[1]);
-      d.r(5, 12, 6, 6, '#2a0a02'); d.r(21, 12, 6, 6, '#2a0a02'); d.r(6, 13, 4, 4, '#5a1604'); d.r(22, 13, 4, 4, '#5a1604');
-      d.r(7, 14, 2, 3, '#ffd166'); d.r(23, 14, 2, 3, '#ffd166'); d.r(8, 13, 1, 1, '#fff3b0'); d.r(24, 13, 1, 1, '#fff3b0');       /* flame pupils */
-      d.r(5, 10, 6, 1, '#2a0a02'); d.r(21, 10, 6, 1, '#2a0a02'); d.r(11, 9, 1, 1, '#2a0a02'); d.r(20, 9, 1, 1, '#2a0a02');       /* wicked brows */
-      d.r(14, 18, 4, 3, '#2a0a02'); d.r(15, 19, 2, 1, '#5a1604');
-      var jy = open ? 24 : 22, jh = open ? 8 : 6;
-      d.r(8, jy, 16, jh, k[0]); d.r(9, jy, 14, jh - 1, k[1]); d.dith(9, jy, 14, 2, k[2], k[1]);
-      d.r(9, jy + 1, 14, 1, '#2a0a02');
-      for (var i = 0; i < 7; i++) d.r(9 + i * 2, jy + 2, 1, 2, '#fff3b0');
-      if (open) { d.r(10, jy + 3, 12, 4, '#2a0a02'); d.r(13, jy + 5, 6, 2, '#c4410a'); }
-      d.r(9, 20, 14, 2, '#2a0a02'); for (var j = 0; j < 7; j++) d.r(10 + j * 2, 20, 1, 2, '#fff3b0');
-      d.r(2, 3, 2, 2, '#ffd166'); d.r(28, 5, 2, 2, '#ffd166'); d.r(5, 0, 2, 3, '#f08a1c'); d.r(25, 1, 2, 3, '#f08a1c');
+      var k = boss ? ['#5a0a02', '#a82008', '#e85d04', '#ffd166'] : ['#0a2a3a', '#1a5a66', '#2f9a9a', '#c8fff0'];
+      var ember = boss ? '#ff9e00' : '#7dffd1', hot = boss ? '#fff3b0' : '#eafff8';
+      /* shoulders: broad admiral coat with gold epaulettes */
+      d.r(1, 27, 30, 5, '#0a0202'); d.r(2, 27, 28, 4, boss ? '#3a0a02' : '#0a2a30');
+      d.r(1, 26, 7, 3, boss ? '#c4410a' : '#1a6a70'); d.r(24, 26, 7, 3, boss ? '#c4410a' : '#1a6a70');
+      d.r(2, 27, 4, 3, '#f9c74f'); d.r(26, 27, 4, 3, '#f9c74f');
+      d.r(15, 27, 2, 5, '#c9a227'); d.dith(3, 29, 26, 2, boss ? '#3a0a02' : '#0a2a30', boss ? '#200402' : '#061a20');
+      /* burning bicorne with two tall horns of flame */
+      d.r(1, 6, 30, 4, '#140201'); d.r(2, 5, 28, 2, boss ? '#5a1404' : '#0e3a40'); d.r(3, 5, 26, 1, ember);
+      d.r(6, 2, 20, 4, '#140201'); d.r(7, 3, 18, 2, boss ? '#7a1b05' : '#14545a');
+      d.r(2, 7, 28, 1, '#c9a227');
+      d.r(4, 0, 3, 5, ember); d.r(5, 0, 1, 3, hot); d.r(25, 0, 3, 5, ember); d.r(26, 0, 1, 3, hot); d.r(8, 1, 2, 3, boss ? '#f08a1c' : '#4fd8c8'); d.r(22, 1, 2, 3, boss ? '#f08a1c' : '#4fd8c8');
+      /* skull: broad cranium, deep sockets, jaw */
+      d.oval(16, 13, 10, 9, k[1]); d.oval(16, 12, 9, 8, k[2]); d.dith(9, 5, 8, 5, k[2], k[3]); d.r(10, 4, 6, 2, k[3]);
+      d.dith(21, 8, 3, 9, k[2], k[1]);
+      d.r(2, 11, 6, 7, '#140201'); d.r(24, 11, 6, 7, '#140201');
+      d.r(3, 12, 4, 5, '#2a0a02'); d.r(25, 12, 4, 5, '#2a0a02');
+      d.r(4, 13, 2, 3, ember); d.r(4, 13, 1, 1, hot); d.r(26, 13, 2, 3, ember); d.r(26, 13, 1, 1, hot);
+      d.r(1, 10, 6, 1, '#140201'); d.r(25, 10, 6, 1, '#140201');
+      d.r(3, 9, 2, 1, ember); d.r(27, 9, 2, 1, ember);
+      /* nose cavity + cheek cracks */
+      d.r(14, 16, 4, 3, '#140201'); d.r(15, 16, 2, 2, '#2a0a02'); d.r(20, 16, 1, 3, '#140201'); d.r(10, 17, 1, 2, '#2a0a02');
+      d.r(11, 8, 1, 3, ember); d.r(12, 10, 2, 1, ember); d.r(19, 7, 1, 2, ember);
+      /* spectral beard tendrils, glowing tips */
+      d.r(9, 20, 14, 2, '#140201'); for (var i = 0; i < 7; i++) d.r(9 + i * 2, 20, 1, 2, hot);
+      var jy = open ? 23 : 21, jh = open ? 7 : 5;
+      d.r(7, jy, 18, jh, '#140201'); d.r(8, jy, 16, jh - 1, k[1]); d.dith(8, jy, 16, 2, k[2], k[1]);
+      d.r(8, jy + 1, 16, 1, '#2a0a02');
+      for (var t = 0; t < 8; t++) d.r(8 + t * 2, jy + 2, 1, 2, hot);
+      if (open) { d.r(9, jy + 3, 14, 3, '#2a0a02'); d.r(12, jy + 5, 8, 1, k[2]); }
+      /* tendrils curling off the cheeks */
+      d.r(5, 22, 3, 2, ember); d.r(4, 24, 2, 3, k[1]); d.r(4, 27, 2, 1, ember);
+      d.r(24, 22, 3, 2, ember); d.r(26, 24, 2, 3, k[1]); d.r(26, 27, 2, 1, ember);
+      /* ghost-fire motes around the crown */
+      d.r(0, 3, 1, 1, hot); d.r(31, 4, 1, 1, hot); d.r(2, 1, 1, 1, ember); d.r(29, 2, 1, 1, ember);
     });
   }
-  BUST.flameheart = flame(false); BUST.flameheart2 = flame(true);
+  BUST.flameheart = flame(false, false); BUST.flameheart2 = flame(true, true);
 
   var INFO = {
     ramsey: { name: 'CAPTAIN RAMSEY', bg: ['#0b2a30', '#12404a'], sub: 'SPECTRAL FOUNDER' },
@@ -711,35 +810,140 @@
     say('flameheart', lines || ['HAHAHA! LITTLE SLOOP, LITTLE SAILORS! I WILL WARM MY HANDS ON YOUR TIMBERS!', 'COME AND SEE WHAT BURNS BRIGHTEST, MORTAL!'], [{ label: 'WE ARE COMING', fn: function () { return 'close'; } }]);
   }
 
-  /* ------------------------------------------------------------ world actors: Larinna by the tavern, Merrick at Seaposts */
-  var ACT = null;
-  function figure(ctx, x, y, t, sp) {
-    var sway = Math.round(Math.sin(t * 2 + x) * 0.6);
-    R(ctx, x - 6, y - 1, 13, 3, 'rgba(0,0,0,.28)');
-    /* legs */
-    if (sp.pegs) { R(ctx, x - 4, y - 12, 3, 12, '#4a2f1b'); R(ctx, x - 4, y - 12, 1, 12, '#8a5a30'); R(ctx, x - 5, y - 1, 5, 2, '#2b1a0f'); R(ctx, x + 2, y - 12, 3, 12, '#4a2f1b'); R(ctx, x + 2, y - 12, 1, 12, '#8a5a30'); R(ctx, x + 1, y - 1, 5, 2, '#2b1a0f'); R(ctx, x - 4, y - 8, 3, 1, '#9aa3ab'); R(ctx, x + 2, y - 8, 3, 1, '#9aa3ab'); }
-    else { R(ctx, x - 4, y - 11, 3, 11, '#1b110c'); R(ctx, x + 2, y - 11, 3, 11, '#1b110c'); R(ctx, x - 5, y - 1, 5, 2, '#0b0b10'); R(ctx, x + 1, y - 1, 5, 2, '#0b0b10'); }
-    /* body */
-    R(ctx, x - 7, y - 24, 15, 13, sp.coat2); R(ctx, x - 6, y - 24, 13, 12, sp.coat); R(ctx, x - 6, y - 24, 3, 12, sp.coat3);
-    R(ctx, x - 1, y - 24, 2, 12, sp.trim); R(ctx, x - 7, y - 14, 15, 1, '#14100c');
+  /* ------------------------------------------------------------ world actors: Larinna by the tavern, Merrick at Seaposts.
+     Overworld figures are baked once per NPC into a 32x40 sprite with a 1px dark outline,
+     a dithered contact shadow and 3-frame idle sway. */
+  var ACT = null, FIGC = {};
+  function figShade(hex) {
+    function mix(a, b, t) {
+      var A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16);
+      var r = Math.round(((A >> 16 & 255) + ((B >> 16 & 255) - (A >> 16 & 255)) * t));
+      var g = Math.round(((A >> 8 & 255) + ((B >> 8 & 255) - (A >> 8 & 255)) * t));
+      var bl = Math.round(((A & 255) + ((B & 255) - (A & 255)) * t));
+      return '#' + ((1 << 24) + (r << 16) + (g << 8) + bl).toString(16).slice(1);
+    }
+    return { d: mix(hex, '#0a1024', 0.52), b: hex, m: mix(hex, '#fff6d8', 0.22), h: mix(hex, '#ffffff', 0.5) };
+  }
+  function figOutline(g) {
+    var im = g.getImageData(0, 0, 32, 40), d = im.data, out = [];
+    function a(x, y) { return x < 0 || y < 0 || x > 31 || y > 39 ? 0 : d[(y * 32 + x) * 4 + 3]; }
+    for (var y = 0; y < 40; y++) for (var x = 0; x < 32; x++) if (!a(x, y) && (a(x - 1, y) || a(x + 1, y) || a(x, y - 1) || a(x, y + 1))) out.push(x, y);
+    g.fillStyle = '#140d0a'; for (var i = 0; i < out.length; i += 2) g.fillRect(out[i], out[i + 1], 1, 1);
+  }
+  function figCanvas(key, sp, f) {
+    var c = document.createElement('canvas'); c.width = 32; c.height = 40;
+    var g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    function R(x, y, w, h, col) { if (w <= 0 || h <= 0) return; g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+    var coat = figShade(sp.coat), coat2 = figShade(sp.coat2), trim = figShade(sp.trim || '#c9a227');
+    var skin = figShade(sp.skin), skin2 = figShade(sp.skin2 || sp.skin), boot = figShade('#2b2118');
+    var sway = [0, -1, 0][f], hx = 16 + sway;
+    /* merrick's rod sits behind the shoulder */
+    if (key === 'merrick') {
+      R(28, 1, 1, 25, '#4a2f1b'); R(28, 1, 1, 7, '#8a5a30'); R(26, 1, 5, 1, '#8a5a30'); R(24, 2, 3, 1, '#6e4a2c');
+      R(31, 2, 1, 8, '#caf0f8'); R(29, 10 + (f === 1 ? 1 : 0), 3, 3, '#c24a4a'); R(29, 9 + (f === 1 ? 1 : 0), 3, 1, '#f4ecd8');
+    }
+    /* legs: pegs for Merrick, sea boots for the rest */
+    if (sp.pegs) {
+      R(12, 27, 4, 10, '#2b1a0f'); R(13, 27, 2, 10, '#4a2f1b'); R(13, 27, 1, 10, '#8a5a30'); R(12, 32, 4, 1, '#9aa3ab'); R(12, 35, 4, 1, '#9aa3ab'); R(11, 36, 5, 2, '#1b110c');
+      R(17, 28, 4, 7, '#1b110c'); R(18, 28, 3, 6, coat2.b); R(19, 28, 1, 6, coat2.m); R(16, 34, 6, 3, '#241812'); R(17, 34, 5, 2, boot.b);
+    } else {
+      R(12, 28, 4, 8, '#1b110c'); R(13, 28, 3, 7, coat2.b); R(17, 28, 4, 8, '#1b110c'); R(18, 28, 3, 7, coat2.b);
+      R(11, 34, 6, 3, '#241812'); R(12, 34, 5, 2, boot.b); R(17, 34, 6, 3, '#241812'); R(18, 34, 5, 2, boot.b);
+      R(12, 34, 2, 1, boot.m); R(18, 34, 2, 1, boot.m);
+    }
+    /* torso, coat tails, belt and braid */
+    R(8, 17, 16, 12, '#140d0a'); R(9, 18, 14, 10, coat2.b); R(10, 18, 12, 9, coat.b);
+    R(9, 18, 3, 9, coat.m); R(20, 18, 3, 9, coat.d); R(9, 17, 14, 2, coat2.m);
+    R(15, 18, 2, 10, trim.b); R(15, 18, 1, 10, trim.h);
+    R(8, 26, 16, 2, '#241812'); R(14, 26, 4, 2, trim.b); R(15, 26, 2, 1, trim.h);
+    R(8, 28, 7, 5, '#140d0a'); R(9, 28, 5, 4, coat.d); R(17, 28, 7, 5, '#140d0a'); R(18, 28, 5, 4, coat.d);
+    /* arms */
+    R(6, 19, 3, 8, '#140d0a'); R(7, 19, 2, 7, coat.b); R(6, 26, 3, 1, trim.b);
+    R(23, 19, 3, 8, '#140d0a'); R(23, 19, 2, 7, coat.b); R(23, 26, 3, 1, trim.b);
+    R(6, 25, 2, 2, skin.b); R(24, 25, 2, 2, skin.b);
     /* head */
-    R(ctx, x - 4, y - 33, 9, 9, '#14100c'); R(ctx, x - 3, y - 32, 7, 7, sp.skin); R(ctx, x + 2, y - 32, 2, 7, sp.skin2); R(ctx, x - 2, y - 30, 1, 2, '#1b110c'); R(ctx, x + 2, y - 30, 1, 2, '#1b110c');
-    if (sp.beard) { R(ctx, x - 3, y - 28, 7, 4, sp.beard); R(ctx, x - 2, y - 28, 5, 1, '#c4c9ce'); }
-    if (sp.hat === 'wide') { R(ctx, x - 9, y - 34, 19, 3, '#2b1a0f'); R(ctx, x - 5, y - 40, 11, 6, '#4a2f1b'); R(ctx, x - 5, y - 36, 11, 2, '#1b110c'); }
-    else { R(ctx, x - 4, y - 36, 9, 5, '#b3202e'); R(ctx, x - 4, y - 33, 9, 1, '#7a1020'); R(ctx, x + 4, y - 34, 4, 2, '#b3202e'); R(ctx, x + 6 + sway, y - 33, 2, 5, '#7a1020'); }
-    /* arms + props */
-    R(ctx, x - 9, y - 23, 3, 9, sp.coat2); R(ctx, x + 7, y - 23, 3, 9, sp.coat2); R(ctx, x - 9, y - 15, 3, 2, sp.skin); R(ctx, x + 7, y - 15, 3, 2, sp.skin);
-    if (sp.trumpet) { R(ctx, x + 8, y - 24, 3, 6, '#e0a93a'); R(ctx, x + 9, y - 30, 5, 7, '#e0a93a'); R(ctx, x + 12, y - 31, 2, 9, '#5a3d0a'); R(ctx, x + 9, y - 30, 1, 7, '#ffe08a'); }
-    if (sp.rod) { R(ctx, x - 12, y - 40, 1, 28, '#6e4a2c'); R(ctx, x - 12, y - 40, 7, 1, '#6e4a2c'); R(ctx, x - 6, y - 40, 1, 7, '#caf0f8'); }
-    /* exclamation */
-    if (sp.mark && Math.sin(t * 4) > -0.2) { R(ctx, x - 1, y - 52 + sway, 3, 7, '#f9c74f'); R(ctx, x - 1, y - 43 + sway, 3, 2, '#f9c74f'); }
+    R(11, 7, 10, 10, '#140d0a'); R(12, 8, 8, 9, skin.b); R(17, 9, 3, 8, skin2.b); R(12, 8, 2, 6, skin.m);
+    R(13, 10, 1, 2, '#1b110c'); R(17, 10, 1, 2, '#1b110c');
+    /* hats and heads by character */
+    if (key === 'larinna') {
+      R(6, 6, 20, 3, '#0a0d13'); R(7, 5, 18, 2, '#1a2433'); R(9, 2, 14, 4, '#16202e'); R(10, 3, 12, 2, '#25344a'); R(6, 8, 20, 1, '#b3202e');
+      R(22, 0, 3, 2, '#fdf6e3'); R(24, 1, 3, 3, '#e3d5b8'); R(26, 3, 3, 3, '#fdf6e3'); R(28, 5, 2, 3, '#c9b99a'); R(23, 1, 2, 2, '#b3202e');
+      R(22, 9, 3, 8, '#2a1a12'); R(24, 11, 2, 7, '#3a2418'); R(25, 16, 2, 3, '#2a1a12'); R(23, 13, 1, 1, '#ffe08a');
+      R(13, 13, 1, 3, skin.m); R(16, 16, 3, 1, '#7a2a2a'); R(18, 15, 1, 1, '#fdf6e3');
+      /* brass-bound tankard in the left hand */
+      R(2, 23, 7, 7, '#1b110c'); R(3, 24, 5, 5, '#8a5a24'); R(3, 24, 5, 1, '#c9a227'); R(3, 28, 5, 1, '#c9a227'); R(3, 25, 2, 3, '#e0a93a'); R(8, 24, 2, 3, '#8a5a24'); R(3, 23, 5, 1, '#fdf6e3'); R(4, 22, 3, 1, '#ffffff');
+    } else if (key === 'humphrey') {
+      R(5, 6, 22, 3, '#1b110c'); R(6, 5, 20, 1, '#6e4a2c'); R(9, 1, 14, 5, '#3a2418'); R(9, 1, 14, 1, '#6e4a2c'); R(9, 5, 14, 1, '#1b110c'); R(15, 5, 2, 2, '#c9a227');
+      R(12, 8, 8, 3, '#6a5a3a'); R(12, 8, 6, 1, '#8a7a5a');
+      /* gold cheeks, monocle, emerald buttons, coin sack */
+      R(8, 11, 3, 4, '#1b1206'); R(9, 12, 2, 2, '#c9a227'); R(9, 12, 1, 1, '#ffe9a8');
+      R(12, 9, 4, 1, '#e0a93a'); R(12, 9, 1, 3, '#e0a93a'); R(15, 9, 1, 3, '#e0a93a'); R(16, 11, 1, 2, '#c9a227');
+      R(12, 14, 6, 1, '#6b1018'); R(14, 15, 1, 1, '#ffe9a8');
+      R(10, 20, 1, 1, '#18a058'); R(10, 23, 1, 1, '#c0243a'); R(19, 20, 1, 1, '#18a058'); R(19, 23, 1, 1, '#c0243a');
+      R(23, 21, 7, 8, '#1b110c'); R(24, 22, 5, 6, '#8a6a1a'); R(24, 22, 3, 4, '#e0a93a'); R(25, 23, 1, 1, '#ffe9a8'); R(23, 20, 4, 2, '#6e4a2c'); R(26, 20, 2, 1, '#c9a227');
+      R(25, 24, 1, 1, '#18a058'); R(27, 26, 1, 1, '#c0243a');
+    } else if (key === 'olivia') {
+      R(9, 2, 14, 3, '#0f0820'); R(8, 4, 16, 12, '#1a0f2e'); R(9, 5, 14, 10, '#2e1a4d'); R(10, 5, 12, 4, '#4b2a7a');
+      R(12, 9, 8, 7, '#b8a6c9'); R(17, 10, 3, 6, '#9a88b0'); R(13, 10, 1, 2, '#c24dff'); R(17, 10, 1, 2, '#c24dff'); R(13, 15, 4, 1, '#5a2a6a'); R(11, 14, 1, 2, '#120a1f'); R(20, 14, 1, 2, '#120a1f');
+      for (var sh = 0; sh < 7; sh++) R(9 + sh * 2, 28, 1, 3, sh & 1 ? '#c9a227' : '#8a6a1a');
+      R(10, 20, 1, 1, '#e8c9ff'); R(20, 23, 1, 1, '#e8c9ff');
+      /* floating violet skull-lantern */
+      var lb = f === 1 ? 1 : 0;
+      R(23, 15 + lb, 7, 8, '#0f0820'); R(24, 16 + lb, 5, 6, '#e8e0f0'); R(24, 16 + lb, 3, 1, '#b8a6c9'); R(25, 18 + lb, 1, 2, '#c24dff'); R(28, 18 + lb, 1, 2, '#c24dff'); R(25, 21 + lb, 3, 1, '#120a1f'); R(23, 14 + lb, 4, 1, '#2a1a3a');
+    } else if (key === 'factor') {
+      R(7, 6, 19, 3, '#0c111b'); R(8, 5, 17, 1, '#25344a'); R(10, 2, 12, 4, '#16202e'); R(11, 3, 10, 2, '#25344a'); R(7, 8, 19, 1, '#c9a227'); R(15, 3, 2, 1, '#ffe9a8');
+      R(11, 7, 10, 2, '#2a2a34'); R(11, 7, 7, 1, '#3a3a44');
+      /* brass spectacles, thin mouth */
+      R(12, 9, 4, 1, '#e0a93a'); R(12, 12, 4, 1, '#e0a93a'); R(12, 9, 1, 4, '#e0a93a'); R(15, 9, 1, 4, '#e0a93a'); R(17, 9, 4, 1, '#e0a93a'); R(17, 12, 4, 1, '#e0a93a'); R(17, 9, 1, 4, '#e0a93a'); R(20, 9, 1, 4, '#e0a93a'); R(16, 10, 1, 1, '#c9a227');
+      R(13, 14, 5, 1, '#4a3a2a');
+      /* ledger with wax seal + brass spyglass */
+      R(1, 23, 8, 6, '#1b110c'); R(2, 24, 6, 4, '#e8d5a7'); R(3, 25, 4, 1, '#5a4630'); R(3, 27, 4, 1, '#5a4630'); R(6, 26, 2, 2, '#a4161a'); R(7, 27, 1, 1, '#ffe08a');
+      R(23, 20, 8, 1, '#5a3d0a'); R(24, 19, 3, 3, '#5a3d0a'); R(25, 20, 2, 1, '#b8861a'); R(27, 19, 4, 3, '#5a3d0a'); R(28, 20, 3, 1, '#e0a93a'); R(28, 20, 1, 1, '#ffe9a8');
+    } else if (key === 'merrick') {
+      R(4, 6, 24, 3, '#1b110c'); R(5, 5, 22, 1, '#6e4a2c'); R(9, 1, 14, 5, '#3a2418'); R(9, 1, 14, 1, '#6e4a2c'); R(9, 5, 14, 1, '#1b110c'); R(16, 5, 2, 2, '#c9a227');
+      R(10, 12, 12, 6, '#8a9096'); R(10, 12, 12, 1, '#c4c9ce'); R(11, 13, 10, 1, '#c4c9ce'); R(13, 16, 6, 2, '#e8e4d0'); R(10, 17, 12, 1, '#555a60');
+      R(11, 8, 3, 1, '#c4c9ce'); R(18, 8, 3, 1, '#c4c9ce'); R(11, 7, 1, 1, '#c24a4a'); R(12, 8, 1, 1, '#c24a4a');
+      R(19, 9, 2, 3, '#2a6a7a'); R(20, 10, 1, 1, '#2a6a7a');  /* anchor tattoo on the cheek */
+      R(7, 21, 2, 1, '#2a6a7a'); R(6, 20, 1, 1, '#2a6a7a'); R(9, 20, 1, 1, '#2a6a7a'); R(8, 22, 1, 1, '#2a6a7a');
+      R(21, 1, 3, 2, '#2a9d8f'); R(23, 2, 3, 3, '#4fd8c8');
+    }
+    figOutline(g);
+    return c;
+  }
+  function figFrames(key, sp) {
+    if (FIGC[key]) return FIGC[key];
+    var fr = []; for (var f = 0; f < 3; f++) fr.push(figCanvas(key, sp, f));
+    return (FIGC[key] = fr);
+  }
+  function figure(ctx, x, y, t, sp) {
+    var key = sp.key || 'larinna', fr = figFrames(key, sp);
+    x = Math.round(x); y = Math.round(y);
+    /* 1-2px dithered contact shadow, no translucent box */
+    for (var j = 0; j < 3; j++) for (var i = -8; i <= 8; i++) {
+      if (((i + j) & 1) === 0 || j === 1) R(ctx, '#140d0a', x + i, y - 1 + j, 1, 1);
+    }
+    var f = ((Math.floor(t * 2.2 + x * 0.013) % 3) + 3) % 3;
+    ctx.drawImage(fr[f], x - 16, y - 37);
+    /* live details: solid pixels, 1-2px */
+    if (key === 'olivia') {
+      for (var p = 0; p < 3; p++) { var ph = (t * 0.55 + p / 3) % 1; R(ctx, p === 1 ? '#e8c9ff' : '#c24dff', x + 9 + p * 2, y - 24 - Math.round(ph * 7), 1, 1); }
+    } else if (key === 'factor') {
+      if (Math.sin(t * 3) > 0.6) R(ctx, '#fff3b0', x + 12, y - 17, 1, 1);
+    } else if (key === 'larinna') {
+      if (Math.sin(t * 2.5) > 0.3) R(ctx, '#ffe9a8', x - 12, y - 12, 1, 1);
+    } else if (key === 'humphrey') {
+      if (Math.sin(t * 4) > 0.5) R(ctx, '#fff3b0', x + 10, y - 14, 1, 1);
+    } else if (key === 'merrick') {
+      if (Math.sin(t * 2) > 0.8) R(ctx, '#caf0f8', x + 14, y - 26, 1, 1);
+    }
+    if (sp.mark && Math.sin(t * 4) > -0.2) { R(ctx, '#f9c74f', x - 1, y - 50, 3, 7); R(ctx, '#f9c74f', x - 1, y - 41, 3, 2); R(ctx, '#140d0a', x - 2, y - 51, 5, 1); }
   }
   var SP = {
-    larinna: { coat: '#252c38', coat2: '#171b24', coat3: '#3a4556', trim: '#6e4a2c', skin: '#d49a68', skin2: '#a56a3f', mark: true },
-    humphrey: { coat: '#1f5a3a', coat2: '#123a24', coat3: '#2f8f4e', trim: '#e0a93a', skin: '#e0b088', skin2: '#b08058', beard: '#6a5a3a', hat: 'wide', mark: true },
-    olivia: { coat: '#4a2670', coat2: '#2a1442', coat3: '#7a46b0', trim: '#b88ae6', skin: '#c89a78', skin2: '#9a6a48', hat: 'wide', mark: true },
-    factor: { coat: '#8a6a22', coat2: '#5a4414', coat3: '#c9a227', trim: '#fdf6e3', skin: '#d49a68', skin2: '#a56a3f', mark: true },
-    merrick: { coat: '#2b3b4d', coat2: '#18222e', coat3: '#41566e', trim: '#c9a227', skin: '#c08458', skin2: '#8e5636', beard: '#8a9096', hat: 'wide', pegs: true, trumpet: true, rod: true, mark: true }
+    larinna: { key: 'larinna', coat: '#252c38', coat2: '#171b24', coat3: '#3a4556', trim: '#c9a227', skin: '#d49a68', skin2: '#a56a3f', mark: true },
+    humphrey: { key: 'humphrey', coat: '#1f5a3a', coat2: '#123a24', coat3: '#2f8f4e', trim: '#e0a93a', skin: '#e0b088', skin2: '#b08058', beard: '#6a5a3a', hat: 'wide', mark: true },
+    olivia: { key: 'olivia', coat: '#4a2670', coat2: '#2a1442', coat3: '#7a46b0', trim: '#b88ae6', skin: '#c89a78', skin2: '#9a6a48', hat: 'wide', mark: true },
+    factor: { key: 'factor', coat: '#1e3e6a', coat2: '#0a1728', coat3: '#c9a227', trim: '#fdf6e3', skin: '#d49a68', skin2: '#a56a3f', mark: true },
+    merrick: { key: 'merrick', coat: '#2b3b4d', coat2: '#18222e', coat3: '#41566e', trim: '#c9a227', skin: '#c08458', skin2: '#8e5636', beard: '#8a9096', hat: 'wide', pegs: true, rod: true, mark: true }
   };
   function placeActors() {
     ACT = [];

@@ -221,7 +221,49 @@
     var out = cv(w, h), o = gc(out);
     o.imageSmoothingEnabled = false;
     o.drawImage(big, 0, 0, big.width, big.height, 0, 0, w, h);
+    /* kill every partial alpha pixel left by the 3x canvas antialiasing: GBA sprites
+       are whole pixels or nothing, never a soft fringe */
+    var id = o.getImageData(0, 0, w, h), d = id.data;
+    for (var i = 3; i < d.length; i += 4) d[i] = d[i] > 96 ? 255 : 0;
+    o.putImageData(id, 0, 0);
     return out;
+  }
+  function mixC(a, b, t) {
+    function hx(h) { var n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+    var A = hx(a), B = hx(b);
+    function q(v) { v = Math.max(0, Math.min(255, Math.round(v))); return ('0' + v.toString(16)).slice(-2); }
+    return '#' + q(A[0] + (B[0] - A[0]) * t) + q(A[1] + (B[1] - A[1]) * t) + q(A[2] + (B[2] - A[2]) * t);
+  }
+  /* 1px dark outline around a baked sprite; interior holes are outlined too */
+  function outlineSprite(c, col) {
+    var w = c.width, h = c.height, g = gc(c), id = g.getImageData(0, 0, w, h), d = id.data, add = [];
+    function a(x, y) { return x < 0 || y < 0 || x >= w || y >= h ? 0 : d[(y * w + x) * 4 + 3]; }
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+      if (a(x, y) > 96) continue;
+      if (a(x - 1, y) > 96 || a(x + 1, y) > 96 || a(x, y - 1) > 96 || a(x, y + 1) > 96) add.push(x, y);
+    }
+    g.fillStyle = col || '#140d0a';
+    for (var i = 0; i < add.length; i += 2) g.fillRect(add[i], add[i + 1], 1, 1);
+  }
+  function thresholdSprite(c) {
+    var g = gc(c), id = g.getImageData(0, 0, c.width, c.height), d = id.data;
+    for (var i = 3; i < d.length; i += 4) d[i] = d[i] > 96 ? 255 : 0;
+    g.putImageData(id, 0, 0);
+  }
+  function crispShip(big, w, h, s) {
+    var out = crisp(big, w, h, s);
+    outlineSprite(out, '#140d0a');
+    return out;
+  }
+  /* crisp prop: alpha threshold, 1px outline, then an optional baked contact shadow */
+  function addPropArt(name, w, h, fn, ax, ay, shadow) {
+    var c = cv(w, h), g = gc(c);
+    fn(g, w, h, c);
+    thresholdSprite(c);
+    outlineSprite(c, '#140d0a');
+    if (shadow) shadow(g, w, h);
+    PROP[name] = { c: c, w: w, h: h, ax: ax === undefined ? w / 2 : ax, ay: ay === undefined ? h : ay };
+    return PROP[name];
   }
 
   /* ============ TILES ============ */
@@ -1839,6 +1881,327 @@
     });
   }
 
+  /* ============ SIGNATURE ISLAND LANDMARK PROPS ============ */
+  function buildLandmarks() {
+    var OUTP = '#140d0a';
+    function shad(g, x, y, w) {
+      var i, j;
+      for (j = 0; j < 5; j++) for (i = -w; i <= w; i++) {
+        if (((i + j) & 1) === 0) g.fillRect(x + i, y + j, 1, 1);
+      }
+      for (i = -w + 4; i <= w - 4; i++) if ((i & 1) === 0) g.fillRect(x + i, y + 5, 1, 1);
+    }
+
+    /* --- GALLEON'S GRAVE: a barnacled wreck wedged on a sea stack, stern cabin alight --- */
+    addPropArt('gal_hull', 170, 130, function (g) {
+      var ST = ['#1a1814', '#3a352c', '#5c5546', '#837a63', '#a89c7e'];
+      var WD = ['#1e1209', '#33200f', '#4e3018', '#6f4622', '#9a6634', '#c08a4e'];
+      var SA = ['#1c1c28', '#33333f', '#4d4d5e', '#6e6e82', '#8f8f9f'];
+      var MO = ['#163a24', '#1f5a34', '#2f7a42', '#4f9a52'];
+      var GLD = ['#7a4a0a', '#c9961c', '#f9c74f', '#ffe9a8'];
+      var i, j, x, y;
+      /* sea stack: jagged rock, wider at the waterline */
+      for (y = 96; y < 127; y++) {
+        var t = (y - 96) / 31, half = 34 + Math.round(t * 30);
+        for (x = 85 - half; x <= 85 + half; x++) {
+          var edge = Math.abs(x - 85) / half;
+          var col = y > 120 ? ST[1] : edge > 0.78 ? ST[2] : edge > 0.4 ? ST[3] : ST[4];
+          if ((x * 7 + y * 13) % 23 === 0) col = ST[1];
+          if (y < 101 && (x + y) % 3 === 0) col = MO[1];
+          R(g, col, x, y, 1, 1);
+        }
+      }
+      /* wet band and surf dither at the rock foot */
+      for (x = 40; x < 130; x += 2) R(g, (x & 2) ? '#7fc4d8' : '#3a7a8c', x, 124 + (x % 3), 2, 1);
+      dith(g, 34, 120, 102, 4, '#a9e4f2', 2);
+      /* hull: high stern on the left, bow right, wedged nose-up */
+      function hullTop(xx) { return Math.round(44 + Math.abs(xx - 20) * 0.10); }
+      function hullBot(xx) { return Math.round(94 - Math.max(0, xx - 118) * 0.28); }
+      for (x = 10; x <= 160; x++) {
+        var t2 = hullTop(x), b2 = hullBot(x);
+        if (x < 16 || x > 156) { t2 += 3; b2 -= 3; }
+        for (y = t2; y <= b2; y++) {
+          var v = (y - t2) / Math.max(1, b2 - t2);
+          var wc = v < 0.10 ? WD[5] : v < 0.30 ? WD[4] : v < 0.55 ? WD[3] : v < 0.8 ? WD[2] : WD[1];
+          if (y % 7 === 0) wc = WD[1];
+          if (y % 7 === 1) wc = WD[4];
+          if ((x % 29 === 4) && v > 0.1 && v < 0.9) wc = WD[2];
+          R(g, wc, x, y, 1, 1);
+        }
+      }
+      /* hull silhouette outline */
+      for (x = 10; x <= 160; x++) { R(g, OUTP, x, hullTop(x) - 1, 1, 1); R(g, OUTP, x, hullBot(x) + 1, 1, 1); }
+      R(g, OUTP, 9, 46, 1, 50); R(g, OUTP, 161, 54, 1, 30);
+      /* gun ports and a broken rail */
+      for (i = 0; i < 5; i++) {
+        var gx = 42 + i * 22, gy = 74 + (i % 2);
+        R(g, '#0c0805', gx, gy, 7, 6); R(g, WD[1], gx + 1, gy + 1, 5, 4);
+        R(g, '#2b2b30', gx + 2, gy + 2, 3, 2); PX(g, '#8f8f9f', gx + 2, gy + 2);
+      }
+      for (x = 20; x < 150; x += 16) { R(g, WD[1], x, 50, 10, 2); R(g, WD[3], x + 1, 50, 8, 1); }
+      /* stern cabin: planked box, emerald roof, four amber windows */
+      R(g, OUTP, 14, 24, 50, 56);
+      for (y = 25; y < 79; y++) for (x = 15; x < 63; x++) {
+        R(g, (y % 8 === 0) ? WD[1] : (x % 14 === 0) ? WD[2] : WD[3], x, y, 1, 1);
+      }
+      R(g, WD[5], 15, 25, 48, 2); R(g, MO[1], 14, 22, 50, 4); R(g, MO[2], 20, 22, 40, 1);
+      R(g, OUTP, 12, 19, 54, 4); R(g, WD[1], 13, 20, 52, 2); R(g, MO[2], 18, 20, 38, 1);
+      [[20, 34], [38, 34], [20, 52], [38, 52]].forEach(function (w) {
+        R(g, OUTP, w[0] - 1, w[1] - 1, 12, 14);
+        R(g, GLD[0], w[0], w[1], 10, 12);
+        R(g, GLD[2], w[0] + 1, w[1] + 1, 8, 10);
+        R(g, GLD[3], w[0] + 2, w[1] + 2, 3, 4);
+        R(g, GLD[1], w[0] + 1, w[1] + 7, 8, 2);
+        R(g, OUTP, w[0] + 4, w[1], 1, 12);
+        R(g, OUTP, w[0], w[1] + 5, 10, 1);
+      });
+      /* a hanging lantern under the cabin eave, with a dithered warm halo */
+      R(g, '#2b2118', 57, 72, 1, 7);
+      R(g, OUTP, 54, 78, 7, 8); R(g, GLD[1], 55, 79, 5, 6); R(g, GLD[3], 56, 80, 3, 3);
+      dith(g, 46, 76, 23, 18, '#4a2a0a', 3); dith(g, 49, 79, 17, 12, '#c9961c', 2);
+      /* three broken masts and ragged canvas */
+      function mast(mx, top, tilt) {
+        for (var yy = top; yy < 62; yy++) R(g, OUTP, mx + Math.round((yy - top) * tilt) - 1, yy, 4, 1);
+        for (yy = top; yy < 60; yy++) R(g, WD[4], mx + Math.round((yy - top) * tilt), yy, 2, 1);
+        for (yy = top; yy < 60; yy += 5) PX(g, WD[2], mx + Math.round((yy - top) * tilt), yy);
+        R(g, OUTP, mx - 8, top, 18, 3); R(g, WD[3], mx - 7, top + 1, 16, 1);
+      }
+      mast(96, 6, -0.04); mast(124, 26, 0.09); mast(66, 22, 0.05);
+      function rag(x0, y0, w0, h0, lean) {
+        for (var yy = 0; yy < h0; yy++) {
+          var ww = Math.round(w0 * (1 - yy / (h0 * 1.6)));
+          var off = Math.round(lean * yy);
+          for (var xx = 0; xx < ww; xx++) {
+            if (yy > h0 - 7 && ((xx + yy * 3) % 5) < 2) continue;
+            if ((xx * 5 + yy * 11) % 47 === 0) continue;
+            var c2 = xx < 2 ? SA[4] : yy > h0 - 6 ? ((xx + yy) & 1 ? SA[1] : SA[2]) : yy % 8 === 7 ? SA[3] : SA[2];
+            R(g, c2, x0 + off + xx, y0 + yy, 1, 1);
+          }
+        }
+        R(g, SA[0], x0, y0, 1, h0 - 5);
+        for (var rr = 0; rr < h0; rr += 6) PX(g, '#c9b99a', x0 + 1, y0 + rr);
+      }
+      rag(84, 10, 31, 54, -0.07); rag(116, 30, 23, 38, 0.10); rag(55, 26, 18, 31, 0.05);
+      /* rope ladders down to the rock and a catwalk */
+      function ladder(lx, ly, lw) {
+        for (var yy = 0; yy < 24; yy += 4) {
+          R(g, '#2b2118', lx, ly + yy, lw, 1);
+          R(g, '#c9a227', lx, ly + yy - 1, 1, 3); R(g, '#c9a227', lx + lw - 1, ly + yy - 1, 1, 3);
+        }
+        for (var yy2 = 0; yy2 < 24; yy2++) { PX(g, '#8a6a3a', lx, ly + yy2); PX(g, '#8a6a3a', lx + lw - 1, ly + yy2); }
+      }
+      ladder(68, 96, 10); ladder(112, 94, 10);
+      R(g, OUTP, 56, 100, 62, 5); R(g, WD[3], 57, 101, 60, 2); R(g, WD[1], 57, 103, 60, 1);
+      for (x = 60; x < 116; x += 14) R(g, '#2b2118', x, 104, 2, 10);
+      /* barnacles and moss crusting the waterline and stern */
+      for (i = 0; i < 26; i++) {
+        var bx = 14 + ((i * 37) % 146), by = 88 + ((i * 17) % 10);
+        R(g, '#1a1814', bx, by, 3, 3); R(g, '#b8b096', bx + 1, by, 2, 2); PX(g, '#efe7cc', bx + 1, by);
+        if (i % 3 === 0) R(g, MO[2], bx - 1, by + 2, 4, 1);
+      }
+      for (i = 0; i < 9; i++) R(g, MO[i % 2 ? 1 : 2], 18 + i * 6, 78 - (i % 3), 5, 1);
+    }, 85, 130, function (g, w, h) { shad(g, 85, 123, 58); });
+
+    /* --- SANCTUARY COVE: a natural stone sea-arch spanning the north ridge --- */
+    addPropArt('sanct_arch', 160, 110, function (g) {
+      var ST = ['#1b1a18', '#3a3830', '#5e5a4a', '#877f68', '#b0a68a'];
+      var MO = ['#163a24', '#1f5a34', '#2f7a42', '#4f9a52'];
+      var i, x, y;
+      /* island base */
+      for (y = 88; y < 107; y++) {
+        var half = 54 - Math.round((y - 88) * 0.6) + ((y === 92) ? 4 : 0);
+        for (x = 80 - half; x <= 80 + half; x++) {
+          var c = y > 101 ? ST[1] : (x % 9 === 0) ? ST[2] : (x + y) % 5 === 0 ? ST[4] : ST[3];
+          R(g, c, x, y, 1, 1);
+        }
+      }
+      dith(g, 28, 98, 104, 4, '#a9e4f2', 3);
+      /* two weathered pillars with buttresses */
+      function pillar(x0, h, lean) {
+        for (var yy = 94; yy > 94 - h; yy--) {
+          var t = (94 - yy) / h, w = Math.round(16 - t * 5);
+          var ox = Math.round(lean * t * 3);
+          for (var xx = -w; xx <= w; xx++) {
+            var u = (xx + w) / (w * 2);
+            var c = u < 0.16 ? ST[4] : u < 0.5 ? ST[3] : u < 0.82 ? ST[2] : ST[1];
+            if ((xx * 3 + yy) % 29 === 0) c = ST[1];
+            if (u > 0.34 && u < 0.42) c = ST[2];
+            R(g, c, x0 + ox + xx, yy, 1, 1);
+          }
+        }
+        for (var yy2 = 94; yy2 > 94 - h; yy2 -= 9) {
+          R(g, ST[1], x0 - 12, yy2, 25, 1); R(g, ST[4], x0 - 11, yy2, 9, 1);
+        }
+        for (var mm = 0; mm < 8; mm++) R(g, MO[mm % 2 ? 1 : 2], x0 - 10 + mm * 3, 88 - (mm % 4), 3, 2);
+      }
+      pillar(36, 74, 0.4); pillar(124, 78, -0.5);
+      /* arch crown: thick rock span with a clear window under it */
+      for (y = 8; y < 46; y++) {
+        var u = (y - 8) / 38, inner = 0;
+        if (y > 20) inner = Math.round(36 * Math.sqrt(Math.max(0, 1 - Math.pow((y - 20) / 26, 2))));
+        for (x = 16; x <= 144; x++) {
+          if (x > 80 - inner && x < 80 + inner) continue;
+          var ed = Math.abs(x - 80) / 64;
+          var c2 = u < 0.18 ? ST[4] : u < 0.45 ? ST[3] : u < 0.75 ? ST[2] : ST[1];
+          if (ed > 0.86) c2 = ST[1];
+          if ((x * 5 + y * 3) % 31 === 0) c2 = ST[1];
+          R(g, c2, x, y, 1, 1);
+        }
+      }
+      /* mossy crown, hanging vines and dither */
+      for (x = 22; x < 140; x += 3) {
+        R(g, MO[(x / 3) % 2 ? 1 : 2], x, 8 + (x % 4), 3, 2);
+        if (x % 7 === 0) R(g, MO[1], x, 10 + (x % 4), 1, 10 + (x % 7));
+      }
+      dith(g, 24, 12, 112, 6, ST[4], 2);
+      /* carved rune band on the left pillar */
+      for (i = 0; i < 4; i++) {
+        R(g, ST[1], 30, 58 + i * 8, 12, 5);
+        R(g, '#3f6f60', 32, 60 + i * 8, 8, 2);
+        PX(g, '#7ad7d7', 34, 60 + i * 8); PX(g, '#7ad7d7', 37, 61 + i * 8);
+      }
+      /* surf line against the base */
+      for (x = 30; x < 134; x += 4) {
+        R(g, '#eafcff', x, 102 + (x % 3), 3, 1);
+        dith(g, x, 104, 5, 3, '#7ac8dc', 2);
+      }
+    }, 80, 110, function (g, w, h) { shad(g, 80, 104, 52); });
+
+    /* --- GOLDEN SANDS: twin palm islet with a wet-sand tide line --- */
+    addPropArt('gold_palm', 96, 84, function (g) {
+      var SAND = ['#6b4a1e', '#a97a2e', '#d9a94e', '#f2cf7a', '#fff0b8'];
+      var TR = ['#2a1a0e', '#4a2e18', '#6b4622', '#8f6234'];
+      var FR = ['#0d3a1c', '#1f6b2c', '#379a3e', '#5fc45a', '#a8e86a'];
+      var SEA = ['#1a5a6b', '#2f8fa3', '#5fb8c8', '#a9e4f2'];
+      var i, x, y;
+      /* shallow water ring and wet sand */
+      for (y = 58; y < 80; y++) {
+        var half = 38 - Math.round(Math.abs(y - 70) * 1.4);
+        if (half < 4) continue;
+        for (x = 48 - half; x <= 48 + half; x++) {
+          var v = (x - (48 - half)) / (half * 2);
+          var c = SEA[1];
+          if (v > 0.12 && v < 0.88) c = v < 0.3 ? SAND[2] : v < 0.72 ? SAND[3] : SAND[4];
+          if (y > 74) c = SEA[1];
+          R(g, c, x, y, 1, 1);
+        }
+      }
+      dith(g, 18, 63, 60, 3, SEA[3], 3);
+      /* tide line: a broken band of white foam and dark wet sand */
+      for (x = 14; x < 82; x += 2) {
+        if ((x * 3) % 7 < 4) R(g, '#eafcff', x, 66 + ((x / 2) % 3), 2, 1);
+        if (x % 4 === 0) PX(g, SAND[0], x, 70 + (x % 2));
+      }
+      /* two curved palms, each with its own frond crown */
+      function palm(bx, by, h, lean, sway) {
+        var tx = bx, ty = by;
+        for (var s = 0; s < h; s++) {
+          var u = s / h;
+          var px = bx + Math.round(lean * u * u * 14) + (sway ? Math.round(Math.sin(u * 5) * 1) : 0);
+          var py = by - s;
+          R(g, TR[0], px - 2, py, 5, 1);
+          R(g, TR[2], px - 1, py, 3, 1);
+          R(g, TR[3], px - 1, py, 1, 1);
+          if (s % 5 === 0) R(g, TR[1], px - 1, py, 3, 1);
+          tx = px; ty = py;
+        }
+        R(g, FR[0], tx - 2, ty - 2, 5, 3);
+        var fronds = [[-18, 4], [-15, -4], [-9, -9], [-2, -11], [6, -9], [13, -4], [18, 3], [9, 7], [-7, 7]];
+        for (var f = 0; f < fronds.length; f++) {
+          var ex = tx + fronds[f][0], ey = ty + fronds[f][1];
+          for (var k = 2; k <= 16; k++) {
+            var ux = k / 16;
+            var fx = Math.round(tx + (ex - tx) * ux);
+            var fy = Math.round(ty + (ey - ty) * ux + Math.sin(ux * Math.PI) * 4);
+            R(g, k < 6 ? FR[2] : FR[3], fx, fy, 2, 1);
+            if (k % 3 === 0) PX(g, FR[4], fx, fy - 1);
+            if (k > 6 && k % 4 === 0) PX(g, FR[1], fx, fy + 1);
+          }
+          PX(g, FR[4], ex, ey);
+        }
+        R(g, TR[2], tx - 2, ty + 2, 4, 2);
+        R(g, '#f9c74f', tx - 1, ty + 2, 2, 2);
+        PX(g, '#ffe9a8', tx - 1, ty + 2);
+      }
+      /* palm shadows on the sand, two dithered tones */
+      dith(g, 22, 72, 14, 3, '#4a3010', 3); dith(g, 58, 73, 14, 3, '#4a3010', 3);
+      palm(30, 72, 40, -0.5, 0); palm(66, 73, 46, 0.45, 1);
+      /* islet edge and a couple of shells */
+      R(g, '#3a6b5c', 20, 76, 3, 1); R(g, '#d9a94e', 74, 76, 3, 2); PX(g, '#fff0b8', 75, 76);
+    }, 48, 84, function (g, w, h) { shad(g, 48, 77, 34); });
+
+    /* --- K-11: twin spires over a spectral cave mouth --- */
+    addPropArt('kl_spire', 140, 140, function (g) {
+      var ST = ['#121418', '#2a2c34', '#464a52', '#6a6e76', '#9498a0'];
+      var MO = ['#14352a', '#1f5a3a', '#2f7a4a'];
+      var EM = ['#06231c', '#0f4a38', '#1f8a5a', '#4ad6a0', '#c8fff0'];
+      var i, x, y;
+      /* base rock */
+      for (y = 112; y < 137; y++) {
+        var half = 46 + Math.round((y - 112) * 0.7);
+        for (x = 70 - half; x <= 70 + half; x++) {
+          var c = (y > 130) ? ST[1] : ((x * 3 + y) % 17 === 0) ? ST[1] : (x % 11 === 0) ? ST[4] : ST[3];
+          R(g, c, x, y, 1, 1);
+        }
+      }
+      /* two jagged spires, the left taller, with strata bands */
+      function spire(cx, top, wide) {
+        for (var yy = top; yy < 116; yy++) {
+          var u = (yy - top) / (116 - top);
+          var w = Math.round(wide * (0.35 + u * 0.9));
+          var wob = Math.round(Math.sin(yy * 0.21 + cx) * 2);
+          for (var xx = -w; xx <= w; xx++) {
+            var v = (xx + w) / (w * 2);
+            var c2 = v < 0.2 ? ST[4] : v < 0.55 ? ST[3] : v < 0.85 ? ST[2] : ST[1];
+            if (yy % 13 === 0) c2 = ST[1];
+            if (yy % 13 === 1) c2 = ST[4];
+            R(g, c2, cx + xx + wob, yy, 1, 1);
+          }
+        }
+        for (var m = 0; m < 10; m++) R(g, MO[m % 2 ? 1 : 2], cx - wide + m * 3, top + 6 + (m % 5) * 9, 3, 2);
+      }
+      spire(46, 8, 19); spire(96, 26, 16);
+      /* a saddle ledge and tavern-sized flat shelf */
+      for (x = 18; x <= 122; x++) {
+        var ly = 100 + Math.round(Math.sin(x * 0.09) * 2);
+        R(g, ST[1], x, ly, 1, 6); R(g, ST[3], x, ly + 1, 1, 3); R(g, ST[4], x, ly + 1, 1, 1);
+      }
+      for (i = 0; i < 6; i++) { R(g, ST[1], 30 + i * 16, 98, 2, 8); R(g, '#3a2c1c', 31 + i * 16, 98, 1, 6); }
+      /* spectral cave mouth: a tall carved arch with a black throat, light pooling only at the floor */
+      for (y = 100; y < 133; y++) {
+        var hw2 = Math.round(Math.sqrt(Math.max(0, 1 - Math.pow((y - 130) / 32, 2))) * 24);
+        if (hw2 < 1) continue;
+        for (x = 70 - hw2; x <= 70 + hw2; x++) {
+          var fromEdge = hw2 - Math.abs(x - 70);
+          var rim = (y < 108) || fromEdge < 3;
+          var inside = y > 121 ? EM[1] : EM[0];
+          R(g, rim ? ((x + y) % 5 === 0 ? ST[4] : ST[2]) : inside, x, y, 1, 1);
+        }
+        if (y < 107) for (x = 70 - hw2; x <= 70 + hw2; x += 6) R(g, ST[1], x, y, 1, 1);
+      }
+      /* emerald seep: thin veins in the throat and a bright pool spilling across the floor */
+      for (i = 0; i < 6; i++) {
+        var vx = 61 + (i * 5) % 19, vy = 109 + (i * 3) % 9;
+        R(g, EM[1], vx, vy, 1, 5 + (i % 4));
+        PX(g, EM[2], vx, vy + 2); PX(g, EM[3], vx, vy + 1);
+      }
+      for (x = 55; x < 87; x += 2) {
+        R(g, (x % 4) ? EM[2] : EM[3], x, 126 + (x % 2), 2, 3);
+        if (x % 6 === 0) R(g, EM[4], x, 127, 1, 2);
+      }
+      dith(g, 46, 124, 49, 7, '#1f8a5a', 2); dith(g, 52, 126, 37, 4, '#4ad6a0', 2);
+      /* a few green sparks drift up out of the dark, not a solid light column */
+      for (i = 0; i < 9; i++) {
+        var sx2 = 58 + (i * 7) % 24, sy2 = 120 - (i * 5) % 18;
+        PX(g, i % 3 ? EM[2] : EM[3], sx2, sy2);
+        if (i % 2 === 0) PX(g, EM[1], sx2 + 1, sy2 + 1);
+      }
+      /* a few gulls and spray marks so the silhouette breathes */
+      for (i = 0; i < 3; i++) { R(g, '#e8e4d0', 28 + i * 8, 20 + i * 7, 3, 1); R(g, '#e8e4d0', 33 + i * 8, 22 + i * 7, 2, 1); }
+      for (x = 26; x < 116; x += 5) if ((x & 1) === 0) R(g, '#a9e4f2', x, 134 + (x % 4), 3, 1);
+    }, 70, 140, function (g, w, h) { shad(g, 70, 131, 52); });
+  }
+
   /* ============ SLOOP ============ */
   var LIVERIES = [
     { name: 'CLASSIC OAK', sail: '#fdf6e3', shade: '#d9cbb0', edge: '#b9a98c', hull: '#a9743f', trim: '#f4d58d' },
@@ -1882,10 +2245,31 @@
           for (var i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
           g.closePath(); g.fill();
         }
-
-        /* water shadow */
-        g.fillStyle = 'rgba(0,0,0,0.16)';
-        g.beginPath(); g.ellipse(2, 3, 43, 10, 0, 0, Math.PI * 2); g.fill();
+        /* integer Bresenham in the local hull frame: every rigging line lands on whole 3x pixels */
+        function ln(x0, y0, x1, y1, col, th) {
+          x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+          th = th || 1;
+          var dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, err = dx - dy;
+          g.fillStyle = col;
+          for (;;) {
+            g.fillRect(x0 - (th >> 1), y0 - (th >> 1), th, th);
+            if (x0 === x1 && y0 === y1) break;
+            var e2 = 2 * err;
+            if (e2 > -dy) { err -= dy; x0 += sx; }
+            if (e2 < dx) { err += dx; y0 += sy; }
+          }
+        }
+        /* solid dithered ellipse shadow: no alpha, just two dark tones in a checker */
+        (function (cx, cy, rx, ry) {
+          for (var yy = -ry; yy <= ry; yy++) {
+            var t = 1 - (yy * yy) / (ry * ry + 0.4);
+            if (t < 0) continue;
+            var ww = Math.round(rx * Math.sqrt(t));
+            for (var xx = -ww; xx <= ww; xx++) {
+              if (((xx + yy) & 1) === 0) g.fillRect(cx + xx, cy + yy, 1, 1);
+            }
+          }
+        })(2, 3, 43, 10);
 
         /* hull silhouette */
         poly([[52, 0], [43, -8], [20, -13], [-26, -14], [-44, -10], [-50, -4], [-50, 4],
@@ -1893,13 +2277,14 @@
         /* hull planking */
         poly([[49, 0], [40, -6.5], [19, -10.5], [-25, -11.5], [-42, -7.5], [-47, -3], [-47, 3],
           [-42, 7.5], [-25, 11.5], [19, 10.5], [40, 6.5]], L.hull);
-        poly([[29, -10.5], [19, -11.5], [-25, -11.5], [-42, -7.5], [-25, -6.5], [19, -6.5]], 'rgba(255,255,255,.13)');
-        g.strokeStyle = '#1e1209'; g.lineWidth = 1.8;
-        g.beginPath();
-        g.moveTo(52, 0); g.lineTo(43, -8); g.lineTo(20, -13); g.lineTo(-26, -14);
-        g.lineTo(-44, -10); g.lineTo(-50, -4); g.lineTo(-50, 4); g.lineTo(-44, 10);
-        g.lineTo(-26, 14); g.lineTo(20, 13); g.lineTo(43, 8); g.closePath(); g.stroke();
-        poly([[29, 10.5], [19, 11.5], [-25, 11.5], [-42, 7.5], [-25, 9], [19, 9]], 'rgba(0,0,0,.18)');
+        poly([[29, -10.5], [19, -11.5], [-25, -11.5], [-42, -7.5], [-25, -6.5], [19, -6.5]], mixC(L.hull, '#fff6d8', 0.26));
+        /* hull outline as four integer segments, not a 1.8px antialiased stroke */
+        ln(52, 0, 43, -8, '#1e1209', 2); ln(43, -8, 20, -13, '#1e1209', 2);
+        ln(20, -13, -26, -14, '#1e1209', 2); ln(-26, -14, -44, -10, '#1e1209', 2);
+        ln(-44, -10, -50, -4, '#1e1209', 2); ln(-50, -4, -50, 4, '#1e1209', 2);
+        ln(-50, 4, -44, 10, '#1e1209', 2); ln(-44, 10, -26, 14, '#1e1209', 2);
+        ln(-26, 14, 20, 13, '#1e1209', 2); ln(20, 13, 43, 8, '#1e1209', 2); ln(43, 8, 52, 0, '#1e1209', 2);
+        poly([[29, 10.5], [19, 11.5], [-25, 11.5], [-42, 7.5], [-25, 9], [19, 9]], mixC(L.hull, '#120b06', 0.34));
         /* deck */
         poly([[45, 0], [37, -5], [17, -8], [-23, -9], [-39, -5.5], [-43, -2], [-43, 2],
           [-39, 5.5], [-23, 9], [17, 8], [37, 5]], '#c8935a');
@@ -1908,29 +2293,19 @@
         g.moveTo(45, 0); g.lineTo(37, -5); g.lineTo(17, -8); g.lineTo(-23, -9);
         g.lineTo(-39, -5.5); g.lineTo(-43, -2); g.lineTo(-43, 2); g.lineTo(-39, 5.5);
         g.lineTo(-23, 9); g.lineTo(17, 8); g.lineTo(37, 5); g.closePath(); g.clip();
-        g.strokeStyle = '#9a6738'; g.lineWidth = 1;
-        for (var x = -44; x < 48; x += 5.5) {
-          g.beginPath(); g.moveTo(x, -12); g.lineTo(x, 12); g.stroke();
-        }
-        g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 0.7;
-        for (var x2 = -42; x2 < 46; x2 += 5.5) {
-          g.beginPath(); g.moveTo(x2 + 1.4, -12); g.lineTo(x2 + 1.4, 12); g.stroke();
-        }
+        for (var x = -44; x < 48; x += 5.5) ln(x, -12, x, 12, '#9a6738', 1);
+        for (var x2 = -42; x2 < 46; x2 += 5.5) ln(x2 + 1.4, -12, x2 + 1.4, 12, mixC(L.hull, '#fff6d8', 0.22), 1);
         g.restore();
         /* deck rim + gunwale trim */
-        g.strokeStyle = 'rgba(20,12,6,.35)'; g.lineWidth = 1.2;
-        g.beginPath();
-        g.moveTo(45, 0); g.lineTo(37, -5); g.lineTo(17, -8); g.lineTo(-23, -9);
-        g.lineTo(-39, -5.5); g.lineTo(-43, -2); g.lineTo(-43, 2); g.lineTo(-39, 5.5);
-        g.lineTo(-23, 9); g.lineTo(17, 8); g.lineTo(37, 5); g.closePath(); g.stroke();
-        g.strokeStyle = L.trim; g.lineWidth = 2;
-        g.beginPath(); g.moveTo(-45, -6); g.lineTo(18, -9.5); g.lineTo(37, -6); g.stroke();
-        g.beginPath(); g.moveTo(-45, 6); g.lineTo(18, 9.5); g.lineTo(37, 6); g.stroke();
+        ln(45, 0, 37, -5, '#2a1a0e', 1); ln(37, -5, 17, -8, '#2a1a0e', 1); ln(17, -8, -23, -9, '#2a1a0e', 1);
+        ln(-23, -9, -39, -5.5, '#2a1a0e', 1); ln(-39, -5.5, -43, -2, '#2a1a0e', 1); ln(-43, -2, -43, 2, '#2a1a0e', 1);
+        ln(-43, 2, -39, 5.5, '#2a1a0e', 1); ln(-39, 5.5, -23, 9, '#2a1a0e', 1); ln(-23, 9, 17, 8, '#2a1a0e', 1);
+        ln(17, 8, 37, 5, '#2a1a0e', 1); ln(37, 5, 45, 0, '#2a1a0e', 1);
+        ln(-45, -6, 18, -9.5, L.trim, 2); ln(18, -9.5, 37, -6, L.trim, 2);
+        ln(-45, 6, 18, 9.5, L.trim, 2); ln(18, 9.5, 37, 6, L.trim, 2);
         /* bowsprit */
-        g.strokeStyle = '#5c3a21'; g.lineWidth = 3;
-        g.beginPath(); g.moveTo(44, 0); g.lineTo(62, 0); g.stroke();
-        g.strokeStyle = L.trim; g.lineWidth = 1;
-        g.beginPath(); g.moveTo(48, 0); g.lineTo(58, 0); g.stroke();
+        ln(44, 0, 62, 0, '#5c3a21', 3);
+        ln(48, 0, 58, 0, L.trim, 1);
         /* cannons: a barrel in each gunport, muzzle ring pointing out over the water,
            carriage on the deck behind the port. More ports on the bigger hulls. */
         var CN = SHIPPARTS.cannon[spec.cannon] || SHIPPARTS.cannon.iron;
@@ -1990,12 +2365,9 @@
         if (f === 0) {
           /* furled canvas rolled along the yard */
           var fl = Math.round(half * 0.6) + 1;
-          g.fillStyle = '#4a2c17';
-          g.beginPath(); g.ellipse(mx - 1, 0, 3.6, fl, 0, 0, Math.PI * 2); g.fill();
-          g.fillStyle = '#c9b99a';
-          g.beginPath(); g.ellipse(mx - 2, 0, 2.6, fl - 2, 0, 0, Math.PI * 2); g.fill();
-          g.fillStyle = '#8f7d5e';
-          g.beginPath(); g.ellipse(mx - 4, 0, 1.4, fl - 3, 0, 0, Math.PI * 2); g.fill();
+          ell(g, '#4a2c17', mx - 1, 0, 4, fl);
+          ell(g, '#c9b99a', mx - 2, 0, 3, fl - 2);
+          ell(g, '#8f7d5e', mx - 4, 0, 1, fl - 3);
           g.fillStyle = '#7a4a26';
           for (var yy0 = -fl + 7; yy0 <= fl - 7; yy0 += 9) g.fillRect(mx - 6, yy0, 6, 1.4);
           g.fillStyle = L.trim; g.fillRect(mx - 8, -fl - 1, 1.6, fl * 2 + 2);
@@ -2018,38 +2390,36 @@
               if (rx > lx) g.fillRect(lx, yy, rx - lx, 1);
             }
           }
-          /* sail shadow on the deck */
-          g.fillStyle = 'rgba(0,0,0,.16)';
-          g.beginPath(); g.ellipse(mx + 5, 2, Math.min(Math.round(chord * 0.7), 12), Math.min(Math.round(half * 0.64), 12), 0, 0, Math.PI * 2); g.fill();
+          /* sail shadow on the deck: two solid dithered tones */
+          var srx = Math.min(Math.round(chord * 0.7), 12), sry = Math.min(Math.round(half * 0.64), 12);
+          for (var sy2 = -sry; sy2 <= sry; sy2++) {
+            var st2 = 1 - (sy2 * sy2) / (sry * sry + 0.4);
+            if (st2 < 0) continue;
+            var sw2 = Math.round(srx * Math.sqrt(st2));
+            for (var sx2 = -sw2; sx2 <= sw2; sx2++) if (((sx2 + sy2) & 1) === 0) g.fillRect(mx + 5 + sx2, 2 + sy2, 1, 1);
+          }
           /* canvas */
           sailShape(sx0, sx1, L.shade);
           sailShape(sx0 + 1, sx1 - 2, L.sail);
           /* painted sail emblem for the reward sets */
           if (window.SailMotif && spec.motif) { try { SailMotif.draw(g, mx, top, bot, chord, spec, L); } catch (e) { } }
-          /* seams + reef band */
-          g.fillStyle = 'rgba(60,40,20,.32)';
+          /* seams + reef band: solid mixed tones and integer rows, no translucent boxes */
+          var SEAMC = mixC(L.sail, '#2a1a0e', 0.34), SHADC = mixC(L.shade, '#0a141b', 0.4), LITC = mixC(L.sail, '#fff6d8', 0.34);
           var seam = Math.max(3, Math.round(chord / 4));
           for (var sx = 0; sx < chord - 3; sx += seam) {
-            g.fillRect(sx0 + 6 + sx, top + 4, 1, (bot - top) - 8);
+            g.fillStyle = SEAMC; g.fillRect(sx0 + 6 + sx, top + 4, 1, (bot - top) - 8);
           }
-          g.fillStyle = 'rgba(0,0,0,.25)';
-          g.fillRect(sx0 + 1, top + 1, chord + bill - 2, 1.6);
-          g.fillStyle = 'rgba(0,0,0,.15)';
-          g.fillRect(sx0 + 2, top + 9, chord + bill - 4, 1.5);
-          g.fillRect(sx0 + 2, bot - 10, chord + bill - 4, 1.5);
-          g.fillStyle = 'rgba(255,255,255,.22)';
-          g.fillRect(sx0 + 2, top + 5, 3, (bot - top) - 10);
+          g.fillStyle = SHADC; g.fillRect(sx0 + 1, top + 1, chord + bill - 2, 2);
+          g.fillStyle = SHADC; g.fillRect(sx0 + 2, top + 9, chord + bill - 4, 2);
+          g.fillRect(sx0 + 2, bot - 10, chord + bill - 4, 2);
+          g.fillStyle = LITC; g.fillRect(sx0 + 2, top + 5, 3, (bot - top) - 10);
           /* bolt rope around the leech */
-          g.strokeStyle = 'rgba(0,0,0,.30)'; g.lineWidth = 1.2;
-          g.beginPath();
-          g.moveTo(sx1 - 2, top + 6); g.lineTo(sx1 - 2, bot - 6); g.stroke();
+          ln(sx1 - 2, top + 6, sx1 - 2, bot - 6, '#2a1a0e', 1);
           /* brace ropes: short, dark and tied to the yard, so they never read as oars */
-          g.strokeStyle = 'rgba(58,40,24,.55)'; g.lineWidth = 1;
-          g.beginPath(); g.moveTo(sx1 - 1, top + 6); g.lineTo(mx - 9, top - 1); g.stroke();
-          g.beginPath(); g.moveTo(sx1 - 1, bot - 6); g.lineTo(mx - 9, bot + 1); g.stroke();
+          ln(sx1 - 1, top + 6, mx - 9, top - 1, '#3a2818', 1);
+          ln(sx1 - 1, bot - 6, mx - 9, bot + 1, '#3a2818', 1);
           /* yard, mast, caps */
-          g.strokeStyle = '#4a2c17'; g.lineWidth = 2.6;
-          g.beginPath(); g.moveTo(mx - 12, top + 1); g.lineTo(mx - 12, bot - 1); g.stroke();
+          ln(mx - 12, top + 1, mx - 12, bot - 1, '#4a2c17', 3);
           g.fillStyle = '#5c3a21'; g.fillRect(mx - 5, -3, 8, 6);
           g.fillStyle = '#3d2412'; g.fillRect(mx - 15, top - 1, 4, 3); g.fillRect(mx - 15, bot - 2, 4, 3);
           g.fillStyle = '#3d2412';
@@ -2065,9 +2435,8 @@
               g.fillStyle = '#0a141b'; g.fillRect(ex - 2, ey - 2, 2, 2); g.fillRect(ex + 1, ey - 2, 2, 2);
               g.fillStyle = '#0a141b'; g.fillRect(ex - 1, ey + 2, 1, 1); g.fillRect(ex + 1, ey + 2, 1, 1);
             } else if (em === 'cutlass') {
-              g.strokeStyle = '#dbe6ea'; g.lineWidth = 1.4;
-              g.beginPath(); g.moveTo(ex - 4, ey + 4); g.lineTo(ex + 4, ey - 4); g.stroke();
-              g.beginPath(); g.moveTo(ex + 4, ey + 4); g.lineTo(ex - 4, ey - 4); g.stroke();
+              ln(ex - 4, ey + 4, ex + 4, ey - 4, '#dbe6ea', 1);
+              ln(ex + 4, ey + 4, ex - 4, ey - 4, '#dbe6ea', 1);
               g.fillStyle = L.trim; g.fillRect(ex - 5, ey + 3, 2, 2); g.fillRect(ex + 3, ey + 3, 2, 2);
             } else if (em === 'kraken') {
               g.fillStyle = '#2a9d8f'; g.fillRect(ex - 2, ey - 4, 5, 4);
@@ -2119,7 +2488,7 @@
         g.fillStyle = 'rgba(255,255,255,.45)'; g.fillRect(-54, -8, 1, 1);
 
         g.restore();
-        sets[a].push(crisp(big, SW, SW, S));
+        sets[a].push(crispShip(big, SW, SW, S));
       }
     }
     SLOOP.sets = sets;
@@ -2378,6 +2747,7 @@
       buildFringe();
       buildShore();
       buildProps();
+      buildLandmarks();
       buildCharacters();
       bakeSloop(0);
       buildFonts();

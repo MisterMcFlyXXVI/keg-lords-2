@@ -936,6 +936,14 @@
       is.landmarks.push({ type: 'lantern', x: l2.x, y: l2.y });
       is.landmarks.push({ type: 'crate', x: spS.x + 26, y: spS.y + 30 });
       is.landmarks.push({ type: 'barrel', x: spH.x - 26, y: spH.y + 28 });
+      /* the signature centrepieces: the wreck rides the rise behind the square, the stone arch spans
+         the north ridge over the lagoon, and the twin palm islets watch the harbour mouth */
+      if (is.id === 'galleon') is.landmarks.push({ type: 'gal_hull', x: spT.x + 330, y: spT.y + 70, name: 'THE WRECK OF THE GILDED LADY' });
+      if (is.id === 'sanctuary') is.landmarks.push({ type: 'sanct_arch', x: spT.x - 140, y: spT.y + 310, name: 'THE STONE SEA-ARCH' });
+      if (is.id === 'merrick') {
+        is.landmarks.push({ type: 'gold_palm', x: cx - RX * 0.96, y: cy + RY * 0.70, name: 'TWIN PALM ISLET' });
+        is.landmarks.push({ type: 'gold_palm', x: cx + RX * 0.96, y: cy + RY * 0.70, name: 'TWIN PALM ISLET' });
+      }
       is.plaza.push([spT.x, spT.y + 22, 96]);
       if (inner) { link(inner, spT); link(inner, spH); link(inner, spS); link(spT, bc); }
     } else if (kind === 'hideout') {
@@ -949,6 +957,8 @@
       is.landmarks.push({ type: 'pillar', x: cx + RX * 0.24, y: cy + RY * 0.18 });
       is.landmarks.push({ type: 'campfire', x: cx, y: cy + RY * 0.42 });
       is.landmarks.push({ type: 'skull', x: cx + RX * 0.3, y: cy - RY * 0.2 });
+      /* the twin sea-dog spires crown the rock above the tavern */
+      if (is.id === 'seadog') is.landmarks.push({ type: 'kl_spire', x: cx, y: cy - RY * 0.44, name: 'THE TWIN SPIRES' });
       is.plaza.push([cx, cy + RY * 0.1, 78]);
       if (inner) { link(inner, sdT); link(inner, sdH); link(inner, sdS); link({ x: cx, y: cy }, inner); }
     } else if (kind === 'seaport') {
@@ -1203,6 +1213,9 @@
     skull: { art: 'skull', solid: 0 }, bones: { art: 'bones', solid: 0 },
     hole: { art: 'hole', solid: 0 }, sparkle: { art: 'sparkle', solid: 0 },
     cave: { art: 'cavemouth', solid: 0 }, stone_arch: { art: 'stone_arch', solid: 34 },
+    /* signature landmark art: the beached galleon, the cove sea-arch, the twin palm islets and the K-11 spires */
+    gal_hull: { art: 'gal_hull', solid: 0 }, sanct_arch: { art: 'sanct_arch', solid: 0 },
+    gold_palm: { art: 'gold_palm', solid: 0 }, kl_spire: { art: 'kl_spire', solid: 0 },
     tower: { art: 'tower', solid: 0 }, wreck: { art: 'wreck', solid: 0 },
     cavemouth: { art: 'cavemouth', solid: 0 }, rowboat: { art: 'rowboat', solid: 0 },
     painting: { art: 'painting', solid: 0 }, serpent_painting: { art: 'serpent_painting', solid: 0 },

@@ -1,4 +1,6 @@
-/* Screens — dual-economy UI: shops, tavern ledger, tally, voyage table, crew and deck */
+/* Screens — dual-economy UI: shops, tavern ledger, tally, voyage table, crew and deck.
+   Every surface is a 1px-outlined GBA plaque: 4-tone ramps, ordered dither, brass studs,
+   carved timber rows and a baked iron skull-and-chain reset frame. No translucent structure. */
 (function () {
   'use strict';
 
@@ -11,15 +13,88 @@
   function hoard() { return Crew.hoard(); }
   function me() { return Crew.me(); }
 
+  /* ---------------------------------------------------------------- pixel UI kit */
+  var PAL = {
+    wood:  { o: '#10141f', d: '#2a160c', b: '#5a3418', m: '#8a5428', h: '#c08a4a', k: '#c9a227' },
+    amber: { o: '#10141f', d: '#2a1a08', b: '#5a3a12', m: '#9a6a1e', h: '#e0ad4a', k: '#f9c74f' },
+    dark:  { o: '#10141f', d: '#0a1218', b: '#16222c', m: '#24343f', h: '#4a7a8c', k: '#90e0ef' },
+    green: { o: '#10141f', d: '#0d2418', b: '#164a2c', m: '#2a7d4f', h: '#6ad19a', k: '#52b788' },
+    red:   { o: '#10141f', d: '#2a0608', b: '#6a0d12', m: '#a4161a', h: '#e8453c', k: '#f9c74f' },
+    iron:  { o: '#0b0705', d: '#1a1410', b: '#2c2118', m: '#4a3828', h: '#7a6048', k: '#a8761a' },
+    parch: { o: '#1b1410', d: '#a8905e', b: '#dcc794', m: '#e8d5a7', h: '#f2e3bf', k: '#a9743f' }
+  };
+
+  function rr(ctx, col, x, y, w, h) {
+    if (w <= 0 || h <= 0) return;
+    ctx.fillStyle = col;
+    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  }
+  function px(ctx, col, x, y) { rr(ctx, col, x, y, 1, 1); }
+  /* ordered checker dither between two solid tones */
+  function dith(ctx, x, y, w, h, a, b, ph) {
+    x = Math.round(x); y = Math.round(y);
+    for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) {
+      ctx.fillStyle = ((i + j + (ph || 0)) & 1) ? b : a;
+      ctx.fillRect(x + i, y + j, 1, 1);
+    }
+  }
+  function stud(ctx, x, y) {
+    px(ctx, '#1b1410', x - 1, y - 1); rr(ctx, '#1b1410', x - 1, y, 3, 1); rr(ctx, '#1b1410', x, y + 1, 3, 1);
+    px(ctx, '#c9a227', x, y); px(ctx, '#fff6d8', x, y);
+    px(ctx, '#8a6a14', x + 1, y); px(ctx, '#8a6a14', x, y + 1);
+  }
+  /* a carved timber/navy plaque. kind picks the ramp; on adds a brass keyline. */
+  function plate(ctx, x, y, w, h, kind, on) {
+    var P = PAL[kind] || PAL.wood;
+    x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
+    rr(ctx, P.o, x - 1, y - 1, w + 2, h + 2);
+    rr(ctx, P.d, x, y, w, h);
+    rr(ctx, P.b, x + 1, y + 1, w - 2, h - 2);
+    /* plank seams + grain drift, so each row reads as carved timber, not a box */
+    for (var py = y + 1; py < y + h - 2; py += 6) rr(ctx, P.d, x + 1, py + 5, w - 2, 1);
+    for (var gx = x + 6; gx < x + w - 4; gx += 13) {
+      var gy = y + 2 + ((gx * 7) % Math.max(1, h - 5));
+      rr(ctx, P.d, gx, gy, 3 + (gx % 4), 1);
+    }
+    dith(ctx, x + 1, y + h - 4, w - 2, 3, P.b, P.d, 0);
+    rr(ctx, P.m, x + 1, y + 1, w - 2, 1);
+    rr(ctx, P.h, x + 2, y + 1, Math.max(2, w >> 2), 1);
+    rr(ctx, P.d, x + 1, y + h - 2, w - 2, 1);
+    rr(ctx, P.o, x, y, 1, h); rr(ctx, P.o, x + w - 1, y, 1, h);
+    if (on) {
+      rr(ctx, P.k, x + 1, y + 1, w - 2, 1);
+      rr(ctx, P.k, x + 1, y + h - 2, w - 2, 1);
+      rr(ctx, P.k, x + 1, y + 1, 1, h - 2);
+      rr(ctx, P.k, x + w - 2, y + 1, 1, h - 2);
+      px(ctx, '#fff6d8', x + 1, y + 1); px(ctx, '#fff6d8', x + w - 2, y + 1);
+    }
+    if (h >= 16 && w >= 40) { stud(ctx, x + 3, y + (h >> 1)); stud(ctx, x + w - 4, y + (h >> 1)); }
+    return P;
+  }
+  /* beveled tactile button: light top edge, dark base, brass corner studs */
+  function button(ctx, x, y, w, h, kind) {
+    var P = PAL[kind] || PAL.dark;
+    x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
+    rr(ctx, P.o, x - 1, y - 1, w + 2, h + 2);
+    rr(ctx, P.d, x, y, w, h);
+    rr(ctx, P.b, x + 1, y + 1, w - 2, h - 2);
+    rr(ctx, P.h, x + 1, y + 1, w - 2, 1);
+    rr(ctx, P.m, x + 1, y + 2, w - 2, 1);
+    dith(ctx, x + 2, y + h - 4, w - 4, 2, P.b, P.d, 1);
+    rr(ctx, P.d, x + 1, y + h - 2, w - 2, 1);
+    if (w >= 52) { stud(ctx, x + 3, y + (h >> 1)); stud(ctx, x + w - 4, y + (h >> 1)); }
+    return P;
+  }
+  function scrim(ctx) {
+    rr(ctx, '#050b10', 0, 0, W, H);
+    dith(ctx, 0, 0, W, H, '#0a141c', '#050b10', 1);
+  }
   function coin(ctx, x, y) {
     ctx.drawImage(Art.icons.coin, x, y);
   }
   function chip(ctx, x, y, text, col) {
     var w = Art.textWidth(text) + 10;
-    ctx.fillStyle = 'rgba(8,17,24,.75)';
-    ctx.fillRect(x, y, w, 13);
-    ctx.fillStyle = col || '#90e0ef';
-    ctx.fillRect(x, y, w, 1);
+    plate(ctx, x, y, w, 13, 'dark', false);
     Art.text(ctx, text, x + 5, y + 3, { color: col || 'teal', shadow: 'dark' });
     return w;
   }
@@ -27,21 +102,17 @@
   /* ================= SHOP ================= */
   function drawShop(ctx, g) {
     var hot = [];
-    ctx.fillStyle = 'rgba(4,10,15,.86)';
-    ctx.fillRect(0, 0, W, H);
+    scrim(ctx);
     Art.panel(ctx, 8, 6, 464, 308, 'wood');
     Art.text(ctx, 'OUTPOST MARKET', 20, 14, { color: 'white', shadow: 'dark' });
     coin(ctx, 342, 13);
     Art.text(ctx, String(gold()), 358, 16, { color: 'gold', shadow: 'dark' });
     Art.text(ctx, 'PERSONAL', 462, 16, { color: 'grey', align: 'right', shadow: 'dark' });
 
-    /* category tabs */
+    /* category tabs: three brass-keyed plaques, the active one lit amber */
     for (var c = 0; c < 3; c++) {
       var x = 20 + c * 108, on = g.shopCat === c;
-      ctx.fillStyle = on ? 'rgba(72,202,228,.25)' : 'rgba(8,17,24,.6)';
-      ctx.fillRect(x, 28, 102, 17);
-      ctx.fillStyle = on ? '#90e0ef' : '#37657a';
-      ctx.fillRect(x, 28, 102, 1); ctx.fillRect(x, 44, 102, 1);
+      plate(ctx, x, 28, 102, 17, on ? 'amber' : 'dark', on);
       Art.text(ctx, CATS[c], x + 51, 33, { color: on ? 'white' : 'teal', align: 'center', shadow: 'dark' });
       hot.push({ x: x, y: 28, w: 102, h: 17, act: 'cat', index: c });
     }
@@ -58,13 +129,7 @@
       var sel = idx === g.shopSel;
       var own = Cosmetics.owned(it);
       var eq = Cosmetics.equipped(it);
-      ctx.fillStyle = sel ? '#7a2b1e' : '#1a2430';
-      ctx.fillRect(20, y, 300, 22);
-      if (sel) { ctx.fillStyle = '#a8482c'; ctx.fillRect(21, y + 1, 298, 2); }
-      ctx.fillStyle = 'rgba(255,255,255,.06)';
-      ctx.fillRect(20, y, 300, 1);
-      ctx.fillStyle = sel ? '#f9c74f' : '#3f6f80';
-      ctx.fillRect(20, y + 21, 300, 1);
+      plate(ctx, 20, y, 300, 22, sel ? 'amber' : 'wood', sel);
       Art.text(ctx, it.name, 28, y + 7, { color: eq ? 'gold' : own ? 'grey' : 'white', shadow: 'dark' });
       var tag = eq ? 'WORN' : own ? 'OWN IT' : it.price + ' G';
       var col = eq ? 'gold' : own ? 'green' : (gold() >= it.price ? 'gold' : 'red');
@@ -75,21 +140,16 @@
     /* shipwright: name the ship, on the same shelf as the stock */
     if (CATKEY[g.shopCat] === 'shipwright' && window.ShipName) {
       var ny = 220;
-      ctx.fillStyle = '#1a2430';
-      ctx.fillRect(20, ny, 300, 22);
-      ctx.fillStyle = 'rgba(255,255,255,.06)';
-      ctx.fillRect(20, ny, 300, 1);
-      ctx.fillStyle = '#3f6f80';
-      ctx.fillRect(20, ny + 21, 300, 1);
+      plate(ctx, 20, ny, 300, 22, 'dark', false);
       Art.text(ctx, 'NAME YOUR SHIP: ' + ShipName.get(), 28, ny + 7, { color: 'gold', shadow: 'dark' });
       Art.text(ctx, String(ShipName.crest().id || ShipName.crest()).toUpperCase(), 312, ny + 7, { color: 'teal', align: 'right', shadow: 'dark' });
       hot.push({ x: 20, y: ny, w: 300, h: 22, fn: function () { ShipName.open(); } });
     }
 
-    /* scroll arrows */
+    /* scroll rail: a timber spine with brass arrow plates */
     if (items.length > rows) {
-      ctx.fillStyle = 'rgba(8,17,24,.8)';
-      ctx.fillRect(324, 50, 16, 22); ctx.fillRect(324, 74, 16, 160);
+      plate(ctx, 324, 50, 16, 184, 'wood', false);
+      rr(ctx, '#3d2412', 332, 64, 1, 150);
       Art.text(ctx, 'UP', 332, 56, { color: 'teal', align: 'center', shadow: 'dark' });
       Art.text(ctx, 'DN', 332, 224, { color: 'teal', align: 'center', shadow: 'dark' });
       hot.push({ x: 324, y: 50, w: 16, h: 22, act: 'scroll', index: -1 });
@@ -101,6 +161,7 @@
     Art.panel(ctx, 348, 50, 112, 160, 'dark');
     Art.text(ctx, 'PREVIEW', 404, 56, { color: 'teal', align: 'center', shadow: 'dark' });
     if (cur && (cur.slot === 'coat' || cur.slot === 'hat' || cur.slot === 'blade' || cur.slot === 'patch')) {
+      plate(ctx, 372, 72, 64, 88, 'parch', false);
       var look = {
         coat: cur.slot === 'coat' ? cur.val : Cosmetics.cos().pirate.coat,
         hat: cur.slot === 'hat' ? cur.val : Cosmetics.cos().pirate.hat,
@@ -111,12 +172,15 @@
       var fr = (sets.down && sets.down[0]) || (Art.pirate.down && Art.pirate.down[0]);
       if (fr) ctx.drawImage(fr, 404 - 32, 76, 64, 80);
     } else if (cur) {
-      /* ship part swatch */
+      /* ship part swatch: framed sail/cloth with seams and a dithered belly */
       var sw = cur.slot === 'hull' ? (Art.LIVERIES[parseInt(cur.val, 10)] || Art.LIVERIES[0]).sail : '#48cae4';
-      ctx.fillStyle = sw;
-      ctx.fillRect(380, 82, 48, 40);
-      ctx.fillStyle = 'rgba(0,0,0,.35)';
-      ctx.fillRect(380, 82, 48, 7);
+      Art.panel(ctx, 380, 82, 48, 40, 'wood');
+      rr(ctx, '#10141f', 381, 83, 46, 38);
+      rr(ctx, sw, 382, 84, 44, 36);
+      dith(ctx, 382, 100, 44, 20, sw, '#10141f', 1);
+      rr(ctx, '#0b1220', 382, 84, 44, 3);
+      rr(ctx, '#fff6d8', 386, 85, 16, 1);
+      rr(ctx, '#10141f', 398, 87, 1, 33); rr(ctx, '#10141f', 414, 87, 1, 33);
       Art.text(ctx, cur.slot === 'hull' ? 'SAIL' : cur.slot === 'emblem' ? 'EMBLEM' : cur.slot === 'lantern' ? 'LANTERN' : cur.slot === 'figurehead' ? 'FIGURE' : 'UPGRADE',
         404, 130, { color: 'white', align: 'center', shadow: 'dark' });
     }
@@ -135,8 +199,7 @@
   /* ================= TAVERN / CREW HOARD ================= */
   function drawTavern(ctx, g) {
     var hot = [];
-    ctx.fillStyle = 'rgba(6,10,16,.88)';
-    ctx.fillRect(0, 0, W, H);
+    scrim(ctx);
     Art.panel(ctx, 12, 8, 456, 240, 'wood');
     Art.text(ctx, 'THE GLORIOUS SEA DOG', 20, 16, { color: 'white', shadow: 'dark' });
     Art.text(ctx, 'CREW HOARD ' + hoard() + ' G', 460, 16, { color: 'gold', align: 'right', shadow: 'dark' });
@@ -151,16 +214,13 @@
       Art.text(ctx, '[!] CREW SOS  ' + sosNow[0].ownerName, 460, 28, { color: blink ? 'red' : 'gold', align: 'right', shadow: 'dark' });
     }
 
-    /* tiers */
+    /* tiers: carved ledger boards, green when open, amber when buyable, navy when locked */
     var y = 42;
     for (var i = 0; i < Crew.TIERS.length; i++) {
       var t = Crew.TIERS[i];
       var owned = Crew.S.hoardTier >= t.n;
       var next = Crew.S.hoardTier === t.n - 1;
-      ctx.fillStyle = owned ? '#1d3b34' : next ? '#4a3a18' : '#1a2430';
-      ctx.fillRect(20, y, 440, 24);
-      ctx.fillStyle = owned ? '#52b788' : next ? '#f9c74f' : '#37657a';
-      ctx.fillRect(20, y, 440, 1);
+      plate(ctx, 20, y, 440, 24, owned ? 'green' : next ? 'amber' : 'dark', next);
       Art.text(ctx, 'TIER ' + t.n + '  ' + t.name, 28, y + 4, { color: owned ? 'white' : next ? 'gold' : 'grey', shadow: 'dark' });
       if (t.desc) Art.text(ctx, t.desc, 28, y + 14, { color: owned ? 'green' : 'grey', shadow: 'dark' });
       Art.text(ctx, owned ? 'OPEN' : next ? t.cost + ' G' : 'LOCKED', 450, y + 9, { color: owned ? 'green' : next ? 'gold' : 'grey', align: 'right', shadow: 'dark' });
@@ -173,10 +233,7 @@
       var it = Crew.KIT[k];
       var built = !!Crew.S.kit[it.id];
       var x = 20 + (k % 2) * 224, yy = y + Math.floor(k / 2) * 26;
-      ctx.fillStyle = built ? '#1d3b34' : '#1a2430';
-      ctx.fillRect(x, yy, 216, 22);
-      ctx.fillStyle = built ? '#52b788' : '#37657a';
-      ctx.fillRect(x, yy, 216, 1);
+      plate(ctx, x, yy, 216, 22, built ? 'green' : 'wood', false);
       Art.text(ctx, it.name, x + 6, yy + 7, { color: built ? 'grey' : 'white', shadow: 'dark' });
       Art.text(ctx, built ? 'BUILT' : it.cost + ' G', x + 210, yy + 7, { color: built ? 'green' : 'gold', align: 'right', shadow: 'dark' });
       if (!built) hot.push({ x: x, y: yy, w: 216, h: 22, act: 'kit', id: it.id });
@@ -184,8 +241,8 @@
     Art.panel(ctx, 20, 248, 232, 58, 'parch');
     Art.text(ctx, 'DONATE TO THE HOARD', 136, 253, { color: 'dark', align: 'center', shadow: null });
     Art.text(ctx, 'PERSONAL GOLD MAKES TIERS.', 136, 264, { color: 'brown', align: 'center', shadow: null });
-    ctx.fillStyle = '#8b5a2b';
-    ctx.fillRect(38, 276, 96, 18); ctx.fillRect(138, 276, 96, 18);
+    button(ctx, 38, 276, 96, 18, 'amber');
+    button(ctx, 138, 276, 96, 18, 'amber');
     Art.text(ctx, 'DONATE 100G', 86, 281, { color: 'white', align: 'center', shadow: 'dark' });
     Art.text(ctx, 'DONATE 1000G', 186, 281, { color: 'white', align: 'center', shadow: 'dark' });
     hot.push({ x: 38, y: 276, w: 96, h: 18, act: 'donate', index: 100 });
@@ -193,13 +250,13 @@
 
     Art.panel(ctx, 260, 250, 200, 56, 'dark');
     Art.text(ctx, 'REST AND SAVE THE VOYAGE', 360, 257, { color: 'teal', align: 'center', shadow: 'dark' });
-    ctx.fillStyle = 'rgba(72,202,228,.22)';
-    ctx.fillRect(280, 272, 160, 24);
+    button(ctx, 280, 272, 160, 24, 'green');
     Art.text(ctx, '[A] REST HERE', 360, 280, { color: 'white', align: 'center', shadow: 'dark' });
     hot.push({ x: 280, y: 272, w: 160, h: 24, act: 'rest' });
     Art.text(ctx, '[B] CLOSE', 20, 309, { color: 'teal', shadow: 'dark' });
     if (window.Crew && Crew.isFounder && Crew.isFounder()) {
-      ctx.fillStyle = '#14100c'; ctx.fillRect(339, 301, 122, 16); ctx.fillStyle = '#5a0d10'; ctx.fillRect(340, 302, 120, 14); ctx.fillStyle = '#8f1d10'; ctx.fillRect(340, 302, 120, 1);
+      /* creator-only plate: black iron, red enamel, brass rivets */
+      plate(ctx, 339, 301, 122, 16, 'red', false);
       Art.text(ctx, '[RESET CREW]', 400, 306, { color: 'white', align: 'center', shadow: 'dark' });
       hot.push({ x: 340, y: 302, w: 120, h: 14, act: 'resetcrew', index: 1 });
     }
@@ -237,21 +294,21 @@
   function drawTally(ctx, g) {
     var t = g.tally;
     var hot = [];
-    ctx.fillStyle = 'rgba(4,10,15,.9)';
-    ctx.fillRect(0, 0, W, H);
+    scrim(ctx);
     Art.panel(ctx, 54, 18, 372, 284, 'parch');
     /* dark ink header band so the title always reads on parchment */
     Art.panel(ctx, 66, 24, 348, 26, 'dark');
     Art.text(ctx, 'VOYAGE TURN-IN', 240, 31, { color: 'gold', align: 'center', scale: 2, shadow: 'dark' });
     Art.text(ctx, t.ashen ? 'ASHEN CARGO   +50%' : 'OUTPOST HOARDER TALLY', 240, 54, { color: 'brown', align: 'center', shadow: null });
     var y = 70;
+    function rule(yy) {
+      rr(ctx, '#b9a06b', 74, yy, 270, 1);
+      rr(ctx, '#dcc794', 74, yy + 1, 270, 1);
+    }
     function line(label, value, col) {
       Art.text(ctx, label, 74, y, { color: 'ink', shadow: null });
       Art.text(ctx, value, 344, y, { color: col || 'ink', align: 'right', shadow: null });
-      ctx.fillStyle = '#cbb37c';
-      ctx.fillRect(74, y + 9, 270, 1);
-      ctx.fillStyle = '#dcc794';
-      ctx.fillRect(74, y + 10, 270, 1);
+      rule(y + 9);
       y += 16;
     }
     line('BASE LOOT', String(t.base) + ' G');
@@ -267,10 +324,8 @@
     Art.text(ctx, 'FACTION REPUTATION', 74, y, { color: 'ink', shadow: null });
     Art.text(ctx, '+' + t.rep + ' XP', 344, y, { color: 'ink', align: 'right', shadow: null });
     y += 18;
-    ctx.fillStyle = '#8a7346';
-    ctx.fillRect(74, y, 270, 1);
-    ctx.fillStyle = '#8a7346';
-    ctx.fillRect(74, y + 1, 270, 1);
+    rr(ctx, '#8a7346', 74, y, 270, 1);
+    rr(ctx, '#8a7346', 74, y + 1, 270, 1);
     y += 9;
     line('TOTAL PAYOUT', String(t.total) + ' G');
     if (t.mateBonus) {
@@ -288,13 +343,22 @@
   }
 
   /* ================= VOYAGE TABLE ================= */
+  /* carved gauge: dark well, solid 3-tone fill, brass caps and tick marks; no gloss strip */
   function bar(ctx, x, y, w, h, frac, col, back) {
-    ctx.fillStyle = back || 'rgba(10,22,30,.55)';
-    ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = col || '#f9c74f';
-    ctx.fillRect(x, y, Math.max(0, Math.round(w * Math.max(0, Math.min(1, frac)))), h);
-    ctx.fillStyle = 'rgba(255,255,255,.25)';
-    ctx.fillRect(x, y, Math.max(0, Math.round(w * Math.max(0, Math.min(1, frac)))), 1);
+    var f = Math.max(0, Math.min(1, frac));
+    var fw = Math.round(w * f);
+    rr(ctx, '#10141f', x - 1, y - 1, w + 2, h + 2);
+    rr(ctx, back || '#0b1218', x, y, w, h);
+    dith(ctx, x, y + 1, w, h - 2, '#16222c', back || '#0b1218', 0);
+    if (fw > 0) {
+      rr(ctx, col || '#f9c74f', x, y, fw, h);
+      rr(ctx, '#fff6d8', x, y, fw, 1);
+      rr(ctx, '#7a5214', x, y + h - 1, fw, 1);
+      for (var tx = x + 7; tx < x + fw; tx += 9) rr(ctx, '#3d2412', tx, y + 2, 1, h - 3);
+    }
+    rr(ctx, '#c9a227', x - 1, y - 1, 2, h + 2);
+    rr(ctx, '#c9a227', x + w - 1, y - 1, 2, h + 2);
+    px(ctx, '#fff6d8', x - 1, y - 1); px(ctx, '#fff6d8', x + w, y - 1);
   }
 
   function shipSpecFor(f) {
@@ -321,8 +385,7 @@
       }
       Art.text(ctx, '60% PERSONAL', 396, 110, { color: 'gold', align: 'center', shadow: 'dark' });
       Art.text(ctx, '40% HOARD', 396, 122, { color: 'green', align: 'center', shadow: 'dark' });
-      ctx.fillStyle = 'rgba(72,202,228,.22)';
-      ctx.fillRect(344, 140, 104, 22);
+      button(ctx, 344, 140, 104, 22, 'green');
       Art.text(ctx, '[A] SIGN', 396, 148, { color: 'white', align: 'center', shadow: 'dark' });
       hot.push({ x: 344, y: 140, w: 104, h: 22, act: 'sign' });
       Art.text(ctx, CREW_HINT, 240, 285, { color: 'teal', align: 'center', shadow: 'dark' });
@@ -338,10 +401,7 @@
     var y = 140;
     function btn(label, act, col) {
       var w = 104;
-      ctx.fillStyle = 'rgba(72,202,228,.20)';
-      ctx.fillRect(344, y, w, 19);
-      ctx.fillStyle = col || '#90e0ef';
-      ctx.fillRect(344, y, w, 1);
+      button(ctx, 344, y, w, 19, col === '#c1121f' ? 'red' : 'dark');
       Art.text(ctx, label, 396, y + 6, { color: 'white', align: 'center', shadow: 'dark' });
       hot.push({ x: 344, y: y, w: w, h: 19, act: act });
       y += 22;
@@ -350,7 +410,7 @@
     if (v.status === 'landfall' && !v.stageDone) btn('ISLAND STAGE', 'stage');
     btn('WATCH DECK', 'deck');
     if (!v.firstMate) btn('CALL FIRST MATE', 'mate');
-    if (v.status === 'landfall') btn('NEW VOYAGE', 'sign');
+    btn('NEW VOYAGE', 'sign');
     btn('CREW ROSTER', 'crew');
     hot.push({ x: 20, y: 36, w: 300, h: 12, act: 'close' });
 
@@ -366,8 +426,7 @@
         var bt = s.v.boss ? s.v.boss.type : (s.v.encounter || {}).type || 'skelly_sloop';
         Art.text(ctx, s.ownerName, 30, ly, { color: 'dark', shadow: null });
         Art.text(ctx, Crew.BOSSES[bt].short, 30, ly + 10, { color: 'red', shadow: null });
-        ctx.fillStyle = 'rgba(164,22,26,.85)';
-        ctx.fillRect(206, ly - 2, 104, 18);
+        button(ctx, 206, ly - 2, 104, 18, 'red');
         Art.text(ctx, 'MAN CANNONS', 258, ly + 3, { color: 'white', align: 'center', shadow: null });
         hot.push({ x: 206, y: ly - 2, w: 104, h: 18, act: 'battle2', owner: s.owner });
         ly += 26;
@@ -400,8 +459,7 @@
     Art.text(ctx, Crew.online() ? 'LIVE ' + (Crew.world().code) + '  ' + Crew.S.memberCount + '/4' + (Crew.netOk() ? '' : '  LINK DOWN') : 'OFFLINE - LOCAL CREW', 456, 44, { color: Crew.online() ? (Crew.netOk() ? 'green' : 'red') : 'brown', align: 'right', shadow: null });
     var y = 62;
     /* me */
-    ctx.fillStyle = 'rgba(122,90,50,.18)';
-    ctx.fillRect(24, y - 4, 432, 30);
+    plate(ctx, 24, y - 4, 432, 30, 'amber', false);
     Art.text(ctx, me().name + ' (YOU)', 32, y, { color: 'dark', shadow: null });
     var v = Crew.voyage();
     Art.text(ctx, v ? 'TO ' + v.toName + '  ' + Crew.fmtMs(Crew.timeLeft(v)) : 'NO VOYAGE SIGNED', 32, y + 11, { color: 'brown', shadow: null });
@@ -412,15 +470,13 @@
     for (var i = 0; i < fv.length; i++) {
       var f = fv[i].friend, fvoy = fv[i].v;
       var sos = fvoy.status === 'under_attack';
-      ctx.fillStyle = sos ? 'rgba(164,22,26,.14)' : 'rgba(10,22,30,.10)';
-      ctx.fillRect(24, y - 4, 432, 38);
+      plate(ctx, 24, y - 4, 432, 38, sos ? 'red' : 'wood', false);
       Art.text(ctx, f.name, 32, y, { color: 'dark', shadow: null });
       Art.text(ctx, sos ? '[!] CREW SOS' : fvoy.status === 'landfall' ? 'LANDFALL' : 'SAILING',
         448, y, { color: sos ? 'red' : 'brown', align: 'right', shadow: null });
       Art.text(ctx, 'TO ' + fvoy.toName + '   ' + Crew.fmtMs(Crew.timeLeft(fvoy)), 32, y + 11, { color: 'brown', shadow: null });
       var boarding = Crew.boarding() && Crew.boarding().owner === f.id;
-      ctx.fillStyle = boarding ? 'rgba(42,157,143,.85)' : 'rgba(139,90,43,.85)';
-      ctx.fillRect(320, y + 20, 128, 15);
+      button(ctx, 320, y + 20, 128, 15, boarding ? 'green' : 'wood');
       Art.text(ctx, boarding ? 'ON BOARD AS MATE' : '[A] BOARD AS MATE', 384, y + 24, { color: 'white', align: 'center', shadow: null });
       hot.push({ x: 320, y: y + 20, w: 128, h: 15, act: boarding ? 'unboard' : 'board', owner: f.id });
       y += 42;
@@ -544,25 +600,88 @@
   var RSTEPS = [null,
     { txt: '[ARE YOU SURE?]', x: 70, y: 214, w: 170, line: 'THIS WIPES THE CREW HOARD, K-11 UPGRADES AND THE STORY.' },
     { txt: '[REALLY SURE? - PERMANENTLY WIPE]', x: 220, y: 180, w: 240, line: 'THERE IS NO UNDO. EVERY CREWMATE LOSES THIS PROGRESS.' }];
+
+  /* baked once: iron plate, brass keyline, skull-and-chain corners and a rusted red window */
+  var FRAME = null;
+  function resetFrame() {
+    if (FRAME) return FRAME;
+    var c = document.createElement('canvas'); c.width = 408; c.height = 190;
+    var g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    rr(g, '#0b0705', 0, 0, 408, 190);
+    rr(g, '#2c2118', 1, 1, 406, 188);
+    rr(g, '#3a2c1e', 2, 2, 404, 186);
+    dith(g, 2, 2, 404, 186, '#2c2118', '#3a2c1e', 0);
+    /* plank bands of the iron-bound lid */
+    for (var py = 2; py < 188; py += 11) {
+      rr(g, '#1a1410', 2, py, 404, 1);
+      dith(g, 2, py + 1, 404, 2, '#2c2118', '#1a1410', 1);
+    }
+    /* brass keyline */
+    rr(g, '#a8761a', 5, 5, 398, 1); rr(g, '#a8761a', 5, 184, 398, 1);
+    rr(g, '#a8761a', 5, 5, 1, 180); rr(g, '#a8761a', 402, 5, 1, 180);
+    /* chains across the top and bottom rails */
+    for (var lx = 30; lx < 378; lx += 10) {
+      rr(g, '#0b0705', lx, 9, 7, 4);
+      rr(g, '#7a6048', lx + 1, 10, 5, 2);
+      rr(g, '#c9b99a', lx + 1, 10, 3, 1);
+      rr(g, '#7a6048', lx + 2, 14, 5, 1);
+      px(g, '#2c2118', lx + 2, 14);
+    }
+    for (var bx = 30; bx < 378; bx += 10) {
+      rr(g, '#0b0705', bx, 177, 7, 4);
+      rr(g, '#7a6048', bx + 1, 178, 5, 2);
+      rr(g, '#c9b99a', bx + 1, 178, 3, 1);
+    }
+    /* skull corners: bone dome, hollow sockets, gold tooth */
+    function skull(x, y) {
+      rr(g, '#0b0705', x - 1, y - 1, 13, 13);
+      rr(g, '#e8e0cc', x, y, 11, 8);
+      rr(g, '#f4ecd8', x + 1, y, 8, 3);
+      rr(g, '#b8ac90', x + 1, y + 7, 9, 3);
+      rr(g, '#0b0705', x + 2, y + 3, 3, 3); rr(g, '#0b0705', x + 7, y + 3, 3, 3);
+      px(g, '#ff3b30', x + 3, y + 4); px(g, '#ff3b30', x + 8, y + 4);
+      px(g, '#0b0705', x + 5, y + 6); px(g, '#0b0705', x + 6, y + 8);
+      rr(g, '#c9a227', x + 3, y + 9, 2, 1);
+      rr(g, '#e8e0cc', x - 2, y + 9, 3, 1); rr(g, '#e8e0cc', x + 10, y + 9, 3, 1);
+    }
+    skull(12, 12); skull(386, 12); skull(12, 167); skull(386, 167);
+    /* red enamel window and its dithered rust edge */
+    rr(g, '#240608', 8, 22, 392, 156);
+    rr(g, '#3a0a0e', 10, 24, 388, 152);
+    dith(g, 10, 24, 388, 4, '#3a0a0e', '#240608', 0);
+    dith(g, 10, 172, 388, 4, '#240608', '#3a0a0e', 1);
+    dith(g, 10, 28, 4, 144, '#3a0a0e', '#240608', 0);
+    dith(g, 394, 28, 4, 144, '#240608', '#3a0a0e', 1);
+    /* rivets down both stiles */
+    for (var ry = 30; ry < 180; ry += 18) { rr(g, '#0b0705', 14, ry, 5, 5); rr(g, '#7a6048', 15, ry + 1, 3, 3); px(g, '#c9b99a', 15, ry + 1); }
+    FRAME = c;
+    return c;
+  }
   function resetModal(ctx, hot) {
     if (!RESET.step) return;
     if (Date.now() - RESET.at > 9000) { RESET.step = 0; return; }
     var st = RSTEPS[RESET.step];
     hot.length = 0;                                             /* nothing underneath can be tapped while it is open */
-    ctx.fillStyle = 'rgba(30,0,0,.72)'; ctx.fillRect(0, 0, 480, 320);
+    scrim(ctx);
+    for (var sy = 0; sy < H; sy += 4) { rr(ctx, '#1a0507', 0, sy, W, 2); dith(ctx, 0, sy + 2, W, 2, '#120406', '#1a0507', 0); }
+    ctx.drawImage(resetFrame(), 36, 70);
     var blink = Math.floor(Date.now() / 260) % 2;
-    ctx.fillStyle = '#14100c'; ctx.fillRect(36, 70, 408, 190);
-    ctx.fillStyle = blink ? '#d62828' : '#8f1d10'; ctx.fillRect(38, 72, 404, 186);
-    ctx.fillStyle = '#2a0608'; ctx.fillRect(42, 76, 396, 178);
-    for (var i = 0; i < 396; i += 12) { ctx.fillStyle = '#f9c74f'; ctx.fillRect(42 + i, 76, 6, 3); ctx.fillStyle = '#14100c'; ctx.fillRect(48 + i, 76, 6, 3); }
+    var edge = blink ? '#d62828' : '#8f1d10';
+    rr(ctx, edge, 38, 72, 404, 2); rr(ctx, edge, 38, 256, 404, 2);
+    rr(ctx, edge, 38, 72, 2, 186); rr(ctx, edge, 440, 72, 2, 186);
+    rr(ctx, '#10141f', 40, 75, 400, 3);
+    for (var i = 0; i < 396; i += 12) {
+      rr(ctx, blink ? '#f9c74f' : '#a8761a', 42 + i, 75, 6, 3);
+      rr(ctx, '#14100c', 48 + i, 75, 6, 3);
+    }
     Art.text(ctx, 'DANGER: RESET CREW PROGRESS', 240, 90, { color: 'red', align: 'center', shadow: 'dark' });
     Art.text(ctx, 'STEP ' + RESET.step + ' OF 2', 240, 104, { color: 'gold', align: 'center', shadow: 'dark' });
     Art.text(ctx, st.line, 240, 124, { color: 'white', align: 'center', shadow: 'dark' });
     if (RESET.msg) Art.text(ctx, RESET.msg, 240, 140, { color: 'gold', align: 'center', shadow: 'dark' });
-    ctx.fillStyle = '#14100c'; ctx.fillRect(st.x - 1, st.y - 1, st.w + 2, 22); ctx.fillStyle = '#b3141c'; ctx.fillRect(st.x, st.y, st.w, 20); ctx.fillStyle = '#e8453c'; ctx.fillRect(st.x, st.y, st.w, 1);
+    button(ctx, st.x, st.y, st.w, 20, 'red');
     Art.text(ctx, st.txt, st.x + st.w / 2, st.y + 6, { color: 'white', align: 'center', shadow: 'dark' });
     hot.push({ x: st.x, y: st.y, w: st.w, h: 20, act: 'resetcrew', index: RESET.step + 1 });
-    ctx.fillStyle = '#14100c'; ctx.fillRect(39, 229, 112, 22); ctx.fillStyle = '#1d3b34'; ctx.fillRect(40, 230, 110, 20);
+    button(ctx, 40, 230, 110, 20, 'green');
     Art.text(ctx, '[B] KEEP MY CREW', 95, 236, { color: 'green', align: 'center', shadow: 'dark' });
     hot.push({ x: 40, y: 230, w: 110, h: 20, act: 'resetcrew', index: 0 });
   }

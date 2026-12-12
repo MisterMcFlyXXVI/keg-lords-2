@@ -36,6 +36,40 @@
     R(g, GOLD[3], x + (w >> 1) - 1, y + 3, 3, 3); R(g, '#14100c', x + (w >> 1), y + 4, 1, 1);
   }
   function mug(g, x, y, big) { var s = big ? 1 : 0; R(g, '#14100c', x, y, 6 + s, 7 + s); R(g, CREAM[1], x + 1, y + 1, 4 + s, 5 + s); R(g, CREAM[3], x + 1, y + 1, 1, 5 + s); R(g, '#fff', x, y - 1, 6 + s, 1); R(g, GOLD[2], x + 6 + s, y + 2, 2, 3); R(g, '#14100c', x + 8 + s, y + 3, 1, 1); }
+  var GLASS_TEAL = ['#0a2a30', '#16665c', '#3aa88c', '#b8f5df'];
+  var GLASS_AMBER = ['#3a2008', '#8a5a12', '#d99a2a', '#fff2b0'];
+  /* leaded stained glass: dark stone reveal, coloured diagonal cells, lead bars and a sill */
+  function stained(g, x, y, w, h, pal) {
+    R(g, '#14100c', x - 1, y - 1, w + 2, h + 2);
+    R(g, ST[1], x, y, w, h);
+    for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) {
+      var cell = ((i >> 1) + (j >> 1) + ((i + j) >> 3)) & 1;
+      R(g, cell ? pal[2] : pal[1], x + i, y + j, 1, 1);
+      if ((i + j * 3) % 11 === 0) R(g, pal[3], x + i, y + j, 1, 1);
+    }
+    dith(g, pal[3], x + 1, y + 1, w - 2, 2, 0);
+    R(g, '#14100c', x + (w >> 1), y, 1, h); R(g, '#14100c', x, y + (h >> 1), w, 1);
+    for (var b = 2; b < w - 2; b += 4) { P(g, '#14100c', x + b, y); P(g, '#14100c', x + b, y + h - 1); }
+    R(g, ST[0], x - 2, y + h, w + 4, 2); R(g, ST[3], x - 1, y + h, w + 2, 1);
+  }
+  /* trophy alcove: dark arched niche in the timber wall, shelf and a small trophy */
+  function alcove(g, x, y, w, h, kind) {
+    R(g, '#14100c', x - 1, y - 2, w + 2, h + 3);
+    R(g, WD[1], x, y, w, h); dith(g, WD[0], x, y, w, h, 0);
+    R(g, WD[3], x, y, w, 1); R(g, WD[2], x + 1, y + 1, w - 2, 1);
+    if (kind === 'wheel') {
+      var cx2 = x + (w >> 1), cy2 = y + (h >> 1) - 1;
+      for (var a = 0; a < 8; a++) { var an = a * Math.PI / 4, ex = cx2 + Math.round(Math.cos(an) * 4), ey = cy2 + Math.round(Math.sin(an) * 4); L(g, WD[2], cx2, cy2, ex, ey, 1); }
+      L(g, GOLD[1], cx2 - 4, cy2 - 4, cx2 + 4, cy2 + 4, 1); L(g, GOLD[1], cx2 + 4, cy2 - 4, cx2 - 4, cy2 + 4, 1);
+      R(g, '#14100c', cx2 - 1, cy2 - 1, 3, 3); R(g, GOLD[2], cx2, cy2, 1, 1);
+    } else {
+      var bx = x + (w >> 1) - 2, by = y + 3;
+      R(g, '#14100c', bx - 1, by - 1, 7, 7); R(g, CREAM[1], bx, by, 5, 5); R(g, CREAM[3], bx, by, 5, 1);
+      R(g, '#14100c', bx + 1, by + 2, 1, 1); R(g, '#14100c', bx + 3, by + 2, 1, 1); R(g, '#14100c', bx + 2, by + 4, 1, 1);
+      R(g, GOLD[1], bx + 5, by + 1, 2, 1); R(g, GOLD[1], bx + 6, by + 2, 1, 2);
+    }
+    R(g, WD[0], x - 2, y + h, w + 4, 2); R(g, WD[2], x - 1, y + h, w + 2, 1);
+  }
 
   /* ================================================================ THE TAVERN: Timber & Cobblestone Anchor Hall */
   reg('op_tavern', 132, 142, 66, 138, function (g) {
@@ -75,9 +109,26 @@
     R(g, WD[3], 54, 76, 11, 1); R(g, WD[3], 67, 76, 11, 1); R(g, WD[0], 65, 75, 2, 21);
     R(g, WD[0], 58, 74, 16, 2); R(g, WD[1], 59, 75, 14, 1); R(g, GOLD[2], 62, 86, 2, 2); R(g, GOLD[2], 69, 86, 2, 2);
     for (var pl = 0; pl < 20; pl += 4) { R(g, WD[1], 55, 77 + pl, 9, 1); R(g, WD[1], 68, 77 + pl, 9, 1); }
-    /* mullioned amber windows */
+    /* carved oak lintel over the door, scroll ends and a gold keyline */
+    R(g, WD[0], 47, 70, 38, 3); R(g, WD[2], 48, 70, 36, 2); R(g, GOLD[1], 48, 72, 36, 1);
+    R(g, WD[3], 49, 70, 7, 1); R(g, WD[3], 76, 70, 7, 1);
+    L(g, WD[3], 45, 74, 51, 69, 1); L(g, WD[3], 80, 74, 86, 69, 1); P(g, GOLD[2], 45, 74); P(g, GOLD[2], 86, 74);
+    /* Heeled glass: emerald panes in the sea-dog windows, amber in the centre */
+    stained(g, 20, 40, 14, 12, GLASS_TEAL); stained(g, 98, 40, 14, 12, GLASS_TEAL);
     window2(g, 32, 76, 14, 14, true); window2(g, 86, 76, 14, 14, true);
-    window2(g, 20, 40, 14, 12, true); window2(g, 56, 38, 16, 14, true); window2(g, 98, 40, 14, 12, true);
+    stained(g, 56, 38, 16, 14, GLASS_AMBER);
+    /* trophy alcove beside the door and a horned skull plaque above the lintel */
+    alcove(g, 13, 78, 10, 12, 'wheel');
+    R(g, '#14100c', 58, 60, 16, 9); R(g, WD[1], 59, 61, 14, 7); dith(g, WD[0], 59, 61, 14, 7, 0); R(g, WD[3], 59, 61, 14, 1);
+    R(g, '#14100c', 62, 62, 8, 7); R(g, CREAM[1], 63, 63, 6, 5); R(g, CREAM[3], 63, 63, 6, 1);
+    R(g, '#14100c', 64, 65, 1, 1); R(g, '#14100c', 67, 65, 1, 1); R(g, '#14100c', 65, 67, 2, 1);
+    L(g, CREAM[2], 63, 62, 59, 58, 1); L(g, CREAM[2], 68, 62, 72, 58, 1); L(g, CREAM[1], 61, 60, 59, 59, 1); L(g, CREAM[1], 70, 60, 72, 59, 1);
+    /* roaring lean-to hearth at the right corner: stone arch, ember bed and dithered light */
+    R(g, ST[0], 108, 76, 13, 18); R(g, ST[2], 109, 77, 11, 16); R(g, ST[3], 109, 77, 11, 1); dith(g, ST[1], 109, 82, 11, 11, 0);
+    R(g, '#14100c', 110, 81, 9, 11); R(g, '#3a1408', 111, 86, 7, 6);
+    R(g, '#7a2418', 111, 88, 7, 4); R(g, '#c4583a', 112, 87, 5, 4); R(g, '#e85d04', 113, 86, 3, 5); R(g, '#ffba08', 113, 88, 2, 2); P(g, '#fff2b0', 113, 88);
+    dith(g, '#ff9a2a', 104, 94, 22, 3, 0); dith(g, '#ffd166', 108, 96, 14, 2, 0);
+    for (var lg = 0; lg < 3; lg++) { R(g, WD[1], 120 + (lg & 1), 92 - lg * 3, 4, 2); R(g, WD[3], 120 + (lg & 1), 92 - lg * 3, 3, 1); }
     for (var wx = 0; wx < 3; wx++) { var xx = [20, 56, 98][wx]; R(g, WD[1], xx - 3, 52, 20, 2); R(g, '#c0392b', xx - 2, 53, 4, 2); R(g, GRN[2], xx + 5, 53, 3, 2); R(g, '#e8c040', xx + 11, 53, 3, 2); }  /* flower boxes */
     /* steps */
     R(g, ST[0], 50, 100, 32, 4); R(g, ST[2], 51, 100, 30, 3); R(g, ST[3], 51, 100, 30, 1);
@@ -101,6 +152,15 @@
     var c2 = H.cv(132, 142), g = c2.getContext('2d'); g.translate(0, 24);
     function glowRect(x, y, w, h) { g.fillStyle = '#14100c'; g.fillRect(x - 1, y - 1, w + 2, h + 2); g.fillStyle = '#fff2b0'; g.fillRect(x, y, w, h); g.fillStyle = '#ffd166'; for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) if (((i + j) & 1) === 0) g.fillRect(x + i, y + j, 1, 1); g.fillStyle = '#6a3a14'; g.fillRect(x + (w >> 1), y, 1, h); g.fillRect(x, y + (h >> 1), w, 1); }
     [[32, 76, 14, 14], [86, 76, 14, 14], [20, 40, 14, 12], [56, 38, 16, 14], [98, 40, 14, 12], [31, 28, 12, 7]].forEach(function (w) { glowRect.apply(null, w); });
+    /* the emerald sea-dog panes burn cold green at night */
+    [20, 98].forEach(function (gx) {
+      g.fillStyle = '#0e3a44'; g.fillRect(gx, 40, 14, 12);
+      g.fillStyle = '#1f7a6a'; for (var j = 0; j < 12; j++) for (var i = 0; i < 14; i++) if ((i + j) & 1) g.fillRect(gx + i, 40 + j, 1, 1);
+      g.fillStyle = '#7dffd1'; for (var k2 = 0; k2 < 14; k2 += 4) g.fillRect(gx + k2 + 1, 41, 2, 1);
+      g.fillStyle = '#14100c'; g.fillRect(gx + 7, 40, 1, 12); g.fillRect(gx, 46, 14, 1);
+    });
+    /* hearth firelight on the cobbles */
+    for (var hf = 0; hf < 26; hf++) { g.fillStyle = hf & 1 ? '#ff9a2a' : '#ffd166'; g.fillRect(107 + (hf * 5) % 18, 95 + (hf % 3), 2, 1); }
     g.fillStyle = '#ffb23a'; g.fillRect(53, 77, 26, 19); g.fillStyle = '#ffe08a'; for (var j = 0; j < 19; j++) for (var i = 0; i < 26; i++) if (((i + j) & 1) === 0) g.fillRect(53 + i, 77 + j, 1, 1);
     g.fillStyle = '#6a3a14'; g.fillRect(65, 77, 2, 19); g.fillRect(53, 86, 26, 1);
     /* warm light spilling over the porch boards */
