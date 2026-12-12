@@ -1972,8 +1972,13 @@
     trail([tv, at(-SR * 0.82, -SR * 0.10), look], 64);
     trail([tv, at(-SR * 0.10, SR * 0.20), at(-SR * 0.20, SR * 0.30), grotto], 64);
     /* the pale limestone peak and the navigable sea-arch; the NE needle stays bare rock */
-    var PKS = 9, pkx = Math.round(tv.x + 1150), pky = Math.round(tv.y + 420);
+    var PKS = 9, pkx = Math.round(tv.x + 1800), pky = Math.round(tv.y + 260);
     addProp('sd_peak', pkx, pky, { scale: PKS });
+    /* timber stairs climb from the lower boardwalk to the tavern terrace on the peak's flank, and on to the arch quay */
+    trail([{ x: tv.x - 40, y: tv.y + 470 }, tv], 72);
+    trail([tv, { x: tv.x + 800, y: tv.y + 300 }, { x: pkx + 58 * PKS - 260, y: pky + 40 }], 64);
+    for (var sti = 0; sti < 3; sti++) addProp('kit_stairs', Math.round(tv.x - 40 + (sti - 1) * 150), Math.round(tv.y + 560), { scale: 3.2 });
+    for (var stj = 0; stj < 3; stj++) addProp('kit_stairs', Math.round(tv.x + 800 + stj * 120), Math.round(tv.y + 330 - stj * 40), { scale: 3.2 });
     /* open the sea-arch as a real water channel through the rock beneath the sprite's arch */
     is.parts.push(S(pkx + 58 * PKS, pky - 18 * PKS, 30 * PKS, 30 * PKS, 0, 0.04, 5));
     /* faceted limestone spires on the main spine; the NE needle itself stays bare */
