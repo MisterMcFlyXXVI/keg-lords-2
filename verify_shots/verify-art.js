@@ -64,14 +64,14 @@ async function main() {
   await page.evaluate(() => { Game.g.state = 'play'; });
   /* landmarks: teleport the live player next to each */
   const spots = [
-    ['art-11-galleon-wreck.png', 'gal_hull', 150, 100, 0.7],
-    ['art-12-sanctuary-arch.png', 'sanct_arch', 140, 70, 0.7],
+    ['art-11-galleon-wreck.png', 'gal_hull', 0, 100, 0.7],
+    ['art-12-sanctuary-arch.png', 'sanct_arch', 0, 80, 0.7],
     ['art-13-golden-palms.png', 'gold_palm', 100, 90, 0.8],
     ['art-14-k11-spires.png', 'kl_spire', 100, 100, 0.45]
   ];
   for (const s of spots) {
     const pos = await page.evaluate(([name, dx, dy, z]) => {
-      const lm = World.props.find(p => p.type === name); if (!lm) return null;
+      const lm = name === 'gal_hull' ? World.props.find(p => p.art === 'gal_tavern' || p.art === 'gal_hull') : World.props.find(p => p.type === name); if (!lm) return null;
       const x = lm.x - dx, y = lm.y + dy;
       Game.g.state = 'play'; Game.g.camZoomFx = z; Game.g.player.x = x; Game.g.player.y = y; Game.g.lastSafe = { x: x, y: y }; Game.g.cam.x = x; Game.g.cam.y = y; Game.g.toasts = [];
       return [Math.round(lm.x), Math.round(lm.y)];

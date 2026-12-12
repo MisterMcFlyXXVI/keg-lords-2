@@ -34,6 +34,35 @@
     }
     return null;
   }
+  /* the opening moors the sloop in open water: search out from the beach for a sailable tile */
+  function waterNear(x, y) {
+    for (var r = 12; r <= 700; r += 10) {
+      for (var i = 0; i < 28; i++) {
+        var a = i / 28 * Math.PI * 2;
+        var nx = x + Math.cos(a) * r, ny = y + Math.sin(a) * r;
+        if (!World.blocked(nx, ny, true)) return { x: nx, y: ny };
+      }
+    }
+    return { x: x, y: y };
+  }
+  /* Moor at the pier head, not somewhere out in the bay: the captain can walk the boards and
+     step aboard without swimming, even on a 4x island. */
+  function moorNear(is, wx, wy) {
+    if (!is || !is.docks || !is.docks.length) return waterNear(wx + 70, wy + 90);
+    var d = null, bd = 1e9;
+    for (var i = 0; i < is.docks.length; i++) {
+      var q = is.docks[i], qx = q.x + q.w / 2, qy = q.y + q.h / 2;
+      var dd = Math.hypot(qx - wx, qy - wy);
+      if (dd < bd) { bd = dd; d = q; }
+    }
+    var cx = is.parts[0].x, cy = is.parts[0].y;
+    var mx = d.x + d.w / 2, my = d.y + d.h / 2;
+    var ox = mx, oy = my;
+    if (d.h > d.w) oy = my > cy ? d.y + d.h + 72 : d.y - 72;
+    else ox = mx > cx ? d.x + d.w + 72 : d.x - 72;
+    return waterNear(ox, oy, 480);
+  }
+
   function landmarkOn(is) {
     if (!is) return null;
     var own = is.landmarks || [];
@@ -54,7 +83,8 @@
         var wk = World.findWalkable(lm.x + 30, lm.y + 46, 90);
         if (wk && wk.x) {
           g.player.x = wk.x; g.player.y = wk.y;
-          g.sloop.x = (is.sx || wk.x + 70); g.sloop.y = (is.sy || wk.y + 90);
+          var sp = moorNear(is, wk.x, wk.y);
+          g.sloop.x = (is.sx || sp.x); g.sloop.y = (is.sy || sp.y);
           g.cam.x = g.sloop.x; g.cam.y = g.sloop.y;
           /* wake up on the sand, on foot */
           g.mode = 'foot';

@@ -1,0 +1,160 @@
+{
+  "steps": [
+    {
+      "name": "newgame",
+      "state": "play",
+      "mode": "foot",
+      "player": {
+        "x": 174633,
+        "y": 475577
+      },
+      "sloop": {
+        "x": 181422,
+        "y": 475372
+      }
+    },
+    {
+      "name": "course",
+      "to": "SANCTUARY OUTPOST",
+      "minutes": 25,
+      "path": 2,
+      "routeLen": 179942,
+      "status": "sailing"
+    }
+  ],
+  "tiers": [
+    {
+      "id": "rapier",
+      "name": "RAPIER CAY",
+      "tier": 1,
+      "tierName": "ISLET",
+      "label": "D-8",
+      "w": 4256,
+      "h": 3648,
+      "walkPct": 86,
+      "blockedPct": 14,
+      "docks": 0,
+      "treasure": 2
+    },
+    {
+      "id": "sanctuary",
+      "name": "SANCTUARY OUTPOST",
+      "tier": 2,
+      "tierName": "OUTPOST ISLE",
+      "label": "F-7",
+      "w": 9648,
+      "h": 6160,
+      "walkPct": 59,
+      "blockedPct": 41,
+      "docks": 1,
+      "treasure": 3
+    },
+    {
+      "id": "thieves",
+      "name": "THIEVES' HAVEN",
+      "tier": 3,
+      "tierName": "GREAT ISLE",
+      "label": "L-20",
+      "w": 18480,
+      "h": 11584,
+      "walkPct": 41,
+      "blockedPct": 59,
+      "docks": 2,
+      "treasure": 4
+    },
+    {
+      "id": "seadog",
+      "name": "THE GLORIOUS SEA DOG",
+      "tier": 3,
+      "tierName": "GREAT ISLE",
+      "label": "K-11",
+      "w": 18096,
+      "h": 15392,
+      "walkPct": 78,
+      "blockedPct": 22,
+      "docks": 1,
+      "treasure": 4
+    }
+  ],
+  "culling": {
+    "visible": 1,
+    "total": 109
+  },
+  "timings": {},
+  "playerToSloop": 6792,
+  "from": "merrick",
+  "eta": {
+    "sanctuary": 25,
+    "thieves": 90,
+    "ashen": 140
+  },
+  "sloopAfterTick": {
+    "x": 181857,
+    "y": 475454
+  },
+  "offline": {
+    "x": 221477,
+    "y": 415489,
+    "eta": "15M 08S"
+  },
+  "arrived": {
+    "status": "landfall",
+    "logged": true,
+    "state": "voyagelog",
+    "sloop": {
+      "x": 280994,
+      "y": 325411,
+      "sail": 0
+    },
+    "log": {
+      "fromName": "GOLDEN SANDS OUTPOST",
+      "toName": "SANCTUARY OUTPOST",
+      "cells": 3.61,
+      "minutes": 25,
+      "catches": [
+        {
+          "name": "Olive REEFRUNNER",
+          "at": 1797081922772.8
+        }
+      ],
+      "trim": 0,
+      "weather": "FAIR WINDS",
+      "at": 1797082174893
+    }
+  },
+  "sim": {
+    "neighbor20": {
+      "to": "KRAKEN WATCHTOWER",
+      "minutes": 20,
+      "elapsed": 10,
+      "x": 428362,
+      "y": 304883,
+      "eta": "10M 00S",
+      "status": "sailing"
+    },
+    "cross95": {
+      "to": "THIEVES' HAVEN",
+      "minutes": 95,
+      "elapsed": 48,
+      "x": 472646,
+      "y": 624655,
+      "eta": "47M 30S",
+      "status": "sailing"
+    }
+  },
+  "shots": [
+    "exp-01-voyage-log.png",
+    "exp-02-sea-chart.png",
+    "exp-03-cinematic.png",
+    "exp-04-sail-world.png",
+    "exp-05-tier1-rapier.png",
+    "exp-06-tier2-sanctuary.png",
+    "exp-07-tier3-thieves-haven.png",
+    "exp-08-k11-hideout.png"
+  ],
+  "fps": {
+    "ms": 1485,
+    "fps": 61
+  },
+  "errors": []
+}

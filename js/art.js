@@ -1946,7 +1946,7 @@
       }
       R(g, WD[5], 15, 25, 48, 2); R(g, MO[1], 14, 22, 50, 4); R(g, MO[2], 20, 22, 40, 1);
       R(g, OUTP, 12, 19, 54, 4); R(g, WD[1], 13, 20, 52, 2); R(g, MO[2], 18, 20, 38, 1);
-      [[20, 34], [38, 34], [20, 52], [38, 52]].forEach(function (w) {
+      [[20, 34], [38, 34], [20, 52]].forEach(function (w) {
         R(g, OUTP, w[0] - 1, w[1] - 1, 12, 14);
         R(g, GLD[0], w[0], w[1], 10, 12);
         R(g, GLD[2], w[0] + 1, w[1] + 1, 8, 10);
@@ -1955,6 +1955,33 @@
         R(g, OUTP, w[0] + 4, w[1], 1, 12);
         R(g, OUTP, w[0], w[1] + 5, 10, 1);
       });
+      /* the tavern door in the stern cabin: THE GILDED GOBLET */
+      R(g, OUTP, 34, 49, 18, 31);
+      R(g, WD[1], 35, 50, 16, 29);
+      R(g, WD[2], 36, 51, 14, 27);
+      R(g, '#0c0805', 38, 52, 11, 26);
+      R(g, GLD[0], 39, 53, 9, 25);
+      R(g, GLD[2], 40, 55, 7, 21);
+      R(g, GLD[3], 41, 56, 3, 6);
+      R(g, '#2b1a08', 40, 63, 7, 1); R(g, '#2b1a08', 40, 70, 7, 1);
+      R(g, OUTP, 47, 64, 2, 3); PX(g, GLD[3], 47, 64);
+      R(g, OUTP, 33, 80, 20, 3); R(g, WD[4], 34, 80, 18, 1); R(g, WD[2], 34, 82, 18, 1);
+      dith(g, 30, 78, 26, 20, '#4a2a0a', 3); dith(g, 34, 82, 18, 13, '#c9961c', 2);
+      /* hanging oak board and a foaming tankard: the tavern sign */
+      R(g, '#2b2118', 51, 45, 10, 2); PX(g, '#2b2118', 61, 47); R(g, '#2b2118', 53, 47, 1, 2);
+      R(g, OUTP, 52, 47, 13, 11); R(g, WD[1], 53, 48, 11, 9); R(g, WD[3], 54, 48, 9, 1);
+      R(g, '#f2e6c8', 55, 50, 4, 5); R(g, '#fffdf0', 55, 49, 4, 1); R(g, GLD[2], 59, 51, 2, 3); PX(g, OUTP, 60, 52);
+      /* stern gangway: planks down the hull to the tavern's front step */
+      for (var sg = 0; sg < 10; sg++) {
+        var sx = 39 + Math.round(sg * 1.3), sy = 80 + sg * 4;
+        R(g, OUTP, sx - 1, sy, 17, 3); R(g, WD[4], sx, sy, 15, 1); R(g, WD[1], sx, sy + 2, 15, 1);
+      }
+      for (var rr2 = 0; rr2 < 42; rr2 += 3) {
+        PX(g, '#8a6a3a', 37 + Math.round(rr2 * 0.34), 80 + rr2);
+        PX(g, '#8a6a3a', 56 + Math.round(rr2 * 0.34), 80 + rr2);
+      }
+      R(g, OUTP, 48, 118, 24, 5); R(g, WD[3], 49, 119, 22, 2); R(g, WD[1], 49, 121, 22, 1);
+      for (var pp = 0; pp < 24; pp += 6) PX(g, '#2b2118', 49 + pp, 121);
       /* a hanging lantern under the cabin eave, with a dithered warm halo */
       R(g, '#2b2118', 57, 72, 1, 7);
       R(g, OUTP, 54, 78, 7, 8); R(g, GLD[1], 55, 79, 5, 6); R(g, GLD[3], 56, 80, 3, 3);
@@ -2001,6 +2028,10 @@
       }
       for (i = 0; i < 9; i++) R(g, MO[i % 2 ? 1 : 2], 18 + i * 6, 78 - (i % 3), 5, 1);
     }, 85, 130, function (g, w, h) { shad(g, 85, 123, 58); });
+    /* the same baked wreck, anchored under the stern door: the tavern landmark stands at the
+       foot of the stern gangway, so the taproom reads at the centre of the screen */
+    var galHull = PROP.gal_hull;
+    PROP.gal_tavern = { c: galHull.c, w: galHull.w, h: galHull.h, ax: 42, ay: 130 };
 
     /* --- SANCTUARY COVE: a natural stone sea-arch spanning the north ridge --- */
     addPropArt('sanct_arch', 160, 110, function (g) {

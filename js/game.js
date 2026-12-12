@@ -327,7 +327,14 @@
       }
     });
     window.addEventListener('pageshow', function (e) { if (e.persisted && audioReady) { try { Chiptune.resume(); } catch (er) { } } });
-    window.addEventListener('pagehide', function () { save(); });
+    window.addEventListener('pagehide', function () { save(); if (window.Crew) Crew.save(); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { save(); if (window.Crew) Crew.save(); return; }
+      if (window.Crew) Crew.tickVoyage();
+      if (window.Expedition) Expedition.tick(0);
+      save();
+      if (window.Crew) Crew.save();
+    });
   }
 
   function ensureAudio() {
@@ -350,6 +357,14 @@
   }
 
   function handleTap(vx, vy) {
+    if (G.state === 'cinematic') {
+      var hc = hotspotAt(G.hotspots, vx, vy);
+      if (hc && hc.act === 'deck') { openDeck(); return; }
+      if (hc && hc.fn) { hc.fn(); return; }
+      if (window.Expedition) Expedition.setCinematic(false);
+      return;
+    }
+    if (G.state === 'voyagelog') { G.state = 'play'; Chiptune.sfx('ui'); return; }
     if ((G.state === 'intro' || G.state === 'wake') && window.Intro) { Intro.tap(vx, vy); return; }
     if (G.state === 'title') {
       var ht = hotspotAt(G.hotspots, vx, vy);
@@ -397,11 +412,17 @@
       case 'battle2': openBattle(h.owner); break;
       case 'stage': openStage(); break;
       case 'deck': openDeck(); break;
+      case 'cinematic': if (window.Expedition) Expedition.setCinematic(true); break;
+      case 'cinemaoff': if (window.Expedition) Expedition.setCinematic(false); break;
+      case 'logclose': G.state = 'play'; break;
+      case 'courseAt': if (window.Expedition) { var isl = Expedition.chartIslandAt(vx, vy); if (isl) Expedition.startCourse(isl.id); else addToast('TAP AN ISLAND DOT', 'grey'); } break;
       case 'galley': Extras.open('galley'); break;
       case 'emissary': if (window.Emissary) Emissary.open(); break;
       case 'pick': if (window.Emissary && G.state === 'emissary') Emissary.act({ act: 'pick', index: h.index }); break;
       case 'raise': case 'lower': if (window.Emissary && G.state === 'emissary') Emissary.act({ act: h.act }); break;
       case 'fish': openFishing(); break;
+      case 'spy': G.spyView = !G.spyView; G.state = 'play'; Chiptune.sfx('ui'); addToast(G.spyView ? 'SPYGLASS UP' : 'SPYGLASS DOWN', 'teal'); break;
+      case 'mapdeck': G.state = 'map'; G.mapTab = 0; Chiptune.sfx('map'); break;
       case 'pack': Extras.openHub(0); break;
       case 'pets': Extras.openHub(4); break;
       case 'stairs': if (Extras.legendUnlocked()) Legend.open(); else { Chiptune.sfx('error'); addToast('ONLY PIRATE LEGENDS KNOW THESE STAIRS', 'grey'); } break;
@@ -429,7 +450,7 @@
     if (G.state === 'battle') { return; }
     if (G.state === 'stage') { Stages.abandon(); return; }
     if (G.state === 'map' || G.state === 'shop' || G.state === 'tavern' || G.state === 'tally'
-      || G.state === 'deck' || G.state === 'voyage' || G.state === 'crew') {
+      || G.state === 'deck' || G.state === 'voyage' || G.state === 'crew' || G.state === 'voyagelog') {
       G.state = 'play'; G.tally = null; G.deckHold = false; Chiptune.sfx('ui');
     } else if (G.state === 'dialog') { G.dialog = null; G.state = 'play'; }
   }
@@ -462,6 +483,9 @@
 
   function pressA() {
     ensureAudio();
+    if (G.state === 'cinematic') { openDeck(); return; }
+    if (G.state === 'voyagelog') { G.state = 'play'; return; }
+    if (G.state === 'play' && window.Expedition && Expedition.eventPrompt()) { Expedition.engageEvent(); return; }
     if (G.state === 'intro') { if (window.Intro) Intro.pressA(); return; }
     if (G.state === 'wake') { if (window.Intro) Intro.finish(); return; }
     if (G.state === 'title') {
@@ -500,6 +524,9 @@
   }
   function pressB() {
     ensureAudio();
+    if (G.state === 'cinematic') { if (window.Expedition) Expedition.setCinematic(false); return; }
+    if (G.state === 'voyagelog') { G.state = 'play'; return; }
+    if (G.state === 'play' && window.Expedition && Expedition.eventPrompt()) { Expedition.passEvent(); return; }
     if (G.state === 'intro' || G.state === 'wake') { if (window.Intro) { if (G.state === 'wake') Intro.finish(); else Intro.skip(); } return; }
     if (G.state === 'pirates') { if (window.Pirate) Pirate.back(); return; }
     if (G.state === 'battle') { Battle.pressB(); return; }
@@ -904,9 +931,11 @@
     }
     var v = Crew.startVoyage(isle ? isle.id : 'plunder', fac);
     if (!v) { Chiptune.sfx('error'); return; }
+    if (window.Expedition) Expedition.begin(v);
     G.mapTab = G.maps.length + 1;
+    G.state = 'play';
     Chiptune.sfx('sail');
-    addToast('VOYAGE SIGNED: ' + v.toName, 'gold');
+    addToast('VOYAGE SIGNED: ' + v.toName + '  ETA ' + Crew.fmtMs(Crew.timeLeft(v)), 'gold');
   }
   function assignMate() {
     var friends = Crew.friends();
@@ -923,8 +952,9 @@
     addToast(pick.name + ' JOINS AS FIRST MATE', 'gold');
   }
   function openFishing() {
-    if (G.state !== 'play') return;
+    if (G.state !== 'play' && G.state !== 'deck') return;
     if (G.mode !== 'sail') { Chiptune.sfx('error'); addToast('CAST FROM THE SLOOP RAIL - BOARD YOUR SLOOP', 'grey'); return; }
+    G.state = 'play';
     Extras.open('fish');
   }
   function openDeck() {
@@ -962,6 +992,7 @@
       var n = v.cargo.length;
       v.cargo.forEach(function (c) { G.sloop.chests.push({ tier: c.tier, ashen: !!c.ashen }); });
       v.cargo = [];
+      v.status = 'done';            /* the cargo is ashore: the table is open for a new course */
       addToast(n + ' CARGO ON THE DECK', 'gold');
       Crew.save();
       save();
@@ -1017,6 +1048,7 @@
     if (window.Curse) Curse.tick(dt);
     G.sosBlink += dt;
     if (window.Extras) Extras.frame(dt, G);
+    if (window.Expedition) Expedition.tick(dt);
     G.voyageTick += dt;
     if (G.voyageTick > 0.5) {
       G.voyageTick = 0;
@@ -1066,6 +1098,7 @@
     if (G.state === 'intro' && window.Intro) { Intro.update(dt); return; }
     if (G.state === 'wake' && window.Intro) { Intro.update(dt); return; }
     if (G.state === 'deck') { updateDeck(dt); return; }
+    if (G.state === 'cinematic' || G.state === 'voyagelog') return;
     if (G.state === 'extra') { Extras.update(dt); return; }
     if (G.state !== 'play') {
       return;
@@ -1376,9 +1409,11 @@
     if (G.state === 'battle') { G.hotspots = Battle.draw(ctx); return; }
     if (G.state === 'stage') { G.hotspots = Stages.draw(ctx); return; }
     if (G.state === 'extra' && !Extras.overWorld()) { G.hotspots = Extras.draw(ctx, G); return; }
+    if (G.state === 'cinematic' && window.Expedition) { G.hotspots = Expedition.drawCinematic(ctx, G); return; }
     drawWorld();
     drawAtmosphere();
     if (window.Life) Life.sky(ctx, G);
+    if (G.state === 'voyagelog' && window.Expedition) { G.hotspots = Expedition.drawLog(ctx, G); return; }
     if (G.state === 'wake' && window.Intro) { G.hotspots = []; Intro.drawScreen(ctx, G); return; }
     if (G.state === 'shipname' && window.ShipName) { G.hotspots = ShipName.draw(ctx, G); return; }
     if (G.state === 'commend' && window.Cmd) { G.hotspots = Cmd.draw(ctx, G); return; }
@@ -1408,6 +1443,7 @@
     } else {
       UI.drawHUD(ctx, G);
       G.hotspots = G.state === 'play' ? Extras.hudSpots(ctx, G) : [];
+      if (G.state === 'play' && window.Expedition && Expedition.sailing()) drawExpeditionChips(ctx);
       if (G.state === 'dialog') UI.drawDialogue(ctx, G);
     }
   }
@@ -1511,6 +1547,19 @@
     Art.text(ctx, lab, x + 6, y + 24, { color: G.slipstream ? 'teal' : G.tailwind ? 'gold' : 'teal', shadow: 'dark' });
   }
 
+  function drawExpeditionChips(ctx) {
+    if (window.Expedition) {
+      var eh = Expedition.drawEventBanner(ctx);
+      for (var ei = 0; ei < eh.length; ei++) G.hotspots.push(eh[ei]);
+    }
+    Art.panel(ctx, 354, 84, 120, 16, 'dark');
+    Art.text(ctx, '[CINEMATIC]', 414, 89, { color: 'gold', align: 'center', shadow: 'dark' });
+    G.hotspots.push({ x: 354, y: 84, w: 120, h: 16, act: 'cinematic' });
+    Art.panel(ctx, 354, 102, 120, 14, 'dark');
+    Art.text(ctx, 'TRIM SAILS -15%', 414, 106, { color: 'teal', align: 'center', shadow: 'dark' });
+    G.hotspots.push({ x: 354, y: 102, w: 120, h: 14, fn: function () { Expedition.trim(); } });
+  }
+
   function drawAtmosphere() {
     var w = G.atmoW, z = camZoom();
     /* Wilds: low cloud shadows sliding across the sea */
@@ -1534,7 +1583,7 @@
       for (var gy = gy0; gy <= gy1 && glowN < 10; gy += 3) {
         for (var gx = gx0; gx <= gx1 && glowN < 10; gx += 3) {
           if (gx < 0 || gy < 0 || gx >= World.N || gy >= World.N) continue;
-          if (World.terrain[gy * World.N + gx] !== World.T.LAVA) continue;
+          if (World.at(gx * 16 + 8, gy * 16 + 8) !== World.T.LAVA) continue;
           var sx = W / 2 + (gx * 16 + 8 - G.cam.x) * z;
           var sy = H / 2 + (gy * 16 + 8 - G.cam.y) * z;
           var gr = ctx.createRadialGradient(sx, sy, 0, sx, sy, 38 * z);
@@ -1629,18 +1678,34 @@
     }
   }
 
+  /* overview LOD: at spyglass / island-overview zoom a 16px tile is sub-pixel. Sample 64px blocks
+     and paint flat GBA colour instead, so a whole 20,000px island costs a few thousand fills. */
+  function drawTilesLod(x0, y0, x1, y1, step) {
+    var T = World.T, COL = {};
+    COL[T.DEEP] = '#1d6f8b'; COL[T.SHALLOW] = '#5ac8d8'; COL[T.SANDBAR] = '#e8d08a';
+    COL[T.SAND] = '#f2d38a'; COL[T.GRASS] = '#6ab04c'; COL[T.HIGH] = '#4f8a3d';
+    COL[T.CLIFF] = '#8a8a7a'; COL[T.STONE] = '#b0b0b0'; COL[T.PATH] = '#c9a66b';
+    COL[T.DOCK] = '#8b5a2b'; COL[T.BRIDGE] = '#9a6a3a'; COL[T.CAVE] = '#3a3a42';
+    COL[T.LAVA] = '#e85d04'; COL[T.RAMP] = '#a98a5a';
+    var sx = Math.floor(x0 / step) * step, sy = Math.floor(y0 / step) * step;
+    for (var y = sy; y < y1; y += step) for (var x = sx; x < x1; x += step) {
+      ctx.fillStyle = COL[World.at(x + step / 2, y + step / 2)] || '#1d6f8b';
+      ctx.fillRect(x, y, step, step);
+    }
+  }
+
   function drawTiles(x0, y0, x1, y1) {
-    var T = World.T, terrain = World.terrain;
+    var T = World.T;
     var wf = Math.floor(G.time * 3) % 4;
+    if (camZoom() < 0.06) { drawTilesLod(x0, y0, x1, y1, 64); return; }
     var tx0 = Math.floor(x0 / 16) - 1, ty0 = Math.floor(y0 / 16) - 1;
     var tx1 = Math.floor(x1 / 16) + 1, ty1 = Math.floor(y1 / 16) + 1;
     tx0 = Math.max(0, tx0); ty0 = Math.max(0, ty0);
     tx1 = Math.min(World.N - 1, tx1); ty1 = Math.min(World.N - 1, ty1);
     for (var ty = ty0; ty <= ty1; ty++) {
       for (var tx = tx0; tx <= tx1; tx++) {
-        var id = ty * World.N + tx;
-        var t = terrain[id];
         var px = tx * 16, py = ty * 16;
+        var t = World.at(px + 8, py + 8);
         var hash = (tx * 73 + ty * 151) % 97;
         var variant = hash % 3;
         var wv = (hash % 3) * 4 + wf;
@@ -1691,7 +1756,7 @@
           drawLandTile(t, px, py, variant, tx, ty);
           /* cliff drop shadow */
           if (t === T.CLIFF && ty + 1 < World.N) {
-            var below = terrain[(ty + 1) * World.N + tx];
+            var below = World.at(px + 8, py + 24);
             if (below !== T.CLIFF) {
               ctx.fillStyle = 'rgba(10,20,27,.30)';
               ctx.fillRect(px, py + 14, 16, 6);
@@ -1735,13 +1800,13 @@
 
   function isShallowAt(tx, ty) {
     if (tx < 0 || ty < 0 || tx >= World.N || ty >= World.N) return false;
-    var t = World.terrain[ty * World.N + tx];
+    var t = World.at(tx * 16 + 8, ty * 16 + 8);
     return t === World.T.SHALLOW || t === World.T.SANDBAR;
   }
 
   function isLand(tx, ty) {
     if (tx < 0 || ty < 0 || tx >= World.N || ty >= World.N) return false;
-    var t = World.terrain[ty * World.N + tx];
+    var t = World.at(tx * 16 + 8, ty * 16 + 8);
     return t !== World.T.DEEP && t !== World.T.SHALLOW && t !== World.T.SANDBAR;
   }
 
@@ -1781,7 +1846,7 @@
 
   function tileAt(tx, ty) {
     if (tx < 0 || ty < 0 || tx >= World.N || ty >= World.N) return World.T.DEEP;
-    return World.terrain[ty * World.N + tx];
+    return World.at(tx * 16 + 8, ty * 16 + 8);
   }
 
   function drawShore(px, py, tx, ty) {
@@ -1876,19 +1941,22 @@
     }
     var img = art.c;
     if (p.art2 && Math.floor(G.time * 0.8 + (p.x % 5)) % 2 === 0) img = Art.PROP[p.art2].c;
-    var ox = Math.round(p.x - art.ax), oy = Math.round(p.y - art.ay);
+    var sc = p.scale || 1;
+    var ox = Math.round(p.x - art.ax * sc), oy = Math.round(p.y - art.ay * sc);
     /* crisp contact shadow on the true ground point, 2px, no gradient */
     if (art.h > 6) {
-      var sw = Math.max(5, Math.round(art.w * 0.62));
+      var sw = Math.max(5, Math.round(art.w * 0.62 * sc));
       ctx.fillStyle = '#0f1a22';
       ctx.fillRect(Math.round(p.x - sw / 2), Math.round(p.y) - 2, sw, 2);
     }
     if (p.rot) {
       ctx.save();
       ctx.translate(Math.round(p.x), Math.round(p.y));
-      ctx.scale(-1, 1);
+      ctx.scale(-sc, sc);
       ctx.drawImage(img, -art.ax, -art.ay);
       ctx.restore();
+    } else if (sc !== 1) {
+      ctx.drawImage(img, ox, oy, Math.round(art.w * sc), Math.round(art.h * sc));
     } else {
       ctx.drawImage(img, ox, oy);
     }
@@ -2021,6 +2089,7 @@
     G.sloop.x = sp.x; G.sloop.y = sp.y;
     G.cam.x = G.sloop.x; G.cam.y = G.sloop.y;
     G.state = 'title';
+    if (window.Expedition) { try { Expedition.resume(); } catch (e) { } }
 
     /* first gesture unlocks audio */
     ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) {

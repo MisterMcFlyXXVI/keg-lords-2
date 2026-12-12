@@ -401,6 +401,7 @@
       ctx.fillRect(x, y, size, 1); ctx.fillRect(x, y + size - 1, size, 1);
       ctx.fillRect(x, y, 1, size); ctx.fillRect(x + size - 1, y, 1, size);
       for (var k = 0; k < GRID; k++) {
+        if (k % 2) continue;   /* every other letter: 26 columns in 232px would touch */
         Art.text(ctx, String.fromCharCode(65 + k), x + k * cell + cell / 2, y - 9, { color: 'teal', align: 'center', shadow: 'dark' });
         Art.text(ctx, String(k + 1), x - 4, y + k * cell + cell / 2 - 3, { color: 'teal', align: 'right', shadow: 'dark' });
       }
@@ -551,6 +552,8 @@
         var cy = y + (is.parts[0].y / World.SIZE) * size;
         var side = cx < x + size * 0.28 ? 'right' : cx > x + size * 0.72 ? 'left' : 'below';
         /* a shorter port name keeps the chart labels off each other and off the sea lanes */
+        var named = is.kind === 'outpost' || is.kind === 'seaport' || is.kind === 'hideout' || is.kind === 'fort' || is.tier === 3 || !!questIds[is.id];
+        if (!named) return;
         var shortName = is.kind === 'outpost' ? is.name.replace(' GLACIAL OUTPOST', ' GLACIAL').replace(' OUTPOST', '') : is.name;
         put(cx, cy, shortName, '', !!questIds[is.id], side, extOf[is.id], is.id);
       });
@@ -616,6 +619,7 @@
         /* the ship's name on its carved board, above the chart and the sloop mark */
         if (window.ShipName && ShipName.plaque) ShipName.plaque(ctx, 100, 26, 128, ShipName.crest());
         UI.drawChart(ctx, g, 26, 44, 232);
+        if (window.Expedition) Expedition.drawRouteOnChart(ctx, g, 26, 44, 232);
         /* trimmed sails: the lure trails behind the sloop mark */
         if (g.sloop.sail === 3) {
           var bx = Math.round(26 + (g.sloop.x / World.SIZE) * 232) + 7, by = Math.round(44 + (g.sloop.y / World.SIZE) * 232) + 9;
@@ -632,6 +636,7 @@
           Art.text(ctx, 'TAP SLOOP: DECK VIEW', 164, 49, { color: 'gold', align: 'center', shadow: 'dark' });
         }
         if (window.Extras) Extras.drawChartFx(ctx, g, 26, 44, 232, hot);
+        if (window.Expedition) hot.push({ x: 26, y: 44, w: 232, h: 232, act: 'courseAt' });
         Art.text(ctx, 'SLOOP ' + (g.sloopLabel || '--'), 22, 279, { color: 'dark', shadow: null });
         var realm = 'OPEN SEA';
         var near = null, nd = 1e9;
@@ -672,8 +677,8 @@
         var vtxt = sosN ? '[!] SOS ' + sosN
           : vv ? (vv.status === 'landfall' ? 'LANDFALL' : Crew.fmtMs(Crew.timeLeft(vv))) : 'SIGN VOYAGE';
         var rows = [
-          { label: 'VOYAGE TABLE', value: vtxt, act: 'voyage', y: 200 },
-          { label: 'CREW ROSTER', value: (g.hoard || 0) + 'G HOARD', act: 'crew', y: 226 }
+          { label: 'VOYAGE TABLE', value: vtxt, act: 'voyage', y: 188 },
+          { label: 'CREW ROSTER', value: (g.hoard || 0) + 'G HOARD', act: 'crew', y: 212 }
         ];
         rows.forEach(function (r) {
           ctx.fillStyle = 'rgba(12,26,34,.85)';
@@ -684,6 +689,10 @@
           Art.text(ctx, r.value, 460, r.y + 13, { color: sosN ? 'red' : 'gold', align: 'right', shadow: 'dark' });
           hot.push({ x: 322, y: r.y, w: 144, h: 24, act: r.act });
         });
+        if (window.Expedition) {
+          Art.text(ctx, 'TAP ISLE: SET COURSE', 394, 238, { color: 'teal', align: 'center', shadow: 'dark' });
+          Art.text(ctx, 'T1  T2  T3  SIZES', 394, 248, { color: 'brown', align: 'center', shadow: 'dark' });
+        }
       })();
       if (!g.maps.length) {
         Art.text(ctx, 'NO PARCHMENTS', 394, rowY + 6, { color: 'grey', align: 'center', shadow: 'dark' });

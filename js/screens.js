@@ -570,6 +570,13 @@
     Art.panel(ctx, 400, 54, 74, 16, 'dark');
     Art.text(ctx, '[DOWN] GALLEY', 437, 58, { color: 'gold', align: 'center', shadow: 'dark' });
     hot.push({ x: 400, y: 54, w: 74, h: 16, act: 'galley' });
+    /* deck stations: the helm holds the plotted course while the captain works the ship */
+    Art.panel(ctx, 6, 70, 92, 15, 'dark'); Art.text(ctx, '[F] STERN FISHING', 52, 74, { color: 'teal', align: 'center', shadow: 'dark' });
+    hot.push({ x: 6, y: 70, w: 92, h: 15, act: 'fish' });
+    Art.panel(ctx, 6, 88, 92, 15, 'dark'); Art.text(ctx, '[S] CROW\'S NEST', 52, 92, { color: 'teal', align: 'center', shadow: 'dark' });
+    hot.push({ x: 6, y: 88, w: 92, h: 15, act: 'spy' });
+    Art.panel(ctx, 6, 106, 92, 15, 'dark'); Art.text(ctx, '[M] MAP TABLE', 52, 110, { color: 'teal', align: 'center', shadow: 'dark' });
+    hot.push({ x: 6, y: 106, w: 92, h: 15, act: 'mapdeck' });
     if (v.tailwind) Art.text(ctx, 'TAILWIND USED', 474, 60, { color: 'gold', align: 'right', shadow: 'dark' });
     /* the emissary pennant at the mainmast head, and the desk chip beside the galley door */
     if (window.Emissary && Emissary.active && Emissary.active()) {

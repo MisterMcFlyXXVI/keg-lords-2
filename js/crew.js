@@ -7,7 +7,8 @@
 
   var KEY = 'keg_lords.crew.v1';
   var GAME_KEY = 'keg_lords.save.v2';
-  var BASE_MS = 6 * 60 * 1000;          /* 6 real minutes for a voyage */
+  var MIN_MS = 15 * 60 * 1000;          /* a neighbouring island hop, full sail */
+  var MAX_MS = 90 * 60 * 1000;          /* a full cross-sea expedition, full sail */
   var ENCOUNTER_CHANCE = 0.35;
   var MATE_CUT = 0.25;                  /* 25% generated bonus for the first mate */
   var PERSONAL_SHARE = 0.60;
@@ -137,8 +138,26 @@
     }
   }
 
+  function chartCells(a, b) {
+    if (!a || !b || !a.parts || !b.parts) return 8;
+    var cx = Math.abs(a.parts[0].x - b.parts[0].x) / (window.World ? World.CELL : 320);
+    var cy = Math.abs(a.parts[0].y - b.parts[0].y) / (window.World ? World.CELL : 320);
+    return Math.hypot(cx, cy);
+  }
+  /* 15-20 min for a short hop; 60-90 min for a true cross-sea run. Upgrades, a tailwind and a
+     crew trim shorten the ETA, never lengthen it. */
+  function voyageDuration(from, to) {
+    var d = Math.max(1, chartCells(from, to));
+    /* 7.5 min per chart square: 1 square ~7.5 min, 2-3 squares 15-23 min, a full cross-sea run caps at 140 min. */
+    var base = Math.min(140 * 60000, 7.0 * 60000 * d);
+    var mul = 1 - speedBonus();
+    if (S.kit.stage) mul *= 0.95;
+    if (window.Restoration) mul *= (1 - Restoration.voyBonus());
+    return Math.round(base * mul);
+  }
+
   function makeVoyage(fromIsland, toIsland, faction, offsetMs) {
-    var dur = BASE_MS;
+    var dur = voyageDuration(fromIsland, toIsland);
     var started = now() - (offsetMs || 0);
     var enc = null;
     if (Math.random() < ENCOUNTER_CHANCE) {
@@ -152,6 +171,8 @@
       from: fromIsland.id, fromName: fromIsland.name,
       to: toIsland.id, toName: toIsland.name,
       startedAt: started, durationMs: dur, arrivalAt: started + dur, remainingMs: dur,
+      voyageOrigin: fromIsland.id, voyageDest: toIsland.id, voyageStartMs: started, voyageEtaMs: started + dur,
+      chartCells: +chartCells(fromIsland, toIsland).toFixed(2), sailTrim: 0, passiveCatchLog: [], autoAnchor: true,
       status: 'sailing', limping: false, supplies: 3,
       encounter: enc, boss: null, cargo: [], stageDone: false,
       firstMate: null, tailwind: false, stolen: 0
@@ -174,12 +195,7 @@
     var lvl = up ? (up.speed || 0) : 0;
     return Math.min(0.35, lvl * 0.15);
   }
-  function voyageDuration() {
-    var mul = 1 - speedBonus();
-    if (S.kit.stage) mul *= 0.95;   /* Music Stage kit: crew tailwind */
-    if (window.Restoration) mul *= (1 - Restoration.voyBonus());   /* restored pier: faster turn-in */
-    return Math.round(BASE_MS * mul);
-  }
+
 
   function addPersonal(n) {
     S.personal = Math.max(0, S.personal + Math.round(n));
@@ -396,7 +412,15 @@
     if (!force && sj === NET.lastPub && t - NET.lastPubAt < 8000) return;
     NET.lastPub = sj; NET.lastPubAt = t;
     var ship = null;
-    try { var g = Game.g.sloop; ship = { x: Math.round(g.x), y: Math.round(g.y), angle: +(+g.angle).toFixed(2) }; } catch (e) { }
+    try {
+      var g = Game.g.sloop, vv = S.voyage;
+      ship = {
+        x: Math.round(g.x), y: Math.round(g.y), angle: +(+g.angle).toFixed(2),
+        voyageOrigin: vv ? vv.voyageOrigin : null, voyageDest: vv ? vv.voyageDest : null,
+        voyageStartMs: vv ? vv.voyageStartMs : null, voyageEtaMs: vv ? vv.voyageEtaMs : null,
+        sailTrim: vv ? (vv.sailTrim || 0) : 0, passiveCatchLog: vv ? (vv.passiveCatchLog || []) : []
+      };
+    } catch (e) { }
     NET.pubBusy = true;
     Cloud.patch('kl_world_members?world_id=eq.' + S.worldId + '&user_id=eq.' + Cloud.userId(), {
       voyage: snap, ship: ship, cosmetics: publicCos(), pirate_name: S.me.name, updated_at: new Date().toISOString()
@@ -657,21 +681,32 @@
     return '';
   }
 
-  function startVoyage(fromIslandId, faction) {
+  function startVoyage(fromIslandId, faction, toIslandId) {
     if (S.voyage && S.voyage.status !== 'done') return S.voyage;
     var from = islandById(fromIslandId) || { id: 'plunder', name: 'PLUNDER OUTPOST' };
-    var to = pickIsland(from.id);
+    var to = toIslandId ? islandById(toIslandId) : null;
+    if (!to || to.id === from.id) {
+      /* a normal run is a neighbouring hop, not the far side of the chart */
+      var pool = World.islands.filter(function (i) {
+        if (i.decor || i.id === from.id || i.kind === 'seaport') return false;
+        var d = chartCells(from, i);
+        return d >= 1 && d <= 7;
+      });
+      if (!pool.length) pool = World.islands.filter(function (i) { return !i.decor && i.id !== from.id && i.kind !== 'seaport'; });
+      to = pool[Math.floor(Math.random() * pool.length)] || { id: 'crook', name: 'CROOKS HOLLOW' };
+    }
     var v = makeVoyage(from, to, faction);
     if (window.Restoration && Restoration.shopOwned('galley')) v.supplies = (v.supplies | 0) + 1;   /* hot ration at home */
-    v.durationMs = voyageDuration();
+    v.durationMs = voyageDuration(from, to);
     v.arrivalAt = now() + v.durationMs;
+    v.voyageEtaMs = v.arrivalAt;
     if (v.encounter) {
       var frac = 0.45 + Math.random() * 0.25;
       v.encounter.at = now() + Math.round(v.durationMs * frac);
     }
     /* a raised flag draws the attention of the Crimson Reapers */
     if (window.Emissary && Emissary.hunterRoll && Emissary.hunterRoll()) {
-      v.encounter = { at: now() + Math.round(v.durationMs * 0.55), type: 'skelly_sloop', cleared: false, hunter: true };
+        v.encounter = { at: now() + Math.round(v.durationMs * 0.55), type: 'skelly_sloop', cleared: false, hunter: true };
       notify('A CRIMSON REAPER HUNTER SAILS FOR YOU', 'red');
     }
     S.voyage = v;
@@ -908,6 +943,8 @@
     cut = Math.min(cut, Math.max(0, v.arrivalAt - now()));
     v.tailwind = true;
     v.arrivalAt -= cut;
+    v.voyageEtaMs = v.arrivalAt;
+    v.sailTrim = Math.min(30, (v.sailTrim || 0) + 15);
     v.remainingMs = Math.max(0, v.remainingMs - cut);
     logLine('CONCERTINA TAILWIND: ' + fmtMs(cut) + ' OFF THE ' + v.toName + ' RUN.');
     if (S.voyage && S.voyage.id === v.id) publish(true);
@@ -1163,6 +1200,7 @@
     spendPersonal: spendPersonal,
     turnIn: turnIn, mateCut: MATE_CUT, personalShare: PERSONAL_SHARE, hoardShare: HOARD_SHARE,
     voyage: function () { return S.voyage; },
+    chartCells: chartCells, durationFor: voyageDuration,
     startVoyage: startVoyage, tickVoyage: tickVoyage, voyageById: voyageById,
     beginBattle: beginBattle, resolveBattle: resolveBattle,
     joinBattle: joinBattle, defendersOf: defendersOf, setStation: setStation,

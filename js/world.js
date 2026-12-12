@@ -1,8 +1,11 @@
-/* Keg Lords — procedural world: 8320x8320, real 26x26 chart grid, 93 islands */
+/* Keg Lords — a true character-relative sea.
+   12 px = 1 metre. One chart square is 50,000 px (~4.1 km), the whole 26x26 chart is 1,300,000 px.
+   Terrain is never a dense world array: 256x256 px chunks are generated on demand and cached. */
 (function () {
   'use strict';
 
-  var TILE = 16, CELL = 320, GRID = 26, SIZE = CELL * GRID, N = SIZE / TILE; // 520 tiles
+  var TILE = 16, CELL = 50000, GRID = 26, SIZE = CELL * GRID, N = SIZE / TILE; // 81,250 tiles
+  var CHUNK = 256, CT = CHUNK / TILE;   // 16x16 tiles per streamed chunk
   var T = {
     DEEP: 0, SHALLOW: 1, SANDBAR: 2, SAND: 3, GRASS: 4, HIGH: 5,
     PATH: 6, CLIFF: 7, DOCK: 8, BRIDGE: 9, STONE: 10, CAVE: 11, RAMP: 12, LAVA: 13
@@ -14,11 +17,12 @@
   /* lava can be stepped on, but the pirate is scorched and thrown back */
   WALKABLE[T.LAVA] = true;
 
-  var terrain = new Uint8Array(N * N);
-  var solid = new Uint8Array(N * N); // bit1 = blocks pirate, bit2 = blocks sloop
-  var patch = new Uint8Array(N * N); // 1 path/dock/etc (kept out of scatter)
+  /* streamed terrain: only chunks near an island are ever allocated */
+  var chunks = new Map(), chunkOrder = [], chunkGen = 0, chunkHit = 0, chunkMiss = 0;
+  var solidBuckets = new Map();   /* 256px buckets of building/prop colliders */
+  var OCEAN = { t: new Uint8Array(CT * CT), s: new Uint8Array(CT * CT), ocean: true };
   var islands = [], landmarks = [], interacts = [], treasures = [], props = [], geysers = [], lanterns = [];
-  var propBands = [], shore = [], shoreBuckets = {}, chart = null, spawn = null;
+  var propBands = [], chart = null, spawn = null;
 
   function hash2(x, y, s) {
     var h = x * 374761393 + y * 668265263 + s * 2246822519;
@@ -36,6 +40,135 @@
     return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   }
   function idx(tx, ty) { return ty * N + tx; }
+  function cidx(tx, ty) { return (ty & 15) * CT + (tx & 15); }
+  function chunkKey(cx, cy) { return cx + ',' + cy; }
+
+  /* ---- island-local tile evaluation: the same silhouette rules as the old painter, but per tile ---- */
+  function evalIslandTile(is, wx, wy) {
+    var inside = false, bestP = 9;
+    for (var k = 0; k < is.parts.length; k++) {
+      var pt = is.parts[k], q = partP(pt, wx, wy);
+      if (pt.op === 'sub') { if (q <= 1) inside = false; }
+      else { if (q <= 1) inside = true; if (q < bestP) bestP = q; }
+    }
+    var t = T.DEEP;
+    if (inside) {
+      var jitter = fbm(wx / 900, wy / 900, is.seed) * 0.10;
+      t = bestP > 0.84 + jitter ? T.SAND : T.GRASS;
+      if (t === T.GRASS && fbm(wx / 1400, wy / 1400, is.seed + 21) > 0.68 && bestP > 0.55) t = T.HIGH;
+      for (var h = 0; h < (is.highlands || []).length; h++) {
+        var hl = is.highlands[h];
+        var ph = Math.sqrt(Math.pow((wx - hl.x) / hl.rx, 2) + Math.pow((wy - hl.y) / hl.ry, 2));
+        ph *= 1 + 0.10 * Math.sin(Math.atan2(wy - hl.y, wx - hl.x) * 4 + h);
+        if (ph < 0.8) t = hl.type === 'rock' ? T.CLIFF : T.HIGH;
+        else if (hl.type === 'rock' && ph < 0.94) t = T.CLIFF;
+      }
+    } else if (bestP < 1.22 + fbm(wx / 600, wy / 600, is.seed) * 0.10) t = T.SHALLOW;
+    /* sandbars */
+    if (t === T.DEEP || t === T.SHALLOW) {
+      for (var sb = 0; sb < (is.sandbars || []).length; sb++) {
+        var b = is.sandbars[sb];
+        if (Math.hypot(wx - b.x, wy - b.y) <= b.r) { t = T.SANDBAR; break; }
+      }
+    }
+    /* built ground */
+    for (var d = 0; d < (is.docks || []).length; d++) { var dk = is.docks[d]; if (wx >= dk.x && wx <= dk.x + dk.w && wy >= dk.y && wy <= dk.y + dk.h) t = T.DOCK; }
+    for (var br = 0; br < (is.bridges || []).length; br++) { var bg = is.bridges[br]; if (wx >= bg.x && wx <= bg.x + bg.w && wy >= bg.y && wy <= bg.y + bg.h) t = T.BRIDGE; }
+    for (var cv = 0; cv < (is.caves || []).length; cv++) { var c = is.caves[cv]; if (Math.pow((wx - c.x) / c.rx, 2) + Math.pow((wy - c.y) / c.ry, 2) <= 1) t = T.CAVE; }
+    for (var lv = 0; lv < (is.lava || []).length; lv++) { var l = is.lava[lv]; if (Math.pow((wx - l[0]) / l[2], 2) + Math.pow((wy - l[1]) / l[3], 2) <= 1) t = T.LAVA; }
+    for (var pz = 0; pz < (is.plaza || []).length; pz++) { var p = is.plaza[pz]; if (Math.hypot(wx - p[0], wy - p[1]) <= p[2]) t = T.STONE; }
+    for (var rp = 0; rp < (is.ramps || []).length; rp++) { var r = is.ramps[rp]; if (Math.hypot(wx - r[0], wy - r[1]) <= r[2]) t = T.RAMP; }
+    /* paths and carved town lanes */
+    function nearLine(a, b, w) {
+      var vx = b[0] - a[0], vy = b[1] - a[1], l2 = vx * vx + vy * vy || 1;
+      var q = ((wx - a[0]) * vx + (wy - a[1]) * vy) / l2;
+      q = Math.max(0, Math.min(1, q));
+      return Math.hypot(wx - (a[0] + vx * q), wy - (a[1] + vy * q)) <= w;
+    }
+    for (var pi = 1; pi < (is.paths || []).length; pi++) {
+      if (nearLine(is.paths[pi - 1], is.paths[pi], is.pathW || 24)) { t = (t === T.DEEP || t === T.SHALLOW || t === T.SANDBAR) ? T.BRIDGE : T.PATH; break; }
+    }
+    for (var ci = 0; ci < (is.carve || []).length; ci++) {
+      var c2 = is.carve[ci];
+      if (nearLine([c2[0], c2[1]], [c2[2], c2[3]], is.carveW || 24)) t = (t === T.DEEP || t === T.SHALLOW || t === T.SANDBAR) ? T.BRIDGE : T.PATH;
+    }
+    /* freshwater ponds (Paradise Spring) */
+    for (var po = 0; po < (is.ponds || []).length; po++) {
+      var pd2 = is.ponds[po];
+      if (Math.pow((wx - pd2[0]) / pd2[2], 2) + Math.pow((wy - pd2[1]) / pd2[3], 2) <= 1) t = T.SHALLOW;
+    }
+    /* building pads keep the door dry */
+    for (var lm = 0; lm < (is.landmarks || []).length; lm++) {
+      var l2 = is.landmarks[lm];
+      if (!TOWN_FOOT[l2.type]) continue;
+      if (Math.hypot(wx - l2.x, wy - (l2.y + 8)) <= TOWN_FOOT[l2.type] * TOWN_SCALE * 1.15 && t !== T.DOCK && t !== T.BRIDGE) t = T.SAND;
+    }
+    return t;
+  }
+
+  function islandAtWorld(wx, wy) {
+    for (var i = 0; i < islands.length; i++) {
+      var is = islands[i], b = is.wb;
+      if (!b || is.decor) continue;
+      if (wx >= b.x0 && wx <= b.x1 && wy >= b.y0 && wy <= b.y1) return is;
+    }
+    return null;
+  }
+
+  function buildChunk(cx, cy) {
+    var x0 = cx * CHUNK, y0 = cy * CHUNK;
+    var t = new Uint8Array(CT * CT), s = new Uint8Array(CT * CT);
+    var rects = solidBuckets.get(chunkKey(cx, cy)) || [];
+    var near = [];
+    for (var i = 0; i < islands.length; i++) {
+      var is = islands[i], b = is.wb;
+      if (!b || is.decor) continue;
+      if (b.x1 < x0 || b.x0 > x0 + CHUNK || b.y1 < y0 || b.y0 > y0 + CHUNK) continue;
+      near.push(is);
+    }
+    if (!near.length) return OCEAN;
+    for (var ty = 0; ty < CT; ty++) {
+      for (var tx = 0; tx < CT; tx++) {
+        var wx = x0 + tx * TILE + 8, wy = y0 + ty * TILE + 8, val = T.DEEP, sol = 0;
+        for (var n = 0; n < near.length; n++) {
+          var is2 = near[n];
+          var q = evalIslandTile(is2, wx, wy);
+          if (q !== T.DEEP) { val = q; }
+        }
+        for (var l = 0; l < rects.length; l++) {
+          var sr = rects[l];
+          if (wx >= sr.x && wx <= sr.x + sr.w && wy >= sr.y && wy <= sr.y + sr.h) { sol |= 1; break; }
+        }
+        var ii = ty * CT + tx;
+        t[ii] = val; s[ii] = sol;
+      }
+    }
+    return { t: t, s: s, ocean: false };
+  }
+
+  function chunkFor(cx, cy) {
+    if (cx < 0 || cy < 0 || cx * CHUNK >= SIZE || cy * CHUNK >= SIZE) return OCEAN;
+    var k = chunkKey(cx, cy), c = chunks.get(k);
+    if (c) { chunkHit++; return c; }
+    chunkMiss++;
+    c = buildChunk(cx, cy);
+    if (!c.ocean) {
+      chunks.set(k, c); chunkOrder.push(k);
+      if (chunkOrder.length > 420) { var old = chunkOrder.shift(); chunks.delete(old); }
+    }
+    return c;
+  }
+  function tileAtWorld(wx, wy) {
+    if (wx < 0 || wy < 0 || wx >= SIZE || wy >= SIZE) return T.DEEP;
+    var cx = Math.floor(wx / CHUNK), cy = Math.floor(wy / CHUNK);
+    var c = chunkFor(cx, cy);
+    return c.t[(Math.floor(wy / TILE) & 15) * CT + (Math.floor(wx / TILE) & 15)];
+  }
+  function solidAtWorld(wx, wy) {
+    if (wx < 0 || wy < 0 || wx >= SIZE || wy >= SIZE) return 1;
+    var c = chunkFor(Math.floor(wx / CHUNK), Math.floor(wy / CHUNK));
+    return c.s[(Math.floor(wy / TILE) & 15) * CT + (Math.floor(wx / TILE) & 15)];
+  }
 
   function E(x, y, rx, ry, rot, wob, seed) { return { op: 'add', x: x, y: y, rx: rx, ry: ry, rot: rot || 0, wob: wob === undefined ? 0.09 : wob, seed: seed || 1 }; }
   function S(x, y, rx, ry, rot, wob, seed) { return { op: 'sub', x: x, y: y, rx: rx, ry: ry, rot: rot || 0, wob: wob === undefined ? 0.10 : wob, seed: seed || 3 }; }
@@ -180,13 +313,12 @@
           B(TH.x, TH.y, 245, 225, 0.30, 2.50, 3.70),
           B(TH.x, TH.y, 245, 225, 0.30, 3.90, 5.30),
           E(TH.x - 300, TH.y + 30, 100, 82, 0.1, 0.13, 6),
-          E(TH.x, TH.y, 58, 48, 0, 0.14, 3)
+          E(TH.x, TH.y, 24, 20, 0, 0.14, 3)
         ],
         highlands: [
           { x: TH.x - 70, y: TH.y - 185, rx: 150, ry: 55, type: 'high' },
           { x: TH.x + 175, y: TH.y - 70, rx: 90, ry: 78, type: 'high' },
-          { x: TH.x - 160, y: TH.y + 150, rx: 118, ry: 68, type: 'high' },
-          { x: TH.x, y: TH.y, rx: 44, ry: 34, type: 'rock' }
+          { x: TH.x - 160, y: TH.y + 150, rx: 118, ry: 68, type: 'high' }
         ],
         paths: [
           [TH.x - 120, TH.y - 170], [TH.x, TH.y - 150], [TH.x + 120, TH.y - 120],
@@ -701,6 +833,17 @@
 
   function cellX(col) { return (col.charCodeAt(0) - 65 + 0.5) * CELL; }
   function cellY(row) { return (row - 0.5) * CELL; }
+  /* the three Sea of Thieves size tiers: islets/cays, outposts and medium isles, great isles/hideout */
+  function tierOf(is) {
+    if (is.kind === 'small' || is.kind === 'seaport') return 1;
+    if (is.kind === 'outpost' || is.kind === 'fort') return 2;
+    return 3;
+  }
+  function tierScale(is) {
+    /* uniform sea growth keeps every chart neighbour in its own water; the tier silhouette
+       differences come from the hand-built shapes, not from inflating one isle into its neighbour. */
+    return 1;
+  }
   function nameSeed(s) {
     var h = 2166136261;
     for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
@@ -729,7 +872,7 @@
     var rot = (rnd() - 0.5) * 0.6, a0 = rnd() * Math.PI * 2;
     var seed = Math.floor(rnd() * 900) + 2;
     var is = {
-      id: id, name: name, kind: kind, region: region,
+      id: id, name: name, kind: kind, region: region, seed: seed,
       parts: [], highlands: [], paths: [], carve: [], docks: [], bridges: [],
       scatter: {}, landmarks: [], treasure: [], bottles: [], ponds: [], lava: [], plaza: []
     };
@@ -858,12 +1001,12 @@
         rx: RX * 0.18, ry: RY * 0.14, type: 'high'
       });
     } else if (kind !== 'seaport') {
-      var hn = 2 + Math.floor(rnd() * 2);
+      var hn = kind === 'small' ? 1 : 2 + Math.floor(rnd() * 2);
       for (var h = 0; h < hn; h++) {
         var ha = a0 + h * 2.2 + rnd() * 0.9, hf = 0.16 + rnd() * 0.16;
         is.highlands.push({
           x: cx + Math.cos(ha) * RX * hf, y: cy + Math.sin(ha) * RY * hf,
-          rx: RX * (0.28 + rnd() * 0.12), ry: RY * (0.24 + rnd() * 0.12), type: 'high'
+          rx: RX * (kind === 'small' ? 0.16 : 0.28 + rnd() * 0.12), ry: RY * (kind === 'small' ? 0.15 : 0.24 + rnd() * 0.12), type: 'high'
         });
       }
     }
@@ -938,8 +1081,18 @@
       is.landmarks.push({ type: 'barrel', x: spH.x - 26, y: spH.y + 28 });
       /* the signature centrepieces: the wreck rides the rise behind the square, the stone arch spans
          the north ridge over the lagoon, and the twin palm islets watch the harbour mouth */
-      if (is.id === 'galleon') is.landmarks.push({ type: 'gal_hull', x: spT.x + 330, y: spT.y + 70, name: 'THE WRECK OF THE GILDED LADY' });
-      if (is.id === 'sanctuary') is.landmarks.push({ type: 'sanct_arch', x: spT.x - 140, y: spT.y + 310, name: 'THE STONE SEA-ARCH' });
+      if (is.id === 'galleon') {
+        /* the tavern IS the wreck: its landmark sits at the foot of the hull, and the hull art is
+           the tavern art, so the taproom is the lit stern cabin with its own gangway to the square */
+        var wrecker = null;
+        for (var gt = 0; gt < is.landmarks.length; gt++) if (is.landmarks[gt].type === 'tavern') wrecker = is.landmarks[gt];
+        if (wrecker) {
+          wrecker.x = Math.round(spT.x + 40);
+          wrecker.y = Math.round(spT.y - 104);
+          wrecker.art = 'gal_tavern';
+        }
+      }
+      if (is.id === 'sanctuary') is.landmarks.push({ type: 'sanct_arch', x: cx, y: cy - RY * 0.62, name: 'THE STONE SEA-ARCH' });
       if (is.id === 'merrick') {
         is.landmarks.push({ type: 'gold_palm', x: cx - RX * 0.96, y: cy + RY * 0.70, name: 'TWIN PALM ISLET' });
         is.landmarks.push({ type: 'gold_palm', x: cx + RX * 0.96, y: cy + RY * 0.70, name: 'TWIN PALM ISLET' });
@@ -957,8 +1110,18 @@
       is.landmarks.push({ type: 'pillar', x: cx + RX * 0.24, y: cy + RY * 0.18 });
       is.landmarks.push({ type: 'campfire', x: cx, y: cy + RY * 0.42 });
       is.landmarks.push({ type: 'skull', x: cx + RX * 0.3, y: cy - RY * 0.2 });
-      /* the twin sea-dog spires crown the rock above the tavern */
-      if (is.id === 'seadog') is.landmarks.push({ type: 'kl_spire', x: cx, y: cy - RY * 0.44, name: 'THE TWIN SPIRES' });
+      /* the K-11 restoration quarter: museum, pet garden and the grotto mouth beside the terraced climb */
+      if (is.id === 'seadog') {
+        var sdM = { x: cx - RX * 0.10, y: cy + RY * 0.02 };
+        var sdG = { x: cx + RX * 0.16, y: cy + RY * 0.22 };
+        var sdC = { x: cx - RX * 0.36, y: cy + RY * 0.30 };
+        is.landmarks.push({ type: 'hut', x: sdM.x, y: sdM.y, name: 'CURIOSITIES MUSEUM' });
+        is.landmarks.push({ type: 'hut', x: sdG.x, y: sdG.y, name: 'PET GARDEN' });
+        is.landmarks.push({ type: 'cave', x: sdC.x, y: sdC.y, name: 'SPECTRAL GROTTO' });
+        is.landmarks.push({ type: 'kl_spire', x: cx, y: cy - RY * 0.44, name: 'THE TWIN SPIRES' });
+        link(inner || { x: cx, y: cy }, sdM); link(inner || { x: cx, y: cy }, sdG);
+        link(sdM, { x: cx, y: cy - RY * 0.44 }); link(sdG, sdC);
+      }
       is.plaza.push([cx, cy + RY * 0.1, 78]);
       if (inner) { link(inner, sdT); link(inner, sdH); link(inner, sdS); link({ x: cx, y: cy }, inner); }
     } else if (kind === 'seaport') {
@@ -999,6 +1162,45 @@
     for (var b = 0; b < bn; b++) {
       var bp = spot(a0 + 0.4 + b * 2.7 + rnd() * 0.6, 0.6 + rnd() * 0.16);
       is.bottles.push([bp.x, bp.y]);
+    }
+    /* ---- canonical Sea of Thieves silhouettes: the wiki overhead maps, reduced to a few readable strokes ---- */
+    if (id === 'smugglers') {
+      /* deep northern cove between twin headlands, with the rock gate at its mouth */
+      is.parts.push(S(cx, cy - RY * 0.72, RX * 0.42, RY * 0.34, 0, 0.08, seed + 31));
+      is.parts.push(E(cx - RX * 0.62, cy - RY * 0.62, RX * 0.24, RY * 0.3, -0.4, 0.1, seed + 32));
+      is.parts.push(E(cx + RX * 0.62, cy - RY * 0.62, RX * 0.24, RY * 0.3, 0.4, 0.1, seed + 33));
+      is.landmarks.push({ type: 'stone_arch', x: cx, y: cy - RY * 0.42, solid: true, name: 'THE SMUGGLERS GATE' });
+    } else if (id === 'plundervalley') {
+      /* a canyon splits the island from south-east to south-west; the bird totem crowns the north peak */
+      is.parts.push(S(cx + RX * 0.1, cy + RY * 0.05, RX * 0.16, RY * 0.82, 0.28, 0.1, seed + 34));
+      is.highlands.push({ x: cx - RX * 0.38, y: cy - RY * 0.12, rx: RX * 0.3, ry: RY * 0.42, type: 'rock' });
+      is.highlands.push({ x: cx + RX * 0.42, y: cy - RY * 0.1, rx: RX * 0.28, ry: RY * 0.4, type: 'rock' });
+      is.landmarks.push({ type: 'totem', x: cx - RX * 0.1, y: cy - RY * 0.62, solid: true, name: 'THE BIRD TOTEM' });
+    } else if (id === 'oldfaithful') {
+      /* terraced fortress ruins step up the central hill */
+      is.plaza.push([cx, cy, Math.round(RX * 0.52)]);
+      is.plaza.push([cx, cy - RY * 0.18, Math.round(RX * 0.32)]);
+      is.landmarks.push({ type: 'ruinwall', x: cx - RX * 0.24, y: cy - RY * 0.1, solid: true });
+      is.landmarks.push({ type: 'ruinwall', x: cx + RX * 0.24, y: cy - RY * 0.1, solid: true });
+      is.landmarks.push({ type: 'keep', x: cx, y: cy - RY * 0.3, solid: true, name: 'THE OLD KEEP' });
+    } else if (id === 'marauders') {
+      /* the massive central stone span is the island's whole reason to exist */
+      is.landmarks.push({ type: 'stone_arch', x: cx, y: cy - RY * 0.1, solid: true, name: "MARAUDER'S ARCH" });
+      is.highlands.push({ x: cx, y: cy - RY * 0.1, rx: RX * 0.5, ry: RY * 0.2, type: 'rock' });
+    } else if (id === 'shipwreckbay') {
+      /* the beached galleon lies across the bay, ribs open to the sky */
+      is.landmarks.push({ type: 'gal_hull', x: cx, y: cy + RY * 0.05, solid: true, name: 'THE BEACHED GALLEON' });
+      is.landmarks.push({ type: 'wreck', x: cx + RX * 0.5, y: cy + RY * 0.3, solid: true });
+    } else if (id === 'wanderers') {
+      /* twin halves joined by two stone arches over a narrow channel */
+      is.parts = [E(cx - RX * 0.55, cy, RX * 0.55, RY * 0.82, -0.1, 0.08, seed), E(cx + RX * 0.55, cy, RX * 0.55, RY * 0.82, 0.1, 0.08, seed + 3)];
+      is.bridges.push({ x: cx - RX * 0.12, y: cy - RY * 0.2, w: RX * 0.24, h: 18 }, { x: cx - RX * 0.12, y: cy + RY * 0.2, w: RX * 0.24, h: 18 });
+      is.landmarks.push({ type: 'stone_arch', x: cx, y: cy - RY * 0.2, solid: true, name: 'THE TWIN ARCHES' });
+    } else if (id === 'ashenreaches' || id === 'rubysfall') {
+      /* split volcanic calderas and a lava channel down the east flank */
+      is.lava.push([cx - RX * 0.2, cy - RY * 0.1, RX * 0.2, RY * 0.16], [cx + RX * 0.28, cy + RY * 0.18, RX * 0.14, RY * 0.12]);
+      is.highlands.push({ x: cx - RX * 0.2, y: cy - RY * 0.1, rx: RX * 0.26, ry: RY * 0.22, type: 'rock' });
+      is.highlands.push({ x: cx + RX * 0.28, y: cy + RY * 0.18, rx: RX * 0.2, ry: RY * 0.18, type: 'rock' });
     }
     return is;
   }
@@ -1131,25 +1333,19 @@
   }
 
   /* a town building blocks the tiles its walls stand on, but never the tile under its doorway */
-  function markSolidWall(wx, groundY, w, h) {
-    var tx0 = Math.max(0, Math.floor((wx - w / 2) / TILE)), tx1 = Math.min(N - 1, Math.floor((wx + w / 2) / TILE));
-    var ty0 = Math.max(0, Math.floor((groundY - h) / TILE)), ty1 = Math.min(N - 1, Math.ceil(groundY / TILE) - 1);
-    for (var ty = ty0; ty <= ty1; ty++) for (var tx = tx0; tx <= tx1; tx++) solid[idx(tx, ty)] |= 1;
+  function addSolidRect(x, y, w, h) {
+    var r = { x: x, y: y, w: w, h: h };
+    var cx0 = Math.floor(x / CHUNK), cx1 = Math.floor((x + w) / CHUNK);
+    var cy0 = Math.floor(y / CHUNK), cy1 = Math.floor((y + h) / CHUNK);
+    for (var cy = cy0; cy <= cy1; cy++) for (var cx = cx0; cx <= cx1; cx++) {
+      var k = chunkKey(cx, cy), arr = solidBuckets.get(k);
+      if (!arr) { arr = []; solidBuckets.set(k, arr); }
+      arr.push(r);
+    }
   }
-
-  function markSolid(wx, wy, w, h) {
-    var tx0 = Math.max(0, Math.floor((wx - w / 2) / TILE)), tx1 = Math.min(N - 1, Math.floor((wx + w / 2) / TILE));
-    var ty0 = Math.max(0, Math.floor((wy - h / 2) / TILE)), ty1 = Math.min(N - 1, Math.floor((wy + h / 2) / TILE));
-    for (var ty = ty0; ty <= ty1; ty++) for (var tx = tx0; tx <= tx1; tx++) solid[idx(tx, ty)] |= 1;
-  }
-
-  /* the same box as markSolid, cleared again: a prop that is taken out of the map must not
-     leave an invisible collider behind */
-  function clearSolid(wx, wy, w, h) {
-    var tx0 = Math.max(0, Math.floor((wx - w / 2) / TILE)), tx1 = Math.min(N - 1, Math.floor((wx + w / 2) / TILE));
-    var ty0 = Math.max(0, Math.floor((wy - h / 2) / TILE)), ty1 = Math.min(N - 1, Math.floor((wy + h / 2) / TILE));
-    for (var ty = ty0; ty <= ty1; ty++) for (var tx = tx0; tx <= tx1; tx++) solid[idx(tx, ty)] &= ~1;
-  }
+  function markSolidWall(wx, groundY, w, h) { addSolidRect(wx - w / 2, groundY - h, w, h); }
+  function markSolid(wx, wy, w, h) { addSolidRect(wx - w / 2, wy - h / 2, w, h); }
+  function clearSolid() { /* streamed chunks rebuild from the buckets; nothing to clear */ }
 
   /* A prop wedged between cliffs or water leaves a one-tile pocket that traps the player.
      Any solid prop with fewer than two open sides comes out of the map, on every island. */
@@ -1185,7 +1381,7 @@
       if (TOWN_FOOT[l.type] || clutter.indexOf(l.type) < 0) return true;
       for (var i = 0; i < builds.length; i++) {
         var b = builds[i], f = TOWN_FOOT[b.type];
-        if (Math.abs(l.x - b.x) < f * 0.45 + TOWN_GAP && Math.abs(l.y - (b.y + 18)) < TOWN_GAP + 26) return false;
+        if (Math.abs(l.x - b.x) < f * 0.45 * TOWN_SCALE + TOWN_GAP * TOWN_SCALE && Math.abs(l.y - (b.y + 18 * TOWN_SCALE)) < (TOWN_GAP + 26) * TOWN_SCALE) return false;
       }
       return true;
     });
@@ -1231,13 +1427,13 @@
     opts = opts || {};
     var def = PROP_DEFS[type] || PROP_DEFS.rock;
     var p = {
-      type: type, x: x, y: y, art: def.art, art2: def.art2 || null,
+      type: type, x: x, y: y, art: opts.art || def.art, art2: def.art2 || null,
       solidR: opts.solidR !== undefined ? opts.solidR : (def.solid || 0),
-      scale: def.scale || 1, seed: (x * 7 + y * 13) | 0, name: opts.name || null,
+      scale: opts.scale || def.scale || 1, seed: (x * 7 + y * 13) | 0, name: opts.name || null,
       rot: opts.rot || 0, npc: opts.npc || null, region: opts.region || 'ancient'
     };
     props.push(p);
-    if (p.solidR) markSolid(x, y - 4, p.solidR * 2, p.solidR * 1.4);
+    if (p.solidR) markSolid(x, y - 4, p.solidR * 2 * p.scale, p.solidR * 1.4 * p.scale);
     if (def.geyser) geysers.push({ x: x, y: y, seed: (x * 3 + y * 5) % 97 });
     if (type === 'lantern' || type === 'beacon') lanterns.push({ x: x, y: y, region: opts.region || 'ancient' });
     return p;
@@ -1249,60 +1445,50 @@
 
   function buildProps() {
     islands.forEach(function (is) {
-      if (is.decor) return;
-      var b = is.bounds, cand = [];
-      for (var ty = b.y0; ty <= b.y1; ty++) {
-        for (var tx = b.x0; tx <= b.x1; tx++) {
-          var i = idx(tx, ty), t = terrain[i];
-          if (t !== T.SAND && t !== T.GRASS && t !== T.HIGH) continue;
-          if (patch[i] || solid[i]) continue;
-          var wx = tx * TILE + 8, wy = ty * TILE + 8;
-          var near = false;
-          for (var li = 0; li < landmarks.length; li++) {
-            var lm = landmarks[li];
-            if (lm.island !== is.id) continue;
-            /* an outpost keeps a wide clear promenade around every building, so palms, rocks and
-               barrels never spawn in the walk between shops */
-            var town = is.kind === 'outpost';
-            if (Math.hypot(lm.x - wx, lm.y - wy) < (TOWN_FOOT[lm.type] ? (town ? 168 : 84) : lm.type === 'shipwright' || lm.type === 'tavern' || lm.type === 'unicorn' || lm.type === 'tent' || lm.type === 'keep' || lm.type === 'hut' ? 110 : 46)) { near = true; break; }
-            if (TOWN_FOOT[lm.type]) { var dp = doorPoint(lm); if (Math.hypot(dp.x - wx, dp.y - wy) < (town ? 112 : 60)) { near = true; break; } }
-          }
-          if (!near) cand.push([wx, wy, t]);
-        }
-      }
-      var r = mulberry(is.name.length * 733 + 17);
+      if (is.decor || !is.wb) return;
+      var b = is.wb, r = mulberry(is.name.length * 733 + 17);
+      var area = (b.x1 - b.x0) * (b.y1 - b.y0);
+      var factor = Math.max(1, Math.min(4, area / (5000 * 5000)));
       var sc = Object.keys(is.scatter || {});
       for (var s = 0; s < sc.length; s++) {
-        var key = sc[s], count = Math.ceil(is.scatter[key] * 1.7);
+        var key = sc[s], count = Math.min(180, Math.ceil(is.scatter[key] * 1.7 * 3 * factor));
         for (var c = 0; c < count; c++) {
           var tries = 0, pick = null;
-          while (tries++ < 40) {
-            var cnd = cand[Math.floor(r() * cand.length)];
-            if (!cnd) break;
-            if (key === 'palm' && cnd[2] === T.HIGH && r() > 0.4) continue;
-            if (key === 'fern' && cnd[2] === T.SAND && r() > 0.3) continue;
-            if (key === 'rock' && cnd[2] === T.SAND && r() > 0.5) continue;
-            pick = cnd; break;
+          while (tries++ < 24) {
+            var wx = b.x0 + r() * (b.x1 - b.x0), wy = b.y0 + r() * (b.y1 - b.y0);
+            var t = evalIslandTile(is, wx, wy);
+            if (t !== T.SAND && t !== T.GRASS && t !== T.HIGH) continue;
+            var near = false;
+            for (var li = 0; li < landmarks.length; li++) {
+              var lm = landmarks[li];
+              if (lm.island !== is.id) continue;
+              var town = is.kind === 'outpost';
+              var rad = TOWN_FOOT[lm.type] ? (town ? 220 : 120) * TOWN_SCALE : lm.type === 'shipwright' || lm.type === 'tavern' || lm.type === 'unicorn' || lm.type === 'tent' || lm.type === 'keep' || lm.type === 'hut' ? 150 : 64;
+              if (Math.hypot(lm.x - wx, lm.y - wy) < rad) { near = true; break; }
+              if (TOWN_FOOT[lm.type]) { var dp = doorPoint(lm); if (Math.hypot(dp.x - wx, dp.y - wy) < (town ? 112 : 60) * TOWN_SCALE) { near = true; break; } }
+            }
+            if (near) continue;
+            if (key === 'palm' && t === T.HIGH && r() > 0.4) continue;
+            if (key === 'fern' && t === T.SAND && r() > 0.3) continue;
+            if (key === 'rock' && t === T.SAND && r() > 0.5) continue;
+            pick = [wx, wy]; break;
           }
-          if (pick) addProp(key, pick[0] + (r() * 8 - 4), pick[1] + (r() * 8 - 4), { region: is.region });
+          if (pick) addProp(key, pick[0], pick[1], { region: is.region });
         }
       }
     });
-    /* decorative sea rocks */
-    for (var i = 0; i < 26; i++) {
+    /* decorative sea rocks, kept clear of every island */
+    for (var i = 0; i < 260; i++) {
       var r2 = mulberry(i * 991 + 3);
       var x = 120 + r2() * (SIZE - 240), y = 120 + r2() * (SIZE - 240);
-      if (isLandNear(x, y, 90)) continue;
+      if (islandAtWorld(x, y)) continue;
       addProp(r2() > 0.6 ? 'boulder' : 'rock', x, y);
     }
   }
 
   function isLandNear(x, y, radius) {
-    var t0 = Math.floor((x - radius) / TILE), t1 = Math.floor((x + radius) / TILE);
-    var s0 = Math.floor((y - radius) / TILE), s1 = Math.floor((y + radius) / TILE);
-    for (var ty = s0; ty <= s1; ty++) for (var tx = t0; tx <= t1; tx++) {
-      if (tx < 0 || ty < 0 || tx >= N || ty >= N) continue;
-      var t = terrain[idx(tx, ty)];
+    for (var a = 0; a < 8; a++) {
+      var t = tileAtWorld(x + Math.cos(a / 8 * 6.283) * radius, y + Math.sin(a / 8 * 6.283) * radius);
       if (t === T.SAND || t === T.GRASS || t === T.HIGH || t === T.CLIFF) return true;
     }
     return false;
@@ -1322,19 +1508,21 @@
     tent: 62, tent_treasure: 66, tent_skull: 64, tent_trade: 66, grogbarrel: 22
   };
   /* every building keeps a full 3-4 tile (48-64px) open path around its walls and its doorway */
-  var TOWN_GAP = 58;
+  var TOWN_GAP = 58, TOWN_SCALE = 2.5;
   /* the doorway of every outpost building, in world pixels (matches the baked art in js/outpost.js) */
   function doorPoint(l) {
-    return l.type === 'emporium' ? { x: l.x + 88, y: l.y + 27 }
-      : l.type === 'shipwright' ? { x: l.x + 6, y: l.y + 8 }
-        : { x: l.x, y: l.y + 16 };
+    var s = TOWN_SCALE;
+    return l.type === 'emporium' ? { x: l.x + 88 * s, y: l.y + 27 * s }
+      : l.type === 'shipwright' ? { x: l.x + 6 * s, y: l.y + 8 * s }
+        : { x: l.x, y: l.y + 16 * s };
   }
   function layoutTown(is) {
+    is.carve = is.carve || []; is.plaza = is.plaza || []; is.paths = is.paths || [];
     var lms = is.landmarks || [];
     function find(t) { return lms.filter(function (l) { return l.type === t; })[0]; }
     var tv = find('tavern') || find('unicorn'), tn = find('tent'), sh = find('shipwright');
     if (!tv || !tn || !sh) return;
-    function foot(t) { return TOWN_FOOT[t] || 34; }
+    function foot(t) { return (TOWN_FOOT[t] || 34) * TOWN_SCALE; }
     function boxOf(t) { var f2 = foot(t); return { w: Math.round(f2 * 0.9), h: Math.round(f2 * 0.52) }; }
     function halfH(t) { return Math.round(foot(t) * 0.26); }
     /* the doorway of every shop, and the open ground in front of it */
@@ -1368,15 +1556,18 @@
     }
     function onLand(x, y, r) {
       var w = Math.max(24, Math.round(r * 0.66)), bb = Math.round(r * 0.34);
-      var pts = [[0, 0], [-w, 0], [w, 0], [-w * 0.6, bb], [w * 0.6, bb], [0, bb], [0, -bb], [0, -Math.round(r * 0.52)]];
-      for (var i = 0; i < pts.length; i++) if (!isWalkable(x + pts[i][0], y + pts[i][1])) return false;
+      var pts = [[0, 0], [-w, 0], [w, 0], [0, bb], [0, -Math.round(r * 0.52)]];
+      for (var i = 0; i < pts.length; i++) {
+        var t = evalIslandTile(is, x + pts[i][0], y + pts[i][1]);
+        if (!WALKABLE[t] || t === T.SHALLOW || t === T.SANDBAR) return false;
+      }
       return true;
     }
     /* reserve a building: its walls, and the 2.5 tiles of path in front of its door */
     function book(l) {
       var b = boxOf(l.type), d = doorOf(l);
       addBox(l.x, l.y - halfH(l.type), b.w, b.h);
-      addBox(d.x, d.y + 26, 44, 42);
+      addBox(d.x, d.y + 26 * TOWN_SCALE, 44 * TOWN_SCALE, 42 * TOWN_SCALE);
     }
 
     /* 1. the three hand-placed anchors are spread first, so the filler buildings have room between them */
@@ -1385,7 +1576,7 @@
       for (var i = 0; i < trio.length; i++) for (var j = i + 1; j < trio.length; j++) {
         var a = trio[i], b = trio[j];
         var dx = b.x - a.x, dy = (b.y - a.y) * 1.1, dd = Math.hypot(dx, dy);
-        var need = Math.round(foot(a.type) * 0.94) + Math.round(foot(b.type) * 0.94) + TOWN_GAP;
+        var need = Math.round(foot(a.type) * 0.94) + Math.round(foot(b.type) * 0.94) + TOWN_GAP * TOWN_SCALE;
         if (dd < 1 || dd >= need) continue;
         var ux = dx / dd, uy = dy / dd, push = Math.ceil((need - dd) / 2) + 1;
         b.x = Math.round(b.x + ux * push); b.y = Math.round(b.y + uy * push);
@@ -1398,31 +1589,17 @@
     function put(type, town, name, target) {
       var f2 = foot(type), body = boxOf(type), landR = Math.round(f2 * 0.66);
       var pick = null, best = null, bestScore = -1e9;
-      for (var ring = 0; ring < 26 && !pick; ring++) {
-        for (var a = 0; a < 32 && !pick; a++) {
-          var ang = a * Math.PI / 16 + ring * 0.39, rr = 22 + ring * 20;
+      for (var ring = 0; ring < 14 && !pick; ring++) {
+        for (var a = 0; a < 20 && !pick; a++) {
+          var ang = a * Math.PI / 16 + ring * 0.39, rr = 22 + ring * 20 * TOWN_SCALE;
           var x = Math.round(target.x + Math.cos(ang) * rr), y = Math.round(target.y + Math.sin(ang) * rr * 0.84);
           if (x < 40 || y < 40 || x > SIZE - 40 || y > SIZE - 40) continue;
-          if (!onLand(x, y, landR)) continue;
           var cl = clearance(x, y - halfH(type), body.w, body.h);
           if (cl > bestScore) { bestScore = cl; best = { x: x, y: y }; }
-          if (cl >= TOWN_GAP) pick = { x: x, y: y };
+          if (cl >= TOWN_GAP * TOWN_SCALE * 0.75) pick = { x: x, y: y };
         }
       }
-      if (!pick) {
-        /* no patch with the full buffer in that quarter: take the widest one on dry land near it */
-        var bb = is.bounds;
-        var gx0 = Math.max(bb.x0 * TILE, target.x - 240), gx1 = Math.min((bb.x1 + 1) * TILE, target.x + 240);
-        var gy0 = Math.max(bb.y0 * TILE, target.y - 220), gy1 = Math.min((bb.y1 + 1) * TILE, target.y + 220);
-        for (var gy = gy0; gy <= gy1; gy += 12) {
-          for (var gx = gx0; gx <= gx1; gx += 12) {
-            if (!onLand(gx, gy, landR)) continue;
-            var c2 = clearance(gx, gy - halfH(type), body.w, body.h) - Math.hypot(gx - target.x, gy - target.y) * 0.05;
-            if (c2 > bestScore) { bestScore = c2; best = { x: gx, y: gy }; }
-          }
-        }
-        pick = best || { x: Math.round(target.x), y: Math.round(target.y) };
-      }
+      if (!pick) pick = best || { x: Math.round(target.x), y: Math.round(target.y) };
       var lm = { type: type, x: pick.x, y: pick.y, solid: true, name: name, town: town };
       lms.push(lm); book(lm);
       return lm;
@@ -1434,6 +1611,17 @@
     var ow = put('outfitter', 'outfitter', 'EQUIPMENT OUTFITTER', at(-0.32, 0.18));
     var owBox = boxes[boxes.length - 2];            /* the outfitter's own walls: the loft may stand over them */
     /* the Emporium rides a timber loft above the outfitter: pick the offset that leaves the stair foot reachable */
+    function walkAt(x, y) {
+      var t = evalIslandTile(is, x, y);
+      return WALKABLE[t] && t !== T.SHALLOW && t !== T.SANDBAR;
+    }
+    function nearWalk(x, y, maxR) {
+      for (var rr = 0; rr <= maxR; rr += 8) for (var aa = 0; aa < 16; aa++) {
+        var an = aa * Math.PI / 8, px = x + Math.cos(an) * rr, py = y + Math.sin(an) * rr;
+        if (walkAt(px, py)) return { x: px, y: py };
+      }
+      return { x: x, y: y };
+    }
     var emBest = null, emScore = -1e9;
     var loftW = boxOf('emporium').w, loftH = boxOf('emporium').h;
     [[30, -44], [0, -56], [64, -40], [88, -30], [104, -24], [30, -74], [72, -60], [0, -86],
@@ -1441,7 +1629,7 @@
       var ex = ow.x + c[0], ey = ow.y + c[1];
       /* the stair foot must stand on open ground, clear of the outfitter it stands over */
       var stair = clearance(ex + 88, ey + 27, 30, 30, owBox);
-      var doorOK = isWalkable(ex + 88, ey + 27) && stair >= 26;
+      var doorOK = walkAt(ex + 88, ey + 27) && stair >= 26;
       /* score on the real walls only: the door fans below are paths, not walls, and they flatten every gap */
       var wallGap = clearance(ex, ey - halfH('emporium'), loftW, loftH, owBox);
       lms.forEach(function (l0) {
@@ -1458,8 +1646,8 @@
     var em = { type: 'emporium', x: emBest.x, y: emBest.y, name: 'THE EMPORIUM', town: 'emporium' };
     /* the stair foot must be standable: step the loft until it is, but never far off the outfitter */
     for (var st = 0; st < 6; st++) {
-      if (isWalkable(em.x + 88, em.y + 27) && isWalkable(em.x + 88, em.y + 35) && isWalkable(em.x + 88, em.y + 43)) break;
-      var sf = findWalkable(em.x + 88, em.y + 27, 80);
+      if (walkAt(em.x + 88, em.y + 27) && walkAt(em.x + 88, em.y + 35) && walkAt(em.x + 88, em.y + 43)) break;
+      var sf = nearWalk(em.x + 88, em.y + 27, 80);
       var sx2 = Math.round(sf.x - (em.x + 88)), sy2 = Math.round(sf.y - (em.y + 27));
       if (!sx2 && !sy2) break;
       if (Math.abs(sx2) > 56) sx2 = 56 * (sx2 < 0 ? -1 : 1);
@@ -1557,14 +1745,14 @@
       if (!blocked) return;
       var ang = Math.atan2(l.y - cy, l.x - cx);
       l.x = Math.round(l.x + Math.cos(ang) * 48); l.y = Math.round(l.y + Math.sin(ang) * 48);
-      var w = findWalkable(l.x, l.y, 70); l.x = Math.round(w.x); l.y = Math.round(w.y);
+      var w = nearWalk(l.x, l.y, 70); l.x = Math.round(w.x); l.y = Math.round(w.y);
     });
     /* every doorway opens onto walkable ground: hop a building clear of the rock until it does */
     ground.forEach(function (l) {
       for (var t2 = 0; t2 < 6; t2++) {
         var d = doorOf(l);
-        if (isWalkable(d.x, d.y + 8) && isWalkable(d.x, d.y + 24)) break;
-        var p = findWalkable(d.x, d.y + 16, 90);
+        if (walkAt(d.x, d.y + 8) && walkAt(d.x, d.y + 24)) break;
+        var p = nearWalk(d.x, d.y + 16, 90);
         var nx = Math.round(l.x + (p.x - d.x)), ny = Math.round(l.y + (p.y - d.y));
         if (nx === l.x && ny === l.y) ny = l.y - 20;
         if (!fits(l, nx, ny)) {
@@ -1613,7 +1801,7 @@
       for (var bi = 0; bi < 16; bi++) {
         var bang = bi * Math.PI / 8 + 0.21;
         var bx2 = Math.round(tv.x + Math.cos(bang) * brr), by2 = Math.round(tv.y + Math.sin(bang) * brr * 0.86);
-        if (!isWalkable(bx2, by2)) continue;
+        if (!walkAt(bx2, by2)) continue;
         var bsc = clearance(bx2, by2 - 6, 30, 22);
         if (bsc >= 52) { bFull = { x: bx2, y: by2 }; break; }
         if (bsc > bScore) { bScore = bsc; bPick = { x: bx2, y: by2 }; }
@@ -1621,7 +1809,7 @@
     }
     bPick = bFull || bPick;
     if (!bPick) bPick = { x: tv.x + 60, y: tv.y + 40 };
-    if (!isWalkable(bPick.x, bPick.y)) { var bp = findWalkable(bPick.x, bPick.y, 110); bPick = { x: bp.x, y: bp.y }; }
+    if (!walkAt(bPick.x, bPick.y)) { var bp = nearWalk(bPick.x, bPick.y, 110); bPick = { x: bp.x, y: bp.y }; }
     lms.push({ type: 'grogbarrel', x: Math.round(bPick.x), y: Math.round(bPick.y), name: 'GROG BARREL', town: 'grog' });
 
     /* 4b. clearance polish: the loft and the barrel carry no building box, so sweep them last.
@@ -1663,7 +1851,7 @@
     }
     function loftDoorOK(lx2, ly2) {
       var dx5 = lx2 + 88;
-      return isWalkable(dx5, ly2 + 27) && isWalkable(dx5, ly2 + 35) && isWalkable(dx5, ly2 + 43)
+      return walkAt(dx5, ly2 + 27) && walkAt(dx5, ly2 + 35) && walkAt(dx5, ly2 + 43)
         && !tileBlocked(dx5, ly2 + 27) && !tileBlocked(dx5, ly2 + 43);
     }
     function loftClear(lx2, ly2) {
@@ -1734,7 +1922,7 @@
         for (var ba3 = 0; ba3 < 24 && !bgFound; ba3++) {
           var an3 = ba3 * Math.PI / 12 + 0.13;
           var bxx = Math.round(tv.x + Math.cos(an3) * br3), byy = Math.round(tv.y + Math.sin(an3) * br3);
-          if (!isWalkable(bxx, byy)) continue;
+          if (!walkAt(bxx, byy)) continue;
           var g7 = barrelClear(bxx, byy);
           if (g7 >= 52) { bgFound = { x: bxx, y: byy }; break; }
           if (g7 > bgBest2 + 0.5) { bgBest2 = g7; bgPick = { x: bxx, y: byy }; }
@@ -1747,63 +1935,64 @@
     /* 5. cobbles on the square, worn tracks from it to every doorway and down to the quay */
     function front(l) { var d = doorOf(l); return [d.x, d.y + 14]; }
     var plaza = at(0.02, 0.08);
-    paintBlob(Math.round(plaza.x), Math.round(plaza.y), 92, T.STONE, false);
+    is.plaza.push([Math.round(plaza.x), Math.round(plaza.y), 180]);
+    is.carveW = 36;
     lms.forEach(function (l) {
       if (!TOWN_FOOT[l.type]) return;
       var f2 = front(l);
-      carveLine(plaza.x, plaza.y, f2[0], f2[1], 24);     /* 48px of open promenade to every door */
+      is.carve.push([plaza.x, plaza.y, f2[0], f2[1]]);     /* 72px of open promenade to every door */
     });
-    /* the main boardwalk: square to harbour to pier head, 56-64px of clear walk all the way */
-    carveLine(plaza.x, plaza.y, hb.x, hb.y, 30);
+    /* the main boardwalk: square to harbour to pier head, 72px of clear walk all the way */
+    is.carve.push([plaza.x, plaza.y, hb.x, hb.y]);
     if (is.docks && is.docks[0]) {
       var dk0 = is.docks[0];
-      carveLine(hb.x, hb.y, dk0.x + dk0.w / 2, dk0.y + dk0.h / 2, 30);
+      is.carve.push([hb.x, hb.y, dk0.x + dk0.w / 2, dk0.y + dk0.h / 2]);
     }
   }
 
   var FROST_BLD = ['tavern', 'tent', 'shipwright', 'weaponsmith', 'outfitter', 'emporium', 'clothier', 'tent_treasure', 'tent_skull', 'tent_trade', 'grogbarrel', 'hut', 'keep', 'tower'];
   /* a prop that landed in the sea (odd silhouettes) hops to the nearest dry ground */
   function dry(o, gx, gy) {
-    var t = terrain[idx(Math.floor(o[gx] / TILE), Math.floor(o[gy] / TILE))];
-    if (t === T.DEEP || t === T.SHALLOW || t === T.SANDBAR) { var p = findWalkable(o[gx], o[gy], 220); o[gx] = p.x; o[gy] = p.y; }
+    var t = tileAtWorld(o[gx], o[gy]);
+    if (t === T.DEEP || t === T.SHALLOW || t === T.SANDBAR) { var p = findWalkable(o[gx], o[gy], 420); o[gx] = p.x; o[gy] = p.y; }
   }
   function placeLandmarks() {
     islands.forEach(function (is) {
       (is.landmarks || []).forEach(function (lm) {
-        if (lm.type !== 'tavern' && lm.type !== 'tent' && lm.type !== 'shipwright') dry(lm, 'x', 'y');
-        var entry = { island: is.id, type: lm.type, x: lm.x, y: lm.y, name: lm.name || '', rot: lm.rot || 0, region: is.region };
+        dry(lm, 'x', 'y');
+        var tscale = TOWN_FOOT[lm.type] ? 2.5 : 1;
+        var entry = { island: is.id, type: lm.type, x: lm.x, y: lm.y, name: lm.name || '', rot: lm.rot || 0, region: is.region, scale: tscale };
         landmarks.push(entry);
         if (lm.talk) entry.npc = lm.talk;
         if (lm.sell) entry.sell = true;
         if (lm.shop) entry.shop = true;
-        var lp = addProp(lm.type, lm.x, lm.y, { name: lm.name, region: is.region });
+        var lp = addProp(lm.type, lm.x, lm.y, { name: lm.name, region: is.region, art: lm.art, scale: tscale });
         if (is.region === 'frost' && window.Frost && FROST_BLD.indexOf(lm.type) >= 0) {      /* snow-capped roofs + icicles */
           var sa = Frost.snow(lp.art); if (sa) lp.art = sa;
           if (lp.art2) { var sb = Frost.snow(lp.art2.replace(/_snow$/, '')); if (sb) lp.art2 = sb; }
         }
         /* push art-specific footprint for big buildings */
         if (lm.town) entry.town = lm.town;
-                  if (['tavern', 'unicorn', 'tent', 'shipwright', 'hut', 'keep'].concat(['weaponsmith', 'outfitter', 'emporium', 'clothier', 'tent_treasure', 'tent_skull', 'tent_trade']).indexOf(lm.type) >= 0 && lm.type !== 'emporium') {
+                  if (['tavern', 'unicorn', 'tent', 'shipwright', 'hut', 'keep'].concat(['weaponsmith', 'outfitter', 'emporium', 'clothier', 'tent_treasure', 'tent_skull', 'tent_trade']).indexOf(lm.type) >= 0 && lm.type !== 'emporium' && !lm.art) {
           /* only the solid walls block: narrower than the roof and one tile shallower, so awnings,
              porches and roof overhangs are walk-under space instead of invisible air walls */
           var fw = TOWN_FOOT[lm.type] ? Math.round(TOWN_FOOT[lm.type] * 0.76) : lm.type === 'keep' ? 34 : lm.type === 'hut' ? 20 : lm.type === 'shipwright' ? 84 : 66;
-          if (TOWN_FOOT[lm.type]) markSolidWall(lm.x, lm.y, fw, 30);
+          if (TOWN_FOOT[lm.type]) markSolidWall(lm.x, lm.y, fw * tscale, 30 * tscale);
           else markSolid(lm.x, lm.y - 14, fw, 40);
-          solid[idx(Math.floor(lm.x / TILE), Math.floor(lm.y / TILE))] |= 1;
         }
         if (lm.talk) {
-          addNPC(lm.talk, lm.x - 16, lm.y + 16);
-          interacts.push({ kind: 'talk', npc: lm.talk, x: lm.x, y: lm.y + 22, r: 46, island: is.id, name: interactName(lm) });
+          addNPC(lm.talk, lm.x - 16 * tscale, lm.y + 16 * tscale);
+          interacts.push({ kind: 'talk', npc: lm.talk, x: lm.x, y: lm.y + 22 * tscale, r: 46 * tscale, island: is.id, name: interactName(lm) });
         }
-        if (lm.sell) interacts.push({ kind: 'sell', x: lm.x, y: lm.y + 30, r: 64, island: is.id, name: 'GOLD HOARDER' });
-        if (lm.shop) interacts.push({ kind: 'shop', x: lm.x, y: lm.y + 30, r: 58, island: is.id, name: 'SHIPWRIGHT' });
+        if (lm.sell) interacts.push({ kind: 'sell', x: lm.x, y: lm.y + 30 * tscale, r: 64 * tscale, island: is.id, name: 'GOLD HOARDER' });
+        if (lm.shop) interacts.push({ kind: 'shop', x: lm.x, y: lm.y + 30 * tscale, r: 58 * tscale, island: is.id, name: 'SHIPWRIGHT' });
         /* every trading outpost keeps a voyage table beside the hoarder */
-        if (lm.sell) interacts.push({ kind: 'voyage', x: lm.x - 30, y: lm.y + 26, r: 46, island: is.id, name: 'VOYAGE TABLE' });
+        if (lm.sell) interacts.push({ kind: 'voyage', x: lm.x - 30 * tscale, y: lm.y + 26 * tscale, r: 46 * tscale, island: is.id, name: 'VOYAGE TABLE' });
         /* Gold Hoarder and Hunter's Call each hand out one map per island */
-        if (lm.sell) interacts.push({ kind: 'mapgift', x: lm.x + 6, y: lm.y + 26, r: 40, island: is.id, name: 'STACK OF MAPS' });
-        if (lm.gift) interacts.push({ kind: 'mapgift', x: lm.x, y: lm.y + 24, r: 46, island: is.id, name: "HUNTER'S CALL" });
-        if (lm.vault) interacts.push({ kind: 'vault', x: lm.x, y: lm.y + 26, r: 58, island: is.id, name: 'FORT VAULT' });
-        if (lm.home) interacts.push({ kind: 'rest', x: lm.x, y: lm.y + 30, r: 58, island: is.id, name: 'THE GLORIOUS SEA DOG' });
+        if (lm.sell) interacts.push({ kind: 'mapgift', x: lm.x + 6 * tscale, y: lm.y + 26 * tscale, r: 40 * tscale, island: is.id, name: 'STACK OF MAPS' });
+        if (lm.gift) interacts.push({ kind: 'mapgift', x: lm.x, y: lm.y + 24 * tscale, r: 46 * tscale, island: is.id, name: "HUNTER'S CALL" });
+        if (lm.vault) interacts.push({ kind: 'vault', x: lm.x, y: lm.y + 26 * tscale, r: 58 * tscale, island: is.id, name: 'FORT VAULT' });
+        if (lm.home) interacts.push({ kind: 'rest', x: lm.x, y: lm.y + 30 * tscale, r: 58 * tscale, island: is.id, name: 'THE GLORIOUS SEA DOG' });
       });
     });
   }
@@ -1823,7 +2012,7 @@
       for (var a = 0; a < 16; a++) {
         var ang = a * Math.PI / 8;
         var x = wx + Math.cos(ang) * r, y = wy + Math.sin(ang) * r;
-        if (isWalkable(x, y) && terrain[idx(Math.floor(x / TILE), Math.floor(y / TILE))] !== T.LAVA) return { x: x, y: y };
+        if (isWalkable(x, y) && tileAtWorld(x, y) !== T.LAVA) return { x: x, y: y };
       }
     }
     return { x: wx, y: wy };
@@ -1831,10 +2020,9 @@
 
   function isWalkable(wx, wy) {
     if (wx < 0 || wy < 0 || wx >= SIZE || wy >= SIZE) return false;
-    var tx = Math.floor(wx / TILE), ty = Math.floor(wy / TILE);
-    var i = idx(tx, ty);
-    if (!WALKABLE[terrain[i]]) return false;
-    if (solid[i] & 1) return false;
+    var t = tileAtWorld(wx, wy);
+    if (!WALKABLE[t]) return false;
+    if (solidAtWorld(wx, wy) & 1) return false;
     return true;
   }
 
@@ -1848,21 +2036,20 @@
 
   function blocked(wx, wy, isShip) {
     if (wx < 4 || wy < 4 || wx >= SIZE - 4 || wy >= SIZE - 4) return true;
-    var tx = Math.floor(wx / TILE), ty = Math.floor(wy / TILE);
-    var i = idx(tx, ty), t = terrain[i];
+    var t = tileAtWorld(wx, wy), sol = solidAtWorld(wx, wy);
     if (t === T.CLIFF) return true;
     if (isShip) {
       if (t !== T.DEEP && t !== T.SHALLOW) return true;
-      if (t === T.SHALLOW && solid[i] & 1) return true;
+      if (t === T.SHALLOW && sol & 1) return true;
     } else {
       if (!WALKABLE[t]) return true;
-      if (solid[i] & 1) return true;
+      if (sol & 1) return true;
     }
     return false;
   }
 
   function surf(wx, wy) {
-    var t = terrain[idx(Math.floor(wx / TILE), Math.floor(wy / TILE))];
+    var t = tileAtWorld(wx, wy);
     if (t === T.SAND || t === T.PATH) return 'sand';
     if (t === T.GRASS || t === T.HIGH) return 'grass';
     if (t === T.DOCK || t === T.BRIDGE || t === T.RAMP) return 'wood';
@@ -1896,35 +2083,42 @@
   function nearestShore(x, y, maxD) {
     maxD = maxD || 90;
     var best = null, bd = maxD * maxD;
-    var cx = Math.floor(x / 256), cy = Math.floor(y / 256);
-    for (var oy = -1; oy <= 1; oy++) {
-      for (var ox = -1; ox <= 1; ox++) {
-        var arr = shoreBuckets[(cx + ox) + ',' + (cy + oy)];
-        if (!arr) continue;
-        for (var i = 0; i < arr.length; i++) {
-          var dx = arr[i].x - x, dy = arr[i].y - y, d = dx * dx + dy * dy;
-          if (d < bd) { bd = d; best = arr[i]; }
+    for (var r = 0; r <= maxD; r += 8) {
+      for (var a = 0; a < 20; a++) {
+        var ang = a / 20 * Math.PI * 2;
+        var px = x + Math.cos(ang) * r, py = y + Math.sin(ang) * r;
+        if (!isWalkable(px, py)) continue;
+        var t = tileAtWorld(px, py);
+        if (t === T.SHALLOW || t === T.SANDBAR) continue;
+        var wet = false;
+        for (var d = 0; d < 4; d++) {
+          var nx = px + [0, 16, 0, -16][d], ny = py + [-16, 0, 16, 0][d];
+          var nt = tileAtWorld(nx, ny);
+          if (nt === T.SHALLOW || nt === T.DEEP) { wet = true; break; }
         }
+        if (!wet) continue;
+        var dd = r * r;
+        if (dd < bd) { bd = dd; best = { x: px, y: py, dock: t === T.DOCK }; }
       }
+      if (best) break;
     }
     return best;
   }
 
   function nearestLand(x, y, maxD) {
     maxD = maxD || 96;
-    var tx0 = Math.max(0, Math.floor((x - maxD) / TILE)), tx1 = Math.min(N - 1, Math.floor((x + maxD) / TILE));
-    var ty0 = Math.max(0, Math.floor((y - maxD) / TILE)), ty1 = Math.min(N - 1, Math.floor((y + maxD) / TILE));
     var best = null, bd = maxD * maxD;
-    for (var ty = ty0; ty <= ty1; ty++) {
-      for (var tx = tx0; tx <= tx1; tx++) {
-        var px = tx * TILE + 8, py = ty * TILE + 8;
-        var dx = px - x, dy = py - y, d = dx * dx + dy * dy;
-        if (d > bd) continue;
+    for (var r = 0; r <= maxD; r += 8) {
+      for (var a = 0; a < 24; a++) {
+        var ang = a / 24 * Math.PI * 2;
+        var px = x + Math.cos(ang) * r, py = y + Math.sin(ang) * r;
         if (!isWalkable(px, py)) continue;
-        var t = terrain[idx(tx, ty)];
+        var t = tileAtWorld(px, py);
         if (t === T.SHALLOW || t === T.SANDBAR) continue;
-        bd = d; best = { x: px, y: py };
+        var dd = r * r;
+        if (dd < bd) { bd = dd; best = { x: px, y: py }; }
       }
+      if (best) break;
     }
     return best;
   }
@@ -1940,7 +2134,6 @@
     g.imageSmoothingEnabled = false;
     var img = g.createImageData(550, 550);
     var d = img.data;
-    var step = SIZE / 550;
     /* the chart is painted in the four biome palettes so its quadrants read at a glance */
     var REG_COL = [
       { sea: [38, 156, 208], shall: [107, 213, 232], sand: [255, 235, 176], grass: [154, 214, 88], high: [124, 192, 63], rock: [214, 205, 190], stone: [206, 212, 218], wood: [166, 116, 72], cave: [58, 58, 66], lava: [232, 93, 4] },
@@ -1949,44 +2142,41 @@
       { sea: [58, 26, 28], shall: [112, 54, 50], sand: [52, 50, 52], grass: [36, 38, 41], high: [43, 45, 50], rock: [34, 37, 42], stone: [43, 45, 66], wood: [139, 90, 43], cave: [18, 16, 20], lava: [232, 93, 4] },
       { sea: [14, 41, 61], shall: [41, 100, 130], sand: [228, 238, 248], grass: [196, 216, 230], high: [178, 202, 222], rock: [88, 120, 143], stone: [138, 160, 180], wood: [139, 90, 43], cave: [36, 52, 66], lava: [232, 93, 4] }
     ];
-    /* biome borders follow the smoothed region field with a little coastline-style noise, so they curve instead of stepping */
-    var RL = 275, regLo = new Uint8Array(RL * RL);
-    for (var rj = 0; rj < RL; rj++) {
-      for (var ri2 = 0; ri2 < RL; ri2++) {
-        var wxr = (ri2 + 0.5) * (SIZE / RL), wyr = (rj + 0.5) * (SIZE / RL);
-        var nz = Math.sin(wxr * 0.0021 + wyr * 0.0013) * 0.14 + Math.sin(wxr * 0.0047 - wyr * 0.0039 + 1.7) * 0.09 + Math.sin(wxr * 0.011 + wyr * 0.0087) * 0.04;
-        regLo[rj * RL + ri2] = regionIndexAt(wxr + nz * CELL, wyr - nz * CELL * 0.8);
-      }
-    }
     function shade(col, f) {
       return [Math.min(255, Math.round(col[0] * f)), Math.min(255, Math.round(col[1] * f)), Math.min(255, Math.round(col[2] * f))];
     }
+    function css(col) { return 'rgb(' + col[0] + ',' + col[1] + ',' + col[2] + ')'; }
+    /* sea: one soft region colour per chart cell, with a sparse dither so the parchment reads as water */
     for (var py = 0; py < 550; py++) {
       for (var px = 0; px < 550; px++) {
-        var tx = Math.floor(px * step / TILE), ty = Math.floor(py * step / TILE);
-        var t = terrain[idx(tx, ty)];
-        var ci = Math.min(GRID - 1, Math.floor(px * step / CELL));
-        var cj = Math.min(GRID - 1, Math.floor(py * step / CELL));
-        var P0 = REG_COL[regLo[Math.min(RL - 1, (py >> 1)) * RL + Math.min(RL - 1, (px >> 1))]];
-        var col;
-        if (t === T.DEEP) col = P0.sea;
-        else if (t === T.SHALLOW) col = P0.shall;
-        else if (t === T.SANDBAR) col = P0.shall;
-        else if (t === T.SAND || t === T.PATH) col = P0.sand;
-        else if (t === T.GRASS) col = P0.grass;
-        else if (t === T.HIGH) col = P0.high;
-        else if (t === T.CLIFF) col = P0.rock;
-        else if (t === T.STONE) col = P0.stone;
-        else if (t === T.CAVE) col = P0.cave;
-        else if (t === T.LAVA) col = P0.lava;
-        else col = P0.wood;
-        if ((t === T.GRASS || t === T.HIGH) && ((px * 3 + py * 5) % 11 === 0)) col = shade(col, 1.18);
-        if (t === T.DEEP && ((px * 7 + py * 5) % 29 === 0)) col = shade(col, 1.22);
+        var wxr = px / 550 * SIZE, wyr = py / 550 * SIZE;
+        var P0 = REG_COL[regionIndexAt(wxr, wyr)] || REG_COL[0];
+        var col = P0.sea;
+        if ((px * 7 + py * 5) % 29 === 0) col = shade(col, 1.16);
         var o = (py * 550 + px) * 4;
         d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
       }
     }
     g.putImageData(img, 0, 0);
+    /* islands are silhouettes from their blueprint parts, never a terrain sample */
+    islands.forEach(function (is) {
+      if (is.decor) return;
+      var P0 = REG_COL[REGION_INDEX[is.region] || 0] || REG_COL[0];
+      var sx = 550 / SIZE;
+      function blob(p, col, k) {
+        g.beginPath();
+        g.ellipse(p.x * sx, p.y * sx, Math.max(0.6, p.rx * sx * k), Math.max(0.6, p.ry * sx * k), p.rot || 0, 0, Math.PI * 2);
+        g.fillStyle = css(col); g.fill();
+      }
+      (is.parts || []).forEach(function (p) { if (p.op !== 'sub') blob(p, P0.sand, 1); });
+      (is.parts || []).forEach(function (p) { if (p.op !== 'sub') blob(p, P0.grass, 0.82); });
+      (is.parts || []).forEach(function (p) { if (p.op !== 'sub') blob(p, P0.high, 0.52); });
+      g.strokeStyle = 'rgba(18,30,40,0.55)'; g.lineWidth = 0.7;
+      (is.parts || []).forEach(function (p) {
+        if (p.op === 'sub') return;
+        g.beginPath(); g.ellipse(p.x * sx, p.y * sx, Math.max(0.6, p.rx * sx), Math.max(0.6, p.ry * sx), p.rot || 0, 0, Math.PI * 2); g.stroke();
+      });
+    });
     chart = c;
   }
 
@@ -2063,6 +2253,7 @@
     (is.parts || []).forEach(function (p) { var q = mx(p); p.x = q.x; p.y = q.y; p.rx *= k; p.ry *= k; });
     (is.highlands || []).forEach(function (p) { var q = mx(p); p.x = q.x; p.y = q.y; p.rx *= k; p.ry *= k; });
     (is.paths || []).forEach(function (p) { var q = mx({ x: p[0], y: p[1] }); p[0] = q.x; p[1] = q.y; });
+    (is.carve || []).forEach(function (p) { var a = mx({ x: p[0], y: p[1] }), b = mx({ x: p[2], y: p[3] }); p[0] = a.x; p[1] = a.y; p[2] = b.x; p[3] = b.y; });
     (is.ramps || []).forEach(function (p) { var q = mx({ x: p[0], y: p[1] }); p[0] = q.x; p[1] = q.y; p[2] *= k; });
     (is.caves || []).forEach(function (p) { var q = mx(p); p.x = q.x; p.y = q.y; p.rx *= k; p.ry *= k; });
     (is.docks || []).forEach(function (d) { var q = mx({ x: d.x + d.w / 2, y: d.y + d.h / 2 }); d.w *= k; d.h *= k; d.x = q.x - d.w / 2; d.y = q.y - d.h / 2; });
@@ -2071,8 +2262,31 @@
     (is.treasure || []).forEach(function (p) { var q = mx({ x: p[0], y: p[1] }); p[0] = q.x; p[1] = q.y; });
     (is.bottles || []).forEach(function (p) { var q = mx({ x: p[0], y: p[1] }); p[0] = q.x; p[1] = q.y; });
     (is.lava || []).forEach(function (p) { var q = mx({ x: p[0], y: p[1] }); p[0] = q.x; p[1] = q.y; p[2] *= k; p[3] *= k; });
-    (is.plaza || []).forEach(function (p) { var q = mx({ x: p[0], y: p[1] }); p[0] = q.x; p[1] = q.y; p[2] *= k; });
+    (is.plaza || []).forEach(function (p) { var q = mx({ x: p[0], y: p[1] }); p[0] = q.x; p[1] = q.y; p[2] = Math.min(600, p[2] * k); });
+    (is.ponds || []).forEach(function (p) { var q = mx({ x: p[0], y: p[1] }); p[0] = q.x; p[1] = q.y; p[2] *= k; p[3] *= k; });
+    (is.sandbars || []).forEach(function (p) { var q = mx(p); p.x = q.x; p.y = q.y; p.r *= k; });
     return is;
+  }
+
+  function islandWidth(is) {
+    var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    (is.parts || []).forEach(function (p) {
+      x0 = Math.min(x0, p.x - p.rx); x1 = Math.max(x1, p.x + p.rx);
+      y0 = Math.min(y0, p.y - p.ry); y1 = Math.max(y1, p.y + p.ry);
+    });
+    return Math.max(1, Math.max(x1 - x0, y1 - y0));
+  }
+  function computeBounds(is) {
+    var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    (is.parts || []).forEach(function (p) {
+      x0 = Math.min(x0, p.x - p.rx); x1 = Math.max(x1, p.x + p.rx);
+      y0 = Math.min(y0, p.y - p.ry); y1 = Math.max(y1, p.y + p.ry);
+    });
+    (is.docks || []).forEach(function (d) { x0 = Math.min(x0, d.x); x1 = Math.max(x1, d.x + d.w); y0 = Math.min(y0, d.y); y1 = Math.max(y1, d.y + d.h); });
+    (is.landmarks || []).forEach(function (l) { x0 = Math.min(x0, l.x - 80); x1 = Math.max(x1, l.x + 80); y0 = Math.min(y0, l.y - 80); y1 = Math.max(y1, l.y + 80); });
+    x0 -= 240; x1 += 240; y0 -= 240; y1 += 240;
+    is.wb = { x0: x0, y0: y0, x1: x1, y1: y1 };
+    is.bounds = { x0: Math.max(0, Math.floor(x0 / TILE)), y0: Math.max(0, Math.floor(y0 / TILE)), x1: Math.min(N - 1, Math.ceil(x1 / TILE)), y1: Math.min(N - 1, Math.ceil(y1 / TILE)) };
   }
 
   /* the outposts are far wider than one chart cell: nudge any neighbouring isle that would touch
@@ -2090,7 +2304,7 @@
     ports.forEach(function (p) { p._reach = reach(p); });
     /* every isle remembers where the sea chart grid put it: the total nudge stays under two thirds of a
        chart cell, so a neighbour never drifts away from its own grid square, and never touches a port */
-    var CAP = 192;
+    var CAP = Math.round(CELL * 0.6);
     list.forEach(function (is) { is._home = { x: is.parts[0].x, y: is.parts[0].y }; });
     for (var pass = 0; pass < 5; pass++) {
       var moved = 0;
@@ -2103,7 +2317,7 @@
           if (dd >= need) return;
           var used = Math.hypot(is.parts[0].x - is._home.x, is.parts[0].y - is._home.y);
           if (used >= CAP) return;
-          var push = Math.min(64, need - dd, CAP - used);
+          var push = Math.min(64 * SCALE, need - dd, CAP - used);
           if (push < 2) return;
           var ux = dx / dd, uy = dy / dd;
           (is.parts || []).forEach(function (q) { q.x += ux * push; q.y += uy * push; });
@@ -2124,6 +2338,89 @@
     }
     ports.forEach(function (p) { delete p._reach; });
     list.forEach(function (is) { delete is._home; });
+  }
+
+  /* The chart is dense. After the sea grows, a handful of close neighbours can share a beach.
+     Nudge only those pairs apart, a little at a time, so every isle keeps its own water. */
+  function shiftIsland(is, dx, dy) {
+    (is.parts || []).forEach(function (q) { q.x += dx; q.y += dy; });
+    ['highlands', 'caves'].forEach(function (k) { (is[k] || []).forEach(function (o) { o.x += dx; o.y += dy; }); });
+    ['paths', 'treasure', 'bottles', 'lava', 'plaza', 'ramps'].forEach(function (k) { (is[k] || []).forEach(function (o) { o[0] += dx; o[1] += dy; }); });
+    (is.landmarks || []).forEach(function (l) { l.x += dx; l.y += dy; });
+    ['docks', 'bridges'].forEach(function (k) { (is[k] || []).forEach(function (d) { d.x += dx; d.y += dy; }); });
+  }
+  function spreadAll(list) {
+    function reach(is) {
+      var m = 0;
+      (is.parts || []).forEach(function (p) {
+        var d = Math.hypot(p.x - is.parts[0].x, p.y - is.parts[0].y) + Math.max(p.rx, p.ry) * 1.12;
+        if (d > m) m = d;
+      });
+      return m;
+    }
+    list.forEach(function (is) { is._reach = reach(is); is._home = { x: is.parts[0].x, y: is.parts[0].y }; });
+    for (var pass = 0; pass < 6; pass++) {
+      var moved = 0;
+      for (var i = 0; i < list.length; i++) {
+        var a = list[i]; if (a.decor) continue;
+        for (var j = i + 1; j < list.length; j++) {
+          var b = list[j]; if (b.decor) continue;
+          var dx = b.parts[0].x - a.parts[0].x, dy = b.parts[0].y - a.parts[0].y;
+          var dd = Math.hypot(dx, dy) || 1, need = a._reach + b._reach + 96;
+          if (dd >= need) continue;
+          var push = Math.min(96, (need - dd) * 0.6);
+          var ux = dx / dd, uy = dy / dd;
+          /* an outpost holds its chart square; the neighbour gives way */
+          var aPort = a.kind === 'outpost', bPort = b.kind === 'outpost';
+          var am = aPort ? 0 : (bPort ? push : push / 2);
+          var bm = bPort ? 0 : (aPort ? push : push / 2);
+          var au = Math.hypot(a.parts[0].x - a._home.x, a.parts[0].y - a._home.y);
+          var bu = Math.hypot(b.parts[0].x - b._home.x, b.parts[0].y - b._home.y);
+          if (au + am > 640) am = Math.max(0, 640 - au);
+          if (bu + bm > 640) bm = Math.max(0, 640 - bu);
+          if (am > 0.5) { shiftIsland(a, -ux * am, -uy * am); moved++; }
+          if (bm > 0.5) { shiftIsland(b, ux * bm, uy * bm); moved++; }
+        }
+      }
+      if (!moved) break;
+    }
+    list.forEach(function (is) { delete is._reach; delete is._home; });
+  }
+
+  /* Tier 3 is a real expedition, not a bigger postcard. A long ridge and a lantern trail run
+     away from the nearest neighbour, so the crossing takes a minute without swallowing the next isle. */
+  function addGreatTrail(is, list) {
+    if (is.tier !== 3 || is.decor || !is.parts || !is.parts.length) return;
+    var c = is.parts[0], reach = 0;
+    (is.parts || []).forEach(function (p) { reach = Math.max(reach, Math.hypot(p.x - c.x, p.y - c.y) + Math.max(p.rx, p.ry)); });
+    var best = 0, bestClear = -1;
+    for (var a = 0; a < 12; a++) {
+      var ang = a / 12 * Math.PI * 2;
+      var px = c.x + Math.cos(ang) * (reach + 420), py = c.y + Math.sin(ang) * (reach + 420);
+      var clear = 1e9;
+      list.forEach(function (o) {
+        if (o === is || o.decor) return;
+        var d = Math.hypot(o.parts[0].x - px, o.parts[0].y - py);
+        if (d < clear) clear = d;
+      });
+      if (clear > bestClear) { bestClear = clear; best = ang; }
+    }
+    var len = Math.max(1200, Math.min(2600, bestClear * 0.8));
+    var ux = Math.cos(best), uy = Math.sin(best);
+    var steps = 3;
+    var pts = [[c.x, c.y]];
+    for (var s = 1; s <= steps; s++) {
+      var d = reach * 0.55 + len * s / steps;
+      var x = c.x + ux * d, y = c.y + uy * d;
+      var r = 190 - s * 26;
+      is.parts.push(E(x, y, r, r * 0.62, best, 0.12, 40 + s));
+      pts.push([x, y]);
+      if (s < steps) is.landmarks.push({ type: 'lantern', x: x, y: y + 18 });
+    }
+    pts.forEach(function (p) { is.paths.push(p); });
+    is.treasure.push([pts[pts.length - 1][0], pts[pts.length - 1][1]]);
+    is.landmarks.push({ type: 'cavemouth', x: pts[pts.length - 1][0], y: pts[pts.length - 1][1] - 20 });
+    is.trail = { angle: best, len: Math.round(len) };
   }
 
   /* Jagged shore tiles snag the boot on a 1px point. Erode every one-tile land spur and fill every
@@ -2167,9 +2464,19 @@
     solid.fill(0);
     patch.fill(0);
     var list = blueprint();
-    /* the two hand-built harbours grow with the six procedural ones; neighbours make room, the charts stay readable */
-    list.forEach(function (is) { if (is.id === 'plunder' || is.id === 'spire') scaleIsland(is, 1.42); });
+    /* the whole chart sea grows by SCALE; each island tier gets its own silhouette enlargement.
+       Buildings keep their baked pixel size, so a bigger isle means wider walks, not giant pubs. */
+    list.forEach(function (is) {
+      is.tier = tierOf(is);
+      if (!is.seed) is.seed = (is.id.length * 97 + is.name.length * 31) % 977 + 2;
+      is.tierName = is.tier === 1 ? 'ISLET' : is.tier === 2 ? 'OUTPOST ISLE' : 'GREAT ISLE';
+      var k = SCALE * tierScale(is);
+      if (is.id === 'plunder' || is.id === 'spire') k *= 1.18;   /* the two hand-built story harbours */
+      scaleIsland(is, k);
+    });
     spreadOutports(list);
+    spreadAll(list);
+    list.forEach(function (is) { addGreatTrail(is, list); });
     var used = {};
     list.forEach(function (is) {
       /* chart label from the real position, never duplicated */
@@ -2233,11 +2540,11 @@
           }
         }
       });
-      (is.paths || []).forEach(function (p) { paintPolyline(p, is.kind === 'outpost' ? 16 : 6, T.PATH); });
+      (is.paths || []).forEach(function (p) { paintPolyline(p, is.kind === 'outpost' ? 24 : is.tier === 3 ? 18 : 12, T.PATH); });
       /* stairs across cliff bands for the big climbs */
       (is.ramps || []).forEach(function (r) { paintBlob(r[0], r[1], r[2] || 20, T.RAMP, false); });
       /* worn tracks from the pier to every building, cut through rock */
-      (is.carve || []).forEach(function (c) { carveLine(c[0], c[1], c[2], c[3], is.kind === 'outpost' ? 16 : 5); });
+      (is.carve || []).forEach(function (c) { carveLine(c[0], c[1], c[2], c[3], is.kind === 'outpost' ? 24 : 10); });
       /* lava pools (Devil's Roar) */
       (is.lava || []).forEach(function (p) {
         for (var ty = Math.floor((p[1] - p[3]) / TILE); ty <= Math.floor((p[1] + p[3]) / TILE); ty++) {
@@ -2259,7 +2566,7 @@
     islands.forEach(function (is) {
       (is.landmarks || []).forEach(function (lm) {
         if (['tavern', 'unicorn', 'tent', 'shipwright', 'tower', 'keep', 'hut'].concat(['weaponsmith', 'outfitter', 'emporium', 'clothier', 'tent_treasure', 'tent_skull', 'tent_trade']).indexOf(lm.type) < 0) return;
-        paintBlob(lm.x, lm.y + 8, TOWN_FOOT[lm.type] ? 42 : lm.type === 'tower' ? 32 : lm.type === 'hut' ? 34 : 62, T.SAND, false);
+        paintBlob(lm.x, lm.y + 8, TOWN_FOOT[lm.type] ? 64 : lm.type === 'tower' ? 48 : lm.type === 'hut' ? 50 : 84, T.SAND, false);
       });
     });
     placeLandmarks();
@@ -2310,25 +2617,101 @@
     islands.forEach(function (is) { is.treasureSpots = (is.treasure || []).length; });
   }
 
+  /* ============ INIT: 1.3M px sea, streamed chunks, true island tiers ============ */
+  function init() {
+    chunks.clear(); chunkOrder.length = 0; solidBuckets.clear();
+    islands.length = 0; landmarks.length = 0; interacts.length = 0; treasures.length = 0;
+    props.length = 0; geysers.length = 0; lanterns.length = 0; propBands.length = 0;
+    var list = blueprint();
+    list.forEach(function (is) {
+      is.tier = tierOf(is);
+      if (!is.seed) is.seed = (is.id.length * 97 + is.name.length * 31) % 977 + 2;
+      is.tierName = is.tier === 1 ? 'ISLET' : is.tier === 2 ? 'OUTPOST ISLE' : 'GREAT ISLE';
+      var target;
+      if (is.kind === 'outpost' || is.kind === 'fort') target = 7000 + Math.random() * 3000;
+      else if (is.tier === 1) target = 2500 + Math.random() * 1500;
+      else target = 14000 + Math.random() * 6000;
+      scaleIsland(is, target / islandWidth(is));
+      is.pathW = is.kind === 'outpost' ? 40 : is.tier === 3 ? 32 : 24;
+      is.carveW = is.kind === 'outpost' ? 40 : 24;
+      addGreatTrail(is, list);
+      computeBounds(is);
+      if (!is.region) is.region = 'ancient';
+      islands.push(is);
+    });
+    /* chart labels from the real position, never duplicated */
+    var used = {};
+    islands.forEach(function (is) {
+      if (is.decor) { is.label = ''; return; }
+      var lab = label(is.parts[0].x, is.parts[0].y);
+      if (used[lab]) {
+        var col = Math.floor(is.parts[0].x / CELL), row = Math.floor(is.parts[0].y / CELL);
+        var best = null, bd = 1e9;
+        for (var c = 0; c < GRID; c++) for (var r = 0; r < GRID; r++) {
+          var L = String.fromCharCode(65 + c) + '-' + (r + 1);
+          if (used[L]) continue;
+          var dd = (c - col) * (c - col) + (r - row) * (r - row);
+          if (dd < bd) { bd = dd; best = L; }
+        }
+        if (best) lab = best;
+      }
+      used[lab] = true; is.label = lab;
+    });
+    buildRegionField();
+    /* towns first: their plazas and carved lanes become part of the streamed terrain */
+    islands.forEach(function (is) { if (is.kind === 'outpost') layoutTown(is); });
+    islands.forEach(function (is) { if (is.kind === 'outpost') clearTownClutter(is); });
+    islands.forEach(computeBounds);
+    placeLandmarks();
+    placeBottles();
+    buildProps();
+    /* pier posts along every dock edge */
+    islands.forEach(function (is) {
+      (is.docks || []).forEach(function (d) {
+        var vertical = d.h > d.w;
+        if (vertical) {
+          for (var y = d.y; y < d.y + d.h; y += 52) { addProp('post', d.x - 2, y); addProp('post', d.x + d.w + 2, y); }
+        } else {
+          for (var x = d.x - 4; x < d.x + d.w + 4; x += 52) { addProp('post', x, d.y - 2); addProp('post', x, d.y + d.h + 2); }
+        }
+      });
+    });
+    /* treasures on walkable ground */
+    islands.forEach(function (is) {
+      (is.treasure || []).forEach(function (t, i) {
+        var p = findWalkable(t[0], t[1], 420);
+        treasures.push({ island: is.id, x: p.x, y: p.y, id: is.id + '_t' + i, islandName: is.name });
+      });
+    });
+    props.sort(function (a, b) { return a.y - b.y; });
+    for (var i = 0; i < 20; i++) propBands.push([]);
+    props.forEach(function (p) { propBands[Math.max(0, Math.min(19, Math.floor(p.y / (SIZE / 20))))].push(p); });
+    bakeChart();
+    var plunder = islandById('plunder');
+    var pier = plunder && plunder.docks[0];
+    spawn = { x: 3040, y: 5960, angle: -Math.PI / 2 };
+    if (pier) { spawn.x = pier.x + pier.w / 2; spawn.y = pier.y + pier.h * 0.5; }
+    spawn.walk = findWalkable(spawn.x, spawn.y - 40, 420);
+    islands.forEach(function (is) { is.treasureSpots = (is.treasure || []).length; });
+  }
+
   function islandById(id) { for (var i = 0; i < islands.length; i++) if (islands[i].id === id) return islands[i]; return null; }
 
   window.World = {
-    TILE: TILE, SIZE: SIZE, N: N, T: T, CELL: CELL, GRID: GRID, REGION_NAME: REGION_NAME, currentAt: currentAt, TOWN_FOOT: TOWN_FOOT,
+    TILE: TILE, SIZE: SIZE, N: N, T: T, CELL: CELL, GRID: GRID, REGION_NAME: REGION_NAME, currentAt: currentAt, TOWN_FOOT: TOWN_FOOT, TOWN_SCALE: TOWN_SCALE,
     REGION_KEYS: REGION_KEYS, regionField: function () { return regionField; },
     regionWeights: regionWeights, regionIndexAt: regionIndexAt, regionAt: regionAt,
     get geysers() { return geysers; },
     get lanterns() { return lanterns; },
     ISLAND_TABLE: ISLANDS, TAVERN_NAME: TAVERN_NAME,
-    terrain: terrain, solid: solid, islands: islands, landmarks: landmarks,
+    islands: islands, landmarks: landmarks,
     interacts: interacts, treasures: treasures, props: props, propBands: propBands,
-    get shore() { return shore; },
     get chart() { return chart; },
     get spawn() { return spawn; },
     init: init,
-    at: function (wx, wy) {
-      if (wx < 0 || wy < 0 || wx >= SIZE || wy >= SIZE) return T.DEEP;
-      return terrain[idx(Math.floor(wx / TILE), Math.floor(wy / TILE))];
-    },
+    at: tileAtWorld,
+    tileAt: tileAtWorld,
+    chunkStats: function () { return { cached: chunks.size, generated: chunkMiss, hits: chunkHit, solids: solidBuckets.size }; },
     islandAt: function (wx, wy) {
       for (var i = 0; i < islands.length; i++) {
         var is = islands[i];
@@ -2347,13 +2730,22 @@
     nearestShore: nearestShore,
     nearestLand: nearestLand,
     islandById: islandById,
+    tierOf: tierOf,
+    islandsInView: function (x0, y0, x1, y1) {
+      var out = [];
+      for (var i = 0; i < islands.length; i++) {
+        var is = islands[i];
+        if (is.decor || !is.bounds) continue;
+        if ((is.bounds.x1 + 1) * TILE < x0 || is.bounds.x0 * TILE > x1) continue;
+        if ((is.bounds.y1 + 1) * TILE < y0 || is.bounds.y0 * TILE > y1) continue;
+        out.push(is);
+      }
+      return out;
+    },
     label: label,
-    get components() { return components; },
     compOf: function (wx, wy) {
-      if (!components) return -1;
-      var tx = Math.floor(wx / TILE), ty = Math.floor(wy / TILE);
-      if (tx < 0 || ty < 0 || tx >= N || ty >= N) return -1;
-      return components[ty * N + tx];
+      var is = islandAtWorld(wx, wy);
+      return is ? islands.indexOf(is) : -1;
     },
     getChart: function () { return chart; }
   };
