@@ -1412,7 +1412,11 @@
     if (G.state === 'cinematic' && window.Expedition) { G.hotspots = Expedition.drawCinematic(ctx, G); return; }
     drawWorld();
     drawAtmosphere();
+    /* screen-space grade must not inherit a zoom/pan left by a world pass */
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     if (window.Life) Life.sky(ctx, G);
+    if (window.Life && Life.night() && World.lanterns) drawNightGlow();
     if (G.state === 'voyagelog' && window.Expedition) { G.hotspots = Expedition.drawLog(ctx, G); return; }
     if (G.state === 'wake' && window.Intro) { G.hotspots = []; Intro.drawScreen(ctx, G); return; }
     if (G.state === 'shipname' && window.ShipName) { G.hotspots = ShipName.draw(ctx, G); return; }
@@ -1446,6 +1450,26 @@
       if (G.state === 'play' && window.Expedition && Expedition.sailing()) drawExpeditionChips(ctx);
       if (G.state === 'dialog') UI.drawDialogue(ctx, G);
     }
+  }
+
+  /* GBA lantern light after dark: a hard-edged dithered amber diamond, never a soft gradient. */
+  function drawNightGlow() {
+    var z = camZoom(), r = Math.max(5, Math.round(18 * Math.max(0.6, Math.min(1.4, z * 2.2))));
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (var i = 0; i < World.lanterns.length; i++) {
+      var l = World.lanterns[i];
+      var sx = Math.round((l.x - G.cam.x) * z + W / 2), sy = Math.round((l.y - G.cam.y) * z + H / 2 - 6);
+      if (sx < -r || sy < -r || sx > W + r || sy > H + r) continue;
+      for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) {
+        var q = Math.abs(dx) + Math.abs(dy);
+        if (q > r || ((dx + dy) & 1)) continue;
+        ctx.fillStyle = q < r * 0.45 ? 'rgba(255,196,96,.16)' : 'rgba(255,142,46,.08)';
+        ctx.fillRect(sx + dx, sy + dy, 1, 1);
+      }
+      ctx.fillStyle = '#ffe7a6'; ctx.fillRect(sx - 1, sy - 1, 3, 3);
+      ctx.fillStyle = 'rgba(255,190,80,.35)'; ctx.fillRect(sx - 3, sy + 1, 7, 1);
+    }
+    ctx.restore();
   }
 
   function drawWorld() {
@@ -1678,26 +1702,148 @@
     }
   }
 
-  /* overview LOD: at spyglass / island-overview zoom a 16px tile is sub-pixel. Sample 64px blocks
-     and paint flat GBA colour instead, so a whole 20,000px island costs a few thousand fills. */
+  /* overview LOD: sample 48px blocks, then draw a two-tone dither and a dark coast lip. It stays
+     pixel art instead of turning into flat coloured polygons; the full-res tiles take over at 0.05. */
   function drawTilesLod(x0, y0, x1, y1, step) {
-    var T = World.T, COL = {};
+    var T = World.T, COL = {}, ALT = {};
     COL[T.DEEP] = '#1d6f8b'; COL[T.SHALLOW] = '#5ac8d8'; COL[T.SANDBAR] = '#e8d08a';
     COL[T.SAND] = '#f2d38a'; COL[T.GRASS] = '#6ab04c'; COL[T.HIGH] = '#4f8a3d';
     COL[T.CLIFF] = '#8a8a7a'; COL[T.STONE] = '#b0b0b0'; COL[T.PATH] = '#c9a66b';
     COL[T.DOCK] = '#8b5a2b'; COL[T.BRIDGE] = '#9a6a3a'; COL[T.CAVE] = '#3a3a42';
     COL[T.LAVA] = '#e85d04'; COL[T.RAMP] = '#a98a5a';
+    ALT[T.DEEP] = '#246f86'; ALT[T.SHALLOW] = '#76d6e0'; ALT[T.SANDBAR] = '#d7bf7e';
+    ALT[T.SAND] = '#dcc07c'; ALT[T.GRASS] = '#78b957'; ALT[T.HIGH] = '#62994b';
+    ALT[T.CLIFF] = '#99998a'; ALT[T.STONE] = '#c0c0bb'; ALT[T.PATH] = '#b8955f';
+    ALT[T.DOCK] = '#9b6738'; ALT[T.BRIDGE] = '#ab7a48'; ALT[T.CAVE] = '#474750';
+    ALT[T.LAVA] = '#ff7a14'; ALT[T.RAMP] = '#b99a67';
     var sx = Math.floor(x0 / step) * step, sy = Math.floor(y0 / step) * step;
     for (var y = sy; y < y1; y += step) for (var x = sx; x < x1; x += step) {
-      ctx.fillStyle = COL[World.at(x + step / 2, y + step / 2)] || '#1d6f8b';
+      var t = World.at(x + step / 2, y + step / 2);
+      var hb = (((x / step) | 0) * 73856093 ^ ((y / step) | 0) * 19349663) >>> 0;
+      ctx.fillStyle = (hb & 7) === 0 ? (ALT[t] || '#246f86') : (COL[t] || '#1d6f8b');
       ctx.fillRect(x, y, step, step);
+      /* irregular 1px flecks, not a fixed screen grid */
+      ctx.fillStyle = ALT[t] || '#246f86';
+      for (var k = 0; k < 7; k++) {
+        var fh = (hb + k * 2654435761) >>> 0;
+        var fx = x + (fh % step), fy = y + ((fh >>> 8) % step);
+        ctx.fillRect(fx, fy, 1, 1);
+      }
+      if (t !== T.DEEP && t !== T.SHALLOW && t !== T.SANDBAR) {
+        ctx.fillStyle = '#21323a';
+        if (World.at(x, y + step / 2) === T.DEEP || World.at(x, y + step / 2) === T.SHALLOW) ctx.fillRect(x, y, Math.max(2, step * 0.05), step);
+        if (World.at(x + step, y + step / 2) === T.DEEP || World.at(x + step, y + step / 2) === T.SHALLOW) ctx.fillRect(x + step - Math.max(2, step * 0.05), y, Math.max(2, step * 0.05), step);
+        if (World.at(x + step / 2, y) === T.DEEP || World.at(x + step / 2, y) === T.SHALLOW) ctx.fillRect(x, y, step, Math.max(2, step * 0.05));
+        if (World.at(x + step / 2, y + step) === T.DEEP || World.at(x + step / 2, y + step) === T.SHALLOW) ctx.fillRect(x, y + step - Math.max(2, step * 0.05), step, Math.max(2, step * 0.05));
+      }
     }
   }
 
+  /* Hi-res pass: draw every visible tile into a 480x320 screen buffer at integer pixel edges.
+     A single unscaled blit follows, so adjacent tiles never leave a fractional-scale seam. */
+  var hiBuf = document.createElement('canvas'), hctx = null;
+  function drawTilesHi(x0, y0, x1, y1) {
+    if (hiBuf.width !== W || hiBuf.height !== H) { hiBuf.width = W; hiBuf.height = H; hctx = null; }
+    if (!hctx) { hctx = hiBuf.getContext('2d'); hctx.imageSmoothingEnabled = false; }
+    var T = World.T, z = camZoom(), wf = Math.floor(G.time * 3) % 4;
+    var camX = G.cam.x, camY = G.cam.y;
+    function EX(wx) { return Math.round((wx - camX) * z + W / 2); }
+    function EY(wy) { return Math.round((wy - camY) * z + H / 2); }
+    hctx.fillStyle = '#1d6f8b';
+    hctx.fillRect(0, 0, W, H);
+    var tx0 = Math.max(0, Math.floor(x0 / 16) - 1), ty0 = Math.max(0, Math.floor(y0 / 16) - 1);
+    var tx1 = Math.min(World.N - 1, Math.floor(x1 / 16) + 1), ty1 = Math.min(World.N - 1, Math.floor(y1 / 16) + 1);
+    for (var ty = ty0; ty <= ty1; ty++) for (var tx = tx0; tx <= tx1; tx++) {
+      var px = tx * 16, py = ty * 16;
+      var sx = EX(px), sy = EY(py), sx2 = EX(px + 16), sy2 = EY(py + 16);
+      var w = Math.max(1, sx2 - sx), h = Math.max(1, sy2 - sy);
+      if (sx > W || sy > H || sx + w < 0 || sy + h < 0) continue;
+      var t = World.at(px + 8, py + 8);
+      var hash = (tx * 73 + ty * 151) % 97, variant = hash % 3;
+      var rgName = World.REGION_KEYS[World.regionIndexAt(px + 8, py + 8)];
+      var TS = Art.TILES_R[rgName] || Art.TILES;
+      var img = null, base = '#1d6f8b';
+      if (t === T.DEEP || t === T.SHALLOW || t === T.SANDBAR) {
+        var oc = Art.ocean(World.regionWeights(px + 8, py + 8));
+        base = t === T.DEEP ? oc.deep : t === T.SHALLOW ? oc.shallow : '#e8d08a';
+        hctx.fillStyle = base; hctx.fillRect(sx, sy, w, h);
+        img = (t === T.DEEP ? Art.WATERPAT.deep : Art.WATERPAT.shallow)[(hash % 3) * 4 + wf];
+        if (img) hctx.drawImage(img, 0, 0, 16, 16, sx, sy, w, h);
+        if (t === T.SANDBAR) { hctx.fillStyle = '#d7bf7e'; hctx.fillRect(sx, sy, w, h); }
+      } else {
+        base = landBase(t);
+        hctx.fillStyle = base; hctx.fillRect(sx, sy, w, h);
+        if (t === T.SAND) img = TS.sand[variant];
+        else if (t === T.GRASS) img = TS.grass[variant];
+        else if (t === T.HIGH) img = TS.high[variant];
+        else if (t === T.PATH) img = TS.path[hash % 2];
+        else if (t === T.DOCK) img = TS.dock[hash % 2];
+        else if (t === T.BRIDGE) img = TS.bridge[0];
+        else if (t === T.STONE) img = TS.stone[hash % 2];
+        else if (t === T.CAVE) img = TS.cave[hash % 2];
+        else if (t === T.RAMP) img = TS.ramp[0];
+        else if (t === T.CLIFF) img = TS.cliff[hash % 4];
+        else if (t === T.LAVA) img = TS.lava[hash % 3];
+        if (img) hctx.drawImage(img, 0, 0, 16, 16, sx, sy, w, h);
+        /* solid 1px screen-space coast outline; no per-tile grid */
+        var edge = '#21323a';
+        if (!isLand(tx, ty - 1) || !isLand(tx + 1, ty) || !isLand(tx, ty + 1) || !isLand(tx - 1, ty)) {
+          hctx.fillStyle = edge;
+          if (!isLand(tx, ty - 1)) hctx.fillRect(sx, sy, w, 1);
+          if (!isLand(tx + 1, ty)) hctx.fillRect(sx + w - 1, sy, 1, h);
+          if (!isLand(tx, ty + 1)) hctx.fillRect(sx, sy + h - 1, w, 1);
+          if (!isLand(tx - 1, ty)) hctx.fillRect(sx, sy, 1, h);
+        }
+        /* wet sand lip and a 1px foam line on the water side */
+        if (t === T.SAND) {
+          if (!isLand(tx, ty + 1) && h > 2) { hctx.fillStyle = 'rgba(160,122,74,.55)'; hctx.fillRect(sx, sy + h - 2, w, 1); }
+        }
+      }
+      if (t === T.SHALLOW || t === T.SANDBAR || t === T.DEEP) {
+        var landTouch = isLand(tx, ty - 1) || isLand(tx + 1, ty) || isLand(tx, ty + 1) || isLand(tx - 1, ty);
+        if (landTouch) {
+          hctx.fillStyle = wf % 2 ? '#d9f7fb' : '#aee6ee';
+          if (isLand(tx, ty - 1)) hctx.fillRect(sx, sy, w, 1);
+          if (isLand(tx + 1, ty)) hctx.fillRect(sx + w - 1, sy, 1, h);
+          if (isLand(tx, ty + 1)) hctx.fillRect(sx, sy + h - 1, w, 1);
+          if (isLand(tx - 1, ty)) hctx.fillRect(sx, sy, 1, h);
+        }
+      }
+    }
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(hiBuf, 0, 0);
+    /* low-zoom foliage readability pass: keep groves legible when a 64px palm
+       would otherwise be a single screen pixel */
+    if (z < 0.2) {
+      var PROPS = window.Art && Art.PROP;
+      if (PROPS) for (var pj = 0; pj < World.props.length; pj++) {
+        var pp = World.props[pj];
+        if (pp.hidden) continue;
+        if (pp.x < x0 - 60 || pp.x > x1 + 60 || pp.y < y0 - 100 || pp.y > y1 + 60) continue;
+        if (pp.type !== 'palm' && pp.type !== 'fern' && pp.type !== 'bush' && pp.type !== 'hibiscus' && pp.type !== 'driftwood' && pp.type !== 'bottle' && pp.type !== 'lantern') continue;
+        var pa = PROPS[pp.art] || (pp.art2 ? PROPS[pp.art2] : null);
+        if (!pa) continue;
+        var big = pp.type === 'palm' ? 2.2 : pp.type === 'bottle' ? 2.5 : 1.35;
+        var ps = (pp.scale || 1) * big;
+        var ssx = Math.round((pp.x - camX) * z + W / 2), ssy = Math.round((pp.y - camY) * z + H / 2);
+        ctx.globalAlpha = 1;
+        ctx.drawImage(pa.c, ssx - pa.ax * ps * z, ssy - pa.ay * ps * z, pa.w * ps * z, pa.h * ps * z);
+      }
+    }
+    ctx.restore();
+  }
+
   function drawTiles(x0, y0, x1, y1) {
+    var z = camZoom();
+    if (z < 0.03) { drawTilesLod(x0, y0, x1, y1, 24); return; }
+    drawTilesHi(x0, y0, x1, y1);
+  }
+
+  function drawTilesLegacy(x0, y0, x1, y1) {
     var T = World.T;
     var wf = Math.floor(G.time * 3) % 4;
-    if (camZoom() < 0.06) { drawTilesLod(x0, y0, x1, y1, 64); return; }
+    if (camZoom() < 0.05) { drawTilesLod(x0, y0, x1, y1, 48); return; }
     var tx0 = Math.floor(x0 / 16) - 1, ty0 = Math.floor(y0 / 16) - 1;
     var tx1 = Math.floor(x1 / 16) + 1, ty1 = Math.floor(y1 / 16) + 1;
     tx0 = Math.max(0, tx0); ty0 = Math.max(0, ty0);
@@ -1715,8 +1861,8 @@
           var shallow = t !== T.DEEP;
           var rgName = World.REGION_KEYS[World.regionIndexAt(px + 8, py + 8)];
           ctx.fillStyle = shallow ? oc.shallow : oc.deep;
-          ctx.fillRect(px, py, 16, 16);
-          ctx.drawImage(shallow ? Art.WATERPAT.shallow[wv] : Art.WATERPAT.deep[wv], px, py);
+          ctx.fillRect(px, py, 17, 17);
+          ctx.drawImage(shallow ? Art.WATERPAT.shallow[wv] : Art.WATERPAT.deep[wv], px, py, 17, 17);
           if (!shallow) {
             var dm = 0;
             if (isShallowAt(tx, ty - 1)) dm |= 1;
@@ -1753,7 +1899,15 @@
             }
           }
         } else {
+          ctx.fillStyle = landBase(t);
+          ctx.fillRect(px, py, 17, 17);
           drawLandTile(t, px, py, variant, tx, ty);
+          /* one dark lip on every coast, just like the 1px sprite outlines */
+          ctx.fillStyle = '#21323a';
+          if (!isLand(tx, ty - 1)) ctx.fillRect(px, py, 16, 1);
+          if (!isLand(tx + 1, ty)) ctx.fillRect(px + 15, py, 1, 16);
+          if (!isLand(tx, ty + 1)) ctx.fillRect(px, py + 15, 16, 1);
+          if (!isLand(tx - 1, ty)) ctx.fillRect(px, py, 1, 16);
           /* cliff drop shadow */
           if (t === T.CLIFF && ty + 1 < World.N) {
             var below = World.at(px + 8, py + 24);
@@ -1810,28 +1964,36 @@
     return t !== World.T.DEEP && t !== World.T.SHALLOW && t !== World.T.SANDBAR;
   }
 
+  function landBase(t) {
+    var T = World.T;
+    return t === T.SAND ? '#f2d38a' : t === T.GRASS ? '#6ab04c' : t === T.HIGH ? '#4f8a3d' :
+      t === T.PATH ? '#c9a66b' : t === T.CLIFF ? '#8a8a7a' : t === T.DOCK ? '#8b5a2b' :
+        t === T.BRIDGE ? '#9a6a3a' : t === T.STONE ? '#b0b0b0' : t === T.CAVE ? '#3a3a42' :
+          t === T.RAMP ? '#a98a5a' : t === T.LAVA ? '#e85d04' : '#f2d38a';
+  }
+  function blitTile(img, px, py) { ctx.drawImage(img, px, py, 17, 17); }
   function drawLandTile(t, px, py, variant, tx, ty) {
     var T = World.T;
     var rgName = World.REGION_KEYS[World.regionIndexAt(px + 8, py + 8)];
     var TS = Art.TILES_R[rgName] || Art.TILES;
-    if (t === T.SAND) { ctx.drawImage(TS.sand[variant], px, py); drawShore(px, py, tx, ty); }
-    else if (t === T.GRASS) { ctx.drawImage(TS.grass[variant], px, py); drawFringe(px, py, tx, ty); }
-    else if (t === T.HIGH) { ctx.drawImage(TS.high[variant], px, py); drawFringe(px, py, tx, ty); }
-    else if (t === T.PATH) ctx.drawImage(TS.path[hashVariant(tx, ty, 2)], px, py);
+    if (t === T.SAND) { blitTile(TS.sand[variant], px, py); drawShore(px, py, tx, ty); }
+    else if (t === T.GRASS) { blitTile(TS.grass[variant], px, py); drawFringe(px, py, tx, ty); }
+    else if (t === T.HIGH) { blitTile(TS.high[variant], px, py); drawFringe(px, py, tx, ty); }
+    else if (t === T.PATH) blitTile(TS.path[hashVariant(tx, ty, 2)], px, py);
     else if (t === T.CLIFF) {
       var north = tileAt(tx, ty - 1), south = tileAt(tx, ty + 1);
       var walkNorth = north === T.HIGH || north === T.GRASS || north === T.STONE || north === T.PATH || north === T.RAMP || north === T.SAND;
       var walkSouth = south !== T.CLIFF && south !== T.DEEP && south !== T.SHALLOW;
       var cv = (tx * 7 + ty * 13) % 4;
-      if (walkNorth) ctx.drawImage(TS.cliff[cv], px, py);
-      else if (walkSouth) ctx.drawImage(TS.cliffFace[cv], px, py);
-      else ctx.drawImage(TS.cliffBody[cv], px, py);
+      if (walkNorth) blitTile(TS.cliff[cv], px, py);
+      else if (walkSouth) blitTile(TS.cliffFace[cv], px, py);
+      else blitTile(TS.cliffBody[cv], px, py);
     }
-    else if (t === T.DOCK) { ctx.drawImage(TS.dock[hashVariant(tx, ty, 2)], px, py); drawDockEdge(px, py, tx, ty); }
-    else if (t === T.BRIDGE) ctx.drawImage(TS.bridge[0], px, py);
-    else if (t === T.STONE) ctx.drawImage(TS.stone[hashVariant(tx, ty, 2)], px, py);
-    else if (t === T.CAVE) ctx.drawImage(TS.cave[hashVariant(tx, ty, 2)], px, py);
-    else if (t === T.RAMP) ctx.drawImage(TS.ramp[0], px, py);
+    else if (t === T.DOCK) { blitTile(TS.dock[hashVariant(tx, ty, 2)], px, py); drawDockEdge(px, py, tx, ty); }
+    else if (t === T.BRIDGE) blitTile(TS.bridge[0], px, py);
+    else if (t === T.STONE) blitTile(TS.stone[hashVariant(tx, ty, 2)], px, py);
+    else if (t === T.CAVE) blitTile(TS.cave[hashVariant(tx, ty, 2)], px, py);
+    else if (t === T.RAMP) blitTile(TS.ramp[0], px, py);
     else if (t === T.LAVA) {
       ctx.drawImage(TS.lava[hashVariant(tx, ty, 3)], px, py);
       var pulse = 0.35 + 0.25 * Math.sin(G.time * 3.4 + tx * 1.7 + ty * 2.3);
@@ -1840,7 +2002,7 @@
       ctx.fillStyle = 'rgba(255,209,102,' + (pulse * 0.7).toFixed(2) + ')';
       ctx.fillRect(px + 9, py + 11, 2, 1);
     }
-    else ctx.drawImage(TS.sand[variant], px, py);
+    else blitTile(TS.sand[variant], px, py);
   }
   function hashVariant(tx, ty, n) { return (tx * 7 + ty * 13) % n; }
 
@@ -1941,7 +2103,8 @@
     }
     var img = art.c;
     if (p.art2 && Math.floor(G.time * 0.8 + (p.x % 5)) % 2 === 0) img = Art.PROP[p.art2].c;
-    var sc = p.scale || 1;
+    var veg = p.type === 'palm' || p.type === 'fern' || p.type === 'bush' || p.type === 'hibiscus' || p.type === 'coral';
+    var sc = (p.scale || 1) * (veg && camZoom() < 0.08 ? 2.2 : 1);
     var ox = Math.round(p.x - art.ax * sc), oy = Math.round(p.y - art.ay * sc);
     /* crisp contact shadow on the true ground point, 2px, no gradient */
     if (art.h > 6) {

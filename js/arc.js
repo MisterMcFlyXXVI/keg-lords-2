@@ -80,7 +80,8 @@
     if (is) {
       var lm = landmarkOn(is);
       if (lm && window.World && World.findWalkable) {
-        var wk = World.findWalkable(lm.x + 30, lm.y + 46, 90);
+        var start = is.startPoint || { x: lm.x + 30, y: lm.y + 46 };
+        var wk = World.findWalkable(start.x, start.y, 180);
         if (wk && wk.x) {
           g.player.x = wk.x; g.player.y = wk.y;
           var sp = moorNear(is, wk.x, wk.y);
