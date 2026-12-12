@@ -304,108 +304,221 @@
     R(g, k[0], cx - halfTop - 2, yTop - 1, halfTop * 2 + 5, 3); R(g, k[3], cx - halfTop, yTop - 1, halfTop * 2 + 1, 1);   /* gunwale */
   }
   function moss(g, x, y, w) { for (var i = 0; i < w; i += 2) { R(g, GR[1], x + i, y - 1 - ((i * 3) % 3), 2, 2 + ((i * 5) % 2)); P(g, GR[3], x + i, y - 2 - ((i * 3) % 3)); } }
+  /* ================================================================ K-11 — THE GLORIOUS SEA DOG TAVERN
+     A tall tower of stacked galleon hulls on X-braced stilts: lookout deck with mast and crimson pennants, a
+     shingled dome cabin, a skirt roof, the porthole tier with crimson sail-awnings, the wrap balcony and the belly
+     hull. Anchor = the balcony doorway at the top of the cliff stairs. */
+  function drum(g, x0, y0, w, h, k) {                 /* round plank wall, lit from the left */
+    for (var x = 0; x < w; x++) {
+      var v = x / w, c = v < 0.16 ? k[3] : v < 0.55 ? k[2] : v < 0.86 ? k[1] : k[0];
+      R(g, c, x0 + x, y0, 1, h);
+      if (x % 4 === 0) R(g, v < 0.55 ? k[1] : k[0], x0 + x, y0, 1, h);
+    }
+    R(g, k[0], x0, y0 + h - 1, w, 1); R(g, k[3], x0, y0, w, 1);
+  }
+  function dome(g, cx, y0, rx, h, k) {                /* shingled dome roof */
+    for (var j = 0; j < h; j++) {
+      var f = (j + 1) / h, half = Math.round(rx * Math.sqrt(1 - (1 - f) * (1 - f)));
+      for (var x = -half; x <= half; x++) {
+        var v = (x + half) / (2 * half || 1), c = v < 0.3 ? k[3] : v < 0.66 ? k[2] : k[1];
+        if (j % 3 === 0) c = k[0]; else if (((x + ((j / 3) | 0) * 2) & 3) === 0) c = k[1];
+        P(g, c, cx + x, y0 + j);
+      }
+    }
+  }
+  function skirtRoof(g, x0t, x1t, x0b, x1b, y0, h, k) {
+    for (var j = 0; j < h; j++) {
+      var a = Math.round(x0t + (x0b - x0t) * j / h), b = Math.round(x1t + (x1b - x1t) * j / h);
+      for (var x = a; x <= b; x++) {
+        var v = (x - a) / (b - a || 1), c = v < 0.25 ? k[3] : v < 0.7 ? k[2] : k[1];
+        if (j % 4 === 0) c = k[0]; else if (j % 4 === 3 && ((x + j) & 1)) c = k[1];
+        P(g, c, x, y0 + j);
+      }
+    }
+  }
+  function fillPoly(g, pts, k) {                        /* crimson sail-cloth: lit left edge, shaded right, hem stripe */
+    var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    pts.forEach(function (p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); });
+    for (var y = Math.floor(y0); y <= y1; y++) for (var x = Math.floor(x0); x <= x1; x++) {
+      if (!inPoly(pts, x + 0.5, y + 0.5)) continue;
+      var v = (x - x0) / (x1 - x0 || 1), c = v < 0.2 ? k[3] : v < 0.7 ? k[2] : k[1];
+      if ((y - y0) % 7 === 5) c = k[1];
+      if (v > 0.7 && ((x + y) & 1)) c = k[0];
+      P(g, c, x, y);
+    }
+  }
   function bakeSeaDogHall(g, W, H) {
-    var cx = 105, base = 188;
-    dith(g, '#1a1008', 8, base - 4, 194, 4, 0); dith(g, '#2b1a0c', 18, base - 2, 174, 3, 1);        /* grounded contact shadow */
-    /* X-braced timber stilts under the belly, with a walk-in arch between the centre pair */
-    [14, 40, 170, 196].forEach(function (sx) {
-      R(g, WD[0], sx - 4, 118, 9, 70); R(g, WD[2], sx - 3, 118, 5, 70); R(g, WD[3], sx - 3, 118, 1, 68); R(g, WD[0], sx - 6, base - 2, 13, 3);
-    });
-    [[14, 40], [170, 196]].forEach(function (pr) {
-      for (var lv = 0; lv < 2; lv++) { var y0 = 126 + lv * 30, y1 = y0 + 28;
+    /* mast, yard and pennants */
+    R(g, WD[0], 94, 0, 7, 3); R(g, WD[0], 95, 2, 5, 92); R(g, WD[2], 96, 2, 3, 92); R(g, WD[3], 96, 2, 1, 90);
+    R(g, WD[0], 78, 22, 38, 3); R(g, WD[3], 79, 22, 36, 1);
+    fillPoly(g, [[101, 7], [128, 13], [101, 21]], RD);
+    fillPoly(g, [[72, 25], [95, 26], [92, 42], [83, 35], [75, 44]], RD);
+    line(g, WD[1], 80, 25, 60, 64); line(g, WD[1], 114, 25, 132, 64);
+    /* lookout deck: a small hull with a rail, a deck house and a long brass-banded cannon */
+    shell(g, 92, 74, 20, 42, 30, WD, 3);
+    planks(g, 84, 56, 34, 14, WD); R(g, WD[0], 84, 55, 34, 2); windowLit(g, 104, 60, 6, 5);
+    for (var rp = 52; rp < 134; rp += 5) { R(g, WD[1], rp, 66, 2, 8); R(g, WD[3], rp, 66, 1, 8); }
+    R(g, WD[0], 50, 65, 86, 2); R(g, WD[3], 51, 65, 84, 1);
+    R(g, IR[0], 36, 62, 30, 8); R(g, IR[1], 38, 63, 26, 6); R(g, IR[2], 40, 64, 22, 2); R(g, GD[2], 48, 63, 2, 6); R(g, GD[2], 58, 63, 2, 6); R(g, IR[0], 33, 61, 5, 10);
+    barrel(g, 120, 58, 8, 11);
+    /* spar with a hanging crimson banner */
+    line(g, WD[0], 6, 103, 84, 98); line(g, WD[3], 6, 102, 84, 97); line(g, WD[0], 6, 104, 84, 99);
+    fillPoly(g, [[11, 104], [27, 103], [27, 142], [19, 135], [11, 144]], RD);
+    /* upper tier: plank drum under a shingled dome */
+    drum(g, 50, 116, 84, 44, WD);
+    dome(g, 92, 96, 45, 22, WD); R(g, WD[0], 46, 116, 92, 2);
+    windowLit(g, 58, 128, 6, 10); windowLit(g, 74, 128, 6, 10); stained(g, 112, 126, 9, 12);
+    R(g, WD[0], 91, 132, 12, 28); R(g, RD[1], 92, 134, 10, 26); R(g, RD[2], 93, 136, 4, 24); R(g, GD[2], 100, 146, 2, 2);
+    /* side cabin on the cliff face */
+    planks(g, 118, 132, 40, 42, WD); roof(g, 114, 118, 48, 15, WD, 3);
+    windowLit(g, 126, 144, 6, 8); windowLit(g, 144, 144, 6, 8);
+    /* ladder from the balcony to the lookout */
+    line(g, WD[0], 104, 70, 106, 178); line(g, WD[0], 112, 70, 114, 178);
+    for (var ld = 74; ld < 178; ld += 5) line(g, WD[3], 105, ld, 113, ld);
+    /* skirt roof over the porthole tier */
+    skirtRoof(g, 46, 140, 26, 160, 156, 20, WD);
+    /* porthole tier, crimson sail-awnings and potted green */
+    drum(g, 38, 176, 100, 34, WD);
+    [52, 76, 100].forEach(function (px) { R(g, IR[0], px - 5, 185, 11, 11); R(g, GD[1], px - 4, 186, 9, 9); R(g, GLOW, px - 3, 187, 7, 7); dith(g, '#fff0b0', px - 3, 187, 7, 7, 1); R(g, WD[1], px, 187, 1, 7); });
+    moss(g, 62, 188, 10); moss(g, 108, 186, 8); R(g, GR[1], 64, 188, 3, 14); R(g, GR[2], 65, 190, 1, 10);
+    R(g, WD[0], 122, 184, 13, 26); R(g, '#8a4a22', 124, 186, 9, 24); dith(g, GD[2], 124, 186, 9, 10, 0); R(g, GD[2], 131, 198, 2, 2);
+    fillPoly(g, [[22, 170], [58, 172], [53, 201], [41, 194], [30, 205]], RD);
+    fillPoly(g, [[94, 172], [128, 170], [124, 201], [112, 194], [99, 203]], RD);
+    /* wrap-around balcony */
+    planks(g, 18, 208, 154, 9, WD);
+    for (var bp = 20; bp < 170; bp += 6) { R(g, WD[1], bp, 201, 2, 7); R(g, WD[3], bp, 201, 1, 7); }
+    R(g, WD[0], 17, 200, 156, 2); R(g, WD[3], 18, 200, 154, 1);
+    lantern(g, 26, 190); lantern(g, 160, 190);
+    /* belly hull with gunports */
+    shell(g, 80, 218, 32, 56, 24, WD, 5);
+    [52, 70, 90, 108].forEach(function (gx) { R(g, '#0c0805', gx - 4, 226, 8, 6); R(g, IR[1], gx - 3, 227, 6, 4); R(g, RD[1], gx - 4, 225, 8, 1); });
+    R(g, IR[1], 30, 236, 100, 1);
+    /* X-braced stilts down to the boardwalk */
+    var posts = [66, 92, 118];
+    posts.forEach(function (sx) { R(g, WD[0], sx - 3, 246, 7, 54); R(g, WD[2], sx - 2, 246, 4, 54); R(g, WD[3], sx - 2, 246, 1, 52); });
+    [[66, 92], [92, 118]].forEach(function (pr) {
+      for (var lv = 0; lv < 2; lv++) { var y0 = 250 + lv * 24, y1 = y0 + 22;
         line(g, WD[1], pr[0] + 3, y0, pr[1] - 3, y1); line(g, WD[3], pr[0] + 4, y0, pr[1] - 2, y1);
         line(g, WD[1], pr[1] - 3, y0, pr[0] + 3, y1); line(g, WD[3], pr[1] - 2, y0, pr[0] + 4, y1);
         R(g, WD[0], pr[0], y1, pr[1] - pr[0], 2); }
     });
-    /* tier 1: the great belly hull */
-    shell(g, cx, 82, 62, 98, 40, WD, 1);
-    [cx - 66, cx - 34, cx + 34, cx + 66].forEach(function (gx) { R(g, '#0c0805', gx - 6, 102, 13, 9); R(g, IR[1], gx - 5, 103, 11, 7); R(g, '#2b2b30', gx - 3, 105, 7, 4); P(g, IR[3], gx - 1, 105); R(g, RD[1], gx - 6, 100, 13, 2); });
-    R(g, IR[1], cx - 84, 114, 168, 2); R(g, IR[2], cx - 82, 114, 164, 1); for (var bo = 0; bo < 12; bo++) P(g, IR[3], cx - 76 + bo * 14, 115);
-    /* walk-in stern door arch, lit hall beyond */
-    R(g, WD[0], cx - 22, 126, 44, 62); R(g, '#241812', cx - 19, 129, 38, 59); R(g, '#8a4a22', cx - 17, 134, 34, 54); dith(g, GD[2], cx - 17, 134, 34, 20, 0);
-    R(g, WD[0], cx - 1, 134, 2, 54); R(g, GD[2], cx - 6, 156, 3, 3); R(g, GD[2], cx + 3, 156, 3, 3); R(g, WD[3], cx - 22, 126, 44, 2);
-    lantern(g, cx - 30, 134); lantern(g, cx + 27, 134);
-    /* wrap-around balcony rail on the gunwale */
-    for (var rl = cx - 94; rl < cx + 94; rl += 7) { R(g, WD[1], rl, 76, 2, 7); R(g, WD[3], rl, 76, 1, 7); }
-    R(g, WD[0], cx - 96, 75, 192, 2); R(g, WD[3], cx - 95, 75, 190, 1);
-    /* crimson awnings + hanging banners */
-    for (var aw = 0; aw < 3; aw++) { var ax0 = cx - 78 + aw * 56; for (var aj = 0; aj < 7; aj++) R(g, aj < 2 ? RD[3] : aj < 5 ? RD[2] : RD[1], ax0 + aj, 88 + aj, 40 - aj * 2, 1); R(g, RD[0], ax0, 95, 40, 1); }
-    [cx - 92, cx + 84].forEach(function (bx) { R(g, IR[1], bx, 82, 2, 6); for (var bj = 0; bj < 26; bj++) R(g, bj % 6 === 0 ? RD[1] : RD[2], bx + 2, 84 + bj, 8 - (bj > 20 ? bj - 20 : 0), 1); R(g, GD[2], bx + 4, 92, 3, 3); });
-    moss(g, cx - 90, 82, 18); moss(g, cx + 66, 82, 20);
-    /* tier 2: the stern-castle hull with the stained-glass hall */
-    shell(g, cx, 48, 34, 68, 46, WD, 9);
-    R(g, WD[0], cx - 72, 47, 145, 2);
-    stained(g, cx - 44, 56, 12, 16); stained(g, cx + 32, 56, 12, 16); windowLit(g, cx - 20, 58, 12, 12, '#ffcf6a'); windowLit(g, cx + 8, 58, 12, 12, '#ffcf6a');
-    for (var aw2 = 0; aw2 < 2; aw2++) { var bx2 = aw2 ? cx + 30 : cx - 66; for (var ak = 0; ak < 6; ak++) R(g, ak < 2 ? RD[3] : ak < 4 ? RD[2] : RD[1], bx2 + ak, 50 + ak, 36 - ak * 2, 1); }
-    for (var rl2 = cx - 68; rl2 < cx + 68; rl2 += 7) { R(g, WD[1], rl2, 42, 2, 6); }
-    R(g, WD[0], cx - 70, 41, 140, 2); R(g, WD[3], cx - 69, 41, 138, 1);
-    /* tier 3: the domed cedar-shingle chart house and quarterdeck */
-    for (var y = 16; y < 42; y++) { var u2 = (y - 16) / 26, hw = Math.round(46 * Math.sqrt(Math.max(0, 1 - Math.pow(1 - u2, 2.2)))); if (u2 < 0.04) hw = 8;
-      for (var x = cx - hw; x <= cx + hw; x++) { var odd = (Math.floor((x + hw) / 6) + (y >> 2)) & 1; var v2 = (x - (cx - hw)) / (hw * 2 || 1); var c2 = v2 < 0.15 ? WD[3] : odd ? WD[2] : WD[1]; if (v2 > 0.8) c2 = WD[0]; if ((y & 3) === 0) c2 = WD[0]; P(g, c2, x, y); }
-      P(g, WD[0], cx - hw, y); P(g, WD[0], cx + hw, y); }
-    planks(g, cx - 40, 30, 80, 12, WD); windowLit(g, cx - 28, 31, 9, 8, '#ffcf6a'); windowLit(g, cx + 19, 31, 9, 8, '#ffcf6a'); stained(g, cx - 6, 30, 12, 10);
-    moss(g, cx - 20, 18, 14);
-    /* cannon, wheel, masts, rigging and tattered crimson pennants */
-    R(g, IR[0], cx - 62, 24, 20, 6); R(g, IR[2], cx - 62, 25, 20, 2); R(g, IR[1], cx - 66, 22, 6, 9); R(g, WD[1], cx - 46, 29, 14, 4);
-    R(g, WD[0], cx - 2, 0, 4, 24); R(g, WD[3], cx - 1, 0, 1, 24); R(g, WD[1], cx - 9, 4, 18, 2);
-    R(g, WD[0], cx + 24, 6, 3, 18); R(g, WD[3], cx + 25, 6, 1, 18);
-    line(g, CV[1], cx, 2, cx - 94, 78); line(g, CV[1], cx, 2, cx + 66, 44); line(g, CV[1], cx + 26, 8, cx + 90, 74);
-    for (var pn = 0; pn < 2; pn++) { var px0 = pn ? cx + 4 : cx - 24, py0 = pn ? 5 : 8; for (var pj = 0; pj < 12; pj++) R(g, pj % 4 === 0 ? RD[1] : RD[2], px0 - (pn ? 0 : 6) + (pj >> 1), py0 + pj, 18 - pj, 1); R(g, RD[3], px0 - (pn ? 0 : 6), py0, 18, 1); }
-    /* hoist beam, bowsprit and hanging cargo */
-    line(g, WD[0], cx + 68, 50, cx + 124, 20); line(g, WD[3], cx + 68, 49, cx + 124, 19);
-    R(g, WD[0], cx + 84, 60, 36, 3); R(g, WD[3], cx + 84, 60, 36, 1); line(g, CV[1], cx + 116, 62, cx + 116, 92); R(g, IR[2], cx + 114, 90, 5, 4); R(g, WD[1], cx + 106, 94, 20, 14); R(g, WD[3], cx + 106, 94, 20, 1); R(g, IR[1], cx + 106, 100, 20, 2);
-    R(g, '#e8e4d0', 24, 18, 4, 1); R(g, '#e8e4d0', 29, 20, 3, 1);
+    dith(g, '#1a1008', 58, 297, 68, 3, 0);
   }
-  reg('sd_hall', 250, 190, 105, 190, bakeSeaDogHall);
+  reg('sd_hall', 176, 300, 148, 219, bakeSeaDogHall);
+  PROP.sd_hall.noShadow = true;
 
-  /* ================================================================ K-11 — PALE LIMESTONE PEAK
-     A towering, faceted white rock with a navigable arch cut through its eastern foot. */
-  /* faceted limestone: a voronoi of flat planes lit from the NW, each plane one of four cream tones, hard edges between
-     planes, moss tufts on ledges and a dithered surf line. inside(x,y) is the silhouette. */
+  /* ================================================================ K-11 — TRACED LIMESTONE ROCKS
+     Each rock is traced from the K-11 painting (window.K11TRACE, in picture pixels; one sprite pixel = SP picture
+     pixels). Faceted planes in four cream tones, hard crevices, moss on the ledges and a surf line at the waterline. */
   var LS4 = ['#6f6a58', '#a39c84', '#d8d1b5', '#f7f2de'];
   function inPoly(pts, x, y) { var c = false; for (var i = 0, j = pts.length - 1; i < pts.length; j = i++) { var xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1]; if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) c = !c; } return c; }
-  function facetRock(g, W, H, inside, seed, n, light) {
-    var sx = [], sy = [], st = [], r = seed;
-    function rnd() { r = (r * 1664525 + 1013904223) >>> 0; return r / 4294967296; }
-    for (var i = 0; i < n; i++) { sx.push(rnd() * W); sy.push(rnd() * H); st.push((rnd() - 0.5) * 1.3); }
-    var id = new Int16Array(W * H).fill(-1), tone = new Int8Array(W * H).fill(-1);
+  function facetRock(g, W, H, inside, seed, cell, shade) {
+    var r = seed >>> 0; function rnd() { r = (r * 1664525 + 1013904223) >>> 0; return r / 4294967296; }
+    var gw = Math.ceil(W / cell) + 1, gh = Math.ceil(H / cell) + 1, n = gw * gh, sx = new Float32Array(n), sy = new Float32Array(n), sl = new Float32Array(n);
+    for (var j = 0; j < gh; j++) for (var i = 0; i < gw; i++) { var k = j * gw + i; sx[k] = (i + rnd()) * cell; sy[k] = (j + rnd()) * cell; }
+    for (k = 0; k < n; k++) sl[k] = shade(sx[k], sy[k]) + (rnd() - 0.5) * 0.5;
+    var id = new Int32Array(W * H).fill(-1), tone = new Int8Array(W * H).fill(-1);
     for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
       if (!inside(x, y)) continue;
-      var best = 0, bd = 1e9;
-      for (var k = 0; k < n; k++) { var dx = (x - sx[k]) * 1.0, dy = (y - sy[k]) * 1.35, dd = dx * dx + dy * dy; if (dd < bd) { bd = dd; best = k; } }
-      id[y * W + x] = best;
-      var L = 1.55 - (sx[best] / W) * 1.35 * light + (1 - sy[best] / H) * 0.35 + st[best];
-      tone[y * W + x] = Math.max(0, Math.min(3, Math.floor(L * 2.1 + 0.35)));
+      var ci = Math.floor(x / cell), cj = Math.floor(y / cell), best = 0, bd = 1e12;
+      for (var dj = -1; dj <= 1; dj++) for (var di = -1; di <= 1; di++) {
+        var ii = ci + di, jj = cj + dj; if (ii < 0 || jj < 0 || ii >= gw || jj >= gh) continue;
+        var q = jj * gw + ii, dx = (x - sx[q]) * 1.5, dy = (y - sy[q]) * 0.62, dd = dx * dx + dy * dy;
+        if (dd < bd) { bd = dd; best = q; }
+      }
+      id[y * W + x] = best; tone[y * W + x] = Math.max(0, Math.min(3, Math.floor(sl[best] * 4)));
     }
     for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
-      var q = y * W + x; if (id[q] < 0) continue;
-      var t = tone[q];
-      var rn = x + 1 < W ? q + 1 : -1, dn = y + 1 < H ? q + W : -1;
-      var edge = (rn >= 0 && id[rn] >= 0 && id[rn] !== id[q] && tone[rn] < t) || (dn >= 0 && id[dn] >= 0 && id[dn] !== id[q] && tone[dn] < t);
-      if (edge) t = Math.max(0, t - 1);
-      if (t === 2 && ((x + y) & 1) && ((id[q] & 3) === 0)) t = 1;                       /* dither inside shaded planes */
+      var p = y * W + x; if (id[p] < 0) continue;
+      var t = tone[p], rn = x + 1 < W ? p + 1 : -1, dn = y + 1 < H ? p + W : -1, ln = x > 0 ? p - 1 : -1, un = y > 0 ? p - W : -1;
+      function edge(nq) { return nq >= 0 && id[nq] >= 0 && id[nq] !== id[p] && (tone[nq] !== tone[p] || ((id[p] * 7 + id[nq] * 13) % 3) === 0); }
+      var crack = edge(rn) || edge(dn);
+      var bevel = (ln >= 0 && id[ln] >= 0 && id[ln] !== id[p]) || (un >= 0 && id[un] >= 0 && id[un] !== id[p]);
+      if (crack) t = Math.max(0, t - (t === 3 ? 2 : 1));                 /* crisp crevice on the shadow side of every plane */
+      else if (bevel) t = Math.min(3, t + 1);                            /* lit bevel on the upper-left lip */
+      if (t === 2 && ((x + y) & 1) && (id[p] % 5 === 0)) t = 1;
       P(g, LS4[t], x, y);
     }
   }
   function mossTufts(g, W, H, inside, seed, n) {
     var r = seed; function rnd() { r = (r * 1664525 + 1013904223) >>> 0; return r / 4294967296; }
-    for (var i = 0; i < n; i++) { var x = Math.floor(rnd() * W), y = Math.floor(rnd() * H * 0.9); if (inside(x, y) && inside(x, y - 3)) { R(g, GR[1], x, y - 1, 4, 2); R(g, GR[2], x + 1, y - 2, 2, 1); P(g, GR[3], x + 1, y - 2); } }
+    for (var i = 0; i < n; i++) { var x = Math.floor(rnd() * W), y = Math.floor(rnd() * H * 0.95); if (inside(x, y) && inside(x, y - 3) && inside(x + 4, y)) { R(g, GR[1], x, y - 1, 4, 2); R(g, GR[2], x + 1, y - 2, 2, 1); P(g, GR[3], x + 1, y - 2); } }
   }
-  function surf(g, W, base) { for (var wx = 6; wx < W - 6; wx += 3) R(g, (wx & 3) ? '#a9e4f2' : '#e8fbff', wx, base - 1 - (wx % 4 === 0 ? 1 : 0), 2, 1); dith(g, '#7ac8dc', 8, base - 6, W - 16, 4, 1); }
-  var PEAK = [[110, 3], [122, 5], [128, 28], [140, 44], [150, 72], [166, 88], [174, 120], [196, 150], [206, 184], [226, 214], [238, 262], [238, 296], [4, 296], [8, 268], [26, 246], [34, 214], [56, 196], [60, 164], [80, 142], [86, 104], [96, 80], [98, 44], [104, 24]];
-  var ARCH = { cx: 178, cy: 296, rx: 30, ry: 52 };
-  function peakIn(x, y) { if (!inPoly(PEAK, x, y)) return false; var dx = (x - ARCH.cx) / ARCH.rx, dy = (y - ARCH.cy) / ARCH.ry; return dx * dx + dy * dy > 1; }
-  function bakeSeaDogPeak(g, W, H) {
-    facetRock(g, W, H, peakIn, 71, 150, 1.0);
-    mossTufts(g, W, H, peakIn, 5, 22); surf(g, W, 296);
+  function mossPatch(g, inside, cx, cy, w, h) {
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+      var dx = (x - w / 2) / (w / 2), dy = (y - h / 2) / (h / 2); if (dx * dx + dy * dy > 1) continue;
+      var px = Math.round(cx - w / 2 + x), py = Math.round(cy - h / 2 + y); if (!inside(px, py)) continue;
+      P(g, dy < -0.3 ? GR[3] : ((px + py) & 1) ? GR[2] : GR[1], px, py);
+    }
   }
-  reg('sd_peak', 240, 300, 120, 300, bakeSeaDogPeak);
-
-  /* the detached north-east rock needle: a sleek pale triangle, no pier */
-  var NEEDLE = [[58, 3], [64, 24], [74, 52], [80, 84], [96, 120], [104, 156], [106, 186], [6, 186], [10, 158], [26, 128], [34, 96], [46, 64], [52, 26]];
-  function needleIn(x, y) { return inPoly(NEEDLE, x, y); }
-  function bakeSeaDogNeedle(g, W, H) { facetRock(g, W, H, needleIn, 33, 55, 1.0); surf(g, W, 186); }
-  reg('sd_needle', 110, 190, 55, 190, bakeSeaDogNeedle);
+  function stairBand(g, a, b, w) {                     /* timber stair painted on the rock face */
+    var dx = b[0] - a[0], dy = b[1] - a[1], n = Math.max(1, Math.round(Math.hypot(dx, dy) * 2)), ux = dx / n, uy = dy / n, l = Math.hypot(ux, uy) || 1, px = -uy / l, py = ux / l;
+    for (var i = 0; i <= n; i++) for (var j = -w / 2; j <= w / 2; j += 0.5) {
+      var e = Math.abs(j) > w / 2 - 1, step = Math.floor(i / 6) % 2;
+      P(g, e ? WD[0] : (i % 6 === 0 ? WD[0] : step ? WD[2] : WD[3]), a[0] + ux * i + px * j, a[1] + uy * i + py * j);
+    }
+  }
+  function foamLine(c, inside, ok) {                    /* light surf where the rock meets the water */
+    var g = c.getContext('2d'), W = c.width, H = c.height;
+    for (var y = 1; y < H; y++) for (var x = 0; x < W; x++) {
+      if (inside(x, y) || !inside(x, y - 1) || !ok(x, y)) continue;
+      R(g, '#e8fbff', x, y, 1, 1);
+      if (y + 1 < H && !inside(x, y + 1) && (x & 1)) R(g, '#a9e4f2', x, y + 1, 1, 1);
+    }
+  }
+  var K11T = window.K11TRACE, SPX = K11T ? K11T.SP : 2.5;
+  function traced(name, poly, o) {
+    var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    poly.forEach(function (p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); });
+    var bx0 = x0 - 6, by0 = y0 - 6, W = Math.ceil((x1 + 8 - bx0) / SPX), H = Math.ceil((y1 + 8 - by0) / SPX);
+    var pts = poly.map(function (p) { return [(p[0] - bx0) / SPX, (p[1] - by0) / SPX]; });
+    function pic(x, y) { return [bx0 + (x + 0.5) * SPX, by0 + (y + 0.5) * SPX]; }
+    function spr(ox, oy) { return [(ox - bx0) / SPX, (oy - by0) / SPX]; }
+    function inside(x, y) { if (x < 0 || y < 0 || x >= W || y >= H || !inPoly(pts, x + 0.5, y + 0.5)) return false; if (o.cut) { var q = pic(x, y); if (o.cut(q[0], q[1])) return false; } return true; }
+    var s = K11T.sort[name];
+    reg(name, W, H, Math.round((s[0] - bx0) / SPX), Math.round((s[1] - by0) / SPX), function (g) {
+      facetRock(g, W, H, inside, o.seed, o.cell, function (x, y) { var q = pic(x, y); return o.shade(q[0], q[1]); });
+      mossTufts(g, W, H, inside, o.seed + 3, o.moss || 10);
+      (o.patches || []).forEach(function (m) { var q = spr(m[0], m[1]); mossPatch(g, inside, q[0], q[1], m[2] / SPX, m[3] / SPX); });
+      if (o.extra) o.extra(g, spr);
+    });
+    PROP[name].noShadow = true;
+    foamLine(PROP[name].c, inside, function (x, y) { var q = pic(x, y); return !(o.noFoam && o.noFoam(q[0], q[1])); });
+  }
+  function segD(px, py, l) { var dx = l[2] - l[0], dy = l[3] - l[1], u = Math.max(0, Math.min(1, ((px - l[0]) * dx + (py - l[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(px - l[0] - dx * u, py - l[1] - dy * u); }
+  function k11Cut(ox, oy) {
+    for (var i = 0; i < K11T.lanes.length; i++) if (segD(ox, oy, K11T.lanes[i]) < K11T.lanes[i][4]) return true;
+    for (i = 0; i < K11T.laneRects.length; i++) { var r = K11T.laneRects[i]; if (ox >= r[0] && ox <= r[2] && oy >= r[1] && oy <= r[3]) return true; }
+    return false;
+  }
+  if (K11T) {
+    /* the grand peak: tavern shoulder, the summit, the sea-arch and its eastern leg in one rock */
+    traced('sd_peak', K11T.rock, {
+      seed: 71, cell: 20, moss: 26, cut: k11Cut,
+      shade: function (ox, oy) {
+        var L = 0.68 + (1 - oy / 1300) * 0.06;
+        if (ox > 1300 + (oy - 68) * 0.06 && !(ox > 1440 && oy > 640)) L -= 0.30;   /* east face of the summit turned from the light */
+        if (ox > 1440 && oy > 640) L -= 0.12;                              /* the arch's outer leg, half lit */
+        if (ox > 1250 && ox < 1420 && oy > 700 && oy < 1010) L -= 0.34;    /* shadowed mouth of the arch */
+        if (oy > 1160) L -= 0.10;
+        return L;
+      },
+      noFoam: function (ox, oy) { return k11Cut(ox, oy + 4) || (ox > 1262 && ox < 1416 && oy < 905); },
+      patches: [[745, 782, 70, 26], [1268, 800, 26, 14], [1200, 1090, 40, 16], [1540, 700, 30, 12], [1690, 800, 26, 12], [1000, 1220, 50, 18]],
+      extra: function (g, spr) {
+        stairBand(g, spr(1068, 945), spr(1150, 848), 8); stairBand(g, spr(1150, 848), spr(1112, 792), 8);
+        stairBand(g, spr(1112, 792), spr(1228, 735), 8); stairBand(g, spr(1228, 735), spr(1095, 655), 8);
+      }
+    });
+    traced('sd_isle_w', K11T.west, { seed: 21, cell: 15, moss: 8, patches: [[350, 640, 36, 14], [420, 690, 30, 12]],
+      shade: function (ox) { return 0.80 - Math.max(0, ox - 470) / 80 * 0.30; } });
+    traced('sd_isle_s', K11T.south, { seed: 33, cell: 15, moss: 30, patches: [[830, 1400, 50, 18], [760, 1470, 40, 16], [700, 1540, 30, 14], [880, 1350, 30, 12]],
+      shade: function (ox, oy) { return 0.80 - Math.max(0, ox - 880) / 90 * 0.26 - Math.max(0, oy - 1560) / 100 * 0.1; } });
+    traced('sd_isle_se', K11T.se, { seed: 44, cell: 16, moss: 14, patches: [[1950, 1205, 40, 14], [1730, 1260, 30, 10]],
+      shade: function (ox, oy) { return 0.82 - (oy - 1066) / 240 * 0.30; } });
+    traced('sd_needle', K11T.needle, { seed: 55, cell: 14, moss: 3,
+      shade: function (ox, oy) { return ox > 1818 + (oy - 228) * 0.1 ? 0.50 : 0.82; } });
+  }
 
   reg('hall1', 110, 76, 55, 76, bakeHall1);
   reg('hall2', 150, 104, 75, 104, bakeHall2);

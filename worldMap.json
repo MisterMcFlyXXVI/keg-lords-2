@@ -3,13 +3,20 @@
     "id": "seadog",
     "name": "The Glorious Sea Dog Tavern (K-11)",
     "region": "sea",
-    "terrain": "limestone only, unwalkable; reef shallows unwadeable on foot; walkable = timber docks, boardwalk ring, stairs/catwalks, tavern decks",
-    "main": "SW-NE spine: stacked-galleon tavern (sd_hall) on X-braced stilts at SW, white limestone peak + sea-arch at NE",
+    "source": "traced 1:1 from the K-11 reference painting (window.K11TRACE in js/world.js, picture pixels; world = 0.8 px per picture px, art drawn at 2x)",
+    "terrain": "every rock footprint is unwalkable limestone; reef shallows unwadeable on foot; walkable = timber piers, boardwalks, stairs and decks only",
+    "main": "one grand faceted limestone peak with a navigable sea-arch tunnel through its eastern foot; the stacked-hull tavern (sd_hall) stands on X-braced stilts against its south-west shoulder, reached by cliff stairs from the lower boardwalk",
+    "walks": {
+      "west_pier": "long pier west to the awning landing",
+      "lower_boardwalk": "curves from the landing to the stair landing under the tavern",
+      "stairs": "rock-face stairs up to the tavern balcony door",
+      "south_walkway": "runs south onto the south islet and its L-pier"
+    },
     "satellites": {
-      "west": "SW-jutting L pier",
-      "south": "W-jutting L pier, open channel",
-      "southeast": "S-jutting L pier",
-      "northeast": "bare needle east of the peak, no pier"
+      "west": "boulder islet with a T-pier (boat landing)",
+      "south": "diagonal slab islet joined by the south walkway, L-pier to the west",
+      "southeast": "slab islet with a T-pier jutting south",
+      "northeast": "bare limestone needle, no pier"
     }
   },
   "D-10": {

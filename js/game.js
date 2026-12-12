@@ -2107,7 +2107,9 @@
       for (var i = 0; i < arr.length; i++) {
         var p = arr[i];
         if (p.hidden) continue;
-        if (p.x < x0 - 80 || p.x > x1 + 80 || p.y < y0 - 130 || p.y > y1 + 60) continue;
+        var pa = Art.PROP[p.art]; if (pa && pa.w * (p.scale || 1) < 260 && pa.h * (p.scale || 1) < 260) pa = null;      /* big sprites cull on their full drawn box, not their foot */
+        if (pa) { if (p.x + (pa.w - pa.ax) * p.scale < x0 || p.x - pa.ax * p.scale > x1 || p.y + (pa.h - pa.ay) * p.scale < y0 || p.y - pa.ay * p.scale > y1) continue; }
+        else if (p.x < x0 - 80 || p.x > x1 + 80 || p.y < y0 - 130 || p.y > y1 + 60) continue;
         list.push(p);
       }
     }
@@ -2163,7 +2165,7 @@
     var sc = (p.scale || 1) * (veg && camZoom() < 0.08 ? 2.2 : 1);
     var ox = Math.round(p.x - art.ax * sc), oy = Math.round(p.y - art.ay * sc);
     /* crisp contact shadow on the true ground point, 2px, no gradient */
-    if (art.h > 6) {
+    if (art.h > 6 && !art.noShadow) {
       var sw = Math.max(5, Math.round(art.w * 0.62 * sc));
       ctx.fillStyle = '#0f1a22';
       ctx.fillRect(Math.round(p.x - sw / 2), Math.round(p.y) - 2, sw, 2);

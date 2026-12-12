@@ -127,7 +127,7 @@
     for (var lm = 0; lm < (is.landmarks || []).length; lm++) {
       var l2 = is.landmarks[lm];
       if (!TOWN_FOOT[l2.type]) continue;
-      if (Math.hypot(wx - l2.x, wy - (l2.y + 8)) <= TOWN_FOOT[l2.type] * TOWN_SCALE * 1.15 && t !== T.DOCK && t !== T.BRIDGE) t = is.k11 ? T.DOCK : T.SAND;
+      if (!is.k11 && Math.hypot(wx - l2.x, wy - (l2.y + 8)) <= TOWN_FOOT[l2.type] * TOWN_SCALE * 1.15 && t !== T.DOCK && t !== T.BRIDGE) t = is.k11 ? T.DOCK : T.SAND;
     }
     return t;
   }
@@ -201,6 +201,18 @@
   function B(x, y, rx, ry, thick, a0, a1) { return { op: 'band', x: x, y: y, rx: rx, ry: ry, rot: 0, wob: 0.06, seed: 5, thick: thick || 0.26, a0: a0, a1: a1 }; }
 
   function partP(pt, wx, wy) {
+    if (pt.poly) {                     /* traced polygon footprint: inside = 0.5, outside grows with distance over the reef width */
+      var plx = wx - pt.x, ply = wy - pt.y, rf = pt.reef || 400;
+      if (plx < pt.bx0 - rf || plx > pt.bx1 + rf || ply < pt.by0 - rf || ply > pt.by1 + rf) return 9;
+      var pts = pt.poly, pin = false, dmin = 1e18;
+      for (var pi = 0, pj = pts.length - 1; pi < pts.length; pj = pi++) {
+        var xi = pts[pi][0], yi = pts[pi][1], xj = pts[pj][0], yj = pts[pj][1];
+        if (((yi > ply) !== (yj > ply)) && (plx < (xj - xi) * (ply - yi) / (yj - yi) + xi)) pin = !pin;
+        var ex = xj - xi, ey = yj - yi, el = ex * ex + ey * ey || 1, eu = Math.max(0, Math.min(1, ((plx - xi) * ex + (ply - yi) * ey) / el));
+        var ddx = plx - xi - ex * eu, ddy = ply - yi - ey * eu, dd = ddx * ddx + ddy * ddy; if (dd < dmin) dmin = dd;
+      }
+      return pin ? 0.5 : 1 + Math.sqrt(dmin) / rf;
+    }
     var dx = wx - pt.x, dy = wy - pt.y;
     var ca = Math.cos(-pt.rot), sa = Math.sin(-pt.rot);
     var lx = dx * ca - dy * sa, ly = dx * sa + dy * ca;
@@ -1516,6 +1528,7 @@
     gal_hull: { art: 'gal_hull', solid: 0 }, sanct_arch: { art: 'sanct_arch', solid: 0 },
     gold_palm: { art: 'gold_palm', solid: 0 }, kl_spire: { art: 'kl_spire', solid: 0 },
     sd_peak: { art: 'sd_peak', solid: 0 }, sd_needle: { art: 'sd_needle', solid: 0 },
+    sd_isle_w: { art: 'sd_isle_w', solid: 0 }, sd_isle_s: { art: 'sd_isle_s', solid: 0 }, sd_isle_se: { art: 'sd_isle_se', solid: 0 },
     tower: { art: 'tower', solid: 0 }, wreck: { art: 'wreck', solid: 0 },
     cavemouth: { art: 'cavemouth', solid: 0 }, rowboat: { art: 'rowboat', solid: 0 },
     painting: { art: 'painting', solid: 0 }, serpent_painting: { art: 'serpent_painting', solid: 0 },
@@ -1889,135 +1902,101 @@
   }
   /* K-11, reference layout: a diagonal SW-to-NE spine with four detached bare rock islets, a white
      limestone needle, one long main pier and the stacked galleon-hull tavern on the SW shelf. */
+  /* K-11 is traced from the reference painting. Every coordinate below is a pixel in that 2304x1728 picture;
+     tx() maps it into the world, so rock silhouettes, terrain, piers and buildings all share one grid. */
+  var K11TRACE = window.K11TRACE = {
+    C: [1130, 860], K: 0.8, SP: 2.5,
+    /* terrain footprints (the whole silhouette is impassable limestone) */
+    main: [[1310, 68], [1335, 100], [1350, 140], [1385, 200], [1400, 300], [1420, 400], [1460, 450], [1510, 500], [1550, 560], [1610, 600], [1720, 700], [1760, 760],
+      [1810, 820], [1822, 850], [1800, 872], [1760, 892], [1700, 922], [1640, 950], [1580, 962], [1500, 962], [1460, 942], [1410, 902],
+      [1400, 850], [1395, 800], [1385, 762], [1350, 745], [1312, 750], [1292, 772], [1280, 805], [1275, 860], [1268, 950], [1265, 1000], [1255, 1100],
+      [1230, 1150], [1210, 1200], [1180, 1250], [1140, 1282], [1050, 1292], [980, 1292], [900, 1268], [862, 1232], [850, 1205],
+      [820, 1170], [780, 1160], [700, 1150], [645, 1125], [632, 1060], [640, 1000], [662, 920], [700, 832], [712, 772], [740, 700], [760, 640], [830, 560],
+      [900, 470], [960, 470], [1010, 560], [1080, 610], [1100, 560], [1115, 500], [1160, 400], [1220, 300], [1225, 232], [1278, 180], [1288, 140], [1295, 90]],
+    tunnel: [[1300, 730], [1580, 470], [1660, 550], [1380, 810]],
+    west: [[478, 536], [528, 552], [546, 584], [546, 650], [522, 716], [500, 744], [440, 752], [392, 742], [332, 722], [298, 708], [290, 680], [308, 642], [338, 622], [372, 620], [402, 600], [448, 570]],
+    south: [[930, 1318], [958, 1342], [962, 1382], [932, 1440], [900, 1500], [860, 1562], [800, 1622], [758, 1648], [700, 1662], [662, 1656], [646, 1620], [640, 1560],
+      [652, 1496], [690, 1466], [740, 1448], [792, 1432], [836, 1412], [872, 1364]],
+    se: [[1590, 1066], [1640, 1070], [1700, 1110], [1760, 1150], [1830, 1170], [1890, 1168], [1940, 1176], [1980, 1206], [2010, 1250], [2032, 1290], [2010, 1306],
+      [1962, 1300], [1900, 1290], [1840, 1284], [1780, 1290], [1720, 1296], [1690, 1270], [1694, 1220], [1660, 1160], [1620, 1110]],
+    needle: [[1818, 228], [1832, 262], [1850, 380], [1872, 392], [1892, 452], [1882, 472], [1832, 482], [1732, 500], [1652, 482], [1630, 462], [1680, 410], [1730, 350], [1780, 280]],
+    /* the main rock as drawn: the tavern stands in front of it, so its upper-left follows the rock behind the tower */
+    rock: null,
+    /* timber lanes cut through the rock sprite so the walkways laid over it stay visible */
+    lanes: [[595, 1160, 640, 1195, 30], [640, 1195, 800, 1200, 30], [800, 1200, 985, 1105, 32], [1030, 1110, 1030, 985, 30]],
+    laneRects: [[958, 1078, 1082, 1146]],
+    /* sprite sort points (the y each sprite is depth-sorted at) */
+    sort: { sd_peak: [1130, 985], sd_isle_w: [420, 752], sd_isle_s: [800, 1662], sd_isle_se: [1810, 1306], sd_needle: [1760, 500] },
+    hall: [1030, 988]
+  };
+  K11TRACE.rock = K11TRACE.main.slice(0, K11TRACE.main.findIndex(function (p) { return p[0] === 712 && p[1] === 772; }) + 1).concat([[760, 762], [800, 790], [1000, 640], [1060, 600], [1100, 560], [1115, 500], [1160, 400], [1220, 300], [1225, 232], [1278, 180], [1288, 140], [1295, 90]]);
+
   function layoutSeaDogV2(is) {
-    var main = is.parts[0], sw = is.parts[1], ne = is.parts[2], west = is.parts[3], south = is.parts[4], se = is.parts[5], needle = is.parts[6];
-    var SR = main.rx, sa = -0.70, sax = Math.cos(sa), say = Math.sin(sa);
-    function at(t, off) { return { x: main.x + sax * t - say * off, y: main.y + say * t + sax * off }; }
-    is.grassPatches = [];
-    /* every walkable span is timber: a boardwalk, a catwalk or a stair, never bare rock */
-    function trail(pts, w) {
-      for (var i = 1; i < pts.length; i++) is.carve.push([Math.round(pts[i - 1].x), Math.round(pts[i - 1].y), Math.round(pts[i].x), Math.round(pts[i].y), w || 64]);
+    var TR = K11TRACE, O = { x: is.parts[0].x, y: is.parts[0].y }, KK = TR.K;
+    function tx(ox, oy) { return { x: Math.round(O.x + (ox - TR.C[0]) * KK), y: Math.round(O.y + (oy - TR.C[1]) * KK) }; }
+    function polyPart(pts, op, reef) {
+      var w = pts.map(function (p) { var q = tx(p[0], p[1]); return [q.x, q.y]; });
+      var x0 = 1e12, x1 = -1e12, y0 = 1e12, y1 = -1e12;
+      w.forEach(function (p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); });
+      var cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      return { op: op || 'add', x: cx, y: cy, rx: (x1 - x0) / 2, ry: (y1 - y0) / 2, rot: 0, wob: 0, seed: 1, reef: reef || 250,
+        poly: w.map(function (p) { return [p[0] - cx, p[1] - cy]; }), bx0: x0 - cx, bx1: x1 - cx, by0: y0 - cy, by1: y1 - cy };
     }
-    function dockPath(ax, ay, bx, by, w) {
-      is.dockPaths.push([Math.round(ax), Math.round(ay), Math.round(bx), Math.round(by), w]);
-      is.docks.push({ x: Math.round(bx - w * 0.7), y: Math.round(by - w * 0.7), w: Math.round(w * 1.4), h: Math.round(w * 1.4) });
-    }
+    is.parts = [polyPart(TR.main), polyPart(TR.west), polyPart(TR.south), polyPart(TR.se), polyPart(TR.needle), polyPart(TR.tunnel, 'sub')];
+    var bw = tx(235, 725); is.parts.push(E(bw.x, bw.y, 16, 12, 0, 0.06, 7));
+    is.grassPatches = []; is.highlands = []; is.sandbars = [];
     is.docks = []; is.dockPaths = []; is.bridges = []; is.paths = []; is.plaza = []; is.carve = []; is.landmarks = []; is.caves = [];
-    /* long main pier jutting SW from the tavern shelf */
-    var p0 = at(-SR * 0.92, -SR * 0.02), p1 = at(-SR * 1.98, SR * 0.18);
-    dockPath(p0.x, p0.y, p1.x, p1.y, 180);
-    /* satellite islets keep their own water channels (no bridge to the spine). Piers per the blueprint:
-       west islet jutting SW, south islet jutting W, south-east islet jutting S, the NE needle stays bare rock */
-    function lpier(x0, y0, x1, y1, ax, ay, w) {            /* main arm + short cross arm = the blueprint's L-shaped landings */
-      dockPath(x0, y0, x1, y1, w); dockPath(x1, y1, x1 + ax, y1 + ay, w);
-      addProp('barrel', Math.round(x1 + ax * 0.5), Math.round(y1 + ay * 0.5 - 30), { scale: 1.2 });
-      addProp('crate', Math.round(x1 + ax * 0.5 + 40), Math.round(y1 + ay * 0.5 + 10), { scale: 1.2 });
-    }
-    lpier(west.x - west.rx * 0.30, west.y + west.ry * 0.55, west.x - west.rx * 0.30 - SR * 0.34, west.y + west.ry * 0.55 + SR * 0.34, SR * 0.16, SR * 0.16, 150);
-    lpier(south.x - south.rx * 0.75, south.y + south.ry * 0.25, south.x - south.rx * 0.75 - SR * 0.52, south.y + south.ry * 0.25, 0, SR * 0.20, 150);
-    lpier(se.x + se.rx * 0.10, se.y + se.ry * 0.55, se.x + se.rx * 0.10, se.y + se.ry * 0.55 + SR * 0.42, -SR * 0.16, 0, 150);
-    /* lower boardwalk: a timber ring around the rock base at the foot of the tavern */
-    var ring = [];
-    for (var ra = 0; ra < 14; ra++) {
-      var an = ra / 14 * Math.PI * 2;
-      ring.push(at(-SR * 0.55 + Math.cos(an) * SR * 0.30, -SR * 0.02 + Math.sin(an) * SR * 0.24));
-    }
-    ring.push(ring[0]);
-    trail(ring, 72);
-    /* winding cliffside stairs and catwalks up to the museum wing, the pet garden and the peak arch */
-    trail([at(-SR * 0.55, 0), at(-SR * 0.20, 0), at(SR * 0.20, 0), at(SR * 0.55, 0), at(SR * 0.86, 0)], 64);
-    trail([at(-SR * 0.55, 0), at(-SR * 0.82, 0), at(-SR * 1.02, 0)], 72);
-    trail([at(-SR * 0.55, 0), at(-SR * 0.55, -SR * 0.28), at(-SR * 0.34, -SR * 0.40)], 64);
-    trail([at(-SR * 0.55, 0), at(-SR * 0.55, SR * 0.28), at(-SR * 0.34, SR * 0.40)], 64);
-    trail([at(SR * 0.55, 0), at(SR * 0.74, SR * 0.20), at(SR * 0.82, SR * 0.34)], 64);
-    trail([at(-SR * 0.55, 0), at(-SR * 0.78, -SR * 0.12), at(-SR * 0.90, -SR * 0.16)], 64);
-    is.pathW = 64; is.carveW = 64; is.dockW = 180;
-    /* the tavern and its four-stage hideout terraces */
-    var tv = at(-SR * 0.55, -SR * 0.02);
-    is.landmarks.push({ type: 'tavern', x: Math.round(tv.x), y: Math.round(tv.y), talk: 'seadog', home: true, art: 'sd_hall', scale: 5.0, name: 'THE GLORIOUS SEA DOG TAVERN (K-11)' });
-    var dry = at(-SR * 0.78, SR * 0.30);
-    is.landmarks.push({ type: 'shipwright', x: Math.round(dry.x), y: Math.round(dry.y), shop: true, talk: 'shipwright', name: 'SHIPWRIGHT DRY-DOCK' });
-    var camp = at(-SR * 0.82, -SR * 0.26);
-    is.landmarks.push({ type: 'tent', x: Math.round(camp.x), y: Math.round(camp.y), scale: 2.0, name: 'DRIFTWOOD BEACH CAMP' });
-    var museum = at(-SR * 0.42, -SR * 0.38);
-    is.landmarks.push({ type: 'hut', x: Math.round(museum.x), y: Math.round(museum.y), scale: 2.2, name: 'CURIOSITIES MUSEUM WING' });
-    var pets = at(-SR * 0.28, -SR * 0.30);
-    is.landmarks.push({ type: 'hut', x: Math.round(pets.x), y: Math.round(pets.y), scale: 2.2, name: 'PET MONUMENT GARDEN' });
-    var grotto = at(-SR * 0.24, SR * 0.34);
-    is.landmarks.push({ type: 'cave', x: Math.round(grotto.x), y: Math.round(grotto.y), scale: 2.5, name: 'SPECTRAL GROTTO' });
-    var fire = { x: camp.x + 70, y: camp.y + 40 };
-    is.landmarks.push({ type: 'campfire', x: Math.round(fire.x), y: Math.round(fire.y), scale: 2.0 });
-    var look = at(-SR * 0.90, -SR * 0.14);
-    is.landmarks.push({ type: 'tower', x: Math.round(look.x), y: Math.round(look.y), scale: 2.5, name: 'LOOKOUT SCAFFOLDING' });
-    is.landmarks.push({ type: 'grogbarrel', x: Math.round(tv.x + 520), y: Math.round(tv.y + 30), scale: 1.6, name: 'CREW HOARD VAULT' });
-    is.landmarks.push({ type: 'pillar', x: Math.round(pets.x - 54), y: Math.round(pets.y + 30), scale: 2.0 });
-    is.landmarks.push({ type: 'pillar', x: Math.round(pets.x + 54), y: Math.round(pets.y + 30), scale: 2.0 });
-    is.plaza = [];
-    /* timber decks: the only flat ground on K-11 */
-    function deck(cx, cy, w, h) { is.docks.push({ x: Math.round(cx - w / 2), y: Math.round(cy - h / 2), w: Math.round(w), h: Math.round(h) }); }
-    deck(tv.x, tv.y, 1500, 900);
-    deck(camp.x, camp.y, 380, 280);
-    deck(look.x, look.y, 340, 260);
-    deck(museum.x, museum.y, 380, 280);
-    deck(pets.x, pets.y, 360, 260);
-    deck(dry.x, dry.y, 440, 320);
-    deck(grotto.x, grotto.y, 320, 260);
-    /* stairs and catwalks join every deck to the lower boardwalk */
-    trail([p0, ring[0]], 80);
-    trail([ring[0], tv], 80);
-    trail([tv, at(-SR * 0.62, -SR * 0.12), at(-SR * 0.58, -SR * 0.24), at(-SR * 0.50, -SR * 0.32), museum], 64);
-    trail([tv, at(-SR * 0.42, -SR * 0.20), pets], 64);
-    trail([tv, at(-SR * 0.70, SR * 0.18), dry], 64);
-    trail([tv, at(-SR * 0.78, -SR * 0.12), camp], 64);
-    trail([tv, at(-SR * 0.82, -SR * 0.10), look], 64);
-    trail([tv, at(-SR * 0.10, SR * 0.20), at(-SR * 0.20, SR * 0.30), grotto], 64);
-    /* the pale limestone peak and the navigable sea-arch; the NE needle stays bare rock */
-    var PKS = 9, pkx = Math.round(tv.x + 1800), pky = Math.round(tv.y + 260);
-    addProp('sd_peak', pkx, pky, { scale: PKS });
-    /* timber stairs climb from the lower boardwalk to the tavern terrace on the peak's flank, and on to the arch quay */
-    trail([{ x: tv.x - 40, y: tv.y + 470 }, tv], 72);
-    trail([tv, { x: tv.x + 800, y: tv.y + 300 }, { x: pkx + 58 * PKS - 260, y: pky + 40 }], 64);
-    for (var sti = 0; sti < 3; sti++) addProp('kit_stairs', Math.round(tv.x - 40 + (sti - 1) * 150), Math.round(tv.y + 560), { scale: 3.2 });
-    for (var stj = 0; stj < 3; stj++) addProp('kit_stairs', Math.round(tv.x + 800 + stj * 120), Math.round(tv.y + 330 - stj * 40), { scale: 3.2 });
-    /* open the sea-arch as a real water channel through the rock beneath the sprite's arch */
-    is.parts.push(S(pkx + 58 * PKS, pky - 18 * PKS, 30 * PKS, 30 * PKS, 0, 0.04, 5));
-    /* faceted limestone spires on the main spine; the NE needle itself stays bare */
-    addProp('sanct_arch', Math.round(grotto.x + 40), Math.round(grotto.y - 10), { scale: 4.0 });
-    addProp('hole', Math.round(grotto.x - 10), Math.round(grotto.y + 30), { scale: 2.4 });
-    /* camp, pier cargo, banners and the cliff terraces */
-    addProp('banner', Math.round(camp.x - 30), Math.round(camp.y + 20), { scale: 1.8 });
-    addProp('banner', Math.round(tv.x - 110), Math.round(tv.y + 20), { scale: 2.2 });
-    addProp('banner', Math.round(tv.x + 110), Math.round(tv.y + 20), { scale: 2.2 });
-    addProp('banner', Math.round(museum.x + 50), Math.round(museum.y + 20), { scale: 1.8 });
-    addProp('barrel', Math.round(p1.x + 20), Math.round(p1.y - 20), { scale: 1.4 });
-    addProp('crate', Math.round(p1.x - 20), Math.round(p1.y + 20), { scale: 1.4 });
-    addProp('barrel', Math.round(p0.x + 40), Math.round(p0.y + 20), { scale: 1.2 });
-    addProp('crate', Math.round(p0.x - 30), Math.round(p0.y - 20), { scale: 1.2 });
-    for (var dr = 0; dr < 8; dr++) addProp('driftwood', Math.round(camp.x - 60 + dr * 18), Math.round(camp.y + 42 + (dr % 3) * 12), { scale: 1.8 });
-    addProp('lantern', Math.round(tv.x - 80), Math.round(tv.y + 70), { scale: 1.8 });
-    addProp('lantern', Math.round(tv.x + 80), Math.round(tv.y + 70), { scale: 1.8 });
-    addProp('lantern', Math.round(grotto.x - 30), Math.round(grotto.y + 40), { scale: 1.8 });
-    /* no palms or grass: only small moss tufts on the rock ledges, and boulders at the waterline */
-    function ledge(type, gx, gy, rx, ry, n, seed0, sc) {
-      for (var i = 0; i < n; i++) {
-        var a = i * 2.39996 + seed0, r = Math.sqrt((i + 0.5) / n);
-        var x = gx + Math.cos(a) * rx * r, y = gy + Math.sin(a) * ry * r, t = evalIslandTile(is, x, y);
-        if (t === World.T.LIMESTONE || t === World.T.CLIFF) addProp(type, Math.round(x), Math.round(y), sc ? { scale: sc } : null);
+    /* timber walks, in picture pixels: [x0, y0, x1, y1, width] */
+    function walk(pts, wd) {
+      for (var i = 1; i < pts.length; i++) {
+        var a = tx(pts[i - 1][0], pts[i - 1][1]), b = tx(pts[i][0], pts[i][1]);
+        is.dockPaths.push([a.x, a.y, b.x, b.y, Math.round(wd * KK)]);
       }
     }
-    ledge('bush', sw.x, sw.y, sw.rx * 0.80, sw.ry * 0.80, 10, 0.4, 0.8);
-    ledge('bush', main.x, main.y, main.rx * 0.70, main.ry * 0.70, 12, 1.7, 0.8);
-    ledge('bush', west.x, west.y, west.rx * 0.78, west.ry * 0.78, 4, 2.8, 0.7);
-    ledge('bush', south.x, south.y, south.rx * 0.78, south.ry * 0.78, 4, 3.4, 0.7);
-    ledge('bush', se.x, se.y, se.rx * 0.78, se.ry * 0.78, 4, 4.1, 0.7);
-    ledge('boulder', sw.x, sw.y, sw.rx * 0.86, sw.ry * 0.86, 8, 8.5, 2.0);
-    ledge('boulder', west.x, west.y, west.rx * 0.86, west.ry * 0.86, 5, 9.6, 1.8);
-    ledge('boulder', south.x, south.y, south.rx * 0.86, south.ry * 0.86, 5, 10.7, 1.8);
-    ledge('boulder', se.x, se.y, se.rx * 0.86, se.ry * 0.86, 5, 11.8, 1.8);
-    is.scatter = { bush: 14, rock: 10, boulder: 8, driftwood: 6, lantern: 4, barrel: 3, crate: 3 };
-    is.startPoint = { x: Math.round(p1.x), y: Math.round(p1.y) };
-    is.sx = Math.round(p1.x); is.sy = Math.round(p1.y);
-    is.bottles = [[Math.round(camp.x + 20), Math.round(camp.y + 54)]];
+    function deck(ox0, oy0, ox1, oy1) { var a = tx(ox0, oy0), b = tx(ox1, oy1); is.docks.push({ x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y }); }
+    walk([[240, 1085], [585, 1085]], 52);                                  /* long west pier */
+    walk([[595, 995], [595, 1162], [640, 1195], [800, 1200]], 56);          /* landing and the curving lower boardwalk */
+    walk([[800, 1200], [985, 1105]], 58);                                   /* climb along the rock to the stair landing */
+    walk([[1030, 1112], [1030, 993]], 50);                                  /* stairs up the rock to the tavern balcony */
+    walk([[810, 1195], [810, 1392]], 56);                                   /* south walkway to the south islet */
+    walk([[810, 1390], [700, 1418], [612, 1450]], 50);                      /* catwalk along the islet's north face */
+    walk([[605, 1445], [605, 1640]], 50); walk([[400, 1525], [605, 1525]], 50);   /* south islet L-pier */
+    walk([[285, 742], [468, 808]], 46); walk([[345, 778], [255, 880]], 46);       /* west islet T-pier (boat landing) */
+    walk([[1790, 1326], [1962, 1326]], 40); walk([[1815, 1326], [1815, 1488]], 46); /* south-east islet T-pier */
+    deck(558, 980, 636, 1036);                                              /* awning landing */
+    deck(470, 1010, 560, 1062);                                             /* museum wing landing off the pier */
+    deck(350, 1112, 540, 1262);                                             /* dry-dock slip under the pier */
+    deck(958, 1080, 1082, 1144);                                            /* stair landing */
+    deck(640, 1212, 762, 1292);                                             /* pet garden terrace */
+    deck(410, 1428, 562, 1500);                                             /* driftwood camp on the south pier */
+    is.pathW = 64; is.carveW = 64; is.dockW = 120;
+    function lmk(o, ox, oy) { var q = tx(ox, oy); o.x = q.x; o.y = q.y; is.landmarks.push(o); return o; }
+    var SS = TR.SP * KK;
+    lmk({ type: 'tavern', talk: 'seadog', home: true, art: 'sd_hall', scale: SS, name: 'THE GLORIOUS SEA DOG TAVERN (K-11)' }, TR.hall[0], TR.hall[1]);
+    lmk({ type: 'shipwright', shop: true, talk: 'shipwright', scale: 1, name: 'SHIPWRIGHT DRY-DOCK' }, 445, 1236);
+    lmk({ type: 'tent', scale: 1, name: 'DRIFTWOOD BEACH CAMP' }, 450, 1458);
+    lmk({ type: 'campfire', scale: 1 }, 525, 1478);
+    lmk({ type: 'hut', scale: 1, name: 'CURIOSITIES MUSEUM WING' }, 515, 1040);
+    lmk({ type: 'hut', scale: 1, name: 'PET MONUMENT GARDEN' }, 700, 1246);
+    lmk({ type: 'pillar', scale: 1 }, 668, 1262);
+    lmk({ type: 'pillar', scale: 1 }, 732, 1262);
+    lmk({ type: 'tower', scale: 1, name: 'LOOKOUT SCAFFOLDING' }, 598, 990);
+    lmk({ type: 'grogbarrel', scale: 1, name: 'CREW HOARD VAULT' }, 760, 1186);
+    lmk({ type: 'cave', scale: 1, name: 'SPECTRAL GROTTO' }, 1062, 1104);
+    /* the traced rock sprites, each drawn at the painting's own size */
+    Object.keys(TR.sort).forEach(function (k) { var q = tx(TR.sort[k][0], TR.sort[k][1]); addProp(k, q.x, q.y, { art: k, scale: SS }); });
+    var hb = tx(1062, 1112); addProp('hole', hb.x, hb.y + 8, { scale: 1.0 });
+    /* cargo, posts and lamps where the painting has them */
+    function prop(type, ox, oy, sc) { var q = tx(ox, oy); addProp(type, q.x, q.y, { scale: sc }); }
+    prop('crate', 578, 1004, 1); prop('barrel', 616, 1010, 1); prop('crate', 512, 1060, 1); prop('crate', 546, 1056, 1);
+    prop('crate', 735, 1172, 1); prop('lantern', 690, 1176, 1); prop('crate', 590, 1468, 1); prop('crate', 625, 1468, 1);
+    prop('crate', 1880, 1300, 1); prop('crate', 1910, 1296, 1); prop('barrel', 1940, 1302, 1);
+    prop('barrel', 260, 1072, 1); prop('lantern', 1000, 1100, 1); prop('lantern', 1062, 1004, 1);
+    prop('boulder', 235, 728, 1);
+    is.scatter = {};
+    var st = tx(255, 1085);
+    is.startPoint = { x: st.x, y: st.y }; is.sx = st.x; is.sy = st.y;
+    var bt = tx(330, 1090); is.bottles = [[bt.x, bt.y]];
   }
 
   /* keep every Golden Sands doorway, porch and trail clear of scatter: nothing but the building itself stands near it */
