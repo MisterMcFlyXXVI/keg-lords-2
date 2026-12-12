@@ -55,11 +55,17 @@
     if (inside) {
       var jitter = fbm(wx / 900, wy / 900, is.seed) * 0.10;
       if (is.golden) {
-        /* tropical cay: pale sand is the base; grass arrives in tight noisy pockets inland */
+        /* tropical cay: pale sand is the base; hand-cut inland grass patches keep a clean,
+           readable silhouette instead of sprinkling noise across the entire beach */
         t = T.SAND;
-        var pocket = fbm(wx / 620, wy / 700, is.seed + 31) + fbm(wx / 170, wy / 190, is.seed + 57) * 0.22;
-        if (bestP < 0.84 && pocket > 0.63) t = T.GRASS;
-        if (t === T.GRASS && bestP < 0.58 && fbm(wx / 260, wy / 300, is.seed + 73) > 0.66) t = T.HIGH;
+        var gps = is.grassPatches || [];
+        for (var gp = 0; gp < gps.length; gp++) {
+          var pa = gps[gp];
+          var pdx = (wx - pa.x) / pa.rx, pdy = (wy - pa.y) / pa.ry;
+          var pd = Math.sqrt(pdx * pdx + pdy * pdy);
+          pd *= 1 + 0.045 * Math.sin(Math.atan2(pdy, pdx) * 5 + pa.seed);
+          if (pd <= 1) { t = T.HIGH; break; }
+        }
       } else {
         t = bestP > 0.84 + jitter ? T.SAND : T.GRASS;
         if (t === T.GRASS && fbm(wx / 1400, wy / 1400, is.seed + 21) > 0.68 && bestP > 0.55) t = T.HIGH;
@@ -988,7 +994,7 @@
         /* 0 NW tall vertical bean: shops and the north-west pier */
         is.parts.push(E(cx - GR * 0.42, cy - GR * 0.48, GR * 0.28, GR * 0.42, -0.08, 0.15, seed));
         /* 1 SW teardrop: harbour pier, L-dock, shipwright */
-        is.parts.push(E(cx - GR * 0.42, cy + GR * 0.28, GR * 0.20, GR * 0.24, 0.10, 0.16, seed + 3));
+        is.parts.push(E(cx - GR * 0.42, cy + GR * 0.40, GR * 0.20, GR * 0.22, 0.10, 0.13, seed + 3));
         /* 2 central round tavern hub */
         is.parts.push(E(cx + GR * 0.02, cy - GR * 0.02, GR * 0.24, GR * 0.20, 0.02, 0.15, seed + 5));
         /* 3 eastern long north-south sandy islet: start cove and east pier */
@@ -1698,6 +1704,16 @@
      long harbour piers, a north-west shop pier and an east ocean pier. Called after scaling. */
   function layoutGoldenSandsV2(is) {
     var nw = is.parts[0], sw = is.parts[1], mid = is.parts[2], east = is.parts[3];
+    /* Cohesive, hard-edged grass islands: two on the NW bean, two on the long east cay,
+       plus a single sheltering patch behind the tavern and one on the harbour islet. */
+    is.grassPatches = [
+      { x: nw.x + nw.rx * 0.04, y: nw.y - nw.ry * 0.24, rx: nw.rx * 0.62, ry: nw.ry * 0.30, seed: 2.1 },
+      { x: nw.x - nw.rx * 0.04, y: nw.y + nw.ry * 0.28, rx: nw.rx * 0.50, ry: nw.ry * 0.24, seed: 5.3 },
+      { x: east.x, y: east.y - east.ry * 0.18, rx: east.rx * 0.62, ry: east.ry * 0.24, seed: 8.7 },
+      { x: east.x, y: east.y + east.ry * 0.23, rx: east.rx * 0.50, ry: east.ry * 0.20, seed: 11.2 },
+      { x: mid.x, y: mid.y - mid.ry * 0.12, rx: mid.rx * 0.68, ry: mid.ry * 0.52, seed: 3.4 },
+      { x: sw.x + sw.rx * 0.08, y: sw.y, rx: sw.rx * 0.54, ry: sw.ry * 0.38, seed: 6.8 }
+    ];
     var carve = [];
     function trail(pts) { for (var i = 1; i < pts.length; i++) carve.push([Math.round(pts[i - 1][0]), Math.round(pts[i - 1][1]), Math.round(pts[i][0]), Math.round(pts[i][1])]); }
     function bridge(pts) {
