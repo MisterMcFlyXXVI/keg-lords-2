@@ -32,7 +32,7 @@ var ASSETS = [
   'js/explore.js',
   'js/town.js', 'js/catalog.js', 'js/restoration.js', 'js/life.js', 'js/arc.js', 'js/pirate.js', 'js/intro.js', 'js/commend.js', 'js/rewards.js', 'js/costume.js', 'js/sailmotif.js', 'js/shipname.js', 'js/emissary.js', 'js/emissarytable.js', 'js/curse.js', 'js/ammo.js', 'js/hideout.js', 'js/story.js', 'js/frost.js',
   'js/bosses.js',
-  'js/storefront.js', 'js/outpost.js',
+  'js/storefront.js', 'js/outpost.js', 'js/goldensands.js',
   'js/game.js',
   'js/account.js'
 ];

@@ -3,5 +3,45 @@
     "id": "seadog",
     "name": "The Glorious Sea Dog Tavern (K-11)",
     "region": "sea"
+  },
+  "D-10": {
+    "id": "merrick",
+    "name": "Golden Sands Outpost (D-10)",
+    "region": "shore",
+    "islets": [
+      "northwest",
+      "southwest",
+      "central-hub",
+      "east"
+    ],
+    "buildings": {
+      "northwest": [
+        "emporium (Trading Company)",
+        "weaponsmith",
+        "clothier"
+      ],
+      "central": [
+        "tavern (The Captain's Head)"
+      ],
+      "southwest": [
+        "shipwright + L-dock"
+      ],
+      "east": [
+        "outfitter booth",
+        "guild booths",
+        "start cove"
+      ]
+    },
+    "bridges": [
+      "NW-SW",
+      "NW-hub",
+      "SW-hub",
+      "hub-east"
+    ],
+    "piers": [
+      "NW kiosk pier",
+      "SW L-dock",
+      "east L-pier"
+    ]
   }
 }
