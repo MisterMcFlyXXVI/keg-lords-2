@@ -100,7 +100,10 @@
     if (!c || !is || !window.World) return;
     if (c.spawn && !m.castSpawn) {
       var sx = m.ox + c.spawn.x, sy = m.oy + c.spawn.y;
-      is.startPoint = { x: sx, y: sy }; is.sx = sx; is.sy = sy;
+      is.startPoint = { x: sx, y: sy };
+      /* the wake-up point is on land; the sloop moors where the map says, or where the
+       * layout put it, never on the captain's feet */
+      if (c.moor) { is.sx = m.ox + c.moor.x; is.sy = m.oy + c.moor.y; }
       m.castSpawn = true;
     }
     (c.crew || []).forEach(function (e) {
@@ -114,6 +117,7 @@
       (World.interacts || []).forEach(function (q) {
         if (q.island !== c.island || q.rasterCast || q.npc !== e.npc) return;
         q.x = wx; q.y = wy; q.rasterCast = true;
+        if (e.name) q.name = e.name;
       });
     });
     if (c.rest && !m.castRest) {
@@ -311,6 +315,8 @@
   }
   RI.ground = function (ctx, x0, y0, x1, y1, z) {
     if (!BOUNDS.length) return;
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
     ctx.imageSmoothingEnabled = false;
     for (var i = 0; i < BOUNDS.length; i++) {
       var m = BOUNDS[i];
@@ -357,7 +363,10 @@
   };
   RI.bands = function (ctx, sortY) {
     if (!BOUNDS.length) return;
+        ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
     ctx.imageSmoothingEnabled = false;
+
     for (var i = 0; i < BOUNDS.length; i++) {
       var m = BOUNDS[i];
       var bands = m.col.foregroundBands || [];

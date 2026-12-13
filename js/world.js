@@ -1980,6 +1980,55 @@
     ];
   }
 
+  /* J-18 Plunder Outpost: the whole outpost comes from its painted 1229x691 map. The art
+     keeps the D-10 scale; one transform places it: world = origin + artPx - [614,346]. */
+  function layoutPlunderRaster(is) {
+    var AW = 1229, AH = 691, CX = 614, CY = 346;
+    var x0 = 1e12, y0 = 1e12, x1 = -1e12, y1 = -1e12;
+    is.parts.forEach(function (p) {
+      x0 = Math.min(x0, p.x - p.rx); x1 = Math.max(x1, p.x + p.rx);
+      y0 = Math.min(y0, p.y - p.ry); y1 = Math.max(y1, p.y + p.ry);
+    });
+    var OX = Math.round((x0 + x1) / 2), OY = Math.round((y0 + y1) / 2);
+    function tx(ax, ay) { return { x: Math.round(OX + ax - CX), y: Math.round(OY + ay - CY) }; }
+    function polyPart(pic, reef) {
+      var w = pic.map(function (p) { var q = tx(p[0], p[1]); return [q.x, q.y]; });
+      var a = 1e12, b = 1e12, c = -1e12, d = -1e12;
+      w.forEach(function (p) { a = Math.min(a, p[0]); c = Math.max(c, p[0]); b = Math.min(b, p[1]); d = Math.max(d, p[1]); });
+      var mx = (a + c) / 2, my = (b + d) / 2;
+      return { op: 'add', x: mx, y: my, rx: (c - a) / 2, ry: (d - b) / 2, rot: 0, wob: 0, seed: 1, reef: reef || 90,
+        poly: w.map(function (p) { return [p[0] - mx, p[1] - my]; }), bx0: a - mx, bx1: c - mx, by0: b - my, by1: d - my };
+    }
+    var MAIN = [[140, 220], [180, 170], [240, 130], [320, 105], [410, 95], [500, 105], [580, 90], [650, 70], [720, 55], [790, 45], [860, 60], [930, 100], [990, 150], [1040, 210], [1080, 270], [1110, 330], [1120, 390], [1100, 440], [1070, 480], [1040, 520], [1010, 570], [980, 620], [940, 665], [890, 700], [830, 730], [760, 745], [690, 740], [630, 715], [580, 680], [540, 640], [505, 590], [470, 550], [430, 520], [380, 500], [330, 480], [280, 450], [235, 415], [200, 375], [165, 330], [145, 275]];
+    var NWROCK = [[15, 140], [45, 115], [80, 125], [95, 160], [80, 200], [50, 215], [20, 190]];
+    var NEROCK = [[1110, 260], [1135, 245], [1160, 265], [1150, 300], [1120, 310]];
+    var SEROCK = [[1070, 520], [1100, 505], [1125, 530], [1110, 560], [1080, 555]];
+    is.parts = [polyPart(MAIN, 20), polyPart(NWROCK, 20), polyPart(NEROCK, 20), polyPart(SEROCK, 20)];
+    is.rasterOrigin = { x: OX, y: OY }; is.rasterSlug = 'j18-plunder-outpost';
+    is.carve = []; is.paths = []; is.plaza = []; is.bridges = []; is.dockPaths = [];
+    is.grassPatches = []; is.scatter = {}; is.sandbars = []; is.lagoons = []; is.treasure = []; is.bottles = [];
+    is.docks = [
+      { x: tx(150, 315).x, y: tx(150, 315).y, w: tx(310, 315).x - tx(150, 315).x, h: tx(150, 435).y - tx(150, 315).y },
+      { x: tx(705, 30).x, y: tx(705, 30).y, w: tx(815, 30).x - tx(705, 30).x, h: tx(705, 110).y - tx(705, 30).y }
+    ];
+    is.harbour = { x: tx(230, 360).x, y: tx(230, 360).y, dir: Math.PI / 2 };
+    is.startPoint = tx(320, 340); is.sx = tx(110, 430).x; is.sy = tx(110, 430).y;
+    is.moor = { x: is.sx, y: is.sy };
+    function L(type, ax, ay, extra) {
+      var q = tx(ax, ay), o = { type: type, x: q.x, y: q.y, scale: 1.2 };
+      for (var k in extra) o[k] = extra[k];
+      return o;
+    }
+    is.landmarks = [
+      L('tavern', 499, 330, { talk: 'tavern', name: 'THE DROWNED RAT', scale: 1.4 }),
+      L('shipwright', 282, 350, { shop: true, talk: 'shipwright', name: 'SHIPWRIGHT', scale: 1.1 }),
+      L('emporium', 281, 163, { town: 'shop', talk: 'merchant', name: 'TRADING COMPANY', scale: 1 }),
+      L('weaponsmith', 463, 169, { town: 'weapons', talk: 'souls', name: 'WEAPONSMITH', scale: 1 }),
+      L('clothier', 410, 180, { town: 'cloth', name: 'CLOTHIER', scale: 1 }),
+      L('outfitter', 473, 220, { town: 'outfit', talk: 'hoarder', sell: true, name: 'EQUIPMENT OUTFITTER', scale: 1 })
+    ];
+  }
+
   /* K-11, reference layout: a diagonal SW-to-NE spine with four detached bare rock islets, a white
      limestone needle, one long main pier and the stacked galleon-hull tavern on the SW shelf. */
   /* K-11 is traced from the reference painting. Every coordinate below is a pixel in that 2304x1728 picture;
@@ -3603,6 +3652,8 @@
     /* towns first: their plazas and carved lanes become part of the streamed terrain */
     islands.forEach(function (is) { if (is.kind === 'outpost' && is.id !== 'merrick' && is.id !== 'sanctuary') layoutTown(is); });
     islands.forEach(function (is) { if (is.kind === 'outpost' && is.id !== 'merrick' && is.id !== 'sanctuary') clearTownClutter(is); });
+    /* Plunder is authored from its painting, after the generic town has been laid out */
+    islands.forEach(function (is) { if (is.id === 'plunder') layoutPlunderRaster(is); });
     islands.forEach(computeBounds);
     placeLandmarks();
     placeBottles();
