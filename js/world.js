@@ -1919,6 +1919,67 @@
     addProp('barrel', Math.round(nw.x - 40), Math.round(nw.y + 80));
     addProp('lantern', Math.round(is.docks[0].x + 40), Math.round(is.docks[0].y + is.docks[0].h - 24), { scale: 1.8 });
   }
+  /* Golden Sands raster layout: the four islets, three long bridges, three piers and the beach
+     cove come from maps/d10-golden-sands-outpost/collision.json, in art pixels. The parts below
+     sit under the painting so the tile layer cannot show outside the art. The island id stays
+     `merrick`, so old saves, the chart and the opening arc keep working. */
+  function layoutGoldenSandsRaster(is) {
+    var AW = 1229, AH = 819, CX = 614, CY = 410;
+    /* the old parts centre is the chart position of the outpost */
+    var x0 = 1e12, y0 = 1e12, x1 = -1e12, y1 = -1e12;
+    is.parts.forEach(function (p) {
+      x0 = Math.min(x0, p.x - p.rx); x1 = Math.max(x1, p.x + p.rx);
+      y0 = Math.min(y0, p.y - p.ry); y1 = Math.max(y1, p.y + p.ry);
+    });
+    var OX = Math.round((x0 + x1) / 2), OY = Math.round((y0 + y1) / 2);
+    function tx(ax, ay) { return { x: Math.round(OX + ax - CX), y: Math.round(OY + ay - CY) }; }
+    function polyPart(pic, reef) {
+      var w = pic.map(function (p) { var q = tx(p[0], p[1]); return [q.x, q.y]; });
+      var a = 1e12, b = 1e12, c = -1e12, d = -1e12;
+      w.forEach(function (p) { a = Math.min(a, p[0]); c = Math.max(c, p[0]); b = Math.min(b, p[1]); d = Math.max(d, p[1]); });
+      var mx = (a + c) / 2, my = (b + d) / 2;
+      return { op: 'add', x: mx, y: my, rx: (c - a) / 2, ry: (d - b) / 2, rot: 0, wob: 0, seed: 1, reef: reef || 90,
+        poly: w.map(function (p) { return [p[0] - mx, p[1] - my]; }), bx0: a - mx, bx1: c - mx, by0: b - my, by1: d - my };
+    }
+    var NW = [[168, 108], [240, 98], [310, 108], [365, 138], [400, 180], [412, 235], [400, 300], [378, 355], [340, 405], [295, 432], [250, 425], [205, 400], [180, 350], [165, 290], [160, 220], [160, 160]];
+    var SW = [[238, 470], [300, 462], [355, 480], [405, 525], [438, 585], [442, 650], [420, 710], [380, 755], [320, 775], [265, 760], [220, 730], [190, 685], [180, 620], [188, 550], [208, 505]];
+    var HUB = [[480, 350], [520, 315], [575, 300], [630, 305], [685, 330], [725, 370], [750, 420], [755, 475], [740, 530], [705, 575], [655, 600], [600, 605], [550, 590], [505, 555], [475, 505], [460, 450], [462, 395]];
+    var EAST = [[900, 205], [945, 175], [1000, 168], [1045, 190], [1070, 235], [1085, 295], [1092, 360], [1088, 425], [1078, 485], [1055, 535], [1015, 575], [965, 598], [915, 585], [888, 548], [872, 500], [868, 440], [872, 380], [878, 315], [888, 255]];
+    is.parts = [polyPart(NW, 20), polyPart(SW, 20), polyPart(HUB, 20), polyPart(EAST, 20)];
+    is.rasterOrigin = { x: OX, y: OY }; is.rasterSlug = 'd10-golden-sands-outpost';
+    /* no traced tile buildings or scatter: the painting owns every pixel inside the art rect */
+    is.carve = []; is.paths = []; is.plaza = []; is.bridges = []; is.dockPaths = [];
+    is.grassPatches = []; is.scatter = {};
+    is.sandbars = []; is.lagoons = []; is.treasure = []; is.bottles = [];
+    is.docks = [
+      { x: tx(60, 566).x, y: tx(60, 566).y, w: tx(215, 566).x - tx(60, 566).x, h: tx(60, 618).y - tx(60, 566).y },
+      { x: tx(190, 584).x, y: tx(190, 584).y, w: tx(278, 584).x - tx(190, 584).x, h: tx(190, 704).y - tx(190, 584).y },
+      { x: tx(112, 46).x, y: tx(112, 46).y, w: tx(240, 46).x - tx(112, 46).x, h: tx(112, 168).y - tx(112, 46).y },
+      { x: tx(1030, 326).x, y: tx(1030, 326).y, w: tx(1218, 326).x - tx(1030, 326).x, h: tx(1030, 388).y - tx(1030, 326).y }
+    ];
+    is.harbour = { x: tx(225, 585).x, y: tx(225, 585).y, dir: Math.PI / 2 };
+    is.startPoint = tx(958, 514); is.sx = tx(96, 668).x; is.sy = tx(96, 668).y;
+    is.moor = { x: is.sx, y: is.sy };
+    function L(type, ax, ay, extra) {
+      var q = tx(ax, ay), o = { type: type, x: q.x, y: q.y, scale: 1.2 };
+      for (var k in extra) o[k] = extra[k];
+      return o;
+    }
+    is.landmarks = [
+      L('tavern', 618, 500, { talk: 'tavern', name: "THE CAPTAIN'S HEAD", scale: 1.4 }),
+      L('shipwright', 225, 570, { shop: true, talk: 'shipwright', name: 'SHIPWRIGHT', scale: 1.2 }),
+      L('emporium', 340, 205, { town: 'shop', name: 'TRADING COMPANY', scale: 1 }),
+      L('weaponsmith', 185, 228, { town: 'weapons', name: 'WEAPONSMITH', scale: 1 }),
+      L('clothier', 228, 300, { town: 'cloth', name: 'CLOTHIER', scale: 1 }),
+      L('outfitter', 310, 370, { town: 'outfit', name: 'EQUIPMENT OUTFITTER', scale: 1 }),
+      L('tent_treasure', 960, 405, { town: 'guild:hoarders', name: 'TREASURE GUILD', scale: 1.1 }),
+      L('tent_skull', 980, 440, { town: 'guild:souls', talk: 'souls', name: 'SKULL ORDER', scale: 1.1 }),
+      L('tent_trade', 956, 264, { town: 'guild:merchant', talk: 'merchant', name: 'TRADE SYNDICATE', scale: 1.1 }),
+      L('tent', 290, 706, { sell: true, talk: 'hoarder', name: 'GOLD HOARDER', scale: 1.1 }),
+      L('beacon', 175, 95, { name: 'NW PIER KIOSK' })
+    ];
+  }
+
   /* K-11, reference layout: a diagonal SW-to-NE spine with four detached bare rock islets, a white
      limestone needle, one long main pier and the stacked galleon-hull tavern on the SW shelf. */
   /* K-11 is traced from the reference painting. Every coordinate below is a pixel in that 2304x1728 picture;
@@ -3538,7 +3599,7 @@
     });
     buildRegionField();
     /* Golden Sands is authored directly; the generic spoke town is never used there */
-    islands.forEach(function (is) { if (is.id === 'merrick') { layoutGoldenSandsV2(is); clearGoldenClutter(is); } });
+    islands.forEach(function (is) { if (is.id === 'merrick') { layoutGoldenSandsV2(is); layoutGoldenSandsRaster(is); clearGoldenClutter(is); } });
     /* towns first: their plazas and carved lanes become part of the streamed terrain */
     islands.forEach(function (is) { if (is.kind === 'outpost' && is.id !== 'merrick' && is.id !== 'sanctuary') layoutTown(is); });
     islands.forEach(function (is) { if (is.kind === 'outpost' && is.id !== 'merrick' && is.id !== 'sanctuary') clearTownClutter(is); });

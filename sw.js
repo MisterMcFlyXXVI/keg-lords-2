@@ -1,5 +1,5 @@
 /* Keg Lords — offline service worker (cache first for the game shell; Supabase traffic is never cached) */
-var CACHE = 'keg-lords-v122';
+var CACHE = 'keg-lords-v123';
 var ASSETS = [
   './',
   'index.html',
@@ -21,6 +21,9 @@ var ASSETS = [
   'maps/f7-sanctuary-outpost/ground.png',
   'maps/f7-sanctuary-outpost/foreground.png',
   'maps/f7-sanctuary-outpost/collision.json',
+  'maps/d10-golden-sands-outpost/ground.png',
+  'maps/d10-golden-sands-outpost/foreground.png',
+  'maps/d10-golden-sands-outpost/collision.json',
   'worldMap.json',
   'js/world.js',
   'js/ambient.js',

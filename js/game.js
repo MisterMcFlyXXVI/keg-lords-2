@@ -1827,9 +1827,13 @@
       var w = Math.max(1, sx2 - sx), h = Math.max(1, sy2 - sy);
       if (sx > W || sy > H || sx + w < 0 || sy + h < 0) continue;
       var t = World.at(px + 8, py + 8);
-      /* the painting owns every non-deep tile inside its rect: the old shallow, sandbar
-       * and dock cells would otherwise show as loose squares through the keyed water */
-      if (RI && t > 0 && RI.hides(px + 8, py + 8)) continue;
+      /* the painting owns every non-deep tile inside its rect: old shallow, sandbar and
+       * dock cells would show as loose squares (or leave the dark buffer base) through the
+       * keyed water, so draw open sea there and keep only painted land */
+      if (RI && t > 0 && RI.hides(px + 8, py + 8)) {
+        if (t === T.SHALLOW || t === T.SANDBAR || t === T.DOCK || t === T.BRIDGE) t = T.DEEP;
+        else continue;
+      }
       var hash = (tx * 73 + ty * 151) % 97, variant = hash % 3;
       var rgName = World.REGION_KEYS[World.regionIndexAt(px + 8, py + 8)];
       var TS = Art.TILES_R[rgName] || Art.TILES;
@@ -1916,6 +1920,8 @@
     for (var dty = ty0; dty <= ty1; dty++) for (var dtx = tx0; dtx <= tx1; dtx++) {
       var dt = World.at(dtx * 16 + 8, dty * 16 + 8);
       if (dt !== T.DOCK && dt !== T.BRIDGE) continue;
+      /* the painted map draws its own pier timber: no tile pilings over the art */
+      if (window.RasterIsland && RasterIsland.hides(dtx * 16 + 8, dty * 16 + 8)) continue;
       var sides = [[0, -1], [0, 1], [-1, 0], [1, 0]], any = false;
       for (var si = 0; si < 4; si++) {
         var nb = World.at((dtx + sides[si][0]) * 16 + 8, (dty + sides[si][1]) * 16 + 8);
@@ -2227,6 +2233,9 @@
 
   function drawProp(p) {
     if (p.rasterHide) return;
+    /* the painted map owns every pixel inside its rect: never draw an old dock post,
+       barrel or stall over the art (a late-built prop may miss the load-time flag) */
+    if (window.RasterIsland && p.type !== 'npc' && !p.keep && !p.rasterCast && RasterIsland.hides(p.x, p.y)) return;
     if (p.type === 'field') { Extras.drawActor(ctx, p.a, G.time); return; }
     if (p.type === 'npc') {
       var frames = Art.npc[p.npc];
