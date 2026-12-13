@@ -339,6 +339,13 @@
     }
   };
   RI.bandsLeft = function () { return frameBands; };
+  /* one Y-sorted pass: the captain, crew, NPCs, pets (drawn with the captain) and
+   * the ship share this list, so every front band cuts them at the same foot row */
+  RI.paintSorted = function (ctx, list, draw) {
+    list.sort(function (a, b) { return a.y - b.y; });
+    for (var i = 0; i < list.length; i++) { RI.bands(ctx, list[i].y); draw(list[i]); }
+    RI.bands(ctx, 1e9);
+  };
 
   /* ---------------------------------------------------------------- micro-animations */
   function px(ctx, x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w | 0, h | 0); }

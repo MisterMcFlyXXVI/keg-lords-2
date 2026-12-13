@@ -2199,23 +2199,23 @@
     /* chest on ground */
     if (window.Extras) Extras.fieldList(list, x0, y0, x1, y1);
     if (G.groundChest) list.push({ type: 'groundchest', x: G.groundChest.x, y: G.groundChest.y, chest: G.groundChest, solidR: 0 });
-    /* player + sloop markers */
-    var pY = G.mode === 'foot' ? G.player.y : 1e9;
-    var sY = G.sloop.y;
-    var playerDrawn = false, shipDrawn = false;
+    /* one Y-sorted list: props, crew/NPCs, the captain (his pet draws with him) and the sloop */
+    list.push({ y: G.mode === 'foot' ? G.player.y : 1e9, player: 1 });
+    list.push({ y: G.sloop.y, sloop: 1 });
     var RI = window.RasterIsland;
     if (RI) RI.beginFrame();
-    list.sort(function (a, b) { return a.y - b.y; });
-    for (var k = 0; k < list.length; k++) {
-      var pr = list[k];
-      if (!playerDrawn && pY <= pr.y) { if (RI) RI.bands(ctx, pY); drawPlayer(); playerDrawn = true; }
-      if (!shipDrawn && sY <= pr.y) { if (RI) RI.bands(ctx, sY); drawSloop(); shipDrawn = true; }
-      if (RI) RI.bands(ctx, pr.y);
-      drawProp(pr);
+    function drawEntity(e) {
+      if (e.player) drawPlayer();
+      else if (e.sloop) drawSloop();
+      else drawProp(e);
     }
-    if (!playerDrawn) { if (RI) RI.bands(ctx, pY); drawPlayer(); }
-    if (!shipDrawn) { if (RI) RI.bands(ctx, sY); drawSloop(); }
-    if (RI) { RI.bands(ctx, 1e9); RI.fx(ctx, x0, y0, x1, y1, G.time); }
+    if (RI) {
+      RI.paintSorted(ctx, list, drawEntity);
+      RI.fx(ctx, x0, y0, x1, y1, G.time);
+    } else {
+      list.sort(function (a, b) { return a.y - b.y; });
+      for (var k = 0; k < list.length; k++) drawEntity(list[k]);
+    }
   }
 
   function drawProp(p) {

@@ -42,7 +42,7 @@ const ERASE = [
 const BANDS = [
   { name: 'archspan', x: 1244, y: 646, w: 216, h: 170, sortY: 816 },
   { name: 'tavernroof', x: 688, y: 548, w: 414, h: 426, sortY: 974 },
-  { name: 'deckrail', x: 776, y: 964, w: 322, h: 26, sortY: 990, punch: false },   /* gallery front balustrade */
+  { name: 'deckrail', x: 776, y: 976, w: 322, h: 24, sortY: 1000, punch: false },  /* gallery front balustrade, lower half */
   { name: 'pierrail', x: 250, y: 1082, w: 368, h: 16, sortY: 1098, punch: false }   /* SW pier front edge board */
 ];
 
