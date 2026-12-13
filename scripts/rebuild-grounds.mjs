@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 /* Keg Lords — rebuild every painted ground at its native resolution.
  *
- *   node scripts/rebuild-grounds.mjs                 (all maps with a source.jpeg)
+ *   node scripts/rebuild-grounds.mjs                 (all folders with a source.*)
  *   node scripts/rebuild-grounds.mjs k11-sea-dog-tavern d10-golden-sands-outpost
  *   node scripts/rebuild-grounds.mjs --reef z11-molten-sands-fortress
+ *   node scripts/rebuild-grounds.mjs --tight d10-golden-sands-outpost
+ *   node scripts/rebuild-grounds.mjs --reef _shared
  *
  * No resize() call belongs in this file. ground.png is always written at the
  * exact source dimensions and checked before the file is accepted.
@@ -25,6 +27,7 @@ import { keyOcean, keyOuterOcean } from './lib/ocean-key.mjs';
 const ROOT = process.cwd();
 const MAPS = path.join(ROOT, 'maps');
 const water = { r: 11, g: 46, b: 64 };
+const SOURCE_NAMES = ['source.jpeg', 'source.jpg', 'source.png', 'seapost-source.jpeg', 'seapost-source.jpg', 'seapost-source.png'];
 
 function assertNativeSize(label, meta, w, h) {
   if (!meta || meta.width !== w || meta.height !== h) {
@@ -45,10 +48,13 @@ function scalePoints(json, sx, sy) {
   if (json.spawn) move(json.spawn);
 }
 
-async function processMap(dirName, reef) {
+async function processMap(dirName, reef, tight) {
   const dir = path.join(MAPS, dirName);
-  const src = path.join(dir, 'source.jpeg');
-  if (!fs.existsSync(src)) { console.log('[SKIP] ' + dirName + ' (no source.jpeg)'); return null; }
+  const sourceName = SOURCE_NAMES.find(function (f) { return fs.existsSync(path.join(dir, f)); });
+  if (!sourceName) { console.log('[SKIP] ' + dirName + ' (no source.*)'); return null; }
+  const src = path.join(dir, sourceName);
+  const shared = sourceName.indexOf('seapost-source') === 0;
+  const outName = shared ? 'seapost-ground.png' : 'ground.png';
 
   const meta = await sharp(src).metadata();
   const w = meta.width, h = meta.height;
@@ -56,16 +62,19 @@ async function processMap(dirName, reef) {
   if (raw.info.width !== w || raw.info.height !== h) throw new Error('raw size mismatch');
 
   const px = new Uint8Array(raw.data);
-  const key = reef
-    ? keyOuterOcean(px, w, h, { water })
-    : keyOcean(px, w, h, { water });
-  const out = path.join(dir, 'ground.png');
+  const opts = { water };
+  if (shared) opts.edgeFade = 0.10;
+  if (tight && !shared) opts.reefBand = 0.008;
+  const key = (reef || tight || shared)
+    ? keyOuterOcean(px, w, h, opts)
+    : keyOcean(px, w, h, opts);
+  const out = path.join(dir, outName);
   const tmp = out + '.tmp-' + process.pid;
   await sharp(px, { raw: { width: w, height: h, channels: 4 } })
     .png({ compressionLevel: 9, effort: 10, adaptiveFiltering: true })
     .toFile(tmp);
   fs.renameSync(tmp, out);
-  assertNativeSize('ground.png', await sharp(out).metadata(), w, h);
+  assertNativeSize(outName, await sharp(out).metadata(), w, h);
 
   /* keep calibrated points on the same part of the painting */
   const jsonPath = path.join(dir, 'island.json');
@@ -86,22 +95,27 @@ async function processMap(dirName, reef) {
     '  ocean ' + (key.keyed / key.total * 100).toFixed(1) + '%' +
     '  feather ' + key.feathered +
     (key.labels ? '  labels ' + key.labels : '') +
-    '  ' + size + ' MB' + (moved ? '  moved ' + moved + ' points' : ''));
+    '  ' + outName + ' ' + size + ' MB' + (moved ? '  moved ' + moved + ' points' : ''));
   return { dirName, w, h, key, bytes: fs.statSync(out).size };
 }
 
 async function main() {
   const argv = process.argv.slice(2);
   const reef = argv.indexOf('--reef') !== -1;
-  const args = argv.filter(function (a) { return a !== '--reef'; });
+  const tight = argv.indexOf('--tight') !== -1;
+  const args = argv.filter(function (a) { return a !== '--reef' && a !== '--tight'; });
   const dirs = args.length ? args
     : fs.readdirSync(MAPS, { withFileTypes: true })
-      .filter(function (e) { return e.isDirectory() && fs.existsSync(path.join(MAPS, e.name, 'source.jpeg')); })
+      .filter(function (e) {
+        return e.isDirectory() && SOURCE_NAMES.some(function (f) {
+          return fs.existsSync(path.join(MAPS, e.name, f));
+        });
+      })
       .map(function (e) { return e.name; })
       .sort();
   let ok = 0;
   for (const d of dirs) {
-    try { if (await processMap(d, reef)) ok++; }
+    try { if (await processMap(d, reef, tight)) ok++; }
     catch (e) { process.exitCode = 1; console.error('[FAIL] ' + d + ': ' + (e && e.message ? e.message : e)); }
   }
   console.log('[DONE] ' + ok + ' / ' + dirs.length + ' grounds rebuilt at native size.');

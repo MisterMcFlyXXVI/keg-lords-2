@@ -18,7 +18,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
-import { keyOcean } from './lib/ocean-key.mjs';
+import { keyOuterOcean } from './lib/ocean-key.mjs';
 
 const ROOT = process.cwd();
 const MAPS = path.join(ROOT, 'maps');
@@ -26,6 +26,8 @@ const INBOX = path.join(MAPS, '_inbox');
 const WORLD = path.join(ROOT, 'worldMap.json');
 const NAME_RE = /^([A-Z]-?\d{1,2})-(.+)\.(jpe?g|png)$/i;
 const WATER = { r: 11, g: 46, b: 64 };
+/* Outposts have tight painted edges, not a wide reef shelf. */
+const OUTPOST_GRIDS = new Set(['F-7', 'D-10', 'J-18', 'Q-17', 'R-8', 'M-8', 'V-17', 'K-11']);
 
 function log(s) { console.log(s); }
 function fail(s) { console.error(s); }
@@ -81,7 +83,9 @@ async function processOne(file) {
   const raw = await sharp(path.join(outDir, 'source.jpeg')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const px = new Uint8Array(raw.data), info = raw.info;
   if (info.width !== w || info.height !== h) throw new Error('raw size mismatch');
-  const key = keyOcean(px, w, h, { water: WATER });
+  const keyOpts = { water: WATER };
+  if (OUTPOST_GRIDS.has(grid) || /-outpost$/.test(slug)) keyOpts.reefBand = 0.008;
+  const key = keyOuterOcean(px, w, h, keyOpts);
   const groundTmp = path.join(outDir, 'ground.png.tmp-' + process.pid);
   await sharp(px, { raw: { width: w, height: h, channels: 4 } })
     .png({ compressionLevel: 9, effort: 10, adaptiveFiltering: true })
@@ -149,7 +153,7 @@ async function processOne(file) {
 
   return {
     skipped: false, grid: grid, slug: dirName, w: w, h: h,
-    keyed: key.keyed, feathered: key.feathered, labels: key.labels,
+    keyed: key.keyed, keptReef: key.keptReef, labels: key.labels,
     kept: kept, added: added
   };
 }
@@ -173,7 +177,7 @@ async function main() {
       if (r.skipped) { log('[SKIP] ' + file + ' (not grid-slug.jpg|jpeg|png)'); continue; }
       ok++;
       log('[OK] ' + file + ' -> maps/' + r.slug + ' (' + r.w + 'x' + r.h + ', ' +
-        r.keyed + ' sea px keyed, ' + r.feathered + ' feathered' +
+        r.keyed + ' sea px keyed, ' + r.keptReef + ' reef px kept' +
         (r.labels ? ', ' + r.labels + ' title px dropped' : '') + ')' +
         (r.kept ? ' [kept existing island.json]' : '') +
         (r.added ? ' [registered ' + r.grid + ' in worldMap.json]' : ''));
