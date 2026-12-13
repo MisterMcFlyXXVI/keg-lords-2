@@ -1,0 +1,117 @@
+{
+  "v": 1,
+  "slug": "g5-boulder-cay",
+  "grid": "G-5",
+  "name": "BOULDER CAY (G-5)",
+  "saveId": "bouldercay",
+  "art": "ground.png",
+  "w": 2688,
+  "h": 1512,
+  "water": "#0b2e40",
+  "spawn": {
+    "x": 1344,
+    "y": 756
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "MOORING & LANDFALL",
+      "sub": "BOULDER CAY SHORE",
+      "x": 538,
+      "y": 1239,
+      "action": "talk",
+      "blurb": "A painted landing on BOULDER CAY. The crew can take a line here.",
+      "lines": [
+        "THE LANDING HOLDS.",
+        "THE ISLE IS YOURS TO READ."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "BURIED CACHE",
+      "sub": "DIG SPOT",
+      "x": 810,
+      "y": 810,
+      "action": "dig",
+      "reward": 80,
+      "blurb": "A soft patch of sand with an old cut in the turf.",
+      "lines": [
+        "THE SAND IS LOOSE HERE.",
+        "SOMETHING METAL TURNS UNDER THE SHOVEL."
+      ]
+    },
+    {
+      "id": "riddle",
+      "icon": "key",
+      "name": "RIDDLE STONE",
+      "sub": "OLD MARKER",
+      "x": 2307,
+      "y": 631,
+      "action": "lock",
+      "reward": 70,
+      "blurb": "A weathered marker with three carved notches.",
+      "lines": [
+        "THREE NOTCHES. THREE PACES.",
+        "THE OLD MARKER STILL KEEPS ITS WORD."
+      ]
+    },
+    {
+      "id": "captain",
+      "icon": "skull",
+      "name": "SKELETON CAPTAIN",
+      "sub": "NIGHT WATCH",
+      "x": 1027,
+      "y": 829,
+      "action": "duel",
+      "reward": 90,
+      "blurb": "A bone captain keeps the high ground after dark.",
+      "lines": [
+        "BONES RATTLE IN THE PALMS.",
+        "THE CAPTAIN DOES NOT OFFER PARLEY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "glint",
+      "cue": "glint",
+      "name": "GLINT ON THE SHORE",
+      "x": 1344,
+      "y": 732,
+      "reward": 40,
+      "text": "A SAILOR'S SILVER BUTTON CATCHES THE LIGHT. THE ENGRAVING READS \"HOLD FAST\"."
+    },
+    {
+      "id": "bottle",
+      "cue": "bottle",
+      "name": "BOTTLE IN THE SURF",
+      "x": 2001,
+      "y": 530,
+      "reward": 50,
+      "text": "A BARNACLED BOTTLE ROLLS IN THE FOAM. A DRY NOTE INSIDE NAMES A REEF AND A PRAYER."
+    },
+    {
+      "id": "rune",
+      "cue": "rune",
+      "name": "RUNE ON THE ROCKS",
+      "x": 1344,
+      "y": 926,
+      "reward": 60,
+      "text": "A VIOLET RUNE FLICKERS ON THE ROCK. THE OLD KEEPERS MARKED EVERY SAFE LANDING."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 791,
+      "y": 638
+    },
+    {
+      "type": "lantern",
+      "x": 538,
+      "y": 1239
+    }
+  ]
+}

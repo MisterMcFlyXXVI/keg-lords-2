@@ -819,7 +819,7 @@
     ['mermaids', "MERMAID'S HIDEAWAY", 'large', 'B', 13, 'shore'],
     ['sailorsbounty', "SAILOR'S BOUNTY", 'large', 'C', 4, 'shore'],
     ['smugglers', "SMUGGLERS' BAY", 'large', 'F', 3, 'shore'],
-    ['wanderers', 'WANDERERS REFUGE', 'large', 'F', 12, 'shore'],
+    ['wanderers', "WANDERER'S REFUGE", 'large', 'F', 12, 'shore'],
     ['plundervalley', 'PLUNDER VALLEY', 'large', 'G', 16, 'ancient'],
     ['krakensfall', "KRAKEN'S FALL", 'large', 'R', 12, 'wilds'],
     ['marauders', "MARAUDER'S ARCH", 'large', 'Q', 3, 'wilds'],

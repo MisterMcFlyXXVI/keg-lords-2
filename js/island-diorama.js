@@ -13,7 +13,45 @@
     sanctuary: 'f7-sanctuary-outpost',
     merrick: 'd10-golden-sands-outpost',
     plunder: 'j18-plunder-outpost',
-    spire: 'q17-ancient-spire-outpost'
+    spire: 'q17-ancient-spire-outpost',
+    dagger: 'm8-dagger-tooth-outpost',
+    galleon: 'r8-galleons-grave-outpost',
+    morrow: 'v17-morrows-peak-outpost',
+
+    smugglers: 'f3-smugglers-bay',
+    wanderers: 'h12-wanderers-refuge',
+    cannoncove: 'g10-cannon-cove',
+    crescent: 'b9-crescent-isle',
+    mermaids: 'b13-mermaids-hideaway',
+    lonecove: 'h6-lone-cove',
+    sailorsbounty: 'c4-sailors-bounty',
+    whispers: 'd12-lagoon-of-whispers',
+    rapier: 'd8-rapier-cay',
+    bouldercay: 'g5-boulder-cay',
+    lonelyisle: 'g8-lonely-isle',
+    sandyshallows: 'd5-sandy-shallows',
+    rumrunner: 'h9-rum-runner-isle',
+    twingroves: 'h11-twin-groves',
+
+    hiddenkeep: 'i8-hidden-spring-keep',
+    sailorsknot: 'e14-sailors-knot-stronghold',
+    keelhaul: 'c6-keel-haul-fort',
+    lostgold: 'h17-lost-gold-fort',
+    crowsnest: 'o17-crows-nest-fortress',
+    damned: 'l14-fort-of-the-damned',
+    skullkeep: 'p9-skull-keep',
+    krakenwatch: 'l6-kraken-watchtower',
+    sharkfin: 'p5-shark-fin-camp',
+    molten: 'z11-molten-sands-fortress',
+
+    spoils: 'b7-spoils-of-plenty-store',
+    northstar: 'h10-north-star-seapost',
+    finest: 'f17-finest-trading-post',
+    stephens: 'l15-stephens-spoils',
+    wildstore: 'o4-wild-treasures-store',
+    paceseast: 's9-three-paces-east-seapost',
+    brians: 'y12-brians-bazaar',
+    roaringtraders: 'u20-roaring-traders'
   };
   var D = {
     active: false, slug: null, data: null, rec: null, islandId: null,
@@ -461,7 +499,7 @@
 
   /* ------------------------------------------------------------ draw */
   function sea(ctx) {
-    var cols = ['#071c2b', '#0a2537', '#0d2e43', '#10374f'];
+    var cols = (D.data && D.data.sea) || ['#071c2b', '#0a2537', '#0d2e43', '#10374f'];
     var bh = 80;
     for (var i = 0; i < 4; i++) {
       R(ctx, 0, i * bh, W, bh, cols[i]);

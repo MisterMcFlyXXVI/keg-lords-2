@@ -1,0 +1,429 @@
+#!/usr/bin/env node
+/* Keg Lords — calibrate the scenic diorama JSONs.
+ *
+ *   node tools/calibrate-scenic.mjs
+ *
+ * Every point is a native ground.png pixel. The analyser finds the painted
+ * land, the longest pier, the fort mass, sand clearings and coastal cues, then
+ * writes 3-4 primary 16x16 hotspots and 2-4 subtle secrets per island.
+ * The eight seaposts share one painting and one calibrated point set.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import sharp from 'sharp';
+import { SCENIC, OUTPOSTS, SEAPOSTS, TEMPLATE } from '../scripts/lib/scenic-catalog.mjs';
+
+const ROOT = process.cwd();
+const MAPS = path.join(ROOT, 'maps');
+const DEBUG = process.env.CALIB_DEBUG === '1';
+
+function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+
+function analyse(rgba, w, h) {
+  const land = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) land[i] = rgba[i * 4 + 3] > 128 ? 1 : 0;
+  const seen = new Uint8Array(w * h), stack = new Int32Array(w * h);
+  let best = null;
+  for (let s = 0; s < w * h; s++) {
+    if (seen[s] || !land[s]) continue;
+    let sp = 0, size = 0, x0 = w, x1 = 0, y0 = h, y1 = 0;
+    const pix = [];
+    stack[sp++] = s; seen[s] = 1;
+    while (sp) {
+      const i = stack[--sp], x = i % w, y = (i / w) | 0;
+      size++; pix.push(i);
+      if (x < x0) x0 = x; if (x > x1) x1 = x;
+      if (y < y0) y0 = y; if (y > y1) y1 = y;
+      const add = function (j) {
+        if (j < 0 || j >= w * h || seen[j] || !land[j]) return;
+        seen[j] = 1; stack[sp++] = j;
+      };
+      if (x > 0) add(i - 1);
+      if (x < w - 1) add(i + 1);
+      if (y > 0) add(i - w);
+      if (y < h - 1) add(i + w);
+    }
+    if (!best || size > best.size) best = { size, pix, x0, x1, y0, y1 };
+  }
+  if (!best) throw new Error('no land found');
+
+  /* distance from water, over land only */
+  const dist = new Int32Array(w * h).fill(0x7fffffff);
+  const dq = new Int32Array(w * h);
+  let dh = 0, dt = 0;
+  for (let i = 0; i < w * h; i++) if (!land[i]) { dist[i] = 0; dq[dt++] = i; }
+  while (dh < dt) {
+    const i = dq[dh++], d = dist[i] + 1, x = i % w, y = (i / w) | 0;
+    const add = function (j) {
+      if (j < 0 || j >= w * h || dist[j] <= d || !land[j]) return;
+      dist[j] = d; dq[dt++] = j;
+    };
+    if (x > 0) add(i - 1);
+    if (x < w - 1) add(i + 1);
+    if (y > 0) add(i - w);
+    if (y < h - 1) add(i + w);
+  }
+
+  const mainland = new Uint8Array(w * h);
+  for (const i of best.pix) mainland[i] = 1;
+  const wood = new Uint8Array(w * h), sand = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    if (!land[i]) continue;
+    const p = i * 4, r = rgba[p], g = rgba[p + 1], b = rgba[p + 2];
+    if (r > 60 && r < 215 && r > g + 12 && g > b + 6 && r - b > 30) wood[i] = 1;
+    if (r > 198 && g > 178 && b > 118 && r >= g - 6 && g >= b && r - b > 24 && r - b < 110) sand[i] = 1;
+  }
+
+  /* wood components: piers and buildings */
+  const wseen = new Uint8Array(w * h);
+  const comps = [];
+  for (let s = 0; s < w * h; s++) {
+    if (wseen[s] || !wood[s]) continue;
+    let sp = 0, size = 0, x0 = w, x1 = 0, y0 = h, y1 = 0, minD = 1e9, touchMain = false;
+    const pix = [];
+    stack[sp++] = s; wseen[s] = 1;
+    while (sp) {
+      const i = stack[--sp], x = i % w, y = (i / w) | 0;
+      size++; pix.push(i);
+      if (x < x0) x0 = x; if (x > x1) x1 = x;
+      if (y < y0) y0 = y; if (y > y1) y1 = y;
+      if (dist[i] < minD) minD = dist[i];
+      if (!touchMain) {
+        if ((x > 0 && mainland[i - 1]) || (x < w - 1 && mainland[i + 1]) || (y > 0 && mainland[i - w]) || (y < h - 1 && mainland[i + w])) touchMain = true;
+      }
+      const add = function (j) {
+        if (j < 0 || j >= w * h || wseen[j] || !wood[j]) return;
+        wseen[j] = 1; stack[sp++] = j;
+      };
+      if (x > 0) add(i - 1);
+      if (x < w - 1) add(i + 1);
+      if (y > 0) add(i - w);
+      if (y < h - 1) add(i + w);
+    }
+    if (size < 18) continue;
+    const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+    comps.push({ size, pix, x0, x1, y0, y1, minD, touchMain, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, elong: Math.max(bw, bh) / Math.max(1, Math.min(bw, bh)) });
+  }
+  comps.sort(function (a, b) { return b.size - a.size; });
+
+  const cx = (best.x0 + best.x1) / 2, cy = (best.y0 + best.y1) / 2;
+  const bw = best.x1 - best.x0 + 1, bh = best.y1 - best.y0 + 1;
+
+  function nearEndOf(comp) {
+    let bestP = comp.pix[0], bd = 1e9;
+    for (const i of comp.pix) {
+      const x = i % w, y = (i / w) | 0;
+      const d = Math.hypot(x - cx, y - cy);
+      if (d < bd) { bd = d; bestP = i; }
+    }
+    return { x: bestP % w, y: (bestP / w) | 0 };
+  }
+  function coreOf(comp) {
+    let bestP = comp.pix[0], bd = -1;
+    for (const i of comp.pix) {
+      if (dist[i] > bd) { bd = dist[i]; bestP = i; }
+    }
+    return { x: bestP % w, y: (bestP / w) | 0 };
+  }
+
+  /* the landing pin sits on the south beach: a pier, a jetty or a bare
+     landfall, always inside the painted island and never on a moored boat */
+  const dockComp = null;
+  let low = best.pix[0];
+  for (const i of best.pix) if (((i / w) | 0) > ((low / w) | 0)) low = i;
+  const dock = { x: low % w, y: Math.max(best.y0 + 4, ((low / w) | 0) - 8) };
+
+  const buildings = comps.filter(function (c) { return c !== dockComp && c.minD > 3 && c.size > 60; });
+  const topBuildings = buildings.filter(function (c) { return c.cy < best.y0 + bh * 0.52; });
+  const fortComp = topBuildings[0] || buildings[0] || comps.filter(function (c) { return c !== dockComp; })[0] || null;
+  let fort;
+  if (fortComp) fort = coreOf(fortComp);
+  else {
+    let top = best.pix[0];
+    for (const i of best.pix) if (((i / w) | 0) < ((top / w) | 0)) top = i;
+    fort = { x: top % w, y: ((top / w) | 0) + 6 };
+  }
+
+  function bestSand(yLo, yHi) {
+    let bestP = -1, bd = -1;
+    for (const i of best.pix) {
+      if (!sand[i]) continue;
+      const y = (i / w) | 0;
+      if (y < yLo || y > yHi) continue;
+      if (dist[i] > bd) { bd = dist[i]; bestP = i; }
+    }
+    return bestP >= 0 ? { x: bestP % w, y: (bestP / w) | 0 } : null;
+  }
+  let dig = bestSand(best.y0 + bh * 0.35, best.y1) || bestSand(best.y0, best.y1);
+  if (!dig) {
+    let bestP = best.pix[0], bd = -1;
+    for (const i of best.pix) {
+      const y = (i / w) | 0;
+      if (y < best.y0 + bh * 0.35) continue;
+      if (dist[i] > bd) { bd = dist[i]; bestP = i; }
+    }
+    dig = { x: bestP % w, y: (bestP / w) | 0 };
+  }
+
+  function coastFar(from, yLo, yHi) {
+    let bestP = -1, bd = -1;
+    for (const i of best.pix) {
+      const x = i % w, y = (i / w) | 0;
+      if (y < yLo || y > yHi) continue;
+      if (dist[i] < 8 || dist[i] > 34) continue;
+      const d = Math.hypot(x - from.x, y - from.y);
+      if (d > bd) { bd = d; bestP = i; }
+    }
+    return bestP >= 0 ? { x: bestP % w, y: (bestP / w) | 0 } : dig;
+  }
+  const riddle = coastFar(dock, best.y0 + bh * 0.35, best.y1);
+
+  function upperCore(avoid) {
+    let bestP = -1, bd = -1;
+    for (const i of best.pix) {
+      const x = i % w, y = (i / w) | 0;
+      if (y < best.y0 + bh * 0.10 || y > best.y0 + bh * 0.55) continue;
+      if (avoid && Math.hypot(x - avoid.x, y - avoid.y) < Math.min(bw, bh) * 0.16) continue;
+      if (dist[i] > bd) { bd = dist[i]; bestP = i; }
+    }
+    return bestP >= 0 ? { x: bestP % w, y: (bestP / w) | 0 } : fort;
+  }
+  const captain = upperCore(dig);
+
+  /* three subtle secrets: one per quadrant, on solid land, away from pins */
+  const pins = [dock, dig, riddle, captain, fort];
+  const secrets = [];
+  const quads = [[0, 0], [1, 0], [0, 1], [1, 1]];
+  for (const q of quads) {
+    if (secrets.length >= 3) break;
+    let bestP = -1, bd = -1;
+    for (const i of best.pix) {
+      const x = i % w, y = (i / w) | 0;
+      if ((x < cx) !== (q[0] === 0)) continue;
+      if ((y < cy) !== (q[1] === 0)) continue;
+      if (dist[i] < 6 || dist[i] > 40) continue;
+      let near = false;
+      for (const p of pins.concat(secrets)) if (Math.hypot(x - p.x, y - p.y) < Math.min(bw, bh) * 0.14) { near = true; break; }
+      if (near) continue;
+      const d = dist[i];
+      if (d > bd) { bd = d; bestP = i; }
+    }
+    if (bestP >= 0) secrets.push({ x: bestP % w, y: (bestP / w) | 0 });
+  }
+  while (secrets.length < 2) {
+    const i = best.pix[Math.floor(best.pix.length * (0.3 + secrets.length * 0.2))];
+    secrets.push({ x: i % w, y: (i / w) | 0 });
+  }
+
+  const tavern = buildings[0] ? coreOf(buildings[0]) : fort;
+  const guild = buildings[1] ? coreOf(buildings[1]) : dig;
+  const outfitter = buildings[2] ? coreOf(buildings[2]) : riddle;
+  const emissary = buildings[0] ? { x: clamp(tavern.x + Math.round(bw * 0.06), 2, w - 3), y: clamp(tavern.y + Math.round(bh * 0.05), 2, h - 3) } : captain;
+  return { w, h, bbox: best, cx, cy, dock, fort, dig, riddle, captain, secrets, tavern, guild, outfitter, emissary };
+}
+
+function snapLand(px, w, h, p) {
+  for (let r = 0; r <= 10; r++) {
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        const x = p.x + dx, y = p.y + dy;
+        if (x < 0 || y < 0 || x >= w || y >= h) continue;
+        if (px[(y * w + x) * 4 + 3] > 200) return { x, y };
+      }
+    }
+  }
+  return p;
+}
+
+function scalePoint(p, sx, sy, w, h) {
+  return { x: clamp(Math.round(p.x * sx), 2, w - 3), y: clamp(Math.round(p.y * sy), 2, h - 3) };
+}
+
+function adventurePins(isl, p) {
+  const name = isl.name;
+  return [
+    { id: 'mooring', icon: 'anchor', name: 'MOORING & LANDFALL', sub: name + ' SHORE', x: p.dock.x, y: p.dock.y, action: 'talk', blurb: 'A painted landing on ' + name + '. The crew can take a line here.', lines: ['THE LANDING HOLDS.', 'THE ISLE IS YOURS TO READ.'] },
+    { id: 'cache', icon: 'quest', name: 'BURIED CACHE', sub: 'DIG SPOT', x: p.dig.x, y: p.dig.y, action: 'dig', reward: 80, blurb: 'A soft patch of sand with an old cut in the turf.', lines: ['THE SAND IS LOOSE HERE.', 'SOMETHING METAL TURNS UNDER THE SHOVEL.'] },
+    { id: 'riddle', icon: 'key', name: 'RIDDLE STONE', sub: 'OLD MARKER', x: p.riddle.x, y: p.riddle.y, action: 'lock', reward: 70, blurb: 'A weathered marker with three carved notches.', lines: ['THREE NOTCHES. THREE PACES.', 'THE OLD MARKER STILL KEEPS ITS WORD.'] },
+    { id: 'captain', icon: 'skull', name: 'SKELETON CAPTAIN', sub: 'NIGHT WATCH', x: p.captain.x, y: p.captain.y, action: 'duel', reward: 90, blurb: 'A bone captain keeps the high ground after dark.', lines: ['BONES RATTLE IN THE PALMS.', 'THE CAPTAIN DOES NOT OFFER PARLEY.'] }
+  ];
+}
+
+function fortPins(isl, p) {
+  return [
+    { id: 'mooring', icon: 'anchor', name: 'FORT MOORING', sub: isl.name + ' DOCK', x: p.dock.x, y: p.dock.y, action: 'talk', blurb: 'The fort dock. The water below is deep and quiet.', lines: ['THE FORT DOCK IS EMPTY.', 'THAT WILL NOT LAST.'] },
+    { id: 'raid', icon: 'skull', name: 'SKELETON FORT RAID', sub: 'GARRISON', x: p.fort.x, y: p.fort.y, action: 'duel', reward: 120, blurb: 'The skeleton garrison holds the fort. Break the captain and the gate opens.', lines: ['THE GARRISON HAS SEEN YOU.', 'BREAK THE CAPTAIN AND THE FORT IS YOURS.'] },
+    { id: 'vault', icon: 'key', name: 'FORT VAULT', sub: 'STRONGROOM', x: p.riddle.x, y: p.riddle.y, action: 'lock', reward: 100, blurb: 'A banded strongroom door behind the fort wall.', lines: ['THE LOCK IS OLD. THE GOLD IS OLDER.', 'A STEADY HAND OPENS BOTH.'] },
+    { id: 'cache', icon: 'quest', name: 'GARRISON CACHE', sub: 'DIG SPOT', x: p.dig.x, y: p.dig.y, action: 'dig', reward: 80, blurb: 'A supply cache buried inside the fort wall.', lines: ['THE GARRISON BURIED ITS SPARE POWDER HERE.', 'DIG CAREFULLY.'] }
+  ];
+}
+
+function outpostPins(isl, p) {
+  return [
+    { id: 'shipwright', icon: 'anchor', name: 'SHIPWRIGHT', sub: isl.name + ' HARBOR', x: p.dock.x, y: p.dock.y, action: 'shop', cat: 0, blurb: 'The harbor yard at ' + isl.name + '. Hulls, sails and a dry berth.', lines: ['THE YARD IS OPEN.', 'A STRONGER HULL BEFORE THE NEXT SQUALL.'] },
+    { id: 'tavern', icon: 'tankards', name: 'TAVERN', sub: 'OUTPOST HEARTH', x: p.tavern.x, y: p.tavern.y, action: 'tavern', blurb: 'A warm hearth and a full tankard at ' + isl.name + '.', lines: ['SIT. THE GROG IS WARM.', 'THE CREW WILL FIND YOU HERE.'] },
+    { id: 'guild', icon: 'chest', name: 'TREASURE GUILD', sub: 'MARKET TERRACE', x: p.guild.x, y: p.guild.y, action: 'guild', blurb: 'The Gold Hoarders count chests in the shade.', lines: ['BRING A CHEST AND WE WILL TALK.'] },
+    { id: 'outfitter', icon: 'crate', name: 'EQUIPMENT OUTFITTER', sub: 'MARKET TERRACE', x: p.outfitter.x, y: p.outfitter.y, action: 'shop', cat: 2, blurb: 'Rope, lanterns and every small thing a voyage eats.', lines: ['EVERYTHING A VOYAGE EATS, I SELL.'] },
+    { id: 'emissary', icon: 'banner', name: 'EMISSARY TABLE', sub: 'OUTPOST TERRACE', x: p.emissary.x, y: p.emissary.y, action: 'emissary', blurb: 'A banner table for the guilds of the isles.', lines: ['RAISE A FLAG AND THE ISLES WILL ANSWER.'] }
+  ];
+}
+
+function secretSet(p, count) {
+  const cues = ['glint', 'bottle', 'rune', 'crab'];
+  const names = ['GLINT ON THE SHORE', 'BOTTLE IN THE SURF', 'RUNE ON THE ROCKS', 'CRAB IN THE SAND'];
+  const texts = [
+    'A SAILOR\'S SILVER BUTTON CATCHES THE LIGHT. THE ENGRAVING READS "HOLD FAST".',
+    'A BARNACLED BOTTLE ROLLS IN THE FOAM. A DRY NOTE INSIDE NAMES A REEF AND A PRAYER.',
+    'A VIOLET RUNE FLICKERS ON THE ROCK. THE OLD KEEPERS MARKED EVERY SAFE LANDING.',
+    'A TINY CRAB WEARS A BOTTLE CAP LIKE A CROWN. IT RULES A SMALL AND HAPPY KINGDOM.'
+  ];
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const s = p.secrets[i % p.secrets.length];
+    out.push({ id: cues[i], cue: cues[i], name: names[i], x: s.x, y: s.y, reward: 40 + i * 10, text: texts[i] });
+  }
+  return out;
+}
+
+const SEA = {
+  shore: ['#071c2b', '#0a2537', '#0d2e43', '#10374f'],
+  ancient: ['#061c24', '#0a2a31', '#0d3740', '#10454d'],
+  wilds: ['#082a2c', '#0d3b3a', '#124b46', '#176058'],
+  roar: ['#2a0d0a', '#3d130d', '#521a12', '#6b2412']
+};
+
+async function loadSmall(file) {
+  const meta = await sharp(file).metadata();
+  const w = meta.width, h = meta.height;
+  const sw = Math.min(720, w);
+  const raw = await sharp(file).resize({ width: sw, kernel: 'nearest' }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  return { w, h, sw: raw.info.width, sh: raw.info.height, px: new Uint8Array(raw.data) };
+}
+
+function debugOverlay(slug, small, p, sx, sy) {
+  const pts = [
+    ['DOCK', p.dock, '#ffd166'], ['FORT', p.fort, '#ff6b6b'], ['DIG', p.dig, '#8bd450'],
+    ['RIDDLE', p.riddle, '#4cc9f0'], ['CAPTAIN', p.captain, '#c77dff']
+  ];
+  p.secrets.forEach(function (s, i) { pts.push(['S' + (i + 1), s, '#ffffff']); });
+  let svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + small.sw + '" height="' + small.sh + '">';
+  for (const [label, q, col] of pts) {
+    const x = q.x * sx, y = q.y * sy;
+    svg += '<circle cx="' + x + '" cy="' + y + '" r="5" fill="none" stroke="' + col + '" stroke-width="2"/>';
+    svg += '<text x="' + (x + 7) + '" y="' + (y + 4) + '" font-family="monospace" font-size="11" fill="' + col + '" stroke="#000" stroke-width="2" paint-order="stroke">' + label + '</text>';
+  }
+  svg += '</svg>';
+  return sharp(path.join(MAPS, slug, 'ground.png'))
+    .resize({ width: small.sw, kernel: 'nearest' })
+    .composite([{ input: Buffer.from(svg) }])
+    .png().toFile('/tmp/calib/' + slug + '.png');
+}
+
+async function main() {
+  if (DEBUG) fs.mkdirSync('/tmp/calib', { recursive: true });
+  const report = [];
+
+  for (const isl of SCENIC) {
+    const file = path.join(MAPS, isl.slug, 'ground.png');
+    const small = await loadSmall(file);
+    const a = analyse(small.px, small.sw, small.sh);
+    const sx = small.w / small.sw, sy = small.h / small.sh;
+    const sp = function (q) { return scalePoint(snapLand(small.px, small.sw, small.sh, q), sx, sy, small.w, small.h); };
+    const p = {
+      dock: sp(a.dock), fort: sp(a.fort), dig: sp(a.dig), riddle: sp(a.riddle), captain: sp(a.captain),
+      secrets: a.secrets.map(sp)
+    };
+    const isFort = isl.kind === 'fort';
+    if (isFort) {
+      const bw = a.bbox.x1 - a.bbox.x0, bh = a.bbox.y1 - a.bbox.y0;
+      p.riddle = sp({ x: a.fort.x + Math.round(bw * 0.045), y: a.fort.y + Math.round(bh * 0.035) });
+      p.dig = sp({ x: a.fort.x - Math.round(bw * 0.055), y: a.fort.y + Math.round(bh * 0.075) });
+    }
+    const json = {
+      v: 1, slug: isl.slug, grid: isl.grid, name: isl.name + ' (' + isl.grid + ')', saveId: isl.id,
+      art: 'ground.png', w: small.w, h: small.h, water: isl.region === 'roar' ? '#2a0d0a' : '#0b2e40',
+      spawn: { x: Math.round(small.w / 2), y: Math.round(small.h / 2) },
+      hotspots: isFort ? fortPins(isl, p) : adventurePins(isl, p),
+      secrets: secretSet(p, 3),
+      ambience: [
+        { type: 'smoke', x: p.fort.x, y: p.fort.y },
+        { type: 'lantern', x: p.dock.x, y: p.dock.y }
+      ]
+    };
+    fs.writeFileSync(path.join(MAPS, isl.slug, 'island.json'), JSON.stringify(json, null, 2) + '\n');
+    if (DEBUG) await debugOverlay(isl.slug, small, p, 1 / sx, 1 / sy);
+    report.push({ slug: isl.slug, pins: json.hotspots.length, secrets: json.secrets.length, dock: p.dock, fort: p.fort, dig: p.dig });
+  }
+
+  for (const isl of OUTPOSTS) {
+    const file = path.join(MAPS, isl.slug, 'ground.png');
+    const small = await loadSmall(file);
+    const a = analyse(small.px, small.sw, small.sh);
+    const sx = small.w / small.sw, sy = small.h / small.sh;
+    const sp = function (q) { return scalePoint(snapLand(small.px, small.sw, small.sh, q), sx, sy, small.w, small.h); };
+    const p = {
+      dock: sp(a.dock), fort: sp(a.fort), dig: sp(a.dig), riddle: sp(a.riddle), captain: sp(a.captain),
+      tavern: sp(a.tavern), guild: sp(a.guild), outfitter: sp(a.outfitter), emissary: sp(a.emissary),
+      secrets: a.secrets.map(sp)
+    };
+    const json = {
+      v: 1, slug: isl.slug, grid: isl.grid, name: isl.name + ' (' + isl.grid + ')', saveId: isl.id,
+      art: 'ground.png', w: small.w, h: small.h, water: isl.region === 'roar' ? '#2a0d0a' : '#0b2e40',
+      spawn: { x: Math.round(small.w / 2), y: Math.round(small.h / 2) },
+      hotspots: outpostPins(isl, p),
+      secrets: secretSet(p, 3),
+      ambience: [
+        { type: 'smoke', x: p.fort.x, y: p.fort.y },
+        { type: 'lantern', x: p.dock.x, y: p.dock.y }
+      ]
+    };
+    fs.writeFileSync(path.join(MAPS, isl.slug, 'island.json'), JSON.stringify(json, null, 2) + '\n');
+    if (DEBUG) await debugOverlay(isl.slug, small, p, 1 / sx, 1 / sy);
+    report.push({ slug: isl.slug, pins: json.hotspots.length, secrets: json.secrets.length, dock: p.dock, fort: p.fort, dig: p.dig });
+  }
+
+  /* shared seapost painting: trader stall, long pier, rowboat and rock pool */
+  const seaMeta = await sharp(path.join(MAPS, '_shared', 'seapost-ground.png')).metadata();
+  const sw = seaMeta.width, sh = seaMeta.height;
+  const seaP = {
+    trader: { x: Math.round(sw * 0.585), y: Math.round(sh * 0.425) },
+    dock: { x: Math.round(sw * 0.355), y: Math.round(sh * 0.625) },
+    secrets: [
+      { x: Math.round(sw * 0.315), y: Math.round(sh * 0.835) },
+      { x: Math.round(sw * 0.765), y: Math.round(sh * 0.625) }
+    ]
+  };
+  function seapostJson(isl) {
+    return {
+      v: 1, slug: isl.slug, grid: isl.grid, name: isl.name + (isl.grid ? ' (' + isl.grid + ')' : ''),
+      saveId: isl.id || 'seapost-template', art: '../_shared/seapost-ground.png',
+      w: sw, h: sh, water: SEA[isl.region][1], sea: SEA[isl.region],
+      spawn: { x: Math.round(sw / 2), y: Math.round(sh / 2) },
+      hotspots: [
+        { id: 'trader', icon: 'crate', name: 'SEAPOST TRADER', sub: isl.name, x: seaP.trader.x, y: seaP.trader.y, action: 'shop', cat: 2, blurb: 'A floating trading post with a lantern, a ledger and a long memory.', lines: ['GOODS IN, COIN OUT.', 'THE TIDE BRINGS EVERYTHING. EVENTUALLY.'] },
+        { id: 'dock', icon: 'anchor', name: 'SEAPOST MOORING', sub: 'LONG PIER', x: seaP.dock.x, y: seaP.dock.y, action: 'talk', blurb: 'A long timber pier with a rowboat tied off.', lines: ['THE PIER TAKES A LINE.', 'MIND THE ROWBOAT. IT HAS OPINIONS.'] }
+      ],
+      secrets: [
+        { id: 'bottle', cue: 'bottle', name: 'BOTTLE IN THE ROWBOAT', x: seaP.secrets[0].x, y: seaP.secrets[0].y, reward: 40, text: 'A BOTTLE IS WEDGED UNDER THE ROWBOAT SEAT. THE NOTE READS "TWO PACES EAST OF THE LANTERN".' },
+        { id: 'glint', cue: 'glint', name: 'GLINT IN THE ROCK POOL', x: seaP.secrets[1].x, y: seaP.secrets[1].y, reward: 50, text: 'A COIN LIES IN THE SHALLOW ROCK POOL. THE TRADER SWEARS IT IS NOT HIS.' }
+      ],
+      ambience: [
+        { type: 'lantern', x: seaP.trader.x, y: seaP.trader.y - Math.round(sh * 0.06) },
+        { type: 'smoke', x: seaP.trader.x, y: seaP.trader.y - Math.round(sh * 0.10) }
+      ]
+    };
+  }
+  for (const isl of SEAPOSTS) {
+    fs.mkdirSync(path.join(MAPS, isl.slug), { recursive: true });
+    fs.writeFileSync(path.join(MAPS, isl.slug, 'island.json'), JSON.stringify(seapostJson(isl), null, 2) + '\n');
+    report.push({ slug: isl.slug, pins: 2, secrets: 2, dock: seaP.dock, fort: seaP.trader, dig: seaP.secrets[0] });
+  }
+  fs.mkdirSync(path.join(MAPS, TEMPLATE.slug), { recursive: true });
+  fs.writeFileSync(path.join(MAPS, TEMPLATE.slug, 'island.json'), JSON.stringify(seapostJson(TEMPLATE), null, 2) + '\n');
+  report.push({ slug: TEMPLATE.slug, pins: 2, secrets: 2, dock: seaP.dock, fort: seaP.trader, dig: seaP.secrets[0] });
+
+  console.log(JSON.stringify(report, null, 1));
+}
+
+main().catch(function (e) { console.error(e); process.exit(1); });

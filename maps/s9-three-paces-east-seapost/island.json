@@ -1,0 +1,84 @@
+{
+  "v": 1,
+  "slug": "s9-three-paces-east-seapost",
+  "grid": "S-10",
+  "name": "THREE PACES EAST SEAPOST (S-10)",
+  "saveId": "paceseast",
+  "art": "../_shared/seapost-ground.png",
+  "w": 2496,
+  "h": 1664,
+  "water": "#0d3b3a",
+  "sea": [
+    "#082a2c",
+    "#0d3b3a",
+    "#124b46",
+    "#176058"
+  ],
+  "spawn": {
+    "x": 1248,
+    "y": 832
+  },
+  "hotspots": [
+    {
+      "id": "trader",
+      "icon": "crate",
+      "name": "SEAPOST TRADER",
+      "sub": "THREE PACES EAST SEAPOST",
+      "x": 1460,
+      "y": 707,
+      "action": "shop",
+      "cat": 2,
+      "blurb": "A floating trading post with a lantern, a ledger and a long memory.",
+      "lines": [
+        "GOODS IN, COIN OUT.",
+        "THE TIDE BRINGS EVERYTHING. EVENTUALLY."
+      ]
+    },
+    {
+      "id": "dock",
+      "icon": "anchor",
+      "name": "SEAPOST MOORING",
+      "sub": "LONG PIER",
+      "x": 886,
+      "y": 1040,
+      "action": "talk",
+      "blurb": "A long timber pier with a rowboat tied off.",
+      "lines": [
+        "THE PIER TAKES A LINE.",
+        "MIND THE ROWBOAT. IT HAS OPINIONS."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "bottle",
+      "cue": "bottle",
+      "name": "BOTTLE IN THE ROWBOAT",
+      "x": 786,
+      "y": 1389,
+      "reward": 40,
+      "text": "A BOTTLE IS WEDGED UNDER THE ROWBOAT SEAT. THE NOTE READS \"TWO PACES EAST OF THE LANTERN\"."
+    },
+    {
+      "id": "glint",
+      "cue": "glint",
+      "name": "GLINT IN THE ROCK POOL",
+      "x": 1909,
+      "y": 1040,
+      "reward": 50,
+      "text": "A COIN LIES IN THE SHALLOW ROCK POOL. THE TRADER SWEARS IT IS NOT HIS."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "lantern",
+      "x": 1460,
+      "y": 607
+    },
+    {
+      "type": "smoke",
+      "x": 1460,
+      "y": 541
+    }
+  ]
+}

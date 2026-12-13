@@ -1,0 +1,117 @@
+{
+  "v": 1,
+  "slug": "h12-wanderers-refuge",
+  "grid": "F-12",
+  "name": "WANDERER'S REFUGE (F-12)",
+  "saveId": "wanderers",
+  "art": "ground.png",
+  "w": 2496,
+  "h": 1664,
+  "water": "#0b2e40",
+  "spawn": {
+    "x": 1248,
+    "y": 832
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "MOORING & LANDFALL",
+      "sub": "WANDERER'S REFUGE SHORE",
+      "x": 1151,
+      "y": 1567,
+      "action": "talk",
+      "blurb": "A painted landing on WANDERER'S REFUGE. The crew can take a line here.",
+      "lines": [
+        "THE LANDING HOLDS.",
+        "THE ISLE IS YOURS TO READ."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "BURIED CACHE",
+      "sub": "DIG SPOT",
+      "x": 1116,
+      "y": 863,
+      "action": "dig",
+      "reward": 80,
+      "blurb": "A soft patch of sand with an old cut in the turf.",
+      "lines": [
+        "THE SAND IS LOOSE HERE.",
+        "SOMETHING METAL TURNS UNDER THE SHOVEL."
+      ]
+    },
+    {
+      "id": "riddle",
+      "icon": "key",
+      "name": "RIDDLE STONE",
+      "sub": "OLD MARKER",
+      "x": 1577,
+      "y": 589,
+      "action": "lock",
+      "reward": 70,
+      "blurb": "A weathered marker with three carved notches.",
+      "lines": [
+        "THREE NOTCHES. THREE PACES.",
+        "THE OLD MARKER STILL KEEPS ITS WORD."
+      ]
+    },
+    {
+      "id": "captain",
+      "icon": "skull",
+      "name": "SKELETON CAPTAIN",
+      "sub": "NIGHT WATCH",
+      "x": 1286,
+      "y": 718,
+      "action": "duel",
+      "reward": 90,
+      "blurb": "A bone captain keeps the high ground after dark.",
+      "lines": [
+        "BONES RATTLE IN THE PALMS.",
+        "THE CAPTAIN DOES NOT OFFER PARLEY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "glint",
+      "cue": "glint",
+      "name": "GLINT ON THE SHORE",
+      "x": 1238,
+      "y": 555,
+      "reward": 40,
+      "text": "A SAILOR'S SILVER BUTTON CATCHES THE LIGHT. THE ENGRAVING READS \"HOLD FAST\"."
+    },
+    {
+      "id": "bottle",
+      "cue": "bottle",
+      "name": "BOTTLE IN THE SURF",
+      "x": 1560,
+      "y": 177,
+      "reward": 50,
+      "text": "A BARNACLED BOTTLE ROLLS IN THE FOAM. A DRY NOTE INSIDE NAMES A REEF AND A PRAYER."
+    },
+    {
+      "id": "rune",
+      "cue": "rune",
+      "name": "RUNE ON THE ROCKS",
+      "x": 1238,
+      "y": 1002,
+      "reward": 60,
+      "text": "A VIOLET RUNE FLICKERS ON THE ROCK. THE OLD KEEPERS MARKED EVERY SAFE LANDING."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 1300,
+      "y": 700
+    },
+    {
+      "type": "lantern",
+      "x": 1151,
+      "y": 1567
+    }
+  ]
+}

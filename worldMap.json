@@ -4110,18 +4110,248 @@
     "terrain": "non-traversable scenic diorama; hotspots and secrets only"
   },
   "M-8": {
-    "id": "dagger-tooth-outpost",
-    "name": "Dagger Tooth Outpost",
-    "region": "shore"
+    "id": "dagger",
+    "name": "Dagger Tooth Outpost (M-8)",
+    "region": "wilds",
+    "kind": "outpost",
+    "slug": "m8-dagger-tooth-outpost"
   },
   "R-8": {
-    "id": "galleons-grave-outpost",
-    "name": "Galleons Grave Outpost",
-    "region": "shore"
+    "id": "galleon",
+    "name": "Galleon's Grave Outpost (R-8)",
+    "region": "wilds",
+    "kind": "outpost",
+    "slug": "r8-galleons-grave-outpost"
   },
   "V-17": {
-    "id": "morrows-peak-outpost",
-    "name": "Morrows Peak Outpost",
-    "region": "shore"
+    "id": "morrow",
+    "name": "Morrow's Peak Outpost (V-17)",
+    "region": "roar",
+    "kind": "outpost",
+    "slug": "v17-morrows-peak-outpost"
+  },
+  "F-3": {
+    "id": "smugglers",
+    "name": "Smugglers' Bay (F-3)",
+    "region": "shore",
+    "kind": "large",
+    "slug": "f3-smugglers-bay"
+  },
+  "F-12": {
+    "id": "wanderers",
+    "name": "Wanderer's Refuge (F-12)",
+    "region": "shore",
+    "kind": "large",
+    "slug": "h12-wanderers-refuge"
+  },
+  "G-10": {
+    "id": "cannoncove",
+    "name": "Cannon Cove (G-10)",
+    "region": "shore",
+    "kind": "large",
+    "slug": "g10-cannon-cove"
+  },
+  "B-9": {
+    "id": "crescent",
+    "name": "Crescent Isle (B-9)",
+    "region": "shore",
+    "kind": "large",
+    "slug": "b9-crescent-isle"
+  },
+  "B-13": {
+    "id": "mermaids",
+    "name": "Mermaid's Hideaway (B-13)",
+    "region": "shore",
+    "kind": "large",
+    "slug": "b13-mermaids-hideaway"
+  },
+  "H-6": {
+    "id": "lonecove",
+    "name": "Lone Cove (H-6)",
+    "region": "shore",
+    "kind": "large",
+    "slug": "h6-lone-cove"
+  },
+  "C-4": {
+    "id": "sailorsbounty",
+    "name": "Sailor's Bounty (C-4)",
+    "region": "shore",
+    "kind": "large",
+    "slug": "c4-sailors-bounty"
+  },
+  "D-12": {
+    "id": "whispers",
+    "name": "Lagoon of Whispers (D-12)",
+    "region": "shore",
+    "kind": "small",
+    "slug": "d12-lagoon-of-whispers"
+  },
+  "D-8": {
+    "id": "rapier",
+    "name": "Rapier Cay (D-8)",
+    "region": "shore",
+    "kind": "small",
+    "slug": "d8-rapier-cay"
+  },
+  "G-5": {
+    "id": "bouldercay",
+    "name": "Boulder Cay (G-5)",
+    "region": "shore",
+    "kind": "small",
+    "slug": "g5-boulder-cay"
+  },
+  "G-8": {
+    "id": "lonelyisle",
+    "name": "Lonely Isle (G-8)",
+    "region": "shore",
+    "kind": "small",
+    "slug": "g8-lonely-isle"
+  },
+  "D-5": {
+    "id": "sandyshallows",
+    "name": "Sandy Shallows (D-5)",
+    "region": "shore",
+    "kind": "small",
+    "slug": "d5-sandy-shallows"
+  },
+  "H-9": {
+    "id": "rumrunner",
+    "name": "Rum Runner Isle (H-9)",
+    "region": "shore",
+    "kind": "small",
+    "slug": "h9-rum-runner-isle"
+  },
+  "H-11": {
+    "id": "twingroves",
+    "name": "Twin Groves (H-11)",
+    "region": "shore",
+    "kind": "small",
+    "slug": "h11-twin-groves"
+  },
+  "I-8": {
+    "id": "hiddenkeep",
+    "name": "Hidden Spring Keep (I-8)",
+    "region": "shore",
+    "kind": "fort",
+    "slug": "i8-hidden-spring-keep"
+  },
+  "E-14": {
+    "id": "sailorsknot",
+    "name": "Sailor's Knot Stronghold (E-14)",
+    "region": "shore",
+    "kind": "fort",
+    "slug": "e14-sailors-knot-stronghold"
+  },
+  "C-6": {
+    "id": "keelhaul",
+    "name": "Keel Haul Fort (C-6)",
+    "region": "shore",
+    "kind": "fort",
+    "slug": "c6-keel-haul-fort"
+  },
+  "H-17": {
+    "id": "lostgold",
+    "name": "Lost Gold Fort (H-17)",
+    "region": "ancient",
+    "kind": "fort",
+    "slug": "h17-lost-gold-fort"
+  },
+  "O-17": {
+    "id": "crowsnest",
+    "name": "The Crow's Nest Fortress (O-17)",
+    "region": "ancient",
+    "kind": "fort",
+    "slug": "o17-crows-nest-fortress"
+  },
+  "L-14": {
+    "id": "damned",
+    "name": "Fort of The Damned (L-14)",
+    "region": "ancient",
+    "kind": "fort",
+    "slug": "l14-fort-of-the-damned"
+  },
+  "P-9": {
+    "id": "skullkeep",
+    "name": "Skull Keep (P-9)",
+    "region": "wilds",
+    "kind": "fort",
+    "slug": "p9-skull-keep"
+  },
+  "L-6": {
+    "id": "krakenwatch",
+    "name": "Kraken Watchtower (L-6)",
+    "region": "wilds",
+    "kind": "fort",
+    "slug": "l6-kraken-watchtower"
+  },
+  "P-5": {
+    "id": "sharkfin",
+    "name": "Shark Fin Camp (P-5)",
+    "region": "wilds",
+    "kind": "fort",
+    "slug": "p5-shark-fin-camp"
+  },
+  "Z-11": {
+    "id": "molten",
+    "name": "Molten Sands Fortress (Z-11)",
+    "region": "roar",
+    "kind": "fort",
+    "slug": "z11-molten-sands-fortress"
+  },
+  "B-7": {
+    "id": "spoils",
+    "name": "The Spoils of Plenty Store (B-7)",
+    "region": "shore",
+    "kind": "seaport",
+    "slug": "b7-spoils-of-plenty-store"
+  },
+  "H-10": {
+    "id": "northstar",
+    "name": "The North Star Seapost (H-10)",
+    "region": "shore",
+    "kind": "seaport",
+    "slug": "h10-north-star-seapost"
+  },
+  "F-17": {
+    "id": "finest",
+    "name": "The Finest Trading Post (F-17)",
+    "region": "ancient",
+    "kind": "seaport",
+    "slug": "f17-finest-trading-post"
+  },
+  "L-15": {
+    "id": "stephens",
+    "name": "Stephen's Spoils (L-15)",
+    "region": "ancient",
+    "kind": "seaport",
+    "slug": "l15-stephens-spoils"
+  },
+  "O-4": {
+    "id": "wildstore",
+    "name": "The Wild Treasures Store (O-4)",
+    "region": "wilds",
+    "kind": "seaport",
+    "slug": "o4-wild-treasures-store"
+  },
+  "S-10": {
+    "id": "paceseast",
+    "name": "Three Paces East Seapost (S-10)",
+    "region": "wilds",
+    "kind": "seaport",
+    "slug": "s9-three-paces-east-seapost"
+  },
+  "Y-12": {
+    "id": "brians",
+    "name": "Brian's Bazaar (Y-12)",
+    "region": "roar",
+    "kind": "seaport",
+    "slug": "y12-brians-bazaar"
+  },
+  "U-20": {
+    "id": "roaringtraders",
+    "name": "Roaring Traders (U-20)",
+    "region": "roar",
+    "kind": "seaport",
+    "slug": "u20-roaring-traders"
   }
 }

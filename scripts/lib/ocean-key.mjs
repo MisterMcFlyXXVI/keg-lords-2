@@ -136,6 +136,159 @@ export function keyOcean(rgba, w, h, opts) {
   return { keyed, feathered, labels, boxes, total: n };
 }
 
+/* Reef-safe outer-ocean keyer for the scenic island batch.
+ *
+ * Every painting is a sea gradient around a painted island. The keyer floods
+ * the border-connected water (deep navy, blue, turquoise or cursed green),
+ * then restores a painted reef shelf within `reefBand` pixels of solid land.
+ * Turquoise shallows, surf foam, beaches, ash and landmarks stay opaque, and
+ * the outer sea becomes alpha 0 with no neon rim.
+ */
+export function keyOuterOcean(rgba, w, h, opts) {
+  const o = Object.assign({ water: WATER, tol: 52, reefBand: 0.035 }, opts || {});
+  const n = w * h;
+  const mask = new Uint8Array(n);
+  const queue = new Int32Array(n);
+  let qh = 0, qt = 0;
+
+  function isWater(i) {
+    const p = i * 4;
+    if (rgba[p + 3] < 8) return false;
+    const r = rgba[p], g = rgba[p + 1], b = rgba[p + 2];
+    if (b < 28) return false;
+    if (b < r + 12) return false;         /* sand, wood, grass and rock */
+    if (g < r + 4) return false;
+    if (b > 238 && g > 228) return false; /* white foam */
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    return mx ? (mx - mn) / mx > 0.10 : false;
+  }
+  function seed(i) {
+    if (mask[i] || !isWater(i)) return;
+    mask[i] = 1; queue[qt++] = i;
+  }
+  for (let x = 0; x < w; x++) { seed(x); seed((h - 1) * w + x); }
+  for (let y = 0; y < h; y++) { seed(y * w); seed(y * w + w - 1); }
+
+  const grow = function (from, to) {
+    if (to < 0 || to >= n || mask[to] || !isWater(to)) return;
+    mask[to] = 1; queue[qt++] = to;
+  };
+  while (qh < qt) {
+    const i = queue[qh++];
+    const x = i % w, y = (i / w) | 0;
+    if (x > 0) grow(i, i - 1);
+    if (x < w - 1) grow(i, i + 1);
+    if (y > 0) grow(i, i - w);
+    if (y < h - 1) grow(i, i + w);
+  }
+
+  /* soft reef shelf: blur the solid-land mask, then use the blurred field as
+     the alpha of the border-connected water. The shelf fades organically into
+     the animated sea instead of following a blocky distance contour. */
+  const land = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    if (rgba[i * 4 + 3] < 40) continue;
+    if (isWater(i)) continue;
+    const p = i * 4, r = rgba[p], g = rgba[p + 1], b = rgba[p + 2];
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    if (mx > 215 && (mx - mn) / mx < 0.18) continue;   /* distant whitecaps */
+    land[i] = 1;
+  }
+  const band = o.reefBand < 1 ? Math.round(Math.min(w, h) * o.reefBand) : o.reefBand;
+  const rad = Math.max(4, Math.round(band * 0.5));
+  let field = boxBlur(land, w, h, rad);
+  field = boxBlur(field, w, h, rad);
+
+  let keyed = 0, keptReef = 0;
+  for (let i = 0; i < n; i++) {
+    if (!mask[i]) continue;
+    const f = field[i];
+    const a = Math.max(0, Math.min(1, (f - 0.10) / 0.38));
+    if (a <= 0.01) {
+      rgba[i * 4] = 0; rgba[i * 4 + 1] = 0; rgba[i * 4 + 2] = 0; rgba[i * 4 + 3] = 0;
+      keyed++;
+    } else {
+      rgba[i * 4 + 3] = Math.min(rgba[i * 4 + 3], Math.round(255 * a));
+      keptReef++;
+    }
+  }
+  const feathered = 0;
+  /* distant whitecaps are not shore surf: drop small, near-white islands of
+     paint so they do not float over the animated sea */
+  if (o.dropFoam !== false) dropFloatingFoam(rgba, w, h);
+  /* a reef shelf that runs off the canvas gets a soft vignette instead of a
+     hard rectangular cut (used by the seapost template) */
+  if (o.edgeFade) {
+    const m = Math.max(8, Math.round(Math.min(w, h) * o.edgeFade));
+    for (let y = 0; y < h; y++) {
+      const dy = Math.min(y, h - 1 - y);
+      for (let x = 0; x < w; x++) {
+        const d = Math.min(x, w - 1 - x, dy);
+        if (d >= m) continue;
+        const p = (y * w + x) * 4;
+        if (!rgba[p + 3]) continue;
+        rgba[p + 3] = Math.round(rgba[p + 3] * (d / m));
+      }
+    }
+  }
+  let labels = 0, boxes = [];
+  if (o.dropLabels !== false) labels = dropTopLabels(rgba, w, h, boxes);
+  return { keyed, feathered, keptReef, labels, boxes, total: n };
+}
+
+function boxBlur(src, w, h, r) {
+  const tmp = new Float32Array(w * h), out = new Float32Array(w * h);
+  const inv = 1 / (2 * r + 1);
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    let sum = 0;
+    for (let x = -r; x <= r; x++) sum += src[row + Math.min(w - 1, Math.max(0, x))];
+    for (let x = 0; x < w; x++) {
+      tmp[row + x] = sum * inv;
+      sum += src[row + Math.min(w - 1, x + r + 1)] - src[row + Math.max(0, x - r)];
+    }
+  }
+  for (let x = 0; x < w; x++) {
+    let sum = 0;
+    for (let y = -r; y <= r; y++) sum += tmp[Math.min(h - 1, Math.max(0, y)) * w + x];
+    for (let y = 0; y < h; y++) {
+      out[y * w + x] = sum * inv;
+      sum += tmp[Math.min(h - 1, y + r + 1) * w + x] - tmp[Math.max(0, y - r) * w + x];
+    }
+  }
+  return out;
+}
+
+function dropFloatingFoam(rgba, w, h) {
+  const n = w * h, seen = new Uint8Array(n), stack = new Int32Array(n);
+  const limit = Math.max(24, Math.round(n * 0.0015));
+  for (let start = 0; start < n; start++) {
+    if (seen[start] || rgba[start * 4 + 3] < 40) continue;
+    let sp = 0, size = 0, sum = 0, sat = 0;
+    const pix = [];
+    stack[sp++] = start; seen[start] = 1;
+    while (sp) {
+      const i = stack[--sp];
+      const p = i * 4, r = rgba[p], g = rgba[p + 1], b = rgba[p + 2];
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      size++; sum += (r + g + b) / 3; sat += mx ? (mx - mn) / mx : 0;
+      pix.push(i);
+      const x = i % w, y = (i / w) | 0;
+      const add = function (j) {
+        if (j < 0 || j >= n || seen[j] || rgba[j * 4 + 3] < 40) return;
+        seen[j] = 1; stack[sp++] = j;
+      };
+      if (x > 0) add(i - 1);
+      if (x < w - 1) add(i + 1);
+      if (y > 0) add(i - w);
+      if (y < h - 1) add(i + w);
+    }
+    if (size > limit) continue;
+    if (sum / size < 218 || sat / size > 0.16) continue;
+    for (const i of pix) { rgba[i * 4] = 0; rgba[i * 4 + 1] = 0; rgba[i * 4 + 2] = 0; rgba[i * 4 + 3] = 0; }
+  }
+}
+
 /* Painted map titles sit on the sea in the top strip. Once the sea is keyed
  * they would float as bright letters (each letter also traps its own little
  * pool of sea inside the loops). A title is many bright glyph components on one

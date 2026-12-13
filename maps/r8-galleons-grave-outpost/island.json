@@ -1,17 +1,127 @@
 {
+  "v": 1,
   "slug": "r8-galleons-grave-outpost",
   "grid": "R-8",
-  "name": "GALLEONS GRAVE OUTPOST",
-  "saveId": "galleons-grave-outpost",
+  "name": "GALLEON'S GRAVE OUTPOST (R-8)",
+  "saveId": "galleon",
   "art": "ground.png",
   "w": 2496,
   "h": 1664,
-  "water": "#0e3348",
+  "water": "#0b2e40",
   "spawn": {
     "x": 1248,
     "y": 832
   },
-  "hotspots": [],
-  "secrets": [],
-  "ambience": []
+  "hotspots": [
+    {
+      "id": "shipwright",
+      "icon": "anchor",
+      "name": "SHIPWRIGHT",
+      "sub": "GALLEON'S GRAVE OUTPOST HARBOR",
+      "x": 1324,
+      "y": 1563,
+      "action": "shop",
+      "cat": 0,
+      "blurb": "The harbor yard at GALLEON'S GRAVE OUTPOST. Hulls, sails and a dry berth.",
+      "lines": [
+        "THE YARD IS OPEN.",
+        "A STRONGER HULL BEFORE THE NEXT SQUALL."
+      ]
+    },
+    {
+      "id": "tavern",
+      "icon": "tankards",
+      "name": "TAVERN",
+      "sub": "OUTPOST HEARTH",
+      "x": 2035,
+      "y": 898,
+      "action": "tavern",
+      "blurb": "A warm hearth and a full tankard at GALLEON'S GRAVE OUTPOST.",
+      "lines": [
+        "SIT. THE GROG IS WARM.",
+        "THE CREW WILL FIND YOU HERE."
+      ]
+    },
+    {
+      "id": "guild",
+      "icon": "chest",
+      "name": "TREASURE GUILD",
+      "sub": "MARKET TERRACE",
+      "x": 1262,
+      "y": 790,
+      "action": "guild",
+      "blurb": "The Gold Hoarders count chests in the shade.",
+      "lines": [
+        "BRING A CHEST AND WE WILL TALK."
+      ]
+    },
+    {
+      "id": "outfitter",
+      "icon": "crate",
+      "name": "EQUIPMENT OUTFITTER",
+      "sub": "MARKET TERRACE",
+      "x": 901,
+      "y": 1276,
+      "action": "shop",
+      "cat": 2,
+      "blurb": "Rope, lanterns and every small thing a voyage eats.",
+      "lines": [
+        "EVERYTHING A VOYAGE EATS, I SELL."
+      ]
+    },
+    {
+      "id": "emissary",
+      "icon": "banner",
+      "name": "EMISSARY TABLE",
+      "sub": "OUTPOST TERRACE",
+      "x": 2160,
+      "y": 971,
+      "action": "emissary",
+      "blurb": "A banner table for the guilds of the isles.",
+      "lines": [
+        "RAISE A FLAG AND THE ISLES WILL ANSWER."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "glint",
+      "cue": "glint",
+      "name": "GLINT ON THE SHORE",
+      "x": 1109,
+      "y": 558,
+      "reward": 40,
+      "text": "A SAILOR'S SILVER BUTTON CATCHES THE LIGHT. THE ENGRAVING READS \"HOLD FAST\"."
+    },
+    {
+      "id": "bottle",
+      "cue": "bottle",
+      "name": "BOTTLE IN THE SURF",
+      "x": 1390,
+      "y": 496,
+      "reward": 50,
+      "text": "A BARNACLED BOTTLE ROLLS IN THE FOAM. A DRY NOTE INSIDE NAMES A REEF AND A PRAYER."
+    },
+    {
+      "id": "rune",
+      "cue": "rune",
+      "name": "RUNE ON THE ROCKS",
+      "x": 1109,
+      "y": 1182,
+      "reward": 60,
+      "text": "A VIOLET RUNE FLICKERS ON THE ROCK. THE OLD KEEPERS MARKED EVERY SAFE LANDING."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 1262,
+      "y": 790
+    },
+    {
+      "type": "lantern",
+      "x": 1324,
+      "y": 1563
+    }
+  ]
 }

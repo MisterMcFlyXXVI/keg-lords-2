@@ -138,8 +138,8 @@
       "id": "bottle",
       "cue": "bottle",
       "name": "BOTTLE ON THE SOUTH BEACH",
-      "x": 2080,
-      "y": 1319,
+      "x": 1922,
+      "y": 1154,
       "reward": 40,
       "text": "A BOTTLE WASHES IN AT THE SOUTH TIP. THE NOTE SAYS \"KEEP THE LANTERN LIT\"."
     },
@@ -147,8 +147,8 @@
       "id": "rune",
       "cue": "rune",
       "name": "RUNE UNDER THE EAST PIER",
-      "x": 2287,
-      "y": 1040,
+      "x": 2242,
+      "y": 991,
       "reward": 70,
       "text": "A VIOLET RUNE GLOWS ON A PILING. THE TIDE HAS NOT TOUCHED IT IN YEARS."
     },
@@ -156,8 +156,8 @@
       "id": "crab",
       "cue": "crab",
       "name": "CRAB OF THE SW ROCKS",
-      "x": 382,
-      "y": 1006,
+      "x": 397,
+      "y": 1020,
       "reward": 60,
       "text": "A CRAB GUARDS A PILE OF SEA GLASS. IT ACCEPTS A BOW AS TRIBUTE."
     }
