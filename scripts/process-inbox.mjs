@@ -49,7 +49,8 @@ function keyOcean(data, w, h) {
   const sea = function (i) {
     const r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2], a = data[i * 4 + 3];
     if (a < 8) return false;
-    return b > 70 && b >= r * 1.12 && b >= g * 1.04 && g > r * 0.75;
+    /* dark slate seas (V-17) sit around b 50; turquoise can have b just under g */
+    return b > 45 && b >= r * 1.25 && b >= g * 0.95 && g > r * 0.8;
   };
   const seen = new Uint8Array(w * h);
   const queue = new Int32Array(w * h);

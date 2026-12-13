@@ -1,0 +1,17 @@
+{
+  "slug": "m8-dagger-tooth-outpost",
+  "grid": "M-8",
+  "name": "DAGGER TOOTH OUTPOST",
+  "saveId": "dagger-tooth-outpost",
+  "art": "ground.png",
+  "w": 2688,
+  "h": 1512,
+  "water": "#0e3348",
+  "spawn": {
+    "x": 1344,
+    "y": 756
+  },
+  "hotspots": [],
+  "secrets": [],
+  "ambience": []
+}

@@ -1,0 +1,17 @@
+{
+  "slug": "r8-galleons-grave-outpost",
+  "grid": "R-8",
+  "name": "GALLEONS GRAVE OUTPOST",
+  "saveId": "galleons-grave-outpost",
+  "art": "ground.png",
+  "w": 2496,
+  "h": 1664,
+  "water": "#0e3348",
+  "spawn": {
+    "x": 1248,
+    "y": 832
+  },
+  "hotspots": [],
+  "secrets": [],
+  "ambience": []
+}

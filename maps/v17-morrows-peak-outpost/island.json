@@ -1,0 +1,17 @@
+{
+  "slug": "v17-morrows-peak-outpost",
+  "grid": "V-17",
+  "name": "MORROWS PEAK OUTPOST",
+  "saveId": "morrows-peak-outpost",
+  "art": "ground.png",
+  "w": 2688,
+  "h": 1512,
+  "water": "#0e3348",
+  "spawn": {
+    "x": 1344,
+    "y": 756
+  },
+  "hotspots": [],
+  "secrets": [],
+  "ambience": []
+}

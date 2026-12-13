@@ -4108,5 +4108,20 @@
     "region": "shore",
     "source": "Gemini GBA reference painting, processed as a scenic diorama",
     "terrain": "non-traversable scenic diorama; hotspots and secrets only"
+  },
+  "M-8": {
+    "id": "dagger-tooth-outpost",
+    "name": "Dagger Tooth Outpost",
+    "region": "shore"
+  },
+  "R-8": {
+    "id": "galleons-grave-outpost",
+    "name": "Galleons Grave Outpost",
+    "region": "shore"
+  },
+  "V-17": {
+    "id": "morrows-peak-outpost",
+    "name": "Morrows Peak Outpost",
+    "region": "shore"
   }
 }
