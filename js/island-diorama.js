@@ -63,6 +63,34 @@
   var cache = {};
   var canvas = null, S = loadBook();
 
+  /* The painting must not live in the 480x320 GBA buffer. In diorama mode the
+   * canvas backing store grows to the CSS box at device resolution, so the art,
+   * pins and HUD are rasterised at the real pixel size of the screen. */
+  function fitBuffer() {
+    var cv = canvas || document.getElementById('screen');
+    if (!cv) return 1;
+    var r = cv.getBoundingClientRect();
+    var dpr = Math.min(3, window.devicePixelRatio || 1);
+    var k = Math.max(1, Math.min(6, (r.width * dpr) / W));
+    if (!(r.width > 0)) k = 1;
+    var bw = Math.round(W * k), bh = Math.round(H * k);
+    if (cv.width !== bw || cv.height !== bh) {
+      cv.width = bw; cv.height = bh;
+      var g = cv.getContext('2d');
+      if (g) { g.imageSmoothingEnabled = false; g.setTransform(1, 0, 0, 1, 0, 0); }
+    }
+    D.k = cv.width / W;
+    return D.k;
+  }
+  function resetBuffer() {
+    var cv = canvas; if (!cv) return;
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    var g = cv.getContext('2d');
+    if (g) { g.imageSmoothingEnabled = false; g.setTransform(1, 0, 0, 1, 0, 0); }
+    cv.style.imageRendering = '';
+    D.k = 1;
+  }
+
   function G() { return window.Game && Game.g ? Game.g : null; }
   function sfx(n) { try { Chiptune.sfx(n); } catch (e) { } }
   function toast(t, c) { if (window.Game && Game.toast) Game.toast(t, c || 'gold'); }
@@ -133,10 +161,11 @@
   function pickMip(rec, v) {
     var list = rec && rec.mips;
     if (!list || !list.length) return null;
-    var best = list[0], bd = 1e9;
-    for (var i = 0; i < list.length; i++) {
-      var d = Math.abs(Math.log(v / list[i].s));
-      if (d < bd - 0.001) { bd = d; best = list[i]; }
+    /* smallest source scale that still has at least one texel per screen texel:
+     * the painting is only ever downscaled, never blown up from a tiny mip */
+    var best = list[0];
+    for (var i = list.length - 1; i >= 0; i--) {
+      if (list[i].s >= v - 0.0001) { best = list[i]; break; }
     }
     return best;
   }
@@ -190,7 +219,8 @@
     D.rec = rec; D.data = rec.data;
     var dp = document.getElementById('dpad'); if (dp) dp.style.display = 'none';
     var k = canvas; if (!k) k = document.getElementById('screen');
-    if (k) { k.style.imageRendering = 'pixelated'; }
+    if (k) { k.style.imageRendering = 'auto'; }
+    fitBuffer();
     if (rec.state === 'ready') startView(rec);
     sfx('anchor');
     toast('DIORAMA: DRAG TO LOOK, TAP A PIN', 'teal');
@@ -437,6 +467,7 @@
     g.mode = 'sail'; g.state = 'play';
     g.camLock = null; g.camZoomFx = 1;
     g.cam.x = g.sloop.x; g.cam.y = g.sloop.y;
+    resetBuffer();
     var dp = document.getElementById('dpad'); if (dp) dp.style.display = '';
     sfx('sail'); toast('BACK ON DECK - PRESS B TO SET SAIL', 'teal');
     if (window.Game && Game.save) Game.save();
@@ -516,6 +547,7 @@
   function drawArt(ctx) {
     if (!D.data) return;
     var v = view(), w = D.data.w, h = D.data.h;
+    var dev = v * (D.k || 1);
     var dx = W / 2 - D.cx * v, dy = H / 2 - D.cy * v;
     /* 3-frame shoreline surf on the keyed coast */
     var rec = D.rec, phase = Math.floor(D.t * 4) % 3;
@@ -529,17 +561,19 @@
         R(ctx, sx, sy, dot + 1, dot, i % 5 ? '#bfeef4' : '#e8fbff');
       }
     }
-    /* draw from the mip that matches the screen scale; nearest everywhere so
-     * pixels stay crisp, smoothing only when a mip is minutely shrunk */
-    var mip = pickMip(rec, v);
+    /* draw from the smallest mip that still covers the screen resolution: a
+     * clean high-quality downscale for the overview, exact texels at 1:1, and
+     * nearest only when the captain zooms past native for pixel-art detail */
+    var mip = pickMip(rec, dev);
     var img = mip ? mip.img : rec.img;
     var s = mip ? mip.s : 1;
-    /* blit only the visible slice: at 1:1 the GPU touches 480x320 source px,
+    /* blit only the visible slice: at 1:1 the GPU touches 480x320 logical px,
      * not the whole 2496x1664 painting */
     var x0 = Math.max(0, Math.floor(-dx / v)), y0 = Math.max(0, Math.floor(-dy / v));
     var x1 = Math.min(w, Math.ceil((W - dx) / v)), y1 = Math.min(h, Math.ceil((H - dy) / v));
     if (x1 <= x0 || y1 <= y0) return;
-    ctx.imageSmoothingEnabled = v < s * 0.9;
+    ctx.imageSmoothingEnabled = dev < s * 0.98;
+    ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img,
       x0 * s, y0 * s, (x1 - x0) * s, (y1 - y0) * s,
       Math.round(dx + x0 * v), Math.round(dy + y0 * v),
@@ -760,7 +794,9 @@
   }
 
   function draw(ctx) {
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    var k = fitBuffer();
+    ctx.save();
+    ctx.setTransform(k, 0, 0, k, 0, 0);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, W, H);
@@ -769,6 +805,7 @@
       panel(ctx, 120, 140, 240, 40, 'wood');
       text(ctx, D.rec && D.rec.state === 'error' ? 'CHART MISSING' : 'CHARTING…', 240, 152, { color: 'gold', align: 'center', shadow: 'dark' });
       hud(ctx);
+      ctx.restore();
       return [];
     }
     drawArt(ctx);
@@ -781,12 +818,14 @@
     else if (D.book) drawBook(ctx);
     else if (D.modal) drawFound(ctx);
     else if (D.sel) drawSheet(ctx);
+    ctx.restore();
     return [];
   }
 
   function init() {
     canvas = document.getElementById('screen');
     if (!canvas) return;
+    window.addEventListener('resize', function () { if (D.active) fitBuffer(); });
     canvas.addEventListener('pointerdown', onDown, true);
     window.addEventListener('pointermove', onMove, true);
     window.addEventListener('pointerup', onUp, true);
