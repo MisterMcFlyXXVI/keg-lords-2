@@ -24,6 +24,7 @@ export const SCENIC = [
   { slug: 'd5-sandy-shallows', grid: 'D-5', id: 'sandyshallows', name: 'SANDY SHALLOWS', kind: 'small', region: 'shore', note: 'A low sandbar that the tide almost takes.' },
   { slug: 'h9-rum-runner-isle', grid: 'H-9', id: 'rumrunner', name: 'RUM RUNNER ISLE', kind: 'small', region: 'shore', note: 'A smuggler stop with a sheltered landing.' },
   { slug: 'h11-twin-groves', grid: 'H-11', id: 'twingroves', name: 'TWIN GROVES', kind: 'small', region: 'shore', note: 'Two groves on one narrow cay.' },
+  { slug: 'i12-reapers-hideout', grid: 'I-12', id: 'reapers', name: "THE REAPER'S HIDEOUT", kind: 'large', region: 'sea', note: 'A dark lair behind the Reaper veil.' },
 
   { slug: 'i8-hidden-spring-keep', grid: 'I-8', id: 'hiddenkeep', name: 'HIDDEN SPRING KEEP', kind: 'fort', region: 'shore', note: 'A timber keep over a freshwater spring.' },
   { slug: 'e14-sailors-knot-stronghold', grid: 'E-14', id: 'sailorsknot', name: "SAILOR'S KNOT STRONGHOLD", kind: 'fort', region: 'shore', note: 'A stockade fort on a knotted rock.' },

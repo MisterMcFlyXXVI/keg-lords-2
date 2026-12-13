@@ -32,6 +32,7 @@
     sandyshallows: 'd5-sandy-shallows',
     rumrunner: 'h9-rum-runner-isle',
     twingroves: 'h11-twin-groves',
+    reapers: 'i12-reapers-hideout',
 
     hiddenkeep: 'i8-hidden-spring-keep',
     sailorsknot: 'e14-sailors-knot-stronghold',

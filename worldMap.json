@@ -4353,5 +4353,12 @@
     "region": "roar",
     "kind": "seaport",
     "slug": "u20-roaring-traders"
+  },
+  "I-12": {
+    "id": "reapers",
+    "name": "The Reaper's Hideout (I-12)",
+    "region": "sea",
+    "kind": "large",
+    "slug": "i12-reapers-hideout"
   }
 }
