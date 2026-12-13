@@ -91,7 +91,38 @@
     rec.hx = hd ? rec.ox + hd.x : rec.ox; rec.hy = hd ? rec.oy + hd.y : rec.oy;
     rec.hw = hd ? hd.w : rec.w; rec.hh = hd ? hd.h : rec.h;
     rec.hx1 = rec.hx + rec.hw; rec.hy1 = rec.hy + rec.hh;
+    applyCast(rec);
     BOUNDS.push(rec);
+  }
+  /* the map file owns its spawn point and its crew marks, in its own pixels */
+  function applyCast(m) {
+    var c = m.col, is = m.island;
+    if (!c || !is || !window.World) return;
+    if (c.spawn && !m.castSpawn) {
+      var sx = m.ox + c.spawn.x, sy = m.oy + c.spawn.y;
+      is.startPoint = { x: sx, y: sy }; is.sx = sx; is.sy = sy;
+      m.castSpawn = true;
+    }
+    (c.crew || []).forEach(function (e) {
+      var wx = m.ox + e.x, wy = m.oy + e.y;
+      (World.props || []).forEach(function (p) {
+        if (p.type !== 'npc' || p.npc !== e.npc || p.rasterCast) return;
+        /* only this island's keeper, never the same trade on another island */
+        if (p.x < m.hx || p.x > m.hx1 || p.y < m.hy || p.y > m.hy1) return;
+        p.x = wx; p.y = wy; p.rasterCast = true;
+      });
+      (World.interacts || []).forEach(function (q) {
+        if (q.island !== c.island || q.rasterCast || q.npc !== e.npc) return;
+        q.x = wx; q.y = wy; q.rasterCast = true;
+      });
+    });
+    if (c.rest && !m.castRest) {
+      var rx = m.ox + c.rest.x, ry = m.oy + c.rest.y;
+      (World.interacts || []).forEach(function (q) {
+        if (q.island === c.island && q.kind === 'rest') { q.x = rx; q.y = ry; }
+      });
+      m.castRest = true;
+    }
   }
   RI.bind = function (islandId, slug) {
     var is = window.World && World.islandById ? World.islandById(islandId) : null;
@@ -111,6 +142,7 @@
     });
     hideLegacyProps();
     wireTriggers();
+    maps.forEach(function (rec) { if (rec.state === 'ready' && rec.ox !== undefined) applyCast(rec); });
   }
   /* the traced rock sprites and the flat tavern art are replaced by the raster layers */
   function hideLegacyProps() {
@@ -118,6 +150,7 @@
     for (var i = 0; i < World.props.length; i++) {
       var p = World.props[i];
       if (p.rasterDone) continue;
+      if (p.type === 'npc') continue;              /* the crew stands on the painted deck */
       if (p.art === 'sd_hall' || p.art2 === 'sd_hall' || /^sd_(hall|peak|isle|needle)/.test(p.art || '')) { p.rasterHide = true; p.rasterDone = true; }
       else if (insideAny(p.x, p.y) && !p.keep) { p.rasterHide = true; p.rasterDone = true; }
     }
@@ -297,7 +330,7 @@
       var bands = m.col.foregroundBands || [];
       for (var k = m.bandIdx || 0; k < bands.length; k++) {
         var b = bands[k];
-        if (b.sortY > sortY) break;
+        if (m.oy + b.sortY > sortY) break;   /* sortY is in map pixels, sortY arg is world */
         if (!m.fg) continue;
         ctx.drawImage(m.fg, b.sx, b.sy, b.sw, b.sh, m.ox + b.dx, m.oy + b.dy, b.sw, b.sh);
         m.bandIdx = k + 1;

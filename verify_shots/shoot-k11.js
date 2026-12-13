@@ -1,51 +1,102 @@
+/* K-11 raster map proof: four screenshots and the walk/cast audit. */
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
+
+const URL = 'http://127.0.0.1:3003/';
+const OUT = __dirname;
+
 (async () => {
   const browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext({ viewport: { width: 960, height: 640 }, serviceWorkers: 'block' });
+  const context = await browser.newContext({ viewport: { width: 1024, height: 768 }, deviceScaleFactor: 1.5, serviceWorkers: 'block' });
   const page = await context.newPage();
-  await page.goto('http://127.0.0.1:3000/', { waitUntil: 'load', timeout: 120000 });
+  page.on('console', m => { if (m.type() === 'error') console.log('PAGE ERR', m.text()); });
+  await page.goto(URL, { waitUntil: 'load', timeout: 120000 });
   await page.waitForFunction(() => window.World && window.Game && World.islands.length > 0, null, { timeout: 120000 });
-  await page.evaluate(() => {
+  await page.evaluate(async () => {
+    try {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      for (const r of regs) await r.unregister();
+      const keys = await caches.keys();
+      for (const k of keys) await caches.delete(k);
+    } catch (e) { }
+  });
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => window.World && window.Game && window.RasterIsland && RasterIsland.ready() > 0, null, { timeout: 120000 });
+  await page.waitForTimeout(1200);
+
+  const audit = await page.evaluate(() => {
     Game.newGame();
     const g = Game.g;
     g.state = 'play'; g.mode = 'foot'; g.sloop.sail = 0; g.toasts = []; g.weather = []; g.atmoW = [0, 0, 0, 0, 0];
     g.dialog = null; g.currentIsland = 'seadog'; g.targetName = 'THE GLORIOUS SEA DOG TAVERN (K-11)';
-    if (window.Crew) {
-      Crew.S.hoard = 30000; Crew.S.hoardTier = 3;
-      Crew.S.kit = { r2: 1, r3: 1, r4: 1, s_ship: 1, s_tailor: 1, s_galley: 1, s_envoy: 1, d_pets: 1, d_gold: 1, d_bones: 1, d_jaw: 1, d_kraken: 1 };
-    }
-    try {
-      const E = Extras.S();
-      E.restore = { stage: 4, shops: { ship: 1, tailor: 1, galley: 1, envoy: 1 }, decor: { pets: 1, gold: 1, bones: 1, jaw: 1, kraken: 1 } };
-      E.unseen = 0; E.recap = []; Extras.save(); Extras.close('play');
-    } catch (e) { }
-    const is = World.islandById('seadog');
-    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-    is.parts.forEach(p => { x0 = Math.min(x0, p.x - p.rx); x1 = Math.max(x1, p.x + p.rx); y0 = Math.min(y0, p.y - p.ry); y1 = Math.max(y1, p.y + p.ry); });
-    is.docks.forEach(d => { x0 = Math.min(x0, d.x); x1 = Math.max(x1, d.x + d.w); });
-    const tx = (x0 + x1) / 2, ty = (y0 + y1) / 2;
-    g.player.x = tx; g.player.y = ty; g.cam.x = tx; g.cam.y = ty; g.camLock = { x: tx, y: ty };
-    g.camZoomFx = Math.min(0.04, 450 / (x1 - x0 + 300), 300 / (y1 - y0 + 400));
-    window.__k11Bounds = { x0: x0, x1: x1, y0: y0, y1: y1, zoom: g.camZoomFx };
-    window.__shotHud = { draw: UI.drawHUD, spots: Extras.hudSpots };
+    g.player.px = g.player.x; g.player.py = g.player.y;
     UI.drawHUD = function () { };
-    Extras.hudSpots = function () { return []; };
+    if (window.Extras) Extras.hudSpots = function () { return []; };
     if (window.Life && Life.forceNight) Life.forceNight(false);
+    const m = RasterIsland.bounds()[0];
+    const is = World.islandById('seadog');
+    const w = (ix, iy) => ({ x: m.ox + ix, y: m.oy + iy });
+    window.__k11 = { m, w };
+    const col = m.col;
+    let walkOk = 0, walkBad = [];
+    (col.walk || []).forEach(s => {
+      const len = Math.hypot(s.x2 - s.x, s.y2 - s.y);
+      for (let t = 0; t <= len; t += Math.max(1, len / 5)) {
+        const x = s.x + (s.x2 - s.x) * (t / len), y = s.y + (s.y2 - s.y) * (t / len);
+        const q = w(x, y);
+        if (World.isWalkable(q.x, q.y)) walkOk++;
+        else if (walkBad.length < 8) walkBad.push(`${s.name}@${Math.round(x)},${Math.round(y)}`);
+      }
+    });
+    /* open water inside the map must never be walkable on foot */
+    let waterBlocked = 0, waterBad = [];
+    for (let i = 0; i < 400 && waterBlocked + waterBad.length < 40; i++) {
+      const x = 40 + Math.random() * (m.mw - 80), y = 40 + Math.random() * (m.mh - 80);
+      if (m.mask[Math.round(y) * m.mw + Math.round(x)]) continue;
+      const q = w(x, y);
+      if (!World.isWalkable(q.x, q.y) && World.blocked(q.x, q.y, false)) waterBlocked++;
+      else waterBad.push(`${Math.round(x)},${Math.round(y)}`);
+    }
+    const cast = (col.crew || []).map(c => {
+      const q = w(c.x, c.y);
+      const prop = World.props.filter(p => p.type === 'npc' && p.npc === c.npc)[0] || null;
+      const rp = prop ? { x: prop.x, y: prop.y } : null;
+      return {
+        npc: c.npc, map: [c.x, c.y], solid: RasterIsland.blocks(q.x, q.y, false),
+        prop: rp, onWater: prop ? m.mask[Math.round(prop.y - m.oy) * m.mw + Math.round(prop.x - m.ox)] === 0 : null
+      };
+    });
+    const sp = w(col.spawn.x, col.spawn.y);
+    return {
+      map: { slug: m.slug, w: m.w, h: m.h, ox: m.ox, oy: m.oy, chunks: Object.keys(m.chunks).length, bands: (col.foregroundBands || []).length },
+      anchor: col.transform.anchor, startPoint: is.startPoint, spawn: col.spawn,
+      walkOk, walkBad, waterBlocked, waterBad, cast,
+      spawnWalkable: World.isWalkable(sp.x, sp.y), spawnSolid: RasterIsland.blocks(sp.x, sp.y, false),
+      stage: window.Restoration && Restoration.stage()
+    };
   });
-  await page.waitForTimeout(1800);
-  await page.evaluate(() => { Game.g.toasts = []; Game.g.dialog = null; });
-  await page.waitForTimeout(200);
-  const data = await page.evaluate(() => document.getElementById('screen').toDataURL('image/png'));
-  fs.writeFileSync(path.join(__dirname, 'k11-sea-dog-tavern-overview.png'), Buffer.from(data.split(',')[1], 'base64'));
-  console.log(await page.evaluate(() => ({
-    name: World.islandById('seadog').name,
-    parts: World.islandById('seadog').parts.length,
-    docks: World.islandById('seadog').docks.length,
-    stage: window.Restoration && Restoration.stage(),
-    zoom: Game.g.camZoomFx,
-    bounds: window.__k11Bounds
-  })));
+  console.log('AUDIT', JSON.stringify(audit));
+
+  async function shot(name, ix, iy, zoom, px, py) {
+    await page.evaluate(({ ix, iy, zoom, px, py }) => {
+      const g = Game.g, k = window.__k11, q = k.w(ix, iy);
+      g.player.x = k.w(px, py).x; g.player.y = k.w(px, py).y;
+      g.player.px = g.player.x; g.player.py = g.player.y;
+      g.cam.x = q.x; g.cam.y = q.y; g.camLock = { x: q.x, y: q.y };
+      g.camZoomFx = zoom; g.shake = 0; g.toasts = []; g.dialog = null;
+    }, { ix, iy, zoom, px, py });
+    await page.waitForTimeout(700);
+    await page.locator('#screen').screenshot({ path: path.join(OUT, name) });
+    console.log('shot', name);
+  }
+
+  await shot('k11-raster-overview.png', 921, 691, 0.255, 224, 856);
+  await shot('k11-raster-ingame-1.png', 330, 1068, 1.7, 224, 856);
+  await shot('k11-raster-ingame-2.png', 905, 986, 1.7, 900, 982);
+  await shot('k11-raster-ingame-3.png', 806, 1400, 1.7, 812, 1416);
+
+  const stats = await page.evaluate(() => window.RasterIsland.stats());
+  console.log('STATS', JSON.stringify(stats));
   await browser.close();
 })();

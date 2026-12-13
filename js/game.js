@@ -1511,9 +1511,7 @@
     drawWindStreaks(x0, y0, x1, y1);
     drawCurrents(x0, y0, x1, y1);
     if (window.Frost) Frost.drawFloes(ctx, x0, y0, x1, y1, G);
-    /* deep-water backing where the map replaced the compiled sea layer, drawn last so
-     * no leftover tile deck, cliff dashes or ambient decor shows through the painting */
-    if (window.RasterIsland) RasterIsland.waterBacking(ctx, x0, y0, x1, y1);
+    /* the animated ocean tiles stay visible through the keyed-out water of the art */
     /* true pre-rendered map layer: chunked pixel art replaces the tile fill on the island */
     if (window.RasterIsland) RasterIsland.ground(ctx, x0, y0, x1, y1, z);
     drawEntitiesAndProps(x0, y0, x1, y1);
@@ -1829,7 +1827,9 @@
       var w = Math.max(1, sx2 - sx), h = Math.max(1, sy2 - sy);
       if (sx > W || sy > H || sx + w < 0 || sy + h < 0) continue;
       var t = World.at(px + 8, py + 8);
-      if (RI && t > 2 && RI.hides(px + 8, py + 8)) continue;   /* raster art owns the land pixels */
+      /* the painting owns every non-deep tile inside its rect: the old shallow, sandbar
+       * and dock cells would otherwise show as loose squares through the keyed water */
+      if (RI && t > 0 && RI.hides(px + 8, py + 8)) continue;
       var hash = (tx * 73 + ty * 151) % 97, variant = hash % 3;
       var rgName = World.REGION_KEYS[World.regionIndexAt(px + 8, py + 8)];
       var TS = Art.TILES_R[rgName] || Art.TILES;

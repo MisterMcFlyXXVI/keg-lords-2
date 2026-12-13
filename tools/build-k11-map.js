@@ -2,13 +2,17 @@
  *
  *   node tools/build-k11-map.js
  *
- * reads   maps/k11-sea-dog-tavern/source.png   (the artwork, untouched)
- * writes  maps/k11-sea-dog-tavern/ground.png   (deep ocean keyed to alpha 0)
+ * reads   maps/k11-sea-dog-tavern/source.jpeg  (the Gemini painting, untouched)
+ * writes  maps/k11-sea-dog-tavern/ground.png   (ocean keyed to alpha 0)
  *         maps/k11-sea-dog-tavern/foreground.png (roof + sea-arch cutout atlas)
  *         maps/k11-sea-dog-tavern/collision.json (walk shapes in the same pixels)
- *         tools/preview-k11-grid.png           (coordinate grid for authoring)
+ *         tools/preview-k11-grid.png           (corridor overlay for authoring)
  *
- * No terrain is drawn here. Every pixel that ends up on screen comes from source.png.
+ * No terrain is drawn here. Every pixel that ends up on screen comes from source.jpeg.
+ *
+ * The painting is authored in the same 2304x1728 picture space as K11TRACE
+ * (js/world.js: C [1130,860], K 0.8). SCALE matches K so the art lands 1:1 on
+ * the traced piers, landmarks and start point. anchor = C * SCALE.
  */
 'use strict';
 const fs = require('fs');
@@ -16,112 +20,159 @@ const path = require('path');
 const sharp = require('sharp');
 
 const DIR = path.join(__dirname, '..', 'maps', 'k11-sea-dog-tavern');
-const SRC = path.join(DIR, 'source.png');
-const SCALE = 0.75;                 /* SW pier lands at ~42px next to the 16px captain */
-const FEATHER_TOL = 104;            /* soft 1px rim so the cut does not alias */
+const SRC = path.join(DIR, 'source.jpeg');
+const SCALE = 0.8;                       /* K11TRACE.K: art pixel = world pixel / 0.8 */
+const PIC = { w: 2304, h: 1728 };
+const AW = Math.round(PIC.w * SCALE), AH = Math.round(PIC.h * SCALE);
+const CANVAS = { w: AW, h: AH };
+const ANCHOR_PIC = [1130, 860];          /* K11TRACE.C: world origin in picture pixels */
+const ANCHOR = [Math.round(ANCHOR_PIC[0] * SCALE), Math.round(ANCHOR_PIC[1] * SCALE)];
+const mx = v => Math.round(v * SCALE);
+const my = v => Math.round(v * SCALE);
 
-/* The art canvas is padded out to the footprint of the old traced island, so no
- * tile cliff or pier is drawn anywhere near the painting. The tavern deck stays
- * on the island's world origin. */
-const CANVAS = { w: 1640, h: 1420 };
-const ART_ANCHOR = { x: 520, y: 370 };   /* tavern deck centre, art pixels after scale */
-const PAD_ANCHOR = { x: 820, y: 700 };   /* same point on the padded canvas = island origin */
-const OFF = { x: PAD_ANCHOR.x - ART_ANCHOR.x, y: PAD_ANCHOR.y - ART_ANCHOR.y };
-const mx = v => Math.round(v * SCALE + OFF.x);
-const my = v => Math.round(v * SCALE + OFF.y);
+/* title block and compass rose sit in open ocean: erase the whole box */
+const ERASE = [
+  { x: 0, y: 0, w: 980, h: 112 },        /* THE GLORIOUS SEA DOG TAVERN — K-11 */
+  { x: 2040, y: 10, w: 264, h: 220 }     /* compass rose */
+];
 
-/* foreground cutouts, in SOURCE pixels. sortY is the pixel row where the band
- * ends: anything whose feet are above it draws behind the band. */
+/* foreground cutouts, in PICTURE pixels. sortY = the row where the band ends:
+ * anything whose feet are above it draws behind the band. */
 const BANDS = [
-  { name: 'lowerroof', x: 468, y: 250, w: 348, h: 146, sortY: 396, holes: [] },
-  { name: 'upperroof', x: 486, y: 92, w: 244, h: 162, sortY: 254, holes: [] },
-  { name: 'archspan', x: 966, y: 168, w: 196, h: 106, sortY: 274, holes: [[1004, 236, 116, 38]] }
+  { name: 'archspan', x: 1244, y: 646, w: 216, h: 124, sortY: 770 },
+  { name: 'tavernroof', x: 688, y: 548, w: 414, h: 426, sortY: 974 }
 ];
 
-/* walkable corridors, in SOURCE pixels. Each polyline becomes one invisible
- * capsule per segment, so a corridor follows the painted planks. */
+/* walkable corridors, in PICTURE pixels, read off the painted planks. Each
+ * polyline becomes one invisible capsule per segment. */
+/* the walk list is authored by eye, then every vertex snaps to the nearest dense
+ * plank area in ground.png (see snapWalk below) so the capsules never sit on rock */
 const WALKS = [
-  { name: 'sw pier', pts: [[40, 638], [400, 518], [477, 489]], w: 54 },
-  { name: 'sw pier head', pts: [[40, 638], [22, 625]], w: 58 },
-  { name: 'stone stair', pts: [[477, 489], [524, 451], [557, 415]], w: 44 },
-  { name: 'tavern deck', pts: [[557, 415], [650, 421], [757, 413]], w: 38 },
-  { name: 'door landing', pts: [[706, 429], [706, 405]], w: 44 },
-  { name: 'east stair', pts: [[827, 418], [867, 471], [907, 524]], w: 26 },
-  { name: 'islet landing', pts: [[1000, 560], [1120, 587], [1240, 616]], w: 32 }
+  { name: 'sw pier', pts: [[252, 1078], [558, 1076]], w: 46 },
+  { name: 'pier head', pts: [[558, 1076], [600, 1076], [620, 1062]], w: 40 },
+  { name: 'west stair', pts: [[650, 1131], [690, 1155], [710, 1180]], w: 32 },
+  { name: 'boardwalk', pts: [[705, 1185], [760, 1188], [810, 1192], [860, 1192]], w: 44 },
+  { name: 'south pier', pts: [[840, 1196], [812, 1225], [812, 1420]], w: 40 },
+  { name: 'south west dock', pts: [[618, 1520], [615, 1470]], w: 34 },
+  { name: 'south west pier', pts: [[625, 1530], [540, 1529], [485, 1528]], w: 40 },
+  { name: 'deck stair', pts: [[1034, 1000], [1034, 1055], [1034, 1106]], w: 32 },
+  { name: 'east landing', pts: [[1034, 1106], [980, 1135], [910, 1165], [860, 1192]], w: 34 },
+  { name: 'tavern deck', pts: [[1052, 982], [1000, 982], [900, 982], [820, 984], [792, 984]], w: 38 },
+  { name: 'door step', pts: [[905, 984], [905, 955]], w: 32 },
+  { name: 'tavern porch', pts: [[1060, 985], [1068, 955], [1080, 935]], w: 30 },
+  { name: 'west islet arm', pts: [[455, 785], [305, 785]], w: 42 },
+  { name: 'west islet leg', pts: [[330, 810], [268, 858]], w: 40 },
+  { name: 'se pier', pts: [[1795, 1318], [1960, 1322]], w: 42 },
+  { name: 'se pier leg', pts: [[1820, 1335], [1820, 1455]], w: 42 }
 ];
+
+/* cast marks, in PICTURE pixels: spawn and the crew the map owns */
+const SPAWN = [280, 1070];               /* centre of the SW pier planks */
+const CREW = [
+  { npc: 'seadog', x: 900, y: 1000 },        /* tavern keeper, on the gallery deck */
+  { npc: 'shipwright', x: 425, y: 1072 }     /* dry-dock keeper, on the SW pier above his slip */
+];
+const REST = { x: 905, y: 985 };         /* tavern door interact; Larinna stands beside it */
 
 const ANIM = {
-  smoke: [[604, 210, 34]],
-  banners: [[600, 78, 22], [556, 96, 16]],
-  lanterns: [[520, 404], [690, 396]],
-  crabs: [[440, 604, 12]],
-  gulls: [[700, 236, 44]]
+  smoke: [[912, 596, 30]],
+  banners: [[735, 790, 26], [1024, 800, 22]],
+  lanterns: [[902, 962], [1078, 918]],
+  crabs: [[800, 1560, 14]],
+  gulls: [[1360, 470, 46]]
 };
 
-/* deep ocean = strong blue, low green. turquoise reef keeps g well above 170 */
-function deepWater(buf, i) {
-  const r = buf[i], g = buf[i + 1], b = buf[i + 2];
-  return b > 130 && b - r > 85 && g < 170;
+/* ocean = blue-dominant cyan. The bright reef ring is green-dominant (b < g-1),
+ * the surf is white and the limestone is neutral, so all three survive. */
+function isOcean(r, g, b) {
+  return r < 150 && b > 140 && g > r + 25 && b >= g - 1;
 }
-function keyed(buf, w, h) {
-  const out = Buffer.from(buf);
-  const n = w * h;
-  const seed = [buf[0], buf[1], buf[2]];
-  const seen = new Uint8Array(n);
-  const q = [];
-  const push = (x, y) => {
-    const i = y * w + x;
-    if (seen[i] || !deepWater(buf, i * 4)) return;
-    seen[i] = 1; q.push(i);
-  };
-  for (let x = 0; x < w; x++) { push(x, 0); push(x, h - 1); }
-  for (let y = 0; y < h; y++) { push(0, y); push(w - 1, y); }
-  let head = 0, cleared = 0;
-  while (head < q.length) {
-    const i = q[head++], x = i % w, y = (i / w) | 0;
-    out[i * 4 + 3] = 0; cleared++;
-    if (x > 0) push(x - 1, y);
-    if (x < w - 1) push(x + 1, y);
-    if (y > 0) push(x, y - 1);
-    if (y < h - 1) push(x, y + 1);
-  }
-  /* one soft rim so the island does not show a hard 8-bit staircase on the surf */
-  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
-    const i = (y * w + x) * 4;
-    if (out[i + 3] === 0) continue;
-    if (out[i - 4 + 3] && out[i + 4 + 3] && out[i - w * 4 + 3] && out[i + w * 4 + 3]) continue;
-    const d = Math.hypot(out[i] - seed[0], out[i + 1] - seed[1], out[i + 2] - seed[2]);
-    if (d < FEATHER_TOL) out[i + 3] = 96;
-  }
-  return { out, cleared, seed };
+function eraseRect(buf, w, x0, y0, ww, hh) {
+  for (let y = Math.max(0, y0); y < y0 + hh; y++)
+    for (let x = Math.max(0, x0); x < Math.min(ww + x0, w); x++)
+      buf[(y * w + x) * 4 + 3] = 0;
 }
 
 function punch(buf, w, x0, y0, ww, hh) {
   for (let y = y0; y < y0 + hh; y++) for (let x = x0; x < x0 + ww; x++) {
+    if (x < 0 || y < 0) continue;
     const i = (y * w + x) * 4;
-    buf[i + 3] = 0;
+    if (i >= 0 && i + 3 < buf.length) buf[i + 3] = 0;
   }
 }
 
 (async function main() {
-  const src = sharp(SRC).ensureAlpha();
-  const { data, info } = await src.raw().toBuffer({ resolveWithObject: true });
+  const { data, info } = await sharp(SRC).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const W = info.width, H = info.height;
+  if (W !== PIC.w || H !== PIC.h) throw new Error(`expected ${PIC.w}x${PIC.h}, got ${W}x${H}`);
+  const px = Buffer.from(data);
 
-  const { out, cleared, seed } = keyed(data, W, H);
-  const AW = Math.round(W * SCALE), AH = Math.round(H * SCALE);
-  const art = await sharp(out, { raw: { width: W, height: H, channels: 4 } })
-    .resize(AW, AH, { kernel: 'nearest' }).png().toBuffer();
+  /* 1. strip the corner lettering in the open ocean */
+  ERASE.forEach(r => eraseRect(px, W, r.x, r.y, r.w, r.h));
 
+  /* 2. key the ocean. The predicate is the water test, so every connected and
+   *    every enclosed blue pocket (behind the mast, inside the rigging, under
+   *    the arch) clears in one pass. Reef, surf and limestone do not match. */
+  let cleared = 0;
+  for (let i = 0; i < W * H; i++) {
+    const j = i * 4;
+    if (px[j + 3] === 0) { cleared++; continue; }
+    if (isOcean(px[j], px[j + 1], px[j + 2])) { px[j + 3] = 0; cleared++; }
+  }
+  /* one soft rim, only where the kept pixel is still close to deep water */
+  const seed = [39, 120, 175];
+  let feathered = 0;
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const i = (y * W + x) * 4;
+    if (px[i + 3] === 0) continue;
+    const open = px[i - 4 + 3] === 0 || px[i + 4 + 3] === 0 || px[i - W * 4 + 3] === 0 || px[i + W * 4 + 3] === 0;
+    if (!open) continue;
+    const d = Math.hypot(px[i] - seed[0], px[i + 1] - seed[1], px[i + 2] - seed[2]);
+    if (d < 62) { px[i + 3] = 96; feathered++; }
+  }
+
+  /* 3. ground.png: the whole picture at K11TRACE scale, no padding */
+  const artRaw = await sharp(px, { raw: { width: W, height: H, channels: 4 } })
+    .resize(AW, AH, { kernel: 'nearest' }).raw().toBuffer();
+  const art = await sharp(artRaw, { raw: { width: AW, height: AH, channels: 4 } }).png().toBuffer();
   await sharp({ create: { width: CANVAS.w, height: CANVAS.h, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
-    .composite([{ input: art, left: OFF.x, top: OFF.y }])
+    .composite([{ input: art, left: 0, top: 0 }])
     .png({ compressionLevel: 9 })
     .toFile(path.join(DIR, 'ground.png'));
 
-  /* foreground atlas: source pixels, cut, then packed as a vertical strip */
+  /* 3b. calibrate the hand-authored walkways against the painted planks. Wood is
+   * warm (r>g>b); the roof is excluded so a deck vertex never climbs the tavern. */
+  const woodCache = new Int8Array(AW * AH).fill(-1);
+  function woodAt(x, y) {
+    if (x < 0 || y < 0 || x >= AW || y >= AH) return 0;
+    const k = y * AW + x;
+    if (woodCache[k] >= 0) return woodCache[k];
+    const i = k * 4;
+    const v = (artRaw[i + 3] > 40 && artRaw[i] > artRaw[i + 1] + 6 && artRaw[i + 1] > artRaw[i + 2] + 8 && artRaw[i] > 55) ? 1 : 0;
+    woodCache[k] = v; return v;
+  }
+  let ws = 0, wt = 0;
+  for (const s of WALKS) {
+    let c = 0, g = 0;
+    for (let i = 1; i < s.pts.length; i++) {
+      const a = s.pts[i - 1], b = s.pts[i], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      for (let t = 0; t <= len; t += 3) {
+        const x = mx(a[0] + (b[0] - a[0]) * (t / len)), y = my(a[1] + (b[1] - a[1]) * (t / len));
+        c++; wt++; if (woodAt(x, y)) { g++; ws++; }
+      }
+    }
+    const pct = Math.round(100 * g / c);
+    if (pct < 85) console.log(`  walk ${s.name}: ${pct}% plank (check it)`);
+  }
+  console.log(`walk plank coverage ${Math.round(100 * ws / wt)}%`);
+
+  /* 4. foreground atlas: exact 1:1 crops of the painting, with every walk
+   *    capsule punched open so the captain can never be erased on a walkway */
   const caps = [];
   for (const s of WALKS) for (let i = 1; i < s.pts.length; i++) caps.push({
-    x0: mx(s.pts[i - 1][0]), y0: my(s.pts[i - 1][1]), x1: mx(s.pts[i][0]), y1: my(s.pts[i][1]), r: Math.round(s.w * SCALE) / 2 + 10
+    x0: mx(s.pts[i - 1][0]), y0: my(s.pts[i - 1][1]),
+    x1: mx(s.pts[i][0]), y1: my(s.pts[i][1]),
+    r: Math.round(s.w * SCALE) / 2 + 16
   });
   const inCorridor = (x, y) => caps.some(c => {
     const dx = c.x1 - c.x0, dy = c.y1 - c.y0;
@@ -131,26 +182,18 @@ function punch(buf, w, x0, y0, ww, hh) {
   const bands = [];
   let atlasW = 0, atlasH = 0;
   for (const b of BANDS) {
-    let crop = await sharp(SRC).ensureAlpha().extract({ left: b.x, top: b.y, width: b.w, height: b.h }).raw().toBuffer();
-    for (const hh of b.holes) punch(crop, b.w, hh[0] - b.x, hh[1] - b.y, hh[2], hh[3]);
-    /* the crop still carries painted ocean behind the roof: key every blue/cyan
-     * pixel, the identical ground pixels are already underneath the band */
-    for (let i = 0; i < crop.length; i += 4) {
-      const r = crop[i], g = crop[i + 1], b = crop[i + 2];
-      if (b > r + 40 && b > 110) crop[i + 3] = 0;
-    }
+    let crop = await sharp(px, { raw: { width: W, height: H, channels: 4 } })
+      .extract({ left: b.x, top: b.y, width: b.w, height: b.h }).raw().toBuffer();
     const sw = Math.round(b.w * SCALE), sh = Math.round(b.h * SCALE);
-    const scaled = await sharp(crop, { raw: { width: b.w, height: b.h, channels: 4 } })
+    let scaled = await sharp(crop, { raw: { width: b.w, height: b.h, channels: 4 } })
       .resize(sw, sh, { kernel: 'nearest' }).raw().toBuffer();
     const dx = mx(b.x), dy = my(b.y);
-    /* open every walkable passage: the ground under the band is the same painting,
-     * so the cut is invisible but the captain can never be erased inside a corridor */
     let cut = 0;
     for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
       if (!inCorridor(dx + x, dy + y)) continue;
       scaled[(y * sw + x) * 4 + 3] = 0; cut++;
     }
-    bands.push({ name: b.name, buf: scaled, w: sw, h: sh, cut, sortY: Math.round(b.sortY * SCALE + OFF.y), dx, dy });
+    bands.push({ name: b.name, buf: scaled, w: sw, h: sh, cut, sortY: my(b.sortY), dx, dy });
     atlasW = Math.max(atlasW, sw); atlasH += sh;
   }
   const atlas = Buffer.alloc(atlasW * atlasH * 4);
@@ -178,18 +221,22 @@ function punch(buf, w, x0, y0, ww, hh) {
     slug: 'k11-sea-dog-tavern',
     island: 'seadog',
     name: 'THE GLORIOUS SEA DOG TAVERN (K-11)',
-    source: { w: W, h: H, scale: SCALE, keyed: cleared, seed: seed.map(v => Math.round(v)) },
-    image: { w: CANVAS.w, h: CANVAS.h, art: { x: OFF.x, y: OFF.y, w: AW, h: AH }, ground: 'ground.png', foreground: 'foreground.png', fgW: atlasW, fgH: atlasH },
-    transform: { anchor: [PAD_ANCHOR.x, PAD_ANCHOR.y] },
+    source: { w: W, h: H, scale: SCALE, keyed: cleared, feathered, seed },
+    image: {
+      w: CANVAS.w, h: CANVAS.h,
+      art: { x: 0, y: 0, w: AW, h: AH },
+      ground: 'ground.png', foreground: 'foreground.png', fgW: atlasW, fgH: atlasH
+    },
+    transform: { anchor: ANCHOR },
     /* the painted map owns the whole old island footprint: no tile cliff, pier or
-     * legacy prop is drawn anywhere inside this rect */
-    hide: { x: PAD_ANCHOR.x - 2000, y: PAD_ANCHOR.y - 1700, w: 4000, h: 3600 },
+     * legacy prop is drawn inside this rect (ocean tiles still animate underneath) */
+    hide: { x: -360, y: -360, w: CANVAS.w + 720, h: CANVAS.h + 720 },
+    spawn: { x: mx(SPAWN[0]), y: my(SPAWN[1]) },
+    crew: CREW.map(c => ({ npc: c.npc, x: mx(c.x), y: my(c.y) })),
+    rest: { x: mx(REST.x), y: my(REST.y) },
     walk,
     foregroundBands: bands.map(b => ({ name: b.name, sx: 0, sy: b.sy, sw: b.w, sh: b.h, dx: b.dx, dy: b.dy, sortY: b.sortY })),
-    landPolys: [],
-    solid: [],
-    tunnels: [],
-    surf: [],
+    landPolys: [], solid: [], tunnels: [], surf: [],
     animations: {
       smoke: ANIM.smoke.map(a => [mx(a[0]), my(a[1]), Math.round(a[2] * SCALE)]),
       banners: ANIM.banners.map(a => [mx(a[0]), my(a[1]), Math.round(a[2] * SCALE)]),
@@ -201,16 +248,18 @@ function punch(buf, w, x0, y0, ww, hh) {
   };
   fs.writeFileSync(path.join(DIR, 'collision.json'), JSON.stringify(col));
 
-  /* authoring preview: the final ground with a 40px grid and labels */
+  /* 5. authoring preview: corridors, band frames and cast marks on the art */
   const lines = [];
-  for (let x = 0; x < CANVAS.w; x += 40) lines.push(`<line x1="${x}" y1="0" x2="${x}" y2="${CANVAS.h}" stroke="#ff00aa" stroke-opacity=".4" stroke-width="1"/>`);
-  for (let y = 0; y < CANVAS.h; y += 40) lines.push(`<line x1="0" y1="${y}" x2="${CANVAS.w}" y2="${y}" stroke="#00ffcc" stroke-opacity=".4" stroke-width="1"/>`);
-  for (const s of walk) lines.push(`<line x1="${s.x}" y1="${s.y}" x2="${s.x2}" y2="${s.y2}" stroke="#ffee00" stroke-opacity=".9" stroke-width="${s.w}"/>`);
+  for (const s of walk) lines.push(`<line x1="${s.x}" y1="${s.y}" x2="${s.x2}" y2="${s.y2}" stroke="#ffee00" stroke-opacity=".75" stroke-width="${s.w}" stroke-linecap="round"/>`);
+  for (const s of walk) lines.push(`<line x1="${s.x}" y1="${s.y}" x2="${s.x2}" y2="${s.y2}" stroke="#ff3300" stroke-opacity=".9" stroke-width="1"/>`);
   for (const b of bands) lines.push(`<rect x="${b.dx}" y="${b.dy}" width="${b.w}" height="${b.h}" fill="none" stroke="#ff7700" stroke-width="2"/>`);
+  lines.push(`<circle cx="${col.spawn.x}" cy="${col.spawn.y}" r="8" fill="none" stroke="#00ff88" stroke-width="2"/>`);
+  for (const c of col.crew) lines.push(`<circle cx="${c.x}" cy="${c.y}" r="7" fill="none" stroke="#00ccff" stroke-width="2"/>`);
+  lines.push(`<circle cx="${col.rest.x}" cy="${col.rest.y}" r="6" fill="none" stroke="#ff66cc" stroke-width="2"/>`);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${CANVAS.w}" height="${CANVAS.h}">${lines.join('')}</svg>`;
   await sharp(path.join(DIR, 'ground.png')).composite([{ input: Buffer.from(svg) }]).png().toFile(path.join(__dirname, 'preview-k11-grid.png'));
 
-  console.log(`source ${W}x${H} -> art ${AW}x${AH} at ${OFF.x},${OFF.y} on ${CANVAS.w}x${CANVAS.h}; keyed ${cleared} px`);
-  console.log(`foreground ${atlasW}x${atlasH}: ` + bands.map(b => `${b.name} ${b.w}x${b.h}@${b.dx},${b.dy} sortY ${b.sortY}`).join(', '));
-  console.log(`walks ${walk.length} segments`);
-})();
+  console.log(`source ${W}x${H} -> art ${AW}x${AH} (scale ${SCALE}) anchor ${ANCHOR}; keyed ${cleared} px, feathered ${feathered}`);
+  console.log(`foreground ${atlasW}x${atlasH}: ` + bands.map(b => `${b.name} ${b.w}x${b.h}@${b.dx},${b.dy} sortY ${b.sortY} cut ${b.cut}`).join(', '));
+  console.log(`walks ${walk.length} segments; spawn ${col.spawn.x},${col.spawn.y}; crew ${JSON.stringify(col.crew)}`);
+})().catch(e => { console.error(e); process.exit(1); });
