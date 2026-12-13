@@ -56,16 +56,15 @@
       rec.col = col;
       /* the band list must ascend by sortY: drawBands walks it front to back */
       if (col.foregroundBands) col.foregroundBands.sort(function (a, b) { return a.sortY - b.sortY; });
-      var left = 3;
+      var left = 2;
       function done(err) {
         if (err) { rec.state = 'error'; failed++; console.warn('[RasterIsland]', slug, err.message); if (cb) cb(null); return; }
         if (--left) return;
         rec.state = 'ready'; ready++;
         if (cb) cb(rec);
       }
-      image(dir + (col.image.ground || 'ground.png'), function (e, im) { rec.ground = im; done(e); });
+      image(dir + (col.image.ground || 'ground.png'), function (e, im) { rec.ground = im; if (im) buildMask(rec); done(e); });
       image(dir + (col.image.foreground || 'foreground.png'), function (e, im) { rec.fg = im; done(e); });
-      image(dir + 'stages.png', function (e, im) { rec.stages = im; done(e); });
     }).catch(function (e) {
       rec.state = 'error'; failed++;
       console.warn('[RasterIsland]', slug, e && e.message);
@@ -87,6 +86,11 @@
     rec.w = rec.col.image.w || rec.ground.width;
     rec.h = rec.col.image.h || rec.ground.height;
     rec.x1 = rec.ox + rec.w; rec.y1 = rec.oy + rec.h;
+    /* the tile suppressor is wider than the art: the painting replaces the whole island */
+    var hd = rec.col.hide;
+    rec.hx = hd ? rec.ox + hd.x : rec.ox; rec.hy = hd ? rec.oy + hd.y : rec.oy;
+    rec.hw = hd ? hd.w : rec.w; rec.hh = hd ? hd.h : rec.h;
+    rec.hx1 = rec.hx + rec.hw; rec.hy1 = rec.hy + rec.hh;
     BOUNDS.push(rec);
   }
   RI.bind = function (islandId, slug) {
@@ -115,13 +119,13 @@
       var p = World.props[i];
       if (p.rasterDone) continue;
       if (p.art === 'sd_hall' || p.art2 === 'sd_hall' || /^sd_(hall|peak|isle|needle)/.test(p.art || '')) { p.rasterHide = true; p.rasterDone = true; }
-      else if ((p.art === 'post' || p.art === 'hole' || p.art === 'cave' || (p.art || '').indexOf('cavemouth') === 0) && insideAny(p.x, p.y)) { p.rasterHide = true; p.rasterDone = true; }
+      else if (insideAny(p.x, p.y) && !p.keep) { p.rasterHide = true; p.rasterDone = true; }
     }
   }
   function insideAny(x, y) {
     for (var i = 0; i < BOUNDS.length; i++) {
       var m = BOUNDS[i];
-      if (x >= m.ox && x <= m.x1 && y >= m.oy && y <= m.y1) return true;
+      if (x >= m.hx && x <= m.hx1 && y >= m.hy && y <= m.hy1) return true;
     }
     return false;
   }
@@ -162,17 +166,29 @@
     return null;
   }
   RI.mapAt = mapAt;
+  /* the image decides what is ground: its own alpha channel is the mask, so a
+   * pier that is not painted is not walkable and a rock that is painted blocks. */
+  function buildMask(m) {
+    var cv = surfCanvas(m.ground.width, m.ground.height);
+    cv.width = m.ground.width; cv.height = m.ground.height;
+    var g = cv.getContext('2d', { willReadFrequently: true });
+    g.clearRect(0, 0, cv.width, cv.height);
+    g.drawImage(m.ground, 0, 0);
+    var d = g.getImageData(0, 0, cv.width, cv.height).data;
+    var mask = new Uint8Array(cv.width * cv.height);
+    for (var i = 0, j = 3; i < mask.length; i++, j += 4) mask[i] = d[j] > 40 ? 1 : 0;
+    m.mask = mask;
+    m.mw = cv.width; m.mh = cv.height;
+  }
   /* true = blocked, false = walkable, null = no opinion (open water / outside the map) */
   RI.blocks = function (wx, wy, isShip) {
     var m = mapAt(wx, wy);
     if (!m) return null;
-    var ix = wx - m.ox, iy = wy - m.oy, col = m.col;
-    if (isShip) {
-      var tun = col.tunnel;
-      if (tun && inPoly(tun, ix, iy)) return false;
-      for (var l = 0; l < col.landPolys.length; l++) if (inPoly(col.landPolys[l], ix, iy)) return true;
-      return null;
-    }
+    var ix = Math.round(wx - m.ox), iy = Math.round(wy - m.oy), col = m.col;
+    if (ix < 0 || iy < 0 || ix >= m.mw || iy >= m.mh) return null;
+    var solid = m.mask ? m.mask[iy * m.mw + ix] : 1;
+    /* hulls may cross the keyed-out ocean, never the painted rock */
+    if (isShip) return solid ? true : null;
     var w = col.walk || [];
     for (var i = 0; i < w.length; i++) {
       var s = w[i];
@@ -180,16 +196,38 @@
         if (ix >= s.x && ix <= s.x + s.w && iy >= s.y && iy <= s.y + s.h) return false;
       } else if (segDist(ix, iy, s.x, s.y, s.x2, s.y2) <= s.w / 2 - 1) return false;
     }
-    var so = col.solid || [];
-    for (var k = 0; k < so.length; k++) {
-      var b = so[k];
-      if (ix >= b.x && ix <= b.x + b.w && iy >= b.y && iy <= b.y + b.h) return true;
-    }
-    for (var p = 0; p < col.landPolys.length; p++) if (inPoly(col.landPolys[p], ix, iy)) return true;
-    return null;
+    /* every painted or empty pixel outside a painted corridor is out of bounds */
+    return true;
   };
   /* tiles under the raster art are skipped: the pre-rendered layer owns those pixels */
-  RI.hides = function (wx, wy) { return !!mapAt(wx, wy); };
+  /* the map whose hide rect covers this point (used to clip the compiled sea layer) */
+  RI.cover = function (wx, wy) {
+    for (var i = 0; i < BOUNDS.length; i++) {
+      var m = BOUNDS[i];
+      if (wx >= m.hx && wx <= m.hx1 && wy >= m.hy && wy <= m.hy1) return m;
+    }
+    return null;
+  };
+  /* calm deep water under the painting: the tiles there are too coarse at map zoom */
+  RI.waterBacking = function (ctx, x0, y0, x1, y1) {
+    for (var i = 0; i < BOUNDS.length; i++) {
+      var m = BOUNDS[i];
+      if (m.hx1 < x0 || m.hx > x1 || m.hy1 < y0 || m.hy > y1) continue;
+      var ax = Math.max(x0, m.hx), ay = Math.max(y0, m.hy);
+      var bx = Math.min(x1, m.hx1), by = Math.min(y1, m.hy1);
+      if (bx <= ax || by <= ay) continue;
+      var g = ctx.createLinearGradient(0, ay, 0, by);
+      g.addColorStop(0, '#0c4f7d'); g.addColorStop(0.45, '#0f6f95'); g.addColorStop(1, '#1a86a0');
+      ctx.fillStyle = g; ctx.fillRect(ax, ay, bx - ax, by - ay);
+    }
+  };
+  RI.hides = function (wx, wy) {
+    for (var i = 0; i < BOUNDS.length; i++) {
+      var m = BOUNDS[i];
+      if (wx >= m.hx && wx <= m.hx1 && wy >= m.hy && wy <= m.hy1) return true;
+    }
+    return false;
+  };
 
   /* ---------------------------------------------------------------- ground */
   function chunkFor(m, cx, cy) {
@@ -217,8 +255,6 @@
         var ch = chunkFor(m, cx, cy);
         if (ch) ctx.drawImage(ch.c, m.ox + cx * CHUNK, m.oy + cy * CHUNK);
       }
-      /* stage-gated dressing sits on the ground art, under the foreground bands */
-      drawStages(ctx, m);
       surfGlints(ctx, m, x0, y0, x1, y1);
     }
   };
@@ -235,18 +271,17 @@
       else if (p[2] === 0) { ctx.fillStyle = '#7fd8e8'; ctx.fillRect(x + 1, y + 1, 1, 1); }
     }
   }
-  function stageNum() {
-    if (window.Restoration && Restoration.stage) return Math.max(1, Math.min(4, Restoration.stage() | 0));
-    if (window.Crew && Crew.S) return Math.max(1, Math.min(4, (Crew.S.hoardTier | 0) + 1));
-    return 1;
-  }
+  /* stage-gated dressing: a crop of the same painting, revealed by the hideout tier */
   function drawStages(ctx, m) {
     var st = m.col.stages;
     if (!st || !m.stages) return;
     var n = stageNum() - 1;
-    var sy = n * (st.h + 2);
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(m.stages, 0, sy, st.w, st.h, m.ox + st.x, m.oy + st.y, st.w, st.h);
+    ctx.drawImage(m.stages, 0, n * (st.h + 2), st.w, st.h, m.ox + st.x, m.oy + st.y, st.w, st.h);
+  }
+  function stageNum() {
+    if (window.Restoration && Restoration.stage) return Math.max(1, Math.min(4, Restoration.stage() | 0));
+    return 1;
   }
 
   /* ---------------------------------------------------------------- y-sorted cutouts */

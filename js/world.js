@@ -2873,7 +2873,8 @@
     if (window.RasterIsland) {
       var rb = RasterIsland.blocks(wx, wy, false);
       if (rb === true) return false;
-      if (rb === false) return !(solidAtWorld(wx, wy) & 1);
+      /* the map's own walk polys are the truth on a raster island */
+      if (rb === false) return true;
     }
     if (!WALKABLE[t]) return false;
     if (t === T.SHALLOW && reefLocked(wx, wy)) return false;

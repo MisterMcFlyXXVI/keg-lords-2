@@ -8,6 +8,7 @@
     "start": "python3 -m http.server 3000"
   },
   "devDependencies": {
-    "playwright": "^1.49.1"
+    "playwright": "^1.49.1",
+    "sharp": "^0.35.6"
   }
 }

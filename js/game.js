@@ -1489,13 +1489,31 @@
 
     drawTiles(x0, y0, x1, y1);
     /* compiled GBA terrain layer: dithered edges, 1px outlines, contact shadows */
-    if (window.IslandCompiler) IslandCompiler.drawLayers(ctx, x0, y0, x1, y1, z);
+    /* compiled terrain keeps the open sea, but never paints a traced cliff or dock
+     * under a painted island: the map bundle owns every pixel inside its hide rect */
+    if (window.IslandCompiler) {
+      var rmap = window.RasterIsland ? RasterIsland.cover((x0 + x1) / 2, (y0 + y1) / 2) : null;
+      if (!rmap) IslandCompiler.drawLayers(ctx, x0, y0, x1, y1, z);
+      else {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x0 - 64, y0 - 64, (x1 - x0) + 128, (y1 - y0) + 128);
+        ctx.rect(rmap.hx, rmap.hy, rmap.hw, rmap.hh);
+        ctx.clip('evenodd');
+        IslandCompiler.drawLayers(ctx, x0, y0, x1, y1, z);
+        ctx.restore();
+      }
+    }
+
     if (window.Ambient) Ambient.ground(ctx, x0, y0, x1, y1, G);
     /* surface grain and tide lines sit under the props, so a barrel never floats on bare sand */
     if (window.Life) Life.world(ctx, x0, y0, x1, y1, G);
     drawWindStreaks(x0, y0, x1, y1);
     drawCurrents(x0, y0, x1, y1);
     if (window.Frost) Frost.drawFloes(ctx, x0, y0, x1, y1, G);
+    /* deep-water backing where the map replaced the compiled sea layer, drawn last so
+     * no leftover tile deck, cliff dashes or ambient decor shows through the painting */
+    if (window.RasterIsland) RasterIsland.waterBacking(ctx, x0, y0, x1, y1);
     /* true pre-rendered map layer: chunked pixel art replaces the tile fill on the island */
     if (window.RasterIsland) RasterIsland.ground(ctx, x0, y0, x1, y1, z);
     drawEntitiesAndProps(x0, y0, x1, y1);
@@ -1810,8 +1828,8 @@
       var sx = EX(px), sy = EY(py), sx2 = EX(px + 16), sy2 = EY(py + 16);
       var w = Math.max(1, sx2 - sx), h = Math.max(1, sy2 - sy);
       if (sx > W || sy > H || sx + w < 0 || sy + h < 0) continue;
-      if (RI && t > 2 && RI.hides(px + 8, py + 8)) continue;   /* raster art owns the land pixels */
       var t = World.at(px + 8, py + 8);
+      if (RI && t > 2 && RI.hides(px + 8, py + 8)) continue;   /* raster art owns the land pixels */
       var hash = (tx * 73 + ty * 151) % 97, variant = hash % 3;
       var rgName = World.REGION_KEYS[World.regionIndexAt(px + 8, py + 8)];
       var TS = Art.TILES_R[rgName] || Art.TILES;
