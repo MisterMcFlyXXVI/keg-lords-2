@@ -37,10 +37,13 @@ const ERASE = [
 ];
 
 /* foreground cutouts, in PICTURE pixels. sortY = the row where the band ends:
- * anything whose feet are above it draws behind the band. */
+ * anything whose feet are above it draws behind the band. Punch = false keeps a
+ * front railing solid, so it draws over the boots of a captain behind it. */
 const BANDS = [
-  { name: 'archspan', x: 1244, y: 646, w: 216, h: 124, sortY: 770 },
-  { name: 'tavernroof', x: 688, y: 548, w: 414, h: 426, sortY: 974 }
+  { name: 'archspan', x: 1244, y: 646, w: 216, h: 170, sortY: 816 },
+  { name: 'tavernroof', x: 688, y: 548, w: 414, h: 426, sortY: 974 },
+  { name: 'deckrail', x: 776, y: 964, w: 322, h: 26, sortY: 990, punch: false },   /* gallery front balustrade */
+  { name: 'pierrail', x: 250, y: 1082, w: 368, h: 16, sortY: 1098, punch: false }   /* SW pier front edge board */
 ];
 
 /* walkable corridors, in PICTURE pixels, read off the painted planks. Each
@@ -189,7 +192,14 @@ function punch(buf, w, x0, y0, ww, hh) {
       .resize(sw, sh, { kernel: 'nearest' }).raw().toBuffer();
     const dx = mx(b.x), dy = my(b.y);
     let cut = 0;
+    /* open water inside a cutout (the arch opening, gaps between pier posts) goes
+     * clear, so the animated sea and a captain under the arch stay visible */
     for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+      const i = (y * sw + x) * 4, r = scaled[i], g = scaled[i + 1], bl = scaled[i + 2];
+      /* both the deep sea and the turquoise shallows read as water; rock and surf do not */
+      if (bl > 110 && g > r + 18 && bl > r + 25) { scaled[i + 3] = 0; cut++; }
+    }
+    if (b.punch !== false) for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
       if (!inCorridor(dx + x, dy + y)) continue;
       scaled[(y * sw + x) * 4 + 3] = 0; cut++;
     }
