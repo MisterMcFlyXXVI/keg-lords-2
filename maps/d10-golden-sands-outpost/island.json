@@ -1,0 +1,187 @@
+{
+  "v": 1,
+  "slug": "d10-golden-sands-outpost",
+  "grid": "D-10",
+  "name": "GOLDEN SANDS OUTPOST (D-10)",
+  "saveId": "merrick",
+  "art": "ground.png",
+  "w": 1229,
+  "h": 819,
+  "water": "#123c53",
+  "spawn": {
+    "x": 615,
+    "y": 410
+  },
+  "hotspots": [
+    {
+      "id": "shipwright",
+      "icon": "anchor",
+      "name": "LARINNA'S SHIPWRIGHT",
+      "sub": "SW HARBOR PIER",
+      "x": 205,
+      "y": 592,
+      "action": "shop",
+      "cat": 0,
+      "blurb": "THE SW HARBOR L-DOCK. LARINNA KNOWS EVERY HULL THAT SAILS PAST.",
+      "lines": [
+        "LARINNA RUNS A TIGHT YARD.",
+        "YOUR HULL WILL HOLD. THE NEXT STORM WILL NOT."
+      ]
+    },
+    {
+      "id": "tavern",
+      "icon": "tankards",
+      "name": "THE CAPTAIN'S HEAD",
+      "sub": "CENTRAL HUB ISLET",
+      "x": 611,
+      "y": 505,
+      "action": "tavern",
+      "blurb": "THE HUB TAVERN, WHERE EVERY BRIDGE IN THE OUTPOST MEETS.",
+      "lines": [
+        "EVERY BRIDGE LEADS HERE.",
+        "SIT DOWN. THE GROG IS WARM AND THE RUMORS ARE FREE."
+      ]
+    },
+    {
+      "id": "trading",
+      "icon": "crate",
+      "name": "NW TRADING COMPANY",
+      "sub": "NORTHWEST ISLET",
+      "x": 300,
+      "y": 190,
+      "action": "shop",
+      "cat": 2,
+      "blurb": "THE NORTHWEST MARKET: EMPORIUM, WEAPONS AND CLOTH UNDER ONE AWNING.",
+      "lines": [
+        "THE NORTHWEST MARKET OPENS EARLY."
+      ]
+    },
+    {
+      "id": "treasure",
+      "icon": "chest",
+      "name": "TREASURE GUILD",
+      "sub": "SOUTHWEST ISLET",
+      "x": 290,
+      "y": 706,
+      "action": "guild",
+      "blurb": "A HOARDER TENT ON THE SW ISLET, BESIDE THE OLD L-DOCK.",
+      "lines": [
+        "GOLD IN THE HAND IS BETTER THAN GOLD IN THE SEA."
+      ]
+    },
+    {
+      "id": "skull",
+      "icon": "skull",
+      "name": "SKULL ORDER",
+      "sub": "EAST ISLET",
+      "x": 975,
+      "y": 428,
+      "action": "guild",
+      "blurb": "THE ORDER WAITS ON THE EAST ISLET, BEHIND A DARK CANVAS.",
+      "lines": [
+        "THE ORDER DOES NOT WAIT. IT WATCHES."
+      ]
+    },
+    {
+      "id": "eastpier",
+      "icon": "crate",
+      "name": "EAST T-PIER",
+      "sub": "OUTFITTER & GUILD BOOTHS",
+      "x": 1100,
+      "y": 400,
+      "action": "shop",
+      "cat": 2,
+      "blurb": "THE LONG EAST T-PIER CARRIES THE OUTFITTER AND THE GUILD BOOTHS.",
+      "lines": [
+        "THE EAST PIER HAS WHAT THE HUB FORGETS."
+      ]
+    },
+    {
+      "id": "cove",
+      "icon": "quest",
+      "name": "STARTING BEACH COVE",
+      "sub": "MISTER MCFLY'S BOTTLE",
+      "x": 958,
+      "y": 514,
+      "action": "dig",
+      "blurb": "THE COVE WHERE EVERY NEW CAPTAIN WAKES UP. A BOTTLE STILL LIES IN THE SAND.",
+      "lines": [
+        "EVERY CAPTAIN WAKES HERE.",
+        "THE BOTTLE IS STILL IN THE SAND."
+      ]
+    },
+    {
+      "id": "emissary",
+      "icon": "banner",
+      "name": "EMISSARY TABLE",
+      "sub": "HUB TERRACE",
+      "x": 640,
+      "y": 545,
+      "action": "emissary",
+      "blurb": "A BANNER TABLE BESIDE THE HUB TAVERN.",
+      "lines": [
+        "RAISE YOUR FLAG AT THE HUB."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "glint",
+      "cue": "glint",
+      "name": "GLINT IN THE NW ROCKS",
+      "x": 324,
+      "y": 290,
+      "reward": 40,
+      "text": "A GOLD NUGGET THE SIZE OF A TOOTH SITS IN A CRACK. THE MARKET MISSED IT."
+    },
+    {
+      "id": "bottle",
+      "cue": "bottle",
+      "name": "BOTTLE ON THE SOUTH BEACH",
+      "x": 1024,
+      "y": 649,
+      "reward": 40,
+      "text": "A BOTTLE WASHES IN AT THE SOUTH TIP. THE NOTE SAYS \"KEEP THE LANTERN LIT\"."
+    },
+    {
+      "id": "rune",
+      "cue": "rune",
+      "name": "RUNE UNDER THE EAST PIER",
+      "x": 1126,
+      "y": 512,
+      "reward": 70,
+      "text": "A VIOLET RUNE GLOWS ON A PILING. THE TIDE HAS NOT TOUCHED IT IN YEARS."
+    },
+    {
+      "id": "crab",
+      "cue": "crab",
+      "name": "CRAB OF THE SW ROCKS",
+      "x": 188,
+      "y": 495,
+      "reward": 60,
+      "text": "A CRAB GUARDS A PILE OF SEA GLASS. IT ACCEPTS A BOW AS TRIBUTE."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 611,
+      "y": 480
+    },
+    {
+      "type": "lantern",
+      "x": 205,
+      "y": 580
+    },
+    {
+      "type": "palm",
+      "x": 1000,
+      "y": 450
+    },
+    {
+      "type": "banner",
+      "x": 1100,
+      "y": 390
+    }
+  ]
+}

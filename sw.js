@@ -1,5 +1,5 @@
 /* Keg Lords — offline service worker (cache first for the game shell; Supabase traffic is never cached) */
-var CACHE = 'keg-lords-v125';
+var CACHE = 'keg-lords-v129';
 var ASSETS = [
   './',
   'index.html',
@@ -15,18 +15,26 @@ var ASSETS = [
   'js/rigging.js',
   'js/island-compiler.js',
   'js/raster-island.js',
+  'js/ui-pins.js',
+  'js/island-diorama.js',
   'maps/k11-sea-dog-tavern/ground.png',
   'maps/k11-sea-dog-tavern/foreground.png',
   'maps/k11-sea-dog-tavern/collision.json',
+  'maps/k11-sea-dog-tavern/island.json',
   'maps/f7-sanctuary-outpost/ground.png',
   'maps/f7-sanctuary-outpost/foreground.png',
   'maps/f7-sanctuary-outpost/collision.json',
+  'maps/f7-sanctuary-outpost/island.json',
   'maps/d10-golden-sands-outpost/ground.png',
   'maps/d10-golden-sands-outpost/foreground.png',
   'maps/d10-golden-sands-outpost/collision.json',
+  'maps/d10-golden-sands-outpost/island.json',
   'maps/j18-plunder-outpost/ground.png',
   'maps/j18-plunder-outpost/foreground.png',
   'maps/j18-plunder-outpost/collision.json',
+  'maps/j18-plunder-outpost/island.json',
+  'maps/q17-ancient-spire-outpost/ground.png',
+  'maps/q17-ancient-spire-outpost/island.json',
   'worldMap.json',
   'js/world.js',
   'js/ambient.js',

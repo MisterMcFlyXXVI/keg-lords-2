@@ -1,0 +1,199 @@
+{
+  "v": 1,
+  "slug": "q17-ancient-spire-outpost",
+  "grid": "Q-17",
+  "name": "ANCIENT SPIRE OUTPOST (Q-17)",
+  "saveId": "spire",
+  "art": "ground.png",
+  "w": 2496,
+  "h": 1664,
+  "water": "#0b2e40",
+  "spawn": {
+    "x": 1248,
+    "y": 832
+  },
+  "hotspots": [
+    {
+      "id": "shipwright",
+      "icon": "anchor",
+      "name": "DOCK PIER SHIPWRIGHT",
+      "sub": "LOWER DOCK",
+      "x": 960,
+      "y": 285,
+      "action": "shop",
+      "cat": 0,
+      "blurb": "THE LOWER DOCK AND ITS SHIPWRIGHT SHACK, UNDER THE GREAT SPIRE.",
+      "lines": [
+        "THE DOCK IS DEEP ENOUGH FOR A HULL.",
+        "THE SPIRE KEEPS ITS OWN WEATHER."
+      ]
+    },
+    {
+      "id": "tavern",
+      "icon": "tankards",
+      "name": "THE UNICORN TAVERN",
+      "sub": "MID-SPIRE LEDGE",
+      "x": 970,
+      "y": 540,
+      "action": "tavern",
+      "blurb": "THE UNICORN PERCHES ON A MID-SPIRE LEDGE WITH A VIEW OF THE WHOLE OUTPOST.",
+      "lines": [
+        "THE UNICORN POURS ABOVE THE CLOUDS.",
+        "FROM UP HERE, EVERY SHIP LOOKS SMALL."
+      ]
+    },
+    {
+      "id": "trade",
+      "icon": "crate",
+      "name": "TRADE SYNDICATE",
+      "sub": "EAST T-PIER",
+      "x": 2120,
+      "y": 670,
+      "action": "guild",
+      "blurb": "THE SYNDICATE STALL AT THE EAST T-PIER. CARGO IN, COIN OUT.",
+      "lines": [
+        "THE EAST PIER NEVER SLEEPS."
+      ]
+    },
+    {
+      "id": "treasure",
+      "icon": "chest",
+      "name": "TREASURE GUILD",
+      "sub": "SOUTH BEACH",
+      "x": 1455,
+      "y": 1060,
+      "action": "guild",
+      "blurb": "THE GOLD HOARDERS WORK UNDER A GREEN AWNING ON THE SOUTH BEACH.",
+      "lines": [
+        "BRING A CHEST. WE WILL MAKE IT WORTH THE CLIMB."
+      ]
+    },
+    {
+      "id": "skull",
+      "icon": "skull",
+      "name": "SKULL ORDER",
+      "sub": "SOUTH BEACH",
+      "x": 1705,
+      "y": 1095,
+      "action": "guild",
+      "blurb": "THE ORDER KEEPS A DARK FORGE BESIDE THE BEACH.",
+      "lines": [
+        "THE SPIRE REMEMBERS EVERY OATH."
+      ]
+    },
+    {
+      "id": "weapons",
+      "icon": "cutlass",
+      "name": "WEAPONSMITH",
+      "sub": "SOUTH-EAST STALLS",
+      "x": 1880,
+      "y": 1230,
+      "action": "shop",
+      "cat": 0,
+      "blurb": "EDGE AND POWDER IN THE SOUTH-EAST CLUSTER.",
+      "lines": [
+        "A GOOD EDGE OUTLIVES A BAD CAPTAIN."
+      ]
+    },
+    {
+      "id": "outfitter",
+      "icon": "crate",
+      "name": "EQUIPMENT OUTFITTER",
+      "sub": "SOUTH BEACH",
+      "x": 1880,
+      "y": 980,
+      "action": "shop",
+      "cat": 2,
+      "blurb": "ROPE, LANTERNS AND CLIMBING GEAR FOR THE SPIRE PATHS.",
+      "lines": [
+        "THE SPIRE EATS ROPE. I SELL IT."
+      ]
+    },
+    {
+      "id": "emissary",
+      "icon": "banner",
+      "name": "EMISSARY TABLE",
+      "sub": "TAVERN TERRACE",
+      "x": 1100,
+      "y": 690,
+      "action": "emissary",
+      "blurb": "A WHITE-AWNING TERRACE BESIDE THE UNICORN.",
+      "lines": [
+        "RAISE A BANNER OVER THE SPIRE."
+      ]
+    },
+    {
+      "id": "gate",
+      "icon": "quest",
+      "name": "STONE GATE",
+      "sub": "MID-SPIRE PATH",
+      "x": 1370,
+      "y": 760,
+      "action": "dig",
+      "blurb": "A GREY STONE DOOR ON THE CENTRAL PATH. THE OLD SPIRE BUILDERS LEFT IT SHUT.",
+      "lines": [
+        "THE DOOR HAS NO HANDLE. IT HAS A RIDDLE."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "glint",
+      "cue": "glint",
+      "name": "GLINT BY THE EAST STREAM",
+      "x": 1650,
+      "y": 790,
+      "reward": 40,
+      "text": "A FISH-SCALE LENS GLINTS IN THE STREAM. IT MAKES THE WHOLE OUTPOST LOOK CLOSER."
+    },
+    {
+      "id": "bottle",
+      "cue": "bottle",
+      "name": "BOTTLE ON THE SOUTH-EAST TIDE",
+      "x": 2100,
+      "y": 1300,
+      "reward": 40,
+      "text": "A BOTTLE LIES AT THE TIDE LINE. THE NOTE INSIDE IS A MAP OF THE SPIRE'S OLD STAIRS."
+    },
+    {
+      "id": "rune",
+      "cue": "rune",
+      "name": "RUNE IN THE NW CREVICE",
+      "x": 560,
+      "y": 600,
+      "reward": 70,
+      "text": "A VIOLET RUNE FLICKERS IN A CREVICE. THE SPIRE BUILDERS CUT IT TO MARK THE FOUNDATION."
+    },
+    {
+      "id": "crab",
+      "cue": "crab",
+      "name": "CRAB ON THE NW LEDGE",
+      "x": 360,
+      "y": 600,
+      "reward": 60,
+      "text": "A CRAB SITS ON A LEDGE ABOVE THE DEEP. IT HAS CLAIMED THE BEST VIEW IN THE ISLES."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 970,
+      "y": 520
+    },
+    {
+      "type": "lantern",
+      "x": 960,
+      "y": 280
+    },
+    {
+      "type": "palm",
+      "x": 1700,
+      "y": 900
+    },
+    {
+      "type": "banner",
+      "x": 2120,
+      "y": 650
+    }
+  ]
+}

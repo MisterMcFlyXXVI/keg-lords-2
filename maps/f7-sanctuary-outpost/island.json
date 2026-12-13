@@ -1,0 +1,187 @@
+{
+  "v": 1,
+  "slug": "f7-sanctuary-outpost",
+  "grid": "F-7",
+  "name": "SANCTUARY OUTPOST (F-7)",
+  "saveId": "sanctuary",
+  "art": "ground.png",
+  "w": 1229,
+  "h": 819,
+  "water": "#0b2e40",
+  "spawn": {
+    "x": 615,
+    "y": 410
+  },
+  "hotspots": [
+    {
+      "id": "shipwright",
+      "icon": "anchor",
+      "name": "SOUTH PIER SHIPWRIGHT",
+      "sub": "MAIN SOUTH PIER",
+      "x": 350,
+      "y": 548,
+      "action": "shop",
+      "cat": 0,
+      "blurb": "A LOADED YARD AT THE END OF THE LONG SOUTH PIER.",
+      "lines": [
+        "THE SOUTH PIER TAKES YOUR HULL.",
+        "I CAN FIT A NEW SAIL BEFORE THE TIDE TURNS."
+      ]
+    },
+    {
+      "id": "tavern",
+      "icon": "tankards",
+      "name": "THE UNICORN TAVERN",
+      "sub": "WESTERN TERRACE",
+      "x": 606,
+      "y": 392,
+      "action": "tavern",
+      "blurb": "A WARM FIRE ON THE WEST TERRACE. THE GROG IS HONEST AND THE BEDS ARE DRY.",
+      "lines": [
+        "THE UNICORN KEEPS A FIRE ALL NIGHT.",
+        "SIT. THE ROAD UP THE SPIRE CAN WAIT."
+      ]
+    },
+    {
+      "id": "trade",
+      "icon": "crate",
+      "name": "TRADE SYNDICATE",
+      "sub": "EAST T-PIER",
+      "x": 1110,
+      "y": 341,
+      "action": "guild",
+      "blurb": "CARGO STALLS, CONTRACTS AND A LEDGER THAT NEVER SLEEPS.",
+      "lines": [
+        "CARGO IN, COIN OUT.",
+        "THE SYNDICATE PAYS ON TIME. MOSTLY."
+      ]
+    },
+    {
+      "id": "treasure",
+      "icon": "chest",
+      "name": "TREASURE GUILD",
+      "sub": "CLEARING",
+      "x": 717,
+      "y": 427,
+      "action": "guild",
+      "blurb": "THE GOLD HOARDERS COUNT CHESTS IN THE SHADE OF THE PALMS.",
+      "lines": [
+        "BRING A CHEST AND WE WILL TALK.",
+        "GOLD LOVES A CLEAN HAND AND A SHARP SHOVEL."
+      ]
+    },
+    {
+      "id": "skull",
+      "icon": "skull",
+      "name": "SKULL ORDER",
+      "sub": "NORTHEAST LANDING",
+      "x": 819,
+      "y": 290,
+      "action": "guild",
+      "blurb": "THE ORDER KEEPS ITS OWN COUNSEL AND ITS OWN SPECTRES.",
+      "lines": [
+        "THE ORDER SEES WHAT THE LIVING MISS."
+      ]
+    },
+    {
+      "id": "outfitter",
+      "icon": "crate",
+      "name": "EQUIPMENT OUTFITTER",
+      "sub": "CLEARING",
+      "x": 768,
+      "y": 444,
+      "action": "shop",
+      "cat": 2,
+      "blurb": "ROPE, LANTERNS, SHOVELS AND EVERY SMALL THING A VOYAGE EATS.",
+      "lines": [
+        "EVERYTHING A VOYAGE EATS, I SELL."
+      ]
+    },
+    {
+      "id": "campfire",
+      "icon": "quest",
+      "name": "NORTH ISLET CAMPFIRE",
+      "sub": "NW ISLET",
+      "x": 512,
+      "y": 85,
+      "action": "dig",
+      "blurb": "A STONE RING, TWO TENTS AND A FIRE THAT SOMEONE LEFT BURNING.",
+      "lines": [
+        "A FIRE STILL BURNS FOR A CREW THAT NEVER CAME BACK."
+      ]
+    },
+    {
+      "id": "emissary",
+      "icon": "banner",
+      "name": "EMISSARY TABLE",
+      "sub": "TAVERN TERRACE",
+      "x": 546,
+      "y": 410,
+      "action": "emissary",
+      "blurb": "A QUIET TABLE FOR LOUD ALLEGIANCES.",
+      "lines": [
+        "CHOOSE A FLAG AND THE ISLES WILL ANSWER."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "glint",
+      "cue": "glint",
+      "name": "GLINT IN THE WEST ROCKS",
+      "x": 393,
+      "y": 461,
+      "reward": 40,
+      "text": "A GLASS BEAD CATCHES THE SUN BETWEEN TWO BOULDERS. A CHILD'S TRINKET, LOST FOR YEARS."
+    },
+    {
+      "id": "bottle",
+      "cue": "bottle",
+      "name": "BOTTLE ON THE SOUTH SHORE",
+      "x": 666,
+      "y": 597,
+      "reward": 40,
+      "text": "A BARNACLED BOTTLE HOLDS HALF A LETTER. THE OTHER HALF IS SOMEWHERE SOUTH."
+    },
+    {
+      "id": "rune",
+      "cue": "rune",
+      "name": "RUNE ON THE SE ISLET",
+      "x": 1041,
+      "y": 683,
+      "reward": 70,
+      "text": "A SMALL RUNE FLARES ON THE ROCK. THE SANCTUARY KEEPERS MARKED EVERY SAFE LANDING."
+    },
+    {
+      "id": "crab",
+      "cue": "crab",
+      "name": "CRAB OF THE NORTH ISLET",
+      "x": 427,
+      "y": 154,
+      "reward": 60,
+      "text": "A CRAB CARRIES A TINY BRASS KEY. IT HAS NO IDEA WHAT IT OPENS."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 480,
+      "y": 380
+    },
+    {
+      "type": "lantern",
+      "x": 360,
+      "y": 530
+    },
+    {
+      "type": "palm",
+      "x": 620,
+      "y": 320
+    },
+    {
+      "type": "banner",
+      "x": 1110,
+      "y": 330
+    }
+  ]
+}

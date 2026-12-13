@@ -357,6 +357,7 @@
   }
 
   function handleTap(vx, vy) {
+    if (G.mode === 'diorama' && window.IslandDiorama) { IslandDiorama.tap(vx, vy); return; }
     if (G.state === 'cinematic') {
       var hc = hotspotAt(G.hotspots, vx, vy);
       if (hc && hc.act === 'deck') { openDeck(); return; }
@@ -518,6 +519,7 @@
     }
     if (G.state === 'shop') { closeOverlay(); return; }
     if (G.state !== 'play') return;
+    if (G.mode === 'diorama' && window.IslandDiorama) { IslandDiorama.pressA(); return; }
     var myVoyage = Crew.voyage();
     if (myVoyage && myVoyage.status === 'under_attack') { openBattle(null); return; }
     doAction();
@@ -537,6 +539,7 @@
     if (G.state === 'dialog') { advanceDialog(); return; }
     if (G.state === 'title') return;
     if (G.state !== 'play') return;
+    if (G.mode === 'diorama' && window.IslandDiorama) { IslandDiorama.pressB(); return; }
     if (G.mode === 'foot' && window.Extras && Extras.footB()) return;
     if (G.mode === 'sail') {
       /* sails: stopped -> half -> full -> stopped */
@@ -609,6 +612,7 @@
   }
 
   function getAction() {
+    if (G.mode === 'diorama') return { type: 'diorama', label: '[A] INSPECT THE LANDMARK' };
     if (G.mode === 'foot') {
       var sell = nearInteract(['sell']);
       if (G.carry && sell) return { type: 'sell', it: sell, label: '[A] SELL ' + chestName(G.carry) + ' +' + chestGold(G.carry) + 'G' };
@@ -656,6 +660,18 @@
 
   function disembark(shore) {
     var sp = World.findWalkable(shore.x, shore.y, 80);
+    /* the five painted outposts are scenic dioramas: no walking, no walk polygons */
+    var isle = sp ? World.islandAt(sp.x, sp.y) : null;
+    if (isle && window.IslandDiorama && IslandDiorama.forIsland(isle.id)) {
+      G.sloop.sail = 0; G.sloop.speed = 0;
+      if (IslandDiorama.enterForIsland(isle.id)) {
+        G.currentIsland = isle;
+        G.targetName = isle.name + '  ' + isle.label;
+        if (window.Extras && Extras.cargoRefresh) Extras.cargoRefresh();
+        save();
+        return;
+      }
+    }
     G.player.x = sp.x; G.player.y = sp.y;
     G.sloop.sail = 0; G.sloop.speed = 0;
     G.mode = 'foot';
@@ -761,6 +777,9 @@
         break;
       case 'talk':
         talkTo(act.it);
+        break;
+      case 'diorama':
+        if (window.IslandDiorama) IslandDiorama.pressA();
         break;
     }
   }
@@ -1104,6 +1123,7 @@
     if (G.state !== 'play') {
       return;
     }
+    if (G.mode === 'diorama' && window.IslandDiorama) { IslandDiorama.update(dt); return; }
 
     var up = keys['KeyW'] || keys['ArrowUp'] || dirs.up;
     var down = keys['KeyS'] || keys['ArrowDown'] || dirs.down;
@@ -1411,6 +1431,7 @@
     if (G.state === 'stage') { G.hotspots = Stages.draw(ctx); return; }
     if (G.state === 'extra' && !Extras.overWorld()) { G.hotspots = Extras.draw(ctx, G); return; }
     if (G.state === 'cinematic' && window.Expedition) { G.hotspots = Expedition.drawCinematic(ctx, G); return; }
+    if (G.mode === 'diorama' && G.state === 'play' && window.IslandDiorama) { G.hotspots = IslandDiorama.draw(ctx); return; }
     drawWorld();
     drawAtmosphere();
     /* screen-space grade must not inherit a zoom/pan left by a world pass */

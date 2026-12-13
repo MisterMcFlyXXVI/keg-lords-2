@@ -4094,5 +4094,19 @@
         "piers, trails, buildings and prop placement"
       ]
     }
+  },
+  "Q-17": {
+    "id": "spire",
+    "name": "Ancient Spire Outpost (Q-17)",
+    "region": "ancient",
+    "source": "Gemini GBA reference painting, processed as a scenic diorama",
+    "terrain": "non-traversable scenic diorama; hotspots and secrets only"
+  },
+  "J-18": {
+    "id": "plunder",
+    "name": "Plunder Outpost (J-18)",
+    "region": "shore",
+    "source": "Gemini GBA reference painting, processed as a scenic diorama",
+    "terrain": "non-traversable scenic diorama; hotspots and secrets only"
   }
 }

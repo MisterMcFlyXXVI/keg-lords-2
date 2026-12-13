@@ -1,0 +1,173 @@
+{
+  "v": 1,
+  "slug": "j18-plunder-outpost",
+  "grid": "J-18",
+  "name": "PLUNDER OUTPOST (J-18)",
+  "saveId": "plunder",
+  "art": "ground.png",
+  "w": 1229,
+  "h": 691,
+  "water": "#123c53",
+  "spawn": {
+    "x": 615,
+    "y": 346
+  },
+  "hotspots": [
+    {
+      "id": "shipwright",
+      "icon": "anchor",
+      "name": "WESTERN HARBOR SHIPWRIGHT",
+      "sub": "WESTERN HARBOR PIER",
+      "x": 282,
+      "y": 348,
+      "action": "shop",
+      "cat": 0,
+      "blurb": "THE LONG WEST PIER AND ITS SHIPWRIGHT SHACK. THE SLOOP MOORS HERE.",
+      "lines": [
+        "THE WEST PIER TAKES YOUR HULL.",
+        "THE SWITCHBACK IS DRY. MOSTLY."
+      ]
+    },
+    {
+      "id": "tavern",
+      "icon": "tankards",
+      "name": "THE DROWNED RAT",
+      "sub": "LOWER-MID TERRACE",
+      "x": 499,
+      "y": 335,
+      "action": "tavern",
+      "blurb": "THE DROWNED RAT POURS THE BEST GROG IN THE ISLES, LOW ON THE TERRACE.",
+      "lines": [
+        "MIND THE RATS. THEY BITE THE DECKBOARDS.",
+        "THE GROG IS GOOD. THE BEDS ARE BETTER."
+      ]
+    },
+    {
+      "id": "trading",
+      "icon": "crate",
+      "name": "TRADING COMPANY",
+      "sub": "MARKET TERRACE",
+      "x": 281,
+      "y": 162,
+      "action": "shop",
+      "cat": 2,
+      "blurb": "SUPPLIES AND CARGO ON THE UPPER MARKET TERRACE.",
+      "lines": [
+        "THE COMPANY BUYS ANYTHING THAT FLOATS."
+      ]
+    },
+    {
+      "id": "weapons",
+      "icon": "cutlass",
+      "name": "WEAPONSMITH",
+      "sub": "MARKET TERRACE",
+      "x": 464,
+      "y": 170,
+      "action": "shop",
+      "cat": 0,
+      "blurb": "EDGE, POWDER AND A GRINDSTONE THAT NEVER COOLS.",
+      "lines": [
+        "A SHARP BLADE IS A GOOD ARGUMENT."
+      ]
+    },
+    {
+      "id": "hoarder",
+      "icon": "chest",
+      "name": "GOLD HOARDER",
+      "sub": "MARKET TERRACE",
+      "x": 474,
+      "y": 226,
+      "action": "guild",
+      "blurb": "THE HOARDER COUNTS CHESTS ON THE MARKET TERRACE.",
+      "lines": [
+        "GOLD IN, GOLD OUT. THAT IS THE TRADE."
+      ]
+    },
+    {
+      "id": "emissary",
+      "icon": "banner",
+      "name": "EMISSARY TABLE",
+      "sub": "MARKET TERRACE",
+      "x": 520,
+      "y": 190,
+      "action": "emissary",
+      "blurb": "A BANNER TABLE ABOVE THE SWITCHBACK.",
+      "lines": [
+        "FLY A FLAG. THE ISLES WILL KNOW IT."
+      ]
+    },
+    {
+      "id": "switchback",
+      "icon": "quest",
+      "name": "SWITCHBACK CLIFFS",
+      "sub": "CLIFF PATH",
+      "x": 680,
+      "y": 120,
+      "action": "dig",
+      "blurb": "THE OLD CLIFF STAIR UP TO THE HIGH PIER. THE PLANKS ARE NARROW AND THE DROP IS LONG.",
+      "lines": [
+        "WATCH THE PLANKS. THE CLIFF DOES NOT FORGIVE."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "glint",
+      "cue": "glint",
+      "name": "GLINT ON THE HIGH PIER",
+      "x": 800,
+      "y": 90,
+      "reward": 40,
+      "text": "A SILVER COIN IS NAILED TO THE PIER POST. A SAILOR LEFT IT FOR LUCK."
+    },
+    {
+      "id": "bottle",
+      "cue": "bottle",
+      "name": "BOTTLE IN THE SOUTH SURF",
+      "x": 900,
+      "y": 540,
+      "reward": 40,
+      "text": "A BLUE BOTTLE TUMBLES IN THE SOUTH SURF. THE NOTE INSIDE NAMES A BURIED RUM CASK."
+    },
+    {
+      "id": "rune",
+      "cue": "rune",
+      "name": "RUNE ON THE CLIFF PATH",
+      "x": 735,
+      "y": 150,
+      "reward": 70,
+      "text": "A RUNE IS CUT INTO THE CLIFF FACE. THE OLD MINERS MARKED THE SAFE LEDGE."
+    },
+    {
+      "id": "crab",
+      "cue": "crab",
+      "name": "CRAB OF THE WEST BEACH",
+      "x": 150,
+      "y": 400,
+      "reward": 60,
+      "text": "A CRAB WEARS A BOTTLE CAP LIKE A CROWN. IT RULES A SMALL AND HAPPY KINGDOM."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 499,
+      "y": 320
+    },
+    {
+      "type": "lantern",
+      "x": 282,
+      "y": 338
+    },
+    {
+      "type": "palm",
+      "x": 350,
+      "y": 450
+    },
+    {
+      "type": "banner",
+      "x": 600,
+      "y": 200
+    }
+  ]
+}
