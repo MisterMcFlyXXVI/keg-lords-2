@@ -1496,6 +1496,8 @@
     drawWindStreaks(x0, y0, x1, y1);
     drawCurrents(x0, y0, x1, y1);
     if (window.Frost) Frost.drawFloes(ctx, x0, y0, x1, y1, G);
+    /* true pre-rendered map layer: chunked pixel art replaces the tile fill on the island */
+    if (window.RasterIsland) RasterIsland.ground(ctx, x0, y0, x1, y1, z);
     drawEntitiesAndProps(x0, y0, x1, y1);
     if (window.Ambient) Ambient.actors(ctx, x0, y0, x1, y1, G);
     if (window.Life) Life.actors(ctx, x0, y0, x1, y1, G);
@@ -1802,11 +1804,13 @@
     hctx.fillRect(0, 0, W, H);
     var tx0 = Math.max(0, Math.floor(x0 / 16) - 1), ty0 = Math.max(0, Math.floor(y0 / 16) - 1);
     var tx1 = Math.min(World.N - 1, Math.floor(x1 / 16) + 1), ty1 = Math.min(World.N - 1, Math.floor(y1 / 16) + 1);
+    var RI = window.RasterIsland;
     for (var ty = ty0; ty <= ty1; ty++) for (var tx = tx0; tx <= tx1; tx++) {
       var px = tx * 16, py = ty * 16;
       var sx = EX(px), sy = EY(py), sx2 = EX(px + 16), sy2 = EY(py + 16);
       var w = Math.max(1, sx2 - sx), h = Math.max(1, sy2 - sy);
       if (sx > W || sy > H || sx + w < 0 || sy + h < 0) continue;
+      if (RI && t > 2 && RI.hides(px + 8, py + 8)) continue;   /* raster art owns the land pixels */
       var t = World.at(px + 8, py + 8);
       var hash = (tx * 73 + ty * 151) % 97, variant = hash % 3;
       var rgName = World.REGION_KEYS[World.regionIndexAt(px + 8, py + 8)];
@@ -2181,18 +2185,23 @@
     var pY = G.mode === 'foot' ? G.player.y : 1e9;
     var sY = G.sloop.y;
     var playerDrawn = false, shipDrawn = false;
+    var RI = window.RasterIsland;
+    if (RI) RI.beginFrame();
     list.sort(function (a, b) { return a.y - b.y; });
     for (var k = 0; k < list.length; k++) {
       var pr = list[k];
-      if (!playerDrawn && pY <= pr.y) { drawPlayer(); playerDrawn = true; }
-      if (!shipDrawn && sY <= pr.y) { drawSloop(); shipDrawn = true; }
+      if (!playerDrawn && pY <= pr.y) { if (RI) RI.bands(ctx, pY); drawPlayer(); playerDrawn = true; }
+      if (!shipDrawn && sY <= pr.y) { if (RI) RI.bands(ctx, sY); drawSloop(); shipDrawn = true; }
+      if (RI) RI.bands(ctx, pr.y);
       drawProp(pr);
     }
-    if (!playerDrawn) drawPlayer();
-    if (!shipDrawn) drawSloop();
+    if (!playerDrawn) { if (RI) RI.bands(ctx, pY); drawPlayer(); }
+    if (!shipDrawn) { if (RI) RI.bands(ctx, sY); drawSloop(); }
+    if (RI) { RI.bands(ctx, 1e9); RI.fx(ctx, x0, y0, x1, y1, G.time); }
   }
 
   function drawProp(p) {
+    if (p.rasterHide) return;
     if (p.type === 'field') { Extras.drawActor(ctx, p.a, G.time); return; }
     if (p.type === 'npc') {
       var frames = Art.npc[p.npc];

@@ -2276,6 +2276,8 @@
 
   function layoutSeaDogV2(is) {
     var TR = K11TRACE, O = { x: is.parts[0].x, y: is.parts[0].y }, KK = TR.K;
+    /* the raster map bundle is authored in the same picture space: anchor it here */
+    is.rasterOrigin = O; is.rasterK = KK; is.rasterSlug = 'k11-sea-dog-tavern';
     function tx(ox, oy) { return { x: Math.round(O.x + (ox - TR.C[0]) * KK), y: Math.round(O.y + (oy - TR.C[1]) * KK) }; }
     function polyPart(pts, op, reef) {
       var w = pts.map(function (p) { var q = tx(p[0], p[1]); return [q.x, q.y]; });
@@ -2300,12 +2302,13 @@
     walk([[240, 1085], [585, 1085]], 52);                                  /* long west pier */
     walk([[595, 995], [595, 1162], [640, 1195], [800, 1200]], 56);          /* landing and the curving lower boardwalk */
     walk([[800, 1200], [985, 1105]], 58);                                   /* climb along the rock to the stair landing */
-    walk([[1030, 1112], [1030, 993]], 50);                                  /* stairs up the rock to the tavern balcony */
+    walk([[1030, 1112], [1030, 993], [1030, 700]], 50);                     /* stairs up the rock to the tavern balcony */
+    walk([[1082, 1112], [1200, 950], [1290, 800]], 42);                     /* rock path up to the sea-arch ledge */
     walk([[810, 1195], [810, 1392]], 56);                                   /* south walkway to the south islet */
     walk([[810, 1390], [700, 1418], [612, 1450]], 50);                      /* catwalk along the islet's north face */
     walk([[605, 1445], [605, 1640]], 50); walk([[400, 1525], [605, 1525]], 50);   /* south islet L-pier */
     walk([[285, 742], [468, 808]], 46); walk([[345, 778], [255, 880]], 46);       /* west islet T-pier (boat landing) */
-    walk([[1790, 1326], [1962, 1326]], 40); walk([[1815, 1326], [1815, 1488]], 46); /* south-east islet T-pier */
+    walk([[1790, 1326], [1962, 1326]], 46); walk([[1815, 1326], [1815, 1488]], 46); /* south-east islet T-pier */
     deck(558, 980, 636, 1036);                                              /* awning landing */
     deck(470, 1010, 560, 1062);                                             /* museum wing landing off the pier */
     deck(350, 1112, 540, 1262);                                             /* dry-dock slip under the pier */
@@ -2866,6 +2869,12 @@
   function isWalkable(wx, wy) {
     if (wx < 0 || wy < 0 || wx >= SIZE || wy >= SIZE) return false;
     var t = tileAtWorld(wx, wy);
+    /* a raster map authors walkability from its own image-pixel polygons */
+    if (window.RasterIsland) {
+      var rb = RasterIsland.blocks(wx, wy, false);
+      if (rb === true) return false;
+      if (rb === false) return !(solidAtWorld(wx, wy) & 1);
+    }
     if (!WALKABLE[t]) return false;
     if (t === T.SHALLOW && reefLocked(wx, wy)) return false;
     if (solidAtWorld(wx, wy) & 1) return false;
@@ -2882,6 +2891,11 @@
 
   function blocked(wx, wy, isShip) {
     if (wx < 4 || wy < 4 || wx >= SIZE - 4 || wy >= SIZE - 4) return true;
+    if (window.RasterIsland) {
+      var rb = RasterIsland.blocks(wx, wy, !!isShip);
+      if (rb === true) return true;
+      if (rb === false) return false;
+    }
     var t = tileAtWorld(wx, wy), sol = solidAtWorld(wx, wy);
     if (t === T.CLIFF) return true;
     if (isShip) {
@@ -3455,6 +3469,8 @@
     for (var i = 0; i < 20; i++) propBands.push([]);
     props.forEach(function (p) { propBands[Math.max(0, Math.min(19, Math.floor(p.y / (SIZE / 20))))].push(p); });
     bakeChart();
+    /* raster maps bind once every prop and interaction exists */
+    if (window.RasterIsland) RasterIsland.init();
     /* start at the Plunder Outpost pier */
     var plunder = null;
     for (var pi = 0; pi < islands.length; pi++) if (islands[pi].id === 'plunder') plunder = islands[pi];
@@ -3549,6 +3565,8 @@
     for (var i = 0; i < 20; i++) propBands.push([]);
     props.forEach(function (p) { propBands[Math.max(0, Math.min(19, Math.floor(p.y / (SIZE / 20))))].push(p); });
     bakeChart();
+    /* raster map bundles bind last: every prop, landmark and interact point now exists */
+    if (window.RasterIsland) RasterIsland.init();
     var plunder = islandById('plunder');
     var pier = plunder && plunder.docks[0];
     spawn = { x: 3040, y: 5960, angle: -Math.PI / 2 };
@@ -3613,6 +3631,8 @@
       var L = rowB[ix + 1], n = rowA[ix + 1], e = rowB[ix + 2], s = rowC[ix + 1], wl = rowB[ix];
       if (!L && !(n || e || s || wl)) continue;
       if (L && n && e && s && wl) continue;
+      /* the raster map paints its own foam: no tile-step rim over it */
+      if (window.RasterIsland && RasterIsland.hides(tx * 16 + 8, ty * 16 + 8)) continue;
       var X = Math.round(P.sx(tx * 16)), Y = Math.round(P.sy(ty * 16));
       var w = Math.max(1, Math.round(P.sx(tx * 16 + 16)) - X), h = Math.max(1, Math.round(P.sy(ty * 16 + 16)) - Y);
       var i, j;

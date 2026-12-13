@@ -1,0 +1,393 @@
+/* Raster Island — true pre-rendered pixel-art maps on top of the streamed ocean.
+ *
+ * A map bundle is maps/<slug>/{ground.png, foreground.png, stages.png, collision.json}.
+ * ground.png is world-pixel art (1 art px = 1 world px), drawn through chunked
+ * OffscreenCanvas caches. foreground.png is a vertical atlas of horizontal cutout bands;
+ * each band has a sortY, so anything with a smaller y draws behind it. collision.json is
+ * authored in the same pixel space as the art: walk shapes, blocking land polygons,
+ * foreground bands, micro-animation anchors and interaction triggers.
+ *
+ * Anchor: world = island.rasterOrigin + imagePx - transform.anchor
+ */
+(function () {
+  'use strict';
+  var RI = {};
+  var maps = [], BOUNDS = [], ready = 0, failed = 0;
+  var CHUNK = 256;
+  var frameBands = 0, frameMap = null;
+
+  RI.enabled = true;
+  RI.CHUNK = CHUNK;
+
+  function inPoly(pts, x, y) {
+    var c = false;
+    for (var i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      var xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
+      if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) c = !c;
+    }
+    return c;
+  }
+  function segDist(px, py, ax, ay, bx, by) {
+    var dx = bx - ax, dy = by - ay;
+    var u = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(px - ax - dx * u, py - ay - dy * u);
+  }
+  function surfCanvas(w, h) {
+    if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
+    var c = document.createElement('canvas'); c.width = w; c.height = h; return c;
+  }
+
+  /* ---------------------------------------------------------------- loading */
+  function image(src, cb) {
+    var im = new Image();
+    im.onload = function () { cb(null, im); };
+    im.onerror = function () { cb(new Error('missing ' + src)); };
+    im.src = src;
+  }
+  function load(slug, cb) {
+    for (var i = 0; i < maps.length; i++) if (maps[i].slug === slug) return cb(maps[i]);
+    var dir = 'maps/' + slug + '/';
+    var rec = { slug: slug, state: 'load', chunks: {}, chunkQueue: [], drawnChunks: 0 };
+    maps.push(rec);
+    fetch(dir + 'collision.json').then(function (r) {
+      if (!r.ok) throw new Error('missing collision.json');
+      return r.json();
+    }).then(function (col) {
+      rec.col = col;
+      /* the band list must ascend by sortY: drawBands walks it front to back */
+      if (col.foregroundBands) col.foregroundBands.sort(function (a, b) { return a.sortY - b.sortY; });
+      var left = 3;
+      function done(err) {
+        if (err) { rec.state = 'error'; failed++; console.warn('[RasterIsland]', slug, err.message); if (cb) cb(null); return; }
+        if (--left) return;
+        rec.state = 'ready'; ready++;
+        if (cb) cb(rec);
+      }
+      image(dir + (col.image.ground || 'ground.png'), function (e, im) { rec.ground = im; done(e); });
+      image(dir + (col.image.foreground || 'foreground.png'), function (e, im) { rec.fg = im; done(e); });
+      image(dir + 'stages.png', function (e, im) { rec.stages = im; done(e); });
+    }).catch(function (e) {
+      rec.state = 'error'; failed++;
+      console.warn('[RasterIsland]', slug, e && e.message);
+      if (cb) cb(null);
+    });
+  }
+
+  /* ---------------------------------------------------------------- binding */
+  function originOf(is) {
+    if (is.rasterOrigin) return is.rasterOrigin;
+    var p = is.parts && is.parts[0];
+    return p ? { x: p.x, y: p.y } : null;
+  }
+  function place(is, rec) {
+    var o = originOf(is), a = rec.col.transform.anchor || [0, 0];
+    rec.island = is;
+    rec.ox = Math.round(o.x - a[0]);
+    rec.oy = Math.round(o.y - a[1]);
+    rec.w = rec.col.image.w || rec.ground.width;
+    rec.h = rec.col.image.h || rec.ground.height;
+    rec.x1 = rec.ox + rec.w; rec.y1 = rec.oy + rec.h;
+    BOUNDS.push(rec);
+  }
+  RI.bind = function (islandId, slug) {
+    var is = window.World && World.islandById ? World.islandById(islandId) : null;
+    if (!is) return false;
+    is.rasterSlug = slug;
+    load(slug, function (rec) { if (!rec) return; rebind(); });
+    return true;
+  };
+  function rebind() {
+    BOUNDS.length = 0;
+    maps.forEach(function (rec) {
+      if (rec.state !== 'ready') return;
+      var is = rec.island || (window.World && World.islandById && World.islandById(rec.col.island));
+      if (!is) return;
+      if (rec.ox === undefined) place(is, rec);
+      else BOUNDS.push(rec);
+    });
+    hideLegacyProps();
+    wireTriggers();
+  }
+  /* the traced rock sprites and the flat tavern art are replaced by the raster layers */
+  function hideLegacyProps() {
+    if (!window.World || !World.props) return;
+    for (var i = 0; i < World.props.length; i++) {
+      var p = World.props[i];
+      if (p.rasterDone) continue;
+      if (p.art === 'sd_hall' || p.art2 === 'sd_hall' || /^sd_(hall|peak|isle|needle)/.test(p.art || '')) { p.rasterHide = true; p.rasterDone = true; }
+      else if ((p.art === 'post' || p.art === 'hole' || p.art === 'cave' || (p.art || '').indexOf('cavemouth') === 0) && insideAny(p.x, p.y)) { p.rasterHide = true; p.rasterDone = true; }
+    }
+  }
+  function insideAny(x, y) {
+    for (var i = 0; i < BOUNDS.length; i++) {
+      var m = BOUNDS[i];
+      if (x >= m.ox && x <= m.x1 && y >= m.oy && y <= m.y1) return true;
+    }
+    return false;
+  }
+  /* doorway warps, shop menus and the grotto hatch come from the map's own trigger polygons */
+  function wireTriggers() {
+    if (!window.World || !World.interacts) return;
+    BOUNDS.forEach(function (m) {
+      if (m.wired) return;
+      m.wired = true;
+      var trig = m.col.triggers || [];
+      trig.forEach(function (t) {
+        var kind = t.type === 'rest' ? 'rest' : t.type === 'shop' ? 'shop' : t.type === 'talk' ? 'talk' : t.type === 'hatch' ? 'talk' : null;
+        if (!kind) return;
+        for (var i = 0; i < World.interacts.length; i++) {
+          var q = World.interacts[i];
+          if (q.kind === kind && Math.hypot(q.x - (m.ox + t.x), q.y - (m.oy + t.y)) < 40) return;
+        }
+        var e = { kind: kind, x: m.ox + t.x, y: m.oy + t.y, r: t.r || 48, island: m.col.island, name: t.name || 'K-11' };
+        if (t.type === 'talk' || t.type === 'hatch') e.npc = t.npc;
+        World.interacts.push(e);
+      });
+    });
+  }
+  RI.init = function () {
+    if (!window.World || !World.islands) return;
+    World.islands.forEach(function (is) {
+      if (is.rasterSlug) RI.bind(is.id, is.rasterSlug);
+    });
+    rebind();
+  };
+
+  /* ---------------------------------------------------------------- collision */
+  function mapAt(x, y) {
+    for (var i = 0; i < BOUNDS.length; i++) {
+      var m = BOUNDS[i];
+      if (x >= m.ox && x <= m.x1 && y >= m.oy && y <= m.y1) return m;
+    }
+    return null;
+  }
+  RI.mapAt = mapAt;
+  /* true = blocked, false = walkable, null = no opinion (open water / outside the map) */
+  RI.blocks = function (wx, wy, isShip) {
+    var m = mapAt(wx, wy);
+    if (!m) return null;
+    var ix = wx - m.ox, iy = wy - m.oy, col = m.col;
+    if (isShip) {
+      var tun = col.tunnel;
+      if (tun && inPoly(tun, ix, iy)) return false;
+      for (var l = 0; l < col.landPolys.length; l++) if (inPoly(col.landPolys[l], ix, iy)) return true;
+      return null;
+    }
+    var w = col.walk || [];
+    for (var i = 0; i < w.length; i++) {
+      var s = w[i];
+      if (s.kind === 'rect') {
+        if (ix >= s.x && ix <= s.x + s.w && iy >= s.y && iy <= s.y + s.h) return false;
+      } else if (segDist(ix, iy, s.x, s.y, s.x2, s.y2) <= s.w / 2 - 1) return false;
+    }
+    var so = col.solid || [];
+    for (var k = 0; k < so.length; k++) {
+      var b = so[k];
+      if (ix >= b.x && ix <= b.x + b.w && iy >= b.y && iy <= b.y + b.h) return true;
+    }
+    for (var p = 0; p < col.landPolys.length; p++) if (inPoly(col.landPolys[p], ix, iy)) return true;
+    return null;
+  };
+  /* tiles under the raster art are skipped: the pre-rendered layer owns those pixels */
+  RI.hides = function (wx, wy) { return !!mapAt(wx, wy); };
+
+  /* ---------------------------------------------------------------- ground */
+  function chunkFor(m, cx, cy) {
+    var key = cx + ',' + cy, c = m.chunks[key];
+    if (c) return c;
+    var sw = Math.min(CHUNK, m.w - cx * CHUNK), sh = Math.min(CHUNK, m.h - cy * CHUNK);
+    if (sw <= 0 || sh <= 0) return null;
+    var cv = surfCanvas(sw, sh), g = cv.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.drawImage(m.ground, cx * CHUNK, cy * CHUNK, sw, sh, 0, 0, sw, sh);
+    m.drawnChunks++;
+    c = { c: cv, cx: cx, cy: cy, w: sw, h: sh };
+    m.chunks[key] = c;
+    return c;
+  }
+  RI.ground = function (ctx, x0, y0, x1, y1, z) {
+    if (!BOUNDS.length) return;
+    ctx.imageSmoothingEnabled = false;
+    for (var i = 0; i < BOUNDS.length; i++) {
+      var m = BOUNDS[i];
+      if (m.x1 < x0 || m.ox > x1 || m.y1 < y0 || m.oy > y1) continue;
+      var cx0 = Math.max(0, Math.floor((x0 - m.ox) / CHUNK)), cy0 = Math.max(0, Math.floor((y0 - m.oy) / CHUNK));
+      var cx1 = Math.min(Math.ceil(m.w / CHUNK) - 1, Math.floor((x1 - m.ox) / CHUNK)), cy1 = Math.min(Math.ceil(m.h / CHUNK) - 1, Math.floor((y1 - m.oy) / CHUNK));
+      for (var cy = cy0; cy <= cy1; cy++) for (var cx = cx0; cx <= cx1; cx++) {
+        var ch = chunkFor(m, cx, cy);
+        if (ch) ctx.drawImage(ch.c, m.ox + cx * CHUNK, m.oy + cy * CHUNK);
+      }
+      /* stage-gated dressing sits on the ground art, under the foreground bands */
+      drawStages(ctx, m);
+      surfGlints(ctx, m, x0, y0, x1, y1);
+    }
+  };
+  /* 3-frame animated pixel surf along the traced shoreline */
+  function surfGlints(ctx, m, x0, y0, x1, y1) {
+    var t = Math.floor((window.Game && Game.g ? Game.g.time : 0) * 6) % 3;
+    var list = m.col.surf || [];
+    for (var i = 0; i < list.length; i++) {
+      var p = list[i], x = m.ox + p[0], y = m.oy + p[1];
+      if (x < x0 - 4 || x > x1 + 4 || y < y0 - 4 || y > y1 + 4) continue;
+      var ph = (i + t) % 3;
+      if (ph === 0) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y, 2, 1); }
+      else if (ph === 1) { ctx.fillStyle = '#bde6ee'; ctx.fillRect(x, y, 3, 1); ctx.fillRect(x + 1, y + 1, 1, 1); }
+      else if (p[2] === 0) { ctx.fillStyle = '#7fd8e8'; ctx.fillRect(x + 1, y + 1, 1, 1); }
+    }
+  }
+  function stageNum() {
+    if (window.Restoration && Restoration.stage) return Math.max(1, Math.min(4, Restoration.stage() | 0));
+    if (window.Crew && Crew.S) return Math.max(1, Math.min(4, (Crew.S.hoardTier | 0) + 1));
+    return 1;
+  }
+  function drawStages(ctx, m) {
+    var st = m.col.stages;
+    if (!st || !m.stages) return;
+    var n = stageNum() - 1;
+    var sy = n * (st.h + 2);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(m.stages, 0, sy, st.w, st.h, m.ox + st.x, m.oy + st.y, st.w, st.h);
+  }
+
+  /* ---------------------------------------------------------------- y-sorted cutouts */
+  RI.beginFrame = function () {
+    for (var i = 0; i < BOUNDS.length; i++) BOUNDS[i].bandIdx = 0;
+    frameBands = 0;
+  };
+  RI.bands = function (ctx, sortY) {
+    if (!BOUNDS.length) return;
+    ctx.imageSmoothingEnabled = false;
+    for (var i = 0; i < BOUNDS.length; i++) {
+      var m = BOUNDS[i];
+      var bands = m.col.foregroundBands || [];
+      for (var k = m.bandIdx || 0; k < bands.length; k++) {
+        var b = bands[k];
+        if (b.sortY > sortY) break;
+        if (!m.fg) continue;
+        ctx.drawImage(m.fg, b.sx, b.sy, b.sw, b.sh, m.ox + b.dx, m.oy + b.dy, b.sw, b.sh);
+        m.bandIdx = k + 1;
+        frameBands++;
+      }
+    }
+  };
+  RI.bandsLeft = function () { return frameBands; };
+
+  /* ---------------------------------------------------------------- micro-animations */
+  function px(ctx, x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w | 0, h | 0); }
+  RI.fx = function (ctx, x0, y0, x1, y1, t) {
+    if (!BOUNDS.length) return;
+    ctx.imageSmoothingEnabled = false;
+    for (var i = 0; i < BOUNDS.length; i++) {
+      var m = BOUNDS[i];
+      if (m.x1 < x0 || m.ox > x1 || m.y1 < y0 || m.oy > y1) continue;
+      var a = m.col.animations || {};
+      var flick = Math.floor(t * 3) & 1, f2 = Math.floor(t * 2) & 1;
+      /* 2-frame lantern light pools */
+      (a.lanterns || []).forEach(function (L) {
+        var x = m.ox + L[0], y = m.oy + L[1];
+        if (x < x0 - 20 || x > x1 + 20 || y < y0 - 20 || y > y1 + 20) return;
+        var r = 6 + (L[2] || 2);
+        for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) {
+          if (Math.abs(dx) + Math.abs(dy) > r || ((dx + dy + flick) & 1)) continue;
+          var far = Math.abs(dx) + Math.abs(dy) > r * 0.55;
+          px(ctx, x + dx, y + dy, 1, 1, far ? 'rgba(255,150,60,.10)' : 'rgba(255,196,96,.16)');
+        }
+        px(ctx, x - 1, y - 2, 3, 3, flick ? '#ffe08a' : '#ffcf6b');
+        px(ctx, x, y - 1, 1, 1, '#fff6d8');
+        px(ctx, x - 3, y + 1, 7, 1, 'rgba(255,180,80,.25)');
+      });
+      /* rising chimney and campfire smoke */
+      (a.smoke || []).forEach(function (S, si) {
+        var bx = m.ox + S[0], by = m.oy + S[1], tall = S[2] || 20;
+        if (bx < x0 - 30 || bx > x1 + 30 || by < y0 - 60 || by > y1 + 30) return;
+        for (var p = 0; p < 5; p++) {
+          var life = ((t * 9 + p * 7 + si * 3) % 34) / 34;
+          var y = by - life * tall, sway = Math.round(Math.sin(life * 5 + p + si) * 3);
+          var tone = life < 0.3 ? '#f4f4f4' : life < 0.6 ? '#d8dde0' : life < 0.85 ? '#adb6bb' : '#8d979d';
+          var sz = life < 0.5 ? 3 : 2;
+          px(ctx, bx + sway, y, sz, sz, tone);
+          if (life > 0.75) px(ctx, bx + sway - 1, y - 1, 1, 1, tone);
+        }
+      });
+      /* swaying crimson banners */
+      (a.banners || []).forEach(function (B, bi) {
+        var x = m.ox + B[0], y = m.oy + B[1], len = B[2] || 14;
+        if (x < x0 - 30 || x > x1 + 30 || y < y0 - 40 || y > y1 + 20) return;
+        var w = Math.round(Math.sin(t * 2.2 + bi) * 1.5);
+        px(ctx, x, y, 1, len, '#2b2118');
+        for (var r = 0; r < len - 3; r += 2) {
+          var off = Math.round(Math.sin(t * 3 + r * 0.5 + bi) * 1.2);
+          px(ctx, x + 1 + off + w, y + 2 + r, r < 4 ? 6 : r < 9 ? 5 : 3, 2, r < 4 ? '#c9473c' : r < 9 ? '#a82c2a' : '#6d1a1c');
+        }
+      });
+      /* bobbing moored boats */
+      (a.boats || []).forEach(function (B, bi) {
+        var x = m.ox + B[0], y = m.oy + B[1], w = B.w || 30;
+        if (x < x0 - 40 || x > x1 + 40 || y < y0 - 30 || y > y1 + 30) return;
+        var bob = Math.sin(t * 1.6 + bi * 2) * 1;
+        px(ctx, x - w / 2, y + bob, w, 4, '#24150c');
+        px(ctx, x - w / 2 + 1, y + 1 + bob, w - 2, 2, '#8f5c2d');
+        px(ctx, x - w / 2 + 3, y + 1 + bob, w - 8, 1, '#b9824f');
+        px(ctx, x - 2, y - 1 + bob, 5, 3, '#5a3a1e');
+        px(ctx, x - 1, y - 2 + bob, 3, 1, '#d9a86a');
+        px(ctx, x - w / 2 - 1, y + 5 + bob, 2, 1, '#caf0f8');
+        px(ctx, x + w / 2 - 2, y + 5 - bob, 2, 1, '#a9e4f2');
+      });
+      /* scuttling beach crabs */
+      (a.crabs || []).forEach(function (C, ci) {
+        var cx = m.ox + C[0], cy = m.oy + C[1], r = C.r || 16;
+        if (cx < x0 - 30 || cx > x1 + 30 || cy < y0 - 30 || cy > y1 + 30) return;
+        var a2 = t * 0.9 + ci * 2.1, x = cx + Math.cos(a2) * r, y = cy + Math.sin(a2) * r * 0.5;
+        var step = Math.floor(t * 8 + ci) & 1;
+        px(ctx, x - 2, y - 1, 5, 3, '#8d2323'); px(ctx, x - 1, y - 2, 3, 1, '#c9473c');
+        px(ctx, x - 3, y - 2 + step, 1, 2, '#5c1618'); px(ctx, x + 3, y - 2 + (1 - step), 1, 2, '#5c1618');
+        px(ctx, x - 1, y + 2 + step, 1, 1, '#2b0d0e'); px(ctx, x + 1, y + 2 + (1 - step), 1, 1, '#2b0d0e');
+      });
+      /* gulls circling the spire */
+      (a.gulls || []).forEach(function (G2, gi) {
+        var gx = m.ox + G2[0], gy = m.oy + G2[1], r = G2.r || 40;
+        var aa = t * 0.55 + gi * 1.7, x = gx + Math.cos(aa) * r, y = gy + Math.sin(aa) * r * 0.6;
+        if (x < x0 - 20 || x > x1 + 20 || y < y0 - 20 || y > y1 + 20) return;
+        var up = f2;
+        px(ctx, x, y, 1, 1, '#f4f4f4');
+        px(ctx, x - 2, y - (up ? 1 : 0), 2, 1, '#e8fbff'); px(ctx, x + 1, y - (up ? 1 : 0), 2, 1, '#e8fbff');
+        if (!up) { px(ctx, x - 1, y + 1, 1, 1, '#caf0f8'); px(ctx, x + 1, y + 1, 1, 1, '#caf0f8'); }
+      });
+    }
+  };
+
+  /* ---------------------------------------------------------------- diagnostics */
+  RI.ready = function () { return ready; };
+  RI.failed = function () { return failed; };
+  RI.bounds = function () { return BOUNDS; };
+  RI.stats = function () {
+    return {
+      maps: BOUNDS.map(function (m) { return { slug: m.slug, x: m.ox, y: m.oy, w: m.w, h: m.h, chunks: Object.keys(m.chunks).length, bands: (m.col.foregroundBands || []).length }; }),
+      drawnChunks: BOUNDS.reduce(function (n, m) { return n + m.drawnChunks; }, 0),
+      bandsDrawn: frameBands
+    };
+  };
+  /* every limestone pixel that is not a documented walkway must block movement */
+  RI.audit = function () {
+    var out = { land: 0, walkableLimestone: 0, walk: 0 };
+    BOUNDS.forEach(function (m) {
+      var step = 4;
+      for (var y = 0; y < m.h; y += step) for (var x = 0; x < m.w; x += step) {
+        var land = false;
+        for (var i = 0; i < m.col.landPolys.length; i++) if (inPoly(m.col.landPolys[i], x, y)) { land = true; break; }
+        if (!land) continue;
+        out.land++;
+        var wx = m.ox + x, wy = m.oy + y;
+        var walk = (m.col.walk || []).some(function (s) {
+          if (s.kind === 'rect') return x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h;
+          return segDist(x, y, s.x, s.y, s.x2, s.y2) <= s.w / 2 - 1;
+        });
+        if (walk) { out.walk++; continue; }
+        if (window.World && World.isWalkable(wx, wy)) out.walkableLimestone++;
+      }
+    });
+    return out;
+  };
+
+  window.RasterIsland = RI;
+})();
