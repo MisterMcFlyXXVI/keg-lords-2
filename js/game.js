@@ -2198,6 +2198,13 @@
     }
     /* chest on ground */
     if (window.Extras) Extras.fieldList(list, x0, y0, x1, y1);
+    /* the painted map owns its decor: no old stalls, desks or hideout props over the art */
+    if (window.RasterIsland) {
+      for (var fi = list.length - 1; fi >= 0; fi--) {
+        var fe = list[fi];
+        if (fe.type === 'field' && RasterIsland.hides(fe.x, fe.y)) list.splice(fi, 1);
+      }
+    }
     if (G.groundChest) list.push({ type: 'groundchest', x: G.groundChest.x, y: G.groundChest.y, chest: G.groundChest, solidR: 0 });
     /* one Y-sorted list: props, crew/NPCs, the captain (his pet draws with him) and the sloop */
     list.push({ y: G.mode === 'foot' ? G.player.y : 1e9, player: 1 });

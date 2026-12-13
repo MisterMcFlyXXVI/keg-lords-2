@@ -2246,6 +2246,8 @@
     sancBakeBuildings();
     is.sanctuary = true;
     is.traceO = { x: O.x, y: O.y }; is.traceK = plan.K;
+    /* the painted map bundle is authored in the same picture space: anchor it here */
+    is.rasterOrigin = { x: O.x, y: O.y }; is.rasterSlug = 'f7-sanctuary-outpost';
     is.parts = plan.parts;
     is.stackPoly = plan.stackPoly;
     is.lagoons = plan.lagoons;

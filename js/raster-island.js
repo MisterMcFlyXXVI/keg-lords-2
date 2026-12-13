@@ -123,6 +123,17 @@
       });
       m.castRest = true;
     }
+    /* the map file can put a door, shop or talk point on the painted doorway */
+    (c.cast || []).forEach(function (e) {
+      var wx = m.ox + e.x, wy = m.oy + e.y;
+      (World.interacts || []).forEach(function (q) {
+        if (q.island !== c.island) return;
+        if (e.kind && q.kind !== e.kind) return;
+        if (e.name && q.name !== e.name) return;
+        if (e.npc && q.npc !== e.npc) return;
+        q.x = wx; q.y = wy;
+      });
+    });
   }
   RI.bind = function (islandId, slug) {
     var is = window.World && World.islandById ? World.islandById(islandId) : null;
@@ -150,7 +161,29 @@
     for (var i = 0; i < World.props.length; i++) {
       var p = World.props[i];
       if (p.rasterDone) continue;
-      if (p.type === 'npc') continue;              /* the crew stands on the painted deck */
+      /* only the crew the map file names stands on the painted ground; every other
+       * old-town keeper would stand at a traced spot the painting does not own */
+      if (p.type === 'npc') {
+        if (insideAny(p.x, p.y)) {
+          var keepNpc = false;
+          for (var bi = 0; bi < BOUNDS.length; bi++) {
+            var bm = BOUNDS[bi];
+            if (p.x < bm.hx || p.x > bm.hx1 || p.y < bm.hy || p.y > bm.hy1) continue;
+            (bm.col.crew || []).forEach(function (e) { if (e.npc === p.npc) keepNpc = true; });
+          }
+          if (!keepNpc) {
+            p.rasterHide = true; p.rasterDone = true;
+            /* a hidden keeper must not leave an invisible talk trigger on the art */
+            if (window.World.interacts) {
+              for (var qi = World.interacts.length - 1; qi >= 0; qi--) {
+                var qq = World.interacts[qi];
+                if (qq.npc === p.npc && Math.abs(qq.x - p.x) < 40 && Math.abs(qq.y - p.y) < 40) World.interacts.splice(qi, 1);
+              }
+            }
+          }
+        }
+        continue;
+      }
       if (p.art === 'sd_hall' || p.art2 === 'sd_hall' || /^sd_(hall|peak|isle|needle)/.test(p.art || '')) { p.rasterHide = true; p.rasterDone = true; }
       else if (insideAny(p.x, p.y) && !p.keep) { p.rasterHide = true; p.rasterDone = true; }
     }
