@@ -32,6 +32,15 @@ function fail(s) { console.error(s); }
 
 function ensureDir(dir) { fs.mkdirSync(dir, { recursive: true }); }
 
+/* Hard guard: every ground.png must stay at the exact source size. No
+ * resize() call belongs in this file or in the scenic/rebuild processors. */
+function assertNativeSize(label, meta, w, h) {
+  if (!meta || meta.width !== w || meta.height !== h) {
+    throw new Error(label + ' is ' + (meta ? meta.width + 'x' + meta.height : 'missing') +
+      ', expected native ' + w + 'x' + h + '; downsampling is forbidden');
+  }
+}
+
 function atomicJson(file, obj) {
   const tmp = file + '.tmp-' + process.pid;
   fs.writeFileSync(tmp, JSON.stringify(obj, null, 2) + '\n');
@@ -78,6 +87,7 @@ async function processOne(file) {
     .png({ compressionLevel: 9, effort: 10, adaptiveFiltering: true })
     .toFile(groundTmp);
   fs.renameSync(groundTmp, artPath);
+  assertNativeSize('ground.png', await sharp(artPath).metadata(), w, h);
 
   /* 3. worldMap metadata (the grid key is the source of truth) */
   let wm = {};

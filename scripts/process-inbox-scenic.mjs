@@ -22,6 +22,15 @@ const WATER = { r: 11, g: 46, b: 64 };
 
 function ensureDir(d) { fs.mkdirSync(d, { recursive: true }); }
 
+/* Hard guard: every ground.png must stay at the exact source size. No
+ * resize() call belongs in this file or in the inbox/rebuild processors. */
+function assertNativeSize(label, meta, w, h) {
+  if (!meta || meta.width !== w || meta.height !== h) {
+    throw new Error(label + ' is ' + (meta ? meta.width + 'x' + meta.height : 'missing') +
+      ', expected native ' + w + 'x' + h + '; downsampling is forbidden');
+  }
+}
+
 async function writeArt(srcPath, outDir, opts) {
   ensureDir(outDir);
   const srcTmp = path.join(outDir, 'source.jpeg.tmp-' + process.pid);
@@ -42,6 +51,7 @@ async function writeArt(srcPath, outDir, opts) {
     .png({ compressionLevel: 9, effort: 10, adaptiveFiltering: true })
     .toFile(tmp);
   fs.renameSync(tmp, out);
+  assertNativeSize('ground.png', await sharp(out).metadata(), w, h);
   return { w, h, key, bytes: fs.statSync(out).size };
 }
 

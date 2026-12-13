@@ -3,6 +3,10 @@
  *
  *   node scripts/rebuild-grounds.mjs                 (all maps with a source.jpeg)
  *   node scripts/rebuild-grounds.mjs k11-sea-dog-tavern d10-golden-sands-outpost
+ *   node scripts/rebuild-grounds.mjs --reef z11-molten-sands-fortress
+ *
+ * No resize() call belongs in this file. ground.png is always written at the
+ * exact source dimensions and checked before the file is accepted.
  *
  * For each map:
  *   1. key the painted sea from source.jpeg at FULL size (no downsample)
@@ -16,11 +20,18 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
-import { keyOcean } from './lib/ocean-key.mjs';
+import { keyOcean, keyOuterOcean } from './lib/ocean-key.mjs';
 
 const ROOT = process.cwd();
 const MAPS = path.join(ROOT, 'maps');
 const water = { r: 11, g: 46, b: 64 };
+
+function assertNativeSize(label, meta, w, h) {
+  if (!meta || meta.width !== w || meta.height !== h) {
+    throw new Error(label + ' is ' + (meta ? meta.width + 'x' + meta.height : 'missing') +
+      ', expected native ' + w + 'x' + h + '; downsampling is forbidden');
+  }
+}
 
 function scalePoints(json, sx, sy) {
   const move = function (p) {
@@ -34,7 +45,7 @@ function scalePoints(json, sx, sy) {
   if (json.spawn) move(json.spawn);
 }
 
-async function processMap(dirName) {
+async function processMap(dirName, reef) {
   const dir = path.join(MAPS, dirName);
   const src = path.join(dir, 'source.jpeg');
   if (!fs.existsSync(src)) { console.log('[SKIP] ' + dirName + ' (no source.jpeg)'); return null; }
@@ -45,13 +56,16 @@ async function processMap(dirName) {
   if (raw.info.width !== w || raw.info.height !== h) throw new Error('raw size mismatch');
 
   const px = new Uint8Array(raw.data);
-  const key = keyOcean(px, w, h, { water });
+  const key = reef
+    ? keyOuterOcean(px, w, h, { water })
+    : keyOcean(px, w, h, { water });
   const out = path.join(dir, 'ground.png');
   const tmp = out + '.tmp-' + process.pid;
   await sharp(px, { raw: { width: w, height: h, channels: 4 } })
     .png({ compressionLevel: 9, effort: 10, adaptiveFiltering: true })
     .toFile(tmp);
   fs.renameSync(tmp, out);
+  assertNativeSize('ground.png', await sharp(out).metadata(), w, h);
 
   /* keep calibrated points on the same part of the painting */
   const jsonPath = path.join(dir, 'island.json');
@@ -77,7 +91,9 @@ async function processMap(dirName) {
 }
 
 async function main() {
-  const args = process.argv.slice(2);
+  const argv = process.argv.slice(2);
+  const reef = argv.indexOf('--reef') !== -1;
+  const args = argv.filter(function (a) { return a !== '--reef'; });
   const dirs = args.length ? args
     : fs.readdirSync(MAPS, { withFileTypes: true })
       .filter(function (e) { return e.isDirectory() && fs.existsSync(path.join(MAPS, e.name, 'source.jpeg')); })
@@ -85,7 +101,7 @@ async function main() {
       .sort();
   let ok = 0;
   for (const d of dirs) {
-    try { if (await processMap(d)) ok++; }
+    try { if (await processMap(d, reef)) ok++; }
     catch (e) { process.exitCode = 1; console.error('[FAIL] ' + d + ': ' + (e && e.message ? e.message : e)); }
   }
   console.log('[DONE] ' + ok + ' / ' + dirs.length + ' grounds rebuilt at native size.');
