@@ -10,6 +10,7 @@ const sharp = require('sharp');
 const ISLANDS = [
   {
     slug: 'k11-sea-dog-tavern', grid: 'K-11', saveId: 'seadog',
+    calib: { w: 1843, h: 1382 },   /* pixels the points below were drawn on */
     name: 'THE GLORIOUS SEA DOG (K-11)', water: '#0b2e40',
     hotspots: [
       { id: 'shipwright', icon: 'anchor', name: 'MAIN PIER SHIPWRIGHT', sub: 'SW MAIN PIER', x: 200, y: 700, action: 'shop', cat: 0, blurb: 'HULLS, SAILS AND A DRY BERTH. THE OLD PIER TAKES ANY SHIP THAT STILL FLOATS.', lines: ['THE OLD PIER HOLDS, EVEN NOW.', 'BUY A STRONGER HULL BEFORE THE NEXT SQUALL.'] },
@@ -29,6 +30,7 @@ const ISLANDS = [
   },
   {
     slug: 'f7-sanctuary-outpost', grid: 'F-7', saveId: 'sanctuary',
+    calib: { w: 1229, h: 819 },
     name: 'SANCTUARY OUTPOST (F-7)', water: '#0b2e40',
     hotspots: [
       { id: 'shipwright', icon: 'anchor', name: 'SOUTH PIER SHIPWRIGHT', sub: 'MAIN SOUTH PIER', x: 350, y: 548, action: 'shop', cat: 0, blurb: 'A LOADED YARD AT THE END OF THE LONG SOUTH PIER.', lines: ['THE SOUTH PIER TAKES YOUR HULL.', 'I CAN FIT A NEW SAIL BEFORE THE TIDE TURNS.'] },
@@ -50,6 +52,7 @@ const ISLANDS = [
   },
   {
     slug: 'd10-golden-sands-outpost', grid: 'D-10', saveId: 'merrick',
+    calib: { w: 1229, h: 819 },
     name: 'GOLDEN SANDS OUTPOST (D-10)', water: '#123c53',
     hotspots: [
       { id: 'shipwright', icon: 'anchor', name: "LARINNA'S SHIPWRIGHT", sub: 'SW HARBOR PIER', x: 205, y: 592, action: 'shop', cat: 0, blurb: 'THE SW HARBOR L-DOCK. LARINNA KNOWS EVERY HULL THAT SAILS PAST.', lines: ['LARINNA RUNS A TIGHT YARD.', 'YOUR HULL WILL HOLD. THE NEXT STORM WILL NOT.'] },
@@ -71,6 +74,7 @@ const ISLANDS = [
   },
   {
     slug: 'j18-plunder-outpost', grid: 'J-18', saveId: 'plunder',
+    calib: { w: 1229, h: 691 },
     name: 'PLUNDER OUTPOST (J-18)', water: '#123c53',
     hotspots: [
       { id: 'shipwright', icon: 'anchor', name: 'WESTERN HARBOR SHIPWRIGHT', sub: 'WESTERN HARBOR PIER', x: 282, y: 348, action: 'shop', cat: 0, blurb: 'THE LONG WEST PIER AND ITS SHIPWRIGHT SHACK. THE SLOOP MOORS HERE.', lines: ['THE WEST PIER TAKES YOUR HULL.', 'THE SWITCHBACK IS DRY. MOSTLY.'] },
@@ -91,6 +95,7 @@ const ISLANDS = [
   },
   {
     slug: 'q17-ancient-spire-outpost', grid: 'Q-17', saveId: 'spire',
+    calib: { w: 2496, h: 1664 },
     name: 'ANCIENT SPIRE OUTPOST (Q-17)', water: '#0b2e40',
     hotspots: [
       { id: 'shipwright', icon: 'anchor', name: 'DOCK PIER SHIPWRIGHT', sub: 'LOWER DOCK', x: 960, y: 285, action: 'shop', cat: 0, blurb: 'THE LOWER DOCK AND ITS SHIPWRIGHT SHACK, UNDER THE GREAT SPIRE.', lines: ['THE DOCK IS DEEP ENOUGH FOR A HULL.', 'THE SPIRE KEEPS ITS OWN WEATHER.'] },
@@ -113,15 +118,26 @@ const ISLANDS = [
   }
 ];
 
+/* the calibration points were drawn on an earlier preview; move them onto the
+ * native ground.png so a rebuilt raster never shifts the pins */
+function fitPoint(p, sx, sy) {
+  if (!p || typeof p.x !== 'number') return p;
+  return Object.assign({}, p, { x: Math.round(p.x * sx), y: Math.round(p.y * sy) });
+}
+
 (async () => {
   for (const isl of ISLANDS) {
     const dir = path.join(__dirname, '..', 'maps', isl.slug);
     const meta = await sharp(path.join(dir, 'ground.png')).metadata();
+    const c = isl.calib || { w: meta.width, h: meta.height };
+    const sx = meta.width / c.w, sy = meta.height / c.h;
     const out = {
       v: 1, slug: isl.slug, grid: isl.grid, name: isl.name, saveId: isl.saveId,
       art: 'ground.png', w: meta.width, h: meta.height, water: isl.water,
       spawn: { x: Math.round(meta.width / 2), y: Math.round(meta.height / 2) },
-      hotspots: isl.hotspots, secrets: isl.secrets, ambience: isl.ambience
+      hotspots: isl.hotspots.map(function (h) { return fitPoint(h, sx, sy); }),
+      secrets: isl.secrets.map(function (s) { return fitPoint(s, sx, sy); }),
+      ambience: isl.ambience.map(function (a) { return fitPoint(a, sx, sy); })
     };
     fs.writeFileSync(path.join(dir, 'island.json'), JSON.stringify(out, null, 2) + '\n');
     console.log(isl.grid, isl.slug, meta.width + 'x' + meta.height, isl.hotspots.length + ' hotspots', isl.secrets.length + ' secrets');

@@ -5,12 +5,12 @@
   "name": "PLUNDER OUTPOST (J-18)",
   "saveId": "plunder",
   "art": "ground.png",
-  "w": 1229,
-  "h": 691,
+  "w": 2688,
+  "h": 1512,
   "water": "#123c53",
   "spawn": {
-    "x": 615,
-    "y": 346
+    "x": 1344,
+    "y": 756
   },
   "hotspots": [
     {
@@ -18,8 +18,8 @@
       "icon": "anchor",
       "name": "WESTERN HARBOR SHIPWRIGHT",
       "sub": "WESTERN HARBOR PIER",
-      "x": 282,
-      "y": 348,
+      "x": 617,
+      "y": 761,
       "action": "shop",
       "cat": 0,
       "blurb": "THE LONG WEST PIER AND ITS SHIPWRIGHT SHACK. THE SLOOP MOORS HERE.",
@@ -33,8 +33,8 @@
       "icon": "tankards",
       "name": "THE DROWNED RAT",
       "sub": "LOWER-MID TERRACE",
-      "x": 499,
-      "y": 335,
+      "x": 1091,
+      "y": 733,
       "action": "tavern",
       "blurb": "THE DROWNED RAT POURS THE BEST GROG IN THE ISLES, LOW ON THE TERRACE.",
       "lines": [
@@ -47,8 +47,8 @@
       "icon": "crate",
       "name": "TRADING COMPANY",
       "sub": "MARKET TERRACE",
-      "x": 281,
-      "y": 162,
+      "x": 615,
+      "y": 354,
       "action": "shop",
       "cat": 2,
       "blurb": "SUPPLIES AND CARGO ON THE UPPER MARKET TERRACE.",
@@ -61,8 +61,8 @@
       "icon": "cutlass",
       "name": "WEAPONSMITH",
       "sub": "MARKET TERRACE",
-      "x": 464,
-      "y": 170,
+      "x": 1015,
+      "y": 372,
       "action": "shop",
       "cat": 0,
       "blurb": "EDGE, POWDER AND A GRINDSTONE THAT NEVER COOLS.",
@@ -75,8 +75,8 @@
       "icon": "chest",
       "name": "GOLD HOARDER",
       "sub": "MARKET TERRACE",
-      "x": 474,
-      "y": 226,
+      "x": 1037,
+      "y": 495,
       "action": "guild",
       "blurb": "THE HOARDER COUNTS CHESTS ON THE MARKET TERRACE.",
       "lines": [
@@ -88,8 +88,8 @@
       "icon": "banner",
       "name": "EMISSARY TABLE",
       "sub": "MARKET TERRACE",
-      "x": 520,
-      "y": 190,
+      "x": 1137,
+      "y": 416,
       "action": "emissary",
       "blurb": "A BANNER TABLE ABOVE THE SWITCHBACK.",
       "lines": [
@@ -101,8 +101,8 @@
       "icon": "quest",
       "name": "SWITCHBACK CLIFFS",
       "sub": "CLIFF PATH",
-      "x": 680,
-      "y": 120,
+      "x": 1487,
+      "y": 263,
       "action": "dig",
       "blurb": "THE OLD CLIFF STAIR UP TO THE HIGH PIER. THE PLANKS ARE NARROW AND THE DROP IS LONG.",
       "lines": [
@@ -115,8 +115,8 @@
       "id": "glint",
       "cue": "glint",
       "name": "GLINT ON THE HIGH PIER",
-      "x": 800,
-      "y": 90,
+      "x": 1750,
+      "y": 197,
       "reward": 40,
       "text": "A SILVER COIN IS NAILED TO THE PIER POST. A SAILOR LEFT IT FOR LUCK."
     },
@@ -124,8 +124,8 @@
       "id": "bottle",
       "cue": "bottle",
       "name": "BOTTLE IN THE SOUTH SURF",
-      "x": 900,
-      "y": 540,
+      "x": 1968,
+      "y": 1182,
       "reward": 40,
       "text": "A BLUE BOTTLE TUMBLES IN THE SOUTH SURF. THE NOTE INSIDE NAMES A BURIED RUM CASK."
     },
@@ -133,8 +133,8 @@
       "id": "rune",
       "cue": "rune",
       "name": "RUNE ON THE CLIFF PATH",
-      "x": 735,
-      "y": 150,
+      "x": 1608,
+      "y": 328,
       "reward": 70,
       "text": "A RUNE IS CUT INTO THE CLIFF FACE. THE OLD MINERS MARKED THE SAFE LEDGE."
     },
@@ -142,8 +142,8 @@
       "id": "crab",
       "cue": "crab",
       "name": "CRAB OF THE WEST BEACH",
-      "x": 150,
-      "y": 400,
+      "x": 328,
+      "y": 875,
       "reward": 60,
       "text": "A CRAB WEARS A BOTTLE CAP LIKE A CROWN. IT RULES A SMALL AND HAPPY KINGDOM."
     }
@@ -151,23 +151,23 @@
   "ambience": [
     {
       "type": "smoke",
-      "x": 499,
-      "y": 320
+      "x": 1091,
+      "y": 700
     },
     {
       "type": "lantern",
-      "x": 282,
-      "y": 338
+      "x": 617,
+      "y": 740
     },
     {
       "type": "palm",
-      "x": 350,
-      "y": 450
+      "x": 766,
+      "y": 985
     },
     {
       "type": "banner",
-      "x": 600,
-      "y": 200
+      "x": 1312,
+      "y": 438
     }
   ]
 }

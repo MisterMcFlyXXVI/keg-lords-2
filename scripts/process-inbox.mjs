@@ -6,22 +6,26 @@
  * Drop paintings named <grid>-<slug>.jpg|jpeg|png into maps/_inbox/.
  * Each one becomes:
  *   maps/<grid>-<slug>/source.jpeg
- *   maps/<grid>-<slug>/ground.png      (deep ocean keyed to alpha 0)
+ *   maps/<grid>-<slug>/ground.png      (native size, painted sea keyed to alpha 0)
  *   maps/<grid>-<slug>/island.json     (scaffold for the diorama engine)
  * and is registered in worldMap.json when the grid is new.
  *
+ * ground.png keeps the SOURCE resolution: the diorama camera fits it on the
+ * 480x320 screen and zooms to 1:1, so no detail is ever thrown away here.
  * The inbox file is removed only after every output is written.
  * A bad file is reported and skipped; the other files still run.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
+import { keyOcean } from './lib/ocean-key.mjs';
 
 const ROOT = process.cwd();
 const MAPS = path.join(ROOT, 'maps');
 const INBOX = path.join(MAPS, '_inbox');
 const WORLD = path.join(ROOT, 'worldMap.json');
 const NAME_RE = /^([A-Z]-?\d{1,2})-(.+)\.(jpe?g|png)$/i;
+const WATER = { r: 11, g: 46, b: 64 };
 
 function log(s) { console.log(s); }
 function fail(s) { console.error(s); }
@@ -38,56 +42,6 @@ function titleCase(slug) {
   return slug.split('-').filter(Boolean).map(function (w) {
     return w.charAt(0).toUpperCase() + w.slice(1);
   }).join(' ');
-}
-
-/* Deep-ocean key: flood fill from the border across sea-blue pixels only.
- * Blue pixels that do not touch the border (roofs, sails, a blue lagoon
- * prop) stay opaque. Opaque pixels on the new water edge become alpha 110
- * so the surf has a soft 1 px lip.
- */
-function keyOcean(data, w, h) {
-  const sea = function (i) {
-    const r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2], a = data[i * 4 + 3];
-    if (a < 8) return false;
-    /* dark slate seas (V-17) sit around b 50; turquoise can have b just under g */
-    return b > 45 && b >= r * 1.25 && b >= g * 0.95 && g > r * 0.8;
-  };
-  const seen = new Uint8Array(w * h);
-  const queue = new Int32Array(w * h);
-  let head = 0, tail = 0;
-  const push = function (i) {
-    if (i < 0 || i >= w * h || seen[i]) return;
-    seen[i] = 1;
-    if (!sea(i)) return;
-    queue[tail++] = i;
-  };
-  for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); }
-  for (let y = 0; y < h; y++) { push(y * w); push(y * w + w - 1); }
-  let keyed = 0;
-  while (head < tail) {
-    const i = queue[head++];
-    data[i * 4 + 3] = 0;
-    keyed++;
-    const x = i % w, y = (i / w) | 0;
-    if (x > 0) push(i - 1);
-    if (x < w - 1) push(i + 1);
-    if (y > 0) push(i - w);
-    if (y < h - 1) push(i + w);
-  }
-  /* feather the coast: one semi-transparent lip, no other alpha changes */
-  let feathered = 0;
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const i = y * w + x;
-      if (data[i * 4 + 3] === 0) continue;
-      const edge = (x > 0 && data[(i - 1) * 4 + 3] === 0) ||
-        (x < w - 1 && data[(i + 1) * 4 + 3] === 0) ||
-        (y > 0 && data[(i - w) * 4 + 3] === 0) ||
-        (y < h - 1 && data[(i + w) * 4 + 3] === 0);
-      if (edge) { data[i * 4 + 3] = 110; feathered++; }
-    }
-  }
-  return { keyed: keyed, feathered: feathered };
 }
 
 async function processOne(file) {
@@ -111,16 +65,18 @@ async function processOne(file) {
   await sharp(srcPath).rotate().jpeg({ quality: 92 }).toFile(sourceTmp);
   fs.renameSync(sourceTmp, path.join(outDir, 'source.jpeg'));
 
-  /* 2. ground.png at source size */
+  /* 2. ground.png at native source size, ocean keyed with the shared keyer */
   const meta = await sharp(path.join(outDir, 'source.jpeg')).metadata();
   const w = meta.width, h = meta.height;
   if (!w || !h) throw new Error('image has no size');
   const raw = await sharp(path.join(outDir, 'source.jpeg')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  const px = raw.data, info = raw.info;
+  const px = new Uint8Array(raw.data), info = raw.info;
   if (info.width !== w || info.height !== h) throw new Error('raw size mismatch');
-  const key = keyOcean(px, w, h);
+  const key = keyOcean(px, w, h, { water: WATER });
   const groundTmp = path.join(outDir, 'ground.png.tmp-' + process.pid);
-  await sharp(px, { raw: { width: w, height: h, channels: 4 } }).png().toFile(groundTmp);
+  await sharp(px, { raw: { width: w, height: h, channels: 4 } })
+    .png({ compressionLevel: 9, effort: 10, adaptiveFiltering: true })
+    .toFile(groundTmp);
   fs.renameSync(groundTmp, artPath);
 
   /* 3. worldMap metadata (the grid key is the source of truth) */
@@ -131,10 +87,25 @@ async function processOne(file) {
   }
   const gridMeta = wm[grid] || null;
 
-  /* 4. island.json — keep a calibrated file if one is already there */
+  /* 4. island.json — keep a calibrated file if one is already there.
+   *    Points are native ground.png pixels, so the scaffold already matches. */
   let kept = false;
   if (fs.existsSync(islandPath)) {
     kept = true;
+    const old = JSON.parse(fs.readFileSync(islandPath, 'utf8'));
+    if (old.w !== w || old.h !== h) {
+      const sx = w / (old.w || w), sy = h / (old.h || h);
+      const move = function (p) {
+        if (!p || typeof p.x !== 'number') return;
+        p.x = Math.round(p.x * sx); p.y = Math.round(p.y * sy);
+      };
+      (old.hotspots || []).forEach(move);
+      (old.secrets || []).forEach(move);
+      (old.ambience || []).forEach(move);
+      move(old.spawn);
+      old.w = w; old.h = h;
+      fs.writeFileSync(islandPath, JSON.stringify(old, null, 2) + '\n');
+    }
   } else {
     const island = {
       slug: dirName,
@@ -168,7 +139,8 @@ async function processOne(file) {
 
   return {
     skipped: false, grid: grid, slug: dirName, w: w, h: h,
-    keyed: key.keyed, feathered: key.feathered, kept: kept, added: added
+    keyed: key.keyed, feathered: key.feathered, labels: key.labels,
+    kept: kept, added: added
   };
 }
 
@@ -191,7 +163,8 @@ async function main() {
       if (r.skipped) { log('[SKIP] ' + file + ' (not grid-slug.jpg|jpeg|png)'); continue; }
       ok++;
       log('[OK] ' + file + ' -> maps/' + r.slug + ' (' + r.w + 'x' + r.h + ', ' +
-        r.keyed + ' sea px keyed, ' + r.feathered + ' feathered)' +
+        r.keyed + ' sea px keyed, ' + r.feathered + ' feathered' +
+        (r.labels ? ', ' + r.labels + ' title px dropped' : '') + ')' +
         (r.kept ? ' [kept existing island.json]' : '') +
         (r.added ? ' [registered ' + r.grid + ' in worldMap.json]' : ''));
     } catch (e) {

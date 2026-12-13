@@ -62,6 +62,7 @@
       var im = new Image();
       im.onload = function () {
         rec.img = im;
+        buildMips(rec);
         buildEdge(rec);
         rec.state = 'ready';
       };
@@ -72,6 +73,33 @@
       rec.error = e && e.message;
     });
     return rec;
+  }
+
+  /* halve the painting a few times: the camera picks the mip that matches the
+   * on-screen scale, so the overview stays clean and 1:1 stays native-sharp */
+  function buildMips(rec) {
+    var im = rec.img, list = [{ img: im, s: 1 }];
+    var cur = im, cw = im.width, ch = im.height;
+    while (cw > 360 && list.length < 6) {
+      var nw = Math.max(1, Math.round(cw / 2)), nh = Math.max(1, Math.round(ch / 2));
+      var c = document.createElement('canvas'); c.width = nw; c.height = nh;
+      var g = c.getContext('2d');
+      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+      g.drawImage(cur, 0, 0, nw, nh);
+      list.push({ img: c, s: nw / im.width });
+      cur = c; cw = nw; ch = nh;
+    }
+    rec.mips = list;
+  }
+  function pickMip(rec, v) {
+    var list = rec && rec.mips;
+    if (!list || !list.length) return null;
+    var best = list[0], bd = 1e9;
+    for (var i = 0; i < list.length; i++) {
+      var d = Math.abs(Math.log(v / list[i].s));
+      if (d < bd - 0.001) { bd = d; best = list[i]; }
+    }
+    return best;
   }
 
   /* 1/4 scale alpha sample: shoreline points + opaque bounding box */
@@ -141,6 +169,7 @@
     var b = rec.bbox || { x: 0, y: 0, x1: w, y1: h };
     D.cx = (b.x + b.x1) / 2; D.cy = (b.y + b.y1) / 2;
     D.zoom = 1; D.focus = null; D.loading = false;
+    clampCam();
   }
 
   /* ------------------------------------------------------------ actions */
@@ -232,11 +261,15 @@
     try { Chiptune.unlock(); } catch (er) { }
     var p = toCanvas(e);
     D.pointers[e.pointerId] = { x: p.x, y: p.y, sx: p.x, sy: p.y, moved: 0, at: performance.now() };
+    if (D.drag && !D.pointers[D.drag.id]) D.drag = null;   /* stale drag from a lost pointer */
     if (!D.drag && !D.pinch) D.drag = { id: e.pointerId, x: p.x, y: p.y, moved: 0 };
     var ids = Object.keys(D.pointers);
     if (ids.length === 2) {
       var a = D.pointers[ids[0]], b = D.pointers[ids[1]];
-      D.pinch = { d: Math.max(8, dist(a.x, a.y, b.x, b.y)), zoom: D.zoom };
+      D.pinch = {
+        d: Math.max(8, dist(a.x, a.y, b.x, b.y)), zoom: D.zoom,
+        cx: D.cx, cy: D.cy, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2
+      };
       D.drag = null;
     }
   }
@@ -250,12 +283,19 @@
     if (ids.length >= 2 && D.pinch) {
       var a = D.pointers[ids[0]], b = D.pointers[ids[1]];
       var d = Math.max(8, dist(a.x, a.y, b.x, b.y));
-      D.zoom = clamp(D.pinch.zoom * d / D.pinch.d, 1, 3.2);
+      var z = clamp(D.pinch.zoom * d / D.pinch.d, 1, maxZoom());
+      var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      var v0 = fitZoom() * D.pinch.zoom, v1 = fitZoom() * z;
+      D.cx = D.pinch.cx + (mx - W / 2) / v0 - (mx - W / 2) / v1;
+      D.cy = D.pinch.cy + (my - H / 2) / v0 - (my - H / 2) / v1;
+      D.zoom = z;
+      clampCam();
       D.focus = null;
     } else if (D.drag && e.pointerId === D.drag.id) {
       var v = view();
-      D.cx = clamp(D.cx - dx / v, 0, viewW());
-      D.cy = clamp(D.cy - dy / v, 0, viewH());
+      D.cx -= dx / v;
+      D.cy -= dy / v;
+      clampCam();
       D.drag.moved += Math.abs(dx) + Math.abs(dy);
       D.focus = null;
     }
@@ -271,12 +311,18 @@
       D.drag = null;
       if (moved < 8 && performance.now() - o.at < 700) tap(o.sx, o.sy);
     }
-    if (ids.length === 1) { var q = D.pointers[ids[0]]; D.drag = { id: ids[0], x: q.x, y: q.y, moved: 0 }; }
+    if (ids.length === 1) { var q = D.pointers[ids[0]]; D.drag = { id: Number(ids[0]), x: q.x, y: q.y, moved: 0 }; }
   }
   function onWheel(e) {
     if (!activePlay()) return;
     e.preventDefault(); e.stopPropagation();
-    D.zoom = clamp(D.zoom * (e.deltaY < 0 ? 1.12 : 0.89), 1, 3.2);
+    var p = toCanvas(e);
+    var z = clamp(D.zoom * (e.deltaY < 0 ? 1.12 : 0.89), 1, maxZoom());
+    var v0 = view(), v1 = fitZoom() * z;
+    D.cx += (p.x - W / 2) / v0 - (p.x - W / 2) / v1;
+    D.cy += (p.y - H / 2) / v0 - (p.y - H / 2) / v1;
+    D.zoom = z;
+    clampCam();
     D.focus = null;
   }
 
@@ -304,12 +350,12 @@
       if (y < 200 || x < 6 || x > 474) { D.sel = null; D.focus = null; sfx('ui'); return; }
       return; /* sheet buttons are handled in the HUD loop through D.buttons */
     }
-    /* pins */
-    var v = view();
+    /* pins: hit box follows the scaled icon, anchored at the entrance point */
+    var v = view(), size = Math.round(18 * pinScale());
     for (var p = 0; p < (D.data ? D.data.hotspots.length : 0); p++) {
       var h = D.data.hotspots[p];
       var sx = (h.x - D.cx) * v + W / 2, sy = (h.y - D.cy) * v + H / 2;
-      if (x >= sx - 13 && x <= sx + 13 && y >= sy - 28 && y <= sy + 6) { sheet(h); return; }
+      if (x >= sx - size / 2 - 4 && x <= sx + size / 2 + 4 && y >= sy - size - 9 && y <= sy + 7) { sheet(h); return; }
     }
     /* secrets: no icon, a small forgiving hit area */
     for (var s = 0; s < (D.data ? D.data.secrets.length : 0); s++) {
@@ -358,13 +404,28 @@
   }
 
   /* ------------------------------------------------------------ update */
-  function view() {
+  /* D.zoom is a multiple of the overview fit: 1 = whole island on screen,
+   * 1/fit = one painting pixel per screen pixel (native 1:1). */
+  function fitZoom() {
     var w = D.data ? (D.data.w || 1) : 1, h = D.data ? (D.data.h || 1) : 1;
-    var fit = Math.min((W - 24) / w, (H - 46) / h);
-    return fit * D.zoom;
+    return Math.min((W - 28) / w, (H - 64) / h);
   }
+  function maxZoom() { return Math.max(1, 1 / fitZoom()); }
+  function view() { return fitZoom() * D.zoom; }
   function viewW() { return D.data ? D.data.w : 0; }
   function viewH() { return D.data ? D.data.h : 0; }
+  function clampCam() {
+    if (!D.data) return;
+    var v = view(), hw = (W / 2) / v, hh = (H / 2) / v;
+    var w = D.data.w, h = D.data.h;
+    D.cx = hw * 2 >= w ? w / 2 : clamp(D.cx, hw, w - hw);
+    D.cy = hh * 2 >= h ? h / 2 : clamp(D.cy, hh, h - hh);
+  }
+  function pinScale() {
+    var span = maxZoom() - 1;
+    var t = span > 0.001 ? (D.zoom - 1) / span : 1;
+    return 0.8 + 0.2 * clamp(t, 0, 1);
+  }
 
   function update(dt) {
     D.t += dt;
@@ -394,6 +455,7 @@
       if (Math.abs(D.focus.x - D.cx) < 0.6 && Math.abs(D.focus.z - D.zoom) < 0.01) {
         D.cx = D.focus.x; D.cy = D.focus.y; D.zoom = D.focus.z;
       }
+      clampCam();
     }
   }
 
@@ -418,17 +480,32 @@
     var dx = W / 2 - D.cx * v, dy = H / 2 - D.cy * v;
     /* 3-frame shoreline surf on the keyed coast */
     var rec = D.rec, phase = Math.floor(D.t * 4) % 3;
+    var dot = clamp(Math.round(v * 2.2), 1, 3);
     if (rec && rec.edge) {
       for (var i = 0; i < rec.edge.length; i++) {
         if ((i + phase) % 3) continue;
         var e = rec.edge[i];
         var sx = Math.round(dx + e.x * v) + e.nx, sy = Math.round(dy + e.y * v) + e.ny;
         if (sx < -4 || sy < -4 || sx > W + 4 || sy > H + 4) continue;
-        R(ctx, sx, sy, 2, 1, i % 5 ? '#bfeef4' : '#e8fbff');
+        R(ctx, sx, sy, dot + 1, dot, i % 5 ? '#bfeef4' : '#e8fbff');
       }
     }
+    /* draw from the mip that matches the screen scale; nearest everywhere so
+     * pixels stay crisp, smoothing only when a mip is minutely shrunk */
+    var mip = pickMip(rec, v);
+    var img = mip ? mip.img : rec.img;
+    var s = mip ? mip.s : 1;
+    /* blit only the visible slice: at 1:1 the GPU touches 480x320 source px,
+     * not the whole 2496x1664 painting */
+    var x0 = Math.max(0, Math.floor(-dx / v)), y0 = Math.max(0, Math.floor(-dy / v));
+    var x1 = Math.min(w, Math.ceil((W - dx) / v)), y1 = Math.min(h, Math.ceil((H - dy) / v));
+    if (x1 <= x0 || y1 <= y0) return;
+    ctx.imageSmoothingEnabled = v < s * 0.9;
+    ctx.drawImage(img,
+      x0 * s, y0 * s, (x1 - x0) * s, (y1 - y0) * s,
+      Math.round(dx + x0 * v), Math.round(dy + y0 * v),
+      Math.round((x1 - x0) * v), Math.round((y1 - y0) * v));
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(rec.img, Math.round(dx), Math.round(dy), Math.round(w * v), Math.round(h * v));
   }
 
   function ambience(ctx) {
@@ -496,17 +573,35 @@
     }
   }
 
+  /* one 18x18 sprite per icon and bob frame, so a scaled pin stays hard-edged */
+  var pinCache = {};
+  function pinSprite(icon, phase) {
+    var k = icon + phase;
+    if (pinCache[k]) return pinCache[k];
+    var c = document.createElement('canvas'); c.width = 18; c.height = 18;
+    var g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.translate(1, 0);
+    Pins.draw(g, icon, 0, 0, phase * 0.5);
+    pinCache[k] = c;
+    return c;
+  }
+
   function drawPins(ctx) {
     if (!D.data) return;
     var v = view(), dx = W / 2 - D.cx * v, dy = H / 2 - D.cy * v;
+    var sc = pinScale(), size = Math.round(18 * sc);
+    var phase = Math.floor(D.t * 2) % 2;
     D.data.hotspots.forEach(function (h) {
       var sx = dx + h.x * v, sy = dy + h.y * v;
-      if (sx < -20 || sy < -30 || sx > W + 20 || sy > H + 20) return;
+      if (sx < -20 || sx > W + 20 || sy - size > H + 10 || sy < -20) return;
       sx = Math.round(sx); sy = Math.round(sy);
-      /* a 2px pin tail + contact shadow, then the 16px icon */
-      R(ctx, sx, sy - 4, 1, 4, '#10141f');
+      /* tip sits on the doorway or pier entrance; the pin body rises above it */
+      var bottom = sy - 3, top = bottom - size;
+      R(ctx, sx, sy - 3, 1, 3, '#10141f');
+      R(ctx, sx, sy, 1, 1, '#f9c74f');
       R(ctx, sx - 2, sy + 1, 5, 1, 'rgba(6,12,18,.45)');
-      if (window.Pins) Pins.draw(ctx, iconFor(h), sx - 8, sy - 21, D.t);
+      if (window.Pins) ctx.drawImage(pinSprite(iconFor(h), phase), Math.round(sx - size / 2), Math.round(top), size, size);
       else { R(ctx, sx - 3, sy - 13, 7, 7, '#f9c74f'); R(ctx, sx - 2, sy - 12, 5, 5, '#10141f'); }
     });
   }
@@ -665,14 +760,14 @@
     if (!D.data) return false;
     var h = D.data.hotspots.filter(function (x) { return x.id === id; })[0];
     if (!h) return false;
-    D.cx = h.x; D.cy = h.y; D.zoom = 2.1; D.focus = null; sheet(h);
+    D.cx = h.x; D.cy = h.y; D.zoom = Math.min(maxZoom(), 3.2); D.focus = null; clampCam(); sheet(h);
     return true;
   }
   function revealSecret(id) {
     if (!D.data) return false;
     var s = D.data.secrets.filter(function (x) { return x.id === id; })[0];
     if (!s) return false;
-    D.cx = s.x; D.cy = s.y; D.zoom = 2.4; D.focus = null; triggerSecret(s);
+    D.cx = s.x; D.cy = s.y; D.zoom = Math.min(maxZoom(), 3.4); D.focus = null; clampCam(); triggerSecret(s);
     return true;
   }
 

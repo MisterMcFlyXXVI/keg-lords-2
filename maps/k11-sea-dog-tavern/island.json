@@ -5,12 +5,12 @@
   "name": "THE GLORIOUS SEA DOG (K-11)",
   "saveId": "seadog",
   "art": "ground.png",
-  "w": 1843,
-  "h": 1382,
+  "w": 2304,
+  "h": 1728,
   "water": "#0b2e40",
   "spawn": {
-    "x": 922,
-    "y": 691
+    "x": 1152,
+    "y": 864
   },
   "hotspots": [
     {
@@ -18,8 +18,8 @@
       "icon": "anchor",
       "name": "MAIN PIER SHIPWRIGHT",
       "sub": "SW MAIN PIER",
-      "x": 200,
-      "y": 700,
+      "x": 250,
+      "y": 875,
       "action": "shop",
       "cat": 0,
       "blurb": "HULLS, SAILS AND A DRY BERTH. THE OLD PIER TAKES ANY SHIP THAT STILL FLOATS.",
@@ -33,8 +33,8 @@
       "icon": "tankards",
       "name": "THE GLORIOUS SEA DOG",
       "sub": "STACKED-GALLEON GRAND HALL",
-      "x": 724,
-      "y": 770,
+      "x": 905,
+      "y": 963,
       "action": "tavern",
       "blurb": "GROG, SHANTIES AND OLD CREW TALES UNDER A HULL STACKED THREE HIGH.",
       "lines": [
@@ -47,8 +47,8 @@
       "icon": "chest",
       "name": "CREW HOARD & UPGRADE WINGS",
       "sub": "STAGE 1-4 WINGS",
-      "x": 805,
-      "y": 690,
+      "x": 1006,
+      "y": 863,
       "action": "guild",
       "blurb": "THE CREW HOARD, THE STAGE WINGS AND EVERY PENNY THE OLD CREW LEFT BEHIND.",
       "lines": [
@@ -61,8 +61,8 @@
       "icon": "key",
       "name": "OLD CREW'S JOURNAL",
       "sub": "STARTER X-MAP",
-      "x": 650,
-      "y": 790,
+      "x": 813,
+      "y": 988,
       "action": "journal",
       "blurb": "A SALT-STAINED LOG WITH A CHARTER FOLDED INTO THE SPINE.",
       "lines": [
@@ -75,8 +75,8 @@
       "icon": "skull",
       "name": "SPECTRAL GROTTO HATCH",
       "sub": "UNDER THE SEA ARCH",
-      "x": 1100,
-      "y": 680,
+      "x": 1375,
+      "y": 850,
       "action": "dig",
       "blurb": "A COLD DRAFT RISES FROM THE HATCH. SOMETHING BELOW IS STILL AWAKE.",
       "lines": [
@@ -89,8 +89,8 @@
       "icon": "banner",
       "name": "EMISSARY TABLE",
       "sub": "UPPER DECK",
-      "x": 780,
-      "y": 450,
+      "x": 975,
+      "y": 563,
       "action": "emissary",
       "blurb": "A BANNER TABLE FOR THE GUILDS OF THE ISLES.",
       "lines": [
@@ -103,8 +103,8 @@
       "id": "gull",
       "cue": "glint",
       "name": "GLINT IN THE GULL ROCK",
-      "x": 307,
-      "y": 627,
+      "x": 384,
+      "y": 784,
       "reward": 40,
       "text": "A SAILOR'S SILVER BUTTON IS WEDGED IN THE GULL ROCK. THE ENGRAVING READS \"HOLD FAST\"."
     },
@@ -112,8 +112,8 @@
       "id": "bottle",
       "cue": "bottle",
       "name": "BOTTLE IN THE WEST SURF",
-      "x": 448,
-      "y": 1011,
+      "x": 560,
+      "y": 1264,
       "reward": 40,
       "text": "A GREEN BOTTLE ROLLS IN THE FOAM. A DRY NOTE INSIDE NAMES A REEF AND A PRAYER."
     },
@@ -121,8 +121,8 @@
       "id": "arch",
       "cue": "rune",
       "name": "RUNE IN THE SEA ARCH",
-      "x": 1152,
-      "y": 640,
+      "x": 1440,
+      "y": 800,
       "reward": 70,
       "text": "A VIOLET RUNE FLICKERS ON THE ARCH. THE OLD CREW CUT IT THERE TO KEEP THE SPECTRES IN."
     },
@@ -130,8 +130,8 @@
       "id": "crab",
       "cue": "crab",
       "name": "TRICORN CRAB OF THE SOUTH CAY",
-      "x": 691,
-      "y": 1139,
+      "x": 864,
+      "y": 1424,
       "reward": 60,
       "text": "A TINY CRAB WEARS A PIECE OF OLD TRICORN LEATHER. IT REFUSES TO GIVE IT BACK."
     }
@@ -139,23 +139,23 @@
   "ambience": [
     {
       "type": "smoke",
-      "x": 700,
-      "y": 590
+      "x": 875,
+      "y": 738
     },
     {
       "type": "lantern",
-      "x": 210,
-      "y": 650
+      "x": 263,
+      "y": 813
     },
     {
       "type": "banner",
-      "x": 700,
-      "y": 560
+      "x": 875,
+      "y": 700
     },
     {
       "type": "palm",
-      "x": 300,
-      "y": 760
+      "x": 375,
+      "y": 950
     }
   ]
 }
