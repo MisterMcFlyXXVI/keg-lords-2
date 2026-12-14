@@ -9,7 +9,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { SCENIC, OUTPOSTS, SEAPOSTS } from './lib/scenic-catalog.mjs';
+import { SCENIC, ANCIENT_ISLES, OUTPOSTS, SEAPOSTS } from './lib/scenic-catalog.mjs';
 
 const ROOT = process.cwd();
 const FILE = path.join(ROOT, 'worldMap.json');
@@ -20,7 +20,7 @@ function title(s) {
 }
 
 const wm = JSON.parse(fs.readFileSync(FILE, 'utf8'));
-const rows = SCENIC.concat(OUTPOSTS, SEAPOSTS);
+const rows = SCENIC.concat(ANCIENT_ISLES, OUTPOSTS, SEAPOSTS);
 for (const isl of rows) {
   wm[isl.grid] = {
     id: isl.id,

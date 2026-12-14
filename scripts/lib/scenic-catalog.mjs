@@ -38,6 +38,30 @@ export const SCENIC = [
   { slug: 'z11-molten-sands-fortress', grid: 'Z-11', id: 'molten', name: 'MOLTEN SANDS FORTRESS', kind: 'fort', region: 'roar', note: 'A black fort on burning sand.' }
 ];
 
+/* The Ancient Isles (south-west) batch: seven great and mid-size islands and
+ * nine small cays. The uploaded file name is authority for the folder; the
+ * chart keeps the canonical Sea of Thieves square. The one mismatch is
+ * j14-castaway-isle: Castaway Isle stands at K-14 on the real chart. */
+export const ANCIENT_ISLES = [
+  { slug: 'l20-thieves-haven', grid: 'L-20', id: 'thieves', name: "THIEVES' HAVEN", kind: 'large', region: 'ancient', note: 'Twin limestone masses round a hidden inner lagoon, joined by rope bridges.' },
+  { slug: 'g16-plunder-valley', grid: 'G-16', id: 'plundervalley', name: 'PLUNDER VALLEY', kind: 'large', region: 'ancient', note: 'A stepped green valley under tall limestone terraces.' },
+  { slug: 'p19-devils-ridge', grid: 'P-19', id: 'devil', name: "DEVIL'S RIDGE", kind: 'large', region: 'ancient', note: 'A long red-brown ridge over a dark lagoon.' },
+  { slug: 'm16-crooks-hollow', grid: 'M-16', id: 'crook', name: "CROOK'S HOLLOW", kind: 'large', region: 'ancient', note: 'A hollow of palms and ruins inside a broken ring of rock.' },
+  { slug: 'h19-shark-bait-cove', grid: 'H-19', id: 'sharkbait', name: 'SHARK BAIT COVE', kind: 'large', region: 'ancient', note: 'A horseshoe cove with a shark-fin rock in its mouth.' },
+  { slug: 'k16-snake-island', grid: 'K-16', id: 'snake', name: 'SNAKE ISLAND', kind: 'large', region: 'ancient', note: 'A curled sand snake of an island round a shallow green pool.' },
+  { slug: 'e17-discovery-ridge', grid: 'E-17', id: 'discovery', name: 'DISCOVERY RIDGE', kind: 'large', region: 'ancient', note: 'A sharp ridge that rises from the western shallows.' },
+
+  { slug: 'i16-chicken-isle', grid: 'I-16', id: 'chicken', name: 'CHICKEN ISLE', kind: 'small', region: 'ancient', note: 'A round green isle with a sandy ring and a quiet middle.' },
+  { slug: 'i14-fools-lagoon', grid: 'I-14', id: 'fools', name: 'FOOLS LAGOON', kind: 'small', region: 'ancient', note: 'A small island round a still, connected lagoon.' },
+  { slug: 'j14-castaway-isle', grid: 'K-14', id: 'castaway', name: 'CASTAWAY ISLE', kind: 'small', region: 'ancient', note: 'A long thin jungle isle with clear beaches on both sides.' },
+  { slug: 'l17-paradise-spring', grid: 'L-17', id: 'paradise', name: 'PARADISE SPRING', kind: 'small', region: 'ancient', note: 'A green spring island under a low rock crown.' },
+  { slug: 'm18-cutlass-cay', grid: 'M-18', id: 'cutlass', name: 'CUTLASS CAY', kind: 'small', region: 'ancient', note: 'A curved cay with a hard reef edge.' },
+  { slug: 'n19-mutineer-rock', grid: 'N-19', id: 'mutineer', name: 'MUTINEER ROCK', kind: 'small', region: 'ancient', note: 'A stubborn rock stack with one narrow landing.' },
+  { slug: 'i20-lookout-point', grid: 'I-20', id: 'lookout', name: 'LOOKOUT POINT', kind: 'small', region: 'ancient', note: 'A high western bluff over two open beaches.' },
+  { slug: 'k20-booty-isle', grid: 'K-20', id: 'booty', name: 'BOOTY ISLE', kind: 'small', region: 'ancient', note: 'A small isle with a split reef and a sheltered south beach.' },
+  { slug: 'o15-barnacle-cay', grid: 'O-15', id: 'barnacle', name: 'BARNACLE CAY', kind: 'small', region: 'ancient', note: 'A pale sand ring round a stack of cracked grey rock.' }
+];
+
 export const OUTPOSTS = [
   { slug: 'm8-dagger-tooth-outpost', grid: 'M-8', id: 'dagger', name: 'DAGGER TOOTH OUTPOST', kind: 'outpost', region: 'wilds', note: 'A rough outpost under a jagged tooth of rock.' },
   { slug: 'r8-galleons-grave-outpost', grid: 'R-8', id: 'galleon', name: "GALLEON'S GRAVE OUTPOST", kind: 'outpost', region: 'wilds', note: 'An outpost built around a broken galleon.' },

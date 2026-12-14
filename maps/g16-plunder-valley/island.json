@@ -1,0 +1,126 @@
+{
+  "v": 1,
+  "slug": "g16-plunder-valley",
+  "grid": "G-16",
+  "name": "PLUNDER VALLEY (G-16)",
+  "saveId": "plundervalley",
+  "art": "ground.png",
+  "w": 2496,
+  "h": 1664,
+  "water": "#0b2e40",
+  "spawn": {
+    "x": 1248,
+    "y": 832
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "PLUNDER VALLEY MOORING",
+      "sub": "SHORELINE LANDING",
+      "x": 1303,
+      "y": 1480,
+      "action": "talk",
+      "blurb": "PLUNDER VALLEY: A painted landing on the south shore. The crew can take a line here.",
+      "lines": [
+        "THE LANDING HOLDS.",
+        "THE ANCIENT ISLES KEEP THEIR OWN COUNSEL."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "PLUNDER VALLEY BURIED CACHE",
+      "sub": "DIG SPOT",
+      "x": 1307,
+      "y": 815,
+      "action": "dig",
+      "reward": 80,
+      "blurb": "PLUNDER VALLEY: A soft patch of sand with an old cut in the turf.",
+      "lines": [
+        "THE SAND IS LOOSE HERE.",
+        "SOMETHING METAL TURNS UNDER THE SHOVEL."
+      ]
+    },
+    {
+      "id": "riddle",
+      "icon": "key",
+      "name": "PLUNDER VALLEY RIDDLE STONE",
+      "sub": "OLD MARKER",
+      "x": 458,
+      "y": 600,
+      "action": "lock",
+      "reward": 70,
+      "blurb": "PLUNDER VALLEY: A weathered marker with three carved notches.",
+      "lines": [
+        "THREE NOTCHES. THREE PACES.",
+        "THE OLD MARKER STILL KEEPS ITS WORD."
+      ]
+    },
+    {
+      "id": "captain",
+      "icon": "skull",
+      "name": "PLUNDER VALLEY SKELETON CAPTAIN",
+      "sub": "NIGHT WATCH",
+      "x": 1529,
+      "y": 863,
+      "action": "duel",
+      "reward": 90,
+      "blurb": "PLUNDER VALLEY: A bone captain keeps the high ground after dark.",
+      "lines": [
+        "BONES RATTLE IN THE PALMS.",
+        "THE CAPTAIN DOES NOT OFFER PARLEY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "glint",
+      "cue": "glint",
+      "name": "SILVER IN THE ROCKS OF PLUNDER VALLEY",
+      "x": 1241,
+      "y": 322,
+      "reward": 40,
+      "text": "A SAILOR'S SILVER BUTTON IS WEDGED IN A ROCK ON PLUNDER VALLEY. THE ENGRAVING READS \"HOLD FAST\"."
+    },
+    {
+      "id": "bottle",
+      "cue": "bottle",
+      "name": "BOTTLE IN THE SURF OF PLUNDER VALLEY",
+      "x": 1439,
+      "y": 333,
+      "reward": 50,
+      "text": "A BARNACLED BOTTLE ROLLS IN THE FOAM OF PLUNDER VALLEY. A DRY NOTE INSIDE NAMES A REEF AND A PRAYER."
+    },
+    {
+      "id": "rune",
+      "cue": "rune",
+      "name": "RUNE ON THE HEADLAND OF PLUNDER VALLEY",
+      "x": 1161,
+      "y": 1342,
+      "reward": 60,
+      "text": "A VIOLET RUNE FLICKERS ON THE HEADLAND OF PLUNDER VALLEY. THE OLD KEEPERS MARKED EVERY SAFE LANDING."
+    },
+    {
+      "id": "crab",
+      "cue": "crab",
+      "name": "TRICORN CRAB OF PLUNDER VALLEY",
+      "x": 1453,
+      "y": 1349,
+      "reward": 70,
+      "text": "A TINY CRAB WEARS A SCRAP OF OLD TRICORN LEATHER ON PLUNDER VALLEY. IT REFUSES TO GIVE IT BACK."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 1470,
+      "y": 839
+    },
+    {
+      "type": "lantern",
+      "x": 1303,
+      "y": 1480
+    }
+  ]
+}

@@ -23,7 +23,10 @@ var REGION = {
   d12: 'ancient', d5: 'shore', d8: 'shore', e14: 'ancient', f17: 'shore', f3: 'shore', g10: 'shore',
   g5: 'ancient', g8: 'ancient', h10: 'shore', h11: 'shore', h12: 'shore', h17: 'shore', h6: 'shore',
   h9: 'shore', i8: 'ancient', l14: 'wilds', l15: 'shore', l6: 'wilds', o17: 'ancient', o4: 'wilds',
-  p5: 'wilds', p9: 'shore', s9: 'shore', u20: 'roar', y12: 'shore', z11: 'roar', seapost: 'shore'
+  p5: 'wilds', p9: 'shore', s9: 'shore', u20: 'roar', y12: 'shore', z11: 'roar', seapost: 'shore',
+  l20: 'ancient', g16: 'ancient', p19: 'ancient', m16: 'ancient', h19: 'ancient', k16: 'ancient',
+  e17: 'ancient', i16: 'ancient', i14: 'ancient', j14: 'ancient', l17: 'ancient', m18: 'ancient',
+  n19: 'ancient', i20: 'ancient', k20: 'ancient', o15: 'ancient'
 };
 var REGION_LINE = {
   shore: 'THE SHORES OF PLENTY KEEP THEIR SMALL SECRETS CLOSE.',

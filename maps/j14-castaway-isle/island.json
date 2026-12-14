@@ -1,0 +1,117 @@
+{
+  "v": 1,
+  "slug": "j14-castaway-isle",
+  "grid": "K-14",
+  "name": "CASTAWAY ISLE (K-14)",
+  "saveId": "castaway",
+  "art": "ground.png",
+  "w": 2688,
+  "h": 1512,
+  "water": "#0b2e40",
+  "spawn": {
+    "x": 1344,
+    "y": 756
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "CASTAWAY ISLE MOORING",
+      "sub": "SHORELINE LANDING",
+      "x": 1452,
+      "y": 1284,
+      "action": "talk",
+      "blurb": "CASTAWAY ISLE: A painted landing on the south shore. The crew can take a line here.",
+      "lines": [
+        "THE LANDING HOLDS.",
+        "THE ANCIENT ISLES KEEP THEIR OWN COUNSEL."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "CASTAWAY ISLE BURIED CACHE",
+      "sub": "DIG SPOT",
+      "x": 1374,
+      "y": 706,
+      "action": "dig",
+      "reward": 80,
+      "blurb": "CASTAWAY ISLE: A soft patch of sand with an old cut in the turf.",
+      "lines": [
+        "THE SAND IS LOOSE HERE.",
+        "SOMETHING METAL TURNS UNDER THE SHOVEL."
+      ]
+    },
+    {
+      "id": "riddle",
+      "icon": "key",
+      "name": "CASTAWAY ISLE RIDDLE STONE",
+      "sub": "OLD MARKER",
+      "x": 1045,
+      "y": 485,
+      "action": "lock",
+      "reward": 70,
+      "blurb": "CASTAWAY ISLE: A weathered marker with three carved notches.",
+      "lines": [
+        "THREE NOTCHES. THREE PACES.",
+        "THE OLD MARKER STILL KEEPS ITS WORD."
+      ]
+    },
+    {
+      "id": "captain",
+      "icon": "skull",
+      "name": "CASTAWAY ISLE SKELETON CAPTAIN",
+      "sub": "NIGHT WATCH",
+      "x": 1344,
+      "y": 575,
+      "action": "duel",
+      "reward": 90,
+      "blurb": "CASTAWAY ISLE: A bone captain keeps the high ground after dark.",
+      "lines": [
+        "BONES RATTLE IN THE PALMS.",
+        "THE CAPTAIN DOES NOT OFFER PARLEY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "glint",
+      "cue": "glint",
+      "name": "SILVER IN THE ROCKS OF CASTAWAY ISLE",
+      "x": 1254,
+      "y": 179,
+      "reward": 40,
+      "text": "A SAILOR'S SILVER BUTTON IS WEDGED IN A ROCK ON CASTAWAY ISLE. THE ENGRAVING READS \"HOLD FAST\"."
+    },
+    {
+      "id": "bottle",
+      "cue": "bottle",
+      "name": "BOTTLE IN THE SURF OF CASTAWAY ISLE",
+      "x": 1389,
+      "y": 343,
+      "reward": 50,
+      "text": "A BARNACLED BOTTLE ROLLS IN THE FOAM OF CASTAWAY ISLE. A DRY NOTE INSIDE NAMES A REEF AND A PRAYER."
+    },
+    {
+      "id": "rune",
+      "cue": "rune",
+      "name": "RUNE ON THE HEADLAND OF CASTAWAY ISLE",
+      "x": 1254,
+      "y": 1023,
+      "reward": 60,
+      "text": "A VIOLET RUNE FLICKERS ON THE HEADLAND OF CASTAWAY ISLE. THE OLD KEEPERS MARKED EVERY SAFE LANDING."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 1150,
+      "y": 366
+    },
+    {
+      "type": "lantern",
+      "x": 1452,
+      "y": 1284
+    }
+  ]
+}

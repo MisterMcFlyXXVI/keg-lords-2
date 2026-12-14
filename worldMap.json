@@ -4360,5 +4360,117 @@
     "region": "sea",
     "kind": "large",
     "slug": "i12-reapers-hideout"
+  },
+  "L-20": {
+    "id": "thieves",
+    "name": "Thieves' Haven (L-20)",
+    "region": "ancient",
+    "kind": "large",
+    "slug": "l20-thieves-haven"
+  },
+  "G-16": {
+    "id": "plundervalley",
+    "name": "Plunder Valley (G-16)",
+    "region": "ancient",
+    "kind": "large",
+    "slug": "g16-plunder-valley"
+  },
+  "P-19": {
+    "id": "devil",
+    "name": "Devil's Ridge (P-19)",
+    "region": "ancient",
+    "kind": "large",
+    "slug": "p19-devils-ridge"
+  },
+  "M-16": {
+    "id": "crook",
+    "name": "Crook's Hollow (M-16)",
+    "region": "ancient",
+    "kind": "large",
+    "slug": "m16-crooks-hollow"
+  },
+  "H-19": {
+    "id": "sharkbait",
+    "name": "Shark Bait Cove (H-19)",
+    "region": "ancient",
+    "kind": "large",
+    "slug": "h19-shark-bait-cove"
+  },
+  "K-16": {
+    "id": "snake",
+    "name": "Snake Island (K-16)",
+    "region": "ancient",
+    "kind": "large",
+    "slug": "k16-snake-island"
+  },
+  "E-17": {
+    "id": "discovery",
+    "name": "Discovery Ridge (E-17)",
+    "region": "ancient",
+    "kind": "large",
+    "slug": "e17-discovery-ridge"
+  },
+  "I-16": {
+    "id": "chicken",
+    "name": "Chicken Isle (I-16)",
+    "region": "ancient",
+    "kind": "small",
+    "slug": "i16-chicken-isle"
+  },
+  "I-14": {
+    "id": "fools",
+    "name": "Fools Lagoon (I-14)",
+    "region": "ancient",
+    "kind": "small",
+    "slug": "i14-fools-lagoon"
+  },
+  "K-14": {
+    "id": "castaway",
+    "name": "Castaway Isle (K-14)",
+    "region": "ancient",
+    "kind": "small",
+    "slug": "j14-castaway-isle"
+  },
+  "L-17": {
+    "id": "paradise",
+    "name": "Paradise Spring (L-17)",
+    "region": "ancient",
+    "kind": "small",
+    "slug": "l17-paradise-spring"
+  },
+  "M-18": {
+    "id": "cutlass",
+    "name": "Cutlass Cay (M-18)",
+    "region": "ancient",
+    "kind": "small",
+    "slug": "m18-cutlass-cay"
+  },
+  "N-19": {
+    "id": "mutineer",
+    "name": "Mutineer Rock (N-19)",
+    "region": "ancient",
+    "kind": "small",
+    "slug": "n19-mutineer-rock"
+  },
+  "I-20": {
+    "id": "lookout",
+    "name": "Lookout Point (I-20)",
+    "region": "ancient",
+    "kind": "small",
+    "slug": "i20-lookout-point"
+  },
+  "K-20": {
+    "id": "booty",
+    "name": "Booty Isle (K-20)",
+    "region": "ancient",
+    "kind": "small",
+    "slug": "k20-booty-isle"
+  },
+  "O-15": {
+    "id": "barnacle",
+    "name": "Barnacle Cay (O-15)",
+    "region": "ancient",
+    "kind": "small",
+    "slug": "o15-barnacle-cay"
   }
 }

@@ -1,0 +1,126 @@
+{
+  "v": 1,
+  "slug": "m16-crooks-hollow",
+  "grid": "M-16",
+  "name": "CROOK'S HOLLOW (M-16)",
+  "saveId": "crook",
+  "art": "ground.png",
+  "w": 2496,
+  "h": 1664,
+  "water": "#0b2e40",
+  "spawn": {
+    "x": 1248,
+    "y": 832
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "CROOK'S HOLLOW MOORING",
+      "sub": "SHORELINE LANDING",
+      "x": 936,
+      "y": 1511,
+      "action": "talk",
+      "blurb": "CROOK'S HOLLOW: A painted landing on the south shore. The crew can take a line here.",
+      "lines": [
+        "THE LANDING HOLDS.",
+        "THE ANCIENT ISLES KEEP THEIR OWN COUNSEL."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "CROOK'S HOLLOW BURIED CACHE",
+      "sub": "DIG SPOT",
+      "x": 1307,
+      "y": 659,
+      "action": "dig",
+      "reward": 80,
+      "blurb": "CROOK'S HOLLOW: A soft patch of sand with an old cut in the turf.",
+      "lines": [
+        "THE SAND IS LOOSE HERE.",
+        "SOMETHING METAL TURNS UNDER THE SHOVEL."
+      ]
+    },
+    {
+      "id": "riddle",
+      "icon": "key",
+      "name": "CROOK'S HOLLOW RIDDLE STONE",
+      "sub": "OLD MARKER",
+      "x": 2354,
+      "y": 908,
+      "action": "lock",
+      "reward": 70,
+      "blurb": "CROOK'S HOLLOW: A weathered marker with three carved notches.",
+      "lines": [
+        "THREE NOTCHES. THREE PACES.",
+        "THE OLD MARKER STILL KEEPS ITS WORD."
+      ]
+    },
+    {
+      "id": "captain",
+      "icon": "skull",
+      "name": "CROOK'S HOLLOW SKELETON CAPTAIN",
+      "sub": "NIGHT WATCH",
+      "x": 1459,
+      "y": 849,
+      "action": "duel",
+      "reward": 90,
+      "blurb": "CROOK'S HOLLOW: A bone captain keeps the high ground after dark.",
+      "lines": [
+        "BONES RATTLE IN THE PALMS.",
+        "THE CAPTAIN DOES NOT OFFER PARLEY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "crab",
+      "cue": "crab",
+      "name": "TRICORN CRAB OF CROOK'S HOLLOW",
+      "x": 1349,
+      "y": 205,
+      "reward": 70,
+      "text": "A TINY CRAB WEARS A SCRAP OF OLD TRICORN LEATHER ON CROOK'S HOLLOW. IT REFUSES TO GIVE IT BACK."
+    },
+    {
+      "id": "glint",
+      "cue": "glint",
+      "name": "SILVER IN THE ROCKS OF CROOK'S HOLLOW",
+      "x": 1501,
+      "y": 350,
+      "reward": 40,
+      "text": "A SAILOR'S SILVER BUTTON IS WEDGED IN A ROCK ON CROOK'S HOLLOW. THE ENGRAVING READS \"HOLD FAST\"."
+    },
+    {
+      "id": "bottle",
+      "cue": "bottle",
+      "name": "BOTTLE IN THE SURF OF CROOK'S HOLLOW",
+      "x": 1349,
+      "y": 1335,
+      "reward": 50,
+      "text": "A BARNACLED BOTTLE ROLLS IN THE FOAM OF CROOK'S HOLLOW. A DRY NOTE INSIDE NAMES A REEF AND A PRAYER."
+    },
+    {
+      "id": "rune",
+      "cue": "rune",
+      "name": "RUNE ON THE HEADLAND OF CROOK'S HOLLOW",
+      "x": 1557,
+      "y": 1324,
+      "reward": 60,
+      "text": "A VIOLET RUNE FLICKERS ON THE HEADLAND OF CROOK'S HOLLOW. THE OLD KEEPERS MARKED EVERY SAFE LANDING."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 1667,
+      "y": 787
+    },
+    {
+      "type": "lantern",
+      "x": 936,
+      "y": 1511
+    }
+  ]
+}

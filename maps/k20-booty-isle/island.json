@@ -1,0 +1,117 @@
+{
+  "v": 1,
+  "slug": "k20-booty-isle",
+  "grid": "K-20",
+  "name": "BOOTY ISLE (K-20)",
+  "saveId": "booty",
+  "art": "ground.png",
+  "w": 2304,
+  "h": 1728,
+  "water": "#0b2e40",
+  "spawn": {
+    "x": 1152,
+    "y": 864
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "BOOTY ISLE MOORING",
+      "sub": "SHORELINE LANDING",
+      "x": 842,
+      "y": 1587,
+      "action": "talk",
+      "blurb": "BOOTY ISLE: A painted landing on the south shore. The crew can take a line here.",
+      "lines": [
+        "THE LANDING HOLDS.",
+        "THE ANCIENT ISLES KEEP THEIR OWN COUNSEL."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "BOOTY ISLE BURIED CACHE",
+      "sub": "DIG SPOT",
+      "x": 1251,
+      "y": 698,
+      "action": "dig",
+      "reward": 80,
+      "blurb": "BOOTY ISLE: A soft patch of sand with an old cut in the turf.",
+      "lines": [
+        "THE SAND IS LOOSE HERE.",
+        "SOMETHING METAL TURNS UNDER THE SHOVEL."
+      ]
+    },
+    {
+      "id": "riddle",
+      "icon": "key",
+      "name": "BOOTY ISLE RIDDLE STONE",
+      "sub": "OLD MARKER",
+      "x": 1619,
+      "y": 630,
+      "action": "lock",
+      "reward": 70,
+      "blurb": "BOOTY ISLE: A weathered marker with three carved notches.",
+      "lines": [
+        "THREE NOTCHES. THREE PACES.",
+        "THE OLD MARKER STILL KEEPS ITS WORD."
+      ]
+    },
+    {
+      "id": "captain",
+      "icon": "skull",
+      "name": "BOOTY ISLE SKELETON CAPTAIN",
+      "sub": "NIGHT WATCH",
+      "x": 1312,
+      "y": 547,
+      "action": "duel",
+      "reward": 90,
+      "blurb": "BOOTY ISLE: A bone captain keeps the high ground after dark.",
+      "lines": [
+        "BONES RATTLE IN THE PALMS.",
+        "THE CAPTAIN DOES NOT OFFER PARLEY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "glint",
+      "cue": "glint",
+      "name": "SILVER IN THE ROCKS OF BOOTY ISLE",
+      "x": 1174,
+      "y": 426,
+      "reward": 40,
+      "text": "A SAILOR'S SILVER BUTTON IS WEDGED IN A ROCK ON BOOTY ISLE. THE ENGRAVING READS \"HOLD FAST\"."
+    },
+    {
+      "id": "bottle",
+      "cue": "bottle",
+      "name": "BOTTLE IN THE SURF OF BOOTY ISLE",
+      "x": 1539,
+      "y": 221,
+      "reward": 50,
+      "text": "A BARNACLED BOTTLE ROLLS IN THE FOAM OF BOOTY ISLE. A DRY NOTE INSIDE NAMES A REEF AND A PRAYER."
+    },
+    {
+      "id": "rune",
+      "cue": "rune",
+      "name": "RUNE ON THE HEADLAND OF BOOTY ISLE",
+      "x": 1174,
+      "y": 950,
+      "reward": 60,
+      "text": "A VIOLET RUNE FLICKERS ON THE HEADLAND OF BOOTY ISLE. THE OLD KEEPERS MARKED EVERY SAFE LANDING."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 1286,
+      "y": 758
+    },
+    {
+      "type": "lantern",
+      "x": 842,
+      "y": 1587
+    }
+  ]
+}

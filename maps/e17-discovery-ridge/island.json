@@ -1,0 +1,126 @@
+{
+  "v": 1,
+  "slug": "e17-discovery-ridge",
+  "grid": "E-17",
+  "name": "DISCOVERY RIDGE (E-17)",
+  "saveId": "discovery",
+  "art": "ground.png",
+  "w": 2688,
+  "h": 1512,
+  "water": "#0b2e40",
+  "spawn": {
+    "x": 1344,
+    "y": 756
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "DISCOVERY RIDGE MOORING",
+      "sub": "SHORELINE LANDING",
+      "x": 1669,
+      "y": 1381,
+      "action": "talk",
+      "blurb": "DISCOVERY RIDGE: A painted landing on the south shore. The crew can take a line here.",
+      "lines": [
+        "THE LANDING HOLDS.",
+        "THE ANCIENT ISLES KEEP THEIR OWN COUNSEL."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "DISCOVERY RIDGE BURIED CACHE",
+      "sub": "DIG SPOT",
+      "x": 1885,
+      "y": 732,
+      "action": "dig",
+      "reward": 80,
+      "blurb": "DISCOVERY RIDGE: A soft patch of sand with an old cut in the turf.",
+      "lines": [
+        "THE SAND IS LOOSE HERE.",
+        "SOMETHING METAL TURNS UNDER THE SHOVEL."
+      ]
+    },
+    {
+      "id": "riddle",
+      "icon": "key",
+      "name": "DISCOVERY RIDGE RIDDLE STONE",
+      "sub": "OLD MARKER",
+      "x": 735,
+      "y": 564,
+      "action": "lock",
+      "reward": 70,
+      "blurb": "DISCOVERY RIDGE: A weathered marker with three carved notches.",
+      "lines": [
+        "THREE NOTCHES. THREE PACES.",
+        "THE OLD MARKER STILL KEEPS ITS WORD."
+      ]
+    },
+    {
+      "id": "captain",
+      "icon": "skull",
+      "name": "DISCOVERY RIDGE SKELETON CAPTAIN",
+      "sub": "NIGHT WATCH",
+      "x": 1631,
+      "y": 825,
+      "action": "duel",
+      "reward": 90,
+      "blurb": "DISCOVERY RIDGE: A bone captain keeps the high ground after dark.",
+      "lines": [
+        "BONES RATTLE IN THE PALMS.",
+        "THE CAPTAIN DOES NOT OFFER PARLEY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "bottle",
+      "cue": "bottle",
+      "name": "BOTTLE IN THE SURF OF DISCOVERY RIDGE",
+      "x": 959,
+      "y": 258,
+      "reward": 50,
+      "text": "A BARNACLED BOTTLE ROLLS IN THE FOAM OF DISCOVERY RIDGE. A DRY NOTE INSIDE NAMES A REEF AND A PRAYER."
+    },
+    {
+      "id": "rune",
+      "cue": "rune",
+      "name": "RUNE ON THE HEADLAND OF DISCOVERY RIDGE",
+      "x": 1661,
+      "y": 560,
+      "reward": 60,
+      "text": "A VIOLET RUNE FLICKERS ON THE HEADLAND OF DISCOVERY RIDGE. THE OLD KEEPERS MARKED EVERY SAFE LANDING."
+    },
+    {
+      "id": "crab",
+      "cue": "crab",
+      "name": "TRICORN CRAB OF DISCOVERY RIDGE",
+      "x": 1236,
+      "y": 903,
+      "reward": 70,
+      "text": "A TINY CRAB WEARS A SCRAP OF OLD TRICORN LEATHER ON DISCOVERY RIDGE. IT REFUSES TO GIVE IT BACK."
+    },
+    {
+      "id": "glint",
+      "cue": "glint",
+      "name": "SILVER IN THE ROCKS OF DISCOVERY RIDGE",
+      "x": 1661,
+      "y": 1139,
+      "reward": 40,
+      "text": "A SAILOR'S SILVER BUTTON IS WEDGED IN A ROCK ON DISCOVERY RIDGE. THE ENGRAVING READS \"HOLD FAST\"."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 1295,
+      "y": 489
+    },
+    {
+      "type": "lantern",
+      "x": 1669,
+      "y": 1381
+    }
+  ]
+}

@@ -1,7 +1,17 @@
 # HANDOFF — Keg Lords (GBA pixel PWA)
 
 **Repo:** `MisterMcFlyXXVI/keg-lords-2`
-**Latest pass (14 Dec 2026, overnight): gameplay loop + faction contracts + sea encounter polish.**
+**Latest pass (14 Dec 2026): the 16 Ancient Isles scenic dioramas.**
+
+- `maps/_inbox/` is empty. All 16 *Ancient Isles* paintings are now `maps/<grid>-<slug>/source.jpeg` plus a full-resolution, reef-safe alpha-keyed `ground.png`: no downsampling, outer deep ocean at alpha 0 with no neon rim, and turquoise shelf, surf foam, inner lagoons, beaches, limestone, ruins, totems, bridges and jungle kept intact.
+- Great and mid-size isles: Thieves' Haven L-20, Plunder Valley G-16, Devil's Ridge P-19, Crook's Hollow M-16, Shark Bait Cove H-19, Snake Island K-16, Discovery Ridge E-17. Small cays: Chicken Isle I-16, Fools Lagoon I-14, Castaway Isle K-14, Paradise Spring L-17, Cutlass Cay M-18, Mutineer Rock N-19, Lookout Point I-20, Booty Isle K-20, Barnacle Cay O-15. The upload folder `j14-castaway-isle` keeps its name; the chart square stays canonical at K-14.
+- Every chart carries 4 calibrated 16x16 pins (mooring, buried cache, riddle stone, skeleton captain) and 3-4 diegetic secrets. `node tools/audit-islands.js`: **58 maps, 422 pins, 0 floating pins, 0 duplicate journal entries, 0 duplicate hotspot names**.
+- `scripts/lib/scenic-catalog.mjs` gained `ANCIENT_ISLES`; the inbox sweeper, `scripts/register-scenic.mjs` and `tools/calibrate-scenic.mjs` read it. `CALIB_ONLY=ancient` (also `scenic`, `outposts`, `seapost`) keeps a calibration run inside one region, because a full run rewrites every scenic chart.
+- `js/island-diorama.js` maps the 16 live island ids to their chart folders.
+- **Verification.** `node verify_shots/capture-ancient.mjs` boots the game in headless Chromium at 512x384 @4x, enters every chart and writes `verify_shots/<grid>-<slug>-ingame.png` (16 shots, 2048x1536) plus `ancient-ingame-report.json`: 0 failed images, 0 weak or off-map pins, 0 HTTP errors, 0 page errors. All 16 shots were inspected by eye.
+- `sw.js` is bumped to `keg-lords-v142`.
+
+**Previous pass (14 Dec 2026, overnight): gameplay loop + faction contracts + sea encounter polish.**
 
 - **42 chart audit.** `tools/audit-islands.js` (new) checks every primary pin against `ground.png` alpha and checks hotspot/secret labels. Final report: **42 maps, 303 pins, 0 floating pins, 0 duplicate journal entries, 0 duplicate hotspot names**. Every chart now has **3–4 secrets** (37 maps with 3, 5 with 4; range 2–4). Run `node tools/audit-islands.js` for a report, `--fix` to repair.
 - **K-11.** `crew` opens the Grand Hall and `grotto` opens the Spectral Grotto. The hall shows all four Crew Hoard stages (0 / 10,000 / 20,000 / Pirate Legend), costs, per-stage perks, tier banners/lanterns on the chart, a working fund button with 56-canvas-px hit areas, and the Legend entry when three guilds reach 50.
@@ -20,7 +30,7 @@ Read section 2 before touching anything. The save format, the crew economy and t
 ### 1.0 Current island architecture (read this first)
 
 - `js/island-diorama.js` is the landing layer. `enter()` draws `maps/<slug>/ground.png` and `island.json`; `enterFallback()` paints a procedural scenic chart for islands without a map. On-foot walking, `foreground.png`, `collision.json` and `RasterIsland` are retired.
-- 42 maps exist. Each has `hotspots`, `secrets`, `ambience`, `water` and `spawn`. Hotspots open the sheet, then `shop`, `tavern`, `guild`, `journal`, `emissary`, `voyage` or a challenge.
+- 58 maps exist. Each has `hotspots`, `secrets`, `ambience`, `water` and `spawn`. Hotspots open the sheet, then `shop`, `tavern`, `guild`, `journal`, `emissary`, `voyage` or a challenge.
 - `handleTap` sends taps to the diorama only when `Game.g.mode === 'diorama' && Game.g.state === 'play'`. All overlays therefore receive normal hotspots. When a diorama overlay is open, the game shows A/B again so mobile players can always close it.
 - A/B remain hidden in the scenic view itself. The canvas shows `< SHIP`, `JOURNAL`, the sheet and the bottom hint instead.
 - The image cache is capped at two decoded charts. Eviction sets `Image.src = ''` (or calls `ImageBitmap.close()`) and zeroes every mip canvas; `IslandDiorama.cacheInfo()` reports the live set.
@@ -41,7 +51,7 @@ Zero build step, zero bundler, zero `package.json`. Plain ES5 script tags in a f
 | `js/island-diorama.js` | 1466 | Scenic landing engine: chart cache, mips, shoreline surf, hotspot pins, secrets, journal, intro, wildlife and the 2-chart eviction cap. |
 | `js/ui-pins.js` | 75 | `Pins` sprite sheet loader for `assets/ui-pins.png`; matrix fallback. |
 | `assets/ui-pins.png` | — | 144x16 pin sheet: anchor, tankards, chest, skull, crate, cutlass, banner, quest, key. |
-| `maps/*/island.json`, `maps/*/ground.png` | 42 maps | Non-traversable scenic charts, hotspots, secrets and ambience. Audited by `tools/audit-islands.js` (pin alpha + label uniqueness). |
+| `maps/*/island.json`, `maps/*/ground.png` | 58 maps | Non-traversable scenic charts, hotspots, secrets and ambience. Audited by `tools/audit-islands.js` (pin alpha + label uniqueness). |
 | `verify_shots/shoot-f7.js`, `shoot-k11.js` | — | Playwright diorama proof scripts (390x844 overview, sheet, secret). |
 | `js/art.js` | 2331 | Legacy GBA art kit: tiles for 4 biomes, props, shore/fringe/water-edge, `Art.panel` window frames, fonts, 32×40 captain (`drawCaptain`), NPC portraits, map sloop bake, ship liveries. |
 | `js/px.js` | 1441 | **New** pixel engine (`window.Px`). Owns all offscreen bakes + scene layers for Deck cutscene and Naval SOS. Exposes `Px.scene/sky/ocean/crests/landmarks/deck/sail/helm/meg/skelly/tentacle/cannon/reticle/B`. |

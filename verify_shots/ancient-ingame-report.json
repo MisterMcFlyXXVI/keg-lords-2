@@ -1,0 +1,1220 @@
+{
+  "when": "2026-12-14T12:20:48.696Z",
+  "url": "http://127.0.0.1:3004/",
+  "viewport": "512x384 @4x (480x320 GBA buffer)",
+  "shots": 16,
+  "failedImages": 0,
+  "weakPins": [],
+  "httpErrors": [],
+  "pageErrors": [],
+  "islands": [
+    {
+      "slug": "l20-thieves-haven",
+      "name": "THIEVES' HAVEN (L-20)",
+      "img": "2688x1512",
+      "art": "maps/l20-thieves-haven/ground.png",
+      "hotspots": 4,
+      "secrets": 4,
+      "camera": {
+        "cx": 1344,
+        "cy": 756,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 1572,
+          "y": 1407,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 974,
+          "y": 590,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "riddle",
+          "x": 71,
+          "y": 526,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "captain",
+          "x": 1997,
+          "y": 803,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "crab",
+          "x": 1042,
+          "y": 175,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "glint",
+          "x": 1314,
+          "y": 235,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "bottle",
+          "x": 1042,
+          "y": 1030,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune",
+          "x": 1314,
+          "y": 870,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "l20-thieves-haven-ingame.png"
+    },
+    {
+      "slug": "g16-plunder-valley",
+      "name": "PLUNDER VALLEY (G-16)",
+      "img": "2496x1664",
+      "art": "maps/g16-plunder-valley/ground.png",
+      "hotspots": 4,
+      "secrets": 4,
+      "camera": {
+        "cx": 1248,
+        "cy": 832,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 1303,
+          "y": 1480,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 1307,
+          "y": 815,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "riddle",
+          "x": 458,
+          "y": 600,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "captain",
+          "x": 1529,
+          "y": 863,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "glint",
+          "x": 1241,
+          "y": 322,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "bottle",
+          "x": 1439,
+          "y": 333,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune",
+          "x": 1161,
+          "y": 1342,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "crab",
+          "x": 1453,
+          "y": 1349,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "g16-plunder-valley-ingame.png"
+    },
+    {
+      "slug": "p19-devils-ridge",
+      "name": "DEVIL'S RIDGE (P-19)",
+      "img": "2304x1728",
+      "art": "maps/p19-devils-ridge/ground.png",
+      "hotspots": 4,
+      "secrets": 4,
+      "camera": {
+        "cx": 1152,
+        "cy": 864,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 650,
+          "y": 1600,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 1501,
+          "y": 870,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "riddle",
+          "x": 2003,
+          "y": 618,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "captain",
+          "x": 1286,
+          "y": 739,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "bottle",
+          "x": 1178,
+          "y": 218,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune",
+          "x": 1386,
+          "y": 304,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "crab",
+          "x": 1178,
+          "y": 1434,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "glint",
+          "x": 1398,
+          "y": 1446,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "p19-devils-ridge-ingame.png"
+    },
+    {
+      "slug": "m16-crooks-hollow",
+      "name": "CROOK'S HOLLOW (M-16)",
+      "img": "2496x1664",
+      "art": "maps/m16-crooks-hollow/ground.png",
+      "hotspots": 4,
+      "secrets": 4,
+      "camera": {
+        "cx": 1248,
+        "cy": 832,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 936,
+          "y": 1511,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 1307,
+          "y": 659,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "riddle",
+          "x": 2354,
+          "y": 908,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "captain",
+          "x": 1459,
+          "y": 849,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "crab",
+          "x": 1349,
+          "y": 205,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "glint",
+          "x": 1501,
+          "y": 350,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "bottle",
+          "x": 1349,
+          "y": 1335,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune",
+          "x": 1557,
+          "y": 1324,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "m16-crooks-hollow-ingame.png"
+    },
+    {
+      "slug": "h19-shark-bait-cove",
+      "name": "SHARK BAIT COVE (H-19)",
+      "img": "2496x1664",
+      "art": "maps/h19-shark-bait-cove/ground.png",
+      "hotspots": 4,
+      "secrets": 4,
+      "camera": {
+        "cx": 1248,
+        "cy": 832,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 936,
+          "y": 1557,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 957,
+          "y": 1335,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "riddle",
+          "x": 2326,
+          "y": 662,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "captain",
+          "x": 1650,
+          "y": 357,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune",
+          "x": 312,
+          "y": 506,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "crab",
+          "x": 1522,
+          "y": 773,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "glint",
+          "x": 1168,
+          "y": 1373,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "bottle",
+          "x": 1373,
+          "y": 922,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "h19-shark-bait-cove-ingame.png"
+    },
+    {
+      "slug": "k16-snake-island",
+      "name": "SNAKE ISLAND (K-16)",
+      "img": "2688x1512",
+      "art": "maps/k16-snake-island/ground.png",
+      "hotspots": 4,
+      "secrets": 4,
+      "camera": {
+        "cx": 1344,
+        "cy": 756,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 1639,
+          "y": 1232,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 1449,
+          "y": 907,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "riddle",
+          "x": 874,
+          "y": 694,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "captain",
+          "x": 1322,
+          "y": 844,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune",
+          "x": 1165,
+          "y": 627,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "crab",
+          "x": 1396,
+          "y": 709,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "glint",
+          "x": 1165,
+          "y": 859,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "bottle",
+          "x": 1396,
+          "y": 1071,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "k16-snake-island-ingame.png"
+    },
+    {
+      "slug": "e17-discovery-ridge",
+      "name": "DISCOVERY RIDGE (E-17)",
+      "img": "2688x1512",
+      "art": "maps/e17-discovery-ridge/ground.png",
+      "hotspots": 4,
+      "secrets": 4,
+      "camera": {
+        "cx": 1344,
+        "cy": 756,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 1669,
+          "y": 1381,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 1885,
+          "y": 732,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "riddle",
+          "x": 735,
+          "y": 564,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "captain",
+          "x": 1631,
+          "y": 825,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "bottle",
+          "x": 959,
+          "y": 258,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune",
+          "x": 1661,
+          "y": 560,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "crab",
+          "x": 1236,
+          "y": 903,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "glint",
+          "x": 1661,
+          "y": 1139,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "e17-discovery-ridge-ingame.png"
+    },
+    {
+      "slug": "i16-chicken-isle",
+      "name": "CHICKEN ISLE (I-16)",
+      "img": "2688x1512",
+      "art": "maps/i16-chicken-isle/ground.png",
+      "hotspots": 4,
+      "secrets": 3,
+      "camera": {
+        "cx": 1344,
+        "cy": 756,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 1053,
+          "y": 1370,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 1191,
+          "y": 926,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "riddle",
+          "x": 2147,
+          "y": 549,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "captain",
+          "x": 1400,
+          "y": 810,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "bottle",
+          "x": 1217,
+          "y": 735,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune",
+          "x": 2053,
+          "y": 235,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "crab",
+          "x": 1288,
+          "y": 1165,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "i16-chicken-isle-ingame.png"
+    },
+    {
+      "slug": "i14-fools-lagoon",
+      "name": "FOOLS LAGOON (I-14)",
+      "img": "2688x1512",
+      "art": "maps/i14-fools-lagoon/ground.png",
+      "hotspots": 4,
+      "secrets": 3,
+      "camera": {
+        "cx": 1344,
+        "cy": 756,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 1045,
+          "y": 1378,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 1325,
+          "y": 1019,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "riddle",
+          "x": 1773,
+          "y": 582,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "captain",
+          "x": 1127,
+          "y": 377,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "glint",
+          "x": 1284,
+          "y": 291,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "bottle",
+          "x": 1654,
+          "y": 302,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune",
+          "x": 1359,
+          "y": 814,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "i14-fools-lagoon-ingame.png"
+    },
+    {
+      "slug": "j14-castaway-isle",
+      "name": "CASTAWAY ISLE (K-14)",
+      "img": "2688x1512",
+      "art": "maps/j14-castaway-isle/ground.png",
+      "hotspots": 4,
+      "secrets": 3,
+      "camera": {
+        "cx": 1344,
+        "cy": 756,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 1452,
+          "y": 1284,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 1374,
+          "y": 706,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "riddle",
+          "x": 1045,
+          "y": 485,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "captain",
+          "x": 1344,
+          "y": 575,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "glint",
+          "x": 1254,
+          "y": 179,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "bottle",
+          "x": 1389,
+          "y": 343,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune",
+          "x": 1254,
+          "y": 1023,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "j14-castaway-isle-ingame.png"
+    },
+    {
+      "slug": "l17-paradise-spring",
+      "name": "PARADISE SPRING (L-17)",
+      "img": "2496x1664",
+      "art": "maps/l17-paradise-spring/ground.png",
+      "hotspots": 4,
+      "secrets": 3,
+      "camera": {
+        "cx": 1248,
+        "cy": 832,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 1993,
+          "y": 1543,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 933,
+          "y": 686,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "riddle",
+          "x": 128,
+          "y": 610,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "captain",
+          "x": 697,
+          "y": 652,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "bottle",
+          "x": 853,
+          "y": 246,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune",
+          "x": 1487,
+          "y": 780,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "crab",
+          "x": 853,
+          "y": 1089,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "l17-paradise-spring-ingame.png"
+    },
+    {
+      "slug": "m18-cutlass-cay",
+      "name": "CUTLASS CAY (M-18)",
+      "img": "2688x1512",
+      "art": "maps/m18-cutlass-cay/ground.png",
+      "hotspots": 4,
+      "secrets": 3,
+      "camera": {
+        "cx": 1344,
+        "cy": 756,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 1030,
+          "y": 1393,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 1505,
+          "y": 706,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "riddle",
+          "x": 1609,
+          "y": 560,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "captain",
+          "x": 1467,
+          "y": 586,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "bottle",
+          "x": 1322,
+          "y": 623,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune",
+          "x": 1407,
+          "y": 478,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "crab",
+          "x": 1288,
+          "y": 1161,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "m18-cutlass-cay-ingame.png"
+    },
+    {
+      "slug": "n19-mutineer-rock",
+      "name": "MUTINEER ROCK (N-19)",
+      "img": "2496x1664",
+      "art": "maps/n19-mutineer-rock/ground.png",
+      "hotspots": 4,
+      "secrets": 3,
+      "camera": {
+        "cx": 1248,
+        "cy": 832,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 1882,
+          "y": 964,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 2066,
+          "y": 523,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "riddle",
+          "x": 305,
+          "y": 423,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "captain",
+          "x": 1934,
+          "y": 471,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "crab",
+          "x": 960,
+          "y": 510,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "glint",
+          "x": 1948,
+          "y": 326,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "bottle",
+          "x": 527,
+          "y": 555,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "n19-mutineer-rock-ingame.png"
+    },
+    {
+      "slug": "i20-lookout-point",
+      "name": "LOOKOUT POINT (I-20)",
+      "img": "2688x1512",
+      "art": "maps/i20-lookout-point/ground.png",
+      "hotspots": 4,
+      "secrets": 3,
+      "camera": {
+        "cx": 1344,
+        "cy": 756,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 609,
+          "y": 1407,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 930,
+          "y": 747,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "riddle",
+          "x": 2359,
+          "y": 605,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "captain",
+          "x": 747,
+          "y": 851,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "bottle",
+          "x": 1004,
+          "y": 276,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune",
+          "x": 1325,
+          "y": 534,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "crab",
+          "x": 1004,
+          "y": 1120,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "i20-lookout-point-ingame.png"
+    },
+    {
+      "slug": "k20-booty-isle",
+      "name": "BOOTY ISLE (K-20)",
+      "img": "2304x1728",
+      "art": "maps/k20-booty-isle/ground.png",
+      "hotspots": 4,
+      "secrets": 3,
+      "camera": {
+        "cx": 1152,
+        "cy": 864,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 842,
+          "y": 1587,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 1251,
+          "y": 698,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "riddle",
+          "x": 1619,
+          "y": 630,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "captain",
+          "x": 1312,
+          "y": 547,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "glint",
+          "x": 1174,
+          "y": 426,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "bottle",
+          "x": 1539,
+          "y": 221,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune",
+          "x": 1174,
+          "y": 950,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "k20-booty-isle-ingame.png"
+    },
+    {
+      "slug": "o15-barnacle-cay",
+      "name": "BARNACLE CAY (O-15)",
+      "img": "2496x1664",
+      "art": "maps/o15-barnacle-cay/ground.png",
+      "hotspots": 4,
+      "secrets": 3,
+      "camera": {
+        "cx": 1248,
+        "cy": 832,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 1158,
+          "y": 1591,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 1186,
+          "y": 842,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "riddle",
+          "x": 1959,
+          "y": 582,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "captain",
+          "x": 1012,
+          "y": 652,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "bottle",
+          "x": 1075,
+          "y": 156,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune",
+          "x": 1303,
+          "y": 163,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "crab",
+          "x": 1054,
+          "y": 1387,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "o15-barnacle-cay-ingame.png"
+    }
+  ]
+}

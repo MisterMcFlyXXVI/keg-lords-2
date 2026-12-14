@@ -1,0 +1,117 @@
+{
+  "v": 1,
+  "slug": "n19-mutineer-rock",
+  "grid": "N-19",
+  "name": "MUTINEER ROCK (N-19)",
+  "saveId": "mutineer",
+  "art": "ground.png",
+  "w": 2496,
+  "h": 1664,
+  "water": "#0b2e40",
+  "spawn": {
+    "x": 1248,
+    "y": 832
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "MUTINEER ROCK MOORING",
+      "sub": "SHORELINE LANDING",
+      "x": 1882,
+      "y": 964,
+      "action": "talk",
+      "blurb": "MUTINEER ROCK: A painted landing on the south shore. The crew can take a line here.",
+      "lines": [
+        "THE LANDING HOLDS.",
+        "THE ANCIENT ISLES KEEP THEIR OWN COUNSEL."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "MUTINEER ROCK BURIED CACHE",
+      "sub": "DIG SPOT",
+      "x": 2066,
+      "y": 523,
+      "action": "dig",
+      "reward": 80,
+      "blurb": "MUTINEER ROCK: A soft patch of sand with an old cut in the turf.",
+      "lines": [
+        "THE SAND IS LOOSE HERE.",
+        "SOMETHING METAL TURNS UNDER THE SHOVEL."
+      ]
+    },
+    {
+      "id": "riddle",
+      "icon": "key",
+      "name": "MUTINEER ROCK RIDDLE STONE",
+      "sub": "OLD MARKER",
+      "x": 305,
+      "y": 423,
+      "action": "lock",
+      "reward": 70,
+      "blurb": "MUTINEER ROCK: A weathered marker with three carved notches.",
+      "lines": [
+        "THREE NOTCHES. THREE PACES.",
+        "THE OLD MARKER STILL KEEPS ITS WORD."
+      ]
+    },
+    {
+      "id": "captain",
+      "icon": "skull",
+      "name": "MUTINEER ROCK SKELETON CAPTAIN",
+      "sub": "NIGHT WATCH",
+      "x": 1934,
+      "y": 471,
+      "action": "duel",
+      "reward": 90,
+      "blurb": "MUTINEER ROCK: A bone captain keeps the high ground after dark.",
+      "lines": [
+        "BONES RATTLE IN THE PALMS.",
+        "THE CAPTAIN DOES NOT OFFER PARLEY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "crab",
+      "cue": "crab",
+      "name": "TRICORN CRAB OF MUTINEER ROCK",
+      "x": 960,
+      "y": 510,
+      "reward": 70,
+      "text": "A TINY CRAB WEARS A SCRAP OF OLD TRICORN LEATHER ON MUTINEER ROCK. IT REFUSES TO GIVE IT BACK."
+    },
+    {
+      "id": "glint",
+      "cue": "glint",
+      "name": "SILVER IN THE ROCKS OF MUTINEER ROCK",
+      "x": 1948,
+      "y": 326,
+      "reward": 40,
+      "text": "A SAILOR'S SILVER BUTTON IS WEDGED IN A ROCK ON MUTINEER ROCK. THE ENGRAVING READS \"HOLD FAST\"."
+    },
+    {
+      "id": "bottle",
+      "cue": "bottle",
+      "name": "BOTTLE IN THE SURF OF MUTINEER ROCK",
+      "x": 527,
+      "y": 555,
+      "reward": 50,
+      "text": "A BARNACLED BOTTLE ROLLS IN THE FOAM OF MUTINEER ROCK. A DRY NOTE INSIDE NAMES A REEF AND A PRAYER."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 2073,
+      "y": 350
+    },
+    {
+      "type": "lantern",
+      "x": 1882,
+      "y": 964
+    }
+  ]
+}

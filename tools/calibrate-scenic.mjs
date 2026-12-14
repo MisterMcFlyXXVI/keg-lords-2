@@ -11,15 +11,19 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
-import { SCENIC, OUTPOSTS, SEAPOSTS, TEMPLATE } from '../scripts/lib/scenic-catalog.mjs';
+import { SCENIC, ANCIENT_ISLES, OUTPOSTS, SEAPOSTS, TEMPLATE } from '../scripts/lib/scenic-catalog.mjs';
 
 const ROOT = process.cwd();
 const MAPS = path.join(ROOT, 'maps');
 const DEBUG = process.env.CALIB_DEBUG === '1';
+/* CALIB_ONLY=ancient rewrites only the Ancient Isles batch; a full run rewrites
+ * every scenic charter, so never use it to add a new region. */
+const ONLY = process.env.CALIB_ONLY || 'all';
 
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 
-function analyse(rgba, w, h) {
+function analyse(rgba, w, h, secretMax) {
+  const wantSecrets = secretMax || 3;
   const land = new Uint8Array(w * h);
   for (let i = 0; i < w * h; i++) land[i] = rgba[i * 4 + 3] > 128 ? 1 : 0;
   const seen = new Uint8Array(w * h), stack = new Int32Array(w * h);
@@ -195,7 +199,7 @@ function analyse(rgba, w, h) {
   const secrets = [];
   const quads = [[0, 0], [1, 0], [0, 1], [1, 1]];
   for (const q of quads) {
-    if (secrets.length >= 3) break;
+    if (secrets.length >= wantSecrets) break;
     let bestP = -1, bd = -1;
     for (const i of best.pix) {
       const x = i % w, y = (i / w) | 0;
@@ -210,7 +214,7 @@ function analyse(rgba, w, h) {
     }
     if (bestP >= 0) secrets.push({ x: bestP % w, y: (bestP / w) | 0 });
   }
-  while (secrets.length < 2) {
+  while (secrets.length < Math.min(2, wantSecrets)) {
     const i = best.pix[Math.floor(best.pix.length * (0.3 + secrets.length * 0.2))];
     secrets.push({ x: i % w, y: (i / w) | 0 });
   }
@@ -269,6 +273,42 @@ function outpostPins(isl, p) {
   ];
 }
 
+/* ---- The Ancient Isles (south-west) ----
+ * Every point is a native ground.png pixel from the analyser, so a 16x16 pin
+ * never floats over the keyed ocean. Names carry the island name, so no two
+ * charts share a hotspot label or a journal entry. */
+const ANCIENT_CUES = [
+  { cue: 'glint', n: 'SILVER IN THE ROCKS', t: 'A SAILOR\'S SILVER BUTTON IS WEDGED IN A ROCK ON {ISLE}. THE ENGRAVING READS "HOLD FAST".', r: 40 },
+  { cue: 'bottle', n: 'BOTTLE IN THE SURF', t: 'A BARNACLED BOTTLE ROLLS IN THE FOAM OF {ISLE}. A DRY NOTE INSIDE NAMES A REEF AND A PRAYER.', r: 50 },
+  { cue: 'rune', n: 'RUNE ON THE HEADLAND', t: 'A VIOLET RUNE FLICKERS ON THE HEADLAND OF {ISLE}. THE OLD KEEPERS MARKED EVERY SAFE LANDING.', r: 60 },
+  { cue: 'crab', n: 'TRICORN CRAB', t: 'A TINY CRAB WEARS A SCRAP OF OLD TRICORN LEATHER ON {ISLE}. IT REFUSES TO GIVE IT BACK.', r: 70 }
+];
+
+function ancientPins(isl, p) {
+  const N = isl.name;
+  return [
+    { id: 'mooring', icon: 'anchor', name: (N + ' MOORING').slice(0, 34), sub: 'SHORELINE LANDING', x: p.dock.x, y: p.dock.y, action: 'talk', blurb: (N + ': A painted landing on the south shore. The crew can take a line here.').slice(0, 96), lines: ['THE LANDING HOLDS.', 'THE ANCIENT ISLES KEEP THEIR OWN COUNSEL.'] },
+    { id: 'cache', icon: 'quest', name: (N + ' BURIED CACHE').slice(0, 34), sub: 'DIG SPOT', x: p.dig.x, y: p.dig.y, action: 'dig', reward: 80, blurb: (N + ': A soft patch of sand with an old cut in the turf.').slice(0, 96), lines: ['THE SAND IS LOOSE HERE.', 'SOMETHING METAL TURNS UNDER THE SHOVEL.'] },
+    { id: 'riddle', icon: 'key', name: (N + ' RIDDLE STONE').slice(0, 34), sub: 'OLD MARKER', x: p.riddle.x, y: p.riddle.y, action: 'lock', reward: 70, blurb: (N + ': A weathered marker with three carved notches.').slice(0, 96), lines: ['THREE NOTCHES. THREE PACES.', 'THE OLD MARKER STILL KEEPS ITS WORD.'] },
+    { id: 'captain', icon: 'skull', name: (N + ' SKELETON CAPTAIN').slice(0, 34), sub: 'NIGHT WATCH', x: p.captain.x, y: p.captain.y, action: 'duel', reward: 90, blurb: (N + ': A bone captain keeps the high ground after dark.').slice(0, 96), lines: ['BONES RATTLE IN THE PALMS.', 'THE CAPTAIN DOES NOT OFFER PARLEY.'] }
+  ];
+}
+
+function ancientSecrets(isl, p, count) {
+  let seed = 7;
+  for (let i = 0; i < isl.slug.length; i++) seed = (seed * 31 + isl.slug.charCodeAt(i)) >>> 0;
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const c = ANCIENT_CUES[(seed + i) % ANCIENT_CUES.length];
+    const s = p.secrets[i % p.secrets.length];
+    out.push({
+      id: c.cue, cue: c.cue, name: (c.n + ' OF ' + isl.name).slice(0, 44),
+      x: s.x, y: s.y, reward: c.r, text: c.t.replace(/\{ISLE\}/g, isl.name)
+    });
+  }
+  return out;
+}
+
 function secretSet(p, count) {
   const cues = ['glint', 'bottle', 'rune', 'crab'];
   const names = ['GLINT ON THE SHORE', 'BOTTLE IN THE SURF', 'RUNE ON THE ROCKS', 'CRAB IN THE SAND'];
@@ -324,6 +364,7 @@ async function main() {
   if (DEBUG) fs.mkdirSync('/tmp/calib', { recursive: true });
   const report = [];
 
+  if (ONLY === 'all' || ONLY === 'scenic')
   for (const isl of SCENIC) {
     const file = path.join(MAPS, isl.slug, 'ground.png');
     const small = await loadSmall(file);
@@ -356,6 +397,7 @@ async function main() {
     report.push({ slug: isl.slug, pins: json.hotspots.length, secrets: json.secrets.length, dock: p.dock, fort: p.fort, dig: p.dig });
   }
 
+  if (ONLY === 'all' || ONLY === 'outposts')
   for (const isl of OUTPOSTS) {
     const file = path.join(MAPS, isl.slug, 'ground.png');
     const small = await loadSmall(file);
@@ -383,7 +425,36 @@ async function main() {
     report.push({ slug: isl.slug, pins: json.hotspots.length, secrets: json.secrets.length, dock: p.dock, fort: p.fort, dig: p.dig });
   }
 
+  if (ONLY === 'all' || ONLY === 'ancient')
+  for (const isl of ANCIENT_ISLES) {
+    const file = path.join(MAPS, isl.slug, 'ground.png');
+    const small = await loadSmall(file);
+    const secretCount = isl.kind === 'large' ? 4 : 3;
+    const a = analyse(small.px, small.sw, small.sh, secretCount);
+    const sx = small.w / small.sw, sy = small.h / small.sh;
+    const sp = function (q) { return scalePoint(snapLand(small.px, small.sw, small.sh, q), sx, sy, small.w, small.h); };
+    const p = {
+      dock: sp(a.dock), fort: sp(a.fort), dig: sp(a.dig), riddle: sp(a.riddle), captain: sp(a.captain),
+      secrets: a.secrets.map(sp)
+    };
+    const json = {
+      v: 1, slug: isl.slug, grid: isl.grid, name: isl.name + ' (' + isl.grid + ')', saveId: isl.id,
+      art: 'ground.png', w: small.w, h: small.h, water: '#0b2e40',
+      spawn: { x: Math.round(small.w / 2), y: Math.round(small.h / 2) },
+      hotspots: ancientPins(isl, p),
+      secrets: ancientSecrets(isl, p, secretCount),
+      ambience: [
+        { type: 'smoke', x: p.fort.x, y: p.fort.y },
+        { type: 'lantern', x: p.dock.x, y: p.dock.y }
+      ]
+    };
+    fs.writeFileSync(path.join(MAPS, isl.slug, 'island.json'), JSON.stringify(json, null, 2) + '\n');
+    if (DEBUG) await debugOverlay(isl.slug, small, p, 1 / sx, 1 / sy);
+    report.push({ slug: isl.slug, pins: json.hotspots.length, secrets: json.secrets.length, dock: p.dock, fort: p.fort, dig: p.dig });
+  }
+
   /* shared seapost painting: trader stall, long pier, rowboat and rock pool */
+  if (ONLY === 'all' || ONLY === 'seapost') {
   const seaMeta = await sharp(path.join(MAPS, '_shared', 'seapost-ground.png')).metadata();
   const sw = seaMeta.width, sh = seaMeta.height;
   const seaP = {
@@ -422,6 +493,7 @@ async function main() {
   fs.mkdirSync(path.join(MAPS, TEMPLATE.slug), { recursive: true });
   fs.writeFileSync(path.join(MAPS, TEMPLATE.slug, 'island.json'), JSON.stringify(seapostJson(TEMPLATE), null, 2) + '\n');
   report.push({ slug: TEMPLATE.slug, pins: 2, secrets: 2, dock: seaP.dock, fort: seaP.trader, dig: seaP.secrets[0] });
+  }
 
   console.log(JSON.stringify(report, null, 1));
 }

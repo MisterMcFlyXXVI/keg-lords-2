@@ -12,7 +12,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import { keyOuterOcean } from './lib/ocean-key.mjs';
-import { SCENIC } from './lib/scenic-catalog.mjs';
+import { SCENIC, ANCIENT_ISLES } from './lib/scenic-catalog.mjs';
+
+const ROWS = SCENIC.concat(ANCIENT_ISLES);
 
 const ROOT = process.cwd();
 const MAPS = path.join(ROOT, 'maps');
@@ -89,7 +91,7 @@ async function main() {
   files.forEach(function (f) { byBase[path.parse(f).name.toLowerCase()] = f; });
 
   let ok = 0, bad = 0;
-  for (const isl of SCENIC) {
+  for (const isl of ROWS) {
     const file = byBase[isl.slug];
     if (!file) { console.log('[SKIP] ' + isl.slug + ' (no upload)'); continue; }
     try {

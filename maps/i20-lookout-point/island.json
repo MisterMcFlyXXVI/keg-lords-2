@@ -1,0 +1,117 @@
+{
+  "v": 1,
+  "slug": "i20-lookout-point",
+  "grid": "I-20",
+  "name": "LOOKOUT POINT (I-20)",
+  "saveId": "lookout",
+  "art": "ground.png",
+  "w": 2688,
+  "h": 1512,
+  "water": "#0b2e40",
+  "spawn": {
+    "x": 1344,
+    "y": 756
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "LOOKOUT POINT MOORING",
+      "sub": "SHORELINE LANDING",
+      "x": 609,
+      "y": 1407,
+      "action": "talk",
+      "blurb": "LOOKOUT POINT: A painted landing on the south shore. The crew can take a line here.",
+      "lines": [
+        "THE LANDING HOLDS.",
+        "THE ANCIENT ISLES KEEP THEIR OWN COUNSEL."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "LOOKOUT POINT BURIED CACHE",
+      "sub": "DIG SPOT",
+      "x": 930,
+      "y": 747,
+      "action": "dig",
+      "reward": 80,
+      "blurb": "LOOKOUT POINT: A soft patch of sand with an old cut in the turf.",
+      "lines": [
+        "THE SAND IS LOOSE HERE.",
+        "SOMETHING METAL TURNS UNDER THE SHOVEL."
+      ]
+    },
+    {
+      "id": "riddle",
+      "icon": "key",
+      "name": "LOOKOUT POINT RIDDLE STONE",
+      "sub": "OLD MARKER",
+      "x": 2359,
+      "y": 605,
+      "action": "lock",
+      "reward": 70,
+      "blurb": "LOOKOUT POINT: A weathered marker with three carved notches.",
+      "lines": [
+        "THREE NOTCHES. THREE PACES.",
+        "THE OLD MARKER STILL KEEPS ITS WORD."
+      ]
+    },
+    {
+      "id": "captain",
+      "icon": "skull",
+      "name": "LOOKOUT POINT SKELETON CAPTAIN",
+      "sub": "NIGHT WATCH",
+      "x": 747,
+      "y": 851,
+      "action": "duel",
+      "reward": 90,
+      "blurb": "LOOKOUT POINT: A bone captain keeps the high ground after dark.",
+      "lines": [
+        "BONES RATTLE IN THE PALMS.",
+        "THE CAPTAIN DOES NOT OFFER PARLEY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "bottle",
+      "cue": "bottle",
+      "name": "BOTTLE IN THE SURF OF LOOKOUT POINT",
+      "x": 1004,
+      "y": 276,
+      "reward": 50,
+      "text": "A BARNACLED BOTTLE ROLLS IN THE FOAM OF LOOKOUT POINT. A DRY NOTE INSIDE NAMES A REEF AND A PRAYER."
+    },
+    {
+      "id": "rune",
+      "cue": "rune",
+      "name": "RUNE ON THE HEADLAND OF LOOKOUT POINT",
+      "x": 1325,
+      "y": 534,
+      "reward": 60,
+      "text": "A VIOLET RUNE FLICKERS ON THE HEADLAND OF LOOKOUT POINT. THE OLD KEEPERS MARKED EVERY SAFE LANDING."
+    },
+    {
+      "id": "crab",
+      "cue": "crab",
+      "name": "TRICORN CRAB OF LOOKOUT POINT",
+      "x": 1004,
+      "y": 1120,
+      "reward": 70,
+      "text": "A TINY CRAB WEARS A SCRAP OF OLD TRICORN LEATHER ON LOOKOUT POINT. IT REFUSES TO GIVE IT BACK."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 1956,
+      "y": 743
+    },
+    {
+      "type": "lantern",
+      "x": 609,
+      "y": 1407
+    }
+  ]
+}
