@@ -1,0 +1,132 @@
+{
+  "v": 1,
+  "slug": "v12-fetchers-rest",
+  "grid": "V-12",
+  "name": "FETCHER'S REST (V-12)",
+  "saveId": "fetchers",
+  "art": "ground.png",
+  "w": 2496,
+  "h": 1664,
+  "water": "#3d130d",
+  "sea": [
+    "#2a0d0a",
+    "#3d130d",
+    "#521a12",
+    "#6b2412"
+  ],
+  "spawn": {
+    "x": 1248,
+    "y": 832
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "FETCHER'S REST MOORING",
+      "sub": "HOT LANDFALL",
+      "x": 1543,
+      "y": 1577,
+      "action": "talk",
+      "blurb": "FETCHER'S REST: a black-sand landing under the ash cloud. The crew can take a line here.",
+      "lines": [
+        "THE LANDING HOLDS.",
+        "THE ROAR KEEPS ITS OWN COUNSEL."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "FETCHER'S REST BURIED CACHE",
+      "sub": "DIG SPOT",
+      "x": 1283,
+      "y": 1033,
+      "action": "dig",
+      "reward": 100,
+      "blurb": "FETCHER'S REST: warm ash over a shallow cut in the black sand.",
+      "lines": [
+        "THE ASH IS SOFT UNDER THE BOOT.",
+        "SOMETHING METAL TURNS UNDER THE SHOVEL."
+      ]
+    },
+    {
+      "id": "riddle",
+      "icon": "key",
+      "name": "FETCHER'S REST RIDDLE STONE",
+      "sub": "OLD MARKER",
+      "x": 284,
+      "y": 919,
+      "action": "lock",
+      "reward": 90,
+      "blurb": "FETCHER'S REST: a cracked marker with three deep notches.",
+      "lines": [
+        "THREE NOTCHES. THREE PACES.",
+        "THE ROAR DOES NOT FORGET A BARGAIN."
+      ]
+    },
+    {
+      "id": "captain",
+      "icon": "skull",
+      "name": "FETCHER'S REST ASHEN CAPTAIN",
+      "sub": "NIGHT WATCH",
+      "x": 1432,
+      "y": 1116,
+      "action": "duel",
+      "reward": 120,
+      "blurb": "FETCHER'S REST: an ashen captain keeps the high ground above the lava.",
+      "lines": [
+        "BONES RATTLE IN THE ASH.",
+        "THE CAPTAIN DOES NOT OFFER PARLEY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "rune",
+      "cue": "rune",
+      "name": "MAGMA-CUT RUNE OF FETCHER'S REST",
+      "x": 1161,
+      "y": 749,
+      "reward": 80,
+      "text": "A RUNE IS CUT INTO THE BASALT OF FETCHER'S REST, AND THE GROOVE STILL GLOWS. THE OLD KEEPERS MARKED THE COOL GROUND."
+    },
+    {
+      "id": "crab",
+      "cue": "crab",
+      "name": "CINDER CRAB OF FETCHER'S REST",
+      "x": 1498,
+      "y": 690,
+      "reward": 90,
+      "text": "A CRAB WITH A CINDER-BLACK SHELL SITS ON FETCHER'S REST. ITS CLAW HOLDS A MELTED BRASS BUTTON."
+    },
+    {
+      "id": "glint",
+      "cue": "glint",
+      "name": "OBSIDIAN GLINT OF FETCHER'S REST",
+      "x": 1161,
+      "y": 1276,
+      "reward": 60,
+      "text": "A SHARD OF COOLING OBSIDIAN GLINTS IN THE ASH OF FETCHER'S REST. THE GLASS IS BLACK, AND WARM UNDER THE THUMB."
+    },
+    {
+      "id": "bottle",
+      "cue": "bottle",
+      "name": "ASHEN JOURNAL BOTTLE OF FETCHER'S REST",
+      "x": 1498,
+      "y": 1314,
+      "reward": 70,
+      "text": "A SCORCHED BOTTLE LIES IN THE WRACK OF FETCHER'S REST. THE PAGE INSIDE READS: \"THE MOUNTAIN BREATHES. DO NOT WAKE IT.\""
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 1636,
+      "y": 1095
+    },
+    {
+      "type": "lantern",
+      "x": 1543,
+      "y": 1577
+    }
+  ]
+}

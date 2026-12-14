@@ -1,6 +1,15 @@
 # HANDOFF — Keg Lords (GBA pixel PWA)
 
 **Repo:** `MisterMcFlyXXVI/keg-lords-2`
+**Devil's Roar pass (14 Dec 2026): all 12 Roar scenic charts at native resolution.**
+
+- `maps/_inbox/` is empty. The 12 *Devil's Roar* uploads are now `maps/<grid>-<slug>/source.jpeg` plus a full-resolution, alpha-keyed `ground.png` at 2304–2688 px wide: Ashen Reaches V-23, Fetcher's Rest V-12, Flintlock Peninsula W-14, Ruby's Fall Y-16, The Devil's Thirst W-21, Brimstone Rock X-18, Cinder Islet U-14, Cursewater Shores Y-13, The Forsaken Brink U-16, Glowstone Cay Z-18, Magma's Tide Y-20 and Scorched Pass X-11. The upload folder `x19-scorched-pass` keeps its name; the chart square stays canonical at X-11.
+- Every ground is the exact source size (2304x1728, 2496x1664 or 2688x1512) with no resize call. The outer sea is alpha 0 with no cyan halo; black-ash beaches, basalt cliffs, lava rivers, piers and offshore rocks stay opaque. A painted chart frame along the canvas edge is dropped, because it would float over the animated sea.
+- Five uploads paint a flat, dark slate sea that the blue-water test cannot see. They carry `keyMode: 'silhouette'` in the catalog and use the texture-silhouette keyer with `silClose: 4`, which keeps smooth dark rock and lava fields solid. The other seven use the normal reef keyer. The blue test now accepts blue-violet sea (`g >= r-2`).
+- Every chart has 4 calibrated 16x16 pins (mooring, buried cache, riddle stone, ashen captain) and 3–4 volcanic secrets (obsidian glint, ashen journal bottle, magma-cut rune, cinder crab). `node tools/audit-islands.js`: **85 maps, 622 pins, 0 floating pins, 0 duplicate journal entries, 0 duplicate hotspot names**.
+- **Verification.** `node verify_shots/capture-roar.mjs` boots the game in headless Chromium at 512x384 @4x, enters every chart and writes `verify_shots/<grid>-<slug>-ingame.png` (12 shots, 2048x1536) plus `roar-ingame-report.json`: 0 failed images, 0 weak or off-map pins, 0 HTTP errors, 0 page errors. Two native 1:1 close-ups (`v23-ashen-reaches-closeup.png`, `z18-glowstone-cay-closeup.png`) confirm sharp pixels at the deepest zoom. V-23, W-14, U-14 and Z-18 were inspected by eye at full size.
+- `sw.js` is bumped to `keg-lords-v145`.
+
 **Wilds pass (14 Dec 2026): all 15 Wilds scenic charts at native resolution.**
 
 - `maps/_inbox/` is empty. The 15 *Wilds* uploads are now `maps/<grid>-<slug>/source.jpeg` plus a full-resolution, alpha-keyed `ground.png` at 2304–2688 px wide: Old Faithful Isle M-4, Marauder's Arch Q-3, Kraken's Fall R-12, Shipwreck Bay M-10, The Crooked Masts O-11, The Sunken Grove P-7, Blind Man's Lagoon N-6, Black Water Enclave R-5, Black Sand Atoll O-3, Scurvy Isley K-4, Isle of Last Words O-9, Tri-Rock Isle R-10, Liar's Backbone S-11, Shiver Retreat Q-11 and Picaroon Palms I-4.
@@ -8,7 +17,7 @@
 - The reef keyer now restores enclosed interior pockets after the border flood, so painted lagoons and caves stay opaque while the outer sea goes to alpha 0. R-5's olive field uses the per-map `keyBg` option and the texture-silhouette keyer, because the normal colour flood ate its dark rock wall; the result keeps the whole cliff and the offshore islet.
 - Every chart has 4 calibrated 16x16 pins and 3–4 diegetic secrets. `node tools/audit-islands.js`: **73 maps, 533 pins, 0 floating pins, 0 duplicate journal entries, 0 duplicate hotspot names**.
 - **Verification.** `node verify_shots/capture-wilds.mjs` boots the game in headless Chromium at 512x384 @4x, enters every chart and writes `verify_shots/<grid>-<slug>-ingame.png` (15 shots, 2048x1536) plus `wilds-ingame-report.json`: 0 failed images, 0 weak or off-map pins, 0 HTTP errors, 0 page errors. R-5, P-7, O-3 and M-4 were inspected by eye at full size.
-- `sw.js` is bumped to `keg-lords-v144`.
+- `sw.js` was bumped to `keg-lords-v144` for that pass (current: `keg-lords-v145`).
 
 **Quality pass (14 Dec 2026): every scenic chart renders at device resolution.**
 

@@ -11,10 +11,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
-import { keyOuterOcean } from './lib/ocean-key.mjs';
-import { SCENIC, ANCIENT_ISLES, WILDS_ISLES } from './lib/scenic-catalog.mjs';
+import { keyOuterOcean, keySilhouetteOcean } from './lib/ocean-key.mjs';
+import { SCENIC, ANCIENT_ISLES, WILDS_ISLES, ROAR_ISLES } from './lib/scenic-catalog.mjs';
 
-const ROWS = SCENIC.concat(ANCIENT_ISLES, WILDS_ISLES);
+const ROWS = SCENIC.concat(ANCIENT_ISLES, WILDS_ISLES, ROAR_ISLES);
 
 const ROOT = process.cwd();
 const MAPS = path.join(ROOT, 'maps');
@@ -46,7 +46,8 @@ async function writeArt(srcPath, outDir, opts) {
   const raw = await sharp(source).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   if (raw.info.width !== w || raw.info.height !== h) throw new Error('raw size mismatch');
   const px = new Uint8Array(raw.data);
-  const key = keyOuterOcean(px, w, h, Object.assign({ water: WATER }, opts || {}));
+  const o = Object.assign({ water: WATER }, opts || {});
+  const key = o.silhouette ? keySilhouetteOcean(px, w, h, o) : keyOuterOcean(px, w, h, o);
   const out = path.join(outDir, 'ground.png');
   const tmp = out + '.tmp-' + process.pid;
   await sharp(px, { raw: { width: w, height: h, channels: 4 } })
@@ -96,7 +97,8 @@ async function main() {
     if (!file) { console.log('[SKIP] ' + isl.slug + ' (no upload)'); continue; }
     try {
       const outDir = path.join(MAPS, isl.slug);
-      const keyOpts = isl.keyBg ? { bg: isl.keyBg, bgTol: isl.keyTol || 55 } : undefined;
+      const keyOpts = isl.keyBg ? { bg: isl.keyBg, bgTol: isl.keyTol || 55 }
+        : isl.keyMode === 'silhouette' ? { silhouette: true, minLand: isl.minLand || 300, silClose: isl.silClose || 4 } : undefined;
       const r = await writeArt(path.join(INBOX, file), outDir, keyOpts);
       const scaffold = writeIslandScaffold(outDir, isl, r.w, r.h);
       fs.unlinkSync(path.join(INBOX, file));

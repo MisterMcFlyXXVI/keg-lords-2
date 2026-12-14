@@ -1,0 +1,132 @@
+{
+  "v": 1,
+  "slug": "v23-ashen-reaches",
+  "grid": "V-23",
+  "name": "ASHEN REACHES (V-23)",
+  "saveId": "ashenreaches",
+  "art": "ground.png",
+  "w": 2496,
+  "h": 1664,
+  "water": "#3d130d",
+  "sea": [
+    "#2a0d0a",
+    "#3d130d",
+    "#521a12",
+    "#6b2412"
+  ],
+  "spawn": {
+    "x": 1248,
+    "y": 832
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "ASHEN REACHES MOORING",
+      "sub": "HOT LANDFALL",
+      "x": 1789,
+      "y": 1456,
+      "action": "talk",
+      "blurb": "ASHEN REACHES: a black-sand landing under the ash cloud. The crew can take a line here.",
+      "lines": [
+        "THE LANDING HOLDS.",
+        "THE ROAR KEEPS ITS OWN COUNSEL."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "ASHEN REACHES BURIED CACHE",
+      "sub": "DIG SPOT",
+      "x": 1588,
+      "y": 881,
+      "action": "dig",
+      "reward": 100,
+      "blurb": "ASHEN REACHES: warm ash over a shallow cut in the black sand.",
+      "lines": [
+        "THE ASH IS SOFT UNDER THE BOOT.",
+        "SOMETHING METAL TURNS UNDER THE SHOVEL."
+      ]
+    },
+    {
+      "id": "riddle",
+      "icon": "key",
+      "name": "ASHEN REACHES RIDDLE STONE",
+      "sub": "OLD MARKER",
+      "x": 90,
+      "y": 652,
+      "action": "lock",
+      "reward": 90,
+      "blurb": "ASHEN REACHES: a cracked marker with three deep notches.",
+      "lines": [
+        "THREE NOTCHES. THREE PACES.",
+        "THE ROAR DOES NOT FORGET A BARGAIN."
+      ]
+    },
+    {
+      "id": "captain",
+      "icon": "skull",
+      "name": "ASHEN REACHES ASHEN CAPTAIN",
+      "sub": "NIGHT WATCH",
+      "x": 1196,
+      "y": 735,
+      "action": "duel",
+      "reward": 120,
+      "blurb": "ASHEN REACHES: an ashen captain keeps the high ground above the lava.",
+      "lines": [
+        "BONES RATTLE IN THE ASH.",
+        "THE CAPTAIN DOES NOT OFFER PARLEY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "glint",
+      "cue": "glint",
+      "name": "OBSIDIAN GLINT OF ASHEN REACHES",
+      "x": 489,
+      "y": 361,
+      "reward": 60,
+      "text": "A SHARD OF COOLING OBSIDIAN GLINTS IN THE ASH OF ASHEN REACHES. THE GLASS IS BLACK, AND WARM UNDER THE THUMB."
+    },
+    {
+      "id": "bottle",
+      "cue": "bottle",
+      "name": "ASHEN JOURNAL BOTTLE OF ASHEN REACHES",
+      "x": 1224,
+      "y": 378,
+      "reward": 70,
+      "text": "A SCORCHED BOTTLE LIES IN THE WRACK OF ASHEN REACHES. THE PAGE INSIDE READS: \"THE MOUNTAIN BREATHES. DO NOT WAKE IT.\""
+    },
+    {
+      "id": "rune",
+      "cue": "rune",
+      "name": "MAGMA-CUT RUNE OF ASHEN REACHES",
+      "x": 489,
+      "y": 1023,
+      "reward": 80,
+      "text": "A RUNE IS CUT INTO THE BASALT OF ASHEN REACHES, AND THE GROOVE STILL GLOWS. THE OLD KEEPERS MARKED THE COOL GROUND."
+    },
+    {
+      "id": "crab",
+      "cue": "crab",
+      "name": "CINDER CRAB OF ASHEN REACHES",
+      "x": 1224,
+      "y": 1109,
+      "reward": 90,
+      "text": "A CRAB WITH A CINDER-BLACK SHELL SITS ON ASHEN REACHES. ITS CLAW HOLDS A MELTED BRASS BUTTON."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 1144,
+      "y": 731
+    },
+    {
+      "type": "lantern",
+      "x": 1789,
+      "y": 1456
+    }
+  ]
+}

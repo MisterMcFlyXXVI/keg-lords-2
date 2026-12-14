@@ -84,6 +84,25 @@ export const WILDS_ISLES = [
   { slug: 'i4-picaroon-palms', grid: 'I-4', id: 'picaroon', name: 'PICAROON PALMS', kind: 'small', region: 'shore', note: 'A palm-covered rock in the Shores of Plenty.' }
 ];
 
+/* The Devil's Roar (south-east) batch: five great and mid-size volcanic
+ * islands and seven small cays. The upload grid token is authority for the
+ * folder; the chart keeps the canonical square (x19-scorched-pass is X-11). */
+export const ROAR_ISLES = [
+  { slug: 'v23-ashen-reaches', grid: 'V-23', id: 'ashenreaches', name: 'ASHEN REACHES', kind: 'large', region: 'roar', note: 'A black ridge of ash and lava over a wide dark bay.' },
+  { slug: 'v12-fetchers-rest', grid: 'V-12', id: 'fetchers', name: "FETCHER'S REST", kind: 'large', region: 'roar', note: 'A broken volcanic isle with a long southern shelf.' },
+  { slug: 'w14-flintlock-peninsula', grid: 'W-14', id: 'flintlock', name: 'FLINTLOCK PENINSULA', kind: 'large', region: 'roar', note: 'A hooked peninsula round a hot inner bay.', keyMode: 'silhouette' },
+  { slug: 'y16-rubys-fall', grid: 'Y-16', id: 'rubysfall', name: "RUBY'S FALL", kind: 'large', region: 'roar', note: 'A red lava fall runs to the sea under a black peak.', keyMode: 'silhouette' },
+  { slug: 'w21-devils-thirst', grid: 'W-21', id: 'devilsthirst', name: "THE DEVIL'S THIRST", kind: 'large', region: 'roar', note: 'A dry isle of cracked basalt and glowing vents.' },
+
+  { slug: 'x18-brimstone-rock', grid: 'X-18', id: 'brimstone', name: 'BRIMSTONE ROCK', kind: 'small', region: 'roar', note: 'A smoking rock stack ringed by hot shallows.', keyMode: 'silhouette' },
+  { slug: 'u14-cinder-islet', grid: 'U-14', id: 'cinder', name: 'CINDER ISLET', kind: 'small', region: 'roar', note: 'A low cinder cay split by a lava channel.' },
+  { slug: 'y13-cursewater-shores', grid: 'Y-13', id: 'cursewater', name: 'CURSEWATER SHORES', kind: 'small', region: 'roar', note: 'A black sand shore under a cursed red sky.' },
+  { slug: 'u16-forsaken-brink', grid: 'U-16', id: 'brink', name: 'THE FORSAKEN BRINK', kind: 'small', region: 'roar', note: 'A thin brink of rock above the boiling surf.', keyMode: 'silhouette' },
+  { slug: 'z18-glowstone-cay', grid: 'Z-18', id: 'glowstone', name: 'GLOWSTONE CAY', kind: 'small', region: 'roar', note: 'A small cay lit by glowing stone.', keyMode: 'silhouette' },
+  { slug: 'y20-magmas-tide', grid: 'Y-20', id: 'magmatide', name: "MAGMA'S TIDE", kind: 'small', region: 'roar', note: 'A lava tongue reaches the tide line.' },
+  { slug: 'x19-scorched-pass', grid: 'X-11', id: 'scorched', name: 'SCORCHED PASS', kind: 'small', region: 'roar', note: 'A scorched channel between two black rocks.' }
+];
+
 export const OUTPOSTS = [
   { slug: 'm8-dagger-tooth-outpost', grid: 'M-8', id: 'dagger', name: 'DAGGER TOOTH OUTPOST', kind: 'outpost', region: 'wilds', note: 'A rough outpost under a jagged tooth of rock.' },
   { slug: 'r8-galleons-grave-outpost', grid: 'R-8', id: 'galleon', name: "GALLEON'S GRAVE OUTPOST", kind: 'outpost', region: 'wilds', note: 'An outpost built around a broken galleon.' },

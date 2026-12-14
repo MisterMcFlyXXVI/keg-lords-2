@@ -1,0 +1,123 @@
+{
+  "v": 1,
+  "slug": "z18-glowstone-cay",
+  "grid": "Z-18",
+  "name": "GLOWSTONE CAY (Z-18)",
+  "saveId": "glowstone",
+  "art": "ground.png",
+  "w": 2688,
+  "h": 1512,
+  "water": "#3d130d",
+  "sea": [
+    "#2a0d0a",
+    "#3d130d",
+    "#521a12",
+    "#6b2412"
+  ],
+  "spawn": {
+    "x": 1344,
+    "y": 756
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "GLOWSTONE CAY MOORING",
+      "sub": "HOT LANDFALL",
+      "x": 2094,
+      "y": 1094,
+      "action": "talk",
+      "blurb": "GLOWSTONE CAY: a black-sand landing under the ash cloud. The crew can take a line here.",
+      "lines": [
+        "THE LANDING HOLDS.",
+        "THE ROAR KEEPS ITS OWN COUNSEL."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "GLOWSTONE CAY BURIED CACHE",
+      "sub": "DIG SPOT",
+      "x": 1643,
+      "y": 922,
+      "action": "dig",
+      "reward": 100,
+      "blurb": "GLOWSTONE CAY: warm ash over a shallow cut in the black sand.",
+      "lines": [
+        "THE ASH IS SOFT UNDER THE BOOT.",
+        "SOMETHING METAL TURNS UNDER THE SHOVEL."
+      ]
+    },
+    {
+      "id": "riddle",
+      "icon": "key",
+      "name": "GLOWSTONE CAY RIDDLE STONE",
+      "sub": "OLD MARKER",
+      "x": 1322,
+      "y": 672,
+      "action": "lock",
+      "reward": 90,
+      "blurb": "GLOWSTONE CAY: a cracked marker with three deep notches.",
+      "lines": [
+        "THREE NOTCHES. THREE PACES.",
+        "THE ROAR DOES NOT FORGET A BARGAIN."
+      ]
+    },
+    {
+      "id": "captain",
+      "icon": "skull",
+      "name": "GLOWSTONE CAY ASHEN CAPTAIN",
+      "sub": "NIGHT WATCH",
+      "x": 2113,
+      "y": 806,
+      "action": "duel",
+      "reward": 120,
+      "blurb": "GLOWSTONE CAY: an ashen captain keeps the high ground above the lava.",
+      "lines": [
+        "BONES RATTLE IN THE ASH.",
+        "THE CAPTAIN DOES NOT OFFER PARLEY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "bottle",
+      "cue": "bottle",
+      "name": "ASHEN JOURNAL BOTTLE OF GLOWSTONE CAY",
+      "x": 1441,
+      "y": 747,
+      "reward": 70,
+      "text": "A SCORCHED BOTTLE LIES IN THE WRACK OF GLOWSTONE CAY. THE PAGE INSIDE READS: \"THE MOUNTAIN BREATHES. DO NOT WAKE IT.\""
+    },
+    {
+      "id": "rune",
+      "cue": "rune",
+      "name": "MAGMA-CUT RUNE OF GLOWSTONE CAY",
+      "x": 1967,
+      "y": 762,
+      "reward": 80,
+      "text": "A RUNE IS CUT INTO THE BASALT OF GLOWSTONE CAY, AND THE GROOVE STILL GLOWS. THE OLD KEEPERS MARKED THE COOL GROUND."
+    },
+    {
+      "id": "crab",
+      "cue": "crab",
+      "name": "CINDER CRAB OF GLOWSTONE CAY",
+      "x": 1523,
+      "y": 833,
+      "reward": 90,
+      "text": "A CRAB WITH A CINDER-BLACK SHELL SITS ON GLOWSTONE CAY. ITS CLAW HOLDS A MELTED BRASS BUTTON."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 534,
+      "y": 974
+    },
+    {
+      "type": "lantern",
+      "x": 2094,
+      "y": 1094
+    }
+  ]
+}

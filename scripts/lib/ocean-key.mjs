@@ -164,7 +164,7 @@ export function keyOuterOcean(rgba, w, h, opts) {
     }
     if (b < 28) return false;
     if (b < r + 12) return false;         /* sand, wood, grass and rock */
-    if (g < r + 4) return false;
+    if (g < r - 2) return false;          /* warm sand, wood and grass */
     if (b > 238 && g > 228) return false; /* white foam */
     const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
     return mx ? (mx - mn) / mx > 0.10 : false;
@@ -223,6 +223,7 @@ export function keyOuterOcean(rgba, w, h, opts) {
      restore any transparent pocket that the border cannot reach, while the
      source RGB is still in the buffer, then blank the true outer sea */
   const holes = fillInteriorHoles(rgba, w, h);
+  dropBorderFrame(rgba, w, h);
   for (let i = 0; i < n; i++) {
     if (rgba[i * 4 + 3] >= 8) continue;
     rgba[i * 4] = 0; rgba[i * 4 + 1] = 0; rgba[i * 4 + 2] = 0;
@@ -298,7 +299,8 @@ export function keySilhouetteOcean(rgba, w, h, opts) {
   /* close the texture ring, then fill its interior so the island never has holes */
   const close = distTo(mask, w2, h2);
   const sil = new Uint8Array(n2);
-  for (let i = 0; i < n2; i++) sil[i] = close[i] <= 2 ? 1 : 0;
+  const closeR = opts.silClose || 2;
+  for (let i = 0; i < n2; i++) sil[i] = close[i] <= closeR ? 1 : 0;
   const outside = new Uint8Array(n2);
   let qh = 0, qt = 0;
   function seedOutside(i) { if (!sil[i] && !outside[i]) { outside[i] = 1; queue[qt++] = i; } }
@@ -329,11 +331,11 @@ export function keySilhouetteOcean(rgba, w, h, opts) {
       if (y > 0) add(i - w2);
       if (y < h2 - 1) add(i + w2);
     }
-    if (pix.length < 3000) for (const i of pix) sil[i] = 0;
+    if (pix.length < (opts.minLand || 3000)) for (const i of pix) sil[i] = 0;
   }
 
   /* smooth the half-res silhouette back to full size, then feather its rim */
-  const dist = distTo(sil, w2, h2), feather = 7;
+  const dist = distTo(sil, w2, h2), feather = opts.silFeather || 7;
   let keyed = 0, keptReef = 0;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x, p = i * 4;
@@ -348,7 +350,11 @@ export function keySilhouetteOcean(rgba, w, h, opts) {
     if (t <= 0.02) { rgba[p] = 0; rgba[p + 1] = 0; rgba[p + 2] = 0; }
     keptReef++;
   }
-  const holes = fillInteriorHoles(rgba, w, h);
+  /* close every soft pocket inside the silhouette: a smooth ash plain or a
+   * dark lava shelf can fall below the texture test and would otherwise show
+   * as a transparent hole in the middle of the island */
+  const holes = fillInteriorHoles(rgba, w, h, 250);
+  dropBorderFrame(rgba, w, h);
   for (let i = 0; i < n; i++) {
     if (rgba[i * 4 + 3] >= 8) continue;
     rgba[i * 4] = 0; rgba[i * 4 + 1] = 0; rgba[i * 4 + 2] = 0;
@@ -390,18 +396,19 @@ function boxBlurF(src, w, h, r) {
 /* Transparent pockets that do not connect to the image border are inland
  * lagoons, caves or thin keyed channels; restore them to opaque from the
  * source RGB. Runs before the outer sea's RGB is blanked. */
-function fillInteriorHoles(rgba, w, h) {
+function fillInteriorHoles(rgba, w, h, thr) {
   const n = w * h, seen = new Uint8Array(n), queue = new Int32Array(n);
+  const T = thr || 128;
   let qh = 0, qt = 0;
   function seed(i) {
-    if (rgba[i * 4 + 3] < 128 && !seen[i]) { seen[i] = 1; queue[qt++] = i; }
+    if (rgba[i * 4 + 3] < T && !seen[i]) { seen[i] = 1; queue[qt++] = i; }
   }
   for (let x = 0; x < w; x++) { seed(x); seed((h - 1) * w + x); }
   for (let y = 0; y < h; y++) { seed(y * w); seed(y * w + w - 1); }
   while (qh < qt) {
     const i = queue[qh++], x = i % w, y = (i / w) | 0;
     const add = function (j) {
-      if (j < 0 || j >= n || seen[j] || rgba[j * 4 + 3] >= 128) return;
+      if (j < 0 || j >= n || seen[j] || rgba[j * 4 + 3] >= T) return;
       seen[j] = 1; queue[qt++] = j;
     };
     if (x > 0) add(i - 1);
@@ -411,11 +418,43 @@ function fillInteriorHoles(rgba, w, h) {
   }
   let filled = 0;
   for (let i = 0; i < n; i++) {
-    if (rgba[i * 4 + 3] >= 128 || seen[i]) continue;
+    if (rgba[i * 4 + 3] >= T || seen[i]) continue;
     rgba[i * 4 + 3] = 255;
     filled++;
   }
   return filled;
+}
+
+/* Some uploads carry a thin painted chart frame along the canvas edge. It is
+ * not island art: once the sea is keyed it would float over the animated
+ * water. Drop any small opaque component that touches the image border. */
+function dropBorderFrame(rgba, w, h) {
+  const n = w * h, seen = new Uint8Array(n), stack = new Int32Array(n);
+  const limit = Math.round(n * 0.01);
+  let dropped = 0;
+  for (let s = 0; s < n; s++) {
+    if (seen[s] || rgba[s * 4 + 3] < 40) continue;
+    let sp = 0, size = 0, touch = false;
+    const pix = [];
+    seen[s] = 1; stack[sp++] = s;
+    while (sp) {
+      const i = stack[--sp], x = i % w, y = (i / w) | 0;
+      size++; pix.push(i);
+      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) touch = true;
+      const add = function (j) {
+        if (j < 0 || j >= n || seen[j] || rgba[j * 4 + 3] < 40) return;
+        seen[j] = 1; stack[sp++] = j;
+      };
+      if (x > 0) add(i - 1);
+      if (x < w - 1) add(i + 1);
+      if (y > 0) add(i - w);
+      if (y < h - 1) add(i + w);
+    }
+    if (!touch || size > limit) continue;
+    for (const i of pix) { rgba[i * 4] = 0; rgba[i * 4 + 1] = 0; rgba[i * 4 + 2] = 0; rgba[i * 4 + 3] = 0; }
+    dropped += size;
+  }
+  return dropped;
 }
 
 /* two-pass chamfer distance to the nearest set pixel */

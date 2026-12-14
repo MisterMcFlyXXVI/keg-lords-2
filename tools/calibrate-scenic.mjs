@@ -11,7 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
-import { SCENIC, ANCIENT_ISLES, WILDS_ISLES, OUTPOSTS, SEAPOSTS, TEMPLATE } from '../scripts/lib/scenic-catalog.mjs';
+import { SCENIC, ANCIENT_ISLES, WILDS_ISLES, ROAR_ISLES, OUTPOSTS, SEAPOSTS, TEMPLATE } from '../scripts/lib/scenic-catalog.mjs';
 
 const ROOT = process.cwd();
 const MAPS = path.join(ROOT, 'maps');
@@ -344,6 +344,41 @@ function wildsSecrets(isl, p, count) {
   return out;
 }
 
+/* ---- The Devil's Roar (south-east) ----
+ * The same native-pixel analyser. The cue ids stay glint/bottle/rune/crab so
+ * the diorama can draw them; the names and journal text are volcanic. */
+const ROAR_CUES = [
+  { cue: 'glint', n: 'OBSIDIAN GLINT', t: 'A SHARD OF COOLING OBSIDIAN GLINTS IN THE ASH OF {ISLE}. THE GLASS IS BLACK, AND WARM UNDER THE THUMB.', r: 60 },
+  { cue: 'bottle', n: 'ASHEN JOURNAL BOTTLE', t: 'A SCORCHED BOTTLE LIES IN THE WRACK OF {ISLE}. THE PAGE INSIDE READS: "THE MOUNTAIN BREATHES. DO NOT WAKE IT."', r: 70 },
+  { cue: 'rune', n: 'MAGMA-CUT RUNE', t: 'A RUNE IS CUT INTO THE BASALT OF {ISLE}, AND THE GROOVE STILL GLOWS. THE OLD KEEPERS MARKED THE COOL GROUND.', r: 80 },
+  { cue: 'crab', n: 'CINDER CRAB', t: 'A CRAB WITH A CINDER-BLACK SHELL SITS ON {ISLE}. ITS CLAW HOLDS A MELTED BRASS BUTTON.', r: 90 }
+];
+
+function roarPins(isl, p) {
+  const N = isl.name;
+  return [
+    { id: 'mooring', icon: 'anchor', name: (N + ' MOORING').slice(0, 34), sub: 'HOT LANDFALL', x: p.dock.x, y: p.dock.y, action: 'talk', blurb: (N + ': a black-sand landing under the ash cloud. The crew can take a line here.').slice(0, 96), lines: ['THE LANDING HOLDS.', 'THE ROAR KEEPS ITS OWN COUNSEL.'] },
+    { id: 'cache', icon: 'quest', name: (N + ' BURIED CACHE').slice(0, 34), sub: 'DIG SPOT', x: p.dig.x, y: p.dig.y, action: 'dig', reward: 100, blurb: (N + ': warm ash over a shallow cut in the black sand.').slice(0, 96), lines: ['THE ASH IS SOFT UNDER THE BOOT.', 'SOMETHING METAL TURNS UNDER THE SHOVEL.'] },
+    { id: 'riddle', icon: 'key', name: (N + ' RIDDLE STONE').slice(0, 34), sub: 'OLD MARKER', x: p.riddle.x, y: p.riddle.y, action: 'lock', reward: 90, blurb: (N + ': a cracked marker with three deep notches.').slice(0, 96), lines: ['THREE NOTCHES. THREE PACES.', 'THE ROAR DOES NOT FORGET A BARGAIN.'] },
+    { id: 'captain', icon: 'skull', name: (N + ' ASHEN CAPTAIN').slice(0, 34), sub: 'NIGHT WATCH', x: p.captain.x, y: p.captain.y, action: 'duel', reward: 120, blurb: (N + ': an ashen captain keeps the high ground above the lava.').slice(0, 96), lines: ['BONES RATTLE IN THE ASH.', 'THE CAPTAIN DOES NOT OFFER PARLEY.'] }
+  ];
+}
+
+function roarSecrets(isl, p, count) {
+  let seed = 13;
+  for (let i = 0; i < isl.slug.length; i++) seed = (seed * 31 + isl.slug.charCodeAt(i)) >>> 0;
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const c = ROAR_CUES[(seed + i) % ROAR_CUES.length];
+    const s = p.secrets[i % p.secrets.length];
+    out.push({
+      id: c.cue, cue: c.cue, name: (c.n + ' OF ' + isl.name).slice(0, 44),
+      x: s.x, y: s.y, reward: c.r, text: c.t.replace(/\{ISLE\}/g, isl.name)
+    });
+  }
+  return out;
+}
+
 function secretSet(p, count) {
   const cues = ['glint', 'bottle', 'rune', 'crab'];
   const names = ['GLINT ON THE SHORE', 'BOTTLE IN THE SURF', 'RUNE ON THE ROCKS', 'CRAB IN THE SAND'];
@@ -507,6 +542,35 @@ async function main() {
       spawn: { x: Math.round(small.w / 2), y: Math.round(small.h / 2) },
       hotspots: wildsPins(isl, p),
       secrets: wildsSecrets(isl, p, secretCount),
+      ambience: [
+        { type: 'smoke', x: p.fort.x, y: p.fort.y },
+        { type: 'lantern', x: p.dock.x, y: p.dock.y }
+      ]
+    };
+    fs.writeFileSync(path.join(MAPS, isl.slug, 'island.json'), JSON.stringify(json, null, 2) + '\n');
+    if (DEBUG) await debugOverlay(isl.slug, small, p, 1 / sx, 1 / sy);
+    report.push({ slug: isl.slug, pins: json.hotspots.length, secrets: json.secrets.length, dock: p.dock, fort: p.fort, dig: p.dig });
+  }
+
+  if (ONLY === 'all' || ONLY === 'roar')
+  for (const isl of ROAR_ISLES) {
+    const file = path.join(MAPS, isl.slug, 'ground.png');
+    const small = await loadSmall(file);
+    const secretCount = isl.kind === 'large' ? 4 : 3;
+    const a = analyse(small.px, small.sw, small.sh, secretCount);
+    const sx = small.w / small.sw, sy = small.h / small.sh;
+    const sp = function (q) { return scalePoint(snapLand(small.px, small.sw, small.sh, q), sx, sy, small.w, small.h); };
+    const p = {
+      dock: sp(a.dock), fort: sp(a.fort), dig: sp(a.dig), riddle: sp(a.riddle), captain: sp(a.captain),
+      secrets: a.secrets.map(sp)
+    };
+    const sea = SEA.roar;
+    const json = {
+      v: 1, slug: isl.slug, grid: isl.grid, name: isl.name + ' (' + isl.grid + ')', saveId: isl.id,
+      art: 'ground.png', w: small.w, h: small.h, water: sea[1], sea: sea,
+      spawn: { x: Math.round(small.w / 2), y: Math.round(small.h / 2) },
+      hotspots: roarPins(isl, p),
+      secrets: roarSecrets(isl, p, secretCount),
       ambience: [
         { type: 'smoke', x: p.fort.x, y: p.fort.y },
         { type: 'lantern', x: p.dock.x, y: p.dock.y }

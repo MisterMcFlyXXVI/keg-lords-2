@@ -4577,5 +4577,89 @@
     "region": "shore",
     "kind": "small",
     "slug": "i4-picaroon-palms"
+  },
+  "V-23": {
+    "id": "ashenreaches",
+    "name": "Ashen Reaches (V-23)",
+    "region": "roar",
+    "kind": "large",
+    "slug": "v23-ashen-reaches"
+  },
+  "V-12": {
+    "id": "fetchers",
+    "name": "Fetcher's Rest (V-12)",
+    "region": "roar",
+    "kind": "large",
+    "slug": "v12-fetchers-rest"
+  },
+  "W-14": {
+    "id": "flintlock",
+    "name": "Flintlock Peninsula (W-14)",
+    "region": "roar",
+    "kind": "large",
+    "slug": "w14-flintlock-peninsula"
+  },
+  "Y-16": {
+    "id": "rubysfall",
+    "name": "Ruby's Fall (Y-16)",
+    "region": "roar",
+    "kind": "large",
+    "slug": "y16-rubys-fall"
+  },
+  "W-21": {
+    "id": "devilsthirst",
+    "name": "The Devil's Thirst (W-21)",
+    "region": "roar",
+    "kind": "large",
+    "slug": "w21-devils-thirst"
+  },
+  "X-18": {
+    "id": "brimstone",
+    "name": "Brimstone Rock (X-18)",
+    "region": "roar",
+    "kind": "small",
+    "slug": "x18-brimstone-rock"
+  },
+  "U-14": {
+    "id": "cinder",
+    "name": "Cinder Islet (U-14)",
+    "region": "roar",
+    "kind": "small",
+    "slug": "u14-cinder-islet"
+  },
+  "Y-13": {
+    "id": "cursewater",
+    "name": "Cursewater Shores (Y-13)",
+    "region": "roar",
+    "kind": "small",
+    "slug": "y13-cursewater-shores"
+  },
+  "U-16": {
+    "id": "brink",
+    "name": "The Forsaken Brink (U-16)",
+    "region": "roar",
+    "kind": "small",
+    "slug": "u16-forsaken-brink"
+  },
+  "Z-18": {
+    "id": "glowstone",
+    "name": "Glowstone Cay (Z-18)",
+    "region": "roar",
+    "kind": "small",
+    "slug": "z18-glowstone-cay"
+  },
+  "Y-20": {
+    "id": "magmatide",
+    "name": "Magma's Tide (Y-20)",
+    "region": "roar",
+    "kind": "small",
+    "slug": "y20-magmas-tide"
+  },
+  "X-11": {
+    "id": "scorched",
+    "name": "Scorched Pass (X-11)",
+    "region": "roar",
+    "kind": "small",
+    "slug": "x19-scorched-pass"
   }
 }

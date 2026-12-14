@@ -1,0 +1,132 @@
+{
+  "v": 1,
+  "slug": "y16-rubys-fall",
+  "grid": "Y-16",
+  "name": "RUBY'S FALL (Y-16)",
+  "saveId": "rubysfall",
+  "art": "ground.png",
+  "w": 2688,
+  "h": 1512,
+  "water": "#3d130d",
+  "sea": [
+    "#2a0d0a",
+    "#3d130d",
+    "#521a12",
+    "#6b2412"
+  ],
+  "spawn": {
+    "x": 1344,
+    "y": 756
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "RUBY'S FALL MOORING",
+      "sub": "HOT LANDFALL",
+      "x": 1015,
+      "y": 1467,
+      "action": "talk",
+      "blurb": "RUBY'S FALL: a black-sand landing under the ash cloud. The crew can take a line here.",
+      "lines": [
+        "THE LANDING HOLDS.",
+        "THE ROAR KEEPS ITS OWN COUNSEL."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "RUBY'S FALL BURIED CACHE",
+      "sub": "DIG SPOT",
+      "x": 1363,
+      "y": 941,
+      "action": "dig",
+      "reward": 100,
+      "blurb": "RUBY'S FALL: warm ash over a shallow cut in the black sand.",
+      "lines": [
+        "THE ASH IS SOFT UNDER THE BOOT.",
+        "SOMETHING METAL TURNS UNDER THE SHOVEL."
+      ]
+    },
+    {
+      "id": "riddle",
+      "icon": "key",
+      "name": "RUBY'S FALL RIDDLE STONE",
+      "sub": "OLD MARKER",
+      "x": 2009,
+      "y": 661,
+      "action": "lock",
+      "reward": 90,
+      "blurb": "RUBY'S FALL: a cracked marker with three deep notches.",
+      "lines": [
+        "THREE NOTCHES. THREE PACES.",
+        "THE ROAR DOES NOT FORGET A BARGAIN."
+      ]
+    },
+    {
+      "id": "captain",
+      "icon": "skull",
+      "name": "RUBY'S FALL ASHEN CAPTAIN",
+      "sub": "NIGHT WATCH",
+      "x": 1404,
+      "y": 717,
+      "action": "duel",
+      "reward": 120,
+      "blurb": "RUBY'S FALL: an ashen captain keeps the high ground above the lava.",
+      "lines": [
+        "BONES RATTLE IN THE ASH.",
+        "THE CAPTAIN DOES NOT OFFER PARLEY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "crab",
+      "cue": "crab",
+      "name": "CINDER CRAB OF RUBY'S FALL",
+      "x": 1337,
+      "y": 478,
+      "reward": 90,
+      "text": "A CRAB WITH A CINDER-BLACK SHELL SITS ON RUBY'S FALL. ITS CLAW HOLDS A MELTED BRASS BUTTON."
+    },
+    {
+      "id": "glint",
+      "cue": "glint",
+      "name": "OBSIDIAN GLINT OF RUBY'S FALL",
+      "x": 1684,
+      "y": 276,
+      "reward": 60,
+      "text": "A SHARD OF COOLING OBSIDIAN GLINTS IN THE ASH OF RUBY'S FALL. THE GLASS IS BLACK, AND WARM UNDER THE THUMB."
+    },
+    {
+      "id": "bottle",
+      "cue": "bottle",
+      "name": "ASHEN JOURNAL BOTTLE OF RUBY'S FALL",
+      "x": 1337,
+      "y": 1221,
+      "reward": 70,
+      "text": "A SCORCHED BOTTLE LIES IN THE WRACK OF RUBY'S FALL. THE PAGE INSIDE READS: \"THE MOUNTAIN BREATHES. DO NOT WAKE IT.\""
+    },
+    {
+      "id": "rune",
+      "cue": "rune",
+      "name": "MAGMA-CUT RUNE OF RUBY'S FALL",
+      "x": 1684,
+      "y": 974,
+      "reward": 80,
+      "text": "A RUNE IS CUT INTO THE BASALT OF RUBY'S FALL, AND THE GROOVE STILL GLOWS. THE OLD KEEPERS MARKED THE COOL GROUND."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 1497,
+      "y": 650
+    },
+    {
+      "type": "lantern",
+      "x": 1015,
+      "y": 1467
+    }
+  ]
+}

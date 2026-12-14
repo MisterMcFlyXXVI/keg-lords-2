@@ -1,0 +1,123 @@
+{
+  "v": 1,
+  "slug": "x19-scorched-pass",
+  "grid": "X-11",
+  "name": "SCORCHED PASS (X-11)",
+  "saveId": "scorched",
+  "art": "ground.png",
+  "w": 2688,
+  "h": 1512,
+  "water": "#3d130d",
+  "sea": [
+    "#2a0d0a",
+    "#3d130d",
+    "#521a12",
+    "#6b2412"
+  ],
+  "spawn": {
+    "x": 1344,
+    "y": 756
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "SCORCHED PASS MOORING",
+      "sub": "HOT LANDFALL",
+      "x": 2184,
+      "y": 1378,
+      "action": "talk",
+      "blurb": "SCORCHED PASS: a black-sand landing under the ash cloud. The crew can take a line here.",
+      "lines": [
+        "THE LANDING HOLDS.",
+        "THE ROAR KEEPS ITS OWN COUNSEL."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "SCORCHED PASS BURIED CACHE",
+      "sub": "DIG SPOT",
+      "x": 1004,
+      "y": 877,
+      "action": "dig",
+      "reward": 100,
+      "blurb": "SCORCHED PASS: warm ash over a shallow cut in the black sand.",
+      "lines": [
+        "THE ASH IS SOFT UNDER THE BOOT.",
+        "SOMETHING METAL TURNS UNDER THE SHOVEL."
+      ]
+    },
+    {
+      "id": "riddle",
+      "icon": "key",
+      "name": "SCORCHED PASS RIDDLE STONE",
+      "sub": "OLD MARKER",
+      "x": 134,
+      "y": 642,
+      "action": "lock",
+      "reward": 90,
+      "blurb": "SCORCHED PASS: a cracked marker with three deep notches.",
+      "lines": [
+        "THREE NOTCHES. THREE PACES.",
+        "THE ROAR DOES NOT FORGET A BARGAIN."
+      ]
+    },
+    {
+      "id": "captain",
+      "icon": "skull",
+      "name": "SCORCHED PASS ASHEN CAPTAIN",
+      "sub": "NIGHT WATCH",
+      "x": 870,
+      "y": 665,
+      "action": "duel",
+      "reward": 120,
+      "blurb": "SCORCHED PASS: an ashen captain keeps the high ground above the lava.",
+      "lines": [
+        "BONES RATTLE IN THE ASH.",
+        "THE CAPTAIN DOES NOT OFFER PARLEY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "bottle",
+      "cue": "bottle",
+      "name": "ASHEN JOURNAL BOTTLE OF SCORCHED PASS",
+      "x": 676,
+      "y": 373,
+      "reward": 70,
+      "text": "A SCORCHED BOTTLE LIES IN THE WRACK OF SCORCHED PASS. THE PAGE INSIDE READS: \"THE MOUNTAIN BREATHES. DO NOT WAKE IT.\""
+    },
+    {
+      "id": "rune",
+      "cue": "rune",
+      "name": "MAGMA-CUT RUNE OF SCORCHED PASS",
+      "x": 1288,
+      "y": 538,
+      "reward": 80,
+      "text": "A RUNE IS CUT INTO THE BASALT OF SCORCHED PASS, AND THE GROOVE STILL GLOWS. THE OLD KEEPERS MARKED THE COOL GROUND."
+    },
+    {
+      "id": "crab",
+      "cue": "crab",
+      "name": "CINDER CRAB OF SCORCHED PASS",
+      "x": 676,
+      "y": 833,
+      "reward": 90,
+      "text": "A CRAB WITH A CINDER-BLACK SHELL SITS ON SCORCHED PASS. ITS CLAW HOLDS A MELTED BRASS BUTTON."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 1060,
+      "y": 616
+    },
+    {
+      "type": "lantern",
+      "x": 2184,
+      "y": 1378
+    }
+  ]
+}

@@ -1,0 +1,123 @@
+{
+  "v": 1,
+  "slug": "u16-forsaken-brink",
+  "grid": "U-16",
+  "name": "THE FORSAKEN BRINK (U-16)",
+  "saveId": "brink",
+  "art": "ground.png",
+  "w": 2496,
+  "h": 1664,
+  "water": "#3d130d",
+  "sea": [
+    "#2a0d0a",
+    "#3d130d",
+    "#521a12",
+    "#6b2412"
+  ],
+  "spawn": {
+    "x": 1248,
+    "y": 832
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "THE FORSAKEN BRINK MOORING",
+      "sub": "HOT LANDFALL",
+      "x": 787,
+      "y": 1591,
+      "action": "talk",
+      "blurb": "THE FORSAKEN BRINK: a black-sand landing under the ash cloud. The crew can take a line here.",
+      "lines": [
+        "THE LANDING HOLDS.",
+        "THE ROAR KEEPS ITS OWN COUNSEL."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "THE FORSAKEN BRINK BURIED CACHE",
+      "sub": "DIG SPOT",
+      "x": 572,
+      "y": 1127,
+      "action": "dig",
+      "reward": 100,
+      "blurb": "THE FORSAKEN BRINK: warm ash over a shallow cut in the black sand.",
+      "lines": [
+        "THE ASH IS SOFT UNDER THE BOOT.",
+        "SOMETHING METAL TURNS UNDER THE SHOVEL."
+      ]
+    },
+    {
+      "id": "riddle",
+      "icon": "key",
+      "name": "THE FORSAKEN BRINK RIDDLE STONE",
+      "sub": "OLD MARKER",
+      "x": 2212,
+      "y": 835,
+      "action": "lock",
+      "reward": 90,
+      "blurb": "THE FORSAKEN BRINK: a cracked marker with three deep notches.",
+      "lines": [
+        "THREE NOTCHES. THREE PACES.",
+        "THE ROAR DOES NOT FORGET A BARGAIN."
+      ]
+    },
+    {
+      "id": "captain",
+      "icon": "skull",
+      "name": "THE FORSAKEN BRINK ASHEN CAPTAIN",
+      "sub": "NIGHT WATCH",
+      "x": 867,
+      "y": 634,
+      "action": "duel",
+      "reward": 120,
+      "blurb": "THE FORSAKEN BRINK: an ashen captain keeps the high ground above the lava.",
+      "lines": [
+        "BONES RATTLE IN THE ASH.",
+        "THE CAPTAIN DOES NOT OFFER PARLEY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "rune",
+      "cue": "rune",
+      "name": "MAGMA-CUT RUNE OF THE FORSAKEN BRINK",
+      "x": 797,
+      "y": 402,
+      "reward": 80,
+      "text": "A RUNE IS CUT INTO THE BASALT OF THE FORSAKEN BRINK, AND THE GROOVE STILL GLOWS. THE OLD KEEPERS MARKED THE COOL GROUND."
+    },
+    {
+      "id": "crab",
+      "cue": "crab",
+      "name": "CINDER CRAB OF THE FORSAKEN BRINK",
+      "x": 1297,
+      "y": 794,
+      "reward": 90,
+      "text": "A CRAB WITH A CINDER-BLACK SHELL SITS ON THE FORSAKEN BRINK. ITS CLAW HOLDS A MELTED BRASS BUTTON."
+    },
+    {
+      "id": "glint",
+      "cue": "glint",
+      "name": "OBSIDIAN GLINT OF THE FORSAKEN BRINK",
+      "x": 797,
+      "y": 1182,
+      "reward": 60,
+      "text": "A SHARD OF COOLING OBSIDIAN GLINTS IN THE ASH OF THE FORSAKEN BRINK. THE GLASS IS BLACK, AND WARM UNDER THE THUMB."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 1123,
+      "y": 648
+    },
+    {
+      "type": "lantern",
+      "x": 787,
+      "y": 1591
+    }
+  ]
+}
