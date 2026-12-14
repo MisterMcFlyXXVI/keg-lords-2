@@ -62,6 +62,28 @@ export const ANCIENT_ISLES = [
   { slug: 'o15-barnacle-cay', grid: 'O-15', id: 'barnacle', name: 'BARNACLE CAY', kind: 'small', region: 'ancient', note: 'A pale sand ring round a stack of cracked grey rock.' }
 ];
 
+/* The Wilds (north-east) batch: seven great and mid-size islands and eight
+ * small cays. Picaroon Palms (I-4) was uploaded with this batch, but the real
+ * chart puts it in the Shores of Plenty; it keeps that region here. */
+export const WILDS_ISLES = [
+  { slug: 'm4-old-faithful-isle', grid: 'M-4', id: 'oldfaithful', name: 'OLD FAITHFUL ISLE', kind: 'large', region: 'wilds', note: 'A high green isle over a long black-rock shore.' },
+  { slug: 'q3-marauders-arch', grid: 'Q-3', id: 'marauders', name: "MARAUDER'S ARCH", kind: 'large', region: 'wilds', note: 'A stone arch and broken camp in the north-east.' },
+  { slug: 'r12-krakens-fall', grid: 'R-12', id: 'krakensfall', name: "KRAKEN'S FALL", kind: 'large', region: 'wilds', note: 'A dark isle under the shadow of a kraken rock.' },
+  { slug: 'm10-shipwreck-bay', grid: 'M-10', id: 'shipwreckbay', name: 'SHIPWRECK BAY', kind: 'large', region: 'wilds', note: 'A wreck-strewn bay behind a crooked reef.' },
+  { slug: 'o11-crooked-masts', grid: 'O-11', id: 'crookedmasts', name: 'THE CROOKED MASTS', kind: 'large', region: 'wilds', note: 'A dead forest of leaning masts and slate cliffs.' },
+  { slug: 'p7-sunken-grove', grid: 'P-7', id: 'sunkengrove', name: 'THE SUNKEN GROVE', kind: 'large', region: 'wilds', note: 'A drowned grove ringed by green shallows.' },
+
+  { slug: 'n6-blind-mans-lagoon', grid: 'N-6', id: 'blindmans', name: "BLIND MAN'S LAGOON", kind: 'small', region: 'wilds', note: 'A hidden lagoon behind a blind rock wall.' },
+  { slug: 'r5-black-water-enclave', grid: 'R-5', id: 'blackwater', name: 'BLACK WATER ENCLAVE', kind: 'small', region: 'wilds', note: 'A dark cay in a ring of black water.', keyBg: { r: 74, g: 75, b: 68 }, keyTol: 55 },
+  { slug: 'o3-black-sand-atoll', grid: 'O-3', id: 'blacksand', name: 'BLACK SAND ATOLL', kind: 'small', region: 'wilds', note: 'A low atoll of black sand and bleached deadwood.' },
+  { slug: 'k4-scurvy-isley', grid: 'K-4', id: 'scurvy', name: 'SCURVY ISLEY', kind: 'small', region: 'wilds', note: 'A sour little isle with a hard landing.' },
+  { slug: 'o9-isle-of-last-words', grid: 'O-9', id: 'lastwords', name: 'ISLE OF LAST WORDS', kind: 'small', region: 'wilds', note: 'A quiet isle of old graves and leaning markers.' },
+  { slug: 'r10-tri-rock-isle', grid: 'R-10', id: 'trirock', name: 'TRI-ROCK ISLE', kind: 'small', region: 'wilds', note: 'Three rock teeth over a narrow sand shelf.' },
+  { slug: 's11-liars-backbone', grid: 'S-11', id: 'liarsbackbone', name: "LIAR'S BACKBONE", kind: 'small', region: 'wilds', note: 'A bent spine of rock above the eastern swell.' },
+  { slug: 'q11-shiver-retreat', grid: 'Q-11', id: 'shiver', name: 'SHIVER RETREAT', kind: 'small', region: 'wilds', note: 'A cold little retreat behind a grey reef.' },
+  { slug: 'i4-picaroon-palms', grid: 'I-4', id: 'picaroon', name: 'PICAROON PALMS', kind: 'small', region: 'shore', note: 'A palm-covered rock in the Shores of Plenty.' }
+];
+
 export const OUTPOSTS = [
   { slug: 'm8-dagger-tooth-outpost', grid: 'M-8', id: 'dagger', name: 'DAGGER TOOTH OUTPOST', kind: 'outpost', region: 'wilds', note: 'A rough outpost under a jagged tooth of rock.' },
   { slug: 'r8-galleons-grave-outpost', grid: 'R-8', id: 'galleon', name: "GALLEON'S GRAVE OUTPOST", kind: 'outpost', region: 'wilds', note: 'An outpost built around a broken galleon.' },

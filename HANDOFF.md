@@ -1,13 +1,22 @@
 # HANDOFF — Keg Lords (GBA pixel PWA)
 
 **Repo:** `MisterMcFlyXXVI/keg-lords-2`
+**Wilds pass (14 Dec 2026): all 15 Wilds scenic charts at native resolution.**
+
+- `maps/_inbox/` is empty. The 15 *Wilds* uploads are now `maps/<grid>-<slug>/source.jpeg` plus a full-resolution, alpha-keyed `ground.png` at 2304–2688 px wide: Old Faithful Isle M-4, Marauder's Arch Q-3, Kraken's Fall R-12, Shipwreck Bay M-10, The Crooked Masts O-11, The Sunken Grove P-7, Blind Man's Lagoon N-6, Black Water Enclave R-5, Black Sand Atoll O-3, Scurvy Isley K-4, Isle of Last Words O-9, Tri-Rock Isle R-10, Liar's Backbone S-11, Shiver Retreat Q-11 and Picaroon Palms I-4.
+- Picaroon Palms is canonically in the Shores of Plenty, so it keeps `region: 'shore'` inside the new `WILDS_ISLES` batch. Every grid is registered in `worldMap.json`; no `js/world.js` table change was needed because all 15 live ids already existed.
+- The reef keyer now restores enclosed interior pockets after the border flood, so painted lagoons and caves stay opaque while the outer sea goes to alpha 0. R-5's olive field uses the per-map `keyBg` option and the texture-silhouette keyer, because the normal colour flood ate its dark rock wall; the result keeps the whole cliff and the offshore islet.
+- Every chart has 4 calibrated 16x16 pins and 3–4 diegetic secrets. `node tools/audit-islands.js`: **73 maps, 533 pins, 0 floating pins, 0 duplicate journal entries, 0 duplicate hotspot names**.
+- **Verification.** `node verify_shots/capture-wilds.mjs` boots the game in headless Chromium at 512x384 @4x, enters every chart and writes `verify_shots/<grid>-<slug>-ingame.png` (15 shots, 2048x1536) plus `wilds-ingame-report.json`: 0 failed images, 0 weak or off-map pins, 0 HTTP errors, 0 page errors. R-5, P-7, O-3 and M-4 were inspected by eye at full size.
+- `sw.js` is bumped to `keg-lords-v144`.
+
 **Quality pass (14 Dec 2026): every scenic chart renders at device resolution.**
 
 - `index.html` adds `#scenic`, a second canvas behind the 480x320 `#screen`. In a diorama, `js/island-diorama.js` paints the sea, the chart and the shoreline surf into `#scenic` at device resolution (`devicePixelRatio`, capped at 3x and 4.6 MP); `#screen` goes transparent and keeps the pins, HUD and text at native GBA pixels.
 - Sampling uses the densest mip that covers the screen texels: high-quality smoothing when downscaled or upscaled, exact nearest at 1:1. `maxZoom()` stops near native (about one chart pixel per device pixel), not one chart pixel per buffer pixel.
 - `resetBuffer()` restores the opaque buffer and hides `#scenic` on `leave()`/`finishIntro()`. `resize()` keeps both canvases on the same rect. The procedural fallback chart uses the same path with nearest-neighbor pixels.
 - Verified: `node verify_shots/capture-ancient.mjs` (16 shots, 0 weak pins, 0 HTTP/page errors), `node tools/audit-islands.js` (58 maps, 422 pins, 0 floating), plus desktop 1x, phone 3x, portrait 3x, deep zoom, shop overlay, resize, intro and returned-to-sea checks. Pan stayed at ~60 fps (median 16.7 ms) at 1920x1280.
-- `sw.js` is bumped to `keg-lords-v143`.
+- `sw.js` was bumped to `keg-lords-v143` for that pass (current: `keg-lords-v144`).
 - **New chart rule.** Add each painting to `maps/_inbox/` at its full upload size, at least 2300 px wide. Do not resize, crop or pre-scale it. `process-inbox-scenic.mjs` and `rebuild-grounds.mjs` keep `ground.png` at the exact native size and fail the job if it shrinks. `paintScenic()` in `js/island-diorama.js` is the only chart draw path, so every new chart gets the device-resolution layer automatically; never add a per-chart draw path or a 480x320 bake.
 
 **Previous pass (14 Dec 2026): the 16 Ancient Isles scenic dioramas.**

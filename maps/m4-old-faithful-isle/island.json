@@ -1,0 +1,132 @@
+{
+  "v": 1,
+  "slug": "m4-old-faithful-isle",
+  "grid": "M-4",
+  "name": "OLD FAITHFUL ISLE (M-4)",
+  "saveId": "oldfaithful",
+  "art": "ground.png",
+  "w": 2496,
+  "h": 1664,
+  "water": "#0d3b3a",
+  "sea": [
+    "#082a2c",
+    "#0d3b3a",
+    "#124b46",
+    "#176058"
+  ],
+  "spawn": {
+    "x": 1248,
+    "y": 832
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "OLD FAITHFUL ISLE MOORING",
+      "sub": "WILDS LANDFALL",
+      "x": 1404,
+      "y": 1563,
+      "action": "talk",
+      "blurb": "OLD FAITHFUL ISLE: a painted landing on the shore. The crew can take a line here.",
+      "lines": [
+        "THE LANDING HOLDS.",
+        "THE ISLE IS YOURS TO READ."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "OLD FAITHFUL ISLE BURIED CACHE",
+      "sub": "DIG SPOT",
+      "x": 1418,
+      "y": 912,
+      "action": "dig",
+      "reward": 80,
+      "blurb": "OLD FAITHFUL ISLE: dead leaves over a shallow cut in the sand.",
+      "lines": [
+        "THE GROUND IS SOFT UNDER THE DEADWOOD.",
+        "SOMETHING METAL TURNS UNDER THE SHOVEL."
+      ]
+    },
+    {
+      "id": "riddle",
+      "icon": "key",
+      "name": "OLD FAITHFUL ISLE RIDDLE STONE",
+      "sub": "OLD MARKER",
+      "x": 257,
+      "y": 1099,
+      "action": "lock",
+      "reward": 70,
+      "blurb": "OLD FAITHFUL ISLE: a storm-eaten marker with three deep notches.",
+      "lines": [
+        "THREE NOTCHES. THREE PACES.",
+        "THE WILDS DO NOT FORGET A BARGAIN."
+      ]
+    },
+    {
+      "id": "captain",
+      "icon": "skull",
+      "name": "OLD FAITHFUL ISLE SKELETON CAPTAIN",
+      "sub": "NIGHT WATCH",
+      "x": 1179,
+      "y": 884,
+      "action": "duel",
+      "reward": 90,
+      "blurb": "OLD FAITHFUL ISLE: a bone captain keeps the high ground above the shore.",
+      "lines": [
+        "BONES RATTLE IN THE BRUSH.",
+        "THE CAPTAIN DOES NOT OFFER PARLEY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "glint",
+      "cue": "glint",
+      "name": "MURKY GLINT OF OLD FAITHFUL ISLE",
+      "x": 1144,
+      "y": 322,
+      "reward": 50,
+      "text": "A TARNISHED SILVER BUTTON GLINTS IN THE WRACK OF OLD FAITHFUL ISLE. THE WILDS HAVE TAKEN THE SHINE, BUT NOT THE CREW MARK."
+    },
+    {
+      "id": "bottle",
+      "cue": "bottle",
+      "name": "BOTTLE IN THE BRINE OF OLD FAITHFUL ISLE",
+      "x": 1331,
+      "y": 392,
+      "reward": 60,
+      "text": "A GREEN BOTTLE ROLLS IN THE SURF OF OLD FAITHFUL ISLE. THE NOTE INSIDE SMELLS OF SALT AND OLD RUM."
+    },
+    {
+      "id": "rune",
+      "cue": "rune",
+      "name": "SALT-CUT RUNE OF OLD FAITHFUL ISLE",
+      "x": 1144,
+      "y": 1428,
+      "reward": 70,
+      "text": "A SALT-CUT RUNE FLICKERS ON THE HEADLAND OF OLD FAITHFUL ISLE. THE WILDS MARK THE SAFE WATER IN COLD GREEN LIGHT."
+    },
+    {
+      "id": "crab",
+      "cue": "crab",
+      "name": "WRECKER CRAB OF OLD FAITHFUL ISLE",
+      "x": 1546,
+      "y": 1421,
+      "reward": 80,
+      "text": "A RED CRAB DRAGS A SCRAP OF WRECK CANVAS ACROSS OLD FAITHFUL ISLE. IT GUARDS THE CLOTH LIKE TREASURE."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 1470,
+      "y": 777
+    },
+    {
+      "type": "lantern",
+      "x": 1404,
+      "y": 1563
+    }
+  ]
+}

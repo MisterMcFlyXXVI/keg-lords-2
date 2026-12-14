@@ -1,0 +1,123 @@
+{
+  "v": 1,
+  "slug": "k4-scurvy-isley",
+  "grid": "K-4",
+  "name": "SCURVY ISLEY (K-4)",
+  "saveId": "scurvy",
+  "art": "ground.png",
+  "w": 2304,
+  "h": 1728,
+  "water": "#0d3b3a",
+  "sea": [
+    "#082a2c",
+    "#0d3b3a",
+    "#124b46",
+    "#176058"
+  ],
+  "spawn": {
+    "x": 1152,
+    "y": 864
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "SCURVY ISLEY MOORING",
+      "sub": "WILDS LANDFALL",
+      "x": 579,
+      "y": 1363,
+      "action": "talk",
+      "blurb": "SCURVY ISLEY: a painted landing on the shore. The crew can take a line here.",
+      "lines": [
+        "THE LANDING HOLDS.",
+        "THE ISLE IS YOURS TO READ."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "SCURVY ISLEY BURIED CACHE",
+      "sub": "DIG SPOT",
+      "x": 586,
+      "y": 966,
+      "action": "dig",
+      "reward": 80,
+      "blurb": "SCURVY ISLEY: dead leaves over a shallow cut in the sand.",
+      "lines": [
+        "THE GROUND IS SOFT UNDER THE DEADWOOD.",
+        "SOMETHING METAL TURNS UNDER THE SHOVEL."
+      ]
+    },
+    {
+      "id": "riddle",
+      "icon": "key",
+      "name": "SCURVY ISLEY RIDDLE STONE",
+      "sub": "OLD MARKER",
+      "x": 2048,
+      "y": 742,
+      "action": "lock",
+      "reward": 70,
+      "blurb": "SCURVY ISLEY: a storm-eaten marker with three deep notches.",
+      "lines": [
+        "THREE NOTCHES. THREE PACES.",
+        "THE WILDS DO NOT FORGET A BARGAIN."
+      ]
+    },
+    {
+      "id": "captain",
+      "icon": "skull",
+      "name": "SCURVY ISLEY SKELETON CAPTAIN",
+      "sub": "NIGHT WATCH",
+      "x": 746,
+      "y": 938,
+      "action": "duel",
+      "reward": 90,
+      "blurb": "SCURVY ISLEY: a bone captain keeps the high ground above the shore.",
+      "lines": [
+        "BONES RATTLE IN THE BRUSH.",
+        "THE CAPTAIN DOES NOT OFFER PARLEY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "rune",
+      "cue": "rune",
+      "name": "SALT-CUT RUNE OF SCURVY ISLEY",
+      "x": 413,
+      "y": 557,
+      "reward": 70,
+      "text": "A SALT-CUT RUNE FLICKERS ON THE HEADLAND OF SCURVY ISLEY. THE WILDS MARK THE SAFE WATER IN COLD GREEN LIGHT."
+    },
+    {
+      "id": "crab",
+      "cue": "crab",
+      "name": "WRECKER CRAB OF SCURVY ISLEY",
+      "x": 1290,
+      "y": 704,
+      "reward": 80,
+      "text": "A RED CRAB DRAGS A SCRAP OF WRECK CANVAS ACROSS SCURVY ISLEY. IT GUARDS THE CLOTH LIKE TREASURE."
+    },
+    {
+      "id": "glint",
+      "cue": "glint",
+      "name": "MURKY GLINT OF SCURVY ISLEY",
+      "x": 413,
+      "y": 1248,
+      "reward": 50,
+      "text": "A TARNISHED SILVER BUTTON GLINTS IN THE WRACK OF SCURVY ISLEY. THE WILDS HAVE TAKEN THE SHINE, BUT NOT THE CREW MARK."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 1149,
+      "y": 672
+    },
+    {
+      "type": "lantern",
+      "x": 579,
+      "y": 1363
+    }
+  ]
+}

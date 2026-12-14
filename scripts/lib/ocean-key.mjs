@@ -146,6 +146,7 @@ export function keyOcean(rgba, w, h, opts) {
  */
 export function keyOuterOcean(rgba, w, h, opts) {
   const o = Object.assign({ water: WATER, tol: 52, reefBand: 0.035 }, opts || {});
+  if (o.bg) return keySilhouetteOcean(rgba, w, h, o);
   const n = w * h;
   const mask = new Uint8Array(n);
   const queue = new Int32Array(n);
@@ -155,6 +156,12 @@ export function keyOuterOcean(rgba, w, h, opts) {
     const p = i * 4;
     if (rgba[p + 3] < 8) return false;
     const r = rgba[p], g = rgba[p + 1], b = rgba[p + 2];
+    /* some uploads use a dark olive backdrop instead of a blue sea: key that
+     * border-connected neutral field too, but never turquoise shallows or sand */
+    if (o.bg) {
+      const d = Math.max(Math.abs(r - o.bg.r), Math.abs(g - o.bg.g), Math.abs(b - o.bg.b));
+      if (d <= (o.bgTol || 55) && b < r + 26 && g < r + 32 && Math.max(r, g, b) < 190) return true;
+    }
     if (b < 28) return false;
     if (b < r + 12) return false;         /* sand, wood, grass and rock */
     if (g < r + 4) return false;
@@ -205,12 +212,20 @@ export function keyOuterOcean(rgba, w, h, opts) {
     const f = field[i];
     const a = Math.max(0, Math.min(1, (f - 0.10) / 0.38));
     if (a <= 0.01) {
-      rgba[i * 4] = 0; rgba[i * 4 + 1] = 0; rgba[i * 4 + 2] = 0; rgba[i * 4 + 3] = 0;
+      rgba[i * 4 + 3] = 0;
       keyed++;
     } else {
       rgba[i * 4 + 3] = Math.min(rgba[i * 4 + 3], Math.round(255 * a));
       keptReef++;
     }
+  }
+  /* the flood reaches enclosed lagoons through narrow painted channels:
+     restore any transparent pocket that the border cannot reach, while the
+     source RGB is still in the buffer, then blank the true outer sea */
+  const holes = fillInteriorHoles(rgba, w, h);
+  for (let i = 0; i < n; i++) {
+    if (rgba[i * 4 + 3] >= 8) continue;
+    rgba[i * 4] = 0; rgba[i * 4 + 1] = 0; rgba[i * 4 + 2] = 0;
   }
   const feathered = 0;
   /* distant whitecaps are not shore surf: drop small, near-white islands of
@@ -233,7 +248,201 @@ export function keyOuterOcean(rgba, w, h, opts) {
   }
   let labels = 0, boxes = [];
   if (o.dropLabels !== false) labels = dropTopLabels(rgba, w, h, boxes);
-  return { keyed, feathered, keptReef, labels, boxes, total: n };
+  return { keyed, feathered, keptReef, holes, labels, boxes, total: n };
+}
+
+/* Some uploads paint the island on a dark olive field, not a blue sea. A
+ * colour flood leaks through the dark shore and eats rock and foliage, so
+ * build the island silhouette instead: find the bright sand / green / teal
+ * shoreline, close its ring, fill the interior, then keep a short reef band
+ * and fade the rest of the field to alpha 0. */
+export function keySilhouetteOcean(rgba, w, h, opts) {
+  const n = w * h;
+  const w2 = Math.max(2, w >> 1), h2 = Math.max(2, h >> 1), n2 = w2 * h2;
+  const lum = new Float32Array(n2);
+  for (let y = 0; y < h2; y++) for (let x = 0; x < w2; x++) {
+    let s = 0;
+    for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) {
+      const sx = Math.min(w - 1, x * 2 + dx), sy = Math.min(h - 1, y * 2 + dy);
+      const p = (sy * w + sx) * 4;
+      s += (rgba[p] * 0.299 + rgba[p + 1] * 0.587 + rgba[p + 2] * 0.114) / 255;
+    }
+    lum[y * w2 + x] = s * 0.25;
+  }
+  const mean = boxBlurF(lum, w2, h2, 3);
+  const sq = new Float32Array(n2);
+  for (let i = 0; i < n2; i++) sq[i] = lum[i] * lum[i];
+  const meanSq = boxBlurF(sq, w2, h2, 3);
+  const mask = new Uint8Array(n2);
+  for (let i = 0; i < n2; i++) {
+    const v = meanSq[i] - mean[i] * mean[i];
+    if (v > 0.0016) mask[i] = 1;
+  }
+  /* drop isolated whitecaps and painted specks */
+  const seen = new Uint8Array(n2), queue = new Int32Array(n2);
+  for (let s = 0; s < n2; s++) {
+    if (seen[s] || !mask[s]) continue;
+    let qh = 0, qt = 0; const pix = [];
+    seen[s] = 1; queue[qt++] = s;
+    while (qh < qt) {
+      const i = queue[qh++]; pix.push(i);
+      const x = i % w2, y = (i / w2) | 0;
+      const add = function (j) { if (j >= 0 && j < n2 && !seen[j] && mask[j]) { seen[j] = 1; queue[qt++] = j; } };
+      if (x > 0) add(i - 1);
+      if (x < w2 - 1) add(i + 1);
+      if (y > 0) add(i - w2);
+      if (y < h2 - 1) add(i + w2);
+    }
+    if (pix.length < 180) for (const i of pix) mask[i] = 0;
+  }
+  /* close the texture ring, then fill its interior so the island never has holes */
+  const close = distTo(mask, w2, h2);
+  const sil = new Uint8Array(n2);
+  for (let i = 0; i < n2; i++) sil[i] = close[i] <= 2 ? 1 : 0;
+  const outside = new Uint8Array(n2);
+  let qh = 0, qt = 0;
+  function seedOutside(i) { if (!sil[i] && !outside[i]) { outside[i] = 1; queue[qt++] = i; } }
+  for (let x = 0; x < w2; x++) { seedOutside(x); seedOutside((h2 - 1) * w2 + x); }
+  for (let y = 0; y < h2; y++) { seedOutside(y * w2); seedOutside(y * w2 + w2 - 1); }
+  while (qh < qt) {
+    const i = queue[qh++], x = i % w2, y = (i / w2) | 0;
+    const add = function (j) { if (j >= 0 && j < n2 && !sil[j] && !outside[j]) { outside[j] = 1; queue[qt++] = j; } };
+    if (x > 0) add(i - 1);
+    if (x < w2 - 1) add(i + 1);
+    if (y > 0) add(i - w2);
+    if (y < h2 - 1) add(i + w2);
+  }
+  for (let i = 0; i < n2; i++) if (!sil[i] && !outside[i]) sil[i] = 1;
+
+  /* keep only the big landmasses: rocks and wave flecks adrift in the field go */
+  const bigSeen = new Uint8Array(n2);
+  for (let s = 0; s < n2; s++) {
+    if (bigSeen[s] || !sil[s]) continue;
+    let q2h = 0, q2t = 0; const pix = [];
+    bigSeen[s] = 1; queue[q2t++] = s;
+    while (q2h < q2t) {
+      const i = queue[q2h++]; pix.push(i);
+      const x = i % w2, y = (i / w2) | 0;
+      const add = function (j) { if (j >= 0 && j < n2 && !bigSeen[j] && sil[j]) { bigSeen[j] = 1; queue[q2t++] = j; } };
+      if (x > 0) add(i - 1);
+      if (x < w2 - 1) add(i + 1);
+      if (y > 0) add(i - w2);
+      if (y < h2 - 1) add(i + w2);
+    }
+    if (pix.length < 3000) for (const i of pix) sil[i] = 0;
+  }
+
+  /* smooth the half-res silhouette back to full size, then feather its rim */
+  const dist = distTo(sil, w2, h2), feather = 7;
+  let keyed = 0, keptReef = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x, p = i * 4;
+    const d = bilinearF(dist, w2, h2, x * 0.5, y * 0.5) * 2;
+    if (d <= 0.01) { keptReef++; continue; }
+    if (d >= feather) {
+      rgba[p + 3] = 0; keyed++;
+      continue;
+    }
+    const t = 1 - d / feather;
+    rgba[p + 3] = Math.min(rgba[p + 3], Math.round(255 * t));
+    if (t <= 0.02) { rgba[p] = 0; rgba[p + 1] = 0; rgba[p + 2] = 0; }
+    keptReef++;
+  }
+  const holes = fillInteriorHoles(rgba, w, h);
+  for (let i = 0; i < n; i++) {
+    if (rgba[i * 4 + 3] >= 8) continue;
+    rgba[i * 4] = 0; rgba[i * 4 + 1] = 0; rgba[i * 4 + 2] = 0;
+  }
+  return { keyed, feathered: keptReef, keptReef, holes, labels: 0, boxes: [], total: n };
+}
+
+function bilinearF(src, w, h, x, y) {
+  const x0 = Math.max(0, Math.min(w - 1, Math.floor(x)));
+  const y0 = Math.max(0, Math.min(h - 1, Math.floor(y)));
+  const x1 = Math.min(w - 1, x0 + 1), y1 = Math.min(h - 1, y0 + 1);
+  const fx = Math.max(0, Math.min(1, x - x0)), fy = Math.max(0, Math.min(1, y - y0));
+  const a = src[y0 * w + x0] * (1 - fx) + src[y0 * w + x1] * fx;
+  const b = src[y1 * w + x0] * (1 - fx) + src[y1 * w + x1] * fx;
+  return a * (1 - fy) + b * fy;
+}
+
+function boxBlurF(src, w, h, r) {
+  const t = new Float32Array(src.length), o = new Float32Array(src.length), inv = 1 / (2 * r + 1);
+  for (let y = 0; y < h; y++) {
+    const row = y * w; let s = 0;
+    for (let x = -r; x <= r; x++) s += src[row + Math.min(w - 1, Math.max(0, x))];
+    for (let x = 0; x < w; x++) {
+      t[row + x] = s * inv;
+      s += src[row + Math.min(w - 1, x + r + 1)] - src[row + Math.max(0, x - r)];
+    }
+  }
+  for (let x = 0; x < w; x++) {
+    let s = 0;
+    for (let y = -r; y <= r; y++) s += t[Math.min(h - 1, Math.max(0, y)) * w + x];
+    for (let y = 0; y < h; y++) {
+      o[y * w + x] = s * inv;
+      s += t[Math.min(h - 1, y + r + 1) * w + x] - t[Math.max(0, y - r) * w + x];
+    }
+  }
+  return o;
+}
+
+/* Transparent pockets that do not connect to the image border are inland
+ * lagoons, caves or thin keyed channels; restore them to opaque from the
+ * source RGB. Runs before the outer sea's RGB is blanked. */
+function fillInteriorHoles(rgba, w, h) {
+  const n = w * h, seen = new Uint8Array(n), queue = new Int32Array(n);
+  let qh = 0, qt = 0;
+  function seed(i) {
+    if (rgba[i * 4 + 3] < 128 && !seen[i]) { seen[i] = 1; queue[qt++] = i; }
+  }
+  for (let x = 0; x < w; x++) { seed(x); seed((h - 1) * w + x); }
+  for (let y = 0; y < h; y++) { seed(y * w); seed(y * w + w - 1); }
+  while (qh < qt) {
+    const i = queue[qh++], x = i % w, y = (i / w) | 0;
+    const add = function (j) {
+      if (j < 0 || j >= n || seen[j] || rgba[j * 4 + 3] >= 128) return;
+      seen[j] = 1; queue[qt++] = j;
+    };
+    if (x > 0) add(i - 1);
+    if (x < w - 1) add(i + 1);
+    if (y > 0) add(i - w);
+    if (y < h - 1) add(i + w);
+  }
+  let filled = 0;
+  for (let i = 0; i < n; i++) {
+    if (rgba[i * 4 + 3] >= 128 || seen[i]) continue;
+    rgba[i * 4 + 3] = 255;
+    filled++;
+  }
+  return filled;
+}
+
+/* two-pass chamfer distance to the nearest set pixel */
+function distTo(src, w, h) {
+  const n = w * h, d = new Float32Array(n), INF = 1e9;
+  for (let i = 0; i < n; i++) d[i] = src[i] ? 0 : INF;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x; let v = d[i];
+    if (x > 0 && d[i - 1] + 1 < v) v = d[i - 1] + 1;
+    if (y > 0) {
+      if (d[i - w] + 1 < v) v = d[i - w] + 1;
+      if (x > 0 && d[i - w - 1] + 1.414 < v) v = d[i - w - 1] + 1.414;
+      if (x < w - 1 && d[i - w + 1] + 1.414 < v) v = d[i - w + 1] + 1.414;
+    }
+    d[i] = v;
+  }
+  for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) {
+    const i = y * w + x; let v = d[i];
+    if (x < w - 1 && d[i + 1] + 1 < v) v = d[i + 1] + 1;
+    if (y < h - 1) {
+      if (d[i + w] + 1 < v) v = d[i + w] + 1;
+      if (x < w - 1 && d[i + w + 1] + 1.414 < v) v = d[i + w + 1] + 1.414;
+      if (x > 0 && d[i + w - 1] + 1.414 < v) v = d[i + w - 1] + 1.414;
+    }
+    d[i] = v;
+  }
+  return d;
 }
 
 function boxBlur(src, w, h, r) {

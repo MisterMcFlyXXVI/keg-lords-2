@@ -12,9 +12,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import { keyOuterOcean } from './lib/ocean-key.mjs';
-import { SCENIC, ANCIENT_ISLES } from './lib/scenic-catalog.mjs';
+import { SCENIC, ANCIENT_ISLES, WILDS_ISLES } from './lib/scenic-catalog.mjs';
 
-const ROWS = SCENIC.concat(ANCIENT_ISLES);
+const ROWS = SCENIC.concat(ANCIENT_ISLES, WILDS_ISLES);
 
 const ROOT = process.cwd();
 const MAPS = path.join(ROOT, 'maps');
@@ -96,7 +96,8 @@ async function main() {
     if (!file) { console.log('[SKIP] ' + isl.slug + ' (no upload)'); continue; }
     try {
       const outDir = path.join(MAPS, isl.slug);
-      const r = await writeArt(path.join(INBOX, file), outDir);
+      const keyOpts = isl.keyBg ? { bg: isl.keyBg, bgTol: isl.keyTol || 55 } : undefined;
+      const r = await writeArt(path.join(INBOX, file), outDir, keyOpts);
       const scaffold = writeIslandScaffold(outDir, isl, r.w, r.h);
       fs.unlinkSync(path.join(INBOX, file));
       ok++;

@@ -11,7 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
-import { SCENIC, ANCIENT_ISLES, OUTPOSTS, SEAPOSTS, TEMPLATE } from '../scripts/lib/scenic-catalog.mjs';
+import { SCENIC, ANCIENT_ISLES, WILDS_ISLES, OUTPOSTS, SEAPOSTS, TEMPLATE } from '../scripts/lib/scenic-catalog.mjs';
 
 const ROOT = process.cwd();
 const MAPS = path.join(ROOT, 'maps');
@@ -309,6 +309,41 @@ function ancientSecrets(isl, p, count) {
   return out;
 }
 
+/* ---- The Wilds (north-east) ----
+ * Same native-pixel analyser. Names carry the island name so no two charts
+ * share a hotspot label, and the four cues rotate by slug for 3-4 secrets. */
+const WILDS_CUES = [
+  { cue: 'glint', n: 'MURKY GLINT', t: 'A TARNISHED SILVER BUTTON GLINTS IN THE WRACK OF {ISLE}. THE WILDS HAVE TAKEN THE SHINE, BUT NOT THE CREW MARK.', r: 50 },
+  { cue: 'bottle', n: 'BOTTLE IN THE BRINE', t: 'A GREEN BOTTLE ROLLS IN THE SURF OF {ISLE}. THE NOTE INSIDE SMELLS OF SALT AND OLD RUM.', r: 60 },
+  { cue: 'rune', n: 'SALT-CUT RUNE', t: 'A SALT-CUT RUNE FLICKERS ON THE HEADLAND OF {ISLE}. THE WILDS MARK THE SAFE WATER IN COLD GREEN LIGHT.', r: 70 },
+  { cue: 'crab', n: 'WRECKER CRAB', t: 'A RED CRAB DRAGS A SCRAP OF WRECK CANVAS ACROSS {ISLE}. IT GUARDS THE CLOTH LIKE TREASURE.', r: 80 }
+];
+
+function wildsPins(isl, p) {
+  const N = isl.name, shore = isl.region === 'wilds' ? 'WILDS LANDFALL' : 'SHORELINE LANDING';
+  return [
+    { id: 'mooring', icon: 'anchor', name: (N + ' MOORING').slice(0, 34), sub: shore, x: p.dock.x, y: p.dock.y, action: 'talk', blurb: (N + ': a painted landing on the shore. The crew can take a line here.').slice(0, 96), lines: ['THE LANDING HOLDS.', 'THE ISLE IS YOURS TO READ.'] },
+    { id: 'cache', icon: 'quest', name: (N + ' BURIED CACHE').slice(0, 34), sub: 'DIG SPOT', x: p.dig.x, y: p.dig.y, action: 'dig', reward: 80, blurb: (N + ': dead leaves over a shallow cut in the sand.').slice(0, 96), lines: ['THE GROUND IS SOFT UNDER THE DEADWOOD.', 'SOMETHING METAL TURNS UNDER THE SHOVEL.'] },
+    { id: 'riddle', icon: 'key', name: (N + ' RIDDLE STONE').slice(0, 34), sub: 'OLD MARKER', x: p.riddle.x, y: p.riddle.y, action: 'lock', reward: 70, blurb: (N + ': a storm-eaten marker with three deep notches.').slice(0, 96), lines: ['THREE NOTCHES. THREE PACES.', 'THE WILDS DO NOT FORGET A BARGAIN.'] },
+    { id: 'captain', icon: 'skull', name: (N + ' SKELETON CAPTAIN').slice(0, 34), sub: 'NIGHT WATCH', x: p.captain.x, y: p.captain.y, action: 'duel', reward: 90, blurb: (N + ': a bone captain keeps the high ground above the shore.').slice(0, 96), lines: ['BONES RATTLE IN THE BRUSH.', 'THE CAPTAIN DOES NOT OFFER PARLEY.'] }
+  ];
+}
+
+function wildsSecrets(isl, p, count) {
+  let seed = 11;
+  for (let i = 0; i < isl.slug.length; i++) seed = (seed * 31 + isl.slug.charCodeAt(i)) >>> 0;
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const c = WILDS_CUES[(seed + i) % WILDS_CUES.length];
+    const s = p.secrets[i % p.secrets.length];
+    out.push({
+      id: c.cue, cue: c.cue, name: (c.n + ' OF ' + isl.name).slice(0, 44),
+      x: s.x, y: s.y, reward: c.r, text: c.t.replace(/\{ISLE\}/g, isl.name)
+    });
+  }
+  return out;
+}
+
 function secretSet(p, count) {
   const cues = ['glint', 'bottle', 'rune', 'crab'];
   const names = ['GLINT ON THE SHORE', 'BOTTLE IN THE SURF', 'RUNE ON THE ROCKS', 'CRAB IN THE SAND'];
@@ -443,6 +478,35 @@ async function main() {
       spawn: { x: Math.round(small.w / 2), y: Math.round(small.h / 2) },
       hotspots: ancientPins(isl, p),
       secrets: ancientSecrets(isl, p, secretCount),
+      ambience: [
+        { type: 'smoke', x: p.fort.x, y: p.fort.y },
+        { type: 'lantern', x: p.dock.x, y: p.dock.y }
+      ]
+    };
+    fs.writeFileSync(path.join(MAPS, isl.slug, 'island.json'), JSON.stringify(json, null, 2) + '\n');
+    if (DEBUG) await debugOverlay(isl.slug, small, p, 1 / sx, 1 / sy);
+    report.push({ slug: isl.slug, pins: json.hotspots.length, secrets: json.secrets.length, dock: p.dock, fort: p.fort, dig: p.dig });
+  }
+
+  if (ONLY === 'all' || ONLY === 'wilds')
+  for (const isl of WILDS_ISLES) {
+    const file = path.join(MAPS, isl.slug, 'ground.png');
+    const small = await loadSmall(file);
+    const secretCount = isl.kind === 'large' ? 4 : 3;
+    const a = analyse(small.px, small.sw, small.sh, secretCount);
+    const sx = small.w / small.sw, sy = small.h / small.sh;
+    const sp = function (q) { return scalePoint(snapLand(small.px, small.sw, small.sh, q), sx, sy, small.w, small.h); };
+    const p = {
+      dock: sp(a.dock), fort: sp(a.fort), dig: sp(a.dig), riddle: sp(a.riddle), captain: sp(a.captain),
+      secrets: a.secrets.map(sp)
+    };
+    const sea = SEA[isl.region] || SEA.wilds;
+    const json = {
+      v: 1, slug: isl.slug, grid: isl.grid, name: isl.name + ' (' + isl.grid + ')', saveId: isl.id,
+      art: 'ground.png', w: small.w, h: small.h, water: sea[1], sea: sea,
+      spawn: { x: Math.round(small.w / 2), y: Math.round(small.h / 2) },
+      hotspots: wildsPins(isl, p),
+      secrets: wildsSecrets(isl, p, secretCount),
       ambience: [
         { type: 'smoke', x: p.fort.x, y: p.fort.y },
         { type: 'lantern', x: p.dock.x, y: p.dock.y }

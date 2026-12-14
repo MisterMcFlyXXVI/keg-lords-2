@@ -4472,5 +4472,110 @@
     "region": "ancient",
     "kind": "small",
     "slug": "o15-barnacle-cay"
+  },
+  "M-4": {
+    "id": "oldfaithful",
+    "name": "Old Faithful Isle (M-4)",
+    "region": "wilds",
+    "kind": "large",
+    "slug": "m4-old-faithful-isle"
+  },
+  "Q-3": {
+    "id": "marauders",
+    "name": "Marauder's Arch (Q-3)",
+    "region": "wilds",
+    "kind": "large",
+    "slug": "q3-marauders-arch"
+  },
+  "R-12": {
+    "id": "krakensfall",
+    "name": "Kraken's Fall (R-12)",
+    "region": "wilds",
+    "kind": "large",
+    "slug": "r12-krakens-fall"
+  },
+  "M-10": {
+    "id": "shipwreckbay",
+    "name": "Shipwreck Bay (M-10)",
+    "region": "wilds",
+    "kind": "large",
+    "slug": "m10-shipwreck-bay"
+  },
+  "O-11": {
+    "id": "crookedmasts",
+    "name": "The Crooked Masts (O-11)",
+    "region": "wilds",
+    "kind": "large",
+    "slug": "o11-crooked-masts"
+  },
+  "P-7": {
+    "id": "sunkengrove",
+    "name": "The Sunken Grove (P-7)",
+    "region": "wilds",
+    "kind": "large",
+    "slug": "p7-sunken-grove"
+  },
+  "N-6": {
+    "id": "blindmans",
+    "name": "Blind Man's Lagoon (N-6)",
+    "region": "wilds",
+    "kind": "small",
+    "slug": "n6-blind-mans-lagoon"
+  },
+  "R-5": {
+    "id": "blackwater",
+    "name": "Black Water Enclave (R-5)",
+    "region": "wilds",
+    "kind": "small",
+    "slug": "r5-black-water-enclave"
+  },
+  "O-3": {
+    "id": "blacksand",
+    "name": "Black Sand Atoll (O-3)",
+    "region": "wilds",
+    "kind": "small",
+    "slug": "o3-black-sand-atoll"
+  },
+  "K-4": {
+    "id": "scurvy",
+    "name": "Scurvy Isley (K-4)",
+    "region": "wilds",
+    "kind": "small",
+    "slug": "k4-scurvy-isley"
+  },
+  "O-9": {
+    "id": "lastwords",
+    "name": "Isle of Last Words (O-9)",
+    "region": "wilds",
+    "kind": "small",
+    "slug": "o9-isle-of-last-words"
+  },
+  "R-10": {
+    "id": "trirock",
+    "name": "Tri-Rock Isle (R-10)",
+    "region": "wilds",
+    "kind": "small",
+    "slug": "r10-tri-rock-isle"
+  },
+  "S-11": {
+    "id": "liarsbackbone",
+    "name": "Liar's Backbone (S-11)",
+    "region": "wilds",
+    "kind": "small",
+    "slug": "s11-liars-backbone"
+  },
+  "Q-11": {
+    "id": "shiver",
+    "name": "Shiver Retreat (Q-11)",
+    "region": "wilds",
+    "kind": "small",
+    "slug": "q11-shiver-retreat"
+  },
+  "I-4": {
+    "id": "picaroon",
+    "name": "Picaroon Palms (I-4)",
+    "region": "shore",
+    "kind": "small",
+    "slug": "i4-picaroon-palms"
   }
 }

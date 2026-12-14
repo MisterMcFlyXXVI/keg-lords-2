@@ -1,0 +1,123 @@
+{
+  "v": 1,
+  "slug": "o9-isle-of-last-words",
+  "grid": "O-9",
+  "name": "ISLE OF LAST WORDS (O-9)",
+  "saveId": "lastwords",
+  "art": "ground.png",
+  "w": 2496,
+  "h": 1664,
+  "water": "#0d3b3a",
+  "sea": [
+    "#082a2c",
+    "#0d3b3a",
+    "#124b46",
+    "#176058"
+  ],
+  "spawn": {
+    "x": 1248,
+    "y": 832
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "ISLE OF LAST WORDS MOORING",
+      "sub": "WILDS LANDFALL",
+      "x": 1116,
+      "y": 1588,
+      "action": "talk",
+      "blurb": "ISLE OF LAST WORDS: a painted landing on the shore. The crew can take a line here.",
+      "lines": [
+        "THE LANDING HOLDS.",
+        "THE ISLE IS YOURS TO READ."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "ISLE OF LAST WORDS BURIED CACHE",
+      "sub": "DIG SPOT",
+      "x": 1390,
+      "y": 638,
+      "action": "dig",
+      "reward": 80,
+      "blurb": "ISLE OF LAST WORDS: dead leaves over a shallow cut in the sand.",
+      "lines": [
+        "THE GROUND IS SOFT UNDER THE DEADWOOD.",
+        "SOMETHING METAL TURNS UNDER THE SHOVEL."
+      ]
+    },
+    {
+      "id": "riddle",
+      "icon": "key",
+      "name": "ISLE OF LAST WORDS RIDDLE STONE",
+      "sub": "OLD MARKER",
+      "x": 2177,
+      "y": 610,
+      "action": "lock",
+      "reward": 70,
+      "blurb": "ISLE OF LAST WORDS: a storm-eaten marker with three deep notches.",
+      "lines": [
+        "THREE NOTCHES. THREE PACES.",
+        "THE WILDS DO NOT FORGET A BARGAIN."
+      ]
+    },
+    {
+      "id": "captain",
+      "icon": "skull",
+      "name": "ISLE OF LAST WORDS SKELETON CAPTAI",
+      "sub": "NIGHT WATCH",
+      "x": 1615,
+      "y": 527,
+      "action": "duel",
+      "reward": 90,
+      "blurb": "ISLE OF LAST WORDS: a bone captain keeps the high ground above the shore.",
+      "lines": [
+        "BONES RATTLE IN THE BRUSH.",
+        "THE CAPTAIN DOES NOT OFFER PARLEY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "rune",
+      "cue": "rune",
+      "name": "SALT-CUT RUNE OF ISLE OF LAST WORDS",
+      "x": 1172,
+      "y": 215,
+      "reward": 70,
+      "text": "A SALT-CUT RUNE FLICKERS ON THE HEADLAND OF ISLE OF LAST WORDS. THE WILDS MARK THE SAFE WATER IN COLD GREEN LIGHT."
+    },
+    {
+      "id": "crab",
+      "cue": "crab",
+      "name": "WRECKER CRAB OF ISLE OF LAST WORDS",
+      "x": 1390,
+      "y": 222,
+      "reward": 80,
+      "text": "A RED CRAB DRAGS A SCRAP OF WRECK CANVAS ACROSS ISLE OF LAST WORDS. IT GUARDS THE CLOTH LIKE TREASURE."
+    },
+    {
+      "id": "glint",
+      "cue": "glint",
+      "name": "MURKY GLINT OF ISLE OF LAST WORDS",
+      "x": 1068,
+      "y": 842,
+      "reward": 50,
+      "text": "A TARNISHED SILVER BUTTON GLINTS IN THE WRACK OF ISLE OF LAST WORDS. THE WILDS HAVE TAKEN THE SHINE, BUT NOT THE CREW MARK."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 1297,
+      "y": 638
+    },
+    {
+      "type": "lantern",
+      "x": 1116,
+      "y": 1588
+    }
+  ]
+}

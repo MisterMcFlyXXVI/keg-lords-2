@@ -1,0 +1,123 @@
+{
+  "v": 1,
+  "slug": "i4-picaroon-palms",
+  "grid": "I-4",
+  "name": "PICAROON PALMS (I-4)",
+  "saveId": "picaroon",
+  "art": "ground.png",
+  "w": 2496,
+  "h": 1664,
+  "water": "#0a2537",
+  "sea": [
+    "#071c2b",
+    "#0a2537",
+    "#0d2e43",
+    "#10374f"
+  ],
+  "spawn": {
+    "x": 1248,
+    "y": 832
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "PICAROON PALMS MOORING",
+      "sub": "SHORELINE LANDING",
+      "x": 953,
+      "y": 1563,
+      "action": "talk",
+      "blurb": "PICAROON PALMS: a painted landing on the shore. The crew can take a line here.",
+      "lines": [
+        "THE LANDING HOLDS.",
+        "THE ISLE IS YOURS TO READ."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "PICAROON PALMS BURIED CACHE",
+      "sub": "DIG SPOT",
+      "x": 1199,
+      "y": 842,
+      "action": "dig",
+      "reward": 80,
+      "blurb": "PICAROON PALMS: dead leaves over a shallow cut in the sand.",
+      "lines": [
+        "THE GROUND IS SOFT UNDER THE DEADWOOD.",
+        "SOMETHING METAL TURNS UNDER THE SHOVEL."
+      ]
+    },
+    {
+      "id": "riddle",
+      "icon": "key",
+      "name": "PICAROON PALMS RIDDLE STONE",
+      "sub": "OLD MARKER",
+      "x": 2337,
+      "y": 607,
+      "action": "lock",
+      "reward": 70,
+      "blurb": "PICAROON PALMS: a storm-eaten marker with three deep notches.",
+      "lines": [
+        "THREE NOTCHES. THREE PACES.",
+        "THE WILDS DO NOT FORGET A BARGAIN."
+      ]
+    },
+    {
+      "id": "captain",
+      "icon": "skull",
+      "name": "PICAROON PALMS SKELETON CAPTAIN",
+      "sub": "NIGHT WATCH",
+      "x": 991,
+      "y": 707,
+      "action": "duel",
+      "reward": 90,
+      "blurb": "PICAROON PALMS: a bone captain keeps the high ground above the shore.",
+      "lines": [
+        "BONES RATTLE IN THE BRUSH.",
+        "THE CAPTAIN DOES NOT OFFER PARLEY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "rune",
+      "cue": "rune",
+      "name": "SALT-CUT RUNE OF PICAROON PALMS",
+      "x": 1012,
+      "y": 211,
+      "reward": 70,
+      "text": "A SALT-CUT RUNE FLICKERS ON THE HEADLAND OF PICAROON PALMS. THE WILDS MARK THE SAFE WATER IN COLD GREEN LIGHT."
+    },
+    {
+      "id": "crab",
+      "cue": "crab",
+      "name": "WRECKER CRAB OF PICAROON PALMS",
+      "x": 1276,
+      "y": 333,
+      "reward": 80,
+      "text": "A RED CRAB DRAGS A SCRAP OF WRECK CANVAS ACROSS PICAROON PALMS. IT GUARDS THE CLOTH LIKE TREASURE."
+    },
+    {
+      "id": "glint",
+      "cue": "glint",
+      "name": "MURKY GLINT OF PICAROON PALMS",
+      "x": 1102,
+      "y": 1404,
+      "reward": 50,
+      "text": "A TARNISHED SILVER BUTTON GLINTS IN THE WRACK OF PICAROON PALMS. THE WILDS HAVE TAKEN THE SHINE, BUT NOT THE CREW MARK."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 839,
+      "y": 343
+    },
+    {
+      "type": "lantern",
+      "x": 953,
+      "y": 1563
+    }
+  ]
+}

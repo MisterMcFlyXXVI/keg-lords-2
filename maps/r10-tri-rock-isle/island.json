@@ -1,0 +1,123 @@
+{
+  "v": 1,
+  "slug": "r10-tri-rock-isle",
+  "grid": "R-10",
+  "name": "TRI-ROCK ISLE (R-10)",
+  "saveId": "trirock",
+  "art": "ground.png",
+  "w": 2304,
+  "h": 1728,
+  "water": "#0d3b3a",
+  "sea": [
+    "#082a2c",
+    "#0d3b3a",
+    "#124b46",
+    "#176058"
+  ],
+  "spawn": {
+    "x": 1152,
+    "y": 864
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "TRI-ROCK ISLE MOORING",
+      "sub": "WILDS LANDFALL",
+      "x": 560,
+      "y": 1507,
+      "action": "talk",
+      "blurb": "TRI-ROCK ISLE: a painted landing on the shore. The crew can take a line here.",
+      "lines": [
+        "THE LANDING HOLDS.",
+        "THE ISLE IS YOURS TO READ."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "TRI-ROCK ISLE BURIED CACHE",
+      "sub": "DIG SPOT",
+      "x": 1101,
+      "y": 768,
+      "action": "dig",
+      "reward": 80,
+      "blurb": "TRI-ROCK ISLE: dead leaves over a shallow cut in the sand.",
+      "lines": [
+        "THE GROUND IS SOFT UNDER THE DEADWOOD.",
+        "SOMETHING METAL TURNS UNDER THE SHOVEL."
+      ]
+    },
+    {
+      "id": "riddle",
+      "icon": "key",
+      "name": "TRI-ROCK ISLE RIDDLE STONE",
+      "sub": "OLD MARKER",
+      "x": 2138,
+      "y": 864,
+      "action": "lock",
+      "reward": 70,
+      "blurb": "TRI-ROCK ISLE: a storm-eaten marker with three deep notches.",
+      "lines": [
+        "THREE NOTCHES. THREE PACES.",
+        "THE WILDS DO NOT FORGET A BARGAIN."
+      ]
+    },
+    {
+      "id": "captain",
+      "icon": "skull",
+      "name": "TRI-ROCK ISLE SKELETON CAPTAIN",
+      "sub": "NIGHT WATCH",
+      "x": 928,
+      "y": 947,
+      "action": "duel",
+      "reward": 90,
+      "blurb": "TRI-ROCK ISLE: a bone captain keeps the high ground above the shore.",
+      "lines": [
+        "BONES RATTLE IN THE BRUSH.",
+        "THE CAPTAIN DOES NOT OFFER PARLEY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "rune",
+      "cue": "rune",
+      "name": "SALT-CUT RUNE OF TRI-ROCK ISLE",
+      "x": 835,
+      "y": 365,
+      "reward": 70,
+      "text": "A SALT-CUT RUNE FLICKERS ON THE HEADLAND OF TRI-ROCK ISLE. THE WILDS MARK THE SAFE WATER IN COLD GREEN LIGHT."
+    },
+    {
+      "id": "crab",
+      "cue": "crab",
+      "name": "WRECKER CRAB OF TRI-ROCK ISLE",
+      "x": 1190,
+      "y": 512,
+      "reward": 80,
+      "text": "A RED CRAB DRAGS A SCRAP OF WRECK CANVAS ACROSS TRI-ROCK ISLE. IT GUARDS THE CLOTH LIKE TREASURE."
+    },
+    {
+      "id": "glint",
+      "cue": "glint",
+      "name": "MURKY GLINT OF TRI-ROCK ISLE",
+      "x": 835,
+      "y": 1328,
+      "reward": 50,
+      "text": "A TARNISHED SILVER BUTTON GLINTS IN THE WRACK OF TRI-ROCK ISLE. THE WILDS HAVE TAKEN THE SHINE, BUT NOT THE CREW MARK."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 1107,
+      "y": 717
+    },
+    {
+      "type": "lantern",
+      "x": 560,
+      "y": 1507
+    }
+  ]
+}

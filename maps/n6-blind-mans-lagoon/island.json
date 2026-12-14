@@ -1,0 +1,123 @@
+{
+  "v": 1,
+  "slug": "n6-blind-mans-lagoon",
+  "grid": "N-6",
+  "name": "BLIND MAN'S LAGOON (N-6)",
+  "saveId": "blindmans",
+  "art": "ground.png",
+  "w": 2496,
+  "h": 1664,
+  "water": "#0d3b3a",
+  "sea": [
+    "#082a2c",
+    "#0d3b3a",
+    "#124b46",
+    "#176058"
+  ],
+  "spawn": {
+    "x": 1248,
+    "y": 832
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "BLIND MAN'S LAGOON MOORING",
+      "sub": "WILDS LANDFALL",
+      "x": 1557,
+      "y": 1491,
+      "action": "talk",
+      "blurb": "BLIND MAN'S LAGOON: a painted landing on the shore. The crew can take a line here.",
+      "lines": [
+        "THE LANDING HOLDS.",
+        "THE ISLE IS YOURS TO READ."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "BLIND MAN'S LAGOON BURIED CACHE",
+      "sub": "DIG SPOT",
+      "x": 1106,
+      "y": 777,
+      "action": "dig",
+      "reward": 80,
+      "blurb": "BLIND MAN'S LAGOON: dead leaves over a shallow cut in the sand.",
+      "lines": [
+        "THE GROUND IS SOFT UNDER THE DEADWOOD.",
+        "SOMETHING METAL TURNS UNDER THE SHOVEL."
+      ]
+    },
+    {
+      "id": "riddle",
+      "icon": "key",
+      "name": "BLIND MAN'S LAGOON RIDDLE STONE",
+      "sub": "OLD MARKER",
+      "x": 513,
+      "y": 728,
+      "action": "lock",
+      "reward": 70,
+      "blurb": "BLIND MAN'S LAGOON: a storm-eaten marker with three deep notches.",
+      "lines": [
+        "THREE NOTCHES. THREE PACES.",
+        "THE WILDS DO NOT FORGET A BARGAIN."
+      ]
+    },
+    {
+      "id": "captain",
+      "icon": "skull",
+      "name": "BLIND MAN'S LAGOON SKELETON CAPTAI",
+      "sub": "NIGHT WATCH",
+      "x": 1238,
+      "y": 939,
+      "action": "duel",
+      "reward": 90,
+      "blurb": "BLIND MAN'S LAGOON: a bone captain keeps the high ground above the shore.",
+      "lines": [
+        "BONES RATTLE IN THE BRUSH.",
+        "THE CAPTAIN DOES NOT OFFER PARLEY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "rune",
+      "cue": "rune",
+      "name": "SALT-CUT RUNE OF BLIND MAN'S LAGOON",
+      "x": 839,
+      "y": 523,
+      "reward": 70,
+      "text": "A SALT-CUT RUNE FLICKERS ON THE HEADLAND OF BLIND MAN'S LAGOON. THE WILDS MARK THE SAFE WATER IN COLD GREEN LIGHT."
+    },
+    {
+      "id": "crab",
+      "cue": "crab",
+      "name": "WRECKER CRAB OF BLIND MAN'S LAGOON",
+      "x": 1258,
+      "y": 485,
+      "reward": 80,
+      "text": "A RED CRAB DRAGS A SCRAP OF WRECK CANVAS ACROSS BLIND MAN'S LAGOON. IT GUARDS THE CLOTH LIKE TREASURE."
+    },
+    {
+      "id": "glint",
+      "cue": "glint",
+      "name": "MURKY GLINT OF BLIND MAN'S LAGOON",
+      "x": 839,
+      "y": 988,
+      "reward": 50,
+      "text": "A TARNISHED SILVER BUTTON GLINTS IN THE WRACK OF BLIND MAN'S LAGOON. THE WILDS HAVE TAKEN THE SHINE, BUT NOT THE CREW MARK."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 1324,
+      "y": 1019
+    },
+    {
+      "type": "lantern",
+      "x": 1557,
+      "y": 1491
+    }
+  ]
+}
