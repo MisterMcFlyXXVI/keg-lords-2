@@ -12,9 +12,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import { keyOuterOcean, keySilhouetteOcean } from './lib/ocean-key.mjs';
-import { SCENIC, ANCIENT_ISLES, WILDS_ISLES, ROAR_ISLES } from './lib/scenic-catalog.mjs';
+import { SCENIC, ANCIENT_ISLES, WILDS_ISLES, ROAR_ISLES, FROST_ISLES } from './lib/scenic-catalog.mjs';
 
-const ROWS = SCENIC.concat(ANCIENT_ISLES, WILDS_ISLES, ROAR_ISLES);
+const ROWS = SCENIC.concat(ANCIENT_ISLES, WILDS_ISLES, ROAR_ISLES, FROST_ISLES);
 
 const ROOT = process.cwd();
 const MAPS = path.join(ROOT, 'maps');
@@ -98,7 +98,7 @@ async function main() {
     try {
       const outDir = path.join(MAPS, isl.slug);
       const keyOpts = isl.keyBg ? { bg: isl.keyBg, bgTol: isl.keyTol || 55 }
-        : isl.keyMode === 'silhouette' ? { silhouette: true, minLand: isl.minLand || 300, silClose: isl.silClose || 4 } : undefined;
+        : isl.keyMode === 'silhouette' ? { silhouette: true, minLand: isl.minLand || 300, silClose: isl.silClose || 4, topClean: isl.keyTopClean || 0 } : undefined;
       const r = await writeArt(path.join(INBOX, file), outDir, keyOpts);
       const scaffold = writeIslandScaffold(outDir, isl, r.w, r.h);
       fs.unlinkSync(path.join(INBOX, file));
@@ -111,6 +111,26 @@ async function main() {
       bad++; process.exitCode = 1;
       console.error('[FAIL] ' + file + ': ' + (e && e.message ? e.message : e));
     }
+  }
+
+  /* the Devil's Roar seaposts share one volcanic painting */
+  const roarFile = byBase['roar-seapost-template'] || byBase['roar-seapost-source'];
+  if (roarFile) {
+    try {
+      const r = await writeArt(path.join(INBOX, roarFile), SHARED, { edgeFade: 0.10 });
+      fs.renameSync(path.join(SHARED, 'source.jpeg'), path.join(SHARED, 'roar-seapost-source.jpeg'));
+      fs.renameSync(path.join(SHARED, 'ground.png'), path.join(SHARED, 'roar-seapost-ground.png'));
+      fs.unlinkSync(path.join(INBOX, roarFile));
+      ok++;
+      console.log('[OK] ' + roarFile + ' -> maps/_shared/roar-seapost-ground.png ' + r.w + 'x' + r.h +
+        '  keyed ' + (r.key.keyed / r.key.total * 100).toFixed(1) + '%' +
+        '  reef kept ' + r.key.keptReef + '  ' + (r.bytes / 1048576).toFixed(1) + ' MB');
+    } catch (e) {
+      bad++; process.exitCode = 1;
+      console.error('[FAIL] ' + roarFile + ': ' + (e && e.message ? e.message : e));
+    }
+  } else {
+    console.log('[SKIP] roar seapost painting (not in inbox)');
   }
 
   const seaFile = byBase['seapost-source'] || byBase['seapost-template'];

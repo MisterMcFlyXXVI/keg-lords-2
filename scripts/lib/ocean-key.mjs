@@ -355,6 +355,9 @@ export function keySilhouetteOcean(rgba, w, h, opts) {
    * as a transparent hole in the middle of the island */
   const holes = fillInteriorHoles(rgba, w, h, 250);
   dropBorderFrame(rgba, w, h);
+  /* a hazy horizon leaves pale distant bergs adrift in the keyed sea: drop the
+     small, pale components that sit entirely in the top band */
+  if (opts.topClean) dropTopIce(rgba, w, h, opts.topClean);
   for (let i = 0; i < n; i++) {
     if (rgba[i * 4 + 3] >= 8) continue;
     rgba[i * 4] = 0; rgba[i * 4 + 1] = 0; rgba[i * 4 + 2] = 0;
@@ -505,6 +508,41 @@ function boxBlur(src, w, h, r) {
     }
   }
   return out;
+}
+
+/* Small pale islands of paint that sit wholly inside the top strip are distant
+ * bergs on a hazy horizon, not chart art. The torch flame stays: it is warm and
+ * saturated, and the brazier and pole run below the strip. */
+function dropTopIce(rgba, w, h, bandFrac) {
+  const n = w * h, seen = new Uint8Array(n), stack = new Int32Array(n);
+  const band = Math.max(8, Math.round(h * bandFrac));
+  const limit = Math.max(200, Math.round(n * 0.003));
+  for (let start = 0; start < n; start++) {
+    if (seen[start] || rgba[start * 4 + 3] < 40) continue;
+    let sp = 0, size = 0, bot = -1, sum = 0, sat = 0;
+    const pix = [];
+    seen[start] = 1; stack[sp++] = start;
+    while (sp) {
+      const i = stack[--sp], x = i % w, y = (i / w) | 0;
+      const p = i * 4, r = rgba[p], g = rgba[p + 1], b = rgba[p + 2];
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      size++; pix.push(i);
+      if (y > bot) bot = y;
+      sum += (r + g + b) / 3;
+      sat += mx ? (mx - mn) / mx : 0;
+      const add = function (j) {
+        if (j < 0 || j >= n || seen[j] || rgba[j * 4 + 3] < 40) return;
+        seen[j] = 1; stack[sp++] = j;
+      };
+      if (x > 0) add(i - 1);
+      if (x < w - 1) add(i + 1);
+      if (y > 0) add(i - w);
+      if (y < h - 1) add(i + w);
+    }
+    if (bot >= band || size > limit) continue;
+    if (sum / size < 170 || sat / size > 0.24) continue;
+    for (const i of pix) { rgba[i * 4] = 0; rgba[i * 4 + 1] = 0; rgba[i * 4 + 2] = 0; rgba[i * 4 + 3] = 0; }
+  }
 }
 
 function dropFloatingFoam(rgba, w, h) {

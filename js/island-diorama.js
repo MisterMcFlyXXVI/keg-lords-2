@@ -64,6 +64,16 @@
     magmatide: 'y20-magmas-tide',
     scorched: 'x19-scorched-pass',
 
+    rimehold: 'c21-rimehold-outpost',
+    frostbound: 'e20-frostbound-seapost',
+    glaciersmaw: 'c18-glaciers-maw-fort',
+    shatterglass: 'e23-shatterglass-reach',
+    wraithwind: 'a22-wraithwind-spire',
+    frostfang: 'b24-frostfang-caldera',
+    driftice: 'b19-driftice-islet',
+    shivering: 'd25-shivering-shoals',
+    rimecay: 'a16-rime-cay',
+
     thieves: 'l20-thieves-haven',
     plundervalley: 'g16-plunder-valley',
     devil: 'p19-devils-ridge',

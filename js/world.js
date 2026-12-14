@@ -869,12 +869,17 @@
 
     /* THE FROZEN FRONTIER: the south-west quadrant */
     ['rimehold', 'RIMEHOLD GLACIAL OUTPOST', 'outpost', 'C', 21, 'frost'],
-    ['frostbite', 'FROSTBITE SEAPOST', 'seaport', 'E', 23, 'frost'],
+    ['frostbound', 'FROSTBOUND SEAPOST', 'seaport', 'E', 20, 'frost'],
+    ['glaciersmaw', "GLACIER'S MAW FORT", 'fort', 'C', 18, 'frost'],
+    ['shatterglass', 'SHATTERGLASS REACH', 'large', 'E', 23, 'frost'],
+    ['wraithwind', 'WRAITHWIND SPIRE', 'large', 'A', 22, 'frost'],
+    ['frostfang', 'FROSTFANG CALDERA', 'large', 'B', 24, 'frost'],
+    ['driftice', 'DRIFTICE ISLET', 'small', 'B', 19, 'frost'],
+    ['shivering', 'SHIVERING SHOALS', 'small', 'D', 25, 'frost'],
     ['icebreaker', 'ICEBREAKER SEA FORT', 'fort', 'B', 18, 'frost'],
     ['glaciarch', 'THE GLACIER ARCH', 'large', 'H', 22, 'frost'],
     ['icebound', 'THE ICEBOUND GALLEON', 'large', 'A', 24, 'frost'],
     ['narwhal', 'NARWHAL REACH', 'large', 'G', 25, 'frost'],
-    ['whitecap', 'WHITECAP CRAG', 'large', 'E', 20, 'frost'],
     ['rimecay', 'RIME CAY', 'small', 'A', 16, 'frost'],
     ['floeshelf', 'FLOE SHELF', 'small', 'C', 16, 'frost'],
     ['hoarfrost', 'HOARFROST ATOLL', 'small', 'D', 18, 'frost'],
@@ -967,7 +972,7 @@
       is.parts.push(S(cx + hux * RX * 0.86, cy + huy * RY * 0.86, RX * 0.30, RY * 0.30, ha, 0.08, seed + 9));
     } else {
       var style = (kind === 'outpost' || kind === 'seaport' || kind === 'hideout') ? 0 : (nameSeed(id) >>> 4) % 6;
-      if (id === 'glaciarch') style = 6; else if (id === 'icebound') style = 3; else if (id === 'whitecap') style = 5;
+      if (id === 'glaciarch') style = 6; else if (id === 'icebound') style = 3; else if (id === 'frostfang') style = 5;
       var wob0 = 0.09 + rnd() * 0.04, ba = a0 + Math.PI;
       if (style === 1) {                                   /* crescent: a bite out of one flank */
         is.parts.push(E(cx, cy, RX * 1.05, RY * 0.9, rot, wob0, seed));

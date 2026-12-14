@@ -4,9 +4,9 @@
   "grid": "Y-12",
   "name": "BRIAN'S BAZAAR (Y-12)",
   "saveId": "brians",
-  "art": "../_shared/seapost-ground.png",
-  "w": 2496,
-  "h": 1664,
+  "art": "../_shared/roar-seapost-ground.png",
+  "w": 2304,
+  "h": 1728,
   "water": "#3d130d",
   "sea": [
     "#2a0d0a",
@@ -15,79 +15,70 @@
     "#6b2412"
   ],
   "spawn": {
-    "x": 1248,
-    "y": 832
+    "x": 1152,
+    "y": 864
   },
   "hotspots": [
     {
       "id": "trader",
       "icon": "crate",
       "name": "BRIAN'S BAZAAR TRADER",
-      "sub": "BRIAN'S BAZAAR",
-      "x": 1460,
-      "y": 707,
+      "sub": "ASHEN STALL",
+      "x": 1040,
+      "y": 835,
       "action": "shop",
       "cat": 2,
-      "blurb": "BRIAN'S BAZAAR: A floating trading post with a lantern, a ledger and a long memory.",
+      "blurb": "BRIAN'S BAZAAR: a charred trading stall on a basalt rock, lit by one brazier.",
       "lines": [
         "GOODS IN, COIN OUT.",
-        "THE TIDE BRINGS EVERYTHING. EVENTUALLY."
+        "THE ROAR BURNS EVERYTHING BUT THE LEDGER."
       ]
     },
     {
       "id": "dock",
       "icon": "anchor",
-      "name": "BRIAN'S BAZAAR DOCK",
-      "sub": "LONG PIER",
-      "x": 886,
-      "y": 1040,
+      "name": "BRIAN'S BAZAAR MOORING",
+      "sub": "BLACK PIER",
+      "x": 1434,
+      "y": 1578,
       "action": "talk",
-      "blurb": "BRIAN'S BAZAAR: A long timber pier with a rowboat tied off.",
+      "blurb": "BRIAN'S BAZAAR: a long pier over hot shallows, with a rowboat tied off.",
       "lines": [
         "THE PIER TAKES A LINE.",
-        "MIND THE ROWBOAT. IT HAS OPINIONS."
+        "THE WATER BELOW IS WARM. THAT IS NOT GOOD."
       ]
     }
   ],
   "secrets": [
     {
-      "id": "bottle",
-      "cue": "bottle",
-      "name": "MESSAGE FROM THE DEEP OF BRIAN'S BAZAAR",
-      "x": 786,
-      "y": 1389,
-      "reward": 40,
-      "text": "A BOTTLE TUMBLES ASHORE ON BRIAN'S BAZAAR. THE HANDWRITING IS SHAKY: \"DO NOT TRUST THE CALM WATER\"."
-    },
-    {
-      "id": "glint",
+      "id": "glint-1",
       "cue": "glint",
-      "name": "SILVER IN THE ROCKS OF BRIAN'S BAZAAR",
-      "x": 1909,
-      "y": 1040,
-      "reward": 50,
-      "text": "A SAILOR'S SILVER BUTTON IS WEDGED IN THE ROCK ON BRIAN'S BAZAAR. THE ENGRAVING READS \"HOLD FAST\"."
+      "name": "OBSIDIAN GLINT OF BRIAN'S BAZAAR",
+      "x": 995,
+      "y": 531,
+      "reward": 60,
+      "text": "A SHARD OF COOLING OBSIDIAN GLINTS IN THE ASH OF BRIAN'S BAZAAR. THE GLASS IS BLACK, AND WARM UNDER THE THUMB."
     },
     {
-      "id": "crab-3",
-      "cue": "crab",
-      "name": "THE WRECKER CRAB OF BRIAN'S BAZAAR",
-      "x": 1413,
-      "y": 645,
-      "reward": 60,
-      "text": "A RED CRAB GUARDS A PILE OF SEA GLASS ON BRIAN'S BAZAAR. IT ACCEPTS A BOW, AND NOTHING ELSE, AS TRIBUTE."
+      "id": "bottle-2",
+      "cue": "bottle",
+      "name": "SCORCHED BOTTLE OF BRIAN'S BAZAAR",
+      "x": 1219,
+      "y": 448,
+      "reward": 70,
+      "text": "A SCORCHED BOTTLE LIES IN THE WRACK OF BRIAN'S BAZAAR. THE PAGE INSIDE READS: \"THE MOUNTAIN BREATHES. DO NOT WAKE IT.\""
     }
   ],
   "ambience": [
     {
       "type": "lantern",
-      "x": 1460,
-      "y": 607
+      "x": 1040,
+      "y": 766
     },
     {
       "type": "smoke",
-      "x": 1460,
-      "y": 541
+      "x": 1040,
+      "y": 697
     }
   ]
 }

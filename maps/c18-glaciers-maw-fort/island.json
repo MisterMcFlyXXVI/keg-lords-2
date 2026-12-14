@@ -1,0 +1,132 @@
+{
+  "v": 1,
+  "slug": "c18-glaciers-maw-fort",
+  "grid": "C-18",
+  "name": "GLACIER'S MAW FORT (C-18)",
+  "saveId": "glaciersmaw",
+  "art": "ground.png",
+  "w": 2688,
+  "h": 1512,
+  "water": "#0c2c40",
+  "sea": [
+    "#071d2a",
+    "#0c2c40",
+    "#123c53",
+    "#1e5b73"
+  ],
+  "spawn": {
+    "x": 1344,
+    "y": 756
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "GLACIER'S MAW MOORING",
+      "sub": "FORT DOCK",
+      "x": 1064,
+      "y": 1478,
+      "action": "talk",
+      "blurb": "GLACIER'S MAW: the fort dock under the ice cliff. The water below is deep and quiet.",
+      "lines": [
+        "THE FORT DOCK IS EMPTY.",
+        "THAT WILL NOT LAST."
+      ]
+    },
+    {
+      "id": "raid",
+      "icon": "skull",
+      "name": "GLACIER'S MAW CAPTAIN RAID",
+      "sub": "FROZEN GARRISON",
+      "x": 526,
+      "y": 825,
+      "action": "duel",
+      "reward": 140,
+      "blurb": "GLACIER'S MAW: the frozen garrison holds the keep. Break the captain and the gate opens.",
+      "lines": [
+        "THE GARRISON HAS SEEN YOU.",
+        "BREAK THE CAPTAIN AND THE FORT IS YOURS."
+      ]
+    },
+    {
+      "id": "vault",
+      "icon": "key",
+      "name": "GLACIER'S MAW STRONGROOM",
+      "sub": "STRONGROOM",
+      "x": 638,
+      "y": 877,
+      "action": "lock",
+      "reward": 110,
+      "blurb": "GLACIER'S MAW: a banded strongroom door set in the glacier wall.",
+      "lines": [
+        "THE LOCK IS OLD. THE GOLD IS OLDER.",
+        "A STEADY HAND OPENS BOTH."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "GLACIER'S MAW GARRISON CACHE",
+      "sub": "DIG SPOT",
+      "x": 392,
+      "y": 933,
+      "action": "dig",
+      "reward": 90,
+      "blurb": "GLACIER'S MAW: a supply cache buried in the snow inside the fort wall.",
+      "lines": [
+        "THE GARRISON BURIED ITS SPARE POWDER HERE.",
+        "DIG CAREFULLY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "rune-1",
+      "cue": "rune",
+      "name": "RIME-CUT RUNE OF GLACIER'S MAW",
+      "x": 1329,
+      "y": 265,
+      "reward": 80,
+      "text": "A RUNE IS CUT INTO THE GLACIER OF GLACIER'S MAW FORT AND FILLED WITH RIME. THE OLD KEEPERS MARKED THE SAFE LANE."
+    },
+    {
+      "id": "crab-2",
+      "cue": "crab",
+      "name": "SNOW CRAB OF GLACIER'S MAW",
+      "x": 1531,
+      "y": 287,
+      "reward": 90,
+      "text": "A WHITE CRAB SITS UNDER THE LEE OF GLACIER'S MAW FORT. ITS SHELL IS BARNACLED WITH A TINY BRASS BELL."
+    },
+    {
+      "id": "glint-3",
+      "cue": "glint",
+      "name": "ICE-GLINT IN THE DRIFT OF GLACIER'S MAW",
+      "x": 1329,
+      "y": 1307,
+      "reward": 60,
+      "text": "A SPLINTER OF BLUE ICE GLINTS IN THE DRIFT ON GLACIER'S MAW FORT. IT IS COLD THROUGH A GLOVE, AND IT DOES NOT MELT."
+    },
+    {
+      "id": "bottle-4",
+      "cue": "bottle",
+      "name": "FROZEN MESSAGE BOTTLE OF GLACIER'S MAW",
+      "x": 1538,
+      "y": 1322,
+      "reward": 70,
+      "text": "A BOTTLE IS SET IN THE ICE OF GLACIER'S MAW FORT, CORKED WITH WAX. THE NOTE INSIDE READS: \"THE CROSSING TAKES ONE HOUR. TAKE TWO.\""
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 526,
+      "y": 825
+    },
+    {
+      "type": "lantern",
+      "x": 1064,
+      "y": 1478
+    }
+  ]
+}

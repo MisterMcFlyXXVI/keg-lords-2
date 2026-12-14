@@ -4661,5 +4661,68 @@
     "region": "roar",
     "kind": "small",
     "slug": "x19-scorched-pass"
+  },
+  "C-21": {
+    "id": "rimehold",
+    "name": "Rimehold Glacial Outpost (C-21)",
+    "region": "frost",
+    "kind": "outpost",
+    "slug": "c21-rimehold-outpost"
+  },
+  "C-18": {
+    "id": "glaciersmaw",
+    "name": "Glacier's Maw Fort (C-18)",
+    "region": "frost",
+    "kind": "fort",
+    "slug": "c18-glaciers-maw-fort"
+  },
+  "E-23": {
+    "id": "shatterglass",
+    "name": "Shatterglass Reach (E-23)",
+    "region": "frost",
+    "kind": "large",
+    "slug": "e23-shatterglass-reach"
+  },
+  "A-22": {
+    "id": "wraithwind",
+    "name": "Wraithwind Spire (A-22)",
+    "region": "frost",
+    "kind": "large",
+    "slug": "a22-wraithwind-spire"
+  },
+  "B-24": {
+    "id": "frostfang",
+    "name": "Frostfang Caldera (B-24)",
+    "region": "frost",
+    "kind": "large",
+    "slug": "b24-frostfang-caldera"
+  },
+  "B-19": {
+    "id": "driftice",
+    "name": "Driftice Islet (B-19)",
+    "region": "frost",
+    "kind": "small",
+    "slug": "b19-driftice-islet"
+  },
+  "D-25": {
+    "id": "shivering",
+    "name": "Shivering Shoals (D-25)",
+    "region": "frost",
+    "kind": "small",
+    "slug": "d25-shivering-shoals"
+  },
+  "A-16": {
+    "id": "rimecay",
+    "name": "Rime Cay (A-16)",
+    "region": "frost",
+    "kind": "small",
+    "slug": "a16-rime-cay"
+  },
+  "E-20": {
+    "id": "frostbound",
+    "name": "Frostbound Seapost (E-20)",
+    "region": "frost",
+    "kind": "seaport",
+    "slug": "e20-frostbound-seapost"
   }
 }

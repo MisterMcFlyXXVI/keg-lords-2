@@ -1,0 +1,142 @@
+{
+  "v": 1,
+  "slug": "c21-rimehold-outpost",
+  "grid": "C-21",
+  "name": "RIMEHOLD GLACIAL OUTPOST (C-21)",
+  "saveId": "rimehold",
+  "art": "ground.png",
+  "w": 2688,
+  "h": 1512,
+  "water": "#0c2c40",
+  "sea": [
+    "#071d2a",
+    "#0c2c40",
+    "#123c53",
+    "#1e5b73"
+  ],
+  "spawn": {
+    "x": 1344,
+    "y": 756
+  },
+  "hotspots": [
+    {
+      "id": "shipwright",
+      "icon": "anchor",
+      "name": "RIMEHOLD MOORING & YARD",
+      "sub": "FROZEN HARBOR PIER",
+      "x": 810,
+      "y": 1407,
+      "action": "shop",
+      "cat": 0,
+      "blurb": "RIMEHOLD: the harbor yard on the ice. Hulls, sails and a dry berth.",
+      "lines": [
+        "THE YARD IS OPEN.",
+        "A STRONGER HULL BEFORE THE NEXT BLIZZARD."
+      ]
+    },
+    {
+      "id": "tavern",
+      "icon": "tankards",
+      "name": "RIMEHOLD HEARTH TAVERN",
+      "sub": "OUTPOST HEARTH",
+      "x": 1027,
+      "y": 601,
+      "action": "tavern",
+      "blurb": "RIMEHOLD: a warm hearth and a full tankard above the frozen harbor.",
+      "lines": [
+        "SIT. THE GROG IS WARM.",
+        "THE CREW WILL FIND YOU HERE."
+      ]
+    },
+    {
+      "id": "guild",
+      "icon": "chest",
+      "name": "RIMEHOLD HOARDER TENT",
+      "sub": "MARKET TERRACE",
+      "x": 959,
+      "y": 1083,
+      "action": "guild",
+      "blurb": "RIMEHOLD: the Gold Hoarders count chests in the lee of the ice wall.",
+      "lines": [
+        "BRING A CHEST AND WE WILL TALK."
+      ]
+    },
+    {
+      "id": "outfitter",
+      "icon": "crate",
+      "name": "RIMEHOLD OUTFITTER",
+      "sub": "MARKET TERRACE",
+      "x": 1400,
+      "y": 803,
+      "action": "shop",
+      "cat": 2,
+      "blurb": "RIMEHOLD: rope, lamp oil and every small thing a cold voyage eats.",
+      "lines": [
+        "EVERYTHING A COLD VOYAGE EATS, I SELL."
+      ]
+    },
+    {
+      "id": "emissary",
+      "icon": "banner",
+      "name": "RIMEHOLD EMISSARY TABLE",
+      "sub": "OUTPOST TERRACE",
+      "x": 1154,
+      "y": 668,
+      "action": "emissary",
+      "blurb": "RIMEHOLD: a banner table for the guilds of the frozen sea.",
+      "lines": [
+        "RAISE A FLAG AND THE ICE WILL ANSWER."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "crab-1",
+      "cue": "crab",
+      "name": "SNOW CRAB OF RIMEHOLD",
+      "x": 1038,
+      "y": 261,
+      "reward": 90,
+      "text": "A WHITE CRAB SITS UNDER THE LEE OF RIMEHOLD GLACIAL OUTPOST. ITS SHELL IS BARNACLED WITH A TINY BRASS BELL."
+    },
+    {
+      "id": "glint-2",
+      "cue": "glint",
+      "name": "ICE-GLINT IN THE DRIFT OF RIMEHOLD",
+      "x": 1340,
+      "y": 336,
+      "reward": 60,
+      "text": "A SPLINTER OF BLUE ICE GLINTS IN THE DRIFT ON RIMEHOLD GLACIAL OUTPOST. IT IS COLD THROUGH A GLOVE, AND IT DOES NOT MELT."
+    },
+    {
+      "id": "bottle-3",
+      "cue": "bottle",
+      "name": "FROZEN MESSAGE BOTTLE OF RIMEHOLD",
+      "x": 1038,
+      "y": 918,
+      "reward": 70,
+      "text": "A BOTTLE IS SET IN THE ICE OF RIMEHOLD GLACIAL OUTPOST, CORKED WITH WAX. THE NOTE INSIDE READS: \"THE CROSSING TAKES ONE HOUR. TAKE TWO.\""
+    },
+    {
+      "id": "rune-4",
+      "cue": "rune",
+      "name": "RIME-CUT RUNE OF RIMEHOLD",
+      "x": 1340,
+      "y": 814,
+      "reward": 80,
+      "text": "A RUNE IS CUT INTO THE GLACIER OF RIMEHOLD GLACIAL OUTPOST AND FILLED WITH RIME. THE OLD KEEPERS MARKED THE SAFE LANE."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 1027,
+      "y": 601
+    },
+    {
+      "type": "lantern",
+      "x": 810,
+      "y": 1407
+    }
+  ]
+}

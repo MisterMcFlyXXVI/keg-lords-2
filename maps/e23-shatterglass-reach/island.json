@@ -1,0 +1,132 @@
+{
+  "v": 1,
+  "slug": "e23-shatterglass-reach",
+  "grid": "E-23",
+  "name": "SHATTERGLASS REACH (E-23)",
+  "saveId": "shatterglass",
+  "art": "ground.png",
+  "w": 1344,
+  "h": 756,
+  "water": "#0c2c40",
+  "sea": [
+    "#071d2a",
+    "#0c2c40",
+    "#123c53",
+    "#1e5b73"
+  ],
+  "spawn": {
+    "x": 672,
+    "y": 378
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "SHATTERGLASS REACH MOORING",
+      "sub": "ICE LANDFALL",
+      "x": 586,
+      "y": 691,
+      "action": "talk",
+      "blurb": "SHATTERGLASS REACH: a painted landing on the snow shore. The crew can take a line here.",
+      "lines": [
+        "THE LANDING HOLDS.",
+        "THE FRONTIER KEEPS ITS OWN COUNSEL."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "SHATTERGLASS REACH BURIED CACHE",
+      "sub": "DIG SPOT",
+      "x": 717,
+      "y": 375,
+      "action": "dig",
+      "reward": 90,
+      "blurb": "SHATTERGLASS REACH: a soft patch of drift with an old cut in the snow.",
+      "lines": [
+        "THE DRIFT IS LOOSE HERE.",
+        "SOMETHING METAL TURNS UNDER THE SHOVEL."
+      ]
+    },
+    {
+      "id": "riddle",
+      "icon": "key",
+      "name": "SHATTERGLASS REACH RIDDLE STONE",
+      "sub": "OLD MARKER",
+      "x": 1120,
+      "y": 291,
+      "action": "lock",
+      "reward": 80,
+      "blurb": "SHATTERGLASS REACH: a rime-caked marker with three carved notches.",
+      "lines": [
+        "THREE NOTCHES. THREE PACES.",
+        "THE FRONTIER DOES NOT FORGET A BARGAIN."
+      ]
+    },
+    {
+      "id": "captain",
+      "icon": "skull",
+      "name": "SHATTERGLASS REACH FROST CAPTAIN",
+      "sub": "NIGHT WATCH",
+      "x": 461,
+      "y": 377,
+      "action": "duel",
+      "reward": 110,
+      "blurb": "SHATTERGLASS REACH: a bone captain keeps the high ground above the ice shelf.",
+      "lines": [
+        "BONES RATTLE IN THE COLD.",
+        "THE CAPTAIN DOES NOT OFFER PARLEY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "bottle-1",
+      "cue": "bottle",
+      "name": "FROZEN MESSAGE BOTTLE OF SHATTERGLASS REACH",
+      "x": 665,
+      "y": 175,
+      "reward": 70,
+      "text": "A BOTTLE IS SET IN THE ICE OF SHATTERGLASS REACH, CORKED WITH WAX. THE NOTE INSIDE READS: \"THE CROSSING TAKES ONE HOUR. TAKE TWO.\""
+    },
+    {
+      "id": "rune-2",
+      "cue": "rune",
+      "name": "RIME-CUT RUNE OF SHATTERGLASS REACH",
+      "x": 754,
+      "y": 153,
+      "reward": 80,
+      "text": "A RUNE IS CUT INTO THE GLACIER OF SHATTERGLASS REACH AND FILLED WITH RIME. THE OLD KEEPERS MARKED THE SAFE LANE."
+    },
+    {
+      "id": "crab-3",
+      "cue": "crab",
+      "name": "SNOW CRAB OF SHATTERGLASS REACH",
+      "x": 665,
+      "y": 588,
+      "reward": 90,
+      "text": "A WHITE CRAB SITS UNDER THE LEE OF SHATTERGLASS REACH. ITS SHELL IS BARNACLED WITH A TINY BRASS BELL."
+    },
+    {
+      "id": "glint-4",
+      "cue": "glint",
+      "name": "ICE-GLINT IN THE DRIFT OF SHATTERGLASS REACH",
+      "x": 750,
+      "y": 622,
+      "reward": 60,
+      "text": "A SPLINTER OF BLUE ICE GLINTS IN THE DRIFT ON SHATTERGLASS REACH. IT IS COLD THROUGH A GLOVE, AND IT DOES NOT MELT."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 691,
+      "y": 65
+    },
+    {
+      "type": "lantern",
+      "x": 586,
+      "y": 691
+    }
+  ]
+}

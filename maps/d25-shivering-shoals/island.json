@@ -1,0 +1,123 @@
+{
+  "v": 1,
+  "slug": "d25-shivering-shoals",
+  "grid": "D-25",
+  "name": "SHIVERING SHOALS (D-25)",
+  "saveId": "shivering",
+  "art": "ground.png",
+  "w": 1344,
+  "h": 756,
+  "water": "#0c2c40",
+  "sea": [
+    "#071d2a",
+    "#0c2c40",
+    "#123c53",
+    "#1e5b73"
+  ],
+  "spawn": {
+    "x": 672,
+    "y": 378
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "SHIVERING SHOALS MOORING",
+      "sub": "ICE LANDFALL",
+      "x": 775,
+      "y": 702,
+      "action": "talk",
+      "blurb": "SHIVERING SHOALS: a painted landing on the snow shore. The crew can take a line here.",
+      "lines": [
+        "THE LANDING HOLDS.",
+        "THE FRONTIER KEEPS ITS OWN COUNSEL."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "SHIVERING SHOALS BURIED CACHE",
+      "sub": "DIG SPOT",
+      "x": 851,
+      "y": 364,
+      "action": "dig",
+      "reward": 90,
+      "blurb": "SHIVERING SHOALS: a soft patch of drift with an old cut in the snow.",
+      "lines": [
+        "THE DRIFT IS LOOSE HERE.",
+        "SOMETHING METAL TURNS UNDER THE SHOVEL."
+      ]
+    },
+    {
+      "id": "riddle",
+      "icon": "key",
+      "name": "SHIVERING SHOALS RIDDLE STONE",
+      "sub": "OLD MARKER",
+      "x": 108,
+      "y": 373,
+      "action": "lock",
+      "reward": 80,
+      "blurb": "SHIVERING SHOALS: a rime-caked marker with three carved notches.",
+      "lines": [
+        "THREE NOTCHES. THREE PACES.",
+        "THE FRONTIER DOES NOT FORGET A BARGAIN."
+      ]
+    },
+    {
+      "id": "captain",
+      "icon": "skull",
+      "name": "SHIVERING SHOALS FROST CAPTAIN",
+      "sub": "NIGHT WATCH",
+      "x": 745,
+      "y": 381,
+      "action": "duel",
+      "reward": 110,
+      "blurb": "SHIVERING SHOALS: a bone captain keeps the high ground above the ice shelf.",
+      "lines": [
+        "BONES RATTLE IN THE COLD.",
+        "THE CAPTAIN DOES NOT OFFER PARLEY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "crab-1",
+      "cue": "crab",
+      "name": "SNOW CRAB OF SHIVERING SHOALS",
+      "x": 666,
+      "y": 144,
+      "reward": 90,
+      "text": "A WHITE CRAB SITS UNDER THE LEE OF SHIVERING SHOALS. ITS SHELL IS BARNACLED WITH A TINY BRASS BELL."
+    },
+    {
+      "id": "glint-2",
+      "cue": "glint",
+      "name": "ICE-GLINT IN THE DRIFT OF SHIVERING SHOALS",
+      "x": 758,
+      "y": 121,
+      "reward": 60,
+      "text": "A SPLINTER OF BLUE ICE GLINTS IN THE DRIFT ON SHIVERING SHOALS. IT IS COLD THROUGH A GLOVE, AND IT DOES NOT MELT."
+    },
+    {
+      "id": "bottle-3",
+      "cue": "bottle",
+      "name": "FROZEN MESSAGE BOTTLE OF SHIVERING SHOALS",
+      "x": 666,
+      "y": 601,
+      "reward": 70,
+      "text": "A BOTTLE IS SET IN THE ICE OF SHIVERING SHOALS, CORKED WITH WAX. THE NOTE INSIDE READS: \"THE CROSSING TAKES ONE HOUR. TAKE TWO.\""
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 868,
+      "y": 370
+    },
+    {
+      "type": "lantern",
+      "x": 775,
+      "y": 702
+    }
+  ]
+}

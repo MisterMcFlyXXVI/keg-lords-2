@@ -1,0 +1,84 @@
+{
+  "v": 1,
+  "slug": "e20-frostbound-seapost",
+  "grid": "E-20",
+  "name": "FROSTBOUND SEAPOST (E-20)",
+  "saveId": "frostbound",
+  "art": "ground.png",
+  "w": 2304,
+  "h": 1728,
+  "water": "#0c2c40",
+  "sea": [
+    "#071d2a",
+    "#0c2c40",
+    "#123c53",
+    "#1e5b73"
+  ],
+  "spawn": {
+    "x": 1152,
+    "y": 864
+  },
+  "hotspots": [
+    {
+      "id": "trader",
+      "icon": "crate",
+      "name": "FROSTBOUND TRADER",
+      "sub": "FLOATING TRADING POST",
+      "x": 864,
+      "y": 627,
+      "action": "shop",
+      "cat": 2,
+      "blurb": "FROSTBOUND: a trading stall on stilts above the ice water, with a warm lamp.",
+      "lines": [
+        "GOODS IN, COIN OUT.",
+        "THE TIDE BRINGS EVERYTHING. EVENTUALLY."
+      ]
+    },
+    {
+      "id": "dock",
+      "icon": "anchor",
+      "name": "FROSTBOUND MOORING",
+      "sub": "LONG ICE PIER",
+      "x": 1494,
+      "y": 1658,
+      "action": "talk",
+      "blurb": "FROSTBOUND: a long timber pier with a rowboat frozen to the fender.",
+      "lines": [
+        "THE PIER TAKES A LINE.",
+        "MIND THE ICE ON THE STEPS."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "crab-1",
+      "cue": "crab",
+      "name": "SNOW CRAB OF FROSTBOUND",
+      "x": 1030,
+      "y": 451,
+      "reward": 90,
+      "text": "A WHITE CRAB SITS UNDER THE LEE OF FROSTBOUND SEAPOST. ITS SHELL IS BARNACLED WITH A TINY BRASS BELL."
+    },
+    {
+      "id": "glint-2",
+      "cue": "glint",
+      "name": "ICE-GLINT IN THE DRIFT OF FROSTBOUND",
+      "x": 1213,
+      "y": 608,
+      "reward": 60,
+      "text": "A SPLINTER OF BLUE ICE GLINTS IN THE DRIFT ON FROSTBOUND SEAPOST. IT IS COLD THROUGH A GLOVE, AND IT DOES NOT MELT."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 864,
+      "y": 627
+    },
+    {
+      "type": "lantern",
+      "x": 1494,
+      "y": 1658
+    }
+  ]
+}

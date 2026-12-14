@@ -1,0 +1,123 @@
+{
+  "v": 1,
+  "slug": "b19-driftice-islet",
+  "grid": "B-19",
+  "name": "DRIFTICE ISLET (B-19)",
+  "saveId": "driftice",
+  "art": "ground.png",
+  "w": 1344,
+  "h": 756,
+  "water": "#0c2c40",
+  "sea": [
+    "#071d2a",
+    "#0c2c40",
+    "#123c53",
+    "#1e5b73"
+  ],
+  "spawn": {
+    "x": 672,
+    "y": 378
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "DRIFTICE ISLET MOORING",
+      "sub": "ICE LANDFALL",
+      "x": 849,
+      "y": 700,
+      "action": "talk",
+      "blurb": "DRIFTICE ISLET: a painted landing on the snow shore. The crew can take a line here.",
+      "lines": [
+        "THE LANDING HOLDS.",
+        "THE FRONTIER KEEPS ITS OWN COUNSEL."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "DRIFTICE ISLET BURIED CACHE",
+      "sub": "DIG SPOT",
+      "x": 545,
+      "y": 383,
+      "action": "dig",
+      "reward": 90,
+      "blurb": "DRIFTICE ISLET: a soft patch of drift with an old cut in the snow.",
+      "lines": [
+        "THE DRIFT IS LOOSE HERE.",
+        "SOMETHING METAL TURNS UNDER THE SHOVEL."
+      ]
+    },
+    {
+      "id": "riddle",
+      "icon": "key",
+      "name": "DRIFTICE ISLET RIDDLE STONE",
+      "sub": "OLD MARKER",
+      "x": 112,
+      "y": 362,
+      "action": "lock",
+      "reward": 80,
+      "blurb": "DRIFTICE ISLET: a rime-caked marker with three carved notches.",
+      "lines": [
+        "THREE NOTCHES. THREE PACES.",
+        "THE FRONTIER DOES NOT FORGET A BARGAIN."
+      ]
+    },
+    {
+      "id": "captain",
+      "icon": "skull",
+      "name": "DRIFTICE ISLET FROST CAPTAIN",
+      "sub": "NIGHT WATCH",
+      "x": 805,
+      "y": 411,
+      "action": "duel",
+      "reward": 110,
+      "blurb": "DRIFTICE ISLET: a bone captain keeps the high ground above the ice shelf.",
+      "lines": [
+        "BONES RATTLE IN THE COLD.",
+        "THE CAPTAIN DOES NOT OFFER PARLEY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "rune-1",
+      "cue": "rune",
+      "name": "RIME-CUT RUNE OF DRIFTICE ISLET",
+      "x": 545,
+      "y": 112,
+      "reward": 80,
+      "text": "A RUNE IS CUT INTO THE GLACIER OF DRIFTICE ISLET AND FILLED WITH RIME. THE OLD KEEPERS MARKED THE SAFE LANE."
+    },
+    {
+      "id": "crab-2",
+      "cue": "crab",
+      "name": "SNOW CRAB OF DRIFTICE ISLET",
+      "x": 668,
+      "y": 241,
+      "reward": 90,
+      "text": "A WHITE CRAB SITS UNDER THE LEE OF DRIFTICE ISLET. ITS SHELL IS BARNACLED WITH A TINY BRASS BELL."
+    },
+    {
+      "id": "glint-3",
+      "cue": "glint",
+      "name": "ICE-GLINT IN THE DRIFT OF DRIFTICE ISLET",
+      "x": 545,
+      "y": 623,
+      "reward": 60,
+      "text": "A SPLINTER OF BLUE ICE GLINTS IN THE DRIFT ON DRIFTICE ISLET. IT IS COLD THROUGH A GLOVE, AND IT DOES NOT MELT."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 1062,
+      "y": 403
+    },
+    {
+      "type": "lantern",
+      "x": 849,
+      "y": 700
+    }
+  ]
+}

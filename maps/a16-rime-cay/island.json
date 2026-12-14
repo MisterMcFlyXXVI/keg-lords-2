@@ -1,0 +1,123 @@
+{
+  "v": 1,
+  "slug": "a16-rime-cay",
+  "grid": "A-16",
+  "name": "RIME CAY (A-16)",
+  "saveId": "rimecay",
+  "art": "ground.png",
+  "w": 1344,
+  "h": 756,
+  "water": "#0c2c40",
+  "sea": [
+    "#071d2a",
+    "#0c2c40",
+    "#123c53",
+    "#1e5b73"
+  ],
+  "spawn": {
+    "x": 672,
+    "y": 378
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "RIME CAY MOORING",
+      "sub": "ICE LANDFALL",
+      "x": 803,
+      "y": 683,
+      "action": "talk",
+      "blurb": "RIME CAY: a painted landing on the snow shore. The crew can take a line here.",
+      "lines": [
+        "THE LANDING HOLDS.",
+        "THE FRONTIER KEEPS ITS OWN COUNSEL."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "RIME CAY BURIED CACHE",
+      "sub": "DIG SPOT",
+      "x": 500,
+      "y": 399,
+      "action": "dig",
+      "reward": 90,
+      "blurb": "RIME CAY: a soft patch of drift with an old cut in the snow.",
+      "lines": [
+        "THE DRIFT IS LOOSE HERE.",
+        "SOMETHING METAL TURNS UNDER THE SHOVEL."
+      ]
+    },
+    {
+      "id": "riddle",
+      "icon": "key",
+      "name": "RIME CAY RIDDLE STONE",
+      "sub": "OLD MARKER",
+      "x": 217,
+      "y": 299,
+      "action": "lock",
+      "reward": 80,
+      "blurb": "RIME CAY: a rime-caked marker with three carved notches.",
+      "lines": [
+        "THREE NOTCHES. THREE PACES.",
+        "THE FRONTIER DOES NOT FORGET A BARGAIN."
+      ]
+    },
+    {
+      "id": "captain",
+      "icon": "skull",
+      "name": "RIME CAY FROST CAPTAIN",
+      "sub": "NIGHT WATCH",
+      "x": 620,
+      "y": 364,
+      "action": "duel",
+      "reward": 110,
+      "blurb": "RIME CAY: a bone captain keeps the high ground above the ice shelf.",
+      "lines": [
+        "BONES RATTLE IN THE COLD.",
+        "THE CAPTAIN DOES NOT OFFER PARLEY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "bottle-1",
+      "cue": "bottle",
+      "name": "FROZEN MESSAGE BOTTLE OF RIME CAY",
+      "x": 588,
+      "y": 190,
+      "reward": 70,
+      "text": "A BOTTLE IS SET IN THE ICE OF RIME CAY, CORKED WITH WAX. THE NOTE INSIDE READS: \"THE CROSSING TAKES ONE HOUR. TAKE TWO.\""
+    },
+    {
+      "id": "rune-2",
+      "cue": "rune",
+      "name": "RIME-CUT RUNE OF RIME CAY",
+      "x": 685,
+      "y": 209,
+      "reward": 80,
+      "text": "A RUNE IS CUT INTO THE GLACIER OF RIME CAY AND FILLED WITH RIME. THE OLD KEEPERS MARKED THE SAFE LANE."
+    },
+    {
+      "id": "crab-3",
+      "cue": "crab",
+      "name": "SNOW CRAB OF RIME CAY",
+      "x": 603,
+      "y": 566,
+      "reward": 90,
+      "text": "A WHITE CRAB SITS UNDER THE LEE OF RIME CAY. ITS SHELL IS BARNACLED WITH A TINY BRASS BELL."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 603,
+      "y": 93
+    },
+    {
+      "type": "lantern",
+      "x": 803,
+      "y": 683
+    }
+  ]
+}

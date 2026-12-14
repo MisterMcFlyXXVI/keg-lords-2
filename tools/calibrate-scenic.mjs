@@ -11,7 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
-import { SCENIC, ANCIENT_ISLES, WILDS_ISLES, ROAR_ISLES, OUTPOSTS, SEAPOSTS, TEMPLATE } from '../scripts/lib/scenic-catalog.mjs';
+import { SCENIC, ANCIENT_ISLES, WILDS_ISLES, ROAR_ISLES, FROST_ISLES, OUTPOSTS, SEAPOSTS, TEMPLATE, ROAR_TEMPLATE } from '../scripts/lib/scenic-catalog.mjs';
 
 const ROOT = process.cwd();
 const MAPS = path.join(ROOT, 'maps');
@@ -396,8 +396,70 @@ function secretSet(p, count) {
   return out;
 }
 
+/* ---- The Frozen Frontier (south-west) ----
+ * Native-pixel analyser again. The cue ids stay glint/bottle/rune/crab so the
+ * diorama draws them; every name and journal line is ice.
+ * Zero green grass: the palette is snow-white, glacier ice, slate and frost-pine. */
+const FROST_CUES = [
+  { cue: 'glint', n: 'ICE-GLINT IN THE DRIFT', t: 'A SPLINTER OF BLUE ICE GLINTS IN THE DRIFT ON {ISLE}. IT IS COLD THROUGH A GLOVE, AND IT DOES NOT MELT.', r: 60 },
+  { cue: 'bottle', n: 'FROZEN MESSAGE BOTTLE', t: 'A BOTTLE IS SET IN THE ICE OF {ISLE}, CORKED WITH WAX. THE NOTE INSIDE READS: "THE CROSSING TAKES ONE HOUR. TAKE TWO."', r: 70 },
+  { cue: 'rune', n: 'RIME-CUT RUNE', t: 'A RUNE IS CUT INTO THE GLACIER OF {ISLE} AND FILLED WITH RIME. THE OLD KEEPERS MARKED THE SAFE LANE.', r: 80 },
+  { cue: 'crab', n: 'SNOW CRAB', t: 'A WHITE CRAB SITS UNDER THE LEE OF {ISLE}. ITS SHELL IS BARNACLED WITH A TINY BRASS BELL.', r: 90 }
+];
+
+function frostPins(isl, p) {
+  /* pin labels stay inside the 34-character plate, so the long chart names
+   * use their short form and the journal entry keeps the full name */
+  const N = isl.short || isl.name;
+  if (isl.kind === 'outpost') {
+    return [
+      { id: 'shipwright', icon: 'anchor', name: (N + ' MOORING & YARD').slice(0, 34), sub: 'FROZEN HARBOR PIER', x: p.dock.x, y: p.dock.y, action: 'shop', cat: 0, blurb: (N + ': the harbor yard on the ice. Hulls, sails and a dry berth.').slice(0, 96), lines: ['THE YARD IS OPEN.', 'A STRONGER HULL BEFORE THE NEXT BLIZZARD.'] },
+      { id: 'tavern', icon: 'tankards', name: (N + ' HEARTH TAVERN').slice(0, 34), sub: 'OUTPOST HEARTH', x: p.tavern.x, y: p.tavern.y, action: 'tavern', blurb: (N + ': a warm hearth and a full tankard above the frozen harbor.').slice(0, 96), lines: ['SIT. THE GROG IS WARM.', 'THE CREW WILL FIND YOU HERE.'] },
+      { id: 'guild', icon: 'chest', name: (N + ' HOARDER TENT').slice(0, 34), sub: 'MARKET TERRACE', x: p.guild.x, y: p.guild.y, action: 'guild', blurb: (N + ': the Gold Hoarders count chests in the lee of the ice wall.').slice(0, 96), lines: ['BRING A CHEST AND WE WILL TALK.'] },
+      { id: 'outfitter', icon: 'crate', name: (N + ' OUTFITTER').slice(0, 34), sub: 'MARKET TERRACE', x: p.outfitter.x, y: p.outfitter.y, action: 'shop', cat: 2, blurb: (N + ': rope, lamp oil and every small thing a cold voyage eats.').slice(0, 96), lines: ['EVERYTHING A COLD VOYAGE EATS, I SELL.'] },
+      { id: 'emissary', icon: 'banner', name: (N + ' EMISSARY TABLE').slice(0, 34), sub: 'OUTPOST TERRACE', x: p.emissary.x, y: p.emissary.y, action: 'emissary', blurb: (N + ': a banner table for the guilds of the frozen sea.').slice(0, 96), lines: ['RAISE A FLAG AND THE ICE WILL ANSWER.'] }
+    ];
+  }
+  if (isl.kind === 'fort') {
+    return [
+      { id: 'mooring', icon: 'anchor', name: (N + ' MOORING').slice(0, 34), sub: 'FORT DOCK', x: p.dock.x, y: p.dock.y, action: 'talk', blurb: (N + ': the fort dock under the ice cliff. The water below is deep and quiet.').slice(0, 96), lines: ['THE FORT DOCK IS EMPTY.', 'THAT WILL NOT LAST.'] },
+      { id: 'raid', icon: 'skull', name: (N + ' CAPTAIN RAID').slice(0, 34), sub: 'FROZEN GARRISON', x: p.fort.x, y: p.fort.y, action: 'duel', reward: 140, blurb: (N + ': the frozen garrison holds the keep. Break the captain and the gate opens.').slice(0, 96), lines: ['THE GARRISON HAS SEEN YOU.', 'BREAK THE CAPTAIN AND THE FORT IS YOURS.'] },
+      { id: 'vault', icon: 'key', name: (N + ' STRONGROOM').slice(0, 34), sub: 'STRONGROOM', x: p.riddle.x, y: p.riddle.y, action: 'lock', reward: 110, blurb: (N + ': a banded strongroom door set in the glacier wall.').slice(0, 96), lines: ['THE LOCK IS OLD. THE GOLD IS OLDER.', 'A STEADY HAND OPENS BOTH.'] },
+      { id: 'cache', icon: 'quest', name: (N + ' GARRISON CACHE').slice(0, 34), sub: 'DIG SPOT', x: p.dig.x, y: p.dig.y, action: 'dig', reward: 90, blurb: (N + ': a supply cache buried in the snow inside the fort wall.').slice(0, 96), lines: ['THE GARRISON BURIED ITS SPARE POWDER HERE.', 'DIG CAREFULLY.'] }
+    ];
+  }
+  if (isl.kind === 'seaport') {
+    return [
+      { id: 'trader', icon: 'crate', name: (N + ' TRADER').slice(0, 34), sub: 'FLOATING TRADING POST', x: p.fort.x, y: p.fort.y, action: 'shop', cat: 2, blurb: (N + ': a trading stall on stilts above the ice water, with a warm lamp.').slice(0, 96), lines: ['GOODS IN, COIN OUT.', 'THE TIDE BRINGS EVERYTHING. EVENTUALLY.'] },
+      { id: 'dock', icon: 'anchor', name: (N + ' MOORING').slice(0, 34), sub: 'LONG ICE PIER', x: p.dock.x, y: p.dock.y, action: 'talk', blurb: (N + ': a long timber pier with a rowboat frozen to the fender.').slice(0, 96), lines: ['THE PIER TAKES A LINE.', 'MIND THE ICE ON THE STEPS.'] }
+    ];
+  }
+  return [
+    { id: 'mooring', icon: 'anchor', name: (N + ' MOORING').slice(0, 34), sub: 'ICE LANDFALL', x: p.dock.x, y: p.dock.y, action: 'talk', blurb: (N + ': a painted landing on the snow shore. The crew can take a line here.').slice(0, 96), lines: ['THE LANDING HOLDS.', 'THE FRONTIER KEEPS ITS OWN COUNSEL.'] },
+    { id: 'cache', icon: 'quest', name: (N + ' BURIED CACHE').slice(0, 34), sub: 'DIG SPOT', x: p.dig.x, y: p.dig.y, action: 'dig', reward: 90, blurb: (N + ': a soft patch of drift with an old cut in the snow.').slice(0, 96), lines: ['THE DRIFT IS LOOSE HERE.', 'SOMETHING METAL TURNS UNDER THE SHOVEL.'] },
+    { id: 'riddle', icon: 'key', name: (N + ' RIDDLE STONE').slice(0, 34), sub: 'OLD MARKER', x: p.riddle.x, y: p.riddle.y, action: 'lock', reward: 80, blurb: (N + ': a rime-caked marker with three carved notches.').slice(0, 96), lines: ['THREE NOTCHES. THREE PACES.', 'THE FRONTIER DOES NOT FORGET A BARGAIN.'] },
+    { id: 'captain', icon: 'skull', name: (N + ' FROST CAPTAIN').slice(0, 34), sub: 'NIGHT WATCH', x: p.captain.x, y: p.captain.y, action: 'duel', reward: 110, blurb: (N + ': a bone captain keeps the high ground above the ice shelf.').slice(0, 96), lines: ['BONES RATTLE IN THE COLD.', 'THE CAPTAIN DOES NOT OFFER PARLEY.'] }
+  ];
+}
+
+function frostSecrets(isl, p, count) {
+  let seed = 17;
+  for (let i = 0; i < isl.slug.length; i++) seed = (seed * 31 + isl.slug.charCodeAt(i)) >>> 0;
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const c = FROST_CUES[(seed + i) % FROST_CUES.length];
+    const s = p.secrets[i % p.secrets.length];
+    out.push({
+      id: c.cue + '-' + (i + 1), cue: c.cue, name: (c.n + ' OF ' + (isl.short || isl.name)).slice(0, 44),
+      x: s.x, y: s.y, reward: c.r, text: c.t.replace(/\{ISLE\}/g, isl.name)
+    });
+  }
+  return out;
+}
+
 const SEA = {
   shore: ['#071c2b', '#0a2537', '#0d2e43', '#10374f'],
+  frost: ['#071d2a', '#0c2c40', '#123c53', '#1e5b73'],
   ancient: ['#061c24', '#0a2a31', '#0d3740', '#10454d'],
   wilds: ['#082a2c', '#0d3b3a', '#124b46', '#176058'],
   roar: ['#2a0d0a', '#3d130d', '#521a12', '#6b2412']
@@ -582,6 +644,83 @@ async function main() {
   }
 
   /* shared seapost painting: trader stall, long pier, rowboat and rock pool */
+  if (ONLY === 'all' || ONLY === 'frost')
+  for (const isl of FROST_ISLES) {
+    const file = path.join(MAPS, isl.slug, 'ground.png');
+    const small = await loadSmall(file);
+    const secretCount = isl.kind === 'seaport' ? 2 : isl.kind === 'small' ? 3 : 4;
+    const a = analyse(small.px, small.sw, small.sh, secretCount);
+    const sx = small.w / small.sw, sy = small.h / small.sh;
+    const sp = function (q) { return scalePoint(snapLand(small.px, small.sw, small.sh, q), sx, sy, small.w, small.h); };
+    const p = {
+      dock: sp(a.dock), fort: sp(a.fort), dig: sp(a.dig), riddle: sp(a.riddle), captain: sp(a.captain),
+      tavern: sp(a.tavern), guild: sp(a.guild), outfitter: sp(a.outfitter), emissary: sp(a.emissary),
+      secrets: a.secrets.map(sp)
+    };
+    if (isl.kind === 'fort') {
+      const bw = a.bbox.x1 - a.bbox.x0, bh = a.bbox.y1 - a.bbox.y0;
+      p.riddle = sp({ x: a.fort.x + Math.round(bw * 0.045), y: a.fort.y + Math.round(bh * 0.035) });
+      p.dig = sp({ x: a.fort.x - Math.round(bw * 0.055), y: a.fort.y + Math.round(bh * 0.075) });
+    }
+    const sea = SEA.frost;
+    const json = {
+      v: 1, slug: isl.slug, grid: isl.grid, name: isl.name + ' (' + isl.grid + ')', saveId: isl.id,
+      art: 'ground.png', w: small.w, h: small.h, water: sea[1], sea: sea,
+      spawn: { x: Math.round(small.w / 2), y: Math.round(small.h / 2) },
+      hotspots: frostPins(isl, p),
+      secrets: frostSecrets(isl, p, secretCount),
+      ambience: [
+        { type: 'smoke', x: p.fort.x, y: p.fort.y },
+        { type: 'lantern', x: p.dock.x, y: p.dock.y }
+      ]
+    };
+    fs.writeFileSync(path.join(MAPS, isl.slug, 'island.json'), JSON.stringify(json, null, 2) + '\n');
+    if (DEBUG) await debugOverlay(isl.slug, small, p, 1 / sx, 1 / sy);
+    report.push({ slug: isl.slug, pins: json.hotspots.length, secrets: json.secrets.length, dock: p.dock, fort: p.fort, dig: p.dig });
+  }
+
+  /* shared Devil's Roar seapost painting: two traders and two subtle cues */
+  if (ONLY === 'all' || ONLY === 'roarseapost') {
+  const meta = await sharp(path.join(MAPS, '_shared', 'roar-seapost-ground.png')).metadata();
+  const rw = meta.width, rh = meta.height;
+  const small = await loadSmall(path.join(MAPS, '_shared', 'roar-seapost-ground.png'));
+  const a = analyse(small.px, small.sw, small.sh, 2);
+  const sx = small.w / small.sw, sy = small.h / small.sh;
+  const sp = function (q) { return scalePoint(snapLand(small.px, small.sw, small.sh, q), sx, sy, small.w, small.h); };
+  const trader = sp(a.fort);
+  /* the analyser returns the lowest land pixel; step onto the pier planks */
+  const dock = sp({ x: a.dock.x, y: Math.max(8, a.dock.y - 14) });
+  const cues = [sp(a.secrets[0]), sp(a.secrets[1] || a.secrets[0])];
+  function roarSeapostJson(isl) {
+    const N = isl.name;
+    return {
+      v: 1, slug: isl.slug, grid: isl.grid, name: N + (isl.grid ? ' (' + isl.grid + ')' : ''),
+      saveId: isl.id || 'roar-seapost-template', art: '../_shared/roar-seapost-ground.png',
+      w: rw, h: rh, water: SEA.roar[1], sea: SEA.roar,
+      spawn: { x: Math.round(rw / 2), y: Math.round(rh / 2) },
+      hotspots: [
+        { id: 'trader', icon: 'crate', name: (N + ' TRADER').slice(0, 34), sub: 'ASHEN STALL', x: trader.x, y: trader.y, action: 'shop', cat: 2, blurb: (N + ': a charred trading stall on a basalt rock, lit by one brazier.').slice(0, 96), lines: ['GOODS IN, COIN OUT.', 'THE ROAR BURNS EVERYTHING BUT THE LEDGER.'] },
+        { id: 'dock', icon: 'anchor', name: (N + ' MOORING').slice(0, 34), sub: 'BLACK PIER', x: dock.x, y: dock.y, action: 'talk', blurb: (N + ': a long pier over hot shallows, with a rowboat tied off.').slice(0, 96), lines: ['THE PIER TAKES A LINE.', 'THE WATER BELOW IS WARM. THAT IS NOT GOOD.'] }
+      ],
+      secrets: [
+        { id: 'glint-1', cue: 'glint', name: ('OBSIDIAN GLINT OF ' + N).slice(0, 44), x: cues[0].x, y: cues[0].y, reward: 60, text: 'A SHARD OF COOLING OBSIDIAN GLINTS IN THE ASH OF ' + N + '. THE GLASS IS BLACK, AND WARM UNDER THE THUMB.' },
+        { id: 'bottle-2', cue: 'bottle', name: ('SCORCHED BOTTLE OF ' + N).slice(0, 44), x: cues[1].x, y: cues[1].y, reward: 70, text: 'A SCORCHED BOTTLE LIES IN THE WRACK OF ' + N + '. THE PAGE INSIDE READS: "THE MOUNTAIN BREATHES. DO NOT WAKE IT."' }
+      ],
+      ambience: [
+        { type: 'lantern', x: trader.x, y: trader.y - Math.round(rh * 0.04) },
+        { type: 'smoke', x: trader.x, y: trader.y - Math.round(rh * 0.08) }
+      ]
+    };
+  }
+  for (const isl of SEAPOSTS.filter(function (e) { return e.shared === 'roar'; })) {
+    fs.writeFileSync(path.join(MAPS, isl.slug, 'island.json'), JSON.stringify(roarSeapostJson(isl), null, 2) + '\n');
+    report.push({ slug: isl.slug, pins: 2, secrets: 2, dock: dock, fort: trader, dig: cues[0] });
+  }
+  fs.mkdirSync(path.join(MAPS, ROAR_TEMPLATE.slug), { recursive: true });
+  fs.writeFileSync(path.join(MAPS, ROAR_TEMPLATE.slug, 'island.json'), JSON.stringify(roarSeapostJson(ROAR_TEMPLATE), null, 2) + '\n');
+  report.push({ slug: ROAR_TEMPLATE.slug, pins: 2, secrets: 2, dock: dock, fort: trader, dig: cues[0] });
+  }
+
   if (ONLY === 'all' || ONLY === 'seapost') {
   const seaMeta = await sharp(path.join(MAPS, '_shared', 'seapost-ground.png')).metadata();
   const sw = seaMeta.width, sh = seaMeta.height;
@@ -614,6 +753,7 @@ async function main() {
     };
   }
   for (const isl of SEAPOSTS) {
+    if (isl.shared === 'roar') continue;   /* their own volcanic painting */
     fs.mkdirSync(path.join(MAPS, isl.slug), { recursive: true });
     fs.writeFileSync(path.join(MAPS, isl.slug, 'island.json'), JSON.stringify(seapostJson(isl), null, 2) + '\n');
     report.push({ slug: isl.slug, pins: 2, secrets: 2, dock: seaP.dock, fort: seaP.trader, dig: seaP.secrets[0] });

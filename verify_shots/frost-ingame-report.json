@@ -1,0 +1,780 @@
+{
+  "when": "2026-12-14T19:11:39.530Z",
+  "url": "http://127.0.0.1:3005/",
+  "viewport": "512x384 @4x (480x320 GBA buffer)",
+  "shots": 11,
+  "failedImages": 0,
+  "weakPins": [],
+  "httpErrors": [],
+  "pageErrors": [],
+  "islands": [
+    {
+      "slug": "c21-rimehold-outpost",
+      "name": "RIMEHOLD GLACIAL OUTPOST (C-21)",
+      "img": "2688x1512",
+      "art": "maps/c21-rimehold-outpost/ground.png",
+      "hotspots": 5,
+      "secrets": 4,
+      "camera": {
+        "cx": 1344,
+        "cy": 756,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "shipwright",
+          "x": 810,
+          "y": 1407,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "tavern",
+          "x": 1027,
+          "y": 601,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "guild",
+          "x": 959,
+          "y": 1083,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "outfitter",
+          "x": 1400,
+          "y": 803,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "emissary",
+          "x": 1154,
+          "y": 668,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "crab-1",
+          "x": 1038,
+          "y": 261,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "glint-2",
+          "x": 1340,
+          "y": 336,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "bottle-3",
+          "x": 1038,
+          "y": 918,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune-4",
+          "x": 1340,
+          "y": 814,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "c21-rimehold-outpost-ingame.png"
+    },
+    {
+      "slug": "c18-glaciers-maw-fort",
+      "name": "GLACIER'S MAW FORT (C-18)",
+      "img": "2688x1512",
+      "art": "maps/c18-glaciers-maw-fort/ground.png",
+      "hotspots": 4,
+      "secrets": 4,
+      "camera": {
+        "cx": 1344,
+        "cy": 756,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 1064,
+          "y": 1478,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "raid",
+          "x": 526,
+          "y": 825,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "vault",
+          "x": 638,
+          "y": 877,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 392,
+          "y": 933,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune-1",
+          "x": 1329,
+          "y": 265,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "crab-2",
+          "x": 1531,
+          "y": 287,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "glint-3",
+          "x": 1329,
+          "y": 1307,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "bottle-4",
+          "x": 1538,
+          "y": 1322,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "c18-glaciers-maw-fort-ingame.png"
+    },
+    {
+      "slug": "e23-shatterglass-reach",
+      "name": "SHATTERGLASS REACH (E-23)",
+      "img": "1344x756",
+      "art": "maps/e23-shatterglass-reach/ground.png",
+      "hotspots": 4,
+      "secrets": 4,
+      "camera": {
+        "cx": 672,
+        "cy": 378,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 586,
+          "y": 691,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 717,
+          "y": 375,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "riddle",
+          "x": 1120,
+          "y": 291,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "captain",
+          "x": 461,
+          "y": 377,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "bottle-1",
+          "x": 665,
+          "y": 175,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune-2",
+          "x": 754,
+          "y": 153,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "crab-3",
+          "x": 665,
+          "y": 588,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "glint-4",
+          "x": 750,
+          "y": 622,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "e23-shatterglass-reach-ingame.png"
+    },
+    {
+      "slug": "a22-wraithwind-spire",
+      "name": "WRAITHWIND SPIRE (A-22)",
+      "img": "1344x756",
+      "art": "maps/a22-wraithwind-spire/ground.png",
+      "hotspots": 4,
+      "secrets": 4,
+      "camera": {
+        "cx": 672,
+        "cy": 378,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 887,
+          "y": 713,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 678,
+          "y": 394,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "riddle",
+          "x": 86,
+          "y": 465,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "captain",
+          "x": 791,
+          "y": 407,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune-1",
+          "x": 631,
+          "y": 209,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "crab-2",
+          "x": 739,
+          "y": 200,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "glint-3",
+          "x": 631,
+          "y": 620,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "bottle-4",
+          "x": 739,
+          "y": 620,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "a22-wraithwind-spire-ingame.png"
+    },
+    {
+      "slug": "b24-frostfang-caldera",
+      "name": "FROSTFANG CALDERA (B-24)",
+      "img": "1344x756",
+      "art": "maps/b24-frostfang-caldera/ground.png",
+      "hotspots": 4,
+      "secrets": 4,
+      "camera": {
+        "cx": 672,
+        "cy": 378,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 435,
+          "y": 704,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 868,
+          "y": 371,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "riddle",
+          "x": 1215,
+          "y": 342,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "captain",
+          "x": 756,
+          "y": 379,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "crab-1",
+          "x": 640,
+          "y": 172,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "glint-2",
+          "x": 775,
+          "y": 125,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "bottle-3",
+          "x": 640,
+          "y": 622,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune-4",
+          "x": 847,
+          "y": 616,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "b24-frostfang-caldera-ingame.png"
+    },
+    {
+      "slug": "b19-driftice-islet",
+      "name": "DRIFTICE ISLET (B-19)",
+      "img": "1344x756",
+      "art": "maps/b19-driftice-islet/ground.png",
+      "hotspots": 4,
+      "secrets": 3,
+      "camera": {
+        "cx": 672,
+        "cy": 378,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 849,
+          "y": 700,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 545,
+          "y": 383,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "riddle",
+          "x": 112,
+          "y": 362,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "captain",
+          "x": 805,
+          "y": 411,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune-1",
+          "x": 545,
+          "y": 112,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "crab-2",
+          "x": 668,
+          "y": 241,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "glint-3",
+          "x": 545,
+          "y": 623,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "b19-driftice-islet-ingame.png"
+    },
+    {
+      "slug": "d25-shivering-shoals",
+      "name": "SHIVERING SHOALS (D-25)",
+      "img": "1344x756",
+      "art": "maps/d25-shivering-shoals/ground.png",
+      "hotspots": 4,
+      "secrets": 3,
+      "camera": {
+        "cx": 672,
+        "cy": 378,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 775,
+          "y": 702,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 851,
+          "y": 364,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "riddle",
+          "x": 108,
+          "y": 373,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "captain",
+          "x": 745,
+          "y": 381,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "crab-1",
+          "x": 666,
+          "y": 144,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "glint-2",
+          "x": 758,
+          "y": 121,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "bottle-3",
+          "x": 666,
+          "y": 601,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "d25-shivering-shoals-ingame.png"
+    },
+    {
+      "slug": "a16-rime-cay",
+      "name": "RIME CAY (A-16)",
+      "img": "1344x756",
+      "art": "maps/a16-rime-cay/ground.png",
+      "hotspots": 4,
+      "secrets": 3,
+      "camera": {
+        "cx": 672,
+        "cy": 378,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 803,
+          "y": 683,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 500,
+          "y": 399,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "riddle",
+          "x": 217,
+          "y": 299,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "captain",
+          "x": 620,
+          "y": 364,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "bottle-1",
+          "x": 588,
+          "y": 190,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune-2",
+          "x": 685,
+          "y": 209,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "crab-3",
+          "x": 603,
+          "y": 566,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "a16-rime-cay-ingame.png"
+    },
+    {
+      "slug": "e20-frostbound-seapost",
+      "name": "FROSTBOUND SEAPOST (E-20)",
+      "img": "2304x1728",
+      "art": "maps/e20-frostbound-seapost/ground.png",
+      "hotspots": 2,
+      "secrets": 2,
+      "camera": {
+        "cx": 1152,
+        "cy": 864,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "trader",
+          "x": 864,
+          "y": 627,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "dock",
+          "x": 1494,
+          "y": 1658,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "crab-1",
+          "x": 1030,
+          "y": 451,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "glint-2",
+          "x": 1213,
+          "y": 608,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "e20-frostbound-seapost-ingame.png"
+    },
+    {
+      "slug": "y12-brians-bazaar",
+      "name": "BRIAN'S BAZAAR (Y-12)",
+      "img": "2304x1728",
+      "art": "maps/y12-brians-bazaar/../_shared/roar-seapost-ground.png",
+      "hotspots": 2,
+      "secrets": 2,
+      "camera": {
+        "cx": 1152,
+        "cy": 864,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "trader",
+          "x": 1040,
+          "y": 835,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "dock",
+          "x": 1434,
+          "y": 1578,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "glint-1",
+          "x": 995,
+          "y": 531,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "bottle-2",
+          "x": 1219,
+          "y": 448,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "y12-brians-bazaar-ingame.png"
+    },
+    {
+      "slug": "u20-roaring-traders",
+      "name": "ROARING TRADERS (U-20)",
+      "img": "2304x1728",
+      "art": "maps/u20-roaring-traders/../_shared/roar-seapost-ground.png",
+      "hotspots": 2,
+      "secrets": 2,
+      "camera": {
+        "cx": 1152,
+        "cy": 864,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "trader",
+          "x": 1040,
+          "y": 835,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "dock",
+          "x": 1434,
+          "y": 1578,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "glint-1",
+          "x": 995,
+          "y": 531,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "bottle-2",
+          "x": 1219,
+          "y": 448,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "u20-roaring-traders-ingame.png"
+    }
+  ]
+}

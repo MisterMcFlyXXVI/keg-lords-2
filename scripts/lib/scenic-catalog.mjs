@@ -103,6 +103,23 @@ export const ROAR_ISLES = [
   { slug: 'x19-scorched-pass', grid: 'X-11', id: 'scorched', name: 'SCORCHED PASS', kind: 'small', region: 'roar', note: 'A scorched channel between two black rocks.' }
 ];
 
+/* The Frozen Frontier (south-west) batch: the ice region sweep. Six new live
+ * isles join the frost table in js/world.js (A-22, B-19, B-24, C-18, D-25 and
+ * the Frostbound Seapost at E-20); Rime Cay, Rimehold and Shatterglass Reach
+ * reuse the existing frost ids. Zero green grass: snow, glacier ice, slate and
+ * frost-pine only. */
+export const FROST_ISLES = [
+  { slug: 'c21-rimehold-outpost', grid: 'C-21', id: 'rimehold', name: 'RIMEHOLD GLACIAL OUTPOST', short: 'RIMEHOLD', kind: 'outpost', region: 'frost', note: 'A terraced glacial outpost round a frozen inner harbor.', keyMode: 'silhouette' },
+  { slug: 'c18-glaciers-maw-fort', grid: 'C-18', id: 'glaciersmaw', name: "GLACIER'S MAW FORT", short: "GLACIER'S MAW", kind: 'fort', region: 'frost', note: 'A stone fort inside the open mouth of an ice cliff.', keyMode: 'silhouette' },
+  { slug: 'e23-shatterglass-reach', grid: 'E-23', id: 'shatterglass', name: 'SHATTERGLASS REACH', kind: 'large', region: 'frost', note: 'A broken field of blue ice over a frozen shelf.', keyMode: 'silhouette' },
+  { slug: 'a22-wraithwind-spire', grid: 'A-22', id: 'wraithwind', name: 'WRAITHWIND SPIRE', kind: 'large', region: 'frost', note: 'A needle of dark slate under the wind.', keyMode: 'silhouette' },
+  { slug: 'b24-frostfang-caldera', grid: 'B-24', id: 'frostfang', name: 'FROSTFANG CALDERA', kind: 'large', region: 'frost', note: 'A ring of snow-capped rock round a frozen crater.', keyMode: 'silhouette' },
+  { slug: 'b19-driftice-islet', grid: 'B-19', id: 'driftice', name: 'DRIFTICE ISLET', kind: 'small', region: 'frost', note: 'A low islet packed round with drift ice.', keyMode: 'silhouette' },
+  { slug: 'd25-shivering-shoals', grid: 'D-25', id: 'shivering', name: 'SHIVERING SHOALS', kind: 'small', region: 'frost', note: 'A cold shoal that the swell breaks over.', keyMode: 'silhouette' },
+  { slug: 'a16-rime-cay', grid: 'A-16', id: 'rimecay', name: 'RIME CAY', kind: 'small', region: 'frost', note: 'A small cay rimed white on every side.', keyMode: 'silhouette' },
+  { slug: 'e20-frostbound-seapost', grid: 'E-20', id: 'frostbound', name: 'FROSTBOUND SEAPOST', short: 'FROSTBOUND', kind: 'seaport', region: 'frost', note: 'A trading post on stilts above the ice water.', keyMode: 'silhouette', keyTopClean: 0.16 }
+];
+
 export const OUTPOSTS = [
   { slug: 'm8-dagger-tooth-outpost', grid: 'M-8', id: 'dagger', name: 'DAGGER TOOTH OUTPOST', kind: 'outpost', region: 'wilds', note: 'A rough outpost under a jagged tooth of rock.' },
   { slug: 'r8-galleons-grave-outpost', grid: 'R-8', id: 'galleon', name: "GALLEON'S GRAVE OUTPOST", kind: 'outpost', region: 'wilds', note: 'An outpost built around a broken galleon.' },
@@ -116,9 +133,17 @@ export const SEAPOSTS = [
   { slug: 'l15-stephens-spoils', grid: 'L-15', id: 'stephens', name: "STEPHEN'S SPOILS", region: 'ancient' },
   { slug: 'o4-wild-treasures-store', grid: 'O-4', id: 'wildstore', name: 'THE WILD TREASURES STORE', region: 'wilds' },
   { slug: 's9-three-paces-east-seapost', grid: 'S-10', id: 'paceseast', name: 'THREE PACES EAST SEAPOST', region: 'wilds' },
-  { slug: 'y12-brians-bazaar', grid: 'Y-12', id: 'brians', name: "BRIAN'S BAZAAR", region: 'roar' },
-  { slug: 'u20-roaring-traders', grid: 'U-20', id: 'roaringtraders', name: 'ROARING TRADERS', region: 'roar' }
+  { slug: 'y12-brians-bazaar', grid: 'Y-12', id: 'brians', name: "BRIAN'S BAZAAR", region: 'roar', shared: 'roar' },
+  { slug: 'u20-roaring-traders', grid: 'U-20', id: 'roaringtraders', name: 'ROARING TRADERS', region: 'roar', shared: 'roar' }
 ];
+
+/* The Devil's Roar seaposts use their own shared painting: charred basalt, a
+ * fire-lit pier and no green anywhere. The shore/ancient/wilds seaposts keep
+ * maps/_shared/seapost-ground.png. */
+export const ROAR_TEMPLATE = {
+  slug: 'roar-seapost-template', grid: '', id: 'roar-seapost-template', name: 'ROAR SEAPOST TEMPLATE', region: 'roar',
+  note: 'The shared Devil\'s Roar seapost painting: a fire-lit stall on a basalt rock.'
+};
 
 export const TEMPLATE = {
   slug: 'seapost-template', grid: '', id: '', name: 'SEAPOST TEMPLATE', region: 'shore',

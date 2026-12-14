@@ -23,7 +23,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import { keyOcean, keyOuterOcean, keySilhouetteOcean } from './lib/ocean-key.mjs';
-import { SCENIC, ANCIENT_ISLES, WILDS_ISLES, ROAR_ISLES } from './lib/scenic-catalog.mjs';
+import { SCENIC, ANCIENT_ISLES, WILDS_ISLES, ROAR_ISLES, FROST_ISLES } from './lib/scenic-catalog.mjs';
 
 const ROOT = process.cwd();
 const MAPS = path.join(ROOT, 'maps');
@@ -64,9 +64,9 @@ async function processMap(dirName, reef, tight) {
 
   const px = new Uint8Array(raw.data);
   const opts = { water };
-  const row = SCENIC.concat(ANCIENT_ISLES, WILDS_ISLES, ROAR_ISLES).find(function (q) { return q.slug === dirName; });
+  const row = SCENIC.concat(ANCIENT_ISLES, WILDS_ISLES, ROAR_ISLES, FROST_ISLES).find(function (q) { return q.slug === dirName; });
   if (row && row.keyBg) { opts.bg = row.keyBg; opts.bgTol = row.keyTol || 55; }
-  if (row && row.keyMode === 'silhouette') { opts.silhouette = true; opts.minLand = row.minLand || 300; opts.silClose = row.silClose || 4; }
+  if (row && row.keyMode === 'silhouette') { opts.silhouette = true; opts.minLand = row.minLand || 300; opts.silClose = row.silClose || 4; opts.topClean = row.keyTopClean || 0; }
   if (shared) opts.edgeFade = 0.10;
   if (tight && !shared) opts.reefBand = 0.008;
   const key = opts.silhouette

@@ -1,0 +1,132 @@
+{
+  "v": 1,
+  "slug": "b24-frostfang-caldera",
+  "grid": "B-24",
+  "name": "FROSTFANG CALDERA (B-24)",
+  "saveId": "frostfang",
+  "art": "ground.png",
+  "w": 1344,
+  "h": 756,
+  "water": "#0c2c40",
+  "sea": [
+    "#071d2a",
+    "#0c2c40",
+    "#123c53",
+    "#1e5b73"
+  ],
+  "spawn": {
+    "x": 672,
+    "y": 378
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "FROSTFANG CALDERA MOORING",
+      "sub": "ICE LANDFALL",
+      "x": 435,
+      "y": 704,
+      "action": "talk",
+      "blurb": "FROSTFANG CALDERA: a painted landing on the snow shore. The crew can take a line here.",
+      "lines": [
+        "THE LANDING HOLDS.",
+        "THE FRONTIER KEEPS ITS OWN COUNSEL."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "FROSTFANG CALDERA BURIED CACHE",
+      "sub": "DIG SPOT",
+      "x": 868,
+      "y": 371,
+      "action": "dig",
+      "reward": 90,
+      "blurb": "FROSTFANG CALDERA: a soft patch of drift with an old cut in the snow.",
+      "lines": [
+        "THE DRIFT IS LOOSE HERE.",
+        "SOMETHING METAL TURNS UNDER THE SHOVEL."
+      ]
+    },
+    {
+      "id": "riddle",
+      "icon": "key",
+      "name": "FROSTFANG CALDERA RIDDLE STONE",
+      "sub": "OLD MARKER",
+      "x": 1215,
+      "y": 342,
+      "action": "lock",
+      "reward": 80,
+      "blurb": "FROSTFANG CALDERA: a rime-caked marker with three carved notches.",
+      "lines": [
+        "THREE NOTCHES. THREE PACES.",
+        "THE FRONTIER DOES NOT FORGET A BARGAIN."
+      ]
+    },
+    {
+      "id": "captain",
+      "icon": "skull",
+      "name": "FROSTFANG CALDERA FROST CAPTAIN",
+      "sub": "NIGHT WATCH",
+      "x": 756,
+      "y": 379,
+      "action": "duel",
+      "reward": 110,
+      "blurb": "FROSTFANG CALDERA: a bone captain keeps the high ground above the ice shelf.",
+      "lines": [
+        "BONES RATTLE IN THE COLD.",
+        "THE CAPTAIN DOES NOT OFFER PARLEY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "crab-1",
+      "cue": "crab",
+      "name": "SNOW CRAB OF FROSTFANG CALDERA",
+      "x": 640,
+      "y": 172,
+      "reward": 90,
+      "text": "A WHITE CRAB SITS UNDER THE LEE OF FROSTFANG CALDERA. ITS SHELL IS BARNACLED WITH A TINY BRASS BELL."
+    },
+    {
+      "id": "glint-2",
+      "cue": "glint",
+      "name": "ICE-GLINT IN THE DRIFT OF FROSTFANG CALDERA",
+      "x": 775,
+      "y": 125,
+      "reward": 60,
+      "text": "A SPLINTER OF BLUE ICE GLINTS IN THE DRIFT ON FROSTFANG CALDERA. IT IS COLD THROUGH A GLOVE, AND IT DOES NOT MELT."
+    },
+    {
+      "id": "bottle-3",
+      "cue": "bottle",
+      "name": "FROZEN MESSAGE BOTTLE OF FROSTFANG CALDERA",
+      "x": 640,
+      "y": 622,
+      "reward": 70,
+      "text": "A BOTTLE IS SET IN THE ICE OF FROSTFANG CALDERA, CORKED WITH WAX. THE NOTE INSIDE READS: \"THE CROSSING TAKES ONE HOUR. TAKE TWO.\""
+    },
+    {
+      "id": "rune-4",
+      "cue": "rune",
+      "name": "RIME-CUT RUNE OF FROSTFANG CALDERA",
+      "x": 847,
+      "y": 616,
+      "reward": 80,
+      "text": "A RUNE IS CUT INTO THE GLACIER OF FROSTFANG CALDERA AND FILLED WITH RIME. THE OLD KEEPERS MARKED THE SAFE LANE."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 847,
+      "y": 52
+    },
+    {
+      "type": "lantern",
+      "x": 435,
+      "y": 704
+    }
+  ]
+}
