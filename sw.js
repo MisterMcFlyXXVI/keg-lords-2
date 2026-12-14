@@ -1,5 +1,5 @@
 /* Keg Lords — offline service worker (cache first for the game shell; Supabase traffic is never cached) */
-var CACHE = 'keg-lords-v146';
+var CACHE = 'keg-lords-v147';
 var ASSETS = [
   './',
   'index.html',
@@ -16,6 +16,8 @@ var ASSETS = [
   'js/island-compiler.js',
   'assets/ui-pins.png',
   'js/ui-pins.js',
+  'js/minigame-shell.js',
+  'assets/minigames.png',
   'js/island-diorama.js',
   'maps/k11-sea-dog-tavern/ground.png',
   'maps/k11-sea-dog-tavern/island.json',

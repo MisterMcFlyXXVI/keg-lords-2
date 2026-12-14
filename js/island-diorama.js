@@ -529,7 +529,10 @@
   }
   function sheet(h) { D.sel = h; D.modal = null; D.dlg = null; D.focus = { x: h.x, y: h.y, z: 2.1 }; sfx('ui'); }
   function openBook() { D.book = true; D.modal = null; D.sel = null; sfx('map'); }
-  function closeAll() { D.sel = null; D.modal = null; D.dlg = null; D.book = false; D.challenge = null; sfx('ui'); }
+  function closeAll() {
+    if (D.challenge && D.challenge.mg && window.Minigame) Minigame.close();
+    D.sel = null; D.modal = null; D.dlg = null; D.book = false; D.challenge = null; sfx('ui');
+  }
 
   function runAction(h) {
     var g = G(); if (!g) return;
@@ -716,7 +719,23 @@
     if (D.modal && D.modal.type === 'found') { D.modal = null; sfx('ui'); }
   }
 
-  /* a small tactile tap-timing challenge: digging, lockpicking, a duel */
+  /* The Pass 1 minigame suite runs inside the shared GBA shell. The reward and
+     the journal stay here, so every hotspot still pays through one path. */
+  function activeCurseKind() {
+    var g = G(); if (!g) return null;
+    if (g.carry && g.carry.curse) return g.carry.curse;
+    var list = g.sloop && g.sloop.chests ? g.sloop.chests : [];
+    for (var i = 0; i < list.length; i++) if (list[i] && list[i].curse) return list[i].curse;
+    return null;
+  }
+  function foeVariant(isl) {
+    var region = (isl && isl.region) || 'shore';
+    if (region === 'roar') return 'ashen';
+    if (region === 'frost' || region === 'wilds') return 'shadow';
+    var id = (D.islandId || '') + (D.slug || ''), n = 0;
+    for (var i = 0; i < id.length; i++) n = (n * 31 + id.charCodeAt(i)) % 7;
+    return n < 2 ? 'shadow' : 'gilded';
+  }
   function startChallenge(h) {
     var d = diffFor(), kind = h.action === 'lock' ? 'lock' : h.action === 'duel' ? 'duel' : 'dig';
     var reward = Math.round((h.reward || 60) * (1 + d.tier * 0.28));
@@ -725,13 +744,37 @@
     if (kind === 'lock') { c.dials = d.dials; c.dial = 0; c.picks = 3; }
     else if (kind === 'dig') { c.strikes = 3; c.hits = 0; }
     else { c.rounds = 3; c.hearts = 3; }
-    D.challenge = c; D.sel = null; sfx('ui');
+    D.challenge = c; D.sel = null;
+    if (window.Minigame) {
+      var isl = null;
+      try { isl = window.World && World.islandById ? World.islandById(D.islandId) : null; } catch (e) { }
+      var region = (isl && isl.region) || 'shore';
+      var curse = kind === 'lock' ? activeCurseKind() : null;
+      /* a cursed chest opens as a pin-tumbler lock plus the shanty soothe; a
+         clean lock is an ancient vault in the ruins and a plain lock elsewhere */
+      var mgKind = kind, seed = 0, key = (h.id || '') + (D.slug || '');
+      for (var q = 0; q < key.length; q++) seed = (seed * 31 + key.charCodeAt(q)) % 11;
+      if (kind === 'lock') mgKind = curse ? 'lock' : (region === 'ancient' || seed >= 6) ? 'vault' : 'lock';
+      c.mg = true;
+      Minigame.open({
+        kind: mgKind, name: h.name || 'ISLAND CHALLENGE', tier: d.tier,
+        region: region, reward: reward, curse: curse,
+        riddle: (h.lines && h.lines[0]) || '',
+        variant: kind === 'duel' ? foeVariant(isl) : 'gilded',
+        lord: kind === 'duel' && d.tier >= 3,
+        onWin: function (mg) { c.misses = mg.misses | 0; c.hits = 3; return challengeWin(c); },
+        onLose: function () { challengeLose(c); },
+        onClose: function () { closeAll(); }
+      });
+    }
+    sfx('ui');
   }
   /* A hit is a stop in the gold band. Digging needs three firm strikes; a
      vault turns one dial per hit and breaks a pick on a miss; a duel needs
      three clean parries. The reward grows with the region tier and a clean run. */
   function challengeTap() {
     var c = D.challenge; if (!c) return;
+    if (c.mg && window.Minigame && Minigame.active()) { Minigame.a(); return; }
     if (c.phase === 'done') { closeAll(); return; }
     var inZone = c.marker > 0.5 - c.zone && c.marker < 0.5 + c.zone;
     c.t = 0; c.marker = 0.12; c.dir = 1; c.flash = 0.22;
@@ -781,6 +824,7 @@
     if (window.Extras) { try { Extras.guildXp(c.kind === 'duel' ? 'souls' : 'hoarders', 50 + tierOf() * 20); Extras.stat('journal', 1); } catch (e) { } }
     c.msg = (clean ? 'CLEAN ' : '') + (c.kind === 'lock' ? 'VAULT OPEN!' : c.kind === 'duel' ? 'DUEL WON!' : 'CHEST FOUND!') + '  +' + reward + ' GOLD';
     toast(c.msg, 'gold');
+    return reward;
   }
   function challengeLose(c) {
     c.phase = 'done'; c.hit = false; c.shake = 7;
@@ -1162,6 +1206,7 @@
     e.preventDefault(); e.stopPropagation();
     try { Chiptune.unlock(); } catch (er) { }
     var p = toCanvas(e);
+    if (D.challenge && D.challenge.mg && window.Minigame) { Minigame.down(p.x, p.y); return; }
     D.pointers[e.pointerId] = { x: p.x, y: p.y, sx: p.x, sy: p.y, moved: 0, at: performance.now() };
     if (D.drag && !D.pointers[D.drag.id]) D.drag = null;   /* stale drag from a lost pointer */
     if (!D.drag && !D.pinch) D.drag = { id: e.pointerId, x: p.x, y: p.y, moved: 0 };
@@ -1176,7 +1221,12 @@
     }
   }
   function onMove(e) {
-    if (!activePlay() || !D.pointers[e.pointerId]) return;
+    if (!activePlay()) return;
+    if (D.challenge && D.challenge.mg && window.Minigame) {
+      e.preventDefault(); e.stopPropagation();
+      var m = toCanvas(e); Minigame.move(m.x, m.y); return;
+    }
+    if (!D.pointers[e.pointerId]) return;
     e.preventDefault(); e.stopPropagation();
     var p = toCanvas(e), o = D.pointers[e.pointerId];
     var dx = p.x - o.x, dy = p.y - o.y;
@@ -1203,6 +1253,9 @@
     }
   }
   function onUp(e) {
+    if (D.challenge && D.challenge.mg && window.Minigame) {
+      var u = toCanvas(e); Minigame.up(u.x, u.y); return;
+    }
     if (!D.pointers[e.pointerId]) return;
     var o = D.pointers[e.pointerId];
     delete D.pointers[e.pointerId];
@@ -1237,6 +1290,9 @@
       }
       introTap(x, y); return;
     }
+    /* The minigame shell owns every tap while a challenge runs, so the chart
+       HUD buttons under it can never steal a swing. */
+    if (D.challenge && D.challenge.mg && window.Minigame) { Minigame.tap(x, y); return; }
     /* HUD */
     for (var i = 0; i < D.buttons.length; i++) {
       var b = D.buttons[i];
@@ -1248,7 +1304,11 @@
       return;
     }
     if (D.book) { D.book = false; sfx('ui'); return; }
-    if (D.challenge) { challengeTap(); return; }
+    if (D.challenge) {
+      if (D.challenge.mg && window.Minigame) Minigame.tap(x, y);
+      else challengeTap();
+      return;
+    }
     if (D.dlg) {
       D.dlg.line++;
       if (D.dlg.line >= D.dlg.lines.length) { D.dlg = null; sfx('ui'); } else sfx('talk');
@@ -1393,7 +1453,8 @@
       var c = D.challenge;
       c.shake = Math.max(0, c.shake - dt * 22);
       c.flash = Math.max(0, c.flash - dt);
-      if (c.phase === 'aim') {
+      if (c.mg && window.Minigame) { Minigame.update(dt); }
+      else if (c.phase === 'aim') {
         c.marker += dt * c.speed * c.dir;
         if (c.marker > 1) { c.marker = 1; c.dir = -1; }
         if (c.marker < 0) { c.marker = 0; c.dir = 1; }
@@ -1806,6 +1867,7 @@
 
   function drawChallenge(ctx) {
     var c = D.challenge; if (!c) return;
+    if (c.mg && window.Minigame && Minigame.active()) { Minigame.draw(ctx); return; }
     var sx = Math.round(c.shake ? Math.sin(D.t * 70) * c.shake : 0);
     ctx.save(); ctx.translate(sx, 0);
     panel(ctx, 54, 74, 372, 182, 'wood');
