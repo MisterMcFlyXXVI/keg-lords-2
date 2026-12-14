@@ -157,7 +157,8 @@
         return typeof c === 'number' ? { tier: c, ashen: false } : { tier: c.tier, ashen: !!c.ashen, curse: c.curse || null };
       });
       G.player.x = d.player.x; G.player.y = d.player.y; G.player.dir = d.player.dir || 'down';
-      G.mode = d.mode === 'foot' ? 'foot' : 'sail';
+      /* on-foot island walking is retired: every old save wakes on deck */
+      G.mode = 'sail';
       G.carry = d.carry === null || d.carry === undefined ? null
         : typeof d.carry === 'number' ? { tier: d.carry, ashen: false }
           : { tier: d.carry.tier, ashen: !!d.carry.ashen, curse: d.carry.curse || null, calm: d.carry.calm || 0, heat: d.carry.heat || 0 };
@@ -653,32 +654,26 @@
       var sfa = window.Extras ? Extras.sailAction() : null;
       if (sfa) return { type: 'field', fa: sfa, label: sfa.label };
       var sh = World.nearestLand(G.sloop.x, G.sloop.y, 150) || World.nearestShore(G.sloop.x, G.sloop.y, 155);
-      if (sh) return { type: 'disembark', shore: sh, label: '[A] EXPLORE SHORE (DROP ANCHOR)' };
+      if (sh) return { type: 'disembark', shore: sh, label: '[A] SURVEY ISLAND (DROP ANCHOR)' };
     }
     return null;
   }
 
   function disembark(shore) {
-    var sp = World.findWalkable(shore.x, shore.y, 80);
-    /* the five painted outposts are scenic dioramas: no walking, no walk polygons */
-    var isle = sp ? World.islandAt(sp.x, sp.y) : null;
-    if (isle && window.IslandDiorama && IslandDiorama.forIsland(isle.id)) {
-      G.sloop.sail = 0; G.sloop.speed = 0;
-      if (IslandDiorama.enterForIsland(isle.id)) {
-        G.currentIsland = isle;
-        G.targetName = isle.name + '  ' + isle.label;
-        if (window.Extras && Extras.cargoRefresh) Extras.cargoRefresh();
-        save();
-        return;
-      }
-    }
-    G.player.x = sp.x; G.player.y = sp.y;
+    var sp = World.findWalkable(shore.x, shore.y, 80) || shore;
+    var isle = World.islandAt(shore.x, shore.y) || (sp ? World.islandAt(sp.x, sp.y) : null);
     G.sloop.sail = 0; G.sloop.speed = 0;
-    G.mode = 'foot';
-    if (window.Extras && Extras.cargoRefresh) Extras.cargoRefresh();   /* water the plants, feed the animals */
-    Chiptune.sfx('anchor');
-    addToast('ANCHOR DROPPED. EXPLORE THE ISLE!', 'teal');
-    G.cam.x = G.player.x; G.cam.y = G.player.y;
+    /* islands are non-traversable scenic dioramas now: no foot mode, no collision mesh */
+    if (isle && window.IslandDiorama && IslandDiorama.enterForIsland(isle.id)) {
+      G.currentIsland = isle;
+      G.targetName = isle.name + '  ' + isle.label;
+      if (window.Extras && Extras.cargoRefresh) Extras.cargoRefresh();
+      save();
+      return;
+    }
+    if (window.Extras && Extras.cargoRefresh) Extras.cargoRefresh();
+    Chiptune.sfx('error');
+    addToast('NO SAFE LANDING. SAIL TO A CHARTED OUTPOST.', 'grey');
     save();
   }
   function exploreShore() {
@@ -1512,19 +1507,7 @@
     /* compiled GBA terrain layer: dithered edges, 1px outlines, contact shadows */
     /* compiled terrain keeps the open sea, but never paints a traced cliff or dock
      * under a painted island: the map bundle owns every pixel inside its hide rect */
-    if (window.IslandCompiler) {
-      var rmap = window.RasterIsland ? RasterIsland.cover((x0 + x1) / 2, (y0 + y1) / 2) : null;
-      if (!rmap) IslandCompiler.drawLayers(ctx, x0, y0, x1, y1, z);
-      else {
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(x0 - 64, y0 - 64, (x1 - x0) + 128, (y1 - y0) + 128);
-        ctx.rect(rmap.hx, rmap.hy, rmap.hw, rmap.hh);
-        ctx.clip('evenodd');
-        IslandCompiler.drawLayers(ctx, x0, y0, x1, y1, z);
-        ctx.restore();
-      }
-    }
+    if (window.IslandCompiler) IslandCompiler.drawLayers(ctx, x0, y0, x1, y1, z);
 
     if (window.Ambient) Ambient.ground(ctx, x0, y0, x1, y1, G);
     /* surface grain and tide lines sit under the props, so a barrel never floats on bare sand */
@@ -1532,11 +1515,6 @@
     drawWindStreaks(x0, y0, x1, y1);
     drawCurrents(x0, y0, x1, y1);
     if (window.Frost) Frost.drawFloes(ctx, x0, y0, x1, y1, G);
-    /* the painting owns its whole hide rect: cover the coarse shallow tiles with calm
-     * water before the keyed-out ocean of the art lets them show through */
-    if (window.RasterIsland) RasterIsland.waterBacking(ctx, x0, y0, x1, y1);
-    /* true pre-rendered map layer: chunked pixel art replaces the tile fill on the island */
-    if (window.RasterIsland) RasterIsland.ground(ctx, x0, y0, x1, y1, z);
     drawEntitiesAndProps(x0, y0, x1, y1);
     if (window.Ambient) Ambient.actors(ctx, x0, y0, x1, y1, G);
     if (window.Life) Life.actors(ctx, x0, y0, x1, y1, G);
@@ -1843,20 +1821,12 @@
     hctx.fillRect(0, 0, W, H);
     var tx0 = Math.max(0, Math.floor(x0 / 16) - 1), ty0 = Math.max(0, Math.floor(y0 / 16) - 1);
     var tx1 = Math.min(World.N - 1, Math.floor(x1 / 16) + 1), ty1 = Math.min(World.N - 1, Math.floor(y1 / 16) + 1);
-    var RI = window.RasterIsland;
     for (var ty = ty0; ty <= ty1; ty++) for (var tx = tx0; tx <= tx1; tx++) {
       var px = tx * 16, py = ty * 16;
       var sx = EX(px), sy = EY(py), sx2 = EX(px + 16), sy2 = EY(py + 16);
       var w = Math.max(1, sx2 - sx), h = Math.max(1, sy2 - sy);
       if (sx > W || sy > H || sx + w < 0 || sy + h < 0) continue;
       var t = World.at(px + 8, py + 8);
-      /* the painting owns every non-deep tile inside its rect: old shallow, sandbar and
-       * dock cells would show as loose squares (or leave the dark buffer base) through the
-       * keyed water, so draw open sea there and keep only painted land */
-      if (RI && t > 0 && RI.hides(px + 8, py + 8)) {
-        if (t === T.SHALLOW || t === T.SANDBAR || t === T.DOCK || t === T.BRIDGE) t = T.DEEP;
-        else continue;
-      }
       var hash = (tx * 73 + ty * 151) % 97, variant = hash % 3;
       var rgName = World.REGION_KEYS[World.regionIndexAt(px + 8, py + 8)];
       var TS = Art.TILES_R[rgName] || Art.TILES;
@@ -1943,8 +1913,6 @@
     for (var dty = ty0; dty <= ty1; dty++) for (var dtx = tx0; dtx <= tx1; dtx++) {
       var dt = World.at(dtx * 16 + 8, dty * 16 + 8);
       if (dt !== T.DOCK && dt !== T.BRIDGE) continue;
-      /* the painted map draws its own pier timber: no tile pilings over the art */
-      if (window.RasterIsland && RasterIsland.hides(dtx * 16 + 8, dty * 16 + 8)) continue;
       var sides = [[0, -1], [0, 1], [-1, 0], [1, 0]], any = false;
       for (var si = 0; si < 4; si++) {
         var nb = World.at((dtx + sides[si][0]) * 16 + 8, (dty + sides[si][1]) * 16 + 8);
@@ -2227,38 +2195,21 @@
     }
     /* chest on ground */
     if (window.Extras) Extras.fieldList(list, x0, y0, x1, y1);
-    /* the painted map owns its decor: no old stalls, desks or hideout props over the art */
-    if (window.RasterIsland) {
-      for (var fi = list.length - 1; fi >= 0; fi--) {
-        var fe = list[fi];
-        if (fe.type === 'field' && !fe.wake && RasterIsland.hides(fe.x, fe.y)) list.splice(fi, 1);
-      }
-    }
     if (G.groundChest) list.push({ type: 'groundchest', x: G.groundChest.x, y: G.groundChest.y, chest: G.groundChest, solidR: 0 });
     /* one Y-sorted list: props, crew/NPCs, the captain (his pet draws with him) and the sloop */
     list.push({ y: G.mode === 'foot' ? G.player.y : 1e9, player: 1 });
     list.push({ y: G.sloop.y, sloop: 1 });
-    var RI = window.RasterIsland;
-    if (RI) RI.beginFrame();
     function drawEntity(e) {
       if (e.player) drawPlayer();
       else if (e.sloop) drawSloop();
       else drawProp(e);
     }
-    if (RI) {
-      RI.paintSorted(ctx, list, drawEntity);
-      RI.fx(ctx, x0, y0, x1, y1, G.time);
-    } else {
-      list.sort(function (a, b) { return a.y - b.y; });
-      for (var k = 0; k < list.length; k++) drawEntity(list[k]);
-    }
+    list.sort(function (a, b) { return a.y - b.y; });
+    for (var k = 0; k < list.length; k++) drawEntity(list[k]);
   }
 
   function drawProp(p) {
     if (p.rasterHide) return;
-    /* the painted map owns every pixel inside its rect: never draw an old dock post,
-       barrel or stall over the art (a late-built prop may miss the load-time flag) */
-    if (window.RasterIsland && p.type !== 'npc' && !p.keep && !p.rasterCast && !p.wake && RasterIsland.hides(p.x, p.y)) return;
     if (p.type === 'field') { Extras.drawActor(ctx, p.a, G.time); return; }
     if (p.type === 'npc') {
       var frames = Art.npc[p.npc];

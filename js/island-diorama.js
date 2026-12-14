@@ -1,8 +1,9 @@
 /* Keg Lords — Scenic Island Dioramas
- * A non-traversable painting viewer for the five completed Gemini raster maps.
- * The captain does not walk here: the painting fills the 480x320 GBA buffer,
- * 16x16 hotspots open shops and dialogue, and tiny diegetic cues hide four
- * Field Journal secrets per island. No walkable polygons are read.
+ * Every island is a non-traversable painting. The captain does not walk here:
+ * the painting fills the 480x320 GBA buffer, 16x16 pins open shops and dialogue,
+ * and tiny diegetic cues hide Field Journal secrets. The Golden Sands opening
+ * runs on this same camera: wake, bottle note, pan to Larinna, buy the sloop,
+ * then cast off to K-11. No walkable polygons are read.
  */
 (function () {
   'use strict';
@@ -58,36 +59,29 @@
     active: false, slug: null, data: null, rec: null, islandId: null,
     cx: 0, cy: 0, zoom: 1, focus: null, sel: null, modal: null, dlg: null,
     book: false, t: 0, buttons: [], pointers: {}, drag: null, pinch: null,
-    secretFx: null, challenge: null, loading: true, msg: null, msgT: 0
+    secretFx: null, challenge: null, loading: true, msg: null, msgT: 0,
+    intro: null, proc: false
   };
   var cache = {};
   var canvas = null, S = loadBook();
 
-  /* The painting must not live in the 480x320 GBA buffer. In diorama mode the
-   * canvas backing store grows to the CSS box at device resolution, so the art,
-   * pins and HUD are rasterised at the real pixel size of the screen. */
+  /* One GBA buffer for the whole game. The CSS integer scale and the
+   * image-rendering:pixelated rule keep the 480x320 art crisp on every screen. */
   function fitBuffer() {
     var cv = canvas || document.getElementById('screen');
     if (!cv) return 1;
-    var r = cv.getBoundingClientRect();
-    var dpr = Math.min(3, window.devicePixelRatio || 1);
-    var k = Math.max(1, Math.min(6, (r.width * dpr) / W));
-    if (!(r.width > 0)) k = 1;
-    var bw = Math.round(W * k), bh = Math.round(H * k);
-    if (cv.width !== bw || cv.height !== bh) {
-      cv.width = bw; cv.height = bh;
-      var g = cv.getContext('2d');
-      if (g) { g.imageSmoothingEnabled = false; g.setTransform(1, 0, 0, 1, 0, 0); }
-    }
-    D.k = cv.width / W;
-    return D.k;
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    var g = cv.getContext('2d');
+    if (g) { g.imageSmoothingEnabled = false; g.setTransform(1, 0, 0, 1, 0, 0); }
+    cv.style.imageRendering = 'pixelated';
+    D.k = 1;
+    return 1;
   }
   function resetBuffer() {
     var cv = canvas; if (!cv) return;
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     var g = cv.getContext('2d');
     if (g) { g.imageSmoothingEnabled = false; g.setTransform(1, 0, 0, 1, 0, 0); }
-    cv.style.imageRendering = '';
     D.k = 1;
   }
 
@@ -97,6 +91,13 @@
   function text(ctx, s, x, y, o) { if (window.Art) Art.text(ctx, s, x, y, o || {}); }
   function panel(ctx, x, y, w, h, k) { if (window.Art) Art.panel(ctx, x, y, w, h, k || 'dark'); }
   function R(ctx, x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+  function RC(ctx, c, x, y, w, h) { R(ctx, x, y, w, h, c); }
+  function dith(ctx, c, x, y, w, h, ph) {
+    ctx.fillStyle = c;
+    for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) {
+      if (((i + j + (ph || 0)) & 1) === 0) ctx.fillRect(Math.round(x) + i, Math.round(y) + j, 1, 1);
+    }
+  }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function dist(a, b, c, d) { return Math.hypot(a - c, b - d); }
 
@@ -207,33 +208,133 @@
   function forIsland(id) { return SLUGS[id] || null; }
   function has(slug) { return Object.keys(SLUGS).some(function (k) { return SLUGS[k] === slug; }); }
 
-  function enter(slug, islandId) {
+  function enter(slug, islandId, opts) {
     if (!slug) return false;
     var g = G(); if (!g) return false;
+    var intro = (opts && opts.intro) || null;
     D.active = true; D.slug = slug; D.islandId = islandId || null;
     D.sel = null; D.modal = null; D.dlg = null; D.book = false; D.challenge = null; D.secretFx = null;
     D.loading = true; D.t = 0; D.msg = null; D.zoom = 1; D.focus = null;
+    D.intro = intro; D.proc = false;
     g.mode = 'diorama'; g.state = 'play'; g.dialog = null;
     g.sloop.sail = 0; g.sloop.speed = 0; g.camLock = null; g.camZoomFx = 1;
     var rec = fetchData(slug);
     D.rec = rec; D.data = rec.data;
     var dp = document.getElementById('dpad'); if (dp) dp.style.display = 'none';
-    var k = canvas; if (!k) k = document.getElementById('screen');
-    if (k) { k.style.imageRendering = 'auto'; }
+    var ab = document.getElementById('abtns'); if (ab) ab.style.display = 'none';
     fitBuffer();
     if (rec.state === 'ready') startView(rec);
+    if (!intro) {
+      sfx('anchor');
+      toast('DIORAMA: DRAG TO LOOK, TAP A PIN', 'teal');
+      if (window.Game && Game.save) Game.save();
+    }
+    return true;
+  }
+  /* A painted chart is the ideal; every other isle still gets a non-traversable
+     scenic diorama so no landing can ever fall back to walking. */
+  function enterFallback(isle) {
+    var g = G(); if (!g || !isle) return false;
+    var AW = 960, AH = 640, cx = AW / 2, cy = AH / 2;
+    var art = document.createElement('canvas');
+    art.width = AW; art.height = AH;
+    var c = art.getContext('2d');
+    c.imageSmoothingEnabled = false;
+    c.clearRect(0, 0, AW, AH);
+    var region = isle.region || 'shore';
+    var SAND = region === 'roar' ? '#5a3a2a' : region === 'frost' ? '#e8f4f8' : region === 'wilds' ? '#c8a86a' : region === 'ancient' ? '#c8b890' : '#d9b878';
+    var GRASS = region === 'roar' ? '#6a2a24' : region === 'frost' ? '#a8d8e8' : region === 'wilds' ? '#3c6a34' : region === 'ancient' ? '#6a7a40' : '#4f8a42';
+    var TRUNK = region === 'frost' ? '#4a3a2a' : '#5a3418';
+    var LEAF = region === 'roar' ? '#e85d04' : region === 'frost' ? '#2a5a4a' : region === 'wilds' ? '#2f5a28' : '#3e7a34';
+    var edge = [];
+    function inside(x, y) {
+      var nx = (x - cx) / 235, ny = (y - cy) / 150;
+      return nx * nx + ny * ny <= 1;
+    }
+    for (var y = 0; y < AH; y += 4) for (var x = 0; x < AW; x += 4) {
+      if (!inside(x + 2, y + 2)) continue;
+      var nx = (x + 2 - cx) / 235, ny = (y + 2 - cy) / 150;
+      var d = nx * nx + ny * ny;
+      c.fillStyle = d < 0.56 ? GRASS : SAND;
+      c.fillRect(x, y, 4, 4);
+      if (!inside(x - 2, y + 2) || !inside(x + 6, y + 2) || !inside(x + 2, y - 2) || !inside(x + 2, y + 6)) {
+        c.fillStyle = '#2a1a0e';
+        if (!inside(x - 2, y + 2)) c.fillRect(x, y, 1, 4);
+        if (!inside(x + 6, y + 2)) c.fillRect(x + 3, y, 1, 4);
+        if (!inside(x + 2, y - 2)) c.fillRect(x, y, 4, 1);
+        if (!inside(x + 2, y + 6)) c.fillRect(x, y + 3, 4, 1);
+        var ex = x + 2, ey = y + 2;
+        if (!inside(x - 2, y + 2)) ex -= 4;
+        if (!inside(x + 6, y + 2)) ex += 4;
+        if (!inside(x + 2, y - 2)) ey -= 4;
+        if (!inside(x + 2, y + 6)) ey += 4;
+        edge.push({ x: ex, y: ey, nx: 0, ny: 0 });
+      }
+    }
+    /* a sand path, a T-head pier and two huts give the scenic chart a readable outpost */
+    c.fillStyle = '#c9a86a'; c.fillRect(cx - 10, cy + 70, 20, 82);
+    c.fillStyle = '#2a1a0e'; c.fillRect(cx - 11, cy + 116, 22, 128);
+    c.fillStyle = '#8a5a2b'; c.fillRect(cx - 8, cy + 116, 16, 128);
+    for (var py = cy + 120; py < cy + 240; py += 8) { c.fillStyle = '#b27a3c'; c.fillRect(cx - 8, py, 16, 2); }
+    c.fillStyle = '#2a1a0e'; c.fillRect(cx - 30, cy + 236, 60, 14);
+    c.fillStyle = '#8a5a2b'; c.fillRect(cx - 27, cy + 238, 54, 10);
+    for (var px = cx - 24; px < cx + 26; px += 10) { c.fillStyle = '#b27a3c'; c.fillRect(px, cy + 238, 6, 2); }
+    c.fillStyle = '#2a1a0e'; c.fillRect(cx - 66, cy - 46, 68, 56);
+    c.fillStyle = '#b45a3c'; c.fillRect(cx - 70, cy - 56, 76, 16);
+    c.fillStyle = '#f0d08a'; c.fillRect(cx - 54, cy - 30, 14, 14);
+    c.fillStyle = '#5a3418'; c.fillRect(cx - 36, cy - 12, 12, 22);
+    c.fillStyle = '#2a1a0e'; c.fillRect(cx + 72, cy + 8, 52, 44);
+    c.fillStyle = '#8a5a2b'; c.fillRect(cx + 75, cy + 11, 46, 38);
+    c.fillStyle = '#b45a3c'; c.fillRect(cx + 71, cy - 2, 54, 14);
+    c.fillStyle = '#f0d08a'; c.fillRect(cx + 90, cy + 22, 12, 12);
+    var palms = [[cx - 150, cy - 20], [cx - 118, cy + 34], [cx + 104, cy - 42], [cx + 148, cy + 22], [cx + 40, cy + 70], [cx - 70, cy + 84], [cx + 182, cy - 8]];
+    palms.forEach(function (p) {
+      c.fillStyle = TRUNK; c.fillRect(p[0], p[1] - 18, 4, 20);
+      c.fillStyle = '#2a1a0e'; c.fillRect(p[0] - 12, p[1] - 24, 28, 4);
+      c.fillStyle = LEAF; c.fillRect(p[0] - 16, p[1] - 28, 12, 6); c.fillRect(p[0] + 8, p[1] - 28, 12, 6);
+      c.fillStyle = '#7ec850'; c.fillRect(p[0] - 12, p[1] - 26, 8, 4); c.fillRect(p[0] + 8, p[1] - 26, 8, 4);
+    });
+    for (var r = 0; r < 6; r++) {
+      var rx = cx - 180 + r * 62, ry = cy + 100 + (r % 2) * 20;
+      c.fillStyle = '#2a1a0e'; c.fillRect(rx, ry, 14, 8);
+      c.fillStyle = '#8f8268'; c.fillRect(rx + 2, ry + 1, 10, 6);
+    }
+    var data = {
+      v: 1, slug: 'proc-' + isle.id, grid: isle.label || '',
+      name: ((isle.name || 'UNCHARTED ISLE') + ' - SCENIC').toUpperCase(),
+      w: AW, h: AH, water: '#123c53', spawn: { x: cx, y: cy },
+      hotspots: [], secrets: [], ambience: []
+    };
+    var rec = { state: 'ready', img: art, data: data, bbox: { x: cx - 250, y: cy - 170, x1: cx + 250, y1: cy + 190 }, edge: edge };
+    D.active = true; D.slug = data.slug; D.islandId = isle.id; D.proc = true;
+    D.sel = null; D.modal = null; D.dlg = null; D.book = false; D.challenge = null; D.secretFx = null;
+    D.loading = false; D.t = 0; D.msg = null; D.zoom = 1; D.focus = null; D.intro = null;
+    D.rec = rec; D.data = data;
+    g.mode = 'diorama'; g.state = 'play'; g.dialog = null;
+    g.sloop.sail = 0; g.sloop.speed = 0; g.camLock = null; g.camZoomFx = 1;
+    var dp = document.getElementById('dpad'); if (dp) dp.style.display = 'none';
+    var ab = document.getElementById('abtns'); if (ab) ab.style.display = 'none';
+    fitBuffer(); startView(rec);
     sfx('anchor');
-    toast('DIORAMA: DRAG TO LOOK, TAP A PIN', 'teal');
+    toast('SCENIC CHART - DRAG TO LOOK, PINCH TO ZOOM', 'teal');
     if (window.Game && Game.save) Game.save();
     return true;
   }
   function enterForIsland(islandId) {
     var slug = forIsland(islandId);
-    if (!slug) return false;
-    return enter(slug, islandId);
+    if (slug) return enter(slug, islandId);
+    var isle = window.World && World.islandById ? World.islandById(islandId) : null;
+    if (isle && !isle.decor) return enterFallback(isle);
+    return false;
   }
   function startView(rec) {
     if (!rec || !rec.data) return;
+    if (D.intro && !D.intro.placed) {
+      D.cx = D.intro.cam.x; D.cy = D.intro.cam.y; D.zoom = D.intro.zoom;
+      D.intro.placed = true; D.focus = null; D.loading = false;
+      clampCam();
+      return;
+    }
     var w = rec.data.w || rec.img.width, h = rec.data.h || rec.img.height;
     var b = rec.bbox || { x: 0, y: 0, x1: w, y1: h };
     D.cx = (b.x + b.x1) / 2; D.cy = (b.y + b.y1) / 2;
@@ -317,6 +418,303 @@
     }
   }
 
+  /* ------------------------------------------------------------ the opening arc */
+  var INTRO_BOTTLE = { x: 2018, y: 1058 };
+  var INTRO_CAP = { x: 1886, y: 1132 };
+  var INTRO_LAR = { x: 416, y: 1203 };
+  var INTRO_CAM = { x: 1930, y: 1136 };
+  var INTRO_LAR_CAM = { x: 600, y: 1203 };
+  var INTRO_ZOOM = 2.6;
+
+  function introNote() {
+    if (window.Arc && Arc.note) return Arc.note();
+    return ['FIND OUR CAMP AT SEA DOGS.', "WE'VE GONE TO MELT THE GOLD HOARDER.", 'THE SEAS ARE YOURS NOW.', '', '-- MISTER McFLY XXVI'];
+  }
+  function introGold() { return (window.Crew && Crew.personal) ? Crew.personal() : (G() ? G().gold : 0); }
+  function introPoint(p) {
+    var v = view();
+    return { x: (p.x - D.cx) * v + W / 2, y: (p.y - D.cy) * v + H / 2 };
+  }
+  function introBtn(ctx, x, y, w, h, label, kind, fn) {
+    panel(ctx, x, y, w, h, kind || 'dark');
+    text(ctx, label, x + w / 2, y + Math.floor((h - 7) / 2), {
+      color: kind === 'parch' ? 'ink' : 'gold', align: 'center', shadow: kind === 'parch' ? null : 'dark'
+    });
+    D.buttons.push({ x: x, y: y, w: w, h: h, fn: fn });
+  }
+  function introTop(ctx, label) {
+    panel(ctx, 6, 6, 300, 16, 'dark');
+    text(ctx, label, 14, 11, { color: 'gold', shadow: 'dark' });
+    introBtn(ctx, 384, 6, 90, 16, 'SKIP >', 'dark', introSkip);
+  }
+  function introPin(ctx, x, y, t) {
+    var pulse = (t * 1.3) % 1;
+    for (var i = 0; i < 24; i++) {
+      var a = i / 24 * Math.PI * 2, r = 9 + pulse * 12;
+      RC(ctx, 'rgba(249,199,79,' + (0.55 * (1 - pulse)).toFixed(2) + ')', x + Math.cos(a) * r, y + Math.sin(a) * r * 0.55, 1, 1);
+    }
+    if (window.Pins) Pins.draw(ctx, 'anchor', x - 8, y - 22, t);
+    else { RC(ctx, '#10141f', x - 5, y - 18, 10, 10); RC(ctx, '#f9c74f', x - 3, y - 16, 6, 6); }
+  }
+  function introCaptain(ctx, x, y) {
+    var img = window.Art && Art.pirate && Art.pirate.down ? Art.pirate.down[0] : null;
+    RC(ctx, 'rgba(10,20,27,.30)', x - 8, y - 1, 17, 3);
+    if (img) ctx.drawImage(img, Math.round(x - 16), Math.round(y - 39));
+    else {
+      RC(ctx, '#141824', x - 8, y - 32, 16, 30);
+      RC(ctx, '#a4161a', x - 7, y - 22, 14, 15);
+      RC(ctx, '#f1c9a5', x - 5, y - 36, 10, 11);
+      RC(ctx, '#1b263b', x - 8, y - 40, 16, 5);
+    }
+  }
+  function introBottleArt(ctx, x, y) {
+    RC(ctx, 'rgba(10,20,27,.34)', x - 8, y + 5, 18, 3);
+    RC(ctx, '#14100c', x - 2, y - 5, 15, 10);
+    RC(ctx, '#2f6a4a', x - 1, y - 4, 13, 8);
+    RC(ctx, '#4f9a6a', x, y - 4, 10, 2);
+    RC(ctx, '#8a5a30', x + 12, y - 3, 4, 4);
+    RC(ctx, '#e8f4d8', x + 2, y - 1, 1, 2);
+    RC(ctx, '#fffbe0', x + 9, y - 3, 1, 1);
+    RC(ctx, '#1e5a3a', x + 1, y + 2, 9, 2);
+  }
+  function introGlint(ctx, x, y, t) {
+    var f = Math.floor(t * 12) % 2;
+    R(ctx, f ? '#ffffff' : '#ffe08a', x - 1, y - 8, 2, 5);
+    R(ctx, f ? '#ffe08a' : '#ffffff', x - 5, y - 5, 9, 2);
+    RC(ctx, '#fffbe0', x + 6, y - 2, 1, 1);
+    RC(ctx, '#fffbe0', x - 7, y - 2, 1, 1);
+  }
+  function drawIntroNote(ctx) {
+    dith(ctx, 'rgba(3,7,10,.55)', 0, 0, W, H, 0);
+    panel(ctx, 52, 54, 376, 212, 'parch');
+    text(ctx, 'A MESSAGE IN A BOTTLE', 240, 68, { color: 'ink', align: 'center', shadow: null });
+    RC(ctx, '#8a7448', 150, 82, 180, 1);
+    var note = D.intro.note || introNote(), y = 100;
+    note.forEach(function (l) {
+      if (!l) { y += 6; return; }
+      var lines = window.Art && Art.wrap ? Art.wrap(l, 56) : [l];
+      lines.slice(0, 3).forEach(function (q) {
+        text(ctx, q, 240, y, { color: q === note[note.length - 1] ? 'brown' : 'ink', align: 'center', shadow: null });
+        y += 11;
+      });
+      y += 3;
+    });
+    text(ctx, 'TAP TO ROLL IT UP', 240, 246, { color: 'brown', align: 'center', shadow: null });
+  }
+  function drawIntroOffer(ctx) {
+    dith(ctx, 'rgba(3,7,10,.55)', 0, 0, W, H, 0);
+    panel(ctx, 34, 34, 412, 244, 'parch');
+    if (window.Portraits && Portraits.BUST && Portraits.BUST.larinna) {
+      RC(ctx, '#10141f', 50, 50, 36, 36);
+      ctx.drawImage(Portraits.BUST.larinna, 52, 52);
+    }
+    text(ctx, 'LARINNA', 96, 52, { color: 'ink', shadow: null });
+    text(ctx, 'SHIPWRIGHT - SW HARBOR PIER', 96, 64, { color: 'brown', shadow: null });
+    text(ctx, 'STARTER SLOOP', 240, 92, { color: 'ink', align: 'center', scale: 2, shadow: null });
+    text(ctx, '2,000 G', 240, 116, { color: 'brown', align: 'center', scale: 2, shadow: null });
+    var blurb = 'SHE FLOATS. SHE ANSWERS THE TILLER. SHE WILL CARRY YOU TO K-11.';
+    (window.Art && Art.wrap ? Art.wrap(blurb, 50) : [blurb]).slice(0, 3).forEach(function (l, i) {
+      text(ctx, l, 240, 140 + i * 11, { color: 'ink', align: 'center', shadow: null });
+    });
+    var gold = introGold();
+    text(ctx, 'POUCH: ' + gold + ' G', 240, 182, { color: gold >= 2000 ? 'brown' : 'red', align: 'center', shadow: null });
+    if (D.intro.msg) text(ctx, D.intro.msg, 240, 198, { color: 'red', align: 'center', shadow: null });
+    introBtn(ctx, 54, 222, 236, 26, gold >= 2000 ? 'BUY SLOOP - 2,000 G' : 'NEED 2,000 G', gold >= 2000 ? 'parch' : 'wood', gold >= 2000 ? introBuy : function () { sfx('error'); D.intro.msg = 'THE POUCH IS SHORT: 2,000 G'; });
+    introBtn(ctx, 298, 222, 130, 26, 'NOT YET', 'dark', function () { D.intro.act = 'larinna'; D.intro.msg = null; D.intro.t = 0; sfx('ui'); });
+    text(ctx, 'TAP A BUTTON', 240, 266, { color: 'brown', align: 'center', shadow: null });
+  }
+  function drawIntroCastoff(ctx) {
+    var I = D.intro, t = clamp(I.t / 3.2, 0, 1);
+    sea(ctx);
+    RC(ctx, 'rgba(249,199,79,.06)', 0, 0, W, 80);
+    /* Golden Sands falls astern while the bought sloop heads for K-11 */
+    if (D.rec && D.rec.img) {
+      var img = D.rec.img, s = 0.18;
+      ctx.globalAlpha = 0.82 - t * 0.22;
+      ctx.drawImage(img, Math.round(-160 - t * 90), Math.round(-90 + t * 10), Math.round(img.width * s), Math.round(img.height * s));
+      ctx.globalAlpha = 1;
+      RC(ctx, 'rgba(9,48,68,.18)', 0, 0, W, H);
+    }
+    var sx = 104 + t * 300, sy = 224 - t * 50;
+    var set = window.Art && Art.sloop && Art.sloop.sets && Art.sloop.sets[0];
+    if (set) ctx.drawImage(set[2] || set[0], Math.round(sx - 74), Math.round(sy - 74));
+    else {
+      RC(ctx, '#14100c', sx - 26, sy - 7, 52, 14);
+      RC(ctx, '#5a3418', sx - 23, sy - 5, 46, 10);
+      RC(ctx, '#c8935a', sx - 20, sy - 3, 40, 6);
+      RC(ctx, '#e8e0cc', sx - 2, sy - 34, 2, 28);
+      RC(ctx, '#f4ecd8', sx + 1, sy - 32, 17, 19);
+    }
+    var cap = window.Art && Art.pirate && Art.pirate.right && Art.pirate.right[0];
+    if (cap) ctx.drawImage(cap, Math.round(sx - 35), Math.round(sy - 25), 16, 20);
+    for (var f = 0; f < 14; f++) {
+      var wx = sx - 78 - f * 7, wy = sy + 6 + (f % 2) * 3;
+      RC(ctx, f % 2 ? '#9fe8f2' : '#d8fbff', wx, wy, 5, 1);
+      RC(ctx, 'rgba(216,251,255,.55)', wx + 2, wy + 3, 3, 1);
+    }
+    RC(ctx, '#d8fbff', sx + 68, sy + 2, 7, 2);
+    panel(ctx, 98, 22, 284, 34, 'dark');
+    text(ctx, 'CAST OFF FOR K-11', 240, 30, { color: 'gold', align: 'center', scale: 2, shadow: 'dark' });
+    text(ctx, 'GOLDEN SANDS ASTERN', 240, 46, { color: 'teal', align: 'center', shadow: 'dark' });
+    panel(ctx, 150, 286, 180, 20, 'dark');
+    text(ctx, 'FULL SAIL TO SEA DOGS', 240, 293, { color: 'teal', align: 'center', shadow: 'dark' });
+  }
+  function drawIntro(ctx) {
+    var I = D.intro; if (!I) return;
+    D.buttons = [];
+    if (I.act === 'note') { drawIntroNote(ctx); return; }
+    if (I.act === 'offer') { drawIntroOffer(ctx); return; }
+    if (I.act === 'castoff') { drawIntroCastoff(ctx); return; }
+    if (I.act === 'larinna') {
+      introTop(ctx, 'LARINNA - SW HARBOR PIER');
+      var l = introPoint(I.larinna);
+      if (window.Portraits && Portraits.figure) Portraits.figure(ctx, Math.round(l.x), Math.round(l.y), D.t, Portraits.SP.larinna);
+      else introCaptain(ctx, l.x, l.y);
+      introPin(ctx, l.x, l.y - 2, D.t);
+      panel(ctx, 112, 286, 256, 22, 'dark');
+      text(ctx, 'TAP LARINNA TO BUY A SLOOP', 240, 293, { color: 'gold', align: 'center', shadow: 'dark' });
+      return;
+    }
+    if (I.act === 'pan') {
+      introTop(ctx, 'ACROSS THE FOOTBRIDGES TO LARINNA');
+      panel(ctx, 150, 286, 180, 20, 'dark');
+      text(ctx, 'TO THE SHIPWRIGHT...', 240, 293, { color: 'teal', align: 'center', shadow: 'dark' });
+      return;
+    }
+    if (I.act === 'bought') {
+      introTop(ctx, 'GOLDEN SANDS - DAWN');
+      panel(ctx, 128, 132, 224, 38, 'parch');
+      text(ctx, 'SLOOP BOUGHT!', 240, 142, { color: 'ink', align: 'center', scale: 2, shadow: null });
+      return;
+    }
+    introTop(ctx, 'GOLDEN SANDS - DAWN');
+    var c = introPoint(I.captain), b = introPoint(I.bottle);
+    var rise = I.act === 'wake' ? clamp(1 - I.t / 1.2, 0, 1) : 0;
+    ctx.globalAlpha = 1 - rise * 0.45;
+    introCaptain(ctx, c.x, c.y + rise * 8);
+    ctx.globalAlpha = 1;
+    introBottleArt(ctx, b.x, b.y);
+    if (I.act === 'glint') introGlint(ctx, b.x, b.y, I.t);
+    else if (I.act === 'wake') {
+      var pulse = (I.t * 1.4) % 1;
+      for (var i = 0; i < 18; i++) {
+        var a = i / 18 * Math.PI * 2, r = 8 + pulse * 10;
+        RC(ctx, 'rgba(249,199,79,' + (0.5 * (1 - pulse)).toFixed(2) + ')', b.x + Math.cos(a) * r, b.y + Math.sin(a) * r * 0.55, 1, 1);
+      }
+      if (Math.floor(I.t * 3) % 2) introGlint(ctx, b.x, b.y, I.t);
+      /* a diegetic amber tap pin over the bottle, never invisible */
+      var bob = Math.round(Math.sin(I.t * 4) * 2);
+      RC(ctx, '#10141f', b.x - 5, b.y - 27 + bob, 11, 3);
+      RC(ctx, '#7a5a1e', b.x - 4, b.y - 24 + bob, 9, 7);
+      RC(ctx, '#f9c74f', b.x - 3, b.y - 23 + bob, 7, 5);
+      RC(ctx, '#ffe08a', b.x - 2, b.y - 22 + bob, 3, 2);
+      RC(ctx, '#7a5a1e', b.x - 1, b.y - 17 + bob, 3, 3);
+      RC(ctx, '#10141f', b.x - 1, b.y - 14 + bob, 3, 1);
+      panel(ctx, 150, 286, 180, 20, 'dark');
+      text(ctx, 'TAP THE BOTTLE', 240, 293, { color: 'gold', align: 'center', shadow: 'dark' });
+    } else if (I.act === 'glint') {
+      panel(ctx, 164, 286, 152, 20, 'dark');
+      text(ctx, 'THE NOTE...', 240, 293, { color: 'teal', align: 'center', shadow: 'dark' });
+    }
+  }
+
+  function introBuy() {
+    var I = D.intro; if (!I) return;
+    var bought = false;
+    if (window.Arc && Arc.buySloop) bought = Arc.buySloop();
+    else if (window.Crew && Crew.spendPersonal && Crew.spendPersonal(2000)) bought = true;
+    if (!bought && !(window.Arc && Arc.sloopBought && Arc.sloopBought())) {
+      sfx('error'); I.msg = 'THE POUCH IS SHORT: 2,000 G'; return;
+    }
+    I.act = 'bought'; I.t = 0; I.msg = null; sfx('chest');
+  }
+  function introSkip() {
+    var I = D.intro; if (!I) return;
+    if (I.act === 'wake' || I.act === 'glint' || I.act === 'note') { I.act = 'pan'; I.t = 0; D.buttons = []; sfx('ui'); }
+    else if (I.act === 'pan') { I.act = 'larinna'; I.t = 0; D.cx = INTRO_LAR_CAM.x; D.cy = INTRO_LAR_CAM.y; D.zoom = INTRO_ZOOM; clampCam(); sfx('ui'); }
+    else if (I.act === 'larinna') { I.act = 'offer'; I.t = 0; sfx('ui'); }
+    else if (I.act === 'castoff') finishIntro();
+  }
+  function introTap(x, y) {
+    var I = D.intro; if (!I) return;
+    if (I.act === 'wake') {
+      var b = introPoint(I.bottle);
+      if (dist(x, y, b.x, b.y - 2) < 24) { I.act = 'glint'; I.t = 0; sfx('map'); }
+    } else if (I.act === 'note') { I.act = 'pan'; I.t = 0; sfx('ui'); }
+    else if (I.act === 'pan') introSkip();
+    else if (I.act === 'larinna') {
+      var l = introPoint(I.larinna);
+      if (dist(x, y, l.x, l.y - 10) < 28) { I.act = 'offer'; I.t = 0; sfx('talk'); }
+    } else if (I.act === 'castoff') finishIntro();
+  }
+  function introAction() {
+    var I = D.intro; if (!I) return;
+    if (I.act === 'wake') { I.act = 'glint'; I.t = 0; sfx('map'); }
+    else if (I.act === 'note') { I.act = 'pan'; I.t = 0; sfx('ui'); }
+    else if (I.act === 'pan') introSkip();
+    else if (I.act === 'larinna') { I.act = 'offer'; I.t = 0; sfx('talk'); }
+    else if (I.act === 'offer') introBuy();
+    else if (I.act === 'bought') { I.act = 'castoff'; I.t = 0; }
+    else if (I.act === 'castoff') finishIntro();
+  }
+  function introBack() {
+    var I = D.intro; if (!I) return;
+    if (I.act === 'note') { I.act = 'pan'; I.t = 0; }
+    else if (I.act === 'offer') { I.act = 'larinna'; I.t = 0; I.msg = null; }
+    else if (I.act === 'pan') introSkip();
+    else if (I.act === 'castoff') finishIntro();
+  }
+  function introUpdate(dt) {
+    var I = D.intro; if (!I) return;
+    I.t += dt;
+    if (I.act === 'glint') {
+      if (I.t > 0.6) { I.act = 'note'; I.t = 0; sfx('map'); }
+    } else if (I.act === 'pan') {
+      var k = Math.min(1, dt * 2.6);
+      D.cx += (INTRO_LAR_CAM.x - D.cx) * k;
+      D.cy += (INTRO_LAR_CAM.y - D.cy) * k;
+      D.zoom += (INTRO_ZOOM - D.zoom) * k;
+      clampCam();
+      if (Math.abs(D.cx - INTRO_LAR_CAM.x) < 2 && Math.abs(D.cy - INTRO_LAR_CAM.y) < 2 && Math.abs(D.zoom - INTRO_ZOOM) < 0.03) {
+        D.cx = INTRO_LAR_CAM.x; D.cy = INTRO_LAR_CAM.y; D.zoom = INTRO_ZOOM;
+        I.act = 'larinna'; I.t = 0; clampCam(); sfx('ui');
+      }
+    } else if (I.act === 'bought') {
+      if (I.t > 1.1) { I.act = 'castoff'; I.t = 0; sfx('sail'); }
+    } else if (I.act === 'castoff') {
+      if (I.t > 3.4) finishIntro();
+    }
+  }
+  function beginIntro() {
+    var g = G(); if (!g) return false;
+    D.intro = {
+      act: 'wake', t: 0, placed: false, cam: { x: INTRO_CAM.x, y: INTRO_CAM.y }, zoom: INTRO_ZOOM,
+      bottle: { x: INTRO_BOTTLE.x, y: INTRO_BOTTLE.y }, captain: { x: INTRO_CAP.x, y: INTRO_CAP.y },
+      larinna: { x: INTRO_LAR.x, y: INTRO_LAR.y }, note: introNote(), msg: null
+    };
+    if (!enter('d10-golden-sands-outpost', 'merrick', { intro: D.intro })) { D.intro = null; return false; }
+    return true;
+  }
+  function finishIntro() {
+    var g = G(); if (!g || !D.intro) return;
+    D.intro = null; D.active = false; D.slug = null; D.data = null; D.rec = null; D.proc = false;
+    D.sel = null; D.modal = null; D.dlg = null; D.book = false; D.challenge = null; D.focus = null; D.secretFx = null;
+    g.mode = 'sail'; g.state = 'play'; g.dialog = null; g.camLock = null; g.camZoomFx = null;
+    g.sloop.sail = 1; g.sloop.speed = 0;
+    if (window.World) {
+      var k11 = World.islandById ? World.islandById('seadog') : null;
+      if (k11 && k11.parts && k11.parts[0]) g.sloop.angle = Math.atan2(k11.parts[0].y - g.sloop.y, k11.parts[0].x - g.sloop.x);
+    }
+    g.player.x = g.sloop.x; g.player.y = g.sloop.y;
+    g.cam.x = g.sloop.x; g.cam.y = g.sloop.y;
+    var dp = document.getElementById('dpad'); if (dp) dp.style.display = '';
+    var ab = document.getElementById('abtns'); if (ab) ab.style.display = '';
+    resetBuffer();
+    sfx('sail');
+    toast('CAST OFF! SET SAIL FOR K-11', 'gold');
+    if (window.Game && Game.save) Game.save();
+  }
+
   /* ------------------------------------------------------------ input */
   function toCanvas(e) {
     var r = canvas.getBoundingClientRect();
@@ -397,6 +795,13 @@
 
   function tap(x, y) {
     if (!activePlay()) return;
+    if (D.intro) {
+      for (var ib = 0; ib < D.buttons.length; ib++) {
+        var b = D.buttons[ib];
+        if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { b.fn(); return; }
+      }
+      introTap(x, y); return;
+    }
     /* HUD */
     for (var i = 0; i < D.buttons.length; i++) {
       var b = D.buttons[i];
@@ -437,6 +842,7 @@
 
   function pressA() {
     if (!D.data) return;
+    if (D.intro) { introAction(); return; }
     if (D.modal) { D.modal = null; return; }
     if (D.book) { D.book = false; return; }
     if (D.challenge) { challengeTap(); return; }
@@ -455,6 +861,7 @@
     if (best) sheet(best);
   }
   function pressB() {
+    if (D.intro) { introBack(); return; }
     if (D.modal || D.book || D.challenge || D.dlg) { closeAll(); return; }
     if (D.sel) { D.sel = null; D.focus = null; sfx('ui'); return; }
     leave();
@@ -462,13 +869,15 @@
 
   function leave() {
     var g = G(); if (!g) return;
-    D.active = false; D.slug = null; D.data = null; D.rec = null;
+    if (D.intro) { finishIntro(); return; }
+    D.active = false; D.slug = null; D.data = null; D.rec = null; D.proc = false;
     D.sel = null; D.modal = null; D.dlg = null; D.book = false; D.challenge = null; D.focus = null;
     g.mode = 'sail'; g.state = 'play';
     g.camLock = null; g.camZoomFx = 1;
     g.cam.x = g.sloop.x; g.cam.y = g.sloop.y;
     resetBuffer();
     var dp = document.getElementById('dpad'); if (dp) dp.style.display = '';
+    var ab = document.getElementById('abtns'); if (ab) ab.style.display = '';
     sfx('sail'); toast('BACK ON DECK - PRESS B TO SET SAIL', 'teal');
     if (window.Game && Game.save) Game.save();
   }
@@ -501,6 +910,7 @@
     D.t += dt;
     var rec = D.rec || (D.slug ? cache[D.slug] : null);
     if (rec && rec.state === 'ready' && (!D.data || D.loading)) { D.rec = rec; D.data = rec.data; startView(rec); }
+    if (D.intro) { introUpdate(dt); return; }
     if (D.modal) D.modal.t += dt;
     if (D.secretFx) {
       D.secretFx.t += dt;
@@ -547,7 +957,7 @@
   function drawArt(ctx) {
     if (!D.data) return;
     var v = view(), w = D.data.w, h = D.data.h;
-    var dev = v * (D.k || 1);
+    var dev = v;
     var dx = W / 2 - D.cx * v, dy = H / 2 - D.cy * v;
     /* 3-frame shoreline surf on the keyed coast */
     var rec = D.rec, phase = Math.floor(D.t * 4) % 3;
@@ -572,7 +982,7 @@
     var x0 = Math.max(0, Math.floor(-dx / v)), y0 = Math.max(0, Math.floor(-dy / v));
     var x1 = Math.min(w, Math.ceil((W - dx) / v)), y1 = Math.min(h, Math.ceil((H - dy) / v));
     if (x1 <= x0 || y1 <= y0) return;
-    ctx.imageSmoothingEnabled = dev < s * 0.98;
+    ctx.imageSmoothingEnabled = D.proc ? false : dev < s * 0.98;
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img,
       x0 * s, y0 * s, (x1 - x0) * s, (y1 - y0) * s,
@@ -608,8 +1018,9 @@
   }
 
   function cue(ctx, sec, sx, sy) {
-    var on = (D.t + (sec.x % 7) * 0.31) % 2.6;
-    if (on > 0.45 && sec.cue !== 'crab') return;
+    var period = sec.cue === 'glint' ? 4.4 : 2.6;
+    var on = (D.t + (sec.x % 7) * 0.31) % period;
+    if (on > 0.5 && sec.cue !== 'crab') return;
     if (sec.cue === 'glint') {
       R(ctx, sx, sy, 2, 1, '#fff6d8'); R(ctx, sx + 1, sy - 1, 1, 1, '#ffffff');
     } else if (sec.cue === 'bottle') {
@@ -794,9 +1205,9 @@
   }
 
   function draw(ctx) {
-    var k = fitBuffer();
+    fitBuffer();
     ctx.save();
-    ctx.setTransform(k, 0, 0, k, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, W, H);
@@ -804,12 +1215,12 @@
     if (!D.data || !D.rec || D.rec.state !== 'ready') {
       panel(ctx, 120, 140, 240, 40, 'wood');
       text(ctx, D.rec && D.rec.state === 'error' ? 'CHART MISSING' : 'CHARTING…', 240, 152, { color: 'gold', align: 'center', shadow: 'dark' });
-      hud(ctx);
       ctx.restore();
       return [];
     }
     drawArt(ctx);
     ambience(ctx);
+    if (D.intro) { drawIntro(ctx); ctx.restore(); return []; }
     drawSecrets(ctx);
     drawPins(ctx);
     hud(ctx);
@@ -853,6 +1264,12 @@
     init: init, enter: enter, enterForIsland: enterForIsland, leave: leave,
     forIsland: forIsland, has: has, draw: draw, update: update, tap: tap,
     pressA: pressA, pressB: pressB, focusHotspot: focusHotspot, revealSecret: revealSecret,
+    beginIntro: beginIntro, skipIntro: introSkip, introState: function () { return D.intro; },
+    introPoints: function () {
+      if (!D.intro || !D.data) return null;
+      var b = introPoint(D.intro.bottle), l = introPoint(D.intro.larinna);
+      return { bottle: { x: Math.round(b.x), y: Math.round(b.y - 2) }, larinna: { x: Math.round(l.x), y: Math.round(l.y - 10) }, buttons: D.buttons.map(function (q) { return { x: q.x, y: q.y, w: q.w, h: q.h }; }) };
+    },
     active: function () { return D.active; },
     slug: function () { return D.slug; },
     state: function () { return D; },

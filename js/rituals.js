@@ -173,9 +173,13 @@
       var s = (LS.t - 2.2) / 0.6; LS.px = LS.ex + LS.ux * LS.skid * s; LS.py = LS.ey + LS.uy * LS.skid * s;
       if (Math.random() < dt * 40) fx(LS.px, LS.py + 1, rnd(-20, 20) - LS.ux * 30, rnd(-30, -6), '#e8d29a', 0.4, 120);
     } else {
-      var p = World.findWalkable(LS.px, LS.py, 60);
-      g.player.x = p.x; g.player.y = p.y; g.mode = 'foot'; g.sloop.sail = 0; g.sloop.speed = 0; g.cam.x = p.x; g.cam.y = p.y;
-      toast('CANNONBALL LANDING! WELCOME ASHORE', 'gold'); Extras.stat('launch', 1); Extras.close('play'); return;
+      var isle = World.islandAt(LS.px, LS.py);
+      g.sloop.sail = 0; g.sloop.speed = 0;
+      if (isle && window.IslandDiorama && IslandDiorama.enterForIsland(isle.id)) {
+        toast('CANNONBALL LANDING! SCENIC CHART OPEN', 'gold'); Extras.stat('launch', 1); Extras.close('play'); return;
+      }
+      g.mode = 'sail'; g.cam.x = g.sloop.x; g.cam.y = g.sloop.y;
+      toast('SPLASH DOWN - NO LANDING HERE', 'grey'); Extras.close('play'); return;
     }
     g.cam.x += (LS.px - g.cam.x) * Math.min(1, dt * 5); g.cam.y += (LS.py - g.cam.y) * Math.min(1, dt * 5);
   };

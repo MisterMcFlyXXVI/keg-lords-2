@@ -652,7 +652,6 @@
     actors: function (list, x0, y0, x1, y1) {
       var lm = hideoutLm(); if (!lm || !World.props) return;
       /* a pre-rendered map owns its own tavern: no old stalls, windows or decor over the painting */
-      if (window.RasterIsland && RasterIsland.hides(lm.x, lm.y)) return;
       var tier = tierNow(), kit = (window.Crew && Crew.S && Crew.S.kit) || {};
       /* swap the hideout tavern prop to match the tier */
       campDress(lm, tier);

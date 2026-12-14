@@ -137,11 +137,11 @@
       '................',
       '..KKKKKKKKKKKK..',
       '..KCCCCCCCCCCK..',
-      '..KCCKCCCCKCCK..',
-      '..KCCCKCCKCCCK..',
-      '..KCCCCKKCCCCK..',
-      '..KCCCKCCKCCCK..',
-      '..KCCKCCCCKCCK..',
+      '..KCCXCCCCXCCK..',
+      '..KCCCXCCXCCCK..',
+      '..KCCCCXXCCCCK..',
+      '..KCCCXCCXCCCK..',
+      '..KCCXCCCCXCCK..',
       '..KCCCCCCCCCCK..',
       '..KKKKKKKKKKKK..',
       '...........KKK..',
@@ -177,6 +177,14 @@
     for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) & 1023;
     return h;
   }
+  /* one 16x16 sheet, nine frames, no per-pixel drawing on the hot path */
+  var sheet = null, loaded = false;
+  if (typeof Image !== 'undefined') {
+    sheet = new Image();
+    sheet.onload = function () { loaded = true; };
+    sheet.onerror = function () { loaded = false; };
+    sheet.src = 'assets/ui-pins.png';
+  }
   function draw(ctx, id, x, y, t) {
     var rows = M[id] || M.anchor;
     x = Math.round(x); y = Math.round(y);
@@ -188,7 +196,12 @@
     ctx.fillStyle = '#000000';
     ctx.fillRect(x + 5, y + 17, 6, 2);
     ctx.restore();
-    /* dark outline: every filled pixel stamps its 8 neighbours in ink first */
+    var idx = IDS.indexOf(id);
+    if (loaded && sheet && idx >= 0) {
+      ctx.drawImage(sheet, idx * 16, 0, 16, 16, x, top, 16, 16);
+      return;
+    }
+    /* matrix fallback: every filled pixel stamps its 8 neighbours in ink first */
     ctx.fillStyle = PAL.K;
     for (var r = 0; r < rows.length; r++) {
       for (var c = 0; c < 16; c++) {
@@ -209,5 +222,5 @@
       }
     }
   }
-  window.Pins = { IDS: IDS, PAL: PAL, TIP: 17, draw: draw };
+  window.Pins = { IDS: IDS, PAL: PAL, M: M, TIP: 17, draw: draw, loaded: function () { return loaded; }, sheet: function () { return sheet; } };
 })();

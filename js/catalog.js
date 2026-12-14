@@ -501,7 +501,6 @@
       (World.landmarks || []).forEach(function (lm) {
         if (lm.type !== 'tavern' || lm.x < x0 - 90 || lm.x > x1 + 90 || lm.y < y0 - 60 || lm.y > y1 + 200) return;
         /* the painted tavern already carries its own lit windows and chimney */
-        if (window.RasterIsland && RasterIsland.hides(lm.x, lm.y)) return;
         list.push({ type: 'field', x: lm.x, y: lm.y + 1, a: { draw: function (ctx, t) {
           if (night()) { var gl = Art.PROP.op_tavern_glow; if (gl) ctx.drawImage(gl.c, Math.round(lm.x - gl.ax), Math.round(lm.y - gl.ay)); }
           smokeRings(ctx, lm.x + 35, lm.y - 133, t, lm.x);

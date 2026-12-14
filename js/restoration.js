@@ -417,7 +417,6 @@
   function drawActors(list, x0, y0, x1, y1) {
     var L = lm(); if (!L || !World.props) return;
     /* a raster map draws its own stage-gated dressing: skip the legacy hafted gear */
-    if (window.RasterIsland && RasterIsland.mapAt && RasterIsland.mapAt(L.x, L.y)) return;
     var P0 = spot(L);
     SPOTS.forEach(function (s) {
       if (!visible(s)) return;

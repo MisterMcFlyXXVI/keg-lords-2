@@ -55,6 +55,30 @@ async function writeArt(srcPath, outDir, opts) {
   return { w, h, key, bytes: fs.statSync(out).size };
 }
 
+/* A new chart always ships with its data contract: keyed ground.png + island.json.
+ * Existing authored hotspots and secrets are never overwritten. */
+function writeIslandScaffold(outDir, isl, w, h) {
+  const p = path.join(outDir, 'island.json');
+  if (fs.existsSync(p)) return false;
+  const data = {
+    v: 1,
+    slug: isl.slug,
+    grid: isl.grid || '',
+    name: (isl.name || isl.slug).toUpperCase(),
+    saveId: isl.id || '',
+    art: 'ground.png',
+    w: w,
+    h: h,
+    water: '#123c53',
+    spawn: { x: Math.round(w / 2), y: Math.round(h / 2) },
+    hotspots: [],
+    secrets: [],
+    ambience: []
+  };
+  fs.writeFileSync(p, JSON.stringify(data, null, 2) + '\n');
+  return true;
+}
+
 async function main() {
   ensureDir(INBOX);
   ensureDir(SHARED);
@@ -69,12 +93,15 @@ async function main() {
     const file = byBase[isl.slug];
     if (!file) { console.log('[SKIP] ' + isl.slug + ' (no upload)'); continue; }
     try {
-      const r = await writeArt(path.join(INBOX, file), path.join(MAPS, isl.slug));
+      const outDir = path.join(MAPS, isl.slug);
+      const r = await writeArt(path.join(INBOX, file), outDir);
+      const scaffold = writeIslandScaffold(outDir, isl, r.w, r.h);
       fs.unlinkSync(path.join(INBOX, file));
       ok++;
       console.log('[OK] ' + file + ' -> maps/' + isl.slug + ' ' + r.w + 'x' + r.h +
         '  keyed ' + (r.key.keyed / r.key.total * 100).toFixed(1) + '%' +
-        '  reef kept ' + r.key.keptReef + '  ' + (r.bytes / 1048576).toFixed(1) + ' MB');
+        '  reef kept ' + r.key.keptReef + '  ' + (r.bytes / 1048576).toFixed(1) + ' MB' +
+        (scaffold ? '  + island.json' : ''));
     } catch (e) {
       bad++; process.exitCode = 1;
       console.error('[FAIL] ' + file + ': ' + (e && e.message ? e.message : e));

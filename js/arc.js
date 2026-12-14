@@ -87,16 +87,15 @@
           var sp = moorNear(is, wk.x, wk.y);
           g.sloop.x = (is.sx || sp.x); g.sloop.y = (is.sy || sp.y);
           g.cam.x = g.sloop.x; g.cam.y = g.sloop.y;
-          /* wake up on the sand, on foot */
-          g.mode = 'foot';
+          /* the diorama opening owns the beach; the sloop stays moored below */
           S.bottle = { x: wk.x + 22, y: wk.y + 30, done: store('bottle') };
           S.chest = null;
         }
       }
     }
     if (!S.bottle) { S.bottle = { x: g.player.x + 22, y: g.player.y + 30, done: store('bottle') }; }
-    g.mode = 'foot';
-    g.cam.x = g.player.x; g.cam.y = g.player.y; g.camLock = null;
+    g.mode = 'sail';
+    g.cam.x = g.sloop.x; g.cam.y = g.sloop.y; g.camLock = null;
     var sd = islandNamed(/SEA DOG|K-11|SPIRE/i);
     if (sd) {
       var sl = landmarkOn(sd);
@@ -319,6 +318,15 @@
     return true;
   }
   function sloopBought() { return S.sloopBought; }
+  /* a New Voyage replays the beach opening: clear the one-shot bottle and sloop flags */
+  function resetOpening() {
+    S.sloopBought = false; S.bottle = null;
+    try {
+      var o = JSON.parse(localStorage.getItem('kl_arc_v1') || '{}');
+      o.sloop = false; o.bottle = false;
+      localStorage.setItem('kl_arc_v1', JSON.stringify(o));
+    } catch (e) { }
+  }
 
   /* ---- first-visit keeper tips ---- */
   var TIPS = {
@@ -400,7 +408,8 @@
     window.Arc = {
       begin: realBegin, tick: tick, drawWorld: drawWorld, drawScroll: drawScroll, prompt: prompt,
       close: close, sailName: sailName, kegUp: kegUp, kegs: kegs, hold: hold, buySloop: buySloop,
-      sloopBought: sloopBought, deck: deck, catchFish: catchFish, fortNear: fortNear, takeKeg: takeKeg,
+      sloopBought: sloopBought, resetOpening: resetOpening, note: function () { return BOTTLE.slice(); },
+      deck: deck, catchFish: catchFish, fortNear: fortNear, takeKeg: takeKeg,
       tipLine: tipLine,
       bottlePos: function () { return S.bottle; },
       state: function () { return S; }

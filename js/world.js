@@ -1919,10 +1919,10 @@
     addProp('barrel', Math.round(nw.x - 40), Math.round(nw.y + 80));
     addProp('lantern', Math.round(is.docks[0].x + 40), Math.round(is.docks[0].y + is.docks[0].h - 24), { scale: 1.8 });
   }
-  /* Golden Sands raster layout: the four islets, three long bridges, three piers and the beach
-     cove come from maps/d10-golden-sands-outpost/collision.json, in art pixels. The parts below
-     sit under the painting so the tile layer cannot show outside the art. The island id stays
-     `merrick`, so old saves, the chart and the opening arc keep working. */
+  /* Golden Sands scenic layout: the four islets, three long bridges, three piers and the beach
+     cove are authored in maps/d10-golden-sands-outpost/island.json, in art pixels. The parts
+     below are chart-only; the island id stays `merrick`, so old saves, the chart and the
+     opening arc keep working. */
   function layoutGoldenSandsRaster(is) {
     var AW = 1229, AH = 819, CX = 614, CY = 410;
     /* the old parts centre is the chart position of the outpost */
@@ -2975,19 +2975,12 @@
     return { x: wx, y: wy };
   }
 
-  /* K-11 stands in a reef of unwadeable shallows: on foot the only ground there is timber */
+  /* K-11 stands in a reef of unwadeable shallows: there is no foot landing there */
   var K11BOX = null;
   function reefLocked(wx, wy) { return !!K11BOX && wx >= K11BOX.x0 && wx <= K11BOX.x1 && wy >= K11BOX.y0 && wy <= K11BOX.y1; }
   function isWalkable(wx, wy) {
     if (wx < 0 || wy < 0 || wx >= SIZE || wy >= SIZE) return false;
     var t = tileAtWorld(wx, wy);
-    /* a raster map authors walkability from its own image-pixel polygons */
-    if (window.RasterIsland) {
-      var rb = RasterIsland.blocks(wx, wy, false);
-      if (rb === true) return false;
-      /* the map's own walk polys are the truth on a raster island */
-      if (rb === false) return true;
-    }
     if (!WALKABLE[t]) return false;
     if (t === T.SHALLOW && reefLocked(wx, wy)) return false;
     if (solidAtWorld(wx, wy) & 1) return false;
@@ -3004,11 +2997,6 @@
 
   function blocked(wx, wy, isShip) {
     if (wx < 4 || wy < 4 || wx >= SIZE - 4 || wy >= SIZE - 4) return true;
-    if (window.RasterIsland) {
-      var rb = RasterIsland.blocks(wx, wy, !!isShip);
-      if (rb === true) return true;
-      if (rb === false) return false;
-    }
     var t = tileAtWorld(wx, wy), sol = solidAtWorld(wx, wy);
     if (t === T.CLIFF) return true;
     if (isShip) {
@@ -3582,8 +3570,6 @@
     for (var i = 0; i < 20; i++) propBands.push([]);
     props.forEach(function (p) { propBands[Math.max(0, Math.min(19, Math.floor(p.y / (SIZE / 20))))].push(p); });
     bakeChart();
-    /* raster maps bind once every prop and interaction exists */
-    if (window.RasterIsland) RasterIsland.init();
     /* start at the Plunder Outpost pier */
     var plunder = null;
     for (var pi = 0; pi < islands.length; pi++) if (islands[pi].id === 'plunder') plunder = islands[pi];
@@ -3680,8 +3666,6 @@
     for (var i = 0; i < 20; i++) propBands.push([]);
     props.forEach(function (p) { propBands[Math.max(0, Math.min(19, Math.floor(p.y / (SIZE / 20))))].push(p); });
     bakeChart();
-    /* raster map bundles bind last: every prop, landmark and interact point now exists */
-    if (window.RasterIsland) RasterIsland.init();
     var plunder = islandById('plunder');
     var pier = plunder && plunder.docks[0];
     spawn = { x: 3040, y: 5960, angle: -Math.PI / 2 };
@@ -3746,8 +3730,6 @@
       var L = rowB[ix + 1], n = rowA[ix + 1], e = rowB[ix + 2], s = rowC[ix + 1], wl = rowB[ix];
       if (!L && !(n || e || s || wl)) continue;
       if (L && n && e && s && wl) continue;
-      /* the raster map paints its own foam: no tile-step rim over it */
-      if (window.RasterIsland && RasterIsland.hides(tx * 16 + 8, ty * 16 + 8)) continue;
       var X = Math.round(P.sx(tx * 16)), Y = Math.round(P.sy(ty * 16));
       var w = Math.max(1, Math.round(P.sx(tx * 16 + 16)) - X), h = Math.max(1, Math.round(P.sy(ty * 16 + 16)) - Y);
       var i, j;
