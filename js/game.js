@@ -1532,7 +1532,9 @@
     drawWindStreaks(x0, y0, x1, y1);
     drawCurrents(x0, y0, x1, y1);
     if (window.Frost) Frost.drawFloes(ctx, x0, y0, x1, y1, G);
-    /* the animated ocean tiles stay visible through the keyed-out water of the art */
+    /* the painting owns its whole hide rect: cover the coarse shallow tiles with calm
+     * water before the keyed-out ocean of the art lets them show through */
+    if (window.RasterIsland) RasterIsland.waterBacking(ctx, x0, y0, x1, y1);
     /* true pre-rendered map layer: chunked pixel art replaces the tile fill on the island */
     if (window.RasterIsland) RasterIsland.ground(ctx, x0, y0, x1, y1, z);
     drawEntitiesAndProps(x0, y0, x1, y1);
@@ -2229,7 +2231,7 @@
     if (window.RasterIsland) {
       for (var fi = list.length - 1; fi >= 0; fi--) {
         var fe = list[fi];
-        if (fe.type === 'field' && RasterIsland.hides(fe.x, fe.y)) list.splice(fi, 1);
+        if (fe.type === 'field' && !fe.wake && RasterIsland.hides(fe.x, fe.y)) list.splice(fi, 1);
       }
     }
     if (G.groundChest) list.push({ type: 'groundchest', x: G.groundChest.x, y: G.groundChest.y, chest: G.groundChest, solidR: 0 });
@@ -2256,7 +2258,7 @@
     if (p.rasterHide) return;
     /* the painted map owns every pixel inside its rect: never draw an old dock post,
        barrel or stall over the art (a late-built prop may miss the load-time flag) */
-    if (window.RasterIsland && p.type !== 'npc' && !p.keep && !p.rasterCast && RasterIsland.hides(p.x, p.y)) return;
+    if (window.RasterIsland && p.type !== 'npc' && !p.keep && !p.rasterCast && !p.wake && RasterIsland.hides(p.x, p.y)) return;
     if (p.type === 'field') { Extras.drawActor(ctx, p.a, G.time); return; }
     if (p.type === 'npc') {
       var frames = Art.npc[p.npc];

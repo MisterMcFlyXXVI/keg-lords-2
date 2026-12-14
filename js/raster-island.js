@@ -85,6 +85,11 @@
     rec.oy = Math.round(o.y - a[1]);
     rec.w = rec.col.image.w || rec.ground.width;
     rec.h = rec.col.image.h || rec.ground.height;
+    /* the painting may be stored at a higher resolution than the collision space:
+     * walk shapes, cast, hide and bands are authored in rec.w x rec.h pixels, so
+     * the art is sampled down to that footprint and never drawn out of register */
+    rec.gsx = rec.ground.width / rec.w;
+    rec.gsy = rec.ground.height / rec.h;
     rec.x1 = rec.ox + rec.w; rec.y1 = rec.oy + rec.h;
     /* the tile suppressor is wider than the art: the painting replaces the whole island */
     var hd = rec.col.hide;
@@ -239,11 +244,15 @@
   /* the image decides what is ground: its own alpha channel is the mask, so a
    * pier that is not painted is not walkable and a rock that is painted blocks. */
   function buildMask(m) {
-    var cv = surfCanvas(m.ground.width, m.ground.height);
-    cv.width = m.ground.width; cv.height = m.ground.height;
+    var iw = (m.col && m.col.image && m.col.image.w) || m.ground.width;
+    var ih = (m.col && m.col.image && m.col.image.h) || m.ground.height;
+    var cv = surfCanvas(iw, ih);
+    cv.width = iw; cv.height = ih;
     var g = cv.getContext('2d', { willReadFrequently: true });
     g.clearRect(0, 0, cv.width, cv.height);
-    g.drawImage(m.ground, 0, 0);
+    g.imageSmoothingEnabled = iw !== m.ground.width || ih !== m.ground.height;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(m.ground, 0, 0, m.ground.width, m.ground.height, 0, 0, iw, ih);
     var d = g.getImageData(0, 0, cv.width, cv.height).data;
     var mask = new Uint8Array(cv.width * cv.height);
     for (var i = 0, j = 3; i < mask.length; i++, j += 4) mask[i] = d[j] > 40 ? 1 : 0;
@@ -305,9 +314,11 @@
     if (c) return c;
     var sw = Math.min(CHUNK, m.w - cx * CHUNK), sh = Math.min(CHUNK, m.h - cy * CHUNK);
     if (sw <= 0 || sh <= 0) return null;
+    var sx = m.gsx || 1, sy = m.gsy || 1;
     var cv = surfCanvas(sw, sh), g = cv.getContext('2d');
-    g.imageSmoothingEnabled = false;
-    g.drawImage(m.ground, cx * CHUNK, cy * CHUNK, sw, sh, 0, 0, sw, sh);
+    g.imageSmoothingEnabled = sx !== 1 || sy !== 1;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(m.ground, cx * CHUNK * sx, cy * CHUNK * sy, sw * sx, sh * sy, 0, 0, sw, sh);
     m.drawnChunks++;
     c = { c: cv, cx: cx, cy: cy, w: sw, h: sh };
     m.chunks[key] = c;

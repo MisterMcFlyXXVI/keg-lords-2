@@ -624,6 +624,12 @@
   function beachSpot() {
     if (!window.World) return null;
     var g = G(); if (!g || !g.player) return null;
+    /* the painted map knows its own wake-up cove; use it instead of hunting tiles
+     * under a canvas whose shoreline may sit at a different pixel */
+    if (window.RasterIsland && RasterIsland.mapAt) {
+      var rm = RasterIsland.mapAt(g.player.x, g.player.y);
+      if (rm && rm.col && rm.col.spawn) return { x: rm.ox + rm.col.spawn.x, y: rm.oy + rm.col.spawn.y };
+    }
     var T = World.T, is = World.islandAt(g.player.x, g.player.y);
     if (!is && World.islands) for (var i = 0; i < World.islands.length; i++) if (/GOLDEN SANDS/i.test(World.islands[i].name || '')) is = World.islands[i];
     if (!is || !is.bounds) return null;
@@ -812,7 +818,7 @@
         var p = g.player;
         if (p.x < x0 - 80 || p.x > x1 + 80 || p.y < y0 - 80 || p.y > y1 + 80) return;
         list.push({
-          type: 'field', x: p.x, y: p.y + 1,
+          type: 'field', wake: true, x: p.x, y: p.y + 1,
           a: { draw: function (ctx, t) { wakeActor(ctx, t); } }
         });
       },
