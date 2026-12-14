@@ -3,8 +3,8 @@
  *   node verify_shots/capture-ancient.mjs
  *
  * One shot per island at the 480x320 GBA buffer, 4x device scale (512x384 CSS).
- * Each shot shows the rendered painting over the animated sea, the calibrated
- * 16x16 pins and the diorama HUD. The script also records the loaded image size,
+ * Each shot shows the device-resolution chart layer over the animated sea, the
+ * calibrated 16x16 pins and the diorama HUD. The script also records the loaded image size,
  * the number of pins and the alpha footing of every pin, so a broken path,
  * a missing alpha key or an off-map pin fails the run instead of passing.
  */

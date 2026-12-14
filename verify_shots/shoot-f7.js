@@ -25,17 +25,17 @@ const OUT = __dirname;
     s.cx = s.data.w / 2; s.cy = s.data.h / 2; s.zoom = 1; s.focus = null;
   });
   await page.waitForTimeout(500);
-  await page.locator('#screen').screenshot({ path: path.join(OUT, 'f7-diorama-overview.png') });
+  await page.screenshot({ path: path.join(OUT, 'f7-diorama-overview.png') });
 
   const hot = await page.evaluate(() => IslandDiorama.state().data.hotspots[0].id);
   await page.evaluate((id) => IslandDiorama.focusHotspot(id), hot);
   await page.waitForTimeout(500);
-  await page.locator('#screen').screenshot({ path: path.join(OUT, 'f7-diorama-sheet.png') });
+  await page.screenshot({ path: path.join(OUT, 'f7-diorama-sheet.png') });
 
   const secret = await page.evaluate(() => IslandDiorama.state().data.secrets[0].id);
   await page.evaluate((id) => IslandDiorama.revealSecret(id), secret);
   await page.waitForTimeout(900);
-  await page.locator('#screen').screenshot({ path: path.join(OUT, 'f7-diorama-secret.png') });
+  await page.screenshot({ path: path.join(OUT, 'f7-diorama-secret.png') });
 
   console.log('F7', JSON.stringify(await page.evaluate(() => ({
     slug: IslandDiorama.slug(),

@@ -77,10 +77,11 @@
     cx: 0, cy: 0, zoom: 1, focus: null, sel: null, modal: null, dlg: null,
     book: false, t: 0, buttons: [], pointers: {}, drag: null, pinch: null,
     secretFx: null, challenge: null, loading: true, msg: null, msgT: 0,
-    intro: null, proc: false
+    intro: null, proc: false, dev: 1
   };
   var cache = {}, cacheOrder = [], releasedCount = 0;
-  var canvas = null, S = loadBook();
+  var canvas = null, scenic = null, sctx = null, S = loadBook();
+  var scenicSig = '', scenicTick = -1, MAX_SCENIC = 4600000;
 
   /* One GBA buffer for the whole game. The CSS integer scale and the
    * image-rendering:pixelated rule keep the 480x320 art crisp on every screen. */
@@ -92,6 +93,10 @@
     if (g) { g.imageSmoothingEnabled = false; g.setTransform(1, 0, 0, 1, 0, 0); }
     cv.style.imageRendering = 'pixelated';
     D.k = 1;
+    try {
+      var r = cv.getBoundingClientRect();
+      D.dev = Math.max(1, (r.width || W) * Math.max(1, Math.min(3, window.devicePixelRatio || 1)) / W);
+    } catch (e) { D.dev = 1; }
     return 1;
   }
   function resetBuffer() {
@@ -100,6 +105,46 @@
     var g = cv.getContext('2d');
     if (g) { g.imageSmoothingEnabled = false; g.setTransform(1, 0, 0, 1, 0, 0); }
     D.k = 1;
+    showScenic(false);
+    if (cv.style.background) cv.style.background = '';
+  }
+
+  /* The chart layer is its own canvas at device resolution. The 480x320 buffer
+     keeps the pins, HUD and text native; the painting keeps its source detail. */
+  function scenicCanvas() {
+    if (!scenic) scenic = document.getElementById('scenic');
+    return scenic;
+  }
+  function showScenic(on) {
+    var cv = scenicCanvas(); if (!cv) return;
+    var d = on ? 'block' : 'none';
+    if (cv.style.display !== d) cv.style.display = d;
+    if (canvas) {
+      var bg = on ? 'transparent' : '';
+      if (canvas.style.background !== bg) canvas.style.background = bg;
+    }
+  }
+  function sizeScenic() {
+    var cv = scenicCanvas(); if (!cv || !canvas) return null;
+    var r = canvas.getBoundingClientRect();
+    var dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+    var cssW = Math.max(1, r.width), cssH = Math.max(1, r.height);
+    var bw = Math.round(cssW * dpr), bh = Math.round(cssH * dpr);
+    var px = bw * bh;
+    if (px > MAX_SCENIC) {
+      var k = Math.sqrt(MAX_SCENIC / px);
+      bw = Math.max(1, Math.round(bw * k)); bh = Math.max(1, Math.round(bh * k));
+    }
+    if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; sctx = null; }
+    if (!sctx) {
+      sctx = cv.getContext('2d');
+      sctx.imageSmoothingEnabled = true; sctx.imageSmoothingQuality = 'high';
+    }
+    var st = cv.style;
+    st.left = r.left + 'px'; st.top = r.top + 'px';
+    st.width = cssW + 'px'; st.height = cssH + 'px';
+    D.dev = (cssW * dpr) / W;
+    return cv;
   }
 
   function G() { return window.Game && Game.g ? Game.g : null; }
@@ -1259,7 +1304,13 @@
     var w = D.data ? (D.data.w || 1) : 1, h = D.data ? (D.data.h || 1) : 1;
     return Math.min((W - 28) / w, (H - 64) / h);
   }
-  function maxZoom() { return Math.max(1, 1 / fitZoom()); }
+  function maxZoom() {
+    /* deepest zoom stays at native: about one painting px per device px, so
+       the chart never blurs or blocks up when the captain leans in */
+    var dev = D.dev || 1;
+    var nat = 1 / Math.max(0.0001, fitZoom() * dev);
+    return Math.max(1, nat * 1.15);
+  }
   function view() { return fitZoom() * D.zoom; }
   function viewW() { return D.data ? D.data.w : 0; }
   function viewH() { return D.data ? D.data.h : 0; }
@@ -1336,41 +1387,71 @@
     }
   }
 
-  function drawArt(ctx) {
-    if (!D.data) return;
-    var v = view(), w = D.data.w, h = D.data.h;
-    var dev = v;
-    var dx = W / 2 - D.cx * v, dy = H / 2 - D.cy * v;
-    /* 3-frame shoreline surf on the keyed coast */
-    var rec = D.rec, phase = Math.floor(D.t * 4) % 3;
-    var dot = clamp(Math.round(v * 2.2), 1, 3);
-    if (rec && rec.edge) {
-      for (var i = 0; i < rec.edge.length; i++) {
-        if ((i + phase) % 3) continue;
-        var e = rec.edge[i];
-        var sx = Math.round(dx + e.x * v) + e.nx, sy = Math.round(dy + e.y * v) + e.ny;
-        if (sx < -4 || sy < -4 || sx > W + 4 || sy > H + 4) continue;
-        R(ctx, sx, sy, dot + 1, dot, i % 5 ? '#bfeef4' : '#e8fbff');
+  /* Paint the chart on the device-resolution layer. Source pixels are only
+     ever high-quality downscaled, exact at 1:1, and smoothly enlarged past
+     native, so the art never breaks into buffer-sized blocks at any zoom. */
+  function paintScenic() {
+    var cv = sizeScenic();
+    if (!cv || !sctx || !D.data || !D.rec || !D.rec.img) return false;
+    var cw = cv.width, ch = cv.height;
+    var v = view() * (cw / W);                 /* scenic px per painting px */
+    var dx = cw / 2 - D.cx * v, dy = ch / 2 - D.cy * v;
+    var sig = D.slug + '|' + cw + 'x' + ch + '|' + v.toFixed(5) + '|' + D.cx.toFixed(2) + '|' + D.cy.toFixed(2);
+    var tick = Math.floor(D.t * 10);
+    if (sig === scenicSig && tick === scenicTick) return true;
+    scenicSig = sig; scenicTick = tick;
+
+    /* sea: four flat bands with a fine dither seam, then drifting whitecaps */
+    var cols = (D.data.sea) || ['#071c2b', '#0a2537', '#0d2e43', '#10374f'];
+    var band = ch / 4, unit = cw / W, tu = Math.max(1, Math.round(ch / H));
+    for (var i = 0; i < 4; i++) {
+      sctx.fillStyle = cols[i] || cols[3];
+      sctx.fillRect(0, Math.round(i * band), cw, Math.ceil(band));
+      if (i) {
+        sctx.fillStyle = cols[i - 1] || cols[0];
+        for (var x = 0; x < cw; x += Math.max(2, Math.round(unit * 2))) {
+          sctx.fillRect(x + (i & 1), Math.round(i * band), Math.max(1, Math.round(unit)), tu);
+        }
       }
     }
-    /* draw from the smallest mip that still covers the screen resolution: a
-     * clean high-quality downscale for the overview, exact texels at 1:1, and
-     * nearest only when the captain zooms past native for pixel-art detail */
-    var mip = pickMip(rec, dev);
-    var img = mip ? mip.img : rec.img;
-    var s = mip ? mip.s : 1;
-    /* blit only the visible slice: at 1:1 the GPU touches 480x320 logical px,
-     * not the whole 2496x1664 painting */
+    for (var w = 0; w < 26; w++) {
+      var wx = ((w * 73 + D.t * (6 + (w % 5) * 2)) % (W + 40)) - 20;
+      var wy = 26 + (w * 37) % 270;
+      sctx.fillStyle = w % 3 ? '#1b526a' : '#2a7089';
+      sctx.fillRect(Math.round(wx * unit), Math.round(wy * (ch / H)), Math.round((5 + (w % 4) * 3) * unit), tu);
+    }
+
+    /* painting from the densest source that still covers the screen texels */
+    var rec = D.rec, wd = D.data.w, ht = D.data.h;
+    var mip = pickMip(rec, v) || { img: rec.img, s: 1 };
+    var img = mip.img, s = mip.s;
     var x0 = Math.max(0, Math.floor(-dx / v)), y0 = Math.max(0, Math.floor(-dy / v));
-    var x1 = Math.min(w, Math.ceil((W - dx) / v)), y1 = Math.min(h, Math.ceil((H - dy) / v));
-    if (x1 <= x0 || y1 <= y0) return;
-    ctx.imageSmoothingEnabled = D.proc ? false : dev < s * 0.98;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img,
-      x0 * s, y0 * s, (x1 - x0) * s, (y1 - y0) * s,
-      Math.round(dx + x0 * v), Math.round(dy + y0 * v),
-      Math.round((x1 - x0) * v), Math.round((y1 - y0) * v));
-    ctx.imageSmoothingEnabled = false;
+    var x1 = Math.min(wd, Math.ceil((cw - dx) / v)), y1 = Math.min(ht, Math.ceil((ch - dy) / v));
+    if (x1 > x0 && y1 > y0) {
+      sctx.imageSmoothingEnabled = D.proc ? false : !(Math.abs(v - 1) < 0.02);
+      sctx.imageSmoothingQuality = 'high';
+      sctx.drawImage(img,
+        x0 * s, y0 * s, (x1 - x0) * s, (y1 - y0) * s,
+        Math.round(dx + x0 * v), Math.round(dy + y0 * v),
+        Math.round((x1 - x0) * v), Math.round((y1 - y0) * v));
+    }
+
+    /* 3-frame shoreline surf, sized in scenic pixels */
+    if (rec.edge) {
+      var phase = Math.floor(D.t * 4) % 3;
+      var dot = Math.max(1, Math.round(v * 2.2));
+      var step = Math.max(1, Math.round(v / 2));
+      for (var e = 0; e < rec.edge.length; e++) {
+        if ((e + phase) % 3) continue;
+        var p = rec.edge[e];
+        var sx = Math.round(dx + p.x * v) + p.nx * step;
+        var sy = Math.round(dy + p.y * v) + p.ny * step;
+        if (sx < -8 || sy < -8 || sx > cw + 8 || sy > ch + 8) continue;
+        sctx.fillStyle = e % 5 ? '#bfeef4' : '#e8fbff';
+        sctx.fillRect(sx, sy, dot + 1, dot);
+      }
+    }
+    return true;
   }
 
   function drawGull(ctx, x, y, i, perched) {
@@ -1728,14 +1809,22 @@
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, W, H);
-    sea(ctx);
-    if (!D.data || !D.rec || D.rec.state !== 'ready') {
+    if (!D.data || !D.rec || D.rec.state !== 'ready' || !D.rec.img) {
+      showScenic(false);
+      sea(ctx);
       if (D.intro) drawChartWait(ctx);
       else drawChartMissing(ctx);
       ctx.restore();
       return [];
     }
-    drawArt(ctx);
+    if (paintScenic()) {
+      /* the buffer goes clear so the high-resolution chart shows through */
+      ctx.clearRect(0, 0, W, H);
+      showScenic(true);
+    } else {
+      showScenic(false);
+      sea(ctx);
+    }
     ambience(ctx);
     if (D.intro) { drawIntro(ctx); ctx.restore(); return []; }
     drawSecrets(ctx);

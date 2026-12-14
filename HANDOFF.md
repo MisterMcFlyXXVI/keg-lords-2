@@ -1,7 +1,16 @@
 # HANDOFF — Keg Lords (GBA pixel PWA)
 
 **Repo:** `MisterMcFlyXXVI/keg-lords-2`
-**Latest pass (14 Dec 2026): the 16 Ancient Isles scenic dioramas.**
+**Quality pass (14 Dec 2026): every scenic chart renders at device resolution.**
+
+- `index.html` adds `#scenic`, a second canvas behind the 480x320 `#screen`. In a diorama, `js/island-diorama.js` paints the sea, the chart and the shoreline surf into `#scenic` at device resolution (`devicePixelRatio`, capped at 3x and 4.6 MP); `#screen` goes transparent and keeps the pins, HUD and text at native GBA pixels.
+- Sampling uses the densest mip that covers the screen texels: high-quality smoothing when downscaled or upscaled, exact nearest at 1:1. `maxZoom()` stops near native (about one chart pixel per device pixel), not one chart pixel per buffer pixel.
+- `resetBuffer()` restores the opaque buffer and hides `#scenic` on `leave()`/`finishIntro()`. `resize()` keeps both canvases on the same rect. The procedural fallback chart uses the same path with nearest-neighbor pixels.
+- Verified: `node verify_shots/capture-ancient.mjs` (16 shots, 0 weak pins, 0 HTTP/page errors), `node tools/audit-islands.js` (58 maps, 422 pins, 0 floating), plus desktop 1x, phone 3x, portrait 3x, deep zoom, shop overlay, resize, intro and returned-to-sea checks. Pan stayed at ~60 fps (median 16.7 ms) at 1920x1280.
+- `sw.js` is bumped to `keg-lords-v143`.
+- **New chart rule.** Add each painting to `maps/_inbox/` at its full upload size, at least 2300 px wide. Do not resize, crop or pre-scale it. `process-inbox-scenic.mjs` and `rebuild-grounds.mjs` keep `ground.png` at the exact native size and fail the job if it shrinks. `paintScenic()` in `js/island-diorama.js` is the only chart draw path, so every new chart gets the device-resolution layer automatically; never add a per-chart draw path or a 480x320 bake.
+
+**Previous pass (14 Dec 2026): the 16 Ancient Isles scenic dioramas.**
 
 - `maps/_inbox/` is empty. All 16 *Ancient Isles* paintings are now `maps/<grid>-<slug>/source.jpeg` plus a full-resolution, reef-safe alpha-keyed `ground.png`: no downsampling, outer deep ocean at alpha 0 with no neon rim, and turquoise shelf, surf foam, inner lagoons, beaches, limestone, ruins, totems, bridges and jungle kept intact.
 - Great and mid-size isles: Thieves' Haven L-20, Plunder Valley G-16, Devil's Ridge P-19, Crook's Hollow M-16, Shark Bait Cove H-19, Snake Island K-16, Discovery Ridge E-17. Small cays: Chicken Isle I-16, Fools Lagoon I-14, Castaway Isle K-14, Paradise Spring L-17, Cutlass Cay M-18, Mutineer Rock N-19, Lookout Point I-20, Booty Isle K-20, Barnacle Cay O-15. The upload folder `j14-castaway-isle` keeps its name; the chart square stays canonical at K-14.
@@ -108,8 +117,8 @@ cos {owned{},ship{},pirate{}}            // injected lazily by Cosmetics.cos()
 
 ### 1.3 Canvas layers & resolution
 
-- Single visible canvas `#screen`, backing store **480×320** (`index.html:124`), `image-rendering: pixelated`.
-- CSS size is set by `resize()` (`js/game.js:1609-1617`): `scale = min(vw/480, vh/320)`, snapped to `floor(scale*2)/2` above 1.9, and never below 0.6. This produces half-integer scales on big screens — see 4.3.
+- `#screen` is the visible 480×320 GBA buffer (`image-rendering: pixelated`). `#scenic` sits behind it, matches its rect, and draws the sea, chart and surf at device resolution in a diorama; `#screen` turns transparent for that mode.
+- CSS size is set by `resize()` (`js/game.js`): integer floor of `min(vw/480, vh/320)`; below 1× the buffer shrinks to fit and keeps its 3:2 aspect.
 - `ctx.imageSmoothingEnabled = false` set once in `init()`; `Px.init()` bakes 480×320 (deck 544 px wide) offscreen canvases with smoothing off.
 - Everything draws into that one context, in this order per frame (`render()`, `js/game.js:1143`):
   `title` → `UI.drawTitle`; `map` → `UI.drawMap`; `deck` → `Screens.drawDeck`; `battle` → `Battle.draw`; `stage` → `Stages.draw`; default → `drawWorld()` + `UI.drawHUD()` + overlay screens (`screens.drawShop/drawTavern/drawTally/drawVoyage/drawCrew`).
