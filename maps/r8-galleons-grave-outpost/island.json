@@ -19,7 +19,7 @@
       "name": "GALLEON'S GRAVE SHIPWRIGHT",
       "sub": "GALLEON'S GRAVE OUTPOST HARBOR",
       "x": 1324,
-      "y": 1563,
+      "y": 1560,
       "action": "shop",
       "cat": 0,
       "blurb": "The harbor yard at GALLEON'S GRAVE OUTPOST. Hulls, sails and a dry berth.",
@@ -47,8 +47,8 @@
       "icon": "chest",
       "name": "GALLEON'S GRAVE GUILD",
       "sub": "MARKET TERRACE",
-      "x": 1262,
-      "y": 790,
+      "x": 1290,
+      "y": 801,
       "action": "guild",
       "blurb": "GALLEON'S GRAVE: The Gold Hoarders count chests in the shade.",
       "lines": [
@@ -60,8 +60,8 @@
       "icon": "crate",
       "name": "GALLEON'S GRAVE OUTFITTER",
       "sub": "MARKET TERRACE",
-      "x": 901,
-      "y": 1276,
+      "x": 905,
+      "y": 1272,
       "action": "shop",
       "cat": 2,
       "blurb": "GALLEON'S GRAVE: Rope, lanterns and every small thing a voyage eats.",
@@ -74,8 +74,8 @@
       "icon": "banner",
       "name": "GALLEON'S GRAVE EMISSARY",
       "sub": "OUTPOST TERRACE",
-      "x": 2160,
-      "y": 971,
+      "x": 2159,
+      "y": 974,
       "action": "emissary",
       "blurb": "GALLEON'S GRAVE: A banner table for the guilds of the isles.",
       "lines": [
@@ -88,8 +88,8 @@
       "id": "glint",
       "cue": "glint",
       "name": "THE CARPENTER'S TOKEN OF GALLEON'S GRAVE",
-      "x": 1109,
-      "y": 558,
+      "x": 1123,
+      "y": 541,
       "reward": 40,
       "text": "A BRASS CARPENTER'S TOKEN CATCHES THE LIGHT ON GALLEON'S GRAVE. ONE SIDE BEARS A HAMMER, THE OTHER A PRAYER."
     },
@@ -97,8 +97,8 @@
       "id": "bottle",
       "cue": "bottle",
       "name": "THE KEEPER'S BOTTLE OF GALLEON'S GRAVE",
-      "x": 1390,
-      "y": 496,
+      "x": 1345,
+      "y": 506,
       "reward": 50,
       "text": "A LIGHTHOUSE KEEPER'S BOTTLE LIES IN THE WRACK OF GALLEON'S GRAVE. IT STILL SMELLS OF LAMP OIL."
     },
@@ -106,8 +106,8 @@
       "id": "rune",
       "cue": "rune",
       "name": "THE FIRST LANDING MARK OF GALLEON'S GRAVE",
-      "x": 1109,
-      "y": 1182,
+      "x": 1123,
+      "y": 1168,
       "reward": 60,
       "text": "THE FIRST LANDING MARK OF GALLEON'S GRAVE IS CARVED BELOW THE TIDE LINE. SOMEONE KEPT IT CLEAN FOR YEARS."
     }
@@ -115,13 +115,13 @@
   "ambience": [
     {
       "type": "smoke",
-      "x": 1262,
-      "y": 790
+      "x": 2035,
+      "y": 898
     },
     {
       "type": "lantern",
       "x": 1324,
-      "y": 1563
+      "y": 1560
     }
   ]
 }

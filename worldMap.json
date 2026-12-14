@@ -4724,5 +4724,96 @@
     "region": "frost",
     "kind": "seaport",
     "slug": "e20-frostbound-seapost"
+  },
+  "G-3": {
+    "id": "saltysands",
+    "name": "Salty Sands (G-3)",
+    "region": "shore",
+    "kind": "small",
+    "slug": "g3-salty-sands"
+  },
+  "C-11": {
+    "id": "seadogrest",
+    "name": "Sea Dog's Rest (C-11)",
+    "region": "shore",
+    "kind": "small",
+    "slug": "c11-sea-dogs-rest"
+  },
+  "F-18": {
+    "id": "oldsalts",
+    "name": "Old Salts Atoll (F-18)",
+    "region": "ancient",
+    "kind": "small",
+    "slug": "f18-old-salts-atoll"
+  },
+  "Q-6": {
+    "id": "plight",
+    "name": "Plunderer's Plight (Q-6)",
+    "region": "wilds",
+    "kind": "small",
+    "slug": "q6-plunderers-plight"
+  },
+  "P-13": {
+    "id": "sharktooth",
+    "name": "Shark Tooth Key (P-13)",
+    "region": "wilds",
+    "kind": "small",
+    "slug": "p13-shark-tooth-key"
+  },
+  "V-19": {
+    "id": "flamesend",
+    "name": "Flame's End (V-19)",
+    "region": "roar",
+    "kind": "small",
+    "slug": "v19-flames-end"
+  },
+  "U-21": {
+    "id": "roaringsands",
+    "name": "Roaring Sands (U-21)",
+    "region": "roar",
+    "kind": "small",
+    "slug": "u21-roaring-sands"
+  },
+  "J-6": {
+    "id": "royalcrest",
+    "name": "Royal Crest Fortress (J-6)",
+    "region": "shore",
+    "kind": "fort",
+    "slug": "j6-royal-crest-fortress"
+  },
+  "B-11": {
+    "id": "imperialcrown",
+    "name": "Imperial Crown Fortress (B-11)",
+    "region": "shore",
+    "kind": "fort",
+    "slug": "b11-imperial-crown-fortress"
+  },
+  "F-19": {
+    "id": "ancientgold",
+    "name": "Ancient Gold Fortress (F-19)",
+    "region": "ancient",
+    "kind": "fort",
+    "slug": "f19-ancient-gold-fortress"
+  },
+  "K-21": {
+    "id": "brinestone",
+    "name": "Old Brinestone Fortress (K-21)",
+    "region": "ancient",
+    "kind": "fort",
+    "slug": "k21-old-brinestone-fortress"
+  },
+  "S-6": {
+    "id": "traitorsfate",
+    "name": "Traitor's Fate Fortress (S-6)",
+    "region": "wilds",
+    "kind": "fort",
+    "slug": "s6-traitors-fate-fortress"
+  },
+  "P-14": {
+    "id": "mercysend",
+    "name": "Mercy's End Fortress (P-14)",
+    "region": "wilds",
+    "kind": "fort",
+    "slug": "p14-mercys-end-fortress"
   }
 }

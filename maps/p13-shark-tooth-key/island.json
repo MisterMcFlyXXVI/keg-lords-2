@@ -1,0 +1,123 @@
+{
+  "v": 1,
+  "slug": "p13-shark-tooth-key",
+  "grid": "P-13",
+  "name": "SHARK TOOTH KEY (P-13)",
+  "saveId": "sharktooth",
+  "art": "ground.png",
+  "w": 2688,
+  "h": 1512,
+  "water": "#0d3b3a",
+  "sea": [
+    "#082a2c",
+    "#0d3b3a",
+    "#124b46",
+    "#176058"
+  ],
+  "spawn": {
+    "x": 1344,
+    "y": 756
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "SHARK TOOTH KEY MOORING",
+      "sub": "SHORELINE LANDING",
+      "x": 1904,
+      "y": 1281,
+      "action": "talk",
+      "blurb": "SHARK TOOTH KEY: a painted landing on the shore. The crew can take a line here.",
+      "lines": [
+        "THE LANDING HOLDS.",
+        "THE ISLE IS YOURS TO READ."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "SHARK TOOTH KEY BURIED CACHE",
+      "sub": "DIG SPOT",
+      "x": 1646,
+      "y": 780,
+      "action": "dig",
+      "reward": 80,
+      "blurb": "SHARK TOOTH KEY: a soft patch of sand with an old cut in the turf.",
+      "lines": [
+        "THE SAND IS LOOSE HERE.",
+        "SOMETHING METAL TURNS UNDER THE SHOVEL."
+      ]
+    },
+    {
+      "id": "riddle",
+      "icon": "key",
+      "name": "SHARK TOOTH KEY RIDDLE STONE",
+      "sub": "OLD MARKER",
+      "x": 638,
+      "y": 564,
+      "action": "lock",
+      "reward": 70,
+      "blurb": "SHARK TOOTH KEY: a weathered marker with three carved notches.",
+      "lines": [
+        "THREE NOTCHES. THREE PACES.",
+        "THE OLD MARKER STILL KEEPS ITS WORD."
+      ]
+    },
+    {
+      "id": "captain",
+      "icon": "skull",
+      "name": "SHARK TOOTH KEY CAPTAIN",
+      "sub": "NIGHT WATCH",
+      "x": 1501,
+      "y": 665,
+      "action": "duel",
+      "reward": 90,
+      "blurb": "SHARK TOOTH KEY: a bone captain keeps the high ground after dark.",
+      "lines": [
+        "BONES RATTLE IN THE PALMS.",
+        "THE CAPTAIN DOES NOT OFFER PARLEY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "rune-1",
+      "cue": "rune",
+      "name": "SALT-CUT RUNE OF SHARK TOOTH KEY",
+      "x": 732,
+      "y": 422,
+      "reward": 70,
+      "text": "A SALT-CUT RUNE FLICKERS ON THE HEADLAND OF SHARK TOOTH KEY. THE WILDS MARK THE SAFE WATER IN COLD GREEN LIGHT."
+    },
+    {
+      "id": "crab-2",
+      "cue": "crab",
+      "name": "WRECKER CRAB OF SHARK TOOTH KEY",
+      "x": 1344,
+      "y": 623,
+      "reward": 80,
+      "text": "A RED CRAB DRAGS A SCRAP OF WRECK CANVAS ACROSS SHARK TOOTH KEY. IT GUARDS THE CLOTH LIKE TREASURE."
+    },
+    {
+      "id": "glint-3",
+      "cue": "glint",
+      "name": "MURKY GLINT OF SHARK TOOTH KEY",
+      "x": 1729,
+      "y": 930,
+      "reward": 50,
+      "text": "A TARNISHED SILVER BUTTON GLINTS IN THE WRACK OF SHARK TOOTH KEY. THE WILDS HAVE TAKEN THE SHINE, BUT NOT THE CREW MARK."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 1904,
+      "y": 224
+    },
+    {
+      "type": "lantern",
+      "x": 1904,
+      "y": 1281
+    }
+  ]
+}

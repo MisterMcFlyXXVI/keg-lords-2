@@ -1,0 +1,948 @@
+{
+  "when": "2026-12-14T23:00:50.292Z",
+  "url": "http://127.0.0.1:3005/",
+  "viewport": "512x384 @4x (480x320 GBA buffer)",
+  "shots": 13,
+  "failedImages": 0,
+  "weakPins": [],
+  "httpErrors": [],
+  "pageErrors": [],
+  "islands": [
+    {
+      "slug": "g3-salty-sands",
+      "name": "SALTY SANDS (G-3)",
+      "img": "2304x1728",
+      "art": "maps/g3-salty-sands/ground.png",
+      "hotspots": 4,
+      "secrets": 3,
+      "camera": {
+        "cx": 1152,
+        "cy": 864,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 1424,
+          "y": 1501,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 1306,
+          "y": 1149,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "riddle",
+          "x": 1075,
+          "y": 1027,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "captain",
+          "x": 1318,
+          "y": 1062,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "bottle-1",
+          "x": 1299,
+          "y": 954,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune-2",
+          "x": 1360,
+          "y": 899,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "crab-3",
+          "x": 1299,
+          "y": 1392,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "g3-salty-sands-ingame.png"
+    },
+    {
+      "slug": "c11-sea-dogs-rest",
+      "name": "SEA DOG'S REST (C-11)",
+      "img": "2688x1512",
+      "art": "maps/c11-sea-dogs-rest/ground.png",
+      "hotspots": 4,
+      "secrets": 3,
+      "camera": {
+        "cx": 1344,
+        "cy": 756,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 892,
+          "y": 1329,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 1355,
+          "y": 870,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "riddle",
+          "x": 1867,
+          "y": 564,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "captain",
+          "x": 1475,
+          "y": 713,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "bottle-1",
+          "x": 1269,
+          "y": 661,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune-2",
+          "x": 1770,
+          "y": 287,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "crab-3",
+          "x": 1307,
+          "y": 1157,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "c11-sea-dogs-rest-ingame.png"
+    },
+    {
+      "slug": "f18-old-salts-atoll",
+      "name": "OLD SALTS ATOLL (F-18)",
+      "img": "2688x1512",
+      "art": "maps/f18-old-salts-atoll/ground.png",
+      "hotspots": 4,
+      "secrets": 3,
+      "camera": {
+        "cx": 1344,
+        "cy": 756,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 1523,
+          "y": 1370,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 1557,
+          "y": 1239,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "riddle",
+          "x": 1960,
+          "y": 1060,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "captain",
+          "x": 2027,
+          "y": 967,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "bottle-1",
+          "x": 1799,
+          "y": 1135,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune-2",
+          "x": 2102,
+          "y": 959,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "crab-3",
+          "x": 1747,
+          "y": 1247,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "f18-old-salts-atoll-ingame.png"
+    },
+    {
+      "slug": "q6-plunderers-plight",
+      "name": "PLUNDERER'S PLIGHT (Q-6)",
+      "img": "2688x1512",
+      "art": "maps/q6-plunderers-plight/ground.png",
+      "hotspots": 4,
+      "secrets": 3,
+      "camera": {
+        "cx": 1344,
+        "cy": 756,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 627,
+          "y": 1366,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 1120,
+          "y": 907,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "riddle",
+          "x": 1803,
+          "y": 549,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "captain",
+          "x": 1908,
+          "y": 325,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune-1",
+          "x": 1210,
+          "y": 735,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "crab-2",
+          "x": 1702,
+          "y": 709,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "glint-3",
+          "x": 1337,
+          "y": 1023,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "q6-plunderers-plight-ingame.png"
+    },
+    {
+      "slug": "p13-shark-tooth-key",
+      "name": "SHARK TOOTH KEY (P-13)",
+      "img": "2688x1512",
+      "art": "maps/p13-shark-tooth-key/ground.png",
+      "hotspots": 4,
+      "secrets": 3,
+      "camera": {
+        "cx": 1344,
+        "cy": 756,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 1904,
+          "y": 1281,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 1646,
+          "y": 780,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "riddle",
+          "x": 638,
+          "y": 564,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "captain",
+          "x": 1501,
+          "y": 665,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune-1",
+          "x": 732,
+          "y": 422,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "crab-2",
+          "x": 1344,
+          "y": 623,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "glint-3",
+          "x": 1729,
+          "y": 930,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "p13-shark-tooth-key-ingame.png"
+    },
+    {
+      "slug": "v19-flames-end",
+      "name": "FLAME'S END (V-19)",
+      "img": "2304x1728",
+      "art": "maps/v19-flames-end/ground.png",
+      "hotspots": 4,
+      "secrets": 3,
+      "camera": {
+        "cx": 1152,
+        "cy": 864,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 307,
+          "y": 1606,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 643,
+          "y": 640,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "riddle",
+          "x": 2109,
+          "y": 1232,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "captain",
+          "x": 618,
+          "y": 909,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune-1",
+          "x": 522,
+          "y": 438,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "crab-2",
+          "x": 1571,
+          "y": 653,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "glint-3",
+          "x": 618,
+          "y": 1318,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "v19-flames-end-ingame.png"
+    },
+    {
+      "slug": "u21-roaring-sands",
+      "name": "ROARING SANDS (U-21)",
+      "img": "2304x1728",
+      "art": "maps/u21-roaring-sands/ground.png",
+      "hotspots": 4,
+      "secrets": 3,
+      "camera": {
+        "cx": 1152,
+        "cy": 864,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 896,
+          "y": 1504,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 640,
+          "y": 899,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "riddle",
+          "x": 2138,
+          "y": 723,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "captain",
+          "x": 845,
+          "y": 909,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "glint-1",
+          "x": 874,
+          "y": 518,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "bottle-2",
+          "x": 1181,
+          "y": 688,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune-3",
+          "x": 672,
+          "y": 1155,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "u21-roaring-sands-ingame.png"
+    },
+    {
+      "slug": "j6-royal-crest-fortress",
+      "name": "ROYAL CREST FORTRESS (J-6)",
+      "img": "2688x1512",
+      "art": "maps/j6-royal-crest-fortress/ground.png",
+      "hotspots": 4,
+      "secrets": 3,
+      "camera": {
+        "cx": 1344,
+        "cy": 756,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 1519,
+          "y": 1441,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "raid",
+          "x": 1867,
+          "y": 803,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "vault",
+          "x": 1960,
+          "y": 851,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 1755,
+          "y": 911,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune-1",
+          "x": 1344,
+          "y": 265,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "crab-2",
+          "x": 1557,
+          "y": 373,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "glint-3",
+          "x": 1344,
+          "y": 1217,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "j6-royal-crest-fortress-ingame.png"
+    },
+    {
+      "slug": "b11-imperial-crown-fortress",
+      "name": "IMPERIAL CROWN FORTRESS (B-11)",
+      "img": "2688x1512",
+      "art": "maps/b11-imperial-crown-fortress/ground.png",
+      "hotspots": 4,
+      "secrets": 3,
+      "camera": {
+        "cx": 1344,
+        "cy": 756,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 743,
+          "y": 1426,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "raid",
+          "x": 1434,
+          "y": 735,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "vault",
+          "x": 1523,
+          "y": 784,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 1322,
+          "y": 840,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune-1",
+          "x": 1045,
+          "y": 414,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "crab-2",
+          "x": 1385,
+          "y": 295,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "glint-3",
+          "x": 1045,
+          "y": 1262,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "b11-imperial-crown-fortress-ingame.png"
+    },
+    {
+      "slug": "f19-ancient-gold-fortress",
+      "name": "ANCIENT GOLD FORTRESS (F-19)",
+      "img": "2688x1512",
+      "art": "maps/f19-ancient-gold-fortress/ground.png",
+      "hotspots": 4,
+      "secrets": 3,
+      "camera": {
+        "cx": 1344,
+        "cy": 756,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 1676,
+          "y": 1419,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "raid",
+          "x": 2229,
+          "y": 803,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "vault",
+          "x": 2333,
+          "y": 851,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 2102,
+          "y": 907,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune-1",
+          "x": 1333,
+          "y": 366,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "crab-2",
+          "x": 1587,
+          "y": 732,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "glint-3",
+          "x": 1333,
+          "y": 1213,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "f19-ancient-gold-fortress-ingame.png"
+    },
+    {
+      "slug": "k21-old-brinestone-fortress",
+      "name": "OLD BRINESTONE FORTRESS (K-21)",
+      "img": "2688x1512",
+      "art": "maps/k21-old-brinestone-fortress/ground.png",
+      "hotspots": 4,
+      "secrets": 3,
+      "camera": {
+        "cx": 1344,
+        "cy": 756,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 1165,
+          "y": 1348,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "raid",
+          "x": 1650,
+          "y": 657,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "vault",
+          "x": 1751,
+          "y": 702,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 1531,
+          "y": 754,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "glint-1",
+          "x": 1314,
+          "y": 329,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "bottle-2",
+          "x": 1546,
+          "y": 235,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune-3",
+          "x": 1314,
+          "y": 1191,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "k21-old-brinestone-fortress-ingame.png"
+    },
+    {
+      "slug": "s6-traitors-fate-fortress",
+      "name": "TRAITOR'S FATE FORTRESS (S-6)",
+      "img": "2688x1512",
+      "art": "maps/s6-traitors-fate-fortress/ground.png",
+      "hotspots": 4,
+      "secrets": 3,
+      "camera": {
+        "cx": 1344,
+        "cy": 756,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 1359,
+          "y": 1426,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "raid",
+          "x": 455,
+          "y": 821,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "vault",
+          "x": 549,
+          "y": 866,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 340,
+          "y": 922,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "bottle-1",
+          "x": 1239,
+          "y": 332,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "rune-2",
+          "x": 1426,
+          "y": 317,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "crab-3",
+          "x": 1239,
+          "y": 1281,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "s6-traitors-fate-fortress-ingame.png"
+    },
+    {
+      "slug": "p14-mercys-end-fortress",
+      "name": "MERCY'S END FORTRESS (P-14)",
+      "img": "2688x1512",
+      "art": "maps/p14-mercys-end-fortress/ground.png",
+      "hotspots": 4,
+      "secrets": 3,
+      "camera": {
+        "cx": 1344,
+        "cy": 756,
+        "zoom": 1
+      },
+      "pins": [
+        {
+          "kind": "hotspot",
+          "id": "mooring",
+          "x": 1609,
+          "y": 1460,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "raid",
+          "x": 1385,
+          "y": 750,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "vault",
+          "x": 1490,
+          "y": 803,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "hotspot",
+          "id": "cache",
+          "x": 1258,
+          "y": 862,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "crab-1",
+          "x": 1333,
+          "y": 213,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "glint-2",
+          "x": 1505,
+          "y": 78,
+          "inMap": true,
+          "ground": 1
+        },
+        {
+          "kind": "secret",
+          "id": "bottle-3",
+          "x": 1333,
+          "y": 1322,
+          "inMap": true,
+          "ground": 1
+        }
+      ],
+      "shot": "p14-mercys-end-fortress-ingame.png"
+    }
+  ]
+}

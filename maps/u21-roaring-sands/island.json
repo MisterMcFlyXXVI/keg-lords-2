@@ -1,0 +1,123 @@
+{
+  "v": 1,
+  "slug": "u21-roaring-sands",
+  "grid": "U-21",
+  "name": "ROARING SANDS (U-21)",
+  "saveId": "roaringsands",
+  "art": "ground.png",
+  "w": 2304,
+  "h": 1728,
+  "water": "#3d130d",
+  "sea": [
+    "#2a0d0a",
+    "#3d130d",
+    "#521a12",
+    "#6b2412"
+  ],
+  "spawn": {
+    "x": 1152,
+    "y": 864
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "ROARING SANDS MOORING",
+      "sub": "SHORELINE LANDING",
+      "x": 896,
+      "y": 1504,
+      "action": "talk",
+      "blurb": "ROARING SANDS: a painted landing on the shore. The crew can take a line here.",
+      "lines": [
+        "THE LANDING HOLDS.",
+        "THE ISLE IS YOURS TO READ."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "ROARING SANDS BURIED CACHE",
+      "sub": "DIG SPOT",
+      "x": 640,
+      "y": 899,
+      "action": "dig",
+      "reward": 80,
+      "blurb": "ROARING SANDS: a soft patch of sand with an old cut in the turf.",
+      "lines": [
+        "THE SAND IS LOOSE HERE.",
+        "SOMETHING METAL TURNS UNDER THE SHOVEL."
+      ]
+    },
+    {
+      "id": "riddle",
+      "icon": "key",
+      "name": "ROARING SANDS RIDDLE STONE",
+      "sub": "OLD MARKER",
+      "x": 2138,
+      "y": 723,
+      "action": "lock",
+      "reward": 70,
+      "blurb": "ROARING SANDS: a weathered marker with three carved notches.",
+      "lines": [
+        "THREE NOTCHES. THREE PACES.",
+        "THE OLD MARKER STILL KEEPS ITS WORD."
+      ]
+    },
+    {
+      "id": "captain",
+      "icon": "skull",
+      "name": "ROARING SANDS CAPTAIN",
+      "sub": "NIGHT WATCH",
+      "x": 845,
+      "y": 909,
+      "action": "duel",
+      "reward": 90,
+      "blurb": "ROARING SANDS: a bone captain keeps the high ground after dark.",
+      "lines": [
+        "BONES RATTLE IN THE PALMS.",
+        "THE CAPTAIN DOES NOT OFFER PARLEY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "glint-1",
+      "cue": "glint",
+      "name": "OBSIDIAN GLINT OF ROARING SANDS",
+      "x": 874,
+      "y": 518,
+      "reward": 60,
+      "text": "A SHARD OF COOLING OBSIDIAN GLINTS IN THE ASH OF ROARING SANDS. THE GLASS IS BLACK, AND WARM UNDER THE THUMB."
+    },
+    {
+      "id": "bottle-2",
+      "cue": "bottle",
+      "name": "ASHEN JOURNAL BOTTLE OF ROARING SANDS",
+      "x": 1181,
+      "y": 688,
+      "reward": 70,
+      "text": "A SCORCHED BOTTLE LIES IN THE WRACK OF ROARING SANDS. THE PAGE INSIDE READS: \"THE MOUNTAIN BREATHES. DO NOT WAKE IT.\""
+    },
+    {
+      "id": "rune-3",
+      "cue": "rune",
+      "name": "MAGMA-CUT RUNE OF ROARING SANDS",
+      "x": 672,
+      "y": 1155,
+      "reward": 80,
+      "text": "A RUNE IS CUT INTO THE BASALT OF ROARING SANDS, AND THE GROOVE STILL GLOWS. THE OLD KEEPERS MARKED THE COOL GROUND."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 698,
+      "y": 554
+    },
+    {
+      "type": "lantern",
+      "x": 896,
+      "y": 1504
+    }
+  ]
+}

@@ -12,9 +12,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import { keyOuterOcean, keySilhouetteOcean } from './lib/ocean-key.mjs';
-import { SCENIC, ANCIENT_ISLES, WILDS_ISLES, ROAR_ISLES, FROST_ISLES } from './lib/scenic-catalog.mjs';
+import { gradePixels } from './lib/scenic-grade.mjs';
+import { SCENIC, ANCIENT_ISLES, WILDS_ISLES, ROAR_ISLES, FROST_ISLES, PASS1_ISLES } from './lib/scenic-catalog.mjs';
 
-const ROWS = SCENIC.concat(ANCIENT_ISLES, WILDS_ISLES, ROAR_ISLES, FROST_ISLES);
+const ROWS = SCENIC.concat(ANCIENT_ISLES, WILDS_ISLES, ROAR_ISLES, FROST_ISLES, PASS1_ISLES);
 
 const ROOT = process.cwd();
 const MAPS = path.join(ROOT, 'maps');
@@ -48,6 +49,7 @@ async function writeArt(srcPath, outDir, opts) {
   const px = new Uint8Array(raw.data);
   const o = Object.assign({ water: WATER }, opts || {});
   const key = o.silhouette ? keySilhouetteOcean(px, w, h, o) : keyOuterOcean(px, w, h, o);
+  gradePixels(px, w, h, o.grade);
   const out = path.join(outDir, 'ground.png');
   const tmp = out + '.tmp-' + process.pid;
   await sharp(px, { raw: { width: w, height: h, channels: 4 } })
@@ -99,7 +101,7 @@ async function main() {
       const outDir = path.join(MAPS, isl.slug);
       const keyOpts = isl.keyBg ? { bg: isl.keyBg, bgTol: isl.keyTol || 55 }
         : isl.keyMode === 'silhouette' ? { silhouette: true, minLand: isl.minLand || 300, silClose: isl.silClose || 4, topClean: isl.keyTopClean || 0 } : undefined;
-      const r = await writeArt(path.join(INBOX, file), outDir, keyOpts);
+      const r = await writeArt(path.join(INBOX, file), outDir, Object.assign({ grade: isl.grade }, keyOpts));
       const scaffold = writeIslandScaffold(outDir, isl, r.w, r.h);
       fs.unlinkSync(path.join(INBOX, file));
       ok++;

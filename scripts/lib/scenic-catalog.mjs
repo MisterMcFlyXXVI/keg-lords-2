@@ -120,6 +120,27 @@ export const FROST_ISLES = [
   { slug: 'e20-frostbound-seapost', grid: 'E-20', id: 'frostbound', name: 'FROSTBOUND SEAPOST', short: 'FROSTBOUND', kind: 'seaport', region: 'frost', note: 'A trading post on stilts above the ice water.', keyMode: 'silhouette', keyTopClean: 0.16 }
 ];
 
+/* The Pass 1 Island & Loot batch: seven small islands and six Sea Forts.
+ * Every small island already has live terrain in js/world.js; the six forts
+ * join the fort table there. Roar rows carry `grade: 'roar'` (green foliage is
+ * graded to ash brown) and the Wilds rows `grade: 'wilds'` (moody desaturation). */
+export const PASS1_ISLES = [
+  { slug: 'g3-salty-sands', grid: 'G-3', id: 'saltysands', name: 'SALTY SANDS', kind: 'small', region: 'shore', note: 'Two pale sand islets inside one turquoise reef.' },
+  { slug: 'c11-sea-dogs-rest', grid: 'C-11', id: 'seadogrest', name: "SEA DOG'S REST", kind: 'small', region: 'shore', note: 'A quiet anchorage south of the Sea Dog tavern.' },
+  { slug: 'f18-old-salts-atoll', grid: 'F-18', id: 'oldsalts', name: 'OLD SALTS ATOLL', kind: 'small', region: 'ancient', note: 'A ring of old rock round a shallow green lagoon.' },
+  { slug: 'q6-plunderers-plight', grid: 'Q-6', id: 'plight', name: "PLUNDERER'S PLIGHT", kind: 'small', region: 'wilds', grade: 'wilds', note: 'A hard grey cay that has taken more ships than it has saved.' },
+  { slug: 'p13-shark-tooth-key', grid: 'P-13', id: 'sharktooth', name: 'SHARK TOOTH KEY', kind: 'small', region: 'wilds', grade: 'wilds', note: 'A tooth of rock over a cold green shelf.' },
+  { slug: 'v19-flames-end', grid: 'V-19', id: 'flamesend', name: "FLAME'S END", kind: 'small', region: 'roar', grade: 'roar', note: 'A dead volcano and a long ash bar in the Devil\'s Roar.' },
+  { slug: 'u21-roaring-sands', grid: 'U-21', id: 'roaringsands', name: 'ROARING SANDS', kind: 'small', region: 'roar', grade: 'roar', note: 'Black sand and hot vents under the ash cloud.' },
+
+  { slug: 'j6-royal-crest-fortress', grid: 'J-6', id: 'royalcrest', name: 'ROYAL CREST FORTRESS', kind: 'fort', region: 'shore', note: 'A crown-shaped stone fort over a wide blue bay.' },
+  { slug: 'b11-imperial-crown-fortress', grid: 'B-11', id: 'imperialcrown', name: 'IMPERIAL CROWN FORTRESS', kind: 'fort', region: 'shore', note: 'A tall keep on a green headland with a long landing.' },
+  { slug: 'f19-ancient-gold-fortress', grid: 'F-19', id: 'ancientgold', name: 'ANCIENT GOLD FORTRESS', kind: 'fort', region: 'ancient', note: 'A gold-hung keep on an old limestone shelf.' },
+  { slug: 'k21-old-brinestone-fortress', grid: 'K-21', id: 'brinestone', name: 'OLD BRINESTONE FORTRESS', kind: 'fort', region: 'ancient', note: 'A salt-eaten fort on a narrow rock bridge.' },
+  { slug: 's6-traitors-fate-fortress', grid: 'S-6', id: 'traitorsfate', name: "TRAITOR'S FATE FORTRESS", kind: 'fort', region: 'wilds', grade: 'wilds', note: 'A dark fort above a wreck-strewn channel.' },
+  { slug: 'p14-mercys-end-fortress', grid: 'P-14', id: 'mercysend', name: "MERCY'S END FORTRESS", kind: 'fort', region: 'wilds', grade: 'wilds', note: 'A grim keep at the end of a black reef.' }
+];
+
 export const OUTPOSTS = [
   { slug: 'm8-dagger-tooth-outpost', grid: 'M-8', id: 'dagger', name: 'DAGGER TOOTH OUTPOST', kind: 'outpost', region: 'wilds', note: 'A rough outpost under a jagged tooth of rock.' },
   { slug: 'r8-galleons-grave-outpost', grid: 'R-8', id: 'galleon', name: "GALLEON'S GRAVE OUTPOST", kind: 'outpost', region: 'wilds', note: 'An outpost built around a broken galleon.' },

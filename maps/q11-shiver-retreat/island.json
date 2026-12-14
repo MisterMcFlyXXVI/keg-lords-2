@@ -24,8 +24,8 @@
       "icon": "anchor",
       "name": "SHIVER RETREAT MOORING",
       "sub": "WILDS LANDFALL",
-      "x": 1597,
-      "y": 1603,
+      "x": 1584,
+      "y": 1600,
       "action": "talk",
       "blurb": "SHIVER RETREAT: a painted landing on the shore. The crew can take a line here.",
       "lines": [
@@ -38,8 +38,8 @@
       "icon": "quest",
       "name": "SHIVER RETREAT BURIED CACHE",
       "sub": "DIG SPOT",
-      "x": 1498,
-      "y": 934,
+      "x": 1494,
+      "y": 938,
       "action": "dig",
       "reward": 80,
       "blurb": "SHIVER RETREAT: dead leaves over a shallow cut in the sand.",
@@ -53,8 +53,8 @@
       "icon": "key",
       "name": "SHIVER RETREAT RIDDLE STONE",
       "sub": "OLD MARKER",
-      "x": 330,
-      "y": 624,
+      "x": 323,
+      "y": 626,
       "action": "lock",
       "reward": 70,
       "blurb": "SHIVER RETREAT: a storm-eaten marker with three deep notches.",
@@ -93,8 +93,8 @@
       "id": "bottle",
       "cue": "bottle",
       "name": "BOTTLE IN THE BRINE OF SHIVER RETREAT",
-      "x": 1181,
-      "y": 224,
+      "x": 1222,
+      "y": 845,
       "reward": 60,
       "text": "A GREEN BOTTLE ROLLS IN THE SURF OF SHIVER RETREAT. THE NOTE INSIDE SMELLS OF SALT AND OLD RUM."
     },
@@ -103,7 +103,7 @@
       "cue": "rune",
       "name": "SALT-CUT RUNE OF SHIVER RETREAT",
       "x": 1091,
-      "y": 1018,
+      "y": 1021,
       "reward": 70,
       "text": "A SALT-CUT RUNE FLICKERS ON THE HEADLAND OF SHIVER RETREAT. THE WILDS MARK THE SAFE WATER IN COLD GREEN LIGHT."
     }
@@ -116,8 +116,8 @@
     },
     {
       "type": "lantern",
-      "x": 1597,
-      "y": 1603
+      "x": 1584,
+      "y": 1600
     }
   ]
 }

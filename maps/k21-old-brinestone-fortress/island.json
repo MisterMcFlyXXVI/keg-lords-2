@@ -1,0 +1,123 @@
+{
+  "v": 1,
+  "slug": "k21-old-brinestone-fortress",
+  "grid": "K-21",
+  "name": "OLD BRINESTONE FORTRESS (K-21)",
+  "saveId": "brinestone",
+  "art": "ground.png",
+  "w": 2688,
+  "h": 1512,
+  "water": "#0a2a31",
+  "sea": [
+    "#061c24",
+    "#0a2a31",
+    "#0d3740",
+    "#10454d"
+  ],
+  "spawn": {
+    "x": 1344,
+    "y": 756
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "OLD BRINESTONE FORTRESS MOORING",
+      "sub": "FORT DOCK",
+      "x": 1165,
+      "y": 1348,
+      "action": "talk",
+      "blurb": "OLD BRINESTONE FORTRESS: the fort dock below the wall. The water is deep and quiet.",
+      "lines": [
+        "THE FORT DOCK IS EMPTY.",
+        "THAT WILL NOT LAST."
+      ]
+    },
+    {
+      "id": "raid",
+      "icon": "skull",
+      "name": "OLD BRINESTONE FORTRESS RAID",
+      "sub": "GARRISON COURTYARD",
+      "x": 1650,
+      "y": 657,
+      "action": "duel",
+      "reward": 120,
+      "blurb": "OLD BRINESTONE FORTRESS: the skeleton garrison holds the courtyard. Break the captain and the ga",
+      "lines": [
+        "THE GARRISON HAS SEEN YOU.",
+        "BREAK THE CAPTAIN AND THE FORT IS YOURS."
+      ]
+    },
+    {
+      "id": "vault",
+      "icon": "key",
+      "name": "OLD BRINESTONE FORTRESS VAULT",
+      "sub": "STRONGROOM",
+      "x": 1751,
+      "y": 702,
+      "action": "lock",
+      "reward": 100,
+      "blurb": "OLD BRINESTONE FORTRESS: a banded strongroom door behind the fort wall.",
+      "lines": [
+        "THE LOCK IS OLD. THE GOLD IS OLDER.",
+        "A STEADY HAND OPENS BOTH."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "OLD BRINESTONE FORTRESS CACHE",
+      "sub": "DIG SPOT",
+      "x": 1531,
+      "y": 754,
+      "action": "dig",
+      "reward": 80,
+      "blurb": "OLD BRINESTONE FORTRESS: a supply cache buried inside the fort wall.",
+      "lines": [
+        "THE GARRISON BURIED ITS SPARE POWDER HERE.",
+        "DIG CAREFULLY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "glint-1",
+      "cue": "glint",
+      "name": "SILVER IN THE ROCKS OF OLD BRINESTONE FORTRE",
+      "x": 1314,
+      "y": 329,
+      "reward": 40,
+      "text": "A SAILOR'S SILVER BUTTON IS WEDGED IN A ROCK ON OLD BRINESTONE FORTRESS. THE ENGRAVING READS \"HOLD FAST\"."
+    },
+    {
+      "id": "bottle-2",
+      "cue": "bottle",
+      "name": "BOTTLE IN THE SURF OF OLD BRINESTONE FORTRES",
+      "x": 1546,
+      "y": 235,
+      "reward": 50,
+      "text": "A BARNACLED BOTTLE ROLLS IN THE FOAM OF OLD BRINESTONE FORTRESS. A DRY NOTE INSIDE NAMES A REEF AND A PRAYER."
+    },
+    {
+      "id": "rune-3",
+      "cue": "rune",
+      "name": "RUNE ON THE HEADLAND OF OLD BRINESTONE FORTR",
+      "x": 1314,
+      "y": 1191,
+      "reward": 60,
+      "text": "A VIOLET RUNE FLICKERS ON THE HEADLAND OF OLD BRINESTONE FORTRESS. THE OLD KEEPERS MARKED EVERY SAFE LANDING."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 1650,
+      "y": 657
+    },
+    {
+      "type": "lantern",
+      "x": 1165,
+      "y": 1348
+    }
+  ]
+}

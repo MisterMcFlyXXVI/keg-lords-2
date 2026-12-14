@@ -67,6 +67,15 @@
       "y": 448,
       "reward": 70,
       "text": "A SCORCHED BOTTLE LIES IN THE WRACK OF ROAR SEAPOST TEMPLATE. THE PAGE INSIDE READS: \"THE MOUNTAIN BREATHES. DO NOT WAKE IT.\""
+    },
+    {
+      "id": "crab-3",
+      "cue": "crab",
+      "name": "CRAB OF THE OLD PIER OF ROAR SEAPOST TEMPLATE",
+      "x": 1016,
+      "y": 711,
+      "reward": 60,
+      "text": "A CRAB HAS MADE A HOME UNDER THE OLD PIER OF ROAR SEAPOST TEMPLATE. ITS SHELL IS PATCHED WITH A COIN."
     }
   ],
   "ambience": [

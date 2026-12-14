@@ -67,6 +67,15 @@
       "y": 448,
       "reward": 70,
       "text": "A SCORCHED BOTTLE LIES IN THE WRACK OF BRIAN'S BAZAAR. THE PAGE INSIDE READS: \"THE MOUNTAIN BREATHES. DO NOT WAKE IT.\""
+    },
+    {
+      "id": "crab-3",
+      "cue": "crab",
+      "name": "THE WRECKER CRAB OF BRIAN'S BAZAAR",
+      "x": 993,
+      "y": 804,
+      "reward": 60,
+      "text": "A RED CRAB GUARDS A PILE OF SEA GLASS ON BRIAN'S BAZAAR. IT ACCEPTS A BOW, AND NOTHING ELSE, AS TRIBUTE."
     }
   ],
   "ambience": [

@@ -67,6 +67,15 @@
       "y": 608,
       "reward": 60,
       "text": "A SPLINTER OF BLUE ICE GLINTS IN THE DRIFT ON FROSTBOUND SEAPOST. IT IS COLD THROUGH A GLOVE, AND IT DOES NOT MELT."
+    },
+    {
+      "id": "rune-3",
+      "cue": "rune",
+      "name": "THE FIRST LANDING MARK OF FROSTBOUND",
+      "x": 839,
+      "y": 681,
+      "reward": 70,
+      "text": "THE FIRST LANDING MARK OF FROSTBOUND IS CARVED BELOW THE TIDE LINE. SOMEONE KEPT IT CLEAN FOR YEARS."
     }
   ],
   "ambience": [

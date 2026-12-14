@@ -24,8 +24,8 @@
       "icon": "anchor",
       "name": "KRAKEN'S FALL MOORING",
       "sub": "WILDS LANDFALL",
-      "x": 800,
-      "y": 1635,
+      "x": 848,
+      "y": 1626,
       "action": "talk",
       "blurb": "KRAKEN'S FALL: a painted landing on the shore. The crew can take a line here.",
       "lines": [
@@ -38,8 +38,8 @@
       "icon": "quest",
       "name": "KRAKEN'S FALL BURIED CACHE",
       "sub": "DIG SPOT",
-      "x": 1187,
-      "y": 832,
+      "x": 1184,
+      "y": 829,
       "action": "dig",
       "reward": 80,
       "blurb": "KRAKEN'S FALL: dead leaves over a shallow cut in the sand.",
@@ -53,8 +53,8 @@
       "icon": "key",
       "name": "KRAKEN'S FALL RIDDLE STONE",
       "sub": "OLD MARKER",
-      "x": 2016,
-      "y": 832,
+      "x": 2173,
+      "y": 1232,
       "action": "lock",
       "reward": 70,
       "blurb": "KRAKEN'S FALL: a storm-eaten marker with three deep notches.",
@@ -68,8 +68,8 @@
       "icon": "skull",
       "name": "KRAKEN'S FALL SKELETON CAPTAIN",
       "sub": "NIGHT WATCH",
-      "x": 989,
-      "y": 662,
+      "x": 986,
+      "y": 659,
       "action": "duel",
       "reward": 90,
       "blurb": "KRAKEN'S FALL: a bone captain keeps the high ground above the shore.",
@@ -84,8 +84,8 @@
       "id": "glint",
       "cue": "glint",
       "name": "MURKY GLINT OF KRAKEN'S FALL",
-      "x": 794,
-      "y": 272,
+      "x": 790,
+      "y": 278,
       "reward": 50,
       "text": "A TARNISHED SILVER BUTTON GLINTS IN THE WRACK OF KRAKEN'S FALL. THE WILDS HAVE TAKEN THE SHINE, BUT NOT THE CREW MARK."
     },
@@ -93,7 +93,7 @@
       "id": "bottle",
       "cue": "bottle",
       "name": "BOTTLE IN THE BRINE OF KRAKEN'S FALL",
-      "x": 1174,
+      "x": 1171,
       "y": 477,
       "reward": 60,
       "text": "A GREEN BOTTLE ROLLS IN THE SURF OF KRAKEN'S FALL. THE NOTE INSIDE SMELLS OF SALT AND OLD RUM."
@@ -111,8 +111,8 @@
       "id": "crab",
       "cue": "crab",
       "name": "WRECKER CRAB OF KRAKEN'S FALL",
-      "x": 1174,
-      "y": 1370,
+      "x": 1171,
+      "y": 1373,
       "reward": 80,
       "text": "A RED CRAB DRAGS A SCRAP OF WRECK CANVAS ACROSS KRAKEN'S FALL. IT GUARDS THE CLOTH LIKE TREASURE."
     }
@@ -125,8 +125,8 @@
     },
     {
       "type": "lantern",
-      "x": 800,
-      "y": 1635
+      "x": 848,
+      "y": 1626
     }
   ]
 }

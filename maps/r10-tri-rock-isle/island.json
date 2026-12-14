@@ -54,7 +54,7 @@
       "name": "TRI-ROCK ISLE RIDDLE STONE",
       "sub": "OLD MARKER",
       "x": 2138,
-      "y": 864,
+      "y": 870,
       "action": "lock",
       "reward": 70,
       "blurb": "TRI-ROCK ISLE: a storm-eaten marker with three deep notches.",
@@ -84,7 +84,7 @@
       "id": "rune",
       "cue": "rune",
       "name": "SALT-CUT RUNE OF TRI-ROCK ISLE",
-      "x": 835,
+      "x": 826,
       "y": 365,
       "reward": 70,
       "text": "A SALT-CUT RUNE FLICKERS ON THE HEADLAND OF TRI-ROCK ISLE. THE WILDS MARK THE SAFE WATER IN COLD GREEN LIGHT."
@@ -102,8 +102,8 @@
       "id": "glint",
       "cue": "glint",
       "name": "MURKY GLINT OF TRI-ROCK ISLE",
-      "x": 835,
-      "y": 1328,
+      "x": 826,
+      "y": 1334,
       "reward": 50,
       "text": "A TARNISHED SILVER BUTTON GLINTS IN THE WRACK OF TRI-ROCK ISLE. THE WILDS HAVE TAKEN THE SHINE, BUT NOT THE CREW MARK."
     }
@@ -111,8 +111,8 @@
   "ambience": [
     {
       "type": "smoke",
-      "x": 1107,
-      "y": 717
+      "x": 1110,
+      "y": 720
     },
     {
       "type": "lantern",

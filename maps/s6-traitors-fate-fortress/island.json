@@ -1,0 +1,123 @@
+{
+  "v": 1,
+  "slug": "s6-traitors-fate-fortress",
+  "grid": "S-6",
+  "name": "TRAITOR'S FATE FORTRESS (S-6)",
+  "saveId": "traitorsfate",
+  "art": "ground.png",
+  "w": 2688,
+  "h": 1512,
+  "water": "#0d3b3a",
+  "sea": [
+    "#082a2c",
+    "#0d3b3a",
+    "#124b46",
+    "#176058"
+  ],
+  "spawn": {
+    "x": 1344,
+    "y": 756
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "TRAITOR'S FATE FORTRESS MOORING",
+      "sub": "FORT DOCK",
+      "x": 1359,
+      "y": 1426,
+      "action": "talk",
+      "blurb": "TRAITOR'S FATE FORTRESS: the fort dock below the wall. The water is deep and quiet.",
+      "lines": [
+        "THE FORT DOCK IS EMPTY.",
+        "THAT WILL NOT LAST."
+      ]
+    },
+    {
+      "id": "raid",
+      "icon": "skull",
+      "name": "TRAITOR'S FATE FORTRESS RAID",
+      "sub": "GARRISON COURTYARD",
+      "x": 455,
+      "y": 821,
+      "action": "duel",
+      "reward": 120,
+      "blurb": "TRAITOR'S FATE FORTRESS: the skeleton garrison holds the courtyard. Break the captain and the ga",
+      "lines": [
+        "THE GARRISON HAS SEEN YOU.",
+        "BREAK THE CAPTAIN AND THE FORT IS YOURS."
+      ]
+    },
+    {
+      "id": "vault",
+      "icon": "key",
+      "name": "TRAITOR'S FATE FORTRESS VAULT",
+      "sub": "STRONGROOM",
+      "x": 549,
+      "y": 866,
+      "action": "lock",
+      "reward": 100,
+      "blurb": "TRAITOR'S FATE FORTRESS: a banded strongroom door behind the fort wall.",
+      "lines": [
+        "THE LOCK IS OLD. THE GOLD IS OLDER.",
+        "A STEADY HAND OPENS BOTH."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "TRAITOR'S FATE FORTRESS CACHE",
+      "sub": "DIG SPOT",
+      "x": 340,
+      "y": 922,
+      "action": "dig",
+      "reward": 80,
+      "blurb": "TRAITOR'S FATE FORTRESS: a supply cache buried inside the fort wall.",
+      "lines": [
+        "THE GARRISON BURIED ITS SPARE POWDER HERE.",
+        "DIG CAREFULLY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "bottle-1",
+      "cue": "bottle",
+      "name": "BOTTLE IN THE BRINE OF TRAITOR'S FATE FORTRE",
+      "x": 1239,
+      "y": 332,
+      "reward": 60,
+      "text": "A GREEN BOTTLE ROLLS IN THE SURF OF TRAITOR'S FATE FORTRESS. THE NOTE INSIDE SMELLS OF SALT AND OLD RUM."
+    },
+    {
+      "id": "rune-2",
+      "cue": "rune",
+      "name": "SALT-CUT RUNE OF TRAITOR'S FATE FORTRESS",
+      "x": 1426,
+      "y": 317,
+      "reward": 70,
+      "text": "A SALT-CUT RUNE FLICKERS ON THE HEADLAND OF TRAITOR'S FATE FORTRESS. THE WILDS MARK THE SAFE WATER IN COLD GREEN LIGHT."
+    },
+    {
+      "id": "crab-3",
+      "cue": "crab",
+      "name": "WRECKER CRAB OF TRAITOR'S FATE FORTRESS",
+      "x": 1239,
+      "y": 1281,
+      "reward": 80,
+      "text": "A RED CRAB DRAGS A SCRAP OF WRECK CANVAS ACROSS TRAITOR'S FATE FORTRESS. IT GUARDS THE CLOTH LIKE TREASURE."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 455,
+      "y": 821
+    },
+    {
+      "type": "lantern",
+      "x": 1359,
+      "y": 1426
+    }
+  ]
+}

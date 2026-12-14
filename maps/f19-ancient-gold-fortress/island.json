@@ -1,0 +1,123 @@
+{
+  "v": 1,
+  "slug": "f19-ancient-gold-fortress",
+  "grid": "F-19",
+  "name": "ANCIENT GOLD FORTRESS (F-19)",
+  "saveId": "ancientgold",
+  "art": "ground.png",
+  "w": 2688,
+  "h": 1512,
+  "water": "#0a2a31",
+  "sea": [
+    "#061c24",
+    "#0a2a31",
+    "#0d3740",
+    "#10454d"
+  ],
+  "spawn": {
+    "x": 1344,
+    "y": 756
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "ANCIENT GOLD FORTRESS MOORING",
+      "sub": "FORT DOCK",
+      "x": 1676,
+      "y": 1419,
+      "action": "talk",
+      "blurb": "ANCIENT GOLD FORTRESS: the fort dock below the wall. The water is deep and quiet.",
+      "lines": [
+        "THE FORT DOCK IS EMPTY.",
+        "THAT WILL NOT LAST."
+      ]
+    },
+    {
+      "id": "raid",
+      "icon": "skull",
+      "name": "ANCIENT GOLD FORTRESS RAID",
+      "sub": "GARRISON COURTYARD",
+      "x": 2229,
+      "y": 803,
+      "action": "duel",
+      "reward": 120,
+      "blurb": "ANCIENT GOLD FORTRESS: the skeleton garrison holds the courtyard. Break the captain and the gate",
+      "lines": [
+        "THE GARRISON HAS SEEN YOU.",
+        "BREAK THE CAPTAIN AND THE FORT IS YOURS."
+      ]
+    },
+    {
+      "id": "vault",
+      "icon": "key",
+      "name": "ANCIENT GOLD FORTRESS VAULT",
+      "sub": "STRONGROOM",
+      "x": 2333,
+      "y": 851,
+      "action": "lock",
+      "reward": 100,
+      "blurb": "ANCIENT GOLD FORTRESS: a banded strongroom door behind the fort wall.",
+      "lines": [
+        "THE LOCK IS OLD. THE GOLD IS OLDER.",
+        "A STEADY HAND OPENS BOTH."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "ANCIENT GOLD FORTRESS CACHE",
+      "sub": "DIG SPOT",
+      "x": 2102,
+      "y": 907,
+      "action": "dig",
+      "reward": 80,
+      "blurb": "ANCIENT GOLD FORTRESS: a supply cache buried inside the fort wall.",
+      "lines": [
+        "THE GARRISON BURIED ITS SPARE POWDER HERE.",
+        "DIG CAREFULLY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "rune-1",
+      "cue": "rune",
+      "name": "RUNE ON THE HEADLAND OF ANCIENT GOLD FORTRES",
+      "x": 1333,
+      "y": 366,
+      "reward": 60,
+      "text": "A VIOLET RUNE FLICKERS ON THE HEADLAND OF ANCIENT GOLD FORTRESS. THE OLD KEEPERS MARKED EVERY SAFE LANDING."
+    },
+    {
+      "id": "crab-2",
+      "cue": "crab",
+      "name": "TRICORN CRAB OF ANCIENT GOLD FORTRESS",
+      "x": 1587,
+      "y": 732,
+      "reward": 70,
+      "text": "A TINY CRAB WEARS A SCRAP OF OLD TRICORN LEATHER ON ANCIENT GOLD FORTRESS. IT REFUSES TO GIVE IT BACK."
+    },
+    {
+      "id": "glint-3",
+      "cue": "glint",
+      "name": "SILVER IN THE ROCKS OF ANCIENT GOLD FORTRESS",
+      "x": 1333,
+      "y": 1213,
+      "reward": 40,
+      "text": "A SAILOR'S SILVER BUTTON IS WEDGED IN A ROCK ON ANCIENT GOLD FORTRESS. THE ENGRAVING READS \"HOLD FAST\"."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 2229,
+      "y": 803
+    },
+    {
+      "type": "lantern",
+      "x": 1676,
+      "y": 1419
+    }
+  ]
+}

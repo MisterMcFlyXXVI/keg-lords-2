@@ -24,7 +24,7 @@
       "icon": "anchor",
       "name": "SHIPWRECK BAY MOORING",
       "sub": "WILDS LANDFALL",
-      "x": 1702,
+      "x": 1699,
       "y": 1539,
       "action": "talk",
       "blurb": "SHIPWRECK BAY: a painted landing on the shore. The crew can take a line here.",
@@ -38,7 +38,7 @@
       "icon": "quest",
       "name": "SHIPWRECK BAY BURIED CACHE",
       "sub": "DIG SPOT",
-      "x": 1109,
+      "x": 1116,
       "y": 877,
       "action": "dig",
       "reward": 80,
@@ -69,7 +69,7 @@
       "name": "SHIPWRECK BAY SKELETON CAPTAIN",
       "sub": "NIGHT WATCH",
       "x": 1744,
-      "y": 714,
+      "y": 711,
       "action": "duel",
       "reward": 90,
       "blurb": "SHIPWRECK BAY: a bone captain keeps the high ground above the shore.",
@@ -84,8 +84,8 @@
       "id": "crab",
       "cue": "crab",
       "name": "WRECKER CRAB OF SHIPWRECK BAY",
-      "x": 1123,
-      "y": 634,
+      "x": 1134,
+      "y": 627,
       "reward": 80,
       "text": "A RED CRAB DRAGS A SCRAP OF WRECK CANVAS ACROSS SHIPWRECK BAY. IT GUARDS THE CLOTH LIKE TREASURE."
     },
@@ -111,8 +111,8 @@
       "id": "rune",
       "cue": "rune",
       "name": "SALT-CUT RUNE OF SHIPWRECK BAY",
-      "x": 1647,
-      "y": 922,
+      "x": 1633,
+      "y": 929,
       "reward": 70,
       "text": "A SALT-CUT RUNE FLICKERS ON THE HEADLAND OF SHIPWRECK BAY. THE WILDS MARK THE SAFE WATER IN COLD GREEN LIGHT."
     }
@@ -125,7 +125,7 @@
     },
     {
       "type": "lantern",
-      "x": 1702,
+      "x": 1699,
       "y": 1539
     }
   ]

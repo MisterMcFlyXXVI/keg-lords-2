@@ -71,20 +71,6 @@
         "BONES RATTLE IN THE PALMS.",
         "THE CAPTAIN DOES NOT OFFER PARLEY."
       ]
-    },
-    {
-      "id": "servant",
-      "icon": "skull",
-      "name": "THE SERVANT OF THE FLAME",
-      "sub": "REAPER ALTAR - ALL LOOT TAKEN",
-      "x": 1860,
-      "y": 650,
-      "action": "servant",
-      "blurb": "THE SERVANT WAITS BY THE BONE ALTAR. HE TAKES EVERY KIND OF LOOT, AND THE FLAG DECIDES THE PRICE.",
-      "lines": [
-        "THE SERVANT DOES NOT BLINK.",
-        "FLY THE REAPER FLAG AND YOUR LOOT IS WORTH MORE."
-      ]
     }
   ],
   "secrets": [

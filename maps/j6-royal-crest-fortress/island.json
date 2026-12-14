@@ -1,0 +1,123 @@
+{
+  "v": 1,
+  "slug": "j6-royal-crest-fortress",
+  "grid": "J-6",
+  "name": "ROYAL CREST FORTRESS (J-6)",
+  "saveId": "royalcrest",
+  "art": "ground.png",
+  "w": 2688,
+  "h": 1512,
+  "water": "#0a2537",
+  "sea": [
+    "#071c2b",
+    "#0a2537",
+    "#0d2e43",
+    "#10374f"
+  ],
+  "spawn": {
+    "x": 1344,
+    "y": 756
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "ROYAL CREST FORTRESS MOORING",
+      "sub": "FORT DOCK",
+      "x": 1519,
+      "y": 1441,
+      "action": "talk",
+      "blurb": "ROYAL CREST FORTRESS: the fort dock below the wall. The water is deep and quiet.",
+      "lines": [
+        "THE FORT DOCK IS EMPTY.",
+        "THAT WILL NOT LAST."
+      ]
+    },
+    {
+      "id": "raid",
+      "icon": "skull",
+      "name": "ROYAL CREST FORTRESS RAID",
+      "sub": "GARRISON COURTYARD",
+      "x": 1867,
+      "y": 803,
+      "action": "duel",
+      "reward": 120,
+      "blurb": "ROYAL CREST FORTRESS: the skeleton garrison holds the courtyard. Break the captain and the gate ",
+      "lines": [
+        "THE GARRISON HAS SEEN YOU.",
+        "BREAK THE CAPTAIN AND THE FORT IS YOURS."
+      ]
+    },
+    {
+      "id": "vault",
+      "icon": "key",
+      "name": "ROYAL CREST FORTRESS VAULT",
+      "sub": "STRONGROOM",
+      "x": 1960,
+      "y": 851,
+      "action": "lock",
+      "reward": 100,
+      "blurb": "ROYAL CREST FORTRESS: a banded strongroom door behind the fort wall.",
+      "lines": [
+        "THE LOCK IS OLD. THE GOLD IS OLDER.",
+        "A STEADY HAND OPENS BOTH."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "ROYAL CREST FORTRESS CACHE",
+      "sub": "DIG SPOT",
+      "x": 1755,
+      "y": 911,
+      "action": "dig",
+      "reward": 80,
+      "blurb": "ROYAL CREST FORTRESS: a supply cache buried inside the fort wall.",
+      "lines": [
+        "THE GARRISON BURIED ITS SPARE POWDER HERE.",
+        "DIG CAREFULLY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "rune-1",
+      "cue": "rune",
+      "name": "RUNE ON THE HEADLAND OF ROYAL CREST FORTRESS",
+      "x": 1344,
+      "y": 265,
+      "reward": 60,
+      "text": "A VIOLET RUNE FLICKERS ON THE HEADLAND OF ROYAL CREST FORTRESS. THE OLD KEEPERS MARKED EVERY SAFE LANDING."
+    },
+    {
+      "id": "crab-2",
+      "cue": "crab",
+      "name": "TRICORN CRAB OF ROYAL CREST FORTRESS",
+      "x": 1557,
+      "y": 373,
+      "reward": 70,
+      "text": "A TINY CRAB WEARS A SCRAP OF OLD TRICORN LEATHER ON ROYAL CREST FORTRESS. IT REFUSES TO GIVE IT BACK."
+    },
+    {
+      "id": "glint-3",
+      "cue": "glint",
+      "name": "SILVER GLINT OF ROYAL CREST FORTRESS",
+      "x": 1344,
+      "y": 1217,
+      "reward": 40,
+      "text": "A SAILOR'S SILVER BUTTON GLINTS IN THE SAND OF ROYAL CREST FORTRESS. THE ENGRAVING READS \"HOLD FAST\"."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 1867,
+      "y": 803
+    },
+    {
+      "type": "lantern",
+      "x": 1519,
+      "y": 1445
+    }
+  ]
+}

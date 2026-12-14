@@ -11,7 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
-import { SCENIC, ANCIENT_ISLES, WILDS_ISLES, ROAR_ISLES, FROST_ISLES, OUTPOSTS, SEAPOSTS, TEMPLATE, ROAR_TEMPLATE } from '../scripts/lib/scenic-catalog.mjs';
+import { SCENIC, ANCIENT_ISLES, WILDS_ISLES, ROAR_ISLES, FROST_ISLES, PASS1_ISLES, OUTPOSTS, SEAPOSTS, TEMPLATE, ROAR_TEMPLATE } from '../scripts/lib/scenic-catalog.mjs';
 
 const ROOT = process.cwd();
 const MAPS = path.join(ROOT, 'maps');
@@ -457,6 +457,52 @@ function frostSecrets(isl, p, count) {
   return out;
 }
 
+/* ---- The Pass 1 Island & Loot batch (seven small islands, six Sea Forts) ----
+ * Same native-pixel analyser. Small islands get mooring / cache / riddle /
+ * captain; forts get dock / raid / vault / cache. Every label carries the
+ * chart name, so no two charts share a pin or a journal line. */
+const SHORE_CUES = [
+  { cue: 'glint', n: 'SILVER GLINT', t: 'A SAILOR\'S SILVER BUTTON GLINTS IN THE SAND OF {ISLE}. THE ENGRAVING READS "HOLD FAST".', r: 40 },
+  { cue: 'bottle', n: 'BOTTLE IN THE SURF', t: 'A BARNACLED BOTTLE ROLLS IN THE FOAM OF {ISLE}. A DRY NOTE INSIDE NAMES A REEF AND A PRAYER.', r: 50 },
+  { cue: 'rune', n: 'RUNE ON THE HEADLAND', t: 'A VIOLET RUNE FLICKERS ON THE HEADLAND OF {ISLE}. THE OLD KEEPERS MARKED EVERY SAFE LANDING.', r: 60 },
+  { cue: 'crab', n: 'TRICORN CRAB', t: 'A TINY CRAB WEARS A SCRAP OF OLD TRICORN LEATHER ON {ISLE}. IT REFUSES TO GIVE IT BACK.', r: 70 }
+];
+
+function pass1Pins(isl, p) {
+  const N = isl.name;
+  if (isl.kind === 'fort') {
+    return [
+      { id: 'mooring', icon: 'anchor', name: (N + ' MOORING').slice(0, 34), sub: 'FORT DOCK', x: p.dock.x, y: p.dock.y, action: 'talk', blurb: (N + ': the fort dock below the wall. The water is deep and quiet.').slice(0, 96), lines: ['THE FORT DOCK IS EMPTY.', 'THAT WILL NOT LAST.'] },
+      { id: 'raid', icon: 'skull', name: (N + ' RAID').slice(0, 34), sub: 'GARRISON COURTYARD', x: p.fort.x, y: p.fort.y, action: 'duel', reward: 120, blurb: (N + ': the skeleton garrison holds the courtyard. Break the captain and the gate opens.').slice(0, 96), lines: ['THE GARRISON HAS SEEN YOU.', 'BREAK THE CAPTAIN AND THE FORT IS YOURS.'] },
+      { id: 'vault', icon: 'key', name: (N + ' VAULT').slice(0, 34), sub: 'STRONGROOM', x: p.riddle.x, y: p.riddle.y, action: 'lock', reward: 100, blurb: (N + ': a banded strongroom door behind the fort wall.').slice(0, 96), lines: ['THE LOCK IS OLD. THE GOLD IS OLDER.', 'A STEADY HAND OPENS BOTH.'] },
+      { id: 'cache', icon: 'quest', name: (N + ' CACHE').slice(0, 34), sub: 'DIG SPOT', x: p.dig.x, y: p.dig.y, action: 'dig', reward: 80, blurb: (N + ': a supply cache buried inside the fort wall.').slice(0, 96), lines: ['THE GARRISON BURIED ITS SPARE POWDER HERE.', 'DIG CAREFULLY.'] }
+    ];
+  }
+  return [
+    { id: 'mooring', icon: 'anchor', name: (N + ' MOORING').slice(0, 34), sub: 'SHORELINE LANDING', x: p.dock.x, y: p.dock.y, action: 'talk', blurb: (N + ': a painted landing on the shore. The crew can take a line here.').slice(0, 96), lines: ['THE LANDING HOLDS.', 'THE ISLE IS YOURS TO READ.'] },
+    { id: 'cache', icon: 'quest', name: (N + ' BURIED CACHE').slice(0, 34), sub: 'DIG SPOT', x: p.dig.x, y: p.dig.y, action: 'dig', reward: 80, blurb: (N + ': a soft patch of sand with an old cut in the turf.').slice(0, 96), lines: ['THE SAND IS LOOSE HERE.', 'SOMETHING METAL TURNS UNDER THE SHOVEL.'] },
+    { id: 'riddle', icon: 'key', name: (N + ' RIDDLE STONE').slice(0, 34), sub: 'OLD MARKER', x: p.riddle.x, y: p.riddle.y, action: 'lock', reward: 70, blurb: (N + ': a weathered marker with three carved notches.').slice(0, 96), lines: ['THREE NOTCHES. THREE PACES.', 'THE OLD MARKER STILL KEEPS ITS WORD.'] },
+    { id: 'captain', icon: 'skull', name: (N + ' CAPTAIN').slice(0, 34), sub: 'NIGHT WATCH', x: p.captain.x, y: p.captain.y, action: 'duel', reward: 90, blurb: (N + ': a bone captain keeps the high ground after dark.').slice(0, 96), lines: ['BONES RATTLE IN THE PALMS.', 'THE CAPTAIN DOES NOT OFFER PARLEY.'] }
+  ];
+}
+
+function pass1Secrets(isl, p, count) {
+  const table = isl.region === 'roar' ? ROAR_CUES : isl.region === 'wilds' ? WILDS_CUES
+    : isl.region === 'ancient' ? ANCIENT_CUES : SHORE_CUES;
+  let seed = 29;
+  for (let i = 0; i < isl.slug.length; i++) seed = (seed * 31 + isl.slug.charCodeAt(i)) >>> 0;
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const c = table[(seed + i) % table.length];
+    const s = p.secrets[i % p.secrets.length];
+    out.push({
+      id: c.cue + '-' + (i + 1), cue: c.cue, name: (c.n + ' OF ' + isl.name).slice(0, 44),
+      x: s.x, y: s.y, reward: c.r, text: c.t.replace(/\{ISLE\}/g, isl.name)
+    });
+  }
+  return out;
+}
+
 const SEA = {
   shore: ['#071c2b', '#0a2537', '#0d2e43', '#10374f'],
   frost: ['#071d2a', '#0c2c40', '#123c53', '#1e5b73'],
@@ -633,6 +679,40 @@ async function main() {
       spawn: { x: Math.round(small.w / 2), y: Math.round(small.h / 2) },
       hotspots: roarPins(isl, p),
       secrets: roarSecrets(isl, p, secretCount),
+      ambience: [
+        { type: 'smoke', x: p.fort.x, y: p.fort.y },
+        { type: 'lantern', x: p.dock.x, y: p.dock.y }
+      ]
+    };
+    fs.writeFileSync(path.join(MAPS, isl.slug, 'island.json'), JSON.stringify(json, null, 2) + '\n');
+    if (DEBUG) await debugOverlay(isl.slug, small, p, 1 / sx, 1 / sy);
+    report.push({ slug: isl.slug, pins: json.hotspots.length, secrets: json.secrets.length, dock: p.dock, fort: p.fort, dig: p.dig });
+  }
+
+  if (ONLY === 'all' || ONLY === 'pass1')
+  for (const isl of PASS1_ISLES) {
+    const file = path.join(MAPS, isl.slug, 'ground.png');
+    const small = await loadSmall(file);
+    const secretCount = 3;
+    const a = analyse(small.px, small.sw, small.sh, secretCount);
+    const sx = small.w / small.sw, sy = small.h / small.sh;
+    const sp = function (q) { return scalePoint(snapLand(small.px, small.sw, small.sh, q), sx, sy, small.w, small.h); };
+    const p = {
+      dock: sp(a.dock), fort: sp(a.fort), dig: sp(a.dig), riddle: sp(a.riddle), captain: sp(a.captain),
+      secrets: a.secrets.map(sp)
+    };
+    if (isl.kind === 'fort') {
+      const bw = a.bbox.x1 - a.bbox.x0, bh = a.bbox.y1 - a.bbox.y0;
+      p.riddle = sp({ x: a.fort.x + Math.round(bw * 0.045), y: a.fort.y + Math.round(bh * 0.035) });
+      p.dig = sp({ x: a.fort.x - Math.round(bw * 0.055), y: a.fort.y + Math.round(bh * 0.075) });
+    }
+    const sea = SEA[isl.region] || SEA.shore;
+    const json = {
+      v: 1, slug: isl.slug, grid: isl.grid, name: isl.name + ' (' + isl.grid + ')', saveId: isl.id,
+      art: 'ground.png', w: small.w, h: small.h, water: sea[1], sea: sea,
+      spawn: { x: Math.round(small.w / 2), y: Math.round(small.h / 2) },
+      hotspots: pass1Pins(isl, p),
+      secrets: pass1Secrets(isl, p, secretCount),
       ambience: [
         { type: 'smoke', x: p.fort.x, y: p.fort.y },
         { type: 'lantern', x: p.dock.x, y: p.dock.y }

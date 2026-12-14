@@ -812,6 +812,12 @@
     ['krakenwatch', 'KRAKEN WATCHTOWER', 'fort', 'L', 6, 'wilds'],
     ['sharkfin', 'SHARK FIN CAMP', 'fort', 'P', 5, 'wilds'],
     ['molten', 'MOLTEN SANDS FORTRESS', 'fort', 'Z', 11, 'roar'],
+    ['royalcrest', 'ROYAL CREST FORTRESS', 'fort', 'J', 6, 'shore'],
+    ['imperialcrown', 'IMPERIAL CROWN FORTRESS', 'fort', 'B', 11, 'shore'],
+    ['ancientgold', 'ANCIENT GOLD FORTRESS', 'fort', 'F', 19, 'ancient'],
+    ['brinestone', 'OLD BRINESTONE FORTRESS', 'fort', 'K', 21, 'ancient'],
+    ['traitorsfate', "TRAITOR'S FATE FORTRESS", 'fort', 'S', 6, 'wilds'],
+    ['mercysend', "MERCY'S END FORTRESS", 'fort', 'P', 14, 'wilds'],
 
     ['cannoncove', 'CANNON COVE', 'large', 'G', 10, 'shore'],
     ['crescent', 'CRESCENT ISLE', 'large', 'B', 9, 'shore'],

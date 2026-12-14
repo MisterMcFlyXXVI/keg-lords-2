@@ -67,6 +67,15 @@
       "y": 448,
       "reward": 70,
       "text": "A SCORCHED BOTTLE LIES IN THE WRACK OF ROARING TRADERS. THE PAGE INSIDE READS: \"THE MOUNTAIN BREATHES. DO NOT WAKE IT.\""
+    },
+    {
+      "id": "crab-3",
+      "cue": "crab",
+      "name": "THE CAPTAIN'S CRAB OF ROARING TRADERS",
+      "x": 1073,
+      "y": 716,
+      "reward": 60,
+      "text": "A CRAB CARRIES A TINY BRASS EYEPATCH ON ROARING TRADERS. IT SIDLES AWAY LIKE IT OWES YOU MONEY."
     }
   ],
   "ambience": [

@@ -24,7 +24,7 @@
       "icon": "anchor",
       "name": "BLIND MAN'S LAGOON MOORING",
       "sub": "WILDS LANDFALL",
-      "x": 1557,
+      "x": 1560,
       "y": 1491,
       "action": "talk",
       "blurb": "BLIND MAN'S LAGOON: a painted landing on the shore. The crew can take a line here.",
@@ -68,8 +68,8 @@
       "icon": "skull",
       "name": "BLIND MAN'S LAGOON SKELETON CAPTAI",
       "sub": "NIGHT WATCH",
-      "x": 1238,
-      "y": 939,
+      "x": 1234,
+      "y": 936,
       "action": "duel",
       "reward": 90,
       "blurb": "BLIND MAN'S LAGOON: a bone captain keeps the high ground above the shore.",
@@ -85,7 +85,7 @@
       "cue": "rune",
       "name": "SALT-CUT RUNE OF BLIND MAN'S LAGOON",
       "x": 839,
-      "y": 523,
+      "y": 517,
       "reward": 70,
       "text": "A SALT-CUT RUNE FLICKERS ON THE HEADLAND OF BLIND MAN'S LAGOON. THE WILDS MARK THE SAFE WATER IN COLD GREEN LIGHT."
     },
@@ -116,7 +116,7 @@
     },
     {
       "type": "lantern",
-      "x": 1557,
+      "x": 1560,
       "y": 1491
     }
   ]

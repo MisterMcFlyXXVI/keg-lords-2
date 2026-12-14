@@ -68,7 +68,7 @@
       "icon": "skull",
       "name": "LIAR'S BACKBONE SKELETON CAPTAIN",
       "sub": "NIGHT WATCH",
-      "x": 1467,
+      "x": 1463,
       "y": 739,
       "action": "duel",
       "reward": 90,
@@ -85,7 +85,7 @@
       "cue": "glint",
       "name": "MURKY GLINT OF LIAR'S BACKBONE",
       "x": 859,
-      "y": 414,
+      "y": 411,
       "reward": 50,
       "text": "A TARNISHED SILVER BUTTON GLINTS IN THE WRACK OF LIAR'S BACKBONE. THE WILDS HAVE TAKEN THE SHINE, BUT NOT THE CREW MARK."
     },
@@ -94,7 +94,7 @@
       "cue": "bottle",
       "name": "BOTTLE IN THE BRINE OF LIAR'S BACKBONE",
       "x": 1452,
-      "y": 493,
+      "y": 489,
       "reward": 60,
       "text": "A GREEN BOTTLE ROLLS IN THE SURF OF LIAR'S BACKBONE. THE NOTE INSIDE SMELLS OF SALT AND OLD RUM."
     },
@@ -102,8 +102,8 @@
       "id": "rune",
       "cue": "rune",
       "name": "SALT-CUT RUNE OF LIAR'S BACKBONE",
-      "x": 956,
-      "y": 810,
+      "x": 1053,
+      "y": 896,
       "reward": 70,
       "text": "A SALT-CUT RUNE FLICKERS ON THE HEADLAND OF LIAR'S BACKBONE. THE WILDS MARK THE SAFE WATER IN COLD GREEN LIGHT."
     }
@@ -111,8 +111,8 @@
   "ambience": [
     {
       "type": "smoke",
-      "x": 1863,
-      "y": 754
+      "x": 1885,
+      "y": 765
     },
     {
       "type": "lantern",

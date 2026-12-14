@@ -1,0 +1,123 @@
+{
+  "v": 1,
+  "slug": "v19-flames-end",
+  "grid": "V-19",
+  "name": "FLAME'S END (V-19)",
+  "saveId": "flamesend",
+  "art": "ground.png",
+  "w": 2304,
+  "h": 1728,
+  "water": "#3d130d",
+  "sea": [
+    "#2a0d0a",
+    "#3d130d",
+    "#521a12",
+    "#6b2412"
+  ],
+  "spawn": {
+    "x": 1152,
+    "y": 864
+  },
+  "hotspots": [
+    {
+      "id": "mooring",
+      "icon": "anchor",
+      "name": "FLAME'S END MOORING",
+      "sub": "SHORELINE LANDING",
+      "x": 307,
+      "y": 1606,
+      "action": "talk",
+      "blurb": "FLAME'S END: a painted landing on the shore. The crew can take a line here.",
+      "lines": [
+        "THE LANDING HOLDS.",
+        "THE ISLE IS YOURS TO READ."
+      ]
+    },
+    {
+      "id": "cache",
+      "icon": "quest",
+      "name": "FLAME'S END BURIED CACHE",
+      "sub": "DIG SPOT",
+      "x": 643,
+      "y": 640,
+      "action": "dig",
+      "reward": 80,
+      "blurb": "FLAME'S END: a soft patch of sand with an old cut in the turf.",
+      "lines": [
+        "THE SAND IS LOOSE HERE.",
+        "SOMETHING METAL TURNS UNDER THE SHOVEL."
+      ]
+    },
+    {
+      "id": "riddle",
+      "icon": "key",
+      "name": "FLAME'S END RIDDLE STONE",
+      "sub": "OLD MARKER",
+      "x": 2109,
+      "y": 1232,
+      "action": "lock",
+      "reward": 70,
+      "blurb": "FLAME'S END: a weathered marker with three carved notches.",
+      "lines": [
+        "THREE NOTCHES. THREE PACES.",
+        "THE OLD MARKER STILL KEEPS ITS WORD."
+      ]
+    },
+    {
+      "id": "captain",
+      "icon": "skull",
+      "name": "FLAME'S END CAPTAIN",
+      "sub": "NIGHT WATCH",
+      "x": 618,
+      "y": 909,
+      "action": "duel",
+      "reward": 90,
+      "blurb": "FLAME'S END: a bone captain keeps the high ground after dark.",
+      "lines": [
+        "BONES RATTLE IN THE PALMS.",
+        "THE CAPTAIN DOES NOT OFFER PARLEY."
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "rune-1",
+      "cue": "rune",
+      "name": "MAGMA-CUT RUNE OF FLAME'S END",
+      "x": 522,
+      "y": 438,
+      "reward": 80,
+      "text": "A RUNE IS CUT INTO THE BASALT OF FLAME'S END, AND THE GROOVE STILL GLOWS. THE OLD KEEPERS MARKED THE COOL GROUND."
+    },
+    {
+      "id": "crab-2",
+      "cue": "crab",
+      "name": "CINDER CRAB OF FLAME'S END",
+      "x": 1571,
+      "y": 653,
+      "reward": 90,
+      "text": "A CRAB WITH A CINDER-BLACK SHELL SITS ON FLAME'S END. ITS CLAW HOLDS A MELTED BRASS BUTTON."
+    },
+    {
+      "id": "glint-3",
+      "cue": "glint",
+      "name": "OBSIDIAN GLINT OF FLAME'S END",
+      "x": 618,
+      "y": 1318,
+      "reward": 60,
+      "text": "A SHARD OF COOLING OBSIDIAN GLINTS IN THE ASH OF FLAME'S END. THE GLASS IS BLACK, AND WARM UNDER THE THUMB."
+    }
+  ],
+  "ambience": [
+    {
+      "type": "smoke",
+      "x": 694,
+      "y": 310
+    },
+    {
+      "type": "lantern",
+      "x": 307,
+      "y": 1606
+    }
+  ]
+}
