@@ -41,6 +41,7 @@
     B.bossType = v.boss.type;
     B.captain = v.boss.captain || null;
     B.capLit = 0; B.litT = 0; B.capArmour = 0; B.fire = 0; B.fireT = 0;
+    B.capRust = 0; B.waterCd = 0; B.lanternCd = 0; B.ashOpen = 0;
     if (B.captain) B.bossType = 'skelly_sloop';   /* captains sail a sloop hull */
     B.bossName = v.boss.name || (Crew.BOSSES[v.boss.type] || { name: 'MONSTER' }).name;
     Crew.setStation('port');
@@ -131,7 +132,8 @@
       label = '';
     }
     if (B.captain === 'gilded') {
-      if (crit) { B.capArmour = 4; label = 'ARMOUR CRACKED!'; }
+      if (B.capRust > 0) { dmg = Math.round(dmg * 1.6); label = 'RUSTED'; }
+      else if (crit) { B.capArmour = 4; label = 'ARMOUR CRACKED!'; }
       else if (B.capArmour > 0) { dmg = Math.round(dmg * 1.6); label = 'CRACKED'; }
       else { dmg = Math.round(dmg * 0.5); label = 'BLUNT'; }
     } else if (B.captain === 'shadow') {
@@ -164,9 +166,17 @@
     if (myStation() === 'center') {
       if (B.repairCd > 0) return;
       B.repairCd = 0.4;
+      if (B.captain === 'ashen' && B.ashOpen > 0) {   /* the fire is out: board and land the combo */
+        B.ashOpen = 0;
+        Crew.damage(B.v.id, 35);
+        puff(BOSS_X - 12, LANES[1], '#ffd166', 14, 90);
+        floatText(BOSS_X - 26, LANES[1] - 8, 'CUTLASS COMBO! -35', 'gold');
+        B.shake = 5; try { Chiptune.sfx('sword'); } catch (e) { }
+        return;
+      }
       if (B.fire > 0) {   /* the ashen captain's fire: leave the guns and douse it */
-        B.fire = 0; B.fireT = 0;
-        puff(116, 210, '#90e0ef', 12, 60); floatText(130, 196, 'DOUSED', 'teal');
+        B.fire = 0; B.fireT = 0; B.ashOpen = 5;
+        puff(116, 210, '#90e0ef', 12, 60); floatText(130, 196, 'DOUSED - BOARD!', 'teal');
         try { Chiptune.sfx('splash'); } catch (e) { }
         return;
       }
@@ -181,6 +191,21 @@
 
   function pressB() {
     if (!B.open || B.phase !== 'fight') return;
+    /* the captain sets the counter: water rusts gold, a lantern burns shadow off the deck */
+    if (B.captain === 'gilded') {
+      if (B.waterCd > 0) { try { Chiptune.sfx('error'); } catch (e) { } return; }
+      B.waterCd = 9; B.capRust = 5; B.capArmour = 0;
+      puff(160, 196, '#90e0ef', 14, 80); floatText(150, 176, 'WATER! GOLD RUSTS', 'teal');
+      try { Chiptune.sfx('splash'); } catch (e) { }
+      return;
+    }
+    if (B.captain === 'shadow') {
+      if (B.lanternCd > 0) { try { Chiptune.sfx('error'); } catch (e) { } return; }
+      B.lanternCd = 8; B.capLit = 4;
+      puff(160, 196, '#fff3b0', 12, 70); floatText(150, 176, 'LANTERN UP!', 'gold');
+      try { Chiptune.sfx('map'); } catch (e) { }
+      return;
+    }
     if (B.braceCd > 0) { try { Chiptune.sfx('error'); } catch (e) { } return; }
     B.braceT = 1.0; B.braceCd = 3.0;
     try { Chiptune.sfx('sail'); } catch (e) { }
@@ -208,6 +233,7 @@
     if (!B.v || !B.v.boss || B.phase !== 'fight') return;
     if (B.braceT > 0) n = Math.round(n * 0.3);
     Crew.repair(B.v.id, -Math.max(1, Math.round(n)));
+    if (window.Extras && Extras.cargoHit) Extras.cargoHit('rum');
     B.hitFlash = 0.4; B.shake = Math.max(B.shake, 4);
     puff(160, 210, '#caf0f8', 10, 70);
     floatText(170, 190, '-' + Math.max(1, Math.round(n)), 'red');
@@ -240,6 +266,10 @@
     B.bossT += dt;
     if (B.captain) {
       if (B.capArmour > 0) B.capArmour = Math.max(0, B.capArmour - dt);
+      if (B.capRust > 0) B.capRust = Math.max(0, B.capRust - dt);
+      if (B.waterCd > 0) B.waterCd = Math.max(0, B.waterCd - dt);
+      if (B.lanternCd > 0) B.lanternCd = Math.max(0, B.lanternCd - dt);
+      if (B.ashOpen > 0) B.ashOpen = Math.max(0, B.ashOpen - dt);
       if (B.captain === 'shadow') {
         if (B.capLit > 0) B.capLit = Math.max(0, B.capLit - dt);
         else { B.litT += dt; if (B.litT > 3.5) { B.litT = 0; B.capLit = 2; floatText(BOSS_X - 24, LANES[0] - 4, 'MOONLIGHT!', 'teal'); } }
@@ -439,7 +469,31 @@
     var a = bossAnchor();
     var cx = a.x + cam * 0.55;
     if (B.bossType === 'skelly_sloop') {
+      /* a dithered foam wake under the cursed hull, trailing to the left */
+      for (var sw = 0; sw < 34; sw += 2) {
+        var wy = a.y + 93 + Math.round(Math.sin(B.t * 2.4 + sw * 0.3) * 1);
+        PX(ctx, sw % 4 ? '#9fd8e6' : '#eafcff', cx - 8 - sw * 1.6, wy, 2, 1);
+        if (sw % 6 === 0) DTH(ctx, '#7fc4d8', cx - 14 - sw * 1.6, wy + 2, 6, 2, 4);
+      }
+      /* the captain's colour on the cursed canvas, so the variant reads at a glance */
+      if (B.captain) {
+        var cc = (Crew.CAPTAINS && Crew.CAPTAINS[B.captain] && Crew.CAPTAINS[B.captain].col) || '#f9c74f';
+        Px.dith(ctx, cx - 10, a.y + 2, 170, 92, cc, 2);
+        for (var cf = 0; cf < 5; cf++) {
+          var fx2 = cx + 140 + cf * 7, fy2 = a.y - 14 + Math.round(Math.sin(B.t * 3 + cf) * 2);
+          PX(ctx, cc, fx2, fy2, 2, 2);
+        }
+        Art.panel(ctx, Math.round(cx + 40), a.y - 28, 108, 12, 'dark');
+        Art.text(ctx, Crew.CAPTAINS[B.captain].short, Math.round(cx + 94), a.y - 25, { color: 'gold', align: 'center', shadow: 'dark' });
+      }
       Px.skelly(ctx, B.t, cx, a.y, B.bossPhase === 'fuse' ? 'fuse' : '');
+      if (B.bossPhase === 'volley') {
+        for (var vs = 0; vs < 8; vs++) {
+          var vx = cx + 40 + vs * 9, vy2 = a.y + 88 - (vs % 3) * 5;
+          PX(ctx, vs % 2 ? '#eafcff' : '#9fd8e6', vx, vy2, 2, 2);
+          if (vs % 2 === 0) DTH(ctx, '#7fc4d8', vx - 2, vy2 + 3, 5, 2, 3);
+        }
+      }
       if (B.bossPhase === 'fuse') {
         var on = Math.sin(B.t * 26) > 0;
         for (var i = 0; i < 4; i++) {
@@ -454,6 +508,14 @@
       var mx = pose === 'charge' ? cx - Math.min(90, B.chargeT * 58) : cx;
       var my = pose === 'charge' ? a.y - 8 : a.y;
       Px.meg(ctx, B.t, pose, mx, my);
+      /* the dorsal fin cuts a white wake; the tail throws spray on a charge */
+      for (var mw = 0; mw < 26; mw += 2) {
+        var mwy = my + 30 + Math.round(Math.sin(B.t * 3 + mw * 0.4) * 1);
+        PX(ctx, mw % 4 ? '#9fd8e6' : '#eafcff', mx - 22 - mw * 2.2, mwy, 2, 1);
+      }
+      if (pose === 'charge') {
+        for (var ms = 0; ms < 7; ms++) PX(ctx, ms % 2 ? '#eafcff' : '#7fc4d8', mx + 54 + (ms % 3) * 3, my + 20 + ms * 2, 2, 2);
+      }
       if (B.bossPhase === 'roar') {
         /* three dithered pressure rings, solid pixels only */
         for (var r = 0; r < 3; r++) {
@@ -507,11 +569,11 @@
       var bx = [22, 216, 402][i] + cam;
       var slam = !!(t && t.slam);
       Px.tentacle(ctx, B.t, up, bx, 322, i, slam, t ? t.slamming : undefined, { k: 1.05, len: 252, foam: false, ph: i * 0.9 });
-      if (false) {
-        /* spray thrown off the rail where it lands */
-        for (var s = 0; s < 7; s++) {
+      /* spray thrown off the rail at the moment of the slam */
+      if (t && t.slamming !== undefined && t.slamming < 0.42) {
+        for (var s = 0; s < 9; s++) {
           ctx.fillStyle = s % 2 ? '#eafcff' : '#9fd8e6';
-          ctx.fillRect(Math.round(bx + 8 + s * 5), Math.round(268 - (s % 3) * 5), 2, 2);
+          ctx.fillRect(Math.round(bx + 2 + s * 5), Math.round(270 - (s % 3) * 6 - t.slamming * 20), 2, 2);
         }
       }
     }
@@ -1015,12 +1077,15 @@
       Art.text(ctx, Arc.kegs() + ' IN THE NEST', 260, 47, { color: 'brown', align: 'right', shadow: null });
     }
 
-    /* brace meter */
+    /* counter meter: brace, water or lantern, one per captain */
+    var bLabel = B.captain === 'gilded' ? 'WATER [B]' : B.captain === 'shadow' ? 'LAMP [B]' : 'BRACE [B]';
+    var bCd = B.captain === 'gilded' ? B.waterCd : B.captain === 'shadow' ? B.lanternCd : B.braceCd;
+    var bMax = B.captain === 'gilded' ? 9 : B.captain === 'shadow' ? 8 : 3;
     Art.panel(ctx, 168, 40, 90, 30, 'dark');
-    Art.text(ctx, 'BRACE [B]', 174, 45, { color: B.braceCd > 0 ? 'grey' : 'white', shadow: 'dark' });
+    Art.text(ctx, bLabel, 174, 45, { color: bCd > 0 ? 'grey' : 'white', shadow: 'dark' });
     ctx.drawImage(SPR.bar.brace, 174, 54);
-    var bf = B.braceCd > 0 ? 1 - B.braceCd / 3 : 1;
-    var bfk2 = B.braceT > 0 ? 'gold' : 'teal';
+    var bf = bCd > 0 ? 1 - bCd / bMax : 1;
+    var bfk2 = (B.braceT > 0 || B.capRust > 0 || B.capLit > 0) ? 'gold' : 'teal';
     var bsw2 = Math.max(0, Math.round((78 - 6) * Math.max(0, Math.min(1, bf))));
     if (bsw2 > 0) {
       ctx.drawImage(SPR.fill[bfk2].brace, 3, 0, bsw2, 14, 177, 54, bsw2, 14);
@@ -1041,8 +1106,12 @@
     ctx.drawImage(SPR.smallPlate.fire, 324, 284);
     Art.text(ctx, fireCol, 358, 289, { color: 'white', align: 'center', shadow: 'dark' });
     ctx.drawImage(SPR.smallPlate.brace, 398, 284);
-    Art.text(ctx, 'BRACE [B]', 432, 289, { color: 'white', align: 'center', shadow: 'dark' });
-    Art.text(ctx, toes === 'center' ? 'BUCKET WATER OVER THE HULL  +6' : 'TRAIN THE GUN   [A] FIRE   [B] BRACE', 240, 303, { color: 'ink', align: 'center', shadow: null });
+    Art.text(ctx, bLabel, 432, 289, { color: 'white', align: 'center', shadow: 'dark' });
+    var hint = toes === 'center' ? 'BUCKET WATER OVER THE HULL  +6' : 'TRAIN THE GUN   [A] FIRE   [B] BRACE';
+    if (B.captain === 'gilded') hint = '[B] THROW WATER - RUSTS THE GOLD PLATING';
+    else if (B.captain === 'shadow') hint = '[B] RAISE THE LANTERN - BURNS THE SHADOW';
+    else if (B.captain === 'ashen') hint = B.ashOpen > 0 ? '[A] CENTRE: CUTLASS COMBO -35' : (B.fire > 1 ? '[A] CENTRE: DOUSE THE FIRE' : '[A] CENTRE: REPAIR HULL');
+    Art.text(ctx, hint, 240, 303, { color: 'ink', align: 'center', shadow: null });
 
     /* floating damage numbers */
     for (var i = 0; i < B.floats.length; i++) {

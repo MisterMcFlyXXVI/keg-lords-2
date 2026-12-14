@@ -546,7 +546,15 @@
       var blink = Math.sin(g.time * 8) > 0;
       Art.panel(ctx, 150, 50, 200, 24, 'parch');
       Art.text(ctx, '[!] CREW SOS  MAN CANNONS', 250, 58, { color: blink ? 'red' : 'ink', align: 'center', shadow: null });
-      hot.push({ x: 150, y: 50, w: 200, h: 24, act: 'battle' });
+      hot.push({ x: 150, y: 34, w: 200, h: 56, act: 'battle' });
+    }
+    /* the cooked meal and its quality, so the buff is readable at the helm */
+    if (window.Extras) {
+      var meal = Extras.S().prov, mk = meal && Extras.PROV[meal.kind];
+      Art.panel(ctx, 6, 150, 184, 17, 'dark');
+      Art.text(ctx, meal && mk ? 'MEAL: ' + mk.name + '  ' + (meal.q >= 1 ? 'GOLD' : 'SEARED') : 'MEAL: NONE - COOK BELOW DECK',
+        14, 155, { color: meal ? 'green' : 'grey', shadow: 'dark' });
+      hot.push({ x: 6, y: 136, w: 184, h: 56, act: 'galley' });
     }
 
     /* helm prompts on a parchment strip, dark ink so it always reads */
@@ -569,24 +577,25 @@
       Art.text(ctx, '[A] ' + pe.verb, 240, 97, { color: 'brown', align: 'center', shadow: null });
     }
     Art.panel(ctx, 400, 54, 74, 16, 'dark');
-    Art.text(ctx, '[DOWN] GALLEY', 437, 58, { color: 'gold', align: 'center', shadow: 'dark' });
-    hot.push({ x: 400, y: 54, w: 74, h: 16, act: 'galley' });
-    /* deck stations: the helm holds the plotted course while the captain works the ship */
-    Art.panel(ctx, 6, 70, 92, 15, 'dark'); Art.text(ctx, '[F] STERN FISHING', 52, 74, { color: 'teal', align: 'center', shadow: 'dark' });
-    hot.push({ x: 6, y: 70, w: 92, h: 15, act: 'fish' });
-    Art.panel(ctx, 6, 88, 92, 15, 'dark'); Art.text(ctx, '[S] CROW\'S NEST', 52, 92, { color: 'teal', align: 'center', shadow: 'dark' });
-    hot.push({ x: 6, y: 88, w: 92, h: 15, act: 'spy' });
+    Art.text(ctx, 'GALLEY [DN]', 437, 58, { color: 'gold', align: 'center', shadow: 'dark' });
+    hot.push({ x: 400, y: 34, w: 74, h: 56, act: 'galley' });
+    /* deck stations: the helm holds the plotted course while the captain works the ship.
+       Every invisible hit box is 56 canvas px tall = 44 CSS px at 390 wide. */
+    Art.panel(ctx, 6, 70, 92, 15, 'dark'); Art.text(ctx, 'FISH [F]', 52, 74, { color: 'teal', align: 'center', shadow: 'dark' });
+    hot.push({ x: 6, y: 52, w: 92, h: 56, act: 'fish' });
+    Art.panel(ctx, 6, 88, 92, 15, 'dark'); Art.text(ctx, 'CROW\'S NEST [S]', 52, 92, { color: 'teal', align: 'center', shadow: 'dark' });
+    hot.push({ x: 6, y: 70, w: 92, h: 56, act: 'spy' });
     Art.panel(ctx, 6, 106, 92, 15, 'dark'); Art.text(ctx, '[M] MAP TABLE', 52, 110, { color: 'teal', align: 'center', shadow: 'dark' });
-    hot.push({ x: 6, y: 106, w: 92, h: 15, act: 'mapdeck' });
+    hot.push({ x: 6, y: 88, w: 92, h: 56, act: 'mapdeck' });
     if (v.tailwind) Art.text(ctx, 'TAILWIND USED', 474, 60, { color: 'gold', align: 'right', shadow: 'dark' });
     /* the emissary pennant at the mainmast head, and the desk chip beside the galley door */
     if (window.Emissary && Emissary.active && Emissary.active()) {
       Emissary.drawPennant(ctx, 247, 76, 1, g.time);
       Art.panel(ctx, 6, 52, 92, 16, 'dark');
       Art.text(ctx, 'EMISSARY ' + Emissary.roman(Emissary.grade()), 52, 56, { color: 'gold', align: 'center', shadow: 'dark' });
-      hot.push({ x: 6, y: 52, w: 92, h: 16, act: 'emissary' });
+      hot.push({ x: 6, y: 32, w: 92, h: 56, act: 'emissary' });
     }
-    hot.push({ x: 0, y: 0, w: 56, h: 28, act: 'close' });
+    hot.push({ x: 0, y: 0, w: 56, h: 56, act: 'close' });
     return hot;
   }
 

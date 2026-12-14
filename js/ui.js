@@ -860,6 +860,24 @@
         ctx.globalAlpha = 1;
         shown++;
       }
+      /* always-active next goal: the loop never dead-ends */
+      if (g.mode === 'sail' && g.state === 'play') {
+        var goal = '';
+        if (window.Crew) {
+          var gv = Crew.voyage();
+          if (gv) {
+            if (gv.status === 'under_attack') goal = 'MAN THE CANNONS';
+            else if (gv.status === 'landfall') goal = 'LAND AT ' + gv.toName;
+            else goal = 'WATCH THE DECK - ' + Crew.fmtMs(Crew.timeLeft(gv));
+          }
+        }
+        if (!goal) {
+          var open = g.maps.filter(function (m) { return !m.dug; })[0];
+          goal = open ? 'SAIL TO ' + open.islandName : 'ASK FOR A TAVERN RUMOR';
+        }
+        Art.panel(ctx, 150, 80, 292, 16, 'dark');
+        Art.text(ctx, 'NEXT: ' + goal, 296, 84, { color: 'gold', align: 'center', shadow: 'dark' });
+      }
       /* action banner */
       if (g.prompt) {
         var pw = Art.textWidth(g.prompt) + 22;

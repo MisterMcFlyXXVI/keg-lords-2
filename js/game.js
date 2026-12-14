@@ -339,14 +339,17 @@
   }
 
   function ensureAudio() {
+    /* init is idempotent; retry it on every gesture so a context that failed before the
+       first trusted tap (iOS Safari can refuse the first one) still unlocks later. */
+    try { Chiptune.init(); } catch (e) { }
+    try { Chiptune.unlock(); } catch (e) { }
     if (!audioReady) {
-      try { Chiptune.init(); Chiptune.unlock(); } catch (e) { }
       audioReady = true;
-      if (G.music) Chiptune.setMusic(true);
-      document.getElementById('musicLabel').textContent = G.music ? 'MUSIC' : 'MUTED';
-    } else {
-      Chiptune.unlock();
+      var ml = document.getElementById('musicLabel');
+      if (ml) ml.textContent = G.music ? 'MUSIC' : 'MUTED';
     }
+    /* a context that only started on the second gesture still gets its soundtrack */
+    if (G.music && !Chiptune.musicOn()) Chiptune.setMusic(true);
   }
 
   function hotspotAt(list, vx, vy) {
@@ -805,6 +808,7 @@
       map.dug = true;
       G.digStrikes = 0;
       addToast('TREASURE FOUND!', 'gold');
+      ensureLead('A BOTTLED LEAD');
       for (var k = 0; k < 18; k++) {
         spawnParticle(map.x + (Math.random() * 16 - 8), map.y, (Math.random() * 80 - 40), -40 - Math.random() * 90, Math.random() > 0.5 ? '#caf0f8' : '#ffd166', 2, 0.7, 240);
       }
@@ -883,9 +887,18 @@
     setTimeout(function () { Chiptune.sfx('coin'); }, 260);
     addToast('+' + out.personal + ' PERSONAL   +' + out.hoard + ' HOARD', 'gold');
     Crew.logLine('TURNED IN ' + (ashen ? 'ASHEN ' : '') + TIER_NAME[tier] + ' CHEST: +' + out.personal + 'g PERSONAL, +' + out.hoard + 'g HOARD.');
-    /* never a dead end: a tavern rumor marks a fresh island */
-    if (!G.maps.length) { var rm = randomMap(); if (rm) { G.maps.push(rm); addToast('A TAVERN RUMOR MARKS A NEW ISLAND', 'teal'); } }
+    ensureLead('A TAVERN RUMOR');
     save();
+  }
+  /* Always-active next goal: when every chart in the satchel is dug, a fresh
+     Tavern Rumor / Bottled Lead is marked so the sea chart never dead-ends. */
+  function ensureLead(source) {
+    if (G.maps.some(function (m) { return !m.dug; })) return false;
+    var rm = randomMap();
+    if (!rm) return false;
+    G.maps.push(rm);
+    addToast((source || 'A TAVERN RUMOR') + ' MARKS ' + rm.islandName, 'teal');
+    return true;
   }
 
   function buyItem(id) {
@@ -1008,6 +1021,7 @@
       v.cargo = [];
       v.status = 'done';            /* the cargo is ashore: the table is open for a new course */
       addToast(n + ' CARGO ON THE DECK', 'gold');
+      ensureLead('A TAVERN RUMOR');
       Crew.save();
       save();
     }

@@ -100,6 +100,24 @@
   }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function dist(a, b, c, d) { return Math.hypot(a - c, b - d); }
+  var VALUE = [150, 350, 750, 1500];
+  var REP = [30, 60, 120, 240];
+  /* One difficulty ladder for every tactical hotspot. Shores are forgiving;
+     the Frontier gives a narrow window, more lock dials and a faster needle. */
+  var DIFF = {
+    shore: { tier: 0, zone: 0.150, dials: 3, speed: 0.72 },
+    ancient: { tier: 1, zone: 0.130, dials: 4, speed: 0.82 },
+    wilds: { tier: 2, zone: 0.112, dials: 4, speed: 0.92 },
+    roar: { tier: 3, zone: 0.096, dials: 5, speed: 1.02 },
+    frost: { tier: 4, zone: 0.082, dials: 5, speed: 1.12 },
+    sea: { tier: 2, zone: 0.105, dials: 4, speed: 0.94 }
+  };
+  function diffFor() {
+    var id = D.islandId, isl = null;
+    try { isl = window.World && World.islandById ? World.islandById(id) : null; } catch (e) { }
+    return DIFF[(isl && isl.region) || 'shore'] || DIFF.shore;
+  }
+  function tierOf() { return diffFor().tier; }
 
   function loadBook() {
     var d = { v: 1, found: {} };
@@ -261,7 +279,7 @@
     D.active = true; D.slug = slug; D.islandId = islandId || null;
     D.sel = null; D.modal = null; D.dlg = null; D.book = false; D.challenge = null; D.secretFx = null;
     D.loading = true; D.t = 0; D.msg = null; D.zoom = 1; D.focus = null;
-    D.intro = intro; D.proc = false;
+    D.intro = intro; D.proc = false; D.petAlerted = false;
     g.mode = 'diorama'; g.state = 'play'; g.dialog = null;
     g.sloop.sail = 0; g.sloop.speed = 0; g.camLock = null; g.camZoomFx = 1;
     var rec = fetchData(slug);
@@ -354,7 +372,7 @@
     var rec = { state: 'ready', img: art, data: data, bbox: { x: cx - 250, y: cy - 170, x1: cx + 250, y1: cy + 190 }, edge: edge };
     D.active = true; D.slug = data.slug; D.islandId = isle.id; D.proc = true;
     D.sel = null; D.modal = null; D.dlg = null; D.book = false; D.challenge = null; D.secretFx = null;
-    D.loading = false; D.t = 0; D.msg = null; D.zoom = 1; D.focus = null; D.intro = null;
+    D.loading = false; D.t = 0; D.msg = null; D.zoom = 1; D.focus = null; D.intro = null; D.petAlerted = false;
     D.rec = rec; D.data = data;
     g.mode = 'diorama'; g.state = 'play'; g.dialog = null;
     g.sloop.sail = 0; g.sloop.speed = 0; g.camLock = null; g.camZoomFx = 1;
@@ -386,6 +404,21 @@
     D.cx = (b.x + b.x1) / 2; D.cy = (b.y + b.y1) / 2;
     D.zoom = 1; D.focus = null; D.loading = false;
     clampCam();
+    petAlert();
+  }
+  /* the equipped pet smells uncollected secrets as the chart settles */
+  function petAlert() {
+    if (D.intro || D.proc || D.petAlerted || !D.data) return;
+    D.petAlerted = true;
+    var key = '';
+    try { key = (window.Extras && Extras.S().pets && Extras.S().pets.active) || ''; } catch (e) { }
+    if (!key) return;
+    var found = foundFor(D.slug), n = (D.data.secrets || []).filter(function (s) { return !found[s.id]; }).length;
+    if (!n) return;
+    var short = 'YOUR PET';
+    try { short = window.Pets ? Pets.nameOf(key).split(' ')[0] : short; } catch (e2) { }
+    toast(short + ' SCENTS ' + n + ' SECRET' + (n === 1 ? '' : 'S') + ' ASHORE', 'gold');
+    sfx('map');
   }
 
   /* ------------------------------------------------------------ actions */
@@ -412,6 +445,12 @@
       if (window.Extras && Extras.openHub) Extras.openHub(5); else openBook();
     } else if (a === 'emissary') {
       if (window.Emissary) Emissary.open(); else talk(h);
+    } else if (a === 'hall') {
+      openHall();
+    } else if (a === 'grotto') {
+      openGrotto();
+    } else if (a === 'servant') {
+      openServant();
     } else if (a === 'voyage') {
       g.state = 'map'; g.mapTab = 0; sfx('map');
     } else if (a === 'dig' || a === 'duel' || a === 'lock') {
@@ -428,23 +467,225 @@
     sfx('talk');
   }
 
+  /* ------------------------------------------------------------ K-11 and the Reaper */
+  function hoardTier() { return window.Crew && Crew.S ? (Crew.S.hoardTier | 0) || 1 : 1; }
+  function legendProgress() {
+    try { if (window.Extras && Extras.maxedGuilds) return Extras.maxedGuilds(); } catch (e) { }
+    return 0;
+  }
+  function legendOpen() {
+    try { return !!(window.Extras && Extras.legendUnlocked && Extras.legendUnlocked()); } catch (e) { return false; }
+  }
+  function openHall() {
+    D.sel = null; D.dlg = null; D.book = false;
+    D.modal = { type: 'hall', t: 0, msg: '' };
+    sfx('ui');
+  }
+  function openGrotto() {
+    D.sel = null; D.dlg = null; D.book = false;
+    D.modal = { type: 'grotto', t: 0, msg: '' };
+    sfx('ui');
+  }
+  function openServant() {
+    D.sel = null; D.dlg = null; D.book = false;
+    D.modal = { type: 'servant', t: 0, msg: '' };
+    sfx('ui');
+  }
+  function mBtn(ctx, x, y, w, h, label, kind, fn) {
+    panel(ctx, x, y, w, h, kind || 'wood');
+    text(ctx, label, x + w / 2, y + Math.floor((h - 7) / 2), { color: kind === 'parch' ? 'ink' : 'gold', align: 'center', shadow: kind === 'parch' ? null : 'dark' });
+    var hh = Math.max(h, 56), hw = Math.max(w, 56);
+    D.buttons.push({ x: clamp(x + (w - hw) / 2, 0, W - hw), y: clamp(y + (h - hh) / 2, 0, H - hh), w: hw, h: hh, fn: fn, label: label });
+  }
+  function closeModal() { D.modal = null; sfx('ui'); }
+  function hallAction() {
+    if (!window.Crew || !Crew.unlockNextTier) { sfx('error'); return; }
+    var m = D.modal; if (!m) return;
+    var r = Crew.unlockNextTier();
+    m.msg = r && r.msg ? r.msg : (r && r.ok ? 'THE HALL GROWS.' : 'THE HOARD IS SHORT.');
+    sfx(r && r.ok ? 'chest' : 'error');
+    if (r && r.ok && window.Game && Game.save) Game.save();
+  }
+  function drawHall(ctx) {
+    var m = D.modal, tier = hoardTier(), next = (window.Crew && Crew.TIERS) ? Crew.TIERS[tier] : null;
+    panel(ctx, 36, 22, 408, 276, 'parch');
+    text(ctx, 'THE GRAND SEA DOG', 240, 30, { color: 'ink', align: 'center', scale: 2, shadow: null });
+    text(ctx, 'CREW HOARD ' + (window.Crew ? Crew.hoard() : 0) + ' G   -   FOUR STAGES', 240, 50, { color: 'brown', align: 'center', shadow: null });
+    var rows = [
+      { n: 1, name: 'DRIFTWOOD CAMP', cost: 0, open: tier >= 1, desc: 'TENTS, A FIRE AND A PLANK BAR.' },
+      { n: 2, name: 'RESTORED SHIPWRIGHT WORKSHOP', cost: 10000, open: tier >= 2, desc: '+10% SLOOP HULL FOR THE CREW.' },
+      { n: 3, name: 'GRAND SEA DOG HALL', cost: 20000, open: tier >= 3, desc: '+10% CREW HOARD PAYOUT.' },
+      { n: 4, name: 'SPECTRAL GROTTO', cost: 0, open: legendOpen(), desc: 'PIRATE LEGEND: 3 GUILDS AT LEVEL 50.' }
+    ];
+    rows.forEach(function (r, i) {
+      var y = 66 + i * 42;
+      R(ctx, 54, y, 372, 36, r.open ? '#cfe8d0' : r.n === tier + 1 ? '#f0e0b0' : '#e4d8bc');
+      R(ctx, 54, y, 372, 1, '#8a7448'); R(ctx, 54, y + 35, 372, 1, '#8a7448');
+      text(ctx, 'STAGE ' + r.n + '  ' + r.name, 62, y + 5, { color: r.open ? 'green' : 'ink', shadow: null });
+      text(ctx, r.desc, 62, y + 16, { color: 'brown', shadow: null });
+      if (r.n < 4) text(ctx, r.open ? 'OPEN' : r.cost + ' G', 416, y + 10, { color: r.open ? 'green' : 'brown', align: 'right', shadow: null });
+      else text(ctx, r.open ? 'OPEN' : legendProgress() + '/3 GUILDS', 416, y + 10, { color: r.open ? 'green' : 'brown', align: 'right', shadow: null });
+    });
+    text(ctx, m.msg || (next ? 'THE NEXT STAGE WAITS FOR THE CREW HOARD.' : 'THE HALL IS WHOLE.'), 240, 248, { color: m.msg && /SHORT|NEEDS/.test(m.msg) ? 'red' : 'brown', align: 'center', shadow: null });
+    if (next) {
+      var can = (window.Crew ? Crew.hoard() : 0) >= next.cost;
+      var label = next.n ? (can ? 'FUND STAGE ' + next.n + ' - ' + next.cost + ' G' : 'NEED ' + next.cost + ' G - STAGE ' + next.n) : (can ? 'FUND THE HALL' : 'THE HOARD IS SHORT');
+      mBtn(ctx, 58, 268, 228, 24, label, can ? 'wood' : 'parch', hallAction);
+    } else {
+      mBtn(ctx, 58, 268, 228, 24, legendOpen() ? 'ENTER THE SPECTRAL GROTTO' : 'SPECTRAL GROTTO IS LEGEND ONLY', legendOpen() ? 'wood' : 'parch', function () { if (legendOpen() && window.Legend) { closeAll(); Legend.open(); } });
+    }
+    mBtn(ctx, 300, 268, 126, 24, 'LEAVE', 'dark', closeModal);
+  }
+  function drawGrotto(ctx) {
+    var m = D.modal, open = legendOpen(), n = legendProgress();
+    panel(ctx, 40, 30, 400, 260, 'parch');
+    text(ctx, 'THE SPECTRAL GROTTO', 240, 38, { color: 'ink', align: 'center', scale: 2, shadow: null });
+    /* cold stair and ghost fire, flat pixel blocks */
+    R(ctx, 200, 78, 80, 54, '#2a1f45'); R(ctx, 208, 78, 64, 44, '#3d2b5c');
+    for (var s = 0; s < 5; s++) { R(ctx, 208 + s * 5, 78 + s * 8, 64 - s * 10, 8, s % 2 ? '#4a3470' : '#5a3f86'); }
+    for (var f = 0; f < 8; f++) { var fx = 214 + (f * 17) % 58, fy = 120 - Math.round(Math.abs(Math.sin(D.t * 2 + f)) * 12); R(ctx, fx, fy, 2, 3, f % 2 ? '#9ffcff' : '#4fd8e6'); }
+    text(ctx, open ? 'THE STAIRS ARE OPEN. RAMSEY WAITS BELOW.' : 'THE HATCH IS COLD. THE OLD CREW SEALED IT.', 240, 146, { color: open ? 'green' : 'brown', align: 'center', shadow: null });
+    text(ctx, open ? 'LEGEND VOYAGE: RELIC DIG, ARENA DUEL, CARGO RUN.' : 'OPEN IT WITH THREE GUILDS AT LEVEL 50 (' + n + '/3).', 240, 162, { color: 'brown', align: 'center', shadow: null });
+    text(ctx, m.msg || 'THE GROTTO REMEMBERS EVERY PIRATE LEGEND.', 240, 180, { color: 'brown', align: 'center', shadow: null });
+    mBtn(ctx, open ? 64 : 104, 250, open ? 220 : 272, 26, open ? 'ENTER THE SPECTRAL GROTTO' : 'NOT YET A PIRATE LEGEND', open ? 'wood' : 'parch',
+      function () { if (open && window.Legend) { closeAll(); Legend.open(); } else { D.modal.msg = 'THREE GUILDS AT LEVEL 50 OPEN THE HATCH.'; sfx('error'); } });
+    mBtn(ctx, 310, 250, 116, 26, 'LEAVE', 'dark', closeModal);
+  }
+  function servantValue() {
+    var g = G(); if (!g || !g.sloop || !g.sloop.chests) return 0;
+    var reaper = window.Emissary && Emissary.active && Emissary.active() === 'reaper';
+    return g.sloop.chests.reduce(function (n, c) { return n + Math.round(VALUE[c.tier | 0] * (c.ashen ? 1.5 : 1) * (reaper ? 1.25 : 1)); }, 0);
+  }
+  function drawServant(ctx) {
+    var m = D.modal, g = G(), n = g && g.sloop && g.sloop.chests ? g.sloop.chests.length : 0;
+    var reaper = window.Emissary && Emissary.active && Emissary.active() === 'reaper';
+    panel(ctx, 40, 26, 400, 268, 'parch');
+    text(ctx, 'THE SERVANT OF THE FLAME', 240, 34, { color: 'ink', align: 'center', scale: 2, shadow: null });
+    text(ctx, "THE REAPER'S HIDEOUT  -  I-12", 240, 54, { color: 'brown', align: 'center', shadow: null });
+    /* bone altar and crimson candle, flat pixels */
+    R(ctx, 186, 78, 108, 34, '#3a0407'); R(ctx, 192, 82, 96, 8, '#7a0d12'); R(ctx, 198, 90, 84, 18, '#2a1410');
+    for (var b = 0; b < 7; b++) { R(ctx, 200 + b * 12, 86, 3, 22, '#e8e0cc'); R(ctx, 199 + b * 12, 84, 5, 3, '#f4ecd8'); }
+    R(ctx, 236, 70, 8, 10, '#c2351a'); R(ctx, 238, 64, 4, 7, Math.floor(D.t * 8) % 2 ? '#ffba08' : '#f08a1c');
+    text(ctx, 'ALL LOOT IS TAKEN. THE FLAG DECIDES THE PRICE.', 240, 118, { color: 'ink', align: 'center', shadow: null });
+    text(ctx, reaper ? 'REAPER FLAG  x' + Emissary.mult().toFixed(2) + '  + 25% SERVANT BONUS' : 'NO REAPER FLAG  -  NO BONUS', 240, 132, { color: reaper ? 'green' : 'red', align: 'center', shadow: null });
+    text(ctx, 'HOLD ' + n + ' LOOT   VALUE ' + servantValue() + ' G', 240, 150, { color: 'brown', align: 'center', shadow: null });
+    if (n) {
+      var list = g.sloop.chests.slice(0, 4);
+      list.forEach(function (c, i) { text(ctx, (c.ashen ? 'ASHEN ' : '') + ['CASTAWAY', 'SEAFARER', 'MARAUDER', 'CAPTAIN'][c.tier | 0] + ' CHEST', 78 + (i % 2) * 170, 168 + Math.floor(i / 2) * 12, { color: 'brown', shadow: null }); });
+      if (n > 4) text(ctx, '+' + (n - 4) + ' MORE', 240, 192, { color: 'brown', align: 'center', shadow: null });
+    }
+    text(ctx, m.msg || (n ? 'THE SERVANT WAITS, PALM OPEN.' : 'THE SERVANT SEES NO LOOT ABOARD.'), 240, 208, { color: /NO LOOT|NO REAPER/.test(m.msg || '') ? 'red' : 'brown', align: 'center', shadow: null });
+    if (n) mBtn(ctx, 54, 236, 236, 28, 'SELL ALL  +' + servantValue() + ' G', 'wood', sellAtServant);
+    else mBtn(ctx, 54, 236, 236, 28, 'BRING LOOT NEXT TIME', 'parch', function () { sfx('error'); });
+    mBtn(ctx, 304, 236, 122, 28, 'LEAVE', 'dark', closeModal);
+  }
+  function sellAtServant() {
+    var g = G(); if (!g || !g.sloop || !g.sloop.chests || !g.sloop.chests.length) return;
+    var reaper = window.Emissary && Emissary.active && Emissary.active() === 'reaper';
+    var list = g.sloop.chests.splice(0), base = 0, personal = 0, hoard = 0, rep = 0;
+    list.forEach(function (c) {
+      var b = Math.round(VALUE[c.tier | 0] * (c.ashen ? 1.5 : 1) * (reaper ? 1.25 : 1));
+      base += b;
+      if (window.Crew && Crew.turnIn) {
+        var out = Crew.turnIn(b, c.tier | 0, REP[c.tier | 0]);
+        personal += out.personal; hoard += out.hoard; rep += out.rep;
+      }
+    });
+    if (window.Emissary) { Emissary.addGrade(80 + list.length * 40); Emissary.addHeat(reaper ? 0.45 : 0.25); }
+    if (window.Extras) { try { Extras.guildXp('souls', 80 + list.length * 30); Extras.stat('chest', list.length); Extras.save(); } catch (e) { } }
+    if (window.Game && Game.g) Game.g.rep += rep;
+    if (window.Crew) Crew.logLine('THE SERVANT OF THE FLAME TOOK ' + list.length + ' LOOT FOR ' + base + 'g' + (reaper ? ' UNDER THE REAPER FLAG.' : '.'));
+    D.modal.msg = 'SOLD ' + list.length + ' LOOT. +' + personal + ' PERSONAL, +' + hoard + ' HOARD.' + (reaper ? ' THE FLAG PAID BONUS.' : '');
+    sfx('chest'); setTimeout(function () { sfx('coin'); }, 140);
+    toast(D.modal.msg, 'gold');
+    if (window.Game && Game.save) Game.save();
+  }
+  function drawModal(ctx) {
+    var m = D.modal; if (!m) return;
+    if (m.type === 'found') return drawFound(ctx);
+    if (m.type === 'hall') return drawHall(ctx);
+    if (m.type === 'grotto') return drawGrotto(ctx);
+    if (m.type === 'servant') return drawServant(ctx);
+  }
+  function modalTap(x, y) {
+    for (var i = D.buttons.length - 1; i >= 0; i--) {
+      var b = D.buttons[i];
+      if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { b.fn(); return; }
+    }
+    if (D.modal && D.modal.type === 'found') { D.modal = null; sfx('ui'); }
+  }
+
   /* a small tactile tap-timing challenge: digging, lockpicking, a duel */
   function startChallenge(h) {
-    D.challenge = { h: h, t: 0, marker: 0, dir: 1, phase: 'aim', hit: false, cool: 0, reward: h.reward || 60 };
-    D.sel = null; sfx('ui');
+    var d = diffFor(), kind = h.action === 'lock' ? 'lock' : h.action === 'duel' ? 'duel' : 'dig';
+    var reward = Math.round((h.reward || 60) * (1 + d.tier * 0.28));
+    var c = { h: h, t: 0, kind: kind, marker: 0.12, dir: 1, phase: 'aim', hit: false,
+      zone: d.zone, speed: d.speed, reward: reward, hits: 0, misses: 0, msg: '', shake: 0, flash: 0 };
+    if (kind === 'lock') { c.dials = d.dials; c.dial = 0; c.picks = 3; }
+    else if (kind === 'dig') { c.strikes = 3; c.hits = 0; }
+    else { c.rounds = 3; c.hearts = 3; }
+    D.challenge = c; D.sel = null; sfx('ui');
   }
+  /* A hit is a stop in the gold band. Digging needs three firm strikes; a
+     vault turns one dial per hit and breaks a pick on a miss; a duel needs
+     three clean parries. The reward grows with the region tier and a clean run. */
   function challengeTap() {
     var c = D.challenge; if (!c) return;
     if (c.phase === 'done') { closeAll(); return; }
-    var inZone = c.marker > 0.40 && c.marker < 0.60;
-    c.phase = 'done'; c.hit = inZone;
+    var inZone = c.marker > 0.5 - c.zone && c.marker < 0.5 + c.zone;
+    c.t = 0; c.marker = 0.12; c.dir = 1; c.flash = 0.22;
     if (inZone) {
-      sfx('chest'); setTimeout(function () { sfx('coin'); }, 140);
-      if (window.Crew && Crew.addPersonal) { try { Crew.addPersonal(c.reward); } catch (e) { } }
-      else if (window.Game && Game.g) Game.g.gold += c.reward;
-      if (window.Extras) { try { Extras.guildXp('merchant', 50); Extras.stat('journal', 1); } catch (e) { } }
-      toast('FOUND: +' + c.reward + ' GOLD', 'gold');
-    } else { sfx('error'); toast('MISSED. TRY AGAIN.', 'grey'); }
+      c.hits++; sfx(c.kind === 'lock' ? 'clunk' : 'dig');
+      setTimeout(function () { sfx('coin'); }, 90);
+      c.shake = 3;
+      if (c.kind === 'lock') {
+        c.dial++;
+        if (c.dial >= c.dials) return challengeWin(c);
+        c.msg = 'DIAL ' + (c.dial + 1) + ' OF ' + c.dials + ' - CLICK!';
+      } else if (c.kind === 'dig') {
+        c.strikes--;
+        if (c.hits >= 3) return challengeWin(c);
+        c.msg = c.strikes ? 'STRIKE ' + (c.hits + 1) + ' OF 3 - THE SAND GIVES WAY.' : 'THE HOLE IS EMPTY.';
+        if (!c.strikes) return challengeLose(c);
+      } else {
+        c.rounds--;
+        if (!c.rounds) return challengeWin(c);
+        c.msg = 'PARRY! ' + c.rounds + ' MORE.';
+      }
+    } else {
+      c.misses++; c.shake = 6; c.marker = 0.12;
+      sfx('error');
+      if (c.kind === 'lock') {
+        c.picks--;
+        if (c.picks <= 0) return challengeLose(c);
+        c.msg = 'A PICK SNAPS. ' + c.picks + ' LEFT.';
+      } else if (c.kind === 'dig') {
+        c.strikes--;
+        if (c.strikes <= 0) return challengeLose(c);
+        c.msg = 'MISSED THE MARK. ' + c.strikes + ' STRIKES LEFT.';
+      } else {
+        c.hearts--;
+        if (c.hearts <= 0) return challengeLose(c);
+        c.msg = 'HIT! ' + c.hearts + ' HEARTS LEFT.';
+      }
+    }
+  }
+  function challengeWin(c) {
+    c.phase = 'done'; c.hit = true; c.shake = 5;
+    var clean = c.misses === 0, reward = Math.round(c.reward * (clean ? 1.25 : 1));
+    c.paid = reward;
+    sfx('chest'); setTimeout(function () { sfx('coin'); }, 150);
+    if (window.Crew && Crew.addPersonal) { try { Crew.addPersonal(reward); } catch (e) { } }
+    else if (window.Game && Game.g) Game.g.gold += reward;
+    if (window.Extras) { try { Extras.guildXp(c.kind === 'duel' ? 'souls' : 'hoarders', 50 + tierOf() * 20); Extras.stat('journal', 1); } catch (e) { } }
+    c.msg = (clean ? 'CLEAN ' : '') + (c.kind === 'lock' ? 'VAULT OPEN!' : c.kind === 'duel' ? 'DUEL WON!' : 'CHEST FOUND!') + '  +' + reward + ' GOLD';
+    toast(c.msg, 'gold');
+  }
+  function challengeLose(c) {
+    c.phase = 'done'; c.hit = false; c.shake = 7;
+    sfx('error');
+    c.msg = c.kind === 'lock' ? 'THE LAST PICK SNAPS. THE VAULT STAYS SHUT.' : c.kind === 'duel' ? 'THE CAPTAIN BEATS YOU BACK. TRY AGAIN.' : 'NOTHING BUT WET SAND. TRY AGAIN.';
+    toast('MISSED: ' + c.msg, 'grey');
   }
 
   /* ------------------------------------------------------------ secrets */
@@ -944,10 +1185,18 @@
     if (D.sel) { D.sel = null; D.focus = null; }
   }
 
+  function modalA() {
+    var m = D.modal; if (!m) return;
+    if (m.type === 'hall') hallAction();
+    else if (m.type === 'grotto') {
+      if (legendOpen() && window.Legend) { closeAll(); Legend.open(); }
+      else { m.msg = 'THREE GUILDS AT LEVEL 50 OPEN THE HATCH.'; sfx('error'); }
+    } else if (m.type === 'servant') { if (window.Game && Game.g && Game.g.sloop.chests.length) sellAtServant(); else sfx('error'); }
+  }
   function pressA() {
     if (!D.data) return;
     if (D.intro) { introAction(); return; }
-    if (D.modal) { D.modal = null; return; }
+    if (D.modal) { if (D.modal.type === 'found') D.modal = null; else modalA(); return; }
     if (D.book) { D.book = false; return; }
     if (D.challenge) { challengeTap(); return; }
     if (D.dlg) {
@@ -1035,8 +1284,10 @@
     }
     if (D.challenge) {
       var c = D.challenge;
+      c.shake = Math.max(0, c.shake - dt * 22);
+      c.flash = Math.max(0, c.flash - dt);
       if (c.phase === 'aim') {
-        c.marker += dt * 0.75 * c.dir;
+        c.marker += dt * c.speed * c.dir;
         if (c.marker > 1) { c.marker = 1; c.dir = -1; }
         if (c.marker < 0) { c.marker = 0; c.dir = 1; }
       }
@@ -1193,7 +1444,44 @@
         drawCrab(ctx, sx, sy, i + 9);
       }
     });
+    if (D.slug === 'k11-sea-dog-tavern') k11Chrome(ctx, v, dx, dy);
     drawWildlife(ctx, v, dx, dy);
+  }
+
+  /* K-11 grows in place: every Crew Hoard tier adds a banner and lantern row,
+     and a Pirate Legend gets ghost-fire light in the sea-arch hatch. */
+  function k11Chrome(ctx, v, dx, dy) {
+    var row = 0, tier = hoardTier();
+    (D.data.hotspots || []).forEach(function (h) { if (h.id === 'tavern') row = h; });
+    if (!row) return;
+    var bx = Math.round(dx + row.x * v), by = Math.round(dy + row.y * v);
+    var cols = ['#a4161a', '#c2351a', '#f9c74f'], n = Math.min(3, Math.max(0, tier - 1));
+    for (var i = 0; i < n; i++) {
+      var bx2 = bx - 34 + i * 34, sway = Math.round(Math.sin(D.t * 2.1 + i) * 1);
+      R(ctx, bx2 + sway, by - 52, 2, 18, '#3a2410');
+      R(ctx, bx2 - 5 + sway, by - 50, 12, 8, cols[i]);
+      R(ctx, bx2 - 3 + sway, by - 48, 8, 4, '#f4ecd8');
+      R(ctx, bx2 + sway, by - 42, 2, 3, '#3a2410');
+    }
+    if (tier >= 2) {
+      for (var l = 0; l < 4; l++) {
+        var lx = bx - 42 + l * 28, ly = by - 24 + (l & 1) * 4;
+        var fl = (Math.floor(D.t * 5 + l) % 3) === 0;
+        R(ctx, lx - 2, ly - 2, 5, 5, fl ? 'rgba(255,190,80,.22)' : 'rgba(255,170,60,.12)');
+        R(ctx, lx, ly, 1, 2, fl ? '#ffe9a8' : '#f4b64a');
+      }
+    }
+    if (legendOpen()) {
+      var gx = 0, gy = 0;
+      (D.data.hotspots || []).forEach(function (h) { if (h.id === 'grotto') { gx = Math.round(dx + h.x * v); gy = Math.round(dy + h.y * v); } });
+      if (gx) {
+        for (var q = 0; q < 7; q++) {
+          var a = D.t * 1.4 + q / 7 * Math.PI * 2;
+          R(ctx, gx + Math.cos(a) * 13, gy - 8 + Math.sin(a) * 6, 1, 1, q % 2 ? '#9ffcff' : '#4fd8e6');
+        }
+        R(ctx, gx - 3, gy - 16, 6, 6, 'rgba(80,240,230,.18)');
+      }
+    }
   }
 
   function cue(ctx, sec, sx, sy) {
@@ -1310,7 +1598,7 @@
       var lines = Art.wrap(blurb, 58).slice(0, 2);
       lines.forEach(function (l, i) { text(ctx, l, 18, 236 + i * 9, { color: 'white', shadow: 'dark' }); });
     } else text(ctx, blurb.slice(0, 58), 18, 236, { color: 'white', shadow: 'dark' });
-    var primary = { shop: 'OPEN SHOP', tavern: 'ENTER TAVERN', guild: 'GUILD LEDGER', emissary: 'EMISSARY', voyage: 'VOYAGE TABLE', journal: 'CREW JOURNAL', dig: 'DIG', duel: 'DUEL', lock: 'PICK LOCK' }[h.action] || 'TALK';
+    var primary = { shop: 'OPEN SHOP', tavern: 'ENTER TAVERN', guild: 'GUILD LEDGER', emissary: 'EMISSARY', hall: 'OPEN GRAND HALL', grotto: 'SPECTRAL GROTTO', servant: 'THE SERVANT', voyage: 'VOYAGE TABLE', journal: 'CREW JOURNAL', dig: 'DIG', duel: 'DUEL', lock: 'PICK LOCK' }[h.action] || 'TALK';
     var list = [{ label: primary, w: 148, on: true, fn: function () { runAction(h); } }];
     if (h.action !== 'talk') list.push({ label: 'TALK', w: 104, fn: function () { talk(h); } });
     list.push({ label: 'CLOSE', w: 92, fn: function () { D.sel = null; D.focus = null; sfx('ui'); } });
@@ -1345,42 +1633,75 @@
   }
 
   function drawBook(ctx) {
-    panel(ctx, 60, 44, 360, 232, 'parch');
-    text(ctx, 'FIELD JOURNAL', 240, 54, { color: 'ink', align: 'center', scale: 2, shadow: null });
-    text(ctx, D.data ? D.data.name : '', 240, 74, { color: 'brown', align: 'center', shadow: null });
-    var y = 92, found = foundFor(D.slug);
-    (D.data ? D.data.secrets : []).forEach(function (s, i) {
+    panel(ctx, 42, 32, 396, 256, 'parch');
+    text(ctx, 'FIELD JOURNAL', 240, 40, { color: 'ink', align: 'center', scale: 2, shadow: null });
+    text(ctx, D.data ? D.data.name : '', 240, 60, { color: 'brown', align: 'center', shadow: null });
+    var y = 78, found = foundFor(D.slug), list = D.data ? D.data.secrets : [];
+    list.forEach(function (s, i) {
       var got = !!found[s.id];
-      text(ctx, (i + 1) + '. ' + (got ? s.name : 'UNDISCOVERED'), 80, y, { color: got ? 'ink' : 'grey', shadow: null });
-      if (got) text(ctx, s.cue ? s.cue.toUpperCase() : '', 396, y, { color: 'brown', align: 'right', shadow: null });
-      y += 26;
+      var nm = (i + 1) + '. ' + (got ? s.name : 'UNDISCOVERED SECRET');
+      text(ctx, nm.length > 46 ? nm.slice(0, 45) + '.' : nm, 58, y, { color: got ? 'ink' : 'grey', shadow: null });
+      if (got) text(ctx, (s.cue || '').toUpperCase(), 420, y, { color: 'brown', align: 'right', shadow: null });
+      if (got && s.text && window.Art && Art.wrap) {
+        Art.wrap(s.text, 58).slice(0, 2).forEach(function (l, li) {
+          text(ctx, l, 66, y + 9 + li * 9, { color: 'brown', shadow: null });
+        });
+      } else if (!got) text(ctx, 'FIND IT ON THIS CHART: ' + ((s.cue || 'GLINT').toUpperCase()), 66, y + 9, { color: 'grey', shadow: null });
+      y += 40;
     });
-    text(ctx, 'TAP TO CLOSE', 240, 250, { color: 'brown', align: 'center', shadow: null });
+    text(ctx, 'TAP TO CLOSE', 240, 264, { color: 'brown', align: 'center', shadow: null });
   }
 
   function drawFound(ctx) {
     var m = D.modal; if (!m || m.type !== 'found') return;
     var s = m.sec;
-    panel(ctx, 78, 84, 324, 148, 'parch');
-    text(ctx, m.again ? 'ALREADY IN THE JOURNAL' : 'NEW DISCOVERY', 240, 94, { color: 'brown', align: 'center', shadow: null });
-    text(ctx, s.name, 240, 110, { color: 'ink', align: 'center', scale: 2, shadow: null });
-    if (window.Art && Art.wrap) Art.wrap(s.text || '', 46).slice(0, 3).forEach(function (l, i) { text(ctx, l, 240, 130 + i * 10, { color: 'brown', align: 'center', shadow: null }); });
-    else text(ctx, (s.text || '').slice(0, 46), 240, 130, { color: 'brown', align: 'center', shadow: null });
-    if (!m.again) text(ctx, '+' + (s.reward || 40) + ' GOLD  -  JOURNAL ' + foundCount(D.slug) + '/' + D.data.secrets.length, 240, 184, { color: 'gold', align: 'center', shadow: null });
-    text(ctx, 'TAP TO CLOSE', 240, 212, { color: 'brown', align: 'center', shadow: null });
+    panel(ctx, 54, 60, 372, 196, 'parch');
+    text(ctx, m.again ? 'ALREADY IN THE JOURNAL' : 'NEW DISCOVERY', 240, 70, { color: 'brown', align: 'center', shadow: null });
+    var long = (s.name || '').length > 22;
+    var nmLines = long && window.Art && Art.wrap ? Art.wrap(s.name || '', 38).slice(0, 2) : [(s.name || '').slice(0, 44)];
+    nmLines.forEach(function (l, i) { text(ctx, l, 240, 88 + i * 11, { color: 'ink', align: 'center', scale: long ? 1 : 2, shadow: null }); });
+    var ty = long ? 88 + nmLines.length * 11 + 6 : 108;
+    if (window.Art && Art.wrap) Art.wrap(s.text || '', 52).slice(0, 4).forEach(function (l, i) { text(ctx, l, 240, ty + i * 10, { color: 'brown', align: 'center', shadow: null }); });
+    else text(ctx, (s.text || '').slice(0, 52), 240, ty, { color: 'brown', align: 'center', shadow: null });
+    if (!m.again) text(ctx, '+' + (s.reward || 40) + ' GOLD  -  JOURNAL ' + foundCount(D.slug) + '/' + D.data.secrets.length, 240, 210, { color: 'gold', align: 'center', shadow: null });
+    text(ctx, 'TAP TO CLOSE', 240, 236, { color: 'brown', align: 'center', shadow: null });
   }
 
   function drawChallenge(ctx) {
     var c = D.challenge; if (!c) return;
-    panel(ctx, 70, 90, 340, 140, 'wood');
-    text(ctx, (c.h.name || 'CHALLENGE'), 240, 100, { color: 'gold', align: 'center', shadow: 'dark' });
-    text(ctx, c.phase === 'done' ? (c.hit ? 'GOOD HIT!' : 'MISSED') : 'STOP THE MARKER IN THE GOLD BAND', 240, 116, { color: 'white', align: 'center', shadow: 'dark' });
-    R(ctx, 110, 144, 260, 14, '#10141f'); R(ctx, 112, 146, 256, 10, '#2a3540');
-    R(ctx, 112 + 256 * 0.40, 146, 256 * 0.20, 10, '#c9a227');
-    R(ctx, 112 + 256 * c.marker - 2, 140, 4, 22, '#fff6d8');
-    R(ctx, 112 + 256 * c.marker - 1, 142, 2, 18, '#a4161a');
-    text(ctx, c.phase === 'done' ? 'TAP TO CLOSE' : 'TAP TO STOP', 240, 176, { color: 'teal', align: 'center', shadow: 'dark' });
-    D.buttons.push({ x: 70, y: 90, w: 340, h: 140, fn: challengeTap });
+    var sx = Math.round(c.shake ? Math.sin(D.t * 70) * c.shake : 0);
+    ctx.save(); ctx.translate(sx, 0);
+    panel(ctx, 54, 74, 372, 182, 'wood');
+    text(ctx, (c.h.name || 'CHALLENGE'), 240, 82, { color: 'gold', align: 'center', shadow: 'dark' });
+    text(ctx, c.phase === 'done' ? (c.hit ? 'SUCCESS' : 'FAILED') : c.kind === 'lock' ? 'STOP EACH DIAL IN THE GOLD NOTCH' : c.kind === 'duel' ? 'PARRY THE BLOW IN THE GOLD BAND' : 'STOP THE MARKER IN THE GOLD BAND',
+      240, 96, { color: c.phase === 'done' ? (c.hit ? 'green' : 'red') : 'white', align: 'center', shadow: 'dark' });
+    /* the timing bar: zone shrinks with the region and widens by nothing else */
+    R(ctx, 92, 116, 296, 18, '#10141f'); R(ctx, 94, 118, 292, 14, '#2a3540');
+    R(ctx, 94 + 292 * (0.5 - c.zone), 118, Math.max(8, 292 * c.zone * 2), 14, '#7a5a1e');
+    R(ctx, 94 + 292 * (0.5 - c.zone) + 1, 119, Math.max(6, 292 * c.zone * 2 - 2), 3, '#f9c74f');
+    var mx = 94 + 292 * c.marker;
+    R(ctx, mx - 2, 112, 4, 26, '#10141f'); R(ctx, mx - 1, 114, 2, 22, '#fff6d8'); R(ctx, mx - 1, 114, 2, 2, '#a4161a');
+    if (c.flash > 0) { R(ctx, 92, 116, 296, 18, c.hit ? 'rgba(249,199,79,.32)' : 'rgba(164,22,26,.30)'); }
+    /* pixel dials for a vault, pips for a dig or duel */
+    if (c.kind === 'lock') {
+      var total = c.dials * 30 - 6, x0 = 240 - total / 2;
+      for (var i = 0; i < c.dials; i++) {
+        var on = i === c.dial, done = i < c.dial, dx = x0 + i * 30;
+        R(ctx, dx, 148, 24, 24, '#10141f'); R(ctx, dx + 2, 150, 20, 20, done ? '#2a7a4a' : on ? '#5a3a1f' : '#2a3540');
+        R(ctx, dx + 11, 154, 2, 12, on ? '#f9c74f' : '#6a7a86');
+        R(ctx, dx + 6, 159, 12, 2, on ? '#fff6d8' : '#4a5a66');
+        if (done) R(ctx, dx + 8, 158, 8, 3, '#9ef0b8');
+      }
+      text(ctx, 'PICKS ' + c.picks + '   DIAL ' + Math.min(c.dials, c.dial + 1) + '/' + c.dials, 240, 180, { color: 'teal', align: 'center', shadow: 'dark' });
+    } else {
+      var pips = c.kind === 'duel' ? 3 : 3, left = c.kind === 'duel' ? c.hearts : c.strikes;
+      for (var p = 0; p < pips; p++) R(ctx, 216 + p * 16, 152, 10, 10, p < left ? (c.kind === 'duel' ? '#c1121f' : '#f9c74f') : '#2a3540');
+      text(ctx, c.kind === 'duel' ? 'HEARTS ' + c.hearts : 'STRIKES ' + c.strikes + '   DEPTH ' + c.hits + '/' + (c.kind === 'duel' ? 3 : 3), 240, 170, { color: 'teal', align: 'center', shadow: 'dark' });
+    }
+    if (c.msg) text(ctx, c.msg.slice(0, 52), 240, 198, { color: c.phase === 'done' ? 'gold' : 'white', align: 'center', shadow: 'dark' });
+    text(ctx, c.phase === 'done' ? 'TAP TO CLOSE' : 'TAP TO STOP', 240, 218, { color: 'teal', align: 'center', shadow: 'dark' });
+    ctx.restore();
+    D.buttons.push({ x: 54, y: 74, w: 372, h: 182, fn: challengeTap });
   }
 
   function draw(ctx) {
@@ -1406,7 +1727,7 @@
     if (D.challenge) drawChallenge(ctx);
     else if (D.dlg) drawDialogue(ctx);
     else if (D.book) drawBook(ctx);
-    else if (D.modal) drawFound(ctx);
+    else if (D.modal) drawModal(ctx);
     else if (D.sel) drawSheet(ctx);
     ctx.restore();
     return [];

@@ -36,7 +36,7 @@
       "x": 905,
       "y": 963,
       "action": "tavern",
-      "blurb": "GROG, SHANTIES AND OLD CREW TALES UNDER A HULL STACKED THREE HIGH.",
+      "blurb": "GROG, SHANTIES AND THE GRAND HALL UNDER A HULL STACKED THREE HIGH. THE BANNERS GROW WITH THE HOARD.",
       "lines": [
         "THE GRAND HALL STILL POURS.",
         "REST HERE AND THE CREW REMEMBERS YOUR NAME."
@@ -44,13 +44,13 @@
     },
     {
       "id": "crew",
-      "icon": "chest",
-      "name": "CREW HOARD & UPGRADE WINGS",
-      "sub": "STAGE 1-4 WINGS",
+      "icon": "tankards",
+      "name": "THE GRAND SEA DOG HALL",
+      "sub": "CREW HOARD STAGES 1-4",
       "x": 1006,
       "y": 863,
-      "action": "guild",
-      "blurb": "THE CREW HOARD, THE STAGE WINGS AND EVERY PENNY THE OLD CREW LEFT BEHIND.",
+      "action": "hall",
+      "blurb": "THE GRAND HALL COUNTS EVERY STAGE OF THE CREW HOARD, FROM DRIFTWOOD CAMP TO THE GRAND SEA DOG.",
       "lines": [
         "THE HOARD IS OPEN.",
         "EVERY WING REMEMBERS A CAPTAIN WHO CAME BEFORE YOU."
@@ -74,20 +74,20 @@
       "id": "grotto",
       "icon": "skull",
       "name": "SPECTRAL GROTTO HATCH",
-      "sub": "UNDER THE SEA ARCH",
-      "x": 1385,
-      "y": 858,
-      "action": "dig",
-      "blurb": "A COLD DRAFT RISES FROM THE HATCH. SOMETHING BELOW IS STILL AWAKE.",
+      "sub": "PIRATE LEGEND STAIRS",
+      "x": 1388,
+      "y": 860,
+      "action": "grotto",
+      "blurb": "THE OLD SEA ARCH HIDES A COLD HATCH. THREE GUILDS AT LEVEL 50 OPEN IT.",
       "lines": [
         "THE HATCH IS COLD AS THE DEEP.",
-        "SOMETHING DOWN THERE KNOWS YOUR NAME."
+        "THREE MAXED GUILDS TURN THE GHOST FIRE GREEN."
       ]
     },
     {
       "id": "emissary",
       "icon": "banner",
-      "name": "EMISSARY TABLE",
+      "name": "GLORIOUS SEA DOG EMISSARY",
       "sub": "UPPER DECK",
       "x": 953,
       "y": 584,
@@ -112,8 +112,8 @@
       "id": "bottle",
       "cue": "bottle",
       "name": "BOTTLE IN THE WEST SURF",
-      "x": 617,
-      "y": 1216,
+      "x": 620,
+      "y": 1214,
       "reward": 40,
       "text": "A GREEN BOTTLE ROLLS IN THE FOAM. A DRY NOTE INSIDE NAMES A REEF AND A PRAYER."
     },

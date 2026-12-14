@@ -16,12 +16,12 @@
     {
       "id": "mooring",
       "icon": "anchor",
-      "name": "FORT MOORING",
+      "name": "KEEL HAUL FORT MOORING",
       "sub": "KEEL HAUL FORT DOCK",
       "x": 735,
       "y": 1584,
       "action": "talk",
-      "blurb": "The fort dock. The water below is deep and quiet.",
+      "blurb": "KEEL HAUL FORT: The fort dock. The water below is deep and quiet.",
       "lines": [
         "THE FORT DOCK IS EMPTY.",
         "THAT WILL NOT LAST."
@@ -30,13 +30,13 @@
     {
       "id": "raid",
       "icon": "skull",
-      "name": "SKELETON FORT RAID",
+      "name": "KEEL HAUL FORT GARRISON",
       "sub": "GARRISON",
       "x": 853,
       "y": 787,
       "action": "duel",
       "reward": 120,
-      "blurb": "The skeleton garrison holds the fort. Break the captain and the gate opens.",
+      "blurb": "KEEL HAUL FORT: The skeleton garrison holds the fort. Break the captain and the gate opens.",
       "lines": [
         "THE GARRISON HAS SEEN YOU.",
         "BREAK THE CAPTAIN AND THE FORT IS YOURS."
@@ -45,13 +45,13 @@
     {
       "id": "vault",
       "icon": "key",
-      "name": "FORT VAULT",
+      "name": "KEEL HAUL FORT STRONGROOM",
       "sub": "STRONGROOM",
       "x": 929,
       "y": 842,
       "action": "lock",
       "reward": 100,
-      "blurb": "A banded strongroom door behind the fort wall.",
+      "blurb": "KEEL HAUL FORT: A banded strongroom door behind the fort wall.",
       "lines": [
         "THE LOCK IS OLD. THE GOLD IS OLDER.",
         "A STEADY HAND OPENS BOTH."
@@ -60,13 +60,13 @@
     {
       "id": "cache",
       "icon": "quest",
-      "name": "GARRISON CACHE",
+      "name": "KEEL HAUL FORT HIDDEN CACHE",
       "sub": "DIG SPOT",
       "x": 759,
       "y": 908,
       "action": "dig",
       "reward": 80,
-      "blurb": "A supply cache buried inside the fort wall.",
+      "blurb": "KEEL HAUL FORT: A supply cache buried inside the fort wall.",
       "lines": [
         "THE GARRISON BURIED ITS SPARE POWDER HERE.",
         "DIG CAREFULLY."
@@ -77,29 +77,29 @@
     {
       "id": "glint",
       "cue": "glint",
-      "name": "GLINT ON THE SHORE",
+      "name": "LOST SPYGLASS LENS OF KEEL HAUL FORT",
       "x": 1106,
       "y": 676,
       "reward": 40,
-      "text": "A SAILOR'S SILVER BUTTON CATCHES THE LIGHT. THE ENGRAVING READS \"HOLD FAST\"."
+      "text": "A CHIPPED SPYGLASS LENS GLINTS IN THE SAND ON KEEL HAUL FORT. THE BRASS RIM IS STILL WARM FROM THE SUN."
     },
     {
       "id": "bottle",
       "cue": "bottle",
-      "name": "BOTTLE IN THE SURF",
+      "name": "BOTTLE IN THE SURF OF KEEL HAUL FORT",
       "x": 1602,
       "y": 402,
       "reward": 50,
-      "text": "A BARNACLED BOTTLE ROLLS IN THE FOAM. A DRY NOTE INSIDE NAMES A REEF AND A PRAYER."
+      "text": "A BARNACLED BOTTLE ROLLS IN THE FOAM OF KEEL HAUL FORT. A DRY NOTE INSIDE NAMES A REEF AND A PRAYER."
     },
     {
       "id": "rune",
       "cue": "rune",
-      "name": "RUNE ON THE ROCKS",
+      "name": "RUNE ON THE HEADLAND OF KEEL HAUL FORT",
       "x": 887,
       "y": 1328,
       "reward": 60,
-      "text": "A VIOLET RUNE FLICKERS ON THE ROCK. THE OLD KEEPERS MARKED EVERY SAFE LANDING."
+      "text": "A VIOLET RUNE FLICKERS ON THE HEADLAND OF KEEL HAUL FORT. THE OLD KEEPERS MARKED EVERY SAFE LANDING."
     }
   ],
   "ambience": [

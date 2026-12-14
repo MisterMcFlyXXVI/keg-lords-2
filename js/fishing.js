@@ -559,7 +559,7 @@
     T(ctx, "SHIP'S MAP TABLE", 85, 190, 'grey', 'center');
     /* pet perch (middle) */
     R(ctx, 200, 196, 70, 24, '#1b110c'); R(ctx, 202, 198, 66, 20, '#6b3f1d'); R(ctx, 206, 192, 58, 10, '#a4161a'); R(ctx, 206, 192, 58, 2, '#c93b2b'); R(ctx, 204, 202, 62, 2, '#a9743f');
-    T(ctx, 'PET PERCH', 235, 224, 'grey', 'center');
+    T(ctx, 'PET PERCH', 235, 184, 'grey', 'center');
     if (Extras.S().pets.active && window.Pets) Pets.draw(ctx, 235, 196, Extras.S().pets.active, 'sleep', t, false);
     /* stove + skillet (right) */
     R(ctx, 330, 160, 130, 70, '#1b110c'); R(ctx, 332, 162, 126, 66, '#2a2f38'); R(ctx, 332, 162, 126, 3, '#4a5366');
@@ -616,15 +616,15 @@
       else R(ctx, 108, 254, 20, 16, e.kind === 'fruit' ? '#e85d04' : '#8a3f1f');
       T(ctx, itemName(e).slice(0, 18), 98, 243, e.tr ? 'gold' : 'white', 'left');
       var pk = provKind(e);
-      T(ctx, pk ? Extras.PROV[pk].name : '', 150, 255, 'green', 'left');
+      T(ctx, pk && Extras.PROV[pk] ? Extras.PROV[pk].name : '', 150, 255, 'green', 'left');
       T(ctx, (Q.sel + 1) + '/' + l.length, 150, 267, 'grey', 'left');
       btn(hot, ctx, 98, 279, 30, 12, '<', function () { GALLEY.nav('left'); });
       btn(hot, ctx, 132, 279, 30, 12, '>', function () { GALLEY.nav('right'); });
     }
-    var pv = Extras.S().prov;
+    var pv = Extras.S().prov, pmk = pv && Extras.PROV[pv.kind];
     Art.panel(ctx, 6, 6, 250, 30, 'dark');
     T(ctx, 'BELOW DECK  -  GALLEY', 14, 11, 'gold', 'left');
-    T(ctx, pv ? 'READY: ' + Extras.PROV[pv.kind].name + (pv.q < 1 ? ' (SEARED)' : '') : 'NO MEAL READY', 14, 23, pv ? 'green' : 'grey', 'left');
+    T(ctx, pmk ? 'READY: ' + pmk.name + (pv.q < 1 ? ' (SEARED)' : '') : 'NO MEAL READY', 14, 23, pmk ? 'green' : 'grey', 'left');
     btn(hot, ctx, 420, 44, 54, 16, 'BAG', function () { Extras.openHub(1); });
     btn(hot, ctx, 420, 64, 54, 16, 'BACK', function () { Extras.close('deck'); });
     btn(hot, ctx, 398, 84, 76, 16, 'GROG BARREL', function () { Rituals.drink(); });

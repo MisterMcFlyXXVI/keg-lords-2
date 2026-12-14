@@ -59,7 +59,7 @@
     {
       "id": "treasure",
       "icon": "chest",
-      "name": "TREASURE GUILD",
+      "name": "GOLDEN SANDS TREASURE",
       "sub": "SOUTHWEST ISLET",
       "x": 589,
       "y": 1434,
@@ -72,7 +72,7 @@
     {
       "id": "skull",
       "icon": "skull",
-      "name": "SKULL ORDER",
+      "name": "GOLDEN SANDS SKULL",
       "sub": "EAST ISLET",
       "x": 1980,
       "y": 870,
@@ -113,7 +113,7 @@
     {
       "id": "emissary",
       "icon": "banner",
-      "name": "EMISSARY TABLE",
+      "name": "GOLDEN SANDS EMISSARY",
       "sub": "HUB TERRACE",
       "x": 1300,
       "y": 1107,
@@ -139,7 +139,7 @@
       "cue": "bottle",
       "name": "BOTTLE ON THE SOUTH BEACH",
       "x": 1922,
-      "y": 1154,
+      "y": 1134,
       "reward": 40,
       "text": "A BOTTLE WASHES IN AT THE SOUTH TIP. THE NOTE SAYS \"KEEP THE LANTERN LIT\"."
     },
@@ -147,8 +147,8 @@
       "id": "rune",
       "cue": "rune",
       "name": "RUNE UNDER THE EAST PIER",
-      "x": 2242,
-      "y": 991,
+      "x": 2246,
+      "y": 984,
       "reward": 70,
       "text": "A VIOLET RUNE GLOWS ON A PILING. THE TIDE HAS NOT TOUCHED IT IN YEARS."
     },
@@ -156,8 +156,8 @@
       "id": "crab",
       "cue": "crab",
       "name": "CRAB OF THE SW ROCKS",
-      "x": 397,
-      "y": 1020,
+      "x": 407,
+      "y": 1026,
       "reward": 60,
       "text": "A CRAB GUARDS A PILE OF SEA GLASS. IT ACCEPTS A BOW AS TRIBUTE."
     }

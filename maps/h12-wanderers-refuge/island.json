@@ -16,7 +16,7 @@
     {
       "id": "mooring",
       "icon": "anchor",
-      "name": "MOORING & LANDFALL",
+      "name": "WANDERER'S REFUGE MOORING",
       "sub": "WANDERER'S REFUGE SHORE",
       "x": 1151,
       "y": 1567,
@@ -30,13 +30,13 @@
     {
       "id": "cache",
       "icon": "quest",
-      "name": "BURIED CACHE",
+      "name": "WANDERER'S REFUGE HIDDEN CACHE",
       "sub": "DIG SPOT",
       "x": 1116,
       "y": 863,
       "action": "dig",
       "reward": 80,
-      "blurb": "A soft patch of sand with an old cut in the turf.",
+      "blurb": "WANDERER'S REFUGE: A soft patch of sand with an old cut in the turf.",
       "lines": [
         "THE SAND IS LOOSE HERE.",
         "SOMETHING METAL TURNS UNDER THE SHOVEL."
@@ -45,13 +45,13 @@
     {
       "id": "riddle",
       "icon": "key",
-      "name": "RIDDLE STONE",
+      "name": "WANDERER'S REFUGE RIDDLE STONE",
       "sub": "OLD MARKER",
       "x": 1577,
       "y": 589,
       "action": "lock",
       "reward": 70,
-      "blurb": "A weathered marker with three carved notches.",
+      "blurb": "WANDERER'S REFUGE: A weathered marker with three carved notches.",
       "lines": [
         "THREE NOTCHES. THREE PACES.",
         "THE OLD MARKER STILL KEEPS ITS WORD."
@@ -60,13 +60,13 @@
     {
       "id": "captain",
       "icon": "skull",
-      "name": "SKELETON CAPTAIN",
+      "name": "WANDERER'S REFUGE SKELETON CAPTAIN",
       "sub": "NIGHT WATCH",
       "x": 1286,
       "y": 718,
       "action": "duel",
       "reward": 90,
-      "blurb": "A bone captain keeps the high ground after dark.",
+      "blurb": "WANDERER'S REFUGE: A bone captain keeps the high ground after dark.",
       "lines": [
         "BONES RATTLE IN THE PALMS.",
         "THE CAPTAIN DOES NOT OFFER PARLEY."
@@ -77,29 +77,29 @@
     {
       "id": "glint",
       "cue": "glint",
-      "name": "GLINT ON THE SHORE",
+      "name": "SILVER IN THE ROCKS OF WANDERER'S REFUGE",
       "x": 1238,
       "y": 555,
       "reward": 40,
-      "text": "A SAILOR'S SILVER BUTTON CATCHES THE LIGHT. THE ENGRAVING READS \"HOLD FAST\"."
+      "text": "A SAILOR'S SILVER BUTTON IS WEDGED IN THE ROCK ON WANDERER'S REFUGE. THE ENGRAVING READS \"HOLD FAST\"."
     },
     {
       "id": "bottle",
       "cue": "bottle",
-      "name": "BOTTLE IN THE SURF",
+      "name": "MESSAGE FROM THE DEEP OF WANDERER'S REFUGE",
       "x": 1560,
       "y": 177,
       "reward": 50,
-      "text": "A BARNACLED BOTTLE ROLLS IN THE FOAM. A DRY NOTE INSIDE NAMES A REEF AND A PRAYER."
+      "text": "A BOTTLE TUMBLES ASHORE ON WANDERER'S REFUGE. THE HANDWRITING IS SHAKY: \"DO NOT TRUST THE CALM WATER\"."
     },
     {
       "id": "rune",
       "cue": "rune",
-      "name": "RUNE ON THE ROCKS",
+      "name": "STORM-WARD MARK OF WANDERER'S REFUGE",
       "x": 1238,
       "y": 1002,
       "reward": 60,
-      "text": "A VIOLET RUNE FLICKERS ON THE ROCK. THE OLD KEEPERS MARKED EVERY SAFE LANDING."
+      "text": "A STORM-WARD RUNE STANDS ON WANDERER'S REFUGE. SALT HAS EATEN THE EDGES, BUT THE CENTRE STILL BURNS VIOLET."
     }
   ],
   "ambience": [

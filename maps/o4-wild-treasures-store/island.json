@@ -22,13 +22,13 @@
     {
       "id": "trader",
       "icon": "crate",
-      "name": "SEAPOST TRADER",
+      "name": "WILD TREASURES STORE TRADER",
       "sub": "THE WILD TREASURES STORE",
       "x": 1460,
       "y": 707,
       "action": "shop",
       "cat": 2,
-      "blurb": "A floating trading post with a lantern, a ledger and a long memory.",
+      "blurb": "WILD TREASURES STORE: A floating trading post with a lantern, a ledger and a long memory.",
       "lines": [
         "GOODS IN, COIN OUT.",
         "THE TIDE BRINGS EVERYTHING. EVENTUALLY."
@@ -37,12 +37,12 @@
     {
       "id": "dock",
       "icon": "anchor",
-      "name": "SEAPOST MOORING",
+      "name": "WILD TREASURES STORE DOCK",
       "sub": "LONG PIER",
       "x": 886,
       "y": 1040,
       "action": "talk",
-      "blurb": "A long timber pier with a rowboat tied off.",
+      "blurb": "WILD TREASURES STORE: A long timber pier with a rowboat tied off.",
       "lines": [
         "THE PIER TAKES A LINE.",
         "MIND THE ROWBOAT. IT HAS OPINIONS."
@@ -53,20 +53,29 @@
     {
       "id": "bottle",
       "cue": "bottle",
-      "name": "BOTTLE IN THE ROWBOAT",
+      "name": "THE KEEPER'S BOTTLE OF WILD TREASURES STORE",
       "x": 786,
       "y": 1389,
       "reward": 40,
-      "text": "A BOTTLE IS WEDGED UNDER THE ROWBOAT SEAT. THE NOTE READS \"TWO PACES EAST OF THE LANTERN\"."
+      "text": "A LIGHTHOUSE KEEPER'S BOTTLE LIES IN THE WRACK OF WILD TREASURES STORE. IT STILL SMELLS OF LAMP OIL."
     },
     {
       "id": "glint",
       "cue": "glint",
-      "name": "GLINT IN THE ROCK POOL",
+      "name": "THE CARPENTER'S TOKEN OF WILD TREASURES STORE",
       "x": 1909,
       "y": 1040,
       "reward": 50,
-      "text": "A COIN LIES IN THE SHALLOW ROCK POOL. THE TRADER SWEARS IT IS NOT HIS."
+      "text": "A BRASS CARPENTER'S TOKEN CATCHES THE LIGHT ON WILD TREASURES STORE. ONE SIDE BEARS A HAMMER, THE OTHER A PRAYER."
+    },
+    {
+      "id": "crab-3",
+      "cue": "crab",
+      "name": "CRAB OF THE OLD PIER OF WILD TREASURES STORE",
+      "x": 1520,
+      "y": 605,
+      "reward": 60,
+      "text": "A CRAB HAS MADE A HOME UNDER THE OLD PIER OF WILD TREASURES STORE. ITS SHELL IS PATCHED WITH A COIN."
     }
   ],
   "ambience": [

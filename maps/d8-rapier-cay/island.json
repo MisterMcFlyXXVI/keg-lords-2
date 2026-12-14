@@ -16,10 +16,10 @@
     {
       "id": "mooring",
       "icon": "anchor",
-      "name": "MOORING & LANDFALL",
+      "name": "RAPIER CAY MOORING",
       "sub": "RAPIER CAY SHORE",
-      "x": 257,
-      "y": 1026,
+      "x": 269,
+      "y": 1005,
       "action": "talk",
       "blurb": "A painted landing on RAPIER CAY. The crew can take a line here.",
       "lines": [
@@ -30,13 +30,13 @@
     {
       "id": "cache",
       "icon": "quest",
-      "name": "BURIED CACHE",
+      "name": "RAPIER CAY HIDDEN CACHE",
       "sub": "DIG SPOT",
       "x": 1095,
       "y": 731,
       "action": "dig",
       "reward": 80,
-      "blurb": "A soft patch of sand with an old cut in the turf.",
+      "blurb": "RAPIER CAY: A soft patch of sand with an old cut in the turf.",
       "lines": [
         "THE SAND IS LOOSE HERE.",
         "SOMETHING METAL TURNS UNDER THE SHOVEL."
@@ -45,13 +45,13 @@
     {
       "id": "riddle",
       "icon": "key",
-      "name": "RIDDLE STONE",
+      "name": "RAPIER CAY RIDDLE STONE",
       "sub": "OLD MARKER",
       "x": 1310,
       "y": 766,
       "action": "lock",
       "reward": 70,
-      "blurb": "A weathered marker with three carved notches.",
+      "blurb": "RAPIER CAY: A weathered marker with three carved notches.",
       "lines": [
         "THREE NOTCHES. THREE PACES.",
         "THE OLD MARKER STILL KEEPS ITS WORD."
@@ -60,13 +60,13 @@
     {
       "id": "captain",
       "icon": "skull",
-      "name": "SKELETON CAPTAIN",
+      "name": "RAPIER CAY SKELETON CAPTAIN",
       "sub": "NIGHT WATCH",
       "x": 1005,
       "y": 711,
       "action": "duel",
       "reward": 90,
-      "blurb": "A bone captain keeps the high ground after dark.",
+      "blurb": "RAPIER CAY: A bone captain keeps the high ground after dark.",
       "lines": [
         "BONES RATTLE IN THE PALMS.",
         "THE CAPTAIN DOES NOT OFFER PARLEY."
@@ -77,29 +77,29 @@
     {
       "id": "glint",
       "cue": "glint",
-      "name": "GLINT ON THE SHORE",
+      "name": "LOST SPYGLASS LENS OF RAPIER CAY",
       "x": 745,
       "y": 773,
       "reward": 40,
-      "text": "A SAILOR'S SILVER BUTTON CATCHES THE LIGHT. THE ENGRAVING READS \"HOLD FAST\"."
+      "text": "A CHIPPED SPYGLASS LENS GLINTS IN THE SAND ON RAPIER CAY. THE BRASS RIM IS STILL WARM FROM THE SUN."
     },
     {
       "id": "bottle",
       "cue": "bottle",
-      "name": "BOTTLE IN THE SURF",
+      "name": "BOTTLE IN THE SURF OF RAPIER CAY",
       "x": 1165,
       "y": 766,
       "reward": 50,
-      "text": "A BARNACLED BOTTLE ROLLS IN THE FOAM. A DRY NOTE INSIDE NAMES A REEF AND A PRAYER."
+      "text": "A BARNACLED BOTTLE ROLLS IN THE FOAM OF RAPIER CAY. A DRY NOTE INSIDE NAMES A REEF AND A PRAYER."
     },
     {
       "id": "rune",
       "cue": "rune",
-      "name": "RUNE ON THE ROCKS",
+      "name": "RUNE ON THE HEADLAND OF RAPIER CAY",
       "x": 693,
       "y": 832,
       "reward": 60,
-      "text": "A VIOLET RUNE FLICKERS ON THE ROCK. THE OLD KEEPERS MARKED EVERY SAFE LANDING."
+      "text": "A VIOLET RUNE FLICKERS ON THE HEADLAND OF RAPIER CAY. THE OLD KEEPERS MARKED EVERY SAFE LANDING."
     }
   ],
   "ambience": [

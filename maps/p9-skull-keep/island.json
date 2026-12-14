@@ -16,12 +16,12 @@
     {
       "id": "mooring",
       "icon": "anchor",
-      "name": "FORT MOORING",
+      "name": "SKULL KEEP MOORING",
       "sub": "SKULL KEEP DOCK",
       "x": 1594,
       "y": 1180,
       "action": "talk",
-      "blurb": "The fort dock. The water below is deep and quiet.",
+      "blurb": "SKULL KEEP: The fort dock. The water below is deep and quiet.",
       "lines": [
         "THE FORT DOCK IS EMPTY.",
         "THAT WILL NOT LAST."
@@ -30,13 +30,13 @@
     {
       "id": "raid",
       "icon": "skull",
-      "name": "SKELETON FORT RAID",
+      "name": "SKULL KEEP GARRISON",
       "sub": "GARRISON",
       "x": 1482,
       "y": 612,
       "action": "duel",
       "reward": 120,
-      "blurb": "The skeleton garrison holds the fort. Break the captain and the gate opens.",
+      "blurb": "SKULL KEEP: The skeleton garrison holds the fort. Break the captain and the gate opens.",
       "lines": [
         "THE GARRISON HAS SEEN YOU.",
         "BREAK THE CAPTAIN AND THE FORT IS YOURS."
@@ -45,13 +45,13 @@
     {
       "id": "vault",
       "icon": "key",
-      "name": "FORT VAULT",
+      "name": "SKULL KEEP STRONGROOM",
       "sub": "STRONGROOM",
       "x": 1575,
       "y": 650,
       "action": "lock",
       "reward": 100,
-      "blurb": "A banded strongroom door behind the fort wall.",
+      "blurb": "SKULL KEEP: A banded strongroom door behind the fort wall.",
       "lines": [
         "THE LOCK IS OLD. THE GOLD IS OLDER.",
         "A STEADY HAND OPENS BOTH."
@@ -60,13 +60,13 @@
     {
       "id": "cache",
       "icon": "quest",
-      "name": "GARRISON CACHE",
+      "name": "SKULL KEEP HIDDEN CACHE",
       "sub": "DIG SPOT",
       "x": 1370,
       "y": 694,
       "action": "dig",
       "reward": 80,
-      "blurb": "A supply cache buried inside the fort wall.",
+      "blurb": "SKULL KEEP: A supply cache buried inside the fort wall.",
       "lines": [
         "THE GARRISON BURIED ITS SPARE POWDER HERE.",
         "DIG CAREFULLY."
@@ -77,29 +77,29 @@
     {
       "id": "glint",
       "cue": "glint",
-      "name": "GLINT ON THE SHORE",
+      "name": "GOLD TOOTH IN THE GRIT OF SKULL KEEP",
       "x": 1183,
       "y": 273,
       "reward": 40,
-      "text": "A SAILOR'S SILVER BUTTON CATCHES THE LIGHT. THE ENGRAVING READS \"HOLD FAST\"."
+      "text": "A GOLD TOOTH SITS IN A CRACK ON SKULL KEEP. THE OWNER LEFT IN A HURRY, AND WITHOUT HIS SMILE."
     },
     {
       "id": "bottle",
       "cue": "bottle",
-      "name": "BOTTLE IN THE SURF",
+      "name": "THE GREEN GLASS NOTE OF SKULL KEEP",
       "x": 1333,
       "y": 332,
       "reward": 50,
-      "text": "A BARNACLED BOTTLE ROLLS IN THE FOAM. A DRY NOTE INSIDE NAMES A REEF AND A PRAYER."
+      "text": "GREEN GLASS WINKS UNDER THE SURF OF SKULL KEEP. THE CORK IS WAXED, AND THE NOTE INSIDE IS STILL DRY."
     },
     {
       "id": "rune",
       "cue": "rune",
-      "name": "RUNE ON THE ROCKS",
+      "name": "THE MOON-CUT SIGIL OF SKULL KEEP",
       "x": 1183,
       "y": 851,
       "reward": 60,
-      "text": "A VIOLET RUNE FLICKERS ON THE ROCK. THE OLD KEEPERS MARKED EVERY SAFE LANDING."
+      "text": "A RUNE IS CUT INTO THE ROCK OF SKULL KEEP, COLD TO THE TOUCH. IT GLOWS ONLY WHEN THE MOON IS UP."
     }
   ],
   "ambience": [

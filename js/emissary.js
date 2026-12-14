@@ -45,9 +45,10 @@
   /* --------------------------------------------------------------- state */
   function S() {
     var s = (window.Extras && window.Extras.S) ? window.Extras.S() : (window.__KLFALLBACK || (window.__KLFALLBACK = {}));
-    if (!s.emissary) s.emissary = { faction: null, grade: 1, meter: 0, raisedAt: 0, lowered: 0 };
+    if (!s.emissary) s.emissary = { faction: null, grade: 1, meter: 0, raisedAt: 0, lowered: 0, heat: 0 };
     var e = s.emissary;
     if (!e.faction) { e.faction = null; if (!e.grade) e.grade = 1; if (!e.meter) e.meter = 0; }
+    if (e.heat === undefined) e.heat = 0;
     return e;
   }
   function save() { try { if (window.Extras && window.Extras.save) window.Extras.save(); } catch (err) { } }
@@ -100,6 +101,7 @@
     return table[g - 1];
   }
   function turnInMult(gold) { return Math.round((gold || 0) * mult()); }
+  function heat() { return S().heat || 0; }
   function lockedTo() { return active(); }
   function allows(faction) {
     var a = active();
@@ -107,13 +109,24 @@
     if (a === 'reaper') return faction === 'souls';
     return faction === a;
   }
+  /* Selling loot at the Servant of the Flame marks the hold and draws company.
+     heat decays by 0.05 on every quiet roll, and is spent when a hunter finds you. */
   function hunterRisk() {
     var a = active();
     if (!a) return 0;
-    if (a === 'reaper') return 0;             /* the reaper hunts; it is not hunted */
-    return HUNTER[grade()];
+    var base = a === 'reaper' ? 0 : HUNTER[grade()];   /* the reaper hunts; its own hold still draws sharks */
+    return clamp(base + (S().heat || 0), 0, 0.75);
   }
-  function hunterRoll() { var r = hunterRisk(); return r > 0 && Math.random() < r; }
+  function hunterRoll() {
+    var r = hunterRisk(), hit = r > 0 && Math.random() < r, e = S();
+    if (hit) e.heat = 0;
+    else if (e.heat > 0) e.heat = Math.max(0, e.heat - 0.05);
+    save();
+    return hit;
+  }
+  function addHeat(n) {
+    var e = S(); e.heat = clamp((e.heat || 0) + (n || 0), 0, 0.75); save(); return e.heat;
+  }
 
   function raise(id) {
     if (!FACTIONS[id]) return { ok: false, msg: 'NO SUCH FACTION' };
@@ -476,7 +489,7 @@
     active: active, grade: grade, meter: meter, mult: mult, roman: roman,
     raise: raise, lower: lower, sink: sink, addGrade: addGrade, reset: reset,
     lockedTo: lockedTo, allows: allows, hunterRisk: hunterRisk, hunterRoll: hunterRoll,
-    turnInMult: turnInMult, retirement: function () { return RETIRE[grade()] || 0; },
+    turnInMult: turnInMult, heat: heat, addHeat: addHeat, retirement: function () { return RETIRE[grade()] || 0; },
     unlocked: unlocked,
     open: open, close: close, isOpen: isOpen, draw: draw, tap: tap, act: act,
     drawPennant: drawPennant, drawBadge: drawBadge, emblem: emblem,

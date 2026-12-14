@@ -314,6 +314,7 @@
     setMusic: setMusic,
     musicOn: function () { return musicOn; },
     isReady: ready,
+    state: function () { return ctx ? ctx.state : 'none'; },
     sfx: sfx,
     setVolume: setVolume,
     volume: function () { return vol; }

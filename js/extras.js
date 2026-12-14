@@ -148,9 +148,24 @@
     return Math.round(c.base * (cargoCond() / 100) * (1 + 0.25 * speed));
   }
   function cargoHit(kind) { var c = S.contract; if (c && c.kind === (kind || 'rum')) { c.hits = (c.hits || 0) + 1; save(); } }
+  /* A landing waters live plants and feeds live animals. Rum does not improve
+     ashore; it only loses bottles to rough water and cannon hits. */
   function cargoRefresh() {
     var c = S.contract; if (!c) return;
-    c.started = Date.now(); c.hits = 0; save();
+    if (c.kind === 'rum') { toast('RUM STAYS CRATED. KEEP HER OFF THE SHOALS.', 'teal'); return; }
+    c.started = Date.now(); if (c.kind === 'animals') c.hits = 0;
+    c.lastCare = Date.now(); save();
+    toast(c.kind === 'plants' ? 'PLANTS WATERED. THE CLOCK RESETS.' : 'ANIMALS FED AND CALMED.', 'green');
+  }
+  /* A hands-on care action while sailing, on a one-minute cooldown. */
+  function cargoCare() {
+    var c = S.contract; if (!c) return false;
+    if (c.kind === 'rum') { toast('RUM NEEDS NO CARE. IT NEEDS CALM WATER.', 'grey'); return false; }
+    if (Date.now() - (c.lastCare || 0) < 60000) { toast('THE CARGO IS CALM FOR NOW.', 'grey'); return false; }
+    c.started = Date.now(); if (c.kind === 'animals') c.hits = 0;
+    c.lastCare = Date.now(); save();
+    toast(c.kind === 'plants' ? 'WATERED THE PLANTS. CONDITION RESET.' : 'PLAYED FOR THE ANIMALS. THEY CALM.', 'green');
+    return true;
   }
   function cargoDrop() { S.contract = null; save(); }
   function cargoDeliver() {
@@ -283,6 +298,7 @@
     hearty: { name: 'SAILOR STEW', desc: '30% HP IN STAGES, 25% HULL IN SOS FIGHTS' }
   };
   function setProvision(kind, q) {
+    if (!PROV[kind]) return;
     S.prov = { kind: kind, q: q, fire: 0 };
     toast('READY: ' + PROV[kind].name + (q < 1 ? ' (SEARED)' : ''), 'gold'); sfx('buy'); save();
     if (window.Frost) Frost.warm('A HOT MEAL WARMS YOU THROUGH');
@@ -789,7 +805,15 @@
     frame: frame, update: update, draw: draw, pressA: pressA, releaseA: releaseA, pressB: pressB, back: back, nav: nav, tap: tap,
     world: world, stat: stat, todayKey: todayKey, dailyRoll: dailyRoll,
     fieldList: function (l, a, b, c, d) { eachW(function (m) { if (m.actors) m.actors(l, a, b, c, d); }); },
-    fieldAction: function () { return firstW('action'); }, sailAction: function () { return firstW('sail'); },
+    fieldAction: function () { return firstW('action'); },
+    sailAction: function () {
+      var a = firstW('sail'); if (a) return a;
+      var c = S.contract;
+      if (c && c.kind !== 'rum' && Date.now() - (c.lastCare || 0) >= 60000) {
+        return { label: c.kind === 'plants' ? '[A] WATER THE PLANTS' : '[A] PLAY FOR THE ANIMALS', run: cargoCare };
+      }
+      return null;
+    },
     footB: function () { return !!firstW('footB'); },
     drawActor: function (ctx, a, t) { if (a.draw) a.draw(ctx, t, a); },
     postFx: function (ctx, cv, t) { eachW(function (m) { if (m.post) m.post(ctx, cv, t); }); },
@@ -799,7 +823,7 @@
     GUILDS: GUILDS, levelOf: levelOf, need: need, guildXp: guildXp, maxedGuilds: maxedGuilds, guildName: guildName,
     milestoneId: milestoneId, guildPerk: guildPerk, MILESTONE: MM,
     CARGO: CARGO, cargoBase: cargoBase, cargoName: cargoName, cargoBrief: cargoBrief, cargoTake: cargoTake,
-    cargoCond: cargoCond, cargoPay: cargoPay, cargoHit: cargoHit, cargoRefresh: cargoRefresh,
+    cargoCond: cargoCond, cargoPay: cargoPay, cargoHit: cargoHit, cargoRefresh: cargoRefresh, cargoCare: cargoCare,
     cargoDrop: cargoDrop, cargoDeliver: cargoDeliver,
     legendUnlocked: function () { return S.legend.unlocked; }, grant: grant, recap: recap, addItem: addItem,
     fireImmune: fireImmune, onStageStart: onStageStart, onBattleStart: onBattleStart, onBattleEnd: onBattleEnd,

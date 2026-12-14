@@ -16,7 +16,7 @@
     {
       "id": "shipwright",
       "icon": "anchor",
-      "name": "SHIPWRIGHT",
+      "name": "GALLEON'S GRAVE SHIPWRIGHT",
       "sub": "GALLEON'S GRAVE OUTPOST HARBOR",
       "x": 1324,
       "y": 1563,
@@ -31,7 +31,7 @@
     {
       "id": "tavern",
       "icon": "tankards",
-      "name": "TAVERN",
+      "name": "GALLEON'S GRAVE TAVERN",
       "sub": "OUTPOST HEARTH",
       "x": 2035,
       "y": 898,
@@ -45,12 +45,12 @@
     {
       "id": "guild",
       "icon": "chest",
-      "name": "TREASURE GUILD",
+      "name": "GALLEON'S GRAVE GUILD",
       "sub": "MARKET TERRACE",
       "x": 1262,
       "y": 790,
       "action": "guild",
-      "blurb": "The Gold Hoarders count chests in the shade.",
+      "blurb": "GALLEON'S GRAVE: The Gold Hoarders count chests in the shade.",
       "lines": [
         "BRING A CHEST AND WE WILL TALK."
       ]
@@ -58,13 +58,13 @@
     {
       "id": "outfitter",
       "icon": "crate",
-      "name": "EQUIPMENT OUTFITTER",
+      "name": "GALLEON'S GRAVE OUTFITTER",
       "sub": "MARKET TERRACE",
       "x": 901,
       "y": 1276,
       "action": "shop",
       "cat": 2,
-      "blurb": "Rope, lanterns and every small thing a voyage eats.",
+      "blurb": "GALLEON'S GRAVE: Rope, lanterns and every small thing a voyage eats.",
       "lines": [
         "EVERYTHING A VOYAGE EATS, I SELL."
       ]
@@ -72,12 +72,12 @@
     {
       "id": "emissary",
       "icon": "banner",
-      "name": "EMISSARY TABLE",
+      "name": "GALLEON'S GRAVE EMISSARY",
       "sub": "OUTPOST TERRACE",
       "x": 2160,
       "y": 971,
       "action": "emissary",
-      "blurb": "A banner table for the guilds of the isles.",
+      "blurb": "GALLEON'S GRAVE: A banner table for the guilds of the isles.",
       "lines": [
         "RAISE A FLAG AND THE ISLES WILL ANSWER."
       ]
@@ -87,29 +87,29 @@
     {
       "id": "glint",
       "cue": "glint",
-      "name": "GLINT ON THE SHORE",
+      "name": "THE CARPENTER'S TOKEN OF GALLEON'S GRAVE",
       "x": 1109,
       "y": 558,
       "reward": 40,
-      "text": "A SAILOR'S SILVER BUTTON CATCHES THE LIGHT. THE ENGRAVING READS \"HOLD FAST\"."
+      "text": "A BRASS CARPENTER'S TOKEN CATCHES THE LIGHT ON GALLEON'S GRAVE. ONE SIDE BEARS A HAMMER, THE OTHER A PRAYER."
     },
     {
       "id": "bottle",
       "cue": "bottle",
-      "name": "BOTTLE IN THE SURF",
+      "name": "THE KEEPER'S BOTTLE OF GALLEON'S GRAVE",
       "x": 1390,
       "y": 496,
       "reward": 50,
-      "text": "A BARNACLED BOTTLE ROLLS IN THE FOAM. A DRY NOTE INSIDE NAMES A REEF AND A PRAYER."
+      "text": "A LIGHTHOUSE KEEPER'S BOTTLE LIES IN THE WRACK OF GALLEON'S GRAVE. IT STILL SMELLS OF LAMP OIL."
     },
     {
       "id": "rune",
       "cue": "rune",
-      "name": "RUNE ON THE ROCKS",
+      "name": "THE FIRST LANDING MARK OF GALLEON'S GRAVE",
       "x": 1109,
       "y": 1182,
       "reward": 60,
-      "text": "A VIOLET RUNE FLICKERS ON THE ROCK. THE OLD KEEPERS MARKED EVERY SAFE LANDING."
+      "text": "THE FIRST LANDING MARK OF GALLEON'S GRAVE IS CARVED BELOW THE TIDE LINE. SOMEONE KEPT IT CLEAN FOR YEARS."
     }
   ],
   "ambience": [

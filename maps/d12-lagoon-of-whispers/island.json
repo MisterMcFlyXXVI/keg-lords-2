@@ -16,7 +16,7 @@
     {
       "id": "mooring",
       "icon": "anchor",
-      "name": "MOORING & LANDFALL",
+      "name": "LAGOON OF WHISPERS MOORING",
       "sub": "LAGOON OF WHISPERS SHORE",
       "x": 468,
       "y": 905,
@@ -30,13 +30,13 @@
     {
       "id": "cache",
       "icon": "quest",
-      "name": "BURIED CACHE",
+      "name": "LAGOON OF WHISPERS HIDDEN CACHE",
       "sub": "DIG SPOT",
       "x": 1234,
       "y": 433,
       "action": "dig",
       "reward": 80,
-      "blurb": "A soft patch of sand with an old cut in the turf.",
+      "blurb": "LAGOON OF WHISPERS: A soft patch of sand with an old cut in the turf.",
       "lines": [
         "THE SAND IS LOOSE HERE.",
         "SOMETHING METAL TURNS UNDER THE SHOVEL."
@@ -45,13 +45,13 @@
     {
       "id": "riddle",
       "icon": "key",
-      "name": "RIDDLE STONE",
+      "name": "LAGOON OF WHISPERS RIDDLE STONE",
       "sub": "OLD MARKER",
       "x": 1557,
       "y": 388,
       "action": "lock",
       "reward": 70,
-      "blurb": "A weathered marker with three carved notches.",
+      "blurb": "LAGOON OF WHISPERS: A weathered marker with three carved notches.",
       "lines": [
         "THREE NOTCHES. THREE PACES.",
         "THE OLD MARKER STILL KEEPS ITS WORD."
@@ -60,13 +60,13 @@
     {
       "id": "captain",
       "icon": "skull",
-      "name": "SKELETON CAPTAIN",
+      "name": "LAGOON OF WHISPERS SKELETON CAPTAI",
       "sub": "NIGHT WATCH",
       "x": 877,
       "y": 499,
       "action": "duel",
       "reward": 90,
-      "blurb": "A bone captain keeps the high ground after dark.",
+      "blurb": "LAGOON OF WHISPERS: A bone captain keeps the high ground after dark.",
       "lines": [
         "BONES RATTLE IN THE PALMS.",
         "THE CAPTAIN DOES NOT OFFER PARLEY."
@@ -77,29 +77,29 @@
     {
       "id": "glint",
       "cue": "glint",
-      "name": "GLINT ON THE SHORE",
+      "name": "SILVER IN THE ROCKS OF LAGOON OF WHISPERS",
       "x": 1037,
       "y": 315,
       "reward": 40,
-      "text": "A SAILOR'S SILVER BUTTON CATCHES THE LIGHT. THE ENGRAVING READS \"HOLD FAST\"."
+      "text": "A SAILOR'S SILVER BUTTON IS WEDGED IN THE ROCK ON LAGOON OF WHISPERS. THE ENGRAVING READS \"HOLD FAST\"."
     },
     {
       "id": "bottle",
       "cue": "bottle",
-      "name": "BOTTLE IN THE SURF",
+      "name": "MESSAGE FROM THE DEEP OF LAGOON OF WHISPERS",
       "x": 1349,
       "y": 388,
       "reward": 50,
-      "text": "A BARNACLED BOTTLE ROLLS IN THE FOAM. A DRY NOTE INSIDE NAMES A REEF AND A PRAYER."
+      "text": "A BOTTLE TUMBLES ASHORE ON LAGOON OF WHISPERS. THE HANDWRITING IS SHAKY: \"DO NOT TRUST THE CALM WATER\"."
     },
     {
       "id": "rune",
       "cue": "rune",
-      "name": "RUNE ON THE ROCKS",
+      "name": "STORM-WARD MARK OF LAGOON OF WHISPERS",
       "x": 1037,
       "y": 537,
       "reward": 60,
-      "text": "A VIOLET RUNE FLICKERS ON THE ROCK. THE OLD KEEPERS MARKED EVERY SAFE LANDING."
+      "text": "A STORM-WARD RUNE STANDS ON LAGOON OF WHISPERS. SALT HAS EATEN THE EDGES, BUT THE CENTRE STILL BURNS VIOLET."
     }
   ],
   "ambience": [

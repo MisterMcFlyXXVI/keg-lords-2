@@ -16,7 +16,7 @@
     {
       "id": "shipwright",
       "icon": "anchor",
-      "name": "SHIPWRIGHT",
+      "name": "MORROW'S PEAK SHIPWRIGHT",
       "sub": "MORROW'S PEAK OUTPOST HARBOR",
       "x": 1676,
       "y": 1419,
@@ -31,7 +31,7 @@
     {
       "id": "tavern",
       "icon": "tankards",
-      "name": "TAVERN",
+      "name": "MORROW'S PEAK TAVERN",
       "sub": "OUTPOST HEARTH",
       "x": 1195,
       "y": 179,
@@ -45,12 +45,12 @@
     {
       "id": "guild",
       "icon": "chest",
-      "name": "TREASURE GUILD",
+      "name": "MORROW'S PEAK GUILD",
       "sub": "MARKET TERRACE",
       "x": 1426,
       "y": 900,
       "action": "guild",
-      "blurb": "The Gold Hoarders count chests in the shade.",
+      "blurb": "MORROW'S PEAK: The Gold Hoarders count chests in the shade.",
       "lines": [
         "BRING A CHEST AND WE WILL TALK."
       ]
@@ -58,13 +58,13 @@
     {
       "id": "outfitter",
       "icon": "crate",
-      "name": "EQUIPMENT OUTFITTER",
+      "name": "MORROW'S PEAK OUTFITTER",
       "sub": "MARKET TERRACE",
       "x": 1441,
       "y": 564,
       "action": "shop",
       "cat": 2,
-      "blurb": "Rope, lanterns and every small thing a voyage eats.",
+      "blurb": "MORROW'S PEAK: Rope, lanterns and every small thing a voyage eats.",
       "lines": [
         "EVERYTHING A VOYAGE EATS, I SELL."
       ]
@@ -72,12 +72,12 @@
     {
       "id": "emissary",
       "icon": "banner",
-      "name": "EMISSARY TABLE",
+      "name": "MORROW'S PEAK EMISSARY",
       "sub": "OUTPOST TERRACE",
       "x": 1262,
       "y": 250,
       "action": "emissary",
-      "blurb": "A banner table for the guilds of the isles.",
+      "blurb": "MORROW'S PEAK: A banner table for the guilds of the isles.",
       "lines": [
         "RAISE A FLAG AND THE ISLES WILL ANSWER."
       ]
@@ -87,29 +87,29 @@
     {
       "id": "glint",
       "cue": "glint",
-      "name": "GLINT ON THE SHORE",
+      "name": "THE CARPENTER'S TOKEN OF MORROW'S PEAK",
       "x": 1322,
       "y": 728,
       "reward": 40,
-      "text": "A SAILOR'S SILVER BUTTON CATCHES THE LIGHT. THE ENGRAVING READS \"HOLD FAST\"."
+      "text": "A BRASS CARPENTER'S TOKEN CATCHES THE LIGHT ON MORROW'S PEAK. ONE SIDE BEARS A HAMMER, THE OTHER A PRAYER."
     },
     {
       "id": "bottle",
       "cue": "bottle",
-      "name": "BOTTLE IN THE SURF",
+      "name": "THE KEEPER'S BOTTLE OF MORROW'S PEAK",
       "x": 1434,
       "y": 381,
       "reward": 50,
-      "text": "A BARNACLED BOTTLE ROLLS IN THE FOAM. A DRY NOTE INSIDE NAMES A REEF AND A PRAYER."
+      "text": "A LIGHTHOUSE KEEPER'S BOTTLE LIES IN THE WRACK OF MORROW'S PEAK. IT STILL SMELLS OF LAMP OIL."
     },
     {
       "id": "rune",
       "cue": "rune",
-      "name": "RUNE ON THE ROCKS",
+      "name": "THE FIRST LANDING MARK OF MORROW'S PEAK",
       "x": 1225,
       "y": 885,
       "reward": 60,
-      "text": "A VIOLET RUNE FLICKERS ON THE ROCK. THE OLD KEEPERS MARKED EVERY SAFE LANDING."
+      "text": "THE FIRST LANDING MARK OF MORROW'S PEAK IS CARVED BELOW THE TIDE LINE. SOMEONE KEPT IT CLEAN FOR YEARS."
     }
   ],
   "ambience": [

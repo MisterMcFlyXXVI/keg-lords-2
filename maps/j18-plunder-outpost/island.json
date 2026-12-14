@@ -59,7 +59,7 @@
     {
       "id": "weapons",
       "icon": "cutlass",
-      "name": "WEAPONSMITH",
+      "name": "PLUNDER WEAPONS",
       "sub": "MARKET TERRACE",
       "x": 1015,
       "y": 372,
@@ -86,7 +86,7 @@
     {
       "id": "emissary",
       "icon": "banner",
-      "name": "EMISSARY TABLE",
+      "name": "PLUNDER EMISSARY",
       "sub": "MARKET TERRACE",
       "x": 1137,
       "y": 416,
@@ -101,8 +101,8 @@
       "icon": "quest",
       "name": "SWITCHBACK CLIFFS",
       "sub": "CLIFF PATH",
-      "x": 1485,
-      "y": 265,
+      "x": 1487,
+      "y": 268,
       "action": "dig",
       "blurb": "THE OLD CLIFF STAIR UP TO THE HIGH PIER. THE PLANKS ARE NARROW AND THE DROP IS LONG.",
       "lines": [
@@ -142,8 +142,8 @@
       "id": "crab",
       "cue": "crab",
       "name": "CRAB OF THE WEST BEACH",
-      "x": 334,
-      "y": 899,
+      "x": 338,
+      "y": 906,
       "reward": 60,
       "text": "A CRAB WEARS A BOTTLE CAP LIKE A CROWN. IT RULES A SMALL AND HAPPY KINGDOM."
     }

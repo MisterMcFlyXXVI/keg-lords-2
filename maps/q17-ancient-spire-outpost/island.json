@@ -31,7 +31,7 @@
     {
       "id": "tavern",
       "icon": "tankards",
-      "name": "THE UNICORN TAVERN",
+      "name": "ANCIENT SPIRE TAVERN",
       "sub": "MID-SPIRE LEDGE",
       "x": 970,
       "y": 540,
@@ -45,7 +45,7 @@
     {
       "id": "trade",
       "icon": "crate",
-      "name": "TRADE SYNDICATE",
+      "name": "ANCIENT SPIRE TRADE",
       "sub": "EAST T-PIER",
       "x": 2120,
       "y": 670,
@@ -58,7 +58,7 @@
     {
       "id": "treasure",
       "icon": "chest",
-      "name": "TREASURE GUILD",
+      "name": "ANCIENT SPIRE TREASURE",
       "sub": "SOUTH BEACH",
       "x": 1455,
       "y": 1060,
@@ -71,7 +71,7 @@
     {
       "id": "skull",
       "icon": "skull",
-      "name": "SKULL ORDER",
+      "name": "ANCIENT SPIRE SKULL",
       "sub": "SOUTH BEACH",
       "x": 1705,
       "y": 1095,
@@ -84,7 +84,7 @@
     {
       "id": "weapons",
       "icon": "cutlass",
-      "name": "WEAPONSMITH",
+      "name": "ANCIENT SPIRE WEAPONS",
       "sub": "SOUTH-EAST STALLS",
       "x": 1880,
       "y": 1230,
@@ -98,7 +98,7 @@
     {
       "id": "outfitter",
       "icon": "crate",
-      "name": "EQUIPMENT OUTFITTER",
+      "name": "ANCIENT SPIRE OUTFITTER",
       "sub": "SOUTH BEACH",
       "x": 1880,
       "y": 980,
@@ -112,7 +112,7 @@
     {
       "id": "emissary",
       "icon": "banner",
-      "name": "EMISSARY TABLE",
+      "name": "ANCIENT SPIRE EMISSARY",
       "sub": "TAVERN TERRACE",
       "x": 1100,
       "y": 690,

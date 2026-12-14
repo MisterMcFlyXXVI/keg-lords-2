@@ -31,7 +31,7 @@
     {
       "id": "tavern",
       "icon": "tankards",
-      "name": "THE UNICORN TAVERN",
+      "name": "SANCTUARY TAVERN",
       "sub": "WESTERN TERRACE",
       "x": 1231,
       "y": 796,
@@ -45,7 +45,7 @@
     {
       "id": "trade",
       "icon": "crate",
-      "name": "TRADE SYNDICATE",
+      "name": "SANCTUARY TRADE",
       "sub": "EAST T-PIER",
       "x": 2254,
       "y": 693,
@@ -59,7 +59,7 @@
     {
       "id": "treasure",
       "icon": "chest",
-      "name": "TREASURE GUILD",
+      "name": "SANCTUARY TREASURE",
       "sub": "CLEARING",
       "x": 1456,
       "y": 868,
@@ -73,7 +73,7 @@
     {
       "id": "skull",
       "icon": "skull",
-      "name": "SKULL ORDER",
+      "name": "SANCTUARY SKULL",
       "sub": "NORTHEAST LANDING",
       "x": 1663,
       "y": 589,
@@ -86,7 +86,7 @@
     {
       "id": "outfitter",
       "icon": "crate",
-      "name": "EQUIPMENT OUTFITTER",
+      "name": "SANCTUARY OUTFITTER",
       "sub": "CLEARING",
       "x": 1560,
       "y": 902,
@@ -113,7 +113,7 @@
     {
       "id": "emissary",
       "icon": "banner",
-      "name": "EMISSARY TABLE",
+      "name": "SANCTUARY EMISSARY",
       "sub": "TAVERN TERRACE",
       "x": 1109,
       "y": 833,
@@ -138,8 +138,8 @@
       "id": "bottle",
       "cue": "bottle",
       "name": "BOTTLE ON THE SOUTH SHORE",
-      "x": 1353,
-      "y": 1213,
+      "x": 1349,
+      "y": 1206,
       "reward": 40,
       "text": "A BARNACLED BOTTLE HOLDS HALF A LETTER. THE OTHER HALF IS SOMEWHERE SOUTH."
     },

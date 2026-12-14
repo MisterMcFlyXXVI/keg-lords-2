@@ -1,7 +1,19 @@
 # HANDOFF — Keg Lords (GBA pixel PWA)
 
 **Repo:** `MisterMcFlyXXVI/keg-lords-2`
-**Latest pass:** island landings are now scenic 480x320 dioramas, not walkable maps. The touch loop from a hotspot pin through shop/tavern/guild/map overlays is restored; pins, secrets, sheet buttons and intro recovery use 44 px phone targets; and the decoded island cache keeps only the current chart plus one previous chart.
+**Latest pass (14 Dec 2026, overnight): gameplay loop + faction contracts + sea encounter polish.**
+
+- **42 chart audit.** `tools/audit-islands.js` (new) checks every primary pin against `ground.png` alpha and checks hotspot/secret labels. Final report: **42 maps, 303 pins, 0 floating pins, 0 duplicate journal entries, 0 duplicate hotspot names**. Every chart now has **3–4 secrets** (37 maps with 3, 5 with 4; range 2–4). Run `node tools/audit-islands.js` for a report, `--fix` to repair.
+- **K-11.** `crew` opens the Grand Hall and `grotto` opens the Spectral Grotto. The hall shows all four Crew Hoard stages (0 / 10,000 / 20,000 / Pirate Legend), costs, per-stage perks, tier banners/lanterns on the chart, a working fund button with 56-canvas-px hit areas, and the Legend entry when three guilds reach 50.
+- **Regional minigames.** One ladder drives digs, multi-dial locks and parries: shore zone 0.150 / 3 dials / 0.72 speed, ancient 0.130 / 4 / 0.82, wilds 0.112 / 4 / 0.92, roar 0.096 / 5 / 1.02, frost 0.082 / 5 / 1.12 (fallback charts in the Frozen Frontier use the frost row). Verified D-10 (shore), Q-17 (ancient), P-9 (wilds), Z-11 (roar) and I-12 lock (4 dials); a clean run pays +25%.
+- **Elemental captains.** Gilded: `[B]` water gives 5s rust and 1.6x damage. Shadow: `[B]` lantern gives 4s lit and 1.8x damage. Ashen: fire is doused at the centre station, then the follow-up centre `[A]` lands a −35 cutlass combo. Captain sprites, auras, wakes, telegraphs and a dynamic `[B]` label are in `js/battle.js`.
+- **Trade Syndicate cargo.** Rum loses condition to time and cannon hits; plants and animals lose condition over time, reset at a landing, or via a 60s `[A]` care action while sailing. Payout scales with condition and speed; the deck shows the meal buff and the sail HUD offers the care action.
+- **The Servant of the Flame (I-12).** Takes every loot tier, pays 1.25x under a Reaper flag plus the Servant bonus, adds Emissary grade/heat, and raises sea ambush odds through `Emissary.hunterRoll()`.
+- **Sea and deck polish.** Pet warnings fire 5s before a boss encounter and when a chart has uncollected secrets. Skillet cooking shows the four-stage RAW/SEAR/GOLD/BURN strip and buff. The always-on `NEXT:` HUD line follows a voyage, an open chart, or a fresh Tavern Rumor/Bottled Lead; turn-ins, digs and cargo stows call `ensureLead()`.
+- **Audio / persistence.** `ensureAudio()` now retries `Chiptune.init()` on later gestures, because iOS Safari can refuse the first trusted tap; verified a real button tap moves the context from `none` to `running` in Chromium. `Game.save()`/`load()` round-trips `keg_lords.save.v2`; crew saves remain in `keg_lords.crew.v1`.
+- **Verification.** `node --check` passed on all **85** `.js`/`.mjs` files. Portrait 390×844 and landscape 844×390 screenshots are in `verify_shots/overnight-*.png` (shop, secret, journal, K-11 hall/overview, I-12 servant, deck, galley, battle, landscape). `sw.js` is bumped to `keg-lords-v141`.
+
+**Not verified in this pass:** a physical iOS Safari run and the 60 FPS target (no device attached); Supabase cloud sync (the repo has placeholder credentials, so all tests were offline); and a complete touch-only playthrough (shop, secret and journal taps were tested, while captain/cargo/challenge mechanics were exercised through their public game calls).
 
 Read section 2 before touching anything. The save format, the crew economy and the SQL functions are the parts that break players' progress.
 
@@ -29,7 +41,7 @@ Zero build step, zero bundler, zero `package.json`. Plain ES5 script tags in a f
 | `js/island-diorama.js` | 1466 | Scenic landing engine: chart cache, mips, shoreline surf, hotspot pins, secrets, journal, intro, wildlife and the 2-chart eviction cap. |
 | `js/ui-pins.js` | 75 | `Pins` sprite sheet loader for `assets/ui-pins.png`; matrix fallback. |
 | `assets/ui-pins.png` | — | 144x16 pin sheet: anchor, tankards, chest, skull, crate, cutlass, banner, quest, key. |
-| `maps/*/island.json`, `maps/*/ground.png` | 42 maps | Non-traversable scenic charts, hotspots, secrets and ambience. |
+| `maps/*/island.json`, `maps/*/ground.png` | 42 maps | Non-traversable scenic charts, hotspots, secrets and ambience. Audited by `tools/audit-islands.js` (pin alpha + label uniqueness). |
 | `verify_shots/shoot-f7.js`, `shoot-k11.js` | — | Playwright diorama proof scripts (390x844 overview, sheet, secret). |
 | `js/art.js` | 2331 | Legacy GBA art kit: tiles for 4 biomes, props, shore/fringe/water-edge, `Art.panel` window frames, fonts, 32×40 captain (`drawCaptain`), NPC portraits, map sloop bake, ship liveries. |
 | `js/px.js` | 1441 | **New** pixel engine (`window.Px`). Owns all offscreen bakes + scene layers for Deck cutscene and Naval SOS. Exposes `Px.scene/sky/ocean/crests/landmarks/deck/sail/helm/meg/skelly/tentacle/cannon/reticle/B`. |
@@ -45,7 +57,7 @@ Zero build step, zero bundler, zero `package.json`. Plain ES5 script tags in a f
 | `js/cloud.js` | ~190 | **New.** Supabase transport with no library: GoTrue auth (password, magic link, refresh), PostgREST/RPC `fetch`, invite-link capture, and the one-time `seaoftheives.*` → `keg_lords.*` key migration. Loaded right after the config. |
 | `js/account.js` | ~330 | **New.** ACCOUNT & CREW modal (a DOM overlay, so iOS shows a real keyboard), local-save → `kl_profiles` binding/sync, world create/join/switch UI, invite handling. Initialised last. |
 | `js/supabase-config.js` | 9 | `window.KEG_LORDS_SUPABASE = { url, key }`. Placeholders ⇒ offline mode. |
-| `sw.js` | 102 | Cache-first service worker, `CACHE = 'keg-lords-v140'`; caches the app shell, pin sheet and eight outpost charts. Supabase requests bypass it. |
+| `sw.js` | 103 | Cache-first service worker, `CACHE = 'keg-lords-v141'`; caches the app shell, pin sheet and eight outpost charts. Supabase requests bypass it. |
 | `manifest.webmanifest` | 45 | PWA manifest (standalone, portrait-agnostic, icons). |
 | `supabase/schema.sql` | ~420 | 5 `kl_*` tables, RLS, 13 RPCs. Re-runnable (`DROP POLICY IF EXISTS` + `CREATE POLICY`). Tested against Postgres 16. |
 | `icon.svg`, `icon-192.png`, `icon-512.png` | — | Icons. |
@@ -106,7 +118,7 @@ cos {owned{},ship{},pirate{}}            // injected lazily by Cosmetics.cos()
 | `arena` | `state 'stage'`, `faction 'souls'` |
 | `merchant_run` | `state 'stage'`, `faction 'merchant'` |
 | `merchant_safari` | **no separate mode** (snakes inside merchant run) |
-| `galley` | **missing** (only a `kitchen` hoard upgrade flag) |
+| `galley` | `state 'extra'` + `Extras.open('galley')` → `js/fishing.js` skillet (RAW/SEAR/GOLD/BURN) |
 | `hideout` | world island `seadog` + `state 'tavern'` overlay |
 | `shops` | `state 'shop'`; also `'voyage'`, `'crew'`, `'tally'`, `'map'`, `'dialog'`, `'title'` |
 

@@ -16,7 +16,7 @@
     {
       "id": "mooring",
       "icon": "anchor",
-      "name": "MOORING & LANDFALL",
+      "name": "RUM RUNNER ISLE MOORING",
       "sub": "RUM RUNNER ISLE SHORE",
       "x": 829,
       "y": 1407,
@@ -30,13 +30,13 @@
     {
       "id": "cache",
       "icon": "quest",
-      "name": "BURIED CACHE",
+      "name": "RUM RUNNER ISLE HIDDEN CACHE",
       "sub": "DIG SPOT",
       "x": 884,
       "y": 1037,
       "action": "dig",
       "reward": 80,
-      "blurb": "A soft patch of sand with an old cut in the turf.",
+      "blurb": "RUM RUNNER ISLE: A soft patch of sand with an old cut in the turf.",
       "lines": [
         "THE SAND IS LOOSE HERE.",
         "SOMETHING METAL TURNS UNDER THE SHOVEL."
@@ -45,13 +45,13 @@
     {
       "id": "riddle",
       "icon": "key",
-      "name": "RIDDLE STONE",
+      "name": "RUM RUNNER ISLE RIDDLE STONE",
       "sub": "OLD MARKER",
       "x": 981,
       "y": 600,
       "action": "lock",
       "reward": 70,
-      "blurb": "A weathered marker with three carved notches.",
+      "blurb": "RUM RUNNER ISLE: A weathered marker with three carved notches.",
       "lines": [
         "THREE NOTCHES. THREE PACES.",
         "THE OLD MARKER STILL KEEPS ITS WORD."
@@ -60,13 +60,13 @@
     {
       "id": "captain",
       "icon": "skull",
-      "name": "SKELETON CAPTAIN",
+      "name": "RUM RUNNER ISLE SKELETON CAPTAIN",
       "sub": "NIGHT WATCH",
       "x": 874,
       "y": 829,
       "action": "duel",
       "reward": 90,
-      "blurb": "A bone captain keeps the high ground after dark.",
+      "blurb": "RUM RUNNER ISLE: A bone captain keeps the high ground after dark.",
       "lines": [
         "BONES RATTLE IN THE PALMS.",
         "THE CAPTAIN DOES NOT OFFER PARLEY."
@@ -77,29 +77,29 @@
     {
       "id": "glint",
       "cue": "glint",
-      "name": "GLINT ON THE SHORE",
+      "name": "GOLD TOOTH IN THE GRIT OF RUM RUNNER ISLE",
       "x": 1127,
       "y": 409,
       "reward": 40,
-      "text": "A SAILOR'S SILVER BUTTON CATCHES THE LIGHT. THE ENGRAVING READS \"HOLD FAST\"."
+      "text": "A GOLD TOOTH SITS IN A CRACK ON RUM RUNNER ISLE. THE OWNER LEFT IN A HURRY, AND WITHOUT HIS SMILE."
     },
     {
       "id": "bottle",
       "cue": "bottle",
-      "name": "BOTTLE IN THE SURF",
+      "name": "THE GREEN GLASS NOTE OF RUM RUNNER ISLE",
       "x": 1872,
       "y": 281,
       "reward": 50,
-      "text": "A BARNACLED BOTTLE ROLLS IN THE FOAM. A DRY NOTE INSIDE NAMES A REEF AND A PRAYER."
+      "text": "GREEN GLASS WINKS UNDER THE SURF OF RUM RUNNER ISLE. THE CORK IS WAXED, AND THE NOTE INSIDE IS STILL DRY."
     },
     {
       "id": "rune",
       "cue": "rune",
-      "name": "RUNE ON THE ROCKS",
+      "name": "THE MOON-CUT SIGIL OF RUM RUNNER ISLE",
       "x": 985,
       "y": 1255,
       "reward": 60,
-      "text": "A VIOLET RUNE FLICKERS ON THE ROCK. THE OLD KEEPERS MARKED EVERY SAFE LANDING."
+      "text": "A RUNE IS CUT INTO THE ROCK OF RUM RUNNER ISLE, COLD TO THE TOUCH. IT GLOWS ONLY WHEN THE MOON IS UP."
     }
   ],
   "ambience": [

@@ -16,7 +16,7 @@
     {
       "id": "mooring",
       "icon": "anchor",
-      "name": "MOORING & LANDFALL",
+      "name": "REAPER'S HIDEOUT MOORING",
       "sub": "THE REAPER'S HIDEOUT SHORE",
       "x": 1124,
       "y": 1232,
@@ -30,13 +30,13 @@
     {
       "id": "cache",
       "icon": "quest",
-      "name": "BURIED CACHE",
+      "name": "REAPER'S HIDEOUT HIDDEN CACHE",
       "sub": "DIG SPOT",
       "x": 1493,
       "y": 508,
       "action": "dig",
       "reward": 80,
-      "blurb": "A soft patch of sand with an old cut in the turf.",
+      "blurb": "REAPER'S HIDEOUT: A soft patch of sand with an old cut in the turf.",
       "lines": [
         "THE SAND IS LOOSE HERE.",
         "SOMETHING METAL TURNS UNDER THE SHOVEL."
@@ -45,13 +45,13 @@
     {
       "id": "riddle",
       "icon": "key",
-      "name": "RIDDLE STONE",
+      "name": "REAPER'S HIDEOUT RIDDLE STONE",
       "sub": "OLD MARKER",
       "x": 2188,
       "y": 508,
       "action": "lock",
       "reward": 70,
-      "blurb": "A weathered marker with three carved notches.",
+      "blurb": "REAPER'S HIDEOUT: A weathered marker with three carved notches.",
       "lines": [
         "THREE NOTCHES. THREE PACES.",
         "THE OLD MARKER STILL KEEPS ITS WORD."
@@ -60,16 +60,30 @@
     {
       "id": "captain",
       "icon": "skull",
-      "name": "SKELETON CAPTAIN",
+      "name": "REAPER'S HIDEOUT SKELETON CAPTAIN",
       "sub": "NIGHT WATCH",
       "x": 1687,
       "y": 478,
       "action": "duel",
       "reward": 90,
-      "blurb": "A bone captain keeps the high ground after dark.",
+      "blurb": "REAPER'S HIDEOUT: A bone captain keeps the high ground after dark.",
       "lines": [
         "BONES RATTLE IN THE PALMS.",
         "THE CAPTAIN DOES NOT OFFER PARLEY."
+      ]
+    },
+    {
+      "id": "servant",
+      "icon": "skull",
+      "name": "THE SERVANT OF THE FLAME",
+      "sub": "REAPER ALTAR - ALL LOOT TAKEN",
+      "x": 1860,
+      "y": 650,
+      "action": "servant",
+      "blurb": "THE SERVANT WAITS BY THE BONE ALTAR. HE TAKES EVERY KIND OF LOOT, AND THE FLAG DECIDES THE PRICE.",
+      "lines": [
+        "THE SERVANT DOES NOT BLINK.",
+        "FLY THE REAPER FLAG AND YOUR LOOT IS WORTH MORE."
       ]
     }
   ],
@@ -77,29 +91,29 @@
     {
       "id": "glint",
       "cue": "glint",
-      "name": "GLINT ON THE SHORE",
+      "name": "LOST SPYGLASS LENS OF REAPER'S HIDEOUT",
       "x": 1456,
       "y": 254,
       "reward": 40,
-      "text": "A SAILOR'S SILVER BUTTON CATCHES THE LIGHT. THE ENGRAVING READS \"HOLD FAST\"."
+      "text": "A CHIPPED SPYGLASS LENS GLINTS IN THE SAND ON REAPER'S HIDEOUT. THE BRASS RIM IS STILL WARM FROM THE SUN."
     },
     {
       "id": "bottle",
       "cue": "bottle",
-      "name": "BOTTLE IN THE SURF",
+      "name": "BOTTLE IN THE SURF OF REAPER'S HIDEOUT",
       "x": 1669,
       "y": 287,
       "reward": 50,
-      "text": "A BARNACLED BOTTLE ROLLS IN THE FOAM. A DRY NOTE INSIDE NAMES A REEF AND A PRAYER."
+      "text": "A BARNACLED BOTTLE ROLLS IN THE FOAM OF REAPER'S HIDEOUT. A DRY NOTE INSIDE NAMES A REEF AND A PRAYER."
     },
     {
       "id": "rune",
       "cue": "rune",
-      "name": "RUNE ON THE ROCKS",
+      "name": "RUNE ON THE HEADLAND OF REAPER'S HIDEOUT",
       "x": 1456,
       "y": 728,
       "reward": 60,
-      "text": "A VIOLET RUNE FLICKERS ON THE ROCK. THE OLD KEEPERS MARKED EVERY SAFE LANDING."
+      "text": "A VIOLET RUNE FLICKERS ON THE HEADLAND OF REAPER'S HIDEOUT. THE OLD KEEPERS MARKED EVERY SAFE LANDING."
     }
   ],
   "ambience": [

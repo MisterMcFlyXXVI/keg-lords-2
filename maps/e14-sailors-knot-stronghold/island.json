@@ -16,12 +16,12 @@
     {
       "id": "mooring",
       "icon": "anchor",
-      "name": "FORT MOORING",
+      "name": "SAILOR'S KNOT STRONGHOLD MOORING",
       "sub": "SAILOR'S KNOT STRONGHOLD DOCK",
       "x": 1071,
       "y": 1411,
       "action": "talk",
-      "blurb": "The fort dock. The water below is deep and quiet.",
+      "blurb": "SAILOR'S KNOT STRONGHOLD: The fort dock. The water below is deep and quiet.",
       "lines": [
         "THE FORT DOCK IS EMPTY.",
         "THAT WILL NOT LAST."
@@ -30,13 +30,13 @@
     {
       "id": "raid",
       "icon": "skull",
-      "name": "SKELETON FORT RAID",
+      "name": "SAILOR'S KNOT STRONGHOLD GARRISON",
       "sub": "GARRISON",
       "x": 2154,
       "y": 594,
       "action": "duel",
       "reward": 120,
-      "blurb": "The skeleton garrison holds the fort. Break the captain and the gate opens.",
+      "blurb": "SAILOR'S KNOT STRONGHOLD: The skeleton garrison holds the fort. Break the captain and the gate o",
       "lines": [
         "THE GARRISON HAS SEEN YOU.",
         "BREAK THE CAPTAIN AND THE FORT IS YOURS."
@@ -45,13 +45,13 @@
     {
       "id": "vault",
       "icon": "key",
-      "name": "FORT VAULT",
+      "name": "SAILOR'S KNOT STRONGHOLD STRONGROO",
       "sub": "STRONGROOM",
       "x": 2247,
       "y": 642,
       "action": "lock",
       "reward": 100,
-      "blurb": "A banded strongroom door behind the fort wall.",
+      "blurb": "SAILOR'S KNOT STRONGHOLD: A banded strongroom door behind the fort wall.",
       "lines": [
         "THE LOCK IS OLD. THE GOLD IS OLDER.",
         "A STEADY HAND OPENS BOTH."
@@ -60,13 +60,13 @@
     {
       "id": "cache",
       "icon": "quest",
-      "name": "GARRISON CACHE",
+      "name": "SAILOR'S KNOT STRONGHOLD HIDDEN CA",
       "sub": "DIG SPOT",
       "x": 2038,
       "y": 698,
       "action": "dig",
       "reward": 80,
-      "blurb": "A supply cache buried inside the fort wall.",
+      "blurb": "SAILOR'S KNOT STRONGHOLD: A supply cache buried inside the fort wall.",
       "lines": [
         "THE GARRISON BURIED ITS SPARE POWDER HERE.",
         "DIG CAREFULLY."
@@ -77,29 +77,29 @@
     {
       "id": "glint",
       "cue": "glint",
-      "name": "GLINT ON THE SHORE",
+      "name": "LOST SPYGLASS LENS OF SAILOR'S KNOT STRONGHOLD",
       "x": 1344,
       "y": 273,
       "reward": 40,
-      "text": "A SAILOR'S SILVER BUTTON CATCHES THE LIGHT. THE ENGRAVING READS \"HOLD FAST\"."
+      "text": "A CHIPPED SPYGLASS LENS GLINTS IN THE SAND ON SAILOR'S KNOT STRONGHOLD. THE BRASS RIM IS STILL WARM FROM THE SUN."
     },
     {
       "id": "bottle",
       "cue": "bottle",
-      "name": "BOTTLE IN THE SURF",
+      "name": "BOTTLE IN THE SURF OF SAILOR'S KNOT STRONGHOLD",
       "x": 1419,
       "y": 489,
       "reward": 50,
-      "text": "A BARNACLED BOTTLE ROLLS IN THE FOAM. A DRY NOTE INSIDE NAMES A REEF AND A PRAYER."
+      "text": "A BARNACLED BOTTLE ROLLS IN THE FOAM OF SAILOR'S KNOT STRONGHOLD. A DRY NOTE INSIDE NAMES A REEF AND A PRAYER."
     },
     {
       "id": "rune",
       "cue": "rune",
-      "name": "RUNE ON THE ROCKS",
+      "name": "RUNE ON THE HEADLAND OF SAILOR'S KNOT STRONGHOLD",
       "x": 1344,
       "y": 1183,
       "reward": 60,
-      "text": "A VIOLET RUNE FLICKERS ON THE ROCK. THE OLD KEEPERS MARKED EVERY SAFE LANDING."
+      "text": "A VIOLET RUNE FLICKERS ON THE HEADLAND OF SAILOR'S KNOT STRONGHOLD. THE OLD KEEPERS MARKED EVERY SAFE LANDING."
     }
   ],
   "ambience": [

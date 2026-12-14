@@ -16,12 +16,12 @@
     {
       "id": "mooring",
       "icon": "anchor",
-      "name": "FORT MOORING",
+      "name": "MOLTEN SANDS FORTRESS MOORING",
       "sub": "MOLTEN SANDS FORTRESS DOCK",
       "x": 721,
       "y": 1441,
       "action": "talk",
-      "blurb": "The fort dock. The water below is deep and quiet.",
+      "blurb": "MOLTEN SANDS FORTRESS: The fort dock. The water below is deep and quiet.",
       "lines": [
         "THE FORT DOCK IS EMPTY.",
         "THAT WILL NOT LAST."
@@ -30,13 +30,13 @@
     {
       "id": "raid",
       "icon": "skull",
-      "name": "SKELETON FORT RAID",
+      "name": "MOLTEN SANDS FORTRESS GARRISON",
       "sub": "GARRISON",
       "x": 743,
       "y": 564,
       "action": "duel",
       "reward": 120,
-      "blurb": "The skeleton garrison holds the fort. Break the captain and the gate opens.",
+      "blurb": "MOLTEN SANDS FORTRESS: The skeleton garrison holds the fort. Break the captain and the gate open",
       "lines": [
         "THE GARRISON HAS SEEN YOU.",
         "BREAK THE CAPTAIN AND THE FORT IS YOURS."
@@ -45,13 +45,13 @@
     {
       "id": "vault",
       "icon": "key",
-      "name": "FORT VAULT",
+      "name": "MOLTEN SANDS FORTRESS STRONGROOM",
       "sub": "STRONGROOM",
       "x": 829,
       "y": 616,
       "action": "lock",
       "reward": 100,
-      "blurb": "A banded strongroom door behind the fort wall.",
+      "blurb": "MOLTEN SANDS FORTRESS: A banded strongroom door behind the fort wall.",
       "lines": [
         "THE LOCK IS OLD. THE GOLD IS OLDER.",
         "A STEADY HAND OPENS BOTH."
@@ -60,13 +60,13 @@
     {
       "id": "cache",
       "icon": "quest",
-      "name": "GARRISON CACHE",
+      "name": "MOLTEN SANDS FORTRESS HIDDEN CACHE",
       "sub": "DIG SPOT",
       "x": 638,
       "y": 676,
       "action": "dig",
       "reward": 80,
-      "blurb": "A supply cache buried inside the fort wall.",
+      "blurb": "MOLTEN SANDS FORTRESS: A supply cache buried inside the fort wall.",
       "lines": [
         "THE GARRISON BURIED ITS SPARE POWDER HERE.",
         "DIG CAREFULLY."
@@ -77,29 +77,29 @@
     {
       "id": "glint",
       "cue": "glint",
-      "name": "GLINT ON THE SHORE",
+      "name": "GOLD TOOTH IN THE GRIT OF MOLTEN SANDS FORTRESS",
       "x": 1213,
       "y": 497,
       "reward": 40,
-      "text": "A SAILOR'S SILVER BUTTON CATCHES THE LIGHT. THE ENGRAVING READS \"HOLD FAST\"."
+      "text": "A GOLD TOOTH SITS IN A CRACK ON MOLTEN SANDS FORTRESS. THE OWNER LEFT IN A HURRY, AND WITHOUT HIS SMILE."
     },
     {
       "id": "bottle",
       "cue": "bottle",
-      "name": "BOTTLE IN THE SURF",
+      "name": "THE GREEN GLASS NOTE OF MOLTEN SANDS FORTRESS",
       "x": 1691,
       "y": 190,
       "reward": 50,
-      "text": "A BARNACLED BOTTLE ROLLS IN THE FOAM. A DRY NOTE INSIDE NAMES A REEF AND A PRAYER."
+      "text": "GREEN GLASS WINKS UNDER THE SURF OF MOLTEN SANDS FORTRESS. THE CORK IS WAXED, AND THE NOTE INSIDE IS STILL DRY."
     },
     {
       "id": "rune",
       "cue": "rune",
-      "name": "RUNE ON THE ROCKS",
+      "name": "THE MOON-CUT SIGIL OF MOLTEN SANDS FORTRESS",
       "x": 1213,
       "y": 1202,
       "reward": 60,
-      "text": "A VIOLET RUNE FLICKERS ON THE ROCK. THE OLD KEEPERS MARKED EVERY SAFE LANDING."
+      "text": "A RUNE IS CUT INTO THE ROCK OF MOLTEN SANDS FORTRESS, COLD TO THE TOUCH. IT GLOWS ONLY WHEN THE MOON IS UP."
     }
   ],
   "ambience": [

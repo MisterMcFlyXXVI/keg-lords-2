@@ -16,7 +16,7 @@
     {
       "id": "mooring",
       "icon": "anchor",
-      "name": "MOORING & LANDFALL",
+      "name": "SAILOR'S BOUNTY MOORING",
       "sub": "SAILOR'S BOUNTY SHORE",
       "x": 1229,
       "y": 1328,
@@ -30,13 +30,13 @@
     {
       "id": "cache",
       "icon": "quest",
-      "name": "BURIED CACHE",
+      "name": "SAILOR'S BOUNTY HIDDEN CACHE",
       "sub": "DIG SPOT",
       "x": 1280,
       "y": 1104,
       "action": "dig",
       "reward": 80,
-      "blurb": "A soft patch of sand with an old cut in the turf.",
+      "blurb": "SAILOR'S BOUNTY: A soft patch of sand with an old cut in the turf.",
       "lines": [
         "THE SAND IS LOOSE HERE.",
         "SOMETHING METAL TURNS UNDER THE SHOVEL."
@@ -45,13 +45,13 @@
     {
       "id": "riddle",
       "icon": "key",
-      "name": "RIDDLE STONE",
+      "name": "SAILOR'S BOUNTY RIDDLE STONE",
       "sub": "OLD MARKER",
       "x": 1520,
       "y": 1040,
       "action": "lock",
       "reward": 70,
-      "blurb": "A weathered marker with three carved notches.",
+      "blurb": "SAILOR'S BOUNTY: A weathered marker with three carved notches.",
       "lines": [
         "THREE NOTCHES. THREE PACES.",
         "THE OLD MARKER STILL KEEPS ITS WORD."
@@ -60,13 +60,13 @@
     {
       "id": "captain",
       "icon": "skull",
-      "name": "SKELETON CAPTAIN",
+      "name": "SAILOR'S BOUNTY SKELETON CAPTAIN",
       "sub": "NIGHT WATCH",
       "x": 1203,
       "y": 1123,
       "action": "duel",
       "reward": 90,
-      "blurb": "A bone captain keeps the high ground after dark.",
+      "blurb": "SAILOR'S BOUNTY: A bone captain keeps the high ground after dark.",
       "lines": [
         "BONES RATTLE IN THE PALMS.",
         "THE CAPTAIN DOES NOT OFFER PARLEY."
@@ -77,29 +77,29 @@
     {
       "id": "glint",
       "cue": "glint",
-      "name": "GLINT ON THE SHORE",
+      "name": "THE CARPENTER'S TOKEN OF SAILOR'S BOUNTY",
       "x": 1248,
       "y": 1002,
       "reward": 40,
-      "text": "A SAILOR'S SILVER BUTTON CATCHES THE LIGHT. THE ENGRAVING READS \"HOLD FAST\"."
+      "text": "A BRASS CARPENTER'S TOKEN CATCHES THE LIGHT ON SAILOR'S BOUNTY. ONE SIDE BEARS A HAMMER, THE OTHER A PRAYER."
     },
     {
       "id": "bottle",
       "cue": "bottle",
-      "name": "BOTTLE IN THE SURF",
+      "name": "THE KEEPER'S BOTTLE OF SAILOR'S BOUNTY",
       "x": 1318,
       "y": 995,
       "reward": 50,
-      "text": "A BARNACLED BOTTLE ROLLS IN THE FOAM. A DRY NOTE INSIDE NAMES A REEF AND A PRAYER."
+      "text": "A LIGHTHOUSE KEEPER'S BOTTLE LIES IN THE WRACK OF SAILOR'S BOUNTY. IT STILL SMELLS OF LAMP OIL."
     },
     {
       "id": "rune",
       "cue": "rune",
-      "name": "RUNE ON THE ROCKS",
+      "name": "THE FIRST LANDING MARK OF SAILOR'S BOUNTY",
       "x": 1248,
       "y": 1226,
       "reward": 60,
-      "text": "A VIOLET RUNE FLICKERS ON THE ROCK. THE OLD KEEPERS MARKED EVERY SAFE LANDING."
+      "text": "THE FIRST LANDING MARK OF SAILOR'S BOUNTY IS CARVED BELOW THE TIDE LINE. SOMEONE KEPT IT CLEAN FOR YEARS."
     }
   ],
   "ambience": [

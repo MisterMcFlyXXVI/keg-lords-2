@@ -16,7 +16,7 @@
     {
       "id": "shipwright",
       "icon": "anchor",
-      "name": "SHIPWRIGHT",
+      "name": "DAGGER TOOTH SHIPWRIGHT",
       "sub": "DAGGER TOOTH OUTPOST HARBOR",
       "x": 1748,
       "y": 1444,
@@ -31,7 +31,7 @@
     {
       "id": "tavern",
       "icon": "tankards",
-      "name": "TAVERN",
+      "name": "DAGGER TOOTH TAVERN",
       "sub": "OUTPOST HEARTH",
       "x": 1393,
       "y": 467,
@@ -45,12 +45,12 @@
     {
       "id": "guild",
       "icon": "chest",
-      "name": "TREASURE GUILD",
+      "name": "DAGGER TOOTH GUILD",
       "sub": "MARKET TERRACE",
       "x": 1385,
       "y": 411,
       "action": "guild",
-      "blurb": "The Gold Hoarders count chests in the shade.",
+      "blurb": "DAGGER TOOTH: The Gold Hoarders count chests in the shade.",
       "lines": [
         "BRING A CHEST AND WE WILL TALK."
       ]
@@ -58,13 +58,13 @@
     {
       "id": "outfitter",
       "icon": "crate",
-      "name": "EQUIPMENT OUTFITTER",
+      "name": "DAGGER TOOTH OUTFITTER",
       "sub": "MARKET TERRACE",
       "x": 1463,
       "y": 702,
       "action": "shop",
       "cat": 2,
-      "blurb": "Rope, lanterns and every small thing a voyage eats.",
+      "blurb": "DAGGER TOOTH: Rope, lanterns and every small thing a voyage eats.",
       "lines": [
         "EVERYTHING A VOYAGE EATS, I SELL."
       ]
@@ -72,12 +72,12 @@
     {
       "id": "emissary",
       "icon": "banner",
-      "name": "EMISSARY TABLE",
+      "name": "DAGGER TOOTH EMISSARY",
       "sub": "OUTPOST TERRACE",
       "x": 1493,
       "y": 538,
       "action": "emissary",
-      "blurb": "A banner table for the guilds of the isles.",
+      "blurb": "DAGGER TOOTH: A banner table for the guilds of the isles.",
       "lines": [
         "RAISE A FLAG AND THE ISLES WILL ANSWER."
       ]
@@ -87,29 +87,29 @@
     {
       "id": "glint",
       "cue": "glint",
-      "name": "GLINT ON THE SHORE",
+      "name": "SILVER IN THE ROCKS OF DAGGER TOOTH",
       "x": 1198,
       "y": 340,
       "reward": 40,
-      "text": "A SAILOR'S SILVER BUTTON CATCHES THE LIGHT. THE ENGRAVING READS \"HOLD FAST\"."
+      "text": "A SAILOR'S SILVER BUTTON IS WEDGED IN THE ROCK ON DAGGER TOOTH. THE ENGRAVING READS \"HOLD FAST\"."
     },
     {
       "id": "bottle",
       "cue": "bottle",
-      "name": "BOTTLE IN THE SURF",
+      "name": "MESSAGE FROM THE DEEP OF DAGGER TOOTH",
       "x": 1546,
       "y": 620,
       "reward": 50,
-      "text": "A BARNACLED BOTTLE ROLLS IN THE FOAM. A DRY NOTE INSIDE NAMES A REEF AND A PRAYER."
+      "text": "A BOTTLE TUMBLES ASHORE ON DAGGER TOOTH. THE HANDWRITING IS SHAKY: \"DO NOT TRUST THE CALM WATER\"."
     },
     {
       "id": "rune",
       "cue": "rune",
-      "name": "RUNE ON THE ROCKS",
+      "name": "STORM-WARD MARK OF DAGGER TOOTH",
       "x": 1254,
       "y": 896,
       "reward": 60,
-      "text": "A VIOLET RUNE FLICKERS ON THE ROCK. THE OLD KEEPERS MARKED EVERY SAFE LANDING."
+      "text": "A STORM-WARD RUNE STANDS ON DAGGER TOOTH. SALT HAS EATEN THE EDGES, BUT THE CENTRE STILL BURNS VIOLET."
     }
   ],
   "ambience": [
