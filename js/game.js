@@ -358,7 +358,9 @@
   }
 
   function handleTap(vx, vy) {
-    if (G.mode === 'diorama' && window.IslandDiorama) { IslandDiorama.tap(vx, vy); return; }
+    /* The diorama owns taps only while its chart is in play. Shops, taverns,
+       guild halls, maps and dialogue overlays must receive the normal hotspots. */
+    if (G.mode === 'diorama' && G.state === 'play' && window.IslandDiorama) { IslandDiorama.tap(vx, vy); return; }
     if (G.state === 'cinematic') {
       var hc = hotspotAt(G.hotspots, vx, vy);
       if (hc && hc.act === 'deck') { openDeck(); return; }
@@ -541,7 +543,6 @@
     if (G.state === 'title') return;
     if (G.state !== 'play') return;
     if (G.mode === 'diorama' && window.IslandDiorama) { IslandDiorama.pressB(); return; }
-    if (G.mode === 'foot' && window.Extras && Extras.footB()) return;
     if (G.mode === 'sail') {
       /* sails: stopped -> half -> full -> stopped */
       G.sloop.sail = (G.sloop.sail + 1) % 4;
@@ -796,7 +797,6 @@
     for (var i = 0; i < 9; i++) {
       spawnParticle(px + (Math.random() * 12 - 6), py, (Math.random() * 60 - 30), -30 - Math.random() * 60, '#e09f3e', 2, 0.5, 220);
     }
-    if (G.mode === 'foot') G.player.anim = 3;
     if (map.strikes >= need) {
       Chiptune.sfx('clunk');
       setTimeout(function () { Chiptune.sfx('chest'); }, 160);
@@ -1093,6 +1093,7 @@
       if (p.grav > 0) p.vx *= 0.96;
     }
 
+    if (G.mode === 'diorama' && window.IslandDiorama && IslandDiorama.chrome) IslandDiorama.chrome();
     if (G.state === 'battle') {
       Battle.update(dt);
       if (Battle.done) {
@@ -1125,8 +1126,7 @@
     var left = keys['KeyA'] || keys['ArrowLeft'] || dirs.left;
     var right = keys['KeyD'] || keys['ArrowRight'] || dirs.right;
 
-    if (G.mode === 'foot') updateFoot(dt, up, down, left, right);
-    else updateSail(dt, up, down, left, right);
+    updateSail(dt, up, down, left, right);
 
     /* target island label + regional sea */
     var is = currentIsland();

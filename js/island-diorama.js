@@ -62,7 +62,7 @@
     secretFx: null, challenge: null, loading: true, msg: null, msgT: 0,
     intro: null, proc: false
   };
-  var cache = {};
+  var cache = {}, cacheOrder = [], releasedCount = 0;
   var canvas = null, S = loadBook();
 
   /* One GBA buffer for the whole game. The CSS integer scale and the
@@ -118,25 +118,71 @@
   }
 
   /* ------------------------------------------------------------ loading */
+  /* Keep only the current chart and one previous chart decoded. Evicting the
+   * pixels explicitly matters on iOS: a full island painting plus its mips is
+   * roughly 20 MB, and a long voyage can visit every outpost. */
+  function releaseRec(rec) {
+    if (!rec || rec._released) return;
+    rec._released = true; rec.evicted = true;
+    var freed = false;
+    try {
+      if (rec.img) {
+        if (typeof rec.img.close === 'function') rec.img.close();
+        else rec.img.src = '';
+        rec.img = null; freed = true;
+      }
+    } catch (e) { }
+    try {
+      (rec.mips || []).forEach(function (m) {
+        var im = m && m.img; if (!im) return;
+        if (typeof im.close === 'function') im.close();
+        else if (im.getContext) { im.width = 0; im.height = 0; }
+        else im.src = '';
+        freed = true;
+      });
+    } catch (e) { }
+    rec.mips = null; rec.edge = null; rec.bbox = null; rec.data = null; rec.state = 'evicted';
+    if (freed) releasedCount++;
+  }
+  function touchCache(slug) {
+    var at = cacheOrder.indexOf(slug);
+    if (at >= 0) cacheOrder.splice(at, 1);
+    cacheOrder.push(slug);
+    var keep = D.slug || slug;
+    while (cacheOrder.length > 2) {
+      var victim = null;
+      for (var i = 0; i < cacheOrder.length; i++) {
+        if (cacheOrder[i] !== keep) { victim = cacheOrder[i]; break; }
+      }
+      if (!victim) break;
+      cacheOrder.splice(cacheOrder.indexOf(victim), 1);
+      var old = cache[victim]; delete cache[victim];
+      if (old) releaseRec(old);
+    }
+  }
   function fetchData(slug) {
     var rec = cache[slug];
-    if (rec && (rec.state === 'ready' || rec.state === 'loading')) return rec;
+    if (rec && (rec.state === 'ready' || rec.state === 'loading')) { touchCache(slug); return rec; }
     rec = cache[slug] = { slug: slug, state: 'loading', data: null, img: null, edge: [], bbox: null };
+    touchCache(slug);
     fetch('maps/' + slug + '/island.json').then(function (r) {
       if (!r.ok) throw new Error('missing island.json');
       return r.json();
     }).then(function (data) {
+      if (rec.evicted) return;
       rec.data = data;
       var im = new Image();
       im.onload = function () {
+        if (rec.evicted) { try { im.src = ''; } catch (e) { } return; }
         rec.img = im;
         buildMips(rec);
         buildEdge(rec);
         rec.state = 'ready';
       };
-      im.onerror = function () { rec.state = 'error'; };
+      im.onerror = function () { if (!rec.evicted) rec.state = 'error'; };
       im.src = 'maps/' + slug + '/' + (data.art || 'ground.png');
     }).catch(function (e) {
+      if (rec.evicted) return;
       rec.state = 'error';
       rec.error = e && e.message;
     });
@@ -373,6 +419,7 @@
     } else {
       talk(h);
     }
+    syncChrome();
   }
 
   function talk(h) {
@@ -440,7 +487,52 @@
     text(ctx, label, x + w / 2, y + Math.floor((h - 7) / 2), {
       color: kind === 'parch' ? 'ink' : 'gold', align: 'center', shadow: kind === 'parch' ? null : 'dark'
     });
-    D.buttons.push({ x: x, y: y, w: w, h: h, fn: fn });
+    var hw = Math.max(w, 56), hh = Math.max(h, 56);
+    D.buttons.push({
+      x: clamp(x + (w - hw) / 2, 0, W - hw), y: clamp(y + (h - hh) / 2, 0, H - hh),
+      w: hw, h: hh, fn: fn, label: label
+    });
+  }
+  function retryChart() {
+    if (!D.slug) return;
+    D.data = null; D.loading = true; D.buttons = []; D.sel = null; D.modal = null; D.dlg = null;
+    var rec = fetchData(D.slug);
+    D.rec = rec; D.data = rec.data;
+    if (rec.state === 'ready') startView(rec);
+    sfx('ui'); toast('RETRYING CHART...', 'teal');
+  }
+  function exitIntroToSea() {
+    if (!D.intro) { leave(); return; }
+    /* The normal opening buys the sloop. Keep that result if the chart itself
+       failed, so the error exit leaves a playable sea instead of a broken arc. */
+    try {
+      if (window.Arc && Arc.sloopBought && !Arc.sloopBought() && Arc.buySloop) Arc.buySloop();
+    } catch (e) { }
+    finishIntro();
+  }
+  function drawChartWait(ctx) {
+    D.buttons = [];
+    var err = D.rec && D.rec.state === 'error';
+    panel(ctx, 88, 90, 304, 138, 'parch');
+    text(ctx, err ? 'CHART MISSING' : 'CHARTING...', 240, 104, { color: 'ink', align: 'center', scale: 2, shadow: null });
+    text(ctx, err ? 'THE GOLDEN SANDS CHART DID NOT LOAD.' : 'THE HARBOR CHART IS ON ITS WAY.', 240, 130, { color: 'brown', align: 'center', shadow: null });
+    if (err) {
+      introBtn(ctx, 94, 160, 140, 28, 'RETRY', 'parch', retryChart);
+      introBtn(ctx, 246, 160, 140, 28, 'EXIT TO SEA', 'dark', exitIntroToSea);
+    } else {
+      introBtn(ctx, 150, 160, 180, 28, 'EXIT TO SEA', 'dark', exitIntroToSea);
+    }
+    text(ctx, 'EXIT TO SEA BUYS THE STARTER SLOOP FOR 2,000 G.', 240, 204, { color: 'brown', align: 'center', shadow: null });
+  }
+  function drawChartMissing(ctx) {
+    D.buttons = [];
+    var err = D.rec && D.rec.state === 'error';
+    panel(ctx, 88, 90, 304, 138, 'parch');
+    text(ctx, err ? 'CHART MISSING' : 'CHARTING...', 240, 104, { color: 'ink', align: 'center', scale: 2, shadow: null });
+    text(ctx, err ? 'THE ISLAND CHART DID NOT LOAD.' : 'THE ISLAND CHART IS ON ITS WAY.', 240, 130, { color: 'brown', align: 'center', shadow: null });
+    if (err) introBtn(ctx, 94, 160, 140, 28, 'RETRY', 'parch', retryChart);
+    introBtn(ctx, 246, 160, 140, 28, 'BACK TO SEA', 'dark', leave);
+    text(ctx, 'YOU CAN ALWAYS RETURN FROM THE CHART.', 240, 204, { color: 'brown', align: 'center', shadow: null });
   }
   function introTop(ctx, label) {
     panel(ctx, 6, 6, 300, 16, 'dark');
@@ -639,12 +731,12 @@
     var I = D.intro; if (!I) return;
     if (I.act === 'wake') {
       var b = introPoint(I.bottle);
-      if (dist(x, y, b.x, b.y - 2) < 24) { I.act = 'glint'; I.t = 0; sfx('map'); }
+      if (dist(x, y, b.x, b.y - 2) < 30) { I.act = 'glint'; I.t = 0; sfx('map'); }
     } else if (I.act === 'note') { I.act = 'pan'; I.t = 0; sfx('ui'); }
     else if (I.act === 'pan') introSkip();
     else if (I.act === 'larinna') {
       var l = introPoint(I.larinna);
-      if (dist(x, y, l.x, l.y - 10) < 28) { I.act = 'offer'; I.t = 0; sfx('talk'); }
+      if (dist(x, y, l.x, l.y - 10) < 30) { I.act = 'offer'; I.t = 0; sfx('talk'); }
     } else if (I.act === 'castoff') finishIntro();
   }
   function introAction() {
@@ -659,6 +751,7 @@
   }
   function introBack() {
     var I = D.intro; if (!I) return;
+    if (I.act === 'wake') { exitIntroToSea(); return; }
     if (I.act === 'note') { I.act = 'pan'; I.t = 0; }
     else if (I.act === 'offer') { I.act = 'larinna'; I.t = 0; I.msg = null; }
     else if (I.act === 'pan') introSkip();
@@ -824,19 +917,30 @@
       if (y < 200 || x < 6 || x > 474) { D.sel = null; D.focus = null; sfx('ui'); return; }
       return; /* sheet buttons are handled in the HUD loop through D.buttons */
     }
-    /* pins: hit box follows the scaled icon, anchored at the entrance point */
-    var v = view(), size = Math.round(18 * pinScale());
+    /* Pins keep their crisp 16x16 art, but the tap target is 56 canvas px
+       (44 CSS px at the 390 px phone viewport). Choose the nearest pin when
+       large hit boxes touch, so a cluster never steals the lower pin. */
+    var v = view(), HIT = 56, best = null, bestD = 1e9;
     for (var p = 0; p < (D.data ? D.data.hotspots.length : 0); p++) {
       var h = D.data.hotspots[p];
       var sx = (h.x - D.cx) * v + W / 2, sy = (h.y - D.cy) * v + H / 2;
-      if (x >= sx - size / 2 - 4 && x <= sx + size / 2 + 4 && y >= sy - size - 9 && y <= sy + 7) { sheet(h); return; }
+      var hy = sy - 14;
+      if (Math.abs(x - sx) <= HIT / 2 && Math.abs(y - hy) <= HIT / 2) {
+        var d = dist(x, y, sx, hy);
+        if (d < bestD) { bestD = d; best = h; }
+      }
     }
-    /* secrets: no icon, a small forgiving hit area */
+    /* Choose the closest target across pins and secrets. A large pin hit box
+       must not steal a crab that sits beside a doorway at overview zoom. */
+    var nearSecret = null, nearSecretD = 1e9;
     for (var s = 0; s < (D.data ? D.data.secrets.length : 0); s++) {
       var sec = D.data.secrets[s];
       var ex = (sec.x - D.cx) * v + W / 2, ey = (sec.y - D.cy) * v + H / 2;
-      if (dist(x, y, ex, ey) <= 13) { triggerSecret(sec); return; }
+      var sd = dist(x, y, ex, ey);
+      if (sd <= 28 && sd < nearSecretD) { nearSecretD = sd; nearSecret = sec; }
     }
+    if (best && (!nearSecret || bestD <= nearSecretD)) { sheet(best); return; }
+    if (nearSecret) { triggerSecret(nearSecret); return; }
     if (D.sel) { D.sel = null; D.focus = null; }
   }
 
@@ -906,8 +1010,18 @@
     return 0.8 + 0.2 * clamp(t, 0, 1);
   }
 
+  function syncChrome() {
+    var g = G(); if (!g || !D.active) return;
+    var ab = document.getElementById('abtns');
+    if (ab) {
+      var want = g.state === 'play' ? 'none' : '';
+      if (ab.style.display !== want) ab.style.display = want;
+    }
+  }
+
   function update(dt) {
     D.t += dt;
+    syncChrome();
     var rec = D.rec || (D.slug ? cache[D.slug] : null);
     if (rec && rec.state === 'ready' && (!D.data || D.loading)) { D.rec = rec; D.data = rec.data; startView(rec); }
     if (D.intro) { introUpdate(dt); return; }
@@ -991,10 +1105,70 @@
     ctx.imageSmoothingEnabled = false;
   }
 
+  function drawGull(ctx, x, y, i, perched) {
+    x = Math.round(x); y = Math.round(y);
+    var f = Math.floor(D.t * 5 + i * 1.7) % 3;
+    if (!perched) y += Math.round(Math.sin(D.t * 2 + i) * 2);
+    R(ctx, x - 1, y + 1, 3, 2, '#f4f1e8');
+    R(ctx, x + 1, y, 2, 1, '#f4f1e8');
+    R(ctx, x + 3, y, 2, 1, '#d9a441');
+    R(ctx, x, y + 2, 1, 1, '#8f969c');
+    if (perched) {
+      R(ctx, x - 2, y + 1, 1, 1, '#2a3036'); R(ctx, x + 1, y + 1, 1, 1, '#2a3036');
+      R(ctx, x - 2, y + 2, 1, 2, '#8a6a3a'); R(ctx, x + 1, y + 2, 1, 2, '#8a6a3a');
+      if (f === 0) R(ctx, x - 2, y + 3, 1, 1, '#2a3036');
+    } else if (f === 0) {
+      R(ctx, x - 4, y - 1, 3, 1, '#e9e6dd'); R(ctx, x + 2, y - 1, 3, 1, '#e9e6dd');
+    } else if (f === 1) {
+      R(ctx, x - 4, y + 1, 3, 1, '#d8d5cc'); R(ctx, x + 2, y + 1, 3, 1, '#d8d5cc');
+    } else {
+      R(ctx, x - 4, y + 3, 3, 1, '#d8d5cc'); R(ctx, x + 2, y + 3, 3, 1, '#d8d5cc');
+    }
+  }
+  function drawCrab(ctx, x, y, i) {
+    var f = Math.floor(D.t * 6 + i * 1.4) % 3;
+    x = Math.round(x) + (f === 0 ? -2 : f === 2 ? 2 : 0); y = Math.round(y);
+    R(ctx, x - 2, y, 5, 2, '#c1121f');
+    R(ctx, x - 1, y - 1, 3, 1, '#e85d04');
+    R(ctx, x - 3, y - 1, 1, 1, '#c1121f'); R(ctx, x + 3, y - 1, 1, 1, '#c1121f');
+    R(ctx, x - 3, y + 2, 1, 1, '#7a0c0f'); R(ctx, x + 3, y + 2, 1, 1, '#7a0c0f');
+    R(ctx, x - 2, y + 2, 1, 1, '#5a0608'); R(ctx, x + 2, y + 2, 1, 1, '#5a0608');
+    if (f === 1) { R(ctx, x - 1, y - 2, 1, 1, '#10141f'); R(ctx, x + 2, y - 2, 1, 1, '#10141f'); }
+  }
+  function drawWildlife(ctx, v, dx, dy) {
+    var b = D.rec && D.rec.bbox; if (!b) return;
+    var bw = b.x1 - b.x, bh = b.y1 - b.y; if (bw <= 0 || bh <= 0) return;
+    var gulls = [
+      { x: b.x + bw * 0.28, y: b.y + bh * 0.20, r: bw * 0.055, p: 0.00, s: 0.50 },
+      { x: b.x + bw * 0.72, y: b.y + bh * 0.28, r: bw * 0.042, p: 2.10, s: -0.40 }
+    ];
+    for (var g = 0; g < gulls.length; g++) {
+      var q = gulls[g], t = D.t * q.s + q.p;
+      var gx = q.x + Math.cos(t) * q.r;
+      var gy = q.y + Math.sin(t * 1.6) * q.r * 0.25;
+      drawGull(ctx, dx + gx * v, dy + gy * v, g, false);
+    }
+    var perch = null;
+    (D.data.ambience || []).some(function (a) {
+      if (a.type === 'palm' || a.type === 'banner' || a.type === 'lantern') { perch = a; return true; }
+      return false;
+    });
+    if (perch) drawGull(ctx, dx + perch.x * v, dy + (perch.y - 22) * v, 4, true);
+    else drawGull(ctx, dx + (b.x + bw * 0.16) * v, dy + (b.y + bh * 0.24) * v, 4, true);
+    var crabs = (D.data.secrets || []).filter(function (s) { return s.cue === 'crab'; }).slice(0, 2);
+    if (!crabs.length) {
+      crabs = [{ x: b.x + bw * 0.32, y: b.y + bh * 0.82 }, { x: b.x + bw * 0.68, y: b.y + bh * 0.78 }];
+    }
+    for (var c = 0; c < crabs.length; c++) {
+      var s = crabs[c];
+      drawCrab(ctx, dx + (s.x + (c ? 16 : -12)) * v, dy + (s.y + 6) * v, c + 5);
+    }
+  }
+
   function ambience(ctx) {
-    if (!D.data || !D.data.ambience) return;
+    if (!D.data) return;
     var v = view(), dx = W / 2 - D.cx * v, dy = H / 2 - D.cy * v;
-    D.data.ambience.forEach(function (a, i) {
+    (D.data.ambience || []).forEach(function (a, i) {
       var sx = dx + a.x * v, sy = dy + a.y * v;
       if (sx < -8 || sy < -8 || sx > W + 8 || sy > H + 8) return;
       if (a.type === 'smoke') {
@@ -1013,8 +1187,13 @@
       } else if (a.type === 'banner') {
         var b = Math.round(Math.sin(D.t * 2.2 + i) * 1);
         R(ctx, sx + b, sy, 1, 2, '#a4161a');
+      } else if (a.type === 'gull') {
+        drawGull(ctx, sx, sy, i, false);
+      } else if (a.type === 'crab') {
+        drawCrab(ctx, sx, sy, i + 9);
       }
     });
+    drawWildlife(ctx, v, dx, dy);
   }
 
   function cue(ctx, sec, sx, sy) {
@@ -1095,7 +1274,7 @@
     function btn(x, y, w, h, label, col, fn) {
       panel(ctx, x, y, w, h, 'dark');
       text(ctx, label, x + w / 2, y + Math.floor((h - 7) / 2), { color: col || 'gold', align: 'center', shadow: 'dark' });
-      D.buttons.push({ x: x, y: y, w: w, h: h, fn: fn });
+      D.buttons.push({ x: x, y: 0, w: w, h: Math.max(h, 56), fn: fn });
     }
     btn(6, 6, 58, 15, '< SHIP', 'teal', leave);
     var nm = D.data ? D.data.name : 'CHARTING...';
@@ -1115,7 +1294,7 @@
       var w = b.w || 120;
       panel(ctx, x, 268, w, 24, b.on ? 'parch' : 'wood');
       text(ctx, b.label, x + w / 2, 276, { color: b.on ? 'ink' : 'gold', align: 'center', shadow: b.on ? null : 'dark' });
-      D.buttons.push({ x: x, y: 268, w: w, h: 24, fn: b.fn });
+      D.buttons.push({ x: x, y: 252, w: w, h: 56, fn: b.fn, label: b.label });
       x += w + 8;
     });
   }
@@ -1213,8 +1392,8 @@
     ctx.clearRect(0, 0, W, H);
     sea(ctx);
     if (!D.data || !D.rec || D.rec.state !== 'ready') {
-      panel(ctx, 120, 140, 240, 40, 'wood');
-      text(ctx, D.rec && D.rec.state === 'error' ? 'CHART MISSING' : 'CHARTING…', 240, 152, { color: 'gold', align: 'center', shadow: 'dark' });
+      if (D.intro) drawChartWait(ctx);
+      else drawChartMissing(ctx);
       ctx.restore();
       return [];
     }
@@ -1273,6 +1452,15 @@
     active: function () { return D.active; },
     slug: function () { return D.slug; },
     state: function () { return D; },
+    chrome: syncChrome,
+    cacheInfo: function () {
+      var islands = {};
+      Object.keys(cache).forEach(function (k) {
+        var r = cache[k];
+        islands[k] = { state: r.state, hasImg: !!r.img, mips: r.mips ? r.mips.length : 0 };
+      });
+      return { count: Object.keys(cache).length, order: cacheOrder.slice(), released: releasedCount, islands: islands };
+    },
     bookCount: foundCount
   };
 })();

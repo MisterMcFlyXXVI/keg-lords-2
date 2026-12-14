@@ -1,9 +1,19 @@
 # HANDOFF — Keg Lords (GBA pixel PWA)
 
 **Repo:** `MisterMcFlyXXVI/keg-lords-2`
-**Latest pass:** rebrand to Keg Lords, Supabase Auth + account binding, multi-world crews with invite codes, and the sync/payout/mobile fixes from the old audit (section 6 lists what changed; sections 2 and 4 are rewritten to match).
+**Latest pass:** island landings are now scenic 480x320 dioramas, not walkable maps. The touch loop from a hotspot pin through shop/tavern/guild/map overlays is restored; pins, secrets, sheet buttons and intro recovery use 44 px phone targets; and the decoded island cache keeps only the current chart plus one previous chart.
 
 Read section 2 before touching anything. The save format, the crew economy and the SQL functions are the parts that break players' progress.
+
+### 1.0 Current island architecture (read this first)
+
+- `js/island-diorama.js` is the landing layer. `enter()` draws `maps/<slug>/ground.png` and `island.json`; `enterFallback()` paints a procedural scenic chart for islands without a map. On-foot walking, `foreground.png`, `collision.json` and `RasterIsland` are retired.
+- 42 maps exist. Each has `hotspots`, `secrets`, `ambience`, `water` and `spawn`. Hotspots open the sheet, then `shop`, `tavern`, `guild`, `journal`, `emissary`, `voyage` or a challenge.
+- `handleTap` sends taps to the diorama only when `Game.g.mode === 'diorama' && Game.g.state === 'play'`. All overlays therefore receive normal hotspots. When a diorama overlay is open, the game shows A/B again so mobile players can always close it.
+- A/B remain hidden in the scenic view itself. The canvas shows `< SHIP`, `JOURNAL`, the sheet and the bottom hint instead.
+- The image cache is capped at two decoded charts. Eviction sets `Image.src = ''` (or calls `ImageBitmap.close()`) and zeroes every mip canvas; `IslandDiorama.cacheInfo()` reports the live set.
+- Intro loading and error states are canvas screens inside the diorama. `CHART MISSING` offers `RETRY` and `EXIT TO SEA`; `[B]` or `introBack()` at the wake stage exits to sea. It never waits behind a hidden A/B button. Normal landings with a missing chart also offer `RETRY` and `BACK TO SEA`.
+- Ambient wildlife is procedural: two wheeling gulls, a perched gull and up to two scuttling crabs, alongside the map's smoke, lantern, palm and banner entries.
 
 ---
 
@@ -15,13 +25,18 @@ Zero build step, zero bundler, zero `package.json`. Plain ES5 script tags in a f
 
 | Path | Lines | Responsibility |
 |---|---|---|
-| `index.html` | 208 | Markup, all CSS (inline `<style>`), canvas, D-pad/A/B/menu/music/spy buttons, boot splash. Script order matters (see 1.4). |
+| `index.html` | 289 | Markup, all CSS (inline `<style>`), canvas, D-pad/A/B/menu/music/spy buttons, boot splash. Script order matters (see 1.4). |
+| `js/island-diorama.js` | 1466 | Scenic landing engine: chart cache, mips, shoreline surf, hotspot pins, secrets, journal, intro, wildlife and the 2-chart eviction cap. |
+| `js/ui-pins.js` | 75 | `Pins` sprite sheet loader for `assets/ui-pins.png`; matrix fallback. |
+| `assets/ui-pins.png` | — | 144x16 pin sheet: anchor, tankards, chest, skull, crate, cutlass, banner, quest, key. |
+| `maps/*/island.json`, `maps/*/ground.png` | 42 maps | Non-traversable scenic charts, hotspots, secrets and ambience. |
+| `verify_shots/shoot-f7.js`, `shoot-k11.js` | — | Playwright diorama proof scripts (390x844 overview, sheet, secret). |
 | `js/art.js` | 2331 | Legacy GBA art kit: tiles for 4 biomes, props, shore/fringe/water-edge, `Art.panel` window frames, fonts, 32×40 captain (`drawCaptain`), NPC portraits, map sloop bake, ship liveries. |
 | `js/px.js` | 1441 | **New** pixel engine (`window.Px`). Owns all offscreen bakes + scene layers for Deck cutscene and Naval SOS. Exposes `Px.scene/sky/ocean/crests/landmarks/deck/sail/helm/meg/skelly/tentacle/cannon/reticle/B`. |
 | `js/world.js` | 1567 | World generation: 93 islands across 4 regions, terrain grid, region field/weights, props, geysers, walkability, `World.at/blocked`, seaports, forts, hideout K-11. |
-| `js/game.js` | 1673 | Main loop, input, state machine, overworld update/draw, sailing, digging, hazards, weather particles, save/load, `window.Game`. |
+| `js/game.js` | 2436 | Main loop, input, state machine, overworld update/draw, sailing, hazards, weather particles, save/load, `window.Game`. Diorama taps route only while `state === 'play'`. |
 | `js/ui.js` | 599 | Title screen, ship's chart (map tabs), HUD, parchment maps bake, dialogue box, rank table, legacy shop item list. |
-| `js/screens.js` | 465 | Full-screen overlays: shop, tavern (K-11 ledger), tally, voyage, crew roster, deck cutscene frame + barrels. |
+| `js/screens.js` | 713 | Full-screen overlays: shop, tavern (K-11 ledger), tally, voyage, crew roster, deck cutscene frame + barrels. Shop tabs and close strips use 56 canvas px (44 CSS px at 390) hit boxes. |
 | `js/battle.js` | 762 | Naval SOS defense: phases, boss AI, cannon/brace, multi-crew defenders, HUD, monster/tentacle drawing (delegated to `Px`). |
 | `js/stages.js` | 890 | Faction land stages: side-scroller (Hoarders), 3-wave arena (Souls), cargo run + snake concertina (Merchant). |
 | `js/crew.js` | 611 | **Persistence core**: personal gold / crew hoard, voyages, SOS, first mates, tavern tiers, Supabase REST transport + 1.5 s poll. |
@@ -30,13 +45,13 @@ Zero build step, zero bundler, zero `package.json`. Plain ES5 script tags in a f
 | `js/cloud.js` | ~190 | **New.** Supabase transport with no library: GoTrue auth (password, magic link, refresh), PostgREST/RPC `fetch`, invite-link capture, and the one-time `seaoftheives.*` → `keg_lords.*` key migration. Loaded right after the config. |
 | `js/account.js` | ~330 | **New.** ACCOUNT & CREW modal (a DOM overlay, so iOS shows a real keyboard), local-save → `kl_profiles` binding/sync, world create/join/switch UI, invite handling. Initialised last. |
 | `js/supabase-config.js` | 9 | `window.KEG_LORDS_SUPABASE = { url, key }`. Placeholders ⇒ offline mode. |
-| `sw.js` | 61 | Cache-first service worker, `CACHE = 'keg-lords-v10'`, 19 assets; Supabase requests bypass it. |
+| `sw.js` | 102 | Cache-first service worker, `CACHE = 'keg-lords-v140'`; caches the app shell, pin sheet and eight outpost charts. Supabase requests bypass it. |
 | `manifest.webmanifest` | 45 | PWA manifest (standalone, portrait-agnostic, icons). |
 | `supabase/schema.sql` | ~420 | 5 `kl_*` tables, RLS, 13 RPCs. Re-runnable (`DROP POLICY IF EXISTS` + `CREATE POLICY`). Tested against Postgres 16. |
 | `icon.svg`, `icon-192.png`, `icon-512.png` | — | Icons. |
 | `screenshots/*.png` | 58 files | Reference captures from the visual pass (not shipped, not cached). |
 
-No CSS, JS test, or config files exist outside this list. The verification harnesses used during development live outside the repo (`/tmp/verify/run.mjs`, `hazards.mjs`, `@napi-rs/canvas` headless) and are not committed — recreate them if you need them.
+No CSS or config files exist outside this list. Two Playwright proof scripts live in `verify_shots/` (`shoot-f7.js`, `shoot-k11.js`) and use the current `IslandDiorama` API; run them against a local server on port 3003. They are developer aids, not part of the shipped shell.
 
 ### 1.2 Global state objects
 
@@ -44,11 +59,11 @@ There is no `gameState.js`. Three globals hold everything:
 
 **`Game.g` — "gameState"** (`js/game.js:11-29`, the `G` object)
 ```
-state, time, mode ('sail'|'foot'), hasSave,
+state, time, mode ('sail'|'diorama'), hasSave,
 gold, hoard, rep,                       // gold/hoard are CACHES of Crew wallets
 upgrades {speed,turn,shovel,spy,livery,hull,cannon,cutlass},
 sloop {x,y,angle,speed,sail,chests[]},
-player {x,y,dir,frame,anim,walking},    // "playerState"
+player {x,y,dir,frame,anim,walking},    // legacy sail/arc position; not a walking controller
 carry, groundChest, maps[], mapTab,
 tally, dialog, prompt, toasts[], hotspots[],
 digStrikes, cam{x,y}, shake, spyView, music,
@@ -482,7 +497,7 @@ new NPC idle frames (the existing four-frame loop is unchanged), and hull pitch 
 ## 24. Gilded Sands arc, Trimmed Sails, Crow's Nest kegs (js/arc.js)
 
 - **Opening:** Port Merrick at D-10 is now **GILDED SANDS**. `Arc.begin()` (called by `newGame`) wakes
-  the captain on foot at its tavern with a 2,500 G pouch and a bottle in the sand. `[A]` on the bottle
+  the captain on the Golden Sands diorama with a 2,500 G pouch and a bottle in the sand. `[A]` on the bottle
   opens a parchment with the Mister McFly note; the flag is kept in `localStorage.kl_arc_v1`.
 - **Larinna:** her menu sells a sloop for 2,000 G from the pouch (`Arc.buySloop`).
 - **K-11:** an old crew chest and journal sit by the Sea Dog camp; `[A]` reads the crew journal.

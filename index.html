@@ -273,7 +273,7 @@ window.addEventListener('load', function () {
   } catch (e) {
     console.error(e);
     var b = document.getElementById('boot');
-    if (b) b.innerHTML = '<div style="color:#f4d58d">CHART ERROR: ' + (e && e.message ? e.message : 'unknown') + '</div>';
+    if (b) { b.textContent = 'CHART ERROR: ' + (e && e.message ? e.message : 'unknown'); b.style.color = '#f4d58d'; }
     return;
   }
   setTimeout(function () {

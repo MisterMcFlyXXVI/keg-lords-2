@@ -114,7 +114,8 @@
       var x = 20 + c * 108, on = g.shopCat === c;
       plate(ctx, x, 28, 102, 17, on ? 'amber' : 'dark', on);
       Art.text(ctx, CATS[c], x + 51, 33, { color: on ? 'white' : 'teal', align: 'center', shadow: 'dark' });
-      hot.push({ x: x, y: 28, w: 102, h: 17, act: 'cat', index: c });
+      /* 56 canvas px = 45.5 CSS px at 390x844; the visible tab stays 17 px high. */
+      hot.push({ x: x, y: 0, w: 102, h: 56, act: 'cat', index: c });
     }
 
     var items = Cosmetics.byCat(CATKEY[g.shopCat]);
@@ -192,7 +193,7 @@
     var desc = cur ? cur.desc : '';
     Art.text(ctx, desc, 240, 265, { color: 'dark', align: 'center', shadow: null });
     Art.text(ctx, 'PERSONAL GOLD ONLY   [B] CLOSE', 240, 300, { color: 'teal', align: 'center', shadow: 'dark' });
-    hot.push({ x: 0, y: 0, w: W, h: 6, act: 'close' });
+    hot.push({ x: 0, y: 0, w: W, h: 56, act: 'close' });
     return hot;
   }
 
@@ -286,7 +287,7 @@
       Art.text(ctx, 'HIDDEN STAIRS: SPECTRAL GROTTO', 168, 305, { color: pulse ? 'teal' : 'white', align: 'center', shadow: 'dark' });
       hot.push({ x: 80, y: 300, w: 176, h: 18, act: 'stairs' });
     }
-    hot.push({ x: 0, y: 0, w: W, h: 6, act: 'close' });
+    hot.push({ x: 0, y: 0, w: W, h: 56, act: 'close' });
     return hot;
   }
 
