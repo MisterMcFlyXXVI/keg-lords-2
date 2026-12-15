@@ -1,6 +1,6 @@
 {
   "gate": "keg-lords-v160-raster",
-  "generatedAt": "2026-12-15T22:16:23.904Z",
+  "generatedAt": "2026-12-15T23:30:03.339Z",
   "viewports": {
     "390x844": {
       "name": "390x844",
@@ -33,12 +33,12 @@
         {
           "name": "Sea Chart opens while cruising",
           "ok": true,
-          "detail": "{\"state\":\"map\",\"sail\":2,\"pinsReady\":true,\"mapHot\":7}"
+          "detail": "{\"state\":\"map\",\"sail\":2,\"pinsReady\":true,\"mapHot\":9}"
         },
         {
           "name": "crew voyage signed for watch view",
           "ok": true,
-          "detail": "{\"id\":\"v2h3h8u\",\"to\":\"FOOLS LAGOON\",\"status\":\"sailing\"}"
+          "detail": "{\"id\":\"vfz172e\",\"to\":\"DEVIL'S RIDGE\",\"status\":\"sailing\"}"
         },
         {
           "name": "Watch Voyage renders the 3/4 open-ocean ship",
@@ -105,11 +105,11 @@
         "state": "map",
         "sail": 2,
         "pinsReady": true,
-        "mapHot": 7
+        "mapHot": 9
       },
       "voyage": {
-        "id": "v2h3h8u",
-        "to": "FOOLS LAGOON",
+        "id": "vfz172e",
+        "to": "DEVIL'S RIDGE",
         "status": "sailing"
       },
       "encounter": {
@@ -201,12 +201,12 @@
         {
           "name": "Sea Chart opens while cruising",
           "ok": true,
-          "detail": "{\"state\":\"map\",\"sail\":2,\"pinsReady\":true,\"mapHot\":7}"
+          "detail": "{\"state\":\"map\",\"sail\":2,\"pinsReady\":true,\"mapHot\":9}"
         },
         {
           "name": "crew voyage signed for watch view",
           "ok": true,
-          "detail": "{\"id\":\"vdeiu2v\",\"to\":\"BOOTY ISLE\",\"status\":\"sailing\"}"
+          "detail": "{\"id\":\"vc3v65y\",\"to\":\"SAILOR'S KNOT STRONGHOLD\",\"status\":\"sailing\"}"
         },
         {
           "name": "Watch Voyage renders the 3/4 open-ocean ship",
@@ -273,11 +273,11 @@
         "state": "map",
         "sail": 2,
         "pinsReady": true,
-        "mapHot": 7
+        "mapHot": 9
       },
       "voyage": {
-        "id": "vdeiu2v",
-        "to": "BOOTY ISLE",
+        "id": "vc3v65y",
+        "to": "SAILOR'S KNOT STRONGHOLD",
         "status": "sailing"
       },
       "encounter": {

@@ -356,11 +356,13 @@
   }
 
   function chartIslandAt(mx, my) {
-    var ax = 26, ay = 44, sz = 232, best = null, bd = 15;
+    if (window.UI && UI.chartIslandAt) return UI.chartIslandAt(mx, my);
+    var g = g_(), m = g && g.chartMap;
+    if (!m) return null;
+    var best = null, bd = 18;
     World.islands.forEach(function (is) {
       if (is.decor) return;
-      var cx = ax + (is.parts[0].x / World.SIZE) * sz;
-      var cy = ay + (is.parts[0].y / World.SIZE) * sz;
+      var cx = m.vx + (is.parts[0].x / World.SIZE) * m.vs, cy = m.vy + (is.parts[0].y / World.SIZE) * m.vs;
       var d = Math.hypot(cx - mx, cy - my);
       if (d < bd) { bd = d; best = is; }
     });
@@ -448,11 +450,9 @@
       ctx.translate(ox, oy);
       ShipRaster.gulls(ctx, g.time, 96, W);
       var specC = Cosmetics.shipSpec(), bobC = Math.round(Math.sin(g.time * 2.1) * 1);
-      /* waterline seat, foam wash and wake trailing off the stern */
-      ctx.fillStyle = 'rgba(10,34,48,.40)'; ctx.fillRect(134, 230 + bobC, 212, 5);
-      ctx.fillStyle = 'rgba(202,240,248,.28)'; ctx.fillRect(154, 238 + bobC, 172, 2);
-      for (var wi = 0; wi < 5; wi++) { ctx.fillStyle = wi % 2 ? 'rgba(233,251,255,.5)' : 'rgba(202,240,248,.34)'; ctx.fillRect(344 + wi * 11, 231 + bobC + (wi & 1), Math.max(2, 8 - (wi >> 1)), 2); }
-      drewCine = ShipRaster.draw(ctx, specC, 240, 230 + bobC, 1.15, { mode: 'sail', frame: ShipRaster.frame(g.time * 1.25), flip: false });
+      /* per-hull waterline seat, foam wash and wake trailing off the stern */
+      ShipRaster.water(ctx, specC, 240, 230 + bobC, 1.15, { flip: false, wake: 1 });
+      drewCine = ShipRaster.draw(ctx, specC, 240, 230 + bobC, 1.15, { mode: 'sail', frame: ShipRaster.frame(g.time * 1.25), flip: false, crew: (window.Cosmetics && Cosmetics.framePal) ? Cosmetics.framePal() : null });
       ctx.restore();
     } else if (window.Px && Px.ready && Px.ready()) {
       /* legacy fallback until the raster sprites decode */

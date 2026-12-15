@@ -36,7 +36,7 @@
     { id: 'up_sails', cat: 'shipwright', slot: 'upgrade', up: 'speed', name: 'SWIFT SAILS', price: 900, max: 3, desc: 'EACH LEVEL CUTS VOYAGE TIME 15%. MAX 35%.' },
     { id: 'up_hull', cat: 'shipwright', slot: 'upgrade', up: 'hull', name: 'REINFORCED HULL', price: 1400, max: 1, desc: '+30 SLOOP HULL IN EVERY NAVAL FIGHT.' },
     { id: 'up_cannon', cat: 'shipwright', slot: 'upgrade', up: 'cannon', name: 'HEAVY CANNONS', price: 1800, max: 1, desc: 'FASTER RELOAD AND +4 CANNON DAMAGE.' },
-    { id: 'up_shovel', cat: 'shipwright', slot: 'upgrade', up: 'shovel', name: 'MASTER SHOVEL', price: 450, max: 1, desc: 'DIG IN 2 STRIKES. WIDER DIG SPOT.' },
+    { id: 'up_shovel', cat: 'equipment', slot: 'upgrade', up: 'shovel', name: 'MASTER SHOVEL', price: 450, max: 1, desc: 'DIG IN 2 STRIKES. WIDER DIG SPOT.' },
     { id: 'up_cutlass', cat: 'equipment', slot: 'upgrade', up: 'cutlass', name: 'MASTER CUTLASS', price: 700, max: 1, desc: '+1 SWORD DAMAGE IN EVERY ISLAND STAGE.' },
     /* --- shipwright: hull liveries --- */
     { id: 'hull_0', cat: 'shipwright', slot: 'hull', val: '0', name: 'CLASSIC OAK', price: 0, desc: 'PLAIN OAK HULL, WHITE CANVAS.' },
@@ -148,7 +148,28 @@
     for (var i = 0; i < ITEMS.length; i++) if (ITEMS[i].id === id) return ITEMS[i];
     return null;
   }
-  function byCat(cat) { return ITEMS.filter(function (i) { return i.cat === cat && (!i.legend || !!cos().owned[i.id]); }); }
+  /* Strict market aisles (v163): each row belongs to exactly one tab, decided by its SLOT, so a mis-tagged
+     coat or personal tool can never leak into the Shipwright shelf. Ship upgrades stay ship-only; the Master
+     Shovel / Spyglass / Cutlass are personal equipment. */
+  var SHIP_UPGRADES = { speed: 1, hull: 1, cannon: 1 };
+  function aisleOf(it) {
+    if (!it) return null;
+    var slot = it.slot;
+    if (slot === 'upgrade') return SHIP_UPGRADES[it.up] ? 'shipwright' : 'equipment';
+    if (slot === 'hull' || slot === 'klass' || slot === 'emblem' || slot === 'figurehead' || slot === 'motif' || slot === 'lantern') return 'shipwright';
+    if (slot === 'coat' || slot === 'hat' || slot === 'patch') return 'clothier';
+    if (slot === 'blade' || slot === 'tool' || slot === 'weapon') return 'equipment';
+    return null;
+  }
+  function byCat(cat) {
+    if (cat !== 'shipwright' && cat !== 'clothier' && cat !== 'equipment') return [];
+    return ITEMS.filter(function (i) {
+      if (aisleOf(i) !== cat) return false;
+      if (i.cat !== cat) return false;
+      if (i.legend && !cos().owned[i.id]) return false;
+      return true;
+    });
+  }
   function upgradeLevel(up) {
     var u = window.Game && Game.g ? Game.g.upgrades : null;
     if (!u) return 0;

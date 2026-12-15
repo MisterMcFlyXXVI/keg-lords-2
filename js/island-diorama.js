@@ -964,13 +964,12 @@
     var m = introPoint(I.moor || INTRO_MOOR);
     var mx = Math.round(m.x), my = Math.round(m.y);
     var bob = Math.round(Math.sin(D.t * 1.9) * 1);
-    /* mooring ripples under the furled hull */
-    RC(ctx, 'rgba(202,240,248,.24)', mx - 24, my + 17, 48, 1);
-    RC(ctx, 'rgba(202,240,248,.18)', mx - 16, my + 20, 34, 1);
-    RC(ctx, 'rgba(16,42,56,.20)', mx - 20, my + 12, 40, 4);
     /* the starter sloop rides moored at the SW pier with furled sails (3-layer 3/4 raster ship) */
     var iSpec = window.Cosmetics && Cosmetics.shipSpec ? Cosmetics.shipSpec() : { livery: 0, klass: 'sloop' };
-    var iDrew = window.ShipRaster && ShipRaster.draw(ctx, iSpec, mx, my + 14 + bob, INTRO_HARBOR_SLOOP / 144, { mode: 'moored', flip: false });
+    var iSc = INTRO_HARBOR_SLOOP / 144;
+    /* hull-footprint waterline seat and foam wash under the furled hull */
+    if (window.ShipRaster && ShipRaster.water) ShipRaster.water(ctx, iSpec, mx, my + 14 + bob, iSc, { flip: false, wake: 0 });
+    var iDrew = window.ShipRaster && ShipRaster.draw(ctx, iSpec, mx, my + 14 + bob, iSc, { mode: 'moored', flip: false });
     if (!iDrew) {
       if (window.Art && Art.drawSloopLayers) {
         Art.drawSloopLayers(ctx, INTRO_HARBOR_ANGLE, 0, mx, my + bob, INTRO_HARBOR_SLOOP);
@@ -2025,19 +2024,37 @@
     ctx.fillStyle = pal.brassDk;
     ctx.fillRect(0, 2, vw, 1); ctx.fillRect(0, vh - 3, vw, 1);
   }
-  /* Outpost / Seapost piers: the captain's 3-layer 3/4 ship rides moored with furled sails (sail-<set>-furled.png) */
-  function drawMooredShip(ctx) {
-    if (!window.ShipRaster || !D.slug) return;
+  /* Outpost / Seaport piers: the captain's 3-layer 3/4 ship is pinned to the island's world mooring point
+     and rides the EXACT same pan (D.cx/D.cy) and zoom (view()) transform as ground.png and the pins,
+     so it stays moored beside the painted pier, pans with the island and clips at the frame edges. */
+  function mooredPlacement() {
+    if (!D.data || !D.slug) return null;
     var isl = window.World && D.islandId ? World.islandById(D.islandId) : null;
-    var kind = isl ? isl.kind : '';
-    if (kind !== 'outpost' && kind !== 'seaport') return;
-    var x = W - 86, y = Math.round(H - 62 + Math.sin(D.t * 1.7) * 1);
-    /* hull-down waterline ripples, 1px dither rows */
-    RC(ctx, 'rgba(202,240,248,.26)', x - 46, y + 5, 92, 1);
-    RC(ctx, 'rgba(202,240,248,.18)', x - 32, y + 9, 64, 1);
-    RC(ctx, 'rgba(12,34,46,.24)', x - 38, y + 1, 76, 3);
+    if (!isl || !isl.moor) return null;
+    if (isl.kind !== 'outpost' && isl.kind !== 'seaport') return null;
+    var aw = D.data.w || isl.w || 1, ah = D.data.h || isl.h || 1;
+    var mx = (isl.moor.x - isl.x0) * (aw / (isl.w || aw));
+    var my = (isl.moor.y - isl.y0) * (ah / (isl.h || ah));
     var spec = window.Cosmetics && Cosmetics.shipSpec ? Cosmetics.shipSpec() : { livery: 0, klass: 'sloop', wheel: 'oak', capstan: 'oak', cannon: 'iron' };
-    ShipRaster.draw(ctx, spec, x, y, 0.5, { mode: 'moored', flip: false });
+    var hullKey = (window.ShipRaster && ShipRaster.hullForSpec) ? ShipRaster.hullForSpec(spec) : 'sloop';
+    var lay = (window.ShipRaster && ShipRaster.LAYOUT && ShipRaster.LAYOUT[hullKey]) || { world: 0.78 };
+    var v = view();
+    var bob = Math.round(Math.sin(D.t * 1.7));
+    var sc = v * (lay.world || 0.78);
+    var sx = Math.round(W / 2 + (mx - D.cx) * v);
+    var sy = Math.round(H / 2 + (my + 20 - D.cy) * v) + bob;
+    return { isl: isl, mx: mx, my: my, v: v, spec: spec, hullKey: hullKey, sc: sc, sx: sx, sy: sy, flip: false };
+  }
+  function drawMooredShip(ctx) {
+    if (!window.ShipRaster) return;
+    var p = mooredPlacement(); if (!p) return;
+    /* cull off-screen: the moored ship clips with the island, it never floats over the screen */
+    if (p.sx < -150 || p.sx > W + 150 || p.sy < -130 || p.sy > H + 130) return;
+    ShipRaster.water(ctx, p.spec, p.sx, p.sy, p.sc, { flip: p.flip, wake: 0, hull: p.hullKey });
+    ShipRaster.draw(ctx, p.spec, p.sx, p.sy, p.sc, {
+      mode: 'moored', flip: p.flip,
+      crew: (window.Cosmetics && Cosmetics.framePal) ? Cosmetics.framePal() : null
+    });
   }
 
   function draw(ctx) {
@@ -2151,6 +2168,10 @@
     extraPins: extraPins,
     pins: function () { return allPins().map(function (h) { return { id: h.id, name: h.name, kind: h.run ? 'extra' : 'base', x: h.x, y: h.y, primary: h.primary || null }; }); },
     state: function () { return D; },
+    moorInfo: function () {
+      var p = mooredPlacement(); if (!p) return null;
+      return { mx: Math.round(p.mx), my: Math.round(p.my), sx: p.sx, sy: p.sy, scale: +p.sc.toFixed(3), flip: p.flip, slug: D.slug, kind: p.isl.kind, cx: D.cx, cy: D.cy, zoom: D.zoom, view: p.v, hull: p.hullKey, buf: [W, H] };
+    },
     chrome: syncChrome,
     cacheInfo: function () {
       var islands = {};

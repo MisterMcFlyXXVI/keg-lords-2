@@ -1177,12 +1177,10 @@
     var drewShipB = false;
     if (window.ShipRaster && window.Cosmetics) {
       var bobS = Math.round(Math.sin(B.t * 2.1) * 1), bSpec = specNow();
-      /* 1px waterline seat, foam wash and wake trailing off the stern (to port) */
-      R(ctx, 76, 250 + bobS, 140, 5, 'rgba(10,34,48,.42)');
-      R(ctx, 88, 257 + bobS, 116, 2, 'rgba(202,240,248,.30)');
-      for (var wi = 0; wi < 5; wi++) R(ctx, wi % 2 ? 'rgba(233,251,255,.55)' : 'rgba(202,240,248,.38)', 66 - wi * 9, 252 + bobS + (wi & 1), Math.max(2, 7 - (wi >> 1)), 2);
-      /* the captain's 3-layer 3/4 ship, bow to starboard (right) toward the foe */
-      drewShipB = ShipRaster.draw(ctx, bSpec, 150, 248 + bobS, 1.0, { mode: 'sail', frame: ShipRaster.frame(B.t * 1.15), flip: true });
+      /* per-hull waterline seat, foam wash and wake trailing off the stern (to port) */
+      ShipRaster.water(ctx, bSpec, 150, 248 + bobS, 1.0, { flip: true, wake: 1 });
+      /* the captain's 3-layer 3/4 ship, bow to starboard (right) toward the foe, captain in the helm */
+      drewShipB = ShipRaster.draw(ctx, bSpec, 150, 248 + bobS, 1.0, { mode: 'sail', frame: ShipRaster.frame(B.t * 1.15), flip: true, crew: (window.Cosmetics && Cosmetics.framePal) ? Cosmetics.framePal(myCos()) : null });
     }
     if (drewShipB) {
       if (B.reload > 0.34 && myStation() !== 'center') {

@@ -195,7 +195,7 @@
     var X = window.Catalog || {};
     /* ---- Shipwright ---- */
     var ship = [];
-    ship.push({ id: 'up', name: 'UPGRADE', items: ids(['up_sails', 'up_hull', 'up_cannon', 'up_shovel'].map(function (i) { return cosItem(i, { ship: 1 }); })).concat([
+    ship.push({ id: 'up', name: 'UPGRADE', items: ids(['up_sails', 'up_hull', 'up_cannon'].map(function (i) { return cosItem(i, { ship: 1 }); })).concat([
       { id: 'rep_hull', name: 'REPAIR HULL', price: 120, desc: 'PLUG THE SHOAL SCRAPES AND PATCH THE PLANKING.', pv: { ship: 1 }, req: 0,
         has: function () { return !(window.Game && Game.g && Game.g.hullWear); },
         worn: function () { return false; },
@@ -322,8 +322,13 @@
       var bobP = Math.round(Math.sin(t * 2) * 1), drewPv = false;
       if (window.ShipRaster) {
         var showSail = !!(pv.set || pv.emblem || pv.figurehead || pv.motif);
-        drewPv = ShipRaster.draw(ctx, shipPreviewSpec(pv), Math.round(cx), Math.round(y + h - 46 + bobP), Math.min((w - 6) / 192, 0.62), {
-          mode: showSail ? 'sail' : 'moored', frame: ShipRaster.frame(t * 1.3)
+        var pvSpec = shipPreviewSpec(pv);
+        var pvSc = Math.min((w - 6) / 192, (h - 16) / 150, 0.62);
+        var pvY = Math.round(y + h - 46 + bobP);
+        ShipRaster.water(ctx, pvSpec, Math.round(cx), pvY, pvSc, { flip: false, wake: showSail ? 0.5 : 0 });
+        drewPv = ShipRaster.draw(ctx, pvSpec, Math.round(cx), pvY, pvSc, {
+          mode: showSail ? 'sail' : 'moored', frame: ShipRaster.frame(t * 1.3),
+          crew: (window.Cosmetics && Cosmetics.framePal) ? Cosmetics.framePal() : null
         });
       }
       if (!drewPv) { var c = sloopPreview(pv); if (c) { var sc = Math.min((w - 8) / c.width, 0.92); ctx.drawImage(c, Math.round(cx - c.width * sc / 2), Math.round(y + 26 + bobP), Math.round(c.width * sc), Math.round(c.height * sc)); } }

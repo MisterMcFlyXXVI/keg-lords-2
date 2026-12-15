@@ -292,7 +292,7 @@
   var FISH = { overWorld: false };
   FISH.open = function () {
     bind();
-    F = { phase: 'ready', t: 0, meter: 0, meterT: 0, bx: 300, by: 190, bite: 0, wait: 0, ctx: context(), fish: null, tension: 0.35, prog: 0, pull: 1, pullT: 1, hard: false, snap: 0, slack: 0, res: null, ring: 0, shadow: null };
+    F = { phase: 'ready', t: 0, meter: 0, meterT: 0, bx: 300, by: 190, bite: 0, wait: 0, ctx: context(), fish: null, tension: 0.35, prog: 0, pull: 1, pullT: 1, pullDur: 1, hard: false, snap: 0, slack: 0, grace: 0, fightT: 0, res: null, ring: 0, shadow: null };
   };
   FISH.update = function (dt) {
     if (!F) return;
@@ -308,27 +308,44 @@
     } else if (F.phase === 'bite') { F.bite -= dt; if (F.bite <= 0) { F.phase = 'ready'; F.shadow = null; toast('IT GOT AWAY', 'grey'); sfx('error'); F.meterT = 0; } }
     else if (F.phase === 'fight') {
       var f = F.fish, str = f.str;
+      F.fightT += dt;
       F.pullT -= dt;
-      if (F.pullT <= 0) { F.pull = -F.pull; F.pullT = rnd(0.7, 1.7); F.hard = Math.random() < 0.65; }
-      var T0 = F.tension, dT = -0.14 * dt;
+      if (F.pullT <= 0) {
+        /* pulls get shorter and harder-pulling as the fight goes on, never frantic */
+        F.pull = -F.pull;
+        F.pullDur = Math.max(0.95, rnd(1.45, 2.35) - F.fightT * 0.045);
+        F.pullT = F.pullDur;
+        F.hard = Math.random() < Math.min(0.5, 0.18 + F.fightT * 0.015);
+      }
+      var T0 = F.tension, dT = -0.16 * dt;
       var counter = (F.pull > 0 && h.left) || (F.pull < 0 && h.right), withIt = (F.pull > 0 && h.right) || (F.pull < 0 && h.left);
-      if (h.a) dT += 0.46 * dt;
-      if (F.hard) dT += 0.5 * str * dt;
-      if (counter) dT -= 0.62 * dt;
-      if (withIt) dT += 0.3 * dt;
-      F.tension = clamp(T0 + dT, 0, 1);
-      if (h.a && F.tension < 0.92) F.prog += (0.17 - str * 0.05) * dt; else F.prog -= 0.05 * dt;
-      F.prog = clamp(F.prog, 0, 1);
-      if (F.tension >= 0.99) { F.snap += dt; } else F.snap = Math.max(0, F.snap - dt);
-      if (F.tension <= 0.07) F.slack += dt; else F.slack = Math.max(0, F.slack - dt * 2);
-      if (F.snap > 0.3) lose('THE LINE SNAPPED');
-      else if (F.slack > 1.5) lose('IT SHOOK THE HOOK');
+      if (F.grace > 0) {
+        /* hookup grace: the fish settles, the line bleeds tension, no snap/slack penalty */
+        F.grace = Math.max(0, F.grace - dt);
+        dT = -0.10 * dt;
+        F.tension = clamp(T0 + dT, 0.18, 0.85);
+        if (h.a) F.prog += 0.12 * dt; else F.prog -= 0.02 * dt;
+        F.prog = clamp(F.prog, 0, 1);
+        F.snap = 0; F.slack = 0;
+      } else {
+        if (h.a) dT += 0.34 * dt;
+        if (F.hard) dT += 0.34 * str * dt;
+        if (counter) dT -= 0.60 * dt;
+        if (withIt) dT += 0.22 * dt;
+        F.tension = clamp(T0 + dT, 0, 1);
+        if (h.a && F.tension < 0.92) F.prog += (0.20 - str * 0.07) * dt; else F.prog -= 0.04 * dt;
+        F.prog = clamp(F.prog, 0, 1);
+        if (F.tension >= 0.99) { F.snap += dt; } else F.snap = Math.max(0, F.snap - dt);
+        if (F.tension <= 0.07) { F.slack += dt; } else F.slack = Math.max(0, F.slack - dt * 2);
+      }
+      if (F.snap > 0.45) lose('THE LINE SNAPPED');
+      else if (F.slack > 1.9) lose('IT SHOOK THE HOOK');
       else if (F.prog >= 1) land();
     }
   };
   function pickFish() {
     var sp = roll(F.ctx), tr = Math.random() < 0.2;
-    return { sp: sp, tr: tr, str: 0.7 + sp.rar * 0.14 + (tr ? 0.25 : 0), size: sizeFor(sp, tr) };
+    return { sp: sp, tr: tr, str: 0.62 + sp.rar * 0.11 + (tr ? 0.22 : 0), size: sizeFor(sp, tr) };
   }
   function lose(msg) { F.phase = 'ready'; F.shadow = null; F.fish = null; toast(msg, 'red'); sfx('error'); F.meterT = 0; }
   function land() {
@@ -346,7 +363,7 @@
     if (!F) return;
     if (F.phase === 'ready') {
       F.cast = F.meter; F.bx = 170 + F.meter * 250; F.by = 176 + Math.round(F.meter * 22); F.phase = 'cast'; F.castT = 0; sfx('sail');
-    } else if (F.phase === 'bite') { F.phase = 'fight'; F.tension = 0.4; F.prog = 0.12; F.pull = Math.random() < 0.5 ? 1 : -1; F.pullT = 1; F.hard = false; F.snap = 0; F.slack = 0; sfx('burn'); }
+    } else if (F.phase === 'bite') { F.phase = 'fight'; F.tension = 0.4; F.prog = 0.12; F.pull = Math.random() < 0.5 ? 1 : -1; F.pullT = 1.1; F.pullDur = 1.1; F.hard = false; F.snap = 0; F.slack = 0; F.grace = 1.15; F.fightT = 0; sfx('burn'); }
     else if (F.phase === 'result') { F.phase = 'ready'; F.fish = null; F.res = null; F.shadow = null; F.meterT = 0; }
     else if (F.phase === 'wait' && F.wait > 1.4) { /* reeling in early */ F.phase = 'ready'; F.shadow = null; F.meterT = 0; }
   };
@@ -466,21 +483,41 @@
     Art.panel(ctx, 380, 40, 94, 28, 'dark');
     T(ctx, F.ctx.storm ? 'STORM' : F.ctx.night ? 'NIGHT' : 'DAYTIME', 468, 45, F.ctx.storm ? 'red' : 'white', 'right');
     T(ctx, 'BAG ' + Extras.S().bag.length + '/48', 468, 56, 'grey', 'right');
-    var msg = { ready: '[A] CAST THE LINE', cast: '', wait: 'WAITING FOR A BITE...', bite: '[A] NOW! HOOK IT!', fight: 'HOLD [A] REEL  L/R AGAINST IT' }[F.phase];
-    if (msg) { Art.panel(ctx, 120, 288, 240, 18, 'parch'); T(ctx, msg, 240, 293, F.phase === 'bite' ? 'red' : 'ink', 'center', null); }
+    var msg = { ready: '[A] CAST THE LINE', cast: '', wait: 'WAITING FOR A BITE...', bite: '[A] NOW! HOOK IT!', fight: 'HOLD [A] REEL + HOLD L/R AGAINST IT' }[F.phase];
+    if (F.phase === 'fight') {
+      var hh = Extras.util.held();
+      if (F.grace > 0) msg = 'HOOKED! GET READY...';
+      else {
+        var counterNow = (F.pull > 0 && hh.left) || (F.pull < 0 && hh.right);
+        msg = (F.hard ? 'HARD PULL! ' : '') + (F.pull > 0 ? 'HOLD LEFT' : 'HOLD RIGHT') + (counterNow ? ' - GOOD' : ' AGAINST IT') + ' + REEL';
+      }
+    }
+    if (msg) { Art.panel(ctx, 108, 288, 264, 18, 'parch'); T(ctx, msg, 240, 293, F.phase === 'bite' || (F.phase === 'fight' && F.grace <= 0 && F.hard) ? 'red' : 'ink', 'center', null); }
     if (F.phase === 'ready') {
       Art.panel(ctx, 170, 262, 140, 18, 'dark');
       R(ctx, 176, 268, 128, 6, '#0c141c'); R(ctx, 176 + Math.round(F.meter * 126) - 2, 266, 4, 10, '#f9c74f');
       T(ctx, 'CAST POWER', 240, 252, 'grey', 'center');
     }
     if (F.phase === 'fight') {
-      Art.panel(ctx, 180, 40, 120, 40, 'dark');
-      T(ctx, 'LINE', 186, 45, 'white', 'left'); R(ctx, 214, 45, 78, 7, '#0c141c');
-      R(ctx, 215, 46, Math.round(76 * F.tension), 5, F.tension > 0.82 ? '#c1121f' : F.tension < 0.15 ? '#adb5bd' : '#52b788');
-      T(ctx, 'FISH', 186, 60, 'white', 'left'); R(ctx, 214, 60, 78, 7, '#0c141c'); R(ctx, 215, 61, Math.round(76 * F.prog), 5, '#f9c74f');
-      var ax = F.pull > 0 ? 330 : 150, dir = F.pull > 0 ? 1 : -1;
-      for (var a = 0; a < 3; a++) R(ctx, ax + dir * a * 3, 110 - a * 2, 2, a * 4 + 2, '#c1121f');
-      T(ctx, F.pull > 0 ? 'PULLS RIGHT - HOLD LEFT' : 'PULLS LEFT - HOLD RIGHT', 240, 90, 'gold', 'center');
+      Art.panel(ctx, 180, 38, 120, 42, 'dark');
+      T(ctx, 'LINE', 186, 43, 'white', 'left'); R(ctx, 214, 43, 78, 7, '#0c141c');
+      R(ctx, 215, 44, Math.max(1, Math.round(76 * F.tension)), 5, F.tension > 0.82 ? '#c1121f' : F.tension < 0.15 ? '#adb5bd' : '#52b788');
+      T(ctx, 'FISH', 186, 58, 'white', 'left'); R(ctx, 214, 58, 78, 7, '#0c141c'); R(ctx, 215, 59, Math.max(1, Math.round(76 * F.prog)), 5, '#f9c74f');
+      T(ctx, F.ctx.region ? 'HOOKED' : 'RARITY ' + F.fish.sp.rar, 186, 69, 'grey', 'left');
+      if (F.grace > 0) R(ctx, 216, 70, Math.round(74 * (F.grace / 1.15)), 2, '#90e0ef');
+      /* big directional pull arrow + clear one-line counter instruction */
+      var ax = F.pull > 0 ? 340 : 140, dir = F.pull > 0 ? 1 : -1;
+      for (var a = 0; a < 4; a++) {
+        var ah = 14 - a * 2;
+        R(ctx, ax + dir * a * 4, 108 - Math.round(ah / 2), 3, ah, a === 0 ? '#f9c74f' : '#c1121f');
+      }
+      R(ctx, ax + dir * 18, 106, 14, 4, F.hard ? '#c1121f' : '#f9c74f');
+      Art.panel(ctx, 114, 126, 252, 18, 'dark');
+      var pTxt = F.grace > 0 ? 'SETTLING... HOLD [A] TO REEL' : (F.hard ? 'HARD PULL RIGHT' : (F.pull > 0 ? 'PULLS RIGHT' : 'PULLS LEFT'));
+      if (F.grace <= 0) pTxt += F.pull > 0 ? ' - HOLD LEFT' : ' - HOLD RIGHT';
+      T(ctx, pTxt, 240, 132, F.grace > 0 ? 'teal' : F.hard ? 'red' : 'gold', 'center');
+      Art.panel(ctx, 114, 148, 252, 16, 'parch');
+      T(ctx, 'HOLD [A] TO REEL - WATCH LINE AND FISH', 240, 153, 'ink', 'center', null);
     }
     if (F.phase === 'result' && F.res) {
       var r = F.res, f = r.fish;

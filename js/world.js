@@ -573,6 +573,93 @@ var ISLAND_DEFS = [
   }
 
   /* ---------------------------------------------------------------- chart thumbnail */
+  /* Stylised coastline pixel grid derived from the real ground.png alpha mask: one grid cell per sampled
+     patch of the island silhouette, with a 1px dark coastline ring, sand beach, grass and highland, plus
+     a shallows halo. Codes: 1 shallows, 2 ink coastline, 3 sand, 4 grass, 5 highland. UI.drawChart blits
+     these live at an integer pixel size so the landmasses read crisply at every chart zoom. */
+  function chartShapeFor(is) {
+    var minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9, any = false;
+    for (var cy = 0; cy < is.mh; cy++) {
+      for (var cx = 0; cx < is.mw; cx++) {
+        if (is._mask[cy * is.mw + cx] !== 2) continue;
+        if (cx < minX) minX = cx; if (cx > maxX) maxX = cx;
+        if (cy < minY) minY = cy; if (cy > maxY) maxY = cy;
+        any = true;
+      }
+    }
+    if (!any) return null;
+    var bw = maxX - minX + 1, bh = maxY - minY + 1;
+    var gw = is.tier >= 3 ? 15 : is.tier === 2 ? 13 : 11;
+    var gh = Math.max(6, Math.min(13, Math.round(gw * bh / Math.max(1, bw))));
+    function landAt(gx, gy) {
+      var mx = minX + (gx + 0.5) / gw * bw, my = minY + (gy + 0.5) / gh * bh;
+      for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+        var qx = Math.floor(mx + dx * 0.35), qy = Math.floor(my + dy * 0.35);
+        if (qx < 0 || qy < 0 || qx >= is.mw || qy >= is.mh) continue;
+        if (is._mask[qy * is.mw + qx] === 2) return true;
+      }
+      return false;
+    }
+    var land = [], n = 0;
+    for (var j = 0; j < gh; j++) { land.push([]); for (var i = 0; i < gw; i++) { var v = landAt(i, j) ? 1 : 0; land[j].push(v); n += v; } }
+    if (!n) {
+      for (var dj = 0; dj < gh; dj++) for (var di = 0; di < gw; di++) land[dj][di] = (Math.abs(dj - (gh - 1) / 2) + Math.abs(di - (gw - 1) / 2) <= 2.2) ? 1 : 0;
+    }
+    var cols = gw + 2, rows = gh + 2, px = [];
+    for (var r = 0; r < rows; r++) { px.push([]); for (var c = 0; c < cols; c++) px[r].push(0); }
+    function isLand(x, y) { return x >= 0 && y >= 0 && x < gw && y < gh && !!land[y][x]; }
+    function depth(x, y) {
+      var d = 0;
+      while (d < 5) {
+        var ring = d + 1, edge = false;
+        for (var sy = -ring; sy <= ring && !edge; sy++) {
+          for (var sx = -ring; sx <= ring && !edge; sx++) {
+            if (Math.max(Math.abs(sx), Math.abs(sy)) !== ring) continue;
+            if (!isLand(x + sx, y + sy)) edge = true;
+          }
+        }
+        if (edge) return d;
+        d++;
+      }
+      return d;
+    }
+    for (var j2 = 0; j2 < gh; j2++) {
+      for (var i2 = 0; i2 < gw; i2++) {
+        if (!land[j2][i2]) continue;
+        var edge4 = !isLand(i2 - 1, j2) || !isLand(i2 + 1, j2) || !isLand(i2, j2 - 1) || !isLand(i2, j2 + 1);
+        var dep = depth(i2, j2);
+        var code;
+        if (edge4) code = 2;
+        else if (dep <= 0) code = 3;
+        else if (dep === 1 || is.tier < 2) code = 4;
+        else if (dep >= 3 && is.tier >= 3) code = 5;
+        else code = 4;
+        px[j2 + 1][i2 + 1] = code;
+      }
+    }
+    /* 1-cell shallows halo (4-neighbour) around the ink coastline */
+    var halo = [];
+    for (var r2 = 0; r2 < rows; r2++) for (var c2 = 0; c2 < cols; c2++) {
+      if (px[r2][c2]) continue;
+      for (var oy = -1; oy <= 1; oy++) for (var ox = -1; ox <= 1; ox++) {
+        if (Math.abs(ox) + Math.abs(oy) !== 1) continue;
+        var yy = r2 + oy, xx = c2 + ox;
+        if (yy >= 0 && yy < rows && xx >= 0 && xx < cols && px[yy][xx] >= 2) halo.push([r2, c2]);
+      }
+    }
+    halo.forEach(function (p) { px[p[0]][p[1]] = 1; });
+    function rowEmpty(r) { for (var q = 0; q < cols; q++) if (px[r][q]) return false; return true; }
+    function colEmpty(c) { for (var q = 0; q < rows; q++) if (px[q][c]) return false; return true; }
+    var top = 0, bot = rows - 1, lef = 0, rig = cols - 1;
+    while (top < bot && rowEmpty(top)) top++;
+    while (bot > top && rowEmpty(bot)) bot--;
+    while (lef < rig && colEmpty(lef)) lef++;
+    while (rig > lef && colEmpty(rig)) rig--;
+    var out = [];
+    for (var rr = top; rr <= bot; rr++) out.push(px[rr].slice(lef, rig + 1));
+    return { cols: rig - lef + 1, rows: bot - top + 1, px: out };
+  }
+
   function bakeChart() {
     var c = document.createElement('canvas');
     c.width = 550; c.height = 550;
@@ -606,32 +693,11 @@ var ISLAND_DEFS = [
       }
     }
     g.putImageData(img, 0, 0);
-    /* silhouettes come from the real ground.png alpha mask, not from ellipses */
-    var sx = 550 / SIZE;
+    /* The sea is baked here; real island landmasses and coastlines are built from each ground.png alpha
+       mask (chartShapeFor) and drawn live on top by UI.drawChart so they stay crisp under pan and zoom. */
     islands.forEach(function (is) {
       if (is.decor) return;
-      var P0 = REG_COL[REGION_INDEX[is.region] || 0] || REG_COL[0];
-      var minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9, sumX = 0, sumY = 0, n = 0;
-      for (var cy = 0; cy < is.mh; cy++) {
-        for (var cx = 0; cx < is.mw; cx++) {
-          if (is._mask[cy * is.mw + cx] !== 2) continue;
-          var qx = (is.x0 + cx * MCELL) * sx, qy = (is.y0 + cy * MCELL) * sx;
-          if (qx < minX) minX = qx; if (qx > maxX) maxX = qx;
-          if (qy < minY) minY = qy; if (qy > maxY) maxY = qy;
-          sumX += qx; sumY += qy; n++;
-        }
-      }
-      if (!n) return;
-      var ax = Math.max(0, Math.round(minX)), ay = Math.max(0, Math.round(minY));
-      var bx = Math.min(549, Math.max(ax + 1, Math.round(maxX)));
-      var by = Math.min(549, Math.max(ay + 1, Math.round(maxY)));
-      /* 1px shadow then the land block, guaranteed at least 2px so every isle reads on the chart */
-      g.fillStyle = 'rgba(12,24,34,0.55)';
-      g.fillRect(ax, ay + 1, bx - ax + 2, by - ay + 1);
-      g.fillStyle = 'rgb(' + P0.sand[0] + ',' + P0.sand[1] + ',' + P0.sand[2] + ')';
-      g.fillRect(ax, ay, Math.max(2, bx - ax + 1), Math.max(2, by - ay + 1));
-      g.fillStyle = 'rgb(' + P0.grass[0] + ',' + P0.grass[1] + ',' + P0.grass[2] + ')';
-      g.fillRect(ax + 1, ay + 1, Math.max(1, bx - ax - 1), Math.max(1, by - ay - 1));
+      is.chartShape = chartShapeFor(is);
     });
     chart = c;
   }

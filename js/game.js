@@ -28,7 +28,9 @@
     hotspots: [], titleSel: 0, titleRows: [], currentIsland: null, targetName: '', region: '', sloopRegion: '',
     atmoW: [0.25, 0.25, 0.25, 0.25, 0], weather: [], burnCd: 0, geyserCd: 0, burnFlash: 0, lastSafe: null,
     stepAcc: 0, wakeAcc: 0, saveTimer: 0, bobTime: 0,
-    wind: 0.7, tailwind: false, slipstream: false, headcurrent: false, shoalAhead: false, shoalWarnCd: 0, hullWear: 0, scrapeCd: 0
+    wind: 0.7, windTarget: 0.7, windTurnT: 14, windRel: 'crosswind', windInto: 1, headwind: false,
+    tailwind: false, slipstream: false, headcurrent: false, shoalAhead: false, shoalWarnCd: 0, hullWear: 0, scrapeCd: 0,
+    chartView: null, chartRect: null, chartMap: null, mapSel: null, nextTap: null
   };
   /* G.gold / G.hoard used to be caches that went stale; they are now live views of the Crew wallets */
   ['gold', 'hoard'].forEach(function (k) {
@@ -317,11 +319,21 @@
     canvas.addEventListener('pointerdown', function (e) {
       e.preventDefault();
       ensureAudio();
-      var r = canvas.getBoundingClientRect();
-      var vx = (e.clientX - r.left) / r.width * VW();
-      var vy = (e.clientY - r.top) / r.height * VH();
-      handleTap(vx, vy);
+      var p = chartPointerPos(e);
+      if (chartPointerDown(e, p)) return;
+      handleTap(p.x, p.y);
     });
+    window.addEventListener('pointermove', chartPointerMove, { passive: false });
+    window.addEventListener('pointerup', chartPointerUp);
+    window.addEventListener('pointercancel', chartPointerUp);
+    canvas.addEventListener('wheel', function (e) {
+      if (G.state !== 'map' || G.mapTab !== 0) return;
+      var r = chartRectNow(); if (!r) return;
+      var p = chartPointerPos(e);
+      if (p.x < r.x || p.x > r.x + r.w || p.y < r.y || p.y > r.y + r.h) return;
+      e.preventDefault();
+      if (window.UI && UI.chartZoomStep) UI.chartZoomStep(G, e.deltaY < 0 ? 1.25 : 0.8, p.x, p.y);
+    }, { passive: false });
     canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     /* iOS suspends WebAudio when Safari is backgrounded: park the scheduler, then wake the
        context and rebuild it when the player comes back (no tap needed). */
@@ -381,6 +393,91 @@
     return near;
   }
 
+  /* ---------------- Sea Chart pointer pan / pinch / tap ---------------- */
+  var chartPtrs = {}, chartMoved = false, chartPinch = null;
+  function chartPointerPos(e) {
+    var r = canvas.getBoundingClientRect();
+    return { x: (e.clientX - r.left) / Math.max(1, r.width) * VW(), y: (e.clientY - r.top) / Math.max(1, r.height) * VH() };
+  }
+  function chartRectNow() {
+    if (G.state !== 'map' || G.mapTab !== 0 || !G.chartRect || !G.chartRect.w) return null;
+    return G.chartRect;
+  }
+  function chartPointerDown(e, p) {
+    var r = chartRectNow(); if (!r) return false;
+    if (p.x < r.x || p.x > r.x + r.w || p.y < r.y || p.y > r.y + r.h) return false;
+    chartPtrs[e.pointerId] = { x: p.x, y: p.y, ox: p.x, oy: p.y };
+    var ids = Object.keys(chartPtrs);
+    if (ids.length === 1) { chartMoved = false; chartPinch = null; }
+    else if (ids.length === 2) {
+      var a = chartPtrs[ids[0]], b = chartPtrs[ids[1]];
+      chartPinch = { d: Math.max(8, Math.hypot(a.x - b.x, a.y - b.y)), zoom: (G.chartView && G.chartView.zoom) || 1 };
+      chartMoved = true;
+    }
+    return true;
+  }
+  function chartPointerMove(e) {
+    if (!chartPtrs[e.pointerId] || !chartRectNow()) return;
+    var p = chartPointerPos(e), prev = chartPtrs[e.pointerId];
+    var dx = p.x - prev.x, dy = p.y - prev.y;
+    chartPtrs[e.pointerId].x = p.x; chartPtrs[e.pointerId].y = p.y;
+    var ids = Object.keys(chartPtrs);
+    if (ids.length >= 2) {
+      var a = chartPtrs[ids[0]], b = chartPtrs[ids[1]];
+      if (!chartPinch) chartPinch = { d: Math.max(8, Math.hypot(a.x - b.x, a.y - b.y)), zoom: (G.chartView && G.chartView.zoom) || 1 };
+      var d = Math.max(8, Math.hypot(a.x - b.x, a.y - b.y));
+      var z = Math.max(1, Math.min(3.6, chartPinch.zoom * d / chartPinch.d));
+      if (window.UI && UI.chartZoomStep) UI.chartZoomStep(G, z / ((G.chartView && G.chartView.zoom) || 1), (a.x + b.x) / 2, (a.y + b.y) / 2);
+      chartMoved = true;
+      e.preventDefault();
+      return;
+    }
+    if (ids.length === 1) {
+      if (!chartMoved && Math.hypot(p.x - prev.ox, p.y - prev.oy) < 3) return;
+      chartMoved = true;
+      if (window.UI && UI.chartPanBy) UI.chartPanBy(G, dx, dy);
+      e.preventDefault();
+    }
+  }
+  function chartPointerUp(e) {
+    if (!chartPtrs[e.pointerId]) return;
+    var p = chartPointerPos(e);
+    delete chartPtrs[e.pointerId];
+    var ids = Object.keys(chartPtrs);
+    if (!ids.length) {
+      var moved = chartMoved; chartMoved = false; chartPinch = null;
+      if (!moved && G.state === 'map' && G.mapTab === 0) {
+        /* chart buttons and the sloop marker use exact rects (no 46px expansion eating island taps) */
+        var h0 = null;
+        for (var hi = 0; hi < (G.hotspots || []).length; hi++) {
+          var hh = G.hotspots[hi];
+          if (p.x >= hh.x && p.x <= hh.x + hh.w && p.y >= hh.y && p.y <= hh.y + hh.h) { h0 = hh; break; }
+        }
+        if (h0 && (h0.chartBtn || h0.act === 'deck')) { handleTap(p.x, p.y); return; }
+        if (window.UI && UI.chartTap) UI.chartTap(p.x, p.y, G);
+      }
+    } else if (ids.length === 1) chartPinch = null;
+  }
+
+  function openChartFocus(islandId, zoom) {
+    G.state = 'map'; G.mapTab = 0;
+    if (window.UI && UI.chartFocus) UI.chartFocus(G, islandId || null, zoom || 1.7);
+    Chiptune.sfx('map');
+  }
+  /* Tapping the NEXT banner: set course directly, or open and focus the destination on the chart. */
+  function nextGoalTap() {
+    if (G.state !== 'play' || G.mode !== 'sail' || !G.nextTap) return;
+    var t = G.nextTap;
+    if (t.act === 'battle') { openBattle(null); return; }
+    if (t.act === 'deck') { openDeck(); return; }
+    if (t.islandId) {
+      if (t.act === 'course' && window.Expedition && Expedition.startCourse(t.islandId)) { Chiptune.sfx('ui'); return; }
+      openChartFocus(t.islandId, 1.7);
+      return;
+    }
+    G.state = 'map'; G.mapTab = 0; Chiptune.sfx('map');
+  }
+
   function handleTap(vx, vy) {
     if (castoffNow()) {
       if (window.Intro && Intro.castoffTap) Intro.castoffTap(vx, vy);
@@ -421,7 +518,7 @@
     switch (h.act) {
       case 'close': closeOverlay(); break;
       case 'voyage': case 'crew': G.state = h.act; Chiptune.sfx('ui'); break;
-      case 'tab': G.mapTab = h.index; Chiptune.sfx('ui'); break;
+      case 'tab': G.mapTab = h.index; G.mapSel = null; Chiptune.sfx('ui'); break;
       case 'cat': G.shopCat = h.index | 0; G.shopSel = 0; G.shopScroll = 0; Chiptune.sfx('ui'); break;
       case 'scroll': {
         var list = Cosmetics.byCat(Screens.CATS ? ['shipwright', 'clothier', 'equipment'][G.shopCat] : 'shipwright');
@@ -998,10 +1095,23 @@
     if (window.Curse) steer += Curse.sway();
     /* the hull class sets the top speed and how hard she answers the wheel */
     var CL = window.Cosmetics ? Cosmetics.shipClass() : { speed: 1, accel: 1, turn: 1 };
-    /* the wind drifts slowly; trim the sails into it for a tailwind surge */
-    G.wind += Math.sin(G.time * 0.05) * dt * 0.25;
+    /* the breeze veers in slow, readable steps: a new heading every 20-32 s, easing at ~3 deg/s */
+    if (typeof G.windTarget !== 'number') G.windTarget = G.wind || 0.7;
+    if (typeof G.windTurnT !== 'number') G.windTurnT = 14;
+    G.windTurnT -= dt;
+    if (G.windTurnT <= 0) {
+      var wturn = (Math.random() * 2 - 1) * 0.65;
+      if (Math.abs(wturn) < 0.22) wturn = wturn < 0 ? -0.22 : 0.22;
+      G.windTarget += wturn;
+      G.windTurnT = 20 + Math.random() * 12;
+    }
+    var windGap = G.windTarget - G.wind, windStep = 0.055 * dt;
+    if (Math.abs(windGap) > 0.001) G.wind += Math.max(-windStep, Math.min(windStep, windGap));
     var intoWind = Math.cos(s.angle - G.wind);
-    G.tailwind = s.sail === 2 && intoWind > 0.82;
+    G.windInto = intoWind;
+    G.windRel = intoWind > 0.55 ? 'tailwind' : intoWind < -0.45 ? 'headwind' : 'crosswind';
+    G.tailwind = s.sail === 2 && G.windRel === 'tailwind';
+    G.headwind = s.sail > 0 && G.windRel === 'headwind';
     /* a current running with the bow gives a slipstream surge */
     var cur = World.currentAt(s.x, s.y);
     var withFlow = Math.cos(s.angle - cur.a);
@@ -1009,7 +1119,7 @@
     G.slipstream = s.sail > 0 && cur.m > 0.3 && withFlow > 0.7;
     /* pointing against a strong current drags the hull back: trim or steer across it */
     G.headcurrent = s.sail > 0 && cur.m > 0.45 && withFlow < -0.55;
-    var target = [0, 84, 170, 110][s.sail] * CL.speed * (G.tailwind ? 1.25 : 1) * (G.slipstream ? 1.15 : 1) * (G.headcurrent ? 0.88 : 1) * (1 + (G.upgrades.speed ? 0.25 : 0));
+    var target = [0, 84, 170, 110][s.sail] * CL.speed * (G.tailwind ? 1.25 : 1) * (G.headwind ? 0.82 : 1) * (G.slipstream ? 1.15 : 1) * (G.headcurrent ? 0.88 : 1) * (1 + (G.upgrades.speed ? 0.25 : 0));
     if (s.sail === 0) target = 0;
     var accel = 70 * CL.accel;
     if (s.speed < target) s.speed = Math.min(target, s.speed + accel * dt);
@@ -1134,9 +1244,14 @@
     } else if (castoffNow()) {
       if (window.Intro && Intro.drawCastoffHud) Intro.drawCastoffHud(ctx, G);
       G.hotspots = [];
+      G.nextTap = null;
     } else {
       UI.drawHUD(ctx, G);
       G.hotspots = G.state === 'play' ? Extras.hudSpots(ctx, G) : [];
+      if (G.state === 'play' && G.mode === 'sail' && G.nextTap) {
+        G.nextTap.fn = function () { nextGoalTap(); };
+        G.hotspots.push(G.nextTap);
+      }
       if (G.state === 'play' && window.Expedition && Expedition.sailing()) drawExpeditionChips(ctx);
       if (G.state === 'dialog') UI.drawDialogue(ctx, G);
     }
@@ -1262,16 +1377,15 @@
     var streakX = mobileWide ? 50 : 48, streakW = mobileWide ? 22 : 6;
     for (var r = 0; r < 6; r++) {
       var off = Math.round(Math.sin(G.time * spd + r * 0.85) * 1.8);
-      ctx.fillStyle = G.tailwind ? (r & 1 ? '#d4a84f' : '#f0d089') : (r & 1 ? '#9aa7b2' : '#efe3c6');
+      ctx.fillStyle = G.tailwind ? (r & 1 ? '#d4a84f' : '#f0d089') : G.headwind ? (r & 1 ? '#c1121f' : '#f4a3a3') : (r & 1 ? '#9aa7b2' : '#efe3c6');
       ctx.fillRect(x + streakX + r * 9, cy - 2 + off, streakW, 2);
     }
+    var wr = (window.UI && UI.windRelation) ? UI.windRelation(G) : { key: G.tailwind ? 'tailwind' : G.headwind ? 'headwind' : 'crosswind', text: G.tailwind ? 'TAILWIND +25%' : G.headwind ? 'HEADWIND -18%' : 'CROSSWIND', short: G.tailwind ? 'TAILWIND' : G.headwind ? 'HEADWIND' : 'CROSSWIND', color: G.tailwind ? 'brass' : G.headwind ? 'red' : 'steel' };
     if (mobileWide) {
-      var llab = G.slipstream ? 'SLIPSTREAM' : G.tailwind ? 'TAILWIND' : G.headcurrent ? 'HEAD CURRENT' : 'WIND ' + Math.round((G.wind || 0) * 57.3) % 360 + '\u00b0';
-      Art.text(ctx, llab, x + 10, y + 36, { color: G.slipstream ? 'bone' : G.tailwind ? 'brass' : G.headcurrent ? 'red' : 'steel', scale: 2, shadow: 'dark' });
+      Art.text(ctx, wr.short, x + 10, y + 36, { color: wr.color, scale: 2, shadow: 'dark' });
       return;
     }
-    var lab = G.slipstream ? 'SLIPSTREAM +15%' : G.tailwind ? 'TAILWIND +25%' : G.headcurrent ? 'HEAD CURRENT -12%' : 'WIND ' + Math.round((G.wind || 0) * 57.3) % 360 + '\u00b0';
-    Art.text(ctx, lab, x + 6, y + 24, { color: G.slipstream ? 'bone' : G.tailwind ? 'brass' : G.headcurrent ? 'red' : 'steel', shadow: 'dark' });
+    Art.text(ctx, wr.text, x + 6, y + 24, { color: wr.color, shadow: 'dark' });
   }
 
   function drawExpeditionChips(ctx) {
@@ -1568,19 +1682,8 @@
     if (window.ShipRaster && window.Cosmetics) {
       var spec = Cosmetics.shipSpec();
       var sc = 0.82;
-      /* 1px waterline seat + foam wash, wake trailing behind the stern */
-      ctx.fillStyle = 'rgba(10,34,48,.40)';
-      ctx.fillRect(Math.round(s.x - 60), Math.round(s.y - 2 + bob), 120, 4);
-      ctx.fillStyle = 'rgba(202,240,248,.26)';
-      ctx.fillRect(Math.round(s.x - 52), Math.round(s.y + 4 + bob), 104, 2);
-      if (moving) {
-        var wdir = flip ? -1 : 1;
-        for (var wi = 0; wi < 5; wi++) {
-          ctx.fillStyle = wi % 2 ? 'rgba(233,251,255,.55)' : 'rgba(202,240,248,.38)';
-          var wx = Math.round(s.x + wdir * (56 + wi * 10));
-          ctx.fillRect(wx, Math.round(s.y + 3 + bob + (wi & 1)), Math.max(2, 7 - (wi >> 1)), 2);
-        }
-      }
+      /* per-hull waterline seat + foam wash, wake trailing behind the stern */
+      ShipRaster.water(ctx, spec, s.x, s.y + 6 + bob, sc, { flip: flip, wake: moving });
       drewRaster = ShipRaster.draw(ctx, spec, s.x, s.y + 6 + bob, sc, {
         mode: moving ? 'sail' : 'moored',
         frame: ShipRaster.frame(G.time * 1.35),
@@ -1720,6 +1823,7 @@
 
   window.Game = {
     randomMap: randomMap,
+    nextGoalTap: nextGoalTap, openChartFocus: openChartFocus,
     init: init, pressA: pressA, pressB: pressB,
     save: save, load: load, newGame: newGame,
     ensureLead: ensureLead, requestLead: requestLead,

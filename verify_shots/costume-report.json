@@ -47,7 +47,7 @@
     {
       "name": "figurehead sprite scaled to vessel pixel density (16-20px)",
       "ok": true,
-      "detail": "{\"buffer\":\"480x320\",\"hull\":\"sloop\",\"set\":\"sailor\",\"fig\":\"16x20\",\"crew\":\"14x18\",\"figAnchor\":[51,114],\"crewAnchor\":[151,101],\"shipScreen\":[249,168],\"crop\":[149,80,200,126]}"
+      "detail": "{\"buffer\":\"480x320\",\"hull\":\"sloop\",\"set\":\"sailor\",\"fig\":\"16x20\",\"crew\":\"14x18\",\"figAnchor\":[51,114],\"crewAnchor\":[151,101],\"shipScreen\":[250,169],\"crop\":[150,81,200,126]}"
     },
     {
       "name": "deck captain sprite at vessel proportion (14x18)",
@@ -349,12 +349,12 @@
       101
     ],
     "shipScreen": [
-      249,
-      168
+      250,
+      169
     ],
     "crop": [
-      149,
-      80,
+      150,
+      81,
       200,
       126
     ]

@@ -1,0 +1,263 @@
+{
+  "tool": "verify-v163",
+  "checks": [
+    {
+      "name": "ship layers resolve independent swapped sets (galleon)",
+      "ok": true,
+      "detail": "{\"hull\":\"galleon\",\"wheel\":\"sovereign\",\"capstan\":\"kraken\",\"cannon\":\"vault-13-pioneer\",\"sails\":\"angels-share\",\"figurehead\":\"ashen-dragon\",\"theme\":\"ashen-dragon\"}"
+    },
+    {
+      "name": "ship layers resolve independent swapped sets (sloop)",
+      "ok": true,
+      "detail": "{\"hull\":\"sloop\",\"wheel\":\"sovereign\",\"capstan\":\"kraken\",\"cannon\":\"vault-13-pioneer\",\"sails\":\"angels-share\",\"figurehead\":\"ashen-dragon\",\"theme\":\"ashen-dragon\"}"
+    },
+    {
+      "name": "every hull renders at least 4 distinct raster sets across its layers",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "flip mirrors every equipment/crew/figurehead station across the 192px cell centre",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "all anchors sit inside each hull bounds",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "ship sheet painted",
+      "ok": true,
+      "detail": "warmPixels=1422 palette=326"
+    },
+    {
+      "name": "wind eases slowly toward the new heading (~3 deg/s, <= 0.12 rad per second)",
+      "ok": true,
+      "detail": "dw=0.055 rad over 1s"
+    },
+    {
+      "name": "wind holds a long 20-32s interval between slow veers",
+      "ok": true,
+      "detail": "next turn in 31.4s, veer=0.22"
+    },
+    {
+      "name": "wind feedback shows tailwind +25%",
+      "ok": true,
+      "detail": "TAILWIND +25%"
+    },
+    {
+      "name": "wind feedback shows crosswind",
+      "ok": true,
+      "detail": "CROSSWIND"
+    },
+    {
+      "name": "wind feedback shows headwind -18%",
+      "ok": true,
+      "detail": "HEADWIND -18%"
+    },
+    {
+      "name": "NEXT banner visible with island and act",
+      "ok": true,
+      "detail": "{\"text\":\"SAIL TO K-11 (SEA DOG TAVERN)\",\"act\":\"chart\",\"islandId\":\"seadog\"}"
+    },
+    {
+      "name": "tapping NEXT opens the chart focused on the destination island",
+      "ok": true,
+      "detail": "{\"state\":\"map\",\"tab\":0,\"sel\":\"seadog\",\"cv\":{\"cx\":0.404,\"cy\":0.404,\"zoom\":1.7}}"
+    },
+    {
+      "name": "every charted island carries a real coastline mask (not a bbox block)",
+      "ok": true,
+      "detail": "{\"total\":106,\"shaped\":106,\"sample\":{\"cols\":14,\"rows\":10}}"
+    },
+    {
+      "name": "drag pans the chart smoothly and keeps the selection",
+      "ok": true,
+      "detail": "{\"sel\":\"seadog\",\"cv\":{\"cx\":0.522,\"cy\":0.504,\"zoom\":1.7}}"
+    },
+    {
+      "name": "wheel zooms the chart in",
+      "ok": true,
+      "detail": "1.7 -> 2.13"
+    },
+    {
+      "name": "a second island is visible inside the zoomed chart",
+      "ok": true,
+      "detail": "plunder"
+    },
+    {
+      "name": "tapping an island selects it (first tap)",
+      "ok": true,
+      "detail": "{\"state\":\"map\",\"sel\":\"plunder\"}"
+    },
+    {
+      "name": "tapping the selected island again confirms and sets course",
+      "ok": true,
+      "detail": "{\"state\":\"play\",\"sel\":\"plunder\",\"v\":{\"to\":\"plunder\",\"status\":\"sailing\"}}"
+    },
+    {
+      "name": "full sea chart renders island landmass/coastline pixels",
+      "ok": true,
+      "detail": "{\"n\":656,\"variety\":8,\"map\":{\"zoom\":1,\"vs\":232}}"
+    },
+    {
+      "name": "Shipwright aisle contains only ship items (no clothing/personal gear)",
+      "ok": true,
+      "detail": "ship=95 bad="
+    },
+    {
+      "name": "Clothier aisle contains only wearables",
+      "ok": true,
+      "detail": "cloth=78 bad="
+    },
+    {
+      "name": "Equipment aisle holds the master shovel and personal tools only",
+      "ok": true,
+      "detail": "equip=7 bad="
+    },
+    {
+      "name": "Outpost Shipwright store stock has no clothing/personal rows",
+      "ok": true,
+      "detail": "{\"tabs\":[\"NAME\",\"UPGRADE\",\"CLASS\",\"HULLS\",\"SAILS\",\"MOTIFS\",\"FIGURE\",\"LIGHTS\",\"GUNS\",\"CAPSTAN\",\"WHEELS\",\"SETS\"],\"count\":132,\"bad\":[],\"hasShovel\":false}"
+    },
+    {
+      "name": "moored galleon uses the island pan/zoom transform (screen point matches formula)",
+      "ok": true,
+      "detail": "sx=240 formula=240.0 view=0.277"
+    },
+    {
+      "name": "panning the island moves the moored ship with the ground (sx shifts by -dx*view)",
+      "ok": true,
+      "detail": "dx=22 expected=22.2"
+    },
+    {
+      "name": "zooming the island scales the moored ship from the same world anchor",
+      "ok": true,
+      "detail": "view 0.277 -> 0.431"
+    },
+    {
+      "name": "panning to the far edge carries the moored ship with the island (never fixed on screen)",
+      "ok": true,
+      "detail": "sx 218 -> 68, cx=950"
+    },
+    {
+      "name": "battle view runs with the swapped galleon",
+      "ok": true,
+      "detail": "{\"state\":\"battle\",\"phase\":\"fight\",\"klass\":\"galleon\"}"
+    },
+    {
+      "name": "rail fishing opens from the sloop",
+      "ok": true,
+      "detail": "{\"state\":\"extra\",\"phase\":\"ready\"}"
+    },
+    {
+      "name": "hookup starts with a reaction grace window",
+      "ok": true,
+      "detail": "{\"phase\":\"fight\",\"grace\":1.02,\"tension\":0.39,\"prog\":0.12,\"pull\":-1,\"pullT\":0.97,\"str\":0.84,\"fish\":\"Amber REEFRUNNER\"}"
+    },
+    {
+      "name": "fish pull strength is tuned gentler (0.62 + 0.11*rarity + 0.22 trophy, max 1.39)",
+      "ok": true,
+      "detail": "str=0.84"
+    },
+    {
+      "name": "no snap or slack penalty during the hookup grace window",
+      "ok": true,
+      "detail": "{\"phase\":\"fight\",\"grace\":0,\"tension\":0.23,\"snap\":0,\"slack\":0,\"pullDur\":1.96,\"pullT\":1.59,\"hard\":false}"
+    },
+    {
+      "name": "first pull lasts a readable 1.1s+ and later pulls taper gently",
+      "ok": true,
+      "detail": "pullDur=1.96"
+    },
+    {
+      "name": "portrait: NEXT banner hotspot is live on mobile",
+      "ok": true,
+      "detail": "{\"pt\":true,\"ls\":false}"
+    },
+    {
+      "name": "portrait: tapping NEXT opens the focused chart on mobile",
+      "ok": true,
+      "detail": "{\"state\":\"map\",\"sel\":\"seadog\",\"rect\":{\"x\":28,\"y\":164,\"w\":420,\"h\":420},\"cv\":1.7}"
+    },
+    {
+      "name": "portrait: tapping an island selects it on mobile",
+      "ok": true,
+      "detail": "{\"state\":\"map\",\"sel\":\"spire\"}"
+    },
+    {
+      "name": "portrait: SET COURSE button confirms the selected island on mobile",
+      "ok": true,
+      "detail": "{\"state\":\"play\",\"v\":{\"to\":\"spire\",\"status\":\"sailing\"}}"
+    },
+    {
+      "name": "landscape: NEXT banner hotspot is live on mobile",
+      "ok": true,
+      "detail": "{\"pt\":false,\"ls\":true}"
+    },
+    {
+      "name": "landscape: tapping NEXT opens the focused chart on mobile",
+      "ok": true,
+      "detail": "{\"state\":\"map\",\"sel\":\"seadog\",\"rect\":{\"x\":16,\"y\":68,\"w\":236,\"h\":236},\"cv\":1.7}"
+    },
+    {
+      "name": "landscape: tapping an island selects it on mobile",
+      "ok": true,
+      "detail": "{\"state\":\"map\",\"sel\":\"crook\"}"
+    },
+    {
+      "name": "landscape: SET COURSE button confirms the selected island on mobile",
+      "ok": true,
+      "detail": "{\"state\":\"play\",\"v\":{\"to\":\"crook\",\"status\":\"sailing\"}}"
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no console errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no HTTP errors",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "shots": [
+    "verify_shots/v163-battle-galleon.png",
+    "verify_shots/v163-fishing-fight.png",
+    "verify_shots/v163-fishing-grace.png",
+    "verify_shots/v163-map-islands.png",
+    "verify_shots/v163-map-selected.png",
+    "verify_shots/v163-map-zoom.png",
+    "verify_shots/v163-market-clothier.png",
+    "verify_shots/v163-market-equipment.png",
+    "verify_shots/v163-market-shipwright.png",
+    "verify_shots/v163-mobile-landscape-map-selected.png",
+    "verify_shots/v163-mobile-landscape-next.png",
+    "verify_shots/v163-mobile-map-selected.png",
+    "verify_shots/v163-mobile-portrait-next.png",
+    "verify_shots/v163-next-prompt.png",
+    "verify_shots/v163-open-sea-galleon.png",
+    "verify_shots/v163-outpost-moor-galleon.png",
+    "verify_shots/v163-outpost-moor-pan.png",
+    "verify_shots/v163-outpost-moor-sloop.png",
+    "verify_shots/v163-outpost-moor-zoom.png",
+    "verify_shots/v163-ships-swapped.png",
+    "verify_shots/v163-store-ship-preview.png",
+    "verify_shots/v163-wind-crosswind.png",
+    "verify_shots/v163-wind-headwind.png",
+    "verify_shots/v163-wind-tailwind.png"
+  ],
+  "errors": {
+    "page": [],
+    "console": [],
+    "http": []
+  },
+  "passed": 45,
+  "failed": 0
+}

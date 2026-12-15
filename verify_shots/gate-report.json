@@ -1,7 +1,7 @@
 {
-  "gate": "keg-lords-v162",
-  "generatedAt": "2026-12-15T22:18:33.466Z",
-  "url": "http://127.0.0.1:46699",
+  "gate": "keg-lords-v163",
+  "generatedAt": "2026-12-15T23:29:02.461Z",
+  "url": "http://127.0.0.1:39571",
   "viewports": {
     "390x844": {
       "name": "390x844",
@@ -44,7 +44,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "BLACKWATER"
+          "detail": "IRONBESS"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -203,7 +203,7 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "BLACKWATER"
+          "name": "IRONBESS"
         },
         "castoff": {
           "castDur": 24,

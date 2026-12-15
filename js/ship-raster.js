@@ -3,23 +3,62 @@
    Layer 2 (equipment): assets/ships/{wheel,capstan,cannon}-<set>.png                                         28x28 station pieces (wheel aft, capstan midships, cannon forward)
    Layer 3 (sails):     assets/ships/sail-<set>-billow-0..2.png (52x60), sail-<set>-furled.png (52x24), figurehead-<set>.png (trimmed 16..19x18..20 quantized bow piece)
    Sets: sailor, sovereign, kraken, ashen-dragon, vault-13-pioneer, angels-share.
-   Every layer is placed on the locked master pivot, so hull / gear / sails never jitter between frames. */
+   v163: every part resolves its OWN raster set from its own cosmetic slot (a gilded wheel never repaints the sails),
+   and every hull carries its own verified anchor table and scale factors. Horizontal flip mirrors the whole cell
+   through the waterline pivot, so anchors, facing and the bow figurehead rake mirror in lockstep. */
 (function () {
   'use strict';
   var BASE = 'assets/ships/';
   var MASTER_W = 192, MASTER_H = 144, PIVOT_X = 96, PIVOT_Y = 130;
   var SET_KEYS = ['sailor', 'sovereign', 'kraken', 'ashen-dragon', 'vault-13-pioneer', 'angels-share'];
   var HULL_KEYS = ['sloop', 'brigantine', 'galleon', 'skeleton-sloop', 'skeleton-galleon', 'ghost'];
-  /* station table in master-cell coordinates: sails = [mastX, yardY, scale], wheel/capstan/cannon = bottom-centre anchor,
-     fig = stem contact point (bottom-right corner of the bow-left-facing figurehead art), crew = feet centre of the helmsman */
+
+  /* Per-hull geometry, verified against the 192x144 master cells (bow left when unflipped, waterline pivot 96,130):
+     bounds    alpha bbox [x0,y0,x1,y1] of the hull art (used for the waterline / wake seat)
+     waterline [x0,x1,y] hull footprint at the waterline (used for the contact shadow and foam wash)
+     scale     explicit scale factors for every layer: gear (wheel/capstan/cannons), sail, fig (bow piece), crew
+     world     painting-space cell scale for the moored island diorama (matches the intro harbor sloop proportions)
+     sails     [mastX, yardY, scale] per mast, wheel/capstan/cannon = bottom-centre deck anchors,
+     fig       stem contact point (bottom-right corner of the bow-left-facing figurehead art; leans with the prow),
+     crew      feet centre of the helmsman at the stern. */
   var LAYOUT = {
-    sloop: { sails: [[98, 48, 0.92]], fig: [51, 114], crew: [151, 101], wheel: [137, 103], capstan: [110, 109], cannon: [63, 105] },
-    brigantine: { sails: [[114, 47, 0.95], [73, 58, 0.8]], fig: [48, 116], crew: [162, 98], wheel: [153, 101], capstan: [94, 112], cannon: [62, 109] },
-    galleon: { sails: [[127, 52, 0.82], [107, 53, 0.98], [69, 63, 0.86]], fig: [31, 113], crew: [172, 96], wheel: [163, 97], capstan: [127, 104], cannon: [82, 111] }
+    sloop: {
+      hull: 'sloop', bounds: [25, 22, 166, 137], waterline: [51, 135, 132],
+      scale: { gear: 1, sail: 1, fig: 1, crew: 1 }, world: 0.74,
+      sails: [[98, 48, 0.92]], fig: [51, 114], crew: [151, 101],
+      wheel: [137, 103], capstan: [110, 109], cannon: [63, 105]
+    },
+    brigantine: {
+      hull: 'brigantine', bounds: [17, 20, 174, 137], waterline: [46, 141, 132],
+      scale: { gear: 1, sail: 1, fig: 1, crew: 1 }, world: 0.82,
+      sails: [[114, 47, 0.95], [73, 58, 0.8]], fig: [48, 116], crew: [162, 98],
+      wheel: [153, 101], capstan: [94, 112], cannon: [62, 109]
+    },
+    galleon: {
+      hull: 'galleon', bounds: [9, 10, 182, 137], waterline: [42, 148, 132],
+      scale: { gear: 1, sail: 1, fig: 1, crew: 1 }, world: 0.92,
+      sails: [[127, 52, 0.82], [107, 53, 0.98], [69, 63, 0.86]], fig: [31, 113], crew: [172, 96],
+      wheel: [163, 97], capstan: [127, 104], cannon: [82, 111]
+    }
   };
-  LAYOUT['skeleton-sloop'] = { sails: [[99, 48, 0.92]], fig: [51, 114], crew: [151, 101], wheel: [137, 103], capstan: [110, 109], cannon: [63, 105] };
-  LAYOUT['skeleton-galleon'] = { sails: LAYOUT.galleon.sails, fig: [31, 113], crew: [172, 96], wheel: [163, 97], capstan: [127, 104], cannon: [82, 111] };
-  LAYOUT.ghost = { sails: LAYOUT.galleon.sails, fig: [31, 113], crew: [172, 96], wheel: [163, 97], capstan: [127, 104], cannon: [82, 111] };
+  LAYOUT['skeleton-sloop'] = {
+    hull: 'skeleton-sloop', bounds: [24, 23, 166, 137], waterline: [51, 135, 132],
+    scale: { gear: 1, sail: 1, fig: 1, crew: 1 }, world: 0.74,
+    sails: [[99, 48, 0.92]], fig: [51, 114], crew: [151, 101],
+    wheel: [137, 103], capstan: [110, 109], cannon: [63, 105]
+  };
+  LAYOUT['skeleton-galleon'] = {
+    hull: 'skeleton-galleon', bounds: [9, 10, 183, 137], waterline: [42, 148, 132],
+    scale: { gear: 1, sail: 1, fig: 1, crew: 1 }, world: 0.92,
+    sails: LAYOUT.galleon.sails, fig: [31, 113], crew: [172, 96],
+    wheel: [163, 97], capstan: [127, 104], cannon: [82, 111]
+  };
+  LAYOUT.ghost = {
+    hull: 'ghost', bounds: [8, 10, 183, 137], waterline: [42, 148, 132],
+    scale: { gear: 1, sail: 1, fig: 1, crew: 1 }, world: 0.92,
+    sails: LAYOUT.galleon.sails, fig: [31, 113], crew: [172, 96],
+    wheel: [163, 97], capstan: [127, 104], cannon: [82, 111]
+  };
 
   var SPR = {};
   function load(name) {
@@ -79,21 +118,86 @@
     return cv;
   }
 
-  /* ---------------- cosmetics -> raster set slug ---------------- */
-  function setForSpec(spec, opt) {
-    if (opt && opt.set) return opt.set;
+  /* ---------------- cosmetics -> per-part raster sets ----------------
+     Each equipment slot maps to the raster set that holds that fitting's art; sail cloth comes from the
+     motif/emblem/livery and the bow piece from the figurehead slot. Unset or plain parts fall back to the
+     hull livery's theme set, so a themed hull still gets matching fittings when every slot is stock. */
+  var PART_SET = {
+    wheel: { oak: null, brass: 'sovereign', bone: 'kraken', obsidian: 'kraken', ghost: 'kraken', ember: 'ashen-dragon', gilded: 'sovereign', still: 'angels-share', vault: 'vault-13-pioneer' },
+    capstan: { oak: null, iron: null, brass: 'sovereign', bone: 'kraken', ghost: 'kraken', ember: 'ashen-dragon', still: 'angels-share', vault: 'vault-13-pioneer' },
+    cannon: { iron: null, brass: 'sovereign', coral: 'sovereign', obsidian: 'kraken', ghost: 'kraken', ember: 'ashen-dragon', gilded: 'sovereign', bone: 'kraken', still: 'angels-share', vault: 'vault-13-pioneer' },
+    figurehead: {
+      none: null, mermaid: 'sovereign', dragon: 'ashen-dragon', dragonfang: 'ashen-dragon', phoenixwing: 'ashen-dragon',
+      skull: 'kraken', skullx: 'kraken', tentacle: 'kraken', crab: 'kraken', obsidian: 'kraken', eye: 'kraken',
+      atom: 'vault-13-pioneer', stag: 'angels-share', lion: 'sovereign', goldkey: 'sovereign',
+      anchor: 'sailor', parrot: 'sailor', compassstar: 'kraken'
+    },
+    motif: {
+      none: null, bone: 'kraken', kraken: 'kraken', spectral: 'kraken', ember: 'ashen-dragon', gilded: 'sovereign',
+      parrot: 'sailor', compass: 'kraken', still: 'angels-share', vault: 'vault-13-pioneer',
+      hoard1: 'sovereign', hoard2: 'sovereign', hoard3: 'sovereign', hoard4: 'sovereign',
+      souls1: 'kraken', souls2: 'kraken', souls3: 'kraken', souls4: 'kraken',
+      merchant1: 'sovereign', merchant2: 'sovereign', merchant3: 'sovereign', merchant4: 'sovereign',
+      anglers1: 'sovereign', anglers2: 'sovereign', anglers3: 'sovereign', anglers4: 'sovereign'
+    },
+    emblem: {
+      none: null, skull: 'kraken', cutlass: 'sailor', kraken: 'kraken', sun: 'sovereign', still: 'angels-share',
+      atom: 'vault-13-pioneer', crown: 'sovereign', anchor: 'sailor', parrot: 'sailor', phoenix: 'ashen-dragon',
+      lion: 'sovereign', goldkey: 'sovereign', skullx: 'kraken', tentacle: 'kraken', crab: 'kraken',
+      dragonfang: 'ashen-dragon', phoenixwing: 'ashen-dragon', obsidian: 'kraken', eye: 'kraken', compassstar: 'kraken'
+    }
+  };
+  function validSet(s) { return SET_KEYS.indexOf(s) >= 0 ? s : null; }
+  function themeForLivery(spec, opt) {
+    if (opt && validSet(opt.theme)) return opt.theme;
     spec = spec || {};
     var liv = (opt && opt.livery !== undefined) ? (opt.livery | 0) : (spec.livery | 0);
-    var w = String(spec.wheel || ''), c = String(spec.capstan || ''), g = String(spec.cannon || '');
-    var f = String(spec.figurehead || ''), m = String(spec.motif || ''), e = String(spec.emblem || '');
-    if (w === 'vault' || c === 'vault' || g === 'vault' || m === 'vault') return 'vault-13-pioneer';
-    if (w === 'still' || c === 'still' || g === 'still' || m === 'still' || f === 'stag') return 'angels-share';
-    if (g === 'ember' || w === 'ember' || c === 'ember' || f === 'dragon' || m === 'ember' || liv === 4 || liv === 7) return 'ashen-dragon';
-    if (g === 'obsidian' || g === 'ghost' || g === 'bone' || w === 'obsidian' || w === 'ghost' || c === 'ghost' || c === 'bone' || m === 'kraken' || liv === 3 || liv === 5 || liv === 6 || liv === 9) return 'kraken';
-    if (w === 'gilded' || c === 'gilded' || c === 'brass' || g === 'gilded' || f === 'mermaid' || e === 'sun' || e === 'goldkey' || m === 'gilded' || liv === 1 || liv === 8) return 'sovereign';
-    if (liv === 2) return 'ashen-dragon';
+    var L = (window.Art && Art.LIVERIES && Art.LIVERIES[liv]) || null;
+    var name = String((L && L.name) || '').toUpperCase();
+    if (/VAULT/.test(name)) return 'vault-13-pioneer';
+    if (/ANGEL|DISTILL|BARRELHOUSE/.test(name)) return 'angels-share';
+    if (/ASHEN|CRIMSON|EMBER|SEA DOG|PHOENIX/.test(name)) return 'ashen-dragon';
+    if (/KRAKEN|GHOST|SPECTRE|ABYSSAL|OBSIDIAN|ATHENA|DARK ADVENTURER/.test(name)) return 'kraken';
+    if (/SOVEREIGN|ADMIRAL|GILDED|GILT|ROYAL|RELIC/.test(name)) return 'sovereign';
+    if (liv === 2 || liv === 4 || liv === 7) return 'ashen-dragon';
+    if (liv === 3 || liv === 5 || liv === 6 || liv === 9) return 'kraken';
+    if (liv === 1 || liv === 8) return 'sovereign';
     return 'sailor';
   }
+  function pickSet(kind, val) {
+    var v = String(val === undefined || val === null ? '' : val).toLowerCase();
+    if (!v || v === 'none') return null;
+    var m = PART_SET[kind];
+    if (m && Object.prototype.hasOwnProperty.call(m, v)) return validSet(m[v]);
+    return null;
+  }
+  function setsForSpec(spec, opt) {
+    spec = spec || {}; opt = opt || {};
+    var hull = hullForSpec(spec, opt);
+    if (opt.set) {
+      var forced = validSet(opt.set) || 'sailor';
+      return { hull: hull, wheel: forced, capstan: forced, cannon: forced, sails: forced, figurehead: forced, theme: forced };
+    }
+    var theme = themeForLivery(spec, opt);
+    var themeName = validSet(theme) ? theme : 'sailor';
+    var wheel = pickSet('wheel', spec.wheel) || themeName;
+    var capstan = pickSet('capstan', spec.capstan) || themeName;
+    var cannon = pickSet('cannon', spec.cannon) || themeName;
+    var motifSet = pickSet('motif', spec.motif);
+    var emblemSet = pickSet('emblem', spec.emblem);
+    var sails = motifSet || emblemSet || themeName;
+    var figSet = pickSet('figurehead', spec.figurehead) || sails;
+    var out = { hull: hull, wheel: wheel, capstan: capstan, cannon: cannon, sails: sails, figurehead: figSet, theme: themeName };
+    if (opt.parts) {
+      ['wheel', 'capstan', 'cannon', 'sails', 'figurehead'].forEach(function (k) {
+        var ov = validSet(opt.parts[k]);
+        if (ov) out[k] = ov;
+      });
+    }
+    return out;
+  }
+  /* the legacy single-set view (the sail + bow theme) */
+  function setForSpec(spec, opt) { return setsForSpec(spec, opt).sails; }
   function hullForSpec(spec, opt) {
     if (opt && opt.hull) return opt.hull;
     if (spec && spec.hullKey) return spec.hullKey;
@@ -102,6 +206,14 @@
     var liv = (opt && opt.livery !== undefined) ? (opt.livery | 0) : ((spec && spec.livery) | 0);
     if (liv === 5 || liv === 9) return 'ghost';
     return klass;
+  }
+  /* Master-cell station after an optional horizontal flip (mirrors about the cell centre; pivot stays 96,130). */
+  function station(hullKey, key, flip, index) {
+    var lay = LAYOUT[hullKey] || LAYOUT.sloop;
+    var p;
+    if (key === 'sail') { var s = lay.sails[index || 0] || lay.sails[0]; p = [s[0], s[1]]; }
+    else p = lay[key] || [PIVOT_X, PIVOT_Y];
+    return { x: flip ? MASTER_W - p[0] : p[0], y: p[1] };
   }
 
   /* Station layers arrive in master-cell coordinates (0..192, 0..144); the context origin is the waterline
@@ -118,10 +230,10 @@
     opt = opt || {}; spec = spec || {};
     scale = scale || 1;
     var liv = opt.livery !== undefined ? (opt.livery | 0) : (spec.livery | 0);
-    var hullKey = hullForSpec(spec, opt);
-    var setKey = setForSpec(spec, opt);
-    if (SET_KEYS.indexOf(setKey) < 0) setKey = 'sailor';
+    var sets = setsForSpec(spec, opt);
+    var hullKey = sets.hull;
     var lay = LAYOUT[hullKey] || LAYOUT.sloop;
+    var ps = lay.scale || { gear: 1, sail: 1, fig: 1, crew: 1 };
     var hull = hullImage(hullKey, liv);
     if (!hull) return false;
     var moored = opt.mode === 'moored';
@@ -138,32 +250,74 @@
     if (opt.crew && window.Costume && Costume.deckCaptain) {
       var crewIm = Costume.deckCaptain(opt.crew);
       var cr = lay.crew || [151, 101];
-      if (crewIm) ctx.drawImage(crewIm, Math.round(cr[0] - 7 - PIVOT_X), Math.round(cr[1] - crewIm.height - PIVOT_Y), crewIm.width, crewIm.height);
+      var cs = ps.crew || 1;
+      if (crewIm) {
+        var cw = Math.round(crewIm.width * cs), ch = Math.round(crewIm.height * cs);
+        ctx.drawImage(crewIm, Math.round(cr[0] - cw / 2 - PIVOT_X), Math.round(cr[1] - ch - PIVOT_Y), cw, ch);
+      }
     }
-    /* 2. EQUIPMENT: cannon forward, capstan midships, wheel aft */
-    layer(ctx, 'cannon-' + setKey, lay.cannon[0] - 14, lay.cannon[1] - 27, 28, 28);
-    layer(ctx, 'capstan-' + setKey, lay.capstan[0] - 14, lay.capstan[1] - 27, 28, 28);
-    layer(ctx, 'wheel-' + setKey, lay.wheel[0] - 14, lay.wheel[1] - 27, 28, 28);
-    /* 3. SAILS + FIGUREHEAD: natural-size quantized bow piece hung from the stem beneath the bowsprit,
-       anchored by its bottom-right corner at lay.fig so the carved bust leans forward with the prow. */
-    var fig = img('figurehead-' + setKey);
-    if (fig) layer(ctx, 'figurehead-' + setKey, lay.fig[0] - fig.naturalWidth, lay.fig[1] - fig.naturalHeight, fig.naturalWidth, fig.naturalHeight);
+    /* 2. EQUIPMENT: cannon forward, capstan midships, wheel aft — each from its own slot's set. */
+    var g = ps.gear || 1;
+    ['cannon', 'capstan', 'wheel'].forEach(function (k) {
+      var a = lay[k];
+      layer(ctx, k + '-' + sets[k], a[0] - 14 * g, a[1] - 27 * g, 28 * g, 28 * g);
+    });
+    /* 3. FIGUREHEAD: quantized bow piece hung from the stem beneath the bowsprit, anchored by its bottom-right
+       corner at lay.fig so the carved bust leans forward with the prow; flips with the hull. */
+    var fig = img('figurehead-' + sets.figurehead);
+    if (fig) {
+      var fs = ps.fig || 1;
+      var fw = Math.round(fig.naturalWidth * fs), fh = Math.round(fig.naturalHeight * fs);
+      layer(ctx, 'figurehead-' + sets.figurehead, lay.fig[0] - fw, lay.fig[1] - fh, fw, fh);
+    }
+    /* 4. SAILS: furled along the yards in port, 3-frame billowing sails under way. */
+    var ss = ps.sail || 1;
+    var sailSet = sets.sails;
     for (var i = 0; i < lay.sails.length; i++) {
-      var s = lay.sails[i], sc = s[2];
+      var s = lay.sails[i], sc = s[2] * ss;
       if (moored) {
-        layer(ctx, 'sail-' + setKey + '-furled', s[0] - 26 * sc, s[1] + 2 * sc, 52 * sc, 24 * sc);
+        layer(ctx, 'sail-' + sailSet + '-furled', s[0] - 26 * sc, s[1] + 2 * sc, 52 * sc, 24 * sc);
       } else {
-        layer(ctx, 'sail-' + setKey + '-billow-' + fr, s[0] - 26 * sc, s[1] - 2 * sc, 52 * sc, 60 * sc);
+        layer(ctx, 'sail-' + sailSet + '-billow-' + fr, s[0] - 26 * sc, s[1] - 2 * sc, 52 * sc, 60 * sc);
       }
     }
     ctx.restore();
+    if (opt.returnInfo) return { hullKey: hullKey, sets: sets, layout: lay };
     return true;
+  }
+
+  /* Waterline seat for any hull: 1px ink shadow, foam wash and optional stern wake, all sized from the hull
+     art's real waterline footprint and mirrored with `flip` (flip true = bow to the right, wake trails left). */
+  function water(ctx, spec, x, y, scale, opt) {
+    opt = opt || {};
+    var hullKey = opt.hull || hullForSpec(spec, opt);
+    var lay = LAYOUT[hullKey] || LAYOUT.sloop;
+    var s = scale || 1;
+    var wl = lay.waterline, half = (wl[1] - wl[0]) / 2, mid = (wl[0] + wl[1]) / 2 - PIVOT_X;
+    var wy = wl[2] - PIVOT_Y;
+    var sx = Math.round(x), sy = Math.round(y);
+    var left = Math.round(sx + (mid - half) * s), top = Math.round(sy + (wy - 1) * s);
+    var wW = Math.max(4, Math.round(half * 2 * s)), wH = Math.max(2, Math.round(4 * s));
+    ctx.fillStyle = 'rgba(10,34,48,.40)';
+    ctx.fillRect(left, top, wW, wH);
+    ctx.fillStyle = 'rgba(202,240,248,.28)';
+    ctx.fillRect(left + Math.round(wW * 0.1), Math.round(sy + (wy + 3) * s), Math.round(wW * 0.8), Math.max(1, Math.round(2 * s)));
+    if (opt.wake) {
+      var back = lay.bounds[2] - PIVOT_X;
+      var wdir = opt.flip ? -1 : 1;
+      for (var wi = 0; wi < 5; wi++) {
+        ctx.fillStyle = wi % 2 ? 'rgba(233,251,255,.55)' : 'rgba(202,240,248,.38)';
+        var wx = Math.round(sx + wdir * (back - 8 + wi * 10) * s);
+        ctx.fillRect(wx, Math.round(sy + (wy - 1) * s + (wi & 1)), Math.max(2, Math.round((8 - (wi >> 1) * 2) * s)), Math.max(1, Math.round(2 * s)));
+      }
+    }
+    return { x: Math.round(sx + mid * s), y: Math.round(sy + wy * s), half: half * s, stern: (lay.bounds[2] - PIVOT_X) * s };
   }
 
   /* Draw an NPC / enemy hull directly by hull key (skeleton-sloop, skeleton-galleon, ghost ...) */
   function drawHull(ctx, hullKey, setKey, x, y, scale, opt) {
     opt = opt || {};
-    var o = { hull: hullKey, set: setKey, mode: opt.mode || 'sail', frame: opt.frame || 0, flip: !!opt.flip, alpha: opt.alpha, livery: 0 };
+    var o = { hull: hullKey, set: setKey, mode: opt.mode || 'sail', frame: opt.frame || 0, flip: !!opt.flip, alpha: opt.alpha, livery: 0, crew: opt.crew };
     return draw(ctx, { livery: 0 }, x, y, scale, o);
   }
 
@@ -234,8 +388,8 @@
   preload();
   window.ShipRaster = {
     MASTER_W: MASTER_W, MASTER_H: MASTER_H, PIVOT_X: PIVOT_X, PIVOT_Y: PIVOT_Y,
-    SET_KEYS: SET_KEYS, HULL_KEYS: HULL_KEYS, LAYOUT: LAYOUT,
-    preload: preload, frame: frame, setForSpec: setForSpec, hullForSpec: hullForSpec,
-    draw: draw, drawHull: drawHull, seaScene: seaScene, gulls: gulls, img: img
+    SET_KEYS: SET_KEYS, HULL_KEYS: HULL_KEYS, LAYOUT: LAYOUT, PART_SET: PART_SET,
+    preload: preload, frame: frame, setForSpec: setForSpec, setsForSpec: setsForSpec, hullForSpec: hullForSpec,
+    station: station, draw: draw, drawHull: drawHull, water: water, seaScene: seaScene, gulls: gulls, img: img
   };
 })();

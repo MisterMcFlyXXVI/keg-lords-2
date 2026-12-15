@@ -831,10 +831,8 @@
       var nightV = !!(window.Life && Life.night && Life.night());
       ShipRaster.seaScene(ctx, g.time, { w: 480, h: 320, horizon: 72, night: nightV, dark: atk });
       ShipRaster.gulls(ctx, g.time, 72, 480);
-      /* waterline foam + wake under the 3/4 hull */
-      ctx.fillStyle = 'rgba(10,34,48,.40)'; ctx.fillRect(152, 216, 176, 5);
-      ctx.fillStyle = 'rgba(202,240,248,.28)'; ctx.fillRect(170, 224, 140, 2);
-      for (var wi = 0; wi < 5; wi++) { ctx.fillStyle = wi % 2 ? 'rgba(233,251,255,.5)' : 'rgba(202,240,248,.34)'; ctx.fillRect(352 + wi * 10, 217 + (wi & 1), Math.max(2, 8 - (wi >> 1)), 2); }
+      /* per-hull waterline foam + wake under the 3/4 hull */
+      ShipRaster.water(ctx, spec, 240, 216, 1.08, { flip: false, wake: 1 });
       drewVoyage = ShipRaster.draw(ctx, spec, 240, 216, 1.08, { mode: 'sail', frame: ShipRaster.frame(g.time * 1.3), flip: false, crew: (window.Cosmetics && Cosmetics.framePal) ? Cosmetics.framePal(captain.cosmetics) : null });
       if (drewVoyage && window.Px && Px.B && Px.B.barrel) {
         for (var b = 0; b < barrels; b++) {

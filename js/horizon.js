@@ -180,9 +180,8 @@
     var bobF = Math.round(Math.sin(Math.PI * 2 * t / 1.6 + lane) * 2);
     if (window.ShipRaster && window.Cosmetics) {
       var specF = Cosmetics.shipSpec();
+      ShipRaster.water(ctx, specF, x, y - 2 + bobF, 0.62, { flip: false, wake: 1 });
       if (window.ShipRaster.draw(ctx, specF, x, y - 2 + bobF, 0.62, { mode: 'sail', frame: ShipRaster.frame(t * 1.3), flip: false })) {
-        ctx.fillStyle = 'rgba(10,34,48,.40)'; ctx.fillRect(x - 42, y + 4 + bobF, 84, 4);
-        ctx.fillStyle = 'rgba(202,240,248,.30)'; ctx.fillRect(x - 32, y + 9 + bobF, 64, 2);
         return true;
       }
     }
