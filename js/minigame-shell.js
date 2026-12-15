@@ -190,7 +190,7 @@
     open: false, kind: 'dig', phase: 'closed', t: 0, stop: 0, shake: 0,
     wipe: 0, wipeIn: true, name: '', sub: '', tier: 0, region: 'shore',
     reward: 0, paid: 0, curse: null, variant: 'gilded', lord: false,
-    misses: 0, hit: false, msg: '', aims: [], parts: [], resultCp: null,
+    misses: 0, hit: false, msg: '', aims: [], parts: [], resultCp: null, flash: 0,
     d: null, v: null, l: null, u: null, press: null
   };
   var onWin = null, onLose = null, onClose = null;
@@ -199,11 +199,11 @@
   function text(ctx, s, x, y, o) { if (window.Art) Art.text(ctx, s, x, y, o || {}); }
   function panel(ctx, x, y, w, h, k) { if (window.Art) Art.panel(ctx, x, y, w, h, k || 'wood'); }
 
-  /* 1-2 px quantized shake plus 30-50 ms hit-stop */
+  /* 1-2 px quantized shake plus 30-50 ms hit-stop, counted in 60 Hz frames so a
+     slow frame can never swallow the whole freeze */
   function punch(px, ms) {
     S.shake = Math.max(S.shake, px | 0);
-    S.stop = Math.max(S.stop, (ms || 40) / 1000);
-    if (S.stop > 0.05) S.stop = 0.05;
+    S.stop = Math.max(S.stop, Math.max(1, Math.min(3, Math.round((ms || 40) / 16.7))));
   }
 
   /* pooled pixel particles: 1-2 px flat bits with gravity */
@@ -239,7 +239,7 @@
     S.riddle = opts.riddle || '';
     S.variant = opts.variant || 'gilded';
     S.lord = !!opts.lord || S.tier >= 3;
-    S.misses = 0; S.hit = false; S.msg = ''; S.aims = []; S.parts = []; S.trace = [];
+    S.misses = 0; S.hit = false; S.msg = ''; S.aims = []; S.parts = []; S.trace = []; S.flash = 0;
     S.d = null; S.v = null; S.l = null; S.u = null; S.press = null; S.resultCp = null;
     onWin = opts.onWin || null; onLose = opts.onLose || null; onClose = opts.onClose || null;
     if (S.kind === 'dig') openDig();
@@ -254,7 +254,8 @@
   function finishWin() {
     if (S.phase === 'done' || S.phase === 'out') return;
     S.phase = 'done'; S.hit = true;
-    S.shake = 2;
+    /* 45 ms hit-stop, 2 px shake, a 2-frame gold flash across the field, then the reward burst */
+    punch(2, 45); S.flash = 0.2;
     emit(V.x + V.w / 2, V.y + 96, 34, { cols: ['#f9c74f', '#fff6d8', '#ffe08a'], speed: 90, up: 40, g: 120, life: 0.9, big: true });
     var paid = 0;
     if (onWin) { try { paid = onWin(S); } catch (e) { } }
@@ -262,7 +263,9 @@
   }
   function finishLose() {
     if (S.phase === 'done' || S.phase === 'out') return;
-    S.phase = 'done'; S.hit = false; S.shake = 2;
+    S.phase = 'done'; S.hit = false;
+    punch(2, 45);
+    emit(V.x + V.w / 2, V.y + 120, 14, { cols: ['#6b4a2e', '#14100d', '#8a9299'], speed: 55, up: 16, g: 180, life: 0.6 });
     if (onLose) { try { onLose(S); } catch (e) { } }
   }
   function dismiss() {
@@ -633,11 +636,11 @@
       V.x + 8, V.y + 8, { color: 'gold', shadow: 'dark' });
     if (S.riddle) text(ctx, String(S.riddle).slice(0, 58), 240, V.y + V.h - 12,
       { color: 'teal', align: 'center', shadow: 'dark' });
-    /* tap rings: one 56 px box on each band */
+    /* tap rings: one 56 px box (>=44 CSS px) on each band */
     S.aims = v.rings.map(function (r) {
-      return { x: cx + r.r - 4 - 26, y: cy - 26, w: 52, h: 52, ring: r.r };
+      return { x: cx + r.r - 4 - 28, y: cy - 28, w: 56, h: 56, ring: r.r };
     });
-    S.aims.push({ x: cx - 26, y: V.y + 30, w: 52, h: 52 });
+    S.aims.push({ x: cx - 28, y: V.y + 28, w: 56, h: 56 });
   }
   function vaultUpdate(dt) {
     var v = S.v; if (!v) return;
@@ -698,7 +701,9 @@
           calmCurse();
           setTimeout(function () { finishWin(); }, 360);
         }
-      } else {
+      } else if (best && bd <= 44) {
+        /* only a mistimed tap near the beat line breaks the calm; a stray tap far
+           from every note (or a fast double tap) is ignored */
         sh.resists++; S.misses++;
         punch(1, 30); sfx('error');
         if (sh.resists >= 3 && !l.won) { l.won = true; setTimeout(function () { finishLose(); }, 180); }
@@ -1221,10 +1226,14 @@
     if (!S.open) return;
     /* a long frame must never skip a parry window or a falling note */
     if (dt > 0.05) dt = 0.05;
-    /* hit-stop: 30-50 ms freeze, then the game resumes */
-    if (S.stop > 0) { S.stop = Math.max(0, S.stop - dt); dt = 0; }
+    /* hit-stop: 1-3 frozen frames with the shake peak held, then the game resumes */
+    if (S.stop > 0) {
+      S.stop--;
+      return;
+    }
     if (S.phase !== 'out' && S.phase !== 'closed') S.t += dt;
     S.shake = Math.max(0, S.shake - dt * 40);
+    S.flash = Math.max(0, S.flash - dt);
     if (S.phase === 'in') {
       S.wipe += dt / 0.22;
       if (S.wipe >= 1) { S.wipe = 1; S.phase = 'play'; }
@@ -1273,6 +1282,15 @@
     wipeMask(ctx);
     ctx.restore();
     resultDraw(ctx);
+    /* win flash: a stepped gold frame, so the reward text stays crisp */
+    if (S.flash > 0) {
+      var fw = S.flash > 0.1 ? 3 : 1;
+      R(ctx, '#fff6d8', V.x, V.y, V.w, fw);
+      R(ctx, '#fff6d8', V.x, V.y + V.h - fw, V.w, fw);
+      R(ctx, '#fff6d8', V.x, V.y, fw, V.h);
+      R(ctx, '#fff6d8', V.x + V.w - fw, V.y, fw, V.h);
+      dith(ctx, '#f9c74f', V.x + fw, V.y + fw, V.w - fw * 2, 2, 6);
+    }
     innerShadow(ctx);
     titleStrip(ctx);
     footerStrip(ctx);

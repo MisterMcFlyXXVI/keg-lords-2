@@ -3,7 +3,7 @@
   'use strict';
 
   var ctx = null, master = null, musicBus = null, sfxBus = null, noiseBuf = null;
-  var musicOn = false, vol = 0.5, timer = null, nextTime = 0, stepIndex = 0;
+  var musicOn = false, vol = 0.5, timer = null, nextTime = 0, stepIndex = 0, resuming = false;
 
   function AC() { return window.AudioContext || window.webkitAudioContext; }
 
@@ -53,13 +53,30 @@
     if (timer) { clearInterval(timer); timer = null; }
   }
   function resume() {
-    if (!ctx) return;
+    if (!ctx || resuming) return;
+    if (ctx.state === 'running') {
+      /* already awake: only a parked scheduler needs rebuilding, and only once */
+      if (musicOn && !timer) startMusic();
+      return;
+    }
     var restart = function () {
-      if (ctx && ctx.state === 'running' && musicOn) { pause(); startMusic(); }
+      resuming = false;
+      if (!ctx || ctx.state !== 'running') return;
+      if (musicOn) { pause(); startMusic(); }
     };
+    resuming = true;
     var p = null;
     try { p = ctx.resume(); } catch (e) { }
     if (p && p.then) p.then(restart, restart); else restart();
+  }
+
+  /* iOS Safari and background tabs suspend the context and throttle the scheduler.
+     Park the tune while hidden, then wake it on return: the mute choice is kept. */
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { pause(); return; }
+      if (ctx) resume();
+    });
   }
 
   /* ---------- note helpers ---------- */
@@ -193,7 +210,7 @@
   };
 
   function sfx(name) {
-    if (!ready()) return;
+    if (!ready() || (typeof document !== 'undefined' && document.hidden)) return;
     var fn = SFX[name];
     if (!fn) return;
     try { fn(ctx.currentTime + 0.005); } catch (e) {}
@@ -295,7 +312,7 @@
 
   /* ---------- instrument notes (concertina, hurdy-gurdy, drum, banjo) ---------- */
   function playNote(name, voice, dur) {
-    if (!ready()) return;
+    if (!ready() || (typeof document !== 'undefined' && document.hidden)) return;
     var t = ctx.currentTime + 0.005, m = typeof name === 'number' ? name : nm(name), fr = f(m);
     try {
       if (voice === 'drum') { noise(t, 0.16, 'lowpass', 520, 90, 0.26, sfxBus, 0.8); tri(t, 96, 0.14, 0.22); }

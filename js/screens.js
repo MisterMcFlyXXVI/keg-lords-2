@@ -192,7 +192,11 @@
     Art.panel(ctx, 20, 256, 440, 30, 'parch');
     var desc = cur ? cur.desc : '';
     Art.text(ctx, desc, 240, 265, { color: 'dark', align: 'center', shadow: null });
-    Art.text(ctx, 'PERSONAL GOLD ONLY   [B] CLOSE', 240, 300, { color: 'teal', align: 'center', shadow: 'dark' });
+    Art.text(ctx, 'PERSONAL GOLD ONLY   [B]', 178, 300, { color: 'teal', align: 'center', shadow: 'dark' });
+    /* a real CLOSE plate at the bottom-right, clear of the category tabs */
+    plate(ctx, 400, 294, 60, 18, 'dark', false);
+    Art.text(ctx, 'CLOSE', 430, 299, { color: 'gold', align: 'center', shadow: 'dark' });
+    hot.push({ x: 400, y: 294, w: 60, h: 18, act: 'close' });
     hot.push({ x: 0, y: 0, w: W, h: 56, act: 'close' });
     return hot;
   }
@@ -254,7 +258,9 @@
     button(ctx, 280, 272, 160, 24, 'green');
     Art.text(ctx, '[A] REST HERE', 360, 280, { color: 'white', align: 'center', shadow: 'dark' });
     hot.push({ x: 280, y: 272, w: 160, h: 24, act: 'rest' });
-    Art.text(ctx, '[B] CLOSE', 20, 309, { color: 'teal', shadow: 'dark' });
+    plate(ctx, 20, 300, 56, 18, 'dark', false);
+    Art.text(ctx, 'CLOSE', 48, 305, { color: 'gold', align: 'center', shadow: 'dark' });
+    hot.push({ x: 20, y: 300, w: 56, h: 18, act: 'close' });
     if (window.Crew && Crew.isFounder && Crew.isFounder()) {
       /* creator-only plate: black iron, red enamel, brass rivets */
       plate(ctx, 339, 301, 122, 16, 'red', false);
@@ -269,13 +275,14 @@
     Art.text(ctx, 'PETS', 293, 305, { color: 'gold', align: 'center', shadow: 'dark' });
     hot.push({ x: 262, y: 300, w: 62, h: 18, act: 'pets' });
     /* K-11 restoration: four structural stages, the stalls and the museum */
+    /* the tool row sits in the open band above the donate and rest plates */
     if (window.Restoration) {
-      Art.panel(ctx, 326, 236, 130, 18, 'dark');
-      Art.text(ctx, 'RESTORATION  >', 391, 241, { color: 'teal', align: 'center', shadow: 'dark' });
-      hot.push({ x: 326, y: 236, w: 130, h: 18, fn: function () { Game.g.state = 'restore'; } });
+      Art.panel(ctx, 326, 196, 130, 18, 'dark');
+      Art.text(ctx, 'RESTORATION  >', 391, 201, { color: 'teal', align: 'center', shadow: 'dark' });
+      hot.push({ x: 326, y: 196, w: 130, h: 18, fn: function () { Game.g.state = 'restore'; } });
     }
     if (window.Rituals) {
-      var tb = function (x, w, label, fn) { Art.panel(ctx, x, 236, w, 18, 'dark'); Art.text(ctx, label, x + w / 2, 241, { color: 'gold', align: 'center', shadow: 'dark' }); hot.push({ x: x, y: 236, w: w, h: 18, fn: fn }); };
+      var tb = function (x, w, label, fn) { Art.panel(ctx, x, 196, w, 18, 'dark'); Art.text(ctx, label, x + w / 2, 201, { color: 'gold', align: 'center', shadow: 'dark' }); hot.push({ x: x, y: 196, w: w, h: 18, fn: fn }); };
       tb(92, 82, 'GROG BARREL', function () { Rituals.drink(); });
       tb(178, 52, 'PLAY', function () { Extras.open('play'); });
       tb(234, 140, "CARTOGRAPHER'S TRAILS", function () { Trails.open(); });

@@ -1,0 +1,510 @@
+{
+  "when": "2026-12-15T00:14:45.733Z",
+  "url": "http://127.0.0.1:3005/",
+  "viewports": {
+    "mobile": {
+      "checks": [
+        {
+          "name": "audio unlocks on first gesture",
+          "ok": true,
+          "detail": {
+            "before": {
+              "state": "none",
+              "on": false
+            },
+            "after": {
+              "state": "running",
+              "on": true,
+              "music": true
+            }
+          }
+        },
+        {
+          "name": "buffer keeps imageSmoothingEnabled=false",
+          "ok": true,
+          "detail": "390x260"
+        },
+        {
+          "name": "chart HUD replaces the DOM top-right cluster",
+          "ok": true,
+          "detail": "none"
+        },
+        {
+          "name": "every chart HUD button is >= 44 CSS px",
+          "ok": true,
+          "detail": {
+            "labels": [
+              "< SHIP",
+              "JOURNAL 0/3",
+              "MUSIC ON",
+              "MAP"
+            ],
+            "small": []
+          }
+        },
+        {
+          "name": "mute holds and audio resumes after background",
+          "ok": true,
+          "detail": {
+            "muted": {
+              "music": false,
+              "on": false,
+              "label": "MUTED"
+            },
+            "hidden": {
+              "state": "running",
+              "on": false
+            },
+            "resumed": {
+              "state": "running",
+              "on": false,
+              "music": false
+            }
+          }
+        },
+        {
+          "name": "music returns on unmute",
+          "ok": true,
+          "detail": {
+            "music": true,
+            "on": true,
+            "label": "MUSIC"
+          }
+        },
+        {
+          "name": "off-centre pin tap opens the hotspot sheet",
+          "ok": true,
+          "detail": {
+            "want": "mooring",
+            "got": "mooring"
+          }
+        },
+        {
+          "name": "sheet buttons are >= 44 CSS px and CLOSE exists",
+          "ok": true,
+          "detail": {
+            "labels": [
+              "< SHIP",
+              "JOURNAL 0/3",
+              "TALK",
+              "CLOSE"
+            ],
+            "small": []
+          }
+        },
+        {
+          "name": "sheet CLOSE button closes the sheet",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "secret tap opens the discovery card",
+          "ok": true,
+          "detail": {
+            "secret": "crab-3",
+            "nearestPin": 40.8,
+            "modal": "found"
+          }
+        },
+        {
+          "name": "discovery card closes on tap",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "field journal opens and closes on tap",
+          "ok": true,
+          "detail": {
+            "open": true,
+            "closed": true
+          }
+        },
+        {
+          "name": "chart MAP opens the ship chart and the map close returns",
+          "ok": true,
+          "detail": {
+            "opened": "map",
+            "back": {
+              "state": "play",
+              "active": true,
+              "slug": "g3-salty-sands"
+            }
+          }
+        },
+        {
+          "name": "shop CLOSE plate returns to the chart",
+          "ok": true,
+          "detail": "play"
+        },
+        {
+          "name": "tavern CLOSE plate returns to the chart",
+          "ok": true,
+          "detail": "play"
+        },
+        {
+          "name": "guild hub CLOSE returns to the chart",
+          "ok": true,
+          "detail": {
+            "hub": "extra",
+            "after": {
+              "state": "play",
+              "active": true
+            }
+          }
+        },
+        {
+          "name": "SHIP leaves the chart and restores the DOM top bar",
+          "ok": true,
+          "detail": {
+            "active": false,
+            "mode": "sail",
+            "topRight": ""
+          }
+        },
+        {
+          "name": "dig wins with hit-stop, shake and pixel particles",
+          "ok": true,
+          "detail": {
+            "hotspot": "cache",
+            "paid": 128,
+            "juice": {
+              "stop": 2,
+              "shake": 2,
+              "parts": 56
+            }
+          }
+        },
+        {
+          "name": "dig result closes back to the chart",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "vault / lock minigame wins",
+          "ok": true,
+          "detail": {
+            "shellKind": "vault",
+            "paid": 113,
+            "juice": {
+              "stop": 2,
+              "shake": 2,
+              "parts": 71
+            }
+          }
+        },
+        {
+          "name": "cursed lock + shanty wins",
+          "ok": true,
+          "detail": {
+            "shellKind": "lock",
+            "paid": 113,
+            "notes": 6,
+            "juice": {
+              "stop": 1,
+              "shake": 2,
+              "parts": 5
+            }
+          }
+        },
+        {
+          "name": "captain duel wins",
+          "ok": true,
+          "detail": {
+            "paid": 144,
+            "juice": {
+              "stop": 1,
+              "shake": 2,
+              "parts": 22
+            }
+          }
+        },
+        {
+          "name": "zero gradients, shadowBlur or filter blur in the buffer",
+          "ok": true,
+          "detail": {
+            "grads": 0,
+            "blurs": 0,
+            "filters": 0
+          }
+        }
+      ],
+      "shots": [
+        "p2-mobile-chart.png",
+        "p2-mobile-sheet.png",
+        "p2-mobile-found.png",
+        "p2-mobile-journal.png",
+        "p2-mobile-map.png",
+        "p2-mobile-shop.png",
+        "p2-mobile-tavern.png",
+        "p2-mobile-hub.png",
+        "p2-mobile-ship.png",
+        "p2-mobile-dig.png",
+        "p2-mobile-dig-result.png",
+        "p2-mobile-vault.png",
+        "p2-mobile-vault-result.png",
+        "p2-mobile-lock-pick.png",
+        "p2-mobile-shanty.png",
+        "p2-mobile-shanty-result.png",
+        "p2-mobile-duel.png",
+        "p2-mobile-duel-windup.png",
+        "p2-mobile-duel-result.png"
+      ]
+    },
+    "desktop": {
+      "checks": [
+        {
+          "name": "audio unlocks on first gesture",
+          "ok": true,
+          "detail": {
+            "before": {
+              "state": "none",
+              "on": false
+            },
+            "after": {
+              "state": "running",
+              "on": true,
+              "music": true
+            }
+          }
+        },
+        {
+          "name": "buffer keeps imageSmoothingEnabled=false",
+          "ok": true,
+          "detail": "960x640"
+        },
+        {
+          "name": "chart HUD replaces the DOM top-right cluster",
+          "ok": true,
+          "detail": "none"
+        },
+        {
+          "name": "every chart HUD button is >= 44 CSS px",
+          "ok": true,
+          "detail": {
+            "labels": [
+              "< SHIP",
+              "JOURNAL 0/3",
+              "MUSIC ON",
+              "MAP"
+            ],
+            "small": []
+          }
+        },
+        {
+          "name": "mute holds and audio resumes after background",
+          "ok": true,
+          "detail": {
+            "muted": {
+              "music": false,
+              "on": false,
+              "label": "MUTED"
+            },
+            "hidden": {
+              "state": "running",
+              "on": false
+            },
+            "resumed": {
+              "state": "running",
+              "on": false,
+              "music": false
+            }
+          }
+        },
+        {
+          "name": "music returns on unmute",
+          "ok": true,
+          "detail": {
+            "music": true,
+            "on": true,
+            "label": "MUSIC"
+          }
+        },
+        {
+          "name": "off-centre pin tap opens the hotspot sheet",
+          "ok": true,
+          "detail": {
+            "want": "mooring",
+            "got": "mooring"
+          }
+        },
+        {
+          "name": "sheet buttons are >= 44 CSS px and CLOSE exists",
+          "ok": true,
+          "detail": {
+            "labels": [
+              "< SHIP",
+              "JOURNAL 0/3",
+              "TALK",
+              "CLOSE"
+            ],
+            "small": []
+          }
+        },
+        {
+          "name": "sheet CLOSE button closes the sheet",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "secret tap opens the discovery card",
+          "ok": true,
+          "detail": {
+            "secret": "crab-3",
+            "nearestPin": 42.6,
+            "modal": "found"
+          }
+        },
+        {
+          "name": "discovery card closes on tap",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "field journal opens and closes on tap",
+          "ok": true,
+          "detail": {
+            "open": true,
+            "closed": true
+          }
+        },
+        {
+          "name": "chart MAP opens the ship chart and the map close returns",
+          "ok": true,
+          "detail": {
+            "opened": "map",
+            "back": {
+              "state": "play",
+              "active": true,
+              "slug": "g3-salty-sands"
+            }
+          }
+        },
+        {
+          "name": "shop CLOSE plate returns to the chart",
+          "ok": true,
+          "detail": "play"
+        },
+        {
+          "name": "tavern CLOSE plate returns to the chart",
+          "ok": true,
+          "detail": "play"
+        },
+        {
+          "name": "guild hub CLOSE returns to the chart",
+          "ok": true,
+          "detail": {
+            "hub": "extra",
+            "after": {
+              "state": "play",
+              "active": true
+            }
+          }
+        },
+        {
+          "name": "SHIP leaves the chart and restores the DOM top bar",
+          "ok": true,
+          "detail": {
+            "active": false,
+            "mode": "sail",
+            "topRight": ""
+          }
+        },
+        {
+          "name": "dig wins with hit-stop, shake and pixel particles",
+          "ok": true,
+          "detail": {
+            "hotspot": "cache",
+            "paid": 128,
+            "juice": {
+              "stop": 2,
+              "shake": 2,
+              "parts": 28
+            }
+          }
+        },
+        {
+          "name": "dig result closes back to the chart",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "vault / lock minigame wins",
+          "ok": true,
+          "detail": {
+            "shellKind": "vault",
+            "paid": 113,
+            "juice": {
+              "stop": 2,
+              "shake": 2,
+              "parts": 84
+            }
+          }
+        },
+        {
+          "name": "cursed lock + shanty wins",
+          "ok": true,
+          "detail": {
+            "shellKind": "lock",
+            "paid": 113,
+            "notes": 6,
+            "juice": {
+              "stop": 2,
+              "shake": 2,
+              "parts": 39
+            }
+          }
+        },
+        {
+          "name": "captain duel wins",
+          "ok": true,
+          "detail": {
+            "paid": 144,
+            "juice": {
+              "stop": 2,
+              "shake": 2,
+              "parts": 51
+            }
+          }
+        },
+        {
+          "name": "zero gradients, shadowBlur or filter blur in the buffer",
+          "ok": true,
+          "detail": {
+            "grads": 0,
+            "blurs": 0,
+            "filters": 0
+          }
+        }
+      ],
+      "shots": [
+        "p2-desktop-chart.png",
+        "p2-desktop-sheet.png",
+        "p2-desktop-found.png",
+        "p2-desktop-journal.png",
+        "p2-desktop-map.png",
+        "p2-desktop-shop.png",
+        "p2-desktop-tavern.png",
+        "p2-desktop-hub.png",
+        "p2-desktop-ship.png",
+        "p2-desktop-dig.png",
+        "p2-desktop-dig-result.png",
+        "p2-desktop-vault.png",
+        "p2-desktop-vault-result.png",
+        "p2-desktop-lock-pick.png",
+        "p2-desktop-shanty.png",
+        "p2-desktop-shanty-result.png",
+        "p2-desktop-duel.png",
+        "p2-desktop-duel-windup.png",
+        "p2-desktop-duel-result.png"
+      ]
+    }
+  },
+  "summary": {
+    "passed": 46,
+    "failed": 0,
+    "fails": []
+  },
+  "httpErrors": [],
+  "pageErrors": [],
+  "consoleErrors": []
+}

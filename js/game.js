@@ -352,12 +352,27 @@
     if (G.music && !Chiptune.musicOn()) Chiptune.setMusic(true);
   }
 
+  /* Small drawn hotspots (map close, hub tabs, guild rows) still own a >=44 CSS px
+     touch target: an exact hit wins, otherwise the nearest expanded box takes the tap. */
+  function minTapUnits() {
+    var r = canvas.getBoundingClientRect();
+    var s = r && r.width ? r.width / W : 1;
+    return Math.max(24, Math.min(72, Math.ceil(46 / Math.max(0.2, s))));
+  }
   function hotspotAt(list, vx, vy) {
+    if (!list || !list.length) return null;
+    var need = minTapUnits(), near = null, nearD = 1e9;
     for (var i = 0; i < list.length; i++) {
       var h = list[i];
       if (vx >= h.x && vx <= h.x + h.w && vy >= h.y && vy <= h.y + h.h) return h;
+      var cx = h.x + h.w / 2, cy = h.y + h.h / 2;
+      var w = Math.max(h.w, need), hh = Math.max(h.h, need);
+      if (vx >= cx - w / 2 && vx <= cx + w / 2 && vy >= cy - hh / 2 && vy <= cy + hh / 2) {
+        var d = (vx - cx) * (vx - cx) + (vy - cy) * (vy - cy);
+        if (d < nearD) { nearD = d; near = h; }
+      }
     }
-    return null;
+    return near;
   }
 
   function handleTap(vx, vy) {
@@ -1623,25 +1638,44 @@
     G.hotspots.push({ x: 354, y: 102, w: 120, h: 14, fn: function () { Expedition.trim(); } });
   }
 
+  /* hard-edged dithered diamond glow for the buffer: never a radial gradient */
+  function atmoGlow(cx, cy, r, col, colCore, ph) {
+    cx = Math.round(cx); cy = Math.round(cy); r = Math.max(1, Math.round(r));
+    var core = r * 0.45;
+    for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) {
+      var q = Math.abs(dx) + Math.abs(dy);
+      if (q > r || ((dx + dy + (ph || 0)) & 1)) continue;
+      ctx.fillStyle = q <= core && colCore ? colCore : col;
+      ctx.fillRect(cx + dx, cy + dy, 1, 1);
+    }
+  }
   function drawAtmosphere() {
     var w = G.atmoW, z = camZoom();
-    /* Wilds: low cloud shadows sliding across the sea */
+    /* Wilds: low cloud shadows sliding across the sea, three stepped dither bars */
     if (w[2] > 0.01) {
       for (var ci = 0; ci < 3; ci++) {
         var cx = ((G.time * 12 + ci * 190) % (W + 300)) - 150;
         var cy = 110 + ci * 60;
-        ctx.fillStyle = 'rgba(8,14,24,' + (0.11 * w[2]).toFixed(3) + ')';
-        ctx.beginPath(); ctx.ellipse(cx, cy, 96, 22, 0, 0, Math.PI * 2); ctx.fill();
+        for (var cj = 0; cj < 3; cj++) {
+          var cw = 132 - cj * 30;
+          ctx.fillStyle = 'rgba(8,14,24,' + ((0.06 + 0.02 * cj) * w[2]).toFixed(3) + ')';
+          for (var cxp = 0; cxp < cw; cxp += 4) {
+            for (var cyp = 0; cyp < 6; cyp += 2) {
+              if (((cxp >> 2) + (cyp >> 1) + cj + ci) & 1) continue;
+              ctx.fillRect(Math.round(cx - cw / 2 + cxp), cy - 16 + cj * 8 + cyp, 4, 2);
+            }
+          }
+        }
       }
     }
-    /* Roar: pulsing heat glow from lava in view */
+    /* Roar: pulsing heat glow from lava in view, a dithered diamond pool */
     if (w[3] > 0.01) {
       var gx0 = Math.floor((G.cam.x - W / 2 / z) / 16) - 1;
       var gx1 = Math.floor((G.cam.x + W / 2 / z) / 16) + 1;
       var gy0 = Math.floor((G.cam.y - H / 2 / z) / 16) - 1;
       var gy1 = Math.floor((G.cam.y + H / 2 / z) / 16) + 1;
-      var pulse = 0.10 + 0.05 * Math.sin(G.time * 4);
-      var glowN = 0;
+      var glowN = 0, lflick = Math.floor(G.time * 4) % 2;
+      var gr = Math.round((22 + 6 * w[3]) * Math.min(1.4, Math.max(0.6, z)));
       ctx.globalCompositeOperation = 'lighter';
       for (var gy = gy0; gy <= gy1 && glowN < 10; gy += 3) {
         for (var gx = gx0; gx <= gx1 && glowN < 10; gx += 3) {
@@ -1649,17 +1683,13 @@
           if (World.at(gx * 16 + 8, gy * 16 + 8) !== World.T.LAVA) continue;
           var sx = W / 2 + (gx * 16 + 8 - G.cam.x) * z;
           var sy = H / 2 + (gy * 16 + 8 - G.cam.y) * z;
-          var gr = ctx.createRadialGradient(sx, sy, 0, sx, sy, 38 * z);
-          gr.addColorStop(0, 'rgba(255,120,20,' + (pulse * w[3]).toFixed(3) + ')');
-          gr.addColorStop(1, 'rgba(255,60,0,0)');
-          ctx.fillStyle = gr;
-          ctx.fillRect(sx - 38 * z, sy - 38 * z, 76 * z, 76 * z);
+          atmoGlow(sx, sy, gr, 'rgba(255,96,16,0.10)', 'rgba(255,150,40,0.14)', lflick);
           glowN++;
         }
       }
       ctx.globalCompositeOperation = 'source-over';
     }
-    /* Roar: caldera smoke rising on every volcanic island */
+    /* Roar: caldera smoke rising on every volcanic island, blocky pixel puffs */
     if (w[3] > 0.01) {
       for (var ii = 0; ii < World.islands.length; ii++) {
         var is = World.islands[ii];
@@ -1671,9 +1701,12 @@
           var rise = (G.time * 9 + k * 15 + ii * 5) % 105;
           var py = sy2 - 44 - rise;
           var px = sx2 + Math.sin(G.time * 0.6 + k * 1.3 + ii) * (5 + rise * 0.08);
-          var rad = 5 + rise * 0.10;
-          ctx.fillStyle = 'rgba(78,80,86,' + ((0.20 - k * 0.02) * w[3]).toFixed(3) + ')';
-          ctx.beginPath(); ctx.arc(px, py, rad, 0, Math.PI * 2); ctx.fill();
+          var rad = 3 + Math.round(rise * 0.06);
+          ctx.fillStyle = 'rgba(78,80,86,' + ((0.22 - k * 0.024) * w[3]).toFixed(3) + ')';
+          ctx.fillRect(Math.round(px - rad), Math.round(py - rad), rad * 2, rad);
+          ctx.fillRect(Math.round(px - rad + 2), Math.round(py), Math.max(2, rad * 2 - 4), Math.max(2, rad));
+          ctx.fillStyle = 'rgba(120,120,124,' + ((0.12 - k * 0.012) * w[3]).toFixed(3) + ')';
+          ctx.fillRect(Math.round(px - rad + 2), Math.round(py - rad + 1), Math.max(2, rad), 2);
         }
       }
     }
@@ -1719,18 +1752,16 @@
         ctx.fillRect(p.x, p.y, 2, 1);
       }
     }
-    /* Wilds: warm storm-lantern glow on docks */
+    /* Wilds: warm storm-lantern glow on docks, a dithered diamond pool */
     if (w[2] > 0.05 && World.lanterns) {
+      var lr2 = Math.round(15 * Math.min(1.4, Math.max(0.6, z)));
+      var lph = Math.floor(G.time * 3) % 2;
       ctx.globalCompositeOperation = 'lighter';
       for (var li = 0; li < World.lanterns.length; li++) {
         var lp = World.lanterns[li];
         var lx = W / 2 + (lp.x - G.cam.x) * z, ly = H / 2 + (lp.y - 14 - G.cam.y) * z;
         if (lx < -20 || lx > W + 20 || ly < -20 || ly > H + 20) continue;
-        var lg = ctx.createRadialGradient(lx, ly, 0, lx, ly, 22 * z);
-        lg.addColorStop(0, 'rgba(255,190,90,' + (0.16 * w[2]).toFixed(3) + ')');
-        lg.addColorStop(1, 'rgba(255,150,40,0)');
-        ctx.fillStyle = lg;
-        ctx.fillRect(lx - 22 * z, ly - 22 * z, 44 * z, 44 * z);
+        atmoGlow(lx, ly, lr2, 'rgba(255,170,70,0.12)', 'rgba(255,200,100,0.16)', lph);
       }
       ctx.globalCompositeOperation = 'source-over';
     }
@@ -2247,8 +2278,7 @@
     if (!art) return;
     if (p.type === 'crystal' && G.atmoW[3] > 0.25) {
       ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = 'rgba(255,110,20,' + (0.10 * G.atmoW[3]).toFixed(3) + ')';
-      ctx.beginPath(); ctx.arc(p.x, p.y - 18, 22, 0, Math.PI * 2); ctx.fill();
+      atmoGlow(p.x, p.y - 18, 13, 'rgba(255,110,20,0.11)', 'rgba(255,150,40,0.14)', Math.floor(G.time * 4) % 2);
       ctx.globalCompositeOperation = 'source-over';
     }
     var img = art.c;

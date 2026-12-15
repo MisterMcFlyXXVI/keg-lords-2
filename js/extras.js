@@ -760,12 +760,27 @@
   function pressB() { var m = mod(); if (m && m.B) m.B(); else if (m && m.back) m.back(); else close(); }
   function back() { var m = mod(); if (m && m.back) m.back(); else close(); }
   function nav(dir) { var m = mod(); if (m && m.nav) m.nav(dir); }
+  /* Small drawn buttons still own a >=44 CSS px touch target: an exact hit wins,
+     otherwise the nearest expanded box within reach takes the tap. */
+  function minTapUnits() {
+    var c = document.getElementById('screen');
+    var r = c ? c.getBoundingClientRect() : null;
+    var s = r && r.width ? r.width / W : 1;
+    return Math.max(24, Math.min(72, Math.ceil(46 / Math.max(0.2, s))));
+  }
   function tap(x, y) {
-    var m = mod();
+    var m = mod(), need = minTapUnits(), near = null, nearD = 1e9;
     for (var i = M.hot.length - 1; i >= 0; i--) {
       var h = M.hot[i];
       if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) { if (h.fn) h.fn(x, y); return; }
+      var cx = h.x + h.w / 2, cy = h.y + h.h / 2;
+      var w = Math.max(h.w, need), hh = Math.max(h.h, need);
+      if (x >= cx - w / 2 && x <= cx + w / 2 && y >= cy - hh / 2 && y <= cy + hh / 2) {
+        var d = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+        if (d < nearD) { nearD = d; near = h; }
+      }
     }
+    if (near) { if (near.fn) near.fn(x, y); return; }
     if (m && m.tap) m.tap(x, y);
   }
 

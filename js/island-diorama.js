@@ -612,7 +612,7 @@
   function mBtn(ctx, x, y, w, h, label, kind, fn) {
     panel(ctx, x, y, w, h, kind || 'wood');
     text(ctx, label, x + w / 2, y + Math.floor((h - 7) / 2), { color: kind === 'parch' ? 'ink' : 'gold', align: 'center', shadow: kind === 'parch' ? null : 'dark' });
-    var hh = Math.max(h, 56), hw = Math.max(w, 56);
+    var U = tapUnits(), hh = Math.max(h, U), hw = Math.max(w, U);
     D.buttons.push({ x: clamp(x + (w - hw) / 2, 0, W - hw), y: clamp(y + (h - hh) / 2, 0, H - hh), w: hw, h: hh, fn: fn, label: label });
   }
   function closeModal() { D.modal = null; sfx('ui'); }
@@ -887,7 +887,7 @@
     text(ctx, label, x + w / 2, y + Math.floor((h - 7) / 2), {
       color: kind === 'parch' ? 'ink' : 'gold', align: 'center', shadow: kind === 'parch' ? null : 'dark'
     });
-    var hw = Math.max(w, 56), hh = Math.max(h, 56);
+    var U = tapUnits(), hw = Math.max(w, U), hh = Math.max(h, U);
     D.buttons.push({
       x: clamp(x + (w - hw) / 2, 0, W - hw), y: clamp(y + (h - hh) / 2, 0, H - hh),
       w: hw, h: hh, fn: fn, label: label
@@ -1129,14 +1129,15 @@
   }
   function introTap(x, y) {
     var I = D.intro; if (!I) return;
+    var R = tapUnits() / 2 + 2;
     if (I.act === 'wake') {
       var b = introPoint(I.bottle);
-      if (dist(x, y, b.x, b.y - 2) < 30) { I.act = 'glint'; I.t = 0; sfx('map'); }
+      if (dist(x, y, b.x, b.y - 2) < R) { I.act = 'glint'; I.t = 0; sfx('map'); }
     } else if (I.act === 'note') { I.act = 'pan'; I.t = 0; sfx('ui'); }
     else if (I.act === 'pan') introSkip();
     else if (I.act === 'larinna') {
       var l = introPoint(I.larinna);
-      if (dist(x, y, l.x, l.y - 10) < 30) { I.act = 'offer'; I.t = 0; sfx('talk'); }
+      if (dist(x, y, l.x, l.y - 10) < R) { I.act = 'offer'; I.t = 0; sfx('talk'); }
     } else if (I.act === 'castoff') finishIntro();
   }
   function introAction() {
@@ -1203,6 +1204,7 @@
     var dp = document.getElementById('dpad'); if (dp) dp.style.display = '';
     var ab = document.getElementById('abtns'); if (ab) ab.style.display = '';
     resetBuffer();
+    syncChrome();
     sfx('sail');
     toast('CAST OFF! SET SAIL FOR K-11', 'gold');
     if (window.Game && Game.save) Game.save();
@@ -1295,6 +1297,15 @@
     D.focus = null;
   }
 
+  /* 16x16 pin art stays crisp, but the touch target never drops below 46 CSS px */
+  var tapCache = { w: -1, u: 56 };
+  function tapUnits() {
+    var r = canvas.getBoundingClientRect();
+    var w = r && r.width ? r.width : W;
+    if (w !== tapCache.w) tapCache = { w: w, u: Math.max(56, Math.min(76, Math.ceil(46 / Math.max(0.2, w / W)))) };
+    return tapCache.u;
+  }
+
   function tap(x, y) {
     if (!activePlay()) return;
     if (D.intro) {
@@ -1336,7 +1347,7 @@
     /* Pins keep their crisp 16x16 art, but the tap target is 56 canvas px
        (44 CSS px at the 390 px phone viewport). Choose the nearest pin when
        large hit boxes touch, so a cluster never steals the lower pin. */
-    var v = view(), HIT = 56, best = null, bestD = 1e9;
+    var v = view(), HIT = tapUnits(), best = null, bestD = 1e9;
     for (var p = 0; p < (D.data ? D.data.hotspots.length : 0); p++) {
       var h = D.data.hotspots[p];
       var sx = (h.x - D.cx) * v + W / 2, sy = (h.y - D.cy) * v + H / 2;
@@ -1349,11 +1360,12 @@
     /* Choose the closest target across pins and secrets. A large pin hit box
        must not steal a crab that sits beside a doorway at overview zoom. */
     var nearSecret = null, nearSecretD = 1e9;
+    var SEC = Math.max(30, Math.round(HIT * 0.55));
     for (var s = 0; s < (D.data ? D.data.secrets.length : 0); s++) {
       var sec = D.data.secrets[s];
       var ex = (sec.x - D.cx) * v + W / 2, ey = (sec.y - D.cy) * v + H / 2;
       var sd = dist(x, y, ex, ey);
-      if (sd <= 28 && sd < nearSecretD) { nearSecretD = sd; nearSecret = sec; }
+      if (sd <= SEC && sd < nearSecretD) { nearSecretD = sd; nearSecret = sec; }
     }
     if (best && (!nearSecret || bestD <= nearSecretD)) { sheet(best); return; }
     if (nearSecret) { triggerSecret(nearSecret); return; }
@@ -1406,6 +1418,7 @@
     resetBuffer();
     var dp = document.getElementById('dpad'); if (dp) dp.style.display = '';
     var ab = document.getElementById('abtns'); if (ab) ab.style.display = '';
+    syncChrome();
     sfx('sail'); toast('BACK ON DECK - PRESS B TO SET SAIL', 'teal');
     if (window.Game && Game.save) Game.save();
   }
@@ -1441,12 +1454,36 @@
   }
 
   function syncChrome() {
-    var g = G(); if (!g || !D.active) return;
+    var g = G(), on = !!(g && D.active);
+    /* the chart HUD owns the top bar: hide the DOM SPY/MUSIC/MAP cluster so it can
+       never sit on the JOURNAL button or steal a close tap in a tight window */
+    var tr = document.getElementById('topRight');
+    if (tr) {
+      var wantTr = on ? 'none' : '';
+      if (tr.style.display !== wantTr) tr.style.display = wantTr;
+    }
+    if (!on) return;
     var ab = document.getElementById('abtns');
     if (ab) {
       var want = g.state === 'play' ? 'none' : '';
       if (ab.style.display !== want) ab.style.display = want;
     }
+  }
+  function toggleMusic() {
+    var g = G(); if (!g) return;
+    g.music = !g.music;
+    try { Chiptune.setMusic(g.music); } catch (e) { }
+    var ml = document.getElementById('musicLabel');
+    if (ml) ml.textContent = g.music ? 'MUSIC' : 'MUTED';
+    sfx('ui');
+    if (window.Game && Game.save) Game.save();
+  }
+  function openChartMap() {
+    var g = G(); if (!g) return;
+    D.sel = null; D.focus = null;
+    g.state = 'map'; g.mapTab = 0;
+    sfx('map');
+    syncChrome();
   }
 
   function update(dt) {
@@ -1771,20 +1808,26 @@
 
   function hud(ctx) {
     D.buttons = [];
+    /* the minigame shell paints over the whole chart HUD and owns every tap */
+    if (D.challenge && D.challenge.mg && window.Minigame && Minigame.active()) return;
     function btn(x, y, w, h, label, col, fn) {
       panel(ctx, x, y, w, h, 'dark');
       text(ctx, label, x + w / 2, y + Math.floor((h - 7) / 2), { color: col || 'gold', align: 'center', shadow: 'dark' });
-      D.buttons.push({ x: x, y: 0, w: w, h: Math.max(h, 56), fn: fn });
+      var hh = tapUnits(), hy = y < H / 2 ? 0 : H - hh;
+      D.buttons.push({ x: x, y: hy, w: w, h: hh, fn: fn, label: label });
     }
-    btn(6, 6, 58, 15, '< SHIP', 'teal', leave);
+    btn(6, 6, 62, 15, '< SHIP', 'teal', leave);
     var nm = D.data ? D.data.name : 'CHARTING...';
-    panel(ctx, 70, 6, 292, 15, 'dark');
-    text(ctx, nm, 216, 10, { color: 'white', align: 'center', shadow: 'dark' });
+    panel(ctx, 72, 6, 290, 15, 'dark');
+    text(ctx, nm, 217, 10, { color: 'white', align: 'center', shadow: 'dark' });
     var n = foundCount(D.slug), total = D.data ? D.data.secrets.length : 4;
     btn(368, 6, 106, 15, 'JOURNAL ' + n + '/' + total, n >= total ? 'gold' : 'teal', openBook);
     if (!D.sel && !D.modal && !D.book && !D.dlg && !D.challenge) {
+      var g = G(), on = g ? !!g.music : true;
+      btn(6, 298, 116, 16, 'MUSIC ' + (on ? 'ON' : 'OFF'), on ? 'teal' : 'grey', toggleMusic);
       panel(ctx, 128, 298, 224, 16, 'dark');
       text(ctx, 'DRAG TO PAN  OR  PINCH TO ZOOM', 240, 303, { color: 'teal', align: 'center', shadow: 'dark' });
+      btn(358, 298, 116, 16, 'MAP', 'teal', openChartMap);
     }
   }
 
@@ -1794,7 +1837,7 @@
       var w = b.w || 120;
       panel(ctx, x, 268, w, 24, b.on ? 'parch' : 'wood');
       text(ctx, b.label, x + w / 2, 276, { color: b.on ? 'ink' : 'gold', align: 'center', shadow: b.on ? null : 'dark' });
-      D.buttons.push({ x: x, y: 252, w: w, h: 56, fn: b.fn, label: b.label });
+      D.buttons.push({ x: x, y: 252, w: w, h: tapUnits(), fn: b.fn, label: b.label });
       x += w + 8;
     });
   }

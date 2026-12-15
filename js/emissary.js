@@ -391,11 +391,24 @@
     return ST.hot;
   }
 
+  /* small plates still own a >=44 CSS px touch target: exact hits win, else nearest expanded box */
   function tap(x, y) {
+    var c = document.getElementById('screen');
+    var r = c ? c.getBoundingClientRect() : null;
+    var s = r && r.width ? r.width / W : 1;
+    var need = Math.max(24, Math.min(72, Math.ceil(46 / Math.max(0.2, s))));
+    var near = null, nearD = 1e9;
     for (var i = 0; i < ST.hot.length; i++) {
       var h = ST.hot[i];
       if (x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) { act(h); return true; }
+      var cx = h.x + h.w / 2, cy = h.y + h.h / 2;
+      var w = Math.max(h.w, need), hh = Math.max(h.h, need);
+      if (x >= cx - w / 2 && x <= cx + w / 2 && y >= cy - hh / 2 && y <= cy + hh / 2) {
+        var d = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+        if (d < nearD) { nearD = d; near = h; }
+      }
     }
+    if (near) { act(near); return true; }
     return false;
   }
   function act(h) {
