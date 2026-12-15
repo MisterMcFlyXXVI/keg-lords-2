@@ -1,7 +1,7 @@
 /* Keg Lords — 3-layer modular 3/4 raster ship renderer.
    Layer 1 (hull):      assets/ships/hull-<sloop|brigantine|galleon|skeleton-sloop|skeleton-galleon|ghost>.png  192x144 master cell, waterline pivot (96,130)
    Layer 2 (equipment): assets/ships/{wheel,capstan,cannon}-<set>.png                                         28x28 station pieces (wheel aft, capstan midships, cannon forward)
-   Layer 3 (sails):     assets/ships/sail-<set>-billow-0..2.png (52x60), sail-<set>-furled.png (52x24), figurehead-<set>.png (36x36)
+   Layer 3 (sails):     assets/ships/sail-<set>-billow-0..2.png (52x60), sail-<set>-furled.png (52x24), figurehead-<set>.png (trimmed 16..19x18..20 quantized bow piece)
    Sets: sailor, sovereign, kraken, ashen-dragon, vault-13-pioneer, angels-share.
    Every layer is placed on the locked master pivot, so hull / gear / sails never jitter between frames. */
 (function () {
@@ -10,15 +10,16 @@
   var MASTER_W = 192, MASTER_H = 144, PIVOT_X = 96, PIVOT_Y = 130;
   var SET_KEYS = ['sailor', 'sovereign', 'kraken', 'ashen-dragon', 'vault-13-pioneer', 'angels-share'];
   var HULL_KEYS = ['sloop', 'brigantine', 'galleon', 'skeleton-sloop', 'skeleton-galleon', 'ghost'];
-  /* station table in master-cell coordinates: sails = [mastX, yardY, scale], wheel/capstan/cannon = bottom-centre anchor, fig = bow anchor */
+  /* station table in master-cell coordinates: sails = [mastX, yardY, scale], wheel/capstan/cannon = bottom-centre anchor,
+     fig = stem contact point (bottom-right corner of the bow-left-facing figurehead art), crew = feet centre of the helmsman */
   var LAYOUT = {
-    sloop: { sails: [[98, 48, 0.92]], fig: [59, 108], wheel: [137, 103], capstan: [110, 109], cannon: [63, 105] },
-    brigantine: { sails: [[114, 47, 0.95], [73, 58, 0.8]], fig: [47, 109], wheel: [153, 101], capstan: [94, 112], cannon: [62, 109] },
-    galleon: { sails: [[127, 52, 0.82], [107, 53, 0.98], [69, 63, 0.86]], fig: [39, 112], wheel: [163, 97], capstan: [127, 104], cannon: [82, 111] }
+    sloop: { sails: [[98, 48, 0.92]], fig: [51, 114], crew: [151, 101], wheel: [137, 103], capstan: [110, 109], cannon: [63, 105] },
+    brigantine: { sails: [[114, 47, 0.95], [73, 58, 0.8]], fig: [48, 116], crew: [162, 98], wheel: [153, 101], capstan: [94, 112], cannon: [62, 109] },
+    galleon: { sails: [[127, 52, 0.82], [107, 53, 0.98], [69, 63, 0.86]], fig: [31, 113], crew: [172, 96], wheel: [163, 97], capstan: [127, 104], cannon: [82, 111] }
   };
-  LAYOUT['skeleton-sloop'] = { sails: [[99, 48, 0.92]], fig: [59, 108], wheel: [137, 103], capstan: [110, 109], cannon: [63, 105] };
-  LAYOUT['skeleton-galleon'] = { sails: LAYOUT.galleon.sails, fig: [39, 112], wheel: [163, 97], capstan: [127, 104], cannon: [82, 111] };
-  LAYOUT.ghost = { sails: LAYOUT.galleon.sails, fig: [39, 112], wheel: [163, 97], capstan: [127, 104], cannon: [82, 111] };
+  LAYOUT['skeleton-sloop'] = { sails: [[99, 48, 0.92]], fig: [51, 114], crew: [151, 101], wheel: [137, 103], capstan: [110, 109], cannon: [63, 105] };
+  LAYOUT['skeleton-galleon'] = { sails: LAYOUT.galleon.sails, fig: [31, 113], crew: [172, 96], wheel: [163, 97], capstan: [127, 104], cannon: [82, 111] };
+  LAYOUT.ghost = { sails: LAYOUT.galleon.sails, fig: [31, 113], crew: [172, 96], wheel: [163, 97], capstan: [127, 104], cannon: [82, 111] };
 
   var SPR = {};
   function load(name) {
@@ -132,12 +133,21 @@
     ctx.scale(scale * (opt.flip ? -1 : 1), scale);
     /* 1. HULL */
     ctx.drawImage(hull, -PIVOT_X, -PIVOT_Y, MASTER_W, MASTER_H);
+    /* 1b. HELMSMAN: deck captain at true vessel proportion, feet planted on the stern deck; drawn before
+       the equipment layer so the wheel rim overlaps his forward arm and the bulwark hides his lower legs. */
+    if (opt.crew && window.Costume && Costume.deckCaptain) {
+      var crewIm = Costume.deckCaptain(opt.crew);
+      var cr = lay.crew || [151, 101];
+      if (crewIm) ctx.drawImage(crewIm, Math.round(cr[0] - 7 - PIVOT_X), Math.round(cr[1] - crewIm.height - PIVOT_Y), crewIm.width, crewIm.height);
+    }
     /* 2. EQUIPMENT: cannon forward, capstan midships, wheel aft */
     layer(ctx, 'cannon-' + setKey, lay.cannon[0] - 14, lay.cannon[1] - 27, 28, 28);
     layer(ctx, 'capstan-' + setKey, lay.capstan[0] - 14, lay.capstan[1] - 27, 28, 28);
     layer(ctx, 'wheel-' + setKey, lay.wheel[0] - 14, lay.wheel[1] - 27, 28, 28);
-    /* 3. SAILS + FIGUREHEAD */
-    layer(ctx, 'figurehead-' + setKey, lay.fig[0] - 16, lay.fig[1] - 34, 36, 36);
+    /* 3. SAILS + FIGUREHEAD: natural-size quantized bow piece hung from the stem beneath the bowsprit,
+       anchored by its bottom-right corner at lay.fig so the carved bust leans forward with the prow. */
+    var fig = img('figurehead-' + setKey);
+    if (fig) layer(ctx, 'figurehead-' + setKey, lay.fig[0] - fig.naturalWidth, lay.fig[1] - fig.naturalHeight, fig.naturalWidth, fig.naturalHeight);
     for (var i = 0; i < lay.sails.length; i++) {
       var s = lay.sails[i], sc = s[2];
       if (moored) {

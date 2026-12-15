@@ -1,6 +1,7 @@
-/* Keg Lords — 24x24 GBA shield pins (18-icon atlas, 6x3 cells) for hotspots, NPCs and Sea Chart markers.
-   Source art: assets/ui-pins-source.JPG, sliced + keyed to alpha by scripts/slice-ui-pins.mjs -> assets/ui-pins.png.
-   Rows: shops | factions + harbour vault | world & nav pins. */
+/* Keg Lords — 48x48 GBA shield pins (18-icon atlas, 6x3 cells) for hotspots, NPCs and Sea Chart markers.
+   Source art: assets/ui-pins-source.JPG, sliced at 48x48 per icon with 1px alpha edge erosion / de-fringe
+   by scripts/slice-ui-pins.mjs -> assets/ui-pins.png. Rows: shops | factions + harbour vault | world & nav pins.
+   Gameplay hotspots blit the 48x48 cells 1:1 so pins stay crisp when zoomed or viewed on high-DPI screens. */
 (function () {
   'use strict';
   var IDS = [
@@ -8,7 +9,7 @@
     'treasure', 'skull', 'trade', 'anglers', 'reapers', 'vault',
     'larinna', 'grotto', 'naming', 'mooring', 'voyage', 'dig'
   ];
-  var COLS = 6, ROWS = 3, CELL = 24;
+  var COLS = 6, ROWS = 3, CELL = 48;
   /* legacy 16px ids + semantic names resolve onto the 18 shields */
   var ALIAS = {
     /* old atlas */
@@ -93,7 +94,7 @@
   }
   function hash(id) { var h = 0; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) & 1023; return h; }
 
-  /* one 144x72 atlas, eighteen 24x24 frames, no per-pixel drawing on the hot path */
+  /* one 288x144 atlas, eighteen 48x48 frames, no per-pixel drawing on the hot path */
   var sheet = null, loaded = false;
   if (typeof Image !== 'undefined') {
     sheet = new Image();
@@ -109,25 +110,21 @@
     fr(10, 7, 4, 4, col[1]); fr(9, 15, 6, 2, col[1]);
     fr(5, 23, 14, 1, 'rgba(10,9,12,.35)');
   }
-  /* legacy signature: 24x24 at (x,y) with a 2-frame bob and a contact shadow */
-  function draw(ctx, id, x, y, t) {
+  /* legacy signature: 24x24 at (x,y) with a 2-frame bob; pass size=48 for a 1:1 crisp 48x48 blit */
+  function draw(ctx, id, x, y, t, size) {
     var idc = canonical(id), idx = idxOf(idc);
+    var s = Math.max(8, Math.round(size || 24));
     x = Math.round(x || 0); y = Math.round(y || 0);
     var bob = ((Math.floor((t || 0) * 2) + hash(idc)) % 2) ? 0 : -1;
     var top = y + bob;
-    ctx.save();
-    ctx.globalAlpha = 0.32;
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(x + 7, y + 23, 9, 2);
-    ctx.restore();
     if (loaded && sheet && sheet.naturalWidth) {
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(sheet, (idx % COLS) * CELL, Math.floor(idx / COLS) * CELL, CELL, CELL, x, top, CELL, CELL);
+      ctx.drawImage(sheet, (idx % COLS) * CELL, Math.floor(idx / COLS) * CELL, CELL, CELL, x, top, s, s);
       return;
     }
-    fallback(ctx, idc, x, top, CELL);
+    fallback(ctx, idc, x, top, s);
   }
-  /* centred, scaled shield for maps and markers: nearest-neighbour blit of the 24x24 cell */
+  /* centred, scaled shield for maps and markers: nearest-neighbour blit of the 48x48 cell */
   function drawAt(ctx, id, cx, cy, size, t, opt) {
     var idc = canonical(id), idx = idxOf(idc);
     var s = Math.max(8, Math.round(size || 24));
@@ -142,7 +139,7 @@
     return false;
   }
   window.Pins = {
-    IDS: IDS, COLS: COLS, ROWS: ROWS, CELL: CELL, TIP: 23, W: COLS * CELL, H: ROWS * CELL,
+    IDS: IDS, COLS: COLS, ROWS: ROWS, CELL: CELL, TIP: 45, W: COLS * CELL, H: ROWS * CELL,
     canonical: canonical, alias: canonical, iconFor: canonical, forHotspot: forHotspot, forKind: forKind,
     draw: draw, drawAt: drawAt, loaded: function () { return loaded; }, sheet: function () { return sheet; }
   };

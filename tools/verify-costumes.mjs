@@ -1,9 +1,12 @@
-/* Keg Lords modular costume verification (v161):
+/* Keg Lords modular costume verification (v162):
  * Serves the game at http://127.0.0.1:3000/ and drives headless Chromium to capture:
- *   1. verify_shots/pirate-outfit-slice.png           contact sheet: 6 ragged starter bases + 6 outfits/colorways at 1x/3x + 32x32 busts
- *   2. verify_shots/pirate-island-1-golden-sands.png  starter rags + Grand Admiral on Golden Sands Outpost
- *   3. verify_shots/pirate-island-2-different-biome.png Weathered Seadog + Crimson Sea Dog (Midnight) on Rimehold Outpost
- *   4. verify_shots/pirate-ship-sea-fishing.png       Grand Admiral pirate rail-fishing from the sloop, line cast over the water
+ *   1. verify_shots/pirate-outfit-slice.png           contact sheet: 6 ragged starter bases + 6 outfits/colorways at 1x/3x + 32x32 rounded busts
+ *   2. verify_shots/pirate-ship-sea.png               sloop under sail with the quantized bow figurehead + vessel-proportion deck captain
+ *      verify_shots/pirate-ship-sea-closeup.png       5x nearest-neighbour crop of the live buffer around figurehead and helm
+ *   3. verify_shots/pirate-island-1-golden-sands.png  starter rags + Grand Admiral on Golden Sands Outpost
+ *      verify_shots/pirate-island-pins.png            outpost overview with crisp 48x48 de-fringed shield pins
+ *   4. verify_shots/pirate-island-2-different-biome.png Weathered Seadog + Crimson Sea Dog (Midnight) on Rimehold Outpost
+ *   5. verify_shots/pirate-ship-sea-fishing.png       Grand Admiral pirate rail-fishing from the sloop, line cast over the water
  * Plus verify_shots/costume-report.json with pixel/outline/cache assertions.
  */
 import fs from 'node:fs';
@@ -388,7 +391,58 @@ async function run() {
 
     const { context, page } = await bootToSail(browser, rec);
     try {
-      console.log('2/4 Golden Sands Outpost ...');
+      /* 2a. ship at sea: quantized bow figurehead under the bowsprit + vessel-proportion deck captain at the helm */
+      console.log('ship at sea (figurehead + deck captain) ...');
+      await page.evaluate(() => { const o = document.getElementById('shot-ov'); if (o) o.remove(); });
+      await page.waitForFunction(() => !!(window.ShipRaster && ShipRaster.img('hull-sloop') && ShipRaster.ready !== false && window.Cosmetics && window.Costume && Costume.deckCaptain && ShipRaster.setForSpec && ShipRaster.img('figurehead-' + ShipRaster.setForSpec(Cosmetics.shipSpec()))), null, { timeout: 20000 });
+      await page.waitForTimeout(600);
+      await page.screenshot({ path: path.join(SHOTS, 'pirate-ship-sea.png') });
+      rec.shots.push('pirate-ship-sea.png');
+      const seaInfo = await page.evaluate(() => {
+        const old = document.getElementById('shot-ov'); if (old) old.remove();
+        const sc = document.getElementById('screen');
+        const sl = Game.g.sloop;
+        const spec = Cosmetics.shipSpec();
+        const setKey = ShipRaster.setForSpec(spec);
+        const figIm = ShipRaster.img('figurehead-' + setKey);
+        const crewCv = Costume.deckCaptain(Cosmetics.framePal());
+        const vw = window.innerWidth, vh = window.innerHeight;
+        const ov = document.createElement('canvas'); ov.id = 'shot-ov'; ov.width = vw; ov.height = vh;
+        ov.style.cssText = 'position:fixed;left:0;top:0;z-index:99990;pointer-events:none;';
+        document.body.appendChild(ov);
+        const c = ov.getContext('2d'); c.imageSmoothingEnabled = false;
+        /* 5x nearest-neighbour crop of the live 480x320 buffer around the ship: world coords -> screen via camera */
+        const g = Game.g, z = (g.mode === 'sail' && g.spyView) ? 0.5 : 1;
+        const shipX = sc.width / 2 + (sl.x - g.cam.x) * z;
+        const shipY = sc.height / 2 + (sl.y - g.cam.y) * z;
+        const k = 5, sw = 200, sh = 126;
+        const sx = Math.max(0, Math.min(sc.width - sw, Math.round(shipX - sw * 0.5)));
+        const sy = Math.max(0, Math.min(sc.height - sh, Math.round(shipY - sh * 0.70)));
+        const dw = sw * k, dh = sh * k, dx = Math.round((vw - dw) / 2), dy = Math.round((vh - dh) / 2) + 22;
+        c.fillStyle = 'rgba(8,14,20,0.55)'; c.fillRect(0, 0, vw, vh);
+        c.fillStyle = '#0b1218'; c.fillRect(dx - 6, dy - 6, dw + 12, dh + 12);
+        c.drawImage(sc, sx, sy, sw, sh, dx, dy, dw, dh);
+        c.strokeStyle = '#d4a84f'; c.lineWidth = 3; c.strokeRect(dx - 4, dy - 4, dw + 8, dh + 8);
+        c.fillStyle = 'rgba(12,19,25,0.92)'; c.fillRect(dx, dy - 54, dw, 44);
+        Art.text(c, 'SLOOP AT SEA - QUANTIZED BOW FIGUREHEAD ON THE STEM + DECK CAPTAIN AT THE HELM', dx + dw / 2, dy - 44, { scale: 2, color: 'gold', align: 'center', shadow: 'ink' });
+        return {
+          buffer: sc.width + 'x' + sc.height, hull: ShipRaster.hullForSpec(spec), set: setKey,
+          fig: figIm ? figIm.naturalWidth + 'x' + figIm.naturalHeight : null,
+          crew: crewCv ? crewCv.width + 'x' + crewCv.height : null,
+          figAnchor: ShipRaster.LAYOUT.sloop.fig.slice(), crewAnchor: ShipRaster.LAYOUT.sloop.crew.slice(),
+          shipScreen: [Math.round(shipX), Math.round(shipY)], crop: [sx, sy, sw, sh]
+        };
+      });
+      await page.waitForTimeout(250);
+      await page.screenshot({ path: path.join(SHOTS, 'pirate-ship-sea-closeup.png') });
+      rec.shots.push('pirate-ship-sea-closeup.png');
+      await page.evaluate(() => { const o = document.getElementById('shot-ov'); if (o) o.remove(); });
+      rec.shipClose = seaInfo;
+      rec.checks.push({ name: 'figurehead sprite scaled to vessel pixel density (16-20px)', ok: /^(1[6-9]|20)x(1[89]|20)$/.test(seaInfo.fig || ''), detail: JSON.stringify(seaInfo) });
+      rec.checks.push({ name: 'deck captain sprite at vessel proportion (14x18)', ok: seaInfo.crew === '14x18', detail: seaInfo.crew });
+      rec.checks.push({ name: 'figurehead anchored forward at the stem beneath the bowsprit', ok: seaInfo.figAnchor[0] <= 52 && seaInfo.crewAnchor[0] > 140, detail: JSON.stringify({ fig: seaInfo.figAnchor, crew: seaInfo.crewAnchor }) });
+
+      console.log('Golden Sands Outpost ...');
       const gs = await enterIsland(page, 'd10-golden-sands-outpost', { cx: 720, cy: 1060, zoom: 3.0 });
       rec.goldenSands = gs;
       await overlayScene(page, {
@@ -401,6 +455,23 @@ async function run() {
       });
       await page.screenshot({ path: path.join(SHOTS, 'pirate-island-1-golden-sands.png') });
       rec.shots.push('pirate-island-1-golden-sands.png');
+
+      /* outpost overview with every 48x48 de-fringed shield pin crisp on the painted island */
+      await page.evaluate(() => {
+        const o = document.getElementById('shot-ov'); if (o) o.remove();
+        const st = IslandDiorama.state();
+        st.zoom = 1; st.focus = null; st.cx = st.data.w / 2; st.cy = st.data.h / 2; st.sel = null; st.dlg = null; st.modal = null;
+      });
+      await page.waitForTimeout(700);
+      await page.screenshot({ path: path.join(SHOTS, 'pirate-island-pins.png') });
+      rec.shots.push('pirate-island-pins.png');
+      const pinInfo = await page.evaluate(() => {
+        const st = IslandDiorama.state();
+        const hs = (st.data && st.data.hotspots) || [];
+        return { hotspots: hs.length, zoom: st.zoom, pinsLoaded: !!(window.Pins && Pins.loaded()), atlasIds: window.Pins ? Pins.IDS.length : 0, cell: window.Pins ? Pins.CELL : 0, sheet: window.Pins && Pins.sheet() ? Pins.sheet().naturalWidth + 'x' + Pins.sheet().naturalHeight : null };
+      });
+      rec.islandPins = pinInfo;
+      rec.checks.push({ name: 'outpost overview shows crisp 48x48 shield pins', ok: pinInfo.pinsLoaded && pinInfo.cell === 48 && pinInfo.atlasIds === 18 && pinInfo.hotspots >= 3 && pinInfo.sheet === '288x144', detail: JSON.stringify(pinInfo) });
 
       console.log('3/4 Rimehold Outpost (snow biome) ...');
       const rim = await enterIsland(page, 'c21-rimehold-outpost', { cx: 1450, cy: 950, zoom: 3.0 });

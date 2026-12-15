@@ -314,8 +314,9 @@
 
   function drawTorsoFront(c, base, fit, dir, f) {
     var skin = ramp(base.skin), tx = fit.tx, tw = fit.tw, top = fit.top;
-    /* raw linen shirt */
+    /* raw linen shirt with rounded shoulder corners */
     cloth(c, LINEN, tx, top, tw, 24 - top, 1);
+    c.clearRect(tx, top, 1, 1); c.clearRect(tx + tw - 1, top, 1, 1);
     dith(c, LINEN.b, LINEN.d, tx + 3, top + 2, 1, Math.max(2, 21 - top), 0);
     dith(c, LINEN.b, LINEN.d, tx + tw - 4, top + 3, 1, Math.max(2, 20 - top), 1);
     dith(c, LINEN.m, LINEN.h, tx + 1, top, Math.max(2, Math.floor(tw * 0.5)), 2, 0);
@@ -371,7 +372,9 @@
     var arms = [{ x: fit.aL, side: -1 }, { x: fit.aR, side: 1 }];
     for (var i = 0; i < 2; i++) {
       var A = arms[i], x = A.x, w = fit.aw;
-      /* short frayed linen sleeve */
+      /* short frayed linen sleeve with a rounded, 1px-stepped shoulder cap */
+      var capX = x + (A.side < 0 ? 1 : 0), capW = Math.max(1, w - 1);
+      px(c, LINEN.m, capX, top, capW, 1); px(c, LINEN.h, capX, top, 1, 1); px(c, LINEN.d, capX + capW - 1, top, 1, 1);
       cloth(c, LINEN, x, top + 1, w, 3, i);
       px(c, LINEN.d, x + (A.side < 0 ? w - 1 : 0), top + 3, 1, 1);
       for (var y = top + 4; y <= 26; y++) {
@@ -393,89 +396,101 @@
   }
 
   /* ------------------------------------------------------------ starter base: head */
+  /* Rounded front head: 12 rows tall (ht..ht+11), brow ht+4 to chin ht+11.
+     Hats sit on ht-1..ht+3, so the face keeps a full 8-row height at 1x and 3x. */
   function drawHeadFront(c, base, fit, dir, hb, hideHair, opts) {
     var skin = ramp(base.skin), hair = ramp(base.hair), ht = fit.headT + hb;
-    /* neck */
-    px(c, skin.d, 14, ht + 9, 1, 3); px(c, skin.b, 15, ht + 9, 2, 3); px(c, skin.d, 17, ht + 9, 1, 3);
-    /* ears */
-    px(c, skin.d, 9, ht + 4, 2, 3); px(c, skin.m, 9, ht + 4, 1, 2);
-    px(c, skin.d, 21, ht + 4, 2, 3); px(c, skin.b, 21, ht + 4, 1, 2);
-    /* face silhouette */
+    var styled = base.hairStyle || 'short';
+    /* neck + under-chin shadow */
+    px(c, skin.d, 14, ht + 10, 1, 3); px(c, skin.b, 15, ht + 10, 2, 3); px(c, skin.d, 17, ht + 10, 1, 3);
+    px(c, skin.m, 15, ht + 10, 1, 2); px(c, skin.d, 15, ht + 12, 2, 1);
+    /* ears tucked under the temples */
+    px(c, skin.d, 8, ht + 4, 2, 3); px(c, skin.b, 8, ht + 4, 1, 2); px(c, skin.m, 8, ht + 4, 1, 1);
+    px(c, skin.b, 22, ht + 4, 2, 3); px(c, skin.d, 23, ht + 4, 1, 3); px(c, skin.m, 22, ht + 4, 1, 1);
+    /* rounded face silhouette: 8 / 10 / 12 wide, round jaw to a 6px chin */
     px(c, skin.b, 12, ht, 8, 1);
-    px(c, skin.b, 11, ht + 1, 10, 3);
-    px(c, skin.b, 10, ht + 4, 12, 4);
-    px(c, skin.b, 11, ht + 8, 10, 1);
-    px(c, skin.b, 12, ht + 9, 8, 1);
-    px(c, skin.b, 13, ht + 10, 6, 1);
-    /* top-left warm sunlight, cool right/bottom shadows, dithered seams */
-    px(c, skin.h, 13, ht, 4, 1);
-    dith(c, skin.b, skin.m, 11, ht + 1, 6, 2, 0);
-    px(c, skin.m, 10, ht + 3, 2, 4); px(c, skin.m, 11, ht + 4, 1, 3);
-    dith(c, skin.b, skin.d, 18, ht + 2, 3, 4, 1);
-    px(c, skin.d, 20, ht + 3, 2, 5); px(c, skin.d, 21, ht + 5, 1, 3);
-    px(c, skin.d, 19, ht + 8, 2, 1); px(c, skin.d, 13, ht + 10, 6, 1);
-    px(c, skin.d, 12, ht + 9, 1, 1); px(c, skin.d, 19, ht + 9, 1, 1);
-    dith(c, skin.b, skin.d, 11, ht + 8, 9, 1, 0);
-    /* eyes, brows, nose, mouth */
-    px(c, '#2a1a12', 12, ht + 5, 2, 2); px(c, '#2a1a12', 18, ht + 5, 2, 2);
-    px(c, '#f6ecd0', 12, ht + 5, 1, 1); px(c, '#f6ecd0', 18, ht + 5, 1, 1);
-    px(c, hair.d, 11, ht + 4, 3, 1); px(c, hair.d, 18, ht + 4, 3, 1);
-    px(c, skin.d, 15, ht + 6, 2, 2); px(c, skin.m, 15, ht + 6, 1, 1); px(c, skin.d, 15, ht + 8, 2, 1);
-    px(c, '#5a2e22', 14, ht + 9, 4, 1);
-    if (base.scar) { px(c, '#8f4638', 10, ht + 6, 1, 3); px(c, '#c97a5e', 11, ht + 7, 1, 1); }
-    /* hair cap (hideHair strips omit the cap, keep sideburns) */
+    px(c, skin.b, 11, ht + 1, 10, 1);
+    px(c, skin.b, 10, ht + 2, 12, 6);
+    px(c, skin.b, 11, ht + 8, 10, 2);
+    px(c, skin.b, 12, ht + 10, 8, 1);
+    px(c, skin.b, 13, ht + 11, 6, 1);
+    /* top-left warm sun, cool slate shade on the right, dithered seams */
+    px(c, skin.h, 12, ht, 4, 1); px(c, skin.m, 11, ht + 1, 6, 1);
+    dith(c, skin.b, skin.m, 11, ht + 2, 3, 2, 0);
+    dith(c, skin.b, skin.d, 18, ht + 2, 3, 3, 1);
+    px(c, skin.d, 20, ht + 2, 2, 7); px(c, skin.d, 21, ht + 4, 1, 5);
+    px(c, skin.m, 11, ht + 4, 2, 3); px(c, skin.h, 11, ht + 5, 1, 1);
+    dith(c, skin.b, skin.d, 18, ht + 7, 3, 2, 0);
+    px(c, skin.m, 12, ht + 7, 2, 2); px(c, skin.h, 12, ht + 7, 1, 1);
+    px(c, skin.d, 11, ht + 9, 1, 1); px(c, skin.d, 20, ht + 9, 1, 1);
+    dith(c, skin.b, skin.d, 12, ht + 10, 8, 1, 0);
+    px(c, skin.d, 13, ht + 11, 2, 1); px(c, skin.d, 18, ht + 11, 1, 1);
+    /* hair volume: rounded cap, hairline, sideburns (hats hide the cap, keep the sideburns) */
     if (!hideHair) {
-      if (base.hairStyle === 'short') {
-        px(c, hair.b, 12, ht, 8, 1); px(c, hair.m, 12, ht, 4, 1);
-        px(c, hair.b, 10, ht + 1, 12, 2); px(c, hair.m, 11, ht + 1, 5, 1); px(c, hair.d, 17, ht + 1, 4, 1); px(c, hair.d, 20, ht + 2, 2, 1);
-        px(c, hair.b, 11, ht + 3, 2, 1); px(c, hair.d, 13, ht + 3, 1, 1); px(c, hair.b, 16, ht + 3, 2, 1); px(c, hair.d, 19, ht + 3, 2, 1);
-        px(c, hair.b, 10, ht + 2, 1, 3); px(c, hair.d, 21, ht + 2, 1, 3);
-      } else if (base.hairStyle === 'balding') {
-        px(c, skin.h, 13, ht, 4, 1); dith(c, skin.m, skin.h, 12, ht, 7, 1, 0);
-        px(c, hair.b, 10, ht + 1, 2, 4); px(c, hair.m, 10, ht + 1, 1, 1); px(c, hair.d, 11, ht + 4, 1, 3);
-        px(c, hair.b, 20, ht + 1, 2, 4); px(c, hair.d, 21, ht + 2, 1, 4);
+      if (styled === 'balding') {
+        dith(c, skin.m, skin.h, 12, ht, 7, 1, 0); px(c, skin.h, 13, ht, 4, 1);
+        px(c, hair.b, 10, ht + 1, 2, 5); px(c, hair.m, 9, ht + 1, 2, 2); px(c, hair.h, 9, ht + 1, 1, 1); px(c, hair.d, 11, ht + 4, 1, 3);
+        px(c, hair.b, 20, ht + 1, 2, 5); px(c, hair.d, 21, ht + 2, 1, 4); px(c, hair.m, 20, ht + 1, 1, 1);
         px(c, hair.b, 12, ht + 1, 1, 1); px(c, hair.d, 19, ht + 1, 1, 1);
-      } else if (base.hairStyle === 'pony') {
-        px(c, hair.b, 11, ht, 10, 2); px(c, hair.m, 12, ht, 5, 1); px(c, hair.d, 18, ht + 1, 3, 1);
-        px(c, hair.b, 10, ht + 1, 2, 3); px(c, hair.d, 20, ht + 1, 2, 2);
-        px(c, hair.d, 8, ht + 1, 3, 2); px(c, hair.b, 7, ht + 3, 3, 4); px(c, hair.m, 8, ht + 3, 1, 2); px(c, hair.d, 7, ht + 7, 2, 2);
-        px(c, ROPE.b, 8, ht + 2, 2, 1);
-      } else if (base.hairStyle === 'stubble') {
-        px(c, hair.d, 11, ht, 10, 2); dith(c, hair.b, hair.d, 12, ht + 1, 8, 1, 0);
-        px(c, hair.m, 12, ht, 4, 1); px(c, hair.b, 10, ht + 2, 1, 2); px(c, hair.d, 21, ht + 2, 1, 2);
-      } else if (base.hairStyle === 'messy') {
-        px(c, hair.b, 11, ht, 3, 1); px(c, hair.b, 15, ht, 2, 1); px(c, hair.b, 19, ht, 2, 1);
-        px(c, hair.m, 12, ht, 2, 1); px(c, hair.d, 19, ht, 2, 1);
-        px(c, hair.b, 10, ht + 1, 12, 2); px(c, hair.m, 11, ht + 1, 4, 1); px(c, hair.d, 18, ht + 2, 4, 1);
-        px(c, hair.b, 11, ht + 3, 2, 1); px(c, hair.b, 18, ht + 3, 2, 1);
-        px(c, hair.b, 10, ht + 2, 1, 3); px(c, hair.d, 21, ht + 2, 1, 3);
+      } else {
+        if (styled === 'messy') { px(c, hair.b, 11, ht - 1, 2, 1); px(c, hair.b, 15, ht - 1, 2, 1); px(c, hair.d, 19, ht - 1, 2, 1); px(c, hair.m, 11, ht - 1, 1, 1); }
+        px(c, hair.b, 13, ht, 6, 1); px(c, hair.m, 13, ht, 3, 1); px(c, hair.d, 18, ht, 2, 1);
+        px(c, hair.b, 11, ht + 1, 10, 1); px(c, hair.m, 11, ht + 1, 4, 1); px(c, hair.h, 12, ht + 1, 1, 1); px(c, hair.d, 19, ht + 1, 2, 1);
+        px(c, hair.b, 10, ht + 2, 12, 1); px(c, hair.m, 10, ht + 2, 3, 1); px(c, hair.b, 13, ht + 2, 5, 1); dith(c, hair.b, hair.d, 18, ht + 2, 4, 1, 1);
+        px(c, hair.b, 10, ht + 3, 2, 1); px(c, hair.b, 20, ht + 3, 2, 1); px(c, hair.d, 21, ht + 3, 1, 1);
+        if (styled === 'stubble') {
+          dith(c, hair.b, hair.d, 12, ht, 8, 1, 0); px(c, hair.m, 12, ht, 3, 1);
+          dith(c, hair.d, skin.b, 11, ht + 1, 10, 1, 1); px(c, hair.d, 10, ht + 2, 1, 2); px(c, hair.d, 21, ht + 2, 1, 2);
+        } else if (styled === 'pony') {
+          px(c, hair.d, 8, ht + 1, 2, 2); px(c, hair.b, 6, ht + 2, 3, 4); px(c, hair.m, 6, ht + 2, 1, 2); px(c, hair.d, 6, ht + 6, 2, 2);
+          px(c, ROPE.b, 7, ht + 2, 2, 1); px(c, ROPE.d, 8, ht + 3, 1, 1);
+        } else if (styled === 'messy') {
+          px(c, hair.b, 11, ht + 1, 2, 1); px(c, hair.d, 15, ht + 1, 2, 1);
+        }
       }
+      px(c, hair.b, 10, ht + 3, 2, 2); px(c, hair.d, 10, ht + 5, 1, 1);
+      px(c, hair.b, 20, ht + 3, 2, 2); px(c, hair.d, 21, ht + 4, 1, 2);
     } else {
-      px(c, hair.b, 10, ht + 3, 1, 2); px(c, hair.d, 21, ht + 3, 1, 2);
+      px(c, hair.b, 10, ht + 3, 2, 2); px(c, hair.d, 10, ht + 5, 1, 1);
+      px(c, hair.b, 20, ht + 3, 2, 2); px(c, hair.d, 21, ht + 4, 1, 2);
+      if (styled === 'pony') { px(c, hair.b, 7, ht + 3, 3, 4); px(c, hair.m, 7, ht + 3, 1, 2); px(c, hair.d, 7, ht + 7, 2, 1); }
     }
-    /* headband (castaway) */
+    /* headband wraps the brow line, knot and ragged tails on the left */
     if (base.headband) {
       var hbR = ramp(base.headband);
-      px(c, hbR.b, 10, ht + 2, 12, 2); px(c, hbR.m, 11, ht + 2, 5, 1); px(c, hbR.d, 19, ht + 3, 3, 1);
+      px(c, hbR.b, 10, ht + 2, 12, 2); px(c, hbR.m, 11, ht + 2, 5, 1); px(c, hbR.h, 11, ht + 2, 2, 1); px(c, hbR.d, 19, ht + 3, 3, 1);
       px(c, hbR.b, 8, ht + 3, 2, 2); px(c, hbR.m, 8, ht + 3, 1, 1); px(c, hbR.d, 9, ht + 4, 1, 1);
       px(c, hbR.b, 6, ht + 4, 2, 4); px(c, hbR.d, 6, ht + 7, 2, 1); px(c, hbR.d, 7, ht + 4, 1, 2);
       px(c, hbR.b, 8, ht + 5, 1, 3); px(c, hbR.d, 8, ht + 7, 1, 1);
     }
-    /* beards */
+    /* beards wrap the jaw; the mouth stays open so the face reads at 1x */
     if (base.beard === 'full' || base.beard === 'grey') {
       var bR = ramp(base.beardCol || base.hair);
-      px(c, bR.b, 12, ht + 7, 8, 1); px(c, bR.m, 12, ht + 7, 3, 1); px(c, bR.d, 18, ht + 7, 2, 1);
-      px(c, bR.b, 11, ht + 8, 10, 2); px(c, bR.m, 11, ht + 8, 3, 1); px(c, bR.d, 18, ht + 9, 3, 1);
-      dith(c, bR.b, bR.d, 17, ht + 8, 3, 2, 1);
-      px(c, bR.b, 12, ht + 10, 8, 1); px(c, bR.d, 17, ht + 10, 3, 1);
-      px(c, bR.h, base.beard === 'grey' ? 14 : 12, ht + 8, 2, 1);
-      if (base.beard === 'grey') { px(c, bR.b, 13, ht + 11, 6, 1); px(c, bR.d, 16, ht + 11, 3, 1); px(c, bR.b, 15, ht + 12, 2, 1); }
-      else { px(c, bR.b, 12, ht + 11, 2, 1); px(c, bR.b, 18, ht + 11, 2, 1); }
-      px(c, '#4a2a20', 14, ht + 8, 4, 1);
+      px(c, bR.b, 13, ht + 8, 6, 1); px(c, bR.m, 13, ht + 8, 2, 1); px(c, bR.h, 13, ht + 8, 1, 1); px(c, bR.d, 17, ht + 8, 2, 1);
+      px(c, bR.b, 10, ht + 8, 3, 2); px(c, bR.m, 10, ht + 8, 1, 1); px(c, bR.b, 19, ht + 8, 3, 2); px(c, bR.d, 21, ht + 9, 1, 1);
+      px(c, bR.b, 10, ht + 10, 12, 1); px(c, bR.m, 11, ht + 10, 3, 1); px(c, bR.d, 19, ht + 10, 3, 1);
+      px(c, bR.b, 11, ht + 11, 10, 1); px(c, bR.d, 18, ht + 11, 3, 1);
+      px(c, bR.b, 12, ht + 12, 8, 1); px(c, bR.d, 17, ht + 12, 3, 1); px(c, bR.m, 12, ht + 12, 2, 1);
+      if (base.beard === 'grey') {
+        px(c, bR.b, 13, ht + 13, 6, 1); px(c, bR.h, 14, ht + 13, 2, 1); px(c, bR.d, 17, ht + 13, 2, 1);
+        px(c, bR.b, 14, ht + 14, 4, 1); px(c, bR.d, 16, ht + 14, 2, 1);
+      } else { px(c, bR.b, 13, ht + 13, 2, 1); px(c, bR.b, 17, ht + 13, 2, 1); }
+      px(c, bR.d, 14, ht + 8, 1, 1); px(c, bR.d, 17, ht + 8, 1, 1);
     } else if (base.beard === 'stubble') {
       dith(c, skin.b, hair.d, 11, ht + 8, 10, 2, 1);
-      px(c, skin.b, 13, ht + 9, 6, 1); px(c, '#5a2e22', 14, ht + 9, 4, 1);
+      px(c, skin.b, 13, ht + 9, 6, 1);
+      dith(c, skin.b, hair.d, 12, ht + 10, 8, 1, 0); px(c, hair.d, 12, ht + 10, 1, 1); px(c, hair.d, 19, ht + 10, 1, 1);
     }
+    /* brows, eyes with warm glints, nose highlight, mouth and lower lip */
+    px(c, hair.d, 11, ht + 4, 4, 1); px(c, hair.d, 17, ht + 4, 4, 1);
+    px(c, '#f4ecd8', 12, ht + 5, 2, 2); px(c, '#f4ecd8', 18, ht + 5, 2, 2);
+    px(c, '#2a1a12', 13, ht + 5, 1, 2); px(c, '#2a1a12', 18, ht + 5, 1, 2);
+    px(c, '#fff7e2', 12, ht + 5, 1, 1); px(c, '#fff7e2', 19, ht + 5, 1, 1);
+    px(c, skin.m, 15, ht + 5, 2, 1); px(c, skin.m, 15, ht + 6, 1, 2); px(c, skin.d, 16, ht + 6, 1, 3);
+    px(c, skin.h, 15, ht + 8, 1, 1); px(c, skin.d, 16, ht + 8, 1, 1); px(c, skin.d, 14, ht + 8, 1, 1); px(c, skin.d, 17, ht + 8, 1, 1);
+    px(c, '#5a2e22', 14, ht + 9, 4, 1); px(c, skin.d, 13, ht + 9, 1, 1); px(c, skin.d, 18, ht + 9, 1, 1);
+    px(c, skin.m, 15, ht + 10, 2, 1); px(c, '#fff0c8', 15, ht + 10, 1, 1);
+    if (base.scar) { px(c, '#8f4638', 10, ht + 6, 1, 3); px(c, '#c97a5e', 11, ht + 7, 1, 1); }
     if (opts && opts.patch) {
       var pc = (typeof opts.patch === 'string' && opts.patch.charAt(0) === '#') ? opts.patch : '#2b1c14';
       px(c, '#2a1a12', 10, ht + 4, 12, 1);
@@ -486,39 +501,44 @@
     }
   }
 
+  /* Back-of-head view: rounded skull, layered hair volume and a clean nape. */
   function drawHeadUp(c, base, fit, hb, hideHair, opts) {
     var skin = ramp(base.skin), hair = ramp(base.hair), ht = fit.headT + hb;
-    px(c, skin.d, 14, ht + 9, 1, 3); px(c, skin.b, 15, ht + 9, 2, 3); px(c, skin.d, 17, ht + 9, 1, 3);
-    px(c, skin.d, 10, ht + 2, 12, 9); px(c, skin.b, 11, ht + 2, 10, 8);
-    px(c, skin.b, 12, ht, 8, 1); px(c, skin.b, 11, ht + 1, 10, 1);
-    px(c, skin.m, 10, ht + 4, 2, 3); px(c, skin.d, 20, ht + 4, 2, 3);
-    px(c, skin.h, 13, ht, 3, 1); dith(c, skin.b, skin.m, 11, ht + 1, 5, 2, 0);
-    dith(c, skin.b, skin.d, 17, ht + 2, 5, 4, 1);
-    /* hair covering the back of the skull below the hat line */
-    var top = hideHair ? ht + 4 : ht;
-    if (base.hairStyle === 'balding') {
-      var grey = hair;
-      px(c, grey.b, 10, ht + 2, 3, 6); px(c, grey.m, 10, ht + 2, 1, 2); px(c, grey.d, 12, ht + 4, 1, 4);
-      px(c, grey.b, 19, ht + 2, 3, 6); px(c, grey.d, 21, ht + 3, 1, 5);
-      if (!hideHair) { px(c, grey.d, 14, ht + 1, 1, 2); px(c, grey.d, 17, ht + 1, 1, 2); px(c, skin.h, 13, ht, 4, 1); dith(c, skin.m, skin.h, 12, ht, 7, 1, 0); }
-    } else {
-      var rows = ht + 10 - top;
-      cloth(c, hair, 11, top, 10, rows, 1);
-      if (!hideHair) {
-        px(c, hair.b, 12, ht, 8, 1); px(c, hair.m, 12, ht, 4, 1);
-        px(c, hair.b, 10, ht + 1, 12, Math.max(1, rows - 1)); px(c, hair.m, 10, ht + 1, 1, Math.max(1, rows - 2));
-        px(c, hair.d, 21, ht + 1, 1, Math.max(1, rows - 2)); dith(c, hair.b, hair.d, 19, ht + 2, 2, Math.max(1, rows - 3), 0);
+    var styled = base.hairStyle || 'short';
+    /* neck, nape shade and ears */
+    px(c, skin.d, 14, ht + 10, 1, 3); px(c, skin.b, 15, ht + 10, 2, 3); px(c, skin.m, 15, ht + 10, 1, 2); px(c, skin.d, 17, ht + 10, 1, 3);
+    px(c, skin.d, 15, ht + 12, 3, 1);
+    px(c, skin.d, 8, ht + 4, 2, 3); px(c, skin.b, 8, ht + 4, 1, 2); px(c, skin.b, 22, ht + 4, 2, 3); px(c, skin.d, 23, ht + 4, 1, 3);
+    /* rounded skull silhouette under the hair */
+    px(c, skin.d, 12, ht, 8, 1); px(c, skin.d, 11, ht + 1, 10, 1); px(c, skin.d, 10, ht + 2, 12, 6); px(c, skin.d, 11, ht + 8, 10, 2); px(c, skin.d, 12, ht + 10, 8, 1); px(c, skin.d, 13, ht + 11, 6, 1);
+    px(c, hair.b, 13, ht, 6, 1); px(c, hair.b, 11, ht + 1, 10, 1); px(c, hair.b, 10, ht + 2, 12, 6); px(c, hair.b, 11, ht + 8, 10, 2); px(c, hair.b, 12, ht + 9, 8, 1); px(c, hair.b, 13, ht + 10, 6, 1);
+    dith(c, hair.b, hair.d, 11, ht + 1, 10, 1, 0);
+    px(c, hair.m, 10, ht + 2, 3, 4); px(c, hair.h, 11, ht + 2, 1, 2); px(c, hair.d, 20, ht + 2, 2, 6);
+    if (!hideHair) {
+      if (styled === 'balding') {
+        px(c, skin.h, 12, ht, 6, 1); dith(c, skin.m, skin.h, 11, ht + 1, 8, 1, 0);
+        px(c, skin.b, 11, ht + 1, 10, 1); px(c, skin.m, 10, ht + 1, 8, 3); dith(c, skin.m, skin.b, 12, ht + 2, 6, 2, 0); px(c, skin.d, 17, ht + 2, 2, 2);
+        px(c, hair.b, 9, ht + 2, 2, 6); px(c, hair.m, 9, ht + 2, 1, 2); px(c, hair.d, 10, ht + 5, 1, 3);
+        px(c, hair.b, 21, ht + 2, 2, 6); px(c, hair.d, 22, ht + 3, 1, 5);
       } else {
-        px(c, hair.b, 10, top, 12, ht + 10 - top); px(c, hair.m, 10, top, 1, 2); px(c, hair.d, 21, top, 1, ht + 10 - top);
-        dith(c, hair.b, hair.d, 18, top, 3, ht + 10 - top, 0);
+        px(c, hair.m, 13, ht, 4, 1); px(c, hair.h, 13, ht, 2, 1); px(c, hair.d, 17, ht, 3, 1);
+        px(c, hair.m, 11, ht + 1, 5, 1); px(c, hair.h, 12, ht + 1, 1, 1); dith(c, hair.b, hair.d, 18, ht + 1, 3, 2, 1);
+        px(c, hair.m, 10, ht + 3, 3, 3); px(c, hair.h, 10, ht + 3, 1, 1); px(c, hair.b, 13, ht + 2, 4, 4);
+        dith(c, hair.b, hair.d, 18, ht + 3, 3, 5, 0); px(c, hair.d, 21, ht + 2, 1, 7);
+        px(c, hair.d, 11, ht + 7, 2, 2); px(c, hair.d, 19, ht + 7, 2, 2);
+        if (styled === 'stubble') { dith(c, hair.d, hair.b, 11, ht + 1, 10, 2, 0); px(c, hair.d, 10, ht + 3, 2, 5); px(c, hair.d, 20, ht + 3, 2, 5); }
+        else if (styled === 'messy') { px(c, hair.b, 13, ht - 1, 2, 1); px(c, hair.m, 13, ht - 1, 1, 1); px(c, hair.b, 18, ht - 1, 2, 1); px(c, hair.d, 15, ht - 1, 1, 1); }
+        if (styled === 'pony') {
+          px(c, hair.d, 8, ht + 1, 2, 2); px(c, hair.b, 6, ht + 2, 3, 5); px(c, hair.m, 6, ht + 2, 1, 3); px(c, hair.d, 6, ht + 7, 2, 2);
+          px(c, ROPE.b, 7, ht + 2, 2, 1);
+        }
       }
-      if (base.hairStyle === 'pony' && !hideHair) {
-        px(c, hair.d, 8, ht + 1, 3, 2); px(c, hair.b, 7, ht + 3, 3, 5); px(c, hair.m, 8, ht + 3, 1, 2); px(c, hair.d, 7, ht + 8, 2, 2);
-        px(c, ROPE.b, 8, ht + 2, 2, 1);
-      } else if (base.hairStyle === 'pony' && hideHair) {
-        px(c, hair.b, 8, ht + 4, 3, 5); px(c, hair.m, 9, ht + 4, 1, 2); px(c, hair.d, 8, ht + 9, 2, 1);
-      }
-      if (base.hairStyle === 'messy') { px(c, hair.d, 11, ht, 2, 1); px(c, hair.b, 16, ht, 2, 1); px(c, hair.d, 20, ht + 1, 1, 2); }
+    } else {
+      /* hair peeks below the hat line; nape stays shaded */
+      dith(c, hair.b, hair.d, 11, ht + 4, 10, 4, 0);
+      px(c, hair.d, 21, ht + 4, 1, 5); px(c, hair.b, 10, ht + 4, 1, 4); px(c, hair.d, 12, ht + 8, 8, 1);
+      if (styled === 'balding') { px(c, hair.d, 9, ht + 4, 2, 4); px(c, hair.b, 9, ht + 4, 1, 2); }
+      if (styled === 'pony') { px(c, hair.b, 7, ht + 4, 3, 5); px(c, hair.m, 7, ht + 4, 1, 2); px(c, hair.d, 7, ht + 9, 2, 1); }
     }
     if (base.headband) {
       var hbR = ramp(base.headband);
@@ -630,77 +650,91 @@
       px(c, skin.d, ax + aw, 24, 1, 3); px(c, skin.d, ax + 1, 26, Math.max(1, aw - 1), 1);
       px(c, skin.d, ax + 1, 25, 1, 1);
     }
-    /* head in profile */
-    var ht = sf.headT + hb;
-    px(c, skin.d, 13, ht + 9, 4, 3); px(c, skin.b, 15, ht + 9, 2, 3);
+    /* rounded profile head: 12 rows tall (ht..ht+11), brow ht+4 to chin ht+11, nose juts forward */
+    var ht = sf.headT + hb, styled = base.hairStyle || 'short';
+    /* neck + nape shadow */
+    px(c, skin.d, 13, ht + 10, 1, 4); px(c, skin.b, 15, ht + 10, 3, 4); px(c, skin.m, 16, ht + 10, 1, 3); px(c, skin.d, 18, ht + 10, 1, 3);
+    px(c, skin.d, 15, ht + 12, 3, 1);
+    /* face silhouette: rounded crown, brow and round jaw */
     px(c, skin.b, 12, ht, 8, 1);
-    px(c, skin.b, 11, ht + 1, 10, 3);
-    px(c, skin.b, 11, ht + 4, 11, 4);
+    px(c, skin.b, 11, ht + 1, 10, 2);
+    px(c, skin.b, 12, ht + 3, 9, 2);
+    px(c, skin.b, 12, ht + 5, 10, 3); px(c, skin.b, 22, ht + 5, 2, 2);
     px(c, skin.b, 12, ht + 8, 9, 1);
-    px(c, skin.b, 13, ht + 9, 7, 1);
-    px(c, skin.b, 14, ht + 10, 5, 1);
-    px(c, skin.b, 22, ht + 5, 2, 2); px(c, skin.m, 22, ht + 5, 1, 1); px(c, skin.d, 23, ht + 6, 1, 1);
-    px(c, skin.h, 13, ht, 4, 1);
-    dith(c, skin.b, skin.m, 12, ht + 1, 4, 4, 0);
-    dith(c, skin.b, skin.d, 18, ht + 3, 3, 3, 1);
-    px(c, skin.d, 13, ht + 10, 5, 1); px(c, skin.d, 20, ht + 7, 2, 2);
-    /* ear */
-    px(c, skin.d, 11, ht + 4, 2, 3); px(c, skin.m, 11, ht + 4, 1, 1); px(c, skin.d, 12, ht + 5, 1, 1);
-    /* eye, brow, mouth */
-    px(c, '#2a1a12', 19, ht + 5, 2, 2); px(c, '#f6ecd0', 19, ht + 5, 1, 1); px(c, hair.d, 18, ht + 4, 3, 1);
-    px(c, '#5a2e22', 18, ht + 9, 3, 1);
+    px(c, skin.b, 13, ht + 9, 8, 1);
+    px(c, skin.b, 14, ht + 10, 6, 1);
+    px(c, skin.b, 15, ht + 11, 5, 1);
+    /* top-left warm sun, cool right/bottom shade, dithered seams */
+    px(c, skin.h, 13, ht, 4, 1); dith(c, skin.b, skin.m, 12, ht + 1, 4, 2, 0);
+    px(c, skin.m, 12, ht + 3, 2, 3); px(c, skin.h, 13, ht + 4, 1, 1);
+    dith(c, skin.b, skin.d, 18, ht + 2, 4, 4, 1);
+    px(c, skin.d, 14, ht + 10, 5, 1); px(c, skin.d, 15, ht + 11, 4, 1);
+    px(c, skin.m, 14, ht + 8, 3, 2); px(c, skin.b, 15, ht + 9, 3, 1);
+    /* beard wraps the jaw before the mouth is cut in */
+    if (base.beard === 'full' || base.beard === 'grey') {
+      var bR = ramp(base.beardCol || base.hair);
+      px(c, bR.b, 14, ht + 8, 8, 1); px(c, bR.m, 14, ht + 8, 3, 1); px(c, bR.h, 14, ht + 8, 1, 1); px(c, bR.d, 20, ht + 8, 2, 1);
+      px(c, bR.b, 13, ht + 9, 9, 2); px(c, bR.m, 13, ht + 9, 2, 2); dith(c, bR.b, bR.d, 17, ht + 9, 4, 2, 1); px(c, bR.d, 21, ht + 10, 1, 1);
+      px(c, bR.b, 14, ht + 11, 8, 1); px(c, bR.d, 19, ht + 11, 3, 1);
+      px(c, bR.b, 15, ht + 12, 6, 1); px(c, bR.d, 18, ht + 12, 3, 1); px(c, bR.m, 15, ht + 12, 1, 1);
+      if (base.beard === 'grey') {
+        px(c, bR.b, 15, ht + 13, 5, 1); px(c, bR.h, 16, ht + 13, 2, 1); px(c, bR.d, 18, ht + 13, 2, 1);
+        px(c, bR.b, 16, ht + 14, 3, 1); px(c, bR.d, 18, ht + 14, 1, 1);
+      } else { px(c, bR.b, 15, ht + 13, 2, 1); px(c, bR.b, 18, ht + 13, 2, 1); }
+    } else if (base.beard === 'stubble') {
+      dith(c, skin.b, hair.d, 13, ht + 8, 9, 3, 1);
+      px(c, skin.b, 15, ht + 9, 4, 1); px(c, skin.b, 15, ht + 10, 3, 1);
+    }
+    /* ear against the jaw (hair wraps behind it) */
+    px(c, skin.d, 11, ht + 4, 2, 3); px(c, skin.m, 11, ht + 4, 1, 2); px(c, skin.d, 12, ht + 6, 1, 1);
+    /* nose bridge, round tip with highlight and cool underside */
+    px(c, skin.m, 22, ht + 5, 2, 2); px(c, skin.h, 22, ht + 5, 1, 1); px(c, skin.b, 23, ht + 6, 1, 1); px(c, skin.d, 23, ht + 7, 1, 1); px(c, skin.d, 22, ht + 7, 1, 1); px(c, skin.d, 21, ht + 7, 1, 1);
+    /* brow, eye with warm glint, mouth */
+    px(c, hair.d, 18, ht + 4, 4, 1);
+    px(c, '#f4ecd8', 19, ht + 5, 3, 2); px(c, '#2a1a12', 21, ht + 5, 1, 2); px(c, '#fff7e2', 19, ht + 5, 1, 1);
+    px(c, skin.d, 18, ht + 5, 1, 2);
+    px(c, '#5a2e22', 18, ht + 9, 4, 1); px(c, skin.d, 17, ht + 9, 1, 1); px(c, skin.m, 19, ht + 10, 2, 1); px(c, '#fff0c8', 19, ht + 10, 1, 1);
     if (base.scar) { px(c, '#8f4638', 17, ht + 6, 1, 3); px(c, '#c97a5e', 18, ht + 7, 1, 1); }
-    /* hair */
+    /* hair volume wrapping the skull, layered ramps and style variants */
     if (!hideHair) {
-      if (base.hairStyle === 'short' || base.hairStyle === 'messy') {
-        px(c, hair.b, 12, ht, 8, 1); px(c, hair.m, 12, ht, 4, 1);
-        px(c, hair.b, 11, ht + 1, 10, 2); px(c, hair.m, 11, ht + 1, 4, 1); px(c, hair.d, 18, ht + 2, 3, 1);
-        px(c, hair.b, 9, ht + 1, 3, 5); px(c, hair.d, 9, ht + 5, 2, 2);
-        px(c, hair.b, 12, ht + 3, 2, 3); px(c, hair.d, 20, ht + 1, 1, 2);
-        if (base.hairStyle === 'messy') { px(c, hair.b, 13, ht, 2, 1); px(c, hair.d, 15, ht, 1, 1); }
-      } else if (base.hairStyle === 'balding') {
-        px(c, skin.h, 13, ht, 4, 1); dith(c, skin.m, skin.h, 12, ht, 7, 1, 0);
-        px(c, hair.b, 9, ht + 2, 3, 5); px(c, hair.m, 9, ht + 2, 1, 1); px(c, hair.d, 10, ht + 4, 2, 3);
-        px(c, hair.b, 12, ht + 2, 2, 3); px(c, hair.d, 12, ht + 4, 1, 2);
-      } else if (base.hairStyle === 'pony') {
-        px(c, hair.b, 11, ht, 9, 2); px(c, hair.m, 12, ht, 4, 1); px(c, hair.d, 18, ht + 1, 2, 1);
-        px(c, hair.b, 10, ht + 1, 3, 4);
-        px(c, hair.d, 8, ht + 1, 2, 2); px(c, hair.b, 7, ht + 3, 3, 4); px(c, hair.m, 8, ht + 3, 1, 2); px(c, hair.d, 7, ht + 7, 2, 2);
-        px(c, ROPE.b, 8, ht + 2, 2, 1);
-      } else if (base.hairStyle === 'stubble') {
-        px(c, hair.d, 11, ht, 10, 2); dith(c, hair.b, hair.d, 12, ht, 7, 1, 0);
-        px(c, hair.m, 12, ht, 3, 1); px(c, hair.b, 9, ht + 1, 3, 4);
+      if (styled === 'balding') {
+        px(c, skin.h, 13, ht, 5, 1); dith(c, skin.m, skin.h, 12, ht, 8, 1, 0); dith(c, skin.m, skin.b, 12, ht + 1, 6, 2, 0);
+        px(c, hair.b, 9, ht + 1, 3, 6); px(c, hair.m, 9, ht + 1, 2, 2); px(c, hair.h, 9, ht + 1, 1, 1); px(c, hair.d, 10, ht + 4, 2, 3);
+        px(c, hair.b, 12, ht + 1, 2, 3); px(c, hair.m, 12, ht + 1, 1, 1); px(c, hair.d, 13, ht + 3, 1, 2);
+      } else {
+        if (styled === 'messy') { px(c, hair.b, 13, ht - 1, 2, 1); px(c, hair.m, 13, ht - 1, 1, 1); px(c, hair.b, 17, ht - 1, 2, 1); }
+        px(c, hair.b, 13, ht, 7, 1); px(c, hair.m, 13, ht, 3, 1); px(c, hair.d, 19, ht, 1, 1);
+        px(c, hair.b, 10, ht + 1, 11, 1); px(c, hair.m, 11, ht + 1, 4, 1); px(c, hair.h, 12, ht + 1, 1, 1); px(c, hair.d, 19, ht + 1, 2, 1);
+        px(c, hair.b, 9, ht + 2, 6, 1); px(c, hair.m, 9, ht + 2, 2, 1); dith(c, hair.b, hair.d, 14, ht + 2, 5, 1, 0);
+        px(c, hair.b, 9, ht + 3, 4, 4); px(c, hair.m, 9, ht + 3, 1, 2); px(c, hair.h, 10, ht + 3, 1, 1); dith(c, hair.b, hair.d, 11, ht + 4, 2, 3, 1);
+        px(c, hair.d, 9, ht + 7, 3, 1); px(c, hair.b, 11, ht + 7, 1, 1);
+        px(c, hair.b, 20, ht + 2, 2, 1); px(c, hair.d, 21, ht + 2, 1, 2);
+        if (styled === 'stubble') { dith(c, hair.d, hair.b, 11, ht + 1, 10, 2, 0); px(c, hair.m, 12, ht, 3, 1); px(c, hair.d, 20, ht + 1, 1, 5); }
+        else if (styled === 'pony') {
+          px(c, hair.d, 8, ht + 1, 2, 2); px(c, hair.b, 6, ht + 3, 4, 4); px(c, hair.m, 7, ht + 3, 1, 2); px(c, hair.d, 6, ht + 7, 3, 2);
+          px(c, ROPE.b, 8, ht + 2, 2, 1); px(c, ROPE.d, 9, ht + 3, 1, 1);
+        }
       }
     } else {
-      px(c, hair.b, 9, ht + 4, 3, 4); px(c, hair.d, 9, ht + 7, 2, 2);
-      px(c, hair.b, 12, ht + 3, 1, 2);
+      /* hair peeks from under the hat: back of the skull and a short sideburn */
+      px(c, hair.b, 9, ht + 3, 4, 4); px(c, hair.m, 9, ht + 3, 1, 2); px(c, hair.d, 10, ht + 6, 3, 1); px(c, hair.d, 21, ht + 2, 1, 2);
+      px(c, hair.b, 13, ht + 3, 1, 2);
+      if (styled === 'pony') { px(c, hair.b, 6, ht + 4, 4, 4); px(c, hair.m, 7, ht + 4, 1, 2); px(c, hair.d, 6, ht + 8, 3, 1); }
     }
     if (base.headband) {
       var hbR = ramp(base.headband);
-      px(c, hbR.b, 11, ht + 2, 11, 2); px(c, hbR.m, 12, ht + 2, 5, 1); px(c, hbR.d, 19, ht + 3, 3, 1);
-      px(c, hbR.b, 9, ht + 3, 2, 2); px(c, hbR.m, 9, ht + 3, 1, 1);
-      px(c, hbR.b, 6, ht + 4, 3, 4); px(c, hbR.d, 6, ht + 7, 3, 1); px(c, hbR.d, 8, ht + 4, 1, 2);
-      px(c, hbR.b, 9, ht + 5, 1, 3); px(c, hbR.d, 9, ht + 7, 1, 1);
-    }
-    if (base.beard === 'full' || base.beard === 'grey') {
-      var bR = ramp(base.beardCol || base.hair);
-      px(c, bR.b, 18, ht + 7, 4, 1); px(c, bR.m, 18, ht + 7, 2, 1); px(c, bR.d, 21, ht + 7, 1, 1);
-      px(c, bR.b, 13, ht + 8, 9, 2); px(c, bR.m, 13, ht + 8, 3, 1); px(c, bR.d, 19, ht + 9, 3, 1);
-      dith(c, bR.b, bR.d, 17, ht + 8, 4, 2, 1);
-      px(c, bR.b, 14, ht + 10, 7, 1); px(c, bR.d, 19, ht + 10, 2, 1);
-      px(c, bR.h, 14, ht + 8, 2, 1);
-      if (base.beard === 'grey') { px(c, bR.b, 15, ht + 11, 5, 1); px(c, bR.d, 18, ht + 11, 2, 1); px(c, bR.b, 17, ht + 12, 2, 1); }
-      else { px(c, bR.b, 14, ht + 11, 2, 1); px(c, bR.b, 18, ht + 11, 2, 1); }
-    } else if (base.beard === 'stubble') {
-      dith(c, skin.b, hair.d, 13, ht + 8, 9, 2, 1);
-      px(c, skin.b, 14, ht + 9, 5, 1); px(c, '#5a2e22', 18, ht + 9, 3, 1);
+      px(c, hbR.b, 10, ht + 2, 11, 2); px(c, hbR.m, 11, ht + 2, 5, 1); px(c, hbR.h, 11, ht + 2, 2, 1); px(c, hbR.d, 19, ht + 3, 2, 1);
+      px(c, hbR.b, 8, ht + 3, 2, 2); px(c, hbR.m, 8, ht + 3, 1, 1);
+      px(c, hbR.b, 6, ht + 4, 2, 4); px(c, hbR.d, 6, ht + 7, 2, 1); px(c, hbR.d, 7, ht + 4, 1, 2);
+      px(c, hbR.b, 8, ht + 5, 1, 3); px(c, hbR.d, 8, ht + 7, 1, 1);
     }
     if (opts && opts.patch) {
       var pc = (typeof opts.patch === 'string' && opts.patch.charAt(0) === '#') ? opts.patch : '#2b1c14';
       px(c, '#2a1a12', 10, ht + 4, 12, 1);
-      px(c, '#2a1a12', 18, ht + 4, 4, 3);
-      px(c, pc, 18, ht + 4, 3, 2);
-      px(c, mix(pc, WARM2, 0.5), 18, ht + 4, 1, 1);
+      px(c, '#2a1a12', 17, ht + 4, 4, 4);
+      px(c, pc, 17, ht + 4, 4, 3);
+      px(c, mix(pc, WARM2, 0.5), 17, ht + 4, 1, 1);
+      px(c, '#1a120e', 20, ht + 6, 1, 1);
     }
   }
 /* ------------------------------------------------------------ outfit layer: boots */
@@ -856,6 +890,7 @@
     if (styleId === 'admiral') {
       var wc = cw.id === 'ivory' ? cw.trim : cw.shirt;
       cloth(c, cw.coat, x0, top - 1, w, hem - (top - 1) + 1, 0);
+      c.clearRect(x0, top - 1, 1, 1); c.clearRect(x0 + w - 1, top - 1, 1, 1);
       dith(c, cw.coat.b, cw.coat.d, x0 + 2, top + 4, 1, hem - top - 5, 0);
       dith(c, cw.coat.b, cw.coat.d, x0 + w - 3, top + 4, 1, hem - top - 5, 1);
       if (dir !== 'up') {
@@ -896,6 +931,8 @@
       cloth(c, cw.coat, x0, top - 1, lw, hem - (top - 1) + 1, 0);
       cloth(c, cw.coat, 17, top - 1, rw, hem - (top - 1) + 1, 1);
     }
+    /* rounded coat shoulders: clip the two top corners so the outline steps in */
+    c.clearRect(x0, top - 1, 1, 1); c.clearRect(x0 + w - 1, top - 1, 1, 1);
     if (styleId === 'bilge') {
       /* ragged lapels, raw collar, patched cloth, rope sash */
       if (dir !== 'up') {
@@ -1390,6 +1427,153 @@
     return true;
   }
 
+  /* ------------------------------------------------------------ shipboard deck captain (14x18, bow-left)
+     True vessel proportion: about 0.44x of the 32x40 walking sprite (hull master cell is 192x144).
+     A rounded 7px head with a full face, layered hair, a proper hat and grounded contact shadow
+     so the helmsman reads cleanly at 1x and zoomed on the stern deck. */
+  var deckCache = {};
+  function deckCaptain(pal) {
+    pal = pal || {};
+    var look = resolveLook(pal, {});
+    var base = (look && look.base) || BASE_BY_ID[pal.base] || BASES[0];
+    var op = look && look.outfit ? paletteFor(look.outfit) : null;
+    var key = [base.id, base.skin, base.hair, base.hairStyle, base.beard, base.headband || '', look ? (look.outfit || 'rags') : 'rags', pal.patch || ''].join('|');
+    if (deckCache[key]) return deckCache[key];
+    var cv = document.createElement('canvas'); cv.width = 14; cv.height = 18;
+    var c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
+    var skin = ramp(base.skin || '#d9a171'), hair = ramp(base.hair || '#3c2a1c');
+    var style = op ? op.style : 'rags';
+    var coat = op ? ramp(op.coat) : LINEN;
+    var trim = op ? ramp(op.trim || '#d4a84f') : ROPE;
+    var hat = op ? ramp(op.hat || '#4a2c1c') : hair;
+    var shirt = op ? ramp(op.shirt || '#c8b68c') : LINEN;
+    var boot = style === 'rags' ? WRAP : ramp(op.boot || '#3a241a');
+    function P(col, x, y, w, h) { px(c, col, x, y, w === undefined ? 1 : w, h === undefined ? 1 : h); }
+
+    /* grounded contact shadow on the deck (soft 2-row footprint) */
+    P('rgba(20,14,10,0.52)', 2, 15, 10, 2); P('rgba(20,14,10,0.34)', 1, 16, 12, 1);
+
+    /* legs and boots: 3px each, front (bow-side) leg slightly forward */
+    P(INK, 4, 10, 3, 6); P(INK, 8, 10, 3, 6);
+    P(boot.b, 5, 11, 2, 4); P(boot.d, 6, 11, 1, 4); P(boot.m, 5, 11, 1, 2);
+    P(boot.b, 8, 11, 2, 4); P(boot.d, 9, 11, 1, 4); P(boot.m, 8, 11, 1, 2);
+    if (style !== 'rags') { P(boot.m, 4, 13, 2, 1); P(boot.b, 4, 14, 2, 1); P(boot.m, 8, 13, 2, 1); P(boot.b, 8, 14, 1, 1); }
+    else { P(boot.b, 4, 14, 2, 1); P(boot.b, 8, 14, 2, 1); }
+    P(boot.d, 4, 15, 2, 1); P(boot.d, 8, 15, 2, 1);
+
+    /* torso: 8px shoulders tapering into the coat, back tail swept aft */
+    if (style === 'rags') {
+      P(INK, 3, 7, 8, 6); P(LINEN.b, 4, 7, 6, 5);
+      P(LINEN.m, 4, 7, 4, 1); P(LINEN.h, 4, 7, 1, 1); P(LINEN.d, 8, 8, 2, 4);
+      dith(c, LINEN.b, LINEN.d, 6, 9, 2, 3, 0);
+      P(ROPE.b, 4, 11, 6, 1); P(ROPE.d, 7, 11, 3, 1); P(ROPE.h, 4, 11, 1, 1);
+    } else {
+      P(INK, 2, 6, 10, 8); P(coat.b, 3, 7, 7, 6); P(coat.m, 3, 7, 5, 1); P(coat.h, 3, 7, 1, 1);
+      P(coat.d, 8, 8, 2, 5); dith(c, coat.b, coat.d, 6, 9, 2, 3, 1);
+      P(coat.b, 10, 10, 2, 4); P(coat.d, 11, 11, 1, 3); P(INK, 10, 14, 2, 1);
+      if (style === 'admiral') {
+        P(shirt.b, 6, 7, 2, 5); P(shirt.h, 6, 7, 1, 2); P(shirt.d, 7, 9, 1, 3);
+        P(trim.b, 5, 7, 1, 5); P(trim.d, 8, 7, 1, 5); P(trim.h, 5, 7, 1, 1);
+        P(trim.b, 3, 8, 2, 1); P(trim.b, 8, 8, 2, 1); P(trim.h, 3, 8, 1, 1); P(trim.b, 3, 9, 1, 1); P(trim.b, 9, 9, 1, 1);
+        P(trim.b, 4, 12, 6, 1); P(trim.d, 8, 12, 2, 1); P('#e0b04a', 6, 9, 1, 1);
+      } else if (style === 'seadog') {
+        P(shirt.b, 6, 8, 2, 4); P(shirt.d, 7, 9, 1, 3);
+        P(trim.b, 5, 7, 1, 5); P(trim.d, 8, 7, 1, 5);
+        P(trim.h, 5, 8, 1, 1); P(trim.h, 8, 8, 1, 1); P(trim.h, 5, 10, 1, 1); P(trim.h, 8, 10, 1, 1);
+        var sashR = ramp(op.sash || '#3a2420');
+        P(sashR.b, 4, 10, 1, 2); P(sashR.m, 5, 11, 2, 1); P(coat.d, 4, 12, 4, 1);
+      } else {
+        P(shirt.b, 6, 8, 2, 4); P(shirt.m, 6, 8, 1, 2); P(shirt.d, 7, 9, 1, 3);
+        P(mix(coat.b, WARM, 0.35), 4, 9, 2, 2); P(coat.d, 4, 11, 2, 1);
+        P(trim.b, 3, 11, 8, 1); P(trim.m, 3, 11, 2, 1); P(trim.d, 9, 11, 2, 1);
+        P(trim.b, 9, 11, 2, 2); P(trim.d, 10, 13, 1, 1);
+      }
+    }
+
+    /* visible arm reaching aft to the wheel rim */
+    if (style === 'rags') {
+      P(INK, 9, 8, 4, 2); P(INK, 10, 9, 2, 3);
+      P(LINEN.b, 10, 8, 2, 1); P(LINEN.m, 10, 8, 1, 1); P(skin.b, 11, 9, 1, 2); P(skin.d, 11, 11, 1, 1);
+    } else {
+      P(coat.b, 9, 8, 2, 1); P(coat.d, 10, 8, 1, 2);
+      P(coat.b, 10, 9, 2, 2); P(coat.d, 11, 10, 1, 1); P(trim.b, 10, 10, 1, 1); P(trim.d, 11, 10, 1, 1);
+      P(skin.b, 11, 11, 2, 1); P(skin.d, 12, 11, 1, 1); P(skin.m, 11, 11, 1, 1);
+    }
+
+    /* rounded profile head facing bow-left: crown row 1, brow 3, nose tip 4..5, chin 6 */
+    P(skin.d, 5, 6, 3, 2); P(skin.b, 6, 6, 2, 1);
+    P(skin.b, 4, 1, 4, 1); P(skin.b, 3, 2, 6, 4); P(skin.b, 3, 6, 5, 1);
+    P(skin.m, 3, 2, 2, 1); P(skin.h, 3, 2, 1, 1);
+    P(skin.b, 2, 4, 1, 2); P(skin.h, 2, 4, 1, 1); P(skin.d, 2, 6, 1, 1);
+    P(skin.d, 3, 6, 1, 1); P(skin.m, 4, 6, 2, 1);
+    P(skin.d, 8, 3, 1, 2);
+    /* hair volume at the back and crown, layered ramp */
+    P(hair.b, 7, 2, 2, 4); P(hair.m, 7, 2, 1, 2); P(hair.d, 8, 4, 1, 2); P(hair.d, 7, 5, 1, 1);
+    if (base.hairStyle === 'balding') { P(skin.h, 4, 1, 3, 1); P(skin.m, 3, 1, 3, 1); P(hair.b, 4, 1, 1, 2); P(hair.d, 8, 3, 1, 3); }
+    else if (base.hairStyle === 'pony') { P(hair.b, 8, 3, 2, 3); P(hair.m, 8, 3, 1, 1); P(hair.d, 9, 5, 1, 2); }
+    else if (base.hairStyle === 'messy') { P(hair.b, 4, 0, 2, 1); P(hair.m, 4, 0, 1, 1); P(hair.b, 7, 0, 2, 1); }
+    else if (base.hairStyle === 'stubble') { P(hair.b, 4, 1, 4, 1); P(hair.m, 4, 1, 2, 1); }
+    /* face: brow, eye, cheek, mouth, beard */
+    P(hair.d, 3, 3, 3, 1);
+    P('#f4ecd8', 4, 4, 2, 1); P('#2a1a12', 4, 4, 1, 1); P('#fff7e2', 5, 4, 1, 1);
+    P(skin.d, 4, 5, 2, 1); P(skin.m, 5, 5, 2, 1);
+    if (base.beard === 'full' || base.beard === 'grey' || base.beard === 'stubble') {
+      var br = ramp(base.beardCol || base.hair);
+      P(br.b, 2, 5, 2, 2); P(br.m, 2, 5, 1, 1); P(br.b, 3, 6, 4, 2); P(br.d, 6, 6, 2, 2); P(br.b, 4, 7, 3, 1); P(br.d, 6, 7, 1, 1);
+      if (base.beard === 'grey') { P(br.h, 3, 6, 1, 1); P(br.b, 5, 8, 2, 1); P(br.d, 6, 8, 1, 1); }
+    }
+    if (base.headband && style === 'rags') {
+      var hb = ramp(base.headband);
+      P(hb.b, 3, 2, 5, 1); P(hb.m, 3, 2, 2, 1); P(hb.d, 7, 2, 1, 1); P(hb.b, 8, 3, 1, 2); P(hb.d, 8, 5, 1, 1);
+    }
+    if (pal.patch) {
+      P(INK, 3, 3, 3, 1); P(String(pal.patch).charAt(0) === '#' ? pal.patch : '#2b1c14', 4, 3, 1, 2);
+    }
+
+    /* hat: plumed bicorne, buckled tricorn or bandana tricorn; rags stay bare-headed */
+    if (style === 'admiral') {
+      P(INK, 0, 1, 3, 2); P(INK, 10, 1, 3, 2); P(INK, 1, 2, 11, 2);
+      P(hat.b, 2, 2, 8, 1); P(hat.m, 2, 2, 4, 1); P(hat.h, 2, 2, 1, 1); P(hat.d, 8, 2, 2, 1);
+      P(INK, 3, 0, 7, 2); P(hat.b, 4, 0, 5, 2); P(hat.m, 4, 0, 2, 1); P(hat.h, 4, 0, 1, 1); P(hat.d, 8, 1, 1, 1);
+      P(hat.b, 1, 1, 2, 1); P(hat.m, 1, 1, 1, 1); P(hat.d, 10, 1, 2, 1);
+      P(trim.b, 2, 2, 8, 1); P(trim.h, 2, 2, 3, 1); P(trim.d, 8, 2, 2, 1);
+      P('#e0b04a', 4, 0, 2, 1); P(trim.b, 5, 0, 1, 1);
+      var pl = ramp('#f2e8cf');
+      P(pl.h, 10, 0, 2, 1); P(pl.m, 11, 1, 2, 1); P(pl.b, 12, 2, 1, 2); P(pl.d, 12, 4, 1, 1);
+    } else if (style === 'seadog') {
+      P(INK, 0, 1, 3, 2); P(INK, 10, 1, 3, 2); P(INK, 1, 2, 11, 2);
+      P(hat.b, 2, 2, 8, 1); P(hat.m, 2, 2, 4, 1); P(hat.h, 2, 2, 1, 1); P(hat.d, 8, 2, 2, 1);
+      P(INK, 3, 0, 7, 2); P(hat.b, 4, 0, 5, 2); P(hat.m, 4, 0, 2, 1); P(hat.h, 4, 0, 1, 1); P(hat.d, 8, 1, 1, 1);
+      P(hat.b, 1, 1, 2, 1); P(hat.m, 1, 1, 1, 1); P(hat.d, 10, 1, 2, 1);
+      P(trim.b, 2, 2, 8, 1); P(trim.h, 2, 2, 2, 1); P(trim.d, 8, 2, 2, 1);
+      P('#e0b04a', 4, 1, 3, 2); P('#f1d27e', 4, 1, 2, 1); P('#2a1a12', 5, 2, 1, 1);
+    } else if (style === 'bilge') {
+      P(INK, 0, 1, 3, 2); P(INK, 10, 1, 3, 2); P(INK, 1, 2, 11, 2);
+      P(hat.b, 2, 2, 8, 1); P(hat.m, 2, 2, 4, 1); P(hat.h, 2, 2, 1, 1); P(hat.d, 8, 2, 2, 1);
+      P(INK, 3, 0, 7, 2); P(hat.b, 4, 0, 5, 2); P(hat.m, 4, 0, 2, 1); P(hat.d, 8, 1, 1, 1);
+      P(hat.b, 1, 1, 2, 1); P(hat.m, 1, 1, 1, 1); P(hat.d, 10, 1, 2, 1);
+      var cl = ramp(op.cloth || '#b4552a');
+      P(cl.b, 2, 3, 8, 1); P(cl.m, 2, 3, 4, 1); P(cl.d, 8, 3, 2, 1);
+      P(cl.b, 9, 3, 2, 1); P(cl.d, 10, 4, 2, 2); P(cl.b, 11, 6, 1, 1);
+      P(hat.d, 3, 2, 6, 1); P(trim.b, 4, 1, 3, 1);
+    }
+    outlineDeck(cv);
+    deckCache[key] = cv;
+    return cv;
+  }
+  /* warm-umber 1px outline around the solid body only (skips the shadow rows) */
+  function outlineDeck(cv) {
+    var g = cv.getContext('2d'), W = cv.width, H = cv.height;
+    var im = g.getImageData(0, 0, W, H), d = im.data;
+    function solid(x, y) { return x < 0 || y < 0 || x >= W || y >= H ? false : d[(y * W + x) * 4 + 3] > 200; }
+    var pts = [];
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+      if (d[(y * W + x) * 4 + 3] === 0 && (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1))) pts.push(x, y);
+    }
+    g.fillStyle = INK;
+    for (var i = 0; i < pts.length; i += 2) g.fillRect(pts[i], pts[i + 1], 1, 1);
+  }
+
   window.Costume = {
     version: 'modular-1',
     INK: INK, SHADOW: SHADOW, BOUNCE: BOUNCE, HEAD_BOB: HEAD_BOB.slice(),
@@ -1399,6 +1583,7 @@
     resolveLook: resolveLook, outfitFor: outfitFor, baseForLook: baseForLook, outfitMeta: outfitMeta, paletteFor: paletteFor,
     baseStrip: baseStrip, layerStrip: layerStrip,
     drawPirate: drawPirate, drawLook: drawLook,
+    deckCaptain: deckCaptain,
     composeFrame: composeFrame, composeStrip: composeStrip,
     cacheInfo: function () {
       var strips = 0, frames = 0;

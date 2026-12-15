@@ -1,7 +1,10 @@
 {
   "shots": [
     "pirate-outfit-slice.png",
+    "pirate-ship-sea.png",
+    "pirate-ship-sea-closeup.png",
     "pirate-island-1-golden-sands.png",
+    "pirate-island-pins.png",
     "pirate-island-2-different-biome.png",
     "pirate-ship-sea-fishing.png"
   ],
@@ -40,6 +43,26 @@
       "name": "distinct busts per outfit",
       "ok": true,
       "detail": ""
+    },
+    {
+      "name": "figurehead sprite scaled to vessel pixel density (16-20px)",
+      "ok": true,
+      "detail": "{\"buffer\":\"480x320\",\"hull\":\"sloop\",\"set\":\"sailor\",\"fig\":\"16x20\",\"crew\":\"14x18\",\"figAnchor\":[51,114],\"crewAnchor\":[151,101],\"shipScreen\":[249,168],\"crop\":[149,80,200,126]}"
+    },
+    {
+      "name": "deck captain sprite at vessel proportion (14x18)",
+      "ok": true,
+      "detail": "14x18"
+    },
+    {
+      "name": "figurehead anchored forward at the stem beneath the bowsprit",
+      "ok": true,
+      "detail": "{\"fig\":[51,114],\"crew\":[151,101]}"
+    },
+    {
+      "name": "outpost overview shows crisp 48x48 shield pins",
+      "ok": true,
+      "detail": "{\"hotspots\":8,\"zoom\":1,\"pinsLoaded\":true,\"atlasIds\":18,\"cell\":48,\"sheet\":\"288x144\"}"
     },
     {
       "name": "fishing mode active at sea",
@@ -89,160 +112,160 @@
         "pureBlack": 0,
         "ink": 581,
         "contact": 99,
-        "opaque": 2258
+        "opaque": 2312
       },
       "base-r:deckhand": {
         "pureBlack": 0,
-        "ink": 440,
+        "ink": 431,
         "contact": 106,
-        "opaque": 1818
+        "opaque": 1848
       },
       "base:cooper": {
         "pureBlack": 0,
-        "ink": 521,
+        "ink": 523,
         "contact": 80,
-        "opaque": 2699
+        "opaque": 2763
       },
       "base-r:cooper": {
         "pureBlack": 0,
-        "ink": 427,
+        "ink": 425,
         "contact": 85,
-        "opaque": 2135
+        "opaque": 2159
       },
       "base:seadog": {
         "pureBlack": 0,
-        "ink": 516,
+        "ink": 528,
         "contact": 88,
-        "opaque": 2644
+        "opaque": 2736
       },
       "base-r:seadog": {
         "pureBlack": 0,
-        "ink": 430,
+        "ink": 437,
         "contact": 89,
-        "opaque": 2096
+        "opaque": 2128
       },
       "base:lookout": {
         "pureBlack": 0,
         "ink": 619,
         "contact": 99,
-        "opaque": 2464
+        "opaque": 2510
       },
       "base-r:lookout": {
         "pureBlack": 0,
-        "ink": 489,
+        "ink": 476,
         "contact": 106,
-        "opaque": 1983
+        "opaque": 2041
       },
       "base:rigger": {
         "pureBlack": 0,
-        "ink": 563,
+        "ink": 555,
         "contact": 75,
-        "opaque": 2842
+        "opaque": 2888
       },
       "base-r:rigger": {
         "pureBlack": 0,
-        "ink": 451,
+        "ink": 431,
         "contact": 85,
-        "opaque": 2108
+        "opaque": 2139
       },
       "base:castaway": {
         "pureBlack": 0,
-        "ink": 609,
+        "ink": 613,
         "contact": 99,
-        "opaque": 2354
+        "opaque": 2416
       },
       "base-r:castaway": {
         "pureBlack": 0,
-        "ink": 464,
+        "ink": 447,
         "contact": 106,
-        "opaque": 1902
+        "opaque": 1932
       },
       "outfit:bilge:driftwood": {
         "pureBlack": 0,
-        "ink": 814,
+        "ink": 824,
         "contact": 99,
-        "opaque": 2742
+        "opaque": 2764
       },
       "outfit-r:bilge:driftwood": {
         "pureBlack": 0,
-        "ink": 657,
+        "ink": 661,
         "contact": 106,
-        "opaque": 2358
+        "opaque": 2351
       },
       "outfit:bilge:saltmoss": {
         "pureBlack": 0,
-        "ink": 814,
+        "ink": 824,
         "contact": 99,
-        "opaque": 2742
+        "opaque": 2764
       },
       "outfit-r:bilge:saltmoss": {
         "pureBlack": 0,
-        "ink": 657,
+        "ink": 661,
         "contact": 106,
-        "opaque": 2358
+        "opaque": 2351
       },
       "outfit:admiral:navy": {
         "pureBlack": 0,
-        "ink": 707,
+        "ink": 721,
         "contact": 99,
-        "opaque": 2791
+        "opaque": 2831
       },
       "outfit-r:admiral:navy": {
         "pureBlack": 0,
-        "ink": 606,
+        "ink": 607,
         "contact": 106,
-        "opaque": 2371
+        "opaque": 2360
       },
       "outfit:admiral:ivory": {
         "pureBlack": 0,
-        "ink": 707,
+        "ink": 721,
         "contact": 99,
-        "opaque": 2791
+        "opaque": 2831
       },
       "outfit-r:admiral:ivory": {
         "pureBlack": 0,
-        "ink": 606,
+        "ink": 607,
         "contact": 106,
-        "opaque": 2371
+        "opaque": 2360
       },
       "outfit:seadog:blood": {
         "pureBlack": 0,
-        "ink": 796,
+        "ink": 816,
         "contact": 99,
-        "opaque": 2758
+        "opaque": 2796
       },
       "outfit-r:seadog:blood": {
         "pureBlack": 0,
-        "ink": 610,
+        "ink": 611,
         "contact": 106,
-        "opaque": 2390
+        "opaque": 2379
       },
       "outfit:seadog:midnight": {
         "pureBlack": 0,
-        "ink": 796,
+        "ink": 816,
         "contact": 99,
-        "opaque": 2758
+        "opaque": 2796
       },
       "outfit-r:seadog:midnight": {
         "pureBlack": 0,
-        "ink": 610,
+        "ink": 611,
         "contact": 106,
-        "opaque": 2390
+        "opaque": 2379
       }
     },
     "bustSigs": {
-      "base:deckhand": "2040:1117342",
-      "base:cooper": "2096:1073429",
-      "base:seadog": "2060:1216323",
-      "base:lookout": "2188:1105787",
-      "base:rigger": "2008:1064435",
-      "base:castaway": "2176:1174668",
-      "outfit:bilge:driftwood": "2852:1436073",
-      "outfit:bilge:saltmoss": "2852:1434007",
-      "outfit:admiral:navy": "3084:1646589",
-      "outfit:admiral:ivory": "3084:1788191",
-      "outfit:seadog:blood": "2940:1412685",
-      "outfit:seadog:midnight": "2940:1408670"
+      "base:deckhand": "2160:1207389",
+      "base:cooper": "2172:1139275",
+      "base:seadog": "2148:1279770",
+      "base:lookout": "2304:1167525",
+      "base:rigger": "2160:1144094",
+      "base:castaway": "2304:1249829",
+      "outfit:bilge:driftwood": "2864:1458402",
+      "outfit:bilge:saltmoss": "2864:1457240",
+      "outfit:admiral:navy": "3116:1671419",
+      "outfit:admiral:ivory": "3116:1808741",
+      "outfit:seadog:blood": "2944:1453220",
+      "outfit:seadog:midnight": "2944:1454290"
     },
     "cache": {
       "strips": 91,
@@ -311,6 +334,31 @@
       }
     ]
   },
+  "shipClose": {
+    "buffer": "480x320",
+    "hull": "sloop",
+    "set": "sailor",
+    "fig": "16x20",
+    "crew": "14x18",
+    "figAnchor": [
+      51,
+      114
+    ],
+    "crewAnchor": [
+      151,
+      101
+    ],
+    "shipScreen": [
+      249,
+      168
+    ],
+    "crop": [
+      149,
+      80,
+      200,
+      126
+    ]
+  },
   "goldenSands": {
     "slug": "d10-golden-sands-outpost",
     "id": "merrick",
@@ -321,6 +369,14 @@
       "cy": 1060,
       "zoom": 3
     }
+  },
+  "islandPins": {
+    "hotspots": 8,
+    "zoom": 1,
+    "pinsLoaded": true,
+    "atlasIds": 18,
+    "cell": 48,
+    "sheet": "288x144"
   },
   "rimehold": {
     "slug": "c21-rimehold-outpost",

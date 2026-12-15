@@ -907,7 +907,7 @@
       var a = i / 24 * Math.PI * 2, r = 9 + pulse * 12;
       RC(ctx, 'rgba(249,199,79,' + (0.55 * (1 - pulse)).toFixed(2) + ')', x + Math.cos(a) * r, y + Math.sin(a) * r * 0.55, 1, 1);
     }
-    if (window.Pins) Pins.draw(ctx, 'larinna', x - 12, y - 26, t);
+    if (window.Pins) Pins.drawAt(ctx, 'larinna', x, y - 14, 32, t);
     else { RC(ctx, '#10141f', x - 5, y - 18, 10, 10); RC(ctx, '#f9c74f', x - 3, y - 16, 6, 6); }
   }
   function introCaptain(ctx, x, y) {
@@ -1342,15 +1342,16 @@
       if (y < 200 || x < 6 || x > 474) { D.sel = null; D.focus = null; sfx('ui'); return; }
       return; /* sheet buttons are handled in the HUD loop through D.buttons */
     }
-    /* Pins keep their crisp 16x16 art, but the tap target is 56 canvas px
-       (44 CSS px at the 390 px phone viewport). Choose the nearest pin when
-       large hit boxes touch, so a cluster never steals the lower pin. */
+    /* Pins use the crisp 48x48 art; the tap target stays >= 56 canvas px
+       (44 CSS px at the 390 px phone viewport) and follows the pin body.
+       Choose the nearest pin when large hit boxes touch, so a cluster never steals the lower pin. */
     var v = view(), HIT = tapUnits(), best = null, bestD = 1e9;
+    var pinBody = Math.round(48 * pinScale());
     var pins = allPins();
     for (var p = 0; p < pins.length; p++) {
       var h = pins[p];
       var sx = (h.x - D.cx) * v + W / 2, sy = (h.y - D.cy) * v + H / 2;
-      var hy = sy - 14;
+      var hy = sy - 3 - pinBody / 2;
       if (Math.abs(x - sx) <= HIT / 2 && Math.abs(y - hy) <= HIT / 2) {
         var d = dist(x, y, sx, hy);
         if (d < bestD) { bestD = d; best = h; }
@@ -1772,15 +1773,15 @@
     }
   }
 
-  /* one 24x24 sprite per icon and bob frame, so a scaled shield pin stays hard-edged */
+  /* one 48x48 sprite per icon and bob frame, so the crisp shield pin stays hard-edged at every zoom */
   var pinCache = {};
   function pinSprite(icon, phase) {
     var k = icon + phase;
     if (pinCache[k]) return pinCache[k];
-    var c = document.createElement('canvas'); c.width = 24; c.height = 24;
+    var c = document.createElement('canvas'); c.width = 48; c.height = 48;
     var g = c.getContext('2d');
     g.imageSmoothingEnabled = false;
-    Pins.draw(g, icon, 0, 0, phase * 0.5);
+    Pins.draw(g, icon, 0, 0, phase * 0.5, 48);
     pinCache[k] = c;
     return c;
   }
@@ -1788,11 +1789,11 @@
   function drawPins(ctx) {
     if (!D.data) return;
     var v = view(), dx = W / 2 - D.cx * v, dy = H / 2 - D.cy * v;
-    var sc = pinScale(), size = Math.round(24 * sc);
+    var sc = pinScale(), size = Math.round(48 * sc);
     var phase = Math.floor(D.t * 2) % 2;
     allPins().forEach(function (h) {
       var sx = dx + h.x * v, sy = dy + h.y * v;
-      if (sx < -20 || sx > W + 20 || sy - size > H + 10 || sy < -20) return;
+      if (sx < -52 || sx > W + 52 || sy - size > H + 14 || sy < -20) return;
       sx = Math.round(sx); sy = Math.round(sy);
       /* tip sits on the doorway or pier entrance; the pin body rises above it */
       var bottom = sy - 3, top = bottom - size;
@@ -1868,14 +1869,14 @@
   function drawSheet(ctx) {
     var h = D.sel; if (!h) return;
     panel(ctx, 8, 202, 464, 108, 'wood');
-    if (window.Pins) Pins.draw(ctx, iconFor(h), 18, 212, D.t);
-    text(ctx, h.name, 42, 210, { color: 'gold', shadow: 'dark' });
-    text(ctx, h.sub || '', 42, 221, { color: 'teal', shadow: 'dark' });
+    if (window.Pins) Pins.draw(ctx, iconFor(h), 14, 208, D.t, 48);
+    text(ctx, h.name, 70, 210, { color: 'gold', shadow: 'dark' });
+    text(ctx, h.sub || '', 70, 221, { color: 'teal', shadow: 'dark' });
     var blurb = h.blurb || '';
     if (window.Art && Art.wrap) {
       var lines = Art.wrap(blurb, 58).slice(0, 2);
-      lines.forEach(function (l, i) { text(ctx, l, 18, 236 + i * 9, { color: 'white', shadow: 'dark' }); });
-    } else text(ctx, blurb.slice(0, 58), 18, 236, { color: 'white', shadow: 'dark' });
+      lines.forEach(function (l, i) { text(ctx, l, 70, 236 + i * 9, { color: 'white', shadow: 'dark' }); });
+    } else text(ctx, blurb.slice(0, 58), 70, 236, { color: 'white', shadow: 'dark' });
     var primary = h.primary || { shop: 'OPEN SHOP', tavern: 'ENTER TAVERN', guild: 'GUILD LEDGER', emissary: 'EMISSARY', hall: 'OPEN GRAND HALL', grotto: 'SPECTRAL GROTTO', servant: 'THE SERVANT', voyage: 'VOYAGE TABLE', journal: 'CREW JOURNAL', dig: 'DIG', duel: 'DUEL', lock: 'PICK LOCK' }[h.action] || 'TALK';
     var list = [{ label: primary, w: 148, on: true, fn: function () { runAction(h); } }];
     if (!h.run && h.action !== 'talk') list.push({ label: 'TALK', w: 104, fn: function () { talk(h); } });

@@ -1584,7 +1584,8 @@
       drewRaster = ShipRaster.draw(ctx, spec, s.x, s.y + 6 + bob, sc, {
         mode: moving ? 'sail' : 'moored',
         frame: ShipRaster.frame(G.time * 1.35),
-        flip: flip
+        flip: flip,
+        crew: Cosmetics.framePal ? Cosmetics.framePal() : null
       });
     }
     if (!drewRaster) {
@@ -1614,17 +1615,6 @@
     }
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    /* the captain rides the helm while the opening cast-off plays out */
-    if (window.Intro && Intro.castoffActive && Intro.castoffActive()) {
-      var csets = null;
-      try { if (window.Cosmetics && Cosmetics.artFor) csets = Cosmetics.artFor(); } catch (e) { }
-      if (!csets) csets = Art.pirate;
-      var cap = csets && csets.down && csets.down[0];
-      if (cap) {
-        var hx = s.x - Math.cos(s.angle) * 24 + (drewRaster ? (flip ? -8 : 8) : 0), hy = s.y - Math.sin(s.angle) * 24 + bob;
-        ctx.drawImage(cap, Math.round(hx - 8), Math.round(hy - 20), 16, 20);
-      }
-    }
     /* deck cargo */
     var chests = s.chests;
     for (var i = 0; i < chests.length && i < 4; i++) {

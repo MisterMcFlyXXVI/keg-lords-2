@@ -27,13 +27,27 @@
     if (post) post(g);
     return c;
   }
-  /* shared head: ramp = [dark, shade, base, light] */
+  /* shared rounded head: ramp = [dark contour, shade, base, light]
+     warm top-left sun, cool right shade, dithered seams, full face and tapered jaw, never a flat pancake */
   function head(d, k, o) {
     o = o || {};
-    d.oval(16, 14, 7, 8, k[1]); d.oval(15, 13, 6, 7, k[2]);
-    d.dith(10, 8, 5, 3, k[2], k[3]); d.dith(20, 10, 2, 9, k[2], k[1]);
-    d.r(11, 21, 10, 1, k[1]); d.r(16, 14, 2, 3, k[1]); d.r(16, 14, 1, 2, k[3]);
-    d.r(8, 14, 1, 3, k[1]); d.r(24, 14, 1, 3, k[1]);
+    /* neck and deep under-chin shadow so the head sits on the collar */
+    d.r(12, 21, 8, 4, k[0]); d.r(13, 22, 6, 3, k[1]); d.r(13, 22, 3, 1, k[2]);
+    /* rounded silhouette: narrow crown, full cheeks, tapered jaw and chin */
+    d.r(12, 6, 8, 1, k[1]); d.r(10, 7, 12, 1, k[1]); d.r(9, 8, 14, 1, k[1]);
+    d.r(8, 9, 16, 2, k[1]); d.r(8, 11, 16, 7, k[1]); d.r(9, 18, 14, 2, k[1]);
+    d.r(10, 20, 12, 1, k[1]); d.r(12, 21, 8, 1, k[1]);
+    /* lit face plane inset from the contour */
+    d.r(11, 7, 9, 1, k[2]); d.r(10, 8, 11, 1, k[2]); d.r(9, 9, 13, 2, k[2]); d.r(9, 11, 14, 6, k[2]);
+    d.r(10, 17, 12, 2, k[2]); d.r(11, 19, 10, 1, k[2]);
+    /* top-left sunlight on forehead and cheek, cool shade on the right, dithered seams */
+    d.dith(10, 8, 6, 2, k[2], k[3]); d.r(11, 8, 4, 1, k[3]);
+    d.dith(9, 12, 3, 3, k[2], k[3]); d.r(10, 12, 2, 2, k[3]);
+    d.dith(19, 10, 4, 9, k[2], k[1]); d.r(22, 10, 2, 8, k[1]); d.r(21, 17, 2, 3, k[1]);
+    d.dith(10, 18, 10, 2, k[2], k[1]); d.r(11, 20, 8, 1, k[1]);
+    /* nose bridge shade, cheekbone highlight, ears */
+    d.r(16, 14, 2, 3, k[1]); d.r(16, 14, 1, 2, k[3]);
+    d.r(8, 13, 2, 4, k[1]); d.r(8, 13, 1, 2, k[2]); d.r(23, 13, 2, 4, k[1]);
   }
   function eyes(d, col, pup) { d.r(12, 12, 3, 2, '#f4ecd8'); d.r(18, 12, 3, 2, '#f4ecd8'); d.r(13, 12, 2, 2, col || '#1b110c'); d.r(19, 12, 2, 2, col || '#1b110c'); if (pup) { d.r(13, 12, 1, 1, pup); d.r(19, 12, 1, 1, pup); } }
 
@@ -524,22 +538,33 @@
       r(1, 25, 1, 6, INKC); r(30, 25, 1, 6, INKC);
     }
 
-    /* ---- head, face and starter-base traits ---- */
+    /* ---- rounded shoulders, head, face and starter-base traits ---- */
+    /* trim the top outer corners in two steps so the bust silhouette rounds off */
+    g.clearRect(1, 25, 3, 1); g.clearRect(28, 25, 3, 1); g.clearRect(2, 26, 2, 1); g.clearRect(28, 26, 2, 1);
     head(d, skinK);
+    /* neck shadow tucked under the chin so the head sits forward of the collar */
+    r(12, 22, 8, 2, skinK[0]); r(13, 23, 6, 1, skinK[1]); r(13, 23, 2, 1, skinK[2]);
+    /* hair volume: rounded side masses in 3 tones, temple taper and top crown */
     var hs = base.hairStyle || 'short';
     if (hs === 'balding') {
-      dth(11, 8, 5, 2, skin.b, skin.m); r(13, 8, 3, 1, skin.h);
-      r(8, 11, 2, 6, hair.b); r(8, 11, 1, 2, hair.m); r(9, 15, 1, 3, hair.d);
-      r(23, 11, 2, 6, hair.b); r(23, 11, 1, 2, hair.m); r(24, 14, 1, 4, hair.d);
+      dth(10, 7, 8, 2, skin.b, skin.m); r(12, 7, 4, 1, skin.h); r(8, 7, 2, 1, skin.m);
+      r(7, 10, 3, 6, hair.b); r(7, 10, 2, 2, hair.m); r(7, 10, 1, 1, hair.h); r(8, 14, 2, 3, hair.d); r(9, 11, 1, 3, hair.d);
+      r(22, 10, 3, 6, hair.b); r(22, 10, 1, 2, hair.m); r(23, 13, 2, 3, hair.d); r(24, 11, 1, 4, hair.d);
+      r(10, 8, 1, 2, hair.b); r(21, 8, 1, 2, hair.d);
     } else if (hs === 'pony') {
-      r(8, 9, 2, 7, hair.b); r(8, 9, 1, 3, hair.m); r(23, 9, 2, 6, hair.b); r(24, 12, 1, 4, hair.d);
-      r(25, 13, 3, 6, hair.b); r(25, 13, 1, 4, hair.m); r(26, 18, 2, 4, hair.d); r(26, 14, 2, 1, '#b08a52'); r(26, 20, 1, 2, hair.d);
+      r(7, 8, 3, 8, hair.b); r(7, 8, 2, 3, hair.m); r(7, 8, 1, 1, hair.h); r(8, 13, 2, 4, hair.d); r(9, 9, 1, 4, hair.m);
+      r(22, 8, 3, 7, hair.b); r(22, 9, 1, 4, hair.m); r(23, 12, 2, 4, hair.d); r(24, 9, 1, 3, hair.b);
+      r(25, 12, 3, 4, hair.b); r(25, 12, 2, 2, hair.m); r(26, 14, 2, 3, hair.b); r(27, 16, 1, 3, hair.d); r(26, 19, 2, 2, hair.b); r(27, 21, 1, 1, hair.d);
+      r(25, 12, 3, 1, '#b08a52'); r(26, 13, 1, 1, '#7e6238');
     } else if (hs === 'stubble') {
-      dth(10, 9, 12, 2, skin.b, hair.d); r(8, 11, 2, 4, hair.d); r(23, 11, 2, 4, hair.d);
+      r(7, 8, 3, 7, hair.b); r(7, 8, 2, 2, hair.m); r(8, 12, 2, 3, hair.d); r(9, 9, 1, 3, hair.d);
+      r(22, 8, 3, 7, hair.b); r(22, 8, 1, 2, hair.m); r(23, 11, 2, 4, hair.d);
+      r(10, 7, 12, 2, hair.b); dth(10, 7, 12, 2, hair.b, hair.d); r(11, 7, 4, 1, hair.m);
     } else {
-      r(8, 9, 2, 7, hair.b); r(8, 9, 1, 3, hair.m); r(23, 9, 2, 7, hair.b); r(24, 11, 1, 5, hair.d);
-      dth(10, 8, 12, 2, hair.b, hair.d); r(11, 8, 5, 1, hair.m);
-      if (hs === 'messy') { r(8, 8, 2, 2, hair.b); r(22, 8, 2, 2, hair.b); r(9, 7, 2, 1, hair.m); r(22, 7, 2, 1, hair.d); }
+      r(7, 8, 3, 7, hair.b); r(7, 8, 2, 3, hair.m); r(7, 8, 1, 2, hair.h); r(8, 12, 2, 3, hair.d); r(9, 10, 1, 3, hair.m);
+      r(22, 8, 3, 7, hair.b); r(22, 9, 1, 3, hair.m); r(23, 11, 2, 4, hair.d);
+      r(10, 7, 12, 2, hair.b); r(10, 7, 7, 1, hair.m); r(11, 7, 2, 1, hair.h); r(18, 8, 4, 1, hair.d); dth(17, 7, 4, 2, hair.b, hair.d);
+      if (hs === 'messy') { r(7, 7, 3, 2, hair.b); r(7, 7, 2, 1, hair.m); r(22, 7, 3, 2, hair.b); r(23, 7, 1, 1, hair.h); r(10, 6, 2, 1, hair.b); r(15, 6, 2, 1, hair.m); r(20, 6, 2, 1, hair.b); }
     }
     /* brows, eyes, nose, mouth */
     r(11, 11, 4, 1, hair.d); r(18, 11, 4, 1, hair.d);

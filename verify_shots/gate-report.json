@@ -1,7 +1,7 @@
 {
-  "gate": "keg-lords-v161",
-  "generatedAt": "2026-12-15T21:16:10.130Z",
-  "url": "http://127.0.0.1:35353",
+  "gate": "keg-lords-v162",
+  "generatedAt": "2026-12-15T22:18:33.466Z",
+  "url": "http://127.0.0.1:46699",
   "viewports": {
     "390x844": {
       "name": "390x844",
@@ -44,7 +44,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "SEAWRACK"
+          "detail": "BLACKWATER"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -74,7 +74,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.8"
+          "detail": "dur=24 step=0.82"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -154,7 +154,7 @@
         {
           "name": "Minigame launches from hotspot DIG",
           "ok": true,
-          "detail": "{\"active\":true,\"kind\":\"dig\",\"phase\":\"in\",\"name\":\"PLUNDER VALLEY BURIED CACHE\",\"tier\":1}"
+          "detail": "{\"active\":true,\"kind\":\"dig\",\"phase\":\"play\",\"name\":\"PLUNDER VALLEY BURIED CACHE\",\"tier\":1}"
         },
         {
           "name": "Minigame closes back to diorama",
@@ -203,7 +203,7 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "SEAWRACK"
+          "name": "BLACKWATER"
         },
         "castoff": {
           "castDur": 24,
@@ -255,7 +255,7 @@
         "minigame": {
           "active": true,
           "kind": "dig",
-          "phase": "in",
+          "phase": "play",
           "name": "PLUNDER VALLEY BURIED CACHE",
           "tier": 1
         },
@@ -317,7 +317,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "PEG MORGAN"
+          "detail": "SEAWRACK"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -347,7 +347,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.8"
+          "detail": "dur=24 step=0.82"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -476,12 +476,12 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "PEG MORGAN"
+          "name": "SEAWRACK"
         },
         "castoff": {
           "castDur": 24,
-          "sail": 0,
-          "speed": 0,
+          "sail": 1,
+          "speed": 1,
           "skip": {
             "x": 597,
             "y": 6,

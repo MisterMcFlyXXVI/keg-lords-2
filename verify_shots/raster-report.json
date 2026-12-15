@@ -1,6 +1,6 @@
 {
   "gate": "keg-lords-v160-raster",
-  "generatedAt": "2026-12-15T20:19:05.753Z",
+  "generatedAt": "2026-12-15T22:16:23.904Z",
   "viewports": {
     "390x844": {
       "name": "390x844",
@@ -38,7 +38,7 @@
         {
           "name": "crew voyage signed for watch view",
           "ok": true,
-          "detail": "{\"id\":\"v5otkl6\",\"to\":\"BARNACLE CAY\",\"status\":\"sailing\"}"
+          "detail": "{\"id\":\"v2h3h8u\",\"to\":\"FOOLS LAGOON\",\"status\":\"sailing\"}"
         },
         {
           "name": "Watch Voyage renders the 3/4 open-ocean ship",
@@ -108,8 +108,8 @@
         "mapHot": 7
       },
       "voyage": {
-        "id": "v5otkl6",
-        "to": "BARNACLE CAY",
+        "id": "v2h3h8u",
+        "to": "FOOLS LAGOON",
         "status": "sailing"
       },
       "encounter": {
@@ -206,7 +206,7 @@
         {
           "name": "crew voyage signed for watch view",
           "ok": true,
-          "detail": "{\"id\":\"v2bslnh\",\"to\":\"OLD BRINESTONE FORTRESS\",\"status\":\"sailing\"}"
+          "detail": "{\"id\":\"vdeiu2v\",\"to\":\"BOOTY ISLE\",\"status\":\"sailing\"}"
         },
         {
           "name": "Watch Voyage renders the 3/4 open-ocean ship",
@@ -276,8 +276,8 @@
         "mapHot": 7
       },
       "voyage": {
-        "id": "v2bslnh",
-        "to": "OLD BRINESTONE FORTRESS",
+        "id": "vdeiu2v",
+        "to": "BOOTY ISLE",
         "status": "sailing"
       },
       "encounter": {

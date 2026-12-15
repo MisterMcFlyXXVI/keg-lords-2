@@ -533,10 +533,10 @@
       var questIds = {};
       (g.maps || []).forEach(function (m) { if (!m.dug) questIds[m.island] = true; });
       var DOT = { outpost: '#f9c74f', hideout: '#a4161a', fort: '#e3d5b8', seaport: '#90e0ef' };
-      /* every charted isle wears its 24x24 shield pin from assets/ui-pins.png: outposts (crown),
-         seaports (mooring oars), forts (harbour vault), hideouts (reapers) and natural isles (voyage log) */
+      /* every charted isle wears its 48x48 shield pin from assets/ui-pins.png (downsampled per chart size):
+         outposts (crown), seaports (mooring oars), forts (harbour vault), hideouts (reapers), natural isles (voyage log) */
       var pinReady = !!(window.Pins && Pins.loaded && Pins.loaded());
-      var pinBase = size >= 380 ? 15 : size >= 300 ? 14 : size >= 220 ? 12 : 10;
+      var pinBase = size >= 380 ? 18 : size >= 300 ? 16 : size >= 220 ? 14 : 12;
       World.islands.forEach(function (is) {
         if (is.decor) return;
         var cx = Math.round(x + (is.parts[0].x / World.SIZE) * size);
@@ -546,7 +546,7 @@
         if (q) pin = 'dig';
         if (pinReady) {
           var notable = is.kind === 'outpost' ? 3 : (is.kind === 'seaport' || is.kind === 'fort' || is.kind === 'hideout') ? 1 : 0;
-          var ps = Math.min(22, pinBase + notable + (q ? 2 : 0));
+          var ps = Math.min(28, pinBase + notable + (q ? 2 : 0));
           /* 1px ink seat under the shield keeps it legible over bright shallows */
           ctx.fillStyle = 'rgba(10,20,27,.5)';
           ctx.fillRect(cx - Math.round(ps / 2) + 2, cy + Math.round(ps / 2) - 2, ps - 3, 2);
