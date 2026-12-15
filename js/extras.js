@@ -216,7 +216,7 @@
   var EV = [
     { id: 'flotsam', at: 0.25, name: 'DRIFTING FLOTSAM', delay: 2, key: 'A', verb: 'FIRE HARPOON' },
     { id: 'squall', at: 0.55, name: 'SQUALL LINE', delay: 3, key: 'A', verb: 'STEADY THE HELM' },
-    { id: 'sandbar', at: 0.80, name: 'UNCHARTED SANDBAR', delay: 3, key: 'A', verb: 'ROW ASHORE' }
+    { id: 'wreckage', at: 0.80, name: 'FLOATING WRECKAGE', delay: 3, key: 'A', verb: 'HAUL SALVAGE' }
   ];
   var LIVE_WINDOW = 15000;
   var L = { pending: null };           /* live event waiting for the player to press A */
@@ -241,7 +241,7 @@
       recap(e.name, 'THE CREW WEATHERED THE SQUALL. NO CARGO LOST. THE STORM COST ' + e.delay + ' MIN.' + (why ? ' (' + why + ')' : ''), 0);
     } else {
       g = ri(45, 80); addGold(g); guildXp('hoarders', 8);
-      recap(e.name, 'THE CREW GRABBED A WASHED-UP TRINKET: +' + g + 'g. THE STOP COST ' + e.delay + ' MIN.' + (why ? ' (' + why + ')' : ''), g);
+      recap(e.name, 'THE CREW HAULED SALVAGE FROM THE FLOATING WRECK: +' + g + 'g. THE STOP COST ' + e.delay + ' MIN.' + (why ? ' (' + why + ')' : ''), g);
     }
     delayVoyage(v, e.delay);
     if (e.id === 'flotsam') S.flotsamAt = now();
@@ -546,10 +546,13 @@
     } else if (e.id === 'squall') {
       s.needle = 0; s.v = 0; s.zone = 0; s.limit = 18; s.need = 8; s.gust = rnd(0, 6); s.flash = 0;
     } else {
-      s.limit = 15; s.px = 70; s.py = 200; s.dir = 'right'; s.frame = 0; s.anim = 0; s.dig = 0; s.found = 0; s.pouch = false;
-      s.spots = [];
-      for (var k = 0; k < 3; k++) s.spots.push({ x: ri(90, 370), y: ri(150, 245), got: false, v: ri(30, 55) });
-      s.pouchPos = { x: ri(130, 350), y: ri(165, 240), got: false, v: ri(80, 140) };
+      s.limit = 15; s.px = 214; s.py = 222; s.dir = 'right'; s.frame = 0; s.anim = 0; s.dig = 0; s.found = 0; s.pouch = false;
+      s.spots = [
+        { x: 150, y: 208, got: false, v: ri(30, 55) },
+        { x: 236, y: 196, got: false, v: ri(30, 55) },
+        { x: 322, y: 232, got: false, v: ri(30, 55) }
+      ];
+      s.pouchPos = { x: 268, y: 224, got: false, v: ri(80, 140) };
     }
   };
   function makeFloat(i) {
@@ -596,7 +599,7 @@
       if (s.pouchPos.got) g += s.pouchPos.v;
       if (g) addGold(g);
       if (s.found >= 3) addItem({ kind: 'fruit', id: 'fruit', val: 25, cook: 0 });
-      msg = 'SCOOPED ' + s.found + ' SHINY THING' + (s.found === 1 ? '' : 'S') + ' (+' + g + 'g)' + (s.pouchPos.got ? ', INCLUDING A COIN POUCH' : '') + '.';
+      msg = 'HAULED ' + s.found + ' SALVAGE PIECE' + (s.found === 1 ? '' : 'S') + ' (+' + g + 'g)' + (s.pouchPos.got ? ', INCLUDING THE LOCKBOX' : '') + '.';
       guildXp('hoarders', 12 + s.found * 6);
     }
     if (s.mate) { S.mateDone[s.vid + ':' + s.idx] = 1; msg += ' (AS FIRST MATE: REWARD IS YOURS)'; }
@@ -649,11 +652,11 @@
       if (s.zone >= s.need) resolveLive(true);
       else if (s.t >= s.limit) resolveLive(false);
     } else {
-      var spd = 70, dx = 0, dy = 0;
+      var spd = 64, dx = 0, dy = 0;
       if (h.left) dx = -1; if (h.right) dx = 1; if (h.up) dy = -1; if (h.down) dy = 1;
       if (dx || dy) {
         var nx = s.px + dx * spd * dt, ny = s.py + dy * spd * dt;
-        if (inIsland(nx, ny)) { s.px = nx; s.py = ny; }
+        if (inWreck(nx, ny)) { s.px = nx; s.py = ny; }
         s.dir = dx < 0 ? 'left' : dx > 0 ? 'right' : dy < 0 ? 'up' : 'down'; s.anim += dt * 8; s.frame = Math.floor(s.anim) % 4;
       }
       s.spots.forEach(function (p) { if (!p.got && Math.hypot(p.x - s.px, p.y - s.py) < 12) { p.got = true; s.found++; sfx('coin'); } });
@@ -662,7 +665,7 @@
       if (s.t >= s.limit || (s.found >= 4)) resolveLive(s.found > 0);
     }
   };
-  function inIsland(x, y) { var dx = (x - 240) / 190, dy = (y - 205) / 62; return dx * dx + dy * dy <= 1; }
+  function inWreck(x, y) { var dx = (x - 240) / 160, dy = (y - 222) / 32; return dx * dx + dy * dy <= 1; }
 
   LIVE.draw = function (ctx, g, hot) {
     var s = LIVE.st; if (!s) return;
@@ -676,7 +679,7 @@
     for (var c = 0; c < 4; c++) { var cx = ((t * (6 + c * 2) + c * 150) % 600) - 60; R(ctx, cx, 40 + c * 14, 70, 8, storm ? '#0f1520' : '#fdf6e3'); R(ctx, cx + 10, 34 + c * 14, 40, 8, storm ? '#0f1520' : '#fdf6e3'); }
     if (e.id === 'flotsam') drawFlotsam(ctx, s, t);
     else if (e.id === 'squall') drawSquall(ctx, s, t);
-    else drawSandbar(ctx, s, t);
+    else drawWreckage(ctx, s, t);
     /* HUD strip */
     Art.panel(ctx, 6, 6, 300, 30, 'dark');
     T(ctx, e.name + (s.mate ? '  (AS MATE)' : ''), 14, 11, 'gold');
@@ -684,12 +687,12 @@
     T(ctx, s.phase === 'play' ? Math.ceil(left) + 'S LEFT' : '', 298, 11, 'white', 'right');
     var prompt = s.phase === 'intro' ? e.name + ' AHEAD!' :
       e.id === 'flotsam' ? '[A] FIRE HARPOON   D-PAD OR TAP TO AIM' :
-      e.id === 'squall' ? 'HOLD [A] STEADY THE HELM' : 'D-PAD WALK   HOLD [A] ON X TO DIG';
+      e.id === 'squall' ? 'HOLD [A] STEADY THE HELM' : 'D-PAD WALK THE WRECK   HOLD [A] ON THE LOCKBOX';
     if (s.phase !== 'result') T(ctx, prompt, 14, 24, 'teal');
     if (s.phase === 'intro') {
       Art.panel(ctx, 110, 120, 260, 44, 'parch');
       T(ctx, e.name, 240, 130, 'ink', 'center', null);
-      T(ctx, ['SPOT THE FLOATING CARGO!', 'HOLD THE HEADING STEADY!', 'ROW ASHORE AND SCOOP THE SHINIES!'][s.idx], 240, 144, 'brown', 'center', null);
+      T(ctx, ['SPOT THE FLOATING CARGO!', 'HOLD THE HEADING STEADY!', 'BOARD THE WRECK AND HAUL THE SALVAGE!'][s.idx], 240, 144, 'brown', 'center', null);
     }
     if (s.phase === 'result') {
       Art.panel(ctx, 70, 100, 340, 110, 'parch');
@@ -735,23 +738,76 @@
     T(ctx, 'STEADY ' + s.zone.toFixed(1) + ' / ' + s.need + 'S', cx, cy + 20, 'gold', 'center');
     if (s.flash > 0) { ctx.fillStyle = 'rgba(253,246,227,.28)'; ctx.fillRect(0, 0, W, H); }
   }
-  function drawSandbar(ctx, s, t) {
-    /* island built row by row so edges stay pixel crisp */
-    for (var y = 0; y < 130; y++) {
-      var yy = 143 + y, dy = (yy - 205) / 62; if (dy * dy > 1) continue;
-      var half = Math.floor(190 * Math.sqrt(1 - dy * dy)), shore = Math.floor(190 * Math.sqrt(Math.max(0, 1 - Math.pow((yy - 205) / 56, 2))));
-      R(ctx, 240 - half, yy, half * 2, 1, '#cbb37c');
-      R(ctx, 240 - half, yy, half * 2 + 1, 1, '#b8a068');
-      R(ctx, 240 - shore + 3, yy, Math.max(0, shore * 2 - 6), 1, (yy + Math.floor(shore)) % 5 === 0 ? '#e8d5a7' : '#dcc794');
+  function drawWreckage(ctx, s, t) {
+    /* Floating wreck deck on open water: lashed planks, broken mast, barrels and a
+       channel buoy. No shore, no sand island, no palms. */
+    var i, y, half, yy;
+    /* bobbing buoy marker off the port side */
+    var bby = 204 + Math.round(Math.sin(t * 2.4 + 0.7) * 2);
+    for (i = 42; i < 80; i += 4) R(ctx, i, bby + 15 + Math.round(Math.sin(i * 0.18 + t * 1.8)), 3, 1, '#5f9aa8');
+    R(ctx, 34, bby - 1, 20, 5, '#1b110c'); R(ctx, 37, bby - 10, 14, 14, '#1b110c');
+    R(ctx, 38, bby - 9, 12, 12, '#a4161a'); R(ctx, 38, bby - 3, 12, 3, '#e8d5a7');
+    R(ctx, 38, bby - 9, 3, 12, '#c1121f'); R(ctx, 42, bby - 14, 4, 5, '#1b110c');
+    R(ctx, 43, bby - 16, 2, 2, '#f9c74f');
+    for (i = 0; i < 5; i++) R(ctx, 52 + i * 8, bby + 13 + (i & 1), 5, 1, '#caf0f8');
+    /* floating barrel and crate in the wake */
+    var b1 = Math.round(Math.sin(t * 1.9 + 1.2) * 2), b2 = Math.round(Math.sin(t * 2.2 + 2.6) * 2);
+    R(ctx, 416, 236 + b1, 26, 18, '#1b110c'); R(ctx, 418, 237 + b1, 22, 16, '#8b5a2b');
+    R(ctx, 418, 237 + b1, 22, 2, '#c08a4e'); R(ctx, 418, 246 + b1, 22, 3, '#6b3f1d');
+    R(ctx, 422, 237 + b1, 2, 16, '#4a5366'); R(ctx, 436, 237 + b1, 2, 16, '#4a5366');
+    R(ctx, 420, 254 + b1, 18, 1, '#7fd8ee');
+    R(ctx, 64, 170 + b2, 24, 18, '#1b110c'); R(ctx, 66, 171 + b2, 20, 16, '#a9743f');
+    R(ctx, 66, 171 + b2, 20, 2, '#c08a4e'); R(ctx, 72, 171 + b2, 2, 16, '#6b3f1d'); R(ctx, 78, 171 + b2, 2, 16, '#6b3f1d');
+    R(ctx, 62, 188 + b2, 28, 1, '#7fd8ee');
+    /* the wreck deck: a boat-shaped raft of planks bobbing on open sea */
+    var cy = 222;
+    for (y = -38; y <= 38; y++) {
+      yy = cy + y;
+      half = Math.round(176 * Math.sqrt(Math.max(0, 1 - (y / 39) * (y / 39))));
+      if (half < 2) continue;
+      R(ctx, 240 - half - 3, yy, half * 2 + 6, 1, '#1b110c');
+      var plank = (y + 40) % 9;
+      var col = plank < 2 ? '#6b3f1d' : plank === 4 ? '#a9743f' : '#8b5a2b';
+      R(ctx, 240 - half, yy, half * 2, 1, col);
+      for (i = 240 - half + 12; i < 240 + half - 4; i += 24) R(ctx, i, yy, 1, 1, '#5a3418');
     }
-    for (var d = 0; d < 28; d++) R(ctx, 90 + ((d * 37) % 300), 160 + ((d * 53) % 90), 2, 1, '#b8a068');
-    /* palm */
-    R(ctx, 372, 150, 4, 34, '#6b3f1d'); R(ctx, 366, 146, 16, 3, '#2a9d4f'); R(ctx, 360, 150, 14, 3, '#1b6b34'); R(ctx, 376, 150, 14, 3, '#1b6b34'); R(ctx, 370, 143, 8, 3, '#52b788');
-    /* dinghy */
-    R(ctx, 26, 214, 34, 8, '#1b110c'); R(ctx, 27, 215, 32, 6, '#8b5a2b'); R(ctx, 28, 214, 30, 2, '#a9743f');
-    s.spots.forEach(function (p) { if (!p.got) { var tw = Math.floor(t * 4) % 2; R(ctx, p.x - 2, p.y - 2, 5, 5, tw ? '#fff275' : '#f9c74f'); R(ctx, p.x - 1, p.y - 1, 3, 3, '#fff3b0'); if (tw) { R(ctx, p.x - 4, p.y, 1, 1, '#fff'); R(ctx, p.x + 4, p.y, 1, 1, '#fff'); R(ctx, p.x, p.y - 4, 1, 1, '#fff'); } } });
+    /* outer hull rim and broken stern ribs */
+    for (y = -38; y <= 38; y += 7) {
+      half = Math.round(176 * Math.sqrt(Math.max(0, 1 - (y / 39) * (y / 39)))) - 2;
+      R(ctx, 240 - half, cy + y, 4, 5, '#4a2c17'); R(ctx, 240 + half - 4, cy + y, 4, 5, '#4a2c17');
+    }
+    /* deck details: rope coils, broken mast stump, crate and lantern canvas */
+    R(ctx, 295, cy - 9, 8, 14, '#1b110c'); R(ctx, 297, cy - 8, 4, 12, '#8b5a2b'); R(ctx, 292, cy - 6, 14, 3, '#5a3418');
+    R(ctx, 300, cy - 23, 3, 15, '#1b110c'); R(ctx, 301, cy - 22, 1, 13, '#c08a4e');
+    R(ctx, 293, cy - 20, 9, 2, '#1b110c'); R(ctx, 294, cy - 19, 7, 1, '#e8d5a7');
+    R(ctx, 108, cy - 20, 18, 16, '#1b110c'); R(ctx, 110, cy - 18, 14, 12, '#6b3f1d'); R(ctx, 110, cy - 18, 14, 2, '#a9743f'); R(ctx, 117, cy - 18, 2, 12, '#4a2c17');
+    var rope = [[150, cy + 12], [356, cy - 8]];
+    rope.forEach(function (p) { R(ctx, p[0] - 7, p[1] - 3, 14, 6, '#1b110c'); R(ctx, p[0] - 6, p[1] - 2, 12, 4, '#c9a227'); R(ctx, p[0] - 3, p[1] - 1, 6, 2, '#4a2c17'); });
+    /* waterline spray licking the hull */
+    for (i = 0; i < 26; i++) {
+      yy = 254 + (i % 3);
+      R(ctx, 70 + i * 13 + Math.round(Math.sin(t * 2 + i) * 2), yy, 5 + (i % 4), 1, i % 2 ? '#caf0f8' : '#7fd8ee');
+    }
+    /* brass salvage pieces glinting on the planks */
+    s.spots.forEach(function (p) {
+      if (p.got) return;
+      var tw = Math.floor(t * 4) % 2;
+      R(ctx, p.x - 3, p.y - 3, 7, 7, '#1b110c');
+      R(ctx, p.x - 2, p.y - 2, 5, 5, tw ? '#f9c74f' : '#efe3c6');
+      R(ctx, p.x - 1, p.y - 1, 3, 3, tw ? '#fff3b0' : '#d4a84f');
+      if (tw) { R(ctx, p.x - 6, p.y, 2, 1, '#efe3c6'); R(ctx, p.x + 5, p.y, 2, 1, '#efe3c6'); R(ctx, p.x, p.y - 6, 1, 2, '#efe3c6'); R(ctx, p.x, p.y + 5, 1, 2, '#efe3c6'); }
+    });
+    /* lockbox: hold A to pry it open */
     var pp = s.pouchPos;
-    if (!pp.got) { R(ctx, pp.x - 4, pp.y - 1, 9, 2, '#8a3f1f'); R(ctx, pp.x - 1, pp.y - 4, 2, 8, '#8a3f1f'); if (s.dig > 0) R(ctx, pp.x - 8, pp.y + 6, Math.round(16 * s.dig / 0.6), 3, '#f9c74f'); }
+    if (!pp.got) {
+      R(ctx, pp.x - 8, pp.y - 7, 16, 13, '#1b110c');
+      R(ctx, pp.x - 7, pp.y - 6, 14, 11, '#6b3f1d');
+      R(ctx, pp.x - 7, pp.y - 6, 14, 3, '#c08a4e');
+      R(ctx, pp.x - 1, pp.y - 5, 2, 9, '#d4a84f');
+      R(ctx, pp.x - 7, pp.y - 1, 14, 2, '#d4a84f');
+      R(ctx, pp.x - 2, pp.y + 1, 4, 3, '#1b110c');
+      if (s.dig > 0) R(ctx, pp.x - 9, pp.y + 8, Math.max(1, Math.round(18 * s.dig / 0.6)), 3, '#f9c74f');
+    }
     var frames = Art.pirate[s.dir] || Art.pirate.down, img = frames[s.frame] || frames[0];
     R(ctx, Math.round(s.px - 6), Math.round(s.py - 2), 13, 3, 'rgba(10,20,27,.35)');
     ctx.drawImage(img, Math.round(s.px - 16), Math.round(s.py - 39));

@@ -313,7 +313,11 @@ function snap(pic, x, y, avoid, near) {
     ['js/world.js', /evalIslandTile|genIsland\(|paintIsland\(|layoutSanctuaryV2|IslandCompiler|coastBand/],
     ['js/game.js', /drawTilesHi|drawTilesLod|drawTilesLegacy|IslandCompiler|World\.coastBand|drawLandTile|drawDockEdge/],
     ['js/art.js', /mkSand\(|mkGrass\(|mkCliff\(|mkLimestone\(|mkDock\(|buildFoam\(|buildShore\(|buildFringe\(|mkHiShallow\(/],
-    ['js/island-diorama.js', /enterFallback/],
+    ['js/art.js', /buildLandmarks\(|sanct_arch|gold_palm|gal_hull|gal_tavern|kl_spire/],
+    ['js/px.js', /bakeIsle|B\.isle|function\s+landmarks\b|landmarks\s*\(|drawFarSloop/],
+    ['js/battle.js', /Px\.landmarks/],
+    ['js/extras.js', /drawSandbar|inIsland|UNCHARTED SANDBAR|id:\s*'sandbar'/],
+    ['js/island-diorama.js', /enterFallback|D\.proc\b/],
     ['js/ambient.js', /AM\.foam\.push|foamKey/]
   ];
   var fallbacks = 0;

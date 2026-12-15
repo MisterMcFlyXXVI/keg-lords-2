@@ -169,7 +169,7 @@ try {
     !offerTexts.some(t => /NOT YET/i.test(t)) && offerTexts.some(t => /BOARD/i.test(t)),
     offerTexts.filter(t => /SLOOP|NOT YET|BOARD|2,000/.test(t)));
 
-  /* 4. BUY SLOOP -> immediate live sail mode; sample 3-frame unfurl + camera pull-out */
+  /* 4. BUY SLOOP -> immediate live sail mode; sample the 24s departure timeline */
   const castPromise = page.evaluate(() => new Promise(resolve => {
     const samples = [];
     const t0 = performance.now();
@@ -178,16 +178,17 @@ try {
       const g = Game.g;
       samples.push({
         t: +((performance.now() - t0) / 1000).toFixed(2), step: s.castStep, castoff: s.castoff,
-        sail: s.sail, zoom: s.zoom, mode: g.mode, state: g.state, phase: s.phase,
+        sail: s.sail, zoom: s.zoom, speed: Math.round(g.sloop.speed), hud: s.hudAlpha,
+        mode: g.mode, state: g.state, phase: s.phase,
         x: Math.round(g.sloop.x), y: Math.round(g.sloop.y), prompt: g.prompt || ''
       });
       if (s.phase === 'done' && !s.castoff && samples.length > 3) { clearInterval(iv); resolve(samples); }
-      if (performance.now() - t0 > 9000) { clearInterval(iv); resolve(samples); }
+      if (performance.now() - t0 > 28000) { clearInterval(iv); resolve(samples); }
     }, 25);
   }));
   await tap(buyBtn.x + buyBtn.w / 2, buyBtn.y + buyBtn.h / 2);
   await page.waitForFunction(() => Game.g.mode === 'sail' && Game.g.state === 'play' && Intro.state().castoff, null, { timeout: 4000 });
-  await page.waitForFunction(() => { const s = Intro.state(); return s.castoff && s.sail === 2 && s.castStep >= 1.7; }, null, { timeout: 5000 });
+  await page.waitForFunction(() => { const s = Intro.state(); return s.castoff && s.hudAlpha >= 1 && s.castStep >= 16; }, null, { timeout: 25000 });
   const shotState = await page.evaluate(() => {
     const s = Intro.state(), g = Game.g;
     return {
@@ -200,17 +201,24 @@ try {
   await page.screenshot({ path: path.join(OUT, SHOT) });
   const castTexts = await evalText(120);
   const castSamples = await castPromise;
+  const during = castSamples.filter(x => x.castoff);
+  const atStep = step => during.reduce((best, x) => (x.step !== null && (!best || Math.abs(x.step - step) < Math.abs(best.step - step))) ? x : best, null) || {};
+  const span16 = during.filter(x => x.step >= 16 && x.step < 23.9);
   const cast = {
     n: castSamples.length,
     firstSailing: castSamples.filter(x => x.mode === 'sail' && x.state === 'play')[0],
-    sailsSeen: [...new Set(castSamples.map(x => x.sail))],
+    sailsSeen: [...new Set(during.map(x => x.sail))],
+    sailSteps: [0, 1, 2].map(v => { const f = during.find(x => x.sail === v); return f ? f.step : null; }),
     zoomStops: [],
+    hudEarlyMax: Math.max(0, ...during.filter(x => x.step < 9).map(x => x.hud)),
+    speed16to24: { min: Math.min(...span16.map(x => x.speed)), max: Math.max(...span16.map(x => x.speed)) },
+    statesDuring: [...new Set(during.map(x => x.state + '/' + x.mode))],
     last: castSamples[castSamples.length - 1],
-    promptDuringCastoff: castSamples.filter(x => x.castoff).map(x => x.prompt).filter(Boolean).slice(0, 3)
+    promptDuringCastoff: during.map(x => x.prompt).filter(Boolean).slice(0, 3)
   };
-  [0.1, 0.8, 1.6, 2.4].forEach(step => {
-    const c = castSamples.reduce((best, x) => (x.step !== null && (!best || Math.abs(x.step - step) < Math.abs(best.step - step))) ? x : best, null);
-    if (c) cast.zoomStops.push({ step: c.step, zoom: c.zoom, sail: c.sail, castoff: c.castoff });
+  [0.5, 1.5, 2.2, 5, 9, 12.5, 16, 23.8].forEach(step => {
+    const c = atStep(step);
+    if (c.step !== undefined) cast.zoomStops.push({ step: c.step, zoom: c.zoom, sail: c.sail, hud: c.hud, speed: c.speed });
   });
   const endState = await page.evaluate(() => {
     const g = Game.g, m = World.islandById('merrick');
@@ -224,15 +232,21 @@ try {
     };
   });
   ck('BUY boards the captain directly into live mode=sail with the furled sloop at the pier',
+    cast.firstSailing && cast.firstSailing.mode === 'sail' && cast.firstSailing.state === 'play' && cast.firstSailing.sail === 0 &&
     shotState.mode === 'sail' && shotState.state === 'play' && shotState.castoff && shotState.imgSmooth === false && shotState.layers,
-    shotState);
-  ck('live cast-off unfurls the 3-layer sloop sail 0 -> 1 -> 2',
-    cast.firstSailing && cast.firstSailing.sail === 0 && cast.sailsSeen.join(',').indexOf('0,1,2') >= 0,
-    { sailsSeen: cast.sailsSeen, firstSailing: cast.firstSailing, n: cast.n });
+    { firstSailing: cast.firstSailing, shotState });
+  ck('live cast-off unfurls the 3-layer sloop sail 0 -> 1 -> 2 across 0.8-2.2s',
+    cast.sailsSeen.join(',') === '0,1,2' && cast.sailSteps[0] < 0.8 && cast.sailSteps[1] > 0.75 && cast.sailSteps[1] < 2.2 && cast.sailSteps[2] > 0.75 && cast.sailSteps[2] <= 2.25,
+    { sailsSeen: cast.sailsSeen, sailSteps: cast.sailSteps, n: cast.n });
   ck('camera pulls smoothly off the pier from close-up to normal open-sea zoom',
-    cast.zoomStops.length >= 3 && cast.zoomStops[0].zoom > 1.38 && cast.zoomStops[cast.zoomStops.length - 1].zoom <= 1.15 &&
+    atStep(0.5).zoom > 1.55 && atStep(1.5).zoom > 1.15 && atStep(1.5).zoom < 1.62 && atStep(2.2).zoom <= 1.16 &&
+    atStep(9).zoom <= 1.01 && atStep(16).zoom <= 1.01 &&
     endState.camLock === null && (endState.camZoomFx === null || endState.camZoomFx === 1),
     { zooms: cast.zoomStops, end: { camLock: endState.camLock, camZoomFx: endState.camZoomFx } });
+  ck('cast-off HUD fades in across 9-16s with zoom 1.0 and speed >= 110',
+    cast.hudEarlyMax === 0 && atStep(12.5).hud > 0.2 && atStep(12.5).hud < 0.8 && atStep(16).hud >= 0.99 &&
+    cast.speed16to24.min >= 110 && cast.statesDuring.join(',') === 'play/sail',
+    { hudEarlyMax: cast.hudEarlyMax, hud125: atStep(12.5).hud, hud16: atStep(16).hud, speed16to24: cast.speed16to24, states: cast.statesDuring });
   ck('sloop glides into open water after cast-off ends',
     endState.intro.phase === 'done' && !endState.intro.castoff && endState.mode === 'sail' && endState.sail === 2 &&
     endState.moved > 120 && endState.blocked === false && endState.speed > 0,

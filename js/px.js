@@ -214,54 +214,6 @@
     return c;
   }
 
-  /* distant island + fort + spire silhouettes, crisp layered pixels */
-  function bakeIsle(seed, kind) {
-    var w = 220, h = 84, c = cv(w, h), g = gc(c);
-    var r = rnd(seed);
-    var far = '#2b4f63', mid = '#213f50', near = '#192f3d', lit = '#3e6a7b';
-    function ridge(baseY, amp, col, spread) {
-      var pts = [];
-      var n = 7 + Math.floor(r() * 4);
-      for (var i = 0; i <= n; i++) {
-        pts.push([Math.round(i * w / n), Math.round(baseY - r() * amp)]);
-      }
-      pts.push([w, h]); pts.push([0, h]);
-      poly(g, pts, col);
-      for (var k = 1; k < pts.length - 2; k++) {
-        line(g, pts[k][0], pts[k][1], pts[k + 1][0], pts[k + 1][1], mix(col, '#8fd0e0', 0.35), 1);
-      }
-    }
-    ridge(h - 6, 16, far);
-    ridge(h - 2, 12, mid);
-    if (kind === 'fort') {
-      R(g, near, 78, 20, 62, h - 20);
-      R(g, lit, 80, 22, 58, 2);
-      for (var m = 0; m < 5; m++) R(g, near, 78 + m * 13, 14, 8, 8);
-      R(g, '#0d1a22', 100, 38, 18, 22);
-      R(g, '#6b2c2c', 152, 8, 2, 26);
-      R(g, '#a83030', 154, 8, 12, 8);
-      R(g, '#0d1a22', 158, 11, 3, 2);
-    } else if (kind === 'spire') {
-      poly(g, [[96, h], [108, 6], [120, h]], near);
-      poly(g, [[124, h], [140, 20], [152, h]], near);
-      R(g, lit, 110, 10, 2, 22);
-      R(g, lit, 130, 26, 2, 16);
-    } else {
-      /* palms on the crest: trunks rooted in the ridge, not hanging in the sky */
-      for (var p = 0; p < 7; p++) {
-        var px = 20 + Math.floor(r() * (w - 40)), py = 70 + Math.floor(r() * 8);
-        R(g, near, px, py - 12, 1, 12);
-        R(g, near, px - 4, py - 13, 9, 2);
-        R(g, near, px - 6, py - 11, 3, 1);
-        R(g, near, px + 4, py - 11, 3, 1);
-      }
-    }
-    /* surf collar at the waterline */
-    dith(g, 0, h - 5, w, 4, '#9fd8e6', 6);
-    checker(g, 0, h - 2, w, 2, '#e8fbff', 1);
-    return c;
-  }
-
   /* 4-frame pixel foam crests at three perspective sizes */
   function bakeCrest(size, frame) {
     var w = size === 0 ? 12 : size === 1 ? 18 : size === 2 ? 28 : 42;
@@ -1096,7 +1048,6 @@
     B.sun.clear = bakeSun('clear');
     B.sun.storm = bakeSun('storm');
     B.sun.roar = bakeSun('roar');
-    B.isle = [bakeIsle(5, 'palm'), bakeIsle(17, 'fort'), bakeIsle(29, 'spire')];
     for (var s = 0; s < 4; s++) B.crest[s] = [bakeCrest(s, 0), bakeCrest(s, 1), bakeCrest(s, 2), bakeCrest(s, 3)];
     DECK.img = bakeDeck();
     B.barrel = bakeBarrel();
@@ -1110,7 +1061,6 @@
     SKELLY = bakeSkellySloop();
     for (var t2 = 0; t2 < 3; t2++) TENT.push([bakeTentacle(t2, 0), bakeTentacle(t2, 1)]);
     B.meg = MEG; B.skelly = SKELLY; B.tent = TENT; B.khead = bakeKrakenHead();
-    B.isle0 = B.isle[0]; B.isle1 = B.isle[1]; B.isle2 = B.isle[2];
     B.sunc = B.sun.clear;
     B.ready = true;
   }
@@ -1234,48 +1184,6 @@
     }
   }
 
-  function landmarks(ctx, t, cam) {
-    var drift = (t * 3.2) % 1400;
-    var base = HORIZON + 2 - 84;
-    ctx.drawImage(B.isle[0], Math.round(20 - drift + (cam || 0) * 0.4), base + 20);
-    ctx.drawImage(B.isle[1], Math.round(470 - (drift * 0.6) % 900 + (cam || 0) * 0.5), base + 26);
-    ctx.drawImage(B.isle[2], Math.round(300 - (drift * 0.35) % 1200 + (cam || 0) * 0.6), base + 32);
-    /* a passing crewmate sloop with coloured sails */
-    drawFarSloop(ctx, Math.round(((t * 6) % 900) - 220), HORIZON - 7, '#a4161a', '#f4d58d');
-    drawFarSloop(ctx, Math.round(560 - ((t * 4) % 1100)), HORIZON - 6, '#2a9d8f', '#caf0f8');
-    /* waterline foam where sea meets sky */
-    checkerMain(ctx, 0, HORIZON - 2, W, 2, '#c9eef7', 0);
-    dithOnMain(ctx, 0, HORIZON, W, 3, '#e8fbff', 5);
-  }
-
-  function drawFarSloop(ctx, x, y, sail, trim) {
-    x = Math.round(x); y = Math.round(y);
-    ctx.fillStyle = '#141824';
-    ctx.fillRect(x - 1, y - 1, 34, 9);
-    ctx.fillStyle = '#3b2a1c';
-    ctx.fillRect(x, y, 32, 7);
-    ctx.fillStyle = '#6b4226';
-    ctx.fillRect(x + 1, y + 1, 30, 4);
-    ctx.fillStyle = '#a9743f';
-    ctx.fillRect(x + 1, y, 30, 1);
-    /* mast + twin sails */
-    ctx.fillStyle = '#2b2118';
-    ctx.fillRect(x + 10, y - 16, 2, 17);
-    ctx.fillRect(x + 21, y - 12, 2, 13);
-    ctx.fillStyle = '#141824';
-    ctx.fillRect(x + 6, y - 17, 11, 13);
-    ctx.fillRect(x + 18, y - 13, 10, 10);
-    ctx.fillStyle = sail;
-    ctx.fillRect(x + 7, y - 16, 9, 11);
-    ctx.fillRect(x + 19, y - 12, 8, 8);
-    ctx.fillStyle = 'rgba(255,255,255,.28)';
-    ctx.fillRect(x + 8, y - 15, 2, 9);
-    ctx.fillStyle = trim;
-    ctx.fillRect(x, y + 3, 32, 1);
-    ctx.fillStyle = '#caf0f8';
-    ctx.fillRect(x - 4, y + 7, 8, 1);
-  }
-
   function deck(ctx, t, cam, livery, spec, opts) {
     var img = DECK.img;
     opts = opts || {};
@@ -1376,7 +1284,6 @@
     ctx.imageSmoothingEnabled = false;
     sky(ctx, t, o.weather || 'clear', cam);
     oceanBands(ctx, o.weather || 'clear', cam);
-    landmarks(ctx, t, cam);
     crests(ctx, t, cam, 1);
     if (window.Rigging) { Rigging.chop(ctx, t, cam, false); Rigging.wake(ctx, t, cam); }
     if (o.before) o.before(ctx);
@@ -1431,7 +1338,7 @@
     init: init,
     ready: function () { return !!B.ready; },
     weatherFor: weatherFor,
-    scene: scene, sky: sky, ocean: oceanBands, crests: crests, landmarks: landmarks,
+    scene: scene, sky: sky, ocean: oceanBands, crests: crests,
     deck: deck, sail: sail, helm: helm,
     meg: meg, skelly: skelly, tentacle: tentacle,
     cannon: function () { return B.cannon; },

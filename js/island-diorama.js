@@ -130,7 +130,7 @@
     cx: 0, cy: 0, zoom: 1, focus: null, sel: null, modal: null, dlg: null,
     book: false, t: 0, buttons: [], pointers: {}, drag: null, pinch: null,
     secretFx: null, challenge: null, loading: true, msg: null, msgT: 0,
-    intro: null, proc: false, dev: 1
+    intro: null, dev: 1
   };
   var cache = {}, cacheOrder = [], releasedCount = 0;
   var canvas = null, scenic = null, sctx = null, S = loadBook();
@@ -394,7 +394,7 @@
     D.active = true; D.slug = slug; D.islandId = islandId || null;
     D.sel = null; D.modal = null; D.dlg = null; D.book = false; D.challenge = null; D.secretFx = null;
     D.loading = true; D.t = 0; D.msg = null; D.zoom = 1; D.focus = null;
-    D.intro = intro; D.proc = false; D.petAlerted = false;
+    D.intro = intro; D.petAlerted = false;
     g.mode = 'diorama'; g.state = 'play'; g.dialog = null;
     g.sloop.sail = 0; g.sloop.speed = 0; g.camLock = null; g.camZoomFx = 1;
     var rec = fetchData(slug);
@@ -435,7 +435,7 @@
   }
   /* the equipped pet smells uncollected secrets as the chart settles */
   function petAlert() {
-    if (D.intro || D.proc || D.petAlerted || !D.data) return;
+    if (D.intro || D.petAlerted || !D.data) return;
     D.petAlerted = true;
     var key = '';
     try { key = (window.Extras && Extras.S().pets && Extras.S().pets.active) || ''; } catch (e) { }
@@ -1128,7 +1128,7 @@
   }
   function finishIntro() {
     var g = G(); if (!g || !D.intro) return;
-    D.intro = null; D.active = false; D.slug = null; D.data = null; D.rec = null; D.proc = false;
+    D.intro = null; D.active = false; D.slug = null; D.data = null; D.rec = null;
     D.sel = null; D.modal = null; D.dlg = null; D.book = false; D.challenge = null; D.focus = null; D.secretFx = null;
     g.mode = 'sail'; g.state = 'play'; g.dialog = null; g.camLock = null; g.camZoomFx = null;
     /* furled at the SW pier: the live cast-off controller unfurls the sail and pulls the camera out */
@@ -1356,7 +1356,7 @@
   function leave() {
     var g = G(); if (!g) return;
     if (D.intro) { finishIntro(); return; }
-    D.active = false; D.slug = null; D.data = null; D.rec = null; D.proc = false;
+    D.active = false; D.slug = null; D.data = null; D.rec = null;
     D.sel = null; D.modal = null; D.dlg = null; D.book = false; D.challenge = null; D.focus = null;
     g.mode = 'sail'; g.state = 'play';
     g.camLock = null; g.camZoomFx = 1;
@@ -1525,7 +1525,7 @@
     var x0 = Math.max(0, Math.floor(-dx / v)), y0 = Math.max(0, Math.floor(-dy / v));
     var x1 = Math.min(wd, Math.ceil((cw - dx) / v)), y1 = Math.min(ht, Math.ceil((ch - dy) / v));
     if (x1 > x0 && y1 > y0) {
-      sctx.imageSmoothingEnabled = D.proc ? false : !(Math.abs(v - 1) < 0.02);
+      sctx.imageSmoothingEnabled = !(Math.abs(v - 1) < 0.02);
       sctx.imageSmoothingQuality = 'high';
       sctx.drawImage(img,
         x0 * s, y0 * s, (x1 - x0) * s, (y1 - y0) * s,

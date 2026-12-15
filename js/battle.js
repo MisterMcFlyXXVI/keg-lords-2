@@ -1159,7 +1159,6 @@
     if (window.Px) {
       Px.sky(ctx, B.t, wr, cam);
       Px.ocean(ctx, wr, cam);
-      Px.landmarks(ctx, B.t, cam);
       Px.crests(ctx, B.t, cam, 1);
       drawMonsters(ctx, cam);
       Px.deck(ctx, B.t, cam, liveryNow(), specNow(), { noBarrels: false });
