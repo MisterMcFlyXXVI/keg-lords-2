@@ -898,15 +898,48 @@
   }
   /* HUD buttons (play state only): DECK VIEW while a voyage is sailing, CAST LINE in the sloop, PACK for log/bag/guilds */
   function hudSpots(ctx, g) {
+    var V = window.Viewport, mobile = !!(V && V.mobile), portrait = !!(V && V.portrait);
     var hot = [], v = window.Crew ? Crew.voyage() : null, y = 66;
+    var queued = [];
     function b(label, act, col, fn) {
       if (!debugQuery() && /^\[(COAST LINES|LAUNCH)\]/i.test(String(label))) return;
-      Art.panel(ctx, 398, y, 76, 16, 'dark'); T(ctx, label, 436, y + 5, col || 'gold', 'center'); var h = { x: 398, y: y, w: 76, h: 16, act: act }; if (fn) h.fn = fn; hot.push(h); y += 19;
+      if (!mobile) {
+        Art.panel(ctx, 398, y, 76, 16, 'hud');
+        Art.text(ctx, label, 436, y + 5, { color: Viewport.color(col || 'gold'), align: 'center', shadow: 'dark' });
+        var h = { x: 398, y: y, w: 76, h: 16, act: act }; if (fn) h.fn = fn; hot.push(h); y += 19;
+      } else {
+        queued.push({ label: String(label).replace(/^\[|\]$/g, ''), act: act, col: Viewport.color(col || 'gold'), fn: fn });
+      }
     }
     if (v && (v.status === 'sailing' || v.status === 'under_attack')) b('[DECK VIEW]', 'deck', L.pending ? 'red' : 'gold');
     if (g.mode === 'sail') b('[CAST LINE]', 'fish', 'teal');
     for (var wi = 0; wi < WM.length; wi++) { if (WM[wi].hudDraw) WM[wi].hudDraw(ctx, g); if (WM[wi].hud) WM[wi].hud(b, g); }
     b('[PACK]' + (S.unseen ? ' ' + S.unseen : ''), 'pack', S.unseen ? 'red' : 'white');
+    if (mobile && queued.length) {
+      var cols = 2, bw = portrait ? 214 : 112, bh = portrait ? 56 : 55;
+      var gap = portrait ? 8 : 6, step = bh + (portrait ? 6 : 5);
+      var rows = Math.ceil(queued.length / cols);
+      var gridW = cols * bw + (cols - 1) * gap, gridH = rows * step - (step - bh);
+      var gx, gy;
+      if (portrait) {
+        gx = Math.round((V.w - gridW) / 2);
+        gy = Math.round(V.h - 238 - 68 - gridH);
+      } else {
+        gx = V.w - gridW - 6;
+        gy = 50;
+      }
+      for (var qi = 0; qi < queued.length; qi++) {
+        var q = queued[qi];
+        var qx = gx + (qi % cols) * (bw + gap), qy = gy + Math.floor(qi / cols) * step;
+        Art.panel(ctx, qx, qy, bw, bh, 'hud');
+        var maxc = portrait ? 15 : 9;
+        var lbl = q.label.length > maxc ? q.label.slice(0, maxc - 1) + '.' : q.label;
+        Art.text(ctx, lbl, qx + Math.round(bw / 2), qy + (portrait ? 21 : 21), { color: q.col, align: 'center', scale: 2, shadow: 'dark' });
+        var hh = { x: qx, y: qy, w: bw, h: bh, act: q.act };
+        if (q.fn) hh.fn = q.fn;
+        hot.push(hh);
+      }
+    }
     return hot;
   }
   /* ---- world-layer plug-ins (actors, actions, horizon, chart overlays) ---- */

@@ -3,6 +3,8 @@
   'use strict';
 
   var W = 480, H = 320;
+  function VW() { return window.Viewport ? Viewport.w : W; }
+  function VH() { return window.Viewport ? Viewport.h : H; }
   var RANKS = [
     { xp: 0, name: 'SWAB', perk: 'STARTER SLOOP AND BASIC SHIPWRIGHT STOCK' },
     { xp: 400, name: 'DECKHAND', perk: 'DECKHAND SHOP SHELF AND STRONGER SHIP FITTINGS' },
@@ -228,8 +230,9 @@
   function pixelSea(ctx, t) {
     var f = Math.floor(t / 260) % 4;
     var tile = Art.TILES.deep[f];
-    for (var y = 0; y < H; y += 16) {
-      for (var x = 0; x < W; x += 16) ctx.drawImage(tile, x, y);
+    var w = VW(), h = VH();
+    for (var y = 0; y < h; y += 16) {
+      for (var x = 0; x < w; x += 16) ctx.drawImage(tile, x, y);
     }
   }
 
@@ -599,6 +602,7 @@
     },
     /* ---------- overlays ---------- */
     drawMap: function (ctx, g) {
+      if (window.Viewport && Viewport.mobile) return drawMapMobile(ctx, g);
       var hot = [];
       ctx.fillStyle = '#061019';
       ctx.fillRect(0, 0, W, H);
@@ -761,72 +765,79 @@
       return hot;
     },
     drawTitle: function (ctx, g) {
+      if (window.Viewport && Viewport.portrait) return drawTitleMobile(ctx, g, true);
+      if (window.Viewport && Viewport.landscape) return drawTitleMobile(ctx, g, false);
       var hot = [];
       pixelSea(ctx, g.time);
-      ctx.fillStyle = 'rgba(6,16,25,.35)';
+      ctx.fillStyle = 'rgba(10,12,15,.35)';
       ctx.fillRect(0, 0, W, H);
       /* logo plaque with the Keg Lords crest */
-      Art.panel(ctx, 70, 42, 340, 88, 'wood');
+      Art.panel(ctx, 70, 42, 340, 88, 'hud');
       drawKeg(ctx, 80, 52, g.time, false);
       drawKeg(ctx, 340, 52, g.time + 0.5, true);
       drawTitleDecor(ctx, g.time);
-      Art.text(ctx, 'KEG', 240, 54, { color: 'gold', align: 'center', scale: 3, shadow: 'dark' });
-      Art.text(ctx, 'LORDS', 240, 80, { color: 'white', align: 'center', scale: 3, shadow: 'dark' });
-      Art.text(ctx, 'A PIXEL PIRATE ADVENTURE', 240, 108, { color: 'teal', align: 'center', shadow: 'dark' });
+      Art.text(ctx, 'KEG', 240, 54, { color: 'brass', align: 'center', scale: 3, shadow: 'dark' });
+      Art.text(ctx, 'LORDS', 240, 80, { color: 'bone', align: 'center', scale: 3, shadow: 'dark' });
+      Art.text(ctx, 'A PIXEL PIRATE ADVENTURE', 240, 108, { color: 'steel', align: 'center', shadow: 'dark' });
       /* sloop sailing by */
       var spr = Art.sloop.sets[0] && Art.sloop.sets[0][2];
       if (spr) {
         var bob = Math.sin(g.time * 1.4) * 2;
         var sw = 148 * 0.56, sh = 148 * 0.56;
         ctx.drawImage(spr, 240 - sw / 2, 136 + bob, sw, sh);
-        ctx.fillStyle = 'rgba(202,240,248,.45)';
+        ctx.fillStyle = 'rgba(239,227,198,.45)';
         ctx.fillRect(196, 216 + bob, 12, 1); ctx.fillRect(272, 218 + bob, 14, 1);
       }
       /* the rows are a real menu: titleSel is the d-pad focus, and every row is also a tap target */
       var y = g.hasSave ? 226 : 240;
       var rows = [];
-      if (g.hasSave) { rows.push({ act: 'continue', label: 'CONTINUE VOYAGE', y: y, h: 24, panel: 'parch' }); y += 28; }
-      rows.push({ act: 'new', label: 'NEW VOYAGE', y: y, h: 24, panel: 'dark' }); y += 28;
-      rows.push({ act: 'account', label: 'ACCOUNT & CREW', y: y, h: 20, panel: 'parch' });
+      if (g.hasSave) { rows.push({ act: 'continue', label: 'CONTINUE VOYAGE', y: y, h: 24, panel: 'hud' }); y += 28; }
+      rows.push({ act: 'new', label: 'NEW VOYAGE', y: y, h: 24, panel: 'hud' }); y += 28;
+      rows.push({ act: 'account', label: 'ACCOUNT & CREW', y: y, h: 20, panel: 'hud' });
       if (g.titleSel === undefined || g.titleSel === null) g.titleSel = 0;
       if (g.titleSel < 0 || g.titleSel >= rows.length) g.titleSel = 0;
       for (var ri = 0; ri < rows.length; ri++) {
         var r = rows[ri], on = ri === g.titleSel;
-        Art.panel(ctx, 150, r.y, 180, r.h, r.panel);
+        Art.panel(ctx, 150, r.y, 180, r.h, 'hud');
         if (on) {
-          ctx.fillStyle = '#ffd166';
+          ctx.fillStyle = '#d4a84f';
           ctx.fillRect(150, r.y, 180, 1); ctx.fillRect(150, r.y + r.h - 1, 180, 1);
           ctx.fillRect(150, r.y, 1, r.h); ctx.fillRect(329, r.y, 1, r.h);
-          Art.text(ctx, '>', 158, r.y + (r.h > 22 ? 8 : 6), { color: 'gold', shadow: 'dark' });
+          Art.text(ctx, '>', 158, r.y + (r.h > 22 ? 8 : 6), { color: 'brass', shadow: 'dark' });
         }
-        Art.text(ctx, r.label, 240, r.y + (r.h > 22 ? 8 : 6), { color: r.panel === 'parch' ? 'dark' : 'gold', align: 'center', shadow: r.panel === 'parch' ? null : 'dark' });
+        Art.text(ctx, r.label, 240, r.y + (r.h > 22 ? 8 : 6), { color: on ? 'brass' : 'bone', align: 'center', shadow: 'dark' });
         hot.push({ x: 150, y: r.y, w: 180, h: r.h, act: r.act });
       }
       g.titleRows = rows;
       var signed = window.Cloud && Cloud.signedIn();
-      Art.text(ctx, signed ? 'BOUND: ' + Cloud.email().toUpperCase().slice(0, 28) : 'LOCAL PIRATE  -  SAVE STAYS ON THIS DEVICE', 240, 307, { color: signed ? 'green' : 'grey', align: 'center', shadow: 'dark' });
+      Art.text(ctx, signed ? 'BOUND: ' + Cloud.email().toUpperCase().slice(0, 28) : 'LOCAL PIRATE  -  SAVE STAYS ON THIS DEVICE', 240, 307, { color: signed ? 'green' : 'steel', align: 'center', shadow: 'dark' });
       return hot;
     },
     /* ---------- HUD ---------- */
     drawHUD: function (ctx, g) {
+      if (window.Viewport && Viewport.portrait) { drawHUDMobile(ctx, g, true); return; }
+      if (window.Viewport && Viewport.landscape) { drawHUDMobile(ctx, g, false); return; }
       /* personal gold, rank and the crew hoard */
-      Art.panel(ctx, 6, 6, 148, 58, 'dark');
+      Art.panel(ctx, 6, 6, 148, 58, 'hud');
       ctx.drawImage(Art.icons.coin, 12, 11);
-      Art.text(ctx, String(g.gold), 28, 14, { color: 'gold', shadow: 'dark' });
-      Art.text(ctx, 'PERSONAL', 148, 14, { color: 'brown', align: 'right', shadow: 'dark' });
+      Art.text(ctx, String(g.gold), 28, 14, { color: 'brass', shadow: 'dark' });
+      Art.text(ctx, 'PERSONAL', 148, 14, { color: 'steel', align: 'right', shadow: 'dark' });
       var rk = rankFor(g.rep);
       ctx.drawImage(Art.icons.star, 12, 28);
-      Art.text(ctx, rk.rank.name, 28, 31, { color: 'white', shadow: 'dark' });
+      Art.text(ctx, rk.rank.name, 28, 31, { color: 'bone', shadow: 'dark' });
+      ctx.fillStyle = '#0c0f12'; ctx.fillRect(95, 32, 52, 5);
+      ctx.fillStyle = '#343e45'; ctx.fillRect(96, 33, 50, 3);
       if (rk.next) {
         var prog = (g.rep - rk.rank.xp) / (rk.next.xp - rk.rank.xp);
-        ctx.fillStyle = '#173040'; ctx.fillRect(96, 33, 50, 3);
-        ctx.fillStyle = '#f9c74f'; ctx.fillRect(96, 33, Math.max(1, Math.round(50 * Math.min(1, prog))), 3);
+        ctx.fillStyle = '#d4a84f'; ctx.fillRect(96, 33, Math.max(1, Math.round(50 * Math.min(1, prog))), 3);
+        ctx.fillStyle = '#f0d089'; ctx.fillRect(96, 33, Math.max(1, Math.round(50 * Math.min(1, prog))), 1);
       } else {
-        ctx.fillStyle = '#f9c74f'; ctx.fillRect(96, 33, 50, 3);
+        ctx.fillStyle = '#d4a84f'; ctx.fillRect(96, 33, 50, 3);
+        ctx.fillStyle = '#f0d089'; ctx.fillRect(96, 33, 50, 1);
       }
-      ctx.fillStyle = '#52b788';
+      ctx.fillStyle = '#7ba86a';
       ctx.fillRect(12, 44, 6, 6);
-      ctx.fillStyle = '#1f6f66';
+      ctx.fillStyle = '#4c6b4a';
       ctx.fillRect(12, 47, 6, 3);
       Art.text(ctx, String(g.hoard || 0), 28, 44, { color: 'green', shadow: 'dark' });
       Art.text(ctx, 'HOARD', 148, 44, { color: 'green', align: 'right', shadow: 'dark' });
@@ -836,24 +847,24 @@
           var sos = voy.status === 'under_attack';
           var vlbl = sos ? '[!] CREW SOS' : voy.status === 'landfall' ? 'LANDFALL' : Crew.fmtMs(Crew.timeLeft(voy)) + ' ' + voy.toName;
           var vw = Math.min(150, Art.textWidth(vlbl) + 12);
-          Art.panel(ctx, 240 - vw / 2, 42, vw, 16, 'dark');
-          Art.text(ctx, vlbl, 240, 46, { color: sos ? 'red' : voy.status === 'landfall' ? 'gold' : 'teal', align: 'center', shadow: 'dark' });
+          Art.panel(ctx, 240 - vw / 2, 42, vw, 16, 'hud');
+          Art.text(ctx, vlbl, 240, 46, { color: sos ? 'red' : voy.status === 'landfall' ? 'brass' : 'steel', align: 'center', shadow: 'dark' });
         }
         if (Crew.sosList().length) {
           var on = Math.sin(g.time * 8) > 0;
-          Art.text(ctx, '[!] CREW SOS  ' + Crew.sosList()[0].ownerName + '  [A] MAN THE CANNONS', 240, 62, { color: on ? 'red' : 'white', align: 'center', shadow: 'dark' });
+          Art.text(ctx, '[!] CREW SOS  ' + Crew.sosList()[0].ownerName + '  [A] MAN THE CANNONS', 240, 62, { color: on ? 'red' : 'bone', align: 'center', shadow: 'dark' });
         }
       }
 
       /* sail state + compass */
       if (g.mode === 'sail') {
-        Art.panel(ctx, 184, 6, 112, 20, 'dark');
+        Art.panel(ctx, 184, 6, 112, 20, 'hud');
         ctx.drawImage(Art.icons.sail, 190, 9);
-        Art.text(ctx, window.Arc ? Arc.sailName(g.sloop.sail) : ['SAILS FURLED', 'HALF SAIL', 'FULL SAIL'][g.sloop.sail], 240, 12, { color: g.sloop.sail === 3 ? 'teal' : g.sloop.sail === 2 ? 'gold' : 'white', align: 'center', shadow: 'dark' });
+        Art.text(ctx, window.Arc ? Arc.sailName(g.sloop.sail) : ['SAILS FURLED', 'HALF SAIL', 'FULL SAIL'][g.sloop.sail], 240, 12, { color: g.sloop.sail === 3 ? 'steel' : g.sloop.sail === 2 ? 'brass' : 'bone', align: 'center', shadow: 'dark' });
       }
       /* current island label under compass */
       if (g.targetName) {
-        Art.text(ctx, g.targetName, 240, 32, { color: 'teal', align: 'center', shadow: 'dark' });
+        Art.text(ctx, g.targetName, 240, 32, { color: 'steel', align: 'center', shadow: 'dark' });
       }
       /* toasts */
       var shown = 0;
@@ -862,7 +873,7 @@
         var a = Math.min(1, t.age < 0.2 ? t.age / 0.2 : Math.max(0, (2.2 - t.age) / 0.5));
         if (a <= 0) continue;
         ctx.globalAlpha = Math.max(0, Math.min(1, a));
-        Art.text(ctx, t.text, 240, 62 + shown * 12, { color: t.color || 'white', align: 'center', shadow: 'dark' });
+        Art.text(ctx, t.text, 240, 62 + shown * 12, { color: Viewport.color(t.color || 'white'), align: 'center', shadow: 'dark' });
         ctx.globalAlpha = 1;
         shown++;
       }
@@ -895,38 +906,39 @@
         }
         var label = 'NEXT: ' + goal;
         var bw = Math.min(W - 8, Math.max(292, Art.textWidth(label) + 24));
-        Art.panel(ctx, Math.round((W - bw) / 2), 80, bw, 16, 'dark');
-        Art.text(ctx, label, 240, 84, { color: 'gold', align: 'center', shadow: 'dark' });
+        Art.panel(ctx, Math.round((W - bw) / 2), 80, bw, 16, 'hud');
+        Art.text(ctx, label, 240, 84, { color: 'brass', align: 'center', shadow: 'dark' });
       }
       /* action banner */
       if (g.prompt) {
         var pw = Art.textWidth(g.prompt) + 22;
         var bob = (Math.sin(g.time * 5) * 1) | 0;
-        Art.panel(ctx, 240 - pw / 2, 268 + bob, pw, 20, 'dark');
-        Art.text(ctx, g.prompt, 240, 274 + bob, { color: 'white', align: 'center', shadow: 'dark' });
+        Art.panel(ctx, 240 - pw / 2, 268 + bob, pw, 20, 'hud');
+        Art.text(ctx, g.prompt, 240, 274 + bob, { color: 'bone', align: 'center', shadow: 'dark' });
       }
       /* spyglass vignette */
       if (g.spyView && g.mode === 'sail') {
         ctx.strokeStyle = 'rgba(8,17,24,.82)';
         ctx.lineWidth = 30;
-        ctx.strokeRect(0, 0, W, H);
-        ctx.fillStyle = 'rgba(202,240,248,.35)';
-        ctx.fillRect(12, 158, 30, 1); ctx.fillRect(438, 158, 30, 1);
-        ctx.fillRect(12, 162, 30, 1); ctx.fillRect(438, 162, 30, 1);
-        Art.text(ctx, 'SPYGLASS', 462, 52, { color: 'teal', align: 'right', shadow: 'dark' });
+        ctx.strokeRect(0, 0, VW(), VH());
+        ctx.fillStyle = 'rgba(239,227,198,.35)';
+        ctx.fillRect(12, Math.round(VH() / 2) - 2, 30, 1); ctx.fillRect(VW() - 42, Math.round(VH() / 2) - 2, 30, 1);
+        ctx.fillRect(12, Math.round(VH() / 2) + 2, 30, 1); ctx.fillRect(VW() - 42, Math.round(VH() / 2) + 2, 30, 1);
+        Art.text(ctx, 'SPYGLASS', VW() - 18, 52, { color: 'steel', align: 'right', shadow: 'dark' });
       }
       /* carried chest tag */
       if (g.carry) {
-        Art.panel(ctx, 6, 64, 142, 22, 'dark');
+        Art.panel(ctx, 6, 64, 142, 22, 'hud');
         ctx.drawImage(Art.PROP['chest' + g.carry.tier].c, 10, 64, 22, 18);
-        Art.text(ctx, TIER_NAME[g.carry.tier] + "'S CHEST", 36, 71, { color: 'gold', shadow: 'dark' });
+        Art.text(ctx, TIER_NAME[g.carry.tier] + "'S CHEST", 36, 71, { color: 'brass', shadow: 'dark' });
       }
       /* chests on deck */
       if (g.mode === 'sail' && g.sloop.chests.length) {
-        Art.text(ctx, 'DECK: ' + g.sloop.chests.length + ' CHEST' + (g.sloop.chests.length > 1 ? 'S' : ''), 474, 40, { color: 'gold', align: 'right', shadow: 'dark' });
+        Art.text(ctx, 'DECK: ' + g.sloop.chests.length + ' CHEST' + (g.sloop.chests.length > 1 ? 'S' : ''), 474, 40, { color: 'brass', align: 'right', shadow: 'dark' });
       }
     },
     drawDialogue: function (ctx, g) {
+      if (window.Viewport && Viewport.mobile) { drawDialogueMobile(ctx, g); return; }
       var d = g.dialog;
       if (!d) return;
       var y = 214;
@@ -954,6 +966,592 @@
       }
     }
   };
+
+  /* Mobile title: full-bleed pixel sea, plated crest, real menu rows with >=44 CSS px targets. */
+  function drawTitleMobile(ctx, g, portrait) {
+    var vw = VW(), vh = VH(), hot = [], P = Viewport.PAL;
+    pixelSea(ctx, g.time);
+    ctx.fillStyle = 'rgba(10,12,15,.30)';
+    ctx.fillRect(0, 0, vw, vh);
+    var rows = [];
+    if (g.hasSave) rows.push({ act: 'continue', label: 'CONTINUE VOYAGE' });
+    rows.push({ act: 'new', label: 'NEW VOYAGE' });
+    rows.push({ act: 'account', label: 'ACCOUNT & CREW' });
+    if (g.titleSel === undefined || g.titleSel === null) g.titleSel = 0;
+    if (g.titleSel < 0 || g.titleSel >= rows.length) g.titleSel = 0;
+    var spr = Art.sloop.sets[0] && Art.sloop.sets[0][2];
+    var signed = window.Cloud && Cloud.signedIn();
+    if (portrait) {
+      /* crest plaque with 2x kegs and 4x wordmark */
+      var px = 28, py = 88, pw = 424, ph = 188;
+      Art.panel(ctx, px, py, pw, ph, 'hud');
+      ctx.fillStyle = P.brass;
+      ctx.fillRect(px + 8, py + 7, 4, 4); ctx.fillRect(px + pw - 12, py + 7, 4, 4);
+      ctx.fillRect(px + 8, py + ph - 11, 4, 4); ctx.fillRect(px + pw - 12, py + ph - 11, 4, 4);
+      ctx.save(); ctx.translate(px + 10, py + 26); ctx.scale(2, 2); drawKeg(ctx, 0, 0, g.time, false); ctx.restore();
+      ctx.save(); ctx.translate(px + pw - 130, py + 26); ctx.scale(2, 2); drawKeg(ctx, 0, 0, g.time + 0.5, true); ctx.restore();
+      Art.text(ctx, 'KEG', 240, py + 26, { color: 'brass', align: 'center', scale: 4, shadow: 'dark' });
+      Art.text(ctx, 'LORDS', 240, py + 64, { color: 'bone', align: 'center', scale: 4, shadow: 'dark' });
+      Art.text(ctx, 'A PIRATE ADVENTURE', 240, py + 148, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+      /* sloop under full sail */
+      var sy = py + ph + 24;
+      if (spr && vh >= 800) {
+        var bob = Math.sin(g.time * 1.4) * 3;
+        var sw = 190, sh = 190;
+        ctx.drawImage(spr, 240 - sw / 2, sy + bob, sw, sh);
+        ctx.fillStyle = 'rgba(239,227,198,.42)';
+        ctx.fillRect(132, sy + 174 + bob, 24, 2); ctx.fillRect(246, sy + 180 + bob, 28, 2); ctx.fillRect(310, sy + 160 + bob, 16, 2);
+        ctx.fillStyle = 'rgba(154,167,178,.36)';
+        ctx.fillRect(164, sy + 152 + bob, 18, 2); ctx.fillRect(292, sy + 142 + bob, 14, 2);
+      }
+      var rh = vh < 800 ? 54 : 64, step = vh < 800 ? 64 : 78, rw = vh < 800 ? 344 : 400;
+      var total = rows.length * step - (step - rh);
+      var ry = Math.max(py + ph + 220, Math.round(vh * 0.52));
+      var maxY = vh - 250 - total;
+      if (ry > maxY) ry = Math.max(py + ph + 12, maxY);
+      var rx = Math.round((vw - rw) / 2);
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i], on = i === g.titleSel, by = ry + i * step;
+        r.y = by; r.h = rh; r.x = rx; r.w = rw;
+        Art.panel(ctx, rx, by, rw, rh, 'hud');
+        if (on) {
+          ctx.fillStyle = P.brass;
+          ctx.fillRect(rx, by, rw, 2); ctx.fillRect(rx, by + rh - 2, rw, 2);
+          ctx.fillRect(rx, by, 2, rh); ctx.fillRect(rx + rw - 2, by, 2, rh);
+          Art.text(ctx, '>', rx + 18, by + Math.round((rh - 14) / 2), { color: 'brass', scale: 2, shadow: 'dark' });
+        }
+        Art.text(ctx, r.label, Math.round(vw / 2), by + Math.round((rh - 14) / 2), { color: on ? 'brass' : 'bone', align: 'center', scale: 2, shadow: 'dark' });
+        hot.push({ x: rx, y: by, w: rw, h: rh, act: r.act });
+      }
+      var footY = Math.min(vh - 246, ry + total + 22);
+      if (signed) {
+        Art.text(ctx, Viewport.clipText('BOUND: ' + Cloud.email(), 34), 240, footY, { color: 'green', align: 'center', scale: 2, shadow: 'dark' });
+      } else {
+        Art.text(ctx, 'LOCAL PIRATE', 240, footY, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+        Art.text(ctx, 'SAVE STAYS ON THIS DEVICE', 240, footY + 24, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+      }
+    } else {
+      /* landscape: crest centred up top, sloop at left, rows in the centre gap above the touch corners */
+      var lpx = Math.round((vw - 344) / 2), lpy = 8, lpw = 344, lph = 114;
+      Art.panel(ctx, lpx, lpy, lpw, lph, 'hud');
+      drawKeg(ctx, lpx + 10, lpy + 28, g.time, false);
+      drawKeg(ctx, lpx + lpw - 70, lpy + 28, g.time + 0.5, true);
+      Art.text(ctx, 'KEG', vw / 2, lpy + 16, { color: 'brass', align: 'center', scale: 3, shadow: 'dark' });
+      Art.text(ctx, 'LORDS', vw / 2, lpy + 42, { color: 'bone', align: 'center', scale: 3, shadow: 'dark' });
+      Art.text(ctx, 'A PIRATE ADVENTURE', vw / 2, lpy + 84, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+      if (spr) {
+        var bobL = Math.sin(g.time * 1.4) * 2;
+        var s = 78;
+        ctx.drawImage(spr, Math.max(10, lpx - s - 24), 26 + bobL, s, s);
+        ctx.fillStyle = 'rgba(239,227,198,.42)';
+        ctx.fillRect(Math.max(10, lpx - s - 24) + 4, 26 + s - 8 + bobL, 20, 2);
+      }
+      var lrh = 40, lstep = 46, lrw = Math.min(340, vw - 96);
+      var ltotal = rows.length * lstep - (lstep - lrh);
+      var lry = Math.min(lpy + lph + 14, vh - 58 - ltotal);
+      if (lry < lpy + lph + 6) lry = lpy + lph + 6;
+      var lrx = Math.round((vw - lrw) / 2);
+      for (var li = 0; li < rows.length; li++) {
+        var lr = rows[li], lon = li === g.titleSel, lby = lry + li * lstep;
+        lr.y = lby; lr.h = lrh; lr.x = lrx; lr.w = lrw;
+        Art.panel(ctx, lrx, lby, lrw, lrh, 'hud');
+        if (lon) {
+          ctx.fillStyle = P.brass;
+          ctx.fillRect(lrx, lby, lrw, 2); ctx.fillRect(lrx, lby + lrh - 2, lrw, 2);
+          ctx.fillRect(lrx, lby, 2, lrh); ctx.fillRect(lrx + lrw - 2, lby, 2, lrh);
+          Art.text(ctx, '>', lrx + 12, lby + 13, { color: 'brass', scale: 2, shadow: 'dark' });
+        }
+        Art.text(ctx, lr.label, Math.round(vw / 2), lby + 13, { color: lon ? 'brass' : 'bone', align: 'center', scale: 2, shadow: 'dark' });
+        hot.push({ x: lrx, y: lby, w: lrw, h: lrh, act: lr.act });
+      }
+      if (signed) Art.text(ctx, Viewport.clipText('BOUND: ' + Cloud.email(), 34), Math.round(vw / 2), vh - 16, { color: 'green', align: 'center', shadow: 'dark' });
+      else Art.text(ctx, 'LOCAL PIRATE  -  SAVE STAYS ON THIS DEVICE', Math.round(vw / 2), vh - 16, { color: 'steel', align: 'center', shadow: 'dark' });
+      g.titleRows = rows.map(function (r) { return { act: r.act, y: r.y, h: r.h }; });
+      return hot;
+    }
+    g.titleRows = rows.map(function (r) { return { act: r.act, y: r.y, h: r.h }; });
+    return hot;
+  }
+
+  /* Mobile HUD (portrait 480x~1039 and full-width landscape ~693x320).
+     Portrait uses 2x bitmap type so every label stays >= 10 CSS px at 1x DPR. */
+  function drawHUDMobile(ctx, g, portrait) {
+    var vw = VW(), vh = VH(), P = Viewport.PAL;
+    var cx = Math.round(vw / 2);
+    var rk = rankFor(g.rep);
+    var voy = window.Crew ? Crew.voyage() : null;
+    var sosList = window.Crew ? Crew.sosList() : [];
+    if (portrait) {
+      /* wallet + rank + hoard */
+      var px = 8, py = 66, pw = 464, ph = 92;
+      Art.panel(ctx, px, py, pw, ph, 'hud');
+      ctx.drawImage(Art.icons.coin, px + 10, py + 10, 24, 24);
+      Art.text(ctx, String(g.gold), px + 42, py + 15, { color: 'brass', scale: 2, shadow: 'dark' });
+      Art.text(ctx, 'PERSONAL', px + pw - 12, py + 15, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
+      ctx.drawImage(Art.icons.star, px + 10, py + 40, 24, 24);
+      var rkName = rk.rank.name;
+      if (rkName.length > 16) rkName = rkName.slice(0, 15) + '.';
+      Art.text(ctx, rkName, px + 42, py + 45, { color: 'bone', scale: 2, shadow: 'dark' });
+      var bx = px + pw - 134, bw2 = 122, by = py + 48;
+      Art.panel(ctx, bx - 2, by - 2, bw2 + 4, 9, 'none');
+      ctx.fillStyle = P.ink; ctx.fillRect(bx - 1, by - 1, bw2 + 2, 7);
+      ctx.fillStyle = P.line; ctx.fillRect(bx, by, bw2, 5);
+      var prog = rk.next ? (g.rep - rk.rank.xp) / (rk.next.xp - rk.rank.xp) : 1;
+      var fillw = Math.max(2, Math.round(bw2 * Math.max(0, Math.min(1, prog))));
+      ctx.fillStyle = P.brass; ctx.fillRect(bx, by, fillw, 5);
+      ctx.fillStyle = P.brassLt; ctx.fillRect(bx, by, fillw, 1);
+      ctx.fillStyle = P.green; ctx.fillRect(px + 10, py + 71, 12, 12);
+      ctx.fillStyle = '#4c6b4a'; ctx.fillRect(px + 10, py + 77, 12, 6);
+      Art.text(ctx, String(g.hoard || 0), px + 42, py + 69, { color: 'green', scale: 2, shadow: 'dark' });
+      Art.text(ctx, 'HOARD', px + pw - 12, py + 69, { color: 'green', align: 'right', scale: 2, shadow: 'dark' });
+      /* sail + wind + target */
+      var sy = py + ph + 8;
+      Art.panel(ctx, 8, sy, 464, 80, 'hud');
+      var sailName = window.Arc ? Arc.sailName(g.sloop.sail) : ['SAILS FURLED', 'HALF SAIL', 'FULL SAIL'][g.sloop.sail];
+      if (g.mode === 'sail') {
+        ctx.drawImage(Art.icons.sail, 20, sy + 8, 36, 26);
+        Art.text(ctx, sailName, 64, sy + 12, { color: g.sloop.sail === 3 ? 'steel' : g.sloop.sail === 2 ? 'brass' : 'bone', scale: 2, shadow: 'dark' });
+      } else {
+        Art.text(ctx, g.mode === 'port' ? 'IN PORT' : 'ASHORE', 20, sy + 12, { color: 'steel', scale: 2, shadow: 'dark' });
+      }
+      var wl = g.slipstream ? 'SLIPSTREAM +15%' : g.tailwind ? 'TAILWIND +25%' : 'WIND ' + (Math.round((g.wind || 0) * 57.3) % 360) + '\u00b0';
+      Art.text(ctx, wl, 460, sy + 12, { color: g.slipstream ? 'bone' : g.tailwind ? 'brass' : 'steel', align: 'right', scale: 2, shadow: 'dark' });
+      var tn = g.targetName ? Viewport.clipText(g.targetName, 34) : (window.Arc ? Viewport.clipText(Arc.heading ? Arc.heading(g) : '', 34) : '');
+      if (tn) Art.text(ctx, tn, 240, sy + 46, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+      var cur = sy + 80 + 10;
+      if (g.carry) {
+        Art.panel(ctx, 8, cur, 464, 46, 'hud');
+        ctx.drawImage(Art.PROP['chest' + g.carry.tier].c, 16, cur + 4, 44, 36);
+        Art.text(ctx, TIER_NAME[g.carry.tier] + "'S CHEST", 72, cur + 10, { color: 'brass', scale: 2, shadow: 'dark' });
+        Art.text(ctx, 'CARRY ABOARD', 460, cur + 18, { color: 'steel', align: 'right', shadow: 'dark' });
+        cur += 54;
+      }
+      if (g.mode === 'sail' && g.sloop.chests.length) {
+        var dl = 'DECK: ' + g.sloop.chests.length + ' CHEST' + (g.sloop.chests.length > 1 ? 'S' : '');
+        Art.text(ctx, dl, 240, cur, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
+        cur += 26;
+      }
+      if (voy) {
+        var sos = voy.status === 'under_attack';
+        var vlbl = sos ? '[!] CREW SOS' : voy.status === 'landfall' ? 'LANDFALL' : Crew.fmtMs(Crew.timeLeft(voy)) + ' ' + voy.toName;
+        vlbl = Viewport.clipText(vlbl, 34);
+        Art.panel(ctx, 8, cur, 464, 26, 'hud');
+        Art.text(ctx, vlbl, 240, cur + 7, { color: sos ? 'red' : voy.status === 'landfall' ? 'brass' : 'steel', align: 'center', scale: 2, shadow: 'dark' });
+        cur += 34;
+      }
+      if (sosList.length) {
+        var on = Math.sin(g.time * 8) > 0;
+        var sl = Viewport.clipText('[!] CREW SOS  ' + sosList[0].ownerName, 34);
+        Art.panel(ctx, 8, cur, 464, 24, 'hud');
+        Art.text(ctx, sl, 240, cur + 6, { color: on ? 'red' : 'bone', align: 'center', scale: 2, shadow: 'dark' });
+        cur += 32;
+      }
+      /* toasts: 2 lines of 2x text with a shadow for legibility over the sea */
+      var shown = 0;
+      for (var ti = g.toasts.length - 1; ti >= 0 && shown < 3; ti--) {
+        var t = g.toasts[ti];
+        var a = Math.min(1, t.age < 0.2 ? t.age / 0.2 : Math.max(0, (2.2 - t.age) / 0.5));
+        if (a <= 0) continue;
+        ctx.globalAlpha = Math.max(0, Math.min(1, a));
+        Art.text(ctx, Viewport.clipText(t.text, 36), 240, cur + shown * 20, { color: Viewport.color(t.color || 'white'), align: 'center', scale: 2, shadow: 'dark' });
+        ctx.globalAlpha = 1;
+        shown++;
+      }
+      if (shown) cur += shown * 20 + 8;
+      /* next goal banner */
+      if (g.mode === 'sail' && g.state === 'play') {
+        var goal = '';
+        var casting = window.Intro && Intro.castoffActive && Intro.castoffActive();
+        var atSeadog = !!(window.Arc && Arc.atSeadog && Arc.atSeadog(g));
+        var calmOpening = !window.Arc || !Arc.introCalm || Arc.introCalm();
+        if (casting || (calmOpening && !atSeadog)) goal = 'SAIL TO K-11 (THE GLORIOUS SEA DOG TAVERN)';
+        if (!goal && window.Crew) {
+          var gv = Crew.voyage();
+          if (gv) {
+            if (gv.status === 'under_attack') goal = 'MAN THE CANNONS';
+            else if (gv.status === 'landfall') goal = 'LAND AT ' + gv.toName;
+            else goal = 'WATCH THE DECK - ' + Crew.fmtMs(Crew.timeLeft(gv));
+          }
+        }
+        if (!goal) {
+          var open = g.maps.filter(function (m) { return !m.dug; })[0];
+          if (open) goal = 'SAIL TO ' + open.islandName + '  ' + open.label;
+          else if (gv && gv.status === 'done') goal = 'ENTER A TAVERN - ASK FOR A RUMOR';
+          else {
+            var rk2 = rankFor(g.rep);
+            goal = rk2.next ? 'EARN ' + (rk2.next.xp - g.rep) + ' REP FOR ' + rk2.next.name : 'ENTER A TAVERN - ASK FOR A RUMOR';
+          }
+        }
+        var glines = Art.wrap(goal, 34);
+        if (glines.length > 3) glines = glines.slice(0, 3);
+        var gh = 34 + glines.length * 20;
+        Art.panel(ctx, 8, cur, 464, gh, 'hud');
+        Art.text(ctx, 'NEXT', 240, cur + 8, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
+        var gy = cur + 28;
+        for (var gi = 0; gi < glines.length; gi++) {
+          var line = glines[gi];
+          if (gi === glines.length - 1 && gi === 2) line = Viewport.clipText(line, 34);
+          Art.text(ctx, line, 240, gy + gi * 20, { color: 'bone', align: 'center', scale: 2, shadow: 'dark' });
+        }
+        cur += gh + 8;
+      }
+      /* action prompt above the DOM touch controls */
+      if (g.prompt) {
+        var plines = Art.wrap(g.prompt, 34).slice(0, 2);
+        var ph2 = 14 + plines.length * 20;
+        var py2 = vh - 238 - ph2 + Math.round(Math.sin(g.time * 5) * 1);
+        Art.panel(ctx, 8, py2, 464, ph2, 'hud');
+        for (var pi = 0; pi < plines.length; pi++) {
+          Art.text(ctx, plines[pi], 240, py2 + 9 + pi * 20, { color: 'bone', align: 'center', scale: 2, shadow: 'dark' });
+        }
+      }
+      if (g.spyView && g.mode === 'sail') {
+        ctx.strokeStyle = 'rgba(12,15,18,.82)';
+        ctx.lineWidth = 30;
+        ctx.strokeRect(0, 0, vw, vh);
+        var my = Math.round(vh * 0.45);
+        ctx.fillStyle = 'rgba(239,227,198,.35)';
+        ctx.fillRect(14, my - 2, 34, 1); ctx.fillRect(vw - 48, my - 2, 34, 1);
+        ctx.fillRect(14, my + 2, 34, 1); ctx.fillRect(vw - 48, my + 2, 34, 1);
+        Art.panel(ctx, 132, 74, 216, 34, 'hud');
+        Art.text(ctx, 'SPYGLASS', 240, 82, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
+      }
+      return;
+    }
+
+    /* ---- mobile landscape: 2x top strip built around the DOM buttons ---- */
+    var ccx = Math.round((vw - 220) / 2);
+    var lx = 8, ly = 6;
+    Art.panel(ctx, lx, ly, 172, 56, 'hud');
+    ctx.drawImage(Art.icons.coin, lx + 6, ly + 4, 16, 16);
+    Art.text(ctx, Viewport.clipText(String(g.gold), 6), lx + 26, ly + 4, { color: 'brass', scale: 2, shadow: 'dark' });
+    Art.text(ctx, 'PURSE', lx + 166, ly + 4, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
+    ctx.drawImage(Art.icons.star, lx + 6, ly + 20, 16, 16);
+    Art.text(ctx, Viewport.clipText(rk.rank.name, 11), lx + 26, ly + 21, { color: 'bone', scale: 2, shadow: 'dark' });
+    ctx.fillStyle = P.green; ctx.fillRect(lx + 8, ly + 39, 12, 12);
+    ctx.fillStyle = '#4c6b4a'; ctx.fillRect(lx + 8, ly + 45, 12, 6);
+    Art.text(ctx, Viewport.clipText(String(g.hoard || 0), 6), lx + 26, ly + 37, { color: 'green', scale: 2, shadow: 'dark' });
+    Art.text(ctx, 'HOARD', lx + 166, ly + 37, { color: 'green', align: 'right', scale: 2, shadow: 'dark' });
+    var sailX = 368, sailY = 6, sailW = 188, sailH = 36;
+    Art.panel(ctx, sailX, sailY, sailW, sailH, 'hud');
+    if (g.mode === 'sail') {
+      ctx.drawImage(Art.icons.sail, sailX + 8, sailY + 10);
+      var sln = window.Arc ? Arc.sailName(g.sloop.sail) : ['SAILS FURLED', 'HALF SAIL', 'FULL SAIL'][g.sloop.sail];
+      Art.text(ctx, Viewport.clipText(sln, 12), sailX + 36, sailY + 11, { color: g.sloop.sail === 3 ? 'steel' : g.sloop.sail === 2 ? 'brass' : 'bone', scale: 2, shadow: 'dark' });
+    } else {
+      Art.text(ctx, g.mode === 'port' ? 'IN PORT' : 'ASHORE', sailX + sailW / 2, sailY + 11, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+    }
+    var lcur = 68;
+    if (g.targetName) {
+      Art.text(ctx, Viewport.clipText(g.targetName, 32), ccx, lcur, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+      lcur += 20;
+    }
+    if (g.mode === 'sail' && g.sloop.chests.length) {
+      Art.text(ctx, Viewport.clipText('DECK: ' + g.sloop.chests.length + ' CHEST' + (g.sloop.chests.length > 1 ? 'S' : ''), 30), ccx, lcur, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
+      lcur += 20;
+    }
+    if (g.carry) {
+      Art.panel(ctx, 8, lcur, 214, 30, 'hud');
+      ctx.drawImage(Art.PROP['chest' + g.carry.tier].c, 12, lcur + 3, 32, 25);
+      Art.text(ctx, Viewport.clipText(TIER_NAME[g.carry.tier] + "'S CHEST", 13), 50, lcur + 8, { color: 'brass', scale: 2, shadow: 'dark' });
+      lcur += 34;
+    }
+    if (voy) {
+      var lsos = voy.status === 'under_attack';
+      var lvl = lsos ? '[!] CREW SOS' : voy.status === 'landfall' ? 'LANDFALL' : Crew.fmtMs(Crew.timeLeft(voy)) + ' ' + voy.toName;
+      var lvw = Math.min(360, Math.max(150, Math.min(Art.textWidth(lvl, 2) + 22, 360)));
+      var lvc = Math.max(10, Math.floor((lvw - 16) / 12));
+      Art.panel(ctx, ccx - Math.round(lvw / 2), lcur, lvw, 26, 'hud');
+      Art.text(ctx, Viewport.clipText(lvl, lvc), ccx, lcur + 6, { color: lsos ? 'red' : voy.status === 'landfall' ? 'brass' : 'steel', align: 'center', scale: 2, shadow: 'dark' });
+      lcur += 30;
+    }
+    if (sosList.length) {
+      var lon = Math.sin(g.time * 8) > 0;
+      Art.panel(ctx, 8, lcur, 436, 26, 'hud');
+      Art.text(ctx, Viewport.clipText('[!] CREW SOS  ' + sosList[0].ownerName + '  [A] CANNONS', 34), 226, lcur + 6, { color: lon ? 'red' : 'bone', align: 'center', scale: 2, shadow: 'dark' });
+      lcur += 30;
+    }
+    var lshown = 0;
+    for (var lt = g.toasts.length - 1; lt >= 0 && lshown < 2; lt--) {
+      var ltst = g.toasts[lt];
+      var la = Math.min(1, ltst.age < 0.2 ? ltst.age / 0.2 : Math.max(0, (2.2 - ltst.age) / 0.5));
+      if (la <= 0) continue;
+      ctx.globalAlpha = Math.max(0, Math.min(1, la));
+      Art.text(ctx, Viewport.clipText(ltst.text, 30), ccx, lcur + lshown * 20, { color: Viewport.color(ltst.color || 'white'), align: 'center', scale: 2, shadow: 'dark' });
+      ctx.globalAlpha = 1;
+      lshown++;
+    }
+    if (lshown) lcur += lshown * 20 + 4;
+    if (g.mode === 'sail' && g.state === 'play') {
+      var lgoal = '';
+      var lcasting = window.Intro && Intro.castoffActive && Intro.castoffActive();
+      var latSeadog = !!(window.Arc && Arc.atSeadog && Arc.atSeadog(g));
+      var lcalm = !window.Arc || !Arc.introCalm || Arc.introCalm();
+      if (lcasting || (lcalm && !latSeadog)) lgoal = 'SAIL TO K-11 (THE GLORIOUS SEA DOG TAVERN)';
+      if (!lgoal && window.Crew) {
+        var lgv = Crew.voyage();
+        if (lgv) {
+          if (lgv.status === 'under_attack') lgoal = 'MAN THE CANNONS';
+          else if (lgv.status === 'landfall') lgoal = 'LAND AT ' + lgv.toName;
+          else lgoal = 'WATCH THE DECK - ' + Crew.fmtMs(Crew.timeLeft(lgv));
+        }
+      }
+      if (!lgoal) {
+        var lopen = g.maps.filter(function (m) { return !m.dug; })[0];
+        if (lopen) lgoal = 'SAIL TO ' + lopen.islandName + '  ' + lopen.label;
+        else if (lgv && lgv.status === 'done') lgoal = 'ENTER A TAVERN - ASK FOR A RUMOR';
+        else {
+          var lrk = rankFor(g.rep);
+          lgoal = lrk.next ? 'EARN ' + (lrk.next.xp - g.rep) + ' REP FOR ' + lrk.next.name : 'ENTER A TAVERN - ASK FOR A RUMOR';
+        }
+      }
+      var lglines = Art.wrap('NEXT: ' + lgoal, 30).slice(0, 2);
+      var lbw = 380;
+      var lbx2 = Math.max(8, ccx - Math.round(lbw / 2));
+      if (lbx2 + lbw > 444) lbx2 = 444 - lbw;
+      var lgh = 14 + lglines.length * 20;
+      Art.panel(ctx, lbx2, lcur, lbw, lgh, 'hud');
+      for (var lgi = 0; lgi < lglines.length; lgi++) {
+        var lgt = lglines[lgi];
+        if (lgi === lglines.length - 1 && lglines.length === 2) lgt = Viewport.clipText(lgt, 30);
+        Art.text(ctx, lgt, lbx2 + Math.round(lbw / 2), lcur + 8 + lgi * 20, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
+      }
+    }
+    if (g.prompt) {
+      var lpw = Math.min(380, vw - 24);
+      var lpl = Art.wrap(g.prompt, 30).slice(0, 2);
+      var lph = 14 + lpl.length * 20;
+      var lpx = Math.round((vw - lpw) / 2);
+      var lpy = vh - 8 - lph + Math.round(Math.sin(g.time * 5) * 1);
+      if (lpy < lcur) lpy = lcur;
+      Art.panel(ctx, lpx, lpy, lpw, lph, 'hud');
+      for (var lpi = 0; lpi < lpl.length; lpi++) {
+        var lline = lpi === 1 && lpl.length === 2 ? Viewport.clipText(lpl[lpi], 30) : lpl[lpi];
+        Art.text(ctx, lline, Math.round(vw / 2), lpy + 8 + lpi * 20, { color: 'bone', align: 'center', scale: 2, shadow: 'dark' });
+      }
+    }
+    if (g.spyView && g.mode === 'sail') {
+      ctx.strokeStyle = 'rgba(12,15,18,.82)';
+      ctx.lineWidth = 30;
+      ctx.strokeRect(0, 0, vw, vh);
+      ctx.fillStyle = 'rgba(239,227,198,.35)';
+      ctx.fillRect(14, 158, 34, 1); ctx.fillRect(vw - 48, 158, 34, 1);
+      ctx.fillRect(14, 162, 34, 1); ctx.fillRect(vw - 48, 162, 34, 1);
+      Art.text(ctx, 'SPYGLASS', vw - 18, 48, { color: 'brass', align: 'right', shadow: 'dark' });
+    }
+  }
+
+  /* ---------------------------------------------------------------- mobile chart & dialogue */
+  function uiMobBtn(ctx, label, x, y, w, h, on, col) {
+    var P = Viewport.PAL;
+    Art.panel(ctx, x, y, w, h, 'hud');
+    if (on) {
+      ctx.fillStyle = P.brass;
+      ctx.fillRect(x + 1, y + 1, w - 2, 2); ctx.fillRect(x + 1, y + h - 3, w - 2, 2);
+      ctx.fillRect(x + 1, y + 1, 2, h - 2); ctx.fillRect(x + w - 3, y + 1, 2, h - 2);
+    }
+    var chars = Math.max(4, Math.floor((w - 16) / 12));
+    Art.text(ctx, Viewport.clipText(label, chars), x + w / 2, y + Math.round((h - 14) / 2), {
+      color: col || (on ? 'brass' : 'bone'), align: 'center', scale: 2, shadow: 'dark'
+    });
+  }
+  function drawMapMobile(ctx, g) {
+    var vw = VW(), vh = VH(), port = Viewport.portrait, hot = [], P = Viewport.PAL;
+    pixelSea(ctx, g.time);
+    ctx.fillStyle = 'rgba(6,12,16,.80)';
+    ctx.fillRect(0, 0, vw, vh);
+    var sosList = window.Crew ? Crew.sosList() : [];
+    var vv = window.Crew ? Crew.voyage() : null;
+    var sosN = sosList.length;
+    var vtxt = sosN ? 'SOS ' + sosN : vv ? (vv.status === 'landfall' ? 'LANDFALL' : Crew.fmtMs(Crew.timeLeft(vv))) : 'SIGN VOYAGE';
+    if (port) {
+      Art.panel(ctx, 8, 72, 464, 74, 'hud');
+      Art.text(ctx, "SHIP'S CHART & QUESTS", 20, 80, { color: 'brass', scale: 2, shadow: 'dark' });
+      Art.text(ctx, 'GOLD ' + g.gold + '  HOARD ' + (g.hoard || 0), 20, 104, { color: 'steel', scale: 2, shadow: 'dark' });
+      if (window.Emissary && Emissary.active && Emissary.active()) {
+        Art.text(ctx, Viewport.clipText('EMISSARY ' + Emissary.roman(Emissary.grade()) + ' X' + Emissary.mult().toFixed(2), 32), 460, 104, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
+      }
+      var hasSos = g.mapTab === 0 && sosList.length > 0;
+      var cy0 = hasSos ? 214 : 164;
+      if (hasSos) {
+        var on = Math.sin(g.time * 8) > 0;
+        Art.panel(ctx, 8, 156, 464, 44, 'hud');
+        ctx.fillStyle = on ? 'rgba(164,44,44,.55)' : 'rgba(90,20,20,.35)';
+        ctx.fillRect(12, 160, 456, 36);
+        Art.text(ctx, Viewport.clipText('CREW SOS  ' + sosList[0].ownerName, 34), 240, 171, { color: 'bone', align: 'center', scale: 2, shadow: 'dark' });
+      }
+      Art.panel(ctx, 8, cy0 - 14, 464, 452, 'hud');
+      if (g.mapTab === 0) {
+        UI.drawChart(ctx, g, 28, cy0, 420);
+        if (window.Expedition) Expedition.drawRouteOnChart(ctx, g, 28, cy0, 420);
+        if (g.sloop.sail === 3) {
+          var bx = Math.round(28 + (g.sloop.x / World.SIZE) * 420) + 7, by = Math.round(cy0 + (g.sloop.y / World.SIZE) * 420) + 9;
+          ctx.fillStyle = '#caf0f8';
+          for (var li = 0; li < 6; li++) ctx.fillRect(bx + li, by + (li & 1 ? 1 : 0), 2, 2);
+          ctx.fillStyle = '#14100c'; ctx.fillRect(bx + 8, by + 2, 6, 5);
+          ctx.fillStyle = '#c2351a'; ctx.fillRect(bx + 8, by, 3, 2);
+          ctx.fillStyle = '#f4ecd8'; ctx.fillRect(bx + 10, by + 3, 3, 2);
+        }
+        if (window.Crew && Crew.voyage() && Crew.voyage().status === 'sailing') {
+          var dsx = Math.round(28 + (g.sloop.x / World.SIZE) * 420), dsy = Math.round(cy0 + (g.sloop.y / World.SIZE) * 420);
+          hot.push({ x: dsx - 30, y: dsy - 30, w: 60, h: 60, act: 'deck' });
+        }
+        if (window.Extras) Extras.drawChartFx(ctx, g, 28, cy0, 420, hot);
+        if (window.Expedition) hot.push({ x: 28, y: cy0, w: 420, h: 420, act: 'courseAt' });
+        /* overwrite the tiny legacy grid letters with a readable frame label */
+        Art.text(ctx, 'SLOOP ' + (g.sloopLabel || '--'), 20, 606, { color: 'steel', scale: 2, shadow: 'dark' });
+        var realm = 'OPEN SEA', near = null, nd = 1e9;
+        World.islands.forEach(function (is) {
+          if (is.decor) return;
+          var dd = Math.hypot(is.parts[0].x - g.sloop.x, is.parts[0].y - g.sloop.y);
+          if (dd < nd) { nd = dd; near = is; }
+        });
+        if (near && nd < 720) realm = (World.REGION_NAME && World.REGION_NAME[near.region]) || realm;
+        Art.text(ctx, realm, 460, 606, { color: 'brass', align: 'right', scale: 2, shadow: 'dark' });
+      } else {
+        var map = g.maps[g.mapTab - 1];
+        Art.panel(ctx, 12, cy0, 456, 420, 'dark');
+        if (map) {
+          if (!map.canvas) UI.bakeMap(map);
+          if (map.canvas) ctx.drawImage(map.canvas, 24, cy0 + 12, 420, 396);
+        } else {
+          Art.text(ctx, 'NO MAP IN THIS SLOT', 240, cy0 + 200, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+        }
+        if (map) Art.text(ctx, Viewport.clipText((map.islandName || 'UNCHARTED') + '  ' + (map.label || ''), 34), 240, 606, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
+      }
+      /* tab row */
+      var tabs = [{ idx: 0, label: 'CHART' }];
+      for (var ti = 1; ti < g.maps.length + 1 && tabs.length < 4; ti++) tabs.push({ idx: ti, label: (g.maps[ti - 1].label || 'MAP ' + ti) });
+      var n = tabs.length, tw = Math.floor((464 - (n - 1) * 6) / n);
+      for (var t = 0; t < n; t++) {
+        var tx = 8 + t * (tw + 6), sel = g.mapTab === tabs[t].idx;
+        uiMobBtn(ctx, tabs[t].label, tx, 664, tw, 56, sel);
+        hot.push({ x: tx, y: 664, w: tw, h: 56, act: 'tab', index: tabs[t].idx });
+      }
+      /* voyage + crew + close */
+      Art.panel(ctx, 8, 724, 464, 86, 'hud');
+      uiMobBtn(ctx, 'VOYAGE ' + vtxt, 16, 734, 218, 66, false, 'brass');
+      uiMobBtn(ctx, 'CREW ' + (g.hoard || 0) + 'G', 244, 734, 220, 66, false, 'brass');
+      hot.push({ x: 16, y: 734, w: 218, h: 66, act: 'voyage' });
+      hot.push({ x: 244, y: 734, w: 220, h: 66, act: 'crew' });
+      Art.panel(ctx, 8, 818, 464, 112, 'hud');
+      Art.text(ctx, g.mapTab === 0 ? 'TAP AN ISLE TO SET COURSE' : 'TREASURE MAP', 20, 830, { color: 'bone', scale: 2, shadow: 'dark' });
+      Art.text(ctx, g.mapTab === 0 ? 'TAP SLOOP FOR DECK VIEW' : 'TAP A TAB TO SWITCH', 20, 856, { color: 'steel', scale: 2, shadow: 'dark' });
+      Art.text(ctx, hasSos ? 'CANNONS READY FOR CREW SOS' : 'GOLD ' + g.gold + '  HOARD ' + (g.hoard || 0), 20, 882, { color: 'brass', scale: 2, shadow: 'dark' });
+      uiMobBtn(ctx, 'CLOSE CHART', 8, 942, 464, 68, true);
+      hot.push({ x: 8, y: 942, w: 464, h: 68, act: 'close' });
+      return hot;
+    }
+    /* landscape 693 x 320: chart on the left, tabs and actions on the right */
+    Art.panel(ctx, 8, 4, vw - 194, 38, 'hud');
+    Art.text(ctx, "SHIP'S CHART", 18, 14, { color: 'brass', scale: 2, shadow: 'dark' });
+    Art.panel(ctx, 8, 46, 254, 268, 'hud');
+    if (sosList.length && g.mapTab === 0) {
+      var onL = Math.sin(g.time * 8) > 0;
+      Art.text(ctx, Viewport.clipText('SOS ' + sosList[0].ownerName, 18), 240, 52, { color: onL ? 'red' : 'brass', align: 'right', scale: 2, shadow: 'dark' });
+    }
+    if (g.mapTab === 0) {
+      UI.drawChart(ctx, g, 16, 68, 236);
+      if (window.Expedition) Expedition.drawRouteOnChart(ctx, g, 16, 68, 236);
+      if (window.Crew && Crew.voyage() && Crew.voyage().status === 'sailing') {
+        var dsxL = Math.round(16 + (g.sloop.x / World.SIZE) * 236), dsyL = Math.round(68 + (g.sloop.y / World.SIZE) * 236);
+        hot.push({ x: dsxL - 26, y: dsyL - 26, w: 52, h: 52, act: 'deck' });
+      }
+      if (window.Extras) Extras.drawChartFx(ctx, g, 16, 68, 236, hot);
+      if (window.Expedition) hot.push({ x: 16, y: 68, w: 236, h: 236, act: 'courseAt' });
+    } else {
+      var mapL = g.maps[g.mapTab - 1];
+      Art.panel(ctx, 12, 52, 246, 250, 'dark');
+      if (mapL) {
+        if (!mapL.canvas) UI.bakeMap(mapL);
+        if (mapL.canvas) ctx.drawImage(mapL.canvas, 16, 56, 238, 238);
+      } else Art.text(ctx, 'NO MAP', 240, 170, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+    }
+    var rx = 270, rw = vw - rx - 8;
+    var tabsL = [{ idx: 0, label: 'CHART' }];
+    for (var tiL = 1; tiL < g.maps.length + 1 && tabsL.length < 4; tiL++) tabsL.push({ idx: tiL, label: (g.maps[tiL - 1].label || 'MAP ' + tiL) });
+    var nL = tabsL.length, twL = Math.floor((rw - (nL - 1) * 6) / nL);
+    for (var tL = 0; tL < nL; tL++) {
+      var txL = rx + tL * (twL + 6), selL = g.mapTab === tabsL[tL].idx;
+      uiMobBtn(ctx, tabsL[tL].label, txL, 48, twL, 40, selL);
+      hot.push({ x: txL, y: 48, w: twL, h: 40, act: 'tab', index: tabsL[tL].idx });
+    }
+    Art.panel(ctx, rx, 94, rw, 138, 'hud');
+    if (g.mapTab === 0) {
+      var realmL = 'OPEN SEA', nearL = null, ndL = 1e9;
+      World.islands.forEach(function (is) {
+        if (is.decor) return;
+        var dd = Math.hypot(is.parts[0].x - g.sloop.x, is.parts[0].y - g.sloop.y);
+        if (dd < ndL) { ndL = dd; nearL = is; }
+      });
+      if (nearL && ndL < 720) realmL = (World.REGION_NAME && World.REGION_NAME[nearL.region]) || realmL;
+      Art.text(ctx, 'SLOOP ' + (g.sloopLabel || '--'), rx + 12, 104, { color: 'brass', scale: 2, shadow: 'dark' });
+      Art.text(ctx, realmL, rx + rw - 12, 104, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
+      Art.text(ctx, 'PERSONAL ' + g.gold, rx + 12, 132, { color: 'steel', scale: 2, shadow: 'dark' });
+      Art.text(ctx, 'HOARD ' + (g.hoard || 0), rx + rw - 12, 132, { color: 'brass', align: 'right', scale: 2, shadow: 'dark' });
+      Art.text(ctx, 'TAP AN ISLE TO SET COURSE', rx + 12, 162, { color: 'bone', scale: 2, shadow: 'dark' });
+      Art.text(ctx, 'TAP SLOOP FOR DECK VIEW', rx + 12, 188, { color: 'steel', scale: 2, shadow: 'dark' });
+      if (sosN) Art.text(ctx, 'CREW SOS ' + sosN + ' - SEE VOYAGE', rx + 12, 210, { color: 'red', scale: 2, shadow: 'dark' });
+    } else {
+      var mL = g.maps[g.mapTab - 1];
+      Art.text(ctx, Viewport.clipText(mL ? (mL.islandName || 'UNCHARTED') : 'NO MAP', 28), rx + 12, 104, { color: 'brass', scale: 2, shadow: 'dark' });
+      Art.text(ctx, mL ? ((mL.label || '') + '  ' + (TIER_NAME[mL.tier] || '')) : '', rx + 12, 132, { color: 'steel', scale: 2, shadow: 'dark' });
+      Art.text(ctx, mL ? (mL.dug ? 'DONE' : mL.found ? 'X FOUND' : 'DIG') : '', rx + 12, 162, { color: mL && mL.dug ? 'green' : mL && mL.found ? 'brass' : 'steel', scale: 2, shadow: 'dark' });
+    }
+    var b1w = Math.floor((rw - 6) / 2);
+    uiMobBtn(ctx, 'VOYAGE ' + vtxt, rx, 238, b1w, 42, false, 'brass');
+    uiMobBtn(ctx, 'CREW ' + (g.hoard || 0) + 'G', rx + b1w + 6, 238, rw - b1w - 6, 42, false, 'brass');
+    hot.push({ x: rx, y: 238, w: b1w, h: 42, act: 'voyage' });
+    hot.push({ x: rx + b1w + 6, y: 238, w: rw - b1w - 6, h: 42, act: 'crew' });
+    uiMobBtn(ctx, 'CLOSE CHART', rx, 284, rw, 32, true);
+    hot.push({ x: rx, y: 284, w: rw, h: 32, act: 'close' });
+    return hot;
+  }
+  function drawDialogueMobile(ctx, g) {
+    var d = g.dialog; if (!d) return;
+    var vw = VW(), vh = VH(), port = Viewport.portrait, P = Viewport.PAL;
+    var por = (d.portrait && Art.npc.portrait[d.portrait]) || null;
+    var full = d.lines[d.idx] || '';
+    var shown = full.slice(0, Math.floor(d.chars));
+    var blink = Math.sin(g.time * 6) > 0;
+    if (port) {
+      var py = Math.round(vh - 456), ph = 206;
+      Art.panel(ctx, 8, py, 464, ph, 'hud');
+      var tx = 20;
+      if (por) {
+        ctx.fillStyle = P.ink; ctx.fillRect(18, py + 14, 96, 96);
+        ctx.fillStyle = P.brassDk; ctx.fillRect(20, py + 16, 92, 2);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(por, 24, py + 20, 84, 84);
+        tx = 126;
+      }
+      Art.text(ctx, Viewport.clipText(d.name || 'PIRATE', por ? 26 : 34), tx, py + 12, { color: 'brass', scale: 2, shadow: 'dark' });
+      ctx.fillStyle = P.brassDk; ctx.fillRect(tx, py + 34, 464 - tx - 16, 1);
+      var chars = por ? 26 : 34;
+      var lines = Art.wrap(shown, chars);
+      for (var i = 0; i < lines.length && i < 5; i++) {
+        Art.text(ctx, lines[i], tx, py + 44 + i * 22, { color: 'bone', scale: 2, shadow: 'dark' });
+      }
+      if (d.chars >= full.length && blink) Art.text(ctx, '[A] CONTINUE', 458, py + ph - 28, { color: 'brass', align: 'right', scale: 2, shadow: 'dark' });
+    } else {
+      var ly = vh - 116, lh = 108;
+      Art.panel(ctx, 8, ly, vw - 16, lh, 'hud');
+      var lx = 20;
+      if (por) {
+        ctx.fillStyle = P.ink; ctx.fillRect(18, ly + 14, 76, 76);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(por, 22, ly + 18, 68, 68);
+        lx = 104;
+      }
+      Art.text(ctx, Viewport.clipText(d.name || 'PIRATE', 20), lx, ly + 8, { color: 'brass', scale: 2, shadow: 'dark' });
+      var charsL = Math.floor((vw - lx - 26) / 12);
+      var linesL = Art.wrap(shown, charsL);
+      for (var j = 0; j < linesL.length && j < 3; j++) {
+        Art.text(ctx, linesL[j], lx, ly + 32 + j * 21, { color: 'bone', scale: 2, shadow: 'dark' });
+      }
+      if (d.chars >= full.length && blink) Art.text(ctx, '[A]', vw - 18, ly + lh - 24, { color: 'brass', align: 'right', scale: 2, shadow: 'dark' });
+    }
+  }
 
   function hex(c) {
     var n = parseInt(c.slice(1), 16);

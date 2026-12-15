@@ -2,7 +2,9 @@
  *
  *   node tools/bake-minigame-atlas.mjs
  *
- * Writes assets/minigames.png: 256x256 RGBA, 8x8 grid of 32x32 cells.
+ * Writes assets/minigames.png: 512x640 RGBA.
+ *   - top-left 256x256: 8x8 grid of 32x32 legacy minigame cells (indices 0..55)
+ *   - y=256..639: 4x3 grid of 128x128 Duel sprites (hero pirate + skeleton captains)
  * Every sprite is drawn pixel by pixel in a 4-tone hue-shifted ramp with a
  * 1px #14100d outline. No SVG, no fonts, no gradients, no anti-aliasing:
  * each output pixel is either fully transparent or fully opaque.
@@ -18,7 +20,8 @@ import sharp from 'sharp';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const W = 256, H = 256, CELL = 32, COLS = 8;
+const W = 512, H = 640, CELL = 32, COLS = 8;
+const DUEL = { x: 0, y: 256, cell: 128, cols: 4 };
 const OUTLINE = '#14100d';
 const ATLAS = Buffer.alloc(W * H * 4, 0);
 
@@ -43,29 +46,33 @@ const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
 
 /* ---------------------------------------------------------------- cell */
 class Cell {
-  constructor(allowEdge) {
-    this.a = new Uint8Array(CELL * CELL * 4);
+  constructor(allowEdge, size) {
+    this.S = size || CELL;
+    this.a = new Uint8Array(this.S * this.S * 4);
     this.allowEdge = !!allowEdge;
     this.painted = 0;
   }
   set(x, y, col) {
     x |= 0; y |= 0;
-    if (x < 0 || y < 0 || x >= CELL || y >= CELL) return;
-    const i = (y * CELL + x) * 4, c = rgb(col);
+    const S = this.S;
+    if (x < 0 || y < 0 || x >= S || y >= S) return;
+    const i = (y * S + x) * 4, c = rgb(col);
     this.a[i] = c[0]; this.a[i + 1] = c[1]; this.a[i + 2] = c[2]; this.a[i + 3] = 255;
     this.painted++;
   }
   erase(x, y, w = 1, h = 1) {
+    const S = this.S;
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
       const px = (x + i) | 0, py = (y + j) | 0;
-      if (px < 0 || py < 0 || px >= CELL || py >= CELL) continue;
-      const k = (py * CELL + px) * 4;
+      if (px < 0 || py < 0 || px >= S || py >= S) continue;
+      const k = (py * S + px) * 4;
       this.a[k + 3] = 0;
     }
   }
   alpha(x, y) {
-    if (x < 0 || y < 0 || x >= CELL || y >= CELL) return 0;
-    return this.a[(y * CELL + x) * 4 + 3];
+    const S = this.S;
+    if (x < 0 || y < 0 || x >= S || y >= S) return 0;
+    return this.a[(y * S + x) * 4 + 3];
   }
   rect(x, y, w, h, col) {
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.set(x + i, y + j, col);
@@ -128,9 +135,10 @@ class Cell {
     }
   }
   poly(pts, col) {
+    const S = this.S;
     const ys = pts.map(p => p[1]);
     const y0 = Math.max(0, Math.floor(Math.min(...ys)));
-    const y1 = Math.min(CELL - 1, Math.ceil(Math.max(...ys)));
+    const y1 = Math.min(S - 1, Math.ceil(Math.max(...ys)));
     for (let y = y0; y <= y1; y++) {
       const xs = [];
       for (let i = 0; i < pts.length; i++) {
@@ -148,35 +156,46 @@ class Cell {
   }
   /* 1px dark rim around the alpha silhouette; snapshot first so it never cascades */
   outline() {
+    const S = this.S;
     const src = this.a.slice();
-    for (let y = 1; y < CELL - 1; y++) for (let x = 1; x < CELL - 1; x++) {
-      if (src[(y * CELL + x) * 4 + 3]) continue;
-      const n = (x > 0 && src[(y * CELL + x - 1) * 4 + 3]) ||
-        (x < CELL - 1 && src[(y * CELL + x + 1) * 4 + 3]) ||
-        (y > 0 && src[((y - 1) * CELL + x) * 4 + 3]) ||
-        (y < CELL - 1 && src[((y + 1) * CELL + x) * 4 + 3]);
+    for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) {
+      if (src[(y * S + x) * 4 + 3]) continue;
+      const n = (x > 0 && src[(y * S + x - 1) * 4 + 3]) ||
+        (x < S - 1 && src[(y * S + x + 1) * 4 + 3]) ||
+        (y > 0 && src[((y - 1) * S + x) * 4 + 3]) ||
+        (y < S - 1 && src[((y + 1) * S + x) * 4 + 3]);
       if (n) this.set(x, y, OUTLINE);
     }
   }
   check(index) {
+    const S = this.S;
     if (!this.allowEdge) {
-      for (let i = 0; i < CELL; i++) {
+      for (let i = 0; i < S; i++) {
         const bad = this.alpha(i, 0) ? [i, 0]
-          : this.alpha(i, CELL - 1) ? [i, CELL - 1]
+          : this.alpha(i, S - 1) ? [i, S - 1]
             : this.alpha(0, i) ? [0, i]
-              : this.alpha(CELL - 1, i) ? [CELL - 1, i] : null;
+              : this.alpha(S - 1, i) ? [S - 1, i] : null;
         if (bad) throw new Error('cell ' + index + ' touches a cell edge at ' + bad[0] + ',' + bad[1]);
       }
     }
     let solid = 0;
-    for (let y = 0; y < CELL; y++) for (let x = 0; x < CELL; x++) if (this.alpha(x, y)) solid++;
-    if (solid < 30) throw new Error('cell ' + index + ' is too empty (' + solid + ' px)');
-    if (solid > 1024) throw new Error('cell ' + index + ' is too full (' + solid + ' px)');
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (this.alpha(x, y)) solid++;
+    const minPx = S > 32 ? 1800 : 30, maxPx = S > 32 ? Math.floor(S * S * 0.86) : 1024;
+    if (solid < minPx) throw new Error('cell ' + index + ' is too empty (' + solid + ' px)');
+    if (solid > maxPx) throw new Error('cell ' + index + ' is too full (' + solid + ' px)');
   }
   blit(index) {
     const ox = (index % COLS) * CELL, oy = Math.floor(index / COLS) * CELL;
     for (let y = 0; y < CELL; y++) for (let x = 0; x < CELL; x++) {
       const s = (y * CELL + x) * 4, d = ((oy + y) * W + ox + x) * 4;
+      if (!this.a[s + 3]) continue;
+      ATLAS[d] = this.a[s]; ATLAS[d + 1] = this.a[s + 1]; ATLAS[d + 2] = this.a[s + 2]; ATLAS[d + 3] = 255;
+    }
+  }
+  blitAt(ox, oy) {
+    const S = this.S;
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const s = (y * S + x) * 4, d = ((oy + y) * W + ox + x) * 4;
       if (!this.a[s + 3]) continue;
       ATLAS[d] = this.a[s]; ATLAS[d + 1] = this.a[s + 1]; ATLAS[d + 2] = this.a[s + 2]; ATLAS[d + 3] = 255;
     }
@@ -722,6 +741,407 @@ sprite(idx++, c => {
   c.px(18, 24, '#ffffff'); c.px(27, 16, BONE.h); c.px(26, 21, BONE.h);
 });
 
+/* ================================================================ DUEL sprites (128x128) */
+const DC = 128;
+const DL = {
+  red: ramp('#a82c2c'), navy: ramp('#27344c'), leather: ramp('#6b4226'), leatherDk: ramp('#3e2a1c'),
+  brass: ramp('#d4a84f'), steel: ramp('#b9c6cc'), bone: ramp('#e8e0cc'), boneDim: ramp('#c9bda2'),
+  hat: ramp('#2b2329'), skin: ramp('#d7a071'), hair: ramp('#4a2e20'), white: '#fff6d8',
+  goldTrim: ramp('#e0a93a'), royal: ramp('#2a3a58'), purple: ramp('#4a2c62'), purpleHi: ramp('#8a5ac0'),
+  char: ramp('#3a2e2a'), ember: ramp('#d9531e'), shadow: ramp('#14100d'), cavity: ramp('#1c1414'), ash: ramp('#5a5450')
+};
+function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+function toneAt(r, t, x, y) {
+  const b = (BAYER[y & 3][x & 3] + 0.5) / 16;
+  const v = t * 3 + (b - 0.5) * 1.05;
+  return v < 0.5 ? r.d : v < 1.5 ? r.b : v < 2.5 ? r.m : r.h;
+}
+function shadeEll(c, cx, cy, rx, ry, r, lx, ly, bias) {
+  lx = lx === undefined ? -0.45 : lx; ly = ly === undefined ? -0.65 : ly; bias = bias === undefined ? 0.52 : bias;
+  const y0 = Math.round(cy - ry), y1 = Math.round(cy + ry), x0 = Math.round(cx - rx), x1 = Math.round(cx + rx);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const dx = (x - cx) / rx, dy = (y - cy) / ry, d2 = dx * dx + dy * dy;
+    if (d2 > 1) continue;
+    const t = clamp01(bias + (dx * lx + dy * ly) * 0.62 + (1 - Math.sqrt(d2)) * 0.06);
+    c.set(x, y, toneAt(r, t, x, y));
+  }
+}
+function shadeRect(c, x, y, w, h, r, dir, bias) {
+  bias = bias === undefined ? 0.52 : bias;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const u = dir === 'v' ? 1 - j / Math.max(1, h - 1) : 1 - i / Math.max(1, w - 1);
+    const t = clamp01(bias + (u - 0.5) * 0.75);
+    c.set(x + i, y + j, toneAt(r, t, x + i, y + j));
+  }
+}
+function inPoly(pts, x, y) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
+    if (((yi > y) !== (yj > y)) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+function shadePoly(c, pts, r, lx, ly, bias) {
+  lx = lx === undefined ? -0.4 : lx; ly = ly === undefined ? -0.6 : ly; bias = bias === undefined ? 0.5 : bias;
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const bx = Math.min(...xs), by = Math.min(...ys), ex = Math.max(...xs), ey = Math.max(...ys);
+  const cx = (bx + ex) / 2, cy = (by + ey) / 2, rx = Math.max(1, (ex - bx) / 2), ry = Math.max(1, (ey - by) / 2);
+  for (let y = Math.floor(by); y <= Math.ceil(ey); y++) for (let x = Math.floor(bx); x <= Math.ceil(ex); x++) {
+    if (!inPoly(pts, x, y)) continue;
+    const dx = (x - cx) / rx, dy = (y - cy) / ry;
+    const t = clamp01(bias + (dx * lx + dy * ly) * 0.5);
+    c.set(x, y, toneAt(r, t, x, y));
+  }
+}
+function limb(c, x0, y0, x1, y1, w, r, lx, ly) {
+  const dist = Math.hypot(x1 - x0, y1 - y0), steps = Math.max(2, Math.ceil(dist));
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
+    shadeEll(c, x, y, w / 2, w / 2, r, lx, ly, 0.5);
+  }
+}
+function cutlass(c, hx, hy, tx, ty, thick) {
+  const dx = tx - hx, dy = ty - hy, len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len, ny = dx / len;
+  const bend = len * 0.10;
+  /* blade: dark spine, steel body, bright edge, curved toward the tip */
+  const pts = [];
+  for (let i = 0; i <= 8; i++) {
+    const t = i / 8, b = Math.sin(t * Math.PI) * bend;
+    pts.push([hx + dx * t + nx * b, hy + dy * t + ny * b]);
+  }
+  for (let i = 0; i < 8; i++) {
+    const w = thick * (1 - i / 10);
+    c.line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], DL.steel.d, w + 2);
+  }
+  for (let i = 0; i < 8; i++) {
+    const w = thick * (1 - i / 10);
+    c.line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], DL.steel.b, Math.max(1, w));
+    c.line(pts[i][0] + 1, pts[i][1] - 1, pts[i + 1][0] + 1, pts[i + 1][1] - 1, DL.steel.h, 1);
+  }
+  c.px(Math.round(tx), Math.round(ty), DL.white);
+}
+
+function paintHero(c, frame) {
+  const R = DL.red, NV = DL.navy, LE = DL.leather, BR = DL.brass, ST = DL.steel, HT = DL.hat;
+  const lunge = frame === 1, guard = frame === 2;
+  const ox = lunge ? 2 : guard ? -3 : 0;
+  /* legs + boots */
+  shadeRect(c, 42 + ox, 84, 17, 24, NV, 'v');
+  shadeRect(c, 65 + ox, 84, 17, 24, NV, 'v');
+  c.vline(58 + ox, 88, 16, NV.d); c.vline(65 + ox, 88, 16, NV.d);
+  c.rect(40 + ox, 102, 21, 6, LE.b); c.hline(40 + ox, 102, 21, LE.m); c.hline(40 + ox, 107, 21, LE.d);
+  c.rect(63 + ox, 102, 21, 6, LE.b); c.hline(63 + ox, 102, 21, LE.m); c.hline(63 + ox, 107, 21, LE.d);
+  shadeEll(c, 48 + ox, 115, 12, 7, LE, -0.25, -0.65, 0.48);
+  shadeEll(c, 76 + ox, 115, 12, 7, LE, -0.25, -0.65, 0.48);
+  c.rect(39 + ox, 120, 18, 3, LE.d); c.rect(67 + ox, 120, 18, 3, LE.d);
+  c.rect(60 + ox, 112, 4, 8, OUTLINE);
+  c.px(44 + ox, 112, BR.m); c.px(45 + ox, 112, BR.h); c.px(68 + ox, 112, BR.m); c.px(69 + ox, 112, BR.h);
+  /* coat tails behind the legs */
+  const tailL = lunge ? [[34 + ox, 78], [62 + ox, 78], [56 + ox, 102], [40 + ox, 113], [20 + ox, 103]]
+    : guard ? [[36 + ox, 78], [62 + ox, 78], [58 + ox, 108], [42 + ox, 101], [24 + ox, 107]]
+      : [[36 + ox, 78], [62 + ox, 78], [58 + ox, 104], [44 + ox, 98], [30 + ox, 103]];
+  const tailR = lunge ? [[64 + ox, 78], [88 + ox, 78], [100 + ox, 96], [92 + ox, 109], [74 + ox, 101]]
+    : guard ? [[64 + ox, 78], [88 + ox, 78], [96 + ox, 104], [82 + ox, 108], [70 + ox, 98]]
+      : [[64 + ox, 78], [88 + ox, 78], [96 + ox, 99], [86 + ox, 106], [72 + ox, 100]];
+  shadePoly(c, tailL, R, -0.35, -0.5, 0.44);
+  shadePoly(c, tailR, R, -0.3, -0.5, 0.5);
+  /* brass coat-tail trim + split seam */
+  c.line(34 + ox, 80, 28 + ox, 102, BR.d, 2); c.line(35 + ox, 80, 29 + ox, 100, BR.b, 1);
+  c.line(88 + ox, 80, 96 + ox, 99, BR.d, 2); c.line(87 + ox, 80, 94 + ox, 97, BR.b, 1);
+  c.vline(63 + ox, 80, 20, R.d);
+  c.px(36 + ox, 100, R.h); c.px(30 + ox, 94, R.m); c.px(92 + ox, 96, R.m);
+  /* torso coat */
+  shadePoly(c, [[38 + ox, 45], [88 + ox, 45], [87 + ox, 82], [41 + ox, 82]], R, -0.45, -0.6, 0.52);
+  c.line(42 + ox, 48, 42 + ox, 80, R.d, 1); c.line(86 + ox, 48, 86 + ox, 80, R.d, 1);
+  c.line(44 + ox, 50, 44 + ox, 78, R.m, 1);
+  /* back seam + small bone skull crest stitched on the coat */
+  c.line(64 + ox, 48, 64 + ox, 74, R.d, 1);
+  c.rect(61 + ox, 54, 8, 7, DL.bone.m); c.rect(62 + ox, 56, 2, 2, OUTLINE); c.rect(66 + ox, 56, 2, 2, OUTLINE);
+  c.rect(63 + ox, 59, 4, 1, OUTLINE); c.px(61 + ox, 54, DL.bone.h); c.px(62 + ox, 61, DL.bone.d); c.px(67 + ox, 61, DL.bone.d);
+  /* belt + buckle */
+  c.rect(39 + ox, 75, 50, 7, LE.d); c.hline(39 + ox, 76, 50, LE.b); c.hline(39 + ox, 79, 50, LE.d);
+  c.rect(60 + ox, 74, 10, 9, BR.d); c.rect(61 + ox, 75, 8, 7, BR.b); c.rect(62 + ox, 76, 6, 2, BR.h); c.rect(63 + ox, 78, 4, 3, OUTLINE);
+  /* epaulettes with fringe */
+  shadeEll(c, 40 + ox, 46, 11, 6, BR, -0.4, -0.7, 0.56);
+  shadeEll(c, 87 + ox, 45, 11, 6, BR, -0.4, -0.7, 0.56);
+  for (let i = 0; i < 6; i++) { c.vline(32 + ox + i * 3, 51, 3, i & 1 ? BR.m : BR.b); c.vline(80 + ox + i * 3, 50, 3, i & 1 ? BR.m : BR.b); }
+  /* left arm / right arm */
+  if (lunge) {
+    limb(c, 41 + ox, 49, 30 + ox, 44, 13, R, -0.4, -0.6);
+    limb(c, 30 + ox, 44, 20 + ox, 36, 11, R, -0.4, -0.6);
+    shadeEll(c, 18 + ox, 34, 5, 5, LE, -0.4, -0.6, 0.5);
+    c.line(23 + ox, 40, 27 + ox, 42, BR.b, 2);
+  } else if (guard) {
+    limb(c, 36 + ox, 49, 23 + ox, 58, 13, R, -0.4, -0.6);
+    limb(c, 23 + ox, 58, 16 + ox, 68, 11, R, -0.4, -0.6);
+    c.line(20 + ox, 63, 24 + ox, 65, BR.d, 3); c.line(20 + ox, 62, 23 + ox, 64, BR.b, 1);
+    shadeEll(c, 14 + ox, 70, 5, 5, LE, -0.4, -0.6, 0.5);
+  } else {
+    limb(c, 38 + ox, 49, 30 + ox, 63, 13, R, -0.4, -0.6);
+    limb(c, 30 + ox, 63, 28 + ox, 76, 11, R, -0.4, -0.6);
+    c.line(26 + ox, 69, 26 + ox, 75, BR.d, 3); c.line(25 + ox, 69, 25 + ox, 75, BR.b, 1);
+    shadeEll(c, 27 + ox, 80, 5, 5, LE, -0.4, -0.6, 0.5);
+  }
+  /* neck + head */
+  c.rect(58 + ox, 37, 14, 9, R.d); c.rect(60 + ox, 35, 10, 7, DL.skin.d);
+  c.rect(58 + ox, 44, 16, 3, BR.d); c.hline(58 + ox, 44, 16, BR.b);
+  shadeEll(c, 58 + ox, 29, 9, 11, DL.hair, -0.4, -0.6, 0.42);
+  shadeEll(c, 67 + ox, 31, 13, 14, DL.skin, -0.35, -0.6, 0.56);
+  shadeEll(c, 56 + ox, 33, 3, 4, DL.skin, -0.3, -0.6, 0.48);
+  c.rect(75 + ox, 29, 2, 3, OUTLINE); c.rect(78 + ox, 28, 1, 3, DL.skin.d);
+  c.rect(72 + ox, 26, 6, 2, DL.hair.d); c.rect(79 + ox, 32, 2, 3, DL.skin.m);
+  c.rect(73 + ox, 38, 5, 1, OUTLINE); c.px(80 + ox, 37, DL.skin.d); c.px(79 + ox, 40, DL.skin.d);
+  /* bandana */
+  c.rect(54 + ox, 17, 26, 5, R.b); c.hline(54 + ox, 17, 26, R.m); c.hline(54 + ox, 21, 26, R.d);
+  c.rect(52 + ox, 20, 4, 6, R.b); c.px(52 + ox, 25, R.m); c.line(53 + ox, 26, 48 + ox, 32, R.d, 2);
+  /* tricorn hat: crown, brim, brass edge, skull badge, feather */
+  shadeEll(c, 66 + ox, 12, 22, 10, HT, -0.35, -0.7, 0.52);
+  shadePoly(c, [[32 + ox, 21], [42 + ox, 13], [58 + ox, 18], [72 + ox, 17], [88 + ox, 12], [102 + ox, 20], [94 + ox, 27], [78 + ox, 23], [64 + ox, 25], [48 + ox, 23], [38 + ox, 27]], HT, -0.35, -0.65, 0.5);
+  c.line(43 + ox, 14, 57 + ox, 18, BR.d, 2); c.line(44 + ox, 13, 56 + ox, 17, BR.b, 1);
+  c.line(76 + ox, 17, 88 + ox, 13, BR.d, 2); c.line(76 + ox, 16, 87 + ox, 12, BR.b, 1);
+  c.line(38 + ox, 24, 48 + ox, 21, HT.m, 1); c.line(80 + ox, 21, 96 + ox, 24, HT.d, 1);
+  c.rect(62 + ox, 9, 9, 8, OUTLINE); c.rect(63 + ox, 10, 7, 6, DL.bone.b); c.hline(63 + ox, 10, 7, DL.bone.h);
+  c.rect(64 + ox, 12, 2, 2, OUTLINE); c.rect(67 + ox, 12, 2, 2, OUTLINE); c.rect(65 + ox, 15, 3, 1, OUTLINE);
+  /* feather sweeping off the right side of the hat */
+  shadePoly(c, [[86 + ox, 15], [93 + ox, 7], [104 + ox, 2], [108 + ox, 4], [99 + ox, 11], [93 + ox, 18]], DL.bone, -0.4, -0.6, 0.62);
+  c.line(92 + ox, 12, 104 + ox, 4, DL.bone.d, 1); c.px(103 + ox, 4, DL.red.m); c.px(104 + ox, 5, DL.red.b);
+  /* right arm + cutlass */
+  if (lunge) {
+    limb(c, 90 + ox, 50, 100 + ox, 56, 13, R, -0.45, -0.6);
+    limb(c, 100 + ox, 56, 108 + ox, 62, 12, R, -0.45, -0.6);
+    c.line(102 + ox, 53, 108 + ox, 58, BR.d, 4); c.line(102 + ox, 52, 108 + ox, 57, BR.b, 2);
+    shadeEll(c, 110 + ox, 64, 5, 5, LE, -0.4, -0.6, 0.52);
+    c.rect(113 + ox, 54, 6, 6, BR.b); c.rect(114 + ox, 55, 4, 2, BR.h); c.rect(110 + ox, 66, 2, 4, BR.d);
+    cutlass(c, 114 + ox, 64, 118, 98, 5);
+  } else if (guard) {
+    limb(c, 86 + ox, 50, 94 + ox, 60, 13, R, -0.45, -0.6);
+    limb(c, 94 + ox, 60, 100 + ox, 52, 12, R, -0.45, -0.6);
+    c.line(93 + ox, 63, 99 + ox, 59, BR.d, 4); c.line(93 + ox, 62, 99 + ox, 58, BR.b, 2);
+    shadeEll(c, 101 + ox, 50, 6, 5, LE, -0.4, -0.6, 0.52);
+    c.rect(96 + ox, 42, 10, 5, BR.b); c.rect(97 + ox, 43, 8, 2, BR.h); c.rect(100 + ox, 46, 2, 6, BR.d);
+    cutlass(c, 101 + ox, 42, 108, 4, 5);
+  } else {
+    limb(c, 88 + ox, 50, 99 + ox, 58, 13, R, -0.45, -0.6);
+    limb(c, 99 + ox, 58, 108 + ox, 64, 12, R, -0.45, -0.6);
+    c.line(102 + ox, 56, 108 + ox, 61, BR.d, 4); c.line(102 + ox, 55, 108 + ox, 60, BR.b, 2);
+    shadeEll(c, 111 + ox, 66, 6, 5, LE, -0.4, -0.6, 0.52);
+    c.rect(113 + ox, 58, 7, 7, BR.b); c.rect(114 + ox, 59, 5, 2, BR.h); c.rect(112 + ox, 68, 2, 4, BR.d);
+    cutlass(c, 115 + ox, 60, 119, 24, 5);
+  }
+  /* little glint on the guard */
+  if (!lunge) c.px(122 + ox, 24, '#ffffff');
+}
+
+function paintSkeleton(c, variant, frame) {
+  const V = ({
+    gilded: { coat: DL.royal, coatHi: '#3d527a', trim: DL.goldTrim, glow: '#ffd166', glowHi: '#fff6c8', eye: '#2a1a08', hat: DL.hat, plume: DL.bone, cloth: ramp('#25324c') },
+    shadow: { coat: DL.purple, coatHi: '#5c3a7a', trim: DL.purpleHi, glow: '#c88cff', glowHi: '#f2e0ff', eye: '#1a0a2a', hat: ramp('#231a2c'), plume: DL.purpleHi, cloth: ramp('#2a1a3a') },
+    ashen: { coat: DL.char, coatHi: '#55423a', trim: DL.ember, glow: '#ff9a2e', glowHi: '#ffe08a', eye: '#2a0d05', hat: ramp('#2e2522'), plume: DL.ember, cloth: ramp('#2e201c') }
+  })[variant] || {};
+  const BONE = variant === 'ashen' ? ramp('#d8c4a6') : DL.bone;
+  const wind = frame === 1, hurt = frame === 2;
+  const ox = hurt ? 6 : wind ? 2 : 0;
+  const tilt = wind ? -2 : hurt ? 4 : 0;
+  const CX = 66 + ox;                 /* centre line while facing left */
+  /* contact boots */
+  shadeEll(c, 48 + ox, 116, 12, 8, DL.leatherDk, -0.3, -0.65, 0.44);
+  shadeEll(c, 78 + ox, 116, 12, 8, DL.leatherDk, -0.3, -0.65, 0.44);
+  c.rect(38 + ox, 106, 20, 6, DL.leather.b); c.hline(38 + ox, 106, 20, DL.leather.m); c.hline(38 + ox, 111, 20, DL.leather.d);
+  c.rect(68 + ox, 106, 20, 6, DL.leather.b); c.hline(68 + ox, 106, 20, DL.leather.m); c.hline(68 + ox, 111, 20, DL.leather.d);
+  c.rect(40 + ox, 112, 4, 4, DL.brass.b); c.rect(70 + ox, 112, 4, 4, DL.brass.b);
+  /* tattered trousers over the thigh bones */
+  shadePoly(c, [[44 + ox, 82], [62 + ox, 80], [60 + ox, 102], [54 + ox, 96], [48 + ox, 104], [42 + ox, 96]], V.cloth, -0.35, -0.55, 0.46);
+  shadePoly(c, [[66 + ox, 80], [86 + ox, 82], [90 + ox, 98], [82 + ox, 104], [76 + ox, 96], [68 + ox, 102]], V.cloth, -0.3, -0.55, 0.5);
+  c.dith(46 + ox, 84, 34, 6, V.coatHi, 4);
+  /* shin bones (tibia) */
+  for (const sx of [50 + ox, 78 + ox]) {
+    shadeRect(c, sx - 3, 96, 6, 14, BONE, 'v', 0.56);
+    c.rect(sx - 4, 94, 8, 4, BONE.m); c.rect(sx - 4, 94, 8, 1, BONE.h); c.rect(sx - 3, 100, 2, 8, BONE.h);
+    c.px(sx + 2, 108, BONE.d);
+  }
+  /* ragged coat tails behind the legs */
+  const flare = wind ? 7 : hurt ? 4 : 0;
+  shadePoly(c, [[36 + ox, 72], [56 + ox, 76], [54 + ox - flare, 108], [44 + ox - flare, 100], [34 + ox - flare, 112], [26 + ox - flare, 100]], V.coat, -0.35, -0.5, 0.42);
+  shadePoly(c, [[74 + ox, 76], [94 + ox, 72], [104 + ox + flare, 100], [94 + ox + flare, 112], [86 + ox + flare, 100], [76 + ox + flare, 108]], V.coat, -0.3, -0.5, 0.48);
+  c.dith(30 + ox - flare, 96, 22, 10, V.coatHi, 3); c.dith(82 + ox + flare, 96, 22, 10, V.coatHi, 3);
+  /* ragged hem + trim */
+  c.line(52 + ox, 78, 54 + ox - flare, 106, V.trim.d, 2); c.line(52 + ox, 78, 53 + ox - flare, 104, V.trim.b, 1);
+  c.line(78 + ox, 78, 77 + ox + flare, 106, V.trim.d, 2); c.line(78 + ox, 78, 78 + ox + flare, 104, V.trim.b, 1);
+  /* pelvis + tattered sash */
+  shadeEll(c, CX, 80, 15, 7, BONE, -0.3, -0.6, 0.5);
+  c.rect(CX - 12, 78, 24, 3, V.cloth.b); c.hline(CX - 12, 78, 24, V.cloth.m);
+  c.poly([[CX - 4, 82], [CX + 4, 82], [CX + 2, 96], [CX - 1, 100], [CX - 4, 93]], V.cloth.b);
+  c.dith(CX - 4, 84, 9, 12, V.cloth.d, 4); c.line(CX - 4, 84, CX - 3, 92, V.cloth.m, 1);
+  c.line(CX - 3, 84, CX - 3, 94, V.trim.d, 2); c.px(CX - 1, 96, V.trim.b);
+  /* spine */
+  for (let vy = 44; vy < 78; vy += 6) {
+    shadeEll(c, CX + tilt * 0.4, vy, 6, 4, BONE, -0.35, -0.6, 0.56);
+    c.rect(CX + tilt * 0.4 - 5, vy + 2, 10, 2, OUTLINE);
+    c.px(CX + tilt * 0.4 - 3, vy - 1, BONE.h);
+  }
+  /* inner shadowed torso cavity behind the ribs */
+  shadePoly(c, [[CX - 20, 44], [CX + 20, 44], [CX + 16, 76], [CX - 16, 76]], DL.cavity, -0.3, -0.5, 0.34);
+  /* ribcage: five curved rib pairs with bright top edges */
+  for (let ri = 0; ri < 5; ri++) {
+    const ry = 48 + ri * 5.6, rw = 19 - ri * 1.6;
+    for (const side of [-1, 1]) {
+      for (let k = 0; k < rw; k++) {
+        const t = k / rw, x = Math.round(CX + side * (2 + k));
+        const y = Math.round(ry + Math.sin(t * Math.PI * 0.85) * (3.2 - ri * 0.25));
+        c.set(x, y, k > rw - 4 ? BONE.d : (ri === 0 || k < 5) ? BONE.h : BONE.m);
+        c.set(x, y + 1, BONE.b);
+        if (k > 1 && k < rw - 2) c.set(x, y + 2, BONE.d);
+      }
+    }
+  }
+  c.rect(CX - 2, 44, 4, 31, BONE.m); c.vline(CX - 2, 44, 31, BONE.h); c.vline(CX + 2, 46, 28, BONE.d);
+  /* captain chest details: crossed baldric with brass buckle + medal */
+  c.line(CX - 18, 46, CX + 14, 72, V.trim.d, 4); c.line(CX - 18, 45, CX + 14, 71, V.trim.b, 2);
+  c.line(CX - 18, 45, CX + 2, 57, V.trim.h, 1);
+  c.rect(CX - 4, 56, 7, 7, V.trim.d); c.rect(CX - 3, 57, 5, 5, V.trim.b); c.rect(CX - 2, 58, 3, 2, V.trim.h); c.px(CX - 1, 61, V.eye);
+  /* open coat lapels framing the ribs */
+  shadePoly(c, [[CX - 22, 42], [CX - 10, 44], [CX - 12, 78], [CX - 22, 84]], V.coat, -0.4, -0.5, 0.52);
+  shadePoly(c, [[CX + 10, 44], [CX + 24, 42], [CX + 24, 84], [CX + 12, 78]], V.coat, -0.35, -0.5, 0.46);
+  c.line(CX - 11, 46, CX - 12, 76, V.trim.d, 2); c.line(CX - 11, 46, CX - 12, 74, V.trim.b, 1);
+  c.line(CX + 12, 46, CX + 12, 76, V.trim.d, 2); c.line(CX + 12, 46, CX + 12, 74, V.trim.b, 1);
+  for (let bi = 0; bi < 4; bi++) { c.rect(CX - 19, 48 + bi * 8, 3, 3, V.trim.b); c.px(CX - 18, 48 + bi * 8, V.trim.h); c.rect(CX + 17, 48 + bi * 8, 3, 3, V.trim.b); c.px(CX + 18, 48 + bi * 8, V.trim.h); }
+  /* collar + epaulettes */
+  shadePoly(c, [[CX - 16, 36], [CX - 2, 42], [CX - 8, 50], [CX - 20, 44]], V.coat, -0.4, -0.5, 0.62);
+  c.line(CX - 16, 37, CX - 4, 42, V.coatHi, 1);
+  shadePoly(c, [[CX + 16, 36], [CX + 2, 42], [CX + 8, 50], [CX + 20, 44]], V.coat, -0.4, -0.5, 0.48);
+  shadeEll(c, CX - 23, 44, 12, 6, V.trim, -0.4, -0.7, 0.56);
+  shadeEll(c, CX + 23, 44, 12, 6, V.trim, -0.4, -0.7, 0.56);
+  if (variant === 'ashen') {
+    /* charred pauldrons on the ashen captain */
+    shadeEll(c, CX - 23, 44, 13, 7, DL.ash, -0.4, -0.7, 0.48);
+    shadeEll(c, CX + 23, 44, 13, 7, DL.ash, -0.4, -0.7, 0.48);
+    c.line(CX - 31, 41, CX - 17, 46, DL.ember.b, 1); c.line(CX + 17, 46, CX + 31, 41, DL.ember.b, 1);
+  }
+  for (let i = 0; i < 5; i++) {
+    c.vline(CX - 33 + i * 4, 49, 4, i & 1 ? V.trim.m : V.trim.b);
+    c.vline(CX + 17 + i * 4, 49, 4, i & 1 ? V.trim.m : V.trim.b);
+  }
+  /* weapon arm (screen-left) and off-hand */
+  let hx, hy, tx, ty;
+  if (wind) {
+    limb(c, CX - 24, 46, CX - 34, 34, 12, V.coat, -0.4, -0.6);
+    limb(c, CX - 34, 34, CX - 42, 21, 11, V.coat, -0.4, -0.6);
+    c.line(CX - 41, 26, CX - 37, 24, V.trim.d, 4); c.line(CX - 41, 25, CX - 37, 23, V.trim.b, 2);
+    shadeEll(c, CX - 44, 19, 6, 5, BONE, -0.4, -0.6, 0.56);
+    c.rect(CX - 50, 12, 9, 4, V.trim.b); c.rect(CX - 48, 8, 4, 5, DL.brass.m);
+    cutlass(c, CX - 48, 13, 6, 4, 5);
+    hx = CX - 48; hy = 13; tx = 6; ty = 4;
+  } else if (hurt) {
+    limb(c, CX - 24, 46, CX - 36, 56, 12, V.coat, -0.4, -0.6);
+    limb(c, CX - 36, 56, CX - 46, 66, 11, V.coat, -0.4, -0.6);
+    c.line(CX - 43, 60, CX - 39, 64, V.trim.d, 4); c.line(CX - 43, 59, CX - 39, 63, V.trim.b, 2);
+    shadeEll(c, CX - 48, 68, 6, 5, BONE, -0.4, -0.6, 0.56);
+    c.rect(CX - 54, 66, 9, 4, V.trim.b); c.rect(CX - 52, 64, 4, 4, DL.brass.m);
+    cutlass(c, CX - 52, 70, CX - 26, 106, 5);
+    hx = CX - 52; hy = 70; tx = CX - 26; ty = 106;
+  } else {
+    limb(c, CX - 24, 46, CX - 32, 60, 12, V.coat, -0.4, -0.6);
+    limb(c, CX - 32, 60, CX - 36, 74, 11, V.coat, -0.4, -0.6);
+    c.line(CX - 35, 66, CX - 34, 72, V.trim.d, 4); c.line(CX - 36, 66, CX - 35, 72, V.trim.b, 2);
+    shadeEll(c, CX - 37, 77, 6, 5, BONE, -0.4, -0.6, 0.56);
+    c.rect(CX - 42, 72, 9, 4, V.trim.b); c.rect(CX - 40, 70, 4, 4, DL.brass.m);
+    cutlass(c, CX - 40, 74, CX - 56, 108, 5);
+    hx = CX - 40; hy = 74; tx = CX - 56; ty = 108;
+  }
+  /* off-hand arm (screen-right) */
+  if (wind) {
+    limb(c, CX + 24, 46, CX + 34, 58, 12, V.coat, -0.4, -0.6);
+    limb(c, CX + 34, 58, CX + 36, 70, 11, V.coat, -0.4, -0.6);
+    shadeEll(c, CX + 37, 74, 6, 5, BONE, -0.4, -0.6, 0.56);
+    c.line(CX + 33, 63, CX + 37, 67, V.trim.d, 3);
+  } else if (hurt) {
+    limb(c, CX + 24, 46, CX + 34, 44, 12, V.coat, -0.4, -0.6);
+    limb(c, CX + 34, 44, CX + 42, 41, 11, V.coat, -0.4, -0.6);
+    shadeEll(c, CX + 45, 39, 5, 5, BONE, -0.4, -0.6, 0.56);
+    c.line(CX + 38, 44, CX + 41, 42, V.trim.d, 3);
+  } else {
+    limb(c, CX + 24, 46, CX + 32, 60, 12, V.coat, -0.4, -0.6);
+    limb(c, CX + 32, 60, CX + 24, 70, 11, V.coat, -0.4, -0.6);
+    shadeEll(c, CX + 22, 72, 6, 5, BONE, -0.4, -0.6, 0.56);
+    c.line(CX + 28, 65, CX + 25, 69, V.trim.d, 3);
+  }
+  /* skull head facing left, tilted with the body */
+  const HX = 58 + ox + Math.round(tilt * 0.6), HY = 28 + (wind ? -1 : hurt ? 2 : 0);
+  shadeEll(c, HX, HY + 12, 8, 9, BONE, -0.35, -0.6, 0.42);         /* neck vertebrae */
+  c.rect(HX - 6, HY + 9, 12, 5, OUTLINE);
+  shadeEll(c, HX + 2, HY, 17, 16, BONE, -0.4, -0.65, 0.58);        /* cranium */
+  c.dith(HX - 10, HY - 2, 16, 14, BONE.d, 3);
+  c.dith(HX + 6, HY - 10, 10, 8, BONE.m, 4);
+  /* cheekbones + lower jaw (drops when windup or hurt) */
+  const jaw = wind || hurt ? 2 : 0;
+  shadePoly(c, [[HX - 14, HY + 5], [HX - 2, HY + 7], [HX + 6, HY + 4], [HX + 4, HY + 15 + jaw], [HX - 10, HY + 16 + jaw], [HX - 15, HY + 12 + jaw]], BONE, -0.35, -0.55, 0.5);
+  /* teeth: dark gaps + bright crowns, upper and lower rows */
+  for (let t = 0; t < 7; t++) {
+    const txp = HX - 12 + t * 2.6;
+    c.vline(Math.round(txp), HY + 10, 3, t & 1 ? BONE.h : BONE.m);
+    c.vline(Math.round(txp), HY + 14 + jaw, 2, t & 1 ? BONE.b : BONE.m);
+    if (t < 6) c.px(Math.round(txp) + 1, HY + 11, OUTLINE);
+  }
+  c.hline(HX - 13, HY + 13 + (jaw ? 1 : 0), 18, OUTLINE);
+  if (jaw) c.rect(HX - 12, HY + 12, 18, 2, OUTLINE);
+  /* eye sockets with variant glow, nose cavity, cracks */
+  c.rect(HX - 12, HY - 5, 8, 7, V.eye); c.rect(HX - 2, HY - 6, 8, 7, V.eye);
+  c.rect(HX - 13, HY - 5, 9, 1, BONE.h); c.rect(HX - 3, HY - 6, 9, 1, BONE.m);
+  const glowSize = wind ? 3 : 2;
+  c.rect(HX - 10, HY - 2, glowSize + 1, glowSize, V.glow); c.rect(HX - 9, HY - 1, 2, 1, V.glowHi);
+  c.rect(HX + 1, HY - 3, glowSize + 1, glowSize, V.glow); c.rect(HX + 2, HY - 2, 2, 1, V.glowHi);
+  if (wind) { c.rect(HX - 11, HY - 3, 6, 1, V.glow); c.rect(HX, HY - 4, 6, 1, V.glow); }
+  c.poly([[HX - 6, HY + 2], [HX - 2, HY + 2], [HX - 4, HY + 6]], OUTLINE);
+  c.line(HX + 5, HY - 13, HX + 9, HY - 7, OUTLINE, 1); c.line(HX + 9, HY - 7, HX + 7, HY - 3, OUTLINE, 1);
+  if (variant === 'ashen') { c.line(HX - 13, HY - 10, HX - 8, HY - 6, DL.ember.b, 1); c.px(HX - 8, HY - 6, DL.ember.h || DL.ember.m); }
+  /* captain's tricorn hat with variant trim, skull badge and plume */
+  const HT = V.hat, TR = V.trim;
+  shadeEll(c, HX + 4, HY - 15, 22, 8, HT, -0.35, -0.7, 0.5);
+  shadePoly(c, [[HX - 26, HY - 12], [HX - 16, HY - 21], [HX + 2, HY - 16], [HX + 20, HY - 19], [HX + 34, HY - 12], [HX + 24, HY - 5], [HX + 2, HY - 9], [HX - 14, HY - 6]], HT, -0.35, -0.65, 0.5);
+  c.line(HX - 16, HY - 20, HX + 2, HY - 16, TR.d, 2); c.line(HX - 15, HY - 21, HX + 2, HY - 17, TR.b, 1);
+  c.line(HX + 20, HY - 18, HX + 33, HY - 12, TR.d, 2); c.line(HX + 20, HY - 19, HX + 32, HY - 13, TR.b, 1);
+  c.line(HX - 22, HY - 8, HX - 12, HY - 10, HT.m, 1); c.px(HX - 24, HY - 12, TR.h); c.px(HX + 32, HY - 13, TR.h);
+  /* skull-and-crossbones badge on the hat front */
+  c.rect(HX - 10, HY - 19, 12, 10, OUTLINE); c.rect(HX - 9, HY - 18, 10, 8, variant === 'ashen' ? BONE.b : DL.bone.b);
+  c.hline(HX - 9, HY - 18, 10, DL.bone.h);
+  c.rect(HX - 7, HY - 15, 2, 2, OUTLINE); c.rect(HX - 1, HY - 15, 2, 2, OUTLINE); c.rect(HX - 5, HY - 12, 2, 2, OUTLINE);
+  c.line(HX - 12, HY - 9, HX + 4, HY - 11, TR.b, 2); c.line(HX - 12, HY - 14, HX + 4, HY - 12, TR.b, 1);
+  /* plume */
+  if (variant === 'shadow') {
+    shadePoly(c, [[HX + 26, HY - 12], [HX + 40, HY - 22], [HX + 46, HY - 12], [HX + 36, HY - 2], [HX + 24, HY - 4]], V.plume, -0.4, -0.6, 0.54);
+    c.dith(HX + 30, HY - 12, 12, 8, V.coatHi, 4);
+  } else {
+    shadePoly(c, [[HX + 24, HY - 14], [HX + 34, HY - 25], [HX + 48, HY - 27], [HX + 52, HY - 23], [HX + 40, HY - 17], [HX + 30, HY - 8]], V.plume, -0.4, -0.6, 0.6);
+    c.line(HX + 30, HY - 14, HX + 46, HY - 24, V.plume.d || DL.bone.d, 1); c.px(HX + 49, HY - 24, V.coatHi);
+  }
+  /* battle damage + stagger chips */
+  if (hurt) {
+    c.px(HX + 14, HY + 20, BONE.h); c.px(CX + 22, 62, BONE.m); c.px(CX + 26, 56, BONE.b); c.px(CX - 4, 38, V.glow);
+    c.line(CX + 6, 52, CX + 12, 50, OUTLINE, 2); c.line(CX + 8, 50, CX + 14, 48, V.coatHi, 1);
+  }
+  return { hx, hy, tx, ty };
+}
+
+/* atlas positions for the duel sprites: 4 columns x 3 rows at y=256 */
+const DUEL_SPRITES = [
+  ['duel_hero_0', (c) => paintHero(c, 0)], ['duel_hero_1', (c) => paintHero(c, 1)],
+  ['duel_hero_2', (c) => paintHero(c, 2)], ['duel_gilded_0', (c) => paintSkeleton(c, 'gilded', 0)],
+  ['duel_gilded_1', (c) => paintSkeleton(c, 'gilded', 1)], ['duel_gilded_2', (c) => paintSkeleton(c, 'gilded', 2)],
+  ['duel_shadow_0', (c) => paintSkeleton(c, 'shadow', 0)], ['duel_shadow_1', (c) => paintSkeleton(c, 'shadow', 1)],
+  ['duel_shadow_2', (c) => paintSkeleton(c, 'shadow', 2)], ['duel_ashen_0', (c) => paintSkeleton(c, 'ashen', 0)],
+  ['duel_ashen_1', (c) => paintSkeleton(c, 'ashen', 1)], ['duel_ashen_2', (c) => paintSkeleton(c, 'ashen', 2)]
+];
+if (DUEL_SPRITES.length > DUEL.cols * 3) throw new Error('duel atlas overflow');
+DUEL_SPRITES.forEach(([name, draw], i) => {
+  const c = new Cell(false, DC);
+  draw(c);
+  c.outline();
+  c.check(name);
+  c.blitAt(DUEL.x + (i % DUEL.cols) * DC, DUEL.y + Math.floor(i / DUEL.cols) * DC);
+});
+
 /* ================================================================ write */
 for (let i = 56; i < 64; i++) {
   const ox = (i % COLS) * CELL, oy = Math.floor(i / COLS) * CELL;
@@ -751,5 +1171,16 @@ const bytes = fs.statSync(out).size;
 console.log('[ATLAS] ' + out);
 console.log('[ATLAS] ' + meta.width + 'x' + meta.height + ' ' + meta.channels + 'ch ' + bytes + ' bytes');
 console.log('[ATLAS] cells visible ' + visible + ' / 56  sprites ' + used.length);
+let duelVisible = 0;
+for (let i = 0; i < DUEL_SPRITES.length; i++) {
+  const ox = DUEL.x + (i % DUEL.cols) * DC, oy = DUEL.y + Math.floor(i / DUEL.cols) * DC;
+  let n = 0;
+  for (let y = 0; y < DC; y++) for (let x = 0; x < DC; x++) {
+    if (raw[((oy + y) * W + ox + x) * 4 + 3]) n++;
+  }
+  if (n < 1800) throw new Error('duel cell ' + DUEL_SPRITES[i][0] + ' is too empty (' + n + ')');
+  duelVisible++;
+}
+console.log('[ATLAS] duel sprites ' + duelVisible + ' / ' + DUEL_SPRITES.length + '  cell ' + DC + 'px');
 if (meta.width !== W || meta.height !== H) throw new Error('bad atlas size');
 if (visible !== 56) throw new Error('expected 56 visible cells, got ' + visible);

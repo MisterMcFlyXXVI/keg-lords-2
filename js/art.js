@@ -2037,6 +2037,17 @@
     x = Math.round(x); y = Math.round(y);
     w = Math.round(w); h = Math.round(h);
     if (style === 'none') return;
+    if (style === 'hud') {
+      /* brass / bone / steel HUD plate shared with the cast-off sequence */
+      R(ctx, '#14100d', x - 2, y - 2, w + 4, h + 4);
+      R(ctx, '#9aa7b2', x, y, w, h);
+      R(ctx, '#1c2226', x + 1, y + 1, w - 2, h - 2);
+      R(ctx, '#252d33', x + 1, y + 1, w - 2, 1);
+      R(ctx, '#343e45', x + 1, y + h - 2, w - 2, 1);
+      R(ctx, '#d4a84f', x + 2, y + 2, 2, 2); R(ctx, '#d4a84f', x + w - 4, y + 2, 2, 2);
+      R(ctx, '#d4a84f', x + 2, y + h - 4, 2, 2); R(ctx, '#d4a84f', x + w - 4, y + h - 4, 2, 2);
+      return;
+    }
     if (style === 'parch') {
       R(ctx, '#1b1410', x - 2, y - 2, w + 4, h + 4);
       R(ctx, '#3b2a1c', x - 1, y - 1, w + 2, h + 2);

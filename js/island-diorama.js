@@ -135,31 +135,40 @@
   var cache = {}, cacheOrder = [], releasedCount = 0;
   var canvas = null, scenic = null, sctx = null, S = loadBook();
   var scenicSig = '', scenicTick = -1, MAX_SCENIC = 4600000;
+  function VPM() { return window.Viewport || null; }
+  function FRAME() {
+    var p = VPM();
+    if (!p || !p.mobile) return { x: 0, y: 0 };
+    if (p.landscape) return { x: Math.round((p.w - W) / 2), y: 0 };
+    return { x: 0, y: Math.round(p.h * 0.30) };
+  }
+  function BUFSIZE() {
+    var p = VPM();
+    return (p && p.mobile) ? { w: p.w, h: p.h } : { w: W, h: H };
+  }
 
   /* One GBA buffer for the whole game. The CSS integer scale and the
    * image-rendering:pixelated rule keep the 480x320 art crisp on every screen. */
   function fitBuffer() {
     var cv = canvas || document.getElementById('screen');
     if (!cv) return 1;
-    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    var bs = BUFSIZE();
+    if (cv.width !== bs.w || cv.height !== bs.h) { cv.width = bs.w; cv.height = bs.h; }
     var g = cv.getContext('2d');
     if (g) { g.imageSmoothingEnabled = false; g.setTransform(1, 0, 0, 1, 0, 0); }
     cv.style.imageRendering = 'pixelated';
     D.k = 1;
     try {
-      var r = cv.getBoundingClientRect();
-      D.dev = Math.max(1, (r.width || W) * Math.max(1, Math.min(3, window.devicePixelRatio || 1)) / W);
+      var r = cv.getBoundingClientRect(), p = VPM(), f = FRAME();
+      var fw = (p && p.mobile) ? (W / p.w) * r.width : r.width;
+      D.dev = Math.max(1, fw * Math.max(1, Math.min(3, window.devicePixelRatio || 1)) / W);
     } catch (e) { D.dev = 1; }
     return 1;
   }
   function resetBuffer() {
-    var cv = canvas; if (!cv) return;
-    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-    var g = cv.getContext('2d');
-    if (g) { g.imageSmoothingEnabled = false; g.setTransform(1, 0, 0, 1, 0, 0); }
-    D.k = 1;
+    fitBuffer();
     showScenic(false);
-    if (cv.style.background) cv.style.background = '';
+    if (canvas && canvas.style.background) canvas.style.background = '';
   }
 
   /* The chart layer is its own canvas at device resolution. The 480x320 buffer
@@ -181,7 +190,13 @@
     var cv = scenicCanvas(); if (!cv || !canvas) return null;
     var r = canvas.getBoundingClientRect();
     var dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+    var p = VPM(), f = FRAME();
+    var left = r.left, top = r.top;
     var cssW = Math.max(1, r.width), cssH = Math.max(1, r.height);
+    if (p && p.mobile) {
+      left += (f.x / p.w) * r.width; top += (f.y / p.h) * r.height;
+      cssW = Math.max(1, (W / p.w) * r.width); cssH = Math.max(1, (H / p.h) * r.height);
+    }
     var bw = Math.round(cssW * dpr), bh = Math.round(cssH * dpr);
     var px = bw * bh;
     if (px > MAX_SCENIC) {
@@ -194,7 +209,7 @@
       sctx.imageSmoothingEnabled = true; sctx.imageSmoothingQuality = 'high';
     }
     var st = cv.style;
-    st.left = r.left + 'px'; st.top = r.top + 'px';
+    st.left = left + 'px'; st.top = top + 'px';
     st.width = cssW + 'px'; st.height = cssH + 'px';
     D.dev = (cssW * dpr) / W;
     return cv;
@@ -1178,9 +1193,15 @@
   }
 
   /* ------------------------------------------------------------ input */
+  function toViewport(e) {
+    var r = canvas.getBoundingClientRect(), p = VPM();
+    var bw = p ? p.w : W, bh = p ? p.h : H;
+    return { x: (e.clientX - r.left) / r.width * bw, y: (e.clientY - r.top) / r.height * bh };
+  }
   function toCanvas(e) {
-    var r = canvas.getBoundingClientRect();
-    return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H };
+    var v = toViewport(e), p = VPM();
+    if (p && p.mobile) { var f = FRAME(); v.x -= f.x; v.y -= f.y; }
+    return v;
   }
   function activePlay() { var g = G(); return D.active && g && g.mode === 'diorama' && g.state === 'play'; }
 
@@ -1189,7 +1210,7 @@
     e.preventDefault(); e.stopPropagation();
     try { Chiptune.unlock(); } catch (er) { }
     var p = toCanvas(e);
-    if (D.challenge && D.challenge.mg && window.Minigame) { Minigame.down(p.x, p.y); return; }
+    if (D.challenge && D.challenge.mg && window.Minigame) { var pv = toViewport(e); Minigame.down(pv.x, pv.y); return; }
     D.pointers[e.pointerId] = { x: p.x, y: p.y, sx: p.x, sy: p.y, moved: 0, at: performance.now() };
     if (D.drag && !D.pointers[D.drag.id]) D.drag = null;   /* stale drag from a lost pointer */
     if (!D.drag && !D.pinch) D.drag = { id: e.pointerId, x: p.x, y: p.y, moved: 0 };
@@ -1207,7 +1228,7 @@
     if (!activePlay()) return;
     if (D.challenge && D.challenge.mg && window.Minigame) {
       e.preventDefault(); e.stopPropagation();
-      var m = toCanvas(e); Minigame.move(m.x, m.y); return;
+      var m = toViewport(e); Minigame.move(m.x, m.y); return;
     }
     if (!D.pointers[e.pointerId]) return;
     e.preventDefault(); e.stopPropagation();
@@ -1237,7 +1258,7 @@
   }
   function onUp(e) {
     if (D.challenge && D.challenge.mg && window.Minigame) {
-      var u = toCanvas(e); Minigame.up(u.x, u.y); return;
+      var u = toViewport(e); Minigame.up(u.x, u.y); return;
     }
     if (!D.pointers[e.pointerId]) return;
     var o = D.pointers[e.pointerId];
@@ -1778,24 +1799,49 @@
     D.buttons = [];
     /* the minigame shell paints over the whole chart HUD and owns every tap */
     if (D.challenge && D.challenge.mg && window.Minigame && Minigame.active()) return;
+    var mob = !!(window.Viewport && Viewport.mobile);
+    if (mob) {
+      function mbtn(x, y, w, h, label, col, fn) {
+        panel(ctx, x, y, w, h, 'hud');
+        var txt = Viewport.clipText(label, Math.max(4, Math.floor((w - 14) / 12)));
+        text(ctx, txt, x + w / 2, y + Math.round((h - 14) / 2), { color: col || 'bone', align: 'center', scale: 2, shadow: 'dark' });
+        var hh = tapUnits(), hy = y < H / 2 ? 0 : H - hh;
+        D.buttons.push({ x: x, y: hy, w: w, h: hh, fn: fn, label: label });
+      }
+      mbtn(4, 4, 88, 36, '< SHIP', 'steel', leave);
+      var nm = D.data ? String(D.data.name || '').replace(/\s*\([^)]*\)\s*$/, '') : 'CHARTING...';
+      panel(ctx, 96, 4, 208, 36, 'hud');
+      text(ctx, Viewport.clipText(nm, 16), 200, 15, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
+      var n = foundCount(D.slug), total = D.data ? D.data.secrets.length : 4;
+      mbtn(308, 4, 168, 36, 'JOURNAL ' + n + '/' + total, n >= total ? 'brass' : 'bone', openBook);
+      if (!D.sel && !D.modal && !D.book && !D.dlg && !D.challenge) {
+        var g = G(), on = g ? !!g.music : true;
+        mbtn(4, 274, 132, 42, 'MUSIC ' + (on ? 'ON' : 'OFF'), on ? 'bone' : 'steel', toggleMusic);
+        panel(ctx, 140, 274, 204, 42, 'hud');
+        text(ctx, 'DRAG TO PAN', 242, 278, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+        text(ctx, 'OR PINCH TO ZOOM', 242, 296, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+        mbtn(348, 274, 128, 42, 'MAP', 'brass', openChartMap);
+      }
+      return;
+    }
     function btn(x, y, w, h, label, col, fn) {
-      panel(ctx, x, y, w, h, 'dark');
-      text(ctx, label, x + w / 2, y + Math.floor((h - 7) / 2), { color: col || 'gold', align: 'center', shadow: 'dark' });
+      panel(ctx, x, y, w, h, 'hud');
+      text(ctx, label, x + w / 2, y + Math.floor((h - 7) / 2), { color: col || 'brass', align: 'center', shadow: 'dark' });
       var hh = tapUnits(), hy = y < H / 2 ? 0 : H - hh;
       D.buttons.push({ x: x, y: hy, w: w, h: hh, fn: fn, label: label });
     }
-    btn(6, 6, 62, 15, '< SHIP', 'teal', leave);
-    var nm = D.data ? D.data.name : 'CHARTING...';
-    panel(ctx, 72, 6, 290, 15, 'dark');
-    text(ctx, nm, 217, 10, { color: 'white', align: 'center', shadow: 'dark' });
-    var n = foundCount(D.slug), total = D.data ? D.data.secrets.length : 4;
-    btn(368, 6, 106, 15, 'JOURNAL ' + n + '/' + total, n >= total ? 'gold' : 'teal', openBook);
+    btn(6, 6, 62, 15, '< SHIP', 'steel', leave);
+    var nmd = D.data ? D.data.name : 'CHARTING...';
+    panel(ctx, 72, 6, 290, 15, 'hud');
+    text(ctx, nmd, 217, 10, { color: 'bone', align: 'center', shadow: 'dark' });
+    var nd = foundCount(D.slug), totald = D.data ? D.data.secrets.length : 4;
+    btn(368, 6, 106, 15, 'JOURNAL ' + nd + '/' + totald, nd >= totald ? 'brass' : 'steel', openBook);
     if (!D.sel && !D.modal && !D.book && !D.dlg && !D.challenge) {
-      var g = G(), on = g ? !!g.music : true;
-      btn(6, 298, 116, 16, 'MUSIC ' + (on ? 'ON' : 'OFF'), on ? 'teal' : 'grey', toggleMusic);
-      panel(ctx, 128, 298, 224, 16, 'dark');
-      text(ctx, 'DRAG TO PAN  OR  PINCH TO ZOOM', 240, 303, { color: 'teal', align: 'center', shadow: 'dark' });
-      btn(358, 298, 116, 16, 'MAP', 'teal', openChartMap);
+      var gd = G(), ond = gd ? !!gd.music : true;
+      btn(6, 298, 116, 16, 'MUSIC ' + (ond ? 'ON' : 'OFF'), ond ? 'bone' : 'steel', toggleMusic);
+      panel(ctx, 128, 298, 224, 16, 'hud');
+      text(ctx, 'DRAG TO PAN  OR  PINCH TO ZOOM', 240, 303, { color: 'steel', align: 'center', shadow: 'dark' });
+      btn(358, 298, 116, 16, 'MAP', 'brass', openChartMap);
     }
   }
 
@@ -1928,18 +1974,76 @@
     D.buttons.push({ x: 54, y: 74, w: 372, h: 182, fn: challengeTap });
   }
 
+  function drawCabinet(ctx, p, f) {
+    var pal = window.Viewport ? Viewport.PAL : null;
+    if (!pal) return;
+    var vw = p.w, vh = p.h;
+    ctx.fillStyle = pal.panel; ctx.fillRect(0, 0, vw, vh);
+    dith(ctx, pal.ink, 0, 0, vw, vh, 11);
+    ctx.fillStyle = pal.line;
+    for (var y = 8; y < vh - 8; y += 16) ctx.fillRect(0, y, vw, 1);
+    if (p.portrait) {
+      panel(ctx, 8, 70, 464, 96, 'hud');
+      text(ctx, 'SCENIC CHART', 240, 82, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+      var nm = D.data ? D.data.name : 'CHARTING...';
+      text(ctx, Viewport.clipText(nm, 32), 240, 106, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
+      R(ctx, pal.ink, 0, f.y - 10, vw, 10); R(ctx, pal.brassDk, 0, f.y - 4, vw, 1);
+      R(ctx, pal.ink, 0, f.y + H, vw, 12); R(ctx, pal.brassDk, 0, f.y + H + 5, vw, 1);
+      panel(ctx, 8, 760, 464, 96, 'hud');
+      text(ctx, 'DRAG TO PAN', 240, 774, { color: 'bone', align: 'center', scale: 2, shadow: 'dark' });
+      text(ctx, 'PINCH TO ZOOM - TAP PINS', 240, 798, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
+      panel(ctx, 8, 880, 464, 96, 'hud');
+      text(ctx, 'TAP A PIN TO OPEN THE ISLE', 240, 894, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+      text(ctx, '< SHIP AND MAP STAY ON THE FRAME', 240, 918, { color: 'bone', align: 'center', scale: 2, shadow: 'dark' });
+    } else {
+      var railL = f.x, railR = vw - (f.x + W);
+      [railL, railR].forEach(function (rw, idx) {
+        if (rw <= 0) return;
+        var rx = idx === 0 ? 0 : f.x + W;
+        ctx.fillStyle = pal.panel; ctx.fillRect(rx, 0, rw, vh);
+        dith(ctx, pal.ink, rx, 0, rw, vh, 10);
+        R(ctx, rx + (idx === 0 ? rw - 2 : 0), 0, 2, vh, pal.line);
+        for (var yy = 30; yy < vh - 24; yy += 46) {
+          R(ctx, rx + Math.round(rw / 2) - 4, yy, 8, 8, pal.brass);
+          R(ctx, rx + Math.round(rw / 2) - 2, yy + 2, 4, 4, pal.ink);
+          R(ctx, rx + 8, yy + 22, Math.max(4, rw - 16), 1, pal.brassDk);
+        }
+      });
+    }
+    ctx.fillStyle = pal.brassDk;
+    ctx.fillRect(0, 2, vw, 1); ctx.fillRect(0, vh - 3, vw, 1);
+  }
   function draw(ctx) {
     fitBuffer();
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, W, H);
+    var p = VPM(), mobile = !!(p && p.mobile);
+    /* full-screen minigame owns the whole buffer */
+    if (D.challenge && D.challenge.mg && window.Minigame && Minigame.active()) {
+      showScenic(false);
+      ctx.clearRect(0, 0, p ? p.w : W, p ? p.h : H);
+      Minigame.draw(ctx);
+      ctx.restore();
+      return [];
+    }
+    var f = FRAME();
+    if (mobile) {
+      ctx.clearRect(0, 0, p.w, p.h);
+      drawCabinet(ctx, p, f);
+      ctx.save();
+      ctx.beginPath(); ctx.rect(f.x, f.y, W, H); ctx.clip();
+      ctx.translate(f.x, f.y);
+    } else {
+      ctx.clearRect(0, 0, W, H);
+    }
     if (!D.data || !D.rec || D.rec.state !== 'ready' || !D.rec.img) {
       showScenic(false);
       sea(ctx);
       if (D.intro) drawChartWait(ctx);
       else drawChartMissing(ctx);
+      if (mobile) ctx.restore();
       ctx.restore();
       return [];
     }
@@ -1952,7 +2056,7 @@
       sea(ctx);
     }
     ambience(ctx);
-    if (D.intro) { drawIntro(ctx); ctx.restore(); return []; }
+    if (D.intro) { drawIntro(ctx); if (mobile) ctx.restore(); ctx.restore(); return []; }
     drawSecrets(ctx);
     drawPins(ctx);
     hud(ctx);
@@ -1961,8 +2065,18 @@
     else if (D.book) drawBook(ctx);
     else if (D.modal) drawModal(ctx);
     else if (D.sel) drawSheet(ctx);
+    if (mobile) {
+      ctx.restore();
+      drawCabinetLabels(ctx, p, f);
+    }
     ctx.restore();
     return [];
+  }
+  function drawCabinetLabels(ctx, p, f) {
+    /* kept light: the frame already carries the chart HUD; rail labels are decorative on landscape */
+    if (!p.landscape) return;
+    var pal = Viewport.PAL, y0 = 148;
+    text(ctx, 'CHART', 4, y0, { color: 'brass', scale: 1, shadow: 'dark' });
   }
 
   function init() {

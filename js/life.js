@@ -381,13 +381,15 @@
   }
 
   /* ---------------------------------------------------------------- fog banks */
+  function VW() { return window.Viewport ? Viewport.w : W; }
+  function VH() { return window.Viewport ? Viewport.h : H; }
   function fog(ctx, t, w) {
     if (!(w > 0.05)) return;
     var a = Math.min(0.34, 0.34 * w);
     ctx.fillStyle = 'rgba(214,232,240,' + a.toFixed(3) + ')';
     for (var i = 0; i < 3; i++) {
-      var y = 74 + i * 58 + Math.round(Math.sin(t * 0.25 + i) * 4);
-      var x = ((t * (6 + i * 3)) % (W + 240)) - 120;
+      var y = VH() * 0.23 + i * 58 + Math.round(Math.sin(t * 0.25 + i) * 4);
+      var x = ((t * (6 + i * 3)) % (VW() + 240)) - 120;
       for (var r = 0; r < 7; r++) {
         var rw = 120 - r * 10;
         ctx.fillRect(Math.round(x + r * 4), y + r, rw, 1);
@@ -405,7 +407,7 @@
     var age = t - flashAt;
     if (age > 0 && age < 0.18) {
       ctx.fillStyle = 'rgba(226,240,255,' + (0.30 * (1 - age / 0.18)).toFixed(3) + ')';
-      ctx.fillRect(0, 0, W, H);
+      ctx.fillRect(0, 0, VW(), VH());
     }
   }
 
@@ -425,21 +427,22 @@
   /* ---------------------------------------------------------------- time of day grade */
   /* Dithered veils only. Night is a deep indigo checker, dusk a warm band along the bottom. */
   function grade(ctx, t) {
+    var vw = VW(), vh = VH();
     if (night()) {
-      veil(ctx, 'rgba(12,16,44,.62)', 0, 0, 0, W, H);
-      veil(ctx, 'rgba(20,26,66,.34)', 1, 0, 0, W, H);
+      veil(ctx, 'rgba(12,16,44,.62)', 0, 0, 0, vw, vh);
+      veil(ctx, 'rgba(20,26,66,.34)', 1, 0, 0, vw, vh);
       /* a few stars, twinkling in place: the veil and the silver water do the rest */
       for (var i = 0; i < 26; i++) {
-        var sx = (h2(i, 7) % 470) + 4, sy = (h2(i, 3) % 150) + 6;
+        var sx = (h2(i, 7) % Math.max(1, vw - 10)) + 4, sy = (h2(i, 3) % Math.max(1, Math.round(vh * 0.45))) + 6;
         if (Math.sin(t * 2 + i * 1.7) < -0.2) continue;
         P(ctx, i % 5 === 0 ? '#dfeaff' : '#8ea6c8', sx, sy);
       }
     } else if (dusk()) {
-      veil(ctx, 'rgba(255,160,96,.16)', 0, 0, 0, W, H);
+      veil(ctx, 'rgba(255,160,96,.16)', 0, 0, 0, vw, vh);
       var band = 30;
       for (var r = 0; r < 6; r++) {
-        var yy = H - band + r * 6;
-        veil(ctx, r < 3 ? 'rgba(255,196,120,.26)' : 'rgba(255,140,90,.18)', r & 1, 0, yy, W, 6);
+        var yy = vh - band + r * 6;
+        veil(ctx, r < 3 ? 'rgba(255,196,120,.26)' : 'rgba(255,140,90,.18)', r & 1, 0, yy, vw, 6);
       }
     }
   }

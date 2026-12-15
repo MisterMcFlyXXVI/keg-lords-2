@@ -4,6 +4,9 @@
 
   var W = 480, H = 320, SAVE_KEY = 'keg_lords.save.v2';
   var canvas, ctx;
+  function VW() { return window.Viewport ? Viewport.w : W; }
+  function VH() { return window.Viewport ? Viewport.h : H; }
+  function vpMobile() { return !!(window.Viewport && Viewport.mobile); }
   var VALUE = [150, 350, 750, 1500];
   var REP = [30, 60, 120, 240];
   var TIER_NAME = ['CASTAWAY\'S', 'SEAFARER\'S', 'MARAUDER\'S', 'CAPTAIN\'S'];
@@ -315,8 +318,8 @@
       e.preventDefault();
       ensureAudio();
       var r = canvas.getBoundingClientRect();
-      var vx = (e.clientX - r.left) / r.width * W;
-      var vy = (e.clientY - r.top) / r.height * H;
+      var vx = (e.clientX - r.left) / r.width * VW();
+      var vy = (e.clientY - r.top) / r.height * VH();
       handleTap(vx, vy);
     });
     canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
@@ -359,8 +362,8 @@
      touch target: an exact hit wins, otherwise the nearest expanded box takes the tap. */
   function minTapUnits() {
     var r = canvas.getBoundingClientRect();
-    var s = r && r.width ? r.width / W : 1;
-    return Math.max(24, Math.min(72, Math.ceil(46 / Math.max(0.2, s))));
+    var s = r && r.width ? r.width / VW() : 1;
+    return Math.max(24, Math.min(80, Math.ceil(46 / Math.max(0.2, s))));
   }
   function hotspotAt(list, vx, vy) {
     if (!list || !list.length) return null;
@@ -927,7 +930,7 @@
     var tx = G.sloop.x;
     var ty = G.sloop.y;
     var z = camZoom();
-    var halfW = W / 2 / z, halfH = H / 2 / z;
+    var halfW = VW() / 2 / z, halfH = VH() / 2 / z;
     tx = clamp(tx, halfW, World.SIZE - halfW);
     ty = clamp(ty, halfH, World.SIZE - halfH);
     G.cam.x = lerp(G.cam.x, tx, Math.min(1, dt * 6));
@@ -950,9 +953,10 @@
   }
 
   function camZoom() {
-    if (G.camZoomFx) return G.camZoomFx;          /* the opening push-in eases back */
-    if (G.mode === 'sail' && G.spyView) return 0.5;
-    return 1;
+    var base = (window.Viewport && Viewport.mobile) ? (Viewport.zoom || 1) : 1;
+    if (G.camZoomFx) return G.camZoomFx * base;   /* the opening push-in eases back */
+    if (G.mode === 'sail' && G.spyView) return 0.5 * base;
+    return base;
   }
 
   /* ---------------- weather ---------------- */
@@ -961,20 +965,20 @@
     G.weather.push({ type: type, x: x, y: y, vx: vx, vy: vy, life: life, max: life, size: size || 1 });
   }
   function updateWeather(dt) {
-    var w = G.atmoW;
+    var w = G.atmoW, vw = VW(), vh = VH();
     function chance(wt, rate) { return Math.random() < wt * rate * dt; }
     /* Shores: gulls overhead and sea spray */
-    if (chance(w[0], 0.5)) weatherAdd('gull', W + 12, 26 + Math.random() * 110, -24 - Math.random() * 14, 0, 24, 2);
-    if (chance(w[0], 4)) weatherAdd('spray', Math.random() * W, 150 + Math.random() * 165, 0, 0, 0.5 + Math.random() * 0.4, 1);
+    if (chance(w[0], 0.5)) weatherAdd('gull', vw + 12, 26 + Math.random() * (vh * 0.28), -24 - Math.random() * 14, 0, 24, 2);
+    if (chance(w[0], 4)) weatherAdd('spray', Math.random() * vw, vh * 0.45 + Math.random() * vh * 0.5, 0, 0, 0.5 + Math.random() * 0.4, 1);
     /* Ancient Isles: golden pollen and leaf motes */
-    if (chance(w[1], 10)) weatherAdd('pollen', Math.random() * W, Math.random() * H, 4 + Math.random() * 8, -3 + Math.random() * 6, 4 + Math.random() * 3, 1);
-    if (chance(w[1], 2)) weatherAdd('leaf', Math.random() * W, Math.random() * H, 12 + Math.random() * 8, 5 + Math.random() * 6, 5, 2);
+    if (chance(w[1], 10)) weatherAdd('pollen', Math.random() * vw, Math.random() * vh, 4 + Math.random() * 8, -3 + Math.random() * 6, 4 + Math.random() * 3, 1);
+    if (chance(w[1], 2)) weatherAdd('leaf', Math.random() * vw, Math.random() * vh, 12 + Math.random() * 8, 5 + Math.random() * 6, 5, 2);
     /* Wilds: drizzle, wind mist and rarer heavy gusts */
-    if (chance(w[2], 55)) weatherAdd('rain', Math.random() * (W + 120), -8, -70 - Math.random() * 40, 260 + Math.random() * 80, 1.5, 4);
-    if (chance(w[2], 5)) weatherAdd('mist', Math.random() * W, Math.random() * H, 22 + Math.random() * 16, 0, 3, 1);
+    if (chance(w[2], 55)) weatherAdd('rain', Math.random() * (vw + 120), -8, -70 - Math.random() * 40, 260 + Math.random() * 80, 1.5, 4);
+    if (chance(w[2], 5)) weatherAdd('mist', Math.random() * vw, Math.random() * vh, 22 + Math.random() * 16, 0, 3, 1);
     /* Devil's Roar: falling ash and rising embers */
-    if (chance(w[3], 26)) weatherAdd('ash', Math.random() * W, -6, -10 - Math.random() * 10, 22 + Math.random() * 18, 8 + Math.random() * 4, 1 + (Math.random() < 0.3 ? 1 : 0));
-    if (chance(w[3], 12)) weatherAdd('ember', Math.random() * W, H + 6, (Math.random() * 16 - 8), -26 - Math.random() * 26, 3.5, 1);
+    if (chance(w[3], 26)) weatherAdd('ash', Math.random() * vw, -6, -10 - Math.random() * 10, 22 + Math.random() * 18, 8 + Math.random() * 4, 1 + (Math.random() < 0.3 ? 1 : 0));
+    if (chance(w[3], 12)) weatherAdd('ember', Math.random() * vw, vh + 6, (Math.random() * 16 - 8), -26 - Math.random() * 26, 3.5, 1);
 
     for (var i = G.weather.length - 1; i >= 0; i--) {
       var p = G.weather[i];
@@ -982,7 +986,7 @@
       if (p.life <= 0) { G.weather.splice(i, 1); continue; }
       p.x += p.vx * dt; p.y += p.vy * dt;
       if (p.type === 'gull' || p.type === 'rain') p.x += Math.sin(G.time * 3 + i) * 6 * dt;
-      if (p.y < -20 || p.x < -30 || p.x > W + 40 || p.y > H + 20) G.weather.splice(i, 1);
+      if (p.y < -20 || p.x < -30 || p.x > vw + 40 || p.y > vh + 20) G.weather.splice(i, 1);
     }
   }
 
@@ -1048,11 +1052,26 @@
   }
 
   /* ---------------- render ---------------- */
+  var lastTouchHide = null;
+  function syncTouchHud() {
+    var hide = castoffNow() || G.mode === 'diorama' || G.state === 'title' || G.state === 'shop' || G.state === 'tavern' ||
+      G.state === 'map' || G.state === 'deck' || G.state === 'voyage' || G.state === 'crew' || G.state === 'tally' ||
+      G.state === 'restore' || G.state === 'tavernroom' || G.state === 'voyagelog' || G.state === 'dialog';
+    if (hide === lastTouchHide) return;
+    lastTouchHide = hide;
+    var dp = document.getElementById('dpad'), ab = document.getElementById('abtns');
+    var v = hide ? 'none' : '';
+    if (dp && dp.style.display !== v) dp.style.display = v;
+    if (ab && ab.style.display !== v) ab.style.display = v;
+  }
   function render() {
+    syncTouchHud();
+    var vw = VW(), vh = VH();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = '#184e77';
-    ctx.fillRect(0, 0, W, H);
+    ctx.clearRect(0, 0, vw, vh);
+    ctx.fillStyle = '#12242e';
+    ctx.fillRect(0, 0, vw, vh);
     if (G.state === 'title') {
       G.hotspots = UI.drawTitle(ctx, G);
       return;
@@ -1113,13 +1132,14 @@
 
   /* GBA lantern light after dark: a hard-edged dithered amber diamond, never a soft gradient. */
   function drawNightGlow() {
+    var vw = VW(), vh = VH();
     var z = camZoom(), r = Math.max(5, Math.round(18 * Math.max(0.6, Math.min(1.4, z * 2.2))));
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     var flick = Math.floor(G.time * 3 + (World.lanterns.length || 0)) % 2;
     for (var i = 0; i < World.lanterns.length; i++) {
       var l = World.lanterns[i];
-      var sx = Math.round((l.x - G.cam.x) * z + W / 2), sy = Math.round((l.y - G.cam.y) * z + H / 2 - 6);
-      if (sx < -r || sy < -r || sx > W + r || sy > H + r) continue;
+      var sx = Math.round((l.x - G.cam.x) * z + vw / 2), sy = Math.round((l.y - G.cam.y) * z + vh / 2 - 6);
+      if (sx < -r || sy < -r || sx > vw + r || sy > vh + r) continue;
       for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) {
         var q = Math.abs(dx) + Math.abs(dy);
         if (q > r || ((dx + dy + flick) & 1)) continue;
@@ -1133,15 +1153,16 @@
   }
 
   function drawWorld() {
+    var vw = VW(), vh = VH();
     var z = camZoom();
     var shakeX = G.shake ? (Math.random() * G.shake - G.shake / 2) : 0;
     var shakeY = G.shake ? (Math.random() * G.shake - G.shake / 2) : 0;
     ctx.save();
-    ctx.translate(W / 2 + shakeX, H / 2 + shakeY);
+    ctx.translate(vw / 2 + shakeX, vh / 2 + shakeY);
     ctx.scale(z, z);
     ctx.translate(-G.cam.x, -G.cam.y);
 
-    var viewW = W / z, viewH = H / z;
+    var viewW = vw / z, viewH = vh / z;
     var x0 = G.cam.x - viewW / 2, y0 = G.cam.y - viewH / 2;
     var x1 = x0 + viewW, y1 = y0 + viewH;
 
@@ -1212,24 +1233,33 @@
 
   /* Wind vane: a needle along the wind and a ribbon that flutters faster with a tailwind. */
   function drawWindVane() {
-    var x = 350, y = 4, w = 124, h = 36, cx = x + 20, cy = y + 15;
-    Art.panel(ctx, x, y, w, h, 'dark');
+    if (window.Viewport && Viewport.portrait) return;
+    var mobileWide = window.Viewport && Viewport.landscape;
+    var x = mobileWide ? 186 : 350, y = mobileWide ? 6 : 4, w = mobileWide ? 176 : 124, h = mobileWide ? 56 : 36;
+    var cx = x + (mobileWide ? 22 : 20), cy = y + (mobileWide ? 20 : 15);
+    Art.panel(ctx, x, y, w, h, 'hud');
     var a = G.wind || 0;
     for (var i = 0; i < 10; i++) {
-      ctx.fillStyle = i >= 7 ? '#ffd166' : i >= 4 ? '#caf0f8' : '#7fb8cc';
+      ctx.fillStyle = i >= 7 ? '#d4a84f' : i >= 4 ? '#efe3c6' : '#9aa7b2';
       ctx.fillRect(Math.round(cx + Math.cos(a) * i), Math.round(cy + Math.sin(a) * i * 0.75), 1, 1);
     }
-    ctx.fillStyle = '#ffe08a';
+    ctx.fillStyle = '#f0d089';
     ctx.fillRect(Math.round(cx + Math.cos(a) * 10) + 1, Math.round(cy + Math.sin(a) * 7.5), 1, 1);
     ctx.fillRect(Math.round(cx + Math.cos(a) * 10), Math.round(cy + Math.sin(a) * 7.5) + 1, 1, 1);
     var spd = G.tailwind ? 15 : 8;
+    var streakX = mobileWide ? 50 : 48, streakW = mobileWide ? 22 : 6;
     for (var r = 0; r < 6; r++) {
       var off = Math.round(Math.sin(G.time * spd + r * 0.85) * 1.8);
-      ctx.fillStyle = G.tailwind ? (r & 1 ? '#ffd166' : '#ffe08a') : (r & 1 ? '#8ec8e0' : '#caf0f8');
-      ctx.fillRect(x + 48 + r * 9, cy - 2 + off, 6, 2);
+      ctx.fillStyle = G.tailwind ? (r & 1 ? '#d4a84f' : '#f0d089') : (r & 1 ? '#9aa7b2' : '#efe3c6');
+      ctx.fillRect(x + streakX + r * 9, cy - 2 + off, streakW, 2);
+    }
+    if (mobileWide) {
+      var llab = G.slipstream ? 'SLIPSTREAM' : G.tailwind ? 'TAILWIND' : 'WIND ' + Math.round((G.wind || 0) * 57.3) % 360 + '\u00b0';
+      Art.text(ctx, llab, x + 10, y + 36, { color: G.slipstream ? 'bone' : G.tailwind ? 'brass' : 'steel', scale: 2, shadow: 'dark' });
+      return;
     }
     var lab = G.slipstream ? 'SLIPSTREAM +15%' : G.tailwind ? 'TAILWIND +25%' : 'WIND ' + Math.round((G.wind || 0) * 57.3) % 360 + '\u00b0';
-    Art.text(ctx, lab, x + 6, y + 24, { color: G.slipstream ? 'teal' : G.tailwind ? 'gold' : 'teal', shadow: 'dark' });
+    Art.text(ctx, lab, x + 6, y + 24, { color: G.slipstream ? 'bone' : G.tailwind ? 'brass' : 'steel', shadow: 'dark' });
   }
 
   function drawExpeditionChips(ctx) {
@@ -1257,11 +1287,12 @@
     }
   }
   function drawAtmosphere() {
+    var vw = VW(), vh = VH();
     var w = G.atmoW, z = camZoom();
     /* Wilds: low cloud shadows sliding across the sea, three stepped dither bars */
     if (w[2] > 0.01) {
       for (var ci = 0; ci < 3; ci++) {
-        var cx = ((G.time * 12 + ci * 190) % (W + 300)) - 150;
+        var cx = ((G.time * 12 + ci * 190) % (vw + 300)) - 150;
         var cy = 110 + ci * 60;
         for (var cj = 0; cj < 3; cj++) {
           var cw = 132 - cj * 30;
@@ -1280,9 +1311,9 @@
       for (var ii = 0; ii < World.islands.length; ii++) {
         var is = World.islands[ii];
         if (is.decor || is.region !== 'roar') continue;
-        var sx2 = W / 2 + (is.parts[0].x - G.cam.x) * z;
-        var sy2 = H / 2 + (is.parts[0].y - G.cam.y) * z;
-        if (sx2 < -160 || sx2 > W + 160 || sy2 < -180 || sy2 > H + 200) continue;
+        var sx2 = vw / 2 + (is.parts[0].x - G.cam.x) * z;
+        var sy2 = vh / 2 + (is.parts[0].y - G.cam.y) * z;
+        if (sx2 < -160 || sx2 > vw + 160 || sy2 < -180 || sy2 > vh + 200) continue;
         for (var k = 0; k < 7; k++) {
           var rise = (G.time * 9 + k * 15 + ii * 5) % 105;
           var py = sy2 - 44 - rise;
@@ -1300,7 +1331,7 @@
     var r = 0, g = 0, b = 0, al = 0;
     for (var t = 0; t < 5; t++) { r += ATMO_TINT[t][0] * w[t]; g += ATMO_TINT[t][1] * w[t]; b += ATMO_TINT[t][2] * w[t]; al += ATMO_TINT[t][3] * w[t]; }
     ctx.fillStyle = 'rgba(' + Math.round(r) + ',' + Math.round(g) + ',' + Math.round(b) + ',' + al.toFixed(3) + ')';
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(0, 0, vw, vh);
     if (window.Frost) Frost.drawFx(ctx, G, w[4]);
     /* weather particles */
     for (var i = 0; i < G.weather.length; i++) {
@@ -1370,13 +1401,14 @@
       ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
       return;
     }
-    if (hiBuf.width !== W || hiBuf.height !== H) { hiBuf.width = W; hiBuf.height = H; hctx = null; }
+    var vw = VW(), vh = VH();
+    if (hiBuf.width !== vw || hiBuf.height !== vh) { hiBuf.width = vw; hiBuf.height = vh; hctx = null; }
     if (!hctx) { hctx = hiBuf.getContext('2d'); hctx.imageSmoothingEnabled = false; }
     var camX = G.cam.x, camY = G.cam.y;
-    function EX(wx) { return Math.round((wx - camX) * z + W / 2); }
-    function EY(wy) { return Math.round((wy - camY) * z + H / 2); }
+    function EX(wx) { return Math.round((wx - camX) * z + vw / 2); }
+    function EY(wy) { return Math.round((wy - camY) * z + vh / 2); }
     hctx.fillStyle = '#1d6f8b';
-    hctx.fillRect(0, 0, W, H);
+    hctx.fillRect(0, 0, vw, vh);
     var tx0 = Math.max(0, Math.floor(x0 / 16) - 1), ty0 = Math.max(0, Math.floor(y0 / 16) - 1);
     var tx1 = Math.min(World.N - 1, Math.floor(x1 / 16) + 1), ty1 = Math.min(World.N - 1, Math.floor(y1 / 16) + 1);
     var patD = (Art.WATERPAT && Art.WATERPAT.deep) || [];
@@ -1384,7 +1416,7 @@
       var px = tx * 16, py = ty * 16;
       var sx = EX(px), sy = EY(py), sx2 = EX(px + 16), sy2 = EY(py + 16);
       var w = Math.max(1, sx2 - sx), h = Math.max(1, sy2 - sy);
-      if (sx > W || sy > H || sx + w < 0 || sy + h < 0) continue;
+      if (sx > vw || sy > vh || sx + w < 0 || sy + h < 0) continue;
       var oc = Art.ocean(World.regionWeights(px + 8, py + 8));
       hctx.fillStyle = oc.deep;
       hctx.fillRect(sx, sy, w, h);
@@ -1570,17 +1602,34 @@
   /* Integer scale only: every art pixel maps to a whole number of device pixels, so GBA pixels stay
      crisp (no half-pixel shimmer on iPads and desktops). Below 1x the game letterboxes via CSS. */
   function resize() {
+    var m = window.Viewport ? Viewport.measure() : { mobile: false, w: W, h: H };
+    if (window.Viewport) Viewport.setBody();
     var vw = window.innerWidth, vh = window.innerHeight;
-    var fit = Math.min(vw / W, vh / H);
-    if (fit >= 1) {
-      var k = Math.max(1, Math.floor(fit));
-      canvas.style.width = (W * k) + 'px';
-      canvas.style.height = (H * k) + 'px';
+    if (m.mobile) {
+      /* mobile: buffer matches the glass aspect so the viewport is filled edge to edge */
+      if (canvas.width !== m.w || canvas.height !== m.h) { canvas.width = m.w; canvas.height = m.h; }
+      canvas.style.width = vw + 'px';
+      canvas.style.height = vh + 'px';
     } else {
-      /* a viewport smaller than 480x320 CSS px (small phones in portrait): shrink to fit, keep aspect */
-      canvas.style.width = Math.floor(W * fit) + 'px';
-      canvas.style.height = Math.floor(H * fit) + 'px';
+      /* desktop: integer scale only, every art pixel maps to whole device pixels */
+      if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+      var fit = Math.min(vw / W, vh / H);
+      if (fit >= 1) {
+        var k = Math.max(1, Math.floor(fit));
+        canvas.style.width = (W * k) + 'px';
+        canvas.style.height = (H * k) + 'px';
+      } else {
+        canvas.style.width = Math.floor(W * fit) + 'px';
+        canvas.style.height = Math.floor(H * fit) + 'px';
+      }
     }
+    if (ctx) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.mozImageSmoothingEnabled = false;
+      ctx.webkitImageSmoothingEnabled = false;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+    }
+    if (window.IslandDiorama && IslandDiorama.onViewport) IslandDiorama.onViewport();
   }
 
   function loop(ts) {

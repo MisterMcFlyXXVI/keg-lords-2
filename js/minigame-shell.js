@@ -113,8 +113,20 @@
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 
   /* ---------------------------------------------------------------- atlas */
-  var ATLAS = { img: null, ready: false, ok: false };
-  var CELL = 32;
+  var ATLAS = { img: null, ready: false, ok: false, duel: false };
+  var CELL = 32, DCELL = 128, DCOLS = 4, DY0 = 256;
+  var DSPR = {
+    duel_hero_0: 0, duel_hero_1: 1, duel_hero_2: 2,
+    duel_gilded_0: 3, duel_gilded_1: 4, duel_gilded_2: 5,
+    duel_shadow_0: 6, duel_shadow_1: 7, duel_shadow_2: 8,
+    duel_ashen_0: 9, duel_ashen_1: 10, duel_ashen_2: 11
+  };
+  var PAL = window.Viewport ? Viewport.PAL : {
+    ink: '#14100d', panel: '#1c2226', panelTop: '#252d33', line: '#343e45',
+    steel: '#9aa7b2', steelDk: '#5f6b74', steelLt: '#c5d0d8',
+    brass: '#d4a84f', brassDk: '#8a6a22', brassLt: '#f0d089', bone: '#efe3c6', boneDk: '#b9ad94',
+    red: '#b04a3c', green: '#7ba86a'
+  };
   var SPR = {
     shovel: 0, shovel_strike: 1, soil_pile: 2, sand_pile: 3, ash_pile: 4, frost_pile: 5,
     rope_coil: 6, lantern: 7,
@@ -133,12 +145,29 @@
   };
   function loadAtlas() {
     var im = new Image();
-    im.onload = function () { ATLAS.ready = true; ATLAS.ok = im.width >= 256 && im.height >= 256; };
-    im.onerror = function () { ATLAS.ready = true; ATLAS.ok = false; };
+    im.onload = function () {
+      ATLAS.ready = true; ATLAS.ok = im.width >= 256 && im.height >= 256;
+      ATLAS.duel = im.width >= 512 && im.height >= 640;
+    };
+    im.onerror = function () { ATLAS.ready = true; ATLAS.ok = false; ATLAS.duel = false; };
     im.src = 'assets/minigames.png';
     ATLAS.img = im;
   }
   function cell(name) { return SPR[name] === undefined ? -1 : SPR[name]; }
+  /* 128x128 GBA Duel sprites live in rows y=256.. below the legacy 256px table */
+  function duelSpr(g, name, x, y, scale) {
+    var i = DSPR[name];
+    if (i === undefined || !ATLAS.duel) return false;
+    var s = scale || 1;
+    var col = i % DCOLS, row = Math.floor(i / DCOLS);
+    g.drawImage(ATLAS.img, col * DCELL, DY0 + row * DCELL, DCELL, DCELL,
+      Math.round(x), Math.round(y), Math.round(DCELL * s), Math.round(DCELL * s));
+    return true;
+  }
+  function duelFoeName(variant, f) {
+    var v = variant === 'shadow' || variant === 'ashen' ? variant : 'gilded';
+    return 'duel_' + v + '_' + (f | 0);
+  }
   function spr(g, name, x, y, scale) {
     var i = cell(name);
     if (i < 0 || !ATLAS.ok) return false;
@@ -256,7 +285,8 @@
     S.phase = 'done'; S.hit = true;
     /* 45 ms hit-stop, 2 px shake, a 2-frame gold flash across the field, then the reward burst */
     punch(2, 45); S.flash = 0.2;
-    emit(V.x + V.w / 2, V.y + 96, 34, { cols: ['#f9c74f', '#fff6d8', '#ffe08a'], speed: 90, up: 40, g: 120, life: 0.9, big: true });
+    var DW = duelViewRect();
+    emit(DW.x + DW.w / 2, DW.y + DW.h * 0.42, 34, { cols: ['#d4a84f', '#efe3c6', '#f0d089'], speed: 90, up: 40, g: 120, life: 0.9, big: true });
     var paid = 0;
     if (onWin) { try { paid = onWin(S); } catch (e) { } }
     S.paid = paid || S.reward;
@@ -265,7 +295,8 @@
     if (S.phase === 'done' || S.phase === 'out') return;
     S.phase = 'done'; S.hit = false;
     punch(2, 45);
-    emit(V.x + V.w / 2, V.y + 120, 14, { cols: ['#6b4a2e', '#14100d', '#8a9299'], speed: 55, up: 16, g: 180, life: 0.6 });
+    var DWL = duelViewRect();
+    emit(DWL.x + DWL.w / 2, DWL.y + DWL.h * 0.44, 14, { cols: ['#6b4a2e', '#14100d', '#8a9299'], speed: 55, up: 16, g: 180, life: 0.6 });
     if (onLose) { try { onLose(S); } catch (e) { } }
   }
   function dismiss() {
@@ -275,44 +306,27 @@
   /* ---------------------------------------------------------------- shell */
   function bezel(ctx) {
     var t = S.t;
-    /* a dithered wash over the chart, never a flat black plate */
+    /* brass / bone / steel cabinet: dithered ink wash, steel bevel, brass keylines */
     ctx.globalAlpha = 1;
-    dith(ctx, '#07090c', 0, 0, W, H, 14);
-    dith(ctx, '#0a0f14', 0, 0, W, H, 7);
-
+    dith(ctx, '#0c0f12', 0, 0, W, H, 14);
+    dith(ctx, '#14100d', 0, 0, W, H, 7);
     R(ctx, OUT, 5, 5, W - 10, H - 10);
-    R(ctx, '#2a2118', 7, 7, W - 14, H - 14);
-    R(ctx, '#3b2a1c', 9, 9, W - 18, H - 18);
-    var wood = ramp('#4a3020');
-    for (var x = 11; x < W - 11; x += 7) {
-      R(ctx, (x / 7 | 0) % 3 === 0 ? wood.m : wood.b, x, 10, 5, H - 20);
-    }
-    dith(ctx, wood.d, 10, 10, W - 20, H - 20, 3);
+    R(ctx, PAL.steelDk, 7, 7, W - 14, H - 14);
+    R(ctx, PAL.panel, 9, 9, W - 18, H - 18);
+    dith(ctx, PAL.panelTop, 10, 10, W - 20, H - 20, 4);
     R(ctx, OUT, 13, 13, W - 26, H - 26);
-    R(ctx, '#1b1410', 14, 14, W - 28, H - 28);
+    R(ctx, '#151a1d', 14, 14, W - 28, H - 28);
     /* brass keylines */
-    R(ctx, '#8a6a22', 16, 16, W - 32, 1); R(ctx, '#c9a227', 16, 17, W - 32, 1);
-    R(ctx, '#8a6a22', 16, H - 17, W - 32, 1); R(ctx, '#c9a227', 16, H - 18, W - 32, 1);
-    /* rivets */
-    [[15, 15], [W - 18, 15], [15, H - 18], [W - 18, H - 18]].forEach(function (p) {
+    R(ctx, PAL.brassDk, 16, 16, W - 32, 1); R(ctx, PAL.brass, 16, 17, W - 32, 1);
+    R(ctx, PAL.brassDk, 16, H - 17, W - 32, 1); R(ctx, PAL.brass, 16, H - 18, W - 32, 1);
+    /* corner studs */
+    [[15, 15], [W - 19, 15], [15, H - 19], [W - 19, H - 19]].forEach(function (p) {
       R(ctx, OUT, p[0], p[1], 4, 4);
-      R(ctx, '#6c757d', p[0] + 1, p[1] + 1, 2, 2);
-      PX(ctx, '#c9d6da', p[0] + 1, p[1] + 1);
+      R(ctx, PAL.brassDk, p[0] + 1, p[1] + 1, 2, 2);
+      PX(ctx, PAL.brassLt, p[0] + 1, p[1] + 1);
     });
-
-    /* title plate */
-    R(ctx, OUT, TITLE.x - 1, TITLE.y - 1, TITLE.w + 2, TITLE.h + 2);
-    R(ctx, '#120d0b', TITLE.x, TITLE.y, TITLE.w, TITLE.h);
-    R(ctx, '#1e1712', TITLE.x + 1, TITLE.y + 1, TITLE.w - 2, TITLE.h - 2);
-    dith(ctx, '#2b2118', TITLE.x + 2, TITLE.y + 2, TITLE.w - 4, TITLE.h - 4, 5);
-    R(ctx, '#8a6a22', TITLE.x + 2, TITLE.y + TITLE.h - 2, TITLE.w - 4, 1);
-
-    /* footer plate */
-    R(ctx, OUT, FOOT.x - 1, FOOT.y - 1, FOOT.w + 2, FOOT.h + 2);
-    R(ctx, '#120d0b', FOOT.x, FOOT.y, FOOT.w, FOOT.h);
-    dith(ctx, '#1e1712', FOOT.x + 1, FOOT.y + 1, FOOT.w - 2, FOOT.h - 2, 6);
-    R(ctx, '#8a6a22', FOOT.x + 2, FOOT.y + 1, FOOT.w - 4, 1);
-
+    panel(ctx, TITLE.x, TITLE.y, TITLE.w, TITLE.h, 'hud');
+    panel(ctx, FOOT.x, FOOT.y, FOOT.w, FOOT.h, 'hud');
     /* playfield backing and inner shadow */
     R(ctx, OUT, V.x - 1, V.y - 1, V.w + 2, V.h + 2);
     R(ctx, '#0b0f13', V.x, V.y, V.w, V.h);
@@ -338,24 +352,25 @@
     }
   }
   function titleStrip(ctx) {
-    text(ctx, S.name.length > 46 ? S.name.slice(0, 45) + '.' : S.name, 240, TITLE.y + 7,
-      { color: 'gold', align: 'center', shadow: 'dark' });
+    text(ctx, S.name.length > 44 ? S.name.slice(0, 43) + '.' : S.name, 240, TITLE.y + 6,
+      { color: 'brass', align: 'center', shadow: 'dark' });
     var tag = (S.kind === 'dig' ? 'DIG THE MARK' : S.kind === 'vault' ? 'RIDDLE VAULT' :
       S.kind === 'lock' ? (S.curse ? 'CURSED CHEST' : 'PIN TUMBLER') : 'CAPTAIN DUEL');
-    text(ctx, tag, 240, TITLE.y + 17, { color: 'teal', align: 'center', shadow: 'dark' });
-    text(ctx, '[B] LEAVE', TITLE.x + 6, TITLE.y + 7, { color: 'grey', shadow: 'dark' });
+    text(ctx, tag, 240, TITLE.y + 17, { color: 'steel', align: 'center', shadow: 'dark' });
+    text(ctx, '[B] LEAVE', TITLE.x + 7, TITLE.y + 8, { color: 'steel', shadow: 'dark' });
     var rk = S.region.toUpperCase();
-    text(ctx, rk, TITLE.x + TITLE.w - 6, TITLE.y + 7, { color: 'brown', align: 'right', shadow: 'dark' });
+    text(ctx, rk, TITLE.x + TITLE.w - 7, TITLE.y + 8, { color: 'steel', align: 'right', shadow: 'dark' });
+  }
+  function hintText() {
+    if (S.phase === 'done') return 'TAP TO CLOSE';
+    if (S.kind === 'dig') return 'TAP WHEN THE MARKER CROSSES THE GOLD SWEET SPOT';
+    if (S.kind === 'vault') return 'TAP A STONE RING TO TURN IT. SET EVERY RUNE NORTH.';
+    if (S.kind === 'lock') return S.l && S.l.stage === 'shanty' ? 'TAP THE LANE AS THE NOTE CROSSES THE LINE' : 'TAP WHEN THE PIN REACHES THE GOLD SHEAR LINE';
+    return (S.u && S.u.atk === 'overhead' && (S.u.phase === 'windup' || S.u.phase === 'window'))
+      ? 'RED OVERHEAD: SWIPE LEFT OR RIGHT TO DODGE' : 'TAP IN THE GOLD WINDOW TO PARRY, THEN STRIKE';
   }
   function footerStrip(ctx) {
-    var hint = '';
-    if (S.phase === 'done') hint = 'TAP TO CLOSE';
-    else if (S.kind === 'dig') hint = 'TAP WHEN THE MARKER CROSSES THE GOLD SWEET SPOT';
-    else if (S.kind === 'vault') hint = 'TAP A STONE RING TO TURN IT. SET EVERY RUNE NORTH.';
-    else if (S.kind === 'lock') hint = S.l && S.l.stage === 'shanty' ? 'TAP THE LANE AS THE NOTE CROSSES THE LINE' : 'TAP WHEN THE PIN REACHES THE GOLD SHEAR LINE';
-    else hint = (S.u && S.u.atk === 'overhead' && (S.u.phase === 'windup' || S.u.phase === 'window'))
-      ? 'RED OVERHEAD: SWIPE LEFT OR RIGHT TO DODGE' : 'TAP IN THE GOLD WINDOW TO PARRY, THEN STRIKE';
-    text(ctx, hint, 240, FOOT.y + 8, { color: S.phase === 'done' ? 'gold' : 'teal', align: 'center', shadow: 'dark' });
+    text(ctx, hintText(), 240, FOOT.y + 8, { color: S.phase === 'done' ? 'brass' : 'bone', align: 'center', shadow: 'dark' });
   }
 
   /* ---------------------------------------------------------------- DIG */
@@ -1017,13 +1032,15 @@
       u.phase = 'stagger'; u.stagger = 1.05; u.parries++; u.strike = false;
       u.flash = 0.2; u.t = 0;
       punch(2, 45); sfx('clunk');
-      emit(V.x + 300, V.y + 120, 12, { cols: ['#fff6d8', '#f9c74f', '#c9d6da'], speed: 90, g: 100, life: 0.5 });
+      var DP1 = duelViewRect();
+      emit(DP1.x + DP1.w * 0.66, DP1.y + DP1.h * (DP1.mobile ? 0.55 : 0.58), 12, { cols: ['#fff6d8', '#d4a84f', '#c9d6da'], speed: 90, g: 100, life: 0.5 });
     } else if (u.phase === 'stagger') {
       /* one heavy cut per stagger: three parries win the duel, not three taps */
       if (u.strike) return;
       u.strike = true; u.hits++; u.foe--; u.flash = 0.16; traceOf('cut');
       punch(2, 34); sfx('sword');
-      emit(V.x + 310, V.y + 110, 10, { cols: ['#ffffff', '#d9e4e8', '#c2451a'], speed: 100, g: 120, life: 0.4, big: true });
+      var DP2 = duelViewRect();
+      emit(DP2.x + DP2.w * 0.68, DP2.y + DP2.h * (DP2.mobile ? 0.54 : 0.58), 10, { cols: ['#ffffff', '#d9e4e8', '#c2451a'], speed: 100, g: 120, life: 0.4, big: true });
       if (u.foe <= 0) { sfx('chest'); setTimeout(function () { finishWin(); }, 300); }
     } else if (u.phase === 'windup') {
       u.whiffs++;
@@ -1038,19 +1055,21 @@
       u.phase = 'stagger'; u.stagger = 1.3; u.dodges++; u.strike = false;
       u.lean = dir > 0 ? -1 : 1; u.flash = 0.2; u.t = 0;
       punch(1, 34); sfx('sail');
-      emit(V.x + 240, V.y + 150, 8, { cols: ['#9fd8e6', '#e8f4f8'], speed: 60, g: 40, life: 0.5 });
+      var DS1 = duelViewRect();
+      emit(DS1.x + DS1.w * 0.30, DS1.y + DS1.h * (DS1.mobile ? 0.62 : 0.62), 8, { cols: ['#9fd8e6', '#e8f4f8'], speed: 60, g: 40, life: 0.5 });
     }
   }
   function duelHurt(msg) {
     var u = S.u;
     u.hp--; S.misses++; u.flash = 0.3; traceOf('hurt');
     punch(2, 45); sfx('error');
-    emit(V.x + 90, V.y + 150, 12, { cols: ['#a4161a', '#ff5a1a', '#fff6d8'], speed: 70, g: 160, life: 0.5, big: true });
+    var DH1 = duelViewRect();
+    emit(DH1.x + DH1.w * 0.28, DH1.y + DH1.h * (DH1.mobile ? 0.62 : 0.62), 12, { cols: ['#a4161a', '#ff5a1a', '#fff6d8'], speed: 70, g: 160, life: 0.5, big: true });
     S.msg = msg || 'HIT!';
     if (u.hp <= 0) { u.phase = 'down'; setTimeout(function () { finishLose(); }, 320); }
     else { u.phase = 'idle'; u.t = 0; }
   }
-  function duelDraw(ctx) {
+  function duelDrawOld(ctx) {
     var u = S.u, g = ctx;
     /* sky, sea and the foe's ship on the horizon */
     var sky = ['#101a2e', '#1c2c48', '#2f4a6a', '#5d7d96'];
@@ -1178,6 +1197,605 @@
     if (S.msg) text(ctx, S.msg, 240, V.y + V.h - 14, { color: 'gold', align: 'center', shadow: 'dark' });
     S.aims = [{ x: V.x + 40, y: V.y + 40, w: V.w - 80, h: V.h - 50 }];
   }
+  /* ================================================================ DUEL vignette v2
+     Cached moonlit cavern + ship deck backdrop, 128px GBA sprites from the atlas,
+     contact shadows and a brass / bone / steel HUD for desktop, landscape and portrait. */
+  function duelViewRect() {
+    var vp = window.Viewport;
+    if (vp && vp.portrait) return { x: 0, y: 0, w: vp.w, h: vp.h, mobile: true, portrait: true };
+    if (vp && vp.landscape) return { x: 0, y: 0, w: vp.w, h: vp.h, mobile: true, landscape: true };
+    return { x: V.x, y: V.y, w: V.w, h: V.h, mobile: false };
+  }
+  function hsh(n) {
+    n = Math.imul(n ^ (n >>> 15), 2246822519);
+    n = Math.imul(n ^ (n >>> 13), 3266489917);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+  }
+  function dithEllipse(g, col, cx, cy, rx, ry, lvl) {
+    g.fillStyle = col; cx = Math.round(cx); cy = Math.round(cy);
+    for (var y = -ry; y <= ry; y++) {
+      var ww = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y * y) / (ry * ry))));
+      for (var x = -ww; x <= ww; x++) {
+        if (BAYER[(cy + y + 400) & 3][(cx + x + 400) & 3] < lvl) g.fillRect(cx + x, cy + y, 1, 1);
+      }
+    }
+  }
+  function polyFill(g, pts, col) {
+    g.fillStyle = col; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+    for (var i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+    g.closePath(); g.fill();
+  }
+  function rockPoly(g, pts, rim, dithLvl, baseCol) {
+    var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+    for (var i = 0; i < pts.length; i++) {
+      minX = Math.min(minX, pts[i][0]); maxX = Math.max(maxX, pts[i][0]);
+      minY = Math.min(minY, pts[i][1]); maxY = Math.max(maxY, pts[i][1]);
+    }
+    g.save();
+    g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+    for (var j = 1; j < pts.length; j++) g.lineTo(pts[j][0], pts[j][1]);
+    g.closePath(); g.fillStyle = baseCol || '#252d33'; g.fill(); g.clip();
+    g.fillStyle = '#12171c';
+    for (var y = Math.floor(minY); y < maxY; y++) for (var x = Math.floor(minX); x < maxX; x++) {
+      var lv = (dithLvl === undefined ? 5 : dithLvl) + ((y - minY) / Math.max(1, maxY - minY)) * 5;
+      if (BAYER[(y + 400) & 3][(x + 400) & 3] < lv) g.fillRect(x, y, 1, 1);
+    }
+    g.fillStyle = '#3d4a55';
+    for (var y2 = Math.floor(minY); y2 < maxY; y2++) for (var x2 = Math.floor(minX); x2 < maxX; x2++) {
+      var u = (x2 - minX) / Math.max(1, maxX - minX), v = (y2 - minY) / Math.max(1, maxY - minY);
+      if (u < 0.35 && v < 0.5 && BAYER[(y2) & 3][(x2) & 3] < 3) g.fillRect(x2, y2, 1, 1);
+    }
+    g.restore();
+    if (rim && rim.length > 1) {
+      g.strokeStyle = '#14100d'; g.lineWidth = 3; g.beginPath(); g.moveTo(rim[0][0], rim[0][1]);
+      for (var r = 1; r < rim.length; r++) g.lineTo(rim[r][0], rim[r][1]); g.stroke();
+      g.strokeStyle = '#5a6a78'; g.lineWidth = 1; g.beginPath(); g.moveTo(rim[0][0], rim[0][1]);
+      for (var r2 = 1; r2 < rim.length; r2++) g.lineTo(rim[r2][0], rim[r2][1]); g.stroke();
+    }
+  }
+  function paintLantern(g, cx, topY) {
+    /* chain from the cavern roof, then a brass lantern with a warm glass core */
+    R(g, '#14100d', cx, 0, 3, topY + 3);
+    for (var cy = 0; cy < topY; cy += 4) R(g, cy % 8 ? '#5f6b74' : '#9aa7b2', cx + 1, cy, 1, 2);
+    R(g, '#14100d', cx - 8, topY, 19, 27);
+    R(g, '#8a6a22', cx - 6, topY + 2, 15, 5);
+    R(g, '#d4a84f', cx - 5, topY + 2, 13, 2); R(g, '#f0d089', cx - 4, topY + 2, 4, 1);
+    R(g, '#14100d', cx - 7, topY + 8, 17, 15);
+    R(g, '#e0a93a', cx - 5, topY + 9, 13, 13);
+    R(g, '#5a2f12', cx - 3, topY + 11, 9, 10);
+    R(g, '#ffd166', cx - 2, topY + 12, 7, 7);
+    R(g, '#fff6d8', cx - 1, topY + 13, 3, 4);
+    R(g, '#14100d', cx - 1, topY + 9, 1, 13); R(g, '#14100d', cx + 4, topY + 9, 1, 13);
+    R(g, '#14100d', cx - 7, topY + 22, 17, 3); R(g, '#8a6a22', cx - 5, topY + 23, 13, 1);
+    R(g, '#14100d', cx - 2, topY - 3, 7, 4); R(g, '#9aa7b2', cx, topY - 2, 3, 2);
+  }
+  function paintBarrel(g, cx, baseY, rw, rh) {
+    var topY = baseY - rh;
+    for (var y = 0; y < rh; y++) {
+      var t = y / Math.max(1, rh - 1);
+      var half = Math.round(rw * (0.74 + 0.26 * Math.sin(Math.PI * t)));
+      var col = t < 0.35 ? '#5d3c24' : t < 0.72 ? '#4a2f1c' : '#3a2415';
+      R(g, col, cx - half, topY + y, half * 2, 1);
+      if ((t * rh | 0) % 5 === 0) { checker(g, '#6f4a2b', cx - half, topY + y, half * 2, 1, (y >> 1) & 1); }
+      R(g, '#14100d', cx - half, topY + y, 1, 1); R(g, '#14100d', cx + half - 1, topY + y, 1, 1);
+    }
+    for (var s = -2; s <= 2; s++) {
+      for (var yy = 2; yy < rh - 2; yy++) {
+        var tt = yy / rh, hw = rw * (0.74 + 0.26 * Math.sin(Math.PI * tt));
+        if ((yy & 1) === 0) R(g, '#2a1a10', cx + Math.round(s * hw / 2.7), topY + yy, 1, 1);
+      }
+    }
+    for (var b = 0; b < 2; b++) {
+      var by = topY + Math.round(rh * (b ? 0.72 : 0.22));
+      var hb = Math.round(rw * (0.74 + 0.26 * Math.sin(Math.PI * (b ? 0.72 : 0.22)))) + 1;
+      R(g, '#14100d', cx - hb, by, hb * 2, 5);
+      R(g, '#5f6b74', cx - hb + 1, by + 1, hb * 2 - 2, 3);
+      R(g, '#9aa7b2', cx - hb + 2, by + 1, hb * 2 - 4, 1);
+      R(g, '#c5d0d8', cx - hb + 4, by + 1, 3, 1);
+    }
+    dithEllipse(g, '#14100d', cx, topY + 1, rw, 5, 12);
+    dithEllipse(g, '#6b4729', cx, topY, rw - 3, 4, 10);
+    dithEllipse(g, '#8a5a30', cx - 4, topY - 1, rw - 8, 2, 6);
+  }
+  function paintCrate(g, x, baseY, cw, ch) {
+    R(g, '#14100d', x - 2, baseY - ch - 2, cw + 4, ch + 4);
+    R(g, '#3a2415', x, baseY - ch, cw, ch);
+    var rows = Math.max(2, Math.round(ch / 14));
+    for (var r = 0; r < rows; r++) {
+      var ry = baseY - ch + Math.round(r * ch / rows), rh = Math.round(ch / rows);
+      R(g, r % 2 ? '#5a3a22' : '#4c3020', x + 2, ry + 1, cw - 4, rh - 2);
+      R(g, '#6f4a2b', x + 2, ry + 1, cw - 4, 1);
+      R(g, '#14100d', x + 2, ry, cw - 4, 1);
+      checker(g, '#3a2415', x + 3, ry + 2, cw - 6, rh - 3, r & 1);
+    }
+    R(g, '#14100d', x, baseY - ch, 3, ch); R(g, '#6f4a2b', x + 1, baseY - ch + 1, 1, ch - 2);
+    R(g, '#14100d', x + cw - 3, baseY - ch, 3, ch); R(g, '#6f4a2b', x + cw - 2, baseY - ch + 1, 1, ch - 2);
+    g.strokeStyle = '#14100d'; g.lineWidth = 4; g.beginPath();
+    g.moveTo(x + 3, baseY - ch + 3); g.lineTo(x + cw - 3, baseY - 3); g.stroke();
+    g.strokeStyle = '#6b4729'; g.lineWidth = 2; g.beginPath();
+    g.moveTo(x + 3, baseY - ch + 3); g.lineTo(x + cw - 3, baseY - 3); g.stroke();
+    [[x + 5, baseY - ch + 5], [x + cw - 6, baseY - ch + 5], [x + 5, baseY - 6], [x + cw - 6, baseY - 6]].forEach(function (p) {
+      R(g, '#9aa7b2', p[0], p[1], 2, 2); R(g, '#efe3c6', p[0], p[1], 1, 1);
+    });
+    dith(g, '#14100d', x, baseY - 5, cw, 5, 6);
+  }
+
+  function paintDuelBackdrop(g, w, h, portrait) {
+    var hz = Math.round(h * (portrait ? 0.32 : 0.35));
+    var seaH = Math.round(h * (portrait ? 0.055 : 0.10));
+    var dk = hz + seaH;
+    var mx = Math.round(w * 0.71), my = Math.round(hz * (portrait ? 0.42 : 0.42)), mr = Math.round(portrait ? 30 : 19);
+    /* sky: five dithered night bands */
+    var sky = ['#090f1c', '#0d1829', '#13243a', '#1c334e', '#274764'];
+    for (var i = 0; i < sky.length; i++) {
+      var y0 = Math.round(hz * i / sky.length), y1 = Math.round(hz * (i + 1) / sky.length);
+      R(g, sky[i], 0, y0, w, y1 - y0);
+      if (i > 0) checker(g, sky[i - 1], 0, y0 - 1, w, 2, i & 1);
+    }
+    /* stars */
+    for (var si = 0; si < 90; si++) {
+      var sx = Math.round(hsh(si * 13 + 1) * w), sy = Math.round(hsh(si * 29 + 7) * hz * 0.82);
+      var ddx = sx - mx, ddy = sy - my; if (ddx * ddx + ddy * ddy < (mr * 2.1) * (mr * 2.1)) continue;
+      if (hsh(si * 5 + 3) < 0.28) continue;
+      var sc = si % 9 === 0 ? '#efe3c6' : si % 4 === 0 ? '#c5d0d8' : '#6b7b8a';
+      R(g, sc, sx, sy, 1, 1);
+      if (si % 9 === 0) { R(g, '#9aa7b2', sx - 1, sy, 1, 1); R(g, '#9aa7b2', sx + 1, sy, 1, 1); R(g, '#9aa7b2', sx, sy - 1, 1, 1); R(g, '#9aa7b2', sx, sy + 1, 1, 1); }
+    }
+    /* thin cloud wisps */
+    for (var ci = 0; ci < 4; ci++) {
+      var ccy = Math.round(hz * (0.2 + ci * 0.17)), ccx = Math.round(w * (0.12 + hsh(ci * 17) * 0.65));
+      dithEllipse(g, '#0a1524', ccx, ccy, Math.round(w * 0.2), portrait ? 6 : 4, 7);
+      dithEllipse(g, '#22384f', ccx - Math.round(w * 0.08), ccy - 1, Math.round(w * 0.13), portrait ? 3 : 2, 5);
+    }
+    /* moon: four-tone dithered sphere with halo and craters */
+    dithDisc(g, '#39566e', mx, my, mr * 2.6, 3);
+    dithDisc(g, '#65849a', mx, my, mr * 1.85, 4);
+    dithDisc(g, '#aebfc4', mx, my, mr * 1.28, 5);
+    var mtones = ['#b3b7a4', '#d2cfb2', '#e8e4c8', '#fff6dc'];
+    for (var myy = -mr; myy <= mr; myy++) for (var mxx = -mr; mxx <= mr; mxx++) {
+      if (mxx * mxx + myy * myy > mr * mr) continue;
+      var lum = 0.52 + (-(mxx / mr) * 0.42 - (myy / mr) * 0.5) * 0.6 + (1 - Math.sqrt((mxx * mxx + myy * myy) / (mr * mr))) * 0.08;
+      var vv = clamp(lum, 0, 1) * 3 + ((BAYER[(my + myy + 400) & 3][(mx + mxx + 400) & 3] + 0.5) / 16 - 0.5) * 1.05;
+      g.fillStyle = mtones[vv < 0.5 ? 0 : vv < 1.5 ? 1 : vv < 2.5 ? 2 : 3];
+      g.fillRect(mx + mxx, my + myy, 1, 1);
+    }
+    var craters = [[-0.3, -0.15, 0.24], [0.22, 0.26, 0.2], [-0.05, 0.42, 0.14], [0.36, -0.3, 0.12]];
+    craters.forEach(function (c) {
+      var cxp = mx + Math.round(c[0] * mr), cyp = my + Math.round(c[1] * mr), cr = Math.max(2, Math.round(c[2] * mr));
+      dithDisc(g, '#a9ad9c', cxp, cyp, cr, 8); dithDisc(g, '#f4f0d8', cxp + 1, cyp + 1, Math.max(1, cr - 1), 4);
+    });
+    dithEllipse(g, '#101b2c', mx - Math.round(w * 0.06), my + mr * 0.4, Math.round(w * 0.18), portrait ? 5 : 3, 9);
+
+    /* far sea band + moon path + horizon line */
+    for (var sy2 = hz; sy2 < dk; sy2 += 4) {
+      var st = (sy2 - hz) / Math.max(1, dk - hz);
+      R(g, st < 0.5 ? '#163a52' : '#1e4c66', 0, sy2, w, 4);
+      checker(g, st < 0.5 ? '#255b76' : '#2f6f88', 0, sy2 + 3, w, 1, (sy2 >> 2) & 1);
+    }
+    R(g, '#86a7b6', 0, hz - 1, w, 1); R(g, '#4a7388', 0, hz, w, 1);
+    for (var ry = hz + 2; ry < dk; ry += 3) {
+      var rw2 = Math.round(mr * (0.5 + 1.3 * ((ry - hz) / Math.max(1, seaH))));
+      var rjx = Math.round(Math.sin(ry * 0.7) * 3);
+      R(g, ry % 6 === 0 ? '#efe3c6' : '#9fb6c0', mx - Math.round(rw2 / 2) + rjx, ry, rw2, 1);
+    }
+    /* distant pirate ship silhouette on the horizon */
+    var shx = Math.round(w * (portrait ? 0.27 : 0.2)), shy = hz + Math.round(seaH * 0.42);
+    var shw = Math.round(portrait ? 46 : 58);
+    polyFill(g, [[shx - shw / 2, shy - 5], [shx + shw / 2, shy - 5], [shx + shw * 0.36, shy + 4], [shx - shw * 0.34, shy + 4]], '#0a1522');
+    R(g, '#0a1522', shx - Math.round(shw * 0.3), shy - 6, Math.round(shw * 0.6), 2);
+    R(g, '#0a1522', shx - 2, shy - Math.round(portrait ? 32 : 24), 2, Math.round(portrait ? 30 : 22));
+    R(g, '#0a1522', shx + Math.round(shw * 0.2), shy - Math.round(portrait ? 26 : 19), 2, Math.round(portrait ? 22 : 16));
+    polyFill(g, [[shx - 1, shy - 30], [shx + 14, shy - 25], [shx + 12, shy - 15], [shx - 1, shy - 17]], '#122235');
+    polyFill(g, [[shx + 1, shy - 25], [shx - 13, shy - 20], [shx - 11, shy - 12], [shx + 1, shy - 14]], '#0e1c2d');
+    dith(g, '#263c52', shx - 1, shy - 30, 13, 13, 5);
+    R(g, '#d4a84f', shx + 13, shy - 8, 2, 2);
+
+    /* cavern arch: rock ceiling, stalactites, side walls with lit inner rims */
+    var rockBase = '#28313a';
+    rockPoly(g, [[0, 0], [Math.round(w * 0.2), 0], [Math.round(w * 0.16), Math.round(hz * 0.4)], [Math.round(w * 0.1), Math.round(hz * 0.68)], [Math.round(w * 0.15), dk - 4], [0, dk + 6]],
+      [[Math.round(w * 0.2), 0], [Math.round(w * 0.16), Math.round(hz * 0.4)], [Math.round(w * 0.1), Math.round(hz * 0.68)], [Math.round(w * 0.15), dk - 4]], 5, rockBase);
+    rockPoly(g, [[w, 0], [Math.round(w * 0.86), 0], [Math.round(w * 0.9), Math.round(hz * 0.45)], [Math.round(w * 0.94), Math.round(hz * 0.72)], [Math.round(w * 0.88), dk - 2], [w, dk + 8]],
+      [[Math.round(w * 0.86), 0], [Math.round(w * 0.9), Math.round(hz * 0.45)], [Math.round(w * 0.94), Math.round(hz * 0.72)], [Math.round(w * 0.88), dk - 2]], 5, rockBase);
+    /* stalactites hanging into the opening */
+    var stals = [[0.24, 0.34, 18], [0.36, 0.2, 26], [0.5, 0.12, 14], [0.62, 0.16, 20], [0.82, 0.26, 16]];
+    stals.forEach(function (st, idx) {
+      var sx = Math.round(w * st[0] * (portrait ? 1 : 0.96));
+      var top = Math.round(hz * (st[1] - 0.12)), len = Math.round(hz * (st[1] * (portrait ? 0.75 : 0.62)));
+      if (hsh(idx * 31) < 0.2) return;
+      rockPoly(g, [[sx - 11, top], [sx + 11, top], [sx + 4, top + Math.round(len * 0.65)], [sx, top + len], [sx - 4, top + Math.round(len * 0.7)]],
+        [[sx + 11, top], [sx + 4, top + Math.round(len * 0.65)], [sx, top + len]], 5, rockBase);
+    });
+    rockPoly(g, [[0, 0], [w, 0], [w, Math.round(hz * 0.1)], [Math.round(w * 0.82), Math.round(hz * 0.16)], [Math.round(w * 0.6), Math.round(hz * 0.07)], [Math.round(w * 0.38), Math.round(hz * 0.14)], [Math.round(w * 0.18), Math.round(hz * 0.08)], [0, Math.round(hz * 0.13)]],
+      [[0, Math.round(hz * 0.13)], [Math.round(w * 0.18), Math.round(hz * 0.08)], [Math.round(w * 0.38), Math.round(hz * 0.14)], [Math.round(w * 0.6), Math.round(hz * 0.07)], [Math.round(w * 0.82), Math.round(hz * 0.16)], [w, Math.round(hz * 0.1)]], 6, '#222a32');
+
+    /* fog bank between sea and deck */
+    dith(g, '#9fb6c0', 0, hz + Math.round(seaH * 0.45), w, Math.round(seaH * 0.3), 2);
+
+    /* deck planks radiating from the vanishing point */
+    var vpx = Math.round(w * 0.5), vpy = hz - Math.round(h * 0.06);
+    var wood = ['#4a2f1c', '#543620', '#5d3c24', '#472c1a'];
+    var psc = portrait ? 8 : 7;
+    for (var py = dk; py < h; py++) {
+      var dyy = py - vpy;
+      var ia = Math.floor((0 - vpx) / dyy * psc) - 1, ib = Math.ceil((w - vpx) / dyy * psc) + 1;
+      for (var pi = ia; pi <= ib; pi++) {
+        var xa = Math.round(vpx + (pi / psc) * dyy), xb = Math.round(vpx + ((pi + 1) / psc) * dyy);
+        if (xb <= 0 || xa >= w) continue;
+        var ll = Math.max(0, xa), rr = Math.min(w, xb);
+        R(g, wood[((pi % 4) + 4) % 4], ll, py, rr - ll, 1);
+        var sw = Math.max(1, Math.round((rr - ll) * 0.14));
+        if (sw < (rr - ll) - 1) { R(g, '#1c110b', ll, py, sw, 1); R(g, '#7a5533', ll + sw, py, 1, 1); }
+      }
+      if ((py & 7) === 0) checker(g, '#3a2415', 0, py, w, 1, (py >> 3) & 1);
+    }
+    /* board joints + iron nails */
+    for (var ji = 0; ji < 46; ji++) {
+      var jy = dk + Math.round(Math.pow(hsh(ji * 5 + 3), 1.1) * Math.max(1, h - dk - 3));
+      var jspan = jy - vpy;
+      var ju = (hsh(ji * 7 + 1) - 0.5) * 2 * (w * 0.46) / jspan;
+      var jx = Math.round(vpx + ju * jspan), jw = Math.round(jspan * 0.17);
+      if (jx + jw > w - 2 || jx < 2) continue;
+      R(g, '#1c120c', jx, jy, jw, 1); R(g, '#7a5533', jx, jy + 1, jw, 1);
+      R(g, '#8f9ba6', jx + 2, jy - 1, 2, 2); R(g, '#8f9ba6', jx + jw - 4, jy - 1, 2, 2);
+      R(g, '#d4a84f', jx + 2, jy - 1, 1, 1);
+    }
+    /* moon pool on the planks + warm lantern light cone */
+    dithDisc(g, '#9aa7b2', mx, dk + Math.round((h - dk) * 0.36), Math.round(w * (portrait ? 0.24 : 0.22)), 3);
+    dithDisc(g, '#efe3c6', mx - Math.round(w * 0.03), dk + Math.round((h - dk) * 0.34), Math.round(w * 0.11), 2);
+    var lx = Math.round(w * (portrait ? 0.095 : 0.07)), ltop = Math.round(hz * 0.12), lty = ltop + 64;
+    for (var cy2 = dk; cy2 < dk + Math.round((h - dk) * 0.78); cy2 += 2) {
+      var ct = (cy2 - dk) / Math.max(1, (h - dk) * 0.78);
+      var cw = Math.round(w * 0.1 + ct * w * 0.26);
+      var shift = Math.round((lx + 8) + ct * w * 0.12);
+      g.fillStyle = ct > 0.72 ? '#8a6a22' : '#d4a84f';
+      var lvl = Math.round(4 * (1 - ct) + 1);
+      for (var px2 = -cw; px2 <= cw; px2 += 1) {
+        if (BAYER[(cy2 + 400) & 3][(shift + px2 + 400) & 3] < lvl) g.fillRect(shift + px2, cy2, 1, 1);
+      }
+    }
+    /* red / cool rim light along the deck top edge + planks vignette */
+    dith(g, '#0c0f12', 0, dk + Math.round((h - dk) * 0.7), w, Math.round((h - dk) * 0.3), 3);
+    dith(g, '#0c0f12', 0, dk + Math.round((h - dk) * 0.86), w, Math.round((h - dk) * 0.14), 5);
+    for (var vx = 0; vx < 16; vx++) {
+      dith(g, '#0c0f12', vx * 3, dk, 3, h - dk, 2);
+      dith(g, '#0c0f12', w - vx * 3 - 3, dk, 3, h - dk, 2);
+    }
+
+    /* gunwale rail + posts behind the duelists */
+    var railH = portrait ? 14 : 9;
+    R(g, '#14100d', 0, dk - railH, w, railH + 4);
+    R(g, '#4a2f1c', 0, dk - railH + 2, w, railH);
+    R(g, '#7a5533', 0, dk - railH + 2, w, 2);
+    R(g, '#2a1a10', 0, dk + 1, w, 2);
+    checker(g, '#3a2415', 0, dk - railH + 5, w, Math.max(1, railH - 4), 1);
+    var postW = portrait ? 12 : 8, postUp = portrait ? 28 : 18;
+    for (var kx = 0; kx < 5; kx++) {
+      var px3 = Math.round((w - postW) * (kx / 4));
+      if (kx === 0) px3 = 10; if (kx === 4) px3 = w - postW - 10;
+      R(g, '#14100d', px3 - 1, dk - railH - postUp, postW + 2, postUp + railH);
+      R(g, '#5a3a22', px3 + 1, dk - railH - postUp + 1, postW - 2, postUp + railH - 1);
+      R(g, '#7a5533', px3 + 2, dk - railH - postUp + 2, 2, postUp + railH - 3);
+      R(g, '#14100d', px3 - 1, dk - railH - postUp - 5, postW + 2, 6);
+      R(g, '#d4a84f', px3 + 1, dk - railH - postUp - 4, postW - 2, 4);
+      R(g, '#f0d089', px3 + 2, dk - railH - postUp - 4, postW - 4, 1);
+    }
+    /* rope swag between the posts */
+    for (var rg = 0; rg < 4; rg++) {
+      var rx0 = Math.round(w * (0.02 + rg * 0.24)), rx1 = Math.round(w * (0.26 + rg * 0.24));
+      for (var rxp = rx0; rxp <= rx1; rxp++) {
+        var rt = (rxp - rx0) / Math.max(1, rx1 - rx0);
+        var ry2 = dk - railH - 3 + Math.round(Math.sin(rt * Math.PI) * (portrait ? 12 : 7));
+        R(g, '#14100d', rxp, ry2 - 1, 1, 4); R(g, '#b08d57', rxp, ry2, 1, 2);
+        if ((rxp & 3) === 0) R(g, '#8a6a3a', rxp, ry2 + 1, 1, 1);
+      }
+    }
+    /* hanging lantern + warm halo behind it */
+    dithDisc(g, '#8a6a22', lx + 8, ltop + 44, portrait ? 58 : 34, 3);
+    dithDisc(g, '#d4a84f', lx + 8, ltop + 44, portrait ? 36 : 22, 4);
+    paintLantern(g, lx, ltop);
+
+    /* foreground props: barrel bottom-left, crates bottom-right */
+    if (portrait) {
+      paintBarrel(g, Math.round(w * 0.11), h - 168, Math.round(w * 0.085), 72);
+      paintCrate(g, Math.round(w * 0.78), h - 168, 52, 44);
+      paintCrate(g, Math.round(w * 0.875), h - 160, 46, 62);
+    } else {
+      paintBarrel(g, Math.round(w * 0.055), h - 42, 18, 38);
+      paintCrate(g, Math.round(w * 0.9), h - 38, 30, 26);
+    }
+    /* final dotted vignette */
+    dith(g, '#070a0e', 0, 0, w, Math.round(h * 0.035), 3);
+  }
+
+  var DUEL_BG = { key: '', c: null };
+  function getDuelBackdrop(w, h, portrait) {
+    var key = w + 'x' + h + (portrait ? 'p' : 'l');
+    if (DUEL_BG.key === key && DUEL_BG.c) return DUEL_BG.c;
+    var c = cv(w, h), g = gc(c);
+    paintDuelBackdrop(g, w, h, portrait);
+    DUEL_BG.key = key; DUEL_BG.c = c;
+    return c;
+  }
+
+  function drawSlashArc(g, cx, cy, r, col, prog) {
+    var a0 = -2.2, a1 = 0.55;
+    for (var a = a0; a < a0 + (a1 - a0) * prog; a += 0.05) {
+      var x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.85;
+      R(g, '#14100d', x - 2, y - 2, 5, 5);
+      R(g, col, x - 1, y - 1, 3, 3);
+      R(g, '#fff6d8', x, y, 1, 1);
+    }
+  }
+  function drawLordCape(g, cx, baseY, sc, variant) {
+    var col = variant === 'shadow' ? '#4a2c62' : variant === 'ashen' ? '#5a2014' : '#3a1420';
+    var col2 = variant === 'shadow' ? '#8a5ac0' : variant === 'ashen' ? '#d9531e' : '#8a4a2a';
+    var pts = [[cx - 26 * sc, baseY - 168 * sc], [cx - 48 * sc, baseY - 150 * sc], [cx - 62 * sc, baseY - 76 * sc], [cx - 50 * sc, baseY - 20 * sc], [cx - 20 * sc, baseY - 6 * sc], [cx + 30 * sc, baseY - 14 * sc], [cx + 58 * sc, baseY - 60 * sc], [cx + 44 * sc, baseY - 140 * sc]];
+    polyFill(g, pts, '#14100d');
+    var inner = [[cx - 22 * sc, baseY - 162 * sc], [cx - 42 * sc, baseY - 146 * sc], [cx - 54 * sc, baseY - 76 * sc], [cx - 44 * sc, baseY - 28 * sc], [cx - 20 * sc, baseY - 14 * sc], [cx + 26 * sc, baseY - 20 * sc], [cx + 50 * sc, baseY - 62 * sc], [cx + 38 * sc, baseY - 136 * sc]];
+    polyFill(g, inner, col);
+    g.save(); g.beginPath(); g.moveTo(inner[0][0], inner[0][1]);
+    for (var i = 1; i < inner.length; i++) g.lineTo(inner[i][0], inner[i][1]); g.closePath(); g.clip();
+    checker(g, col2, Math.round(cx - 64 * sc), Math.round(baseY - 170 * sc), Math.round(128 * sc), Math.round(170 * sc), 1);
+    for (var yy = Math.round(baseY - 160 * sc); yy < baseY - 10 * sc; yy += 3) {
+      dith(g, col, Math.round(cx - 64 * sc), yy, Math.round(128 * sc), 2, 5);
+    }
+    g.restore();
+    R(g, col2, cx - 46 * sc, baseY - 120 * sc, 2 * sc, 70 * sc); R(g, '#f0d089', cx - 24 * sc, baseY - 150 * sc, 2 * sc, 70 * sc);
+  }
+
+  function drawDuelScene(ctx, rc, opts) {
+    var u = S.u; if (!u) return;
+    var w = rc.w, h = rc.h, ox = rc.x, oy = rc.y;
+    var mobile = !!opts.mobile, portrait = !!opts.portrait, landscape = !!opts.landscape;
+    var bg = getDuelBackdrop(w, h, portrait);
+    ctx.drawImage(bg, ox, oy);
+    /* live atmosphere: moon sparkle, lantern flicker, drifting embers */
+    var hz = Math.round(h * (portrait ? 0.32 : 0.35)), seaH = Math.round(h * (portrait ? 0.055 : 0.10)), dk = hz + seaH;
+    var mx = ox + Math.round(w * 0.71), my = oy + Math.round(hz * 0.42), mr = Math.round(portrait ? 30 : 19);
+    var tw = (S.t * 3) | 0;
+    for (var s = 0; s < 5; s++) {
+      if ((tw + s) % 3 === 0) R(ctx, '#fff6dc', mx - mr + ((tw * 7 + s * 11) % (mr * 2)), my + Math.round(mr * 0.5) + s * 2, 2, 1);
+    }
+    var lx = ox + Math.round(w * (portrait ? 0.095 : 0.07)), lly = oy + Math.round(hz * 0.12) + 44;
+    var fl = Math.sin(S.t * 9) > 0 ? 1 : 0;
+    dithDisc(ctx, fl ? '#d4a84f' : '#8a6a22', lx + 8, lly, Math.round((portrait ? 42 : 24) + fl * 3), 3);
+    var dustN = portrait ? 26 : 16;
+    for (var di = 0; di < dustN; di++) {
+      var dx = ox + Math.round((hsh(di * 19 + 5) * w + Math.sin(S.t * (0.4 + (di % 5) * 0.13) + di) * 18 + w) % w);
+      var dy = oy + Math.round(dk + ((hsh(di * 23 + 9) * (h - dk) + S.t * (6 + (di % 4) * 3)) % Math.max(1, h - dk)));
+      R(ctx, di % 5 === 0 ? '#f0d089' : di % 3 === 0 ? '#9aa7b2' : '#d4a84f', dx, dy, di % 6 === 0 ? 2 : 1, 1);
+    }
+    /* geometry: figure positions */
+    var sc = mobile ? (portrait ? 2 : 1.75) : 1;
+    var cell = Math.round(DCELL * sc);
+    var baseY = mobile ? (portrait ? Math.round(h * 0.70) : Math.round(h * 0.88)) : (oy + 190);
+    var heroCX = ox + (mobile ? Math.round(w * 0.27) : (portrait ? 0 : 128));
+    var foeCX = ox + (mobile ? Math.round(w * 0.73) : 320);
+    if (!mobile) { heroCX = ox + 128; foeCX = ox + 320; }
+    var heroTop = baseY - Math.round(124 * sc), foeTop = heroTop;
+    var heroFrame = u.phase === 'stagger' ? 1 : (u.phase === 'window' ? 2 : 0);
+    var foeFrame = u.phase === 'stagger' ? 2 : (u.phase === 'windup' || u.phase === 'window') ? 1 : 0;
+    var heroOff = (u.phase === 'stagger' && u.atk === 'overhead' ? (u.lean || 0) * 16 * sc : (u.phase === 'stagger' ? 4 * sc : 0));
+    var foeOff = ((u.lean || 0) * 12 * sc) + (u.flash > 0 ? 3 * sc : 0);
+    var foeShadowX = foeCX + foeOff * 0.5;
+    /* grounded contact shadows (two-step dithered ellipses) */
+    dithEllipse(ctx, '#070a0e', heroCX + heroOff * 0.5, baseY + Math.round(3 * sc), Math.round(42 * sc), Math.round(9 * sc), 6);
+    dithEllipse(ctx, '#070a0e', heroCX + heroOff * 0.5, baseY + Math.round(2 * sc), Math.round(28 * sc), Math.round(6 * sc), 12);
+    dithEllipse(ctx, '#070a0e', foeShadowX, baseY + Math.round(3 * sc), Math.round(46 * sc), Math.round(10 * sc), 6);
+    dithEllipse(ctx, '#070a0e', foeShadowX, baseY + Math.round(2 * sc), Math.round(30 * sc), Math.round(6 * sc), 12);
+    /* lord cloak behind the skeleton */
+    if (S.lord) drawLordCape(ctx, foeCX + foeOff * 0.4, baseY - Math.round(2 * sc), sc, S.variant);
+    /* sprites */
+    var heroX = Math.round(heroCX - cell / 2 + heroOff), foeX = Math.round(foeCX - cell / 2 + foeOff);
+    var drewHero = ATLAS.duel && duelSpr(ctx, 'duel_hero_' + heroFrame, heroX, heroTop, sc);
+    if (!drewHero) {
+      try {
+        var hf = window.Cosmetics && Cosmetics.artFor ? Cosmetics.artFor() : null;
+        var himg = hf && hf.up ? hf.up[(Math.floor(S.t * 2) % hf.up.length)] : (window.Art && Art.pirate && Art.pirate.up ? Art.pirate.up[0] : null);
+        if (himg) ctx.drawImage(himg, 0, 0, 32, 40, heroCX - 40 * sc, baseY - 100 * sc, 80 * sc, 100 * sc);
+      } catch (e) { }
+    }
+    var drewFoe = ATLAS.duel && duelSpr(ctx, duelFoeName(S.variant, foeFrame), foeX, foeTop, sc);
+    if (!drewFoe && u.frames && u.frames[foeFrame]) {
+      ctx.drawImage(u.frames[foeFrame], 0, 0, 60, 84, foeX, foeTop + Math.round(20 * sc), Math.round(60 * 2 * sc), Math.round(84 * 2 * sc));
+    }
+    /* parry / stagger spark between the blades */
+    var midX = Math.round((heroCX + foeCX) / 2), midY = baseY - Math.round(96 * sc);
+    if (u.phase === 'window') {
+      var gp = (u.t * 5) % 1;
+      spr(ctx, 'glint', foeX - Math.round(6 * sc), foeTop - Math.round(4 * sc), mobile ? 2 : 1);
+      if (gp < 0.4) { R(ctx, '#ffffff', midX - 2, midY - 2, 4, 4); R(ctx, '#f0d089', midX - 6, midY, 4, 1); R(ctx, '#f0d089', midX + 3, midY, 4, 1); }
+      if (u.atk === 'overhead') {
+        for (var wv = 0; wv < 5; wv++) R(ctx, wv & 1 ? '#b04a3c' : '#efe3c6', midX - 18 + wv * 8, midY - Math.round(60 * sc) + (wv & 1) * 3, 4, 10);
+      }
+    }
+    if (u.phase === 'stagger') {
+      var prog = clamp(1 - (u.stagger || 0) / 1.1, 0.15, 1);
+      drawSlashArc(ctx, foeCX, baseY - Math.round(92 * sc), Math.round(58 * sc), '#e8eef2', prog);
+      drawSlashArc(ctx, foeCX, baseY - Math.round(92 * sc), Math.round(44 * sc), '#d4a84f', prog * 0.85);
+    }
+    if (u.flash > 0.05) {
+      dithEllipse(ctx, '#fff6d8', foeShadowX, baseY - Math.round(80 * sc), Math.round(44 * sc), Math.round(56 * sc), 4);
+    }
+    /* particles (shared emitter) */
+    for (var i = 0; i < S.parts.length; i++) {
+      var p = S.parts[i];
+      R(ctx, p.c, p.x, p.y, p.s, p.s);
+    }
+  }
+
+  function drawHeartIcon(g, x, y, s, on) {
+    R(g, '#14100d', x, y, 13 * s, 12 * s);
+    R(g, on ? '#a82c2c' : '#2a1a18', x + s, y + s, 11 * s, 10 * s);
+    if (on) {
+      R(g, '#5a1414', x + 6 * s, y + 8 * s, 5 * s, 2 * s);
+      R(g, '#e05a44', x + 2 * s, y + 2 * s, 4 * s, 3 * s);
+      R(g, '#efe3c6', x + 2 * s, y + 2 * s, 2 * s, 2 * s);
+      R(g, '#14100d', x + 3 * s, y + 2 * s, 2 * s, 1 * s); R(g, '#14100d', x + 7 * s, y + 2 * s, 2 * s, 1 * s);
+    }
+  }
+  function drawSkullPip(g, x, y, s, on) {
+    R(g, '#14100d', x, y, 13 * s, 12 * s);
+    R(g, on ? '#d9d2be' : '#3a352c', x + s, y + s, 11 * s, 10 * s);
+    if (on) {
+      R(g, '#14100d', x + 3 * s, y + 3 * s, 2 * s, 3 * s); R(g, '#14100d', x + 8 * s, y + 3 * s, 2 * s, 3 * s);
+      R(g, '#14100d', x + 5 * s, y + 7 * s, 3 * s, 1 * s);
+      R(g, '#9aa7b2', x + 2 * s, y + 8 * s, 9 * s, 2 * s);
+    }
+  }
+  function drawDuelHud(g, rc, opts) {
+    var u = S.u; if (!u) return;
+    var mobile = !!opts.mobile, portrait = !!opts.portrait;
+    var s = mobile ? 2 : 1, tx = mobile ? 2 : 1;
+    var w = rc.w, h = rc.h, ox = rc.x, oy = rc.y;
+    /* hearts top-left, skull pips top-right */
+    var hy = mobile ? (portrait ? oy + 164 : oy + 44) : oy + 8;
+    var hx = mobile ? (portrait ? ox + 16 : ox + 14) : ox + 10;
+    for (var hh = 0; hh < 3; hh++) drawHeartIcon(g, hx + hh * 15 * s, hy, s, hh < u.hp);
+    var pw = 3 * 15 * s;
+    var py = mobile ? (portrait ? oy + 164 : oy + 46) : oy + 8;
+    var pxp = mobile ? (portrait ? ox + w - 16 - pw : ox + w - 16 - pw) : ox + w - 58;
+    for (var fp = 0; fp < 3; fp++) drawSkullPip(g, pxp + fp * 15 * s, py, s, fp < u.foe);
+    /* parry / stagger bar */
+    if (u.phase === 'windup' || u.phase === 'window' || u.phase === 'stagger') {
+      var bw = mobile ? Math.min(portrait ? 340 : 300, w - 100) : 112;
+      var bh = mobile ? 8 : 6;
+      var bx = Math.round(ox + w / 2 - bw / 2);
+      var by = mobile ? (portrait ? oy + h - 200 : oy + h - 66) : oy + h - 28;
+      var bh2 = mobile ? 4 : 2;
+      R(g, '#14100d', bx - 3, by - 3, bw + 6, bh + 10);
+      R(g, PAL.panel, bx, by, bw, bh + 4); R(g, PAL.line, bx, by, bw, bh);
+      if (u.phase === 'stagger') {
+        var fw = Math.round(bw * clamp(u.stagger / 1.3, 0, 1));
+        R(g, PAL.brassDk, bx, by, fw, bh); R(g, PAL.brass, bx, by, fw, bh2); R(g, PAL.brassLt, bx, by, fw, 1);
+        text(g, 'STRIKE!', bx + bw / 2, by - (mobile ? 24 : 14), { color: 'brass', align: 'center', scale: tx, shadow: 'dark' });
+      } else {
+        var prog2 = clamp(u.t / Math.max(0.01, u.wind), 0, 1);
+        if (u.atk === 'overhead') {
+          R(g, PAL.redDk, bx, by, bw, bh);
+          R(g, PAL.red, bx + Math.round(bw * 0.08), by, Math.round(bw * 0.84), bh);
+          R(g, '#e07a5f', bx + Math.round(bw * 0.08), by, Math.round(bw * 0.84), 1);
+        } else {
+          var sx0 = bx + Math.round(bw * 0.56);
+          R(g, PAL.brassDk, sx0, by, bw - (sx0 - bx), bh);
+          R(g, PAL.brass, sx0, by, bw - (sx0 - bx), bh2); R(g, PAL.brassLt, sx0, by, bw - (sx0 - bx), 1);
+        }
+        var curx = bx + Math.round(bw * prog2);
+        R(g, '#14100d', curx - 2, by - 4, 5, bh + 9); R(g, '#fff6d8', curx - 1, by - 3, 3, bh + 7);
+        R(g, PAL.bone, curx - 1, by - 2, 1, bh + 5);
+      }
+    }
+    if (S.msg) {
+      var my2 = mobile ? (portrait ? oy + h - 160 : oy + h - 42) : oy + h - 16;
+      var lbl = Viewport.clipText(S.msg, mobile ? (portrait ? 30 : 34) : 64);
+      if (mobile) {
+        var mw = Math.min(w - 40, Art.textWidth(lbl, 2) + 26);
+        panel(g, Math.round(ox + w / 2 - mw / 2), my2 - 8, mw, 30, 'hud');
+      }
+      text(g, lbl, ox + w / 2, my2, { color: 'bone', align: 'center', scale: tx, shadow: 'dark' });
+    }
+  }
+  function duelDraw(ctx) {
+    drawDuelScene(ctx, V, { mobile: false, portrait: false });
+    drawDuelHud(ctx, V, { mobile: false, portrait: false });
+    S.aims = [{ x: V.x + 40, y: V.y + 40, w: V.w - 80, h: V.h - 50 }];
+  }
+
+  function duelMobileTitle(ctx, portrait) {
+    var vw = MV.vw;
+    var tag = (S.kind === 'duel' ? 'CAPTAIN DUEL' : 'MINIGAME') + ' / ' + String(S.region || '').toUpperCase();
+    if (portrait) {
+      panel(ctx, 8, 78, 464, 64, 'hud');
+      text(ctx, Viewport.clipText(S.name, 34), 240, 86, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
+      text(ctx, Viewport.clipText(tag, 34), 240, 112, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+    } else {
+      var pw = vw - 16;
+      var tagMax = Math.min(24, Math.floor((pw * 0.42 - 12) / 12));
+      var nameMax = Math.max(12, Math.floor((pw - 24 - tagMax * 12 - 12) / 12));
+      panel(ctx, 8, 3, pw, 34, 'hud');
+      text(ctx, Viewport.clipText(S.name, nameMax), 18, 8, { color: 'brass', scale: 2, shadow: 'dark' });
+      text(ctx, Viewport.clipText(tag, tagMax), vw - 16, 8, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
+    }
+  }
+  function duelMobileFooter(ctx, portrait) {
+    var vw = MV.vw, vh = MV.vh;
+    if (portrait) {
+      panel(ctx, 8, 922, 464, 84, 'hud');
+      var lines = Art.wrap(hintText(), 34).slice(0, 2);
+      for (var i = 0; i < lines.length; i++) {
+        text(ctx, lines[i], 240, 940 + i * 22, { color: S.phase === 'done' ? 'brass' : 'bone', align: 'center', scale: 2, shadow: 'dark' });
+      }
+    } else {
+      panel(ctx, 8, 288, vw - 16, 30, 'hud');
+      text(ctx, Viewport.clipText(hintText(), Math.floor((vw - 60) / 12)), vw / 2, 295, { color: S.phase === 'done' ? 'brass' : 'bone', align: 'center', scale: 2, shadow: 'dark' });
+    }
+  }
+  function drawDuelWipe(ctx, portrait) {
+    if (S.phase === 'closed' || S.phase === 'play') return;
+    var p = clamp(S.wipe, 0, 1);
+    if (p >= 1) return;
+    var k = Math.round(p * 12) / 12;
+    var w = MV.vw, h = MV.vh;
+    var edge = Math.round(w * k);
+    if (k < 1) {
+      if (S.wipeIn) R(ctx, '#14100d', edge, 0, w - edge, h); else R(ctx, '#14100d', 0, 0, edge, h);
+      R(ctx, PAL.brass, S.wipeIn ? edge : edge - 2, 0, 2, h);
+    }
+  }
+  function drawDuelResultMobile(ctx, portrait) {
+    if (S.phase !== 'done') return;
+    var w = MV.vw, h = MV.vh, win = S.hit;
+    dith(ctx, '#07090c', 0, 0, w, h, 12);
+    var pw = portrait ? 400 : 380, ph = portrait ? 236 : 164;
+    var pxp = Math.round((w - pw) / 2), pyp = portrait ? Math.round(h * 0.33) : Math.round((h - ph) / 2);
+    panel(ctx, pxp, pyp, pw, ph, 'hud');
+    text(ctx, win ? 'DUEL WON!' : 'FAILED', w / 2, pyp + 18, { color: win ? 'brass' : 'red', align: 'center', scale: portrait ? 3 : 2, shadow: 'dark' });
+    if (ATLAS.ok) {
+      var scy = pyp + (portrait ? 72 : 50);
+      spr(ctx, win ? 'bone_pile' : 'cue_shadow', w / 2 - 32, scy, 2);
+      if (win) spr(ctx, 'chest_captain_open', w / 2 + 36, scy, 2);
+    }
+    if (win) text(ctx, '+' + (S.paid || S.reward) + ' GOLD', w / 2, pyp + ph - (portrait ? 78 : 54), { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
+    else text(ctx, Viewport.clipText(S.msg || 'THE CAPTAIN KEEPS THE DECK.', 30), w / 2, pyp + ph - (portrait ? 78 : 54), { color: 'bone', align: 'center', scale: 2, shadow: 'dark' });
+    text(ctx, 'TAP TO CLOSE', w / 2, pyp + ph - 30, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+  }
+  function drawDuelMobile(ctx) {
+    var portrait = MV.portrait, w = MV.vw, h = MV.vh;
+    ctx.clearRect(0, 0, w, h);
+    var rc = { x: 0, y: 0, w: w, h: h };
+    if (S.phase !== 'closed') drawDuelScene(ctx, rc, { mobile: true, portrait: portrait, landscape: !portrait });
+    if (S.phase !== 'closed' && S.phase !== 'in') {
+      drawDuelHud(ctx, rc, { mobile: true, portrait: portrait, landscape: !portrait });
+      if (S.phase !== 'done') {
+        duelMobileTitle(ctx, portrait);
+        duelMobileFooter(ctx, portrait);
+      }
+    } else if (S.phase === 'in') {
+      duelMobileTitle(ctx, portrait);
+      duelMobileFooter(ctx, portrait);
+    }
+    /* stepped gold win flash on the glass edge */
+    if (S.flash > 0) {
+      var fw = S.flash > 0.1 ? 5 : 2;
+      R(ctx, '#efe3c6', 0, 0, w, fw); R(ctx, '#efe3c6', 0, h - fw, w, fw);
+      R(ctx, '#efe3c6', 0, 0, fw, h); R(ctx, '#efe3c6', w - fw, 0, fw, h);
+      dith(ctx, PAL.brass, fw, fw, w - fw * 2, 2, 6); dith(ctx, PAL.brass, fw, h - fw - 2, w - fw * 2, 2, 6);
+    }
+    drawDuelWipe(ctx, portrait);
+    if (S.phase === 'done') {
+      drawDuelResultMobile(ctx, portrait);
+      S.aims = [{ x: 0, y: 0, w: w, h: h }];
+    } else {
+      S.aims = [{ x: 0, y: 0, w: w, h: mobileSafeTop() }];
+    }
+    /* subtle outer ink frame so the glass edge stays crisp */
+    R(ctx, '#14100d', 0, 0, w, 3); R(ctx, '#14100d', 0, h - 3, w, 3);
+    R(ctx, '#14100d', 0, 0, 3, h); R(ctx, '#14100d', w - 3, 0, 3, h);
+    R(ctx, PAL.brassDk, 3, 3, w - 6, 1); R(ctx, PAL.brassDk, 3, h - 4, w - 6, 1);
+    R(ctx, PAL.brassDk, 3, 3, 1, h - 6); R(ctx, PAL.brassDk, w - 4, 3, 1, h - 6);
+  }
+  function mobileSafeTop() { return 0; }
+
   function duelUpdate(dt) {
     var u = S.u; if (!u) return;
     u.flash = Math.max(0, u.flash - dt);
@@ -1202,11 +1820,11 @@
     if (S.phase !== 'done' && S.phase !== 'out') return;
     if (S.phase === 'out') return;
     var win = S.hit;
-    dith(ctx, '#05070a', V.x, V.y, V.w, V.h, 12);
-    panel(ctx, V.x + 70, V.y + 40, V.w - 140, 140, 'wood');
+    dith(ctx, '#07090c', V.x, V.y, V.w, V.h, 12);
+    panel(ctx, V.x + 70, V.y + 40, V.w - 140, 140, 'hud');
     text(ctx, win ? (S.kind === 'dig' ? 'CHEST FOUND!' : S.kind === 'vault' ? 'VAULT OPEN!' :
       S.kind === 'lock' ? 'LOCK OPEN!' : 'DUEL WON!') : 'FAILED',
-      240, V.y + 52, { color: win ? 'gold' : 'red', align: 'center', scale: 2, shadow: 'dark' });
+      240, V.y + 52, { color: win ? 'brass' : 'red', align: 'center', scale: 2, shadow: 'dark' });
     var chest = S.kind === 'dig' ? (S.d && S.d.chest) : S.kind === 'lock' ? (S.curse ? 'chest_cursed' : 'chest_captain') : null;
     if (chest) {
       spr(ctx, win ? chest + '_open' : chest, 240 - 32, V.y + 76, 2);
@@ -1215,9 +1833,9 @@
       spr(ctx, win ? 'rune_star' : 'lock_broken', 240 - 16, V.y + 82, 1);
       if (S.kind === 'duel') { spr(ctx, win ? 'bone_pile' : 'cue_shadow', 240 - 16, V.y + 82, 1); }
     }
-    if (win) text(ctx, '+' + (S.paid || S.reward) + ' GOLD', 240, V.y + 148, { color: 'gold', align: 'center', shadow: 'dark' });
-    else text(ctx, S.msg || 'THE ISLE KEEPS ITS SECRET.', 240, V.y + 148, { color: 'teal', align: 'center', shadow: 'dark' });
-    text(ctx, 'TAP TO CLOSE', 240, V.y + 164, { color: 'white', align: 'center', shadow: 'dark' });
+    if (win) text(ctx, '+' + (S.paid || S.reward) + ' GOLD', 240, V.y + 148, { color: 'brass', align: 'center', shadow: 'dark' });
+    else text(ctx, S.msg || 'THE ISLE KEEPS ITS SECRET.', 240, V.y + 148, { color: 'bone', align: 'center', shadow: 'dark' });
+    text(ctx, 'TAP TO CLOSE', 240, V.y + 164, { color: 'steel', align: 'center', shadow: 'dark' });
     S.aims = [{ x: V.x, y: V.y, w: V.w, h: V.h }];
   }
 
@@ -1258,13 +1876,85 @@
     else if (S.kind === 'lock') lockUpdate(dt);
     else duelUpdate(dt);
   }
-  function draw(ctx) {
-    if (!S.open) return;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  var MV = { mobile: false, portrait: false, landscape: false, vw: 480, vh: 320, ox: 0, oy: 0 };
+  function metrics() {
+    var vp = window.Viewport;
+    MV.mobile = !!(vp && vp.mobile);
+    MV.portrait = !!(vp && vp.portrait);
+    MV.landscape = !!(vp && vp.landscape);
+    MV.vw = vp ? vp.w : W; MV.vh = vp ? vp.h : H;
+    MV.ox = 0; MV.oy = 0;
+    if (MV.mobile && S.kind !== 'duel') {
+      if (MV.landscape) MV.ox = Math.round((MV.vw - W) / 2);
+      else MV.oy = Math.round(MV.vh * 0.33);
+    }
+    return MV;
+  }
+  function mapPointer(x, y) {
+    metrics();
+    if (MV.mobile && S.kind !== 'duel') return { x: x - MV.ox, y: y - MV.oy };
+    return { x: x, y: y };
+  }
+  function drawMobileCabinet(ctx, portrait) {
+    var w = MV.vw, h = MV.vh;
+    ctx.clearRect(0, 0, w, h);
+    R(ctx, PAL.panel, 0, 0, w, h);
+    dith(ctx, PAL.ink, 0, 0, w, h, 11);
+    dith(ctx, PAL.panelTop, 0, 0, w, h, 4);
+    R(ctx, PAL.ink, 0, 0, w, 5); R(ctx, PAL.ink, 0, h - 5, w, 5);
+    R(ctx, PAL.ink, 0, 0, 5, h); R(ctx, PAL.ink, w - 5, 0, 5, h);
+    R(ctx, PAL.brassDk, 6, 6, w - 12, 1); R(ctx, PAL.brassDk, 6, h - 7, w - 12, 1);
+    var tag = (S.kind === 'dig' ? 'DIG THE MARK' : S.kind === 'vault' ? 'RIDDLE VAULT' :
+      S.kind === 'lock' ? (S.curse ? 'CURSED CHEST' : 'PIN TUMBLER') : 'CAPTAIN DUEL') + ' / ' + String(S.region || '').toUpperCase();
+    if (portrait) {
+      panel(ctx, 8, 78, 464, 86, 'hud');
+      text(ctx, Viewport.clipText(S.name, 34), 240, 90, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
+      text(ctx, Viewport.clipText(tag, 34), 240, 114, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+      var oy = MV.oy;
+      R(ctx, PAL.ink, 0, oy - 8, w, 8); R(ctx, PAL.brassDk, 0, oy - 5, w, 1);
+      R(ctx, PAL.ink, 0, oy + H, w, 8); R(ctx, PAL.brassDk, 0, oy + H + 3, w, 1);
+      ctx.save(); ctx.translate(MV.ox, oy); drawLegacyFrame(ctx); ctx.restore();
+      var lines = Art.wrap(hintText(), 34).slice(0, 3);
+      var ph = 28 + lines.length * 22;
+      var hy = Math.min(h - 70 - ph, oy + H + 22);
+      panel(ctx, 8, hy, 464, ph, 'hud');
+      for (var i = 0; i < lines.length; i++) {
+        text(ctx, lines[i], 240, hy + 12 + i * 22, { color: S.phase === 'done' ? 'brass' : 'bone', align: 'center', scale: 2, shadow: 'dark' });
+      }
+    } else {
+      var ox = MV.ox;
+      /* decorative side rails fill the widescreen margins while the 480x320 cabinet stays crisp */
+      [0, ox + W].forEach(function (rx, idx) {
+        var rw = idx === 0 ? ox : w - (ox + W);
+        if (rw <= 0) return;
+        R(ctx, PAL.panel, rx, 0, rw, h);
+        dith(ctx, PAL.ink, rx, 0, rw, h, 10);
+        R(ctx, PAL.line, idx === 0 ? rx + rw - 2 : rx, 0, 2, h);
+        R(ctx, PAL.brassDk, idx === 0 ? rx + rw - 4 : rx + 2, 0, 1, h);
+        for (var yy = 36; yy < h - 24; yy += 52) {
+          R(ctx, PAL.steelDk, rx + Math.round(rw / 2) - 5, yy, 10, 10);
+          R(ctx, PAL.brass, rx + Math.round(rw / 2) - 3, yy + 2, 6, 6);
+          R(ctx, PAL.ink, rx + Math.round(rw / 2) - 1, yy + 4, 2, 2);
+          R(ctx, PAL.brassDk, rx + 8, yy + 28, Math.max(4, rw - 16), 1);
+        }
+      });
+      ctx.save(); ctx.translate(ox, 0); drawLegacyFrame(ctx); ctx.restore();
+      var pw = w - 16;
+      panel(ctx, 8, 1, pw, 46, 'hud');
+      text(ctx, Viewport.clipText(S.name, 34), 8 + Math.round(pw / 2), 8, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
+      text(ctx, Viewport.clipText(tag, 32), 8 + Math.round(pw / 2), 25, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+      panel(ctx, 8, 280, w - 16, 38, 'hud');
+      text(ctx, Viewport.clipText(hintText(), Math.floor((w - 56) / 12)), Math.round(w / 2), 291, { color: S.phase === 'done' ? 'brass' : 'bone', align: 'center', scale: 2, shadow: 'dark' });
+    }
+    R(ctx, PAL.brassDk, 3, 3, w - 6, 1); R(ctx, PAL.brassDk, 3, h - 4, w - 6, 1);
+  }
+
+  function drawLegacyFrame(ctx) {
+    /* legacy 480x320 cabinet, drawn at the current transform origin */
     ctx.imageSmoothingEnabled = false;
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
-    ctx.clearRect(0, 0, W, H);
+    R(ctx, PAL.ink, 0, 0, W, H);
     bezel(ctx);
     var sx = S.shake > 0 ? Math.round(Math.sin(S.t * 92) * Math.min(2, S.shake)) : 0;
     var sy = S.shake > 0 ? Math.round(Math.cos(S.t * 71) * Math.min(2, S.shake)) : 0;
@@ -1296,7 +1986,27 @@
     footerStrip(ctx);
   }
 
+  function draw(ctx) {
+    if (!S.open) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    metrics();
+    if (MV.mobile) {
+      if (S.kind === 'duel') drawDuelMobile(ctx);
+      else drawMobileCabinet(ctx, MV.portrait);
+      return;
+    }
+    ctx.clearRect(0, 0, W, H);
+    drawLegacyFrame(ctx);
+  }
+
   function tap(x, y) {
+    var mp = mapPointer(x, y);
+    return tapAt(mp.x, mp.y);
+  }
+  function tapAt(x, y) {
     if (!S.open) return false;
     if (S.phase === 'done') { dismiss(); return true; }
     if (S.phase !== 'play') return true;
@@ -1330,15 +2040,17 @@
     else duelParry();
   }
   function down(x, y) {
-    S.press = { x: x, y: y, sx: x, sy: y, moved: 0, t: performance.now() };
+    var mp = mapPointer(x, y);
+    S.press = { x: mp.x, y: mp.y, sx: mp.x, sy: mp.y, moved: 0, t: performance.now() };
   }
   function move(x, y) {
     if (!S.press) return;
-    S.press.moved += Math.abs(x - S.press.x) + Math.abs(y - S.press.y);
-    S.press.x = x; S.press.y = y;
+    var mp = mapPointer(x, y), mxp = mp.x, myp = mp.y;
+    S.press.moved += Math.abs(mxp - S.press.x) + Math.abs(myp - S.press.y);
+    S.press.x = mxp; S.press.y = myp;
     if (S.kind === 'duel' && S.press.moved > 24 && !S.press.swiped) {
       S.press.swiped = 1;
-      duelSwipe(x > S.press.sx ? 1 : -1);
+      duelSwipe(mxp > S.press.sx ? 1 : -1);
     }
     /* hold to keep the shovel working at a steady rhythm */
     if (S.kind === 'dig' && S.press.moved < 6 && performance.now() - S.press.t > 520) {
@@ -1348,7 +2060,8 @@
   function up(x, y) {
     if (!S.press) return true;
     var p = S.press; S.press = null;
-    if (p.moved < 14 && performance.now() - p.t < 700) return tap(x, y);
+    var mp = mapPointer(x, y);
+    if (p.moved < 14 && performance.now() - p.t < 700) return tapAt(mp.x, mp.y);
     return true;
   }
 

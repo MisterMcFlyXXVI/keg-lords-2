@@ -1,0 +1,159 @@
+/* Keg Lords — responsive viewport + shared brass / bone / steel HUD kit.
+ * One shared colour language for cast-off, sailing HUD, minigame chrome and the
+ * DOM top / bottom bars. Mobile portrait uses a 480-wide tall buffer; mobile
+ * landscape uses a full-width 320-tall buffer; desktop keeps the 480x320 GBA
+ * buffer and integer scaling. Nearest-neighbour sampling stays on in every mode. */
+(function () {
+  'use strict';
+
+  var PAL = {
+    ink: '#14100d',
+    ink2: '#0c0f12',
+    panel: '#1c2226',
+    panelTop: '#252d33',
+    panelLow: '#151a1d',
+    line: '#343e45',
+    steel: '#9aa7b2',
+    steelDk: '#5f6b74',
+    steelLt: '#c5d0d8',
+    brass: '#d4a84f',
+    brassDk: '#8a6a22',
+    brassLt: '#f0d089',
+    bone: '#efe3c6',
+    boneDk: '#b9ad94',
+    red: '#b04a3c',
+    redDk: '#6a1f1a',
+    green: '#7ba86a'
+  };
+
+  var V = {
+    vw: 480, vh: 320, w: 480, h: 320,
+    mobile: false, portrait: false, landscape: false,
+    zoom: 1, scaleX: 1, scaleY: 1
+  };
+
+  /* Classify the live window. Desktop keeps the historical 480x320 GBA
+   * presentation; phones get a proportional buffer that fills the glass. */
+  function measure() {
+    var vw = Math.max(1, window.innerWidth || 480);
+    var vh = Math.max(1, window.innerHeight || 320);
+    var portrait = vw <= 540 && vh > vw * 1.15;
+    var landscape = !portrait && vh <= 500 && vw >= 600 && vw / vh >= 1.45;
+    V.vw = vw; V.vh = vh;
+    V.mobile = portrait || landscape;
+    V.portrait = portrait; V.landscape = landscape;
+    if (portrait) {
+      V.w = 480;
+      V.h = Math.max(640, Math.round(480 * vh / vw));
+      V.zoom = 1.35;
+    } else if (landscape) {
+      V.h = 320;
+      V.w = Math.max(480, Math.round(320 * vw / vh));
+      V.zoom = 1;
+    } else {
+      V.w = 480; V.h = 320; V.zoom = 1;
+    }
+    V.scaleX = V.vw / V.w;
+    V.scaleY = V.vh / V.h;
+    /* mirror onto the public surface so Viewport.w/h/mobile/... work directly */
+    var pub = window.Viewport;
+    if (pub) {
+      pub.vw = V.vw; pub.vh = V.vh; pub.w = V.w; pub.h = V.h;
+      pub.mobile = V.mobile; pub.portrait = V.portrait; pub.landscape = V.landscape;
+      pub.zoom = V.zoom; pub.scaleX = V.scaleX; pub.scaleY = V.scaleY;
+    }
+    return V;
+  }
+  V.vw = 480; V.vh = 320; V.w = 480; V.h = 320;
+  V.mobile = false; V.portrait = false; V.landscape = false; V.zoom = 1;
+  V.scaleX = 1; V.scaleY = 1;
+
+  /* Centered 480x320 legacy frame inside a wider landscape buffer. */
+  function legacyOffset() {
+    if (V.landscape) return { x: Math.round((V.w - 480) / 2), y: 0 };
+    return { x: 0, y: 0 };
+  }
+
+  function setBody() {
+    if (!document.body) return;
+    var cl = document.body.classList;
+    cl.toggle('vp-mobile', V.mobile);
+    cl.toggle('vp-portrait', V.portrait);
+    cl.toggle('vp-landscape', V.landscape);
+  }
+
+  /* Shared cast-off HUD plate: ink rim, steel keyline, steel-blue panel, brass corner studs. */
+  function box(ctx, x, y, w, h) {
+    x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
+    ctx.fillStyle = PAL.ink; ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
+    ctx.fillStyle = PAL.steel; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = PAL.panel; ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+    ctx.fillStyle = PAL.panelTop; ctx.fillRect(x + 1, y + 1, w - 2, 1);
+    ctx.fillStyle = PAL.line; ctx.fillRect(x + 1, y + h - 2, w - 2, 1);
+    ctx.fillStyle = PAL.brass;
+    ctx.fillRect(x + 2, y + 2, 2, 2); ctx.fillRect(x + w - 4, y + 2, 2, 2);
+    ctx.fillRect(x + 2, y + h - 4, 2, 2); ctx.fillRect(x + w - 4, y + h - 4, 2, 2);
+  }
+
+  function divider(ctx, x, y, w, col) {
+    ctx.fillStyle = col || PAL.line;
+    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), 1);
+  }
+
+  function bar(ctx, x, y, w, h, frac, col) {
+    x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
+    ctx.fillStyle = PAL.ink; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+    ctx.fillStyle = PAL.line; ctx.fillRect(x, y, w, h);
+    var fw = Math.max(0, Math.min(1, frac || 0)) * w;
+    if (fw > 0.5) {
+      ctx.fillStyle = col || PAL.brass;
+      ctx.fillRect(x, y, Math.round(fw), h);
+      ctx.fillStyle = PAL.brassLt;
+      ctx.fillRect(x, y, Math.round(fw), 1);
+    }
+  }
+
+  /* Truncate a label to a character budget so 2x portrait type never leaves its plate. */
+  function clipText(s, maxChars) {
+    s = String(s === undefined || s === null ? '' : s).toUpperCase();
+    if (maxChars && s.length > maxChars) return s.slice(0, Math.max(0, maxChars - 1)) + '.';
+    return s;
+  }
+
+  function wrap(s, maxChars) {
+    if (window.Art && Art.wrap) return Art.wrap(String(s || ''), maxChars);
+    var words = String(s || '').split(' '), out = [], cur = '';
+    for (var i = 0; i < words.length; i++) {
+      var t = cur ? cur + ' ' + words[i] : words[i];
+      if (t.length > maxChars && cur) { out.push(cur); cur = words[i]; }
+      else cur = t;
+    }
+    if (cur) out.push(cur);
+    return out;
+  }
+
+  /* HUD text with explicit palette token mapping (legacy names collapse to the new palette). */
+  function color(c) {
+    return ({
+      gold: 'brass', white: 'bone', teal: 'steel', grey: 'steel', brown: 'steel',
+      green: 'green', red: 'red', dark: 'dark', ink: 'dark'
+    })[c] || c || 'bone';
+  }
+
+  function text(ctx, s, x, y, o) {
+    if (!window.Art) return 0;
+    o = o || {};
+    var opt = { color: color(o.color), align: o.align, shadow: o.shadow === undefined ? 'dark' : o.shadow };
+    if (o.scale) opt.scale = o.scale;
+    return Art.text(ctx, s, x, y, opt);
+  }
+
+  window.Viewport = {
+    PAL: PAL, V: V,
+    measure: measure, setBody: setBody, legacyOffset: legacyOffset,
+    box: box, divider: divider, bar: bar, clipText: clipText, wrap: wrap, color: color, text: text,
+    portrait: function () { return V.portrait; },
+    landscape: function () { return V.landscape; },
+    mobile: function () { return V.mobile; }
+  };
+})();

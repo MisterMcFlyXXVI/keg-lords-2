@@ -252,14 +252,27 @@
 
   /* ------------------------------------------------------------ cast-off HUD */
   function castoffSkipRect() {
+    var V = window.Viewport;
+    var lw = V ? V.w : 480, lh = V ? V.h : 320;
+    var portrait = !!(V && V.portrait), landscape = !!(V && V.landscape);
     var scale = 1;
     try {
       var cv = document.getElementById('screen');
       var r = cv && cv.getBoundingClientRect ? cv.getBoundingClientRect() : null;
-      if (r && r.width) scale = r.width / 480;
+      if (r && r.width) scale = r.width / lw;
     } catch (e) { }
-    /* >= 44 CSS px tall in portrait (390x844 -> 57 buffer px) and landscape (46 px) */
+    /* >= 44 CSS px square in every mode (portrait 57 buffer px, landscape 44 buffer px) */
     var unit = Math.max(44, Math.ceil(46 / Math.max(0.2, scale)));
+    if (portrait) {
+      var pvw = 88, pvh = 56, pvx = lw - 8 - pvw, pvy = 10;
+      var pw = Math.max(pvw, unit), ph = Math.max(pvh, unit);
+      return { x: clamp(pvx + (pvw - pw) / 2, 0, lw - pw), y: pvy, w: pw, h: ph, vx: pvx, vy: pvy, vw: pvw, vh: pvh };
+    }
+    if (landscape) {
+      var lvw = 88, lvh = 26, lvx = lw - 8 - lvw, lvy = 6;
+      var lw2 = Math.max(lvw, unit), lh2 = Math.max(lvh, unit);
+      return { x: clamp(lvx + (lvw - lw2) / 2, 0, lw - lw2), y: lvy, w: lw2, h: lh2, vx: lvx, vy: lvy, vw: lvw, vh: lvh };
+    }
     var vw = 78, vh = 26, vx = 480 - 8 - vw, vy = 8;
     var w = Math.max(vw, unit), h = Math.max(vh, unit);
     var x = clamp(vx + (vw - w) / 2, 0, 480 - w);
@@ -347,21 +360,48 @@
   }
   function drawCastoffHud(ctx, g) {
     if (!C.cast || !C.cast.active) return;
+    var V = window.Viewport;
+    var lw = V ? V.w : 480;
     var a = hudAlphaAt(C.cast.t);
     if (a > 0.001) {
       ctx.save();
       ctx.globalAlpha = a;
-      /* top panel: port departure + sail trim */
-      hudBox(ctx, 8, 8, 372, 44);
-      drawCompass(ctx, 16, 16);
-      Art.text(ctx, 'GOLDEN SANDS  -  CASTING OFF', 52, 18, { color: 'bone', shadow: null });
-      Art.text(ctx, 'CLEAR WATER LANE  -  D-10', 52, 31, { color: 'steel', shadow: null });
-      ctx.fillStyle = PAL.brass; ctx.fillRect(52, 42, 24, 2);
-      drawSailIcon(ctx, 332, 17, g && g.sloop ? g.sloop.sail : 2);
-      /* next-port strip: locked objective during the whole departure */
-      hudBox(ctx, 8, 58, 372, 20);
-      drawWaypoint(ctx, 16, 63);
-      Art.text(ctx, 'NEXT: SAIL TO K-11 (THE GLORIOUS SEA DOG TAVERN)', 32, 65, { color: 'brass', shadow: null });
+      if (V && V.portrait) {
+        /* portrait: SKIP on top, then full-width 2x HUD plates */
+        hudBox(ctx, 8, 76, 464, 96);
+        ctx.save(); ctx.translate(16, 88); ctx.scale(2, 2); drawCompass(ctx, 0, 0); ctx.restore();
+        Art.text(ctx, 'GOLDEN SANDS - CASTING OFF', 78, 92, { color: 'bone', scale: 2, shadow: null });
+        Art.text(ctx, 'CLEAR WATER LANE - D-10', 78, 120, { color: 'steel', scale: 2, shadow: null });
+        ctx.fillStyle = PAL.brass; ctx.fillRect(78, 144, 48, 3);
+        ctx.save(); ctx.translate(386, 100); ctx.scale(2, 2); drawSailIcon(ctx, 0, 0, g && g.sloop ? g.sloop.sail : 2); ctx.restore();
+        hudBox(ctx, 8, 180, 464, 76);
+        ctx.save(); ctx.translate(18, 196); ctx.scale(2, 2); drawWaypoint(ctx, 0, 0); ctx.restore();
+        Art.text(ctx, 'NEXT: SAIL TO K-11', 56, 190, { color: 'brass', scale: 2, shadow: null });
+        Art.text(ctx, '(THE GLORIOUS SEA DOG TAVERN)', 56, 218, { color: 'bone', scale: 2, shadow: null });
+      } else if (V && V.landscape) {
+        var lw2 = lw - 168;
+        hudBox(ctx, 8, 8, lw2, 44);
+        drawCompass(ctx, 16, 16);
+        Art.text(ctx, 'GOLDEN SANDS  -  CASTING OFF', 52, 18, { color: 'bone', shadow: null });
+        Art.text(ctx, 'CLEAR WATER LANE  -  D-10', 52, 31, { color: 'steel', shadow: null });
+        ctx.fillStyle = PAL.brass; ctx.fillRect(52, 42, 24, 2);
+        drawSailIcon(ctx, lw2 - 32, 17, g && g.sloop ? g.sloop.sail : 2);
+        hudBox(ctx, 8, 58, lw2, 20);
+        drawWaypoint(ctx, 16, 63);
+        Art.text(ctx, 'NEXT: SAIL TO K-11 (THE GLORIOUS SEA DOG TAVERN)', 32, 65, { color: 'brass', shadow: null });
+      } else {
+        /* top panel: port departure + sail trim */
+        hudBox(ctx, 8, 8, 372, 44);
+        drawCompass(ctx, 16, 16);
+        Art.text(ctx, 'GOLDEN SANDS  -  CASTING OFF', 52, 18, { color: 'bone', shadow: null });
+        Art.text(ctx, 'CLEAR WATER LANE  -  D-10', 52, 31, { color: 'steel', shadow: null });
+        ctx.fillStyle = PAL.brass; ctx.fillRect(52, 42, 24, 2);
+        drawSailIcon(ctx, 332, 17, g && g.sloop ? g.sloop.sail : 2);
+        /* next-port strip: locked objective during the whole departure */
+        hudBox(ctx, 8, 58, 372, 20);
+        drawWaypoint(ctx, 16, 63);
+        Art.text(ctx, 'NEXT: SAIL TO K-11 (THE GLORIOUS SEA DOG TAVERN)', 32, 65, { color: 'brass', shadow: null });
+      }
       ctx.restore();
     }
     /* SKIP plate stays fully opaque and tappable from the first frame */
@@ -370,12 +410,14 @@
     ctx.globalAlpha = 1;
     hudBox(ctx, r.vx, r.vy, r.vw, r.vh);
     ctx.fillStyle = PAL.brass;
-    var sx = r.vx + 18, sy = r.vy + 8;
-    ctx.fillRect(sx, sy, 2, 2); ctx.fillRect(sx + 2, sy + 2, 2, 2); ctx.fillRect(sx + 4, sy + 4, 2, 2);
-    ctx.fillRect(sx + 2, sy + 6, 2, 2); ctx.fillRect(sx, sy + 8, 2, 2);
-    ctx.fillRect(sx + 5, sy, 2, 2); ctx.fillRect(sx + 7, sy + 2, 2, 2); ctx.fillRect(sx + 9, sy + 4, 2, 2);
-    ctx.fillRect(sx + 7, sy + 6, 2, 2); ctx.fillRect(sx + 5, sy + 8, 2, 2);
-    Art.text(ctx, 'SKIP', r.vx + 37, r.vy + 10, { color: 'bone', shadow: null });
+    var big = r.vh >= 44;
+    var sx = r.vx + (big ? 26 : 18), sy = r.vy + (big ? 16 : 8), ds = big ? 3 : 2;
+    ctx.fillRect(sx, sy, ds, ds); ctx.fillRect(sx + ds, sy + ds, ds, ds); ctx.fillRect(sx + ds * 2, sy + ds * 2, ds, ds);
+    ctx.fillRect(sx + ds, sy + ds * 3, ds, ds); ctx.fillRect(sx, sy + ds * 4, ds, ds);
+    ctx.fillRect(sx + ds * 2.5, sy, ds, ds); ctx.fillRect(sx + ds * 3.5, sy + ds, ds, ds); ctx.fillRect(sx + ds * 4.5, sy + ds * 2, ds, ds);
+    ctx.fillRect(sx + ds * 3.5, sy + ds * 3, ds, ds); ctx.fillRect(sx + ds * 2.5, sy + ds * 4, ds, ds);
+    if (big) Art.text(ctx, 'SKIP', Math.round(r.vx + r.vw / 2), r.vy + 28, { color: 'bone', shadow: null, scale: 2, align: 'center' });
+    else Art.text(ctx, 'SKIP', r.vx + 37, r.vy + 10, { color: 'bone', shadow: null });
     ctx.restore();
   }
 
