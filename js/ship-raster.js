@@ -278,7 +278,19 @@
       if (moored) {
         layer(ctx, 'sail-' + sailSet + '-furled', s[0] - 26 * sc, s[1] + 2 * sc, 52 * sc, 24 * sc);
       } else {
-        layer(ctx, 'sail-' + sailSet + '-billow-' + fr, s[0] - 26 * sc, s[1] - 2 * sc, 52 * sc, 60 * sc);
+        /* v164: the billow frames are painted with the belly to the RIGHT, but the master hull points LEFT.
+           Mirror each canvas around its own mast centre so the belly fills FORWARD toward the bow; the
+           outer ctx.scale(-1) flip for a right-heading ship then carries the belly to the right. */
+        var sIm = img('sail-' + sailSet + '-billow-' + fr);
+        if (sIm) {
+          var sw = Math.round(52 * sc), sh = Math.round(60 * sc);
+          var sdx = Math.round(s[0] - 26 * sc) - PIVOT_X, sdy = Math.round(s[1] - 2 * sc) - PIVOT_Y;
+          ctx.save();
+          ctx.translate(sdx + sw, sdy);
+          ctx.scale(-1, 1);
+          ctx.drawImage(sIm, 0, 0, sw, sh);
+          ctx.restore();
+        }
       }
     }
     ctx.restore();

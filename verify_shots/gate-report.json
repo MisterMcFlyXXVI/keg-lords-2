@@ -1,7 +1,7 @@
 {
-  "gate": "keg-lords-v163",
-  "generatedAt": "2026-12-15T23:29:02.461Z",
-  "url": "http://127.0.0.1:39571",
+  "gate": "keg-lords-v164",
+  "generatedAt": "2026-12-15T23:37:44.465Z",
+  "url": "http://127.0.0.1:44527",
   "viewports": {
     "390x844": {
       "name": "390x844",
@@ -44,7 +44,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "IRONBESS"
+          "detail": "HALF-HITCH"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -154,7 +154,7 @@
         {
           "name": "Minigame launches from hotspot DIG",
           "ok": true,
-          "detail": "{\"active\":true,\"kind\":\"dig\",\"phase\":\"play\",\"name\":\"PLUNDER VALLEY BURIED CACHE\",\"tier\":1}"
+          "detail": "{\"active\":true,\"kind\":\"dig\",\"phase\":\"in\",\"name\":\"PLUNDER VALLEY BURIED CACHE\",\"tier\":1}"
         },
         {
           "name": "Minigame closes back to diorama",
@@ -203,7 +203,7 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "IRONBESS"
+          "name": "HALF-HITCH"
         },
         "castoff": {
           "castDur": 24,
@@ -255,7 +255,7 @@
         "minigame": {
           "active": true,
           "kind": "dig",
-          "phase": "play",
+          "phase": "in",
           "name": "PLUNDER VALLEY BURIED CACHE",
           "tier": 1
         },
@@ -317,7 +317,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "SEAWRACK"
+          "detail": "TIDECALL"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -347,7 +347,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.82"
+          "detail": "dur=24 step=0.8"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -476,12 +476,12 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "SEAWRACK"
+          "name": "TIDECALL"
         },
         "castoff": {
           "castDur": 24,
-          "sail": 1,
-          "speed": 1,
+          "sail": 0,
+          "speed": 0,
           "skip": {
             "x": 597,
             "y": 6,

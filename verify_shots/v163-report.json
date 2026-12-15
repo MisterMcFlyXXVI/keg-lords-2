@@ -29,7 +29,7 @@
     {
       "name": "ship sheet painted",
       "ok": true,
-      "detail": "warmPixels=1422 palette=326"
+      "detail": "warmPixels=1425 palette=316"
     },
     {
       "name": "wind eases slowly toward the new heading (~3 deg/s, <= 0.12 rad per second)",
@@ -39,7 +39,7 @@
     {
       "name": "wind holds a long 20-32s interval between slow veers",
       "ok": true,
-      "detail": "next turn in 31.4s, veer=0.22"
+      "detail": "next turn in 31.3s, veer=0.64"
     },
     {
       "name": "wind feedback shows tailwind +25%",
@@ -99,7 +99,7 @@
     {
       "name": "full sea chart renders island landmass/coastline pixels",
       "ok": true,
-      "detail": "{\"n\":656,\"variety\":8,\"map\":{\"zoom\":1,\"vs\":232}}"
+      "detail": "{\"n\":659,\"variety\":8,\"map\":{\"zoom\":1,\"vs\":232}}"
     },
     {
       "name": "Shipwright aisle contains only ship items (no clothing/personal gear)",
@@ -154,22 +154,22 @@
     {
       "name": "hookup starts with a reaction grace window",
       "ok": true,
-      "detail": "{\"phase\":\"fight\",\"grace\":1.02,\"tension\":0.39,\"prog\":0.12,\"pull\":-1,\"pullT\":0.97,\"str\":0.84,\"fish\":\"Amber REEFRUNNER\"}"
+      "detail": "{\"phase\":\"fight\",\"grace\":1.02,\"tension\":0.39,\"prog\":0.12,\"pull\":1,\"pullT\":0.97,\"str\":1.17,\"fish\":\"Biolume FINBACK\"}"
     },
     {
       "name": "fish pull strength is tuned gentler (0.62 + 0.11*rarity + 0.22 trophy, max 1.39)",
       "ok": true,
-      "detail": "str=0.84"
+      "detail": "str=1.17"
     },
     {
       "name": "no snap or slack penalty during the hookup grace window",
       "ok": true,
-      "detail": "{\"phase\":\"fight\",\"grace\":0,\"tension\":0.23,\"snap\":0,\"slack\":0,\"pullDur\":1.96,\"pullT\":1.59,\"hard\":false}"
+      "detail": "{\"phase\":\"fight\",\"grace\":0,\"tension\":0.23,\"snap\":0,\"slack\":0,\"pullDur\":1.61,\"pullT\":1.24,\"hard\":false}"
     },
     {
       "name": "first pull lasts a readable 1.1s+ and later pulls taper gently",
       "ok": true,
-      "detail": "pullDur=1.96"
+      "detail": "pullDur=1.61"
     },
     {
       "name": "portrait: NEXT banner hotspot is live on mobile",

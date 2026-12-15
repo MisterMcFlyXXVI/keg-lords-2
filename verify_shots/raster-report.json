@@ -1,6 +1,6 @@
 {
   "gate": "keg-lords-v160-raster",
-  "generatedAt": "2026-12-15T23:30:03.339Z",
+  "generatedAt": "2026-12-15T23:38:47.737Z",
   "viewports": {
     "390x844": {
       "name": "390x844",
@@ -38,7 +38,7 @@
         {
           "name": "crew voyage signed for watch view",
           "ok": true,
-          "detail": "{\"id\":\"vfz172e\",\"to\":\"DEVIL'S RIDGE\",\"status\":\"sailing\"}"
+          "detail": "{\"id\":\"vdr032g\",\"to\":\"GLACIER'S MAW FORT\",\"status\":\"sailing\"}"
         },
         {
           "name": "Watch Voyage renders the 3/4 open-ocean ship",
@@ -108,8 +108,8 @@
         "mapHot": 9
       },
       "voyage": {
-        "id": "vfz172e",
-        "to": "DEVIL'S RIDGE",
+        "id": "vdr032g",
+        "to": "GLACIER'S MAW FORT",
         "status": "sailing"
       },
       "encounter": {
@@ -206,7 +206,7 @@
         {
           "name": "crew voyage signed for watch view",
           "ok": true,
-          "detail": "{\"id\":\"vc3v65y\",\"to\":\"SAILOR'S KNOT STRONGHOLD\",\"status\":\"sailing\"}"
+          "detail": "{\"id\":\"v2veug\",\"to\":\"SNAKE ISLAND\",\"status\":\"sailing\"}"
         },
         {
           "name": "Watch Voyage renders the 3/4 open-ocean ship",
@@ -276,8 +276,8 @@
         "mapHot": 9
       },
       "voyage": {
-        "id": "vc3v65y",
-        "to": "SAILOR'S KNOT STRONGHOLD",
+        "id": "v2veug",
+        "to": "SNAKE ISLAND",
         "status": "sailing"
       },
       "encounter": {

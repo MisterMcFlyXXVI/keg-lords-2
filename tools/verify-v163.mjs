@@ -95,8 +95,8 @@ async function shipSheet(browser, rec) {
     T('HULL LIVERY + WHEEL + CAPSTAN + CANNONS + SAILS / MOTIF + FIGUREHEAD EACH RESOLVE THEIR OWN SET AND ANCHOR; FLIP MIRRORS EVERY STATION', W / 2, 32, { scale: 1, color: 'teal', align: 'center', shadow: 'ink' });
     ctx.fillStyle = '#d4a84f'; ctx.fillRect(16, 50, W - 32, 2); ctx.fillStyle = '#5a4528'; ctx.fillRect(16, 52, W - 32, 1);
     const cols = [
-      { mode: 'moored', flip: false, name: 'MOORED  >' }, { mode: 'sail', flip: false, name: 'BILLOWING  >' },
-      { mode: 'moored', flip: true, name: 'MOORED  <' }, { mode: 'sail', flip: true, name: 'BILLOWING  <' }
+      { mode: 'moored', flip: false, name: 'MOORED  <' }, { mode: 'sail', flip: false, name: 'BILLOWING  <' },
+      { mode: 'moored', flip: true, name: 'MOORED  >' }, { mode: 'sail', flip: true, name: 'BILLOWING  >' }
     ];
     const rows = [];
     MIX.forEach((sp, r) => {
