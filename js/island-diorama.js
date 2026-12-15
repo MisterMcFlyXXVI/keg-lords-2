@@ -412,98 +412,10 @@
   }
   /* A painted chart is the ideal; every other isle still gets a non-traversable
      scenic diorama so no landing can ever fall back to walking. */
-  function enterFallback(isle) {
-    var g = G(); if (!g || !isle) return false;
-    var AW = 960, AH = 640, cx = AW / 2, cy = AH / 2;
-    var art = document.createElement('canvas');
-    art.width = AW; art.height = AH;
-    var c = art.getContext('2d');
-    c.imageSmoothingEnabled = false;
-    c.clearRect(0, 0, AW, AH);
-    var region = isle.region || 'shore';
-    var SAND = region === 'roar' ? '#5a3a2a' : region === 'frost' ? '#e8f4f8' : region === 'wilds' ? '#c8a86a' : region === 'ancient' ? '#c8b890' : '#d9b878';
-    var GRASS = region === 'roar' ? '#6a2a24' : region === 'frost' ? '#a8d8e8' : region === 'wilds' ? '#3c6a34' : region === 'ancient' ? '#6a7a40' : '#4f8a42';
-    var TRUNK = region === 'frost' ? '#4a3a2a' : '#5a3418';
-    var LEAF = region === 'roar' ? '#e85d04' : region === 'frost' ? '#2a5a4a' : region === 'wilds' ? '#2f5a28' : '#3e7a34';
-    var edge = [];
-    function inside(x, y) {
-      var nx = (x - cx) / 235, ny = (y - cy) / 150;
-      return nx * nx + ny * ny <= 1;
-    }
-    for (var y = 0; y < AH; y += 4) for (var x = 0; x < AW; x += 4) {
-      if (!inside(x + 2, y + 2)) continue;
-      var nx = (x + 2 - cx) / 235, ny = (y + 2 - cy) / 150;
-      var d = nx * nx + ny * ny;
-      c.fillStyle = d < 0.56 ? GRASS : SAND;
-      c.fillRect(x, y, 4, 4);
-      if (!inside(x - 2, y + 2) || !inside(x + 6, y + 2) || !inside(x + 2, y - 2) || !inside(x + 2, y + 6)) {
-        c.fillStyle = '#2a1a0e';
-        if (!inside(x - 2, y + 2)) c.fillRect(x, y, 1, 4);
-        if (!inside(x + 6, y + 2)) c.fillRect(x + 3, y, 1, 4);
-        if (!inside(x + 2, y - 2)) c.fillRect(x, y, 4, 1);
-        if (!inside(x + 2, y + 6)) c.fillRect(x, y + 3, 4, 1);
-        var ex = x + 2, ey = y + 2;
-        if (!inside(x - 2, y + 2)) ex -= 4;
-        if (!inside(x + 6, y + 2)) ex += 4;
-        if (!inside(x + 2, y - 2)) ey -= 4;
-        if (!inside(x + 2, y + 6)) ey += 4;
-        edge.push({ x: ex, y: ey, nx: 0, ny: 0 });
-      }
-    }
-    /* a sand path, a T-head pier and two huts give the scenic chart a readable outpost */
-    c.fillStyle = '#c9a86a'; c.fillRect(cx - 10, cy + 70, 20, 82);
-    c.fillStyle = '#2a1a0e'; c.fillRect(cx - 11, cy + 116, 22, 128);
-    c.fillStyle = '#8a5a2b'; c.fillRect(cx - 8, cy + 116, 16, 128);
-    for (var py = cy + 120; py < cy + 240; py += 8) { c.fillStyle = '#b27a3c'; c.fillRect(cx - 8, py, 16, 2); }
-    c.fillStyle = '#2a1a0e'; c.fillRect(cx - 30, cy + 236, 60, 14);
-    c.fillStyle = '#8a5a2b'; c.fillRect(cx - 27, cy + 238, 54, 10);
-    for (var px = cx - 24; px < cx + 26; px += 10) { c.fillStyle = '#b27a3c'; c.fillRect(px, cy + 238, 6, 2); }
-    c.fillStyle = '#2a1a0e'; c.fillRect(cx - 66, cy - 46, 68, 56);
-    c.fillStyle = '#b45a3c'; c.fillRect(cx - 70, cy - 56, 76, 16);
-    c.fillStyle = '#f0d08a'; c.fillRect(cx - 54, cy - 30, 14, 14);
-    c.fillStyle = '#5a3418'; c.fillRect(cx - 36, cy - 12, 12, 22);
-    c.fillStyle = '#2a1a0e'; c.fillRect(cx + 72, cy + 8, 52, 44);
-    c.fillStyle = '#8a5a2b'; c.fillRect(cx + 75, cy + 11, 46, 38);
-    c.fillStyle = '#b45a3c'; c.fillRect(cx + 71, cy - 2, 54, 14);
-    c.fillStyle = '#f0d08a'; c.fillRect(cx + 90, cy + 22, 12, 12);
-    var palms = [[cx - 150, cy - 20], [cx - 118, cy + 34], [cx + 104, cy - 42], [cx + 148, cy + 22], [cx + 40, cy + 70], [cx - 70, cy + 84], [cx + 182, cy - 8]];
-    palms.forEach(function (p) {
-      c.fillStyle = TRUNK; c.fillRect(p[0], p[1] - 18, 4, 20);
-      c.fillStyle = '#2a1a0e'; c.fillRect(p[0] - 12, p[1] - 24, 28, 4);
-      c.fillStyle = LEAF; c.fillRect(p[0] - 16, p[1] - 28, 12, 6); c.fillRect(p[0] + 8, p[1] - 28, 12, 6);
-      c.fillStyle = '#7ec850'; c.fillRect(p[0] - 12, p[1] - 26, 8, 4); c.fillRect(p[0] + 8, p[1] - 26, 8, 4);
-    });
-    for (var r = 0; r < 6; r++) {
-      var rx = cx - 180 + r * 62, ry = cy + 100 + (r % 2) * 20;
-      c.fillStyle = '#2a1a0e'; c.fillRect(rx, ry, 14, 8);
-      c.fillStyle = '#8f8268'; c.fillRect(rx + 2, ry + 1, 10, 6);
-    }
-    var data = {
-      v: 1, slug: 'proc-' + isle.id, grid: isle.label || '',
-      name: ((isle.name || 'UNCHARTED ISLE') + ' - SCENIC').toUpperCase(),
-      w: AW, h: AH, water: '#123c53', spawn: { x: cx, y: cy },
-      hotspots: [], secrets: [], ambience: []
-    };
-    var rec = { state: 'ready', img: art, data: data, bbox: { x: cx - 250, y: cy - 170, x1: cx + 250, y1: cy + 190 }, edge: edge };
-    D.active = true; D.slug = data.slug; D.islandId = isle.id; D.proc = true;
-    D.sel = null; D.modal = null; D.dlg = null; D.book = false; D.challenge = null; D.secretFx = null;
-    D.loading = false; D.t = 0; D.msg = null; D.zoom = 1; D.focus = null; D.intro = null; D.petAlerted = false;
-    D.rec = rec; D.data = data;
-    g.mode = 'diorama'; g.state = 'play'; g.dialog = null;
-    g.sloop.sail = 0; g.sloop.speed = 0; g.camLock = null; g.camZoomFx = 1;
-    var dp = document.getElementById('dpad'); if (dp) dp.style.display = 'none';
-    var ab = document.getElementById('abtns'); if (ab) ab.style.display = 'none';
-    fitBuffer(); startView(rec);
-    sfx('anchor');
-    toast('SCENIC CHART - DRAG TO LOOK, PINCH TO ZOOM', 'teal');
-    if (window.Game && Game.save) Game.save();
-    return true;
-  }
   function enterForIsland(islandId) {
+    /* every charted island has a committed raster map; there is no procedural fallback */
     var slug = forIsland(islandId);
     if (slug) return enter(slug, islandId);
-    var isle = window.World && World.islandById ? World.islandById(islandId) : null;
-    if (isle && !isle.decor) return enterFallback(isle);
     return false;
   }
   function startView(rec) {
@@ -1197,7 +1109,9 @@
     g.sloop.sail = 1; g.sloop.speed = 0;
     if (window.World) {
       var k11 = World.islandById ? World.islandById('seadog') : null;
-      if (k11 && k11.parts && k11.parts[0]) g.sloop.angle = Math.atan2(k11.parts[0].y - g.sloop.y, k11.parts[0].x - g.sloop.x);
+      var want = (k11 && k11.parts && k11.parts[0]) ? Math.atan2(k11.parts[0].y - g.sloop.y, k11.parts[0].x - g.sloop.x) : 0;
+      /* moored beside the SW pier: steer out through the nearest open-water lane */
+      g.sloop.angle = World.openHeading ? World.openHeading(g.sloop.x, g.sloop.y, want) : want;
     }
     g.player.x = g.sloop.x; g.player.y = g.sloop.y;
     g.cam.x = g.sloop.x; g.cam.y = g.sloop.y;

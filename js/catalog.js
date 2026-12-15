@@ -475,44 +475,9 @@
       ctx.fillStyle = f < 0.4 ? '#d8b0ff' : f < 0.75 ? '#9a5ae0' : '#5a2a9a'; ctx.fillRect(px, py, f < 0.5 ? 2 : 1, f < 0.5 ? 2 : 1);
     }
   }
-  Extras.world({
-    actors: function (list, x0, y0, x1, y1) {
-      if (!window.World || !World.islands) return;
-      var cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-      World.islands.forEach(function (is) {
-        if (is.decor || is.kind !== 'outpost' || !is.docks || !is.docks[0] || !is.parts || !is.parts[0]) return;
-        var c = is.parts[0];
-        if (Math.hypot(c.x - cx, c.y - cy) > 620) return;
-        var dk = is.docks[0], horiz = dk.w > dk.h, dcx = dk.x + dk.w / 2, dcy = dk.y + dk.h / 2;
-        var out = horiz ? (dcx > c.x ? 1 : -1) : (dcy > c.y ? 1 : -1);
-        var tipX = horiz ? dcx + out * (dk.w / 2 - 36) : dcx + 60, tipY = horiz ? dcy + 60 : dcy + out * (dk.h / 2 - 36);
-        var ang = horiz ? (out > 0 ? 0 : 8) : (out > 0 ? 4 : 12);
-        list.push({ type: 'field', x: tipX, y: tipY + 8, a: { draw: function (ctx, t) {
-          var set = Art.sloop && Art.sloop.sets && Art.sloop.sets[ang]; if (!set) return;
-          var bob = Math.sin(t * 1.7 + c.x) * 1.4, half = Art.sloop.size / 2;
-          ctx.drawImage(set[0], Math.round(tipX - half), Math.round(tipY - half + bob));
-          /* mooring line to the pier and lapping foam at the hull */
-          ctx.fillStyle = '#2b2118';
-          for (var i = 0; i < 18; i++) ctx.fillRect(Math.round(tipX + (dcx - tipX) * i / 18), Math.round(tipY + (dcy - tipY) * i / 18 + Math.sin(i * 0.5) * 1.5), 2, 1);
-          for (var f = 0; f < 6; f++) { ctx.fillStyle = f & 1 ? '#e8fbff' : '#9fd8e6'; ctx.fillRect(Math.round(tipX - 40 + f * 15 + Math.sin(t * 2 + f) * 2), Math.round(tipY + 12 + (f % 2) * 2 + bob), 5, 1); }
-        } } });
-      });
-      /* tavern: windows blaze at night; a chimney puffs pixel smoke rings by day and night */
-      (World.landmarks || []).forEach(function (lm) {
-        if (lm.type !== 'tavern' || lm.x < x0 - 90 || lm.x > x1 + 90 || lm.y < y0 - 60 || lm.y > y1 + 200) return;
-        /* the painted tavern already carries its own lit windows and chimney */
-        list.push({ type: 'field', x: lm.x, y: lm.y + 1, a: { draw: function (ctx, t) {
-          if (night()) { var gl = Art.PROP.op_tavern_glow; if (gl) ctx.drawImage(gl.c, Math.round(lm.x - gl.ax), Math.round(lm.y - gl.ay)); }
-          smokeRings(ctx, lm.x + 35, lm.y - 133, t, lm.x);
-        } } });
-      });
-      /* skull-order brazier: swirling violet incense */
-      (World.landmarks || []).forEach(function (lm) {
-        if (lm.type !== 'tent_skull' || lm.x < x0 - 90 || lm.x > x1 + 90 || lm.y < y0 - 60 || lm.y > y1 + 200) return;
-        list.push({ type: 'field', x: lm.x, y: lm.y + 1, a: { draw: function (ctx, t) { incense(ctx, lm.x - 33, lm.y - 28, t); } } });
-      });
-    }
-  });
+  /* Outposts are painted at 1:1 from maps/<slug>/ground.png: their piers, tavern windows
+     and braziers already carry every prop, so no extra world sprites are layered on top. */
+  Extras.world({ actors: function () {} });
 
   window.Catalog = X;
 })();

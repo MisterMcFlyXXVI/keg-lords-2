@@ -412,17 +412,13 @@
   /* ---------------------------------------------------------------- public world pass */
   function world(ctx, x0, y0, x1, y1, G) {
     if (!window.World || !Game || !Game.g) return;
-    var t = G.time || 0, wind = G.wind || 0;
-    ground(ctx, x0, y0, x1, y1, t, wind);
-    tide(ctx, x0, y0, x1, y1, t);
+    var t = G.time || 0;
+    /* open-sea glints only: island pixels belong to the committed raster paintings */
     water(ctx, x0, y0, x1, y1, t);
   }
   function actors(ctx, x0, y0, x1, y1, G) {
     if (!window.World || !Game || !Game.g) return;
     var t = G.time || 0;
-    fauna(ctx, x0, y0, x1, y1, t, G);
-    windProps(ctx, x0, y0, x1, y1, t, G);
-    smoke(ctx, x0, y0, x1, y1, t, G);
     sea(ctx, t, G);
   }
 

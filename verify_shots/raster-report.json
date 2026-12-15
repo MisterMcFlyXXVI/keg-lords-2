@@ -1,0 +1,141 @@
+{
+  "when": "2026-12-15T02:11:22.140Z",
+  "checks": [
+    {
+      "name": "D-10 intro uses committed raster",
+      "ok": true,
+      "detail": {
+        "slug": "d10-golden-sands-outpost",
+        "active": true,
+        "art": "ground.png",
+        "w": 2496
+      }
+    },
+    {
+      "name": "cast off stays on D-10 raster at SW pier mooring",
+      "ok": true,
+      "detail": {
+        "mode": "sail",
+        "state": "play",
+        "island": "GOLDEN SANDS OUTPOST  D-10",
+        "prompt": "[A] SURVEY ISLAND (DROP ANCHOR)",
+        "sloop": {
+          "x": 175127,
+          "y": 476140
+        },
+        "moor": {
+          "x": 175126,
+          "y": 476139
+        },
+        "atMoor": true,
+        "img": 2496,
+        "artUrl": "maps/d10-golden-sands-outpost/ground.png"
+      }
+    },
+    {
+      "name": "D-10 survey trigger at painted SW pier",
+      "ok": true,
+      "detail": "[A] SURVEY ISLAND (DROP ANCHOR)"
+    },
+    {
+      "name": "D-10 target label",
+      "ok": true,
+      "detail": "GOLDEN SANDS OUTPOST  D-10"
+    },
+    {
+      "name": "sailing away label NEAR GOLDEN SANDS OUTPOST",
+      "ok": true,
+      "detail": "NEAR GOLDEN SANDS OUTPOST"
+    },
+    {
+      "name": "sailing away still renders D-10 raster",
+      "ok": true,
+      "detail": {
+        "label": "NEAR GOLDEN SANDS OUTPOST",
+        "prompt": null,
+        "sloop": {
+          "x": 175047,
+          "y": 476323
+        },
+        "artLoaded": true,
+        "mode": "sail"
+      }
+    },
+    {
+      "name": "sanctuary raster loaded, mooring aligned, target label",
+      "ok": true,
+      "detail": {
+        "id": "sanctuary",
+        "slug": "f7-sanctuary-outpost",
+        "label": "F-7",
+        "name": "SANCTUARY OUTPOST",
+        "target": "SANCTUARY OUTPOST  F-7",
+        "prompt": "[A] SURVEY ISLAND (DROP ANCHOR)",
+        "img": "2496x1664",
+        "url": "maps/f7-sanctuary-outpost/ground.png",
+        "moorClear": true,
+        "nearLand": true
+      }
+    },
+    {
+      "name": "galleon raster loaded, mooring aligned, target label",
+      "ok": true,
+      "detail": {
+        "id": "galleon",
+        "slug": "r8-galleons-grave-outpost",
+        "label": "R-8",
+        "name": "GALLEON'S GRAVE OUTPOST",
+        "target": "GALLEON'S GRAVE OUTPOST  R-8",
+        "prompt": "[A] SURVEY ISLAND (DROP ANCHOR)",
+        "img": "2496x1664",
+        "url": "maps/r8-galleons-grave-outpost/ground.png",
+        "moorClear": true,
+        "nearLand": true
+      }
+    },
+    {
+      "name": "morrow raster loaded, mooring aligned, target label",
+      "ok": true,
+      "detail": {
+        "id": "morrow",
+        "slug": "v17-morrows-peak-outpost",
+        "label": "V-17",
+        "name": "MORROW'S PEAK OUTPOST",
+        "target": "MORROW'S PEAK OUTPOST  V-17",
+        "prompt": "[A] SURVEY ISLAND (DROP ANCHOR)",
+        "img": "2688x1512",
+        "url": "maps/v17-morrows-peak-outpost/ground.png",
+        "moorClear": true,
+        "nearLand": true
+      }
+    },
+    {
+      "name": "rimehold raster loaded, mooring aligned, target label",
+      "ok": true,
+      "detail": {
+        "id": "rimehold",
+        "slug": "c21-rimehold-outpost",
+        "label": "C-21",
+        "name": "RIMEHOLD GLACIAL OUTPOST",
+        "target": "RIMEHOLD GLACIAL OUTPOST  C-21",
+        "prompt": "[A] SURVEY ISLAND (DROP ANCHOR)",
+        "img": "2688x1512",
+        "url": "maps/c21-rimehold-outpost/ground.png",
+        "moorClear": true,
+        "nearLand": true
+      }
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "no failed requests",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "errors": [],
+  "bad": []
+}

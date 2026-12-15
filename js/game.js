@@ -1204,23 +1204,12 @@
   }
 
   function nearestIslandName() {
-    /* a pier means the island is right there, even if a small cay is closer */
-    var dockIsle = null, dockD = 1e9;
-    World.islands.forEach(function (is) {
-      if (is.decor) return;
-      (is.docks || []).forEach(function (dk) {
-        var d = dist(G.sloop.x, G.sloop.y, dk.x + dk.w / 2, dk.y + dk.h / 2);
-        if (d < dockD) { dockD = d; dockIsle = is; }
-      });
-    });
-    if (dockIsle && dockD < 340) return 'NEAR ' + dockIsle.name;
-    var best = null, bd = 1e9;
-    World.islands.forEach(function (is) {
-      if (is.decor) return;
-      var d = dist(G.sloop.x, G.sloop.y, is.parts[0].x, is.parts[0].y);
-      if (d < bd) { bd = d; best = is; }
-    });
-    if (best && bd < 400) return 'NEAR ' + best.name;
+    /* true painted coastline distance from the alpha mask, never the art bounding box */
+    var nl = World.nearestLand ? World.nearestLand(G.sloop.x, G.sloop.y, 560) : null;
+    if (nl) {
+      var is = World.islandAt(nl.x, nl.y);
+      if (is) return 'NEAR ' + is.name;
+    }
     return 'OPEN SEA  ' + World.label(G.sloop.x, G.sloop.y);
   }
 
@@ -1532,20 +1521,14 @@
     var x0 = G.cam.x - viewW / 2, y0 = G.cam.y - viewH / 2;
     var x1 = x0 + viewW, y1 = y0 + viewH;
 
-    drawTiles(x0, y0, x1, y1);
-    /* compiled GBA terrain layer: dithered edges, 1px outlines, contact shadows */
-    /* compiled terrain keeps the open sea, but never paints a traced cliff or dock
-     * under a painted island: the map bundle owns every pixel inside its hide rect */
-    if (window.IslandCompiler) IslandCompiler.drawLayers(ctx, x0, y0, x1, y1, z);
-
-    if (window.Ambient) Ambient.ground(ctx, x0, y0, x1, y1, G);
-    /* surface grain and tide lines sit under the props, so a barrel never floats on bare sand */
+    /* open sea + committed raster paintings only: no procedural island tiles, ever */
+    drawOcean(x0, y0, x1, y1);
+    drawRasterIslands(x0, y0, x1, y1);
     if (window.Life) Life.world(ctx, x0, y0, x1, y1, G);
     drawWindStreaks(x0, y0, x1, y1);
     drawCurrents(x0, y0, x1, y1);
     if (window.Frost) Frost.drawFloes(ctx, x0, y0, x1, y1, G);
     drawEntitiesAndProps(x0, y0, x1, y1);
-    if (window.Ambient) Ambient.actors(ctx, x0, y0, x1, y1, G);
     if (window.Life) Life.actors(ctx, x0, y0, x1, y1, G);
     if (window.Arc) Arc.drawWorld(ctx, G.time);
     if (window.Rewards) Rewards.world(ctx, G);
@@ -1668,27 +1651,6 @@
         }
       }
     }
-    /* Roar: pulsing heat glow from lava in view, a dithered diamond pool */
-    if (w[3] > 0.01) {
-      var gx0 = Math.floor((G.cam.x - W / 2 / z) / 16) - 1;
-      var gx1 = Math.floor((G.cam.x + W / 2 / z) / 16) + 1;
-      var gy0 = Math.floor((G.cam.y - H / 2 / z) / 16) - 1;
-      var gy1 = Math.floor((G.cam.y + H / 2 / z) / 16) + 1;
-      var glowN = 0, lflick = Math.floor(G.time * 4) % 2;
-      var gr = Math.round((22 + 6 * w[3]) * Math.min(1.4, Math.max(0.6, z)));
-      ctx.globalCompositeOperation = 'lighter';
-      for (var gy = gy0; gy <= gy1 && glowN < 10; gy += 3) {
-        for (var gx = gx0; gx <= gx1 && glowN < 10; gx += 3) {
-          if (gx < 0 || gy < 0 || gx >= World.N || gy >= World.N) continue;
-          if (World.at(gx * 16 + 8, gy * 16 + 8) !== World.T.LAVA) continue;
-          var sx = W / 2 + (gx * 16 + 8 - G.cam.x) * z;
-          var sy = H / 2 + (gy * 16 + 8 - G.cam.y) * z;
-          atmoGlow(sx, sy, gr, 'rgba(255,96,16,0.10)', 'rgba(255,150,40,0.14)', lflick);
-          glowN++;
-        }
-      }
-      ctx.globalCompositeOperation = 'source-over';
-    }
     /* Roar: caldera smoke rising on every volcanic island, blocky pixel puffs */
     if (w[3] > 0.01) {
       for (var ii = 0; ii < World.islands.length; ii++) {
@@ -1772,93 +1734,20 @@
     }
   }
 
-  /* overview LOD: sample 48px blocks, then draw a two-tone dither and a dark coast lip. It stays
-     pixel art instead of turning into flat coloured polygons; the full-res tiles take over at 0.05. */
-  function drawTilesLod(x0, y0, x1, y1, step) {
-    var T = World.T, COL = {}, ALT = {};
-    COL[T.DEEP] = '#1d6f8b'; COL[T.SHALLOW] = '#5ac8d8'; COL[T.SANDBAR] = '#e8d08a';
-    COL[T.SAND] = '#f2d38a'; COL[T.GRASS] = '#6ab04c'; COL[T.HIGH] = '#4f8a3d';
-    COL[T.CLIFF] = '#8a8a7a'; COL[T.STONE] = '#b0b0b0'; COL[T.LIMESTONE] = '#f4edd4'; COL[T.PATH] = '#c9a66b';
-    COL[T.DOCK] = '#8b5a2b'; COL[T.BRIDGE] = '#9a6a3a'; COL[T.CAVE] = '#3a3a42';
-    COL[T.LAVA] = '#e85d04'; COL[T.RAMP] = '#a98a5a';
-    ALT[T.DEEP] = '#246f86'; ALT[T.SHALLOW] = '#76d6e0'; ALT[T.SANDBAR] = '#d7bf7e';
-    ALT[T.SAND] = '#dcc07c'; ALT[T.GRASS] = '#78b957'; ALT[T.HIGH] = '#62994b';
-    ALT[T.CLIFF] = '#99998a'; ALT[T.STONE] = '#c0c0bb'; ALT[T.LIMESTONE] = '#dfd5b8'; ALT[T.PATH] = '#b8955f';
-    ALT[T.DOCK] = '#9b6738'; ALT[T.BRIDGE] = '#ab7a48'; ALT[T.CAVE] = '#474750';
-    ALT[T.LAVA] = '#ff7a14'; ALT[T.RAMP] = '#b99a67';
-    var sx = Math.floor(x0 / step) * step, sy = Math.floor(y0 / step) * step;
-    /* one flat deep-sea fill: no per-block water seams at overview zoom */
-    ctx.fillStyle = COL[T.DEEP]; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-    for (var y = sy; y < y1; y += step) for (var x = sx; x < x1; x += step) {
-      var t = World.at(x + step / 2, y + step / 2);
-      var hb = (((x / step) | 0) * 73856093 ^ ((y / step) | 0) * 19349663) >>> 0;
-      if (t === T.DEEP) continue;
-      if (t === T.SHALLOW || t === T.SANDBAR) { ctx.fillStyle = COL[t] || '#5ac8d8'; ctx.fillRect(x, y, step, step); continue; }
-      ctx.fillStyle = t === T.LIMESTONE ? ((hb & 3) === 0 ? (ALT[t] || '#d6cfba') : (COL[t] || '#e8e2d0')) : ((hb & 7) === 0 ? (ALT[t] || '#246f86') : (COL[t] || '#1d6f8b'));
-      ctx.fillRect(x, y, step, step);
-      if (t === T.LIMESTONE) {
-        /* directional limestone: one warm plane per block, a cool shadow face on the seaward
-           south and east rims. No mosaic patchwork, no per-block crackle. */
-        ctx.fillStyle = (hb & 3) === 0 ? '#dfd5b8' : '#f4edd4';
-        ctx.fillRect(x, y, step, step);
-        if ((hb & 7) === 0) { ctx.fillStyle = '#2b303a'; ctx.fillRect(x + (hb % step), y, 1, step); }
-        /* sheer seaward faces: a dark drop on the south and east rim, a sunlit lip on the north and west */
-        var rim = Math.max(7, Math.round(step * 0.45));
-        var sWater = World.at(x + step / 2, y + step) === T.DEEP || World.at(x + step / 2, y + step) === T.SHALLOW;
-        var eWater = World.at(x + step, y + step / 2) === T.DEEP || World.at(x + step, y + step / 2) === T.SHALLOW;
-        if (sWater) {
-          ctx.fillStyle = '#9a917c'; ctx.fillRect(x, y + step - rim, step, rim);
-          ctx.fillStyle = '#5f594b'; ctx.fillRect(x, y + step - Math.max(3, rim * 0.5), step, Math.max(3, rim * 0.5));
-          ctx.fillStyle = '#4c473c';
-          for (var vx = x + 2; vx < x + step; vx += 3) ctx.fillRect(vx, y + step - rim, 1, rim);
-        }
-        if (eWater) {
-          ctx.fillStyle = '#9a917c'; ctx.fillRect(x + step - rim, y, rim, step);
-          ctx.fillStyle = '#5f594b'; ctx.fillRect(x + step - Math.max(3, rim * 0.5), y, Math.max(3, rim * 0.5), step);
-          ctx.fillStyle = '#4c473c';
-          for (var vy = y + 2; vy < y + step; vy += 3) ctx.fillRect(x + step - rim, vy, rim, 1);
-        }
-        if (World.at(x + step / 2, y) === T.DEEP || World.at(x + step / 2, y) === T.SHALLOW) {
-          ctx.fillStyle = '#d8d0bc'; ctx.fillRect(x, y, step, Math.max(4, Math.round(rim * 0.45)));
-          ctx.fillStyle = '#f6f1e2'; ctx.fillRect(x, y, step, Math.max(2, Math.round(step * 0.09)));
-        }
-        if (World.at(x, y + step / 2) === T.DEEP || World.at(x, y + step / 2) === T.SHALLOW) {
-          ctx.fillStyle = '#d8d0bc'; ctx.fillRect(x, y, Math.max(4, Math.round(rim * 0.45)), step);
-          ctx.fillStyle = '#f6f1e2'; ctx.fillRect(x, y, Math.max(2, Math.round(step * 0.09)), step);
-        }
-      }
-      /* irregular 1px flecks on land only: open water stays flat, with no block grid */
-      ctx.fillStyle = ALT[t] || '#246f86';
-      for (var k = 0; k < 7; k++) {
-        var fh = (hb + k * 2654435761) >>> 0;
-        var fx = x + (fh % step), fy = y + ((fh >>> 8) % step);
-        ctx.fillRect(fx, fy, 1, 1);
-      }
-      if (t !== T.DEEP && t !== T.SHALLOW && t !== T.SANDBAR) {
-        ctx.fillStyle = '#21323a';
-        if (World.at(x, y + step / 2) === T.DEEP || World.at(x, y + step / 2) === T.SHALLOW) ctx.fillRect(x, y, Math.max(2, step * 0.05), step);
-        if (World.at(x + step, y + step / 2) === T.DEEP || World.at(x + step, y + step / 2) === T.SHALLOW) ctx.fillRect(x + step - Math.max(2, step * 0.05), y, Math.max(2, step * 0.05), step);
-        if (World.at(x + step / 2, y) === T.DEEP || World.at(x + step / 2, y) === T.SHALLOW) ctx.fillRect(x, y, step, Math.max(2, step * 0.05));
-        if (World.at(x + step / 2, y + step) === T.DEEP || World.at(x + step / 2, y + step) === T.SHALLOW) ctx.fillRect(x, y + step - Math.max(2, step * 0.05), step, Math.max(2, step * 0.05));
-      }
-    }
-    /* a soft cast shadow on the shallows south and east of the limestone: the cliffs read as raised, not painted on */
-    var sh = Math.max(5, Math.round(step * 0.3));
-    for (var y2 = sy; y2 < y1; y2 += step) for (var x2 = sx; x2 < x1; x2 += step) {
-      var t2 = World.at(x2 + step / 2, y2 + step / 2);
-      if (t2 !== T.DEEP && t2 !== T.SHALLOW) continue;
-      if (World.at(x2 + step / 2, y2 - step / 2) === T.LIMESTONE) { ctx.fillStyle = 'rgba(10,20,27,.28)'; ctx.fillRect(x2, y2, step, sh); }
-      if (World.at(x2 - step / 2, y2 + step / 2) === T.LIMESTONE) { ctx.fillStyle = 'rgba(10,20,27,.28)'; ctx.fillRect(x2, y2, sh, step); }
-    }
-  }
-
-  /* Hi-res pass: draw every visible tile into a 480x320 screen buffer at integer pixel edges.
-     A single unscaled blit follows, so adjacent tiles never leave a fractional-scale seam. */
+  /* Open-sea pass: regional ocean colour + animated wave pattern only.
+     Every island pixel comes from the island's committed ground.png blitted at 1:1. */
   var hiBuf = document.createElement('canvas'), hctx = null;
-  function drawTilesHi(x0, y0, x1, y1) {
+  var islandArt = {}, artOrder = [];
+  var ART_MAX = 5;
+  function drawOcean(x0, y0, x1, y1) {
+    var z = camZoom(), wf = Math.floor(G.time * 3) % 4;
+    if (z < 0.03) {
+      ctx.fillStyle = '#184e77';
+      ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+      return;
+    }
     if (hiBuf.width !== W || hiBuf.height !== H) { hiBuf.width = W; hiBuf.height = H; hctx = null; }
     if (!hctx) { hctx = hiBuf.getContext('2d'); hctx.imageSmoothingEnabled = false; }
-    var T = World.T, z = camZoom(), wf = Math.floor(G.time * 3) % 4;
     var camX = G.cam.x, camY = G.cam.y;
     function EX(wx) { return Math.round((wx - camX) * z + W / 2); }
     function EY(wy) { return Math.round((wy - camY) * z + H / 2); }
@@ -1866,378 +1755,82 @@
     hctx.fillRect(0, 0, W, H);
     var tx0 = Math.max(0, Math.floor(x0 / 16) - 1), ty0 = Math.max(0, Math.floor(y0 / 16) - 1);
     var tx1 = Math.min(World.N - 1, Math.floor(x1 / 16) + 1), ty1 = Math.min(World.N - 1, Math.floor(y1 / 16) + 1);
+    var patD = (Art.WATERPAT && Art.WATERPAT.deep) || [];
     for (var ty = ty0; ty <= ty1; ty++) for (var tx = tx0; tx <= tx1; tx++) {
       var px = tx * 16, py = ty * 16;
       var sx = EX(px), sy = EY(py), sx2 = EX(px + 16), sy2 = EY(py + 16);
       var w = Math.max(1, sx2 - sx), h = Math.max(1, sy2 - sy);
       if (sx > W || sy > H || sx + w < 0 || sy + h < 0) continue;
-      var t = World.at(px + 8, py + 8);
-      var hash = (tx * 73 + ty * 151) % 97, variant = hash % 3;
-      var rgName = World.REGION_KEYS[World.regionIndexAt(px + 8, py + 8)];
-      var TS = Art.TILES_R[rgName] || Art.TILES;
-      var img = null, base = '#1d6f8b';
-      if (t === T.DEEP || t === T.SHALLOW || t === T.SANDBAR) {
-        var oc = Art.ocean(World.regionWeights(px + 8, py + 8));
-        base = t === T.DEEP ? oc.deep : t === T.SHALLOW ? oc.shallow : '#e8d08a';
-        hctx.fillStyle = base; hctx.fillRect(sx, sy, w, h);
-        /* Below one screen pixel per 16px tile the animated pattern aliases into a regular
-           dark water grid. Keep the open sea flat and put the detail only on the coast. */
-        if (z >= 0.075) {
-          img = (t === T.DEEP ? Art.WATERPAT.deep : Art.WATERPAT.shallow)[(hash % 3) * 4 + wf];
-          if (img) hctx.drawImage(img, 0, 0, 16, 16, sx, sy, w, h);
-        }
-        if (t === T.SANDBAR) { hctx.fillStyle = '#d7bf7e'; hctx.fillRect(sx, sy, w, h); }
-      } else {
-        base = landBase(t);
-        hctx.fillStyle = base; hctx.fillRect(sx, sy, w, h);
-        if (t === T.SAND) img = TS.sand[variant];
-        else if (t === T.GRASS) img = TS.grass[variant];
-        else if (t === T.HIGH) img = TS.high[variant];
-        else if (t === T.PATH) img = TS.path[hash % 2];
-        else if (t === T.DOCK) img = TS.dock[hash % 2];
-        else if (t === T.BRIDGE) img = TS.bridge[0];
-        else if (t === T.STONE) img = TS.stone[hash % 2];
-        else if (t === T.LIMESTONE) img = (TS.limestone || TS.stone)[hash % 3];
-        else if (t === T.CAVE) img = TS.cave[hash % 2];
-        else if (t === T.RAMP) img = TS.ramp[0];
-        else if (t === T.CLIFF) img = TS.cliff[hash % 4];
-        else if (t === T.LAVA) img = TS.lava[hash % 3];
-        /* below one pixel per tile the nearest-neighbour sample would pick the 1px umber tile
-           border and turn a whole pier into a black slab: draw a flat deck with a lit top lip */
-        if ((t === T.DOCK || t === T.BRIDGE) && (w <= 2 || h <= 2)) {
-          hctx.fillStyle = t === T.BRIDGE ? '#9a6a3a' : '#a9743f'; hctx.fillRect(sx, sy, w, h);
-          hctx.fillStyle = '#c8935a'; hctx.fillRect(sx, sy, w, 1);
-          hctx.fillStyle = '#7a4a26'; hctx.fillRect(sx, sy + h - 1, w, 1);
-          img = null;
-        }
+      var oc = Art.ocean(World.regionWeights(px + 8, py + 8));
+      hctx.fillStyle = oc.deep;
+      hctx.fillRect(sx, sy, w, h);
+      if (z >= 0.075) {
+        var img = patD[((tx * 73 + ty * 151) % 97 % 3) * 4 + wf];
         if (img) hctx.drawImage(img, 0, 0, 16, 16, sx, sy, w, h);
-        /* planks stay readable at any zoom: 1px umber seams on a fixed world pitch */
-        if ((t === T.DOCK || t === T.BRIDGE) && img) {
-          var pitch = Math.max(2, Math.round(5 * z)), off = Math.round((py % 5) * z);
-          hctx.fillStyle = '#24150c';
-          for (var pj2 = off; pj2 < h; pj2 += pitch) hctx.fillRect(sx, sy + pj2, w, 1);
-          hctx.fillStyle = 'rgba(200,147,90,.55)';
-          for (pj2 = off + 1; pj2 < h; pj2 += pitch) hctx.fillRect(sx, sy + pj2, w, 1);
-        }
-        /* map zoom: a plain 1px edge keeps the coast readable below 2px per tile */
-        if (z < 0.125) {
-          hctx.fillStyle = '#24333c';
-          if (!isLand(tx, ty - 1)) hctx.fillRect(sx, sy, w, 1);
-          if (!isLand(tx + 1, ty)) hctx.fillRect(sx + w - 1, sy, 1, h);
-          if (!isLand(tx, ty + 1)) hctx.fillRect(sx, sy + h - 1, w, 1);
-          if (!isLand(tx - 1, ty)) hctx.fillRect(sx, sy, 1, h);
-        }
-        /* limestone: sheer seaward faces get the cool slate planes, the inland lip stays sunlit */
-        if (t === T.LIMESTONE) {
-          var deepS = tileAt(tx, ty + 1) !== T.LIMESTONE, deepE = tileAt(tx + 1, ty) !== T.LIMESTONE;
-          var sh2 = Math.max(1, Math.round(Math.min(h * 0.5, 6 * z)));
-          var sw2 = Math.max(1, Math.round(Math.min(w * 0.5, 6 * z)));
-          if (deepS) {
-            hctx.fillStyle = '#a3acb5'; hctx.fillRect(sx, sy + h - sh2, w, sh2);
-            hctx.fillStyle = '#7d8792'; hctx.fillRect(sx, sy + h - Math.max(1, sh2 >> 1), w, Math.max(1, sh2 >> 1));
-            hctx.fillStyle = '#2b303a'; hctx.fillRect(sx, sy + h - 1, w, 1);
-          } else {
-            hctx.fillStyle = '#f4edd4'; hctx.fillRect(sx, sy, w, Math.max(1, Math.round(2 * z)));
-          }
-          if (deepE) {
-            hctx.fillStyle = '#a3acb5'; hctx.fillRect(sx + w - sw2, sy, sw2, h);
-            hctx.fillStyle = '#7d8792'; hctx.fillRect(sx + w - Math.max(1, sw2 >> 1), sy, Math.max(1, sw2 >> 1), h);
-            hctx.fillStyle = '#2b303a'; hctx.fillRect(sx + w - 1, sy, 1, h);
-          }
-          if (tileAt(tx - 1, ty) !== T.LIMESTONE) { hctx.fillStyle = '#f4edd4'; hctx.fillRect(sx, sy, Math.max(1, Math.round(2 * z)), h); }
-          if (tileAt(tx, ty - 1) !== T.LIMESTONE) { hctx.fillStyle = '#f4edd4'; hctx.fillRect(sx, sy, w, Math.max(1, Math.round(2 * z))); }
-        }
-      }
-    }
-    /* 1px dithered coast: reef shallows, surf foam and a jittered dark edge, at screen resolution */
-    World.coastBand(hctx, x0, y0, x1, y1, {
-      k: z, sx: function (wx) { return (wx - camX) * z + W / 2; }, sy: function (wy) { return (wy - camY) * z + H / 2; }
-    }, wf);
-    /* deck furniture: support pilings, railing posts and a foam ring on every pier tile that meets water */
-    var dw = Math.max(2, Math.round(6 * z)), dh = Math.max(3, Math.round(7 * z));
-    for (var dty = ty0; dty <= ty1; dty++) for (var dtx = tx0; dtx <= tx1; dtx++) {
-      var dt = World.at(dtx * 16 + 8, dty * 16 + 8);
-      if (dt !== T.DOCK && dt !== T.BRIDGE) continue;
-      var sides = [[0, -1], [0, 1], [-1, 0], [1, 0]], any = false;
-      for (var si = 0; si < 4; si++) {
-        var nb = World.at((dtx + sides[si][0]) * 16 + 8, (dty + sides[si][1]) * 16 + 8);
-        if (nb === T.DEEP || nb === T.SHALLOW) { any = true; break; }
-      }
-      if (!any) continue;
-      var dx0 = EX(dtx * 16), dy0 = EY(dty * 16), dx1 = EX(dtx * 16 + 16), dy1 = EY(dty * 16 + 16);
-      var dwd = Math.max(1, dx1 - dx0), dht = Math.max(1, dy1 - dy0);
-      for (si = 0; si < 4; si++) {
-        var ox = sides[si][0], oy = sides[si][1];
-        var tn = World.at((dtx + ox) * 16 + 8, (dty + oy) * 16 + 8);
-        if (tn !== T.DEEP && tn !== T.SHALLOW) continue;
-        var horiz = oy !== 0, span = horiz ? dwd : dht, along = 0;
-        for (var q = 2; q < span; q += Math.max(4, Math.round(8 * z)), along++) {
-          var bx = horiz ? dx0 + q : (ox < 0 ? dx0 : dx1 - dw);
-          var by = horiz ? (oy < 0 ? dy0 - dh : dy1) : dy0 + q;
-          /* piling down into the water, with a white foam ring at the foot */
-          hctx.fillStyle = '#2a1a10'; hctx.fillRect(bx, by, horiz ? dw : dw, dh);
-          hctx.fillStyle = '#6b4224'; hctx.fillRect(bx, by, horiz ? 1 : dw, horiz ? dh : 1);
-          hctx.fillStyle = '#3d2412'; hctx.fillRect(bx + (horiz ? dw - 1 : 0), by + (horiz ? 0 : dh - 1), horiz ? 1 : dw, 1);
-          hctx.fillStyle = wf % 2 ? '#e8fbfe' : '#bde6ee';
-          hctx.fillRect(bx - 1, by + dh - 1, (horiz ? dw : dw) + 2, 1);
-          /* railing post standing on the deck edge */
-          var rx = horiz ? dx0 + q + 1 : (ox < 0 ? dx0 : dx1 - 2), ry = horiz ? (oy < 0 ? dy0 : dy1 - Math.max(3, Math.round(6 * z))) : dy0 + q;
-          var rh = Math.max(3, Math.round(6 * z));
-          hctx.fillStyle = '#1b110c'; hctx.fillRect(rx, ry, 2, rh);
-          hctx.fillStyle = '#7a5028'; hctx.fillRect(rx, ry, 1, rh - 1);
-          hctx.fillStyle = '#b27a3c'; hctx.fillRect(rx, ry, 1, 1);
-        }
       }
     }
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(hiBuf, 0, 0);
-    /* low-zoom foliage readability pass: keep groves legible when a 64px palm
-       would otherwise be a single screen pixel */
-    if (z < 0.2) {
-      var PROPS = window.Art && Art.PROP;
-      if (PROPS) for (var pj = 0; pj < World.props.length; pj++) {
-        var pp = World.props[pj];
-        if (pp.hidden) continue;
-        if (pp.x < x0 - 60 || pp.x > x1 + 60 || pp.y < y0 - 100 || pp.y > y1 + 60) continue;
-        if (pp.type !== 'palm' && pp.type !== 'fern' && pp.type !== 'bush' && pp.type !== 'hibiscus' && pp.type !== 'driftwood' && pp.type !== 'bottle' && pp.type !== 'lantern') continue;
-        var pa = PROPS[pp.art] || (pp.art2 ? PROPS[pp.art2] : null);
-        if (!pa) continue;
-        var big = pp.type === 'palm' ? 2.2 : pp.type === 'bottle' ? 2.5 : 1.35;
-        var ps = (pp.scale || 1) * big;
-        var ssx = Math.round((pp.x - camX) * z + W / 2), ssy = Math.round((pp.y - camY) * z + H / 2);
-        ctx.globalAlpha = 1;
-        ctx.drawImage(pa.c, ssx - pa.ax * ps * z, ssy - pa.ay * ps * z, pa.w * ps * z, pa.h * ps * z);
-      }
-    }
     ctx.restore();
   }
 
-  function drawTiles(x0, y0, x1, y1) {
-    var z = camZoom();
-    if (z < 0.03) { drawTilesLod(x0, y0, x1, y1, 24); return; }
-    drawTilesHi(x0, y0, x1, y1);
+  /* Lazy LRU loader for maps/<slug>/ground.png. Never substitutes procedural shapes:
+     while an image streams in the cell is simply open water. */
+  function touchArtOrder(id) {
+    for (var i = 0; i < artOrder.length; i++) if (artOrder[i] === id) { artOrder.splice(i, 1); break; }
+    artOrder.push(id);
+    evictIslandArt();
   }
-
-  function drawTilesLegacy(x0, y0, x1, y1) {
-    var T = World.T;
-    var wf = Math.floor(G.time * 3) % 4;
-    if (camZoom() < 0.05) { drawTilesLod(x0, y0, x1, y1, 48); return; }
-    var tx0 = Math.floor(x0 / 16) - 1, ty0 = Math.floor(y0 / 16) - 1;
-    var tx1 = Math.floor(x1 / 16) + 1, ty1 = Math.floor(y1 / 16) + 1;
-    tx0 = Math.max(0, tx0); ty0 = Math.max(0, ty0);
-    tx1 = Math.min(World.N - 1, tx1); ty1 = Math.min(World.N - 1, ty1);
-    for (var ty = ty0; ty <= ty1; ty++) {
-      for (var tx = tx0; tx <= tx1; tx++) {
-        var px = tx * 16, py = ty * 16;
-        var t = World.at(px + 8, py + 8);
-        var hash = (tx * 73 + ty * 151) % 97;
-        var variant = hash % 3;
-        var wv = (hash % 3) * 4 + wf;
-        if (t === T.DEEP || t === T.SHALLOW || t === T.SANDBAR) {
-          /* ocean colour blends smoothly between the four regional seas */
-          var oc = Art.ocean(World.regionWeights(px + 8, py + 8));
-          var shallow = t !== T.DEEP;
-          var rgName = World.REGION_KEYS[World.regionIndexAt(px + 8, py + 8)];
-          ctx.fillStyle = shallow ? oc.shallow : oc.deep;
-          ctx.fillRect(px, py, 17, 17);
-          ctx.drawImage(shallow ? Art.WATERPAT.shallow[wv] : Art.WATERPAT.deep[wv], px, py, 17, 17);
-          if (!shallow) {
-            var dm = 0;
-            if (isShallowAt(tx, ty - 1)) dm |= 1;
-            if (isShallowAt(tx + 1, ty)) dm |= 2;
-            if (isShallowAt(tx, ty + 1)) dm |= 4;
-            if (isShallowAt(tx - 1, ty)) dm |= 8;
-            if (dm) ctx.drawImage(Art.WATER_EDGE[wf & 1][dm], px, py);
-          } else {
-            if (t === T.SANDBAR && hash % 2 === 0) {
-              ctx.globalAlpha = 0.55;
-              ctx.drawImage((Art.TILES_R[rgName] || Art.TILES).sandbar[0], px, py);
-              ctx.globalAlpha = 1;
-            }
-            var mask = 0;
-            if (isLand(tx, ty - 1)) mask |= 1;
-            if (isLand(tx + 1, ty)) mask |= 2;
-            if (isLand(tx, ty + 1)) mask |= 4;
-            if (isLand(tx - 1, ty)) mask |= 8;
-            if (mask) {
-              /* contour shadow: the sea darkens for 3px under the island so the land reads
-                 as one mass instead of a row of loose tiles */
-              ctx.fillStyle = 'rgba(4,12,18,.34)';
-              if (mask & 1) ctx.fillRect(px, py, 16, 3);
-              if (mask & 4) ctx.fillRect(px, py + 13, 16, 3);
-              if (mask & 8) ctx.fillRect(px, py, 3, 16);
-              if (mask & 2) ctx.fillRect(px + 13, py, 3, 16);
-              ctx.drawImage((Art.FOAM_R[rgName] || Art.FOAM)[wf][mask], px, py);
-            }
-            else {
-              ctx.globalAlpha = 0.16;
-              ctx.fillStyle = oc.deep;
-              ctx.fillRect(px, py, 16, 16);
-              ctx.globalAlpha = 1;
-            }
-          }
-        } else {
-          ctx.fillStyle = landBase(t);
-          ctx.fillRect(px, py, 17, 17);
-          drawLandTile(t, px, py, variant, tx, ty);
-          /* one dark lip on every coast, just like the 1px sprite outlines */
-          ctx.fillStyle = '#21323a';
-          if (!isLand(tx, ty - 1)) ctx.fillRect(px, py, 16, 1);
-          if (!isLand(tx + 1, ty)) ctx.fillRect(px + 15, py, 1, 16);
-          if (!isLand(tx, ty + 1)) ctx.fillRect(px, py + 15, 16, 1);
-          if (!isLand(tx - 1, ty)) ctx.fillRect(px, py, 1, 16);
-          /* cliff drop shadow */
-          if ((t === T.CLIFF || t === T.LIMESTONE) && ty + 1 < World.N) {
-            var below = World.at(px + 8, py + 24);
-            if (below !== t) {
-              ctx.fillStyle = 'rgba(10,20,27,.30)';
-              ctx.fillRect(px, py + 14, 16, 6);
-            }
-          }
-        }
-      }
+  function evictIslandArt() {
+    var live = {};
+    if (window.World && G && G.cam) {
+      World.islandsInView(G.cam.x - 700, G.cam.y - 500, G.cam.x + 700, G.cam.y + 500).forEach(function (is) { live[is.id] = 1; });
+    }
+    while (artOrder.length > ART_MAX) {
+      var drop = null;
+      for (var i = 0; i < artOrder.length; i++) if (!live[artOrder[i]]) { drop = artOrder.splice(i, 1)[0]; break; }
+      if (drop === null) break;
+      var old = World.islandById(drop);
+      if (old) old.img = null;
+      delete islandArt[drop];
     }
   }
-
-  /* A pier that ends over water gets what a real one has: a dark lip, a 1px foam ring and
-     pilings every 8 px. Only the tiles that touch the sea are drawn, so long piers stay clean. */
-  function drawDockEdge(px, py, tx, ty) {
-    var T = World.T, wf = Math.floor(G.time * 3) % 4;
-    var sides = [[0, -1], [0, 1], [-1, 0], [1, 0]];
-    for (var i = 0; i < 4; i++) {
-      var dx = sides[i][0], dy = sides[i][1], t = tileAt(tx + dx, ty + dy);
-      if (t !== T.DEEP && t !== T.SHALLOW) continue;
-      /* hard shadow where the deck hangs over the sea */
-      ctx.fillStyle = '#1b110c';
-      if (dy) ctx.fillRect(px, dy < 0 ? py - 1 : py + 16, 16, dy < 0 ? 1 : 1);
-      else ctx.fillRect(dx < 0 ? px - 1 : px + 16, py, 1, 16);
-      /* foam ring, two frames, no gradient */
-      ctx.fillStyle = wf < 2 ? '#e6fbff' : '#bcdfe8';
-      if (dy) ctx.fillRect(px + 1, dy < 0 ? py - 2 : py + 17, 14, 1);
-      else ctx.fillRect(dx < 0 ? px - 2 : px + 17, py + 1, 1, 14);
-      /* pilings */
-      for (var k = 3; k < 16; k += 8) {
-        var bx, by;
-        if (dy) { bx = px + k; by = dy < 0 ? py - 5 : py + 15; }
-        else { bx = dx < 0 ? px - 4 : px + 15; by = py + k; }
-        ctx.fillStyle = '#3d2412';
-        ctx.fillRect(bx, by, dy ? 3 : 5, dy ? 5 : 3);
-        ctx.fillStyle = dy < 0 ? '#7a4a26' : '#241811';
-        ctx.fillRect(bx, dy ? by : by + 2, 3, 1);
-        ctx.fillStyle = '#6b4224';
-        ctx.fillRect(bx, dy ? by + 1 : by, dy ? 1 : 1, dy ? 3 : 1);
-      }
-    }
+  function ensureIslandArt(is) {
+    if (!is || !is.artUrl) return null;
+    var e = islandArt[is.id];
+    if (e) return e.state === 2 ? e.img : null;
+    if (typeof Image === 'undefined') return null;
+    var img = new Image();
+    e = islandArt[is.id] = { img: img, state: 1 };
+    img.onload = function () { e.state = 2; is.img = img; touchArtOrder(is.id); };
+    img.onerror = function () { e.state = 3; is.img = null; };   /* no fallback: audit catches missing art */
+    img.src = is.artUrl;
+    return null;
   }
-
-  function isShallowAt(tx, ty) {
-    if (tx < 0 || ty < 0 || tx >= World.N || ty >= World.N) return false;
-    var t = World.at(tx * 16 + 8, ty * 16 + 8);
-    return t === World.T.SHALLOW || t === World.T.SANDBAR;
-  }
-
-  function isLand(tx, ty) {
-    if (tx < 0 || ty < 0 || tx >= World.N || ty >= World.N) return false;
-    var t = World.at(tx * 16 + 8, ty * 16 + 8);
-    return t !== World.T.DEEP && t !== World.T.SHALLOW && t !== World.T.SANDBAR;
-  }
-
-  function landBase(t) {
-    var T = World.T;
-    return t === T.SAND ? '#f2d38a' : t === T.GRASS ? '#6ab04c' : t === T.HIGH ? '#4f8a3d' :
-      t === T.PATH ? '#c9a66b' : t === T.CLIFF ? '#8a8a7a' : t === T.LIMESTONE ? '#dfd5b8' : t === T.DOCK ? '#8b5a2b' :
-        t === T.BRIDGE ? '#9a6a3a' : t === T.STONE ? '#b0b0b0' : t === T.CAVE ? '#3a3a42' :
-          t === T.RAMP ? '#a98a5a' : t === T.LAVA ? '#e85d04' : '#f2d38a';
-  }
-  function blitTile(img, px, py) { ctx.drawImage(img, px, py, 17, 17); }
-  function drawLandTile(t, px, py, variant, tx, ty) {
-    var T = World.T;
-    var rgName = World.REGION_KEYS[World.regionIndexAt(px + 8, py + 8)];
-    var TS = Art.TILES_R[rgName] || Art.TILES;
-    if (t === T.SAND) { blitTile(TS.sand[variant], px, py); drawShore(px, py, tx, ty); }
-    else if (t === T.GRASS) { blitTile(TS.grass[variant], px, py); drawFringe(px, py, tx, ty); }
-    else if (t === T.HIGH) { blitTile(TS.high[variant], px, py); drawFringe(px, py, tx, ty); }
-    else if (t === T.PATH) blitTile(TS.path[hashVariant(tx, ty, 2)], px, py);
-    else if (t === T.CLIFF) {
-      var north = tileAt(tx, ty - 1), south = tileAt(tx, ty + 1);
-      var walkNorth = north === T.HIGH || north === T.GRASS || north === T.STONE || north === T.PATH || north === T.RAMP || north === T.SAND;
-      var walkSouth = south !== T.CLIFF && south !== T.DEEP && south !== T.SHALLOW;
-      var cv = (tx * 7 + ty * 13) % 4;
-      if (walkNorth) blitTile(TS.cliff[cv], px, py);
-      else if (walkSouth) blitTile(TS.cliffFace[cv], px, py);
-      else blitTile(TS.cliffBody[cv], px, py);
-    }
-    else if (t === T.DOCK) { blitTile(TS.dock[hashVariant(tx, ty, 2)], px, py); drawDockEdge(px, py, tx, ty); }
-    else if (t === T.BRIDGE) blitTile(TS.bridge[0], px, py);
-    else if (t === T.STONE) blitTile(TS.stone[hashVariant(tx, ty, 2)], px, py);
-    else if (t === T.LIMESTONE) blitTile((TS.limestone || TS.stone)[hashVariant(tx, ty, 3)], px, py);
-    else if (t === T.CAVE) blitTile(TS.cave[hashVariant(tx, ty, 2)], px, py);
-    else if (t === T.RAMP) blitTile(TS.ramp[0], px, py);
-    else if (t === T.LAVA) {
-      ctx.drawImage(TS.lava[hashVariant(tx, ty, 3)], px, py);
-      var pulse = 0.35 + 0.25 * Math.sin(G.time * 3.4 + tx * 1.7 + ty * 2.3);
-      ctx.fillStyle = 'rgba(255,150,0,' + pulse.toFixed(2) + ')';
-      ctx.fillRect(px + 3, py + 6, 3, 1);
-      ctx.fillStyle = 'rgba(255,209,102,' + (pulse * 0.7).toFixed(2) + ')';
-      ctx.fillRect(px + 9, py + 11, 2, 1);
-    }
-    else blitTile(TS.sand[variant], px, py);
-  }
-  function hashVariant(tx, ty, n) { return (tx * 7 + ty * 13) % n; }
-
-  function tileAt(tx, ty) {
-    if (tx < 0 || ty < 0 || tx >= World.N || ty >= World.N) return World.T.DEEP;
-    return World.at(tx * 16 + 8, ty * 16 + 8);
-  }
-
-  function drawShore(px, py, tx, ty) {
-    var T = World.T, m = 0;
-    if (isWater(tx, ty - 1)) m |= 1;
-    if (isWater(tx + 1, ty)) m |= 2;
-    if (isWater(tx, ty + 1)) m |= 4;
-    if (isWater(tx - 1, ty)) m |= 8;
-    if (m) {
-      var rg = World.REGION_KEYS[World.regionIndexAt(px + 8, py + 8)];
-      ctx.drawImage((Art.SHORE_R[rg] || Art.SHORE)[m], px, py);
-    }
-  }
-
-  function isWater(tx, ty) {
-    var t = tileAt(tx, ty);
-    return t === World.T.SHALLOW || t === World.T.DEEP;
-  }
-
-  function drawFringe(px, py, tx, ty) {
-    var T = World.T, m = 0;
-    if (tileAt(tx, ty - 1) === T.SAND) m |= 1;
-    if (tileAt(tx + 1, ty) === T.SAND) m |= 2;
-    if (tileAt(tx, ty + 1) === T.SAND) m |= 4;
-    if (tileAt(tx - 1, ty) === T.SAND) m |= 8;
-    if (m) {
-      var rg = World.REGION_KEYS[World.regionIndexAt(px + 8, py + 8)];
-      ctx.drawImage((Art.FRINGE_R[rg] || Art.FRINGE)[m], px, py);
+  function drawRasterIslands(x0, y0, x1, y1) {
+    var near = World.islandsInView(x0 - 480, y0 - 360, x1 + 480, y1 + 360);
+    for (var n = 0; n < near.length; n++) ensureIslandArt(near[n]);
+    ctx.imageSmoothingEnabled = false;
+    var visible = World.islandsInView(x0, y0, x1, y1);
+    for (var i = 0; i < visible.length; i++) {
+      var is = visible[i];
+      var img = ensureIslandArt(is);
+      if (!img || !img.width) continue;
+      var sx = 0, sy = 0, sw = is.w, sh = is.h, dx = is.x0, dy = is.y0;
+      if (dx < x0) { var cx0 = Math.floor(x0 - dx); sx += cx0; sw -= cx0; dx += cx0; }
+      if (dy < y0) { var cy0 = Math.floor(y0 - dy); sy += cy0; sh -= cy0; dy += cy0; }
+      if (dx + sw > x1) sw = Math.ceil(x1 - dx);
+      if (dy + sh > y1) sh = Math.ceil(y1 - dy);
+      if (sw <= 0 || sh <= 0) continue;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(img, sx, sy, sw, sh, dx, dy, sw, sh);
     }
   }
 
   function drawEntitiesAndProps(x0, y0, x1, y1) {
     var list = [];
-    var bandSize = World.SIZE / 20;
-    var b0 = Math.max(0, Math.floor(y0 / bandSize) - 1);
-    var b1 = Math.min(19, Math.floor(y1 / bandSize) + 1);
-    for (var b = b0; b <= b1; b++) {
-      var arr = World.propBands[b];
-      if (!arr) continue;
-      for (var i = 0; i < arr.length; i++) {
-        var p = arr[i];
-        if (p.hidden) continue;
-        var pa = Art.PROP[p.art];
-        /* every sprite, large or small, culls on its full drawn box: a traced cliff half off-screen still draws */
-        if (pa) { if (p.x + (pa.w - pa.ax) * p.scale < x0 - 16 || p.x - pa.ax * p.scale > x1 + 16 || p.y + (pa.h - pa.ay) * p.scale < y0 - 16 || p.y - pa.ay * p.scale > y1 + 16) continue; }
-        else if (p.x < x0 - 80 || p.x > x1 + 80 || p.y < y0 - 130 || p.y > y1 + 60) continue;
-        list.push(p);
-      }
-    }
+    /* living-world actors (sea trails, markers) + the captain's sloop; no island prop scatter */
     /* chest on ground */
     if (window.Extras) Extras.fieldList(list, x0, y0, x1, y1);
     if (G.groundChest) list.push({ type: 'groundchest', x: G.groundChest.x, y: G.groundChest.y, chest: G.groundChest, solidR: 0 });
@@ -2424,6 +2017,8 @@
     document.getElementById('btnSpy').classList.toggle('hidden', !G.upgrades.spy);
     document.getElementById('musicLabel').textContent = G.music ? 'MUSIC' : 'MUTED';
 
+    /* preload the opening island art so casting off from the intro is seamless */
+    if (World.islandById) { ensureIslandArt(World.islandById('merrick')); ensureIslandArt(World.islandById('plunder')); }
     /* place ship on valid water */
     if (!G.hasSave) {
       G.sloop.x = World.spawn.x; G.sloop.y = World.spawn.y; G.sloop.angle = World.spawn.angle;

@@ -1,5 +1,5 @@
 /* Keg Lords — offline service worker (cache first for the game shell; Supabase traffic is never cached) */
-var CACHE = 'keg-lords-v150';
+var CACHE = 'keg-lords-v151';
 var ASSETS = [
   './',
   'index.html',
@@ -13,7 +13,6 @@ var ASSETS = [
   'js/art.js',
   'js/px.js',
   'js/rigging.js',
-  'js/island-compiler.js',
   'assets/ui-pins.png',
   'js/ui-pins.js',
   'js/minigame-shell.js',
@@ -36,6 +35,7 @@ var ASSETS = [
   'maps/v17-morrows-peak-outpost/ground.png',
   'maps/v17-morrows-peak-outpost/island.json',
   'worldMap.json',
+  'js/raster-islands.js',
   'js/world.js',
   'js/ambient.js',
   'js/crew.js',

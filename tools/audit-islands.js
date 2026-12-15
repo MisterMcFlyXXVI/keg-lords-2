@@ -240,6 +240,109 @@ function snap(pic, x, y, avoid, near) {
     if (FIX && changed) fs.writeFileSync(doc.file, JSON.stringify(j2, null, 2) + '\n');
   }
 
+
+  /* 5. raster coverage audit: every World island must render from a committed ground.png
+        and no legacy procedural island generator may remain in the bundle. */
+  var vm = require('vm');
+  var ROOT = path.join(__dirname, '..');
+  function stubCanvas() {
+    return { width: 0, height: 0, getContext: function () { return {
+      imageSmoothingEnabled: false, fillStyle: '', fillRect: function () {},
+      createImageData: function (w, h) { return { data: new Uint8ClampedArray(w * h * 4) }; },
+      putImageData: function () {}
+    }; } };
+  }
+  var sb = { document: { createElement: function () { return stubCanvas(); } }, console: console, Buffer: Buffer,
+    Image: function () { this.src = ''; } };
+  sb.window = sb;
+  vm.createContext(sb);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'js', 'raster-islands.js'), 'utf8'), sb);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'js', 'world.js'), 'utf8'), sb);
+  sb.World.init();
+  var Wd = sb.World;
+  var rast = sb.RASTER_ISLANDS || {};
+  var rasterErrors = [];
+  var worldIds = {};
+  Wd.islands.forEach(function (is) { worldIds[is.id] = is; });
+  var nonTemplateMaps = dirs.filter(function (d) { return !/template/.test(d); });
+  /* every committed map (non-template) must exist on the World chart */
+  nonTemplateMaps.forEach(function (d) {
+    var j = docs[d].j;
+    if (!worldIds[j.saveId]) rasterErrors.push('map ' + d + ' (' + j.saveId + ') missing from World chart');
+    if (!rast[j.saveId] || rast[j.saveId].slug !== d) rasterErrors.push('map ' + d + ' missing from raster manifest');
+  });
+  /* every World island must resolve to its committed ground.png */
+  var missingArt = 0, picky = 0, moorBad = 0;
+  Wd.islands.forEach(function (is) {
+    var r = rast[is.id];
+    if (!r) { missingArt++; rasterErrors.push('world island ' + is.id + ' has no raster manifest entry'); return; }
+    var artPath = path.join(ROOT, r.art);
+    if (!fs.existsSync(artPath)) { missingArt++; rasterErrors.push('world island ' + is.id + ' missing art ' + r.art); }
+    if (is.proc || is.procedural || /fallback/i.test(String(is.art || ''))) { picky++; rasterErrors.push('island ' + is.id + ' has procedural marker'); }
+    if (!is.artUrl || !/\.png$/.test(is.artUrl)) { missingArt++; rasterErrors.push('island ' + is.id + ' has no png artUrl'); }
+    /* mooring: open water, hull-clear, survey trigger in range, islandAt resolves */
+    var t = Wd.at(is.sx, is.sy);
+    var shipBlocked = Wd.blocked(is.sx, is.sy, true);
+    var nearLand = Wd.nearestLand(is.sx, is.sy, 150);
+    var atIsle = Wd.islandAt(is.sx, is.sy);
+    var clear = true;
+    for (var a = 0; a < 16; a++) {
+      var ang = a / 16 * Math.PI * 2;
+      if (Wd.at(is.sx + Math.cos(ang) * 30, is.sy + Math.sin(ang) * 30) === Wd.T.SAND) { clear = false; break; }
+    }
+    if ((t !== Wd.T.DEEP && t !== Wd.T.SHALLOW) || shipBlocked || !nearLand || !atIsle || atIsle.id !== is.id || !clear) {
+      moorBad++;
+      rasterErrors.push('mooring misaligned ' + is.id + ' tile=' + t + ' blocked=' + shipBlocked + ' nearLand=' + !!nearLand + ' at=' + (atIsle && atIsle.id) + ' clear=' + clear);
+    }
+  });
+  /* Golden Sands SW harbor pier calibration check */
+  var mer = worldIds.merrick;
+  if (mer) {
+    var mArtX = Math.round(mer.sx - (mer.cx - mer.w / 2));
+    var mArtY = Math.round(mer.sy - (mer.cy - mer.h / 2));
+    var nl = Wd.nearestLand(mer.sx, mer.sy, 150);
+    if (!nl) rasterErrors.push('merrick mooring has no painted pier/land within survey range');
+    console.log('D-10 SW HARBOR  moor art=(' + mArtX + ',' + mArtY + ')  nearest painted land=' +
+      (nl ? Math.round(Math.hypot(nl.x - mer.sx, nl.y - mer.sy)) + 'px' : 'none') + '  survey=' + (nl ? 'YES' : 'NO'));
+  }
+  /* legacy procedural island generators / fallbacks must be gone */
+  var forbidden = [
+    ['js/island-compiler.js', null],
+    ['index.html', /island-compiler\.js/],
+    ['sw.js', /island-compiler\.js/],
+    ['js/world.js', /evalIslandTile|genIsland\(|paintIsland\(|layoutSanctuaryV2|IslandCompiler|coastBand/],
+    ['js/game.js', /drawTilesHi|drawTilesLod|drawTilesLegacy|IslandCompiler|World\.coastBand|drawLandTile|drawDockEdge/],
+    ['js/art.js', /mkSand\(|mkGrass\(|mkCliff\(|mkLimestone\(|mkDock\(|buildFoam\(|buildShore\(|buildFringe\(|mkHiShallow\(/],
+    ['js/island-diorama.js', /enterFallback/],
+    ['js/ambient.js', /AM\.foam\.push|foamKey/]
+  ];
+  var fallbacks = 0;
+  forbidden.forEach(function (f) {
+    var p = path.join(ROOT, f[0]);
+    if (f[1] === null) {
+      if (fs.existsSync(p)) { fallbacks++; rasterErrors.push('legacy file still present: ' + f[0]); }
+      return;
+    }
+    if (!fs.existsSync(p)) { fallbacks++; rasterErrors.push('missing file: ' + f[0]); return; }
+    var src = fs.readFileSync(p, 'utf8');
+    if (f[1].test(src)) { fallbacks++; rasterErrors.push('legacy procedural pattern in ' + f[0] + ': ' + f[1]); }
+  });
+  var idxHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  if (idxHtml.indexOf('js/raster-islands.js') < 0 || idxHtml.indexOf('js/raster-islands.js') > idxHtml.indexOf('js/world.js')) {
+    fallbacks++; rasterErrors.push('index.html must load js/raster-islands.js before js/world.js');
+  }
+  var swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  if (swSrc.indexOf("'js/raster-islands.js'") < 0) { fallbacks++; rasterErrors.push('sw.js ASSETS missing js/raster-islands.js'); }
+  if (!/keg-lords-v15[1-9]/.test(swSrc)) { fallbacks++; rasterErrors.push('sw.js cache version not bumped past v150'); }
+  var covered = Wd.islands.length - missingArt;
+  console.log('RASTER COVERAGE ' + covered + '/' + Wd.islands.length + ' (' + Math.round(covered / Math.max(1, Wd.islands.length) * 100) + '%)  MAPS ' + nonTemplateMaps.length);
+  console.log('MOORING ALIGNED ' + (Wd.islands.length - moorBad) + '/' + Wd.islands.length);
+  console.log('PROCEDURAL FALLBACKS ' + (fallbacks + picky));
+  if (rasterErrors.length) {
+    report.errors = report.errors.concat(rasterErrors);
+    report.errors.forEach(function (e) { if (rasterErrors.indexOf(e) >= 0) console.log('  raster: ' + e); });
+  }
+
   console.log('MAPS ' + report.maps + '  PINS ' + report.pins);
   console.log('FLOATING ' + report.moved.length);
   report.moved.forEach(function (m) { console.log('  move ' + m.kind + ' ' + m.map + '/' + m.id + '  ' + m.from.join(',') + ' -> ' + m.to.join(',')); });

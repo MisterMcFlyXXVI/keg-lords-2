@@ -375,7 +375,6 @@
   /* ============ TILES ============ */
   var T = {};
   var WATERPAT = {};
-  var TILES_R = {}, FOAM_R = {}, SHORE_R = {}, FRINGE_R = {};
   function mk(fn) { var c = cv(16, 16); fn(gc(c), c); return c; }
 
   function waterFrame(f, shallow, v) {
@@ -407,192 +406,6 @@
       }
     });
   }
-  function mkSand(v) {
-    return mk(function (c) {
-      R(c, P.sand, 0, 0, 16, 16);
-      var r = rnd(900 + v * 31);
-      dith(c, 0, 0, 16, 16, P.sand2, 5, v);
-      for (var i = 0; i < 5; i++) {
-        var x = Math.floor(r() * 15), y = Math.floor(r() * 15);
-        PX(c, P.sand3, x, y);
-        if (r() > 0.6) PX(c, P.sand2, x + 1, y);
-      }
-      if (v === 1) { R(c, P.white, 11, 4, 2, 1); R(c, P.sand3, 12, 5, 1, 1); }
-      if (v === 2) { R(c, P.grass2, 3, 12, 1, 2); PX(c, P.grass3, 3, 11); }
-      dith(c, 0, 15, 16, 1, P.sand2, 2, 1);
-    });
-  }
-  function mkGrass(v, high) {
-    return mk(function (c) {
-      var base = high ? P.high : P.grass;
-      R(c, base, 0, 0, 16, 16);
-      dith(c, 0, 0, 16, 16, high ? P.grass2 : P.grass2, 4, v);
-      var r = rnd(400 + v * 77 + (high ? 13 : 0));
-      var blades = high ? 10 : 7;
-      for (var i = 0; i < blades; i++) {
-        var x = Math.floor(r() * 15), y = 2 + Math.floor(r() * 13);
-        PX(c, high ? P.grass3 : P.grass2, x, y);
-        if (r() > 0.45) PX(c, high ? P.grass3 : P.grass3, x, y - 1);
-        if (r() > 0.8) PX(c, P.grass3, x, y - 2);
-      }
-      if (high) { R(c, 'rgba(202,240,248,.06)', 0, 0, 16, 2); }
-      if (v === 2) { R(c, P.gold2, 12, 5, 1, 1); PX(c, P.white, 11, 6); }
-      if (v === 1) { PX(c, P.white, 4, 9); PX(c, P.gold3, 5, 10); }
-      if (v === 0 && !high) { R(c, P.grass2, 4, 10, 2, 1); }
-    });
-  }
-  function mkPath(v) {
-    return mk(function (c) {
-      R(c, P.path, 0, 0, 16, 16);
-      dith(c, 0, 0, 16, 16, P.path2, 3, v);
-      var r = rnd(77 + v * 19);
-      for (var i = 0; i < 6; i++) {
-        var x = Math.floor(r() * 15), y = Math.floor(r() * 15);
-        PX(c, P.sand, x, y);
-        PX(c, P.sand2, x + 1, y);
-      }
-      if (v) { R(c, P.path3, 3, 7, 6, 2); R(c, P.path2, 3, 9, 6, 1); }
-    });
-  }
-  /* directional slab rock: sunlit cream top-left planes, cool slate right planes, one crisp ridge.
-     No all-over mosaic: the tonal steps come from the plane edges, never from per-pixel crackle. */
-  function rockTile(c, v, rim) {
-    R(c, P.rock, 0, 0, 16, 16);
-    R(c, P.rockHi, 0, 0, 16, 5);
-    R(c, P.rock, 0, 5, 10, 6);
-    R(c, P.rockLow, 10, 3, 6, 13);
-    R(c, P.rockCrack, 9, 1, 1, 13);                                   /* one crisp ridge, not a grid */
-    R(c, P.rockCrackHi, 10, 1, 1, 3);
-    R(c, P.rockHi, 0, 0, 16, 1);
-    R(c, 'rgba(10,20,27,.30)', 0, 14, 16, 2);
-    dith(c, 0, 5, 10, 2, P.rockHi, 2, v);
-    dith(c, 10, 10, 6, 5, P.rockCrack, 2, v);
-    if (rim) {
-      R(c, P.rockMoss, 0, 0, 16, 2);
-      dith(c, 0, 0, 16, 2, P.rockMoss2, 2, v);
-      PX(c, P.grass3, 4 + v * 3, 1);
-      R(c, 'rgba(10,20,27,.35)', 0, 3, 16, 1);
-    }
-    if (v % 2 === 0) { R(c, P.rockMoss, 11 + (v % 3), rim ? 4 : 1, 3, 2); PX(c, P.rockMoss2, 12, rim ? 4 : 1); }
-  }
-  /* cream/slate limestone plateau tile: sunlit top plane, warm mid, cool shadow foot */
-  /* one warm plane per tile: the directional light/shadow faces are painted per cliff mass at
-     draw time (south and east rims only), so the plateau never shows a per-tile band grid. */
-  function mkLimestone(v) {
-    return mk(function (c) {
-      R(c, LS[2], 0, 0, 16, 16);
-      dith(c, 0, 0, 16, 16, LS[3], 4, v);
-      var r = rnd(610 + v * 53);
-      for (var i = 0; i < 5; i++) PX(c, (i & 1) ? '#d6ccb0' : '#eae2c8', Math.floor(r() * 16), Math.floor(r() * 16));
-      if (v === 1) PX(c, MS[3], 4, 8);
-      if (v === 2) { R(c, MS[1], 11, 11, 2, 1); PX(c, MS[2], 12, 11); }
-    });
-  }
-  function mkCliff(v) { return mk(function (c) { rockTile(c, v, true); }); }
-  function mkCliffBody(v) { return mk(function (c) { rockTile(c, v, false); }); }
-  function mkCliffFace(v) {
-    return mk(function (c) {
-      rockTile(c, v, false);
-      R(c, P.rockLow, 0, 13, 16, 2);
-      R(c, 'rgba(10,20,27,.45)', 0, 15, 16, 1);
-      R(c, P.rockHi, 0, 0, 16, 1);
-    });
-  }
-  /* individual deck planks: 1px dark umber seams, alternating grain, butt joints, nails */
-  function mkDock(v) {
-    return mk(function (c) {
-      var r = rnd(140 + v * 37), tones = ['#8a5a30', '#9a6738', '#a9743f'];
-      R(c, '#24150c', 0, 0, 16, 16);
-      for (var y = 1, n = 0; y < 16; y += 5, n++) {
-        R(c, tones[(n + v) % 3], 0, y, 16, 4);
-        R(c, '#c8935a', 0, y, 16, 1);                       /* sunlit plank edge */
-        R(c, '#7a4a26', 0, y + 1, 16, 1);                   /* grain shadow under the lip */
-        R(c, '#24150c', 0, y + 4, 16, 1);                   /* 1px umber seam */
-        var jx = 2 + Math.floor(r() * 12);
-        R(c, '#5c3a21', jx, y, 1, 4);                       /* butt joint */
-        PX(c, '#24150c', jx - 2, y + 2); PX(c, '#24150c', jx + 2, y + 2);
-        if (r() > 0.55) R(c, '#7a4a26', 1 + Math.floor(r() * 9), y + 2, 4, 1);
-      }
-      R(c, '#24150c', 0, 15, 16, 1);
-      if (v === 1) { PX(c, '#c9a227', 4, 8); PX(c, '#c9a227', 4, 9); }
-    });
-  }
-  function mkBridge() {
-    return mk(function (c) {
-      R(c, '#24150c', 0, 0, 16, 16);
-      for (var y = 1, n = 0; y < 16; y += 4, n++) {
-        R(c, n % 2 ? '#8a5a30' : '#9a6738', 2, y, 12, 3);
-        R(c, '#c8935a', 2, y, 12, 1);
-        R(c, '#24150c', 2, y + 3, 12, 1);
-      }
-      R(c, P.gold3, 0, 0, 1, 16); R(c, P.gold3, 15, 0, 1, 16);   /* brass rail */
-      R(c, '#24150c', 1, 0, 1, 16); R(c, '#24150c', 14, 0, 1, 16);
-    });
-  }
-  function mkStone(v) {
-    return mk(function (c) {
-      R(c, P.stone, 0, 0, 16, 16);
-      dith(c, 0, 0, 16, 16, P.stone2, 4, v);
-      R(c, P.stone2, 0, 0, 16, 1); R(c, P.stone2, 0, 8, 16, 1);
-      R(c, P.stone2, 5, 1, 1, 7); R(c, P.stone2, 11, 9, 1, 7);
-      R(c, P.stone3, 8, 12, 4, 1);
-      if (v === 1) { R(c, P.grass2, 1, 1, 3, 2); PX(c, P.grass3, 2, 1); }
-    });
-  }
-  function mkCave(v) {
-    return mk(function (c) {
-      R(c, '#262a33', 0, 0, 16, 16);
-      dith(c, 0, 0, 16, 16, '#30353f', 3, v);
-      var r = rnd(55 + v);
-      for (var i = 0; i < 6; i++) {
-        var x = Math.floor(r() * 14), y = Math.floor(r() * 14);
-        PX(c, '#3a3f52', x, y);
-        if (r() > 0.5) PX(c, '#1c1f27', x + 1, y + 1);
-      }
-      if (v % 2 === 0) {
-        R(c, '#4a3a24', 2, 2, 5, 2);
-        R(c, '#5c3a21', 3, 3, 3, 1);
-      } else {
-        R(c, '#3d2b1c', 9, 10, 5, 2);
-        R(c, '#5c3a21', 10, 11, 3, 1);
-      }
-      R(c, 'rgba(202,240,248,.10)', 0, 0, 16, 2);
-    });
-  }
-  function mkRamp() {
-    return mk(function (c) {
-      R(c, P.wood2, 0, 0, 16, 16);
-      for (var y = 0; y < 16; y += 4) {
-        R(c, y % 8 === 0 ? P.wood3 : P.wood4, 1, y, 14, 3);
-        R(c, P.wood2, 1, y + 3, 14, 1);
-      }
-      R(c, P.gold3, 0, 0, 1, 16); R(c, P.gold3, 15, 0, 1, 16);
-    });
-  }
-  function mkRockTile() {
-    return mk(function (c) {
-      R(c, P.cliff2, 0, 0, 16, 16);
-      dith(c, 0, 0, 16, 16, P.cliff, 3, 1);
-      ell(c, P.cliff, 8, 8, 7, 6);
-      R(c, P.cliffHi, 4, 3, 5, 1);
-      R(c, P.cliff3, 3, 12, 10, 2);
-    });
-  }
-  function mkHiShallow() {
-    return mk(function (c) {
-      c.fillStyle = P.sand;
-      c.globalAlpha = 0.36;
-      for (var i = 0; i < 16; i++) for (var j = 0; j < 16; j++) {
-        if ((i * 3 + j * 5) % 7 < 2) c.fillRect(i, j, 1, 1);
-      }
-      c.globalAlpha = 0.5; c.fillStyle = P.sand3;
-      for (var k = 0; k < 5; k++) c.fillRect((k * 5 + 2) % 13, (k * 7 + 3) % 13, 3, 1);
-      c.globalAlpha = 0.6; c.fillStyle = P.foam2;
-      c.fillRect(4, 5, 2, 1); c.fillRect(11, 10, 2, 1);
-      c.globalAlpha = 1;
-    });
-  }
-
   /* alpha-only water ripple, tinted at draw time so oceans blend between regions */
   function waterPattern(f, shallow, v) {
     var r = rnd(591 + v * 41 + (shallow ? 300 : 0));
@@ -617,188 +430,6 @@
         }
         PX(c, 'rgba(255,255,255,.26)', (f * 7 + Math.floor(r() * 12)) % 15, (f * 5 + Math.floor(r() * 12)) % 13);
       }
-    });
-  }
-
-  var SHORE = [];
-  function buildShore(target) {
-    var arr = target || SHORE;
-    arr.length = 0;
-    for (var m = 0; m < 16; m++) {
-      arr.push(mk(function (c) {
-        var i;
-        /* 1px dark shoreline outline on the water side, then a thick sand lip */
-        if (m & 1) for (i = 0; i < 16; i++) {
-          R(c, '#3a2a18', i, 0, 1, 1);
-          R(c, P.shoreEdge, i, 1, 1, 2);
-          if ((i + m) % 2 === 0) PX(c, P.shoreEdge2, i, 3);
-          if ((i + m) % 5 === 0) PX(c, P.fringe, i, 1);
-        }
-        if (m & 4) for (i = 0; i < 16; i++) {
-          R(c, '#3a2a18', i, 15, 1, 1);
-          R(c, P.shoreEdge, i, 13, 1, 2);
-          if ((i + m) % 2 === 1) PX(c, P.shoreEdge2, i, 12);
-        }
-        if (m & 2) for (i = 0; i < 16; i++) {
-          R(c, '#3a2a18', 15, i, 1, 1);
-          R(c, P.shoreEdge, 13, i, 2, 1);
-          if ((i + m) % 2 === 0) PX(c, P.shoreEdge2, 12, i);
-        }
-        if (m & 8) for (i = 0; i < 16; i++) {
-          R(c, '#3a2a18', 0, i, 1, 1);
-          R(c, P.shoreEdge, 1, i, 2, 1);
-          if ((i + m) % 2 === 1) PX(c, P.shoreEdge2, 3, i);
-        }
-      }));
-    }
-  }
-  var FRINGE = [];
-  function buildFringe(target) {
-    var arr = target || FRINGE;
-    arr.length = 0;
-    for (var m = 0; m < 16; m++) {
-      arr.push(mk(function (c) {
-        var i, d;
-        /* serrated grass lip with a cast pixel shadow onto the sand */
-        if (m & 1) for (i = 0; i < 16; i++) {
-          d = 2 + ((i + m) % 3 === 0 ? 1 : 0);
-          R(c, P.grass, i, 0, 1, d);
-          R(c, P.grass2, i, 0, 1, 1);
-          PX(c, P.sandDark, i, d);
-          if ((i + m) % 4 === 0) PX(c, P.grass3, i, 1);
-        }
-        if (m & 4) for (i = 0; i < 16; i++) {
-          d = 2 + ((i + m) % 3 === 0 ? 1 : 0);
-          R(c, P.grass, i, 16 - d, 1, d);
-          R(c, P.grass2, i, 15, 1, 1);
-          PX(c, P.sandDark, i, 15 - d);
-          if ((i + m) % 4 === 0) PX(c, P.grass3, i, 14);
-        }
-        if (m & 2) for (i = 0; i < 16; i++) {
-          d = 2 + ((i + m) % 3 === 0 ? 1 : 0);
-          R(c, P.grass, 16 - d, i, d, 1);
-          R(c, P.grass2, 15, i, 1, 1);
-          PX(c, P.sandDark, 15 - d, i);
-          if ((i + m) % 4 === 0) PX(c, P.grass3, 14, i);
-        }
-        if (m & 8) for (i = 0; i < 16; i++) {
-          d = 2 + ((i + m) % 3 === 0 ? 1 : 0);
-          R(c, P.grass, 0, i, d, 1);
-          R(c, P.grass2, 0, i, 1, 1);
-          PX(c, P.sandDark, d, i);
-          if ((i + m) % 4 === 0) PX(c, P.grass3, 1, i);
-        }
-      }));
-    }
-  }
-  /* foam overlay: 16 masks x 4 frames, mask bits N=1 E=2 S=4 W=8 */
-  var FOAM = [];
-  function buildFoam(target) {
-    var out = target || FOAM;
-    if (target) target.length = 0;
-    for (var f = 0; f < 4; f++) {
-      var row = [];
-      for (var m = 0; m < 16; m++) {
-        row.push(mk(function (c) {
-          var j;
-          if (m & 1) for (j = 0; j < 16; j++) {
-            R(c, P.white, j, 0, 1, 2);
-            R(c, P.foam2, j, 2, 1, 2);
-            if ((j + f * 2) % 3 === 0) PX(c, P.foam, j, 4);
-            if ((j + f) % 5 === 0) PX(c, P.foam, j, 5);
-          }
-          if (m & 4) for (j = 0; j < 16; j++) {
-            R(c, P.white, j, 14, 1, 2);
-            R(c, P.foam2, j, 12, 1, 2);
-            if ((j + f) % 3 === 0) PX(c, P.foam, j, 11);
-            if ((j + f * 2) % 5 === 0) PX(c, P.foam, j, 10);
-          }
-          if (m & 2) for (j = 0; j < 16; j++) {
-            R(c, P.white, 14, j, 2, 1);
-            R(c, P.foam2, 12, j, 2, 1);
-            if ((j + f) % 3 === 0) PX(c, P.foam, 11, j);
-            if ((j + f * 2) % 5 === 0) PX(c, P.foam, 10, j);
-          }
-          if (m & 8) for (j = 0; j < 16; j++) {
-            R(c, P.white, 0, j, 2, 1);
-            R(c, P.foam2, 2, j, 2, 1);
-            if ((j + f * 2) % 3 === 0) PX(c, P.foam, 4, j);
-            if ((j + f) % 5 === 0) PX(c, P.foam, 5, j);
-          }
-          if (m === 0 && f < 2) {
-            R(c, P.foam2, (f * 6 + 3) % 14, (f * 5 + 6) % 14, 2, 1);
-            PX(c, P.foam, (f * 8 + 9) % 14, (f * 7 + 2) % 14);
-          }
-        }));
-      }
-      out.push(row);
-    }
-  }
-
-  /* water-depth edge: foam lip and shallowing gradient where deep water meets a sandbar.
-     Drawn on the DEEP tile; mask bits N=1 E=2 S=4 W=8 mean that neighbour is shallow. */
-  var WATER_EDGE = [];
-  function buildWaterEdge() {
-    for (var f = 0; f < 2; f++) {
-      var row = [];
-      for (var m = 0; m < 16; m++) {
-        row.push(mk(function (c) {
-          var i;
-          if (m & 1) for (i = 0; i < 16; i++) {
-            R(c, 'rgba(202,240,248,.42)', i, 0, 1, 1);
-            if ((i + f) % 2 === 0) R(c, P.foam2, i, 0, 1, 1);
-            if ((i + f * 2) % 2 === 0) PX(c, P.shallowHi, i, 1);
-            if ((i + f) % 3 === 0) R(c, P.shallowHi, i, 2, 1, 1);
-            if ((i + f * 3) % 4 === 0) R(c, P.shallow2, i, 3, 1, 1);
-            if ((i + f) % 6 === 0) PX(c, P.foam, i, 1);
-          }
-          if (m & 4) for (i = 0; i < 16; i++) {
-            R(c, 'rgba(202,240,248,.42)', i, 15, 1, 1);
-            if ((i + f) % 2 === 0) R(c, P.foam2, i, 15, 1, 1);
-            if ((i + f * 2) % 2 === 0) PX(c, P.shallowHi, i, 14);
-            if ((i + f) % 3 === 0) R(c, P.shallowHi, i, 13, 1, 1);
-            if ((i + f * 3) % 4 === 0) R(c, P.shallow2, i, 12, 1, 1);
-            if ((i + f) % 6 === 0) PX(c, P.foam, i, 14);
-          }
-          if (m & 2) for (i = 0; i < 16; i++) {
-            R(c, 'rgba(202,240,248,.42)', 15, i, 1, 1);
-            if ((i + f) % 2 === 0) R(c, P.foam2, 15, i, 1, 1);
-            if ((i + f * 2) % 2 === 0) PX(c, P.shallowHi, 14, i);
-            if ((i + f) % 3 === 0) R(c, P.shallowHi, 13, i, 1, 1);
-            if ((i + f * 3) % 4 === 0) R(c, P.shallow2, 12, i, 1, 1);
-            if ((i + f) % 6 === 0) PX(c, P.foam, 14, i);
-          }
-          if (m & 8) for (i = 0; i < 16; i++) {
-            R(c, 'rgba(202,240,248,.42)', 0, i, 1, 1);
-            if ((i + f) % 2 === 0) R(c, P.foam2, 0, i, 1, 1);
-            if ((i + f * 2) % 2 === 0) PX(c, P.shallowHi, 1, i);
-            if ((i + f) % 3 === 0) R(c, P.shallowHi, 2, i, 1, 1);
-            if ((i + f * 3) % 4 === 0) R(c, P.shallow2, 3, i, 1, 1);
-            if ((i + f) % 6 === 0) PX(c, P.foam, 1, i);
-          }
-        }));
-      }
-      WATER_EDGE.push(row);
-    }
-  }
-
-  function mkLava(v) {
-    return mk(function (c) {
-      var r = rnd(700 + v * 57);
-      R(c, '#2b1108', 0, 0, 16, 16);
-      for (var i = 0; i < 26; i++) PX(c, r() > 0.5 ? '#3d1a0c' : '#4d220e', Math.floor(r() * 16), Math.floor(r() * 16));
-      for (var k = 0; k < 4; k++) {
-        var x = Math.floor(r() * 12), y = Math.floor(r() * 12);
-        R(c, '#241009', x, y, 3 + Math.floor(r() * 4), 2);
-      }
-      var cx2 = 2 + Math.floor(r() * 9), cy2 = 2 + Math.floor(r() * 9);
-      for (var s = 0; s < 7; s++) {
-        var yy = (cy2 + Math.floor(r() * 3)) % 15;
-        R(c, '#c1440e', (cx2 + s + v) % 15, yy, 2, 1);
-        PX(c, '#f77f00', (cx2 + s + v + 1) % 15, yy);
-      }
-      R(c, '#8a3208', (v * 5 + 3) % 12, (v * 7 + 4) % 13, 1, 1);
-      R(c, 'rgba(10,8,6,.35)', 0, 14, 16, 2);
     });
   }
 
@@ -2838,7 +2469,7 @@
 
   /* ============ API ============ */
   window.Art = {
-    P: P, EMB: {}, FIG: {}, LANTERN_COL: LANTERN_COL, LIVERIES: LIVERIES, SHIPPARTS: SHIPPARTS, PROP: PROP, TILES: T, FOAM: FOAM, FRINGE: FRINGE, SHORE: SHORE, WATER_EDGE: WATER_EDGE, pirate: pirate,
+    P: P, EMB: {}, FIG: {}, LANTERN_COL: LANTERN_COL, LIVERIES: LIVERIES, SHIPPARTS: SHIPPARTS, PROP: PROP, TILES: T, pirate: pirate,
     npc: npcArt, sloop: SLOOP, icons: icons, font: FONTS,
     LS: LS, LS_EDGE: LS_EDGE, MS: MS, slabRock: slabRock, rockShadow: rockShadow, mossPatch: mossPatch,
     bakePirateVariant: bakePirateVariant, pirateFor: pirateFor, LANTERN_COL: LANTERN_COL,
@@ -2853,48 +2484,6 @@
           WATERPAT.shallow.push(waterPattern(f, true, v));
         }
       }
-      T.sand = [mkSand(0), mkSand(1), mkSand(2)];
-      T.grass = [mkGrass(0), mkGrass(1), mkGrass(2)];
-      T.high = [mkGrass(0, true), mkGrass(1, true), mkGrass(2, true)];
-      T.path = [mkPath(0), mkPath(1)];
-      T.cliff = [mkCliff(0), mkCliff(1), mkCliff(2), mkCliff(3)];
-      T.cliffBody = [mkCliffBody(0), mkCliffBody(1), mkCliffBody(2), mkCliffBody(3)];
-      T.cliffFace = [mkCliffFace(0), mkCliffFace(1), mkCliffFace(2), mkCliffFace(3)];
-      T.dock = [mkDock(0), mkDock(1)];
-      T.bridge = [mkBridge()];
-      T.stone = [mkStone(0), mkStone(1)];
-      T.limestone = [mkLimestone(0), mkLimestone(1), mkLimestone(2)];
-      T.cave = [mkCave(0), mkCave(1)];
-      T.ramp = [mkRamp()];
-      T.rock = [mkRockTile()];
-      T.sandbar = [mkHiShallow()];
-      T.lava = [mkLava(0), mkLava(1), mkLava(2)];
-      /* four biome tilesets, plus their foam, shore lip and grass fringe */
-      REGIONS.forEach(function (rg) {
-        var           set = { dock: T.dock, bridge: T.bridge, ramp: T.ramp, lava: T.lava, rock: T.rock, sandbar: T.sandbar, limestone: T.limestone };
-        FOAM_R[rg] = []; SHORE_R[rg] = []; FRINGE_R[rg] = [];
-        withPal(PALS[rg], function () {
-          set.sand = [mkSand(0), mkSand(1), mkSand(2)];
-          set.grass = [mkGrass(0), mkGrass(1), mkGrass(2)];
-          set.high = [mkGrass(0, true), mkGrass(1, true), mkGrass(2, true)];
-          set.path = [mkPath(0), mkPath(1)];
-          set.cliff = [mkCliff(0), mkCliff(1), mkCliff(2), mkCliff(3)];
-          set.cliffBody = [mkCliffBody(0), mkCliffBody(1), mkCliffBody(2), mkCliffBody(3)];
-          set.cliffFace = [mkCliffFace(0), mkCliffFace(1), mkCliffFace(2), mkCliffFace(3)];
-          set.stone = [mkStone(0), mkStone(1)];
-          set.limestone = [mkLimestone(0), mkLimestone(1), mkLimestone(2)];
-          set.cave = [mkCave(0), mkCave(1)];
-          set.sandbar = [mkHiShallow()];
-          buildFoam(FOAM_R[rg]);
-          buildShore(SHORE_R[rg]);
-          buildFringe(FRINGE_R[rg]);
-        });
-        TILES_R[rg] = set;
-      });
-      buildFoam();
-      buildWaterEdge();
-      buildFringe();
-      buildShore();
       buildProps();
       buildLandmarks();
       buildCharacters();
@@ -2903,21 +2492,11 @@
       buildIcons();
     },
     REGIONS: REGIONS,
-    PAL: PALS,
-    TILES_R: TILES_R,
-    FOAM_R: FOAM_R,
-    SHORE_R: SHORE_R,
-    FRINGE_R: FRINGE_R,
     WATERPAT: WATERPAT,
     OCEAN: OCEAN,
     ocean: ocean,
     bakeSloop: bakeSloop,
     text: text, textWidth: textWidth, wrap: wrap, panel: panel,
-    tile: function (id, variant, frame) {
-      var arr = T[id];
-      if (!arr) arr = T.sand;
-      return arr[(variant || 0) % arr.length] || arr[0];
-    },
     tone: function (col) { FONT_COLORS[col] = col; }
   };
 })();
