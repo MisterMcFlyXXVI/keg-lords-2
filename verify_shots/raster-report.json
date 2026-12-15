@@ -1,5 +1,5 @@
 {
-  "when": "2026-12-15T02:11:22.140Z",
+  "when": "2026-12-15T02:54:49.137Z",
   "checks": [
     {
       "name": "D-10 intro uses committed raster",
@@ -59,6 +59,15 @@
         },
         "artLoaded": true,
         "mode": "sail"
+      }
+    },
+    {
+      "name": "no horizon cloud during the calm Golden Sands -> K-11 intro sail",
+      "ok": true,
+      "detail": {
+        "calm": true,
+        "cloud": null,
+        "nextMin": 45
       }
     },
     {
@@ -123,6 +132,15 @@
         "url": "maps/c21-rimehold-outpost/ground.png",
         "moorClear": true,
         "nearLand": true
+      }
+    },
+    {
+      "name": "intro calm sail ends on reaching K-11",
+      "ok": true,
+      "detail": {
+        "calm": false,
+        "seadog": true,
+        "maiden": true
       }
     },
     {

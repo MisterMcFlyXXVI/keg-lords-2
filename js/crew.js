@@ -696,6 +696,7 @@
       to = pool[Math.floor(Math.random() * pool.length)] || { id: 'crook', name: 'CROOKS HOLLOW' };
     }
     var v = makeVoyage(from, to, faction);
+    if (window.Arc && Arc.introCalm && Arc.introCalm()) v.encounter = null;   /* calm Golden Sands -> K-11 intro sail */
     if (window.Restoration && Restoration.shopOwned('galley')) v.supplies = (v.supplies | 0) + 1;   /* hot ration at home */
     v.durationMs = voyageDuration(from, to);
     v.arrivalAt = now() + v.durationMs;
@@ -705,7 +706,7 @@
       v.encounter.at = now() + Math.round(v.durationMs * frac);
     }
     /* a raised flag draws the attention of the Crimson Reapers */
-    if (window.Emissary && Emissary.hunterRoll && Emissary.hunterRoll()) {
+    if (!(window.Arc && Arc.introCalm && Arc.introCalm()) && window.Emissary && Emissary.hunterRoll && Emissary.hunterRoll()) {
         v.encounter = { at: now() + Math.round(v.durationMs * 0.55), type: 'skelly_sloop', cleared: false, hunter: true };
       notify('A CRIMSON REAPER HUNTER SAILS FOR YOU', 'red');
     }

@@ -812,7 +812,7 @@
     function line(done, txt) { seal(ctx, 48, y + 3, !!done); T(ctx, txt, tx, y, done ? 'brown' : 'ink', 'left', null); y += 13; }
     T(ctx, 'CH.1 - THE LEFT-BEHIND SLOOP', 44, y, 'brown', 'left', 'dark'); seal(ctx, 34, y + 4, !!a.sloop); y += 14;
     tx = 54;
-    line(a.bottle, 'READ MCFLY\'S BOTTLE ON GOLDEN SANDS'); line(a.sloop, 'BUY THE SLOOP FROM LARINNA'); line(a.maiden, 'SURVIVE THE MAIDEN-VOYAGE MARAUDER'); line(a.crew, 'INSPECT THE OLD CREW\'S CHEST AT K-11');
+    line(a.bottle, 'READ MCFLY\'S BOTTLE ON GOLDEN SANDS'); line(a.sloop, 'BUY THE SLOOP FROM LARINNA'); line(a.maiden, 'SAIL FROM GOLDEN SANDS TO K-11'); line(a.crew, 'INSPECT THE OLD CREW\'S CHEST AT K-11');
     y += 4; T(ctx, 'CH.2 - THREE KEYS OF THE GOLD HOARDER', 44, y, 'brown', 'left', 'dark'); seal(ctx, 34, y + 4, frags() >= 3); y += 14;
     if (ch < 2) { T(ctx, 'FINISH CHAPTER 1 TO LEARN THE RIDDLES.', 54, y, 'ink', 'left', null); y += 13; }
     else KEYS.forEach(function (k) { line(s.frag[k], SITES[k].place + ' - ' + (s.frag[k] ? 'KEY FOUND' : 'FIND ' + SITES[k].cap)); if (!s.frag[k]) { U.wrapLines('"' + SITES[k].clue + '"', 62).forEach(function (l) { T(ctx, l, 62, y, 'brown', 'left', null); y += 10; }); } });

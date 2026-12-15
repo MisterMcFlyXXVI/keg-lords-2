@@ -101,6 +101,11 @@ const away = await page.evaluate(() => {
 });
 ck('sailing away label NEAR GOLDEN SANDS OUTPOST', /^NEAR GOLDEN SANDS OUTPOST/.test(away.label || ''), away.label);
 ck('sailing away still renders D-10 raster', away.artLoaded && away.mode === 'sail', away);
+const calm = await page.evaluate(() => {
+  const x = Extras.S();
+  return { calm: !!(window.Arc && Arc.introCalm && Arc.introCalm()), cloud: x.we || null, nextMin: Math.round(((x.weNext || 0) - Date.now()) / 60000) };
+});
+ck('no horizon cloud during the calm Golden Sands -> K-11 intro sail', calm.calm && calm.cloud === null && calm.nextMin > 30, calm);
 await shot('raster-d10-sailing-away.png');
 
 /* 3. sail past the other regions: F-7, R-8, V-17, C-21 */
@@ -138,6 +143,19 @@ for (const [id, file, w, h] of ISLES) {
 }
 
 function isleCheck(id) { return id + ' raster loaded, mooring aligned, target label'; }
+
+/* 4. reaching The Glorious Sea Dog (K-11) ends the calm intro sail */
+await page.evaluate(function () {
+  const g = Game.g, is = World.islandById('seadog');
+  g.state = 'play'; g.mode = 'sail'; g.camLock = null; g.dialog = null;
+  g.sloop.x = is.sx; g.sloop.y = is.sy; g.sloop.sail = 0; g.sloop.speed = 0;
+});
+await page.waitForTimeout(500);
+const calmEnd = await page.evaluate(function () {
+  const a = JSON.parse(localStorage.getItem('kl_arc_v1') || '{}');
+  return { calm: !!(window.Arc && Arc.introCalm && Arc.introCalm()), seadog: !!a.seadog, maiden: !!a.maiden };
+});
+ck('intro calm sail ends on reaching K-11', !calmEnd.calm && calmEnd.seadog && calmEnd.maiden, calmEnd);
 
 ck('no page errors', errors.length === 0, errors.slice(0, 8));
 ck('no failed requests', bad.length === 0, bad.slice(0, 8));

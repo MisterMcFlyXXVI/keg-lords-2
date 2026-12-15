@@ -21,6 +21,27 @@
   }
   function toast(t, c) { if (window.Game && Game.toast) Game.toast(t, c || 'gold'); }
   function sfx(n) { try { if (window.Chiptune) Chiptune.sfx(n); } catch (e) { } }
+  function arcData() { try { return JSON.parse(localStorage.getItem('kl_arc_v1') || '{}'); } catch (e) { return {}; } }
+  /* The opening sail from Golden Sands to K-11 is the calm learning run: no random
+     encounters until the player reaches The Glorious Sea Dog or opens the old crew's chest. */
+  function introCalm() { var a = arcData(); return !(a.seadog || a.maiden || a.crew); }
+  function atSeadog(g) {
+    if (!window.World || !World.islandAt || !g || g.mode !== 'sail') return false;
+    var is = World.islandAt(g.sloop.x, g.sloop.y);
+    if (is && is.id === 'seadog') return true;
+    var nl = World.nearestLand ? World.nearestLand(g.sloop.x, g.sloop.y, 420) : null;
+    if (nl) { var hit = World.islandAt(nl.x, nl.y); return !!(hit && hit.id === 'seadog'); }
+    return false;
+  }
+  function endIntroCalm() {
+    store('seadog', true);
+    store('maiden', true);
+    if (window.Extras) {
+      var sx = Extras.S();
+      if (!sx.we && (!sx.weNext || sx.weNext < Date.now() + 2 * 60000)) sx.weNext = Date.now() + 45 * 60000;
+      Extras.save();
+    }
+  }
 
   var S = { bottle: null, chest: null, hold: [], kegs: 0, timer: 0, warn: 0, burned: 0, scroll: null, sloopBought: false };
   var lastPrompt = null;
@@ -157,7 +178,7 @@
     sfx('map');
   }
   function openCrew() {
-    S.scroll = 'crew'; S.chest.done = true; store('crew', true);
+    S.scroll = 'crew'; S.chest.done = true; store('crew', true); endIntroCalm();
     var g = G_(); if (g) g.state = 'arcscroll';
     /* the starter X map: pinned under the chest lid, straight onto the chart */
     if (g && window.Game && Game.randomMap && !store('xmap')) {
@@ -256,6 +277,7 @@
       }
     }
     if (S.burned > 0) S.burned -= dt;
+    if (introCalm() && atSeadog(g)) endIntroCalm();
     maidenCheck(g);
     /* prompt for the bottle, the chest, and kegs at a fort */
     var p = prompt(), lab = p ? p.t : null;
@@ -323,7 +345,7 @@
     S.sloopBought = false; S.bottle = null;
     try {
       var o = JSON.parse(localStorage.getItem('kl_arc_v1') || '{}');
-      o.sloop = false; o.bottle = false;
+      o.sloop = false; o.bottle = false; o.seadog = false; o.maiden = false; o.crew = false;
       localStorage.setItem('kl_arc_v1', JSON.stringify(o));
     } catch (e) { }
   }
@@ -353,7 +375,7 @@
   /* ---- maiden voyage: one beginner skiff on the first sail from Golden Sands ---- */
   var maidenFrom = null;
   function maidenCheck(g) {
-    if (!g || !sloopBought() || store('maiden')) return;
+    if (!g || !sloopBought() || store('maiden') || introCalm()) return;
     if (g.mode !== 'sail' || (g.sloop.speed | 0) < 20) return;
     var v = window.Crew && Crew.voyage ? Crew.voyage() : null;
     if (!v || v.status !== 'sailing' || v.encounter) return;
@@ -408,7 +430,7 @@
     window.Arc = {
       begin: realBegin, tick: tick, drawWorld: drawWorld, drawScroll: drawScroll, prompt: prompt,
       close: close, sailName: sailName, kegUp: kegUp, kegs: kegs, hold: hold, buySloop: buySloop,
-      sloopBought: sloopBought, resetOpening: resetOpening, note: function () { return BOTTLE.slice(); },
+      sloopBought: sloopBought, resetOpening: resetOpening, introCalm: introCalm, note: function () { return BOTTLE.slice(); },
       deck: deck, catchFish: catchFish, fortNear: fortNear, takeKeg: takeKeg,
       tipLine: tipLine,
       bottlePos: function () { return S.bottle; },

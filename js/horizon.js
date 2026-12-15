@@ -8,6 +8,10 @@
   function S() { return Extras.S(); }
   function G() { return window.Game ? Game.g : null; }
   function now() { return Date.now(); }
+  function introCalm() {
+    if (window.Arc && Arc.introCalm) { try { return !!Arc.introCalm(); } catch (e) { } }
+    try { var a = JSON.parse(localStorage.getItem('kl_arc_v1') || '{}'); return !(a.seadog || a.maiden || a.crew); } catch (e) { return false; }
+  }
 
   var KINDS = {
     fort: { name: 'FORT RAID', cloud: 'GREEN-EYED SKULL CLOUD', hp: 6, hull: 4, fire: 3.4, gold: 240, xp: 'hoarders', col: '#7dff7d' },
@@ -129,6 +133,7 @@
     return { x: clamp(g.sloop.x + 700, 240, World.SIZE - 240), y: g.sloop.y };
   }
   function spawn(g) {
+    if (introCalm()) return;
     var p = pickSpot(g), kind = World.regionAt(p.x, p.y) === 'roar' ? 'ember' : (Math.random() < 0.5 ? 'fort' : 'fleet');
     var s = S(); s.we = { kind: kind, x: Math.round(p.x), y: Math.round(p.y), born: now(), until: now() + 35 * MIN };
     s.weNext = now() + 45 * MIN * rnd(0.9, 1.1);
@@ -143,6 +148,13 @@
     if (tick < 1) return; tick = 0;
     var s = S(), n = now();
     Extras.dailyRoll();
+    /* calm intro sail: no cloud hangs on the horizon until the sloop reaches Sea Dogs */
+    if (introCalm()) {
+      banner = null;
+      if (s.we) { s.we = null; Extras.save(); }
+      if (!s.weNext || s.weNext <= n) { s.weNext = n + 45 * MIN; Extras.save(); }
+      return;
+    }
     if (s.we && n >= s.we.until) { s.we = null; toast('THE HORIZON CLOUD BLOWS OVER', 'grey'); Extras.save(); }
     if (!s.we && n >= (s.weNext || 0)) spawn(g);
     if (s.we && g.state === 'play' && g.mode === 'sail') {
@@ -198,7 +210,7 @@
     if (banner && g.state === 'play') { Art.panel(ctx, 70, 28, 320, 22, 'dark'); R(ctx, 74, 32, 14, 14, '#2a0a02'); ctx.drawImage(Portraits.BUST.flameheart, 74, 32, 14, 14); T(ctx, 'FLAMEHEART: ' + banner.s, 94, 36, 'red', 'left'); }
   }
   function sail() {
-    var g = G(), e = S().we; if (!e || g.mode !== 'sail') return null;
+    var g = G(), e = S().we; if (!e || g.mode !== 'sail' || introCalm()) return null;
     if (Math.hypot(e.x - g.sloop.x, e.y - g.sloop.y) > 140) return null;
     return { label: '[A] ENGAGE: ' + KINDS[e.kind].name, run: function () { Extras.open('fray', { kind: e.kind }); } };
   }
