@@ -126,7 +126,7 @@
     if (window.UI && UI.rankIdx) { try { return UI.rankIdx((window.Game && Game.g && Game.g.rep) || 0); } catch (e) { } }
     var rep = (window.Game && Game.g && Game.g.rep) || 0;
     if (window.Extras && Extras.legendUnlocked && Extras.legendUnlocked()) return 5;
-    return rep >= 6500 ? 4 : rep >= 3000 ? 3 : rep >= 1200 ? 2 : rep >= 400 ? 1 : 0;
+    return rep >= 1400 ? 4 : rep >= 700 ? 3 : rep >= 320 ? 2 : rep >= 120 ? 1 : 0;
   }
   function rankLabel(n) {
     if (window.UI && UI.rankGateName) { try { return UI.rankGateName(n); } catch (e) { } }
@@ -137,7 +137,7 @@
     if (typeof it.rank === 'number') return it.rank;
     var p = it.price || 0;
     var n = p >= 12500 ? 5 : p >= 10000 ? 4 : p >= 6500 ? 3 : p >= 3200 ? 2 : p >= 1200 ? 1 : 0;
-    var klass = it.klass || (it.slot === 'klass' ? it.val : '');
+    var klass = it['class'] || it.klass || (it.slot === 'klass' ? it.val : '');
     if (klass === 'galleon') n = Math.max(n, 3);
     else if (klass === 'brigantine') n = Math.max(n, 2);
     return n;

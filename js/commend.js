@@ -1,4 +1,4 @@
-/* Keg Lords — Commendations ledger: 24 tracked milestones with unlocks.
+/* Keg Lords — Commendations ledger: 25 tracked milestones with unlocks.
    Progress reads data the game already keeps (bestiary, treasure, fish dex, field pages, hoard,
    trails) plus a small counter map in Extras.S().cd for events other systems report. */
 (function () {
@@ -30,7 +30,8 @@
     { id: 'pages', g: 'explore', n: 'FIELD SCHOLAR', d: 'FIND 10 FIELD PAGES.', c: 'pages', goal: 10, r: "EXPLORER'S JOURNAL COVER" },
     { id: 'trails', g: 'explore', n: 'PATHFINDER', d: 'FINISH 3 CARTOGRAPHER TRAILS.', c: 'trails', goal: 3, r: 'TRAILBLAZER COMPASS' },
     { id: 'wrecks', g: 'explore', n: 'DEPTHS DIVER', d: 'LOOT 10 SUNKEN WRECKS.', c: 'wreck', goal: 10, r: 'BARNACLE HULL + BRASS DIVING HELM' },
-    { id: 'commended', g: 'explore', n: 'COMMENDED', d: 'EARN 10 OTHER COMMENDATIONS.', c: 'cmd', goal: 10, r: 'GOLD-LEAF CAPTAIN COAT' }
+    { id: 'commended', g: 'explore', n: 'COMMENDED', d: 'EARN 10 OTHER COMMENDATIONS.', c: 'cmd', goal: 10, r: 'GOLD-LEAF CAPTAIN COAT' },
+    { id: 'seadog', g: 'combat', n: 'GLORIOUS SEA DOG', d: 'CLEAR 5 WAVES IN THE K-11 ARENA.', c: 'arena', goal: 5, r: 'SEA DOG CHAMPION CREST' }
   ];
   var GROUPS = [['combat', 'COMBAT'], ['sailing', 'SAILING'], ['fishing', 'FISHING'], ['factions', 'FACTIONS'], ['hoard', 'CREW HOARD'], ['explore', 'EXPLORATION']];
 

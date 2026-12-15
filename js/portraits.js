@@ -630,11 +630,57 @@
     { id: 'journal', t: 'FIND {n} FIELD SECRET', n: [1, 2], gold: 110, xp: 'merchant' }
   ];
   function hashStr(s) { var h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
+  function hasCookable() {
+    try { return Extras.S().bag.some(function (e) { return e && (e.kind === 'food' || e.kind === 'fish'); }); } catch (e) { return false; }
+  }
+  /* Only offer work the captain can actually finish with current unlocks: no galley, trail
+     or route-event chores before the first voyage/deck access, and no chest turn-ins without
+     a chart or a chest in the hold. Basic shore and rail work carries new players. */
+  function bountyEligible(p) {
+    if (!p) return false;
+    var S = Extras.S(), f = S.flags || {};
+    var sloop = !!(window.Arc && Arc.sloopBought && Arc.sloopBought());
+    if (p.id === 'fish' || p.id === 'forage' || p.id === 'hunt' || p.id === 'journal') return sloop;
+    if (!sloop) return false;
+    var voyaged = !!(f.voyage || f.deck || f.galley);
+    try { if (window.Crew && Crew.voyage && Crew.voyage()) voyaged = true; } catch (e) { }
+    if (p.id === 'chest') {
+      var g = window.Game && Game.g, maps = g && g.maps ? g.maps.length : 0, hold = g && g.sloop && g.sloop.chests ? g.sloop.chests.length : 0;
+      return maps > 0 || hold > 0 || ((S.daily.prog && S.daily.prog.chest) | 0) > 0;
+    }
+    if (p.id === 'cook') return voyaged || !!f.galley || hasCookable();
+    if (p.id === 'clue') return voyaged || !!S.trail || (S.trailDone | 0) > 0;
+    if (p.id === 'event') return voyaged || !!(S.ev && Object.keys(S.ev).length);
+    return true;
+  }
   function bounties() {
     Extras.dailyRoll();
-    var S = Extras.S(), h = hashStr(S.daily.day + ':' + (S.daily.seed | 0)), idx = [], out = [];
-    while (idx.length < 3) { h = (h * 1103515245 + 12345) >>> 0; var k = h % POOL.length; if (idx.indexOf(k) < 0) idx.push(k); }
-    idx.forEach(function (k, i) { var p = POOL[k]; h = (h * 1103515245 + 12345) >>> 0; var n = p.n[0] + (h % (p.n[1] - p.n[0] + 1)); out.push({ i: i, p: p, n: n, got: Math.min(n, S.daily.prog[p.id] | 0), done: (S.daily.prog[p.id] | 0) >= n, claimed: !!S.daily.claimed[i] }); });
+    var S = Extras.S();
+    var pool = POOL.filter(bountyEligible);
+    if (pool.length < 3) pool = POOL.filter(function (p) { return p.id === 'forage' || p.id === 'hunt' || p.id === 'journal'; });
+    var ids = S.daily.ids;
+    var valid = Array.isArray(ids) && ids.length === 3 && ids.every(function (id) { return POOL.some(function (p) { return p.id === id; }); });
+    if (!valid) {
+      var h = hashStr(S.daily.day + ':' + (S.daily.seed | 0)), picked = [], guard = 0;
+      while (picked.length < 3 && guard < 80) {
+        h = (Math.imul(h, 1664525) + 1013904223) >>> 0;
+        var id = pool[h % pool.length].id;
+        if (picked.indexOf(id) < 0) picked.push(id);
+        guard++;
+      }
+      if (picked.length < 3) pool.forEach(function (p) { if (picked.length < 3 && picked.indexOf(p.id) < 0) picked.push(p.id); });
+      S.daily.ids = picked; Extras.save();
+    }
+    var out = [];
+    S.daily.ids.forEach(function (id, i) {
+      var p = null;
+      for (var q = 0; q < POOL.length; q++) if (POOL[q].id === id) { p = POOL[q]; break; }
+      if (!p) return;
+      var hn = hashStr(S.daily.day + ':' + (S.daily.seed | 0) + ':' + id);
+      var n = p.n[0] + (hn % (p.n[1] - p.n[0] + 1));
+      var got = Math.min(n, S.daily.prog[id] | 0);
+      out.push({ i: i, id: id, p: p, n: n, got: got, done: got >= n, claimed: !!S.daily.claimed[i] });
+    });
     return out;
   }
   function claim(b) {
@@ -653,8 +699,11 @@
       var lv = Extras.levelOf(gd.id);
       return { label: gd.name + '  LV ' + lv + (lv >= 50 ? ' MAX' : ' -> ' + (lv + 1)), col: lv >= 50 ? 'grey' : 'gold', fn: function () {
         if (S.letters < 1 || lv >= 50) { sfx('error'); return; }
-        S.letters--; var lo = Extras.need(lv + 1); if ((S.xp[gd.id] | 0) < lo) S.xp[gd.id] = lo;
-        toast(Extras.guildName(gd.id) + ' LEVEL ' + (lv + 1) + ' (LETTER)', 'gold'); sfx('chest'); Extras.guildXp(gd.id, 0); Extras.save();
+        S.letters--;
+        var lo = Extras.need(lv + 1), cur = S.xp[gd.id] | 0;
+        var add = Math.max(0, lo - cur);
+        toast(Extras.guildName(gd.id) + ' LEVEL ' + (lv + 1) + ' (LETTER)', 'gold'); sfx('chest');
+        Extras.guildXp(gd.id, add); Extras.save();
         lrep(['LETTER STAMPED AND SEALED. ' + gd.name + ' RAISES YOU A FULL LEVEL.'], larinnaMenu);
       } };
     });
@@ -680,7 +729,7 @@
       if (free) S.daily.reroll = 1;
       else if (!Crew.spendPersonal(100)) { lrep(['ONE HUNDRED GOLD FOR A NEW SHEET, CAPTAIN. YOU ARE SHORT.'], larinnaMenu); return; }
       S.daily.seed = (S.daily.seed | 0) + 1;
-      S.daily.prog = {}; S.daily.claimed = {}; S.daily.bonus = 0; Extras.save(); sfx('map');
+      S.daily.prog = {}; S.daily.claimed = {}; S.daily.bonus = 0; S.daily.ids = null; Extras.save(); sfx('map');
       lrep([free ? 'ONE FREE REROLL A DAY. HERE IS THE NEW SHEET.' : 'ONE HUNDRED GOLD WELL SPENT. NEW SHEET, SAME RULES.'], larinnaMenu);
     } });
     if (window.Arc && !Arc.sloopBought()) m.push({ label: 'BUY A SLOOP (2,000 G FROM THE POUCH)', col: 'gold', fn: function () {
@@ -834,9 +883,9 @@
       L = [hOpen[turn % hOpen.length], 'SAILORS DROP NOTES IN BOTTLES ALL OVER THE SEA.'];
       L.push(S.contract ? 'AND THAT CARGO IN YOUR HOLD WILL NOT KEEP. PUT ASHORE AND SEE TO IT.' : 'TAKE A NOTE IN A BOTTLE. IT COSTS YOU NOTHING BUT A DIG.');
     } else if (kind === 'seadog') {
-      var sOpen = ['THE OLD ARENA IS A HIDEOUT NOW. NO GAMES, JUST GROG.', 'THE GLORIOUS SEA DOG STILL POURS FOR ANY CAPTAIN.', 'MIND THE WET PLANK. THE LAST FELLOW WHO SLIPPED WOKE UP ON A FISHING BOAT.'];
-      L = [sOpen[turn % sOpen.length], 'EVERY LEGEND IN THE ISLES HAS HAD A MUG AT THIS BAR.' ];
-      L.push('YOU SAIL AS A ' + rank + '. THIS ISLAND HAS SEEN WORSE THAN YOU.');
+      var sOpen = ['THE OLD ARENA RINGS AGAIN. CUTLASSES DOWN THE STAIRS, GROG UP THE STAIRS.', 'THE GLORIOUS SEA DOG STILL POURS FOR ANY CAPTAIN. THE RING BELL STILL RINGS TOO.', 'MIND THE WET PLANK. THE LAST FELLOW WHO SLIPPED WOKE UP ON A FISHING BOAT.'];
+      L = [sOpen[turn % sOpen.length], 'EVERY LEGEND IN THE ISLES HAS HAD A MUG AT THIS BAR.'];
+      L.push('THE WAVE CHALLENGE PAYS GOLD, COMMENDATIONS AND SEA DOG PRESTIGE. YOU SAIL AS A ' + rank + '.');
     } else if (kind === 'outfitter') {
       var oOpen = ['SHOVELS, SPYGLASSES AND LANTERNS. THE RIGHT TOOL SAVES A CREW.', 'A GOOD OUTFIT TELLS THE SEA YOU MEAN BUSINESS.', 'STEEL AND CANVAS. BRASS AND GLASS. I STOCK WHAT A VOYAGE NEEDS.'];
       L = [oOpen[turn % oOpen.length], 'EVERYTHING ON MY TAB IS BOUGHT WITH PERSONAL GOLD, CAPTAIN.'];
@@ -898,7 +947,7 @@
         reply(['HOLD HER STEADY. NEW PLANKS, NEW PITCH, SOUND AS A BELL.'], back);
       } });
       m.push({ label: 'WHAT DO THE HULL CLASSES NEED?', fn: function () {
-        var rk = (window.UI && UI.rankFor) ? UI.rankFor(g.rep || 0) : { rank: { name: 'SWAB' }, next: { name: 'DECKHAND', xp: 400 } };
+        var rk = (window.UI && UI.rankFor) ? UI.rankFor(g.rep || 0) : { rank: { name: 'SWAB' }, next: { name: 'DECKHAND', xp: 120 } };
         reply(['BRIGANTINE REFIT NEEDS BOSUN. GALLEON REFIT NEEDS MASTER MARINER.', 'YOU ARE A ' + rk.rank.name + (rk.next ? ' - NEXT RANK: ' + rk.next.name + ' AT ' + rk.next.xp + ' REP.' : ' - TOP OF THE LADDER.'), 'SHIP CLASSES CHANGE SPEED, TURNING AND BATTLE HULL, NOT JUST THE PAINT.'], back);
       } });
       m.push({ label: 'LEAVE', fn: function () { return 'close'; } });
@@ -943,6 +992,9 @@
       return m;
     }
     /* tavern and Sea Dog keeper share the rumor desk but keep their own voice */
+    if (kind === 'seadog') m.push({ label: 'ENTER THE GLORIOUS SEA DOG ARENA', col: 'gold', fn: function () {
+      if (window.SeaDogArena) SeaDogArena.open(); else reply(['THE RING IS CLOSED FOR REPAIRS.'], back);
+    } });
     m.push({ label: 'ASK FOR A TAVERN RUMOR', col: 'gold', fn: function () { askRumor(kind, it); } });
     m.push({ label: 'HEAR THE LOCAL GOSSIP', fn: function () { reply(outpostLines(kind, it), back); } });
     m.push({ label: 'LEAVE', fn: function () { return 'close'; } });
@@ -964,6 +1016,10 @@
     var nm = String(h.name || '').toLowerCase();
     var info = { region: (ctx && ctx.region) || null, island: ctx && ctx.islandId, id: h.id, name: h.name, cat: h.cat };
     if (id === 'eastpier') return false;                     /* non-NPC pier */
+    if (id === 'arena' || talk === 'arena' || act === 'arena') {
+      if (window.SeaDogArena) { SeaDogArena.open(); return true; }
+      return false;
+    }
     if (talk === 'merchant' || id === 'trade' || id === 'trading') { talkGuild('merchant'); return true; }
     if (id === 'guild' || (act === 'guild' && /guild/.test(nm))) {
       if (/hoarder|treasure/.test(nm)) { talkOutpost('hoarder', info); return true; }
@@ -1171,6 +1227,6 @@
   window.Portraits = { figure: figure, SP: SP,
     BUST: BUST, INFO: INFO, drawBust: drawBust, say: say, reply: reply, talkGuild: talkGuild, talkLarinna: talkLarinna, talkMerrick: talkMerrick, talkVance: talkVance, talkOutpost: talkOutpost,
     talkSyndicate: talkSyndicate, talkDiorama: talkDiorama, outpostMenu: outpostMenu,
-    talkRamsey: talkRamsey, talkFlame: talkFlame, bounties: bounties, actors: function () { return ACT; }
+    talkRamsey: talkRamsey, talkFlame: talkFlame, bounties: bounties, bountyEligible: bountyEligible, actors: function () { return ACT; }
   };
 })();

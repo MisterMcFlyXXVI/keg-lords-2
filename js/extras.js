@@ -16,8 +16,11 @@
       xp: { hoarders: 0, souls: 0, merchant: 0, anglers: 0 },
       storm: 0, flotsamAt: 0,
       legend: { unlocked: false, runs: 0, done: false },
+      /* K-11 Glorious Sea Dog Arena career + unlock flags for activity-gated work */
+      seadog: { runs: 0, best: 0, wave: 0, prestige: 0, commend: 0, gold: 0, wins: 0 },
+      flags: {},
       /* characters / world / trails / exploration pass */
-      daily: { day: '', prog: {}, claimed: {} }, letters: 0,
+      daily: { day: '', prog: {}, claimed: {}, bonus: 0, seed: 0, reroll: 0, ids: null }, letters: 0,
       we: null, weNext: 0, weDone: 0,
       trail: null, trailDone: 0, path: 0,
       field: { found: {}, taken: {}, stash: {}, tale: {}, firsts: {} },
@@ -87,11 +90,13 @@
   function levelOf(id) { var x = S.xp[id] | 0, L = 0; while (L < MAXLV && x >= need(L + 1)) L++; return L; }
   function guildName(id) { for (var i = 0; i < GUILDS.length; i++) if (GUILDS[i].id === id) return GUILDS[i].name; return id; }
   function guildXp(id, n) {
-    if (S.xp[id] === undefined || !n) return;
+    if (S.xp[id] === undefined || n === undefined) return;
     var b = levelOf(id);
-    S.xp[id] += Math.round(n);
+    S.xp[id] += Math.round(n || 0);
     var a = levelOf(id);
-    if (a > b) { toast(guildName(id) + ' LEVEL ' + a, 'gold'); sfx('sell'); claimMilestones(id, b, a); }
+    if (a > b) { toast(guildName(id) + ' LEVEL ' + a, 'gold'); sfx('sell'); }
+    /* also catches thresholds reached by a direct xp jump (Letter of Recommendation) */
+    claimMilestones(id, -1, a);
     checkLegend();
     save();
   }
@@ -126,8 +131,12 @@
   }
   function claimMilestones(id, from, to) {
     [10, 25, 50].forEach(function (L) {
-      if (!(from < L && to >= L)) return;
-      var ids = milestoneRewards(id, L); if (!ids.length) return;
+      if (to < L) return;
+      var all = milestoneRewards(id, L); if (!all.length) return;
+      var cos = window.Crew && Crew.S && Crew.S.cos;
+      var owned = cos && cos.owned ? cos.owned : null;
+      var ids = all.filter(function (cid) { return !owned || !owned[cid]; });
+      if (!ids.length) return;
       grant(ids);
       var names = [];
       ids.forEach(function (cid) { try { var it = Cosmetics.find(cid); names.push(it ? it.name : cid); } catch (e) { names.push(cid); } });
@@ -367,6 +376,7 @@
     if (!M.mode) M.prev = g.state === 'extra' ? 'play' : g.state;
     M.mode = mode; M.t = 0; M.opt = opt || {};
     g.state = 'extra'; g.deckHold = false;
+    if (mode === 'galley') markFlag('galley');
     var mod = M.mods[mode];
     if (mod && mod.open) mod.open(M.opt);
     sfx('ui');
@@ -948,7 +958,16 @@
   function eachW(fn) { for (var i = 0; i < WM.length; i++) fn(WM[i]); }
   function firstW(name) { for (var i = 0; i < WM.length; i++) if (WM[i][name]) { var r = WM[i][name](); if (r) return r; } return null; }
   function todayKey() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
-  function dailyRoll() { if (S.daily.day !== todayKey()) { S.daily = { day: todayKey(), prog: {}, claimed: {}, bonus: 0, seed: 0, reroll: 0 }; save(); } }
+  function dailyRoll() { if (S.daily.day !== todayKey()) { S.daily = { day: todayKey(), prog: {}, claimed: {}, bonus: 0, seed: 0, reroll: 0, ids: null }; save(); } }
+  function markFlag(k) { if (!k) return; if (!S.flags || typeof S.flags !== 'object') S.flags = {}; S.flags[k] = 1; save(); }
+  function seadogState() {
+    if (!S.seadog || typeof S.seadog !== 'object') S.seadog = {};
+    var d = S.seadog;
+    ['runs', 'best', 'wave', 'prestige', 'commend', 'gold', 'wins'].forEach(function (k) {
+      var n = Math.round(Number(d[k]) || 0); d[k] = n > 0 ? n : 0;
+    });
+    return d;
+  }
   function stat(name, n) { dailyRoll(); S.daily.prog[name] = (S.daily.prog[name] | 0) + (n === undefined ? 1 : n); save(); }
   function exportSave() { var c = JSON.parse(JSON.stringify(S)); c.ev = {}; return c; }
   function importSave(d) {
@@ -960,7 +979,7 @@
   window.Extras = {
     S: function () { return S; }, save: save, register: register, open: open, close: close, active: active, overWorld: overWorld,
     frame: frame, update: update, draw: draw, pressA: pressA, releaseA: releaseA, pressB: pressB, back: back, nav: nav, tap: tap,
-    world: world, stat: stat, todayKey: todayKey, dailyRoll: dailyRoll,
+    world: world, stat: stat, flag: markFlag, seadog: seadogState, todayKey: todayKey, dailyRoll: dailyRoll,
     fieldList: function (l, a, b, c, d) { eachW(function (m) { if (m.actors) m.actors(l, a, b, c, d); }); },
     fieldAction: function () { return firstW('action'); },
     sailAction: function () {

@@ -28,7 +28,7 @@
     hotspots: [], titleSel: 0, titleRows: [], currentIsland: null, targetName: '', region: '', sloopRegion: '',
     atmoW: [0.25, 0.25, 0.25, 0.25, 0], weather: [], burnCd: 0, geyserCd: 0, burnFlash: 0, lastSafe: null,
     stepAcc: 0, wakeAcc: 0, saveTimer: 0, bobTime: 0,
-    wind: 0.7, tailwind: false, hullWear: 0, scrapeCd: 0
+    wind: 0.7, tailwind: false, slipstream: false, headcurrent: false, shoalAhead: false, shoalWarnCd: 0, hullWear: 0, scrapeCd: 0
   };
   /* G.gold / G.hoard used to be caches that went stale; they are now live views of the Crew wallets */
   ['gold', 'hoard'].forEach(function (k) {
@@ -714,6 +714,7 @@
     }
     var v = Crew.startVoyage(isle ? isle.id : 'plunder', fac);
     if (!v) { Chiptune.sfx('error'); return; }
+    if (window.Extras && Extras.flag) Extras.flag('voyage');
     if (window.Expedition) Expedition.begin(v);
     G.mapTab = G.maps.length + 1;
     G.state = 'play';
@@ -742,6 +743,7 @@
   }
   function openDeck() {
     if (window.Crew) Crew.tickVoyage();
+    if (window.Extras && Extras.flag) Extras.flag('deck');
     G.state = 'deck';
     G.deckConcertina = 0;
     G.deckHold = false;
@@ -1003,8 +1005,11 @@
     /* a current running with the bow gives a slipstream surge */
     var cur = World.currentAt(s.x, s.y);
     var withFlow = Math.cos(s.angle - cur.a);
+    G.current = { a: cur.a, m: cur.m, withFlow: withFlow };
     G.slipstream = s.sail > 0 && cur.m > 0.3 && withFlow > 0.7;
-    var target = [0, 84, 170, 110][s.sail] * CL.speed * (G.tailwind ? 1.25 : 1) * (G.slipstream ? 1.15 : 1) * (1 + (G.upgrades.speed ? 0.25 : 0));
+    /* pointing against a strong current drags the hull back: trim or steer across it */
+    G.headcurrent = s.sail > 0 && cur.m > 0.45 && withFlow < -0.55;
+    var target = [0, 84, 170, 110][s.sail] * CL.speed * (G.tailwind ? 1.25 : 1) * (G.slipstream ? 1.15 : 1) * (G.headcurrent ? 0.88 : 1) * (1 + (G.upgrades.speed ? 0.25 : 0));
     if (s.sail === 0) target = 0;
     var accel = 70 * CL.accel;
     if (s.speed < target) s.speed = Math.min(target, s.speed + accel * dt);
@@ -1012,6 +1017,13 @@
 
     var t = World.at(s.x, s.y);
     var speedMul = t === World.T.SHALLOW ? 0.55 : 1;
+    /* look one hull-length ahead: a full-sail approach to a shoal gets a warning before the scrape */
+    if (G.shoalWarnCd > 0) G.shoalWarnCd -= dt;
+    var ahx = s.x + Math.cos(s.angle) * 46, ahy = s.y + Math.sin(s.angle) * 46;
+    G.shoalAhead = t !== World.T.SHALLOW && s.sail >= 2 && World.at(ahx, ahy) === World.T.SHALLOW;
+    if (G.shoalAhead && G.shoalWarnCd <= 0 && Math.abs(s.speed) > 70 && !castoffNow()) {
+      G.shoalWarnCd = 3; addToast('SHOAL AHEAD - STEER OFF OR FURL SAILS', 'gold');
+    }
     /* full sail over a shoal scrapes the hull: -5, with a crunch */
     if (G.scrapeCd > 0) G.scrapeCd -= dt;
     if (t === World.T.SHALLOW && s.sail === 2 && Math.abs(s.speed) > 120 && G.scrapeCd <= 0 && !castoffNow()) {
@@ -1254,12 +1266,12 @@
       ctx.fillRect(x + streakX + r * 9, cy - 2 + off, streakW, 2);
     }
     if (mobileWide) {
-      var llab = G.slipstream ? 'SLIPSTREAM' : G.tailwind ? 'TAILWIND' : 'WIND ' + Math.round((G.wind || 0) * 57.3) % 360 + '\u00b0';
-      Art.text(ctx, llab, x + 10, y + 36, { color: G.slipstream ? 'bone' : G.tailwind ? 'brass' : 'steel', scale: 2, shadow: 'dark' });
+      var llab = G.slipstream ? 'SLIPSTREAM' : G.tailwind ? 'TAILWIND' : G.headcurrent ? 'HEAD CURRENT' : 'WIND ' + Math.round((G.wind || 0) * 57.3) % 360 + '\u00b0';
+      Art.text(ctx, llab, x + 10, y + 36, { color: G.slipstream ? 'bone' : G.tailwind ? 'brass' : G.headcurrent ? 'red' : 'steel', scale: 2, shadow: 'dark' });
       return;
     }
-    var lab = G.slipstream ? 'SLIPSTREAM +15%' : G.tailwind ? 'TAILWIND +25%' : 'WIND ' + Math.round((G.wind || 0) * 57.3) % 360 + '\u00b0';
-    Art.text(ctx, lab, x + 6, y + 24, { color: G.slipstream ? 'bone' : G.tailwind ? 'brass' : 'steel', shadow: 'dark' });
+    var lab = G.slipstream ? 'SLIPSTREAM +15%' : G.tailwind ? 'TAILWIND +25%' : G.headcurrent ? 'HEAD CURRENT -12%' : 'WIND ' + Math.round((G.wind || 0) * 57.3) % 360 + '\u00b0';
+    Art.text(ctx, lab, x + 6, y + 24, { color: G.slipstream ? 'bone' : G.tailwind ? 'brass' : G.headcurrent ? 'red' : 'steel', shadow: 'dark' });
   }
 
   function drawExpeditionChips(ctx) {

@@ -31,7 +31,8 @@
     pages: { aura: 'frost', name: "EXPLORER'S JOURNAL" },
     trails: { aura: 'gold', name: 'TRAILBLAZER COMPASS' },
     wrecks: { aura: 'barnacle', sail: 'barnacle', name: 'BARNACLE HULL' },
-    commended: { aura: 'gold', name: 'GOLD-LEAF CAPTAIN COAT' }
+    commended: { aura: 'gold', name: 'GOLD-LEAF CAPTAIN COAT' },
+    seadog: { aura: 'gold', name: 'SEA DOG CHAMPION CREST' }
   };
 
   function S() { if (!window.Extras) return {}; var s = Extras.S(); if (!s.wear) s.wear = null; if (!s.wearOwned) s.wearOwned = {}; if (!s.wearPrev) s.wearPrev = {}; return s; }

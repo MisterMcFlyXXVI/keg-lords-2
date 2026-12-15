@@ -73,10 +73,10 @@
 
   /* collector sets: hull + sail emblem + figurehead + glow + cannons + capstan + wheel in one purchase */
   var SETS = [
-    { id: 'set_kraken', name: 'KRAKENBONE SET', price: 7200, hull: 6, emblem: 'kraken', figurehead: 'skull', lantern: 'ghost', cannon: 'obsidian', capstan: 'bone', wheel: 'bone', klass: 'brigantine', hat: 'krakenhat', motif: 'kraken', desc: 'BONE-WHITE HULL, KRAKEN SIGIL, GHOST LIGHT, OBSIDIAN GUNS.' },
-    { id: 'set_ember', name: 'EMBERFORGE SET', price: 6800, hull: 7, emblem: 'sun', figurehead: 'dragon', lantern: 'ember', cannon: 'ember', capstan: 'ember', wheel: 'ember', klass: 'sloop', hat: 'ashhelm', motif: 'ember', desc: 'FURNACE CANVAS, DRAGON PROW, EMBER LANTERNS AND GUNS.' },
-    { id: 'set_admiral', name: "ADMIRAL'S GILT SET", price: 9000, hull: 8, emblem: 'cutlass', figurehead: 'mermaid', lantern: 'warm', cannon: 'gilded', capstan: 'brass', wheel: 'gilded', klass: 'galleon', hat: 'gadbicorn', motif: 'gilded', desc: 'NAVY AND GOLD. GILDED GUNS, BRASS CAPSTAN, GILT WHEEL.' },
-    { id: 'set_spectre', name: 'MOONWAKE SPECTRE SET', price: 10500, hull: 9, emblem: 'skull', figurehead: 'skull', lantern: 'ghost', cannon: 'ghost', capstan: 'ghost', wheel: 'ghost', klass: 'galleon', hat: 'spectralcirclet', motif: 'spectral', desc: 'A SHIP THAT SAILS ON MOONLIGHT. GHOST GUNS AND WHEEL.' }
+    { id: 'set_kraken', name: 'KRAKENBONE SET', price: 7200, hull: 6, emblem: 'kraken', figurehead: 'skull', lantern: 'ghost', cannon: 'obsidian', capstan: 'bone', wheel: 'bone', 'class': 'brigantine', klass: 'brigantine', hat: 'krakenhat', motif: 'kraken', desc: 'BONE-WHITE HULL, KRAKEN SIGIL, GHOST LIGHT, OBSIDIAN GUNS.' },
+    { id: 'set_ember', name: 'EMBERFORGE SET', price: 6800, hull: 7, emblem: 'sun', figurehead: 'dragon', lantern: 'ember', cannon: 'ember', capstan: 'ember', wheel: 'ember', 'class': 'sloop', klass: 'sloop', hat: 'ashhelm', motif: 'ember', desc: 'FURNACE CANVAS, DRAGON PROW, EMBER LANTERNS AND GUNS.' },
+    { id: 'set_admiral', name: "ADMIRAL'S GILT SET", price: 9000, hull: 8, emblem: 'cutlass', figurehead: 'mermaid', lantern: 'warm', cannon: 'gilded', capstan: 'brass', wheel: 'gilded', 'class': 'galleon', klass: 'galleon', hat: 'gadbicorn', motif: 'gilded', desc: 'NAVY AND GOLD. GILDED GUNS, BRASS CAPSTAN, GILT WHEEL.' },
+    { id: 'set_spectre', name: 'MOONWAKE SPECTRE SET', price: 10500, hull: 9, emblem: 'skull', figurehead: 'skull', lantern: 'ghost', cannon: 'ghost', capstan: 'ghost', wheel: 'ghost', 'class': 'galleon', klass: 'galleon', hat: 'spectralcirclet', motif: 'spectral', desc: 'A SHIP THAT SAILS ON MOONLIGHT. GHOST GUNS AND WHEEL.' }
   ];
 
   /* rank gates: DECKHAND shelf, BOSUN brigantines, MASTER MARINER galleons, PIRATE LORD top shelf, PIRATE LEGEND prestige sets */
@@ -158,7 +158,7 @@
   var STORES = {};
   function cosItem(id, pv) {
     var it = Cosmetics.find(id); if (!it) return null;
-    var req = gateFor(it.price, it.klass || (it.slot === 'klass' ? it.val : ''));
+    var req = gateFor(it.price, it['class'] || it.klass || (it.slot === 'klass' ? it.val : ''));
     return { id: id, name: it.name, price: it.price, desc: it.desc, pv: pv || {}, req: req,
       has: function () { return Cosmetics.owned(it) || (it.price === 0 && !it.earn && !it.legend); }, worn: function () { return Cosmetics.equipped(it); },
       buy: function () { if (lockedBy(req)) return { ok: false, msg: 'NEEDS ' + gateLabel(req) }; var r = Cosmetics.buy(id); return r; }, equip: function () { Cosmetics.equip(id); if (it.slot === 'upgrade') return; return true; }, up: it.slot === 'upgrade' };
@@ -174,13 +174,13 @@
   function setItem(s) {
     var comp = ['hull_' + s.hull];
     function has() { return !!Cosmetics.cos().owned['set:' + s.id] || (Cosmetics.cos().owned['hull_' + s.hull] && TW().owned[s.id]); }
-    var req = gateFor(s.price, s.klass);
+    var req = gateFor(s.price, s['class'] || s.klass);
     return { id: s.id, name: s.name, price: s.price, desc: s.desc, pv: { set: s }, req: req,
       has: has,
-      worn: function () { var c = Cosmetics.cos().ship, e = TW().eq; return String(c.livery) === String(s.hull) && c.emblem === s.emblem && c.figurehead === s.figurehead && c.lantern === s.lantern && (c.motif || 'none') === (s.motif || 'none') && (c.klass || 'sloop') === (s.klass || 'sloop') && e.cannon === s.cannon && e.capstan === s.capstan && e.wheel === s.wheel && (!s.hat || Cosmetics.cos().pirate.hat === s.hat); },
+      worn: function () { var c = Cosmetics.cos().ship, e = TW().eq; return String(c.livery) === String(s.hull) && c.emblem === s.emblem && c.figurehead === s.figurehead && c.lantern === s.lantern && (c.motif || 'none') === (s.motif || 'none') && (c.klass || 'sloop') === ((s['class'] || s.klass) || 'sloop') && e.cannon === s.cannon && e.capstan === s.capstan && e.wheel === s.wheel && (!s.hat || Cosmetics.cos().pirate.hat === s.hat); },
       buy: function () { if (lockedBy(req)) return { ok: false, msg: 'NEEDS ' + gateLabel(req) }; if (!Crew.spendPersonal(s.price)) return { ok: false, msg: 'NOT ENOUGH PERSONAL GOLD' }; Cosmetics.cos().owned['hull_' + s.hull] = 1; TW().owned[s.id] = 1; this.equip(); return { ok: true, msg: s.name + ' FITTED' }; },
       equip: function () { var c = Cosmetics.cos(); c.ship.livery = s.hull; c.ship.emblem = s.emblem; c.ship.figurehead = s.figurehead; c.ship.lantern = s.lantern; c.ship.motif = s.motif || 'none'; var me = Crew.S.me.ship; me.livery = s.hull; me.emblem = s.emblem; me.figurehead = s.figurehead; me.lantern = s.lantern; me.motif = c.ship.motif;
-        c.ship.klass = s.klass || 'sloop'; me.klass = c.ship.klass; var e = TW().eq; e.cannon = s.cannon; e.capstan = s.capstan; e.wheel = s.wheel;
+        c.ship.klass = s['class'] || s.klass || 'sloop'; me.klass = c.ship.klass; var e = TW().eq; e.cannon = s.cannon; e.capstan = s.capstan; e.wheel = s.wheel;
         /* the set ships with its own sail crest, figurehead, motif and matching hat */
         if (window.Cosmetics) {
           ['em_' + s.emblem, 'fg_' + s.figurehead].forEach(function (id) { var it = Cosmetics.find(id); if (it) Cosmetics.cos().owned[it.id] = 1; });
@@ -283,7 +283,7 @@
     var real = Cosmetics.shipSpec(), cos = Cosmetics.cos(), spec = {};
     for (var k in real) spec[k] = real[k];
     var liv = cos.ship.livery;
-    if (ov.set) { var s = ov.set; liv = s.hull; spec.emblem = s.emblem; spec.figurehead = s.figurehead; spec.lantern = s.lantern; spec.motif = s.motif || 'none'; spec.cannon = s.cannon; spec.capstan = s.capstan; spec.wheel = s.wheel; spec.klass = s.klass || 'sloop'; }
+    if (ov.set) { var s = ov.set; liv = s.hull; spec.emblem = s.emblem; spec.figurehead = s.figurehead; spec.lantern = s.lantern; spec.motif = s.motif || 'none'; spec.cannon = s.cannon; spec.capstan = s.capstan; spec.wheel = s.wheel; spec.klass = s['class'] || s.klass || 'sloop'; }
     if (ov.hull !== undefined) liv = ov.hull;
     ['emblem', 'figurehead', 'lantern', 'motif', 'cannon', 'capstan', 'wheel'].forEach(function (p) { if (ov[p]) spec[p] = ov[p]; });
     var key = liv + JSON.stringify(spec);

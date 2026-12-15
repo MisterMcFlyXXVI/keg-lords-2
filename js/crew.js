@@ -20,7 +20,7 @@
   var TIERS = [
     { n: 1, name: 'DRIFTWOOD CAMP', cost: 0, desc: 'CANVAS TENTS, A DRIFTWOOD FIRE AND A PLANK BAR.' },
     { n: 2, name: 'RESTORED SHIPWRIGHT WORKSHOP', cost: 6000, desc: 'DRY-DOCK CRANE + REPAIR BENCH. +12% SLOOP HULL AND +1 CARGO ON LANDFALL.' },
-    { n: 3, name: 'GRAND SEA DOG HALL', cost: 14000, desc: 'TROPHY WALL + KEG STATUES. +15% CREW HOARD PAYOUT AND +1 CARGO ON LANDFALL.' }
+    { n: 3, name: 'GRAND SEA DOG HALL', cost: 20000, desc: 'TROPHY WALL + KEG STATUES. +15% CREW HOARD PAYOUT AND +1 CARGO ON LANDFALL.' }
   ];
   /* ids stay as the server's price list knows them (supabase kl_hoard_spend); the names are the hideout props */
   var KIT = [

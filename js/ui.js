@@ -7,10 +7,10 @@
   function VH() { return window.Viewport ? Viewport.h : H; }
   var RANKS = [
     { xp: 0, name: 'SWAB', perk: 'STARTER SLOOP AND BASIC SHIPWRIGHT STOCK' },
-    { xp: 400, name: 'DECKHAND', perk: 'DECKHAND SHOP SHELF AND STRONGER SHIP FITTINGS' },
-    { xp: 1200, name: 'BOSUN', perk: 'BRIGANTINE REFIT AND THE REAPER FLAG' },
-    { xp: 3000, name: 'MASTER MARINER', perk: 'GALLEON REFIT AND FACTION TIER II (+10% EMISSARY PAY)' },
-    { xp: 6500, name: 'PIRATE LORD', perk: 'TOP SHOP SHELF AND FACTION TIER III (+20% EMISSARY PAY)' }
+    { xp: 120, name: 'DECKHAND', perk: 'DECKHAND SHOP SHELF AND STRONGER SHIP FITTINGS' },
+    { xp: 320, name: 'BOSUN', perk: 'BRIGANTINE REFIT AND THE REAPER FLAG' },
+    { xp: 700, name: 'MASTER MARINER', perk: 'GALLEON REFIT AND FACTION TIER II (+10% EMISSARY PAY)' },
+    { xp: 1400, name: 'PIRATE LORD', perk: 'TOP SHOP SHELF AND FACTION TIER III (+20% EMISSARY PAY)' }
   ];
   var GATE_NAMES = ['SWAB', 'DECKHAND', 'BOSUN', 'MASTER MARINER', 'PIRATE LORD', 'PIRATE LEGEND'];
   function legendOn() { return !!(window.Extras && Extras.legendUnlocked && Extras.legendUnlocked()); }
@@ -37,7 +37,7 @@
   ];
 
   function rankFor(xp) {
-    if (legendOn()) return { rank: { xp: 6500, name: 'PIRATE LEGEND' }, next: null, idx: 5, legend: true };
+    if (legendOn()) return { rank: { xp: 1400, name: 'PIRATE LEGEND' }, next: null, idx: 5, legend: true };
     var i = rankIdx(xp);
     return { rank: RANKS[i], next: RANKS[i + 1] || null, idx: i };
   }
@@ -1114,8 +1114,8 @@
       } else {
         Art.text(ctx, g.mode === 'port' ? 'IN PORT' : 'ASHORE', 20, sy + 12, { color: 'steel', scale: 2, shadow: 'dark' });
       }
-      var wl = g.slipstream ? 'SLIPSTREAM +15%' : g.tailwind ? 'TAILWIND +25%' : 'WIND ' + (Math.round((g.wind || 0) * 57.3) % 360) + '\u00b0';
-      Art.text(ctx, wl, 460, sy + 12, { color: g.slipstream ? 'bone' : g.tailwind ? 'brass' : 'steel', align: 'right', scale: 2, shadow: 'dark' });
+      var wl = g.slipstream ? 'SLIPSTREAM +15%' : g.tailwind ? 'TAILWIND +25%' : g.headcurrent ? 'HEAD CURRENT -12%' : 'WIND ' + (Math.round((g.wind || 0) * 57.3) % 360) + '\u00b0';
+      Art.text(ctx, wl, 460, sy + 12, { color: g.slipstream ? 'bone' : g.tailwind ? 'brass' : g.headcurrent ? 'red' : 'steel', align: 'right', scale: 2, shadow: 'dark' });
       var tn = g.targetName ? Viewport.clipText(g.targetName, 34) : (window.Arc ? Viewport.clipText(Arc.heading ? Arc.heading(g) : '', 34) : '');
       if (tn) Art.text(ctx, tn, 240, sy + 46, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
       var cur = sy + 80 + 10;

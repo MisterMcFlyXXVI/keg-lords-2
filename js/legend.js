@@ -46,31 +46,78 @@
     else if (Z.digs <= 0) { Z.stage = 'dig_lost'; Z.t = 0; sfx('error'); }
   }
 
+  /* ---- shared three-lane arena engine: the Spectral Quartermaster duel and the
+     repeatable Glorious Sea Dog Arena both run on this state machine ---- */
+  var LANE_Y = [150, 204, 258];
+  var Arena = {
+    LANE_Y: LANE_Y,
+    init: function (z, o) {
+      o = o || {};
+      z._arena = {
+        idle: o.idle === undefined ? 1.2 : o.idle,
+        first: o.first === undefined ? 1.6 : o.first,
+        warn: o.warn === undefined ? 0.9 : o.warn,
+        stun: o.stun === undefined ? 1.6 : o.stun,
+        dmgInv: o.dmgInv === undefined ? 1.2 : o.dmgInv,
+        doubleAt: o.doubleAt === undefined ? 3 : o.doubleAt,
+        doubleChance: o.doubleChance === undefined ? 0.5 : o.doubleChance
+      };
+      z.lane = o.lane === undefined ? 1 : o.lane;
+      z.hp = o.hp === undefined ? 3 : o.hp; z.maxHp = z.hp;
+      z.bhp = o.bhp === undefined ? 6 : o.bhp; z.maxBhp = z.bhp;
+      z.inv = 0; z.state = 'idle'; z.st = z._arena.first;
+      z.warn = []; z.hits = []; z.stun = 0; z.swing = 0; z.shots = [];
+      return z;
+    },
+    update: function (z, dt) {
+      var A = z._arena || (z._arena = { idle: 1.2, first: 1.6, warn: 0.9, stun: 1.6, dmgInv: 1.2, doubleAt: 3, doubleChance: 0.5 });
+      z.inv = Math.max(0, z.inv - dt); z.swing = Math.max(0, z.swing - dt);
+      if (z.stun > 0) { z.stun -= dt; if (z.stun <= 0) { z.state = 'idle'; z.st = A.idle; } }
+      else if (z.state === 'idle') {
+        z.st -= dt;
+        if (z.st <= 0) {
+          var two = z.bhp <= A.doubleAt && Math.random() < A.doubleChance, a = ri(0, 2), b = (a + ri(1, 2)) % 3;
+          z.warn = two ? [{ lane: a, t: A.warn - 0.1 }, { lane: b, t: A.warn - 0.1 }] : [{ lane: a, t: A.warn }];
+          z.state = 'warn';
+        }
+      } else if (z.state === 'warn') {
+        var all = true;
+        z.warn.forEach(function (w) { w.t -= dt; if (w.t > 0) all = false; });
+        if (all) {
+          z.warn.forEach(function (w) { z.hits.push({ lane: w.lane, t: 0.3 }); if (w.lane === z.lane && z.inv <= 0) { z.hp--; z.inv = A.dmgInv; sfx('burn'); } });
+          z.warn = []; z.state = 'stunned'; z.stun = A.stun;
+        }
+      }
+      z.hits.forEach(function (h) { h.t -= dt; }); z.hits = z.hits.filter(function (h) { return h.t > 0; });
+      return z.hp <= 0 ? 'lost' : z.state;
+    },
+    /* strike lands only during the post-slam stun window; returns hit, kill or whiff */
+    strike: function (z) {
+      if (z && z.state === 'stunned' && z.stun > 0 && z.swing <= 0) {
+        z.swing = 0.25; z.bhp--; z.stun = Math.max(z.stun, 0.2);
+        return z.bhp <= 0 ? 'kill' : 'hit';
+      }
+      return 'whiff';
+    },
+    whiff: function (z) { if (z) z.swing = 0.25; },
+    move: function (z, d) {
+      if (!z) return;
+      if (d === 'up') z.lane = Math.max(0, z.lane - 1);
+      else if (d === 'down') z.lane = Math.min(2, z.lane + 1);
+    },
+    laneFor: function (y) { return y < 177 ? 0 : y < 231 ? 1 : 2; }
+  };
+  window.LegendArena = Arena;
+
   /* ---- stage 2: arena duel against the Spectral Quartermaster ---- */
   function initArena() {
-    Z.stage = 'arena'; Z.t = 0; Z.lane = 1; Z.hp = 3; Z.bhp = 6; Z.inv = 0; Z.state = 'idle'; Z.st = 1.6; Z.warn = []; Z.hits = []; Z.stun = 0; Z.swing = 0; Z.shots = [];
+    Z.stage = 'arena'; Z.t = 0; Z.shots = [];
+    Arena.init(Z, { hp: 3, bhp: 6, first: 1.6, idle: 1.2, warn: 0.9, stun: 1.6, dmgInv: 1.2, doubleAt: 3, doubleChance: 0.5 });
     Z.msg = 'DODGE THE SLAMS. STRIKE WHEN HE IS STUNNED. UP/DOWN CHANGES LANE.';
   }
-  var LANE_Y = [150, 204, 258];
   function arenaUpdate(dt) {
-    Z.inv = Math.max(0, Z.inv - dt); Z.swing = Math.max(0, Z.swing - dt);
-    if (Z.stun > 0) { Z.stun -= dt; if (Z.stun <= 0) { Z.state = 'idle'; Z.st = 1.2; } }
-    else if (Z.state === 'idle') {
-      Z.st -= dt;
-      if (Z.st <= 0) {
-        var two = Z.bhp <= 3 && Math.random() < 0.5, a = ri(0, 2), b = (a + ri(1, 2)) % 3;
-        Z.warn = two ? [{ lane: a, t: 0.8 }, { lane: b, t: 0.8 }] : [{ lane: a, t: 0.9 }]; Z.state = 'warn';
-      }
-    } else if (Z.state === 'warn') {
-      var all = true;
-      Z.warn.forEach(function (w) { w.t -= dt; if (w.t > 0) all = false; });
-      if (all) {
-        Z.warn.forEach(function (w) { Z.hits.push({ lane: w.lane, t: 0.3 }); if (w.lane === Z.lane && Z.inv <= 0) { Z.hp--; Z.inv = 1.2; sfx('burn'); } });
-        Z.warn = []; Z.state = 'stunned'; Z.stun = 1.6;
-        if (Z.hp <= 0) { Z.stage = 'arena_lost'; Z.t = 0; sfx('error'); }
-      }
-    }
-    Z.hits.forEach(function (h) { h.t -= dt; }); Z.hits = Z.hits.filter(function (h) { return h.t > 0; });
+    Arena.update(Z, dt);
+    if (Z.hp <= 0 && Z.stage === 'arena') { Z.stage = 'arena_lost'; Z.t = 0; sfx('error'); }
   }
 
   /* ---- stage 3: cargo run (3 lanes, 22 seconds, ghost fire + coins) ---- */
@@ -111,9 +158,7 @@
 
   function dirMove(d) {
     if (!Z) return;
-    if (Z.stage === 'arena' || Z.stage === 'run') {
-      if (d === 'up') Z.lane = Math.max(0, Z.lane - 1); else if (d === 'down') Z.lane = Math.min(2, Z.lane + 1);
-    }
+    if (Z.stage === 'arena' || Z.stage === 'run') Arena.move(Z, d);
   }
   LEG.nav = dirMove;
   LEG.update = function (dt) {
@@ -122,18 +167,19 @@
   };
   LEG.A = function () {
     if (!Z) return;
-    if (Z.stage === 'arena' && Z.state === 'stunned' && Z.stun > 0 && Z.swing <= 0) {
-      Z.swing = 0.25; Z.bhp--; Z.stun = Math.max(Z.stun, 0.2); sfx('clunk'); Z.msg = 'HIT!';
-      if (Z.bhp <= 0) { Z.stage = 'arena_won'; Z.t = 0; sfx('chest'); }
-    } else if (Z.stage === 'arena') { Z.swing = 0.25; }
+    if (Z.stage === 'arena') {
+      var r = Arena.strike(Z);
+      if (r === 'hit') { sfx('clunk'); Z.msg = 'HIT!'; }
+      else if (r === 'kill') { sfx('clunk'); Z.msg = 'HIT!'; Z.stage = 'arena_won'; Z.t = 0; sfx('chest'); }
+      else Arena.whiff(Z);
+    }
   };
   LEG.back = function () { if (Z && Z.stage !== 'hub') { Z.stage = 'hub'; Z.msg = ''; } else Extras.close(); };
   LEG.B = LEG.back;
 
-  function laneTap(y) { return y < 177 ? 0 : y < 231 ? 1 : 2; }
   LEG.tap = function (x, y) {
     if (!Z) return;
-    if (Z.stage === 'arena' || Z.stage === 'run') { if (x < 330) Z.lane = laneTap(y); else LEG.A(); }
+    if (Z.stage === 'arena' || Z.stage === 'run') { if (x < 330) Z.lane = Arena.laneFor(y); else LEG.A(); }
     else if (Z.stage === 'dig') {
       var cx = Math.floor((x - 90) / 50), cy = Math.floor((y - 80) / 50);
       if (cx >= 0 && cx < 6 && cy >= 0 && cy < 4) digAt(cy * 6 + cx);

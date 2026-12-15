@@ -96,6 +96,22 @@
       "lines": [
         "RAISE A BANNER AND THE ISLES WILL KNOW YOU."
       ]
+    },
+    {
+      "id": "arena",
+      "icon": "cutlass",
+      "name": "GLORIOUS SEA DOG ARENA",
+      "sub": "K-11 WAVE CHALLENGE",
+      "x": 1120,
+      "y": 1040,
+      "action": "talk",
+      "talk": "arena",
+      "primary": "ENTER THE ARENA",
+      "blurb": "THE OLD FIGHTING RING UNDER THE TAVERN. HOLD THE SAND AGAINST EVERY WAVE FOR GOLD, COMMENDATIONS AND SEA DOG PRESTIGE.",
+      "lines": [
+        "THE RING SAND IS RAKED AND THE BELL IS OILED.",
+        "EVERY WAVE PAYS. THE FURTHER YOU GO, THE MORE THE NAME IS WORTH."
+      ]
     }
   ],
   "secrets": [

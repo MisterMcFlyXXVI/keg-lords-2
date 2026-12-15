@@ -69,7 +69,7 @@
     if (window.UI && UI.rankIdx) { try { return UI.rankIdx(rep()); } catch (e) { } }
     if (window.Extras && window.Extras.legendUnlocked && window.Extras.legendUnlocked()) return 5;
     var x = rep();
-    return x >= 6500 ? 4 : x >= 3000 ? 3 : x >= 1200 ? 2 : x >= 400 ? 1 : 0;
+    return x >= 1400 ? 4 : x >= 700 ? 3 : x >= 320 ? 2 : x >= 120 ? 1 : 0;
   }
   /* Faction tier rises with rank: II at Master Mariner, III at Pirate Lord, Legend at Pirate Legend.
      Each tier pays a real bonus on emissary turn-ins and retirement without moving the grade ladder. */
@@ -90,7 +90,7 @@
     if (!f) return false;
     if (!f.unlock) return true;
     if (f.unlock === 'bosun') {
-      if (rankIdx() >= 2) return true;                      /* UI.RANKS: BOSUN at 1200 rep */
+      if (rankIdx() >= 2) return true;                      /* UI.RANKS: BOSUN at 320 rep */
       try { if (window.Extras && window.Extras.S && window.Extras.S().reaperShrine) return true; } catch (e) { }
       return false;
     }
@@ -100,10 +100,10 @@
   function rankName() {
     if (window.UI && UI.rankName) { try { return UI.rankName(rep()); } catch (e) { } }
     var x = rep();
-    if (x >= 6500) return 'PIRATE LORD';
-    if (x >= 3000) return 'MASTER MARINER';
-    if (x >= 1200) return 'BOSUN';
-    if (x >= 400) return 'DECKHAND';
+    if (x >= 1400) return 'PIRATE LORD';
+    if (x >= 700) return 'MASTER MARINER';
+    if (x >= 320) return 'BOSUN';
+    if (x >= 120) return 'DECKHAND';
     return 'SWAB';
   }
 
