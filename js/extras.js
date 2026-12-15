@@ -895,7 +895,7 @@
     if (m && m.tap) m.tap(x, y);
   }
 
-  /* the deck view asks first whether A should start a live event */
+  /* the watch-voyage view asks first whether A should start a live event */
   function deckA() { if (L.pending) return startLive(); return false; }
   function pending() { return L.pending ? EV[L.pending.idx] : null; }
 
@@ -906,7 +906,7 @@
     try { return new URLSearchParams(window.location.search || '').get('debug') === '1'; }
     catch (e) { return /[?&]debug=1(?:&|#|$)/.test(window.location.search || ''); }
   }
-  /* HUD buttons (play state only): DECK VIEW while a voyage is sailing, CAST LINE in the sloop, PACK for log/bag/guilds */
+  /* HUD buttons (play state only): WATCH while a voyage is sailing, CAST LINE in the sloop, PACK for log/bag/guilds */
   function hudSpots(ctx, g) {
     var V = window.Viewport, mobile = !!(V && V.mobile), portrait = !!(V && V.portrait);
     var hot = [], v = window.Crew ? Crew.voyage() : null, y = 66;
@@ -921,7 +921,7 @@
         queued.push({ label: String(label).replace(/^\[|\]$/g, ''), act: act, col: Viewport.color(col || 'gold'), fn: fn });
       }
     }
-    if (v && (v.status === 'sailing' || v.status === 'under_attack')) b('[DECK VIEW]', 'deck', L.pending ? 'red' : 'gold');
+    if (v && (v.status === 'sailing' || v.status === 'under_attack')) b('[WATCH]', 'deck', L.pending ? 'red' : 'gold');
     if (g.mode === 'sail') b('[CAST LINE]', 'fish', 'teal');
     for (var wi = 0; wi < WM.length; wi++) { if (WM[wi].hudDraw) WM[wi].hudDraw(ctx, g); if (WM[wi].hud) WM[wi].hud(b, g); }
     b('[PACK]' + (S.unseen ? ' ' + S.unseen : ''), 'pack', S.unseen ? 'red' : 'white');

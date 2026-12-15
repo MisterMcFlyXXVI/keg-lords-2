@@ -443,7 +443,7 @@
     }
   }
 
-  /* ---------------- drawing: behind-the-helm deck view ---------------- */
+  /* ---------------- drawing: 3/4 open-ocean encounter view ---------------- */
   var LANE_Y = [130, 150, 170];
 
   function sceneCam() {
@@ -469,24 +469,30 @@
     var a = bossAnchor();
     var cx = a.x + cam * 0.55;
     if (B.bossType === 'skelly_sloop') {
-      /* a dithered foam wake under the cursed hull, trailing to the left */
-      for (var sw = 0; sw < 34; sw += 2) {
-        var wy = a.y + 93 + Math.round(Math.sin(B.t * 2.4 + sw * 0.3) * 1);
-        PX(ctx, sw % 4 ? '#9fd8e6' : '#eafcff', cx - 8 - sw * 1.6, wy, 2, 1);
-        if (sw % 6 === 0) DTH(ctx, '#7fc4d8', cx - 14 - sw * 1.6, wy + 2, 6, 2, 4);
+      /* 3/4 open-ocean foe: a cursed 3-layer hull (skeleton sloop or ghost ship) sailing in from the east */
+      var drewSkel = false, ex = Math.round(cx + 58), ey = a.y + 108;
+      if (window.ShipRaster && ShipRaster.drawHull) {
+        var hullK = B.captain === 'shadow' ? 'ghost' : 'skeleton-sloop';
+        /* foam wake trailing from the cursed stern, to the right */
+        for (var sw = 0; sw < 26; sw += 2) {
+          var wy = ey + 3 + Math.round(Math.sin(B.t * 2.4 + sw * 0.3) * 1);
+          PX(ctx, sw % 4 ? '#9fd8e6' : '#eafcff', ex + 52 + sw * 1.8, wy, 2, 1);
+          if (sw % 6 === 0) DTH(ctx, '#7fc4d8', ex + 56 + sw * 1.8, wy + 2, 6, 2, 4);
+        }
+        drewSkel = ShipRaster.drawHull(ctx, hullK, 'kraken', ex, ey, 0.68, { mode: 'sail', frame: ShipRaster.frame(B.t * 1.1), flip: false });
       }
-      /* the captain's colour on the cursed canvas, so the variant reads at a glance */
+      /* the captain's colour on the cursed sails, so the variant reads at a glance */
       if (B.captain) {
         var cc = (Crew.CAPTAINS && Crew.CAPTAINS[B.captain] && Crew.CAPTAINS[B.captain].col) || '#f9c74f';
-        Px.dith(ctx, cx - 10, a.y + 2, 170, 92, cc, 2);
+        if (!drewSkel) Px.dith(ctx, cx - 10, a.y + 2, 170, 92, cc, 2);
         for (var cf = 0; cf < 5; cf++) {
-          var fx2 = cx + 140 + cf * 7, fy2 = a.y - 14 + Math.round(Math.sin(B.t * 3 + cf) * 2);
+          var fx2 = ex + 22 + cf * 6, fy2 = ey - 74 + Math.round(Math.sin(B.t * 3 + cf) * 2);
           PX(ctx, cc, fx2, fy2, 2, 2);
         }
-        Art.panel(ctx, Math.round(cx + 40), a.y - 28, 108, 12, 'dark');
-        Art.text(ctx, Crew.CAPTAINS[B.captain].short, Math.round(cx + 94), a.y - 25, { color: 'gold', align: 'center', shadow: 'dark' });
+        Art.panel(ctx, ex - 40, ey - 84, 108, 12, 'dark');
+        Art.text(ctx, Crew.CAPTAINS[B.captain].short, ex + 14, ey - 81, { color: 'gold', align: 'center', shadow: 'dark' });
       }
-      Px.skelly(ctx, B.t, cx, a.y, B.bossPhase === 'fuse' ? 'fuse' : '');
+      if (!drewSkel) Px.skelly(ctx, B.t, cx, a.y, B.bossPhase === 'fuse' ? 'fuse' : '');
       if (B.bossPhase === 'volley') {
         for (var vs = 0; vs < 8; vs++) {
           var vx = cx + 40 + vs * 9, vy2 = a.y + 88 - (vs % 3) * 5;
@@ -1000,8 +1006,8 @@
   function drawAim(ctx, cam) {
     var bx = 240 + cam, y = LANE_Y[B.aim] + 6;
     ctx.drawImage(SPR.reticle, Math.round(bx - 17), Math.round(y - 17));
-    /* a crisp sight line from the near gunwale (solid pixels, no dots) */
-    var sx0 = bx + (myStation() === 'port' ? -170 : myStation() === 'starboard' ? 170 : 0), sy0 = y + 42;
+    /* a crisp sight line from the 3/4 ship's gunwale (solid pixels, no dots) */
+    var sx0 = myStation() === 'port' ? 150 : myStation() === 'starboard' ? 186 : 166, sy0 = 226;
     for (var i = 0; i <= 120; i++) {
       var t = i / 120, px = sx0 + (bx - sx0) * t, py = sy0 + (y - sy0) * t;
       if (t > 0.86) break;
@@ -1153,22 +1159,46 @@
     ensureArt();
     var cam = Math.round(B.camX || 0);
     var wr = window.Px ? Px.weatherFor(B.v) : 'clear';
+    var vw = (window.Viewport && Viewport.w) || W, vh = (window.Viewport && Viewport.h) || H;
+    var ox = Math.max(0, Math.round((vw - W) / 2)), oy = Math.max(0, Math.round((vh - H) / 2));
+    B.ox = ox; B.oy = oy;
     var shake = B.shake > 0 ? Math.round(rnd(B.shake) - B.shake / 2) : 0;
+    /* 3/4 OPEN-OCEAN ENCOUNTER: flat GBA sea fills the screen, player and foe ride it as 3-layer 3/4 ships */
+    var storm = B.bossType === 'kraken' ? 'fleet' : (wr === 'storm' || wr === 'fog' || wr === 'ember') ? wr : null;
+    if (window.ShipRaster && ShipRaster.seaScene) {
+      ShipRaster.seaScene(ctx, B.t, { w: vw, h: vh, horizon: oy + 96, storm: storm, night: !!(window.Life && Life.night && Life.night()) });
+    } else {
+      ctx.fillStyle = '#184e77'; ctx.fillRect(0, 0, vw, vh);
+    }
     ctx.save();
-    if (shake) ctx.translate(shake, Math.round(shake / 2));
-    if (window.Px) {
-      Px.sky(ctx, B.t, wr, cam);
-      Px.ocean(ctx, wr, cam);
-      Px.crests(ctx, B.t, cam, 1);
-      drawMonsters(ctx, cam);
+    ctx.translate(ox + shake, oy + Math.round(shake / 2));
+    if (window.ShipRaster && ShipRaster.gulls) ShipRaster.gulls(ctx, B.t, 96, W);
+    drawMonsters(ctx, cam);
+    var drewShipB = false;
+    if (window.ShipRaster && window.Cosmetics) {
+      var bobS = Math.round(Math.sin(B.t * 2.1) * 1), bSpec = specNow();
+      /* 1px waterline seat, foam wash and wake trailing off the stern (to port) */
+      R(ctx, 76, 250 + bobS, 140, 5, 'rgba(10,34,48,.42)');
+      R(ctx, 88, 257 + bobS, 116, 2, 'rgba(202,240,248,.30)');
+      for (var wi = 0; wi < 5; wi++) R(ctx, wi % 2 ? 'rgba(233,251,255,.55)' : 'rgba(202,240,248,.38)', 66 - wi * 9, 252 + bobS + (wi & 1), Math.max(2, 7 - (wi >> 1)), 2);
+      /* the captain's 3-layer 3/4 ship, bow to starboard (right) toward the foe */
+      drewShipB = ShipRaster.draw(ctx, bSpec, 150, 248 + bobS, 1.0, { mode: 'sail', frame: ShipRaster.frame(B.t * 1.15), flip: true });
+    }
+    if (drewShipB) {
+      if (B.reload > 0.34 && myStation() !== 'center') {
+        var mf = SPR.muzzle[B.reload > 0.43 ? 0 : B.reload > 0.38 ? 1 : 2];
+        var mfx = myStation() === 'starboard' ? 206 : 170;
+        ctx.drawImage(mf, mfx - 22, 226 - 22);
+      }
+      drawTentacles(ctx, cam);
+      if (B.phase === 'fight') drawAim(ctx, cam);
+    } else if (window.Px) {
+      /* legacy first-person fallback until the raster sprites decode */
+      Px.sky(ctx, B.t, wr, cam); Px.ocean(ctx, wr, cam); Px.crests(ctx, B.t, cam, 1);
       Px.deck(ctx, B.t, cam, liveryNow(), specNow(), { noBarrels: false });
-      /* mast, shrouds and crow's nest, then the main sail dropped below the SOS panels */
-      if (window.Rigging) Rigging.masts(ctx, B.t, { cam: cam, livery: liveryNow(), spec: specNow() });
       Px.sail(ctx, B.t, liveryNow(), specNow(), cam, { y: 54 });
       Px.helm(ctx, B.t, { cam: cam, cosmetics: myCos(), captain: true, mate: null });
       drawTentacles(ctx, cam);
-      if (B.phase === 'fight' || B.phase === 'intro') drawStationGear(ctx, cam);
-      drawCrewGhosts(ctx, cam);
       if (B.phase === 'fight') drawAim(ctx, cam);
     }
     /* our shot: baked shaded ball / chainshot / firebomb / blunderbomb with a 3-puff trail */
@@ -1210,27 +1240,28 @@
         else ctx.drawImage(SPR.puff[pf], ix - 6, iy - 6);
       }
     }
-    ctx.restore();
     /* baked dithered edge vignette instead of a full-screen alpha wash */
     if (B.hitFlash > 0) ctx.drawImage(SPR.flash[B.hitFlash > 0.22 ? 2 : 1], 0, 0);
     if (B.braceT > 0) ctx.drawImage(SPR.brace, 0, 0);
     if (B.phase === 'intro') drawIntro(ctx);
     else drawHUD(ctx);
     if (B.phase === 'won' || B.phase === 'lost') drawResult(ctx);
+    ctx.restore();
 
     if (B.phase === 'won' || B.phase === 'lost') {
-      B.hotspots.push({ x: 0, y: 0, w: W, h: H, act: 'close' });
+      B.hotspots.push({ x: ox, y: oy, w: W, h: H, act: 'close' });
       return B.hotspots;
     }
     for (var s2 = 0; s2 < 3; s2++) {
-      B.hotspots.push({ x: 12 + s2 * 104, y: 284, w: 98, h: 16, act: 'station', index: s2 });
+      B.hotspots.push({ x: 12 + s2 * 104 + ox, y: 284 + oy, w: 98, h: 16, act: 'station', index: s2 });
     }
-    B.hotspots.push({ x: 324, y: 284, w: 68, h: 16, act: 'fire' });
-    B.hotspots.push({ x: 398, y: 284, w: 68, h: 16, act: 'brace' });
+    B.hotspots.push({ x: 324 + ox, y: 284 + oy, w: 68, h: 16, act: 'fire' });
+    B.hotspots.push({ x: 398 + ox, y: 284 + oy, w: 68, h: 16, act: 'brace' });
     return B.hotspots;
   }
 
   function handleTap(x, y) {
+    x -= (B.ox || 0); y -= (B.oy || 0);
     var hs = B.hotspots || [];
     for (var i = 0; i < hs.length; i++) {
       var h = hs[i];

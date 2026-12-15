@@ -171,14 +171,32 @@
   }
   function leftTxt(e) { var m = Math.max(0, Math.round((e.until - now()) / 1000)); return Math.floor(m / 60) + ':' + ('0' + (m % 60)).slice(-2); }
 
-  /* ------------------------------------------------------------ Sea Chart + behind-the-helm horizon */
+  /* Lord Flameheart's painted GBA bust from assets/portraits/sliced; pixel twin is the fallback */
+  function flameheartRaster(ctx, x, y, w, h) {
+    return !!(window.Portraits && Portraits.drawRaster && Portraits.drawRaster(ctx, 'flameheart', x, y, w, h));
+  }
+  /* a 3/4 raster sloop for the fray lanes; the procedural skiff is the fallback */
+  function frayShip(ctx, x, y, t, lane) {
+    var bobF = Math.round(Math.sin(Math.PI * 2 * t / 1.6 + lane) * 2);
+    if (window.ShipRaster && window.Cosmetics) {
+      var specF = Cosmetics.shipSpec();
+      if (window.ShipRaster.draw(ctx, specF, x, y - 2 + bobF, 0.62, { mode: 'sail', frame: ShipRaster.frame(t * 1.3), flip: false })) {
+        ctx.fillStyle = 'rgba(10,34,48,.40)'; ctx.fillRect(x - 42, y + 4 + bobF, 84, 4);
+        ctx.fillStyle = 'rgba(202,240,248,.30)'; ctx.fillRect(x - 32, y + 9 + bobF, 64, 2);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /* ------------------------------------------------------------ Sea Chart + 3/4 open-ocean horizon */
   function chart(ctx, g, x, y, sz) {
     var e = S().we; if (!e) return;
     var K = KINDS[e.kind], cx = Math.round(x + e.x / World.SIZE * sz), cy = Math.round(y + e.y / World.SIZE * sz), t = g.time;
     var r = 9 + Math.round(Math.abs(Math.sin(t * 2)) * 4);
     ctx.fillStyle = K.col; for (var a = 0; a < 16; a++) { var an = a / 16 * Math.PI * 2 + t * 0.6; ctx.fillRect(Math.round(cx + Math.cos(an) * r), Math.round(cy + Math.sin(an) * r), 1, 1); }
     drawCloud(ctx, e.kind, cx, cy, 0.42, t);
-    if (K.taunt) ctx.drawImage(Portraits.BUST.flameheart, cx - 7, cy - 24, 14, 14);
+    if (K.taunt) { if (!flameheartRaster(ctx, cx - 9, cy - 27, 18, 18)) ctx.drawImage(Portraits.BUST.flameheart, cx - 7, cy - 24, 14, 14); }
     R(ctx, x + 2, y + 2, 128, 22, 'rgba(8,14,22,.85)'); R(ctx, x + 2, y + 2, 128, 1, K.col);
     T(ctx, K.name, x + 6, y + 6, 'white', 'left'); T(ctx, K.cloud.slice(0, 22) + '  ' + leftTxt(e), x + 6, y + 15, 'grey', 'left');
     if (K.taunt && Math.floor(t * 2) % 2) T(ctx, 'LORD FLAMEHEART LAUGHS', x + sz - 4, y + sz - 12, 'red', 'right');
@@ -192,7 +210,7 @@
     var t = g.time, y = 128 + Math.round(Math.sin(t * 0.8) * 1);
     if (K.taunt) {
       var fx = Math.round(x - 32), fy = 50;
-      ctx.drawImage(Portraits.BUST[Math.sin(t * 9) > 0.15 ? 'flameheart2' : 'flameheart'], fx, fy, 64, 64);
+      if (!flameheartRaster(ctx, fx, fy, 64, 64)) ctx.drawImage(Portraits.BUST[Math.sin(t * 9) > 0.15 ? 'flameheart2' : 'flameheart'], fx, fy, 64, 64);
       var line = TAUNTS[Math.floor(t / 4) % TAUNTS.length], px = fx > 250 ? fx - 196 : fx + 68;
       Art.panel(ctx, px, fy + 22, 190, 16, 'dark'); T(ctx, line, px + 95, fy + 27, 'red', 'center');
     }
@@ -207,7 +225,7 @@
     b('[EVENT]', 'evt', K.taunt ? 'red' : 'teal', function () { g.state = 'map'; g.mapTab = 0; sfx('map'); });
   }
   function hudDraw(ctx, g) {
-    if (banner && g.state === 'play') { Art.panel(ctx, 70, 28, 320, 22, 'dark'); R(ctx, 74, 32, 14, 14, '#2a0a02'); ctx.drawImage(Portraits.BUST.flameheart, 74, 32, 14, 14); T(ctx, 'FLAMEHEART: ' + banner.s, 94, 36, 'red', 'left'); }
+    if (banner && g.state === 'play') { Art.panel(ctx, 70, 28, 320, 22, 'dark'); if (!flameheartRaster(ctx, 74, 31, 18, 18)) { R(ctx, 74, 32, 14, 14, '#2a0a02'); ctx.drawImage(Portraits.BUST.flameheart, 74, 32, 14, 14); } T(ctx, 'FLAMEHEART: ' + banner.s, 98, 36, 'red', 'left'); }
   }
   function sail() {
     var g = G(), e = S().we; if (!e || g.mode !== 'sail' || introCalm()) return null;
@@ -292,17 +310,18 @@
       drawCloud(ctx, 'fort', 240 + jig, 38, 1.5, t);
     } else if (F.k === 'fleet') {
       for (var s = 0; s < 3; s++) { var gx = 100 + s * 140 + Math.round(Math.sin(t + s) * 6); drawCloud(ctx, 'fleet', gx + jig, 88, 1.15, t + s); }
-      ctx.drawImage(Portraits.BUST[Math.sin(t * 9) > 0.15 ? 'flameheart2' : 'flameheart'], 208, 4, 64, 64);
+      if (!flameheartRaster(ctx, 208, 4, 64, 64)) ctx.drawImage(Portraits.BUST[Math.sin(t * 9) > 0.15 ? 'flameheart2' : 'flameheart'], 208, 4, 64, 64);
     } else {
       drawCloud(ctx, 'ember', 240 + jig, 64, 2.2, t);
-      ctx.drawImage(Portraits.BUST[Math.sin(t * 9) > 0.15 ? 'flameheart2' : 'flameheart'], 208, 0, 64, 64);
+      if (!flameheartRaster(ctx, 208, 0, 64, 64)) ctx.drawImage(Portraits.BUST[Math.sin(t * 9) > 0.15 ? 'flameheart2' : 'flameheart'], 208, 0, 64, 64);
     }
     /* telegraphed lanes */
     F.tele.forEach(function (tl) { var lx = 120 + tl.lane * 120, a = (Math.floor(tl.t * 10) % 2) ? '#ff5a2a' : '#ffd166'; R(ctx, lx - 18, 130, 36, 1, a); R(ctx, lx - 18, 130, 1, 130, a); R(ctx, lx + 17, 130, 1, 130, a); for (var q = 0; q < 8; q++) R(ctx, lx - 2, 134 + q * 14 + Math.floor((1 - tl.t) * 14), 4, 6, a); });
     F.balls.forEach(function (b) { var by = 240 - b.t * 150; R(ctx, b.x - 2, Math.round(by) - 2, 5, 5, '#14100c'); R(ctx, b.x - 1, Math.round(by) - 1, 2, 2, '#9aa3ab'); });
     F.splash.forEach(function (s) { for (var k = 0; k < 6; k++) R(ctx, s.x - 12 + k * 5, Math.round(100 - Math.sin(s.t * 6) * 8 - k % 2 * 3), 2, 2, '#caf0f8'); });
     if (F.flash > 0 && Math.floor(F.flash * 20) % 2) ctx.globalAlpha = 0.4;
-    drawShip(ctx, 120 + F.lane * 120, 250, t);
+    /* the captain's 3-layer 3/4 ship rides the chosen lane; procedural skiff only if the PNGs are not decoded */
+    if (!frayShip(ctx, 120 + F.lane * 120, 250, t, F.lane)) drawShip(ctx, 120 + F.lane * 120, 250, t);
     ctx.globalAlpha = 1;
     ctx.restore();
     /* HUD: foe HP, hull, timing bar */

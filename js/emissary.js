@@ -412,6 +412,16 @@
     if (!cur) b('RAISE ' + FACTIONS[IDS[ST.sel]].short + ' FLAG', 'raise', '#f9c74f', 220);
     else b('LOWER FLAG  +' + Math.round((RETIRE[grade()] || 0) * tierMul()) + 'G', 'lower', '#c2351a', 220);
     b('CLOSE', 'close', '#90e0ef', 244);
+    /* Senior Factor Vance keeps the ledger: painted GBA bust panel, tap for a word */
+    if (window.Portraits) {
+      panel(ctx, 16, 218, 292, 50, 'dark');
+      if (Portraits.drawRaster(ctx, 'vance', 21, 220, 46, 46)) {
+        ST.hot.push({ x: 16, y: 218, w: 292, h: 50, act: 'vance' });
+      }
+      text(ctx, 'SENIOR FACTOR VANCE', 74, 226, { color: 'gold', shadow: 'dark' });
+      text(ctx, 'TRADE SYNDICATE LIAISON - TAP TO TALK', 74, 238, { color: 'teal', shadow: 'dark' });
+      text(ctx, 'EVERY FLAG YOU RAISE PAYS HIS LEDGER FIRST.', 74, 250, { color: 'grey', shadow: 'dark' });
+    }
     text(ctx, '[<] [>] PICK   [A] CONFIRM   [B] CLOSE', 240, 300, { color: 'white', align: 'center', shadow: 'dark' });
     return ST.hot;
   }
@@ -451,6 +461,7 @@
       if (!lo.ok) toast(lo.msg, 'red'); else close();
       return lo.ok;
     }
+    if (h.act === 'vance') { close(); if (window.Portraits && Portraits.talkVance) Portraits.talkVance(); return true; }
     return false;
   }
 
@@ -468,6 +479,9 @@
     var size = (window.World && window.World.SIZE) || 4000;
     var px = Math.round(x + (g.sloop.x / size) * sz);
     var py = Math.round(y + (g.sloop.y / size) * sz);
+    /* shield pin under the flag: the Trade Syndicate scales mark the flagship on the Sea Chart */
+    if (window.Pins) Pins.drawAt(ctx, 'trade', px, py + 2, 14, g.time || 0);
+    else drawPennant(ctx, px + 6, py - 18, 1, g.time || 0);
     drawPennant(ctx, px + 6, py - 18, 1, g.time || 0);
   }
 

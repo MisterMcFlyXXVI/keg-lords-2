@@ -295,14 +295,38 @@
     } catch (e) { try { Art.bakeSloop(cos.ship.livery, real); } catch (e2) { } }
     return PV.c;
   }
+  /* merge a previewed item over the live cosmetics into one full ship spec for the 3/4 raster renderer */
+  function shipPreviewSpec(ov) {
+    var real = Cosmetics.shipSpec(), cos = Cosmetics.cos(), spec = {};
+    for (var k in real) spec[k] = real[k];
+    var liv = cos.ship.livery;
+    if (ov.set) { var s = ov.set; liv = s.hull; spec.emblem = s.emblem; spec.figurehead = s.figurehead; spec.lantern = s.lantern; spec.motif = s.motif || 'none'; spec.cannon = s.cannon; spec.capstan = s.capstan; spec.wheel = s.wheel; spec.klass = s['class'] || s.klass || 'sloop'; }
+    if (ov.hull !== undefined) liv = ov.hull;
+    ['emblem', 'figurehead', 'lantern', 'motif', 'cannon', 'capstan', 'wheel', 'klass'].forEach(function (p) { if (ov[p]) spec[p] = ov[p]; });
+    spec.livery = liv;
+    return spec;
+  }
+  /* keepers who have a painted GBA bust answer from behind the counter */
+  var SHOP_KEEPER = {
+    ship: { key: 'larinna', talk: function () { if (window.Portraits && Portraits.talkLarinna) Portraits.talkLarinna(); } },
+    outfit: { key: 'vance', talk: function () { if (window.Portraits && Portraits.talkVance) Portraits.talkVance(); } },
+    emporium: { key: 'humphrey', talk: function () { if (window.Portraits && Portraits.talkGuild) Portraits.talkGuild('hoarders'); } }
+  };
   function drawPreview(ctx, it, x, y, w, h, t) {
     Art.panel(ctx, x, y, w, h, 'dark');
     var pv = it.pv || {}, cx = x + w / 2;
     if (pv.ship) {
-      /* the sloop moored at the pier, water below, planks beside */
+      /* the 3-layer 3/4 ship moored at the pier (furled sails) or showing off a fitted sail/emblem (billowing) */
       R(ctx, x + 4, y + 18, w - 8, h - 40, '#0e3a5a'); for (var i = 0; i < 9; i++) R(ctx, x + 6 + (i * 13 + Math.floor(t * 8)) % (w - 16), y + 28 + (i * 9) % (h - 60), 7, 1, '#2f6a8a');
       R(ctx, x + 4, y + h - 40, w - 8, 12, '#4a2f1b'); for (var pi = 0; pi < w - 8; pi += 9) R(ctx, x + 4 + pi, y + h - 40, 1, 12, '#1b110c'); R(ctx, x + 4, y + h - 40, w - 8, 1, '#b27a3c');
-      var c = sloopPreview(pv); if (c) { var sc = Math.min((w - 8) / c.width, 0.92), bob = Math.round(Math.sin(t * 2) * 1); ctx.drawImage(c, Math.round(cx - c.width * sc / 2), Math.round(y + 26 + bob), Math.round(c.width * sc), Math.round(c.height * sc)); }
+      var bobP = Math.round(Math.sin(t * 2) * 1), drewPv = false;
+      if (window.ShipRaster) {
+        var showSail = !!(pv.set || pv.emblem || pv.figurehead || pv.motif);
+        drewPv = ShipRaster.draw(ctx, shipPreviewSpec(pv), Math.round(cx), Math.round(y + h - 46 + bobP), Math.min((w - 6) / 192, 0.62), {
+          mode: showSail ? 'sail' : 'moored', frame: ShipRaster.frame(t * 1.3)
+        });
+      }
+      if (!drewPv) { var c = sloopPreview(pv); if (c) { var sc = Math.min((w - 8) / c.width, 0.92); ctx.drawImage(c, Math.round(cx - c.width * sc / 2), Math.round(y + 26 + bobP), Math.round(c.width * sc), Math.round(c.height * sc)); } }
       T(ctx, 'MOORED AT THE PIER', cx, y + 6, 'teal', 'center');
     } else if (pv.weapon) { R(ctx, x + 6, y + 18, w - 12, 80, '#14202a'); for (var j = 0; j < 4; j++) R(ctx, x + 6, y + 18 + j * 20, w - 12, 1, '#1f3040'); drawSpr(ctx, pv.weapon === 'cutlass' ? 'cutlass' : pv.weapon, cx - 48, y + 22, 3, skinOf(WSK, pv.skin).c); T(ctx, 'ON THE RACK', cx, y + 6, 'teal', 'center'); }
     else if (pv.tool) { R(ctx, x + 6, y + 18, w - 12, 80, '#1d1a14'); drawSpr(ctx, pv.tool === 'lantern' ? 'lantern' : pv.tool, cx - 48, y + 22, 3, skinOf(TSK, pv.skin).c); if (pv.tool === 'lantern') { ctx.globalAlpha = 0.16 + 0.05 * Math.sin(t * 6); R(ctx, cx - 40, y + 26, 80, 70, '#ffb23a'); ctx.globalAlpha = 1; } T(ctx, 'ON THE COUNTER', cx, y + 6, 'teal', 'center'); }
@@ -400,6 +424,11 @@
       Art.panel(ctx, 96, 246, 288, 30, 'parch');
       var dline = (it.desc || '') + (lock2 ? ' NEEDS THE RANK OF ' + gateLabel(it.req) + '.' : '');
       Art.wrap(dline, 44).slice(0, 2).forEach(function (ln, k) { T(ctx, ln, 240, 250 + k * 11, lock2 && k ? 'red' : 'ink', 'center', null); });
+    }
+    /* shopkeeper bust beside the counter: Larinna (Shipwright), Vance (Outfitter) and Humphrey (Emporium) */
+    var kp = SHOP_KEEPER[SH.store];
+    if (kp && window.Portraits) {
+      if (Portraits.drawRaster(ctx, kp.key, 24, 238, 56, 58)) hot.push({ x: 18, y: 232, w: 68, h: 70, fn: function () { kp.talk(); } });
     }
     if (SH.msgT > 0) T(ctx, SH.msg, 240, 282, SH.col || 'gold', 'center');
     T(ctx, 'PERSONAL GOLD ONLY   [B] LEAVE SHOP', 240, 298, 'teal', 'center');

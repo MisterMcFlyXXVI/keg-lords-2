@@ -1,7 +1,7 @@
 {
-  "gate": "keg-lords-v159",
-  "generatedAt": "2026-12-15T18:18:09.780Z",
-  "url": "http://127.0.0.1:43267",
+  "gate": "keg-lords-v160",
+  "generatedAt": "2026-12-15T20:20:29.080Z",
+  "url": "http://127.0.0.1:38081",
   "viewports": {
     "390x844": {
       "name": "390x844",
@@ -44,7 +44,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "DOG-EARED JACK"
+          "detail": "IRONBESS"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -74,7 +74,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.82"
+          "detail": "dur=24 step=0.8"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -203,7 +203,7 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "DOG-EARED JACK"
+          "name": "IRONBESS"
         },
         "castoff": {
           "castDur": 24,
@@ -317,7 +317,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "DOG-EARED JACK"
+          "detail": "TIDECALL"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -347,7 +347,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.8"
+          "detail": "dur=24 step=0.82"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -476,7 +476,7 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "DOG-EARED JACK"
+          "name": "TIDECALL"
         },
         "castoff": {
           "castDur": 24,

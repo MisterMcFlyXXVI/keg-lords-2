@@ -480,9 +480,10 @@
   }
 
   /* ------------------------------------------------------------ actions */
+  /* every hotspot wears one of the 18 shield pins (assets/ui-pins.png) chosen by action, icon and name */
   function iconFor(h) {
-    var allowed = { anchor: 1, tankards: 1, chest: 1, skull: 1, crate: 1, cutlass: 1, banner: 1, quest: 1, key: 1 };
-    return allowed[h.icon] ? h.icon : 'quest';
+    if (window.Pins && Pins.forHotspot) return Pins.forHotspot(h);
+    return 'voyage';
   }
   function sheet(h) { D.sel = h; D.modal = null; D.dlg = null; D.focus = { x: h.x, y: h.y, z: 2.1 }; sfx('ui'); }
   function openBook() { D.book = true; D.modal = null; D.sel = null; sfx('map'); }
@@ -906,7 +907,7 @@
       var a = i / 24 * Math.PI * 2, r = 9 + pulse * 12;
       RC(ctx, 'rgba(249,199,79,' + (0.55 * (1 - pulse)).toFixed(2) + ')', x + Math.cos(a) * r, y + Math.sin(a) * r * 0.55, 1, 1);
     }
-    if (window.Pins) Pins.draw(ctx, 'anchor', x - 8, y - 22, t);
+    if (window.Pins) Pins.draw(ctx, 'larinna', x - 12, y - 26, t);
     else { RC(ctx, '#10141f', x - 5, y - 18, 10, 10); RC(ctx, '#f9c74f', x - 3, y - 16, 6, 6); }
   }
   function introCaptain(ctx, x, y) {
@@ -965,11 +966,16 @@
     RC(ctx, 'rgba(202,240,248,.24)', mx - 24, my + 17, 48, 1);
     RC(ctx, 'rgba(202,240,248,.18)', mx - 16, my + 20, 34, 1);
     RC(ctx, 'rgba(16,42,56,.20)', mx - 20, my + 12, 40, 4);
-    if (window.Art && Art.drawSloopLayers) {
-      Art.drawSloopLayers(ctx, INTRO_HARBOR_ANGLE, 0, mx, my + bob, INTRO_HARBOR_SLOOP);
-    } else {
-      var set = window.Art && Art.sloop && Art.sloop.sets && Art.sloop.sets[INTRO_HARBOR_ANGLE];
-      if (set && set[0]) ctx.drawImage(set[0], mx - INTRO_HARBOR_SLOOP / 2, my - INTRO_HARBOR_SLOOP / 2 + bob, INTRO_HARBOR_SLOOP, INTRO_HARBOR_SLOOP);
+    /* the starter sloop rides moored at the SW pier with furled sails (3-layer 3/4 raster ship) */
+    var iSpec = window.Cosmetics && Cosmetics.shipSpec ? Cosmetics.shipSpec() : { livery: 0, klass: 'sloop' };
+    var iDrew = window.ShipRaster && ShipRaster.draw(ctx, iSpec, mx, my + 14 + bob, INTRO_HARBOR_SLOOP / 144, { mode: 'moored', flip: false });
+    if (!iDrew) {
+      if (window.Art && Art.drawSloopLayers) {
+        Art.drawSloopLayers(ctx, INTRO_HARBOR_ANGLE, 0, mx, my + bob, INTRO_HARBOR_SLOOP);
+      } else {
+        var set = window.Art && Art.sloop && Art.sloop.sets && Art.sloop.sets[INTRO_HARBOR_ANGLE];
+        if (set && set[0]) ctx.drawImage(set[0], mx - INTRO_HARBOR_SLOOP / 2, my - INTRO_HARBOR_SLOOP / 2 + bob, INTRO_HARBOR_SLOOP, INTRO_HARBOR_SLOOP);
+      }
     }
     var c = introPoint(I.harborCaptain || INTRO_HARBOR_CAP);
     introCaptain(ctx, c.x, c.y);
@@ -981,9 +987,11 @@
   function drawIntroOffer(ctx) {
     /* compact bottom-aligned GBA parchment dialogue: 90 px tall, no full-screen modal */
     panel(ctx, 12, 224, 456, 90, 'parch');
-    if (window.Portraits && Portraits.BUST && Portraits.BUST.larinna) {
-      RC(ctx, '#1b1410', 18, 232, 36, 36);
-      ctx.drawImage(Portraits.BUST.larinna, 20, 234);
+    if (!(window.Portraits && Portraits.drawRaster && Portraits.drawRaster(ctx, 'larinna', 16, 230, 40, 42))) {
+      if (window.Portraits && Portraits.BUST && Portraits.BUST.larinna) {
+        RC(ctx, '#1b1410', 18, 232, 36, 36);
+        ctx.drawImage(Portraits.BUST.larinna, 20, 234);
+      }
     }
     text(ctx, 'LARINNA', 62, 232, { color: 'ink', shadow: null });
     text(ctx, 'SHIPWRIGHT - SW HARBOR PIER', 62, 243, { color: 'brown', shadow: null });
@@ -1762,15 +1770,14 @@
     }
   }
 
-  /* one 18x18 sprite per icon and bob frame, so a scaled pin stays hard-edged */
+  /* one 24x24 sprite per icon and bob frame, so a scaled shield pin stays hard-edged */
   var pinCache = {};
   function pinSprite(icon, phase) {
     var k = icon + phase;
     if (pinCache[k]) return pinCache[k];
-    var c = document.createElement('canvas'); c.width = 18; c.height = 18;
+    var c = document.createElement('canvas'); c.width = 24; c.height = 24;
     var g = c.getContext('2d');
     g.imageSmoothingEnabled = false;
-    g.translate(1, 0);
     Pins.draw(g, icon, 0, 0, phase * 0.5);
     pinCache[k] = c;
     return c;
@@ -1779,7 +1786,7 @@
   function drawPins(ctx) {
     if (!D.data) return;
     var v = view(), dx = W / 2 - D.cx * v, dy = H / 2 - D.cy * v;
-    var sc = pinScale(), size = Math.round(18 * sc);
+    var sc = pinScale(), size = Math.round(24 * sc);
     var phase = Math.floor(D.t * 2) % 2;
     allPins().forEach(function (h) {
       var sx = dx + h.x * v, sy = dy + h.y * v;
@@ -1892,7 +1899,9 @@
   function drawDialogue(ctx) {
     var d = D.dlg; if (!d) return;
     panel(ctx, 12, 214, 456, 92, 'wood');
-    portrait(ctx, 22, 232, d.h);
+    /* painted GBA bust when the speaker is one of the seven core NPCs; hand-drawn fallback otherwise */
+    var rk = window.Portraits && Portraits.rasterKeyForHotspot ? Portraits.rasterKeyForHotspot(d.h) : null;
+    if (!(rk && window.Portraits.drawRaster(ctx, rk, 18, 226, 42, 46))) portrait(ctx, 22, 232, d.h);
     text(ctx, d.h.name, 64, 220, { color: 'gold', shadow: 'dark' });
     var line = d.lines[Math.min(d.line, d.lines.length - 1)] || '';
     if (window.Art && Art.wrap) {
@@ -2013,6 +2022,21 @@
     ctx.fillStyle = pal.brassDk;
     ctx.fillRect(0, 2, vw, 1); ctx.fillRect(0, vh - 3, vw, 1);
   }
+  /* Outpost / Seapost piers: the captain's 3-layer 3/4 ship rides moored with furled sails (sail-<set>-furled.png) */
+  function drawMooredShip(ctx) {
+    if (!window.ShipRaster || !D.slug) return;
+    var isl = window.World && D.islandId ? World.islandById(D.islandId) : null;
+    var kind = isl ? isl.kind : '';
+    if (kind !== 'outpost' && kind !== 'seaport') return;
+    var x = W - 86, y = Math.round(H - 62 + Math.sin(D.t * 1.7) * 1);
+    /* hull-down waterline ripples, 1px dither rows */
+    RC(ctx, 'rgba(202,240,248,.26)', x - 46, y + 5, 92, 1);
+    RC(ctx, 'rgba(202,240,248,.18)', x - 32, y + 9, 64, 1);
+    RC(ctx, 'rgba(12,34,46,.24)', x - 38, y + 1, 76, 3);
+    var spec = window.Cosmetics && Cosmetics.shipSpec ? Cosmetics.shipSpec() : { livery: 0, klass: 'sloop', wheel: 'oak', capstan: 'oak', cannon: 'iron' };
+    ShipRaster.draw(ctx, spec, x, y, 0.5, { mode: 'moored', flip: false });
+  }
+
   function draw(ctx) {
     fitBuffer();
     ctx.save();
@@ -2058,6 +2082,7 @@
     ambience(ctx);
     if (D.intro) { drawIntro(ctx); if (mobile) ctx.restore(); ctx.restore(); return []; }
     drawSecrets(ctx);
+    drawMooredShip(ctx);
     drawPins(ctx);
     hud(ctx);
     if (D.challenge) drawChallenge(ctx);

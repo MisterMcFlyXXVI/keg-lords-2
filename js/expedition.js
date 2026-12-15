@@ -436,48 +436,57 @@
     var v = crew();
     var hot = [];
     if (!v) { return hot; }
-    if (Px.ready && Px.ready()) {
+    var vw = (window.Viewport && Viewport.w) || W, vh = (window.Viewport && Viewport.h) || H;
+    var ox = Math.max(0, Math.round((vw - W) / 2)), oy = Math.max(0, Math.round((vh - H) / 2));
+    var hour = new Date().getHours(), nightC = hour >= 19 || hour < 6;
+    var drewCine = false;
+    /* 3/4 OPEN-OCEAN SAILING: the first-person helm cutaway is retired. Flat GBA sea fills the whole
+       viewport and the captain's 3-layer 3/4 ship runs before the wind with cycling billow frames. */
+    if (window.ShipRaster && ShipRaster.seaScene) {
+      ShipRaster.seaScene(ctx, g.time, { w: vw, h: vh, horizon: oy + 96, night: nightC, storm: null });
+      ctx.save();
+      ctx.translate(ox, oy);
+      ShipRaster.gulls(ctx, g.time, 96, W);
+      var specC = Cosmetics.shipSpec(), bobC = Math.round(Math.sin(g.time * 2.1) * 1);
+      /* waterline seat, foam wash and wake trailing off the stern */
+      ctx.fillStyle = 'rgba(10,34,48,.40)'; ctx.fillRect(134, 230 + bobC, 212, 5);
+      ctx.fillStyle = 'rgba(202,240,248,.28)'; ctx.fillRect(154, 238 + bobC, 172, 2);
+      for (var wi = 0; wi < 5; wi++) { ctx.fillStyle = wi % 2 ? 'rgba(233,251,255,.5)' : 'rgba(202,240,248,.34)'; ctx.fillRect(344 + wi * 11, 231 + bobC + (wi & 1), Math.max(2, 8 - (wi >> 1)), 2); }
+      drewCine = ShipRaster.draw(ctx, specC, 240, 230 + bobC, 1.15, { mode: 'sail', frame: ShipRaster.frame(g.time * 1.25), flip: false });
+      ctx.restore();
+    } else if (window.Px && Px.ready && Px.ready()) {
+      /* legacy fallback until the raster sprites decode */
       Px.scene(ctx, {
         t: g.time, weather: Px.weatherFor(v), cam: 0,
         livery: (Cosmetics.LIVERIES && Art.LIVERIES[Cosmetics.shipSpec().livery]) || Art.LIVERIES[0],
         spec: Cosmetics.shipSpec(), cosmetics: Crew.me ? Crew.me().cosmetics : {},
-        mate: v.firstMate || null, noBarrels: true,
-        before: function () {
-          /* gulls ride the masthead wind */
-          for (var i = 0; i < 3; i++) {
-            var gx = ((g.time * (7 + i * 3) + i * 160) % 560) - 40;
-            var gy = 42 + i * 20 + Math.sin(g.time * 1.7 + i) * 5;
-            var fl = Math.sin(g.time * 7 + i) > 0 ? 1 : -1;
-            ctx.fillStyle = '#f4ecd8';
-            ctx.fillRect(Math.round(gx), Math.round(gy), 3, 1);
-            ctx.fillRect(Math.round(gx) - 2, Math.round(gy) - fl, 2, 1);
-            ctx.fillRect(Math.round(gx) + 3, Math.round(gy) - fl, 2, 1);
-          }
-        }
+        mate: v.firstMate || null, noBarrels: true
       });
-      if (window.Rigging) { /* Px.scene already draws the rigging */ }
     } else {
-      ctx.fillStyle = '#184e77'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#184e77'; ctx.fillRect(0, 0, vw, vh);
     }
     var tint = oceanTint(g);
-    if (tint) { ctx.fillStyle = tint; ctx.fillRect(0, 0, W, H); }
-    if (new Date().getHours() >= 19 || new Date().getHours() < 6) {
+    if (tint) { ctx.fillStyle = tint; ctx.fillRect(0, 0, vw, vh); }
+    if (nightC) {
       for (var s = 0; s < 26; s++) {
         ctx.fillStyle = s % 4 ? 'rgba(244,236,216,.60)' : 'rgba(202,240,248,.9)';
-        ctx.fillRect((s * 97 + 31) % W, (s * 53 + 11) % 150, 1, 1);
+        ctx.fillRect((s * 97 + 31) % vw, oy + (s * 53 + 11) % 90, 1, 1);
       }
     }
+    ctx.save();
+    ctx.translate(ox, oy);
     /* watermark: ETA and bearing, never controls */
     Art.panel(ctx, 130, 8, 220, 25, 'dark');
     Art.text(ctx, 'ETA ' + fmt(remaining(v)) + '   BEARING ' + bearing(v) + '   ' + (v.chartCells || 0).toFixed(1) + ' CELLS', 240, 14, { color: 'gold', align: 'center', shadow: 'dark' });
     Art.text(ctx, v.fromName + '  >  ' + v.toName, 240, 26, { color: 'white', align: 'center', shadow: 'dark' });
     if (v.passiveCatchLog && v.passiveCatchLog.length) Art.text(ctx, 'CATCH ' + v.passiveCatchLog.length, 458, 92, { color: 'teal', align: 'right', shadow: 'dark' });
     Art.text(ctx, '[TAP] RESTORE CONTROLS', 240, 294, { color: 'teal', align: 'center', shadow: 'dark' });
-    Art.panel(ctx, 12, 274, 82, 16, 'dark'); Art.text(ctx, 'DECK', 53, 279, { color: 'white', align: 'center', shadow: 'dark' });
-    hot.push({ x: 12, y: 274, w: 82, h: 16, act: 'deck' });
+    Art.panel(ctx, 12, 274, 82, 16, 'dark'); Art.text(ctx, 'WATCH', 53, 279, { color: 'white', align: 'center', shadow: 'dark' });
+    hot.push({ x: ox + 12, y: oy + 274, w: 82, h: 16, act: 'deck' });
     Art.panel(ctx, 386, 274, 82, 16, 'dark'); Art.text(ctx, 'TRIM', 427, 279, { color: 'gold', align: 'center', shadow: 'dark' });
-    hot.push({ x: 386, y: 274, w: 82, h: 16, fn: function () { trim(); } });
-    hot.push({ x: 0, y: 0, w: W, h: H, act: 'cinemaoff' });
+    hot.push({ x: ox + 386, y: oy + 274, w: 82, h: 16, fn: function () { trim(); } });
+    ctx.restore();
+    hot.push({ x: 0, y: 0, w: vw, h: vh, act: 'cinemaoff' });
     return hot;
   }
 

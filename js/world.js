@@ -466,10 +466,14 @@ var ISLAND_DEFS = [
     };
     is.tier = tierOf(is);
     is.tierName = is.tier === 1 ? 'SMALL' : is.tier === 2 ? 'MEDIUM' : 'LARGE';
+    /* Sea Chart shield pin for the whole island (ui-pins atlas: outpost, seaport, fort, hideout, natural isle) */
+    is.pin = (window.Pins && Pins.forKind) ? Pins.forKind(kind) : 'voyage';
     /* hotspots, landmarks and piers come straight from the island's own map data */
     (r.hotspots || []).forEach(function (h) {
       var hw = hostWorld(is, h);
-      is.hotspots.push({ id: h.id, name: h.name, sub: h.sub, action: h.action, icon: h.icon, cat: h.cat, ax: h.x, ay: h.y, x: hw.x, y: hw.y });
+      var hs = { id: h.id, name: h.name, sub: h.sub, action: h.action, icon: h.icon, cat: h.cat, ax: h.x, ay: h.y, x: hw.x, y: hw.y };
+      hs.pin = (window.Pins && Pins.forHotspot) ? Pins.forHotspot(hs) : 'voyage';
+      is.hotspots.push(hs);
       var lm = landmarkFor(is, h);
       if (lm) is.landmarks.push(lm);
       if (dockish(h)) is.docks.push({ x: hw.x - 24, y: hw.y - 24, w: 48, h: 48, ax: h.x, ay: h.y });
@@ -668,6 +672,10 @@ var ISLAND_DEFS = [
       return out;
     },
     label: label,
+    /* 24x24 shield pin ids for islands, hotspots and the Sea Chart legend */
+    pinForKind: function (kind) { return (window.Pins && Pins.forKind) ? Pins.forKind(kind) : 'voyage'; },
+    pinForIsland: function (is) { return (is && is.pin) || ((window.Pins && Pins.forKind) ? Pins.forKind(is && is.kind) : 'voyage'); },
+    pinForHotspot: function (h) { return (h && h.pin) || ((window.Pins && Pins.forHotspot) ? Pins.forHotspot(h) : 'voyage'); },
     compOf: function (wx, wy) {
       var is = islandAtWorld(wx, wy);
       return is ? islands.indexOf(is) : -1;

@@ -400,7 +400,7 @@
   function drawTally(ctx, g) { return isMob() ? mobileCabinet(ctx, 'TURN-IN TALLY', drawTallyLegacy, g) : drawTallyLegacy(ctx, g); }
   function drawVoyage(ctx, g) { return isMob() ? mobileCabinet(ctx, 'VOYAGE TABLE', drawVoyageLegacy, g) : drawVoyageLegacy(ctx, g); }
   function drawCrew(ctx, g) { return isMob() ? mobileCabinet(ctx, 'CREW ROSTER', drawCrewLegacy, g) : drawCrewLegacy(ctx, g); }
-  function drawDeck(ctx, g) { return isMob() ? mobileCabinet(ctx, 'CAPTAIN DECK', drawDeckLegacy, g) : drawDeckLegacy(ctx, g); }
+  function drawDeck(ctx, g) { return isMob() ? mobileCabinet(ctx, 'WATCH VOYAGE', drawDeckLegacy, g) : drawDeckLegacy(ctx, g); }
 
   /* ================= SHOP ================= */
   function drawShopLegacy(ctx, g) {
@@ -720,7 +720,7 @@
     }
     if (v.status === 'under_attack') btn('MAN CANNONS', 'battle', '#c1121f');
     if (v.status === 'landfall' && !v.stageDone) btn('ISLAND STAGE', 'stage');
-    btn('WATCH DECK', 'deck');
+    btn('WATCH VOYAGE', 'deck');
     if (!v.firstMate) btn('CALL FIRST MATE', 'mate');
     btn('NEW VOYAGE', 'sign');
     btn('CREW ROSTER', 'crew');
@@ -802,7 +802,7 @@
     return hot;
   }
 
-  /* ================= DECK CUTSCENE (behind the helm) ================= */
+  /* ================= WATCH VOYAGE (3/4 open-ocean view, legacy name drawDeckLegacy) ================= */
   function drawDeckLegacy(ctx, g) {
     var hot = [];
     var boarded = Crew.boarding();
@@ -822,23 +822,45 @@
     var playing = g.deckConcertina > 0;
     var atk = v.status === 'under_attack';
 
-    /* sky, ocean, landmarks, deck, sail and helm, all pixel baked */
-    /* barrels lashed to the deck: they sit behind the helm so they never hide it */
+    /* 3/4 OPEN-OCEAN WATCH VOYAGE: the behind-the-helm cutaway is retired. Flat GBA sea, gulls and
+       the captain's 3-layer 3/4 ship under full sail; supply barrels bob in the open water. */
     var barrels = Math.max(0, 3 - (v.barrelsCollected || 0));
-    var spots = [[152, 250], [300, 254], [188, 234]];
-    Px.scene(ctx, {
-      t: g.time, weather: Px.weatherFor(v), cam: 0,
-      livery: L, spec: spec,
-      cosmetics: captain.cosmetics,
-      mate: mate, playing: playing, noBarrels: true,
-      between: function (cx) {
+    var spots = [[78, 234], [398, 242], [348, 260]];
+    var drewVoyage = false;
+    if (window.ShipRaster && ShipRaster.seaScene) {
+      var nightV = !!(window.Life && Life.night && Life.night());
+      ShipRaster.seaScene(ctx, g.time, { w: 480, h: 320, horizon: 72, night: nightV, dark: atk });
+      ShipRaster.gulls(ctx, g.time, 72, 480);
+      /* waterline foam + wake under the 3/4 hull */
+      ctx.fillStyle = 'rgba(10,34,48,.40)'; ctx.fillRect(152, 216, 176, 5);
+      ctx.fillStyle = 'rgba(202,240,248,.28)'; ctx.fillRect(170, 224, 140, 2);
+      for (var wi = 0; wi < 5; wi++) { ctx.fillStyle = wi % 2 ? 'rgba(233,251,255,.5)' : 'rgba(202,240,248,.34)'; ctx.fillRect(352 + wi * 10, 217 + (wi & 1), Math.max(2, 8 - (wi >> 1)), 2); }
+      drewVoyage = ShipRaster.draw(ctx, spec, 240, 216, 1.08, { mode: 'sail', frame: ShipRaster.frame(g.time * 1.3), flip: false });
+      if (drewVoyage && window.Px && Px.B && Px.B.barrel) {
         for (var b = 0; b < barrels; b++) {
           var bx = spots[b][0], by = spots[b][1] + Math.round(Math.sin(g.time * 2 + b) * 1);
-          cx.drawImage(Px.B.barrel, bx, by);
+          ctx.fillStyle = 'rgba(10,34,48,.34)'; ctx.fillRect(bx - 2, by + 20, 30, 3);
+          ctx.drawImage(Px.B.barrel, bx, by);
           hot.push({ x: bx - 2, y: by - 2, w: 30, h: 34, act: 'barrel', index: b });
         }
       }
-    });
+    }
+    if (!drewVoyage && window.Px && Px.ready && Px.ready()) {
+      /* legacy first-person fallback until the raster sprites decode */
+      Px.scene(ctx, {
+        t: g.time, weather: Px.weatherFor(v), cam: 0,
+        livery: L, spec: spec,
+        cosmetics: captain.cosmetics,
+        mate: mate, playing: playing, noBarrels: true,
+        between: function (cx) {
+          for (var b2 = 0; b2 < barrels; b2++) {
+            var bx2 = spots[b2][0], by2 = spots[b2][1] + Math.round(Math.sin(g.time * 2 + b2) * 1);
+            cx.drawImage(Px.B.barrel, bx2, by2);
+            hot.push({ x: bx2 - 2, y: by2 - 2, w: 30, h: 34, act: 'barrel', index: b2 });
+          }
+        }
+      });
+    }
 
     if (window.Extras) Extras.drawHorizon(ctx, g);
     if (window.Life) Life.deck(ctx, g, v);
@@ -868,7 +890,7 @@
       hot.push({ x: 6, y: 136, w: 184, h: 56, act: 'galley' });
     }
 
-    /* helm prompts on a parchment strip, dark ink so it always reads */
+    /* watch prompts on a parchment strip, dark ink so it always reads */
     Art.panel(ctx, 60, 288, 360, 26, 'parch');
     if (!isMate) {
       Art.text(ctx, mate ? 'HOLD [B] CONCERTINA (MATE ONLY)' : 'NO FIRST MATE ABOARD', 240, 293, { color: mate ? 'brown' : 'brown', align: 'center', shadow: null });
@@ -877,7 +899,7 @@
       Art.text(ctx, 'HOLD [B] TO PLAY THE CONCERTINA', 240, 293, { color: 'ink', align: 'center', shadow: null });
       Art.text(ctx, 'TAP BARRELS FOR THEIR HOLD', 240, 303, { color: 'brown', align: 'center', shadow: null });
     }
-    /* the ship's name on a carved board at the stern rail, beside the helm, clear of the crew and wheel */
+    /* the ship's name on a carved board over the taffrail, clear of the hull and wake */
     if (!isMate && window.ShipName && ShipName.plaque) ShipName.plaque(ctx, 372, 74, 96, ShipName.crest());
     if (window.Pets) Pets.drawDeck(ctx, g);
     var pe = window.Extras ? Extras.pending() : null;
@@ -890,7 +912,7 @@
     Art.panel(ctx, 400, 54, 74, 16, 'dark');
     Art.text(ctx, 'GALLEY [DN]', 437, 58, { color: 'gold', align: 'center', shadow: 'dark' });
     hot.push({ x: 400, y: 34, w: 74, h: 56, act: 'galley' });
-    /* deck stations: the helm holds the plotted course while the captain works the ship.
+    /* watch stations: the captain keeps the helm while the 3/4 ship runs her course.
        Every invisible hit box is 56 canvas px tall = 44 CSS px at 390 wide. */
     Art.panel(ctx, 6, 70, 92, 15, 'dark'); Art.text(ctx, 'FISH [F]', 52, 74, { color: 'teal', align: 'center', shadow: 'dark' });
     hot.push({ x: 6, y: 52, w: 92, h: 56, act: 'fish' });

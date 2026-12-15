@@ -1,0 +1,347 @@
+{
+  "gate": "keg-lords-v160-raster",
+  "generatedAt": "2026-12-15T20:19:05.753Z",
+  "viewports": {
+    "390x844": {
+      "name": "390x844",
+      "checks": [
+        {
+          "name": "ui-pins.png atlas loaded (18 shields)",
+          "ok": true,
+          "detail": "{\"loaded\":true,\"ids\":18}"
+        },
+        {
+          "name": "6 hulls + 6 sets of equipment/sails/figureheads loaded",
+          "ok": true,
+          "detail": "hulls=6 sets=6"
+        },
+        {
+          "name": "7 raster portraits loaded",
+          "ok": true,
+          "detail": "7"
+        },
+        {
+          "name": "all live islands + hotspots carry shield pins",
+          "ok": true,
+          "detail": "106 islands, 428 hotspots"
+        },
+        {
+          "name": "sloop is under full sail",
+          "ok": true,
+          "detail": "sail=2 speed=159"
+        },
+        {
+          "name": "Sea Chart opens while cruising",
+          "ok": true,
+          "detail": "{\"state\":\"map\",\"sail\":2,\"pinsReady\":true,\"mapHot\":7}"
+        },
+        {
+          "name": "crew voyage signed for watch view",
+          "ok": true,
+          "detail": "{\"id\":\"v5otkl6\",\"to\":\"BARNACLE CAY\",\"status\":\"sailing\"}"
+        },
+        {
+          "name": "Watch Voyage renders the 3/4 open-ocean ship",
+          "ok": true,
+          "detail": "{\"state\":\"deck\",\"hasVoyage\":true,\"speed\":true}"
+        },
+        {
+          "name": "Sea encounter opens in 3/4 open-ocean view",
+          "ok": true,
+          "detail": "{\"state\":\"battle\",\"open\":true}"
+        },
+        {
+          "name": "outpost island found for diorama",
+          "ok": true,
+          "detail": "{\"slug\":\"d10-golden-sands-outpost\",\"id\":\"merrick\",\"name\":\"GOLDEN SANDS OUTPOST\",\"kind\":\"outpost\"}"
+        },
+        {
+          "name": "Outpost diorama renders with upgraded pins",
+          "ok": true,
+          "detail": "{\"pin\":\"emporium\",\"pins\":8}"
+        },
+        {
+          "name": "Moored ship furled-sail sheet available",
+          "ok": true,
+          "detail": "set=sailor"
+        },
+        {
+          "name": "NPC talk overlay shows painted raster bust",
+          "ok": true,
+          "detail": "{\"active\":true,\"raster\":true}"
+        },
+        {
+          "name": "zero page/console/HTTP errors",
+          "ok": true,
+          "detail": "page=0 console=0 http=0"
+        }
+      ],
+      "shots": [
+        "raster-390-seachart-cruising.png",
+        "raster-390-watch-voyage.png",
+        "raster-390-encounter-intro.png",
+        "raster-390-encounter-battle.png",
+        "raster-390-outpost-pins-moored.png",
+        "raster-390-npc-dialogue-bust.png",
+        "raster-390-shipwright-preview.png"
+      ],
+      "errors": {
+        "page": [],
+        "console": [],
+        "http": []
+      },
+      "assets": {
+        "pinsLoaded": true,
+        "pinCount": 18,
+        "hulls": 6,
+        "sets": 6,
+        "busts": 7,
+        "pinIslands": 106,
+        "pinHotspots": 428,
+        "sail": 2,
+        "speed": 159
+      },
+      "chart": {
+        "state": "map",
+        "sail": 2,
+        "pinsReady": true,
+        "mapHot": 7
+      },
+      "voyage": {
+        "id": "v5otkl6",
+        "to": "BARNACLE CAY",
+        "status": "sailing"
+      },
+      "encounter": {
+        "state": "battle",
+        "open": true
+      },
+      "outpost": {
+        "slug": "d10-golden-sands-outpost",
+        "kind": "outpost",
+        "pin": "emporium",
+        "hotspotPins": [
+          {
+            "id": "shipwright",
+            "name": "LARINNA'S SHIPWRIGHT",
+            "pin": "shipwright"
+          },
+          {
+            "id": "tavern",
+            "name": "THE CAPTAIN'S HEAD",
+            "pin": "tavern"
+          },
+          {
+            "id": "trading",
+            "name": "NW TRADING COMPANY",
+            "pin": "emporium"
+          },
+          {
+            "id": "treasure",
+            "name": "GOLDEN SANDS TREASURE",
+            "pin": "treasure"
+          },
+          {
+            "id": "skull",
+            "name": "GOLDEN SANDS SKULL",
+            "pin": "skull"
+          },
+          {
+            "id": "eastpier",
+            "name": "EAST T-PIER",
+            "pin": "mooring"
+          },
+          {
+            "id": "cove",
+            "name": "STARTING BEACH COVE",
+            "pin": "dig"
+          },
+          {
+            "id": "emissary",
+            "name": "GOLDEN SANDS EMISSARY",
+            "pin": "trade"
+          }
+        ],
+        "mooredImg": true
+      },
+      "talkOverlay": {
+        "active": true,
+        "raster": true
+      },
+      "ok": true
+    },
+    "844x390": {
+      "name": "844x390",
+      "checks": [
+        {
+          "name": "ui-pins.png atlas loaded (18 shields)",
+          "ok": true,
+          "detail": "{\"loaded\":true,\"ids\":18}"
+        },
+        {
+          "name": "6 hulls + 6 sets of equipment/sails/figureheads loaded",
+          "ok": true,
+          "detail": "hulls=6 sets=6"
+        },
+        {
+          "name": "7 raster portraits loaded",
+          "ok": true,
+          "detail": "7"
+        },
+        {
+          "name": "all live islands + hotspots carry shield pins",
+          "ok": true,
+          "detail": "106 islands, 428 hotspots"
+        },
+        {
+          "name": "sloop is under full sail",
+          "ok": true,
+          "detail": "sail=2 speed=159"
+        },
+        {
+          "name": "Sea Chart opens while cruising",
+          "ok": true,
+          "detail": "{\"state\":\"map\",\"sail\":2,\"pinsReady\":true,\"mapHot\":7}"
+        },
+        {
+          "name": "crew voyage signed for watch view",
+          "ok": true,
+          "detail": "{\"id\":\"v2bslnh\",\"to\":\"OLD BRINESTONE FORTRESS\",\"status\":\"sailing\"}"
+        },
+        {
+          "name": "Watch Voyage renders the 3/4 open-ocean ship",
+          "ok": true,
+          "detail": "{\"state\":\"deck\",\"hasVoyage\":true,\"speed\":true}"
+        },
+        {
+          "name": "Sea encounter opens in 3/4 open-ocean view",
+          "ok": true,
+          "detail": "{\"state\":\"battle\",\"open\":true}"
+        },
+        {
+          "name": "outpost island found for diorama",
+          "ok": true,
+          "detail": "{\"slug\":\"d10-golden-sands-outpost\",\"id\":\"merrick\",\"name\":\"GOLDEN SANDS OUTPOST\",\"kind\":\"outpost\"}"
+        },
+        {
+          "name": "Outpost diorama renders with upgraded pins",
+          "ok": true,
+          "detail": "{\"pin\":\"emporium\",\"pins\":8}"
+        },
+        {
+          "name": "Moored ship furled-sail sheet available",
+          "ok": true,
+          "detail": "set=sailor"
+        },
+        {
+          "name": "NPC talk overlay shows painted raster bust",
+          "ok": true,
+          "detail": "{\"active\":true,\"raster\":true}"
+        },
+        {
+          "name": "zero page/console/HTTP errors",
+          "ok": true,
+          "detail": "page=0 console=0 http=0"
+        }
+      ],
+      "shots": [
+        "raster-844-seachart-cruising.png",
+        "raster-844-watch-voyage.png",
+        "raster-844-encounter-intro.png",
+        "raster-844-encounter-battle.png",
+        "raster-844-outpost-pins-moored.png",
+        "raster-844-npc-dialogue-bust.png",
+        "raster-844-shipwright-preview.png"
+      ],
+      "errors": {
+        "page": [],
+        "console": [],
+        "http": []
+      },
+      "assets": {
+        "pinsLoaded": true,
+        "pinCount": 18,
+        "hulls": 6,
+        "sets": 6,
+        "busts": 7,
+        "pinIslands": 106,
+        "pinHotspots": 428,
+        "sail": 2,
+        "speed": 159
+      },
+      "chart": {
+        "state": "map",
+        "sail": 2,
+        "pinsReady": true,
+        "mapHot": 7
+      },
+      "voyage": {
+        "id": "v2bslnh",
+        "to": "OLD BRINESTONE FORTRESS",
+        "status": "sailing"
+      },
+      "encounter": {
+        "state": "battle",
+        "open": true
+      },
+      "outpost": {
+        "slug": "d10-golden-sands-outpost",
+        "kind": "outpost",
+        "pin": "emporium",
+        "hotspotPins": [
+          {
+            "id": "shipwright",
+            "name": "LARINNA'S SHIPWRIGHT",
+            "pin": "shipwright"
+          },
+          {
+            "id": "tavern",
+            "name": "THE CAPTAIN'S HEAD",
+            "pin": "tavern"
+          },
+          {
+            "id": "trading",
+            "name": "NW TRADING COMPANY",
+            "pin": "emporium"
+          },
+          {
+            "id": "treasure",
+            "name": "GOLDEN SANDS TREASURE",
+            "pin": "treasure"
+          },
+          {
+            "id": "skull",
+            "name": "GOLDEN SANDS SKULL",
+            "pin": "skull"
+          },
+          {
+            "id": "eastpier",
+            "name": "EAST T-PIER",
+            "pin": "mooring"
+          },
+          {
+            "id": "cove",
+            "name": "STARTING BEACH COVE",
+            "pin": "dig"
+          },
+          {
+            "id": "emissary",
+            "name": "GOLDEN SANDS EMISSARY",
+            "pin": "trade"
+          }
+        ],
+        "mooredImg": true
+      },
+      "talkOverlay": {
+        "active": true,
+        "raster": true
+      },
+      "ok": true
+    }
+  },
+  "summary": {
+    "passed": 28,
+    "failed": 0,
+    "errors": 0
+  }
+}

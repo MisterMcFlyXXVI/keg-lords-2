@@ -522,10 +522,73 @@
     BUST.captain = CAP.c;
   }
 
+  /* ------------------------------------------------------------ raster dialogue busts (assets/portraits/sliced)
+     Seven core NPCs ship a painted GBA bust on the #0e1726 navy backing: Ramsey, Larinna, Merrick,
+     Olivia, Humphrey, Flameheart, Vance. Loaded once; every talk panel, log and diorama reads them. */
+  var RASTER_KEYS = ['ramsey', 'larinna', 'merrick', 'olivia', 'humphrey', 'flameheart', 'vance'];
+  var RASTER_ALIAS = { syndicate: 'vance', trader: 'vance', merchant: 'vance', guild: 'humphrey', hoarder: 'humphrey', hunter: 'merrick', angler: 'merrick' };
+  var RASTER_IMG = {};
+  if (typeof Image !== 'undefined') RASTER_KEYS.forEach(function (k) {
+    var im = new Image(); im._ok = false;
+    im.onload = function () { im._ok = true; };
+    im.onerror = function () { im._ok = false; };
+    im.src = 'assets/portraits/sliced/' + k + '.png';
+    RASTER_IMG[k] = im;
+  });
+  function rasterKey(key) {
+    key = String(key || '').toLowerCase();
+    if (RASTER_KEYS.indexOf(key) >= 0) return key;
+    return RASTER_ALIAS[key] || null;
+  }
+  function rasterImg(key) {
+    var k = rasterKey(key); if (!k) return null;
+    var im = RASTER_IMG[k];
+    return (im && im._ok && im.naturalWidth) ? im : null;
+  }
+  function rasterKeyForDialog(d) {
+    if (!d) return null;
+    var s = (String(d.name || '') + ' ' + String(d.portrait || '')).toLowerCase();
+    for (var i = 0; i < RASTER_KEYS.length; i++) if (s.indexOf(RASTER_KEYS[i]) >= 0) return RASTER_KEYS[i];
+    return null;
+  }
+  function rasterKeyForHotspot(h) {
+    if (!h) return null;
+    var s = (String(h.name || '') + ' ' + String(h.id || '') + ' ' + String(h.sub || '')).toLowerCase();
+    for (var i = 0; i < RASTER_KEYS.length; i++) if (s.indexOf(RASTER_KEYS[i]) >= 0) return RASTER_KEYS[i];
+    return null;
+  }
+  /* Flat mahogany frame + brass corners around the painted bust; returns false until the PNG is decoded. */
+  function drawRaster(ctx, key, x, y, w, h) {
+    var im = rasterImg(key); if (!im) return false;
+    x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
+    R(ctx, x, y, w, h, '#0b1426');
+    R(ctx, x + 1, y + 1, w - 2, h - 2, '#5a2a1a'); R(ctx, x + 1, y + 1, w - 2, 1, '#8a4a2a'); R(ctx, x + 1, y + h - 2, w - 2, 1, '#3a1a0e');
+    R(ctx, x + 2, y + 2, w - 4, h - 4, '#0b1426');
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(im, x + 3, y + 3, w - 6, h - 6);
+    ctx.restore();
+    R(ctx, x + 2, y + 2, 2, 2, '#f9c74f'); R(ctx, x + w - 4, y + 2, 2, 2, '#f9c74f');
+    R(ctx, x + 2, y + h - 4, 2, 2, '#f9c74f'); R(ctx, x + w - 4, y + h - 4, 2, 2, '#f9c74f');
+    return true;
+  }
+
   /* frame + live details: navy outline, mahogany bevel, dithered bust backdrop */
   function drawBust(ctx, key, x, y, t, sc) {
     sc = sc || 1; var s = 40 * sc;
     var inf = INFO[key]; if (!inf) return;
+    var rIm = rasterImg(key);
+    if (rIm) {
+      var rBob = key === 'flameheart' ? Math.round(Math.sin(t * 9) * 0.8 * sc) : 0;
+      R(ctx, x, y, s, s, '#0b1426'); R(ctx, x + sc, y + sc, s - 2 * sc, s - 2 * sc, '#5a2a1a'); R(ctx, x + sc, y + sc, s - 2 * sc, sc, '#8a4a2a'); R(ctx, x + sc, y + s - 2 * sc, s - 2 * sc, sc, '#3a1a0e');
+      R(ctx, x + 2 * sc, y + 2 * sc, s - 4 * sc, s - 4 * sc, '#0b1426');
+      ctx.save(); ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(rIm, x + 3 * sc, y + 3 * sc + rBob, s - 6 * sc, s - 6 * sc);
+      ctx.restore();
+      R(ctx, x + 2 * sc, y + 2 * sc, 2 * sc, 2 * sc, '#f9c74f'); R(ctx, x + s - 4 * sc, y + 2 * sc, 2 * sc, 2 * sc, '#f9c74f');
+      R(ctx, x + 2 * sc, y + s - 4 * sc, 2 * sc, 2 * sc, '#f9c74f'); R(ctx, x + s - 4 * sc, y + s - 4 * sc, 2 * sc, 2 * sc, '#f9c74f');
+      return;
+    }
     R(ctx, x, y, s, s, '#0b1426'); R(ctx, x + sc, y + sc, s - 2 * sc, s - 2 * sc, '#5a2a1a'); R(ctx, x + sc, y + sc, s - 2 * sc, sc, '#8a4a2a'); R(ctx, x + sc, y + s - 2 * sc, s - 2 * sc, sc, '#3a1a0e');
     R(ctx, x + 2 * sc, y + 2 * sc, s - 4 * sc, s - 4 * sc, '#0b1426');
     var ix = x + 3 * sc, iy = y + 3 * sc, is = s - 6 * sc;
@@ -593,13 +656,15 @@
   TALK.tap = function () { advance(); };
   TALK.draw = function (ctx, g, hot) {
     if (!Z) return;
-    var y = 214, inf = INFO[Z.key];
+    var y = 214, inf = INFO[Z.key] || INFO.tavern, tx = 66;
     Art.panel(ctx, 10, y, 460, 96, 'parch');
-    drawBust(ctx, Z.key, 18, y + 10, Z.t, 1);
-    T(ctx, inf.name, 66, y + 10, 'ink', 'left'); T(ctx, inf.sub, 458, y + 10, 'brown', 'right');
-    R(ctx, 66, y + 21, 392, 1, '#5a2a1a');
+    /* the seven painted busts get a taller 58x62 frame; every other keeper keeps the 40px pixel bust */
+    if (drawRaster(ctx, Z.key, 16, y + 4, 58, 62)) tx = 82;
+    else drawBust(ctx, Z.key, 18, y + 10, Z.t, 1);
+    T(ctx, inf.name, tx, y + 10, 'ink', 'left'); T(ctx, inf.sub, 458, y + 10, 'brown', 'right');
+    R(ctx, tx, y + 21, 458 - tx, 1, '#5a2a1a');
     var full = Z.lines[Z.idx] || '', shown = full.slice(0, Math.floor(Z.chars));
-    Art.wrap(shown, 52).slice(0, 5).forEach(function (ln, i) { T(ctx, ln, 66, y + 28 + i * 11, 'ink', 'left'); });
+    Art.wrap(shown, 52).slice(0, 5).forEach(function (ln, i) { T(ctx, ln, tx, y + 28 + i * 11, 'ink', 'left'); });
     var done = Z.chars >= full.length;
     if (done && !lastLine() && Math.sin(Z.t * 6) > 0) T(ctx, '[A]', 454, y + 80, 'gold', 'right');
     if (done && lastLine()) {
@@ -848,7 +913,7 @@
     else lines.push('TAKE A SYNDICATE CARGO CONTRACT. KEEP IT FRESH AND DELIVER IT AT ANY ALLIANCE TENT.');
     var next = Extras.nextMilestone ? Extras.nextMilestone('merchant') : 0;
     lines.push(next ? 'NEXT MILESTONE: LEVEL ' + next + ' - ' + milestoneText('merchant', next) + '.' : 'ALL SYNDICATE MILESTONES EARNED.');
-    say('syndicate', lines, syndicateMenu);
+    say('vance', lines, syndicateMenu);
   }
   function talkGuild(id) {
     if (id === 'hoarders') say('humphrey', ['WELCOME TO THE GOLD HOARDERS. EVERYTHING GLITTERS HERE.', 'THE KEYS ON MY RING OPEN NOTHING NOW. I KEEP THEM FOR COMFORT.', 'MILESTONES AT LEVEL 10, 25 AND 50 HANG COATS, HATS AND SAIL MOTIFS ON THE WALL.'], humphreyMenu);
@@ -1004,7 +1069,8 @@
     kind = String(kind || '').toLowerCase();
     if (kind === 'souls' || kind === 'skull' || kind === 'guild:souls') { talkGuild('souls'); return; }
     if (kind === 'merchant' || kind === 'trade' || kind === 'trading' || kind === 'vance' || kind === 'syndicate' || kind === 'guild:merchant') { talkGuild('merchant'); return; }
-    if (kind === 'hoarders' || kind === 'treasure' || kind === 'guild:hoarders') kind = 'hoarder';
+    if (kind === 'hoarders' || kind === 'treasure' || kind === 'guild:hoarders') { talkGuild('hoarders'); return; }
+    if (kind === 'hunter' || kind === 'angler' || kind === 'anglers' || kind === 'merrick') { talkMerrick(); return; }
     if (kind === 'shipwright' || kind === 'shop' || kind === 'wright') kind = 'wright';
     if (['tavern', 'seadog', 'hoarder', 'wright', 'hunter', 'outfitter', 'weapons', 'trader', 'guild'].indexOf(kind) < 0) kind = 'tavern';
     say(kind, outpostLines(kind, it), outpostMenu(kind, it));
@@ -1020,16 +1086,26 @@
       if (window.SeaDogArena) { SeaDogArena.open(); return true; }
       return false;
     }
+    /* the seven painted NPCs answer to their own name wherever they stand */
+    if (/ramsey/.test(nm)) { talkRamsey(); return true; }
+    if (/larinna/.test(nm)) { talkLarinna(); return true; }
+    if (/merrick/.test(nm)) { talkMerrick(); return true; }
+    if (/madame olivia|\bolivia\b/.test(nm)) { talkGuild('souls'); return true; }
+    if (/humphrey/.test(nm)) { talkGuild('hoarders'); return true; }
+    if (/flameheart/.test(nm)) { talkFlame(); return true; }
+    if (/vance/.test(nm)) { talkVance(); return true; }
     if (talk === 'merchant' || id === 'trade' || id === 'trading') { talkGuild('merchant'); return true; }
     if (id === 'guild' || (act === 'guild' && /guild/.test(nm))) {
-      if (/hoarder|treasure/.test(nm)) { talkOutpost('hoarder', info); return true; }
+      if (/hoarder|treasure/.test(nm)) { talkGuild('hoarders'); return true; }
       if (/skull|soul/.test(nm)) { talkGuild('souls'); return true; }
       if (/trade|merchant|alliance/.test(nm)) { talkGuild('merchant'); return true; }
-      talkOutpost('guild', info); return true;
+      if (/angler|hunter|fish/.test(nm)) { talkMerrick(); return true; }
+      if (/reaper/.test(nm)) { talkGuild('souls'); return true; }
+      talkGuild('hoarders'); return true;
     }
     if (talk === 'souls' || id === 'skull' || /skull|soul/.test(id)) { talkGuild('souls'); return true; }
-    if (talk === 'hoarder' || id === 'treasure' || /treasure|hoard/.test(id)) { talkOutpost('hoarder', info); return true; }
-    if (talk === 'hunter' || /hunter|angler/.test(id)) { talkOutpost('hunter', info); return true; }
+    if (talk === 'hoarder' || id === 'treasure' || /treasure|hoard/.test(id)) { talkGuild('hoarders'); return true; }
+    if (talk === 'hunter' || /hunter|angler/.test(id)) { talkMerrick(); return true; }
     if (act === 'tavern' || talk === 'tavern' || /tavern/.test(id)) {
       var seaDog = (ctx && (ctx.islandId === 'seadog' || /sea-dog|seadog/.test(ctx.slug || ''))) || /seadog|sea dog/.test(id) || /glorious sea dog/.test(nm);
       talkOutpost(seaDog ? 'seadog' : 'tavern', info); return true;
@@ -1226,6 +1302,7 @@
 
   window.Portraits = { figure: figure, SP: SP,
     BUST: BUST, INFO: INFO, drawBust: drawBust, say: say, reply: reply, talkGuild: talkGuild, talkLarinna: talkLarinna, talkMerrick: talkMerrick, talkVance: talkVance, talkOutpost: talkOutpost,
+    RASTER_KEYS: RASTER_KEYS, rasterKey: rasterKey, rasterImg: rasterImg, drawRaster: drawRaster, rasterKeyForDialog: rasterKeyForDialog, rasterKeyForHotspot: rasterKeyForHotspot,
     talkSyndicate: talkSyndicate, talkDiorama: talkDiorama, outpostMenu: outpostMenu,
     talkRamsey: talkRamsey, talkFlame: talkFlame, bounties: bounties, bountyEligible: bountyEligible, actors: function () { return ACT; }
   };

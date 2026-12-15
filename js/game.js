@@ -1280,7 +1280,7 @@
       for (var ei = 0; ei < eh.length; ei++) G.hotspots.push(eh[ei]);
     }
     Art.panel(ctx, 354, 84, 120, 16, 'dark');
-    Art.text(ctx, '[CINEMATIC]', 414, 89, { color: 'gold', align: 'center', shadow: 'dark' });
+    Art.text(ctx, '[WATCH VOYAGE]', 414, 89, { color: 'gold', align: 'center', shadow: 'dark' });
     G.hotspots.push({ x: 354, y: 84, w: 120, h: 16, act: 'cinematic' });
     Art.panel(ctx, 354, 102, 120, 14, 'dark');
     Art.text(ctx, 'TRIM SAILS -15%', 414, 106, { color: 'teal', align: 'center', shadow: 'dark' });
@@ -1559,40 +1559,69 @@
 
   function drawSloop() {
     var s = G.sloop;
-    var idx = ((Math.round(s.angle / (Math.PI / 8)) % 16) + 16) % 16;
-    var set = Art.sloop.sets[idx];
-    if (!set) return;
-    var sailFrame = [0, 1, 2][Math.min(2, Math.max(0, s.sail | 0))] || 0;
     var bob = Math.sin(G.time * 2.2) * 1.2;
-    var half = Art.sloop.size / 2;
-    var px = Math.round(s.x - half), py = Math.round(s.y - half + bob);
-    /* wake behind anchored ship */
-    if (Math.abs(s.speed) < 4) {
-      ctx.fillStyle = 'rgba(202,240,248,.20)';
-      ctx.fillRect(Math.round(s.x - 46), Math.round(s.y - 2), 10, 2);
+    var moving = (s.sail | 0) > 0 && Math.abs(s.speed) > 2.5;
+    var flip = Math.cos(s.angle) >= 0;
+    var drewRaster = false;
+    /* 3/4 Sea Chart / Open-Ocean view: the captain's 3-layer modular ship (hull + wheel/capstan/cannons + sails/figurehead).
+       Furled sails at anchor and in port, 3-frame billowing sails under way. Whole pixels only. */
+    if (window.ShipRaster && window.Cosmetics) {
+      var spec = Cosmetics.shipSpec();
+      var sc = 0.82;
+      /* 1px waterline seat + foam wash, wake trailing behind the stern */
+      ctx.fillStyle = 'rgba(10,34,48,.40)';
+      ctx.fillRect(Math.round(s.x - 60), Math.round(s.y - 2 + bob), 120, 4);
+      ctx.fillStyle = 'rgba(202,240,248,.26)';
+      ctx.fillRect(Math.round(s.x - 52), Math.round(s.y + 4 + bob), 104, 2);
+      if (moving) {
+        var wdir = flip ? -1 : 1;
+        for (var wi = 0; wi < 5; wi++) {
+          ctx.fillStyle = wi % 2 ? 'rgba(233,251,255,.55)' : 'rgba(202,240,248,.38)';
+          var wx = Math.round(s.x + wdir * (56 + wi * 10));
+          ctx.fillRect(wx, Math.round(s.y + 3 + bob + (wi & 1)), Math.max(2, 7 - (wi >> 1)), 2);
+        }
+      }
+      drewRaster = ShipRaster.draw(ctx, spec, s.x, s.y + 6 + bob, sc, {
+        mode: moving ? 'sail' : 'moored',
+        frame: ShipRaster.frame(G.time * 1.35),
+        flip: flip
+      });
     }
-    /* 3-layer modular sloop: bare hull -> equipped wheel/capstan/cannons -> sails/figurehead.
-       Whole pixels only: every layer is blitted with imageSmoothingEnabled=false. */
+    if (!drewRaster) {
+      /* legacy procedural fallback until the raster sprites finish decoding */
+      var idx = ((Math.round(s.angle / (Math.PI / 8)) % 16) + 16) % 16;
+      var set = Art.sloop.sets[idx];
+      if (!set) return;
+      var sailFrame = [0, 1, 2][Math.min(2, Math.max(0, s.sail | 0))] || 0;
+      var half = Art.sloop.size / 2;
+      var px = Math.round(s.x - half), py = Math.round(s.y - half + bob);
+      if (Math.abs(s.speed) < 4) {
+        ctx.fillStyle = 'rgba(202,240,248,.20)';
+        ctx.fillRect(Math.round(s.x - 46), Math.round(s.y - 2), 10, 2);
+      }
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      var layerSet = Art.sloop.layers && Art.sloop.layers[idx] && Art.sloop.layers[idx][sailFrame];
+      if (layerSet && layerSet.hull && layerSet.equipment && layerSet.sails) {
+        ctx.drawImage(layerSet.hull, px, py, Art.sloop.size, Art.sloop.size);
+        ctx.drawImage(layerSet.equipment, px, py, Art.sloop.size, Art.sloop.size);
+        ctx.drawImage(layerSet.sails, px, py, Art.sloop.size, Art.sloop.size);
+      } else {
+        var img = set[sailFrame];
+        if (img) ctx.drawImage(img, px, py);
+      }
+      ctx.restore();
+    }
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    var layerSet = Art.sloop.layers && Art.sloop.layers[idx] && Art.sloop.layers[idx][sailFrame];
-    if (layerSet && layerSet.hull && layerSet.equipment && layerSet.sails) {
-      ctx.drawImage(layerSet.hull, px, py, Art.sloop.size, Art.sloop.size);
-      ctx.drawImage(layerSet.equipment, px, py, Art.sloop.size, Art.sloop.size);
-      ctx.drawImage(layerSet.sails, px, py, Art.sloop.size, Art.sloop.size);
-    } else {
-      var img = set[sailFrame];
-      if (img) ctx.drawImage(img, px, py);
-    }
     /* the captain rides the helm while the opening cast-off plays out */
     if (window.Intro && Intro.castoffActive && Intro.castoffActive()) {
       var cap = Art.pirate && Art.pirate.down && Art.pirate.down[0];
       if (cap) {
-        var hx = s.x - Math.cos(s.angle) * 24, hy = s.y - Math.sin(s.angle) * 24 + bob;
+        var hx = s.x - Math.cos(s.angle) * 24 + (drewRaster ? (flip ? -8 : 8) : 0), hy = s.y - Math.sin(s.angle) * 24 + bob;
         ctx.drawImage(cap, Math.round(hx - 8), Math.round(hy - 20), 16, 20);
       }
     }
-    ctx.restore();
     /* deck cargo */
     var chests = s.chests;
     for (var i = 0; i < chests.length && i < 4; i++) {
@@ -1600,14 +1629,15 @@
       var rx = lx * Math.cos(s.angle) - ly * Math.sin(s.angle);
       var ry = lx * Math.sin(s.angle) + ly * Math.cos(s.angle);
       var cargo = chests[i];
-      var sc = Art.PROP[cargo && cargo.ashen ? 'chest_small_ashen' : 'chest_small'] || Art.PROP.chest_small;
-      ctx.drawImage(sc.c, Math.round(s.x + rx - sc.ax), Math.round(s.y + ry - sc.ay + bob));
+      var csc = Art.PROP[cargo && cargo.ashen ? 'chest_small_ashen' : 'chest_small'] || Art.PROP.chest_small;
+      ctx.drawImage(csc.c, Math.round(s.x + rx - csc.ax), Math.round(s.y + ry - csc.ay + bob));
     }
     if (window.Pets) Pets.drawBow(ctx, s, bob, G.time);
-    /* anchored marker */
+    /* anchored marker: gold anchor above the furled ship */
     if (s.sail === 0 && Math.abs(s.speed) < 6 && G.mode === 'sail') {
-      ctx.drawImage(Art.icons.anchor, Math.round(s.x - 6), Math.round(s.y - 40));
+      ctx.drawImage(Art.icons.anchor, Math.round(s.x - 6), Math.round(s.y - 62));
     }
+    ctx.restore();
   }
 
   /* ---------------- boot ---------------- */

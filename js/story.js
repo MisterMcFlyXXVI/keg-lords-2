@@ -799,10 +799,15 @@
     if (lit) px(g, '#ffffff', 3, 2);
     return c;
   }
-  function drawLog(ctx) {
+  function drawLog(ctx, g, hot) {
     var s = st(), ch = chapter();
+    hot = hot || [];
     if (!A.scroll) { A.scroll = bakeScroll(); A.keyOn = bakeKeyIcon(1); A.keyOff = bakeKeyIcon(0); }
     ctx.drawImage(A.scroll, 18, 30);
+    /* Captain Ramsey's painted GBA bust marks the log; tap him for a word on the hunt */
+    if (window.Portraits && Portraits.drawRaster) {
+      if (Portraits.drawRaster(ctx, 'ramsey', 38, 36, 34, 36)) hot.push({ x: 32, y: 30, w: 46, h: 48, fn: function () { if (Portraits.talkRamsey) Portraits.talkRamsey(); } });
+    }
     T(ctx, 'THE MYSTERY OF MISTER MCFLY XXVI', 240, 42, 'ink', 'center', null);
     rct(ctx, '#a8905e', 40, 50, 400, 1);
     T(ctx, s.won ? 'CASE CLOSED' : 'CHAPTER ' + ch + ': ' + CH[ch], 240, 55, 'brown', 'center', null);

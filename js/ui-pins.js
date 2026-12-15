@@ -1,183 +1,99 @@
-/* Keg Lords — 16x16 GBA hotspot pins. Flat pixel rects only, one dark outline, a 2-frame bob. */
+/* Keg Lords — 24x24 GBA shield pins (18-icon atlas, 6x3 cells) for hotspots, NPCs and Sea Chart markers.
+   Source art: assets/ui-pins-source.JPG, sliced + keyed to alpha by scripts/slice-ui-pins.mjs -> assets/ui-pins.png.
+   Rows: shops | factions + harbour vault | world & nav pins. */
 (function () {
   'use strict';
-  var PAL = {
-    K: '#17120e', W: '#f8f2dc', G: '#f2b63c', Y: '#a86b1c', C: '#ffe6a6',
-    B: '#8a5a2b', D: '#4b2e15', R: '#c1121f', T: '#48cae4', S: '#b9c4cc',
-    P: '#5b2383', V: '#b26bff', N: '#254b8a', E: '#6fa8ff', L: '#7ec850', X: '#ff4d5a'
+  var IDS = [
+    'tavern', 'shipwright', 'weaponsmith', 'outfitter', 'clothing', 'emporium',
+    'treasure', 'skull', 'trade', 'anglers', 'reapers', 'vault',
+    'larinna', 'grotto', 'naming', 'mooring', 'voyage', 'dig'
+  ];
+  var COLS = 6, ROWS = 3, CELL = 24;
+  /* legacy 16px ids + semantic names resolve onto the 18 shields */
+  var ALIAS = {
+    /* old atlas */
+    anchor: 'mooring', tankards: 'tavern', chest: 'treasure', crate: 'outfitter', cutlass: 'weaponsmith', banner: 'trade', quest: 'dig', key: 'vault',
+    /* places & markers */
+    ship: 'vault', fort: 'vault', keyhole: 'vault', port: 'mooring', harbour: 'mooring', harbor: 'mooring', seaport: 'mooring', dock: 'mooring', pier: 'mooring',
+    outpost: 'emporium', town: 'emporium', hideout: 'reapers', reaper: 'reapers', pirate: 'reapers', island: 'voyage', isle: 'voyage', scroll: 'voyage',
+    digspot: 'dig', treasure_dig: 'dig', grotto: 'grotto', grottohatch: 'grotto', name: 'naming', shipname: 'naming', journal: 'naming',
+    shop: 'emporium', store: 'outfitter', general: 'outfitter', cloth: 'clothing', clothier: 'clothing', tailor: 'clothing', weapon: 'weaponsmith', weapons: 'weaponsmith', arms: 'weaponsmith',
+    hoarder: 'treasure', hoarders: 'treasure', guild_hoarders: 'treasure', gold: 'treasure',
+    souls: 'skull', guild_souls: 'skull', order: 'skull',
+    merchant: 'trade', syndicate: 'trade', guild_merchant: 'trade', alliance: 'trade',
+    angler: 'anglers', anglers: 'anglers', hunter: 'anglers', hunters: 'anglers', guild_anglers: 'anglers', fish: 'anglers',
+    larinna: 'larinna'
   };
-  var M = {
-    anchor: [
-      '................',
-      '......KKKK......',
-      '.....KSSSSK.....',
-      '.....KSKKSK.....',
-      '.....KSKKSK.....',
-      '......KSSK......',
-      '...KKKKSSKKKK...',
-      '..KGGGKSSKGGGK..',
-      '..KGGGKSSKGGGK..',
-      '...KKKKSSKKKK...',
-      '......KSSK......',
-      '.....KSSSSK.....',
-      '....KGGKSSKGGK..',
-      '....KGGKSSKGGK..',
-      '.....KKKKKKKK...',
-      '................'
-    ],
-    tankards: [
-      '................',
-      '...KKKK..KKKK...',
-      '..KWWWWKKWWWWK..',
-      '..KWCWWKKWWCWK..',
-      '..KWWWWKKWWWWK..',
-      '..KGGGGKKGGGGK..',
-      '.KGGGGGGGGGGGGK.',
-      '.KGKGGGGGGGGKGK.',
-      '.KGKGGGGGGGGKGK.',
-      '.KGGGGGGGGGGGGK.',
-      '..KGGGGKKGGGGK..',
-      '..KGGGGKKGGGGK..',
-      '...KKKKK..KKKK..',
-      '................',
-      '................',
-      '................'
-    ],
-    chest: [
-      '................',
-      '....KKKKKKKK....',
-      '...KGGGGGGGGK...',
-      '...KGGCGGGGGK...',
-      '...KGGGGGGGGK...',
-      '...KKKKKKKKKK...',
-      '...KBBBBBBBBK...',
-      '...KBYYBBYYBK...',
-      '...KBYGKKGYBK...',
-      '...KBYYBBYYBK...',
-      '...KBBBBBBBBK...',
-      '...KKKKKKKKKK...',
-      '................',
-      '.....KKKKKK.....',
-      '.....KGGGGK.....',
-      '......KKKK......'
-    ],
-    skull: [
-      '................',
-      '.....KKKKKK.....',
-      '....KVVVVVVK....',
-      '...KVVVVVVVVK...',
-      '...KVWWVVWWVK...',
-      '...KVWPVVPWVK...',
-      '...KVWWVVWWVK...',
-      '....KVWPPWVK....',
-      '....KVVVVVVK....',
-      '....KVKVKVKVK...',
-      '.....KKKKKKK....',
-      '................',
-      '................',
-      '................',
-      '................',
-      '................'
-    ],
-    crate: [
-      '................',
-      '...KKKKKKKKKK...',
-      '...KBBBBBBBBK...',
-      '...KBKBBBBKBK...',
-      '...KBBKBBKBBK...',
-      '...KBBBKKBBBK...',
-      '...KBBKBBKBBK...',
-      '...KBKBBBBKBK...',
-      '...KBBBBBBBBK...',
-      '...KKKKKKKKKK...',
-      '..KKKK..........',
-      '..KGGKK.........',
-      '...KGGKK........',
-      '....KGGKK.......',
-      '.....KGGKK......',
-      '......KKKK......'
-    ],
-    cutlass: [
-      '................',
-      '..KK........KK..',
-      '.KWSK......KWSK.',
-      '.KWSK......KWSK.',
-      '..KWSK....KWSK..',
-      '...KWSK..KWSK...',
-      '....KWSKWSK.....',
-      '.....KWWWK......',
-      '....KKGGGKK.....',
-      '...KGGGKGGGK....',
-      '..KGGK...KGGK...',
-      '..KKK.....KKK...',
-      '................',
-      '................',
-      '................',
-      '................'
-    ],
-    banner: [
-      '................',
-      '.......KK.......',
-      '.......KK.......',
-      '....KKKKKKKK....',
-      '...KNNNNNNNNK...',
-      '...KNCWWNNNNK...',
-      '...KNCWWNNNNK...',
-      '...KNNNNNNNNK...',
-      '...KNNGGGNNNK...',
-      '...KNNGGGNNNK...',
-      '...KNNNNNNNNK...',
-      '...KNNNNNNNNK...',
-      '....KKKKKKKK....',
-      '.......KKK......',
-      '.......KK.......',
-      '................'
-    ],
-    quest: [
-      '................',
-      '..KKKKKKKKKKKK..',
-      '..KCCCCCCCCCCK..',
-      '..KCCXCCCCXCCK..',
-      '..KCCCXCCXCCCK..',
-      '..KCCCCXXCCCCK..',
-      '..KCCCXCCXCCCK..',
-      '..KCCXCCCCXCCK..',
-      '..KCCCCCCCCCCK..',
-      '..KKKKKKKKKKKK..',
-      '...........KKK..',
-      '..........KBBK..',
-      '.........KBBK...',
-      '........KBBK....',
-      '.......KSSK.....',
-      '......KKKKK.....'
-    ],
-    key: [
-      '................',
-      '....KKKK........',
-      '...KGGGGK.......',
-      '..KGGKKGGK......',
-      '..KGK..KGK......',
-      '..KGGKKGGK......',
-      '...KGGGGK.......',
-      '....KGGK........',
-      '....KGGK........',
-      '....KGGK........',
-      '....KGGKKK......',
-      '....KGGKGK......',
-      '....KGGKKK......',
-      '....KGGK........',
-      '....KKKK........',
-      '................'
-    ]
+  /* fallback shield colours (used only before the raster atlas finishes loading) */
+  var FB = {
+    tavern: ['#7a3b1f', '#e8b04a'], shipwright: ['#2f4a5a', '#9aa7b2'], weaponsmith: ['#6a1f1f', '#e8d8c0'], outfitter: ['#24406a', '#e8b04a'],
+    clothing: ['#4a2a5a', '#c9a227'], emporium: ['#3a1f5a', '#b26bff'], treasure: ['#24502e', '#e0a93a'], skull: ['#2a2438', '#7ad7d7'],
+    trade: ['#20386a', '#f9c74f'], anglers: ['#1d4a4f', '#8ae0ea'], reapers: ['#3a1418', '#e8d8c0'], vault: ['#4a2f1b', '#f4d58d'],
+    larinna: ['#2f2f36', '#c0392b'], grotto: ['#1d3f44', '#7ad7d7'], naming: ['#6a3f1f', '#f4d58d'], mooring: ['#1d5f7c', '#f4d58d'],
+    voyage: ['#6a4a24', '#f4d58d'], dig: ['#2f2f36', '#c0392b']
   };
-  /* keep only rows that exist: every matrix is 16x16 in the source above */
-  var IDS = ['anchor', 'tankards', 'chest', 'skull', 'crate', 'cutlass', 'banner', 'quest', 'key'];
-  function hash(id) {
-    var h = 0;
-    for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) & 1023;
-    return h;
+  function canonical(id) {
+    if (!id) return 'voyage';
+    id = String(id).toLowerCase();
+    if (IDS.indexOf(id) >= 0) return id;
+    return ALIAS[id] || 'voyage';
   }
-  /* one 16x16 sheet, nine frames, no per-pixel drawing on the hot path */
+  function idxOf(id) { return IDS.indexOf(canonical(id)); }
+  /* which shield a diorama / world hotspot wears, by action + icon + name */
+  function forHotspot(h) {
+    if (!h) return 'voyage';
+    var id = String(h.id || '').toLowerCase(), act = String(h.action || '').toLowerCase();
+    var icon = String(h.icon || '').toLowerCase(), nm = String(h.name || '').toLowerCase(), talk = String(h.talk || '').toLowerCase();
+    if (id === 'mooring' || id === 'eastpier' || (icon === 'anchor' && (act === 'talk' || act === 'voyage'))) return 'mooring';
+    if (act === 'dig') return 'dig';
+    if (act === 'lock') return 'vault';
+    if (act === 'duel') return 'skull';
+    if (act === 'journal') return 'naming';
+    if (act === 'grotto') return 'grotto';
+    if (act === 'tavern' || act === 'hall' || icon === 'tankards') return 'tavern';
+    if (act === 'emissary') return 'trade';
+    if (act === 'guild' || talk === 'hoarder' || talk === 'souls' || talk === 'merchant') {
+      if (/skull|soul/.test(nm + ' ' + id + ' ' + talk)) return 'skull';
+      if (/trade|merchant|alliance/.test(nm + ' ' + id + ' ' + talk)) return 'trade';
+      if (/angler|hunter|fish/.test(nm + ' ' + id + ' ' + talk)) return 'anglers';
+      if (/reaper/.test(nm + ' ' + id)) return 'reapers';
+      return 'treasure';
+    }
+    if (act === 'shop') {
+      if (icon === 'cutlass' || /weapon|arms/.test(nm + ' ' + id)) return 'weaponsmith';
+      if (icon === 'anchor' || /shipwright|wright|mooring|yard/.test(nm + ' ' + id)) return 'shipwright';
+      if (/cloth|tailor/.test(nm + ' ' + id)) return 'clothing';
+      if (/outfit/.test(nm + ' ' + id)) return 'outfitter';
+      if (/trader|trading|company|emporium/.test(nm + ' ' + id)) return 'emporium';
+      if (/store/.test(nm + ' ' + id)) return 'outfitter';
+      return 'emporium';
+    }
+    if (/larinna/.test(nm)) return 'larinna';
+    if (icon === 'cutlass') return 'weaponsmith';
+    if (icon === 'banner') return 'trade';
+    if (icon === 'key') return 'vault';
+    if (icon === 'skull') return 'reapers';
+    if (icon === 'chest') return 'treasure';
+    if (icon === 'crate') return 'outfitter';
+    if (icon === 'tankards') return 'tavern';
+    if (icon === 'anchor') return 'mooring';
+    if (icon === 'quest') return 'voyage';
+    return 'voyage';
+  }
+  /* which shield a whole island wears on the Sea Chart */
+  function forKind(kind) {
+    switch (String(kind || '').toLowerCase()) {
+      case 'outpost': return 'emporium';
+      case 'seaport': return 'mooring';
+      case 'fort': return 'vault';
+      case 'hideout': return 'reapers';
+      case 'grotto': return 'grotto';
+      default: return 'voyage';
+    }
+  }
+  function hash(id) { var h = 0; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) & 1023; return h; }
+
+  /* one 144x72 atlas, eighteen 24x24 frames, no per-pixel drawing on the hot path */
   var sheet = null, loaded = false;
   if (typeof Image !== 'undefined') {
     sheet = new Image();
@@ -185,42 +101,49 @@
     sheet.onerror = function () { loaded = false; };
     sheet.src = 'assets/ui-pins.png';
   }
+  function fallback(ctx, idc, dx, dy, s) {
+    var col = FB[idc] || FB.voyage, k = s / 24;
+    function fr(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(dx + x * k), Math.round(dy + y * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))); }
+    fr(5, 1, 14, 2, '#0e0b0a'); fr(3, 3, 18, 9, '#0e0b0a'); fr(3, 12, 16, 5, '#0e0b0a'); fr(6, 17, 12, 3, '#0e0b0a'); fr(9, 20, 6, 2, '#0e0b0a');
+    fr(5, 3, 14, 8, col[0]); fr(5, 11, 12, 5, col[0]); fr(8, 16, 8, 2, col[0]);
+    fr(10, 7, 4, 4, col[1]); fr(9, 15, 6, 2, col[1]);
+    fr(5, 23, 14, 1, 'rgba(10,9,12,.35)');
+  }
+  /* legacy signature: 24x24 at (x,y) with a 2-frame bob and a contact shadow */
   function draw(ctx, id, x, y, t) {
-    var rows = M[id] || M.anchor;
-    x = Math.round(x); y = Math.round(y);
-    var bob = ((Math.floor((t || 0) * 2) + hash(id)) % 2) ? 0 : -1;
+    var idc = canonical(id), idx = idxOf(idc);
+    x = Math.round(x || 0); y = Math.round(y || 0);
+    var bob = ((Math.floor((t || 0) * 2) + hash(idc)) % 2) ? 0 : -1;
     var top = y + bob;
-    /* 1px contact shadow under the pin tip */
     ctx.save();
-    ctx.globalAlpha = 0.35;
+    ctx.globalAlpha = 0.32;
     ctx.fillStyle = '#000000';
-    ctx.fillRect(x + 5, y + 17, 6, 2);
+    ctx.fillRect(x + 7, y + 23, 9, 2);
     ctx.restore();
-    var idx = IDS.indexOf(id);
-    if (loaded && sheet && idx >= 0) {
-      ctx.drawImage(sheet, idx * 16, 0, 16, 16, x, top, 16, 16);
+    if (loaded && sheet && sheet.naturalWidth) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(sheet, (idx % COLS) * CELL, Math.floor(idx / COLS) * CELL, CELL, CELL, x, top, CELL, CELL);
       return;
     }
-    /* matrix fallback: every filled pixel stamps its 8 neighbours in ink first */
-    ctx.fillStyle = PAL.K;
-    for (var r = 0; r < rows.length; r++) {
-      for (var c = 0; c < 16; c++) {
-        if (rows[r].charAt(c) === '.') continue;
-        for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
-          ctx.fillRect(x + c + dx, top + r + dy, 1, 1);
-        }
-      }
-    }
-    /* flat colour pass */
-    for (var rr = 0; rr < rows.length; rr++) {
-      var row = rows[rr];
-      for (var cc = 0; cc < 16; cc++) {
-        var ch = row.charAt(cc);
-        if (ch === '.') continue;
-        ctx.fillStyle = PAL[ch] || PAL.W;
-        ctx.fillRect(x + cc, top + rr, 1, 1);
-      }
-    }
+    fallback(ctx, idc, x, top, CELL);
   }
-  window.Pins = { IDS: IDS, PAL: PAL, M: M, TIP: 17, draw: draw, loaded: function () { return loaded; }, sheet: function () { return sheet; } };
+  /* centred, scaled shield for maps and markers: nearest-neighbour blit of the 24x24 cell */
+  function drawAt(ctx, id, cx, cy, size, t, opt) {
+    var idc = canonical(id), idx = idxOf(idc);
+    var s = Math.max(8, Math.round(size || 24));
+    var dx = Math.round(cx - s / 2), dy = Math.round(cy - s / 2);
+    if (opt && opt.bob) dy += ((Math.floor((t || 0) * 2) + hash(idc)) % 2) ? 0 : -1;
+    if (loaded && sheet && sheet.naturalWidth) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(sheet, (idx % COLS) * CELL, Math.floor(idx / COLS) * CELL, CELL, CELL, dx, dy, s, s);
+      return true;
+    }
+    fallback(ctx, idc, dx, dy, s);
+    return false;
+  }
+  window.Pins = {
+    IDS: IDS, COLS: COLS, ROWS: ROWS, CELL: CELL, TIP: 23, W: COLS * CELL, H: ROWS * CELL,
+    canonical: canonical, alias: canonical, iconFor: canonical, forHotspot: forHotspot, forKind: forKind,
+    draw: draw, drawAt: drawAt, loaded: function () { return loaded; }, sheet: function () { return sheet; }
+  };
 })();
