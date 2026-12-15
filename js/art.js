@@ -1591,7 +1591,9 @@
     for (var d = 0; d < dirs.length; d++) {
       for (var f = 0; f < 4; f++) {
         var c = cv(32, 40);
-        drawCaptain(gc(c), dirs[d], f, PIR);
+        var g0 = gc(c), drewMod = false;
+        if (window.Costume && Costume.drawPirate) { try { drewMod = !!Costume.drawPirate(g0, dirs[d], f, PIR); } catch (e) { drewMod = false; } }
+        if (!drewMod) drawCaptain(g0, dirs[d], f, PIR);
         pirate[dirs[d]].push(c);
         if (dirs[d] === 'right') pirate.left.push(mirror(c));
       }
@@ -2105,9 +2107,14 @@
       for (var f = 0; f < 4; f++) {
         var c = cv(32, 40);
         var gg = gc(c);
-        drawCaptain(gg, dir, f, merged);
-        /* silhouette overlays for the reward sets (spiked pauldrons, tentacle hoods, plate, tatters) */
-        if (window.Costume) { try { Costume.draw(gg, dir, f, merged); } catch (e) { } }
+        var drewMod = false;
+        /* modular layered sprite system: starter base rags + boots / coat / hat strips (+ reward overlays) */
+        if (window.Costume && Costume.drawPirate) { try { drewMod = !!Costume.drawPirate(gg, dir, f, merged); } catch (e) { drewMod = false; } }
+        if (!drewMod) {
+          drawCaptain(gg, dir, f, merged);
+          /* silhouette overlays for the reward sets (spiked pauldrons, tentacle hoods, plate, tatters) */
+          if (window.Costume && Costume.draw) { try { Costume.draw(gg, dir, f, merged); } catch (e2) { } }
+        }
         set[dir].push(c);
         if (dir === 'right') set.left.push(mirror(c));
       }

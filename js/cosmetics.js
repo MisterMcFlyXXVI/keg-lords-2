@@ -247,11 +247,16 @@
     parts.forEach(function (q) {
       for (var k in q) if (k !== 'name') out[k] = q[k];
     });
+    out.coatKey = p.coat || 'crimson';
+    out.hatKey = p.hat || 'tricorn';
+    if (window.Costume && Costume.outfitFor) out.outfit = p.outfit || Costume.outfitFor(out.coatKey, out.hatKey);
+    if (window.Costume && Costume.baseForLook) out.base = p.base || Costume.baseForLook();
     return out;
   }
   function keyFor(p) {
     p = p || cos().pirate;
-    return (p.coat || 'crimson') + '|' + (p.hat || 'tricorn') + '|' + (p.patch || 'black') + '|' + (p.blade || 'steel');
+    var b = (window.Costume && Costume.baseForLook) ? Costume.baseForLook() : '';
+    return (p.coat || 'crimson') + '|' + (p.hat || 'tricorn') + '|' + (p.patch || 'black') + '|' + (p.blade || 'steel') + '|' + (p.outfit || '') + '|' + (p.base || '') + '|' + b;
   }
 
   function bakePirate() {

@@ -911,7 +911,9 @@
     else { RC(ctx, '#10141f', x - 5, y - 18, 10, 10); RC(ctx, '#f9c74f', x - 3, y - 16, 6, 6); }
   }
   function introCaptain(ctx, x, y) {
-    var img = window.Art && Art.pirate && Art.pirate.down ? Art.pirate.down[0] : null;
+    var sets = null;
+    try { if (window.Cosmetics && Cosmetics.artFor) sets = Cosmetics.artFor(); } catch (e) { }
+    var img = sets && sets.down && sets.down[0] ? sets.down[0] : (window.Art && Art.pirate && Art.pirate.down ? Art.pirate.down[0] : null);
     RC(ctx, 'rgba(10,20,27,.30)', x - 8, y - 1, 17, 3);
     if (img) ctx.drawImage(img, Math.round(x - 16), Math.round(y - 39));
     else {

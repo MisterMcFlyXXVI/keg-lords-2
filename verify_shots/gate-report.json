@@ -1,7 +1,7 @@
 {
-  "gate": "keg-lords-v160",
-  "generatedAt": "2026-12-15T20:20:29.080Z",
-  "url": "http://127.0.0.1:38081",
+  "gate": "keg-lords-v161",
+  "generatedAt": "2026-12-15T21:16:10.130Z",
+  "url": "http://127.0.0.1:35353",
   "viewports": {
     "390x844": {
       "name": "390x844",
@@ -44,7 +44,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "IRONBESS"
+          "detail": "SEAWRACK"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -203,7 +203,7 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "IRONBESS"
+          "name": "SEAWRACK"
         },
         "castoff": {
           "castDur": 24,
@@ -317,7 +317,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "TIDECALL"
+          "detail": "PEG MORGAN"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -347,7 +347,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.82"
+          "detail": "dur=24 step=0.8"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -476,12 +476,12 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "TIDECALL"
+          "name": "PEG MORGAN"
         },
         "castoff": {
           "castDur": 24,
-          "sail": 1,
-          "speed": 1,
+          "sail": 0,
+          "speed": 0,
           "skip": {
             "x": 597,
             "y": 6,

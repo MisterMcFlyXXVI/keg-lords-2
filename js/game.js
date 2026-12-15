@@ -1616,7 +1616,10 @@
     ctx.imageSmoothingEnabled = false;
     /* the captain rides the helm while the opening cast-off plays out */
     if (window.Intro && Intro.castoffActive && Intro.castoffActive()) {
-      var cap = Art.pirate && Art.pirate.down && Art.pirate.down[0];
+      var csets = null;
+      try { if (window.Cosmetics && Cosmetics.artFor) csets = Cosmetics.artFor(); } catch (e) { }
+      if (!csets) csets = Art.pirate;
+      var cap = csets && csets.down && csets.down[0];
       if (cap) {
         var hx = s.x - Math.cos(s.angle) * 24 + (drewRaster ? (flip ? -8 : 8) : 0), hy = s.y - Math.sin(s.angle) * 24 + bob;
         ctx.drawImage(cap, Math.round(hx - 8), Math.round(hy - 20), 16, 20);

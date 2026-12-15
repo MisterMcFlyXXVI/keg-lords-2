@@ -397,8 +397,12 @@
     if (bend > 8 && Math.floor(t * 14) % 2) R(ctx, rx + 3, ry + 4, 1, 3, '#f9c74f');
     return { x: tx, y: ty };
   }
+  function pirateSets() {
+    try { if (window.Cosmetics && Cosmetics.artFor) return Cosmetics.artFor(); } catch (e) { }
+    return Art.pirate;
+  }
   function trophyPose(ctx, x, y, f, t) {                          /* pirate hoists the catch overhead */
-    var fr = Art.pirate.down || Art.pirate.right; var bob = Math.round(Math.sin(t * 5) * 1);
+    var sets = pirateSets(), fr = (sets && (sets.down || sets.right)) || Art.pirate.down || Art.pirate.right; var bob = Math.round(Math.sin(t * 5) * 1);
     ctx.drawImage(fr[0], x, y + bob);
     R(ctx, x + 3, y + bob + 12, 3, 3, '#e8b28a'); R(ctx, x + 26, y + bob + 12, 3, 3, '#e8b28a');
     R(ctx, x + 4, y + bob + 3, 2, 10, '#b3202e'); R(ctx, x + 26, y + bob + 3, 2, 10, '#b3202e');   /* arms up */
@@ -427,10 +431,14 @@
     if (c.night) { for (var s = 0; s < 18; s++) R(ctx, (s * 67) % 470 + 4, (s * 29) % 90 + 8, 1, 1, (s + Math.floor(t * 2)) % 3 ? '#fdf6e3' : '#90e0ef'); disc(ctx, 410, 40, 12, '#fdf6e3'); disc(ctx, 415, 36, 10, '#13203a'); }
     else disc(ctx, 410, 44, 14, '#fff3b0');
     drawRail(ctx, t);
-    /* the pirate with a rod */
-    var fr = Art.pirate.right || Art.pirate.down;
-    ctx.drawImage(fr[0], 40, 212);
-    var rx = 80, ry = 206;
+    /* the outfitted pirate with a rod, idling on the 4-frame strip (headBob = [0,-1,0,+1]) */
+    var sets = pirateSets();
+    var fr = (sets && (sets.right || sets.down)) || Art.pirate.right || Art.pirate.down;
+    var walkIdx = Math.floor(t * 4) % 4;
+    ctx.save(); ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(fr[walkIdx] || fr[0], 40, 212);
+    ctx.restore();
+    var rx = 62, ry = 234;
     var bendAmt = F.phase === 'fight' ? 6 + F.tension * 16 + Math.sin(t * 10) * 1.5 : F.phase === 'bite' ? 7 + Math.sin(t * 22) * 3 : F.phase === 'cast' ? -5 + (F.castT / 0.55) * 9 : F.phase === 'wait' ? 1 + Math.sin(t * 2) : 0;
     var tp = bentRod(ctx, rx, ry, bendAmt, t), tipx = Math.round(tp.x), tipy = Math.round(tp.y);
     /* bobber + line */

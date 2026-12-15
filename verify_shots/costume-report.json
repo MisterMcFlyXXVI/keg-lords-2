@@ -1,0 +1,345 @@
+{
+  "shots": [
+    "pirate-outfit-slice.png",
+    "pirate-island-1-golden-sands.png",
+    "pirate-island-2-different-biome.png",
+    "pirate-ship-sea-fishing.png"
+  ],
+  "checks": [
+    {
+      "name": "six starter bases",
+      "ok": true,
+      "detail": "deckhand,cooper,seadog,lookout,rigger,castaway"
+    },
+    {
+      "name": "six outfit combos",
+      "ok": true,
+      "detail": "bilge:driftwood,bilge:saltmoss,admiral:navy,admiral:ivory,seadog:blood,seadog:midnight"
+    },
+    {
+      "name": "no pure #000000 pixels in any composed strip",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "warm umber ink #1a120e outlines present",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "grounded #140e0a contact shadow present",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "distinct busts per base",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "distinct busts per outfit",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fishing mode active at sea",
+      "ok": true,
+      "detail": "{\"screen\":{\"w\":480,\"h\":320,\"cw\":1440,\"ch\":960},\"mode\":\"fish\"}"
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no console errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no HTTP errors",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "errors": {
+    "page": [],
+    "console": [],
+    "http": []
+  },
+  "sheet": {
+    "bases": [
+      "deckhand",
+      "cooper",
+      "seadog",
+      "lookout",
+      "rigger",
+      "castaway"
+    ],
+    "outfits": [
+      "bilge:driftwood",
+      "bilge:saltmoss",
+      "admiral:navy",
+      "admiral:ivory",
+      "seadog:blood",
+      "seadog:midnight"
+    ],
+    "scans": {
+      "base:deckhand": {
+        "pureBlack": 0,
+        "ink": 581,
+        "contact": 99,
+        "opaque": 2258
+      },
+      "base-r:deckhand": {
+        "pureBlack": 0,
+        "ink": 440,
+        "contact": 106,
+        "opaque": 1818
+      },
+      "base:cooper": {
+        "pureBlack": 0,
+        "ink": 521,
+        "contact": 80,
+        "opaque": 2699
+      },
+      "base-r:cooper": {
+        "pureBlack": 0,
+        "ink": 427,
+        "contact": 85,
+        "opaque": 2135
+      },
+      "base:seadog": {
+        "pureBlack": 0,
+        "ink": 516,
+        "contact": 88,
+        "opaque": 2644
+      },
+      "base-r:seadog": {
+        "pureBlack": 0,
+        "ink": 430,
+        "contact": 89,
+        "opaque": 2096
+      },
+      "base:lookout": {
+        "pureBlack": 0,
+        "ink": 619,
+        "contact": 99,
+        "opaque": 2464
+      },
+      "base-r:lookout": {
+        "pureBlack": 0,
+        "ink": 489,
+        "contact": 106,
+        "opaque": 1983
+      },
+      "base:rigger": {
+        "pureBlack": 0,
+        "ink": 563,
+        "contact": 75,
+        "opaque": 2842
+      },
+      "base-r:rigger": {
+        "pureBlack": 0,
+        "ink": 451,
+        "contact": 85,
+        "opaque": 2108
+      },
+      "base:castaway": {
+        "pureBlack": 0,
+        "ink": 609,
+        "contact": 99,
+        "opaque": 2354
+      },
+      "base-r:castaway": {
+        "pureBlack": 0,
+        "ink": 464,
+        "contact": 106,
+        "opaque": 1902
+      },
+      "outfit:bilge:driftwood": {
+        "pureBlack": 0,
+        "ink": 814,
+        "contact": 99,
+        "opaque": 2742
+      },
+      "outfit-r:bilge:driftwood": {
+        "pureBlack": 0,
+        "ink": 657,
+        "contact": 106,
+        "opaque": 2358
+      },
+      "outfit:bilge:saltmoss": {
+        "pureBlack": 0,
+        "ink": 814,
+        "contact": 99,
+        "opaque": 2742
+      },
+      "outfit-r:bilge:saltmoss": {
+        "pureBlack": 0,
+        "ink": 657,
+        "contact": 106,
+        "opaque": 2358
+      },
+      "outfit:admiral:navy": {
+        "pureBlack": 0,
+        "ink": 707,
+        "contact": 99,
+        "opaque": 2791
+      },
+      "outfit-r:admiral:navy": {
+        "pureBlack": 0,
+        "ink": 606,
+        "contact": 106,
+        "opaque": 2371
+      },
+      "outfit:admiral:ivory": {
+        "pureBlack": 0,
+        "ink": 707,
+        "contact": 99,
+        "opaque": 2791
+      },
+      "outfit-r:admiral:ivory": {
+        "pureBlack": 0,
+        "ink": 606,
+        "contact": 106,
+        "opaque": 2371
+      },
+      "outfit:seadog:blood": {
+        "pureBlack": 0,
+        "ink": 796,
+        "contact": 99,
+        "opaque": 2758
+      },
+      "outfit-r:seadog:blood": {
+        "pureBlack": 0,
+        "ink": 610,
+        "contact": 106,
+        "opaque": 2390
+      },
+      "outfit:seadog:midnight": {
+        "pureBlack": 0,
+        "ink": 796,
+        "contact": 99,
+        "opaque": 2758
+      },
+      "outfit-r:seadog:midnight": {
+        "pureBlack": 0,
+        "ink": 610,
+        "contact": 106,
+        "opaque": 2390
+      }
+    },
+    "bustSigs": {
+      "base:deckhand": "2040:1117342",
+      "base:cooper": "2096:1073429",
+      "base:seadog": "2060:1216323",
+      "base:lookout": "2188:1105787",
+      "base:rigger": "2008:1064435",
+      "base:castaway": "2176:1174668",
+      "outfit:bilge:driftwood": "2852:1436073",
+      "outfit:bilge:saltmoss": "2852:1434007",
+      "outfit:admiral:navy": "3084:1646589",
+      "outfit:admiral:ivory": "3084:1788191",
+      "outfit:seadog:blood": "2940:1412685",
+      "outfit:seadog:midnight": "2940:1408670"
+    },
+    "cache": {
+      "strips": 91,
+      "frames": 121
+    },
+    "outfitsMeta": [
+      {
+        "id": "bilge:driftwood",
+        "style": "bilge",
+        "colorway": "driftwood",
+        "styleName": "Castaway Bilge Rat",
+        "colorwayName": "Driftwood & Rust",
+        "hatId": "ragged-bandana-tricorn",
+        "hatName": "Ragged Bandana Tricorn",
+        "hideHair": true
+      },
+      {
+        "id": "bilge:saltmoss",
+        "style": "bilge",
+        "colorway": "saltmoss",
+        "styleName": "Castaway Bilge Rat",
+        "colorwayName": "Salt-Moss & Tar",
+        "hatId": "ragged-bandana-tricorn",
+        "hatName": "Ragged Bandana Tricorn",
+        "hideHair": true
+      },
+      {
+        "id": "admiral:navy",
+        "style": "admiral",
+        "colorway": "navy",
+        "styleName": "Grand Admiral",
+        "colorwayName": "Royal Navy & Gold",
+        "hatId": "plumed-bicorne",
+        "hatName": "Plumed Bicorne",
+        "hideHair": true
+      },
+      {
+        "id": "admiral:ivory",
+        "style": "admiral",
+        "colorway": "ivory",
+        "styleName": "Grand Admiral",
+        "colorwayName": "Ivory & Crimson",
+        "hatId": "plumed-bicorne",
+        "hatName": "Plumed Bicorne",
+        "hideHair": true
+      },
+      {
+        "id": "seadog:blood",
+        "style": "seadog",
+        "colorway": "blood",
+        "styleName": "Crimson Sea Dog",
+        "colorwayName": "Blood & Brass",
+        "hatId": "buckled-tricorn",
+        "hatName": "Buckle Tricorn",
+        "hideHair": true
+      },
+      {
+        "id": "seadog:midnight",
+        "style": "seadog",
+        "colorway": "midnight",
+        "styleName": "Crimson Sea Dog",
+        "colorwayName": "Midnight & Pewter",
+        "hatId": "buckled-tricorn",
+        "hatName": "Buckle Tricorn",
+        "hideHair": true
+      }
+    ]
+  },
+  "goldenSands": {
+    "slug": "d10-golden-sands-outpost",
+    "id": "merrick",
+    "name": "GOLDEN SANDS OUTPOST",
+    "biome": "",
+    "cam": {
+      "cx": 720,
+      "cy": 1060,
+      "zoom": 3
+    }
+  },
+  "rimehold": {
+    "slug": "c21-rimehold-outpost",
+    "id": "rimehold",
+    "name": "RIMEHOLD GLACIAL OUTPOST",
+    "biome": "",
+    "cam": {
+      "cx": 1450,
+      "cy": 950,
+      "zoom": 3
+    }
+  },
+  "fishing": {
+    "screen": {
+      "w": 480,
+      "h": 320,
+      "cw": 1440,
+      "ch": 960
+    },
+    "mode": "fish"
+  }
+}

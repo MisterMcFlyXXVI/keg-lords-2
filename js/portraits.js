@@ -8,13 +8,13 @@
 
   /* ------------------------------------------------------------ bake helpers */
   function mk() { var c = document.createElement('canvas'); c.width = 32; c.height = 32; return c; }
-  function outline(g) {
+  function outline(g, ink) {
     var im = g.getImageData(0, 0, 32, 32), d = im.data, out = [];
     function a(x, y) { return x < 0 || y < 0 || x > 31 || y > 31 ? 0 : d[(y * 32 + x) * 4 + 3]; }
     for (var y = 0; y < 32; y++) for (var x = 0; x < 32; x++) if (!a(x, y) && (a(x - 1, y) || a(x + 1, y) || a(x, y - 1) || a(x, y + 1))) out.push([x, y]);
-    g.fillStyle = OUT; out.forEach(function (p) { g.fillRect(p[0], p[1], 1, 1); });
+    g.fillStyle = ink || OUT; out.forEach(function (p) { g.fillRect(p[0], p[1], 1, 1); });
   }
-  function bake(fn, post) {
+  function bake(fn, post, ink) {
     var c = mk(), g = c.getContext('2d');
     var d = {
       r: function (x, y, w, h, col) { g.fillStyle = col; g.fillRect(x, y, w, h); },
@@ -23,7 +23,7 @@
       dith: function (x, y, w, h, c1, c2) { for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) { g.fillStyle = (i + j) & 1 ? c2 : c1; g.fillRect(x + i, y + j, 1, 1); } }
     };
     fn(d);
-    outline(g);
+    outline(g, ink);
     if (post) post(g);
     return c;
   }
@@ -367,20 +367,22 @@
      Baked from the equipped coat, hat and patch, then the costume set from js/costume.js
      is mirrored here at bust scale so the portrait matches the figure on deck. */
   var CAP = { key: '', c: null };
+  var CAP_INK = '#1a120e';                    /* warm umber ink, same as the modular sprites */
+  function mixCol(a, b, t) {
+    var A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16);
+    var r = Math.round(((A >> 16 & 255) + ((B >> 16 & 255) - (A >> 16 & 255)) * t));
+    var g = Math.round(((A >> 8 & 255) + ((B >> 8 & 255) - (A >> 8 & 255)) * t));
+    var bl = Math.round(((A & 255) + ((B & 255) - (A & 255)) * t));
+    return '#' + ((1 << 24) + (r << 16) + (g << 8) + bl).toString(16).slice(1);
+  }
   function sh2(hex) {
-    function mix(a, b, t) {
-      var A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16);
-      var r = Math.round(((A >> 16 & 255) + ((B >> 16 & 255) - (A >> 16 & 255)) * t));
-      var g = Math.round(((A >> 8 & 255) + ((B >> 8 & 255) - (A >> 8 & 255)) * t));
-      var bl = Math.round(((A & 255) + ((B & 255) - (A & 255)) * t));
-      return '#' + ((1 << 24) + (r << 16) + (g << 8) + bl).toString(16).slice(1);
-    }
-    return { d: mix(hex, '#0a1024', 0.5), b: hex, m: mix(hex, '#fff6d8', 0.24), h: mix(hex, '#ffffff', 0.55) };
+    /* island-matched 4-tone ramp: cool slate/teal shadow, warm sun mid, warm highlight */
+    return { d: mixCol(mixCol(hex, '#13242c', 0.52), '#20140f', 0.14), b: hex, m: mixCol(hex, '#ffd79a', 0.30), h: mixCol(hex, '#fff0c8', 0.58) };
   }
   function capPal() {
     var p = {
       coat: '#a4161a', coat2: '#6a040f', hat: '#1b263b', hat2: '#0f1a26', trim: '#f9c74f',
-      skin: '#e8bd94', skin2: '#bd9068', patch: '#0a141b', costume: ''
+      skin: '#e8bd94', skin2: '#bd9068', patch: '#0a141b', costume: '', outfit: '', base: '', coatKey: 'crimson', hatKey: 'tricorn'
     };
     try {
       var c = window.Cosmetics ? Cosmetics.cos().pirate : null;
@@ -389,17 +391,269 @@
       var pc = (window.Cosmetics && Cosmetics.PATCH && c) ? (Cosmetics.PATCH[c.patch] || {}) : {};
       if (pc.patch) p.patch = pc.patch;
       if (c && c.costume) p.costume = c.costume;
+      if (c && c.outfit) p.outfit = c.outfit;
+      if (window.Costume && Costume.baseForLook) p.base = c && c.base ? c.base : Costume.baseForLook();
+      if (window.Costume && Costume.outfitFor && !p.outfit) p.outfit = Costume.outfitFor(p.coatKey, p.hatKey);
     } catch (e) { }
     return p;
   }
   function capKey() {
     try {
       var c = Cosmetics.cos().pirate;
-      return [c.coat, c.hat, c.patch, c.blade, c.costume || ''].join('|');
+      var b = (window.Costume && Costume.baseForLook) ? Costume.baseForLook() : '';
+      return [c.coat, c.hat, c.patch, c.blade, c.costume || '', c.outfit || '', b].join('|');
     } catch (e) { return 'default'; }
   }
+  /* Modular captain bust: mirrors the equipped boots/coat/hat outfit (from js/costume.js) at
+     32x32 bust scale. Same ramps, warm top-left sun, cool slate shadows and #1a120e ink as the sprites. */
+  function bakeCaptainModular(pal, look) {
+    pal = pal || {};
+    var base = (look && look.base) || { skin: pal.skin || '#e8bd94', hair: '#3c2a1c', hairStyle: 'short', beard: 'none' };
+    var rags = !!(look && !look.outfit);
+    var op = (window.Costume && Costume.paletteFor) ? Costume.paletteFor(look && look.outfit ? look.outfit : 'seadog:blood') : null;
+    if (!op) op = { style: 'seadog', colorway: 'blood', coat: pal.coat || '#9c2226', trim: pal.trim || '#b58a3c', sash: '#3a2420', hat: pal.hat || '#4a2c1c', plume: '#f2e8cf', shirt: pal.coat2 || '#c8b68c', leather: '#6d5136', cloth: '#b4552a', brass: '#d2a84a', stud: '#f1d27e' };
+    var style = rags ? 'rags' : (op.style || 'seadog');
+    var coat = sh2(op.coat || pal.coat || '#9c2226');
+    var coatD = sh2(mixCol(op.coat || '#9c2226', '#13242c', 0.46));
+    var trim = sh2(op.trim || pal.trim || '#d4a84f');
+    var gold = sh2(op.gold || op.trim || '#d4a84f');
+    var hatC = sh2(op.hat || pal.hat || '#4a2c1c');
+    var plume = sh2(op.plume || '#f2e8cf');
+    var sash = sh2(op.sash || '#3a2420');
+    var shirt = sh2(op.shirt || '#e8dcc0');
+    var leather = sh2(op.leather || '#6d5136');
+    var clothC = sh2(op.cloth || '#b4552a');
+    var brass = sh2(op.brass || '#d2a84a');
+    var stud = sh2(op.stud || '#f1d27e');
+    var skin = sh2(base.skin || pal.skin || '#e8bd94');
+    var hair = sh2(base.hair || '#3c2a1c');
+    var skinK = [skin.d, mixCol(skin.b, skin.d, 0.42), skin.b, skin.m];
+    var INKC = CAP_INK;
+    var c = mk(), g = c.getContext('2d');
+    function r(x, y, w, h, col) { g.fillStyle = col; g.fillRect(x, y, w, h); }
+    function dth(x, y, w, h, c1, c2) { for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) { g.fillStyle = ((i + j) & 1) ? c2 : c1; g.fillRect(x + i, y + j, 1, 1); } }
+    function ov(cx, cy, rx, ry, col) { g.fillStyle = col; for (var yy = -ry; yy <= ry; yy++) { var ww = Math.floor(rx * Math.sqrt(Math.max(0, 1 - (yy * yy) / (ry * ry + 0.3))) + 0.5); g.fillRect(cx - ww, cy + yy, ww * 2 + 1, 1); } }
+    var d = { r: r, dith: dth, oval: ov };
+
+    /* ---- coat collar & shoulders (mirrors the equipped coat layer; starter rags get plain linen) ---- */
+    if (rags) {
+      var linen = sh2('#c8b68c'), linen2 = sh2('#b3a078'), canvasR = sh2('#8a7554'), ropeR = sh2('#b08a52');
+      r(2, 25, 28, 7, linen.b);
+      r(2, 25, 25, 1, linen.m); r(2, 25, 9, 1, linen.h);
+      r(28, 26, 2, 6, linen.d); dth(24, 26, 4, 5, linen.b, linen.d); r(2, 31, 28, 1, linen2.d);
+      /* rough V collar with neck and linen ties */
+      r(12, 25, 8, 2, linen.d); r(13, 25, 6, 1, skin.d); r(14, 26, 4, 2, skin.b); r(14, 26, 2, 1, skin.m);
+      r(12, 26, 1, 5, canvasR.b); r(19, 26, 1, 5, canvasR.d); r(12, 26, 1, 2, canvasR.m);
+      r(14, 27, 1, 1, ropeR.h); r(17, 27, 1, 1, ropeR.b);
+      /* stitched canvas patch on the cool-side shoulder */
+      r(21, 26, 5, 4, canvasR.b); r(21, 26, 4, 1, canvasR.m); r(21, 29, 5, 1, canvasR.d); r(24, 28, 1, 1, canvasR.d); r(25, 28, 1, 1, linen.h);
+      /* small worn patch on the sunlit sleeve */
+      r(5, 28, 3, 2, linen2.b); r(5, 28, 2, 1, linen2.m); r(7, 29, 1, 1, linen2.d);
+      /* rope belt with knot and frayed tail */
+      r(2, 30, 17, 2, ropeR.b); r(2, 30, 9, 1, ropeR.h); r(13, 31, 6, 1, ropeR.d);
+      for (var rx = 4; rx < 19; rx += 3) r(rx, 30, 1, 1, ropeR.d);
+      r(20, 30, 4, 2, ropeR.b); r(20, 30, 2, 1, ropeR.h); r(23, 31, 2, 1, ropeR.d); r(19, 28, 3, 2, ropeR.b); r(19, 28, 2, 1, ropeR.h); r(20, 29, 1, 1, ropeR.d);
+      r(2, 25, 1, 6, INKC); r(29, 25, 1, 6, INKC);
+    } else if (style === 'admiral') {
+      r(2, 24, 28, 8, coat.b);
+      r(2, 24, 26, 1, coat.m); r(2, 24, 8, 1, coat.h);
+      r(28, 25, 2, 7, coat.d); dth(24, 26, 4, 5, coat.b, coat.d); r(2, 31, 28, 1, coat.d);
+      /* waistcoat panel with brass buttons */
+      var wc = op.colorway === 'ivory' ? trim : shirt;
+      r(12, 25, 8, 6, wc.b); r(12, 25, 3, 1, wc.h); r(18, 26, 2, 5, wc.d); r(12, 31, 8, 1, wc.d);
+      r(14, 27, 1, 1, brass.h); r(17, 27, 1, 1, brass.h); r(14, 29, 1, 1, brass.h); r(17, 29, 1, 1, brass.h);
+      /* lapels with trim piping */
+      r(10, 25, 2, 6, coatD.b); r(20, 25, 2, 6, coatD.b);
+      r(10, 25, 1, 6, trim.b); r(11, 29, 1, 2, trim.d); r(21, 25, 1, 6, trim.d); r(20, 29, 1, 2, trim.d);
+      r(8, 27, 1, 1, brass.h); r(8, 29, 1, 1, brass.h); r(23, 27, 1, 1, brass.h); r(23, 29, 1, 1, brass.h);
+      /* high collar and cravat */
+      r(9, 21, 14, 4, coatD.b); r(9, 21, 12, 1, coat.m); r(9, 24, 14, 1, trim.b); r(9, 24, 6, 1, trim.h);
+      r(14, 23, 4, 2, shirt.h); r(15, 24, 2, 1, trim.b);
+      /* gold-fringed epaulets */
+      for (var ei = 0; ei < 2; ei++) {
+        var ex = ei ? 23 : 1;
+        r(ex, 23, 8, 1, INKC);
+        r(ex, 24, 8, 2, gold.b); r(ex, 24, 5, 1, gold.h); r(ex + 5, 24, 2, 1, gold.m); r(ex, 25, 8, 1, gold.d);
+        for (var fi = 0; fi < 4; fi++) {
+          var fl = (fi % 2) ? 2 : 3;
+          r(ex + 1 + fi * 2, 26, 1, fl, (fi % 2) ? gold.b : gold.d);
+          r(ex + 1 + fi * 2, 26, 1, 1, gold.h);
+        }
+      }
+    } else if (style === 'bilge') {
+      /* ragged patched coat with rope sash */
+      r(3, 25, 26, 7, coat.b);
+      r(3, 25, 22, 1, coat.m); r(3, 25, 8, 1, coat.h);
+      r(27, 26, 2, 6, coat.d); dth(24, 26, 3, 5, coat.b, coat.d); r(3, 31, 26, 1, coat.d);
+      /* open front showing base linen shirt */
+      r(13, 25, 1, 6, leather.b); r(18, 25, 1, 6, leather.d);
+      r(14, 25, 1, 6, shirt.b); r(15, 25, 2, 6, shirt.b); r(15, 25, 1, 1, shirt.m); r(17, 25, 1, 6, shirt.d);
+      r(4, 26, 4, 3, leather.b); r(4, 26, 3, 1, leather.m); r(4, 28, 4, 1, leather.d); r(4, 26, 1, 1, clothC.b); r(7, 28, 1, 1, clothC.b);
+      r(21, 28, 4, 3, coat.m); r(21, 28, 3, 1, coat.h); r(21, 30, 4, 1, coat.d); r(21, 28, 1, 1, trim.b); r(24, 30, 1, 1, trim.b);
+      /* diagonal rope sash, knot and tails */
+      for (var ry = 25; ry <= 31; ry++) {
+        var rt = (ry - 25) / 6, rx = 5 + Math.round(rt * 20);
+        r(rx, ry, 2, 1, (ry & 1) ? '#b08a52' : '#7e6238'); r(rx + 2, ry, 1, 1, '#5a4528');
+        if (ry % 2 === 0) r(rx, ry, 1, 1, '#d8b476');
+      }
+      r(23, 29, 4, 1, '#b08a52'); r(23, 30, 2, 2, '#8e6e3e'); r(26, 30, 1, 1, '#5a4528'); r(24, 31, 1, 1, '#b08a52');
+      /* ragged collar */
+      r(10, 23, 12, 2, leather.b); r(10, 23, 7, 1, leather.m); r(20, 24, 2, 1, leather.d); r(11, 24, 2, 1, leather.d); r(15, 23, 2, 1, clothC.b);
+      r(2, 25, 1, 6, INKC); r(29, 25, 1, 6, INKC);
+    } else {
+      /* seadog: studded coat, raised collar, torn sash */
+      r(2, 25, 28, 7, coat.b);
+      r(2, 25, 24, 1, coat.m); r(2, 25, 8, 1, coat.h);
+      r(28, 26, 2, 6, coat.d); dth(25, 26, 3, 5, coat.b, coat.d); r(2, 31, 28, 1, coat.d);
+      r(13, 25, 1, 6, trim.b); r(18, 25, 1, 6, trim.d);
+      r(14, 25, 4, 6, shirt.b); r(14, 25, 2, 1, shirt.m); r(16, 25, 2, 6, shirt.d); dth(14, 27, 3, 3, shirt.b, shirt.d);
+      /* studs along lapels and hem */
+      for (var sy = 27; sy <= 29; sy += 2) { r(13, sy, 1, 1, stud.h); r(18, sy, 1, 1, stud.h); }
+      for (var hx = 4; hx <= 26; hx += 3) r(hx, 30, 1, 1, stud.b);
+      /* torn sash diagonal */
+      for (var ty = 25; ty <= 31; ty++) {
+        var tt = (ty - 25) / 6, tx = 4 + Math.round(tt * 19);
+        r(tx, ty, 4, 1, sash.b); r(tx, ty, 1, 1, sash.m); r(tx + 3, ty, 1, 1, sash.d);
+        if (ty === 28) r(tx + 1, ty, 2, 1, coat.d);
+      }
+      r(22, 29, 2, 1, sash.m); r(23, 30, 2, 2, sash.b); r(24, 31, 1, 1, sash.d);
+      r(24, 26, 1, 3, sash.b); r(24, 28, 1, 1, sash.d);
+      /* raised collar with studs */
+      r(9, 21, 14, 4, coatD.b); r(9, 21, 12, 1, coat.m); r(9, 24, 14, 1, coat.d);
+      r(11, 22, 1, 1, stud.h); r(15, 22, 1, 1, stud.b); r(20, 22, 1, 1, stud.h);
+      r(1, 25, 1, 6, INKC); r(30, 25, 1, 6, INKC);
+    }
+
+    /* ---- head, face and starter-base traits ---- */
+    head(d, skinK);
+    var hs = base.hairStyle || 'short';
+    if (hs === 'balding') {
+      dth(11, 8, 5, 2, skin.b, skin.m); r(13, 8, 3, 1, skin.h);
+      r(8, 11, 2, 6, hair.b); r(8, 11, 1, 2, hair.m); r(9, 15, 1, 3, hair.d);
+      r(23, 11, 2, 6, hair.b); r(23, 11, 1, 2, hair.m); r(24, 14, 1, 4, hair.d);
+    } else if (hs === 'pony') {
+      r(8, 9, 2, 7, hair.b); r(8, 9, 1, 3, hair.m); r(23, 9, 2, 6, hair.b); r(24, 12, 1, 4, hair.d);
+      r(25, 13, 3, 6, hair.b); r(25, 13, 1, 4, hair.m); r(26, 18, 2, 4, hair.d); r(26, 14, 2, 1, '#b08a52'); r(26, 20, 1, 2, hair.d);
+    } else if (hs === 'stubble') {
+      dth(10, 9, 12, 2, skin.b, hair.d); r(8, 11, 2, 4, hair.d); r(23, 11, 2, 4, hair.d);
+    } else {
+      r(8, 9, 2, 7, hair.b); r(8, 9, 1, 3, hair.m); r(23, 9, 2, 7, hair.b); r(24, 11, 1, 5, hair.d);
+      dth(10, 8, 12, 2, hair.b, hair.d); r(11, 8, 5, 1, hair.m);
+      if (hs === 'messy') { r(8, 8, 2, 2, hair.b); r(22, 8, 2, 2, hair.b); r(9, 7, 2, 1, hair.m); r(22, 7, 2, 1, hair.d); }
+    }
+    /* brows, eyes, nose, mouth */
+    r(11, 11, 4, 1, hair.d); r(18, 11, 4, 1, hair.d);
+    r(12, 12, 3, 2, '#f4ecd8'); r(18, 12, 3, 2, '#f4ecd8');
+    r(13, 12, 2, 2, '#2a1a12'); r(19, 12, 2, 2, '#2a1a12');
+    r(13, 12, 1, 1, '#f6ecd0'); r(19, 12, 1, 1, '#f6ecd0');
+    r(16, 14, 2, 3, skin.d); r(16, 14, 1, 2, skin.m); r(15, 16, 3, 1, skin.d);
+    r(13, 18, 6, 1, '#5a2e22'); r(14, 19, 4, 1, skin.d);
+    if (base.scar) { r(10, 14, 1, 3, '#8f4638'); r(11, 15, 1, 1, '#c97a5e'); }
+    if (base.headband && rags) {
+      var hbr = sh2(base.headband);
+      r(8, 9, 16, 2, hbr.b); r(9, 9, 8, 1, hbr.m); r(20, 10, 4, 1, hbr.d);
+      r(24, 10, 3, 2, hbr.b); r(24, 10, 2, 1, hbr.m); r(26, 12, 2, 4, hbr.b); r(27, 15, 1, 2, hbr.d); r(25, 12, 1, 2, hbr.m);
+      r(26, 14, 2, 3, hbr.b); r(27, 16, 1, 2, hbr.d);
+    }
+    if (base.beard === 'full' || base.beard === 'grey') {
+      var br = sh2(base.beardCol || base.hair);
+      r(12, 17, 8, 1, br.b); r(12, 17, 3, 1, br.m); r(18, 17, 2, 1, br.d);
+      r(10, 18, 12, 3, br.b); r(10, 18, 4, 1, br.m); dth(18, 19, 4, 2, br.b, br.d); r(11, 21, 10, 2, br.b); r(19, 21, 2, 2, br.d);
+      if (base.beard === 'grey') { r(12, 23, 8, 2, br.b); r(19, 23, 1, 2, br.d); r(14, 25, 4, 1, br.b); r(15, 18, 2, 1, br.h); }
+      else { r(12, 23, 2, 1, br.b); r(19, 23, 2, 1, br.b); }
+      r(13, 18, 6, 1, '#4a2a20');
+    } else if (base.beard === 'stubble') {
+      dth(10, 18, 12, 3, skin.b, hair.d); r(13, 18, 6, 1, '#5a2e22');
+    }
+    if (pal.patch) {
+      var pcol = (String(pal.patch).charAt(0) === '#') ? pal.patch : '#2b1c14';
+      r(8, 11, 17, 1, '#1a120e'); r(17, 11, 5, 5, '#1a120e'); r(17, 11, 5, 4, pcol); r(17, 11, 2, 1, mixCol(pcol, '#fff0c8', 0.5)); r(20, 14, 1, 1, '#1a120e');
+    }
+    /* ---- equipped hat mirrored at bust scale (starter rags wear no hat) ---- */
+    if (rags) {
+      /* bare head: hair, headband, scar and beard stay fully visible */
+    } else if (style === 'admiral') {
+      /* plumed bicorne */
+      r(9, 2, 14, 4, hatC.b); r(9, 2, 12, 1, hatC.m); r(9, 2, 5, 1, hatC.h); r(21, 4, 2, 2, hatC.d);
+      r(5, 4, 22, 4, hatC.b); r(5, 4, 12, 1, hatC.m); r(5, 5, 22, 1, hatC.b); r(6, 7, 20, 1, hatC.d); r(8, 8, 16, 1, hatC.d);
+      r(2, 2, 4, 4, hatC.b); r(2, 2, 3, 1, hatC.m); r(2, 2, 1, 1, hatC.h); r(5, 5, 1, 1, hatC.d);
+      r(26, 2, 4, 4, hatC.b); r(26, 2, 1, 1, hatC.m); r(27, 4, 3, 2, hatC.d);
+      r(3, 6, 26, 1, trim.b); r(3, 6, 8, 1, trim.h); r(24, 6, 5, 1, trim.d);
+      /* cockade */
+      r(14, 3, 4, 3, gold.b); r(14, 3, 3, 1, gold.h); r(16, 4, 2, 1, trim.b); r(17, 5, 1, 1, gold.d); r(15, 4, 1, 1, brass.h);
+      /* sweeping plume on the right */
+      r(21, 1, 4, 1, plume.h); r(24, 1, 2, 2, plume.m); r(26, 2, 3, 2, plume.b); r(28, 4, 3, 3, plume.b);
+      r(22, 2, 3, 1, plume.m); r(25, 3, 2, 2, plume.b); r(27, 5, 2, 3, plume.d); r(29, 6, 2, 2, plume.d);
+      r(20, 4, 3, 1, gold.b); r(20, 4, 2, 1, gold.h); r(21, 5, 1, 1, gold.d);
+    } else if (style === 'seadog') {
+      /* buckled leather tricorn */
+      r(9, 2, 14, 4, hatC.b); r(9, 2, 12, 1, hatC.m); r(9, 2, 5, 1, hatC.h); r(21, 4, 2, 2, hatC.d);
+      r(4, 4, 24, 3, hatC.b); r(4, 4, 13, 1, hatC.m); r(5, 5, 24, 1, hatC.b); r(6, 7, 20, 1, hatC.d); r(8, 8, 16, 1, hatC.d);
+      r(1, 2, 5, 4, hatC.b); r(1, 2, 3, 1, hatC.m); r(1, 2, 1, 1, hatC.h); r(5, 5, 1, 2, hatC.d);
+      r(26, 2, 5, 4, hatC.b); r(26, 2, 2, 1, hatC.m); r(27, 5, 4, 1, hatC.d);
+      r(5, 5, 22, 1, trim.b); r(5, 5, 8, 1, trim.h); r(23, 5, 4, 1, trim.d);
+      r(7, 4, 1, 1, stud.h); r(26, 4, 1, 1, stud.h); r(10, 5, 1, 1, stud.b); r(22, 5, 1, 1, stud.b);
+      /* heavy centre buckle */
+      r(12, 2, 8, 5, brass.b); r(12, 2, 5, 1, brass.h); r(12, 3, 1, 4, brass.m); r(19, 4, 1, 3, brass.d);
+      r(14, 3, 4, 3, '#2a1a12'); r(14, 4, 4, 1, brass.b); r(16, 4, 1, 1, brass.h);
+      r(25, 7, 1, 1, coatD.d);
+    } else {
+      /* ragged bandana tricorn */
+      r(9, 2, 14, 4, hatC.b); r(9, 2, 12, 1, hatC.m); r(9, 2, 5, 1, hatC.h); r(21, 4, 2, 2, hatC.d);
+      r(6, 4, 20, 3, hatC.b); r(6, 4, 11, 1, hatC.m); r(6, 5, 20, 1, hatC.b); r(7, 7, 18, 1, hatC.d); r(9, 8, 14, 1, hatC.d);
+      r(3, 2, 4, 4, hatC.b); r(3, 2, 2, 1, hatC.m); r(3, 2, 1, 1, hatC.h); r(6, 5, 1, 1, hatC.d);
+      r(25, 2, 4, 4, hatC.b); r(25, 2, 1, 1, hatC.m); r(26, 4, 3, 2, hatC.d);
+      /* stitched patch on the crown */
+      r(12, 3, 4, 3, leather.b); r(12, 3, 3, 1, leather.m); r(12, 5, 4, 1, leather.d); r(12, 3, 1, 1, clothC.b); r(15, 5, 1, 1, clothC.b);
+      /* bandana band across the brow with knot and ragged tails */
+      r(8, 8, 17, 2, clothC.b); r(8, 8, 8, 1, clothC.m); r(21, 9, 4, 1, clothC.d);
+      r(25, 8, 3, 3, clothC.b); r(25, 8, 2, 1, clothC.m); r(26, 10, 2, 1, clothC.d);
+      r(26, 11, 2, 5, clothC.b); r(27, 11, 1, 3, clothC.m); r(27, 15, 1, 2, clothC.d);
+      r(24, 11, 2, 4, clothC.b); r(24, 11, 1, 2, clothC.d); r(25, 14, 1, 2, clothC.d);
+    }
+    outline(g, CAP_INK);
+    return c;
+  }
+  var BUST_CACHE = {};
+  function bustKey(pal, look) {
+    return [pal.base || '', pal.outfit || '', pal.coatKey || pal.coat || '', pal.hatKey || pal.hat || '', pal.patch || '', pal.costume || '', look ? (look.outfit || 'none') : '', look ? look.baseId : ''].join('|');
+  }
+  function captainBust(opts) {
+    opts = opts || {};
+    var pal = {}, baseP = capPal();
+    for (var k in baseP) pal[k] = baseP[k];
+    if (opts.pal) for (var k2 in opts.pal) if (opts.pal[k2] !== undefined) pal[k2] = opts.pal[k2];
+    if (opts.base !== undefined) pal.base = opts.base;
+    if (opts.outfit !== undefined) pal.outfit = opts.outfit;
+    if (opts.patch !== undefined) pal.patch = opts.patch;
+    if (opts.costume !== undefined) pal.costume = opts.costume;
+    if (window.Costume && Costume.resolveLook) {
+      var lo = {};
+      if (pal.base !== undefined) lo.base = pal.base;
+      if (pal.outfit !== undefined && pal.outfit !== '') lo.outfit = pal.outfit;
+      if (pal.patch !== undefined) lo.patch = pal.patch;
+      var look = Costume.resolveLook(pal, lo);
+      if (pal.base === undefined || pal.base === '') pal.base = look.baseId;
+      if ((pal.outfit === undefined || pal.outfit === '') && look.outfit) pal.outfit = look.outfit;
+      var key = bustKey(pal, look);
+      if (BUST_CACHE[key]) return BUST_CACHE[key];
+      var cc = (pal.costume && pal.costume !== 'admiral') ? bakeCaptainLegacy(pal) : bakeCaptainModular(pal, look);
+      BUST_CACHE[key] = cc;
+      return cc;
+    }
+    return bakeCaptainLegacy(pal);
+  }
   function bakeCaptain(pal) {
-    var OUT2 = '#141824';
+    pal = pal || {};
+    if (window.Costume && Costume.resolveLook) {
+      if (pal.costume && pal.costume !== 'admiral') return bakeCaptainLegacy(pal);
+      var look = Costume.resolveLook(pal, { base: pal.base, outfit: pal.outfit, patch: pal.patch });
+      return bakeCaptainModular(pal, look);
+    }
+    return bakeCaptainLegacy(pal);
+  }
+  function bakeCaptainLegacy(pal) {
+    var OUT2 = CAP_INK;
     var coat = sh2(pal.coat), coat2 = sh2(pal.coat2 || pal.coat), hat = sh2(pal.hat), hat2 = sh2(pal.hat2 || pal.hat);
     var trim = sh2(pal.trim || '#f9c74f'), skin = sh2(pal.skin || '#e8bd94');
     var BONE = sh2('#e8e0cc'), TEAL = sh2('#8fe8d8'), AMBER = sh2('#f9a825'), GOLD = sh2('#e0a93a');
@@ -514,7 +768,7 @@
         d.r(6, 2, 20, 8, OUT2); d.r(7, 3, 18, 6, COPPER.b); d.r(9, 2, 14, 3, COPPER.m); d.r(7, 7, 18, 1, COPPER.d);
         d.r(24, 1, 5, 2, OUT2); d.r(25, 1, 4, 1, COPPER.b); d.r(26, 3, 1, 2, COPPER.d); d.r(26, 5, 1, 1, '#ffd166');
       }
-    });
+    }, null, CAP_INK);
   }
   function ensureCaptain() {
     var k = capKey();
@@ -1301,7 +1555,7 @@
   });
 
   window.Portraits = { figure: figure, SP: SP,
-    BUST: BUST, INFO: INFO, drawBust: drawBust, say: say, reply: reply, talkGuild: talkGuild, talkLarinna: talkLarinna, talkMerrick: talkMerrick, talkVance: talkVance, talkOutpost: talkOutpost,
+    BUST: BUST, INFO: INFO, drawBust: drawBust, captainBust: captainBust, capPal: capPal, ensureCaptain: ensureCaptain, say: say, reply: reply, talkGuild: talkGuild, talkLarinna: talkLarinna, talkMerrick: talkMerrick, talkVance: talkVance, talkOutpost: talkOutpost,
     RASTER_KEYS: RASTER_KEYS, rasterKey: rasterKey, rasterImg: rasterImg, drawRaster: drawRaster, rasterKeyForDialog: rasterKeyForDialog, rasterKeyForHotspot: rasterKeyForHotspot,
     talkSyndicate: talkSyndicate, talkDiorama: talkDiorama, outpostMenu: outpostMenu,
     talkRamsey: talkRamsey, talkFlame: talkFlame, bounties: bounties, bountyEligible: bountyEligible, actors: function () { return ACT; }

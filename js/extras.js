@@ -818,7 +818,10 @@
       R(ctx, pp.x - 2, pp.y + 1, 4, 3, '#1b110c');
       if (s.dig > 0) R(ctx, pp.x - 9, pp.y + 8, Math.max(1, Math.round(18 * s.dig / 0.6)), 3, '#f9c74f');
     }
-    var frames = Art.pirate[s.dir] || Art.pirate.down, img = frames[s.frame] || frames[0];
+    var psets = null;
+    try { if (window.Cosmetics && Cosmetics.artFor) psets = Cosmetics.artFor(); } catch (e) { }
+    if (!psets) psets = Art.pirate;
+    var frames = psets[s.dir] || psets.down, img = frames[s.frame] || frames[0];
     R(ctx, Math.round(s.px - 6), Math.round(s.py - 2), 13, 3, 'rgba(10,20,27,.35)');
     ctx.drawImage(img, Math.round(s.px - 16), Math.round(s.py - 39));
     T(ctx, 'FOUND ' + s.found, 474, 42, 'gold', 'right');
