@@ -77,10 +77,10 @@
 
   /* ------------------------------------------------------------ guilds */
   var GUILDS = [
-    { id: 'hoarders', name: 'TREASURE GUILD', col: 'gold' },
-    { id: 'souls', name: 'SKULL ORDER', col: 'teal' },
-    { id: 'merchant', name: 'TRADE SYNDICATE', col: 'white' },
-    { id: 'anglers', name: "ANGLER'S GUILD", col: 'green' }
+    { id: 'hoarders', name: 'GOLD HOARDERS', col: 'gold' },
+    { id: 'souls', name: 'ORDER OF SOULS', col: 'teal' },
+    { id: 'merchant', name: 'MERCHANT ALLIANCE', col: 'white' },
+    { id: 'anglers', name: "HUNTER'S CALL", col: 'green' }
   ];
   var MAXLV = 50;
   function need(L) { return Math.round(10500 * L * (L + 1) / 2550); }   /* cumulative xp to reach level L: lv50 = 10,500 */
@@ -426,7 +426,7 @@
     journal: function (ctx, g, hot) { var f = M.mods.explore; if (f) f.drawJournal(ctx, g, hot, M); },
     pets: function (ctx, g, hot) { var p = M.mods.pets; if (p) p.drawShop(ctx, g, hot, M); },
     guilds: function (ctx, g, hot) {
-      T(ctx, 'GUILD STANDING  -  LEVEL 50 IN ANY THREE MAKES A PIRATE LEGEND', 20, 40, 'teal');
+      T(ctx, "ATHENA'S FORTUNE STANDING  -  THREE GUILDS AT LEVEL 50", 20, 40, 'teal');
       for (var i = 0; i < GUILDS.length; i++) {
         var gd = GUILDS[i], y = 56 + i * 44, lv = levelOf(gd.id), xp = S.xp[gd.id] | 0;
         Art.panel(ctx, 20, y, 440, 38, 'dark');

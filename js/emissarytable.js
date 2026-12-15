@@ -113,7 +113,7 @@
     runner(p, f);
     /* the miniature model ship on the left of the top deck */
     miniship(ctx, x - 11, y - 21, f, faction === 'souls' ? 'sloop' : 'brig');
-    /* a tiny skull lashed to the Skull Order sloop's bow */
+    /* a tiny skull lashed to the Order of Souls sloop's bow */
     if (faction === 'souls') { R(ctx, x - 16, y - 24, 3, 3, OUT); R(ctx, x - 15, y - 23, 2, 1, '#e8e0cc'); }
     /* the voting dagger in its brass socket at the right end of the top */
     dagger(ctx, x + 12, y - 21, t, hot);

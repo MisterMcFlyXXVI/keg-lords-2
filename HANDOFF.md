@@ -1,6 +1,13 @@
 # HANDOFF — Keg Lords (GBA pixel PWA)
 
 **Repo:** `MisterMcFlyXXVI/keg-lords-2`
+**Canonical faction names (15 Dec 2026): display names reverted, save keys untouched.**
+
+- **Faction labels.** `Crew.FACTION`, `Emissary.FACTIONS`, `Extras.GUILDS`, the town directory in `js/town.js`, the outpost landmark names in `js/world.js`, the portrait subtitles and dialogue in `js/portraits.js`, the Trails reward line and the guild milestone coats now read **Gold Hoarders**, **Order of Souls**, **Merchant Alliance**, **Hunter's Call** and **Reaper's Bones**. The internal ids stay `hoarders`, `souls`, `merchant`, `anglers` and `reaper`, so every existing save still loads. Emissary short labels are `HOARDERS`, `SOULS`, `MERCHANT`, `HUNTER`, `REAPER`.
+- **Legend and Sea Dog.** The guild standing panel and the Legend Voyage title now read **Athena's Fortune**, and the ghost livery, set, coat and circlet carry the same name. The K-11 tavern keeper is tied to **The Glorious Sea Dog**. Rank names (`PIRATE LEGEND`) and the Spectral Grotto place name are unchanged.
+- **Data and generators.** `worldMap.json` building and landmark notes, `tools/build-diorama-jsons.js` and `tools/calibrate-scenic.mjs` use the same names, so a rebuild stays canonical. The two `maps/*/island.json` blurbs that said "the Syndicate" now say "the Alliance". No ground bitmap and nothing under `maps/_inbox/` was touched.
+- **Verification.** A case-insensitive search for `Treasure Guild`, `Skull Order`, `Trade Syndicate`, `Angler's Guild` and `Spectral Legend` across `js/`, `worldMap.json`, `maps/*/island.json`, `tools/` and `sw.js` returns zero matches. `node --check` passes on all 17 changed scripts, both edited JSONs parse, `node tools/audit-islands.js` is unchanged (108 maps, 784 pins, 0 floating), and `verify_shots/capture-pass2.mjs` still passes **46/46 with 0 HTTP, page or console errors**. `sw.js` is `keg-lords-v150`.
+
 **Pass & Polish (14 Dec 2026): touch targets, overlay close paths, minigame juice and a gradient-free buffer.**
 
 - **Touch targets.** `hotspotAt` in `js/game.js`, `Extras.tap`, `Emissary.tap` and the diorama's own `tap` now expand every small drawn hotspot to at least 46 CSS px, measured from the live canvas rect and clamped to 24-72 buffer px. An exact hit always wins; otherwise the nearest expanded box takes the tap, so dense rows (shop stock, guild rows, map tabs) still resolve to the row you touched. Diorama pins keep their 16x16 art with a 56-76 buffer px target and secrets get a 30+ px radius. `.pxbtn` is 44x44 CSS px, the d-pad cells are 50.7 px (44 px at the 520 px landscape breakpoint) and the account modal buttons are 44 px tall.

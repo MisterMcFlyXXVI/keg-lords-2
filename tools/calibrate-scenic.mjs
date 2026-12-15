@@ -267,7 +267,7 @@ function outpostPins(isl, p) {
   return [
     { id: 'shipwright', icon: 'anchor', name: 'SHIPWRIGHT', sub: isl.name + ' HARBOR', x: p.dock.x, y: p.dock.y, action: 'shop', cat: 0, blurb: 'The harbor yard at ' + isl.name + '. Hulls, sails and a dry berth.', lines: ['THE YARD IS OPEN.', 'A STRONGER HULL BEFORE THE NEXT SQUALL.'] },
     { id: 'tavern', icon: 'tankards', name: 'TAVERN', sub: 'OUTPOST HEARTH', x: p.tavern.x, y: p.tavern.y, action: 'tavern', blurb: 'A warm hearth and a full tankard at ' + isl.name + '.', lines: ['SIT. THE GROG IS WARM.', 'THE CREW WILL FIND YOU HERE.'] },
-    { id: 'guild', icon: 'chest', name: 'TREASURE GUILD', sub: 'MARKET TERRACE', x: p.guild.x, y: p.guild.y, action: 'guild', blurb: 'The Gold Hoarders count chests in the shade.', lines: ['BRING A CHEST AND WE WILL TALK.'] },
+    { id: 'guild', icon: 'chest', name: 'GOLD HOARDERS', sub: 'MARKET TERRACE', x: p.guild.x, y: p.guild.y, action: 'guild', blurb: 'The Gold Hoarders count chests in the shade.', lines: ['BRING A CHEST AND WE WILL TALK.'] },
     { id: 'outfitter', icon: 'crate', name: 'EQUIPMENT OUTFITTER', sub: 'MARKET TERRACE', x: p.outfitter.x, y: p.outfitter.y, action: 'shop', cat: 2, blurb: 'Rope, lanterns and every small thing a voyage eats.', lines: ['EVERYTHING A VOYAGE EATS, I SELL.'] },
     { id: 'emissary', icon: 'banner', name: 'EMISSARY TABLE', sub: 'OUTPOST TERRACE', x: p.emissary.x, y: p.emissary.y, action: 'emissary', blurb: 'A banner table for the guilds of the isles.', lines: ['RAISE A FLAG AND THE ISLES WILL ANSWER.'] }
   ];

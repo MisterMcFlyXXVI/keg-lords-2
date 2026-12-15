@@ -21,7 +21,7 @@
     ['DARK ADVENTURER', '#34344a', '#1a1a28', '#8a8aa0', '#14141e', '#a8a8c0', 'TWILIGHT GREY, STEEL TRIM, NO QUESTIONS.', 2600],
     ['GILDED PHOENIX', '#e0a93a', '#a8761a', '#e85d04', '#5a2a0a', '#ffe08a', 'GOLD CANVAS WITH AN EMBER EDGE.', 5200],
     ['OBSIDIAN NIGHTFALL', '#241a34', '#0a0810', '#7a4ab0', '#0a0810', '#b88ae6', 'BLACK GLASS HULL, VIOLET CANVAS.', 4600],
-    ['SPECTRAL LEGEND', '#8affc8', '#3aa890', '#f0fff8', '#3a6a68', '#d8fff0', 'MINT GHOST-CANVAS ON A MOONLIT HULL.', 6000],
+    ["ATHENA'S FORTUNE", '#8affc8', '#3aa890', '#f0fff8', '#3a6a68', '#d8fff0', 'MINT GHOST-CANVAS ON A MOONLIT HULL.', 6000],
     ['VAULT-13 PIONEER', '#1f4fa8', '#10306a', '#f9c61a', '#1f4fa8', '#f9c61a', 'COBALT RIVETED HULL, HAZARD-YELLOW TRIM.', 7200],
     ["ANGEL'S SHARE BARRELHOUSE", '#c8a060', '#8a6a38', '#e08a2a', '#2a1a10', '#b87333', 'ALLIGATOR-CHARRED OAK, BURLAP AND AMBER.', 7200]
   ];
@@ -313,7 +313,7 @@
     darkhood: ['TWILIGHT HOOD', '#34344a', '#1a1a28', '#8a8aa0'],
     phohat: ['PHOENIX PLUME HAT', '#e0a93a', '#a8761a', '#e85d04'],
     nightcrown: ['OBSIDIAN NIGHTFALL CROWN', '#241a34', '#0a0810', '#b88ae6'],
-    spectralcirclet: ['SPECTRAL LEGEND CIRCLET', '#4fa8b8', '#27707f', '#e8ffff']
+    spectralcirclet: ["ATHENA'S FORTUNE CIRCLET", '#4fa8b8', '#27707f', '#e8ffff']
   };
   Object.keys(HATSET).forEach(function (k) {
     var h = HATSET[k];
@@ -368,7 +368,7 @@
     ['darkadv', 'DARK ADVENTURER SET', 'sloop', 'compassstar', 'compassstar', 'ghost', 'obsidian', 'iron', 'obsidian', 'TWILIGHT GREY. NO QUESTIONS ASKED.', 5600, ['darkcoat', 'DARK ADVENTURER COAT', '#34344a', '#1a1a28', '#8a8aa0'], 'darkhood'],
     ['phoenix', 'GILDED PHOENIX SET', 'galleon', 'phoenixwing', 'phoenixwing', 'ember', 'gilded', 'brass', 'gilded', 'GOLD CANVAS, EMBER EDGE, THREE MASTS.', 11000, ['phoecoat', 'GILDED PHOENIX COAT', '#e0a93a', '#a8761a', '#e85d04'], 'phohat'],
     ['nightfall', 'OBSIDIAN NIGHTFALL SET', 'brigantine', 'obsidian', 'obsidian', 'ghost', 'obsidian', 'bone', 'obsidian', 'BLACK GLASS AND VIOLET THREAD.', 8600, ['nightcoat', 'OBSIDIAN NIGHTFALL COAT', '#241a34', '#0a0810', '#b88ae6'], 'nightcrown'],
-    ['legend', 'SPECTRAL LEGEND SET', 'galleon', 'eye', 'eye', 'ghost', 'ghost', 'ghost', 'ghost', 'A GHOST FLEET IN ONE HULL.', 12500, ['legcoat', 'SPECTRAL LEGEND COAT', '#4fa8b8', '#27707f', '#e8ffff'], 'spectralcirclet'],
+    ['legend', "ATHENA'S FORTUNE SET", 'galleon', 'eye', 'eye', 'ghost', 'ghost', 'ghost', 'ghost', 'A GHOST FLEET IN ONE HULL.', 12500, ['legcoat', "ATHENA'S FORTUNE COAT", '#4fa8b8', '#27707f', '#e8ffff'], 'spectralcirclet'],
     ['vault13', 'VAULT-13 PIONEER SET', 'galleon', 'atom', 'atom', 'radium', 'vault', 'vault', 'vault', 'COBALT AND HAZARD-YELLOW RIVETED HULL. GEAR-AND-LIGHTNING SAILS. CHROME ATOM FIGUREHEAD. RADIUM LANTERNS.', 13500, ['vaultcoat', 'VAULT JUMPSUIT COAT', '#1f4fa8', '#10306a', '#f9c61a']],
     ['angelshare', "ANGEL'S SHARE SET", 'galleon', 'still', 'stag', 'still', 'still', 'still', 'still', 'CHARRED OAK, IRON HOOPS, AMBER BURLAP. COPPER POT-STILL CANNONS.', 13500, ['distiller', "MASTER DISTILLER'S LEATHER APRON", '#7a4a26', '#3a2412', '#b87333']]
   ];
@@ -406,15 +406,15 @@
     hoarders: [['hoard10', "HOARDER'S SASH COAT", '#6b4a1a', '#3a2810', '#e0a93a'],
       ['hoard25', 'GILDED TREASURE COAT', '#c9a227', '#6b4a1a', '#fff3b0'],
       ['hoard50', 'TREASURE LORD COAT', '#ffe08a', '#8a6a20', '#fdf6e3']],
-    souls: [['soul10', 'SKULL ORDER CASSOCK', '#2a3a44', '#141c22', '#7ad7d7'],
+    souls: [['soul10', 'ORDER OF SOULS CASSOCK', '#2a3a44', '#141c22', '#7ad7d7'],
       ['soul25', 'BONE-SEWN CASSOCK', '#e8e0cc', '#8a7a5a', '#7ad7d7'],
       ['soul50', 'SPECTRAL ORDER ROBE', '#7ad7d7', '#2f7a88', '#e8ffff']],
-    merchant: [['merch10', 'SYNDICATE CLERK COAT', '#2a4a8a', '#14284a', '#f4d58d'],
+    merchant: [['merch10', 'ALLIANCE CLERK COAT', '#2a4a8a', '#14284a', '#f4d58d'],
       ['merch25', "FACTOR'S GILT COAT", '#14284a', '#0a1428', '#e0a93a'],
-      ['merch50', 'SYNDICATE LORD COAT', '#3a2a7a', '#1a1040', '#ffe08a']],
-    anglers: [['fish10', "ANGLER'S OILSKIN", '#3a5a3a', '#1a2a1a', '#a7c957'],
+      ['merch50', 'ALLIANCE LORD COAT', '#3a2a7a', '#1a1040', '#ffe08a']],
+    anglers: [['fish10', "HUNTER'S CALL OILSKIN", '#3a5a3a', '#1a2a1a', '#a7c957'],
       ['fish25', 'TIDEWARDEN WADERS', '#1d6f8b', '#0e2e36', '#8ae0ea'],
-      ['fish50', "ANGLER'S GRAND COAT", '#52b788', '#1a4a34', '#fff3b0']]
+      ['fish50', "HUNTER'S CALL GRAND COAT", '#52b788', '#1a4a34', '#fff3b0']]
   };
   var GMILESTONE = [];
   Object.keys(GUILDCOAT).forEach(function (gid) {

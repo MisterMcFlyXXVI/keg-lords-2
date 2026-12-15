@@ -20,7 +20,7 @@
     { id: 'angler', g: 'fishing', n: 'MASTER ANGLER OF THE FIVE SEAS', d: 'CATCH EVERY REGION, INCLUDING A GLACIERFISH.', c: 'regions', goal: 5, r: 'GLACIER-SCALE SAILS' },
     { id: 'trophy', g: 'fishing', n: 'TROPHY WALL', d: 'LAND 3 TROPHY FISH.', c: 'trophy', goal: 3, r: 'STUFFED MARLIN HAT' },
     { id: 'treasure5', g: 'factions', n: 'TREASURE TALLY', d: 'TURN IN ALL FIVE TREASURE KINDS.', c: 'treasure', goal: 5, r: 'HOARDER LEDGER SATCHEL' },
-    { id: 'order', g: 'factions', n: 'ORDER OF BONES', d: 'CLEAR 10 BOUNTIES.', c: 'bounty', goal: 10, r: 'SKULL ORDER MASK' },
+    { id: 'order', g: 'factions', n: 'ORDER OF BONES', d: 'CLEAR 10 BOUNTIES.', c: 'bounty', goal: 10, r: 'ORDER OF SOULS MASK' },
     { id: 'trade', g: 'factions', n: 'CARGOMASTER', d: 'DELIVER 5 CARGO CONTRACTS.', c: 'cargo', goal: 5, r: 'MERCHANT ACCOUNTANT COAT' },
     { id: 'letter', g: 'factions', n: "LARINNA'S FAVOUR", d: 'REDEEM 3 LETTERS OF RECOMMENDATION.', c: 'letter', goal: 3, r: 'DOCKMASTER TRICORN' },
     { id: 'hoard5', g: 'hoard', n: 'FULL POCKET', d: 'REACH A 5,000g CREW HOARD.', c: 'hoard', goal: 5000, r: 'GILDED TANKARD' },

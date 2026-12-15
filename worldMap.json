@@ -73,7 +73,7 @@
     },
     "piers": {
       "south": "long main pier south from the central beach; shipwright shack on the left piling platform, moored sloop on the right",
-      "east": "long pier east from the northeast headland to a T-head dock with flag post and the covered Trade Syndicate cargo stall on its south side",
+      "east": "long pier east from the northeast headland to a T-head dock with flag post and the covered Merchant Alliance cargo stall on its south side",
       "west": "short pier west off the southwest beach",
       "lagoon": "diagonal pier south-east into the inner turquoise lagoon, rowboat moored beside it",
       "islet": "short piers west and north off the southeast islet"
@@ -86,17 +86,17 @@
         "shipwright"
       ],
       "clearing": [
-        "Treasure Guild",
+        "Gold Hoarders",
         "Gold Hoarder tent",
         "Equipment Outfitter"
       ],
       "northeast": [
-        "Skull Order",
+        "Order of Souls",
         "Weaponsmith",
         "General Clothing"
       ],
       "east_t_pier": [
-        "Trade Syndicate cargo stall"
+        "Merchant Alliance cargo stall"
       ]
     },
     "landmarks": {
@@ -3320,7 +3320,7 @@
           "y": 404,
           "town": "guild:souls",
           "talk": "souls",
-          "name": "SKULL ORDER"
+          "name": "ORDER OF SOULS"
         },
         {
           "type": "weaponsmith",
@@ -3345,7 +3345,7 @@
           "y": 486,
           "town": "guild:hoarders",
           "talk": "hoarder",
-          "name": "TREASURE GUILD"
+          "name": "GOLD HOARDERS"
         },
         {
           "type": "outfitter",
@@ -3395,7 +3395,7 @@
           "y": 492,
           "town": "guild:merchant",
           "talk": "merchant",
-          "name": "TRADE SYNDICATE"
+          "name": "MERCHANT ALLIANCE"
         }
       ],
       "boulders": [

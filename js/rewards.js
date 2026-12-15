@@ -21,7 +21,7 @@
     angler: { sail: 'glacier', name: 'GLACIER-SCALE SAILS' },
     trophy: { aura: 'barnacle', name: 'STUFFED MARLIN HAT' },
     treasure5: { aura: 'gold', name: 'HOARDER LEDGER SATCHEL' },
-    order: { aura: 'ghost', name: 'SKULL ORDER MASK' },
+    order: { aura: 'ghost', name: 'ORDER OF SOULS MASK' },
     trade: { aura: 'gold', name: 'MERCHANT ACCOUNTANT COAT' },
     letter: { aura: 'gold', name: 'DOCKMASTER TRICORN' },
     hoard5: { aura: 'gold', name: 'GILDED TANKARD' },
@@ -53,7 +53,7 @@
   var HAT_PAL = {
     singed: { name: 'SINGED TRICORN', hat: '#2a2018', hat2: '#120c08', trim: '#e85d04' },
     marlin: { name: 'STUFFED MARLIN HAT', hat: '#3a5a7a', hat2: '#1f3348', trim: '#e8e2cf' },
-    bone: { name: 'SKULL ORDER MASK', hat: '#e8e0cc', hat2: '#8a7a5a', trim: '#2a1a3c' },
+    bone: { name: 'ORDER OF SOULS MASK', hat: '#e8e0cc', hat2: '#8a7a5a', trim: '#2a1a3c' },
     gilt: { name: 'GILT DOCKMASTER TRICORN', hat: '#1b3a34', hat2: '#0e1f1c', trim: '#f9c74f' },
     crest: { name: 'HORNED SKULL CREST TRICORN', hat: '#2a2418', hat2: '#14100a', trim: '#e8e0cc' }
   };

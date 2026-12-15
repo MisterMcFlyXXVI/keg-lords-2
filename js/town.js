@@ -404,7 +404,7 @@
   Extras.register('shop', SHOP);
 
   /* ------------------------------------------------------------ town directory, actions, fast travel */
-  var LABEL = { outfitter: 'EQUIPMENT OUTFITTER', weaponsmith: 'WEAPONSMITH', clothier: 'GENERAL CLOTHING', emporium: 'THE EMPORIUM', shipwright: 'THE SHIPWRIGHT', tavern: 'THE TAVERN', tent_treasure: 'TREASURE GUILD', tent_skull: 'SKULL ORDER', tent_trade: 'TRADE SYNDICATE', tent: 'GOLD HOARDER', grogbarrel: 'GROG BARREL' };
+  var LABEL = { outfitter: 'EQUIPMENT OUTFITTER', weaponsmith: 'WEAPONSMITH', clothier: 'GENERAL CLOTHING', emporium: 'THE EMPORIUM', shipwright: 'THE SHIPWRIGHT', tavern: 'THE TAVERN', tent_treasure: 'GOLD HOARDERS', tent_skull: 'ORDER OF SOULS', tent_trade: 'MERCHANT ALLIANCE', tent: 'GOLD HOARDER', grogbarrel: 'GROG BARREL' };
   var ORDER = ['shipwright', 'weaponsmith', 'outfitter', 'emporium', 'clothier', 'tavern', 'grogbarrel', 'tent', 'tent_treasure', 'tent_skull', 'tent_trade'];
   function door(lm) { if (lm.door) return { x: lm.x + lm.door[0], y: lm.y + lm.door[1] }; return lm.type === 'emporium' ? { x: lm.x + 88, y: lm.y + 27 } : lm.type === 'shipwright' ? { x: lm.x + 6, y: lm.y + 8 } : { x: lm.x, y: lm.y + 16 }; }
   function townOf(g) {

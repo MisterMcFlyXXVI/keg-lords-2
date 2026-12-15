@@ -30,7 +30,7 @@
     { id: 'lanterns', name: 'ARMORY & TROPHY VAULT', cost: 7500, desc: 'HIDDEN SPECTRAL GROTTO STAIRS.' }
   ];
 
-  /* Skull Order elemental captains: same hull as a skeleton sloop, one counter each */
+  /* Order of Souls elemental captains: same hull as a skeleton sloop, one counter each */
   var CAPTAINS = {
     gilded: { name: 'THE GILDED CAPTAIN', hp: 150, short: 'GILDED CAPTAIN', col: '#f9c74f', tell: 'GOLD PLATING BLUNTS EVERY SHOT. LURE THE POWDER KEG INTO HIS LANE TO CRACK IT.' },
     shadow: { name: 'THE SHADOW CAPTAIN', hp: 160, short: 'SHADOW CAPTAIN', col: '#8a4ae0', tell: 'HE SINKS INTO SHADOW. FIRE ONLY WHEN THE MOONLIGHT CATCHES HIM.' },
@@ -45,9 +45,9 @@
     kraken: { name: 'KRAKEN', hp: 210, sloop: 100, short: 'KRAKEN' }
   };
   var FACTION = {
-    hoarders: { name: 'TREASURE GUILD', stage: 'HOARDER' },
-    souls: { name: 'SKULL ORDER', stage: 'SOULS' },
-    merchant: { name: 'TRADE SYNDICATE', stage: 'MERCHANT' }
+    hoarders: { name: 'GOLD HOARDERS', stage: 'HOARDER' },
+    souls: { name: 'ORDER OF SOULS', stage: 'SOULS' },
+    merchant: { name: 'MERCHANT ALLIANCE', stage: 'MERCHANT' }
   };
 
   var S = {

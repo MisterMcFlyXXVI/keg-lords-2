@@ -1,5 +1,5 @@
 {
-  "when": "2026-12-15T00:14:45.733Z",
+  "when": "2026-12-15T00:41:58.709Z",
   "url": "http://127.0.0.1:3005/",
   "viewports": {
     "mobile": {
@@ -102,7 +102,7 @@
           "ok": true,
           "detail": {
             "secret": "crab-3",
-            "nearestPin": 40.8,
+            "nearestPin": 42,
             "modal": "found"
           }
         },
@@ -186,7 +186,7 @@
             "shellKind": "vault",
             "paid": 113,
             "juice": {
-              "stop": 2,
+              "stop": 3,
               "shake": 2,
               "parts": 71
             }
@@ -350,7 +350,7 @@
           "ok": true,
           "detail": {
             "secret": "crab-3",
-            "nearestPin": 42.6,
+            "nearestPin": 40.2,
             "modal": "found"
           }
         },
@@ -418,7 +418,7 @@
             "juice": {
               "stop": 2,
               "shake": 2,
-              "parts": 28
+              "parts": 59
             }
           }
         },
@@ -436,7 +436,7 @@
             "juice": {
               "stop": 2,
               "shake": 2,
-              "parts": 84
+              "parts": 82
             }
           }
         },
@@ -462,7 +462,7 @@
             "juice": {
               "stop": 2,
               "shake": 2,
-              "parts": 51
+              "parts": 22
             }
           }
         },

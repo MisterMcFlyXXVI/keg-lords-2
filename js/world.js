@@ -1229,9 +1229,9 @@
           { type: 'tavern', x: gx - GR * 0.08, y: gy - GR * 0.54, talk: 'tavern', name: "THE CAPTAIN'S HEAD" },
           { type: 'shipwright', x: gx + GR * 0.17, y: gy - GR * 0.08, shop: true, talk: 'shipwright', name: 'SHIPWRIGHT' },
           { type: 'tent', x: gx - GR * 0.46, y: gy - GR * 0.30, sell: true, talk: 'hoarder', name: 'GOLD HOARDER TENT' },
-          { type: 'tent_treasure', x: gx + GR * 0.30, y: gy - GR * 0.36, town: 'guild:hoarders', talk: 'hoarder', name: 'TREASURE GUILD' },
-          { type: 'tent_skull', x: gx + GR * 0.55, y: gy - GR * 0.02, town: 'guild:souls', talk: 'souls', name: 'SKULL ORDER' },
-          { type: 'tent_trade', x: gx - GR * 0.64, y: gy + GR * 0.02, town: 'guild:merchant', talk: 'merchant', name: 'TRADE SYNDICATE' },
+          { type: 'tent_treasure', x: gx + GR * 0.30, y: gy - GR * 0.36, town: 'guild:hoarders', talk: 'hoarder', name: 'GOLD HOARDERS' },
+          { type: 'tent_skull', x: gx + GR * 0.55, y: gy - GR * 0.02, town: 'guild:souls', talk: 'souls', name: 'ORDER OF SOULS' },
+          { type: 'tent_trade', x: gx - GR * 0.64, y: gy + GR * 0.02, town: 'guild:merchant', talk: 'merchant', name: 'MERCHANT ALLIANCE' },
           { type: 'beacon', x: gx + GR * 0.04, y: gy - GR * 0.78 },
           { type: 'gold_palm', x: gx - GR * 0.42, y: gy + GR * 1.00, name: 'WEST PALM CAY' },
           { type: 'gold_palm', x: gx + GR * 0.42, y: gy + GR * 1.00, name: 'EAST PALM CAY' },
@@ -1720,9 +1720,9 @@
     put('tavern', -0.06, -0.22);
     put('shipwright', 0.13, 0.035);
     put('tent', -0.47, -0.25);          /* Gold Hoarder on the west ridge */
-    put('tent_treasure', 0.31, -0.27);  /* Treasure Guild on the east ridge */
-    put('tent_skull', 0.55, 0.035);     /* Skull Order at the east shore */
-    put('tent_trade', -0.64, 0.13);     /* Trade Syndicate on the west arm */
+    put('tent_treasure', 0.31, -0.27);  /* Gold Hoarders on the east ridge */
+    put('tent_skull', 0.55, 0.035);     /* Order of Souls at the east shore */
+    put('tent_trade', -0.64, 0.13);     /* Merchant Alliance on the west arm */
     put('beacon', -0.10, -0.54);
     put('grogbarrel', 0.08, -0.29);
     var lamps = is.landmarks.filter(function (l) { return l.type === 'lantern'; });
@@ -1983,9 +1983,9 @@
       L('weaponsmith', 185, 228, { town: 'weapons', name: 'WEAPONSMITH', scale: 1 }),
       L('clothier', 228, 300, { town: 'cloth', name: 'CLOTHIER', scale: 1 }),
       L('outfitter', 310, 370, { town: 'outfit', name: 'EQUIPMENT OUTFITTER', scale: 1 }),
-      L('tent_treasure', 960, 405, { town: 'guild:hoarders', name: 'TREASURE GUILD', scale: 1.1 }),
-      L('tent_skull', 980, 440, { town: 'guild:souls', talk: 'souls', name: 'SKULL ORDER', scale: 1.1 }),
-      L('tent_trade', 956, 264, { town: 'guild:merchant', talk: 'merchant', name: 'TRADE SYNDICATE', scale: 1.1 }),
+      L('tent_treasure', 960, 405, { town: 'guild:hoarders', name: 'GOLD HOARDERS', scale: 1.1 }),
+      L('tent_skull', 980, 440, { town: 'guild:souls', talk: 'souls', name: 'ORDER OF SOULS', scale: 1.1 }),
+      L('tent_trade', 956, 264, { town: 'guild:merchant', talk: 'merchant', name: 'MERCHANT ALLIANCE', scale: 1.1 }),
       L('tent', 290, 706, { sell: true, talk: 'hoarder', name: 'GOLD HOARDER', scale: 1.1 }),
       L('beacon', 175, 95, { name: 'NW PIER KIOSK' })
     ];
@@ -2148,13 +2148,13 @@
     buildings: [
       { type: 'tavern', art: 'sanc_tavern', block: [100, 34], x: 612, y: 522, talk: 'tavern', name: 'THE SUNKEN SOT' },
       { type: 'shipwright', art: 'sanc_yard', block: [62, 30], x: 352, y: 860, shop: true, talk: 'shipwright', name: 'SANCTUARY SHIPWRIGHT' },
-      { type: 'tent_skull', art: 'sanc_skull', block: [46, 26], x: 952, y: 404, town: 'guild:souls', talk: 'souls', name: 'SKULL ORDER' },
+      { type: 'tent_skull', art: 'sanc_skull', block: [46, 26], x: 952, y: 404, town: 'guild:souls', talk: 'souls', name: 'ORDER OF SOULS' },
       { type: 'weaponsmith', art: 'sanc_forge', block: [56, 28], x: 990, y: 470, town: 'weapons', name: 'WEAPONSMITH' },
-      { type: 'tent_treasure', art: 'sanc_guild', block: [46, 26], x: 858, y: 486, town: 'guild:hoarders', talk: 'hoarder', name: 'TREASURE GUILD' },
+      { type: 'tent_treasure', art: 'sanc_guild', block: [46, 26], x: 858, y: 486, town: 'guild:hoarders', talk: 'hoarder', name: 'GOLD HOARDERS' },
       { type: 'outfitter', art: 'sanc_outfit', block: [46, 24], x: 795, y: 542, town: 'outfit', name: 'EQUIPMENT OUTFITTER' },
       { type: 'clothier', art: 'sanc_cloth', block: [46, 24], x: 1058, y: 396, town: 'cloth', name: 'GENERAL CLOTHING' },
       { type: 'tent', art: 'sanc_canopy', block: [60, 24], x: 904, y: 558, sell: true, talk: 'hoarder', name: 'GOLD HOARDER' },
-      { type: 'tent_trade', art: 'sanc_cargo', block: [58, 26], x: 1404, y: 492, town: 'guild:merchant', talk: 'merchant', name: 'TRADE SYNDICATE' }
+      { type: 'tent_trade', art: 'sanc_cargo', block: [58, 26], x: 1404, y: 492, town: 'guild:merchant', talk: 'merchant', name: 'MERCHANT ALLIANCE' }
     ],
     palms: [[395, 150], [425, 110], [455, 160], [505, 120], [545, 95], [588, 120], [632, 145], [662, 175], [600, 180], [520, 175], [470, 135], [372, 186],
       [170, 594], [205, 562], [245, 622], [330, 650], [380, 622], [300, 600], [215, 524], [270, 500], [196, 640],
@@ -2302,7 +2302,7 @@
       g.fillStyle = '#3a2a1c'; g.fillRect(19, 25, 6, 4);
       g.fillStyle = '#e8dcc0'; g.fillRect(27, 24, 6, 4); g.fillStyle = '#b8a888'; g.fillRect(27, 27, 6, 1);
     });
-    /* Trade Syndicate cargo stall: wide striped awning, counter, sacks and crates on the T-pier */
+    /* Merchant Alliance cargo stall: wide striped awning, counter, sacks and crates on the T-pier */
     sancArt('sanc_cargo', 38, 34, 19, 33, function (g) {
       g.fillStyle = '#6e4c2a'; g.fillRect(1, 12, 2, 21); g.fillRect(35, 12, 2, 21);
       g.fillStyle = '#4a3320'; g.fillRect(1, 32, 36, 2);
@@ -2571,7 +2571,7 @@
       return lm;
     }
     /* harbour pier district: the shipwright keeps the pier head (hand-placed), the trade booth the dock base */
-    put('tent_trade', 'guild:merchant', 'TRADE SYNDICATE', at(0.34, -0.44));
+    put('tent_trade', 'guild:merchant', 'MERCHANT ALLIANCE', at(0.34, -0.44));
     /* town square: forge, tailors and the outfitter round the cobbles, each with a walk between */
     put('weaponsmith', 'weapons', 'WEAPONSMITH', at(-0.04, 0.48));
     var ow = put('outfitter', 'outfitter', 'EQUIPMENT OUTFITTER', at(-0.32, 0.18));
@@ -2623,8 +2623,8 @@
     lms.push(em); book(em);
     put('clothier', 'clothier', 'GENERAL CLOTHING', at(-0.34, -0.30));
     /* guild row on the rise above the bay */
-    put('tent_treasure', 'guild:hoarders', 'TREASURE GUILD', at(-0.40, 0.32));
-    put('tent_skull', 'guild:souls', 'SKULL ORDER', at(-0.06, 0.56));
+    put('tent_treasure', 'guild:hoarders', 'GOLD HOARDERS', at(-0.40, 0.32));
+    put('tent_skull', 'guild:souls', 'ORDER OF SOULS', at(-0.06, 0.56));
 
     /* 3. final pass: part any two walls that still sit closer than a full open path, and give every
        doorway walkable ground to open onto; the two repairs take turns */

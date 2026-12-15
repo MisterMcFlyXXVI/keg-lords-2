@@ -302,7 +302,7 @@
       T(ctx, 'THE ANCIENT CACHE', 240, 36, 'ink', 'center', null);
       T(ctx, 'PATHFINDER ' + FIN.rank + '  (' + FIN.path + ' TRAILS)', 240, 52, 'brown', 'center', null);
       T(ctx, '+' + FIN.gold + ' PERSONAL   +' + FIN.hoard + ' HOARD', 240, 80, 'ink', 'center', null);
-      T(ctx, '+500 TREASURE GUILD XP   +200 TRADE SYNDICATE XP', 240, 94, 'brown', 'center', null);
+      T(ctx, '+500 GOLD HOARDERS XP   +200 MERCHANT ALLIANCE XP', 240, 94, 'brown', 'center', null);
       T(ctx, 'LETTER OF RECOMMENDATION EARNED', 240, 112, 'ink', 'center', null);
       wrapLines('YOUR FIND: ' + FIN.prize, 52).forEach(function (l, i) { T(ctx, l, 240, 136 + i * 11, 'ink', 'center', null); });
       sealDraw(ctx, 240, 214);

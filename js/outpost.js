@@ -416,7 +416,7 @@
   });
 
   /* ================================================================ GUILD STRUCTURES */
-  /* Treasure Guild: gilded vault-keeper's pavilion */
+  /* Gold Hoarders: gilded vault-keeper's pavilion */
   reg('op_tent_treasure', 124, 104, 62, 100, function (g) {
     H.ground(g, 124, 104, 98);
     /* big emerald canvas pavilion with a gold-trimmed peaked roof */
@@ -445,7 +445,7 @@
     R(g, CREAM[3], 14, 46, 4, 4); R(g, GRN[1], 15, 47, 2, 2); R(g, CREAM[3], 15, 50, 2, 8); R(g, CREAM[3], 17, 53, 3, 1); R(g, CREAM[3], 17, 56, 2, 1);
   });
 
-  /* Skull Order: lantern-lit witch-doctor stilt hut */
+  /* Order of Souls: lantern-lit witch-doctor stilt hut */
   reg('op_tent_skull', 120, 116, 60, 112, function (g) {
     H.ground(g, 120, 116, 110);
     /* low uneven stilts */
@@ -478,7 +478,7 @@
     R(g, '#14100c', 89, 111, 10, 3); R(g, '#b88aff', 90, 112, 8, 1); R(g, '#fff', 93, 112, 2, 1);
   });
 
-  /* Trade Syndicate: the harbor master's cargo office */
+  /* Merchant Alliance: the harbor master's cargo office */
   reg('op_tent_trade', 128, 100, 64, 96, function (g) {
     H.ground(g, 128, 100, 94);
     /* navy-and-white clerk's booth: horizontal siding, white trim */

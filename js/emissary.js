@@ -15,22 +15,22 @@
 
   var FACTIONS = {
     hoarders: {
-      id: 'hoarders', name: 'TREASURE GUILD', short: 'TREASURE', xp: 'hoarders', unlock: null, order: 0,
+      id: 'hoarders', name: 'GOLD HOARDERS', short: 'HOARDERS', xp: 'hoarders', unlock: null, order: 0,
       field: '#c9a227', deep: '#8a5f18', emblem: '#fff3b0', trim: '#f9c74f',
       work: 'X-MAPS, RIDDLES AND VAULTS', perk: 'GRADE V REVEALS A HIGH-VALUE VAULT ON THE CHART'
     },
     souls: {
-      id: 'souls', name: 'SKULL ORDER', short: 'SKULL', xp: 'souls', unlock: null, order: 1,
+      id: 'souls', name: 'ORDER OF SOULS', short: 'SOULS', xp: 'souls', unlock: null, order: 1,
       field: '#3a2154', deep: '#1e1030', emblem: '#e8e0cc', trim: '#9a6ae0',
       work: 'SKELETON CAPTAIN BOUNTIES', perk: 'GRADE V REVEALS A BOSS LAIR ON THE CHART'
     },
     merchant: {
-      id: 'merchant', name: 'TRADE SYNDICATE', short: 'TRADE', xp: 'merchant', unlock: null, order: 2,
+      id: 'merchant', name: 'MERCHANT ALLIANCE', short: 'MERCHANT', xp: 'merchant', unlock: null, order: 2,
       field: '#1b3a5c', deep: '#0e2138', emblem: '#eafaff', trim: '#5aa8d8',
       work: 'FRAGILE AND LIVE CARGO RUNS', perk: 'GRADE V REVEALS A RICH CARGO PORT ON THE CHART'
     },
     anglers: {
-      id: 'anglers', name: "ANGLER'S GUILD", short: 'ANGLER', xp: 'anglers', unlock: null, order: 3,
+      id: 'anglers', name: "HUNTER'S CALL", short: 'HUNTER', xp: 'anglers', unlock: null, order: 3,
       field: '#1f6a48', deep: '#0e3a26', emblem: '#b8f5d0', trim: '#38b06a',
       work: 'TROPHY FISHING CONTRACTS', perk: 'GRADE V REVEALS A TROPHY SHOAL ON THE CHART'
     },

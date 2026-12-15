@@ -663,7 +663,7 @@
     for (var s = 0; s < 5; s++) { R(ctx, 208 + s * 5, 78 + s * 8, 64 - s * 10, 8, s % 2 ? '#4a3470' : '#5a3f86'); }
     for (var f = 0; f < 8; f++) { var fx = 214 + (f * 17) % 58, fy = 120 - Math.round(Math.abs(Math.sin(D.t * 2 + f)) * 12); R(ctx, fx, fy, 2, 3, f % 2 ? '#9ffcff' : '#4fd8e6'); }
     text(ctx, open ? 'THE STAIRS ARE OPEN. RAMSEY WAITS BELOW.' : 'THE HATCH IS COLD. THE OLD CREW SEALED IT.', 240, 146, { color: open ? 'green' : 'brown', align: 'center', shadow: null });
-    text(ctx, open ? 'LEGEND VOYAGE: RELIC DIG, ARENA DUEL, CARGO RUN.' : 'OPEN IT WITH THREE GUILDS AT LEVEL 50 (' + n + '/3).', 240, 162, { color: 'brown', align: 'center', shadow: null });
+    text(ctx, open ? "ATHENA'S FORTUNE VOYAGE: RELIC DIG, ARENA DUEL, CARGO RUN." : 'OPEN IT WITH THREE GUILDS AT LEVEL 50 (' + n + '/3).', 240, 162, { color: 'brown', align: 'center', shadow: null });
     text(ctx, m.msg || 'THE GROTTO REMEMBERS EVERY PIRATE LEGEND.', 240, 180, { color: 'brown', align: 'center', shadow: null });
     mBtn(ctx, open ? 64 : 104, 250, open ? 220 : 272, 26, open ? 'ENTER THE SPECTRAL GROTTO' : 'NOT YET A PIRATE LEGEND', open ? 'wood' : 'parch',
       function () { if (open && window.Legend) { closeAll(); Legend.open(); } else { D.modal.msg = 'THREE GUILDS AT LEVEL 50 OPEN THE HATCH.'; sfx('error'); } });

@@ -203,7 +203,7 @@
     d.r(23, 27, 2, 4, '#e0a93a'); d.r(26, 28, 2, 3, '#c9a227'); d.r(29, 27, 2, 4, '#e0a93a'); d.r(23, 27, 2, 1, '#ffe9a8');
   });
 
-  /* Senior Factor Vance: Trade Syndicate clerk, navy coat, brass spectacles, ledger and spyglass */
+  /* Senior Factor Vance: Merchant Alliance clerk, navy coat, brass spectacles, ledger and spyglass */
   BUST.vance = bake(function (d) {
     var k = ['#5a3a2c', '#8a6250', '#c08a6a', '#e8b996'];
     /* navy syndicate coat, brass buttons, cream cravat */
@@ -341,19 +341,19 @@
   BUST.flameheart = flame(false, false); BUST.flameheart2 = flame(true, true);
 
   var INFO = {
-    ramsey: { name: 'CAPTAIN RAMSEY', bg: ['#0b2a30', '#12404a'], sub: 'SPECTRAL FOUNDER' },
+    ramsey: { name: 'CAPTAIN RAMSEY', bg: ['#0b2a30', '#12404a'], sub: "ATHENA'S FORTUNE FOUNDER" },
     larinna: { name: 'LARINNA', bg: ['#141a2c', '#1d2a48'], sub: 'TAVERN ADVENTURER' },
     merrick: { name: 'OLD MERRICK', bg: ['#10243a', '#1a3a5a'], sub: 'SEAPOST ANGLER' },
-    olivia: { name: 'MADAME OLIVIA', bg: ['#1a0f2e', '#2a1a4a'], sub: 'SKULL ORDER MYSTIC' },
-    humphrey: { name: 'MASTER HUMPHREY', bg: ['#0a2a1c', '#103a28'], sub: 'TREASURE GUILD KEEPER' },
+    olivia: { name: 'MADAME OLIVIA', bg: ['#1a0f2e', '#2a1a4a'], sub: 'ORDER OF SOULS MYSTIC' },
+    humphrey: { name: 'MASTER HUMPHREY', bg: ['#0a2a1c', '#103a28'], sub: 'GOLD HOARDERS KEEPER' },
     flameheart: { name: 'LORD FLAMEHEART', bg: ['#2a0a02', '#4a1604'], sub: 'SKY TAUNT BOSS' }
   };
 
-  INFO.vance = { bg: ['#0a1a2a', '#102438'], name: 'SENIOR FACTOR VANCE', sub: 'TRADE SYNDICATE' };
-  INFO.hoarder = { bg: ['#0d2418', '#14351f'], name: 'GOLD HOARDER', sub: 'HOARDERS GUILD' };
+  INFO.vance = { bg: ['#0a1a2a', '#102438'], name: 'SENIOR FACTOR VANCE', sub: 'MERCHANT ALLIANCE' };
+  INFO.hoarder = { bg: ['#0d2418', '#14351f'], name: 'GOLD HOARDER', sub: 'GOLD HOARDERS' };
   INFO.wright = { bg: ['#241410', '#33201a'], name: 'SHIPWRIGHT', sub: 'DOCKYARD' };
-  INFO.hunter = { bg: ['#0f2a30', '#17404a'], name: "HUNTER'S CALL", sub: 'ANGLERS GUILD' };
-  INFO.seadog = { bg: ['#141420', '#20203a'], name: 'SEA DOG KEEPER', sub: 'THE OLD ARENA, K-11' };
+  INFO.hunter = { bg: ['#0f2a30', '#17404a'], name: "HUNTER'S CALL", sub: 'TROPHY FISHING' };
+  INFO.seadog = { bg: ['#141420', '#20203a'], name: 'SEA DOG KEEPER', sub: 'THE GLORIOUS SEA DOG, K-11' };
   INFO.tavern = { bg: ['#2a1420', '#3e1f30'], name: 'TAVERN KEEPER', sub: 'OUTPOST' };
   INFO.captain = { bg: ['#0e1a2a', '#16304a'], name: 'YOUR CAPTAIN', sub: 'KEG LORDS' };
 
@@ -716,7 +716,7 @@
       { label: 'READ THE HORIZON (FREE)', fn: function () { reply(window.Horizon ? Horizon.omen() : ['THE SEA IS QUIET.'], oliviaMenu); } },
       { label: 'OFFER 120G FOR A BLESSING', col: Crew.personal() >= 120 ? 'gold' : 'grey', fn: function () {
         if (Crew.personal() < 120) { sfx('error'); reply(['THE SPIRITS TAKE COIN, NOT PROMISES.'], oliviaMenu); return; }
-        Crew.addPersonal(-120); Extras.guildXp('souls', 220); reply(['THE INCENSE TURNS. THE SKULL ORDER REMEMBERS YOU. +220 XP.'], oliviaMenu);
+        Crew.addPersonal(-120); Extras.guildXp('souls', 220); reply(['THE INCENSE TURNS. THE ORDER OF SOULS REMEMBERS YOU. +220 XP.'], oliviaMenu);
       } },
       { label: 'LEAVE', fn: function () { return 'close'; } }
     ];
@@ -732,8 +732,8 @@
     ];
   }
   function talkGuild(id) {
-    if (id === 'hoarders') say('humphrey', ['WELCOME TO THE TREASURE GUILD. EVERYTHING GLITTERS HERE.', 'THE KEYS ON MY RING OPEN NOTHING NOW. I KEEP THEM FOR COMFORT.'], humphreyMenu);
-    else if (id === 'souls') say('olivia', ['THE SKULL ORDER KEEPS THE LOG OF THE LOST.', 'SIT. THE SMOKE WILL TELL US WHAT THE SEA WILL DO.'], oliviaMenu);
+    if (id === 'hoarders') say('humphrey', ['WELCOME TO THE GOLD HOARDERS. EVERYTHING GLITTERS HERE.', 'THE KEYS ON MY RING OPEN NOTHING NOW. I KEEP THEM FOR COMFORT.'], humphreyMenu);
+    else if (id === 'souls') say('olivia', ['THE ORDER OF SOULS KEEPS THE LOG OF THE LOST.', 'SIT. THE SMOKE WILL TELL US WHAT THE SEA WILL DO.'], oliviaMenu);
     else if (id === 'anglers') talkMerrick();
     else if (id === 'merchant') talkVance();
     else talkLarinna();
@@ -778,7 +778,7 @@
       m.push({ label: 'DELIVER: ' + Extras.cargoName(c.kind) + '  ' + Math.round(cd) + '%  +' + pay + ' G', col: cd > 40 ? 'green' : 'red', fn: function () {
         if (cd <= 0) { reply(['IT SPOILED ON THE WAY. NOBODY PAYS FOR A BURIED LEDGER.', 'DITCH IT AND TAKE A FRESH CONTRACT.'], vanceMenu); Extras.cargoDrop(); return; }
         var out = Extras.cargoDeliver();
-        reply(['SIGNED, SEALED AND WEIGHED. ' + out.pay + ' GOLD, SPLIT ' + out.personal + ' TO YOU AND ' + out.hoard + ' TO THE HOARD.', 'THE SYNDICATE WILL REMEMBER THE NAME.'], vanceMenu);
+        reply(['SIGNED, SEALED AND WEIGHED. ' + out.pay + ' GOLD, SPLIT ' + out.personal + ' TO YOU AND ' + out.hoard + ' TO THE HOARD.', 'THE MERCHANT ALLIANCE WILL REMEMBER THE NAME.'], vanceMenu);
       } });
     } else {
       ['rum', 'plants', 'animals'].forEach(function (kind) {
@@ -794,9 +794,9 @@
   }
   function talkVance() {
     var S = Extras.S(), lv = Extras.levelOf('merchant'), rank = (window.UI && UI.rankName ? UI.rankName(Game.g.rep) : 'SWAB');
-    var lines = ['SENIOR FACTOR VANCE, TRADE SYNDICATE. I BUY CARGO, NOT STORIES.'
-      , 'SYNDICATE STANDING: LEVEL ' + lv + '. YOUR RANK IS ' + rank + ', WHICH OPENS THE BIGGER LOADS.'
-      , 'TAKE A CONTRACT. KEEP IT FRESH. DELIVER IT AT ANY SYNDICATE TENT.'];
+    var lines = ['SENIOR FACTOR VANCE, MERCHANT ALLIANCE. I BUY CARGO, NOT STORIES.'
+      , 'ALLIANCE STANDING: LEVEL ' + lv + '. YOUR RANK IS ' + rank + ', WHICH OPENS THE BIGGER LOADS.'
+      , 'TAKE A CONTRACT. KEEP IT FRESH. DELIVER IT AT ANY ALLIANCE TENT.'];
     if (S.contract) lines.splice(2, 1, 'YOU ARE CARRYING ' + Extras.cargoName(S.contract.kind) + '. IT IS AT ' + Math.round(Extras.cargoCond()) + ' PERCENT. DELIVER IT BEFORE IT SPOILS.');
     say('vance', lines, vanceMenu);
   }
@@ -964,7 +964,7 @@
       }
       if (lm.town === 'guild:hoarders') { qq = spot(lm, 34, 30); ACT.push({ id: 'humphrey@' + lm.island, x: qq.x, y: qq.y, label: '[A] TALK TO MASTER HUMPHREY', run: function () { talkGuild('hoarders'); }, sp: SP.humphrey }); }
       if (lm.town === 'guild:souls') { qq = spot(lm, 34, 30); ACT.push({ id: 'olivia@' + lm.island, x: qq.x, y: qq.y, label: '[A] TALK TO MADAME OLIVIA', run: function () { talkGuild('souls'); }, sp: SP.olivia }); }
-      if (lm.town === 'guild:merchant') { qq = spot(lm, 34, 30); ACT.push({ id: 'syndic@' + lm.island, x: qq.x, y: qq.y, label: '[A] TALK TO THE SYNDICATE FACTOR', run: function () { talkGuild('merchant'); }, sp: SP.factor }); }
+      if (lm.town === 'guild:merchant') { qq = spot(lm, 34, 30); ACT.push({ id: 'syndic@' + lm.island, x: qq.x, y: qq.y, label: '[A] TALK TO THE ALLIANCE FACTOR', run: function () { talkGuild('merchant'); }, sp: SP.factor }); }
     });
     World.islands.forEach(function (is) {
       if (is.decor || is.kind !== 'seaport' || !is.parts || !is.parts[0]) return;
