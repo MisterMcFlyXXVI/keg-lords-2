@@ -860,10 +860,17 @@
         ctx.globalAlpha = 1;
         shown++;
       }
-      /* always-active next goal: the loop never dead-ends */
+      /* always-active next goal: the loop never dead-ends. During the opening
+         departure the banner stays locked to K-11 until Sea Dog is reached. */
       if (g.mode === 'sail' && g.state === 'play') {
         var goal = '';
-        if (window.Crew) {
+        var casting = window.Intro && Intro.castoffActive && Intro.castoffActive();
+        var atSeadog = !!(window.Arc && Arc.atSeadog && Arc.atSeadog(g));
+        var calmOpening = !window.Arc || !Arc.introCalm || Arc.introCalm();
+        if (casting || (calmOpening && !atSeadog)) {
+          goal = 'SAIL TO K-11 (THE GLORIOUS SEA DOG TAVERN)';
+        }
+        if (!goal && window.Crew) {
           var gv = Crew.voyage();
           if (gv) {
             if (gv.status === 'under_attack') goal = 'MAN THE CANNONS';
@@ -875,8 +882,10 @@
           var open = g.maps.filter(function (m) { return !m.dug; })[0];
           goal = open ? 'SAIL TO ' + open.islandName : 'ASK FOR A TAVERN RUMOR';
         }
-        Art.panel(ctx, 150, 80, 292, 16, 'dark');
-        Art.text(ctx, 'NEXT: ' + goal, 296, 84, { color: 'gold', align: 'center', shadow: 'dark' });
+        var label = 'NEXT: ' + goal;
+        var bw = Math.min(W - 8, Math.max(292, Art.textWidth(label) + 24));
+        Art.panel(ctx, Math.round((W - bw) / 2), 80, bw, 16, 'dark');
+        Art.text(ctx, label, 240, 84, { color: 'gold', align: 'center', shadow: 'dark' });
       }
       /* action banner */
       if (g.prompt) {

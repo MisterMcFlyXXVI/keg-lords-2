@@ -245,7 +245,8 @@
       } } });
     },
     hud: function (b, g) {
-      if (g.mode === 'sail' && window.World && World.nearestLand(g.sloop.x, g.sloop.y, 320)) b('[LAUNCH]', 'launch', 'gold', function () { if (landingFor(g)) Extras.open('launch'); });
+      var dbg = !!(window.Extras && Extras.debugQuery && Extras.debugQuery());
+      if (dbg && g.mode === 'sail' && window.World && World.nearestLand(g.sloop.x, g.sloop.y, 320)) b('[LAUNCH]', 'launch', 'gold', function () { if (landingFor(g)) Extras.open('launch'); });
       if (g.mode === 'sail' && World.nearestLand(g.sloop.x, g.sloop.y, 150)) b('[EXPLORE]', 'explore', 'green', function () { Game.exploreShore(); });
       b('[PLAY]', 'play', 'teal', function () { Extras.open('play'); });
     }

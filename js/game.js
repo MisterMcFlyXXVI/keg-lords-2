@@ -505,6 +505,7 @@
 
   function pressA() {
     ensureAudio();
+    if (window.Intro && Intro.castoffActive && Intro.castoffActive()) { Intro.skipCastoff(); return; }
     if (G.state === 'cinematic') { openDeck(); return; }
     if (G.state === 'voyagelog') { G.state = 'play'; return; }
     if (G.state === 'play' && window.Expedition && Expedition.eventPrompt()) { Expedition.engageEvent(); return; }
@@ -547,6 +548,7 @@
   }
   function pressB() {
     ensureAudio();
+    if (window.Intro && Intro.castoffActive && Intro.castoffActive()) { Intro.skipCastoff(); return; }
     if (G.state === 'cinematic') { if (window.Expedition) Expedition.setCinematic(false); return; }
     if (G.state === 'voyagelog') { G.state = 'play'; return; }
     if (G.state === 'play' && window.Expedition && Expedition.eventPrompt()) { Expedition.passEvent(); return; }
@@ -1155,6 +1157,10 @@
     var left = keys['KeyA'] || keys['ArrowLeft'] || dirs.left;
     var right = keys['KeyD'] || keys['ArrowRight'] || dirs.right;
 
+    /* the live cast-off owns the helm for its first few seconds: sail unfurls
+       frame 0 -> 1 -> 2, the sloop glides out, and the camera pulls off the pier */
+    var castoff = window.Intro && Intro.castoffInput ? Intro.castoffInput(dt, G) : false;
+    if (castoff) { up = down = left = right = false; }
     updateSail(dt, up, down, left, right);
 
     /* target island label + regional sea */
@@ -1165,8 +1171,11 @@
     G.targetName = is ? is.name + '  ' + is.label : (G.mode === 'sail' ? nearestIslandName() : '');
     G.sloopLabel = World.label(G.sloop.x, G.sloop.y);
     G.prompt = '';
-    var act = getAction();
-    if (act) G.prompt = act.label;
+    var casting = window.Intro && Intro.castoffActive && Intro.castoffActive();
+    if (!casting) {
+      var act = getAction();
+      if (act) G.prompt = act.label;
+    }
 
     /* map found flag */
     G.maps.forEach(function (m) {
@@ -1391,7 +1400,7 @@
     var speedMul = t === World.T.SHALLOW ? 0.55 : 1;
     /* full sail over a shoal scrapes the hull: -5, with a crunch */
     if (G.scrapeCd > 0) G.scrapeCd -= dt;
-    if (t === World.T.SHALLOW && s.sail === 2 && Math.abs(s.speed) > 120 && G.scrapeCd <= 0) {
+    if (t === World.T.SHALLOW && s.sail === 2 && Math.abs(s.speed) > 120 && G.scrapeCd <= 0 && !(window.Intro && Intro.castoffActive && Intro.castoffActive())) {
       G.scrapeCd = 2.5; G.hullWear = Math.min(60, (G.hullWear || 0) + 5); G.shake = 4;
       Chiptune.sfx('clunk'); addToast('SHOAL! HULL SCRAPED -5', 'red');
       if (window.Extras && Extras.cargoHit) Extras.cargoHit('rum');
@@ -1944,8 +1953,7 @@
     var idx = ((Math.round(s.angle / (Math.PI / 8)) % 16) + 16) % 16;
     var set = Art.sloop.sets[idx];
     if (!set) return;
-    var sailFrame = [0, 1, 2][s.sail];
-    var img = set[sailFrame];
+    var sailFrame = [0, 1, 2][Math.min(2, Math.max(0, s.sail | 0))] || 0;
     var bob = Math.sin(G.time * 2.2) * 1.2;
     var half = Art.sloop.size / 2;
     var px = Math.round(s.x - half), py = Math.round(s.y - half + bob);
@@ -1954,7 +1962,28 @@
       ctx.fillStyle = 'rgba(202,240,248,.20)';
       ctx.fillRect(Math.round(s.x - 46), Math.round(s.y - 2), 10, 2);
     }
-    ctx.drawImage(img, px, py);
+    /* 3-layer modular sloop: bare hull -> equipped wheel/capstan/cannons -> sails/figurehead.
+       Whole pixels only: every layer is blitted with imageSmoothingEnabled=false. */
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    var layerSet = Art.sloop.layers && Art.sloop.layers[idx] && Art.sloop.layers[idx][sailFrame];
+    if (layerSet && layerSet.hull && layerSet.equipment && layerSet.sails) {
+      ctx.drawImage(layerSet.hull, px, py, Art.sloop.size, Art.sloop.size);
+      ctx.drawImage(layerSet.equipment, px, py, Art.sloop.size, Art.sloop.size);
+      ctx.drawImage(layerSet.sails, px, py, Art.sloop.size, Art.sloop.size);
+    } else {
+      var img = set[sailFrame];
+      if (img) ctx.drawImage(img, px, py);
+    }
+    /* the captain rides the helm while the opening cast-off plays out */
+    if (window.Intro && Intro.castoffActive && Intro.castoffActive()) {
+      var cap = Art.pirate && Art.pirate.down && Art.pirate.down[0];
+      if (cap) {
+        var hx = s.x - Math.cos(s.angle) * 24, hy = s.y - Math.sin(s.angle) * 24 + bob;
+        ctx.drawImage(cap, Math.round(hx - 8), Math.round(hy - 20), 16, 20);
+      }
+    }
+    ctx.restore();
     /* deck cargo */
     var chests = s.chests;
     for (var i = 0; i < chests.length && i < 4; i++) {

@@ -238,6 +238,8 @@
        on the Golden Sands beach in the captain you just picked */
     if (g) {
       g.state = 'title';
+      /* fade from black over 0.5 s into the Golden Sands wake-up */
+      if (window.Intro && Intro.fadeIn) Intro.fadeIn(0.5);
       if (window.Intro && Intro.begin) Intro.begin();
       else if (window.Game && Game.newGame) Game.newGame();
     }

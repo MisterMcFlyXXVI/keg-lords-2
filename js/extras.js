@@ -790,10 +790,18 @@
 
   register('hub', HUB); register('recap', RECAP); register('live', LIVE);
 
+  /* developer toggles only appear with an explicit ?debug=1 query flag */
+  function debugQuery() {
+    try { return new URLSearchParams(window.location.search || '').get('debug') === '1'; }
+    catch (e) { return /[?&]debug=1(?:&|#|$)/.test(window.location.search || ''); }
+  }
   /* HUD buttons (play state only): DECK VIEW while a voyage is sailing, CAST LINE in the sloop, PACK for log/bag/guilds */
   function hudSpots(ctx, g) {
     var hot = [], v = window.Crew ? Crew.voyage() : null, y = 66;
-    function b(label, act, col, fn) { Art.panel(ctx, 398, y, 76, 16, 'dark'); T(ctx, label, 436, y + 5, col || 'gold', 'center'); var h = { x: 398, y: y, w: 76, h: 16, act: act }; if (fn) h.fn = fn; hot.push(h); y += 19; }
+    function b(label, act, col, fn) {
+      if (!debugQuery() && /^\[(COAST LINES|LAUNCH)\]/i.test(String(label))) return;
+      Art.panel(ctx, 398, y, 76, 16, 'dark'); T(ctx, label, 436, y + 5, col || 'gold', 'center'); var h = { x: 398, y: y, w: 76, h: 16, act: act }; if (fn) h.fn = fn; hot.push(h); y += 19;
+    }
     if (v && (v.status === 'sailing' || v.status === 'under_attack')) b('[DECK VIEW]', 'deck', L.pending ? 'red' : 'gold');
     if (g.mode === 'sail') b('[CAST LINE]', 'fish', 'teal');
     for (var wi = 0; wi < WM.length; wi++) { if (WM[wi].hudDraw) WM[wi].hudDraw(ctx, g); if (WM[wi].hud) WM[wi].hud(b, g); }
@@ -834,7 +842,7 @@
     postFx: function (ctx, cv, t) { eachW(function (m) { if (m.post) m.post(ctx, cv, t); }); },
     drawChartFx: function (ctx, g, x, y, sz, hot) { eachW(function (m) { if (m.chart) m.chart(ctx, g, x, y, sz, hot); }); },
     drawHorizon: function (ctx, g) { eachW(function (m) { if (m.horizon) m.horizon(ctx, g); }); },
-    hudSpots: hudSpots, openHub: openHub, openRecap: openRecap, deckA: deckA, pending: pending,
+    hudSpots: hudSpots, openHub: openHub, openRecap: openRecap, deckA: deckA, pending: pending, debugQuery: debugQuery,
     GUILDS: GUILDS, levelOf: levelOf, need: need, guildXp: guildXp, maxedGuilds: maxedGuilds, guildName: guildName,
     milestoneId: milestoneId, guildPerk: guildPerk, MILESTONE: MM,
     CARGO: CARGO, cargoBase: cargoBase, cargoName: cargoName, cargoBrief: cargoBrief, cargoTake: cargoTake,

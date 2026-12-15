@@ -781,9 +781,17 @@
   var INTRO_BOTTLE = { x: 2018, y: 1058 };
   var INTRO_CAP = { x: 1886, y: 1132 };
   var INTRO_LAR = { x: 416, y: 1203 };
+  var INTRO_HARBOR_CAP = { x: 386, y: 1312 };   /* captain on the painted SW harbor pier */
+  var INTRO_MOOR = { x: 330, y: 1372 };        /* moored furled sloop beside the pier (World.GOLDEN_MOOR) */
   var INTRO_CAM = { x: 1930, y: 1136 };
-  var INTRO_LAR_CAM = { x: 600, y: 1203 };
+  /* harbor framing: 0.70 art px per buffer px shows the whole SW pier, Larinna,
+     the captain and the furled sloop above the compact bottom dialogue box */
+  var INTRO_LAR_CAM = { x: 343, y: 1338 };
   var INTRO_ZOOM = 2.6;
+  var INTRO_HARBOR_ZOOM = 4.55;
+  var INTRO_HARBOR_SLOOP = 74;
+  var INTRO_HARBOR_ANGLE = 2;                 /* 45 degrees, same lane as openHeading at the mooring */
+  var INTRO_PAN_TIME = 1.5;
 
   function introNote() {
     if (window.Arc && Arc.note) return Arc.note();
@@ -905,121 +913,122 @@
     });
     text(ctx, 'TAP TO ROLL IT UP', 240, 246, { color: 'brown', align: 'center', shadow: null });
   }
-  function drawIntroOffer(ctx) {
-    dith(ctx, 'rgba(3,7,10,.55)', 0, 0, W, H, 0);
-    panel(ctx, 34, 34, 412, 244, 'parch');
-    if (window.Portraits && Portraits.BUST && Portraits.BUST.larinna) {
-      RC(ctx, '#10141f', 50, 50, 36, 36);
-      ctx.drawImage(Portraits.BUST.larinna, 52, 52);
+  /* The painted SW harbor stays visible behind Larinna: the captain stands on the pier,
+     Larinna keeps her post, and the player's starter sloop rides moored in furled rig. */
+  function introHarborScene(ctx, I, withPin) {
+    ctx.imageSmoothingEnabled = false;
+    var m = introPoint(I.moor || INTRO_MOOR);
+    var mx = Math.round(m.x), my = Math.round(m.y);
+    var bob = Math.round(Math.sin(D.t * 1.9) * 1);
+    /* mooring ripples under the furled hull */
+    RC(ctx, 'rgba(202,240,248,.24)', mx - 24, my + 17, 48, 1);
+    RC(ctx, 'rgba(202,240,248,.18)', mx - 16, my + 20, 34, 1);
+    RC(ctx, 'rgba(16,42,56,.20)', mx - 20, my + 12, 40, 4);
+    if (window.Art && Art.drawSloopLayers) {
+      Art.drawSloopLayers(ctx, INTRO_HARBOR_ANGLE, 0, mx, my + bob, INTRO_HARBOR_SLOOP);
+    } else {
+      var set = window.Art && Art.sloop && Art.sloop.sets && Art.sloop.sets[INTRO_HARBOR_ANGLE];
+      if (set && set[0]) ctx.drawImage(set[0], mx - INTRO_HARBOR_SLOOP / 2, my - INTRO_HARBOR_SLOOP / 2 + bob, INTRO_HARBOR_SLOOP, INTRO_HARBOR_SLOOP);
     }
-    text(ctx, 'LARINNA', 96, 52, { color: 'ink', shadow: null });
-    text(ctx, 'SHIPWRIGHT - SW HARBOR PIER', 96, 64, { color: 'brown', shadow: null });
-    text(ctx, 'STARTER SLOOP', 240, 92, { color: 'ink', align: 'center', scale: 2, shadow: null });
-    text(ctx, '2,000 G', 240, 116, { color: 'brown', align: 'center', scale: 2, shadow: null });
-    var blurb = 'SHE FLOATS. SHE ANSWERS THE TILLER. SHE WILL CARRY YOU TO K-11.';
-    (window.Art && Art.wrap ? Art.wrap(blurb, 50) : [blurb]).slice(0, 3).forEach(function (l, i) {
-      text(ctx, l, 240, 140 + i * 11, { color: 'ink', align: 'center', shadow: null });
-    });
-    var gold = introGold();
-    text(ctx, 'POUCH: ' + gold + ' G', 240, 182, { color: gold >= 2000 ? 'brown' : 'red', align: 'center', shadow: null });
-    if (D.intro.msg) text(ctx, D.intro.msg, 240, 198, { color: 'red', align: 'center', shadow: null });
-    introBtn(ctx, 54, 222, 236, 26, gold >= 2000 ? 'BUY SLOOP - 2,000 G' : 'NEED 2,000 G', gold >= 2000 ? 'parch' : 'wood', gold >= 2000 ? introBuy : function () { sfx('error'); D.intro.msg = 'THE POUCH IS SHORT: 2,000 G'; });
-    introBtn(ctx, 298, 222, 130, 26, 'NOT YET', 'dark', function () { D.intro.act = 'larinna'; D.intro.msg = null; D.intro.t = 0; sfx('ui'); });
-    text(ctx, 'TAP A BUTTON', 240, 266, { color: 'brown', align: 'center', shadow: null });
+    var c = introPoint(I.harborCaptain || INTRO_HARBOR_CAP);
+    introCaptain(ctx, c.x, c.y);
+    var l = introPoint(I.larinna);
+    if (window.Portraits && Portraits.figure) Portraits.figure(ctx, Math.round(l.x), Math.round(l.y), D.t, Portraits.SP.larinna);
+    else introCaptain(ctx, l.x, l.y);
+    if (withPin) introPin(ctx, l.x, l.y - 2, D.t);
   }
-  function drawIntroCastoff(ctx) {
-    var I = D.intro, t = clamp(I.t / 3.2, 0, 1);
-    sea(ctx);
-    RC(ctx, 'rgba(249,199,79,.06)', 0, 0, W, 80);
-    /* Golden Sands falls astern while the bought sloop heads for K-11 */
-    if (D.rec && D.rec.img) {
-      var img = D.rec.img, s = 0.18;
-      ctx.globalAlpha = 0.82 - t * 0.22;
-      ctx.drawImage(img, Math.round(-160 - t * 90), Math.round(-90 + t * 10), Math.round(img.width * s), Math.round(img.height * s));
-      ctx.globalAlpha = 1;
-      RC(ctx, 'rgba(9,48,68,.18)', 0, 0, W, H);
+  function drawIntroOffer(ctx) {
+    /* compact bottom-aligned GBA parchment dialogue: 90 px tall, no full-screen modal */
+    panel(ctx, 12, 224, 456, 90, 'parch');
+    if (window.Portraits && Portraits.BUST && Portraits.BUST.larinna) {
+      RC(ctx, '#1b1410', 18, 232, 36, 36);
+      ctx.drawImage(Portraits.BUST.larinna, 20, 234);
     }
-    var sx = 104 + t * 300, sy = 224 - t * 50;
-    var set = window.Art && Art.sloop && Art.sloop.sets && Art.sloop.sets[0];
-    if (set) ctx.drawImage(set[2] || set[0], Math.round(sx - 74), Math.round(sy - 74));
-    else {
-      RC(ctx, '#14100c', sx - 26, sy - 7, 52, 14);
-      RC(ctx, '#5a3418', sx - 23, sy - 5, 46, 10);
-      RC(ctx, '#c8935a', sx - 20, sy - 3, 40, 6);
-      RC(ctx, '#e8e0cc', sx - 2, sy - 34, 2, 28);
-      RC(ctx, '#f4ecd8', sx + 1, sy - 32, 17, 19);
-    }
-    var cap = window.Art && Art.pirate && Art.pirate.right && Art.pirate.right[0];
-    if (cap) ctx.drawImage(cap, Math.round(sx - 35), Math.round(sy - 25), 16, 20);
-    for (var f = 0; f < 14; f++) {
-      var wx = sx - 78 - f * 7, wy = sy + 6 + (f % 2) * 3;
-      RC(ctx, f % 2 ? '#9fe8f2' : '#d8fbff', wx, wy, 5, 1);
-      RC(ctx, 'rgba(216,251,255,.55)', wx + 2, wy + 3, 3, 1);
-    }
-    RC(ctx, '#d8fbff', sx + 68, sy + 2, 7, 2);
-    panel(ctx, 98, 22, 284, 34, 'dark');
-    text(ctx, 'CAST OFF FOR K-11', 240, 30, { color: 'gold', align: 'center', scale: 2, shadow: 'dark' });
-    text(ctx, 'GOLDEN SANDS ASTERN', 240, 46, { color: 'teal', align: 'center', shadow: 'dark' });
-    panel(ctx, 150, 286, 180, 20, 'dark');
-    text(ctx, 'FULL SAIL TO SEA DOGS', 240, 293, { color: 'teal', align: 'center', shadow: 'dark' });
+    text(ctx, 'LARINNA', 62, 232, { color: 'ink', shadow: null });
+    text(ctx, 'SHIPWRIGHT - SW HARBOR PIER', 62, 243, { color: 'brown', shadow: null });
+    var gold = introGold();
+    text(ctx, 'POUCH: ' + gold + ' G', 458, 232, { color: gold >= 2000 ? 'brown' : 'red', align: 'right', shadow: null });
+    RC(ctx, '#8a7448', 62, 254, 396, 1);
+    text(ctx, 'STARTER SLOOP', 62, 260, { color: 'ink', shadow: null });
+    text(ctx, '2,000 G', 458, 260, { color: 'brown', align: 'right', shadow: null });
+    text(ctx, 'SHE FLOATS. SHE ANSWERS THE TILLER. SHE CARRIES YOU TO K-11.', 62, 272, { color: 'ink', shadow: null });
+    if (D.intro.msg) text(ctx, D.intro.msg, 62, 288, { color: 'red', shadow: null });
+    else text(ctx, 'MOORED AT THE PIER - TAP TO BOARD', 62, 288, { color: 'brown', shadow: null });
+    var canBuy = gold >= 2000;
+    introBtn(ctx, 286, 281, 172, 24, canBuy ? 'BUY SLOOP - 2,000 G' : 'NEED 2,000 G', canBuy ? 'dark' : 'wood',
+      canBuy ? introBuy : function () { sfx('error'); D.intro.msg = 'THE POUCH IS SHORT: 2,000 G'; });
+  }
+  function introFade(ctx, I) {
+    if (!I || !(I.fade > 0) || !I.placed) return;
+    var a = clamp(I.fade / (I.fadeDur || 0.5), 0, 1);
+    if (a <= 0) return;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = 'rgba(0,0,0,' + a.toFixed(3) + ')';
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
+  function startIntroPan(I) {
+    I.pan = { x: D.cx, y: D.cy, zoom: D.zoom };
+    I.panT = 0;
+  }
+  function snapHarbor(I) {
+    I.act = 'larinna'; I.t = 0;
+    D.cx = INTRO_LAR_CAM.x; D.cy = INTRO_LAR_CAM.y; D.zoom = INTRO_HARBOR_ZOOM;
+    clampCam();
   }
   function drawIntro(ctx) {
     var I = D.intro; if (!I) return;
     D.buttons = [];
-    if (I.act === 'note') { drawIntroNote(ctx); return; }
-    if (I.act === 'offer') { drawIntroOffer(ctx); return; }
-    if (I.act === 'castoff') { drawIntroCastoff(ctx); return; }
-    if (I.act === 'larinna') {
-      introTop(ctx, 'LARINNA - SW HARBOR PIER');
-      var l = introPoint(I.larinna);
-      if (window.Portraits && Portraits.figure) Portraits.figure(ctx, Math.round(l.x), Math.round(l.y), D.t, Portraits.SP.larinna);
-      else introCaptain(ctx, l.x, l.y);
-      introPin(ctx, l.x, l.y - 2, D.t);
-      panel(ctx, 112, 286, 256, 22, 'dark');
-      text(ctx, 'TAP LARINNA TO BUY A SLOOP', 240, 293, { color: 'gold', align: 'center', shadow: 'dark' });
-      return;
-    }
-    if (I.act === 'pan') {
-      introTop(ctx, 'ACROSS THE FOOTBRIDGES TO LARINNA');
-      panel(ctx, 150, 286, 180, 20, 'dark');
-      text(ctx, 'TO THE SHIPWRIGHT...', 240, 293, { color: 'teal', align: 'center', shadow: 'dark' });
-      return;
-    }
-    if (I.act === 'bought') {
-      introTop(ctx, 'GOLDEN SANDS - DAWN');
-      panel(ctx, 128, 132, 224, 38, 'parch');
-      text(ctx, 'SLOOP BOUGHT!', 240, 142, { color: 'ink', align: 'center', scale: 2, shadow: null });
-      return;
-    }
-    introTop(ctx, 'GOLDEN SANDS - DAWN');
-    var c = introPoint(I.captain), b = introPoint(I.bottle);
-    var rise = I.act === 'wake' ? clamp(1 - I.t / 1.2, 0, 1) : 0;
-    ctx.globalAlpha = 1 - rise * 0.45;
-    introCaptain(ctx, c.x, c.y + rise * 8);
-    ctx.globalAlpha = 1;
-    introBottleArt(ctx, b.x, b.y);
-    if (I.act === 'glint') introGlint(ctx, b.x, b.y, I.t);
-    else if (I.act === 'wake') {
-      var pulse = (I.t * 1.4) % 1;
-      for (var i = 0; i < 18; i++) {
-        var a = i / 18 * Math.PI * 2, r = 8 + pulse * 10;
-        RC(ctx, 'rgba(249,199,79,' + (0.5 * (1 - pulse)).toFixed(2) + ')', b.x + Math.cos(a) * r, b.y + Math.sin(a) * r * 0.55, 1, 1);
+    ctx.imageSmoothingEnabled = false;
+    if (I.act === 'note') {
+      drawIntroNote(ctx);
+    } else if (I.act === 'pan' || I.act === 'larinna' || I.act === 'offer') {
+      introHarborScene(ctx, I, I.act === 'larinna');
+      if (I.act === 'offer') {
+        introTop(ctx, 'LARINNA - SW HARBOR PIER');
+        drawIntroOffer(ctx);
+      } else if (I.act === 'larinna') {
+        introTop(ctx, 'LARINNA - SW HARBOR PIER');
+        panel(ctx, 112, 286, 256, 22, 'dark');
+        text(ctx, 'TAP LARINNA TO BUY A SLOOP', 240, 293, { color: 'gold', align: 'center', shadow: 'dark' });
+      } else {
+        introTop(ctx, 'ACROSS THE FOOTBRIDGES TO LARINNA');
+        panel(ctx, 150, 286, 180, 20, 'dark');
+        text(ctx, 'TO THE SHIPWRIGHT...', 240, 293, { color: 'teal', align: 'center', shadow: 'dark' });
       }
-      if (Math.floor(I.t * 3) % 2) introGlint(ctx, b.x, b.y, I.t);
-      /* a diegetic amber tap pin over the bottle, never invisible */
-      var bob = Math.round(Math.sin(I.t * 4) * 2);
-      RC(ctx, '#10141f', b.x - 5, b.y - 27 + bob, 11, 3);
-      RC(ctx, '#7a5a1e', b.x - 4, b.y - 24 + bob, 9, 7);
-      RC(ctx, '#f9c74f', b.x - 3, b.y - 23 + bob, 7, 5);
-      RC(ctx, '#ffe08a', b.x - 2, b.y - 22 + bob, 3, 2);
-      RC(ctx, '#7a5a1e', b.x - 1, b.y - 17 + bob, 3, 3);
-      RC(ctx, '#10141f', b.x - 1, b.y - 14 + bob, 3, 1);
-      panel(ctx, 150, 286, 180, 20, 'dark');
-      text(ctx, 'TAP THE BOTTLE', 240, 293, { color: 'gold', align: 'center', shadow: 'dark' });
-    } else if (I.act === 'glint') {
-      panel(ctx, 164, 286, 152, 20, 'dark');
-      text(ctx, 'THE NOTE...', 240, 293, { color: 'teal', align: 'center', shadow: 'dark' });
+    } else {
+      introTop(ctx, 'GOLDEN SANDS - DAWN');
+      var c = introPoint(I.captain), b = introPoint(I.bottle);
+      var rise = I.act === 'wake' ? clamp(1 - I.t / 1.2, 0, 1) : 0;
+      ctx.globalAlpha = 1 - rise * 0.45;
+      introCaptain(ctx, c.x, c.y + rise * 8);
+      ctx.globalAlpha = 1;
+      introBottleArt(ctx, b.x, b.y);
+      if (I.act === 'glint') introGlint(ctx, b.x, b.y, I.t);
+      else if (I.act === 'wake') {
+        var pulse = (I.t * 1.4) % 1;
+        for (var i = 0; i < 18; i++) {
+          var a = i / 18 * Math.PI * 2, r = 8 + pulse * 10;
+          RC(ctx, 'rgba(249,199,79,' + (0.5 * (1 - pulse)).toFixed(2) + ')', b.x + Math.cos(a) * r, b.y + Math.sin(a) * r * 0.55, 1, 1);
+        }
+        if (Math.floor(I.t * 3) % 2) introGlint(ctx, b.x, b.y, I.t);
+        /* a diegetic amber tap pin over the bottle, never invisible */
+        var bob = Math.round(Math.sin(I.t * 4) * 2);
+        RC(ctx, '#10141f', b.x - 5, b.y - 27 + bob, 11, 3);
+        RC(ctx, '#7a5a1e', b.x - 4, b.y - 24 + bob, 9, 7);
+        RC(ctx, '#f9c74f', b.x - 3, b.y - 23 + bob, 7, 5);
+        RC(ctx, '#ffe08a', b.x - 2, b.y - 22 + bob, 3, 2);
+        RC(ctx, '#7a5a1e', b.x - 1, b.y - 17 + bob, 3, 3);
+        RC(ctx, '#10141f', b.x - 1, b.y - 14 + bob, 3, 1);
+        panel(ctx, 150, 286, 180, 20, 'dark');
+        text(ctx, 'TAP THE BOTTLE', 240, 293, { color: 'gold', align: 'center', shadow: 'dark' });
+      } else if (I.act === 'glint') {
+        panel(ctx, 164, 286, 152, 20, 'dark');
+        text(ctx, 'THE NOTE...', 240, 293, { color: 'teal', align: 'center', shadow: 'dark' });
+      }
     }
+    introFade(ctx, I);
   }
 
   function introBuy() {
@@ -1030,14 +1039,23 @@
     if (!bought && !(window.Arc && Arc.sloopBought && Arc.sloopBought())) {
       sfx('error'); I.msg = 'THE POUCH IS SHORT: 2,000 G'; return;
     }
-    I.act = 'bought'; I.t = 0; I.msg = null; sfx('chest');
+    I.msg = null;
+    sfx('chest');
+    /* board at the pier and hand straight over to live sailing mode: the live
+       cast-off camera/sail unfurl runs inside the open-sea renderer */
+    finishIntro();
   }
   function introSkip() {
     var I = D.intro; if (!I) return;
-    if (I.act === 'wake' || I.act === 'glint' || I.act === 'note') { I.act = 'pan'; I.t = 0; D.buttons = []; sfx('ui'); }
-    else if (I.act === 'pan') { I.act = 'larinna'; I.t = 0; D.cx = INTRO_LAR_CAM.x; D.cy = INTRO_LAR_CAM.y; D.zoom = INTRO_ZOOM; clampCam(); sfx('ui'); }
-    else if (I.act === 'larinna') { I.act = 'offer'; I.t = 0; sfx('ui'); }
-    else if (I.act === 'castoff') finishIntro();
+    if (I.act === 'wake' || I.act === 'glint' || I.act === 'note') {
+      I.act = 'pan'; I.t = 0; startIntroPan(I); D.buttons = []; sfx('ui');
+    } else if (I.act === 'pan') {
+      snapHarbor(I); sfx('ui');
+    } else if (I.act === 'larinna') {
+      I.act = 'offer'; I.t = 0; I.msg = null; sfx('ui');
+    } else if (I.act === 'offer') {
+      introBuy();
+    }
   }
   function introTap(x, y) {
     var I = D.intro; if (!I) return;
@@ -1045,57 +1063,59 @@
     if (I.act === 'wake') {
       var b = introPoint(I.bottle);
       if (dist(x, y, b.x, b.y - 2) < R) { I.act = 'glint'; I.t = 0; sfx('map'); }
-    } else if (I.act === 'note') { I.act = 'pan'; I.t = 0; sfx('ui'); }
-    else if (I.act === 'pan') introSkip();
+    } else if (I.act === 'note') {
+      I.act = 'pan'; I.t = 0; startIntroPan(I); sfx('ui');
+    } else if (I.act === 'pan') introSkip();
     else if (I.act === 'larinna') {
       var l = introPoint(I.larinna);
-      if (dist(x, y, l.x, l.y - 10) < R) { I.act = 'offer'; I.t = 0; sfx('talk'); }
-    } else if (I.act === 'castoff') finishIntro();
+      if (dist(x, y, l.x, l.y - 10) < R) { I.act = 'offer'; I.t = 0; I.msg = null; sfx('talk'); }
+    }
   }
   function introAction() {
     var I = D.intro; if (!I) return;
     if (I.act === 'wake') { I.act = 'glint'; I.t = 0; sfx('map'); }
-    else if (I.act === 'note') { I.act = 'pan'; I.t = 0; sfx('ui'); }
+    else if (I.act === 'note') { I.act = 'pan'; I.t = 0; startIntroPan(I); sfx('ui'); }
     else if (I.act === 'pan') introSkip();
-    else if (I.act === 'larinna') { I.act = 'offer'; I.t = 0; sfx('talk'); }
+    else if (I.act === 'larinna') { I.act = 'offer'; I.t = 0; I.msg = null; sfx('talk'); }
     else if (I.act === 'offer') introBuy();
-    else if (I.act === 'bought') { I.act = 'castoff'; I.t = 0; }
-    else if (I.act === 'castoff') finishIntro();
   }
   function introBack() {
     var I = D.intro; if (!I) return;
     if (I.act === 'wake') { exitIntroToSea(); return; }
-    if (I.act === 'note') { I.act = 'pan'; I.t = 0; }
-    else if (I.act === 'offer') { I.act = 'larinna'; I.t = 0; I.msg = null; }
+    if (I.act === 'note') { I.act = 'pan'; I.t = 0; startIntroPan(I); }
+    else if (I.act === 'offer') { I.act = 'larinna'; I.t = 0; I.msg = null; sfx('ui'); }
     else if (I.act === 'pan') introSkip();
-    else if (I.act === 'castoff') finishIntro();
   }
   function introUpdate(dt) {
     var I = D.intro; if (!I) return;
     I.t += dt;
+    if (I.fade > 0 && I.placed) I.fade = Math.max(0, I.fade - dt);
     if (I.act === 'glint') {
       if (I.t > 0.6) { I.act = 'note'; I.t = 0; sfx('map'); }
     } else if (I.act === 'pan') {
-      var k = Math.min(1, dt * 2.6);
-      D.cx += (INTRO_LAR_CAM.x - D.cx) * k;
-      D.cy += (INTRO_LAR_CAM.y - D.cy) * k;
-      D.zoom += (INTRO_ZOOM - D.zoom) * k;
+      I.panT = (I.panT || 0) + dt;
+      var k = clamp(I.panT / (I.panDur || INTRO_PAN_TIME), 0, 1);
+      var e = k * k * (3 - 2 * k);
+      var f = I.pan || { x: D.cx, y: D.cy, zoom: D.zoom };
+      D.cx = f.x + (INTRO_LAR_CAM.x - f.x) * e;
+      D.cy = f.y + (INTRO_LAR_CAM.y - f.y) * e;
+      D.zoom = f.zoom + (INTRO_HARBOR_ZOOM - f.zoom) * e;
       clampCam();
-      if (Math.abs(D.cx - INTRO_LAR_CAM.x) < 2 && Math.abs(D.cy - INTRO_LAR_CAM.y) < 2 && Math.abs(D.zoom - INTRO_ZOOM) < 0.03) {
-        D.cx = INTRO_LAR_CAM.x; D.cy = INTRO_LAR_CAM.y; D.zoom = INTRO_ZOOM;
+      if (k >= 1) {
+        D.cx = INTRO_LAR_CAM.x; D.cy = INTRO_LAR_CAM.y; D.zoom = INTRO_HARBOR_ZOOM;
         I.act = 'larinna'; I.t = 0; clampCam(); sfx('ui');
       }
-    } else if (I.act === 'bought') {
-      if (I.t > 1.1) { I.act = 'castoff'; I.t = 0; sfx('sail'); }
-    } else if (I.act === 'castoff') {
-      if (I.t > 3.4) finishIntro();
     }
   }
-  function beginIntro() {
+  function beginIntro(opts) {
     var g = G(); if (!g) return false;
+    var fade = typeof opts === 'number' ? opts : (opts && opts.fade) || 0;
     D.intro = {
-      act: 'wake', t: 0, placed: false, cam: { x: INTRO_CAM.x, y: INTRO_CAM.y }, zoom: INTRO_ZOOM,
+      act: 'wake', t: 0, placed: false, fade: fade, fadeDur: fade > 0 ? fade : 0.5,
+      cam: { x: INTRO_CAM.x, y: INTRO_CAM.y }, zoom: INTRO_ZOOM,
       bottle: { x: INTRO_BOTTLE.x, y: INTRO_BOTTLE.y }, captain: { x: INTRO_CAP.x, y: INTRO_CAP.y },
+      harborCaptain: { x: INTRO_HARBOR_CAP.x, y: INTRO_HARBOR_CAP.y },
+      moor: { x: INTRO_MOOR.x, y: INTRO_MOOR.y },
       larinna: { x: INTRO_LAR.x, y: INTRO_LAR.y }, note: introNote(), msg: null
     };
     if (!enter('d10-golden-sands-outpost', 'merrick', { intro: D.intro })) { D.intro = null; return false; }
@@ -1106,21 +1126,28 @@
     D.intro = null; D.active = false; D.slug = null; D.data = null; D.rec = null; D.proc = false;
     D.sel = null; D.modal = null; D.dlg = null; D.book = false; D.challenge = null; D.focus = null; D.secretFx = null;
     g.mode = 'sail'; g.state = 'play'; g.dialog = null; g.camLock = null; g.camZoomFx = null;
-    g.sloop.sail = 1; g.sloop.speed = 0;
-    if (window.World) {
-      var k11 = World.islandById ? World.islandById('seadog') : null;
-      var want = (k11 && k11.parts && k11.parts[0]) ? Math.atan2(k11.parts[0].y - g.sloop.y, k11.parts[0].x - g.sloop.x) : 0;
-      /* moored beside the SW pier: steer out through the nearest open-water lane */
-      g.sloop.angle = World.openHeading ? World.openHeading(g.sloop.x, g.sloop.y, want) : want;
-    }
+    /* furled at the SW pier: the live cast-off controller unfurls the sail and pulls the camera out */
+    var moor = window.World && World.islandById ? World.islandById('merrick') : null;
+    if (moor) { g.sloop.x = moor.sx; g.sloop.y = moor.sy; }
+    g.sloop.sail = 0; g.sloop.speed = 0;
     g.player.x = g.sloop.x; g.player.y = g.sloop.y;
     g.cam.x = g.sloop.x; g.cam.y = g.sloop.y;
     var dp = document.getElementById('dpad'); if (dp) dp.style.display = '';
     var ab = document.getElementById('abtns'); if (ab) ab.style.display = '';
     resetBuffer();
     syncChrome();
-    sfx('sail');
-    toast('CAST OFF! SET SAIL FOR K-11', 'gold');
+    if (window.Intro && Intro.castOff) {
+      Intro.castOff();
+    } else {
+      if (window.World) {
+        var k11 = World.islandById ? World.islandById('seadog') : null;
+        var want = (k11 && k11.parts && k11.parts[0]) ? Math.atan2(k11.parts[0].y - g.sloop.y, k11.parts[0].x - g.sloop.x) : 0;
+        g.sloop.angle = World.openHeading ? World.openHeading(g.sloop.x, g.sloop.y, want) : want;
+      }
+      g.sloop.sail = 1;
+      sfx('sail');
+      toast('CAST OFF! SET SAIL FOR K-11', 'gold');
+    }
     if (window.Game && Game.save) Game.save();
   }
 
@@ -1942,7 +1969,7 @@
     init: init, enter: enter, enterForIsland: enterForIsland, leave: leave,
     forIsland: forIsland, has: has, draw: draw, update: update, tap: tap,
     pressA: pressA, pressB: pressB, focusHotspot: focusHotspot, revealSecret: revealSecret,
-    beginIntro: beginIntro, skipIntro: introSkip, introState: function () { return D.intro; },
+    beginIntro: beginIntro, skipIntro: introSkip, finishIntro: finishIntro, introState: function () { return D.intro; },
     introPoints: function () {
       if (!D.intro || !D.data) return null;
       var b = introPoint(D.intro.bottle), l = introPoint(D.intro.larinna);

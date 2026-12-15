@@ -1993,7 +1993,7 @@
     capstan: { oak: ['#d9a066', '#6b3f1d'], iron: ['#7a7a88', '#2a2a34'], brass: ['#e0a93a', '#6a4a12'], bone: ['#e8e0cc', '#8a7a5a'], ghost: ['#9ffcff', '#2f7a88'], ember: ['#e85d04', '#3a1008'] },
     wheel: { oak: ['#7a5028', '#b27a3c'], brass: ['#e0a93a', '#a8761a'], bone: ['#e8e0cc', '#b0a488'], obsidian: ['#241a34', '#7a4ab0'], ghost: ['#9ffcff', '#5fb8c8'], ember: ['#3a1008', '#e85d04'], gilded: ['#ffe08a', '#a8761a'] }
   };
-  var SLOOP = { sets: [], livery: 0, size: 148, spec: {} };
+  var SLOOP = { sets: [], layers: [], layerNames: ['hull', 'equipment', 'sails'], livery: 0, size: 148, spec: {} };
   var S = 3, SW = 148;
   var LANTERN_COL = { warm: '#ffbe5a', ghost: '#7ad7d7', ember: '#e85d04' };
 
@@ -2001,19 +2001,26 @@
     var L = LIVERIES[livery] || LIVERIES[0];
     spec = spec || SLOOP.spec || {};
     SLOOP.spec = spec;
-    var sets = [];
+    var sets = [], layers = [];
     for (var a = 0; a < 16; a++) {
       sets.push([]);
+      layers.push([]);
       for (var f = 0; f < 3; f++) {
-        var big = cv(SW * S, SW * S);
-        var g = gc(big);
+        /* three modular layers baked from the same 3x hull frame:
+           0 = bare hull + deck, 1 = equipped wheel/capstan/cannons, 2 = masts/sails/figurehead */
+        var bigL = [cv(SW * S, SW * S), cv(SW * S, SW * S), cv(SW * S, SW * S)];
+        var gL = [gc(bigL[0]), gc(bigL[1]), gc(bigL[2])];
         /* hull length by class: sloop, brigantine, galleon */
         var KL = spec.klass || 'sloop';
         var KX = KL === 'galleon' ? 1.18 : KL === 'brigantine' ? 1.09 : 1;
-        g.save();
-        g.translate(big.width / 2, big.height / 2);
-        g.rotate(a * Math.PI / 8);
-        g.scale(S * KX, S);
+        for (var li = 0; li < 3; li++) {
+          var gl = gL[li];
+          gl.save();
+          gl.translate(bigL[li].width / 2, bigL[li].height / 2);
+          gl.rotate(a * Math.PI / 8);
+          gl.scale(S * KX, S);
+        }
+        var g = gL[0];
 
         function poly(pts, col) {
           g.fillStyle = col;
@@ -2083,6 +2090,8 @@
         /* bowsprit */
         ln(44, 0, 62, 0, '#5c3a21', 3);
         ln(48, 0, 58, 0, L.trim, 1);
+        /* ---------- layer 2: equipment (cannons, capstan, wheel, hatch, flag) ---------- */
+        g = gL[1];
         /* cannons: a barrel in each gunport, muzzle ring pointing out over the water,
            carriage on the deck behind the port. More ports on the bigger hulls. */
         var CN = SHIPPARTS.cannon[spec.cannon] || SHIPPARTS.cannon.iron;
@@ -2126,7 +2135,8 @@
         g.fillStyle = L.edge; g.fillRect(-49, -9, 7, 5);
         g.fillStyle = L.sail; g.fillRect(-49, -8, 5, 3);
 
-        /* mast base */
+        /* ---------- layer 3: sails and figurehead ---------- */
+        g = gL[2];
         /* masts and canvas: one for a sloop, two for a brigantine, three for a galleon */
         var MASTS = KL === 'galleon'
           ? [[-30, 11, 26], [-4, 13, 34], [22, 10, 24]]
@@ -2258,18 +2268,57 @@
             g.fillStyle = '#adb5bd'; g.fillRect(55, 1, 4, 1);
           }
         }
-        /* stern lantern in the crew colour */
+        /* lantern is ship equipment: mount it on the equipment layer */
+        g = gL[1];
         var lc = LANTERN_COL[spec.lantern] || LANTERN_COL.warm;
         g.fillStyle = '#3d2412'; g.fillRect(-54, -11, 2, 4);
         g.fillStyle = lc; g.fillRect(-55, -9, 4, 3);
         g.fillStyle = 'rgba(255,255,255,.45)'; g.fillRect(-54, -8, 1, 1);
 
-        g.restore();
-        sets[a].push(crispShip(big, SW, SW, S));
+        for (var lr = 0; lr < 3; lr++) gL[lr].restore();
+        /* composite all three layers at 3x before the crisp pass, so existing
+           single-sprite consumers keep the exact baked silhouette */
+        var bigAll = cv(SW * S, SW * S), ga = gc(bigAll);
+        ga.drawImage(bigL[0], 0, 0); ga.drawImage(bigL[1], 0, 0); ga.drawImage(bigL[2], 0, 0);
+        sets[a].push(crispShip(bigAll, SW, SW, S));
+        var layerSet = {
+          hull: crisp(bigL[0], SW, SW, S),
+          equipment: crisp(bigL[1], SW, SW, S),
+          sails: crisp(bigL[2], SW, SW, S)
+        };
+        outlineSprite(layerSet.hull, '#140d0a');
+        layers[a].push(layerSet);
       }
     }
     SLOOP.sets = sets;
+    SLOOP.layers = layers;
     SLOOP.livery = livery;
+  }
+
+  /* Draw a baked sloop as its modular layers in one crisp pass.
+     frame 0 = furled harbor rig, 1 = half sail, 2 = full billowing sail. */
+  function drawSloopLayers(ctx, idx, frame, x, y, size, opt) {
+    opt = opt || {};
+    idx = ((idx % 16) + 16) % 16;
+    frame = Math.max(0, Math.min(2, frame | 0));
+    var set = SLOOP.layers[idx] && SLOOP.layers[idx][frame];
+    size = size || SLOOP.size;
+    var half = size / 2;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    if (ctx.mozImageSmoothingEnabled !== undefined) ctx.mozImageSmoothingEnabled = false;
+    if (ctx.webkitImageSmoothingEnabled !== undefined) ctx.webkitImageSmoothingEnabled = false;
+    if (opt.alpha !== undefined) ctx.globalAlpha = opt.alpha;
+    if (opt.rotate) { ctx.translate(x, y); ctx.rotate(opt.rotate); x = 0; y = 0; }
+    var px = Math.round(x - half), py = Math.round(y - half);
+    if (set && set.hull && set.equipment && set.sails) {
+      ctx.drawImage(set.hull, px, py, size, size);
+      ctx.drawImage(set.equipment, px, py, size, size);
+      ctx.drawImage(set.sails, px, py, size, size);
+    } else if (SLOOP.sets[idx] && SLOOP.sets[idx][frame]) {
+      ctx.drawImage(SLOOP.sets[idx][frame], px, py, size, size);
+    }
+    ctx.restore();
   }
 
   /* ============ UI / FONT ============ */
@@ -2496,6 +2545,7 @@
     OCEAN: OCEAN,
     ocean: ocean,
     bakeSloop: bakeSloop,
+    drawSloopLayers: drawSloopLayers,
     text: text, textWidth: textWidth, wrap: wrap, panel: panel,
     tone: function (col) { FONT_COLORS[col] = col; }
   };

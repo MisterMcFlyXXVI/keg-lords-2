@@ -336,7 +336,10 @@
     if (window.Crew && Crew.S && (Crew.S.personal | 0) < 2000) { toast('THE POUCH IS SHORT: 2,000 G', 'red'); return false; }
     if (window.Crew && Crew.S) { Crew.S.personal -= 2000; Crew.save(); }
     S.sloopBought = true; store('sloop', true);
-    toast('SLOOP BOUGHT. SET SAIL WITH [A] AT THE HELM', 'gold');
+    /* the opening cast-off is live and owns the helm: no stale prompt toast there */
+    if (!(window.IslandDiorama && IslandDiorama.introState && IslandDiorama.introState())) {
+      toast('SLOOP BOUGHT. SET SAIL WITH [A] AT THE HELM', 'gold');
+    }
     return true;
   }
   function sloopBought() { return S.sloopBought; }
@@ -430,7 +433,7 @@
     window.Arc = {
       begin: realBegin, tick: tick, drawWorld: drawWorld, drawScroll: drawScroll, prompt: prompt,
       close: close, sailName: sailName, kegUp: kegUp, kegs: kegs, hold: hold, buySloop: buySloop,
-      sloopBought: sloopBought, resetOpening: resetOpening, introCalm: introCalm, note: function () { return BOTTLE.slice(); },
+      sloopBought: sloopBought, resetOpening: resetOpening, introCalm: introCalm, atSeadog: atSeadog, note: function () { return BOTTLE.slice(); },
       deck: deck, catchFish: catchFish, fortNear: fortNear, takeKeg: takeKeg,
       tipLine: tipLine,
       bottlePos: function () { return S.bottle; },
