@@ -292,10 +292,7 @@
   function world(ctx, G) {
     var w = worn(); if (!w || !G) return;
     var t = G.time || 0;
-    if (w.aura) {
-      if (G.mode === 'foot' && G.player) boost(ctx, G.player.x, G.player.y, t, w.aura);
-      else if (G.sloop) boost(ctx, G.sloop.x, G.sloop.y + 6, t, w.aura);
-    }
+    if (w.aura && G.sloop) boost(ctx, G.sloop.x, G.sloop.y + 6, t, w.aura);
     var g = w.__id ? GARMENT[w.__id] : null;
     if (G.sloop && w.sail && !(g && g.kind === 'hull')) {
       var bob = Math.round(Math.sin(t * 2.2) * 1);

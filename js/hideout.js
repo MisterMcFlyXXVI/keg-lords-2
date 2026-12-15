@@ -678,14 +678,6 @@
         steam(ctx, x + 20, y - 40, t + 0.4);
       });
       if (kit.lanterns) { add('lanterns', 'kit_vault'); add('stairs', 'kit_stairs', function (ctx, x, y, t) { stairsGlow(ctx, x, y, t); }); }
-    },
-    action: function () {
-      var lm = hideoutLm(); if (!lm || !window.Game || Game.g.mode !== 'foot') return null;
-      if (window.Restoration) { var ra = Restoration.actions(); if (ra) return ra; }
-      var kit = (window.Crew && Crew.S && Crew.S.kit) || {}; if (!kit.lanterns) return null;
-      var L = layout(lm), q = L.pos.stairs, p = Game.g.player;
-      if (Math.hypot(q.x - p.x, q.y - p.y) < 34) return { label: '[A] DESCEND THE SPECTRAL STAIRS', run: grotto };
-      return null;
     }
   });
   /* The Spectral Grotto: a one-time haul + a ghostly cannon skin, then a lore line each visit. */

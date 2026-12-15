@@ -455,26 +455,6 @@
   }
 
   /* --------------------------------------------------------------- hooks */
-  function docked(g) {
-    if (!g || g.mode !== 'foot') return false;
-    /* the carved table in front of you counts as a docked table, wherever the sloop lies */
-    try { if (window.EmissaryTable && EmissaryTable.near(g, 44)) return true; } catch (e0) { }
-    /* at an outpost town or the restored K-11: the guild stalls are only there */
-    try {
-      if (window.World && World.nearTown && World.nearTown(g.sloop)) return true;
-    } catch (e) { }
-    try { if (g.town || g.townName || g.overTown) return true; } catch (e2) { }
-    try { if (window.Restoration && Restoration.docked && Restoration.docked(g)) return true; } catch (e3) { }
-    return false;
-  }
-
-  function hud(b, g) {
-    if (isOpen()) return;
-    if (!docked(g)) return;
-    var cur = active();
-    b('[EMISSARY' + (cur ? ' ' + roman(grade()) : '') + ']', 'emissary', cur ? 'gold' : 'white',
-      function () { open(); });
-  }
 
   function hudDraw(ctx, g) {
     if (isOpen()) { draw(ctx, g); return; }
@@ -505,19 +485,9 @@
     }
   }, true);
 
-  /* [E] opens the table whenever the captain is docked, even with no flag up */
-  window.addEventListener('keydown', function (e) {
-    if (e.repeat || e.code !== 'KeyE') return;
-    var g = window.Game && window.Game.g;
-    if (!g || isOpen() || g.state !== 'play' || !docked(g)) return;
-    open();
-    e.preventDefault();
-    e.stopImmediatePropagation();
-  }, true);
-
   function register() {
     if (!window.Extras || !window.Extras.world) return false;
-    window.Extras.world({ hud: hud, hudDraw: hudDraw, chart: chart });
+    window.Extras.world({ hudDraw: hudDraw, chart: chart });
     return true;
   }
   register();

@@ -830,7 +830,6 @@
     /* cooked fire immunity countdown + stage/lava start */
     var p = S.prov;
     if (p && p.kind === 'fire') {
-      if (!p.fire && g.mode === 'foot' && g.region === 'roar' && g.state === 'play') { p.fire = 45 * p.q + 0.01; toast('FIRE IMMUNITY 45 SECONDS', 'gold'); }
       if (p.fire > 0) { p.fire -= dt; if (p.fire <= 0) { S.prov = null; toast('CINDER PLATE WORE OFF', 'grey'); save(); } }
     }
     if (M.mods.pets && M.mods.pets.frame) M.mods.pets.frame(dt, g);
@@ -939,7 +938,6 @@
       }
       return null;
     },
-    footB: function () { return !!firstW('footB'); },
     drawActor: function (ctx, a, t) { if (a.draw) a.draw(ctx, t, a); },
     postFx: function (ctx, cv, t) { eachW(function (m) { if (m.post) m.post(ctx, cv, t); }); },
     drawChartFx: function (ctx, g, x, y, sz, hot) { eachW(function (m) { if (m.chart) m.chart(ctx, g, x, y, sz, hot); }); },

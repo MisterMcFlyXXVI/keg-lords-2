@@ -387,6 +387,22 @@
   function forIsland(id) { return SLUGS[id] || null; }
   function has(slug) { return Object.keys(SLUGS).some(function (k) { return SLUGS[k] === slug; }); }
 
+  /* Explore and Cartographer's Trails contribute temporary island-life pins through this list. */
+  var EXTRA_PINS = [];
+  function extraPins() {
+    if (!D.data) return [];
+    var ctx = { islandId: D.islandId, slug: D.slug, data: D.data };
+    var out = [];
+    for (var i = 0; i < EXTRA_PINS.length; i++) {
+      try {
+        var list = EXTRA_PINS[i](ctx);
+        if (list && list.length) for (var j = 0; j < list.length; j++) if (list[j] && isFinite(list[j].x) && isFinite(list[j].y)) out.push(list[j]);
+      } catch (e) { }
+    }
+    return out;
+  }
+  function allPins() { return (!D.data ? [] : D.data.hotspots || []).concat(D.intro ? [] : extraPins()); }
+
   function enter(slug, islandId, opts) {
     if (!slug) return false;
     var g = G(); if (!g) return false;
@@ -464,6 +480,11 @@
     var g = G(); if (!g) return;
     var a = h.action || 'talk';
     D.sel = null;
+    if (typeof h.run === 'function') {
+      try { h.run(h); } catch (e) { }
+      syncChrome();
+      return;
+    }
     if (a === 'shop') {
       g.shopCat = h.cat | 0; g.shopSel = 0; g.shopScroll = 0;
       g.state = 'shop'; sfx('ui');
@@ -1294,8 +1315,9 @@
        (44 CSS px at the 390 px phone viewport). Choose the nearest pin when
        large hit boxes touch, so a cluster never steals the lower pin. */
     var v = view(), HIT = tapUnits(), best = null, bestD = 1e9;
-    for (var p = 0; p < (D.data ? D.data.hotspots.length : 0); p++) {
-      var h = D.data.hotspots[p];
+    var pins = allPins();
+    for (var p = 0; p < pins.length; p++) {
+      var h = pins[p];
       var sx = (h.x - D.cx) * v + W / 2, sy = (h.y - D.cy) * v + H / 2;
       var hy = sy - 14;
       if (Math.abs(x - sx) <= HIT / 2 && Math.abs(y - hy) <= HIT / 2) {
@@ -1340,7 +1362,7 @@
     if (D.sel) { runAction(D.sel); return; }
     /* keyboard: focus the nearest pin to the camera centre */
     var best = null, bd = 1e9;
-    D.data.hotspots.forEach(function (h) {
+    allPins().forEach(function (h) {
       var d = dist(h.x, h.y, D.cx, D.cy);
       if (d < bd) { bd = d; best = h; }
     });
@@ -1738,7 +1760,7 @@
     var v = view(), dx = W / 2 - D.cx * v, dy = H / 2 - D.cy * v;
     var sc = pinScale(), size = Math.round(18 * sc);
     var phase = Math.floor(D.t * 2) % 2;
-    D.data.hotspots.forEach(function (h) {
+    allPins().forEach(function (h) {
       var sx = dx + h.x * v, sy = dy + h.y * v;
       if (sx < -20 || sx > W + 20 || sy - size > H + 10 || sy < -20) return;
       sx = Math.round(sx); sy = Math.round(sy);
@@ -1799,9 +1821,9 @@
       var lines = Art.wrap(blurb, 58).slice(0, 2);
       lines.forEach(function (l, i) { text(ctx, l, 18, 236 + i * 9, { color: 'white', shadow: 'dark' }); });
     } else text(ctx, blurb.slice(0, 58), 18, 236, { color: 'white', shadow: 'dark' });
-    var primary = { shop: 'OPEN SHOP', tavern: 'ENTER TAVERN', guild: 'GUILD LEDGER', emissary: 'EMISSARY', hall: 'OPEN GRAND HALL', grotto: 'SPECTRAL GROTTO', servant: 'THE SERVANT', voyage: 'VOYAGE TABLE', journal: 'CREW JOURNAL', dig: 'DIG', duel: 'DUEL', lock: 'PICK LOCK' }[h.action] || 'TALK';
+    var primary = h.primary || { shop: 'OPEN SHOP', tavern: 'ENTER TAVERN', guild: 'GUILD LEDGER', emissary: 'EMISSARY', hall: 'OPEN GRAND HALL', grotto: 'SPECTRAL GROTTO', servant: 'THE SERVANT', voyage: 'VOYAGE TABLE', journal: 'CREW JOURNAL', dig: 'DIG', duel: 'DUEL', lock: 'PICK LOCK' }[h.action] || 'TALK';
     var list = [{ label: primary, w: 148, on: true, fn: function () { runAction(h); } }];
-    if (h.action !== 'talk') list.push({ label: 'TALK', w: 104, fn: function () { talk(h); } });
+    if (!h.run && h.action !== 'talk') list.push({ label: 'TALK', w: 104, fn: function () { talk(h); } });
     list.push({ label: 'CLOSE', w: 92, fn: function () { D.sel = null; D.focus = null; sfx('ui'); } });
     buttons(ctx, list);
   }
@@ -1957,7 +1979,7 @@
   /* test + debug hooks */
   function focusHotspot(id) {
     if (!D.data) return false;
-    var h = D.data.hotspots.filter(function (x) { return x.id === id; })[0];
+    var h = allPins().filter(function (x) { return x.id === id; })[0];
     if (!h) return false;
     D.cx = h.x; D.cy = h.y; D.zoom = Math.min(maxZoom(), 3.2); D.focus = null; clampCam(); sheet(h);
     return true;
@@ -1982,6 +2004,10 @@
     },
     active: function () { return D.active; },
     slug: function () { return D.slug; },
+    islandId: function () { return D.islandId; },
+    registerPins: function (fn) { if (typeof fn === 'function') EXTRA_PINS.push(fn); },
+    extraPins: extraPins,
+    pins: function () { return allPins().map(function (h) { return { id: h.id, name: h.name, kind: h.run ? 'extra' : 'base', x: h.x, y: h.y, primary: h.primary || null }; }); },
     state: function () { return D; },
     chrome: syncChrome,
     cacheInfo: function () {

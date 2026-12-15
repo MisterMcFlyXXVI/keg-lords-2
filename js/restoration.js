@@ -462,25 +462,6 @@
       });
     }
   }
-  /* [A] prompts at the stalls and the tavern door */
-  function actions() {
-    var L = lm(); if (!L || !window.Game || Game.g.mode !== 'foot') return null;
-    var P0 = spot(L), p = Game.g.player, best = null, bd = 1e9;
-    if (stage() >= 4 && Math.hypot(L.x - p.x, L.y - p.y) < 50) return { label: '[A] ENTER THE GRAND TAVERN', run: openRoom };
-    function near(q, r) { var d = Math.hypot(q.x - p.x, q.y - p.y); return d < r ? d : -1; }
-    SPOTS.forEach(function (s) {
-      if (!visible(s)) return;
-      var q = P0[s.key], d = near(q, 30); if (d < 0 || d > bd) return;
-      var act = null;
-      if (s.shop === 'ship') act = { label: '[A] OPEN HIDEOUT SHIPWRIGHT', run: function () { if (window.Town && Town.openStore) Town.openStore('ship'); } };
-      if (s.shop === 'tailor') act = { label: '[A] OPEN HIDEOUT OUTFITTER', run: function () { if (window.Town && Town.openStore) Town.openStore('cloth'); } };
-      if (s.shop === 'galley') act = { label: '[A] TAKE A HOT RATION', run: function () { if (Game.g.rations === undefined) Game.g.rations = 0; Game.g.rations++; toast('A HOT RATION IN YOUR PACK', 'green'); } };
-      if (s.shop === 'envoy') act = { label: '[A] GUILD ENVOY: TURN IN', run: function () { if (window.Portraits) Portraits.talkGuild('merchant'); } };
-      if (act) { bd = d; best = act; }
-    });
-    return best;
-  }
-
   /* ================================================================ FACE-ON ELEVATION */
   /* A side-on view of the spire, drawn in the ledger: every stage adds a layer. */
   function drawElevation(ctx, x, y, w, h, t) {
@@ -771,7 +752,7 @@
     buyStage: buyStage, buyShop: buyShop, buyDecor: buyDecor,
     voyBonus: voyBonus, hullBonus: hullBonus, hoardBonus: hoardBonus, goldLevel: goldLevel,
     goldCost: 2000, hoard: hoard, slain: slain,
-    drawActors: drawActors, actions: actions, drawElevation: drawElevation,
+    drawActors: drawActors, drawElevation: drawElevation,
     toast: toast
   };
 })();

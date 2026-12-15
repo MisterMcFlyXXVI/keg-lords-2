@@ -1,4 +1,4 @@
-/* Keg Lords — walkable outpost towns: the shop roster, collector ship sets, gear skins, pet outfits and [FAST TRAVEL].
+/* Keg Lords — outpost storefronts: the shop roster, collector ship sets, gear skins and pet outfits.
    Stores: Shipwright, Weaponsmith, Equipment Outfitter, General Clothing, The Emporium. Personal gold only. */
 (function () {
   'use strict';
@@ -407,13 +407,13 @@
   };
   Extras.register('shop', SHOP);
 
-  /* ------------------------------------------------------------ town directory, actions, fast travel */
+  /* ------------------------------------------------------------ town directory */
   var LABEL = { outfitter: 'EQUIPMENT OUTFITTER', weaponsmith: 'WEAPONSMITH', clothier: 'GENERAL CLOTHING', emporium: 'THE EMPORIUM', shipwright: 'THE SHIPWRIGHT', tavern: 'THE TAVERN', tent_treasure: 'GOLD HOARDERS', tent_skull: 'ORDER OF SOULS', tent_trade: 'MERCHANT ALLIANCE', tent: 'GOLD HOARDER', grogbarrel: 'GROG BARREL' };
   var ORDER = ['shipwright', 'weaponsmith', 'outfitter', 'emporium', 'clothier', 'tavern', 'grogbarrel', 'tent', 'tent_treasure', 'tent_skull', 'tent_trade'];
   function door(lm) { if (lm.door) return { x: lm.x + lm.door[0], y: lm.y + lm.door[1] }; return lm.type === 'emporium' ? { x: lm.x + 88, y: lm.y + 27 } : lm.type === 'shipwright' ? { x: lm.x + 6, y: lm.y + 8 } : { x: lm.x, y: lm.y + 16 }; }
   function townOf(g) {
-    var best = null, bd = 520;
-    (World.landmarks || []).forEach(function (lm) { if (lm.type !== 'shipwright' && lm.type !== 'tavern') return; var d = Math.hypot(lm.x - g.player.x, lm.y - g.player.y); if (d < bd) { bd = d; best = lm.island; } });
+    var best = null, bd = 520, x = g && g.sloop ? g.sloop.x : 0, y = g && g.sloop ? g.sloop.y : 0;
+    (World.landmarks || []).forEach(function (lm) { if (lm.type !== 'shipwright' && lm.type !== 'tavern') return; var d = Math.hypot(lm.x - x, lm.y - y); if (d < bd) { bd = d; best = lm.island; } });
     return best;
   }
   function listOf(isl) {
@@ -423,49 +423,5 @@
     return out;
   }
   function storeFor(type) { return { shipwright: 'ship', weaponsmith: 'weapons', outfitter: 'outfit', clothier: 'cloth', emporium: 'emporium' }[type]; }
-  var FT = { sel: 0 };
-  var FAST = { overWorld: true };
-  FAST.open = function () { FT.sel = 0; FT.isl = townOf(Extras.util.G()); FT.list = FT.isl ? listOf(FT.isl) : []; };
-  FAST.A = function () { go(FT.list[FT.sel]); };
-  FAST.back = function () { Extras.close(); };
-  FAST.nav = function (d) { var n = FT.list.length; if (!n) return; if (d === 'up') FT.sel = (FT.sel + n - 1) % n; else if (d === 'down') FT.sel = (FT.sel + 1) % n; sfx('ui'); };
-  function go(lm) {
-    if (!lm) return; var g = Extras.util.G(), d = door(lm), p = World.findWalkable(d.x, d.y + 6, 60);
-    Extras.close(); g.player.x = p.x; g.player.y = p.y; g.player.dir = 'up'; if (g.cam) { g.cam.x = p.x; g.cam.y = p.y; } sfx('ui'); toast('FAST TRAVEL: ' + LABEL[lm.type], 'teal');
-  }
-  FAST.draw = function (ctx, g, hot) {
-    ctx.fillStyle = 'rgba(4,10,15,.8)'; ctx.fillRect(0, 0, W, H);
-    Art.panel(ctx, 96, 14, 288, 268, 'wood'); T(ctx, '[FAST TRAVEL]', 240, 28, 'white', 'center'); T(ctx, 'JUMP TO ANY STOREFRONT', 240, 40, 'grey', 'center');
-    FT.list.forEach(function (lm, i) {
-      var y = 50 + i * 19, on = i === FT.sel;
-      Art.panel(ctx, 108, y, 264, 17, on ? 'parch' : 'dark'); T(ctx, (on ? '> ' : '') + LABEL[lm.type], 120, y + 5, on ? 'ink' : 'gold', 'left', on ? null : 'dark');
-      var dd = Math.round(Math.hypot(lm.x - g.player.x, lm.y - g.player.y) / 16); T(ctx, dd + ' PACES', 364, y + 5, on ? 'brown' : 'grey', 'right', on ? null : 'dark');
-      hot.push({ x: 108, y: y, w: 264, h: 17, fn: (function (l, ii) { return function () { FT.sel = ii; go(l); }; })(lm, i) });
-    });
-    if (!FT.list.length) T(ctx, 'NO TOWN IN SIGHT', 240, 140, 'grey', 'center');
-    T(ctx, '[B] CLOSE', 240, 268, 'teal', 'center');
-    hot.push({ x: 0, y: 0, w: W, h: 6, fn: function () { Extras.close(); } });
-  };
-  Extras.register('ftravel', FAST);
-
-  Extras.world({
-    action: function () {
-      var g = Extras.util.G(); if (!g || g.mode !== 'foot' || g.state !== 'play' || !window.World) return null;
-      var best = null, bd = 1e9;
-      (World.landmarks || []).forEach(function (lm) {
-        if (!lm.town && lm.type !== 'shipwright') return;
-        if (lm.town && lm.town.indexOf('guild') === 0) return;
-        var d = door(lm), dist = Math.hypot(d.x - g.player.x, d.y - g.player.y), lim = lm.type === 'emporium' ? 34 : lm.type === 'grogbarrel' ? 34 : 46;
-        if (dist < lim && dist < bd) { bd = dist; best = lm; }
-      });
-      if (!best) return null;
-      var lm = best, sk = storeFor(lm.type);
-      if (sk) return { label: lm.type === 'emporium' ? '[A] CLIMB TO THE EMPORIUM' : '[A] ENTER ' + LABEL[lm.type], run: function () { if (!STORES.ship) build(); Extras.open('shop', { store: sk }); } };
-      if (lm.type === 'grogbarrel') return { label: '[A] POUR A GROG', run: function () { if (window.Rituals && Rituals.drink) Rituals.drink(); else toast('GLUG GLUG', 'gold'); } };
-      return null;
-    },
-    hud: function (b, g) { if (g.mode === 'foot' && g.state === 'play' && townOf(g)) b('[FAST TRAVEL]', 'ft', 'teal', function () { Extras.open('ftravel'); }); }
-  });
-
   window.Town = { gear: gear, skinCol: skinCol, petFx: petFx, build: build, STORES: STORES, SETS: SETS, WSK: WSK, TSK: TSK, drawSpr: drawSpr, SPR: SPR, townOf: townOf, listOf: listOf, open: function (s) { if (!STORES.ship) build(); Extras.open('shop', { store: s }); } };
 })();

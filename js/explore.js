@@ -10,7 +10,28 @@
   function night() { var h = new Date().getHours(); return h >= 19 || h < 6; }
   function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function hash(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h; }
-  function onIsle(g) { return g.mode === 'foot' ? World.islandAt(g.player.x, g.player.y) : null; }
+  function onIsle(g) {
+    if (!g || g.mode !== 'diorama' || !window.IslandDiorama || !IslandDiorama.active()) return null;
+    var id = IslandDiorama.islandId && IslandDiorama.islandId();
+    return id && window.World && World.islandById ? World.islandById(id) : null;
+  }
+  function dioramaCtx() {
+    if (!window.IslandDiorama || !IslandDiorama.active()) return null;
+    var id = IslandDiorama.islandId && IslandDiorama.islandId();
+    var st = IslandDiorama.state ? IslandDiorama.state() : null;
+    return id && st && st.data ? { islandId: id, slug: st.slug, data: st.data } : null;
+  }
+  function landOk(islandId, x, y) {
+    var R = window.RASTER_ISLANDS && RASTER_ISLANDS[islandId];
+    if (!R || !R.mask || typeof atob !== 'function') return true;
+    if (R._landBin === undefined) { try { R._landBin = atob(R.mask); } catch (e) { R._landBin = ''; } }
+    if (!R._landBin) return true;
+    var cw = Math.floor(x / 16), ch = Math.floor(y / 16);
+    if (cw < 0 || ch < 0 || cw >= R.mw || ch >= R.mh) return false;
+    var idx = ch * R.mw + cw, ci = idx >> 2, sh = (idx & 3) * 2;
+    if (ci >= R._landBin.length) return true;
+    return ((R._landBin.charCodeAt(ci) >> sh) & 3) === 2;
+  }
 
   /* ------------------------------------------------------------ flora and fauna data */
   var FLORA = {
@@ -191,7 +212,9 @@
   function discover(d) {
     if (found(d.id)) return false;
     S().field.found[d.id] = now(); Extras.stat('journal', 1); Extras.guildXp('merchant', 120);
-    toast('FIELD JOURNAL ' + count() + '/' + DEFS.length + ': ' + d.title.slice(0, 26), 'gold'); sfx('chest'); Extras.save(); return true;
+    toast('FIELD JOURNAL ' + count() + '/' + DEFS.length + ': ' + d.title.slice(0, 26), 'gold'); sfx('chest'); Extras.save();
+    if (window.Cmd && Cmd.check) Cmd.check();
+    return true;
   }
 
   /* ------------------------------------------------------------ per-island population */
@@ -216,38 +239,41 @@
     toast('+1 ' + F.name, 'green'); Extras.save();
   }
   function swing(b) {
-    var g = G(), B = BEAST[b.k]; sfx('sword');
-    if (b.k === 'viper' && !b.charmed && Math.random() < 0.35) { bite(b); return; }
-    b.hp--; b.hit = 0.25; b.stun = 0.5; b.dir = g.player.x < b.x ? 1 : -1; b.x += (b.x - g.player.x) * 0.25;
+    if (!b || b.dead) return false;
+    var B = BEAST[b.k]; sfx('sword');
+    if (b.k === 'viper' && !b.charmed && Math.random() < 0.35) { bite(b); return true; }
+    b.hp--; b.hit = 0.25; b.stun = 0.5; b.dir = b.dir === 1 ? -1 : 1;
     if (b.hp <= 0) {
       b.dead = true; S().field.taken[b.key] = now(); Extras.stat('hunt', 1); Extras.guildXp(B.xp, 45);
       addFood('meat', B.item, b.k, B.val + ri(0, 15), B.prov); toast('+1 ' + B.item + ' (RAW)', 'gold'); S().field.firsts[b.k] = 1; Extras.save();
     }
+    return true;
   }
   function bite(b) {
-    var g = G(); g.shake = 3; sfx('error'); var l = Math.min(Crew.personal(), 20); if (l) Crew.addPersonal(-l);
-    toast(b.k === 'viper' ? 'SNAKEBITE! -' + l + 'G. CHARM IT WITH AN INSTRUMENT [PLAY]' : 'GORED! -' + l + 'G', 'red'); b.stun = 1; g.player.x += (g.player.x - b.x) > 0 ? 14 : -14;
+    var g = G(); if (g) g.shake = 3; sfx('error');
+    var have = window.Crew && Crew.personal ? Crew.personal() : 0, l = Math.min(have, 20);
+    if (l && window.Crew && Crew.addPersonal) Crew.addPersonal(-l);
+    toast(b.k === 'viper' ? 'SNAKEBITE! -' + l + 'G. CHARM IT WITH AN INSTRUMENT [PLAY]' : 'GORED! -' + l + 'G', 'red'); b.stun = 1;
   }
-  function updateBeasts(dt, g) {
-    var isle = onIsle(g); if (!isle) return;
-    var P = pop(isle), px = g.player.x, py = g.player.y;
-    P.bs.forEach(function (b) {
-      if (b.dead) return;
-      if (!takenFresh(b.key, RESPAWN)) { b.dead = true; return; }
-      b.hit = Math.max(0, b.hit - dt); b.stun = Math.max(0, b.stun - dt); b.wait -= dt;
-      var d = Math.hypot(px - b.x, py - b.y), B = BEAST[b.k];
-      if (b.k === 'viper') b.charmed = Extras.playing() && d < 80 ? 2 : Math.max(0, b.charmed - dt);
-      if (b.stun > 0 || (b.k === 'viper' && b.charmed > 0)) return;
-      var spd = B.sp;
-      if (b.k === 'boar' && d < 80) { if (b.tele <= 0 && !b.dash) b.tele = 0.7; }
-      if (b.tele > 0) { b.tele -= dt; if (b.tele <= 0) { b.dash = 0.5; b.tx = px; b.ty = py; } }
-      else if (b.dash > 0) { b.dash -= dt; spd = 120; if (d < 14) { bite(b); b.dash = 0; } }
-      else if (b.k === 'viper' && d < 36) { if (b.wait <= 0) { b.wait = 1.6; bite(b); } }
-      else if (b.k === 'fowl' && d < 70) { b.tx = b.x + (b.x - px) * 2; b.ty = b.y + (b.y - py) * 2; spd = 70; }
-      else if (b.wait <= 0 || Math.hypot(b.tx - b.x, b.ty - b.y) < 3) { b.tx = b.hx + rnd(-50, 50); b.ty = b.hy + rnd(-35, 35); b.wait = rnd(1.5, 4); if (Math.random() < 0.4) { b.tx = b.x; b.ty = b.y; } }
-      var dx = b.tx - b.x, dy = b.ty - b.y, dd = Math.hypot(dx, dy);
-      if (dd > 2) { var nx = b.x + dx / dd * spd * dt, ny = b.y + dy / dd * spd * dt; if (!World.blocked(nx, ny)) { b.x = nx; b.y = ny; b.dir = dx < 0 ? -1 : 1; } else b.tx = b.x; }
-    });
+  function aliveBeast(b) {
+    if (!b) return false;
+    if (b.dead && takenFresh(b.key, RESPAWN)) { b.dead = false; b.hp = BEAST[b.k].hp; b.hit = 0; b.stun = 0; b.charmed = 0; }
+    if (!b.dead && !takenFresh(b.key, RESPAWN)) b.dead = true;
+    return !b.dead;
+  }
+  function forageAt(islandId) {
+    var isle = World.islandById ? World.islandById(islandId) : null; if (!isle) return false;
+    var P = pop(isle), f = null;
+    for (var i = 0; i < P.fl.length; i++) if (ripe(P.fl[i])) { f = P.fl[i]; break; }
+    if (!f) { toast('NOTHING RIPE HERE YET', 'grey'); sfx('error'); return false; }
+    pick(f); return true;
+  }
+  function huntAt(islandId) {
+    var isle = World.islandById ? World.islandById(islandId) : null; if (!isle) return false;
+    var P = pop(isle), b = null;
+    for (var i = 0; i < P.bs.length; i++) if (aliveBeast(P.bs[i])) { b = P.bs[i]; break; }
+    if (!b) { toast('NO BEASTS ABOUT JUST NOW', 'grey'); sfx('error'); return false; }
+    return swing(b);
   }
 
   /* ------------------------------------------------------------ secrets: actors and interaction */
@@ -383,34 +409,44 @@
       for (var b = 0; b < 8; b++) { var bx = x - 14 + b * 4, sw = Math.round(Math.sin(t * 1.5 + b) * 1), bl = 6 + (b * 3) % 5; R(ctx, bx + sw, y - 38, 1, bl, '#c8a060'); R(ctx, bx - 1 + sw, y - 38 + bl, 3, 7, OB[0]); R(ctx, bx + sw, y - 37 + bl, 1, 5, ['#7dd6d0', '#e87a3a', '#8a6adf', '#7ad86a'][b & 3]); R(ctx, bx + sw, y - 37 + bl, 1, 1, '#fff'); R(ctx, bx + sw, y - 38 + bl, 1, 1, '#c8a060'); }
     }
   }
-  function secretAt(g, r) {
+  function secretForIsland(islandId) {
     var pl = place(); if (!pl) return null;
-    var best = null, bd = 1e9; pl.forEach(function (p) { var d = Math.hypot(p.x - g.player.x, p.y - g.player.y); if (d < (r || 30) && d < bd) { bd = d; best = p; } }); return best;
+    for (var i = 0; i < pl.length; i++) if (pl[i].isl && pl[i].isl.id === islandId && !found(pl[i].d.id)) return pl[i];
+    return null;
+  }
+  function lightMural(p) {
+    if (!p) return false;
+    p.litT = 4;
+    if (!found(p.d.id)) {
+      var gold = ri(120, 220);
+      if (window.Crew && Crew.addPersonal) Crew.addPersonal(gold);
+      Extras.addItem({ kind: 'trinket', name: 'GLYPH-STONE TRINKET', id: 'glyph', val: 140, cook: 0 });
+      toast('HIDDEN STASH: +' + gold + 'G AND A GLYPH-STONE', 'gold');
+      discover(p.d);
+    }
+    return true;
   }
   function secretAction(p, g) {
+    if (!p) return null;
     var d = p.d, got = found(d.id);
-    if (d.type === 'journal') return { label: '[A] READ CASTAWAY JOURNAL', run: function () { discover(d); LORE.t = d; Extras.open('lore'); } };
-    if (d.type === 'cairn') return got ? null : { label: '[A] DIG UNDER THE CAIRN', run: function () { p.hit = (p.hit | 0) + 1; sfx('dig'); g.shake = 2; if (p.hit >= 3) { var gold = ri(70, 160); Crew.addPersonal(gold); toast('+' + gold + 'G BURIED UNDER THE CAIRN', 'gold'); discover(d); } } };
-    if (d.type === 'mural') return { label: got ? '[B] LANTERN: LIGHT THE MURAL' : '[B] RAISE LANTERN TO THE WALL', run: function () { toast('RAISE YOUR LANTERN [B] BESIDE THE WALL', 'teal'); } };
-    var k = d.key, lab = { mcfly: '[A] PAY YER RESPECTS', onion: '[A] PAY YER RESPECTS', officer: '[A] SALUTE', cheez: '[A] PAY YER RESPECTS', sandcastle: '[A] ADMIRE THE CASTLE', duck: '[A] PAT THE DUCK', chess: '[A] WATCH THE GAME', crab: '[A] GREET THE CRAB', banjo: '[A] PLAY THE BANJO', shrine: '[A] RAISE A TOAST', turtle: '[A] PAT THE SHELL', bottletree: '[A] LISTEN TO A BOTTLE' }[k];
+    if (d.type === 'journal') return { label: '[A] READ CASTAWAY JOURNAL', run: function () { if (discover(d) || true) { LORE.t = d; Extras.open('lore'); } } };
+    if (d.type === 'cairn') return got ? null : { label: '[A] DIG UNDER THE CAIRN', run: function () {
+      p.hit = (p.hit | 0) + 1; sfx('dig'); if (g) g.shake = 2;
+      if (p.hit >= 3) {
+        var gold = ri(70, 160); if (window.Crew && Crew.addPersonal) Crew.addPersonal(gold);
+        toast('+' + gold + 'G BURIED UNDER THE CAIRN', 'gold'); discover(d);
+      } else toast('DIGGING... ' + p.hit + '/3', 'teal');
+    } };
+    if (d.type === 'mural') return got ? null : { label: '[A] RAISE LANTERN TO THE MURAL', run: function () { lightMural(p); } };
+    var k = d.key, lab = { mcfly: '[A] PAY YER RESPECTS', onion: '[A] PAY YER RESPECTS', officer: '[A] SALUTE', cheez: '[A] PAY YER RESPECTS', sandcastle: '[A] ADMIRE THE CASTLE', duck: '[A] PAT THE DUCK', chess: '[A] WATCH THE GAME', crab: '[A] GREET THE CRAB', banjo: '[A] PLAY THE BANJO', shrine: '[A] RAISE A TOAST', turtle: '[A] PAT THE SHELL', bottletree: '[A] LISTEN TO A BOTTLE' }[k] || '[A] INVESTIGATE';
     return { label: lab, run: function () {
-      if (k === 'banjo') { p.fire = 6; p.flies = 1; ['D4', 'F4', 'A4', 'F4', 'D4', 'A3'].forEach(function (n, i) { setTimeout(function () { Chiptune.note(n, 'banjo', 0.2); }, i * 170); }); }
+      if (k === 'banjo') { p.fire = 6; p.flies = 1; if (window.Chiptune && Chiptune.note) ['D4', 'F4', 'A4', 'F4', 'D4', 'A3'].forEach(function (n, i) { setTimeout(function () { Chiptune.note(n, 'banjo', 0.2); }, i * 170); }); }
       if (k === 'shrine' && !got) Extras.guildXp('souls', 150);
       if (k === 'crab' || k === 'duck' || k === 'sandcastle') sfx('pickup');
       if (k === 'mcfly' || k === 'onion' || k === 'officer' || k === 'cheez') { if (!got) Extras.guildXp('souls', 120); sfx('chest'); }
       if (discover(d) || true) { LORE.t = d; Extras.open('lore'); }
     } };
   }
-  function lanternHook(px, py) {
-    var claimed = false, pl = place(); if (!pl) return false;
-    pl.forEach(function (p) {
-      if (p.d.type !== 'mural' || Math.hypot(p.x - px, p.y - py) > 70) return;
-      claimed = true; p.litT = 4;
-      if (!found(p.d.id)) { var gold = ri(120, 220); Crew.addPersonal(gold); Extras.addItem({ kind: 'trinket', name: 'GLYPH-STONE TRINKET', id: 'glyph', val: 140, cook: 0 }); toast('HIDDEN STASH: +' + gold + 'G AND A GLYPH-STONE', 'gold'); discover(p.d); }
-    });
-    return claimed;
-  }
-  Extras.lanternHooks.push(lanternHook);
 
   /* lore reader */
   var LORE = { overWorld: false, t: null };
@@ -452,33 +488,84 @@
   }
   Extras.register('explore', { drawJournal: drawJournal });
 
-  /* ------------------------------------------------------------ world module */
-  Extras.world({
-    update: function (dt, g) { if (g.state === 'play' && g.mode === 'foot') updateBeasts(dt, g); var pl = PLACED; if (pl) pl.forEach(function (p) { p.litT = Math.max(0, p.litT - dt); }); },
-    actors: function (list, x0, y0, x1, y1) {
-      var g = G(), pl = place(); if (!pl) return;
-      function vis(x, y) { return x > x0 - 70 && x < x1 + 70 && y > y0 - 60 && y < y1 + 90; }
-      pl.forEach(function (p) { if (vis(p.x, p.y)) list.push({ type: 'field', x: p.x, y: p.y, a: { draw: function (ctx, t) { drawSecret(ctx, p, t, g); } } }); });
-      World.islands.forEach(function (is) {
-        if (is.decor || !is.parts || !is.parts[0]) return;
-        var c = is.parts[0], cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-        if (Math.hypot(c.x - cx, c.y - cy) > 560) return;
-        var P = pop(is);
-        P.fl.forEach(function (f) { if (vis(f.x, f.y) && (!FLORA[f.k].night || night())) list.push({ type: 'field', x: f.x, y: f.y, a: { draw: function (ctx, t) { plant(ctx, f.k, f.x, f.y, t, ripe(f)); } } }); });
-        P.bs.forEach(function (b) { if (!b.dead && vis(b.x, b.y)) list.push({ type: 'field', x: b.x, y: b.y, a: { draw: function (ctx, t) { beast(ctx, b, t); } } }); });
-      });
-    },
-    action: function () {
-      var g = G(); if (g.mode !== 'foot' || g.carry) return null;
-      var isle = onIsle(g), best = null, bd = 1e9;
-      var sp = secretAt(g, 30); if (sp) { var a = secretAction(sp, g); if (a) return a; }
-      if (!isle) return null;
-      var P = pop(isle);
-      P.bs.forEach(function (b) { if (b.dead) return; var d = Math.hypot(b.x - g.player.x, b.y - g.player.y); if (d < 32 && d < bd) { bd = d; best = { label: '[A] ' + (b.k === 'viper' && b.charmed ? 'TAKE THE CHARMED ' : 'SWING AT THE ') + BEAST[b.k].name, run: function () { swing(b); } }; } });
-      if (best) return best;
-      P.fl.forEach(function (f) { var d = Math.hypot(f.x - g.player.x, f.y - g.player.y); if (d < 26 && d < bd && ripe(f)) { bd = d; best = { label: '[A] PICK ' + FLORA[f.k].name, run: function () { pick(f); } }; } });
-      return best;
+  /* ------------------------------------------------------------ diorama pins */
+  var PINPOS = {};
+  function pinPositions(data, islandId) {
+    var key = islandId + '|' + (data.w || 0) + 'x' + (data.h || 0) + '|' + ((data.hotspots || []).length) + '|' + ((data.secrets || []).length);
+    if (PINPOS[key]) return PINPOS[key];
+    var anchors = (data.secrets || []).concat(data.hotspots || []);
+    if (!anchors.length) anchors = [{ x: (data.w || 480) / 2, y: (data.h || 320) / 2 }];
+    var used = (data.hotspots || []).concat(data.secrets || []).slice();
+    var offs = [[-44, -26], [44, -26], [-44, 26], [44, 26], [0, -50], [0, 52], [-62, 0], [62, 0], [-34, -48], [34, 48], [-70, -30], [70, 30]];
+    var out = [];
+    for (var slot = 0; slot < 3; slot++) {
+      var pick = null;
+      for (var rad = 58; rad >= 38 && !pick; rad -= 10) {
+        for (var a = 0; a < anchors.length && !pick; a++) {
+          var an = anchors[(a + slot) % anchors.length];
+          for (var o = 0; o < offs.length; o++) {
+            var x = Math.round(an.x + offs[o][0]), y = Math.round(an.y + offs[o][1]);
+            if (x < 26 || y < 30 || x > (data.w || 480) - 26 || y > (data.h || 320) - 20) continue;
+            if (!landOk(islandId, x, y)) continue;
+            var ok = true;
+            for (var u = 0; u < used.length; u++) if (Math.hypot(used[u].x - x, used[u].y - y) < rad) { ok = false; break; }
+            if (ok) { pick = { x: x, y: y }; break; }
+          }
+        }
+      }
+      if (!pick) {
+        var b = anchors[slot % anchors.length] || { x: (data.w || 480) / 2, y: (data.h || 320) / 2 };
+        pick = { x: clamp(Math.round(b.x + (slot - 1) * 38), 26, Math.max(26, (data.w || 480) - 26)), y: clamp(Math.round(b.y + 24), 30, Math.max(30, (data.h || 320) - 20)) };
+      }
+      out.push(pick); used.push(pick);
     }
-  });
-  window.Explore = { drawSecret: drawSecret, DEFS: DEFS, count: count, place: place, FLORA: FLORA, BEAST: BEAST, pop: pop, discover: discover, plant: plant, beast: beast, dbg: function () { return { PLACED: PLACED, POP: POP }; } };
+    PINPOS[key] = out; return out;
+  }
+  function explorePins(ctx) {
+    if (!ctx || !ctx.islandId || !ctx.data || !window.World) return [];
+    var isle = World.islandById ? World.islandById(ctx.islandId) : null; if (!isle) return [];
+    var pos = pinPositions(ctx.data, ctx.islandId), out = [], P = pop(isle);
+    var ripeN = 0, firstFl = null;
+    P.fl.forEach(function (f) { if (ripe(f)) { ripeN++; if (!firstFl) firstFl = f; } });
+    out.push({
+      id: 'explore-forage', icon: 'crate', x: pos[0].x, y: pos[0].y,
+      name: 'FORAGE THE SHORE', sub: 'WILD PLANTS: ' + ripeN + ' RIPE',
+      blurb: 'BERRIES, PALMS AND MUSHROOMS GROW ON EVERY ISLE. PICK WHAT IS RIPE.',
+      primary: firstFl ? 'FORAGE' : 'CHECK THE SHORE', action: 'explore',
+      run: function () { forageAt(ctx.islandId); }
+    });
+    var target = null, aliveN = 0;
+    P.bs.forEach(function (b) { if (aliveBeast(b)) { aliveN++; if (!target) target = b; } });
+    out.push({
+      id: 'explore-hunt', icon: 'skull', x: pos[1].x, y: pos[1].y,
+      name: 'HUNT THE WILDS', sub: target ? 'NEAREST: ' + BEAST[target.k].name + ' ' + target.hp + '/' + BEAST[target.k].hp : 'NO BEASTS ABOUT',
+      blurb: 'WILD LIFE ROAMS EVERY ISLE. STRIKE TO HUNT FOR PROVISIONS AND SOULS RENOWN.',
+      primary: target ? 'HUNT' : 'READ THE TRACKS', action: 'explore',
+      run: function () { huntAt(ctx.islandId); }
+    });
+    var jp = secretForIsland(ctx.islandId);
+    if (jp) {
+      var jd = jp.d, sa = secretAction(jp, G());
+      var jname = { journal: 'CASTAWAY CAMP', mural: 'ANCIENT MURAL', cairn: 'STONE CAIRN', egg: 'CURIOUS SIGHT' }[jd.type] || 'FIELD NOTE';
+      var jblurb = jd.type === 'journal' ? 'AN ABANDONED CAMP HOLDS A WEATHERED LOGBOOK.' : jd.type === 'mural' ? 'A LANTERN REVEALS THE CARVING BENEATH THE SOOT.' : jd.type === 'cairn' ? 'LOOSE STONES HIDE SOMETHING BURIED BENEATH.' : jd.title + '. SOMETHING CURIOUS WAITS ON THIS ISLE.';
+      out.push({
+        id: 'explore-journal', icon: 'quest', x: pos[2].x, y: pos[2].y,
+        name: jname, sub: 'FIELD JOURNAL ' + count() + '/' + DEFS.length,
+        blurb: jblurb,
+        primary: sa && sa.label ? sa.label.replace(/^\[[AB]\]\s*/, '') : 'INVESTIGATE',
+        action: 'explore', defId: jd.id,
+        run: function () { var a = secretAction(jp, G()); if (a && a.run) a.run(); }
+      });
+    }
+    return out;
+  }
+  if (window.IslandDiorama && IslandDiorama.registerPins) IslandDiorama.registerPins(explorePins);
+
+  window.Explore = {
+    drawSecret: drawSecret, DEFS: DEFS, count: count, place: place, FLORA: FLORA, BEAST: BEAST, pop: pop,
+    discover: discover, plant: plant, beast: beast, secretAction: secretAction, secretForIsland: secretForIsland,
+    forageAt: forageAt, huntAt: huntAt, lightMural: lightMural, onIsle: onIsle,
+    pins: function () { var c = dioramaCtx(); return c ? explorePins(c) : []; },
+    dbg: function () { return { PLACED: PLACED, POP: POP }; }
+  };
 })();

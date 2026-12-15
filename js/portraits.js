@@ -1165,12 +1165,6 @@
     actors: function (list, x0, y0, x1, y1) {
       if (!ACT) { if (!World.interacts || !World.interacts.length) return; placeActors(); }
       ACT.forEach(function (a) { if (a.x < x0 - 40 || a.x > x1 + 40 || a.y < y0 - 40 || a.y > y1 + 70) return; list.push({ type: 'field', x: a.x, y: a.y, a: { draw: function (ctx, t) { figure(ctx, Math.round(a.x), Math.round(a.y), t, a.sp); } } }); });
-    },
-    action: function () {
-      if (!ACT || !window.Game || Game.g.mode !== 'foot') return null;
-      var p = Game.g.player;
-      for (var i = 0; i < ACT.length; i++) { var a = ACT[i]; if (Math.hypot(a.x - p.x, a.y - p.y) < 34) return { label: a.label, run: a.run }; }
-      return null;
     }
   });
 

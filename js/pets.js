@@ -89,24 +89,13 @@
   }
 
   /* ---- alerts: a pet that earns its berth ---- */
-  var alertT = 0, bossWarned = {};
+  var bossWarned = {};
   function alertKey() { var S = Extras.S(); return (S.pets && S.pets.active) || ''; }
-  /* A pet sniffs out a buried chest within 3 tiles (48 px) and warns 5 s before a sea encounter. */
+  /* A pet warns 5 s before a sea encounter. */
   function tick(dt) {
     var key = alertKey(); if (!key) return;
     var g = window.Game && Game.g; if (!g) return;
     var short = nameOf(key).split(' ')[0];
-    alertT = Math.max(0, alertT - dt);
-    if (g.mode === 'foot' && g.maps && g.player) {
-      for (var i = 0; i < g.maps.length; i++) {
-        var m = g.maps[i]; if (m.dug || !m.x) continue;
-        var dx = g.player.x - m.x, dy = g.player.y - m.y;
-        if (dx * dx + dy * dy <= 48 * 48) {
-          if (alertT <= 0) { alertT = 8; g.petAlert = 'CHEST ' + short + ' SMELLS BURIED GOLD'; toast(short + ' SMELLS BURIED GOLD', 'gold'); sfx('map'); }
-          break;
-        }
-      }
-    }
     if (window.Crew && Crew.voyage) {
       var v = Crew.voyage();
       if (v && v.encounter && !v.encounter.cleared && !v.boss && v.id && !bossWarned[v.id]) {

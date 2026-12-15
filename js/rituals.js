@@ -50,30 +50,9 @@
     }
   };
 
-  var bucketCd = 0, LANT = { t: 0 }, PLAYT = 0;
-  Extras.lanternHooks = [];
+  var LANT = { t: 0 }, PLAYT = 0;
   Extras.lantern = function () { return LANT.t; };
   Extras.playing = function () { return PLAYT > 0; };
-
-  function footB() {
-    var g = G(), c = g.carry;
-    if (c && c.curse === 'rage') {
-      if (bucketCd > 0) return true;
-      bucketCd = 0.45; c.heat = Math.max(0, (c.heat || 0) - 0.5);
-      for (var i = 0; i < 12; i++) fx(g.player.x + rnd(-8, 8), g.player.y - 38, rnd(-40, 40), rnd(-70, -20), i & 1 ? '#caf0f8' : '#7ec8ff', 0.6, 220);
-      sfx('splash'); toast('SPLASH! THE CHEST HISSES', 'teal'); return true;
-    }
-    if (c && c.curse === 'sorrow' && (c.calm || 0) < 1) {
-      c.calm = Math.min(1, (c.calm || 0) + 0.2);
-      for (var j = 0; j < 8; j++) fx(g.player.x + rnd(-6, 6), g.player.y - 36, rnd(-34, 34), rnd(-60, -20), '#7ec8ff', 0.5, 200);
-      sfx('splash'); if (c.calm >= 1) { toast('THE CHEST QUIETS AT LAST', 'teal'); sfx('chest'); }
-      return true;
-    }
-    var claimed = false;
-    Extras.lanternHooks.forEach(function (h) { if (h(g.player.x, g.player.y)) claimed = true; });
-    if (claimed) { LANT.t = 1.6; sfx('pickup'); return true; }
-    return false;
-  }
 
   /* ------------------------------------------------------------ grog */
   var wobbleUntil = 0, tmp = null;
@@ -214,35 +193,15 @@
 
   /* ------------------------------------------------------------ world module */
   function updateW(dt, g) {
-    bucketCd = Math.max(0, bucketCd - dt); LANT.t = Math.max(0, LANT.t - dt); PLAYT = Math.max(0, PLAYT - dt);
+    LANT.t = Math.max(0, LANT.t - dt); PLAYT = Math.max(0, PLAYT - dt);
     for (var i = 0; i < FX.length; i++) { var p = FX[i]; p.l -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; } FX = FX.filter(function (p) { return p.l > 0; });
-    var c = g.carry;
-    if (c && c.curse && g.state === 'play') {
-      if (c.curse === 'sorrow' && (c.calm || 0) < 1) {
-        if (PLAYT > 0) c.calm = Math.min(1, (c.calm || 0) + dt * 0.45);
-        if (Math.random() < dt * 5) fx(g.player.x + rnd(-6, 6), g.player.y - 28, rnd(-5, 5), 10, '#7ec8ff', 0.7, 220);
-      } else if (c.curse === 'rage') {
-        c.heat = (c.heat || 0) + dt / 55;
-        if (c.heat >= 1) {
-          c.heat = 0; c.curse = null; c.tier = Math.max(0, c.tier - 1); g.shake = 6;
-          for (var k = 0; k < 28; k++) fx(g.player.x + rnd(-10, 10), g.player.y - 30, rnd(-70, 70), rnd(-110, -20), k & 1 ? '#ffd166' : '#e85d04', 0.9, 160);
-          sfx('burn'); toast('THE CHEST BURSTS INTO FLAMES! SCORCHED, THE CURSE IS GONE', 'red');
-        }
-      } else if (c.curse === 'grogs' && Math.random() < dt * 4) fx(g.player.x + rnd(-8, 8), g.player.y - 20, rnd(-8, 8), -12, '#fff3b0', 0.6, 0);
-    }
-    if (c && c.curse && !c.hinted) { c.hinted = 1; toast(CHINT[c.curse], 'red'); }
   }
   Extras.world({
-    update: updateW, post: post, footB: footB,
+    update: updateW, post: post,
     actors: function (list, x0, y0, x1, y1) {
       var g = G();
       if (FX.length) list.push({ type: 'field', x: g.cam.x, y: g.cam.y + 400, a: { draw: function (ctx) { FX.forEach(function (p) { ctx.globalAlpha = clamp(p.l / p.m * 1.6, 0, 1); R(ctx, Math.round(p.x), Math.round(p.y), 2, 2, p.c); }); ctx.globalAlpha = 1; } } });
       if (LS) list.push({ type: 'field', x: LS.px, y: LS.py + 3, a: { draw: drawLaunchActor } });
-      if (LANT.t > 0 && g.mode === 'foot') list.push({ type: 'field', x: g.player.x, y: g.player.y + 4, a: { draw: function (ctx, t) {
-        var x = Math.round(g.player.x + 6), y = Math.round(g.player.y - 44), r = 40 + Math.round(Math.sin(t * 12) * 2);
-        for (var a = 0; a < 40; a++) { var an = a / 40 * Math.PI * 2; R(ctx, Math.round(x + Math.cos(an) * r), Math.round(y + 10 + Math.sin(an) * r * 0.7), 1, 1, a & 1 ? '#ffd166' : '#fff3b0'); }
-        R(ctx, x, y + 4, 2, 10, '#4a2f1b'); R(ctx, x - 2, y - 4, 6, 8, '#14100c'); R(ctx, x - 1, y - 3, 4, 6, '#ffd166'); R(ctx, x, y - 2, 2, 3, '#fff3b0');
-      } } });
     },
     hud: function (b, g) {
       var dbg = !!(window.Extras && Extras.debugQuery && Extras.debugQuery());

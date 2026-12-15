@@ -66,8 +66,8 @@
 
   function T() { return World.T; }
   function regionAt(wx, wy) { return World.REGION_KEYS[World.regionIndexAt(wx, wy)]; }
-  function playerX() { return Game && Game.g ? (Game.g.mode === 'foot' ? Game.g.player.x : Game.g.sloop.x) : -1e9; }
-  function playerY() { return Game && Game.g ? (Game.g.mode === 'foot' ? Game.g.player.y : Game.g.sloop.y) : -1e9; }
+  function playerX() { return Game && Game.g && Game.g.sloop ? Game.g.sloop.x : -1e9; }
+  function playerY() { return Game && Game.g && Game.g.sloop ? Game.g.sloop.y : -1e9; }
 
   /* ---------------------------------------------------------------- ground grain */
   /* One decal per 22px cell, keyed on the cell hash, so the ground never reads as a flat fill. */

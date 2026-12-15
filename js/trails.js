@@ -65,13 +65,8 @@
 
   function makeLandmark(is, rng) {
     var kind = rng() < 0.5 ? 'totem' : 'ribcage', spot = spotOn(is, rng), leg = { t: 'landmark', isl: is.id, kind: kind, spot: spot, done: false, struck: 0 };
-    if (kind === 'totem') leg.local = ['STAND BENEATH THE CARVED TOTEM ON THE ISLE, AND RAISE THY LANTERN [B].', 'THE FACE WILL SHOW WHAT THE WOOD HID.'];
-    else {
-      var paces = 0;
-      for (var p = 8; p >= 4; p--) { var ty = spot.y + p * PACE; if (!World.blocked(spot.x, ty) && World.surf(spot.x, ty) !== 'water') { paces = p; break; } }
-      if (!paces) { leg.kind = 'totem'; leg.local = ['STAND BENEATH THE CARVED TOTEM ON THE ISLE, AND RAISE THY LANTERN [B].', 'THE FACE WILL SHOW WHAT THE WOOD HID.']; }
-      else { leg.paces = paces; leg.tgt = { x: spot.x, y: spot.y + paces * PACE }; leg.local = ['WALK ' + paces + ' PACES SOUTH FROM THE BEACHED RIBCAGE,', 'AND DIG [A]. THE SAND REMEMBERS.']; }
-    }
+    if (kind === 'totem') leg.local = ['FIND THE CARVED TOTEM ON THIS ISLE AND RAISE THY LANTERN [A] AT ITS CHART PIN.', 'THE FACE WILL SHOW WHAT THE WOOD HID.'];
+    else leg.local = ['FIND THE BEACHED RIBCAGE ON THIS ISLE AND DIG [A] AT ITS CHART PIN.', 'THE SAND REMEMBERS.'];
     return leg;
   }
   var SHORT = 0, LONG = 1;
@@ -92,7 +87,7 @@
       var cache2 = { t: 'cache', isl: C.id, spot: spotOn(C, rng), done: false, struck: 0, verse: ['A SECOND TUBE, A LAST VERSE:'].concat(islandRiddle(C)), local: [] };
       legs.push(wreck, lm2, cache2);
     }
-    legs.forEach(function (l) { if (l.t === 'cache') { var c = ctr(World.islandById(l.isl)); l.local = ['DIG WHERE THE ' + dir8(l.spot.x - c.x, l.spot.y - c.y) + ' SHORE CURLS. TRINKETS GLINT TO THOSE WHO WALK CLOSE.']; } });
+    legs.forEach(function (l) { if (l.t === 'cache') { var c = ctr(World.islandById(l.isl)); l.local = ['DIG WHERE THE ' + dir8(l.spot.x - c.x, l.spot.y - c.y) + ' SHORE CURLS. LAND ON THE ISLE AND TAP THE CACHE PIN.']; } });
     return { v: variant, i: 0, legs: legs, hint: 0, src: src || 'table', t0: now(), shown: -1, arrived: -1 };
   }
   function trail() { return S().trail; }
@@ -115,15 +110,22 @@
     setTimeout(function () { SC.local = false; Extras.open('scroll'); }, 400);
   }
   function finish() {
-    var t = trail(), g = G(), s = S(), last = t.legs[t.legs.length - 1], mul = t.v === LONG ? 1.5 : 1, pen = t.hint ? 0.8 : 1;
+    var t = trail(), g = G(), s = S(), mul = t.v === LONG ? 1.5 : 1, pen = t.hint ? 0.8 : 1;
     var gold = Math.round(750 * 2.5 * mul * pen);
     Crew.addPersonal(gold); Crew.addHoard(Math.round(gold / 3)); Extras.guildXp('hoarders', Math.round(500 * mul)); Extras.guildXp('merchant', 200);
     var cursed = Math.random() < 0.55, curse = cursed ? Extras.rollCurse(1) : null, prize;
-    if (cursed) { g.groundChest = { x: last.spot.x, y: last.spot.y, tier: 3, ashen: false, curse: curse }; prize = Extras.curseName(curse) + ' (TAKE IT, 3X GOLD)'; }
-    else { Extras.addItem({ kind: 'trinket', name: "COLLECTOR'S TRINKET", id: 'trinket', val: 360, cook: 0 }); prize = "A COLLECTOR'S TRINKET (SELL AT A SEAPOST)"; }
+    if (cursed && g && g.sloop && g.sloop.chests) {
+      g.sloop.chests.push({ tier: 3, ashen: false, curse: curse });
+      prize = Extras.curseName(curse) + ' LASHED TO YOUR DECK (3X GOLD AT TURN-IN)';
+    } else if (cursed) {
+      var payout = Math.round(750 * 3 * mul * pen);
+      Crew.addPersonal(payout);
+      prize = Extras.curseName(curse) + ' SOLD FOR +' + payout + 'G';
+    } else { Extras.addItem({ kind: 'trinket', name: "COLLECTOR'S TRINKET", id: 'trinket', val: 360, cook: 0 }); prize = "A COLLECTOR'S TRINKET (SELL AT A SEAPOST)"; }
     s.path++; s.trailDone++; s.letters++;
     var rank = s.path >= 5 ? 'III' : s.path >= 3 ? 'II' : s.path >= 1 ? 'I' : '';
     s.trail = null; Extras.save();
+    if (window.Cmd && Cmd.check) Cmd.check();
     FIN = { gold: gold, hoard: Math.round(gold / 3), prize: prize, path: s.path, rank: rank };
     try { Crew.logLine('ANCIENT CACHE FOUND: +' + gold + 'g. PATHFINDER ' + rank + '.'); } catch (e) { }
     toast('PATHFINDER ' + rank + '! ANCIENT CACHE FOUND', 'gold');
@@ -131,53 +133,83 @@
   }
   var FIN = null;
 
-  /* ------------------------------------------------------------ progress detection */
+  /* ------------------------------------------------------------ progress detection + diorama pins */
   var tick = 0;
+  function dioramaCtx() {
+    if (!window.IslandDiorama || !IslandDiorama.active || !IslandDiorama.active()) return null;
+    var id = IslandDiorama.islandId ? IslandDiorama.islandId() : null, st = IslandDiorama.state ? IslandDiorama.state() : null;
+    return id && st && st.data ? { islandId: id, data: st.data } : null;
+  }
   function nearIsland(g, id) {
-    var is = World.islandById(id); if (!is) return false;
-    if (g.mode === 'foot') { var h = World.islandAt(g.player.x, g.player.y); return !!(h && h.id === id); }
-    var best = 1e9; is.parts.forEach(function (p) { best = Math.min(best, Math.hypot(p.x - g.sloop.x, p.y - g.sloop.y)); });
-    return best < 260;
+    if (!g || !window.World) return false;
+    if (g.mode === 'diorama') return !!(window.IslandDiorama && IslandDiorama.active && IslandDiorama.active() && IslandDiorama.islandId && IslandDiorama.islandId() === id);
+    if (!g.sloop) return false;
+    var nl = World.nearestLand ? World.nearestLand(g.sloop.x, g.sloop.y, 300) : null;
+    if (nl) { var h = World.islandAt ? World.islandAt(nl.x, nl.y) : null; if (h) return h.id === id; }
+    var is = World.islandById(id); return !!(is && is.parts && is.parts[0] && Math.hypot(is.parts[0].x - g.sloop.x, is.parts[0].y - g.sloop.y) < 260);
   }
   function update(dt, g) {
     var t = trail(); if (!t || g.state !== 'play') return;
     tick += dt; if (tick < 0.4) return; tick = 0;
     var leg = curLeg(); if (!leg) return;
-    if ((leg.t === 'landmark' || leg.t === 'cache') && g.mode === 'foot' && t.arrived !== t.i && nearIsland(g, leg.isl)) {
+    if ((leg.t === 'landmark' || leg.t === 'cache') && t.arrived !== t.i && nearIsland(g, leg.isl)) {
       t.arrived = t.i; Extras.save(); toast('YOU REACH THE ISLE. READ THE NEXT VERSE', 'teal');
       setTimeout(function () { SC.local = true; Extras.open('scroll'); }, 350);
     }
-    if (leg.t === 'landmark' && leg.kind === 'ribcage' && leg.tgt && g.mode === 'foot' && nearIsland(g, leg.isl)) { /* pace counter lives in hudDraw */ }
   }
 
   /* ------------------------------------------------------------ actions: lantern, dig, salvage */
-  function footDig() {
-    var g = G(), leg = curLeg(); if (!leg || g.mode !== 'foot' || g.carry) return null;
-    if (leg.t === 'landmark' && leg.kind === 'ribcage' && leg.tgt && Math.hypot(g.player.x - leg.tgt.x, g.player.y - leg.tgt.y) < 20 && nearIsland(g, leg.isl)) {
-      return { label: '[A] DIG THE SAND', run: function () { strike(leg); } };
+  function pinUse(leg) {
+    if (!leg || curLeg() !== leg || leg.done) return false;
+    var g = G();
+    if (leg.t === 'landmark' && leg.kind === 'totem') {
+      if (leg.lit) return false;
+      leg.lit = 1; sfx('pickup');
+      toast('LANTERN RAISED. THE TOTEM FACE OPENS', 'gold');
+      advance('THE TOTEM FACE OPENS: A BRASS CIPHER TUBE!');
+      return true;
     }
-    if (leg.t === 'cache' && Math.hypot(g.player.x - leg.spot.x, g.player.y - leg.spot.y) < 26 && nearIsland(g, leg.isl)) {
-      return { label: '[A] DIG FOR THE ANCIENT CACHE', run: function () { strike(leg); } };
+    if (leg.t === 'landmark' || leg.t === 'cache') {
+      leg.struck = (leg.struck | 0) + 1; sfx('dig'); if (g) g.shake = 2;
+      setTimeout(function () { sfx('clunk'); }, 140);
+      if (leg.t === 'cache') advance();
+      else advance('A BRASS CIPHER TUBE! THE SAND GAVE IT UP');
+      return true;
     }
-    return null;
+    return false;
   }
-  function strike(leg) {
-    var g = G(); leg.struck = (leg.struck | 0) + 1; sfx('dig'); g.shake = 2;
-    for (var i = 0; i < 8; i++) Rituals.fx(g.player.x + rnd(-6, 6), g.player.y, rnd(-30, 30), rnd(-70, -20), '#e09f3e', 0.5, 220);
-    var need = leg.t === 'cache' ? 5 : 3;
-    if (leg.struck >= need) {
-      sfx('clunk'); setTimeout(function () { sfx('chest'); }, 160);
-      if (leg.t === 'cache') advance(); else advance('A BRASS CIPHER TUBE! THE SAND GAVE IT UP');
+  function artPin(ctx, leg) {
+    var data = ctx.data, is = window.World && World.islandById ? World.islandById(leg.isl) : null;
+    var raw = leg.spot || { x: 0, y: 0 }, x = Math.round(raw.x - (is ? is.x0 : 0)), y = Math.round(raw.y - (is ? is.y0 : 0));
+    if (!data) return { x: x, y: y };
+    x = clamp(x, 28, (data.w || 1000) - 28); y = clamp(y, 34, (data.h || 1000) - 22);
+    var obst = (data.hotspots || []).concat(data.secrets || []);
+    var offs = [[0, 0], [34, -22], [-34, -22], [34, 22], [-34, 22], [0, -42], [0, 42], [58, 0], [-58, 0]];
+    for (var o = 0; o < offs.length; o++) {
+      var px = Math.round(x + offs[o][0]), py = Math.round(y + offs[o][1]);
+      if (px < 26 || py < 30 || px > (data.w || 1000) - 26 || py > (data.h || 1000) - 20) continue;
+      var ok = true;
+      for (var i = 0; i < obst.length; i++) if (Math.hypot(obst[i].x - px, obst[i].y - py) < 54) { ok = false; break; }
+      if (ok) return { x: px, y: py };
     }
+    return { x: x, y: y };
   }
-  function lanternHook(px, py) {
-    var leg = curLeg(); if (!leg || leg.t !== 'landmark' || leg.kind !== 'totem') return false;
-    var g = G(); if (!nearIsland(g, leg.isl)) return false;
-    var d = Math.hypot(px - leg.spot.x, py - leg.spot.y); if (d > 64) return false;
-    if (!leg.lit) { leg.lit = 1; setTimeout(function () { if (curLeg() === leg) advance('THE TOTEM FACE OPENS: A BRASS CIPHER TUBE!'); }, 900); }
-    return true;
+  function trailPins(ctx) {
+    if (!ctx || !ctx.islandId || !ctx.data) return [];
+    var t = trail(), leg = curLeg();
+    if (!t || !leg || (leg.t !== 'landmark' && leg.t !== 'cache') || leg.isl !== ctx.islandId) return [];
+    var pos = artPin(ctx, leg);
+    var nm = leg.t === 'cache' ? 'ANCIENT CACHE' : leg.kind === 'totem' ? 'CARVED TOTEM' : 'BEACHED RIBCAGE';
+    var primary = leg.t === 'cache' ? 'DIG THE CACHE' : leg.kind === 'totem' ? 'RAISE LANTERN' : 'DIG THE RIBCAGE';
+    return [{
+      id: 'trail-pin', icon: leg.t === 'cache' ? 'chest' : 'skull', x: pos.x, y: pos.y,
+      name: nm, sub: 'CARTOGRAPHER TRAIL - LEG ' + (t.i + 1) + ' OF ' + t.legs.length,
+      blurb: (leg.local && leg.local[0]) || (leg.verse && leg.verse[0]) || 'AN OLD TRAIL MARKER WAITS ON THIS ISLE.',
+      primary: primary, action: 'trail',
+      run: function () { pinUse(leg); }
+    }];
   }
-  Extras.lanternHooks.push(lanternHook);
+  if (window.IslandDiorama && IslandDiorama.registerPins) IslandDiorama.registerPins(trailPins);
   var SALV = 0;
   function sail() {
     var g = G(), leg = curLeg();
@@ -186,7 +218,7 @@
     return { label: '[A] SALVAGE WRECK', run: function () { if (SALV > 0) return; SALV = 1.4; g.sloop.sail = 0; g.sloop.speed = 0; sfx('anchor'); toast('DROPPING THE SALVAGE HOOK...', 'teal'); } };
   }
   function updateSalv(dt, g) {
-    if (SALV <= 0) return; SALV -= dt;
+    if (SALV <= 0) return; if (g && g.mode !== 'sail') return; SALV -= dt;
     if (SALV <= 0) { var leg = curLeg(); if (leg && leg.t === 'wreck') advance("A WATERLOGGED CAPTAIN'S LOGBOOK SURFACES!"); }
   }
 
@@ -252,19 +284,13 @@
 
   Extras.world({
     update: function (dt, g) { update(dt, g); updateSalv(dt, g); },
-    action: footDig, sail: sail,
+    sail: sail,
     actors: function (list, x0, y0, x1, y1) {
-      var t = trail(), leg = curLeg(), g = G(); if (!t || !leg) return;
-      function ok(x, y) { return x > x0 - 60 && x < x1 + 60 && y > y0 - 30 && y < y1 + 80; }
-      if (leg.t === 'landmark' && ok(leg.spot.x, leg.spot.y)) {
-        list.push({ type: 'field', x: leg.spot.x, y: leg.spot.y, a: { draw: function (ctx, tt) { if (leg.kind === 'totem') drawTotem(ctx, leg.spot.x, leg.spot.y, tt, leg.lit || Extras.lantern() > 0 && Math.hypot(g.player.x - leg.spot.x, g.player.y - leg.spot.y) < 64); else drawRib(ctx, leg.spot.x, leg.spot.y); } } });
-      }
-      if (leg.t === 'wreck' && ok(leg.x, leg.y)) list.push({ type: 'field', x: leg.x, y: leg.y, a: { draw: function (ctx, tt) { drawWreck(ctx, leg.x, leg.y, tt);
+      var leg = curLeg(), g = G(); if (!leg || leg.t !== 'wreck') return;
+      if (!(leg.x > x0 - 60 && leg.x < x1 + 60 && leg.y > y0 - 30 && leg.y < y1 + 80)) return;
+      list.push({ type: 'field', x: leg.x, y: leg.y, a: { draw: function (ctx, tt) { drawWreck(ctx, leg.x, leg.y, tt);
         if (SALV > 0) { var hx = g.sloop.x, hy = g.sloop.y; for (var k = 0; k < 10; k++) R(ctx, Math.round(hx + (leg.x - hx) * k / 9), Math.round(hy + (leg.y - hy) * k / 9 - Math.sin(k / 9 * Math.PI) * 10), 2, 2, '#9aa3ab'); }
       } } });
-      if (leg.t === 'cache' && g.mode === 'foot' && ok(leg.spot.x, leg.spot.y) && Math.hypot(g.player.x - leg.spot.x, g.player.y - leg.spot.y) < 80 && nearIsland(g, leg.isl)) {
-        list.push({ type: 'field', x: leg.spot.x, y: leg.spot.y - 2, a: { draw: function (ctx, tt) { var f = Math.floor(tt * 4) % 4; R(ctx, leg.spot.x - 1, leg.spot.y - 6 - f, 2, 5, '#fff275'); R(ctx, leg.spot.x - 4, leg.spot.y - 4 - f, 8, 2, '#ffd166'); R(ctx, leg.spot.x - 6, leg.spot.y + 1, 12, 2, 'rgba(0,0,0,.2)'); } } });
-      }
     },
     chart: function (ctx, g, x, y, sz) {
       var t = trail(); if (!t) return;
@@ -277,13 +303,6 @@
     hud: function (b, g) {
       var t = trail();
       if (t) b('[TRAIL]', 'trail', 'gold', function () { SC.local = false; Extras.open('scroll'); });
-    },
-    hudDraw: function (ctx, g) {
-      var leg = curLeg(); if (!leg || g.state !== 'play' || g.mode !== 'foot') return;
-      if (leg.t === 'landmark' && leg.kind === 'ribcage' && nearIsland(g, leg.isl)) {
-        var dy = Math.round((g.player.y - leg.spot.y) / PACE), dx = Math.round(Math.abs(g.player.x - leg.spot.x) / PACE);
-        Art.panel(ctx, 140, 28, 200, 16, 'dark'); T(ctx, 'RIBCAGE: ' + (dy >= 0 ? dy + ' PACES SOUTH' : Math.abs(dy) + ' PACES NORTH') + (dx > 0 ? ' ' + dx + ' OFF' : ''), 240, 33, 'gold', 'center');
-      }
     }
   });
 
@@ -328,7 +347,7 @@
     if (SC.local && leg.local && leg.local.length) { T(ctx, 'A SECOND VERSE, CARVED ON THE ISLE:', 240, 54, 'brown', 'center', null); y = 70; }
     lines.forEach(function (ln) { wrapLines(ln, 46).forEach(function (w) { T(ctx, w, 240, y, 'ink', 'center', null); y += 12; }); y += 2; });
     var wrapEnd = y;
-    T(ctx, leg.t === 'wreck' ? 'GULLS CIRCLE A HULL. SAIL CLOSE AND PRESS [A].' : leg.t === 'cache' ? 'READ THE CHART. SAIL THERE. THEN WALK THE SHORE.' : 'READ THE CHART. SAIL THERE. THEN WALK THE ISLE.', 240, Math.min(236, wrapEnd + 6), 'brown', 'center', null);
+    T(ctx, leg.t === 'wreck' ? 'GULLS CIRCLE A HULL. SAIL CLOSE AND PRESS [A].' : 'SAIL TO THE ISLE AND TAP THE MARKED PIN ON ITS CHART.', 240, Math.min(236, wrapEnd + 6), 'brown', 'center', null);
     if (t.hint) { var hp = leg.spot || leg; T(ctx, 'HINT: CHART SQUARE ' + cellOf(hp.x, hp.y) + '  (PAY -20%)', 240, 252, 'red', 'center', null); }
     sealDraw(ctx, 416, 62);
     btn(hot, ctx, 100, 266, 60, 18, 'CLOSE', function () { Extras.close(); });
@@ -340,5 +359,5 @@
 
   /* bottles can carry a trail */
   Extras.bottleTrail = function () { if (trail() || Math.random() > 0.35) return false; return start(Math.random() < 0.8 ? SHORT : LONG, 'bottle'); };
-  window.Trails = { art: { totem: drawTotem, rib: drawRib, wreck: drawWreck }, start: start, trail: trail, cur: curLeg, open: function () { SC.local = false; Extras.open('scroll'); }, cellOf: cellOf, dbg: function () { return { t: trail(), SC: SC, FIN: FIN }; }, advance: advance };
+  window.Trails = { art: { totem: drawTotem, rib: drawRib, wreck: drawWreck }, start: start, trail: trail, cur: curLeg, open: function () { SC.local = false; Extras.open('scroll'); }, cellOf: cellOf, dbg: function () { return { t: trail(), SC: SC, FIN: FIN }; }, advance: advance, pinUse: pinUse, nearIsland: nearIsland, pins: function () { var c = dioramaCtx(); return c ? trailPins(c) : []; } };
 })();

@@ -47,8 +47,8 @@
     var c = active(g);
     if (!c) { SEEN = {}; return; }
     var k = key(c);
-    var sx = g.sloop ? g.sloop.x : (g.player ? g.player.x : 0);
-    var sy = g.sloop ? g.sloop.y : (g.player ? g.player.y : 0);
+    var sx = g.sloop ? g.sloop.x : 0;
+    var sy = g.sloop ? g.sloop.y : 0;
 
     if (!SEEN[k]) {
       SEEN[k] = 1;
@@ -96,8 +96,8 @@
     if (c.curse === 'sorrow') {
       CD = 0.5;
       c.bilge = Math.max(0, (c.bilge || 0) - 0.25);
-      var sy = g.sloop ? g.sloop.y : g.player.y;
-      for (var i = 0; i < 10; i++) ember((g.sloop ? g.sloop.x : g.player.x) + (Math.random() - 0.5) * 14, sy, (Math.random() - 0.5) * 40, -20 - Math.random() * 30, i & 1 ? '#7ec8ff' : '#caf0f8', 0.6, 200);
+      var sy = g.sloop ? g.sloop.y : 0;
+      for (var i = 0; i < 10; i++) ember((g.sloop ? g.sloop.x : 0) + (Math.random() - 0.5) * 14, sy, (Math.random() - 0.5) * 40, -20 - Math.random() * 30, i & 1 ? '#7ec8ff' : '#caf0f8', 0.6, 200);
       sfx('splash');
       toast('OVER THE RAIL: BILGE DOWN', 'teal');
       return true;
@@ -105,8 +105,8 @@
     if (c.curse === 'rage') {
       CD = 0.5;
       c.heat = Math.max(0, (c.heat || 0) - 0.3);
-      var sy2 = g.sloop ? g.sloop.y : g.player.y;
-      for (var j = 0; j < 12; j++) ember((g.sloop ? g.sloop.x : g.player.x) + (Math.random() - 0.5) * 14, sy2 - 4, (Math.random() - 0.5) * 50, -30 - Math.random() * 30, j & 1 ? '#caf0f8' : '#e8dcc0', 0.6, 220);
+      var sy2 = g.sloop ? g.sloop.y : 0;
+      for (var j = 0; j < 12; j++) ember((g.sloop ? g.sloop.x : 0) + (Math.random() - 0.5) * 14, sy2 - 4, (Math.random() - 0.5) * 50, -30 - Math.random() * 30, j & 1 ? '#caf0f8' : '#e8dcc0', 0.6, 220);
       sfx('splash');
       toast('SEAWATER SPLASH: THE CHEST HISSES', 'teal');
       return true;
@@ -118,8 +118,8 @@
   function draw(ctx, g) {
     if (!g) return;
     var c = active(g); if (!c) return;
-    var x = g.sloop ? g.sloop.x : (g.player ? g.player.x : 0);
-    var y = g.sloop ? g.sloop.y : (g.player ? g.player.y : 0);
+    var x = g.sloop ? g.sloop.x : 0;
+    var y = g.sloop ? g.sloop.y : 0;
     /* flat 1px particles in world space, under the HUD */
     for (var i = 0; i < FX.length; i++) {
       var p = FX[i];

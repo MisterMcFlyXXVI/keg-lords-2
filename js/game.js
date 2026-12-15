@@ -158,7 +158,7 @@
         return typeof c === 'number' ? { tier: c, ashen: false } : { tier: c.tier, ashen: !!c.ashen, curse: c.curse || null };
       });
       G.player.x = d.player.x; G.player.y = d.player.y; G.player.dir = d.player.dir || 'down';
-      /* on-foot island walking is retired: every old save wakes on deck */
+      /* island walking is retired: every save resumes on deck */
       G.mode = 'sail';
       G.carry = d.carry === null || d.carry === undefined ? null
         : typeof d.carry === 'number' ? { tier: d.carry, ashen: false }
@@ -234,12 +234,6 @@
          never falls through to the world movement keys while a menu is open */
       var navKey = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'up', KeyS: 'down' }[e.code];
       if (navKey && (G.state === 'title' || G.state === 'pirates')) { e.preventDefault(); navMenu(navKey); return; }
-      /* START skips the opening cutscene; START on the beach skips the wake-up beat */
-      if (e.code === 'Enter' && (G.state === 'intro' || G.state === 'wake')) {
-        e.preventDefault();
-        if (window.Intro) { if (G.state === 'wake') Intro.finish(); else Intro.skip(); }
-        return;
-      }
       if (e.code === 'KeyF' && G.state === 'play') { openFishing(); }
       else if (G.state === 'extra' && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyS', 'KeyA', 'KeyD'].indexOf(e.code) >= 0) {
         Extras.nav({ ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' }[e.code]);
@@ -400,7 +394,6 @@
       return;
     }
     if (G.state === 'voyagelog') { G.state = 'play'; Chiptune.sfx('ui'); return; }
-    if ((G.state === 'intro' || G.state === 'wake') && window.Intro) { Intro.tap(vx, vy); return; }
     if (G.state === 'title') {
       var ht = hotspotAt(G.hotspots, vx, vy);
       if (!ht) return;
@@ -479,8 +472,6 @@
     }
   }
   function closeOverlay() {
-    if (G.state === 'intro') { if (window.Intro) Intro.skip(); return; }
-    if (G.state === 'wake') { if (window.Intro) Intro.finish(); return; }
     if (G.state === 'pirates') { if (window.Pirate) Pirate.back(); return; }
     if (G.state === 'extra') { Extras.back(); return; }
     if (G.state === 'battle') { return; }
@@ -523,8 +514,6 @@
     if (G.state === 'cinematic') { openDeck(); return; }
     if (G.state === 'voyagelog') { G.state = 'play'; return; }
     if (G.state === 'play' && window.Expedition && Expedition.eventPrompt()) { Expedition.engageEvent(); return; }
-    if (G.state === 'intro') { if (window.Intro) Intro.pressA(); return; }
-    if (G.state === 'wake') { if (window.Intro) Intro.finish(); return; }
     if (G.state === 'title') {
       var rows = G.titleRows || [];
       var row = rows[clamp(G.titleSel | 0, 0, Math.max(0, rows.length - 1))];
@@ -566,7 +555,6 @@
     if (G.state === 'cinematic') { if (window.Expedition) Expedition.setCinematic(false); return; }
     if (G.state === 'voyagelog') { G.state = 'play'; return; }
     if (G.state === 'play' && window.Expedition && Expedition.eventPrompt()) { Expedition.passEvent(); return; }
-    if (G.state === 'intro' || G.state === 'wake') { if (window.Intro) { if (G.state === 'wake') Intro.finish(); else Intro.skip(); } return; }
     if (G.state === 'pirates') { if (window.Pirate) Pirate.back(); return; }
     if (G.state === 'battle') { Battle.pressB(); return; }
     if (G.state === 'stage') { Stages.pressB(); return; }
@@ -577,18 +565,12 @@
     if (G.state === 'title') return;
     if (G.state !== 'play') return;
     if (G.mode === 'diorama' && window.IslandDiorama) { IslandDiorama.pressB(); return; }
-    if (G.mode === 'sail') {
-      /* sails: stopped -> half -> full -> stopped */
-      G.sloop.sail = (G.sloop.sail + 1) % 4;
-      G.sloop.anchored = false;
-      Chiptune.sfx('sail');
-      addToast(window.Arc ? Arc.sailName(G.sloop.sail) : ['SAILS FURLED', 'HALF SAIL', 'FULL SAIL'][G.sloop.sail], 'teal');
-      if (G.sloop.sail === 3) addToast('LINE OVER THE STERN: FISH WILL COME', 'gold');
-    } else {
-      G.player.sprint = !G.player.sprint;
-      Chiptune.sfx('ui');
-      addToast(G.player.sprint ? 'SPRINT ON' : 'SPRINT OFF', 'teal');
-    }
+    /* sails: stopped -> half -> full -> stopped */
+    G.sloop.sail = (G.sloop.sail + 1) % 4;
+    G.sloop.anchored = false;
+    Chiptune.sfx('sail');
+    addToast(window.Arc ? Arc.sailName(G.sloop.sail) : ['SAILS FURLED', 'HALF SAIL', 'FULL SAIL'][G.sloop.sail], 'teal');
+    if (G.sloop.sail === 3) addToast('LINE OVER THE STERN: FISH WILL COME', 'gold');
   }
 
   function advanceDialog() {
@@ -607,90 +589,15 @@
 
   /* ---------------- interactions ---------------- */
   function currentIsland() {
-    var px = G.mode === 'foot' ? G.player.x : G.sloop.x;
-    var py = G.mode === 'foot' ? G.player.y : G.sloop.y;
-    return World.islandAt(px, py);
-  }
-
-  function activeMap() {
-    /* position based: the X itself is what matters, so a dig never soft-locks
-       because the pirate stands on a neighbour tile */
-    var reach = G.upgrades.shovel ? 40 : 30;
-    var best = null, bd = 1e9;
-    for (var i = 0; i < G.maps.length; i++) {
-      var m = G.maps[i];
-      if (m.dug) continue;
-      var d = dist(G.player.x, G.player.y, m.x, m.y);
-      if (d < reach && d < bd) { bd = d; best = m; }
-    }
-    return best;
-  }
-
-  function nearInteract(kinds) {
-    var best = null, bd = 1e9;
-    for (var i = 0; i < World.interacts.length; i++) {
-      var it = World.interacts[i];
-      if (kinds.indexOf(it.kind) < 0) continue;
-      var d = dist(G.player.x, G.player.y, it.x, it.y);
-      if (d < it.r && d < bd) { bd = d; best = it; }
-    }
-    return best;
-  }
-
-  function actionLabel(ctx) {
-    if (ctx.type === 'shop') return '[A] OPEN SHIPWRIGHT SHOP';
-    if (ctx.type === 'bottle') return '[A] READ BOTTLE';
-    if (ctx.type === 'gift') return '[A] TAKE TREASURE MAP';
-    if (ctx.type === 'vault') return '[A] OPEN THE FORT VAULT';
-    if (ctx.type === 'rest') return '[A] ENTER THE GLORIOUS SEA DOG';
-    if (ctx.type === 'voyage') return '[A] VOYAGE TABLE';
-    return '[A] TALK TO ' + (ctx.it.name || 'PIRATE');
+    return World.islandAt(G.sloop.x, G.sloop.y);
   }
 
   function getAction() {
     if (G.mode === 'diorama') return { type: 'diorama', label: '[A] INSPECT THE LANDMARK' };
-    if (G.mode === 'foot') {
-      var sell = nearInteract(['sell']);
-      if (G.carry && sell) return { type: 'sell', it: sell, label: '[A] SELL ' + chestName(G.carry) + ' +' + chestGold(G.carry) + 'G' };
-      var shore = dist(G.player.x, G.player.y, G.sloop.x, G.sloop.y) < 92;
-      if (G.carry && shore) return { type: 'load', label: '[A] LOAD CHEST ON DECK' };
-      if (G.groundChest && dist(G.player.x, G.player.y, G.groundChest.x, G.groundChest.y) < 40)
-        return { type: 'take', label: '[A] TAKE ' + chestName(G.groundChest) };
-      /* the X wins over the sloop and over bottles, so a dig can never be blocked */
-      var dm = G.carry ? null : activeMap();
-      if (dm) return { type: 'dig', map: dm, label: '[A] DIG FOR TREASURE' };
-      var fa = window.Extras ? Extras.fieldAction() : null;
-      if (fa) return { type: 'field', fa: fa, label: fa.label };
-      /* the closest thing wins: a bottle beside the shop must not block it */
-      var ctx = null, cd = 1e9;
-      function pick(it, type) {
-        if (!it) return;
-        var d = dist(G.player.x, G.player.y, it.x, it.y);
-        if (d < cd) { cd = d; ctx = { type: type, it: it }; }
-      }
-      pick(nearInteract(['shop']), 'shop');
-      pick(nearInteract(['voyage']), 'voyage');
-      pick(nearInteract(['bottle']), 'bottle');
-      pick(nearInteract(['vault']), 'vault');
-      pick(nearInteract(['rest']), 'rest');
-      if (!G.carry) {
-        var gift = nearInteract(['mapgift']);
-        if (gift && !G.gifts[gift.island]) pick(gift, 'gift');
-        pick(nearInteract(['talk']), 'talk');
-      }
-      var sloopD = dist(G.player.x, G.player.y, G.sloop.x, G.sloop.y);
-      if (ctx && (!shore || cd < sloopD)) return { type: ctx.type, it: ctx.it, label: actionLabel(ctx) };
-      if (shore) {
-        if (G.sloop.chests.length) return { type: 'unload', label: '[A] TAKE CHEST FROM DECK' };
-        return { type: 'board', label: '[A] BOARD SLOOP' };
-      }
-      if (ctx) return { type: ctx.type, it: ctx.it, label: actionLabel(ctx) };
-    } else {
-      var sfa = window.Extras ? Extras.sailAction() : null;
-      if (sfa) return { type: 'field', fa: sfa, label: sfa.label };
-      var sh = World.nearestLand(G.sloop.x, G.sloop.y, 150) || World.nearestShore(G.sloop.x, G.sloop.y, 155);
-      if (sh) return { type: 'disembark', shore: sh, label: '[A] SURVEY ISLAND (DROP ANCHOR)' };
-    }
+    var sfa = window.Extras ? Extras.sailAction() : null;
+    if (sfa) return { type: 'field', fa: sfa, label: sfa.label };
+    var sh = World.nearestLand(G.sloop.x, G.sloop.y, 150) || World.nearestShore(G.sloop.x, G.sloop.y, 155);
+    if (sh) return { type: 'disembark', shore: sh, label: '[A] SURVEY ISLAND (DROP ANCHOR)' };
     return null;
   }
 
@@ -718,206 +625,19 @@
   }
   function doAction() {
     var act = getAction();
-    /* Arc's Message Bottle sits in the sand at the captain's boots: its own [A] prompt wins
-       unless the captain is standing at a shop counter */
+    /* Arc's Message Bottle rides near the sloop: its own [A] prompt wins while close */
     if (window.Arc && Arc.prompt) {
       var ap = Arc.prompt();
-      if (ap && (!act || act.type !== 'shop')) { ap.fn(); return; }
+      if (ap) { ap.fn(); return; }
     }
     if (!act) { Chiptune.sfx('error'); return; }
     switch (act.type) {
       case 'field': act.fa.run(); break;
       case 'disembark': disembark(act.shore); break;
-      case 'board':
-        G.mode = 'sail';
-        G.sloop.sail = 0;
-        Chiptune.sfx('sail');
-        addToast('ON DECK - PRESS B TO SET SAIL', 'teal');
-        save();
-        break;
-      case 'unload': {
-        var carried = G.sloop.chests.pop();
-        if (carried) {
-          G.carry = { tier: carried.tier, ashen: !!carried.ashen, curse: carried.curse || null, calm: 0, heat: 0 };
-          Chiptune.sfx('pickup');
-          addToast('CARRYING ' + chestName(G.carry), 'gold');
-          save();
-        }
-        break;
-      }
-      case 'take':
-        G.carry = { tier: G.groundChest.tier, ashen: !!G.groundChest.ashen, curse: G.groundChest.curse || null, calm: 0, heat: 0 };
-        G.groundChest = null;
-        Chiptune.sfx('pickup');
-        addToast('CARRYING ' + chestName(G.carry), 'gold');
-        save();
-        break;
-      case 'load':
-        G.sloop.chests.push({ tier: G.carry.tier, ashen: !!G.carry.ashen, curse: G.carry.curse || null });
-        Chiptune.sfx('chest');
-        addToast('CHEST STOWED ON DECK', 'gold');
-        G.carry = null;
-        save();
-        break;
-      case 'sell':
-        if (window.Extras && Extras.curseBlock(G.carry)) { Chiptune.sfx('error'); break; }
-        sellChest();
-        break;
-      case 'dig':
-        digAt(act.map);
-        break;
-      case 'bottle':
-        readBottle(act.it);
-        break;
-      case 'gift': {
-        G.gifts[act.it.island] = true;
-        var hunter = act.it.name === "HUNTER'S CALL";
-        var gm = newMap(randomOtherIsland(act.it.island), randomTier());
-        if (gm) giveMap(gm);
-        if (hunter) say("HUNTER'S CALL", 'hunter', ['THE SEA GIVES UP ITS SECRETS TO THOSE WHO LOOK.', 'A NOTE FROM A FLOATING BARREL NAMES ' + (gm ? gm.label : 'A SPOT') + ' ON ' + (gm ? gm.islandName : 'THE ISLES') + '.', 'DIG IT UP AND SELL IT WHERE YOU LIKE.']);
-        else say('GOLD HOARDER', 'hoarder', ['TAKE THIS CHART, PIRATE.', '"X" MARKS THE SPOT ON ' + (gm ? gm.islandName + ', ' + gm.label : 'THE ISLES') + '.', 'DIG DEEP AND BRING THE GOLD BACK HERE.']);
-        save();
-        break;
-      }
-      case 'vault': {
-        var vid = act.it.island;
-        if (G.vaults[vid]) {
-          say('FORT VAULT', null, ['THE VAULT IS BARE NOW.', 'THE SKELETONS TOOK EVERYTHING BUT THE DUST.']);
-          break;
-        }
-        G.vaults[vid] = true;
-        var fm = newMap(vid, 3);
-        if (fm) giveMap(fm);
-        Chiptune.sfx('clunk');
-        say('FORT VAULT', null, ['THE OLD DOOR GROANS OPEN.', 'A CHARTER IS INSIDE FOR ' + (fm ? fm.label : 'THIS FORT') + '.', 'DIG IT UP BEFORE THE SKELETONS COME BACK.']);
-        save();
-        break;
-      }
-      case 'rest':
-        G.state = 'tavern';
-        Chiptune.sfx('ui');
-        break;
-      case 'voyage':
-        G.state = 'map';
-        G.mapTab = G.maps.length + 1;
-        Chiptune.sfx('map');
-        break;
-      case 'shop':
-        G.state = 'shop'; G.shopIndex = 0; Chiptune.sfx('ui');
-        break;
-      case 'talk':
-        talkTo(act.it);
-        break;
-      case 'diorama':
-        if (window.IslandDiorama) IslandDiorama.pressA();
-        break;
+      case 'diorama': if (window.IslandDiorama) IslandDiorama.pressA(); break;
     }
   }
 
-  function randomOtherIsland(exclude) {
-    var list = World.islands.filter(function (i) { return !i.decor && i.id !== exclude && (i.treasure || []).length; });
-    var pick = list[Math.floor(Math.random() * list.length)];
-    return pick ? pick.id : 'crook';
-  }
-
-  function digAt(map) {
-    if (G.digCooldown > 0) return;
-    G.digCooldown = 0.42;
-    G.digAnim = 0.38;
-    var need = G.upgrades.shovel ? 2 : 4;
-    map.strikes++;
-    var px = G.player.x + (Math.random() * 20 - 10);
-    var py = G.player.y + 2;
-    for (var i = 0; i < 9; i++) {
-      spawnParticle(px + (Math.random() * 12 - 6), py, (Math.random() * 60 - 30), -30 - Math.random() * 60, '#e09f3e', 2, 0.5, 220);
-    }
-    if (map.strikes >= need) {
-      Chiptune.sfx('clunk');
-      setTimeout(function () { Chiptune.sfx('chest'); }, 160);
-      var isle = World.islandById(map.island);
-      G.groundChest = { x: map.x, y: map.y, tier: map.tier, ashen: !!(isle && isle.region === 'roar'), curse: window.Extras ? Extras.rollCurse(0.08) : null };
-      map.dug = true;
-      G.digStrikes = 0;
-      addToast('TREASURE FOUND!', 'gold');
-      ensureLead('A BOTTLED LEAD');
-      for (var k = 0; k < 18; k++) {
-        spawnParticle(map.x + (Math.random() * 16 - 8), map.y, (Math.random() * 80 - 40), -40 - Math.random() * 90, Math.random() > 0.5 ? '#caf0f8' : '#ffd166', 2, 0.7, 240);
-      }
-      save();
-    } else {
-      if (map.strikes === need - 1) setTimeout(function () { Chiptune.sfx('clunk'); }, 120);
-      Chiptune.sfx('dig');
-    }
-  }
-
-  function readBottle(it) {
-    if (G.usedBottles[it.id]) return;
-    G.usedBottles[it.id] = true;
-    World.props.forEach(function (p) { if (Math.abs(p.x - it.x) < 3 && Math.abs(p.y - it.y) < 3) p.hidden = true; });
-    if (window.Extras && Extras.bottleTrail && Extras.bottleTrail()) {
-      say('SODDEN NOTE', null, ['THE INK RUNS, BUT THE VERSE IS LEGIBLE.', 'THIS IS NO TREASURE MAP. IT IS A CARTOGRAPHER\'S RIDDLE.', 'OPEN [TRAIL] ON THE HUD AND DEDUCE THE DESTINATION.']);
-      Chiptune.sfx('map'); save(); return;
-    }
-    var m = newMap(randomOtherIsland(it.island), randomTier());
-    if (m) G.maps.push(m);
-    say('SODDEN NOTE', null, ['THE INK RUNS BUT THE X IS CLEAR.', '"X" MARKS ' + (m ? m.islandName + ' AT ' + m.label : 'A HIDDEN SPOT') + '.', 'A NEW MAP IS IN YOUR SATCHEL.']);
-    Chiptune.sfx('map');
-    save();
-  }
-
-  /* Every outpost keeper now speaks through the portrait TALK overlay with a real menu.
-     Legacy plain-dialogue branches are gone, so no NPC can fall back to a dead-end line. */
-  function talkTo(it) {
-    if (!it) return;
-    if (window.Portraits && Portraits.talkOutpost) {
-      var kind = it.npc || it.talk || '';
-      if (kind === 'merchant' || kind === 'trade' || kind === 'trading' || kind === 'guild:merchant') kind = 'merchant';
-      else if (kind === 'souls' || kind === 'skull' || kind === 'guild:souls') kind = 'souls';
-      else if (kind === 'hoarders' || kind === 'hoarder' || kind === 'treasure' || kind === 'guild:hoarders') kind = 'hoarder';
-      else if (kind === 'outfitter' || it.type === 'outfitter') kind = 'outfitter';
-      else if (kind === 'weapons' || it.type === 'weaponsmith') kind = 'weapons';
-      else if (kind === 'trader' || it.type === 'trader') kind = 'trader';
-      else if (kind === 'guild' || it.town === 'guild') kind = 'guild';
-      else if (kind === 'shipwright' || it.shop || it.type === 'shipwright') kind = 'wright';
-      else if (!kind) kind = (it.id === 'tavern') ? (it.island === 'seadog' ? 'seadog' : 'tavern') : 'tavern';
-      if (kind === 'tavern' && it.island === 'seadog') kind = 'seadog';
-      Portraits.talkOutpost(kind, it);
-      return;
-    }
-    say('OUTPOST KEEPER', 'tavern', ['THE OUTPOST KEEPER HAS NO TIME FOR A LONG TALE.', 'CHECK THE TAVERN FOR A RUMOR AND THE DOCKS FOR A SHIP.']);
-  }
-
-  /* ---------- dual economy: turn-in split + GBA tally ---------- */
-  function sellChest() {
-    var tier = G.carry.tier, ashen = !!G.carry.ashen;
-    var base = chestGold(G.carry);
-    var out = Crew.turnIn(base, tier, REP[tier]);
-    G.rep += out.rep;
-    /* a raised flag earns grade for its own faction */
-    if (window.Emissary) Emissary.addGrade(80 + tier * 40);
-    if (window.Extras) {
-      Extras.guildXp((Crew.voyage() || {}).faction || 'hoarders', [100, 200, 320, 450][tier] * (G.carry && G.carry.curse ? 1.5 : 1)); Extras.stat('chest', 1);
-      /* museum: every treasure kind the crew has brought up */
-      var TR = Extras.S().treasure = Extras.S().treasure || {};
-      TR['t' + (tier + 1)] = (TR['t' + (tier + 1)] | 0) + 1;
-      if (ashen) TR.ashen = (TR.ashen | 0) + 1;
-      if (G.carry && G.carry.curse) TR.curse = (TR.curse | 0) + 1;
-      Extras.save();
-    }
-    G.carry = null;
-    G.tally = {
-      base: out.base, total: out.total, personal: out.personal, hoard: out.hoard,
-      rep: out.rep, coOpPct: out.coOpPct, ashen: ashen, tier: tier,
-      mateBonus: out.mateBonus, mateName: out.mateName
-    };
-    G.state = 'tally';
-    Chiptune.sfx('sell');
-    setTimeout(function () { Chiptune.sfx('coin'); }, 260);
-    addToast('+' + out.personal + ' PERSONAL   +' + out.hoard + ' HOARD', 'gold');
-    Crew.logLine('TURNED IN ' + (ashen ? 'ASHEN ' : '') + TIER_NAME[tier] + ' CHEST: +' + out.personal + 'g PERSONAL, +' + out.hoard + 'g HOARD.');
-    ensureLead('A TAVERN RUMOR');
-    save();
-  }
   /* Always-active next goal: finishing a starter map or a voyage always marks a fresh
      Tavern Rumor / Bottled Lead, even when other charts are still in the satchel, up to five fresh leads. */
   function freshMapCount() { var n = 0; G.maps.forEach(function (m) { if (!m.dug) n++; }); return n; }
@@ -1159,8 +879,6 @@
       if (G.stageWas && Stages.phase() === 'idle') { G.stageWas = false; G.state = 'play'; }
       return;
     }
-    if (G.state === 'intro' && window.Intro) { Intro.update(dt); return; }
-    if (G.state === 'wake' && window.Intro) { Intro.update(dt); return; }
     if (G.state === 'deck') { updateDeck(dt); return; }
     if (G.state === 'cinematic' || G.state === 'voyagelog') return;
     if (G.state === 'extra') { Extras.update(dt); return; }
@@ -1185,7 +903,7 @@
     G.currentIsland = is;
     G.sloopRegion = World.regionAt(G.sloop.x, G.sloop.y);
     G.region = is ? (is.region || 'ancient') : G.sloopRegion;
-    G.targetName = is ? is.name + '  ' + is.label : (G.mode === 'sail' ? nearestIslandName() : '');
+    G.targetName = is ? is.name + '  ' + is.label : nearestIslandName();
     G.sloopLabel = World.label(G.sloop.x, G.sloop.y);
     G.prompt = '';
     var casting = castoffNow();
@@ -1194,17 +912,9 @@
       if (act) G.prompt = act.label;
     }
 
-    /* map found flag */
-    G.maps.forEach(function (m) {
-      if (!m.found && m.island === (is && is.id) && dist(G.player.x, G.player.y, m.x, m.y) < 70) {
-        m.found = true;
-        addToast('YOU ARE CLOSE TO AN X', 'red');
-      }
-    });
-
     /* regional atmosphere eases in over ~2.5 s as the sea changes */
-    var awx = G.mode === 'foot' ? G.player.x : G.sloop.x;
-    var awy = G.mode === 'foot' ? G.player.y : G.sloop.y;
+    var awx = G.sloop.x;
+    var awy = G.sloop.y;
     var targetW = World.regionWeights(awx, awy);
     var ak = Math.min(1, 1 - Math.exp(-dt / 0.9));
     for (var wi = 0; wi < 5; wi++) G.atmoW[wi] += (targetW[wi] - G.atmoW[wi]) * ak;
@@ -1214,8 +924,8 @@
     updateWeather(dt);
 
     /* camera */
-    var tx = G.mode === 'foot' ? G.player.x : G.sloop.x;
-    var ty = G.mode === 'foot' ? G.player.y : G.sloop.y;
+    var tx = G.sloop.x;
+    var ty = G.sloop.y;
     var z = camZoom();
     var halfW = W / 2 / z, halfH = H / 2 / z;
     tx = clamp(tx, halfW, World.SIZE - halfW);
@@ -1240,96 +950,9 @@
   }
 
   function camZoom() {
-    if (G.camZoomFx) return G.camZoomFx;          /* the wake-up pushes in, then eases back */
+    if (G.camZoomFx) return G.camZoomFx;          /* the opening push-in eases back */
     if (G.mode === 'sail' && G.spyView) return 0.5;
     return 1;
-  }
-
-  function updateFoot(dt, up, down, left, right) {
-    var p = G.player;
-    var vx = (right ? 1 : 0) - (left ? 1 : 0);
-    var vy = (down ? 1 : 0) - (up ? 1 : 0);
-    var speed = (G.carry ? 58 : 88) * (p.sprint ? 1.32 : 1) * (G.chillMul || 1);
-    var moving = false;
-    if (vx || vy) {
-      var len = Math.hypot(vx, vy);
-      vx /= len; vy /= len;
-      if (G.carry && G.carry.curse === 'grogs') { var st = Math.sin(G.time * 4.3) * 0.75 + Math.sin(G.time * 9.1) * 0.25; vx += -vy * st; vy += vx * st * 0.4; }
-      var nx = p.x + vx * speed * dt;
-      var ny = p.y + vy * speed * dt;
-      if (!footMove(p, nx, ny)) {
-        /* diagonal into a closed corner: take whichever single axis is open */
-        if (!blockedFoot(nx, p.y)) p.x = nx;
-        else if (!blockedFoot(p.x, ny)) p.y = ny;
-      }
-      moving = true;
-      if (Math.abs(vx) > Math.abs(vy)) p.dir = vx > 0 ? 'right' : 'left';
-      else p.dir = vy > 0 ? 'down' : 'up';
-      p.anim += dt * (p.sprint ? 11 : 8);
-      p.frame = Math.floor(p.anim) % 4;
-      G.stepAcc += speed * dt;
-      var stepLen = p.sprint ? 30 : 26;
-      if (G.stepAcc > stepLen) {
-        G.stepAcc = 0;
-        var s = World.surf(p.x, p.y);
-        if (s === 'water') Chiptune.sfx('splash');
-        else if (s === 'sand') Chiptune.sfx('step_sand');
-        else if (s === 'grass') Chiptune.sfx('step_grass');
-        else if (s === 'stone') Chiptune.sfx('step_stone');
-        else Chiptune.sfx('step_wood');
-      }
-    } else {
-      p.frame = 0;
-      p.anim = 0;
-    }
-    p.walking = moving;
-    /* small world edge clamp */
-    p.x = clamp(p.x, 8, World.SIZE - 8);
-    p.y = clamp(p.y, 8, World.SIZE - 8);
-
-    /* hazard: lava scorches and throws the pirate back */
-    if (World.at(p.x, p.y) === World.T.LAVA) burnPirate();
-    else G.lastSafe = { x: p.x, y: p.y };
-    /* hazard: steam geysers erupt on a slow cycle */
-    if (G.geyserCd <= 0) {
-      var gs = World.geysers;
-      for (var gi = 0; gi < gs.length; gi++) {
-        var gg = gs[gi];
-        if (dist(p.x, p.y, gg.x, gg.y) > 46) continue;
-        var phase = (G.time * 0.9 + gg.seed * 0.13) % 5;
-        if (phase > 0.55) continue;
-        G.geyserCd = 1.3; G.shake = 5;
-        Chiptune.sfx('geyser');
-        var ang = Math.atan2(p.y - gg.y, p.x - gg.x) || -Math.PI / 2;
-        p.x = clamp(p.x + Math.cos(ang) * 28, 8, World.SIZE - 8);
-        p.y = clamp(p.y + Math.sin(ang) * 28 - 4, 8, World.SIZE - 8);
-        for (var sp = 0; sp < 16; sp++) {
-          spawnParticle(gg.x + (Math.random() * 16 - 8), gg.y - 6, (Math.random() * 50 - 25), -30 - Math.random() * 70,
-            sp % 3 ? '#c2ccd1' : '#f1f3f5', 2, 0.8, -50);
-        }
-        addToast('GEYSER BLAST!', 'red');
-        break;
-      }
-    }
-  }
-
-  function burnPirate() {
-    if (G.burnCd > 0) return;
-    if (window.Extras && Extras.fireImmune()) return;
-    G.burnCd = 1.5; G.shake = 6; G.burnFlash = 0.9;
-    Chiptune.sfx('burn');
-    for (var i = 0; i < 14; i++) {
-      spawnParticle(G.player.x + (Math.random() * 16 - 8), G.player.y + (Math.random() * 10 - 5),
-        (Math.random() * 40 - 20), -20 - Math.random() * 50,
-        i % 3 ? '#e85d04' : '#ffba08', 2, 0.7, -60);
-    }
-    var lost = Math.min(10, Crew.personal());
-    if (lost > 0) Crew.spendPersonal(lost);      /* persisted wallet, so a refresh cannot undo the loss */
-    var safe = G.lastSafe;
-    if (safe) { G.player.x = safe.x; G.player.y = safe.y; }
-    else G.player.y = Math.max(10, G.player.y - 18);
-    addToast(lost ? 'LAVA SCORCHED YOU  -' + lost + ' GOLD' : 'LAVA SCORCHED YOU', 'red');
-    save();
   }
 
   /* ---------------- weather ---------------- */
@@ -1361,36 +984,6 @@
       if (p.type === 'gull' || p.type === 'rain') p.x += Math.sin(G.time * 3 + i) * 6 * dt;
       if (p.y < -20 || p.x < -30 || p.x > W + 40 || p.y > H + 20) G.weather.splice(i, 1);
     }
-  }
-
-  /* A tight 10x8 foot box centred on the boots: the hats, shoulders and hair never touch a wall.
-     The four corners, the four edge midpoints and the centre all have to be clear, so a corner
-     of a wall is the only thing the box can catch on. */
-  function blockedFoot(x, y) {
-    var hw = 5, hh = 4;
-    return World.blocked(x - hw, y - hh) || World.blocked(x + hw, y - hh)
-      || World.blocked(x - hw, y + hh) || World.blocked(x + hw, y + hh)
-      || World.blocked(x - hw, y) || World.blocked(x + hw, y)
-      || World.blocked(x, y - hh) || World.blocked(x, y + hh);
-  }
-
-  /* One foot step with automatic corner-sliding. When the step lands on the corner of a wall,
-     a post or a cliff, the pirate sidesteps one pixel toward the opening and keeps walking,
-     so he rounds the corner instead of stopping dead on a 1px snag. A flat wall face still stops him. */
-  function footMove(p, nx, ny) {
-    if (!blockedFoot(nx, ny)) { p.x = nx; p.y = ny; return true; }
-    var horiz = Math.abs(nx - p.x) >= Math.abs(ny - p.y);
-    for (var k = 0; k < 8; k++) {
-      var s = (k >> 1) + 1, sg = (k & 1) ? 1 : -1;
-      var sx = horiz ? 0 : s * sg, sy = horiz ? s * sg : 0;
-      if (blockedFoot(p.x + sx, p.y + sy)) continue;      /* the side step itself must be open */
-      if (blockedFoot(nx + sx, ny + sy)) continue;        /* and it must open the forward step */
-      var mx = sx === 0 ? 0 : (sx > 0 ? 1 : -1);
-      var my = sy === 0 ? 0 : (sy > 0 ? 1 : -1);
-      if (!blockedFoot(p.x + mx, p.y + my)) { p.x += mx; p.y += my; }
-      return true;
-    }
-    return false;
   }
 
   function updateSail(dt, up, down, left, right) {
@@ -1464,7 +1057,6 @@
       G.hotspots = UI.drawTitle(ctx, G);
       return;
     }
-    if (G.state === 'intro' && window.Intro) { G.hotspots = Intro.draw(ctx, G); return; }
     if (G.state === 'pirates' && window.Pirate) { G.hotspots = Pirate.draw(ctx, G); return; }
     if (G.state === 'battle') { G.hotspots = Battle.draw(ctx); return; }
     if (G.state === 'stage') { G.hotspots = Stages.draw(ctx); return; }
@@ -1483,7 +1075,6 @@
     if (window.Life) Life.sky(ctx, G);
     if (window.Life && Life.night() && World.lanterns) drawNightGlow();
     if (G.state === 'voyagelog' && window.Expedition) { G.hotspots = Expedition.drawLog(ctx, G); return; }
-    if (G.state === 'wake' && window.Intro) { G.hotspots = []; Intro.drawScreen(ctx, G); return; }
     if (G.state === 'shipname' && window.ShipName) { G.hotspots = ShipName.draw(ctx, G); return; }
     if (G.state === 'commend' && window.Cmd) { G.hotspots = Cmd.draw(ctx, G); return; }
     if (G.state === 'emissary' && window.Emissary) { G.hotspots = Emissary.draw(ctx, G); return; }
@@ -1864,15 +1455,11 @@
   function drawEntitiesAndProps(x0, y0, x1, y1) {
     var list = [];
     /* living-world actors (sea trails, markers) + the captain's sloop; no island prop scatter */
-    /* chest on ground */
     if (window.Extras) Extras.fieldList(list, x0, y0, x1, y1);
-    if (G.groundChest) list.push({ type: 'groundchest', x: G.groundChest.x, y: G.groundChest.y, chest: G.groundChest, solidR: 0 });
-    /* one Y-sorted list: props, crew/NPCs, the captain (his pet draws with him) and the sloop */
-    list.push({ y: G.mode === 'foot' ? G.player.y : 1e9, player: 1 });
+    /* one Y-sorted list: props, crew/NPCs and the sloop */
     list.push({ y: G.sloop.y, sloop: 1 });
     function drawEntity(e) {
-      if (e.player) drawPlayer();
-      else if (e.sloop) drawSloop();
+      if (e.sloop) drawSloop();
       else drawProp(e);
     }
     list.sort(function (a, b) { return a.y - b.y; });
@@ -1890,14 +1477,6 @@
       ctx.fillStyle = 'rgba(0,0,0,.22)';
       ctx.fillRect(p.x - 6, p.y - 2, 13, 3);
       ctx.drawImage(img, Math.round(p.x - 16), Math.round(p.y - 39));
-      return;
-    }
-    if (p.type === 'groundchest') {
-      var ch = Art.PROP[p.chest.ashen ? 'chest_ashen' : 'chest' + p.chest.tier] || Art.PROP['chest' + p.chest.tier];
-      var bob = Math.sin(G.time * 3) * 1;
-      ctx.drawImage(Art.PROP.hole.c, Math.round(p.x - 10), Math.round(p.y - 6));
-      ctx.drawImage(ch.c, Math.round(p.x - ch.ax), Math.round(p.y - ch.ay - 4 + bob));
-      ctx.drawImage(Art.PROP.sparkle.c, Math.round(p.x + 8), Math.round(p.y - 20 + bob));
       return;
     }
     var art = Art.PROP[p.art];
@@ -1932,44 +1511,6 @@
       ctx.drawImage(img, ox, oy);
     }
     if (window.Ambient) Ambient.prop(ctx, p, art, ox, oy, sc, G);
-  }
-
-  function drawPlayer() {
-    if (G.mode !== 'foot') return;
-    if (G.state === 'wake') return;      /* the wake-up draws its own prone / kneeling captain */
-    var p = G.player;
-    var frames = Art.pirate[p.dir] || Art.pirate.down;
-    var img = frames[p.frame] || frames[0];
-    ctx.fillStyle = 'rgba(10,20,27,.26)';
-    ctx.fillRect(Math.round(p.x - 6), Math.round(p.y - 2), 13, 3);
-    var bob = G.digAnim > 0 ? Math.round(Math.sin(G.digAnim * 25) * 1) : 0;
-    if (window.Pets) Pets.drawFoot(ctx, p, G.time, 1 / 60);
-    ctx.drawImage(img, Math.round(p.x - 16), Math.round(p.y - 39 + bob));
-    if (window.Town) Town.gear(ctx, p.x - 16, p.y - 39 + bob, p.dir, p.frame);
-    if (G.carry) {
-      var ch = Art.PROP[G.carry.ashen ? 'chest_ashen' : 'chest' + G.carry.tier] || Art.PROP['chest' + G.carry.tier];
-      ctx.drawImage(ch.c, Math.round(p.x - ch.ax), Math.round(p.y - 40));
-      if (G.carry.curse && window.Extras) Extras.drawCurse(ctx, G.carry, p.x, p.y - 40, G.time);
-    }
-    if (G.digAnim > 0) {
-      /* shovel swing */
-      var a = Math.sin(G.digAnim * 18) * 3;
-      var sk = window.Town ? Town.skinCol('t_shovel') : null;
-      ctx.fillStyle = sk ? sk[1] : '#8b5a2b';
-      ctx.fillRect(Math.round(p.x + 7), Math.round(p.y - 12 + a), 2, 9);
-      ctx.fillStyle = sk ? sk[3] : '#adb5bd';
-      ctx.fillRect(Math.round(p.x + 6), Math.round(p.y - 4 + a), 4, 3);
-    }
-    /* dig spot cue */
-    var m = activeMap();
-    if (m) {
-      var blink = Math.sin(G.time * 5) > 0;
-      if (blink) {
-        ctx.fillStyle = '#c1121f';
-        ctx.fillRect(Math.round(m.x - 1), Math.round(m.y - 9), 2, 8);
-        ctx.fillRect(Math.round(m.x - 5), Math.round(m.y - 5), 10, 2);
-      }
-    }
   }
 
   function drawSloop() {
@@ -2106,8 +1647,7 @@
     held: function () { return { a: !!G.aHeld, left: !!(keys['KeyA'] || keys['ArrowLeft'] || dirs.left), right: !!(keys['KeyD'] || keys['ArrowRight'] || dirs.right), up: !!(keys['KeyW'] || keys['ArrowUp'] || dirs.up), down: !!(keys['KeyS'] || keys['ArrowDown'] || dirs.down) }; },
     giveMap: function () { var m = randomMap(); if (m) { G.maps.push(m); save(); addToast('A SEALED BOTTLE CHART WASHES ABOARD', 'gold'); } },
     nearSeapost: function () {
-      var px = G.mode === 'foot' ? G.player.x : G.sloop.x, py = G.mode === 'foot' ? G.player.y : G.sloop.y;
-      for (var i = 0; i < World.islands.length; i++) { var is = World.islands[i]; if (is.kind === 'seaport' && is.parts && is.parts[0] && Math.hypot(is.parts[0].x - px, is.parts[0].y - py) < 300) return true; }
+      for (var i = 0; i < World.islands.length; i++) { var is = World.islands[i]; if (is.kind === 'seaport' && is.parts && is.parts[0] && Math.hypot(is.parts[0].x - G.sloop.x, is.parts[0].y - G.sloop.y) < 300) return true; }
       return false;
     },
     /* the cloud profile just replaced keg_lords.save.v2 / the wallet: re-read it live */

@@ -409,17 +409,6 @@
     return out;
   }
 
-  function near(g, r) {
-    if (!g || !g.player) return null;
-    var list = spots(), best = null, bd = r || 34;
-    for (var i = 0; i < list.length; i++) {
-      var t = list[i];
-      var d = Math.hypot(t.x - g.player.x, (t.y - g.player.y) * 1.15);
-      if (d < bd) { bd = d; best = t; }
-    }
-    return best;
-  }
-
   function open(t) {
     try {
       if (window.Emissary) { Emissary.open(); return true; }
@@ -451,16 +440,6 @@
             list.push({ type: 'field', x: q.x, y: q.y, a: { draw: function (ctx, tt) { draw(ctx, q.x, q.y, q.kind, q.faction, tt); } } });
           })(t);
         }
-      },
-      action: function () {
-        var g = window.Game && Game.g;
-        if (!g || g.mode !== 'foot' || g.state !== 'play') return null;
-        var t = near(g, 34);
-        if (!t) return null;
-        return {
-          label: '[A] ' + (t.kind === 'reaper' ? "REAPER'S ALTAR" : t.kind === 'master' ? 'MASTER EMISSARY TABLE' : 'EMISSARY TABLE'),
-          run: function () { open(t); }
-        };
       }
     });
     return true;
@@ -468,7 +447,7 @@
   register();
 
   window.EmissaryTable = {
-    spots: spots, draw: draw, open: open, near: near,
+    spots: spots, draw: draw, open: open,
     room: ROOM, roomDraw: roomDraw, roomAct: roomAct,
     refresh: function () { CACHE = { key: '', list: [] }; }
   };

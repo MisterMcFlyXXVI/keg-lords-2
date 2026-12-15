@@ -104,7 +104,6 @@
         var start = is.startPoint || { x: lm.x + 30, y: lm.y + 46 };
         var wk = World.findWalkable(start.x, start.y, 180);
         if (wk && wk.x) {
-          g.player.x = wk.x; g.player.y = wk.y;
           var sp = moorNear(is, wk.x, wk.y);
           g.sloop.x = (is.sx || sp.x); g.sloop.y = (is.sy || sp.y);
           g.cam.x = g.sloop.x; g.cam.y = g.sloop.y;
@@ -114,7 +113,7 @@
         }
       }
     }
-    if (!S.bottle) { S.bottle = { x: g.player.x + 22, y: g.player.y + 30, done: store('bottle') }; }
+    if (!S.bottle) { S.bottle = { x: g.sloop.x + 22, y: g.sloop.y + 30, done: store('bottle') }; }
     g.mode = 'sail';
     g.cam.x = g.sloop.x; g.cam.y = g.sloop.y; g.camLock = null;
     var sd = islandNamed(/SEA DOG|K-11|SPIRE/i);
@@ -133,9 +132,8 @@
     if (S.chest && !S.chest.done && near(S.chest, 150)) chest(ctx, S.chest, t);
   }
   function near(p, r) {
-    var g = G_(); if (!g) return false;
-    var px = g.mode === 'foot' ? g.player.x : g.sloop.x, py = g.mode === 'foot' ? g.player.y : g.sloop.y;
-    return Math.abs(p.x - px) < r && Math.abs(p.y - py) < r;
+    var g = G_(); if (!g || !g.sloop) return false;
+    return Math.abs(p.x - g.sloop.x) < r && Math.abs(p.y - g.sloop.y) < r;
   }
   function bottle(ctx, b, t) {
     ctx.fillStyle = 'rgba(10,20,27,.34)'; ctx.fillRect(Math.round(b.x - 4), Math.round(b.y + 4), 12, 2);

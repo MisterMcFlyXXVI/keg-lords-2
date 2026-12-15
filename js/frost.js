@@ -169,7 +169,7 @@
 
   /* ------------------------------------------------ fx: snowfall, blizzard, aurora, frost vignette */
   var flakes = [], blizz = 0, blizzT = 60 + Math.random() * 60, blizzLeft = 0;
-  var chill = 0, warmUntil = 0, chillMsgAt = 0, nextBite = 8;
+  var chill = 0;
   var vig = null;
   function bakeVig(level) {
     var c = cv(480, 320), g = c.getContext('2d'), depth = [0, 22, 36, 54][level];
@@ -188,14 +188,6 @@
   }
   function isNight() { var h = new Date().getHours(); return h >= 19 || h < 6 || !!Frost.forceNight; }
   function G() { return Extras.util.G(); }
-  function nearWarm(g) {
-    var p = g.player;
-    for (var i = 0; i < World.props.length; i++) {
-      var q = World.props[i], t = q.type;
-      if ((t === 'campfire' || t === 'lantern' || t === 'beacon' || t === 'tavern' || t === 'tent_treasure' || t === 'tent_skull' || t === 'tent_trade' || t === 'grogbarrel') && Math.abs(q.x - p.x) < 70 && Math.abs(q.y - p.y) < 70) return true;
-    }
-    return false;
-  }
   function toast(t, c) { if (window.Game && Game.toast) Game.toast(t, c || 'gold'); }
 
   function update(dt, g) {
@@ -217,25 +209,9 @@
       var f = flakes[k]; f.x += (f.vx + Math.sin(g.time * 2 + f.ph) * 6) * dt; f.y += f.vy * dt;
       if (f.y > 324 || f.x < -30) flakes.splice(k, 1);
     }
-    /* chilled / frostbite on snowy ground */
-    var onSnow = g.mode === 'foot' && g.currentIsland && g.currentIsland.region === 'frost' && w > 0.3;
-    var now = Date.now();
-    if (onSnow && now > warmUntil) {
-      if (nearWarm(g)) chill = Math.max(0, chill - dt * 14);
-      else chill = Math.min(80, chill + dt * (1 + blizz * 1.2));
-    } else chill = Math.max(0, chill - dt * (onSnow ? 20 : 6));
-    g.chillMul = chill >= 30 ? (chill >= 60 ? 0.62 : 0.8) : 1;
-    g.chillLevel = chill >= 60 ? 2 : chill >= 30 ? 1 : 0;
-    if (chill >= 30 && now - chillMsgAt > 25000 && chill < 31) { chillMsgAt = now; toast('YOU ARE CHILLED. WARM UP BY A FIRE OR EAT A HOT MEAL', 'teal'); }
-    if (chill >= 60) {
-      nextBite -= dt;
-      if (nextBite <= 0) {
-        nextBite = 9; var lost = Math.min(8, Crew.personal());
-        if (lost > 0) Crew.spendPersonal(lost);
-        g.shake = 3; toast(lost ? 'FROSTBITE!  -' + lost + ' GOLD' : 'FROSTBITE BITES DEEP', 'red');
-        if (window.Chiptune) Chiptune.sfx('hurt');
-      }
-    }
+    chill = Math.max(0, chill - dt * 6);
+    g.chillMul = 1;
+    g.chillLevel = 0;
   }
 
   function drawAurora(ctx, t, strength) {
@@ -296,7 +272,7 @@
     }
   }
 
-  function warm(msg) { chill = 0; warmUntil = Date.now() + 90000; toast(msg || 'WARMED UP', 'gold'); }
+  function warm(msg) { chill = 0; toast(msg || 'WARMED UP', 'gold'); }
 
   Extras.world({ update: update, hudDraw: hudChip });
   window.Frost = { snow: snow, drawFx: drawFx, drawFloes: drawFloes, warm: warm, FLOE: FLOE, chill: function () { return chill; }, setChill: function (v) { chill = v; }, setBlizz: function (v) { blizz = v; blizzLeft = v ? 30 : 0; }, forceNight: false, flakes: flakes };
