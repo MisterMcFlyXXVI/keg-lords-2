@@ -21,10 +21,10 @@ begin
   if p_action = 'tier' then
     if w.hoard_tier >= 3 then return jsonb_build_object('ok', false, 'msg', 'THE TAVERN IS FULLY RESTORED', 'world', public.kl_world_json(w)); end if;
     if p_arg::integer <> w.hoard_tier + 1 then return jsonb_build_object('ok', false, 'msg', 'TIER ALREADY CHANGED', 'world', public.kl_world_json(w)); end if;
-    cost := case w.hoard_tier when 1 then 10000 else 35000 end;
+    cost := case w.hoard_tier when 1 then 6000 else 14000 end;
   elsif p_action in ('kit', 'restore') then
     cost := case p_arg
-      when 'lanterns' then 7500 when 'stage' then 2500 when 'range' then 4000 when 'kitchen' then 5000
+      when 'lanterns' then 5200 when 'stage' then 1600 when 'range' then 2800 when 'kitchen' then 3600
       when 'r2' then 5000 when 'r3' then 10000 when 'r4' then 20000
       when 's_ship' then 3500 when 's_tailor' then 3500 when 's_galley' then 3000 when 's_envoy' then 6000
       when 'd_pets' then 2500 when 'd_gold' then 2000 when 'd_bones' then 3000 when 'd_jaw' then 2500 when 'd_kraken' then 2500

@@ -19,15 +19,15 @@
 
   var TIERS = [
     { n: 1, name: 'DRIFTWOOD CAMP', cost: 0, desc: 'CANVAS TENTS, A DRIFTWOOD FIRE AND A PLANK BAR.' },
-    { n: 2, name: 'RESTORED SHIPWRIGHT WORKSHOP', cost: 10000, desc: 'DRY-DOCK CRANE + REPAIR BENCH. +10% SLOOP HULL FOR THE CREW.' },
-    { n: 3, name: 'GRAND SEA DOG HALL', cost: 20000, desc: 'TROPHY WALL + KEG STATUES. +10% CREW HOARD PAYOUT.' }
+    { n: 2, name: 'RESTORED SHIPWRIGHT WORKSHOP', cost: 6000, desc: 'DRY-DOCK CRANE + REPAIR BENCH. +12% SLOOP HULL AND +1 CARGO ON LANDFALL.' },
+    { n: 3, name: 'GRAND SEA DOG HALL', cost: 14000, desc: 'TROPHY WALL + KEG STATUES. +15% CREW HOARD PAYOUT AND +1 CARGO ON LANDFALL.' }
   ];
   /* ids stay as the server's price list knows them (supabase kl_hoard_spend); the names are the hideout props */
   var KIT = [
-    { id: 'stage', name: 'GROG & SHANTY STAGE', cost: 2500, desc: 'CONCERTINA NIGHTS. +5% TAILWIND.' },
-    { id: 'range', name: "CARTOGRAPHER'S WAR TABLE", cost: 4000, desc: 'PLAN THE ATTACK. +5% BOSS DAMAGE.' },
-    { id: 'kitchen', name: 'GALLEY HEARTH & SMOKEHOUSE', cost: 5000, desc: 'HOT SOUP. +10 SLOOP HULL.' },
-    { id: 'lanterns', name: 'ARMORY & TROPHY VAULT', cost: 7500, desc: 'HIDDEN SPECTRAL GROTTO STAIRS.' }
+    { id: 'stage', name: 'GROG & SHANTY STAGE', cost: 1600, desc: 'CONCERTINA NIGHTS. +5% TAILWIND.' },
+    { id: 'range', name: "CARTOGRAPHER'S WAR TABLE", cost: 2800, desc: 'PLAN THE ATTACK. +5% BOSS DAMAGE.' },
+    { id: 'kitchen', name: 'GALLEY HEARTH & SMOKEHOUSE', cost: 3600, desc: 'HOT SOUP. +10 SLOOP HULL.' },
+    { id: 'lanterns', name: 'ARMORY & TROPHY VAULT', cost: 5200, desc: 'HIDDEN SPECTRAL GROTTO STAIRS.' }
   ];
 
   /* Order of Souls elemental captains: same hull as a skeleton sloop, one counter each */
@@ -235,19 +235,19 @@
   }
 
   /* Loot split shown on the GBA tally screen. */
-  function turnIn(base, tier, rep) {
+  function turnIn(base, tier, rep, faction) {
     base = Math.max(0, Math.round(base));
     var defenders = S.voyage && S.voyage.boss ? defendersOf(S.voyage.id).length : 0;
     var coop = 1 + Math.min(3, Math.max(0, defenders - 1)) * 0.10;
     if (S.kit.range) coop += 0.02;
     var total = Math.round(base * coop);
-    /* a guild at level 50 pays that faction 10% more */
-    if (window.Extras && Extras.guildPerk) total = Math.round(total * Extras.guildPerk((S.voyage && S.voyage.faction) || 'hoarders'));
+    /* a guild at level 25 pays that faction 5% more, and 10% at level 50 */
+    if (window.Extras && Extras.guildPerk) total = Math.round(total * Extras.guildPerk(faction || (S.voyage && S.voyage.faction) || 'hoarders'));
     /* a raised emissary flag multiplies the payout by its grade */
     if (window.Emissary && Emissary.turnInMult) total = Math.round(total * Emissary.turnInMult(1));
     var personal = Math.round(total * PERSONAL_SHARE);
     var hoard = total - personal;
-    if (S.hoardTier >= 3) hoard = Math.round(hoard * 1.1);   /* Grand Sea Dog Hall: +10% crew hoard payout */
+    if (S.hoardTier >= 3) hoard = Math.round(hoard * 1.15);  /* Grand Sea Dog Hall: +15% crew hoard payout */
     if (window.Restoration) hoard = Math.round(hoard * (1 + Restoration.hoardBonus()));   /* summit tavern +15% */
     addPersonal(personal);
     addHoard(hoard);
@@ -720,7 +720,7 @@
   function bossFor(v) {
     var def = BOSSES[(v.encounter && v.encounter.type) || 'skelly_sloop'];
     var hull = def.sloop + (S.kit.kitchen ? 10 : 0);
-    if (S.hoardTier >= 2) hull = Math.round(hull * 1.1);   /* Restored Shipwright Workshop: +10% hull for every crewmate */
+    if (S.hoardTier >= 2) hull = Math.round(hull * 1.12);  /* Restored Shipwright Workshop: +12% hull for every crewmate */
     var up = window.Game && Game.g ? Game.g.upgrades : null;
     if (up && up.hull) hull += 30;
     /* a galleon can take a beating, a sloop cannot */
@@ -767,11 +767,11 @@
   function deliverCargo(v) {
     v.status = 'landfall';
     var tier = v.faction === 'souls' ? 2 : v.faction === 'merchant' ? 1 : 2;
-    var count = 1 + (v.stageDone ? 1 : 0) + (v.firstMate ? 1 : 0);
+    var count = 1 + (v.stageDone ? 1 : 0) + (v.firstMate ? 1 : 0) + (S.hoardTier >= 2 ? 1 : 0);
     v.cargo = v.cargo || [];
     var kinds = ['CHEST', 'CRATE', 'SKULL'];
     for (var i = 0; i < count; i++) {
-      if (v.cargo.length >= 4) break;
+      if (v.cargo.length >= 5) break;
       v.cargo.push({ tier: Math.min(3, tier + (i === count - 1 && count > 2 ? 1 : 0)), ashen: false, kind: kinds[(i + tier) % 3] });
     }
     logLine(v.toName + ' LANDFALL. ' + v.cargo.length + ' CARGO WAITS ON THE DECK.');

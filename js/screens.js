@@ -130,10 +130,11 @@
       var sel = idx === g.shopSel;
       var own = Cosmetics.owned(it);
       var eq = Cosmetics.equipped(it);
+      var locked = !own && Cosmetics.rankLocked && Cosmetics.rankLocked(it);
       plate(ctx, 20, y, 300, 22, sel ? 'amber' : 'wood', sel);
-      Art.text(ctx, it.name, 28, y + 7, { color: eq ? 'gold' : own ? 'grey' : 'white', shadow: 'dark' });
-      var tag = eq ? 'WORN' : own ? 'OWN IT' : it.price + ' G';
-      var col = eq ? 'gold' : own ? 'green' : (gold() >= it.price ? 'gold' : 'red');
+      Art.text(ctx, it.name, 28, y + 7, { color: eq ? 'gold' : own ? 'grey' : locked ? 'grey' : 'white', shadow: 'dark' });
+      var tag = eq ? 'WORN' : own ? 'OWN IT' : it.earn ? 'EARN IT' : locked ? 'NEEDS ' + Cosmetics.rankLabel(Cosmetics.reqRank(it)) : it.price + ' G';
+      var col = eq ? 'gold' : own ? 'green' : it.earn ? 'teal' : locked ? 'red' : (gold() >= it.price ? 'gold' : 'red');
       Art.text(ctx, tag, 312, y + 7, { color: col, align: 'right', shadow: 'dark' });
       hot.push({ x: 20, y: y, w: 300, h: 22, act: own ? 'equip' : 'buy', id: it.id });
       y += 24;

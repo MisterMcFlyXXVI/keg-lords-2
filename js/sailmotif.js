@@ -150,11 +150,84 @@
   }
   function H2(g, c) { return c; }
 
-  var DRAW = { kraken: kraken, bone: bone, ember: ember, spectral: spectral, gilded: gilded };
+  function hoard(g, b, L) {
+    panel(g, b, '#2a1c08', '#8a5a12');
+    var G = '#f9c74f', GH = '#fff3b0', D = '#a8761a';
+    /* gilded key and three coins: the Gold Hoarders mark */
+    R(g, D, b.cx - 1, b.cy - 5, 2, 9); R(g, G, b.cx, b.cy - 4, 1, 7);
+    R(g, G, b.cx - 4, b.cy - 8, 6, 5); R(g, D, b.cx - 3, b.cy - 7, 4, 3);
+    R(g, GH, b.cx - 3, b.cy - 7, 2, 1);
+    R(g, D, b.cx + 1, b.cy + 3, 4, 2); R(g, G, b.cx + 1, b.cy + 3, 3, 1);
+    for (var i = 0; i < 3; i++) { var cx = b.cx - 5 + i * 5, cy = b.cy + 6; R(g, D, cx - 1, cy, 4, 3); R(g, G, cx, cy, 2, 1); }
+  }
+  function souls(g, b, L) {
+    panel(g, b, '#1a1030', '#5a2a80');
+    var B = '#e8e0cc', S = '#9a8aa8', V = '#9a5ae0';
+    /* violet skull over crossed bone bars: the Order of Souls mark */
+    R(g, V, b.cx - 5, b.cy - 6, 10, 8); R(g, B, b.cx - 4, b.cy - 5, 8, 6);
+    R(g, '#1a1030', b.cx - 3, b.cy - 3, 2, 2); R(g, '#1a1030', b.cx + 1, b.cy - 3, 2, 2);
+    R(g, S, b.cx - 2, b.cy + 1, 4, 1); R(g, B, b.cx - 4, b.cy + 5, 8, 1);
+    R(g, V, b.cx - 6, b.cy + 7, 12, 1); R(g, S, b.cx - 1, b.cy + 6, 2, 2);
+  }
+  function merchant(g, b, L) {
+    panel(g, b, '#0e2138', '#3a7ab0');
+    var C = '#eafaff', T = '#5aa8d8', D = '#1b3a5c';
+    /* compass rose: the Syndicate mark */
+    R(g, C, b.cx, b.y0 + 2, 1, b.h - 4); R(g, C, b.cx - 5, b.cy, 11, 1);
+    R(g, T, b.cx - 2, b.cy - 4, 5, 5); R(g, C, b.cx - 1, b.cy - 3, 3, 3);
+    R(g, D, b.cx, b.cy - 1, 1, 1);
+    R(g, T, b.cx - 4, b.cy + 4, 3, 1); R(g, T, b.cx + 2, b.cy + 4, 3, 1);
+    R(g, C, b.cx, b.cy - 6, 1, 2);
+  }
+  function anglers(g, b, L) {
+    panel(g, b, '#0e3a26', '#2f8f5a');
+    var T = '#b8f5d0', G = '#38b06a', D = '#0a2a1a';
+    /* trident over a wave: the Hunter's Call mark */
+    R(g, T, b.cx, b.cy - 6, 1, 11); R(g, T, b.cx - 4, b.cy - 6, 1, 4); R(g, T, b.cx + 4, b.cy - 6, 1, 4);
+    R(g, T, b.cx - 4, b.cy - 3, 9, 1);
+    R(g, G, b.cx - 6, b.cy + 6, 4, 1); R(g, G, b.cx - 1, b.cy + 7, 4, 1); R(g, G, b.cx + 4, b.cy + 6, 3, 1);
+    R(g, D, b.cx - 3, b.cy + 8, 5, 1);
+  }
+  function vault(g, b, L) {
+    panel(g, b, '#0e2a5a', '#1f6ad0');
+    var Y = '#f9c61a', W = '#dfe8f0', D = '#10306a';
+    /* gear ring and lightning bolt: the Vault-13 mark */
+    R(g, W, b.cx - 4, b.cy - 5, 8, 9); R(g, D, b.cx - 2, b.cy - 3, 4, 5);
+    R(g, Y, b.cx - 1, b.cy - 7, 2, 4); R(g, Y, b.cx + 1, b.cy - 4, 2, 3); R(g, Y, b.cx - 2, b.cy - 1, 2, 3);
+    R(g, Y, b.cx, b.cy + 1, 2, 5); R(g, W, b.cx - 5, b.cy - 1, 2, 2); R(g, W, b.cx + 3, b.cy - 1, 2, 2);
+  }
+  function still(g, b, L) {
+    panel(g, b, '#2a1a10', '#8a5a2c');
+    var C1 = '#b87333', C2 = '#e0a060', W = '#f0c070';
+    /* copper pot-still and wheat: the Angel's Share mark */
+    R(g, C1, b.cx - 5, b.cy - 2, 8, 8); R(g, C2, b.cx - 4, b.cy - 1, 3, 6);
+    R(g, C1, b.cx - 3, b.cy - 6, 5, 4); R(g, W, b.cx - 2, b.cy - 6, 1, 3);
+    R(g, C1, b.cx - 1, b.cy - 8, 2, 3); R(g, C1, b.cx + 1, b.cy - 7, 5, 1); R(g, C1, b.cx + 5, b.cy - 6, 2, 5);
+    for (var i = 0; i < 3; i++) R(g, W, b.cx - 5 + i * 2, b.cy + 7, 1, 3);
+  }
+  function parrotMotif(g, b, L) {
+    panel(g, b, '#123a24', '#479a3a');
+    var R1 = '#e63946', G1 = '#f9c74f', T1 = '#52b788', K = '#10241a';
+    R(g, T1, b.cx - 4, b.cy - 3, 6, 9); R(g, R1, b.cx - 3, b.cy - 4, 5, 7);
+    R(g, G1, b.cx - 4, b.cy + 5, 4, 2); R(g, R1, b.cx + 1, b.cy - 6, 4, 4);
+    R(g, K, b.cx + 3, b.cy - 5, 1, 1); R(g, G1, b.cx + 5, b.cy - 4, 2, 1);
+    R(g, R1, b.cx - 5, b.cy, 2, 4);
+  }
+  function compass(g, b, L) {
+    panel(g, b, '#22242f', '#6a7088');
+    var C = '#c8d6ea', R1 = '#e05252', D = '#141824';
+    R(g, C, b.cx, b.cy - 7, 1, 14); R(g, C, b.cx - 5, b.cy, 11, 1);
+    R(g, R1, b.cx, b.cy - 6, 1, 3); R(g, D, b.cx - 2, b.cy - 2, 5, 5);
+    R(g, C, b.cx, b.cy, 1, 1);
+  }
+
+  var DRAW = { kraken: kraken, bone: bone, ember: ember, spectral: spectral, gilded: gilded,
+    hoard: hoard, souls: souls, merchant: merchant, anglers: anglers, vault: vault, still: still, parrot: parrotMotif, compass: compass };
 
   function draw(g, mx, top, bot, chord, spec, L) {
     var kind = spec && spec.motif;
-    var fn = DRAW[kind];
+    if (!kind || kind === 'none') return;
+    var fn = DRAW[kind] || DRAW[String(kind).replace(/\d+$/, '')];
     if (!fn) return;
     var b = box(mx, top, bot, chord || 21);
     g.save();

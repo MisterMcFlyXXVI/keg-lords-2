@@ -65,12 +65,32 @@
   function rep() {
     try { return (window.Game && window.Game.g && window.Game.g.rep) | 0; } catch (e) { return 0; }
   }
+  function rankIdx() {
+    if (window.UI && UI.rankIdx) { try { return UI.rankIdx(rep()); } catch (e) { } }
+    if (window.Extras && window.Extras.legendUnlocked && window.Extras.legendUnlocked()) return 5;
+    var x = rep();
+    return x >= 6500 ? 4 : x >= 3000 ? 3 : x >= 1200 ? 2 : x >= 400 ? 1 : 0;
+  }
+  /* Faction tier rises with rank: II at Master Mariner, III at Pirate Lord, Legend at Pirate Legend.
+     Each tier pays a real bonus on emissary turn-ins and retirement without moving the grade ladder. */
+  var TIER_MUL = [1, 1, 1.10, 1.20, 1.25];
+  var TIER_NAME = ['I', 'I', 'II', 'III', 'LEGEND'];
+  var TIER_NEED = ['SWAB', 'SWAB', 'MASTER MARINER', 'PIRATE LORD', 'PIRATE LEGEND'];
+  function tierIdx() {
+    var r = rankIdx();
+    if (r >= 5) return 4;
+    if (r >= 4) return 3;
+    if (r >= 3) return 2;
+    return 1;
+  }
+  function factionTier() { return TIER_NAME[tierIdx()]; }
+  function tierMul() { return TIER_MUL[tierIdx()]; }
   function unlocked(id) {
     var f = FACTIONS[id];
     if (!f) return false;
     if (!f.unlock) return true;
     if (f.unlock === 'bosun') {
-      if (rep() >= 1200) return true;                       /* UI.RANKS: BOSUN at 1200 rep */
+      if (rankIdx() >= 2) return true;                      /* UI.RANKS: BOSUN at 1200 rep */
       try { if (window.Extras && window.Extras.S && window.Extras.S().reaperShrine) return true; } catch (e) { }
       return false;
     }
@@ -78,6 +98,7 @@
     return true;
   }
   function rankName() {
+    if (window.UI && UI.rankName) { try { return UI.rankName(rep()); } catch (e) { } }
     var x = rep();
     if (x >= 6500) return 'PIRATE LORD';
     if (x >= 3000) return 'MASTER MARINER';
@@ -100,7 +121,7 @@
     var table = f === 'reaper' ? REAPER_MULT : BASE_MULT;
     return table[g - 1];
   }
-  function turnInMult(gold) { return Math.round((gold || 0) * mult()); }
+  function turnInMult(gold) { return Math.round((gold || 0) * mult() * tierMul()); }
   function heat() { return S().heat || 0; }
   function lockedTo() { return active(); }
   function allows(faction) {
@@ -136,6 +157,7 @@
     if (!unlocked(id)) {
       return { ok: false, msg: id === 'reaper' ? 'REACH BOSUN RANK OR LIGHT THE REAPER SHRINE' : 'LOCKED' };
     }
+    if (S.faction && S.faction !== id) return { ok: false, msg: 'LOWER THE ' + FACTIONS[S.faction].short + ' FLAG FIRST' };
     e.faction = id; e.grade = 1; e.meter = 0; e.raisedAt = Date.now();
     save();
     var f = FACTIONS[id];
@@ -169,7 +191,7 @@
   function lower() {
     var e = S(), f = active();
     if (!f) return { ok: false, msg: 'NO FLAG FLIES' };
-    var g = grade(), gold = RETIRE[g] || 0;
+    var g = grade(), gold = Math.round((RETIRE[g] || 0) * tierMul());
     var personal = Math.round(gold * 0.6), hoard = gold - personal;
     var xp = g * (f === 'reaper' ? 200 : 150);
     if (personal > 0) { try { window.Crew.addPersonal(personal); } catch (err) { } }
@@ -365,14 +387,17 @@
         gy += 11;
       }
       text(ctx, 'NEXT GRADE ' + Math.round(meter() * 100) + '%', 390, gy + 2, { color: 'teal', align: 'center', shadow: 'dark' });
-      text(ctx, 'RETIRES FOR ' + RETIRE[grade()] + 'G', 390, gy + 13, { color: RETIRE[grade()] ? 'gold' : 'grey', align: 'center', shadow: 'dark' });
+      text(ctx, 'RETIRES FOR ' + Math.round((RETIRE[grade()] || 0) * tierMul()) + 'G', 390, gy + 13, { color: RETIRE[grade()] ? 'gold' : 'grey', align: 'center', shadow: 'dark' });
       text(ctx, '60% YOU / 40% HOARD', 390, gy + 24, { color: 'grey', align: 'center', shadow: 'dark' });
+      text(ctx, 'FACTION TIER ' + factionTier() + '  x' + tierMul().toFixed(2), 390, 190, { color: tierIdx() > 1 ? 'gold' : 'grey', align: 'center', shadow: 'dark' });
     } else {
       text(ctx, 'NO FLAG FLIES', 390, 70, { color: 'grey', align: 'center', shadow: 'dark' });
       text(ctx, 'PICK A FACTION', 390, 86, { color: 'teal', align: 'center', shadow: 'dark' });
       text(ctx, 'AND RAISE ITS', 390, 98, { color: 'teal', align: 'center', shadow: 'dark' });
       text(ctx, 'EMISSARY FLAG.', 390, 110, { color: 'teal', align: 'center', shadow: 'dark' });
       text(ctx, 'RANK: ' + rankName(), 390, 132, { color: 'brown', align: 'center', shadow: 'dark' });
+      text(ctx, 'FACTION TIER ' + factionTier() + '  x' + tierMul().toFixed(2), 390, 146, { color: tierIdx() > 1 ? 'gold' : 'brown', align: 'center', shadow: 'dark' });
+      text(ctx, 'NEXT TIER: ' + TIER_NEED[Math.min(4, tierIdx() + 1)], 390, 160, { color: 'grey', align: 'center', shadow: 'dark' });
     }
 
     /* buttons */
@@ -385,7 +410,7 @@
       ST.hot.push({ x: 316, y: y2, w: w, h: h, act: act });
     }
     if (!cur) b('RAISE ' + FACTIONS[IDS[ST.sel]].short + ' FLAG', 'raise', '#f9c74f', 220);
-    else b('LOWER FLAG  +' + RETIRE[grade()] + 'G', 'lower', '#c2351a', 220);
+    else b('LOWER FLAG  +' + Math.round((RETIRE[grade()] || 0) * tierMul()) + 'G', 'lower', '#c2351a', 220);
     b('CLOSE', 'close', '#90e0ef', 244);
     text(ctx, '[<] [>] PICK   [A] CONFIRM   [B] CLOSE', 240, 300, { color: 'white', align: 'center', shadow: 'dark' });
     return ST.hot;
@@ -502,8 +527,8 @@
     active: active, grade: grade, meter: meter, mult: mult, roman: roman,
     raise: raise, lower: lower, sink: sink, addGrade: addGrade, reset: reset,
     lockedTo: lockedTo, allows: allows, hunterRisk: hunterRisk, hunterRoll: hunterRoll,
-    turnInMult: turnInMult, heat: heat, addHeat: addHeat, retirement: function () { return RETIRE[grade()] || 0; },
-    unlocked: unlocked,
+    turnInMult: turnInMult, heat: heat, addHeat: addHeat, retirement: function () { return Math.round((RETIRE[grade()] || 0) * tierMul()); },
+    unlocked: unlocked, rankIdx: rankIdx, factionTier: factionTier, tierMul: tierMul, tierIdx: tierIdx, TIER_NEED: TIER_NEED,
     open: open, close: close, isOpen: isOpen, draw: draw, tap: tap, act: act,
     drawPennant: drawPennant, drawBadge: drawBadge, emblem: emblem,
     state: function () { return S(); }, sel: function () { return ST.sel; }

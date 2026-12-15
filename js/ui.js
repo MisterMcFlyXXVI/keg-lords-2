@@ -4,14 +4,18 @@
 
   var W = 480, H = 320;
   var RANKS = [
-    { xp: 0, name: 'SWAB' }, { xp: 400, name: 'DECKHAND' }, { xp: 1200, name: 'BOSUN' },
-    { xp: 3000, name: 'MASTER MARINER' }, { xp: 6500, name: 'PIRATE LORD' }
+    { xp: 0, name: 'SWAB', perk: 'STARTER SLOOP AND BASIC SHIPWRIGHT STOCK' },
+    { xp: 400, name: 'DECKHAND', perk: 'DECKHAND SHOP SHELF AND STRONGER SHIP FITTINGS' },
+    { xp: 1200, name: 'BOSUN', perk: 'BRIGANTINE REFIT AND THE REAPER FLAG' },
+    { xp: 3000, name: 'MASTER MARINER', perk: 'GALLEON REFIT AND FACTION TIER II (+10% EMISSARY PAY)' },
+    { xp: 6500, name: 'PIRATE LORD', perk: 'TOP SHOP SHELF AND FACTION TIER III (+20% EMISSARY PAY)' }
   ];
-  function rankIdx(xp) { var i = 0; for (var k = 0; k < RANKS.length; k++) if (xp >= RANKS[k].xp) i = k; return i; }
-  function rankName(xp) {
-    if (window.Extras && Extras.legendUnlocked && Extras.legendUnlocked()) return 'PIRATE LEGEND';
-    return RANKS[rankIdx(xp)].name;
-  }
+  var GATE_NAMES = ['SWAB', 'DECKHAND', 'BOSUN', 'MASTER MARINER', 'PIRATE LORD', 'PIRATE LEGEND'];
+  function legendOn() { return !!(window.Extras && Extras.legendUnlocked && Extras.legendUnlocked()); }
+  function rankIdx(xp) { if (legendOn()) return 5; var i = 0; for (var k = 0; k < RANKS.length; k++) if (xp >= RANKS[k].xp) i = k; return i; }
+  function rankName(xp) { if (legendOn()) return 'PIRATE LEGEND'; return RANKS[rankIdx(xp)].name; }
+  function rankGateName(i) { return GATE_NAMES[i] || GATE_NAMES[0]; }
+  function rankPerk(i) { return i >= 5 ? 'LEGEND VOYAGES, SPECTRAL GROTTO AND LEGEND GEAR' : (RANKS[i] || RANKS[0]).perk; }
   var TIER_NAME = ['CASTAWAY', 'SEAFARER', 'MARAUDER', 'CAPTAIN'];
   var TIER_COLOR = ['brown', 'teal', 'gold', 'red'];
 
@@ -31,8 +35,8 @@
   ];
 
   function rankFor(xp) {
+    if (legendOn()) return { rank: { xp: 6500, name: 'PIRATE LEGEND' }, next: null, idx: 5, legend: true };
     var i = rankIdx(xp);
-    if (window.Extras && Extras.legendUnlocked && Extras.legendUnlocked()) return { rank: { xp: 6500, name: 'PIRATE LEGEND' }, next: null, idx: 5, legend: true };
     return { rank: RANKS[i], next: RANKS[i + 1] || null, idx: i };
   }
 
@@ -235,6 +239,8 @@
     rankFor: rankFor,
     rankIdx: rankIdx,
     rankName: rankName,
+    rankGateName: rankGateName,
+    rankPerk: rankPerk,
     TIER_NAME: TIER_NAME,
     init: function () { },
     /* ---------- treasure map parchment ---------- */
@@ -880,7 +886,12 @@
         }
         if (!goal) {
           var open = g.maps.filter(function (m) { return !m.dug; })[0];
-          goal = open ? 'SAIL TO ' + open.islandName : 'ASK FOR A TAVERN RUMOR';
+          if (open) goal = 'SAIL TO ' + open.islandName + '  ' + open.label;
+          else if (gv && gv.status === 'done') goal = 'ENTER A TAVERN - ASK FOR A RUMOR';
+          else {
+            var rk2 = rankFor(g.rep);
+            goal = rk2.next ? 'EARN ' + (rk2.next.xp - g.rep) + ' REP FOR ' + rk2.next.name : 'ENTER A TAVERN - ASK FOR A RUMOR';
+          }
         }
         var label = 'NEXT: ' + goal;
         var bw = Math.min(W - 8, Math.max(292, Art.textWidth(label) + 24));

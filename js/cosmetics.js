@@ -48,6 +48,21 @@
     { id: 'ha_spectral', cat: 'clothier', slot: 'hat', val: 'spectral', name: 'SPECTRAL TRICORN', price: 0, legend: true, desc: 'COLD FIRE ON THE BRIM. LEGEND VOYAGE REWARD.' },
     { id: 'hull_5', cat: 'shipwright', slot: 'hull', val: '5', name: 'SPECTRAL GHOST SHIP', price: 0, legend: true, desc: 'A PALE HULL THAT SAILS ON MOONLIGHT. LEGEND REWARD.' },
     { id: 'hull_4', cat: 'shipwright', slot: 'hull', val: '4', name: 'ASHEN CHAR', price: 1500, desc: 'BLACKENED HULL FROM THE ROAR.' },
+    /* --- hull classes: rank-gated refits with real handling and battle hull changes --- */
+    { id: 'klass_sloop', cat: 'shipwright', slot: 'klass', val: 'sloop', name: 'SLOOP', price: 0, desc: 'SMALL AND NIMBLE. FAST TO TURN, LIGHT HULL.' },
+    { id: 'klass_brigantine', cat: 'shipwright', slot: 'klass', val: 'brigantine', name: 'BRIGANTINE REFIT', price: 2600, rank: 2, desc: 'MEDIUM AND FAST. +16% SPEED, +25% BATTLE HULL. NEEDS BOSUN.' },
+    { id: 'klass_galleon', cat: 'shipwright', slot: 'klass', val: 'galleon', name: 'GALLEON REFIT', price: 5600, rank: 3, desc: 'BIG AND STRONG. +60% BATTLE HULL, HEAVY STEERING. NEEDS MASTER MARINER.' },
+    /* --- sail motifs: the painted cloth panel from SailMotif --- */
+    { id: 'mo_none', cat: 'shipwright', slot: 'motif', val: 'none', name: 'NO SAIL MOTIF', price: 0, desc: 'PLAIN CANVAS BEHIND THE SAIL EMBLEM.' },
+    { id: 'mo_bone', cat: 'shipwright', slot: 'motif', val: 'bone', name: 'HORNED SKULL MOTIF', price: 1100, desc: 'HORNED SKULL AND CROSSED RIBS IN BONE CLOTH.' },
+    { id: 'mo_kraken', cat: 'shipwright', slot: 'motif', val: 'kraken', name: 'ABYSSAL EYE MOTIF', price: 1200, desc: 'COILED ARMS AND AN AMBER EYE ON DARK CLOTH.' },
+    { id: 'mo_ember', cat: 'shipwright', slot: 'motif', val: 'ember', name: 'EMBER CRACK MOTIF', price: 1300, desc: 'SCORCHED WEAVE WITH CRACKS OF FIRE.' },
+    { id: 'mo_spectral', cat: 'shipwright', slot: 'motif', val: 'spectral', name: 'SPECTRAL RUNE MOTIF', price: 1500, desc: 'TORN GHOST CLOTH AND GLOWING RUNES.' },
+    { id: 'mo_gilded', cat: 'shipwright', slot: 'motif', val: 'gilded', name: 'GILDED KEY MOTIF', price: 1700, desc: 'A GOLD KEY AND SUN CREST ON DEEP BROWN CLOTH.' },
+    { id: 'mo_parrot', cat: 'shipwright', slot: 'motif', val: 'parrot', name: 'PARROT FEATHER MOTIF', price: 1000, desc: 'A SCARLET PARROT IN A GREEN CLOTH PANEL.' },
+    { id: 'mo_compass', cat: 'shipwright', slot: 'motif', val: 'compass', name: 'COMPASS ROSE MOTIF', price: 1100, desc: 'A STEEL COMPASS ROSE STITCHED ON TWILIGHT CLOTH.' },
+    { id: 'mo_still', cat: 'shipwright', slot: 'motif', val: 'still', name: 'COPPER STILL MOTIF', price: 1500, desc: 'A COPPER POT-STILL AND WHEAT ON CHARRED CLOTH.' },
+    { id: 'mo_vault', cat: 'shipwright', slot: 'motif', val: 'vault', name: 'VAULT-13 GEAR MOTIF', price: 1600, desc: 'COBALT CLOTH WITH A GEAR RING AND LIGHTNING BOLT.' },
     /* --- sail emblems --- */
     { id: 'em_none', cat: 'shipwright', slot: 'emblem', val: 'none', name: 'PLAIN SAILS', price: 0, desc: 'NO MARK ON THE CANVAS.' },
     { id: 'em_skull', cat: 'shipwright', slot: 'emblem', val: 'skull', name: 'SKULL EMBLEM', price: 600, desc: 'A BONE WHITE SKULL ON THE SAIL.' },
@@ -84,18 +99,50 @@
     { id: 'bl_bone', cat: 'equipment', slot: 'blade', val: 'bone', name: 'BONE CUTLASS', price: 900, desc: 'SKELLY BONE, STILL SHARP.' }
   ];
 
+  function defaultOwned() {
+    return { co_crimson: 1, ha_tricorn: 1, pa_black: 1, bl_steel: 1, hull_0: 1, em_none: 1, fg_none: 1, ln_warm: 1, klass_sloop: 1, mo_none: 1 };
+  }
   function cos() {
     if (!Crew.S.cos) {
       Crew.S.cos = {
-        owned: { co_crimson: 1, ha_tricorn: 1, pa_black: 1, bl_steel: 1, hull_0: 1, em_none: 1, fg_none: 1, ln_warm: 1 },
-        ship: { livery: 0, emblem: 'none', figurehead: 'none', lantern: 'warm' },
+        owned: defaultOwned(),
+        ship: { livery: 0, emblem: 'none', figurehead: 'none', lantern: 'warm', motif: 'none', klass: 'sloop' },
         pirate: { coat: 'crimson', hat: 'tricorn', patch: 'black', blade: 'steel' }
       };
-    } else if (!Crew.S.cos.owned) {
-      Crew.S.cos.owned = { co_crimson: 1, ha_tricorn: 1, pa_black: 1, bl_steel: 1, hull_0: 1, em_none: 1, fg_none: 1, ln_warm: 1 };
     }
-    return Crew.S.cos;
+    var c = Crew.S.cos;
+    if (!c.owned) c.owned = defaultOwned();
+    if (!c.owned.klass_sloop) c.owned.klass_sloop = 1;
+    if (!c.owned.mo_none) c.owned.mo_none = 1;
+    if (!c.ship) c.ship = { livery: 0, emblem: 'none', figurehead: 'none', lantern: 'warm', motif: 'none', klass: 'sloop' };
+    if (!c.ship.motif) c.ship.motif = 'none';
+    if (!c.ship.klass) c.ship.klass = 'sloop';
+    if (!c.pirate) c.pirate = { coat: 'crimson', hat: 'tricorn', patch: 'black', blade: 'steel' };
+    return c;
   }
+
+  /* Rank gate shared by the shipwright, clothier and catalogue. */
+  function rankIdxNow() {
+    if (window.UI && UI.rankIdx) { try { return UI.rankIdx((window.Game && Game.g && Game.g.rep) || 0); } catch (e) { } }
+    var rep = (window.Game && Game.g && Game.g.rep) || 0;
+    if (window.Extras && Extras.legendUnlocked && Extras.legendUnlocked()) return 5;
+    return rep >= 6500 ? 4 : rep >= 3000 ? 3 : rep >= 1200 ? 2 : rep >= 400 ? 1 : 0;
+  }
+  function rankLabel(n) {
+    if (window.UI && UI.rankGateName) { try { return UI.rankGateName(n); } catch (e) { } }
+    return ['SWAB', 'DECKHAND', 'BOSUN', 'MASTER MARINER', 'PIRATE LORD', 'PIRATE LEGEND'][n] || 'SWAB';
+  }
+  function reqRank(it) {
+    if (!it) return 0;
+    if (typeof it.rank === 'number') return it.rank;
+    var p = it.price || 0;
+    var n = p >= 12500 ? 5 : p >= 10000 ? 4 : p >= 6500 ? 3 : p >= 3200 ? 2 : p >= 1200 ? 1 : 0;
+    var klass = it.klass || (it.slot === 'klass' ? it.val : '');
+    if (klass === 'galleon') n = Math.max(n, 3);
+    else if (klass === 'brigantine') n = Math.max(n, 2);
+    return n;
+  }
+  function rankLocked(it) { return reqRank(it) > rankIdxNow(); }
 
   function find(id) {
     for (var i = 0; i < ITEMS.length; i++) if (ITEMS[i].id === id) return ITEMS[i];
@@ -118,13 +165,17 @@
     if (!it || !owned(it)) return false;
     if (it.slot === 'upgrade') return true;
     if (it.slot === 'hull') return String(c.ship.livery) === it.val;
-    if (it.slot === 'emblem' || it.slot === 'figurehead' || it.slot === 'lantern') return c.ship[it.slot] === it.val;
+    if (it.slot === 'klass') return (c.ship.klass || 'sloop') === it.val;
+    if (it.slot === 'emblem' || it.slot === 'figurehead' || it.slot === 'lantern' || it.slot === 'motif') return c.ship[it.slot] === it.val;
     return c.pirate[it.slot] === it.val;
   }
 
   function buy(id) {
     var it = find(id);
     if (!it) return { ok: false, msg: 'NO SUCH ITEM' };
+    if (it.legend) return { ok: false, msg: 'EARNED THROUGH THE LEGEND TRACK' };
+    if (it.earn) return { ok: false, msg: 'EARN IT FROM THE GUILD' };
+    if (rankLocked(it)) return { ok: false, msg: 'NEEDS ' + rankLabel(reqRank(it)) };
     if (it.slot === 'upgrade') {
       if (it.up === 'speed') {
         var lvl = upgradeLevel('speed');
@@ -146,7 +197,6 @@
       Game.save();
       return { ok: true, msg: it.name + ' FITTED' };
     }
-    if (it.legend) return { ok: false, msg: 'EARNED THROUGH THE LEGEND TRACK' };
     if (cos().owned[it.id]) return { ok: false, msg: 'ALREADY OWNED' };
     if (!Crew.spendPersonal(it.price)) return { ok: false, msg: 'NOT ENOUGH PERSONAL GOLD' };
     cos().owned[it.id] = 1;
@@ -158,13 +208,17 @@
     var it = find(id);
     if (!it) return false;
     var c = cos();
-    if (!c.owned[it.id] && it.price > 0) return false;
+    if (!c.owned[it.id] && (it.price > 0 || it.earn || it.legend)) return false;
     if (it.slot === 'upgrade') return true;
     if (it.slot === 'hull') {
       c.ship.livery = parseInt(it.val, 10) || 0;
       Crew.S.me.ship.livery = c.ship.livery;
       if (window.Art) Art.bakeSloop(c.ship.livery, shipSpec());
-    } else if (it.slot === 'emblem' || it.slot === 'figurehead' || it.slot === 'lantern') {
+    } else if (it.slot === 'klass') {
+      c.ship.klass = it.val || 'sloop';
+      Crew.S.me.ship.klass = c.ship.klass;
+      if (window.Art) Art.bakeSloop(c.ship.livery, shipSpec());
+    } else if (it.slot === 'emblem' || it.slot === 'figurehead' || it.slot === 'lantern' || it.slot === 'motif') {
       c.ship[it.slot] = it.val;
       Crew.S.me.ship[it.slot] = it.val;
       if (window.Art) Art.bakeSloop(c.ship.livery, shipSpec());
@@ -230,7 +284,7 @@
   function shipSpec() {
     var c = cos();
     var tw = window.Extras && Extras.S && Extras.S().town ? Extras.S().town.eq : {};
-    return { livery: c.ship.livery, emblem: c.ship.emblem, figurehead: c.ship.figurehead, lantern: c.ship.lantern, klass: c.ship.klass || 'sloop', cannon: tw.cannon || 'iron', capstan: tw.capstan || 'oak', wheel: tw.wheel || 'oak' };
+    return { livery: c.ship.livery, emblem: c.ship.emblem, figurehead: c.ship.figurehead, lantern: c.ship.lantern, motif: c.ship.motif || 'none', klass: c.ship.klass || 'sloop', cannon: tw.cannon || 'iron', capstan: tw.capstan || 'oak', wheel: tw.wheel || 'oak' };
   }
   function lanternColor() {
     var l = cos().ship.lantern;
@@ -247,6 +301,8 @@
     ITEMS: ITEMS, COAT: COAT, HAT: HAT, PATCH: PATCH, BLADE: BLADE,
     init: init, byCat: byCat, find: find, owned: owned, equipped: equipped,
     buy: buy, equip: equip, cos: cos, shipSpec: shipSpec, shipClass: shipClass, SHIPCLASS: SHIPCLASS,
+    reqRank: reqRank, rankIdxNow: rankIdxNow, rankLabel: rankLabel, rankLocked: rankLocked,
+    defaultOwned: defaultOwned,
     artFor: artFor, keyFor: keyFor, framePal: framePal, bakePirate: bakePirate,
     lanternColor: lanternColor, sailColor: sailColor
   };

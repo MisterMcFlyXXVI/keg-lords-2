@@ -96,7 +96,8 @@
     save();
   }
   function maxedGuilds() { var n = 0; GUILDS.forEach(function (g) { if (levelOf(g.id) >= MAXLV) n++; }); return n; }
-  /* guild milestones: an exclusive coat at 10, 25 and 50, and +10% payout at 50 */
+  /* guild milestones: at 10, 25 and 50 each guild hands over a coat, a hat and a sail motif.
+     25 also raises the guild payout 5%; 50 raises it 10% and counts toward Pirate Legend. */
   var MM = {
     hoarders: { 10: 'co_hoard10', 25: 'co_hoard25', 50: 'co_hoard50' },
     souls: { 10: 'co_soul10', 25: 'co_soul25', 50: 'co_soul50' },
@@ -104,22 +105,35 @@
     anglers: { 10: 'co_fish10', 25: 'co_fish25', 50: 'co_fish50' }
   };
   function milestoneId(id, L) { var m = MM[id]; return m ? m[L] : null; }
-  function guildPerk(id) { return levelOf(id) >= 50 ? 1.10 : 1; }
-  function claimMilestones(id, from, to) {
-    [10, 25, 50].forEach(function (L) {
-      if (!(from < L && to >= L)) return;
-      var cid = milestoneId(id, L); if (!cid) return;
-      grant([cid]);
-      var nm = 'GUILD MILESTONE'; try { nm = Cosmetics.find(cid).name; } catch (e) { }
-      toast(guildName(id) + ' LV ' + L + ': ' + nm, 'gold');
-      try { Crew.logLine(guildName(id) + ' REACHED LEVEL ' + L + '. ' + nm + ' EARNED.'); } catch (e) { }
-    });
+  function milestoneRewards(id, L) {
+    var cid = milestoneId(id, L); if (!cid) return [];
+    var stem = cid.replace(/^co_/, '');
+    return [cid, 'ha_' + stem, 'mo_' + stem];
   }
+  function nextMilestone(id) {
+    var lv = levelOf(id);
+    var list = [10, 25, 50];
+    for (var i = 0; i < list.length; i++) if (lv < list[i]) return list[i];
+    return 0;
+  }
+  function guildPerk(id) { var lv = levelOf(id); return lv >= 50 ? 1.10 : lv >= 25 ? 1.05 : 1; }
   function grant(ids) {
+    if (window.Cosmetics && Cosmetics.cos) { try { Cosmetics.cos(); } catch (e0) { } }
     var cos = window.Crew && Crew.S && Crew.S.cos;
     if (!cos || !cos.owned) return;
     ids.forEach(function (id) { cos.owned[id] = 1; });
     try { Crew.save(); } catch (e) { }
+  }
+  function claimMilestones(id, from, to) {
+    [10, 25, 50].forEach(function (L) {
+      if (!(from < L && to >= L)) return;
+      var ids = milestoneRewards(id, L); if (!ids.length) return;
+      grant(ids);
+      var names = [];
+      ids.forEach(function (cid) { try { var it = Cosmetics.find(cid); names.push(it ? it.name : cid); } catch (e) { names.push(cid); } });
+      toast(guildName(id) + ' LV ' + L + ': ' + names.join(' + '), 'gold');
+      try { Crew.logLine(guildName(id) + ' REACHED LEVEL ' + L + '. ' + names.join(', ') + ' EARNED.'); } catch (e2) { }
+    });
   }
   /* ------------------------------------------------------------ Syndicate cargo contracts */
   var CARGO = {
@@ -171,7 +185,7 @@
   function cargoDeliver() {
     var c = S.contract; if (!c) return { pay: 0, personal: 0, hoard: 0 };
     var pay = cargoPay();
-    var out = Crew.turnIn(pay, 1, 80);
+    var out = Crew.turnIn(pay, 1, 80, 'merchant');
     S.contract = null; save();
     guildXp('merchant', 260);
     return { pay: pay, personal: out.personal, hoard: out.hoard };
@@ -372,7 +386,7 @@
   /* ---- hub: LOG / BAG / DEX / GUILDS / PETS ---- */
   var TABS = ['LOG', 'BAG', 'DEX', 'GUILDS', 'PETS', 'JOURNAL', 'STORY'];
   function openHub(tab) {
-    M.tab = tab === undefined ? 0 : tab; M.scroll = 0;
+    M.tab = tab === undefined ? 0 : tab; M.scroll = 0; M.mguild = null;
     open('hub');
     if (M.tab === 0) S.unseen = 0;
   }
@@ -426,33 +440,65 @@
     journal: function (ctx, g, hot) { var f = M.mods.explore; if (f) f.drawJournal(ctx, g, hot, M); },
     pets: function (ctx, g, hot) { var p = M.mods.pets; if (p) p.drawShop(ctx, g, hot, M); },
     guilds: function (ctx, g, hot) {
-      T(ctx, "ATHENA'S FORTUNE STANDING  -  THREE GUILDS AT LEVEL 50", 20, 40, 'teal');
+      function owns(id) { try { return !!(Crew.S.cos && Crew.S.cos.owned && Crew.S.cos.owned[id]); } catch (e) { return false; } }
+      if (M.mguild) return guildDetail(ctx, g, hot, M.mguild);
+      T(ctx, "ATHENA'S FORTUNE STANDING  -  THREE GUILDS AT LEVEL 50", 20, 38, 'teal');
       for (var i = 0; i < GUILDS.length; i++) {
-        var gd = GUILDS[i], y = 56 + i * 44, lv = levelOf(gd.id), xp = S.xp[gd.id] | 0;
-        Art.panel(ctx, 20, y, 440, 38, 'dark');
-        T(ctx, gd.name, 30, y + 6, gd.col, 'left');
-        if (window.Portraits) (function (gid) { btn(hot, ctx, 330, y + 3, 78, 14, 'TALK', function () { Portraits.talkGuild(gid); }); })(gd.id);
-        T(ctx, 'LV ' + lv + (lv >= MAXLV ? '  MAX' : ''), 450, y + 6, lv >= MAXLV ? 'gold' : 'white', 'right');
+        var gd = GUILDS[i], y = 50 + i * 45, lv = levelOf(gd.id), xp = S.xp[gd.id] | 0;
+        Art.panel(ctx, 18, y, 444, 41, 'dark');
+        T(ctx, gd.name, 28, y + 5, gd.col, 'left');
+        T(ctx, 'LV ' + lv + (lv >= MAXLV ? ' MAX' : ''), 394, y + 5, lv >= MAXLV ? 'gold' : 'white', 'right');
+        if (window.Portraits) (function (gid) { btn(hot, ctx, 402, y + 2, 54, 13, 'TALK', function () { Portraits.talkGuild(gid); }); })(gd.id);
         var lo = need(lv), hi = lv >= MAXLV ? lo + 1 : need(lv + 1);
         var f = lv >= MAXLV ? 1 : (xp - lo) / (hi - lo);
-        R(ctx, 30, y + 20, 420, 8, '#0c141c'); R(ctx, 31, y + 21, 418, 6, '#22303e');
-        R(ctx, 31, y + 21, Math.max(1, Math.round(418 * clamp(f, 0, 1))), 6, lv >= MAXLV ? '#f9c74f' : '#52b788');
-        for (var d = 1; d < 10; d++) R(ctx, 30 + Math.round(42 * d), y + 21, 1, 6, '#0c141c');
-        T(ctx, xp + ' XP' + (lv < MAXLV ? '  NEXT ' + hi : ''), 30, y + 30, 'grey', 'left');
+        R(ctx, 28, y + 17, 426, 7, '#0c141c'); R(ctx, 29, y + 18, 424, 5, '#22303e');
+        R(ctx, 29, y + 18, Math.max(1, Math.round(424 * clamp(f, 0, 1))), 5, lv >= MAXLV ? '#f9c74f' : '#52b788');
+        for (var d = 1; d < 10; d++) R(ctx, 28 + Math.round(42 * d), y + 18, 1, 5, '#0c141c');
+        T(ctx, xp + ' XP' + (lv < MAXLV ? '  NEXT ' + hi : ''), 28, y + 28, 'grey', 'left');
+        var got = 0;
+        [10, 25, 50].forEach(function (L) { var ids = milestoneRewards(gd.id, L); if (ids.length && owns(ids[0])) got++; });
+        var nm = nextMilestone(gd.id);
+        (function (gid, got) {
+          btn(hot, ctx, 330, y + 25, 126, 14, 'REWARDS ' + got + '/3', function () { M.mguild = gid; sfx('ui'); }, { color: nm && !got ? 'gold' : 'teal' });
+        })(gd.id, got);
       }
       var n = maxedGuilds();
-      Art.panel(ctx, 20, 236, 440, 46, S.legend.unlocked ? 'parch' : 'dark');
+      Art.panel(ctx, 18, 232, 444, 46, S.legend.unlocked ? 'parch' : 'dark');
       if (S.legend.unlocked) {
-        T(ctx, 'PIRATE LEGEND', 30, 244, 'ink', 'left', null);
-        T(ctx, 'ROYAL COAT OWNED. TAKE THE K-11 TAVERN STAIRS.', 30, 258, 'brown', 'left', null);
-        T(ctx, 'LEGEND VOYAGES RUN ' + S.legend.runs, 30, 270, 'ink', 'left', null);
+        T(ctx, 'PIRATE LEGEND  -  ROYAL COAT OWNED', 28, 240, 'ink', 'left', null);
+        T(ctx, 'TAKE THE K-11 TAVERN STAIRS TO THE SPECTRAL GROTTO.', 28, 254, 'brown', 'left', null);
+        T(ctx, 'LEGEND VOYAGES RUN ' + S.legend.runs + '   GUILD PAYOUT x' + guildPerk('hoarders').toFixed(2), 28, 268, 'ink', 'left', null);
       } else {
-        T(ctx, 'LEGEND PROGRESS  ' + n + ' OF 3 GUILDS AT LEVEL 50', 30, 244, 'gold', 'left');
-        T(ctx, 'EARN XP: CHESTS, VOYAGES, FISH, FORAGING, TRAILS, BOUNTIES.', 30, 258, 'grey', 'left');
+        T(ctx, 'LEGEND PROGRESS  ' + n + ' OF 3 GUILDS AT LEVEL 50', 28, 240, 'gold', 'left');
+        T(ctx, 'MILESTONES AT LV 10 / 25 / 50 GIVE COAT + HAT + SAIL MOTIF.', 28, 254, 'teal', 'left');
+        T(ctx, 'LV 25 +5% GUILD PAYOUT. LV 50 +10% AND COUNTS TO LEGEND.', 28, 268, 'grey', 'left');
       }
     },
-    back: function () { close(); }
+    back: function () { if (M.mguild) { M.mguild = null; sfx('ui'); } else close(); }
   };
+  function guildDetail(ctx, g, hot, gid) {
+    var gd = GUILDS.filter(function (q) { return q.id === gid; })[0] || GUILDS[0];
+    var lv = levelOf(gd.id), xp = S.xp[gd.id] | 0;
+    function owns(id) { try { return !!(Crew.S.cos && Crew.S.cos.owned && Crew.S.cos.owned[id]); } catch (e) { return false; } }
+    Art.panel(ctx, 18, 38, 444, 240, 'parch');
+    T(ctx, gd.name + ' MILESTONES', 240, 46, 'ink', 'center', null);
+    T(ctx, 'LEVEL ' + lv + '   ' + xp + ' XP   PERK x' + guildPerk(gd.id).toFixed(2) + ' PAYOUT', 240, 58, 'brown', 'center', null);
+    [10, 25, 50].forEach(function (L, i) {
+      var y = 72 + i * 62, ids = milestoneRewards(gd.id, L), got = ids.length && owns(ids[0]);
+      Art.panel(ctx, 28, y, 424, 56, got ? 'dark' : 'wood');
+      T(ctx, 'LEVEL ' + L + (got ? '  EARNED' : lv >= L ? '  READY' : '  LOCKED'), 38, y + 5, got ? 'green' : 'gold', 'left', got ? 'dark' : null);
+      var names = ids.map(function (id) { try { var it = CosmeticItemName(id); return it; } catch (e) { return id; } });
+      Art.wrap(names.join('  /  '), 66).slice(0, 2).forEach(function (ln, k) { T(ctx, ln, 38, y + 18 + k * 11, got ? 'teal' : 'white', 'left', got ? 'dark' : null); });
+      T(ctx, L === 50 ? 'ALSO +10% GUILD PAYOUT + LEGEND POINT' : L === 25 ? 'ALSO +5% GUILD PAYOUT' : 'COAT + HAT + SAIL MOTIF', 38, y + 43, 'grey', 'left', got ? 'dark' : null);
+    });
+    if (window.Portraits) btn(hot, ctx, 40, 250, 110, 18, 'TALK', function () { Portraits.talkGuild(gd.id); });
+    btn(hot, ctx, 340, 250, 112, 18, 'BACK', function () { M.mguild = null; sfx('ui'); });
+  }
+  function CosmeticItemName(id) {
+    if (!window.Cosmetics) return id;
+    var it = Cosmetics.find(id);
+    return it ? it.name : id;
+  }
 
   var RECAP = {
     overWorld: true,
@@ -844,7 +890,7 @@
     drawHorizon: function (ctx, g) { eachW(function (m) { if (m.horizon) m.horizon(ctx, g); }); },
     hudSpots: hudSpots, openHub: openHub, openRecap: openRecap, deckA: deckA, pending: pending, debugQuery: debugQuery,
     GUILDS: GUILDS, levelOf: levelOf, need: need, guildXp: guildXp, maxedGuilds: maxedGuilds, guildName: guildName,
-    milestoneId: milestoneId, guildPerk: guildPerk, MILESTONE: MM,
+    milestoneId: milestoneId, milestoneRewards: milestoneRewards, nextMilestone: nextMilestone, guildPerk: guildPerk, MILESTONE: MM,
     CARGO: CARGO, cargoBase: cargoBase, cargoName: cargoName, cargoBrief: cargoBrief, cargoTake: cargoTake,
     cargoCond: cargoCond, cargoPay: cargoPay, cargoHit: cargoHit, cargoRefresh: cargoRefresh, cargoCare: cargoCare,
     cargoDrop: cargoDrop, cargoDeliver: cargoDeliver,

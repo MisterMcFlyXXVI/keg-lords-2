@@ -493,6 +493,11 @@
 
   function talk(h) {
     D.sel = null;
+    var isl = window.World && D.islandId ? World.islandById(D.islandId) : null;
+    if (window.Portraits && Portraits.talkDiorama) {
+      var ctx = { islandId: D.islandId, slug: D.slug, region: (isl && isl.region) || null, name: D.data ? D.data.name : '' };
+      if (Portraits.talkDiorama(h, ctx)) { sfx('talk'); return; }
+    }
     D.dlg = { h: h, line: 0, lines: h.lines && h.lines.length ? h.lines : [h.blurb || 'THE ISLES KEEP THEIR SECRETS.', 'COME BACK WHEN THE TIDE TURNS.'] };
     sfx('talk');
   }
@@ -541,12 +546,11 @@
     panel(ctx, 36, 22, 408, 276, 'parch');
     text(ctx, 'THE GRAND SEA DOG', 240, 30, { color: 'ink', align: 'center', scale: 2, shadow: null });
     text(ctx, 'CREW HOARD ' + (window.Crew ? Crew.hoard() : 0) + ' G   -   FOUR STAGES', 240, 50, { color: 'brown', align: 'center', shadow: null });
-    var rows = [
-      { n: 1, name: 'DRIFTWOOD CAMP', cost: 0, open: tier >= 1, desc: 'TENTS, A FIRE AND A PLANK BAR.' },
-      { n: 2, name: 'RESTORED SHIPWRIGHT WORKSHOP', cost: 10000, open: tier >= 2, desc: '+10% SLOOP HULL FOR THE CREW.' },
-      { n: 3, name: 'GRAND SEA DOG HALL', cost: 20000, open: tier >= 3, desc: '+10% CREW HOARD PAYOUT.' },
-      { n: 4, name: 'SPECTRAL GROTTO', cost: 0, open: legendOpen(), desc: 'PIRATE LEGEND: 3 GUILDS AT LEVEL 50.' }
-    ];
+    var rows = [];
+    (window.Crew && Crew.TIERS ? Crew.TIERS : []).forEach(function (t) {
+      rows.push({ n: t.n, name: t.name, cost: t.cost, open: tier >= t.n, desc: t.desc });
+    });
+    rows.push({ n: 4, name: 'SPECTRAL GROTTO', cost: 0, open: legendOpen(), desc: 'PIRATE LEGEND: 3 GUILDS AT LEVEL 50.' });
     rows.forEach(function (r, i) {
       var y = 66 + i * 42;
       R(ctx, 54, y, 372, 36, r.open ? '#cfe8d0' : r.n === tier + 1 ? '#f0e0b0' : '#e4d8bc');
@@ -624,6 +628,7 @@
     if (window.Emissary) { Emissary.addGrade(80 + list.length * 40); Emissary.addHeat(reaper ? 0.45 : 0.25); }
     if (window.Extras) { try { Extras.guildXp('souls', 80 + list.length * 30); Extras.stat('chest', list.length); Extras.save(); } catch (e) { } }
     if (window.Game && Game.g) Game.g.rep += rep;
+    if (window.Game && Game.ensureLead) Game.ensureLead('A TAVERN RUMOR');
     if (window.Crew) Crew.logLine('THE SERVANT OF THE FLAME TOOK ' + list.length + ' LOOT FOR ' + base + 'g' + (reaper ? ' UNDER THE REAPER FLAG.' : '.'));
     D.modal.msg = 'SOLD ' + list.length + ' LOOT. +' + personal + ' PERSONAL, +' + hoard + ' HOARD.' + (reaper ? ' THE FLAG PAID BONUS.' : '');
     sfx('chest'); setTimeout(function () { sfx('coin'); }, 140);

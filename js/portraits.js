@@ -356,6 +356,12 @@
   INFO.seadog = { bg: ['#141420', '#20203a'], name: 'SEA DOG KEEPER', sub: 'THE GLORIOUS SEA DOG, K-11' };
   INFO.tavern = { bg: ['#2a1420', '#3e1f30'], name: 'TAVERN KEEPER', sub: 'OUTPOST' };
   INFO.captain = { bg: ['#0e1a2a', '#16304a'], name: 'YOUR CAPTAIN', sub: 'KEG LORDS' };
+  BUST.syndicate = BUST.vance;
+  INFO.syndicate = { bg: ['#0a1a2a', '#102438'], name: 'TRADE SYNDICATE KEEPER', sub: 'MERCHANT ALLIANCE EXCHANGE' };
+  BUST.outfitter = BUST.wright; INFO.outfitter = { bg: ['#241410', '#33201a'], name: 'OUTFITTER', sub: 'TOOLS AND INSTRUMENTS' };
+  BUST.weapons = BUST.hoarder; INFO.weapons = { bg: ['#2a1810', '#3a2216'], name: 'WEAPONSMITH', sub: 'ARMS AND SKINS' };
+  BUST.trader = BUST.vance; INFO.trader = { bg: ['#0d2418', '#14351f'], name: 'STORE TRADER', sub: 'OUTPOST GOODS' };
+  BUST.guild = BUST.humphrey; INFO.guild = { bg: ['#2a1420', '#3e1f30'], name: 'GUILD ENVOY', sub: "ATHENA'S FORTUNE" };
 
   /* ------------------------------------------------------- the player captain's bust
      Baked from the equipped coat, hat and patch, then the costume set from js/costume.js
@@ -697,6 +703,7 @@
         if (!bag.length) { reply(['YOUR NETS ARE EMPTY. COME BACK WITH SCALES.'], merrickMenu); return; }
         Fishing.sellEntries(bag); reply(['HARR! GOOD HAUL. THE SEA OWES ME NOTHING AND YOU OWE ME LESS.'], merrickMenu);
       } },
+      { label: 'GUILD MILESTONES + REWARDS', fn: function () { reply(milestoneLines('anglers'), merrickMenu); } },
       { label: 'TELL ME A TALL TALE', fn: function () { tale(); } },
       { label: 'LEAVE', fn: function () { return 'close'; } }
     ];
@@ -718,6 +725,7 @@
         if (Crew.personal() < 120) { sfx('error'); reply(['THE SPIRITS TAKE COIN, NOT PROMISES.'], oliviaMenu); return; }
         Crew.addPersonal(-120); Extras.guildXp('souls', 220); reply(['THE INCENSE TURNS. THE ORDER OF SOULS REMEMBERS YOU. +220 XP.'], oliviaMenu);
       } },
+      { label: 'GUILD MILESTONES + REWARDS', fn: function () { reply(milestoneLines('souls'), oliviaMenu); } },
       { label: 'LEAVE', fn: function () { return 'close'; } }
     ];
   }
@@ -727,79 +735,259 @@
         if (Crew.personal() < 150) { sfx('error'); reply(['HA! NO GOLD, NO GUILD. TRY AGAIN WITH A FATTER PURSE.'], humphreyMenu); return; }
         Crew.addPersonal(-150); Crew.addHoard(40); Extras.guildXp('hoarders', 200); reply(['EXQUISITE. THE GUILD LEDGER SHINES. +200 XP AND 40G TO THE HOARD.'], humphreyMenu);
       } },
+      { label: 'GUILD MILESTONES + REWARDS', fn: function () { reply(milestoneLines('hoarders'), humphreyMenu); } },
       { label: 'ASK ABOUT THE GOLD ON HIS FACE', fn: function () { reply(['A MERE BLEMISH! I SIMPLY... KEPT A LITTLE TOO CLOSE TO A CURSED PLATE.', 'IT WARMS WHEN GOLD IS NEAR. GOLD IS ALWAYS NEAR.'], humphreyMenu); } },
       { label: 'LEAVE', fn: function () { return 'close'; } }
     ];
   }
-  function talkGuild(id) {
-    if (id === 'hoarders') say('humphrey', ['WELCOME TO THE GOLD HOARDERS. EVERYTHING GLITTERS HERE.', 'THE KEYS ON MY RING OPEN NOTHING NOW. I KEEP THEM FOR COMFORT.'], humphreyMenu);
-    else if (id === 'souls') say('olivia', ['THE ORDER OF SOULS KEEPS THE LOG OF THE LOST.', 'SIT. THE SMOKE WILL TELL US WHAT THE SEA WILL DO.'], oliviaMenu);
-    else if (id === 'anglers') talkMerrick();
-    else if (id === 'merchant') talkVance();
-    else talkLarinna();
+  /* ------------------------------------------------------------ Trade Syndicate keeper + cargo desk */
+  function milestoneText(id, L) {
+    try {
+      return Extras.milestoneRewards(id, L).map(function (r) { var it = Cosmetics.find(r); return it ? it.name : r; }).join(', ');
+    } catch (e) { return 'COAT, HAT, SAIL MOTIF'; }
   }
-
-  /* ------------------------------------------------------------ outpost keepers (portrait dialogue) */
-  function outpostLines(kind, it) {
-    var g = (window.Game && Game.g) || {}, S = Extras.S();
-    var rank = (window.UI && UI.rankName) ? UI.rankName(g.rep || 0) : 'SWAB';
-    var L;
-    if (kind === 'hoarder') {
-      L = ['GOLD, GOLD, GLORIOUS GOLD!', 'BRING ME CHESTS FROM THE ISLES AND I MAKE YOU RICH.'];
-      L.push((g.gold | 0) >= 3500 ? 'THAT PURSE SINGS, ' + rank + '. THE GOOD SHELF IS OPEN TO YOU.' : 'YOU ARE A ' + rank + ' WITH ' + (g.gold | 0) + ' GOLD. BOTH CAN GROW.');
-      if ((g.hullWear | 0) > 0) L.push('AND YOUR HULL IS SCARRED. THE WRIGHT FIXES THAT FOR 120.');
-    } else if (kind === 'wright') {
-      L = ['THE SEA BITES HARD OUT HERE. BUY A STRONGER HULL.', 'MY SAILS CATCH THE WIND LIKE A GULL.'];
-      L.push((g.hullWear | 0) > 0 ? 'YOUR PLANKING IS CHEWED (-' + g.hullWear + ' HULL). REPAIR IT BEFORE THE SEA FINDS THE HOLE.' : 'THE HULL IS SOUND. GO AND RUIN IT.');
-    } else if (kind === 'hunter') {
-      L = ['FRESH FISH AND OLD RUM, THAT IS WHAT WE SELL.', 'SAILORS DROP NOTES IN BOTTLES ALL OVER THE SEA.'];
-      L.push(S.contract ? 'AND THAT CARGO IN YOUR HOLD WILL NOT KEEP. PUT ASHORE AND SEE TO IT.' : 'TAKE A NOTE IN A BOTTLE. IT COSTS YOU NOTHING BUT A DIG.');
-    } else if (kind === 'seadog') {
-      L = ['THE OLD ARENA IS A HIDEOUT NOW. NO GAMES, JUST GROG.', 'THE GLORIOUS SEA DOG STILL POURS FOR ANY CAPTAIN.'];
-      L.push('YOU SAIL AS A ' + rank + '. THIS ISLAND HAS SEEN WORSE THAN YOU.');
-    } else {
-      var reg = (it && it.region) || 'shore';
-      L = reg === 'roar' ? ['MORROW\'S PEAK IS THE LAST WARM FIRE IN THE ROAR.', 'ASH FALLS LIKE SNOW AND THE LAVA NEVER SLEEPS.']
-        : reg === 'wilds' ? ['THE WILDS ARE GREEN AND FULL OF TEETH.', 'KRAKEN\'S FALL IS A GOOD PLACE TO LOSE A SHIP.']
-          : reg === 'shore' ? ['THE SHORES OF PLENTY ARE KIND TO NEW CREWS.', 'SANCTUARY OUTPOST HAS THE BEST GROG IN THE NORTH.']
-            : ['THE DROWNED RAT POURS THE BEST GROG IN THE ISLES.', 'THEY SAY DEVIL\'S RIDGE GLOWS AT NIGHT.'];
-      L.push((g.maps && g.maps.length) ? 'YOU CARRY ' + g.maps.length + ' MAP' + (g.maps.length > 1 ? 'S' : '') + '. DIG BEFORE THE RUM RUNS OUT.' : 'NO MAPS IN YOUR PACK. BUY ONE AND I POUR WHILE YOU DIG.');
-    }
-    return L;
+  function milestoneLines(id) {
+    var lv = Extras.levelOf(id), next = Extras.nextMilestone ? Extras.nextMilestone(id) : 0;
+    return [Extras.guildName(id) + ' STANDS AT LEVEL ' + lv + '. PAYOUT x' + Extras.guildPerk(id).toFixed(2) + '.',
+      next ? 'NEXT MILESTONE: LEVEL ' + next + '. REWARDS: ' + milestoneText(id, next) + '.' : 'ALL MILESTONES EARNED AT LEVELS 10, 25 AND 50.',
+      'LV 25 PAYS +5% GUILD PAYOUT. LV 50 PAYS +10% AND COUNTS TOWARD PIRATE LEGEND.'];
   }
-  function talkOutpost(kind, it) { say(kind, outpostLines(kind, it)); }
-
-  /* ------------------------------------------------------------ Senior Factor Vance and the cargo contracts */
-  function vanceMenu() {
-    var S = Extras.S(), c = S.contract;
-    var m = [];
+  function syndicateStandingLines() {
+    var lv = Extras.levelOf('merchant'), next = Extras.nextMilestone ? Extras.nextMilestone('merchant') : 0;
+    var rank = (window.UI && UI.rankName) ? UI.rankName((Game.g && Game.g.rep) || 0) : 'SWAB';
+    var lines = ['MERCHANT ALLIANCE STANDING: LEVEL ' + lv + '. GUILD PAYOUT x' + Extras.guildPerk('merchant').toFixed(2) + '.'];
+    if (next) lines.push('NEXT SYNDICATE MILESTONE: LEVEL ' + next + '. REWARDS: ' + milestoneText('merchant', next) + '.');
+    else lines.push('ALL SYNDICATE MILESTONES EARNED. THE LEVEL 50 LEDGER PAYS +10% ON ALLIANCE WORK.');
+    lines.push('YOUR RANK IS ' + rank + '. THE SYNDICATE DESK RUNS CARGO CONTRACTS, NOT BOUNTY SHEETS.');
+    return lines;
+  }
+  function syndicateCargoMenu() {
+    var S = Extras.S(), c = S.contract, m = [];
     if (c) {
       var cd = Extras.cargoCond(), pay = Extras.cargoPay();
       m.push({ label: 'DELIVER: ' + Extras.cargoName(c.kind) + '  ' + Math.round(cd) + '%  +' + pay + ' G', col: cd > 40 ? 'green' : 'red', fn: function () {
-        if (cd <= 0) { reply(['IT SPOILED ON THE WAY. NOBODY PAYS FOR A BURIED LEDGER.', 'DITCH IT AND TAKE A FRESH CONTRACT.'], vanceMenu); Extras.cargoDrop(); return; }
+        if (cd <= 0) { reply(['IT SPOILED ON THE WAY. NOBODY PAYS FOR A BURIED LEDGER.', 'DITCH IT AND TAKE A FRESH CONTRACT.'], syndicateCargoMenu); Extras.cargoDrop(); return; }
         var out = Extras.cargoDeliver();
-        reply(['SIGNED, SEALED AND WEIGHED. ' + out.pay + ' GOLD, SPLIT ' + out.personal + ' TO YOU AND ' + out.hoard + ' TO THE HOARD.', 'THE MERCHANT ALLIANCE WILL REMEMBER THE NAME.'], vanceMenu);
+        reply(['SIGNED, SEALED AND WEIGHED. ' + out.pay + ' GOLD, SPLIT ' + out.personal + ' TO YOU AND ' + out.hoard + ' TO THE HOARD.', 'THE TRADE SYNDICATE WILL REMEMBER THE NAME.'], syndicateMenu);
       } });
+      m.push({ label: 'TORN UP THE CARGO CONTRACT', col: 'red', fn: function () { Extras.cargoDrop(); reply(['CONTRACT TORN UP. THE LEDGER IS CLEAN AGAIN.'], syndicateMenu); } });
     } else {
       ['rum', 'plants', 'animals'].forEach(function (kind) {
-        var pay = Extras.cargoBase(kind);
-        m.push({ label: 'TAKE: ' + Extras.cargoName(kind) + '  ' + pay + ' G', fn: function () {
+        m.push({ label: 'TAKE: ' + Extras.cargoName(kind) + '  ' + Extras.cargoBase(kind) + ' G', fn: function () {
           Extras.cargoTake(kind);
-          reply([Extras.cargoBrief(kind)], vanceMenu);
+          reply([Extras.cargoBrief(kind)], syndicateCargoMenu);
         } });
       });
     }
+    m.push({ label: 'BACK TO THE SYNDICATE DESK', fn: function () { reply(['WHAT ELSE, CAPTAIN?'], syndicateMenu); } });
+    return m;
+  }
+  function syndicateMenu() {
+    var c = Extras.S().contract, m = [];
+    m.push({ label: c ? ('CARGO DESK: DELIVER ' + Extras.cargoName(c.kind) + ' (' + Math.round(Extras.cargoCond()) + '%)') : 'CARGO DESK: TAKE A CONTRACT', col: 'gold', fn: function () {
+      reply([c ? 'LET US WEIGH WHAT IS LEFT OF THAT LOAD.' : 'PICK A CARGO AND KEEP IT IN GOOD CONDITION.'], syndicateCargoMenu);
+    } });
+    m.push({ label: 'SYNDICATE STANDING + NEXT MILESTONE', fn: function () { reply(syndicateStandingLines(), syndicateMenu); } });
     m.push({ label: 'LEAVE', fn: function () { return 'close'; } });
     return m;
   }
-  function talkVance() {
-    var S = Extras.S(), lv = Extras.levelOf('merchant'), rank = (window.UI && UI.rankName ? UI.rankName(Game.g.rep) : 'SWAB');
-    var lines = ['SENIOR FACTOR VANCE, MERCHANT ALLIANCE. I BUY CARGO, NOT STORIES.'
-      , 'ALLIANCE STANDING: LEVEL ' + lv + '. YOUR RANK IS ' + rank + ', WHICH OPENS THE BIGGER LOADS.'
-      , 'TAKE A CONTRACT. KEEP IT FRESH. DELIVER IT AT ANY ALLIANCE TENT.'];
-    if (S.contract) lines.splice(2, 1, 'YOU ARE CARRYING ' + Extras.cargoName(S.contract.kind) + '. IT IS AT ' + Math.round(Extras.cargoCond()) + ' PERCENT. DELIVER IT BEFORE IT SPOILS.');
-    say('vance', lines, vanceMenu);
+  function talkSyndicate() {
+    var S = Extras.S(), lv = Extras.levelOf('merchant'), rank = (window.UI && UI.rankName) ? UI.rankName((Game.g && Game.g.rep) || 0) : 'SWAB';
+    var lines = ['I KEEP THE TRADE SYNDICATE DESK. CARGO, WEIGHTS AND SEALS - NOT BOUNTY SHEETS.',
+      'MERCHANT ALLIANCE STANDING: LEVEL ' + lv + '. YOUR RANK IS ' + rank + '.'];
+    if (S.contract) lines[1] = 'YOUR HOLD CARRIES ' + Extras.cargoName(S.contract.kind) + ' AT ' + Math.round(Extras.cargoCond()) + ' PERCENT. DELIVER IT BEFORE IT SPOILS.';
+    else lines.push('TAKE A SYNDICATE CARGO CONTRACT. KEEP IT FRESH AND DELIVER IT AT ANY ALLIANCE TENT.');
+    var next = Extras.nextMilestone ? Extras.nextMilestone('merchant') : 0;
+    lines.push(next ? 'NEXT MILESTONE: LEVEL ' + next + ' - ' + milestoneText('merchant', next) + '.' : 'ALL SYNDICATE MILESTONES EARNED.');
+    say('syndicate', lines, syndicateMenu);
   }
+  function talkGuild(id) {
+    if (id === 'hoarders') say('humphrey', ['WELCOME TO THE GOLD HOARDERS. EVERYTHING GLITTERS HERE.', 'THE KEYS ON MY RING OPEN NOTHING NOW. I KEEP THEM FOR COMFORT.', 'MILESTONES AT LEVEL 10, 25 AND 50 HANG COATS, HATS AND SAIL MOTIFS ON THE WALL.'], humphreyMenu);
+    else if (id === 'souls') say('olivia', ['THE ORDER OF SOULS KEEPS THE LOG OF THE LOST.', 'SIT. THE SMOKE WILL TELL US WHAT THE SEA WILL DO.', 'EARN OUR MILESTONES AND THE ORDER DRESSES YOUR SHIP IN GHOST CLOTH.'], oliviaMenu);
+    else if (id === 'anglers') talkMerrick();
+    else if (id === 'merchant') talkSyndicate();
+    else talkOutpost('tavern');
+  }
+
+  /* ------------------------------------------------------------ outpost keepers: portrait TALK with varied lines and real menu actions */
+  var outpostTalkN = 0;
+  function outpostRegion(it) {
+    if (it && it.region) return it.region;
+    try { var isl = it && it.island && window.World && World.islandById ? World.islandById(it.island) : null; if (isl && isl.region) return isl.region; } catch (e) { }
+    return 'shore';
+  }
+  function outpostLines(kind, it) {
+    var g = (window.Game && Game.g) || {}, S = Extras.S(), turn = outpostTalkN++;
+    var rank = (window.UI && UI.rankName) ? UI.rankName(g.rep || 0) : 'SWAB';
+    var reg = outpostRegion(it), L;
+    if (kind === 'hoarder') {
+      var open = ['GOLD, GOLD, GLORIOUS GOLD! I CAN SMELL A FULL PURSE FROM THE PIER.', 'CHESTS IN, COIN OUT. THAT IS THE WHOLE LEDGER.', 'EVERY ISLAND HAS A SECRET AND MOST OF THEM SHINE.'];
+      L = [open[turn % open.length], 'BRING ME CHESTS FROM THE ISLES AND I MAKE YOU RICH.'];
+      L.push((g.gold | 0) >= 3500 ? 'THAT PURSE SINGS, ' + rank + '. THE GOOD SHELF IS OPEN TO YOU.' : 'YOU ARE A ' + rank + ' WITH ' + (g.gold | 0) + ' GOLD. BOTH CAN GROW.');
+      if ((g.hullWear | 0) > 0) L.push('AND YOUR HULL IS SCARRED. THE WRIGHT FIXES THAT FOR 120.');
+    } else if (kind === 'wright') {
+      var wOpen = ['THE SEA BITES HARD OUT HERE. BUY A STRONGER HULL.', 'MY SAILS CATCH THE WIND LIKE A GULL. MY HAMMER CATCHES EVERYTHING ELSE.', 'A SLOOP IS A GOOD START. A BRIGANTINE OR GALLEON WINS ARGUMENTS.'];
+      L = [wOpen[turn % wOpen.length], 'RANK OPENS THE BIGGER HULL CLASSES: BRIGANTINE AT BOSUN, GALLEON AT MASTER MARINER.'];
+      L.push((g.hullWear | 0) > 0 ? 'YOUR PLANKING IS CHEWED (-' + g.hullWear + ' HULL). REPAIR IT BEFORE THE SEA FINDS THE HOLE.' : 'THE HULL IS SOUND. GO AND RUIN IT.');
+    } else if (kind === 'hunter') {
+      var hOpen = ['FRESH FISH AND OLD RUM, THAT IS WHAT WE SELL.', 'THE TIDE BRINGS FISH, AND FISH BRING GOLD.', 'A GOOD LINE AND A PATIENT HAND BEAT A BIGGER BOAT.'];
+      L = [hOpen[turn % hOpen.length], 'SAILORS DROP NOTES IN BOTTLES ALL OVER THE SEA.'];
+      L.push(S.contract ? 'AND THAT CARGO IN YOUR HOLD WILL NOT KEEP. PUT ASHORE AND SEE TO IT.' : 'TAKE A NOTE IN A BOTTLE. IT COSTS YOU NOTHING BUT A DIG.');
+    } else if (kind === 'seadog') {
+      var sOpen = ['THE OLD ARENA IS A HIDEOUT NOW. NO GAMES, JUST GROG.', 'THE GLORIOUS SEA DOG STILL POURS FOR ANY CAPTAIN.', 'MIND THE WET PLANK. THE LAST FELLOW WHO SLIPPED WOKE UP ON A FISHING BOAT.'];
+      L = [sOpen[turn % sOpen.length], 'EVERY LEGEND IN THE ISLES HAS HAD A MUG AT THIS BAR.' ];
+      L.push('YOU SAIL AS A ' + rank + '. THIS ISLAND HAS SEEN WORSE THAN YOU.');
+    } else if (kind === 'outfitter') {
+      var oOpen = ['SHOVELS, SPYGLASSES AND LANTERNS. THE RIGHT TOOL SAVES A CREW.', 'A GOOD OUTFIT TELLS THE SEA YOU MEAN BUSINESS.', 'STEEL AND CANVAS. BRASS AND GLASS. I STOCK WHAT A VOYAGE NEEDS.'];
+      L = [oOpen[turn % oOpen.length], 'EVERYTHING ON MY TAB IS BOUGHT WITH PERSONAL GOLD, CAPTAIN.'];
+      L.push('YOU ARE A ' + rank + '. SOME OF THE FINER TOOLS WAIT FOR HIGHER RANK.');
+    } else if (kind === 'weapons') {
+      var wpOpen = ['A CUTLASS IS ONLY AS HONEST AS THE HAND THAT SWINGS IT.', 'STEEL FIRST. FINERY LATER. BUT I KEEP FINERY TOO.', 'KEEP YOUR BLADE DRY AND YOUR GRIP DRYER.'];
+      L = [wpOpen[turn % wpOpen.length], 'CUTLASSES AND FINISHES FOR EVERY OUTFIT ON THE SHELF.'];
+      L.push('YOUR RANK OPENS THE GILDED AND VAULT-MADE EDGES, ' + rank + '.');
+    } else if (kind === 'trader') {
+      var trOpen = ['FRESH STOCK FROM THE OUTPOST MARKET. BROWSER OR BUYER?', 'EVERY STORE HAS A KEEPER, AND EVERY KEEPER HAS A STORY.', 'SPOILS OF PLENTY, FROSTBOUND GOODS, NORTH STAR WARES - ALL UNDER ONE MARK.'];
+      L = [trOpen[turn % trOpen.length], 'TAKE A LOOK AT THE SHOP. THE PRICES ARE HONEST AND THE TAX IS ONLY MY SMILE.'];
+      L.push('GOOD DAY TO TRADE, ' + rank + '.');
+    } else if (kind === 'guild') {
+      var gOpen = ['THE GUILD LEDGER IS OPEN TO EVERY CAPTAIN WHO SAILS UNDER A FLAG.', 'FOUR GUILDS, ONE FORTUNE. THE STANDING BOARD KEEPS THE SCORE.', 'A NAME EARNED IN A GUILD OUTLASTS ANY SINGLE HAUL.'];
+      L = [gOpen[turn % gOpen.length], 'MILESTONES AT LEVEL 10, 25 AND 50 DRESS YOUR CREW AND YOUR SAILS.'];
+      L.push('YOUR OWN RANK IS ' + rank + '. THE LEDGER SHOWS WHERE EVERY GUILD STANDS.');
+    } else {
+      var tOpen = ['ALE FIRST, QUESTIONS SECOND. WHAT WILL IT BE, CAPTAIN?', 'THE FIRE IS HOT AND THE RUM IS NOT WATERED. MUCH.', 'SIT A WHILE. THE SEA CAN WAIT FOR ONE MORE STORY.', 'FRESH FROM THE DOCK? YOU HAVE THE LOOK OF SOMEONE WHO NEEDS A RUMOR.'];
+      L = [tOpen[turn % tOpen.length]];
+      L.push(reg === 'roar' ? 'MORROW\'S PEAK IS THE LAST WARM FIRE IN THE ROAR. ASH FALLS LIKE SNOW AND THE LAVA NEVER SLEEPS.'
+        : reg === 'wilds' ? 'THE WILDS ARE GREEN AND FULL OF TEETH. KRAKEN\'S FALL IS A GOOD PLACE TO LOSE A SHIP.'
+          : reg === 'shore' ? 'THE SHORES OF PLENTY ARE KIND TO NEW CREWS. SANCTUARY OUTPOST HAS THE BEST GROG IN THE NORTH.'
+            : reg === 'frost' ? 'FROST OUT HERE BITES THROUGH WOOL. KEEP ONE HAND ON A WARM MUG AND ONE ON THE WHEEL.'
+              : 'THE DROWNED RAT POURS THE BEST GROG IN THE ISLES. THEY SAY DEVIL\'S RIDGE GLOWS AT NIGHT.');
+      L.push((g.maps && g.maps.length) ? 'YOU CARRY ' + g.maps.length + ' MAP' + (g.maps.length > 1 ? 'S' : '') + '. DIG BEFORE THE RUM RUNS OUT.' : 'NO MAPS IN YOUR PACK. ASK ME FOR A RUMOR AND I WILL POINT YOU AT ONE.');
+    }
+    return L;
+  }
+  function askRumor(kind, it) {
+    var rm = null;
+    try { if (window.Game && Game.requestLead) rm = Game.requestLead('A TAVERN RUMOR'); else if (window.Game && Game.giveMap) { Game.giveMap(); rm = true; } } catch (e) { }
+    if (rm && rm.islandName) reply(['A FRESH TAVERN RUMOR FOR YOUR SATCHEL.', '"X" MARKS ' + rm.islandName + ' AT ' + rm.label + '.', 'SAIL THERE AND DIG BEFORE SOMEONE ELSE DOES.'], outpostMenu(kind, it));
+    else if (rm) reply(['A FRESH TAVERN RUMOR, DRAWN AND SEALED.', 'CHECK THE SHIP\'S CHART AND SAIL FOR THE X.'], outpostMenu(kind, it));
+    else reply(['NO FRESH CHARTS LEFT ON MY SHELF. DIG UP THE ONES YOU CARRY.'], outpostMenu(kind, it));
+  }
+  function outpostMenu(kind, it) {
+    var g = (window.Game && Game.g) || {};
+    var m = [];
+    function back() { return outpostMenu(kind, it); }
+    if (kind === 'hoarder') {
+      m.push({ label: 'BUY A SEALED CHART  (150 G)', col: Crew.personal() >= 150 ? 'gold' : 'grey', fn: function () {
+        if (!Crew.spendPersonal(150)) { reply(['NOT ENOUGH GOLD FOR A SEALED CHART. COME BACK WITH 150.'], back); sfx('error'); return; }
+        askRumor(kind, it);
+      } });
+      m.push({ label: 'GOLD HOARDERS STANDING + NEXT MILESTONE', fn: function () {
+        var lv = Extras.levelOf('hoarders'), next = Extras.nextMilestone ? Extras.nextMilestone('hoarders') : 0;
+        reply(['GOLD HOARDERS STANDING: LEVEL ' + lv + '. PAYOUT x' + Extras.guildPerk('hoarders').toFixed(2) + '.',
+          next ? 'NEXT MILESTONE: LEVEL ' + next + ' - ' + milestoneText('hoarders', next) + '.' : 'ALL MILESTONES EARNED.'], back);
+      } });
+      m.push({ label: 'LEAVE', fn: function () { return 'close'; } });
+      return m;
+    }
+    if (kind === 'wright') {
+      m.push({ label: 'OPEN THE SHIPWRIGHT SHOP', fn: function () { if (window.Town && Town.open) { Extras.close(); Town.open('ship'); } } });
+      m.push({ label: 'PATCH MY HULL  (120 G)', col: Crew.personal() >= 120 ? 'gold' : 'grey', fn: function () {
+        if (!(g.hullWear > 0)) { reply(['YOUR HULL IS ALREADY SOUND. SAVE YOUR COIN.'], back); return; }
+        if (!Crew.spendPersonal(120)) { reply(['ONE HUNDRED AND TWENTY GOLD FOR THE PATCH. YOU ARE SHORT.'], back); sfx('error'); return; }
+        g.hullWear = 0; if (window.Game && Game.save) Game.save();
+        reply(['HOLD HER STEADY. NEW PLANKS, NEW PITCH, SOUND AS A BELL.'], back);
+      } });
+      m.push({ label: 'WHAT DO THE HULL CLASSES NEED?', fn: function () {
+        var rk = (window.UI && UI.rankFor) ? UI.rankFor(g.rep || 0) : { rank: { name: 'SWAB' }, next: { name: 'DECKHAND', xp: 400 } };
+        reply(['BRIGANTINE REFIT NEEDS BOSUN. GALLEON REFIT NEEDS MASTER MARINER.', 'YOU ARE A ' + rk.rank.name + (rk.next ? ' - NEXT RANK: ' + rk.next.name + ' AT ' + rk.next.xp + ' REP.' : ' - TOP OF THE LADDER.'), 'SHIP CLASSES CHANGE SPEED, TURNING AND BATTLE HULL, NOT JUST THE PAINT.'], back);
+      } });
+      m.push({ label: 'LEAVE', fn: function () { return 'close'; } });
+      return m;
+    }
+    if (kind === 'hunter') {
+      m.push({ label: 'SELL ALL FISH', col: 'gold', fn: function () {
+        var bag = Extras.S().bag.filter(function (e) { return e.kind === 'fish'; });
+        if (!bag.length) { reply(['YOUR NETS ARE EMPTY. COME BACK WITH SCALES.'], back); return; }
+        Fishing.sellEntries(bag); reply(['HARR! GOOD HAUL. THE SEA OWES ME NOTHING AND YOU OWE ME LESS.'], back);
+      } });
+      m.push({ label: 'ASK FOR A FISHING TIP', fn: function () { reply(outpostLines('hunter', it), back); } });
+      m.push({ label: "ANGLERS' GUILD MILESTONES + REWARDS", fn: function () { reply(milestoneLines('anglers'), back); } });
+      m.push({ label: 'LEAVE', fn: function () { return 'close'; } });
+      return m;
+    }
+    if (kind === 'outfitter' || kind === 'weapons' || kind === 'trader') {
+      function openShop() {
+        var gg = window.Game && Game.g; if (!gg) return;
+        var cat = (it && typeof it.cat === 'number') ? (it.cat | 0) : (kind === 'weapons' ? 0 : (kind === 'outfitter' || kind === 'trader') ? 2 : 0);
+        Extras.close();
+        gg.shopCat = cat; gg.shopSel = 0; gg.shopScroll = 0; gg.state = 'shop'; sfx('ui');
+      }
+      m.push({ label: 'OPEN THE SHOP', col: 'gold', fn: openShop });
+      m.push({ label: 'WHAT DO YOU SELL?', fn: function () { reply(outpostLines(kind, it), back); } });
+      m.push({ label: 'LEAVE', fn: function () { return 'close'; } });
+      return m;
+    }
+    if (kind === 'guild') {
+      m.push({ label: 'OPEN THE GUILD LEDGER', col: 'gold', fn: function () {
+        Extras.close(); if (window.Extras && Extras.openHub) Extras.openHub(3);
+      } });
+      m.push({ label: 'GUILD MILESTONES + REWARDS', fn: function () {
+        var lines = [];
+        Extras.GUILDS.forEach(function (gd) {
+          var lv = Extras.levelOf(gd.id), next = Extras.nextMilestone ? Extras.nextMilestone(gd.id) : 0;
+          lines.push(gd.name + ' LV ' + lv + (next ? ' - NEXT LV ' + next + ': ' + milestoneText(gd.id, next) + '.' : ' - ALL MILESTONES EARNED.'));
+        });
+        reply(lines, back);
+      } });
+      m.push({ label: 'LEAVE', fn: function () { return 'close'; } });
+      return m;
+    }
+    /* tavern and Sea Dog keeper share the rumor desk but keep their own voice */
+    m.push({ label: 'ASK FOR A TAVERN RUMOR', col: 'gold', fn: function () { askRumor(kind, it); } });
+    m.push({ label: 'HEAR THE LOCAL GOSSIP', fn: function () { reply(outpostLines(kind, it), back); } });
+    m.push({ label: 'LEAVE', fn: function () { return 'close'; } });
+    return m;
+  }
+  function talkOutpost(kind, it) {
+    kind = String(kind || '').toLowerCase();
+    if (kind === 'souls' || kind === 'skull' || kind === 'guild:souls') { talkGuild('souls'); return; }
+    if (kind === 'merchant' || kind === 'trade' || kind === 'trading' || kind === 'vance' || kind === 'syndicate' || kind === 'guild:merchant') { talkGuild('merchant'); return; }
+    if (kind === 'hoarders' || kind === 'treasure' || kind === 'guild:hoarders') kind = 'hoarder';
+    if (kind === 'shipwright' || kind === 'shop' || kind === 'wright') kind = 'wright';
+    if (['tavern', 'seadog', 'hoarder', 'wright', 'hunter', 'outfitter', 'weapons', 'trader', 'guild'].indexOf(kind) < 0) kind = 'tavern';
+    say(kind, outpostLines(kind, it), outpostMenu(kind, it));
+  }
+  /* Diorama pins: taverns, trade tents, guild tents, shops and shipwrights route into the same portrait TALK. */
+  function talkDiorama(h, ctx) {
+    if (!h) return false;
+    var id = String(h.id || '').toLowerCase(), act = String(h.action || '').toLowerCase(), talk = String(h.talk || '').toLowerCase();
+    var nm = String(h.name || '').toLowerCase();
+    var info = { region: (ctx && ctx.region) || null, island: ctx && ctx.islandId, id: h.id, name: h.name, cat: h.cat };
+    if (id === 'eastpier') return false;                     /* non-NPC pier */
+    if (talk === 'merchant' || id === 'trade' || id === 'trading') { talkGuild('merchant'); return true; }
+    if (id === 'guild' || (act === 'guild' && /guild/.test(nm))) {
+      if (/hoarder|treasure/.test(nm)) { talkOutpost('hoarder', info); return true; }
+      if (/skull|soul/.test(nm)) { talkGuild('souls'); return true; }
+      if (/trade|merchant|alliance/.test(nm)) { talkGuild('merchant'); return true; }
+      talkOutpost('guild', info); return true;
+    }
+    if (talk === 'souls' || id === 'skull' || /skull|soul/.test(id)) { talkGuild('souls'); return true; }
+    if (talk === 'hoarder' || id === 'treasure' || /treasure|hoard/.test(id)) { talkOutpost('hoarder', info); return true; }
+    if (talk === 'hunter' || /hunter|angler/.test(id)) { talkOutpost('hunter', info); return true; }
+    if (act === 'tavern' || talk === 'tavern' || /tavern/.test(id)) {
+      var seaDog = (ctx && (ctx.islandId === 'seadog' || /sea-dog|seadog/.test(ctx.slug || ''))) || /seadog|sea dog/.test(id) || /glorious sea dog/.test(nm);
+      talkOutpost(seaDog ? 'seadog' : 'tavern', info); return true;
+    }
+    if (act === 'shop' && (talk === 'shipwright' || /shipwright|wright/.test(id))) { talkOutpost('wright', info); return true; }
+    if (act === 'shop' && (id === 'outfitter' || /outfitter/.test(nm))) { talkOutpost('outfitter', info); return true; }
+    if (act === 'shop' && (id === 'weapons' || /weapon/.test(nm))) { talkOutpost('weapons', info); return true; }
+    if (act === 'shop' && (id === 'trader' || /trader/.test(nm))) { talkOutpost('trader', info); return true; }
+    return false;
+  }
+
+  /* Legacy entrance: Senior Factor Vance now runs the dedicated Trade Syndicate desk. */
+  function vanceMenu() { return syndicateMenu(); }
+  function talkVance() { talkSyndicate(); }
   function talkRamsey() {
     var S = Extras.S(), n = Extras.maxedGuilds();
     say('ramsey', ['YE CAME DOWN THE STAIRS. GOOD. MOST ONLY HEAR THE RUMOURS.', 'GLORY OUTLASTS GOLD, CAPTAIN. GOLD SINKS WITH THE SHIP. A NAME SAILS ON.',
@@ -890,7 +1078,7 @@
       /* floating violet skull-lantern */
       var lb = f === 1 ? 1 : 0;
       R(23, 15 + lb, 7, 8, '#0f0820'); R(24, 16 + lb, 5, 6, '#e8e0f0'); R(24, 16 + lb, 3, 1, '#b8a6c9'); R(25, 18 + lb, 1, 2, '#c24dff'); R(28, 18 + lb, 1, 2, '#c24dff'); R(25, 21 + lb, 3, 1, '#120a1f'); R(23, 14 + lb, 4, 1, '#2a1a3a');
-    } else if (key === 'factor') {
+    } else if (key === 'factor' || key === 'syndic') {
       R(7, 6, 19, 3, '#0c111b'); R(8, 5, 17, 1, '#25344a'); R(10, 2, 12, 4, '#16202e'); R(11, 3, 10, 2, '#25344a'); R(7, 8, 19, 1, '#c9a227'); R(15, 3, 2, 1, '#ffe9a8');
       R(11, 7, 10, 2, '#2a2a34'); R(11, 7, 7, 1, '#3a3a44');
       /* brass spectacles, thin mouth */
@@ -927,7 +1115,7 @@
     /* live details: solid pixels, 1-2px */
     if (key === 'olivia') {
       for (var p = 0; p < 3; p++) { var ph = (t * 0.55 + p / 3) % 1; R(ctx, p === 1 ? '#e8c9ff' : '#c24dff', x + 9 + p * 2, y - 24 - Math.round(ph * 7), 1, 1); }
-    } else if (key === 'factor') {
+    } else if (key === 'factor' || key === 'syndic') {
       if (Math.sin(t * 3) > 0.6) R(ctx, '#fff3b0', x + 12, y - 17, 1, 1);
     } else if (key === 'larinna') {
       if (Math.sin(t * 2.5) > 0.3) R(ctx, '#ffe9a8', x - 12, y - 12, 1, 1);
@@ -943,6 +1131,7 @@
     humphrey: { key: 'humphrey', coat: '#1f5a3a', coat2: '#123a24', coat3: '#2f8f4e', trim: '#e0a93a', skin: '#e0b088', skin2: '#b08058', beard: '#6a5a3a', hat: 'wide', mark: true },
     olivia: { key: 'olivia', coat: '#4a2670', coat2: '#2a1442', coat3: '#7a46b0', trim: '#b88ae6', skin: '#c89a78', skin2: '#9a6a48', hat: 'wide', mark: true },
     factor: { key: 'factor', coat: '#1e3e6a', coat2: '#0a1728', coat3: '#c9a227', trim: '#fdf6e3', skin: '#d49a68', skin2: '#a56a3f', mark: true },
+    syndic: { key: 'syndic', coat: '#183a5a', coat2: '#0a1c30', coat3: '#5aa8d8', trim: '#eafaff', skin: '#d49a68', skin2: '#a56a3f', mark: true },
     merrick: { key: 'merrick', coat: '#2b3b4d', coat2: '#18222e', coat3: '#41566e', trim: '#c9a227', skin: '#c08458', skin2: '#8e5636', beard: '#8a9096', hat: 'wide', pegs: true, rod: true, mark: true }
   };
   function placeActors() {
@@ -964,7 +1153,7 @@
       }
       if (lm.town === 'guild:hoarders') { qq = spot(lm, 34, 30); ACT.push({ id: 'humphrey@' + lm.island, x: qq.x, y: qq.y, label: '[A] TALK TO MASTER HUMPHREY', run: function () { talkGuild('hoarders'); }, sp: SP.humphrey }); }
       if (lm.town === 'guild:souls') { qq = spot(lm, 34, 30); ACT.push({ id: 'olivia@' + lm.island, x: qq.x, y: qq.y, label: '[A] TALK TO MADAME OLIVIA', run: function () { talkGuild('souls'); }, sp: SP.olivia }); }
-      if (lm.town === 'guild:merchant') { qq = spot(lm, 34, 30); ACT.push({ id: 'syndic@' + lm.island, x: qq.x, y: qq.y, label: '[A] TALK TO THE ALLIANCE FACTOR', run: function () { talkGuild('merchant'); }, sp: SP.factor }); }
+      if (lm.town === 'guild:merchant') { qq = spot(lm, 34, 30); ACT.push({ id: 'syndic@' + lm.island, x: qq.x, y: qq.y, label: '[A] TALK TO THE TRADE SYNDICATE KEEPER', run: function () { talkGuild('merchant'); }, sp: SP.syndic }); }
     });
     World.islands.forEach(function (is) {
       if (is.decor || is.kind !== 'seaport' || !is.parts || !is.parts[0]) return;
@@ -987,6 +1176,7 @@
 
   window.Portraits = { figure: figure, SP: SP,
     BUST: BUST, INFO: INFO, drawBust: drawBust, say: say, reply: reply, talkGuild: talkGuild, talkLarinna: talkLarinna, talkMerrick: talkMerrick, talkVance: talkVance, talkOutpost: talkOutpost,
+    talkSyndicate: talkSyndicate, talkDiorama: talkDiorama, outpostMenu: outpostMenu,
     talkRamsey: talkRamsey, talkFlame: talkFlame, bounties: bounties, actors: function () { return ACT; }
   };
 })();

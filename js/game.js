@@ -851,29 +851,26 @@
     save();
   }
 
+  /* Every outpost keeper now speaks through the portrait TALK overlay with a real menu.
+     Legacy plain-dialogue branches are gone, so no NPC can fall back to a dead-end line. */
   function talkTo(it) {
+    if (!it) return;
     if (window.Portraits && Portraits.talkOutpost) {
-      var kind = it.npc === 'shipwright' ? 'wright' : (it.npc || 'tavern');
+      var kind = it.npc || it.talk || '';
+      if (kind === 'merchant' || kind === 'trade' || kind === 'trading' || kind === 'guild:merchant') kind = 'merchant';
+      else if (kind === 'souls' || kind === 'skull' || kind === 'guild:souls') kind = 'souls';
+      else if (kind === 'hoarders' || kind === 'hoarder' || kind === 'treasure' || kind === 'guild:hoarders') kind = 'hoarder';
+      else if (kind === 'outfitter' || it.type === 'outfitter') kind = 'outfitter';
+      else if (kind === 'weapons' || it.type === 'weaponsmith') kind = 'weapons';
+      else if (kind === 'trader' || it.type === 'trader') kind = 'trader';
+      else if (kind === 'guild' || it.town === 'guild') kind = 'guild';
+      else if (kind === 'shipwright' || it.shop || it.type === 'shipwright') kind = 'wright';
+      else if (!kind) kind = (it.id === 'tavern') ? (it.island === 'seadog' ? 'seadog' : 'tavern') : 'tavern';
+      if (kind === 'tavern' && it.island === 'seadog') kind = 'seadog';
       Portraits.talkOutpost(kind, it);
       return;
     }
-    if (it.npc === 'hoarder') {
-      say('GOLD HOARDER', 'hoarder', ['GOLD, GOLD, GLORIOUS GOLD!', 'BRING ME CHESTS FROM THE ISLES AND I MAKE YOU RICH.', 'WITH ' + G.gold + ' GOLD IN YOUR POCKET, YOU ARE ' + (UI.rankFor(G.rep).rank.name) + '.']);
-    } else if (it.npc === 'shipwright') {
-      say('SHIPWRIGHT', 'shipwright', ['THE SEA BITES HARD OUT HERE. BUY A STRONGER HULL.', 'MY SAILS CATCH THE WIND LIKE A GULL.', 'TAP AN ITEM AND I FIT IT BEFORE YOU BLINK.']);
-    } else if (it.npc === 'hunter') {
-      say("HUNTER'S CALL", 'hunter', ['FRESH FISH AND OLD RUM, THAT IS WHAT WE SELL.', 'SAILORS DROP NOTES IN BOTTLES ALL OVER THE SEA.', 'TAKE ONE. IT COSTS YOU NOTHING BUT A DIG.']);
-    } else if (it.npc === 'seadog') {
-      say('SEA DOG KEEPER', 'seadog', ['YOU FOUND THE OLD ARENA ISLAND.', 'THE GLORIOUS SEA DOG STILL POURS FOR ANY CAPTAIN.', 'REST HERE AND I MARK YOUR VOYAGE IN THE LOG.']);
-    } else if (it.region === 'roar') {
-      say('TAVERN KEEPER', 'tavern', ['MORROW\'S PEAK IS THE LAST WARM FIRE IN THE ROAR.', 'ASH FALLS LIKE SNOW AND THE LAVA NEVER SLEEPS.', 'SAIL SOUTH OF THE FORT IF YOU VALUE YOUR HULL.']);
-    } else if (it.region === 'wilds') {
-      say('TAVERN KEEPER', 'tavern', ['THE WILDS ARE GREEN AND FULL OF TEETH.', 'KRAKEN\'S FALL IS A GOOD PLACE TO LOSE A SHIP.', 'KEEP A MAP IN YOUR POCKET AND A SHOVEL IN YOUR HAND.']);
-    } else if (it.region === 'shore') {
-      say('TAVERN KEEPER', 'tavern', ['THE SHORES OF PLENTY ARE KIND TO NEW CREWS.', 'SANCTUARY OUTPOST HAS THE BEST GROG IN THE NORTH.', 'SAIL WEST AND YOU WILL FIND A HUNDRED SMALL ISLES.']);
-    } else {
-      say('TAVERN KEEPER', 'tavern', ['THE DROWNED RAT POURS THE BEST GROG IN THE ISLES.', 'THEY SAY DEVIL\'S RIDGE GLOWS AT NIGHT.', 'AND THIEVES\' HAVEN HAS TWO MOUTHS. BOTH BITE.']);
-    }
+    say('OUTPOST KEEPER', 'tavern', ['THE OUTPOST KEEPER HAS NO TIME FOR A LONG TALE.', 'CHECK THE TAVERN FOR A RUMOR AND THE DOCKS FOR A SHIP.']);
   }
 
   /* ---------- dual economy: turn-in split + GBA tally ---------- */
@@ -907,15 +904,20 @@
     ensureLead('A TAVERN RUMOR');
     save();
   }
-  /* Always-active next goal: when every chart in the satchel is dug, a fresh
-     Tavern Rumor / Bottled Lead is marked so the sea chart never dead-ends. */
-  function ensureLead(source) {
-    if (G.maps.some(function (m) { return !m.dug; })) return false;
+  /* Always-active next goal: finishing a starter map or a voyage always marks a fresh
+     Tavern Rumor / Bottled Lead, even when other charts are still in the satchel, up to five fresh leads. */
+  function freshMapCount() { var n = 0; G.maps.forEach(function (m) { if (!m.dug) n++; }); return n; }
+  function requestLead(source) {
     var rm = randomMap();
-    if (!rm) return false;
+    if (!rm) return null;
     G.maps.push(rm);
-    addToast((source || 'A TAVERN RUMOR') + ' MARKS ' + rm.islandName, 'teal');
-    return true;
+    addToast((source || 'A TAVERN RUMOR') + ' MARKS ' + rm.islandName + '  ' + rm.label, 'teal');
+    save();
+    return rm;
+  }
+  function ensureLead(source) {
+    if (freshMapCount() >= 5) return false;
+    return !!requestLead(source);
   }
 
   function buyItem(id) {
@@ -1074,6 +1076,7 @@
       Chiptune.sfx('chest');
     }
     if (res.bonusChests) addToast('FIRST MATE BONUS: +' + res.bonusChests + ' CARGO', 'gold');
+    if (res.stageDone) ensureLead('A TAVERN RUMOR');
     save();
   }
 
@@ -1453,7 +1456,11 @@
     if (G.state === 'stage') { G.hotspots = Stages.draw(ctx); return; }
     if (G.state === 'extra' && !Extras.overWorld()) { G.hotspots = Extras.draw(ctx, G); return; }
     if (G.state === 'cinematic' && window.Expedition) { G.hotspots = Expedition.drawCinematic(ctx, G); return; }
-    if (G.mode === 'diorama' && G.state === 'play' && window.IslandDiorama) { G.hotspots = IslandDiorama.draw(ctx); return; }
+    if (G.mode === 'diorama' && window.IslandDiorama && (G.state === 'play' || (G.state === 'extra' && Extras.overWorld()))) {
+      G.hotspots = IslandDiorama.draw(ctx);
+      if (G.state === 'extra') G.hotspots = Extras.draw(ctx, G);
+      return;
+    }
     drawWorld();
     drawAtmosphere();
     /* screen-space grade must not inherit a zoom/pan left by a world pass */
@@ -2073,6 +2080,7 @@
     randomMap: randomMap,
     init: init, pressA: pressA, pressB: pressB,
     save: save, load: load, newGame: newGame,
+    ensureLead: ensureLead, requestLead: requestLead,
     stageComplete: stageComplete, openBattle: openBattle, openDeck: openDeck,
     signVoyage: signVoyage, buyItem: buyItem, equipItem: equipItem,
     donate: donate, equipItemById: equipItem, openStage: openStage,

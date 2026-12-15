@@ -313,7 +313,9 @@
     darkhood: ['TWILIGHT HOOD', '#34344a', '#1a1a28', '#8a8aa0'],
     phohat: ['PHOENIX PLUME HAT', '#e0a93a', '#a8761a', '#e85d04'],
     nightcrown: ['OBSIDIAN NIGHTFALL CROWN', '#241a34', '#0a0810', '#b88ae6'],
-    spectralcirclet: ["ATHENA'S FORTUNE CIRCLET", '#4fa8b8', '#27707f', '#e8ffff']
+    spectralcirclet: ["ATHENA'S FORTUNE CIRCLET", '#4fa8b8', '#27707f', '#e8ffff'],
+    vaulthelm: ['VAULT-13 REBREATHER HELM', '#1f4fa8', '#10306a', '#f9c61a'],
+    stillcap: ["DISTILLER'S COPPER HELM", '#8a6a38', '#2a1a10', '#b87333']
   };
   Object.keys(HATSET).forEach(function (k) {
     var h = HATSET[k];
@@ -357,26 +359,26 @@
   C.ITEMS.push({ id: 'bl_charred', cat: 'weapons', slot: 'blade', val: 'charred', name: 'CHARRED-STAVE CUTLASS', price: 1500, desc: 'A BARREL STAVE, ALLIGATOR-CHARRED AND SHARPENED.' });
 
   var SETS = [
-    ['bilge', 'CASTAWAY BILGE RAT SET', 'sloop', 'anchor', 'anchor', 'warm', 'iron', 'oak', 'oak', 'BURLAP CANVAS. A HULL HELD BY HOPE.', 3200, ['bilge', 'CASTAWAY COAT', '#8a7a5a', '#4a3f2a', '#c9b99a'], 'bilgerag'],
-    ['admiral2', 'GRAND ADMIRAL SET', 'galleon', 'lion', 'lion', 'warm', 'gilded', 'brass', 'gilded', 'THREE MASTS OF NAVY AND GOLD.', 9500, ['grandadm', 'GRAND ADMIRAL COAT', '#14284a', '#0a1428', '#f9c74f'], 'gadbicorn'],
-    ['sovereign', 'ROYAL SOVEREIGN SET', 'galleon', 'goldkey', 'goldkey', 'warm', 'gilded', 'brass', 'gilded', 'VIOLET AND GOLD. KNEEL, PLEASE.', 9800, ['sovcoat', 'ROYAL SOVEREIGN COAT', '#5a2aa0', '#2a1060', '#f9c74f'], 'sovcrown'],
-    ['crimson', 'CRIMSON SEA DOG SET', 'brigantine', 'skullx', 'skullx', 'ember', 'iron', 'iron', 'oak', 'BLOOD CANVAS, TWO MASTS, ONE GRUDGE.', 6200, ['crimcoat', 'SEA DOG CRIMSON COAT', '#a4161a', '#6a040f', '#e8c2a0'], 'dogband'],
-    ['deepkraken', 'DEEP-SEA KRAKEN SET', 'brigantine', 'tentacle', 'tentacle', 'ghost', 'obsidian', 'bone', 'bone', 'COLD HIDE-TEAL AND A SIGIL.', 7000, ['deepk', 'DEEP-SEA KRAKEN COAT', '#1d6f8b', '#0e2e36', '#8ae0ea'], 'deephat'],
-    ['crawler', 'ABYSSAL OCEAN CRAWLER SET', 'brigantine', 'crab', 'crab', 'ghost', 'ghost', 'ghost', 'obsidian', 'BIOLUMINESCENT TRIM ON AN ABYSS HULL.', 8000, ['crawl', 'ABYSSAL CRAWLER COAT', '#103a44', '#061a22', '#7dffd1'], 'crawlerhood'],
-    ['parrot', 'TROPICAL PARROT SET', 'sloop', 'parrot', 'parrot', 'warm', 'brass', 'brass', 'brass', 'JUNGLE GREEN, A LOUD SAIL.', 5200, ['parrcoat', 'TROPICAL PARROT COAT', '#52b788', '#2d6a4f', '#e63946'], 'parrcap'],
-    ['ashdrag', 'ASHEN DRAGON SET', 'brigantine', 'dragonfang', 'dragonfang', 'ember', 'ember', 'ember', 'ember', 'SCORCHED CANVAS, DRAGON PROW.', 7400, ['ashdcoat', 'ASHEN DRAGON COAT', '#4a1a10', '#2a0a06', '#e85d04'], 'ashhelm'],
-    ['darkadv', 'DARK ADVENTURER SET', 'sloop', 'compassstar', 'compassstar', 'ghost', 'obsidian', 'iron', 'obsidian', 'TWILIGHT GREY. NO QUESTIONS ASKED.', 5600, ['darkcoat', 'DARK ADVENTURER COAT', '#34344a', '#1a1a28', '#8a8aa0'], 'darkhood'],
-    ['phoenix', 'GILDED PHOENIX SET', 'galleon', 'phoenixwing', 'phoenixwing', 'ember', 'gilded', 'brass', 'gilded', 'GOLD CANVAS, EMBER EDGE, THREE MASTS.', 11000, ['phoecoat', 'GILDED PHOENIX COAT', '#e0a93a', '#a8761a', '#e85d04'], 'phohat'],
-    ['nightfall', 'OBSIDIAN NIGHTFALL SET', 'brigantine', 'obsidian', 'obsidian', 'ghost', 'obsidian', 'bone', 'obsidian', 'BLACK GLASS AND VIOLET THREAD.', 8600, ['nightcoat', 'OBSIDIAN NIGHTFALL COAT', '#241a34', '#0a0810', '#b88ae6'], 'nightcrown'],
-    ['legend', "ATHENA'S FORTUNE SET", 'galleon', 'eye', 'eye', 'ghost', 'ghost', 'ghost', 'ghost', 'A GHOST FLEET IN ONE HULL.', 12500, ['legcoat', "ATHENA'S FORTUNE COAT", '#4fa8b8', '#27707f', '#e8ffff'], 'spectralcirclet'],
-    ['vault13', 'VAULT-13 PIONEER SET', 'galleon', 'atom', 'atom', 'radium', 'vault', 'vault', 'vault', 'COBALT AND HAZARD-YELLOW RIVETED HULL. GEAR-AND-LIGHTNING SAILS. CHROME ATOM FIGUREHEAD. RADIUM LANTERNS.', 13500, ['vaultcoat', 'VAULT JUMPSUIT COAT', '#1f4fa8', '#10306a', '#f9c61a']],
-    ['angelshare', "ANGEL'S SHARE SET", 'galleon', 'still', 'stag', 'still', 'still', 'still', 'still', 'CHARRED OAK, IRON HOOPS, AMBER BURLAP. COPPER POT-STILL CANNONS.', 13500, ['distiller', "MASTER DISTILLER'S LEATHER APRON", '#7a4a26', '#3a2412', '#b87333']]
+    ['bilge', 'CASTAWAY BILGE RAT SET', 'sloop', 'anchor', 'anchor', 'warm', 'iron', 'oak', 'oak', 'BURLAP CANVAS. A HULL HELD BY HOPE.', 3200, ['bilge', 'CASTAWAY COAT', '#8a7a5a', '#4a3f2a', '#c9b99a'], 'bilgerag', 'bone'],
+    ['admiral2', 'GRAND ADMIRAL SET', 'galleon', 'lion', 'lion', 'warm', 'gilded', 'brass', 'gilded', 'THREE MASTS OF NAVY AND GOLD.', 9500, ['grandadm', 'GRAND ADMIRAL COAT', '#14284a', '#0a1428', '#f9c74f'], 'gadbicorn', 'gilded'],
+    ['sovereign', 'ROYAL SOVEREIGN SET', 'galleon', 'goldkey', 'goldkey', 'warm', 'gilded', 'brass', 'gilded', 'VIOLET AND GOLD. KNEEL, PLEASE.', 9800, ['sovcoat', 'ROYAL SOVEREIGN COAT', '#5a2aa0', '#2a1060', '#f9c74f'], 'sovcrown', 'gilded'],
+    ['crimson', 'CRIMSON SEA DOG SET', 'brigantine', 'skullx', 'skullx', 'ember', 'iron', 'iron', 'oak', 'BLOOD CANVAS, TWO MASTS, ONE GRUDGE.', 6200, ['crimcoat', 'SEA DOG CRIMSON COAT', '#a4161a', '#6a040f', '#e8c2a0'], 'dogband', 'ember'],
+    ['deepkraken', 'DEEP-SEA KRAKEN SET', 'brigantine', 'tentacle', 'tentacle', 'ghost', 'obsidian', 'bone', 'bone', 'COLD HIDE-TEAL AND A SIGIL.', 7000, ['deepk', 'DEEP-SEA KRAKEN COAT', '#1d6f8b', '#0e2e36', '#8ae0ea'], 'deephat', 'kraken'],
+    ['crawler', 'ABYSSAL OCEAN CRAWLER SET', 'brigantine', 'crab', 'crab', 'ghost', 'ghost', 'ghost', 'obsidian', 'BIOLUMINESCENT TRIM ON AN ABYSS HULL.', 8000, ['crawl', 'ABYSSAL CRAWLER COAT', '#103a44', '#061a22', '#7dffd1'], 'crawlerhood', 'kraken'],
+    ['parrot', 'TROPICAL PARROT SET', 'sloop', 'parrot', 'parrot', 'warm', 'brass', 'brass', 'brass', 'JUNGLE GREEN, A LOUD SAIL.', 5200, ['parrcoat', 'TROPICAL PARROT COAT', '#52b788', '#2d6a4f', '#e63946'], 'parrcap', 'parrot'],
+    ['ashdrag', 'ASHEN DRAGON SET', 'brigantine', 'dragonfang', 'dragonfang', 'ember', 'ember', 'ember', 'ember', 'SCORCHED CANVAS, DRAGON PROW.', 7400, ['ashdcoat', 'ASHEN DRAGON COAT', '#4a1a10', '#2a0a06', '#e85d04'], 'ashhelm', 'ember'],
+    ['darkadv', 'DARK ADVENTURER SET', 'sloop', 'compassstar', 'compassstar', 'ghost', 'obsidian', 'iron', 'obsidian', 'TWILIGHT GREY. NO QUESTIONS ASKED.', 5600, ['darkcoat', 'DARK ADVENTURER COAT', '#34344a', '#1a1a28', '#8a8aa0'], 'darkhood', 'compass'],
+    ['phoenix', 'GILDED PHOENIX SET', 'galleon', 'phoenixwing', 'phoenixwing', 'ember', 'gilded', 'brass', 'gilded', 'GOLD CANVAS, EMBER EDGE, THREE MASTS.', 11000, ['phoecoat', 'GILDED PHOENIX COAT', '#e0a93a', '#a8761a', '#e85d04'], 'phohat', 'gilded'],
+    ['nightfall', 'OBSIDIAN NIGHTFALL SET', 'brigantine', 'obsidian', 'obsidian', 'ghost', 'obsidian', 'bone', 'obsidian', 'BLACK GLASS AND VIOLET THREAD.', 8600, ['nightcoat', 'OBSIDIAN NIGHTFALL COAT', '#241a34', '#0a0810', '#b88ae6'], 'nightcrown', 'spectral'],
+    ['legend', "ATHENA'S FORTUNE SET", 'galleon', 'eye', 'eye', 'ghost', 'ghost', 'ghost', 'ghost', 'A GHOST FLEET IN ONE HULL.', 12500, ['legcoat', "ATHENA'S FORTUNE COAT", '#4fa8b8', '#27707f', '#e8ffff'], 'spectralcirclet', 'spectral'],
+    ['vault13', 'VAULT-13 PIONEER SET', 'galleon', 'atom', 'atom', 'radium', 'vault', 'vault', 'vault', 'COBALT AND HAZARD-YELLOW RIVETED HULL. GEAR-AND-LIGHTNING SAILS. CHROME ATOM FIGUREHEAD. RADIUM LANTERNS.', 13500, ['vaultcoat', 'VAULT JUMPSUIT COAT', '#1f4fa8', '#10306a', '#f9c61a'], 'vaulthelm', 'vault'],
+    ['angelshare', "ANGEL'S SHARE SET", 'galleon', 'still', 'stag', 'still', 'still', 'still', 'still', 'CHARRED OAK, IRON HOOPS, AMBER BURLAP. COPPER POT-STILL CANNONS.', 13500, ['distiller', "MASTER DISTILLER'S LEATHER APRON", '#7a4a26', '#3a2412', '#b87333'], 'stillcap', 'still']
   ];
   var X = {
     hulls: [], emblems: Object.keys(EM).map(function (k) { return 'em_' + k; }),
     figs: ['fg_atom', 'fg_stag'].concat(FIGKEYS.map(function (k) { return 'fg_' + k; })),
     lights: ['ln_radium', 'ln_still'], coats: ['co_vault', 'co_distiller'],
-    hats: ['ha_visor'].concat(HATKEYS.map(function (k) { return 'ha_' + k; })),
+    hats: ['ha_visor', 'ha_vaulthelm', 'ha_stillcap'].concat(HATKEYS.map(function (k) { return 'ha_' + k; })),
     guns: { vault: ['VAULT RIVET-GUNS', 1400], still: ['COPPER POT-STILL CANNONS', 1400] },
     caps: { vault: ['VAULT CAPSTAN', 900], still: ['COPPER STILL CAPSTAN', 900] },
     wheels: { still: ['BARREL-HEAD HELM WHEEL', 1200], vault: ['REACTOR-DIAL WHEEL', 1200] }
@@ -392,7 +394,7 @@
   SETS.forEach(function (s, i) {
     var hullIdx = hid({ bilge: 0, admiral2: 1, sovereign: 2, crimson: 3, deepkraken: 4, crawler: 5, parrot: 6, ashdrag: 7, darkadv: 8, phoenix: 9, nightfall: 10, legend: 11, vault13: 12, angelshare: 13 }[s[0]]);
     var cls = window.Cosmetics && Cosmetics.SHIPCLASS ? Cosmetics.SHIPCLASS[s[2]] : null;
-    T.push({ id: 'set_' + s[0], name: s[1], price: s[10], hull: hullIdx, klass: s[2], emblem: s[3], figurehead: s[4], lantern: s[5], cannon: s[6], capstan: s[7], wheel: s[8], desc: s[9] + (cls ? ' ' + cls.name + ': ' + cls.trait + '.' : ''), hat: s[12] });
+    T.push({ id: 'set_' + s[0], name: s[1], price: s[10], hull: hullIdx, klass: s[2], emblem: s[3], figurehead: s[4], lantern: s[5], cannon: s[6], capstan: s[7], wheel: s[8], desc: s[9] + (cls ? ' ' + cls.name + ': ' + cls.trait + '.' : ''), hat: s[12], motif: s[13] || 'none' });
     var cd = s[11];
     if (cd[0] !== 'vaultcoat' && cd[0] !== 'distiller') {
       C.COAT[cd[0]] = { name: cd[1], coat: cd[2], coat2: cd[3], trim: cd[4] };
@@ -417,19 +419,43 @@
       ['fish50', "HUNTER'S CALL GRAND COAT", '#52b788', '#1a4a34', '#fff3b0']]
   };
   var GMILESTONE = [];
+  var GUILDHAT = {
+    hoarders: ["HOARDER'S KNOT", 'GILDED TREASURE TRICORN', 'TREASURE LORD CROWN'],
+    souls: ['CASSOCK HOOD', 'BONE-SEWN VEIL', 'SPECTRAL ORDER HALO'],
+    merchant: ['ALLIANCE CLERK CAP', "FACTOR'S GILT BICORN", 'ALLIANCE LORD CROWN'],
+    anglers: ["HUNTER'S CALL OILSKIN HAT", 'TIDEWARDEN HOOD', "HUNTER'S CALL GRAND HAT"]
+  };
+  var GUILDMOTIF = {
+    hoarders: ["HOARDER'S KEY MOTIF", 'GILDED CHEST MOTIF', 'TREASURE LORD MOTIF'],
+    souls: ['CASSOCK SKULL MOTIF', 'BONE-SEWN SKULL MOTIF', 'SPECTRAL ORDER MOTIF'],
+    merchant: ['ALLIANCE COMPASS MOTIF', "FACTOR'S GILT COMPASS", 'ALLIANCE LORD COMPASS'],
+    anglers: ["HUNTER'S CALL TRIDENT", 'TIDEWARDEN TRIDENT', "HUNTER'S CALL GRAND TRIDENT"]
+  };
+  var GMOTIF_KIND = { hoarders: 'hoard', souls: 'souls', merchant: 'merchant', anglers: 'anglers' };
+  var GHATS = [];
   Object.keys(GUILDCOAT).forEach(function (gid) {
     GUILDCOAT[gid].forEach(function (c, i) {
+      var lvl = [10, 25, 50][i];
       C.COAT[c[0]] = { name: c[1], coat: c[2], coat2: c[3], trim: c[4] };
-      C.ITEMS.push({ id: 'co_' + c[0], cat: 'clothier', slot: 'coat', val: c[0], name: c[1], price: 0, desc: 'A GUILD MILESTONE. EARN IT AT ' + ['LEVEL 10', 'LEVEL 25', 'LEVEL 50'][i] + '.' });
+      C.ITEMS.push({ id: 'co_' + c[0], cat: 'clothier', slot: 'coat', val: c[0], name: c[1], price: 0, earn: true, desc: 'A GUILD MILESTONE. EARN IT AT LEVEL ' + lvl + '.' });
       GMILESTONE.push('co_' + c[0]);
+      X.coats.push('co_' + c[0]);
+      var hn = (GUILDHAT[gid] || [])[i] || (c[1] + ' HAT');
+      C.HAT[c[0]] = { name: hn, hat: c[2], hat2: c[3], trim: c[4] };
+      C.ITEMS.push({ id: 'ha_' + c[0], cat: 'clothier', slot: 'hat', val: c[0], name: hn, price: 0, earn: true, desc: 'A GUILD MILESTONE HAT. EARN IT AT LEVEL ' + lvl + '.' });
+      GHATS.push('ha_' + c[0]);
+      var mn = (GUILDMOTIF[gid] || [])[i] || (c[1] + ' MOTIF');
+      C.ITEMS.push({ id: 'mo_' + c[0], cat: 'shipwright', slot: 'motif', val: GMOTIF_KIND[gid] + lvl, name: mn, price: 0, earn: true, desc: 'A GUILD MILESTONE SAIL MOTIF. EARN IT AT LEVEL ' + lvl + '.' });
     });
   });
+  X.hats = X.hats.concat(GHATS);
 
   /* ---------------------------------------------------------- post-build: rename, add pet outfits */
   X.extend = function (STORES, twItem) {
     /* the milestone coats sit in the coat tab, marked EARN IT until a guild hands one over */
     var ct = null; STORES.cloth.tabs.forEach(function (t) { if (t.id === 'coat') ct = t; });
     if (ct) GMILESTONE.forEach(function (id) {
+      if (ct.items.some(function (x) { return x.id === id; })) return;
       var it = Cosmetics.find(id); if (!it) return;
       ct.items.push({ id: id, name: it.name, price: 0, desc: it.desc, pv: { look: 1, slot: 'coat', val: it.val }, req: 0,
         has: function () { return !!Cosmetics.cos().owned[id]; },
