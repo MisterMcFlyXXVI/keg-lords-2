@@ -15,13 +15,76 @@
     for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) if (((i + j + (ph || 0)) & 1) === 0) g.fillRect(Math.round(x) + i, Math.round(y) + j, 1, 1);
   }
   function G_() { return window.Game && Game.g ? Game.g : null; }
+  var ARC_FLAGS = ['bottle', 'sloop', 'seadog', 'maiden', 'crew', 'xmap'];
+  function isArcFlag(k) { return ARC_FLAGS.indexOf(k) >= 0 || /^tip_[a-z0-9_]+$/i.test(k); }
+  function arcData() { try { return JSON.parse(localStorage.getItem('kl_arc_v1') || '{}') || {}; } catch (e) { return {}; } }
+  function arcTimestamp(o) {
+    var n = Number(o && o.updatedAt);
+    return isFinite(n) && n > 0 ? Math.floor(n) : 0;
+  }
+  function canonFlags(raw) {
+    var flags = {}, keys = [], src = raw && typeof raw === 'object' ? (raw.flags && typeof raw.flags === 'object' ? raw.flags : raw) : {};
+    for (var k in src) if (Object.prototype.hasOwnProperty.call(src, k) && isArcFlag(k) && src[k]) keys.push(k);
+    keys.sort();
+    for (var i = 0; i < keys.length; i++) flags[keys[i]] = true;
+    return flags;
+  }
+  function flagCount(flags) { var n = 0; for (var k in flags) if (Object.prototype.hasOwnProperty.call(flags, k) && flags[k]) n++; return n; }
+  /* Canonical timestamped snapshot for cloud sync: only true one-time milestones and tips. */
+  function exportSave() {
+    var raw = arcData();
+    var flags = canonFlags(raw);
+    var ts = arcTimestamp(raw);
+    if (!ts && flagCount(flags) > 0) {
+      /* Migrate legacy kl_arc_v1 once so repeated collect() hashes stay stable. */
+      ts = Date.now(); raw.updatedAt = ts;
+      try { localStorage.setItem('kl_arc_v1', JSON.stringify(raw)); } catch (e) { }
+    }
+    return { v: 1, updatedAt: ts, flags: flags };
+  }
+  function normalizeSave(input) {
+    if (!input || typeof input !== 'object') return null;
+    var flags = canonFlags(input);
+    return { v: 1, updatedAt: arcTimestamp(input), flags: flags };
+  }
+  /* Pure merge: true wins for every one-time flag, timestamp is the newest edit. */
+  function mergeSave(a, b) {
+    var A = normalizeSave(a) || { v: 1, updatedAt: 0, flags: {} };
+    var B = normalizeSave(b) || { v: 1, updatedAt: 0, flags: {} };
+    var flags = {}, keys = [];
+    for (var k in A.flags) if (A.flags[k]) keys.push(k);
+    for (var k2 in B.flags) if (B.flags[k2] && flags[k2] !== true && keys.indexOf(k2) < 0) keys.push(k2);
+    keys.sort();
+    for (var i = 0; i < keys.length; i++) flags[keys[i]] = true;
+    var ts = Math.max(A.updatedAt, B.updatedAt);
+    if (!ts && keys.length) ts = Date.now();
+    return { v: 1, updatedAt: ts, flags: flags };
+  }
+  /* Restore/merge cloud story flags into kl_arc_v1; never clears a milestone already earned. */
+  function importSave(payload) {
+    var incoming = normalizeSave(payload);
+    if (!incoming) return exportSave();
+    var merged = mergeSave(exportSave(), incoming);
+    var raw = arcData();
+    for (var k in merged.flags) if (merged.flags[k]) raw[k] = true;
+    raw.updatedAt = merged.updatedAt || Date.now();
+    try { localStorage.setItem('kl_arc_v1', JSON.stringify(raw)); } catch (e) { }
+    if (merged.flags.sloop) S.sloopBought = true;
+    if (S.bottle && merged.flags.bottle) S.bottle.done = true;
+    if (S.chest && merged.flags.crew) S.chest.done = true;
+    return exportSave();
+  }
   function store(k, v) {
-    try { var o = JSON.parse(localStorage.getItem('kl_arc_v1') || '{}'); if (v === undefined) return !!o[k]; o[k] = v; localStorage.setItem('kl_arc_v1', JSON.stringify(o)); } catch (e) { }
+    try {
+      var o = arcData();
+      if (v === undefined) return !!o[k];
+      o[k] = v; o.updatedAt = Date.now();
+      localStorage.setItem('kl_arc_v1', JSON.stringify(o));
+    } catch (e) { }
     return false;
   }
   function toast(t, c) { if (window.Game && Game.toast) Game.toast(t, c || 'gold'); }
   function sfx(n) { try { if (window.Chiptune) Chiptune.sfx(n); } catch (e) { } }
-  function arcData() { try { return JSON.parse(localStorage.getItem('kl_arc_v1') || '{}'); } catch (e) { return {}; } }
   /* The opening sail from Golden Sands to K-11 is the calm learning run: no random
      encounters until the player reaches The Glorious Sea Dog or opens the old crew's chest. */
   function introCalm() { var a = arcData(); return !(a.seadog || a.maiden || a.crew); }
@@ -347,6 +410,7 @@
     try {
       var o = JSON.parse(localStorage.getItem('kl_arc_v1') || '{}');
       o.sloop = false; o.bottle = false; o.seadog = false; o.maiden = false; o.crew = false;
+      o.updatedAt = Date.now();
       localStorage.setItem('kl_arc_v1', JSON.stringify(o));
     } catch (e) { }
   }
@@ -432,6 +496,7 @@
       begin: realBegin, tick: tick, drawWorld: drawWorld, drawScroll: drawScroll, prompt: prompt,
       close: close, sailName: sailName, kegUp: kegUp, kegs: kegs, hold: hold, buySloop: buySloop,
       sloopBought: sloopBought, resetOpening: resetOpening, introCalm: introCalm, atSeadog: atSeadog, note: function () { return BOTTLE.slice(); },
+      exportSave: exportSave, importSave: importSave, mergeSave: mergeSave,
       deck: deck, catchFish: catchFish, fortNear: fortNear, takeKeg: takeKeg,
       tipLine: tipLine,
       bottlePos: function () { return S.bottle; },

@@ -134,15 +134,27 @@
 
   /* Keep the opening deck clean: the DOM top bar, D-pad and hotkeys stay blocked
      until the departure ends or is skipped; A/B remain live so either can skip. */
-  function setCastoffChrome(on) {
+  var chromeTimer = null;
+  function setCastoffChrome(on, holdTop) {
     var tr = document.getElementById('topRight');
-    if (tr) tr.style.display = on ? 'none' : '';
     var dp = document.getElementById('dpad');
+    var ab = document.getElementById('abtns');
+    if (chromeTimer) { clearTimeout(chromeTimer); chromeTimer = null; }
+    if (on) {
+      if (tr) tr.style.display = 'none';
+    } else if (holdTop && tr) {
+      /* A tap on the drawn SKIP plate must not click the DOM MAP button that
+         appears at the same spot when cast-off ends; hold the top bar briefly. */
+      tr.style.display = 'none';
+      chromeTimer = setTimeout(function () {
+        chromeTimer = null;
+        tr.style.display = '';
+      }, 320);
+    } else if (tr) tr.style.display = '';
     if (dp) {
       dp.style.display = on ? 'none' : '';
       if (on) Array.prototype.forEach.call(dp.querySelectorAll('.dbtn'), function (b) { b.classList.remove('on'); });
     }
-    var ab = document.getElementById('abtns');
     if (ab) ab.style.display = '';
   }
 
@@ -191,7 +203,7 @@
     var c = C.cast;
     if (!c) return;
     c.active = false; C.cast = null;
-    setCastoffChrome(false);
+    setCastoffChrome(false, true);
     if (g) {
       g.camLock = null; g.camZoomFx = null;
       if (g.sloop) {

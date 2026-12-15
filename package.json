@@ -5,7 +5,10 @@
   "description": "Keg Lords - a 480x320 GBA-style pirate adventure. Zero-build static HTML/JS PWA.",
   "scripts": {
     "build": "echo static",
-    "start": "python3 -m http.server 3000"
+    "start": "python3 -m http.server 3000",
+    "test": "npm run audit && npm run gate",
+    "audit": "node tools/audit.mjs",
+    "gate": "node tools/gate.mjs"
   },
   "devDependencies": {
     "playwright": "^1.49.1",

@@ -49,12 +49,27 @@
     w.shipUpgrades = g.upgrades;
     w.factionXp = { rep: g.rep | 0, heroism: Crew.S.heroism | 0 };
     if (window.Extras) w.extras = Extras.exportSave();
+    if (window.Arc && Arc.exportSave) w.arc = Arc.exportSave();
     return { name: Crew.S.me.name, wallet: w, save: save };
   }
   function hasLocalProgress() {
     var p = collect();
     var owned = p.wallet.cos && p.wallet.cos.owned ? Object.keys(p.wallet.cos.owned).length : 0;
-    return !!p.save || p.wallet.personalGold > 0 || owned > 8;
+    var arcFlags = p.wallet.arc && p.wallet.arc.flags ? Object.keys(p.wallet.arc.flags).length : 0;
+    return !!p.save || p.wallet.personalGold > 0 || owned > 8 || arcFlags > 0;
+  }
+  function arcExtra(a, b) {
+    if (!a) return false;
+    var af = a.flags || {}, bf = (b && (b.flags || b)) || {};
+    for (var k in af) if (af[k] && !bf[k]) return true;
+    return false;
+  }
+  /* Merge cloud kl_arc_v1 milestones into local storage before any save choice. */
+  function mergeCloudArc(cloud) {
+    if (!cloud || !window.Arc || !Arc.importSave) return null;
+    var w = cloud.wallet || {}, arc = w.arc || cloud.arc;
+    if (!arc) return null;
+    return Arc.importSave(arc);
   }
 
   function applyCloud(cloud) {
@@ -63,11 +78,17 @@
     if (!w.name && cloud.display_name) w.name = cloud.display_name;
     Crew.importWallet(w);
     if (window.Extras && w.extras) Extras.importSave(w.extras);
+    var arcPush = false, arcIn = w.arc || cloud.arc;
+    if (window.Arc && Arc.importSave && arcIn) {
+      var mergedArc = Arc.importSave(arcIn);
+      arcPush = arcExtra(mergedArc, arcIn);
+    }
     Game.reloadFromStorage(w);
     writeSync({ uid: Cloud.userId(), rev: cloud.rev, hash: hashOf(collect()), at: Date.now() });
     view.choice = null;
     view.status = 'CLOUD SAVE LOADED';
     toast('CLOUD SAVE LOADED', 'gold');
+    if (arcPush) touch();            /* push merged local milestones back to the cloud */
   }
 
   function push(force) {
@@ -83,7 +104,7 @@
         } else if (r && r.conflict) {
           var local = hashOf(p), cloudRev = r.profile;
           if (st.uid === uid && st.hash === local) { applyCloud(cloudRev); }      /* nothing changed here: just pull */
-          else { view.choice = { cloud: cloudRev }; open('CLOUD SAVE CHANGED ON ANOTHER DEVICE. CHOOSE ONE.'); }
+          else { mergeCloudArc(cloudRev); view.choice = { cloud: cloudRev }; open('CLOUD SAVE CHANGED ON ANOTHER DEVICE. CHOOSE ONE.'); }
         }
       })
       .catch(function (e) { view.status = 'SYNC PAUSED: ' + nice(e); })
@@ -102,11 +123,13 @@
           return push(false).then(function () { toast('PIRATE BOUND TO YOUR ACCOUNT', 'gold'); });
         }
         if (st.uid === uid && st.rev === cloud.rev) {
-          if (lh !== st.hash) return push(false);
+          mergeCloudArc(cloud);
+          if (lh !== st.hash || hashOf(collect()) !== st.hash) return push(false);
           view.status = 'IN SYNC'; return null;
         }
         var localDirty = st.uid === uid ? lh !== st.hash : hasLocalProgress();
         if (!localDirty) return applyCloud(cloud);
+        mergeCloudArc(cloud);
         view.choice = { cloud: cloud };
         open(st.uid === uid ? 'CLOUD SAVE CHANGED ON ANOTHER DEVICE. CHOOSE ONE.'
           : 'THIS ACCOUNT ALREADY HAS A CLOUD SAVE. CHOOSE WHICH PIRATE TO KEEP.');
@@ -191,7 +214,7 @@
       if (Crew.rename(F.pirate)) { touch(); say('PIRATE NAME SET.', 'ok'); } else say('PICK A NAME (LETTERS AND NUMBERS).', 'err');
     },
     usecloud: function () { if (view.choice) { applyCloud(view.choice.cloud); render(); } },
-    keeplocal: function () { view.choice = null; push(true).then(function () { say('THIS DEVICE\'S PIRATE NOW OWNS THE CLOUD SAVE.', 'ok'); return processInvite(); }); },
+    keeplocal: function () { if (view.choice && view.choice.cloud) mergeCloudArc(view.choice.cloud); view.choice = null; push(true).then(function () { say('THIS DEVICE\'S PIRATE NOW OWNS THE CLOUD SAVE.', 'ok'); return processInvite(); }); },
     create: function () {
       busy(true);
       Crew.createWorld(F.worldName.trim() || 'Keg Lords').then(function (w) {

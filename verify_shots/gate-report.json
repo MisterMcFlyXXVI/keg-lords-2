@@ -1,0 +1,561 @@
+{
+  "gate": "keg-lords-v159",
+  "generatedAt": "2026-12-15T18:18:09.780Z",
+  "url": "http://127.0.0.1:43267",
+  "viewports": {
+    "390x844": {
+      "name": "390x844",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 2
+      },
+      "checks": [
+        {
+          "name": "title screen boots",
+          "ok": true,
+          "detail": "title"
+        },
+        {
+          "name": "viewport classified as portrait",
+          "ok": true,
+          "detail": "{\"p\":true,\"l\":false,\"w\":480,\"h\":1039}"
+        },
+        {
+          "name": "no horizontal overflow",
+          "ok": true,
+          "detail": "390 <= 390"
+        },
+        {
+          "name": "core systems present",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "New Voyage hotspot present",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "New Voyage target >= 44 CSS px",
+          "ok": true,
+          "detail": "325.0x52.0"
+        },
+        {
+          "name": "Captain generator opens",
+          "ok": true,
+          "detail": "DOG-EARED JACK"
+        },
+        {
+          "name": "Captain confirm hotspot present",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Opening starts on Golden Sands wake",
+          "ok": true,
+          "detail": "wake"
+        },
+        {
+          "name": "Bottle note opens",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Pan reaches Larinna on the pier",
+          "ok": true,
+          "detail": "larinna"
+        },
+        {
+          "name": "Larinna mobile offer panel opens",
+          "ok": true,
+          "detail": "BUY SLOOP - 2,000 G"
+        },
+        {
+          "name": "Cast-off runs with 24s timeline",
+          "ok": true,
+          "detail": "dur=24 step=0.82"
+        },
+        {
+          "name": "Cast-off SKIP target >= 44 CSS px",
+          "ok": true,
+          "detail": "71.5x46.3"
+        },
+        {
+          "name": "SKIP transitions to live full-sail",
+          "ok": true,
+          "detail": "{\"sail\":2,\"speed\":159}"
+        },
+        {
+          "name": "Touch helm controls visible after cast-off",
+          "ok": true,
+          "detail": "dpad=grid ab=block"
+        },
+        {
+          "name": "No horizontal overflow in sail",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Diorama enter accepted",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Island diorama renders with pins",
+          "ok": true,
+          "detail": "{\"active\":true,\"slug\":\"g16-plunder-valley\",\"pins\":4,\"secrets\":4,\"dpr\":2}"
+        },
+        {
+          "name": "Hotspot sheet opens from real pin tap",
+          "ok": true,
+          "detail": "[\"< SHIP\",\"JOURNAL 0/4\",\"DIG\",\"TALK\",\"CLOSE\"]"
+        },
+        {
+          "name": "Hotspot sheet has CLOSE",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Hotspot sheet closes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "HUD JOURNAL target present",
+          "ok": true,
+          "detail": "JOURNAL 0/4"
+        },
+        {
+          "name": "Diorama HUD target >= 44 CSS px",
+          "ok": true,
+          "detail": "136.5x46.3"
+        },
+        {
+          "name": "Book overlay opens",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Book overlay closes on tap",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Mobile dialogue panel opens",
+          "ok": true,
+          "detail": "{\"id\":\"mooring\",\"lines\":2,\"line\":0,\"name\":\"PLUNDER VALLEY MOORING\"}"
+        },
+        {
+          "name": "Dialogue advances and closes on tap",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Minigame launches from hotspot DIG",
+          "ok": true,
+          "detail": "{\"active\":true,\"kind\":\"dig\",\"phase\":\"in\",\"name\":\"PLUNDER VALLEY BURIED CACHE\",\"tier\":1}"
+        },
+        {
+          "name": "Minigame closes back to diorama",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Explore Trail opens scroll overlay",
+          "ok": true,
+          "detail": "{\"state\":\"extra\",\"active\":true,\"legs\":3,\"leg\":null,\"hasCur\":true,\"hot\":3}"
+        },
+        {
+          "name": "Trail overlay closes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "zero page/console/HTTP errors",
+          "ok": true,
+          "detail": "page=0 console=0 http=0"
+        }
+      ],
+      "shots": [
+        "gate-390-title.png",
+        "gate-390-captain.png",
+        "gate-390-castoff.png",
+        "gate-390-sail.png",
+        "gate-390-diorama.png",
+        "gate-390-diorama-sheet.png",
+        "gate-390-diorama-book.png",
+        "gate-390-mobile-dialogue.png",
+        "gate-390-minigame.png",
+        "gate-390-trail.png"
+      ],
+      "state": {
+        "boot": {
+          "state": "title",
+          "buffer": [
+            480,
+            1039
+          ],
+          "inner": [
+            390,
+            844
+          ]
+        },
+        "captain": {
+          "state": "pirates",
+          "name": "DOG-EARED JACK"
+        },
+        "castoff": {
+          "castDur": 24,
+          "sail": 1,
+          "speed": 1,
+          "skip": {
+            "x": 384,
+            "y": 10,
+            "w": 88,
+            "h": 57,
+            "vx": 384,
+            "vy": 10,
+            "vw": 88,
+            "vh": 56
+          }
+        },
+        "sail": {
+          "state": "play",
+          "mode": "sail",
+          "sail": 2,
+          "speed": 159,
+          "dpad": "grid",
+          "ab": "block",
+          "overflow": true
+        },
+        "diorama": {
+          "active": true,
+          "slug": "g16-plunder-valley",
+          "pins": 4,
+          "secrets": 4,
+          "dpr": 2
+        },
+        "sheet": {
+          "sel": "cache",
+          "buttons": [
+            "< SHIP",
+            "JOURNAL 0/4",
+            "DIG",
+            "TALK",
+            "CLOSE"
+          ]
+        },
+        "dialogue": {
+          "id": "mooring",
+          "lines": 2,
+          "line": 0,
+          "name": "PLUNDER VALLEY MOORING"
+        },
+        "minigame": {
+          "active": true,
+          "kind": "dig",
+          "phase": "in",
+          "name": "PLUNDER VALLEY BURIED CACHE",
+          "tier": 1
+        },
+        "trail": {
+          "started": true,
+          "state": "extra",
+          "active": true,
+          "legs": 3,
+          "leg": null,
+          "hasCur": true,
+          "hot": 3
+        }
+      },
+      "errors": {
+        "page": [],
+        "console": [],
+        "http": []
+      },
+      "ok": true
+    },
+    "844x390": {
+      "name": "844x390",
+      "viewport": {
+        "width": 844,
+        "height": 390,
+        "deviceScaleFactor": 1
+      },
+      "checks": [
+        {
+          "name": "title screen boots",
+          "ok": true,
+          "detail": "title"
+        },
+        {
+          "name": "viewport classified as landscape",
+          "ok": true,
+          "detail": "{\"p\":false,\"l\":true,\"w\":693,\"h\":320}"
+        },
+        {
+          "name": "no horizontal overflow",
+          "ok": true,
+          "detail": "844 <= 844"
+        },
+        {
+          "name": "core systems present",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "New Voyage hotspot present",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "New Voyage target >= 44 CSS px",
+          "ok": true,
+          "detail": "414.1x48.8"
+        },
+        {
+          "name": "Captain generator opens",
+          "ok": true,
+          "detail": "DOG-EARED JACK"
+        },
+        {
+          "name": "Captain confirm hotspot present",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Opening starts on Golden Sands wake",
+          "ok": true,
+          "detail": "wake"
+        },
+        {
+          "name": "Bottle note opens",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Pan reaches Larinna on the pier",
+          "ok": true,
+          "detail": "larinna"
+        },
+        {
+          "name": "Larinna mobile offer panel opens",
+          "ok": true,
+          "detail": "BUY SLOOP - 2,000 G"
+        },
+        {
+          "name": "Cast-off runs with 24s timeline",
+          "ok": true,
+          "detail": "dur=24 step=0.8"
+        },
+        {
+          "name": "Cast-off SKIP target >= 44 CSS px",
+          "ok": true,
+          "detail": "107.2x53.6"
+        },
+        {
+          "name": "SKIP transitions to live full-sail",
+          "ok": true,
+          "detail": "{\"sail\":2,\"speed\":159}"
+        },
+        {
+          "name": "Touch helm controls visible after cast-off",
+          "ok": true,
+          "detail": "dpad=grid ab=block"
+        },
+        {
+          "name": "No horizontal overflow in sail",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Diorama enter accepted",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Island diorama renders with pins",
+          "ok": true,
+          "detail": "{\"active\":true,\"slug\":\"g16-plunder-valley\",\"pins\":4,\"secrets\":4,\"dpr\":1}"
+        },
+        {
+          "name": "Hotspot sheet opens from real pin tap",
+          "ok": true,
+          "detail": "[\"< SHIP\",\"JOURNAL 0/4\",\"DIG\",\"TALK\",\"CLOSE\"]"
+        },
+        {
+          "name": "Hotspot sheet has CLOSE",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Hotspot sheet closes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "HUD JOURNAL target present",
+          "ok": true,
+          "detail": "JOURNAL 0/4"
+        },
+        {
+          "name": "Diorama HUD target >= 44 CSS px",
+          "ok": true,
+          "detail": "204.6x68.3"
+        },
+        {
+          "name": "Book overlay opens",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Book overlay closes on tap",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Mobile dialogue panel opens",
+          "ok": true,
+          "detail": "{\"id\":\"mooring\",\"lines\":2,\"line\":0,\"name\":\"PLUNDER VALLEY MOORING\"}"
+        },
+        {
+          "name": "Dialogue advances and closes on tap",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Minigame launches from hotspot DIG",
+          "ok": true,
+          "detail": "{\"active\":true,\"kind\":\"dig\",\"phase\":\"play\",\"name\":\"PLUNDER VALLEY BURIED CACHE\",\"tier\":1}"
+        },
+        {
+          "name": "Minigame closes back to diorama",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Explore Trail opens scroll overlay",
+          "ok": true,
+          "detail": "{\"state\":\"extra\",\"active\":true,\"legs\":3,\"leg\":null,\"hasCur\":true,\"hot\":3}"
+        },
+        {
+          "name": "Trail overlay closes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "zero page/console/HTTP errors",
+          "ok": true,
+          "detail": "page=0 console=0 http=0"
+        }
+      ],
+      "shots": [
+        "gate-844-title.png",
+        "gate-844-captain.png",
+        "gate-844-castoff.png",
+        "gate-844-sail.png",
+        "gate-844-diorama.png",
+        "gate-844-diorama-sheet.png",
+        "gate-844-diorama-book.png",
+        "gate-844-mobile-dialogue.png",
+        "gate-844-minigame.png",
+        "gate-844-trail.png"
+      ],
+      "state": {
+        "boot": {
+          "state": "title",
+          "buffer": [
+            693,
+            320
+          ],
+          "inner": [
+            844,
+            390
+          ]
+        },
+        "captain": {
+          "state": "pirates",
+          "name": "DOG-EARED JACK"
+        },
+        "castoff": {
+          "castDur": 24,
+          "sail": 1,
+          "speed": 1,
+          "skip": {
+            "x": 597,
+            "y": 6,
+            "w": 88,
+            "h": 44,
+            "vx": 597,
+            "vy": 6,
+            "vw": 88,
+            "vh": 26
+          }
+        },
+        "sail": {
+          "state": "play",
+          "mode": "sail",
+          "sail": 2,
+          "speed": 159,
+          "dpad": "grid",
+          "ab": "block",
+          "overflow": true
+        },
+        "diorama": {
+          "active": true,
+          "slug": "g16-plunder-valley",
+          "pins": 4,
+          "secrets": 4,
+          "dpr": 1
+        },
+        "sheet": {
+          "sel": "cache",
+          "buttons": [
+            "< SHIP",
+            "JOURNAL 0/4",
+            "DIG",
+            "TALK",
+            "CLOSE"
+          ]
+        },
+        "dialogue": {
+          "id": "mooring",
+          "lines": 2,
+          "line": 0,
+          "name": "PLUNDER VALLEY MOORING"
+        },
+        "minigame": {
+          "active": true,
+          "kind": "dig",
+          "phase": "play",
+          "name": "PLUNDER VALLEY BURIED CACHE",
+          "tier": 1
+        },
+        "trail": {
+          "started": true,
+          "state": "extra",
+          "active": true,
+          "legs": 3,
+          "leg": null,
+          "hasCur": true,
+          "hot": 3
+        }
+      },
+      "errors": {
+        "page": [],
+        "console": [],
+        "http": []
+      },
+      "ok": true
+    }
+  },
+  "summary": {
+    "passed": 66,
+    "failed": 0,
+    "pageErrors": 0,
+    "consoleErrors": 0,
+    "httpErrors": 0
+  },
+  "ok": true
+}
