@@ -284,27 +284,27 @@
       y += 30;
       for (var k = 0; k < Crew.KIT.length; k++) {
         var kit = Crew.KIT[k], built = !!Crew.S.kit[kit.id];
-        var kx = 8 + (k % 2) * 236, ky = y + Math.floor(k / 2) * 58;
-        Art.panel(ctx, kx, ky, 228, 52, 'hud');
+        var kx = 8 + (k % 2) * 236, ky = y + Math.floor(k / 2) * 62;
+        Art.panel(ctx, kx, ky, 228, 56, 'hud');
         Art.text(ctx, Viewport.clipText(kit.name, 14), kx + 10, ky + 9, { color: built ? 'steel' : 'bone', scale: 2, shadow: 'dark' });
-        Art.text(ctx, built ? 'BUILT' : kit.cost + ' G', kx + 218, ky + 29, { color: built ? 'green' : 'brass', align: 'right', scale: 2, shadow: 'dark' });
-        if (!built) hot.push({ x: kx, y: ky, w: 228, h: 52, act: 'kit', id: kit.id });
+        Art.text(ctx, built ? 'BUILT' : kit.cost + ' G', kx + 218, ky + 31, { color: built ? 'green' : 'brass', align: 'right', scale: 2, shadow: 'dark' });
+        if (!built) hot.push({ x: kx, y: ky, w: 228, h: 56, act: 'kit', id: kit.id });
       }
-      y += Math.ceil(Crew.KIT.length / 2) * 58 + 4;
-      Art.panel(ctx, 8, y, 464, 94, 'hud');
+      y += Math.ceil(Crew.KIT.length / 2) * 62 + 4;
+      Art.panel(ctx, 8, y, 464, 100, 'hud');
       Art.text(ctx, 'DONATE TO THE HOARD', 20, y + 8, { color: 'steel', scale: 2, shadow: 'dark' });
-      mBtn(ctx, 'DONATE 100G', 16, y + 32, 216, 52, false, 'brass');
-      mBtn(ctx, 'DONATE 1000G', 244, y + 32, 220, 52, false, 'brass');
-      hot.push({ x: 16, y: y + 32, w: 216, h: 52, act: 'donate', index: 100 });
-      hot.push({ x: 244, y: y + 32, w: 220, h: 52, act: 'donate', index: 1000 });
-      y += 100;
+      mBtn(ctx, 'DONATE 100G', 16, y + 32, 216, 58, false, 'brass');
+      mBtn(ctx, 'DONATE 1000G', 244, y + 32, 220, 58, false, 'brass');
+      hot.push({ x: 16, y: y + 32, w: 216, h: 58, act: 'donate', index: 100 });
+      hot.push({ x: 244, y: y + 32, w: 220, h: 58, act: 'donate', index: 1000 });
+      y += 106;
       mBtn(ctx, 'REST AND SAVE THE VOYAGE', 8, y, 464, 62, true);
       hot.push({ x: 8, y: y, w: 464, h: 62, act: 'rest' });
       y += 68;
       if (window.Restoration) {
-        mBtn(ctx, 'RESTORATION >', 8, y, 464, 52, false, 'steel');
-        hot.push({ x: 8, y: y, w: 464, h: 52, fn: function () { Game.g.state = 'restore'; } });
-        y += 58;
+        mBtn(ctx, 'RESTORATION >', 8, y, 464, 56, false, 'steel');
+        hot.push({ x: 8, y: y, w: 464, h: 56, fn: function () { Game.g.state = 'restore'; } });
+        y += 62;
       }
       var by = Math.max(y, vh - 76);
       mBtn(ctx, 'CLOSE', 8, by, 148, 66, false);
@@ -365,15 +365,17 @@
     mBg(ctx);
     var ox = port ? 0 : Math.round((vw - W) / 2);
     var oy = port ? Math.round((vh - H) / 2) : 0;
+    var closeBtn = null;
     if (port) {
       Art.panel(ctx, 8, 70, 464, 88, 'hud');
       Art.text(ctx, 'CAPTAIN LEDGER', 240, 84, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
       Art.text(ctx, Viewport.clipText(title, 30), 240, 112, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
       rr(ctx, P.ink, 0, oy - 8, vw, 8); rr(ctx, P.brassDk, 0, oy - 4, vw, 1);
       rr(ctx, P.ink, 0, oy + H, vw, 8); rr(ctx, P.brassDk, 0, oy + H + 4, vw, 1);
-      Art.panel(ctx, 8, oy + H + 20, 464, 92, 'hud');
-      Art.text(ctx, 'TAP A ROW TO OPEN IT', 240, oy + H + 34, { color: 'bone', align: 'center', scale: 2, shadow: 'dark' });
-      Art.text(ctx, 'CAPTAIN LEDGER', 240, oy + H + 62, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+      Art.panel(ctx, 8, oy + H + 20, 464, 38, 'hud');
+      Art.text(ctx, 'TAP A ROW TO OPEN IT', 240, oy + H + 32, { color: 'bone', align: 'center', scale: 2, shadow: 'dark' });
+      /* unmistakable thumb-sized way out: 464x72 buffer units is ~58 CSS px tall at 390 wide */
+      closeBtn = { x: 8, y: oy + H + 66, w: 464, h: 72 };
     } else {
       var rw = Math.max(0, ox), rx = ox + W;
       [0, 1].forEach(function (idx) {
@@ -390,6 +392,9 @@
           rr(ctx, P.brassDk, sx + 8, y2 + 26, Math.max(4, rw - 16), 1);
         }
       });
+      /* landscape: the left rail carries a full-width CLOSE plate, always clear of the cabinet art */
+      if (rw >= 56) closeBtn = { x: 6, y: vh - 66, w: rw - 12, h: 56 };
+      else closeBtn = { x: 4, y: vh - 62, w: Math.max(56, rw), h: 56 };
     }
     ctx.save();
     ctx.beginPath(); ctx.rect(ox, oy, W, H); ctx.clip();
@@ -397,7 +402,15 @@
     var hot = fn(ctx, g) || [];
     ctx.restore();
     rr(ctx, P.ink, ox, oy, W, 2); rr(ctx, P.ink, ox, oy + H - 2, W, 2);
-    return hot.map(function (h) { return { x: h.x + ox, y: h.y + oy, w: h.w, h: h.h, act: h.act, index: h.index, id: h.id, fn: h.fn }; });
+    /* legacy 8-12px close strips would sit under the MUSIC/MAP buttons: the CLOSE plate replaces them */
+    hot = hot.filter(function (h) { return !(h.act === 'close' && h.h < 40); });
+    var out = hot.map(function (h) { return { x: h.x + ox, y: h.y + oy, w: h.w, h: h.h, act: h.act, index: h.index, id: h.id, fn: h.fn, owner: h.owner }; });
+    /* the cabinet's own close plate wins over the legacy 8-12px close strips, which stay as a backup */
+    if (closeBtn) {
+      mBtn(ctx, 'CLOSE', closeBtn.x, closeBtn.y, closeBtn.w, closeBtn.h, true, 'brass');
+      out.unshift({ x: closeBtn.x, y: closeBtn.y, w: closeBtn.w, h: closeBtn.h, act: 'close' });
+    }
+    return out;
   }
 
   function drawShop(ctx, g) { return isMob() ? drawShopMobile(ctx, g) : drawShopLegacy(ctx, g); }
@@ -715,7 +728,8 @@
       Art.text(ctx, '40% HOARD', 396, 122, { color: 'green', align: 'center', shadow: 'dark' });
       button(ctx, 344, 140, 104, 22, 'green');
       Art.text(ctx, '[A] SIGN', 396, 148, { color: 'white', align: 'center', shadow: 'dark' });
-      hot.push({ x: 344, y: 140, w: 104, h: 22, act: 'sign' });
+      /* hit area is taller than the 22px plate so a thumb lands on it (nothing else lives below) */
+      hot.push({ x: 336, y: 128, w: 120, h: 62, act: 'sign' });
       Art.text(ctx, CREW_HINT, 240, 285, { color: 'teal', align: 'center', shadow: 'dark' });
       return hot;
     }
@@ -806,7 +820,8 @@
       var boarding = Crew.boarding() && Crew.boarding().owner === f.id;
       button(ctx, 320, y + 20, 128, 15, boarding ? 'green' : 'wood');
       Art.text(ctx, boarding ? 'ON BOARD AS MATE' : '[A] BOARD AS MATE', 384, y + 24, { color: 'white', align: 'center', shadow: null });
-      hot.push({ x: 320, y: y + 20, w: 128, h: 15, act: boarding ? 'unboard' : 'board', owner: f.id });
+      /* the whole crewmate row is the target, so a thumb never needs the 15px plate */
+      hot.push({ x: 24, y: y - 4, w: 432, h: 38, act: boarding ? 'unboard' : 'board', owner: f.id });
       y += 42;
       if (y > 190) break;
     }
@@ -1086,10 +1101,11 @@
     if (window.Life) Life.deck(ctx, g, v);
     if (window.Arc) Arc.deck(ctx, g);
     /* voyage plaque, GBA parchment with ink type */
-    Art.panel(ctx, 6, 6, 224, 40, 'parch');
+    /* three stacked lines: the destination and the guild never share a row, so neither can overprint the other */
+    Art.panel(ctx, 6, 6, 224, 52, 'parch');
     Art.text(ctx, isMate ? 'FIRST MATE OF ' + captain.name : 'YOUR SLOOP', 16, 12, { color: 'ink', shadow: null });
     Art.text(ctx, 'TO ' + v.toName, 16, 25, { color: 'brown', shadow: null });
-    Art.text(ctx, Crew.FACTION[v.faction].name, 220, 25, { color: 'brown', align: 'right', shadow: null });
+    Art.text(ctx, Crew.FACTION[v.faction].name, 16, 38, { color: 'brown', shadow: null });
     /* landscape keeps the timer clear of the DOM Music/Map buttons (which start at legacy x~466) */
     var lhx = (window.Viewport && Viewport.landscape) ? -14 : 0;
     Art.panel(ctx, 270 + lhx, 6, 204, 40, 'dark');
@@ -1106,10 +1122,10 @@
     /* the cooked meal and its quality, so the buff is readable at the helm */
     if (window.Extras) {
       var meal = Extras.S().prov, mk = meal && Extras.PROV[meal.kind];
-      Art.panel(ctx, 6, 150, 184, 17, 'dark');
+      Art.panel(ctx, 6, 206, 184, 17, 'dark');
       Art.text(ctx, meal && mk ? 'MEAL: ' + mk.name + '  ' + (meal.q >= 1 ? 'GOLD' : 'SEARED') : 'MEAL: NONE - COOK BELOW DECK',
-        14, 155, { color: meal ? 'green' : 'grey', shadow: 'dark' });
-      hot.push({ x: 6, y: 136, w: 184, h: 56, act: 'galley' });
+        14, 211, { color: meal ? 'green' : 'grey', shadow: 'dark' });
+      hot.push({ x: 6, y: 202, w: 184, h: 40, act: 'galley' });
     }
 
     /* watch prompts on a parchment strip, dark ink so it always reads */
@@ -1136,19 +1152,20 @@
     hot.push({ x: 400, y: 34, w: 74, h: 56, act: 'galley' });
     /* watch stations: the captain keeps the helm while the 3/4 ship runs her course.
        Every invisible hit box is 56 canvas px tall = 44 CSS px at 390 wide. */
-    Art.panel(ctx, 6, 70, 92, 15, 'dark'); Art.text(ctx, 'FISH [F]', 52, 74, { color: 'teal', align: 'center', shadow: 'dark' });
-    hot.push({ x: 6, y: 52, w: 92, h: 56, act: 'fish' });
-    Art.panel(ctx, 6, 88, 92, 15, 'dark'); Art.text(ctx, 'CROW\'S NEST [S]', 52, 92, { color: 'teal', align: 'center', shadow: 'dark' });
-    hot.push({ x: 6, y: 70, w: 92, h: 56, act: 'spy' });
-    Art.panel(ctx, 6, 106, 92, 15, 'dark'); Art.text(ctx, '[M] MAP TABLE', 52, 110, { color: 'teal', align: 'center', shadow: 'dark' });
-    hot.push({ x: 6, y: 88, w: 92, h: 56, act: 'mapdeck' });
+    /* three stacked stations, each 38 buffer px tall (46 CSS px at 844x390) with its own non-overlapping hit box */
+    Art.panel(ctx, 6, 80, 92, 38, 'dark'); Art.text(ctx, 'FISH [F]', 52, 95, { color: 'teal', align: 'center', shadow: 'dark' });
+    hot.push({ x: 6, y: 80, w: 92, h: 38, act: 'fish' });
+    Art.panel(ctx, 6, 120, 92, 38, 'dark'); Art.text(ctx, 'CROW\'S NEST [S]', 52, 135, { color: 'teal', align: 'center', shadow: 'dark' });
+    hot.push({ x: 6, y: 120, w: 92, h: 38, act: 'spy' });
+    Art.panel(ctx, 6, 160, 92, 38, 'dark'); Art.text(ctx, '[M] MAP TABLE', 52, 175, { color: 'teal', align: 'center', shadow: 'dark' });
+    hot.push({ x: 6, y: 160, w: 92, h: 38, act: 'mapdeck' });
     if (v.tailwind) Art.text(ctx, 'TAILWIND USED', 474 + lhx, 60, { color: 'gold', align: 'right', shadow: 'dark' });
     /* the emissary pennant at the mainmast head, and the desk chip beside the galley door */
     if (window.Emissary && Emissary.active && Emissary.active()) {
       Emissary.drawPennant(ctx, 247, 76, 1, g.time);
-      Art.panel(ctx, 6, 52, 92, 16, 'dark');
-      Art.text(ctx, 'EMISSARY ' + Emissary.roman(Emissary.grade()), 52, 56, { color: 'gold', align: 'center', shadow: 'dark' });
-      hot.push({ x: 6, y: 32, w: 92, h: 56, act: 'emissary' });
+      Art.panel(ctx, 6, 60, 92, 18, 'dark');
+      Art.text(ctx, 'EMISSARY ' + Emissary.roman(Emissary.grade()), 52, 65, { color: 'gold', align: 'center', shadow: 'dark' });
+      hot.push({ x: 6, y: 58, w: 92, h: 22, act: 'emissary' });
     }
     hot.push({ x: 0, y: 0, w: 56, h: 56, act: 'close' });
     return hot;

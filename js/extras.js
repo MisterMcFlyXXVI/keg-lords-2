@@ -431,7 +431,7 @@
   function wrapLines(txt, n) { return Art.wrap ? Art.wrap(txt, n) : [txt]; }
 
   var HUB = {
-    overWorld: true,
+    overWorld: true, thumbClose: true,
     draw: function (ctx, g, hot) {
       ctx.fillStyle = 'rgba(6,10,16,.80)'; ctx.fillRect(0, 0, W, H);
       Art.panel(ctx, 10, 8, 460, 304, 'wood');
@@ -532,6 +532,7 @@
   }
 
   var RECAP = {
+    thumbClose: true,
     overWorld: true,
     draw: function (ctx, g, hot) {
       ctx.fillStyle = 'rgba(6,10,16,.82)'; ctx.fillRect(0, 0, W, H);
@@ -887,8 +888,20 @@
     var m = mod(), hot = [];
     if (!m) { M.hot = hot; return hot; }
     if (m.draw) m.draw(ctx, g, hot);
+    if (m.thumbClose) thumbClose(ctx, hot);
     M.hot = hot;
     return hot;
+  }
+  /* Phone ergonomics: menu screens drawn in the 480x320 art box get a full-size CLOSE plate in
+     free screen space (portrait: bottom edge; landscape: right rail), pushed last so it wins. */
+  function thumbClose(ctx, hot) {
+    var V = window.Viewport; if (!V || !V.mobile) return;
+    var x, y, w, h;
+    if (V.portrait) { x = 8; w = 464; h = 72; y = V.h - h - 20; }
+    else { x = 488; w = V.w - x - 8; h = 52; y = V.h - h - 8; if (w < 56) return; }
+    Art.panel(ctx, x, y, w, h, 'hud');
+    Art.text(ctx, 'CLOSE', x + w / 2, y + Math.round((h - 14) / 2), { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
+    hot.push({ x: x, y: y, w: w, h: h, fn: function () { back(); } });
   }
   function pressA() { var m = mod(); if (m && m.A) m.A(); }
   function releaseA() { var m = mod(); if (m && m.Aup) m.Aup(); }

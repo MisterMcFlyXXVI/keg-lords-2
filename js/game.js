@@ -1183,11 +1183,24 @@
   }
 
   /* ---------------- render ---------------- */
-  var lastTouchHide = null;
+  var lastTouchHide = null, lastTopHide = null;
+  /* menu-style Extras screens that never read the D-pad or A/B for gameplay */
+  var PAD_FREE_EXTRAS = { hub: 1, recap: 1, lore: 1, explore: 1, shop: 1, talk: 1, scroll: 1, galley: 1, pets: 1, live: 1 };
   function syncTouchHud() {
+    var xm = (G.state === 'extra' && window.Extras && Extras.current) ? Extras.current() : null;
     var hide = castoffNow() || G.mode === 'diorama' || G.state === 'title' || G.state === 'shop' || G.state === 'tavern' ||
       G.state === 'map' || G.state === 'deck' || G.state === 'voyage' || G.state === 'crew' || G.state === 'tally' ||
-      G.state === 'restore' || G.state === 'tavernroom' || G.state === 'voyagelog' || G.state === 'dialog';
+      G.state === 'restore' || G.state === 'tavernroom' || G.state === 'voyagelog' || G.state === 'dialog' ||
+      G.state === 'commend' || G.state === 'emissary' || G.state === 'shipname' || G.state === 'arcscroll' ||
+      !!(xm && PAD_FREE_EXTRAS[xm]);
+    /* SPY / MUSIC / MAP belong to the open-sea HUD only: every overlay owns the whole screen and
+       its own close button, so the DOM cluster never sits on a tab row or steals a close tap */
+    var topHide = G.state !== 'play' && G.state !== 'title';
+    if (topHide !== lastTopHide) {
+      lastTopHide = topHide;
+      var tr = document.getElementById('topRight');
+      if (tr) tr.classList.toggle('ovl', topHide);
+    }
     if (hide === lastTouchHide) return;
     lastTouchHide = hide;
     var dp = document.getElementById('dpad'), ab = document.getElementById('abtns');

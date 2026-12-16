@@ -1246,7 +1246,8 @@
 
     /* ---- mobile landscape: 2x top strip built around the DOM buttons ---- */
     /* keep the left HUD column clear of the right-hand 2-column action grid (starts at vw-292) */
-    var leftR = Math.max(240, vw - 300);
+    /* ...and stop short of the screen centre, where the sloop sits, so stacked banners never bury it */
+    var leftR = Math.max(240, Math.min(vw - 300, Math.round(vw * 0.42)));
     if (leftR > vw - 16) leftR = vw - 16;
     var ccx = Math.round((8 + leftR) / 2);
     var lchars = Math.max(14, Math.min(30, Math.floor((leftR - 28) / 12)));
@@ -1303,7 +1304,15 @@
       lcur += 30;
     }
     var lshown = 0;
-    for (var lt = g.toasts.length - 1; lt >= 0 && lshown < 2; lt--) {
+    /* the NEXT plate must stay clear of the DOM D-pad: transient toasts give way first */
+    var padTop = vh, dpEl = document.getElementById('dpad'), scrEl = document.getElementById('screen');
+    if (dpEl && scrEl && dpEl.style.display !== 'none') {
+      var dpr = dpEl.getBoundingClientRect(), scr = scrEl.getBoundingClientRect();
+      if (dpr.height && scr.height) padTop = Math.round((dpr.top - scr.top) / (scr.height / vh)) - 4;
+    }
+    var nextRes = (g.mode === 'sail' && g.state === 'play') ? 14 + 2 * 20 + 4 : 0;
+    var toastMax = Math.max(0, Math.min(2, Math.floor((padTop - lcur - nextRes) / 20)));
+    for (var lt = g.toasts.length - 1; lt >= 0 && lshown < toastMax; lt--) {
       var ltst = g.toasts[lt];
       var la = Math.min(1, ltst.age < 0.2 ? ltst.age / 0.2 : Math.max(0, (2.2 - ltst.age) / 0.5));
       if (la <= 0) continue;
@@ -1329,16 +1338,22 @@
       g.nextTap = { x: lbx2, y: lcur, w: lbw, h: lgh, islandId: lgi.islandId || null, act: lgi.act };
     }
     if (g.prompt) {
-      var lpw = Math.min(380, vw - 24);
-      var lpl = Art.wrap(g.prompt, 30).slice(0, 2);
+      /* the action prompt lives between the D-pad and the right-hand action grid, never under either */
+      var gridL = (g.actionGrid && g.actionGrid.x) ? g.actionGrid.x : vw - 292;
+      var padR = 8;
+      if (dpEl && scrEl && dpEl.style.display !== 'none') {
+        var dpr2 = dpEl.getBoundingClientRect(), scr2 = scrEl.getBoundingClientRect();
+        if (dpr2.width && scr2.width) padR = Math.round((dpr2.right - scr2.left) / (scr2.width / vw)) + 6;
+      }
+      var lpx = Math.max(8, padR), lpw = Math.min(380, Math.max(150, gridL - 8 - lpx));
+      var lpl = Art.wrap(g.prompt, Math.max(10, Math.floor((lpw - 24) / 12))).slice(0, 2);
       var lph = 14 + lpl.length * 20;
-      var lpx = Math.round((vw - lpw) / 2);
       var lpy = vh - 8 - lph + Math.round(Math.sin(g.time * 5) * 1);
       if (lpy < lcur) lpy = lcur;
       Art.panel(ctx, lpx, lpy, lpw, lph, 'hud');
       for (var lpi = 0; lpi < lpl.length; lpi++) {
-        var lline = lpi === 1 && lpl.length === 2 ? Viewport.clipText(lpl[lpi], 30) : lpl[lpi];
-        Art.text(ctx, lline, Math.round(vw / 2), lpy + 8 + lpi * 20, { color: 'bone', align: 'center', scale: 2, shadow: 'dark' });
+        var lline = lpi === 1 && lpl.length === 2 ? Viewport.clipText(lpl[lpi], Math.max(10, Math.floor((lpw - 24) / 12))) : lpl[lpi];
+        Art.text(ctx, lline, lpx + Math.round(lpw / 2), lpy + 8 + lpi * 20, { color: 'bone', align: 'center', scale: 2, shadow: 'dark' });
       }
     }
     if (g.spyView && g.mode === 'sail') {
@@ -1397,7 +1412,6 @@
         /* frame label under the live chart */
         var sloopNameM = (g.currentIsland && cleanIslandName(g.currentIsland.name)) || 'AT SEA';
         var chartLabelY = cy0 + 442;
-        Art.text(ctx, 'SLOOP ' + sloopNameM, 20, chartLabelY, { color: 'steel', scale: 2, shadow: 'dark' });
         var realm = 'OPEN SEA', near = null, nd = 1e9;
         World.islands.forEach(function (is) {
           if (is.decor) return;
@@ -1405,6 +1419,7 @@
           if (dd < nd) { nd = dd; near = is; }
         });
         if (near && nd < 720) realm = (World.REGION_NAME && World.REGION_NAME[near.region]) || realm;
+        Art.text(ctx, 'SLOOP ' + Viewport.clipText(sloopNameM, Math.max(6, Math.floor((440 - realm.length * 12 - 12) / 12) - 6)), 20, chartLabelY, { color: 'steel', scale: 2, shadow: 'dark' });
         Art.text(ctx, realm, 460, chartLabelY, { color: 'brass', align: 'right', scale: 2, shadow: 'dark' });
         if (!hasSos) {
           Art.text(ctx, 'DRAG PAN  PINCH / +/- ZOOM  TAP ISLE', 240, cy0 + 468, { color: 'steel', align: 'center', shadow: 'dark' });
@@ -1433,7 +1448,7 @@
       }
       /* voyage + crew + close */
       Art.panel(ctx, 8, 724, 464, 86, 'hud');
-      uiMobBtn(ctx, 'VOYAGE ' + vtxt, 16, 734, 218, 66, false, 'brass');
+      uiMobBtn(ctx, ((sosN || vv) ? 'VOYAGE ' + vtxt : 'SIGN VOYAGE'), 16, 734, 218, 66, false, 'brass');
       uiMobBtn(ctx, 'CREW ' + (g.hoard || 0) + 'G', 244, 734, 220, 66, false, 'brass');
       hot.push({ x: 16, y: 734, w: 218, h: 66, act: 'voyage' });
       hot.push({ x: 244, y: 734, w: 220, h: 66, act: 'crew' });
@@ -1475,7 +1490,7 @@
       uiMobBtn(ctx, tabsL[tL].label, txL, 48, twL, 40, selL);
       hot.push({ x: txL, y: 48, w: twL, h: 40, act: 'tab', index: tabsL[tL].idx });
     }
-    Art.panel(ctx, rx, 94, rw, 138, 'hud');
+    Art.panel(ctx, rx, 94, rw, 128, 'hud');
     if (g.mapTab === 0) {
       var realmL = 'OPEN SEA', nearL = null, ndL = 1e9;
       World.islands.forEach(function (is) {
@@ -1485,14 +1500,16 @@
       });
       if (nearL && ndL < 720) realmL = (World.REGION_NAME && World.REGION_NAME[nearL.region]) || realmL;
       var sloopNameL = (g.currentIsland && cleanIslandName(g.currentIsland.name)) || 'AT SEA';
-      Art.text(ctx, 'SLOOP ' + sloopNameL, rx + 12, 104, { color: 'brass', scale: 2, shadow: 'dark' });
-      Art.text(ctx, realmL, rx + rw - 12, 104, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
-      Art.text(ctx, 'PERSONAL ' + g.gold, rx + 12, 132, { color: 'steel', scale: 2, shadow: 'dark' });
-      Art.text(ctx, 'HOARD ' + (g.hoard || 0), rx + rw - 12, 132, { color: 'brass', align: 'right', scale: 2, shadow: 'dark' });
-      Art.text(ctx, 'TAP ISLE: PREVIEW', rx + 12, 162, { color: 'bone', scale: 2, shadow: 'dark' });
-      Art.text(ctx, 'DRAG PAN  PINCH ZOOM', rx + 12, 188, { color: 'steel', scale: 2, shadow: 'dark' });
-      if (sosN) Art.text(ctx, 'CREW SOS ' + sosN + ' - SEE VOYAGE', rx + 12, 210, { color: 'red', scale: 2, shadow: 'dark' });
-      else Art.text(ctx, 'SAIL TO IN PREVIEW', rx + 12, 210, { color: 'brass', scale: 2, shadow: 'dark' });
+      /* the ship line gets whatever the realm name leaves free, so the two never touch */
+      var shipMaxL = Math.max(6, Math.floor((rw - 24 - realmL.length * 12 - 12) / 12) - 5);
+      Art.text(ctx, 'SLOOP ' + Viewport.clipText(sloopNameL, shipMaxL), rx + 12, 102, { color: 'brass', scale: 2, shadow: 'dark' });
+      Art.text(ctx, realmL, rx + rw - 12, 102, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
+      Art.text(ctx, 'PERSONAL ' + g.gold, rx + 12, 126, { color: 'steel', scale: 2, shadow: 'dark' });
+      Art.text(ctx, 'HOARD ' + (g.hoard || 0), rx + rw - 12, 126, { color: 'brass', align: 'right', scale: 2, shadow: 'dark' });
+      Art.text(ctx, 'TAP ISLE: PREVIEW', rx + 12, 150, { color: 'bone', scale: 2, shadow: 'dark' });
+      Art.text(ctx, 'DRAG PAN  PINCH ZOOM', rx + 12, 174, { color: 'steel', scale: 2, shadow: 'dark' });
+      if (sosN) Art.text(ctx, 'CREW SOS ' + sosN + ' - SEE VOYAGE', rx + 12, 198, { color: 'red', scale: 2, shadow: 'dark' });
+      else Art.text(ctx, 'SAIL TO IN PREVIEW', rx + 12, 198, { color: 'brass', scale: 2, shadow: 'dark' });
     } else {
       var mL = g.maps[g.mapTab - 1];
       Art.text(ctx, Viewport.clipText(mL ? (mL.islandName || 'UNCHARTED') : 'NO MAP', 28), rx + 12, 104, { color: 'brass', scale: 2, shadow: 'dark' });
@@ -1500,12 +1517,12 @@
       Art.text(ctx, mL ? (mL.dug ? 'DONE' : mL.found ? 'X FOUND' : 'DIG') : '', rx + 12, 162, { color: mL && mL.dug ? 'green' : mL && mL.found ? 'brass' : 'steel', scale: 2, shadow: 'dark' });
     }
     var b1w = Math.floor((rw - 6) / 2);
-    uiMobBtn(ctx, 'VOYAGE ' + vtxt, rx, 238, b1w, 42, false, 'brass');
-    uiMobBtn(ctx, 'CREW ' + (g.hoard || 0) + 'G', rx + b1w + 6, 238, rw - b1w - 6, 42, false, 'brass');
-    hot.push({ x: rx, y: 238, w: b1w, h: 42, act: 'voyage' });
-    hot.push({ x: rx + b1w + 6, y: 238, w: rw - b1w - 6, h: 42, act: 'crew' });
-    uiMobBtn(ctx, 'CLOSE CHART', rx, 284, rw, 32, true);
-    hot.push({ x: rx, y: 284, w: rw, h: 32, act: 'close' });
+    uiMobBtn(ctx, ((sosN || vv) ? 'VOYAGE ' + vtxt : 'SIGN VOYAGE'), rx, 226, b1w, 44, false, 'brass');
+    uiMobBtn(ctx, 'CREW ' + (g.hoard || 0) + 'G', rx + b1w + 6, 226, rw - b1w - 6, 44, false, 'brass');
+    hot.push({ x: rx, y: 226, w: b1w, h: 44, act: 'voyage' });
+    hot.push({ x: rx + b1w + 6, y: 226, w: rw - b1w - 6, h: 44, act: 'crew' });
+    uiMobBtn(ctx, 'CLOSE CHART', rx, 274, rw, 42, true);
+    hot.push({ x: rx, y: 274, w: rw, h: 42, act: 'close' });
     var popL = g.mapTab === 0 && g.mapPopup ? World.islandById(g.mapPopup) : null;
     if (popL) { var popHotL = []; drawIslandPopup(ctx, g, popL, popHotL); return popHotL; }
     return hot;
@@ -1794,6 +1811,13 @@
     if (g.mapPopup) return cv;
     var bw = size >= 360 ? Math.max(36, Math.round(size / 11)) : Math.max(18, Math.round(size / 14));
     var bh = Math.max(14, Math.round(size / 18));
+    /* phones: FIT / - / + are real thumb targets (>= 44 CSS px each way), not 20px chips */
+    if (window.Viewport && Viewport.mobile) {
+      var cvs = document.getElementById('screen'), cr = cvs && cvs.getBoundingClientRect();
+      var us = cr && cr.width ? cr.width / VW() : 1;
+      var needU = Math.ceil(45 / Math.max(0.3, us));
+      bw = Math.max(bw, needU); bh = Math.max(bh, needU);
+    }
     var bx = x + size - bw - 3, by = y + size - bh - 3;
     var bs = size >= 300 ? 2 : 1;
     [['+', 1.25], ['-', 0.8], ['FIT', 0]].forEach(function (b, bi) {

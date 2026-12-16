@@ -305,6 +305,11 @@
     hot.push({ x: 246 + dx, y: 144, w: 132, h: 20, fn: passEvent });
     return hot;
   }
+  /* Any menu, dialog or overlay over a sailing voyage freezes the picture: the sloop and the
+     camera stay where the player last saw them. Timestamps (startedAt/arrivalAt) are Date.now()
+     based, so progress, catches and arrival keep running underneath and catch up on close. */
+  var wasHeld = false;
+  function camHeld(g) { return !!(g && g.mode === 'sail' && g.state !== 'play'); }
   function tick(dt) {
     var g = g_(); if (!g || !window.Crew) return;
     var v = crew(); if (!v) return;
@@ -320,12 +325,17 @@
       var dur = Math.max(1, (v.arrivalAt - v.startedAt) || v.durationMs || 1);
       var p = clamp(elapsed / dur, 0, 1);
       var q = locate(v, p);
-      if (q) {
+      var held = camHeld(g);
+      if (q && !held) {
         g.sloop.x = q.x; g.sloop.y = q.y; g.sloop.angle = q.a;
         /* a long voyage is a slow, visible drift; the clock is the real engine */
         g.sloop.speed = Math.min(80, Math.max(1, v.routeLen / Math.max(1, dur / 1000)));
         g.sloop.sail = 2;
+        /* a menu just closed: the wall clock moved the route on while the picture stood still,
+           so the lens jumps straight onto the sloop instead of gliding across open water */
+        if (wasHeld && g.cam) { g.cam.x = q.x; g.cam.y = q.y; }
       }
+      wasHeld = held;
       catches(v, elapsed);
       scheduleEvent(v);
       if (prompt && Date.now() > prompt.until) passEvent();
@@ -594,7 +604,7 @@
   }
 
   window.Expedition = {
-    begin: begin, tick: tick, active: active, sailing: sailing,
+    begin: begin, tick: tick, camHeld: function () { return camHeld(g_()); }, active: active, sailing: sailing,
     eventPrompt: eventPrompt, engageEvent: engageEvent, passEvent: passEvent, drawEventBanner: drawEventBanner,
     remaining: remaining, bearing: bearing, trim: trim,
     setCinematic: setCinematic, chartIslandAt: chartIslandAt, startCourse: startCourse,

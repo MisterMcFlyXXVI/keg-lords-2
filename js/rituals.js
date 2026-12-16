@@ -108,23 +108,23 @@
     var vh = (window.Viewport && Viewport.h) || 1039;
     var ins = INST[PL.i], m = mateAboard();
     /* bottom sheet ending above the DOM D-pad/A/B controls; every control is 56 buffer px tall (45 CSS px) */
-    var px = 8, pw = 464, ph = 424, py = vh - 202 - ph;
+    var px = 8, pw = 464, ph = 444, py = vh - 202 - ph;
     function M(s, x, y, col, al, sh) {
       Art.text(ctx, s, x, y, { color: col || 'white', align: al, scale: 2, shadow: sh === undefined ? 'dark' : sh });
     }
     Art.panel(ctx, px, py, pw, ph, 'wood');
-    M(Viewport.clipText(ins.name + (m ? ' + ' + INST[(PL.i + 1) % 4].name : ''), 34), 240, py + 10, 'gold', 'center');
-    M(Viewport.clipText(m ? 'FIRST MATE ABOARD: 2-PART HARMONY' : 'PLAY ALONE - A MATE ADDS HARMONY', 34), 240, py + 28, m ? 'green' : 'steel', 'center');
+    M(Viewport.clipText(ins.name + (m ? ' + ' + INST[(PL.i + 1) % 4].name : ''), 34), 240, py + 8, 'gold', 'center');
+    M(Viewport.clipText(m ? 'FIRST MATE ABOARD: 2-PART HARMONY' : 'PLAY ALONE - A MATE ADDS HARMONY', 34), 240, py + 32, m ? 'green' : 'steel', 'center');
     /* instrument tabs: 2x2 so long names (HURDY-GURDY, CONCERTINA) read at 2x */
     var tw = 218, th = 56;
     INST.forEach(function (it, i) {
-      var on = i === PL.i, tx = px + 10 + (i % 2) * (tw + 8), ty = py + 46 + Math.floor(i / 2) * 58;
+      var on = i === PL.i, tx = px + 10 + (i % 2) * (tw + 8), ty = py + 54 + Math.floor(i / 2) * 58;
       Art.panel(ctx, tx, ty, tw, th, on ? 'parch' : 'dark');
       M(Viewport.clipText(it.name, 16), tx + tw / 2, ty + 21, on ? 'ink' : 'gold', 'center', on ? null : 'dark');
       (function (ii) { hot.push({ x: tx, y: ty, w: tw, h: th, fn: function () { PL.i = ii; S().inst = ii; sfx('ui'); } }); })(i);
     });
     /* four pads around ROOT: three rows of 108x56 buttons */
-    var cw = 108, chh = 56, gx = 8, gy = 4, cx = 240, ty0 = py + 166;
+    var cw = 108, chh = 56, gx = 8, gy = 4, cx = 240, ty0 = py + 176;
     var cells = [
       { pad: 1, x: cx - cw / 2, y: ty0 },
       { pad: 0, x: cx - cw - gx - cw / 2, y: ty0 + chh + gy },
@@ -142,10 +142,10 @@
       M(lbl, c.x + cw / 2, c.y + 21, on ? 'ink' : 'white', 'center', null);
       (function (pp) { hot.push({ x: c.x, y: c.y, w: cw, h: chh, fn: function () { strike(pp); } }); })(c.pad);
     });
-    M(Viewport.clipText('TAP THE PADS  [A] ROOT  [B] NEXT', 34), 240, py + 350, 'steel', 'center');
-    Art.panel(ctx, 140, py + 366, 200, 56, 'hud');
-    M('DONE', 240, py + 387, 'gold', 'center');
-    hot.push({ x: 140, y: py + 366, w: 200, h: 56, fn: function () { Extras.close(); } });
+    M(Viewport.clipText('TAP THE PADS  [A] ROOT  [B] NEXT', 34), 240, py + 358, 'steel', 'center');
+    Art.panel(ctx, 100, py + 380, 280, 56, 'hud');
+    M('DONE', 240, py + 401, 'gold', 'center');
+    hot.push({ x: 100, y: py + 380, w: 280, h: 56, fn: function () { Extras.close(); } });
   }
   PLAY.draw = function (ctx, g, hot) {
     if (!PL) return;
@@ -155,26 +155,26 @@
     /* landscape: dock the panel right of the frozen ship and left of the DOM A/B pad */
     if (window.Viewport && Viewport.landscape) ox += 42;
     if (ox) { ctx.save(); ctx.translate(ox, 0); }
-    Art.panel(ctx, 70, 128, 340, 176, 'wood');
-    T(ctx, ins.name + (m ? '   +   FIRST MATE ' + INST[(PL.i + 1) % 4].name : ''), 240, 136, 'gold', 'center');
-    T(ctx, m ? 'FIRST MATE ABOARD: 2-PART HARMONY' : 'PLAY ALONE. A FIRST MATE ADDS A HARMONY.', 240, 148, m ? 'green' : 'grey', 'center');
+    /* landscape: every control is >= 38 buffer px tall (46 CSS px at 844x390) */
+    Art.panel(ctx, 70, 4, 340, 312, 'wood');
+    T(ctx, ins.name + (m ? '   +   FIRST MATE ' + INST[(PL.i + 1) % 4].name : ''), 240, 14, 'gold', 'center');
+    T(ctx, m ? 'FIRST MATE ABOARD: 2-PART HARMONY' : 'PLAY ALONE. A FIRST MATE ADDS A HARMONY.', 240, 28, m ? 'green' : 'grey', 'center');
     INST.forEach(function (it, i) {
-      var on = i === PL.i; Art.panel(ctx, 80 + i * 80, 160, 76, 16, on ? 'parch' : 'dark'); T(ctx, it.name, 118 + i * 80, 165, on ? 'ink' : 'gold', 'center', on ? null : 'dark');
-      (function (ii) { hot.push({ x: 80 + i * 80, y: 160, w: 76, h: 16, fn: function () { PL.i = ii; S().inst = ii; sfx('ui'); } }); })(i);
+      var on = i === PL.i, tx = 78 + i * 83; Art.panel(ctx, tx, 44, 80, 40, on ? 'parch' : 'dark'); T(ctx, it.name, tx + 40, 61, on ? 'ink' : 'gold', 'center', on ? null : 'dark');
+      (function (ii, xx) { hot.push({ x: xx, y: 44, w: 80, h: 40, fn: function () { PL.i = ii; S().inst = ii; sfx('ui'); } }); })(i, tx);
     });
-    var pos = [[216, 190], [216, 236], [166, 213], [266, 213]], map = { up: 0, down: 3, left: 1, right: 2 };
-    var cells = [{ pad: 1, x: 216, y: 188 }, { pad: 3, x: 216, y: 240 }, { pad: 0, x: 164, y: 214 }, { pad: 2, x: 268, y: 214 }];
+    var cells = [{ pad: 1, x: 200, y: 94 }, { pad: 0, x: 114, y: 138 }, { pad: 2, x: 286, y: 138 }, { pad: 3, x: 200, y: 182 }];
     cells.forEach(function (c) {
       var on = PL.flash === c.pad && PL.fl > 0;
-      R(ctx, c.x, c.y, 48, 24, '#0b1426'); R(ctx, c.x + 1, c.y + 1, 46, 22, on ? ins.col : '#3a2a1a'); R(ctx, c.x + 1, c.y + 1, 46, 2, on ? '#fff3b0' : '#6e4a2c');
-      T(ctx, PADS[c.pad].n.replace(/\d/, ''), c.x + 24, c.y + 8, on ? 'dark' : 'white', 'center', null);
-      (function (pp) { hot.push({ x: c.x, y: c.y, w: 48, h: 24, fn: function () { strike(pp); } }); })(c.pad);
+      R(ctx, c.x, c.y, 80, 40, '#0b1426'); R(ctx, c.x + 1, c.y + 1, 78, 38, on ? ins.col : '#3a2a1a'); R(ctx, c.x + 1, c.y + 1, 78, 2, on ? '#fff3b0' : '#6e4a2c');
+      T(ctx, PADS[c.pad].n.replace(/\d/, ''), c.x + 40, c.y + 16, on ? 'dark' : 'white', 'center', null);
+      (function (pp, cc) { hot.push({ x: cc.x, y: cc.y, w: 80, h: 40, fn: function () { strike(pp); } }); })(c.pad, c);
     });
-    R(ctx, 216, 214, 48, 24, '#0b1426'); R(ctx, 217, 215, 46, 22, PL.flash === -1 && PL.fl > 0 ? ins.col : '#5a2a1a'); T(ctx, 'ROOT', 240, 222, 'white', 'center', null);
-    hot.push({ x: 216, y: 214, w: 48, h: 24, fn: function () { strike(-1); } });
+    R(ctx, 200, 138, 80, 40, '#0b1426'); R(ctx, 201, 139, 78, 38, PL.flash === -1 && PL.fl > 0 ? ins.col : '#5a2a1a'); T(ctx, 'ROOT', 240, 154, 'white', 'center', null);
+    hot.push({ x: 200, y: 138, w: 80, h: 40, fn: function () { strike(-1); } });
     PL.notes.forEach(function (n) { R(ctx, Math.round(n.x), Math.round(n.y), 3, 3, n.c); R(ctx, Math.round(n.x) + 2, Math.round(n.y) - 4, 1, 5, n.c); });
-    T(ctx, 'D-PAD / TAP PADS   [A] ROOT   [B] NEXT INSTRUMENT', 240, 276, 'teal', 'center');
-    btn(hot, ctx, 210, 286, 60, 14, 'DONE', function () { Extras.close(); });
+    T(ctx, 'D-PAD / TAP PADS   [A] ROOT   [B] NEXT INSTRUMENT', 240, 232, 'teal', 'center');
+    btn(hot, ctx, 170, 252, 140, 42, 'DONE', function () { Extras.close(); });
     if (ox) { ctx.restore(); for (var hi = h0; hi < hot.length; hi++) hot[hi].x += ox; }
   };
   Extras.register('play', PLAY);

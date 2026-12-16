@@ -1,7 +1,7 @@
 {
   "gate": "keg-lords-v168",
-  "generatedAt": "2026-12-16T02:40:19.024Z",
-  "url": "http://127.0.0.1:34515",
+  "generatedAt": "2026-12-16T14:33:18.336Z",
+  "url": "http://127.0.0.1:36789",
   "viewports": {
     "390x844": {
       "name": "390x844",
@@ -44,7 +44,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "SALTMAW"
+          "detail": "TIN EAR"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -74,7 +74,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.83"
+          "detail": "dur=24 step=0.85"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -84,7 +84,7 @@
         {
           "name": "SKIP transitions to live full-sail",
           "ok": true,
-          "detail": "{\"sail\":2,\"speed\":164}"
+          "detail": "{\"sail\":2,\"speed\":168}"
         },
         {
           "name": "Touch helm controls visible after cast-off",
@@ -203,7 +203,7 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "SALTMAW"
+          "name": "TIN EAR"
         },
         "castoff": {
           "castDur": 24,
@@ -224,7 +224,7 @@
           "state": "play",
           "mode": "sail",
           "sail": 2,
-          "speed": 164,
+          "speed": 168,
           "dpad": "grid",
           "ab": "block",
           "overflow": true
@@ -317,7 +317,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "SEAWRACK"
+          "detail": "IRONBESS"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -347,7 +347,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.83"
+          "detail": "dur=24 step=0.8"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -427,7 +427,7 @@
         {
           "name": "Minigame launches from hotspot DIG",
           "ok": true,
-          "detail": "{\"active\":true,\"kind\":\"dig\",\"phase\":\"play\",\"name\":\"PLUNDER VALLEY BURIED CACHE\",\"tier\":1}"
+          "detail": "{\"active\":true,\"kind\":\"dig\",\"phase\":\"in\",\"name\":\"PLUNDER VALLEY BURIED CACHE\",\"tier\":1}"
         },
         {
           "name": "Minigame closes back to diorama",
@@ -476,12 +476,12 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "SEAWRACK"
+          "name": "IRONBESS"
         },
         "castoff": {
           "castDur": 24,
           "sail": 1,
-          "speed": 2,
+          "speed": 1,
           "skip": {
             "x": 597,
             "y": 6,
@@ -528,7 +528,7 @@
         "minigame": {
           "active": true,
           "kind": "dig",
-          "phase": "play",
+          "phase": "in",
           "name": "PLUNDER VALLEY BURIED CACHE",
           "tier": 1
         },
