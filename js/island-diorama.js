@@ -816,6 +816,13 @@
       var r = sec.reward || 40;
       if (window.Crew && Crew.addPersonal) { try { Crew.addPersonal(r); } catch (e) { } }
       if (window.Extras) { try { Extras.guildXp('merchant', 45); Extras.stat('journal', 1); } catch (e) { } }
+      /* every chart secret is a Field Journal page, so FIELD SCHOLAR can be earned on the chart */
+      try {
+        var fj = Extras.S().field.found; fj['sec:' + D.slug + ':' + sec.id] = Date.now();
+        toast('FIELD JOURNAL ' + Object.keys(fj).length + ': ' + String(sec.name || 'SECRET').slice(0, 24), 'gold');
+        if (window.Extras.save) Extras.save();
+        if (window.Cmd && Cmd.check) Cmd.check();
+      } catch (e3) { }
     } else {
       sfx('ui');
     }

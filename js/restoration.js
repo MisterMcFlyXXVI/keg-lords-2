@@ -598,7 +598,31 @@
   }
   function openRoom() { if (window.Game && Game.g) { Game.g.state = 'tavernroom'; RM.x = 240; RM.y = 268; } }
   function roomInteract(what) {
-    if (what === 'bar') { toast('THE KEEPER POURS. YOU REST AND THE VOYAGE IS SAVED.', 'gold'); if (window.Game && Game.save) Game.save(); return; }
+    if (what === 'bar') {
+      if (window.Game && Game.save) Game.save();
+      if (window.Crew && Crew.dep && !Crew.dep('grog')) {
+        if (Crew.spendPersonal && Crew.spendPersonal(30)) {
+          Crew.setDep('grog', true);
+          if (Crew.logLine) Crew.logLine('K-11 LOGBOOK: A GROG TOAST AT THE BAR FOR 30G. THE NEXT TURN-IN PAYS 8% MORE.');
+          toast('GROG TOAST -30G. NEXT TURN-IN PAYS +8%', 'gold');
+        } else toast('A GROG TOAST COSTS 30G. THE KEEPER POURS A FREE REST INSTEAD.', 'grey');
+      } else toast('THE GROG TOAST IS ALREADY WORKING FOR YOU. VOYAGE SAVED.', 'teal');
+      return;
+    }
+    if (what === 'shanty') {
+      if (!(window.Crew && Crew.S && Crew.S.kit && Crew.S.kit.stage)) { toast('BUILD THE GROG & SHANTY STAGE TO LEAD A SHANTY', 'grey'); return; }
+      if (Crew.dep('shanty')) { toast('THE SHANTY IS STILL IN THE SAILS. SET OUT.', 'teal'); return; }
+      Crew.setDep('shanty', true);
+      if (Crew.logLine) Crew.logLine('K-11 LOGBOOK: THE CREW SANG A DEPARTURE SHANTY. THE NEXT VOYAGE RUNS 5% SHORTER.');
+      toast('SHANTY SUNG. NEXT VOYAGE 5% SHORTER', 'gold'); return;
+    }
+    if (what === 'war') {
+      var gg = window.Game && Game.g, mp = gg && gg.maps ? gg.maps.filter(function (m) { return !m.dug; }) : [];
+      if (!mp.length && window.Game && Game.ensureLead) { Game.ensureLead('A WAR TABLE LEAD'); mp = gg.maps.filter(function (m) { return !m.dug; }); }
+      var m0 = mp[0], nm = m0 ? (m0.islandName || m0.island || 'AN ISLE') : '';
+      toast(m0 ? 'WAR TABLE: ' + mp.length + ' X PINNED. NEAREST: ' + String(nm).toUpperCase() + (m0.label ? ' ' + m0.label : '') : 'WAR TABLE: NO FRESH CHARTS YET', 'gold');
+      return;
+    }
     if (what === 'hearth') { toast('THE FIRE IS WARM AND THE JARS ARE FULL.', 'teal'); return; }
     if (what === 'jaw') { toast('A MEGALODON JAW. THE TEETH ARE STILL SHARP.', 'gold'); return; }
     if (what === 'kraken') { toast('COILED TENTACLE AND BEAK IN BRASS AND GLASS.', 'gold'); return; }
@@ -692,6 +716,16 @@
     ctx.fillStyle = '#7a5028'; ctx.fillRect(214, 216, 52, 30);
     ctx.fillStyle = '#b27a3c'; ctx.fillRect(210, 210, 60, 6);
     ctx.fillStyle = '#e0a93a'; ctx.fillRect(222, 204, 6, 6); ctx.fillRect(244, 204, 6, 6);
+    /* the Cartographer's War Table once the crew has built it: a chart under brass pins, one pin per fresh X */
+    var warOn = !!(window.Crew && Crew.S && Crew.S.kit && Crew.S.kit.range);
+    if (warOn) {
+      ctx.fillStyle = '#14100c'; ctx.fillRect(34, 244, 52, 26);
+      ctx.fillStyle = '#7a5028'; ctx.fillRect(36, 246, 48, 22);
+      ctx.fillStyle = '#efe3c6'; ctx.fillRect(40, 248, 40, 14);
+      var pins = Math.min(5, window.Game && Game.g && Game.g.maps ? Game.g.maps.filter(function (m) { return !m.dug; }).length : 0);
+      for (var pn = 0; pn < pins; pn++) { ctx.fillStyle = '#b3302e'; ctx.fillRect(44 + pn * 7, 251 + (pn % 2) * 4, 3, 3); }
+      ctx.fillStyle = '#d4a84f'; ctx.fillRect(40, 262, 40, 1);
+    }
     /* the Master Emissary Voting Table, carried in from the envoy desk */
     if (window.EmissaryTable) EmissaryTable.roomDraw(ctx, t);
     /* dust in the hearth light, sparks off the fire */
@@ -712,7 +746,8 @@
     var prompt = null;
     if (near(166, 196, 46)) prompt = { t: '[A] THE BAR', fn: function () { roomInteract('bar'); } };
     else if (near(360, 196, 52)) prompt = { t: '[A] THE HEARTH', fn: function () { roomInteract('hearth'); } };
-    else if (near(240, 250, 44)) prompt = { t: '[A] SIT AT THE LONG TABLE', fn: function () { toast('THE CREW DRINKS TO THE NEXT VOYAGE.', 'teal'); } };
+    else if (near(240, 250, 44)) prompt = { t: '[A] LEAD A SHANTY', fn: function () { roomInteract('shanty'); } };
+    else if (warOn && near(62, 262, 40)) prompt = { t: '[A] WAR TABLE', fn: function () { roomInteract('war'); } };
     else if (window.EmissaryTable) {
       var et = EmissaryTable.roomAct(near);
       if (et) prompt = { t: et.label, fn: et.fn };
@@ -753,6 +788,6 @@
     voyBonus: voyBonus, hullBonus: hullBonus, hoardBonus: hoardBonus, goldLevel: goldLevel,
     goldCost: 2000, hoard: hoard, slain: slain,
     drawActors: drawActors, drawElevation: drawElevation,
-    toast: toast
+    toast: toast, interact: roomInteract
   };
 })();

@@ -146,12 +146,16 @@
   }
   /* 15-20 min for a short hop; 60-90 min for a true cross-sea run. Upgrades, a tailwind and a
      crew trim shorten the ETA, never lengthen it. */
+  /* departure buffs set at K-11: a toast at the bar (+8% on the next turn-in) and a shanty at the long table (-5% next voyage) */
+  function dep(k) { try { return !!(window.Extras && Extras.S().flags['dep_' + k]); } catch (e) { return false; } }
+  function setDep(k, on) { try { var f = Extras.S().flags; if (on) f['dep_' + k] = 1; else delete f['dep_' + k]; Extras.save(); } catch (e) { } }
   function voyageDuration(from, to) {
     var d = Math.max(1, chartCells(from, to));
     /* 7.5 min per chart square: 1 square ~7.5 min, 2-3 squares 15-23 min, a full cross-sea run caps at 140 min. */
     var base = Math.min(140 * 60000, 7.0 * 60000 * d);
     var mul = 1 - speedBonus();
     if (S.kit.stage) mul *= 0.95;
+    if (dep('shanty')) mul *= 0.95;   /* a shanty at the K-11 long table: next voyage 5% shorter */
     if (window.Restoration) mul *= (1 - Restoration.voyBonus());
     return Math.round(base * mul);
   }
@@ -246,6 +250,7 @@
     if (window.Extras && Extras.guildPerk) total = Math.round(total * Extras.guildPerk(faction || (S.voyage && S.voyage.faction) || 'hoarders'));
     /* a raised emissary flag multiplies the payout by its grade */
     if (window.Emissary && Emissary.turnInMult) total = Math.round(total * Emissary.turnInMult(1));
+    if (dep('grog')) { total = Math.round(total * 1.08); setDep('grog', false); logLine('THE GROG TOAST PAID OFF: +8% ON THAT TURN-IN.'); }
     var personal = Math.round(total * PERSONAL_SHARE);
     var hoard = total - personal;
     if (S.hoardTier >= 3) hoard = Math.round(hoard * 1.15);  /* Grand Sea Dog Hall: +15% crew hoard payout */
@@ -1212,7 +1217,7 @@
     me: function () { return S.me; },
     addPersonal: addPersonal, addHoard: addHoard,
     spendPersonal: spendPersonal,
-    turnIn: turnIn, payout: payout, mateCut: MATE_CUT, personalShare: PERSONAL_SHARE, hoardShare: HOARD_SHARE,
+    turnIn: turnIn, payout: payout, dep: dep, setDep: setDep, mateCut: MATE_CUT, personalShare: PERSONAL_SHARE, hoardShare: HOARD_SHARE,
     voyage: function () { return S.voyage; },
     chartCells: chartCells, durationFor: voyageDuration,
     startVoyage: startVoyage, tickVoyage: tickVoyage, voyageById: voyageById,

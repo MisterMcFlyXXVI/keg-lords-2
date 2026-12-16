@@ -829,6 +829,7 @@
     }
     var v = Crew.startVoyage(isle ? isle.id : 'plunder', fac);
     if (!v) { Chiptune.sfx('error'); return; }
+    if (Crew.dep && Crew.dep('shanty')) { Crew.setDep('shanty', false); Crew.logLine('THE K-11 SHANTY FILLED THE SAILS: THIS VOYAGE RUNS 5% SHORTER.'); }
     if (window.Extras && Extras.flag) Extras.flag('voyage');
     if (window.Expedition) Expedition.begin(v);
     G.mapTab = G.maps.length + 1;

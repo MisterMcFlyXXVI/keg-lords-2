@@ -193,6 +193,8 @@
       R(ctx, 392, 136, 4, 10, BRASS); R(ctx, 388, 146, 12, 3, BRASS);
     }
 
+    if (A.parts) A.parts.forEach(function (q) { R(ctx, Math.round(q.x), Math.round(q.y), q.t > q.life * 0.6 ? 1 : 2, q.t > q.life * 0.6 ? 1 : 2, q.c); });
+    if (A.flashT > 0) { ctx.globalAlpha = 0.25; R(ctx, 0, 0, W, H, '#c2351a'); ctx.globalAlpha = 1; }
     /* compact hint between the touch d-pad and action buttons */
     Art.panel(ctx, 148, 276, 184, 34, 'dark');
     art(ctx, '[A] STRIKE WHEN STUNNED', 240, 282, 'bone', 'center');
@@ -297,7 +299,10 @@
     A.purseWave = gold; A.prestigeWave = prestige; A.commendWave = commend;
     A.runGold += gold; A.runCommend += commend;
     sd.wave += 1;
-    if (A.wave > sd.best) sd.best = A.wave;
+    if (A.wave > sd.best) {
+      sd.best = A.wave;
+      if (A.wave > 1 && window.Crew && Crew.logLine) Crew.logLine('K-11 LOGBOOK: NEW SEA DOG ARENA BEST, WAVE ' + A.wave + '.');
+    }
     sd.prestige += prestige;
     sd.gold += gold;
     sd.commend += commend;
@@ -315,6 +320,7 @@
     if (!A || A.stage !== 'fight') return;
     A.stage = 'bust';
     sfx('error');
+    if (window.Crew && Crew.logLine && A.wave > 0) Crew.logLine('K-11 LOGBOOK: FELL AT WAVE ' + A.wave + ' IN THE RING. RUN PURSE ' + A.runGold + 'G.');
     Extras.save();
   }
 
@@ -322,11 +328,33 @@
   SEA.open = function () {
     A = { stage: 'hub', t: 0, wave: 0, runGold: 0, runCommend: 0, hp: 3, lane: 1, champ: CHAMPS[0], _arena: null };
   };
+  /* tactile feedback: 45 ms hit-stop, quantized 1-3 px shake and a small pool of square sparks */
+  function juice(kind) {
+    var big = kind === 'kill' || kind === 'hurt';
+    A.shakeF = big ? 10 : 6; A.shakeAmp = big ? 3 : 2; A.stopT = big ? 0.06 : 0.045;
+    A.parts = A.parts || [];
+    var n = kind === 'kill' ? 18 : kind === 'hurt' ? 10 : 8;
+    var ox = kind === 'hurt' ? 88 : 380, oy = (lanes()[A.lane === undefined ? 1 : A.lane] || 204) - 14;
+    for (var i = 0; i < n && A.parts.length < 48; i++) {
+      var a = Math.random() * 6.283, sp = 40 + Math.random() * 90;
+      A.parts.push({ x: ox, y: oy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 30, t: 0, life: 0.35 + Math.random() * 0.25, c: kind === 'hurt' ? '#c2351a' : (i % 2 ? BRASS : BONE) });
+    }
+    if (kind === 'hurt') A.flashT = 0.18;
+  }
   SEA.update = function (dt) {
     if (!A) return;
     A.t += dt;
+    if (A.shakeF > 0) A.shakeF--;
+    if (A.flashT > 0) A.flashT -= dt;
+    if (A.parts) {
+      A.parts.forEach(function (q) { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 260 * dt; });
+      A.parts = A.parts.filter(function (q) { return q.t < q.life; });
+    }
+    if (A.stopT > 0) { A.stopT -= dt; return; }
     if (A.stage === 'fight') {
+      var hp0 = A.hp;
       LegendArena.update(A, dt);
+      if (A.hp < hp0) juice('hurt');
       if (A.hp <= 0) bust();
     }
   };
@@ -335,6 +363,7 @@
     var o = offset(), V = window.Viewport;
     if (V && V.mobile) R(ctx, 0, 0, V.w, V.h, '#0b0806');
     ctx.save(); ctx.translate(o.x, o.y);
+    if (A.stage === 'fight' || A.stage === 'wave_clear') { var sh = A.shakeF > 0 ? (A.shakeF & 1 ? A.shakeAmp : -A.shakeAmp) : 0; if (sh) ctx.translate(sh, 0); }
     if (A.stage === 'fight') drawFight(ctx, hot);
     else if (A.stage === 'wave_clear') drawWaveClear(ctx, hot);
     else if (A.stage === 'bust') drawBust(ctx, hot);
@@ -348,8 +377,8 @@
     if (A.stage === 'bust') { startRun(); return; }
     if (A.stage === 'fight') {
       var r = LegendArena.strike(A);
-      if (r === 'hit') { sfx('clunk'); }
-      else if (r === 'kill') { sfx('clunk'); clearWave(); }
+      if (r === 'hit') { sfx('clunk'); juice('hit'); }
+      else if (r === 'kill') { sfx('clunk'); juice('kill'); clearWave(); }
       else LegendArena.whiff(A);
     }
   };
