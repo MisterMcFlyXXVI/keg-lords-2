@@ -1586,18 +1586,23 @@
     seadog: { coat: '#a4161a', coat2: '#6a040f', hat: '#e3d5b8', hat2: '#c9b99a', trim: '#f9c74f', boot: '#2b2118', skin: '#f1c9a5', skin2: '#c99a72', hair: '#2b2118', beard: '#2b2118', blade: '#f4d58d', hilt: '#f9c74f' }
   };
 
-  function buildCharacters() {
-    var dirs = ['down', 'up', 'right'];
-    for (var d = 0; d < dirs.length; d++) {
+  function buildPirateRasterFrames(dirs, pal, patchCol) {
+    var CW = (window.Costume && Costume.CELL_W) || 48, CH = (window.Costume && Costume.CELL_H) || 64;
+    var set = {};
+    dirs.forEach(function (dir) {
+      set[dir] = [];
       for (var f = 0; f < 4; f++) {
-        var c = cv(32, 40);
-        var g0 = gc(c), drewMod = false;
-        if (window.Costume && Costume.drawPirate) { try { drewMod = !!Costume.drawPirate(g0, dirs[d], f, PIR); } catch (e) { drewMod = false; } }
-        if (!drewMod) drawCaptain(g0, dirs[d], f, PIR);
-        pirate[dirs[d]].push(c);
-        if (dirs[d] === 'right') pirate.left.push(mirror(c));
+        var c = cv(CW, CH), g0 = gc(c);
+        if (window.Costume && Costume.drawPirate) { try { Costume.drawPirate(g0, dir, f, pal); } catch (e) { } }
+        set[dir].push(c);
       }
-    }
+    });
+    return set;
+  }
+  function buildCharacters() {
+    var dirs = ['down', 'up', 'right', 'left'];
+    var pset = buildPirateRasterFrames(dirs, PIR, null);
+    dirs.forEach(function (d) { pirate[d].length = 0; pset[d].forEach(function (c) { pirate[d].push(c); }); });
     for (var k in NPC_PALS) {
       var arr = [];
       for (var f2 = 0; f2 < 2; f2++) {
@@ -2098,29 +2103,29 @@
   function bakePirateVariant(key, pal, patchCol) {
     if (!key) return pirate;
     if (pirateVariants[key]) return pirateVariants[key];
+    return buildPirateVariantRaster(key, pal, patchCol);
+  }
+  function buildPirateVariantRaster(key, pal, patchCol) {
     var merged = {};
     for (var k in PIR) merged[k] = PIR[k];
     if (pal) for (var k2 in pal) if (k2 !== 'name') merged[k2] = pal[k2];
     if (patchCol) merged.patch = patchCol;
-    var set = { down: [], up: [], left: [], right: [] };
-    ['down', 'up', 'right'].forEach(function (dir) {
-      for (var f = 0; f < 4; f++) {
-        var c = cv(32, 40);
-        var gg = gc(c);
-        var drewMod = false;
-        /* modular layered sprite system: starter base rags + boots / coat / hat strips (+ reward overlays) */
-        if (window.Costume && Costume.drawPirate) { try { drewMod = !!Costume.drawPirate(gg, dir, f, merged); } catch (e) { drewMod = false; } }
-        if (!drewMod) {
-          drawCaptain(gg, dir, f, merged);
-          /* silhouette overlays for the reward sets (spiked pauldrons, tentacle hoods, plate, tatters) */
-          if (window.Costume && Costume.draw) { try { Costume.draw(gg, dir, f, merged); } catch (e2) { } }
-        }
-        set[dir].push(c);
-        if (dir === 'right') set.left.push(mirror(c));
-      }
-    });
+    var set = buildPirateRasterFrames(['down', 'up', 'right', 'left'], merged, patchCol);
     pirateVariants[key] = set;
     return set;
+  }
+  function onCostumeReady() {
+    if (window.Costume && Costume.CELL_W === 48 && pirate && pirate.down && pirate.down.length) {
+      var dirs = ['down', 'up', 'right', 'left'];
+      var pset = buildPirateRasterFrames(dirs, PIR, null);
+      dirs.forEach(function (d) {
+        if (!pirate[d]) pirate[d] = [];
+        pirate[d].length = 0; pset[d].forEach(function (c) { pirate[d].push(c); });
+      });
+    }
+    pirateVariants = {};
+    if (window.Cosmetics && Cosmetics.bakePirate) { try { Cosmetics.bakePirate(); } catch (e) { } }
+    if (window.Portraits && Portraits.invalidateCaptain) { try { Portraits.invalidateCaptain(); } catch (e2) { } }
   }
   function pirateFor(key) { return pirateVariants[key] || pirate; }
 
@@ -2188,7 +2193,7 @@
     P: P, EMB: {}, FIG: {}, LANTERN_COL: LANTERN_COL, LIVERIES: LIVERIES, SHIPPARTS: SHIPPARTS, PROP: PROP, TILES: T, pirate: pirate,
     npc: npcArt, sloop: SLOOP, icons: icons, font: FONTS,
     LS: LS, LS_EDGE: LS_EDGE, MS: MS, slabRock: slabRock, rockShadow: rockShadow, mossPatch: mossPatch,
-    bakePirateVariant: bakePirateVariant, pirateFor: pirateFor, LANTERN_COL: LANTERN_COL,
+    bakePirateVariant: bakePirateVariant, pirateFor: pirateFor, onCostumeReady: onCostumeReady, LANTERN_COL: LANTERN_COL,
     init: function () {
       T.deep = []; T.shallow = [];
       WATERPAT.deep = []; WATERPAT.shallow = [];

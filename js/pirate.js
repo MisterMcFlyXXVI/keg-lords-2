@@ -41,148 +41,24 @@
       teeth: r(hash(R, 14), 4) === 0
     };
     p.name = NAMES[r(hash(R, 15), NAMES.length)];
+    var baseOpts = BASE_BY_BUILD[p.build] || BASE_BY_BUILD[0];
+    p.base = baseOpts[r(hash(R, 16), baseOpts.length)];
     return p;
   }
 
-  /* ------------------------------------------------------------ full body, 26x44 */
+  /* ------------------------------------------------------------ full-body raster sprites
+     Every generated captain maps to one of the six sliced 48x64 starter bases (4-frame strip).
+     Zero fillRect body parts: the carousel draws the same raster sheets used in play and on deck. */
+  var BASE_BY_BUILD = [['lean-deckhand', 'scrappy-castaway'], ['burly-cooper', 'stout-rigger'], ['tall-lookout'], ['weathered-seadog', 'stout-rigger']];
   var cache = {};
+  function baseFor(p) {
+    if (p && p.base) return p.base;
+    var opts = BASE_BY_BUILD[p && p.build | 0] || BASE_BY_BUILD[0];
+    return opts[hash(p && p.seed | 0, 16) % opts.length];
+  }
   function figure(p, f) {
-    var key = p.seed + ':' + f;
-    if (cache[key]) return cache[key];
-    var c = document.createElement('canvas'); c.width = 26; c.height = 44;
-    var g = c.getContext('2d');
-    function px(x, y, w, h, col) { g.fillStyle = col; g.fillRect(x, y, w, h); }
-    var S = SKIN[p.skin], HR = HAIR[p.hair], RG = RAGS[p.rag], HT = HATP[p.hat], B = p.build;
-    var wide = B === 1 ? 2 : B === 0 ? -1 : 0;
-    var tall = B === 2 ? -2 : B === 3 ? 1 : 0;
-
-    /* shadow under the feet, 2px, never a floating sprite */
-    px(6, 42, 14, 2, 'rgba(8,14,20,.45)');
-
-    /* legs: deckhand trousers, ragged lengths or bare with shorts */
-    var legTop = 30 + tall;
-    if (p.rig === 2) {
-      px(9, legTop + 2, 8, 4, '#2a3a52');                 /* shorts */
-      px(9, legTop + 2, 8, 1, '#3a4e6a');
-      px(9, legTop + 6, 3, 8, S[2]); px(14, legTop + 6, 3, 8, S[2]);
-      px(9, legTop + 13, 3, 1, S[1]); px(14, legTop + 13, 3, 1, S[1]);
-    } else if (p.rig === 1) {
-      px(9, legTop + 1, 3, 7 + (f & 1), RG[1]); px(14, legTop + 1, 3, 8 - (f & 1), RG[1]);
-      px(9, legTop + 8, 3, 5, S[2]); px(14, legTop + 9, 3, 4, S[2]);
-      px(8, legTop + 1, 4, 1, RG[0]); px(14, legTop + 1, 4, 1, RG[0]);
-    } else {
-      px(9, legTop, 3, 12, '#2a3a52'); px(14, legTop, 3, 12, '#2a3a52');
-      px(9, legTop, 3, 1, '#3a4e6a'); px(14, legTop, 3, 1, '#3a4e6a');
-      px(9, legTop + 11, 3, 1, '#1b2634'); px(14, legTop + 11, 3, 1, '#1b2634');
-    }
-    /* peg leg replaces the right shin */
-    if (p.peg) {
-      px(14, legTop + 4, 3, 8, BK); px(14, legTop + 4, 3, 8, '#7a5028'); px(14, legTop + 4, 3, 1, '#b27a3c');
-      px(13, legTop + 12, 5, 2, '#6e6e78');
-    }
-    /* feet */
-    if (!p.peg) { px(8, legTop + 13, 4, 2, '#3a2416'); px(14, legTop + 13, 4, 2, '#3a2416'); }
-    else { px(8, legTop + 13, 4, 2, '#3a2416'); }
-
-    /* torso */
-    var tTop = 18 + tall, tH = legTop - tTop + 2, tW = 8 + wide * 2;
-    var tX = 13 - (tW >> 1);
-    px(tX, tTop, tW, tH, BK);
-    if (p.rig === 2) {
-      px(tX + 1, tTop + 1, tW - 2, tH - 2, S[2]);
-      px(tX + 1, tTop + 1, tW - 2, 2, S[3]);
-      px(tX + 1, tTop + tH - 3, tW - 2, 2, S[1]);
-      px(12, tTop + 3, 2, tH - 6, S[1]);
-      if (p.scar) px(10, tTop + 3, 1, 4, '#8a4a3a');
-    } else if (p.rig === 1) {
-      px(tX + 1, tTop + 1, tW - 2, tH - 2, RG[1]);
-      px(tX + 1, tTop + 1, tW - 2, 2, RG[2]);
-      px(tX + 1, tTop + tH - 4, tW - 2, 2, RG[0]);
-      px(tX + 2, tTop + tH - 2, 2, 1, RG[0]); px(tX + tW - 4, tTop + tH - 2, 2, 1, RG[0]);
-      px(12, tTop + 2, 2, tH - 6, S[1]);                  /* torn opening */
-    } else {
-      px(tX + 1, tTop + 1, tW - 2, tH - 2, '#e3d5b8');    /* deckhand shirt */
-      px(tX + 1, tTop + 1, tW - 2, 1, '#f4ecd8');
-      for (var st = 0; st < 3; st++) px(tX + 1, tTop + 3 + st * 3, tW - 2, 1, '#3d6a8a');
-      px(tX + 1, tTop + tH - 4, tW - 2, 2, '#c9b99a');
-      px(12, tTop + 1, 2, tH - 5, S[2]);                  /* open collar */
-    }
-    /* belt */
-    px(tX, legTop - 1, tW, 2, '#3a2416'); px(12, legTop - 1, 2, 2, '#e0a93a');
-
-    /* arms and props, animated in two frames */
-    var armY = tTop + 3;
-    if (p.act === 0) {                                    /* concertina: both hands on the bellows */
-      px(4, armY, 3, 9, S[2]); px(19, armY, 3, 9, S[2]);
-      var bw = (f & 1) ? 8 : 5;
-      px(13 - (bw >> 1), armY + 7, bw, 5, BK);
-      px(13 - (bw >> 1) + 1, armY + 8, bw - 2, 3, '#a4161a');
-      px(13 - (bw >> 1) + 1, armY + 8, bw - 2, 1, '#c2351a');
-      px(13 - (bw >> 1) + 2, armY + 9, 1, 2, '#f4ecd8');
-    } else if (p.act === 1) {                             /* grog: raise the tankard, sip, lower */
-      px(4, armY, 3, 9, S[2]);
-      px(19, armY - (f & 1), 3, 8, S[2]);
-      var ty = armY + 6 - (f & 1) * 4;
-      px(19, ty, 6, 6, BK); px(20, ty + 1, 4, 4, '#c9973f'); px(20, ty + 1, 4, 1, '#fff3b0');
-      px(25, ty + 1, 1, 3, '#a8761a');
-    } else if (p.act === 2) {                             /* cutlass: shoulder, then a swing */
-      px(19, armY, 3, 9, S[2]);
-      px(4, armY + (f & 1) * 3, 3, 9, S[2]);
-      if (f & 1) {
-        px(1, armY + 8, 12, 2, '#dbe6ea'); px(2, armY + 7, 9, 1, '#f4f7ff');
-        px(11, armY + 10, 3, 3, '#c9a227');
-      } else {
-        px(3, armY - 2, 2, 9, '#dbe6ea'); px(3, armY - 3, 1, 2, '#f4f7ff');
-        px(2, armY + 6, 4, 2, '#c9a227');
-      }
-    } else {                                              /* flintlock: raise, flash tiny spark */
-      px(4, armY, 3, 9, S[2]);
-      px(19, armY - 2 - (f & 1), 3, 8, S[2]);
-      var gy = armY + 2 - (f & 1);
-      px(15, gy, 9, 2, BK); px(16, gy + 1, 6, 1, '#8a5a30');
-      px(17, gy + 2, 2, 3, '#5a3a1c');
-      px(22, gy - 1, 1, 1, (f & 1) ? '#ffd166' : '#6e6e78');
-    }
-    /* hook hand */
-    if (p.hook) { px(4, armY + 7, 2, 2, '#9a9aa4'); px(3, armY + 9, 2, 3, '#6e6e78'); px(2, armY + 11, 2, 1, '#9a9aa4'); }
-
-    /* head */
-    var hTop = 4 + tall;
-    px(8, hTop, 11, 13, BK);
-    px(9, hTop + 1, 9, 11, S[2]);
-    px(9, hTop + 1, 9, 2, S[3]);
-    px(9, hTop + 9, 9, 3, S[1]);
-    px(7, hTop + 4, 2, 3, S[1]); px(18, hTop + 4, 2, 3, S[1]);
-    /* hair */
-    if (p.hairStyle === 0) { px(8, hTop - 1, 11, 4, HR[1]); px(8, hTop - 1, 11, 1, HR[2]); }
-    else if (p.hairStyle === 1) { px(8, hTop, 11, 3, HR[0]); px(6, hTop + 2, 2, 6, HR[1]); }
-    else if (p.hairStyle === 2) { px(8, hTop + 1, 11, 2, HR[1]); px(6, hTop + 3, 2, 7, HR[0]); px(19, hTop + 3, 2, 7, HR[0]); }
-    else { px(9, hTop, 9, 2, HR[3]); px(8, hTop + 2, 11, 1, HR[2]); }
-    /* beard */
-    if (p.beard === 1) { px(10, hTop + 9, 7, 3, HR[1]); px(11, hTop + 12, 5, 1, HR[0]); }
-    else if (p.beard === 2) { px(10, hTop + 10, 7, 2, HR[1]); }
-    else if (p.beard === 3) { px(9, hTop + 8, 9, 5, HR[2]); px(10, hTop + 13, 7, 1, HR[1]); }
-    /* face */
-    if (p.patch) { px(10, hTop + 5, 3, 2, BK); px(10, hTop + 4, 3, 1, '#2a1a10'); px(15, hTop + 5, 2, 1, BK); }
-    else { px(10, hTop + 5, 2, 1, BK); px(15, hTop + 5, 2, 1, BK); px(10, hTop + 4, 2, 1, S[3]); }
-    px(13, hTop + 6, 1, 2, S[1]);
-    if (p.teeth) { px(11, hTop + 9, 5, 1, BK); px(12, hTop + 9, 1, 1, '#ffd166'); }
-    else px(11, hTop + 9, 5, 1, '#7a3a2a');
-    if (p.scar) px(16, hTop + 3, 1, 4, '#8a4a3a');
-    px(19, hTop + 8, 1, 1, '#ffd166');
-    /* hat */
-    if (p.hat === 0) { px(7, hTop - 3, 13, 3, HT[0]); px(8, hTop - 5, 11, 3, HT[0]); px(8, hTop - 5, 11, 1, HT[1]); px(6, hTop - 2, 15, 1, HT[1]); }
-    else if (p.hat === 1) { px(8, hTop - 4, 11, 4, HT[0]); px(8, hTop - 4, 11, 1, HT[1]); px(6, hTop - 1, 15, 2, HT[0]); }
-    else if (p.hat === 2) { px(8, hTop - 2, 11, 3, HT[0]); px(12, hTop - 5, 3, 3, HT[0]); px(15, hTop - 3, 6, 2, HT[1]); }
-    else { px(8, hTop - 1, 11, 2, HT[1]); }
-
-    /* 1px outline pass */
-    var im = g.getImageData(0, 0, 26, 44), d = im.data, edge = [];
-    function a(x, y) { return x < 0 || y < 0 || x > 25 || y > 43 ? 0 : d[(y * 26 + x) * 4 + 3]; }
-    for (var y = 0; y < 44; y++) for (var x = 0; x < 26; x++) if (!a(x, y) && (a(x - 1, y) || a(x + 1, y) || a(x, y - 1) || a(x, y + 1))) edge.push([x, y]);
-    edge.forEach(function (e) { g.fillStyle = BK; g.fillRect(e[0], e[1], 1, 1); });
-    cache[key] = c;
-    return c;
+    if (p && !p.base) p.base = baseFor(p);
+    return Costume.composeFrame({ base: baseFor(p), outfit: null }, 'down', f | 0);
   }
 
   /* ------------------------------------------------------------ state */
@@ -301,7 +177,7 @@
       if (d > 4) d -= 8;
       if (Math.abs(d) > 2) continue;
       var p = ST.slots[i]; if (!p) continue;
-      var ax = 240 + d * 78, sc = d === 0 ? 2.2 : 1.5;
+      var ax = 240 + d * 78, sc = d === 0 ? 1.5 : 1.0;
       var by = 246;
       ctx.fillStyle = 'rgba(8,14,20,.42)'; ctx.fillRect(ax - 30, by + 40, 60, 5);
       ctx.fillStyle = BK; ctx.fillRect(ax - 26, by, 52, 42);
@@ -311,8 +187,8 @@
       ctx.fillStyle = '#6e6e78'; ctx.fillRect(ax - 24, by + 10, 48, 2); ctx.fillRect(ax - 24, by + 30, 48, 2);
       var f = Math.floor(t * 3.2 + p.seed * 0.017) % 2;
       var img = figure(p, f);
-      var iw = Math.round(26 * sc), ih = Math.round(44 * sc);
-      ctx.drawImage(img, Math.round(ax - iw / 2), Math.round(by - ih - 2), iw, ih);
+      var iw = Math.round(48 * sc), ih = Math.round(64 * sc);
+      ctx.drawImage(img, Math.round(ax - iw / 2), Math.round(by - ih + 2), iw, ih);
       if (ST.fav[i]) {
         ctx.fillStyle = BK; ctx.fillRect(ax - 26, by - ih - 14, 11, 11);
         ctx.fillStyle = '#f9c74f'; ctx.fillRect(ax - 25, by - ih - 13, 9, 9);
@@ -324,7 +200,7 @@
       }
       /* tap a side pirate to bring it to the middle, tap the middle one again to sail as him */
       hot.push({
-        x: ax - 34, y: by - ih, w: 68, h: 96, fn: function (idx) {
+        x: ax - 36, y: by - ih - 4, w: 72, h: Math.max(96, ih + 20), fn: function (idx) {
           return function () {
             if (ST.edit) return;
             if (idx === ST.sel) { confirm(); return; }

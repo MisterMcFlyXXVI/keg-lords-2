@@ -3,6 +3,8 @@
   'use strict';
 
   var W = 480, H = 320, SAVE_KEY = 'keg_lords.save.v2';
+  /* 2x Retina backing density: canvas backing is logical size x DENSITY, drawing stays logical. */
+  var DENSITY = (window.Viewport && Viewport.DENSITY) || 2;
   var canvas, ctx;
   function VW() { return window.Viewport ? Viewport.w : W; }
   function VH() { return window.Viewport ? Viewport.h : H; }
@@ -1189,7 +1191,7 @@
   function render() {
     syncTouchHud();
     var vw = VW(), vh = VH();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.setTransform(DENSITY, 0, 0, DENSITY, 0, 0);
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, vw, vh);
     ctx.fillStyle = '#12242e';
@@ -1211,7 +1213,7 @@
     drawWorld();
     drawAtmosphere();
     /* screen-space grade must not inherit a zoom/pan left by a world pass */
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.setTransform(DENSITY, 0, 0, DENSITY, 0, 0);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     if (window.Life) Life.sky(ctx, G);
     if (window.Life && Life.night() && World.lanterns) drawNightGlow();
@@ -1528,8 +1530,9 @@
       return;
     }
     var vw = VW(), vh = VH();
-    if (hiBuf.width !== vw || hiBuf.height !== vh) { hiBuf.width = vw; hiBuf.height = vh; hctx = null; }
-    if (!hctx) { hctx = hiBuf.getContext('2d'); hctx.imageSmoothingEnabled = false; }
+    var hbw = vw * DENSITY, hbh = vh * DENSITY;
+    if (hiBuf.width !== hbw || hiBuf.height !== hbh) { hiBuf.width = hbw; hiBuf.height = hbh; hctx = null; }
+    if (!hctx) { hctx = hiBuf.getContext('2d'); hctx.imageSmoothingEnabled = false; hctx.setTransform(DENSITY, 0, 0, DENSITY, 0, 0); }
     var camX = G.cam.x, camY = G.cam.y;
     function EX(wx) { return Math.round((wx - camX) * z + vw / 2); }
     function EY(wy) { return Math.round((wy - camY) * z + vh / 2); }
@@ -1551,9 +1554,9 @@
         if (img) hctx.drawImage(img, 0, 0, 16, 16, sx, sy, w, h);
       }
     }
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.save(); ctx.setTransform(DENSITY, 0, 0, DENSITY, 0, 0);
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(hiBuf, 0, 0);
+    ctx.drawImage(hiBuf, 0, 0, hiBuf.width, hiBuf.height, 0, 0, vw, vh);
     ctx.restore();
   }
 
@@ -1687,6 +1690,7 @@
       drewRaster = ShipRaster.draw(ctx, spec, s.x, s.y + 6 + bob, sc, {
         mode: moving ? 'sail' : 'moored',
         frame: ShipRaster.frame(G.time * 1.35),
+        time: G.time,
         flip: flip,
         crew: Cosmetics.framePal ? Cosmetics.framePal() : null
       });
@@ -1744,13 +1748,13 @@
     if (window.Viewport) Viewport.setBody();
     var vw = window.innerWidth, vh = window.innerHeight;
     if (m.mobile) {
-      /* mobile: buffer matches the glass aspect so the viewport is filled edge to edge */
-      if (canvas.width !== m.w || canvas.height !== m.h) { canvas.width = m.w; canvas.height = m.h; }
+      /* mobile: 2x retina backing buffer matches the logical glass aspect so the viewport fills edge to edge */
+      if (canvas.width !== m.w * DENSITY || canvas.height !== m.h * DENSITY) { canvas.width = m.w * DENSITY; canvas.height = m.h * DENSITY; }
       canvas.style.width = vw + 'px';
       canvas.style.height = vh + 'px';
     } else {
-      /* desktop: integer scale only, every art pixel maps to whole device pixels */
-      if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+      /* desktop: 2x backing at integer CSS scale, every logical art pixel maps to a whole pixel block */
+      if (canvas.width !== W * DENSITY || canvas.height !== H * DENSITY) { canvas.width = W * DENSITY; canvas.height = H * DENSITY; }
       var fit = Math.min(vw / W, vh / H);
       if (fit >= 1) {
         var k = Math.max(1, Math.floor(fit));
@@ -1765,7 +1769,7 @@
       ctx.imageSmoothingEnabled = false;
       ctx.mozImageSmoothingEnabled = false;
       ctx.webkitImageSmoothingEnabled = false;
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.setTransform(DENSITY, 0, 0, DENSITY, 0, 0);
     }
     if (window.IslandDiorama && IslandDiorama.onViewport) IslandDiorama.onViewport();
   }
@@ -1786,6 +1790,7 @@
     ctx.imageSmoothingEnabled = false;
     ctx.mozImageSmoothingEnabled = false;
     ctx.webkitImageSmoothingEnabled = false;
+    ctx.setTransform(DENSITY, 0, 0, DENSITY, 0, 0);
     resize();
     window.addEventListener('resize', resize);
     window.addEventListener('orientationchange', function () { setTimeout(resize, 120); });

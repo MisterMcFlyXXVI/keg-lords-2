@@ -9,6 +9,7 @@
   'use strict';
 
   var W = 480, H = 320, KEY = 'keg_lords.diorama.v1';
+  var DENSITY = (window.Viewport && Viewport.DENSITY) || 2;
   var SLUGS = {
     seadog: 'k11-sea-dog-tavern',
     sanctuary: 'f7-sanctuary-outpost',
@@ -153,9 +154,9 @@
     var cv = canvas || document.getElementById('screen');
     if (!cv) return 1;
     var bs = BUFSIZE();
-    if (cv.width !== bs.w || cv.height !== bs.h) { cv.width = bs.w; cv.height = bs.h; }
+    if (cv.width !== bs.w * DENSITY || cv.height !== bs.h * DENSITY) { cv.width = bs.w * DENSITY; cv.height = bs.h * DENSITY; }
     var g = cv.getContext('2d');
-    if (g) { g.imageSmoothingEnabled = false; g.setTransform(1, 0, 0, 1, 0, 0); }
+    if (g) { g.imageSmoothingEnabled = false; g.setTransform(DENSITY, 0, 0, DENSITY, 0, 0); }
     cv.style.imageRendering = 'pixelated';
     D.k = 1;
     try {
@@ -914,14 +915,9 @@
     var sets = null;
     try { if (window.Cosmetics && Cosmetics.artFor) sets = Cosmetics.artFor(); } catch (e) { }
     var img = sets && sets.down && sets.down[0] ? sets.down[0] : (window.Art && Art.pirate && Art.pirate.down ? Art.pirate.down[0] : null);
-    RC(ctx, 'rgba(10,20,27,.30)', x - 8, y - 1, 17, 3);
-    if (img) ctx.drawImage(img, Math.round(x - 16), Math.round(y - 39));
-    else {
-      RC(ctx, '#141824', x - 8, y - 32, 16, 30);
-      RC(ctx, '#a4161a', x - 7, y - 22, 14, 15);
-      RC(ctx, '#f1c9a5', x - 5, y - 36, 10, 11);
-      RC(ctx, '#1b263b', x - 8, y - 40, 16, 5);
-    }
+    RC(ctx, 'rgba(10,20,27,.30)', x - 11, y - 1, 23, 3);
+    /* 48x64 raster captain, feet planted on the Golden Sands beach */
+    if (img) ctx.drawImage(img, Math.round(x - 24), Math.round(y - 60), 48, 64);
   }
   function introBottleArt(ctx, x, y) {
     RC(ctx, 'rgba(10,20,27,.34)', x - 8, y + 5, 18, 3);
@@ -1013,7 +1009,7 @@
     var a = clamp(I.fade / (I.fadeDur || 0.5), 0, 1);
     if (a <= 0) return;
     ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.setTransform(DENSITY, 0, 0, DENSITY, 0, 0);
     ctx.fillStyle = 'rgba(0,0,0,' + a.toFixed(3) + ')';
     ctx.fillRect(0, 0, W, H);
     ctx.restore();
@@ -2052,7 +2048,7 @@
     if (p.sx < -150 || p.sx > W + 150 || p.sy < -130 || p.sy > H + 130) return;
     ShipRaster.water(ctx, p.spec, p.sx, p.sy, p.sc, { flip: p.flip, wake: 0, hull: p.hullKey });
     ShipRaster.draw(ctx, p.spec, p.sx, p.sy, p.sc, {
-      mode: 'moored', flip: p.flip,
+      mode: 'moored', flip: p.flip, time: D.t,
       crew: (window.Cosmetics && Cosmetics.framePal) ? Cosmetics.framePal() : null
     });
   }
@@ -2060,7 +2056,7 @@
   function draw(ctx) {
     fitBuffer();
     ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.setTransform(DENSITY, 0, 0, DENSITY, 0, 0);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     ctx.imageSmoothingEnabled = false;
     var p = VPM(), mobile = !!(p && p.mobile);

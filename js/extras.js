@@ -822,8 +822,8 @@
     try { if (window.Cosmetics && Cosmetics.artFor) psets = Cosmetics.artFor(); } catch (e) { }
     if (!psets) psets = Art.pirate;
     var frames = psets[s.dir] || psets.down, img = frames[s.frame] || frames[0];
-    R(ctx, Math.round(s.px - 6), Math.round(s.py - 2), 13, 3, 'rgba(10,20,27,.35)');
-    ctx.drawImage(img, Math.round(s.px - 16), Math.round(s.py - 39));
+    R(ctx, Math.round(s.px - 9), Math.round(s.py - 2), 19, 3, 'rgba(10,20,27,.35)');
+    ctx.drawImage(img, Math.round(s.px - 24), Math.round(s.py - 61), 48, 64);
     T(ctx, 'FOUND ' + s.found, 474, 42, 'gold', 'right');
   }
   LIVE.A = function () { var s = LIVE.st; if (!s) return;

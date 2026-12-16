@@ -21,42 +21,45 @@
      sails     [mastX, yardY, scale] per mast, wheel/capstan/cannon = bottom-centre deck anchors,
      fig       stem contact point (bottom-right corner of the bow-left-facing figurehead art; leans with the prow),
      crew      feet centre of the helmsman at the stern. */
+  /* v165 shipboard proportions: the raster helmsman renders at 0.38x (48x64 -> 18x24) behind the wheel,
+     and the quantized bow ornament at 0.45x (55% smaller) sits on the prow stem directly below the bowsprit. */
+  var CREW_SCALE = 0.38, FIG_SCALE = 0.45;
   var LAYOUT = {
     sloop: {
       hull: 'sloop', bounds: [25, 22, 166, 137], waterline: [51, 135, 132],
-      scale: { gear: 1, sail: 1, fig: 1, crew: 1 }, world: 0.74,
-      sails: [[98, 48, 0.92]], fig: [51, 114], crew: [151, 101],
+      scale: { gear: 1, sail: 1, fig: FIG_SCALE, crew: CREW_SCALE }, world: 0.74,
+      sails: [[98, 48, 0.92]], fig: [56, 108], crew: [145, 106],
       wheel: [137, 103], capstan: [110, 109], cannon: [63, 105]
     },
     brigantine: {
       hull: 'brigantine', bounds: [17, 20, 174, 137], waterline: [46, 141, 132],
-      scale: { gear: 1, sail: 1, fig: 1, crew: 1 }, world: 0.82,
-      sails: [[114, 47, 0.95], [73, 58, 0.8]], fig: [48, 116], crew: [162, 98],
+      scale: { gear: 1, sail: 1, fig: FIG_SCALE, crew: CREW_SCALE }, world: 0.82,
+      sails: [[114, 47, 0.95], [73, 58, 0.8]], fig: [52, 114], crew: [161, 104],
       wheel: [153, 101], capstan: [94, 112], cannon: [62, 109]
     },
     galleon: {
       hull: 'galleon', bounds: [9, 10, 182, 137], waterline: [42, 148, 132],
-      scale: { gear: 1, sail: 1, fig: 1, crew: 1 }, world: 0.92,
-      sails: [[127, 52, 0.82], [107, 53, 0.98], [69, 63, 0.86]], fig: [31, 113], crew: [172, 96],
+      scale: { gear: 1, sail: 1, fig: FIG_SCALE, crew: CREW_SCALE }, world: 0.92,
+      sails: [[127, 52, 0.82], [107, 53, 0.98], [69, 63, 0.86]], fig: [34, 112], crew: [171, 103],
       wheel: [163, 97], capstan: [127, 104], cannon: [82, 111]
     }
   };
   LAYOUT['skeleton-sloop'] = {
     hull: 'skeleton-sloop', bounds: [24, 23, 166, 137], waterline: [51, 135, 132],
-    scale: { gear: 1, sail: 1, fig: 1, crew: 1 }, world: 0.74,
-    sails: [[99, 48, 0.92]], fig: [51, 114], crew: [151, 101],
+    scale: { gear: 1, sail: 1, fig: FIG_SCALE, crew: CREW_SCALE }, world: 0.74,
+    sails: [[99, 48, 0.92]], fig: [57, 108], crew: [145, 106],
     wheel: [137, 103], capstan: [110, 109], cannon: [63, 105]
   };
   LAYOUT['skeleton-galleon'] = {
     hull: 'skeleton-galleon', bounds: [9, 10, 183, 137], waterline: [42, 148, 132],
-    scale: { gear: 1, sail: 1, fig: 1, crew: 1 }, world: 0.92,
-    sails: LAYOUT.galleon.sails, fig: [31, 113], crew: [172, 96],
+    scale: { gear: 1, sail: 1, fig: FIG_SCALE, crew: CREW_SCALE }, world: 0.92,
+    sails: LAYOUT.galleon.sails, fig: [34, 112], crew: [171, 103],
     wheel: [163, 97], capstan: [127, 104], cannon: [82, 111]
   };
   LAYOUT.ghost = {
     hull: 'ghost', bounds: [8, 10, 183, 137], waterline: [42, 148, 132],
-    scale: { gear: 1, sail: 1, fig: 1, crew: 1 }, world: 0.92,
-    sails: LAYOUT.galleon.sails, fig: [31, 113], crew: [172, 96],
+    scale: { gear: 1, sail: 1, fig: FIG_SCALE, crew: CREW_SCALE }, world: 0.92,
+    sails: LAYOUT.galleon.sails, fig: [34, 112], crew: [171, 103],
     wheel: [163, 97], capstan: [127, 104], cannon: [82, 111]
   };
 
@@ -245,15 +248,22 @@
     ctx.scale(scale * (opt.flip ? -1 : 1), scale);
     /* 1. HULL */
     ctx.drawImage(hull, -PIVOT_X, -PIVOT_Y, MASTER_W, MASTER_H);
-    /* 1b. HELMSMAN: deck captain at true vessel proportion, feet planted on the stern deck; drawn before
-       the equipment layer so the wheel rim overlaps his forward arm and the bulwark hides his lower legs. */
+    /* 1b. HELMSMAN: raster captain at true shipboard scale (0.38x of 48x64 = 18x24), drawn before
+       the equipment layer behind the helm wheel. Only the head/torso/upper legs are blitted so the
+       lower legs tuck behind the aft bulwark instead of standing on top of the stern rail. */
     if (opt.crew && window.Costume && Costume.deckCaptain) {
-      var crewIm = Costume.deckCaptain(opt.crew);
-      var cr = lay.crew || [151, 101];
-      var cs = ps.crew || 1;
+      var cf = opt.time !== undefined ? Math.floor(opt.time * 3.2) % 4 : ((opt.frame | 0) % 4);
+      if (cf < 0) cf += 4;
+      var crewIm = Costume.deckCaptain(opt.crew, cf);
+      var cr = lay.crew || [151, 100];
+      var cs = ps.crew || CREW_SCALE;
       if (crewIm) {
-        var cw = Math.round(crewIm.width * cs), ch = Math.round(crewIm.height * cs);
-        ctx.drawImage(crewIm, Math.round(cr[0] - cw / 2 - PIVOT_X), Math.round(cr[1] - ch - PIVOT_Y), cw, ch);
+        var iw = crewIm.width || 48, ih = crewIm.height || 64;
+        var cw = Math.max(1, Math.round(iw * cs));
+        var srcH = 46;                                  /* cut below the thigh: legs sit behind the bulwark */
+        var ch = Math.max(1, Math.round(srcH * cs));
+        ctx.drawImage(crewIm, 0, 0, iw, srcH,
+          Math.round(cr[0] - cw / 2 - PIVOT_X), Math.round(cr[1] - ch - PIVOT_Y), cw, ch);
       }
     }
     /* 2. EQUIPMENT: cannon forward, capstan midships, wheel aft — each from its own slot's set. */
@@ -262,13 +272,14 @@
       var a = lay[k];
       layer(ctx, k + '-' + sets[k], a[0] - 14 * g, a[1] - 27 * g, 28 * g, 28 * g);
     });
-    /* 3. FIGUREHEAD: quantized bow piece hung from the stem beneath the bowsprit, anchored by its bottom-right
-       corner at lay.fig so the carved bust leans forward with the prow; flips with the hull. */
+    /* 3. FIGUREHEAD: quantized bow piece mounted on the prow stem tip directly beneath the bowsprit,
+       drawn at 0.45x (~55% smaller), snapped to whole hull texels and anchored by its bottom-right corner
+       at lay.fig so the carved bust leans forward with the prow; flips with the hull. */
     var fig = img('figurehead-' + sets.figurehead);
     if (fig) {
-      var fs = ps.fig || 1;
-      var fw = Math.round(fig.naturalWidth * fs), fh = Math.round(fig.naturalHeight * fs);
-      layer(ctx, 'figurehead-' + sets.figurehead, lay.fig[0] - fw, lay.fig[1] - fh, fw, fh);
+      var fs = ps.fig || FIG_SCALE;
+      var fw = Math.max(1, Math.round(fig.naturalWidth * fs)), fh = Math.max(1, Math.round(fig.naturalHeight * fs));
+      layer(ctx, 'figurehead-' + sets.figurehead, Math.round(lay.fig[0] - fw), Math.round(lay.fig[1] - fh), fw, fh);
     }
     /* 4. SAILS: furled along the yards in port, 3-frame billowing sails under way. */
     var ss = ps.sail || 1;

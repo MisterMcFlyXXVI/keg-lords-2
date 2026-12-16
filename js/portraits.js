@@ -657,12 +657,18 @@
       if (pal.base !== undefined) lo.base = pal.base;
       if (pal.outfit !== undefined && pal.outfit !== '') lo.outfit = pal.outfit;
       if (pal.patch !== undefined) lo.patch = pal.patch;
+      if (opts.outfit === null) lo.outfit = null;
       var look = Costume.resolveLook(pal, lo);
       if (pal.base === undefined || pal.base === '') pal.base = look.baseId;
       if ((pal.outfit === undefined || pal.outfit === '') && look.outfit) pal.outfit = look.outfit;
       var key = bustKey(pal, look);
       if (BUST_CACHE[key]) return BUST_CACHE[key];
-      var cc = (pal.costume && pal.costume !== 'admiral') ? bakeCaptainLegacy(pal) : bakeCaptainModular(pal, look);
+      var cc = null;
+      if (Costume.composeBust && opts.legacy !== true) {
+        cc = Costume.composeBust({ base: look.baseId, outfit: look.outfit });
+      } else {
+        cc = (pal.costume && pal.costume !== 'admiral') ? bakeCaptainLegacy(pal) : bakeCaptainModular(pal, look);
+      }
       BUST_CACHE[key] = cc;
       return cc;
     }
@@ -671,11 +677,16 @@
   function bakeCaptain(pal) {
     pal = pal || {};
     if (window.Costume && Costume.resolveLook) {
-      if (pal.costume && pal.costume !== 'admiral') return bakeCaptainLegacy(pal);
       var look = Costume.resolveLook(pal, { base: pal.base, outfit: pal.outfit, patch: pal.patch });
+      if (Costume.composeBust) return Costume.composeBust({ base: look.baseId, outfit: look.outfit });
+      if (pal.costume && pal.costume !== 'admiral') return bakeCaptainLegacy(pal);
       return bakeCaptainModular(pal, look);
     }
     return bakeCaptainLegacy(pal);
+  }
+  function invalidateCaptain() {
+    for (var k in BUST_CACHE) delete BUST_CACHE[k];
+    CAP.key = ''; CAP.c = null;
   }
   function bakeCaptainLegacy(pal) {
     var OUT2 = CAP_INK;
@@ -876,7 +887,14 @@
     if (key === 'captain') ensureCaptain();
     var cv = BUST[key === 'flameheart' && Math.sin(t * 9) > 0.15 ? 'flameheart2' : key];
     var bob = key === 'flameheart' ? Math.round(Math.sin(t * 9) * 0.8) : 0;
-    ctx.drawImage(cv, ix + 0.5 * sc * 2, iy + bob * sc, 32 * sc, 32 * sc);
+    if (key === 'captain' && cv) {
+      /* 48x48 raster bust: fit the whole portrait inside the frame at native aspect */
+      ctx.save(); ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(cv, ix, iy + bob * sc, is, is);
+      ctx.restore();
+    } else {
+      ctx.drawImage(cv, ix + 0.5 * sc * 2, iy + bob * sc, 32 * sc, 32 * sc);
+    }
     R(ctx, x + 2 * sc, y + 2 * sc, 2 * sc, 2 * sc, '#f9c74f'); R(ctx, x + s - 4 * sc, y + 2 * sc, 2 * sc, 2 * sc, '#f9c74f');
     R(ctx, x + 2 * sc, y + s - 4 * sc, 2 * sc, 2 * sc, '#f9c74f'); R(ctx, x + s - 4 * sc, y + s - 4 * sc, 2 * sc, 2 * sc, '#f9c74f');
     /* live details (all flat pixels) */
@@ -1580,7 +1598,7 @@
   });
 
   window.Portraits = { figure: figure, SP: SP,
-    BUST: BUST, INFO: INFO, drawBust: drawBust, captainBust: captainBust, capPal: capPal, ensureCaptain: ensureCaptain, say: say, reply: reply, talkGuild: talkGuild, talkLarinna: talkLarinna, talkMerrick: talkMerrick, talkVance: talkVance, talkOutpost: talkOutpost,
+    BUST: BUST, INFO: INFO, drawBust: drawBust, captainBust: captainBust, capPal: capPal, ensureCaptain: ensureCaptain, invalidateCaptain: invalidateCaptain, say: say, reply: reply, talkGuild: talkGuild, talkLarinna: talkLarinna, talkMerrick: talkMerrick, talkVance: talkVance, talkOutpost: talkOutpost,
     RASTER_KEYS: RASTER_KEYS, rasterKey: rasterKey, rasterImg: rasterImg, drawRaster: drawRaster, rasterKeyForDialog: rasterKeyForDialog, rasterKeyForHotspot: rasterKeyForHotspot,
     talkSyndicate: talkSyndicate, talkDiorama: talkDiorama, outpostMenu: outpostMenu,
     talkRamsey: talkRamsey, talkFlame: talkFlame, bounties: bounties, bountyEligible: bountyEligible, actors: function () { return ACT; }

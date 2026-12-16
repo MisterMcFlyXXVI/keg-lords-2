@@ -342,7 +342,7 @@
       if (pv.look) look[pv.slot] = pv.val;
       if (pv.gear) eq[pv.gear] = pv.skin;
       var sets = Cosmetics.artFor(look) || Art.pirate, fr = sets.down && sets.down[0];
-      ctx.save(); ctx.translate(Math.round(cx - 48), y + 22); ctx.scale(3, 3); if (fr) ctx.drawImage(fr, 0, 0); gear(ctx, 0, 0, 'down', 0, eq); ctx.restore();
+      ctx.save(); ctx.translate(Math.round(cx - 42), y + 21); ctx.scale(1.75, 1.75); if (fr) ctx.drawImage(fr, 0, 0, 48, 64); ctx.restore();
       T(ctx, 'TRY IT ON', cx, y + 6, 'teal', 'center');
     } else if (pv.pet) {
       R(ctx, x + 6, y + 18, w - 12, 100, '#241a30'); R(ctx, x + 6, y + 112, w - 12, 8, '#4a2f1b');

@@ -993,7 +993,7 @@
       var img = frames && frames.down && (frames.down[0] || frames.down[1]);
       ctx.save();
       ctx.globalAlpha = d.pid === myId() ? 1 : 0.72;
-      if (img) ctx.drawImage(img, Math.round(x + cam - 16), Math.round(244 + bob));
+      if (img) ctx.drawImage(img, 0, 0, 48, 64, Math.round(x + cam - 19), Math.round(233 + bob), 38, 51);
       ctx.globalAlpha = 1;
       ctx.restore();
       var nm = String(d.name || 'PIRATE').slice(0, 12);

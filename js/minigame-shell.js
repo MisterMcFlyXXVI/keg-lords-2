@@ -1110,13 +1110,13 @@
       if (py % 23 === 0) R(g, wood2.m, 240 - half, py, half * 2, 1);
     }
     R(g, OUT, V.x, V.y + 95, V.w, 2);
-    /* player captain from behind: baked 32x40 with the equipped costume.js gear */
+    /* player captain from behind: 48x64 raster sheet with the equipped costume.js gear */
     var frames = null;
     try { if (window.Cosmetics && Cosmetics.artFor) frames = Cosmetics.artFor(); } catch (e) { }
     if (!frames && window.Art) frames = Art.pirate;
     var img = frames && frames.up ? frames.up[(Math.floor(S.t * 2) % frames.up.length)] : null;
     var px = 132, py2 = V.y + V.h + 34;
-    if (img) g.drawImage(img, 0, 0, 32, 40, px - 80, py2 - 200, 160, 200);
+    if (img) g.drawImage(img, 0, 0, 48, 64, px - 80, py2 - 200, 160, 200);
     /* cutlass arm on the near shoulder, swinging on a parry hit */
     var armSwing = u.phase === 'stagger' ? -8 : 0;
     R(g, OUT, px + 30, py2 - 130 + armSwing, 16, 50);
@@ -1592,7 +1592,7 @@
       try {
         var hf = window.Cosmetics && Cosmetics.artFor ? Cosmetics.artFor() : null;
         var himg = hf && hf.up ? hf.up[(Math.floor(S.t * 2) % hf.up.length)] : (window.Art && Art.pirate && Art.pirate.up ? Art.pirate.up[0] : null);
-        if (himg) ctx.drawImage(himg, 0, 0, 32, 40, heroCX - 40 * sc, baseY - 100 * sc, 80 * sc, 100 * sc);
+        if (himg) ctx.drawImage(himg, 0, 0, 48, 64, heroCX - 40 * sc, baseY - 100 * sc, 80 * sc, 100 * sc);
       } catch (e) { }
     }
     var drewFoe = ATLAS.duel && duelSpr(ctx, duelFoeName(S.variant, foeFrame), foeX, foeTop, sc);
@@ -1988,7 +1988,8 @@
 
   function draw(ctx) {
     if (!S.open) return;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    var den = (window.Viewport && window.Viewport.DENSITY) || 2;
+    ctx.setTransform(den, 0, 0, den, 0, 0);
     ctx.imageSmoothingEnabled = false;
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';

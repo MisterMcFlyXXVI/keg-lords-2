@@ -1,0 +1,340 @@
+{
+  "shots": [
+    "pirate-raster-sheet.png",
+    "pirate-island-golden-sands.png",
+    "pirate-ship-sea-closeup.png",
+    "pirate-ship-sea-fishing.png",
+    "pirate-island-plunder-valley.png"
+  ],
+  "checks": [
+    {
+      "name": "6 bases + 6 outfits present and distinct",
+      "ok": true,
+      "detail": "bilge-rat-rust,bilge-rat-moss,admiral-navy,admiral-ivory,seadog-crimson,seadog-midnight"
+    },
+    {
+      "name": "all 12 strips have 4 populated 48x64 frames",
+      "ok": true,
+      "detail": "[[1018,1029,940,1058],[1348,1387,1386,1495],[962,1078,916,1064],[1024,1013,1083,1027],[1249,1259,1256,1352],[1076,1037,976,1107],[1101,1077,978,1112],[1451,1446,1460,1535],[1115,1219,1039,1228],[1159,1145,1187,1183],[1361,1366,1364,1463],[1176,1119,1032,1229]]"
+    },
+    {
+      "name": "zero magenta-halo pixels in strips",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "4-frame animation cells are distinct",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "busts are 48x48 with opaque pixels and distinct signatures",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "ui pins atlas is 48x48 cells (288x144)",
+      "ok": true,
+      "detail": "{\"cell\":48,\"w\":288,\"h\":144,\"loaded\":true}"
+    },
+    {
+      "name": "Golden Sands D-10 outfitted captain shot captured",
+      "ok": true,
+      "detail": "d10-golden-sands-outpost"
+    },
+    {
+      "name": "rail fishing mode active with line cast",
+      "ok": true,
+      "detail": "fish"
+    },
+    {
+      "name": "canvas backing density is 2x logical (960x640 desktop)",
+      "ok": true,
+      "detail": "{\"canvas\":\"960x640\",\"css\":\"1440x960\",\"density\":2,\"bufferLogical\":\"480x320\",\"smooth\":false,\"figScale\":0.45,\"crewScale\":0.38,\"figAnchor\":[56,108],\"crewAnchor\":[145,106],\"crew\":\"48x64\",\"pins\":{\"cell\":48,\"loaded\":true,\"sheet\":\"288x144\"}}"
+    },
+    {
+      "name": "ship helm captain at 0.38x and figurehead at 0.45x on prow",
+      "ok": true,
+      "detail": "{\"fig\":[56,108],\"crew\":[145,106],\"crewScale\":0.38,\"figScale\":0.45}"
+    },
+    {
+      "name": "Plunder Valley G-16 has 48x48 shield pins in overview + zoom",
+      "ok": true,
+      "detail": "{\"slug\":\"g16-plunder-valley\",\"pins\":{\"cell\":48,\"sheet\":\"288x144\",\"loaded\":true},\"hotspots\":4,\"cx\":1307,\"cy\":815,\"zoom\":3.2,\"dataW\":2496,\"dataH\":1664}"
+    },
+    {
+      "name": "zero page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "zero console errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "zero HTTP errors",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "errors": {
+    "page": [],
+    "console": [],
+    "http": []
+  },
+  "baseUrl": "http://127.0.0.1:3000/",
+  "sheet": {
+    "ready": true,
+    "bases": [
+      "lean-deckhand",
+      "burly-cooper",
+      "weathered-seadog",
+      "tall-lookout",
+      "stout-rigger",
+      "scrappy-castaway"
+    ],
+    "outfits": [
+      "bilge-rat-rust",
+      "bilge-rat-moss",
+      "admiral-navy",
+      "admiral-ivory",
+      "seadog-crimson",
+      "seadog-midnight"
+    ],
+    "cache": {
+      "strips": 16,
+      "frames": 28,
+      "busts": 12,
+      "loaded": 24,
+      "total": 24
+    },
+    "pins": {
+      "cell": 48,
+      "w": 288,
+      "h": 144,
+      "loaded": true
+    },
+    "baseSlots": [
+      {
+        "strip": {
+          "opaque": 4045,
+          "pink": 0,
+          "frames": [
+            1018,
+            1029,
+            940,
+            1058
+          ]
+        },
+        "frameSig": "4113:1452080563",
+        "bustSig": "4980:2517587394",
+        "bustCell": 1245
+      },
+      {
+        "strip": {
+          "opaque": 5616,
+          "pink": 0,
+          "frames": [
+            1348,
+            1387,
+            1386,
+            1495
+          ]
+        },
+        "frameSig": "5546:238922751",
+        "bustSig": "5868:2768497593",
+        "bustCell": 1467
+      },
+      {
+        "strip": {
+          "opaque": 4020,
+          "pink": 0,
+          "frames": [
+            962,
+            1078,
+            916,
+            1064
+          ]
+        },
+        "frameSig": "4311:4262225991",
+        "bustSig": "5572:3734012285",
+        "bustCell": 1393
+      },
+      {
+        "strip": {
+          "opaque": 4147,
+          "pink": 0,
+          "frames": [
+            1024,
+            1013,
+            1083,
+            1027
+          ]
+        },
+        "frameSig": "4052:1851970652",
+        "bustSig": "5364:3440737856",
+        "bustCell": 1341
+      },
+      {
+        "strip": {
+          "opaque": 5116,
+          "pink": 0,
+          "frames": [
+            1249,
+            1259,
+            1256,
+            1352
+          ]
+        },
+        "frameSig": "5033:3313572001",
+        "bustSig": "5792:1357393264",
+        "bustCell": 1448
+      },
+      {
+        "strip": {
+          "opaque": 4196,
+          "pink": 0,
+          "frames": [
+            1076,
+            1037,
+            976,
+            1107
+          ]
+        },
+        "frameSig": "4148:4053191947",
+        "bustSig": "5304:3243334042",
+        "bustCell": 1326
+      }
+    ],
+    "outfitSlots": [
+      {
+        "strip": {
+          "opaque": 4268,
+          "pink": 0,
+          "frames": [
+            1101,
+            1077,
+            978,
+            1112
+          ]
+        },
+        "frameSig": "4308:3243624378",
+        "bustSig": "5508:299629954",
+        "bustCell": 1377
+      },
+      {
+        "strip": {
+          "opaque": 5892,
+          "pink": 0,
+          "frames": [
+            1451,
+            1446,
+            1460,
+            1535
+          ]
+        },
+        "frameSig": "5783:3584453142",
+        "bustSig": "6412:183004434",
+        "bustCell": 1603
+      },
+      {
+        "strip": {
+          "opaque": 4601,
+          "pink": 0,
+          "frames": [
+            1115,
+            1219,
+            1039,
+            1228
+          ]
+        },
+        "frameSig": "4875:4224826419",
+        "bustSig": "6544:2701979119",
+        "bustCell": 1636
+      },
+      {
+        "strip": {
+          "opaque": 4674,
+          "pink": 0,
+          "frames": [
+            1159,
+            1145,
+            1187,
+            1183
+          ]
+        },
+        "frameSig": "4577:2495808924",
+        "bustSig": "6380:1193739785",
+        "bustCell": 1595
+      },
+      {
+        "strip": {
+          "opaque": 5554,
+          "pink": 0,
+          "frames": [
+            1361,
+            1366,
+            1364,
+            1463
+          ]
+        },
+        "frameSig": "5464:1589165566",
+        "bustSig": "6384:1578134370",
+        "bustCell": 1596
+      },
+      {
+        "strip": {
+          "opaque": 4556,
+          "pink": 0,
+          "frames": [
+            1176,
+            1119,
+            1032,
+            1229
+          ]
+        },
+        "frameSig": "4476:1652028930",
+        "bustSig": "6092:4244058797",
+        "bustCell": 1523
+      }
+    ]
+  },
+  "ship": {
+    "canvas": "960x640",
+    "css": "1440x960",
+    "density": 2,
+    "bufferLogical": "480x320",
+    "smooth": false,
+    "figScale": 0.45,
+    "crewScale": 0.38,
+    "figAnchor": [
+      56,
+      108
+    ],
+    "crewAnchor": [
+      145,
+      106
+    ],
+    "crew": "48x64",
+    "pins": {
+      "cell": 48,
+      "loaded": true,
+      "sheet": "288x144"
+    }
+  },
+  "plunder": {
+    "slug": "g16-plunder-valley",
+    "pins": {
+      "cell": 48,
+      "sheet": "288x144",
+      "loaded": true
+    },
+    "hotspots": 4,
+    "cx": 1307,
+    "cy": 815,
+    "zoom": 3.2,
+    "dataW": 2496,
+    "dataH": 1664
+  }
+}

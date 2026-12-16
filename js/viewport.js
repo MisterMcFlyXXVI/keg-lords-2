@@ -26,10 +26,13 @@
     green: '#7ba86a'
   };
 
+  /* 2x Retina GBA pixel density: every logical pixel maps to a 2x2 backing-pixel block while
+     all game logic keeps using the 480-wide / 320-tall logical coordinate space. */
+  var DENSITY = 2;
   var V = {
     vw: 480, vh: 320, w: 480, h: 320,
     mobile: false, portrait: false, landscape: false,
-    zoom: 1, scaleX: 1, scaleY: 1
+    zoom: 1, scaleX: 1, scaleY: 1, density: DENSITY
   };
 
   /* Classify the live window. Desktop keeps the historical 480x320 GBA
@@ -60,13 +63,13 @@
     if (pub) {
       pub.vw = V.vw; pub.vh = V.vh; pub.w = V.w; pub.h = V.h;
       pub.mobile = V.mobile; pub.portrait = V.portrait; pub.landscape = V.landscape;
-      pub.zoom = V.zoom; pub.scaleX = V.scaleX; pub.scaleY = V.scaleY;
+      pub.zoom = V.zoom; pub.scaleX = V.scaleX; pub.scaleY = V.scaleY; pub.density = DENSITY;
     }
     return V;
   }
   V.vw = 480; V.vh = 320; V.w = 480; V.h = 320;
   V.mobile = false; V.portrait = false; V.landscape = false; V.zoom = 1;
-  V.scaleX = 1; V.scaleY = 1;
+  V.scaleX = 1; V.scaleY = 1; V.density = DENSITY;
 
   /* Centered 480x320 legacy frame inside a wider landscape buffer. */
   function legacyOffset() {
@@ -149,7 +152,7 @@
   }
 
   window.Viewport = {
-    PAL: PAL, V: V,
+    PAL: PAL, V: V, DENSITY: DENSITY,
     measure: measure, setBody: setBody, legacyOffset: legacyOffset,
     box: box, divider: divider, bar: bar, clipText: clipText, wrap: wrap, color: color, text: text,
     portrait: function () { return V.portrait; },

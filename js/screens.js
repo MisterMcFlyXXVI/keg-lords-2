@@ -475,7 +475,7 @@
       };
       var sets = Cosmetics.artFor(look) || Art.pirate;
       var fr = (sets.down && sets.down[0]) || (Art.pirate.down && Art.pirate.down[0]);
-      if (fr) ctx.drawImage(fr, 404 - 32, 76, 64, 80);
+      if (fr) ctx.drawImage(fr, 0, 0, 48, 64, 404 - 27, 75, 54, 72);
     } else if (cur) {
       /* ship part swatch: framed sail/cloth with seams and a dithered belly */
       var sw = cur.slot === 'hull' ? (Art.LIVERIES[parseInt(cur.val, 10)] || Art.LIVERIES[0]).sail : '#48cae4';
