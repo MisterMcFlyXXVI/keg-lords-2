@@ -1244,10 +1244,10 @@
       var hOpen = ['FRESH FISH AND OLD RUM, THAT IS WHAT WE SELL.', 'THE TIDE BRINGS FISH, AND FISH BRING GOLD.', 'A GOOD LINE AND A PATIENT HAND BEAT A BIGGER BOAT.'];
       L = [hOpen[turn % hOpen.length], 'SAILORS DROP NOTES IN BOTTLES ALL OVER THE SEA.'];
       L.push(S.contract ? 'AND THAT CARGO IN YOUR HOLD WILL NOT KEEP. PUT ASHORE AND SEE TO IT.' : 'TAKE A NOTE IN A BOTTLE. IT COSTS YOU NOTHING BUT A DIG.');
-    } else if (kind === 'seadog') {
-      var sOpen = ['THE OLD ARENA RINGS AGAIN. CUTLASSES DOWN THE STAIRS, GROG UP THE STAIRS.', 'THE GLORIOUS SEA DOG STILL POURS FOR ANY CAPTAIN. THE RING BELL STILL RINGS TOO.', 'MIND THE WET PLANK. THE LAST FELLOW WHO SLIPPED WOKE UP ON A FISHING BOAT.'];
+    } else     if (kind === 'seadog') {
+      var sOpen = ['THE OLD HALL STANDS AGAIN. GROG ON THE BAR AND A SHANTY ON THE STAGE.', 'THE GLORIOUS SEA DOG POURS FOR ANY CAPTAIN WHO HELPS REBUILD HER.', 'MIND THE WET PLANK. THE CREW KEEPS THE HEARTH WARM AND THE LEDGER TRUE.'];
       L = [sOpen[turn % sOpen.length], 'EVERY LEGEND IN THE ISLES HAS HAD A MUG AT THIS BAR.'];
-      L.push('THE WAVE CHALLENGE PAYS GOLD, COMMENDATIONS AND SEA DOG PRESTIGE. YOU SAIL AS A ' + rank + '.');
+      L.push('THE CREW HOARD RAISES THIS STRONGHOLD. THE WAR TABLE MAPS YOUR NEXT VOYAGE. YOU SAIL AS A ' + rank + '.');
     } else if (kind === 'outfitter') {
       var oOpen = ['SHOVELS, SPYGLASSES AND LANTERNS. THE RIGHT TOOL SAVES A CREW.', 'A GOOD OUTFIT TELLS THE SEA YOU MEAN BUSINESS.', 'STEEL AND CANVAS. BRASS AND GLASS. I STOCK WHAT A VOYAGE NEEDS.'];
       L = [oOpen[turn % oOpen.length], 'EVERYTHING ON MY TAB IS BOUGHT WITH PERSONAL GOLD, CAPTAIN.'];
@@ -1354,9 +1354,6 @@
       return m;
     }
     /* tavern and Sea Dog keeper share the rumor desk but keep their own voice */
-    if (kind === 'seadog') m.push({ label: 'ENTER THE GLORIOUS SEA DOG ARENA', col: 'gold', fn: function () {
-      if (window.SeaDogArena) SeaDogArena.open(); else reply(['THE RING IS CLOSED FOR REPAIRS.'], back);
-    } });
     m.push({ label: 'ASK FOR A TAVERN RUMOR', col: 'gold', fn: function () { askRumor(kind, it); } });
     m.push({ label: 'HEAR THE LOCAL GOSSIP', fn: function () { reply(outpostLines(kind, it), back); } });
     m.push({ label: 'LEAVE', fn: function () { return 'close'; } });
@@ -1379,10 +1376,6 @@
     var nm = String(h.name || '').toLowerCase();
     var info = { region: (ctx && ctx.region) || null, island: ctx && ctx.islandId, id: h.id, name: h.name, cat: h.cat };
     if (id === 'eastpier') return false;                     /* non-NPC pier */
-    if (id === 'arena' || talk === 'arena' || act === 'arena') {
-      if (window.SeaDogArena) { SeaDogArena.open(); return true; }
-      return false;
-    }
     /* the seven painted NPCs answer to their own name wherever they stand */
     if (/ramsey/.test(nm)) { talkRamsey(); return true; }
     if (/larinna/.test(nm)) { talkLarinna(); return true; }

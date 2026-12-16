@@ -31,7 +31,7 @@
     { id: 'trails', g: 'explore', n: 'PATHFINDER', d: 'FINISH 3 CARTOGRAPHER TRAILS.', c: 'trails', goal: 3, r: 'TRAILBLAZER COMPASS' },
     { id: 'wrecks', g: 'explore', n: 'DEPTHS DIVER', d: 'LOOT 10 SUNKEN WRECKS.', c: 'wreck', goal: 10, r: 'BARNACLE HULL + BRASS DIVING HELM' },
     { id: 'commended', g: 'explore', n: 'COMMENDED', d: 'EARN 10 OTHER COMMENDATIONS.', c: 'cmd', goal: 10, r: 'GOLD-LEAF CAPTAIN COAT' },
-    { id: 'seadog', g: 'combat', n: 'GLORIOUS SEA DOG', d: 'CLEAR 5 WAVES IN THE K-11 ARENA.', c: 'arena', goal: 5, r: 'SEA DOG CHAMPION CREST' },
+    { id: 'seadog', g: 'hoard', n: 'GLORIOUS SEA DOG', d: 'BUILD ALL FOUR K-11 KIT-OUT PROPS.', c: 'kitout', goal: 4, r: 'SEA DOG HOUSE CREST' },
     /* v167: ship cosmetic set locks — every track reads real counters bumped by play */
     { id: 'bonecrusher', g: 'combat', n: 'BONE CRUSHER', d: 'SINK 3 SKELETON CAPTAINS.', c: 'skellycap', goal: 3, r: 'BONE CRUSHER CREST' },
     { id: 'reaper', g: 'combat', n: "REAPER'S MARK", d: 'WIN 5 NAVAL BATTLES.', c: 'naval', goal: 5, r: "REAPER'S BONES CREST" },
@@ -64,6 +64,7 @@
       case 'hoard': return Math.max(C.hoardBase | 0, C.hoard | 0);
       case 'tier': return C.hoardTier | 0;
       case 'stage': return window.Restoration && Restoration.stage ? Restoration.stage() : 1;
+      case 'kitout': var kk = C.kit || {}, kn = 0; for (var ki in kk) if (kk[ki]) kn++; return kn;
       case 'cmd': return Object.keys(s.cmd).length;
       case 'gold': return (window.Crew && Crew.personal ? Crew.personal() : 0) | 0;
       case 'legend': return (window.Extras && Extras.legendUnlocked && Extras.legendUnlocked()) ? 1 : 0;

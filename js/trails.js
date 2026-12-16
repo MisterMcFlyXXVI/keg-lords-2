@@ -15,7 +15,7 @@
   function named() { return World.islands.filter(function (i) { return !i.decor && i.parts && i.parts[0] && i.id !== 'seadog'; }); }
 
   /* ------------------------------------------------------------ riddle writing */
-  var KIND = { small: 'LONE ISLET', large: 'BROAD ISLE', fort: 'ISLE CROWNED BY A STONE KEEP', seaport: 'ISLE OF LANTERNS AND BARGAINS', outpost: 'LAMPLIT OUTPOST', hideout: 'ISLE OF AN OLD ARENA' };
+  var KIND = { small: 'LONE ISLET', large: 'BROAD ISLE', fort: 'ISLE CROWNED BY A STONE KEEP', seaport: 'ISLE OF LANTERNS AND BARGAINS', outpost: 'LAMPLIT OUTPOST', hideout: 'ISLE OF AN OLD STRONGHOLD' };
   var FLAVOR = { shore: 'WHERE CORAL BLEACHES THE SHALLOWS', ancient: 'WHERE VINES CLIMB OLD STONE', wilds: 'UNDER BROODING CRAG AND PINE', roar: 'WHERE ASH FALLS LIKE SNOW', sea: 'IN LONELY WATER' };
   var SPECIAL = {
     crescent: ['SAIL TO THE CRESCENT-SHAPED ISLE IN THE CORAL SHALLOWS,', 'WHOSE NORTHERN COVE SHELTERS A LONE SEA-STACK.'],

@@ -272,7 +272,7 @@
     };
   }
 
-  /* One 60 / 40 payout for every non-voyage turn-in (arena, trails, dig and duel wins, legend runs).
+  /* One 60 / 40 payout for every non-voyage turn-in (trails, dig and duel wins, legend runs).
      Personal gets the rounded 60%, the Crew Hoard gets the exact remainder, so the two always sum to the total. */
   function payout(total, why) {
     total = Math.max(0, Math.round(total || 0));

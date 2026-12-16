@@ -792,7 +792,7 @@
     if (!G.purse) {
       G.purse = true;
       Crew.addPersonal(300);
-      addToast('+300 GOLD - OLD ARENA PURSE', 'gold');
+      addToast('+300 GOLD - OLD CREW PURSE', 'gold');
     }
     save();
     Chiptune.sfx('sell');

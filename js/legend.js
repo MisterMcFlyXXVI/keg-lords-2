@@ -488,8 +488,8 @@
     else if (Z.digs <= 0) { Z.stage = 'dig_lost'; Z.t = 0; sfx('error'); }
   }
 
-  /* ---- shared three-lane arena engine: the Spectral Quartermaster duel and the
-     repeatable Glorious Sea Dog Arena both run on this state machine ---- */
+  /* ---- shared three-lane arena engine for the Spectral Quartermaster duel
+     and the cargo run in the Spectral Grotto Legend Voyage ---- */
   var LANE_Y = [150, 204, 258];
   var Arena = {
     LANE_Y: LANE_Y,

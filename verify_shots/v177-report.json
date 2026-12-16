@@ -1,0 +1,228 @@
+{
+  "gate": "keg-lords-v177",
+  "generatedAt": "2026-12-16T18:47:13.020Z",
+  "shots": [
+    "v177-k11-390.png",
+    "v177-k11-keeper-390.png",
+    "v177-tavern-390.png",
+    "v177-restore-390.png",
+    "v177-tavernroom-390.png",
+    "v177-k11-844.png",
+    "v177-k11-keeper-844.png",
+    "v177-tavern-844.png",
+    "v177-restore-844.png",
+    "v177-tavernroom-844.png"
+  ],
+  "checks": [
+    {
+      "name": "sw.js cache bumped to keg-lords-v177",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "sw.js ASSETS no longer lists seadog-arena.js",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "index.html no longer loads seadog-arena.js",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "js/seadog-arena.js removed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "K-11 island.json hotspots carry no arena entry or prompt",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "390x844 SeaDogArena global removed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "390x844 K-11 island entry exists",
+      "ok": true,
+      "detail": "{\"slug\":\"k11-sea-dog-tavern\",\"id\":\"seadog\",\"name\":\"THE GLORIOUS SEA DOG TAVERN\"}"
+    },
+    {
+      "name": "390x844 K-11 hotspots carry no arena pin or prompt",
+      "ok": true,
+      "detail": "{\"ids\":[\"shipwright\",\"tavern\",\"crew\",\"journal\",\"grotto\",\"emissary\"],\"bad\":[]}"
+    },
+    {
+      "name": "390x844 K-11 stronghold pins intact (tavern, hoard hall, journal, grotto, emissary, shipwright)",
+      "ok": true,
+      "detail": "shipwright,tavern,crew,journal,grotto,emissary"
+    },
+    {
+      "name": "390x844 K-11 diorama paints no arena prompt",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "390x844 no horizontal overflow",
+      "ok": true,
+      "detail": "{\"sw\":390,\"bw\":390,\"iw\":390}"
+    },
+    {
+      "name": "390x844 Sea Dog keeper opens talk with no arena choice",
+      "ok": true,
+      "detail": "{\"menu\":[\"ASK FOR A TAVERN RUMOR\",\"HEAR THE LOCAL GOSSIP\",\"LEAVE\"],\"current\":\"talk\"}"
+    },
+    {
+      "name": "390x844 Sea Dog keeper paints no arena prompt",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "390x844 tavern screen paints no arena prompt",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "390x844 tavern screen shows The Glorious Sea Dog",
+      "ok": true,
+      "detail": "THE GLORIOUS SEA DOG | CREW HOARD 0 G | K-11 LEDGER - LOCAL CREW | TIER 1  DRIFTWOOD CAMP"
+    },
+    {
+      "name": "390x844 restoration screen paints no arena prompt",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "390x844 restoration screen shows K-11 restoration",
+      "ok": true,
+      "detail": "K-11 RESTORATION | CREW HOARD 0 G | STAGE 1 OF 4  -  DRIFTWOOD BEACH CAMP | STAGE 1  DRIFTWOOD CAMP"
+    },
+    {
+      "name": "390x844 tavern room state active",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "390x844 tavern room paints no arena prompt",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "390x844 zero page/console/HTTP errors",
+      "ok": true,
+      "detail": "{\"p\":[],\"c\":[],\"h\":[]}"
+    },
+    {
+      "name": "844x390 SeaDogArena global removed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "844x390 K-11 island entry exists",
+      "ok": true,
+      "detail": "{\"slug\":\"k11-sea-dog-tavern\",\"id\":\"seadog\",\"name\":\"THE GLORIOUS SEA DOG TAVERN\"}"
+    },
+    {
+      "name": "844x390 K-11 hotspots carry no arena pin or prompt",
+      "ok": true,
+      "detail": "{\"ids\":[\"shipwright\",\"tavern\",\"crew\",\"journal\",\"grotto\",\"emissary\"],\"bad\":[]}"
+    },
+    {
+      "name": "844x390 K-11 stronghold pins intact (tavern, hoard hall, journal, grotto, emissary, shipwright)",
+      "ok": true,
+      "detail": "shipwright,tavern,crew,journal,grotto,emissary"
+    },
+    {
+      "name": "844x390 K-11 diorama paints no arena prompt",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "844x390 no horizontal overflow",
+      "ok": true,
+      "detail": "{\"sw\":844,\"bw\":844,\"iw\":844}"
+    },
+    {
+      "name": "844x390 Sea Dog keeper opens talk with no arena choice",
+      "ok": true,
+      "detail": "{\"menu\":[\"ASK FOR A TAVERN RUMOR\",\"HEAR THE LOCAL GOSSIP\",\"LEAVE\"],\"current\":\"talk\"}"
+    },
+    {
+      "name": "844x390 Sea Dog keeper paints no arena prompt",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "844x390 tavern screen paints no arena prompt",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "844x390 tavern screen shows The Glorious Sea Dog",
+      "ok": true,
+      "detail": "TAILWIND | THE GLORIOUS SEA DOG | HOARD 0 G | K-11 LEDGER - LOCAL CREW"
+    },
+    {
+      "name": "844x390 restoration screen paints no arena prompt",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "844x390 restoration screen shows K-11 restoration",
+      "ok": true,
+      "detail": "TAILWIND | K-11 RESTORATION | CREW HOARD 0 G | STAGE 1 OF 4  -  DRIFTWOOD BEACH CAMP"
+    },
+    {
+      "name": "844x390 tavern room state active",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "844x390 tavern room paints no arena prompt",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "844x390 zero page/console/HTTP errors",
+      "ok": true,
+      "detail": "{\"p\":[],\"c\":[],\"h\":[]}"
+    }
+  ],
+  "errors": {
+    "page": [],
+    "console": [],
+    "http": []
+  },
+  "viewports": {
+    "390x844": {
+      "errors": {
+        "page": [],
+        "console": [],
+        "http": []
+      },
+      "shots": [
+        "v177-k11-390.png",
+        "v177-k11-keeper-390.png",
+        "v177-tavern-390.png",
+        "v177-restore-390.png",
+        "v177-tavernroom-390.png"
+      ]
+    },
+    "844x390": {
+      "errors": {
+        "page": [],
+        "console": [],
+        "http": []
+      },
+      "shots": [
+        "v177-k11-844.png",
+        "v177-k11-keeper-844.png",
+        "v177-tavern-844.png",
+        "v177-restore-844.png",
+        "v177-tavernroom-844.png"
+      ]
+    }
+  }
+}

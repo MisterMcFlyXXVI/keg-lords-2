@@ -16,8 +16,6 @@
       xp: { hoarders: 0, souls: 0, merchant: 0, anglers: 0 },
       storm: 0, flotsamAt: 0,
       legend: { unlocked: false, runs: 0, done: false },
-      /* K-11 Glorious Sea Dog Arena career + unlock flags for activity-gated work */
-      seadog: { runs: 0, best: 0, wave: 0, prestige: 0, commend: 0, gold: 0, wins: 0 },
       flags: {},
       /* characters / world / trails / exploration pass */
       daily: { day: '', prog: {}, claimed: {}, bonus: 0, seed: 0, reroll: 0, ids: null }, letters: 0,
@@ -1101,14 +1099,6 @@
   function todayKey() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
   function dailyRoll() { if (S.daily.day !== todayKey()) { S.daily = { day: todayKey(), prog: {}, claimed: {}, bonus: 0, seed: 0, reroll: 0, ids: null }; save(); } }
   function markFlag(k) { if (!k) return; if (!S.flags || typeof S.flags !== 'object') S.flags = {}; S.flags[k] = 1; save(); }
-  function seadogState() {
-    if (!S.seadog || typeof S.seadog !== 'object') S.seadog = {};
-    var d = S.seadog;
-    ['runs', 'best', 'wave', 'prestige', 'commend', 'gold', 'wins'].forEach(function (k) {
-      var n = Math.round(Number(d[k]) || 0); d[k] = n > 0 ? n : 0;
-    });
-    return d;
-  }
   function stat(name, n) { dailyRoll(); S.daily.prog[name] = (S.daily.prog[name] | 0) + (n === undefined ? 1 : n); save(); }
   function exportSave() { var c = JSON.parse(JSON.stringify(S)); c.ev = {}; return c; }
   function importSave(d) {
@@ -1121,7 +1111,7 @@
     S: function () { return S; }, save: save, register: register, open: open, close: close, active: active, overWorld: overWorld,
     freezesVoyage: freezesVoyage, prev: function () { return M.prev; }, current: function () { return M.mode; }, labelLines: labelLines,
     frame: frame, update: update, draw: draw, pressA: pressA, releaseA: releaseA, pressB: pressB, back: back, nav: nav, tap: tap,
-    world: world, stat: stat, flag: markFlag, seadog: seadogState, todayKey: todayKey, dailyRoll: dailyRoll,
+    world: world, stat: stat, flag: markFlag, todayKey: todayKey, dailyRoll: dailyRoll,
     fieldList: function (l, a, b, c, d) { eachW(function (m) { if (m.actors) m.actors(l, a, b, c, d); }); },
     fieldAction: function () { return firstW('action'); },
     sailAction: function () {

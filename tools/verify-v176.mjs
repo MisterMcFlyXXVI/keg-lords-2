@@ -1,5 +1,5 @@
 /* Keg Lords v176 verification: Pass 1 holdout graphics revamp screenshots.
-   Renders the K-11 tavern room, Sea Dog Arena, Legend Spectral Run, galley + 4-stage cooking,
+   Renders the K-11 tavern room, Legend Spectral Run, galley + 4-stage cooking,
    fishing (wait + bite) and the crow's nest kegs into verify_shots/.
    Run: KL_CHROME=/tmp/pwb/chromium-1148/chrome-linux/chrome node tools/verify-v176.mjs */
 import fs from 'node:fs';
@@ -73,17 +73,7 @@ async function main() {
     check('tavern room state', await page.evaluate(() => Game.state === 'tavernroom'));
     await shot(page, 'v176-tavern-room.png');
 
-    /* 2. Sea Dog Arena hub + fight */
-    await page.evaluate(() => { Game.g.state = 'play'; Extras.open('seadog_arena'); });
-    await page.waitForTimeout(400);
-    await shot(page, 'v176-arena-hub.png');
-    await page.evaluate(() => Extras.pressA());
-    await page.waitForTimeout(1100);
-    await page.evaluate(() => Extras.pressA());   /* swing */
-    await page.waitForTimeout(120);
-    await shot(page, 'v176-arena-fight.png');
-
-    /* 3. Legend Spectral Run stages */
+    /* 2. Legend Spectral Run stages */
     await page.evaluate(() => Extras.open('legend'));
     await page.waitForTimeout(350);
     await shot(page, 'v176-legend-hub.png');
