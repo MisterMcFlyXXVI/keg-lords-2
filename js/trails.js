@@ -129,6 +129,7 @@
     FIN = { gold: gold, hoard: Math.round(gold / 3), prize: prize, path: s.path, rank: rank };
     try { Crew.logLine('ANCIENT CACHE FOUND: +' + gold + 'g. PATHFINDER ' + rank + '.'); } catch (e) { }
     toast('PATHFINDER ' + rank + '! ANCIENT CACHE FOUND', 'gold');
+    if (window.Game && Game.ensureLead) Game.ensureLead('A BOTTLED LEAD');
     setTimeout(function () { Extras.open('scroll'); }, 600);
   }
   var FIN = null;

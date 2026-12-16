@@ -199,8 +199,11 @@
         else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); submit(false, false); }
       });
     }
-    if (form) form.addEventListener('submit', function (e) { e.preventDefault(); submit(true, false); });
-    if (skip) skip.addEventListener('click', function (e) { e.preventDefault(); submit(false, ST.inline); });
+    /* the tap that opened this modal can land its trailing click on CARVE/SKIP: ignore a pointer
+       activation in the first 400 ms while nothing has been typed yet */
+    function ghost() { return !ST.text && Date.now() - (ST.openedAt || 0) < 400; }
+    if (form) form.addEventListener('submit', function (e) { e.preventDefault(); if (ghost()) return; submit(true, false); });
+    if (skip) skip.addEventListener('click', function (e) { e.preventDefault(); if (ghost()) return; submit(false, ST.inline); });
   }
   function showDom() {
     bindDom();
@@ -230,7 +233,7 @@
     ST.onDone = opts.onDone || null; ST.onCancel = opts.onCancel || null;
     var g = window.Game && Game.g;
     ST.back = g ? (g.state === 'shipname' ? (ST.back || 'play') : g.state) : 'play';
-    ST.on = true;
+    ST.on = true; ST.openedAt = Date.now();
     if (g && !ST.inline) g.state = 'shipname';
     showDom();
     return true;

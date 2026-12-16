@@ -793,6 +793,7 @@
     if (window.Extras) { try { Extras.guildXp(c.kind === 'duel' ? 'souls' : 'hoarders', 50 + tierOf() * 20); Extras.stat('journal', 1); } catch (e) { } }
     c.msg = (clean ? 'CLEAN ' : '') + (c.kind === 'lock' ? 'VAULT OPEN!' : c.kind === 'duel' ? 'DUEL WON!' : 'CHEST FOUND!') + '  +' + reward + ' GOLD';
     toast(c.msg, 'gold');
+    if (c.kind === 'dig' && window.Game && Game.completeMapAt) { try { Game.completeMapAt(D.islandId); } catch (e) { } }
     return reward;
   }
   function challengeLose(c) {

@@ -755,6 +755,18 @@
     save();
     return rm;
   }
+  /* A dig won on an island closes the oldest open chart for it and always queues the next lead. */
+  function completeMapAt(islandId) {
+    var m = null;
+    for (var i = 0; i < G.maps.length; i++) { if (!G.maps[i].dug && G.maps[i].island === islandId) { m = G.maps[i]; break; } }
+    if (!m) return false;
+    m.found = true; m.dug = true;
+    if (window.Crew) Crew.logLine('DUG UP THE X AT ' + m.islandName + ' ' + m.label + '. THE CHART IS DONE.');
+    addToast('CHART COMPLETE: ' + m.islandName, 'gold');
+    ensureLead('A TAVERN RUMOR');
+    save();
+    return true;
+  }
   function ensureLead(source) {
     if (freshMapCount() >= 5) return false;
     return !!requestLead(source);
@@ -1855,7 +1867,7 @@
     nextGoalTap: nextGoalTap, openChartFocus: openChartFocus,
     init: init, pressA: pressA, pressB: pressB,
     save: save, load: load, newGame: newGame,
-    ensureLead: ensureLead, requestLead: requestLead,
+    ensureLead: ensureLead, requestLead: requestLead, completeMapAt: completeMapAt,
     stageComplete: stageComplete, openBattle: openBattle, openDeck: openDeck,
     signVoyage: signVoyage, buyItem: buyItem, equipItem: equipItem,
     donate: donate, equipItemById: equipItem, openStage: openStage,

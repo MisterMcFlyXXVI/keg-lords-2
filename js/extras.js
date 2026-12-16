@@ -200,6 +200,7 @@
     var out = Crew.turnIn(pay, 1, 80, 'merchant');
     S.contract = null; save();
     guildXp('merchant', 260);
+    if (window.Game && Game.ensureLead) Game.ensureLead('A TAVERN RUMOR');
     return { pay: pay, personal: out.personal, hoard: out.hoard };
   }
 
@@ -531,25 +532,60 @@
     return it ? it.name : id;
   }
 
+  /* Captain's Log Recap: voyage status, weather, stern-line catches, then the events that fired
+     while the sail was backgrounded. Everything on one parchment page with a thumb-sized button. */
+  function recapVoyage() {
+    return window.Crew ? (Crew.voyage() || null) : null;
+  }
+  function recapDone() { S.unseen = 0; S.away = 0; save(); close('play'); }
   var RECAP = {
     thumbClose: true,
     overWorld: true,
     draw: function (ctx, g, hot) {
       ctx.fillStyle = 'rgba(6,10,16,.82)'; ctx.fillRect(0, 0, W, H);
-      Art.panel(ctx, 40, 24, 400, 270, 'parch');
-      T(ctx, "CAPTAIN'S LOG RECAP", 240, 34, 'ink', 'center', null);
-      T(ctx, 'WHILE YOU WERE AWAY...', 240, 46, 'brown', 'center', null);
-      var list = S.recap.slice(0, S.unseen || 3), y = 62;
-      if (!list.length) T(ctx, 'A QUIET SEA. NOTHING HAPPENED.', 240, 120, 'ink', 'center', null);
-      list.slice(0, 5).forEach(function (e) {
-        T(ctx, e.title + (e.gold ? '   +' + e.gold + 'g' : ''), 54, y, 'ink', 'left', null);
-        wrapLines(e.text, 58).slice(0, 2).forEach(function (ln, k) { T(ctx, ln, 54, y + 11 + k * 10, 'brown', 'left', null); });
-        y += 38;
-      });
-      btn(hot, ctx, 190, 268, 100, 18, 'AYE, CAPTAIN', function () { S.unseen = 0; save(); close('play'); });
+      Art.panel(ctx, 30, 12, 420, 296, 'parch');
+      T(ctx, "CAPTAIN'S LOG RECAP", 240, 22, 'ink', 'center', null);
+      T(ctx, 'WHILE YOU WERE AWAY...', 240, 34, 'brown', 'center', null);
+      var v = recapVoyage(), y = 52;
+      var catches = (v && v.passiveCatchLog) || [];
+      if (v) {
+        var status, detail;
+        if (v.arrivalLog && v.status !== 'sailing') {
+          status = 'ANCHOR DOWN AT ' + v.arrivalLog.toName;
+          detail = v.arrivalLog.minutes + ' MIN AT SEA, ' + (v.arrivalLog.cells || 0).toFixed(1) + ' CHART CELLS';
+        } else if (v.status === 'landfall' || v.status === 'done') {
+          status = 'LANDFALL AT ' + v.toName; detail = 'THE CREW AWAITS YOUR ORDERS';
+        } else if (v.status === 'under_attack') {
+          status = 'CREW SOS NEAR ' + v.toName; detail = 'MAN THE CANNONS FROM THE VOYAGE TABLE';
+        } else {
+          status = 'STILL SAILING TO ' + v.toName; detail = 'ETA ' + Crew.fmtMs(Crew.timeLeft(v)) + ' ON THE REAL CLOCK';
+        }
+        T(ctx, Viewport.clipText ? Viewport.clipText(status, 64) : status, 46, y, 'ink', 'left', null);
+        T(ctx, detail, 46, y + 11, 'brown', 'left', null);
+        T(ctx, 'WEATHER  ' + (v.weather || 'FAIR WINDS'), 46, y + 26, 'brown', 'left', null);
+        var cn = catches.slice(-3).map(function (c) { return c.name; }).join(', ');
+        T(ctx, 'STERN LINE  ' + catches.length + ' CATCH' + (catches.length === 1 ? '' : 'ES') + (cn ? ': ' + cn : ''), 46, y + 38, 'brown', 'left', null);
+        y += 58;
+      } else {
+        T(ctx, 'NO VOYAGE UNDERWAY. FAIR WEATHER AT THE PIER.', 46, y, 'brown', 'left', null);
+        y += 20;
+      }
+      R(ctx, 46, y - 4, 388, 1, '#a9743f');
+      var list = S.recap.slice(0, Math.max(1, Math.min(3, S.unseen || 3)));
+      if (!S.recap.length || !S.unseen) {
+        T(ctx, S.recap.length ? 'NO NEW EVENTS SINCE YOUR LAST LOOK.' : 'A QUIET SEA. NOTHING HAPPENED.', 240, y + 8, 'ink', 'center', null);
+      } else {
+        list.forEach(function (e) {
+          T(ctx, e.title + (e.gold ? '   +' + e.gold + 'g' : ''), 46, y + 2, 'ink', 'left', null);
+          wrapLines(e.text, 64).slice(0, 2).forEach(function (ln, k) { T(ctx, ln, 46, y + 13 + k * 10, 'brown', 'left', null); });
+          y += 36;
+        });
+        if (S.unseen > list.length) T(ctx, '+' + (S.unseen - list.length) + ' MORE IN THE LOOT HOLD LOG', 240, y + 2, 'brown', 'center', null);
+      }
+      btn(hot, ctx, 140, 250, 200, 56, 'AYE, CAPTAIN', recapDone);
     },
-    A: function () { S.unseen = 0; save(); close('play'); },
-    back: function () { S.unseen = 0; save(); close('play'); }
+    A: recapDone,
+    back: recapDone
   };
 
   /* ------------------------------------------------------------ live route events */
@@ -874,11 +910,23 @@
     frameAcc = 0;
     if (window.Crew && g.state !== 'title') {
       scheduleTick(g);
-      if (recapOnOpen && S.unseen > 0 && g.state === 'play' && !document.hidden) { recapOnOpen = false; openRecap(); }
-      else if (g.state === 'play') recapOnOpen = recapOnOpen && true;
+      if (recapOnOpen && (S.unseen > 0 || recapAwayWorthy()) && g.state === 'play' && !document.hidden) { recapOnOpen = false; hiddenAt = 0; openRecap(); }
     }
   }
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) recapOnOpen = true; });
+  var hiddenAt = 0;
+  /* a quiet return still gets a page when the voyage moved on, caught something, or arrived while away */
+  function recapAwayWorthy() {
+    if (!hiddenAt || now() - hiddenAt < 45000) return false;
+    var v = window.Crew ? Crew.voyage() : null;
+    if (!v) return false;
+    if (v.arrivalLog && v.arrivalLog.at > hiddenAt) return true;
+    var pc = v.passiveCatchLog || [];
+    return pc.some(function (c) { return c.at > hiddenAt; });
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { hiddenAt = now(); return; }
+    recapOnOpen = true;
+  });
 
   function update(dt) {
     var m = mod(); if (!m) return;

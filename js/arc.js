@@ -248,6 +248,8 @@
         g.maps.push(m);
         store('xmap', true);
         toast('STARTER X MAP ADDED TO YOUR CHART', 'gold');
+        try { if (window.Crew) Crew.logLine('THE OLD CREW LEFT A STARTER X MAP FOR ' + m.islandName + ' ' + m.label + '. IT IS ON YOUR CHART.'); } catch (e) { }
+        if (window.Game && Game.save) Game.save();
       }
     }
     sfx('chest');

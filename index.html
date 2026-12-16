@@ -175,10 +175,10 @@
 
   /* SHIP NAMING modal (DOM, so iOS and Android show a real keyboard) */
   #shipmodal{ position:fixed; inset:0; z-index:70; display:none; align-items:center; justify-content:center;
-    background:rgba(4,10,15,.82); padding:max(12px,var(--safeT)) max(12px,var(--safeR)) max(12px,var(--safeB)) max(12px,var(--safeL));
+    background:rgba(20,16,13,.62); padding:max(12px,var(--safeT)) max(12px,var(--safeR)) max(12px,var(--safeB)) max(12px,var(--safeL));
     touch-action:manipulation; }
   #shipmodal.on{ display:flex; }
-  #shipmodal .shbox{ width:min(440px,100%); background:#efe3c6; color:#14100d; border:3px solid #343e45;
+  #shipmodal .shbox{ width:min(440px,100%); max-height:100%; overflow:auto; background:#efe3c6; color:#14100d; border:3px solid #343e45;
     box-shadow:0 0 0 3px #14100d, 0 14px 40px rgba(0,0,0,.7); }
   #shipmodal .shhd{ display:flex; align-items:center; justify-content:space-between; padding:10px 12px; background:#1c2226; color:#d4a84f;
     letter-spacing:.14em; font-size:13px; border-bottom:2px solid #343e45; }
