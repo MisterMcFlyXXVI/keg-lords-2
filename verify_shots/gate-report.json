@@ -1,7 +1,7 @@
 {
-  "gate": "keg-lords-v168",
-  "generatedAt": "2026-12-16T15:18:06.777Z",
-  "url": "http://127.0.0.1:43789",
+  "gate": "keg-lords-v177",
+  "generatedAt": "2026-12-16T20:27:32.512Z",
+  "url": "http://127.0.0.1:42123",
   "viewports": {
     "390x844": {
       "name": "390x844",
@@ -74,7 +74,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.83"
+          "detail": "dur=24 step=0.85"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -317,7 +317,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "MOSSBEARD"
+          "detail": "TIN EAR"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -357,7 +357,7 @@
         {
           "name": "SKIP transitions to live full-sail",
           "ok": true,
-          "detail": "{\"sail\":2,\"speed\":162}"
+          "detail": "{\"sail\":2,\"speed\":161}"
         },
         {
           "name": "Touch helm controls visible after cast-off",
@@ -476,12 +476,12 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "MOSSBEARD"
+          "name": "TIN EAR"
         },
         "castoff": {
           "castDur": 24,
-          "sail": 1,
-          "speed": 1,
+          "sail": 0,
+          "speed": 0,
           "skip": {
             "x": 597,
             "y": 6,
@@ -497,7 +497,7 @@
           "state": "play",
           "mode": "sail",
           "sail": 2,
-          "speed": 162,
+          "speed": 161,
           "dpad": "grid",
           "ab": "block",
           "overflow": true

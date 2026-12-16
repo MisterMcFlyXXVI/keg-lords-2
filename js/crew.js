@@ -62,7 +62,7 @@
   };
 
   /* volatile (never saved) */
-  var NET = { ok: true, polling: false, lastPub: '', lastPubAt: 0, lastOutboxAt: 0 };
+  var NET = { ok: true, polling: false, lastPub: '', lastPubAt: 0, lastOutboxAt: 0, mutSeq: 0, pollSeq: 0 };
   var PEND = {};          /* voyage id -> {boss, sloop} HP deltas not yet acknowledged by the server */
   var INFL = {};          /* deltas currently in flight */
   var listeners = [], toastFns = [], syncTimer = null;
@@ -397,11 +397,18 @@
   }
 
   /* ------- world state mirror ------- */
-  function setWorld(w) {
+  /* A world row from a poll that began before one of our own hoard writes landed, or while a spend is still queued,
+     is older than what we already know: it must not roll the hoard, tier or kit back. Replies to our own RPCs
+     (stale = false) are always the newest word. */
+  function setWorld(w, stale) {
     if (!w || w.id !== S.worldId) return;
-    S.hoardBase = w.hoard | 0;
-    S.hoardTier = w.hoard_tier || 1;
-    S.kit = w.kit || {};
+    if (!stale) NET.mutSeq = (NET.mutSeq | 0) + 1;
+    var pendingSpend = S.outbox.some(function (o) { return o.op === 'spend'; });
+    if (!(stale && pendingSpend) && !(stale && NET.mutSeq !== NET.pollSeq)) {
+      S.hoardBase = w.hoard | 0;
+      S.hoardTier = w.hoard_tier || 1;
+      S.kit = w.kit || {};
+    }
     S.founderId = w.founder_id || S.founderId || '';
     S.worldName = w.name; S.inviteCode = w.invite_code; S.crewName = String(w.name || '').toUpperCase();
     refreshHoard();
@@ -555,7 +562,7 @@
       leaveLocal();
       return;
     }
-    setWorld(st.world);
+    setWorld(st.world, true);
     applyMembers(st.members || []);
     (st.battles || []).forEach(applyBattleRow);
     var maxId = S.cursor;
@@ -591,6 +598,7 @@
     /* an SOS raised while offline registers itself as soon as the network is back */
     if (S.voyage && S.voyage.status === 'under_attack') registerBattle(S.voyage);
     flushOutbox().then(flushBattle).then(function () {
+      NET.pollSeq = NET.mutSeq | 0;
       return Cloud.rpc('kl_world_state', { p_world: S.worldId, p_since: Math.max(0, S.cursor - 100) });
     }).then(function (st) { NET.ok = true; applyState(st); })
       .catch(function () { NET.ok = false; })
@@ -1209,7 +1217,7 @@
     isFounder: isFounder, resetCrew: resetCrew,
     init: init, S: S, TIERS: TIERS, KIT: KIT,     BOSSES: BOSSES, CAPTAINS: CAPTAINS, FACTION: FACTION, MAX_CREW: MAX_CREW,
     online: function () { return inWorld(); },
-    inWorld: inWorld,
+    inWorld: inWorld, applyState: applyState,
     netOk: function () { return NET.ok; },
     pending: function () { return S.outbox.length; },
     personal: function () { return S.personal; },

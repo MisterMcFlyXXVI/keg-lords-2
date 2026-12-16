@@ -1656,8 +1656,17 @@
     if (window.Extras) Extras.fieldList(list, x0, y0, x1, y1);
     /* one Y-sorted list: props, crew/NPCs and the sloop */
     list.push({ y: G.sloop.y, sloop: 1 });
+    /* crewmates from this world: last published ship position, drawn with their own hull and a name tag */
+    if (G.mode === 'sail' && window.Crew && Crew.inWorld && Crew.inWorld()) {
+      Crew.friends().forEach(function (f) {
+        var sh = f && f.real && f.ship;
+        if (!sh || typeof sh.x !== 'number' || sh.x < x0 - 60 || sh.x > x1 + 60 || sh.y < y0 - 60 || sh.y > y1 + 60) return;
+        list.push({ y: sh.y, mate: f });
+      });
+    }
     function drawEntity(e) {
       if (e.sloop) drawSloop();
+      else if (e.mate) drawMate(e.mate);
       else drawProp(e);
     }
     list.sort(function (a, b) { return a.y - b.y; });
@@ -1709,6 +1718,23 @@
       ctx.drawImage(img, ox, oy);
     }
     if (window.Ambient) Ambient.prop(ctx, p, art, ox, oy, sc, G);
+  }
+
+  function drawMate(f) {
+    var sh = f.ship, bob = Math.sin(G.time * 2.0 + sh.x * 0.01) * 1.2;
+    var sailing = f.voyage && (f.voyage.status === 'sailing' || f.voyage.status === 'under_attack');
+    var flip = Math.cos(sh.angle || 0) >= 0, ok = false;
+    try {
+      if (window.ShipRaster) {
+        var spec = (f.cosmetics && f.cosmetics.ship) || Cosmetics.shipSpec();
+        ShipRaster.water(ctx, spec, sh.x, sh.y + 6 + bob, 0.82, { flip: flip, wake: !!sailing });
+        ok = ShipRaster.draw(ctx, spec, sh.x, sh.y + 6 + bob, 0.82, { mode: sailing ? 'sail' : 'moored', frame: ShipRaster.frame(G.time * 1.35), time: G.time, flip: flip });
+      }
+    } catch (e) { ok = false; }
+    if (!ok) { ctx.fillStyle = '#efe3c6'; ctx.fillRect(Math.round(sh.x - 6), Math.round(sh.y - 10 + bob), 12, 10); }
+    var nm = String(f.name || 'PIRATE').toUpperCase().slice(0, 14), tw = Art.textWidth ? Art.textWidth(nm) : nm.length * 6;
+    ctx.fillStyle = 'rgba(20,16,13,.7)'; ctx.fillRect(Math.round(sh.x - tw / 2 - 3), Math.round(sh.y - 64), tw + 6, 11);
+    Art.text(ctx, nm, Math.round(sh.x), Math.round(sh.y - 62), { color: f.voyage && f.voyage.status === 'under_attack' ? 'red' : 'gold', align: 'center', shadow: 'dark' });
   }
 
   function drawSloop() {
