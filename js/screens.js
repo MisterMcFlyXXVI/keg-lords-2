@@ -360,20 +360,21 @@
   }
 
   /* Unadapted full-screen ledger panels keep their 480x320 art and sit in a mobile cabinet. */
-  function mobileCabinet(ctx, title, fn, g) {
+  function mobileCabinet(ctx, title, fn, g, o) {
+    o = o || {};
     var vw = Viewport.w, vh = Viewport.h, port = Viewport.portrait, P = Viewport.PAL;
     mBg(ctx);
     var ox = port ? 0 : Math.round((vw - W) / 2);
-    var oy = port ? Math.round((vh - H) / 2) : 0;
+    var oy = port ? (o.top !== undefined ? o.top : Math.round((vh - H) / 2)) : 0;
     var closeBtn = null;
     if (port) {
       Art.panel(ctx, 8, 70, 464, 88, 'hud');
-      Art.text(ctx, 'CAPTAIN LEDGER', 240, 84, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+      Art.text(ctx, o.head || 'CAPTAIN LEDGER', 240, 84, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
       Art.text(ctx, Viewport.clipText(title, 30), 240, 112, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
       rr(ctx, P.ink, 0, oy - 8, vw, 8); rr(ctx, P.brassDk, 0, oy - 4, vw, 1);
       rr(ctx, P.ink, 0, oy + H, vw, 8); rr(ctx, P.brassDk, 0, oy + H + 4, vw, 1);
       Art.panel(ctx, 8, oy + H + 20, 464, 38, 'hud');
-      Art.text(ctx, 'TAP A ROW TO OPEN IT', 240, oy + H + 32, { color: 'bone', align: 'center', scale: 2, shadow: 'dark' });
+      Art.text(ctx, o.hint || 'TAP A ROW TO OPEN IT', 240, oy + H + 32, { color: 'bone', align: 'center', scale: 2, shadow: 'dark' });
       /* unmistakable thumb-sized way out: 464x72 buffer units is ~58 CSS px tall at 390 wide */
       closeBtn = { x: 8, y: oy + H + 66, w: 464, h: 72 };
     } else {
@@ -393,7 +394,8 @@
         }
       });
       /* landscape: the left rail carries a full-width CLOSE plate, always clear of the cabinet art */
-      if (rw >= 56) closeBtn = { x: 6, y: vh - 66, w: rw - 12, h: 56 };
+      if (o.walk && rw >= 56) closeBtn = { x: 6, y: 8, w: rw - 12, h: 56 };      /* the pad owns the lower rail */
+      else if (rw >= 56) closeBtn = { x: 6, y: vh - 66, w: rw - 12, h: 56 };
       else closeBtn = { x: 4, y: vh - 62, w: Math.max(56, rw), h: 56 };
     }
     ctx.save();
@@ -1287,6 +1289,7 @@
 
   window.Screens = {
     resetAct: resetAct, resetOpen: function () { return RESET.step > 0; },
+    stage: function (ctx, title, fn, g, o) { return isMob() ? mobileCabinet(ctx, title, fn, g, o) : fn(ctx, g); },
     drawShop: drawShop, drawTavern: drawTavern, drawTally: drawTally,
     drawVoyage: drawVoyage, drawCrew: drawCrew, drawDeck: drawDeck, drawDeckBackdrop: drawDeckBackdrop,
     deckBarrel: deckBarrel, bar: bar, CATS: CATS

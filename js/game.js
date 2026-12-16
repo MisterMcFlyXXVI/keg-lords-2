@@ -585,6 +585,8 @@
       || G.state === 'deck' || G.state === 'voyage' || G.state === 'crew' || G.state === 'voyagelog') {
       G.state = 'play'; G.tally = null; G.deckHold = false; G.mapPopup = null; G.mapSel = null; Chiptune.sfx('ui');
     } else if (G.state === 'dialog') { G.dialog = null; G.state = 'play'; }
+    else if (G.state === 'tavernroom') { G.state = 'play'; Chiptune.sfx('ui'); }
+    else if (G.state === 'restore') { G.state = 'tavern'; Chiptune.sfx('ui'); }
   }
 
   /* the opening menu: the d-pad moves the focus, [A] takes the focused row, a tap does both */
@@ -618,6 +620,7 @@
     if (window.Intro && Intro.castoffActive && Intro.castoffActive()) { Intro.skipCastoff(); return; }
     if (G.state === 'cinematic') { openDeck(); return; }
     if (G.state === 'voyagelog') { G.state = 'play'; return; }
+    if (G.state === 'tavernroom' && window.Restoration) { Restoration.roomA(); return; }
     if (G.state === 'play' && window.Expedition && Expedition.eventPrompt()) { Expedition.engageEvent(); return; }
     if (G.state === 'title') {
       var rows = G.titleRows || [];
@@ -660,6 +663,7 @@
     if (window.Intro && Intro.castoffActive && Intro.castoffActive()) { Intro.skipCastoff(); return; }
     if (G.state === 'cinematic') { if (window.Expedition) Expedition.setCinematic(false); return; }
     if (G.state === 'voyagelog') { G.state = 'play'; return; }
+    if (G.state === 'tavernroom' || G.state === 'restore') { closeOverlay(); return; }
     if (G.state === 'play' && window.Expedition && Expedition.eventPrompt()) { Expedition.passEvent(); return; }
     if (G.state === 'pirates') { if (window.Pirate) Pirate.back(); return; }
     if (G.state === 'battle') { Battle.pressB(); return; }
@@ -1203,7 +1207,7 @@
     var xm = (G.state === 'extra' && window.Extras && Extras.current) ? Extras.current() : null;
     var hide = castoffNow() || G.mode === 'diorama' || G.state === 'title' || G.state === 'shop' || G.state === 'tavern' ||
       G.state === 'map' || G.state === 'deck' || G.state === 'voyage' || G.state === 'crew' || G.state === 'tally' ||
-      G.state === 'restore' || G.state === 'tavernroom' || G.state === 'voyagelog' || G.state === 'dialog' ||
+      G.state === 'restore' || G.state === 'voyagelog' || G.state === 'dialog' ||
       G.state === 'commend' || G.state === 'emissary' || G.state === 'shipname' || G.state === 'arcscroll' ||
       !!(xm && PAD_FREE_EXTRAS[xm]);
     /* SPY / MUSIC / MAP belong to the open-sea HUD only: every overlay owns the whole screen and
@@ -1279,9 +1283,9 @@
     } else if (G.state === 'tavern') {
       G.hotspots = Screens.drawTavern(ctx, G);
     } else if (G.state === 'restore' && window.Restoration) {
-      G.hotspots = Restoration.drawScreen(ctx, G);
+      G.hotspots = Screens.stage(ctx, 'K-11 RESTORATION', Restoration.drawScreen, G, { head: 'THE GLORIOUS SEA DOG', hint: 'TAP A STAGE TO BUILD IT', top: 170 });
     } else if (G.state === 'tavernroom' && window.Restoration) {
-      G.hotspots = Restoration.drawRoom(ctx, G);
+      G.hotspots = Screens.stage(ctx, 'THE SALTY KEG', Restoration.drawRoom, G, { head: 'K-11 TAVERN', hint: 'WALK WITH THE PAD. A TO USE', walk: true, top: 170 });
     } else if (G.state === 'tally') {
       G.hotspots = Screens.drawTally(ctx, G);
     } else if (castoffNow()) {

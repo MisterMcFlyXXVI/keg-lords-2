@@ -756,6 +756,7 @@
       var et = EmissaryTable.roomAct(near);
       if (et) prompt = { t: et.label, fn: et.fn };
     }
+    RM.act = prompt && prompt.fn ? prompt.fn : null;
     if (prompt) {
       Art.panel(ctx, 140, 292, 200, 18, 'parch');
       Art.text(ctx, prompt.t, 240, 297, { color: 'ink', align: 'center' });
@@ -1330,6 +1331,6 @@
     voyBonus: voyBonus, hullBonus: hullBonus, hoardBonus: hoardBonus, goldLevel: goldLevel,
     goldCost: 2000, hoard: hoard, slain: slain,
     drawActors: drawActors, drawElevation: drawElevation,
-    toast: toast, interact: roomInteract
+    toast: toast, interact: roomInteract, roomA: function () { if (RM.act) RM.act(); }
   };
 })();

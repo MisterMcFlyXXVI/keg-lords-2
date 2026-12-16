@@ -1,7 +1,7 @@
 {
   "gate": "keg-lords-v177",
-  "generatedAt": "2026-12-16T20:27:32.512Z",
-  "url": "http://127.0.0.1:42123",
+  "generatedAt": "2026-12-16T21:23:57.088Z",
+  "url": "http://127.0.0.1:36661",
   "viewports": {
     "390x844": {
       "name": "390x844",
@@ -44,7 +44,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "HALF-HITCH"
+          "detail": "DOG-EARED JACK"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -74,7 +74,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.85"
+          "detail": "dur=24 step=0.87"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -203,7 +203,7 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "HALF-HITCH"
+          "name": "DOG-EARED JACK"
         },
         "castoff": {
           "castDur": 24,
@@ -317,7 +317,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "TIN EAR"
+          "detail": "SQUALL"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -347,7 +347,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.8"
+          "detail": "dur=24 step=0.82"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -357,7 +357,7 @@
         {
           "name": "SKIP transitions to live full-sail",
           "ok": true,
-          "detail": "{\"sail\":2,\"speed\":161}"
+          "detail": "{\"sail\":2,\"speed\":168}"
         },
         {
           "name": "Touch helm controls visible after cast-off",
@@ -476,12 +476,12 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "TIN EAR"
+          "name": "SQUALL"
         },
         "castoff": {
           "castDur": 24,
-          "sail": 0,
-          "speed": 0,
+          "sail": 1,
+          "speed": 1,
           "skip": {
             "x": 597,
             "y": 6,
@@ -497,7 +497,7 @@
           "state": "play",
           "mode": "sail",
           "sail": 2,
-          "speed": 161,
+          "speed": 168,
           "dpad": "grid",
           "ab": "block",
           "overflow": true
