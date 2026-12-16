@@ -11,7 +11,7 @@
       "detail": "magenta=0"
     },
     {
-      "name": "sw.js cache bumped to keg-lords-v167 and lists all 18 sets",
+      "name": "sw.js cache bumped to keg-lords-v168 and lists all 18 sets",
       "ok": true,
       "detail": ""
     },
@@ -188,7 +188,7 @@
     {
       "name": "crew voyage signed for watch/battle checks",
       "ok": true,
-      "detail": "{\"id\":\"vd0m0dp\",\"to\":\"LOOKOUT POINT\"}"
+      "detail": "{\"id\":\"v8ek0zg\",\"to\":\"SAILOR'S KNOT STRONGHOLD\"}"
     },
     {
       "name": "Watch Voyage / helm deck view renders with Bone Crusher ship",

@@ -92,11 +92,11 @@ async function auditPngs() {
   }
   // every new PNG is listed in sw.js v167 asset runtime block source
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  const swOk = /var CACHE = 'keg-lords-v167'/.test(sw) && SET_KEYS.every((k) => sw.indexOf("'" + k + "'") >= 0);
+  const swOk = /var CACHE = 'keg-lords-v168'/.test(sw) && SET_KEYS.every((k) => sw.indexOf("'" + k + "'") >= 0);
   rec.static = { files, magenta, opaqueMin, bad, swOk };
   check('198 new ship PNGs exist with expected dimensions', files === 198 && bad.length === 0, JSON.stringify({ files, bad: bad.slice(0, 6) }));
   check('zero magenta / #ff00ff residue pixels in new ship PNGs', magenta === 0, 'magenta=' + magenta);
-  check('sw.js cache bumped to keg-lords-v167 and lists all 18 sets', swOk, '');
+  check('sw.js cache bumped to keg-lords-v168 and lists all 18 sets', swOk, '');
 }
 
 /* ------------------------------------------------------------ 2. browser */

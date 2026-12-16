@@ -1,6 +1,6 @@
 /* Keg Lords — 3-layer modular 3/4 raster ship renderer.
    Layer 1 (hull):      assets/ships/hull-<sloop|brigantine|galleon|skeleton-sloop|skeleton-galleon|ghost>.png  192x144 master cell, waterline pivot (96,130)
-   Layer 2 (equipment): assets/ships/{wheel,capstan,cannon}-<set>.png                                         28x28 station pieces (wheel aft, capstan midships, cannon forward)
+   Layer 2 (equipment): assets/ships/{wheel,capstan,cannon}-<set>.png                                         28x28 station pieces (helm wheel aft, capstan midships, one deck gun per hull gun station)
    Layer 3 (sails):     assets/ships/sail-<set>-billow-0..2.png (52x60), sail-<set>-furled.png (52x24), figurehead-<set>.png (trimmed 16..19x18..20 quantized bow piece)
    Sets: 6 classic (sailor, sovereign, kraken, ashen-dragon, vault-13-pioneer, angels-share) plus 18 themed sets
    (castaway-bilge-rat .. sunken-sorrow) whose hulls slice per class as hull-<set>-<sloop|brigantine|galleon>.png.
@@ -23,51 +23,56 @@
   /* Per-hull geometry, verified against the 192x144 master cells (bow left when unflipped, waterline pivot 96,130):
      bounds    alpha bbox [x0,y0,x1,y1] of the hull art (used for the waterline / wake seat)
      waterline [x0,x1,y] hull footprint at the waterline (used for the contact shadow and foam wash)
-     scale     explicit scale factors for every layer: gear (wheel/capstan/cannons), sail, fig (bow piece), crew
+     scale     explicit scale factors for every layer: gear (wheel/capstan), cannon (deck guns), sail, fig (bow piece), crew
      world     painting-space cell scale for the moored island diorama (matches the intro harbor sloop proportions)
-     sails     [mastX, yardY, scale] per mast, wheel/capstan/cannon = bottom-centre deck anchors,
+     sails     [mastX, yardY, scale] per mast
+     wheel / capstan   bottom-centre contact anchor where the fitting's wooden base meets the deck
+     cannons   one bottom-centre deck anchor per gun station painted on the hull (forward gun + midship gun);
+               the "cannon" key mirrors the first gun for the single-station ShipRaster.station() lookup
      fig       stem contact point (bottom-right corner of the bow-left-facing figurehead art; leans with the prow),
      crew      feet centre of the helmsman at the stern. */
   /* v165 shipboard proportions: the raster helmsman renders at 0.38x (48x64 -> 18x24) behind the wheel,
-     and the quantized bow ornament at 0.45x (55% smaller) sits on the prow stem directly below the bowsprit. */
-  var CREW_SCALE = 0.38, FIG_SCALE = 0.45;
+     and the quantized bow ornament at 0.45x (55% smaller) sits on the prow stem directly below the bowsprit.
+     v168 deck equipment: the 28x28 station pieces draw at deck scale (0.68x wheel/capstan, 0.62x guns) so each
+     one sits on the planks, and the cannon layer repeats once per deck gun painted on the hull art. */
+  var CREW_SCALE = 0.38, FIG_SCALE = 0.45, GEAR_SCALE = 0.68, CANNON_SCALE = 0.62;
   var LAYOUT = {
     sloop: {
       hull: 'sloop', bounds: [25, 22, 166, 137], waterline: [51, 135, 132],
-      scale: { gear: 1, sail: 1, fig: FIG_SCALE, crew: CREW_SCALE }, world: 0.74,
+      scale: { gear: GEAR_SCALE, cannon: CANNON_SCALE, sail: 1, fig: FIG_SCALE, crew: CREW_SCALE }, world: 0.74,
       sails: [[98, 48, 0.92]], fig: [56, 108], crew: [145, 106],
-      wheel: [137, 103], capstan: [110, 109], cannon: [63, 105]
+      wheel: [142, 101], capstan: [106, 115], cannon: [82, 112], cannons: [[82, 112], [98, 122]]
     },
     brigantine: {
       hull: 'brigantine', bounds: [17, 20, 174, 137], waterline: [46, 141, 132],
-      scale: { gear: 1, sail: 1, fig: FIG_SCALE, crew: CREW_SCALE }, world: 0.82,
+      scale: { gear: GEAR_SCALE, cannon: CANNON_SCALE, sail: 1, fig: FIG_SCALE, crew: CREW_SCALE }, world: 0.82,
       sails: [[114, 47, 0.95], [73, 58, 0.8]], fig: [52, 114], crew: [161, 104],
-      wheel: [153, 101], capstan: [94, 112], cannon: [62, 109]
+      wheel: [153, 100], capstan: [64, 115], cannon: [91, 111], cannons: [[91, 111], [97, 122]]
     },
     galleon: {
       hull: 'galleon', bounds: [9, 10, 182, 137], waterline: [42, 148, 132],
-      scale: { gear: 1, sail: 1, fig: FIG_SCALE, crew: CREW_SCALE }, world: 0.92,
+      scale: { gear: GEAR_SCALE, cannon: CANNON_SCALE, sail: 1, fig: FIG_SCALE, crew: CREW_SCALE }, world: 0.92,
       sails: [[127, 52, 0.82], [107, 53, 0.98], [69, 63, 0.86]], fig: [34, 112], crew: [171, 103],
-      wheel: [163, 97], capstan: [127, 104], cannon: [82, 111]
+      wheel: [166, 100], capstan: [86, 113], cannon: [101, 114], cannons: [[101, 114], [118, 111]]
     }
   };
   LAYOUT['skeleton-sloop'] = {
     hull: 'skeleton-sloop', bounds: [24, 23, 166, 137], waterline: [51, 135, 132],
-    scale: { gear: 1, sail: 1, fig: FIG_SCALE, crew: CREW_SCALE }, world: 0.74,
+    scale: { gear: GEAR_SCALE, cannon: CANNON_SCALE, sail: 1, fig: FIG_SCALE, crew: CREW_SCALE }, world: 0.74,
     sails: [[99, 48, 0.92]], fig: [57, 108], crew: [145, 106],
-    wheel: [137, 103], capstan: [110, 109], cannon: [63, 105]
+    wheel: [142, 101], capstan: [106, 115], cannon: [82, 112], cannons: [[82, 112], [98, 122]]
   };
   LAYOUT['skeleton-galleon'] = {
     hull: 'skeleton-galleon', bounds: [9, 10, 183, 137], waterline: [42, 148, 132],
-    scale: { gear: 1, sail: 1, fig: FIG_SCALE, crew: CREW_SCALE }, world: 0.92,
+    scale: { gear: GEAR_SCALE, cannon: CANNON_SCALE, sail: 1, fig: FIG_SCALE, crew: CREW_SCALE }, world: 0.92,
     sails: LAYOUT.galleon.sails, fig: [34, 112], crew: [171, 103],
-    wheel: [163, 97], capstan: [127, 104], cannon: [82, 111]
+    wheel: [166, 100], capstan: [86, 113], cannon: [101, 114], cannons: [[101, 114], [118, 111]]
   };
   LAYOUT.ghost = {
     hull: 'ghost', bounds: [8, 10, 183, 137], waterline: [42, 148, 132],
-    scale: { gear: 1, sail: 1, fig: FIG_SCALE, crew: CREW_SCALE }, world: 0.92,
+    scale: { gear: GEAR_SCALE, cannon: CANNON_SCALE, sail: 1, fig: FIG_SCALE, crew: CREW_SCALE }, world: 0.92,
     sails: LAYOUT.galleon.sails, fig: [34, 112], crew: [171, 103],
-    wheel: [163, 97], capstan: [127, 104], cannon: [82, 111]
+    wheel: [166, 100], capstan: [86, 113], cannon: [101, 114], cannons: [[101, 114], [118, 111]]
   };
 
   var SPR = {};
@@ -288,11 +293,16 @@
           Math.round(cr[0] - cw / 2 - PIVOT_X), Math.round(cr[1] - ch - PIVOT_Y), cw, ch);
       }
     }
-    /* 2. EQUIPMENT: cannon forward, capstan midships, wheel aft — each from its own slot's set. */
-    var g = ps.gear || 1;
-    ['cannon', 'capstan', 'wheel'].forEach(function (k) {
+    /* 2. EQUIPMENT: one deck gun over every gun station painted on the hull, then the capstan midships
+       and the helm wheel aft. Anchors are base-on-deck contact points; each layer uses its own slot's set. */
+    var g = ps.gear || GEAR_SCALE, gc = ps.cannon || CANNON_SCALE;
+    var guns = lay.cannons || [lay.cannon];
+    for (var gi = 0; gi < guns.length; gi++) {
+      layer(ctx, 'cannon-' + sets.cannon, guns[gi][0] - 14 * gc, guns[gi][1] - 25 * gc, 28 * gc, 28 * gc);
+    }
+    ['capstan', 'wheel'].forEach(function (k) {
       var a = lay[k];
-      layer(ctx, k + '-' + sets[k], a[0] - 14 * g, a[1] - 27 * g, 28 * g, 28 * g);
+      layer(ctx, k + '-' + sets[k], a[0] - 14 * g, a[1] - 25 * g, 28 * g, 28 * g);
     });
     /* 3. FIGUREHEAD: quantized bow piece mounted on the prow stem tip directly beneath the bowsprit,
        drawn at 0.45x (~55% smaller), snapped to whole hull texels and anchored by its bottom-right corner

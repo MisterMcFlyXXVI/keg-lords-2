@@ -1,0 +1,742 @@
+{
+  "checks": [
+    {
+      "name": "sw.js cache bumped to keg-lords-v168",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "gate.mjs report label bumped to keg-lords-v168",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "all 6 hull layouts seat 2 deck guns + capstan + aft helm wheel inside the deck band",
+      "ok": true,
+      "detail": "[{\"k\":\"sloop\",\"w\":[142,101],\"c\":[106,115],\"guns\":[[82,112],[98,122]]},{\"k\":\"brigantine\",\"w\":[153,100],\"c\":[64,115],\"guns\":[[91,111],[97,122]]},{\"k\":\"galleon\",\"w\":[166,100],\"c\":[86,113],\"guns\":[[101,114],[118,111]]}]"
+    },
+    {
+      "name": "station pieces draw at deck scale (gear 0.68, deck guns 0.62)",
+      "ok": true,
+      "detail": "{\"gear\":0.68,\"cannon\":0.62,\"sail\":1,\"fig\":0.45,\"crew\":0.38}"
+    },
+    {
+      "name": "setsForSpec resolves the equipped themed set for cannon, capstan and wheel",
+      "ok": true,
+      "detail": "{\"sloop\":{\"hull\":\"sloop\",\"hullSet\":\"bone-crusher\",\"wheel\":\"bone-crusher\",\"capstan\":\"bone-crusher\",\"cannon\":\"bone-crusher\",\"sails\":\"bone-crusher\",\"figurehead\":\"bone-crusher\",\"theme\":\"sailor\"},\"brigantine\":{\"hull\":\"brigantine\",\"hullSet\":\"bone-crusher\",\"wheel\":\"bone-crusher\",\"capstan\":\"bone-crusher\",\"cannon\":\"bone-crusher\",\"sails\":\"bone-crusher\",\"figurehead\":\"bone-crusher\",\"theme\":\"sailor\"},\"galleon\":{\"hull\":\"galleon\",\"hullSet\":\"bone-crusher\",\"wheel\":\"bone-crusher\",\"capstan\":\"bone-crusher\",\"cannon\":\"bone-crusher\",\"sails\":\"bone-crusher\",\"figurehead\":\"bone-crusher\",\"theme\":\"sailor\"}}"
+    },
+    {
+      "name": "cannon layer draws twice per ship, once per hull gun station (sloop/brigantine/galleon)",
+      "ok": true,
+      "detail": "[[[81.5,114],[97.5,124]],[[90.5,113],[96.5,124]],[[100.5,116],[117.5,113]]]"
+    },
+    {
+      "name": "exactly one capstan and one helm wheel stamp per ship",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "deck guns land on both layout anchors and every fitting uses the equipped set art",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no fitting floats above the deck band (old cannon top sat at y=78, 20px above the foredeck)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "the two deck guns sit at distinct fore and midship stations",
+      "ok": true,
+      "detail": "[{\"part\":\"cannon\",\"set\":\"bone-crusher\",\"x\":73,\"y\":97,\"w\":17,\"h\":17,\"cx\":81.5,\"bottom\":114},{\"part\":\"cannon\",\"set\":\"bone-crusher\",\"x\":89,\"y\":107,\"w\":17,\"h\":17,\"cx\":97.5,\"bottom\":124}]"
+    },
+    {
+      "name": "rendered equipment proof sheet (3 hull classes x 3 themed sets)",
+      "ok": true,
+      "detail": "{\"w\":1500,\"h\":1000}"
+    },
+    {
+      "name": "flipped draw mirrors every station about the 192px cell centre",
+      "ok": true,
+      "detail": "{\"n\":4,\"stations\":[{\"k\":\"wheel\",\"ax\":142,\"bx\":50,\"sum\":192,\"ay\":101,\"by\":101},{\"k\":\"capstan\",\"ax\":106,\"bx\":86,\"sum\":192,\"ay\":115,\"by\":115},{\"k\":\"cannon\",\"ax\":82,\"bx\":110,\"sum\":192,\"ay\":112,\"by\":112}]}"
+    },
+    {
+      "name": "zero page, console and HTTP errors during the gear run",
+      "ok": true,
+      "detail": "{\"page\":[],\"console\":[],\"http\":[]}"
+    }
+  ],
+  "shots": [
+    "v168-gear-sheet.png"
+  ],
+  "errors": {
+    "page": [],
+    "console": [],
+    "http": []
+  },
+  "layout": {
+    "out": {
+      "sloop": {
+        "bounds": [
+          25,
+          22,
+          166,
+          137
+        ],
+        "scale": {
+          "gear": 0.68,
+          "cannon": 0.62,
+          "sail": 1,
+          "fig": 0.45,
+          "crew": 0.38
+        },
+        "wheel": [
+          142,
+          101
+        ],
+        "capstan": [
+          106,
+          115
+        ],
+        "cannon": [
+          82,
+          112
+        ],
+        "cannons": [
+          [
+            82,
+            112
+          ],
+          [
+            98,
+            122
+          ]
+        ]
+      },
+      "brigantine": {
+        "bounds": [
+          17,
+          20,
+          174,
+          137
+        ],
+        "scale": {
+          "gear": 0.68,
+          "cannon": 0.62,
+          "sail": 1,
+          "fig": 0.45,
+          "crew": 0.38
+        },
+        "wheel": [
+          153,
+          100
+        ],
+        "capstan": [
+          64,
+          115
+        ],
+        "cannon": [
+          91,
+          111
+        ],
+        "cannons": [
+          [
+            91,
+            111
+          ],
+          [
+            97,
+            122
+          ]
+        ]
+      },
+      "galleon": {
+        "bounds": [
+          9,
+          10,
+          182,
+          137
+        ],
+        "scale": {
+          "gear": 0.68,
+          "cannon": 0.62,
+          "sail": 1,
+          "fig": 0.45,
+          "crew": 0.38
+        },
+        "wheel": [
+          166,
+          100
+        ],
+        "capstan": [
+          86,
+          113
+        ],
+        "cannon": [
+          101,
+          114
+        ],
+        "cannons": [
+          [
+            101,
+            114
+          ],
+          [
+            118,
+            111
+          ]
+        ]
+      },
+      "skeleton-sloop": {
+        "bounds": [
+          24,
+          23,
+          166,
+          137
+        ],
+        "scale": {
+          "gear": 0.68,
+          "cannon": 0.62,
+          "sail": 1,
+          "fig": 0.45,
+          "crew": 0.38
+        },
+        "wheel": [
+          142,
+          101
+        ],
+        "capstan": [
+          106,
+          115
+        ],
+        "cannon": [
+          82,
+          112
+        ],
+        "cannons": [
+          [
+            82,
+            112
+          ],
+          [
+            98,
+            122
+          ]
+        ]
+      },
+      "skeleton-galleon": {
+        "bounds": [
+          9,
+          10,
+          183,
+          137
+        ],
+        "scale": {
+          "gear": 0.68,
+          "cannon": 0.62,
+          "sail": 1,
+          "fig": 0.45,
+          "crew": 0.38
+        },
+        "wheel": [
+          166,
+          100
+        ],
+        "capstan": [
+          86,
+          113
+        ],
+        "cannon": [
+          101,
+          114
+        ],
+        "cannons": [
+          [
+            101,
+            114
+          ],
+          [
+            118,
+            111
+          ]
+        ]
+      },
+      "ghost": {
+        "bounds": [
+          8,
+          10,
+          183,
+          137
+        ],
+        "scale": {
+          "gear": 0.68,
+          "cannon": 0.62,
+          "sail": 1,
+          "fig": 0.45,
+          "crew": 0.38
+        },
+        "wheel": [
+          166,
+          100
+        ],
+        "capstan": [
+          86,
+          113
+        ],
+        "cannon": [
+          101,
+          114
+        ],
+        "cannons": [
+          [
+            101,
+            114
+          ],
+          [
+            118,
+            111
+          ]
+        ]
+      }
+    },
+    "newKeys": [
+      "castaway-bilge-rat",
+      "grand-admiral",
+      "trade-syndicate",
+      "anglers-guild",
+      "ruffian-sea-dog",
+      "crimson-sea-dog",
+      "treasure-guild",
+      "skull-order",
+      "ocean-crawler",
+      "parrot",
+      "wailing-barnacle",
+      "forsaken-ashes",
+      "bone-crusher",
+      "reapers-bones",
+      "dark-adventurer",
+      "gilded-phoenix",
+      "pirate-legend",
+      "sunken-sorrow"
+    ],
+    "sets": {
+      "sloop": {
+        "hull": "sloop",
+        "hullSet": "bone-crusher",
+        "wheel": "bone-crusher",
+        "capstan": "bone-crusher",
+        "cannon": "bone-crusher",
+        "sails": "bone-crusher",
+        "figurehead": "bone-crusher",
+        "theme": "sailor"
+      },
+      "brigantine": {
+        "hull": "brigantine",
+        "hullSet": "bone-crusher",
+        "wheel": "bone-crusher",
+        "capstan": "bone-crusher",
+        "cannon": "bone-crusher",
+        "sails": "bone-crusher",
+        "figurehead": "bone-crusher",
+        "theme": "sailor"
+      },
+      "galleon": {
+        "hull": "galleon",
+        "hullSet": "bone-crusher",
+        "wheel": "bone-crusher",
+        "capstan": "bone-crusher",
+        "cannon": "bone-crusher",
+        "sails": "bone-crusher",
+        "figurehead": "bone-crusher",
+        "theme": "sailor"
+      }
+    }
+  },
+  "draws": {
+    "bone-crusher": {
+      "sloop": [
+        {
+          "part": "cannon",
+          "set": "bone-crusher",
+          "x": 73,
+          "y": 97,
+          "w": 17,
+          "h": 17,
+          "cx": 81.5,
+          "bottom": 114
+        },
+        {
+          "part": "cannon",
+          "set": "bone-crusher",
+          "x": 89,
+          "y": 107,
+          "w": 17,
+          "h": 17,
+          "cx": 97.5,
+          "bottom": 124
+        },
+        {
+          "part": "capstan",
+          "set": "bone-crusher",
+          "x": 96,
+          "y": 98,
+          "w": 19,
+          "h": 19,
+          "cx": 105.5,
+          "bottom": 117
+        },
+        {
+          "part": "wheel",
+          "set": "bone-crusher",
+          "x": 132,
+          "y": 84,
+          "w": 19,
+          "h": 19,
+          "cx": 141.5,
+          "bottom": 103
+        }
+      ],
+      "brigantine": [
+        {
+          "part": "cannon",
+          "set": "bone-crusher",
+          "x": 82,
+          "y": 96,
+          "w": 17,
+          "h": 17,
+          "cx": 90.5,
+          "bottom": 113
+        },
+        {
+          "part": "cannon",
+          "set": "bone-crusher",
+          "x": 88,
+          "y": 107,
+          "w": 17,
+          "h": 17,
+          "cx": 96.5,
+          "bottom": 124
+        },
+        {
+          "part": "capstan",
+          "set": "bone-crusher",
+          "x": 54,
+          "y": 98,
+          "w": 19,
+          "h": 19,
+          "cx": 63.5,
+          "bottom": 117
+        },
+        {
+          "part": "wheel",
+          "set": "bone-crusher",
+          "x": 143,
+          "y": 83,
+          "w": 19,
+          "h": 19,
+          "cx": 152.5,
+          "bottom": 102
+        }
+      ],
+      "galleon": [
+        {
+          "part": "cannon",
+          "set": "bone-crusher",
+          "x": 92,
+          "y": 99,
+          "w": 17,
+          "h": 17,
+          "cx": 100.5,
+          "bottom": 116
+        },
+        {
+          "part": "cannon",
+          "set": "bone-crusher",
+          "x": 109,
+          "y": 96,
+          "w": 17,
+          "h": 17,
+          "cx": 117.5,
+          "bottom": 113
+        },
+        {
+          "part": "capstan",
+          "set": "bone-crusher",
+          "x": 76,
+          "y": 96,
+          "w": 19,
+          "h": 19,
+          "cx": 85.5,
+          "bottom": 115
+        },
+        {
+          "part": "wheel",
+          "set": "bone-crusher",
+          "x": 156,
+          "y": 83,
+          "w": 19,
+          "h": 19,
+          "cx": 165.5,
+          "bottom": 102
+        }
+      ]
+    },
+    "ruffian-sea-dog": {
+      "sloop": [
+        {
+          "part": "cannon",
+          "set": "ruffian-sea-dog",
+          "x": 73,
+          "y": 97,
+          "w": 17,
+          "h": 17,
+          "cx": 81.5,
+          "bottom": 114
+        },
+        {
+          "part": "cannon",
+          "set": "ruffian-sea-dog",
+          "x": 89,
+          "y": 107,
+          "w": 17,
+          "h": 17,
+          "cx": 97.5,
+          "bottom": 124
+        },
+        {
+          "part": "capstan",
+          "set": "ruffian-sea-dog",
+          "x": 96,
+          "y": 98,
+          "w": 19,
+          "h": 19,
+          "cx": 105.5,
+          "bottom": 117
+        },
+        {
+          "part": "wheel",
+          "set": "ruffian-sea-dog",
+          "x": 132,
+          "y": 84,
+          "w": 19,
+          "h": 19,
+          "cx": 141.5,
+          "bottom": 103
+        }
+      ],
+      "brigantine": [
+        {
+          "part": "cannon",
+          "set": "ruffian-sea-dog",
+          "x": 82,
+          "y": 96,
+          "w": 17,
+          "h": 17,
+          "cx": 90.5,
+          "bottom": 113
+        },
+        {
+          "part": "cannon",
+          "set": "ruffian-sea-dog",
+          "x": 88,
+          "y": 107,
+          "w": 17,
+          "h": 17,
+          "cx": 96.5,
+          "bottom": 124
+        },
+        {
+          "part": "capstan",
+          "set": "ruffian-sea-dog",
+          "x": 54,
+          "y": 98,
+          "w": 19,
+          "h": 19,
+          "cx": 63.5,
+          "bottom": 117
+        },
+        {
+          "part": "wheel",
+          "set": "ruffian-sea-dog",
+          "x": 143,
+          "y": 83,
+          "w": 19,
+          "h": 19,
+          "cx": 152.5,
+          "bottom": 102
+        }
+      ],
+      "galleon": [
+        {
+          "part": "cannon",
+          "set": "ruffian-sea-dog",
+          "x": 92,
+          "y": 99,
+          "w": 17,
+          "h": 17,
+          "cx": 100.5,
+          "bottom": 116
+        },
+        {
+          "part": "cannon",
+          "set": "ruffian-sea-dog",
+          "x": 109,
+          "y": 96,
+          "w": 17,
+          "h": 17,
+          "cx": 117.5,
+          "bottom": 113
+        },
+        {
+          "part": "capstan",
+          "set": "ruffian-sea-dog",
+          "x": 76,
+          "y": 96,
+          "w": 19,
+          "h": 19,
+          "cx": 85.5,
+          "bottom": 115
+        },
+        {
+          "part": "wheel",
+          "set": "ruffian-sea-dog",
+          "x": 156,
+          "y": 83,
+          "w": 19,
+          "h": 19,
+          "cx": 165.5,
+          "bottom": 102
+        }
+      ]
+    },
+    "sunken-sorrow": {
+      "sloop": [
+        {
+          "part": "cannon",
+          "set": "sunken-sorrow",
+          "x": 73,
+          "y": 97,
+          "w": 17,
+          "h": 17,
+          "cx": 81.5,
+          "bottom": 114
+        },
+        {
+          "part": "cannon",
+          "set": "sunken-sorrow",
+          "x": 89,
+          "y": 107,
+          "w": 17,
+          "h": 17,
+          "cx": 97.5,
+          "bottom": 124
+        },
+        {
+          "part": "capstan",
+          "set": "sunken-sorrow",
+          "x": 96,
+          "y": 98,
+          "w": 19,
+          "h": 19,
+          "cx": 105.5,
+          "bottom": 117
+        },
+        {
+          "part": "wheel",
+          "set": "sunken-sorrow",
+          "x": 132,
+          "y": 84,
+          "w": 19,
+          "h": 19,
+          "cx": 141.5,
+          "bottom": 103
+        }
+      ],
+      "brigantine": [
+        {
+          "part": "cannon",
+          "set": "sunken-sorrow",
+          "x": 82,
+          "y": 96,
+          "w": 17,
+          "h": 17,
+          "cx": 90.5,
+          "bottom": 113
+        },
+        {
+          "part": "cannon",
+          "set": "sunken-sorrow",
+          "x": 88,
+          "y": 107,
+          "w": 17,
+          "h": 17,
+          "cx": 96.5,
+          "bottom": 124
+        },
+        {
+          "part": "capstan",
+          "set": "sunken-sorrow",
+          "x": 54,
+          "y": 98,
+          "w": 19,
+          "h": 19,
+          "cx": 63.5,
+          "bottom": 117
+        },
+        {
+          "part": "wheel",
+          "set": "sunken-sorrow",
+          "x": 143,
+          "y": 83,
+          "w": 19,
+          "h": 19,
+          "cx": 152.5,
+          "bottom": 102
+        }
+      ],
+      "galleon": [
+        {
+          "part": "cannon",
+          "set": "sunken-sorrow",
+          "x": 92,
+          "y": 99,
+          "w": 17,
+          "h": 17,
+          "cx": 100.5,
+          "bottom": 116
+        },
+        {
+          "part": "cannon",
+          "set": "sunken-sorrow",
+          "x": 109,
+          "y": 96,
+          "w": 17,
+          "h": 17,
+          "cx": 117.5,
+          "bottom": 113
+        },
+        {
+          "part": "capstan",
+          "set": "sunken-sorrow",
+          "x": 76,
+          "y": 96,
+          "w": 19,
+          "h": 19,
+          "cx": 85.5,
+          "bottom": 115
+        },
+        {
+          "part": "wheel",
+          "set": "sunken-sorrow",
+          "x": 156,
+          "y": 83,
+          "w": 19,
+          "h": 19,
+          "cx": 165.5,
+          "bottom": 102
+        }
+      ]
+    }
+  },
+  "ok": true
+}
