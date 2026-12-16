@@ -470,7 +470,7 @@
   function hudDraw(ctx, g) {
     if (isOpen()) { draw(ctx, g); return; }
     if (!active()) return;
-    /* corner badge, under the HUD readout and clear of the PACK chip column */
+    /* corner badge, under the HUD readout and clear of the LOOT HOLD chip column */
     drawBadge(ctx, 6, 62);
   }
 

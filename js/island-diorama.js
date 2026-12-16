@@ -832,7 +832,7 @@
   var INTRO_LAR_CAM = { x: 343, y: 1338 };
   var INTRO_ZOOM = 2.6;
   var INTRO_HARBOR_ZOOM = 4.55;
-  var INTRO_HARBOR_SLOOP = 74;
+  var INTRO_HARBOR_SLOOP = 126;
   var INTRO_HARBOR_ANGLE = 2;                 /* 45 degrees, same lane as openHeading at the mooring */
   var INTRO_PAN_TIME = 1.5;
 
@@ -902,14 +902,41 @@
     text(ctx, label, 14, 11, { color: 'gold', shadow: 'dark' });
     introBtn(ctx, 384, 6, 90, 16, 'SKIP >', 'dark', introSkip);
   }
+  /* Crisp GBA speech-bubble indicator above Larinna: parchment fill, brass rim,
+     1px dark outline and ink exclamation. Clear of her hat and face. */
   function introPin(ctx, x, y, t) {
-    var pulse = (t * 1.3) % 1;
-    for (var i = 0; i < 24; i++) {
-      var a = i / 24 * Math.PI * 2, r = 9 + pulse * 12;
-      RC(ctx, 'rgba(249,199,79,' + (0.55 * (1 - pulse)).toFixed(2) + ')', x + Math.cos(a) * r, y + Math.sin(a) * r * 0.55, 1, 1);
+    /* hover to the upper-right of her hat so the top harbour strip never covers it */
+    var bx = Math.round(x) + 28, by = Math.round(y - 26 + Math.sin(t * 3.2) * 2);
+    var pulse = (t * 1.15) % 1;
+    for (var i = 0; i < 16; i++) {
+      if (i % 2) continue;
+      var a = i / 16 * Math.PI * 2, r = 15 + pulse * 7;
+      RC(ctx, 'rgba(249,199,79,' + (0.55 * (1 - pulse)).toFixed(2) + ')', bx + Math.cos(a) * r, by + Math.sin(a) * r * 0.85, 1, 1);
     }
-    if (window.Pins) Pins.drawAt(ctx, 'larinna', x, y - 14, 32, t);
-    else { RC(ctx, '#10141f', x - 5, y - 18, 10, 10); RC(ctx, '#f9c74f', x - 3, y - 16, 6, 6); }
+    /* tail angled down-left toward her hat, behind the bubble body */
+    RC(ctx, '#14100c', bx - 10, by + 9, 9, 3);
+    RC(ctx, '#14100c', bx - 8, by + 12, 5, 3);
+    RC(ctx, '#14100c', bx - 7, by + 15, 3, 1);
+    RC(ctx, '#efe3c6', bx - 9, by + 9, 7, 2);
+    RC(ctx, '#efe3c6', bx - 7, by + 11, 3, 2);
+    RC(ctx, '#efe3c6', bx - 6, by + 13, 1, 1);
+    /* rounded 1px dark outline */
+    RC(ctx, '#14100c', bx - 7, by - 11, 15, 21);
+    RC(ctx, '#14100c', bx - 9, by - 9, 19, 17);
+    /* brass rim */
+    RC(ctx, '#8a6a22', bx - 7, by - 10, 15, 19);
+    RC(ctx, '#8a6a22', bx - 8, by - 8, 17, 15);
+    /* parchment face with top highlight and lower shade */
+    RC(ctx, '#efe3c6', bx - 6, by - 9, 13, 17);
+    RC(ctx, '#efe3c6', bx - 7, by - 7, 15, 13);
+    RC(ctx, '#fff6de', bx - 5, by - 8, 11, 1);
+    RC(ctx, '#d4a84f', bx - 5, by + 6, 11, 1);
+    /* ink exclamation */
+    RC(ctx, '#14100c', bx - 1, by - 6, 3, 8);
+    RC(ctx, '#5a4630', bx, by - 5, 1, 5);
+    RC(ctx, '#14100c', bx - 1, by + 4, 3, 3);
+    /* tiny sparkle cue */
+    if (Math.sin(t * 5) > 0.2) { RC(ctx, '#fff3b0', bx + 11, by - 10, 2, 2); RC(ctx, '#f9c74f', bx + 12, by - 11, 1, 1); }
   }
   function introCaptain(ctx, x, y) {
     var sets = null;
@@ -977,8 +1004,16 @@
     var c = introPoint(I.harborCaptain || INTRO_HARBOR_CAP);
     introCaptain(ctx, c.x, c.y);
     var l = introPoint(I.larinna);
-    if (window.Portraits && Portraits.figure) Portraits.figure(ctx, Math.round(l.x), Math.round(l.y), D.t, Portraits.SP.larinna);
-    else introCaptain(ctx, l.x, l.y);
+    if (window.Portraits && Portraits.figure && Portraits.SP && Portraits.SP.larinna) {
+      /* the intro carries its own speech-bubble prompt: hide the built-in mark so
+         the two yellow symbols never stack over her hat */
+      var lsp = Portraits.SP.larinna;
+      if (lsp.mark) {
+        lsp = {}; for (var lk in Portraits.SP.larinna) lsp[lk] = Portraits.SP.larinna[lk];
+        lsp.mark = false;
+      }
+      Portraits.figure(ctx, Math.round(l.x), Math.round(l.y), D.t, lsp);
+    } else introCaptain(ctx, l.x, l.y);
     if (withPin) introPin(ctx, l.x, l.y - 2, D.t);
   }
   function drawIntroOffer(ctx) {
@@ -1087,6 +1122,15 @@
     }
     I.msg = null;
     sfx('chest');
+    /* first christening happens right here at the pier, then the live cast-off runs */
+    if (window.ShipName && ShipName.open && !ShipName.named()) {
+      ShipName.open({
+        inline: true, title: 'CHRISTEN YOUR SLOOP', text: '',
+        onDone: function () { finishIntro(); },
+        onCancel: function () { finishIntro(); }
+      });
+      return;
+    }
     /* board at the pier and hand straight over to live sailing mode: the live
        cast-off camera/sail unfurl runs inside the open-sea renderer */
     finishIntro();

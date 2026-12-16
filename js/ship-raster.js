@@ -438,11 +438,12 @@
   }
 
   /* three-pixel gulls drifting across the sky */
-  function gulls(ctx, t, hor, W) {
+  function gulls(ctx, t, hor, W, minY) {
     W = W || 480;
+    var gy0 = minY !== undefined && minY !== null ? minY : Math.max(8, hor * 0.45);
     for (var i = 0; i < 3; i++) {
       var gx = ((t * (7 + i * 3) + i * 160) % (W + 80)) - 40;
-      var gy = Math.max(8, hor * 0.45) + i * 13 + Math.sin(t * 1.7 + i) * 4;
+      var gy = gy0 + i * 13 + Math.sin(t * 1.7 + i) * 4;
       var fl = Math.sin(t * 7 + i) > 0 ? 1 : -1;
       ctx.fillStyle = '#f4ecd8';
       ctx.fillRect(Math.round(gx), Math.round(gy), 3, 1);

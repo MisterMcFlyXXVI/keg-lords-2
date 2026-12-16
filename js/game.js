@@ -841,7 +841,7 @@
   function openFishing() {
     if (G.state !== 'play' && G.state !== 'deck') return;
     if (G.mode !== 'sail') { Chiptune.sfx('error'); addToast('CAST FROM THE SLOOP RAIL - BOARD YOUR SLOOP', 'grey'); return; }
-    G.state = 'play';
+    /* Extras.open remembers 'play' or 'deck' as the return state: do not flatten it here */
     Extras.open('fish');
   }
   function openDeck() {
@@ -933,6 +933,9 @@
 
   /* ---------------- update ---------------- */
   function update(dt) {
+    /* any menu over a watched voyage or live sail freezes the visual world; the
+       real-time voyage clock resumes from Date.now() when the menu closes */
+    if (window.Extras && Extras.freezesVoyage && Extras.freezesVoyage()) { Extras.update(dt); return; }
     G.time += dt;
     if (window.Ambient) Ambient.frame(dt, G);
     if (window.Arc) Arc.tick(dt);
@@ -1209,6 +1212,14 @@
     if (G.state === 'stage') { G.hotspots = Stages.draw(ctx); return; }
     if (G.state === 'extra' && !Extras.overWorld()) { G.hotspots = Extras.draw(ctx, G); return; }
     if (G.state === 'cinematic' && window.Expedition) { G.hotspots = Expedition.drawCinematic(ctx, G); return; }
+    /* menus opened from Watch Voyage (or the Concertina over a sailing ship) sit over a frozen
+       snapshot of the ship and sea, never a blank or drifting-open-ocean cover */
+    if (G.state === 'extra' && Extras.overWorld() && window.Screens && Screens.drawDeckBackdrop &&
+      (Extras.prev() === 'deck' || (Extras.prev() === 'play' && G.mode === 'sail' && Extras.current && Extras.current() === 'play'))) {
+      Screens.drawDeckBackdrop(ctx, G);
+      G.hotspots = Extras.draw(ctx, G);
+      return;
+    }
     if (G.mode === 'diorama' && window.IslandDiorama && (G.state === 'play' || (G.state === 'extra' && Extras.overWorld()))) {
       G.hotspots = IslandDiorama.draw(ctx);
       if (G.state === 'extra') G.hotspots = Extras.draw(ctx, G);
@@ -1394,17 +1405,13 @@
     Art.text(ctx, wr.text, x + 6, y + 24, { color: wr.color, shadow: 'dark' });
   }
 
+  /* WATCH VOYAGE and TRIM SAILS now live in Extras.hudSpots so they stack cleanly
+     with the other action buttons; only timed voyage encounter prompts draw here. */
   function drawExpeditionChips(ctx) {
     if (window.Expedition) {
       var eh = Expedition.drawEventBanner(ctx);
       for (var ei = 0; ei < eh.length; ei++) G.hotspots.push(eh[ei]);
     }
-    Art.panel(ctx, 354, 84, 120, 16, 'dark');
-    Art.text(ctx, '[WATCH VOYAGE]', 414, 89, { color: 'gold', align: 'center', shadow: 'dark' });
-    G.hotspots.push({ x: 354, y: 84, w: 120, h: 16, act: 'cinematic' });
-    Art.panel(ctx, 354, 102, 120, 14, 'dark');
-    Art.text(ctx, 'TRIM SAILS -15%', 414, 106, { color: 'teal', align: 'center', shadow: 'dark' });
-    G.hotspots.push({ x: 354, y: 102, w: 120, h: 14, fn: function () { Expedition.trim(); } });
   }
 
   /* hard-edged dithered diamond glow for the buffer: never a radial gradient */

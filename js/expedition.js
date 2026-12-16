@@ -269,13 +269,40 @@
     if (!prompt) return [];
     var hot = [];
     var left = Math.max(0, prompt.until - Date.now());
-    Art.panel(ctx, 92, 116, 296, 40, 'parch');
-    Art.text(ctx, prompt.name, 240, 123, { color: 'ink', align: 'center', shadow: null });
-    Art.text(ctx, 'OPTIONAL ENCOUNTER  ' + Math.ceil(left / 1000) + 'S', 240, 134, { color: 'brown', align: 'center', shadow: null });
-    Art.panel(ctx, 102, 144, 132, 12, 'dark'); Art.text(ctx, '[A] ENGAGE', 168, 146, { color: 'gold', align: 'center', shadow: 'dark' });
-    Art.panel(ctx, 246, 144, 132, 12, 'dark'); Art.text(ctx, '[B] SAIL PAST', 312, 146, { color: 'teal', align: 'center', shadow: 'dark' });
-    hot.push({ x: 102, y: 144, w: 132, h: 12, fn: engageEvent });
-    hot.push({ x: 246, y: 144, w: 132, h: 12, fn: passEvent });
+    var V = window.Viewport, mob = !!(V && V.mobile), port = !!(V && V.portrait);
+    if (port) {
+      /* portrait: full-width parchment prompt parked just above the action grid, 2x type */
+      var g = window.Game && Game.g, h = 132;
+      var gy = g && g.actionGrid ? g.actionGrid.y - h - 10 : ((V.h || 1039) - 238 - 68 - 118 - h - 10);
+      Art.panel(ctx, 8, gy, 464, h, 'parch');
+      Art.text(ctx, V.clipText(prompt.name, 32), 240, gy + 12, { color: 'ink', align: 'center', scale: 2, shadow: null });
+      Art.text(ctx, 'OPTIONAL ENCOUNTER  ' + Math.ceil(left / 1000) + 'S', 240, gy + 34, { color: 'brown', align: 'center', scale: 2, shadow: null });
+      Art.panel(ctx, 14, gy + 62, 222, 58, 'dark'); Art.text(ctx, '[A] ENGAGE', 125, gy + 84, { color: 'gold', align: 'center', scale: 2, shadow: 'dark' });
+      Art.panel(ctx, 244, gy + 62, 222, 58, 'dark'); Art.text(ctx, '[B] SAIL PAST', 355, gy + 84, { color: 'teal', align: 'center', scale: 2, shadow: 'dark' });
+      hot.push({ x: 14, y: gy + 62, w: 222, h: 58, fn: engageEvent });
+      hot.push({ x: 244, y: gy + 62, w: 222, h: 58, fn: passEvent });
+      return hot;
+    }
+    if (mob && V.landscape) {
+      /* landscape: compact parchment card in the open water between the D-pad and the action grid */
+      var bx = 136, by = 200, bw = 258, bh = 96;
+      Art.panel(ctx, bx, by, bw, bh, 'parch');
+      Art.text(ctx, V.clipText(prompt.name, 19), bx + bw / 2, by + 9, { color: 'ink', align: 'center', scale: 2, shadow: null });
+      Art.text(ctx, 'OPTIONAL ENCOUNTER  ' + Math.ceil(left / 1000) + 'S', bx + bw / 2, by + 31, { color: 'brown', align: 'center', shadow: null });
+      Art.panel(ctx, bx + 8, by + 44, 115, 44, 'dark'); Art.text(ctx, '[A] ENGAGE', bx + 65, by + 62, { color: 'gold', align: 'center', shadow: 'dark' });
+      Art.panel(ctx, bx + 135, by + 44, 115, 44, 'dark'); Art.text(ctx, '[B] SAIL PAST', bx + 192, by + 62, { color: 'teal', align: 'center', shadow: 'dark' });
+      hot.push({ x: bx + 8, y: by + 44, w: 115, h: 44, fn: engageEvent });
+      hot.push({ x: bx + 135, y: by + 44, w: 115, h: 44, fn: passEvent });
+      return hot;
+    }
+    var dx = mob ? Math.round(V.w / 2 - 240) : 0;
+    Art.panel(ctx, 92 + dx, 116, 296, 40, 'parch');
+    Art.text(ctx, prompt.name, 240 + dx, 123, { color: 'ink', align: 'center', shadow: null });
+    Art.text(ctx, 'OPTIONAL ENCOUNTER  ' + Math.ceil(left / 1000) + 'S', 240 + dx, 134, { color: 'brown', align: 'center', shadow: null });
+    Art.panel(ctx, 102 + dx, 144, 132, 12, 'dark'); Art.text(ctx, '[A] ENGAGE', 168 + dx, 146, { color: 'gold', align: 'center', shadow: 'dark' });
+    Art.panel(ctx, 246 + dx, 144, 132, 12, 'dark'); Art.text(ctx, '[B] SAIL PAST', 312 + dx, 146, { color: 'teal', align: 'center', shadow: 'dark' });
+    hot.push({ x: 102 + dx, y: 144, w: 132, h: 20, fn: engageEvent });
+    hot.push({ x: 246 + dx, y: 144, w: 132, h: 20, fn: passEvent });
     return hot;
   }
   function tick(dt) {

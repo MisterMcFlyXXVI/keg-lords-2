@@ -1272,7 +1272,7 @@
           : reg === 'shore' ? 'THE SHORES OF PLENTY ARE KIND TO NEW CREWS. SANCTUARY OUTPOST HAS THE BEST GROG IN THE NORTH.'
             : reg === 'frost' ? 'FROST OUT HERE BITES THROUGH WOOL. KEEP ONE HAND ON A WARM MUG AND ONE ON THE WHEEL.'
               : 'THE DROWNED RAT POURS THE BEST GROG IN THE ISLES. THEY SAY DEVIL\'S RIDGE GLOWS AT NIGHT.');
-      L.push((g.maps && g.maps.length) ? 'YOU CARRY ' + g.maps.length + ' MAP' + (g.maps.length > 1 ? 'S' : '') + '. DIG BEFORE THE RUM RUNS OUT.' : 'NO MAPS IN YOUR PACK. ASK ME FOR A RUMOR AND I WILL POINT YOU AT ONE.');
+      L.push((g.maps && g.maps.length) ? 'YOU CARRY ' + g.maps.length + ' MAP' + (g.maps.length > 1 ? 'S' : '') + '. DIG BEFORE THE RUM RUNS OUT.' : 'NO MAPS IN YOUR LOOT HOLD. ASK ME FOR A RUMOR AND I WILL POINT YOU AT ONE.');
     }
     return L;
   }

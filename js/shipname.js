@@ -161,36 +161,120 @@
     return { x: x, y: y, w: w, h: h };
   }
 
-  /* ---------------------------------------------------------------- screen */
-  var ST = { text: null, on: false };
-  function open() {
-    ST.text = get();
-    ST.on = true;
-    var g = window.Game && Game.g;
-    ST.back = g ? g.state : 'play';
-    if (g) g.state = 'shipname';
+  /* ---------------------------------------------------------------- screen + DOM modal */
+  var ST = { text: null, on: false, domOpen: false, inline: false, free: true, title: '', sub: '', onDone: null, onCancel: null };
+  var DOM = { bound: false };
+  function el(id) { return document.getElementById(id); }
+  function setSub(txt, err) {
+    var s = el('shipmodalSub'); if (!s) return;
+    s.textContent = txt || ''; s.className = 'shsub' + (err ? ' err' : '');
   }
-  function close(keep) {
-    var g = window.Game && Game.g;
-    ST.on = false;
-    if (g) g.state = ST.back && ST.back !== 'shipname' ? ST.back : 'play';
-    if (!keep) return false;
-    var v = clean(ST.text);
-    if (!v) return false;
-    var f = fee();
-    if (f > 0) {
-      var paid = false;
-      try { paid = window.Crew && Crew.spendPersonal ? !!Crew.spendPersonal(f) : false; } catch (e) { paid = false; }
-      if (!paid) {
-        if (window.Game && Game.toast) Game.toast('A RENAME COSTS ' + f + ' G', 'red');
-        return false;
-      }
+  function syncDom() {
+    var inp = el('shipNameInput'); if (!inp) return;
+    var c = el('shipNameCount'); if (c) c.textContent = String((ST.text || '').length) + ' / ' + MAX;
+    var f = ST.free ? 0 : fee();
+    var fe = el('shipmodalFee');
+    if (fe) {
+      fe.textContent = f === 0 ? 'FIRST NAMING IS FREE' : 'RENAME COSTS ' + f + ' G - YOU CARRY ' + personal() + ' G';
+      fe.className = f > personal() ? 'bad' : '';
     }
-    set(v);
-    if (window.Game && Game.toast) Game.toast('SHIP CHRISTENED: ' + v, 'gold');
-    try { if (window.Chiptune) Chiptune.sfx('coin'); } catch (e2) { }
+    var save = el('shipNameSave'); if (save) save.textContent = f === 0 ? 'CARVE NAME' : 'RENAME - ' + f + ' G';
+  }
+  function bindDom() {
+    if (DOM.bound) return;
+    var modal = el('shipmodal'); if (!modal) return;
+    DOM.bound = true; DOM.modal = modal;
+    var inp = el('shipNameInput'), form = el('shipNameForm'), skip = el('shipNameSkip');
+    if (inp) {
+      inp.addEventListener('input', function () {
+        var raw = inp.value;
+        var v = raw.replace(/[^A-Za-z0-9 .'\-]/g, '').toUpperCase().replace(/\s+/g, ' ').replace(/^\s+/, '').slice(0, MAX);
+        if (v !== raw) inp.value = v;
+        ST.text = v;
+        setSub(ST.sub, false);
+        syncDom();
+      });
+      inp.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); submit(true, false); }
+        else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); submit(false, false); }
+      });
+    }
+    if (form) form.addEventListener('submit', function (e) { e.preventDefault(); submit(true, false); });
+    if (skip) skip.addEventListener('click', function (e) { e.preventDefault(); submit(false, ST.inline); });
+  }
+  function showDom() {
+    bindDom();
+    var modal = el('shipmodal'); if (!modal) return;
+    ST.domOpen = true;
+    var ti = el('shipmodalTitle'); if (ti) ti.textContent = ST.title || 'CHRISTEN YOUR SLOOP';
+    setSub(ST.sub, false);
+    var inp = el('shipNameInput');
+    if (inp) { inp.value = ST.text || ''; inp.maxLength = MAX; inp.placeholder = DEFAULT_NAME; }
+    syncDom();
+    modal.classList.add('on'); modal.setAttribute('aria-hidden', 'false');
+    function focusInput() { if (!ST.domOpen) return; try { inp.focus(); inp.select(); } catch (e) { } }
+    focusInput(); setTimeout(focusInput, 70);
+  }
+  function hideDom() {
+    ST.domOpen = false;
+    var modal = el('shipmodal'); if (modal) { modal.classList.remove('on'); modal.setAttribute('aria-hidden', 'true'); }
+    var inp = el('shipNameInput'); if (inp) { try { inp.blur(); } catch (e) { } }
+  }
+  function open(opts) {
+    opts = opts || {};
+    ST.text = opts.text !== undefined ? clean(opts.text) : (named() ? get() : '');
+    ST.free = opts.free !== undefined ? !!opts.free : !named();
+    ST.inline = !!opts.inline;
+    ST.title = opts.title || (named() ? 'RENAME YOUR SLOOP' : 'CHRISTEN YOUR SLOOP');
+    ST.sub = opts.sub || (ST.free ? 'CARVE A NAME IN OAK. IT SAILS WITH YOU.' : 'A RENAME CARVES A NEW BOARD FOR ' + RENAME_FEE + ' G.');
+    ST.onDone = opts.onDone || null; ST.onCancel = opts.onCancel || null;
+    var g = window.Game && Game.g;
+    ST.back = g ? (g.state === 'shipname' ? (ST.back || 'play') : g.state) : 'play';
+    ST.on = true;
+    if (g && !ST.inline) g.state = 'shipname';
+    showDom();
     return true;
   }
+  function submit(keep, silent) {
+    if (!ST.on) return false;
+    if (keep) {
+      var v = clean(ST.text);
+      if (!v) {
+        setSub('TYPE A NAME FIRST, OR TAP SKIP.', true);
+        var inp0 = el('shipNameInput'); if (inp0) { try { inp0.focus(); } catch (e0) { } }
+        try { if (window.Chiptune) Chiptune.sfx('error'); } catch (e1) { }
+        return false;
+      }
+      var f = ST.free ? 0 : fee();
+      if (f > 0) {
+        var paid = false;
+        try { paid = window.Crew && Crew.spendPersonal ? !!Crew.spendPersonal(f) : false; } catch (e2) { paid = false; }
+        if (!paid) {
+          setSub('NOT ENOUGH GOLD: A RENAME COSTS ' + f + ' G AND YOU CARRY ' + personal() + ' G.', true);
+          try { if (window.Chiptune) Chiptune.sfx('error'); } catch (e3) { }
+          return false;
+        }
+      }
+      set(v);
+      if (window.Game && Game.toast) Game.toast(f > 0 ? 'SHIP RENAMED: ' + v : 'SHIP CHRISTENED: ' + v, 'gold');
+      try { if (window.Chiptune) Chiptune.sfx('coin'); } catch (e4) { }
+    } else if (!silent && window.Game && Game.toast) {
+      Game.toast('NAME UNCHANGED', 'grey');
+    }
+    var isInline = ST.inline;
+    var cb = keep ? ST.onDone : (ST.onCancel || ST.onDone || null);
+    hideDom();
+    ST.on = false; ST.inline = false; ST.onDone = null; ST.onCancel = null;
+    var g = window.Game && Game.g;
+    if (g) {
+      if (isInline) { if (g.state === 'shipname') g.state = ST.back || 'play'; }
+      else g.state = ST.back && ST.back !== 'shipname' ? ST.back : 'play';
+    }
+    if (cb) { try { cb(); } catch (e5) { } }
+    return true;
+  }
+  /* legacy API: keep=true carves, keep=false cancels quietly */
+  function close(keep) { return submit(!!keep, true); }
 
   function draw(ctx) {
     var t = (window.Game && Game.g && Game.g.time) || 0;
@@ -200,7 +284,7 @@
       ctx.fillStyle = y % 32 ? '#12202c' : '#152430';
       ctx.fillRect(0, y, W, 15);
     }
-    text(ctx, 'CHRISTEN YOUR SHIP', 240, 18, { color: 'gold', align: 'center', shadow: 'dark' });
+    text(ctx, ST.title || 'CHRISTEN YOUR SHIP', 240, 18, { color: 'gold', align: 'center', shadow: 'dark' });
     text(ctx, 'A NAME CARVED IN OAK SAILS WITH YOU.', 240, 32, { color: 'teal', align: 'center', shadow: 'dark' });
 
     /* the big carved board */
@@ -231,7 +315,7 @@
     text(ctx, shown.length + ' / ' + MAX, bx + bw - 8, by + 40, { color: '#5a4a28', align: 'right' });
 
     /* cost and crest lines */
-    var f = fee();
+    var f = ST.free ? 0 : fee();
     if (f === 0) text(ctx, 'FIRST NAMING IS FREE', 240, 152, { color: 'teal', align: 'center', shadow: 'dark' });
     else {
       var ok = personal() >= f;
@@ -256,6 +340,7 @@
   /* ---------------------------------------------------------------- keys */
   window.addEventListener('keydown', function (e) {
     if (e.repeat) return;
+    if (ST.domOpen) return;             /* the DOM input owns typing keys while the modal is up */
     var g = window.Game && Game.g;
     if (!g || g.state !== 'shipname') return;
     if (e.code === 'Enter' || e.code === 'NumpadEnter') { close(true); e.stopImmediatePropagation(); return; }
@@ -276,8 +361,8 @@
 
   window.ShipName = {
     MAX: MAX, FEE: RENAME_FEE,
-    get: get, set: set, named: named, fee: fee, open: open, close: close,
+    get: get, set: set, named: named, fee: fee, open: open, close: close, submit: submit,
     draw: draw, plaque: plaque, crest: crest, crestAll: crestAll, SETCREST: SETCREST,
-    state: function () { return ST; }
+    state: function () { return ST; }, isOpen: function () { return !!ST.on; }
   };
 })();

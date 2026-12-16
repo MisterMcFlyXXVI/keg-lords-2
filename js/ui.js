@@ -943,7 +943,7 @@
          departure the banner stays locked to K-11 until Sea Dog is reached. */
       if (g.mode === 'sail' && g.state === 'play') {
         var gi = nextGoalInfo(g);
-        /* keep the plaque in the left 342px zone so the right-hand action column (WATCH / TRIM / PACK) never covers it */
+        /* keep the plaque in the left 342px zone so the right-hand action column (WATCH / TRIM / LOOT HOLD) never covers it */
         var label = 'NEXT: ' + gi.text + '  [TAP]';
         if (Art.textWidth(label) > 318) label = Viewport.clipText('NEXT: ' + gi.text, 52);
         var bw = Math.min(342, Math.max(292, Art.textWidth(label) + 24));
@@ -1245,7 +1245,11 @@
     }
 
     /* ---- mobile landscape: 2x top strip built around the DOM buttons ---- */
-    var ccx = Math.round((vw - 220) / 2);
+    /* keep the left HUD column clear of the right-hand 2-column action grid (starts at vw-292) */
+    var leftR = Math.max(240, vw - 300);
+    if (leftR > vw - 16) leftR = vw - 16;
+    var ccx = Math.round((8 + leftR) / 2);
+    var lchars = Math.max(14, Math.min(30, Math.floor((leftR - 28) / 12)));
     var lx = 8, ly = 6;
     Art.panel(ctx, lx, ly, 172, 56, 'hud');
     ctx.drawImage(Art.icons.coin, lx + 6, ly + 4, 16, 16);
@@ -1268,11 +1272,11 @@
     }
     var lcur = 68;
     if (g.targetName) {
-      Art.text(ctx, Viewport.clipText(g.targetName, 32), ccx, lcur, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+      Art.text(ctx, Viewport.clipText(g.targetName, lchars), ccx, lcur, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
       lcur += 20;
     }
     if (g.mode === 'sail' && g.sloop.chests.length) {
-      Art.text(ctx, Viewport.clipText('DECK: ' + g.sloop.chests.length + ' CHEST' + (g.sloop.chests.length > 1 ? 'S' : ''), 30), ccx, lcur, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
+      Art.text(ctx, Viewport.clipText('DECK: ' + g.sloop.chests.length + ' CHEST' + (g.sloop.chests.length > 1 ? 'S' : ''), lchars), ccx, lcur, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
       lcur += 20;
     }
     if (g.carry) {
@@ -1284,7 +1288,8 @@
     if (voy) {
       var lsos = voy.status === 'under_attack';
       var lvl = lsos ? '[!] CREW SOS' : voy.status === 'landfall' ? 'LANDFALL' : Crew.fmtMs(Crew.timeLeft(voy)) + ' ' + voy.toName;
-      var lvw = Math.min(360, Math.max(150, Math.min(Art.textWidth(lvl, 2) + 22, 360)));
+      var lvwMax = Math.max(150, leftR - 24);
+      var lvw = Math.min(360, lvwMax, Math.max(150, Math.min(Art.textWidth(lvl, 2) + 22, 360)));
       var lvc = Math.max(10, Math.floor((lvw - 16) / 12));
       Art.panel(ctx, ccx - Math.round(lvw / 2), lcur, lvw, 26, 'hud');
       Art.text(ctx, Viewport.clipText(lvl, lvc), ccx, lcur + 6, { color: lsos ? 'red' : voy.status === 'landfall' ? 'brass' : 'steel', align: 'center', scale: 2, shadow: 'dark' });
@@ -1292,8 +1297,9 @@
     }
     if (sosList.length) {
       var lon = Math.sin(g.time * 8) > 0;
-      Art.panel(ctx, 8, lcur, 436, 26, 'hud');
-      Art.text(ctx, Viewport.clipText('[!] CREW SOS  ' + sosList[0].ownerName + '  [A] CANNONS', 34), 226, lcur + 6, { color: lon ? 'red' : 'bone', align: 'center', scale: 2, shadow: 'dark' });
+      var sosW = Math.min(436, leftR - 8);
+      Art.panel(ctx, 8, lcur, sosW, 26, 'hud');
+      Art.text(ctx, Viewport.clipText('[!] CREW SOS  ' + sosList[0].ownerName + '  [A] CANNONS', lchars), 8 + Math.round(sosW / 2), lcur + 6, { color: lon ? 'red' : 'bone', align: 'center', scale: 2, shadow: 'dark' });
       lcur += 30;
     }
     var lshown = 0;
@@ -1302,22 +1308,22 @@
       var la = Math.min(1, ltst.age < 0.2 ? ltst.age / 0.2 : Math.max(0, (2.2 - ltst.age) / 0.5));
       if (la <= 0) continue;
       ctx.globalAlpha = Math.max(0, Math.min(1, la));
-      Art.text(ctx, Viewport.clipText(ltst.text, 30), ccx, lcur + lshown * 20, { color: Viewport.color(ltst.color || 'white'), align: 'center', scale: 2, shadow: 'dark' });
+      Art.text(ctx, Viewport.clipText(ltst.text, lchars), ccx, lcur + lshown * 20, { color: Viewport.color(ltst.color || 'white'), align: 'center', scale: 2, shadow: 'dark' });
       ctx.globalAlpha = 1;
       lshown++;
     }
     if (lshown) lcur += lshown * 20 + 4;
     if (g.mode === 'sail' && g.state === 'play') {
       var lgi = nextGoalInfo(g);
-      var lglines = Art.wrap('NEXT: ' + lgi.text + '  [TAP]', 30).slice(0, 2);
-      var lbw = 380;
-      var lbx2 = Math.max(8, ccx - Math.round(lbw / 2));
-      if (lbx2 + lbw > 444) lbx2 = 444 - lbw;
+      var nchars = Math.max(14, Math.floor((leftR - 28) / 12));
+      var lglines = Art.wrap('NEXT: ' + lgi.text + '  [TAP]', nchars).slice(0, 2);
+      var lbw = Math.min(380, leftR - 8);
+      var lbx2 = Math.max(8, Math.min(leftR - lbw, ccx - Math.round(lbw / 2)));
       var lgh = 14 + lglines.length * 20;
       Art.panel(ctx, lbx2, lcur, lbw, lgh, 'hud');
       for (var lgj = 0; lgj < lglines.length; lgj++) {
         var lgt = lglines[lgj];
-        if (lgj === lglines.length - 1 && lglines.length === 2) lgt = Viewport.clipText(lgt, 30);
+        if (lgj === lglines.length - 1 && lglines.length === 2) lgt = Viewport.clipText(lgt, nchars);
         Art.text(ctx, lgt, lbx2 + Math.round(lbw / 2), lcur + 8 + lgj * 20, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
       }
       g.nextTap = { x: lbx2, y: lcur, w: lbw, h: lgh, islandId: lgi.islandId || null, act: lgi.act };

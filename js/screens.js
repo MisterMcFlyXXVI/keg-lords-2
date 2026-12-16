@@ -405,7 +405,10 @@
   function drawTally(ctx, g) { return isMob() ? mobileCabinet(ctx, 'TURN-IN TALLY', drawTallyLegacy, g) : drawTallyLegacy(ctx, g); }
   function drawVoyage(ctx, g) { return isMob() ? mobileCabinet(ctx, 'VOYAGE TABLE', drawVoyageLegacy, g) : drawVoyageLegacy(ctx, g); }
   function drawCrew(ctx, g) { return isMob() ? mobileCabinet(ctx, 'CREW ROSTER', drawCrewLegacy, g) : drawCrewLegacy(ctx, g); }
-  function drawDeck(ctx, g) { return isMob() ? mobileCabinet(ctx, 'WATCH VOYAGE', drawDeckLegacy, g) : drawDeckLegacy(ctx, g); }
+  function drawDeck(ctx, g) {
+    if (isMob() && window.Viewport && Viewport.portrait) return drawDeckMobile(ctx, g);
+    return isMob() ? mobileCabinet(ctx, 'WATCH VOYAGE', drawDeckLegacy, g) : drawDeckLegacy(ctx, g);
+  }
 
   /* ================= SHOP ================= */
   function drawShopLegacy(ctx, g) {
@@ -816,6 +819,207 @@
   }
 
   /* ================= WATCH VOYAGE (3/4 open-ocean view, legacy name drawDeckLegacy) ================= */
+  function deckInfo() {
+    var boarded = Crew.boarding();
+    var friend = boarded ? Crew.friendById(boarded.owner) : null;
+    var v = friend ? friend.voyage : Crew.voyage();
+    return { v: v, friend: friend };
+  }
+  function deckCaptain(info) {
+    var friend = info.friend;
+    var isMate = !!friend;
+    return {
+      isMate: isMate,
+      captain: isMate ? { name: friend.name, cosmetics: friend.cosmetics } : { name: me().name, cosmetics: me().cosmetics },
+      spec: isMate ? shipSpecFor(friend) : Cosmetics.shipSpec()
+    };
+  }
+  /* Flat GBA sea, open-sea life/wake and the 3/4 ship. Shared by Watch Voyage, its frozen menu
+     backdrop and the desktop legacy view so every path has the same living ocean. */
+  function deckScene(ctx, g, info, o) {
+    var v = info.v, cap = deckCaptain(info);
+    var atk = v.status === 'under_attack';
+    var spec = cap.spec, W = o.w, H = o.h, hor = o.horizon, sx = o.shipX, sy = o.shipY, sc = o.scale;
+    var nightV = !!(window.Life && Life.night && Life.night());
+    if (window.ShipRaster && ShipRaster.seaScene) {
+      ShipRaster.seaScene(ctx, g.time, { w: W, h: H, horizon: hor, night: nightV, dark: atk });
+      ShipRaster.gulls(ctx, g.time, hor, W, o.gullY);
+    } else {
+      R(ctx, 0, 0, W, H, '#12303f');
+    }
+    if (window.Life && Life.openSea) {
+      Life.openSea(ctx, 0, hor, W, H, g.time, {
+        mode: 'view', horizon: hor,
+        wake: { x: sx + (o.wakeDx || 26), y: sy + (o.wakeDy || 8), dir: -1, s: (o.wakeS || 1.15), len: 54, strength: 1 }
+      });
+    }
+    if (window.ShipRaster && ShipRaster.water) ShipRaster.water(ctx, spec, sx, sy, sc, { flip: false, wake: 1 });
+    var drew = false;
+    if (window.ShipRaster && ShipRaster.draw) {
+      drew = ShipRaster.draw(ctx, spec, sx, sy, sc, {
+        mode: 'sail', frame: ShipRaster.frame(g.time * 1.3), flip: false,
+        crew: (window.Cosmetics && Cosmetics.framePal) ? Cosmetics.framePal(cap.captain.cosmetics) : null
+      });
+    }
+    if (!drew && window.Px && Px.ready && Px.ready() && o.legacy) {
+      /* legacy first-person fallback until raster sprites decode */
+      Px.scene(ctx, {
+        t: g.time, weather: Px.weatherFor(v), cam: 0, livery: null, spec: spec,
+        cosmetics: cap.captain.cosmetics, mate: cap.isMate ? null : (v.firstMate || null), playing: false, noBarrels: true
+      });
+    }
+    return { spec: spec, captain: cap.captain, isMate: cap.isMate, atk: atk, drew: drew };
+  }
+
+  /* Frozen backdrop shown whenever a menu opens from Watch Voyage (Music, Galley, etc.). */
+  function drawDeckBackdrop(ctx, g) {
+    var V = window.Viewport, vw = (V && V.w) || W, vh = (V && V.h) || H, port = !!(V && V.portrait);
+    var info = deckInfo();
+    /* landscape Play docks right, so its frozen ship backdrop shifts left and up clear of the panel and D-pad */
+    var dockR = !port && V && V.landscape && window.Extras && Extras.current && Extras.current() === 'play';
+    if (info.v) {
+      if (port) deckScene(ctx, g, info, { w: vw, h: vh, horizon: 270, shipX: 240, shipY: 386, scale: 1.38, wakeDx: 24, wakeDy: 9, wakeS: 1.02 });
+      else if (dockR) deckScene(ctx, g, info, { w: vw, h: vh, horizon: 72, shipX: 124, shipY: 168, scale: 0.98, wakeDx: 24, wakeDy: 7, wakeS: 0.82 });
+      else deckScene(ctx, g, info, { w: vw, h: vh, horizon: 72, shipX: Math.round(vw / 2), shipY: 216, scale: 1.08, wakeDx: 27, wakeDy: 8, wakeS: 0.92 });
+    } else if (window.ShipRaster && ShipRaster.seaScene) {
+      var hor = port ? 270 : 72;
+      var sx0 = port ? 240 : (dockR ? 124 : Math.round(vw / 2)), sy0 = port ? 386 : (dockR ? 168 : 216), sc0 = port ? 1.38 : (dockR ? 0.98 : 1.08);
+      ShipRaster.seaScene(ctx, g.time, { w: vw, h: vh, horizon: hor });
+      ShipRaster.gulls(ctx, g.time, hor, vw, port ? 190 : null);
+      if (window.Life && Life.openSea) Life.openSea(ctx, 0, hor, vw, vh, g.time, {
+        mode: 'view', horizon: hor, wake: { x: sx0 + 24, y: sy0 + 9, dir: -1, s: port ? 1.02 : 0.92, len: 54, strength: 1 }
+      });
+      var spec0 = (window.Cosmetics && Cosmetics.shipSpec) ? Cosmetics.shipSpec() : { livery: 0, klass: 'sloop' };
+      if (ShipRaster.water) ShipRaster.water(ctx, spec0, sx0, sy0, sc0, { flip: false, wake: 1 });
+      if (ShipRaster.draw) ShipRaster.draw(ctx, spec0, sx0, sy0, sc0, {
+        mode: 'sail', frame: ShipRaster.frame(g.time * 1.3), flip: false,
+        crew: (window.Cosmetics && Cosmetics.framePal) ? Cosmetics.framePal() : null
+      });
+    } else {
+      R(ctx, 0, 0, vw, vh, '#12303f');
+    }
+    /* gentle flat veil keeps menu panels readable without hiding the ship */
+    ctx.fillStyle = port ? 'rgba(6,12,18,.24)' : 'rgba(6,12,18,.14)';
+    ctx.fillRect(0, 0, vw, vh);
+  }
+
+  function deckBtn(ctx, hot, x, y, w, h, label, act, color) {
+    Art.panel(ctx, x, y, w, h, 'hud');
+    var lines = window.Extras && Extras.labelLines ? Extras.labelLines(label, Math.max(4, Math.floor((w - 14) / 12)), 2) : [label];
+    var lh = 16, ty = y + Math.round((h - (lines.length === 1 ? 14 : lines.length * lh - 2)) / 2);
+    for (var i = 0; i < lines.length; i++) {
+      Art.text(ctx, lines[i], x + w / 2, ty + i * lh, { color: color || 'gold', align: 'center', scale: 2, shadow: 'dark' });
+    }
+    hot.push({ x: x, y: y, w: w, h: h, act: act });
+  }
+
+  /* Portrait Watch Voyage: full-height 480x~1039 scene, ship large and centered, HUD in
+     three clear bands (status plaque, sea/ship, action grid + back prompt above the touch pads). */
+  function drawDeckMobile(ctx, g) {
+    var hot = [], vw = (window.Viewport && Viewport.w) || W, vh = (window.Viewport && Viewport.h) || 1039;
+    var info = deckInfo(), v = info.v;
+    if (!v) {
+      if (window.ShipRaster && ShipRaster.seaScene) ShipRaster.seaScene(ctx, g.time, { w: vw, h: vh, horizon: 270 });
+      else R(ctx, 0, 0, vw, vh, '#12303f');
+      Art.panel(ctx, 30, 360, 420, 180, 'parch');
+      Art.text(ctx, 'NO VOYAGE TO WATCH', 240, 392, { color: 'ink', align: 'center', scale: 2, shadow: null });
+      Art.text(ctx, 'SIGN A CREW VOYAGE', 240, 428, { color: 'brown', align: 'center', scale: 2, shadow: null });
+      Art.text(ctx, 'AT AN OUTPOST', 240, 452, { color: 'brown', align: 'center', scale: 2, shadow: null });
+      deckBtn(ctx, hot, 140, 492, 200, 56, 'BACK', 'close', 'gold');
+      return hot;
+    }
+    var cap = deckCaptain(info), isMate = cap.isMate, atk = v.status === 'under_attack';
+    /* sky + rolling sea + life + wake + ship (ship top is around y=292, well below the plaque) */
+    deckScene(ctx, g, info, { w: vw, h: vh, horizon: 300, shipX: 240, shipY: 505, scale: 1.6, wakeDx: 34, wakeDy: 10, wakeS: 1.22, gullY: 205 });
+
+    /* supply barrels float in the clear band between ship and action grid */
+    var barrels = Math.max(0, 3 - (v.barrelsCollected || 0));
+    var spots = [[24, 552], [398, 550], [320, 568]];
+    if (barrels && window.Px && Px.B && Px.B.barrel) {
+      var bim = Px.B.barrel, bw = Math.round(bim.width * 1.5), bh = Math.round(bim.height * 1.5);
+      for (var b = 0; b < barrels && b < spots.length; b++) {
+        var bx = spots[b][0], by = spots[b][1] + Math.round(Math.sin(g.time * 2.2 + b) * 2);
+        ctx.fillStyle = 'rgba(8,30,44,.42)'; ctx.fillRect(bx - 2, by + bh - 3, bw + 6, 4);
+        rr(ctx, '#bfe8f3', bx + 2, by + bh + 2, 1, 1); rr(ctx, '#ffffff', bx + bw - 2, by + bh + 1, 1, 1);
+        ctx.drawImage(bim, bx, by, bw, bh);
+        hot.push({ x: bx - 10, y: by - 8, w: Math.max(64, bw + 20), h: Math.max(64, bh + 20), act: 'barrel', index: b });
+      }
+    }
+
+    /* top-left parchment: ship name once (clipped), route and faction */
+    Art.panel(ctx, 8, 72, 300, 112, 'parch');
+    var nm = window.ShipName && ShipName.get ? ShipName.get() : 'THE SALTY KEG';
+    Art.text(ctx, isMate ? Viewport.clipText('FIRST MATE OF ' + cap.captain.name, 23) : 'YOUR SLOOP', 20, 84, { color: 'brown', shadow: null });
+    Art.text(ctx, Viewport.clipText(nm, 22), 20, 102, { color: 'ink', shadow: null });
+    Art.text(ctx, Viewport.clipText('TO ' + v.toName, 22), 20, 120, { color: 'brown', shadow: null });
+    Art.text(ctx, Viewport.clipText(Crew.FACTION[v.faction] ? Crew.FACTION[v.faction].name : '', 22), 20, 138, { color: 'brown', shadow: null });
+
+    /* top-right dark instrument: timer, hold, supplies, progress, status */
+    Art.panel(ctx, 316, 72, 156, 112, 'dark');
+    Art.text(ctx, Crew.fmtMs(Crew.timeLeft(v)) + (v.limping ? ' LIMP' : ''), 328, 84, { color: v.limping ? 'red' : 'white', scale: 2, shadow: 'dark' });
+    Art.text(ctx, 'HOLD ' + (v.cargo ? v.cargo.length : 0), 328, 102, { color: 'teal', scale: 2, shadow: 'dark' });
+    Art.text(ctx, 'SUPP ' + v.supplies, 328, 120, { color: 'teal', scale: 2, shadow: 'dark' });
+    bar(ctx, 328, 142, 132, 10, 1 - Crew.timeLeft(v) / Math.max(1, v.arrivalAt - v.startedAt), v.limping ? '#e85d04' : '#f9c74f');
+    Art.text(ctx, atk ? 'UNDER ATTACK' : v.limping ? 'LIMPING' : v.tailwind ? 'TAILWIND' : 'SAILING', 328, 158, { color: atk ? 'red' : 'white', scale: 2, shadow: 'dark' });
+
+    /* compact status strip in the sky band: SOS, timed encounter, or the galley meal buff */
+    var pe = window.Extras ? Extras.pending() : null;
+    if (atk) {
+      var blink = Math.sin(g.time * 8) > 0;
+      Art.panel(ctx, 40, 190, 400, 56, 'parch');
+      Art.text(ctx, '[!] CREW SOS', 240, 198, { color: blink ? 'red' : 'ink', align: 'center', scale: 2, shadow: null });
+      Art.text(ctx, 'MAN CANNONS', 240, 220, { color: 'brown', align: 'center', scale: 2, shadow: null });
+      hot.push({ x: 40, y: 190, w: 400, h: 56, act: 'battle' });
+    } else if (pe) {
+      var bl = Math.sin(g.time * 8) > 0;
+      Art.panel(ctx, 30, 190, 420, 56, 'parch');
+      Art.text(ctx, Viewport.clipText('[!] ' + pe.name, 33), 240, 198, { color: bl ? 'red' : 'ink', align: 'center', scale: 2, shadow: null });
+      Art.text(ctx, Viewport.clipText('[A] ' + pe.verb, 33), 240, 220, { color: 'brown', align: 'center', scale: 2, shadow: null });
+      hot.push({ x: 30, y: 190, w: 420, h: 56, fn: function () { if (window.Extras && Extras.deckA) Extras.deckA(); } });
+    } else if (window.Extras) {
+      var meal = Extras.S().prov, mk = meal && Extras.PROV ? Extras.PROV[meal.kind] : null;
+      var mtxt = meal && mk ? 'MEAL: ' + mk.name + '  ' + (meal.q >= 1 ? 'GOLD' : 'SEARED') : 'NO MEAL - COOK BELOW DECK';
+      Art.panel(ctx, 8, 188, 352, 28, 'dark');
+      Art.text(ctx, Viewport.clipText(mtxt, 27), 16, 195, { color: meal ? 'green' : 'grey', scale: 2, shadow: 'dark' });
+      hot.push({ x: 8, y: 184, w: 352, h: 56, act: 'galley' });
+    }
+
+    /* action grid: 3 columns, 56px buttons (45 CSS px), two rows */
+    var stations = [];
+    if (atk) stations.push({ label: 'MAN CANNONS', act: 'battle', col: 'red' });
+    stations.push({ label: 'GALLEY', act: 'galley', col: 'gold' });
+    stations.push({ label: 'FISH', act: 'fish', col: 'teal' });
+    if (window.Emissary && Emissary.active && Emissary.active()) stations.push({ label: 'EMISSARY', act: 'emissary', col: 'gold' });
+    stations.push({ label: "CROW'S NEST", act: 'spy', col: 'teal' });
+    stations.push({ label: 'SEA CHART', act: 'mapdeck', col: 'teal' });
+    var cols = 3, bw = 150, bh = 56, gap = 7, hgap = 6;
+    var rows = Math.ceil(stations.length / cols), gridH = rows * (bh + hgap) - hgap;
+    var gx = Math.round((vw - (cols * bw + (cols - 1) * gap)) / 2);
+    var promptY = 752, gy = promptY - 12 - gridH;
+    for (var s = 0; s < stations.length; s++) {
+      var qx = gx + (s % cols) * (bw + gap), qy = gy + Math.floor(s / cols) * (bh + hgap);
+      deckBtn(ctx, hot, qx, qy, bw, bh, stations[s].label, stations[s].act, stations[s].col);
+    }
+
+    /* bottom prompt strip with a proper 56px BACK button, clear of the D-pad */
+    Art.panel(ctx, 8, promptY, 464, 74, 'hud');
+    Art.panel(ctx, 14, promptY + 9, 112, 56, 'dark');
+    Art.text(ctx, 'BACK', 70, promptY + 30, { color: 'gold', align: 'center', scale: 2, shadow: 'dark' });
+    hot.push({ x: 14, y: promptY + 9, w: 112, h: 56, act: 'close' });
+    var mate = isMate ? null : (v.firstMate || null);
+    var h1, h2;
+    if (!isMate) {
+      h1 = mate ? 'HOLD [B] CONCERTINA (MATE)' : 'NO FIRST MATE ABOARD';
+      h2 = 'TAP BARRELS  [A] RESUPPLY';
+    } else {
+      h1 = 'HOLD [B] CONCERTINA';
+      h2 = 'TAP BARRELS FOR THE HOLD';
+    }
+    Art.text(ctx, Viewport.clipText(h1, 26), 300, promptY + 16, { color: 'bone', align: 'center', scale: 2, shadow: 'dark' });
+    Art.text(ctx, Viewport.clipText(h2, 26), 300, promptY + 40, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+    return hot;
+  }
+
   function drawDeckLegacy(ctx, g) {
     var hot = [];
     var boarded = Crew.boarding();
@@ -844,6 +1048,11 @@
       var nightV = !!(window.Life && Life.night && Life.night());
       ShipRaster.seaScene(ctx, g.time, { w: 480, h: 320, horizon: 72, night: nightV, dark: atk });
       ShipRaster.gulls(ctx, g.time, 72, 480);
+      /* living sea, flotsam and sirens behind the wake and hull */
+      if (window.Life && Life.openSea) Life.openSea(ctx, 0, 72, 480, 320, g.time, {
+        mode: 'view', horizon: 72,
+        wake: { x: 267, y: 224, dir: -1, s: 0.95, len: 52, strength: 1 }
+      });
       /* per-hull waterline foam + wake under the 3/4 hull */
       ShipRaster.water(ctx, spec, 240, 216, 1.08, { flip: false, wake: 1 });
       drewVoyage = ShipRaster.draw(ctx, spec, 240, 216, 1.08, { mode: 'sail', frame: ShipRaster.frame(g.time * 1.3), flip: false, crew: (window.Cosmetics && Cosmetics.framePal) ? Cosmetics.framePal(captain.cosmetics) : null });
@@ -881,10 +1090,12 @@
     Art.text(ctx, isMate ? 'FIRST MATE OF ' + captain.name : 'YOUR SLOOP', 16, 12, { color: 'ink', shadow: null });
     Art.text(ctx, 'TO ' + v.toName, 16, 25, { color: 'brown', shadow: null });
     Art.text(ctx, Crew.FACTION[v.faction].name, 220, 25, { color: 'brown', align: 'right', shadow: null });
-    Art.panel(ctx, 270, 6, 204, 40, 'dark');
-    Art.text(ctx, Crew.fmtMs(Crew.timeLeft(v)) + (v.limping ? '  LIMP' : ''), 470, 12, { color: v.limping ? 'red' : 'white', align: 'right', shadow: 'dark' });
-    bar(ctx, 278, 30, 188, 8, 1 - Crew.timeLeft(v) / Math.max(1, v.arrivalAt - v.startedAt), v.limping ? '#e85d04' : '#f9c74f');
-    Art.text(ctx, 'HOLD ' + (v.cargo ? v.cargo.length : 0) + '   SUPP ' + v.supplies, 278, 16, { color: 'teal', shadow: 'dark' });
+    /* landscape keeps the timer clear of the DOM Music/Map buttons (which start at legacy x~466) */
+    var lhx = (window.Viewport && Viewport.landscape) ? -14 : 0;
+    Art.panel(ctx, 270 + lhx, 6, 204, 40, 'dark');
+    Art.text(ctx, Crew.fmtMs(Crew.timeLeft(v)) + (v.limping ? '  LIMP' : ''), 470 + lhx, 12, { color: v.limping ? 'red' : 'white', align: 'right', shadow: 'dark' });
+    bar(ctx, 278 + lhx, 30, 188, 8, 1 - Crew.timeLeft(v) / Math.max(1, v.arrivalAt - v.startedAt), v.limping ? '#e85d04' : '#f9c74f');
+    Art.text(ctx, 'HOLD ' + (v.cargo ? v.cargo.length : 0) + '   SUPP ' + v.supplies, 278 + lhx, 16, { color: 'teal', shadow: 'dark' });
 
     if (atk) {
       var blink = Math.sin(g.time * 8) > 0;
@@ -931,7 +1142,7 @@
     hot.push({ x: 6, y: 70, w: 92, h: 56, act: 'spy' });
     Art.panel(ctx, 6, 106, 92, 15, 'dark'); Art.text(ctx, '[M] MAP TABLE', 52, 110, { color: 'teal', align: 'center', shadow: 'dark' });
     hot.push({ x: 6, y: 88, w: 92, h: 56, act: 'mapdeck' });
-    if (v.tailwind) Art.text(ctx, 'TAILWIND USED', 474, 60, { color: 'gold', align: 'right', shadow: 'dark' });
+    if (v.tailwind) Art.text(ctx, 'TAILWIND USED', 474 + lhx, 60, { color: 'gold', align: 'right', shadow: 'dark' });
     /* the emissary pennant at the mainmast head, and the desk chip beside the galley door */
     if (window.Emissary && Emissary.active && Emissary.active()) {
       Emissary.drawPennant(ctx, 247, 76, 1, g.time);
@@ -1060,7 +1271,7 @@
   window.Screens = {
     resetAct: resetAct, resetOpen: function () { return RESET.step > 0; },
     drawShop: drawShop, drawTavern: drawTavern, drawTally: drawTally,
-    drawVoyage: drawVoyage, drawCrew: drawCrew, drawDeck: drawDeck,
+    drawVoyage: drawVoyage, drawCrew: drawCrew, drawDeck: drawDeck, drawDeckBackdrop: drawDeckBackdrop,
     deckBarrel: deckBarrel, bar: bar, CATS: CATS
   };
 })();

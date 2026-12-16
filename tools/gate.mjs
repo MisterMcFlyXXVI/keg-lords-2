@@ -236,6 +236,9 @@ async function runView(browser, view, baseUrl) {
     check('Larinna mobile offer panel opens', !!buyBtn, buyBtn && buyBtn.label);
     if (!buyBtn) throw new Error('missing Larinna offer button');
     await sceneTap(buyBtn.x + buyBtn.w / 2, buyBtn.y + buyBtn.h / 2);
+    await page.waitForFunction(() => { var m = document.getElementById('shipmodal'); return m && m.classList.contains('on'); }, null, { timeout: 5000 });
+    await page.fill('#shipNameInput', 'GATE RUNNER');
+    await page.click('#shipNameSave');
     await waitFor(() => window.Intro && Intro.castoffActive() && Game.state === 'play' && Game.g.mode === 'sail', null, 8000);
     await page.waitForTimeout(700);
     const castState = await page.evaluate(() => ({ st: Intro.state(), skip: Intro.castoffSkipRect(), sail: Game.g.sloop.sail, speed: Game.g.sloop.speed }));

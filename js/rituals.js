@@ -102,9 +102,59 @@
   PLAY.nav = function (d) { if (!PL) return; for (var i = 0; i < 4; i++) if (PADS[i].d === d) strike(i); };
   PLAY.B = function () { if (!PL) return; PL.i = (PL.i + 1) % 4; S().inst = PL.i; sfx('ui'); };
   PLAY.back = function () { Extras.close(); };
+  /* Portrait concertina: compact bottom sheet clear of the frozen ship backdrop, 2x2
+     instrument tabs and big thumb pads (hot boxes >= 56 buffer px). */
+  function drawPlayMobile(ctx, g, hot) {
+    var vh = (window.Viewport && Viewport.h) || 1039;
+    var ins = INST[PL.i], m = mateAboard();
+    /* bottom sheet ending above the DOM D-pad/A/B controls; every control is 56 buffer px tall (45 CSS px) */
+    var px = 8, pw = 464, ph = 424, py = vh - 202 - ph;
+    function M(s, x, y, col, al, sh) {
+      Art.text(ctx, s, x, y, { color: col || 'white', align: al, scale: 2, shadow: sh === undefined ? 'dark' : sh });
+    }
+    Art.panel(ctx, px, py, pw, ph, 'wood');
+    M(Viewport.clipText(ins.name + (m ? ' + ' + INST[(PL.i + 1) % 4].name : ''), 34), 240, py + 10, 'gold', 'center');
+    M(Viewport.clipText(m ? 'FIRST MATE ABOARD: 2-PART HARMONY' : 'PLAY ALONE - A MATE ADDS HARMONY', 34), 240, py + 28, m ? 'green' : 'steel', 'center');
+    /* instrument tabs: 2x2 so long names (HURDY-GURDY, CONCERTINA) read at 2x */
+    var tw = 218, th = 56;
+    INST.forEach(function (it, i) {
+      var on = i === PL.i, tx = px + 10 + (i % 2) * (tw + 8), ty = py + 46 + Math.floor(i / 2) * 58;
+      Art.panel(ctx, tx, ty, tw, th, on ? 'parch' : 'dark');
+      M(Viewport.clipText(it.name, 16), tx + tw / 2, ty + 21, on ? 'ink' : 'gold', 'center', on ? null : 'dark');
+      (function (ii) { hot.push({ x: tx, y: ty, w: tw, h: th, fn: function () { PL.i = ii; S().inst = ii; sfx('ui'); } }); })(i);
+    });
+    /* four pads around ROOT: three rows of 108x56 buttons */
+    var cw = 108, chh = 56, gx = 8, gy = 4, cx = 240, ty0 = py + 166;
+    var cells = [
+      { pad: 1, x: cx - cw / 2, y: ty0 },
+      { pad: 0, x: cx - cw - gx - cw / 2, y: ty0 + chh + gy },
+      { pad: -1, x: cx - cw / 2, y: ty0 + chh + gy },
+      { pad: 2, x: cx + cw / 2 + gx, y: ty0 + chh + gy },
+      { pad: 3, x: cx - cw / 2, y: ty0 + (chh + gy) * 2 }
+    ];
+    cells.forEach(function (c) {
+      var on = PL.flash === c.pad && PL.fl > 0;
+      R(ctx, c.x, c.y, cw, chh, '#0b1426');
+      R(ctx, c.x + 1, c.y + 1, cw - 2, chh - 2, on ? ins.col : '#3a2a1a');
+      R(ctx, c.x + 1, c.y + 1, cw - 2, 3, on ? '#fff3b0' : '#6e4a2c');
+      R(ctx, c.x + 1, c.y + chh - 4, cw - 2, 3, on ? '#5a2418' : '#20140c');
+      var lbl = c.pad === -1 ? 'ROOT' : PADS[c.pad].n.replace(/\d/, '');
+      M(lbl, c.x + cw / 2, c.y + 21, on ? 'ink' : 'white', 'center', null);
+      (function (pp) { hot.push({ x: c.x, y: c.y, w: cw, h: chh, fn: function () { strike(pp); } }); })(c.pad);
+    });
+    M(Viewport.clipText('TAP THE PADS  [A] ROOT  [B] NEXT', 34), 240, py + 350, 'steel', 'center');
+    Art.panel(ctx, 140, py + 366, 200, 56, 'hud');
+    M('DONE', 240, py + 387, 'gold', 'center');
+    hot.push({ x: 140, y: py + 366, w: 200, h: 56, fn: function () { Extras.close(); } });
+  }
   PLAY.draw = function (ctx, g, hot) {
     if (!PL) return;
+    if (window.Viewport && Viewport.portrait) return drawPlayMobile(ctx, g, hot);
     var ins = INST[PL.i], m = mateAboard();
+    var h0 = hot.length, ox = (window.Viewport && Viewport.mobile && !Viewport.portrait) ? Math.round((Viewport.w - 480) / 2) : 0;
+    /* landscape: dock the panel right of the frozen ship and left of the DOM A/B pad */
+    if (window.Viewport && Viewport.landscape) ox += 42;
+    if (ox) { ctx.save(); ctx.translate(ox, 0); }
     Art.panel(ctx, 70, 128, 340, 176, 'wood');
     T(ctx, ins.name + (m ? '   +   FIRST MATE ' + INST[(PL.i + 1) % 4].name : ''), 240, 136, 'gold', 'center');
     T(ctx, m ? 'FIRST MATE ABOARD: 2-PART HARMONY' : 'PLAY ALONE. A FIRST MATE ADDS A HARMONY.', 240, 148, m ? 'green' : 'grey', 'center');
@@ -125,6 +175,7 @@
     PL.notes.forEach(function (n) { R(ctx, Math.round(n.x), Math.round(n.y), 3, 3, n.c); R(ctx, Math.round(n.x) + 2, Math.round(n.y) - 4, 1, 5, n.c); });
     T(ctx, 'D-PAD / TAP PADS   [A] ROOT   [B] NEXT INSTRUMENT', 240, 276, 'teal', 'center');
     btn(hot, ctx, 210, 286, 60, 14, 'DONE', function () { Extras.close(); });
+    if (ox) { ctx.restore(); for (var hi = h0; hi < hot.length; hi++) hot[hi].x += ox; }
   };
   Extras.register('play', PLAY);
 

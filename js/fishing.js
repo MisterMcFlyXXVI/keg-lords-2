@@ -553,14 +553,14 @@
   GALLEY.A = function () {
     if (!Q) return;
     if (!Q.pan) {
-      var l = cooklist(); if (!l.length) { sfx('error'); say('NOTHING RAW TO COOK. FISH, STEAKS AND FRUIT.'); return; }
-      Q.pan = { e: l[clamp(Q.sel, 0, l.length - 1)], t: 0 }; sfx('burn'); say('SIZZLE... PULL AT THE GOLDEN WINDOW');
+      var l = cooklist(); if (!l.length) { sfx('error'); say('NOTHING RAW. FISH, STEAK OR FRUIT.'); return; }
+      Q.pan = { e: l[clamp(Q.sel, 0, l.length - 1)], t: 0 }; sfx('burn'); say('SIZZLE... PULL IN THE GOLD WINDOW');
     } else {
       var st = stageOf(Q.pan.t), e = Q.pan.e;
       e.cook = st === 0 ? 0 : st; Q.pan = null; if (st > 0) Extras.stat('cook', 1);
-      if (st === 2) { sfx('chest'); say('PERFECT! GOLDEN-BROWN. EAT IT FROM THE BAG.'); }
+      if (st === 2) { sfx('chest'); say('PERFECT! GOLDEN-BROWN. EAT IT.'); }
       else if (st === 1) { sfx('coin'); say('SEARED - HALF STRENGTH. NOT BAD.'); }
-      else if (st === 3) { sfx('error'); say('BURNT TO A CINDER. ONLY FIT FOR GULLS.'); }
+      else if (st === 3) { sfx('error'); say('BURNT TO A CINDER. GULL FOOD ONLY.'); }
       else { sfx('ui'); say('STILL RAW. BACK IN THE BAG.'); }
       Extras.save();
     }
@@ -576,9 +576,155 @@
     if (st === 2 && Math.floor(t * 6) % 2) { R(ctx, x - 6, y - 5, 1, 1, '#fff'); R(ctx, x + 5, y - 3, 1, 1, '#fff'); }
     if (e.kind === 'fish' && st < 3) R(ctx, x + 6, y - 1, 2, 2, '#1b110c');
   }
+  /* Portrait galley: full-height cabin scene, large skillet, clear doneness gauge,
+     raw-store picker and thumb-sized action buttons above the touch controls. */
+  function drawGalleyMobile(ctx, g, hot) {
+    var vw = (window.Viewport && Viewport.w) || W, vh = (window.Viewport && Viewport.h) || 1039;
+    var t = Q.t;
+    function MT(s, x, y, col, al, sh) {
+      Art.text(ctx, s, x, y, { color: col || 'white', align: al, scale: 2, shadow: sh === undefined ? 'dark' : sh });
+    }
+    /* plank walls and beams */
+    R(ctx, 0, 0, vw, vh, '#4a2c17');
+    for (var y = 0; y < vh; y += 22) {
+      R(ctx, 0, y, vw, 21, (y / 22) % 2 ? '#5a3a1f' : '#523219');
+      R(ctx, 0, y + 21, vw, 1, '#2f1a0d');
+      for (var x = (y / 22) % 2 ? 48 : 24; x < vw; x += 96) R(ctx, x, y, 1, 21, '#2f1a0d');
+    }
+    [0, 154, 314, 468].forEach(function (bx) { R(ctx, bx, 0, 12, vh, '#2f1a0d'); R(ctx, bx + 1, 0, 3, vh, '#6b3f1d'); R(ctx, bx + 11, 0, 1, vh, '#24150a'); });
+    /* top header */
+    Art.panel(ctx, 8, 72, 300, 64, 'dark');
+    MT('BELOW DECK - GALLEY', 18, 82, 'gold', 'left', 'dark');
+    var pv = Extras.S().prov, pmk = pv && Extras.PROV[pv.kind];
+    var pl = pmk ? 'READY: ' + pmk.name + (pv.q < 1 ? ' (SEARED)' : '') : 'NO MEAL READY';
+    MT(Viewport.clipText(pl, 22), 18, 104, pmk ? 'green' : 'grey', 'left', 'dark');
+    var stNow = Q.pan ? stageOf(Q.pan.t) : -1, stNames = ['RAW', 'SEARED', 'GOLDEN', 'BURNT'];
+    Art.panel(ctx, 316, 72, 156, 64, 'dark');
+    MT('PAN', 328, 82, 'steel', 'left', 'dark');
+    MT(Q.pan ? stNames[stNow] : 'EMPTY', 328, 104, Q.pan ? (stNow === 2 ? 'gold' : stNow === 3 ? 'red' : 'white') : 'grey', 'left', 'dark');
+    /* porthole with rolling sea view */
+    disc(ctx, 240, 190, 52, '#1b110c'); disc(ctx, 240, 190, 48, '#c9a227'); disc(ctx, 240, 190, 43, '#0b2a3f');
+    for (var py = -40; py <= 40; py++) {
+      var hw = Math.floor(Math.sqrt(40 * 40 - py * py));
+      var wc = py < 4 ? '#63c7dd' : ((py + Math.floor(t * 7)) % 9 < 3 ? '#2a8fb0' : '#1f6f8b');
+      R(ctx, 240 - hw, 190 + py, hw * 2 + 1, 1, wc);
+    }
+    disc(ctx, 224, 166, 5, '#caf0f8'); R(ctx, 214, 189, 52, 2, '#c9a227'); R(ctx, 239, 154, 2, 72, '#c9a227'); R(ctx, 241, 154, 1, 72, '#8a6a22');
+    /* iron stove with glowing firebox */
+    R(ctx, 104, 300, 272, 178, '#1b110c'); R(ctx, 108, 304, 264, 170, '#2a2f38'); R(ctx, 108, 304, 264, 4, '#4a5366');
+    for (var sx2 = 0; sx2 < 264; sx2 += 24) R(ctx, 108 + sx2, 312, 1, 154, '#1e222b');
+    R(ctx, 164, 418, 152, 42, '#0c0f14'); R(ctx, 172, 426, 136, 26, Math.floor(t * 6) % 2 ? '#e85d04' : '#c2351a');
+    R(ctx, 190, 432, 100, 14, Math.floor(t * 9) % 2 ? '#ffba08' : '#ff9e1b'); R(ctx, 220, 437, 40, 4, '#fff275');
+    /* cast-iron skillet */
+    disc(ctx, 240, 388, 84, '#1b110c'); disc(ctx, 240, 388, 80, '#2a2f38'); disc(ctx, 240, 388, 68, '#0c0f14');
+    var panBurn = Q.pan && stageOf(Q.pan.t) === 3;
+    disc(ctx, 240, 388, 62, panBurn ? '#2a1a12' : '#1a1e24');
+    R(ctx, 316, 378, 150, 18, '#1b110c'); R(ctx, 318, 381, 144, 12, '#2a2f38'); R(ctx, 318, 381, 144, 3, '#4a5366'); R(ctx, 430, 380, 44, 16, '#14100c');
+    if (Q.pan) {
+      var st = stageOf(Q.pan.t);
+      ctx.save(); ctx.translate(240, 386); ctx.scale(3, 3); drawFood(ctx, 0, 0, Q.pan.e, st, t); ctx.restore();
+      /* rising steam or dark smoke, flat dithered pixels */
+      var burn = st === 3;
+      for (var w = 0; w < 9; w++) {
+        var ph = (t * 0.42 + w / 9) % 1;
+        var wx = Math.round(240 + Math.sin(t * 1.8 + w * 1.3) * (22 + ph * 18) + (w % 3 - 1) * 22);
+        var wy = Math.round(360 - ph * 120);
+        var pc = burn ? (ph < 0.5 ? '#4a4f57' : '#2a2f38') : (ph < 0.4 ? '#f4f7ff' : ph < 0.75 ? '#c8dbe4' : '#8fa9b8');
+        var sz = ph < 0.3 ? 4 : ph < 0.65 ? 6 : 8;
+        for (var yy = 0; yy < sz; yy++) for (var xx = 0; xx < sz; xx++) {
+          if (((xx + yy + w) & 1) === 0 || ph < 0.3) R(ctx, pc, wx + xx - (sz >> 1), wy + yy - (sz >> 1), 1, 1);
+        }
+      }
+      /* sizzling oil sparks */
+      for (var sp = 0; sp < 9; sp++) {
+        var spp = (t * 2.2 + sp * 0.17) % 1;
+        var spx = 240 + Math.round(Math.cos(sp * 2.3) * (36 + sp * 4) * spp) + Math.round(Math.sin(t * 5 + sp) * 4);
+        var spy = 380 - Math.round(Math.sin(spp * Math.PI) * (26 + (sp % 3) * 10));
+        if (sp % 2) R(ctx, spp < 0.5 ? '#fff275' : '#ff9e1b', spx, spy, 2, 2);
+        else R(ctx, spp < 0.5 ? '#ffffff' : '#ffd166', spx, spy, 1, 1);
+      }
+    }
+    /* doneness gauge */
+    Art.panel(ctx, 8, 524, 464, 106, 'dark');
+    MT('DONENESS', 20, 534, 'steel', 'left', 'dark');
+    MT(Q.pan ? 'PULL IN THE GOLD WINDOW' : 'PLACE A RAW ITEM', 458, 534, Q.pan ? 'gold' : 'grey', 'right', 'dark');
+    var total = 7.6, barX = 24, barW = 432, barY = 558, barH = 20;
+    var names = ['RAW', 'SEARED', 'GOLDEN', 'BURNT'], cc = ['#e8b4a0', '#c28a4a', '#f9c74f', '#b2451a'];
+    for (var s2 = 0; s2 < 4; s2++) {
+      var a0 = STAGE_AT[s2] / total, a1 = (s2 < 3 ? STAGE_AT[s2 + 1] : total) / total;
+      var x0 = barX + Math.round(barW * a0), x1 = barX + Math.round(barW * a1);
+      R(ctx, x0, barY, Math.max(3, x1 - x0 - 1), barH, cc[s2]);
+      R(ctx, x0, barY, Math.max(3, x1 - x0 - 1), 2, s2 === 2 ? '#fffbe0' : cc[Math.min(3, s2 + 1)]);
+      if (s2 === 2) { R(ctx, x0, barY - 3, x1 - x0 - 1, 2, '#ffffff'); R(ctx, x0, barY + barH + 1, x1 - x0 - 1, 2, '#ffffff'); }
+      MT(names[s2], Math.round((x0 + x1) / 2), barY + barH + 8, s2 === 2 ? 'gold' : 'steel', 'center', 'dark');
+    }
+    R(ctx, barX - 2, barY - 2, barW + 4, 2, '#10141f'); R(ctx, barX - 2, barY + barH, barW + 4, 2, '#10141f');
+    R(ctx, barX - 2, barY, 2, barH, '#10141f'); R(ctx, barX + barW, barY, 2, barH, '#10141f');
+    if (Q.pan) {
+      var px2 = barX + Math.round(barW * Math.min(1, Q.pan.t / total));
+      R(ctx, px2 - 2, barY - 6, 5, barH + 12, '#10141f'); R(ctx, px2 - 1, barY - 5, 3, barH + 10, '#ffffff');
+    }
+    if (Q.msgT > 0) MT(Viewport.clipText(Q.msg, 34), 240, 610, 'gold', 'center', 'dark');
+    else MT(Q.pan ? (stNow === 2 ? 'NOW: PULL IT' : 'WAIT FOR GOLDEN') : 'TAP PLACE PAN TO COOK', 240, 610, 'steel', 'center', 'dark');
+    /* raw stores picker */
+    Art.panel(ctx, 8, 642, 464, 126, 'dark');
+    MT('RAW STORES (L/R)', 20, 650, 'teal', 'left', 'dark');
+    var l = cooklist();
+    if (!l.length) {
+      MT('NOTHING RAW TO COOK', 240, 700, 'grey', 'center', 'dark');
+    } else {
+      Q.sel = clamp(Q.sel, 0, l.length - 1);
+      var e = l[Q.sel];
+      R(ctx, 20, 674, 88, 80, '#10141f'); R(ctx, 22, 676, 84, 76, '#16222c'); R(ctx, 22, 676, 84, 2, '#2c4a5c');
+      if (e.kind === 'fish' && BY[e.id]) drawFish(ctx, 64, 716, BY[e.id], e.tr, false, t, 2);
+      else {
+        R(ctx, 42, 694, 44, 48, e.kind === 'fruit' ? '#e85d04' : '#8a3f20');
+        R(ctx, 48, 698, 12, 38, e.kind === 'fruit' ? '#ffb703' : '#c07040');
+        R(ctx, 42, 694, 44, 4, e.kind === 'fruit' ? '#fff3b0' : '#e0a878');
+        R(ctx, 50, 688, 8, 7, '#3a6a2a');
+      }
+      MT(Viewport.clipText(itemName(e), 17), 120, 676, e.tr ? 'gold' : 'white', 'left', 'dark');
+      var pk = provKind(e);
+      MT(Viewport.clipText(pk && Extras.PROV[pk] ? Extras.PROV[pk].name : '', 17), 120, 698, 'green', 'left', 'dark');
+      MT('ITEM ' + (Q.sel + 1) + ' OF ' + l.length, 120, 720, 'steel', 'left', 'dark');
+      Art.panel(ctx, 336, 704, 58, 56, 'hud'); MT('<', 365, 722, 'gold', 'center', 'dark');
+      Art.panel(ctx, 400, 704, 58, 56, 'hud'); MT('>', 429, 722, 'gold', 'center', 'dark');
+      hot.push({ x: 336, y: 704, w: 58, h: 56, fn: function () { GALLEY.nav('left'); } });
+      hot.push({ x: 400, y: 704, w: 58, h: 56, fn: function () { GALLEY.nav('right'); } });
+    }
+    /* primary actions: 3 x 150x58 buttons above the DOM touch pads */
+    var actions = [
+      { label: Q.pan ? 'PULL PAN' : 'PLACE PAN', col: 'gold', fn: function () { GALLEY.A(); } },
+      { label: 'PLAY', col: 'teal', fn: function () { Extras.open('play'); } },
+      { label: 'BACK', col: 'bone', fn: function () { Extras.close('deck'); } }
+    ];
+    for (var bi = 0; bi < actions.length; bi++) {
+      var bx2 = 12 + bi * 155, by2 = 780;
+      Art.panel(ctx, bx2, by2, 150, 58, 'hud');
+      MT(actions[bi].label, bx2 + 75, by2 + 22, actions[bi].col, 'center', 'dark');
+      hot.push({ x: bx2, y: by2, w: 150, h: 58, fn: actions[bi].fn });
+    }
+  }
   GALLEY.draw = function (ctx, g, hot) {
     if (!Q) return;
+    if (window.Viewport && Viewport.portrait) return drawGalleyMobile(ctx, g, hot);
     var t = Q.t;
+    /* landscape mobile centres the 480x320 cabin in the wider buffer and fills the side walls */
+    var land = window.Viewport && Viewport.landscape;
+    var ox = land ? Math.round((Viewport.w - W) / 2) : 0, h0 = hot.length;
+    if (land) {
+      var vw = Viewport.w, vh = Viewport.h, yy0, fx0, bx0;
+      R(ctx, 0, 0, vw, 220, '#4a2c17');
+      for (yy0 = 0; yy0 < 220; yy0 += 14) {
+        R(ctx, 0, yy0, vw, 13, (yy0 / 14) % 2 ? '#5a3a1f' : '#523219');
+        R(ctx, 0, yy0 + 13, vw, 1, '#2f1a0d');
+        for (bx0 = (yy0 / 14) % 2 ? 30 : 70; bx0 < vw; bx0 += 120) R(ctx, bx0, yy0, 1, 13, '#2f1a0d');
+      }
+      R(ctx, 0, 220, vw, 100, '#3a2412');
+      for (fx0 = 0; fx0 < vw; fx0 += 40) R(ctx, fx0, 220, 1, 100, '#24150a');
+      R(ctx, 0, 220, vw, 3, '#1b110c');
+      ctx.save(); ctx.translate(ox, 0);
+    }
     /* cabin walls and floor, flat wood tones */
     R(ctx, 0, 0, W, 220, '#4a2c17');
     for (var y = 0; y < 220; y += 14) { R(ctx, 0, y, W, 13, (y / 14) % 2 ? '#5a3a1f' : '#523219'); R(ctx, 0, y + 13, W, 1, '#2f1a0d'); for (var x = (y / 14) % 2 ? 30 : 70; x < W; x += 120) R(ctx, x, y, 1, 13, '#2f1a0d'); }
@@ -676,6 +822,7 @@
     btn(hot, ctx, 420, 104, 54, 16, 'PLAY', function () { Extras.open('play'); });
     if (Q.msgT > 0) { Art.panel(ctx, 80, 112, 320, 18, 'parch'); T(ctx, Q.msg, 240, 117, 'ink', 'center', null); }
     hot.push({ x: 330, y: 160, w: 130, h: 70, fn: function () { GALLEY.A(); } });
+    if (ox) { ctx.restore(); for (var hi = h0; hi < hot.length; hi++) hot[hi].x += ox; }
   };
 
   bind();
