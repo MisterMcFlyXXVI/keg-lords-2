@@ -369,10 +369,49 @@
     return best;
   }
 
+  /* Nearest charted port to the live ship position; Sail To and the preview ETA share it. */
+  function currentPort() {
+    var g = g_(); if (!g || !g.sloop) return null;
+    var from = (g.currentIsland && g.currentIsland) || World.islandAt(g.sloop.x, g.sloop.y);
+    if (!from) {
+      var bd = 1e9;
+      World.islands.forEach(function (is) {
+        if (is.decor) return;
+        var d = Math.hypot(is.parts[0].x - g.sloop.x, is.parts[0].y - g.sloop.y);
+        if (d < bd) { bd = d; from = is; }
+      });
+    }
+    return from;
+  }
+  /* Live voyage estimate shown in the Island Preview Popup. Uses the same Crew.durationFor
+     pace as startCourse(), so the preview ETA and the timed voyage agree. */
+  function estimate(toId) {
+    var g = g_(), to = World.islandById(toId);
+    if (!g || !to) return null;
+    var v = crew(), from = currentPort();
+    var sailing = !!(v && (v.status === 'sailing' || v.status === 'under_attack'));
+    var landfallCargo = !!(v && v.status === 'landfall' && v.cargo && v.cargo.length);
+    var same = !!(from && from.id === to.id);
+    var dur = 0, cells = 0;
+    if (window.Crew && Crew.durationFor && from) {
+      dur = Crew.durationFor(from, to);
+      cells = Crew.chartCells ? Crew.chartCells(from, to) : 0;
+    }
+    return {
+      fromId: from ? from.id : null, fromName: from ? from.name : 'OPEN SEA',
+      toId: to.id, toName: to.name, ms: dur, cells: +Number(cells || 0).toFixed(1),
+      sailing: sailing, underwayTo: sailing && v ? v.toName : '',
+      landfallCargo: landfallCargo, same: same,
+      underwayToThis: !!(sailing && v && (v.voyageDest === to.id || v.to === to.id)),
+      canSail: !!(from && !same && !sailing && !landfallCargo),
+      reason: sailing ? 'UNDERWAY TO ' + (v.toName || 'PORT') : same ? 'YOU ARE HERE' : landfallCargo ? 'STOW LANDFALL CARGO FIRST' : ''
+    };
+  }
+
   function startCourse(toId) {
     var g = g_(); if (!g || !toId) return false;
     var v = crew();
-    if (v && v.status === 'sailing') {
+    if (v && (v.status === 'sailing' || v.status === 'under_attack')) {
       if (window.Game && Game.toast) Game.toast('ALREADY UNDERWAY TO ' + v.toName, 'gold');
       return false;
     }
@@ -381,18 +420,19 @@
       return false;
     }
     if (v && v.status === 'landfall') { v.status = 'done'; if (window.Crew) Crew.save(); }
-    var from = (g.currentIsland && g.currentIsland) || World.islandAt(g.sloop.x, g.sloop.y);
-    if (!from) {
-      var bd = 1e9;
-      World.islands.forEach(function (is) { if (is.decor) return; var d = Math.hypot(is.parts[0].x - g.sloop.x, is.parts[0].y - g.sloop.y); if (d < bd) { bd = d; from = is; } });
-    }
+    var from = currentPort();
     if (!from) return false;
     var to = World.islandById(toId); if (!to) return false;
+    if (from.id === to.id) {
+      if (window.Game && Game.toast) Game.toast('YOU ARE ALREADY AT ' + to.name, 'gold');
+      return false;
+    }
     var fac = ['hoarders', 'souls', 'merchant'][(g.maps ? g.maps.length : 0) % 3];
     var v2 = window.Crew.startVoyage(from.id, fac, to.id);
-    if (!v2) return false;
+    if (!v2 || v2.voyageDest !== to.id) return false;
     begin(v2);
     g.state = 'play'; g.dialog = null; g.mapTab = 0;
+    g.mapPopup = null; g.mapSel = null; g.hotspots = [];
     return true;
   }
 
@@ -422,7 +462,7 @@
     if (v && v.status === 'sailing') {
       Art.text(ctx, 'COURSE TO ' + v.toName + '  ' + fmt(remaining(v)) + '  BEARING ' + bearing(v), 168, 292, { color: 'gold', align: 'center', shadow: 'dark' });
     } else {
-      Art.text(ctx, 'TAP AN ISLAND TO SET COURSE   T1 ISLET  T2 PORT  T3 GREAT ISLE', 168, 292, { color: 'teal', align: 'center', shadow: 'dark' });
+      Art.text(ctx, 'TAP AN ISLAND TO PREVIEW   T1 ISLET  T2 PORT  T3 GREAT ISLE', 168, 292, { color: 'teal', align: 'center', shadow: 'dark' });
     }
   }
 
@@ -531,6 +571,7 @@
     eventPrompt: eventPrompt, engageEvent: engageEvent, passEvent: passEvent, drawEventBanner: drawEventBanner,
     remaining: remaining, bearing: bearing, trim: trim,
     setCinematic: setCinematic, chartIslandAt: chartIslandAt, startCourse: startCourse,
+    currentPort: currentPort, estimate: estimate,
     drawRouteOnChart: drawRouteOnChart, drawChartLegend: drawChartLegend,
     drawCinematic: drawCinematic, drawLog: drawLog, fmt: fmt,
     LOG_STATE: LOG_STATE,

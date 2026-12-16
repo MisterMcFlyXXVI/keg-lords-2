@@ -1,7 +1,7 @@
 {
   "K-11": {
     "id": "seadog",
-    "name": "The Glorious Sea Dog Tavern (K-11)",
+    "name": "The Glorious Sea Dog Tavern",
     "region": "sea",
     "source": "traced 1:1 from the K-11 reference painting (window.K11TRACE in js/world.js, picture pixels; world = 0.8 px per picture px, art drawn at 2x)",
     "terrain": "every rock footprint is unwalkable limestone; reef shallows unwadeable on foot; walkable = timber piers, boardwalks, stairs and decks only",
@@ -17,11 +17,12 @@
       "south": "diagonal slab islet joined by the south walkway, L-pier to the west",
       "southeast": "slab islet with a T-pier jutting south",
       "northeast": "bare limestone needle, no pier"
-    }
+    },
+    "slug": "k11-sea-dog-tavern"
   },
   "D-10": {
     "id": "merrick",
-    "name": "Golden Sands Outpost (D-10)",
+    "name": "Golden Sands Outpost",
     "region": "shore",
     "islets": [
       "northwest",
@@ -57,11 +58,12 @@
       "NW kiosk pier",
       "SW L-dock",
       "east L-pier"
-    ]
+    ],
+    "slug": "d10-golden-sands-outpost"
   },
   "F-7": {
     "id": "sanctuary",
-    "name": "Sanctuary Outpost (F-7)",
+    "name": "Sanctuary Outpost",
     "region": "shore",
     "source": "traced 1:1 from the Gemini GBA reference painting into a data blueprint (worldMap.json -> F-7.blueprint, mirrored in window.SANCTUARYTRACE); 1536x1024 picture pixels, one transform world = origin + (picture - [768,512]) * 0.8, compiled by js/island-compiler.js",
     "terrain": "sand, grass and timber decks are walkable; every traced limestone polygon is sheer unwalkable cliff, shared pixel for pixel by the terrain footprint and the boulder sprite silhouette; the northeast sea stack is bare limestone with no pier and no building",
@@ -4093,725 +4095,728 @@
         "faceted rock sprites sharing the cliff polygons",
         "piers, trails, buildings and prop placement"
       ]
-    }
+    },
+    "slug": "f7-sanctuary-outpost"
   },
   "Q-17": {
     "id": "spire",
-    "name": "Ancient Spire Outpost (Q-17)",
+    "name": "Ancient Spire Outpost",
     "region": "ancient",
     "source": "Gemini GBA reference painting, processed as a scenic diorama",
-    "terrain": "non-traversable scenic diorama; hotspots and secrets only"
+    "terrain": "non-traversable scenic diorama; hotspots and secrets only",
+    "slug": "q17-ancient-spire-outpost"
   },
   "J-18": {
     "id": "plunder",
-    "name": "Plunder Outpost (J-18)",
+    "name": "Plunder Outpost",
     "region": "shore",
     "source": "Gemini GBA reference painting, processed as a scenic diorama",
-    "terrain": "non-traversable scenic diorama; hotspots and secrets only"
+    "terrain": "non-traversable scenic diorama; hotspots and secrets only",
+    "slug": "j18-plunder-outpost"
   },
   "M-8": {
     "id": "dagger",
-    "name": "Dagger Tooth Outpost (M-8)",
+    "name": "Dagger Tooth Outpost",
     "region": "wilds",
     "kind": "outpost",
     "slug": "m8-dagger-tooth-outpost"
   },
   "R-8": {
     "id": "galleon",
-    "name": "Galleon's Grave Outpost (R-8)",
+    "name": "Galleon's Grave Outpost",
     "region": "wilds",
     "kind": "outpost",
     "slug": "r8-galleons-grave-outpost"
   },
   "V-17": {
     "id": "morrow",
-    "name": "Morrow's Peak Outpost (V-17)",
+    "name": "Morrow's Peak Outpost",
     "region": "roar",
     "kind": "outpost",
     "slug": "v17-morrows-peak-outpost"
   },
   "F-3": {
     "id": "smugglers",
-    "name": "Smugglers' Bay (F-3)",
+    "name": "Smugglers' Bay",
     "region": "shore",
     "kind": "large",
     "slug": "f3-smugglers-bay"
   },
   "F-12": {
     "id": "wanderers",
-    "name": "Wanderer's Refuge (F-12)",
+    "name": "Wanderer's Refuge",
     "region": "shore",
     "kind": "large",
     "slug": "h12-wanderers-refuge"
   },
   "G-10": {
     "id": "cannoncove",
-    "name": "Cannon Cove (G-10)",
+    "name": "Cannon Cove",
     "region": "shore",
     "kind": "large",
     "slug": "g10-cannon-cove"
   },
   "B-9": {
     "id": "crescent",
-    "name": "Crescent Isle (B-9)",
+    "name": "Crescent Isle",
     "region": "shore",
     "kind": "large",
     "slug": "b9-crescent-isle"
   },
   "B-13": {
     "id": "mermaids",
-    "name": "Mermaid's Hideaway (B-13)",
+    "name": "Mermaid's Hideaway",
     "region": "shore",
     "kind": "large",
     "slug": "b13-mermaids-hideaway"
   },
   "H-6": {
     "id": "lonecove",
-    "name": "Lone Cove (H-6)",
+    "name": "Lone Cove",
     "region": "shore",
     "kind": "large",
     "slug": "h6-lone-cove"
   },
   "C-4": {
     "id": "sailorsbounty",
-    "name": "Sailor's Bounty (C-4)",
+    "name": "Sailor's Bounty",
     "region": "shore",
     "kind": "large",
     "slug": "c4-sailors-bounty"
   },
   "D-12": {
     "id": "whispers",
-    "name": "Lagoon of Whispers (D-12)",
+    "name": "Lagoon of Whispers",
     "region": "shore",
     "kind": "small",
     "slug": "d12-lagoon-of-whispers"
   },
   "D-8": {
     "id": "rapier",
-    "name": "Rapier Cay (D-8)",
+    "name": "Rapier Cay",
     "region": "shore",
     "kind": "small",
     "slug": "d8-rapier-cay"
   },
   "G-5": {
     "id": "bouldercay",
-    "name": "Boulder Cay (G-5)",
+    "name": "Boulder Cay",
     "region": "shore",
     "kind": "small",
     "slug": "g5-boulder-cay"
   },
   "G-8": {
     "id": "lonelyisle",
-    "name": "Lonely Isle (G-8)",
+    "name": "Lonely Isle",
     "region": "shore",
     "kind": "small",
     "slug": "g8-lonely-isle"
   },
   "D-5": {
     "id": "sandyshallows",
-    "name": "Sandy Shallows (D-5)",
+    "name": "Sandy Shallows",
     "region": "shore",
     "kind": "small",
     "slug": "d5-sandy-shallows"
   },
   "H-9": {
     "id": "rumrunner",
-    "name": "Rum Runner Isle (H-9)",
+    "name": "Rum Runner Isle",
     "region": "shore",
     "kind": "small",
     "slug": "h9-rum-runner-isle"
   },
   "H-11": {
     "id": "twingroves",
-    "name": "Twin Groves (H-11)",
+    "name": "Twin Groves",
     "region": "shore",
     "kind": "small",
     "slug": "h11-twin-groves"
   },
   "I-8": {
     "id": "hiddenkeep",
-    "name": "Hidden Spring Keep (I-8)",
+    "name": "Hidden Spring Keep",
     "region": "shore",
     "kind": "fort",
     "slug": "i8-hidden-spring-keep"
   },
   "E-14": {
     "id": "sailorsknot",
-    "name": "Sailor's Knot Stronghold (E-14)",
+    "name": "Sailor's Knot Stronghold",
     "region": "shore",
     "kind": "fort",
     "slug": "e14-sailors-knot-stronghold"
   },
   "C-6": {
     "id": "keelhaul",
-    "name": "Keel Haul Fort (C-6)",
+    "name": "Keel Haul Fort",
     "region": "shore",
     "kind": "fort",
     "slug": "c6-keel-haul-fort"
   },
   "H-17": {
     "id": "lostgold",
-    "name": "Lost Gold Fort (H-17)",
+    "name": "Lost Gold Fort",
     "region": "ancient",
     "kind": "fort",
     "slug": "h17-lost-gold-fort"
   },
   "O-17": {
     "id": "crowsnest",
-    "name": "The Crow's Nest Fortress (O-17)",
+    "name": "The Crow's Nest Fortress",
     "region": "ancient",
     "kind": "fort",
     "slug": "o17-crows-nest-fortress"
   },
   "L-14": {
     "id": "damned",
-    "name": "Fort of The Damned (L-14)",
+    "name": "Fort of The Damned",
     "region": "ancient",
     "kind": "fort",
     "slug": "l14-fort-of-the-damned"
   },
   "P-9": {
     "id": "skullkeep",
-    "name": "Skull Keep (P-9)",
+    "name": "Skull Keep",
     "region": "wilds",
     "kind": "fort",
     "slug": "p9-skull-keep"
   },
   "L-6": {
     "id": "krakenwatch",
-    "name": "Kraken Watchtower (L-6)",
+    "name": "Kraken Watchtower",
     "region": "wilds",
     "kind": "fort",
     "slug": "l6-kraken-watchtower"
   },
   "P-5": {
     "id": "sharkfin",
-    "name": "Shark Fin Camp (P-5)",
+    "name": "Shark Fin Camp",
     "region": "wilds",
     "kind": "fort",
     "slug": "p5-shark-fin-camp"
   },
   "Z-11": {
     "id": "molten",
-    "name": "Molten Sands Fortress (Z-11)",
+    "name": "Molten Sands Fortress",
     "region": "roar",
     "kind": "fort",
     "slug": "z11-molten-sands-fortress"
   },
   "B-7": {
     "id": "spoils",
-    "name": "The Spoils of Plenty Store (B-7)",
+    "name": "The Spoils of Plenty Store",
     "region": "shore",
     "kind": "seaport",
     "slug": "b7-spoils-of-plenty-store"
   },
   "H-10": {
     "id": "northstar",
-    "name": "The North Star Seapost (H-10)",
+    "name": "The North Star Seapost",
     "region": "shore",
     "kind": "seaport",
     "slug": "h10-north-star-seapost"
   },
   "F-17": {
     "id": "finest",
-    "name": "The Finest Trading Post (F-17)",
+    "name": "The Finest Trading Post",
     "region": "ancient",
     "kind": "seaport",
     "slug": "f17-finest-trading-post"
   },
   "L-15": {
     "id": "stephens",
-    "name": "Stephen's Spoils (L-15)",
+    "name": "Stephen's Spoils",
     "region": "ancient",
     "kind": "seaport",
     "slug": "l15-stephens-spoils"
   },
   "O-4": {
     "id": "wildstore",
-    "name": "The Wild Treasures Store (O-4)",
+    "name": "The Wild Treasures Store",
     "region": "wilds",
     "kind": "seaport",
     "slug": "o4-wild-treasures-store"
   },
   "S-10": {
     "id": "paceseast",
-    "name": "Three Paces East Seapost (S-10)",
+    "name": "Three Paces East Seapost",
     "region": "wilds",
     "kind": "seaport",
     "slug": "s9-three-paces-east-seapost"
   },
   "Y-12": {
     "id": "brians",
-    "name": "Brian's Bazaar (Y-12)",
+    "name": "Brian's Bazaar",
     "region": "roar",
     "kind": "seaport",
     "slug": "y12-brians-bazaar"
   },
   "U-20": {
     "id": "roaringtraders",
-    "name": "Roaring Traders (U-20)",
+    "name": "Roaring Traders",
     "region": "roar",
     "kind": "seaport",
     "slug": "u20-roaring-traders"
   },
   "I-12": {
     "id": "reapers",
-    "name": "The Reaper's Hideout (I-12)",
+    "name": "The Reaper's Hideout",
     "region": "sea",
     "kind": "large",
     "slug": "i12-reapers-hideout"
   },
   "L-20": {
     "id": "thieves",
-    "name": "Thieves' Haven (L-20)",
+    "name": "Thieves' Haven",
     "region": "ancient",
     "kind": "large",
     "slug": "l20-thieves-haven"
   },
   "G-16": {
     "id": "plundervalley",
-    "name": "Plunder Valley (G-16)",
+    "name": "Plunder Valley",
     "region": "ancient",
     "kind": "large",
     "slug": "g16-plunder-valley"
   },
   "P-19": {
     "id": "devil",
-    "name": "Devil's Ridge (P-19)",
+    "name": "Devil's Ridge",
     "region": "ancient",
     "kind": "large",
     "slug": "p19-devils-ridge"
   },
   "M-16": {
     "id": "crook",
-    "name": "Crook's Hollow (M-16)",
+    "name": "Crook's Hollow",
     "region": "ancient",
     "kind": "large",
     "slug": "m16-crooks-hollow"
   },
   "H-19": {
     "id": "sharkbait",
-    "name": "Shark Bait Cove (H-19)",
+    "name": "Shark Bait Cove",
     "region": "ancient",
     "kind": "large",
     "slug": "h19-shark-bait-cove"
   },
   "K-16": {
     "id": "snake",
-    "name": "Snake Island (K-16)",
+    "name": "Snake Island",
     "region": "ancient",
     "kind": "large",
     "slug": "k16-snake-island"
   },
   "E-17": {
     "id": "discovery",
-    "name": "Discovery Ridge (E-17)",
+    "name": "Discovery Ridge",
     "region": "ancient",
     "kind": "large",
     "slug": "e17-discovery-ridge"
   },
   "I-16": {
     "id": "chicken",
-    "name": "Chicken Isle (I-16)",
+    "name": "Chicken Isle",
     "region": "ancient",
     "kind": "small",
     "slug": "i16-chicken-isle"
   },
   "I-14": {
     "id": "fools",
-    "name": "Fools Lagoon (I-14)",
+    "name": "Fools Lagoon",
     "region": "ancient",
     "kind": "small",
     "slug": "i14-fools-lagoon"
   },
   "K-14": {
     "id": "castaway",
-    "name": "Castaway Isle (K-14)",
+    "name": "Castaway Isle",
     "region": "ancient",
     "kind": "small",
     "slug": "j14-castaway-isle"
   },
   "L-17": {
     "id": "paradise",
-    "name": "Paradise Spring (L-17)",
+    "name": "Paradise Spring",
     "region": "ancient",
     "kind": "small",
     "slug": "l17-paradise-spring"
   },
   "M-18": {
     "id": "cutlass",
-    "name": "Cutlass Cay (M-18)",
+    "name": "Cutlass Cay",
     "region": "ancient",
     "kind": "small",
     "slug": "m18-cutlass-cay"
   },
   "N-19": {
     "id": "mutineer",
-    "name": "Mutineer Rock (N-19)",
+    "name": "Mutineer Rock",
     "region": "ancient",
     "kind": "small",
     "slug": "n19-mutineer-rock"
   },
   "I-20": {
     "id": "lookout",
-    "name": "Lookout Point (I-20)",
+    "name": "Lookout Point",
     "region": "ancient",
     "kind": "small",
     "slug": "i20-lookout-point"
   },
   "K-20": {
     "id": "booty",
-    "name": "Booty Isle (K-20)",
+    "name": "Booty Isle",
     "region": "ancient",
     "kind": "small",
     "slug": "k20-booty-isle"
   },
   "O-15": {
     "id": "barnacle",
-    "name": "Barnacle Cay (O-15)",
+    "name": "Barnacle Cay",
     "region": "ancient",
     "kind": "small",
     "slug": "o15-barnacle-cay"
   },
   "M-4": {
     "id": "oldfaithful",
-    "name": "Old Faithful Isle (M-4)",
+    "name": "Old Faithful Isle",
     "region": "wilds",
     "kind": "large",
     "slug": "m4-old-faithful-isle"
   },
   "Q-3": {
     "id": "marauders",
-    "name": "Marauder's Arch (Q-3)",
+    "name": "Marauder's Arch",
     "region": "wilds",
     "kind": "large",
     "slug": "q3-marauders-arch"
   },
   "R-12": {
     "id": "krakensfall",
-    "name": "Kraken's Fall (R-12)",
+    "name": "Kraken's Fall",
     "region": "wilds",
     "kind": "large",
     "slug": "r12-krakens-fall"
   },
   "M-10": {
     "id": "shipwreckbay",
-    "name": "Shipwreck Bay (M-10)",
+    "name": "Shipwreck Bay",
     "region": "wilds",
     "kind": "large",
     "slug": "m10-shipwreck-bay"
   },
   "O-11": {
     "id": "crookedmasts",
-    "name": "The Crooked Masts (O-11)",
+    "name": "The Crooked Masts",
     "region": "wilds",
     "kind": "large",
     "slug": "o11-crooked-masts"
   },
   "P-7": {
     "id": "sunkengrove",
-    "name": "The Sunken Grove (P-7)",
+    "name": "The Sunken Grove",
     "region": "wilds",
     "kind": "large",
     "slug": "p7-sunken-grove"
   },
   "N-6": {
     "id": "blindmans",
-    "name": "Blind Man's Lagoon (N-6)",
+    "name": "Blind Man's Lagoon",
     "region": "wilds",
     "kind": "small",
     "slug": "n6-blind-mans-lagoon"
   },
   "R-5": {
     "id": "blackwater",
-    "name": "Black Water Enclave (R-5)",
+    "name": "Black Water Enclave",
     "region": "wilds",
     "kind": "small",
     "slug": "r5-black-water-enclave"
   },
   "O-3": {
     "id": "blacksand",
-    "name": "Black Sand Atoll (O-3)",
+    "name": "Black Sand Atoll",
     "region": "wilds",
     "kind": "small",
     "slug": "o3-black-sand-atoll"
   },
   "K-4": {
     "id": "scurvy",
-    "name": "Scurvy Isley (K-4)",
+    "name": "Scurvy Isley",
     "region": "wilds",
     "kind": "small",
     "slug": "k4-scurvy-isley"
   },
   "O-9": {
     "id": "lastwords",
-    "name": "Isle of Last Words (O-9)",
+    "name": "Isle of Last Words",
     "region": "wilds",
     "kind": "small",
     "slug": "o9-isle-of-last-words"
   },
   "R-10": {
     "id": "trirock",
-    "name": "Tri-Rock Isle (R-10)",
+    "name": "Tri-Rock Isle",
     "region": "wilds",
     "kind": "small",
     "slug": "r10-tri-rock-isle"
   },
   "S-11": {
     "id": "liarsbackbone",
-    "name": "Liar's Backbone (S-11)",
+    "name": "Liar's Backbone",
     "region": "wilds",
     "kind": "small",
     "slug": "s11-liars-backbone"
   },
   "Q-11": {
     "id": "shiver",
-    "name": "Shiver Retreat (Q-11)",
+    "name": "Shiver Retreat",
     "region": "wilds",
     "kind": "small",
     "slug": "q11-shiver-retreat"
   },
   "I-4": {
     "id": "picaroon",
-    "name": "Picaroon Palms (I-4)",
+    "name": "Picaroon Palms",
     "region": "shore",
     "kind": "small",
     "slug": "i4-picaroon-palms"
   },
   "V-23": {
     "id": "ashenreaches",
-    "name": "Ashen Reaches (V-23)",
+    "name": "Ashen Reaches",
     "region": "roar",
     "kind": "large",
     "slug": "v23-ashen-reaches"
   },
   "V-12": {
     "id": "fetchers",
-    "name": "Fetcher's Rest (V-12)",
+    "name": "Fetcher's Rest",
     "region": "roar",
     "kind": "large",
     "slug": "v12-fetchers-rest"
   },
   "W-14": {
     "id": "flintlock",
-    "name": "Flintlock Peninsula (W-14)",
+    "name": "Flintlock Peninsula",
     "region": "roar",
     "kind": "large",
     "slug": "w14-flintlock-peninsula"
   },
   "Y-16": {
     "id": "rubysfall",
-    "name": "Ruby's Fall (Y-16)",
+    "name": "Ruby's Fall",
     "region": "roar",
     "kind": "large",
     "slug": "y16-rubys-fall"
   },
   "W-21": {
     "id": "devilsthirst",
-    "name": "The Devil's Thirst (W-21)",
+    "name": "The Devil's Thirst",
     "region": "roar",
     "kind": "large",
     "slug": "w21-devils-thirst"
   },
   "X-18": {
     "id": "brimstone",
-    "name": "Brimstone Rock (X-18)",
+    "name": "Brimstone Rock",
     "region": "roar",
     "kind": "small",
     "slug": "x18-brimstone-rock"
   },
   "U-14": {
     "id": "cinder",
-    "name": "Cinder Islet (U-14)",
+    "name": "Cinder Islet",
     "region": "roar",
     "kind": "small",
     "slug": "u14-cinder-islet"
   },
   "Y-13": {
     "id": "cursewater",
-    "name": "Cursewater Shores (Y-13)",
+    "name": "Cursewater Shores",
     "region": "roar",
     "kind": "small",
     "slug": "y13-cursewater-shores"
   },
   "U-16": {
     "id": "brink",
-    "name": "The Forsaken Brink (U-16)",
+    "name": "The Forsaken Brink",
     "region": "roar",
     "kind": "small",
     "slug": "u16-forsaken-brink"
   },
   "Z-18": {
     "id": "glowstone",
-    "name": "Glowstone Cay (Z-18)",
+    "name": "Glowstone Cay",
     "region": "roar",
     "kind": "small",
     "slug": "z18-glowstone-cay"
   },
   "Y-20": {
     "id": "magmatide",
-    "name": "Magma's Tide (Y-20)",
+    "name": "Magma's Tide",
     "region": "roar",
     "kind": "small",
     "slug": "y20-magmas-tide"
   },
   "X-11": {
     "id": "scorched",
-    "name": "Scorched Pass (X-11)",
+    "name": "Scorched Pass",
     "region": "roar",
     "kind": "small",
     "slug": "x19-scorched-pass"
   },
   "C-21": {
     "id": "rimehold",
-    "name": "Rimehold Glacial Outpost (C-21)",
+    "name": "Rimehold Glacial Outpost",
     "region": "frost",
     "kind": "outpost",
     "slug": "c21-rimehold-outpost"
   },
   "C-18": {
     "id": "glaciersmaw",
-    "name": "Glacier's Maw Fort (C-18)",
+    "name": "Glacier's Maw Fort",
     "region": "frost",
     "kind": "fort",
     "slug": "c18-glaciers-maw-fort"
   },
   "E-23": {
     "id": "shatterglass",
-    "name": "Shatterglass Reach (E-23)",
+    "name": "Shatterglass Reach",
     "region": "frost",
     "kind": "large",
     "slug": "e23-shatterglass-reach"
   },
   "A-22": {
     "id": "wraithwind",
-    "name": "Wraithwind Spire (A-22)",
+    "name": "Wraithwind Spire",
     "region": "frost",
     "kind": "large",
     "slug": "a22-wraithwind-spire"
   },
   "B-24": {
     "id": "frostfang",
-    "name": "Frostfang Caldera (B-24)",
+    "name": "Frostfang Caldera",
     "region": "frost",
     "kind": "large",
     "slug": "b24-frostfang-caldera"
   },
   "B-19": {
     "id": "driftice",
-    "name": "Driftice Islet (B-19)",
+    "name": "Driftice Islet",
     "region": "frost",
     "kind": "small",
     "slug": "b19-driftice-islet"
   },
   "D-25": {
     "id": "shivering",
-    "name": "Shivering Shoals (D-25)",
+    "name": "Shivering Shoals",
     "region": "frost",
     "kind": "small",
     "slug": "d25-shivering-shoals"
   },
   "A-16": {
     "id": "rimecay",
-    "name": "Rime Cay (A-16)",
+    "name": "Rime Cay",
     "region": "frost",
     "kind": "small",
     "slug": "a16-rime-cay"
   },
   "E-20": {
     "id": "frostbound",
-    "name": "Frostbound Seapost (E-20)",
+    "name": "Frostbound Seapost",
     "region": "frost",
     "kind": "seaport",
     "slug": "e20-frostbound-seapost"
   },
   "G-3": {
     "id": "saltysands",
-    "name": "Salty Sands (G-3)",
+    "name": "Salty Sands",
     "region": "shore",
     "kind": "small",
     "slug": "g3-salty-sands"
   },
   "C-11": {
     "id": "seadogrest",
-    "name": "Sea Dog's Rest (C-11)",
+    "name": "Sea Dog's Rest",
     "region": "shore",
     "kind": "small",
     "slug": "c11-sea-dogs-rest"
   },
   "F-18": {
     "id": "oldsalts",
-    "name": "Old Salts Atoll (F-18)",
+    "name": "Old Salts Atoll",
     "region": "ancient",
     "kind": "small",
     "slug": "f18-old-salts-atoll"
   },
   "Q-6": {
     "id": "plight",
-    "name": "Plunderer's Plight (Q-6)",
+    "name": "Plunderer's Plight",
     "region": "wilds",
     "kind": "small",
     "slug": "q6-plunderers-plight"
   },
   "P-13": {
     "id": "sharktooth",
-    "name": "Shark Tooth Key (P-13)",
+    "name": "Shark Tooth Key",
     "region": "wilds",
     "kind": "small",
     "slug": "p13-shark-tooth-key"
   },
   "V-19": {
     "id": "flamesend",
-    "name": "Flame's End (V-19)",
+    "name": "Flame's End",
     "region": "roar",
     "kind": "small",
     "slug": "v19-flames-end"
   },
   "U-21": {
     "id": "roaringsands",
-    "name": "Roaring Sands (U-21)",
+    "name": "Roaring Sands",
     "region": "roar",
     "kind": "small",
     "slug": "u21-roaring-sands"
   },
   "J-6": {
     "id": "royalcrest",
-    "name": "Royal Crest Fortress (J-6)",
+    "name": "Royal Crest Fortress",
     "region": "shore",
     "kind": "fort",
     "slug": "j6-royal-crest-fortress"
   },
   "B-11": {
     "id": "imperialcrown",
-    "name": "Imperial Crown Fortress (B-11)",
+    "name": "Imperial Crown Fortress",
     "region": "shore",
     "kind": "fort",
     "slug": "b11-imperial-crown-fortress"
   },
   "F-19": {
     "id": "ancientgold",
-    "name": "Ancient Gold Fortress (F-19)",
+    "name": "Ancient Gold Fortress",
     "region": "ancient",
     "kind": "fort",
     "slug": "f19-ancient-gold-fortress"
   },
   "K-21": {
     "id": "brinestone",
-    "name": "Old Brinestone Fortress (K-21)",
+    "name": "Old Brinestone Fortress",
     "region": "ancient",
     "kind": "fort",
     "slug": "k21-old-brinestone-fortress"
   },
   "S-6": {
     "id": "traitorsfate",
-    "name": "Traitor's Fate Fortress (S-6)",
+    "name": "Traitor's Fate Fortress",
     "region": "wilds",
     "kind": "fort",
     "slug": "s6-traitors-fate-fortress"
   },
   "P-14": {
     "id": "mercysend",
-    "name": "Mercy's End Fortress (P-14)",
+    "name": "Mercy's End Fortress",
     "region": "wilds",
     "kind": "fort",
     "slug": "p14-mercys-end-fortress"

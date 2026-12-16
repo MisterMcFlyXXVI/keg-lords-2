@@ -23,6 +23,11 @@
   var geysers = [], lanterns = [], propBands = [], chart = null, spawn = null;
   var byId = {}, cellIndex = {};
   var regionField = null;
+  /* chart artwork: one shared master per ground.png (192px wide) so the full chart never holds
+     100+ full-resolution island bitmaps in memory. Scaled chart sprites are cached per size. */
+  var ART_MASTER_W = 192, ART_MAX_LOADING = 6;
+  var artCache = {}, artQueue = [], artActive = 0, spriteCache = {}, spriteCacheCount = 0;
+  var SPRITE_CACHE_MAX = 1800;
 
   var TAVERN_NAME = {
     shore: 'THE SUNKEN SOT', ancient: 'THE DROWNED RAT',
@@ -148,13 +153,16 @@ var ISLAND_DEFS = [
     ["driftice","DRIFTICE ISLET","small","frost","B-19",75000,925000],
     ["shivering","SHIVERING SHOALS","small","frost","D-25",175000,1225000],
     ["rimecay","RIME CAY","small","frost","A-16",25000,775000],
-    ["seadog","THE GLORIOUS SEA DOG TAVERN (K-11)","hideout","sea","K-11",525078,524856],
+    ["seadog","THE GLORIOUS SEA DOG TAVERN","hideout","sea","K-11",525078,524856],
     ["reapers","THE REAPER'S HIDEOUT","large","sea","I-12",425000,575000],
   ];
 
   var GOLDEN_MOOR = { ax: 330, ay: 1372 };   /* SW harbor pier mooring, art pixels (D-10 ground.png) */
   var GOLDEN_DOCK = { ax: 128, ay: 1150, aw: 332, ah: 275 }; /* painted SW L-pier */
 
+  function cleanName(name) {
+    return String(name || 'ISLAND').replace(/\s*\([A-Z]-\d+\)\s*$/, '').replace(/\s+/g, ' ').trim();
+  }
   function cellX(col) { return (col.charCodeAt(0) - 65 + 0.5) * CELL; }
   function cellY(row) { return (row - 0.5) * CELL; }
   function gridCR(g) {
@@ -172,6 +180,106 @@ var ISLAND_DEFS = [
     return 3;
   }
   function islandById(id) { return byId[id] || null; }
+
+  /* ---------------------------------------------------------------- chart artwork cache */
+  function artEntry(url) {
+    if (!url) return null;
+    var e = artCache[url];
+    if (!e) e = artCache[url] = { url: url, state: 0, master: null, queued: false };
+    return e;
+  }
+  function pumpArt() {
+    while (artActive < ART_MAX_LOADING && artQueue.length) {
+      var url = artQueue.shift(), e = artEntry(url);
+      if (!e || e.state) continue;
+      e.queued = false; e.state = 1; artActive++;
+      (function (entry) {
+        var img = new Image();
+        function finish(ok) {
+          if (ok && entry.state === 1) {
+            try {
+              var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+              if (!iw || !ih) throw new Error('empty chart art');
+              var mh = Math.max(1, Math.round(ih * ART_MASTER_W / iw));
+              var c = document.createElement('canvas');
+              c.width = ART_MASTER_W; c.height = mh;
+              var cx = c.getContext('2d');
+              cx.imageSmoothingEnabled = false;
+              if (cx.mozImageSmoothingEnabled !== undefined) cx.mozImageSmoothingEnabled = false;
+              if (cx.webkitImageSmoothingEnabled !== undefined) cx.webkitImageSmoothingEnabled = false;
+              cx.drawImage(img, 0, 0, iw, ih, 0, 0, ART_MASTER_W, mh);
+              entry.master = c; entry.state = 2;
+            } catch (err) { entry.state = 3; }
+          } else if (entry.state === 1) entry.state = 3;
+          img.onload = img.onerror = null;
+          img.src = '';
+          artActive = Math.max(0, artActive - 1);
+          pumpArt();
+        }
+        img.onload = function () { finish(true); };
+        img.onerror = function () { finish(false); };
+        img.decoding = 'async';
+        img.src = entry.url;
+      })(e);
+    }
+  }
+  function requestArt(is) {
+    var url = is && (is.artUrl || is.art);
+    if (!url) return;
+    var e = artEntry(url);
+    if (!e || e.state || e.queued) return;
+    e.queued = true; artQueue.push(url); pumpArt();
+  }
+  function artMaster(is) {
+    var e = artEntry(is && (is.artUrl || is.art));
+    if (!e) return null;
+    if (e.state === 2) return e.master;
+    if (!e.state && !e.queued) { e.queued = true; artQueue.push(e.url); }
+    pumpArt();
+    return null;
+  }
+  function bucketArtDims(w, h) {
+    w = Math.max(4, Math.round(w)); h = Math.max(3, Math.round(h));
+    var step = w <= 24 ? 1 : w <= 48 ? 2 : 4;
+    return { w: Math.max(4, Math.round(w / step) * step), h: Math.max(3, Math.round(h / step) * step) };
+  }
+  function tintCanvas(src, col) {
+    var c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+    var g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.drawImage(src, 0, 0);
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = col; g.fillRect(0, 0, c.width, c.height);
+    g.globalCompositeOperation = 'source-over';
+    return c;
+  }
+  /* Cached nearest-neighbour scaled sprite from the island's real ground.png master. */
+  function chartSprite(is, w, h) {
+    var master = artMaster(is);
+    if (!master) return null;
+    var d = bucketArtDims(w, h), key = is.artUrl + '|' + d.w + 'x' + d.h;
+    var hit = spriteCache[key];
+    if (hit) return hit;
+    var c = document.createElement('canvas'); c.width = d.w; c.height = d.h;
+    var g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    if (g.mozImageSmoothingEnabled !== undefined) g.mozImageSmoothingEnabled = false;
+    if (g.webkitImageSmoothingEnabled !== undefined) g.webkitImageSmoothingEnabled = false;
+    g.drawImage(master, 0, 0, master.width, master.height, 0, 0, d.w, d.h);
+    var ink = tintCanvas(c, '#0c0f12');
+    var reef = tintCanvas(c, '#8fdbe6');
+    var out = { canvas: c, ink: ink, reef: reef, w: d.w, h: d.h };
+    if (spriteCacheCount > SPRITE_CACHE_MAX) { spriteCache = {}; spriteCacheCount = 0; }
+    spriteCache[key] = out; spriteCacheCount++;
+    return out;
+  }
+  function artStats() {
+    var total = 0, loaded = 0, failed = 0, pending = 0;
+    Object.keys(artCache).forEach(function (k) {
+      var e = artCache[k]; total++;
+      if (e.state === 2) loaded++; else if (e.state === 3) failed++; else pending++;
+    });
+    return { total: total, loaded: loaded, failed: failed, pending: pending, queue: artQueue.length, active: artActive };
+  }
 
   /* ---------------------------------------------------------------- alpha masks */
   function decodeMask(mask) {
@@ -442,7 +550,7 @@ var ISLAND_DEFS = [
   }
 
   function buildIsland(def) {
-    var id = def[0], name = def[1], kind = def[2], region = def[3], grid = def[4], cx = def[5], cy = def[6];
+    var id = def[0], name = cleanName(def[1]), kind = def[2], region = def[3], grid = def[4], cx = def[5], cy = def[6];
     var r = RASTERS[id];
     if (!r) return null;
     var w = r.w, h = r.h;
@@ -521,6 +629,14 @@ var ISLAND_DEFS = [
     });
     buildIndex();
     buildRegionField();
+    /* Load the actual ground.png artwork for every charted island. Outposts and great isles
+       decode first so the main names and ports appear as soon as the chart opens. */
+    artQueue.length = 0;
+    var loadOrder = islands.filter(function (is) { return !is.decor; }).slice().sort(function (a, b) {
+      function rank(i) { return (i.kind === 'outpost' || i.kind === 'hideout') ? 0 : (i.kind === 'fort' || i.tier >= 3) ? 1 : i.kind === 'seaport' ? 2 : 3; }
+      return rank(a) - rank(b);
+    });
+    loadOrder.forEach(function (is) { requestArt(is); });
 
     /* second pass: mooring points (needs every mask indexed for water probes) */
     islands.forEach(function (is) {
@@ -572,94 +688,7 @@ var ISLAND_DEFS = [
     bakeChart();
   }
 
-  /* ---------------------------------------------------------------- chart thumbnail */
-  /* Stylised coastline pixel grid derived from the real ground.png alpha mask: one grid cell per sampled
-     patch of the island silhouette, with a 1px dark coastline ring, sand beach, grass and highland, plus
-     a shallows halo. Codes: 1 shallows, 2 ink coastline, 3 sand, 4 grass, 5 highland. UI.drawChart blits
-     these live at an integer pixel size so the landmasses read crisply at every chart zoom. */
-  function chartShapeFor(is) {
-    var minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9, any = false;
-    for (var cy = 0; cy < is.mh; cy++) {
-      for (var cx = 0; cx < is.mw; cx++) {
-        if (is._mask[cy * is.mw + cx] !== 2) continue;
-        if (cx < minX) minX = cx; if (cx > maxX) maxX = cx;
-        if (cy < minY) minY = cy; if (cy > maxY) maxY = cy;
-        any = true;
-      }
-    }
-    if (!any) return null;
-    var bw = maxX - minX + 1, bh = maxY - minY + 1;
-    var gw = is.tier >= 3 ? 15 : is.tier === 2 ? 13 : 11;
-    var gh = Math.max(6, Math.min(13, Math.round(gw * bh / Math.max(1, bw))));
-    function landAt(gx, gy) {
-      var mx = minX + (gx + 0.5) / gw * bw, my = minY + (gy + 0.5) / gh * bh;
-      for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
-        var qx = Math.floor(mx + dx * 0.35), qy = Math.floor(my + dy * 0.35);
-        if (qx < 0 || qy < 0 || qx >= is.mw || qy >= is.mh) continue;
-        if (is._mask[qy * is.mw + qx] === 2) return true;
-      }
-      return false;
-    }
-    var land = [], n = 0;
-    for (var j = 0; j < gh; j++) { land.push([]); for (var i = 0; i < gw; i++) { var v = landAt(i, j) ? 1 : 0; land[j].push(v); n += v; } }
-    if (!n) {
-      for (var dj = 0; dj < gh; dj++) for (var di = 0; di < gw; di++) land[dj][di] = (Math.abs(dj - (gh - 1) / 2) + Math.abs(di - (gw - 1) / 2) <= 2.2) ? 1 : 0;
-    }
-    var cols = gw + 2, rows = gh + 2, px = [];
-    for (var r = 0; r < rows; r++) { px.push([]); for (var c = 0; c < cols; c++) px[r].push(0); }
-    function isLand(x, y) { return x >= 0 && y >= 0 && x < gw && y < gh && !!land[y][x]; }
-    function depth(x, y) {
-      var d = 0;
-      while (d < 5) {
-        var ring = d + 1, edge = false;
-        for (var sy = -ring; sy <= ring && !edge; sy++) {
-          for (var sx = -ring; sx <= ring && !edge; sx++) {
-            if (Math.max(Math.abs(sx), Math.abs(sy)) !== ring) continue;
-            if (!isLand(x + sx, y + sy)) edge = true;
-          }
-        }
-        if (edge) return d;
-        d++;
-      }
-      return d;
-    }
-    for (var j2 = 0; j2 < gh; j2++) {
-      for (var i2 = 0; i2 < gw; i2++) {
-        if (!land[j2][i2]) continue;
-        var edge4 = !isLand(i2 - 1, j2) || !isLand(i2 + 1, j2) || !isLand(i2, j2 - 1) || !isLand(i2, j2 + 1);
-        var dep = depth(i2, j2);
-        var code;
-        if (edge4) code = 2;
-        else if (dep <= 0) code = 3;
-        else if (dep === 1 || is.tier < 2) code = 4;
-        else if (dep >= 3 && is.tier >= 3) code = 5;
-        else code = 4;
-        px[j2 + 1][i2 + 1] = code;
-      }
-    }
-    /* 1-cell shallows halo (4-neighbour) around the ink coastline */
-    var halo = [];
-    for (var r2 = 0; r2 < rows; r2++) for (var c2 = 0; c2 < cols; c2++) {
-      if (px[r2][c2]) continue;
-      for (var oy = -1; oy <= 1; oy++) for (var ox = -1; ox <= 1; ox++) {
-        if (Math.abs(ox) + Math.abs(oy) !== 1) continue;
-        var yy = r2 + oy, xx = c2 + ox;
-        if (yy >= 0 && yy < rows && xx >= 0 && xx < cols && px[yy][xx] >= 2) halo.push([r2, c2]);
-      }
-    }
-    halo.forEach(function (p) { px[p[0]][p[1]] = 1; });
-    function rowEmpty(r) { for (var q = 0; q < cols; q++) if (px[r][q]) return false; return true; }
-    function colEmpty(c) { for (var q = 0; q < rows; q++) if (px[q][c]) return false; return true; }
-    var top = 0, bot = rows - 1, lef = 0, rig = cols - 1;
-    while (top < bot && rowEmpty(top)) top++;
-    while (bot > top && rowEmpty(bot)) bot--;
-    while (lef < rig && colEmpty(lef)) lef++;
-    while (rig > lef && colEmpty(rig)) rig--;
-    var out = [];
-    for (var rr = top; rr <= bot; rr++) out.push(px[rr].slice(lef, rig + 1));
-    return { cols: rig - lef + 1, rows: bot - top + 1, px: out };
-  }
-
+  /* ---------------------------------------------------------------- chart ocean */
   function bakeChart() {
     var c = document.createElement('canvas');
     c.width = 550; c.height = 550;
@@ -667,43 +696,42 @@ var ISLAND_DEFS = [
     g.imageSmoothingEnabled = false;
     var img = g.createImageData(550, 550);
     var d = img.data;
+    /* GBA chart seas: readable regional tints, calm enough for bone labels and painted islands. */
     var REG_COL = [
-      { sea: [38, 156, 208], shall: [107, 213, 232], sand: [255, 235, 176], grass: [154, 214, 88] },
-      { sea: [24, 78, 119], shall: [52, 140, 146], sand: [224, 159, 62], grass: [45, 106, 79] },
-      { sea: [43, 58, 74], shall: [61, 90, 91], sand: [138, 129, 124], grass: [74, 78, 54] },
-      { sea: [58, 26, 28], shall: [112, 54, 50], sand: [52, 50, 52], grass: [36, 38, 41] },
-      { sea: [14, 41, 61], shall: [41, 100, 130], sand: [228, 238, 248], grass: [196, 216, 230] }
+      { sea: [32, 118, 158] },
+      { sea: [24, 80, 114] },
+      { sea: [45, 64, 78] },
+      { sea: [78, 34, 32] },
+      { sea: [22, 54, 78] }
     ];
-    function shade(col, f) {
-      return [Math.min(255, Math.round(col[0] * f)), Math.min(255, Math.round(col[1] * f)), Math.min(255, Math.round(col[2] * f))];
-    }
-    function put(px, py, col) {
-      if (px < 0 || py < 0 || px >= 550 || py >= 550) return;
-      var o = (py * 550 + px) * 4;
-      d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
-    }
     for (var py = 0; py < 550; py++) {
       for (var px = 0; px < 550; px++) {
         var wxr = px / 550 * SIZE, wyr = py / 550 * SIZE;
         var P0 = REG_COL[regionIndexAt(wxr, wyr)] || REG_COL[0];
         var col = P0.sea;
-        if ((px * 7 + py * 5) % 29 === 0) col = shade(col, 1.16);
+        /* sparse 1px wave flecks: enough texture to read as sea, never noisy under labels */
+        if ((px * 7 + py * 5) % 37 === 0) col = [Math.min(255, col[0] + 12), Math.min(255, col[1] + 16), Math.min(255, col[2] + 18)];
         var o = (py * 550 + px) * 4;
         d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
       }
     }
     g.putImageData(img, 0, 0);
-    /* The sea is baked here; real island landmasses and coastlines are built from each ground.png alpha
-       mask (chartShapeFor) and drawn live on top by UI.drawChart so they stay crisp under pan and zoom. */
-    islands.forEach(function (is) {
-      if (is.decor) return;
-      is.chartShape = chartShapeFor(is);
-    });
     chart = c;
   }
 
   window.World = {
     TILE: TILE, SIZE: SIZE, N: N, T: T, CELL: CELL, GRID: GRID, REGION_NAME: REGION_NAME, REGION_KEYS: REGION_KEYS,
+    cleanName: cleanName,
+    artMaster: artMaster,
+    chartSprite: chartSprite,
+    bucketArtDims: bucketArtDims,
+    artStats: artStats,
+    artRequest: requestArt,
+    chartManifest: function () {
+      return islands.filter(function (is) { return !is.decor; }).map(function (is) {
+        return { id: is.id, name: is.name, grid: is.label, slug: is.slug, artUrl: is.artUrl, region: is.region, kind: is.kind };
+      });
+    },
     TOWN_FOOT: TOWN_FOOT, TOWN_SCALE: TOWN_SCALE, TAVERN_NAME: TAVERN_NAME, ISLAND_TABLE: ISLAND_DEFS,
     regionField: function () { return regionField; },
     regionWeights: regionWeights, regionIndexAt: regionIndexAt, regionAt: regionAt,

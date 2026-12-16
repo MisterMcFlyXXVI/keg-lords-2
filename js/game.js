@@ -32,7 +32,7 @@
     stepAcc: 0, wakeAcc: 0, saveTimer: 0, bobTime: 0,
     wind: 0.7, windTarget: 0.7, windTurnT: 14, windRel: 'crosswind', windInto: 1, headwind: false,
     tailwind: false, slipstream: false, headcurrent: false, shoalAhead: false, shoalWarnCd: 0, hullWear: 0, scrapeCd: 0,
-    chartView: null, chartRect: null, chartMap: null, mapSel: null, nextTap: null
+    chartView: null, chartRect: null, chartMap: null, mapSel: null, mapPopup: null, nextTap: null
   };
   /* G.gold / G.hoard used to be caches that went stale; they are now live views of the Crew wallets */
   ['gold', 'hoard'].forEach(function (k) {
@@ -198,7 +198,7 @@
       if (window.Crew) Crew.S.personal = 0;
     }
     if (window.Crew) { Crew.S.voyage = null; Crew.S.boarding = null; Crew.save(); }
-    G.maps = []; G.mapTab = 0; G.carry = null; G.groundChest = null;
+    G.maps = []; G.mapTab = 0; G.mapSel = null; G.mapPopup = null; G.chartView = null; G._chartMotion = null; G.carry = null; G.groundChest = null;
     G.usedBottles = {}; G.gifts = {}; G.vaults = {}; G.home = false; G.purse = false; G.spyView = false;
     G.sloop.chests = []; G.sloop.sail = 0; G.sloop.speed = 0;
     var sp = findWaterNear(World.spawn.x, World.spawn.y);
@@ -258,8 +258,8 @@
       } else if (G.state === 'stage') {
         if (e.code === 'ArrowLeft' || e.code === 'KeyA') Stages.move('left');
         else if (e.code === 'ArrowRight' || e.code === 'KeyD') Stages.move('right');
-      } else if (e.code === 'ArrowLeft' && (G.state === 'map')) { G.mapTab = Math.max(0, G.mapTab - 1); Chiptune.sfx('ui'); }
-      else if (e.code === 'ArrowRight' && (G.state === 'map')) { G.mapTab = Math.min(G.maps.length + 2, G.mapTab + 1); Chiptune.sfx('ui'); }
+      } else if (e.code === 'ArrowLeft' && (G.state === 'map') && !G.mapPopup) { G.mapTab = Math.max(0, G.mapTab - 1); Chiptune.sfx('ui'); }
+      else if (e.code === 'ArrowRight' && (G.state === 'map') && !G.mapPopup) { G.mapTab = Math.min(G.maps.length + 2, G.mapTab + 1); Chiptune.sfx('ui'); }
     }, { passive: false });
     window.addEventListener('keyup', function (e) {
       setKey(e.code, false);
@@ -329,12 +329,13 @@
     window.addEventListener('pointerup', chartPointerUp);
     window.addEventListener('pointercancel', chartPointerUp);
     canvas.addEventListener('wheel', function (e) {
-      if (G.state !== 'map' || G.mapTab !== 0) return;
+      if (G.state !== 'map' || G.mapTab !== 0 || G.mapPopup) return;
       var r = chartRectNow(); if (!r) return;
       var p = chartPointerPos(e);
       if (p.x < r.x || p.x > r.x + r.w || p.y < r.y || p.y > r.y + r.h) return;
       e.preventDefault();
-      if (window.UI && UI.chartZoomStep) UI.chartZoomStep(G, e.deltaY < 0 ? 1.25 : 0.8, p.x, p.y);
+      var factor = Math.max(0.8, Math.min(1.25, Math.pow(1.0016, -e.deltaY)));
+      if (window.UI && UI.chartZoomStep) UI.chartZoomStep(G, factor, p.x, p.y);
     }, { passive: false });
     canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     /* iOS suspends WebAudio when Safari is backgrounded: park the scheduler, then wake the
@@ -406,6 +407,7 @@
     return G.chartRect;
   }
   function chartPointerDown(e, p) {
+    if (G.mapPopup) return false;
     var r = chartRectNow(); if (!r) return false;
     if (p.x < r.x || p.x > r.x + r.w || p.y < r.y || p.y > r.y + r.h) return false;
     chartPtrs[e.pointerId] = { x: p.x, y: p.y, ox: p.x, oy: p.y };
@@ -419,7 +421,7 @@
     return true;
   }
   function chartPointerMove(e) {
-    if (!chartPtrs[e.pointerId] || !chartRectNow()) return;
+    if (G.mapPopup || !chartPtrs[e.pointerId] || !chartRectNow()) return;
     var p = chartPointerPos(e), prev = chartPtrs[e.pointerId];
     var dx = p.x - prev.x, dy = p.y - prev.y;
     chartPtrs[e.pointerId].x = p.x; chartPtrs[e.pointerId].y = p.y;
@@ -520,7 +522,7 @@
     switch (h.act) {
       case 'close': closeOverlay(); break;
       case 'voyage': case 'crew': G.state = h.act; Chiptune.sfx('ui'); break;
-      case 'tab': G.mapTab = h.index; G.mapSel = null; Chiptune.sfx('ui'); break;
+      case 'tab': G.mapTab = h.index; G.mapSel = null; G.mapPopup = null; Chiptune.sfx('ui'); break;
       case 'cat': G.shopCat = h.index | 0; G.shopSel = 0; G.shopScroll = 0; Chiptune.sfx('ui'); break;
       case 'scroll': {
         var list = Cosmetics.byCat(Screens.CATS ? ['shipwright', 'clothier', 'equipment'][G.shopCat] : 'shipwright');
@@ -568,19 +570,20 @@
   function toggleMap() {
     if (castoffNow()) return;
     if (G.state === 'extra') { Extras.back(); return; }
-    if (G.state === 'map') { G.state = 'play'; }
+    if (G.state === 'map') { G.state = 'play'; G.mapPopup = null; G.mapSel = null; }
     else if (G.state === 'play' || G.state === 'dialog' || G.state === 'shop' || G.state === 'tavern' || G.state === 'tally' || G.state === 'deck' || G.state === 'voyage' || G.state === 'crew') {
-      G.state = 'map'; G.dialog = null; G.tally = null; G.deckHold = false; Chiptune.sfx('map');
+      G.state = 'map'; G.dialog = null; G.tally = null; G.deckHold = false; G.mapPopup = null; G.mapSel = null; Chiptune.sfx('map');
     }
   }
   function closeOverlay() {
+    if (G.state === 'map' && G.mapPopup) { if (window.UI && UI.closeChartPopup) UI.closeChartPopup(G); Chiptune.sfx('ui'); return; }
     if (G.state === 'pirates') { if (window.Pirate) Pirate.back(); return; }
     if (G.state === 'extra') { Extras.back(); return; }
     if (G.state === 'battle') { return; }
     if (G.state === 'stage') { Stages.abandon(); return; }
     if (G.state === 'map' || G.state === 'shop' || G.state === 'tavern' || G.state === 'tally'
       || G.state === 'deck' || G.state === 'voyage' || G.state === 'crew' || G.state === 'voyagelog') {
-      G.state = 'play'; G.tally = null; G.deckHold = false; Chiptune.sfx('ui');
+      G.state = 'play'; G.tally = null; G.deckHold = false; G.mapPopup = null; G.mapSel = null; Chiptune.sfx('ui');
     } else if (G.state === 'dialog') { G.dialog = null; G.state = 'play'; }
   }
 
@@ -602,9 +605,9 @@
       return true;
     }
     if (G.state === 'pirates' && window.Pirate) return Pirate.nav(dir);
-    if (G.state === 'map' && (dir === 'left' || dir === 'right')) {
+    if (G.state === 'map' && (dir === 'left' || dir === 'right') && !G.mapPopup) {
       var tab = clamp((G.mapTab | 0) + (dir === 'left' ? -1 : 1), 0, G.maps.length + 2);
-      if (tab !== G.mapTab) { G.mapTab = tab; Chiptune.sfx('ui'); }
+      if (tab !== G.mapTab) { G.mapTab = tab; G.mapSel = null; G.mapPopup = null; Chiptune.sfx('ui'); }
       return true;
     }
     return false;
@@ -637,6 +640,7 @@
     if (G.state === 'voyage' || G.state === 'crew') { closeOverlay(); return; }
     if (G.state === 'dialog') { advanceDialog(); return; }
     if (G.state === 'map') {
+      if (G.mapPopup && window.UI && UI.trySailPopup) { UI.trySailPopup(G, G.mapPopup); return; }
       var sos = Crew.sosList();
       if (sos.length && (G.mapTab === G.maps.length + 1 || G.mapTab === G.maps.length + 2)) {
         openBattle(sos[0].mine ? null : sos[0].owner);

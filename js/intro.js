@@ -383,36 +383,36 @@
         hudBox(ctx, 8, 76, 464, 96);
         ctx.save(); ctx.translate(16, 88); ctx.scale(2, 2); drawCompass(ctx, 0, 0); ctx.restore();
         Art.text(ctx, 'GOLDEN SANDS - CASTING OFF', 78, 92, { color: 'bone', scale: 2, shadow: null });
-        Art.text(ctx, 'CLEAR WATER LANE - D-10', 78, 120, { color: 'steel', scale: 2, shadow: null });
+        Art.text(ctx, 'CLEAR WATER LANE', 78, 120, { color: 'steel', scale: 2, shadow: null });
         ctx.fillStyle = PAL.brass; ctx.fillRect(78, 144, 48, 3);
         ctx.save(); ctx.translate(386, 100); ctx.scale(2, 2); drawSailIcon(ctx, 0, 0, g && g.sloop ? g.sloop.sail : 2); ctx.restore();
         hudBox(ctx, 8, 180, 464, 76);
         ctx.save(); ctx.translate(18, 196); ctx.scale(2, 2); drawWaypoint(ctx, 0, 0); ctx.restore();
-        Art.text(ctx, 'NEXT: SAIL TO K-11', 56, 190, { color: 'brass', scale: 2, shadow: null });
-        Art.text(ctx, '(THE GLORIOUS SEA DOG TAVERN)', 56, 218, { color: 'bone', scale: 2, shadow: null });
+        Art.text(ctx, 'NEXT: SAIL TO', 56, 190, { color: 'brass', scale: 2, shadow: null });
+        Art.text(ctx, 'THE GLORIOUS SEA DOG TAVERN', 56, 218, { color: 'bone', scale: 2, shadow: null });
       } else if (V && V.landscape) {
         var lw2 = lw - 168;
         hudBox(ctx, 8, 8, lw2, 44);
         drawCompass(ctx, 16, 16);
         Art.text(ctx, 'GOLDEN SANDS  -  CASTING OFF', 52, 18, { color: 'bone', shadow: null });
-        Art.text(ctx, 'CLEAR WATER LANE  -  D-10', 52, 31, { color: 'steel', shadow: null });
+        Art.text(ctx, 'CLEAR WATER LANE', 52, 31, { color: 'steel', shadow: null });
         ctx.fillStyle = PAL.brass; ctx.fillRect(52, 42, 24, 2);
         drawSailIcon(ctx, lw2 - 32, 17, g && g.sloop ? g.sloop.sail : 2);
         hudBox(ctx, 8, 58, lw2, 20);
         drawWaypoint(ctx, 16, 63);
-        Art.text(ctx, 'NEXT: SAIL TO K-11 (THE GLORIOUS SEA DOG TAVERN)', 32, 65, { color: 'brass', shadow: null });
+        Art.text(ctx, 'NEXT: SAIL TO THE GLORIOUS SEA DOG TAVERN', 32, 65, { color: 'brass', shadow: null });
       } else {
         /* top panel: port departure + sail trim */
         hudBox(ctx, 8, 8, 372, 44);
         drawCompass(ctx, 16, 16);
         Art.text(ctx, 'GOLDEN SANDS  -  CASTING OFF', 52, 18, { color: 'bone', shadow: null });
-        Art.text(ctx, 'CLEAR WATER LANE  -  D-10', 52, 31, { color: 'steel', shadow: null });
+        Art.text(ctx, 'CLEAR WATER LANE', 52, 31, { color: 'steel', shadow: null });
         ctx.fillStyle = PAL.brass; ctx.fillRect(52, 42, 24, 2);
         drawSailIcon(ctx, 332, 17, g && g.sloop ? g.sloop.sail : 2);
         /* next-port strip: locked objective during the whole departure */
         hudBox(ctx, 8, 58, 372, 20);
         drawWaypoint(ctx, 16, 63);
-        Art.text(ctx, 'NEXT: SAIL TO K-11 (THE GLORIOUS SEA DOG TAVERN)', 32, 65, { color: 'brass', shadow: null });
+        Art.text(ctx, 'NEXT: SAIL TO THE GLORIOUS SEA DOG TAVERN', 32, 65, { color: 'brass', shadow: null });
       }
       ctx.restore();
     }
