@@ -1098,6 +1098,8 @@
       if (Arc.buySloop()) lrep(['SHE FLOATS AND SHE ANSWERS THE TILLER.', 'TAP [A] AT THE HELM TO RAISE SAIL.', 'SAIL EAST FOR K-11. THE CAMP IS STILL WARM.'], larinnaMenu);
       else lrep(['COME BACK WITH THE POUCH FULL, CAPTAIN.'], larinnaMenu);
     } });
+    if (window.Story && Story.talesUnlocked && Story.talesUnlocked()) m.push({ label: 'TALL TALES OF THE GLORIOUS SEA DOG', col: 'teal', fn: function () { Story.openTales(); } });
+    else if (window.Story && window.Arc && Arc.sloopBought && Arc.sloopBought()) m.push({ label: 'TALL TALES (FINISH CHAPTER 4 AT K-11)', col: 'grey', fn: function () { lrep(['FINISH THE MCFLY BUSINESS AT K-11 FIRST. THEN I WILL TELL YOU THE TALL TALES.'], larinnaMenu); } });
     m.push({ label: 'LEAVE', fn: function () { return 'close'; } });
     return m;
   }

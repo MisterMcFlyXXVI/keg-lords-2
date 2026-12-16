@@ -32,7 +32,14 @@
     trails: { aura: 'gold', name: 'TRAILBLAZER COMPASS' },
     wrecks: { aura: 'barnacle', sail: 'barnacle', name: 'BARNACLE HULL' },
     commended: { aura: 'gold', name: 'GOLD-LEAF CAPTAIN COAT' },
-    seadog: { aura: 'gold', name: 'SEA DOG HOUSE CREST' }
+    seadog: { aura: 'gold', name: 'SEA DOG HOUSE CREST' },
+    /* lore and secret hunter commendations (v178) */
+    j_archivist: { aura: 'ghost', name: "ARCHIVIST'S SPECTACLES" },
+    mural_star: { aura: 'frost', name: 'STAR-CHART MURAL COAT' },
+    egg_curio: { aura: 'gold', name: 'TRICORN CRAB HAT' },
+    field50: { aura: 'gold', sail: 'chart', name: 'CHARTMASTER SAILS' },
+    tale_compass: { aura: 'gold', name: "SOVEREIGN'S ASTROLABE" },
+    tale_glacial: { aura: 'frost', name: 'FROSTBOUND SOVEREIGN' }
   };
 
   function S() { if (!window.Extras) return {}; var s = Extras.S(); if (!s.wear) s.wear = null; if (!s.wearOwned) s.wearOwned = {}; if (!s.wearPrev) s.wearPrev = {}; return s; }
@@ -49,14 +56,17 @@
     barnacle: { name: 'BARNACLE HULL COAT', coat: '#55604f', coat2: '#2a322a', trim: '#d8d2ba', costume: 'still' },
     frost: { name: 'GLACIER-SCALE COAT', coat: '#2f6f86', coat2: '#123c4a', trim: '#eafaff', costume: 'spectral' },
     storm: { name: 'STORM-GLASS COAT', coat: '#42557c', coat2: '#1c2740', trim: '#e6f0ff', costume: 'vault' },
-    bone: { name: 'BONE CRUSHER COAT', coat: '#3a3428', coat2: '#1a1610', trim: '#e8e0cc', costume: 'bone' }
+    bone: { name: 'BONE CRUSHER COAT', coat: '#3a3428', coat2: '#1a1610', trim: '#e8e0cc', costume: 'bone' },
+    murals: { name: 'STAR-CHART MURAL COAT', coat: '#1f4a5a', coat2: '#0f2a36', trim: '#7dffd1', costume: 'spectral' }
   };
   var HAT_PAL = {
     singed: { name: 'SINGED TRICORN', hat: '#2a2018', hat2: '#120c08', trim: '#e85d04' },
     marlin: { name: 'STUFFED MARLIN HAT', hat: '#3a5a7a', hat2: '#1f3348', trim: '#e8e2cf' },
     bone: { name: 'ORDER OF SOULS MASK', hat: '#e8e0cc', hat2: '#8a7a5a', trim: '#2a1a3c' },
     gilt: { name: 'GILT DOCKMASTER TRICORN', hat: '#1b3a34', hat2: '#0e1f1c', trim: '#f9c74f' },
-    crest: { name: 'HORNED SKULL CREST TRICORN', hat: '#2a2418', hat2: '#14100a', trim: '#e8e0cc' }
+    crest: { name: 'HORNED SKULL CREST TRICORN', hat: '#2a2418', hat2: '#14100a', trim: '#e8e0cc' },
+    archivist: { name: "ARCHIVIST'S SPECTACLES", hat: '#2a3038', hat2: '#14181e', trim: '#d4a84f' },
+    crab: { name: 'TRICORN CRAB HAT', hat: '#b3302e', hat2: '#6a1418', trim: '#f9c74f' }
   };
 
   /* reward -> the item it hands over */
@@ -76,7 +86,12 @@
     trophy: { item: 'ha_marlin', kind: 'hat', val: 'marlin' },
     trophy2: null,
     letter: { item: 'ha_gilt', kind: 'hat', val: 'gilt' },
-    voyage10: { item: 'co_storm', kind: 'coat', val: 'storm' }
+    voyage10: { item: 'co_storm', kind: 'coat', val: 'storm' },
+    j_archivist: { item: 'ha_archivist', kind: 'hat', val: 'archivist' },
+    mural_star: { item: 'co_murals', kind: 'coat', val: 'murals' },
+    egg_curio: { item: 'ha_crab', kind: 'hat', val: 'crab' },
+    field50: { item: 'hull_chart', kind: 'hull', val: 'chart' },
+    tale_glacial: { item: 'fg_glacialcrown', kind: 'figurehead', val: 'glacialcrown' }
   };
   var REG = false;
   function register() {
@@ -95,7 +110,8 @@
       ink: { name: 'KRAKEN INK', sail: '#4a3068', shade: '#2a1a3c', edge: '#b49ae8', hull: '#241a2c', trim: '#8a6ab8' },
       storm: { name: 'STORM GLASS', sail: '#c8d6ea', shade: '#7a8aa8', edge: '#ffffff', hull: '#2a3a52', trim: '#dfeaff' },
       glacier: { name: 'GLACIER SCALE', sail: '#dff2fb', shade: '#8fc4d8', edge: '#ffffff', hull: '#5e8a9a', trim: '#b6e6f5' },
-      ember: { name: 'SPIRE BANNER', sail: '#c94a0a', shade: '#7a2a06', edge: '#ffd166', hull: '#3a1a10', trim: '#ffd166' }
+      ember: { name: 'SPIRE BANNER', sail: '#c94a0a', shade: '#7a2a06', edge: '#ffd166', hull: '#3a1a10', trim: '#ffd166' },
+      chart: { name: 'CHARTMASTER', sail: '#efe3c6', shade: '#b49a62', edge: '#d4a84f', hull: '#2a3a4a', trim: '#d4a84f' }
     };
     for (var lk in LIV) {
       var id = 'hull_' + lk;
@@ -256,6 +272,11 @@
       ctx.fillStyle = '#8a8272'; ctx.fillRect(x - 5, y, 1, 1);
     } else if (kind === 'sand') {
       ctx.fillStyle = 'rgba(200,166,126,.55)'; ctx.fillRect(x - 9, y, 18, 1);
+    } else if (kind === 'chart') {
+      ctx.fillStyle = '#5a3a1e'; ctx.fillRect(x - 8, y - 12, 17, 1);
+      ctx.fillStyle = '#d4a84f'; ctx.fillRect(x - 8, y - 12, 1, 8); ctx.fillRect(x + 8, y - 12, 1, 8);
+      ctx.fillStyle = '#e8c04a'; ctx.fillRect(x - 1, y - 10, 3, 3);
+      ctx.fillStyle = '#9a7a48'; ctx.fillRect(x - 5, y - 9, 3, 1); ctx.fillRect(x + 3, y - 6, 4, 1);
     }
   }
 

@@ -282,6 +282,16 @@
       R(g, '#c8d6ea', x + 2, y - 4, 2, 2);
       R(g, '#4a5a78', x, y - 4, 1, 3); R(g, '#4a5a78', x + 5, y - 3, 1, 2);
       R(g, '#dfeaff', x + 2, y - 1, 2, 1);
+    },
+    glacialcrown: function (g, x, y) {
+      /* Tall Tale II reward: a frostbound crown on an ice-blue bow piece */
+      R(g, '#4a2c17', x - 1, y, 6, 2);
+      R(g, '#141824', x, y - 5, 7, 6);
+      R(g, '#2f6f86', x + 1, y - 5, 5, 5);
+      R(g, '#e8f8ff', x + 1, y - 6, 1, 3); R(g, '#e8f8ff', x + 3, y - 7, 1, 4); R(g, '#e8f8ff', x + 5, y - 6, 1, 3);
+      R(g, '#f9c74f', x + 1, y - 4, 5, 1);
+      R(g, '#7dffd1', x + 2, y - 3, 1, 1); R(g, '#ffffff', x + 4, y - 3, 1, 1);
+      R(g, '#bfe3f0', x, y - 2, 1, 2); R(g, '#bfe3f0', x + 6, y - 2, 1, 2);
     }
   };
 

@@ -63,32 +63,66 @@
   }
   function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
-  function makeLandmark(is, rng) {
-    var kind = rng() < 0.5 ? 'totem' : 'ribcage', spot = spotOn(is, rng), leg = { t: 'landmark', isl: is.id, kind: kind, spot: spot, done: false, struck: 0 };
-    if (kind === 'totem') leg.local = ['FIND THE CARVED TOTEM ON THIS ISLE AND RAISE THY LANTERN [A] AT ITS CHART PIN.', 'THE FACE WILL SHOW WHAT THE WOOD HID.'];
-    else leg.local = ['FIND THE BEACHED RIBCAGE ON THIS ISLE AND DIG [A] AT ITS CHART PIN.', 'THE SAND REMEMBERS.'];
+  /* ------------------------------------------------------------ expanded scroll pool (v178) */
+  var LV = {
+    totem: { name: 'CARVED TOTEM', pin: 'RAISE LANTERN', act: 'lantern',
+      verse: ['A RIDGE OF CARVED TOTEMS KEEPS THE OLD WATCH.', 'RAISE YOUR LANTERN TO THE TOTEM FACE AND READ WHAT THE WOOD HID.'],
+      local: ['FIND THE CARVED TOTEM ON THIS ISLE AND RAISE THY LANTERN [A] AT ITS CHART PIN.', 'THE FACE WILL SHOW WHAT THE WOOD HID.'] },
+    ribcage: { name: 'BEACHED RIBCAGE', pin: 'DIG THE RIBCAGE', act: 'dig',
+      verse: ['THE SAND REMEMBERS A BEAST THE SIZE OF A BRIG.', 'DIG BESIDE THE BEACHED RIBCAGE AND CLAIM WHAT THE TIDE LEFT.'],
+      local: ['FIND THE BEACHED RIBCAGE ON THIS ISLE AND DIG [A] AT ITS CHART PIN.', 'THE SAND REMEMBERS.'] },
+    arch: { name: 'STONE ARCH', pin: 'TRACE THE RUNES', act: 'lantern',
+      verse: ['A STONE ARCH STANDS WHERE THE OLD ROAD FELL INTO THE SEA.', 'RAISE YOUR LANTERN TO ITS KEYSTONE AND TRACE THE RUNES.'],
+      local: ['FIND THE BROKEN STONE ARCH ON THIS ISLE AND RAISE THY LANTERN [A] AT ITS CHART PIN.', 'THE KEYSTONE HOLDS A BRASS CIPHER.'] },
+    vent: { name: 'VOLCANIC VENT', pin: 'DIG THE VENT', act: 'dig',
+      verse: ['THE ROCK BREATHES FIRE THROUGH A VOLCANIC VENT.', 'COOL THE CRUST AND DIG WHAT THE EARTH KEPT.'],
+      local: ['FIND THE VOLCANIC VENT ON THIS ISLE AND DIG [A] AT ITS CHART PIN.', 'ASH HIDES THE BRASS TUBE.'] },
+    frozenship: { name: 'FROZEN WRECK', pin: 'DIG THE HULL', act: 'dig',
+      verse: ['A FROZEN SHIPWRECK SLEEPS LOCKED IN PACK ICE.', 'DIG THE RIME FROM HER HOLD AND FREE THE CIPHER.'],
+      local: ['FIND THE FROZEN SHIPWRECK ON THIS ISLE AND DIG [A] AT ITS CHART PIN.', 'THE RIME HOLDS AN OLD CREW\'S SECRET.'] }
+  };
+  var SCROLLS = [
+    { id: 'short', name: 'THE SHORT TRAIL (3 LEGS)', desc: 'ISLAND RIDDLE, OPEN-SEA WRECK, HIDDEN CACHE. 2.5X GOLD.', legs: 3, mul: 1, regions: null, kinds: ['totem', 'ribcage'], curse: 0.55 },
+    { id: 'long', name: 'THE LONG TRAIL (4 LEGS)', desc: 'TWO ISLAND CLUES, A WRECK AND A CACHE. 3.75X GOLD.', legs: 4, mul: 1.5, regions: null, kinds: ['totem', 'ribcage'], curse: 0.6 },
+    { id: 'arches', name: 'THE STONE ARCH PILGRIMAGE', desc: 'FOUR LEGS THROUGH ANCIENT STONE ARCHES. 4.4X GOLD.', legs: 4, mul: 1.75, regions: ['shore', 'ancient'], kinds: ['arch', 'arch', 'ribcage'], curse: 0.68 },
+    { id: 'ribs', name: 'THE BEACHED RIBCAGE RUN', desc: 'FOUR LEGS ALONG WILD SHORES AND RIBCAGES. 4.6X GOLD.', legs: 4, mul: 1.85, regions: ['shore', 'wilds', 'ancient'], kinds: ['ribcage', 'arch'], curse: 0.7 },
+    { id: 'totems', name: 'THE TOTEM RIDGES', desc: 'FOUR LEGS OVER WILD AND ANCIENT TOTEM RIDGES. 4.8X GOLD.', legs: 4, mul: 1.95, regions: ['wilds', 'ancient'], kinds: ['totem', 'totem', 'ribcage'], curse: 0.72 },
+    { id: 'vents', name: 'THE VOLCANIC VENTS', desc: 'FOUR LEGS ACROSS ROARING VENTS AND ASH. 5.2X GOLD.', legs: 4, mul: 2.1, regions: ['roar'], kinds: ['vent', 'arch', 'totem'], curse: 0.75 },
+    { id: 'frozen', name: 'THE FROZEN FRONTIER LOG', desc: 'FOUR LEGS OVER FROZEN WRECKS AND ICE-FLOES. 5.6X GOLD.', legs: 4, mul: 2.3, regions: ['frost'], kinds: ['frozenship', 'frozenship', 'arch'], curse: 0.8 },
+    { id: 'sovereign', name: "THE SOVEREIGN'S RIDDLE", desc: 'FOUR LEGS ACROSS ALL FIVE SEAS AND EVERY LANDMARK. 6X GOLD.', legs: 4, mul: 2.5, regions: null, kinds: ['arch', 'ribcage', 'totem', 'vent', 'frozenship'], curse: 0.85 }
+  ];
+  var SHORT = 0, LONG = 1;
+  function scrollOf(v) { return SCROLLS[clamp(v | 0, 0, SCROLLS.length - 1)] || SCROLLS[0]; }
+  function lv(k) { return LV[k] || LV.ribcage; }
+  function makeLandmark(is, rng, pref) {
+    var kind = LV[pref] ? pref : (rng() < 0.5 ? 'totem' : 'ribcage');
+    var spot = spotOn(is, rng), leg = { t: 'landmark', isl: is.id, kind: kind, spot: spot, done: false, struck: 0 };
+    leg.local = lv(kind).local.slice();
     return leg;
   }
-  var SHORT = 0, LONG = 1;
   function makeTrail(variant, src) {
-    var rng = mulberry((Date.now() & 0xffffff) ^ (variant * 7919)), pool = named(), legs = [];
-    function pick(excl) { var l = pool.filter(function (i) { return !excl.some(function (e) { return e && e.id === i.id; }); }); return l[Math.floor(rng() * l.length)]; }
+    var sc = scrollOf(variant), vi = SCROLLS.indexOf(sc);
+    var rng = mulberry((Date.now() & 0xffffff) ^ (vi * 7919)), all = named();
+    var pool = sc.regions ? all.filter(function (i) { return sc.regions.indexOf(i.region) >= 0; }) : all;
+    if (pool.length < 4) pool = all;
+    var legs = [];
+    function pick(excl) { var l = pool.filter(function (i) { return !excl.some(function (e) { return e && e.id === i.id; }); }); if (!l.length) l = all; return l[Math.floor(rng() * l.length)]; }
     var A = pick([]), B = pick([A]), C = pick([A, B]);
-    var lm1 = makeLandmark(A, rng); lm1.verse = islandRiddle(A); legs.push(lm1);
+    var lm1 = makeLandmark(A, rng, sc.kinds[0]); lm1.verse = lv(lm1.kind).verse.concat(islandRiddle(A)); legs.push(lm1);
     var sea = seaSpot(rng, ctr(B)), wreck = { t: 'wreck', x: sea.x, y: sea.y, done: false };
-    if (variant === SHORT) {
-      wreck.verse = ['THE BRASS TUBE UNROLLS A SECOND VERSE:'].concat(seaRiddle(sea.x, sea.y));
-      wreck.after = ['THE LOGBOOK SPEAKS:'].concat(islandRiddle(B));
-      var cache = { t: 'cache', isl: B.id, spot: spotOn(B, rng), done: false, struck: 0, verse: wreck.after, local: ['THE CACHE SLEEPS WHERE THE ' + dir8(0, 0) + ' BEACH BITES.'] };
+    wreck.verse = ['THE BRASS TUBE UNROLLS A SECOND VERSE:'].concat(seaRiddle(sea.x, sea.y));
+    if (sc.legs <= 3) {
+      var k2 = sc.kinds[1] || sc.kinds[0];
+      wreck.after = ['THE LOGBOOK SPEAKS:'].concat(lv(k2).verse).concat(islandRiddle(B));
+      var cache = { t: 'cache', isl: B.id, spot: spotOn(B, rng), done: false, struck: 0, verse: wreck.after, local: [] };
       legs.push(wreck, cache);
     } else {
-      wreck.verse = ['THE BRASS TUBE UNROLLS A SECOND VERSE:'].concat(seaRiddle(sea.x, sea.y));
-      var lm2 = makeLandmark(B, rng); lm2.verse = ['THE LOGBOOK SPEAKS:'].concat(islandRiddle(B)); wreck.after = lm2.verse;
+      var lm2 = makeLandmark(B, rng, sc.kinds[1] || sc.kinds[0]); lm2.verse = ['THE LOGBOOK SPEAKS:'].concat(lv(lm2.kind).verse).concat(islandRiddle(B)); wreck.after = lm2.verse;
       var cache2 = { t: 'cache', isl: C.id, spot: spotOn(C, rng), done: false, struck: 0, verse: ['A SECOND TUBE, A LAST VERSE:'].concat(islandRiddle(C)), local: [] };
       legs.push(wreck, lm2, cache2);
     }
     legs.forEach(function (l) { if (l.t === 'cache') { var c = ctr(World.islandById(l.isl)); l.local = ['DIG WHERE THE ' + dir8(l.spot.x - c.x, l.spot.y - c.y) + ' SHORE CURLS. LAND ON THE ISLE AND TAP THE CACHE PIN.']; } });
-    return { v: variant, i: 0, legs: legs, hint: 0, src: src || 'table', t0: now(), shown: -1, arrived: -1 };
+    return { v: vi, i: 0, legs: legs, hint: 0, src: src || 'table', t0: now(), shown: -1, arrived: -1 };
   }
   function trail() { return S().trail; }
   function curLeg() { var t = trail(); return t ? t.legs[t.i] : null; }
@@ -110,10 +144,10 @@
     setTimeout(function () { SC.local = false; Extras.open('scroll'); }, 400);
   }
   function finish() {
-    var t = trail(), g = G(), s = S(), mul = t.v === LONG ? 1.5 : 1, pen = t.hint ? 0.8 : 1;
+    var t = trail(), g = G(), s = S(), sc = scrollOf(t.v), mul = sc.mul, pen = t.hint ? 0.8 : 1;
     var gold = Math.round(750 * 2.5 * mul * pen);
     Crew.addPersonal(gold); Crew.addHoard(Math.round(gold / 3)); Extras.guildXp('hoarders', Math.round(500 * mul)); Extras.guildXp('merchant', 200);
-    var cursed = Math.random() < 0.55, curse = cursed ? Extras.rollCurse(1) : null, prize;
+    var cursed = Math.random() < sc.curse, curse = cursed ? Extras.rollCurse(1) : null, prize;
     if (cursed && g && g.sloop && g.sloop.chests) {
       g.sloop.chests.push({ tier: 3, ashen: false, curse: curse });
       prize = Extras.curseName(curse) + ' LASHED TO YOUR DECK (3X GOLD AT TURN-IN)';
@@ -121,12 +155,12 @@
       var payout = Math.round(750 * 3 * mul * pen);
       Crew.addPersonal(payout);
       prize = Extras.curseName(curse) + ' SOLD FOR +' + payout + 'G';
-    } else { Extras.addItem({ kind: 'trinket', name: "COLLECTOR'S TRINKET", id: 'trinket', val: 360, cook: 0 }); prize = "A COLLECTOR'S TRINKET (SELL AT A SEAPOST)"; }
+    } else { Extras.addItem({ kind: 'trinket', name: "COLLECTOR'S TRINKET", id: 'trinket', val: Math.round(360 * mul), cook: 0 }); prize = "A COLLECTOR'S TRINKET WORTH " + Math.round(360 * mul) + 'G (SELL AT A SEAPOST)'; }
     s.path++; s.trailDone++; s.letters++;
     var rank = s.path >= 5 ? 'III' : s.path >= 3 ? 'II' : s.path >= 1 ? 'I' : '';
     s.trail = null; Extras.save();
     if (window.Cmd && Cmd.check) Cmd.check();
-    FIN = { gold: gold, hoard: Math.round(gold / 3), prize: prize, path: s.path, rank: rank };
+    FIN = { gold: gold, hoard: Math.round(gold / 3), prize: prize, path: s.path, rank: rank, name: sc.name };
     try { Crew.logLine('ANCIENT CACHE FOUND: +' + gold + 'g. PATHFINDER ' + rank + '.'); } catch (e) { }
     toast('PATHFINDER ' + rank + '! ANCIENT CACHE FOUND', 'gold');
     if (window.Game && Game.ensureLead) Game.ensureLead('A BOTTLED LEAD');
@@ -163,18 +197,18 @@
   function pinUse(leg) {
     if (!leg || curLeg() !== leg || leg.done) return false;
     var g = G();
-    if (leg.t === 'landmark' && leg.kind === 'totem') {
+    if (leg.t === 'landmark' && lv(leg.kind).act === 'lantern') {
       if (leg.lit) return false;
       leg.lit = 1; sfx('pickup');
-      toast('LANTERN RAISED. THE TOTEM FACE OPENS', 'gold');
-      advance('THE TOTEM FACE OPENS: A BRASS CIPHER TUBE!');
+      toast('LANTERN RAISED. THE ' + lv(leg.kind).name + ' OPENS', 'gold');
+      advance('THE ' + lv(leg.kind).name + ' OPENS: A BRASS CIPHER TUBE!');
       return true;
     }
     if (leg.t === 'landmark' || leg.t === 'cache') {
       leg.struck = (leg.struck | 0) + 1; sfx('dig'); if (g) g.shake = 2;
       setTimeout(function () { sfx('clunk'); }, 140);
       if (leg.t === 'cache') advance();
-      else advance('A BRASS CIPHER TUBE! THE SAND GAVE IT UP');
+      else advance('A BRASS CIPHER TUBE! THE ' + lv(leg.kind).name + ' GAVE IT UP');
       return true;
     }
     return false;
@@ -200,8 +234,8 @@
     var t = trail(), leg = curLeg();
     if (!t || !leg || (leg.t !== 'landmark' && leg.t !== 'cache') || leg.isl !== ctx.islandId) return [];
     var pos = artPin(ctx, leg);
-    var nm = leg.t === 'cache' ? 'ANCIENT CACHE' : leg.kind === 'totem' ? 'CARVED TOTEM' : 'BEACHED RIBCAGE';
-    var primary = leg.t === 'cache' ? 'DIG THE CACHE' : leg.kind === 'totem' ? 'RAISE LANTERN' : 'DIG THE RIBCAGE';
+    var nm = leg.t === 'cache' ? 'ANCIENT CACHE' : lv(leg.kind).name;
+    var primary = leg.t === 'cache' ? 'DIG THE CACHE' : lv(leg.kind).pin;
     return [{
       id: 'trail-pin', icon: leg.t === 'cache' ? 'chest' : 'skull', x: pos.x, y: pos.y,
       name: nm, sub: 'CARTOGRAPHER TRAIL - LEG ' + (t.i + 1) + ' OF ' + t.legs.length,
@@ -245,6 +279,52 @@
     R(ctx, x + 8, y - 40, 7, 3, W[0]); R(ctx, x + 8, y - 39, 5, 1, '#1f9aa8'); R(ctx, x + 8, y - 37, 4, 3, W[0]); R(ctx, x + 9, y - 37, 2, 2, '#e85d04');
     R(ctx, x - 4, y - 52, 9, 6, W[0]); R(ctx, x - 3, y - 51, 7, 4, '#c9a227'); R(ctx, x - 3, y - 51, 7, 1, '#ffe08a'); R(ctx, x - 1, y - 55, 3, 4, '#e85d04');
     if (lit) { ctx.globalAlpha = 0.18; R(ctx, x - 16, y - 58, 33, 60, '#fff275'); ctx.globalAlpha = 1; for (var s = 0; s < 7; s++) { var q = (t * 1.5 + s / 7) % 1; R(ctx, x - 9 + s * 3, Math.round(y - 52 - q * 14), 1, 1, '#fff275'); } }
+  }
+  function drawArch(ctx, x, y, t, lit) {
+    R(ctx, x - 26, y - 1, 53, 4, 'rgba(0,0,0,.25)');
+    function stone(sx, sy, sw, sh, top) {
+      R(ctx, sx - 1, sy - 1, sw + 2, sh + 2, '#14100c');
+      R(ctx, sx, sy, sw, sh, '#596a60'); R(ctx, sx, sy, sw, 2, top || '#7a8a7c'); R(ctx, sx, sy + sh - 2, sw, 2, '#3a4a44');
+      if (sw > 8) R(ctx, sx + 2, sy + 3, sw - 4, 1, '#4a5a50');
+    }
+    stone(x - 24, y - 34, 10, 34); stone(x + 14, y - 34, 10, 34);
+    for (var a = 0; a < 9; a++) {
+      var ang = Math.PI + a * Math.PI / 8, ax = x + Math.cos(ang) * 21, ay = y - 34 + Math.sin(ang) * 18;
+      stone(Math.round(ax) - 4, Math.round(ay) - 4, 8, 8, a === 4 ? '#8a9a8c' : '#7a8a7c');
+    }
+    stone(x - 5, y - 56, 10, 8, '#9aa79a');
+    dith(ctx, '#2a5a3a', x - 23, y - 20, 8, 12, 3); dith(ctx, '#3f7a4a', x + 15, y - 12, 8, 8, 3);
+    var rune = lit ? '#7dffd1' : '#2f5a52';
+    R(ctx, x - 2, y - 54, 4, 4, '#14100c'); R(ctx, x - 1, y - 53, 2, 2, rune);
+    if (lit) { for (var s = 0; s < 5; s++) { var q = (t * 1.4 + s / 5) % 1; R(ctx, x - 10 + s * 5, Math.round(y - 58 - q * 10), 1, 1, '#bff8ff'); } }
+  }
+  function drawVent(ctx, x, y, t, lit) {
+    R(ctx, x - 22, y - 1, 45, 4, 'rgba(0,0,0,.25)');
+    function rock(sx, sy, sw, sh, tone) { R(ctx, sx - 1, sy - 1, sw + 2, sh + 2, '#14100c'); R(ctx, sx, sy, sw, sh, tone || '#3a2a2a'); R(ctx, sx, sy, sw, 2, '#5a4a48'); R(ctx, sx, sy + sh - 2, sw, 2, '#24181a'); }
+    rock(x - 20, y - 10, 16, 10); rock(x - 4, y - 18, 18, 18); rock(x + 10, y - 12, 14, 12);
+    R(ctx, x - 2, y - 24, 12, 5, '#14100c'); R(ctx, x, y - 23, 8, 3, '#1a0f10');
+    for (var i = 0; i < 4; i++) {
+      var ph = (t * 1.3 + i * 0.25) % 1;
+      R(ctx, x + 2 + Math.round(Math.sin(t * 3 + i) * 2), Math.round(y - 26 - ph * 18), 2, 2, ph < 0.4 ? '#ffe08a' : ph < 0.75 ? '#e85d04' : '#8a2a10');
+    }
+    var glow = lit ? '#ffd166' : (Math.floor(t * 3) & 1 ? '#e85d04' : '#c94a0a');
+    R(ctx, x - 1, y - 10, 8, 2, glow); R(ctx, x + 2, y - 16, 2, 6, glow);
+    R(ctx, x - 12, y - 16, 2, 2, lit ? '#ffd166' : '#8a4a1a');
+  }
+  function drawFrozenWreck(ctx, x, y, t, lit) {
+    R(ctx, x - 28, y - 1, 57, 4, 'rgba(0,0,0,.25)');
+    R(ctx, x - 26, y - 4, 50, 4, '#bfe3f0'); R(ctx, x - 24, y - 5, 44, 1, '#e8f8ff');
+    for (var c = -22; c <= 20; c++) {
+      var u = (c + 22) / 42, top = Math.round(y - 16 + u * 8), bot = Math.round(y - 3 + Math.abs(u - 0.45) * 6);
+      R(ctx, x + c, top, 1, bot - top + 1, '#14100c');
+      R(ctx, x + c, top + 1, 1, bot - top - 1, ((c + 30) % 8) < 1 ? '#2f5a6a' : (bot - top > 8 ? '#3a7a8a' : '#2a5a6a'));
+      R(ctx, x + c, top + 1, 1, 1, '#bfe3f0');
+    }
+    R(ctx, x - 12, y - 36, 4, 22, '#14100c'); R(ctx, x - 11, y - 36, 2, 22, '#3a6a7a'); R(ctx, x - 13, y - 37, 6, 2, '#14100c');
+    for (var cl = 0; cl < 8; cl++) { var dr = 5 + (cl % 3) * 2; R(ctx, x - 8 + cl, y - 32, 1, dr + 4, '#14100c'); R(ctx, x - 8 + cl, y - 32, 1, dr, cl & 1 ? '#f4ecd8' : '#c8d6e0'); }
+    R(ctx, x - 2, y - 22, 9, 7, '#14100c'); R(ctx, x, y - 20, 5, 3, lit ? '#7dffd1' : '#1f4a5a');
+    for (var f = 0; f < 5; f++) R(ctx, Math.round(x - 24 + f * 10 + Math.sin(t * 2 + f) * 2), y + 2, 6, 1, '#e8f8ff');
+    if (lit) { for (var s = 0; s < 5; s++) { var q = (t * 1.5 + s / 5) % 1; R(ctx, x - 10 + s * 4, Math.round(y - 38 - q * 8), 1, 1, '#eaffff'); } }
   }
   function drawRib(ctx, x, y) {
     R(ctx, x - 22, y - 1, 45, 4, 'rgba(0,0,0,.25)');
@@ -325,26 +405,30 @@
     roll(ctx, 14); roll(ctx, 292);
     Art.panel(ctx, 40, 26, 400, 266, 'parch');
     if (FIN) {
-      T(ctx, 'THE ANCIENT CACHE', 240, 36, 'ink', 'center', null);
-      T(ctx, 'PATHFINDER ' + FIN.rank + '  (' + FIN.path + ' TRAILS)', 240, 52, 'brown', 'center', null);
-      T(ctx, '+' + FIN.gold + ' PERSONAL   +' + FIN.hoard + ' HOARD', 240, 80, 'ink', 'center', null);
-      T(ctx, '+500 GOLD HOARDERS XP   +200 MERCHANT ALLIANCE XP', 240, 94, 'brown', 'center', null);
-      T(ctx, 'LETTER OF RECOMMENDATION EARNED', 240, 112, 'ink', 'center', null);
-      wrapLines('YOUR FIND: ' + FIN.prize, 52).forEach(function (l, i) { T(ctx, l, 240, 136 + i * 11, 'ink', 'center', null); });
+      T(ctx, 'THE ANCIENT CACHE', 240, 34, 'ink', 'center', null);
+      T(ctx, FIN.name || "A CARTOGRAPHER'S TRAIL", 240, 46, 'brown', 'center', null);
+      T(ctx, 'PATHFINDER ' + FIN.rank + '  (' + FIN.path + ' TRAILS)', 240, 60, 'brown', 'center', null);
+      T(ctx, '+' + FIN.gold + ' PERSONAL   +' + FIN.hoard + ' HOARD', 240, 84, 'ink', 'center', null);
+      T(ctx, '+500 GOLD HOARDERS XP   +200 MERCHANT ALLIANCE XP', 240, 98, 'brown', 'center', null);
+      T(ctx, 'LETTER OF RECOMMENDATION EARNED', 240, 114, 'ink', 'center', null);
+      wrapLines('YOUR FIND: ' + FIN.prize, 52).forEach(function (l, i) { T(ctx, l, 240, 138 + i * 11, 'ink', 'center', null); });
       sealDraw(ctx, 240, 214);
       btn(hot, ctx, 190, 262, 100, 18, 'CLOSE', function () { FIN = null; Extras.close(); });
       return;
     }
     if (!t) {
       T(ctx, "CARTOGRAPHER'S TRAILS", 240, 34, 'ink', 'center', null);
-      T(ctx, 'DEDUCE THE DESTINATION. NO AUTO-PIN. THE SEA CHART GRID IS YOUR TOOL.', 240, 50, 'brown', 'center', null);
-      T(ctx, 'PATHFINDER TRAILS DONE ' + S().trailDone, 240, 62, 'brown', 'center', null);
-      [['THE SHORT TRAIL  (3 LEGS)', 'ISLAND RIDDLE, OPEN-SEA WRECK, HIDDEN CACHE. 2.5X GOLD.', SHORT], ['THE LONG TRAIL  (4 LEGS)', 'TWO ISLAND CLUES, A WRECK AND A CACHE. 3.75X GOLD.', LONG]].forEach(function (o, i) {
-        var y = 84 + i * 70; Art.panel(ctx, 60, y, 360, 58, 'dark'); T(ctx, o[0], 70, y + 8, 'gold', 'left'); wrapLines(o[1], 54).forEach(function (l, k) { T(ctx, l, 70, y + 22 + k * 10, 'white', 'left'); });
-        T(ctx, 'GUARANTEED CURSED CHEST OR COLLECTOR\'S TRINKET + PATHFINDER', 70, y + 44, 'teal', 'left');
-        (function (v) { hot.push({ x: 60, y: y, w: 360, h: 58, fn: function () { if (start(v, 'table')) { Extras.close(); setTimeout(function () { Extras.open('scroll'); }, 50); } } }); })(o[2]);
+      T(ctx, 'DEDUCE THE DESTINATION. NO AUTO-PIN. EIGHT SCROLLS ACROSS THE FIVE SEAS.', 240, 48, 'brown', 'center', null);
+      T(ctx, 'PATHFINDER TRAILS DONE ' + S().trailDone, 240, 59, 'brown', 'center', null);
+      SCROLLS.forEach(function (o, i) {
+        var col = i % 2, row = Math.floor(i / 2), x = 52 + col * 198, y = 70 + row * 45;
+        Art.panel(ctx, x, y, 178, 42, 'dark');
+        T(ctx, o.name, x + 7, y + 5, 'gold', 'left');
+        wrapLines(o.desc, 27).slice(0, 2).forEach(function (l, k) { T(ctx, l, x + 7, y + 15 + k * 9, 'white', 'left'); });
+        (function (v) { hot.push({ x: x, y: y, w: 178, h: 42, fn: function () { if (start(v, 'table')) { Extras.close(); setTimeout(function () { Extras.open('scroll'); }, 50); } } }); })(i);
       });
-      btn(hot, ctx, 190, 262, 100, 18, 'CLOSE', function () { Extras.close(); });
+      T(ctx, 'GUARANTEED CURSED CHEST OR TRINKET + PATHFINDER SEAL', 240, 255, 'teal', 'center', null);
+      btn(hot, ctx, 190, 266, 100, 18, 'CLOSE', function () { Extras.close(); });
       return;
     }
     var leg = curLeg();
@@ -365,6 +449,6 @@
   Extras.register('scroll', SCROLL);
 
   /* bottles can carry a trail */
-  Extras.bottleTrail = function () { if (trail() || Math.random() > 0.35) return false; return start(Math.random() < 0.8 ? SHORT : LONG, 'bottle'); };
-  window.Trails = { art: { totem: drawTotem, rib: drawRib, wreck: drawWreck }, start: start, trail: trail, cur: curLeg, open: function () { SC.local = false; Extras.open('scroll'); }, cellOf: cellOf, dbg: function () { return { t: trail(), SC: SC, FIN: FIN }; }, advance: advance, pinUse: pinUse, nearIsland: nearIsland, pins: function () { var c = dioramaCtx(); return c ? trailPins(c) : []; } };
+  Extras.bottleTrail = function () { if (trail() || Math.random() > 0.35) return false; return start(Math.random() < 0.5 ? SHORT : Math.floor(Math.random() * SCROLLS.length), 'bottle'); };
+  window.Trails = { art: { totem: drawTotem, rib: drawRib, arch: drawArch, vent: drawVent, frozenship: drawFrozenWreck, wreck: drawWreck }, start: start, trail: trail, cur: curLeg, open: function () { SC.local = false; Extras.open('scroll'); }, cellOf: cellOf, dbg: function () { return { t: trail(), SC: SC, FIN: FIN, SCROLLS: SCROLLS }; }, advance: advance, pinUse: pinUse, nearIsland: nearIsland, pins: function () { var c = dioramaCtx(); return c ? trailPins(c) : []; }, scrolls: function () { return SCROLLS; } };
 })();

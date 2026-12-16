@@ -168,6 +168,24 @@
       'MY LAST COIN IS BURIED BENEATH THE CAIRN. TAKE IT. RAISE A LANTERN. THE SEA REMEMBERS THOSE WHO ASK POLITELY.'] }
   ];
   var MURALS = ['THE DROWNED SERPENT', 'THE LONG WAKE', 'THE KEG STARS', 'THE ANCHOR LIGHTS', 'THE GHOST WHALE', 'THE BRASS GULL'];
+  var MURAL_TEXT = [
+    'A SERPENT COILS THROUGH PAINTED WAVES. ITS EYE WAS PAINTED LAST, AFTER THE CREW SWORE IT HAD MOVED.',
+    'A LONG WAKE CUTS ACROSS A STAR-FIELD. SOMEONE COUNTED THE STARS AND LEFT A TRAIL OF PALE BLUE DOTS.',
+    'SEVEN KEGS RISE AS A CROWN OF STARS OVER THE HORIZON. THE OLD BREWERS CALLED THIS THEIR TRUE NORTH.',
+    'ANCHORS HANG IN THE DARK LIKE LANTERNS. EACH ONE CARRIES A SMALL FLAME AT ITS RING.',
+    'A GHOST WHALE SWIMS THROUGH THE CAVE ROOF, RIBBED IN BONE-WHITE PAINT. THE PAINTER LEFT A HARPOON UNTHROWN.',
+    'A BRASS GULL SPREADS ITS WINGS ACROSS THE GOLDEN STARS. ITS BEAK POINTS TO THE NEAREST FRESH WATER.'
+  ];
+  var MURAL2 = [
+    { title: 'THE CROWN CONSTELLATION', art: 'crown', trinket: 'STAR-GLASS TRINKET', text: 'SEVEN STARS RING A CROWN OVER THE NORTHERN ICE. THE OLD PAINTERS KNEW WHO WOULD WEAR IT.' },
+    { title: "THE KRAKEN'S TIDE", art: 'kraken', trinket: 'KRAKEN-BEAD TRINKET', text: 'COILS RISE FROM A GLOWING WAVE. THE EYE IN THE MURAL IS PAINTED WITH GROUND SHELL AND STILL SEEMS TO FOLLOW YOU.' },
+    { title: 'THE LANTERN BEARER', art: 'lantern', trinket: 'LANTERN-SHARD TRINKET', text: 'A FIGURE HOLDS A LANTERN ABOVE A HUNGRY SEA. THE PAINT IS WARM TO THE TOUCH.' },
+    { title: 'THE LEVIATHAN COIL', art: 'leviathan', trinket: 'LEVIATHAN-SCALE TRINKET', text: 'A LONG JAW CLOSES AROUND A HULL. THE CREW WHO PAINTED IT SWORE THE MONSTER BLINKED.' },
+    { title: 'THE COMPASS ROSE STARS', art: 'compass', trinket: "CARTOGRAPHER'S BEAD", text: 'TRUE NORTH BURNS RED. THE OTHER THREE POINTS WERE LEFT TO THE MERCY OF THE TIDE.' },
+    { title: 'THE DROWNED MOON', art: 'moon', trinket: 'MOON-TIDE TRINKET', text: 'A CRESCENT SUNK BENEATH THE HORIZON, RINGED BY SILVER FISH. THE TIDE PULLS TO IT STILL.' },
+    { title: 'THE SERPENT OF SALT', art: 'serpent', trinket: 'SALT-SERPENT FANG', text: 'A WHITE SERPENT WEAVES THROUGH CRYSTAL WAVES. SALT GROWS ON ITS BACK LIKE ARMOR.' },
+    { title: 'THE TWIN TIDES', art: 'twins', trinket: 'TWIN-TIDE TRINKET', text: 'TWO WAVES FACE EACH OTHER, ONE GOLD AND ONE TEAL. SAILORS SAY THEY ARGUE OVER THE WEATHER.' }
+  ];
   var EGGS = [
     { key: 'chess', title: 'THE ETERNAL GAME', text: 'TWO SKELETONS, ONE CLIFF, ONE CHESSBOARD. THE WHITE KING HAS NOT MOVED IN THREE CENTURIES. NEITHER HAS THE BLACK ONE. THEY ARE BOTH VERY POLITE ABOUT IT.' },
     { key: 'crab', title: 'THE TRICORN CRAB', text: 'A CRAB IN A TINY TRICORN TIPS ITS HAT TO YOU AND SCUTTLES OFF, CAPTAIN OF NOTHING AND PROUD OF IT.' },
@@ -180,11 +198,63 @@
     { key: 'officer', title: 'HERE LIES OFFIZERWEENIE', text: 'A SKELETON IN A CONSTABLE CAP, ONE BONY HAND SALUTING, THE OTHER STILL GRIPPING A HOT SAUSAGE. THE PLAQUE: HE DIED ON DUTY. THE SAUSAGE DID NOT.' },
     { key: 'cheez', title: 'HERE LIES DOUBLEXCHEEZ', text: 'A SKELETON BURIED IN CHEESE UP TO THE RIBS, WITH A VERY SMUG MOUSE ON HIS HEAD. THE PLAQUE: DOUBLE THE CHEESE. HALF THE REGRETS.' },
     { key: 'sandcastle', title: 'THE LONELY SANDCASTLE', text: 'A PERFECT LITTLE SANDCASTLE, FLAG AND ALL. THE TIDE NEVER TAKES IT. NOBODY KNOWS WHO KEEPS BUILDING IT.' },
-    { key: 'duck', title: 'THE RUBBER DUCK OF DESTINY', text: 'A YELLOW DUCK SITS ON A ROCK, WATCHING THE HORIZON WITH GREAT PURPOSE. YE FEEL JUDGED. YE FEEL BLESSED.' }
+    { key: 'duck', title: 'THE RUBBER DUCK OF DESTINY', text: 'A YELLOW DUCK SITS ON A ROCK, WATCHING THE HORIZON WITH GREAT PURPOSE. YE FEEL JUDGED. YE FEEL BLESSED.' },
+    { key: 'tankard', title: 'THE SUNKEN GOLDEN TANKARD', text: 'A GOLDEN TANKARD RESTS ON A CORAL ALTAR UNDER THE TIDE. BUBBLES RISE THROUGH THE LID. NOBODY HAS EVER DRAINED IT.' },
+    { key: 'kegtower', title: "THE COOPER'S LAST TOWER", text: 'A SKELETON COOPER HOLDS FIVE KEGS IN A LEANING TOWER, GRINNING. THE TOP KEG HAS NEVER FALLEN. HE TAKES GREAT PRIDE IN THIS.' },
+    { key: 'cannon', title: 'THE POLITE LITTLE CANNON', text: 'A MINIATURE BRASS CANNON SITS ON A BED OF SHELLS WITH A DAISY PLUGGED IN ITS MUZZLE. IT HAS NEVER FIRED AND WOULD PREFER NOT TO START.' },
+    { key: 'compassrose', title: 'THE CARVED COMPASS ROSE', text: 'A STONE COMPASS ROSE THE WIDTH OF A SHIP\'S WHEEL IS CARVED INTO THE CLIFF. THE NEEDLE POINTS AT WHATEVER YOU NEED MOST.' },
+    { key: 'mcflytribute', title: 'THE MCFLY XXVI TRIBUTE', text: 'A GILDED PLINTH HOLDS A TINY HOVERBOARD, A CRACKED PAIR OF SUNGLASSES AND A BANNER MARKED XXVI. A PLAQUE READS: STILL RIDING, STILL LATE.' },
+    { key: 'parrots', title: 'THE THREE-PIECE PARROT BAND', text: 'THREE PARROTS PERCH ON A DRIFTWOOD MAST, ONE RED, ONE GREEN, ONE BLUE. THEY ARGUE ABOUT THE TUNE BUT NEVER THE TEMPO.' },
+    { key: 'message', title: 'THE BOTTLE LIBRARY', text: 'A CRATE OF TINY MESSAGE BOTTLES, EACH LABELLED FOR "WHOEVER STILL BELIEVES". ONE IS WARM TO THE TOUCH. ONE SMELLS OF GROG.' }
+  ];
+  /* 10 new castaway and founder journals: short 3-line parchment logs */
+  var JOURNALS2 = [
+    { title: "VANE'S QUARTERMASTER LOG", lines: [
+      'DAY 9. THE CAPTAIN CALLS IT A COMPASS. I CALL IT A WAY TO ROB A DEAD KING.',
+      'THE MUTINEERS BURIED THE ASTROLABE AT SHIPWRECK BAY AND SWORE ON A SALT-STAINED KEG.',
+      'IF THE BRASS SINGS AGAIN, LORD BRINEWAKE WILL WAKE BELOW ANCIENT GOLD. SAIL WARNED.' ] },
+    { title: 'THE FIRST TALLY AT K-11', lines: [
+      'WE HAD NO ROOF, NO GROG AND ONE BORROWED KEG. WE HAD A NAME: THE GLORIOUS SEA DOG.',
+      'THE FOUNDERS CARVED IT OVER THE DOOR AND SWORE GLORY OUTLASTS GOLD.',
+      'EVERY TANKARD RAISED IN THAT TAVERN SINCE IS A VOTE FOR THE OATH.' ] },
+    { title: 'LOG OF THE ASHEN HELMSMAN', lines: [
+      'THE ROAR BURNED OUR SAILS TO LACE AND OUR CHARTS TO ASH.',
+      'WE SAILED BY THE GLOW OF THE VENTS UNTIL THE VENTS BECAME OUR LANTERNS.',
+      'DO NOT DIG A VOLCANIC VENT UNLESS YOU ARE READY TO MEET WHAT SLEEPS IN THE HEAT.' ] },
+    { title: 'THE FROSTBOUND CREW', lines: [
+      'RIMEHOLD TOOK US IN WHEN THE PACK ICE CLOSED AROUND OUR KEEL.',
+      'THE WARDEN SAYS THE CROWN UNDER GLACIER\'S MAW BELONGS TO NO LIVING CAPTAIN.',
+      'WE LEFT A LANTERN AT THE WALL. THE ICE REMEMBERED IT.' ] },
+    { title: "THE TOTEM CARVER'S NOTE", lines: [
+      'I CARVE A FACE FOR EVERY WATCH THAT NEVER CAME BACK FROM THE WILDS.',
+      'STAND BEFORE THE RIDGE, RAISE YOUR LANTERN, AND THE WOOD WILL ANSWER.',
+      'A FACE WITH GLOWING EYES IS A WARNING, NOT A WELCOME.' ] },
+    { title: "THE LANTERN WIDOW'S PRAYER", lines: [
+      'WHEN THE MURAL DARKENS, DO NOT STRIKE A FLINT. BRING A LANTERN AND PATIENCE.',
+      'THE OLD PAINTERS HID STARS IN THE STONE AND MONSTERS IN THE SHADOWS.',
+      'LIGHT THEM BOTH AND THE CAVE GIVES UP A TRINKET.' ] },
+    { title: 'LOG OF THE SUNKEN SOVEREIGN', lines: [
+      'SHE WAS A GOLDEN GALLEON ONCE, CARRYING A COMPASS THAT POINTED TO WHAT A SAILOR FEARED.',
+      'THE CREW MUTINIED. THE SEA TOOK HER. THE COMPASS STILL TURNS.',
+      'THREE LEGS: THE ANCIENT ISLES, THE WILDS, AND THE SEA-CAVERN UNDER ANCIENT GOLD.' ] },
+    { title: "THE CARTOGRAPHER'S LAST BEARING", lines: [
+      'EVERY TRAIL IS A QUESTION ASKED OF THE SEA. THE SEA NEVER ANSWERS TWICE THE SAME WAY.',
+      'I DREW EIGHT SCROLLS BEFORE THE INK RAN COLD: ARCHES, RIBS, TOTEMS, VENTS AND FROZEN WRECKS.',
+      'FINISH ONE AND THE HOARDERS WILL STAMP YOUR NAME IN THE LEDGER.' ] },
+    { title: "THE FOUNDERS' OATH AT K-11", lines: [
+      'LET NO KEG RUN DRY WHILE A FRIEND STILL THIRSTS.',
+      'LET NO CREW SAIL ALONE INTO THE DARK.',
+      'LET THE DOOR OF THE GLORIOUS SEA DOG STAND OPEN TO EVERY HONEST ROOKIE.' ] },
+    { title: 'THE CASTAWAY OF DRIFTICE', lines: [
+      'MY SHIP IS FROZEN IN THE FLOE. I COUNT THE STARS TO STAY AWAKE.',
+      'THERE IS A CROWN IN THE DEEP ICE. I HEARD IT SING WHEN THE AURORA BURNED.',
+      'IF YOU FIND MY LANTERN, RAISE IT HIGH. SOMEONE ELSE WILL NEED THE WAY HOME.' ] }
   ];
   var DEFS = [];
   STORIES.forEach(function (st, s) { st.pages.forEach(function (p, i) { DEFS.push({ id: 'j' + s + i, type: 'journal', title: st.title + ' ' + (i + 1) + '/4', text: p }); }); });
-  MURALS.forEach(function (m, i) { DEFS.push({ id: 'm' + i, type: 'mural', title: 'MURAL: ' + m, serp: i % 2 === 0 }); });
+  JOURNALS2.forEach(function (st, i) { DEFS.push({ id: 'jn' + i, type: 'journal', title: st.title + ' 1/3', text: st.lines.join(' '), lines: st.lines }); });
+  MURALS.forEach(function (m, i) { DEFS.push({ id: 'm' + i, type: 'mural', title: 'MURAL: ' + m, serp: i % 2 === 0, art: i % 2 === 0 ? 'serpent' : 'stars', text: MURAL_TEXT[i] || '' }); });
+  MURAL2.forEach(function (m, i) { DEFS.push({ id: 'm' + (6 + i), type: 'mural', title: 'MURAL: ' + m.title, serp: m.art === 'serpent', art: m.art, text: m.text, trinket: m.trinket }); });
   EGGS.forEach(function (e, i) { DEFS.push({ id: 'e' + i, type: 'egg', key: e.key, title: e.title, text: e.text }); });
   for (var ci = 0; ci < 5; ci++) DEFS.push({ id: 'c' + ci, type: 'cairn', title: 'STONE CAIRN ' + (ci + 1) });
   var PLACED = null;
@@ -299,8 +369,7 @@
       R(ctx, x - 8, y - 15, 1, 6, '#14141a'); R(ctx, x + 6, y - 38, 1, 5, '#14141a'); R(ctx, x + 7, y - 33, 1, 4, '#14141a'); R(ctx, x - 15, y - 12, 4, 6, '#2f6a3a'); R(ctx, x - 14, y - 14, 3, 3, '#4a9a4a'); R(ctx, x + 11, y - 42, 4, 3, '#2f6a3a');
       if (!lit) { for (var f = 0; f < 6; f++) R(ctx, x - 9 + (f * 5) % 20, y - 34 + (f * 7) % 24, 2, 1, ST[2]); }
       if (lit) {
-        if (d.serp) { for (var s = 0; s < 18; s++) { var sx = x - 11 + s, sy = y - 22 + Math.round(Math.sin(s * 0.6 + t * 2) * 8); R(ctx, sx, sy - 1, 2, 4, '#14141a'); R(ctx, sx, sy, 2, 2, s % 3 ? gl : '#caffff'); } R(ctx, x + 8, y - 28, 6, 6, '#14141a'); R(ctx, x + 9, y - 27, 4, 4, '#fff275'); R(ctx, x + 10, y - 26, 2, 2, '#fff'); }
-        else { [[-9, -33], [-1, -28], [7, -34], [9, -21], [-7, -16], [3, -12]].forEach(function (c2, n) { R(ctx, x + c2[0] - 1, y + c2[1] - 1, 5, 5, '#14141a'); R(ctx, x + c2[0], y + c2[1], 3, 3, n & 1 ? '#fff275' : '#ffd166'); R(ctx, x + c2[0], y + c2[1], 1, 1, '#fff'); }); [[-8, -31, 8, 2], [-1, -26, 6, 2], [-6, -14, 10, 2]].forEach(function (c3) { R(ctx, x + c3[0], y + c3[1], c3[2], 1, gl); }); }
+        muralPattern(ctx, x, y, t, d.art || (d.serp ? 'serpent' : 'stars'), gl);
         ctx.globalAlpha = 0.22; R(ctx, x - 21, y - 48, 43, 54, '#7dffd1'); ctx.globalAlpha = 1;
       }
     } else if (d.type === 'cairn') {
@@ -311,6 +380,55 @@
     } else drawEgg(ctx, p, t);
   }
   var OB = ['#14100c', '#4a2f1b', '#7a5028', '#b27a3c'];
+  /* lantern-lit mural patterns: constellations and sea-monsters, all flat pixels + dark outline */
+  function muralPattern(ctx, x, y, t, art, gl) {
+    function star(sx, sy, big) {
+      var sz = big ? 3 : 2;
+      R(ctx, sx - 1, sy - 1, sz + 2, sz + 2, '#14141a');
+      R(ctx, sx, sy, sz, sz, '#fff275');
+      R(ctx, sx, sy, 1, 1, '#ffffff');
+      if (big) { R(ctx, sx - 2, sy, 1, 1, gl); R(ctx, sx + 3, sy + 1, 1, 1, gl); R(ctx, sx + 1, sy + 3, 1, 1, gl); }
+    }
+    function line(x0, y0, x1, y1) { var n = Math.max(1, Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))); for (var i = 0; i <= n; i++) R(ctx, Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), 1, 1, gl); }
+    if (art === 'serpent' || art === 'tide') {
+      for (var s = 0; s < 18; s++) { var sx = x - 11 + s, sy = y - 22 + Math.round(Math.sin(s * 0.6 + t * 2) * 8); R(ctx, sx, sy - 1, 2, 4, '#14141a'); R(ctx, sx, sy, 2, 2, s % 3 ? gl : '#caffff'); }
+      R(ctx, x + 8, y - 28, 6, 6, '#14141a'); R(ctx, x + 9, y - 27, 4, 4, '#fff275'); R(ctx, x + 10, y - 26, 2, 2, '#fff');
+    } else if (art === 'kraken') {
+      R(ctx, x - 4, y - 34, 12, 10, '#14141a'); R(ctx, x - 3, y - 33, 10, 8, gl); R(ctx, x - 2, y - 30, 3, 3, '#fff275'); R(ctx, x + 3, y - 30, 3, 3, '#fff275'); R(ctx, x - 1, y - 32, 1, 1, '#fff'); R(ctx, x + 4, y - 32, 1, 1, '#fff');
+      R(ctx, x - 2, y - 26, 3, 4, '#14141a'); R(ctx, x + 3, y - 26, 3, 4, '#14141a');
+      [[-8, 0, -1], [-2, 2, -1], [5, 2, 1], [10, 0, 1]].forEach(function (a) { for (var k = 0; k < 6; k++) { var ax = x + a[0] + a[2] * Math.round(Math.sin(k * 0.9) * 2), ay = y - 24 + k * 3; R(ctx, ax, ay, 3, 3, '#14141a'); R(ctx, ax + 1, ay + 1, 1, 1, k & 1 ? gl : '#caffff'); } });
+    } else if (art === 'leviathan') {
+      R(ctx, x - 12, y - 34, 24, 12, '#14141a'); R(ctx, x - 10, y - 32, 20, 8, '#1f5a6a'); R(ctx, x - 7, y - 30, 12, 2, gl); R(ctx, x + 3, y - 28, 4, 4, '#fff275'); R(ctx, x + 4, y - 27, 1, 1, '#fff');
+      for (var tt = 0; tt < 6; tt++) { R(ctx, x - 9 + tt * 3, y - 22, 2, 3, '#14141a'); R(ctx, x - 9 + tt * 3, y - 22, 1, 2, '#e8f8ff'); }
+      for (var c = 0; c < 18; c++) { var lx = x - 12 + Math.round(c * 1.4), ly = y - 18 + Math.round(Math.sin(c * 0.55 + t * 1.5) * 5); R(ctx, lx - 1, ly - 1, 4, 4, '#14141a'); R(ctx, lx, ly, 2, 2, c & 1 ? gl : '#caffff'); }
+    } else if (art === 'crown') {
+      [[-9, -30], [-5, -37], [0, -39], [5, -37], [9, -30], [6, -22], [-6, -22]].forEach(function (p) { star(x + p[0], y + p[1], true); });
+      line(x - 9, y - 30, x - 5, y - 37); line(x - 5, y - 37, x, y - 39); line(x, y - 39, x + 5, y - 37); line(x + 5, y - 37, x + 9, y - 30); line(x + 9, y - 30, x + 6, y - 22); line(x + 6, y - 22, x - 6, y - 22); line(x - 6, y - 22, x - 9, y - 30);
+    } else if (art === 'lantern') {
+      R(ctx, x - 6, y - 28, 13, 14, '#14141a'); R(ctx, x - 4, y - 26, 9, 10, gl); R(ctx, x - 2, y - 24, 5, 6, '#fff275'); R(ctx, x - 1, y - 23, 3, 4, '#ffffff');
+      R(ctx, x - 3, y - 32, 7, 3, '#14141a'); R(ctx, x - 2, y - 31, 5, 1, gl); R(ctx, x - 8, y - 20, 3, 2, '#14141a'); R(ctx, x + 6, y - 20, 3, 2, '#14141a');
+      line(x - 10, y - 18, x - 15, y - 10); line(x + 10, y - 18, x + 15, y - 10);
+      star(x - 10, y - 36, false); star(x + 9, y - 35, false);
+    } else if (art === 'compass') {
+      line(x - 10, y - 24, x + 10, y - 24); line(x, y - 36, x, y - 12);
+      [[0, -34], [0, -14], [-10, -24], [10, -24]].forEach(function (p) { R(ctx, x + p[0] - 1, y + p[1] - 1, 3, 3, p[0] === 0 && p[1] < 0 ? '#e05252' : '#fff275'); });
+      R(ctx, x - 5, y - 29, 11, 11, '#14141a'); R(ctx, x - 4, y - 28, 9, 9, '#2a3a4a'); R(ctx, x - 1, y - 27, 2, 8, '#fff275'); R(ctx, x - 3, y - 25, 6, 2, gl); R(ctx, x - 1, y - 24, 2, 2, '#ffffff');
+    } else if (art === 'moon') {
+      for (var ky = 0; ky < 14; ky++) for (var kx = 0; kx < 14; kx++) { var dd = Math.sqrt((kx - 7) * (kx - 7) + (ky - 7) * (ky - 7)); if (dd <= 8 && dd >= 4.5) { R(ctx, x - 8 + kx, y - 33 + ky, 1, 1, '#14141a'); if (kx + ky < 18) R(ctx, x - 8 + kx, y - 33 + ky, 1, 1, '#fff275'); else R(ctx, x - 8 + kx, y - 33 + ky, 1, 1, gl); } }
+      star(x - 10, y - 36, false); star(x + 9, y - 14, false); star(x + 10, y - 35, false);
+      for (var f = 0; f < 4; f++) R(ctx, x - 12 + f * 7, y - 14 + (f & 1), 4, 1, gl);
+    } else if (art === 'twins') {
+      for (var wv = 0; wv < 2; wv++) {
+        var bx = x + (wv ? 6 : -6), col = wv ? gl : '#fff275';
+        for (var k2 = 0; k2 < 7; k2++) { var wy = y - 24 + Math.round(Math.sin(k2 * 0.9 + t * 2 + wv * 3) * 3); R(ctx, bx - 5 + k2 * 2, wy, 2, 2, '#14141a'); R(ctx, bx - 5 + k2 * 2, wy, 2, 1, col); }
+        star(bx, y - 33, true);
+      }
+      line(x - 2, y - 22, x + 3, y - 22);
+    } else {
+      [[-9, -33], [-1, -28], [7, -34], [9, -21], [-7, -16], [3, -12]].forEach(function (c2, n) { R(ctx, x + c2[0] - 1, y + c2[1] - 1, 5, 5, '#14141a'); R(ctx, x + c2[0], y + c2[1], 3, 3, n & 1 ? '#fff275' : '#ffd166'); R(ctx, x + c2[0], y + c2[1], 1, 1, '#fff'); });
+      [[-8, -31, 8, 2], [-1, -26, 6, 2], [-6, -14, 10, 2]].forEach(function (c3) { R(ctx, x + c3[0], y + c3[1], c3[2], 1, gl); });
+    }
+  }
 
   /* seated/fallen skeleton with per-person props; plaque is a driftwood board with the handle written on it */
   function remains(ctx, x, y, t, who) {
@@ -403,6 +521,66 @@
       R(ctx, x - 8, y - 28 + br, 2, 6, OB[1]); R(ctx, x - 8, y - 29 + br, 6, 1, '#4a9a4a'); R(ctx, x - 10, y - 28 + br, 3, 1, '#4a9a4a'); R(ctx, x - 3, y - 29 + br, 5, 1, '#2f8f4e');
       R(ctx, x + 24, y - 18, 14, 15, OB[0]); R(ctx, x + 25, y - 17, 12, 13, '#7aaa6a'); R(ctx, x + 25, y - 17, 12, 3, '#9aca8a'); R(ctx, x + 31, y - 12, 1, 3, OB[0]); R(ctx, x + 33, y - 14, 3, 2, OB[0]); R(ctx, x + 34, y - 14, 1, 1, '#fff'); R(ctx, x + 26, y - 8, 9, 1, OB[0]);
       if (Math.floor(t * 0.6) % 3 === 0) { R(ctx, x + 40, y - 24, 3, 1, '#caf0f8'); R(ctx, x + 43, y - 28, 3, 1, '#caf0f8'); }
+    } else if (k === 'tankard') {
+      /* coral altar with a golden tankard sunk beneath the surf */
+      R(ctx, x - 18, y - 4, 37, 5, OB[0]); R(ctx, x - 17, y - 3, 35, 3, '#6a6a76'); R(ctx, x - 17, y - 3, 35, 1, '#8a8a98');
+      R(ctx, x - 12, y - 10, 25, 7, OB[0]); R(ctx, x - 11, y - 9, 23, 5, '#7a5a3a'); R(ctx, x - 11, y - 9, 23, 1, '#b07a46');
+      R(ctx, x - 7, y - 26, 15, 16, OB[0]); R(ctx, x - 6, y - 25, 13, 14, '#f9c74f'); R(ctx, x - 6, y - 25, 13, 2, '#fff2b0'); R(ctx, x + 5, y - 23, 4, 10, OB[0]); R(ctx, x + 6, y - 22, 2, 8, '#e0a93a'); R(ctx, x - 6, y - 29, 13, 4, OB[0]); R(ctx, x - 5, y - 28, 11, 2, '#ffe08a');
+      R(ctx, x - 3, y - 20, 7, 3, '#c0303a'); R(ctx, x - 2, y - 21, 2, 2, '#ffe08a'); R(ctx, x + 2, y - 19, 2, 2, '#ffe08a');
+      [[-17, -8], [15, -7], [-14, -14], [16, -13]].forEach(function (cx2, i2) { R(ctx, x + cx2[0] - 1, y + cx2[1] - 1, 4, 6 + (i2 & 1), OB[0]); R(ctx, x + cx2[0], y + cx2[1], 2, 5, i2 & 1 ? '#e87a6a' : '#d8604a'); R(ctx, x + cx2[0], y + cx2[1], 1, 1, '#ffb0a0'); });
+      for (var tb = 0; tb < 5; tb++) { var tq = (t * 0.7 + tb * 0.21) % 1; R(ctx, x - 8 + tb * 4 + Math.round(Math.sin(tq * 6 + tb) * 1), Math.round(y - 28 - tq * 12), 2, 2, tb & 1 ? '#caf0f8' : '#ffffff'); }
+      ctx.globalAlpha = 0.14 + 0.05 * Math.sin(t * 4); R(ctx, x - 18, y - 32, 37, 32, '#7dffd1'); ctx.globalAlpha = 1;
+    } else if (k === 'kegtower') {
+      /* skeleton cooper beside a leaning tower of five strapped kegs */
+      var lean = Math.round(Math.sin(t * 1.4) * 1);
+      [[-2, 0], [2, -11], [-3, -22], [1, -33], [-1, -44]].forEach(function (ky, i2) {
+        var kx = x + 8 + ky[0] + lean * (i2 > 2 ? 1 : 0), kyy = y - 12 + ky[1];
+        R(ctx, kx - 7, kyy - 8, 15, 10, OB[0]); R(ctx, kx - 6, kyy - 7, 13, 8, i2 & 1 ? OB[2] : '#8a5a30'); R(ctx, kx - 6, kyy - 7, 13, 2, OB[3]); R(ctx, kx - 6, kyy - 2, 13, 1, OB[1]); R(ctx, kx - 4, kyy - 8, 9, 1, '#14100c'); R(ctx, kx - 4, kyy, 9, 1, '#14100c');
+      });
+      R(ctx, x - 16, y - 26, 8, 8, OB[0]); R(ctx, x - 15, y - 25, 6, 6, '#e8e0cc'); R(ctx, x - 15, y - 23, 2, 2, OB[0]); R(ctx, x - 12, y - 23, 2, 2, OB[0]); R(ctx, x - 14, y - 19, 4, 1, OB[0]);
+      R(ctx, x - 15, y - 17, 7, 12, OB[0]); for (var rb = 0; rb < 3; rb++) R(ctx, x - 13, y - 16 + rb * 3, 4, 1, '#e8e0cc'); R(ctx, x - 14, y - 5, 8, 3, OB[0]);
+      R(ctx, x - 8, y - 15, 7, 2, OB[0]); R(ctx, x - 9, y - 14, 2, 4, OB[0]); R(ctx, x - 18, y - 22, 3, 7, OB[0]); R(ctx, x - 18, y - 21, 1, 5, '#e8e0cc');
+      R(ctx, x - 19, y - 30, 4, 3, '#b3202e'); R(ctx, x - 15, y - 29, 2, 4, '#7a1020');
+      if (Math.floor(t * 2) % 3 === 0) { R(ctx, x - 20, y - 35, 2, 2, '#ffd166'); R(ctx, x - 19, y - 36, 1, 1, '#ffffff'); }
+    } else if (k === 'cannon') {
+      /* tiny brass cannon on shells with a daisy in the muzzle */
+      R(ctx, x - 16, y - 5, 33, 6, OB[0]); R(ctx, x - 15, y - 4, 31, 4, '#b49a62'); R(ctx, x - 15, y - 4, 31, 1, '#d8c48a');
+      [[-12, -5], [-6, -6], [2, -5], [10, -6]].forEach(function (sx2, i2) { R(ctx, x + sx2[0] - 1, y + sx2[1] - 7, 7, 7, OB[0]); R(ctx, x + sx2[0], y + sx2[1] - 6, 3, 5, i2 & 1 ? '#e8d8c0' : '#d8604a'); R(ctx, x + sx2[0] + 2, y + sx2[1] - 5, 2, 3, '#f4ecd8'); });
+      R(ctx, x - 4, y - 8, 7, 3, OB[0]); R(ctx, x - 3, y - 7, 5, 1, '#8a5a30');
+      R(ctx, x - 10, y - 20, 22, 11, OB[0]); R(ctx, x - 9, y - 19, 20, 9, '#c9a227'); R(ctx, x - 9, y - 19, 20, 2, '#ffe08a'); R(ctx, x - 9, y - 12, 20, 2, '#8a6414'); R(ctx, x + 9, y - 20, 4, 11, OB[0]); R(ctx, x + 10, y - 19, 2, 9, '#e8c04a'); R(ctx, x - 14, y - 16, 5, 7, OB[0]); R(ctx, x - 13, y - 15, 3, 5, '#a8761a');
+      R(ctx, x - 5, y - 25, 2, 6, '#2f8f4e'); R(ctx, x - 9, y - 25, 3, 3, '#f4ecd8'); R(ctx, x - 3, y - 27, 3, 3, '#f4ecd8'); R(ctx, x - 7, y - 30, 3, 3, '#f4ecd8'); R(ctx, x - 5, y - 26, 2, 2, '#ffd166'); R(ctx, x - 6, y - 28, 1, 1, '#fff2b0');
+    } else if (k === 'compassrose') {
+      /* cliff-carved stone compass rose with a turning gold needle */
+      rock(ctx, x - 24, y - 16, 49, 18); rock(ctx, x - 19, y - 24, 39, 10); rock(ctx, x - 13, y - 30, 27, 8);
+      R(ctx, x - 13, y - 22, 27, 17, OB[0]);
+      for (var cy2 = 0; cy2 < 15; cy2++) for (var cx3 = 0; cx3 < 25; cx3++) { var d3 = Math.sqrt((cx3 - 12) * (cx3 - 12) + (cy2 - 7) * (cy2 - 7)); if (d3 <= 7.5) R(ctx, x - 12 + cx3, y - 21 + cy2, 1, 1, d3 > 6.4 ? '#14100c' : d3 > 4 ? '#e3d5b8' : '#c9b99a'); }
+      [[0, -6, 1], [0, 6, 1], [-7, 0, 1], [7, 0, 1]].forEach(function (p) { R(ctx, x + p[0], y - 14 + p[1], 1, 1, '#5a3a1e'); });
+      R(ctx, x, y - 20, 2, 7, '#14100c'); R(ctx, x + 1, y - 19, 1, 5, '#f9c74f'); R(ctx, x, y - 14, 2, 5, '#14100c'); R(ctx, x, y - 13, 1, 3, '#8a8a98'); R(ctx, x, y - 15, 3, 3, '#14100c'); R(ctx, x + 1, y - 14, 1, 1, '#fff2b0');
+      R(ctx, x - 15, y - 27, 5, 4, '#4a9a4a'); R(ctx, x + 11, y - 26, 4, 3, '#2f6a3a');
+    } else if (k === 'mcflytribute') {
+      /* gilded plinth, tiny hoverboard, cracked shades and the XXVI banner */
+      R(ctx, x - 16, y - 6, 33, 7, OB[0]); R(ctx, x - 15, y - 5, 31, 5, '#6a6a76'); R(ctx, x - 15, y - 5, 31, 1, '#9aa3ab');
+      R(ctx, x - 11, y - 26, 23, 21, OB[0]); R(ctx, x - 10, y - 25, 21, 19, '#c9a227'); R(ctx, x - 10, y - 25, 21, 3, '#ffe08a'); R(ctx, x - 10, y - 9, 21, 3, '#8a6414'); R(ctx, x - 7, y - 18, 15, 7, '#e3d5b8'); R(ctx, x - 6, y - 17, 13, 5, '#f4ecd8'); R(ctx, x - 4, y - 15, 3, 2, '#14100c'); R(ctx, x + 2, y - 15, 3, 2, '#14100c'); R(ctx, x - 1, y - 15, 2, 1, '#14100c');
+      R(ctx, x - 12, y - 34, 25, 4, OB[0]); R(ctx, x - 11, y - 33, 23, 2, '#e8559a'); R(ctx, x - 11, y - 33, 23, 1, '#ff9ac8'); R(ctx, x - 14, y - 32, 3, 2, '#9ac8ff'); R(ctx, x + 12, y - 32, 3, 2, '#9ac8ff');
+      R(ctx, x + 10, y - 44, 2, 12, OB[0]); R(ctx, x + 12, y - 43, 11, 8, OB[0]); R(ctx, x + 13, y - 42, 9, 6, '#b3202e'); R(ctx, x + 15, y - 41, 1, 4, '#f9c74f'); R(ctx, x + 17, y - 41, 1, 4, '#f9c74f'); R(ctx, x + 19, y - 41, 2, 1, '#f9c74f'); R(ctx, x + 19, y - 38, 2, 1, '#f9c74f');
+      if (Math.floor(t * 2) & 1) { R(ctx, x + 14, y - 31, 2, 1, '#9ac8ff'); R(ctx, x + 16, y - 30, 2, 1, '#caf0f8'); }
+    } else if (k === 'parrots') {
+      /* three arguing parrots on a driftwood mast */
+      R(ctx, x - 22, y - 12, 45, 4, OB[0]); R(ctx, x - 21, y - 11, 43, 2, OB[2]); R(ctx, x - 21, y - 11, 43, 1, OB[3]); R(ctx, x - 3, y - 24, 6, 13, OB[0]); R(ctx, x - 2, y - 23, 4, 11, OB[2]);
+      [[-14, '#e63946', '#6a1018', 0], [-1, '#2f9a4a', '#124a22', 1], [12, '#3a7ad6', '#163a7a', 2]].forEach(function (pr, i2) {
+        var bx2 = x + pr[0], by2 = y - 20 + Math.round(Math.sin(t * 3 + i2 * 2) * 1);
+        R(ctx, bx2 - 6, by2 - 6, 13, 12, OB[0]); R(ctx, bx2 - 5, by2 - 5, 11, 10, pr[1]); R(ctx, bx2 - 5, by2 - 5, 11, 3, pr[2]); R(ctx, bx2 + 4, by2 - 7, 5, 5, OB[0]); R(ctx, bx2 + 5, by2 - 6, 3, 3, '#f9c74f'); R(ctx, bx2 + 6, by2 - 5, 1, 1, '#14100c'); R(ctx, bx2 - 6, by2 + 2, 4, 5, OB[0]); R(ctx, bx2 - 5, by2 + 2, 2, 4, pr[2]); R(ctx, bx2 - 2, by2 - 2, 2, 2, '#14100c'); R(ctx, bx2 - 1, by2 - 2, 1, 1, '#ffffff');
+        if (Math.floor(t * 4 + i2) & 1) { R(ctx, bx2 + 9, by2 - 9, 2, 2, '#fff275'); }
+      });
+    } else if (k === 'message') {
+      /* crate of tiny message bottles, corks and wax seals */
+      R(ctx, x - 16, y - 12, 33, 13, OB[0]); R(ctx, x - 15, y - 11, 31, 11, OB[2]); R(ctx, x - 15, y - 11, 31, 2, OB[3]); R(ctx, x - 15, y - 6, 31, 1, OB[1]); R(ctx, x - 6, y - 11, 1, 11, OB[1]); R(ctx, x + 5, y - 11, 1, 11, OB[1]);
+      for (var b = 0; b < 5; b++) {
+        var bx3 = x - 11 + b * 5, col3 = ['#7dd6d0', '#e87a3a', '#8a6adf', '#7ad86a', '#f4ecd8'][b];
+        R(ctx, bx3 - 2, y - 22, 5, 10, OB[0]); R(ctx, bx3 - 1, y - 20, 3, 7, col3); R(ctx, bx3 - 1, y - 20, 1, 3, '#ffffff'); R(ctx, bx3 - 1, y - 24, 3, 3, OB[0]); R(ctx, bx3, y - 23, 1, 2, '#c8a060'); R(ctx, bx3 - 1, y - 14, 3, 2, '#f4ecd8'); R(ctx, bx3, y - 14, 1, 1, b & 1 ? '#a4161a' : '#2a6a7a');
+      }
+      var glint = Math.floor(t * 3) % 5; R(ctx, x - 11 + glint * 5, y - 22, 2, 2, '#fff275');
+      if (Math.floor(t * 0.8) & 1) { R(ctx, x + 16, y - 26, 7, 3, OB[0]); R(ctx, x + 17, y - 25, 5, 1, '#efe3c6'); }
     } else {
       R(ctx, x - 3, y - 36, 7, 36, OB[0]); R(ctx, x - 2, y - 36, 5, 36, OB[2]); R(ctx, x - 2, y - 36, 2, 36, OB[3]); R(ctx, x + 1, y - 36, 2, 36, OB[1]); R(ctx, x - 6, y - 4, 13, 4, OB[0]); R(ctx, x - 5, y - 3, 11, 2, OB[2]);
       ball(ctx, x, y - 46, 14, [GR[0], GR[1], GR[2], GR[3]]); ball(ctx, x - 10, y - 40, 7, [GR[0], GR[1], GR[2], GR[3]]); ball(ctx, x + 10, y - 40, 7, [GR[0], GR[1], GR[2], GR[3]]);
@@ -418,12 +596,15 @@
     if (!p) return false;
     p.litT = 4;
     if (!found(p.d.id)) {
-      var gold = ri(120, 220);
+      var isNew = p.d.trinket;
+      var gold = isNew ? ri(170, 290) : ri(120, 220);
       if (window.Crew && Crew.addPersonal) Crew.addPersonal(gold);
-      Extras.addItem({ kind: 'trinket', name: 'GLYPH-STONE TRINKET', id: 'glyph', val: 140, cook: 0 });
-      toast('HIDDEN STASH: +' + gold + 'G AND A GLYPH-STONE', 'gold');
+      var tname = isNew ? p.d.trinket : 'GLYPH-STONE TRINKET';
+      Extras.addItem({ kind: 'trinket', name: tname, id: isNew ? 'muralstash' : 'glyph', val: isNew ? 180 : 140, cook: 0 });
+      toast('HIDDEN STASH: +' + gold + 'G AND A ' + tname, 'gold');
       discover(p.d);
     }
+    LORE.t = p.d; Extras.open('lore');
     return true;
   }
   function secretAction(p, g) {
@@ -438,12 +619,13 @@
       } else toast('DIGGING... ' + p.hit + '/3', 'teal');
     } };
     if (d.type === 'mural') return got ? null : { label: '[A] RAISE LANTERN TO THE MURAL', run: function () { lightMural(p); } };
-    var k = d.key, lab = { mcfly: '[A] PAY YER RESPECTS', onion: '[A] PAY YER RESPECTS', officer: '[A] SALUTE', cheez: '[A] PAY YER RESPECTS', sandcastle: '[A] ADMIRE THE CASTLE', duck: '[A] PAT THE DUCK', chess: '[A] WATCH THE GAME', crab: '[A] GREET THE CRAB', banjo: '[A] PLAY THE BANJO', shrine: '[A] RAISE A TOAST', turtle: '[A] PAT THE SHELL', bottletree: '[A] LISTEN TO A BOTTLE' }[k] || '[A] INVESTIGATE';
+    var k = d.key, lab = { mcfly: '[A] PAY YER RESPECTS', onion: '[A] PAY YER RESPECTS', officer: '[A] SALUTE', cheez: '[A] PAY YER RESPECTS', sandcastle: '[A] ADMIRE THE CASTLE', duck: '[A] PAT THE DUCK', chess: '[A] WATCH THE GAME', crab: '[A] GREET THE CRAB', banjo: '[A] PLAY THE BANJO', shrine: '[A] RAISE A TOAST', turtle: '[A] PAT THE SHELL', bottletree: '[A] LISTEN TO A BOTTLE', tankard: '[A] SALUTE THE TANKARD', kegtower: '[A] STEADY THE KEGS', cannon: '[A] ADMIRE THE DAISY', compassrose: '[A] READ THE NEEDLE', mcflytribute: '[A] PAY YER RESPECTS', parrots: '[A] CONDUCT THE BAND', message: '[A] READ A MESSAGE' }[k] || '[A] INVESTIGATE';
     return { label: lab, run: function () {
       if (k === 'banjo') { p.fire = 6; p.flies = 1; if (window.Chiptune && Chiptune.note) ['D4', 'F4', 'A4', 'F4', 'D4', 'A3'].forEach(function (n, i) { setTimeout(function () { Chiptune.note(n, 'banjo', 0.2); }, i * 170); }); }
       if (k === 'shrine' && !got) Extras.guildXp('souls', 150);
-      if (k === 'crab' || k === 'duck' || k === 'sandcastle') sfx('pickup');
-      if (k === 'mcfly' || k === 'onion' || k === 'officer' || k === 'cheez') { if (!got) Extras.guildXp('souls', 120); sfx('chest'); }
+      if (k === 'crab' || k === 'duck' || k === 'sandcastle' || k === 'cannon' || k === 'parrots') sfx('pickup');
+      if (k === 'tankard' || k === 'message' || k === 'compassrose') sfx('coin');
+      if (k === 'mcfly' || k === 'onion' || k === 'officer' || k === 'cheez' || k === 'mcflytribute') { if (!got) Extras.guildXp('souls', 120); sfx('chest'); }
       if (discover(d) || true) { LORE.t = d; Extras.open('lore'); }
     } };
   }
@@ -456,9 +638,13 @@
     var d = LORE.t; if (!d) return;
     ctx.fillStyle = 'rgba(6,10,16,.84)'; ctx.fillRect(0, 0, W, H);
     Art.panel(ctx, 50, 40, 380, 230, 'parch');
-    T(ctx, d.type === 'journal' ? 'CASTAWAY JOURNAL' : d.type === 'egg' ? 'A CURIOUS SIGHT' : 'FIELD NOTE', 240, 50, 'brown', 'center', null);
+    T(ctx, d.type === 'journal' ? 'CASTAWAY JOURNAL' : d.type === 'mural' ? 'CAVE MURAL' : d.type === 'egg' ? 'A CURIOUS SIGHT' : 'FIELD NOTE', 240, 50, 'brown', 'center', null);
     T(ctx, d.title, 240, 64, 'ink', 'center', null); R(ctx, 80, 76, 320, 1, '#a9743f');
-    wrapLines(d.text || '', 46).forEach(function (l, i) { T(ctx, l, 240, 88 + i * 12, 'ink', 'center', null); });
+    var txtLines = [];
+    if (d.lines && d.lines.length) {
+      d.lines.forEach(function (para) { wrapLines(para, 46).forEach(function (l) { txtLines.push(l); }); txtLines.push(''); });
+    } else wrapLines(d.text || '', 46).forEach(function (l) { txtLines.push(l); });
+    txtLines.slice(0, 11).forEach(function (l, i) { if (l) T(ctx, l, 240, 88 + i * 11, 'ink', 'center', null); });
     T(ctx, 'FIELD JOURNAL ' + count() + '/' + DEFS.length + '', 240, 232, 'brown', 'center', null);
     btn(hot, ctx, 190, 244, 100, 16, 'CLOSE', function () { Extras.close(); });
   };
@@ -479,7 +665,7 @@
       T(ctx, JNAME[d.type], 28, y + 4, got ? 'brown' : 'grey', 'left', null);
       T(ctx, got ? d.title : '? ? ?  UNDISCOVERED', 28, y + 14, got ? 'ink' : 'grey', 'left', null);
       T(ctx, p ? (got ? p.isl.name : (World.REGION_NAME && World.REGION_NAME[p.isl.region] || '').toUpperCase()) : '', 452, y + 9, got ? 'brown' : 'grey', 'right', null);
-      if (got && (d.type === 'journal' || d.type === 'egg')) hot.push({ x: 20, y: y, w: 440, h: 26, fn: (function (dd) { return function () { LORE.t = dd; Extras.open('lore'); }; })(d) });
+      if (got && (d.type === 'journal' || d.type === 'egg' || d.type === 'mural')) hot.push({ x: 20, y: y, w: 440, h: 26, fn: (function (dd) { return function () { LORE.t = dd; Extras.open('lore'); }; })(d) });
       y += 29;
     }
     btn(hot, ctx, 96, 290, 50, 16, 'PREV', function () { M.scroll = Math.max(0, (M.scroll || 0) - per); }, { enabled: start > 0 });

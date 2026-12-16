@@ -16,7 +16,7 @@
   var KEYS = ['cove', 'grave', 'rime'], CH = ['', 'THE LEFT-BEHIND SLOOP', 'THREE KEYS OF THE GOLD HOARDER', 'THE K-11 SPECTRAL GROTTO', 'THE LEGACY CLAIMED'];
   var OUT = '#140d0a', OUT2 = '#10141f';
   function arc() { try { return JSON.parse(localStorage.getItem('kl_arc_v1') || '{}'); } catch (e) { return {}; } }
-  function st() { var E = Extras.S(); return E.story || (E.story = { ch: 1, frag: {}, hatch: 0, won: 0 }); }
+  function st() { var E = Extras.S(); return E.story || (E.story = { ch: 1, frag: {}, hatch: 0, won: 0, tales: {} }); }
   function toast(t, c) { if (window.Game && Game.toast) Game.toast(t, c || 'gold'); }
   function chapter() {
     var s = st(), a = arc();
@@ -752,6 +752,338 @@
   };
   Extras.register('storyduel', D);
 
+  /* ================================================================ TALL TALES (post-Chapter 4) */
+  var TALL = {
+    compass: {
+      id: 'compass', roman: 'TALL TALE I', name: "THE SUNKEN SOVEREIGN'S COMPASS",
+      blurb: 'A MUTINOUS QUARTERMASTER BURIED HIS ASTROLABE. THREE LEGS ACROSS THE ANCIENT ISLES AND THE WILDS WILL RAISE IT AGAIN.',
+      legs: [
+        { type: 'riddle', isl: 'crook', place: "CROOK'S HOLLOW - THE ANCIENT ISLES",
+          verse: ['LEG 1 - THE MUTINEER\'S CAMP.', 'WHERE CRAGS RING THE HOLLOW AND OLD VINES CLIMB STONE,', 'QUARTERMASTER VANE BURIED THE FIRST BEARING OF HIS STARLIGHT COMPASS.'],
+          q: 'I HAVE NO HANDS YET I POINT THE WAY. I WATCH THE STARS AND NEVER BLINK. WHAT AM I?',
+          a: ['A LANTERN', 'AN ASTROLABE', 'A CUTLASS'], ok: 1,
+          win: 'THE QUARTERMASTER\'S NOTE NAMES A WRECK IN THE WILDS.' },
+        { type: 'dig', isl: 'shipwreckbay', place: 'SHIPWRECK BAY - THE WILDS',
+          verse: ['LEG 2 - THE BROKEN FLAGSHIP.', 'WHERE THE WILDS KEEP THEIR DEAD SHIPS AND BROKEN MASTS,', 'DIG AT THE STERN OF THE SUNKEN SOVEREIGN. THE ASTROLABE WAITS UNDER SALT.'],
+          action: 'DIG THE STERN', hits: 2,
+          win: 'THE BRASS ASTROLABE TURNS IN YOUR HAND. IT POINTS DOWN.' },
+        { type: 'duel', isl: 'ancientgold', place: 'ANCIENT GOLD FORTRESS - SEA-CAVERN BELOW',
+          verse: ['LEG 3 - THE DROWNED ADMIRAL.', 'THE ASTROLABE WAKES LORD BRINEWAKE, AN ELEMENTAL SKELETON LORD,', 'IN A SEA-CAVERN DUEL. STRIKE IN THE GOLD. BLOCK THE RED TELL.'],
+          win: 'LORD BRINEWAKE CRUMBLES TO WET SAND. THE COMPASS IS YOURS.' }
+      ],
+      reward: 'THE SUNKEN SOVEREIGN\'S COMPASS IS MADE WHOLE.'
+    },
+    glacial: {
+      id: 'glacial', roman: 'TALL TALE II', name: 'CROWN OF THE GLACIAL ABYSS',
+      blurb: 'IN THE FROZEN FRONTIER, AN ANCIENT CROWN SLEEPS IN THE ICE. SAIL TO RIMEHOLD AND THE ICE-FLOES AND CLAIM IT.',
+      legs: [
+        { type: 'lantern', isl: 'rimehold', place: 'RIMEHOLD GLACIAL OUTPOST - FROZEN FRONTIER',
+          verse: ['LEG 1 - THE FROST WARDEN\'S WALL.', 'BENEATH THE LAMPS OF RIMEHOLD AN OLD RIME-WALL REMEMBERS THE CROWN.', 'RAISE YOUR LANTERN AND READ THE ICE.'],
+          action: 'RAISE LANTERN TO THE ICE', hits: 1,
+          win: 'THE ICE SHOWS A PATH ACROSS THE FLOES.' },
+        { type: 'riddle', isl: 'driftice', place: 'DRIFTICE ISLET - THE ICE-FLOES',
+          verse: ['LEG 2 - THE DRIFTING KEY.', 'A FLOE DRIFTS PAST DRIFTICE WITH A FROZEN KEY IN ITS HEART.', 'ANSWER THE OLD RIME TO FREE IT.'],
+          q: 'I GROW WHEN THE WATER SLEEPS AND DIE WHEN IT WAKES. WHAT AM I?',
+          a: ['A WAVE', 'AN ICEBERG', 'A LANTERN'], ok: 1,
+          win: 'THE KEY SHATTERS ITS RIME. GLACIER\'S MAW CALLS.' },
+        { type: 'dig', isl: 'glaciersmaw', place: "GLACIER'S MAW FORT - THE DEEP ICE",
+          verse: ['LEG 3 - THE GLACIAL CROWN.', 'UNDER THE FROZEN CANNON OF GLACIER\'S MAW THE RELIC HUMS.', 'PRY THE ANCIENT FROST-BOUND CROWN FROM THE ABYSS ICE.'],
+          action: 'PRY THE CROWN FROM THE ICE', hits: 2,
+          win: 'THE CROWN OF THE GLACIAL ABYSS IS YOURS.' }
+      ],
+      reward: 'EXCLUSIVE FIGUREHEAD + TITLE: FROSTBOUND SOVEREIGN.'
+    }
+  };
+  var TALE_ORDER = ['compass', 'glacial'];
+  function talesState() { var s = st(); if (!s.tales) s.tales = {}; return s.tales; }
+  function taleRec(id) { var T = talesState(); if (!T[id]) T[id] = { leg: 0, done: 0, hit: 0 }; return T[id]; }
+  function talesUnlocked() { return !!st().won; }
+  function taleLeg(tid) { var def = TALL[tid], rec = taleRec(tid); return rec && !rec.done ? def.legs[rec.leg] : null; }
+
+  /* elemental Skeleton Lord: Lord Brinewake, 48x58 baked sprite, 3 sway frames */
+  function bakeElemental(f) {
+    var c = cv(48, 58), g = c.getContext('2d'), sw = [0, 1, 0][f % 3];
+    var BN = ['#6f93a0', '#b6dce6', '#e8f8ff', '#ffffff'], DP = ['#12343c', '#1f5a66', '#2f8a8a', '#7dffd1'], TR = '#d4a84f';
+    rct(g, DP[0], 12, 22 + sw, 24, 28); rct(g, DP[1], 13, 23 + sw, 22, 26); rct(g, DP[0], 13, 23 + sw, 5, 24);
+    dith(g, DP[2], 17, 27 + sw, 16, 18, 4);
+    rct(g, BN[1], 23, 24 + sw, 3, 22);
+    for (var r = 0; r < 4; r++) { rct(g, BN[2], 18, 26 + r * 4 + sw, 14, 1); rct(g, BN[0], 18, 27 + r * 4 + sw, 14, 1); }
+    for (var h = 0; h < 4; h++) rct(g, DP[0], 11 + h * 6, 48 + sw, 5, 4 + (h & 1));
+    rct(g, BN[2], 18, 8 + sw, 14, 11); rct(g, BN[3], 19, 8 + sw, 9, 3); rct(g, BN[0], 26, 11 + sw, 5, 7);
+    rct(g, BN[2], 20, 16 + sw, 10, 3);
+    rct(g, '#0a2028', 19, 12 + sw, 4, 4); rct(g, '#0a2028', 27, 12 + sw, 4, 4);
+    var eye = f % 2 ? '#7dffd1' : '#eaffff';
+    rct(g, eye, 20, 13 + sw, 2, 2); rct(g, eye, 28, 13 + sw, 2, 2);
+    rct(g, '#0e2a30', 24, 16 + sw, 2, 3);
+    for (var tt = 0; tt < 3; tt++) rct(g, BN[3], 21 + tt * 3, 19 + sw, 2, 2);
+    rct(g, TR, 17, 4 + sw, 16, 4); rct(g, '#ffe08a', 18, 4 + sw, 12, 1);
+    [[18, 0, 5], [23, -2, 7], [28, 0, 5]].forEach(function (s) { rct(g, DP[2], s[0], s[1] + 4 + sw, 3, s[2]); px(g, '#bff8ff', s[0] + 1, s[1] + 4 + sw); });
+    rct(g, DP[0], 6, 22 + sw, 10, 8); rct(g, DP[2], 7, 23 + sw, 8, 5); px(g, '#bff8ff', 9, 24 + sw);
+    rct(g, DP[0], 32, 22 + sw, 10, 8); rct(g, DP[2], 33, 23 + sw, 8, 5); px(g, '#bff8ff', 36, 24 + sw);
+    rct(g, DP[1], 4, 28 + sw, 6, 15); rct(g, BN[1], 5, 41 + sw, 5, 4);
+    rct(g, DP[1], 38, 28 + sw, 6, 14); rct(g, BN[1], 38, 41 + sw, 5, 4);
+    rct(g, '#5a3c0c', 44, 10 + sw, 2, 44); rct(g, TR, 41, 9 + sw, 8, 2);
+    [[41, 2], [44, 0], [47, 2]].forEach(function (p) { rct(g, '#bff8ff', p[0], p[1] + 8 + sw, 2, 5); px(g, '#ffffff', p[0], p[1] + 8 + sw); });
+    for (var w = 0; w < 5; w++) px(g, w & 1 ? '#7dffd1' : '#bff8ff', 4 + (w * 9) % 40, 2 + (w * 13) % 50);
+    hard(c); outline(c); return c;
+  }
+  function elemental(f) { if (!A.el) A.el = [bakeElemental(0), bakeElemental(1), bakeElemental(2)]; return A.el[f % 3]; }
+
+  var TD = { on: false, hp: 4, bhp: 12, m: 0, dir: 1, tel: 0, cd: 2, done: 0, msg: '', flash: 0, blk: 0, press: 0 };
+  TD.open = function () { TD.on = true; TD.hp = 4; TD.bhp = 12; TD.m = 0; TD.dir = 1; TD.tel = 0; TD.cd = 2; TD.done = 0; TD.msg = 'STRIKE WHEN THE MARKER IS IN THE GOLD. BLOCK THE RED TELL.'; TD.flash = 0; TD.blk = 0; TD.press = 0; };
+  TD.update = function (dt) {
+    if (TD.done) return;
+    TD.m += TD.dir * dt * (0.9 + (12 - TD.bhp) * 0.06); if (TD.m > 1) { TD.m = 1; TD.dir = -1; } if (TD.m < 0) { TD.m = 0; TD.dir = 1; }
+    TD.flash = Math.max(0, TD.flash - dt); TD.blk = Math.max(0, TD.blk - dt); TD.press = Math.max(0, TD.press - dt);
+    if (TD.tel > 0) { TD.tel -= dt; if (TD.tel <= 0) { TD.hp--; TD.msg = 'LORD BRINEWAKE LANDS A BLOW!'; U.sfx('hit'); TD.flash = 0.25; TD.blk = 0; TD.cd = 1.6; if (TD.hp <= 0) { TD.done = -1; TD.msg = 'THE TIDE DRAGS YOU UNDER... [A] RETRY'; } } }
+    else { TD.cd -= dt; if (TD.cd <= 0) { TD.tel = 0.55 + TD.bhp * 0.03; TD.msg = 'RED TELL! PRESS [B] TO BLOCK!'; } }
+  };
+  TD.A = function () {
+    if (!TD.on) return;
+    if (TD.done) { if (TD.done > 0) { TD.on = false; if (TT.duelWin) TT.duelWin(); } else { TD.open(); U.sfx('ui'); } return; }
+    if (TD.tel > 0) { TD.msg = 'TOO LATE - BLOCK WITH [B]!'; return; }
+    if (Math.abs(TD.m - 0.5) < 0.14) { TD.bhp -= 2; TD.msg = 'CLEAN HIT!'; TD.press = 0.22; U.sfx('pickup'); TD.flash = 0.2; TD.cd = 1.2; if (TD.bhp <= 0) { TD.done = 1; TD.msg = 'LORD BRINEWAKE IS BROKEN! [A] CLAIM THE COMPASS.'; } }
+    else { TD.msg = 'MISSED!'; TD.cd = Math.max(0.3, TD.cd - 0.3); }
+  };
+  TD.B = function () { if (!TD.on || TD.done) return; if (TD.tel > 0) { TD.tel = 0; TD.cd = 1.4; TD.msg = 'BLOCKED!'; TD.blk = 0.28; U.sfx('ui'); } else TD.msg = 'NOTHING TO BLOCK YET'; };
+
+  var TT = { overWorld: false, view: 'list', tale: null, msg: '', sel: 0, t: 0, endTale: null };
+  TT.open = function (o) { TT.view = 'list'; TT.tale = (o && o.tale) || null; if (TT.tale) TT.view = 'detail'; TT.msg = ''; TT.sel = 0; TT.t = 0; TT.endTale = null; TD.on = false; };
+  TT.back = function () {
+    if (TT.view === 'duel') { TD.on = false; TT.view = 'detail'; return; }
+    if (TT.view === 'list') { Extras.close(); return; }
+    if (TT.view === 'end') { TT.view = 'list'; TT.tale = null; TT.endTale = null; return; }
+    TT.view = 'detail'; TT.msg = '';
+  };
+  TT.nav = function (d) {
+    if (TT.view !== 'riddle') return;
+    var leg = taleLeg(TT.tale); if (!leg) return;
+    if (d === 'up') TT.sel = ((TT.sel | 0) + 2) % 3;
+    else if (d === 'down') TT.sel = ((TT.sel | 0) + 1) % 3;
+  };
+  TT.update = function (dt) { TT.t += dt; if (TT.view === 'duel') TD.update(dt); };
+  TT.beginLeg = function () {
+    var leg = taleLeg(TT.tale); if (!leg) return;
+    TT.msg = ''; TT.sel = 0;
+    if (leg.type === 'duel') { TD.open(); TT.view = 'duel'; return; }
+    TT.view = leg.type === 'riddle' ? 'riddle' : leg.type === 'dig' ? 'dig' : 'lantern';
+    U.sfx('map');
+  };
+  TT.duelWin = function () { taleLegDone(); };
+  TT.laborAction = function () {
+    var leg = taleLeg(TT.tale); if (!leg) return;
+    var rec = taleRec(TT.tale), need = leg.hits || 1;
+    rec.hit = (rec.hit | 0) + 1;
+    U.sfx(leg.type === 'lantern' ? 'pickup' : 'dig'); var gg = window.Game ? Game.g : null; if (gg) gg.shake = 2;
+    if (rec.hit >= need) { rec.hit = 0; taleLegDone(); }
+    else { Extras.save(); TT.msg = (leg.type === 'lantern' ? 'LANTERN LIGHT SHOWS ' : 'STRIKE ') + rec.hit + '/' + need + '...'; }
+  };
+  TT.pick = function (i) {
+    var leg = taleLeg(TT.tale); if (!leg) return;
+    if (i === leg.ok) { U.sfx('chest'); taleLegDone(); }
+    else { U.sfx('hit'); TT.msg = 'WRONG. THE OLD RIME BITES (-20G). TRY AGAIN.'; if (window.Crew && Crew.spendPersonal) Crew.spendPersonal(20); }
+  };
+  TT.A = function () {
+    if (TT.view === 'duel') { TD.A(); return; }
+    if (TT.view === 'dig' || TT.view === 'lantern') { TT.laborAction(); return; }
+    if (TT.view === 'detail') { TT.beginLeg(); return; }
+    if (TT.view === 'riddle') { TT.pick(TT.sel | 0); return; }
+    if (TT.view === 'list' && talesUnlocked()) { TT.tale = TALE_ORDER[0]; TT.view = 'detail'; U.sfx('ui'); return; }
+    if (TT.view === 'end') { TT.view = 'list'; TT.tale = null; TT.endTale = null; return; }
+  };
+  TT.B = function () { if (TT.view === 'duel') { TD.B(); return; } TT.back(); };
+  function taleLegDone() {
+    var tl = TALL[TT.tale], rec = taleRec(TT.tale), leg = tl.legs[rec.leg];
+    if (!leg) return;
+    U.sfx('chest');
+    if (rec.leg >= tl.legs.length - 1) {
+      rec.done = 1; rec.leg = tl.legs.length; rec.hit = 0; Extras.save();
+      finishTale(TT.tale);
+      TT.endTale = TT.tale; TT.view = 'end'; TT.msg = '';
+    } else {
+      rec.leg++; rec.hit = 0; Extras.save();
+      TT.msg = leg.win; TT.view = 'detail';
+      toast(leg.win, 'gold');
+    }
+  }
+  function finishTale(id) {
+    if (id === 'compass') {
+      if (window.Crew) { if (Crew.addPersonal) Crew.addPersonal(3200); if (Crew.addHoard) Crew.addHoard(1200); }
+      Extras.guildXp('souls', 600); Extras.guildXp('hoarders', 450);
+      Extras.addItem({ kind: 'trinket', name: "SOVEREIGN'S ASTROLABE", id: 'astrolabe', val: 500, cook: 0 });
+      if (window.Cmd) { Cmd.bump('tale1', 1); Cmd.check(); if (Cmd.collect) Cmd.collect('tale_compass'); }
+      toast('TALL TALE I COMPLETE: THE SUNKEN SOVEREIGN\'S COMPASS', 'gold');
+      try { if (window.Crew && Crew.logLine) Crew.logLine('TALL TALE I COMPLETE. THE SUNKEN SOVEREIGN\'S COMPASS IS MADE WHOLE.'); } catch (e) { }
+    } else {
+      if (window.Crew) { if (Crew.addPersonal) Crew.addPersonal(4200); if (Crew.addHoard) Crew.addHoard(1600); }
+      Extras.guildXp('hoarders', 700); Extras.guildXp('anglers', 500);
+      regItems();
+      if (window.Cosmetics) { var c = Cosmetics.cos(); if (c) c.owned.fg_glacialcrown = 1; }
+      Extras.save();
+      if (window.Cmd) { Cmd.bump('tale2', 1); Cmd.check(); if (Cmd.collect) Cmd.collect('tale_glacial'); }
+      toast('CROWN OF THE GLACIAL ABYSS CLAIMED: FROSTBOUND FIGUREHEAD + TITLE', 'gold');
+      try { if (window.Crew && Crew.logLine) Crew.logLine('TALL TALE II COMPLETE. THE FROSTBOUND CROWN IS CLAIMED.'); } catch (e) { }
+    }
+  }
+
+  function drawTaleList(ctx, hot, t) {
+    var unlocked = talesUnlocked();
+    T(ctx, 'TALL TALES OF THE GLORIOUS SEA DOG', 240, 34, 'brown', 'center', null);
+    rct(ctx, '#a8905e', 70, 46, 340, 1);
+    if (!unlocked) {
+      T(ctx, 'THE TALL TALE LEDGER IS SEALED.', 240, 92, 'ink', 'center', null);
+      T(ctx, 'FINISH CHAPTER 4 - THE LEGACY CLAIMED - AT K-11.', 240, 110, 'brown', 'center', null);
+      T(ctx, 'THEN RETURN TO THE WAR TABLE OR ASK LARINNA.', 240, 124, 'brown', 'center', null);
+      U.btn(hot, ctx, 190, 266, 100, 18, 'CLOSE', function () { Extras.close(); });
+      return;
+    }
+    TALE_ORDER.forEach(function (id, i) {
+      var def = TALL[id], rec = taleRec(id), y = 64 + i * 94, done = !!rec.done;
+      Art.panel(ctx, 56, y, 368, 86, done ? 'dark' : 'wood');
+      T(ctx, def.roman + '  -  ' + def.name, 68, y + 8, done ? 'green' : 'gold', 'left', done ? 'dark' : null);
+      U.wrapLines(def.blurb, 54).slice(0, 3).forEach(function (l, k) { T(ctx, l, 68, y + 22 + k * 11, done ? 'white' : 'gold', 'left', done ? 'dark' : null); });
+      var legsTxt = done ? 'COMPLETE - REWARD CLAIMED' : 'LEG ' + Math.min(rec.leg + 1, 3) + ' OF 3: ' + def.legs[Math.min(rec.leg, 2)].place;
+      T(ctx, legsTxt, 68, y + 64, done ? 'green' : 'teal', 'left', done ? 'dark' : null);
+      hot.push({ x: 56, y: y, w: 368, h: 86, fn: function () { TT.tale = id; TT.view = 'detail'; TT.msg = ''; U.sfx('ui'); } });
+    });
+    U.btn(hot, ctx, 190, 266, 100, 18, 'CLOSE', function () { Extras.close(); });
+  }
+  function drawTaleDetail(ctx, hot, t) {
+    var def = TALL[TT.tale]; if (!def) { TT.view = 'list'; return; }
+    var rec = taleRec(TT.tale);
+    var leg = rec.done ? def.legs[def.legs.length - 1] : def.legs[Math.min(rec.leg, 2)];
+    T(ctx, def.roman + '  -  ' + def.name, 240, 34, 'brown', 'center', null);
+    rct(ctx, '#a8905e', 60, 46, 360, 1);
+    T(ctx, rec.done ? 'EXPEDITION COMPLETE' : 'LEG ' + (rec.leg + 1) + ' OF ' + def.legs.length, 240, 52, rec.done ? 'green' : 'ink', 'center', null);
+    T(ctx, leg.place, 240, 64, 'brown', 'center', null);
+    var y = 78;
+    leg.verse.forEach(function (ln) { U.wrapLines(ln, 48).forEach(function (w) { T(ctx, w, 240, y, 'ink', 'center', null); y += 11; }); });
+    y += 4;
+    for (var i = 0; i < def.legs.length; i++) seal(ctx, 196 + i * 44, y + 6, rec.done || i < rec.leg);
+    y += 20;
+    if (rec.done) {
+      U.wrapLines(def.reward, 48).forEach(function (w) { T(ctx, w, 240, y, 'brown', 'center', null); y += 11; });
+      if (TT.msg) U.wrapLines(TT.msg, 48).forEach(function (w) { T(ctx, w, 240, y, 'brown', 'center', null); y += 11; });
+    } else if (TT.msg) {
+      U.wrapLines(TT.msg, 48).forEach(function (w) { T(ctx, w, 240, y, 'brown', 'center', null); y += 11; });
+    } else {
+      U.wrapLines('THE CHART MARKS ' + leg.place + '. OPEN THE LEG WHEN READY.', 50).forEach(function (w) { T(ctx, w, 240, y, 'brown', 'center', null); y += 11; });
+    }
+    if (!rec.done) {
+      var lab = leg.type === 'riddle' ? 'SOLVE THE RIDDLE' : leg.type === 'dig' ? leg.action : leg.type === 'lantern' ? leg.action : 'ENTER THE SEA-CAVERN DUEL';
+      U.btn(hot, ctx, 140, 236, 200, 20, lab, function () { TT.beginLeg(); });
+    }
+    U.btn(hot, ctx, 92, 266, 110, 18, 'BACK', function () { TT.view = 'list'; TT.tale = null; TT.msg = ''; });
+    U.btn(hot, ctx, 278, 266, 110, 18, 'CLOSE', function () { Extras.close(); });
+  }
+  function drawTaleRiddle(ctx, hot, t) {
+    var leg = taleLeg(TT.tale); if (!leg) { TT.view = 'detail'; return; }
+    T(ctx, TALL[TT.tale].roman + '  -  LEG ' + (taleRec(TT.tale).leg + 1), 240, 34, 'brown', 'center', null);
+    rct(ctx, '#a8905e', 60, 46, 360, 1);
+    T(ctx, leg.place, 240, 52, 'ink', 'center', null);
+    var y = 66;
+    leg.verse.forEach(function (ln) { U.wrapLines(ln, 50).forEach(function (w) { T(ctx, w, 240, y, 'brown', 'center', null); y += 10; }); });
+    y += 4;
+    U.wrapLines(leg.q, 50).forEach(function (l, i) { T(ctx, l, 240, y + i * 11, 'ink', 'center', null); });
+    for (var i = 0; i < leg.a.length; i++) (function (i) {
+      var yy = 166 + i * 26, on = (TT.sel | 0) === i;
+      plaque(ctx, 110, yy, 260, 20, on);
+      T(ctx, leg.a[i], 240, yy + 6, on ? 'ink' : 'gold', 'center', on ? null : 'dark');
+      hot.push({ x: 110, y: yy, w: 260, h: 20, fn: function () { TT.sel = i; TT.pick(i); } });
+    })(i);
+    T(ctx, TT.msg || 'CHOOSE TRUE OR FEEL THE OLD RIME BITE', 240, 250, TT.msg ? 'red' : 'brown', 'center', null);
+    U.btn(hot, ctx, 190, 266, 100, 18, 'WALK AWAY', function () { TT.view = 'detail'; TT.msg = ''; });
+  }
+  function drawTaleLabor(ctx, hot, t) {
+    var leg = taleLeg(TT.tale); if (!leg) { TT.view = 'detail'; return; }
+    var rec = taleRec(TT.tale), need = leg.hits || 1;
+    T(ctx, TALL[TT.tale].roman + '  -  LEG ' + (rec.leg + 1), 240, 34, 'brown', 'center', null);
+    rct(ctx, '#a8905e', 60, 46, 360, 1);
+    T(ctx, leg.place, 240, 52, 'ink', 'center', null);
+    var y = 68;
+    leg.verse.forEach(function (ln) { U.wrapLines(ln, 50).forEach(function (w) { T(ctx, w, 240, y, 'brown', 'center', null); y += 10; }); });
+    var px0 = 240, py0 = 176;
+    rct(ctx, '#140d0a', px0 - 56, py0 - 46, 112, 72);
+    if (leg.type === 'lantern') {
+      rct(ctx, '#1f4a5a', px0 - 54, py0 - 44, 108, 68);
+      dith(ctx, '#bfe3f0', px0 - 50, py0 - 40, 100, 60, 4);
+      for (var i = 0; i < 7; i++) rct(ctx, '#e8f8ff', px0 - 38 + i * 11, py0 - 28 + (i & 1) * 9, 3, 12);
+      rct(ctx, '#14100c', px0 - 5, py0 - 12, 10, 14); rct(ctx, '#c9a227', px0 - 4, py0 - 11, 8, 12); px(ctx, '#fff2b0', px0, py0 - 6);
+    } else {
+      rct(ctx, '#2a2130', px0 - 54, py0 - 44, 108, 68);
+      dith(ctx, '#5a4a3a', px0 - 50, py0 - 40, 100, 12, 4);
+      for (var j = 0; j < 6; j++) rct(ctx, j & 1 ? '#c9a227' : '#8a5a30', px0 - 44 + j * 15, py0 - 24 + (j % 3) * 10, 12, 6);
+      rct(ctx, '#14100c', px0 - 12, py0 - 42, 4, 36); rct(ctx, '#b07a46', px0 - 11, py0 - 42, 2, 36);
+      rct(ctx, '#9aa7b2', px0 + 6, py0 - 38, 12, 8); rct(ctx, '#efe3c6', px0 + 8, py0 - 36, 8, 4);
+    }
+    for (var p = 0; p < need; p++) { rct(ctx, '#140d0a', 200 + p * 30 - 2, 212, 26, 12); rct(ctx, p < (rec.hit | 0) ? '#f9c74f' : '#3a2414', 200 + p * 30, 214, 22, 8); }
+    T(ctx, TT.msg || (leg.type === 'lantern' ? 'RAISE THE LANTERN. LIGHT THE CARVING.' : 'STRIKE THE SPOT TO DIG IT FREE.'), 240, 242, 'brown', 'center', null);
+    U.btn(hot, ctx, 56, 266, 86, 18, 'LEAVE', function () { TT.view = 'detail'; TT.msg = ''; });
+    U.btn(hot, ctx, 154, 266, 220, 18, leg.action + '  [A]', function () { TT.laborAction(); });
+  }
+  function drawTaleDuel(ctx, hot, t) {
+    ctx.drawImage(grotto(), 0, 0);
+    var fl = 0.65 + 0.35 * Math.sin(t * 6.3);
+    pool(ctx, 78, 100, 56, 42, 3 + fl * 3, '#2f8a9a'); pool(ctx, 402, 100, 50, 38, 3 + fl * 3, '#1f6a8a');
+    for (var w = 0; w < 6; w++) dith(ctx, '#1f7a8a', 0, 292 + w * 4, W, 4, 5 - w);
+    shadow(ctx, 132, 250, 22, 5); shadow(ctx, 360, 254, 42, 7);
+    var pf = TD.press > 0 ? 1 : Math.floor(t * 2) % 2;
+    ctx.drawImage(stance(pf), 100 + (TD.press > 0 ? 8 : 0), 204);
+    if (TD.blk > 0) spark(ctx, 142, 222, t, '#8ae0ea');
+    if (TD.press > 0) slashArc(ctx, 146, 220, t, Math.abs(TD.m - 0.5) < 0.14);
+    var pose = TD.done > 0 ? 1 : TD.done < 0 ? 0 : TD.tel > 0 ? 2 : Math.floor(t * 1.6) % 2;
+    var bob = Math.round(Math.sin(t * 2.8));
+    ctx.drawImage(elemental(pose), 318, 132 + bob, 96, 116);
+    if (TD.tel > 0) {
+      dith(ctx, '#7a1420', 312, 244, 112, 6, 4); rct(ctx, '#c0303a', 316, 243, 104, 1);
+      if (Math.sin(t * 16) > 0) { px(ctx, '#ff3a3a', 368, 166); px(ctx, '#ff3a3a', 388, 166); }
+      for (var rr = 0; rr < 4; rr++) dith(ctx, '#ff2a2a', 4, 2 + rr, W - 8, 1, 6 - rr);
+      for (rr = 0; rr < 4; rr++) dith(ctx, '#ff2a2a', 4, H - 3 - rr, W - 8, 1, 6 - rr);
+    }
+    rct(ctx, '#140d0a', 92, 4, 296, 20); rct(ctx, '#241608', 93, 5, 294, 18); rct(ctx, '#c9a227', 93, 5, 294, 1);
+    T(ctx, 'LORD BRINEWAKE - ELEMENTAL SKELETON LORD', 240, 9, 'gold', 'center', 'dark');
+    T(ctx, 'YOU', 36, 34, 'gold', 'left', 'dark'); barFrame(ctx, 36, 44, 104, 10, 4, Math.max(0, TD.hp), ['#a4161a', '#e04a3a', '#ff9a8a'], '#2a1418');
+    T(ctx, 'BRINEWAKE', 292, 34, 'gold', 'left', 'dark'); barFrame(ctx, 292, 44, 152, 10, 12, Math.max(0, TD.bhp), ['#0f5a66', '#3dd6a0', '#a8ffe0'], '#14262a');
+    T(ctx, TD.msg, 240, 270, TD.tel > 0 ? 'red' : 'gold', 'center', 'dark');
+    T(ctx, TD.done ? '[A] CONTINUE   [B] BACK' : '[A] STRIKE   [B] BLOCK', 240, 292, 'gold', 'center', 'dark');
+    rct(ctx, '#140d0a', 96, 244, 288, 18); rct(ctx, '#3a2414', 98, 246, 284, 14); rct(ctx, '#241608', 100, 248, 280, 10);
+    dith(ctx, '#5a3a1e', 102, 249, 276, 8, 3);
+    rct(ctx, '#e8a84a', 100 + 280 * 0.36, 249, 280 * 0.28, 8); dith(ctx, '#ffe08a', 100 + 280 * 0.36, 250, 280 * 0.28, 5, 5);
+    rct(ctx, '#c9a227', 100, 248, 280, 1); rct(ctx, '#8a6414', 100, 256, 280, 1);
+    for (var tk = 0; tk <= 10; tk++) px(ctx, tk % 5 ? '#8a6414' : '#fff2b0', 100 + tk * 28, 258);
+    var mx0 = 100 + Math.round(TD.m * 278);
+    rct(ctx, '#140d0a', mx0 - 2, 242, 6, 22); rct(ctx, '#fffdf0', mx0 - 1, 244, 4, 18); rct(ctx, '#8ae0ea', mx0, 245, 2, 16); px(ctx, '#ffffff', mx0, 244);
+    hot.push({ x: 0, y: 240, w: W, h: 34, fn: function () { TD.A(); } });
+    hot.push({ x: 0, y: 278, w: 130, h: 36, fn: function () { TD.B(); } });
+  }
+  function drawTaleEnd(ctx, hot, t) {
+    var def = TALL[TT.endTale || TT.tale] || TALL.compass;
+    T(ctx, 'TALL TALE COMPLETE', 240, 36, 'brown', 'center', null);
+    T(ctx, def.roman + '  -  ' + def.name, 240, 52, 'ink', 'center', null);
+    rct(ctx, '#a8905e', 70, 64, 340, 1);
+    U.wrapLines(def.reward, 44).forEach(function (w, i) { T(ctx, w, 240, 84 + i * 12, 'brown', 'center', null); });
+    var txt = def.id === 'compass'
+      ? '+3200 PERSONAL GOLD, +1200 HOARD, SOVEREIGN\'S ASTROLABE TRINKET, AND THE TITLE SOVEREIGN\'S HEIR.'
+      : '+4200 PERSONAL GOLD, +1600 HOARD, THE FROSTBOUND CROWN FIGUREHEAD IN YOUR WARDROBE, AND THE TITLE FROSTBOUND SOVEREIGN.';
+    U.wrapLines(txt, 44).forEach(function (w, i) { T(ctx, w, 240, 128 + i * 12, 'ink', 'center', null); });
+    seal(ctx, 240, 206, true);
+    U.btn(hot, ctx, 96, 266, 130, 18, 'BACK TO TALES', function () { TT.view = 'list'; TT.tale = null; TT.endTale = null; });
+    U.btn(hot, ctx, 254, 266, 130, 18, 'CLOSE', function () { Extras.close(); });
+  }
+  TT.draw = function (ctx, g, hot) {
+    var t = TT.t || 0;
+    if (TT.view === 'duel') { drawTaleDuel(ctx, hot, t); return; }
+    rct(ctx, '#0a0f18', 0, 0, W, H);
+    U.bands(ctx, 0, H, ['#0a0f18', '#0c1420', '#0f1a2a', '#0c1420']);
+    Art.panel(ctx, 40, 22, 400, 276, 'parch');
+    if (TT.view === 'list') drawTaleList(ctx, hot, t);
+    else if (TT.view === 'detail') drawTaleDetail(ctx, hot, t);
+    else if (TT.view === 'riddle') drawTaleRiddle(ctx, hot, t);
+    else if (TT.view === 'end') drawTaleEnd(ctx, hot, t);
+    else drawTaleLabor(ctx, hot, t);
+  };
+  Extras.register('talltales', TT);
+
   function win() {
     var s = st(); if (s.won) return;
     s.won = 1; s.ch = 4;
@@ -762,6 +1094,7 @@
     try { if (window.Town && Town.STORES) delete Town.STORES.ship; } catch (e) { }
     if (window.Crew) { Crew.addHoard && Crew.addHoard(5000); Crew.addPersonal && Crew.addPersonal(1500); }
     Extras.save(); toast("MCFLY'S LEGACY CLAIMED! +5000 CREW HOARD", 'gold');
+    setTimeout(function () { toast('TALL TALES UNLOCKED: K-11 WAR TABLE + LARINNA', 'teal'); }, 900);
   }
   /* register legacy items so the wardrobe can list them once owned */
   function regItems() {
@@ -771,6 +1104,8 @@
     C.HAT.mcfly = { name: "MCFLY'S LEGACY HAT", hat: '#3a1f5a', hat2: '#1f0f33', trim: '#f9c74f' };
     C.ITEMS.push({ id: 'co_mcfly', cat: 'clothier', slot: 'coat', val: 'mcfly', name: "MCFLY'S LEGACY COAT", price: 0, legend: true, desc: 'THE GOLD HOARDER\'S OWN. STORY REWARD.' });
     C.ITEMS.push({ id: 'ha_mcfly', cat: 'clothier', slot: 'hat', val: 'mcfly', name: "MCFLY'S LEGACY HAT", price: 0, legend: true, desc: 'WORN BY MISTER MCFLY XXVI.' });
+    var hasCrown = false; for (var ci = 0; ci < C.ITEMS.length; ci++) if (C.ITEMS[ci] && C.ITEMS[ci].id === 'fg_glacialcrown') hasCrown = true;
+    if (!hasCrown) C.ITEMS.push({ id: 'fg_glacialcrown', cat: 'shipwright', slot: 'figurehead', val: 'glacialcrown', name: 'FROSTBOUND CROWN FIGUREHEAD', price: 0, legend: true, desc: 'THE CROWN OF THE GLACIAL ABYSS. TALL TALE II REWARD.' });
   }
   setTimeout(regItems, 0);
 
@@ -824,6 +1159,14 @@
     y += 4; T(ctx, 'CH.3 - THE K-11 SPECTRAL GROTTO', 44, y, 'brown', 'left', 'dark'); seal(ctx, 34, y + 4, !!s.won); y += 14;
     line(s.hatch, 'FIT ' + frags() + '/3 FRAGMENTS TO THE HATCH BENEATH THE K-11 TAVERN'); line(s.won, 'DEFEAT THE CURSE-FORGED GOLD HOARDER');
     if (s.won) T(ctx, "REWARD CLAIMED: MCFLY'S LEGACY COAT, HAT, GOLDEN RELIC SAILS", 54, y + 4, 'brown', 'left', null);
+    var ty = s.won ? y + 16 : y + 6;
+    seal(ctx, 34, ty + 4, talesUnlocked());
+    T(ctx, 'TALL TALES OF THE GLORIOUS SEA DOG', 44, ty, 'brown', 'left', 'dark');
+    if (!talesUnlocked()) T(ctx, 'FINISH CHAPTER 4 TO UNLOCK THEM AT THE K-11 WAR TABLE OR LARINNA.', 54, ty + 12, 'ink', 'left', null);
+    else TALE_ORDER.forEach(function (id, i) {
+      var def = TALL[id], rec = taleRec(id);
+      T(ctx, def.roman + ': ' + def.name + (rec.done ? ' - COMPLETE' : ' (' + Math.min(rec.leg, 3) + '/3 LEGS)'), 54, ty + 12 + i * 11, rec.done ? 'brown' : 'ink', 'left', null);
+    });
   }
-  window.Story = { drawLog: drawLog, st: st, chapter: chapter, frags: frags };
+  window.Story = { drawLog: drawLog, st: st, chapter: chapter, frags: frags, openTales: function () { if (window.Extras) Extras.open('talltales'); }, talesUnlocked: talesUnlocked, TALL: TALL, taleRec: taleRec };
 })();

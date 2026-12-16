@@ -39,7 +39,14 @@
     { id: 'devils_roar', g: 'sailing', n: "DEVIL'S ROAR", d: 'SURVIVE 3 ROAR FIRES OR ASHEN CAPTAIN BATTLES.', c: 'roar', goal: 3, r: 'FORSAKEN ASHES CREST' },
     { id: 'goldhoard', g: 'hoard', n: 'DARK FORTUNE', d: 'HOLD 10,000 PERSONAL GOLD.', c: 'gold', goal: 10000, r: 'DARK ADVENTURER CREST' },
     { id: 'guild50', g: 'factions', n: 'GUILD LEGEND', d: 'RAISE ANY GUILD TO LEVEL 50.', c: 'guild', goal: 50, r: 'GUILD LEGEND CREST' },
-    { id: 'legend', g: 'explore', n: 'PIRATE LEGEND', d: 'BECOME A PIRATE LEGEND: MAX THREE GUILDS.', c: 'legend', goal: 1, r: "PIRATE LEGEND CREST" }
+    { id: 'legend', g: 'explore', n: 'PIRATE LEGEND', d: 'BECOME A PIRATE LEGEND: MAX THREE GUILDS.', c: 'legend', goal: 1, r: "PIRATE LEGEND CREST" },
+    /* lore and secret hunter commendations (v178) */
+    { id: 'j_archivist', g: 'explore', n: 'KEEPER OF LOST LOGS', d: 'RECOVER ALL 10 NEW CASTAWAY AND FOUNDER JOURNALS.', c: 'journals_new', goal: 10, r: "ARCHIVIST'S SPECTACLES" },
+    { id: 'mural_star', g: 'explore', n: 'STAR-READER OF THE DEEP', d: 'ILLUMINATE ALL 8 NEW CONSTELLATION AND SEA-MONSTER MURALS.', c: 'murals_new', goal: 8, r: 'STAR-CHART MURAL COAT' },
+    { id: 'egg_curio', g: 'explore', n: 'CURIO COLLECTOR', d: 'FIND ALL 7 NEW ISLAND EASTER-EGG VIGNETTES.', c: 'eggs_new', goal: 7, r: 'TRICORN CRAB HAT' },
+    { id: 'field50', g: 'explore', n: 'SECRET HUNTER', d: 'RECORD 50 FIELD JOURNAL DISCOVERIES.', c: 'pages', goal: 50, r: 'CHARTMASTER SAILS' },
+    { id: 'tale_compass', g: 'explore', n: 'THE SUNKEN SOVEREIGN', d: "COMPLETE TALL TALE I: THE SUNKEN SOVEREIGN'S COMPASS.", c: 'tale1', goal: 1, r: "SOVEREIGN'S HEIR" },
+    { id: 'tale_glacial', g: 'explore', n: 'CROWN OF THE GLACIAL ABYSS', d: 'COMPLETE TALL TALE II AND CLAIM THE FROSTBOUND RELIC.', c: 'tale2', goal: 1, r: 'FROSTBOUND SOVEREIGN' }
   ];
   var GROUPS = [['combat', 'COMBAT'], ['sailing', 'SAILING'], ['fishing', 'FISHING'], ['factions', 'FACTIONS'], ['hoard', 'CREW HOARD'], ['explore', 'EXPLORATION']];
 
@@ -60,6 +67,11 @@
       case 'fish': return Object.keys(d).length;
       case 'treasure': return Object.keys(t).length;
       case 'pages': return Object.keys(f).length;
+      case 'journals_new': return Object.keys(f).filter(function (k) { return /^jn\d+$/.test(k); }).length;
+      case 'murals_new': return Object.keys(f).filter(function (k) { return /^m(?:[6-9]|1[0-3])$/.test(k); }).length;
+      case 'eggs_new': return Object.keys(f).filter(function (k) { return /^e(?:1[2-8])$/.test(k); }).length;
+      case 'tale1': return s.cd.tale1 | 0;
+      case 'tale2': return s.cd.tale2 | 0;
       case 'trails': return s.trailDone | 0;
       case 'hoard': return Math.max(C.hoardBase | 0, C.hoard | 0);
       case 'tier': return C.hoardTier | 0;

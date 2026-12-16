@@ -621,6 +621,10 @@
       if (!mp.length && window.Game && Game.ensureLead) { Game.ensureLead('A WAR TABLE LEAD'); mp = gg.maps.filter(function (m) { return !m.dug; }); }
       var m0 = mp[0], nm = m0 ? (m0.islandName || m0.island || 'AN ISLE') : '';
       toast(m0 ? 'WAR TABLE: ' + mp.length + ' X PINNED. NEAREST: ' + String(nm).toUpperCase() + (m0.label ? ' ' + m0.label : '') : 'WAR TABLE: NO FRESH CHARTS YET', 'gold');
+      if (window.Story && Story.openTales) {
+        if (Story.talesUnlocked && Story.talesUnlocked()) Story.openTales();
+        else toast('TALL TALES UNLOCK AFTER CHAPTER 4', 'teal');
+      }
       return;
     }
     if (what === 'hearth') { toast('THE FIRE IS WARM AND THE JARS ARE FULL.', 'teal'); return; }
