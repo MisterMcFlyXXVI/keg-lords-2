@@ -89,7 +89,8 @@
     else if (klass === 'brigantine') n = Math.max(n, 2);
     return n;
   }
-  function gateLabel(n) { return GATE[n] || ''; }
+  var GATE_XP = { 1: 120, 2: 320, 3: 700, 4: 1400 };
+  function gateLabel(n) { return n >= 5 ? 'PIRATE LEGEND (3 GUILDS AT LV 50)' : (GATE[n] ? GATE[n] + ' (' + GATE_XP[n] + ' XP)' : ''); }
   function lockedBy(n) { return n > myRank(); }
 
   /* ------------------------------------------------------------ tiny pixel sprite lists: [col,x,y,w,h]; numbers index the skin ramp */

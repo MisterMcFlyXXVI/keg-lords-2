@@ -112,6 +112,24 @@
     merchant: { 10: 'co_merch10', 25: 'co_merch25', 50: 'co_merch50' },
     anglers: { 10: 'co_fish10', 25: 'co_fish25', 50: 'co_fish50' }
   };
+  /* a title with every milestone: earned by level, never sold */
+  var TITLES = {
+    hoarders: { 10: 'VAULT CLERK', 25: 'KEYWARDEN', 50: 'TREASURE LORD' },
+    souls: { 10: 'ACOLYTE OF SOULS', 25: 'BONE PRIEST', 50: 'SPECTRAL ABBOT' },
+    merchant: { 10: 'ALLIANCE CLERK', 25: 'FACTOR', 50: 'ALLIANCE LORD' },
+    anglers: { 10: 'TIDE WALKER', 25: 'TIDEWARDEN', 50: 'GRAND HUNTSMAN' }
+  };
+  function guildTitle(id) {
+    var lv = levelOf(id), t = TITLES[id] || {};
+    return lv >= 50 ? t[50] : lv >= 25 ? t[25] : lv >= 10 ? t[10] : '';
+  }
+  function titleAt(id, L) { return (TITLES[id] || {})[L] || ''; }
+  function captainTitle() {
+    if (S.legend && S.legend.unlocked) return 'PIRATE LEGEND';
+    var best = '', bl = 0;
+    GUILDS.forEach(function (g) { var lv = levelOf(g.id); if (lv >= 10 && lv > bl) { bl = lv; best = guildTitle(g.id); } });
+    return best;
+  }
   function milestoneId(id, L) { var m = MM[id]; return m ? m[L] : null; }
   function milestoneRewards(id, L) {
     var cid = milestoneId(id, L); if (!cid) return [];
@@ -143,8 +161,8 @@
       grant(ids);
       var names = [];
       ids.forEach(function (cid) { try { var it = Cosmetics.find(cid); names.push(it ? it.name : cid); } catch (e) { names.push(cid); } });
-      toast(guildName(id) + ' LV ' + L + ': ' + names.join(' + '), 'gold');
-      try { Crew.logLine(guildName(id) + ' REACHED LEVEL ' + L + '. ' + names.join(', ') + ' EARNED.'); } catch (e2) { }
+      toast(guildName(id) + ' LV ' + L + ': ' + titleAt(id, L) + ' - ' + names.join(' + '), 'gold');
+      try { Crew.logLine(guildName(id) + ' REACHED LEVEL ' + L + '. TITLE ' + titleAt(id, L) + '; ' + names.join(', ') + ' EARNED.'); } catch (e2) { }
     });
   }
   /* ------------------------------------------------------------ Syndicate cargo contracts */
@@ -514,11 +532,11 @@
     function owns(id) { try { return !!(Crew.S.cos && Crew.S.cos.owned && Crew.S.cos.owned[id]); } catch (e) { return false; } }
     Art.panel(ctx, 18, 38, 444, 240, 'parch');
     T(ctx, gd.name + ' MILESTONES', 240, 46, 'ink', 'center', null);
-    T(ctx, 'LEVEL ' + lv + '   ' + xp + ' XP   PERK x' + guildPerk(gd.id).toFixed(2) + ' PAYOUT', 240, 58, 'brown', 'center', null);
+    T(ctx, 'LEVEL ' + lv + '   ' + xp + ' XP   PERK x' + guildPerk(gd.id).toFixed(2) + ' PAYOUT' + (guildTitle(gd.id) ? '   ' + guildTitle(gd.id) : ''), 240, 58, 'brown', 'center', null);
     [10, 25, 50].forEach(function (L, i) {
       var y = 72 + i * 62, ids = milestoneRewards(gd.id, L), got = ids.length && owns(ids[0]);
       Art.panel(ctx, 28, y, 424, 56, got ? 'dark' : 'wood');
-      T(ctx, 'LEVEL ' + L + (got ? '  EARNED' : lv >= L ? '  READY' : '  LOCKED'), 38, y + 5, got ? 'green' : 'gold', 'left', got ? 'dark' : null);
+      T(ctx, 'LEVEL ' + L + '  ' + titleAt(gd.id, L) + (got ? '  EARNED' : lv >= L ? '  READY' : '  LOCKED'), 38, y + 5, got ? 'green' : 'gold', 'left', got ? 'dark' : null);
       var names = ids.map(function (id) { try { var it = CosmeticItemName(id); return it; } catch (e) { return id; } });
       Art.wrap(names.join('  /  '), 66).slice(0, 2).forEach(function (ln, k) { T(ctx, ln, 38, y + 18 + k * 11, got ? 'teal' : 'white', 'left', got ? 'dark' : null); });
       T(ctx, L === 50 ? 'ALSO +10% GUILD PAYOUT + LEGEND POINT' : L === 25 ? 'ALSO +5% GUILD PAYOUT' : 'COAT + HAT + SAIL MOTIF', 38, y + 43, 'grey', 'left', got ? 'dark' : null);
@@ -1120,7 +1138,7 @@
     drawHorizon: function (ctx, g) { eachW(function (m) { if (m.horizon) m.horizon(ctx, g); }); },
     hudSpots: hudSpots, openHub: openHub, openRecap: openRecap, deckA: deckA, pending: pending, debugQuery: debugQuery,
     GUILDS: GUILDS, levelOf: levelOf, need: need, guildXp: guildXp, maxedGuilds: maxedGuilds, guildName: guildName,
-    milestoneId: milestoneId, milestoneRewards: milestoneRewards, nextMilestone: nextMilestone, guildPerk: guildPerk, MILESTONE: MM,
+    milestoneId: milestoneId, guildTitle: guildTitle, captainTitle: captainTitle, titleAt: titleAt, TITLES: TITLES, milestoneRewards: milestoneRewards, nextMilestone: nextMilestone, guildPerk: guildPerk, MILESTONE: MM,
     CARGO: CARGO, cargoBase: cargoBase, cargoName: cargoName, cargoBrief: cargoBrief, cargoTake: cargoTake,
     cargoCond: cargoCond, cargoPay: cargoPay, cargoHit: cargoHit, cargoRefresh: cargoRefresh, cargoCare: cargoCare,
     cargoDrop: cargoDrop, cargoDeliver: cargoDeliver,

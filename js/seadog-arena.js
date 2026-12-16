@@ -302,7 +302,7 @@
     sd.gold += gold;
     sd.commend += commend;
     sd.wins += 1;
-    if (window.Crew && Crew.addPersonal) Crew.addPersonal(gold);
+    if (window.Crew && Crew.payout) Crew.payout(gold, 'arena'); else if (window.Crew && Crew.addPersonal) Crew.addPersonal(gold);
     if (window.Extras && Extras.stat) Extras.stat('arena', 1);
     if (window.Cmd && Cmd.bump) Cmd.bump('arena', 1);
     Extras.save();

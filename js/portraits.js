@@ -1181,7 +1181,7 @@
         var out = Extras.cargoDeliver();
         reply(['SIGNED, SEALED AND WEIGHED. ' + out.pay + ' GOLD, SPLIT ' + out.personal + ' TO YOU AND ' + out.hoard + ' TO THE HOARD.', 'THE TRADE SYNDICATE WILL REMEMBER THE NAME.'], syndicateMenu);
       } });
-      m.push({ label: 'TORN UP THE CARGO CONTRACT', col: 'red', fn: function () { Extras.cargoDrop(); reply(['CONTRACT TORN UP. THE LEDGER IS CLEAN AGAIN.'], syndicateMenu); } });
+      m.push({ label: 'TEAR UP THE CARGO CONTRACT', col: 'red', fn: function () { Extras.cargoDrop(); reply(['CONTRACT TORN UP. THE LEDGER IS CLEAN AGAIN.'], syndicateMenu); } });
     } else {
       ['rum', 'plants', 'animals'].forEach(function (kind) {
         m.push({ label: 'TAKE: ' + Extras.cargoName(kind) + '  ' + Extras.cargoBase(kind) + ' G', fn: function () {

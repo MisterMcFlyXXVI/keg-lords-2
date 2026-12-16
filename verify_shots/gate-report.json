@@ -1,7 +1,7 @@
 {
   "gate": "keg-lords-v168",
-  "generatedAt": "2026-12-16T14:41:18.496Z",
-  "url": "http://127.0.0.1:37999",
+  "generatedAt": "2026-12-16T14:50:09.791Z",
+  "url": "http://127.0.0.1:35295",
   "viewports": {
     "390x844": {
       "name": "390x844",
@@ -44,7 +44,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "TIDECALL"
+          "detail": "REEK"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -203,7 +203,7 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "TIDECALL"
+          "name": "REEK"
         },
         "castoff": {
           "castDur": 24,
@@ -317,7 +317,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "HALF-HITCH"
+          "detail": "BRINECAP"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -347,7 +347,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.8"
+          "detail": "dur=24 step=0.78"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -476,7 +476,7 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "HALF-HITCH"
+          "name": "BRINECAP"
         },
         "castoff": {
           "castDur": 24,

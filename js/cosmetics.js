@@ -180,7 +180,8 @@
     var r = reqRank(it);
     if (r > rankIdxNow()) {
       var rn = rankLabel(r).toUpperCase();
-      return { kind: 'rank', name: rn, tag: 'REQUIRES ' + rn + ' RANK', mtag: rn, msg: 'REQUIRES ' + rn + ' RANK', how: rankHow(r) };
+      var rxp = [0, 120, 320, 700, 1400][r];
+      return { kind: 'rank', name: rn, tag: rxp ? 'NEEDS ' + rn + ' ' + rxp + ' XP' : 'NEEDS ' + rn, mtag: rn, msg: 'REQUIRES ' + rn + ' RANK', how: rankHow(r) };
     }
     if (it.guild) {
       var gl = it.guild.lv | 0, cur = guildLv(it.guild.id), gn = guildNameOf(it.guild.id);

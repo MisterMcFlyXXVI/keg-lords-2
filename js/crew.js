@@ -267,6 +267,16 @@
     };
   }
 
+  /* One 60 / 40 payout for every non-voyage turn-in (arena, trails, dig and duel wins, legend runs).
+     Personal gets the rounded 60%, the Crew Hoard gets the exact remainder, so the two always sum to the total. */
+  function payout(total, why) {
+    total = Math.max(0, Math.round(total || 0));
+    var personal = Math.round(total * PERSONAL_SHARE), hoard = total - personal;
+    if (personal > 0) addPersonal(personal);
+    if (hoard > 0) addHoard(hoard);
+    return { total: total, personal: personal, hoard: hoard, why: why || '' };
+  }
+
   function mateCredit(pid, amount) {
     for (var i = 0; i < S.friends.length; i++) {
       if (S.friends[i].id === pid) { S.friends[i].earned = (S.friends[i].earned || 0) + amount; }
@@ -1202,7 +1212,7 @@
     me: function () { return S.me; },
     addPersonal: addPersonal, addHoard: addHoard,
     spendPersonal: spendPersonal,
-    turnIn: turnIn, mateCut: MATE_CUT, personalShare: PERSONAL_SHARE, hoardShare: HOARD_SHARE,
+    turnIn: turnIn, payout: payout, mateCut: MATE_CUT, personalShare: PERSONAL_SHARE, hoardShare: HOARD_SHARE,
     voyage: function () { return S.voyage; },
     chartCells: chartCells, durationFor: voyageDuration,
     startVoyage: startVoyage, tickVoyage: tickVoyage, voyageById: voyageById,

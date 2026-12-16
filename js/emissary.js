@@ -76,6 +76,7 @@
   var TIER_MUL = [1, 1, 1.10, 1.20, 1.25];
   var TIER_NAME = ['I', 'I', 'II', 'III', 'LEGEND'];
   var TIER_NEED = ['SWAB', 'SWAB', 'MASTER MARINER', 'PIRATE LORD', 'PIRATE LEGEND'];
+  var TIER_REQ = ['', '', 'MASTER MARINER 700 XP', 'PIRATE LORD 1,400 XP', 'PIRATE LEGEND'];
   function tierIdx() {
     var r = rankIdx();
     if (r >= 5) return 4;
@@ -155,7 +156,7 @@
     if (cur === id) return { ok: false, msg: 'THE ' + FACTIONS[id].short + ' FLAG ALREADY FLIES' };
     if (cur) return { ok: false, msg: 'LOWER THE ' + FACTIONS[cur].short + ' FLAG FIRST' };
     if (!unlocked(id)) {
-      return { ok: false, msg: id === 'reaper' ? 'REACH BOSUN RANK OR LIGHT THE REAPER SHRINE' : 'LOCKED' };
+      return { ok: false, msg: id === 'reaper' ? 'REACH BOSUN (320 XP) OR LIGHT THE REAPER SHRINE' : 'LOCKED' };
     }
     if (S.faction && S.faction !== id) return { ok: false, msg: 'LOWER THE ' + FACTIONS[S.faction].short + ' FLAG FIRST' };
     e.faction = id; e.grade = 1; e.meter = 0; e.raisedAt = Date.now();
@@ -360,7 +361,7 @@
       R(ctx, 22, y + 9, 12, 12, f.deep);
       emblem(ctx, id, 25, y + 12, 1);
       text(ctx, f.name, 42, y + 5, { color: can ? (sel ? 'white' : 'teal') : 'grey', shadow: 'dark' });
-      text(ctx, can ? f.work : 'LOCKED: BOSUN RANK OR THE REAPER SHRINE', 42, y + 16, { color: can ? 'grey' : 'red', shadow: 'dark' });
+      text(ctx, can ? f.work : 'LOCKED: BOSUN, 320 XP, OR THE SHRINE', 42, y + 16, { color: can ? 'grey' : 'red', shadow: 'dark' });
       if (here) text(ctx, 'FLYING ' + roman(grade()), 300, y + 5, { color: 'gold', align: 'right', shadow: 'dark' });
       ST.hot.push({ x: 16, y: y, w: 292, h: 30, act: 'pick', index: i });
       y += 34;
@@ -397,7 +398,8 @@
       text(ctx, 'EMISSARY FLAG.', 390, 110, { color: 'teal', align: 'center', shadow: 'dark' });
       text(ctx, 'RANK: ' + rankName(), 390, 132, { color: 'brown', align: 'center', shadow: 'dark' });
       text(ctx, 'FACTION TIER ' + factionTier() + '  x' + tierMul().toFixed(2), 390, 146, { color: tierIdx() > 1 ? 'gold' : 'brown', align: 'center', shadow: 'dark' });
-      text(ctx, 'NEXT TIER: ' + TIER_NEED[Math.min(4, tierIdx() + 1)], 390, 160, { color: 'grey', align: 'center', shadow: 'dark' });
+      text(ctx, 'NEXT TIER AT', 390, 160, { color: 'grey', align: 'center', shadow: 'dark' });
+      text(ctx, tierIdx() >= 4 ? 'TOP TIER' : TIER_REQ[Math.min(4, tierIdx() + 1)], 390, 172, { color: 'gold', align: 'center', shadow: 'dark' });
     }
 
     /* buttons */
