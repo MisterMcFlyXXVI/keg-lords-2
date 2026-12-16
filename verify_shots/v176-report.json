@@ -1,0 +1,36 @@
+{
+  "shots": [
+    "v176-tavern-room.png",
+    "v176-arena-hub.png",
+    "v176-arena-fight.png",
+    "v176-legend-hub.png",
+    "v176-legend-dig.png",
+    "v176-legend-arena.png",
+    "v176-legend-run.png",
+    "v176-galley-desktop.png",
+    "v176-galley-cooking.png",
+    "v176-galley-picker-fruit.png",
+    "v176-fishing-ready.png",
+    "v176-fishing-wait.png",
+    "v176-fishing-bite.png",
+    "v176-crows-nest.png",
+    "v176-galley-mobile.png"
+  ],
+  "errors": {
+    "page": [],
+    "console": [],
+    "http": []
+  },
+  "checks": [
+    {
+      "name": "tavern room state",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "zero page / console / HTTP errors",
+      "ok": true,
+      "detail": "{\"p\":[],\"c\":[],\"h\":[]}"
+    }
+  ]
+}

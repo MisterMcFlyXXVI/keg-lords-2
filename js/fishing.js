@@ -429,7 +429,7 @@
     }
   }
 
-  function drawRail(ctx, t) {
+  function drawRailOld(ctx, t) {
     R(ctx, 0, 258, 170, 62, '#1b110c'); R(ctx, 0, 260, 168, 60, '#8b5a2b'); R(ctx, 0, 260, 168, 3, '#a9743f');
     for (var i = 8; i < 168; i += 20) R(ctx, i, 264, 1, 56, '#6b3f1d');
     R(ctx, 0, 244, 170, 5, '#1b110c'); R(ctx, 0, 245, 168, 3, '#a9743f');
@@ -466,12 +466,12 @@
     else if (F.phase === 'fight') { bx = F.bx - (F.prog * (F.bx - 190)); by = F.by + Math.sin(t * 9) * 2; }
     for (var l = 0; l <= 24; l++) { var lu = l / 24; var lx = tipx + (bx - tipx) * lu, ly = tipy + (by - tipy) * lu + Math.sin(lu * Math.PI) * (F.phase === 'fight' ? 3 + F.tension * -3 : 6); R(ctx, lx, ly, 1, 1, F.tension > 0.85 && F.phase === 'fight' ? '#c1121f' : '#fdf6e3'); }
     if (F.phase !== 'ready') {
-      R(ctx, bx - 2, by - 3, 5, 4, '#fdf6e3'); R(ctx, bx - 2, by - 3, 5, 2, '#c1121f'); R(ctx, bx - 1, by + 1, 3, 1, '#1b110c');
+      ctx.drawImage(bobberSprite(Math.floor(t * 8) & 1, F.phase === 'fight' && F.tension > 0.6), Math.round(bx - 8), Math.round(by - 7));
       if (F.phase === 'wait' || F.phase === 'ready') for (var rg = 0; rg < 3; rg++) { var rr = ((F.ring || t) / 1.2 + rg / 3) % 1; ring(ctx, bx, by + 3, 3 + rr * 16, 1 + rr * 5, rr < 0.5 ? '#eafcff' : '#9fd8e6', rr < 0.7 ? 8 : 4); }
       if (F.phase === 'fight') for (var rf = 0; rf < 4; rf++) { var rq = (t * 1.6 + rf / 4) % 1; ring(ctx, bx, by + 3, 4 + rq * 22, 1 + rq * 7, '#eafcff', rq < 0.6 ? 10 : 5); }
-      if (F.phase === 'bite') { var jj = Math.floor(t * 12) % 2; R(ctx, bx - 8, by + 2, 16, 2, '#caf0f8'); R(ctx, bx - 5, by - 4 - jj * 3, 2, 2, '#caf0f8'); R(ctx, bx + 4, by - 3 + jj * 2, 2, 2, '#caf0f8'); }
+      if (F.phase === 'bite') { var jj = Math.floor(t * 12) % 2; ctx.drawImage(splashSprite(jj), Math.round(bx - 15), Math.round(by - 9)); }
     }
-    if (F.shadow && (F.phase === 'wait')) { ctx.globalAlpha = 0.5; R(ctx, F.shadow.x - 8, F.shadow.y, 16, 5, '#0a1b2e'); R(ctx, F.shadow.x + 8, F.shadow.y + 1, 4, 3, '#0a1b2e'); ctx.globalAlpha = 1; }
+    if (F.shadow && (F.phase === 'wait')) { ctx.drawImage(fishShadow(), Math.round(F.shadow.x - 15), Math.round(F.shadow.y - 2)); }
     if (F.phase === 'fight' && F.fish) {
       var fp = F.fish, fx = bx + 10, fy = by + 22 + Math.sin(t * 6) * 3;
       ctx.globalAlpha = 0.9; drawFish(ctx, fx, fy, fp.sp, fp.tr, F.pull < 0, t); ctx.globalAlpha = 1;
@@ -534,6 +534,160 @@
     if (F.phase === 'fight') { /* nothing extra */ }
   };
 
+  /* ------------------------------------------------------------ baked pixel-art kit (Pass 1 revamp) */
+  var FA = {};
+  var FWD = ['#1f130b', '#4a2c17', '#7c4f27', '#b27a3c'];
+  var FBP = ['#1b110c', '#3b2414', '#5f3c20', '#8a5a30'];
+  function fP(g, c, x, y) { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), 1, 1); }
+  function fMix(a, b, t) {
+    function h(c) { return [parseInt(c.substr(1, 2), 16), parseInt(c.substr(3, 2), 16), parseInt(c.substr(5, 2), 16)]; }
+    var A0 = h(a), B0 = h(b);
+    function q(v) { return ('0' + Math.max(0, Math.min(255, Math.round(v))).toString(16)).slice(-2); }
+    return '#' + q(A0[0] + (B0[0] - A0[0]) * t) + q(A0[1] + (B0[1] - A0[1]) * t) + q(A0[2] + (B0[2] - A0[2]) * t);
+  }
+  function fRamp(mid) { return [fMix(mid, '#0c0704', 0.66), fMix(mid, '#0c0704', 0.34), mid, fMix(mid, '#fff0c8', 0.38)]; }
+  function fOutline(c) {
+    var w = c.width, h2 = c.height, g = c.getContext('2d'), im = g.getImageData(0, 0, w, h2), d = im.data, col = [26, 19, 14];
+    function solid(x, y) { return x >= 0 && y >= 0 && x < w && y < h2 && d[(y * w + x) * 4 + 3] > 24; }
+    var out = [];
+    for (var y = 0; y < h2; y++) for (var x = 0; x < w; x++) {
+      if (solid(x, y)) continue;
+      if (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1)) out.push([x, y]);
+    }
+    for (var i = 0; i < out.length; i++) { var o = (out[i][1] * w + out[i][0]) * 4; d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255; }
+    g.putImageData(im, 0, 0);
+  }
+  function fBake(key, w, h2, fn, ol) {
+    if (FA[key]) return FA[key];
+    var c = document.createElement('canvas'); c.width = w; c.height = h2;
+    var g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    fn(g, w, h2);
+    if (ol !== false) fOutline(c);
+    FA[key] = c; return c;
+  }
+  function fBox(g, x, y, w, h2, pal, ph) {
+    x = Math.round(x); y = Math.round(y); w = Math.round(w); h2 = Math.round(h2);
+    for (var j = 0; j < h2; j++) for (var i = 0; i < w; i++) {
+      var light = (1 - i / Math.max(1, w - 1)) * 0.58 + (1 - j / Math.max(1, h2 - 1)) * 0.42, c2;
+      if (light > 0.74) c2 = pal[3]; else if (light > 0.48) c2 = pal[2]; else if (light > 0.24) c2 = pal[1]; else c2 = pal[0];
+      if (((i + j + (ph || 0)) & 1) && Math.abs(light - 0.48) < 0.08) c2 = pal[3];
+      if (((i + j + (ph || 0)) & 1) && Math.abs(light - 0.24) < 0.07) c2 = pal[1];
+      fP(g, c2, x + i, y + j);
+    }
+  }
+  function fDith(g, col, x, y, w, h2, ph) {
+    g.fillStyle = col;
+    for (var j = 0; j < h2; j++) for (var i = ((j + (ph || 0)) & 1); i < w; i += 2) g.fillRect(x + i, y + j, 1, 1);
+  }
+  /* ------------------------------------------------------------ fishing scene: pier, bobber, splash */
+  function pierSprite() {
+    return fBake('pier', 180, 78, function (g) {
+      /* deck: perspective planks, grain, nails, wet edge */
+      var rows = [[20, 5], [25, 6], [31, 7], [38, 8], [46, 9], [55, 10], [65, 13]];
+      rows.forEach(function (rw, r) {
+        var y0 = rw[0], rh = rw[1], ex = 172 - (r & 1) * 3;
+        fBox(g, 0, y0, ex, rh, FWD, r * 2);
+        for (var k = 0; k < 7; k++) {
+          var gx = (k * 29 + r * 17) % (ex - 12) + 2, gy = y0 + 1 + ((k * 3 + r) % Math.max(1, rh - 2));
+          g.fillStyle = (k + r) % 2 ? FWD[1] : FWD[2]; g.fillRect(gx, gy, 6 + (k % 3) * 3, 1);
+          g.fillStyle = FWD[3]; g.fillRect(gx + 2, gy + 1, 3, 1);
+        }
+        g.fillStyle = FWD[0]; g.fillRect(0, y0 + rh - 1, ex + 2, 1);
+        g.fillStyle = FWD[3]; g.fillRect(0, y0, ex, 1);
+        g.fillStyle = '#c9a35f'; g.fillRect(3, y0 + 1, 2, 1); g.fillRect(ex - 6, y0 + 1, 2, 1);
+        g.fillStyle = FWD[0]; g.fillRect(4, y0 + 2, 1, 2); g.fillRect(ex - 5, y0 + 2, 1, 2);
+        fDith(g, 'rgba(8,5,3,.30)', 0, y0 + rh - 2, ex, 1, r);
+        /* right-hand end cap: dark timber thickness */
+        g.fillStyle = FWD[0]; g.fillRect(ex, y0, 178 - ex, rh); g.fillStyle = FWD[1]; g.fillRect(ex + 1, y0 + 1, 2, rh - 2);
+      });
+      g.fillStyle = '#120b07'; g.fillRect(177, 20, 3, 58);
+      /* water lapping over the bottom-right corner */
+      fDith(g, '#16283c', 0, 72, 180, 6, 0); fDith(g, '#0e1b2c', 0, 74, 180, 4, 1);
+      /* rail: heavy top beam, posts, rope swags */
+      fBox(g, 0, 2, 178, 9, FBP, 1); g.fillStyle = FBP[3]; g.fillRect(0, 2, 178, 1); g.fillStyle = '#120b07'; g.fillRect(0, 10, 178, 2);
+      for (var b = 0; b < 12; b++) { g.fillStyle = FBP[1]; g.fillRect(6 + b * 15, 5, 7, 1); g.fillStyle = FBP[3]; g.fillRect(8 + b * 15, 6, 4, 1); }
+      [4, 48, 92, 136].forEach(function (px) {
+        fBox(g, px, 2, 9, 24, FBP, px); g.fillStyle = FBP[0]; g.fillRect(px, 2, 1, 24); g.fillRect(px + 8, 2, 1, 24); g.fillStyle = FBP[3]; g.fillRect(px + 1, 3, 1, 20);
+        fBox(g, px - 1, 1, 11, 4, FBP, 2); g.fillStyle = '#14100c'; g.fillRect(px, 23, 9, 2);
+        g.fillStyle = '#8a8270'; g.fillRect(px + 4, 13, 2, 2); g.fillStyle = '#d8d0b8'; g.fillRect(px + 4, 13, 1, 1);
+      });
+      [[13, 48], [57, 92], [101, 136]].forEach(function (seg) {
+        for (var x = seg[0]; x <= seg[1]; x++) {
+          var u = (x - seg[0]) / (seg[1] - seg[0]), sy = 13 + Math.round(Math.sin(u * Math.PI) * 5);
+          g.fillStyle = '#14100c'; g.fillRect(x, sy, 1, 3); g.fillStyle = (x + sy) % 3 === 0 ? '#e0c080' : '#c9a35f'; g.fillRect(x, sy, 1, 2);
+          g.fillStyle = '#8a6a34'; g.fillRect(x, sy + 2, 1, 1);
+        }
+      });
+      /* mooring bollard with rope coil */
+      fBox(g, 154, 28, 14, 24, FBP, 2); g.fillStyle = FBP[0]; g.fillRect(154, 28, 1, 24); g.fillRect(167, 28, 1, 24); fBox(g, 151, 25, 20, 5, FBP, 1);
+      for (var c2 = 0; c2 < 3; c2++) { g.fillStyle = '#14100c'; g.fillRect(150, 35 + c2 * 4, 22, 4); g.fillStyle = c2 % 2 ? '#c9a35f' : '#e0c080'; g.fillRect(151, 36 + c2 * 4, 20, 2); g.fillStyle = '#8a6a34'; g.fillRect(153, 38 + c2 * 4, 16, 1); }
+      g.fillStyle = '#14100c'; g.fillRect(168, 44, 9, 3); g.fillStyle = '#c9a35f'; g.fillRect(168, 44, 8, 2); g.fillRect(171, 46, 3, 5); g.fillStyle = '#8a6a34'; g.fillRect(172, 50, 2, 1);
+      /* bucket on the planks */
+      fBox(g, 108, 56, 20, 16, ['#2a2a30', '#4a4a54', '#6e6e7c', '#a8a8b8'], 1); g.fillStyle = '#14100c'; g.fillRect(107, 55, 22, 2); g.fillStyle = '#8a8a9a'; g.fillRect(109, 55, 16, 1);
+      g.fillStyle = '#3a3a44'; g.fillRect(108, 61, 20, 1); g.fillRect(108, 68, 20, 1); g.fillStyle = '#caf0f8'; g.fillRect(111, 57, 8, 2); g.fillStyle = '#9fd8e6'; g.fillRect(110, 58, 2, 1);
+      g.fillStyle = '#14100c'; g.fillRect(114, 48, 1, 8); g.fillRect(115, 47, 6, 1); g.fillRect(121, 48, 1, 6);
+      /* lantern hanging on the third post with warm halo */
+      for (var gy2 = 0; gy2 < 26; gy2++) for (var gx2 = 0; gx2 < 26; gx2++) {
+        var d = Math.hypot(gx2 - 13, gy2 - 12) / 13;
+        if (d < 1 && ((gx2 + gy2) & 1) === 0) fP(g, d < 0.5 ? 'rgba(255,209,107,.42)' : 'rgba(255,150,60,.20)', 84 + gx2, 12 + gy2);
+      }
+      g.fillStyle = '#14100c'; g.fillRect(91, 11, 11, 18); g.fillStyle = '#3a2414'; g.fillRect(92, 12, 9, 4); g.fillStyle = '#f4ecd8'; g.fillRect(94, 16, 5, 9); g.fillStyle = '#ffd166'; g.fillRect(95, 17, 3, 7); g.fillStyle = '#fffbe0'; g.fillRect(96, 19, 1, 4);
+      g.fillStyle = '#5f3c20'; g.fillRect(92, 26, 9, 3); g.fillStyle = '#8a5a30'; g.fillRect(93, 26, 5, 1); g.fillStyle = '#14100c'; g.fillRect(96, 9, 1, 3);
+    });
+  }
+  function bobberSprite(f, tense) {
+    var key = 'bob' + f + (tense ? 't' : '');
+    return fBake(key, 16, 16, function (g) {
+      var red = ['#5a1414', '#c1121f', '#f25c54', '#ffd0c0'], cream = ['#8a7a5a', '#d8c8a0', '#fdf6e3', '#ffffff'];
+      for (var j = 2; j <= 11; j++) {
+        var half = Math.round(4.6 * Math.sqrt(Math.max(0, 1 - Math.pow((j - 6.5) / 5.2, 2))));
+        for (var i = -half; i <= half; i++) {
+          var u = i / Math.max(1, half), light = (1 - Math.abs(u)) * 0.55 + (1 - Math.abs(j - 6.5) / 5.2) * 0.45, pal = j <= 6 ? red : cream, c2;
+          if (light > 0.7) c2 = pal[3]; else if (light > 0.45) c2 = pal[2]; else if (light > 0.22) c2 = pal[1]; else c2 = pal[0];
+          if (((i + j + f) & 1) && Math.abs(light - 0.45) < 0.09) c2 = pal[3];
+          fP(g, c2, 8 + i, j);
+        }
+      }
+      g.fillStyle = '#14100c'; g.fillRect(7, 1, 3, 4); g.fillStyle = '#fdf6e3'; g.fillRect(8, 1, 1, 3); g.fillStyle = '#c1121f'; g.fillRect(8, 0, 1, 1);
+      fP(g, '#ffffff', f ? 7 : 6, 5); fP(g, cream[3], 6, 8);
+      if (tense) { fP(g, '#caf0f8', 2, 11); fP(g, '#eafcff', 13, 11); fP(g, '#9fd8e6', 4, 9); fP(g, '#caf0f8', 12, 8); }
+    });
+  }
+  function splashSprite(f) {
+    return fBake('splash' + f, 30, 18, function (g) {
+      var cols = ['#4a90a8', '#7fd8ee', '#caf0f8', '#ffffff'];
+      for (var i = 0; i < 3; i++) {
+        var cx = [5, 15, 25][i], hh = [7, 10, 6][i] + (f ? 2 : 0);
+        for (var j = 0; j < hh; j++) {
+          var v = j / hh, w = Math.max(1, Math.round((1 - v) * 3.4 * (0.6 + 0.4 * Math.sin(v * 3.14))));
+          for (var k = -w; k <= w; k++) fP(g, v > 0.6 ? cols[1] : v > 0.32 ? cols[2] : cols[3], cx + k + (i - 1) * Math.round(v * 2), 16 - j);
+        }
+        fP(g, cols[2], cx + (i === 1 ? -5 : i === 0 ? 4 : 3), 16 - hh - 1 - (f && i === 1 ? 1 : 0));
+      }
+      for (var d = 0; d < 4; d++) { var dx = [3, 9, 20, 27][d], dy = 5 + ((d * 3 + f * 2) % 5); fP(g, cols[2], dx, dy); fP(g, cols[3], dx, dy - 1); }
+      for (var x = 2; x < 28; x += 2) fP(g, (x + f) % 4 ? cols[2] : cols[1], x, 16 - ((x >> 2) & 1));
+      for (var x2 = 4; x2 < 27; x2 += 3) fP(g, cols[1], x2, 15);
+    });
+  }
+  function fishShadow() {
+    return fBake('fishshadow', 30, 10, function (g) {
+      for (var j = 0; j < 10; j++) {
+        var v = (j - 4.5) / 4.5, w = Math.round(10 * Math.sqrt(Math.max(0, 1 - v * v)));
+        for (var i = 8 - w; i <= 19 + w; i++) if (((i + j) & 1) === 0) fP(g, '#0a1b2e', i, j);
+        if (w > 2) { for (var t = 0; t < w; t++) fP(g, '#0a1b2e', 4 - ((t * 3) >> 2) + (4 - j), j); fP(g, '#0a1b2e', 2 + Math.abs(j - 4), 4 - Math.abs(4 - j)); }
+      }
+    }, false);
+  }
+  function drawRail(ctx, t) {
+    ctx.drawImage(pierSprite(), 0, 242);
+    for (var i = 0; i < 9; i++) {
+      var px = 2 + i * 19 + Math.round(Math.sin(t * 1.6 + i) * 3), py = 316 - (i & 1) * 2;
+      fP(ctx, (Math.floor(t * 2.2) + i) & 1 ? '#caf0f8' : '#7fd8ee', px, py); fP(ctx, '#eafcff', px + 1, py);
+    }
+    fP(ctx, (Math.floor(t * 6) & 1) ? '#fff3b0' : '#ffd166', 96, 257); fP(ctx, '#ff9e1b', 95, 258); fP(ctx, '#ff9e1b', 97, 258); fP(ctx, '#fffbe0', 96, 256);
+    fP(ctx, 'rgba(255,209,107,.5)', 92, 252); fP(ctx, 'rgba(255,209,107,.5)', 100, 253);
+  }
+
   /* ------------------------------------------------------------ galley (below deck) */
   var Q = null;
   var GALLEY = { overWorld: false };
@@ -569,7 +723,7 @@
   GALLEY.back = function () { Extras.close('deck'); };
   GALLEY.tap = function () { };
 
-  function drawFood(ctx, x, y, e, st, t) {
+  function drawFoodOld(ctx, x, y, e, st, t) {
     var cols = [['#e8b4a0', '#f5d2c4'], ['#c28a4a', '#e0b06a'], ['#d4a017', '#f9c74f'], ['#1b110c', '#2a2a2a']][st];
     for (var j = -4; j <= 4; j++) { var half = Math.round(11 * Math.sqrt(1 - (j * j) / 20)); R(ctx, x - half, y + j, half * 2, 1, j < 0 ? cols[1] : cols[0]); }
     if (st === 1) for (var m = -8; m < 9; m += 4) R(ctx, x + m, y - 3, 1, 6, '#6b3f1d');
@@ -578,7 +732,7 @@
   }
   /* Portrait galley: full-height cabin scene, large skillet, clear doneness gauge,
      raw-store picker and thumb-sized action buttons above the touch controls. */
-  function drawGalleyMobile(ctx, g, hot) {
+  function drawGalleyMobileOld(ctx, g, hot) {
     var vw = (window.Viewport && Viewport.w) || W, vh = (window.Viewport && Viewport.h) || 1039;
     var t = Q.t;
     function MT(s, x, y, col, al, sh) {
@@ -705,7 +859,7 @@
       hot.push({ x: bx2, y: by2, w: 150, h: 58, fn: actions[bi].fn });
     }
   }
-  GALLEY.draw = function (ctx, g, hot) {
+  GALLEY.drawOld = function (ctx, g, hot) {
     if (!Q) return;
     if (window.Viewport && Viewport.portrait) return drawGalleyMobile(ctx, g, hot);
     var t = Q.t;
@@ -816,6 +970,624 @@
     Art.panel(ctx, 6, 6, 250, 30, 'dark');
     T(ctx, 'BELOW DECK  -  GALLEY', 14, 11, 'gold', 'left');
     T(ctx, pmk ? 'READY: ' + pmk.name + (pv.q < 1 ? ' (SEARED)' : '') : 'NO MEAL READY', 14, 23, pmk ? 'green' : 'grey', 'left');
+    btn(hot, ctx, 420, 44, 54, 16, 'BAG', function () { Extras.openHub(1); });
+    btn(hot, ctx, 420, 64, 54, 16, 'BACK', function () { Extras.close('deck'); });
+    btn(hot, ctx, 398, 84, 76, 16, 'GROG BARREL', function () { Rituals.drink(); });
+    btn(hot, ctx, 420, 104, 54, 16, 'PLAY', function () { Extras.open('play'); });
+    if (Q.msgT > 0) { Art.panel(ctx, 80, 112, 320, 18, 'parch'); T(ctx, Q.msg, 240, 117, 'ink', 'center', null); }
+    hot.push({ x: 330, y: 160, w: 130, h: 70, fn: function () { GALLEY.A(); } });
+    if (ox) { ctx.restore(); for (var hi = h0; hi < hot.length; hi++) hot[hi].x += ox; }
+  };
+
+  /* ------------------------------------------------------------ galley pixel art (baked timber cabin, porthole, stove, food) */
+  function plankTile() {
+    return fBake('plankTile', 48, 30, function (g) {
+      for (var r = 0; r < 2; r++) {
+        var y0 = r * 15;
+        fBox(g, 0, y0, 48, 14, FWD, r * 3);
+        for (var k = 0; k < 4; k++) {
+          var gx = (k * 13 + r * 7) % 36 + 2, gy = y0 + 2 + ((k * 5 + r * 2) % 10);
+          g.fillStyle = (k + r) % 2 ? FWD[1] : FWD[2]; g.fillRect(gx, gy, 5 + (k % 3) * 2, 1);
+          g.fillStyle = FWD[3]; g.fillRect(gx + 2, gy + 1, 3, 1);
+          if (k === 1) { g.fillStyle = FWD[1]; g.fillRect(gx + 4, gy + 3, 3, 1); g.fillRect(gx + 5, gy + 4, 2, 1); }
+        }
+        g.fillStyle = FWD[0]; g.fillRect(0, y0 + 14, 48, 1); g.fillStyle = FWD[3]; g.fillRect(0, y0, 48, 1);
+        g.fillStyle = FWD[0]; g.fillRect(r ? 30 : 12, y0, 1, 14); g.fillStyle = FWD[1]; g.fillRect(r ? 31 : 13, y0 + 1, 1, 12);
+        g.fillStyle = FWD[0]; g.fillRect((r ? 30 : 12) + 4, y0 + 2, 1, 2); g.fillRect(((r ? 30 : 12) - 2 + 48) % 48, y0 + 3, 1, 2);
+        fDith(g, 'rgba(10,6,4,.22)', 0, y0 + 11, 48, 3, r);
+      }
+    }, false);
+  }
+  function beamVTile() {
+    return fBake('beamV', 14, 64, function (g) {
+      fBox(g, 0, 0, 14, 64, FBP, 2);
+      g.fillStyle = FBP[0]; g.fillRect(0, 0, 2, 64); g.fillRect(12, 0, 2, 64); g.fillStyle = FBP[3]; g.fillRect(2, 0, 1, 64);
+      for (var b = 0; b < 4; b++) { g.fillStyle = FBP[1]; g.fillRect(4, 5 + b * 16, 6, 1); g.fillStyle = FBP[3]; g.fillRect(5, 6 + b * 16, 3, 1); }
+      g.fillStyle = '#c9a35f'; g.fillRect(6, 30, 2, 2); g.fillStyle = '#fff0c0'; g.fillRect(6, 30, 1, 1);
+      fDith(g, 'rgba(8,5,3,.35)', 9, 0, 3, 64, 0);
+    }, false);
+  }
+  function kCabin() {
+    return fBake('kCabin', 480, 220, function (g) {
+      var tile = plankTile();
+      for (var ty = 0; ty < 220; ty += 30) for (var tx = ((ty / 30) & 1) * 24 - 48; tx < 480; tx += 48) g.drawImage(tile, tx, ty);
+      fDith(g, 'rgba(8,5,3,.45)', 0, 0, 480, 16, 0); fDith(g, 'rgba(8,5,3,.25)', 0, 16, 480, 12, 1);
+      /* overhead deck beam + carlings */
+      fBox(g, 0, 0, 480, 9, FBP, 1); g.fillStyle = '#120b07'; g.fillRect(0, 8, 480, 2); g.fillStyle = FBP[3]; g.fillRect(0, 0, 480, 1);
+      for (var b = 0; b < 16; b++) { g.fillStyle = '#c9a35f'; g.fillRect(10 + b * 30, 3, 2, 2); g.fillStyle = '#fff0c0'; g.fillRect(10 + b * 30, 3, 1, 1); }
+      /* vertical frames and knee braces */
+      [0, 160, 320, 466].forEach(function (bx) {
+        fBox(g, bx, 9, 14, 205, FBP, bx); g.fillStyle = FBP[0]; g.fillRect(bx, 9, 2, 205); g.fillRect(bx + 12, 9, 2, 205); g.fillStyle = FBP[3]; g.fillRect(bx + 2, 9, 1, 205);
+        fDith(g, 'rgba(8,5,3,.35)', bx + 9, 9, 3, 205, 0);
+        g.fillStyle = '#c9a35f'; g.fillRect(bx + 6, 40, 2, 2); g.fillRect(bx + 6, 116, 2, 2); g.fillRect(bx + 6, 188, 2, 2);
+        for (var k = 1; k < 6; k++) { g.fillStyle = FBP[0]; g.fillRect(bx + 14, 12 + k * 6, k, 1); g.fillStyle = FBP[2]; g.fillRect(bx + 14, 13 + k * 6, k - 1, 1); g.fillStyle = FBP[0]; g.fillRect(bx - k, 12 + k * 6, k + 1, 1); }
+      });
+      /* wainscot rail and skirting */
+      fBox(g, 0, 132, 480, 6, FBP, 3); g.fillStyle = FBP[3]; g.fillRect(0, 132, 480, 1); g.fillStyle = '#120b07'; g.fillRect(0, 137, 480, 1);
+      fDith(g, 'rgba(8,5,3,.30)', 0, 212, 480, 8, 0); g.fillStyle = '#1b110c'; g.fillRect(0, 217, 480, 3);
+    }, false);
+  }
+  function kFloor() {
+    return fBake('kFloor', 480, 100, function (g) {
+      var rows = [[0, 8], [8, 10], [18, 12], [30, 14], [44, 16], [60, 18], [78, 22]];
+      rows.forEach(function (rw, r) {
+        var y0 = rw[0], rh = rw[1];
+        for (var x = -((r * 41) % 90); x < 480; x += 94) {
+          var x0 = Math.max(0, x), x1 = Math.min(480, x + 93);
+          fBox(g, x0, y0, x1 - x0, rh - 1, FWD, r * 2 + (x >> 4));
+          if (x > 0 && x < 480) { g.fillStyle = FWD[0]; g.fillRect(x, y0, 1, rh); g.fillStyle = FWD[3]; g.fillRect(x + 1, y0, 1, 2); }
+          for (var k = 0; k < 4; k++) { var kx = x + 6 + k * 21 + (r * 5), ky = y0 + 2 + ((k * 3 + r) % Math.max(1, rh - 3)); g.fillStyle = (k + r) % 2 ? FWD[1] : FWD[2]; g.fillRect(kx, ky, 5 + (k % 3) * 3, 1); }
+          g.fillStyle = '#c9a35f'; g.fillRect(x + 3, y0 + 1, 2, 1); g.fillRect(x + 88, y0 + 1, 2, 1);
+        }
+        g.fillStyle = FWD[0]; g.fillRect(0, y0 + rh - 1, 480, 1); g.fillStyle = FWD[3]; g.fillRect(0, y0, 480, 1);
+        fDith(g, 'rgba(8,5,3,.28)', 0, y0 + rh - 3, 480, 2, r);
+      });
+      fDith(g, 'rgba(6,4,2,.50)', 0, 0, 480, 10, 0); fDith(g, 'rgba(6,4,2,.30)', 0, 10, 480, 10, 1);
+      fDith(g, 'rgba(6,4,2,.35)', 0, 84, 480, 16, 0);
+      g.fillStyle = '#1b110c'; g.fillRect(0, 0, 3, 100);
+    }, false);
+  }
+  function kCabinMobile(vw, vh2) {
+    var row = 30, key = 'kmob' + vw + 'x' + Math.floor(vh2 / 30);
+    return fBake(key, vw, Math.ceil(vh2 / row) * row, function (g) {
+      var tile = plankTile(), bt = beamVTile();
+      for (var ty = 0; ty < vh2 + row; ty += row) for (var tx = ((ty / row) & 1) * 24 - 48; tx < vw; tx += 48) g.drawImage(tile, tx, ty);
+      g.fillStyle = 'rgba(8,5,3,.45)'; for (var y = 0; y < 30; y += 2) for (var x = (y >> 1) & 1; x < vw; x += 2) g.fillRect(x, y, 1, 1);
+      [0, 154, 314, vw - 16].forEach(function (bx) { for (var by = 0; by < vh2 + 64; by += 64) g.drawImage(bt, bx, by); });
+      fBox(g, 0, 0, vw, 18, FBP, 1); g.fillStyle = '#120b07'; g.fillRect(0, 17, vw, 3); g.fillStyle = FBP[3]; g.fillRect(0, 0, vw, 1);
+      for (var b = 0; b < Math.floor(vw / 40); b++) { g.fillStyle = '#c9a35f'; g.fillRect(12 + b * 40, 7, 3, 3); g.fillStyle = '#fff0c0'; g.fillRect(12 + b * 40, 7, 1, 1); }
+      fBox(g, 0, 128, vw, 10, FBP, 3); g.fillStyle = FBP[3]; g.fillRect(0, 128, vw, 1); g.fillStyle = '#120b07'; g.fillRect(0, 137, vw, 2);
+      fDith(g, 'rgba(8,5,3,.40)', 0, vh2 - 70, vw, 70, 0); fDith(g, 'rgba(8,5,3,.25)', 0, vh2 - 110, vw, 40, 1);
+    }, false);
+  }
+  function phRing(ro) {
+    var key = 'phring' + ro, sz = ro * 2 + 9;
+    return fBake(key, sz, sz, function (g) {
+      var c = ro + 4;
+      for (var j = -ro; j <= ro; j++) for (var i = -ro; i <= ro; i++) {
+        var d = Math.hypot(i, j), x = c + i, y = c + j;
+        if (d > ro + 0.5 || d < ro - 6.5) continue;
+        var ang = Math.atan2(j, i), light = (1 - (i + j) / (ro * 2.2)) * 0.55 + (Math.cos(ang * 2 + 0.8) * 0.5 + 0.5) * 0.45;
+        var c2;
+        if (d > ro - 1) c2 = '#3a2510'; else if (light > 0.74) c2 = '#ffe08a'; else if (light > 0.52) c2 = '#d4a84f'; else if (light > 0.3) c2 = '#8a5a2b'; else c2 = '#4a2c17';
+        if (((i + j) & 1) && Math.abs(light - 0.52) < 0.07 && d < ro - 1.5) c2 = '#ffe08a';
+        if (d < ro - 5.6) c2 = '#3a2510';
+        fP(g, c2, x, y);
+      }
+      var rv = Math.max(4, Math.round(ro * 0.22));
+      for (var k = 0; k < rv; k++) {
+        var a = k / rv * Math.PI * 2 + 0.3, rx = Math.round(c + Math.cos(a) * (ro - 3.2)), ry = Math.round(c + Math.sin(a) * (ro - 3.2));
+        fP(g, '#3a2510', rx, ry); fP(g, '#ffe08a', rx, ry - 1); fP(g, '#fffbe0', rx - 1, ry - 1);
+      }
+    });
+  }
+  function drawPorthole(ctx, cx, cy, r, t, storm) {
+    /* rolling sea and sky seen through glass, dithered and animated */
+    var sky0 = storm ? ['#3d4f68', '#7f95a8', '#c9d6e0'] : ['#48a8d8', '#8fd8ee', '#e8f8ff'];
+    var sea = storm ? ['#0d1b2a', '#16283c', '#23405e'] : ['#17607a', '#1f6f8b', '#2a8fb0', '#48cae4'];
+    for (var py = -r; py <= r; py++) {
+      var hw = Math.floor(Math.sqrt(Math.max(0, r * r - py * py)));
+      for (var i = -hw; i <= hw; i++) {
+        var c2;
+        if (py < -2) {
+          var v = (py + r) / (r - 2);
+          c2 = v < 0.4 ? sky0[0] : v < 0.72 ? sky0[1] : sky0[2];
+          var cl = Math.sin((i + t * 5 + r) * 0.14) + Math.sin((py + 3) * 0.5);
+          if (cl > 0.7 && (((i + py) & 1) === 0 || cl > 1.3)) c2 = storm ? '#b0bcc6' : '#ffffff';
+          if (Math.hypot(i + r * 0.45, py + r * 0.55) < r * 0.18) c2 = storm ? '#e6edf2' : '#fffbe0';
+        } else {
+          var wv = (py + Math.floor(t * 9)) % 8;
+          c2 = wv < 2 ? sea[3] : wv < 4 ? sea[2] : py > r * 0.55 ? sea[0] : sea[1];
+          if (((i + py) & 1) && py > r * 0.4) c2 = sea[0];
+          if (wv === 0 && ((i + Math.floor(t * 14)) % 9) < 4) c2 = '#eafcff';
+        }
+        fP(ctx, c2, cx + i, cy + py);
+      }
+    }
+    /* glass reflections */
+    for (var s = 0; s < Math.round(r * 0.6); s++) { fP(ctx, 'rgba(234,252,255,.75)', cx - Math.round(r * 0.62) + s, cy - Math.round(r * 0.66) + Math.round(s * 0.7)); if (s % 5 < 2) fP(ctx, 'rgba(255,255,255,.85)', cx - Math.round(r * 0.62) + s, cy - Math.round(r * 0.66) + Math.round(s * 0.7) + 1); }
+    var ro = r + 6, ring = phRing(ro);
+    ctx.drawImage(ring, cx - ro - 4, cy - ro - 4);
+  }
+
+  var IC = ['#0c0f14', '#252b36', '#3f4758', '#66748c'];
+  function rivetRow(g, x, y, w, gap) { for (var i2 = 0; i2 < w; i2 += gap) { fP(g, IC[0], x + i2, y + 1); fP(g, IC[3], x + i2, y); fP(g, '#c9d2e0', x + i2, y); } }
+  function stoveSprite() {
+    return fBake('stove', 136, 86, function (g) {
+      fDith(g, 'rgba(6,4,2,.45)', 2, 78, 132, 8, 0);
+      /* legs */
+      [8, 120].forEach(function (lx) { fBox(g, lx, 72, 8, 12, IC, lx); g.fillStyle = IC[0]; g.fillRect(lx, 72, 1, 12); g.fillRect(lx + 7, 72, 1, 12); });
+      /* back splash */
+      fBox(g, 4, 0, 128, 12, IC, 1); g.fillStyle = IC[3]; g.fillRect(4, 0, 128, 1); g.fillStyle = IC[0]; g.fillRect(4, 11, 128, 1); rivetRow(g, 8, 5, 120, 12);
+      /* main body */
+      fBox(g, 4, 12, 128, 62, IC, 2); g.fillStyle = IC[0]; g.fillRect(4, 12, 1, 62); g.fillRect(131, 12, 1, 62); g.fillStyle = IC[3]; g.fillRect(5, 13, 1, 56);
+      fDith(g, 'rgba(6,4,2,.40)', 8, 62, 120, 10, 0);
+      /* top plate with burners */
+      fBox(g, 0, 10, 136, 8, IC, 3); g.fillStyle = IC[3]; g.fillRect(0, 10, 136, 2); g.fillStyle = '#0c0f14'; g.fillRect(0, 17, 136, 2); fP(g, '#e8eef8', 3, 11); fP(g, '#e8eef8', 131, 11);
+      [22, 74].forEach(function (bx) { g.fillStyle = '#0a0d12'; g.fillRect(bx - 8, 9, 17, 2); g.fillStyle = IC[3]; g.fillRect(bx - 6, 8, 13, 1); });
+      /* firebox opening + grate */
+      g.fillStyle = '#07090c'; g.fillRect(12, 34, 54, 36); g.fillStyle = IC[0]; g.fillRect(10, 32, 58, 2); g.fillRect(10, 70, 58, 2); g.fillRect(10, 32, 2, 40); g.fillRect(66, 32, 2, 40);
+      for (var b = 0; b < 7; b++) { g.fillStyle = IC[2]; g.fillRect(16 + b * 7, 36, 2, 32); g.fillStyle = IC[0]; g.fillRect(18 + b * 7, 36, 1, 32); }
+      /* oven door with brass bar handle and hinges */
+      fBox(g, 74, 26, 52, 36, IC, 4); g.fillStyle = IC[0]; g.fillRect(74, 26, 52, 1); g.fillRect(74, 26, 1, 36); g.fillStyle = IC[3]; g.fillRect(75, 27, 50, 1); g.fillRect(75, 27, 1, 34);
+      fDith(g, 'rgba(6,4,2,.35)', 78, 44, 44, 14, 1);
+      g.fillStyle = '#0a0d12'; g.fillRect(80, 34, 40, 5); g.fillStyle = '#8a5a2b'; g.fillRect(82, 35, 36, 3); g.fillStyle = '#d4a84f'; g.fillRect(82, 35, 36, 1); fP(g, '#fff3b0', 84, 35); fP(g, '#fff3b0', 98, 35);
+      g.fillStyle = IC[0]; g.fillRect(76, 30, 3, 6); g.fillRect(76, 54, 3, 6); g.fillStyle = IC[3]; g.fillRect(76, 30, 1, 2); g.fillRect(76, 54, 1, 2);
+      rivetRow(g, 80, 23, 44, 10);
+      /* ash drawer */
+      fBox(g, 74, 68, 52, 6, IC, 5); g.fillStyle = IC[0]; g.fillRect(74, 73, 52, 1); g.fillStyle = '#d4a84f'; g.fillRect(94, 70, 12, 2); fP(g, '#fff3b0', 95, 70);
+      /* maker's plate */
+      g.fillStyle = '#0a0d12'; g.fillRect(18, 20, 30, 6); g.fillStyle = '#c9a35f'; g.fillRect(19, 21, 28, 4); g.fillStyle = '#7a5a20'; g.fillRect(21, 22, 10, 1); g.fillRect(33, 22, 8, 1); fP(g, '#fff3b0', 20, 21);
+    });
+  }
+  function stoveMob() {
+    return fBake('stoveMob', 272, 140, function (g) {
+      fDith(g, 'rgba(6,4,2,.45)', 4, 128, 264, 12, 0);
+      [16, 244].forEach(function (lx) { fBox(g, lx, 118, 14, 20, IC, lx); g.fillStyle = IC[0]; g.fillRect(lx, 118, 2, 20); g.fillRect(lx + 12, 118, 2, 20); });
+      fBox(g, 8, 0, 256, 22, IC, 1); g.fillStyle = IC[3]; g.fillRect(8, 0, 256, 2); g.fillStyle = IC[0]; g.fillRect(8, 21, 256, 2); rivetRow(g, 16, 9, 240, 22);
+      fBox(g, 8, 22, 256, 104, IC, 2); g.fillStyle = IC[0]; g.fillRect(8, 22, 2, 104); g.fillRect(262, 22, 2, 104); g.fillStyle = IC[3]; g.fillRect(10, 24, 2, 96);
+      fDith(g, 'rgba(6,4,2,.40)', 16, 104, 240, 20, 0);
+      fBox(g, 0, 18, 272, 16, IC, 3); g.fillStyle = IC[3]; g.fillRect(0, 18, 272, 4); g.fillStyle = '#0c0f14'; g.fillRect(0, 32, 272, 4);
+      [44, 148].forEach(function (bx) { g.fillStyle = '#0a0d12'; g.fillRect(bx - 16, 16, 34, 4); g.fillStyle = IC[3]; g.fillRect(bx - 12, 14, 26, 2); });
+      /* firebox left */
+      g.fillStyle = '#07090c'; g.fillRect(20, 64, 88, 62); g.fillStyle = IC[0]; g.fillRect(16, 60, 96, 4); g.fillRect(16, 124, 96, 4); g.fillRect(16, 60, 4, 68); g.fillRect(108, 60, 4, 68);
+      for (var b = 0; b < 6; b++) { g.fillStyle = IC[2]; g.fillRect(28 + b * 14, 68, 4, 54); g.fillStyle = IC[0]; g.fillRect(32 + b * 14, 68, 2, 54); }
+      /* oven door right */
+      fBox(g, 140, 46, 108, 68, IC, 4); g.fillStyle = IC[0]; g.fillRect(140, 46, 108, 2); g.fillRect(140, 46, 2, 68); g.fillStyle = IC[3]; g.fillRect(142, 48, 104, 2); g.fillRect(142, 48, 2, 64);
+      fDith(g, 'rgba(6,4,2,.35)', 148, 82, 92, 26, 1);
+      g.fillStyle = '#0a0d12'; g.fillRect(152, 58, 84, 8); g.fillStyle = '#8a5a2b'; g.fillRect(156, 60, 76, 4); g.fillStyle = '#d4a84f'; g.fillRect(156, 60, 76, 2); fP(g, '#fff3b0', 160, 60); fP(g, '#fff3b0', 196, 60);
+      g.fillStyle = IC[0]; g.fillRect(144, 52, 6, 12); g.fillRect(144, 96, 6, 12); g.fillStyle = IC[3]; g.fillRect(144, 52, 2, 4); g.fillRect(144, 96, 2, 4);
+      fBox(g, 140, 118, 108, 10, IC, 5); g.fillStyle = '#d4a84f'; g.fillRect(180, 122, 28, 3); fP(g, '#fff3b0', 182, 122);
+      g.fillStyle = '#0a0d12'; g.fillRect(34, 38, 56, 10); g.fillStyle = '#c9a35f'; g.fillRect(36, 40, 52, 6); g.fillStyle = '#7a5a20'; g.fillRect(40, 42, 18, 2); g.fillRect(62, 42, 14, 2);
+    });
+  }
+  function stoveFire(f) {
+    return fBake('stovefire' + f, 50, 34, function (g) {
+      var cols = ['#7a1408', '#c2351a', '#e85d04', '#f9a03f', '#ffd166', '#fff3b0'];
+      for (var k = 0; k < 5; k++) {
+        var tx = 6 + k * 9, hh = [18, 26, 30, 24, 16][k] + Math.round(Math.sin((f + k) * 1.8) * 4), hw = 5 + (k === 2 ? 2 : 0);
+        for (var j = 0; j < hh; j++) {
+          var v = j / (hh - 1), w = Math.max(1, Math.round(hw * (1 - Math.pow(v, 1.5))));
+          var off = Math.sin(f * 1.7 + k * 1.2) * 2 * v;
+          for (var i = -w; i <= w; i++) {
+            var u2 = Math.abs(i) / Math.max(1, w), depth = (1 - u2 * 0.8) * (1 - v * 0.4);
+            var col = depth > 0.74 ? cols[5] : depth > 0.58 ? cols[4] : depth > 0.44 ? cols[3] : depth > 0.3 ? cols[2] : depth > 0.16 ? cols[1] : cols[0];
+            if ((u2 > 0.85 && ((i + j + f) & 1)) || (v > 0.8 && ((i + j + f) & 1))) col = cols[0];
+            fP(g, col, tx + i + Math.round(off), 33 - j);
+          }
+        }
+      }
+      /* log silhouette + embers */
+      g.fillStyle = '#1b110c'; g.fillRect(6, 28, 38, 5); g.fillStyle = '#4a2c17'; g.fillRect(8, 29, 34, 3); g.fillStyle = '#7c4f27'; g.fillRect(9, 29, 28, 1);
+      fP(g, cols[4], 12, 27); fP(g, cols[5], 28, 27); fP(g, cols[3], 40, 26); fP(g, cols[4], (8 + f * 9) % 42 + 4, 4 + f * 2); fP(g, cols[5], (14 + f * 13) % 40 + 4, 9 + f);
+    });
+  }
+  function skilletSprite() {
+    return fBake('skillet', 112, 34, function (g) {
+      /* handle first */
+      fBox(g, 66, 13, 46, 8, IC, 1); g.fillStyle = IC[0]; g.fillRect(66, 13, 46, 1); g.fillRect(66, 20, 46, 1); g.fillStyle = IC[3]; g.fillRect(68, 14, 36, 1);
+      g.fillStyle = '#07090c'; g.fillRect(101, 15, 6, 4); g.fillStyle = '#1b110c'; for (var h = 0; h < 36; h += 2) fP(g, '#4a5264', 70 + h, 15 + ((h >> 1) & 1));
+      /* pan body: outer rim, inner cooking surface, left helper tab */
+      for (var j = -15; j <= 15; j++) for (var i = -33; i <= 33; i++) {
+        var d = Math.hypot(i / 33, j / 15);
+        if (d > 1) continue;
+        var light = (1 - (i + j * 2 + 99) / 66) * 0.5 + (Math.cos(Math.atan2(j, i) * 2 + 0.6) * 0.5 + 0.5) * 0.5, c2;
+        if (d < 0.74) c2 = '#12161c';
+        else if (d < 0.8) c2 = '#07090c';
+        else if (light > 0.72) c2 = IC[3]; else if (light > 0.48) c2 = IC[2]; else if (light > 0.26) c2 = IC[1]; else c2 = IC[0];
+        if (d < 0.74 && ((i + j) & 1) && d > 0.6) c2 = '#0a0d12';
+        fP(g, c2, 34 + i, 17 + j);
+      }
+      for (var s = 0; s < 12; s++) fP(g, '#c9d2e0', 20 + s, 8 + Math.round(s * 0.18));
+      g.fillStyle = IC[0]; g.fillRect(0, 14, 4, 6); g.fillStyle = IC[2]; g.fillRect(1, 15, 2, 4); fP(g, '#66748c', 1, 15);
+      g.fillStyle = '#07090c'; g.fillRect(58, 16, 10, 2);
+    });
+  }
+  function skilletRound() {
+    return fBake('skilletR', 216, 180, function (g) {
+      fBox(g, 158, 76, 54, 24, IC, 1); g.fillStyle = IC[0]; g.fillRect(158, 76, 54, 2); g.fillRect(158, 98, 54, 2); g.fillStyle = IC[3]; g.fillRect(160, 78, 44, 3);
+      g.fillStyle = '#07090c'; g.fillRect(196, 83, 10, 10); g.fillStyle = '#1b110c'; for (var h = 0; h < 38; h += 2) fP(g, '#4a5264', 162 + h, 84 + ((h >> 2) & 1) * 4);
+      for (var j = -80; j <= 80; j++) for (var i = -80; i <= 80; i++) {
+        var d = Math.hypot(i, j) / 80; if (d > 1) continue;
+        var ang = Math.atan2(j, i), light = (1 - (i + j) / 150) * 0.5 + (Math.cos(ang * 2 + 0.7) * 0.5 + 0.5) * 0.5, c2;
+        if (d < 0.74) c2 = '#12161c'; else if (d < 0.8) c2 = '#07090c';
+        else if (light > 0.72) c2 = IC[3]; else if (light > 0.48) c2 = IC[2]; else if (light > 0.26) c2 = IC[1]; else c2 = IC[0];
+        if (d < 0.74 && ((i + j) & 1) && d > 0.6) c2 = '#0a0d12';
+        if (d >= 0.8 && d < 0.86 && ((i + j) & 1) && light > 0.4) c2 = '#8794ac';
+        fP(g, c2, 88 + i, 90 + j);
+      }
+      for (var s = 0; s < 40; s++) { var a = Math.PI * 1.1 + s * 0.022; fP(g, '#c9d2e0', 88 + Math.cos(a) * 54, 90 + Math.sin(a) * 54); }
+      g.fillStyle = IC[0]; g.fillRect(64, 84, 48, 12); g.fillStyle = IC[2]; g.fillRect(66, 86, 44, 8); g.fillStyle = IC[3]; g.fillRect(68, 86, 32, 2);
+    });
+  }
+  /* per-ingredient x 4-stage food sprites (raw, seared, golden, burnt) */
+  function foodMask(kind, i, j) {
+    if (kind === 'fruit') {
+      if (Math.hypot(i - 14, j - 11) <= 8) { var s = (i - 14) + (j - 11); return s < -5 ? 3 : s < 3 ? 2 : 1; }
+      return 0;
+    }
+    if (kind === 'steak') {
+      var dx = (i - 14) / 11, dy = (j - 10.5) / 6.5;
+      if (dx * dx + dy * dy <= 1) { if (j <= 6) return 3; if (j >= 13) return 1; return (i + j) & 1 ? 3 : 2; }
+      return 0;
+    }
+    if (kind === 'meat') {
+      if (Math.hypot((i - 11) / 8, (j - 10) / 6.5) <= 1) { var s2 = (i - 11) + (j - 10); return s2 < -4 ? 3 : s2 < 3 ? 2 : 1; }
+      if (i >= 18 && i <= 29 && j >= 9 && j <= 12) return (j === 9) ? 3 : 2;
+      if (i >= 28 && i <= 30 && j >= 7 && j <= 14) return j < 10 ? 3 : 2;
+      return 0;
+    }
+    /* fish fillet with tail */
+    if (i >= 3 && i <= 24) {
+      var u = (i - 3) / 21, th = 7.5 * Math.pow(Math.max(0, Math.sin(u * Math.PI)), 0.65), cy = 10.5 - (u - 0.5) * 1.6;
+      if (Math.abs(j - cy) <= th) { var lv = (j - cy) / Math.max(1, th); return lv < -0.4 ? 3 : lv < 0.3 ? 2 : 1; }
+      return 0;
+    }
+    if (i > 24 && i <= 30) { var tw = 1 + (i - 24) * 1.2; if (Math.abs(j - 10) <= tw && !(i >= 28 && Math.abs(j - 10) < 1)) return j < 10 ? 2 : 1; }
+    return 0;
+  }
+  function foodArt(kind, st) {
+    var key = 'food_' + kind + '_' + st;
+    return fBake(key, 32, 20, function (g) {
+      var pals = [
+        ['#5a2418', '#a04a38', '#d98a74', '#f8d0c0'],
+        ['#3a1c0c', '#7a4218', '#b8702a', '#e8b46a'],
+        ['#5a3008', '#a86a10', '#e0a020', '#ffe07a'],
+        ['#0c0806', '#1c1410', '#33261c', '#4a3626']
+      ];
+      var pal = pals[st];
+      for (var j = 0; j < 20; j++) for (var i = 0; i < 32; i++) {
+        var lv = foodMask(kind, i, j);
+        if (!lv) continue;
+        var c2 = pal[lv - 1];
+        if (lv === 2 && ((i + j) & 1)) c2 = pal[2];
+        if (lv === 1 && ((i + j) & 1)) c2 = pal[1];
+        if (st === 1 && (i % 6) === 2 && lv >= 2) c2 = '#4a2210';
+        if (st === 3 && ((i * 7 + j * 13) % 11) === 0) c2 = '#e85d04';
+        if (st === 3 && ((i * 5 + j * 3) % 17) === 1) c2 = '#ff9e1b';
+        if (st === 2 && lv === 3 && ((i * 3 + j) % 5) === 0) c2 = '#fffbe0';
+        if (st === 0 && lv === 3 && ((i + j * 2) % 7) === 0) c2 = '#fff0e0';
+        fP(g, c2, i, j);
+      }
+      if (kind === 'fruit') {
+        g.fillStyle = '#3a2410'; g.fillRect(15, 1, 2, 5); g.fillStyle = '#7c4f27'; g.fillRect(15, 1, 1, 4);
+        var leaf = ['#1f4a1a', '#3a7a2a', '#6ab04a', '#b8e07a'];
+        for (var lj = 0; lj < 5; lj++) for (var li = 0; li < 10 - lj * 2; li++) fP(g, leaf[lj === 0 || li === 0 ? 1 : (li + lj) % 3 === 0 ? 3 : 2], 17 + li + lj, 2 + lj);
+      }
+      if (st === 2) { fP(g, '#fffbe0', 9, 5); fP(g, '#ffffff', 10, 4); fP(g, '#ffd166', 22, 14); }
+      if (st === 3) { fP(g, '#ffba08', 12, 7); fP(g, '#fff3b0', 12, 6); fP(g, '#e85d04', 20, 13); }
+    });
+  }
+  function drawFood(ctx, x, y, e, st, t) {
+    var kind = e.kind === 'fruit' ? 'fruit' : e.kind === 'steak' ? 'steak' : e.kind === 'meat' ? 'meat' : 'fish';
+    ctx.drawImage(foodArt(kind, st), Math.round(x) - 16, Math.round(y) - 10);
+    if (st === 2) { var b = Math.floor(t * 5) & 1; fP(ctx, b ? '#fffbe0' : '#ffd166', Math.round(x) - 6 + b, Math.round(y) - 6); }
+  }
+  function iconSprite(e) {
+    var kind = e.kind === 'fruit' ? 'fruit' : e.kind === 'steak' ? 'steak' : e.kind === 'meat' ? 'meat' : e.kind === 'bomb' ? 'bomb' : 'meat';
+    return fBake('icon_' + kind, 24, 20, function (g) {
+      if (kind === 'fruit') {
+        var rp = ['#5a1a06', '#a83a0c', '#e85d04', '#ffb703'];
+        for (var j = -7; j <= 7; j++) for (var i = -7; i <= 7; i++) {
+          if (i * i + j * j > 49) continue;
+          var s = i + j; fP(g, s < -5 ? rp[3] : s < 2 ? rp[2] : s < 6 ? rp[1] : rp[0], 11 + i, 12 + j);
+        }
+        fP(g, '#fffbe0', 8, 8); fP(g, '#fff3b0', 9, 8); g.fillStyle = '#3a2410'; g.fillRect(12, 2, 2, 4); g.fillStyle = '#7c4f27'; g.fillRect(12, 2, 1, 3);
+        var lf = ['#1f4a1a', '#3a7a2a', '#6ab04a', '#b8e07a'];
+        for (var lj = 0; lj < 5; lj++) for (var li = 0; li < 9 - lj * 2; li++) fP(g, lf[lj === 0 || li === 0 ? 1 : (li + lj) % 3 === 0 ? 3 : 2], 14 + li + lj, 3 + lj);
+      } else if (kind === 'steak') {
+        var sp = ['#3a1408', '#6e2e12', '#a04a24', '#e08a54'];
+        for (var j2 = -6; j2 <= 6; j2++) for (var i2 = -9; i2 <= 9; i2++) {
+          if ((i2 / 9) * (i2 / 9) + (j2 / 6) * (j2 / 6) > 1) continue;
+          var c2 = j2 <= -4 ? '#f4e0c0' : j2 >= 4 ? sp[0] : (i2 + j2) & 1 ? sp[2] : sp[1];
+          fP(g, c2, 11 + i2, 11 + j2);
+        }
+        for (var m = -5; m <= 5; m += 4) { fP(g, '#3a1408', 11 + m, 9); fP(g, '#3a1408', 11 + m + 1, 12); }
+        fP(g, '#fffbe0', 6, 8);
+      } else if (kind === 'bomb') {
+        for (var j3 = -7; j3 <= 7; j3++) for (var i3 = -7; i3 <= 7; i3++) {
+          if (i3 * i3 + j3 * j3 > 49) continue;
+          var s3 = i3 + j3; fP(g, s3 < -5 ? '#66748c' : s3 < 2 ? '#3f4758' : '#14161c', 11 + i3, 12 + j3);
+        }
+        fP(g, '#c9d2e0', 7, 8); g.fillStyle = '#14161c'; g.fillRect(11, 2, 3, 4); g.fillStyle = '#c9a35f'; g.fillRect(12, 1, 2, 3); fP(g, '#e85d04', 15, 0); fP(g, '#ffd166', 16, 0);
+      } else {
+        var mp = ['#3a1a0c', '#7a3a1a', '#b8662a', '#f0a868'];
+        for (var j4 = -6; j4 <= 6; j4++) for (var i4 = -8; i4 <= 8; i4++) {
+          if (Math.hypot(i4 / 8, j4 / 6) > 1) continue;
+          var s4 = i4 + j4; fP(g, s4 < -4 ? mp[3] : s4 < 3 ? mp[2] : s4 < 7 ? mp[1] : mp[0], 9 + i4, 10 + j4);
+        }
+        g.fillStyle = '#f4ecd8'; g.fillRect(16, 9, 7, 4); g.fillStyle = '#e0d0a4'; g.fillRect(16, 12, 7, 1); g.fillStyle = '#fffbe0'; g.fillRect(21, 8, 3, 6); fP(g, '#f4ecd8', 22, 9);
+        fP(g, '#fff3b0', 5, 7);
+      }
+    });
+  }
+
+  function stoveGrate() {
+    return fBake('grate', 58, 40, function (g) {
+      var cols = [IC[0], IC[1], IC[2], IC[3]];
+      g.fillStyle = cols[0]; g.fillRect(0, 0, 58, 4); g.fillRect(0, 36, 58, 4); g.fillRect(0, 0, 4, 40); g.fillRect(54, 0, 4, 40);
+      g.fillStyle = cols[2]; g.fillRect(1, 1, 56, 1); g.fillRect(1, 1, 1, 38); g.fillStyle = cols[1]; g.fillRect(0, 37, 58, 2);
+      for (var b = 0; b < 6; b++) {
+        var x = 9 + b * 8;
+        g.fillStyle = cols[1]; g.fillRect(x, 4, 4, 32); g.fillStyle = cols[0]; g.fillRect(x, 4, 1, 32); g.fillStyle = cols[2]; g.fillRect(x + 1, 4, 1, 32);
+        for (var k = 4; k < 36; k += 10) { g.fillStyle = cols[3]; g.fillRect(x + 1, k, 2, 2); g.fillStyle = cols[0]; g.fillRect(x + 3, k + 1, 1, 1); }
+      }
+      g.fillStyle = cols[1]; g.fillRect(4, 18, 48, 3); g.fillStyle = cols[2]; g.fillRect(4, 18, 48, 1); g.fillStyle = cols[0]; g.fillRect(4, 20, 48, 1);
+    }, false);
+  }
+  function pipeSprite() {
+    return fBake('pipe', 34, 52, function (g) {
+      fBox(g, 16, 6, 14, 44, IC, 2); g.fillStyle = IC[0]; g.fillRect(16, 6, 2, 44); g.fillStyle = IC[3]; g.fillRect(18, 8, 2, 38); fDith(g, 'rgba(6,4,2,.35)', 24, 12, 5, 36, 0);
+      fBox(g, 2, 0, 26, 12, IC, 1); g.fillStyle = IC[3]; g.fillRect(4, 1, 20, 2); g.fillStyle = IC[0]; g.fillRect(2, 10, 26, 2);
+      [14, 30, 44].forEach(function (y) { g.fillStyle = IC[0]; g.fillRect(15, y, 16, 3); g.fillStyle = '#c9a35f'; g.fillRect(16, y + 1, 14, 1); fP(g, '#fff3b0', 17, y + 1); fP(g, '#8a5a2b', 27, y + 1); });
+      g.fillStyle = '#07090c'; g.fillRect(18, 48, 10, 4); g.fillStyle = IC[1]; g.fillRect(19, 48, 8, 2);
+    });
+  }
+  function lanternSprite() {
+    return fBake('lantern', 16, 26, function (g) {
+      g.fillStyle = '#1b110c'; g.fillRect(5, 0, 6, 4); g.fillStyle = IC[2]; g.fillRect(6, 1, 4, 2); fP(g, IC[3], 6, 1);
+      fBox(g, 2, 4, 12, 4, FBP, 1); g.fillStyle = '#120b07'; g.fillRect(2, 7, 12, 1);
+      g.fillStyle = '#14100c'; g.fillRect(2, 8, 12, 13); g.fillStyle = '#f4ecd8'; g.fillRect(4, 9, 8, 11); g.fillStyle = '#ffe9a8'; g.fillRect(5, 10, 6, 9);
+      g.fillStyle = '#ffba08'; g.fillRect(6, 12, 4, 7); g.fillStyle = '#fffbe0'; g.fillRect(7, 14, 2, 4); g.fillStyle = '#ff9e1b'; g.fillRect(7, 11, 2, 2);
+      g.fillStyle = '#1b110c'; g.fillRect(2, 8, 1, 13); g.fillRect(13, 8, 1, 13);
+      fBox(g, 2, 21, 12, 4, FBP, 2); g.fillStyle = '#120b07'; g.fillRect(4, 25, 8, 1);
+    });
+  }
+  function mapTable() {
+    return fBake('maptable', 140, 64, function (g) {
+      fDith(g, 'rgba(6,4,2,.45)', 4, 54, 132, 10, 0);
+      fBox(g, 14, 36, 8, 22, FBP, 1); fBox(g, 116, 36, 8, 22, FBP, 2); g.fillStyle = '#120b07'; g.fillRect(14, 57, 8, 2); g.fillRect(116, 57, 8, 2);
+      fBox(g, 8, 30, 122, 8, FBP, 3); g.fillStyle = FBP[3]; g.fillRect(8, 30, 122, 1); g.fillStyle = '#120b07'; g.fillRect(8, 37, 122, 2);
+      for (var d = 0; d < 4; d++) { g.fillStyle = FBP[2]; g.fillRect(24 + d * 28, 33, 14, 2); g.fillStyle = FBP[1]; g.fillRect(26 + d * 28, 35, 10, 1); fP(g, '#c9a35f', 25 + d * 28, 33); }
+      /* table top slab */
+      fBox(g, 2, 18, 134, 13, FBP, 4); g.fillStyle = FBP[3]; g.fillRect(2, 18, 134, 2); g.fillStyle = '#120b07'; g.fillRect(4, 29, 130, 2);
+      for (var p = 0; p < 5; p++) { g.fillStyle = FBP[1]; g.fillRect(14 + p * 26, 22, 18, 1); g.fillStyle = FBP[2]; g.fillRect(20 + p * 26, 26, 12, 1); }
+      /* parchment chart: curled corners, coast lines, route dots, compass rose */
+      fBox(g, 24, 2, 92, 17, ['#8a7448', '#c9b27a', '#e8d5a7', '#fff3d4'], 1);
+      g.fillStyle = '#8a7448'; g.fillRect(24, 18, 92, 1); g.fillStyle = '#fff3d4'; g.fillRect(25, 2, 90, 1); g.fillStyle = '#5a4a2a'; g.fillRect(23, 3, 1, 15); g.fillRect(116, 3, 1, 15);
+      for (var c = 0; c < 26; c++) { var cx2 = 30 + c * 3, cy2 = 8 + Math.round(Math.sin(c * 0.6) * 2.2); fP(g, '#8a7448', cx2, cy2); fP(g, '#8a7448', cx2, cy2 + 1); if (c % 5 === 2) fP(g, '#b3302e', cx2, cy2 - 2); }
+      g.fillStyle = '#6b5a34'; g.fillRect(66, 10, 14, 1); g.fillRect(73, 5, 1, 11); g.fillStyle = '#c9a35f'; g.fillRect(72, 8, 3, 3); fP(g, '#b3302e', 72, 8);
+      var rtp = [[96, 6], [100, 10], [104, 7], [108, 12]]; rtp.forEach(function (q, k) { fP(g, '#b3302e', q[0], q[1]); fP(g, '#e0594a', q[0] + 1, q[1] - 1); if (k < 3) { fP(g, '#6b5a34', (q[0] + rtp[k + 1][0]) >> 1, (q[1] + rtp[k + 1][1]) >> 1); } });
+      g.fillStyle = '#14100c'; g.fillRect(118, 0, 9, 12); g.fillStyle = '#16222c'; g.fillRect(119, 1, 7, 10); g.fillStyle = '#3a6a7a'; g.fillRect(120, 2, 5, 2); fP(g, '#caf0f8', 120, 2);
+      for (var ql = 0; ql < 9; ql++) { fP(g, '#f4ecd8', 127 - ql, -1 + Math.round(ql * 0.9)); if (ql % 2) fP(g, '#d8cfb0', 128 - ql, Math.round(ql * 0.9)); }
+      g.fillStyle = '#c9a35f'; g.fillRect(14, 6, 8, 3); g.fillStyle = '#fff3b0'; g.fillRect(14, 6, 8, 1); g.fillStyle = '#7a5a20'; g.fillRect(15, 8, 2, 2);
+    });
+  }
+  function perchSprite() {
+    return fBake('perch', 76, 36, function (g) {
+      fDith(g, 'rgba(6,4,2,.40)', 4, 27, 68, 8, 0);
+      fBox(g, 2, 20, 72, 12, FWD, 1); g.fillStyle = FWD[3]; g.fillRect(2, 20, 72, 1); g.fillStyle = '#120b07'; g.fillRect(2, 31, 72, 2);
+      for (var n = 0; n < 5; n++) { fP(g, '#c9a35f', 8 + n * 15, 24); fP(g, '#fff3b0', 8 + n * 15, 23); }
+      g.fillStyle = '#14100c'; g.fillRect(4, 3, 68, 20); fBox(g, 5, 4, 66, 18, ['#3a0f10', '#7a1f22', '#a82a2a', '#d4473c'], 2);
+      g.fillStyle = '#e0594a'; g.fillRect(6, 5, 64, 2); fDith(g, 'rgba(30,6,6,.40)', 8, 14, 60, 7, 0);
+      g.fillStyle = '#14100c'; g.fillRect(4, 2, 5, 4); g.fillRect(67, 2, 5, 4); g.fillStyle = '#d4a84f'; g.fillRect(5, 3, 3, 2); g.fillRect(68, 3, 3, 2);
+      for (var t3 = 0; t3 < 4; t3++) { fP(g, '#fff3b0', 17 + t3 * 14, 11); fP(g, '#7a1f22', 17 + t3 * 14, 12); fP(g, '#7a1f22', 16 + t3 * 14, 11); fP(g, '#7a1f22', 18 + t3 * 14, 11); }
+      g.fillStyle = '#c9a35f'; g.fillRect(36, 15, 4, 5); g.fillStyle = '#fff3b0'; g.fillRect(36, 15, 1, 4);
+    });
+  }
+  function drawGalleyMobile(ctx, g, hot) {
+    var vw = (window.Viewport && Viewport.w) || W, vh2 = (window.Viewport && Viewport.h) || 1039;
+    var t = Q.t;
+    function MT(s, x, y, col, al, sh) {
+      Art.text(ctx, s, x, y, { color: col || 'white', align: al, scale: 2, shadow: sh === undefined ? 'dark' : sh });
+    }
+    ctx.drawImage(kCabinMobile(vw, vh2), 0, 0);
+    /* header */
+    Art.panel(ctx, 8, 72, 300, 64, 'dark');
+    MT('BELOW DECK - GALLEY', 18, 82, 'gold', 'left', 'dark');
+    var pv = Extras.S().prov, pmk = pv && Extras.PROV[pv.kind];
+    var pl = pmk ? 'READY: ' + pmk.name + (pv.q < 1 ? ' (SEARED)' : '') : 'NO MEAL READY';
+    MT(Viewport.clipText(pl, 22), 18, 104, pmk ? 'green' : 'grey', 'left', 'dark');
+    var stNow = Q.pan ? stageOf(Q.pan.t) : -1, stNames = ['RAW', 'SEARED', 'GOLDEN', 'BURNT'];
+    Art.panel(ctx, 316, 72, 156, 64, 'dark');
+    MT('PAN', 328, 82, 'steel', 'left', 'dark');
+    MT(Q.pan ? stNames[stNow] : 'EMPTY', 328, 104, Q.pan ? (stNow === 2 ? 'gold' : stNow === 3 ? 'red' : 'white') : 'grey', 'left', 'dark');
+    /* brass porthole with rolling sea */
+    drawPorthole(ctx, 240, 190, 47, t);
+    /* iron range, firebox, skillet */
+    ctx.drawImage(stoveMob(), 104, 292);
+    var ff = Math.floor(t * 9) % 4;
+    ctx.drawImage(stoveFire(ff), 122, 350, 100, 68);
+    ctx.drawImage(stoveGrate(), 120, 352, 98, 68);
+    var panBurn = Q.pan && stageOf(Q.pan.t) === 3;
+    ctx.drawImage(skilletRound(), 166, 306);
+    if (panBurn) { ctx.globalAlpha = 0.35; fBox(ctx, 212, 368, 84, 58, ['#1a0e08', '#2a1a12', '#3a2418', '#4a2f1e'], 1); ctx.globalAlpha = 1; }
+    if (Q.pan) {
+      var st = stageOf(Q.pan.t);
+      ctx.save(); ctx.translate(254, 396); ctx.scale(3, 3); drawFood(ctx, 0, 0, Q.pan.e, st, t); ctx.restore();
+      var burn = st === 3;
+      for (var w = 0; w < 9; w++) {
+        var ph = (t * 0.42 + w / 9) % 1;
+        var wx = Math.round(254 + Math.sin(t * 1.8 + w * 1.3) * (22 + ph * 18) + (w % 3 - 1) * 22);
+        var wy = Math.round(372 - ph * 120);
+        var pc = burn ? (ph < 0.5 ? '#4a4f57' : '#2a2f38') : (ph < 0.4 ? '#f4f7ff' : ph < 0.75 ? '#c8dbe4' : '#8fa9b8');
+        var sz = ph < 0.3 ? 4 : ph < 0.65 ? 6 : 8;
+        for (var yy = 0; yy < sz; yy++) for (var xx = 0; xx < sz; xx++) {
+          if (((xx + yy + w) & 1) === 0 || ph < 0.3) R(ctx, pc, wx + xx - (sz >> 1), wy + yy - (sz >> 1), 1, 1);
+        }
+      }
+      for (var sp = 0; sp < 9; sp++) {
+        var spp = (t * 2.2 + sp * 0.17) % 1;
+        var spx = 254 + Math.round(Math.cos(sp * 2.3) * (36 + sp * 4) * spp) + Math.round(Math.sin(t * 5 + sp) * 4);
+        var spy = 392 - Math.round(Math.sin(spp * Math.PI) * (26 + (sp % 3) * 10));
+        if (sp % 2) R(ctx, spp < 0.5 ? '#fff275' : '#ff9e1b', spx, spy, 2, 2);
+        else R(ctx, spp < 0.5 ? '#ffffff' : '#ffd166', spx, spy, 1, 1);
+      }
+    }
+    /* doneness gauge */
+    Art.panel(ctx, 8, 524, 464, 106, 'dark');
+    MT('DONENESS', 20, 534, 'steel', 'left', 'dark');
+    MT(Q.pan ? 'PULL IN THE GOLD WINDOW' : 'PLACE A RAW ITEM', 458, 534, Q.pan ? 'gold' : 'grey', 'right', 'dark');
+    var total = 7.6, barX = 24, barW = 432, barY = 558, barH = 20;
+    var names = ['RAW', 'SEARED', 'GOLDEN', 'BURNT'], cc = ['#e8b4a0', '#c28a4a', '#f9c74f', '#b2451a'];
+    for (var s2 = 0; s2 < 4; s2++) {
+      var a0 = STAGE_AT[s2] / total, a1 = (s2 < 3 ? STAGE_AT[s2 + 1] : total) / total;
+      var x0 = barX + Math.round(barW * a0), x1 = barX + Math.round(barW * a1);
+      R(ctx, x0, barY, Math.max(3, x1 - x0 - 1), barH, cc[s2]);
+      R(ctx, x0, barY, Math.max(3, x1 - x0 - 1), 2, s2 === 2 ? '#fffbe0' : cc[Math.min(3, s2 + 1)]);
+      R(ctx, x0, barY + barH - 3, Math.max(3, x1 - x0 - 1), 3, fMix(cc[s2], '#0c0704', 0.35));
+      for (var dth = x0 + 1; dth < x1 - 1; dth += 2) R(ctx, fMix(cc[s2], '#fff0c8', 0.25), dth, barY + barH - 2, 3, 1);
+      if (s2 === 2) { R(ctx, x0, barY - 3, x1 - x0 - 1, 2, '#ffffff'); R(ctx, x0, barY + barH + 1, x1 - x0 - 1, 2, '#ffffff'); }
+      MT(names[s2], Math.round((x0 + x1) / 2), barY + barH + 8, s2 === 2 ? 'gold' : 'steel', 'center', 'dark');
+    }
+    R(ctx, barX - 2, barY - 2, barW + 4, 2, '#10141f'); R(ctx, barX - 2, barY + barH, barW + 4, 2, '#10141f');
+    R(ctx, barX - 2, barY, 2, barH, '#10141f'); R(ctx, barX + barW, barY, 2, barH, '#10141f');
+    if (Q.pan) {
+      var px2 = barX + Math.round(barW * Math.min(1, Q.pan.t / total));
+      R(ctx, px2 - 2, barY - 6, 5, barH + 12, '#10141f'); R(ctx, px2 - 1, barY - 5, 3, barH + 10, '#ffffff');
+    }
+    if (Q.msgT > 0) MT(Viewport.clipText(Q.msg, 34), 240, 610, 'gold', 'center', 'dark');
+    else MT(Q.pan ? (stNow === 2 ? 'NOW: PULL IT' : 'WAIT FOR GOLDEN') : 'TAP PLACE PAN TO COOK', 240, 610, 'steel', 'center', 'dark');
+    /* raw stores picker */
+    Art.panel(ctx, 8, 642, 464, 126, 'dark');
+    MT('RAW STORES (L/R)', 20, 650, 'teal', 'left', 'dark');
+    var l = cooklist();
+    if (!l.length) {
+      MT('NOTHING RAW TO COOK', 240, 700, 'grey', 'center', 'dark');
+    } else {
+      Q.sel = clamp(Q.sel, 0, l.length - 1);
+      var e = l[Q.sel];
+      R(ctx, 20, 674, 88, 80, '#10141f'); R(ctx, 22, 676, 84, 76, '#16222c'); R(ctx, 22, 676, 84, 2, '#2c4a5c');
+      for (var sb = 678; sb < 750; sb += 4) { R(ctx, 24, sb, 80, 1, 'rgba(44,74,92,.35)'); }
+      if (e.kind === 'fish' && BY[e.id]) drawFish(ctx, 64, 716, BY[e.id], e.tr, false, t, 2);
+      else ctx.drawImage(iconSprite(e), 40, 694, 48, 40);
+      MT(Viewport.clipText(itemName(e), 17), 120, 676, e.tr ? 'gold' : 'white', 'left', 'dark');
+      var pk = provKind(e);
+      MT(Viewport.clipText(pk && Extras.PROV[pk] ? Extras.PROV[pk].name : '', 17), 120, 698, 'green', 'left', 'dark');
+      MT('ITEM ' + (Q.sel + 1) + ' OF ' + l.length, 120, 720, 'steel', 'left', 'dark');
+      Art.panel(ctx, 336, 704, 58, 56, 'hud'); MT('<', 365, 722, 'gold', 'center', 'dark');
+      Art.panel(ctx, 400, 704, 58, 56, 'hud'); MT('>', 429, 722, 'gold', 'center', 'dark');
+      hot.push({ x: 336, y: 704, w: 58, h: 56, fn: function () { GALLEY.nav('left'); } });
+      hot.push({ x: 400, y: 704, w: 58, h: 56, fn: function () { GALLEY.nav('right'); } });
+    }
+    /* primary actions: 3 x 150x58 buttons above the DOM touch pads */
+    var actions = [
+      { label: Q.pan ? 'PULL PAN' : 'PLACE PAN', col: 'gold', fn: function () { GALLEY.A(); } },
+      { label: 'PLAY', col: 'teal', fn: function () { Extras.open('play'); } },
+      { label: 'BACK', col: 'bone', fn: function () { Extras.close('deck'); } }
+    ];
+    for (var bi = 0; bi < actions.length; bi++) {
+      var bx2 = 12 + bi * 155, by2 = 780;
+      Art.panel(ctx, bx2, by2, 150, 58, 'hud');
+      MT(actions[bi].label, bx2 + 75, by2 + 22, actions[bi].col, 'center', 'dark');
+      hot.push({ x: bx2, y: by2, w: 150, h: 58, fn: actions[bi].fn });
+    }
+  }
+  GALLEY.draw = function (ctx, g, hot) {
+    if (!Q) return;
+    if (window.Viewport && Viewport.portrait) return drawGalleyMobile(ctx, g, hot);
+    var t = Q.t;
+    var land = window.Viewport && Viewport.landscape;
+    var ox = land ? Math.round((Viewport.w - W) / 2) : 0, h0 = hot.length;
+    if (land) {
+      var vw = Viewport.w;
+      ctx.drawImage(kCabinMobile(vw, 220), 0, 0);
+      var fl = kFloor();
+      for (var fx0 = 0; fx0 < vw; fx0 += 480) ctx.drawImage(fl, fx0, 220);
+      ctx.save(); ctx.translate(ox, 0);
+    }
+    ctx.drawImage(kCabin(), 0, 0);
+    ctx.drawImage(kFloor(), 0, 220);
+    /* porthole with animated sea */
+    drawPorthole(ctx, 240, 70, 32, t);
+    /* hanging lantern on a chain with gentle sway */
+    var sw = Math.round(Math.sin(t * 1.4) * 3);
+    R(ctx, 360 + sw, 0, 1, 30, '#1b110c'); ctx.drawImage(lanternSprite(), 353 + sw, 28);
+    for (var lg = 0; lg < 18; lg++) for (var lh = 0; lh < 18; lh++) {
+      var ld = Math.hypot(lg - 9, lh - 9) / 9; if (ld < 1 && ((lg + lh + Math.floor(t * 6)) & 1) === 0 && ld > 0.45) fP(ctx, 'rgba(255,190,80,.22)', 352 + sw + lg, 42 + lh);
+    }
+    /* ship's map table */
+    ctx.drawImage(mapTable(), 14, 146);
+    T(ctx, "SHIP'S MAP TABLE", 85, 205, 'grey', 'center');
+    /* pet perch */
+    ctx.drawImage(perchSprite(), 197, 182);
+    T(ctx, 'PET PERCH', 235, 166, 'grey', 'center');
+    if (Extras.S().pets.active && window.Pets) Pets.draw(ctx, 235, 196, Extras.S().pets.active, 'sleep', t, false);
+    /* stove, flue, firebox */
+    ctx.drawImage(pipeSprite(), 428, 110);
+    ctx.drawImage(stoveSprite(), 327, 152);
+    var ff = Math.floor(t * 9) % 4;
+    ctx.drawImage(stoveFire(ff), 339, 186);
+    ctx.drawImage(stoveGrate(), 337, 184);
+    /* cast-iron skillet with simmering food */
+    ctx.drawImage(skilletSprite(), 358, 206);
+    if (Q.pan) {
+      var st = stageOf(Q.pan.t); drawFood(ctx, 392, 220, Q.pan.e, st, t);
+    }
+    var burn = Q.pan && stageOf(Q.pan.t) === 3;
+    Q.smoke.forEach(function (s, si) {
+      var sx3 = Math.round(s.x + Math.sin(s.a * 6 + si) * 3), sy3 = Math.round(s.y), pc = burn ? (s.a < 0.5 ? '#4a4f57' : '#2a2f38') : (s.a < 0.5 ? '#f4f7ff' : '#b8d8e4');
+      ctx.fillStyle = pc;
+      var sz = s.a < 0.35 ? 2 : s.a < 0.7 ? 3 : 4;
+      for (var yy = 0; yy < sz; yy++) for (var xx = 0; xx < sz; xx++) if (((xx + yy + si) & 1) === 0 || s.a < 0.3) ctx.fillRect(sx3 + xx, sy3 + yy, 1, 1);
+    });
+    if (Q.pan) {
+      for (var bb = 0; bb < 7; bb++) {
+        var bph = (t * 3 + bb * 0.37) % 1, bx2 = 368 + ((bb * 11 + Math.floor(t * 3 + bb)) % 48), by2 = 222 - Math.round(bph * 3);
+        if (bph < 0.7) { R(ctx, bx2, by2, 2, 1, '#fff3b0'); if (bph > 0.5) R(ctx, bx2, by2 - 1, 1, 1, '#ffd166'); }
+      }
+      for (var sp = 0; sp < 5; sp++) {
+        var spp = (t * 2.4 + sp * 0.23) % 1, spx = 392 + Math.round((sp - 2) * 9 * spp) + Math.round(Math.sin(sp * 3.1) * 4), spy = 218 - Math.round(Math.sin(spp * Math.PI) * (10 + (sp % 2) * 6));
+        R(ctx, spx, spy, 1, 1, spp < 0.5 ? '#fff275' : '#ff9e1b');
+      }
+    }
+    /* stage thermometer */
+    Art.panel(ctx, 262, 228, 124, 68, 'dark');
+    var names = ['RAW', 'SEAR', 'GOLD', 'BURN'], cc = ['#e8b4a0', '#c28a4a', '#f9c74f', '#3a2c24'];
+    var total = 7.6, sx = 268, sw2 = 112;
+    for (var s2 = 0; s2 < 4; s2++) {
+      var a0 = STAGE_AT[s2] / total, a1 = (s2 < 3 ? STAGE_AT[s2 + 1] : total) / total;
+      var x0 = sx + Math.round(sw2 * a0), x1 = sx + Math.round(sw2 * a1);
+      R(ctx, x0, 250, Math.max(2, x1 - x0 - 1), 10, cc[s2]);
+      R(ctx, x0, 250, Math.max(2, x1 - x0 - 1), 2, s2 === 2 ? '#fffbe0' : cc[Math.min(3, s2 + 1)]);
+      R(ctx, x0, 258, Math.max(2, x1 - x0 - 1), 2, fMix(cc[s2], '#0c0704', 0.35));
+      for (var dth2 = x0 + 1; dth2 < x1 - 1; dth2 += 2) R(ctx, fMix(cc[s2], '#fff0c8', 0.25), dth2, 257, 3, 1);
+      if (s2 === 2) { R(ctx, x0, 247, Math.max(2, x1 - x0 - 1), 1, '#fff'); R(ctx, x0, 260, Math.max(2, x1 - x0 - 1), 1, '#fff'); }
+      T(ctx, names[s2], Math.round((x0 + x1) / 2), 264, s2 === 2 ? 'gold' : 'grey', 'center');
+    }
+    if (Q.pan) { var px = sx + Math.round(sw2 * Math.min(1, Q.pan.t / total)); R(ctx, px - 1, 244, 3, 22, '#fff'); }
+    T(ctx, Q.pan ? '[A] PULL IT' : '[A] PLACE IT', 324, 235, 'teal', 'center');
+    /* item picker */
+    Art.panel(ctx, 92, 228, 166, 68, 'dark');
+    var l = cooklist();
+    T(ctx, 'RAW STORES (L/R)', 98, 233, 'teal', 'left');
+    if (!l.length) T(ctx, 'NOTHING RAW TO COOK', 98, 258, 'grey', 'left');
+    else {
+      Q.sel = clamp(Q.sel, 0, l.length - 1);
+      var e = l[Q.sel];
+      if (e.kind === 'fish' && BY[e.id]) drawFish(ctx, 118, 262, BY[e.id], e.tr, false, t, 1);
+      else ctx.drawImage(iconSprite(e), 106, 252);
+      T(ctx, itemName(e).slice(0, 18), 98, 243, e.tr ? 'gold' : 'white', 'left');
+      var pk = provKind(e);
+      T(ctx, pk && Extras.PROV[pk] ? Extras.PROV[pk].name : '', 150, 255, 'green', 'left');
+      T(ctx, (Q.sel + 1) + '/' + l.length, 150, 267, 'grey', 'left');
+      btn(hot, ctx, 98, 279, 30, 12, '<', function () { GALLEY.nav('left'); });
+      btn(hot, ctx, 132, 279, 30, 12, '>', function () { GALLEY.nav('right'); });
+    }
+    var pv2 = Extras.S().prov, pmk2 = pv2 && Extras.PROV[pv2.kind];
+    Art.panel(ctx, 6, 6, 250, 30, 'dark');
+    T(ctx, 'BELOW DECK  -  GALLEY', 14, 11, 'gold', 'left');
+    T(ctx, pmk2 ? 'READY: ' + pmk2.name + (pv2.q < 1 ? ' (SEARED)' : '') : 'NO MEAL READY', 14, 23, pmk2 ? 'green' : 'grey', 'left');
     btn(hot, ctx, 420, 44, 54, 16, 'BAG', function () { Extras.openHub(1); });
     btn(hot, ctx, 420, 64, 54, 16, 'BACK', function () { Extras.close('deck'); });
     btn(hot, ctx, 398, 84, 76, 16, 'GROG BARREL', function () { Rituals.drink(); });
