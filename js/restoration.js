@@ -464,78 +464,74 @@
   }
   /* ================================================================ FACE-ON ELEVATION */
   /* A side-on view of the spire, drawn in the ledger: every stage adds a layer. */
+  /* K-11 as the painted chart shows it, framed tighter at every stage: the cove and patched pier, the lifted pier,
+     the mid-cliff dry-dock, then the whole Grand Summit Tavern. The unfinished stages sit under a cool, dim wash
+     that lifts as the crew restores the island, so the pane always shows the real island art. */
+  var K11 = { img: null, state: 0, baked: {} };
+  var K11_CROP = { 1: [330, 1180, 780, 500], 2: [200, 760, 1000, 640], 3: [330, 380, 1000, 640], 4: [260, 240, 1300, 832] };
+  var K11_WASH = { 1: 0.46, 2: 0.30, 3: 0.14, 4: 0 };
+  function k11Load() {
+    if (K11.state) return;
+    K11.state = 1;
+    var im = new Image();
+    im.onload = function () { K11.img = im; K11.state = 2; K11.baked = {}; };
+    im.onerror = function () { K11.state = 3; };
+    im.src = 'maps/k11-sea-dog-tavern/ground.png';
+  }
+  function k11Pane(st, w, h) {
+    var key = st + ':' + w + 'x' + h;
+    if (K11.baked[key]) return K11.baked[key];
+    if (!K11.img) return null;
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    var g = c.getContext('2d');
+    g.fillStyle = '#0b2e40'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#10394f'; for (var yy = 4; yy < h; yy += 8) g.fillRect(0, yy, w, 1);
+    var r = K11_CROP[st] || K11_CROP[4];
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.drawImage(K11.img, r[0], r[1], r[2], r[3], 0, 0, w, h);
+    var wash = K11_WASH[st] || 0;
+    if (wash) { g.fillStyle = 'rgba(8,16,28,' + wash + ')'; g.fillRect(0, 0, w, h); }
+    K11.baked[key] = c;
+    return c;
+  }
   function drawElevation(ctx, x, y, w, h, t) {
     var st = stage();
-    /* sky wash + sea band, flat colours only */
-    ctx.fillStyle = st >= 4 ? '#123049' : '#1a3a4a'; ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = '#0d2233'; ctx.fillRect(x, y + h - 14, w, 14);
-    ctx.fillStyle = '#17455c'; ctx.fillRect(x, y + h - 14, w, 1);
-    /* the rock spire: stepped silhouette */
-    var cx = x + (w >> 1), base = y + h - 14;
-    for (var i = 0; i < 48; i++) {
-      var hw = 62 - i * 1.1;
-      ctx.fillStyle = i % 7 === 0 ? '#3a3a46' : '#2e2e38';
-      ctx.fillRect(Math.round(cx - hw), base - i * 2, Math.round(hw * 2), 2);
-      ctx.fillStyle = '#1c1c24';
-      ctx.fillRect(Math.round(cx - hw), base - i * 2, 2, 2);
-      ctx.fillRect(Math.round(cx + hw - 2), base - i * 2, 2, 2);
+    k11Load();
+    ctx.fillStyle = '#14100c'; ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
+    var pane = k11Pane(st, w, h);
+    ctx.imageSmoothingEnabled = false;
+    if (pane) ctx.drawImage(pane, x, y);
+    else { ctx.fillStyle = '#0b2e40'; ctx.fillRect(x, y, w, h); Art.text(ctx, 'CHARTING K-11', x + w / 2, y + h / 2 - 3, { color: 'steel', align: 'center', shadow: 'dark' }); }
+    /* stage 1-3: a driftwood camp fire still burning on the cove */
+    if (pane && st <= 3) {
+      var f = Math.floor(t * 8) % 3, fx = x + (st === 1 ? 92 : st === 2 ? 40 : 30), fy = y + (st === 1 ? 92 : st === 2 ? 118 : 120);
+      ctx.fillStyle = '#14100c'; ctx.fillRect(fx - 1, fy + 1, 7, 3);
+      ctx.fillStyle = '#c2351a'; ctx.fillRect(fx, fy - 1, 5, 3);
+      ctx.fillStyle = '#ffd166'; ctx.fillRect(fx + 1, fy - 2 - (f & 1), 3, 2);
     }
-    /* stage 1: tents + campfire + patched pier */
-    ctx.fillStyle = '#d8c48a'; ctx.fillRect(cx - 34, base - 10, 16, 10);
-    ctx.fillStyle = '#a88a52'; ctx.fillRect(cx - 34, base - 6, 16, 2);
-    ctx.fillStyle = '#7a1f22'; ctx.fillRect(cx - 26, base - 12, 3, 4);
-    ctx.fillStyle = '#ff8a3a'; ctx.fillRect(cx - 8, base - 3, 3, 2);
-    ctx.fillStyle = '#7a5028'; ctx.fillRect(cx + 20, base - 5, 22, 3);
-    ctx.fillStyle = '#4a2f1b'; ctx.fillRect(cx + 22, base - 2, 2, 5); ctx.fillRect(cx + 38, base - 2, 2, 5);
-    if (st >= 2) {
-      /* heavy pier + hoist mast */
-      ctx.fillStyle = '#9a6434'; ctx.fillRect(cx + 16, base - 6, 30, 3);
-      ctx.fillStyle = '#6a3f1e'; for (var q = 0; q < 4; q++) ctx.fillRect(cx + 18 + q * 8, base - 3, 2, 6);
-      ctx.fillStyle = '#4a2f1b'; ctx.fillRect(cx - 58, base - 34, 3, 34);
-      ctx.fillStyle = '#7a5028'; ctx.fillRect(cx - 58, base - 36, 18, 3);
-      ctx.fillStyle = '#caf0f8'; ctx.fillRect(cx - 46, base - 33, 1, 26);
-      ctx.fillStyle = '#ffd36b'; ctx.fillRect(cx - 48, base - 8, 4, 5);
-    }
-    if (st >= 3) {
-      /* dry-dock arch with a lit shop inside */
-      ctx.fillStyle = '#7a7a88'; ctx.fillRect(cx - 62, base - 26, 22, 26); ctx.fillRect(cx + 40, base - 26, 22, 26);
-      ctx.fillStyle = '#b0b0be'; ctx.fillRect(cx - 62, base - 28, 124, 3);
-      ctx.fillStyle = '#b27a3c'; ctx.fillRect(cx - 40, base - 22, 80, 22);
-      ctx.fillStyle = '#ffd36b'; ctx.fillRect(cx - 16, base - 18, 32, 18);
-      ctx.fillStyle = '#14100c'; for (var d = 0; d < 5; d++) ctx.fillRect(cx - 16, base - 18 + d * 4, 32, 1);
-      ctx.fillStyle = '#4a2f1b'; ctx.fillRect(cx - 44, base - 40, 4, 18); ctx.fillRect(cx - 44, base - 40, 44, 3);
-      ctx.fillStyle = '#a8b0be'; ctx.fillRect(cx - 8, base - 38, 1, 14);
-    }
-    if (st >= 4) {
-      /* the Grand Summit Tavern: three storeys, amber glass, banners */
-      ctx.fillStyle = '#8a7458'; ctx.fillRect(cx - 46, base - 96, 92, 34);
-      ctx.fillStyle = '#b8a27c'; ctx.fillRect(cx - 46, base - 96, 92, 2);
-      ctx.fillStyle = '#7a5028'; ctx.fillRect(cx - 38, base - 62, 76, 26);
-      ctx.fillStyle = '#4a2f1b'; for (var r = 0; r < 3; r++) ctx.fillRect(cx - 52, base - 96 + r * 12, 104, 2);
-      ctx.fillStyle = '#ffd36b';
-      for (var wx = 0; wx < 4; wx++) {
-        ctx.fillRect(cx - 38 + wx * 20, base - 88, 10, 9);
-        ctx.fillRect(cx - 34 + wx * 20, base - 56, 8, 8);
-      }
-      ctx.fillStyle = '#e0594a'; ctx.fillRect(cx - 30, base - 62, 6, 14);
-      ctx.fillStyle = '#14100c'; ctx.fillRect(cx - 56, base - 114, 5, 18); ctx.fillRect(cx + 51, base - 114, 5, 18);
-      ctx.fillStyle = '#c2351a';
-      ctx.fillRect(cx - 54, base - 112, 11, 12); ctx.fillRect(cx + 43, base - 112, 11, 12);
-      ctx.fillStyle = '#e0594a';
-      ctx.fillRect(cx - 54, base - 112, 11, 1); ctx.fillRect(cx + 43, base - 112, 11, 1);
-      ctx.fillStyle = '#f4ecd8'; ctx.fillRect(cx - 51, base - 108, 3, 3); ctx.fillRect(cx + 46, base - 108, 3, 3);
-    }
-    /* lit windows twinkle */
-    if (Math.floor(t * 2) % 2 === 0) { ctx.fillStyle = '#fff0b0'; ctx.fillRect(cx - 34, base - 88, 2, 2); }
-    /* glue: 1px dark outline on the whole silhouette + a hard ground shadow */
-    ctx.fillStyle = '#14100c'; ctx.fillRect(x, y + h - 1, w, 1);
-    ctx.fillStyle = 'rgba(10,20,27,.40)'; ctx.fillRect(cx - 66, base, 132, 3);
+    /* stage 4: lit windows twinkle on the grand hall */
+    if (pane && st >= 4 && Math.floor(t * 2) % 2 === 0) { ctx.fillStyle = '#fff0b0'; ctx.fillRect(x + 82, y + 56, 2, 2); ctx.fillRect(x + 104, y + 62, 2, 2); }
+    /* brass frame and a stage plate that always fits the pane */
+    ctx.fillStyle = '#d4a84f'; ctx.fillRect(x - 1, y - 1, w + 2, 1); ctx.fillRect(x - 1, y + h, w + 2, 1); ctx.fillRect(x - 1, y - 1, 1, h + 2); ctx.fillRect(x + w, y - 1, 1, h + 2);
+    var cap = 'STAGE ' + st + ': ' + STAGES[st - 1].short;
+    var cw = Math.min(w - 8, Art.textWidth(cap) + 10);
+    Art.panel(ctx, x + Math.round((w - cw) / 2), y + h - 15, cw, 13, 'dark');
+    Art.text(ctx, cap.length * 6 > w - 18 ? cap.slice(0, Math.floor((w - 18) / 6)) : cap, x + w / 2, y + h - 12, { color: 'gold', align: 'center', shadow: 'dark' });
   }
 
   /* ================================================================ LEDGER SCREEN */
 
+  /* trim a label to a pixel width so it can never run past its frame */
+  function fitText(str, maxW) {
+    str = String(str);
+    while (str.length > 1 && Art.textWidth(str) > maxW) str = str.slice(0, -1);
+    return str;
+  }
   function card(ctx, hot, x, y, w, h, title, sub, right, col, fn) {
     Art.panel(ctx, x, y, w, h, 'dark');
+    var rw = right ? Art.textWidth(right) + 10 : 0;
+    title = fitText(title, w - 12 - rw);
+    if (sub) sub = fitText(sub, w - 12);
     Art.text(ctx, title, x + 6, y + 3, { color: col || 'white', shadow: 'dark' });
     if (right) Art.text(ctx, right, x + w - 6, y + 3, { color: col === 'grey' ? 'grey' : col === 'green' ? 'green' : 'gold', align: 'right', shadow: 'dark' });
     if (sub) Art.text(ctx, sub, x + 6, y + h - 11, { color: 'grey', shadow: 'dark' });
@@ -549,7 +545,7 @@
     Art.panel(ctx, 8, 6, 464, 308, 'wood');
     Art.text(ctx, 'K-11 RESTORATION', 18, 12, { color: 'white', shadow: 'dark', scale: 1 });
     Art.text(ctx, 'CREW HOARD ' + h + ' G', 462, 12, { color: 'gold', align: 'right', shadow: 'dark' });
-    Art.text(ctx, 'STAGE ' + st + ' OF 4  -  ' + STAGES[st - 1].name, 18, 24, { color: 'teal', shadow: 'dark' });
+    Art.text(ctx, fitText('STAGE ' + st + ' OF 4  -  ' + STAGES[st - 1].name, 440), 18, 24, { color: 'teal', shadow: 'dark' });
     hot.push({ x: 340, y: 4, w: 122, h: 14, fn: function () { Game.g.state = 'tavern'; } });
     drawElevation(ctx, 18, 34, 200, 128, g && g.time || 0);
     /* stage ladder */
@@ -1255,7 +1251,9 @@
     ctx.drawImage(roomGlow(), 262, 150);
     ctx.globalAlpha = 1;
     /* keeper behind the bar counter */
-    ctx.drawImage(roomKeeper(Math.floor(t * 0.7) % 2), 146, 58);
+    /* NPCs are drawn at the captain's scale (40 px from boots to hat) so the whole room reads at one height */
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(roomKeeper(Math.floor(t * 0.7) % 2), 150, 56, 27, 42);
     ctx.drawImage(roomBar(), 71, 82);
     /* boarded alcove, long table, cartographer's war table */
     ctx.drawImage(roomAlcove(), 20, 90);
@@ -1264,10 +1262,10 @@
     if (warOn) ctx.drawImage(roomWarTable(), 28, 240);
     /* patrons with grounded contact shadows */
     var pf = Math.floor(t * 0.9) % 2;
-    softShadow(ctx, 314, 228, 15, 5, 'rgba(10,6,3,.45)');
-    ctx.drawImage(roomPatron(pf, '#1d6f8b', '#0e2e36', '#4fb0c8'), 297, 186);
-    softShadow(ctx, 152, 248, 15, 5, 'rgba(10,6,3,.45)');
-    ctx.drawImage(roomPatron(1 - pf, '#7a1f22', '#3a0f10', '#c0453c'), 135, 206);
+    softShadow(ctx, 314, 231, 13, 5, 'rgba(10,6,3,.45)');
+    ctx.drawImage(roomPatron(pf, '#1d6f8b', '#0e2e36', '#4fb0c8'), 300, 192, 28, 40);
+    softShadow(ctx, 152, 251, 13, 5, 'rgba(10,6,3,.45)');
+    ctx.drawImage(roomPatron(1 - pf, '#7a1f22', '#3a0f10', '#c0453c'), 138, 212, 28, 40);
     /* Master Emissary Voting Table */
     if (window.EmissaryTable) EmissaryTable.roomDraw(ctx, t);
     /* dust in the hearth light */

@@ -1,7 +1,7 @@
 {
   "gate": "keg-lords-v177",
-  "generatedAt": "2026-12-16T21:23:57.088Z",
-  "url": "http://127.0.0.1:36661",
+  "generatedAt": "2026-12-16T21:34:50.594Z",
+  "url": "http://127.0.0.1:41993",
   "viewports": {
     "390x844": {
       "name": "390x844",
@@ -74,7 +74,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.87"
+          "detail": "dur=24 step=0.85"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -84,7 +84,7 @@
         {
           "name": "SKIP transitions to live full-sail",
           "ok": true,
-          "detail": "{\"sail\":2,\"speed\":170}"
+          "detail": "{\"sail\":2,\"speed\":168}"
         },
         {
           "name": "Touch helm controls visible after cast-off",
@@ -224,7 +224,7 @@
           "state": "play",
           "mode": "sail",
           "sail": 2,
-          "speed": 170,
+          "speed": 168,
           "dpad": "grid",
           "ab": "block",
           "overflow": true
@@ -317,7 +317,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "SQUALL"
+          "detail": "MOSSBEARD"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -357,7 +357,7 @@
         {
           "name": "SKIP transitions to live full-sail",
           "ok": true,
-          "detail": "{\"sail\":2,\"speed\":168}"
+          "detail": "{\"sail\":2,\"speed\":164}"
         },
         {
           "name": "Touch helm controls visible after cast-off",
@@ -476,7 +476,7 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "SQUALL"
+          "name": "MOSSBEARD"
         },
         "castoff": {
           "castDur": 24,
@@ -497,7 +497,7 @@
           "state": "play",
           "mode": "sail",
           "sail": 2,
-          "speed": 168,
+          "speed": 164,
           "dpad": "grid",
           "ab": "block",
           "overflow": true

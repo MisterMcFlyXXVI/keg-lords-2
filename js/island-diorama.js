@@ -840,7 +840,7 @@
   var INTRO_LAR_CAM = { x: 343, y: 1338 };
   var INTRO_ZOOM = 2.6;
   var INTRO_HARBOR_ZOOM = 4.55;
-  var INTRO_HARBOR_SLOOP = 126;
+  var INTRO_HARBOR_SLOOP = 176;
   var INTRO_HARBOR_ANGLE = 2;                 /* 45 degrees, same lane as openHeading at the mooring */
   var INTRO_PAN_TIME = 1.5;
 
@@ -2088,7 +2088,7 @@
     var lay = (window.ShipRaster && ShipRaster.LAYOUT && ShipRaster.LAYOUT[hullKey]) || { world: 0.78 };
     var v = view();
     var bob = Math.round(Math.sin(D.t * 1.7));
-    var sc = v * (lay.world || 0.78);
+    var sc = v * (lay.world || 0.78) * 1.45;
     var sx = Math.round(W / 2 + (mx - D.cx) * v);
     var sy = Math.round(H / 2 + (my + 20 - D.cy) * v) + bob;
     return { isl: isl, mx: mx, my: my, v: v, spec: spec, hullKey: hullKey, sc: sc, sx: sx, sy: sy, flip: false };

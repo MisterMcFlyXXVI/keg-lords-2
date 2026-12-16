@@ -1724,6 +1724,8 @@
     if (window.Ambient) Ambient.prop(ctx, p, art, ox, oy, sc, G);
   }
 
+  /* one hull scale for the open sea, crewmates and the moored berth: a sloop reads at about 2.5 rowboats long against the painted piers */
+  var SEA_SHIP_SCALE = 1.2;
   function drawMate(f) {
     var sh = f.ship, bob = Math.sin(G.time * 2.0 + sh.x * 0.01) * 1.2;
     var sailing = f.voyage && (f.voyage.status === 'sailing' || f.voyage.status === 'under_attack');
@@ -1731,8 +1733,8 @@
     try {
       if (window.ShipRaster) {
         var spec = (f.cosmetics && f.cosmetics.ship) || Cosmetics.shipSpec();
-        ShipRaster.water(ctx, spec, sh.x, sh.y + 6 + bob, 0.82, { flip: flip, wake: !!sailing });
-        ok = ShipRaster.draw(ctx, spec, sh.x, sh.y + 6 + bob, 0.82, { mode: sailing ? 'sail' : 'moored', frame: ShipRaster.frame(G.time * 1.35), time: G.time, flip: flip });
+        ShipRaster.water(ctx, spec, sh.x, sh.y + 6 + bob, SEA_SHIP_SCALE, { flip: flip, wake: !!sailing });
+        ok = ShipRaster.draw(ctx, spec, sh.x, sh.y + 6 + bob, SEA_SHIP_SCALE, { mode: sailing ? 'sail' : 'moored', frame: ShipRaster.frame(G.time * 1.35), time: G.time, flip: flip });
       }
     } catch (e) { ok = false; }
     if (!ok) { ctx.fillStyle = '#efe3c6'; ctx.fillRect(Math.round(sh.x - 6), Math.round(sh.y - 10 + bob), 12, 10); }
@@ -1751,7 +1753,7 @@
        Furled sails at anchor and in port, 3-frame billowing sails under way. Whole pixels only. */
     if (window.ShipRaster && window.Cosmetics) {
       var spec = Cosmetics.shipSpec();
-      var sc = 0.82;
+      var sc = SEA_SHIP_SCALE;
       /* per-hull waterline seat + foam wash, wake trailing behind the stern */
       ShipRaster.water(ctx, spec, s.x, s.y + 6 + bob, sc, { flip: flip, wake: moving });
       drewRaster = ShipRaster.draw(ctx, spec, s.x, s.y + 6 + bob, sc, {
