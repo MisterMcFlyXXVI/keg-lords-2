@@ -699,7 +699,7 @@
     /* the captain */
     var frames = (window.Art && Art.pirate) ? (Art.pirate[RM.dir] || Art.pirate.down) : null;
     ctx.fillStyle = 'rgba(10,20,27,.30)'; ctx.fillRect(Math.round(RM.x - 6), Math.round(RM.y - 2), 13, 3);
-    if (frames) ctx.drawImage(frames[RM.frame] || frames[0], Math.round(RM.x - 24), Math.round(RM.y - 61), 48, 64);
+    if (frames) ctx.drawImage(frames[RM.frame] || frames[0], 0, 0, 48, 64, Math.round(RM.x - 16), Math.round(RM.y - 39), 32, 40);
     /* gold piles and the trophy case stand on the floor, so they draw last */
     var gl = goldLevel();
     if (gl >= 0) {

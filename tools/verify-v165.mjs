@@ -271,8 +271,9 @@ async function captureGoldenSands(page, rec) {
     banner('GRAND ADMIRAL - ROYAL NAVY & GOLD OVER TALL LOOKOUT', r.left + r.width / 2, 112, 'teal', 1);
     function actor(o) {
       const fr = Costume.composeFrame({ base: o.base, outfit: o.outfit }, o.dir || 'down', o.frame === undefined ? 1 : o.frame);
-      const x = Math.round(r.left + o.bx * S), y = Math.round(r.top + o.by * S), w = 48 * 3, h = 64 * 3;
-      c.fillStyle = 'rgba(10,20,27,0.30)'; c.fillRect(Math.round(x - 8), Math.round(y + h - 14), w + 16, 10);
+      /* 48x64 raster source drawn at the 32x40 world footprint, matching the in-game diorama scale */
+      const x = Math.round(r.left + o.bx * S), y = Math.round(r.top + o.by * S), w = Math.round(32 * S), h = Math.round(40 * S);
+      c.fillStyle = 'rgba(10,20,27,0.30)'; c.fillRect(Math.round(x - 7), Math.round(y + h - 5), w + 14, 5);
       c.drawImage(fr, x, y, w, h);
       const lx = x + w / 2, lw = o.label.length * 12 - 2;
       plate(Math.round(lx - lw / 2 - 10), Math.round(y + h + 8), lw + 20, 26);
@@ -281,15 +282,15 @@ async function captureGoldenSands(page, rec) {
       plate(Math.round(lx - subW / 2 - 8), Math.round(y + h + 46), subW + 16, 17);
       Art.text(c, o.sub, Math.round(lx), Math.round(y + h + 51), { scale: 1, color: 'teal', align: 'center', shadow: 'ink' });
       const bust = Costume.composeBust({ base: o.base, outfit: o.outfit });
-      const bw = 102, bx = Math.round(lx - bw / 2), by = Math.max(132, Math.round(y - 118));
+      const bw = 84, bx = Math.round(lx - bw / 2), by = Math.max(132, Math.round(y - 108));
       c.fillStyle = '#1a120e'; c.fillRect(bx, by, bw, bw + 16);
       c.fillStyle = '#d4a84f'; c.fillRect(bx + 2, by + 2, bw - 4, bw - 4);
       c.fillStyle = '#0e1822'; c.fillRect(bx + 5, by + 5, bw - 10, bw - 10);
       c.drawImage(bust, bx + 6, by + 6, bw - 12, bw - 12);
       Art.text(c, '48x48 BUST', bx + bw / 2, by + bw + 3, { scale: 1, color: 'brass', align: 'center', shadow: 'ink' });
     }
-    actor({ base: 'tall-lookout', outfit: 'admiral-navy', dir: 'down', frame: 1, bx: 326, by: 142, label: 'GRAND ADMIRAL', sub: 'ROYAL NAVY & GOLD ON TALL LOOKOUT', color: 'gold' });
-    actor({ base: 'lean-deckhand', outfit: null, dir: 'down', frame: 1, bx: 181, by: 198, label: 'LEAN DECKHAND', sub: 'STARTER RAGS - 48x64 RASTER BASE', color: 'bone' });
+    actor({ base: 'tall-lookout', outfit: 'admiral-navy', dir: 'down', frame: 1, bx: 326, by: 166, label: 'GRAND ADMIRAL', sub: 'ROYAL NAVY & GOLD ON TALL LOOKOUT', color: 'gold' });
+    actor({ base: 'lean-deckhand', outfit: null, dir: 'down', frame: 1, bx: 181, by: 222, label: 'LEAN DECKHAND', sub: 'STARTER RAGS - 48x64 RASTER AT 32x40 WORLD SCALE', color: 'bone' });
   });
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(SHOTS, 'pirate-island-golden-sands.png') });

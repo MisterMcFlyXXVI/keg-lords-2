@@ -238,7 +238,7 @@
       if (Z.stun > 0) T(ctx, '[A] STRIKE!', bx, by - 62, 'gold', 'center');
       /* player */
       var px = 90, py = LANE_Y[Z.lane];
-      if (Z.inv <= 0 || Math.floor(U.M.t * 14) % 2) { var fr = Art.pirate.right || Art.pirate.down; ctx.drawImage(fr[Math.floor(U.M.t * 6) % 4] || fr[0], px - 24, py - 61, 48, 64); }
+      if (Z.inv <= 0 || Math.floor(U.M.t * 14) % 2) { var fr = Art.pirate.right || Art.pirate.down; ctx.drawImage(fr[Math.floor(U.M.t * 6) % 4] || fr[0], 0, 0, 48, 64, px - 16, py - 39, 32, 40); }
       if (Z.swing > 0) { R(ctx, px + 14, py - 18, 26, 3, '#f1f3f5'); R(ctx, px + 36, py - 20, 6, 2, '#fff'); }
       for (var h2 = 0; h2 < 3; h2++) drawHeart(ctx, 14 + h2 * 11, 44, h2 < Z.hp);
       T(ctx, 'QUARTERMASTER', 470, 44, 'teal', 'right'); R(ctx, 360, 56, 110, 8, '#0c141c'); R(ctx, 361, 57, Math.round(108 * Z.bhp / 6), 6, '#a259ff');
@@ -255,7 +255,7 @@
         else { var fl = Math.floor(U.M.t * 10) % 2; R(ctx, o.x - 7, oy - 14, 14, 20, '#1b110c'); R(ctx, o.x - 5, oy - 12, 10, 16, fl ? '#4fd8e6' : '#27c3d6'); R(ctx, o.x - 2, oy - 18 - fl * 2, 4, 8, '#9ffcff'); R(ctx, o.x - 3, oy - 8, 2, 3, '#0b0f1f'); R(ctx, o.x + 1, oy - 8, 2, 3, '#0b0f1f'); }
       });
       var rx = 90, ry = LANE_Y[Z.lane];
-      if (Z.inv <= 0 || Math.floor(U.M.t * 14) % 2) { var f2 = Art.pirate.right || Art.pirate.down; ctx.drawImage(f2[Math.floor(U.M.t * 8) % 4] || f2[0], rx - 24, ry - 61, 48, 64); spectralChest(ctx, rx, ry - 74, U.M.t, false); }
+      if (Z.inv <= 0 || Math.floor(U.M.t * 14) % 2) { var f2 = Art.pirate.right || Art.pirate.down; ctx.drawImage(f2[Math.floor(U.M.t * 8) % 4] || f2[0], 0, 0, 48, 64, rx - 16, ry - 39, 32, 40); spectralChest(ctx, rx, ry - 52, U.M.t, false); }
       for (var h3 = 0; h3 < 3; h3++) drawHeart(ctx, 14 + h3 * 11, 44, h3 < Z.hp);
       T(ctx, 'COINS ' + Z.coins, 470, 44, 'gold', 'right'); R(ctx, 360, 56, 110, 8, '#0c141c'); R(ctx, 361, 57, Math.round(108 * Z.dist / Z.limit), 6, '#4fd8e6');
       if (Z.stage === 'run_lost') { Art.panel(ctx, 120, 110, 240, 66, 'parch'); T(ctx, 'THE CHEST WAS DROPPED.', 240, 120, 'ink', 'center', null); btn(hot, ctx, 170, 144, 140, 18, 'RUN AGAIN', function () { initRun(); }); }

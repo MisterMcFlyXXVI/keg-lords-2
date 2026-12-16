@@ -420,9 +420,9 @@
   }
   function trophyPose(ctx, x, y, f, t) {                          /* pirate hoists the catch overhead */
     var sets = pirateSets(), fr = (sets && (sets.down || sets.right)) || Art.pirate.down || Art.pirate.right; var bob = Math.round(Math.sin(t * 5) * 1);
-    /* 48x64 raster captain hoists the catch; no procedural arms or box body */
-    ctx.drawImage(fr[0], x - 8, y - 16 + bob, 48, 64);
-    drawFish(ctx, x + 38, y - 18 + bob, f.sp, f.tr, false, t, 1);
+    /* 48x64 raster source at the 32x40 world footprint; no procedural arms or box body */
+    ctx.drawImage(fr[0], 0, 0, 48, 64, x, y - 4 + bob, 32, 40);
+    drawFish(ctx, x + 24, y - 10 + bob, f.sp, f.tr, false, t, 1);
     if (f.tr) for (var i = 0; i < 8; i++) {
       var an = t * 2 + i * 0.785, rr = 22 + Math.round(Math.sin(t * 6 + i) * 4), sx = Math.round(x + 16 + Math.cos(an) * rr), sy = Math.round(y - 14 + Math.sin(an) * rr * 0.7);
       if (Math.floor(t * 8 + i) % 3) { R(ctx, sx, sy, 1, 3, '#fff3b0'); R(ctx, sx - 1, sy + 1, 3, 1, '#fff3b0'); }
@@ -452,8 +452,8 @@
     var fr = (sets && (sets.right || sets.down)) || Art.pirate.right || Art.pirate.down;
     var walkIdx = Math.floor(t * 4) % 4;
     ctx.save(); ctx.imageSmoothingEnabled = false;
-    /* 48x64 raster captain at the rail; the rail line overlaps the boots */
-    ctx.drawImage(fr[walkIdx] || fr[0], 0, 0, 48, 64, 32, 189, 48, 64);
+    /* 48x64 raster source at the 32x40 world footprint at the rail; the rail line overlaps the boots */
+    ctx.drawImage(fr[walkIdx] || fr[0], 0, 0, 48, 64, 40, 212, 32, 40);
     ctx.restore();
     var rx = 62, ry = 234;
     var bendAmt = F.phase === 'fight' ? 6 + F.tension * 16 + Math.sin(t * 10) * 1.5 : F.phase === 'bite' ? 7 + Math.sin(t * 22) * 3 : F.phase === 'cast' ? -5 + (F.castT / 0.55) * 9 : F.phase === 'wait' ? 1 + Math.sin(t * 2) : 0;

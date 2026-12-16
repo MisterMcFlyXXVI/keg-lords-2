@@ -182,7 +182,7 @@
     var px = 88, py = laneY;
     if (A.inv <= 0 || Math.floor(A.t * 14) % 2) {
       var fr = Art.pirate.right || Art.pirate.down;
-      ctx.drawImage(fr[Math.floor(A.t * 7) % 4] || fr[0], px - 24, py - 61, 48, 64);
+      ctx.drawImage(fr[Math.floor(A.t * 7) % 4] || fr[0], 0, 0, 48, 64, px - 16, py - 39, 32, 40);
     }
     if (A.swing > 0) {
       R(ctx, px + 14, py - 18, 30, 3, '#f1f3f5'); R(ctx, px + 40, py - 21, 8, 2, '#ffffff'); R(ctx, px + 22, py - 16, 18, 1, STEEL);

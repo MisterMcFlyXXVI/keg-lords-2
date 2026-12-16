@@ -1280,16 +1280,16 @@
 
   function drawPirate(ctx, ent, frames, dir, frame, carrying, name) {
     var set = frames && (frames[dir] || frames.down);
-    ctx.drawImage(shadowArt(), Math.round(ent.x - 17), Math.round(ent.y - 7));
-    /* 48x64 raster frame anchored on the feet */
-    if (set && set[frame]) ctx.drawImage(set[frame], Math.round(ent.x - 24), Math.round(ent.y - 61));
+    ctx.drawImage(shadowArt(), Math.round(ent.x - 15), Math.round(ent.y - 6));
+    /* 48x64 raster source drawn at the 32x40 world footprint, anchored on the feet */
+    if (set && set[frame]) ctx.drawImage(set[frame], 0, 0, 48, 64, Math.round(ent.x - 16), Math.round(ent.y - 39), 32, 40);
     if (carrying) {
-      ctx.drawImage(chestArt(2), Math.round(ent.x - 16), Math.round(ent.y - 84));
+      ctx.drawImage(chestArt(2), Math.round(ent.x - 16), Math.round(ent.y - 68));
     }
     if (name) {
       var tw = (window.Art && Art.textWidth) ? Art.textWidth(name) : name.length * 6;
-      plate(ctx, Math.round(ent.x - tw / 2 - 3), Math.round(ent.y - 76), tw + 6, 11);
-      if (window.Art && Art.text) Art.text(ctx, name, Math.round(ent.x), Math.round(ent.y - 73), { color: 'teal', align: 'center', shadow: 'dark' });
+      plate(ctx, Math.round(ent.x - tw / 2 - 3), Math.round(ent.y - 57), tw + 6, 11);
+      if (window.Art && Art.text) Art.text(ctx, name, Math.round(ent.x), Math.round(ent.y - 54), { color: 'teal', align: 'center', shadow: 'dark' });
     }
   }
 

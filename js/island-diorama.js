@@ -915,9 +915,9 @@
     var sets = null;
     try { if (window.Cosmetics && Cosmetics.artFor) sets = Cosmetics.artFor(); } catch (e) { }
     var img = sets && sets.down && sets.down[0] ? sets.down[0] : (window.Art && Art.pirate && Art.pirate.down ? Art.pirate.down[0] : null);
-    RC(ctx, 'rgba(10,20,27,.30)', x - 11, y - 1, 23, 3);
-    /* 48x64 raster captain, feet planted on the Golden Sands beach */
-    if (img) ctx.drawImage(img, Math.round(x - 24), Math.round(y - 60), 48, 64);
+    RC(ctx, 'rgba(10,20,27,.30)', x - 8, y - 1, 17, 3);
+    /* 48x64 raster source drawn at the 32x40 world footprint, feet planted on the painting */
+    if (img) ctx.drawImage(img, 0, 0, 48, 64, Math.round(x - 16), Math.round(y - 39), 32, 40);
   }
   function introBottleArt(ctx, x, y) {
     RC(ctx, 'rgba(10,20,27,.34)', x - 8, y + 5, 18, 3);
