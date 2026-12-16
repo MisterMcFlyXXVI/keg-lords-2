@@ -31,7 +31,15 @@
     { id: 'trails', g: 'explore', n: 'PATHFINDER', d: 'FINISH 3 CARTOGRAPHER TRAILS.', c: 'trails', goal: 3, r: 'TRAILBLAZER COMPASS' },
     { id: 'wrecks', g: 'explore', n: 'DEPTHS DIVER', d: 'LOOT 10 SUNKEN WRECKS.', c: 'wreck', goal: 10, r: 'BARNACLE HULL + BRASS DIVING HELM' },
     { id: 'commended', g: 'explore', n: 'COMMENDED', d: 'EARN 10 OTHER COMMENDATIONS.', c: 'cmd', goal: 10, r: 'GOLD-LEAF CAPTAIN COAT' },
-    { id: 'seadog', g: 'combat', n: 'GLORIOUS SEA DOG', d: 'CLEAR 5 WAVES IN THE K-11 ARENA.', c: 'arena', goal: 5, r: 'SEA DOG CHAMPION CREST' }
+    { id: 'seadog', g: 'combat', n: 'GLORIOUS SEA DOG', d: 'CLEAR 5 WAVES IN THE K-11 ARENA.', c: 'arena', goal: 5, r: 'SEA DOG CHAMPION CREST' },
+    /* v167: ship cosmetic set locks — every track reads real counters bumped by play */
+    { id: 'bonecrusher', g: 'combat', n: 'BONE CRUSHER', d: 'SINK 3 SKELETON CAPTAINS.', c: 'skellycap', goal: 3, r: 'BONE CRUSHER CREST' },
+    { id: 'reaper', g: 'combat', n: "REAPER'S MARK", d: 'WIN 5 NAVAL BATTLES.', c: 'naval', goal: 5, r: "REAPER'S BONES CREST" },
+    { id: 'barnacle', g: 'sailing', n: 'BARNACLE-BITTEN', d: 'WEATHER 5 SEA HAZARDS: STORMS, KRAKEN OR ROAR FIRE.', c: 'hazard', goal: 5, r: 'WAILING BARNACLE CREST' },
+    { id: 'devils_roar', g: 'sailing', n: "DEVIL'S ROAR", d: 'SURVIVE 3 ROAR FIRES OR ASHEN CAPTAIN BATTLES.', c: 'roar', goal: 3, r: 'FORSAKEN ASHES CREST' },
+    { id: 'goldhoard', g: 'hoard', n: 'DARK FORTUNE', d: 'HOLD 10,000 PERSONAL GOLD.', c: 'gold', goal: 10000, r: 'DARK ADVENTURER CREST' },
+    { id: 'guild50', g: 'factions', n: 'GUILD LEGEND', d: 'RAISE ANY GUILD TO LEVEL 50.', c: 'guild', goal: 50, r: 'GUILD LEGEND CREST' },
+    { id: 'legend', g: 'explore', n: 'PIRATE LEGEND', d: 'BECOME A PIRATE LEGEND: MAX THREE GUILDS.', c: 'legend', goal: 1, r: "PIRATE LEGEND CREST" }
   ];
   var GROUPS = [['combat', 'COMBAT'], ['sailing', 'SAILING'], ['fishing', 'FISHING'], ['factions', 'FACTIONS'], ['hoard', 'CREW HOARD'], ['explore', 'EXPLORATION']];
 
@@ -57,6 +65,9 @@
       case 'tier': return C.hoardTier | 0;
       case 'stage': return window.Restoration && Restoration.stage ? Restoration.stage() : 1;
       case 'cmd': return Object.keys(s.cmd).length;
+      case 'gold': return (window.Crew && Crew.personal ? Crew.personal() : 0) | 0;
+      case 'legend': return (window.Extras && Extras.legendUnlocked && Extras.legendUnlocked()) ? 1 : 0;
+      case 'guild': var mx = 0; if (window.Extras && Extras.GUILDS) Extras.GUILDS.forEach(function (g) { mx = Math.max(mx, Extras.levelOf(g.id)); }); return mx;
       default: return (s.cd[key] | 0);
     }
   }
@@ -87,6 +98,8 @@
     return last ? last.r : null;
   }
   function unlockedList() { return LIST.filter(function (c) { return S().cmd[c.id]; }); }
+  function has(id) { return !!(S().cmd && S().cmd[id]); }
+  function def(id) { for (var i = 0; i < LIST.length; i++) if (LIST[i].id === id) return LIST[i]; return null; }
 
   function check() {
     var s = S(), got = 0;
@@ -128,10 +141,14 @@
       hot.push({ x: tx, y: 24, w: w, h: 16, fn: function (i) { return function () { V.tab = i; V.sel = 0; }; }(gi) });
       tx += w + 4;
     }
-    /* rows for the current group */
+    /* rows for the current group, scrolled in pages of 4 so every new commendation stays visible */
     var rows = LIST.filter(function (c) { return c.g === GROUPS[V.tab][0]; });
+    var per = 4;
+    if (V.sel >= rows.length) V.sel = 0;
+    var first = Math.max(0, Math.min(rows.length - per, V.sel - per + 1));
+    if (rows.length > per) Art.text(ctx, (first + 1) + '-' + Math.min(rows.length, first + per) + ' / ' + rows.length, 462, 28, { color: 'grey', align: 'right', shadow: 'dark' });
     var y = 46;
-    for (var i = 0; i < rows.length && i < 5; i++) {
+    for (var i = first; i < rows.length && i < first + per; i++) {
       var c = rows[i], have = !!s.cmd[c.id], at = count(c.c), frac = Math.min(1, at / c.goal);
       var on = V.sel === i;
       ctx.fillStyle = on ? '#243444' : '#12202c';
@@ -143,7 +160,7 @@
       ctx.fillStyle = '#0b1620'; ctx.fillRect(26, y + 30, 260, 6);
       ctx.fillStyle = have ? '#f9c74f' : frac > 0 ? '#48cae4' : '#243444';
       ctx.fillRect(26, y + 30, Math.round(260 * frac), 6);
-      var rw = c.r.length > 22 ? c.r.slice(0, 21) + '..' : c.r;
+      var rw = c.r.length > 16 ? c.r.slice(0, 15) + '..' : c.r;
       var taken = collected(c);
       Art.text(ctx, 'UNLOCKS: ' + rw, 296, y + 30, { color: have ? 'gold' : 'grey', shadow: 'dark' });
       if (have) {
@@ -180,8 +197,16 @@
     var g = window.Game && Game.g; if (!g) return;
     if (e.code === 'KeyC' && g.state === 'play') { open(); e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (g.state !== 'commend') return;
-    if (e.code === 'ArrowLeft') { V.tab = (V.tab + GROUPS.length - 1) % GROUPS.length; e.stopImmediatePropagation(); }
-    else if (e.code === 'ArrowRight') { V.tab = (V.tab + 1) % GROUPS.length; e.stopImmediatePropagation(); }
+    if (e.code === 'ArrowLeft') { V.tab = (V.tab + GROUPS.length - 1) % GROUPS.length; V.sel = 0; e.stopImmediatePropagation(); }
+    else if (e.code === 'ArrowRight') { V.tab = (V.tab + 1) % GROUPS.length; V.sel = 0; e.stopImmediatePropagation(); }
+    else if (e.code === 'ArrowUp') {
+      var rUp = LIST.filter(function (c) { return c.g === GROUPS[V.tab][0]; });
+      V.sel = (V.sel + rUp.length - 1) % Math.max(1, rUp.length); e.stopImmediatePropagation();
+    }
+    else if (e.code === 'ArrowDown') {
+      var rDn = LIST.filter(function (c) { return c.g === GROUPS[V.tab][0]; });
+      V.sel = (V.sel + 1) % Math.max(1, rDn.length); e.stopImmediatePropagation();
+    }
     else if (e.code === 'KeyZ' || e.code === 'Space' || e.code === 'Enter') {
       var rows = LIST.filter(function (c) { return c.g === GROUPS[V.tab][0]; });
       if (rows[V.sel]) {
@@ -195,7 +220,7 @@
   }, true);
 
   window.Cmd = {
-    open: open, draw: draw, bump: bump, check: check, count: count,
+    open: open, draw: draw, bump: bump, check: check, count: count, has: has, def: def,
     collect: collect, collected: collected, title: title,
     list: function () { return LIST; }, groups: function () { return GROUPS; },
     state: function () { return V; }

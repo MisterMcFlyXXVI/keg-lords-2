@@ -123,8 +123,9 @@
   }
   function mTag(it, own, eq, locked) {
     var gv = gold();
-    var tag = eq ? 'WORN' : own ? 'OWN IT' : it.earn ? 'EARN IT' : locked ? 'NEEDS ' + Cosmetics.rankLabel(Cosmetics.reqRank(it)) : it.price + ' G';
-    var col = eq ? 'brass' : own ? 'green' : it.earn ? 'steel' : locked ? 'red' : (gv >= it.price ? 'brass' : 'red');
+    var lk = (!own && window.Cosmetics && Cosmetics.lockInfo) ? Cosmetics.lockInfo(it) : null;
+    var tag = eq ? 'WORN' : own ? 'OWN IT' : it.earn ? 'EARN IT' : lk ? lk.mtag : it.price + ' G';
+    var col = eq ? 'brass' : own ? 'green' : it.earn ? 'steel' : lk ? 'red' : (gv >= it.price ? 'brass' : 'red');
     return { tag: tag, col: col };
   }
   function itemColor(eq, own, locked) { return eq ? 'brass' : own ? 'grey' : locked ? 'grey' : 'bone'; }
@@ -141,6 +142,10 @@
     var items = Cosmetics.byCat(CATKEY[g.shopCat]);
     var cur = items[g.shopSel] || items[0];
     var desc = cur ? (cur.desc || '') : '';
+    if (cur && !Cosmetics.owned(cur) && Cosmetics.lockInfo) {
+      var curLk0 = Cosmetics.lockInfo(cur);
+      if (curLk0) desc = curLk0.msg + ' - ' + curLk0.how + '. ' + desc;
+    }
     if (port) {
       Art.panel(ctx, 8, 72, 464, 74, 'hud');
       Art.text(ctx, 'OUTPOST MARKET', 20, 80, { color: 'brass', scale: 2, shadow: 'dark' });
@@ -433,10 +438,11 @@
       var sel = idx === g.shopSel;
       var own = Cosmetics.owned(it);
       var eq = Cosmetics.equipped(it);
-      var locked = !own && Cosmetics.rankLocked && Cosmetics.rankLocked(it);
+      var lk = !own && Cosmetics.lockInfo ? Cosmetics.lockInfo(it) : null;
+      var locked = !!lk;
       plate(ctx, 20, y, 300, 22, sel ? 'amber' : 'wood', sel);
       Art.text(ctx, it.name, 28, y + 7, { color: eq ? 'gold' : own ? 'grey' : locked ? 'grey' : 'white', shadow: 'dark' });
-      var tag = eq ? 'WORN' : own ? 'OWN IT' : it.earn ? 'EARN IT' : locked ? 'NEEDS ' + Cosmetics.rankLabel(Cosmetics.reqRank(it)) : it.price + ' G';
+      var tag = eq ? 'WORN' : own ? 'OWN IT' : it.earn ? 'EARN IT' : lk ? lk.tag : it.price + ' G';
       var col = eq ? 'gold' : own ? 'green' : it.earn ? 'teal' : locked ? 'red' : (gold() >= it.price ? 'gold' : 'red');
       Art.text(ctx, tag, 312, y + 7, { color: col, align: 'right', shadow: 'dark' });
       hot.push({ x: 20, y: y, w: 300, h: 22, act: own ? 'equip' : 'buy', id: it.id });
@@ -494,8 +500,15 @@
       Art.text(ctx, cur.price ? cur.price + ' G' : 'FREE', 404, 162, { color: 'white', align: 'center', shadow: 'dark' });
     }
     Art.panel(ctx, 20, 256, 440, 30, 'parch');
-    var desc = cur ? cur.desc : '';
-    Art.text(ctx, desc, 240, 265, { color: 'dark', align: 'center', shadow: null });
+    var curLk = cur && !Cosmetics.owned(cur) && Cosmetics.lockInfo ? Cosmetics.lockInfo(cur) : null;
+    if (curLk) {
+      Art.wrap(curLk.msg + ' - ' + curLk.how, 70).slice(0, 2).forEach(function (ln, k) {
+        Art.text(ctx, ln, 240, 259 + k * 11, { color: 'red', align: 'center', shadow: null });
+      });
+    } else {
+      var desc = cur ? cur.desc : '';
+      Art.text(ctx, desc, 240, 265, { color: 'dark', align: 'center', shadow: null });
+    }
     Art.text(ctx, 'PERSONAL GOLD ONLY   [B]', 178, 300, { color: 'teal', align: 'center', shadow: 'dark' });
     /* a real CLOSE plate at the bottom-right, clear of the category tabs */
     plate(ctx, 400, 294, 60, 18, 'dark', false);

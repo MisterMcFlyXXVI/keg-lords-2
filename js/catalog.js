@@ -384,6 +384,8 @@
     wheels: { still: ['BARREL-HEAD HELM WHEEL', 1200], vault: ['REACTOR-DIAL WHEEL', 1200] }
   };
   for (var h = 0; h < HULLS.length; h++) X.hulls.push('hull_' + hid(h));
+  X.shipParts = { hullset: [], sailset: [], figset: [], wheelset: [], capset: [], cannonset: [] };
+  X.shipSets = [];
   C.COAT.vault = { name: 'VAULT JUMPSUIT COAT', coat: '#1f4fa8', coat2: '#10306a', trim: '#f9c61a' };
   C.COAT.distiller = { name: "MASTER DISTILLER'S LEATHER APRON", coat: '#7a4a26', coat2: '#3a2412', trim: '#b87333' };
   C.HAT.visor = { name: 'POWER-ARMOR VISOR', hat: '#7a8a98', hat2: '#3a4650', trim: '#7dffd1' };
@@ -449,6 +451,57 @@
     });
   });
   X.hats = X.hats.concat(GHATS);
+
+  /* ---------------------------------------------------------- v167: 18 themed 3-layer raster ship sets
+     Every set registers a per-class hull, cloth sails, figurehead, wheel, capstan, cannons and a bundle set.
+     IDs use the sh_ prefix so nothing collides with classic stock. Locks: rank + optional guild level + commendation. */
+  var SHIP_SET_DEFS = [
+    { key: 'castaway-bilge-rat', name: 'CASTAWAY BILGE RAT', price: 420, rank: 0, motif: 'compass', emblem: 'anchor', crest: 'CARVED DRIFTWOOD', desc: 'BURLAP CANVAS, TAR AND GOOD HOPE.' },
+    { key: 'grand-admiral', name: 'GRAND ADMIRAL', price: 2200, rank: 2, motif: 'gilded', emblem: 'crown', crest: 'ADMIRALTY GILT', desc: 'NAVY CANVAS AND GOLD BRAID OVER ADMIRALTY OAK.' },
+    { key: 'trade-syndicate', name: 'TRADE SYNDICATE', price: 1150, rank: 0, guild: { id: 'merchant', lv: 10 }, motif: 'merchant', emblem: 'goldkey', crest: 'SYNDICATE LEDGER', desc: 'TEAL LEDGER-STRIPED CANVAS WITH GOLD FITTINGS.' },
+    { key: 'anglers-guild', name: "ANGLER'S GUILD", price: 950, rank: 0, guild: { id: 'anglers', lv: 10 }, motif: 'anglers', emblem: 'anchor', crest: 'TIDEWARDEN OAK', desc: 'OILSKIN CANVAS, ROPE AND A CARVED MAW.' },
+    { key: 'ruffian-sea-dog', name: 'RUFFIAN SEA DOG', price: 1600, rank: 1, motif: 'compass', emblem: 'skullx', crest: 'RUFFIAN IRONWOOD', desc: 'SCARRED IRONWOOD AND PATCHED BLACK SAILCLOTH.' },
+    { key: 'crimson-sea-dog', name: 'CRIMSON SEA DOG', price: 1900, rank: 2, motif: 'ember', emblem: 'phoenixwing', crest: 'CRIMSON BLOOD-OAK', desc: 'BLOOD-RED SAILS AND BRASS-BOUND GUNS.' },
+    { key: 'treasure-guild', name: 'TREASURE GUILD', price: 4800, rank: 1, guild: { id: 'hoarders', lv: 10 }, motif: 'hoard', emblem: 'goldkey', crest: 'GILDED TREASURY', desc: 'GREEN-GOLD CANVAS WITH A KEY AND A CHEST.' },
+    { key: 'skull-order', name: 'SKULL ORDER', price: 5600, rank: 2, guild: { id: 'souls', lv: 10 }, motif: 'souls', emblem: 'skullx', crest: 'BONE-BOUND ORDER', desc: 'VIOLET-SAILED ORDER SHIP WITH BONE FITTINGS.' },
+    { key: 'ocean-crawler', name: 'OCEAN CRAWLER', price: 6400, rank: 3, motif: 'kraken', emblem: 'tentacle', crest: 'ABYSSAL SHELL', desc: 'CRAB-SHELL PLATING AND BIOLUMINESCENT TRIM.' },
+    { key: 'parrot', name: 'PARROT', price: 3800, rank: 2, motif: 'parrot', emblem: 'parrot', crest: 'TROPICAL FEATHER', desc: 'JUNGLE CANVAS, SCARLET SAILS AND A GOLD BEAK.' },
+    { key: 'wailing-barnacle', name: 'WAILING BARNACLE', price: 8500, rank: 3, commend: 'barnacle', motif: 'kraken', emblem: 'crab', crest: 'BARNACLE CRUST', desc: 'BARNACLE-CRUSTED HULL AND TATTERED TEAL SAILS.' },
+    { key: 'forsaken-ashes', name: 'FORSAKEN ASHES', price: 11500, rank: 3, commend: 'devils_roar', motif: 'ember', emblem: 'dragonfang', crest: 'ASHEN BASALT', desc: 'SCORCHED TIMBER AND EMBER-SAILED CANVAS.' },
+    { key: 'bone-crusher', name: 'BONE CRUSHER', price: 15000, rank: 4, commend: 'bonecrusher', motif: 'bone', emblem: 'skullx', crest: 'BONE CRUSHER', desc: 'BONE-PLATED OAK WITH A SKULL PROW.' },
+    { key: 'reapers-bones', name: "REAPER'S BONES", price: 18000, rank: 4, commend: 'reaper', motif: 'souls', emblem: 'skullx', crest: 'REAPER CRIMSON', desc: 'CRIMSON AND BLACK, BUILT FROM THE RIBS OF AN OLD KILL.' },
+    { key: 'dark-adventurer', name: 'DARK ADVENTURER', price: 22000, rank: 4, commend: 'goldhoard', motif: 'compass', emblem: 'compassstar', crest: 'TWILIGHT OBSIDIAN', desc: 'TWILIGHT STEEL AND VIOLET CANVAS.' },
+    { key: 'gilded-phoenix', name: 'GILDED PHOENIX', price: 25000, rank: 5, commend: 'voyage10', motif: 'gilded', emblem: 'phoenixwing', crest: 'GILDED PHOENIX', desc: 'GOLD CANVAS, EMBER EDGE AND A PHOENIX PROW.' },
+    { key: 'pirate-legend', name: "PIRATE LEGEND (ATHENA'S FORTUNE)", price: 35000, rank: 5, commend: 'legend', motif: 'spectral', emblem: 'eye', crest: 'ATHENA JADE', desc: "ATHENA'S FORTUNE: MINT-GREEN SAILS AND A GHOST-JADE HULL." },
+    { key: 'sunken-sorrow', name: 'SUNKEN SORROW', price: 32000, rank: 5, guild: { id: 'any', lv: 50 }, commend: 'wrecks', motif: 'kraken', emblem: 'tentacle', crest: 'SUNKEN ABYSS', desc: 'DROWNED BLUE-PURPLE HULL AND A GLOWING FIGUREHEAD.' }
+  ];
+  var SHIP_PART_META = {
+    hullset: ['HULL', 0.34, 'THE HULL AND TIMBER OF THE %N SET.'],
+    sailset: ['SAILS', 0.22, 'THE CLOTH SAILS OF THE %N SET, BILLOWING OR FURLED.'],
+    figset: ['FIGUREHEAD', 0.20, 'THE CARVED BOW PIECE OF THE %N SET.'],
+    wheelset: ['WHEEL', 0.10, 'THE HELM WHEEL OF THE %N SET.'],
+    capset: ['CAPSTAN', 0.08, 'THE CAPSTAN OF THE %N SET.'],
+    cannonset: ['CANNONS', 0.14, 'THE DECK GUNS OF THE %N SET.']
+  };
+  SHIP_SET_DEFS.forEach(function (d) {
+    Cosmetics.SHIP_META[d.key] = { key: d.key, name: d.name, price: d.price, rank: d.rank || 0, guild: d.guild || null, commend: d.commend || null, motif: d.motif, emblem: d.emblem, crestName: d.crest, desc: d.desc };
+    Object.keys(SHIP_PART_META).forEach(function (slot) {
+      var pm = SHIP_PART_META[slot], id = Cosmetics.shipPartId(slot, d.key);
+      var price = Math.max(5, Math.round(d.price * pm[1] / 5) * 5);
+      var it = { id: id, cat: 'shipwright', slot: slot, val: d.key, setKey: d.key, name: d.name + ' ' + pm[0], price: price, desc: pm[2].replace('%N', d.name), rank: d.rank || 0 };
+      if (d.guild) it.guild = d.guild;
+      if (d.commend) it.commend = d.commend;
+      C.ITEMS.push(it);
+      X.shipParts[slot].push(id);
+    });
+    var sid = 'sh_set_' + d.key;
+    var sit = { id: sid, cat: 'shipwright', slot: 'shipset', val: d.key, setKey: d.key, name: d.name + ' SET', price: d.price, desc: d.desc + ' THE COMPLETE SET: HULL, SAILS, FIGUREHEAD, WHEEL, CAPSTAN AND CANNONS.', rank: d.rank || 0 };
+    if (d.guild) sit.guild = d.guild;
+    if (d.commend) sit.commend = d.commend;
+    C.ITEMS.push(sit);
+    X.shipSets.push(sid);
+  });
+  X.shipMeta = SHIP_SET_DEFS;
 
   /* ---------------------------------------------------------- post-build: rename, add pet outfits */
   X.extend = function (STORES, twItem) {

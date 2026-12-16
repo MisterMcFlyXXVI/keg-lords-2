@@ -1,5 +1,5 @@
 /* Keg Lords — offline service worker (cache first for the game shell; Supabase traffic is never cached) */
-var CACHE = 'keg-lords-v166';
+var CACHE = 'keg-lords-v167';
 var ASSETS = [
   './',
   'index.html',
@@ -148,6 +148,22 @@ var ASSETS = [
   'js/game.js',
   'js/account.js'
 ];
+/* v167: 18 themed ship cosmetic sets (11 rasters each: 3 class hulls, wheel, capstan, cannon, figurehead, furled + 3 billow sails = 198 PNGs) */
+(function () {
+  var sets = [
+    'castaway-bilge-rat', 'grand-admiral', 'trade-syndicate', 'anglers-guild', 'ruffian-sea-dog', 'crimson-sea-dog',
+    'treasure-guild', 'skull-order', 'ocean-crawler', 'parrot', 'wailing-barnacle', 'forsaken-ashes',
+    'bone-crusher', 'reapers-bones', 'dark-adventurer', 'gilded-phoenix', 'pirate-legend', 'sunken-sorrow'
+  ];
+  var gear = ['wheel', 'capstan', 'cannon', 'figurehead'];
+  var hulls = ['sloop', 'brigantine', 'galleon'];
+  sets.forEach(function (s) {
+    gear.forEach(function (g) { ASSETS.push('assets/ships/' + g + '-' + s + '.png'); });
+    hulls.forEach(function (h) { ASSETS.push('assets/ships/hull-' + s + '-' + h + '.png'); });
+    ASSETS.push('assets/ships/sail-' + s + '-furled.png');
+    for (var f = 0; f < 3; f++) ASSETS.push('assets/ships/sail-' + s + '-billow-' + f + '.png');
+  });
+})();
 
 self.addEventListener('install', function (ev) {
   ev.waitUntil(

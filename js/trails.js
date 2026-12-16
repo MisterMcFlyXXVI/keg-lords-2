@@ -219,7 +219,13 @@
   }
   function updateSalv(dt, g) {
     if (SALV <= 0) return; if (g && g.mode !== 'sail') return; SALV -= dt;
-    if (SALV <= 0) { var leg = curLeg(); if (leg && leg.t === 'wreck') advance("A WATERLOGGED CAPTAIN'S LOGBOOK SURFACES!"); }
+    if (SALV <= 0) {
+      var leg = curLeg();
+      if (leg && leg.t === 'wreck') {
+        if (window.Cmd && Cmd.bump) Cmd.bump('wreck', 1);
+        advance("A WATERLOGGED CAPTAIN'S LOGBOOK SURFACES!");
+      }
+    }
   }
 
   /* ------------------------------------------------------------ world art: totem, ribcage, wreck + gulls, sparkles */

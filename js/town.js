@@ -159,9 +159,18 @@
   function cosItem(id, pv) {
     var it = Cosmetics.find(id); if (!it) return null;
     var req = gateFor(it.price, it['class'] || it.klass || (it.slot === 'klass' ? it.val : ''));
-    return { id: id, name: it.name, price: it.price, desc: it.desc, pv: pv || {}, req: req,
+    return { id: id, name: it.name, price: it.price, desc: it.desc, pv: pv || {}, req: req, ref: it,
       has: function () { return Cosmetics.owned(it) || (it.price === 0 && !it.earn && !it.legend); }, worn: function () { return Cosmetics.equipped(it); },
-      buy: function () { if (lockedBy(req)) return { ok: false, msg: 'NEEDS ' + gateLabel(req) }; var r = Cosmetics.buy(id); return r; }, equip: function () { Cosmetics.equip(id); if (it.slot === 'upgrade') return; return true; }, up: it.slot === 'upgrade' };
+      buy: function () { return Cosmetics.buy(id); },
+      equip: function () { if (!Cosmetics.equip(id)) return false; if (it.slot === 'upgrade') return; return true; }, up: it.slot === 'upgrade' };
+  }
+  /* v167 themed-set parts keep the legacy `pv.ship` preview flag and add their own raster layer key */
+  function newShipItem(id) {
+    var it = Cosmetics.find(id); if (!it) return null;
+    var pv = { ship: 1 };
+    if (it.slot === 'shipset') pv.shipSet = it.val;
+    else if (Cosmetics.PART_FIELD && Cosmetics.PART_FIELD[it.slot]) pv[Cosmetics.PART_FIELD[it.slot]] = it.val;
+    return cosItem(id, pv);
   }
   function twItem(id, name, price, slot, val, desc, pv) {
     var req = gateFor(price);
@@ -180,6 +189,9 @@
       worn: function () { var c = Cosmetics.cos().ship, e = TW().eq; return String(c.livery) === String(s.hull) && c.emblem === s.emblem && c.figurehead === s.figurehead && c.lantern === s.lantern && (c.motif || 'none') === (s.motif || 'none') && (c.klass || 'sloop') === ((s['class'] || s.klass) || 'sloop') && e.cannon === s.cannon && e.capstan === s.capstan && e.wheel === s.wheel && (!s.hat || Cosmetics.cos().pirate.hat === s.hat); },
       buy: function () { if (lockedBy(req)) return { ok: false, msg: 'NEEDS ' + gateLabel(req) }; if (!Crew.spendPersonal(s.price)) return { ok: false, msg: 'NOT ENOUGH PERSONAL GOLD' }; Cosmetics.cos().owned['hull_' + s.hull] = 1; TW().owned[s.id] = 1; this.equip(); return { ok: true, msg: s.name + ' FITTED' }; },
       equip: function () { var c = Cosmetics.cos(); c.ship.livery = s.hull; c.ship.emblem = s.emblem; c.ship.figurehead = s.figurehead; c.ship.lantern = s.lantern; c.ship.motif = s.motif || 'none'; var me = Crew.S.me.ship; me.livery = s.hull; me.emblem = s.emblem; me.figurehead = s.figurehead; me.lantern = s.lantern; me.motif = c.ship.motif;
+        /* a classic set clears any equipped themed raster slots so its own parts show */
+        c.ship.hullSet = ''; c.ship.sailSet = ''; c.ship.figSet = ''; c.ship.wheelSet = ''; c.ship.capSet = ''; c.ship.cannonSet = ''; c.ship.crest = '';
+        me.hullSet = ''; me.sailSet = ''; me.figSet = ''; me.wheelSet = ''; me.capSet = ''; me.cannonSet = ''; me.crest = '';
         c.ship.klass = s['class'] || s.klass || 'sloop'; me.klass = c.ship.klass; var e = TW().eq; e.cannon = s.cannon; e.capstan = s.capstan; e.wheel = s.wheel;
         /* the set ships with its own sail crest, figurehead, motif and matching hat */
         if (window.Cosmetics) {
@@ -193,32 +205,34 @@
 
   function build() {
     var X = window.Catalog || {};
-    /* ---- Shipwright ---- */
+    /* ---- Shipwright: v167 shelves expose the 18 themed raster sets first, then classic stock ---- */
     var ship = [];
+    var SP = X.shipParts || {};
+    function newItems(list) { return ids((list || []).map(newShipItem)); }
+    ship.push({ id: 'hull', name: 'HULLS', items: newItems(SP.hullset).concat(ids(['hull_0', 'hull_1', 'hull_2', 'hull_3', 'hull_4', 'hull_6', 'hull_7', 'hull_8', 'hull_9'].concat(X.hulls || []).map(function (i) { var it = cosItem(i, { ship: 1 }); if (it) it.pv.hull = parseInt(Cosmetics.find(i).val, 10); return it; }))) });
+    ship.push({ id: 'sail', name: 'SAILS', items: newItems(SP.sailset).concat(ids(['em_none', 'em_skull', 'em_cutlass', 'em_kraken', 'em_sun'].concat(X.emblems || []).map(function (i) { var it = cosItem(i, { ship: 1 }); it.pv.emblem = Cosmetics.find(i).val; return it; }))) });
+    ship.push({ id: 'fig', name: 'FIGUREHEADS', items: newItems(SP.figset).concat(ids(['fg_none', 'fg_mermaid', 'fg_dragon', 'fg_skull'].concat(X.figs || []).map(function (i) { var it = cosItem(i, { ship: 1 }); it.pv.figurehead = Cosmetics.find(i).val; return it; }))) });
+    var whN = { oak: ['OAK WHEEL', 0], brass: ['BRASS WHEEL', 500], bone: ['BONE WHEEL', 650], obsidian: ['OBSIDIAN WHEEL', 850], ghost: ['GHOST WHEEL', 900], ember: ['EMBER WHEEL', 800], gilded: ['GILDED WHEEL', 1100] };
+    var gk; for (gk in (X.wheels || {})) whN[gk] = X.wheels[gk];
+    ship.push({ id: 'whl', name: 'WHEEL', items: newItems(SP.wheelset).concat(Object.keys(whN).map(function (k) { return twItem('wh_' + k, whN[k][0], whN[k][1], 'wheel', k, 'THE HELM WHEEL AT THE STERN.', { ship: 1, wheel: k }); })) });
+    var capN = { oak: ['OAK CAPSTAN', 0], iron: ['IRON CAPSTAN', 400], brass: ['BRASS CAPSTAN', 600], bone: ['BONE CAPSTAN', 700], ghost: ['GHOST CAPSTAN', 900], ember: ['EMBER CAPSTAN', 800] };
+    for (gk in (X.caps || {})) capN[gk] = X.caps[gk];
+    ship.push({ id: 'cap', name: 'CAPSTAN', items: newItems(SP.capset).concat(Object.keys(capN).map(function (k) { return twItem('cp_' + k, capN[k][0], capN[k][1], 'capstan', k, 'THE ANCHOR WINCH ON THE AFT DECK.', { ship: 1, capstan: k }); })) });
+    var gunN = { iron: ['IRON GUNS', 0], brass: ['BRASS GUNS', 700], coral: ['CORAL GUNS', 800], obsidian: ['OBSIDIAN GUNS', 1100], ghost: ['GHOST GUNS', 1300], ember: ['EMBER GUNS', 1000], gilded: ['GILDED GUNS', 1500] };
+    for (gk in (X.guns || {})) gunN[gk] = X.guns[gk];
+    ship.push({ id: 'gun', name: 'CANNONS', items: newItems(SP.cannonset).concat(Object.keys(gunN).map(function (k) { return twItem('cn_' + k, gunN[k][0], gunN[k][1], 'cannon', k, 'THE LOOK OF EVERY GUN ON YOUR DECK.', { ship: 1, cannon: k }); })) });
+    ship.push({ id: 'set', name: 'FULL SETS', items: newItems(X.shipSets).concat(SETS.map(setItem)) });
+    ship.push({ id: 'motif', name: 'MOTIFS', items: ids(Cosmetics.ITEMS.filter(function (it) { return it.slot === 'motif'; }).map(function (it) { return cosItem(it.id, { ship: 1 }); })) });
+    ship.push({ id: 'glow', name: 'LIGHTS', items: ids(['ln_warm', 'ln_ghost', 'ln_ember'].concat(X.lights || []).map(function (i) { var it = cosItem(i, { ship: 1 }); it.pv.lantern = Cosmetics.find(i).val; return it; })) });
+    ship.push({ id: 'class', name: 'CLASS', items: ids(['klass_sloop', 'klass_brigantine', 'klass_galleon'].map(function (i) { return cosItem(i, { ship: 1 }); })) });
     ship.push({ id: 'up', name: 'UPGRADE', items: ids(['up_sails', 'up_hull', 'up_cannon'].map(function (i) { return cosItem(i, { ship: 1 }); })).concat([
       { id: 'rep_hull', name: 'REPAIR HULL', price: 120, desc: 'PLUG THE SHOAL SCRAPES AND PATCH THE PLANKING.', pv: { ship: 1 }, req: 0,
         has: function () { return !(window.Game && Game.g && Game.g.hullWear); },
         worn: function () { return false; },
         buy: function () { if (!Crew.spendPersonal(120)) return { ok: false, msg: 'NOT ENOUGH PERSONAL GOLD' }; if (window.Game) Game.g.hullWear = 0; return { ok: true, msg: 'HULL PATCHED' }; },
         equip: function () { return true; } }]) });
-    ship.push({ id: 'class', name: 'CLASS', items: ids(['klass_sloop', 'klass_brigantine', 'klass_galleon'].map(function (i) { return cosItem(i, { ship: 1 }); })) });
-    ship.push({ id: 'hull', name: 'HULLS', items: ids(['hull_0', 'hull_1', 'hull_2', 'hull_3', 'hull_4', 'hull_6', 'hull_7', 'hull_8', 'hull_9'].concat(X.hulls || []).map(function (i) { var it = cosItem(i, { ship: 1 }); if (it) it.pv.hull = parseInt(Cosmetics.find(i).val, 10); return it; })) });
-    ship.push({ id: 'sail', name: 'SAILS', items: ids(['em_none', 'em_skull', 'em_cutlass', 'em_kraken', 'em_sun'].concat(X.emblems || []).map(function (i) { var it = cosItem(i, { ship: 1 }); it.pv.emblem = Cosmetics.find(i).val; return it; })) });
-    ship.push({ id: 'motif', name: 'MOTIFS', items: ids(Cosmetics.ITEMS.filter(function (it) { return it.slot === 'motif'; }).map(function (it) { return cosItem(it.id, { ship: 1 }); })) });
-    ship.push({ id: 'fig', name: 'FIGURE', items: ids(['fg_none', 'fg_mermaid', 'fg_dragon', 'fg_skull'].concat(X.figs || []).map(function (i) { var it = cosItem(i, { ship: 1 }); it.pv.figurehead = Cosmetics.find(i).val; return it; })) });
-    ship.push({ id: 'glow', name: 'LIGHTS', items: ids(['ln_warm', 'ln_ghost', 'ln_ember'].concat(X.lights || []).map(function (i) { var it = cosItem(i, { ship: 1 }); it.pv.lantern = Cosmetics.find(i).val; return it; })) });
-    var gunN = { iron: ['IRON GUNS', 0], brass: ['BRASS GUNS', 700], coral: ['CORAL GUNS', 800], obsidian: ['OBSIDIAN GUNS', 1100], ghost: ['GHOST GUNS', 1300], ember: ['EMBER GUNS', 1000], gilded: ['GILDED GUNS', 1500] };
-    var gk; for (gk in (X.guns || {})) gunN[gk] = X.guns[gk];
-    ship.push({ id: 'gun', name: 'GUNS', items: Object.keys(gunN).map(function (k) { return twItem('cn_' + k, gunN[k][0], gunN[k][1], 'cannon', k, 'THE LOOK OF EVERY GUN ON YOUR DECK.', { ship: 1, cannon: k }); }) });
-    var capN = { oak: ['OAK CAPSTAN', 0], iron: ['IRON CAPSTAN', 400], brass: ['BRASS CAPSTAN', 600], bone: ['BONE CAPSTAN', 700], ghost: ['GHOST CAPSTAN', 900], ember: ['EMBER CAPSTAN', 800] };
-    for (gk in (X.caps || {})) capN[gk] = X.caps[gk];
-    ship.push({ id: 'cap', name: 'CAPSTAN', items: Object.keys(capN).map(function (k) { return twItem('cp_' + k, capN[k][0], capN[k][1], 'capstan', k, 'THE ANCHOR WINCH ON THE AFT DECK.', { ship: 1, capstan: k }); }) });
-    var whN = { oak: ['OAK WHEEL', 0], brass: ['BRASS WHEEL', 500], bone: ['BONE WHEEL', 650], obsidian: ['OBSIDIAN WHEEL', 850], ghost: ['GHOST WHEEL', 900], ember: ['EMBER WHEEL', 800], gilded: ['GILDED WHEEL', 1100] };
-    for (gk in (X.wheels || {})) whN[gk] = X.wheels[gk];
-    ship.push({ id: 'whl', name: 'WHEELS', items: Object.keys(whN).map(function (k) { return twItem('wh_' + k, whN[k][0], whN[k][1], 'wheel', k, 'THE HELM WHEEL AT THE STERN.', { ship: 1, wheel: k }); }) });
-    ship.push({ id: 'set', name: 'SETS', items: SETS.map(setItem) });
     /* name your ship: the same row shape as the other shipwright stock, opened as a text screen */
-    ship.unshift({ id: 'name', name: 'NAME', items: [{
+    ship.push({ id: 'name', name: 'NAME', items: [{
       id: 'ship_name', name: 'NAME YOUR SHIP', price: 0, desc: 'CARVE A NAME INTO THE STERN BOARD. THE FIRST NAME IS FREE, A RENAME COSTS 500 G.', pv: { ship: 1 }, req: 0,
       has: function () { return false; },
       worn: function () { return false; },
@@ -228,7 +242,7 @@
       id: 'ship_crest', name: 'CARVED CREST', price: 0, desc: 'THE CREST THAT FRAMES YOUR NAMEPLATE. EARNED FROM COMMENDATIONS.', pv: { ship: 1 }, req: 0,
       has: function () { return true; },
       worn: function () { return true; },
-      buy: function () { return { ok: true, msg: 'CREST: ' + (window.ShipName ? ShipName.crest().toUpperCase() : 'CARVED OAK') }; },
+      buy: function () { return { ok: true, msg: 'CREST: ' + (window.ShipName ? ShipName.crest().name.toUpperCase() : 'CARVED OAK') }; },
       equip: function () { return true; }
     }] });
     STORES.ship = { title: 'THE SHIPWRIGHT', sub: 'PIER DOCKYARD', tabs: ship };
@@ -297,12 +311,20 @@
   }
   /* merge a previewed item over the live cosmetics into one full ship spec for the 3/4 raster renderer */
   function shipPreviewSpec(ov) {
+    ov = ov || {};
     var real = Cosmetics.shipSpec(), cos = Cosmetics.cos(), spec = {};
     for (var k in real) spec[k] = real[k];
     var liv = cos.ship.livery;
-    if (ov.set) { var s = ov.set; liv = s.hull; spec.emblem = s.emblem; spec.figurehead = s.figurehead; spec.lantern = s.lantern; spec.motif = s.motif || 'none'; spec.cannon = s.cannon; spec.capstan = s.capstan; spec.wheel = s.wheel; spec.klass = s['class'] || s.klass || 'sloop'; }
+    if (ov.shipSet) {
+      ['hullSet', 'sailSet', 'figSet', 'wheelSet', 'capSet', 'cannonSet'].forEach(function (sk) { spec[sk] = ov.shipSet; });
+      spec.crest = ov.shipSet;
+    }
+    if (ov.set) {
+      var s = ov.set; liv = s.hull; spec.emblem = s.emblem; spec.figurehead = s.figurehead; spec.lantern = s.lantern; spec.motif = s.motif || 'none'; spec.cannon = s.cannon; spec.capstan = s.capstan; spec.wheel = s.wheel; spec.klass = s['class'] || s.klass || 'sloop';
+      spec.hullSet = ''; spec.sailSet = ''; spec.figSet = ''; spec.wheelSet = ''; spec.capSet = ''; spec.cannonSet = ''; spec.crest = '';
+    }
     if (ov.hull !== undefined) liv = ov.hull;
-    ['emblem', 'figurehead', 'lantern', 'motif', 'cannon', 'capstan', 'wheel', 'klass'].forEach(function (p) { if (ov[p]) spec[p] = ov[p]; });
+    ['hullSet', 'sailSet', 'figSet', 'wheelSet', 'capSet', 'cannonSet', 'crest', 'emblem', 'figurehead', 'lantern', 'motif', 'cannon', 'capstan', 'wheel', 'klass'].forEach(function (p) { if (ov[p] !== undefined) spec[p] = ov[p]; });
     spec.livery = liv;
     return spec;
   }
@@ -321,7 +343,7 @@
       R(ctx, x + 4, y + h - 40, w - 8, 12, '#4a2f1b'); for (var pi = 0; pi < w - 8; pi += 9) R(ctx, x + 4 + pi, y + h - 40, 1, 12, '#1b110c'); R(ctx, x + 4, y + h - 40, w - 8, 1, '#b27a3c');
       var bobP = Math.round(Math.sin(t * 2) * 1), drewPv = false;
       if (window.ShipRaster) {
-        var showSail = !!(pv.set || pv.emblem || pv.figurehead || pv.motif);
+        var showSail = !!(pv.set || pv.shipSet || pv.sailSet || pv.emblem || pv.figurehead || pv.motif);
         var pvSpec = shipPreviewSpec(pv);
         var pvSc = Math.min((w - 6) / 192, (h - 16) / 150, 0.62);
         var pvY = Math.round(y + h - 46 + bobP);
@@ -387,55 +409,79 @@
     else if (d === 'left') { SH.tab = (SH.tab + c.st.tabs.length - 1) % c.st.tabs.length; SH.sel = 0; SH.scroll = 0; } else if (d === 'right') { SH.tab = (SH.tab + 1) % c.st.tabs.length; SH.sel = 0; SH.scroll = 0; }
     sfx('ui');
   };
+  function fitStr(str, maxW) {
+    str = String(str || '');
+    if (!window.Art || !Art.textWidth) return str;
+    if (Art.textWidth(str) <= maxW) return str;
+    while (str.length > 3 && Art.textWidth(str) + Art.textWidth('..') > maxW) str = str.slice(0, -1);
+    return str + '..';
+  }
+  function lockOf(m) {
+    if (!m || m.has()) return null;
+    var ci = m.ref || Cosmetics.find(m.id);
+    return (ci && Cosmetics.lockInfo) ? Cosmetics.lockInfo(ci) : null;
+  }
   SHOP.draw = function (ctx, g, hot) {
     var c = cur(), st = c.st, items = c.items, it = c.it;
     ctx.fillStyle = 'rgba(4,10,15,.88)'; ctx.fillRect(0, 0, W, H);
     Art.panel(ctx, 8, 6, 464, 308, 'wood');
     T(ctx, st.title, 20, 14, 'white', 'left'); T(ctx, st.sub, 20, 24, 'grey', 'left');
     ctx.drawImage(Art.icons.coin, 236, 13); T(ctx, String(gold()) + ' G', 252, 16, 'gold', 'left');
-    var n = st.tabs.length, tw = Math.floor(440 / n);
+    T(ctx, (SH.sel + 1) + '/' + items.length + ' ITEMS', 462, 24, 'grey', 'right');
+    /* flowing multi-row tab bar: every shelf gets a readable brass-keyed plaque */
+    var tx = 20, ty = 34, th = 12, tabGap = 2;
     st.tabs.forEach(function (tb, i) {
-      var x = 20 + i * tw, on = i === SH.tab;
-      R(ctx, x, 34, tw - 2, 14, on ? 'rgba(72,202,228,.28)' : 'rgba(8,17,24,.6)'); R(ctx, x, 34, tw - 2, 1, on ? '#90e0ef' : '#37657a'); R(ctx, x, 47, tw - 2, 1, on ? '#90e0ef' : '#37657a');
-      T(ctx, tb.name, x + (tw - 2) / 2, 38, on ? 'white' : 'teal', 'center');
-      hot.push({ x: x, y: 34, w: tw - 2, h: 14, fn: function () { SH.tab = i; SH.sel = 0; SH.scroll = 0; sfx('ui'); } });
+      var tw = Art.textWidth(tb.name) + 10;
+      if (tx + tw > 460 && tx > 20) { tx = 20; ty += th + tabGap; }
+      var on = i === SH.tab;
+      R(ctx, tx, ty, tw, th, on ? 'rgba(72,202,228,.28)' : 'rgba(8,17,24,.6)'); R(ctx, tx, ty, tw, 1, on ? '#90e0ef' : '#37657a'); R(ctx, tx, ty + th - 1, tw, 1, on ? '#90e0ef' : '#37657a');
+      T(ctx, tb.name, tx + tw / 2, ty + 3, on ? 'white' : 'teal', 'center');
+      hot.push({ x: tx, y: ty, w: tw, h: th, fn: function () { SH.tab = i; SH.sel = 0; SH.scroll = 0; sfx('ui'); } });
+      tx += tw + tabGap;
     });
-    var rows = 8, start = SH.scroll;
+    var listY = ty + th + 4, step = 22;
+    var rows = Math.max(4, Math.min(8, Math.floor((236 - listY) / step)));
+    var start = SH.scroll;
     if (SH.sel < start) start = SH.sel; if (SH.sel >= start + rows) start = SH.sel - rows + 1; SH.scroll = start = Math.max(0, start);
-    var y = 54;
+    var y = listY;
     for (var i = 0; i < rows; i++) {
       var ix = start + i, m = items[ix]; if (!m) break;
-      var sel = ix === SH.sel, own = m.has(), eq = own && m.worn();
-      R(ctx, 20, y, 300, 22, sel ? '#7a2b1e' : '#1a2430'); if (sel) R(ctx, 21, y + 1, 298, 2, '#a8482c'); R(ctx, 20, y, 300, 1, 'rgba(255,255,255,.06)'); R(ctx, 20, y + 21, 300, 1, sel ? '#f9c74f' : '#3f6f80');
-      var lock = !own && m.req !== undefined && lockedBy(m.req);
-      T(ctx, m.name, 28, y + 7, eq ? 'gold' : own ? 'grey' : lock ? 'grey' : 'white', 'left');
-      var tag = eq ? 'WORN' : own ? 'OWN IT' : lock ? gateLabel(m.req) : m.price > 0 ? m.price + ' G' : 'MILESTONE';
-      T(ctx, tag, 312, y + 7, eq ? 'gold' : own ? 'green' : lock ? 'red' : gold() >= m.price ? 'gold' : 'red', 'right');
-      (function (ixx) { hot.push({ x: 20, y: y, w: 300, h: 22, fn: function () { if (SH.sel === ixx) act(); else { SH.sel = ixx; sfx('ui'); } } }); })(ix);
-      y += 23;
+      var sel = ix === SH.sel, own = m.has(), eq = own && m.worn(), lk = lockOf(m);
+      R(ctx, 20, y, 300, 20, sel ? '#7a2b1e' : '#1a2430'); if (sel) R(ctx, 21, y + 1, 298, 2, '#a8482c'); R(ctx, 20, y, 300, 1, 'rgba(255,255,255,.06)'); R(ctx, 20, y + 19, 300, 1, sel ? '#f9c74f' : '#3f6f80');
+      var tag = eq ? 'WORN' : own ? 'OWN IT' : lk ? lk.tag : m.price > 0 ? m.price + ' G' : (m.earn ? 'EARN IT' : 'MILESTONE');
+      var tcol = eq ? 'gold' : own ? 'green' : lk ? 'red' : m.price > 0 ? (gold() >= m.price ? 'gold' : 'red') : 'teal';
+      var nw = Math.max(36, 312 - 28 - Art.textWidth(tag) - 6);
+      T(ctx, fitStr(m.name, nw), 28, y + 6, eq ? 'gold' : own ? 'grey' : lk ? 'grey' : 'white', 'left');
+      T(ctx, tag, 312, y + 6, tcol, 'right');
+      (function (ixx) { hot.push({ x: 20, y: y, w: 300, h: 20, fn: function () { if (SH.sel === ixx) act(); else { SH.sel = ixx; sfx('ui'); } } }); })(ix);
+      y += step;
     }
     if (items.length > rows) {
-      R(ctx, 324, 54, 12, 20, 'rgba(8,17,24,.8)'); R(ctx, 324, 218, 12, 20, 'rgba(8,17,24,.8)'); T(ctx, 'UP', 330, 60, 'teal', 'center'); T(ctx, 'DN', 330, 224, 'teal', 'center');
-      hot.push({ x: 324, y: 54, w: 12, h: 20, fn: function () { SH.sel = clamp(SH.sel - 1, 0, items.length - 1); } }); hot.push({ x: 324, y: 218, w: 12, h: 20, fn: function () { SH.sel = clamp(SH.sel + 1, 0, items.length - 1); } });
-      T(ctx, (SH.sel + 1) + '/' + items.length, 330, 142, 'grey', 'center');
+      var rb = listY + (rows - 1) * step;
+      R(ctx, 324, listY, 12, 18, 'rgba(8,17,24,.8)'); R(ctx, 324, rb, 12, 18, 'rgba(8,17,24,.8)'); T(ctx, 'UP', 330, listY + 5, 'teal', 'center'); T(ctx, 'DN', 330, rb + 5, 'teal', 'center');
+      hot.push({ x: 324, y: listY, w: 12, h: 18, fn: function () { SH.sel = clamp(SH.sel - 1, 0, items.length - 1); sfx('ui'); } }); hot.push({ x: 324, y: rb, w: 12, h: 18, fn: function () { SH.sel = clamp(SH.sel + 1, 0, items.length - 1); sfx('ui'); } });
     }
     if (it) {
-      drawPreview(ctx, it, 340, 54, 124, 134, SH.t);
-      T(ctx, it.name, 402, 192, 'gold', 'center');
-      T(ctx, it.price ? it.price + ' G' : 'FREE', 402, 202, 'white', 'center');
-      var own2 = it.has(), lock2 = !own2 && it.req !== undefined && lockedBy(it.req);
-      var lab = own2 ? (it.up ? 'FITTED' : it.worn() ? 'TAKE OFF' : 'EQUIP') : lock2 ? 'LOCKED' : it.price > 0 ? 'BUY' : 'EARN IT';
-      btn(hot, ctx, 346, 214, 112, 16, lab, act, { color: own2 ? 'green' : lock2 ? 'red' : gold() >= it.price ? 'gold' : 'red' });
-      Art.panel(ctx, 96, 246, 288, 30, 'parch');
-      var dline = (it.desc || '') + (lock2 ? ' NEEDS THE RANK OF ' + gateLabel(it.req) + '.' : '');
-      Art.wrap(dline, 44).slice(0, 2).forEach(function (ln, k) { T(ctx, ln, 240, 250 + k * 11, lock2 && k ? 'red' : 'ink', 'center', null); });
+      var pvH = 128;
+      drawPreview(ctx, it, 340, listY, 124, pvH, SH.t);
+      T(ctx, it.name, 402, listY + 132, 'gold', 'center');
+      T(ctx, it.price ? it.price + ' G' : 'FREE', 402, listY + 142, 'white', 'center');
+      var own2 = it.has(), lk2 = lockOf(it);
+      var lab = own2 ? (it.up ? 'FITTED' : it.worn() ? 'TAKE OFF' : 'EQUIP') : lk2 ? 'LOCKED' : it.price > 0 ? 'BUY' : (it.earn ? 'EARN IT' : 'EQUIP');
+      btn(hot, ctx, 346, listY + 153, 112, 16, lab, act, { color: own2 ? 'green' : lk2 ? 'red' : it.price > 0 ? (gold() >= it.price ? 'gold' : 'red') : 'teal' });
+      Art.panel(ctx, 96, 238, 288, 42, 'parch');
+      if (lk2) {
+        Art.wrap(lk2.msg + ' - ' + lk2.how, 46).slice(0, 3).forEach(function (ln, k) { T(ctx, ln, 240, 243 + k * 11, 'red', 'center', null); });
+      } else {
+        Art.wrap(it.desc || '', 46).slice(0, 3).forEach(function (ln, k) { T(ctx, ln, 240, 243 + k * 11, 'ink', 'center', null); });
+      }
     }
     /* shopkeeper bust beside the counter: Larinna (Shipwright), Vance (Outfitter) and Humphrey (Emporium) */
     var kp = SHOP_KEEPER[SH.store];
     if (kp && window.Portraits) {
-      if (Portraits.drawRaster(ctx, kp.key, 24, 238, 56, 58)) hot.push({ x: 18, y: 232, w: 68, h: 70, fn: function () { kp.talk(); } });
+      if (Portraits.drawRaster(ctx, kp.key, 22, 236, 56, 58)) hot.push({ x: 18, y: 232, w: 68, h: 70, fn: function () { kp.talk(); } });
     }
-    if (SH.msgT > 0) T(ctx, SH.msg, 240, 282, SH.col || 'gold', 'center');
+    if (SH.msgT > 0) T(ctx, SH.msg, 240, 284, SH.col || 'gold', 'center');
     T(ctx, 'PERSONAL GOLD ONLY   [B] LEAVE SHOP', 240, 298, 'teal', 'center');
     hot.push({ x: 0, y: 0, w: W, h: 6, fn: function () { Extras.close(); } });
   };

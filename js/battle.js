@@ -255,6 +255,14 @@
     }
     Crew.resolveBattle(B.v, win);
     if (win && window.Extras) Extras.onMonsterSlain(B.bossType);
+    /* v167 commendation tracks: skeleton captains, naval wins, storm/kraken hazards, roar fire */
+    if (win && window.Cmd && Cmd.bump) {
+      if (B.captain) Cmd.bump('skellycap', 1);
+      Cmd.bump('naval', 1);
+      var cwr = window.Px && Px.weatherFor ? Px.weatherFor(B.v) : 'clear';
+      if (cwr === 'storm' || B.bossType === 'kraken') Cmd.bump('hazard', 1);
+      if (cwr === 'ember' || B.captain === 'ashen') Cmd.bump('roar', 1);
+    }
     /* sinking under a flag snaps it; a win fills the grade meter */
     if (window.Emissary) { if (win) Emissary.addGrade(120); else Emissary.sink(); }
   }

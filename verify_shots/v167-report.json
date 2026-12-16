@@ -1,0 +1,844 @@
+{
+  "checks": [
+    {
+      "name": "198 new ship PNGs exist with expected dimensions",
+      "ok": true,
+      "detail": "{\"files\":198,\"bad\":[]}"
+    },
+    {
+      "name": "zero magenta / #ff00ff residue pixels in new ship PNGs",
+      "ok": true,
+      "detail": "magenta=0"
+    },
+    {
+      "name": "sw.js cache bumped to keg-lords-v167 and lists all 18 sets",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "booted to sea chart with v167 modules loaded",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "126 sh_* ship items registered (18 sets x 7)",
+      "ok": true,
+      "detail": "sh=126 total=339"
+    },
+    {
+      "name": "zero duplicate cosmetic IDs",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "every expected set key has 6 parts + full set",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Catalog shipParts (6x18) + shipSets (18) populated",
+      "ok": true,
+      "detail": "hullset:18,sailset:18,figset:18,wheelset:18,capset:18,cannonset:18"
+    },
+    {
+      "name": "set price ladder spans early 420 -> prestige 35000",
+      "ok": true,
+      "detail": "420,2200,1150,950,1600,1900,4800,5600,6400,3800,8500,11500,15000,18000,22000,25000,35000,32000"
+    },
+    {
+      "name": "rank lock: Grand Admiral shows REQUIRES BOSUN RANK",
+      "ok": true,
+      "detail": "{\"kind\":\"rank\",\"name\":\"BOSUN\",\"tag\":\"REQUIRES BOSUN RANK\",\"mtag\":\"BOSUN\",\"msg\":\"REQUIRES BOSUN RANK\",\"how\":\"EARN 320 REPUTATION\"}"
+    },
+    {
+      "name": "rank lock: Ruffian Sea Dog shows REQUIRES DECKHAND RANK",
+      "ok": true,
+      "detail": "{\"kind\":\"rank\",\"name\":\"DECKHAND\",\"tag\":\"REQUIRES DECKHAND RANK\",\"mtag\":\"DECKHAND\",\"msg\":\"REQUIRES DECKHAND RANK\",\"how\":\"EARN 120 REPUTATION\"}"
+    },
+    {
+      "name": "early set (Bilge Rat) is unlocked at fresh rank",
+      "ok": true,
+      "detail": "null"
+    },
+    {
+      "name": "guild lock precedes commendation lock on Trade Syndicate",
+      "ok": true,
+      "detail": "{\"kind\":\"guild\",\"guild\":\"merchant\",\"lv\":10,\"name\":\"MERCHANT ALLIANCE\",\"tag\":\"REQUIRES GUILD LV. 10\",\"mtag\":\"GUILD LV 10\",\"msg\":\"REQUIRES GUILD LV. 10 - MERCHANT ALLIANCE\",\"how\":\"MERCHANT ALLIANCE LEVEL 0/10\"}"
+    },
+    {
+      "name": "locked purchase rejected without spending gold",
+      "ok": true,
+      "detail": "{\"ok\":false,\"msg\":\"REQUIRES BOSUN RANK\"}"
+    },
+    {
+      "name": "Shipwright catalog opens with requested shelves",
+      "ok": true,
+      "detail": "HULLS | SAILS | FIGUREHEADS | WHEEL | CAPSTAN | CANNONS | FULL SETS | MOTIFS | LIGHTS | CLASS | UPGRADE | NAME"
+    },
+    {
+      "name": "shelf item counts: HULLS/SAILS/FIGUREHEADS/WHEEL/CAPSTAN/CANNONS/FULL SETS",
+      "ok": true,
+      "detail": "41,29,36,27,26,27,36,22,5,3,4,2"
+    },
+    {
+      "name": "flowing tab bar renders all 12 shelf tabs as clickable plaques",
+      "ok": true,
+      "detail": "hot=12"
+    },
+    {
+      "name": "FULL SETS shelf renders new sets with lock badges",
+      "ok": true,
+      "detail": "REQUIRES BOSUN RANK | REQUIRES GUILD LV. 10 | REQUIRES GUILD LV. 10 | REQUIRES DECKHAND RANK | REQUIRES BOSUN RANK | REQUIRES DECKHAND RANK"
+    },
+    {
+      "name": "guild lock: Trade Syndicate shows REQUIRES GUILD LV. 10 + MERCHANT ALLIANCE",
+      "ok": true,
+      "detail": "{\"kind\":\"guild\",\"guild\":\"merchant\",\"lv\":10,\"name\":\"MERCHANT ALLIANCE\",\"tag\":\"REQUIRES GUILD LV. 10\",\"mtag\":\"GUILD LV 10\",\"msg\":\"REQUIRES GUILD LV. 10 - MERCHANT ALLIANCE\",\"how\":\"MERCHANT ALLIANCE LEVEL 0/10\"}"
+    },
+    {
+      "name": "commendation lock: Bone Crusher requires Skeleton Captain commendation",
+      "ok": true,
+      "detail": "{\"kind\":\"commend\",\"id\":\"bonecrusher\",\"name\":\"BONE CRUSHER\",\"tag\":\"COMMENDATION LOCKED\",\"mtag\":\"COMMEND LOCK\",\"msg\":\"COMMENDATION LOCKED: BONE CRUSHER\",\"how\":\"SINK 3 SKELETON CAPTAINS. (0/3)\"}"
+    },
+    {
+      "name": "rank-4 captain now passes Bosun/Admiral rank gate",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Trade Syndicate row + detail panel show guild lock badge",
+      "ok": true,
+      "detail": "TRADE SYNDICATE SET | REQUIRES GUILD LV. 10 | REQUIRES GUILD LV. 10 | REQUIRES GUILD LV. 10 | TRADE SYNDICATE SET | LOCKED | REQUIRES GUILD LV. 10 - MERCHANT ALLIANCE -"
+    },
+    {
+      "name": "Bone Crusher card shows COMMENDATION LOCKED + skeleton captain requirement",
+      "ok": true,
+      "detail": "COMMENDATION LOCKED | COMMENDATION LOCKED | BONE CRUSHER SET | COMMENDATION LOCKED | BONE CRUSHER SET | COMMENDATION LOCKED: BONE CRUSHER - SINK 3 | SKELETON CAPTAINS. (0/3)"
+    },
+    {
+      "name": "clicking locked Bone Crusher refuses purchase and reports why",
+      "ok": true,
+      "detail": "COMMENDATION LOCKED: BONE CRUSHER"
+    },
+    {
+      "name": "Skeleton Captain commendation earned with toast and unlocks Bone Crusher",
+      "ok": true,
+      "detail": "{\"has\":true,\"toasts\":[\"COMMENDATION: BONE CRUSHER\",\"COMMENDATION: DARK FORTUNE\"]}"
+    },
+    {
+      "name": "buying Bone Crusher Full Set via UI spends 15,000g and equips all six layers + crest",
+      "ok": true,
+      "detail": "{\"spent\":15000,\"spec\":{\"livery\":0,\"emblem\":\"skullx\",\"figurehead\":\"none\",\"lantern\":\"warm\",\"motif\":\"bone\",\"klass\":\"sloop\",\"cannon\":\"iron\",\"capstan\":\"oak\",\"wheel\":\"oak\",\"hullSet\":\"bone-crusher\",\"sailSet\":\"bone-crusher\",\"figSet\":\"bone-crusher\",\"wheelSet\":\"bone-crusher\",\"capSet\":\"bone-crusher\",\"cannonSet\":\"bone-crusher\",\"crest\":\"bone-crusher\"}}"
+    },
+    {
+      "name": "me.ship mirror + ShipName crest follow the equipped set",
+      "ok": true,
+      "detail": "{\"id\":\"bone-crusher\",\"name\":\"BONE CRUSHER\",\"at\":0,\"set\":true}"
+    },
+    {
+      "name": "HULLS shelf lists new hull parts first",
+      "ok": true,
+      "detail": "sh_hull_castaway-bilge-rat,sh_hull_grand-admiral,sh_hull_trade-syndicate"
+    },
+    {
+      "name": "buying Grand Admiral hull equips hull layer only (sails stay Bone Crusher)",
+      "ok": true,
+      "detail": "{\"hullSet\":\"grand-admiral\",\"sailSet\":\"bone-crusher\"}"
+    },
+    {
+      "name": "CANNONS shelf lists new cannon parts and equips Grand Admiral guns",
+      "ok": true,
+      "detail": "{\"hullSet\":\"grand-admiral\",\"cannonSet\":\"grand-admiral\",\"sailSet\":\"bone-crusher\"}"
+    },
+    {
+      "name": "re-equipping owned full set restores all six Bone Crusher layers",
+      "ok": true,
+      "detail": "{\"livery\":0,\"emblem\":\"skullx\",\"figurehead\":\"none\",\"lantern\":\"warm\",\"motif\":\"bone\",\"klass\":\"sloop\",\"cannon\":\"iron\",\"capstan\":\"oak\",\"wheel\":\"oak\",\"hullSet\":\"bone-crusher\",\"sailSet\":\"bone-crusher\",\"figSet\":\"bone-crusher\",\"wheelSet\":\"bone-crusher\",\"capSet\":\"bone-crusher\",\"cannonSet\":\"bone-crusher\",\"crest\":\"bone-crusher\"}"
+    },
+    {
+      "name": "all 7 new + 2 reused ship commendations earned with toasts",
+      "ok": true,
+      "detail": "{\"has\":[[\"bonecrusher\",true],[\"reaper\",true],[\"barnacle\",true],[\"devils_roar\",true],[\"goldhoard\",true],[\"guild50\",true],[\"legend\",true],[\"voyage10\",true],[\"wrecks\",true]],\"toasts\":[\"COMMENDATION: REAPER'S MARK\",\"COMMENDATION: GUILD LEGEND\",\"COMMENDATION: PIRATE LEGEND\",\"COMMENDATION: BARNACLE-BITTEN\",\"COMMENDATION: DEVIL'S ROAR\",\"COMMENDATION: OLD SALT\",\"COMMENDATION: DEPTHS DIVER\"]}"
+    },
+    {
+      "name": "every one of the 126 sh_* items reports unlocked for a maxed Legend",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Sunken Sorrow full set renders unlocked in FULL SETS catalog preview",
+      "ok": true,
+      "detail": "SUNKEN SORROW SET | 32000 G | SUNKEN SORROW SET | 32000 G"
+    },
+    {
+      "name": "all 11 Bone Crusher rasters (3 hulls, gear, figurehead, 4 sails) load in ShipRaster",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "ShipRaster.setsForSpec resolves the new bone-crusher layer set",
+      "ok": true,
+      "detail": "bone-crusher / hull,hullSet,wheel,capstan,cannon,sails,figurehead,theme"
+    },
+    {
+      "name": "sea chart / open-ocean view active with equipped Bone Crusher hull",
+      "ok": true,
+      "detail": "{\"state\":\"play\",\"mode\":\"sail\",\"spec\":\"bone-crusher\"}"
+    },
+    {
+      "name": "crew voyage signed for watch/battle checks",
+      "ok": true,
+      "detail": "{\"id\":\"vd0m0dp\",\"to\":\"LOOKOUT POINT\"}"
+    },
+    {
+      "name": "Watch Voyage / helm deck view renders with Bone Crusher ship",
+      "ok": true,
+      "detail": "{\"state\":\"deck\",\"hasVoyage\":true,\"hullSet\":\"bone-crusher\"}"
+    },
+    {
+      "name": "Naval battle view renders with Bone Crusher ship",
+      "ok": true,
+      "detail": "{\"state\":\"battle\",\"open\":true,\"hullSet\":\"bone-crusher\"}"
+    },
+    {
+      "name": "moored ship placed on screen at Golden Sands Outpost pier",
+      "ok": true,
+      "detail": "{\"mx\":330,\"my\":1372,\"sx\":240,\"sy\":159,\"scale\":0.703,\"flip\":false,\"slug\":\"d10-golden-sands-outpost\",\"kind\":\"outpost\",\"cx\":330,\"cy\":1393.0526315789473,\"zoom\":6.174999999999999,\"view\":0.9499999999999998,\"hull\":\"sloop\",\"buf\":[480,320]}"
+    },
+    {
+      "name": "K-11 island entry exists in world data",
+      "ok": true,
+      "detail": "k11-sea-dog-tavern"
+    },
+    {
+      "name": "moored ship placed on screen at K-11 (Glorious Sea Dog) pier",
+      "ok": true,
+      "detail": "{\"k11Check\":{\"id\":\"seadog\",\"kind\":\"hideout\",\"moor\":{\"x\":524167,\"y\":524919},\"state\":\"play\",\"mode\":\"diorama\"},\"moor\":{\"mx\":241,\"my\":927,\"sx\":240,\"sy\":159,\"scale\":0.703,\"flip\":false,\"slug\":\"k11-sea-dog-tavern\",\"kind\":\"hideout\",\"cx\":241,\"cy\":948.0526315789474,\"zoom\":6.4125,\"view\":0.9499999999999998,\"hull\":\"sloop\",\"buf\":[480,320]}}"
+    },
+    {
+      "name": "Commendations ledger renders with 32 entries",
+      "ok": true,
+      "detail": "{\"state\":\"commend\",\"hasCount\":true,\"sample\":[\"COMMENDATIONS\",\"9/32 EARNED\"]}"
+    },
+    {
+      "name": "never double-count sh_* owned keys after mixed part purchases",
+      "ok": true,
+      "detail": "ownedSh=9"
+    },
+    {
+      "name": "reload restores equipped Bone Crusher set from localStorage",
+      "ok": true,
+      "detail": "{\"livery\":0,\"emblem\":\"skullx\",\"figurehead\":\"none\",\"lantern\":\"warm\",\"motif\":\"bone\",\"klass\":\"sloop\",\"cannon\":\"iron\",\"capstan\":\"oak\",\"wheel\":\"oak\",\"hullSet\":\"bone-crusher\",\"sailSet\":\"bone-crusher\",\"figSet\":\"bone-crusher\",\"wheelSet\":\"bone-crusher\",\"capSet\":\"bone-crusher\",\"cannonSet\":\"bone-crusher\",\"crest\":\"bone-crusher\"}"
+    },
+    {
+      "name": "reload restores ownership of bought parts and full set",
+      "ok": true,
+      "detail": "{\"set\":true,\"hull\":true,\"cannon\":true}"
+    },
+    {
+      "name": "cloud wallet export carries ship layers + owned cosmetics for Supabase sync",
+      "ok": true,
+      "detail": "{\"livery\":0,\"emblem\":\"skullx\",\"figurehead\":\"none\",\"lantern\":\"warm\",\"hullSet\":\"bone-crusher\",\"motif\":\"bone\",\"klass\":\"sloop\",\"crest\":\"bone-crusher\",\"sailSet\":\"bone-crusher\",\"figSet\":\"bone-crusher\",\"wheelSet\":\"bone-crusher\",\"capSet\":\"bone-crusher\",\"cannonSet\":\"bone-crusher\"}"
+    },
+    {
+      "name": "commendations persist across reload and keep sets unlocked",
+      "ok": true,
+      "detail": "[[\"bonecrusher\",true],[\"reaper\",true],[\"barnacle\",true],[\"devils_roar\",true],[\"goldhoard\",true],[\"guild50\",true],[\"legend\",true]]"
+    },
+    {
+      "name": "zero uncaught page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "zero console errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "zero failed local HTTP requests",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "shots": [
+    "v167-shipwright-locked.png",
+    "v167-shipwright-guild-lock.png",
+    "v167-shipwright-commend-lock.png",
+    "v167-shipwright-equipped.png",
+    "v167-shipwright-sunken-sorrow.png",
+    "v167-chart-marker.png",
+    "v167-watch-voyage.png",
+    "v167-battle.png",
+    "v167-outpost-moored.png",
+    "v167-k11-moored.png",
+    "v167-commend-screen.png"
+  ],
+  "errors": {
+    "page": [],
+    "console": [],
+    "http": []
+  },
+  "static": {
+    "files": 198,
+    "magenta": 0,
+    "opaqueMin": 194,
+    "bad": [],
+    "swOk": true
+  },
+  "locks": {
+    "registry": {
+      "total": 339,
+      "sh": 126,
+      "dup": [],
+      "missing": [],
+      "metaKeys": 18,
+      "parts": "hullset:18,sailset:18,figset:18,wheelset:18,capset:18,cannonset:18",
+      "sets": 18,
+      "prices": [
+        420,
+        2200,
+        1150,
+        950,
+        1600,
+        1900,
+        4800,
+        5600,
+        6400,
+        3800,
+        8500,
+        11500,
+        15000,
+        18000,
+        22000,
+        25000,
+        35000,
+        32000
+      ],
+      "metaHasAll": true
+    },
+    "fresh": {
+      "adm": {
+        "kind": "rank",
+        "name": "BOSUN",
+        "tag": "REQUIRES BOSUN RANK",
+        "mtag": "BOSUN",
+        "msg": "REQUIRES BOSUN RANK",
+        "how": "EARN 320 REPUTATION"
+      },
+      "ruff": {
+        "kind": "rank",
+        "name": "DECKHAND",
+        "tag": "REQUIRES DECKHAND RANK",
+        "mtag": "DECKHAND",
+        "msg": "REQUIRES DECKHAND RANK",
+        "how": "EARN 120 REPUTATION"
+      },
+      "bilge": null,
+      "trade": {
+        "kind": "guild",
+        "guild": "merchant",
+        "lv": 10,
+        "name": "MERCHANT ALLIANCE",
+        "tag": "REQUIRES GUILD LV. 10",
+        "mtag": "GUILD LV 10",
+        "msg": "REQUIRES GUILD LV. 10 - MERCHANT ALLIANCE",
+        "how": "MERCHANT ALLIANCE LEVEL 0/10"
+      },
+      "bone": {
+        "kind": "rank",
+        "name": "PIRATE LORD",
+        "tag": "REQUIRES PIRATE LORD RANK",
+        "mtag": "PIRATE LORD",
+        "msg": "REQUIRES PIRATE LORD RANK",
+        "how": "EARN 1,400 REPUTATION"
+      },
+      "buyBlocked": {
+        "ok": false,
+        "msg": "REQUIRES BOSUN RANK"
+      },
+      "goldSame": true,
+      "rank": 0
+    },
+    "mid": {
+      "trade": {
+        "kind": "guild",
+        "guild": "merchant",
+        "lv": 10,
+        "name": "MERCHANT ALLIANCE",
+        "tag": "REQUIRES GUILD LV. 10",
+        "mtag": "GUILD LV 10",
+        "msg": "REQUIRES GUILD LV. 10 - MERCHANT ALLIANCE",
+        "how": "MERCHANT ALLIANCE LEVEL 0/10"
+      },
+      "bone": {
+        "kind": "commend",
+        "id": "bonecrusher",
+        "name": "BONE CRUSHER",
+        "tag": "COMMENDATION LOCKED",
+        "mtag": "COMMEND LOCK",
+        "msg": "COMMENDATION LOCKED: BONE CRUSHER",
+        "how": "SINK 3 SKELETON CAPTAINS. (0/3)"
+      },
+      "admiralHull": null,
+      "adm": null,
+      "gold": 60000
+    },
+    "allEarned": {
+      "has": [
+        [
+          "bonecrusher",
+          true
+        ],
+        [
+          "reaper",
+          true
+        ],
+        [
+          "barnacle",
+          true
+        ],
+        [
+          "devils_roar",
+          true
+        ],
+        [
+          "goldhoard",
+          true
+        ],
+        [
+          "guild50",
+          true
+        ],
+        [
+          "legend",
+          true
+        ],
+        [
+          "voyage10",
+          true
+        ],
+        [
+          "wrecks",
+          true
+        ]
+      ],
+      "toasts": [
+        "COMMENDATION: REAPER'S MARK",
+        "COMMENDATION: GUILD LEGEND",
+        "COMMENDATION: PIRATE LEGEND",
+        "COMMENDATION: BARNACLE-BITTEN",
+        "COMMENDATION: DEVIL'S ROAR",
+        "COMMENDATION: OLD SALT",
+        "COMMENDATION: DEPTHS DIVER"
+      ],
+      "locksLeft": [],
+      "rank": 5
+    }
+  },
+  "ui": {
+    "tabs": {
+      "state": "extra",
+      "names": [
+        "HULLS",
+        "SAILS",
+        "FIGUREHEADS",
+        "WHEEL",
+        "CAPSTAN",
+        "CANNONS",
+        "FULL SETS",
+        "MOTIFS",
+        "LIGHTS",
+        "CLASS",
+        "UPGRADE",
+        "NAME"
+      ],
+      "counts": [
+        41,
+        29,
+        36,
+        27,
+        26,
+        27,
+        36,
+        22,
+        5,
+        3,
+        4,
+        2
+      ]
+    },
+    "boneLocked": {
+      "seen": [
+        "COMMENDATION LOCKED",
+        "COMMENDATION LOCKED",
+        "BONE CRUSHER SET",
+        "COMMENDATION LOCKED",
+        "BONE CRUSHER SET",
+        "COMMENDATION LOCKED: BONE CRUSHER - SINK 3",
+        "SKELETON CAPTAINS. (0/3)"
+      ],
+      "bought": false,
+      "goldSame": true,
+      "toasts": [
+        "COMMENDATION LOCKED: BONE CRUSHER"
+      ]
+    },
+    "boneBuy": {
+      "goldSpent": 15000,
+      "owned": true,
+      "spec": {
+        "livery": 0,
+        "emblem": "skullx",
+        "figurehead": "none",
+        "lantern": "warm",
+        "motif": "bone",
+        "klass": "sloop",
+        "cannon": "iron",
+        "capstan": "oak",
+        "wheel": "oak",
+        "hullSet": "bone-crusher",
+        "sailSet": "bone-crusher",
+        "figSet": "bone-crusher",
+        "wheelSet": "bone-crusher",
+        "capSet": "bone-crusher",
+        "cannonSet": "bone-crusher",
+        "crest": "bone-crusher"
+      },
+      "me": {
+        "livery": 0,
+        "emblem": "skullx",
+        "figurehead": "none",
+        "lantern": "warm",
+        "hullSet": "bone-crusher",
+        "motif": "bone",
+        "klass": "sloop",
+        "crest": "bone-crusher",
+        "sailSet": "bone-crusher",
+        "figSet": "bone-crusher",
+        "wheelSet": "bone-crusher",
+        "capSet": "bone-crusher",
+        "cannonSet": "bone-crusher"
+      },
+      "crest": {
+        "id": "bone-crusher",
+        "name": "BONE CRUSHER",
+        "at": 0,
+        "set": true
+      }
+    },
+    "mix": {
+      "hullItems": [
+        "sh_hull_castaway-bilge-rat",
+        "sh_hull_grand-admiral",
+        "sh_hull_trade-syndicate"
+      ],
+      "cannonItems": [
+        "sh_cannon_castaway-bilge-rat",
+        "sh_cannon_grand-admiral",
+        "sh_cannon_trade-syndicate"
+      ],
+      "afterHull": {
+        "hullSet": "grand-admiral",
+        "sailSet": "bone-crusher"
+      },
+      "afterCannon": {
+        "hullSet": "grand-admiral",
+        "cannonSet": "grand-admiral",
+        "sailSet": "bone-crusher"
+      },
+      "ownedHull": true,
+      "ownedCannon": true
+    },
+    "rasters": {
+      "loaded": [
+        {
+          "k": "hull-bone-crusher-sloop",
+          "ok": true,
+          "w": 192,
+          "h": 144
+        },
+        {
+          "k": "hull-bone-crusher-brigantine",
+          "ok": true,
+          "w": 192,
+          "h": 144
+        },
+        {
+          "k": "hull-bone-crusher-galleon",
+          "ok": true,
+          "w": 192,
+          "h": 144
+        },
+        {
+          "k": "wheel-bone-crusher",
+          "ok": true,
+          "w": 28,
+          "h": 28
+        },
+        {
+          "k": "capstan-bone-crusher",
+          "ok": true,
+          "w": 28,
+          "h": 28
+        },
+        {
+          "k": "cannon-bone-crusher",
+          "ok": true,
+          "w": 28,
+          "h": 28
+        },
+        {
+          "k": "figurehead-bone-crusher",
+          "ok": true,
+          "w": 16,
+          "h": 19
+        },
+        {
+          "k": "sail-bone-crusher-furled",
+          "ok": true,
+          "w": 52,
+          "h": 24
+        },
+        {
+          "k": "sail-bone-crusher-billow-0",
+          "ok": true,
+          "w": 52,
+          "h": 60
+        },
+        {
+          "k": "sail-bone-crusher-billow-1",
+          "ok": true,
+          "w": 52,
+          "h": 60
+        },
+        {
+          "k": "sail-bone-crusher-billow-2",
+          "ok": true,
+          "w": 52,
+          "h": 60
+        }
+      ],
+      "setsHullSet": "bone-crusher",
+      "setsKeys": [
+        "hull",
+        "hullSet",
+        "wheel",
+        "capstan",
+        "cannon",
+        "sails",
+        "figurehead",
+        "theme"
+      ]
+    },
+    "cmdScreen": {
+      "state": "commend",
+      "hasCount": true,
+      "sample": [
+        "COMMENDATIONS",
+        "9/32 EARNED"
+      ]
+    }
+  },
+  "persist": {
+    "before": {
+      "spec": {
+        "livery": 0,
+        "emblem": "skullx",
+        "figurehead": "none",
+        "lantern": "warm",
+        "motif": "bone",
+        "klass": "sloop",
+        "cannon": "iron",
+        "capstan": "oak",
+        "wheel": "oak",
+        "hullSet": "bone-crusher",
+        "sailSet": "bone-crusher",
+        "figSet": "bone-crusher",
+        "wheelSet": "bone-crusher",
+        "capSet": "bone-crusher",
+        "cannonSet": "bone-crusher",
+        "crest": "bone-crusher"
+      },
+      "ownedSh": 9,
+      "walletShip": {
+        "livery": 0,
+        "emblem": "skullx",
+        "figurehead": "none",
+        "lantern": "warm",
+        "hullSet": "bone-crusher",
+        "motif": "bone",
+        "klass": "sloop",
+        "crest": "bone-crusher",
+        "sailSet": "bone-crusher",
+        "figSet": "bone-crusher",
+        "wheelSet": "bone-crusher",
+        "capSet": "bone-crusher",
+        "cannonSet": "bone-crusher"
+      },
+      "walletCosShip": {
+        "livery": 0,
+        "emblem": "skullx",
+        "figurehead": "none",
+        "lantern": "warm",
+        "motif": "bone",
+        "klass": "sloop",
+        "hullSet": "bone-crusher",
+        "sailSet": "bone-crusher",
+        "figSet": "bone-crusher",
+        "wheelSet": "bone-crusher",
+        "capSet": "bone-crusher",
+        "cannonSet": "bone-crusher",
+        "crest": "bone-crusher"
+      }
+    },
+    "after": {
+      "spec": {
+        "livery": 0,
+        "emblem": "skullx",
+        "figurehead": "none",
+        "lantern": "warm",
+        "motif": "bone",
+        "klass": "sloop",
+        "cannon": "iron",
+        "capstan": "oak",
+        "wheel": "oak",
+        "hullSet": "bone-crusher",
+        "sailSet": "bone-crusher",
+        "figSet": "bone-crusher",
+        "wheelSet": "bone-crusher",
+        "capSet": "bone-crusher",
+        "cannonSet": "bone-crusher",
+        "crest": "bone-crusher"
+      },
+      "owned": [
+        "sh_hull_bone-crusher",
+        "sh_sail_bone-crusher",
+        "sh_fig_bone-crusher",
+        "sh_wheel_bone-crusher",
+        "sh_cap_bone-crusher",
+        "sh_cannon_bone-crusher",
+        "sh_set_bone-crusher",
+        "sh_hull_grand-admiral",
+        "sh_cannon_grand-admiral"
+      ],
+      "saved": {
+        "set": true,
+        "hull": true,
+        "cannon": true
+      },
+      "walletShip": {
+        "livery": 0,
+        "emblem": "skullx",
+        "figurehead": "none",
+        "lantern": "warm",
+        "hullSet": "bone-crusher",
+        "motif": "bone",
+        "klass": "sloop",
+        "crest": "bone-crusher",
+        "sailSet": "bone-crusher",
+        "figSet": "bone-crusher",
+        "wheelSet": "bone-crusher",
+        "capSet": "bone-crusher",
+        "cannonSet": "bone-crusher"
+      },
+      "walletCosShip": {
+        "livery": 0,
+        "emblem": "skullx",
+        "figurehead": "none",
+        "lantern": "warm",
+        "motif": "bone",
+        "klass": "sloop",
+        "hullSet": "bone-crusher",
+        "sailSet": "bone-crusher",
+        "figSet": "bone-crusher",
+        "wheelSet": "bone-crusher",
+        "capSet": "bone-crusher",
+        "cannonSet": "bone-crusher",
+        "crest": "bone-crusher"
+      },
+      "personal": 43940,
+      "cmd": [
+        [
+          "bonecrusher",
+          true
+        ],
+        [
+          "reaper",
+          true
+        ],
+        [
+          "barnacle",
+          true
+        ],
+        [
+          "devils_roar",
+          true
+        ],
+        [
+          "goldhoard",
+          true
+        ],
+        [
+          "guild50",
+          true
+        ],
+        [
+          "legend",
+          true
+        ]
+      ],
+      "crestName": "BONE CRUSHER",
+      "debug": {
+        "lsCmd": [
+          "bonecrusher",
+          "goldhoard",
+          "reaper",
+          "guild50",
+          "legend",
+          "barnacle",
+          "devils_roar",
+          "voyage10",
+          "wrecks"
+        ],
+        "lsCd": {
+          "skellycap": 3,
+          "naval": 5,
+          "hazard": 5,
+          "roar": 3,
+          "voyage": 10,
+          "wreck": 10
+        },
+        "lsLegend": {
+          "unlocked": true,
+          "runs": 0,
+          "done": false
+        },
+        "nowCmd": [
+          "bonecrusher",
+          "goldhoard",
+          "reaper",
+          "guild50",
+          "legend",
+          "barnacle",
+          "devils_roar",
+          "voyage10",
+          "wrecks"
+        ],
+        "nowLegend": {
+          "unlocked": true,
+          "runs": 0,
+          "done": false
+        },
+        "keys": [
+          "kl_arc_v1",
+          "keg_lords.crew.v1",
+          "keg_lords.look",
+          "keg_lords.extras.v1",
+          "keg_lords.save.v2"
+        ]
+      }
+    }
+  },
+  "ok": true
+}

@@ -2027,7 +2027,7 @@
     if (!D.data || !D.slug) return null;
     var isl = window.World && D.islandId ? World.islandById(D.islandId) : null;
     if (!isl || !isl.moor) return null;
-    if (isl.kind !== 'outpost' && isl.kind !== 'seaport') return null;
+    if (isl.kind !== 'outpost' && isl.kind !== 'seaport' && isl.id !== 'seadog') return null;   /* v167: K-11's Glorious Sea Dog also berths the captain's ship */
     var aw = D.data.w || isl.w || 1, ah = D.data.h || isl.h || 1;
     var mx = (isl.moor.x - isl.x0) * (aw / (isl.w || aw));
     var my = (isl.moor.y - isl.y0) * (ah / (isl.h || ah));

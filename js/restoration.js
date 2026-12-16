@@ -563,8 +563,8 @@
     for (var j = 0; j < SHOPS.length; j++) {
       var p = SHOPS[j], po = shopOwned(p.id);
       card(ctx, hot, 18 + (j % 2) * 224, 178 + Math.floor(j / 2) * 28, 216, 26, p.short, p.desc,
-        po ? 'BUILT' : st >= 2 ? kshort(p.cost) : 'STAGE 2', po ? 'green' : st >= 2 ? 'gold' : 'grey',
-        po ? null : function (id) { return function () { if (buyShop(id)) save(); }; }(p.id));
+        po ? (p.id === 'ship' ? 'OPEN' : 'BUILT') : st >= 2 ? kshort(p.cost) : 'STAGE 2', po ? 'green' : st >= 2 ? 'gold' : 'grey',
+        po ? (p.id === 'ship' && window.Town ? function () { Town.open('ship'); } : null) : function (id) { return function () { if (buyShop(id)) save(); }; }(p.id));
     }
     Art.text(ctx, 'DECOR & MONUMENTS', 18, 242, { color: 'teal', shadow: 'dark' });
     var dy = 250;

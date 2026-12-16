@@ -1,7 +1,7 @@
 {
-  "gate": "keg-lords-v166",
-  "generatedAt": "2026-12-16T00:31:05.071Z",
-  "url": "http://127.0.0.1:38797",
+  "gate": "keg-lords-v167",
+  "generatedAt": "2026-12-16T01:35:47.639Z",
+  "url": "http://127.0.0.1:41849",
   "viewports": {
     "390x844": {
       "name": "390x844",
@@ -44,7 +44,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "REEK"
+          "detail": "GRIMSBY"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -74,7 +74,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.82"
+          "detail": "dur=24 step=0.83"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -84,7 +84,7 @@
         {
           "name": "SKIP transitions to live full-sail",
           "ok": true,
-          "detail": "{\"sail\":2,\"speed\":164}"
+          "detail": "{\"sail\":2,\"speed\":171}"
         },
         {
           "name": "Touch helm controls visible after cast-off",
@@ -203,12 +203,12 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "REEK"
+          "name": "GRIMSBY"
         },
         "castoff": {
           "castDur": 24,
           "sail": 1,
-          "speed": 1,
+          "speed": 2,
           "skip": {
             "x": 384,
             "y": 10,
@@ -224,7 +224,7 @@
           "state": "play",
           "mode": "sail",
           "sail": 2,
-          "speed": 164,
+          "speed": 171,
           "dpad": "grid",
           "ab": "block",
           "overflow": true
@@ -317,7 +317,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "CUTLASS KATE"
+          "detail": "GRIMSBY"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -347,7 +347,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.82"
+          "detail": "dur=24 step=0.83"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -357,7 +357,7 @@
         {
           "name": "SKIP transitions to live full-sail",
           "ok": true,
-          "detail": "{\"sail\":2,\"speed\":159}"
+          "detail": "{\"sail\":2,\"speed\":168}"
         },
         {
           "name": "Touch helm controls visible after cast-off",
@@ -476,12 +476,12 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "CUTLASS KATE"
+          "name": "GRIMSBY"
         },
         "castoff": {
           "castDur": 24,
           "sail": 1,
-          "speed": 1,
+          "speed": 2,
           "skip": {
             "x": 597,
             "y": 6,
@@ -497,7 +497,7 @@
           "state": "play",
           "mode": "sail",
           "sail": 2,
-          "speed": 159,
+          "speed": 168,
           "dpad": "grid",
           "ab": "block",
           "overflow": true

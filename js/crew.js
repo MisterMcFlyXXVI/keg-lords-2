@@ -200,6 +200,7 @@
   function addPersonal(n) {
     S.personal = Math.max(0, S.personal + Math.round(n));
     save(); emit();
+    if (window.Cmd && Cmd.check) { try { Cmd.check(); } catch (e) { } }
   }
   function spendPersonal(n) {
     n = Math.round(n);
@@ -775,6 +776,8 @@
       v.cargo.push({ tier: Math.min(3, tier + (i === count - 1 && count > 2 ? 1 : 0)), ashen: false, kind: kinds[(i + tier) % 3] });
     }
     logLine(v.toName + ' LANDFALL. ' + v.cargo.length + ' CARGO WAITS ON THE DECK.');
+    /* v167: count completed captain voyages for the OLD SALT commendation (one per voyage) */
+    if (v === S.voyage && !v.cmdVoy && window.Cmd && Cmd.bump) { v.cmdVoy = 1; Cmd.bump('voyage', 1); }
     emit();
   }
 

@@ -117,9 +117,26 @@
     if (!c.ship) c.ship = { livery: 0, emblem: 'none', figurehead: 'none', lantern: 'warm', motif: 'none', klass: 'sloop' };
     if (!c.ship.motif) c.ship.motif = 'none';
     if (!c.ship.klass) c.ship.klass = 'sloop';
+    /* v167 themed-set slots: absent on old saves, filled lazily */
+    ['hullSet', 'sailSet', 'figSet', 'wheelSet', 'capSet', 'cannonSet', 'crest'].forEach(function (k) { if (c.ship[k] === undefined) c.ship[k] = ''; });
     if (!c.pirate) c.pirate = { coat: 'crimson', hat: 'tricorn', patch: 'black', blade: 'steel' };
+    if (window.Crew && Crew.S && Crew.S.me && !Crew.S.me.ship) {
+      Crew.S.me.ship = { livery: c.ship.livery, emblem: c.ship.emblem, figurehead: c.ship.figurehead, lantern: c.ship.lantern, motif: c.ship.motif, klass: c.ship.klass };
+    }
     return c;
   }
+  function meShip() {
+    if (!Crew.S.me) Crew.S.me = {};
+    if (!Crew.S.me.ship) Crew.S.me.ship = { livery: 0, emblem: 'none', figurehead: 'none', lantern: 'warm', motif: 'none', klass: 'sloop' };
+    return Crew.S.me.ship;
+  }
+  /* themed sets (populated by catalog.js): key -> { name, price, rank, guild, commend, motif, emblem, crestName } */
+  var SHIP_META = {};
+  var PART_PREFIX = { hullset: 'sh_hull_', sailset: 'sh_sail_', figset: 'sh_fig_', wheelset: 'sh_wheel_', capset: 'sh_cap_', cannonset: 'sh_cannon_' };
+  var PART_FIELD = { hullset: 'hullSet', sailset: 'sailSet', figset: 'figSet', wheelset: 'wheelSet', capset: 'capSet', cannonset: 'cannonSet' };
+  var PART_SLOTS = ['hullset', 'sailset', 'figset', 'wheelset', 'capset', 'cannonset'];
+  function shipPartId(slot, key) { return (PART_PREFIX[slot] || 'sh_part_') + key; }
+  function shipPartIds(key) { return PART_SLOTS.map(function (sl) { return shipPartId(sl, key); }); }
 
   /* Rank gate shared by the shipwright, clothier and catalogue. */
   function rankIdxNow() {
@@ -143,6 +160,54 @@
     return n;
   }
   function rankLocked(it) { return reqRank(it) > rankIdxNow(); }
+  function rankHow(n) {
+    return ['', 'EARN 120 REPUTATION', 'EARN 320 REPUTATION', 'EARN 700 REPUTATION', 'EARN 1,400 REPUTATION', 'BECOME A PIRATE LEGEND'][n] || 'EARN MORE REPUTATION';
+  }
+  function guildLv(id) {
+    if (!window.Extras) return 0;
+    if (id === 'any') { var m = 0; (Extras.GUILDS || []).forEach(function (g) { m = Math.max(m, Extras.levelOf(g.id)); }); return m; }
+    return Extras.levelOf(id);
+  }
+  function guildNameOf(id) { if (id === 'any') return 'ANY GUILD'; return window.Extras && Extras.guildName ? Extras.guildName(id) : String(id).toUpperCase(); }
+  function cmdDef(id) {
+    var l = window.Cmd && Cmd.def ? Cmd.list() : [];
+    for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i];
+    return null;
+  }
+  /* Single source of truth for ship cosmetic locks. Returns null when the captain has earned the right to buy. */
+  function lockInfo(it) {
+    if (!it) return null;
+    var r = reqRank(it);
+    if (r > rankIdxNow()) {
+      var rn = rankLabel(r).toUpperCase();
+      return { kind: 'rank', name: rn, tag: 'REQUIRES ' + rn + ' RANK', mtag: rn, msg: 'REQUIRES ' + rn + ' RANK', how: rankHow(r) };
+    }
+    if (it.guild) {
+      var gl = it.guild.lv | 0, cur = guildLv(it.guild.id), gn = guildNameOf(it.guild.id);
+      if (cur < gl) {
+        var gtag = 'REQUIRES GUILD LV. ' + gl;
+        return {
+          kind: 'guild', guild: it.guild.id, lv: gl, name: gn, tag: gtag, mtag: 'GUILD LV ' + gl,
+          msg: gtag + (it.guild.id === 'any' ? '' : ' - ' + gn),
+          how: (it.guild.id === 'any' ? 'BEST GUILD LEVEL ' : gn + ' LEVEL ') + cur + '/' + gl
+        };
+      }
+    }
+    if (it.commend) {
+      var have = window.Cmd && Cmd.has ? Cmd.has(it.commend) : false;
+      if (!have) {
+        var cd = cmdDef(it.commend), at = 0, goal = 1;
+        if (cd && window.Cmd && Cmd.count) { at = Math.min(cd.goal, Cmd.count(cd.c)); goal = cd.goal; }
+        return {
+          kind: 'commend', id: it.commend, name: cd ? cd.n : String(it.commend).toUpperCase(),
+          tag: 'COMMENDATION LOCKED', mtag: 'COMMEND LOCK',
+          msg: 'COMMENDATION LOCKED: ' + (cd ? cd.n : String(it.commend).toUpperCase()),
+          how: (cd ? cd.d + ' ' : '') + '(' + at + '/' + goal + ')'
+        };
+      }
+    }
+    return null;
+  }
 
   function find(id) {
     for (var i = 0; i < ITEMS.length; i++) if (ITEMS[i].id === id) return ITEMS[i];
@@ -157,6 +222,7 @@
     var slot = it.slot;
     if (slot === 'upgrade') return SHIP_UPGRADES[it.up] ? 'shipwright' : 'equipment';
     if (slot === 'hull' || slot === 'klass' || slot === 'emblem' || slot === 'figurehead' || slot === 'motif' || slot === 'lantern') return 'shipwright';
+    if (slot === 'hullset' || slot === 'sailset' || slot === 'figset' || slot === 'wheelset' || slot === 'capset' || slot === 'cannonset' || slot === 'shipset') return 'shipwright';
     if (slot === 'coat' || slot === 'hat' || slot === 'patch') return 'clothier';
     if (slot === 'blade' || slot === 'tool' || slot === 'weapon') return 'equipment';
     return null;
@@ -176,19 +242,51 @@
     if (up === 'spy') return u.spy ? 1 : 0;
     return u[up] || 0;
   }
+  function allPartsOwned(key) {
+    var ids = shipPartIds(key), own = cos().owned;
+    for (var i = 0; i < ids.length; i++) if (!own[ids[i]]) return false;
+    return true;
+  }
   function owned(it) {
     if (!it) return false;
     if (it.slot === 'upgrade') return upgradeLevel(it.up) >= 1 && (it.up !== 'speed' || upgradeLevel('speed') >= 3);
+    if (it.slot === 'shipset' && !cos().owned[it.id]) return allPartsOwned(it.val);
     return !!cos().owned[it.id];
   }
   function equipped(it) {
     var c = cos();
     if (!it || !owned(it)) return false;
     if (it.slot === 'upgrade') return true;
+    if (it.slot === 'shipset') {
+      return c.ship.hullSet === it.val && c.ship.sailSet === it.val && c.ship.figSet === it.val && c.ship.wheelSet === it.val && c.ship.capSet === it.val && c.ship.cannonSet === it.val;
+    }
+    if (PART_FIELD[it.slot]) return c.ship[PART_FIELD[it.slot]] === it.val;
     if (it.slot === 'hull') return String(c.ship.livery) === it.val;
     if (it.slot === 'klass') return (c.ship.klass || 'sloop') === it.val;
     if (it.slot === 'emblem' || it.slot === 'figurehead' || it.slot === 'lantern' || it.slot === 'motif') return c.ship[it.slot] === it.val;
     return c.pirate[it.slot] === it.val;
+  }
+  function applyPartSet(slot, key) {
+    var c = cos(), field = PART_FIELD[slot]; if (!field) return;
+    c.ship[field] = key;
+    var me = meShip(); me[field] = key;
+    me.motif = c.ship.motif; me.emblem = c.ship.emblem; me.lantern = c.ship.lantern; me.figurehead = c.ship.figurehead; me.livery = c.ship.livery; me.klass = c.ship.klass;
+    /* matching sail motif + ship's crest nameboard tie */
+    var meta = SHIP_META[key];
+    if (meta) {
+      if (meta.motif) { c.ship.motif = meta.motif; me.motif = meta.motif; }
+      if (meta.emblem) { c.ship.emblem = meta.emblem; me.emblem = meta.emblem; }
+      c.ship.crest = key; me.crest = key;
+    }
+  }
+  function equipSet(key, silent) {
+    var meta = SHIP_META[key]; if (!meta) return false;
+    PART_SLOTS.forEach(function (sl) { applyPartSet(sl, key); });
+    var c = cos();
+    if (window.Art) Art.bakeSloop(c.ship.livery, shipSpec());
+    if (window.ShipRaster && ShipRaster.preloadSpec) { try { ShipRaster.preloadSpec(shipSpec()); } catch (e) { } }
+    if (!silent) { Crew.save(); if (window.Game) Game.save(); }
+    return true;
   }
 
   function buy(id) {
@@ -196,7 +294,23 @@
     if (!it) return { ok: false, msg: 'NO SUCH ITEM' };
     if (it.legend) return { ok: false, msg: 'EARNED THROUGH THE LEGEND TRACK' };
     if (it.earn) return { ok: false, msg: 'EARN IT FROM THE GUILD' };
-    if (rankLocked(it)) return { ok: false, msg: 'NEEDS ' + rankLabel(reqRank(it)) };
+    var lk = lockInfo(it);
+    if (lk) return { ok: false, msg: lk.msg };
+    if (it.slot === 'shipset') {
+      if (owned(it)) return { ok: false, msg: 'ALREADY OWNED' };
+      if (!Crew.spendPersonal(it.price)) return { ok: false, msg: 'NOT ENOUGH PERSONAL GOLD' };
+      shipPartIds(it.val).forEach(function (pid) { cos().owned[pid] = 1; });
+      cos().owned[it.id] = 1;
+      equipSet(it.val);
+      return { ok: true, msg: it.name + ' FITTED' };
+    }
+    if (PART_FIELD[it.slot]) {
+      if (cos().owned[it.id]) return { ok: false, msg: 'ALREADY OWNED' };
+      if (!Crew.spendPersonal(it.price)) return { ok: false, msg: 'NOT ENOUGH PERSONAL GOLD' };
+      cos().owned[it.id] = 1;
+      equip(id, true);
+      return { ok: true, msg: it.name + ' BOUGHT' };
+    }
     if (it.slot === 'upgrade') {
       if (it.up === 'speed') {
         var lvl = upgradeLevel('speed');
@@ -229,19 +343,25 @@
     var it = find(id);
     if (!it) return false;
     var c = cos();
-    if (!c.owned[it.id] && (it.price > 0 || it.earn || it.legend)) return false;
+    if (!c.owned[it.id] && (it.price > 0 || it.earn || it.legend) && !(it.slot === 'shipset' && allPartsOwned(it.val))) return false;
     if (it.slot === 'upgrade') return true;
-    if (it.slot === 'hull') {
+    if (it.slot === 'shipset') {
+      return equipSet(it.val, true);
+    } else if (PART_FIELD[it.slot]) {
+      applyPartSet(it.slot, it.val);
+      if (window.Art) Art.bakeSloop(c.ship.livery, shipSpec());
+      if (window.ShipRaster && ShipRaster.preloadSpec) { try { ShipRaster.preloadSpec(shipSpec()); } catch (e) { } }
+    } else if (it.slot === 'hull') {
       c.ship.livery = parseInt(it.val, 10) || 0;
-      Crew.S.me.ship.livery = c.ship.livery;
+      meShip().livery = c.ship.livery;
       if (window.Art) Art.bakeSloop(c.ship.livery, shipSpec());
     } else if (it.slot === 'klass') {
       c.ship.klass = it.val || 'sloop';
-      Crew.S.me.ship.klass = c.ship.klass;
+      meShip().klass = c.ship.klass;
       if (window.Art) Art.bakeSloop(c.ship.livery, shipSpec());
     } else if (it.slot === 'emblem' || it.slot === 'figurehead' || it.slot === 'lantern' || it.slot === 'motif') {
       c.ship[it.slot] = it.val;
-      Crew.S.me.ship[it.slot] = it.val;
+      meShip()[it.slot] = it.val;
       if (window.Art) Art.bakeSloop(c.ship.livery, shipSpec());
     } else {
       c.pirate[it.slot] = it.val;
@@ -310,8 +430,14 @@
   function shipSpec() {
     var c = cos();
     var tw = window.Extras && Extras.S && Extras.S().town ? Extras.S().town.eq : {};
-    return { livery: c.ship.livery, emblem: c.ship.emblem, figurehead: c.ship.figurehead, lantern: c.ship.lantern, motif: c.ship.motif || 'none', klass: c.ship.klass || 'sloop', cannon: tw.cannon || 'iron', capstan: tw.capstan || 'oak', wheel: tw.wheel || 'oak' };
+    return {
+      livery: c.ship.livery, emblem: c.ship.emblem, figurehead: c.ship.figurehead, lantern: c.ship.lantern, motif: c.ship.motif || 'none', klass: c.ship.klass || 'sloop',
+      cannon: tw.cannon || 'iron', capstan: tw.capstan || 'oak', wheel: tw.wheel || 'oak',
+      hullSet: c.ship.hullSet || '', sailSet: c.ship.sailSet || '', figSet: c.ship.figSet || '',
+      wheelSet: c.ship.wheelSet || '', capSet: c.ship.capSet || '', cannonSet: c.ship.cannonSet || '', crest: c.ship.crest || ''
+    };
   }
+  function shipCrest() { return cos().ship.crest || ''; }
   function lanternColor() {
     var l = cos().ship.lantern;
     return l === 'ghost' ? '#7ad7d7' : l === 'ember' ? '#e85d04' : '#ffbe5a';
@@ -321,13 +447,19 @@
     return L ? L.sail : '#fdf6e3';
   }
 
-  function init() { cos(); bakePirate(); }
+  function init() {
+    cos(); bakePirate();
+    if (window.ShipRaster && ShipRaster.preloadSpec) { try { ShipRaster.preloadSpec(shipSpec()); } catch (e) { } }
+  }
 
   window.Cosmetics = {
-    ITEMS: ITEMS, COAT: COAT, HAT: HAT, PATCH: PATCH, BLADE: BLADE,
+    ITEMS: ITEMS, COAT: COAT, HAT: HAT, PATCH: PATCH, BLADE: BLADE, SHIP_META: SHIP_META,
     init: init, byCat: byCat, find: find, owned: owned, equipped: equipped,
     buy: buy, equip: equip, cos: cos, shipSpec: shipSpec, shipClass: shipClass, SHIPCLASS: SHIPCLASS,
     reqRank: reqRank, rankIdxNow: rankIdxNow, rankLabel: rankLabel, rankLocked: rankLocked,
+    lockInfo: lockInfo, guildLv: guildLv, guildNameOf: guildNameOf, rankHow: rankHow,
+    shipPartId: shipPartId, shipPartIds: shipPartIds, shipCrest: shipCrest, allPartsOwned: allPartsOwned,
+    PART_SLOTS: PART_SLOTS, PART_FIELD: PART_FIELD,
     defaultOwned: defaultOwned,
     artFor: artFor, keyFor: keyFor, framePal: framePal, bakePirate: bakePirate,
     lanternColor: lanternColor, sailColor: sailColor

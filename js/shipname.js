@@ -20,6 +20,33 @@
     charred: { a: '#3d2a1c', b: '#2f2014', c: '#241810', edge: '#100a06', rivet: '#e85d04', ink: '#f08a1c', shade: '#120b06' },
     spectral: { a: '#2f7a88', b: '#256673', c: '#1a4f5a', edge: '#0a2a30', rivet: '#9ffcff', ink: '#e8ffff', shade: '#0e3a44' }
   };
+  /* v167: each themed ship set ties to its own carved nameboard palette (ShipName.crest reads the equipped set). */
+  var SETCREST = {
+    'castaway-bilge-rat': { name: 'CARVED DRIFTWOOD', a: '#9a8460', b: '#846e4c', c: '#665034', edge: '#2e2416', rivet: '#d8cdb0', ink: '#f4ecd8', shade: '#2b1a0d', nm: ['parch', 'dark'] },
+    'grand-admiral': { name: 'ADMIRALTY GILT', a: '#1d3a70', b: '#14284a', c: '#0e1a30', edge: '#060c18', rivet: '#f9c74f', ink: '#f9c74f', shade: '#0a1428', nm: ['gold', 'ink'] },
+    'trade-syndicate': { name: 'SYNDICATE LEDGER', a: '#1f6f6a', b: '#185752', c: '#113f3b', edge: '#082220', rivet: '#f9c74f', ink: '#fff3b0', shade: '#0a2a28', nm: ['white', 'dark'] },
+    'anglers-guild': { name: 'TIDEWARDEN OAK', a: '#3a6a3a', b: '#2d5230', c: '#1f3a24', edge: '#0e1f14', rivet: '#a7c957', ink: '#f4ecd8', shade: '#122414', nm: ['parch', 'dark'] },
+    'ruffian-sea-dog': { name: 'RUFFIAN IRONWOOD', a: '#4a3a2a', b: '#392c20', c: '#2a2018', edge: '#120d08', rivet: '#9aa7b2', ink: '#e8e0cc', shade: '#1a130c', nm: ['parch', 'dark'] },
+    'crimson-sea-dog': { name: 'CRIMSON BLOOD-OAK', a: '#a02626', b: '#7c1b1b', c: '#5a1212', edge: '#2a0808', rivet: '#f9c74f', ink: '#fff3b0', shade: '#3a0a0a', nm: ['white', 'dark'] },
+    'treasure-guild': { name: 'GILDED TREASURY', a: '#b58a2a', b: '#8f6a1c', c: '#6a4c10', edge: '#332408', rivet: '#fff3b0', ink: '#2a1c06', shade: '#402c0a', nm: ['ink', 'brown'] },
+    'skull-order': { name: 'BONE-BOUND ORDER', a: '#4a3a6a', b: '#382c52', c: '#281f3a', edge: '#120e1c', rivet: '#e8e0cc', ink: '#f4ecd8', shade: '#1a1426', nm: ['white', 'dark'] },
+    'ocean-crawler': { name: 'ABYSSAL SHELL', a: '#1f7a7a', b: '#175e60', c: '#0f4448', edge: '#062224', rivet: '#f08a7a', ink: '#e8ffff', shade: '#082c30', nm: ['teal', 'dark'] },
+    'parrot': { name: 'TROPICAL FEATHER', a: '#52b788', b: '#2d6a4f', c: '#1e4a36', edge: '#0a2416', rivet: '#f9c74f', ink: '#fff3b0', shade: '#0f3020', nm: ['white', 'dark'] },
+    'wailing-barnacle': { name: 'BARNACLE CRUST', a: '#5a6a64', b: '#465450', c: '#333f3c', edge: '#151c1a', rivet: '#c9d6c0', ink: '#e8e8d8', shade: '#1c2422', nm: ['parch', 'dark'] },
+    'forsaken-ashes': { name: 'ASHEN BASALT', a: '#3d2a1c', b: '#2f2014', c: '#241810', edge: '#100a06', rivet: '#e85d04', ink: '#f08a1c', shade: '#120b06', nm: ['gold', 'ink'] },
+    'bone-crusher': { name: 'BONE CRUSHER', a: '#e0d8c0', b: '#c4b898', c: '#9a8e70', edge: '#4a4030', rivet: '#6a5a44', ink: '#332c1e', shade: '#6a6048', nm: ['ink', 'brown'] },
+    'reapers-bones': { name: 'REAPER CRIMSON', a: '#7a1620', b: '#5a1018', c: '#3e0a10', edge: '#1c0406', rivet: '#140c0c', ink: '#f4ecd8', shade: '#260608', nm: ['parch', 'dark'] },
+    'dark-adventurer': { name: 'TWILIGHT OBSIDIAN', a: '#34344a', b: '#26263a', c: '#1a1a28', edge: '#0a0a12', rivet: '#8a8aa0', ink: '#c8c8e0', shade: '#10101c', nm: ['white', 'dark'] },
+    'gilded-phoenix': { name: 'GILDED PHOENIX', a: '#e0a93a', b: '#b88228', c: '#8a5c18', edge: '#3a2406', rivet: '#fff3b0', ink: '#3a1008', shade: '#5a3a0a', nm: ['ink', 'brown'] },
+    'pirate-legend': { name: 'ATHENA JADE', a: '#2f8a7a', b: '#256e66', c: '#1a504c', edge: '#062420', rivet: '#e8ffff', ink: '#e8ffff', shade: '#0a3632', nm: ['white', 'dark'] },
+    'sunken-sorrow': { name: 'SUNKEN ABYSS', a: '#2a3a6a', b: '#1f2c52', c: '#151e3a', edge: '#080c1a', rivet: '#7ad7d7', ink: '#d8e8ff', shade: '#0c1226', nm: ['white', 'dark'] }
+  };
+  var NAMECOL = { oak: ['parch', 'dark'], gilded: ['ink', 'brown'], bone: ['ink', 'brown'], charred: ['gold', 'ink'], spectral: ['white', 'dark'] };
+  Object.keys(SETCREST).forEach(function (k) {
+    var s = SETCREST[k];
+    PAL[k] = { a: s.a, b: s.b, c: s.c, edge: s.edge, rivet: s.rivet, ink: s.ink, shade: s.shade };
+    NAMECOL[k] = s.nm;
+  });
 
   /* ---------------------------------------------------------------- state */
   function S() {
@@ -55,6 +82,11 @@
 
   /* the plaque style the captain has earned from commendations */
   function crest() {
+    /* an equipped themed ship set donates its matching carved nameboard palette */
+    try {
+      var key = window.Cosmetics && Cosmetics.shipCrest ? Cosmetics.shipCrest() : '';
+      if (key && SETCREST[key]) return { id: key, name: SETCREST[key].name, at: 0, set: true };
+    } catch (e0) { }
     var n = 0;
     try {
       var s = S();
@@ -119,8 +151,7 @@
     var cx = x + Math.round((w - total) / 2) + (gap < 0 ? gap : 0);
     var cy = y + 7;
     /* Art.text only knows the named font atlases, so a hex colour would fall back to white */
-    var NAME = { oak: ['parch', 'dark'], gilded: ['ink', 'brown'], bone: ['ink', 'brown'], charred: ['gold', 'ink'], spectral: ['white', 'dark'] };
-    var NM = NAME[style] || NAME.oak;
+    var NM = NAMECOL[style] || NAMECOL.oak;
     for (i = 0; i < shown.length; i++) {
       /* dark inset shadow then the letter, so it reads as carved into the wood */
       text(ctx, shown[i], cx + 1, cy + 1, { color: NM[1], shadow: null });
@@ -246,7 +277,7 @@
   window.ShipName = {
     MAX: MAX, FEE: RENAME_FEE,
     get: get, set: set, named: named, fee: fee, open: open, close: close,
-    draw: draw, plaque: plaque, crest: crest, crestAll: crestAll,
+    draw: draw, plaque: plaque, crest: crest, crestAll: crestAll, SETCREST: SETCREST,
     state: function () { return ST; }
   };
 })();

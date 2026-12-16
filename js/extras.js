@@ -34,6 +34,8 @@
         Object.keys(d[k]).forEach(function (j) { base[k][j] = d[k][j]; });
       } else base[k] = d[k];
     });
+    /* late-added maps (Cmd.cmd / Cmd.cd, bestiary, ...) are not in fresh(): keep them from the saved blob */
+    Object.keys(d).forEach(function (k) { if (base[k] === undefined && d[k] !== undefined) base[k] = d[k]; });
     return base;
   }
   function load() {
@@ -98,6 +100,7 @@
     /* also catches thresholds reached by a direct xp jump (Letter of Recommendation) */
     claimMilestones(id, -1, a);
     checkLegend();
+    if (window.Cmd && Cmd.check) { try { Cmd.check(); } catch (e) { } }
     save();
   }
   function maxedGuilds() { var n = 0; GUILDS.forEach(function (g) { if (levelOf(g.id) >= MAXLV) n++; }); return n; }
@@ -209,6 +212,7 @@
     sfx('chest');
     try { Crew.logLine('A NEW PIRATE LEGEND IS CROWNED. THE K-11 STAIRCASE IS OPEN.'); } catch (e) { }
     save();
+    if (window.Cmd && Cmd.check) { try { Cmd.check(); } catch (e2) { } }
   }
 
   /* ------------------------------------------------------------ captain's log recap */
@@ -246,6 +250,7 @@
       g = ri(20, 35); addGold(g); guildXp('merchant', 8); if (Extras.giveCurseChest && Math.random() < 0.12) Extras.giveCurseChest();
       recap(e.name, 'THE CREW HAULED IN DRIFTING SUPPLIES: +' + g + 'g. THE DETOUR COST ' + e.delay + ' MIN.' + (why ? ' (' + why + ')' : ''), g);
     } else if (e.id === 'squall') {
+      if (window.Cmd && Cmd.bump) Cmd.bump('hazard', 1);
       guildXp('souls', 8);
       recap(e.name, 'THE CREW WEATHERED THE SQUALL. NO CARGO LOST. THE STORM COST ' + e.delay + ' MIN.' + (why ? ' (' + why + ')' : ''), 0);
     } else {
@@ -601,7 +606,7 @@
       guildXp('merchant', 14 + s.got.length * 6);
       S.flotsamAt = now();
     } else if (e.id === 'squall') {
-      if (win) { S.storm++; guildXp('souls', 24); msg = 'STEADIED THE HELM. THE STORM DELAY IS CANCELED. +1 STORM-RUNNER REP.'; }
+      if (win) { S.storm++; if (window.Cmd && Cmd.bump) Cmd.bump('hazard', 1); guildXp('souls', 24); msg = 'STEADIED THE HELM. THE STORM DELAY IS CANCELED. +1 STORM-RUNNER REP.'; }
       else { guildXp('souls', 6); msg = 'THE SQUALL BEAT YOU BACK. +' + e.delay + ' MIN.'; }
     } else {
       g = 0;

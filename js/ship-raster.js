@@ -2,7 +2,8 @@
    Layer 1 (hull):      assets/ships/hull-<sloop|brigantine|galleon|skeleton-sloop|skeleton-galleon|ghost>.png  192x144 master cell, waterline pivot (96,130)
    Layer 2 (equipment): assets/ships/{wheel,capstan,cannon}-<set>.png                                         28x28 station pieces (wheel aft, capstan midships, cannon forward)
    Layer 3 (sails):     assets/ships/sail-<set>-billow-0..2.png (52x60), sail-<set>-furled.png (52x24), figurehead-<set>.png (trimmed 16..19x18..20 quantized bow piece)
-   Sets: sailor, sovereign, kraken, ashen-dragon, vault-13-pioneer, angels-share.
+   Sets: 6 classic (sailor, sovereign, kraken, ashen-dragon, vault-13-pioneer, angels-share) plus 18 themed sets
+   (castaway-bilge-rat .. sunken-sorrow) whose hulls slice per class as hull-<set>-<sloop|brigantine|galleon>.png.
    v163: every part resolves its OWN raster set from its own cosmetic slot (a gilded wheel never repaints the sails),
    and every hull carries its own verified anchor table and scale factors. Horizontal flip mirrors the whole cell
    through the waterline pivot, so anchors, facing and the bow figurehead rake mirror in lockstep. */
@@ -11,7 +12,13 @@
   var BASE = 'assets/ships/';
   var MASTER_W = 192, MASTER_H = 144, PIVOT_X = 96, PIVOT_Y = 130;
   var SET_KEYS = ['sailor', 'sovereign', 'kraken', 'ashen-dragon', 'vault-13-pioneer', 'angels-share'];
+  var NEW_SET_KEYS = [
+    'castaway-bilge-rat', 'grand-admiral', 'trade-syndicate', 'anglers-guild', 'ruffian-sea-dog', 'crimson-sea-dog',
+    'treasure-guild', 'skull-order', 'ocean-crawler', 'parrot', 'wailing-barnacle', 'forsaken-ashes',
+    'bone-crusher', 'reapers-bones', 'dark-adventurer', 'gilded-phoenix', 'pirate-legend', 'sunken-sorrow'
+  ];
   var HULL_KEYS = ['sloop', 'brigantine', 'galleon', 'skeleton-sloop', 'skeleton-galleon', 'ghost'];
+  function validNewSet(s) { return NEW_SET_KEYS.indexOf(s) >= 0 ? s : null; }
 
   /* Per-hull geometry, verified against the 192x144 master cells (bow left when unflipped, waterline pivot 96,130):
      bounds    alpha bbox [x0,y0,x1,y1] of the hull art (used for the waterline / wake seat)
@@ -91,7 +98,12 @@
   function mulc(a, f) { return [Math.min(255, a[0] * f), Math.min(255, a[1] * f), Math.min(255, a[2] * f)]; }
   var RECOLOR = { 2: 1, 3: 1, 4: 1, 6: 1, 7: 1 };   /* crimson, ghostly teal, ashen char, krakenbone, emberforge */
   var RECACHE = {};
-  function hullImage(hullName, liv) {
+  function hullImage(hullName, liv, hullSet) {
+    /* v167: a themed hull set resolves its own per-class raster (lazy-loaded on first draw) */
+    if (hullSet) {
+      var hs = img('hull-' + hullSet + '-' + hullName);
+      return (hs && hs.naturalWidth) ? hs : null;
+    }
     var base = img('hull-' + hullName);
     if (!base) return null;
     if (!RECOLOR[liv] || !window.Art || !Art.LIVERIES) return base;
@@ -150,7 +162,7 @@
       dragonfang: 'ashen-dragon', phoenixwing: 'ashen-dragon', obsidian: 'kraken', eye: 'kraken', compassstar: 'kraken'
     }
   };
-  function validSet(s) { return SET_KEYS.indexOf(s) >= 0 ? s : null; }
+  function validSet(s) { return (SET_KEYS.indexOf(s) >= 0 || NEW_SET_KEYS.indexOf(s) >= 0) ? s : null; }
   function themeForLivery(spec, opt) {
     if (opt && validSet(opt.theme)) return opt.theme;
     spec = spec || {};
@@ -179,18 +191,26 @@
     var hull = hullForSpec(spec, opt);
     if (opt.set) {
       var forced = validSet(opt.set) || 'sailor';
-      return { hull: hull, wheel: forced, capstan: forced, cannon: forced, sails: forced, figurehead: forced, theme: forced };
+      return { hull: hull, hullSet: null, wheel: forced, capstan: forced, cannon: forced, sails: forced, figurehead: forced, theme: forced };
     }
     var theme = themeForLivery(spec, opt);
     var themeName = validSet(theme) ? theme : 'sailor';
-    var wheel = pickSet('wheel', spec.wheel) || themeName;
-    var capstan = pickSet('capstan', spec.capstan) || themeName;
-    var cannon = pickSet('cannon', spec.cannon) || themeName;
+    var parts = opt.parts || {};
+    /* v167: explicit themed-set slots win per layer; unset layers fall back to the legacy theme rules */
+    var hullSet = validNewSet(spec.hullSet) || validNewSet(parts.hull);
+    var wheelOv = validNewSet(spec.wheelSet) || validNewSet(parts.wheel);
+    var capOv = validNewSet(spec.capSet) || validNewSet(parts.cap);
+    var cannonOv = validNewSet(spec.cannonSet) || validNewSet(parts.cannon);
+    var sailOv = validNewSet(spec.sailSet) || validNewSet(parts.sails);
+    var figOv = validNewSet(spec.figSet) || validNewSet(parts.figurehead);
+    var wheel = wheelOv || pickSet('wheel', spec.wheel) || themeName;
+    var capstan = capOv || pickSet('capstan', spec.capstan) || themeName;
+    var cannon = cannonOv || pickSet('cannon', spec.cannon) || themeName;
     var motifSet = pickSet('motif', spec.motif);
     var emblemSet = pickSet('emblem', spec.emblem);
-    var sails = motifSet || emblemSet || themeName;
-    var figSet = pickSet('figurehead', spec.figurehead) || sails;
-    var out = { hull: hull, wheel: wheel, capstan: capstan, cannon: cannon, sails: sails, figurehead: figSet, theme: themeName };
+    var sails = sailOv || motifSet || emblemSet || themeName;
+    var figSet = figOv || pickSet('figurehead', spec.figurehead) || sails;
+    var out = { hull: hull, hullSet: hullSet, wheel: wheel, capstan: capstan, cannon: cannon, sails: sails, figurehead: figSet, theme: themeName };
     if (opt.parts) {
       ['wheel', 'capstan', 'cannon', 'sails', 'figurehead'].forEach(function (k) {
         var ov = validSet(opt.parts[k]);
@@ -206,6 +226,8 @@
     if (spec && spec.hullKey) return spec.hullKey;
     var klass = (spec && (spec.klass || spec['class'])) || 'sloop';
     if (klass !== 'brigantine' && klass !== 'galleon') klass = 'sloop';
+    /* a themed hull set ships sloop/brigantine/galleon art only, so it always rides its class hull */
+    if (spec && validNewSet(spec.hullSet)) return klass;
     var liv = (opt && opt.livery !== undefined) ? (opt.livery | 0) : ((spec && spec.livery) | 0);
     if (liv === 5 || liv === 9) return 'ghost';
     return klass;
@@ -237,7 +259,7 @@
     var hullKey = sets.hull;
     var lay = LAYOUT[hullKey] || LAYOUT.sloop;
     var ps = lay.scale || { gear: 1, sail: 1, fig: 1, crew: 1 };
-    var hull = hullImage(hullKey, liv);
+    var hull = hullImage(hullKey, liv, sets.hullSet);
     if (!hull) return false;
     var moored = opt.mode === 'moored';
     var fr = ((opt.frame | 0) % 3 + 3) % 3;
@@ -337,6 +359,17 @@
     return { x: Math.round(sx + mid * s), y: Math.round(sy + wy * s), half: half * s, stern: (lay.bounds[2] - PIVOT_X) * s };
   }
 
+  /* Warm the browser cache for one ship spec: themed hull per class + the five equipped station cloth/gear rasters. */
+  function preloadSpec(spec) {
+    if (!spec) return;
+    var sets = setsForSpec(spec, {});
+    if (sets.hullSet) load('hull-' + sets.hullSet + '-' + sets.hull);
+    ['wheel', 'capstan', 'cannon'].forEach(function (k) { load(k + '-' + sets[k]); });
+    load('figurehead-' + sets.figurehead);
+    load('sail-' + sets.sails + '-furled');
+    for (var f = 0; f < 3; f++) load('sail-' + sets.sails + '-billow-' + f);
+  }
+
   /* Draw an NPC / enemy hull directly by hull key (skeleton-sloop, skeleton-galleon, ghost ...) */
   function drawHull(ctx, hullKey, setKey, x, y, scale, opt) {
     opt = opt || {};
@@ -411,8 +444,8 @@
   preload();
   window.ShipRaster = {
     MASTER_W: MASTER_W, MASTER_H: MASTER_H, PIVOT_X: PIVOT_X, PIVOT_Y: PIVOT_Y,
-    SET_KEYS: SET_KEYS, HULL_KEYS: HULL_KEYS, LAYOUT: LAYOUT, PART_SET: PART_SET,
-    preload: preload, frame: frame, setForSpec: setForSpec, setsForSpec: setsForSpec, hullForSpec: hullForSpec,
+    SET_KEYS: SET_KEYS, NEW_SET_KEYS: NEW_SET_KEYS, HULL_KEYS: HULL_KEYS, LAYOUT: LAYOUT, PART_SET: PART_SET,
+    preload: preload, preloadSpec: preloadSpec, frame: frame, setForSpec: setForSpec, setsForSpec: setsForSpec, hullForSpec: hullForSpec,
     station: station, draw: draw, drawHull: drawHull, water: water, seaScene: seaScene, gulls: gulls, img: img
   };
 })();
