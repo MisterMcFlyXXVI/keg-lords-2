@@ -1,5 +1,5 @@
 /* Keg Lords — offline service worker (cache first for the game shell; Supabase traffic is never cached) */
-var CACHE = 'keg-lords-v190';
+var CACHE = 'keg-lords-v191';
 var ASSETS = [
   './',
   'index.html',
@@ -17,11 +17,6 @@ var ASSETS = [
   'js/rigging.js',
   'js/ship-raster.js',
   'assets/ui-pins.png',
-  'assets/intro/scene-1-crags.PNG',
-  'assets/intro/scene-2-storm-galleon.PNG',
-  'assets/intro/scene-3-sinking.PNG',
-  'assets/intro/scene-4-ferry-door.PNG',
-  'assets/intro/scene-5-golden-sands.PNG',
   'js/ui-pins.js',
   'assets/sprites/sliced/lean-deckhand-strip.png',
   'assets/sprites/sliced/lean-deckhand-bust.png',
@@ -155,6 +150,8 @@ var ASSETS = [
 ];
 /* v169: Sea Chart paints every island from its own maps/<slug>/ground.png. The fetch handler caches
    each painting on first view, so the chart stays offline-ready without a 100 MB install burst. */
+/* v191: the five intro cutscene paintings are also runtime-cached on first view, so the install
+   stays small and a new version takes over quickly on a phone. */
 /* v167: 18 themed ship cosmetic sets (11 rasters each: 3 class hulls, wheel, capstan, cannon, figurehead, furled + 3 billow sails = 198 PNGs) */
 (function () {
   var sets = [

@@ -345,6 +345,16 @@ window.addEventListener('load', function () {
     if (b) b.classList.add('hide');
   }, 120);
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    /* When a new service worker takes over an already-controlled page, reload once so the
+       saved web app shows the new build without a manual refresh. The first visit has no
+       controller yet, so it does not reload. */
+    var hadCtrl = !!navigator.serviceWorker.controller;
+    var swReloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadCtrl || swReloaded) return;
+      swReloaded = true;
+      location.reload();
+    });
     navigator.serviceWorker.register('sw.js').catch(function () {});
   }
 });

@@ -1,7 +1,7 @@
 {
   "gate": "keg-lords-v177",
-  "generatedAt": "2026-12-17T22:09:20.606Z",
-  "url": "http://127.0.0.1:37827",
+  "generatedAt": "2026-12-17T22:32:39.819Z",
+  "url": "http://127.0.0.1:41641",
   "viewports": {
     "390x844": {
       "name": "390x844",
@@ -44,7 +44,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "SALTMAW"
+          "detail": "SQUALL"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -74,7 +74,7 @@
         {
           "name": "Cutscene beat 1 paints varied pixel art",
           "ok": true,
-          "detail": "colour buckets=211"
+          "detail": "colour buckets=213"
         },
         {
           "name": "Cutscene starts on beat 1 after captain confirm",
@@ -124,7 +124,7 @@
         {
           "name": "Cutscene beat 2 paints varied pixel art",
           "ok": true,
-          "detail": "colour buckets=259"
+          "detail": "colour buckets=234"
         },
         {
           "name": "Enter advances cutscene to beat 3",
@@ -154,7 +154,7 @@
         {
           "name": "Cutscene beat 3 paints varied pixel art",
           "ok": true,
-          "detail": "colour buckets=209"
+          "detail": "colour buckets=201"
         },
         {
           "name": "A key advances cutscene to beat 4",
@@ -184,7 +184,7 @@
         {
           "name": "Cutscene beat 4 paints varied pixel art",
           "ok": true,
-          "detail": "colour buckets=204"
+          "detail": "colour buckets=179"
         },
         {
           "name": "Tap advances cutscene to beat 5",
@@ -214,7 +214,7 @@
         {
           "name": "Cutscene beat 5 paints varied pixel art",
           "ok": true,
-          "detail": "colour buckets=276"
+          "detail": "colour buckets=258"
         },
         {
           "name": "Final beat closes its curtain into the wake-up",
@@ -249,7 +249,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.88"
+          "detail": "dur=24 step=0.87"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -259,7 +259,7 @@
         {
           "name": "SKIP transitions to live full-sail",
           "ok": true,
-          "detail": "{\"sail\":2,\"speed\":170}"
+          "detail": "{\"sail\":2,\"speed\":171}"
         },
         {
           "name": "Touch helm controls visible after cast-off",
@@ -389,7 +389,7 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "SALTMAW"
+          "name": "SQUALL"
         },
         "cut1": {
           "beat": 1,
@@ -407,7 +407,7 @@
         "castoff": {
           "castDur": 24,
           "sail": 1,
-          "speed": 4,
+          "speed": 3,
           "skip": {
             "x": 384,
             "y": 10,
@@ -423,7 +423,7 @@
           "state": "play",
           "mode": "sail",
           "sail": 2,
-          "speed": 170,
+          "speed": 171,
           "dpad": "grid",
           "ab": "block",
           "overflow": true
@@ -521,7 +521,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "SALTMAW"
+          "detail": "TIN EAR"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -551,7 +551,7 @@
         {
           "name": "Cutscene beat 1 paints varied pixel art",
           "ok": true,
-          "detail": "colour buckets=225"
+          "detail": "colour buckets=203"
         },
         {
           "name": "Cutscene starts on beat 1 after captain confirm",
@@ -596,7 +596,7 @@
         {
           "name": "Cutscene beat 2 paints varied pixel art",
           "ok": true,
-          "detail": "colour buckets=293"
+          "detail": "colour buckets=272"
         },
         {
           "name": "A key advances cutscene to beat 3",
@@ -626,7 +626,7 @@
         {
           "name": "Cutscene beat 3 paints varied pixel art",
           "ok": true,
-          "detail": "colour buckets=219"
+          "detail": "colour buckets=201"
         },
         {
           "name": "Tap advances cutscene to beat 4",
@@ -656,7 +656,7 @@
         {
           "name": "Cutscene beat 4 paints varied pixel art",
           "ok": true,
-          "detail": "colour buckets=212"
+          "detail": "colour buckets=199"
         },
         {
           "name": "Cutscene hands off cleanly to the wake-up",
@@ -686,7 +686,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.83"
+          "detail": "dur=24 step=0.85"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -696,7 +696,7 @@
         {
           "name": "SKIP transitions to live full-sail",
           "ok": true,
-          "detail": "{\"sail\":2,\"speed\":168}"
+          "detail": "{\"sail\":2,\"speed\":167}"
         },
         {
           "name": "Touch helm controls visible after cast-off",
@@ -824,7 +824,7 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "SALTMAW"
+          "name": "TIN EAR"
         },
         "cut1": {
           "beat": 1,
@@ -858,7 +858,7 @@
           "state": "play",
           "mode": "sail",
           "sail": 2,
-          "speed": 168,
+          "speed": 167,
           "dpad": "grid",
           "ab": "block",
           "overflow": true
