@@ -217,8 +217,7 @@
     list.forEach(function (e) { total += itemValue(e); n++; });
     if (!n) return;
     S.bag = S.bag.filter(function (e) { return list.indexOf(e) < 0; });
-    var personal = Math.round(total * 0.6), hoard = total - personal;
-    Crew.addPersonal(personal); Crew.addHoard(hoard);
+    var pay = Crew.payout(total, 'fish'), personal = pay.personal, hoard = pay.hoard;
     var xp = Math.max(1, Math.round(total / 3));
     Extras.guildXp('anglers', xp);
     toast('SOLD ' + n + ': +' + personal + ' PERSONAL +' + hoard + ' HOARD +' + xp + ' ANGLER XP', 'gold');

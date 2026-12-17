@@ -11,8 +11,8 @@
   var MAX_MS = 90 * 60 * 1000;          /* a full cross-sea expedition, full sail */
   var ENCOUNTER_CHANCE = 0.35;
   var MATE_CUT = 0.25;                  /* 25% generated bonus for the first mate */
-  var PERSONAL_SHARE = 0.60;
-  var HOARD_SHARE = 0.40;
+  var PERSONAL_SHARE = 0.75;           /* every payout: 75% personal gold, 25% Crew Hoard */
+  var HOARD_SHARE = 0.25;
   var MAX_CREW = 4;
   var POLL_MS = 1500;
   var PROCESSED_CAP = 600;
@@ -20,7 +20,7 @@
   var TIERS = [
     { n: 1, name: 'DRIFTWOOD CAMP', cost: 0, desc: 'CANVAS TENTS, A DRIFTWOOD FIRE AND A PLANK BAR.' },
     { n: 2, name: 'RESTORED SHIPWRIGHT WORKSHOP', cost: 6000, desc: 'DRY-DOCK CRANE + REPAIR BENCH. +12% SLOOP HULL AND +1 CARGO ON LANDFALL.' },
-    { n: 3, name: 'GRAND SEA DOG HALL', cost: 20000, desc: 'TROPHY WALL + KEG STATUES. +15% CREW HOARD PAYOUT AND +1 CARGO ON LANDFALL.' }
+    { n: 3, name: 'GRAND SEA DOG HALL', cost: 35000, desc: 'TROPHY WALL + KEG STATUES. +15% CREW HOARD PAYOUT AND +1 CARGO ON LANDFALL.' }
   ];
   /* ids stay as the server's price list knows them (supabase kl_hoard_spend); the names are the hideout props */
   var KIT = [
@@ -249,7 +249,7 @@
     /* a guild at level 25 pays that faction 5% more, and 10% at level 50 */
     if (window.Extras && Extras.guildPerk) total = Math.round(total * Extras.guildPerk(faction || (S.voyage && S.voyage.faction) || 'hoarders'));
     /* a raised emissary flag multiplies the payout by its grade */
-    if (window.Emissary && Emissary.turnInMult) total = Math.round(total * Emissary.turnInMult(1));
+    if (window.Emissary && Emissary.payMult) total = Math.round(total * Emissary.payMult());
     if (dep('grog')) { total = Math.round(total * 1.08); setDep('grog', false); logLine('THE GROG TOAST PAID OFF: +8% ON THAT TURN-IN.'); }
     var personal = Math.round(total * PERSONAL_SHARE);
     var hoard = total - personal;
@@ -272,10 +272,10 @@
     };
   }
 
-  /* One 60 / 40 payout for every non-voyage turn-in (trails, dig and duel wins, legend runs).
-     Personal gets the rounded 60%, the Crew Hoard gets the exact remainder, so the two always sum to the total. */
+  /* One 75 / 25 payout for every non-voyage turn-in (trails, secrets, fish, tales, legend, flag retirement).
+     Personal gets the rounded 75%, the Crew Hoard gets the exact remainder, so the two always sum to the total. */
   function payout(total, why) {
-    total = Math.max(0, Math.round(total || 0));
+    total = Math.round(total); if (!isFinite(total) || total < 0) total = 0;
     var personal = Math.round(total * PERSONAL_SHARE), hoard = total - personal;
     if (personal > 0) addPersonal(personal);
     if (hoard > 0) addHoard(hoard);

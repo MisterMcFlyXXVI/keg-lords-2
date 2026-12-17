@@ -894,7 +894,7 @@
   TT.B = function () { if (TT.view === 'duel') { TD.B(); return; } TT.back(); };
   function taleLegDone() {
     var tl = TALL[TT.tale], rec = taleRec(TT.tale), leg = tl.legs[rec.leg];
-    if (!leg) return;
+    if (!leg || rec.done) return;
     U.sfx('chest');
     if (rec.leg >= tl.legs.length - 1) {
       rec.done = 1; rec.leg = tl.legs.length; rec.hit = 0; Extras.save();
@@ -908,14 +908,14 @@
   }
   function finishTale(id) {
     if (id === 'compass') {
-      if (window.Crew) { if (Crew.addPersonal) Crew.addPersonal(3200); if (Crew.addHoard) Crew.addHoard(1200); }
+      if (window.Crew) { if (Crew.payout) Crew.payout(4400, 'tale'); }
       Extras.guildXp('souls', 600); Extras.guildXp('hoarders', 450);
       Extras.addItem({ kind: 'trinket', name: "SOVEREIGN'S ASTROLABE", id: 'astrolabe', val: 500, cook: 0 });
       if (window.Cmd) { Cmd.bump('tale1', 1); Cmd.check(); if (Cmd.collect) Cmd.collect('tale_compass'); }
       toast('TALL TALE I COMPLETE: THE SUNKEN SOVEREIGN\'S COMPASS', 'gold');
       try { if (window.Crew && Crew.logLine) Crew.logLine('TALL TALE I COMPLETE. THE SUNKEN SOVEREIGN\'S COMPASS IS MADE WHOLE.'); } catch (e) { }
     } else {
-      if (window.Crew) { if (Crew.addPersonal) Crew.addPersonal(4200); if (Crew.addHoard) Crew.addHoard(1600); }
+      if (window.Crew) { if (Crew.payout) Crew.payout(5800, 'tale'); }
       Extras.guildXp('hoarders', 700); Extras.guildXp('anglers', 500);
       regItems();
       if (window.Cosmetics) { var c = Cosmetics.cos(); if (c) c.owned.fg_glacialcrown = 1; }

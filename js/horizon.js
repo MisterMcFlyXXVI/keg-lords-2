@@ -278,11 +278,12 @@
     F.flash = Math.max(0, F.flash - dt);
   };
   function win() {
+    if (F.ph === 'win') return;            /* two shells in one frame pay the kraken once */
     F.ph = 'win'; var K = F.K, s = S(), g = G();
-    Crew.addPersonal(K.gold); Crew.addHoard(Math.round(K.gold / 2)); Extras.guildXp(K.xp, 350);
+    var pay = Crew.payout(K.gold + Math.round(K.gold / 2), 'kraken'); Extras.guildXp(K.xp, 350);
     var curse = Extras.rollCurse(0.4);
     g.sloop.chests.push({ tier: 2, ashen: F.k === 'ember', curse: curse });
-    F.reward = { gold: K.gold, hoard: Math.round(K.gold / 2), curse: curse };
+    F.reward = { gold: pay.personal, hoard: pay.hoard, curse: curse };
     s.we = null; s.weDone++; Extras.stat('event', 0);
     try { Crew.logLine('THE ' + K.name + ' IS BROKEN: +' + K.gold + 'g PERSONAL, +' + Math.round(K.gold / 2) + 'g HOARD.'); } catch (e) { }
     sfx('chest'); Extras.save();

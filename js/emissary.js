@@ -158,7 +158,6 @@
     if (!unlocked(id)) {
       return { ok: false, msg: id === 'reaper' ? 'REACH BOSUN (320 XP) OR LIGHT THE REAPER SHRINE' : 'LOCKED' };
     }
-    if (S.faction && S.faction !== id) return { ok: false, msg: 'LOWER THE ' + FACTIONS[S.faction].short + ' FLAG FIRST' };
     e.faction = id; e.grade = 1; e.meter = 0; e.raisedAt = Date.now();
     save();
     var f = FACTIONS[id];
@@ -193,13 +192,15 @@
     var e = S(), f = active();
     if (!f) return { ok: false, msg: 'NO FLAG FLIES' };
     var g = grade(), gold = Math.round((RETIRE[g] || 0) * tierMul());
-    var personal = Math.round(gold * 0.6), hoard = gold - personal;
     var xp = g * (f === 'reaper' ? 200 : 150);
-    if (personal > 0) { try { window.Crew.addPersonal(personal); } catch (err) { } }
-    if (hoard > 0) { try { window.Crew.addHoard(hoard); } catch (err2) { } }
-    try { if (window.Extras && window.Extras.guildXp) window.Extras.guildXp(FACTIONS[f].xp, xp); } catch (err3) { }
+    /* the flag comes down and is saved BEFORE anything is paid: a second tap, a retry or a reload
+       can only ever find 'no flag flies', so the retirement bonus is paid exactly once */
     e.faction = null; e.grade = 1; e.meter = 0; e.lowered = (e.lowered | 0) + 1;
     save();
+    var pay = { personal: gold, hoard: 0 };
+    try { if (window.Crew && window.Crew.payout) pay = window.Crew.payout(gold, 'flag retired'); } catch (err) { }
+    var personal = pay.personal, hoard = pay.hoard;
+    try { if (window.Extras && window.Extras.guildXp) window.Extras.guildXp(FACTIONS[f].xp, xp); } catch (err3) { }
     toast('FLAG LOWERED: +' + gold + 'G RETIREMENT', gold > 0 ? 'gold' : 'grey');
     sfx('coin');
     logLine('EMISSARY FLAG LOWERED. RETIREMENT BONUS ' + gold + 'G.');
@@ -210,14 +211,14 @@
     var e = S(), f = active();
     if (!f) return { ok: false };
     var g = grade();
-    e.faction = null; e.grade = 1; e.meter = 0;
+    e.faction = null; e.grade = 1; e.meter = 0; e.heat = 0;     /* no phantom hunter heat or multiplier after a sinking */
     save();
     toast('THE ' + FACTIONS[f].short + ' FLAG SNAPS AND SINKS. GRADE LOST', 'red');
     logLine('THE EMISSARY FLAG WAS LOST WITH THE SHIP.');
     return { ok: true, lost: g, faction: f };
   }
   function reset() {
-    var e = S(); e.faction = null; e.grade = 1; e.meter = 0; save();
+    var e = S(); e.faction = null; e.grade = 1; e.meter = 0; e.heat = 0; save();
   }
 
   /* --------------------------------------------------------------- drawing */
@@ -389,7 +390,7 @@
       }
       text(ctx, 'NEXT GRADE ' + Math.round(meter() * 100) + '%', 390, gy + 2, { color: 'teal', align: 'center', shadow: 'dark' });
       text(ctx, 'RETIRES FOR ' + Math.round((RETIRE[grade()] || 0) * tierMul()) + 'G', 390, gy + 13, { color: RETIRE[grade()] ? 'gold' : 'grey', align: 'center', shadow: 'dark' });
-      text(ctx, '60% YOU / 40% HOARD', 390, gy + 24, { color: 'grey', align: 'center', shadow: 'dark' });
+      text(ctx, '75% YOU / 25% HOARD', 390, gy + 24, { color: 'grey', align: 'center', shadow: 'dark' });
       text(ctx, 'FACTION TIER ' + factionTier() + '  x' + tierMul().toFixed(2), 390, 190, { color: tierIdx() > 1 ? 'gold' : 'grey', align: 'center', shadow: 'dark' });
     } else {
       text(ctx, 'NO FLAG FLIES', 390, 70, { color: 'grey', align: 'center', shadow: 'dark' });
@@ -513,7 +514,7 @@
     active: active, grade: grade, meter: meter, mult: mult, roman: roman,
     raise: raise, lower: lower, sink: sink, addGrade: addGrade, reset: reset,
     lockedTo: lockedTo, allows: allows, hunterRisk: hunterRisk, hunterRoll: hunterRoll,
-    turnInMult: turnInMult, heat: heat, addHeat: addHeat, retirement: function () { return Math.round((RETIRE[grade()] || 0) * tierMul()); },
+    turnInMult: turnInMult, payMult: function () { return mult() * tierMul(); }, heat: heat, addHeat: addHeat, retirement: function () { return Math.round((RETIRE[grade()] || 0) * tierMul()); },
     unlocked: unlocked, rankIdx: rankIdx, factionTier: factionTier, tierMul: tierMul, tierIdx: tierIdx, TIER_NEED: TIER_NEED,
     open: open, close: close, isOpen: isOpen, draw: draw, tap: tap, act: act,
     drawPennant: drawPennant, drawBadge: drawBadge, emblem: emblem,

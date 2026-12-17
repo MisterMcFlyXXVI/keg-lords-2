@@ -136,7 +136,7 @@
     return true;
   }
   function advance(msg) {
-    var t = trail(), leg = curLeg(); if (!t || !leg) return;
+    var t = trail(), leg = curLeg(); if (!t || !leg || leg.done) return;
     leg.done = true; Extras.stat('clue', 1); Extras.guildXp('hoarders', 120); sfx('chest');
     if (t.i >= t.legs.length - 1) { finish(); return; }
     t.i++; t.shown = -1; Extras.save();
@@ -144,23 +144,24 @@
     setTimeout(function () { SC.local = false; Extras.open('scroll'); }, 400);
   }
   function finish() {
+    if (!trail()) return;
     var t = trail(), g = G(), s = S(), sc = scrollOf(t.v), mul = sc.mul, pen = t.hint ? 0.8 : 1;
     var gold = Math.round(750 * 2.5 * mul * pen);
-    Crew.addPersonal(gold); Crew.addHoard(Math.round(gold / 3)); Extras.guildXp('hoarders', Math.round(500 * mul)); Extras.guildXp('merchant', 200);
+    var tpay = Crew.payout(gold + Math.round(gold / 3), 'trail'); gold = tpay.personal; Extras.guildXp('hoarders', Math.round(500 * mul)); Extras.guildXp('merchant', 200);
     var cursed = Math.random() < sc.curse, curse = cursed ? Extras.rollCurse(1) : null, prize;
     if (cursed && g && g.sloop && g.sloop.chests) {
       g.sloop.chests.push({ tier: 3, ashen: false, curse: curse });
       prize = Extras.curseName(curse) + ' LASHED TO YOUR DECK (3X GOLD AT TURN-IN)';
     } else if (cursed) {
       var payout = Math.round(750 * 3 * mul * pen);
-      Crew.addPersonal(payout);
+      Crew.payout(payout, 'trail curse');
       prize = Extras.curseName(curse) + ' SOLD FOR +' + payout + 'G';
     } else { Extras.addItem({ kind: 'trinket', name: "COLLECTOR'S TRINKET", id: 'trinket', val: Math.round(360 * mul), cook: 0 }); prize = "A COLLECTOR'S TRINKET WORTH " + Math.round(360 * mul) + 'G (SELL AT A SEAPOST)'; }
     s.path++; s.trailDone++; s.letters++;
     var rank = s.path >= 5 ? 'III' : s.path >= 3 ? 'II' : s.path >= 1 ? 'I' : '';
     s.trail = null; Extras.save();
     if (window.Cmd && Cmd.check) Cmd.check();
-    FIN = { gold: gold, hoard: Math.round(gold / 3), prize: prize, path: s.path, rank: rank, name: sc.name };
+    FIN = { gold: gold, hoard: tpay.hoard, prize: prize, path: s.path, rank: rank, name: sc.name };
     try { Crew.logLine('ANCIENT CACHE FOUND: +' + gold + 'g. PATHFINDER ' + rank + '.'); } catch (e) { }
     toast('PATHFINDER ' + rank + '! ANCIENT CACHE FOUND', 'gold');
     if (window.Game && Game.ensureLead) Game.ensureLead('A BOTTLED LEAD');

@@ -1,7 +1,7 @@
 {
   "gate": "keg-lords-v177",
-  "generatedAt": "2026-12-17T12:24:40.361Z",
-  "url": "http://127.0.0.1:33379",
+  "generatedAt": "2026-12-17T13:17:09.329Z",
+  "url": "http://127.0.0.1:34849",
   "viewports": {
     "390x844": {
       "name": "390x844",
@@ -44,7 +44,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "TIN EAR"
+          "detail": "BRINECAP"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -74,7 +74,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.85"
+          "detail": "dur=24 step=0.83"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -84,7 +84,7 @@
         {
           "name": "SKIP transitions to live full-sail",
           "ok": true,
-          "detail": "{\"sail\":2,\"speed\":161}"
+          "detail": "{\"sail\":2,\"speed\":164}"
         },
         {
           "name": "Touch helm controls visible after cast-off",
@@ -203,7 +203,7 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "TIN EAR"
+          "name": "BRINECAP"
         },
         "castoff": {
           "castDur": 24,
@@ -224,7 +224,7 @@
           "state": "play",
           "mode": "sail",
           "sail": 2,
-          "speed": 161,
+          "speed": 164,
           "dpad": "grid",
           "ab": "block",
           "overflow": true
@@ -317,7 +317,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "REEK"
+          "detail": "SEAWRACK"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -476,7 +476,7 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "REEK"
+          "name": "SEAWRACK"
         },
         "castoff": {
           "castDur": 24,

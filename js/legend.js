@@ -586,8 +586,7 @@
   function finish() {
     var S = Extras.S(), first = !S.legend.done;
     S.legend.runs++; S.legend.done = true;
-    var gold = 3000 + Z.coins * 100, hoard = 1500;
-    Crew.addPersonal(gold); Crew.addHoard(hoard);
+    var pay = Crew.payout(4500 + Z.coins * 100, 'legend'), gold = pay.personal, hoard = pay.hoard;
     Extras.GUILDS.forEach(function (g) { Extras.guildXp(g.id, 120); });
     Z.reward = { gold: gold, hoard: hoard, first: first };
     if (first) {
@@ -663,7 +662,7 @@
       var lines = ["ATHENA'S FORTUNE VOYAGE  -  THREE TRIALS", '1  THE RELIC DIG   FIND 3 SHARDS IN 9 DIGS', '2  THE ARENA   DUEL THE SPECTRAL QUARTERMASTER', '3  THE CARGO RUN   CARRY THE CHEST THROUGH GHOST FIRE'];
       lines.forEach(function (l, i) { T(ctx, l, 240, 128 + i * 12, i ? 'ink' : 'brown', 'center', null); });
       T(ctx, 'REWARD: THE CHEST OF LEGENDS', 240, 178, 'ink', 'center', null);
-      T(ctx, '3000G+ PERSONAL  1500G HOARD  +120 XP PER GUILD', 240, 190, 'ink', 'center', null);
+      T(ctx, '3375G+ PERSONAL  1125G+ HOARD  +120 XP PER GUILD', 240, 190, 'ink', 'center', null);
       T(ctx, S.legend.done ? 'GHOST SHIP AND OUTFIT SET: UNLOCKED' : 'FIRST CLEAR: SPECTRAL GHOST SHIP AND OUTFIT SET', 240, 202, S.legend.done ? 'green' : 'brown', 'center', null);
       T(ctx, 'RUNS COMPLETED ' + S.legend.runs, 240, 214, 'ink', 'center', null);
       btn(hot, ctx, 150, 232, 180, 22, 'SET SAIL', function () { initDig(); sfx('sail'); }, { color: 'gold' });

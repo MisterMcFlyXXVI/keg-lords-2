@@ -747,8 +747,8 @@
         Art.text(ctx, 'EMISSARY ' + Emissary.grade() + '  x' + Emissary.mult().toFixed(2), 396, 64, { color: 'gold', align: 'center', shadow: 'dark' });
         Art.text(ctx, 'JOBS LOCKED TO ' + Emissary.FACTIONS[Emissary.active()].short, 396, 76, { color: 'red', align: 'center', shadow: 'dark' });
       }
-      Art.text(ctx, '60% PERSONAL', 396, 110, { color: 'gold', align: 'center', shadow: 'dark' });
-      Art.text(ctx, '40% HOARD', 396, 122, { color: 'green', align: 'center', shadow: 'dark' });
+      Art.text(ctx, '75% PERSONAL', 396, 110, { color: 'gold', align: 'center', shadow: 'dark' });
+      Art.text(ctx, '25% HOARD', 396, 122, { color: 'green', align: 'center', shadow: 'dark' });
       button(ctx, 344, 140, 104, 22, 'green');
       Art.text(ctx, '[A] SIGN', 396, 148, { color: 'white', align: 'center', shadow: 'dark' });
       /* hit area is taller than the 22px plate so a thumb lands on it (nothing else lives below) */

@@ -271,9 +271,9 @@
   /* ================================================================ DATA */
   var STAGES = [
     { n: 1, name: 'DRIFTWOOD BEACH CAMP', short: 'DRIFTWOOD CAMP', cost: 0, desc: 'TENTS, A FIREPIT, A PATCHED PIER.' },
-    { n: 2, name: 'REINFORCED PIER & CLIFF LIFT', short: 'PIER + CLIFF LIFT', cost: 5000, desc: '+10% VOYAGE TURN-IN. STALLS UNLOCK.', tag: 'pier' },
-    { n: 3, name: 'MID-CLIFF SHIPWRIGHT DRY-DOCK', short: 'SHIPWRIGHT DRY-DOCK', cost: 10000, desc: '+15% HULL ON EVERY HULL CLASS.', tag: 'drydock' },
-    { n: 4, name: 'THE GRAND SUMMIT TAVERN', short: 'GRAND SUMMIT TAVERN', cost: 20000, desc: '+15% CREW HOARD PAYOUT. TAVERN OPENS.', tag: 'summit' }
+    { n: 2, name: 'REINFORCED PIER & CLIFF LIFT', short: 'PIER + CLIFF LIFT', cost: 8000, desc: '+10% VOYAGE TURN-IN. STALLS UNLOCK.', tag: 'pier' },
+    { n: 3, name: 'MID-CLIFF SHIPWRIGHT DRY-DOCK', short: 'SHIPWRIGHT DRY-DOCK', cost: 18000, desc: '+15% HULL ON EVERY HULL CLASS.', tag: 'drydock' },
+    { n: 4, name: 'THE GRAND SUMMIT TAVERN', short: 'GRAND SUMMIT TAVERN', cost: 35000, desc: '+15% CREW HOARD PAYOUT. TAVERN OPENS.', tag: 'summit' }
   ];
   var SHOPS = [
     { id: 'ship', name: 'SHIPWRIGHT & ARMORY STALL', short: 'SHIPWRIGHT STALL', cost: 3500, art: 'rest_stall_ship', desc: 'HULLS, COSMETICS, WEAPONS.', screen: 'ship' },
