@@ -949,6 +949,8 @@
     recapOnOpen = true;
   });
 
+  /* menus freeze the voyage world, but their own water, fish and sparkles run on this clock */
+  function tickClock(dt) { M.t += dt; }
   function update(dt) {
     var m = mod(); if (!m) return;
     if (m.update) m.update(dt, G());
@@ -1141,7 +1143,7 @@
     postFx: function (ctx, cv, t) { eachW(function (m) { if (m.post) m.post(ctx, cv, t); }); },
     drawChartFx: function (ctx, g, x, y, sz, hot) { eachW(function (m) { if (m.chart) m.chart(ctx, g, x, y, sz, hot); }); },
     drawHorizon: function (ctx, g) { eachW(function (m) { if (m.horizon) m.horizon(ctx, g); }); },
-    hudSpots: hudSpots, settleRecap: settleRecap, openHub: openHub, openRecap: openRecap, deckA: deckA, pending: pending, debugQuery: debugQuery,
+    tickClock: tickClock, hudSpots: hudSpots, settleRecap: settleRecap, openHub: openHub, openRecap: openRecap, deckA: deckA, pending: pending, debugQuery: debugQuery,
     GUILDS: GUILDS, levelOf: levelOf, need: need, guildXp: guildXp, maxedGuilds: maxedGuilds, guildName: guildName,
     milestoneId: milestoneId, guildTitle: guildTitle, captainTitle: captainTitle, titleAt: titleAt, TITLES: TITLES, milestoneRewards: milestoneRewards, nextMilestone: nextMilestone, guildPerk: guildPerk, MILESTONE: MM,
     CARGO: CARGO, cargoBase: cargoBase, cargoName: cargoName, cargoBrief: cargoBrief, cargoTake: cargoTake,

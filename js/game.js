@@ -963,7 +963,7 @@
   function update(dt) {
     /* any menu over a watched voyage or live sail freezes the visual world; the
        real-time voyage clock resumes from Date.now() when the menu closes */
-    if (window.Extras && Extras.freezesVoyage && Extras.freezesVoyage()) { Extras.update(dt); return; }
+    if (window.Extras && Extras.freezesVoyage && Extras.freezesVoyage()) { if (Extras.tickClock) Extras.tickClock(dt); Extras.update(dt); return; }
     G.time += dt;
     if (window.Ambient) Ambient.frame(dt, G);
     if (window.Arc) Arc.tick(dt);

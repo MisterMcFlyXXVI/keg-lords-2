@@ -288,11 +288,13 @@
 
   /* ------------------------------------------------------------ rail fishing minigame */
   var F = null;
-  var FISH = { overWorld: false };
+  var FISH = { overWorld: false, frame: { title: 'RAIL FISHING', head: 'THE SLOOP RAIL', hint: 'HOLD A TO REEL. LEFT AND RIGHT', top: 170, walk: true } };
   FISH.open = function () {
     bind();
     F = { phase: 'ready', t: 0, meter: 0, meterT: 0, bx: 300, by: 190, bite: 0, wait: 0, ctx: context(), fish: null, tension: 0.35, prog: 0, pull: 1, pullT: 1, pullDur: 1, hard: false, snap: 0, slack: 0, grace: 0, fightT: 0, res: null, ring: 0, shadow: null };
   };
+  /* layout preview for the catch card (used by the screenshot checks) */
+  FISH.previewCatch = function () { if (!F) return; F.phase = 'result'; F.t = 0; F.res = { fish: { sp: SPECIES[0], tr: false, size: 37 }, val: 22, isNew: true, stored: true }; };
   FISH.update = function (dt) {
     if (!F) return;
     var h = Extras.util.held();
@@ -398,6 +400,35 @@
       ring(ctx, Math.round(px) + (dir > 0 ? 4 : -4), y, 5 + (t * 4 + i) % 5, 2, '#caf0f8', 3);
     }
   }
+  /* bright reef schools, a leaping fish with a splash ring, and sun glints: all on the menu clock */
+  function reefLife(ctx, t, c) {
+    if (c.storm) return;
+    var cols = c.night ? ['#4aa0c0', '#6ac8d8', '#8fe0ea'] : ['#ffb703', '#ff7b54', '#ffd166', '#e8f4ff'];
+    for (var s = 0; s < 3; s++) {
+      var base = 188 + s * 34, dir = s & 1 ? -1 : 1, sp = 11 + s * 6;
+      var cx = (t * sp + s * 170) % 640 - 80, px = dir > 0 ? cx : 480 - cx;
+      for (var k = 0; k < 5; k++) {
+        var x = Math.round(px - dir * ((k % 3) * 8 + Math.sin(t * 1.3 + k) * 3)), y = Math.round(base + Math.sin(t * 2 + k * 1.7 + s) * 4 + ((k * 5) % 9) - 4);
+        var col = cols[(s + k) % cols.length], tw = Math.floor(t * 8 + k) & 1;
+        ctx.fillStyle = col; ctx.fillRect(x - 2, y, 5, 2); ctx.fillRect(x - 1, y - 1, 3, 1); ctx.fillRect(x - 1, y + 2, 3, 1);
+        ctx.fillRect(x - dir * 3, y - 1 + tw, 1, 3); ctx.fillRect(x - dir * 4, y - 2 + tw, 1, 5);
+        ctx.fillStyle = '#14100c'; ctx.fillRect(x + dir, y, 1, 1);
+      }
+    }
+    var cyc = 6.5, ph = (t % cyc) / 0.9, n = Math.floor(t / cyc), jx = 210 + (n * 97) % 190, sy = 168;
+    if (ph < 1) {
+      var fy = sy - Math.sin(ph * Math.PI) * 30, fx = jx + ph * 26;
+      ctx.fillStyle = '#e8f4ff'; ctx.fillRect(Math.round(fx) - 4, Math.round(fy), 9, 3); ctx.fillRect(Math.round(fx) - 2, Math.round(fy) - 1, 5, 1);
+      ctx.fillStyle = '#9fd8e6'; ctx.fillRect(Math.round(fx) - 7, Math.round(fy) - 1, 3, 5);
+      ctx.fillStyle = '#14100c'; ctx.fillRect(Math.round(fx) + 3, Math.round(fy), 1, 1);
+    } else if (ph < 1.7) {
+      var rq = (ph - 1) / 0.7; ring(ctx, jx + 26, sy + 3, 4 + rq * 14, 1 + rq * 4, '#eafcff', rq < 0.6 ? 10 : 4);
+    }
+    if (!c.night) for (var g = 0; g < 9; g++) {
+      var gx = (g * 53 + 17) % 470, gy = 156 + (g * 37) % 120;
+      if (Math.floor(t * 3 + g * 1.7) % 4 === 0) { ctx.fillStyle = '#fffbe0'; ctx.fillRect(gx, gy, 2, 1); ctx.fillRect(gx, gy - 1, 1, 3); }
+    }
+  }
   function bentRod(ctx, rx, ry, bend, t) {                        /* flexes: quadratic curve; returns the tip */
     var tx = 150 - bend * 0.35, ty = 160 + bend * 0.9, mx = (rx + tx) / 2 + 2, my = (ry + ty) / 2 + bend * 0.5 - 4;
     var px = rx, py = ry;
@@ -443,6 +474,7 @@
     R(ctx, 0, 150, W, 1, c.storm ? '#0b131e' : '#caf0f8');
     for (var i = 0; i < 6; i++) Extras.util.waveRow(ctx, t, 162 + i * 22, c.storm ? '#3d5a78' : '#7fd8ee', 6 + i * 3);
     darters(ctx, t, c);
+    reefLife(ctx, t, c);
     if (c.night) { for (var s = 0; s < 18; s++) R(ctx, (s * 67) % 470 + 4, (s * 29) % 90 + 8, 1, 1, (s + Math.floor(t * 2)) % 3 ? '#fdf6e3' : '#90e0ef'); disc(ctx, 410, 40, 12, '#fdf6e3'); disc(ctx, 415, 36, 10, '#13203a'); }
     else disc(ctx, 410, 44, 14, '#fff3b0');
     drawRail(ctx, t);
@@ -520,14 +552,15 @@
     }
     if (F.phase === 'result' && F.res) {
       var r = F.res, f = r.fish;
-      Art.panel(ctx, 100, 70, 280, 150, 'parch');
+      Art.panel(ctx, 100, 70, 280, 164, 'parch');
       T(ctx, f.tr ? 'TROPHY CATCH!' : 'YOU LANDED A', 240, 80, f.tr ? 'ink' : 'brown', 'center', null);
       drawFish(ctx, 262, 128, f.sp, f.tr, false, t, 2);
       trophyPose(ctx, 110, 128, f, t);
       T(ctx, f.sp.name + (f.tr ? ' *' : ''), 240, 166, 'ink', 'center', null);
       T(ctx, f.size + ' CM    WORTH ' + r.val + 'g' + (r.isNew ? '    NEW!' : ''), 240, 178, 'brown', 'center', null);
-      T(ctx, r.stored ? 'STOWED IN THE BAG. COOK IT BELOW DECK OR SELL AT A SEAPOST.' : 'THE HOLD IS FULL - THIS ONE WENT BACK.', 240, 192, 'ink', 'center', null);
-      T(ctx, '[A] CAST AGAIN   [B] BACK', 240, 206, 'brown', 'center', null);
+      var stow = Extras.util.wrapLines(r.stored ? 'STOWED IN THE BAG. COOK IT BELOW DECK OR SELL AT A SEAPOST.' : 'THE HOLD IS FULL - THIS ONE WENT BACK.', 40);
+      stow.forEach(function (ln, li) { T(ctx, ln, 240, 192 + li * 11, 'ink', 'center', null); });
+      T(ctx, '[A] CAST AGAIN   [B] BACK', 240, 192 + stow.length * 11 + 5, 'brown', 'center', null);
     }
     btn(hot, ctx, 6, 40, 50, 14, 'BACK', function () { Extras.close(); });
     if (F.phase === 'fight') { /* nothing extra */ }
