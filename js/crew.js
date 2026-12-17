@@ -332,7 +332,11 @@
         return runOp(op).then(function () { dropOp(op); }, function (e) {
           if (isTransient(e)) throw e;
           dropOp(op);
-          notify('CREW SYNC REFUSED: ' + (e.message || 'ERROR'), 'red');
+          /* a refused spend must not leave a building standing that the server never charged for */
+          if (op.op === 'spend' && S.kit && op.arg) { delete S.kit[String(op.arg)]; refreshHoard(); save(); emit(); }
+          var why = String((e && e.message) || 'ERROR');
+          if (/BAD_KIT/.test(why)) why = 'THE SERVER PRICE LIST IS OUT OF DATE';
+          notify('CREW SYNC REFUSED: ' + why.slice(0, 40).toUpperCase(), 'red');
         });
       });
     });

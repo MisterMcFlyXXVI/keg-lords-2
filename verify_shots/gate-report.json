@@ -1,7 +1,7 @@
 {
   "gate": "keg-lords-v177",
-  "generatedAt": "2026-12-16T21:34:50.594Z",
-  "url": "http://127.0.0.1:41993",
+  "generatedAt": "2026-12-17T12:10:33.381Z",
+  "url": "http://127.0.0.1:41999",
   "viewports": {
     "390x844": {
       "name": "390x844",
@@ -74,7 +74,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.85"
+          "detail": "dur=24 step=0.83"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -84,7 +84,7 @@
         {
           "name": "SKIP transitions to live full-sail",
           "ok": true,
-          "detail": "{\"sail\":2,\"speed\":168}"
+          "detail": "{\"sail\":2,\"speed\":167}"
         },
         {
           "name": "Touch helm controls visible after cast-off",
@@ -164,7 +164,7 @@
         {
           "name": "Explore Trail opens scroll overlay",
           "ok": true,
-          "detail": "{\"state\":\"extra\",\"active\":true,\"legs\":3,\"leg\":null,\"hasCur\":true,\"hot\":3}"
+          "detail": "{\"state\":\"extra\",\"active\":true,\"legs\":3,\"leg\":null,\"hasCur\":true,\"hot\":4}"
         },
         {
           "name": "Trail overlay closes",
@@ -224,7 +224,7 @@
           "state": "play",
           "mode": "sail",
           "sail": 2,
-          "speed": 168,
+          "speed": 167,
           "dpad": "grid",
           "ab": "block",
           "overflow": true
@@ -266,7 +266,7 @@
           "legs": 3,
           "leg": null,
           "hasCur": true,
-          "hot": 3
+          "hot": 4
         }
       },
       "errors": {
@@ -317,7 +317,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "MOSSBEARD"
+          "detail": "DOG-EARED JACK"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -347,7 +347,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.82"
+          "detail": "dur=24 step=0.8"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -357,7 +357,7 @@
         {
           "name": "SKIP transitions to live full-sail",
           "ok": true,
-          "detail": "{\"sail\":2,\"speed\":164}"
+          "detail": "{\"sail\":2,\"speed\":159}"
         },
         {
           "name": "Touch helm controls visible after cast-off",
@@ -437,7 +437,7 @@
         {
           "name": "Explore Trail opens scroll overlay",
           "ok": true,
-          "detail": "{\"state\":\"extra\",\"active\":true,\"legs\":3,\"leg\":null,\"hasCur\":true,\"hot\":3}"
+          "detail": "{\"state\":\"extra\",\"active\":true,\"legs\":3,\"leg\":null,\"hasCur\":true,\"hot\":4}"
         },
         {
           "name": "Trail overlay closes",
@@ -476,12 +476,12 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "MOSSBEARD"
+          "name": "DOG-EARED JACK"
         },
         "castoff": {
           "castDur": 24,
-          "sail": 1,
-          "speed": 1,
+          "sail": 0,
+          "speed": 0,
           "skip": {
             "x": 597,
             "y": 6,
@@ -497,7 +497,7 @@
           "state": "play",
           "mode": "sail",
           "sail": 2,
-          "speed": 164,
+          "speed": 159,
           "dpad": "grid",
           "ab": "block",
           "overflow": true
@@ -539,7 +539,7 @@
           "legs": 3,
           "leg": null,
           "hasCur": true,
-          "hot": 3
+          "hot": 4
         }
       },
       "errors": {

@@ -1290,6 +1290,10 @@
   window.Screens = {
     resetAct: resetAct, resetOpen: function () { return RESET.step > 0; },
     stage: function (ctx, title, fn, g, o) { return isMob() ? mobileCabinet(ctx, title, fn, g, o) : fn(ctx, g); },
+    stageOrigin: function (o) {
+      o = o || {}; var port = Viewport.portrait;
+      return { x: port ? 0 : Math.round((Viewport.w - W) / 2), y: port ? (o.top !== undefined ? o.top : Math.round((Viewport.h - H) / 2)) : 0 };
+    },
     drawShop: drawShop, drawTavern: drawTavern, drawTally: drawTally,
     drawVoyage: drawVoyage, drawCrew: drawCrew, drawDeck: drawDeck, drawDeckBackdrop: drawDeckBackdrop,
     deckBarrel: deckBarrel, bar: bar, CATS: CATS

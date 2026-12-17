@@ -464,7 +464,7 @@
     return spr('qshadow', 72, 14, function (g) { ellShadow(g, 36, 0, 32, 12, 'rgba(6,4,14,.60)'); D(g, 'rgba(6,4,14,.35)', 10, 3, 52, 10, 0); }, false);
   }
 
-  var LEG = { overWorld: false };
+  var LEG = { overWorld: false, frame: { title: 'LEGEND VOYAGE', head: 'THE SPECTRAL GROTTO', hint: 'WALK WITH THE PAD. A TO USE', walk: true } };
   LEG.open = function () { Z = { stage: 'hub', t: 0, msg: '', done: false }; };
 
   /* ---- stage 1: relic dig (6x4 grid, 3 shards, 9 digs; numbers = steps to the nearest shard) ---- */

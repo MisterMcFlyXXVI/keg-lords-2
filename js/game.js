@@ -469,6 +469,17 @@
     Chiptune.sfx('map');
   }
   /* Tapping the NEXT banner: set course directly, or open and focus the destination on the chart. */
+  /* Closing the arrival log hands the captain straight to the next lead: one NEXT toast, and no
+     second 'while you were away' page stacked on top of the log they just read. */
+  function closeVoyageLog() {
+    G.state = 'play'; G.logClosedAt = Date.now();
+    Chiptune.sfx('ui');
+    if (window.Extras && Extras.settleRecap) Extras.settleRecap();
+    try {
+      var gi = window.UI && UI.nextGoalInfo ? UI.nextGoalInfo(G) : null;
+      if (gi && gi.text) addToast('NEXT: ' + gi.text, 'gold');
+    } catch (e) { }
+  }
   function nextGoalTap() {
     if (G.state !== 'play' || G.mode !== 'sail' || !G.nextTap) return;
     var t = G.nextTap;
@@ -497,7 +508,7 @@
       if (window.Expedition) Expedition.setCinematic(false);
       return;
     }
-    if (G.state === 'voyagelog') { G.state = 'play'; Chiptune.sfx('ui'); return; }
+    if (G.state === 'voyagelog') { closeVoyageLog(); return; }
     if (G.state === 'title') {
       var ht = hotspotAt(G.hotspots, vx, vy);
       if (!ht) return;
@@ -619,7 +630,7 @@
     ensureAudio();
     if (window.Intro && Intro.castoffActive && Intro.castoffActive()) { Intro.skipCastoff(); return; }
     if (G.state === 'cinematic') { openDeck(); return; }
-    if (G.state === 'voyagelog') { G.state = 'play'; return; }
+    if (G.state === 'voyagelog') { closeVoyageLog(); return; }
     if (G.state === 'tavernroom' && window.Restoration) { Restoration.roomA(); return; }
     if (G.state === 'play' && window.Expedition && Expedition.eventPrompt()) { Expedition.engageEvent(); return; }
     if (G.state === 'title') {
@@ -662,7 +673,7 @@
     ensureAudio();
     if (window.Intro && Intro.castoffActive && Intro.castoffActive()) { Intro.skipCastoff(); return; }
     if (G.state === 'cinematic') { if (window.Expedition) Expedition.setCinematic(false); return; }
-    if (G.state === 'voyagelog') { G.state = 'play'; return; }
+    if (G.state === 'voyagelog') { closeVoyageLog(); return; }
     if (G.state === 'tavernroom' || G.state === 'restore') { closeOverlay(); return; }
     if (G.state === 'play' && window.Expedition && Expedition.eventPrompt()) { Expedition.passEvent(); return; }
     if (G.state === 'pirates') { if (window.Pirate) Pirate.back(); return; }
@@ -837,7 +848,7 @@
     if (window.Extras && Extras.flag) Extras.flag('voyage');
     if (window.Expedition) Expedition.begin(v);
     G.mapTab = G.maps.length + 1;
-    G.state = 'play';
+    G.state = 'play'; G.signedAt = Date.now();
     Chiptune.sfx('sail');
     addToast('VOYAGE SIGNED: ' + v.toName + '  ETA ' + Crew.fmtMs(Crew.timeLeft(v)), 'gold');
   }
@@ -1262,7 +1273,7 @@
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     if (window.Life) Life.sky(ctx, G);
     if (window.Life && Life.night() && World.lanterns) drawNightGlow();
-    if (G.state === 'voyagelog' && window.Expedition) { G.hotspots = Expedition.drawLog(ctx, G); return; }
+    if (G.state === 'voyagelog' && window.Expedition) { G.hotspots = Screens.stage(ctx, "CAPTAIN'S VOYAGE LOG", Expedition.drawLog, G, { head: 'ANCHOR DOWN', hint: 'TAP ANYWHERE TO CLOSE', top: 190 }); return; }
     if (G.state === 'shipname' && window.ShipName) { G.hotspots = ShipName.draw(ctx, G); return; }
     if (G.state === 'commend' && window.Cmd) { G.hotspots = Cmd.draw(ctx, G); return; }
     if (G.state === 'emissary' && window.Emissary) { G.hotspots = Emissary.draw(ctx, G); return; }

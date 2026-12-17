@@ -587,7 +587,7 @@
       row('WEATHER', l.weather || 'FAIR WINDS');
       y += 4;
       Art.text(ctx, 'STERN-LINE CATCHES', 66, y, { color: 'brown', shadow: null }); y += 12;
-      if (!l.catches || !l.catches.length) Art.text(ctx, 'A QUIET LINE. NO FISH.', 66, y, { color: 'ink', shadow: null });
+      if (!l.catches || !l.catches.length) { Art.text(ctx, 'A QUIET LINE. NO FISH.', 66, y, { color: 'ink', shadow: null }); y += 12; }
       else {
         for (var i = 0; i < l.catches.length && i < 6; i++) {
           Art.text(ctx, '- ' + l.catches[i].name, 72, y, { color: 'ink', shadow: null });

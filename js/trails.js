@@ -394,7 +394,7 @@
   });
 
   /* ------------------------------------------------------------ the parchment scroll */
-  var SC = { local: false, sel: 0, confirm: false }, SCROLL = { overWorld: false };
+  var SC = { local: false, sel: 0, confirm: false }, SCROLL = { overWorld: false, frame: { title: "CARTOGRAPHER'S TRAILS", head: 'FIELD GUIDE', hint: 'TAP CLOSE WHEN READY', top: 200 } };
   SCROLL.open = function () { SC.t = 0; SC.confirm = false; };
   SCROLL.update = function (dt) { SC.t = (SC.t || 0) + dt; };
   SCROLL.back = function () { Extras.close(); }; SCROLL.A = function () { Extras.close(); };

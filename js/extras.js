@@ -926,10 +926,15 @@
     frameAcc = 0;
     if (window.Crew && g.state !== 'title') {
       scheduleTick(g);
-      if (recapOnOpen && (S.unseen > 0 || recapAwayWorthy()) && g.state === 'play' && !document.hidden) { recapOnOpen = false; hiddenAt = 0; openRecap(); }
+      /* the recap waits out a fresh signing, a diorama walk, a live prompt and the arrival log: one page at a time */
+      var calm = g.mode !== 'diorama' && !(g.signedAt && Date.now() - g.signedAt < 7000) && !(g.logClosedAt && Date.now() - g.logClosedAt < 4000) &&
+        !(window.Expedition && Expedition.eventPrompt && Expedition.eventPrompt());
+      if (recapOnOpen && calm && (S.unseen > 0 || recapAwayWorthy()) && g.state === 'play' && !document.hidden) { recapOnOpen = false; hiddenAt = 0; openRecap(); }
     }
   }
   var hiddenAt = 0;
+  /* the arrival log already told the story of this return: mark it read instead of paging it again */
+  function settleRecap() { recapOnOpen = false; hiddenAt = 0; }
   /* a quiet return still gets a page when the voyage moved on, caught something, or arrived while away */
   function recapAwayWorthy() {
     if (!hiddenAt || now() - hiddenAt < 45000) return false;
@@ -951,8 +956,18 @@
   function draw(ctx, g) {
     var m = mod(), hot = [];
     if (!m) { M.hot = hot; return hot; }
-    if (m.draw) m.draw(ctx, g, hot);
-    if (m.thumbClose) thumbClose(ctx, hot);
+    var V = window.Viewport, fr = m.frame;
+    M.off = null;
+    if (fr && V && V.mobile && window.Screens && Screens.stage) {
+      /* legacy 480x320 art boxes sit inside the phone cabinet: header, hint, a thumb-sized CLOSE plate */
+      var o = { head: fr.head, hint: fr.hint, top: fr.top === undefined ? 170 : fr.top, walk: !!fr.walk };
+      hot = Screens.stage(ctx, fr.title || 'MENU', function (c) { var h = []; if (m.draw) m.draw(c, g, h); return h; }, g, o);
+      hot.forEach(function (h) { if (h.act === 'close' && !h.fn) h.fn = function () { back(); }; });
+      M.off = Screens.stageOrigin ? Screens.stageOrigin(o) : null;
+    } else {
+      if (m.draw) m.draw(ctx, g, hot);
+      if (m.thumbClose) thumbClose(ctx, hot);
+    }
     M.hot = hot;
     return hot;
   }
@@ -993,7 +1008,7 @@
       }
     }
     if (near) { if (near.fn) near.fn(x, y); return; }
-    if (m && m.tap) m.tap(x, y);
+    if (m && m.tap) m.tap(x - (M.off ? M.off.x : 0), y - (M.off ? M.off.y : 0));
   }
 
   /* the watch-voyage view asks first whether A should start a live event */
@@ -1126,7 +1141,7 @@
     postFx: function (ctx, cv, t) { eachW(function (m) { if (m.post) m.post(ctx, cv, t); }); },
     drawChartFx: function (ctx, g, x, y, sz, hot) { eachW(function (m) { if (m.chart) m.chart(ctx, g, x, y, sz, hot); }); },
     drawHorizon: function (ctx, g) { eachW(function (m) { if (m.horizon) m.horizon(ctx, g); }); },
-    hudSpots: hudSpots, openHub: openHub, openRecap: openRecap, deckA: deckA, pending: pending, debugQuery: debugQuery,
+    hudSpots: hudSpots, settleRecap: settleRecap, openHub: openHub, openRecap: openRecap, deckA: deckA, pending: pending, debugQuery: debugQuery,
     GUILDS: GUILDS, levelOf: levelOf, need: need, guildXp: guildXp, maxedGuilds: maxedGuilds, guildName: guildName,
     milestoneId: milestoneId, guildTitle: guildTitle, captainTitle: captainTitle, titleAt: titleAt, TITLES: TITLES, milestoneRewards: milestoneRewards, nextMilestone: nextMilestone, guildPerk: guildPerk, MILESTONE: MM,
     CARGO: CARGO, cargoBase: cargoBase, cargoName: cargoName, cargoBrief: cargoBrief, cargoTake: cargoTake,
