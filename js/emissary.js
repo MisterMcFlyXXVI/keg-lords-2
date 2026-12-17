@@ -136,7 +136,9 @@
   function hunterRisk() {
     var a = active();
     if (!a) return 0;
-    var base = a === 'reaper' ? 0 : HUNTER[grade()];   /* the reaper hunts; its own hold still draws sharks */
+    /* a Reaper's Bones flag is a bounty to every other reaper: it draws hunters from Grade I and always
+       a notch more often than the other flags */
+    var base = HUNTER[grade()] + (a === 'reaper' ? 0.10 : 0);
     return clamp(base + (S().heat || 0), 0, 0.75);
   }
   function hunterRoll() {
