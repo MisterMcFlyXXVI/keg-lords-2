@@ -1,7 +1,7 @@
 {
   "gate": "keg-lords-v177",
-  "generatedAt": "2026-12-17T21:54:00.517Z",
-  "url": "http://127.0.0.1:45193",
+  "generatedAt": "2026-12-17T22:09:20.606Z",
+  "url": "http://127.0.0.1:37827",
   "viewports": {
     "390x844": {
       "name": "390x844",
@@ -44,7 +44,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "IRONBESS"
+          "detail": "SALTMAW"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -60,6 +60,11 @@
           "name": "Cutscene beat 1 painting + cue",
           "ok": true,
           "detail": "assets/intro/scene-1-crags.PNG / crags"
+        },
+        {
+          "name": "Cutscene beat 1 settles after its curtain transition",
+          "ok": true,
+          "detail": "trans=0"
         },
         {
           "name": "Cutscene beat 1 SKIP >= 44 CSS px",
@@ -87,6 +92,11 @@
           "detail": ""
         },
         {
+          "name": "Curtain closes over the old beat before the swap",
+          "ok": true,
+          "detail": "{\"beat\":1,\"trans\":0.16}"
+        },
+        {
           "name": "Tap advances cutscene to beat 2",
           "ok": true,
           "detail": ""
@@ -100,6 +110,11 @@
           "name": "Cutscene beat 2 painting + cue",
           "ok": true,
           "detail": "assets/intro/scene-2-storm-galleon.PNG / storm"
+        },
+        {
+          "name": "Cutscene beat 2 settles after its curtain transition",
+          "ok": true,
+          "detail": "trans=0"
         },
         {
           "name": "Cutscene beat 2 SKIP >= 44 CSS px",
@@ -127,6 +142,11 @@
           "detail": "assets/intro/scene-3-sinking.PNG / sinking"
         },
         {
+          "name": "Cutscene beat 3 settles after its curtain transition",
+          "ok": true,
+          "detail": "trans=0"
+        },
+        {
           "name": "Cutscene beat 3 SKIP >= 44 CSS px",
           "ok": true,
           "detail": "71.5x46.3"
@@ -134,7 +154,7 @@
         {
           "name": "Cutscene beat 3 paints varied pixel art",
           "ok": true,
-          "detail": "colour buckets=208"
+          "detail": "colour buckets=209"
         },
         {
           "name": "A key advances cutscene to beat 4",
@@ -150,6 +170,11 @@
           "name": "Cutscene beat 4 painting + cue",
           "ok": true,
           "detail": "assets/intro/scene-4-ferry-door.PNG / ferry"
+        },
+        {
+          "name": "Cutscene beat 4 settles after its curtain transition",
+          "ok": true,
+          "detail": "trans=0"
         },
         {
           "name": "Cutscene beat 4 SKIP >= 44 CSS px",
@@ -177,6 +202,11 @@
           "detail": "assets/intro/scene-5-golden-sands.PNG / golden"
         },
         {
+          "name": "Cutscene beat 5 settles after its curtain transition",
+          "ok": true,
+          "detail": "trans=0"
+        },
+        {
           "name": "Cutscene beat 5 SKIP >= 44 CSS px",
           "ok": true,
           "detail": "71.5x46.3"
@@ -185,6 +215,11 @@
           "name": "Cutscene beat 5 paints varied pixel art",
           "ok": true,
           "detail": "colour buckets=276"
+        },
+        {
+          "name": "Final beat closes its curtain into the wake-up",
+          "ok": true,
+          "detail": ""
         },
         {
           "name": "Cutscene hands off cleanly to the wake-up",
@@ -214,7 +249,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.87"
+          "detail": "dur=24 step=0.88"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -326,6 +361,7 @@
         "gate-390-title.png",
         "gate-390-captain.png",
         "gate-390-cut-1.png",
+        "gate-390-cut-transition.png",
         "gate-390-cut-2.png",
         "gate-390-cut-3.png",
         "gate-390-cut-4.png",
@@ -353,7 +389,7 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "IRONBESS"
+          "name": "SALTMAW"
         },
         "cut1": {
           "beat": 1,
@@ -371,7 +407,7 @@
         "castoff": {
           "castDur": 24,
           "sail": 1,
-          "speed": 2,
+          "speed": 4,
           "skip": {
             "x": 384,
             "y": 10,
@@ -485,7 +521,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "HALF-HITCH"
+          "detail": "SALTMAW"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -501,6 +537,11 @@
           "name": "Cutscene beat 1 painting + cue",
           "ok": true,
           "detail": "assets/intro/scene-1-crags.PNG / crags"
+        },
+        {
+          "name": "Cutscene beat 1 settles after its curtain transition",
+          "ok": true,
+          "detail": "trans=0"
         },
         {
           "name": "Cutscene beat 1 SKIP >= 44 CSS px",
@@ -543,6 +584,11 @@
           "detail": "assets/intro/scene-2-storm-galleon.PNG / storm"
         },
         {
+          "name": "Cutscene beat 2 settles after its curtain transition",
+          "ok": true,
+          "detail": "trans=0"
+        },
+        {
           "name": "Cutscene beat 2 SKIP >= 44 CSS px",
           "ok": true,
           "detail": "107.2x53.6"
@@ -568,6 +614,11 @@
           "detail": "assets/intro/scene-3-sinking.PNG / sinking"
         },
         {
+          "name": "Cutscene beat 3 settles after its curtain transition",
+          "ok": true,
+          "detail": "trans=0"
+        },
+        {
           "name": "Cutscene beat 3 SKIP >= 44 CSS px",
           "ok": true,
           "detail": "107.2x53.6"
@@ -575,7 +626,7 @@
         {
           "name": "Cutscene beat 3 paints varied pixel art",
           "ok": true,
-          "detail": "colour buckets=217"
+          "detail": "colour buckets=219"
         },
         {
           "name": "Tap advances cutscene to beat 4",
@@ -591,6 +642,11 @@
           "name": "Cutscene beat 4 painting + cue",
           "ok": true,
           "detail": "assets/intro/scene-4-ferry-door.PNG / ferry"
+        },
+        {
+          "name": "Cutscene beat 4 settles after its curtain transition",
+          "ok": true,
+          "detail": "trans=0"
         },
         {
           "name": "Cutscene beat 4 SKIP >= 44 CSS px",
@@ -640,7 +696,7 @@
         {
           "name": "SKIP transitions to live full-sail",
           "ok": true,
-          "detail": "{\"sail\":2,\"speed\":171}"
+          "detail": "{\"sail\":2,\"speed\":168}"
         },
         {
           "name": "Touch helm controls visible after cast-off",
@@ -768,7 +824,7 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "HALF-HITCH"
+          "name": "SALTMAW"
         },
         "cut1": {
           "beat": 1,
@@ -802,7 +858,7 @@
           "state": "play",
           "mode": "sail",
           "sail": 2,
-          "speed": 171,
+          "speed": 168,
           "dpad": "grid",
           "ab": "block",
           "overflow": true
@@ -861,7 +917,7 @@
     }
   },
   "summary": {
-    "passed": 119,
+    "passed": 130,
     "failed": 0,
     "pageErrors": 0,
     "consoleErrors": 0,

@@ -2,8 +2,9 @@
  *
  * Cutscene  the 5-beat Keg Lords intro plays first on the GBA pixel buffer using the
  *           paintings in assets/intro/. Each beat carries a parchment caption and a
- *           procedural chiptune cue (Chiptune.setCue). Tap / A / Enter advance,
- *           B / SKIP / Esc leave for the wake-up; a 44 CSS px SKIP plate stays on top.
+ *           procedural chiptune cue (Chiptune.setCue). A GBA barn-door curtain closes
+ *           between beats and swaps the painting and cue at full cover. Tap / A / Enter
+ *           advance, B / SKIP / Esc leave for the wake-up; a 44 CSS px SKIP plate stays on top.
  * Act 1  fade in from black on the Eastern Cove wake-up and tap the bottle.
  * Act 2  the note closes and the camera pans to the SW Harbor Pier, where the
  *        captain, Larinna and the moored starter sloop in its furled harbor rig
@@ -75,6 +76,7 @@
       caption: 'Step through the frame into warm sunlight and tavern song—Golden Sands awaits.' }
   ];
   var SEA_TONES = ['#0b1016', '#111a22', '#18262f', '#20363f'];
+  var CUT_TRANS = 0.62;   /* GBA curtain between beats: 0.31 s close, 0.31 s open */
   var cutImgs = [];
   var cutChromeTimer = null;
 
@@ -178,22 +180,18 @@
   function cutCue(beat) { try { if (window.Chiptune && Chiptune.setCue) Chiptune.setCue(CUT_BEATS[beat].cue); } catch (e) { } }
   function startCutscene() {
     for (var i = 0; i < CUT_BEATS.length; i++) cutImg(i);
-    C.cut = { active: true, beat: 0, t: 0 };
+    C.cut = { active: true, beat: 0, t: 0, tr: null };
     if (window.Game && Game.g) Game.g.state = 'title';
     setCutChrome(true);
     cutCue(0);
   }
-  function cutGo(beat) {
-    if (!cutsceneActive()) return;
-    if (beat >= CUT_BEATS.length) { finishCut(); return; }
-    C.cut.beat = beat; C.cut.t = 0;
-    cutCue(beat);
-  }
+  /* Every beat change runs through the curtain: the ink panels close over the old painting,
+     the beat and its chiptune cue swap at full cover, then the panels open on the new one.
+     to === CUT_BEATS.length closes into the Golden Sands wake-up instead. */
   function advanceCut(auto) {
-    if (!cutsceneActive()) return;
+    if (!cutsceneActive() || C.cut.tr) return;
     if (!auto) sfx('ui');
-    if (C.cut.beat >= CUT_BEATS.length - 1) { finishCut(); return; }
-    cutGo(C.cut.beat + 1);
+    C.cut.tr = { to: C.cut.beat + 1, t: 0, dur: CUT_TRANS, switched: false };
   }
   function skipCut() {
     if (!cutsceneActive()) return;
@@ -217,6 +215,25 @@
   }
   function updateCutscene(dt) {
     var c = C.cut; if (!c || !c.active) return;
+    var tr = c.tr;
+    if (tr) {
+      var half = tr.dur / 2;
+      if (!tr.switched) {
+        tr.t += dt;
+        if (tr.t >= half) {
+          if (tr.to >= CUT_BEATS.length) { finishCut(); return; }
+          if (!cutImgReady(tr.to)) { tr.t = half; return; }   /* hold the closed curtain until the next painting arrives */
+          tr.switched = true;
+          c.beat = tr.to; c.t = 0;
+          cutCue(tr.to);
+          try { if (window.Chiptune && Chiptune.cueProgress) Chiptune.cueProgress(0); } catch (e) { }
+        }
+      } else {
+        tr.t += dt;
+        if (tr.t >= tr.dur) c.tr = null;
+      }
+      if (c.tr) return;   /* the beat clock waits for the curtain to open */
+    }
     var b = CUT_BEATS[c.beat];
     if (!cutImgReady(c.beat)) { c.t = 0; return; }   /* hold the beat until its painting arrives */
     c.t += dt;
@@ -657,6 +674,34 @@
       Art.text(ctx, hint + (blink ? ' >' : '  '), cm.x + cm.boxW - cm.padX, hy, { color: 'ink', align: 'right', shadow: null });
     }
   }
+  function drawCutCurtain(ctx, tr, bw, bh) {
+    /* GBA barn-door curtain: two deep-ink panels with a 4-tone dithered fringe and a
+       brass seam close over the old painting, then open on the new one. */
+    var half = tr.dur / 2;
+    var p = tr.t < half ? (tr.t / half) : (1 - (tr.t - half) / half);
+    p = clamp(p, 0, 1);
+    if (p <= 0) return;
+    var cover = Math.ceil((bw / 2 + 8) * p);
+    var fringe = Math.min(20, cover);
+    for (var side = 0; side < 2; side++) {
+      var x0 = side === 0 ? 0 : bw - cover;
+      ctx.fillStyle = SEA_TONES[0];
+      ctx.fillRect(x0, 0, cover, bh);
+      /* dithered fringe stepping through the 4 sea tones toward the seam */
+      for (var i = 0; i < fringe; i += 2) {
+        var fx = side === 0 ? x0 + cover - fringe + i : x0 + i;
+        var tone = i < fringe * 0.34 ? SEA_TONES[1] : (i < fringe * 0.67 ? SEA_TONES[2] : SEA_TONES[3]);
+        ctx.fillStyle = tone;
+        for (var y = ((i / 2) & 1) ? 0 : 2; y < bh; y += 4) ctx.fillRect(fx, y, 2, 2);
+      }
+      /* 1px ink outline then a 2px brass seam on the leading edge */
+      var bx = side === 0 ? x0 + cover - 2 : x0;
+      ctx.fillStyle = PAL.ink;
+      ctx.fillRect(side === 0 ? x0 + cover : x0 - 1, 0, 1, bh);
+      ctx.fillStyle = PAL.brass; ctx.fillRect(bx, 0, 2, bh);
+      ctx.fillStyle = '#f0d089'; ctx.fillRect(side === 0 ? bx + 1 : bx, 0, 1, bh);
+    }
+  }
   function drawCutSkipPlate(ctx) {
     var r = castoffSkipRect();
     hudBox(ctx, r.x, r.y, r.w, r.h);
@@ -752,6 +797,8 @@
       }
       drawCutCaption(ctx, cutCaptionMetrics(b, bw, bh, false), c, b, t, null);
     }
+    /* curtain between beats (also covers the caption box, never the title plate or SKIP) */
+    if (c.tr) drawCutCurtain(ctx, c.tr, bw, bh);
     /* stepped black fade-in (4 hard steps, never a smooth ramp) */
     if (t < 0.48) {
       var stepA = [0.75, 0.5, 0.25][Math.floor(t / 0.12)] || 0;
@@ -769,6 +816,7 @@
       phase: phase(), act: phase(),
       cutscene: cutsceneActive(),
       cutBeat: cutsceneActive() ? C.cut.beat + 1 : 0,
+      cutTransition: cutsceneActive() && C.cut.tr ? +(C.cut.tr.t / C.cut.tr.dur).toFixed(2) : 0,
       fade: s ? +(s.fade || 0).toFixed(3) : +(C.fade || 0).toFixed(3),
       fadeDur: s ? (s.fadeDur || FADE_SEC) : C.fadeDur,
       fadeAlpha: s && s.placed ? +(clamp((s.fade || 0) / (s.fadeDur || FADE_SEC), 0, 1)).toFixed(3) : 0,
@@ -819,7 +867,8 @@
       return {
         beat: C.cut.beat + 1, total: CUT_BEATS.length, t: +C.cut.t.toFixed(2), dur: b.dur,
         title: b.title, sub: b.sub, caption: b.caption, cue: b.cue, img: b.img,
-        imgReady: cutImgReady(C.cut.beat)
+        imgReady: cutImgReady(C.cut.beat),
+        transitioning: !!C.cut.tr, trans: C.cut.tr ? +(C.cut.tr.t / C.cut.tr.dur).toFixed(2) : 0
       };
     },
     /* live cast-off surface used by Game and the visual gate */

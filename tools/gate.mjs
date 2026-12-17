@@ -238,6 +238,7 @@ async function runView(browser, view, baseUrl) {
       });
       check('Cutscene beat ' + n + ' caption matches script', info.st.caption === EXPECT_CUT[n - 1], info.st.caption);
       check('Cutscene beat ' + n + ' painting + cue', info.st.imgReady && new RegExp('scene-' + n + '-').test(info.st.img) && info.st.cue === EXPECT_CUE[n - 1], info.st.img + ' / ' + info.st.cue);
+      check('Cutscene beat ' + n + ' settles after its curtain transition', info.st.transitioning === false, 'trans=' + info.st.trans);
       check('Cutscene beat ' + n + ' SKIP >= 44 CSS px', css.w >= 44 && css.h >= 44, css.w.toFixed(1) + 'x' + css.h.toFixed(1));
       check('Cutscene beat ' + n + ' paints varied pixel art', art >= 12, 'colour buckets=' + art);
       await shot('cut-' + n);
@@ -258,34 +259,41 @@ async function runView(browser, view, baseUrl) {
     if (view.short === '390') {
       /* portrait path: tap, Enter, A key (KeyZ) and tap through all 5 beats into the wake-up */
       await bufferTap(240, 140);
-      await waitFor(() => Intro.cutState() && Intro.cutState().beat === 2, null, 5000);
+      await waitFor(() => Intro.cutState() && Intro.cutState().transitioning === true, null, 3000);
+      const tr1 = await page.evaluate(() => Intro.cutState());
+      check('Curtain closes over the old beat before the swap', tr1.transitioning === true && tr1.beat === 1, JSON.stringify({ beat: tr1.beat, trans: tr1.trans }));
+      await page.waitForTimeout(120);
+      await shot('cut-transition');
+      await waitFor(() => Intro.cutState() && Intro.cutState().beat === 2 && !Intro.cutState().transitioning, null, 5000);
       check('Tap advances cutscene to beat 2', true);
       await cutShot(2);
       await page.keyboard.press('Enter');
-      await waitFor(() => Intro.cutState() && Intro.cutState().beat === 3, null, 5000);
+      await waitFor(() => Intro.cutState() && Intro.cutState().beat === 3 && !Intro.cutState().transitioning, null, 5000);
       check('Enter advances cutscene to beat 3', true);
       await cutShot(3);
       await page.keyboard.press('KeyZ');
-      await waitFor(() => Intro.cutState() && Intro.cutState().beat === 4, null, 5000);
+      await waitFor(() => Intro.cutState() && Intro.cutState().beat === 4 && !Intro.cutState().transitioning, null, 5000);
       check('A key advances cutscene to beat 4', true);
       await cutShot(4);
       await bufferTap(240, 140);
-      await waitFor(() => Intro.cutState() && Intro.cutState().beat === 5, null, 5000);
+      await waitFor(() => Intro.cutState() && Intro.cutState().beat === 5 && !Intro.cutState().transitioning, null, 5000);
       check('Tap advances cutscene to beat 5', true);
       await cutShot(5);
       await bufferTap(240, 140);
+      await waitFor(() => Intro.cutState() && Intro.cutState().transitioning === true, null, 3000);
+      check('Final beat closes its curtain into the wake-up', await page.evaluate(() => { const s = Intro.cutState(); return !!s && s.beat === 5 && s.transitioning === true; }));
     } else {
       /* landscape path: Enter, A key (KeyA), tap to beat 4, then the on-canvas SKIP plate ends the intro */
       await page.keyboard.press('Enter');
-      await waitFor(() => Intro.cutState() && Intro.cutState().beat === 2, null, 5000);
+      await waitFor(() => Intro.cutState() && Intro.cutState().beat === 2 && !Intro.cutState().transitioning, null, 5000);
       check('Enter advances cutscene to beat 2', true);
       await cutShot(2);
       await page.keyboard.press('KeyA');
-      await waitFor(() => Intro.cutState() && Intro.cutState().beat === 3, null, 5000);
+      await waitFor(() => Intro.cutState() && Intro.cutState().beat === 3 && !Intro.cutState().transitioning, null, 5000);
       check('A key advances cutscene to beat 3', true);
       await cutShot(3);
       await bufferTap(240, 140);
-      await waitFor(() => Intro.cutState() && Intro.cutState().beat === 4, null, 5000);
+      await waitFor(() => Intro.cutState() && Intro.cutState().beat === 4 && !Intro.cutState().transitioning, null, 5000);
       check('Tap advances cutscene to beat 4', true);
       await cutShot(4);
       const sk = await page.evaluate(() => Intro.cutSkipRect());
