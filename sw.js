@@ -1,12 +1,13 @@
 /* Keg Lords — offline service worker (cache first for the game shell; Supabase traffic is never cached) */
-var CACHE = 'keg-lords-v186';
+var CACHE = 'keg-lords-v187';
 var ASSETS = [
   './',
   'index.html',
   'manifest.webmanifest',
-  'icon.svg',
+  'icon-180.png',
   'icon-192.png',
   'icon-512.png',
+  'icon-maskable-512.png',
   'js/supabase-config.js',
   'js/cloud.js',
   'js/audio.js',
