@@ -5,7 +5,6 @@
 (function () {
   'use strict';
   var W = 480, H = 320;
-  var STEP = 2000;                /* sea route grid: 2 km cells keep a 1.3M px ocean cheap */
   var LOG_STATE = 'voyagelog';
 
   function g_() { return window.Game && Game.g ? Game.g : null; }
@@ -32,107 +31,258 @@
     }
     return { x: x, y: y };
   }
-  function islandPoint(is) {
-    if (!is) return null;
-    var d = is.docks && is.docks[0];
-    if (d) {
-      var cx = d.x + d.w / 2, cy = d.y + d.h / 2;
-      var icx = is.parts[0].x, icy = is.parts[0].y;
-      var ax = cx - icx, ay = cy - icy, len = Math.hypot(ax, ay) || 1;
-      /* step past the far end of the pier, back into open water */
-      var px = cx + ax / len * (Math.max(d.w, d.h) * 0.62 + 90);
-      var py = cy + ay / len * (Math.max(d.w, d.h) * 0.62 + 90);
-      return waterNear(px, py, 900);
-    }
-    var reach = 0;
-    (is.parts || []).forEach(function (p) { reach = Math.max(reach, Math.hypot(p.x - is.parts[0].x, p.y - is.parts[0].y) + Math.max(p.rx, p.ry) * 1.1); });
-    return waterNear(is.parts[0].x, is.parts[0].y, reach + 500);
-  }
-
-  /* ---- coarse sea route: A* over 192px water cells, then a line-of-sight simplification ---- */
-  function clearLine(ax, ay, bx, by) {
-    var len = Math.hypot(bx - ax, by - ay), n = Math.max(2, Math.ceil(len / 200));
-    for (var i = 1; i < n; i++) {
-      var x = ax + (bx - ax) * i / n, y = ay + (by - ay) * i / n;
-      if (!water(x, y)) return false;
+  function pointClear(x, y, r) {
+    if (!water(x, y)) return false;
+    for (var k = 0; k < 8; k++) {
+      var a = k * Math.PI / 4;
+      if (!water(x + Math.cos(a) * r, y + Math.sin(a) * r)) return false;
     }
     return true;
   }
-  function simplify(pts) {
-    if (pts.length < 3) return pts;
-    var out = [pts[0]], i = 0;
-    while (i < pts.length - 1) {
-      var j = pts.length - 1;
-      for (; j > i + 1; j--) if (clearLine(pts[i].x, pts[i].y, pts[j].x, pts[j].y)) break;
-      out.push(pts[j]); i = j;
+  /* Open-water arrival point on the pier side, outside the painted island box so the
+     sloop anchors in the sea, never in a sealed lagoon inside the coast. */
+  function islandPoint(is) {
+    if (!is) return null;
+    var cx = is.parts[0].x, cy = is.parts[0].y;
+    var d = is.docks && is.docks[0];
+    var dx = 0, dy = 1;
+    if (d) {
+      var pcx = d.x + d.w / 2, pcy = d.y + d.h / 2;
+      dx = pcx - cx; dy = pcy - cy;
     }
+    var len = Math.hypot(dx, dy) || 1;
+    dx /= len; dy /= len;
+    var tX = 1e9, tY = 1e9;
+    if (dx > 1e-6) tX = (is.x1 + 40 - cx) / dx;
+    else if (dx < -1e-6) tX = (is.x0 - 40 - cx) / dx;
+    if (dy > 1e-6) tY = (is.y1 + 40 - cy) / dy;
+    else if (dy < -1e-6) tY = (is.y0 - 40 - cy) / dy;
+    var tOut = Math.min(tX, tY) + 20;
+    var tx = cx + dx * tOut, ty = cy + dy * tOut;
+    for (var r = 0; r <= 1200; r += 60) {
+      var n = r === 0 ? 1 : 16;
+      for (var i = 0; i < n; i++) {
+        var a = i / n * Math.PI * 2;
+        var qx = tx + Math.cos(a) * r, qy = ty + Math.sin(a) * r;
+        if (qx < 100 || qy < 100 || qx > World.SIZE - 100 || qy > World.SIZE - 100) continue;
+        if (qx > is.x0 && qx < is.x1 && qy > is.y0 && qy < is.y1) continue;
+        if (pointClear(qx, qy, 40)) return { x: qx, y: qy };
+      }
+    }
+    return waterNear(tx, ty, 900);
+  }
+
+  /* ---- sea route: A* over 500px water cells, then a clear-line pass ----
+     Every leg is checked every 2px against the painted land mask where it passes an island,
+     and every open-water leg keeps the hull width (32px each side) off the shore. Harbour
+     mouths use a short ray out to clear water first, so a moored ship never starts on land. */
+  var ROUTE_STEP = 500;
+  var HULL_CLEAR = 32;
+  var NODE_CLEAR = 40;
+  /* Clip a segment to an island's padded box; returns the [t0,t1] slice or null. */
+  function segRange(ax, ay, bx, by, minx, miny, maxx, maxy) {
+    var t0 = 0, t1 = 1, dx = bx - ax, dy = by - ay, a, b, tmp;
+    if (Math.abs(dx) < 1e-9) { if (ax < minx || ax > maxx) return null; }
+    else { a = (minx - ax) / dx; b = (maxx - ax) / dx; if (a > b) { tmp = a; a = b; b = tmp; } if (a > t0) t0 = a; if (b < t1) t1 = b; }
+    if (Math.abs(dy) < 1e-9) { if (ay < miny || ay > maxy) return null; }
+    else { a = (miny - ay) / dy; b = (maxy - ay) / dy; if (a > b) { tmp = a; a = b; b = tmp; } if (a > t0) t0 = a; if (b < t1) t1 = b; }
+    return t0 > t1 ? null : [t0, t1];
+  }
+  /* True when the segment stays on water. Open sea is skipped in one box test per island;
+     only the slice beside an island is sampled (every 2px), with hull width checked both sides. */
+  function segClear(ax, ay, bx, by, margin) {
+    var dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy);
+    if (len < 0.5) return water(ax, ay);
+    if (!water(ax, ay) || !water(bx, by)) return false;
+    var m = margin || 0, pad = m + 8;
+    var minx = Math.min(ax, bx) - pad, maxx = Math.max(ax, bx) + pad;
+    var miny = Math.min(ay, by) - pad, maxy = Math.max(ay, by) + pad;
+    var nx = -dy / len, ny = dx / len;
+    var list = World.islands || [];
+    for (var k = 0; k < list.length; k++) {
+      var is = list[k];
+      if (is.x1 + pad < minx || is.x0 - pad > maxx || is.y1 + pad < miny || is.y0 - pad > maxy) continue;
+      var box = segRange(ax, ay, bx, by, is.x0 - pad, is.y0 - pad, is.x1 + pad, is.y1 + pad);
+      if (!box) continue;
+      var ta = box[0], tb = box[1], n = Math.max(1, Math.ceil((tb - ta) * len / 2));
+      for (var i = 0; i <= n; i++) {
+        var t = ta + (tb - ta) * i / n, x = ax + dx * t, y = ay + dy * t;
+        if (!water(x, y)) return false;
+        if (m > 0 && i % 3 === 0 && (!water(x + nx * m, y + ny * m) || !water(x - nx * m, y - ny * m))) return false;
+      }
+    }
+    return true;
+  }
+  /* First clear-water waypoint outside a harbour mouth, along the nearest open heading to `prefer`. */
+  function harborExit(x, y, prefer) {
+    for (var k = 0; k <= 24; k++) {
+      for (var s = 0; s < (k ? 2 : 1); s++) {
+        var a = prefer + (s ? -1 : 1) * k * Math.PI / 12;
+        var cs = Math.cos(a), sn = Math.sin(a);
+        for (var d = 180; d <= 840; d += 60) {
+          var px = x + cs * d, py = y + sn * d;
+          if (!pointClear(px, py, NODE_CLEAR)) continue;
+          if (segClear(x, y, px, py, 0)) return { x: px, y: py };
+        }
+      }
+    }
+    return { x: x, y: y };
+  }
+  function compressRev(pts) {
+    if (pts.length < 3) return pts;
+    var out = [pts[0]], px = pts[0].x, py = pts[0].y;
+    for (var i = 1; i < pts.length - 1; i++) {
+      var ax = pts[i].x - px, ay = pts[i].y - py;
+      var bx = pts[i + 1].x - pts[i].x, by = pts[i + 1].y - pts[i].y;
+      if (Math.abs(ax * by - ay * bx) < 1e-3 && ax * bx + ay * by > 0) continue;
+      out.push(pts[i]); px = pts[i].x; py = pts[i].y;
+    }
+    out.push(pts[pts.length - 1]);
     return out;
   }
-  function planRoute(start, goal) {
-    var pts = [start];
-    var step = STEP;
-    var minX = Math.min(start.x, goal.x) - step * 10, maxX = Math.max(start.x, goal.x) + step * 10;
-    var minY = Math.min(start.y, goal.y) - step * 10, maxY = Math.max(start.y, goal.y) + step * 10;
-    function node(x, y) { return { x: Math.round(x / step), y: Math.round(y / step) }; }
-    var s = node(start.x, start.y), t = node(goal.x, goal.y);
-    var open = [], seen = Object.create(null), best = Object.create(null), came = Object.create(null);
-    function key(n) { return n.x + ',' + n.y; }
-    function h(n) { return Math.hypot(n.x - t.x, n.y - t.y); }
-    function push(n, f) { open.push({ n: n, f: f }); }
-    function pop() {
-      var bi = 0;
-      for (var i = 1; i < open.length; i++) if (open[i].f < open[bi].f) bi = i;
-      return open.splice(bi, 1)[0];
+  function simplifyRange(pts, i0, i1) {
+    if (i1 <= i0 + 1) return pts;
+    var out = pts.slice(0, i0), i = i0;
+    while (i < i1) {
+      var j = i1;
+      for (; j > i + 1; j--) {
+        if (segClear(pts[i].x, pts[i].y, pts[j].x, pts[j].y, HULL_CLEAR)) break;
+      }
+      out.push(pts[i]); i = j;
     }
-    function ok(n) {
-      var wx = n.x * step, wy = n.y * step;
-      if (wx < 0 || wy < 0 || wx > World.SIZE || wy > World.SIZE) return false;
-      if (!water(wx, wy)) return false;
-      /* keep a hull's width off a shore, not just the centre point */
-      return water(wx + 56, wy) && water(wx - 56, wy) && water(wx, wy + 56) && water(wx, wy - 56);
+    out.push(pts[i1]);
+    return out.concat(pts.slice(i1 + 1));
+  }
+  function planGrid(start, goal, step) {
+    var depart = harborExit(start.x, start.y, Math.atan2(goal.y - start.y, goal.x - start.x));
+    var approach = harborExit(goal.x, goal.y, Math.atan2(depart.y - goal.y, depart.x - goal.x));
+    var okCache = Object.create(null);
+    function key(ix, iy) { return ix * 8192 + iy; }
+    function decode(k) { var ix = Math.floor(k / 8192); return { ix: ix, iy: k - ix * 8192 }; }
+    function ok(ix, iy) {
+      if (ix < 0 || iy < 0 || ix > 6000 || iy > 6000) return false;
+      var k = key(ix, iy), c = okCache[k];
+      if (c !== undefined) return c;
+      var wx = ix * step, wy = iy * step, good = false;
+      if (wx >= 80 && wy >= 80 && wx <= World.SIZE - 80 && wy <= World.SIZE - 80) {
+        /* a small hull-width buffer: a route node never sits hard against a shore */
+        good = pointClear(wx, wy, NODE_CLEAR);
+      }
+      okCache[k] = good;
+      return good;
     }
-    if (!ok(s)) { var ss = waterNear(start.x, start.y, 600); s = node(ss.x, ss.y); }
-    if (!ok(t)) { var tt = waterNear(goal.x, goal.y, 600); t = node(tt.x, tt.y); }
-    var sk = key(s);
-    best[sk] = 0; push(s, h(s)); seen[sk] = 1;
+    function snap(px, py) {
+      var bx = Math.round(px / step), by = Math.round(py / step);
+      for (var r = 0; r <= 10; r++) {
+        var bestNode = null, bd = 1e18;
+        for (var dy = -r; dy <= r; dy++) {
+          for (var dx = -r; dx <= r; dx++) {
+            if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+            var ix = bx + dx, iy = by + dy;
+            if (!ok(ix, iy)) continue;
+            var wx = ix * step, wy = iy * step;
+            if (!segClear(px, py, wx, wy, 0)) continue;
+            var dd = Math.hypot(wx - px, wy - py);
+            if (dd < bd) { bd = dd; bestNode = { ix: ix, iy: iy, x: wx, y: wy }; }
+          }
+        }
+        if (bestNode) return bestNode;
+      }
+      return null;
+    }
+    var sNode = snap(depart.x, depart.y), tNode = snap(approach.x, approach.y);
+    if (!sNode || !tNode) return null;
+    var tK = key(tNode.ix, tNode.iy);
+    function hf(ix, iy) {
+      var dx = Math.abs(ix - tNode.ix), dy = Math.abs(iy - tNode.iy);
+      return (Math.max(dx, dy) + 0.41421356 * Math.min(dx, dy)) * step * 1.2;
+    }
+    var heap = [];
+    function hpush(n) {
+      heap.push(n); var i = heap.length - 1;
+      while (i > 0) {
+        var p = (i - 1) >> 1;
+        if (heap[p].f <= heap[i].f) break;
+        var tmp = heap[p]; heap[p] = heap[i]; heap[i] = tmp; i = p;
+      }
+    }
+    function hpop() {
+      var top = heap[0], last = heap.pop();
+      if (heap.length) {
+        heap[0] = last;
+        var i = 0;
+        for (;;) {
+          var l = i * 2 + 1, r = l + 1, m = i;
+          if (l < heap.length && heap[l].f < heap[m].f) m = l;
+          if (r < heap.length && heap[r].f < heap[m].f) m = r;
+          if (m === i) break;
+          var tmp = heap[i]; heap[i] = heap[m]; heap[m] = tmp; i = m;
+        }
+      }
+      return top;
+    }
+    var best = new Map(), came = new Map();
+    var sk = key(sNode.ix, sNode.iy);
+    best.set(sk, 0);
+    hpush({ ix: sNode.ix, iy: sNode.iy, g: 0, f: hf(sNode.ix, sNode.iy) });
+    /* weighted A* dives toward the target; this cap stops a dead-end grid from stalling the chart */
+    var cellSpan = hf(sNode.ix, sNode.iy) / (step * 1.2);
+    var maxPop = Math.min(60000, Math.max(6000, Math.ceil(cellSpan * 4) + 2000));
     var found = false, guard = 0;
-    while (open.length && guard++ < 12000) {
-      var cur = pop().n, ck = key(cur);
-      if (cur.x === t.x && cur.y === t.y) { found = true; break; }
+    while (heap.length && guard++ < maxPop) {
+      var cur = hpop(), ck = key(cur.ix, cur.iy);
+      if (cur.g > best.get(ck) + 0.001) continue;
+      if (ck === tK) { found = true; break; }
+      var ax = cur.ix * step, ay = cur.iy * step;
       for (var dy = -1; dy <= 1; dy++) {
         for (var dx = -1; dx <= 1; dx++) {
           if (!dx && !dy) continue;
-          var nb = { x: cur.x + dx, y: cur.y + dy }, nk = key(nb);
-          if (!ok(nb)) continue;
-          var cost = (dx && dy ? 1.414 : 1) + (World.at(nb.x * step, nb.y * step) === World.T.SHALLOW ? 0.4 : 0);
-          var g = best[ck] + cost;
-          if (best[nk] !== undefined && g >= best[nk]) continue;
-          best[nk] = g; came[nk] = cur; push(nb, g + h(nb));
-          if (!seen[nk]) seen[nk] = 1;
+          var nix = cur.ix + dx, niy = cur.iy + dy;
+          if (!ok(nix, niy)) continue;
+          var nx = nix * step, ny = niy * step;
+          if (!segClear(ax, ay, nx, ny, HULL_CLEAR)) continue;
+          var cost = (dx && dy ? 1.41421356 : 1) * step * (World.at(nx, ny) === World.T.SHALLOW ? 1.1 : 1);
+          var ng = cur.g + cost, nk = key(nix, niy), old = best.get(nk);
+          if (old !== undefined && ng >= old - 0.001) continue;
+          best.set(nk, ng); came.set(nk, ck);
+          hpush({ ix: nix, iy: niy, g: ng, f: ng + hf(nix, niy) });
         }
       }
-      if (open.length > 4000) open.splice(0, 1200);
     }
-    if (found) {
-      var rev = [], n = t;
-      while (n) {
-        rev.push({ x: n.x * step, y: n.y * step });
-        n = came[key(n)];
-        if (rev.length > 900) break;
-      }
-      rev.reverse();
-      /* pin the true start and end, not the grid snap */
-      rev[0] = { x: start.x, y: start.y };
-      rev.push({ x: goal.x, y: goal.y });
-      pts = rev;
-    } else {
-      /* no clean lane: a direct dash is still better than a frozen voyage */
-      pts = [start, goal];
+    if (!found) return null;
+    var rev = [], k = tK;
+    while (k !== undefined && rev.length < 4000) {
+      var c = decode(k);
+      rev.push({ x: c.ix * step, y: c.iy * step });
+      if (k === sk) break;
+      k = came.get(k);
     }
-    pts = simplify(pts);
+    rev.reverse();
+    rev = compressRev(rev);
+    var pts = [{ x: start.x, y: start.y }];
+    function addPoint(p) {
+      var l = pts[pts.length - 1];
+      if (l && Math.hypot(p.x - l.x, p.y - l.y) <= 0.5) return pts.length - 1;
+      pts.push({ x: p.x, y: p.y });
+      return pts.length - 1;
+    }
+    var departIdx = addPoint(depart);
+    for (var ri = 0; ri < rev.length; ri++) addPoint(rev[ri]);
+    var approachIdx = addPoint(approach);
+    addPoint(goal);
+    pts = simplifyRange(pts, departIdx, approachIdx);
     var len = 0;
-    for (var i = 1; i < pts.length; i++) len += dist(pts[i - 1].x, pts[i - 1].y, pts[i].x, pts[i].y);
+    for (var pi = 1; pi < pts.length; pi++) len += dist(pts[pi - 1].x, pts[pi - 1].y, pts[pi].x, pts[pi].y);
     return { pts: pts, len: len };
+  }
+  function planRoute(start, goal) {
+    /* 500px handles most coasts; 250px threads tight gaps and 1000px is a fast last resort */
+    var steps = [ROUTE_STEP, 250, 1000];
+    for (var i = 0; i < steps.length; i++) {
+      var r = planGrid(start, goal, steps[i]);
+      if (r && r.pts && r.pts.length >= 2) return r;
+    }
+    return null;
   }
 
   function locate(v, p) {
@@ -162,6 +312,7 @@
       ? { x: g.sloop.x, y: g.sloop.y } : islandPoint(from);
     var goal = islandPoint(to);
     var route = planRoute(start, goal);
+    if (!route || !route.pts || route.pts.length < 2) return false;
     v.worldPath = route.pts; v.routeLen = Math.max(1, route.len);
     v.originPoint = start; v.destPoint = goal;
     v.voyageStartMs = v.startedAt; v.voyageEtaMs = v.arrivalAt;
@@ -173,7 +324,8 @@
     if (v.status === 'sailing') {
       g.mode = 'sail';
       g.sloop.x = start.x; g.sloop.y = start.y;
-      g.sloop.angle = Math.atan2(goal.y - start.y, goal.x - start.x);
+      var firstLeg = v.worldPath[1] || goal;
+      g.sloop.angle = Math.atan2(firstLeg.y - start.y, firstLeg.x - start.x);
       g.sloop.sail = 2; g.cam.x = g.sloop.x; g.cam.y = g.sloop.y;
       if (window.Game && Game.toast) Game.toast('COURSE SET: ' + to.name + '  ETA ' + fmt(v.arrivalAt - Date.now()), 'gold');
     }
@@ -465,9 +617,14 @@
       return false;
     }
     var fac = ['hoarders', 'souls', 'merchant'][(g.maps ? g.maps.length : 0) % 3];
+    var prev = v;
     var v2 = window.Crew.startVoyage(from.id, fac, to.id);
     if (!v2 || v2.voyageDest !== to.id) return false;
-    begin(v2);
+    if (!begin(v2)) {
+      if (window.Crew && Crew.S) { Crew.S.voyage = prev || null; Crew.save(); }
+      if (window.Game && Game.toast) Game.toast('NO CLEAR WATER COURSE TO ' + to.name, 'red');
+      return false;
+    }
     g.state = 'play'; g.dialog = null; g.mapTab = 0;
     g.mapPopup = null; g.mapSel = null; g.hotspots = [];
     return true;
