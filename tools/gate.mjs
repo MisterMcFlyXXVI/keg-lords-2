@@ -216,6 +216,86 @@ async function runView(browser, view, baseUrl) {
     if (!confirmHot) throw new Error('missing Captain confirm hotspot');
     await bufferTap(confirmHot.x + confirmHot.w / 2, confirmHot.y + confirmHot.h / 2);
 
+    /* 2b. 5-beat Keg Lords intro cutscene ------------------------------- */
+    const EXPECT_CUT = [
+      'Fair winds through the jagged crags... a quiet crossing before the real hunt begins.',
+      "Storms tear the sky and bones rise from the surf\u2014hold the wheel, we're ambushed!",
+      "Cold water swallows the planks... the ship's going under and the deep claims the helm.",
+      'A pale lantern, a ringing bell, and a heavy door standing wide... not the end of the road yet.',
+      'Step through the frame into warm sunlight and tavern song\u2014Golden Sands awaits.'
+    ];
+    const EXPECT_CUE = ['crags', 'storm', 'sinking', 'ferry', 'golden'];
+    const cutShot = async (n) => {
+      await waitFor((want) => window.Intro && Intro.cutsceneActive() && Intro.cutState() && Intro.cutState().beat === want && Intro.cutState().imgReady, n, 15000);
+      await page.waitForTimeout(650);
+      const info = await page.evaluate(() => ({ st: Intro.cutState(), skip: Intro.cutSkipRect(), phase: Intro.phase(), state: Game.state }));
+      const css = await cssOfBufferRect(info.skip);
+      const art = await page.evaluate(() => {
+        const c = document.getElementById('screen'), x = c.getContext('2d');
+        const d = x.getImageData(0, 0, c.width, c.height).data, seen = {};
+        for (let i = 0; i < d.length; i += 4 * 97) seen[(d[i] >> 4) + ',' + (d[i + 1] >> 4) + ',' + (d[i + 2] >> 4)] = 1;
+        return Object.keys(seen).length;
+      });
+      check('Cutscene beat ' + n + ' caption matches script', info.st.caption === EXPECT_CUT[n - 1], info.st.caption);
+      check('Cutscene beat ' + n + ' painting + cue', info.st.imgReady && new RegExp('scene-' + n + '-').test(info.st.img) && info.st.cue === EXPECT_CUE[n - 1], info.st.img + ' / ' + info.st.cue);
+      check('Cutscene beat ' + n + ' SKIP >= 44 CSS px', css.w >= 44 && css.h >= 44, css.w.toFixed(1) + 'x' + css.h.toFixed(1));
+      check('Cutscene beat ' + n + ' paints varied pixel art', art >= 12, 'colour buckets=' + art);
+      await shot('cut-' + n);
+      return info;
+    };
+    await waitFor(() => window.Intro && Intro.cutsceneActive && Intro.cutsceneActive(), null, 15000);
+    const cut1 = await cutShot(1);
+    rec.state.cut1 = { beat: cut1.st.beat, cue: cut1.st.cue, img: cut1.st.img, phase: cut1.phase, state: cut1.state };
+    check('Cutscene starts on beat 1 after captain confirm', cut1.st.beat === 1 && cut1.st.total === 5 && cut1.phase === 'cutscene', JSON.stringify({ beat: cut1.st.beat, phase: cut1.phase }));
+    const cutChrome = await page.evaluate(() => ({
+      top: getComputedStyle(document.getElementById('topRight')).display,
+      dpad: getComputedStyle(document.getElementById('dpad')).display,
+      ab: getComputedStyle(document.getElementById('abtns')).display,
+      overflow: document.documentElement.scrollWidth <= innerWidth
+    }));
+    check('Cutscene hides HUD clusters (no overlap)', cutChrome.top === 'none' && cutChrome.dpad === 'none' && cutChrome.ab === 'none', JSON.stringify(cutChrome));
+    check('No horizontal overflow in cutscene', cutChrome.overflow);
+    if (view.short === '390') {
+      /* portrait path: tap, Enter, A key (KeyZ) and tap through all 5 beats into the wake-up */
+      await bufferTap(240, 140);
+      await waitFor(() => Intro.cutState() && Intro.cutState().beat === 2, null, 5000);
+      check('Tap advances cutscene to beat 2', true);
+      await cutShot(2);
+      await page.keyboard.press('Enter');
+      await waitFor(() => Intro.cutState() && Intro.cutState().beat === 3, null, 5000);
+      check('Enter advances cutscene to beat 3', true);
+      await cutShot(3);
+      await page.keyboard.press('KeyZ');
+      await waitFor(() => Intro.cutState() && Intro.cutState().beat === 4, null, 5000);
+      check('A key advances cutscene to beat 4', true);
+      await cutShot(4);
+      await bufferTap(240, 140);
+      await waitFor(() => Intro.cutState() && Intro.cutState().beat === 5, null, 5000);
+      check('Tap advances cutscene to beat 5', true);
+      await cutShot(5);
+      await bufferTap(240, 140);
+    } else {
+      /* landscape path: Enter, A key (KeyA), tap to beat 4, then the on-canvas SKIP plate ends the intro */
+      await page.keyboard.press('Enter');
+      await waitFor(() => Intro.cutState() && Intro.cutState().beat === 2, null, 5000);
+      check('Enter advances cutscene to beat 2', true);
+      await cutShot(2);
+      await page.keyboard.press('KeyA');
+      await waitFor(() => Intro.cutState() && Intro.cutState().beat === 3, null, 5000);
+      check('A key advances cutscene to beat 3', true);
+      await cutShot(3);
+      await bufferTap(240, 140);
+      await waitFor(() => Intro.cutState() && Intro.cutState().beat === 4, null, 5000);
+      check('Tap advances cutscene to beat 4', true);
+      await cutShot(4);
+      const sk = await page.evaluate(() => Intro.cutSkipRect());
+      await bufferTap(sk.x + sk.w / 2, sk.y + sk.h / 2);
+    }
+    await waitFor(() => window.Intro && !Intro.cutsceneActive() && Intro.phase() !== 'cutscene', null, 8000);
+    const handoff = await page.evaluate(() => ({ cut: Intro.cutsceneActive(), phase: Intro.phase(), cue: window.Chiptune ? Chiptune.cue() : null, hud: (Game.g.hotspots || []).length }));
+    rec.state.handoff = handoff;
+    check('Cutscene hands off cleanly to the wake-up', handoff.cut === false && handoff.phase === 'wake' && handoff.cue === null, JSON.stringify(handoff));
+
     /* 3. Opening intro -> cast-off -> sail ------------------------------ */
     await waitFor(() => window.IslandDiorama && IslandDiorama.active() && IslandDiorama.introState() && IslandDiorama.introState().act === 'wake' && IslandDiorama.introState().placed === true, null, 90000);
     await page.waitForTimeout(250);
@@ -237,7 +317,16 @@ async function runView(browser, view, baseUrl) {
     if (!buyBtn) throw new Error('missing Larinna offer button');
     await sceneTap(buyBtn.x + buyBtn.w / 2, buyBtn.y + buyBtn.h / 2);
     await page.waitForFunction(() => { var m = document.getElementById('shipmodal'); return m && m.classList.contains('on'); }, null, { timeout: 5000 });
-    await page.fill('#shipNameInput', 'GATE RUNNER');
+    /* type the sloop name through the DOM field; a headless shell that drops synthetic text insertion gets the same input event a real keyboard fires */
+    await page.click('#shipNameInput');
+    await page.keyboard.type('GATE RUNNER');
+    const nameTyped = await page.evaluate(() => !!document.getElementById('shipNameInput').value);
+    if (!nameTyped) await page.evaluate(() => {
+      const inp = document.getElementById('shipNameInput');
+      inp.value = 'GATE RUNNER';
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await waitFor(() => { const i = document.getElementById('shipNameInput'); return !!i && i.value === 'GATE RUNNER'; }, null, 5000);
     await page.click('#shipNameSave');
     await waitFor(() => window.Intro && Intro.castoffActive() && Game.state === 'play' && Game.g.mode === 'sail', null, 8000);
     await page.waitForTimeout(700);
@@ -373,6 +462,15 @@ async function runView(browser, view, baseUrl) {
     await page.evaluate(() => { if (Extras.active()) Extras.close(); });
     await page.waitForTimeout(150);
     check('Trail overlay closes', await page.evaluate(() => !Extras.active() && Game.state === 'play' && Game.g.mode === 'diorama'));
+
+    /* 8. Cutscene B-key skip (fresh re-entry at the end of the flow) ----- */
+    await page.evaluate(() => { if (window.Intro && Intro.begin) { Intro.fadeIn(0.5); Intro.begin(); } });
+    await waitFor(() => window.Intro && Intro.cutsceneActive() && Intro.cutState() && Intro.cutState().beat === 1, null, 8000);
+    await page.keyboard.press('KeyB');
+    await waitFor(() => window.Intro && !Intro.cutsceneActive() && Intro.phase() !== 'cutscene', null, 8000);
+    const bskip = await page.evaluate(() => ({ cut: Intro.cutsceneActive(), phase: Intro.phase(), cue: window.Chiptune ? Chiptune.cue() : null }));
+    rec.state.bskip = bskip;
+    check('B key skips the cutscene straight into the opening', bskip.cut === false && bskip.phase === 'wake' && bskip.cue === null, JSON.stringify(bskip));
   } catch (e) {
     rec.errors.page.push('GATE FLOW FAILED: ' + String((e && e.stack) || e));
     try { await page.screenshot({ path: path.join(SHOTS, 'gate-' + view.short + '-failure.png') }); rec.shots.push('gate-' + view.short + '-failure.png'); } catch (e2) { }

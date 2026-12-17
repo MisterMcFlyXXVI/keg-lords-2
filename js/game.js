@@ -58,6 +58,7 @@
   function dist(a, b, c, d) { return Math.hypot(a - c, b - d); }
   function lerp(a, b, t) { return a + (b - a) * t; }
   function castoffNow() { return !!(window.Intro && Intro.castoffActive && Intro.castoffActive()); }
+  function cutsceneNow() { return !!(window.Intro && Intro.cutsceneActive && Intro.cutsceneActive()); }
 
   function findWaterNear(x, y) {
     for (var r = 0; r < 900; r += 12) {
@@ -227,6 +228,14 @@
     window.addEventListener('keydown', function (e) {
       if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return;   /* typing in a text field is never a game key */
       if (e.repeat) { if (['KeyM', 'Escape'].indexOf(e.code) >= 0) e.preventDefault(); return; }
+      /* 5-beat intro cutscene: A / Enter / Space advance, B / X / Esc skip, arrows stay inert */
+      if (cutsceneNow()) {
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter'].indexOf(e.code) >= 0) e.preventDefault();
+        ensureAudio();
+        if (e.code === 'KeyZ' || e.code === 'KeyA' || e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') Intro.advanceCut();
+        else if (e.code === 'KeyX' || e.code === 'KeyB' || e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'Escape') Intro.skipCut();
+        return;
+      }
       if (castoffNow()) {
         if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter'].indexOf(e.code) >= 0) e.preventDefault();
         if (e.code === 'Enter' || e.code === 'KeyZ' || e.code === 'Space' || e.code === 'KeyX' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
@@ -279,7 +288,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('.dbtn'), function (btn) {
       var dir = btn.getAttribute('data-dir');
       function down(e) {
-        e.preventDefault(); if (castoffNow()) return; ensureAudio(); btn.classList.add('on');
+        e.preventDefault(); if (castoffNow() || cutsceneNow()) return; ensureAudio(); btn.classList.add('on');
         if (navMenu(dir)) return;
         dirs[dir] = true;
         if (G.state === 'battle') Battle.move(dir);
@@ -303,16 +312,16 @@
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { ba.addEventListener(ev, function () { ba.classList.remove('on'); G.aHeld = false; if (G.state === 'extra') Extras.releaseA(); }); });
     bb.addEventListener('pointerdown', function (e) { e.preventDefault(); bb.classList.add('on'); ensureAudio(); pressB(); });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { bb.addEventListener(ev, function () { bb.classList.remove('on'); }); });
-    document.getElementById('btnMap').addEventListener('click', function (e) { e.preventDefault(); if (castoffNow()) return; ensureAudio(); toggleMap(); });
+    document.getElementById('btnMap').addEventListener('click', function (e) { e.preventDefault(); if (castoffNow() || cutsceneNow()) return; ensureAudio(); toggleMap(); });
     document.getElementById('btnMusic').addEventListener('click', function (e) {
-      e.preventDefault(); if (castoffNow()) return; ensureAudio();
+      e.preventDefault(); if (castoffNow() || cutsceneNow()) return; ensureAudio();
       G.music = !G.music;
       Chiptune.setMusic(G.music);
       document.getElementById('musicLabel').textContent = G.music ? 'MUSIC' : 'MUTED';
       save();
     });
     document.getElementById('btnSpy').addEventListener('click', function (e) {
-      e.preventDefault(); if (castoffNow()) return;
+      e.preventDefault(); if (castoffNow() || cutsceneNow()) return;
       if (!G.upgrades.spy) { addToast('BUY A SPYGLASS AT THE SHIPWRIGHT', 'red'); return; }
       G.spyView = !G.spyView;
       Chiptune.sfx('ui');
@@ -495,6 +504,7 @@
   }
 
   function handleTap(vx, vy) {
+    if (cutsceneNow()) { Intro.cutTap(vx, vy); return; }
     if (castoffNow()) {
       if (window.Intro && Intro.castoffTap) Intro.castoffTap(vx, vy);
       return;
@@ -629,6 +639,7 @@
 
   function pressA() {
     ensureAudio();
+    if (cutsceneNow()) { Intro.advanceCut(); return; }
     if (window.Intro && Intro.castoffActive && Intro.castoffActive()) { Intro.skipCastoff(); return; }
     if (G.state === 'cinematic') { openDeck(); return; }
     if (G.state === 'voyagelog') { closeVoyageLog(); return; }
@@ -672,6 +683,7 @@
   }
   function pressB() {
     ensureAudio();
+    if (cutsceneNow()) { Intro.skipCut(); return; }
     if (window.Intro && Intro.castoffActive && Intro.castoffActive()) { Intro.skipCastoff(); return; }
     if (G.state === 'cinematic') { if (window.Expedition) Expedition.setCinematic(false); return; }
     if (G.state === 'voyagelog') { closeVoyageLog(); return; }
@@ -962,6 +974,8 @@
 
   /* ---------------- update ---------------- */
   function update(dt) {
+    /* the 5-beat intro cutscene owns the clock and the buffer until it ends or is skipped */
+    if (cutsceneNow()) { Intro.updateCutscene(dt); return; }
     /* any menu over a watched voyage or live sail freezes the visual world; the
        real-time voyage clock resumes from Date.now() when the menu closes */
     if (window.Extras && Extras.freezesVoyage && Extras.freezesVoyage()) { if (Extras.tickClock) Extras.tickClock(dt); Extras.update(dt); return; }
@@ -1217,14 +1231,15 @@
   var PAD_FREE_EXTRAS = { hub: 1, recap: 1, lore: 1, explore: 1, shop: 1, talk: 1, scroll: 1, galley: 1, pets: 1, live: 1 };
   function syncTouchHud() {
     var xm = (G.state === 'extra' && window.Extras && Extras.current) ? Extras.current() : null;
-    var hide = castoffNow() || G.mode === 'diorama' || G.state === 'title' || G.state === 'shop' || G.state === 'tavern' ||
+    var cut = cutsceneNow();
+    var hide = cut || castoffNow() || G.mode === 'diorama' || G.state === 'title' || G.state === 'shop' || G.state === 'tavern' ||
       G.state === 'map' || G.state === 'deck' || G.state === 'voyage' || G.state === 'crew' || G.state === 'tally' ||
       G.state === 'restore' || G.state === 'voyagelog' || G.state === 'dialog' ||
       G.state === 'commend' || G.state === 'emissary' || G.state === 'shipname' || G.state === 'arcscroll' ||
       !!(xm && PAD_FREE_EXTRAS[xm]);
     /* SPY / MUSIC / MAP belong to the open-sea HUD only: every overlay owns the whole screen and
        its own close button, so the DOM cluster never sits on a tab row or steals a close tap */
-    var topHide = G.state !== 'play' && G.state !== 'title';
+    var topHide = cut || (G.state !== 'play' && G.state !== 'title');
     if (topHide !== lastTopHide) {
       lastTopHide = topHide;
       var tr = document.getElementById('topRight');
@@ -1245,6 +1260,11 @@
     ctx.clearRect(0, 0, vw, vh);
     ctx.fillStyle = '#12242e';
     ctx.fillRect(0, 0, vw, vh);
+    if (cutsceneNow()) {
+      G.hotspots = []; G.nextTap = null;
+      Intro.drawCutscene(ctx);
+      return;
+    }
     if (G.state === 'title') {
       G.hotspots = UI.drawTitle(ctx, G);
       return;

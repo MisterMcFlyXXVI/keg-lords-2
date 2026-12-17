@@ -1,7 +1,7 @@
 {
   "gate": "keg-lords-v177",
-  "generatedAt": "2026-12-17T18:11:30.591Z",
-  "url": "http://127.0.0.1:38053",
+  "generatedAt": "2026-12-17T21:54:00.517Z",
+  "url": "http://127.0.0.1:45193",
   "viewports": {
     "390x844": {
       "name": "390x844",
@@ -44,12 +44,152 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "SQUALL"
+          "detail": "IRONBESS"
         },
         {
           "name": "Captain confirm hotspot present",
           "ok": true,
           "detail": ""
+        },
+        {
+          "name": "Cutscene beat 1 caption matches script",
+          "ok": true,
+          "detail": "Fair winds through the jagged crags... a quiet crossing before the real hunt begins."
+        },
+        {
+          "name": "Cutscene beat 1 painting + cue",
+          "ok": true,
+          "detail": "assets/intro/scene-1-crags.PNG / crags"
+        },
+        {
+          "name": "Cutscene beat 1 SKIP >= 44 CSS px",
+          "ok": true,
+          "detail": "71.5x46.3"
+        },
+        {
+          "name": "Cutscene beat 1 paints varied pixel art",
+          "ok": true,
+          "detail": "colour buckets=211"
+        },
+        {
+          "name": "Cutscene starts on beat 1 after captain confirm",
+          "ok": true,
+          "detail": "{\"beat\":1,\"phase\":\"cutscene\"}"
+        },
+        {
+          "name": "Cutscene hides HUD clusters (no overlap)",
+          "ok": true,
+          "detail": "{\"top\":\"none\",\"dpad\":\"none\",\"ab\":\"none\",\"overflow\":true}"
+        },
+        {
+          "name": "No horizontal overflow in cutscene",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Tap advances cutscene to beat 2",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Cutscene beat 2 caption matches script",
+          "ok": true,
+          "detail": "Storms tear the sky and bones rise from the surf—hold the wheel, we're ambushed!"
+        },
+        {
+          "name": "Cutscene beat 2 painting + cue",
+          "ok": true,
+          "detail": "assets/intro/scene-2-storm-galleon.PNG / storm"
+        },
+        {
+          "name": "Cutscene beat 2 SKIP >= 44 CSS px",
+          "ok": true,
+          "detail": "71.5x46.3"
+        },
+        {
+          "name": "Cutscene beat 2 paints varied pixel art",
+          "ok": true,
+          "detail": "colour buckets=259"
+        },
+        {
+          "name": "Enter advances cutscene to beat 3",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Cutscene beat 3 caption matches script",
+          "ok": true,
+          "detail": "Cold water swallows the planks... the ship's going under and the deep claims the helm."
+        },
+        {
+          "name": "Cutscene beat 3 painting + cue",
+          "ok": true,
+          "detail": "assets/intro/scene-3-sinking.PNG / sinking"
+        },
+        {
+          "name": "Cutscene beat 3 SKIP >= 44 CSS px",
+          "ok": true,
+          "detail": "71.5x46.3"
+        },
+        {
+          "name": "Cutscene beat 3 paints varied pixel art",
+          "ok": true,
+          "detail": "colour buckets=208"
+        },
+        {
+          "name": "A key advances cutscene to beat 4",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Cutscene beat 4 caption matches script",
+          "ok": true,
+          "detail": "A pale lantern, a ringing bell, and a heavy door standing wide... not the end of the road yet."
+        },
+        {
+          "name": "Cutscene beat 4 painting + cue",
+          "ok": true,
+          "detail": "assets/intro/scene-4-ferry-door.PNG / ferry"
+        },
+        {
+          "name": "Cutscene beat 4 SKIP >= 44 CSS px",
+          "ok": true,
+          "detail": "71.5x46.3"
+        },
+        {
+          "name": "Cutscene beat 4 paints varied pixel art",
+          "ok": true,
+          "detail": "colour buckets=204"
+        },
+        {
+          "name": "Tap advances cutscene to beat 5",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Cutscene beat 5 caption matches script",
+          "ok": true,
+          "detail": "Step through the frame into warm sunlight and tavern song—Golden Sands awaits."
+        },
+        {
+          "name": "Cutscene beat 5 painting + cue",
+          "ok": true,
+          "detail": "assets/intro/scene-5-golden-sands.PNG / golden"
+        },
+        {
+          "name": "Cutscene beat 5 SKIP >= 44 CSS px",
+          "ok": true,
+          "detail": "71.5x46.3"
+        },
+        {
+          "name": "Cutscene beat 5 paints varied pixel art",
+          "ok": true,
+          "detail": "colour buckets=276"
+        },
+        {
+          "name": "Cutscene hands off cleanly to the wake-up",
+          "ok": true,
+          "detail": "{\"cut\":false,\"phase\":\"wake\",\"cue\":null,\"hud\":0}"
         },
         {
           "name": "Opening starts on Golden Sands wake",
@@ -74,7 +214,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.83"
+          "detail": "dur=24 step=0.87"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -84,7 +224,7 @@
         {
           "name": "SKIP transitions to live full-sail",
           "ok": true,
-          "detail": "{\"sail\":2,\"speed\":162}"
+          "detail": "{\"sail\":2,\"speed\":170}"
         },
         {
           "name": "Touch helm controls visible after cast-off",
@@ -154,7 +294,7 @@
         {
           "name": "Minigame launches from hotspot DIG",
           "ok": true,
-          "detail": "{\"active\":true,\"kind\":\"dig\",\"phase\":\"play\",\"name\":\"PLUNDER VALLEY BURIED CACHE\",\"tier\":1}"
+          "detail": "{\"active\":true,\"kind\":\"dig\",\"phase\":\"in\",\"name\":\"PLUNDER VALLEY BURIED CACHE\",\"tier\":1}"
         },
         {
           "name": "Minigame closes back to diorama",
@@ -172,6 +312,11 @@
           "detail": ""
         },
         {
+          "name": "B key skips the cutscene straight into the opening",
+          "ok": true,
+          "detail": "{\"cut\":false,\"phase\":\"wake\",\"cue\":null}"
+        },
+        {
           "name": "zero page/console/HTTP errors",
           "ok": true,
           "detail": "page=0 console=0 http=0"
@@ -180,6 +325,11 @@
       "shots": [
         "gate-390-title.png",
         "gate-390-captain.png",
+        "gate-390-cut-1.png",
+        "gate-390-cut-2.png",
+        "gate-390-cut-3.png",
+        "gate-390-cut-4.png",
+        "gate-390-cut-5.png",
         "gate-390-castoff.png",
         "gate-390-sail.png",
         "gate-390-diorama.png",
@@ -203,7 +353,20 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "SQUALL"
+          "name": "IRONBESS"
+        },
+        "cut1": {
+          "beat": 1,
+          "cue": "crags",
+          "img": "assets/intro/scene-1-crags.PNG",
+          "phase": "cutscene",
+          "state": "title"
+        },
+        "handoff": {
+          "cut": false,
+          "phase": "wake",
+          "cue": null,
+          "hud": 0
         },
         "castoff": {
           "castDur": 24,
@@ -224,7 +387,7 @@
           "state": "play",
           "mode": "sail",
           "sail": 2,
-          "speed": 162,
+          "speed": 170,
           "dpad": "grid",
           "ab": "block",
           "overflow": true
@@ -255,7 +418,7 @@
         "minigame": {
           "active": true,
           "kind": "dig",
-          "phase": "play",
+          "phase": "in",
           "name": "PLUNDER VALLEY BURIED CACHE",
           "tier": 1
         },
@@ -267,6 +430,11 @@
           "leg": null,
           "hasCur": true,
           "hot": 4
+        },
+        "bskip": {
+          "cut": false,
+          "phase": "wake",
+          "cue": null
         }
       },
       "errors": {
@@ -317,12 +485,127 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "SQUALL"
+          "detail": "HALF-HITCH"
         },
         {
           "name": "Captain confirm hotspot present",
           "ok": true,
           "detail": ""
+        },
+        {
+          "name": "Cutscene beat 1 caption matches script",
+          "ok": true,
+          "detail": "Fair winds through the jagged crags... a quiet crossing before the real hunt begins."
+        },
+        {
+          "name": "Cutscene beat 1 painting + cue",
+          "ok": true,
+          "detail": "assets/intro/scene-1-crags.PNG / crags"
+        },
+        {
+          "name": "Cutscene beat 1 SKIP >= 44 CSS px",
+          "ok": true,
+          "detail": "107.2x53.6"
+        },
+        {
+          "name": "Cutscene beat 1 paints varied pixel art",
+          "ok": true,
+          "detail": "colour buckets=225"
+        },
+        {
+          "name": "Cutscene starts on beat 1 after captain confirm",
+          "ok": true,
+          "detail": "{\"beat\":1,\"phase\":\"cutscene\"}"
+        },
+        {
+          "name": "Cutscene hides HUD clusters (no overlap)",
+          "ok": true,
+          "detail": "{\"top\":\"none\",\"dpad\":\"none\",\"ab\":\"none\",\"overflow\":true}"
+        },
+        {
+          "name": "No horizontal overflow in cutscene",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Enter advances cutscene to beat 2",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Cutscene beat 2 caption matches script",
+          "ok": true,
+          "detail": "Storms tear the sky and bones rise from the surf—hold the wheel, we're ambushed!"
+        },
+        {
+          "name": "Cutscene beat 2 painting + cue",
+          "ok": true,
+          "detail": "assets/intro/scene-2-storm-galleon.PNG / storm"
+        },
+        {
+          "name": "Cutscene beat 2 SKIP >= 44 CSS px",
+          "ok": true,
+          "detail": "107.2x53.6"
+        },
+        {
+          "name": "Cutscene beat 2 paints varied pixel art",
+          "ok": true,
+          "detail": "colour buckets=293"
+        },
+        {
+          "name": "A key advances cutscene to beat 3",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Cutscene beat 3 caption matches script",
+          "ok": true,
+          "detail": "Cold water swallows the planks... the ship's going under and the deep claims the helm."
+        },
+        {
+          "name": "Cutscene beat 3 painting + cue",
+          "ok": true,
+          "detail": "assets/intro/scene-3-sinking.PNG / sinking"
+        },
+        {
+          "name": "Cutscene beat 3 SKIP >= 44 CSS px",
+          "ok": true,
+          "detail": "107.2x53.6"
+        },
+        {
+          "name": "Cutscene beat 3 paints varied pixel art",
+          "ok": true,
+          "detail": "colour buckets=217"
+        },
+        {
+          "name": "Tap advances cutscene to beat 4",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Cutscene beat 4 caption matches script",
+          "ok": true,
+          "detail": "A pale lantern, a ringing bell, and a heavy door standing wide... not the end of the road yet."
+        },
+        {
+          "name": "Cutscene beat 4 painting + cue",
+          "ok": true,
+          "detail": "assets/intro/scene-4-ferry-door.PNG / ferry"
+        },
+        {
+          "name": "Cutscene beat 4 SKIP >= 44 CSS px",
+          "ok": true,
+          "detail": "107.2x53.6"
+        },
+        {
+          "name": "Cutscene beat 4 paints varied pixel art",
+          "ok": true,
+          "detail": "colour buckets=212"
+        },
+        {
+          "name": "Cutscene hands off cleanly to the wake-up",
+          "ok": true,
+          "detail": "{\"cut\":false,\"phase\":\"wake\",\"cue\":null,\"hud\":0}"
         },
         {
           "name": "Opening starts on Golden Sands wake",
@@ -347,7 +630,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.78"
+          "detail": "dur=24 step=0.83"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -357,7 +640,7 @@
         {
           "name": "SKIP transitions to live full-sail",
           "ok": true,
-          "detail": "{\"sail\":2,\"speed\":159}"
+          "detail": "{\"sail\":2,\"speed\":171}"
         },
         {
           "name": "Touch helm controls visible after cast-off",
@@ -427,7 +710,7 @@
         {
           "name": "Minigame launches from hotspot DIG",
           "ok": true,
-          "detail": "{\"active\":true,\"kind\":\"dig\",\"phase\":\"play\",\"name\":\"PLUNDER VALLEY BURIED CACHE\",\"tier\":1}"
+          "detail": "{\"active\":true,\"kind\":\"dig\",\"phase\":\"in\",\"name\":\"PLUNDER VALLEY BURIED CACHE\",\"tier\":1}"
         },
         {
           "name": "Minigame closes back to diorama",
@@ -445,6 +728,11 @@
           "detail": ""
         },
         {
+          "name": "B key skips the cutscene straight into the opening",
+          "ok": true,
+          "detail": "{\"cut\":false,\"phase\":\"wake\",\"cue\":null}"
+        },
+        {
           "name": "zero page/console/HTTP errors",
           "ok": true,
           "detail": "page=0 console=0 http=0"
@@ -453,6 +741,10 @@
       "shots": [
         "gate-844-title.png",
         "gate-844-captain.png",
+        "gate-844-cut-1.png",
+        "gate-844-cut-2.png",
+        "gate-844-cut-3.png",
+        "gate-844-cut-4.png",
         "gate-844-castoff.png",
         "gate-844-sail.png",
         "gate-844-diorama.png",
@@ -476,12 +768,25 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "SQUALL"
+          "name": "HALF-HITCH"
+        },
+        "cut1": {
+          "beat": 1,
+          "cue": "crags",
+          "img": "assets/intro/scene-1-crags.PNG",
+          "phase": "cutscene",
+          "state": "title"
+        },
+        "handoff": {
+          "cut": false,
+          "phase": "wake",
+          "cue": null,
+          "hud": 0
         },
         "castoff": {
           "castDur": 24,
-          "sail": 0,
-          "speed": 0,
+          "sail": 1,
+          "speed": 2,
           "skip": {
             "x": 597,
             "y": 6,
@@ -497,7 +802,7 @@
           "state": "play",
           "mode": "sail",
           "sail": 2,
-          "speed": 159,
+          "speed": 171,
           "dpad": "grid",
           "ab": "block",
           "overflow": true
@@ -528,7 +833,7 @@
         "minigame": {
           "active": true,
           "kind": "dig",
-          "phase": "play",
+          "phase": "in",
           "name": "PLUNDER VALLEY BURIED CACHE",
           "tier": 1
         },
@@ -540,6 +845,11 @@
           "leg": null,
           "hasCur": true,
           "hot": 4
+        },
+        "bskip": {
+          "cut": false,
+          "phase": "wake",
+          "cue": null
         }
       },
       "errors": {
@@ -551,7 +861,7 @@
     }
   },
   "summary": {
-    "passed": 66,
+    "passed": 119,
     "failed": 0,
     "pageErrors": 0,
     "consoleErrors": 0,

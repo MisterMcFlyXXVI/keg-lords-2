@@ -1,5 +1,5 @@
 /* Keg Lords — offline service worker (cache first for the game shell; Supabase traffic is never cached) */
-var CACHE = 'keg-lords-v188';
+var CACHE = 'keg-lords-v189';
 var ASSETS = [
   './',
   'index.html',
@@ -17,6 +17,11 @@ var ASSETS = [
   'js/rigging.js',
   'js/ship-raster.js',
   'assets/ui-pins.png',
+  'assets/intro/scene-1-crags.PNG',
+  'assets/intro/scene-2-storm-galleon.PNG',
+  'assets/intro/scene-3-sinking.PNG',
+  'assets/intro/scene-4-ferry-door.PNG',
+  'assets/intro/scene-5-golden-sands.PNG',
   'js/ui-pins.js',
   'assets/sprites/sliced/lean-deckhand-strip.png',
   'assets/sprites/sliced/lean-deckhand-bust.png',
