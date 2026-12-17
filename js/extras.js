@@ -956,7 +956,7 @@
   function draw(ctx, g) {
     var m = mod(), hot = [];
     if (!m) { M.hot = hot; return hot; }
-    var V = window.Viewport, fr = m.frame;
+    var V = window.Viewport, fr = typeof m.frame === 'function' ? m.frame() : m.frame;
     M.off = null;
     if (fr && V && V.mobile && window.Screens && Screens.stage) {
       /* legacy 480x320 art boxes sit inside the phone cabinet: header, hint, a thumb-sized CLOSE plate */

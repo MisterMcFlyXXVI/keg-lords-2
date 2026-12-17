@@ -392,7 +392,8 @@
 
   /* ------------------------------------------------------------ shop screen */
   var SH = { store: 'weapons', tab: 0, sel: 0, scroll: 0, msg: '', msgT: 0, t: 0 };
-  var SHOP = { overWorld: true, frame: { title: 'OUTFITTER', head: 'OUTPOST COUNTER', hint: 'TAP A ROW. A TO BUY', top: 200 } };
+  var SHOP = { overWorld: true };
+  SHOP.frame = function () { var st = STORES[SH.store]; return { title: st ? st.title : 'OUTPOST COUNTER', head: 'OUTPOST COUNTER', hint: 'TAP A ROW. A TO BUY', top: 200 }; };
   SHOP.open = function (o) { if (!STORES.ship) build(); SH.store = o && o.store || 'weapons'; SH.tab = 0; SH.sel = 0; SH.scroll = 0; SH.msg = ''; };
   SHOP.close = function () { PV = { key: '', c: null }; rebake(); };
   SHOP.update = function (dt) { SH.t += dt; if (SH.msgT > 0) SH.msgT -= dt; };

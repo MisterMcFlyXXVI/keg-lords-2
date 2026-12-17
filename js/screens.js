@@ -248,6 +248,27 @@
     return hot;
   }
 
+  /* Measured label fit: 2x type when it fits, else a two-line wrap at 2x, else 1x type, else a measured clip. */
+  function fitLabel(ctx, str, x, y, maxW, col, o) {
+    o = o || {}; str = String(str === undefined || str === null ? '' : str).toUpperCase();
+    var align = o.align || 'left', maxLines = o.maxLines || 2;
+    function put(lines, sc) { lines.forEach(function (l, i) { Art.text(ctx, l, x, y + (sc === 2 ? i * 16 : (o.mid === undefined ? 3 : o.mid)), { color: col, scale: sc, align: align, shadow: 'dark' }); }); }
+    if (Art.textWidth(str, 2) <= maxW) { put([str], 2); return 1; }
+    var words = str.split(' '), lines = [], cur = '';
+    words.forEach(function (w) { var t = cur ? cur + ' ' + w : w; if (Art.textWidth(t, 2) > maxW && cur) { lines.push(cur); cur = w; } else cur = t; });
+    lines.push(cur);
+    if (maxLines > 1 && lines.length <= maxLines && lines.every(function (l) { return Art.textWidth(l, 2) <= maxW; })) { put(lines, 2); return lines.length; }
+    /* 1x type may wrap too, so a long hideout name is shown whole instead of clipped */
+    var l1 = [], c1 = '';
+    words.forEach(function (w) { var t = c1 ? c1 + ' ' + w : w; if (Art.textWidth(t, 1) > maxW && c1) { l1.push(c1); c1 = w; } else c1 = t; });
+    l1.push(c1);
+    if (l1.length > 1 && l1.length <= 3 && l1.every(function (l) { return Art.textWidth(l, 1) <= maxW; })) {
+      l1.forEach(function (l, i) { Art.text(ctx, l, x, y + 3 + i * 10, { color: col, scale: 1, align: align, shadow: 'dark' }); });
+      return l1.length;
+    }
+    while (str.length > 1 && Art.textWidth(str, 1) > maxW) str = str.slice(0, -1);
+    put([str], 1); return 1;
+  }
   function drawTavernMobile(ctx, g) {
     var vw = Viewport.w, vh = Viewport.h, port = Viewport.portrait, hot = [], P = Viewport.PAL;
     mBg(ctx);
@@ -274,8 +295,8 @@
         var th = 62;
         Art.panel(ctx, 8, y, 464, th, 'hud');
         if (next) { rr(ctx, P.brass, 8, y, 464, 2); rr(ctx, P.brass, 8, y + th - 2, 464, 2); }
-        Art.text(ctx, Viewport.clipText('TIER ' + t.n + '  ' + t.name, 28), 20, y + 8, { color: owned ? 'bone' : next ? 'brass' : 'steel', scale: 2, shadow: 'dark' });
-        Art.text(ctx, Viewport.clipText(t.desc || '', 28), 20, y + 34, { color: owned ? 'green' : 'steel', scale: 2, shadow: 'dark' });
+        fitLabel(ctx, 'TIER ' + t.n + '  ' + t.name, 20, y + 8, 330, owned ? 'bone' : next ? 'brass' : 'steel', { maxLines: 1, mid: 4 });
+        fitLabel(ctx, t.desc || '', 20, y + 34, 440, owned ? 'green' : 'steel', { maxLines: 1, mid: 4 });
         Art.text(ctx, owned ? 'OPEN' : next ? t.cost + ' G' : 'LOCKED', 460, y + 20, { color: owned ? 'green' : next ? 'brass' : 'grey', align: 'right', scale: 2, shadow: 'dark' });
         if (next) hot.push({ x: 8, y: y, w: 464, h: th, act: 'tier' });
         y += th + 5;
@@ -286,8 +307,8 @@
         var kit = Crew.KIT[k], built = !!Crew.S.kit[kit.id];
         var kx = 8 + (k % 2) * 236, ky = y + Math.floor(k / 2) * 62;
         Art.panel(ctx, kx, ky, 228, 56, 'hud');
-        Art.text(ctx, Viewport.clipText(kit.name, 14), kx + 10, ky + 9, { color: built ? 'steel' : 'bone', scale: 2, shadow: 'dark' });
-        Art.text(ctx, built ? 'BUILT' : kit.cost + ' G', kx + 218, ky + 31, { color: built ? 'green' : 'brass', align: 'right', scale: 2, shadow: 'dark' });
+        fitLabel(ctx, kit.name, kx + 10, ky + 5, 208, built ? 'steel' : 'bone');
+        Art.text(ctx, built ? 'BUILT' : kit.cost + ' G', kx + 218, ky + 38, { color: built ? 'green' : 'brass', align: 'right', scale: 2, shadow: 'dark' });
         if (!built) hot.push({ x: kx, y: ky, w: 228, h: 56, act: 'kit', id: kit.id });
       }
       y += Math.ceil(Crew.KIT.length / 2) * 62 + 4;
@@ -327,7 +348,7 @@
       var owned2 = Crew.S.hoardTier >= t2.n, next2 = Crew.S.hoardTier === t2.n - 1;
       Art.panel(ctx, 8, ly, 336, 41, 'hud');
       if (next2) { rr(ctx, P.brass, 8, ly, 336, 2); rr(ctx, P.brass, 8, ly + 39, 336, 2); }
-      Art.text(ctx, Viewport.clipText('T' + t2.n + ' ' + t2.name, 19), 16, ly + 13, { color: owned2 ? 'bone' : next2 ? 'brass' : 'steel', scale: 2, shadow: 'dark' });
+      fitLabel(ctx, 'T' + t2.n + ' ' + t2.name, 16, ly + 13, 232, owned2 ? 'bone' : next2 ? 'brass' : 'steel', { maxLines: 1, mid: 4 });
       Art.text(ctx, owned2 ? 'OPEN' : next2 ? t2.cost + ' G' : 'LOCKED', 336, ly + 13, { color: owned2 ? 'green' : next2 ? 'brass' : 'grey', align: 'right', scale: 2, shadow: 'dark' });
       if (next2) hot.push({ x: 8, y: ly, w: 336, h: 41, act: 'tier' });
       ly += 45;
@@ -341,11 +362,11 @@
     var kw = Math.floor((rw - 6) / 2);
     for (var k2 = 0; k2 < Crew.KIT.length; k2++) {
       var kit2 = Crew.KIT[k2], built2 = !!Crew.S.kit[kit2.id];
-      var kx2 = rx + (k2 % 2) * (kw + 6), ky2 = 68 + Math.floor(k2 / 2) * 58;
-      Art.panel(ctx, kx2, ky2, kw, 52, 'hud');
-      Art.text(ctx, Viewport.clipText(kit2.name, Math.floor((kw - 16) / 12)), kx2 + 8, ky2 + 8, { color: built2 ? 'steel' : 'bone', scale: 2, shadow: 'dark' });
-      Art.text(ctx, built2 ? 'BUILT' : kit2.cost + ' G', kx2 + kw - 8, ky2 + 28, { color: built2 ? 'green' : 'brass', align: 'right', scale: 2, shadow: 'dark' });
-      if (!built2) hot.push({ x: kx2, y: ky2, w: kw, h: 52, act: 'kit', id: kit2.id });
+      var kx2 = rx + (k2 % 2) * (kw + 6), ky2 = 66 + Math.floor(k2 / 2) * 64;
+      Art.panel(ctx, kx2, ky2, kw, 58, 'hud');
+      fitLabel(ctx, kit2.name, kx2 + 8, ky2 + 4, kw - 16, built2 ? 'steel' : 'bone');
+      Art.text(ctx, built2 ? 'BUILT' : kit2.cost + ' G', kx2 + kw - 8, ky2 + 41, { color: built2 ? 'green' : 'brass', align: 'right', scale: 2, shadow: 'dark' });
+      if (!built2) hot.push({ x: kx2, y: ky2, w: kw, h: 58, act: 'kit', id: kit2.id });
     }
     mBtn(ctx, 'REST AND SAVE VOYAGE', rx, 194, rw, 42, true);
     hot.push({ x: rx, y: 194, w: rw, h: 42, act: 'rest' });

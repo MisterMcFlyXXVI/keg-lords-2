@@ -557,7 +557,7 @@
       case 'deck': openDeck(); break;
       case 'cinematic': if (window.Expedition) Expedition.setCinematic(true); break;
       case 'cinemaoff': if (window.Expedition) Expedition.setCinematic(false); break;
-      case 'logclose': G.state = 'play'; break;
+      case 'logclose': closeVoyageLog(); break;
       case 'courseAt': if (window.Expedition) { var isl = Expedition.chartIslandAt(vx, vy); if (isl) Expedition.startCourse(isl.id); else addToast('TAP AN ISLAND DOT', 'grey'); } break;
       case 'galley': Extras.open('galley'); break;
       case 'emissary': if (window.Emissary) Emissary.open(); break;
@@ -1275,8 +1275,8 @@
     if (window.Life && Life.night() && World.lanterns) drawNightGlow();
     if (G.state === 'voyagelog' && window.Expedition) { G.hotspots = Screens.stage(ctx, "CAPTAIN'S VOYAGE LOG", Expedition.drawLog, G, { head: 'ANCHOR DOWN', hint: 'TAP ANYWHERE TO CLOSE', top: 190 }); return; }
     if (G.state === 'shipname' && window.ShipName) { G.hotspots = ShipName.draw(ctx, G); return; }
-    if (G.state === 'commend' && window.Cmd) { G.hotspots = Cmd.draw(ctx, G); return; }
-    if (G.state === 'emissary' && window.Emissary) { G.hotspots = Emissary.draw(ctx, G); return; }
+    if (G.state === 'commend' && window.Cmd) { G.hotspots = Screens.stage(ctx, 'COMMENDATIONS', Cmd.draw, G, { head: 'CAPTAIN LEDGER', hint: 'TAP A TAB. TAP CLOSE TO LEAVE', top: 190 }); return; }
+    if (G.state === 'emissary' && window.Emissary) { G.hotspots = Screens.stage(ctx, 'EMISSARY TABLE', Emissary.draw, G, { head: 'RAISE ONE FLAG', hint: 'TAP A FACTION, THEN RAISE IT', top: 190 }); return; }
     if (G.state === 'arcscroll' && window.Arc) {
       G.hotspots = Arc.drawScroll(ctx, G.time);
     } else if (G.state === 'extra') {
