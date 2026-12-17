@@ -1,7 +1,7 @@
 {
   "gate": "keg-lords-v177",
-  "generatedAt": "2026-12-17T22:32:39.819Z",
-  "url": "http://127.0.0.1:41641",
+  "generatedAt": "2026-12-17T22:45:16.068Z",
+  "url": "http://127.0.0.1:39259",
   "viewports": {
     "390x844": {
       "name": "390x844",
@@ -44,7 +44,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "SQUALL"
+          "detail": "SALTMAW"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -94,7 +94,7 @@
         {
           "name": "Curtain closes over the old beat before the swap",
           "ok": true,
-          "detail": "{\"beat\":1,\"trans\":0.16}"
+          "detail": "{\"beat\":1,\"trans\":0.19}"
         },
         {
           "name": "Tap advances cutscene to beat 2",
@@ -259,7 +259,7 @@
         {
           "name": "SKIP transitions to live full-sail",
           "ok": true,
-          "detail": "{\"sail\":2,\"speed\":171}"
+          "detail": "{\"sail\":2,\"speed\":168}"
         },
         {
           "name": "Touch helm controls visible after cast-off",
@@ -389,7 +389,7 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "SQUALL"
+          "name": "SALTMAW"
         },
         "cut1": {
           "beat": 1,
@@ -407,7 +407,7 @@
         "castoff": {
           "castDur": 24,
           "sail": 1,
-          "speed": 3,
+          "speed": 2,
           "skip": {
             "x": 384,
             "y": 10,
@@ -423,7 +423,7 @@
           "state": "play",
           "mode": "sail",
           "sail": 2,
-          "speed": 171,
+          "speed": 168,
           "dpad": "grid",
           "ab": "block",
           "overflow": true
@@ -521,7 +521,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "TIN EAR"
+          "detail": "REEK"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -686,7 +686,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.85"
+          "detail": "dur=24 step=0.83"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -696,7 +696,7 @@
         {
           "name": "SKIP transitions to live full-sail",
           "ok": true,
-          "detail": "{\"sail\":2,\"speed\":167}"
+          "detail": "{\"sail\":2,\"speed\":170}"
         },
         {
           "name": "Touch helm controls visible after cast-off",
@@ -824,7 +824,7 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "TIN EAR"
+          "name": "REEK"
         },
         "cut1": {
           "beat": 1,
@@ -858,7 +858,7 @@
           "state": "play",
           "mode": "sail",
           "sail": 2,
-          "speed": 167,
+          "speed": 170,
           "dpad": "grid",
           "ab": "block",
           "overflow": true

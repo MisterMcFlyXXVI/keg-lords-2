@@ -198,6 +198,23 @@
     min-height:48px; flex:1; padding:10px; color:#efe3c6; background:#1c2226; border:2px solid #343e45; touch-action:manipulation; }
   #shipmodal .shb.primary{ background:#8a6a22; border-color:#d4a84f; color:#fff6de; }
   #shipmodal .shb:active{ background:#d4a84f; color:#14100d; }
+
+  /* NEW CHARTS update prompt (DOM, title screen only) */
+  #updModal{ position:fixed; inset:0; z-index:65; display:none; align-items:center; justify-content:center;
+    background:rgba(20,16,13,.66); padding:max(12px,var(--safeT)) max(12px,var(--safeR)) max(12px,var(--safeB)) max(12px,var(--safeL));
+    touch-action:manipulation; }
+  #updModal.on{ display:flex; }
+  #updModal .upbox{ width:min(420px,100%); background:#efe3c6; color:#14100d; border:3px solid #343e45;
+    box-shadow:0 0 0 3px #14100d, 0 14px 40px rgba(0,0,0,.7); }
+  #updModal .uphd{ display:flex; align-items:center; justify-content:space-between; padding:10px 12px; background:#1c2226; color:#d4a84f;
+    letter-spacing:.14em; font-size:13px; border-bottom:2px solid #343e45; }
+  #updModal .upbd{ padding:12px 14px 14px; }
+  #updModal .upsub{ margin:0 0 12px; font-size:12px; letter-spacing:.05em; line-height:1.5; color:#5f4a22; }
+  #updModal .upbtns{ display:flex; gap:8px; }
+  #updModal .upb{ -webkit-appearance:none; appearance:none; cursor:pointer; font:inherit; font-size:12px; letter-spacing:.1em;
+    min-height:48px; flex:1; padding:10px; color:#efe3c6; background:#1c2226; border:2px solid #343e45; touch-action:manipulation; }
+  #updModal .upb.primary{ background:#8a6a22; border-color:#d4a84f; color:#fff6de; }
+  #updModal .upb:active{ background:#d4a84f; color:#14100d; }
 </style>
 </head>
 <body>
@@ -261,6 +278,19 @@
           <button class="shb primary" id="shipNameSave" type="submit">CARVE NAME</button>
         </div>
       </form>
+    </div>
+  </div>
+</div>
+
+<div id="updModal" aria-hidden="true">
+  <div class="upbox" role="dialog" aria-modal="true" aria-labelledby="updTitle">
+    <div class="uphd"><span id="updTitle">NEW CHARTS ASHORE</span></div>
+    <div class="upbd">
+      <p class="upsub">A newer build of Keg Lords is ready. Update now to load the latest charts and cutscenes.</p>
+      <div class="upbtns">
+        <button class="upb" id="updLater" type="button">NOT NOW</button>
+        <button class="upb primary" id="updNow" type="button">UPDATE NOW</button>
+      </div>
     </div>
   </div>
 </div>
@@ -344,18 +374,85 @@ window.addEventListener('load', function () {
     var b = document.getElementById('boot');
     if (b) b.classList.add('hide');
   }, 120);
+  /* Update prompt: shown on the title screen only. It appears when a newer sw.js version is on
+     the server, or when a new service worker takes over the page. UPDATE NOW clears every cache,
+     unregisters the old worker when needed and reloads from the network. */
+  var swReg = null, swFresh = false, updTarget = '', updDismissed = false;
+  function onTitleScreen() {
+    var g = window.Game && Game.g;
+    if (!g || g.state !== 'title') return false;
+    if (window.Intro && Intro.quiet && Intro.quiet()) return false;
+    return true;
+  }
+  function updModal() { return document.getElementById('updModal'); }
+  function hideUpdate() {
+    var m = updModal();
+    if (m) { m.classList.remove('on'); m.setAttribute('aria-hidden', 'true'); }
+  }
+  function showUpdate() {
+    if (updDismissed || (!swFresh && !updTarget) || !onTitleScreen()) return;
+    var m = updModal();
+    if (!m || m.classList.contains('on')) return;
+    m.classList.add('on'); m.setAttribute('aria-hidden', 'false');
+  }
+  function checkUpdate() {
+    if (swFresh || updTarget) { showUpdate(); return; }
+    if (!onTitleScreen() || !window.fetch || !window.caches) return;
+    fetch('sw.js', { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+      var m = /var CACHE = '([^']+)'/.exec(t || '');
+      if (!m) return;
+      return caches.keys().then(function (keys) {
+        if (!keys.length || keys.indexOf(m[1]) !== -1) return;
+        updTarget = m[1];
+        showUpdate();
+      });
+    }).catch(function () {});
+  }
+  function forceUpdate() {
+    hideUpdate();
+    if (swFresh) { location.reload(); return; }
+    var jobs = [];
+    try { if (swReg && swReg.waiting) swReg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (e) { }
+    try {
+      jobs.push(caches.keys().then(function (keys) {
+        return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+      }));
+    } catch (e) { }
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+        jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
+          return Promise.all(rs.map(function (r) { return r.unregister(); }));
+        }));
+      }
+    } catch (e) { }
+    Promise.all(jobs).catch(function () { }).then(function () { location.reload(); });
+  }
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    /* When a new service worker takes over an already-controlled page, reload once so the
-       saved web app shows the new build without a manual refresh. The first visit has no
-       controller yet, so it does not reload. */
     var hadCtrl = !!navigator.serviceWorker.controller;
-    var swReloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', function () {
-      if (!hadCtrl || swReloaded) return;
-      swReloaded = true;
-      location.reload();
+      if (!hadCtrl || swFresh) return;
+      swFresh = true;
+      checkUpdate();
     });
-    navigator.serviceWorker.register('sw.js').catch(function () {});
+    navigator.serviceWorker.register('sw.js').then(function (reg) {
+      swReg = reg;
+      if (reg.addEventListener) reg.addEventListener('updatefound', function () {
+        var w = reg.installing;
+        if (!w || !w.addEventListener) return;
+        w.addEventListener('statechange', function () { if (w.state === 'installed') checkUpdate(); });
+      });
+      if (reg.waiting) checkUpdate();
+    }).catch(function () {});
+    setTimeout(checkUpdate, 1200);
+    setInterval(checkUpdate, 12000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) checkUpdate(); });
+  }
+  var upM = updModal();
+  if (upM) {
+    var upNow = document.getElementById('updNow');
+    var upLater = document.getElementById('updLater');
+    if (upNow) upNow.addEventListener('click', forceUpdate);
+    if (upLater) upLater.addEventListener('click', function () { updDismissed = true; hideUpdate(); });
   }
 });
 </script>
