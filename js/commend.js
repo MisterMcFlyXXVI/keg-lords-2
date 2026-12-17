@@ -206,6 +206,7 @@
   }
 
   window.addEventListener('keydown', function (e) {
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return;   /* typing in a text field is never a game key */
     if (e.repeat) return;
     var g = window.Game && Game.g; if (!g) return;
     if (e.code === 'KeyC' && g.state === 'play') { open(); e.preventDefault(); e.stopImmediatePropagation(); return; }

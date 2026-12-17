@@ -492,6 +492,7 @@
 
   /* [B] and arrows while the table is open, and a hunter check each voyage tick */
   window.addEventListener('keydown', function (e) {
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return;   /* typing in a text field is never a game key */
     var g = window.Game && window.Game.g;
     if (!g) return;
     if (!isOpen()) return;

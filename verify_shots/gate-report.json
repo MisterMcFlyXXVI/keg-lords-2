@@ -1,7 +1,7 @@
 {
   "gate": "keg-lords-v177",
-  "generatedAt": "2026-12-17T18:09:34.098Z",
-  "url": "http://127.0.0.1:39887",
+  "generatedAt": "2026-12-17T18:11:30.591Z",
+  "url": "http://127.0.0.1:38053",
   "viewports": {
     "390x844": {
       "name": "390x844",
@@ -44,7 +44,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "SEAWRACK"
+          "detail": "SQUALL"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -74,7 +74,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.85"
+          "detail": "dur=24 step=0.83"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -84,7 +84,7 @@
         {
           "name": "SKIP transitions to live full-sail",
           "ok": true,
-          "detail": "{\"sail\":2,\"speed\":165}"
+          "detail": "{\"sail\":2,\"speed\":162}"
         },
         {
           "name": "Touch helm controls visible after cast-off",
@@ -154,7 +154,7 @@
         {
           "name": "Minigame launches from hotspot DIG",
           "ok": true,
-          "detail": "{\"active\":true,\"kind\":\"dig\",\"phase\":\"in\",\"name\":\"PLUNDER VALLEY BURIED CACHE\",\"tier\":1}"
+          "detail": "{\"active\":true,\"kind\":\"dig\",\"phase\":\"play\",\"name\":\"PLUNDER VALLEY BURIED CACHE\",\"tier\":1}"
         },
         {
           "name": "Minigame closes back to diorama",
@@ -203,7 +203,7 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "SEAWRACK"
+          "name": "SQUALL"
         },
         "castoff": {
           "castDur": 24,
@@ -224,7 +224,7 @@
           "state": "play",
           "mode": "sail",
           "sail": 2,
-          "speed": 165,
+          "speed": 162,
           "dpad": "grid",
           "ab": "block",
           "overflow": true
@@ -255,7 +255,7 @@
         "minigame": {
           "active": true,
           "kind": "dig",
-          "phase": "in",
+          "phase": "play",
           "name": "PLUNDER VALLEY BURIED CACHE",
           "tier": 1
         },
@@ -317,7 +317,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "SALTMAW"
+          "detail": "SQUALL"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -476,7 +476,7 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "SALTMAW"
+          "name": "SQUALL"
         },
         "castoff": {
           "castDur": 24,

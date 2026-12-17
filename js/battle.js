@@ -1300,6 +1300,7 @@
 
   /* [C] cycles the loaded shot while the fight runs */
   window.addEventListener('keydown', function (e) {
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return;   /* typing in a text field is never a game key */
     if (!B.open || B.phase !== 'fight' || e.repeat) return;
     if (e.code !== 'KeyC' || !window.Ammo) return;
     var t = Ammo.cycle();

@@ -720,6 +720,7 @@
   /* ---------------------------------------------------------------- install */
   function install() {
     window.addEventListener('keydown', function (e) {
+      if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return;   /* typing in a text field is never a game key */
       if (e.repeat) return;
       if (onKey(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); }
     }, true);

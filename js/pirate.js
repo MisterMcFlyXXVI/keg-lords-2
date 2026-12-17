@@ -261,6 +261,7 @@
   }
 
   window.addEventListener('keydown', function (e) {
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return;   /* typing in a text field is never a game key */
     if (e.repeat) return;
     if (key(e.code, e)) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);

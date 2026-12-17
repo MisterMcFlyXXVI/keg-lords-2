@@ -332,8 +332,9 @@
 
   /* [V] anywhere in play christens the ship (the shipwright and K-11 plaques call ShipName.open too) */
   window.addEventListener('keydown', function (e) {
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return;   /* typing in a text field is never a game key */
     if (e.repeat || e.code !== 'KeyV') return;
-    var g = window.Game && Game.g; if (!g || g.state !== 'play' || !window.ShipName) return;
+    var g = window.Game && Game.g; if (!g || g.state !== 'play' || !window.ShipName || (ShipName.isOpen && ShipName.isOpen())) return;
     e.preventDefault(); e.stopImmediatePropagation(); ShipName.open();
   }, true);
 })();
