@@ -35,6 +35,20 @@
     zoom: 1, scaleX: 1, scaleY: 1, density: DENSITY
   };
 
+  function readSafePx() {
+    var o = { top: 0, right: 0, bottom: 0, left: 0 };
+    try {
+      if (typeof getComputedStyle !== 'function' || !document.documentElement) return o;
+      var cs = getComputedStyle(document.documentElement);
+      var keys = [['top', '--safeT'], ['right', '--safeR'], ['bottom', '--safeB'], ['left', '--safeL']];
+      for (var i = 0; i < keys.length; i++) {
+        var v = parseFloat(cs.getPropertyValue(keys[i][1]));
+        if (isFinite(v) && v > 0) o[keys[i][0]] = v;
+      }
+    } catch (e) { }
+    return o;
+  }
+
   /* Classify the live window. Desktop keeps the historical 480x320 GBA
    * presentation; phones get a proportional buffer that fills the glass. */
   function measure() {
@@ -58,18 +72,30 @@
     }
     V.scaleX = V.vw / V.w;
     V.scaleY = V.vh / V.h;
+    /* safe-area insets converted from CSS pixels to buffer units */
+    var raw = readSafePx();
+    V.safeCss = raw;
+    V.safe = {
+      top: Math.ceil(raw.top / Math.max(0.01, V.scaleY)),
+      right: Math.ceil(raw.right / Math.max(0.01, V.scaleX)),
+      bottom: Math.ceil(raw.bottom / Math.max(0.01, V.scaleY)),
+      left: Math.ceil(raw.left / Math.max(0.01, V.scaleX))
+    };
     /* mirror onto the public surface so Viewport.w/h/mobile/... work directly */
     var pub = window.Viewport;
     if (pub) {
       pub.vw = V.vw; pub.vh = V.vh; pub.w = V.w; pub.h = V.h;
       pub.mobile = V.mobile; pub.portrait = V.portrait; pub.landscape = V.landscape;
       pub.zoom = V.zoom; pub.scaleX = V.scaleX; pub.scaleY = V.scaleY; pub.density = DENSITY;
+      pub.safe = V.safe; pub.safeCss = V.safeCss;
     }
     return V;
   }
   V.vw = 480; V.vh = 320; V.w = 480; V.h = 320;
   V.mobile = false; V.portrait = false; V.landscape = false; V.zoom = 1;
   V.scaleX = 1; V.scaleY = 1; V.density = DENSITY;
+  V.safeCss = { top: 0, right: 0, bottom: 0, left: 0 };
+  V.safe = { top: 0, right: 0, bottom: 0, left: 0 };
 
   /* Centered 480x320 legacy frame inside a wider landscape buffer. */
   function legacyOffset() {

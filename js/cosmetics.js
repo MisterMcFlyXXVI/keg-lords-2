@@ -448,6 +448,39 @@
     return L ? L.sail : '#fdf6e3';
   }
 
+  /* Full creator reset: remove every reward-granted garment, livery, figurehead and motif,
+     put purchased defaults back on, and leave shop purchases alone. */
+  function resetRewards() {
+    var c = cos(), defs = defaultOwned(), k;
+    if (window.Rewards && Rewards.register) { try { Rewards.register(); } catch (e) { } }
+    ITEMS.forEach(function (it) {
+      if (!it || !c.owned[it.id]) return;
+      if (it.legend || it.earn || it.id === 'hull_relic') delete c.owned[it.id];
+    });
+    ['co_mcfly', 'ha_mcfly', 'fg_glacialcrown', 'hull_relic'].forEach(function (id) { delete c.owned[id]; });
+    for (k in defs) if (defs[k]) c.owned[k] = 1;
+    function ownId(id) { return !!c.owned[id]; }
+    if (!ownId('co_' + c.pirate.coat)) c.pirate.coat = 'crimson';
+    if (!ownId('ha_' + c.pirate.hat)) c.pirate.hat = 'tricorn';
+    if (!ownId('pa_' + c.pirate.patch)) c.pirate.patch = 'black';
+    if (!ownId('bl_' + c.pirate.blade)) c.pirate.blade = 'steel';
+    if (!ownId('hull_' + c.ship.livery)) c.ship.livery = 0;
+    if (!ownId('em_' + c.ship.emblem)) c.ship.emblem = 'none';
+    if (!ownId('fg_' + c.ship.figurehead)) c.ship.figurehead = 'none';
+    if (!ownId('ln_' + c.ship.lantern)) c.ship.lantern = 'warm';
+    if (!ownId('mo_' + c.ship.motif)) c.ship.motif = 'none';
+    if (!ownId('klass_' + c.ship.klass)) c.ship.klass = 'sloop';
+    PART_SLOTS.forEach(function (sl) {
+      var f = PART_FIELD[sl], key = c.ship[f];
+      if (key && !allPartsOwned(key)) { c.ship[f] = ''; }
+    });
+    if (!c.ship.hullSet && !c.ship.sailSet && !c.ship.figSet && !c.ship.wheelSet && !c.ship.capSet && !c.ship.cannonSet) c.ship.crest = '';
+    if (window.Crew && Crew.S && Crew.S.me) {
+      Crew.S.me.cosmetics = { coat: c.pirate.coat, hat: c.pirate.hat, patch: c.pirate.patch, blade: c.pirate.blade };
+      Crew.S.me.ship = { livery: c.ship.livery, emblem: c.ship.emblem, figurehead: c.ship.figurehead, lantern: c.ship.lantern, motif: c.ship.motif, klass: c.ship.klass };
+    }
+  }
+
   function init() {
     cos(); bakePirate();
     if (window.ShipRaster && ShipRaster.preloadSpec) { try { ShipRaster.preloadSpec(shipSpec()); } catch (e) { } }
@@ -461,7 +494,7 @@
     lockInfo: lockInfo, guildLv: guildLv, guildNameOf: guildNameOf, rankHow: rankHow,
     shipPartId: shipPartId, shipPartIds: shipPartIds, shipCrest: shipCrest, allPartsOwned: allPartsOwned,
     PART_SLOTS: PART_SLOTS, PART_FIELD: PART_FIELD,
-    defaultOwned: defaultOwned,
+    defaultOwned: defaultOwned, resetRewards: resetRewards,
     artFor: artFor, keyFor: keyFor, framePal: framePal, bakePirate: bakePirate,
     lanternColor: lanternColor, sailColor: sailColor
   };

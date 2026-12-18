@@ -113,6 +113,17 @@
   function unlockedList() { return LIST.filter(function (c) { return S().cmd[c.id]; }); }
   function has(id) { return !!(S().cmd && S().cmd[id]); }
   function def(id) { for (var i = 0; i < LIST.length; i++) if (LIST[i].id === id) return LIST[i]; return null; }
+  /* One action for [A], Enter and a second tap on the selected row. */
+  function activate(row) {
+    if (!row) return false;
+    if (collected(row)) { if (window.Rewards) Rewards.wear(row.id); return true; }
+    return collect(row.id);
+  }
+  function actSelected() {
+    var rows = LIST.filter(function (c) { return c.g === GROUPS[V.tab][0]; });
+    if (V.sel >= rows.length) V.sel = 0;
+    return activate(rows[V.sel]);
+  }
 
   function check() {
     var s = S(), got = 0;
@@ -181,7 +192,12 @@
         Art.text(ctx, wearing ? 'WORN NOW' : taken ? '[A] WEAR' : '[A] TAKE', 452, y + 17,
           { color: wearing ? 'gold' : taken ? 'teal' : 'red', align: 'right', shadow: 'dark' });
       }
-      hot.push({ x: 16, y: y, w: 448, h: 44, fn: function (idx) { return function () { V.sel = idx; }; }(i) });
+      hot.push({ x: 16, y: y, w: 448, h: 46, fn: (function (idx, rowDef) {
+        return function () {
+          if (V.sel === idx) { activate(rowDef); }
+          else { V.sel = idx; if (window.Chiptune) { try { Chiptune.sfx('ui'); } catch (e) { } } }
+        };
+      })(i, c) });
       y += 47;
     }
     /* next up: the nearest unfinished commendation, so the list always points forward */
@@ -199,9 +215,9 @@
       Art.text(ctx, count(next.c) + ' / ' + next.goal + '   ' + next.d, 26, 264, { color: 'brown', shadow: null });
     }
     var tt = title();
-    Art.text(ctx, (tt ? 'TITLE: ' + (tt.length > 30 ? tt.slice(0, 29) + '..' : tt) + '   ' : '') + '[B] CLOSE   [<] [>] TABS   [A] TAKE REWARD',
+    Art.text(ctx, (tt ? 'TITLE: ' + (tt.length > 16 ? tt.slice(0, 15) + '..' : tt) + '  ' : '') + '[A]/2-TAP: TAKE OR WEAR  [B] CLOSE',
       240, 293, { color: tt ? 'gold' : 'white', align: 'center', shadow: 'dark' });
-    hot.push({ x: 0, y: 292, w: W, h: 24, fn: function () { Game.g.state = 'play'; }, act: 'commendclose' });
+    hot.push({ x: 0, y: 292, w: W, h: 24, fn: function () { if (window.Game && Game.g) Game.g.state = 'play'; }, act: 'commendclose' });
     return hot;
   }
 
@@ -222,12 +238,7 @@
       V.sel = (V.sel + 1) % Math.max(1, rDn.length); e.stopImmediatePropagation();
     }
     else if (e.code === 'KeyZ' || e.code === 'Space' || e.code === 'Enter') {
-      var rows = LIST.filter(function (c) { return c.g === GROUPS[V.tab][0]; });
-      if (rows[V.sel]) {
-        var row = rows[V.sel];
-        if (collected(row)) { if (window.Rewards) Rewards.wear(row.id); }
-        else collect(row.id);
-      }
+      actSelected();
       e.stopImmediatePropagation();
     }
     else if (e.code === 'KeyX' || e.code === 'Escape' || e.code === 'KeyB') { g.state = 'play'; e.stopImmediatePropagation(); }
@@ -235,7 +246,7 @@
 
   window.Cmd = {
     open: open, draw: draw, bump: bump, check: check, count: count, has: has, def: def,
-    collect: collect, collected: collected, title: title,
+    collect: collect, collected: collected, title: title, activate: activate, actSelected: actSelected,
     list: function () { return LIST; }, groups: function () { return GROUPS; },
     state: function () { return V; }
   };

@@ -84,7 +84,15 @@
     return flags;
   }
   function flagCount(flags) { var n = 0; for (var k in flags) if (Object.prototype.hasOwnProperty.call(flags, k) && flags[k]) n++; return n; }
-  /* Canonical timestamped snapshot for cloud sync: only true one-time milestones and tips. */
+  var RESET_KEY = 'kl_reset_epoch_v1';
+  function resetEpoch() {
+    try { var n = parseInt(localStorage.getItem(RESET_KEY) || '0', 10); return isFinite(n) && n > 0 ? n : 0; } catch (e) { return 0; }
+  }
+  function setResetEpoch(n) {
+    try { if (n > resetEpoch()) localStorage.setItem(RESET_KEY, String(n)); } catch (e) { }
+  }
+  /* Canonical timestamped snapshot for cloud sync: only true one-time milestones and tips.
+     resetEpoch is the tombstone that keeps pre-reset flags from coming back. */
   function exportSave() {
     var raw = arcData();
     var flags = canonFlags(raw);
@@ -94,39 +102,50 @@
       ts = Date.now(); raw.updatedAt = ts;
       try { localStorage.setItem('kl_arc_v1', JSON.stringify(raw)); } catch (e) { }
     }
-    return { v: 1, updatedAt: ts, flags: flags };
+    return { v: 1, updatedAt: ts, resetEpoch: resetEpoch(), flags: flags };
   }
   function normalizeSave(input) {
     if (!input || typeof input !== 'object') return null;
     var flags = canonFlags(input);
-    return { v: 1, updatedAt: arcTimestamp(input), flags: flags };
+    return { v: 1, updatedAt: arcTimestamp(input), resetEpoch: Number(input.resetEpoch) || 0, flags: flags };
   }
-  /* Pure merge: true wins for every one-time flag, timestamp is the newest edit. */
+  /* Pure merge: the higher reset epoch wins and discards older flags; equal epochs union flags. */
   function mergeSave(a, b) {
-    var A = normalizeSave(a) || { v: 1, updatedAt: 0, flags: {} };
-    var B = normalizeSave(b) || { v: 1, updatedAt: 0, flags: {} };
+    var A = normalizeSave(a) || { v: 1, updatedAt: 0, resetEpoch: 0, flags: {} };
+    var B = normalizeSave(b) || { v: 1, updatedAt: 0, resetEpoch: 0, flags: {} };
+    var ep = Math.max(A.resetEpoch || 0, B.resetEpoch || 0);
     var flags = {}, keys = [];
-    for (var k in A.flags) if (A.flags[k]) keys.push(k);
-    for (var k2 in B.flags) if (B.flags[k2] && flags[k2] !== true && keys.indexOf(k2) < 0) keys.push(k2);
+    function add(src) { for (var k in src) if (src[k] && keys.indexOf(k) < 0) keys.push(k); }
+    if ((A.resetEpoch || 0) === ep) add(A.flags);
+    if ((B.resetEpoch || 0) === ep) add(B.flags);
     keys.sort();
     for (var i = 0; i < keys.length; i++) flags[keys[i]] = true;
     var ts = Math.max(A.updatedAt, B.updatedAt);
     if (!ts && keys.length) ts = Date.now();
-    return { v: 1, updatedAt: ts, flags: flags };
+    return { v: 1, updatedAt: ts, resetEpoch: ep, flags: flags };
   }
-  /* Restore/merge cloud story flags into kl_arc_v1; never clears a milestone already earned. */
+  /* Restore/merge cloud story flags into kl_arc_v1; a higher reset epoch rewrites the store. */
   function importSave(payload) {
     var incoming = normalizeSave(payload);
     if (!incoming) return exportSave();
     var merged = mergeSave(exportSave(), incoming);
+    setResetEpoch(merged.resetEpoch || 0);
     var raw = arcData();
+    for (var rk in raw) if (isArcFlag(rk)) delete raw[rk];
     for (var k in merged.flags) if (merged.flags[k]) raw[k] = true;
     raw.updatedAt = merged.updatedAt || Date.now();
     try { localStorage.setItem('kl_arc_v1', JSON.stringify(raw)); } catch (e) { }
-    if (merged.flags.sloop) S.sloopBought = true;
-    if (S.bottle && merged.flags.bottle) S.bottle.done = true;
-    if (S.chest && merged.flags.crew) S.chest.done = true;
+    S.sloopBought = !!merged.flags.sloop;
+    if (S.bottle) S.bottle.done = !!merged.flags.bottle;
+    if (S.chest) S.chest.done = !!merged.flags.crew;
+    if (!S.sloopBought) S.scroll = null;
     return exportSave();
+  }
+  function resetLocal() {
+    S.sloopBought = false;
+    if (S.bottle) S.bottle.done = false;
+    if (S.chest) S.chest.done = false;
+    S.scroll = null;
   }
   function store(k, v) {
     try {
@@ -743,7 +762,7 @@
       begin: realBegin, tick: tick, drawWorld: drawWorld, drawScroll: drawScroll, prompt: prompt,
       close: close, sailName: sailName, kegUp: kegUp, kegs: kegs, hold: hold, buySloop: buySloop,
       sloopBought: sloopBought, markBottleDone: markBottleDone, resetOpening: resetOpening, introCalm: introCalm, atSeadog: atSeadog, note: function () { return BOTTLE.slice(); },
-      exportSave: exportSave, importSave: importSave, mergeSave: mergeSave,
+      exportSave: exportSave, importSave: importSave, mergeSave: mergeSave, resetLocal: resetLocal,
       deck: deck, catchFish: catchFish, fortNear: fortNear, takeKeg: takeKeg,
       tipLine: tipLine,
       bottlePos: function () { return S.bottle; },

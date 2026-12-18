@@ -1407,6 +1407,8 @@
     var sosN = sosList.length;
     var vtxt = sosN ? 'SOS ' + sosN : vv ? (vv.status === 'landfall' ? 'LANDFALL' : Crew.fmtMs(Crew.timeLeft(vv))) : 'SIGN VOYAGE';
     if (port) {
+      var safeB = (Viewport.safe && Viewport.safe.bottom) || 0;
+      var closeH = 70, closeY = vh - closeH - 10 - safeB;
       Art.panel(ctx, 8, 72, 464, 64, 'hud');
       Art.text(ctx, "SHIP'S CHART & QUESTS", 20, 80, { color: 'brass', scale: 2, shadow: 'dark' });
       Art.text(ctx, 'GOLD ' + g.gold + '  HOARD ' + (g.hoard || 0), 20, 106, { color: 'steel', scale: 2, shadow: 'dark' });
@@ -1422,8 +1424,12 @@
         ctx.fillRect(12, 146, 456, 36);
         Art.text(ctx, Viewport.clipText('CREW SOS  ' + sosList[0].ownerName, 34), 240, 157, { color: 'bone', align: 'center', scale: 2, shadow: 'dark' });
       }
-      /* the chart fills the phone width: 456x456 live viewport inside a snug brass frame */
-      var chartSize = 456;
+      /* Footer controls are anchored to the visible buffer height (minus safe inset),
+         so they stay on screen on 375x667 and 360x640 phones. The chart shrinks to fit. */
+      var voyH = 78, voyY = closeY - 8 - voyH;
+      var tabsH = 56, tabsY = voyY - 8 - tabsH;
+      var maxChart = tabsY - 44 - cy0;
+      var chartSize = Math.max(180, Math.min(456, maxChart));
       Art.panel(ctx, 8, cy0 - 8, 464, chartSize + 16, 'hud');
       if (g.mapTab === 0) {
         drawChartView(ctx, g, 12, cy0, chartSize, hot);
@@ -1445,34 +1451,28 @@
         var map = g.maps[g.mapTab - 1];
         if (map) {
           if (!map.canvas) UI.bakeMap(map);
-          if (map.canvas) ctx.drawImage(map.canvas, 12, cy0 + 13, 456, 430);
+          var mapH = Math.min(430, chartSize - 14), mapW = Math.min(456, Math.round(mapH * 456 / 430));
+          if (map.canvas) ctx.drawImage(map.canvas, 12 + Math.floor((456 - mapW) / 2), cy0 + 8, mapW, mapH);
         } else {
-          Art.text(ctx, 'NO MAP IN THIS SLOT', 240, cy0 + 220, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+          Art.text(ctx, 'NO MAP IN THIS SLOT', 240, cy0 + Math.round(chartSize / 2), { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
         }
         if (map) Art.text(ctx, Viewport.clipText((map.islandName || 'UNCHARTED') + '  ' + (map.label || ''), 34), 240, cy0 + chartSize + 12, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
       }
-      /* tab row, voyage + crew, compact hint strip, thumb CLOSE */
-      var tabsY = hasSos ? cy0 + chartSize + 44 : 664;
       var tabs = [{ idx: 0, label: 'CHART' }];
       for (var ti = 1; ti < g.maps.length + 1 && tabs.length < 4; ti++) tabs.push({ idx: ti, label: 'MAP ' + ti });
       var n = tabs.length, tw = Math.floor((464 - (n - 1) * 6) / n);
       for (var t = 0; t < n; t++) {
         var tx = 8 + t * (tw + 6), sel = g.mapTab === tabs[t].idx;
-        uiMobBtn(ctx, tabs[t].label, tx, tabsY, tw, 56, sel);
-        hot.push({ x: tx, y: tabsY, w: tw, h: 56, act: 'tab', index: tabs[t].idx });
+        uiMobBtn(ctx, tabs[t].label, tx, tabsY, tw, tabsH, sel);
+        hot.push({ x: tx, y: tabsY, w: tw, h: tabsH, act: 'tab', index: tabs[t].idx });
       }
-      var voyY = tabsY + 64;
-      Art.panel(ctx, 8, voyY, 464, 78, 'hud');
+      Art.panel(ctx, 8, voyY, 464, voyH, 'hud');
       uiMobBtn(ctx, ((sosN || vv) ? 'VOYAGE ' + vtxt : 'SIGN VOYAGE'), 16, voyY + 6, 218, 66, false, 'brass');
       uiMobBtn(ctx, 'CREW ' + (g.hoard || 0) + 'G', 244, voyY + 6, 220, 66, false, 'brass');
       hot.push({ x: 16, y: voyY + 6, w: 218, h: 66, act: 'voyage' });
       hot.push({ x: 244, y: voyY + 6, w: 220, h: 66, act: 'crew' });
-      var hintY = voyY + 88;
-      Art.panel(ctx, 8, hintY, 464, 56, 'hud');
-      Art.text(ctx, g.mapTab === 0 ? 'TAP AN ISLE TO PREVIEW' : 'TREASURE MAP', 20, hintY + 9, { color: 'bone', scale: 2, shadow: 'dark' });
-      Art.text(ctx, g.mapTab === 0 ? 'DRAG PAN  PINCH ZOOM' : 'TAP A TAB TO SWITCH', 20, hintY + 31, { color: 'steel', scale: 2, shadow: 'dark' });
-      uiMobBtn(ctx, 'CLOSE CHART', 8, 948, 464, 70, true);
-      hot.push({ x: 8, y: 948, w: 464, h: 70, act: 'close' });
+      uiMobBtn(ctx, 'CLOSE CHART', 8, closeY, 464, closeH, true);
+      hot.push({ x: 8, y: closeY, w: 464, h: closeH, act: 'close' });
       var popM = g.mapTab === 0 && g.mapPopup ? World.islandById(g.mapPopup) : null;
       if (popM) { var popHotM = []; drawIslandPopup(ctx, g, popM, popHotM); return popHotM; }
       return hot;
@@ -1613,7 +1613,7 @@
     if (gv) {
       if (gv.status === 'under_attack') { info.text = 'MAN THE CANNONS'; info.act = 'battle'; return info; }
       if (gv.status === 'landfall') { info.text = 'LAND AT ' + cleanIslandName(gv.toName); info.act = 'chart'; info.islandId = gv.voyageDest || gv.to; return info; }
-      info.text = 'WATCH THE DECK - ' + Crew.fmtMs(Crew.timeLeft(gv)); info.act = 'deck'; return info;
+      if (gv.status !== 'done') { info.text = 'WATCH THE DECK - ' + Crew.fmtMs(Crew.timeLeft(gv)); info.act = 'deck'; return info; }
     }
     var open = (g.maps || []).filter(function (m) { return !m.dug; })[0];
     if (open) { info.text = 'SAIL TO ' + cleanIslandName(open.islandName); info.act = 'course'; info.islandId = open.island; return info; }

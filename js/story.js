@@ -1087,25 +1087,44 @@
   function win() {
     var s = st(); if (s.won) return;
     s.won = 1; s.ch = 4;
-    regItems(); var o = (window.Crew && Crew.S && Crew.S.cos && Crew.S.cos.owned);
-    if (o) { o.co_mcfly = 1; o.ha_mcfly = 1; }
-    if (window.Art && Art.LIVERIES) for (var i = 0, f = 0; i < Art.LIVERIES.length; i++) if (Art.LIVERIES[i].name === 'GOLDEN RELIC SAILS') f = 1; 
-    if (window.Art && Art.LIVERIES && !f) Art.LIVERIES.push({ name: 'GOLDEN RELIC SAILS', sail: '#f2c94c', shade: '#b8861a', edge: '#fff2b0', hull: '#5a3a1e', trim: '#f9c74f' });
+    regItems();
+    if (window.Cosmetics) {
+      var c = Cosmetics.cos();
+      if (c && c.owned) { c.owned.co_mcfly = 1; c.owned.ha_mcfly = 1; c.owned.hull_relic = 1; }
+    }
     try { if (window.Town && Town.STORES) delete Town.STORES.ship; } catch (e) { }
-    if (window.Crew) { Crew.addHoard && Crew.addHoard(5000); Crew.addPersonal && Crew.addPersonal(1500); }
+    if (window.Crew) { Crew.addHoard && Crew.addHoard(5000); Crew.addPersonal && Crew.addPersonal(1500); if (Crew.save) Crew.save(); }
     Extras.save(); toast("MCFLY'S LEGACY CLAIMED! +5000 CREW HOARD", 'gold');
     setTimeout(function () { toast('TALL TALES UNLOCKED: K-11 WAR TABLE + LARINNA', 'teal'); }, 900);
   }
-  /* register legacy items so the wardrobe can list them once owned */
+  /* register legacy items and the Golden Relic Sails livery so the wardrobe can equip them */
   function regItems() {
-    var C = window.Cosmetics; if (!C || !C.ITEMS || C.ITEMS._mcfly) return;
-    C.ITEMS._mcfly = 1;
-    C.COAT.mcfly = { name: "MCFLY'S LEGACY COAT", coat: '#e8c13a', coat2: '#8a5a12', trim: '#fff2b0' };
-    C.HAT.mcfly = { name: "MCFLY'S LEGACY HAT", hat: '#3a1f5a', hat2: '#1f0f33', trim: '#f9c74f' };
-    C.ITEMS.push({ id: 'co_mcfly', cat: 'clothier', slot: 'coat', val: 'mcfly', name: "MCFLY'S LEGACY COAT", price: 0, legend: true, desc: 'THE GOLD HOARDER\'S OWN. STORY REWARD.' });
-    C.ITEMS.push({ id: 'ha_mcfly', cat: 'clothier', slot: 'hat', val: 'mcfly', name: "MCFLY'S LEGACY HAT", price: 0, legend: true, desc: 'WORN BY MISTER MCFLY XXVI.' });
-    var hasCrown = false; for (var ci = 0; ci < C.ITEMS.length; ci++) if (C.ITEMS[ci] && C.ITEMS[ci].id === 'fg_glacialcrown') hasCrown = true;
-    if (!hasCrown) C.ITEMS.push({ id: 'fg_glacialcrown', cat: 'shipwright', slot: 'figurehead', val: 'glacialcrown', name: 'FROSTBOUND CROWN FIGUREHEAD', price: 0, legend: true, desc: 'THE CROWN OF THE GLACIAL ABYSS. TALL TALE II REWARD.' });
+    var C = window.Cosmetics; if (!C || !C.ITEMS) return;
+    if (!C.ITEMS._mcfly) {
+      C.ITEMS._mcfly = 1;
+      C.COAT.mcfly = { name: "MCFLY'S LEGACY COAT", coat: '#e8c13a', coat2: '#8a5a12', trim: '#fff2b0' };
+      C.HAT.mcfly = { name: "MCFLY'S LEGACY HAT", hat: '#3a1f5a', hat2: '#1f0f33', trim: '#f9c74f' };
+      C.ITEMS.push({ id: 'co_mcfly', cat: 'clothier', slot: 'coat', val: 'mcfly', name: "MCFLY'S LEGACY COAT", price: 0, legend: true, desc: 'THE GOLD HOARDER\'S OWN. STORY REWARD.' });
+      C.ITEMS.push({ id: 'ha_mcfly', cat: 'clothier', slot: 'hat', val: 'mcfly', name: "MCFLY'S LEGACY HAT", price: 0, legend: true, desc: 'WORN BY MISTER MCFLY XXVI.' });
+      var hasCrown = false; for (var ci = 0; ci < C.ITEMS.length; ci++) if (C.ITEMS[ci] && C.ITEMS[ci].id === 'fg_glacialcrown') hasCrown = true;
+      if (!hasCrown) C.ITEMS.push({ id: 'fg_glacialcrown', cat: 'shipwright', slot: 'figurehead', val: 'glacialcrown', name: 'FROSTBOUND CROWN FIGUREHEAD', price: 0, legend: true, desc: 'THE CROWN OF THE GLACIAL ABYSS. TALL TALE II REWARD.' });
+    }
+    if (window.Art && Art.LIVERIES) {
+      var idx = -1;
+      for (var li = 0; li < Art.LIVERIES.length; li++) {
+        if (Art.LIVERIES[li] && Art.LIVERIES[li].name === 'GOLDEN RELIC SAILS') { idx = li; break; }
+      }
+      if (idx < 0) {
+        Art.LIVERIES.push({ name: 'GOLDEN RELIC SAILS', sail: '#f2c94c', shade: '#b8861a', edge: '#fff2b0', hull: '#5a3a1e', trim: '#f9c74f' });
+        idx = Art.LIVERIES.length - 1;
+      }
+      var it = C.find ? C.find('hull_relic') : null;
+      if (!it) {
+        C.ITEMS.push({ id: 'hull_relic', cat: 'shipwright', slot: 'hull', val: String(idx), name: 'GOLDEN RELIC SAILS', price: 0, legend: true, desc: 'STORY REWARD. THE GOLD HOARDER\'S OWN SAILS.' });
+      } else {
+        it.val = String(idx);
+      }
+    }
   }
   setTimeout(regItems, 0);
 

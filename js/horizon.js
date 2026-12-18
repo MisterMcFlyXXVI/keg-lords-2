@@ -284,8 +284,8 @@
     var curse = Extras.rollCurse(0.4);
     g.sloop.chests.push({ tier: 2, ashen: F.k === 'ember', curse: curse });
     F.reward = { gold: pay.personal, hoard: pay.hoard, curse: curse };
-    s.we = null; s.weDone++; Extras.stat('event', 0);
-    try { Crew.logLine('THE ' + K.name + ' IS BROKEN: +' + K.gold + 'g PERSONAL, +' + Math.round(K.gold / 2) + 'g HOARD.'); } catch (e) { }
+    s.we = null; s.weDone++;
+    try { Crew.logLine('THE ' + K.name + ' IS BROKEN: +' + pay.personal + 'g PERSONAL, +' + pay.hoard + 'g HOARD.'); } catch (e) { }
     sfx('chest'); Extras.save();
   }
   function drawShip(ctx, x, y, t) {

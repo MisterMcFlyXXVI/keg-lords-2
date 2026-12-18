@@ -33,10 +33,12 @@ create table if not exists public.kl_worlds (
   hoard        bigint not null default 0 check (hoard >= 0),      -- shared Crew Hoard
   hoard_tier   integer not null default 1 check (hoard_tier between 1 and 3), -- Glorious Sea Dog (K-11)
   kit          jsonb not null default '{}'::jsonb,
+  reset_epoch  bigint not null default 0,                       -- creator-reset tombstone for crew sync
   max_members  integer not null default 4 check (max_members between 1 and 4),
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now()
 );
+alter table public.kl_worlds add column if not exists reset_epoch bigint not null default 0;
 
 create table if not exists public.kl_world_members (
   world_id    uuid not null references public.kl_worlds (id) on delete cascade,
@@ -74,7 +76,7 @@ create table if not exists public.kl_active_battles (
   world_id         uuid not null references public.kl_worlds (id) on delete cascade,
   voyage_id        text not null,
   owner_id         uuid not null references auth.users (id) on delete cascade,
-  encounter_type   text not null check (encounter_type in ('skelly_sloop', 'megalodon', 'kraken')),
+  encounter_type   text not null check (encounter_type in ('skelly_sloop', 'megalodon', 'kraken', 'cap_gilded', 'cap_shadow', 'cap_ashen')),
   boss_hp          integer not null check (boss_hp >= 0),
   max_boss_hp      integer not null check (max_boss_hp > 0),
   sloop_hp         integer not null check (sloop_hp >= 0),
@@ -89,6 +91,10 @@ create table if not exists public.kl_active_battles (
   unique (world_id, voyage_id)
 );
 create index if not exists kl_active_battles_world on public.kl_active_battles (world_id, status);
+-- widen an existing battle table from the original three encounter types
+alter table public.kl_active_battles drop constraint if exists kl_active_battles_encounter_type_check;
+alter table public.kl_active_battles add constraint kl_active_battles_encounter_type_check
+  check (encounter_type in ('skelly_sloop', 'megalodon', 'kraken', 'cap_gilded', 'cap_shadow', 'cap_ashen'));
 
 -- ============================================================ helpers
 
@@ -130,7 +136,7 @@ set search_path = public
 as $$
   select jsonb_build_object(
     'id', w.id, 'name', w.name, 'invite_code', w.invite_code, 'founder_id', w.founder_id,
-    'hoard', w.hoard, 'hoard_tier', w.hoard_tier, 'kit', w.kit, 'max_members', w.max_members
+    'hoard', w.hoard, 'hoard_tier', w.hoard_tier, 'kit', w.kit, 'reset_epoch', w.reset_epoch, 'max_members', w.max_members
   );
 $$;
 
@@ -459,6 +465,9 @@ begin
   if not exists (select 1 from public.kl_world_members where world_id = p_world and user_id = p_owner) then
     raise exception 'OWNER_NOT_IN_WORLD';
   end if;
+  if p_type is null or p_type not in ('skelly_sloop', 'megalodon', 'kraken', 'cap_gilded', 'cap_shadow', 'cap_ashen') then
+    raise exception 'INVALID_ENCOUNTER_TYPE';
+  end if;
   insert into public.kl_active_battles (world_id, voyage_id, owner_id, encounter_type, boss_hp, max_boss_hp, sloop_hp, max_sloop_hp)
   values (p_world, left(p_voyage, 64), p_owner, p_type, least(greatest(p_boss_hp, 1), 1000), least(greatest(p_boss_hp, 1), 1000),
           least(greatest(p_sloop_hp, 1), 1000), least(greatest(p_sloop_hp, 1), 1000))
@@ -605,8 +614,12 @@ begin
   select * into w from public.kl_worlds where id = p_world for update;
   if w.id is null then raise exception 'NO_WORLD'; end if;
   if w.founder_id <> uid then raise exception 'FOUNDER_ONLY' using errcode = '42501'; end if;
-  update public.kl_worlds set hoard = 0, hoard_tier = 1, kit = '{}'::jsonb, updated_at = now()
+  update public.kl_worlds set hoard = 0, hoard_tier = 1, kit = '{}'::jsonb,
+         reset_epoch = coalesce(reset_epoch, 0) + 1, updated_at = now()
    where id = p_world returning * into w;
+  delete from public.kl_active_battles where world_id = p_world;
+  delete from public.kl_world_events where world_id = p_world;
+  update public.kl_world_members set voyage = null, ship = null, updated_at = now() where world_id = p_world;
   return jsonb_build_object('ok', true, 'world', public.kl_world_json(w));
 end;
 $$;

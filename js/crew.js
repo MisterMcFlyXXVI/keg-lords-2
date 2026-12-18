@@ -7,12 +7,14 @@
 
   var KEY = 'keg_lords.crew.v1';
   var GAME_KEY = 'keg_lords.save.v2';
-  var MIN_MS = 15 * 60 * 1000;          /* a neighbouring island hop, full sail */
-  var MAX_MS = 90 * 60 * 1000;          /* a full cross-sea expedition, full sail */
+  var MIN_MS = 2 * 60 * 1000;           /* shortest hop, full sail */
+  var MAX_MS = 90 * 60 * 1000;          /* longest cross-sea expedition, full sail */
+  var OPENING_MS = 4 * 60 * 1000;       /* the opening Golden Sands to K-11 run */
+  var RESET_KEY = 'kl_reset_epoch_v1';
   var ENCOUNTER_CHANCE = 0.35;
   var MATE_CUT = 0.25;                  /* 25% generated bonus for the first mate */
-  var PERSONAL_SHARE = 0.75;           /* every payout: 75% personal gold, 25% Crew Hoard */
-  var HOARD_SHARE = 0.25;
+  var PERSONAL_SHARE = 0.60;           /* every payout: 60% personal gold, 40% Crew Hoard */
+  var HOARD_SHARE = 0.40;
   var MAX_CREW = 4;
   var POLL_MS = 1500;
   var PROCESSED_CAP = 600;
@@ -57,7 +59,7 @@
     voyage: null, friends: [], log: [], events: [],
     /* shared worlds */
     worldId: '', worldName: '', inviteCode: '', worlds: [], memberCount: 1, solo: null,
-    cursor: 0, processed: {}, outbox: [], paid: {}, tw: {},
+    cursor: 0, processed: {}, outbox: [], paid: {}, tw: {}, worldEpochs: {},
     boarding: null, crewName: 'THE SALT CREW', heroism: 0, mateEarnings: 0
   };
 
@@ -99,6 +101,7 @@
       S.paid = S.paid || {};
       S.tw = S.tw || {};
       S.worlds = S.worlds || [];
+      S.worldEpochs = S.worldEpochs || {};
       if (typeof S.hoardBase !== 'number') S.hoardBase = S.hoard | 0;
       refreshHoard();
       delete S.seen; delete S.seenEid; delete S.lastDirty;
@@ -144,15 +147,24 @@
     var cy = Math.abs(a.parts[0].y - b.parts[0].y) / (window.World ? World.CELL : 320);
     return Math.hypot(cx, cy);
   }
-  /* 15-20 min for a short hop; 60-90 min for a true cross-sea run. Upgrades, a tailwind and a
-     crew trim shorten the ETA, never lengthen it. */
+  /* Early chart hops are short: 2.5 min for one cell, 4 min for two. Longer runs add
+     4.5 min per cell beyond the second and cap at MAX_MS. The opening D-10 to K-11
+     trip is a fixed OPENING_MS so the story starts briskly. Upgrades, a tailwind and
+     a crew trim shorten the ETA, never lengthen it. */
   /* departure buffs set at K-11: a toast at the bar (+8% on the next turn-in) and a shanty at the long table (-5% next voyage) */
   function dep(k) { try { return !!(window.Extras && Extras.S().flags['dep_' + k]); } catch (e) { return false; } }
   function setDep(k, on) { try { var f = Extras.S().flags; if (on) f['dep_' + k] = 1; else delete f['dep_' + k]; Extras.save(); } catch (e) { } }
   function voyageDuration(from, to) {
     var d = Math.max(1, chartCells(from, to));
-    /* 7.5 min per chart square: 1 square ~7.5 min, 2-3 squares 15-23 min, a full cross-sea run caps at 140 min. */
-    var base = Math.min(140 * 60000, 7.0 * 60000 * d);
+    var base;
+    if (from && to && ((from.id === 'merrick' && to.id === 'seadog') || (from.id === 'seadog' && to.id === 'merrick'))) {
+      base = OPENING_MS;
+    } else if (d <= 2) {
+      base = (2.5 + (d - 1) * 1.5) * 60000;
+    } else {
+      base = Math.min(MAX_MS, (4 + (d - 2) * 4.5) * 60000);
+    }
+    base = Math.max(MIN_MS, Math.min(MAX_MS, base));
     var mul = 1 - speedBonus();
     if (S.kit.stage) mul *= 0.95;
     if (dep('shanty')) mul *= 0.95;   /* a shanty at the K-11 long table: next voyage 5% shorter */
@@ -272,8 +284,8 @@
     };
   }
 
-  /* One 75 / 25 payout for every non-voyage turn-in (trails, secrets, fish, tales, legend, flag retirement).
-     Personal gets the rounded 75%, the Crew Hoard gets the exact remainder, so the two always sum to the total. */
+  /* One 60 / 40 payout for every non-voyage turn-in (trails, secrets, fish, tales, legend, flag retirement).
+     Personal gets the rounded 60%, the Crew Hoard gets the exact remainder, so the two always sum to the total. */
   function payout(total, why) {
     total = Math.round(total); if (!isFinite(total) || total < 0) total = 0;
     var personal = Math.round(total * PERSONAL_SHARE), hoard = total - personal;
@@ -406,6 +418,7 @@
      (stale = false) are always the newest word. */
   function setWorld(w, stale) {
     if (!w || w.id !== S.worldId) return;
+    applyWorldReset(w);
     if (!stale) NET.mutSeq = (NET.mutSeq | 0) + 1;
     var pendingSpend = S.outbox.some(function (o) { return o.op === 'spend'; });
     if (!(stale && pendingSpend) && !(stale && NET.mutSeq !== NET.pollSeq)) {
@@ -773,7 +786,12 @@
     Cloud.rpc('kl_begin_battle', {
       p_world: S.worldId, p_voyage: v.id, p_owner: owner, p_type: v.boss.type,
       p_boss_hp: v.boss.maxHp, p_sloop_hp: v.boss.maxSloopHp
-    }).then(function (row) { applyBattleRow(row); }).catch(function () { });
+    }).then(function (row) { if (v.battle) v.battle.reg = 0; applyBattleRow(row); }).catch(function (e) {
+      if (v.battle) { v.battle.reg = 0; v.battle.fail = (v.battle.fail || 0) + 1; }
+      if (!v.battle || v.battle.fail <= 1 || v.battle.fail % 8 === 1) notify('SOS REGISTRATION FAILED - RETRYING', 'red');
+      NET.ok = false;
+      if (window.console && console.warn) { try { console.warn('kl_begin_battle failed', e && e.message ? e.message : e); } catch (e2) { } }
+    });
   }
 
   function beginBattle(v) {
@@ -1067,6 +1085,8 @@
     S.worldId = w.id;
     resetWorldMirror();
     S.me.id = Cloud.userId();
+    S.worldEpochs = S.worldEpochs || {};
+    if (S.worldEpochs[w.id] === undefined) S.worldEpochs[w.id] = Number(w.reset_epoch) || 0;
     setWorld(w);
     logLine('SAILING IN ' + String(w.name).toUpperCase() + '. INVITE CODE ' + w.invite_code + '.');
     save(); emit();
@@ -1122,6 +1142,8 @@
     if (!w || w.id === S.worldId) return Promise.resolve();
     S.worldId = w.id;
     resetWorldMirror();
+    S.worldEpochs = S.worldEpochs || {};
+    if (S.worldEpochs[w.id] === undefined) S.worldEpochs[w.id] = Number(w.reset_epoch) || 0;
     setWorld(w);
     notify('NOW SAILING IN ' + String(w.name).toUpperCase(), 'gold');
     save(); emit(); publish(true); poll();
@@ -1142,7 +1164,10 @@
     return refreshWorlds().then(function (list) {
       if (!S.worldId && list.length) {
         var w = list[0];
-        S.worldId = w.id; resetWorldMirror(); setWorld(w);
+        S.worldId = w.id; resetWorldMirror();
+        S.worldEpochs = S.worldEpochs || {};
+        if (S.worldEpochs[w.id] === undefined) S.worldEpochs[w.id] = Number(w.reset_epoch) || 0;
+        setWorld(w);
         S.solo = S.solo || { hoard: S.hoardBase | 0, tier: S.hoardTier, kit: S.kit };
         save(); emit(); publish(true); poll();
       }
@@ -1156,16 +1181,27 @@
   }
 
   /* ------- cloud profile (wallet) bridge ------- */
+  function readResetEpoch() {
+    try { var n = parseInt(localStorage.getItem(RESET_KEY) || '0', 10); return isFinite(n) && n > 0 ? n : 0; } catch (e) { return 0; }
+  }
+  function bumpResetEpoch() {
+    var old = readResetEpoch(), ep = Math.max(now(), old + 1);
+    try { localStorage.setItem(RESET_KEY, String(ep)); } catch (e) { }
+    return ep;
+  }
   function exportWallet() {
     return {
-      personalGold: S.personal, name: S.me.name, cosmetics: S.me.cosmetics, ship: S.me.ship,
+      personalGold: S.personal, resetEpoch: readResetEpoch(), name: S.me.name, cosmetics: S.me.cosmetics, ship: S.me.ship,
       cos: S.cos || null, heroism: S.heroism, mateEarnings: S.mateEarnings
     };
   }
   function importWallet(w) {
     if (!w) return;
+    var stale = (Number(w.resetEpoch) || 0) < readResetEpoch();
     if (typeof w.personalGold === 'number') S.personal = Math.max(0, w.personalGold | 0);
     if (w.name) S.me.name = w.name;
+    /* a pre-reset wallet copy must never restore old cosmetics or ship dressing */
+    if (stale) { save(); emit(); return; }
     if (w.cosmetics) S.me.cosmetics = w.cosmetics;
     if (w.ship) S.me.ship = w.ship;
     if (w.cos) S.cos = w.cos;
@@ -1201,19 +1237,74 @@
     if (inWorld()) return !!(S.me && S.me.id && S.founderId && S.founderId === S.me.id);
     return true;                                  /* an offline crew is your own: you are its founder */
   }
-  function wipeLocalCrew() {
+  function clearArcFlags() {
+    try {
+      var o = JSON.parse(localStorage.getItem('kl_arc_v1') || '{}') || {};
+      Object.keys(o).forEach(function (k) {
+        if (k === 'bottle' || k === 'sloop' || k === 'seadog' || k === 'maiden' || k === 'crew' || k === 'xmap' || /^tip_[a-z0-9_]+$/i.test(k)) delete o[k];
+      });
+      o.updatedAt = Date.now();
+      localStorage.setItem('kl_arc_v1', JSON.stringify(o));
+    } catch (e) { }
+  }
+  function wipeProgress() {
     S.hoardBase = 0; S.hoard = 0; S.hoardTier = 1; S.kit = {};
-    try { var E = window.Extras && Extras.S(); if (E) { delete E.story; if (E.town) { delete E.town.grotto; } Extras.save(); } } catch (e) { }
-    try { var o = JSON.parse(localStorage.getItem('kl_arc_v1') || '{}'); ['xmap'].forEach(function (k) { delete o[k]; }); localStorage.setItem('kl_arc_v1', JSON.stringify(o)); } catch (e) { }
-    refreshHoard(); logLine('THE CREW STARTS AGAIN FROM NOTHING.'); save(); emit();
+    S.voyage = null; S.boarding = null; S.paid = {};
+    PEND = {}; INFL = {};
+    try { if (window.Extras && Extras.reset) Extras.reset(); } catch (e) { }
+    clearArcFlags();
+    if (window.Arc && Arc.resetLocal) { try { Arc.resetLocal(); } catch (e) { } }
+    if (window.Cosmetics && Cosmetics.resetRewards) { try { Cosmetics.resetRewards(); } catch (e) { } }
+    var c = S.cos;
+    if (c) {
+      if (c.ship) {
+        c.ship.livery = 0; c.ship.emblem = 'none'; c.ship.figurehead = 'none'; c.ship.lantern = 'warm';
+        c.ship.motif = 'none'; c.ship.klass = 'sloop';
+        ['hullSet', 'sailSet', 'figSet', 'wheelSet', 'capSet', 'cannonSet', 'crest'].forEach(function (k) { c.ship[k] = ''; });
+      }
+      if (c.pirate) { c.pirate.coat = 'crimson'; c.pirate.hat = 'tricorn'; c.pirate.patch = 'black'; c.pirate.blade = 'steel'; }
+    }
+    S.me.cosmetics = { coat: 'crimson', hat: 'tricorn', patch: 'black', blade: 'steel' };
+    S.me.ship = { livery: 0, emblem: 'none', figurehead: 'none', lantern: 'warm', motif: 'none', klass: 'sloop' };
+    refreshHoard();
+    if (window.Cosmetics) { try { Cosmetics.bakePirate(); } catch (e) { } }
+    if (window.Art) { try { Art.bakeSloop(0, window.Cosmetics ? Cosmetics.shipSpec() : null); } catch (e) { } }
+  }
+  function wipeLocalCrew() {
+    bumpResetEpoch();
+    wipeProgress();
+    logLine('THE CREW STARTS AGAIN FROM NOTHING. PROGRESS WIPED.');
+    save(); emit();
+    if (window.Account && Account.touch) { try { Account.touch(); } catch (e) { } }
+  }
+  function applyWorldReset(w) {
+    if (!w || !w.id) return false;
+    var n = Number(w.reset_epoch) || 0;
+    S.worldEpochs = S.worldEpochs || {};
+    var seen = S.worldEpochs[w.id];
+    if (seen === undefined) { S.worldEpochs[w.id] = n; return false; }
+    if (n <= seen) return false;
+    S.worldEpochs[w.id] = n;
+    bumpResetEpoch();
+    S.outbox = (S.outbox || []).filter(function (o) { return o.world !== w.id || (o.op !== 'hoard_add' && o.op !== 'spend'); });
+    wipeProgress();
+    logLine('THE CREW CREATOR RESET THE WORLD. CREW PROGRESS WIPED.');
+    save(); emit();
+    if (window.Account && Account.touch) { try { Account.touch(); } catch (e) { } }
+    return true;
   }
   function resetCrew(cb) {
     if (!isFounder()) { if (cb) cb({ ok: false, msg: 'ONLY THE CREW CREATOR CAN DO THIS' }); return; }
     if (!inWorld()) { wipeLocalCrew(); if (cb) cb({ ok: true }); return; }
     Cloud.rpc('kl_reset_world', { p_world: S.worldId }).then(function (r) {
-      if (r && r.world) setWorld(r.world);
+      var applied = false;
       S.outbox = (S.outbox || []).filter(function (o) { return o.op !== 'hoard_add' && o.op !== 'spend'; });
-      wipeLocalCrew(); if (cb) cb({ ok: true });
+      if (r && r.world) {
+        applied = applyWorldReset(r.world);
+        setWorld(r.world);
+      }
+      if (!applied) wipeLocalCrew();
+      if (cb) cb({ ok: true });
     }).catch(function () { if (cb) cb({ ok: false, msg: 'COULD NOT RESET: CHECK YOUR CONNECTION' }); });
   }
 

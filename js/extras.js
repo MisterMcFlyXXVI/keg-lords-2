@@ -1210,6 +1210,7 @@
       add('cine', 'CINEMATIC SAIL', 'FOLLOW YOUR SLOOP FROM THE SEA.', 'gold', function () { close(); Expedition.setCinematic(true); });
       if (v && !v.tailwind) add('trim', 'TRIM SAILS -15%', 'CUT 15% OFF THIS VOYAGE.', 'gold', function () { close(); Expedition.trim(); });
     }
+    add('commend', 'COMMENDATIONS', 'OPEN THE CAPTAIN LEDGER AND CLAIM REWARDS.', 'gold', function () { close(); if (window.Cmd && Cmd.open) Cmd.open(); });
     add('pack', 'LOOT HOLD' + (S.unseen ? ' ' + S.unseen : ''), 'CARGO, BAG, GUILDS AND JOURNAL.', S.unseen ? 'red' : 'bone', function () { close(); openHub(0); });
     add('music', g.music ? 'MUSIC: ON' : 'MUSIC: OFF', 'TOGGLE THE SEA SHANTY MUSIC.', 'steel', function () {
       g.music = !g.music;
@@ -1365,10 +1366,16 @@
   function dailyRoll() { if (S.daily.day !== todayKey()) { S.daily = { day: todayKey(), prog: {}, claimed: {}, bonus: 0, seed: 0, reroll: 0, ids: null }; save(); } }
   function markFlag(k) { if (!k) return; if (!S.flags || typeof S.flags !== 'object') S.flags = {}; S.flags[k] = 1; save(); }
   function stat(name, n) { dailyRoll(); S.daily.prog[name] = (S.daily.prog[name] | 0) + (n === undefined ? 1 : n); save(); }
-  function exportSave() { var c = JSON.parse(JSON.stringify(S)); c.ev = {}; return c; }
+  function resetEpoch() {
+    try { var n = parseInt(localStorage.getItem('kl_reset_epoch_v1') || '0', 10); return isFinite(n) && n > 0 ? n : 0; } catch (e) { return 0; }
+  }
+  function exportSave() { var c = JSON.parse(JSON.stringify(S)); c.ev = {}; c.resetEpoch = resetEpoch(); return c; }
   function importSave(d) {
     if (!d || d.v !== 1) return;
-    S = merge(fresh(), d); save();
+    var inc = Number(d.resetEpoch) || 0;
+    if (inc < resetEpoch()) return;                 /* stale pre-reset copy: never resurrect */
+    if (inc > resetEpoch()) { try { localStorage.setItem('kl_reset_epoch_v1', String(inc)); } catch (e) { } }
+    S = merge(fresh(), d); delete S.resetEpoch; save();
   }
   function reset() { S = fresh(); save(); }
 

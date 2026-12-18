@@ -203,9 +203,9 @@
     try { if (window.Crew && window.Crew.payout) pay = window.Crew.payout(gold, 'flag retired'); } catch (err) { }
     var personal = pay.personal, hoard = pay.hoard;
     try { if (window.Extras && window.Extras.guildXp) window.Extras.guildXp(FACTIONS[f].xp, xp); } catch (err3) { }
-    toast('FLAG LOWERED: +' + gold + 'G RETIREMENT', gold > 0 ? 'gold' : 'grey');
+    toast('FLAG LOWERED: +' + personal + 'G YOU, +' + hoard + 'G HOARD', gold > 0 ? 'gold' : 'grey');
     sfx('coin');
-    logLine('EMISSARY FLAG LOWERED. RETIREMENT BONUS ' + gold + 'G.');
+    logLine('EMISSARY FLAG LOWERED. RETIREMENT BONUS ' + gold + 'G: ' + personal + 'G PERSONAL, ' + hoard + 'G HOARD.');
     return { ok: true, gold: gold, personal: personal, hoard: hoard, xp: xp, faction: f, grade: g };
   }
 
@@ -392,7 +392,7 @@
       }
       text(ctx, 'NEXT GRADE ' + Math.round(meter() * 100) + '%', 390, gy + 2, { color: 'teal', align: 'center', shadow: 'dark' });
       text(ctx, 'RETIRES FOR ' + Math.round((RETIRE[grade()] || 0) * tierMul()) + 'G', 390, gy + 13, { color: RETIRE[grade()] ? 'gold' : 'grey', align: 'center', shadow: 'dark' });
-      text(ctx, '75% YOU / 25% HOARD', 390, gy + 24, { color: 'grey', align: 'center', shadow: 'dark' });
+      text(ctx, '60% YOU / 40% HOARD', 390, gy + 24, { color: 'grey', align: 'center', shadow: 'dark' });
       text(ctx, 'FACTION TIER ' + factionTier() + '  x' + tierMul().toFixed(2), 390, 190, { color: tierIdx() > 1 ? 'gold' : 'grey', align: 'center', shadow: 'dark' });
     } else {
       text(ctx, 'NO FLAG FLIES', 390, 70, { color: 'grey', align: 'center', shadow: 'dark' });

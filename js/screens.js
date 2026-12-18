@@ -147,6 +147,13 @@
       if (curLk0) desc = curLk0.msg + ' - ' + curLk0.how + '. ' + desc;
     }
     if (port) {
+      var safeB = (Viewport.safe && Viewport.safe.bottom) || 0;
+      var closeH = 70, closeY = vh - closeH - 10 - safeB;
+      var previewH = 94, previewY = closeY - 8 - previewH;
+      var ctrlH = 58, ctrlY = previewY - 8 - ctrlH;
+      /* paginate the list to the space between the category tabs and the preview card */
+      var rows = Math.floor((ctrlY - 8 - 222 + 4) / 72);
+      rows = Math.max(2, Math.min(7, rows));
       Art.panel(ctx, 8, 72, 464, 74, 'hud');
       Art.text(ctx, 'OUTPOST MARKET', 20, 80, { color: 'brass', scale: 2, shadow: 'dark' });
       Art.text(ctx, 'GOLD ' + gold() + ' G', 460, 104, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
@@ -156,7 +163,7 @@
         mBtn(ctx, CATS[c], tx, 156, 150, 56, on);
         hot.push({ x: tx, y: 156, w: 150, h: 56, act: 'cat', index: c });
       }
-      var rows = 7, start = shopStart(items, rows, g);
+      var start = shopStart(items, rows, g);
       for (var i = 0; i < rows; i++) {
         var idx = start + i, it = items[idx];
         if (!it) break;
@@ -171,30 +178,30 @@
         Art.text(ctx, sel ? 'SELECTED' : String(it.slot || 'GEAR').toUpperCase(), 22, ry + 38, { color: sel ? 'brass' : 'steel', scale: 2, shadow: 'dark' });
         hot.push({ x: 8, y: ry, w: 464, h: 68, act: own ? 'equip' : 'buy', id: it.id });
       }
-      var rowY = 730, ship = CATKEY[g.shopCat] === 'shipwright' && window.ShipName;
+      var rowY = ctrlY, ship = CATKEY[g.shopCat] === 'shipwright' && window.ShipName;
       var scrollable = items.length > rows;
       var bx = 8;
       if (ship) {
-        mBtn(ctx, 'NAME: ' + ShipName.get(), bx, rowY, scrollable ? 304 : 464, 58, false, 'brass');
-        hot.push({ x: bx, y: rowY, w: scrollable ? 304 : 464, h: 58, fn: function () { ShipName.open(); } });
+        mBtn(ctx, 'NAME: ' + ShipName.get(), bx, rowY, scrollable ? 304 : 464, ctrlH, false, 'brass');
+        hot.push({ x: bx, y: rowY, w: scrollable ? 304 : 464, h: ctrlH, fn: function () { ShipName.open(); } });
         bx += scrollable ? 310 : 470;
       }
       if (scrollable) {
         var bw = ship ? 74 : 226;
-        mBtn(ctx, 'UP', bx, rowY, bw, 58, false);
-        hot.push({ x: bx, y: rowY, w: bw, h: 58, act: 'scroll', index: -1 });
-        mBtn(ctx, 'DN', bx + (ship ? 80 : 238), rowY, bw, 58, false);
-        hot.push({ x: bx + (ship ? 80 : 238), y: rowY, w: bw, h: 58, act: 'scroll', index: 1 });
+        mBtn(ctx, 'UP', bx, rowY, bw, ctrlH, false);
+        hot.push({ x: bx, y: rowY, w: bw, h: ctrlH, act: 'scroll', index: -1 });
+        mBtn(ctx, 'DN', bx + (ship ? 80 : 238), rowY, bw, ctrlH, false);
+        hot.push({ x: bx + (ship ? 80 : 238), y: rowY, w: bw, h: ctrlH, act: 'scroll', index: 1 });
       }
-      Art.panel(ctx, 8, 796, 464, 112, 'hud');
+      Art.panel(ctx, 8, previewY, 464, previewH, 'hud');
       if (cur) {
-        Art.text(ctx, Viewport.clipText(cur.name, 28), 22, 806, { color: 'brass', scale: 2, shadow: 'dark' });
-        Art.text(ctx, cur.price ? cur.price + ' G' : 'FREE', 462, 806, { color: 'bone', align: 'right', scale: 2, shadow: 'dark' });
+        Art.text(ctx, Viewport.clipText(cur.name, 28), 22, previewY + 10, { color: 'brass', scale: 2, shadow: 'dark' });
+        Art.text(ctx, cur.price ? cur.price + ' G' : 'FREE', 462, previewY + 10, { color: 'bone', align: 'right', scale: 2, shadow: 'dark' });
         var dl = Art.wrap(desc, 34).slice(0, 3);
-        for (var li = 0; li < dl.length; li++) Art.text(ctx, dl[li], 22, 834 + li * 22, { color: 'steel', scale: 2, shadow: 'dark' });
+        for (var li = 0; li < dl.length; li++) Art.text(ctx, dl[li], 22, previewY + 36 + li * 18, { color: 'steel', scale: 2, shadow: 'dark' });
       }
-      mBtn(ctx, 'CLOSE MARKET', 8, 948, 464, 70, true);
-      hot.push({ x: 8, y: 948, w: 464, h: 70, act: 'close' });
+      mBtn(ctx, 'CLOSE MARKET', 8, closeY, 464, closeH, true);
+      hot.push({ x: 8, y: closeY, w: 464, h: closeH, act: 'close' });
       return hot;
     }
     /* landscape 693 x 320 */
@@ -271,18 +278,36 @@
   }
   function drawTavernMobile(ctx, g) {
     var vw = Viewport.w, vh = Viewport.h, port = Viewport.portrait, hot = [], P = Viewport.PAL;
+    if (RESET.step > 0) return resetModalMobile(ctx);
     mBg(ctx);
     var wInfo = window.Crew && Crew.world ? Crew.world() : null;
     var multi = window.Crew && Crew.worlds && Crew.worlds().length > 1;
     var ledger = 'K-11 LEDGER' + (wInfo ? ' - ' + String(wInfo.name).toUpperCase().slice(0, 18) + ' ' + wInfo.code : ' - LOCAL CREW') + (multi ? ' [NEXT]' : '');
     var sosNow = window.Crew ? Crew.sosList() : [];
     if (port) {
+      var safeB = (Viewport.safe && Viewport.safe.bottom) || 0;
+      var contentTop = 152;
+      var footerH = 66, by = vh - footerH - 12 - safeB;
       Art.panel(ctx, 8, 72, 464, 74, 'hud');
       Art.text(ctx, 'THE GLORIOUS SEA DOG', 20, 78, { color: 'brass', scale: 2, shadow: 'dark' });
       Art.text(ctx, 'CREW HOARD ' + hoard() + ' G', 460, 100, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
       Art.text(ctx, Viewport.clipText(ledger, 24), 20, 122, { color: 'steel', scale: 2, shadow: 'dark' });
-      if (multi) hot.push({ x: 14, y: 118, w: 452, h: 28, act: 'worldcycle' });
-      var y = 160;
+      if (multi) hot.push({ x: 14, y: 118, w: 452, h: 34, act: 'worldcycle' });
+      var founder = !!(window.Crew && Crew.isFounder && Crew.isFounder());
+      var baseStart = 160;
+      var baseEnd = baseStart + (sosNow.length ? 44 : 0) + Crew.TIERS.length * 102 + 32 +
+        Math.ceil(Crew.KIT.length / 2) * 84 + 6 + 128 + 78 + (window.Restoration ? 72 : 0) + (founder ? 78 : 0);
+      var barH = 62, barY = by - 10 - barH;
+      var contentEndNoBar = by - 10;
+      var needBar = baseEnd > contentEndNoBar;
+      var contentEnd = needBar ? barY - 8 : contentEndNoBar;
+      var contentH = Math.max(100, contentEnd - contentTop);
+      var maxScroll = needBar ? Math.max(0, baseEnd - contentEnd) : 0;
+      g.tavernScroll = Math.max(0, Math.min(maxScroll, g.tavernScroll || 0));
+      var chot = [];
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, contentTop, vw, contentH); ctx.clip();
+      var y = baseStart - g.tavernScroll;
       if (sosNow.length) {
         var blink = Math.sin(g.time * 8) > 0;
         Art.panel(ctx, 8, y, 464, 38, 'hud');
@@ -298,7 +323,7 @@
         fitLabel(ctx, 'TIER ' + t.n + '  ' + t.name, 20, y + 10, 330, owned ? 'bone' : next ? 'brass' : 'steel', { maxLines: 1, mid: 4 });
         fitLabel(ctx, t.desc || '', 20, y + 40, 440, owned ? 'green' : 'steel', { maxLines: 3, mid: 4 });
         Art.text(ctx, owned ? 'OPEN' : next ? t.cost + ' G' : 'LOCKED', 460, y + 24, { color: owned ? 'green' : next ? 'brass' : 'grey', align: 'right', scale: 2, shadow: 'dark' });
-        if (next) hot.push({ x: 8, y: y, w: 464, h: th, act: 'tier' });
+        if (next) chot.push({ x: 8, y: y, w: 464, h: th, act: 'tier' });
         y += th + 6;
       }
       Art.text(ctx, 'HIDEOUT KIT-OUT (HOARD)', 12, y + 8, { color: 'brass', scale: 2, shadow: 'dark' });
@@ -309,31 +334,48 @@
         Art.panel(ctx, kx, ky, 228, 78, 'hud');
         fitLabel(ctx, kit.name, kx + 10, ky + 8, 208, built ? 'steel' : 'bone');
         Art.text(ctx, built ? 'BUILT' : kit.cost + ' G', kx + 218, ky + 52, { color: built ? 'green' : 'brass', align: 'right', scale: 2, shadow: 'dark' });
-        if (!built) hot.push({ x: kx, y: ky, w: 228, h: 78, act: 'kit', id: kit.id });
+        if (!built) chot.push({ x: kx, y: ky, w: 228, h: 78, act: 'kit', id: kit.id });
       }
       y += Math.ceil(Crew.KIT.length / 2) * 84 + 6;
       Art.panel(ctx, 8, y, 464, 122, 'hud');
       Art.text(ctx, 'DONATE TO THE HOARD', 20, y + 10, { color: 'steel', scale: 2, shadow: 'dark' });
       mBtn(ctx, 'DONATE 100G', 16, y + 38, 216, 68, false, 'brass');
       mBtn(ctx, 'DONATE 1000G', 244, y + 38, 220, 68, false, 'brass');
-      hot.push({ x: 16, y: y + 38, w: 216, h: 68, act: 'donate', index: 100 });
-      hot.push({ x: 244, y: y + 38, w: 220, h: 68, act: 'donate', index: 1000 });
+      chot.push({ x: 16, y: y + 38, w: 216, h: 68, act: 'donate', index: 100 });
+      chot.push({ x: 244, y: y + 38, w: 220, h: 68, act: 'donate', index: 1000 });
       y += 128;
       mBtn(ctx, 'REST AND SAVE THE VOYAGE', 8, y, 464, 72, true);
-      hot.push({ x: 8, y: y, w: 464, h: 72, act: 'rest' });
+      chot.push({ x: 8, y: y, w: 464, h: 72, act: 'rest' });
       y += 78;
       if (window.Restoration) {
         mBtn(ctx, 'RESTORATION >', 8, y, 464, 66, false, 'steel');
-        hot.push({ x: 8, y: y, w: 464, h: 66, fn: function () { Game.g.state = 'restore'; } });
+        chot.push({ x: 8, y: y, w: 464, h: 66, fn: function () { Game.g.state = 'restore'; } });
         y += 72;
       }
-      var by = Math.max(y, vh - 76);
-      mBtn(ctx, 'CLOSE', 8, by, 148, 66, false);
-      mBtn(ctx, 'PETS', 162, by, 148, 66, false);
-      mBtn(ctx, 'ACCOUNT', 316, by, 156, 66, false, 'steel');
-      hot.push({ x: 8, y: by, w: 148, h: 66, act: 'close' });
-      hot.push({ x: 162, y: by, w: 148, h: 66, act: 'pets' });
-      hot.push({ x: 316, y: by, w: 156, h: 66, act: 'account' });
+      if (founder) {
+        mBtn(ctx, 'RESET CREW PROGRESS', 8, y, 464, 68, false, 'red');
+        chot.push({ x: 8, y: y, w: 464, h: 68, act: 'resetcrew', index: 1 });
+        y += 78;
+      }
+      ctx.restore();
+      for (var hi = 0; hi < chot.length; hi++) {
+        var hh = chot[hi];
+        if (hh.y >= contentTop && hh.y + hh.h <= contentEnd) hot.push(hh);
+      }
+      if (needBar) {
+        var bwS = Math.floor((464 - 8) / 2);
+        mBtn(ctx, 'UP', 8, barY, bwS, barH, g.tavernScroll > 0);
+        mBtn(ctx, 'DOWN', 8 + bwS + 8, barY, bwS, barH, g.tavernScroll < maxScroll);
+        hot.push({ x: 8, y: barY, w: bwS, h: barH, fn: function () { g.tavernScroll = Math.max(0, (g.tavernScroll || 0) - 360); } });
+        hot.push({ x: 8 + bwS + 8, y: barY, w: bwS, h: barH, fn: function () { g.tavernScroll = Math.min(maxScroll, (g.tavernScroll || 0) + 360); } });
+      }
+      var gap = 6, fw = Math.floor((464 - 3 * gap) / 4);
+      var fl = [['CLOSE', 'close'], ['COMMEND', 'commend'], ['PETS', 'pets'], ['ACCOUNT', 'account']];
+      for (var fi = 0; fi < fl.length; fi++) {
+        var fx = 8 + fi * (fw + gap);
+        mBtn(ctx, fl[fi][0], fx, by, fw, footerH, fl[fi][1] === 'close', fl[fi][1] === 'account' ? 'steel' : undefined);
+        hot.push({ x: fx, y: by, w: fw, h: footerH, act: fl[fi][1] });
+      }
       return hot;
     }
     /* landscape 693 x 320 */
@@ -370,13 +412,18 @@
     }
     mBtn(ctx, 'REST AND SAVE VOYAGE', rx, 194, rw, 42, true);
     hot.push({ x: rx, y: 194, w: rw, h: 42, act: 'rest' });
-    var bw3 = Math.floor((rw - 8) / 3);
-    mBtn(ctx, 'CLOSE', rx, 246, bw3, 46, false);
-    mBtn(ctx, 'PETS', rx + bw3 + 4, 246, bw3, 46, false);
-    mBtn(ctx, 'ACCOUNT', rx + (bw3 + 4) * 2, 246, rw - (bw3 + 4) * 2, 46, false, 'steel');
-    hot.push({ x: rx, y: 246, w: bw3, h: 46, act: 'close' });
-    hot.push({ x: rx + bw3 + 4, y: 246, w: bw3, h: 46, act: 'pets' });
-    hot.push({ x: rx + (bw3 + 4) * 2, y: 246, w: rw - (bw3 + 4) * 2, h: 46, act: 'account' });
+    var fnd = !!(window.Crew && Crew.isFounder && Crew.isFounder());
+    var lfl = [['CLOSE', 'close'], ['COMMEND', 'commend'], ['PETS', 'pets'], ['ACCOUNT', 'account']];
+    if (fnd) lfl.push(['RESET', 'resetcrew']);
+    var fbGap = 4, fbW = Math.floor((rw - fbGap * (lfl.length - 1)) / lfl.length);
+    for (var fb = 0; fb < lfl.length; fb++) {
+      var fx = rx + fb * (fbW + fbGap), fac = lfl[fb][1];
+      Art.panel(ctx, fx, 246, fbW, 46, 'hud');
+      if (fac === 'close') { rr(ctx, P.brass, fx + 1, 247, fbW - 2, 2); rr(ctx, P.brass, fx + 1, 289, fbW - 2, 2); }
+      Art.text(ctx, lfl[fb][0], fx + fbW / 2, 265, { color: fac === 'close' ? 'brass' : fac === 'resetcrew' ? 'red' : 'bone', align: 'center', scale: 1, shadow: 'dark' });
+      if (fac === 'resetcrew') hot.push({ x: fx, y: 246, w: fbW, h: 46, act: 'resetcrew', index: 1 });
+      else hot.push({ x: fx, y: 246, w: fbW, h: 46, act: fac });
+    }
     return hot;
   }
 
@@ -624,7 +671,6 @@
       Art.text(ctx, '[RESET CREW]', 400, 306, { color: 'white', align: 'center', shadow: 'dark' });
       hot.push({ x: 340, y: 302, w: 120, h: 14, act: 'resetcrew', index: 1 });
     }
-    resetModal(ctx, hot);
     Art.panel(ctx, 330, 300, 138, 18, 'parch');
     Art.text(ctx, 'ACCOUNT & CREW', 399, 305, { color: 'dark', align: 'center', shadow: null });
     hot.push({ x: 330, y: 300, w: 138, h: 18, act: 'account' });
@@ -652,6 +698,7 @@
       hot.push({ x: 80, y: 300, w: 176, h: 18, act: 'stairs' });
     }
     hot.push({ x: 0, y: 0, w: W, h: 56, act: 'close' });
+    resetModal(ctx, hot);
     return hot;
   }
 
@@ -748,8 +795,8 @@
         Art.text(ctx, 'EMISSARY ' + Emissary.grade() + '  x' + Emissary.mult().toFixed(2), 396, 64, { color: 'gold', align: 'center', shadow: 'dark' });
         Art.text(ctx, 'JOBS LOCKED TO ' + Emissary.FACTIONS[Emissary.active()].short, 396, 76, { color: 'red', align: 'center', shadow: 'dark' });
       }
-      Art.text(ctx, '75% PERSONAL', 396, 110, { color: 'gold', align: 'center', shadow: 'dark' });
-      Art.text(ctx, '25% HOARD', 396, 122, { color: 'green', align: 'center', shadow: 'dark' });
+      Art.text(ctx, '60% PERSONAL', 396, 110, { color: 'gold', align: 'center', shadow: 'dark' });
+      Art.text(ctx, '40% HOARD', 396, 122, { color: 'green', align: 'center', shadow: 'dark' });
       button(ctx, 344, 140, 104, 22, 'green');
       Art.text(ctx, '[A] SIGN', 396, 148, { color: 'white', align: 'center', shadow: 'dark' });
       /* hit area is taller than the 22px plate so a thumb lands on it (nothing else lives below) */
@@ -1279,8 +1326,8 @@
   /* ---- creator-only triple-lock crew reset ---- */
   var RESET = { step: 0, at: 0, msg: '' };
   var RSTEPS = [null,
-    { txt: '[ARE YOU SURE?]', x: 70, y: 214, w: 170, line: 'THIS WIPES THE CREW HOARD, K-11 UPGRADES AND THE STORY.' },
-    { txt: '[REALLY SURE? - PERMANENTLY WIPE]', x: 220, y: 180, w: 240, line: 'THERE IS NO UNDO. EVERY CREWMATE LOSES THIS PROGRESS.' }];
+    { txt: '[ARE YOU SURE?]', mobile: 'ARE YOU SURE?', x: 70, y: 214, w: 170, line: 'WIPES: CREW HOARD, K-11 RESTORATION & KIT, STORY/ARC FLAGS, EXTRAS PROGRESS, COMMENDATIONS AND REWARD COSMETICS.' },
+    { txt: '[REALLY SURE? - PERMANENTLY WIPE]', mobile: 'PERMANENTLY WIPE', x: 220, y: 180, w: 240, line: 'NO UNDO. EVERY CREWMATE IN THIS WORLD LOSES THAT PROGRESS ON NEXT SYNC. PERSONAL GOLD, SHOP PURCHASES AND THE CREW ROSTER STAY.' }];
 
   /* baked once: iron plate, brass keyline, skull-and-chain corners and a rusted red window */
   var FRAME = null;
@@ -1357,14 +1404,57 @@
     }
     Art.text(ctx, 'DANGER: RESET CREW PROGRESS', 240, 90, { color: 'red', align: 'center', shadow: 'dark' });
     Art.text(ctx, 'STEP ' + RESET.step + ' OF 2', 240, 104, { color: 'gold', align: 'center', shadow: 'dark' });
-    Art.text(ctx, st.line, 240, 124, { color: 'white', align: 'center', shadow: 'dark' });
-    if (RESET.msg) Art.text(ctx, RESET.msg, 240, 140, { color: 'gold', align: 'center', shadow: 'dark' });
+    var rl = Art.wrap(st.line, 78).slice(0, 3);
+    for (var ri = 0; ri < rl.length; ri++) Art.text(ctx, rl[ri], 240, 124 + ri * 11, { color: 'white', align: 'center', shadow: 'dark' });
+    if (RESET.msg) Art.text(ctx, RESET.msg, 240, 160, { color: 'gold', align: 'center', shadow: 'dark' });
     button(ctx, st.x, st.y, st.w, 20, 'red');
     Art.text(ctx, st.txt, st.x + st.w / 2, st.y + 6, { color: 'white', align: 'center', shadow: 'dark' });
     hot.push({ x: st.x, y: st.y, w: st.w, h: 20, act: 'resetcrew', index: RESET.step + 1 });
     button(ctx, 40, 230, 110, 20, 'green');
     Art.text(ctx, '[B] KEEP MY CREW', 95, 236, { color: 'green', align: 'center', shadow: 'dark' });
     hot.push({ x: 40, y: 230, w: 110, h: 20, act: 'resetcrew', index: 0 });
+  }
+  /* Portrait/landscape full-buffer triple-lock reset: every button is 56-72 logical px tall. */
+  function resetModalMobile(ctx) {
+    var vw = Viewport.w, vh = Viewport.h, P = Viewport.PAL, hot = [];
+    if (!RESET.step) return hot;
+    if (Date.now() - RESET.at > 9000) { RESET.step = 0; RESET.msg = ''; return hot; }
+    var st = RSTEPS[RESET.step], safeB = (Viewport.safe && Viewport.safe.bottom) || 0;
+    var wide = vh < 700;
+    rr(ctx, '#120406', 0, 0, vw, vh);
+    for (var sy = 0; sy < vh; sy += 4) { rr(ctx, '#1a0507', 0, sy, vw, 2); dith(ctx, 0, sy + 2, vw, 2, '#120406', '#1a0507', 0); }
+    var px = wide ? Math.max(16, Math.round((vw - 560) / 2)) : 16;
+    var pw = wide ? Math.min(560, vw - 32) : vw - 32;
+    var ph = wide ? 286 : 420;
+    var py = wide ? Math.max(12, Math.round((vh - ph) / 2)) : Math.max(96, Math.min(vh - ph - 24 - safeB, Math.round(vh * 0.22)));
+    Art.panel(ctx, px, py, pw, ph, 'hud');
+    var blink = Math.floor(Date.now() / 260) % 2;
+    var edge = blink ? '#d62828' : '#8f1d10';
+    rr(ctx, edge, px + 2, py + 2, pw - 4, 2); rr(ctx, edge, px + 2, py + ph - 4, pw - 4, 2);
+    var tx = px + Math.round(pw / 2);
+    Art.text(ctx, 'DANGER: RESET CREW PROGRESS', tx, py + (wide ? 12 : 16), { color: 'red', align: 'center', scale: 2, shadow: 'dark' });
+    Art.text(ctx, 'STEP ' + RESET.step + ' OF 2', tx, py + (wide ? 32 : 40), { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
+    Art.text(ctx, st.txt, tx, py + (wide ? 52 : 64), { color: 'bone', align: 'center', scale: 2, shadow: 'dark' });
+    var wrapChars = wide ? Math.max(28, Math.floor((pw - 48) / 12)) : 34;
+    var lines = Art.wrap(st.line, wrapChars).slice(0, 6);
+    var ly0 = py + (wide ? 76 : 94), lstep = wide ? 18 : 20;
+    for (var li = 0; li < lines.length; li++) Art.text(ctx, lines[li], tx, ly0 + li * lstep, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+    if (RESET.msg) Art.text(ctx, Viewport.clipText(RESET.msg, wrapChars), tx, ly0 + lines.length * lstep + 2, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
+    if (wide) {
+      var bw = Math.floor((pw - 48) / 2), bY = py + ph - 68;
+      mBtn(ctx, st.mobile || 'CONFIRM', px + 16, bY, bw, 56, false, 'red');
+      hot.push({ x: px + 16, y: bY, w: bw, h: 56, fn: function () { resetAct(RESET.step + 1); } });
+      mBtn(ctx, 'KEEP MY CREW', px + 16 + bw + 16, bY, bw, 56, false, 'green');
+      hot.push({ x: px + 16 + bw + 16, y: bY, w: bw, h: 56, fn: function () { resetAct(0); } });
+    } else {
+      var cw = pw - 32, cx = px + 16;
+      var confirmY = py + ph - 168, cancelY = py + ph - 84;
+      mBtn(ctx, st.mobile || 'CONFIRM', cx, confirmY, cw, 72, false, 'red');
+      hot.push({ x: cx, y: confirmY, w: cw, h: 72, fn: function () { resetAct(RESET.step + 1); } });
+      mBtn(ctx, 'KEEP MY CREW', cx, cancelY, cw, 66, false, 'green');
+      hot.push({ x: cx, y: cancelY, w: cw, h: 66, fn: function () { resetAct(0); } });
+    }
+    return hot;
   }
   function resetAct(n) {
     if (!window.Crew || !Crew.isFounder || !Crew.isFounder()) { RESET.step = 0; return; }

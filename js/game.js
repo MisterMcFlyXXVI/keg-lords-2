@@ -130,7 +130,7 @@
     if (G.state === 'title') return;
     try {
       var data = {
-        v: 2, gold: G.gold, rep: G.rep, upgrades: G.upgrades, music: G.music,
+        v: 2, gold: G.gold, rep: G.rep, upgrades: G.upgrades, music: G.music, hullWear: G.hullWear || 0,
         sloop: { x: G.sloop.x, y: G.sloop.y, angle: G.sloop.angle, sail: G.sloop.sail,
           chests: G.sloop.chests.map(function (c) { return { tier: c.tier, ashen: !!c.ashen, curse: c.curse || null }; }) },
         player: { x: G.player.x, y: G.player.y, dir: G.player.dir },
@@ -160,6 +160,7 @@
       G.upgrades.cannon = G.upgrades.cannon || 0;
       G.upgrades.cutlass = G.upgrades.cutlass || 0;
       if (d.music !== undefined) G.music = d.music;
+      G.hullWear = Math.max(0, Math.min(100, Math.round(Number(d.hullWear) || 0)));
       G.sloop.x = d.sloop.x; G.sloop.y = d.sloop.y; G.sloop.angle = d.sloop.angle;
       G.sloop.sail = d.sloop.sail || 0;
       G.sloop.chests = (d.sloop.chests || []).map(function (c) {
@@ -575,6 +576,7 @@
       case 'cinematic': if (window.Expedition) Expedition.setCinematic(true); break;
       case 'cinemaoff': if (window.Expedition) Expedition.setCinematic(false); break;
       case 'logclose': closeVoyageLog(); break;
+      case 'commendclose': G.state = 'play'; Chiptune.sfx('ui'); break;
       case 'courseAt': if (window.Expedition) { var isl = Expedition.chartIslandAt(vx, vy); if (isl) Expedition.startCourse(isl.id); else addToast('TAP AN ISLAND DOT', 'grey'); } break;
       case 'galley': Extras.open('galley'); break;
       case 'emissary': if (window.Emissary) Emissary.open(); break;
@@ -583,6 +585,7 @@
       case 'fish': openFishing(); break;
       case 'spy': G.spyView = !G.spyView; G.state = 'play'; Chiptune.sfx('ui'); addToast(G.spyView ? 'SPYGLASS UP' : 'SPYGLASS DOWN', 'teal'); break;
       case 'mapdeck': G.state = 'map'; G.mapTab = 0; Chiptune.sfx('map'); break;
+      case 'commend': G.state = 'play'; if (window.Cmd && Cmd.open) Cmd.open(); break;
       case 'pack': Extras.openHub(0); break;
       case 'pets': Extras.openHub(4); break;
       case 'stairs': if (Extras.legendUnlocked()) Legend.open(); else { Chiptune.sfx('error'); addToast('ONLY PIRATE LEGENDS KNOW THESE STAIRS', 'grey'); } break;
@@ -607,6 +610,8 @@
     if (G.state === 'map' && G.mapPopup) { if (window.UI && UI.closeChartPopup) UI.closeChartPopup(G); Chiptune.sfx('ui'); return; }
     if (G.state === 'pirates') { if (window.Pirate) Pirate.back(); return; }
     if (G.state === 'extra') { Extras.back(); return; }
+    if (G.state === 'commend') { G.state = 'play'; Chiptune.sfx('ui'); return; }
+    if (G.state === 'emissary' && window.Emissary) { Emissary.close(); Chiptune.sfx('ui'); return; }
     if (G.state === 'battle') { return; }
     if (G.state === 'stage') { Stages.abandon(); return; }
     if (G.state === 'map' || G.state === 'shop' || G.state === 'tavern' || G.state === 'tally'
@@ -662,6 +667,7 @@
     if (G.state === 'battle') { Battle.pressA(); return; }
     if (G.state === 'stage') { Stages.pressA(); return; }
     if (G.state === 'extra') { Extras.pressA(); return; }
+    if (G.state === 'commend') { if (window.Cmd && Cmd.actSelected) Cmd.actSelected(); return; }
     if (G.state === 'tally') { G.state = 'play'; G.tally = null; Chiptune.sfx('ui'); return; }
     if (G.state === 'tavern') { tavernRest(); return; }
     if (G.state === 'deck') {
@@ -693,7 +699,7 @@
     if (window.Intro && Intro.castoffActive && Intro.castoffActive()) { Intro.skipCastoff(); return; }
     if (G.state === 'cinematic') { if (window.Expedition) Expedition.setCinematic(false); return; }
     if (G.state === 'voyagelog') { closeVoyageLog(); return; }
-    if (G.state === 'tavernroom' || G.state === 'restore') { closeOverlay(); return; }
+    if (G.state === 'tavernroom' || G.state === 'restore' || G.state === 'commend' || G.state === 'emissary') { closeOverlay(); return; }
     if (G.state === 'play' && window.Expedition && Expedition.eventPrompt()) { Expedition.passEvent(); return; }
     if (G.state === 'pirates') { if (window.Pirate) Pirate.back(); return; }
     if (G.state === 'battle') { Battle.pressB(); return; }

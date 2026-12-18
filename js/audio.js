@@ -18,7 +18,12 @@
   }
 
   function init() {
-    if (ctx) { if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} } return; }
+    if (ctx) {
+      if (ctx.state !== 'running') {
+        try { var p = ctx.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+      }
+      return;
+    }
     var C = AC();
     if (!C) return;
     try {
@@ -42,7 +47,9 @@
 
   function unlock() {
     if (!ctx) return;
-    if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
+    if (ctx.state !== 'running') {
+      try { var p = ctx.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    }
     if (musicOn && !timer) startMusic();
   }
 
@@ -258,6 +265,12 @@
       noise(t, 0.32, 'highpass', 900, 4200, 0.18, sfxBus, 0.7);
       noise(t + 0.04, 0.6, 'lowpass', 3800, 500, 0.14);
       tri(t + 0.06, nm('D2'), 0.3, 0.12);
+    },
+    boom: function (t) {
+      noise(t, 0.55, 'lowpass', 1400, 110, 0.36, sfxBus, 1.2);
+      tri(t, nm('D2'), 0.42, 0.24);
+      pulse(t + 0.02, nm('A2'), 0.22, 0.12, sfxBus, 900);
+      noise(t + 0.06, 0.28, 'highpass', 2600, 400, 0.14);
     }
   };
 

@@ -72,13 +72,24 @@
     return Arc.importSave(arc);
   }
 
+  function resetEpochLocal() {
+    try { var n = parseInt(localStorage.getItem('kl_reset_epoch_v1') || '0', 10); return isFinite(n) && n > 0 ? n : 0; } catch (e) { return 0; }
+  }
+  function adoptIncomingResetEpoch(w, arcIn) {
+    var cur = resetEpochLocal();
+    var inc = Math.max(Number(w && w.resetEpoch) || 0, Number(w && w.extras && w.extras.resetEpoch) || 0, Number(arcIn && arcIn.resetEpoch) || 0);
+    if (inc > cur) { try { localStorage.setItem('kl_reset_epoch_v1', String(inc)); } catch (e) { } }
+  }
+
   function applyCloud(cloud) {
     if (cloud.save) { try { localStorage.setItem(K().save, JSON.stringify(cloud.save)); } catch (e) { } }
     var w = cloud.wallet || {};
     if (!w.name && cloud.display_name) w.name = cloud.display_name;
+    var arcIn = w.arc || cloud.arc;
+    adoptIncomingResetEpoch(w, arcIn);
     Crew.importWallet(w);
     if (window.Extras && w.extras) Extras.importSave(w.extras);
-    var arcPush = false, arcIn = w.arc || cloud.arc;
+    var arcPush = false;
     if (window.Arc && Arc.importSave && arcIn) {
       var mergedArc = Arc.importSave(arcIn);
       arcPush = arcExtra(mergedArc, arcIn);
