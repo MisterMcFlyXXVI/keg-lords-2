@@ -1,7 +1,7 @@
 # HANDOFF — Keg Lords
 
 - **Repo:** `MisterMcFlyXXVI/keg-lords-2`
-- **Cache:** `sw.js` = `keg-lords-v204`
+- **Cache:** `sw.js` = `keg-lords-v205`
 - **Baseline:** `0caf8d1` plus Passes 1–4 (60/40 split, creator reset tombstones, touch commendations, portrait footers, unified K-11 ladder, outpost shop routing, minigame/battle input guards, CI gate and docs hygiene).
 
 ## Quick start
@@ -51,7 +51,7 @@ npm test                  # audit then gate
 ## Verification gates and artifacts
 
 - **`npm run audit`** (`tools/audit.mjs`): runs `node --check` on every `.js`/`.mjs` outside `node_modules`/`.git`, runs `tools/audit-islands.js` and asserts 100% raster coverage, aligned moorings, zero procedural fallbacks, zero floating pins, and zero legacy foot-mode runtime references.
-- **`npm run gate`** (`tools/gate.mjs`): starts its own local static server and drives a fresh headless Chromium context at **390x844 (portrait, 2x DPR)** and **844x390 (landscape, 1x DPR)** through Title → New Voyage → Captain → Cast-off (24s timeline + SKIP tap) → Sail → Diorama overview → hotspot sheet → book overlay → mobile dialogue panel → dig minigame → Explore/Trail. It writes `verify_shots/gate-report.json` (per-viewport checks, state capture, errors, label `keg-lords-v204`) and exits non-zero on any failed check, page error, console error, or HTTP error. If Chromium cannot launch, it records a fatal report with a clear fallback message and exits non-zero instead of reporting a pass. No hardcoded workspace or shared-library paths remain; use `KL_CHROME` / `KL_LIB_PATH` only when overriding Playwright.
+- **`npm run gate`** (`tools/gate.mjs`): starts its own local static server and drives a fresh headless Chromium context at **390x844 (portrait, 2x DPR)** and **844x390 (landscape, 1x DPR)** through Title → New Voyage → Captain → Cast-off (24s timeline + SKIP tap) → Sail → Diorama overview → hotspot sheet → book overlay → mobile dialogue panel → dig minigame → Explore/Trail. It writes `verify_shots/gate-report.json` (per-viewport checks, state capture, errors, label `keg-lords-v205`) and exits non-zero on any failed check, page error, console error, or HTTP error. If Chromium cannot launch, it records a fatal report with a clear fallback message and exits non-zero instead of reporting a pass. No hardcoded workspace or shared-library paths remain; use `KL_CHROME` / `KL_LIB_PATH` only when overriding Playwright.
 - **CI:** `.github/workflows/gate.yml` runs `npm ci` + `npm run audit` in an audit job and installs Chromium with system libraries (`npx playwright install --with-deps chromium`) to run `node tools/gate.mjs` in a gate job; `verify_shots/gate-report.json` and `gate-*.png` are uploaded as artifacts. `.github/workflows/bake-sprites.yml` remains the optional headless Blender sprite baker.
 - **Verification artifacts:** `verify_shots/` keeps the committed historical captures plus the latest gate captures and `gate-report.json`; each gate run overwrites `gate-390-*.png`, `gate-844-*.png`, and `gate-report.json`. Retired scripts, the old `screenshots/` directory, and obsolete reports are not part of the current workflow.
 
@@ -66,6 +66,7 @@ npm test                  # audit then gate
 - Completed the K-11 legacy stage-4 migration (`hoardTier` and `Extras.restore` into `S.kit.r2/r3/r4`), hardened stale cloud-save/wallet rejection against reset tombstones, cleared held input when the Update modal opens, normalized `Town.storeFor` aliases, and bumped `sw.js` to `keg-lords-v202`.
 - Fixed the clipped mobile diorama header label: the `JOURNAL n/total` button now sizes to its full text while the island title shrinks to fit, and bumped `sw.js` to `keg-lords-v203`.
 - Inset the mobile diorama HUD inside the iPhone safe-area notch/home-indicator bounds so `< SHIP`, `JOURNAL` and `MAP` stay visible and tappable; added thumb-sized `<`/`>` turn arrows to the mobile captain generator and `^`/`v` page arrows to mobile Commendations; bumped `sw.js` to `keg-lords-v204`.
+- Track 2 raster audit: verified all 100 map masters match their `source.*` dimensions 1:1, zeroed RGB in the fully transparent PNG palette slot across all 100 masters without touching alpha or semi-transparent reef/coast fringe, added reusable palette cleanup to the raster scripts, and bumped `sw.js` to `keg-lords-v205`.
 
 ## Known limits
 
@@ -78,7 +79,7 @@ npm test                  # audit then gate
 | Path | Role |
 | --- | --- |
 | `index.html` | Shell, CSS HUD, touch controls, script boot order |
-| `sw.js` | Offline app-shell cache (`keg-lords-v204`); Supabase traffic bypasses cache |
+| `sw.js` | Offline app-shell cache (`keg-lords-v205`); Supabase traffic bypasses cache |
 | `js/game.js` | Boot, loop, input routing, sailing, save/load |
 | `js/island-diorama.js` | Scenic island charts, pins, sheets, secrets, dialogue, challenges |
 | `js/intro.js` | Golden Sands opening and live cast-off controller |

@@ -19,6 +19,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import { keyOuterOcean } from './lib/ocean-key.mjs';
+import { cleanTransparentPalettePng } from './lib/png-palette.mjs';
 
 const ROOT = process.cwd();
 const MAPS = path.join(ROOT, 'maps');
@@ -91,6 +92,7 @@ async function processOne(file) {
     .png({ compressionLevel: 9, effort: 10, adaptiveFiltering: true })
     .toFile(groundTmp);
   fs.renameSync(groundTmp, artPath);
+  cleanTransparentPalettePng(artPath);
   assertNativeSize('ground.png', await sharp(artPath).metadata(), w, h);
 
   /* 3. worldMap metadata (the grid key is the source of truth) */
