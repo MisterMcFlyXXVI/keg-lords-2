@@ -545,6 +545,7 @@
       var pend = PEND[v.id] || { boss: 0, sloop: 0 }, fl = INFL[v.id] || { boss: 0, sloop: 0 };
       v.boss = v.boss || { type: row.encounter_type };
       v.boss.type = row.encounter_type;
+      if (!v.boss.name || row.encounter_type === 'megalodon') v.boss.name = bossLabel(v, row.encounter_type);
       v.boss.maxHp = row.max_boss_hp; v.boss.maxSloopHp = row.max_sloop_hp;
       v.boss.hp = clamp(row.boss_hp + pend.boss + fl.boss, 0, row.max_boss_hp);
       v.boss.sloopHp = clamp(row.sloop_hp + pend.sloop + fl.sloop, 0, row.max_sloop_hp);
@@ -570,7 +571,7 @@
         var hero = rewardFor(row.encounter_type);
         S.heroism += hero;
         S.personal += hero;
-        logLine('RESCUE: ' + BOSSES[row.encounter_type].name + ' BEATEN. +' + hero + ' PERSONAL GOLD AND HEROISM.');
+        logLine('RESCUE: ' + bossLabel(v, row.encounter_type) + ' BEATEN. +' + hero + ' PERSONAL GOLD AND HEROISM.');
       }
     }
     /* 2. the voyage owner moves their own sloop on (cargo, cleared, back to sailing) */
@@ -771,8 +772,17 @@
     return v;
   }
 
+  /* Display name for an encounter: Megalodon variants use their own name (Shrouded Ghost, Shadowmaw ...) */
+  function bossLabel(v, type) {
+    type = type || (v && v.boss && v.boss.type) || (v && v.encounter && v.encounter.type) || 'skelly_sloop';
+    if (type === 'megalodon' && window.Bosses && Bosses.megName) return Bosses.megName(Bosses.megVariant(v));
+    return (BOSSES[type] || { name: 'MONSTER' }).name;
+  }
+
   function bossFor(v) {
     var def = BOSSES[(v.encounter && v.encounter.type) || 'skelly_sloop'];
+    var btype = (v.encounter && v.encounter.type) || 'skelly_sloop';
+    var bname = btype === 'megalodon' ? bossLabel(v, btype) : (def.short || def.name);
     var hull = def.sloop + (S.kit.kitchen ? 10 : 0);
     var up = window.Game && Game.g ? Game.g.upgrades : null;
     if (up && up.hull) hull += 30;
@@ -783,7 +793,7 @@
     hull = Math.max(30, hull - wear);   /* shoal scrapes come out of the battle hull until repaired */
     /* a captain sails a skeleton sloop hull, so the boarding fight is the same fight */
     var cap = def.captain || null;
-    return { type: (v.encounter && v.encounter.type) || 'skelly_sloop', captain: cap, name: def.short || def.name,
+    return { type: btype, captain: cap, name: bname,
       hp: def.hp, maxHp: def.hp, sloopHp: hull, maxSloopHp: hull };
   }
 
@@ -817,7 +827,7 @@
     v.battle = v.battle || { status: 'active' };
     registerBattle(v);
     joinBattle(v.id);
-    if (mineV) logLine('[!] SOS: ' + BOSSES[v.boss.type].name + ' is on ' + v.toName + ' RUN. ' + S.me.name + ' called the crew.');
+    if (mineV) logLine('[!] SOS: ' + bossLabel(v) + ' is on ' + v.toName + ' RUN. ' + S.me.name + ' called the crew.');
     save(); emit();
     if (mineV) publish(true);
   }
@@ -908,7 +918,7 @@
       var bonusTier = type === 'kraken' ? 3 : 2;
       v.cargo.push({ tier: bonusTier, ashen: false, kind: type === 'megalodon' ? 'MEAT' : 'CAPTAIN' });
       v.arrivalAt = now() + v.remainingMs;
-      logLine('BONUS LOOT ABOARD AFTER THE ' + BOSSES[type].name + '.');
+      logLine('BONUS LOOT ABOARD AFTER THE ' + bossLabel(v, type) + '.');
     } else {
       if (v.cargo.length) v.cargo.pop();
       else if (v.supplies > 0) v.supplies--;
@@ -916,7 +926,7 @@
       v.limping = true;
       v.remainingMs = Math.round(v.remainingMs * 2);
       v.arrivalAt = now() + v.remainingMs;
-      logLine('THE ' + BOSSES[type].name + ' TOOK CARGO AND LEFT THE SLOOP LIMPING AT HALF SPEED.');
+      logLine('THE ' + bossLabel(v, type) + ' TOOK CARGO AND LEFT THE SLOOP LIMPING AT HALF SPEED.');
     }
     v.boss = null;
     publish(true);
@@ -952,7 +962,7 @@
         S.paid[key] = 1;
         if (defended) { S.heroism += hero; S.personal += hero; }
         addHoard(Math.round(hero * 0.5), key);
-        logLine('RESCUE: ' + BOSSES[type].name + ' BEATEN. ' + (defended ? '+' + hero + ' HEROISM, ' : '') + 'BONUS LOOT ABOARD.');
+        logLine('RESCUE: ' + bossLabel(v, type) + ' BEATEN. ' + (defended ? '+' + hero + ' HEROISM, ' : '') + 'BONUS LOOT ABOARD.');
       }
     }
     applyResolutionToVoyage(v, win, type);
@@ -1326,6 +1336,7 @@
   }
 
   window.Crew = {
+    bossLabel: bossLabel,
     isFounder: isFounder, resetCrew: resetCrew,
     init: init, S: S, TIERS: TIERS, KIT: KIT,     BOSSES: BOSSES, CAPTAINS: CAPTAINS, FACTION: FACTION, MAX_CREW: MAX_CREW,
     online: function () { return inWorld(); },

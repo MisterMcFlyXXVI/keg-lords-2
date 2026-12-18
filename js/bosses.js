@@ -39,6 +39,11 @@
   }
   function monImg(name) { var im = loadMon(name); return (im && im._ok && im.naturalWidth) ? im : null; }
   var MEG_VARIANTS = ['shadowmaw', 'crested', 'ancient-terror', 'ashen-maw', 'hungering', 'shrouded-ghost', 'shark'];
+  var MEG_NAME = {
+    shadowmaw: 'SHADOWMAW', crested: 'CRESTED QUEEN', 'ancient-terror': 'ANCIENT TERROR',
+    'ashen-maw': 'ASHEN MAW', hungering: 'HUNGERING ONE', 'shrouded-ghost': 'SHROUDED GHOST', shark: 'SHARK'
+  };
+  function megName(variant) { return MEG_NAME[variant] || 'MEGALODON'; }
   var MEG_POOL = {
     clear: ['shadowmaw', 'crested', 'shark', 'hungering'],
     storm: ['shrouded-ghost', 'ancient-terror', 'hungering'],
@@ -453,6 +458,6 @@
   }
 
   /* install over Px */
-  window.Bosses = { khead: function () { return monImg('kraken-head') || KH || (KH = bakeKHead()); }, drawKrakenHead: drawKrakenHead, megVariant: megVariant, megImg: function (variant, pose) { return megImg(variant, pose); }, meg: meg, skelly: skelly, tentacle: tentacle, krakenWater: krakenWater, bakeSkelly: function () { SK = SK || bakeSkelly(); return SK; }, megFrame: function (j) { if (!MEGB.length) { MEGB = [megBody(0), megBody(1), megBody(2)]; TAILB = megTail(); } return MEGB[j]; }, tail: function () { if (!TAILB) { MEGB = [megBody(0), megBody(1), megBody(2)]; TAILB = megTail(); } return TAILB; } };
+  window.Bosses = { khead: function () { return monImg('kraken-head') || KH || (KH = bakeKHead()); }, drawKrakenHead: drawKrakenHead, megVariant: megVariant, megName: megName, megImg: function (variant, pose) { return megImg(variant, pose); }, meg: meg, skelly: skelly, tentacle: tentacle, krakenWater: krakenWater, bakeSkelly: function () { SK = SK || bakeSkelly(); return SK; }, megFrame: function (j) { if (!MEGB.length) { MEGB = [megBody(0), megBody(1), megBody(2)]; TAILB = megTail(); } return MEGB[j]; }, tail: function () { if (!TAILB) { MEGB = [megBody(0), megBody(1), megBody(2)]; TAILB = megTail(); } return TAILB; } };
   if (window.Px) { Px.meg = meg; Px.skelly = skelly; Px.tentacle = tentacle; }
 })();

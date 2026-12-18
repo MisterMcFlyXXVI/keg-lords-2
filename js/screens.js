@@ -837,8 +837,10 @@
       for (var i = 0; i < sos.length && i < 2; i++) {
         var s = sos[i];
         var bt = s.v.boss ? s.v.boss.type : (s.v.encounter || {}).type || 'skelly_sloop';
+        var bn = (s.v.boss && s.v.boss.name) || Crew.BOSSES[bt].short;
+        if (bt === 'megalodon' && window.Bosses && Bosses.megName) bn = Bosses.megName(Bosses.megVariant(s.v));
         Art.text(ctx, s.ownerName, 30, ly, { color: 'dark', shadow: null });
-        Art.text(ctx, Crew.BOSSES[bt].short, 30, ly + 10, { color: 'red', shadow: null });
+        Art.text(ctx, bn, 30, ly + 10, { color: 'red', shadow: null });
         button(ctx, 206, ly - 2, 104, 18, 'red');
         Art.text(ctx, 'MAN CANNONS', 258, ly + 3, { color: 'white', align: 'center', shadow: null });
         hot.push({ x: 206, y: ly - 2, w: 104, h: 18, act: 'battle2', owner: s.owner });

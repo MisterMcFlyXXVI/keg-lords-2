@@ -45,7 +45,9 @@
     B.capLit = 0; B.litT = 0; B.capArmour = 0; B.fire = 0; B.fireT = 0;
     B.capRust = 0; B.waterCd = 0; B.lanternCd = 0; B.ashOpen = 0;
     if (B.captain) B.bossType = 'skelly_sloop';   /* captains sail a sloop hull */
-    B.bossName = v.boss.name || (Crew.BOSSES[v.boss.type] || { name: 'MONSTER' }).name;
+    var bn = v.boss.name || (Crew.BOSSES[v.boss.type] || { name: 'MONSTER' }).name;
+    if (v.boss.type === 'megalodon' && window.Bosses && Bosses.megName) bn = Bosses.megName(Bosses.megVariant(v));
+    B.bossName = bn;
     Crew.setStation('port');
     try { Chiptune.sfx('clunk'); } catch (e) { }
     return true;
@@ -1060,7 +1062,7 @@
     Art.text(ctx, defenders + ' AT THE GUNS', 236, 20, { color: 'ink', align: 'right', shadow: null });
     /* boss health in a dark frame */
     Art.panel(ctx, 252, 4, 222, 34, 'dark');
-    Art.text(ctx, B.captain ? B.bossName : B.bossType === 'kraken' ? 'THE KRAKEN' : B.bossType === 'megalodon' ? 'THE MEGALODON' : 'SKELETON SLOOP', 260, 9, { color: 'teal', shadow: 'dark' });
+    Art.text(ctx, B.captain ? B.bossName : B.bossType === 'kraken' ? 'THE KRAKEN' : B.bossType === 'megalodon' ? B.bossName : 'SKELETON SLOOP', 260, 9, { color: 'teal', shadow: 'dark' });
     Art.text(ctx, Math.max(0, Math.ceil(boss.hp)) + '/' + boss.maxHp, 466, 9, { color: 'gold', align: 'right', shadow: 'dark' });
     /* boss health: timber trough, textured four-tone fill, brass caps and segment ticks */
     var bbx = 258, bby = 20;
