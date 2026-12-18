@@ -398,6 +398,13 @@ async function runView(browser, view, baseUrl) {
     const bookBtn = await buttonByLabel(/^JOURNAL /);
     check('HUD JOURNAL target present', !!bookBtn, bookBtn && bookBtn.label);
     if (!bookBtn) throw new Error('missing JOURNAL button');
+    const bookFit = await page.evaluate((b) => {
+      if (!window.Viewport || !Viewport.mobile) return { ok: true, shown: b.label };
+      const max = Math.max(4, Math.floor((b.w - 14) / 12));
+      const shown = Viewport.clipText(String(b.label || ''), max);
+      return { ok: shown === String(b.label || '').toUpperCase(), shown: shown };
+    }, bookBtn);
+    check('HUD JOURNAL label is fully visible', bookFit.ok, bookFit.ok ? bookBtn.label : bookFit.shown);
     const bookCss = await cssOfBufferRect(bookBtn);
     check('Diorama HUD target >= 44 CSS px', bookCss.w >= 44 && bookCss.h >= 44, bookCss.w.toFixed(1) + 'x' + bookCss.h.toFixed(1));
     await sceneTap(bookBtn.x + bookBtn.w / 2, bookBtn.y + bookBtn.h / 2);
@@ -499,7 +506,7 @@ async function main() {
   const { server, url } = await startServer();
   let browser;
   const report = {
-    gate: 'keg-lords-v202',
+    gate: 'keg-lords-v203',
     generatedAt: new Date().toISOString(),
     url,
     viewports: {},

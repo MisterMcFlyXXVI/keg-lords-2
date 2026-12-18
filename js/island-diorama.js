@@ -2583,12 +2583,14 @@
         D.buttons.push({ x: x, y: hy, w: w, h: hh, fn: fn, label: label });
       }
       mbtn(S.x0 + 4, topY, 92, 38, '< SHIP', 'steel', leave);
+      var n = foundCount(D.slug), total = D.data ? D.data.secrets.length : 4;
+      var jlab = 'JOURNAL ' + n + '/' + total;
+      var jw = Math.max(106, jlab.length * 12 + 14);
       var nm = D.data ? String(D.data.name || '').replace(/\s*\([^)]*\)\s*$/, '') : 'CHARTING...';
-      var nameX = S.x0 + 102, nameW = S.w - 218;
+      var nameX = S.x0 + 102, nameW = S.w - jw - 112;
       panel(ctx, nameX, topY, nameW, 38, 'hud');
       text(ctx, Viewport.clipText(nm, Math.max(8, Math.floor((nameW - 12) / 12))), nameX + nameW / 2, topY + 12, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
-      var n = foundCount(D.slug), total = D.data ? D.data.secrets.length : 4;
-      mbtn(S.x1 - 4 - 106, topY, 106, 38, 'JOURNAL ' + n + '/' + total, n >= total ? 'brass' : 'bone', openBook);
+      mbtn(S.x1 - 4 - jw, topY, jw, 38, jlab, n >= total ? 'brass' : 'bone', openBook);
       if (!D.sel && !D.modal && !D.book && !D.dlg && !D.challenge) {
         var g = G(), on = g ? !!g.music : true;
         mbtn(S.x0 + 4, botY, 132, 42, 'MUSIC ' + (on ? 'ON' : 'OFF'), on ? 'bone' : 'steel', toggleMusic);
