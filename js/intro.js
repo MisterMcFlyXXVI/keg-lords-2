@@ -584,7 +584,8 @@
       for (r = 0; r < 2; r++) for (j = (r ? 2 : 0); j < bw; j += 4) ctx.fillRect(j, sy - 4 + r * 2, 2, 2);
     }
     var drift = Math.floor(t * 10);
-    for (i = 0; i < 12; i++) {
+    var rows = Math.max(12, Math.ceil(bh / 26));
+    for (i = 0; i < rows; i++) {
       var ry = 18 + i * 26 + ((i * 7) % 9), ro = (i * 23 + drift * (i % 2 ? -1 : 1)) % (bw + 96), ri = ro < 0 ? ro + bw + 96 : ro;
       for (j = 0; j < 4; j++) {
         var fx = ri - 48 + j * 34 + ((i * 13 + j * 5) % 19);
@@ -756,18 +757,26 @@
     ctx.imageSmoothingEnabled = false;
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     if (portrait) {
-      /* portrait buffer: full-bleed cover crop of the painting, with the parchment caption
-         pinned to the bottom edge and the compact title strip over the top corner. */
+      /* portrait buffer: fit the whole painting as a framed plate on the GBA sea instead
+         of a tight cover crop; the parchment caption sits on the bottom edge. */
       var cm = cutCaptionMetrics(b, bw, bh, true);
+      cutSeaBackdrop(ctx, bw, bh, t);
       if (ready && !bad) {
         var piw = im.naturalWidth, pih = im.naturalHeight;
-        var pscl = Math.max(bw / piw, bh / pih);
-        var psw = bw / pscl, psh = bh / pscl;
-        var psx = clamp(piw * b.fx - psw / 2, 0, piw - psw), psy = clamp(pih * 0.5 - psh / 2, 0, pih - psh);
-        ctx.drawImage(im, psx, psy, psw, psh, 0, 0, bw, bh);
-        cutBeatFx(ctx, c, b, t, 0, 0, bw, bh);
+        var padX = 8, topY = 62, botY = cm.y - 12;
+        var availH = Math.max(80, botY - topY);
+        var pscl = Math.min((bw - padX * 2) / piw, availH / pih);
+        var pdw = Math.round(piw * pscl), pdh = Math.round(pih * pscl);
+        var pdx = Math.round((bw - pdw) / 2);
+        var pdy = Math.round(topY + (availH - pdh) / 2);
+        /* ink seat, brass keyline and shadow keep the plate crisp over the sea */
+        ctx.fillStyle = PAL.ink; ctx.fillRect(pdx - 3, pdy - 3, pdw + 6, pdh + 6);
+        ctx.fillStyle = PAL.brass; ctx.fillRect(pdx - 1, pdy - 1, pdw + 2, 1);
+        ctx.fillRect(pdx - 1, pdy + pdh, pdw + 2, 1);
+        ctx.fillStyle = '#8a6a22'; ctx.fillRect(pdx - 1, pdy, 1, pdh); ctx.fillRect(pdx + pdw, pdy, 1, pdh);
+        ctx.drawImage(im, 0, 0, piw, pih, pdx, pdy, pdw, pdh);
+        cutBeatFx(ctx, c, b, t, pdx, pdy, pdw, pdh);
       } else {
-        cutSeaBackdrop(ctx, bw, bh, t);
         cutLoading(ctx, 0, 0, bw, bh);
       }
       drawCutCaption(ctx, cm, c, b, t, null);

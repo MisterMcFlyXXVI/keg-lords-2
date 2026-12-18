@@ -1004,9 +1004,9 @@
   }
 
   /* ------------------------------------------------------------ the opening arc */
-  /* the bottle sits on the wet shoreline edge (lower half under sand and surf);
-     the captain wakes on the wet sand to the left, off-centre from the clearing */
-  var INTRO_BOTTLE = { x: 2018, y: 1094 };
+  /* the bottle sits on the wet sand band above the painted shoreline (mound base on
+     the wet sand, cork and glass tilted above); the captain wakes to the left */
+  var INTRO_BOTTLE = { x: 2030, y: 1074 };
   var INTRO_CAP = { x: 1916, y: 1132 };
   var INTRO_LAR = { x: 416, y: 1203 };
   var INTRO_HARBOR_CAP = { x: 386, y: 1312 };   /* captain on the painted SW harbor pier */
@@ -1208,13 +1208,13 @@
         RC(ctx, sandCol, xx, yy, 1, 1);
       }
     }
-    /* damp sand lip + lapping surf at the waterline */
-    RC(ctx, '#8f7346', x - 12, y + 14, 23, 1);
-    var lap = Math.floor((D.t || 0) * 2.4) % 2;
-    RC(ctx, '#bfeef4', x - 15 - (lap ? 0 : 2), y + 15, 12 + (lap ? 3 : 0), 1);
-    RC(ctx, '#e8fbff', x - 11, y + 15, 6 + (lap ? 2 : 0), 1);
-    RC(ctx, '#9fe0d8', x + 2, y + 15, 12 - (lap ? 2 : 0), 1);
-    RC(ctx, '#38a3a5', x - 12, y + 16, 21, 1);
+    /* damp sand lip beneath the mound: wet dune shadow, no fake water ring */
+    RC(ctx, '#8f7346', x - 12, y + 14, 24, 1);
+    RC(ctx, '#7a6240', x - 9, y + 15, 17, 1);
+    RC(ctx, '#6b5638', x - 4, y + 16, 8, 1);
+    var glint = Math.floor((D.t || 0) * 1.6) % 2;
+    RC(ctx, '#f4e7c2', x - 10 + (glint ? 1 : 0), y + 13, 3, 1);
+    RC(ctx, '#e2cd9a', x + 6, y + 14, 2 + (glint ? 1 : 0), 1);
   }
   /* Diegetic bobbing pixel chevron beacon above the half-buried bottle; clears after inspection. */
   function introBottleBeacon(ctx, x, y, t) {

@@ -1,7 +1,7 @@
 {
   "gate": "keg-lords-v177",
-  "generatedAt": "2026-12-18T01:19:43.919Z",
-  "url": "http://127.0.0.1:38837",
+  "generatedAt": "2026-12-18T03:21:43.087Z",
+  "url": "http://127.0.0.1:43917",
   "viewports": {
     "390x844": {
       "name": "390x844",
@@ -44,7 +44,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "MARROW"
+          "detail": "DOG-EARED JACK"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -74,7 +74,7 @@
         {
           "name": "Cutscene beat 1 paints varied pixel art",
           "ok": true,
-          "detail": "colour buckets=227"
+          "detail": "colour buckets=206"
         },
         {
           "name": "Cutscene starts on beat 1 after captain confirm",
@@ -94,7 +94,7 @@
         {
           "name": "Curtain closes over the old beat before the swap",
           "ok": true,
-          "detail": "{\"beat\":1,\"trans\":0.16}"
+          "detail": "{\"beat\":1,\"trans\":0.13}"
         },
         {
           "name": "Tap advances cutscene to beat 2",
@@ -124,7 +124,7 @@
         {
           "name": "Cutscene beat 2 paints varied pixel art",
           "ok": true,
-          "detail": "colour buckets=380"
+          "detail": "colour buckets=249"
         },
         {
           "name": "Enter advances cutscene to beat 3",
@@ -154,7 +154,7 @@
         {
           "name": "Cutscene beat 3 paints varied pixel art",
           "ok": true,
-          "detail": "colour buckets=235"
+          "detail": "colour buckets=193"
         },
         {
           "name": "A key advances cutscene to beat 4",
@@ -184,7 +184,7 @@
         {
           "name": "Cutscene beat 4 paints varied pixel art",
           "ok": true,
-          "detail": "colour buckets=303"
+          "detail": "colour buckets=182"
         },
         {
           "name": "Tap advances cutscene to beat 5",
@@ -214,7 +214,7 @@
         {
           "name": "Cutscene beat 5 paints varied pixel art",
           "ok": true,
-          "detail": "colour buckets=396"
+          "detail": "colour buckets=269"
         },
         {
           "name": "Final beat closes its curtain into the wake-up",
@@ -259,7 +259,7 @@
         {
           "name": "SKIP transitions to live full-sail",
           "ok": true,
-          "detail": "{\"sail\":2,\"speed\":171}"
+          "detail": "{\"sail\":2,\"speed\":170}"
         },
         {
           "name": "Touch helm controls visible after cast-off",
@@ -389,7 +389,7 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "MARROW"
+          "name": "DOG-EARED JACK"
         },
         "cut1": {
           "beat": 1,
@@ -407,7 +407,7 @@
         "castoff": {
           "castDur": 24,
           "sail": 1,
-          "speed": 3,
+          "speed": 2,
           "skip": {
             "x": 384,
             "y": 10,
@@ -423,7 +423,7 @@
           "state": "play",
           "mode": "sail",
           "sail": 2,
-          "speed": 171,
+          "speed": 170,
           "dpad": "grid",
           "ab": "block",
           "overflow": true
@@ -521,7 +521,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "GRIMSBY"
+          "detail": "MOSSBEARD"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -686,7 +686,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.8"
+          "detail": "dur=24 step=0.82"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -696,7 +696,7 @@
         {
           "name": "SKIP transitions to live full-sail",
           "ok": true,
-          "detail": "{\"sail\":2,\"speed\":173}"
+          "detail": "{\"sail\":2,\"speed\":161}"
         },
         {
           "name": "Touch helm controls visible after cast-off",
@@ -824,7 +824,7 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "GRIMSBY"
+          "name": "MOSSBEARD"
         },
         "cut1": {
           "beat": 1,
@@ -841,8 +841,8 @@
         },
         "castoff": {
           "castDur": 24,
-          "sail": 0,
-          "speed": 0,
+          "sail": 1,
+          "speed": 1,
           "skip": {
             "x": 597,
             "y": 6,
@@ -858,7 +858,7 @@
           "state": "play",
           "mode": "sail",
           "sail": 2,
-          "speed": 173,
+          "speed": 161,
           "dpad": "grid",
           "ab": "block",
           "overflow": true
