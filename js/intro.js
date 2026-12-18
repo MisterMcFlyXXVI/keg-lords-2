@@ -6,10 +6,12 @@
  *           between beats and swaps the painting and cue at full cover. Tap / A / Enter
  *           advance, B / SKIP / Esc leave for the wake-up; a 44 CSS px SKIP plate stays on top.
  * Act 1  fade in from black on the Eastern Cove wake-up and tap the bottle.
- * Act 2  the note closes and the camera pans to the SW Harbor Pier, where the
- *        captain, Larinna and the moored starter sloop in its furled harbor rig
- *        stay on screen behind a compact bottom-aligned parchment dialogue.
- * Act 3  BUY SLOOP boards the captain and hands over to a 24-second live
+ * Act 2  the note closes and the camera pans to the Captain's Head Tavern,
+ *        where Larinna stands outside with the captain behind a compact
+ *        bottom-aligned parchment offer.
+ * Act 3  BUY SLOOP names the sloop, then a short skippable walk crosses the
+ *        painted footbridges from the tavern to the moored sloop at the SW pier
+ *        and hands over to a 24-second live
  *        departure inside mode='sail': furled at the pier (0-0.8s), the
  *        3-layer sloop unfurls 0 -> 1 -> 2 while the camera eases 1.62 ->
  *        1.15 (0.8-2.2s), a clear-water course past D-10 (2.2-9s), zoom 1.0

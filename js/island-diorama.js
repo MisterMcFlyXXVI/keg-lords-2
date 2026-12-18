@@ -2,8 +2,9 @@
  * Every island is a non-traversable painting. The captain does not walk here:
  * the painting fills the 480x320 GBA buffer, 16x16 pins open shops and dialogue,
  * and tiny diegetic cues hide Field Journal secrets. The Golden Sands opening
- * runs on this same camera: wake, bottle note, pan to Larinna, buy the sloop,
- * then cast off to K-11. No walkable polygons are read.
+ * runs on this same camera: wake, bottle note, pan to Larinna outside the
+ * Captain's Head Tavern, buy the sloop, walk the painted footbridges to the
+ * SW pier, then cast off to K-11. No walkable polygons are read.
  */
 (function () {
   'use strict';
@@ -1008,15 +1009,27 @@
      the wet sand, cork and glass tilted above); the captain wakes to the left */
   var INTRO_BOTTLE = { x: 2030, y: 1074 };
   var INTRO_CAP = { x: 1916, y: 1132 };
-  var INTRO_LAR = { x: 416, y: 1203 };
-  var INTRO_HARBOR_CAP = { x: 386, y: 1312 };   /* captain on the painted SW harbor pier */
-  var INTRO_MOOR = { x: 330, y: 1372 };        /* moored furled sloop beside the pier (World.GOLDEN_MOOR) */
+  /* Larinna waits outside the Captain's Head Tavern on the central hub. */
+  var INTRO_LAR = { x: 1286, y: 1044 };
+  var INTRO_HARBOR_CAP = { x: 1196, y: 1052 };  /* captain on the tavern terrace before the walk */
+  var INTRO_MOOR = { x: 330, y: 1372 };        /* moored furled sloop beside the SW pier (World.GOLDEN_MOOR) */
   var INTRO_CAM = { x: 1962, y: 1108 };
-  /* harbor framing: 0.70 art px per buffer px shows the whole SW pier, Larinna,
-     the captain and the furled sloop above the compact bottom dialogue box */
-  var INTRO_LAR_CAM = { x: 343, y: 1338 };
+  /* tavern framing: whole tavern door, Larinna and the captain above the offer box */
+  var INTRO_LAR_CAM = { x: 1243, y: 1024 };
+  var INTRO_HARBOR_CAM = { x: 343, y: 1338 };
   var INTRO_ZOOM = 4.6;
+  var INTRO_TAVERN_ZOOM = 4.0;
+  var INTRO_WALK_ZOOM = 3.0;
   var INTRO_HARBOR_ZOOM = 4.55;
+  /* Painted footbridge route: tavern door -> hub bridge -> SW islet -> pier -> sloop. */
+  var INTRO_WALK_PATH = [
+    { x: 1196, y: 1052 }, { x: 1135, y: 1048 }, { x: 1070, y: 1010 },
+    { x: 1050, y: 980 }, { x: 900, y: 1125 }, { x: 754, y: 1280 },
+    { x: 650, y: 1315 }, { x: 540, y: 1310 }, { x: 465, y: 1260 },
+    { x: 425, y: 1238 }, { x: 404, y: 1290 }, { x: 365, y: 1338 },
+    { x: 336, y: 1366 }
+  ];
+  var INTRO_WALK_SEC = 3.4;
   var INTRO_LINE = 'Huh? My ship… That ghostly ferry… Where am I?';
   function introBottleDone() {
     if (D.intro) D.intro.bottleDone = true;
@@ -1131,10 +1144,12 @@
     /* tiny sparkle cue */
     if (Math.sin(t * 5) > 0.2) { RC(ctx, '#fff3b0', bx + 11, by - 10, 2, 2); RC(ctx, '#f9c74f', bx + 12, by - 11, 1, 1); }
   }
-  function introCaptain(ctx, x, y) {
+  function introCaptain(ctx, x, y, dir, frame) {
     var sets = null;
     try { if (window.Cosmetics && Cosmetics.artFor) sets = Cosmetics.artFor(); } catch (e) { }
-    var img = sets && sets.down && sets.down[0] ? sets.down[0] : (window.Art && Art.pirate && Art.pirate.down ? Art.pirate.down[0] : null);
+    var rows = sets || (window.Art && Art.pirate) || null;
+    var frs = rows && rows[dir || 'down'];
+    var img = frs && frs.length ? frs[(frame || 0) % frs.length] : (rows && rows.down && rows.down[0] ? rows.down[0] : null);
     /* grounded contact shadow: soft dithered spread, a tighter body pool, and a crisp heel line */
     x = Math.round(x); y = Math.round(y);
     dith(ctx, 'rgba(8,18,24,.24)', x - 14, y - 2, 29, 7, 0);
@@ -1288,14 +1303,42 @@
     });
     text(ctx, 'TAP TO ROLL IT UP', px + pw / 2, py + ph - 20, { color: 'brown', align: 'center', shadow: null });
   }
-  /* The painted SW harbor stays visible behind Larinna: the captain stands on the pier,
-     Larinna keeps her post, and the player's starter sloop rides moored in furled rig. */
-  function introHarborScene(ctx, I, withPin) {
+  function introEase(k) { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }
+  function introPathPoint(k) {
+    var p = INTRO_WALK_PATH, total = 0, i, d;
+    for (i = 1; i < p.length; i++) total += Math.hypot(p[i].x - p[i - 1].x, p[i].y - p[i - 1].y);
+    var dist = clamp(k, 0, 1) * total;
+    for (i = 1; i < p.length; i++) {
+      d = Math.hypot(p[i].x - p[i - 1].x, p[i].y - p[i - 1].y);
+      if (dist <= d || i === p.length - 1) {
+        var a = p[i - 1], b = p[i], f = d > 0 ? clamp(dist / d, 0, 1) : 0;
+        var dx = b.x - a.x, dy = b.y - a.y;
+        var dir = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+        return { x: a.x + dx * f, y: a.y + dy * f, dir: dir };
+      }
+      dist -= d;
+    }
+    return { x: p[p.length - 1].x, y: p[p.length - 1].y, dir: 'left' };
+  }
+  function introLarinnaFigure(ctx, l, withPin) {
+    if (window.Portraits && Portraits.figure && Portraits.SP && Portraits.SP.larinna) {
+      /* the intro carries its own speech-bubble prompt: hide the built-in mark so
+         the two yellow symbols never stack over her hat */
+      var lsp = Portraits.SP.larinna;
+      if (lsp.mark) {
+        lsp = {}; for (var lk in Portraits.SP.larinna) lsp[lk] = Portraits.SP.larinna[lk];
+        lsp.mark = false;
+      }
+      Portraits.figure(ctx, Math.round(l.x), Math.round(l.y), D.t, lsp);
+    } else introCaptain(ctx, l.x, l.y);
+    if (withPin) introPin(ctx, l.x, l.y - 2, D.t);
+  }
+  /* the starter sloop rides moored at the SW pier with furled sails (3-layer 3/4 raster ship) */
+  function introMooredSloop(ctx, I) {
     ctx.imageSmoothingEnabled = false;
     var m = introPoint(I.moor || INTRO_MOOR);
     var mx = Math.round(m.x), my = Math.round(m.y);
     var bob = Math.round(Math.sin(D.t * 1.9) * 1);
-    /* the starter sloop rides moored at the SW pier with furled sails (3-layer 3/4 raster ship) */
     var iSpec = window.Cosmetics && Cosmetics.shipSpec ? Cosmetics.shipSpec() : { livery: 0, klass: 'sloop' };
     var iSc = INTRO_HARBOR_SLOOP / 144;
     /* hull-footprint waterline seat and foam wash under the furled hull */
@@ -1309,20 +1352,24 @@
         if (set && set[0]) ctx.drawImage(set[0], mx - INTRO_HARBOR_SLOOP / 2, my - INTRO_HARBOR_SLOOP / 2 + bob, INTRO_HARBOR_SLOOP, INTRO_HARBOR_SLOOP);
       }
     }
+  }
+  /* Tavern exterior: Larinna stands outside the Captain's Head; the captain stands nearby. */
+  function introTavernScene(ctx, I, withPin) {
+    ctx.imageSmoothingEnabled = false;
     var c = introPoint(I.harborCaptain || INTRO_HARBOR_CAP);
     introCaptain(ctx, c.x, c.y);
     var l = introPoint(I.larinna);
-    if (window.Portraits && Portraits.figure && Portraits.SP && Portraits.SP.larinna) {
-      /* the intro carries its own speech-bubble prompt: hide the built-in mark so
-         the two yellow symbols never stack over her hat */
-      var lsp = Portraits.SP.larinna;
-      if (lsp.mark) {
-        lsp = {}; for (var lk in Portraits.SP.larinna) lsp[lk] = Portraits.SP.larinna[lk];
-        lsp.mark = false;
-      }
-      Portraits.figure(ctx, Math.round(l.x), Math.round(l.y), D.t, lsp);
-    } else introCaptain(ctx, l.x, l.y);
-    if (withPin) introPin(ctx, l.x, l.y - 2, D.t);
+    introLarinnaFigure(ctx, l, withPin);
+  }
+  /* Walk to the ship: the moored sloop waits at the SW pier while the captain crosses the bridges. */
+  function introWalkScene(ctx, I) {
+    ctx.imageSmoothingEnabled = false;
+    introMooredSloop(ctx, I);
+    var l = introPoint(I.larinna);
+    if (l.x > -24 && l.x < W + 24 && l.y > -30 && l.y < H + 60) introLarinnaFigure(ctx, l, false);
+    var wp = I.walkPos || INTRO_WALK_PATH[0];
+    var c = introPoint(wp);
+    introCaptain(ctx, c.x, c.y, I.walkDir || 'down', Math.floor((I.walkT || 0) * 9) % 4);
   }
   function drawIntroOffer(ctx, S) {
     S = S || stageBounds();
@@ -1337,7 +1384,7 @@
       }
     }
     text(ctx, 'LARINNA', px + 54, py + 10, { color: 'ink', shadow: null });
-    text(ctx, 'SHIPWRIGHT - SW HARBOR PIER', px + 54, py + 22, { color: 'brown', shadow: null });
+    text(ctx, "SHIPWRIGHT - THE CAPTAIN'S HEAD", px + 54, py + 22, { color: 'brown', shadow: null });
     var gold = introGold();
     text(ctx, 'POUCH: ' + gold + ' G', px + 452, py + 10, { color: gold >= 2000 ? 'brown' : 'red', align: 'right', shadow: null });
     RC(ctx, '#8a7448', px + 54, py + 34, 398, 1);
@@ -1345,7 +1392,7 @@
     text(ctx, '2,000 G', px + 452, py + 40, { color: 'brown', align: 'right', shadow: null });
     text(ctx, 'SHE FLOATS. SHE ANSWERS THE TILLER.', px + 54, py + 52, { color: 'ink', shadow: null });
     if (D.intro.msg) text(ctx, D.intro.msg, px + 54, py + 68, { color: 'red', shadow: null });
-    else text(ctx, 'MOORED AT THE PIER', px + 54, py + 68, { color: 'brown', shadow: null });
+    else text(ctx, 'MOORED AT THE SW PIER', px + 54, py + 68, { color: 'brown', shadow: null });
     var canBuy = gold >= 2000;
     introBtn(ctx, px + 280, py + 60, 174, 24, canBuy ? 'BUY SLOOP - 2,000 G' : 'NEED 2,000 G', canBuy ? 'dark' : 'wood',
       canBuy ? introBuy : function () { sfx('error'); D.intro.msg = 'THE POUCH IS SHORT: 2,000 G'; });
@@ -1389,7 +1436,7 @@
   }
   function snapHarbor(I) {
     I.act = 'larinna'; I.t = 0;
-    D.cx = INTRO_LAR_CAM.x; D.cy = INTRO_LAR_CAM.y; D.zoom = INTRO_HARBOR_ZOOM;
+    D.cx = INTRO_LAR_CAM.x; D.cy = INTRO_LAR_CAM.y; D.zoom = INTRO_TAVERN_ZOOM;
     clampCam();
   }
   function drawIntro(ctx) {
@@ -1400,19 +1447,26 @@
     if (I.act === 'note') {
       drawIntroNote(ctx, S);
     } else if (I.act === 'pan' || I.act === 'larinna' || I.act === 'offer') {
-      introHarborScene(ctx, I, I.act === 'larinna');
+      introTavernScene(ctx, I, I.act === 'larinna');
       if (I.act === 'offer') {
-        introTop(ctx, 'LARINNA - SW HARBOR PIER');
+        introTop(ctx, "LARINNA - THE CAPTAIN'S HEAD");
         drawIntroOffer(ctx, S);
       } else if (I.act === 'larinna') {
-        introTop(ctx, 'LARINNA - SW HARBOR PIER');
+        introTop(ctx, "LARINNA - THE CAPTAIN'S HEAD");
         var lab = 'TAP LARINNA TO BUY A SLOOP';
         var pw = Math.min(S.w - 24, lab.length * 12 + 26);
         panel(ctx, Math.round(S.x0 + (S.w - pw) / 2), S.y1 - 40, pw, 28, 'dark');
         text(ctx, lab, S.x0 + S.w / 2, S.y1 - 30, { color: 'gold', align: 'center', scale: 2, shadow: 'dark' });
       } else {
-        introTop(ctx, 'ACROSS THE FOOTBRIDGES TO LARINNA');
+        introTop(ctx, 'ACROSS THE FOOTBRIDGES TO THE TAVERN');
       }
+    } else if (I.act === 'walk') {
+      introWalkScene(ctx, I);
+      introTop(ctx, 'WALKING TO THE SLOOP');
+      var wlab = 'FOLLOW THE BRIDGES - TAP TO SKIP';
+      var wpw = Math.min(S.w - 24, wlab.length * 12 + 26);
+      panel(ctx, Math.round(S.x0 + (S.w - wpw) / 2), S.y1 - 40, wpw, 28, 'dark');
+      text(ctx, wlab, S.x0 + S.w / 2, S.y1 - 30, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
     } else {
       introTop(ctx, 'GOLDEN SANDS - DAWN');
       var c = introPoint(I.captain), b = introPoint(I.bottle);
@@ -1434,6 +1488,15 @@
     introFade(ctx, I);
   }
 
+  function startIntroWalk() {
+    var I = D.intro; if (!I) return;
+    I.act = 'walk'; I.t = 0; I.walkT = 0; I.walkDur = INTRO_WALK_SEC;
+    I.walkFrom = { x: D.cx, y: D.cy, zoom: D.zoom };
+    var wp = introPathPoint(0);
+    I.walkPos = { x: wp.x, y: wp.y }; I.walkDir = wp.dir;
+    D.buttons = [];
+    sfx('ui');
+  }
   function introBuy() {
     var I = D.intro; if (!I) return;
     introBottleDone();
@@ -1445,18 +1508,16 @@
     }
     I.msg = null;
     sfx('chest');
-    /* first christening happens right here at the pier, then the live cast-off runs */
+    /* first christening happens outside the tavern, then the captain walks to the moored sloop */
     if (window.ShipName && ShipName.open && !ShipName.named()) {
       ShipName.open({
         inline: true, title: 'CHRISTEN YOUR SLOOP', text: '',
-        onDone: function () { finishIntro(); },
-        onCancel: function () { finishIntro(); }
+        onDone: function () { startIntroWalk(); },
+        onCancel: function () { startIntroWalk(); }
       });
       return;
     }
-    /* board at the pier and hand straight over to live sailing mode: the live
-       cast-off camera/sail unfurl runs inside the open-sea renderer */
-    finishIntro();
+    startIntroWalk();
   }
   function introSkip() {
     var I = D.intro; if (!I) return;
@@ -1469,6 +1530,8 @@
       I.act = 'offer'; I.t = 0; I.msg = null; sfx('ui');
     } else if (I.act === 'offer') {
       introBuy();
+    } else if (I.act === 'walk') {
+      sfx('ui'); finishIntro();
     }
   }
   function introTap(x, y) {
@@ -1479,11 +1542,11 @@
       if (dist(x, y, b.x, b.y - 4) < R + 6) { introBottleDone(); I.act = 'glint'; I.t = 0; sfx('map'); }
     } else if (I.act === 'note') {
       I.act = 'pan'; I.t = 0; startIntroPan(I); sfx('ui');
-    } else if (I.act === 'pan') introSkip();
+    }     else if (I.act === 'pan') introSkip();
     else if (I.act === 'larinna') {
       var l = introPoint(I.larinna);
       if (dist(x, y, l.x, l.y - 10) < R) { I.act = 'offer'; I.t = 0; I.msg = null; sfx('talk'); }
-    }
+    } else if (I.act === 'walk') { sfx('ui'); finishIntro(); }
   }
   function introAction() {
     var I = D.intro; if (!I) return;
@@ -1492,6 +1555,7 @@
     else if (I.act === 'pan') introSkip();
     else if (I.act === 'larinna') { I.act = 'offer'; I.t = 0; I.msg = null; sfx('talk'); }
     else if (I.act === 'offer') introBuy();
+    else if (I.act === 'walk') finishIntro();
   }
   function introBack() {
     var I = D.intro; if (!I) return;
@@ -1499,6 +1563,7 @@
     if (I.act === 'note') { I.act = 'pan'; I.t = 0; startIntroPan(I); }
     else if (I.act === 'offer') { I.act = 'larinna'; I.t = 0; I.msg = null; sfx('ui'); }
     else if (I.act === 'pan') introSkip();
+    else if (I.act === 'walk') finishIntro();
   }
   function introUpdate(dt) {
     var I = D.intro; if (!I) return;
@@ -1520,9 +1585,41 @@
       D.zoom = f.zoom + (INTRO_HARBOR_ZOOM - f.zoom) * e;
       clampCam();
       if (k >= 1) {
-        D.cx = INTRO_LAR_CAM.x; D.cy = INTRO_LAR_CAM.y; D.zoom = INTRO_HARBOR_ZOOM;
+        D.cx = INTRO_LAR_CAM.x; D.cy = INTRO_LAR_CAM.y; D.zoom = INTRO_TAVERN_ZOOM;
         I.act = 'larinna'; I.t = 0; clampCam(); sfx('ui');
       }
+    } else if (I.act === 'walk') {
+      I.walkT = (I.walkT || 0) + dt;
+      var dur = I.walkDur || INTRO_WALK_SEC;
+      if (I.walkT >= dur) { finishIntro(); return; }
+      var pk = clamp((I.walkT - 0.12) / (dur - 0.62), 0, 1);
+      var wp = introPathPoint(pk);
+      I.walkPos = { x: wp.x, y: wp.y }; I.walkDir = wp.dir;
+      var v = fitZoom() * INTRO_WALK_ZOOM;
+      var hw = (W / 2) / v, hh = (H / 2) / v;
+      var tx = clamp(wp.x + 34, hw, Math.max(hw, D.data.w - hw));
+      var ty = clamp(wp.y - 10, hh, Math.max(hh, D.data.h - hh));
+      var tz = INTRO_WALK_ZOOM;
+      var settle = dur - 0.85;
+      if (I.walkT > settle) {
+        var b = introEase((I.walkT - settle) / 0.85);
+        tx += (INTRO_HARBOR_CAM.x - tx) * b;
+        ty += (INTRO_HARBOR_CAM.y - ty) * b;
+        tz += (INTRO_HARBOR_ZOOM - tz) * b;
+      }
+      var start = I.walkFrom || { x: INTRO_LAR_CAM.x, y: INTRO_LAR_CAM.y, zoom: INTRO_TAVERN_ZOOM };
+      if (I.walkT < 0.75) {
+        var a = introEase(I.walkT / 0.75);
+        D.cx = start.x + (tx - start.x) * a;
+        D.cy = start.y + (ty - start.y) * a;
+        D.zoom = start.zoom + (tz - start.zoom) * a;
+      } else {
+        var kf = Math.min(1, dt * 3.8);
+        D.cx += (tx - D.cx) * kf;
+        D.cy += (ty - D.cy) * kf;
+        D.zoom += (tz - D.zoom) * kf;
+      }
+      clampCam();
     }
   }
   function beginIntro(opts) {
@@ -1534,7 +1631,8 @@
       bottle: { x: INTRO_BOTTLE.x, y: INTRO_BOTTLE.y }, captain: { x: INTRO_CAP.x, y: INTRO_CAP.y },
       harborCaptain: { x: INTRO_HARBOR_CAP.x, y: INTRO_HARBOR_CAP.y },
       moor: { x: INTRO_MOOR.x, y: INTRO_MOOR.y },
-      larinna: { x: INTRO_LAR.x, y: INTRO_LAR.y }, note: introNote(), msg: null
+      larinna: { x: INTRO_LAR.x, y: INTRO_LAR.y }, note: introNote(), msg: null,
+      walkT: 0, walkDur: INTRO_WALK_SEC, walkPos: null, walkDir: 'right'
     };
     if (!enter('d10-golden-sands-outpost', 'merrick', { intro: D.intro })) { D.intro = null; return false; }
     return true;
@@ -2792,8 +2890,8 @@
     beginIntro: beginIntro, skipIntro: introSkip, finishIntro: finishIntro, introState: function () { return D.intro; },
     introPoints: function () {
       if (!D.intro || !D.data) return null;
-      var b = introPoint(D.intro.bottle), l = introPoint(D.intro.larinna);
-      return { bottle: { x: Math.round(b.x), y: Math.round(b.y - 2) }, larinna: { x: Math.round(l.x), y: Math.round(l.y - 10) }, buttons: D.buttons.map(function (q) { return { x: q.x, y: q.y, w: q.w, h: q.h }; }) };
+      var b = introPoint(D.intro.bottle), l = introPoint(D.intro.larinna), wk = introPoint(D.intro.walkPos || INTRO_WALK_PATH[0]);
+      return { bottle: { x: Math.round(b.x), y: Math.round(b.y - 2) }, larinna: { x: Math.round(l.x), y: Math.round(l.y - 10) }, walk: { x: Math.round(wk.x), y: Math.round(wk.y) }, buttons: D.buttons.map(function (q) { return { x: q.x, y: q.y, w: q.w, h: q.h }; }) };
     },
     active: function () { return D.active; },
     slug: function () { return D.slug; },

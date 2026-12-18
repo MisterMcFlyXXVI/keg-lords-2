@@ -1569,10 +1569,8 @@
     (World.landmarks || []).forEach(function (lm) {
       var qq;
       if (lm.type === 'tavern' && lm.npc === 'tavern' && lm.island !== 'seadog') {
-        if (lm.island === 'merrick') {
-          var gsIs = World.islandById('merrick'), gsDock = gsIs && gsIs.docks && gsIs.docks[0];
-          qq = gsDock ? World.findWalkable(gsDock.x + gsDock.w + 34, gsDock.y + 28, 140) : spot(lm, 52, 30);
-        } else qq = spot(lm, 52, 30);
+        /* Larinna keeps the tavern porch on every outpost, Golden Sands included. */
+        qq = spot(lm, 52, 30);
         ACT.push({ id: 'larinna@' + lm.island, x: qq.x, y: qq.y, label: '[A] TALK TO LARINNA', run: talkLarinna, sp: SP.larinna });
       }
       if (lm.town === 'guild:hoarders') { qq = spot(lm, 34, 30); ACT.push({ id: 'humphrey@' + lm.island, x: qq.x, y: qq.y, label: '[A] TALK TO MASTER HUMPHREY', run: function () { talkGuild('hoarders'); }, sp: SP.humphrey }); }

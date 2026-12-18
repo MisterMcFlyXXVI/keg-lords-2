@@ -316,7 +316,7 @@ async function runView(browser, view, baseUrl) {
     await sceneTap(240, 160);
     await waitFor(() => IslandDiorama.introState().act === 'larinna', null, 8000);
     intro = await page.evaluate(() => ({ act: IslandDiorama.introState().act, points: IslandDiorama.introPoints() }));
-    check('Pan reaches Larinna on the pier', intro.act === 'larinna', intro.act);
+    check('Pan reaches Larinna outside the tavern', intro.act === 'larinna', intro.act);
     await sceneTap(intro.points.larinna.x, intro.points.larinna.y);
     await waitFor(() => IslandDiorama.introState().act === 'offer', null, 5000);
     await page.waitForTimeout(200);
@@ -336,7 +336,11 @@ async function runView(browser, view, baseUrl) {
     });
     await waitFor(() => { const i = document.getElementById('shipNameInput'); return !!i && i.value === 'GATE RUNNER'; }, null, 5000);
     await page.click('#shipNameSave');
-    await waitFor(() => window.Intro && Intro.castoffActive() && Game.state === 'play' && Game.g.mode === 'sail', null, 8000);
+    await waitFor(() => IslandDiorama.introState() && IslandDiorama.introState().act === 'walk', null, 4000);
+    check('Buying the sloop starts the walk to the ship', await page.evaluate(() => IslandDiorama.introState().act === 'walk'), 'walk');
+    await page.waitForTimeout(650);
+    await shot('walk');
+    await waitFor(() => window.Intro && Intro.castoffActive() && Game.state === 'play' && Game.g.mode === 'sail', null, 9000);
     await page.waitForTimeout(700);
     const castState = await page.evaluate(() => ({ st: Intro.state(), skip: Intro.castoffSkipRect(), sail: Game.g.sloop.sail, speed: Game.g.sloop.speed }));
     rec.state.castoff = { castDur: castState.st.castDur, sail: castState.sail, speed: Math.round(castState.speed), skip: castState.skip };
