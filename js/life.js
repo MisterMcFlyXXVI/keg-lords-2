@@ -452,6 +452,12 @@
     function F(c, dx, yy, w, h) { R(ctx, c, dir > 0 ? x + dx : x - dx - w + 1, yy, w, h); }
     var bob = Math.round(Math.sin(t * 2.2 + seed) * 1);
     y += bob;
+    /* waterline foam ring around the fin */
+    for (var fa = 0; fa < 12; fa++) {
+      if (fa % 3 === 0) continue;
+      var fang = fa / 12 * Math.PI * 2;
+      P(ctx, fa % 2 ? '#bfe8f3' : '#e8fbff', x + Math.cos(fang) * 9, y + 4 + Math.sin(fang) * 2);
+    }
     /* dark leading edge and 4-tone fin */
     F('#12384a', -6, y + 2, 15, 2);
     F('#9fe3f2', -4, y + 1, 4, 1); F('#d9f6ff', 4, y + 1, 3, 1);
@@ -479,30 +485,38 @@
   function flotsam(ctx, x, y, kind, t, seed) {
     var bob = Math.round(Math.sin(t * 1.8 + seed) * 1);
     y += bob;
-    /* common waterline shadow and ripple */
-    R(ctx, '#123e52', x - 8, y + 3, 24, 1);
-    P(ctx, '#9fe3f2', x - 9, y + 2); P(ctx, '#d9f6ff', x + 14, y + 2);
-    if (kind === 0) {                       /* floating keg */
-      R(ctx, '#14100c', x, y - 8, 14, 14);
-      R(ctx, '#6b4226', x + 1, y - 7, 12, 12);
-      R(ctx, '#a9743f', x + 2, y - 6, 4, 10); R(ctx, '#8a5a2b', x + 7, y - 6, 5, 10);
-      R(ctx, '#4a2c17', x + 8, y - 5, 1, 8);
-      R(ctx, '#14100c', x + 1, y - 4, 12, 1); R(ctx, '#14100c', x + 1, y + 1, 12, 1);
-      R(ctx, '#9aa7b2', x + 2, y - 4, 3, 1); R(ctx, '#d4a84f', x + 9, y + 1, 3, 1);
-      P(ctx, '#f0d089', x + 2, y - 3);
-    } else if (kind === 1) {                /* drifting crate */
-      R(ctx, '#14100c', x, y - 6, 15, 12);
-      R(ctx, '#8a5a2b', x + 1, y - 5, 13, 10);
-      R(ctx, '#b07a42', x + 2, y - 4, 11, 2);
-      R(ctx, '#5a3a1f', x + 2, y, 11, 1); R(ctx, '#5a3a1f', x + 7, y - 4, 1, 9);
-      P(ctx, '#d4a84f', x + 3, y - 3); P(ctx, '#d4a84f', x + 11, y + 3);
-    } else {                                /* splintered planks */
-      R(ctx, '#14100c', x - 2, y - 3, 17, 5);
-      R(ctx, '#7a5028', x - 1, y - 2, 15, 3);
-      R(ctx, '#b27a3c', x, y - 2, 9, 1);
-      R(ctx, '#14100c', x + 14, y - 4, 4, 3); R(ctx, '#8a5a2b', x + 15, y - 4, 2, 2);
-      R(ctx, '#14100c', x + 2, y + 1, 10, 2); R(ctx, '#6b4226', x + 3, y + 1, 8, 1);
-      P(ctx, '#c9d6e0', x + 6, y - 1); P(ctx, '#c9d6e0', x + 7, y - 1);
+    var pulse = (t * 0.6 + seed * 0.17) % 1;
+    /* waterline foam ring: broken ellipse of foam pixels around the floating hull */
+    for (var a = 0; a < 18; a++) {
+      if ((a + Math.floor(t * 2.2 + seed)) % 3 === 0) continue;
+      var ang = a / 18 * Math.PI * 2;
+      P(ctx, a % 4 === 0 ? '#ffffff' : (a % 2 ? '#bfe8f3' : '#9fe3f2'),
+        x + 6 + Math.cos(ang) * (10 + pulse * 2), y + 4 + Math.sin(ang) * (3.2 + pulse * 0.8));
+    }
+    R(ctx, '#123e52', x - 5, y + 4, 22, 1);
+    if (kind === 0) {                       /* floating keg: staves, iron hoops, bung */
+      R(ctx, '#14100c', x + 1, y - 7, 12, 12);
+      R(ctx, '#6b4226', x + 2, y - 6, 10, 10);
+      R(ctx, '#a9743f', x + 3, y - 5, 3, 8); R(ctx, '#8a5a2b', x + 7, y - 5, 4, 8);
+      R(ctx, '#4a2c17', x + 8, y - 4, 1, 6);
+      R(ctx, '#14100c', x + 2, y - 3, 10, 1); R(ctx, '#14100c', x + 2, y + 1, 10, 1);
+      R(ctx, '#9aa7b2', x + 3, y - 3, 3, 1); R(ctx, '#d4a84f', x + 8, y + 1, 3, 1);
+      P(ctx, '#f0d089', x + 3, y - 2); P(ctx, '#c9d6e0', x + 9, y - 4);
+    } else if (kind === 1) {                /* drifting crate: planks, iron corners, rope */
+      R(ctx, '#14100c', x + 1, y - 6, 13, 11);
+      R(ctx, '#8a5a2b', x + 2, y - 5, 11, 9);
+      R(ctx, '#b07a42', x + 3, y - 4, 9, 2);
+      R(ctx, '#5a3a1f', x + 3, y, 9, 1); R(ctx, '#5a3a1f', x + 7, y - 4, 1, 8);
+      R(ctx, '#9aa7b2', x + 2, y - 5, 2, 2); R(ctx, '#9aa7b2', x + 11, y + 2, 2, 2);
+      R(ctx, '#d4a84f', x + 4, y - 3, 2, 1); R(ctx, '#d4a84f', x + 9, y + 2, 2, 1);
+      R(ctx, '#c9d6e0', x + 4, y - 6, 4, 1);
+    } else {                                /* splintered planks: two broken boards, nails */
+      R(ctx, '#14100c', x - 1, y - 2, 15, 4);
+      R(ctx, '#7a5028', x, y - 1, 13, 2);
+      R(ctx, '#b27a3c', x + 1, y - 1, 7, 1);
+      R(ctx, '#14100c', x + 12, y - 3, 4, 3); R(ctx, '#8a5a2b', x + 13, y - 3, 2, 2);
+      R(ctx, '#14100c', x + 2, y + 2, 9, 2); R(ctx, '#6b4226', x + 3, y + 2, 7, 1);
+      P(ctx, '#c9d6e0', x + 5, y); P(ctx, '#c9d6e0', x + 6, y);
     }
   }
   function sirenRock(ctx, x, y, t, seed) {
@@ -612,26 +626,55 @@
     var noSirens = !!o.noSirens || !!(window.Intro && Intro.castoffActive && Intro.castoffActive());
     function ok(x, y) { return !waterOk || waterOk(x, y); }
 
-    /* rolling wave ribbons: long low dashes with small whitecap ticks */
+    /* layered GBA swell: multi-tone troughs, rolling whitecaps and drifting foam */
     var spanY = Math.max(1, y1 - seaTop);
-    var rows = worldMode ? 5 : 6;
+    var rows = worldMode ? 6 : 7;
     for (var r = 0; r < rows; r++) {
-      var fy = seaTop + spanY * (0.10 + r * (0.82 / rows)) + Math.sin(t * 0.38 + r * 1.1) * 2;
-      var step = 42 + r * 11, speed = 7 + r * 2.8;
+      var depth = r / (rows - 1);
+      var fy = seaTop + spanY * (0.08 + depth * 0.86) + Math.sin(t * 0.34 + r * 1.1) * (1.5 + depth * 1.5);
+      var step = 46 + r * 13, speed = 5 + r * 2.6;
       var off = (t * speed + r * 19) % step;
-      var len = 13 + r * 3;
+      var len = 12 + r * 3.5;
       for (var gx = Math.floor(x0 / step) * step - step + off; gx < x1 + step; gx += step) {
         var wx = gx + ((r * 13) % 9);
         if (wx + len < x0 || wx > x1) continue;
-        var crest = Math.round(fy + Math.sin(wx * 0.045 + t * 1.4 + r) * 1.6);
+        var crest = Math.round(fy + Math.sin(wx * 0.045 + t * 1.4 + r) * (1.2 + depth * 1.4));
         if (ok(wx + len / 2, crest) === false) continue;
-        R(ctx, r % 2 ? '#215f78' : '#174b61', wx + 1, crest + 1, len, 1);
-        R(ctx, r % 2 ? '#7fd0e4' : '#5fb5cf', wx + 2, crest, len - 5, 1);
-        if (r === 1 || r === 3 || r === 5) {
-          P(ctx, '#e8fbff', wx + 4, crest - 1); P(ctx, '#e8fbff', wx + 5, crest - 1);
-          P(ctx, '#bfe8f3', wx + 6, crest - 1);
-          if (r === 3) P(ctx, '#ffffff', wx + Math.round(len * 0.6), crest - 1);
+        var hsh = h2(Math.floor(wx * 0.25), r * 31 + 7);
+        var wl = len + (hsh % 9);
+        R(ctx, r % 2 ? '#16465c' : '#123c50', wx + 2, crest + 2, wl, 1);
+        R(ctx, r % 2 ? '#215f78' : '#1b5269', wx + 1, crest + 1, wl - 2, 1);
+        R(ctx, r % 2 ? '#7fd0e4' : '#5fb5cf', wx + 2, crest, Math.max(4, wl - 6), 1);
+        if (r >= 1 && (hsh % 3) !== 0) {
+          var capX = wx + 3 + (hsh % Math.max(2, wl - 8));
+          P(ctx, '#e8fbff', capX, crest - 1); P(ctx, '#e8fbff', capX + 1, crest - 1);
+          P(ctx, '#bfe8f3', capX + 2, crest - 1);
+          if (r >= 3 && (hsh % 2) === 0) P(ctx, '#ffffff', capX + 3, crest - 2);
         }
+        if (r >= 2 && (hsh % 5) === 0) {
+          R(ctx, '#9fe0d8', wx + Math.round(wl * 0.55), crest + 3, 5, 1);
+          P(ctx, '#c8f1e6', wx + Math.round(wl * 0.55) + 1, crest + 3);
+        }
+      }
+    }
+
+    /* occasional soaring gulls crossing the open water */
+    var gw = 420, gh = 190;
+    for (var gy0 = Math.floor(seaTop / gh) * gh; gy0 <= y1 + gh; gy0 += gh) {
+      for (var gx0 = Math.floor(x0 / gw) * gw; gx0 <= x1 + gw; gx0 += gw) {
+        var gid = h2(gx0 * 5 + 2, gy0 * 7 + 3);
+        if (gid % 3 !== 0) continue;
+        var gper = 16 + r01(gx0, gy0, 11) * 9;
+        var gph = (((t + r01(gx0, gy0, 12) * gper) % gper) + gper) % gper / gper;
+        if (gph > 0.72) continue;
+        var gdir = (gid & 4) ? 1 : -1, gk = gph / 0.72;
+        var gx = gdir > 0 ? gx0 - 30 + gk * (gw + 60) : gx0 + gw + 30 - gk * (gw + 60);
+        var gy = gy0 + 26 + (h2(gx0 + 1, gy0 + 1) % Math.max(16, gh - 52)) + Math.sin(t * 1.6 + gid) * 5;
+        if (gx < x0 - 12 || gx > x1 + 12 || gy < seaTop + 8 || gy > y1 - 10) continue;
+        var flap = Math.sin(t * 8 + gid) > 0 ? 1 : -1;
+        R(ctx, '#f4ecd8', gx, gy, 3, 1);
+        R(ctx, '#e9e6dd', gx - 2, gy - flap, 2, 1); R(ctx, '#e9e6dd', gx + 3, gy - flap, 2, 1);
+        P(ctx, '#d4a84f', gx + 3, gy + 1);
       }
     }
 
@@ -749,6 +792,20 @@
     var t = G.time || 0;
     /* open-sea glints only: island pixels belong to the committed raster paintings */
     water(ctx, x0, y0, x1, y1, t);
+    /* warm lantern glow pools at dusk and night: hard-edged dithered amber diamonds */
+    if (window.World.lanterns && (night() || dusk())) {
+      var lr = 10;
+      for (var li = 0; li < World.lanterns.length; li++) {
+        var lp = World.lanterns[li];
+        if (lp.x < x0 - 20 || lp.x > x1 + 20 || lp.y < y0 - 20 || lp.y > y1 + 20) continue;
+        var lph = Math.floor(t * 3 + li) % 2;
+        for (var ly = -lr; ly <= lr; ly++) for (var lx = -lr; lx <= lr; lx++) {
+          var lq = Math.abs(lx) + Math.abs(ly);
+          if (lq > lr || ((lx + ly + lph) & 1)) continue;
+          P(ctx, lq < lr * 0.45 ? 'rgba(255,196,96,.18)' : 'rgba(255,142,46,.09)', lp.x + lx, lp.y - 6 + ly);
+        }
+      }
+    }
     var sl = G.sloop;
     var wk = sl ? {
       x: sl.x, y: sl.y + 5, ang: sl.angle || 0, s: 1,

@@ -1,7 +1,7 @@
 # HANDOFF — Keg Lords
 
 - **Repo:** `MisterMcFlyXXVI/keg-lords-2`
-- **Cache:** `sw.js` = `keg-lords-v207`
+- **Cache:** `sw.js` = `keg-lords-v208`
 - **Baseline:** `0caf8d1` plus Passes 1–4 (60/40 split, creator reset tombstones, touch commendations, portrait footers, unified K-11 ladder, outpost shop routing, minigame/battle input guards, CI gate and docs hygiene).
 
 ## Quick start
@@ -51,11 +51,11 @@ npm test                  # audit then gate
 ## Verification gates and artifacts
 
 - **`npm run audit`** (`tools/audit.mjs`): runs `node --check` on every `.js`/`.mjs` outside `node_modules`/`.git`, runs `tools/audit-islands.js` and asserts 100% raster coverage, aligned moorings, zero procedural fallbacks, zero floating pins, and zero legacy foot-mode runtime references.
-- **`npm run gate`** (`tools/gate.mjs`): starts its own local static server and drives a fresh headless Chromium context at **390x844 (portrait, 2x DPR)** and **844x390 (landscape, 1x DPR)** through Title → New Voyage → Captain → Cast-off (24s timeline + SKIP tap) → Sail → Diorama overview → hotspot sheet → book overlay → mobile dialogue panel → dig minigame → Explore/Trail. It writes `verify_shots/gate-report.json` (per-viewport checks, state capture, errors, label `keg-lords-v207`) and exits non-zero on any failed check, page error, console error, or HTTP error. If Chromium cannot launch, it records a fatal report with a clear fallback message and exits non-zero instead of reporting a pass. No hardcoded workspace or shared-library paths remain; use `KL_CHROME` / `KL_LIB_PATH` only when overriding Playwright.
+- **`npm run gate`** (`tools/gate.mjs`): starts its own local static server and drives a fresh headless Chromium context at **390x844 (portrait, 2x DPR)** and **844x390 (landscape, 1x DPR)** through Title → New Voyage → Captain → Cast-off (24s timeline + SKIP tap) → Sail → Diorama overview → hotspot sheet → book overlay → mobile dialogue panel → dig minigame → Explore/Trail. It writes `verify_shots/gate-report.json` (per-viewport checks, state capture, errors, label `keg-lords-v208`) and exits non-zero on any failed check, page error, console error, or HTTP error. If Chromium cannot launch, it records a fatal report with a clear fallback message and exits non-zero instead of reporting a pass. No hardcoded workspace or shared-library paths remain; use `KL_CHROME` / `KL_LIB_PATH` only when overriding Playwright.
 - **CI:** `.github/workflows/gate.yml` runs `npm ci` + `npm run audit` in an audit job and installs Chromium with system libraries (`npx playwright install --with-deps chromium`) to run `node tools/gate.mjs` in a gate job; `verify_shots/gate-report.json` and `gate-*.png` are uploaded as artifacts. `.github/workflows/bake-sprites.yml` remains the optional headless Blender sprite baker.
 - **Verification artifacts:** `verify_shots/` keeps the committed historical captures plus the latest gate captures and `gate-report.json`; each gate run overwrites `gate-390-*.png`, `gate-844-*.png`, and `gate-report.json`. Retired scripts, the old `screenshots/` directory, and obsolete reports are not part of the current workflow.
 
-## Recent changes (through v207)
+## Recent changes (through v208)
 
 - Unified the K-11 ladder: legacy tiers map onto the four Restoration stages (`S.kit.r2/r3/r4`), legacy stacked bonuses were removed, Stage 2's +10% voyage turn-in is applied in `Crew.turnIn()`, and copy now says STAGE consistently.
 - Routed outpost keepers/hotspots and K-11 stalls to `Town.STORES` through `Town.open`/`Town.storeFor`, making weapons, tools/instruments, clothing, and Emporium pets/outfits reachable.
@@ -69,6 +69,7 @@ npm test                  # audit then gate
 - Track 2 raster audit: verified all 100 map masters match their `source.*` dimensions 1:1, zeroed RGB in the fully transparent PNG palette slot across all 100 masters without touching alpha or semi-transparent reef/coast fringe, added reusable palette cleanup to the raster scripts, and bumped `sw.js` to `keg-lords-v205`.
 - Track 3 sprite/portrait/ship audit: verified 252 ship PNGs, 18 themed sets and liveries 8/9 wiring; routed special/reward player costume busts to the existing pre-baked legacy artist and mapped the storefront Admiral Coat to the raster Admiral outfit; documented missing monster/overlay sheets in `TRACK3_SPRITE_PORTRAIT_SHIP_AUDIT.md`; bumped `sw.js` to `keg-lords-v206`.
 - Track 4 monster art: sliced `assets/monsters/` sheets into 29 keyed PNGs (`scripts/slice-monsters.mjs`) with locked master cells and zero magenta/transparent RGB; wired six Megalodon variants plus the classic shark into `js/bosses.js`/`js/battle.js`, Kraken head and four tentacle poses into encounters, and Skull/Fleet/Tornado clouds into `js/horizon.js` sky events, all with procedural/baked fallbacks; bumped `sw.js` to `keg-lords-v207`.
+- Visual polish pass: replaced the diagonal crosshatched diorama ocean with organic swell, sparse hash ripples and sunlit sparkles; moved the Golden Sands tavern captain/Larinna anchors and tavern hotspot onto the front steps and porch; centered deck captains and helm wheels inward on the quarterdeck and seated figureheads on the prow stem; rebuilt open-sea waves with layered troughs, whitecaps, drifting foam, soaring gulls and foam-ringed flotsam; added battle wave bands, spray, warm muzzle/lantern glow and ship pitch/bob; bumped `sw.js` to `keg-lords-v208`.
 
 ## Known limits
 
@@ -81,7 +82,7 @@ npm test                  # audit then gate
 | Path | Role |
 | --- | --- |
 | `index.html` | Shell, CSS HUD, touch controls, script boot order |
-| `sw.js` | Offline app-shell cache (`keg-lords-v207`); Supabase traffic bypasses cache |
+| `sw.js` | Offline app-shell cache (`keg-lords-v208`); Supabase traffic bypasses cache |
 | `js/game.js` | Boot, loop, input routing, sailing, save/load |
 | `js/island-diorama.js` | Scenic island charts, pins, sheets, secrets, dialogue, challenges |
 | `js/intro.js` | Golden Sands opening and live cast-off controller |

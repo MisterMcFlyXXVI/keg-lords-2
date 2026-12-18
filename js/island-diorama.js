@@ -1044,13 +1044,13 @@
      the wet sand, cork and glass tilted above); the captain wakes to the left */
   var INTRO_BOTTLE = { x: 2030, y: 1074 };
   var INTRO_CAP = { x: 1916, y: 1132 };
-  /* Larinna waits outside the Captain's Head Tavern on the central hub. */
-  var INTRO_LAR = { x: 1286, y: 1044 };
-  var INTRO_HARBOR_CAP = { x: 1196, y: 1052 };  /* captain on the tavern terrace before the walk */
+  /* Larinna waits on the front porch of the Captain's Head Tavern; the captain stands on the front steps. */
+  var INTRO_LAR = { x: 1322, y: 966 };
+  var INTRO_HARBOR_CAP = { x: 1248, y: 1002 };  /* captain on the tavern front steps before the walk */
   var INTRO_MOOR = { x: 330, y: 1372 };        /* moored furled sloop beside the SW pier (World.GOLDEN_MOOR) */
   var INTRO_CAM = { x: 1962, y: 1108 };
   /* tavern framing: whole tavern door, Larinna and the captain above the offer box */
-  var INTRO_LAR_CAM = { x: 1243, y: 1024 };
+  var INTRO_LAR_CAM = { x: 1285, y: 982 };
   var INTRO_HARBOR_CAM = { x: 343, y: 1338 };
   var INTRO_ZOOM = 4.6;
   var INTRO_TAVERN_ZOOM = 4.0;
@@ -1058,7 +1058,7 @@
   var INTRO_HARBOR_ZOOM = 4.55;
   /* Painted footbridge route: tavern door -> hub bridge -> SW islet -> pier -> sloop. */
   var INTRO_WALK_PATH = [
-    { x: 1196, y: 1052 }, { x: 1135, y: 1048 }, { x: 1070, y: 1010 },
+    { x: 1248, y: 1002 }, { x: 1160, y: 1010 }, { x: 1070, y: 1010 },
     { x: 1050, y: 980 }, { x: 900, y: 1125 }, { x: 754, y: 1280 },
     { x: 650, y: 1315 }, { x: 540, y: 1310 }, { x: 465, y: 1260 },
     { x: 425, y: 1238 }, { x: 404, y: 1290 }, { x: 365, y: 1338 },
@@ -1373,7 +1373,7 @@
     ctx.imageSmoothingEnabled = false;
     var m = introPoint(I.moor || INTRO_MOOR);
     var mx = Math.round(m.x), my = Math.round(m.y);
-    var bob = Math.round(Math.sin(D.t * 1.9) * 1);
+    var bob = Math.round(Math.sin(D.t * 1.9) * 2);
     var iSpec = window.Cosmetics && Cosmetics.shipSpec ? Cosmetics.shipSpec() : { livery: 0, klass: 'sloop' };
     var iSc = INTRO_HARBOR_SLOOP / 144;
     /* hull-footprint waterline seat and foam wash under the furled hull */
@@ -2050,7 +2050,7 @@
     var wx0 = cx + (0.5 - ocx) * invV, wy0 = cy + (0.5 - ocy) * invV;
     var sin = oceanSin(), ramp = OCEAN_32, bayer = BAYER4;
     var seed = o ? o.seed : 17;
-    var px, py, wx, wy, d, d2, p, idx, frac, bx, by, th, wob, w1, w2, lift, sf, fp, yIn, gy, gx, rowBase, off;
+    var px, py, wx, wy, d, d2, p, idx, frac, bx, by, th, wob, w1, w2, lift, sf, fp, yIn, gy, gx, rowBase, off, rcell;
     for (py = 0; py < sh; py++) {
       wy = wy0 + py * invV;
       yIn = !!(o && wy >= 0 && wy < maxY);
@@ -2072,16 +2072,20 @@
         else if (d2 < 108) p = 4.00 + (d2 - 66) * 0.02381;
         else if (d2 < 165) p = 5.00 + (d2 - 108) * 0.01754;
         else p = 6.0;
-        w1 = sin[Math.floor(wx * 0.85 + wy * 2.35 - t * 48 + seed) & 255];
-        w2 = sin[Math.floor(wx * 2.90 - wy * 1.20 + t * 38 + seed * 5) & 255];
+        /* organic open-sea ripples: slow swell patches plus sparse hash crests, never a diagonal lattice */
+        w1 = sin[Math.floor(wx * 0.17 + wy * 0.09 + t * 9 + seed) & 255];
+        w2 = sin[Math.floor(wx * 0.07 - wy * 0.13 + t * 5 + seed * 3) & 255];
         lift = 0;
-        if (w1 > 0.55) lift += (w1 - 0.55) * 1.25;
-        if (w2 > 0.72) lift += (w2 - 0.72) * 0.90;
-        /* slow swell modulation breaks the crests into natural rolling patches */
-        lift *= 0.72 + 0.28 * sin[Math.floor(wx * 0.31 + wy * 0.19 + seed * 11) & 255];
-        if (lift > 0.75) lift = 0.75;
-        if (p > 4.3 && lift > 0.38) lift = 0.38;
+        if (w1 > 0.62) lift += (w1 - 0.62) * 0.55;
+        if (w2 > 0.70) lift += (w2 - 0.70) * 0.40;
+        rcell = oceanHash(Math.floor(wx * 0.22), Math.floor(wy * 0.55), seed + Math.floor(t * 2.2) * 131);
+        if (rcell > 0.935) lift += 0.42;
+        else if (rcell < 0.045) lift -= 0.16;
+        if (lift > 0.55) lift = 0.55;
+        if (p > 4.3 && lift > 0.30) lift = 0.30;
         p -= lift;
+        /* sparse sunlit sparkles on the open water */
+        if (rcell > 0.994 && d2 > 40) p = Math.min(p, 2.2);
         if (d2 < 42) {
           sf = sin[Math.floor(d2 * 21 - t * 118 + wob * 4) & 255];
           if (d2 < 5.5) p = 0.75 + (w1 > 0 ? 0.30 : 0.72);
@@ -2407,7 +2411,8 @@
     var bw = b.x1 - b.x, bh = b.y1 - b.y; if (bw <= 0 || bh <= 0) return;
     var gulls = [
       { x: b.x + bw * 0.28, y: b.y + bh * 0.20, r: bw * 0.055, p: 0.00, s: 0.50 },
-      { x: b.x + bw * 0.72, y: b.y + bh * 0.28, r: bw * 0.042, p: 2.10, s: -0.40 }
+      { x: b.x + bw * 0.72, y: b.y + bh * 0.28, r: bw * 0.042, p: 2.10, s: -0.40 },
+      { x: b.x + bw * 0.50, y: b.y + bh * 0.12, r: bw * 0.30, p: 1.20, s: 0.22 }
     ];
     for (var g = 0; g < gulls.length; g++) {
       var q = gulls[g], t = D.t * q.s + q.p;
@@ -2445,6 +2450,15 @@
         }
       } else if (a.type === 'lantern') {
         var fl = (Math.floor(D.t * 5 + i) % 3) === 0;
+        /* warm lantern glow pool: hard-edged dithered amber diamond, never a soft gradient */
+        var gr = Math.max(4, Math.round(9 * Math.min(1.4, Math.max(0.6, v * 2.2))));
+        for (var gd = -gr; gd <= gr; gd++) {
+          for (var ge = -gr; ge <= gr; ge++) {
+            var gq = Math.abs(gd) + Math.abs(ge);
+            if (gq > gr || ((gd + ge + (fl ? 1 : 0)) & 1)) continue;
+            R(ctx, sx + gd, sy + ge, 1, 1, gq < gr * 0.45 ? (fl ? 'rgba(255,196,96,.20)' : 'rgba(255,206,120,.14)') : (fl ? 'rgba(255,142,46,.10)' : 'rgba(255,166,60,.07)'));
+          }
+        }
         R(ctx, sx - 1, sy - 1, 3, 3, fl ? 'rgba(255,190,80,.28)' : 'rgba(255,170,60,.16)');
         R(ctx, sx, sy, 1, 1, fl ? '#ffe9a8' : '#f4b64a');
       } else if (a.type === 'palm') {
@@ -2818,9 +2832,9 @@
     var hullKey = (window.ShipRaster && ShipRaster.hullForSpec) ? ShipRaster.hullForSpec(spec) : 'sloop';
     var lay = (window.ShipRaster && ShipRaster.LAYOUT && ShipRaster.LAYOUT[hullKey]) || { world: 0.78 };
     var v = view();
-    var bob = Math.round(Math.sin(D.t * 1.7));
+    var bob = Math.round(Math.sin(D.t * 1.7) * 2);
     var sc = v * (lay.world || 0.78) * 1.45;
-    var sx = Math.round(W / 2 + (mx - D.cx) * v);
+    var sx = Math.round(W / 2 + (mx - D.cx) * v + Math.sin(D.t * 0.9) * 1);
     var sy = Math.round(H / 2 + (my + 20 - D.cy) * v) + bob;
     return { isl: isl, mx: mx, my: my, v: v, spec: spec, hullKey: hullKey, sc: sc, sx: sx, sy: sy, flip: false };
   }

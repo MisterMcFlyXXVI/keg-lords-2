@@ -1681,7 +1681,6 @@
     hctx.fillRect(0, 0, vw, vh);
     var tx0 = Math.max(0, Math.floor(x0 / 16) - 1), ty0 = Math.max(0, Math.floor(y0 / 16) - 1);
     var tx1 = Math.min(World.N - 1, Math.floor(x1 / 16) + 1), ty1 = Math.min(World.N - 1, Math.floor(y1 / 16) + 1);
-    var patD = (Art.WATERPAT && Art.WATERPAT.deep) || [];
     for (var ty = ty0; ty <= ty1; ty++) for (var tx = tx0; tx <= tx1; tx++) {
       var px = tx * 16, py = ty * 16;
       var sx = EX(px), sy = EY(py), sx2 = EX(px + 16), sy2 = EY(py + 16);
@@ -1690,9 +1689,38 @@
       var oc = Art.ocean(World.regionWeights(px + 8, py + 8));
       hctx.fillStyle = oc.deep;
       hctx.fillRect(sx, sy, w, h);
-      if (z >= 0.075) {
-        var img = patD[((tx * 73 + ty * 151) % 97 % 3) * 4 + wf];
-        if (img) hctx.drawImage(img, 0, 0, 16, 16, sx, sy, w, h);
+    }
+    /* layered GBA open-sea waves: multi-tone troughs, rolling whitecaps and drifting foam.
+       Anchored to world cells so the swell stays locked to the chart while panning. */
+    var waveT = G.time || 0;
+    var cellW = 46, cellH = 26;
+    var wx0 = Math.floor(x0 / cellW) - 1, wx1 = Math.floor(x1 / cellW) + 1;
+    var wy0 = Math.floor(y0 / cellH) - 1, wy1 = Math.floor(y1 / cellH) + 1;
+    if ((wx1 - wx0) * (wy1 - wy0) < 900) {
+      for (var cy = wy0; cy <= wy1; cy++) {
+        for (var cx = wx0; cx <= wx1; cx++) {
+          var hsh = ((Math.imul(cx, 374761393) ^ Math.imul(cy, 668265263)) >>> 0);
+          hsh = Math.imul(hsh ^ (hsh >>> 13), 1274126177) >>> 0;
+          var rnd1 = ((hsh ^ (hsh >>> 16)) >>> 0) / 4294967296;
+          var rnd2 = ((Math.imul(hsh, 2654435761) >>> 0) % 1000) / 1000;
+          var wwx = (cx + 0.12 + rnd1 * 0.76) * cellW + Math.sin(waveT * 0.5 + cy * 1.3 + cx) * 5;
+          var wwy = (cy + 0.2 + rnd2 * 0.6) * cellH + Math.sin(waveT * 0.9 + cx * 0.7) * 2;
+          var wsx = EX(wwx), wsy = EY(wwy);
+          if (wsx < -40 || wsx > vw + 40 || wsy < -20 || wsy > vh + 20) continue;
+          var wl = Math.max(4, Math.round((10 + rnd1 * 14) * Math.max(0.5, z * 1.6)));
+          var wh = Math.max(1, Math.round(Math.max(1, z * 2.2)));
+          var phase = (waveT * (0.35 + rnd2 * 0.3) + rnd1) % 1;
+          if (Math.sin(phase * Math.PI) < 0.25) continue;
+          hctx.fillStyle = 'rgba(10,48,66,.34)';
+          hctx.fillRect(wsx - wl, wsy + wh, wl * 2, wh);
+          hctx.fillStyle = 'rgba(126,206,228,.30)';
+          hctx.fillRect(wsx - wl + 2, wsy, Math.round(wl * 1.5), wh);
+          if (rnd2 > 0.45) {
+            hctx.fillStyle = 'rgba(233,251,255,.52)';
+            hctx.fillRect(wsx - Math.round(wl * 0.4), wsy - wh, Math.round(wl * 0.7), wh);
+            if (rnd2 > 0.78) hctx.fillRect(wsx + Math.round(wl * 0.2), wsy - wh * 2, Math.max(2, Math.round(wl * 0.25)), wh);
+          }
+        }
       }
     }
     ctx.save(); ctx.setTransform(DENSITY, 0, 0, DENSITY, 0, 0);

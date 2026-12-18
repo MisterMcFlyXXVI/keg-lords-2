@@ -485,7 +485,7 @@
     var cx = a.x + cam * 0.55;
     if (B.bossType === 'skelly_sloop') {
       /* 3/4 open-ocean foe: a cursed 3-layer hull (skeleton sloop or ghost ship) sailing in from the east */
-      var drewSkel = false, ex = Math.round(cx + 58), ey = a.y + 108;
+      var drewSkel = false, ex = Math.round(cx + 58), ey = a.y + 108 + Math.round(Math.sin(B.t * 1.8 + 1.3) * 2);
       if (window.ShipRaster && ShipRaster.drawHull) {
         var hullK = B.captain === 'shadow' ? 'ghost' : 'skeleton-sloop';
         /* foam wake trailing from the cursed stern, to the right */
@@ -494,7 +494,7 @@
           PX(ctx, sw % 4 ? '#9fd8e6' : '#eafcff', ex + 52 + sw * 1.8, wy, 2, 1);
           if (sw % 6 === 0) DTH(ctx, '#7fc4d8', ex + 56 + sw * 1.8, wy + 2, 6, 2, 4);
         }
-        drewSkel = ShipRaster.drawHull(ctx, hullK, 'kraken', ex, ey, 0.68, { mode: 'sail', frame: ShipRaster.frame(B.t * 1.1), flip: false });
+        drewSkel = ShipRaster.drawHull(ctx, hullK, 'kraken', ex, ey, 0.68, { mode: 'sail', frame: ShipRaster.frame(B.t * 1.1), flip: false, pitch: Math.sin(B.t * 1.4 + 0.8) * 0.022 });
       }
       /* the captain's colour on the cursed sails, so the variant reads at a glance */
       if (B.captain) {
@@ -527,7 +527,7 @@
     } else if (B.bossType === 'megalodon') {
       var pose = B.bossPhase === 'charge' ? 'charge' : B.bossPhase === 'stunned' ? 'stunned' : B.bossPhase === 'roar' ? 'roar' : 'swim';
       var mx = pose === 'charge' ? cx - Math.min(90, B.chargeT * 58) : cx;
-      var my = pose === 'charge' ? a.y - 8 : a.y;
+      var my = pose === 'charge' ? a.y - 8 : a.y + Math.round(Math.sin(B.t * 1.9) * 2);
       var megVar = (window.Bosses && Bosses.megVariant) ? Bosses.megVariant(B.v) : null;
       Px.meg(ctx, B.t, pose, mx, my, megVar);
       /* the dorsal fin cuts a white wake; the tail throws spray on a charge */
@@ -537,6 +537,13 @@
       }
       if (pose === 'charge') {
         for (var ms = 0; ms < 7; ms++) PX(ctx, ms % 2 ? '#eafcff' : '#7fc4d8', mx + 54 + (ms % 3) * 3, my + 20 + ms * 2, 2, 2);
+      }
+      /* spray thrown up around the Megalodon's back and tail */
+      for (var sp = 0; sp < 9; sp++) {
+        var spx = mx - 34 + sp * 9 + Math.sin(B.t * 3.1 + sp * 1.7) * 3;
+        var spy = my + 30 - Math.abs(Math.sin(B.t * 2.6 + sp * 0.9)) * 9;
+        PX(ctx, sp % 3 ? '#eafcff' : '#9fd8e6', spx, spy, 2, 1);
+        if (sp % 2 === 0) PX(ctx, '#7fc4d8', spx + 1, spy + 2, 1, 1);
       }
       if (B.bossPhase === 'roar') {
         /* three dithered pressure rings, solid pixels only */
@@ -1196,16 +1203,39 @@
     drawMonsters(ctx, cam);
     var drewShipB = false;
     if (window.ShipRaster && window.Cosmetics) {
-      var bobS = Math.round(Math.sin(B.t * 2.1) * 1), bSpec = specNow();
+      var bobS = Math.round(Math.sin(B.t * 2.1) * 2), pitchS = Math.sin(B.t * 1.6) * 0.022, bSpec = specNow();
       /* per-hull waterline seat, foam wash and wake trailing off the stern (to port) */
       ShipRaster.water(ctx, bSpec, 150, 248 + bobS, 1.0, { flip: true, wake: 1 });
       /* the captain's 3-layer 3/4 ship, bow to starboard (right) toward the foe, captain in the helm */
-      drewShipB = ShipRaster.draw(ctx, bSpec, 150, 248 + bobS, 1.0, { mode: 'sail', frame: ShipRaster.frame(B.t * 1.15), flip: true, crew: (window.Cosmetics && Cosmetics.framePal) ? Cosmetics.framePal(myCos()) : null });
+      drewShipB = ShipRaster.draw(ctx, bSpec, 150, 248 + bobS, 1.0, { mode: 'sail', frame: ShipRaster.frame(B.t * 1.15), flip: true, pitch: pitchS, crew: (window.Cosmetics && Cosmetics.framePal) ? Cosmetics.framePal(myCos()) : null });
+      /* spray and foam breaking along our waterline */
+      for (var ws = 0; ws < 12; ws++) {
+        var wsx = 96 + ws * 10 + Math.sin(B.t * 2.8 + ws * 1.3) * 3;
+        var wsy = 250 + bobS - Math.abs(Math.sin(B.t * 2.3 + ws * 0.8)) * 6;
+        PX(ctx, ws % 3 ? '#eafcff' : '#9fd8e6', wsx, wsy, 2, 1);
+        if (ws % 3 === 0) PX(ctx, '#7fc4d8', wsx + 2, wsy + 2, 1, 1);
+      }
+      /* warm stern lantern glow pool (hard-edged dithered amber) */
+      var lgx = 104, lgy = 204 + bobS;
+      for (var ly = -8; ly <= 8; ly++) for (var lx = -8; lx <= 8; lx++) {
+        var lq = Math.abs(lx) + Math.abs(ly);
+        if (lq > 8 || ((lx + ly + (Math.floor(B.t * 4) & 1)) & 1)) continue;
+        ctx.fillStyle = lq < 4 ? 'rgba(255,196,96,.20)' : 'rgba(255,142,46,.10)';
+        ctx.fillRect(lgx + lx, lgy + ly, 1, 1);
+      }
+      PX(ctx, '#ffe7a6', lgx, lgy, 2, 2);
     }
     if (drewShipB) {
       if (B.reload > 0.34 && myStation() !== 'center') {
         var mf = SPR.muzzle[B.reload > 0.43 ? 0 : B.reload > 0.38 ? 1 : 2];
         var mfx = myStation() === 'starboard' ? 206 : 170;
+        /* warm muzzle flash glow around the gun */
+        for (var my2 = -10; my2 <= 10; my2++) for (var mx2 = -10; mx2 <= 10; mx2++) {
+          var mq = Math.abs(mx2) + Math.abs(my2);
+          if (mq > 10 || ((mx2 + my2) & 1)) continue;
+          ctx.fillStyle = mq < 5 ? 'rgba(255,214,120,.28)' : 'rgba(255,150,50,.14)';
+          ctx.fillRect(mfx + mx2, 226 + my2, 1, 1);
+        }
         ctx.drawImage(mf, mfx - 22, 226 - 22);
       }
       drawTentacles(ctx, cam);

@@ -30,7 +30,7 @@
      cannons   one bottom-centre deck anchor per gun station painted on the hull (forward gun + midship gun);
                the "cannon" key mirrors the first gun for the single-station ShipRaster.station() lookup
      fig       stem contact point (bottom-right corner of the bow-left-facing figurehead art; leans with the prow),
-     crew      feet centre of the helmsman at the stern. */
+     crew      feet centre of the helmsman on the quarterdeck planks, inward of the stern rail. */
   /* v165 shipboard proportions: the raster helmsman renders at 0.38x (48x64 -> 18x24) behind the wheel,
      and the quantized bow ornament at 0.45x (55% smaller) sits on the prow stem directly below the bowsprit.
      v168 deck equipment: the 28x28 station pieces draw at deck scale (0.68x wheel/capstan, 0.62x guns) so each
@@ -40,39 +40,39 @@
     sloop: {
       hull: 'sloop', bounds: [25, 22, 166, 137], waterline: [51, 135, 132],
       scale: { gear: GEAR_SCALE, cannon: CANNON_SCALE, sail: 1, fig: FIG_SCALE, crew: CREW_SCALE }, world: 0.74,
-      sails: [[98, 48, 0.92]], fig: [56, 108], crew: [145, 106],
-      wheel: [142, 101], capstan: [106, 115], cannon: [82, 112], cannons: [[82, 112], [98, 122]]
+      sails: [[98, 48, 0.92]], fig: [46, 116], crew: [132, 108],
+      wheel: [137, 104], capstan: [106, 115], cannon: [82, 112], cannons: [[82, 112], [98, 122]]
     },
     brigantine: {
       hull: 'brigantine', bounds: [17, 20, 174, 137], waterline: [46, 141, 132],
       scale: { gear: GEAR_SCALE, cannon: CANNON_SCALE, sail: 1, fig: FIG_SCALE, crew: CREW_SCALE }, world: 0.82,
-      sails: [[114, 47, 0.95], [73, 58, 0.8]], fig: [52, 114], crew: [161, 104],
-      wheel: [153, 100], capstan: [64, 115], cannon: [91, 111], cannons: [[91, 111], [97, 122]]
+      sails: [[114, 47, 0.95], [73, 58, 0.8]], fig: [48, 120], crew: [146, 106],
+      wheel: [150, 102], capstan: [64, 115], cannon: [91, 111], cannons: [[91, 111], [97, 122]]
     },
     galleon: {
       hull: 'galleon', bounds: [9, 10, 182, 137], waterline: [42, 148, 132],
       scale: { gear: GEAR_SCALE, cannon: CANNON_SCALE, sail: 1, fig: FIG_SCALE, crew: CREW_SCALE }, world: 0.92,
-      sails: [[127, 52, 0.82], [107, 53, 0.98], [69, 63, 0.86]], fig: [34, 112], crew: [171, 103],
-      wheel: [166, 100], capstan: [86, 113], cannon: [101, 114], cannons: [[101, 114], [118, 111]]
+      sails: [[127, 52, 0.82], [107, 53, 0.98], [69, 63, 0.86]], fig: [36, 118], crew: [158, 106],
+      wheel: [162, 102], capstan: [86, 113], cannon: [101, 114], cannons: [[101, 114], [118, 111]]
     }
   };
   LAYOUT['skeleton-sloop'] = {
     hull: 'skeleton-sloop', bounds: [24, 23, 166, 137], waterline: [51, 135, 132],
     scale: { gear: GEAR_SCALE, cannon: CANNON_SCALE, sail: 1, fig: FIG_SCALE, crew: CREW_SCALE }, world: 0.74,
-    sails: [[99, 48, 0.92]], fig: [57, 108], crew: [145, 106],
-    wheel: [142, 101], capstan: [106, 115], cannon: [82, 112], cannons: [[82, 112], [98, 122]]
+    sails: [[99, 48, 0.92]], fig: [46, 116], crew: [132, 108],
+    wheel: [137, 104], capstan: [106, 115], cannon: [82, 112], cannons: [[82, 112], [98, 122]]
   };
   LAYOUT['skeleton-galleon'] = {
     hull: 'skeleton-galleon', bounds: [9, 10, 183, 137], waterline: [42, 148, 132],
     scale: { gear: GEAR_SCALE, cannon: CANNON_SCALE, sail: 1, fig: FIG_SCALE, crew: CREW_SCALE }, world: 0.92,
-    sails: LAYOUT.galleon.sails, fig: [34, 112], crew: [171, 103],
-    wheel: [166, 100], capstan: [86, 113], cannon: [101, 114], cannons: [[101, 114], [118, 111]]
+    sails: LAYOUT.galleon.sails, fig: [36, 118], crew: [158, 106],
+    wheel: [162, 102], capstan: [86, 113], cannon: [101, 114], cannons: [[101, 114], [118, 111]]
   };
   LAYOUT.ghost = {
     hull: 'ghost', bounds: [8, 10, 183, 137], waterline: [42, 148, 132],
     scale: { gear: GEAR_SCALE, cannon: CANNON_SCALE, sail: 1, fig: FIG_SCALE, crew: CREW_SCALE }, world: 0.92,
-    sails: LAYOUT.galleon.sails, fig: [34, 112], crew: [171, 103],
-    wheel: [166, 100], capstan: [86, 113], cannon: [101, 114], cannons: [[101, 114], [118, 111]]
+    sails: LAYOUT.galleon.sails, fig: [36, 118], crew: [158, 106],
+    wheel: [162, 102], capstan: [86, 113], cannon: [101, 114], cannons: [[101, 114], [118, 111]]
   };
 
   var SPR = {};
@@ -275,6 +275,7 @@
     if (opt.alpha !== undefined) ctx.globalAlpha = opt.alpha;
     ctx.translate(Math.round(x), Math.round(y));
     ctx.scale(scale * (opt.flip ? -1 : 1), scale);
+    if (opt.pitch) ctx.rotate(opt.pitch);
     /* 1. HULL */
     ctx.drawImage(hull, -PIVOT_X, -PIVOT_Y, MASTER_W, MASTER_H);
     /* 1b. HELMSMAN: raster captain at true shipboard scale (0.38x of 48x64 = 18x24), drawn before
@@ -423,17 +424,50 @@
     /* sea bands from the horizon down */
     var sbh = (H - hor) / sea.length;
     for (var j = 0; j < sea.length; j++) { ctx.fillStyle = sea[j]; ctx.fillRect(0, Math.round(hor + j * sbh), W, Math.ceil(sbh) + 1); }
-    /* horizon glint + rolling wave dashes (nearest-pixel, deterministic drift) */
+    /* horizon glint + rolling wave bands: continuous undulating crests, broken whitecaps, drifting foam */
     ctx.fillStyle = o.night ? 'rgba(160,190,230,.28)' : 'rgba(226,247,255,.38)';
     ctx.fillRect(0, hor, W, 1);
-    for (var r = 0; r < 7; r++) {
-      var wy = Math.round(hor + 10 + r * ((H - hor - 14) / 7));
-      var step = 30 + r * 9, off = Math.floor((t * (5 + r * 2.2)) % step);
-      ctx.fillStyle = r % 2 ? 'rgba(150,222,240,.42)' : 'rgba(10,48,66,.42)';
-      for (var x2 = -step + off; x2 < W; x2 += step) ctx.fillRect(x2 + ((r * 7) % 11), wy + ((r * 5) % 3), Math.max(6, step - 16), 2);
-      if (r === 1 || r === 3) {
-        ctx.fillStyle = 'rgba(233,251,255,.5)';
-        for (var x3 = -step + off + step / 2; x3 < W; x3 += step) ctx.fillRect(x3 + r * 3, wy - 3, 5, 1);
+    var seaH = H - hor;
+    for (var b = 0; b < 6; b++) {
+      var bd = b / 5;
+      var baseY = hor + 8 + bd * (seaH - 14);
+      var amp = 1.5 + bd * 3.5;
+      var freq = 0.018 + bd * 0.012;
+      var spd = 0.5 + bd * 0.9;
+      var phase = b * 1.7;
+      var crestCol = b % 2 ? 'rgba(126,206,228,.30)' : 'rgba(96,182,210,.26)';
+      var troughCol = b % 2 ? 'rgba(8,42,60,.30)' : 'rgba(12,54,74,.26)';
+      for (var x = 0; x < W; x += 3) {
+        var yy = baseY + Math.sin(x * freq + t * spd + phase) * amp + Math.sin(x * freq * 2.3 - t * spd * 0.7 + b) * (amp * 0.35);
+        var seg = 3 + ((x * 7 + b * 13) % 5);
+        ctx.fillStyle = troughCol;
+        ctx.fillRect(x, Math.round(yy) + 2, seg, 2);
+        ctx.fillStyle = crestCol;
+        ctx.fillRect(x, Math.round(yy), seg, 1);
+      }
+    }
+    /* broken whitecaps and drifting foam at irregular hash positions */
+    for (var i = 0; i < 26; i++) {
+      var hx = ((i * 197 + Math.floor(t * (4 + (i % 5) * 1.6))) % (W + 60)) - 30;
+      var hd = ((i * 53) % 97) / 97;
+      var hy = hor + 10 + hd * (seaH - 18) + Math.sin(t * 1.3 + i * 2.1) * 2;
+      var hw = 4 + (i % 4) * 2;
+      ctx.fillStyle = o.night ? 'rgba(200,220,245,.45)' : 'rgba(233,251,255,.55)';
+      ctx.fillRect(Math.round(hx), Math.round(hy), hw, 1);
+      ctx.fillRect(Math.round(hx) + 1, Math.round(hy) - 1, Math.max(2, hw - 3), 1);
+      if (i % 3 === 0) {
+        ctx.fillStyle = o.night ? 'rgba(170,200,235,.28)' : 'rgba(202,240,248,.32)';
+        ctx.fillRect(Math.round(hx) - 4, Math.round(hy) + 2, hw + 8, 1);
+      }
+    }
+    /* soft sun glints on the swell */
+    for (var g2 = 0; g2 < 10; g2++) {
+      var gx2 = ((g2 * 97 + t * (6 + (g2 % 3) * 2)) % (W + 20)) - 10;
+      var gy2 = hor + 12 + ((g2 * 53) % Math.max(12, seaH - 18));
+      if (Math.sin(t * 2.4 + g2 * 1.9) > 0.55) {
+        ctx.fillStyle = o.night ? 'rgba(200,220,255,.5)' : 'rgba(244,255,251,.7)';
+        ctx.fillRect(Math.round(gx2), Math.round(gy2), 2, 1);
+        ctx.fillRect(Math.round(gx2) + 1, Math.round(gy2) - 1, 1, 1);
       }
     }
     return hor;

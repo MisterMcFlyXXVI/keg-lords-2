@@ -816,8 +816,16 @@
     var y = Math.round(f.y + Math.sin(t * 2 + f.ph) * 2), x = Math.round(f.x);
     if (f.hit) { ctx.globalAlpha = Math.max(0, 1 - f.sink); y += Math.round(f.sink * 8); }
     if (f.kind === 'crate') {
-      R(ctx, x - 9, y - 8, 18, 14, '#1b110c'); R(ctx, x - 8, y - 7, 16, 12, '#8b5a2b'); R(ctx, x - 8, y - 7, 16, 2, '#a9743f');
-      R(ctx, x - 8, y - 1, 16, 1, '#6b3f1d'); R(ctx, x - 1, y - 7, 2, 12, '#6b3f1d'); R(ctx, x - 7, y - 6, 1, 1, '#f9c74f');
+      /* waterline foam ring under the drifting crate */
+      for (var a = 0; a < 12; a++) {
+        if (a % 3 === 0) continue;
+        var ang = a / 12 * Math.PI * 2;
+        R(ctx, x + Math.cos(ang) * 11, y + 5 + Math.sin(ang) * 2, 2, 1, a % 2 ? '#bfe8f3' : '#eafcf6');
+      }
+      R(ctx, x - 9, y - 8, 18, 13, '#1b110c'); R(ctx, x - 8, y - 7, 16, 11, '#8b5a2b'); R(ctx, x - 8, y - 7, 16, 2, '#a9743f');
+      R(ctx, x - 8, y - 1, 16, 1, '#6b3f1d'); R(ctx, x - 1, y - 7, 2, 11, '#6b3f1d');
+      R(ctx, x - 8, y - 7, 2, 2, '#9aa7b2'); R(ctx, x + 6, y + 2, 2, 2, '#9aa7b2');
+      R(ctx, x - 7, y - 6, 1, 1, '#f9c74f');
     } else if (f.kind === 'bomb') {
       disc(ctx, x, y - 1, 8, '#1b110c'); disc(ctx, x, y - 1, 7, '#2a2a33'); R(ctx, x - 4, y - 5, 3, 2, '#4a5366');
       R(ctx, x + 1, y - 11, 1, 4, '#8b5a2b'); if (Math.floor(t * 8) % 2) R(ctx, x + 1, y - 13, 2, 2, '#ff9e1b'); else R(ctx, x, y - 13, 2, 2, '#fff275');
@@ -1018,9 +1026,11 @@
     R(ctx, 418, 237 + b1, 22, 2, '#c08a4e'); R(ctx, 418, 246 + b1, 22, 3, '#6b3f1d');
     R(ctx, 422, 237 + b1, 2, 16, '#4a5366'); R(ctx, 436, 237 + b1, 2, 16, '#4a5366');
     R(ctx, 420, 254 + b1, 18, 1, '#7fd8ee');
+    for (i = 0; i < 12; i++) { if (i % 3 === 0) continue; var ba = i / 12 * Math.PI * 2; R(ctx, 429 + Math.cos(ba) * 16, 255 + b1 + Math.sin(ba) * 3, 2, 1, i % 2 ? '#bfe8f3' : '#eafcf6'); }
     R(ctx, 64, 170 + b2, 24, 18, '#1b110c'); R(ctx, 66, 171 + b2, 20, 16, '#a9743f');
     R(ctx, 66, 171 + b2, 20, 2, '#c08a4e'); R(ctx, 72, 171 + b2, 2, 16, '#6b3f1d'); R(ctx, 78, 171 + b2, 2, 16, '#6b3f1d');
     R(ctx, 62, 188 + b2, 28, 1, '#7fd8ee');
+    for (i = 0; i < 12; i++) { if (i % 3 === 0) continue; var ca = i / 12 * Math.PI * 2; R(ctx, 76 + Math.cos(ca) * 15, 189 + b2 + Math.sin(ca) * 3, 2, 1, i % 2 ? '#bfe8f3' : '#eafcf6'); }
     /* the wreck deck: a boat-shaped raft of planks bobbing on open sea */
     var cy = 222;
     for (y = -38; y <= 38; y++) {
