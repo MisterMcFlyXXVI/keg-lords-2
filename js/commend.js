@@ -149,6 +149,7 @@
   }
   function draw(ctx, g) {
     var hot = [], t = g && g.time || 0, s = S();
+    var mob = !!(window.Viewport && Viewport.mobile);
     ctx.fillStyle = '#0b1420'; ctx.fillRect(0, 0, W, H);
     Art.panel(ctx, 6, 4, 468, 312, 'wood');
     Art.text(ctx, 'COMMENDATIONS', 18, 12, { color: 'gold', shadow: 'dark' });
@@ -166,40 +167,64 @@
       hot.push({ x: tx, y: 24, w: w, h: 16, fn: function (i) { return function () { V.tab = i; V.sel = 0; }; }(gi) });
       tx += w + 4;
     }
-    /* rows for the current group, scrolled in pages of 4 so every new commendation stays visible */
+    /* rows for the current group, paged in fours so every commendation is reachable */
     var rows = LIST.filter(function (c) { return c.g === GROUPS[V.tab][0]; });
     var per = 4;
     if (V.sel >= rows.length) V.sel = 0;
-    var first = Math.max(0, Math.min(rows.length - per, V.sel - per + 1));
+    var first = Math.min(rows.length ? Math.floor(V.sel / per) * per : 0, Math.max(0, rows.length - 1));
     if (rows.length > per) Art.text(ctx, (first + 1) + '-' + Math.min(rows.length, first + per) + ' / ' + rows.length, 462, 28, { color: 'grey', align: 'right', shadow: 'dark' });
+    /* on phones the right rail holds large page arrows; leave room so nothing overlaps */
+    var rowW = mob ? 382 : 448, rowRight = 16 + rowW - 12;
+    var barW = mob ? 200 : 260, unlockX = mob ? 236 : 296, rmax = mob ? 14 : 16;
     var y = 46;
     for (var i = first; i < rows.length && i < first + per; i++) {
       var c = rows[i], have = !!s.cmd[c.id], at = count(c.c), frac = Math.min(1, at / c.goal);
       var on = V.sel === i;
       ctx.fillStyle = on ? '#243444' : '#12202c';
-      ctx.fillRect(16, y, 448, 44);
+      ctx.fillRect(16, y, rowW, 44);
       ctx.fillStyle = on ? '#ffd166' : '#2a3a4a'; ctx.fillRect(16, y, 3, 44);
       Art.text(ctx, (have ? '[X] ' : '[ ] ') + c.n, 26, y + 5, { color: have ? 'gold' : 'white', shadow: 'dark' });
       Art.text(ctx, c.d, 26, y + 17, { color: 'teal', shadow: 'dark' });
-      Art.text(ctx, have ? 'EARNED' : at + ' / ' + c.goal, 452, y + 5, { color: have ? 'gold' : 'white', align: 'right', shadow: 'dark' });
-      ctx.fillStyle = '#0b1620'; ctx.fillRect(26, y + 30, 260, 6);
-      ctx.fillStyle = have ? '#f9c74f' : frac > 0 ? '#48cae4' : '#243444';
-      ctx.fillRect(26, y + 30, Math.round(260 * frac), 6);
-      var rw = c.r.length > 16 ? c.r.slice(0, 15) + '..' : c.r;
       var taken = collected(c);
-      Art.text(ctx, 'UNLOCKS: ' + rw, 296, y + 30, { color: have ? 'gold' : 'grey', shadow: 'dark' });
-      if (have) {
-        var wearing = window.Rewards && Rewards.worn() && Rewards.worn().name === c.r;
-        Art.text(ctx, wearing ? 'WORN NOW' : taken ? '[A] WEAR' : '[A] TAKE', 452, y + 17,
+      var wearing = have && window.Rewards && Rewards.worn() && Rewards.worn().name === c.r;
+      if (mob && have) {
+        Art.text(ctx, wearing ? 'WORN NOW' : taken ? '[A] WEAR' : '[A] TAKE', rowRight, y + 5,
+          { color: wearing ? 'gold' : taken ? 'teal' : 'red', align: 'right', shadow: 'dark' });
+      } else {
+        Art.text(ctx, have ? 'EARNED' : at + ' / ' + c.goal, rowRight, y + 5, { color: have ? 'gold' : 'white', align: 'right', shadow: 'dark' });
+      }
+      ctx.fillStyle = '#0b1620'; ctx.fillRect(26, y + 30, barW, 6);
+      ctx.fillStyle = have ? '#f9c74f' : frac > 0 ? '#48cae4' : '#243444';
+      ctx.fillRect(26, y + 30, Math.round(barW * frac), 6);
+      var rw = c.r.length > rmax ? c.r.slice(0, rmax - 1) + '..' : c.r;
+      Art.text(ctx, 'UNLOCKS: ' + rw, unlockX, y + 30, { color: have ? 'gold' : 'grey', shadow: 'dark' });
+      if (have && !mob) {
+        Art.text(ctx, wearing ? 'WORN NOW' : taken ? '[A] WEAR' : '[A] TAKE', rowRight, y + 17,
           { color: wearing ? 'gold' : taken ? 'teal' : 'red', align: 'right', shadow: 'dark' });
       }
-      hot.push({ x: 16, y: y, w: 448, h: 46, fn: (function (idx, rowDef) {
+      hot.push({ x: 16, y: y, w: rowW, h: 46, fn: (function (idx, rowDef) {
         return function () {
           if (V.sel === idx) { activate(rowDef); }
           else { V.sel = idx; if (window.Chiptune) { try { Chiptune.sfx('ui'); } catch (e) { } } }
         };
       })(i, c) });
       y += 47;
+    }
+    if (mob) {
+      var page = Math.floor(V.sel / per), lastPage = Math.max(0, Math.ceil(rows.length / per) - 1);
+      function pageBtn(ay, label, enabled, act, fn) {
+        Art.panel(ctx, 406, ay, 60, 62, 'hud');
+        Art.text(ctx, label, 436, ay + 21, { color: enabled ? 'gold' : 'grey', align: 'center', scale: 2, shadow: 'dark' });
+        if (enabled) hot.push({ x: 406, y: ay, w: 60, h: 62, act: act, fn: fn });
+      }
+      pageBtn(46, '^', page > 0, 'commendup', function () {
+        V.sel = Math.max(0, (page - 1) * per);
+        if (window.Chiptune) { try { Chiptune.sfx('ui'); } catch (e) { } }
+      });
+      pageBtn(169, 'v', page < lastPage, 'commenddown', function () {
+        V.sel = Math.min(rows.length - 1, (page + 1) * per);
+        if (window.Chiptune) { try { Chiptune.sfx('ui'); } catch (e) { } }
+      });
     }
     /* next up: the nearest unfinished commendation, so the list always points forward */
     var next = null, best = 1e9;

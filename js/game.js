@@ -1362,7 +1362,7 @@
     if (window.Life && Life.night() && World.lanterns) drawNightGlow();
     if (G.state === 'voyagelog' && window.Expedition) { G.hotspots = Screens.stage(ctx, "CAPTAIN'S VOYAGE LOG", Expedition.drawLog, G, { head: 'ANCHOR DOWN', hint: 'TAP ANYWHERE TO CLOSE', top: 190 }); return; }
     if (G.state === 'shipname' && window.ShipName) { G.hotspots = ShipName.draw(ctx, G); return; }
-    if (G.state === 'commend' && window.Cmd) { G.hotspots = Screens.stage(ctx, 'COMMENDATIONS', Cmd.draw, G, { head: 'CAPTAIN LEDGER', hint: 'TAP A TAB. TAP CLOSE TO LEAVE', top: 190 }); return; }
+    if (G.state === 'commend' && window.Cmd) { G.hotspots = Screens.stage(ctx, 'COMMENDATIONS', Cmd.draw, G, { head: 'CAPTAIN LEDGER', hint: 'TAP A TAB OR USE ARROWS', top: 190 }); return; }
     if (G.state === 'emissary' && window.Emissary) { G.hotspots = Screens.stage(ctx, 'EMISSARY TABLE', Emissary.draw, G, { head: 'RAISE ONE FLAG', hint: 'TAP A FACTION, THEN RAISE IT', top: 190 }); return; }
     if (G.state === 'arcscroll' && window.Arc) {
       G.hotspots = Arc.drawScroll(ctx, G.time);

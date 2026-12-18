@@ -205,6 +205,23 @@ async function runView(browser, view, baseUrl) {
     rec.state.captain = await page.evaluate(() => ({ state: Game.state, name: Pirate.current().name }));
     check('Captain generator opens', rec.state.captain.state === 'pirates' && !!rec.state.captain.name, rec.state.captain.name);
     await shot('captain');
+    const capSelBefore = await page.evaluate(() => Pirate.state().sel);
+    const capArrows = await page.evaluate(() => {
+      const c = document.getElementById('screen'), b = c.getBoundingClientRect();
+      return (Game.g.hotspots || []).filter((h) => h.act === 'pirateprev' || h.act === 'piratenext').map((h) => ({
+        act: h.act, x: h.x, y: h.y, w: h.w, h: h.h,
+        cssW: h.w * b.width / Viewport.w, cssH: h.h * b.height / Viewport.h
+      }));
+    });
+    const capArrowOk = capArrows.length === 2 && capArrows.every((a) => a.cssW >= 44 && a.cssH >= 44);
+    check('Captain left/right arrows present >= 44 CSS px', capArrowOk, capArrows.map((a) => a.act + ' ' + a.cssW.toFixed(1) + 'x' + a.cssH.toFixed(1)).join(', '));
+    const nextArrow = capArrows.find((a) => a.act === 'piratenext');
+    if (!nextArrow) throw new Error('missing Captain next arrow');
+    await bufferTap(nextArrow.x + nextArrow.w / 2, nextArrow.y + nextArrow.h / 2);
+    await page.waitForTimeout(150);
+    const capAdvance = await page.evaluate(() => ({ sel: Pirate.state().sel, name: Pirate.current().name }));
+    rec.state.captainArrow = capAdvance;
+    check('Captain arrow advances selection', capAdvance.sel === (capSelBefore + 1) % 8, 'sel ' + capSelBefore + ' -> ' + capAdvance.sel + ' ' + capAdvance.name);
     const confirmHot = await page.evaluate(() => {
       const h = (Game.g.hotspots || []).find((x) => x.act === 'pirateconfirm');
       return h ? { x: h.x, y: h.y, w: h.w, h: h.h } : null;
@@ -416,6 +433,36 @@ async function runView(browser, view, baseUrl) {
     await waitFor(() => IslandDiorama.state().book === false, null, 5000);
     check('Book overlay closes on tap', true);
 
+    /* 4b. Simulated iPhone safe-area insets keep the HUD on screen ------- */
+    await page.evaluate(() => {
+      document.documentElement.style.setProperty('--safeT', '47px');
+      document.documentElement.style.setProperty('--safeB', '34px');
+      Viewport.measure();
+    });
+    let safeHudOk = false;
+    try {
+      await waitFor(() => {
+        const V = Viewport, bs = IslandDiorama.state().buttons || [];
+        const ship = bs.find((b) => String(b.label || '') === '< SHIP');
+        const map = bs.find((b) => String(b.label || '') === 'MAP');
+        if (!ship || !map || !(V.safe.top > 0) || !(V.safe.bottom > 0)) return false;
+        const f = V.portrait ? Math.round(V.h * 0.30) : 0;
+        return ship.y + f >= V.safe.top && map.y + map.h + f <= V.h - V.safe.bottom;
+      }, null, 5000);
+      safeHudOk = true;
+    } catch (e) { }
+    check('Diorama HUD clears simulated iPhone safe areas', safeHudOk, safeHudOk ? 'SHIP + MAP inside insets' : 'HUD overlaps safe insets');
+    await page.evaluate(() => {
+      document.documentElement.style.removeProperty('--safeT');
+      document.documentElement.style.removeProperty('--safeB');
+      Viewport.measure();
+    });
+    await page.waitForFunction(() => {
+      const V = Viewport, f = V.portrait ? Math.round(V.h * 0.30) : 0;
+      const ship = (IslandDiorama.state().buttons || []).find((b) => String(b.label || '') === '< SHIP');
+      return !!ship && ship.y + f === 0 && V.safe.top === 0;
+    }, null, { timeout: 5000 });
+
     /* 5. Mobile dialogue panel ------------------------------------------ */
     await tapPin('mooring');
     await waitFor(() => (IslandDiorama.state().buttons || []).some((b) => String(b.label || '') === 'TALK'), null, 5000);
@@ -479,6 +526,26 @@ async function runView(browser, view, baseUrl) {
     await page.waitForTimeout(150);
     check('Trail overlay closes', await page.evaluate(() => !Extras.active() && Game.state === 'play' && Game.g.mode === 'diorama'));
 
+    /* 7b. Commendations touch page arrows ------------------------------ */
+    const cmdNav = await page.evaluate(() => {
+      const c = document.getElementById('screen'), b = c.getBoundingClientRect(), x = c.getContext('2d');
+      const C = Cmd.state(); C.tab = 0; C.sel = 0;
+      x.save(); x.setTransform(1, 0, 0, 1, 0, 0);
+      const hot = Cmd.draw(x, Game.g) || [];
+      x.restore();
+      const down = hot.find((h) => h.act === 'commenddown');
+      const before = C.sel;
+      if (down && down.fn) down.fn();
+      const after = C.sel;
+      return {
+        down: down ? { w: down.w * b.width / Viewport.w, h: down.h * b.height / Viewport.h } : null,
+        before: before, after: after
+      };
+    });
+    rec.state.commend = cmdNav;
+    check('Commendations page-down arrow >= 44 CSS px', !!cmdNav.down && cmdNav.down.w >= 44 && cmdNav.down.h >= 44, JSON.stringify(cmdNav.down));
+    check('Commendations page arrow moves to next four rows', cmdNav.after === 4, 'sel ' + cmdNav.before + ' -> ' + cmdNav.after);
+
     /* 8. Cutscene B-key skip (fresh re-entry at the end of the flow) ----- */
     await page.evaluate(() => { if (window.Intro && Intro.begin) { Intro.fadeIn(0.5); Intro.begin(); } });
     await waitFor(() => window.Intro && Intro.cutsceneActive() && Intro.cutState() && Intro.cutState().beat === 1, null, 8000);
@@ -506,7 +573,7 @@ async function main() {
   const { server, url } = await startServer();
   let browser;
   const report = {
-    gate: 'keg-lords-v203',
+    gate: 'keg-lords-v204',
     generatedAt: new Date().toISOString(),
     url,
     viewports: {},

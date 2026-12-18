@@ -143,6 +143,9 @@
     var V = window.Viewport, mob = !!(V && V.mobile);
     var vw = mob ? V.w : W, vh = mob ? V.h : H, port = !!(V && V.portrait);
     var cx = Math.round(vw / 2);
+    var saf = (V && V.safe) || { top: 0, right: 0, bottom: 0, left: 0 };
+    var sl = mob ? (saf.left || 0) : 0, sr = mob ? (saf.right || 0) : 0, stp = mob ? (saf.top || 0) : 0;
+    var hdrY = stp + 4;
     ctx.fillStyle = '#0b1a24'; ctx.fillRect(0, 0, vw, vh);
     /* sky, stars, moored hulls on dark water, then the dock: all full-bleed on phone screens */
     for (var st = 0; st < 44; st++) {
@@ -203,6 +206,14 @@
 
     /* the lineup: feet on the barrel tops, centre one upright and larger */
     var by = port ? Math.round(vh * 0.54) : 246;
+    /* thumb-sized turn arrows: below the lineup on portrait, beside it on landscape */
+    var arrowW = 56, arrowH = 56, arrowY = 0, arrowLX = 0, arrowRX = 0;
+    if (mob) {
+      if (port) { arrowY = by + 55; arrowLX = sl + 2; arrowRX = vw - sr - 2 - arrowW; }
+      else { arrowY = by - 62; arrowLX = sl + 6; arrowRX = vw - sr - 6 - arrowW; }
+      hot.push({ x: arrowLX, y: arrowY, w: arrowW, h: arrowH, fn: function () { nav('left'); }, act: 'pirateprev' });
+      hot.push({ x: arrowRX, y: arrowY, w: arrowW, h: arrowH, fn: function () { nav('right'); }, act: 'piratenext' });
+    }
     for (var i = 0; i < 8; i++) {
       var d = ((i - ST.sel) % 8 + 8) % 8;
       if (d > 4) d -= 8;
@@ -248,24 +259,31 @@
       ctx.fillRect(Math.round(s2.x), Math.round(s2.y), 2, 2);
     }
 
-    Art.panel(ctx, 6, 4, vw - 12, 22, 'dark');
-    Art.text(ctx, 'INFINITE PIRATE GENERATOR', 16, 9, { color: 'gold', shadow: 'dark' });
-    Art.text(ctx, '8 / POTENTIAL CAPTAINS', vw - 14, 9, { color: 'teal', align: 'right', shadow: 'dark' });
+    Art.panel(ctx, 6 + sl, hdrY, vw - 12 - sl - sr, 22, 'dark');
+    Art.text(ctx, 'INFINITE PIRATE GENERATOR', 16 + sl, hdrY + 5, { color: 'gold', shadow: 'dark' });
+    Art.text(ctx, '8 / POTENTIAL CAPTAINS', vw - 14 - sr, hdrY + 5, { color: 'teal', align: 'right', shadow: 'dark' });
     var cp = current();
-    var nameY = port ? by + 68 : 270, nameH = port ? 30 : 20, nameW = port ? Math.min(vw - 16, 424) : 224;
+    var nameY = port ? by + 68 : 270, nameH = port ? 30 : 20;
+    var nameW = port ? Math.min(vw - 16, Math.max(220, vw - 16 - 2 * (arrowW + 6))) : 224;
     if (cp) {
       Art.panel(ctx, Math.round(cx - nameW / 2), nameY, nameW, nameH, 'parch');
       var lab = cp.name + '  ' + BUILDS[cp.build] + '  ' + ACTS[cp.act];
       if (ST.edit) {
         lab = 'NAME: ' + (ST.edit.text || '') + (Math.sin(t * 8) > 0 ? '_' : '');
       }
-      Art.text(ctx, Viewport.clipText ? Viewport.clipText(lab, port ? 32 : 34) : lab, cx, nameY + (port ? 10 : 6), { color: 'ink', align: 'center', shadow: null, scale: port ? 2 : 1 });
+      Art.text(ctx, Viewport.clipText ? Viewport.clipText(lab, port ? 27 : 34) : lab, cx, nameY + (port ? 10 : 6), { color: 'ink', align: 'center', shadow: null, scale: port ? 2 : 1 });
+    }
+    if (mob) {
+      Art.panel(ctx, arrowLX, arrowY, arrowW, arrowH, 'hud');
+      Art.text(ctx, '<', arrowLX + arrowW / 2, arrowY + 21, { color: 'gold', align: 'center', scale: 2, shadow: 'dark' });
+      Art.panel(ctx, arrowRX, arrowY, arrowW, arrowH, 'hud');
+      Art.text(ctx, '>', arrowRX + arrowW / 2, arrowY + 21, { color: 'gold', align: 'center', scale: 2, shadow: 'dark' });
     }
     if (port) {
-      var hintY = nameY + nameH + 12;
+      var hintY = Math.max(nameY + nameH + 12, mob ? arrowY + arrowH + 10 : 0);
       Art.text(ctx, ST.edit ? 'TYPE A NAME  [ENTER] KEEP' : '[<] [>] TURN   [N] NAME', cx, hintY, { color: 'white', align: 'center', shadow: 'dark', scale: 2 });
       Art.text(ctx, ST.edit ? '[ESC] CANCEL' : '[X] SPIN   [Y] FAVOUR', cx, hintY + 22, { color: 'white', align: 'center', shadow: 'dark', scale: 2 });
-      var cyBtn = vh - 320;
+      var cyBtn = vh - (saf.bottom || 0) - 78;
       Art.panel(ctx, 8, cyBtn, vw - 16, 66, 'hud');
       Art.text(ctx, ST.edit ? 'ENTER TO KEEP' : 'SET SAIL AS THIS PIRATE', cx, cyBtn + 24, { color: 'gold', align: 'center', shadow: 'dark', scale: 2 });
       hot.push({ x: 8, y: cyBtn, w: vw - 16, h: 66, fn: function () { if (!ST.edit) confirm(); }, act: 'pirateconfirm' });

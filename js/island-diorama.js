@@ -223,7 +223,13 @@
     var p = VPM();
     if (!(p && p.mobile)) return { x0: 0, y0: 0, x1: W, y1: H, w: W, h: H };
     var f = FRAME();
-    return { x0: -f.x, y0: -f.y, x1: p.w - f.x, y1: p.h - f.y, w: p.w, h: p.h };
+    /* keep the diorama HUD clear of the notch, status bar and home indicator */
+    var saf = (window.Viewport && Viewport.safe) || { top: 0, right: 0, bottom: 0, left: 0 };
+    var x0 = -f.x + (saf.left || 0), y0 = -f.y + (saf.top || 0);
+    var x1 = p.w - f.x - (saf.right || 0), y1 = p.h - f.y - (saf.bottom || 0);
+    if (x1 <= x0) x0 = x1 = 0;
+    if (y1 <= y0) y0 = y1 = 0;
+    return { x0: x0, y0: y0, x1: x1, y1: y1, w: x1 - x0, h: y1 - y0 };
   }
   function G() { return window.Game && Game.g ? Game.g : null; }
   function sfx(n) { try { Chiptune.sfx(n); } catch (e) { } }
