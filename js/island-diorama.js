@@ -167,6 +167,7 @@
     return 1;
   }
   function resetBuffer() {
+    oceanSig = '';
     fitBuffer();
     showScenic(false);
     if (canvas && canvas.style.background) canvas.style.background = '';
@@ -223,11 +224,25 @@
   function panel(ctx, x, y, w, h, k) { if (window.Art) Art.panel(ctx, x, y, w, h, k || 'dark'); }
   function R(ctx, x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
   function RC(ctx, c, x, y, w, h) { R(ctx, x, y, w, h, c); }
+  /* Checkerboard dither via a cached 2x2 canvas pattern: one fill per area instead of
+     hundreds of thousands of 1px fillRects, so the cabinet and ocean stay responsive. */
   function dith(ctx, c, x, y, w, h, ph) {
-    ctx.fillStyle = c;
-    for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) {
-      if (((i + j + (ph || 0)) & 1) === 0) ctx.fillRect(Math.round(x) + i, Math.round(y) + j, 1, 1);
+    var parity = (ph || 0) & 1;
+    var key = c + '|' + parity;
+    var pats = ctx.__dithPats || (ctx.__dithPats = {});
+    var pat = pats[key];
+    if (!pat) {
+      var t = document.createElement('canvas'); t.width = 2; t.height = 2;
+      var g = t.getContext('2d'); g.fillStyle = c;
+      if (parity === 0) { g.fillRect(0, 0, 1, 1); g.fillRect(1, 1, 1, 1); }
+      else { g.fillRect(1, 0, 1, 1); g.fillRect(0, 1, 1, 1); }
+      pat = ctx.createPattern(t, 'repeat'); pats[key] = pat;
     }
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y));
+    ctx.fillStyle = pat;
+    ctx.fillRect(0, 0, Math.round(w), Math.round(h));
+    ctx.restore();
   }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function dist(a, b, c, d) { return Math.hypot(a - c, b - d); }
@@ -290,7 +305,7 @@
         freed = true;
       });
     } catch (e) { }
-    rec.mips = null; rec.edge = null; rec.bbox = null; rec.data = null; rec.state = 'evicted';
+    rec.mips = null; rec.edge = null; rec.bbox = null; rec.ocean = null; rec.fx = null; rec.data = null; rec.state = 'evicted';
     if (freed) releasedCount++;
   }
   function touchCache(slug) {
@@ -326,6 +341,7 @@
         rec.img = im;
         buildMips(rec);
         buildEdge(rec);
+        buildOcean(rec);
         rec.state = 'ready';
       };
       im.onerror = function () { if (!rec.evicted) rec.state = 'error'; };
@@ -400,6 +416,157 @@
     if (rec.data && !rec.data.spawn) rec.data.spawn = { x: (rec.bbox.x + rec.bbox.x1) / 2, y: (rec.bbox.y + rec.bbox.y1) / 2 };
   }
 
+  /* ---- living ocean: shoreline depth field, ambient life, GBA pixel sea ----
+     The ocean is rendered into a 480x320 offscreen buffer in painting coordinates, then
+     scaled once behind the island art. Shallows, foam, waves, fish and shark wakes all
+     share the chart camera, so they stay locked to the island while panning or zooming. */
+  var OCEAN_HEX = ['#eafcf6', '#c8f1e6', '#76c893', '#38a3a5', '#1d6f8a', '#123554', '#0b2239'];
+  var OCEAN_32 = null;
+  var OCEAN_SIN = null;
+  var BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  var oceanCv = null, oceanCtx = null, oceanImg = null, ocean32 = null, oceanSig = '';
+
+  function packCol(hex) {
+    var n = parseInt(hex.slice(1), 16);
+    return (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | ((n >> 16) & 255)) >>> 0;
+  }
+  function oceanSin() {
+    if (!OCEAN_SIN) {
+      OCEAN_SIN = new Float32Array(256);
+      for (var i = 0; i < 256; i++) OCEAN_SIN[i] = Math.sin(i / 256 * Math.PI * 2);
+    }
+    return OCEAN_SIN;
+  }
+  function oceanHash(ix, iy, seed) {
+    var h = (seed ^ Math.imul(ix | 0, 374761393) ^ Math.imul(iy | 0, 668265263)) >>> 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+  function slugSeed(s) {
+    var h = 2166136261; s = String(s || 'keg');
+    for (var i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+    return h >>> 0;
+  }
+  function oceanDepthAt(rec, x, y) {
+    var o = rec && rec.ocean; if (!o) return 320;
+    var gx = Math.floor(x / o.cell), gy = Math.floor(y / o.cell);
+    if (gx < 0 || gy < 0 || gx >= o.gw || gy >= o.gh) return 320;
+    return o.dist[gy * o.gw + gx];
+  }
+  function buildOcean(rec) {
+    if (!rec || !rec.img) return;
+    var im = rec.img, gw = Math.max(1, Math.ceil(im.width / 4)), gh = Math.max(1, Math.ceil(im.height / 4)), n = gw * gh;
+    var c = document.createElement('canvas'); c.width = gw; c.height = gh;
+    var g = c.getContext('2d', { willReadFrequently: true });
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.drawImage(im, 0, 0, gw, gh);
+    var d = null;
+    try { d = g.getImageData(0, 0, gw, gh).data; } catch (e) { }
+    var dist = new Float32Array(n), i, x, y, q, m;
+    for (i = 0; i < n; i++) dist[i] = (d && d[i * 4 + 3] > 24) ? 0 : 320;
+    var orth = 4, diag = 5.6;
+    /* two-pass chamfer distance to the painted coast, in source pixels */
+    for (y = 0; y < gh; y++) {
+      for (x = 0; x < gw; x++) {
+        i = y * gw + x; m = dist[i]; if (m <= 0) continue;
+        if (x > 0) { q = dist[i - 1] + orth; if (q < m) m = q; }
+        if (y > 0) {
+          q = dist[i - gw] + orth; if (q < m) m = q;
+          if (x > 0) { q = dist[i - gw - 1] + diag; if (q < m) m = q; }
+          if (x < gw - 1) { q = dist[i - gw + 1] + diag; if (q < m) m = q; }
+        }
+        dist[i] = m;
+      }
+    }
+    for (y = gh - 1; y >= 0; y--) {
+      for (x = gw - 1; x >= 0; x--) {
+        i = y * gw + x; m = dist[i]; if (m <= 0) continue;
+        if (x < gw - 1) { q = dist[i + 1] + orth; if (q < m) m = q; }
+        if (y < gh - 1) {
+          q = dist[i + gw] + orth; if (q < m) m = q;
+          if (x < gw - 1) { q = dist[i + gw + 1] + diag; if (q < m) m = q; }
+          if (x > 0) { q = dist[i + gw - 1] + diag; if (q < m) m = q; }
+        }
+        dist[i] = m;
+      }
+    }
+    for (i = 0; i < n; i++) if (dist[i] > 320) dist[i] = 320;
+    rec.ocean = { gw: gw, gh: gh, cell: 4, dist: dist, seed: slugSeed(rec.slug || (rec.data && rec.data.slug) || 'keg') };
+    buildOceanFx(rec);
+  }
+  function buildOceanFx(rec) {
+    var edge = rec.edge || [], o = rec.ocean, seed = o.seed;
+    var w = rec.img.width, h = rec.img.height, b = rec.bbox || { x: 0, y: 0, x1: w, y1: h };
+    var cx = (b.x + b.x1) / 2, cy = (b.y + b.y1) / 2;
+    function rnd() { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; }
+    var fx = { fish: [], debris: [], glints: [], shark: null };
+    var edgeN = edge.length, fi, tries = 0, px, py, nx, ny;
+    /* small reef fish dart beside the shoreline */
+    while (fx.fish.length < 5 && tries++ < 220) {
+      if (edgeN) {
+        var p = edge[Math.floor(rnd() * edgeN)]; if (!p) continue;
+        nx = p.nx || 0; ny = p.ny || 0;
+        if (!nx && !ny) { nx = rnd() < 0.5 ? -1 : 1; ny = 0; }
+        var off = 16 + rnd() * 42;
+        px = p.x + nx * off; py = p.y + ny * off;
+      } else { px = b.x + rnd() * (b.x1 - b.x); py = b.y + rnd() * (b.y1 - b.y); }
+      var dp = oceanDepthAt(rec, px, py);
+      if (dp < 3.5 || dp > 74 || px < 0 || py < 0 || px > w || py > h) continue;
+      var near = false;
+      for (fi = 0; fi < fx.fish.length; fi++) if (dist(px, py, fx.fish[fi].x, fx.fish[fi].y) < 110) { near = true; break; }
+      if (near) continue;
+      fx.fish.push({
+        x: px, y: py, nx: nx, ny: ny, tx: rnd() < 0.5 ? -1 : 1,
+        amp: 16 + rnd() * 22, speed: 1.25 + rnd() * 1.15,
+        phase: rnd() * Math.PI * 2, size: 4 + Math.floor(rnd() * 3)
+      });
+    }
+    if (fx.fish.length < 3) {
+      for (var gy = 3; gy < o.gh - 3 && fx.fish.length < 4; gy += 6) {
+        for (var gx = 3; gx < o.gw - 3 && fx.fish.length < 4; gx += 6) {
+          var d0 = o.dist[gy * o.gw + gx];
+          if (d0 < 7 || d0 > 50) continue;
+          var wx = (gx + 0.5) * o.cell, wy = (gy + 0.5) * o.cell;
+          near = false;
+          for (fi = 0; fi < fx.fish.length; fi++) if (dist(wx, wy, fx.fish[fi].x, fx.fish[fi].y) < 150) { near = true; break; }
+          if (near) continue;
+          fx.fish.push({
+            x: wx, y: wy, nx: 0, ny: 1, tx: rnd() < 0.5 ? -1 : 1,
+            amp: 14 + rnd() * 16, speed: 1.2 + rnd() * 1.0,
+            phase: rnd() * Math.PI * 2, size: 4 + Math.floor(rnd() * 3)
+          });
+        }
+      }
+    }
+    function pickOpen(minD, maxD, minSpacing, list) {
+      for (var t = 0; t < 200; t++) {
+        var x = b.x - 120 + rnd() * (b.x1 - b.x + 240), y = b.y - 120 + rnd() * (b.y1 - b.y + 240);
+        var d = oceanDepthAt(rec, x, y);
+        if (d < minD || d > maxD) continue;
+        var hit = false;
+        for (var k = 0; k < list.length; k++) if (dist(x, y, list[k].x, list[k].y) < minSpacing) { hit = true; break; }
+        if (!hit) return { x: x, y: y };
+      }
+      return null;
+    }
+    var kinds = ['plank', 'plank', 'barrel', 'kelp'];
+    for (var ki = 0; ki < kinds.length; ki++) {
+      var sp = pickOpen(52, 300, 190, fx.debris);
+      if (sp) fx.debris.push({ x: sp.x, y: sp.y, kind: kinds[ki], phase: rnd() * Math.PI * 2, drift: 6 + rnd() * 8 });
+    }
+    for (var gi = 0; gi < 10; gi++) {
+      var gs = pickOpen(12, 300, 70, fx.glints);
+      if (gs) fx.glints.push({ x: gs.x, y: gs.y, phase: rnd(), period: 3.4 + rnd() * 4.2 });
+    }
+    /* one slow shark patrols a rounded rectangle just outside the painted coast:
+       every point is open deeper water and the loop stays on-screen at overview. */
+    var m = 72, r = 44, x0 = b.x - m, y0 = b.y - m, x1 = b.x1 + m, y1 = b.y1 + m;
+    var ym = (y0 + y1) / 2, up = ym - (y0 + r), sideW = (x1 - x0) - 2 * r, sideH = (y1 - y0) - 2 * r;
+    var arc = Math.PI * r / 2, total = 2 * up + 2 * sideW + 2 * sideH + 4 * arc;
+    fx.shark = { x0: x0, y0: y0, x1: x1, y1: y1, r: r, ym: ym, up: up, sideW: sideW, sideH: sideH, arc: arc, total: total, period: 86 + rnd() * 22 };
+    rec.fx = fx;
+  }
+
   function forIsland(id) { return SLUGS[id] || null; }
   function has(slug) { return Object.keys(SLUGS).some(function (k) { return SLUGS[k] === slug; }); }
 
@@ -426,6 +593,7 @@
     D.active = true; D.slug = slug; D.islandId = islandId || null;
     D.sel = null; D.modal = null; D.dlg = null; D.book = false; D.challenge = null; D.secretFx = null;
     D.loading = true; D.t = 0; D.msg = null; D.zoom = 1; D.focus = null;
+    oceanSig = '';
     D.intro = intro; D.petAlerted = false;
     g.mode = 'diorama'; g.state = 'play'; g.dialog = null;
     g.sloop.sail = 0; g.sloop.speed = 0; g.camLock = null; g.camZoomFx = 1;
@@ -1571,17 +1739,282 @@
   }
 
   /* ------------------------------------------------------------ draw */
-  function sea(ctx) {
-    var cols = (D.data && D.data.sea) || ['#071c2b', '#0a2537', '#0d2e43', '#10374f'];
-    var bh = 80;
-    for (var i = 0; i < 4; i++) {
-      R(ctx, 0, i * bh, W, bh, cols[i]);
-      if (i) for (var x = 0; x < W; x += 2) R(ctx, x + (i & 1), i * bh, 1, 1, cols[i - 1]);
+  function renderOcean(rec, cx, cy, v, t) {
+    var slug = (rec && rec.slug) || D.slug || '';
+    var tick = Math.floor(t * 10);
+    var sig = slug + '|' + (rec && rec.ocean ? 'o' : 'x') + '|' + tick + '|' + cx.toFixed(2) + '|' + cy.toFixed(2) + '|' + v.toFixed(5);
+    if (oceanCv && sig === oceanSig) return oceanCv;
+    oceanSig = sig;
+    if (!oceanCv) {
+      oceanCv = document.createElement('canvas'); oceanCv.width = W; oceanCv.height = H;
+      oceanCtx = oceanCv.getContext('2d');
+      oceanImg = oceanCtx.createImageData(W, H);
+      ocean32 = new Uint32Array(oceanImg.data.buffer);
     }
-    for (var w = 0; w < 26; w++) {
-      var wx = ((w * 73 + D.t * (6 + (w % 5) * 2)) % (W + 40)) - 20;
-      var wy = 26 + (w * 37) % 270;
-      R(ctx, wx, wy, 5 + (w % 4) * 3, 1, w % 3 ? '#1b526a' : '#2a7089');
+    if (!OCEAN_32) {
+      OCEAN_32 = [];
+      for (var pi = 0; pi < OCEAN_HEX.length; pi++) OCEAN_32.push(packCol(OCEAN_HEX[pi]));
+    }
+    var out = ocean32, o = rec && rec.ocean ? rec.ocean : null;
+    var gw = o ? o.gw : 0, gh = o ? o.gh : 0, cell = 4, invCell = 0.25;
+    var dist = o ? o.dist : null, maxX = gw * cell, maxY = gh * cell;
+    var invV = 1 / (v || 1);
+    var wx0 = cx + (0.5 - W / 2) * invV, wy0 = cy + (0.5 - H / 2) * invV;
+    var sin = oceanSin(), ramp = OCEAN_32, bayer = BAYER4;
+    var seed = o ? o.seed : 17;
+    var px, py, wx, wy, d, d2, p, idx, frac, bx, by, th, wob, w1, w2, lift, sf, fp, yIn, gy, gx, rowBase, off;
+    for (py = 0; py < H; py++) {
+      wy = wy0 + py * invV;
+      yIn = !!(o && wy >= 0 && wy < maxY);
+      gy = yIn ? Math.floor(wy * invCell) : 0;
+      rowBase = yIn ? gy * gw : 0;
+      off = py * W;
+      for (px = 0; px < W; px++) {
+        wx = wx0 + px * invV;
+        d = 320;
+        if (yIn && wx >= 0 && wx < maxX) {
+          gx = Math.floor(wx * invCell);
+          if (gx < gw) d = dist[rowBase + gx];
+        }
+        wob = sin[Math.floor(wx * 0.62 + wy * 0.43 + seed) & 255] * 7 + sin[Math.floor(wx * 1.45 - wy * 1.10 + seed * 3) & 255] * 4;
+        d2 = d + wob; if (d2 < 0) d2 = 0;
+        if (d2 < 10) p = 1.85 + d2 * 0.025;
+        else if (d2 < 34) p = 2.10 + (d2 - 10) * 0.0375;
+        else if (d2 < 66) p = 3.00 + (d2 - 34) * 0.03125;
+        else if (d2 < 108) p = 4.00 + (d2 - 66) * 0.02381;
+        else if (d2 < 165) p = 5.00 + (d2 - 108) * 0.01754;
+        else p = 6.0;
+        w1 = sin[Math.floor(wx * 0.85 + wy * 2.35 - t * 48 + seed) & 255];
+        w2 = sin[Math.floor(wx * 2.90 - wy * 1.20 + t * 38 + seed * 5) & 255];
+        lift = 0;
+        if (w1 > 0.55) lift += (w1 - 0.55) * 1.25;
+        if (w2 > 0.72) lift += (w2 - 0.72) * 0.90;
+        /* slow swell modulation breaks the crests into natural rolling patches */
+        lift *= 0.72 + 0.28 * sin[Math.floor(wx * 0.31 + wy * 0.19 + seed * 11) & 255];
+        if (lift > 0.75) lift = 0.75;
+        if (p > 4.3 && lift > 0.38) lift = 0.38;
+        p -= lift;
+        if (d2 < 42) {
+          sf = sin[Math.floor(d2 * 21 - t * 118 + wob * 4) & 255];
+          if (d2 < 5.5) p = 0.75 + (w1 > 0 ? 0.30 : 0.72);
+          else if (sf > 0.70) {
+            fp = 1.35 + (1 - sf) * 6.2;
+            if (p > fp) p = fp;
+          }
+        }
+        if (p < 0) p = 0; else if (p > 5.98) p = 5.98;
+        idx = p | 0; frac = p - idx;
+        bx = Math.floor(wx * v) & 3; by = Math.floor(wy * v) & 3;
+        th = (bayer[(by << 2) | bx] + 0.5) * 0.0625;
+        out[off + px] = frac > th ? ramp[idx + 1] : ramp[idx];
+      }
+    }
+    oceanCtx.putImageData(oceanImg, 0, 0);
+    var dxL = W / 2 - cx * v, dyL = H / 2 - cy * v;
+    drawOceanWhitecaps(oceanCtx, rec, dxL, dyL, v, t);
+    drawOceanLife(oceanCtx, rec, dxL, dyL, v, t);
+    return oceanCv;
+  }
+
+  function drawOceanWhitecaps(ctx, rec, dx, dy, v, t) {
+    var seed = rec && rec.ocean ? rec.ocean.seed : 17;
+    var x0 = (0 - dx) / v, x1 = (W - dx) / v, y0 = (0 - dy) / v, y1 = (H - dy) / v;
+    var gs = 340;
+    var ix0 = Math.floor(x0 / gs), ix1 = Math.floor(x1 / gs), iy0 = Math.floor(y0 / gs), iy1 = Math.floor(y1 / gs);
+    if ((ix1 - ix0 + 1) * (iy1 - iy0 + 1) > 260) return;
+    for (var gy = iy0; gy <= iy1; gy++) {
+      for (var gx = ix0; gx <= ix1; gx++) {
+        var hr = oceanHash(gx, gy, seed);
+        if (hr > 0.20) continue;
+        var wcx = (gx + 0.18 + oceanHash(gx, gy, seed ^ 0x1234) * 0.64) * gs;
+        var wcy = (gy + 0.18 + oceanHash(gx, gy, seed ^ 0x4321) * 0.64) * gs;
+        if (rec && rec.ocean && oceanDepthAt(rec, wcx, wcy) < 70) continue;
+        var period = 7.2 + oceanHash(gx, gy, seed ^ 0xabcd) * 4.6;
+        var uu = ((t / period) + oceanHash(gx, gy, seed ^ 0x5555)) % 1;
+        if (uu > 0.60) continue;
+        var u = uu / 0.60;
+        var fade = Math.sin(u * Math.PI);
+        var wx = wcx + (u - 0.5) * 28, wy = wcy + Math.sin(u * Math.PI) * 4;
+        var sx = Math.round(dx + wx * v), sy = Math.round(dy + wy * v);
+        if (sx < -22 || sx > W + 22 || sy < -12 || sy > H + 12) continue;
+        var wide = Math.round(5 + fade * (5 + oceanHash(gx, gy, seed ^ 0x9999) * 7));
+        if (wide < 4) continue;
+        var half = wide >> 1;
+        R(ctx, sx - half, sy + 2, wide, 1, '#1d6f8a');
+        R(ctx, sx - half + 1, sy + 1, Math.max(2, wide - 2), 1, '#9fe0d8');
+        R(ctx, sx - half + 2, sy, Math.max(1, Math.floor(wide * 0.55)), 1, '#eafcf6');
+        if (fade > 0.45 && wide > 7) {
+          R(ctx, sx - half + 3, sy - 1, Math.max(1, Math.floor(wide * 0.35)), 1, '#eafcf6');
+          R(ctx, sx + half - 2, sy - 1, 2, 1, '#c8f1e6');
+          R(ctx, sx + half - 1, sy, 2, 2, '#bfeef4');
+        }
+        if (fade > 0.65 && wide > 10) {
+          R(ctx, sx - half - 3, sy + 1, 3, 1, '#38a3a5');
+          R(ctx, sx - half - 5, sy, 2, 1, '#76c893');
+          R(ctx, sx + half + 2, sy + 1, 1, 1, '#9fe0d8');
+          R(ctx, sx - half + 4, sy - 2, 2, 1, '#eafcf6');
+        }
+      }
+    }
+  }
+
+  function sharkAt(sh, u) {
+    var uu = u % 1; if (uu < 0) uu += 1;
+    var s = uu * sh.total, r = sh.r, cx, cy, a;
+    if (s < sh.up) return { x: sh.x0, y: sh.ym - s };
+    s -= sh.up; cx = sh.x0 + r; cy = sh.y0 + r;
+    if (s < sh.arc) { a = Math.PI + s / r; return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r }; }
+    s -= sh.arc;
+    if (s < sh.sideW) return { x: sh.x0 + r + s, y: sh.y0 };
+    s -= sh.sideW; cx = sh.x1 - r; cy = sh.y0 + r;
+    if (s < sh.arc) { a = Math.PI * 1.5 + s / r; return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r }; }
+    s -= sh.arc;
+    if (s < sh.sideH) return { x: sh.x1, y: sh.y0 + r + s };
+    s -= sh.sideH; cx = sh.x1 - r; cy = sh.y1 - r;
+    if (s < sh.arc) { a = s / r; return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r }; }
+    s -= sh.arc;
+    if (s < sh.sideW) return { x: sh.x1 - r - s, y: sh.y1 };
+    s -= sh.sideW; cx = sh.x0 + r; cy = sh.y1 - r;
+    if (s < sh.arc) { a = Math.PI * 0.5 + s / r; return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r }; }
+    s -= sh.arc;
+    return { x: sh.x0, y: sh.y1 - r - s };
+  }
+
+  function drawOceanLife(ctx, rec, dx, dy, v, t) {
+    if (!rec || !rec.fx) return;
+    var fx = rec.fx, sx, sy, i, k;
+    /* occasional sun glints */
+    for (i = 0; i < fx.glints.length; i++) {
+      var gl = fx.glints[i];
+      var gp = ((t / gl.period) + gl.phase) % 1;
+      if (gp > 0.13) continue;
+      var ga = Math.sin(gp / 0.13 * Math.PI);
+      sx = Math.round(dx + gl.x * v); sy = Math.round(dy + gl.y * v);
+      if (sx < -4 || sx > W + 4 || sy < -4 || sy > H + 4) continue;
+      if (ga > 0.55) {
+        R(ctx, sx, sy, 1, 1, '#f4fffb');
+        R(ctx, sx - 1, sy, 1, 1, '#c8f1e6'); R(ctx, sx + 1, sy, 1, 1, '#c8f1e6');
+        R(ctx, sx, sy - 1, 1, 1, '#c8f1e6'); R(ctx, sx, sy + 1, 1, 1, '#c8f1e6');
+      } else {
+        R(ctx, sx, sy, 2, 1, '#c8f1e6');
+        R(ctx, sx - 1, sy + 1, 1, 1, '#76c893');
+      }
+    }
+    /* floating flotsam: a plank, a cork float, a bit of kelp */
+    for (i = 0; i < fx.debris.length; i++) {
+      var d = fx.debris[i];
+      var dwx = d.x + Math.sin(t * 0.35 + d.phase) * d.drift;
+      sx = Math.round(dx + dwx * v);
+      sy = Math.round(dy + d.y * v + Math.sin(t * 1.5 + d.phase) * 1.4);
+      if (sx < -10 || sx > W + 10 || sy < -8 || sy > H + 8) continue;
+      R(ctx, sx - 3, sy + 3, 6, 1, '#1d6f8a');
+      R(ctx, sx - 1, sy + 2, 3, 1, '#38a3a5');
+      if (d.kind === 'plank') {
+        R(ctx, sx - 3, sy - 1, 7, 3, '#0a1b28');
+        R(ctx, sx - 2, sy, 5, 1, '#8a5a2c');
+        R(ctx, sx - 1, sy, 1, 1, '#d4a84f');
+        R(ctx, sx + 1, sy, 1, 1, '#5a3418');
+      } else if (d.kind === 'barrel') {
+        R(ctx, sx - 2, sy - 2, 5, 5, '#0a1b28');
+        R(ctx, sx - 1, sy - 1, 3, 3, '#9c6a34');
+        R(ctx, sx - 1, sy, 3, 1, '#d4a84f');
+        R(ctx, sx, sy - 1, 1, 1, '#c8f1e6');
+      } else {
+        R(ctx, sx - 2, sy, 4, 1, '#2f7d3e');
+        R(ctx, sx - 1, sy - 1, 2, 1, '#76c893');
+        R(ctx, sx + 2, sy + 1, 1, 1, '#1f5c2e');
+      }
+    }
+    /* sparse darting reef fish in the shallows */
+    var fs = v > 0.55 ? 2 : 1;
+    for (i = 0; i < fx.fish.length; i++) {
+      var f = fx.fish[i];
+      var ph = t * f.speed + f.phase;
+      var sw = Math.sin(ph);
+      var fwx = f.x + f.tx * sw * f.amp;
+      var fwy = f.y + Math.sin(ph * 1.7 + f.phase) * 4;
+      sx = Math.round(dx + fwx * v); sy = Math.round(dy + fwy * v);
+      if (sx < -14 || sx > W + 14 || sy < -10 || sy > H + 10) continue;
+      var dir = f.tx * Math.cos(ph) >= 0 ? 1 : -1;
+      var wlen = f.size * fs, hgt = fs * 2, x0 = sx - Math.round(wlen / 2), y0 = sy - fs;
+      if (Math.abs(Math.cos(ph)) > 0.55) {
+        var trX = dir > 0 ? x0 - 5 * fs : x0 + wlen + 2 * fs;
+        R(ctx, trX, y0 + hgt, 3 * fs, fs, '#9fe0d8');
+        R(ctx, trX - dir * fs, y0 + hgt + fs, 2 * fs, fs, '#38a3a5');
+      }
+      if (dir > 0) {
+        R(ctx, x0 - fs, y0, fs, hgt, '#1d6f8a');
+        R(ctx, x0 - 2 * fs, y0 - fs, 2 * fs, fs, '#1d6f8a');
+        R(ctx, x0 - 2 * fs, y0 + hgt, 2 * fs, fs, '#1d6f8a');
+        R(ctx, x0, y0, wlen, hgt, '#0c2838');
+        R(ctx, x0 + fs, y0, Math.max(1, wlen - 2 * fs), fs, '#4f9aa8');
+        R(ctx, x0 + wlen + fs, y0 + fs, fs, fs, '#eafcf6');
+      } else {
+        R(ctx, x0 + wlen, y0, fs, hgt, '#1d6f8a');
+        R(ctx, x0 + wlen, y0 - fs, 2 * fs, fs, '#1d6f8a');
+        R(ctx, x0 + wlen, y0 + hgt, 2 * fs, fs, '#1d6f8a');
+        R(ctx, x0, y0, wlen, hgt, '#0c2838');
+        R(ctx, x0 + fs, y0, Math.max(1, wlen - 2 * fs), fs, '#4f9aa8');
+        R(ctx, x0 - fs, y0 + fs, fs, fs, '#eafcf6');
+      }
+    }
+    /* one slow shark fin with a trailing wake in the deeper water */
+    var sh = fx.shark;
+    if (sh) {
+      var u = (t / sh.period) % 1;
+      var sp = sharkAt(sh, u);
+      sx = Math.round(dx + sp.x * v); sy = Math.round(dy + sp.y * v);
+      var sfs = v > 0.55 ? 2 : 1;
+      if (sx > -30 && sx < W + 30 && sy > -30 && sy < H + 30) {
+        var stepU = 6 * sfs / (v * sh.total);
+        for (k = 1; k <= 3; k++) {
+          var qp = sharkAt(sh, u - k * stepU);
+          var qx = Math.round(dx + qp.x * v), qy = Math.round(dy + qp.y * v);
+          if (qx < -16 || qx > W + 16 || qy < -16 || qy > H + 16) continue;
+          var yy = qy + (1 + k) * sfs;
+          if (k === 1) {
+            R(ctx, qx - 3 * sfs, yy, 6 * sfs, sfs, '#9fe0d8');
+            R(ctx, qx - sfs, yy, 2 * sfs, sfs, '#eafcf6');
+            R(ctx, qx - 5 * sfs, yy + sfs, 3 * sfs, sfs, '#38a3a5');
+            R(ctx, qx + 2 * sfs, yy + sfs, 3 * sfs, sfs, '#38a3a5');
+          } else if (k === 2) {
+            R(ctx, qx - 5 * sfs, yy, 4 * sfs, sfs, '#38a3a5');
+            R(ctx, qx + sfs, yy, 4 * sfs, sfs, '#38a3a5');
+            R(ctx, qx - 2 * sfs, yy, 3 * sfs, sfs, '#76c893');
+          } else {
+            R(ctx, qx - 7 * sfs, yy, 3 * sfs, sfs, '#1d6f8a');
+            R(ctx, qx + 4 * sfs, yy, 3 * sfs, sfs, '#1d6f8a');
+            R(ctx, qx - 3 * sfs, yy, 2 * sfs, sfs, '#38a3a5');
+            R(ctx, qx + sfs, yy, 2 * sfs, sfs, '#38a3a5');
+          }
+        }
+        R(ctx, sx - 6 * sfs, sy + 3 * sfs, 3 * sfs, sfs, '#c8f1e6');
+        R(ctx, sx + 2 * sfs, sy + 3 * sfs, 3 * sfs, sfs, '#bfeef4');
+        R(ctx, sx - 2 * sfs, sy + 4 * sfs, 4 * sfs, sfs, '#76c893');
+        R(ctx, sx - 5 * sfs, sy + sfs, 11 * sfs, 2 * sfs, '#071620');
+        R(ctx, sx - 3 * sfs, sy - sfs, 7 * sfs, 2 * sfs, '#071620');
+        R(ctx, sx - sfs, sy - 3 * sfs, 4 * sfs, 2 * sfs, '#071620');
+        R(ctx, sx, sy - 5 * sfs, 2 * sfs, 2 * sfs, '#071620');
+        R(ctx, sx - 4 * sfs, sy + sfs, 9 * sfs, sfs, '#35707e');
+        R(ctx, sx - 2 * sfs, sy - sfs, 5 * sfs, sfs, '#4b8b98');
+        R(ctx, sx, sy - 3 * sfs, 2 * sfs, sfs, '#6fb0ba');
+        R(ctx, sx - 3 * sfs, sy + sfs, sfs, sfs, '#bfe6e2');
+        R(ctx, sx - sfs, sy - sfs, sfs, sfs, '#bfe6e2');
+        R(ctx, sx, sy - 5 * sfs, sfs, sfs, '#8fd3d0');
+      }
+    }
+  }
+
+  function sea(ctx) {
+    var hasData = !!(D.data && D.rec && D.rec.state === 'ready');
+    var v = hasData ? view() : 0.16;
+    var cx = hasData ? D.cx : 0, cy = hasData ? D.cy : 0;
+    renderOcean(hasData ? D.rec : (D.rec && D.rec.ocean ? D.rec : null), cx, cy, v, D.t);
+    if (oceanCv) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(oceanCv, 0, 0, W, H);
+    } else {
+      ctx.fillStyle = '#0b2239'; ctx.fillRect(0, 0, W, H);
     }
   }
 
@@ -1599,24 +2032,13 @@
     if (sig === scenicSig && tick === scenicTick) return true;
     scenicSig = sig; scenicTick = tick;
 
-    /* sea: four flat bands with a fine dither seam, then drifting whitecaps */
-    var cols = (D.data.sea) || ['#071c2b', '#0a2537', '#0d2e43', '#10374f'];
-    var band = ch / 4, unit = cw / W, tu = Math.max(1, Math.round(ch / H));
-    for (var i = 0; i < 4; i++) {
-      sctx.fillStyle = cols[i] || cols[3];
-      sctx.fillRect(0, Math.round(i * band), cw, Math.ceil(band));
-      if (i) {
-        sctx.fillStyle = cols[i - 1] || cols[0];
-        for (var x = 0; x < cw; x += Math.max(2, Math.round(unit * 2))) {
-          sctx.fillRect(x + (i & 1), Math.round(i * band), Math.max(1, Math.round(unit)), tu);
-        }
-      }
-    }
-    for (var w = 0; w < 26; w++) {
-      var wx = ((w * 73 + D.t * (6 + (w % 5) * 2)) % (W + 40)) - 20;
-      var wy = 26 + (w * 37) % 270;
-      sctx.fillStyle = w % 3 ? '#1b526a' : '#2a7089';
-      sctx.fillRect(Math.round(wx * unit), Math.round(wy * (ch / H)), Math.round((5 + (w % 4) * 3) * unit), tu);
+    /* living ocean: GBA pixel field at 480x320, nearest-scaled behind the painting */
+    renderOcean(D.rec, D.cx, D.cy, view(), D.t);
+    if (oceanCv) {
+      sctx.imageSmoothingEnabled = false;
+      sctx.drawImage(oceanCv, 0, 0, cw, ch);
+    } else {
+      sctx.fillStyle = '#0b2239'; sctx.fillRect(0, 0, cw, ch);
     }
 
     /* painting from the densest source that still covers the screen texels */
@@ -1634,19 +2056,20 @@
         Math.round((x1 - x0) * v), Math.round((y1 - y0) * v));
     }
 
-    /* 3-frame shoreline surf, sized in scenic pixels */
+    /* 4-frame shoreline foam lapping along the painted coast and pilings */
     if (rec.edge) {
-      var phase = Math.floor(D.t * 4) % 3;
+      var phase = Math.floor(D.t * 5) % 4;
       var dot = Math.max(1, Math.round(v * 2.2));
-      var step = Math.max(1, Math.round(v / 2));
       for (var e = 0; e < rec.edge.length; e++) {
-        if ((e + phase) % 3) continue;
+        var lp = (e * 3 + phase * 2) & 3;
+        if (lp === 0) continue;
         var p = rec.edge[e];
-        var sx = Math.round(dx + p.x * v) + p.nx * step;
-        var sy = Math.round(dy + p.y * v) + p.ny * step;
+        var stp = Math.max(1, Math.round(v * (1.2 + lp * 0.8)));
+        var sx = Math.round(dx + p.x * v) + p.nx * stp;
+        var sy = Math.round(dy + p.y * v) + p.ny * stp;
         if (sx < -8 || sy < -8 || sx > cw + 8 || sy > ch + 8) continue;
-        sctx.fillStyle = e % 5 ? '#bfeef4' : '#e8fbff';
-        sctx.fillRect(sx, sy, dot + 1, dot);
+        sctx.fillStyle = lp === 3 ? '#e8fbff' : (e % 5 ? '#bfeef4' : '#9fe0d8');
+        sctx.fillRect(sx, sy, dot + (lp === 3 ? 1 : 0), dot);
       }
     }
     return true;
