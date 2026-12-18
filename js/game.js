@@ -1220,7 +1220,7 @@
 
     var t = World.at(s.x, s.y);
     var speedMul = t === World.T.SHALLOW ? 0.55 : 1;
-    /* v201 commendation counters: shallow tiles crossed and minutes under trimmed sails */
+    /* commendation counters: shallow tiles crossed and minutes under trimmed sails */
     if (s.sail > 0 && Math.abs(s.speed) > 8) {
       if (t === World.T.SHALLOW) {
         var shKey = Math.floor(s.x / 16) + ',' + Math.floor(s.y / 16);

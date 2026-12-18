@@ -504,7 +504,16 @@
     out.sort(function (a, b) { return ORDER.indexOf(a.type) - ORDER.indexOf(b.type); });
     return out;
   }
-  function storeFor(type) { return { shipwright: 'ship', ship: 'ship', wright: 'ship', weaponsmith: 'weapons', weapons: 'weapons', weapon: 'weapons', arms: 'weapons', outfitter: 'outfit', store: 'outfit', general: 'outfit', clothier: 'cloth', cloth: 'cloth', tailor: 'cloth', clothing: 'cloth', emporium: 'emporium', shop: 'emporium', trader: 'emporium', trading: 'emporium', market: 'emporium' }[String(type || '').toLowerCase()]; }
+  function storeFor(type) {
+    var k = String(type || '').toLowerCase().trim().replace(/[\s_-]+/g, '');
+    return {
+      shipwright: 'ship', ship: 'ship', wright: 'ship', shipyard: 'ship',
+      weaponsmith: 'weapons', weapons: 'weapons', weapon: 'weapons', arms: 'weapons', armory: 'weapons', armoury: 'weapons',
+      outfitter: 'outfit', equipment: 'outfit', tools: 'outfit', instruments: 'outfit', store: 'outfit',
+      clothier: 'cloth', cloth: 'cloth', tailor: 'cloth', tailoring: 'cloth', clothing: 'cloth', general: 'cloth', generalstore: 'cloth',
+      emporium: 'emporium', shop: 'emporium', trader: 'emporium', trade: 'emporium', trading: 'emporium', market: 'emporium'
+    }[k] || null;
+  }
   function openStore(s) {
     if (!STORES.ship) build();
     if (!s || !STORES[s]) s = 'ship';

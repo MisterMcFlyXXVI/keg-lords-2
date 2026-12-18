@@ -291,20 +291,22 @@
 
   /* K-11 state lives in the crew kit (Crew.S.kit), the same jsonb the shared world stores,
      so a building bought on one device is there on every device and after a reload. */
-  var adopted = false;
   function K() {
     var C = window.Crew && Crew.S;
     if (!C) return {};
     C.kit = C.kit || {};
-    if (!adopted) {
-      adopted = true;
-      var r = (window.Extras && Extras.S().restore) || null;
-      if (r) {
-        var st = r.stage | 0;
-        if (st >= 2) C.kit.r2 = true; if (st >= 3) C.kit.r3 = true; if (st >= 4) C.kit.r4 = true;
-        for (var s in (r.shops || {})) if (r.shops[s]) C.kit['s_' + s] = true;
-        for (var d in (r.decor || {})) if (r.decor[d]) C.kit['d_' + d] = true;
-      }
+    var E = (window.Extras && Extras.S) ? Extras.S() : null;
+    var r = (E && E.restore) || null;
+    if (r) {
+      /* migrate the retired Extras restoration record into Crew.S.kit once, then remove it */
+      var st = r.stage | 0;
+      if (st >= 2) C.kit.r2 = true; if (st >= 3) C.kit.r3 = true; if (st >= 4) C.kit.r4 = true;
+      for (var s in (r.shops || {})) if (r.shops[s]) C.kit['s_' + s] = true;
+      for (var d in (r.decor || {})) if (r.decor[d]) C.kit['d_' + d] = true;
+      C.hoardTier = C.kit.r4 ? 4 : C.kit.r3 ? 3 : C.kit.r2 ? 2 : 1;
+      delete E.restore;
+      if (window.Crew && Crew.save) { try { Crew.save(); } catch (e0) { } }
+      if (window.Extras && Extras.save) { try { Extras.save(); } catch (e1) { } }
     }
     return C.kit;
   }

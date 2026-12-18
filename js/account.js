@@ -75,17 +75,22 @@
   function resetEpochLocal() {
     try { var n = parseInt(localStorage.getItem('kl_reset_epoch_v1') || '0', 10); return isFinite(n) && n > 0 ? n : 0; } catch (e) { return 0; }
   }
+  function incomingResetEpoch(w, arcIn) {
+    return Math.max(Number(w && w.resetEpoch) || 0, Number(w && w.extras && w.extras.resetEpoch) || 0, Number(arcIn && arcIn.resetEpoch) || 0);
+  }
   function adoptIncomingResetEpoch(w, arcIn) {
     var cur = resetEpochLocal();
-    var inc = Math.max(Number(w && w.resetEpoch) || 0, Number(w && w.extras && w.extras.resetEpoch) || 0, Number(arcIn && arcIn.resetEpoch) || 0);
+    var inc = incomingResetEpoch(w, arcIn);
     if (inc > cur) { try { localStorage.setItem('kl_reset_epoch_v1', String(inc)); } catch (e) { } }
   }
 
   function applyCloud(cloud) {
-    if (cloud.save) { try { localStorage.setItem(K().save, JSON.stringify(cloud.save)); } catch (e) { } }
     var w = cloud.wallet || {};
     if (!w.name && cloud.display_name) w.name = cloud.display_name;
     var arcIn = w.arc || cloud.arc;
+    /* a cloud copy older than the local reset tombstone must not restore the wiped save or stats */
+    var stale = incomingResetEpoch(w, arcIn) < resetEpochLocal();
+    if (cloud.save && !stale) { try { localStorage.setItem(K().save, JSON.stringify(cloud.save)); } catch (e) { } }
     adoptIncomingResetEpoch(w, arcIn);
     Crew.importWallet(w);
     if (window.Extras && w.extras) Extras.importSave(w.extras);
@@ -94,12 +99,12 @@
       var mergedArc = Arc.importSave(arcIn);
       arcPush = arcExtra(mergedArc, arcIn);
     }
-    Game.reloadFromStorage(w);
+    Game.reloadFromStorage(stale ? null : w);
     writeSync({ uid: Cloud.userId(), rev: cloud.rev, hash: hashOf(collect()), at: Date.now() });
     view.choice = null;
-    view.status = 'CLOUD SAVE LOADED';
-    toast('CLOUD SAVE LOADED', 'gold');
-    if (arcPush) touch();            /* push merged local milestones back to the cloud */
+    view.status = stale ? 'OLDER CLOUD SAVE SKIPPED - LOCAL PIRATE KEPT' : 'CLOUD SAVE LOADED';
+    toast(stale ? 'OLDER CLOUD SAVE SKIPPED - LOCAL PIRATE KEPT' : 'CLOUD SAVE LOADED', stale ? 'teal' : 'gold');
+    if (arcPush || stale) touch();            /* push merged local milestones back to the cloud */
   }
 
   function push(force) {

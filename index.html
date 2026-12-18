@@ -406,6 +406,7 @@ window.addEventListener('load', function () {
     if (updDismissed || (!swFresh && !updTarget) || !onTitleScreen()) return;
     var m = updModal();
     if (!m || m.classList.contains('on')) return;
+    try { if (window.Game && Game.clearInput) Game.clearInput(); } catch (e) { }
     m.classList.add('on'); m.setAttribute('aria-hidden', 'false');
   }
   function checkUpdate() {

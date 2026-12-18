@@ -64,7 +64,7 @@ async function main() {
   const gate = fs.readFileSync(path.join(ROOT, 'tools', 'gate.mjs'), 'utf8');
   const cacheVer = +((/var CACHE = 'keg-lords-v(\d+)'/.exec(sw) || [0, 0])[1]);
   const gateVer = +((/gate: 'keg-lords-v(\d+)'/.exec(gate) || [0, 0])[1]);
-  check('sw.js cache is v201 or newer', cacheVer >= 201, 'cache=v' + cacheVer);
+  check('sw.js cache is v202 or newer', cacheVer >= 202, 'cache=v' + cacheVer);
   check('gate.mjs report label matches the current cache version', gateVer > 0 && gateVer === cacheVer, 'gate=v' + gateVer + ' cache=v' + cacheVer);
 
   const { server } = await startServer();

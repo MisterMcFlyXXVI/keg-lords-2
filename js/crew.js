@@ -242,6 +242,7 @@
     var legacy = S.hoardTier | 0;
     if (legacy >= 2 && !S.kit.r2) S.kit.r2 = true;
     if (legacy >= 3 && !S.kit.r3) S.kit.r3 = true;
+    if (legacy >= 4 && !S.kit.r4) S.kit.r4 = true;
     if (S.kit.r4) S.hoardTier = 4; else if (S.kit.r3) S.hoardTier = 3; else if (S.kit.r2) S.hoardTier = 2; else S.hoardTier = 1;
     return S.hoardTier;
   }
@@ -1214,11 +1215,10 @@
   }
   function importWallet(w) {
     if (!w) return;
-    var stale = (Number(w.resetEpoch) || 0) < readResetEpoch();
+    /* a pre-reset wallet copy must never restore old gold, identity, cosmetics or ship dressing */
+    if ((Number(w.resetEpoch) || 0) < readResetEpoch()) return;
     if (typeof w.personalGold === 'number') S.personal = Math.max(0, w.personalGold | 0);
     if (w.name) S.me.name = w.name;
-    /* a pre-reset wallet copy must never restore old cosmetics or ship dressing */
-    if (stale) { save(); emit(); return; }
     if (w.cosmetics) S.me.cosmetics = w.cosmetics;
     if (w.ship) S.me.ship = w.ship;
     if (w.cos) S.cos = w.cos;

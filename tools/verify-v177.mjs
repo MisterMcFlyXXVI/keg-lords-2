@@ -25,7 +25,7 @@ const MIME = {
 };
 fs.mkdirSync(SHOTS, { recursive: true });
 const rec = {
-  gate: 'keg-lords-v201', generatedAt: new Date().toISOString(),
+  gate: 'keg-lords-v202', generatedAt: new Date().toISOString(),
   shots: [], checks: [], errors: { page: [], console: [], http: [] }, viewports: {}
 };
 function check(name, ok, detail) {
@@ -180,7 +180,7 @@ async function main() {
   /* Static checks before the browser run */
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   const swVer = +((/var CACHE = 'keg-lords-v(\d+)'/.exec(sw) || [0, 0])[1]);
-  check('sw.js cache is v201 or newer', swVer >= 201, 'cache=v' + swVer);
+  check('sw.js cache is v202 or newer', swVer >= 202, 'cache=v' + swVer);
   check('sw.js ASSETS no longer lists seadog-arena.js', !/seadog-arena\.js/.test(sw));
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   check('index.html no longer loads seadog-arena.js', !/seadog-arena\.js/.test(html));

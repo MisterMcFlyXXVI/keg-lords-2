@@ -35,7 +35,7 @@ Local play works offline in `localStorage`. `js/supabase-config.js` ships a conf
 
 ## Project map
 
-- `index.html`, `sw.js` — app shell and offline cache (`keg-lords-v201`)
+- `index.html`, `sw.js` — app shell and offline cache (`keg-lords-v202`)
 - `js/` — game runtime (sailing, charts/dioramas, minigames, progression, story, cloud sync)
 - `maps/`, `worldMap.json` — painted charts and calibrated hotspot/secret data
 - `tools/audit.mjs`, `tools/gate.mjs`, `tools/audit-islands.js` — repeatable gates
