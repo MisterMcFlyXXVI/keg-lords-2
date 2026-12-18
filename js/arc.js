@@ -524,7 +524,9 @@
           g.sloop.sail = 1;
           toast('LIGHTNING HIT THE CROW\'S NEST — THE KEGS BLEW!', 'red');
           sfx('boom');
-          if (window.Crew && Crew.S && Crew.S.voyage) Crew.S.voyage.hull = Math.max(1, (Crew.S.voyage.hull | 0) - 40);
+          var vz = window.Crew && Crew.S ? Crew.S.voyage : null;
+          if (vz && vz.boss && Crew.hullDamage) Crew.hullDamage(vz.id, 40);
+          else if (g) g.hullWear = Math.min(100, (g.hullWear || 0) + 40);
         }
       }
     }
@@ -753,6 +755,7 @@
   function install() {
     window.addEventListener('keydown', function (e) {
       if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return;   /* typing in a text field is never a game key */
+      if (window.Game && Game.modalOpen && Game.modalOpen()) return;
       if (e.repeat) return;
       if (onKey(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); }
     }, true);

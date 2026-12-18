@@ -36,6 +36,8 @@
     B.braceT = 0; B.braceCd = 0; B.flash = 0; B.hitFlash = 0; B.shake = 0;
     B.bossCycle = 0; B.bossPhase = 'idle'; B.bossT = 0; B.shotLeft = 0; B.shotT = 0;
     B.keg = null; B.tentacles = null; B.stun = 0; B.chargeT = 0; B.fuse = 0;
+    B.mastSnap = 0; B.deckFire = 0; B.ammoCol = null;
+    if (window.Ammo && Ammo.reset) Ammo.reset();
     B.shots = []; B.enemy = []; B.parts = []; B.floats = [];
     B.aiT = 0; B.aiRepairT = 0; B.resultT = 0; B.win = false;
     B.bossType = v.boss.type;
@@ -271,6 +273,8 @@
   function bossAI(dt) {
     if (!B.v.boss) return;
     if (B.stun > 0) { B.stun -= dt; return; }
+    /* chainshot holds the hulk's rigging: no boss actions while the bind runs */
+    if (window.Ammo && Ammo.bound && Ammo.bound() > 0) return;
     B.bossT += dt;
     if (B.captain) {
       if (B.capArmour > 0) B.capArmour = Math.max(0, B.capArmour - dt);
@@ -400,7 +404,7 @@
     B.ring = Math.max(0, (B.ring || 0) - dt);
     B.mastSnap = Math.max(0, (B.mastSnap || 0) - dt);
     B.deckFire = Math.max(0, (B.deckFire || 0) - dt);
-    if (window.Ammo) {
+    if (window.Ammo && B.phase === 'fight') {
       var burn = Ammo.tick(dt);
       if (burn > 0 && B.v.boss && B.v.boss.hp > 0) Crew.damage(B.v.id, burn);
     }
@@ -1254,15 +1258,16 @@
     if (B.phase === 'won' || B.phase === 'lost') drawResult(ctx);
     ctx.restore();
 
+    /* hotspots stay in local 480x320 coordinates; handleTap subtracts ox/oy once */
     if (B.phase === 'won' || B.phase === 'lost') {
-      B.hotspots.push({ x: ox, y: oy, w: W, h: H, act: 'close' });
+      B.hotspots.push({ x: 0, y: 0, w: W, h: H, act: 'close' });
       return B.hotspots;
     }
     for (var s2 = 0; s2 < 3; s2++) {
-      B.hotspots.push({ x: 12 + s2 * 104 + ox, y: 284 + oy, w: 98, h: 16, act: 'station', index: s2 });
+      B.hotspots.push({ x: 12 + s2 * 104, y: 284, w: 98, h: 16, act: 'station', index: s2 });
     }
-    B.hotspots.push({ x: 324 + ox, y: 284 + oy, w: 68, h: 16, act: 'fire' });
-    B.hotspots.push({ x: 398 + ox, y: 284 + oy, w: 68, h: 16, act: 'brace' });
+    B.hotspots.push({ x: 324, y: 284, w: 68, h: 16, act: 'fire' });
+    B.hotspots.push({ x: 398, y: 284, w: 68, h: 16, act: 'brace' });
     return B.hotspots;
   }
 
@@ -1301,6 +1306,7 @@
   /* [C] cycles the loaded shot while the fight runs */
   window.addEventListener('keydown', function (e) {
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return;   /* typing in a text field is never a game key */
+    if (window.Game && Game.modalOpen && Game.modalOpen()) return;
     if (!B.open || B.phase !== 'fight' || e.repeat) return;
     if (e.code !== 'KeyC' || !window.Ammo) return;
     var t = Ammo.cycle();

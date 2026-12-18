@@ -364,8 +364,8 @@
   function hintText() {
     if (S.phase === 'done') return 'TAP TO CLOSE';
     if (S.kind === 'dig') return 'TAP WHEN THE MARKER CROSSES THE GOLD SWEET SPOT';
-    if (S.kind === 'vault') return 'TAP A STONE RING TO TURN IT. SET EVERY RUNE NORTH.';
-    if (S.kind === 'lock') return S.l && S.l.stage === 'shanty' ? 'TAP THE LANE AS THE NOTE CROSSES THE LINE' : 'TAP WHEN THE PIN REACHES THE GOLD SHEAR LINE';
+    if (S.kind === 'vault') return 'TAP A RING. [A/D] PICKS, [Z] TURNS IT. SET EVERY RUNE NORTH.';
+    if (S.kind === 'lock') return S.l && S.l.stage === 'shanty' ? 'TAP A LANE ON THE BEAT. [A/D] PICKS, [Z] PLAYS.' : 'TAP WHEN THE PIN REACHES THE GOLD SHEAR LINE';
     return (S.u && S.u.atk === 'overhead' && (S.u.phase === 'windup' || S.u.phase === 'window'))
       ? 'RED OVERHEAD: SWIPE LEFT OR RIGHT TO DODGE' : 'TAP IN THE GOLD WINDOW TO PARRY, THEN STRIKE';
   }
@@ -378,7 +378,7 @@
     var th = themeOf(S.region);
     var zones = [0.5, 0.34, 0.66];
     S.d = {
-      depth: 0, need: 3, shift: 0, strikes: 3, marker: 0.12, dir: 1,
+      depth: 0, need: 3, shift: 0, strikes: 3, marker: 0.12, dir: 1, latched: null,
       zone: clamp(0.17 - S.tier * 0.008, 0.105, 0.17), center: 0.5,
       speed: 0.78 + S.tier * 0.1, swing: 0, dust: 0, shown: 0, tier: S.tier,
       theme: th, chest: S.tier >= 3 ? 'chest_legend' : S.tier >= 2 ? 'chest_captain' : 'chest_wood',
@@ -388,7 +388,7 @@
     if (S.curse) S.d.chest = 'chest_cursed';
   }
   function digTap() {
-    var d = S.d; if (!d) return;
+    var d = S.d; if (!d || d.latched || S.phase !== 'play') return;
     d.t = 0;
     if (Math.abs(d.marker - d.center) < d.zone) {
       d.depth++; d.swing = 0.2; d.dust = 0.4;
@@ -401,10 +401,14 @@
       var pal = d.depth >= 3 ? ['#f9c74f', th.dust, '#fff6d8'] : [th.dust, mix(th.dust, '#14100d', 0.4), th.ztone];
       emit(240, V.y + 132, 12, { cols: pal, speed: 70, up: 54, g: 220, life: 0.55, big: true });
       if (d.depth >= 3) {
+        d.latched = 'win';                 /* the third strike decides it: ignore late taps */
         d.swing = 0;
         sfx('clunk'); punch(2, 50);
         emit(240, V.y + 168, 10, { cols: ['#fff6d8', '#f9c74f', '#c9d6da'], speed: 90, up: 20, g: 90, life: 0.6 });
-        setTimeout(function () { finishWin(); }, 380);
+        setTimeout(function () {
+          if (!S.open || S.kind !== 'dig' || S.d !== d || S.phase !== 'play') return;
+          finishWin();
+        }, 380);
         d.shown = 3;
       } else d.shown = d.depth;
     } else {
@@ -412,7 +416,13 @@
       S.misses++;
       punch(1, 30); sfx('error');
       emit(240, V.y + 150, 8, { cols: ['#6b4a2e', '#14100d'], speed: 40, up: 20, g: 180, life: 0.4 });
-      if (d.strikes <= 0) setTimeout(function () { finishLose(); }, 180);
+      if (d.strikes <= 0) {
+        d.latched = 'lose';
+        setTimeout(function () {
+          if (!S.open || S.kind !== 'dig' || S.d !== d || S.phase !== 'play') return;
+          finishLose();
+        }, 180);
+      }
     }
   }
   function digDraw(ctx) {
@@ -545,7 +555,7 @@
     d.swing = Math.max(0, d.swing - dt);
     d.dust = Math.max(0, d.dust - dt);
     d.shift += (d.depth * 62 - d.shift) * Math.min(1, dt * 9);
-    if (S.phase !== 'play') return;
+    if (S.phase !== 'play' || d.latched) return;
     d.marker += dt * d.speed * d.dir;
     if (d.marker > 1) { d.marker = 1; d.dir = -1; }
     if (d.marker < 0) { d.marker = 0; d.dir = 1; }
@@ -615,6 +625,7 @@
     dith(g, '#4a463c', cx - 96, cy - 96, 192, 192, 4);
     spr(g, 'vault_door', cx - 64, cy - 64, 4);
     /* the rings: carved stone, with a notch and a rune at the notch */
+    var sel = v.sel === undefined ? 0 : clamp(v.sel | 0, 0, v.rings.length - 1);
     v.rings.forEach(function (r, i) {
       var solved = r.step === 0;
       var a = -Math.PI / 2 + r.step * Math.PI / 4;
@@ -622,6 +633,11 @@
       ring(g, cx, cy, r.r + 1, r.r - 5, solved ? '#8a6a22' : '#4a463c');
       ring(g, cx, cy, r.r, r.r - 2, solved ? '#c9a227' : '#6b6a62');
       dith(g, solved ? '#f9c74f' : '#3d3a33', cx - r.r, cy - r.r, r.r * 2, r.r * 2, 2);
+      if (i === sel && !v.solved) {
+        var groundSel = Math.floor(S.t * 6) % 2 ? '#fff6d8' : '#f9c74f';
+        ring(g, cx, cy, r.r + 4, r.r + 3, OUT);
+        ring(g, cx, cy, r.r + 2, r.r - 4, groundSel);
+      }
       var nx = cx + Math.cos(a) * r.r, ny = cy + Math.sin(a) * r.r;
       R(g, OUT, nx - 6, ny - 6, 13, 13);
       R(g, solved ? '#c9a227' : '#4a463c', nx - 5, ny - 5, 11, 11);
@@ -649,6 +665,7 @@
     dith(g, '#000000', V.x + V.w - 45, V.y + 45, Math.round(32 * frac), 6, 5);
     text(ctx, 'RUNES ' + v.rings.filter(function (q) { return q.step === 0; }).length + '/' + v.rings.length,
       V.x + 8, V.y + 8, { color: 'gold', shadow: 'dark' });
+    if (!v.solved) text(ctx, 'PICK ' + (sel + 1) + '/' + v.rings.length, V.x + 8, V.y + 20, { color: 'teal', shadow: 'dark' });
     if (S.riddle) text(ctx, String(S.riddle).slice(0, 58), 240, V.y + V.h - 12,
       { color: 'teal', align: 'center', shadow: 'dark' });
     /* tap rings: one 56 px box (>=44 CSS px) on each band */
@@ -673,14 +690,14 @@
       pins.push({ lift: 0.15 + i * 0.05, dir: 1, speed: 0.5 + S.tier * 0.1 + i * 0.04, set: false, target: 0.62 + (i % 3) * 0.08 });
     }
     S.l = {
-      stage: 'pick', pins: pins, active: 0, picks: 3, shown: 0,
+      stage: 'pick', pins: pins, active: 0, picks: 3, shown: 0, sel: 1,
       shanty: null, calm: 0, noteT: 0, hitNotes: 0, resists: 0
     };
     if (S.curse) {
       S.l.shanty = { notes: [], spawn: 0, need: 6, lane: [0, 1, 2], hit: 0, resists: 0, line: 168 };
     }
   }
-  function lockTap(x) {
+  function lockTap(x, laneIdx) {
     var l = S.l; if (!l) return;
     if (l.stage === 'pick') {
       var p = l.pins[l.active]; if (!p) return;
@@ -699,7 +716,8 @@
         if (l.picks <= 0) setTimeout(function () { finishLose(); }, 200);
       }
     } else if (l.stage === 'shanty') {
-      var lane = x < V.x + 154 ? 0 : x < V.x + 288 ? 1 : 2;
+      var lane = typeof laneIdx === 'number' ? clamp(laneIdx | 0, 0, 2) : (x < V.x + 154 ? 0 : x < V.x + 288 ? 1 : 2);
+      l.sel = lane;
       var sh = l.shanty, best = null, bd = 1e9;
       for (var i = 0; i < sh.notes.length; i++) {
         var nn = sh.notes[i];
@@ -848,8 +866,15 @@
       var lineY = V.y + sh.line;
       R(g, '#8a6a22', V.x, lineY, V.w, 2);
       R(g, '#c9a227', V.x, lineY, V.w, 1);
+      var selLane = l.sel === undefined ? 1 : clamp(l.sel | 0, 0, 2);
       for (var ln = 0; ln < 3; ln++) {
         var lx0 = V.x + 150 + ln * 118;
+        if (ln === selLane) {
+          var lhl = Math.floor(S.t * 6) % 2 ? '#fff6d8' : '#f9c74f';
+          R(g, OUT, lx0 - 10, V.y + 2, 21, 3); R(g, lhl, lx0 - 8, V.y + 3, 17, 1);
+          R(g, OUT, lx0 - 10, lineY + 2, 21, 5); R(g, lhl, lx0 - 8, lineY + 4, 17, 1);
+          R(g, lhl, lx0 - 8, V.y + 6, 1, sh.line - 4); R(g, lhl, lx0 + 7, V.y + 6, 1, sh.line - 4);
+        }
         R(g, OUT, lx0, V.y + 6, 3, sh.line - 6);
         R(g, ln === 0 ? '#4a7fb0' : ln === 1 ? '#9a3a3a' : '#4a8a4a', lx0 + 1, V.y + 7, 1, sh.line - 8);
         R(g, OUT, lx0 - 4, V.y + 5, 11, 5);
@@ -1720,10 +1745,11 @@
   function duelMobileFooter(ctx, portrait) {
     var vw = MV.vw, vh = MV.vh;
     if (portrait) {
-      panel(ctx, 8, 922, 464, 84, 'hud');
+      var fy = Math.round(vh - 90);
+      panel(ctx, 8, fy, 464, 84, 'hud');
       var lines = Art.wrap(hintText(), 34).slice(0, 2);
       for (var i = 0; i < lines.length; i++) {
-        text(ctx, lines[i], 240, 940 + i * 22, { color: S.phase === 'done' ? 'brass' : 'bone', align: 'center', scale: 2, shadow: 'dark' });
+        text(ctx, lines[i], 240, fy + 18 + i * 22, { color: S.phase === 'done' ? 'brass' : 'bone', align: 'center', scale: 2, shadow: 'dark' });
       }
     } else {
       panel(ctx, 8, 288, vw - 16, 30, 'hud');
@@ -2026,20 +2052,56 @@
         best = 0; bd = 1e9;
         S.v.rings.forEach(function (r, k) { var q = Math.abs(dd - r.r); if (q < bd) { bd = q; best = k; } });
       }
-      vaultRingTap(Math.min(S.v.rings.length - 1, best));
+      var pick = Math.min(S.v.rings.length - 1, best);
+      if (S.v) S.v.sel = pick;
+      vaultRingTap(pick);
     } else if (S.kind === 'lock') lockTap(x);
     else duelParry();
     return true;
+  }
+  function cyclePick(dir) {
+    if (!S.open || S.phase !== 'play') return false;
+    if (window.Game && Game.modalOpen && Game.modalOpen()) return false;
+    if (S.kind === 'vault' && S.v && !S.v.solved && S.v.rings.length) {
+      var n = S.v.rings.length;
+      S.v.sel = (((S.v.sel | 0) + (dir < 0 ? -1 : 1)) % n + n) % n;
+      sfx('ui'); return true;
+    }
+    if (S.kind === 'lock' && S.l && S.l.stage === 'shanty') {
+      var ln = S.l.sel === undefined ? 1 : (S.l.sel | 0);
+      S.l.sel = ((ln + (dir < 0 ? -1 : 1)) % 3 + 3) % 3;
+      sfx('ui'); return true;
+    }
+    return false;
   }
   function a() {
     if (!S.open) return;
     if (S.phase === 'done') { dismiss(); return; }
     if (S.phase !== 'play') return;
     if (S.kind === 'dig') digTap();
-    else if (S.kind === 'vault') vaultRingTap(S.v ? 0 : 0);
-    else if (S.kind === 'lock') lockTap(V.x + 240);
-    else duelParry();
+    else if (S.kind === 'vault') {
+      var vi = S.v ? clamp(S.v.sel | 0, 0, S.v.rings.length - 1) : 0;
+      if (S.v) S.v.sel = vi;
+      vaultRingTap(vi);
+    } else if (S.kind === 'lock') {
+      if (S.l && S.l.stage === 'shanty') {
+        var lane = clamp(S.l.sel === undefined ? 1 : S.l.sel | 0, 0, 2);
+        S.l.sel = lane;
+        lockTap(V.x + 150 + lane * 118, lane);
+      } else lockTap(V.x + 240);
+    } else duelParry();
   }
+  window.addEventListener('keydown', function (e) {
+    if (!S.open || S.phase !== 'play') return;
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return;
+    if (e.repeat) return;
+    if (window.Game && Game.modalOpen && Game.modalOpen()) return;
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+      if (cyclePick(-1)) { e.preventDefault(); e.stopImmediatePropagation(); }
+    } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+      if (cyclePick(1)) { e.preventDefault(); e.stopImmediatePropagation(); }
+    }
+  }, true);
   function down(x, y) {
     var mp = mapPointer(x, y);
     S.press = { x: mp.x, y: mp.y, sx: mp.x, sy: mp.y, moved: 0, t: performance.now() };
@@ -2071,6 +2133,7 @@
   window.Minigame = {
     open: open, close: close, update: update, draw: draw,
     tap: tap, a: a, down: down, move: move, up: up,
+    cycleSel: cyclePick, cancelPress: function () { S.press = null; },
     active: function () { return S.open; }, state: function () { return S; },
     atlasReady: atlasReady, sprites: SPR, view: V
   };

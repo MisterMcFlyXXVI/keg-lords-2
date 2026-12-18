@@ -59,6 +59,27 @@
   function lerp(a, b, t) { return a + (b - a) * t; }
   function castoffNow() { return !!(window.Intro && Intro.castoffActive && Intro.castoffActive()); }
   function cutsceneNow() { return !!(window.Intro && Intro.cutsceneActive && Intro.cutsceneActive()); }
+  function modalOpen() {
+    try {
+      if (window.Account && Account.isOpen && Account.isOpen()) return true;
+      var um = document.getElementById('updModal');
+      if (um && um.classList && (um.classList.contains('on') || um.getAttribute('aria-hidden') === 'false')) return true;
+    } catch (e) { }
+    return false;
+  }
+  function clearInput() {
+    keys = {};
+    dirs.up = false; dirs.down = false; dirs.left = false; dirs.right = false;
+    G.aHeld = false; G.deckHold = false;
+    chartPtrs = {}; chartMoved = false; chartPinch = null;
+    try {
+      Array.prototype.forEach.call(document.querySelectorAll('.dbtn.on, #btnA.on, #btnB.on'), function (b) { b.classList.remove('on'); });
+    } catch (e) { }
+    try { if (window.Extras && Extras.releaseA) Extras.releaseA(); } catch (e) { }
+    try { if (G.state === 'stage' && window.Stages) { Stages.release('left'); Stages.release('right'); } } catch (e) { }
+    try { if (G.state === 'battle' && window.Battle && Battle.pressBUp) Battle.pressBUp(); } catch (e) { }
+    try { if (window.Minigame && Minigame.cancelPress) Minigame.cancelPress(); } catch (e) { }
+  }
 
   function findWaterNear(x, y) {
     for (var r = 0; r < 900; r += 12) {
@@ -228,6 +249,7 @@
     }
     window.addEventListener('keydown', function (e) {
       if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return;   /* typing in a text field is never a game key */
+      if (modalOpen()) return;
       if (e.repeat) { if (['KeyM', 'Escape'].indexOf(e.code) >= 0) e.preventDefault(); return; }
       /* 5-beat intro cutscene: A / Enter / Space advance, B / X / Esc skip, arrows stay inert */
       if (cutsceneNow()) {
@@ -289,7 +311,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('.dbtn'), function (btn) {
       var dir = btn.getAttribute('data-dir');
       function down(e) {
-        e.preventDefault(); if (castoffNow() || cutsceneNow()) return; ensureAudio(); btn.classList.add('on');
+        e.preventDefault(); if (modalOpen() || castoffNow() || cutsceneNow()) return; ensureAudio(); btn.classList.add('on');
         if (navMenu(dir)) return;
         dirs[dir] = true;
         if (G.state === 'battle') Battle.move(dir);
@@ -309,20 +331,20 @@
       btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     });
     var ba = document.getElementById('btnA'), bb = document.getElementById('btnB');
-    ba.addEventListener('pointerdown', function (e) { e.preventDefault(); ba.classList.add('on'); G.aHeld = true; ensureAudio(); pressA(); });
+    ba.addEventListener('pointerdown', function (e) { e.preventDefault(); if (modalOpen()) return; ba.classList.add('on'); G.aHeld = true; ensureAudio(); pressA(); });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { ba.addEventListener(ev, function () { ba.classList.remove('on'); G.aHeld = false; if (G.state === 'extra') Extras.releaseA(); }); });
-    bb.addEventListener('pointerdown', function (e) { e.preventDefault(); bb.classList.add('on'); ensureAudio(); pressB(); });
+    bb.addEventListener('pointerdown', function (e) { e.preventDefault(); if (modalOpen()) return; bb.classList.add('on'); ensureAudio(); pressB(); });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { bb.addEventListener(ev, function () { bb.classList.remove('on'); }); });
-    document.getElementById('btnMap').addEventListener('click', function (e) { e.preventDefault(); if (castoffNow() || cutsceneNow()) return; ensureAudio(); toggleMap(); });
+    document.getElementById('btnMap').addEventListener('click', function (e) { e.preventDefault(); if (modalOpen() || castoffNow() || cutsceneNow()) return; ensureAudio(); toggleMap(); });
     document.getElementById('btnMusic').addEventListener('click', function (e) {
-      e.preventDefault(); if (castoffNow() || cutsceneNow()) return; ensureAudio();
+      e.preventDefault(); if (modalOpen() || castoffNow() || cutsceneNow()) return; ensureAudio();
       G.music = !G.music;
       Chiptune.setMusic(G.music);
       document.getElementById('musicLabel').textContent = G.music ? 'MUSIC' : 'MUTED';
       save();
     });
     document.getElementById('btnSpy').addEventListener('click', function (e) {
-      e.preventDefault(); if (castoffNow() || cutsceneNow()) return;
+      e.preventDefault(); if (modalOpen() || castoffNow() || cutsceneNow()) return;
       if (!G.upgrades.spy) { addToast('BUY A SPYGLASS AT THE SHIPWRIGHT', 'red'); return; }
       G.spyView = !G.spyView;
       Chiptune.sfx('ui');
@@ -330,13 +352,14 @@
     document.getElementById('btnSpy').classList.add('hidden');
     var moreBtn = document.getElementById('btnMore');
     if (moreBtn) moreBtn.addEventListener('click', function (e) {
-      e.preventDefault(); if (castoffNow() || cutsceneNow()) return;
+      e.preventDefault(); if (modalOpen() || castoffNow() || cutsceneNow()) return;
       ensureAudio();
       if (G.state === 'play' && G.mode === 'sail' && window.Extras && Extras.open) Extras.open('actions');
     });
 
     canvas.addEventListener('pointerdown', function (e) {
       e.preventDefault();
+      if (modalOpen()) return;
       ensureAudio();
       var p = chartPointerPos(e);
       if (chartPointerDown(e, p)) return;
@@ -355,20 +378,20 @@
       if (window.UI && UI.chartZoomStep) UI.chartZoomStep(G, factor, p.x, p.y);
     }, { passive: false });
     canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-    /* iOS suspends WebAudio when Safari is backgrounded: park the scheduler, then wake the
-       context and rebuild it when the player comes back (no tap needed). */
+    window.addEventListener('blur', clearInput);
+    /* iOS suspends WebAudio when Safari is backgrounded: park the scheduler and clear held
+       inputs, then wake audio and catch up the voyage when the player comes back. */
+    window.addEventListener('pageshow', function (e) { if (e.persisted && audioReady) { try { Chiptune.resume(); } catch (er) { } } });
+    window.addEventListener('pagehide', function () { clearInput(); save(); if (window.Crew) Crew.save(); });
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) {
+        clearInput();
         save();
         try { Chiptune.pause(); } catch (e) { }
-      } else if (audioReady) {
-        try { Chiptune.resume(); } catch (e) { }
+        if (window.Crew) Crew.save();
+        return;
       }
-    });
-    window.addEventListener('pageshow', function (e) { if (e.persisted && audioReady) { try { Chiptune.resume(); } catch (er) { } } });
-    window.addEventListener('pagehide', function () { save(); if (window.Crew) Crew.save(); });
-    document.addEventListener('visibilitychange', function () {
-      if (document.hidden) { save(); if (window.Crew) Crew.save(); return; }
+      if (audioReady) { try { Chiptune.resume(); } catch (e) { } }
       if (window.Crew) Crew.tickVoyage();
       if (window.Expedition) Expedition.tick(0);
       save();
@@ -498,6 +521,7 @@
     } catch (e) { }
   }
   function nextGoalTap() {
+    if (modalOpen()) return;
     if (G.state !== 'play' || G.mode !== 'sail' || !G.nextTap) return;
     var t = G.nextTap;
     if (t.act === 'battle') { openBattle(null); return; }
@@ -511,6 +535,7 @@
   }
 
   function handleTap(vx, vy) {
+    if (modalOpen()) return;
     if (cutsceneNow()) { Intro.cutTap(vx, vy); return; }
     if (castoffNow()) {
       if (window.Intro && Intro.castoffTap) Intro.castoffTap(vx, vy);
@@ -599,6 +624,7 @@
   }
 
   function toggleMap() {
+    if (modalOpen()) return;
     if (castoffNow()) return;
     if (G.state === 'extra') { Extras.back(); return; }
     if (G.state === 'map') { G.state = 'play'; G.mapPopup = null; G.mapSel = null; }
@@ -607,6 +633,7 @@
     }
   }
   function closeOverlay() {
+    if (modalOpen()) return;
     if (G.state === 'map' && G.mapPopup) { if (window.UI && UI.closeChartPopup) UI.closeChartPopup(G); Chiptune.sfx('ui'); return; }
     if (G.state === 'pirates') { if (window.Pirate) Pirate.back(); return; }
     if (G.state === 'extra') { Extras.back(); return; }
@@ -649,6 +676,7 @@
   }
 
   function pressA() {
+    if (modalOpen()) return;
     ensureAudio();
     if (cutsceneNow()) { Intro.advanceCut(); return; }
     if (window.Intro && Intro.castoffActive && Intro.castoffActive()) { Intro.skipCastoff(); return; }
@@ -694,6 +722,7 @@
     doAction();
   }
   function pressB() {
+    if (modalOpen()) return;
     ensureAudio();
     if (cutsceneNow()) { Intro.skipCut(); return; }
     if (window.Intro && Intro.castoffActive && Intro.castoffActive()) { Intro.skipCastoff(); return; }
@@ -1957,6 +1986,7 @@
     randomMap: randomMap,
     nextGoalTap: nextGoalTap, openChartFocus: openChartFocus,
     init: init, pressA: pressA, pressB: pressB,
+    modalOpen: modalOpen, clearInput: clearInput,
     save: save, load: load, newGame: newGame,
     ensureLead: ensureLead, requestLead: requestLead, completeMapAt: completeMapAt,
     stageComplete: stageComplete, openBattle: openBattle, openDeck: openDeck,

@@ -340,21 +340,35 @@
   function open(message, kind) {
     if (!root) return;
     if (message !== undefined) { msgText = message; msgKind = kind || ''; }
-    root.classList.add('on');
+    try { if (window.Game && Game.clearInput) Game.clearInput(); } catch (e) { }
+    root.classList.add('on'); root.setAttribute('aria-hidden', 'false');
     render();
+    var box = root.querySelector('.acbox');
+    if (box) { try { box.focus({ preventScroll: true }); } catch (e) { try { box.focus(); } catch (e2) { } } }
     if (Cloud.signedIn()) Crew.refreshWorlds().then(function () { if (isOpen()) render(); }).catch(function () { });
   }
   function close() {
     if (!root) return;
-    root.classList.remove('on'); msgText = '';
+    root.classList.remove('on'); root.setAttribute('aria-hidden', 'true'); msgText = '';
     try { document.activeElement && document.activeElement.blur(); } catch (e) { }
+  }
+  function trapTab(ev) {
+    if (!root) return;
+    var list = Array.prototype.slice.call(root.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')).filter(function (el) { return el.offsetParent !== null; });
+    if (!list.length) { ev.preventDefault(); var b0 = root.querySelector('.acbox'); if (b0) b0.focus(); return; }
+    var i = list.indexOf(document.activeElement);
+    if (ev.shiftKey) {
+      if (i <= 0) { ev.preventDefault(); list[list.length - 1].focus(); }
+    } else if (i < 0 || i === list.length - 1) {
+      ev.preventDefault(); list[0].focus();
+    }
   }
   function isOpen() { return !!root && root.classList.contains('on'); }
 
   function init() {
     root = document.createElement('div');
-    root.id = 'acct';
-    root.innerHTML = '<div class="acbox" role="dialog" aria-label="Account and crew"><div class="achd"><b>ACCOUNT &amp; CREW</b>'
+    root.id = 'acct'; root.setAttribute('aria-hidden', 'true');
+    root.innerHTML = '<div class="acbox" role="dialog" aria-modal="true" tabindex="-1" aria-label="Account and crew"><div class="achd"><b>ACCOUNT &amp; CREW</b>'
       + '<button class="acb" data-act="close" aria-label="Close">CLOSE</button></div><div class="acbd" id="acBody"></div></div>';
     document.body.appendChild(root);
     bodyEl = root.querySelector('#acBody');
@@ -378,10 +392,18 @@
     /* keep keystrokes and touches inside the form away from the game */
     ['keydown', 'keyup'].forEach(function (n) { root.addEventListener(n, function (ev) { ev.stopPropagation(); }); });
     root.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Escape') close();
+      if (ev.key === 'Escape') { ev.preventDefault(); close(); }
+      else if (ev.key === 'Tab') trapTab(ev);
       else if (ev.key === 'Enter' && (ev.target.id === 'fEmail' || ev.target.id === 'fPass')) ACT.signin();
       else if (ev.key === 'Enter' && ev.target.id === 'fCode') ACT.join();
     });
+    /* keyboard guard when focus has slipped outside the dialog */
+    document.addEventListener('keydown', function (ev) {
+      if (!isOpen()) return;
+      if (ev.target && root && root.contains(ev.target)) return;
+      if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); close(); }
+      else if (ev.key === 'Tab') { trapTab(ev); ev.stopPropagation(); }
+    }, true);
     /* live refresh, but only when something visible changed (never mid-tap, never while typing) */
     var lastSig = '';
     Crew.onTick(function () {

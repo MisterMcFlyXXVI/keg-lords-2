@@ -265,14 +265,16 @@
     var g;
     if (e.id === 'flotsam') {
       g = ri(20, 35); addGold(g); guildXp('merchant', 8); if (Extras.giveCurseChest && Math.random() < 0.12) Extras.giveCurseChest();
-      recap(e.name, 'THE CREW HAULED IN DRIFTING SUPPLIES: +' + g + 'g. THE DETOUR COST ' + e.delay + ' MIN.' + (why ? ' (' + why + ')' : ''), g);
+      if (window.Ammo && Ammo.add) Ammo.add(1);
+      recap(e.name, 'THE CREW HAULED IN DRIFTING SUPPLIES: +' + g + 'g AND +1 SPECIAL SHOT. THE DETOUR COST ' + e.delay + ' MIN.' + (why ? ' (' + why + ')' : ''), g);
     } else if (e.id === 'squall') {
       if (window.Cmd && Cmd.bump) Cmd.bump('hazard', 1);
       guildXp('souls', 8);
       recap(e.name, 'THE CREW WEATHERED THE SQUALL. NO CARGO LOST. THE STORM COST ' + e.delay + ' MIN.' + (why ? ' (' + why + ')' : ''), 0);
     } else {
       g = ri(45, 80); addGold(g); guildXp('hoarders', 8);
-      recap(e.name, 'THE CREW HAULED SALVAGE FROM THE FLOATING WRECK: +' + g + 'g. THE STOP COST ' + e.delay + ' MIN.' + (why ? ' (' + why + ')' : ''), g);
+      if (window.Ammo && Ammo.add) Ammo.add(1);
+      recap(e.name, 'THE CREW HAULED SALVAGE FROM THE FLOATING WRECK: +' + g + 'g AND +1 SPECIAL SHOT. THE STOP COST ' + e.delay + ' MIN.' + (why ? ' (' + why + ')' : ''), g);
     }
     delayVoyage(v, e.delay);
     if (e.id === 'flotsam') S.flotsamAt = now();
@@ -379,6 +381,11 @@
   function reloadMul() { return M.naval ? M.naval.reload : 1; }
   function onMonsterSlain(type) {
     if (type) { S.bestiary = S.bestiary || {}; S.bestiary[type] = (S.bestiary[type] | 0) + 1; save(); }
+    var shots = type === 'kraken' ? 3 : type === 'megalodon' ? 2 : 1;
+    if (window.Ammo && Ammo.add) {
+      Ammo.add(shots);
+      toast('SALVAGED ' + shots + ' SPECIAL SHOT' + (shots === 1 ? '' : 'S'), 'gold');
+    }
     if (type !== 'megalodon' && type !== 'kraken') return;
     var id = type === 'kraken' ? 'steakK' : 'steakM';
     addItem({ kind: 'steak', id: id, val: type === 'kraken' ? 220 : 140, cook: 0 });
@@ -819,7 +826,7 @@
     var s = LIVE.st, e = EV[s.idx], v = Crew.voyageById ? Crew.voyageById(s.vid) : null;
     var mine = !s.mate && v && Crew.voyage() && Crew.voyage().id === v.id;
     var st = mine ? S.ev[v.id] : null;
-    var msg = '', g = 0;
+    var msg = '', g = 0, ammo = 0;
     if (e.id === 'flotsam') {
       var crates = 0, bombs = 0, bottles = 0;
       s.got.forEach(function (k) { if (k === 'crate') crates++; else if (k === 'bomb') bombs++; else bottles++; });
@@ -827,7 +834,8 @@
       if (g) addGold(g);
       for (var i = 0; i < bombs; i++) addItem({ kind: 'bomb', id: 'firebomb', val: 90, cook: 0 });
       for (var j = 0; j < bottles; j++) { if (window.Game && Game.giveMap) Game.giveMap(); }
-      msg = 'HARPOONED ' + crates + ' CRATE' + (crates === 1 ? '' : 'S') + ' (+' + g + 'g)' + (bombs ? ', ' + bombs + ' FIREBOMB' : '') + (bottles ? ', A SEALED BOTTLE CHART' : '') + '.';
+      if (window.Ammo && Ammo.add && crates > 0) { ammo = Math.min(3, crates); Ammo.add(ammo); }
+      msg = 'HARPOONED ' + crates + ' CRATE' + (crates === 1 ? '' : 'S') + ' (+' + g + 'g)' + (bombs ? ', ' + bombs + ' FIREBOMB' : '') + (bottles ? ', A SEALED BOTTLE CHART' : '') + (ammo ? ', +' + ammo + ' SPECIAL SHOT' + (ammo === 1 ? '' : 'S') : '') + '.';
       guildXp('merchant', 14 + s.got.length * 6);
       S.flotsamAt = now();
     } else if (e.id === 'squall') {
@@ -839,7 +847,8 @@
       if (s.pouchPos.got) g += s.pouchPos.v;
       if (g) addGold(g);
       if (s.found >= 3) addItem({ kind: 'fruit', id: 'fruit', val: 25, cook: 0 });
-      msg = 'HAULED ' + s.found + ' SALVAGE PIECE' + (s.found === 1 ? '' : 'S') + ' (+' + g + 'g)' + (s.pouchPos.got ? ', INCLUDING THE LOCKBOX' : '') + '.';
+      if (window.Ammo && Ammo.add && s.found >= 2) { ammo = Math.min(2, s.found - 1); Ammo.add(ammo); }
+      msg = 'HAULED ' + s.found + ' SALVAGE PIECE' + (s.found === 1 ? '' : 'S') + ' (+' + g + 'g)' + (s.pouchPos.got ? ', INCLUDING THE LOCKBOX' : '') + (ammo ? ', +' + ammo + ' SPECIAL SHOT' + (ammo === 1 ? '' : 'S') : '') + '.';
       guildXp('hoarders', 12 + s.found * 6);
     }
     if (s.mate) { S.mateDone[s.vid + ':' + s.idx] = 1; msg += ' (AS FIRST MATE: REWARD IS YOURS)'; }

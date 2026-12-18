@@ -337,7 +337,8 @@ function snap(pic, x, y, avoid, near) {
   }
   var swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   if (swSrc.indexOf("'js/raster-islands.js'") < 0) { fallbacks++; rasterErrors.push('sw.js ASSETS missing js/raster-islands.js'); }
-  if (!/keg-lords-v1(5[1-9]|[6-9]\d)/.test(swSrc)) { fallbacks++; rasterErrors.push('sw.js cache version not bumped past v150'); }
+  var swVer = /keg-lords-v(\d+)/.exec(swSrc);
+  if (!swVer || parseInt(swVer[1], 10) <= 150) { fallbacks++; rasterErrors.push('sw.js cache version not bumped past v150'); }
   var covered = Wd.islands.length - missingArt;
   console.log('RASTER COVERAGE ' + covered + '/' + Wd.islands.length + ' (' + Math.round(covered / Math.max(1, Wd.islands.length) * 100) + '%)  MAPS ' + nonTemplateMaps.length);
   console.log('MOORING ALIGNED ' + (Wd.islands.length - moorBad) + '/' + Wd.islands.length);
