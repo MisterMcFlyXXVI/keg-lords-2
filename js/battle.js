@@ -525,10 +525,11 @@
         }
       }
     } else if (B.bossType === 'megalodon') {
-      var pose = B.bossPhase === 'charge' ? 'charge' : B.bossPhase === 'stunned' ? 'stunned' : 'swim';
+      var pose = B.bossPhase === 'charge' ? 'charge' : B.bossPhase === 'stunned' ? 'stunned' : B.bossPhase === 'roar' ? 'roar' : 'swim';
       var mx = pose === 'charge' ? cx - Math.min(90, B.chargeT * 58) : cx;
       var my = pose === 'charge' ? a.y - 8 : a.y;
-      Px.meg(ctx, B.t, pose, mx, my);
+      var megVar = (window.Bosses && Bosses.megVariant) ? Bosses.megVariant(B.v) : null;
+      Px.meg(ctx, B.t, pose, mx, my, megVar);
       /* the dorsal fin cuts a white wake; the tail throws spray on a charge */
       for (var mw = 0; mw < 26; mw += 2) {
         var mwy = my + 30 + Math.round(Math.sin(B.t * 3 + mw * 0.4) * 1);
@@ -556,6 +557,10 @@
       Px.dith(ctx, cx - 110, 150, 220, 58, '#1c1022', 7);
       Px.dith(ctx, cx - 150, 186, 300, 20, '#0d0913', 5);
       if (window.Bosses) Bosses.krakenWater(ctx, B.t, cx);
+      /* the Kraken's head rises from the ink: painted sheet first, baked head fallback */
+      if (window.Bosses) {
+        if (!Bosses.drawKrakenHead || !Bosses.drawKrakenHead(ctx, cx, 132, B.t)) ctx.drawImage(Bosses.khead(), Math.round(cx - 68), 86);
+      }
       /* two more arms writhe in the deep: one far off in the haze, one mid-water */
       var bg = 0.72 + Math.sin(B.t * 0.7) * 0.12, mid = 0.8 + Math.sin(B.t * 0.9 + 2) * 0.1;
       if (window.Bosses) {

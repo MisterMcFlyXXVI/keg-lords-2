@@ -20,6 +20,23 @@
   };
   var TAUNTS = ['HAHAHA! SAIL CLOSER, LITTLE SLOOP!', 'I WILL WARM MY HANDS ON YOUR TIMBERS!', 'BURN, BURN, BURN! HAHAHA!', 'YOUR GOLD WILL MAKE LOVELY EMBERS!', 'FEED THE FIRE, MORTAL!'];
 
+  /* ------------------------------------------------------------ painted cloud sheets (assets/monsters)
+     The baked pixel clouds below stay as the fallback when a PNG is missing or undecoded. */
+  var CLOUD_FILES = { fort: 'cloud-fort', fleet: 'cloud-fleet', ember: 'cloud-ember' };
+  var CLOUD_IMGS = {};
+  function cloudImg(kind) {
+    if (typeof Image === 'undefined' || !CLOUD_FILES[kind]) return null;
+    if (!Object.prototype.hasOwnProperty.call(CLOUD_IMGS, kind)) {
+      var im = new Image();
+      im._ok = false;
+      im.onload = function () { im._ok = true; };
+      im.onerror = function () { im._ok = false; };
+      im.src = 'assets/monsters/' + CLOUD_FILES[kind] + '.png';
+      CLOUD_IMGS[kind] = im;
+    }
+    var img = CLOUD_IMGS[kind];
+    return img && img._ok && img.naturalWidth ? img : null;
+  }
   /* ------------------------------------------------------------ cloud sprites (baked once, flat pixels) */
   function cv(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
   function blob(g, cx, cy, rx, ry, base, hi, lo) {
@@ -113,14 +130,22 @@
     outline(c, '#1a0602'); CLOUD.ember = c;
   })();
 
-  function cloudSize(kind) { var c = CLOUD[kind]; return { w: c.width, h: c.height }; }
+  function cloudSize(kind) { var c = cloudImg(kind) || CLOUD[kind]; return { w: c.width, h: c.height }; }
   function drawCloud(ctx, kind, cx, cy, sc, t) {
-    var c = CLOUD[kind], w = Math.round(c.width * sc), h = Math.round(c.height * sc), x = Math.round(cx - w / 2), y = Math.round(cy - h / 2);
+    var raw = cloudImg(kind), c = raw || CLOUD[kind], w = Math.round(c.width * sc), h = Math.round(c.height * sc), x = Math.round(cx - w / 2), y = Math.round(cy - h / 2);
     ctx.drawImage(c, x, y, w, h);
     var K = KINDS[kind], pul = Math.sin(t * 3) > 0;
-    if (kind === 'fort') { var ec = pul ? '#bfffbf' : K.col; R(ctx, x + Math.round(19 * sc), y + Math.round(18 * sc), Math.max(1, Math.round(4 * sc)), Math.max(1, Math.round(4 * sc)), ec); R(ctx, x + Math.round(34 * sc), y + Math.round(18 * sc), Math.max(1, Math.round(4 * sc)), Math.max(1, Math.round(4 * sc)), ec); }
-    else if (kind === 'fleet') { if (Math.floor(t * 2) % 2) R(ctx, x + Math.round(34 * sc), y + Math.round(1 * sc), Math.max(1, Math.round(3 * sc)), Math.max(1, Math.round(3 * sc)), '#7dffd1'); }
-    else for (var e = 0; e < 7; e++) { var q = (t * 0.6 + e / 7) % 1; R(ctx, x + Math.round((8 + e * 5 + Math.sin(q * 8 + e) * 3) * sc), y + Math.round((50 - q * 50) * sc), Math.max(1, Math.round(sc * 1.4)), Math.max(1, Math.round(sc * 1.4)), q < 0.5 ? '#ffd166' : '#e07418'); }
+    if (kind === 'fort') {
+      if (raw) return;   /* painted green-eyed skull already glows */
+      var ec = pul ? '#bfffbf' : K.col; R(ctx, x + Math.round(19 * sc), y + Math.round(18 * sc), Math.max(1, Math.round(4 * sc)), Math.max(1, Math.round(4 * sc)), ec); R(ctx, x + Math.round(34 * sc), y + Math.round(18 * sc), Math.max(1, Math.round(4 * sc)), Math.max(1, Math.round(4 * sc)), ec);
+    }
+    else if (kind === 'fleet') { if (raw) return; if (Math.floor(t * 2) % 2) R(ctx, x + Math.round(34 * sc), y + Math.round(1 * sc), Math.max(1, Math.round(3 * sc)), Math.max(1, Math.round(3 * sc)), '#7dffd1'); }
+    else for (var e = 0; e < 7; e++) {
+      var q = (t * 0.6 + e / 7) % 1;
+      var px = raw ? x + Math.round(w * (0.16 + e * 0.1) + Math.sin(q * 8 + e) * w * 0.05) : x + Math.round((8 + e * 5 + Math.sin(q * 8 + e) * 3) * sc);
+      var py = raw ? y + Math.round(h * (0.86 - q * 0.8)) : y + Math.round((50 - q * 50) * sc);
+      R(ctx, px, py, Math.max(1, Math.round(sc * 1.4)), Math.max(1, Math.round(sc * 1.4)), q < 0.5 ? '#ffd166' : '#e07418');
+    }
   }
 
   /* ------------------------------------------------------------ spawning */
