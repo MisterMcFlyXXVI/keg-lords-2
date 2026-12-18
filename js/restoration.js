@@ -276,9 +276,9 @@
     { n: 4, name: 'THE GRAND SUMMIT TAVERN', short: 'GRAND SUMMIT TAVERN', cost: 35000, desc: '+15% CREW HOARD PAYOUT. TAVERN OPENS.', tag: 'summit' }
   ];
   var SHOPS = [
-    { id: 'ship', name: 'SHIPWRIGHT & ARMORY STALL', short: 'SHIPWRIGHT STALL', cost: 3500, art: 'rest_stall_ship', desc: 'HULLS, COSMETICS, WEAPONS.', screen: 'ship' },
-    { id: 'tailor', name: 'OUTFITTER & TAILOR LOFT', short: 'OUTFITTER LOFT', cost: 3500, art: 'rest_stall_tailor', desc: 'COATS, HATS, INSTRUMENTS.', screen: 'outfit' },
-    { id: 'galley', name: 'GALLEY HEARTH & SMOKEHOUSE', short: 'GALLEY HEARTH', cost: 3000, art: 'rest_galley', desc: 'FREE RATIONS EACH DEPARTURE.' },
+    { id: 'ship', name: 'SHIPWRIGHT & ARMORY STALL', short: 'SHIPWRIGHT STALL', cost: 3500, art: 'rest_stall_ship', desc: 'HULLS, SAILS, CANNONS.', store: 'ship' },
+    { id: 'tailor', name: 'OUTFITTER & TAILOR LOFT', short: 'OUTFITTER LOFT', cost: 3500, art: 'rest_stall_tailor', desc: 'COATS, HATS AND HARNESS.', store: 'cloth' },
+    { id: 'galley', name: 'TAVERN GALLEY & HEARTH', short: 'TAVERN GALLEY', cost: 3000, art: 'rest_galley', desc: '+1 FREE RATION EACH DEPARTURE.' },
     { id: 'envoy', name: 'GUILD ENVOY DESK', short: 'GUILD ENVOY DESK', cost: 6000, art: 'rest_stall_envoy', desc: 'TURN IN CHESTS AND FISH HERE.' }
   ];
   var DECOR = [
@@ -343,6 +343,7 @@
     var n = stage() + 1; if (n > 4) return false;
     var def = STAGES[n - 1];
     if (!pay('r' + n, def.cost)) return false;
+    if (window.Crew && Crew.S) Crew.S.hoardTier = stage();
     toast('K-11 RESTORED: ' + def.name, 'gold');
     if (window.Chiptune) { try { Chiptune.sfx('chest'); } catch (e) { } }
     return true;
@@ -559,8 +560,9 @@
     for (var j = 0; j < SHOPS.length; j++) {
       var p = SHOPS[j], po = shopOwned(p.id);
       card(ctx, hot, 18 + (j % 2) * 224, 178 + Math.floor(j / 2) * 28, 216, 26, p.short, p.desc,
-        po ? (p.id === 'ship' ? 'OPEN' : 'BUILT') : st >= 2 ? kshort(p.cost) : 'STAGE 2', po ? 'green' : st >= 2 ? 'gold' : 'grey',
-        po ? (p.id === 'ship' && window.Town ? function () { Town.open('ship'); } : null) : function (id) { return function () { if (buyShop(id)) save(); }; }(p.id));
+        po ? (p.store ? 'OPEN' : 'BUILT') : st >= 2 ? kshort(p.cost) : 'STAGE 2', po ? 'green' : st >= 2 ? 'gold' : 'grey',
+        po ? (p.store && window.Town ? function (key) { return function () { Town.open(key); }; }(p.store) : null)
+          : function (id) { return function () { if (buyShop(id)) save(); }; }(p.id));
     }
     Art.text(ctx, 'DECOR & MONUMENTS', 18, 242, { color: 'teal', shadow: 'dark' });
     var dy = 250;

@@ -170,9 +170,9 @@
     return { ok: true, msg: f.name + ' FLAG RAISED', faction: id, grade: 1 };
   }
 
-  function addGrade(xp) {
+  function addGrade(xp, faction) {
     var e = S(), f = active();
-    if (!f || !xp) return { grade: grade(), meter: meter(), up: false };
+    if (!f || !xp || (faction && !allows(faction))) return { grade: grade(), meter: meter(), up: false };
     if (grade() >= 5) { e.meter = 1; save(); return { grade: 5, meter: 1, up: false }; }
     var before = grade();
     e.meter = (e.meter || 0) + Math.max(0, xp) / XP_PER_GRADE;
@@ -197,7 +197,7 @@
     var xp = g * (f === 'reaper' ? 200 : 150);
     /* the flag comes down and is saved BEFORE anything is paid: a second tap, a retry or a reload
        can only ever find 'no flag flies', so the retirement bonus is paid exactly once */
-    e.faction = null; e.grade = 1; e.meter = 0; e.lowered = (e.lowered | 0) + 1;
+    e.faction = null; e.grade = 1; e.meter = 0; e.heat = 0; e.lowered = (e.lowered | 0) + 1;
     save();
     var pay = { personal: gold, hoard: 0 };
     try { if (window.Crew && window.Crew.payout) pay = window.Crew.payout(gold, 'flag retired'); } catch (err) { }
@@ -209,9 +209,9 @@
     return { ok: true, gold: gold, personal: personal, hoard: hoard, xp: xp, faction: f, grade: g };
   }
 
-  function sink() {
+  function sink(faction) {
     var e = S(), f = active();
-    if (!f) return { ok: false };
+    if (!f || (faction && !allows(faction))) return { ok: false };
     var g = grade();
     e.faction = null; e.grade = 1; e.meter = 0; e.heat = 0;     /* no phantom hunter heat or multiplier after a sinking */
     save();
@@ -517,7 +517,7 @@
     active: active, grade: grade, meter: meter, mult: mult, roman: roman,
     raise: raise, lower: lower, sink: sink, addGrade: addGrade, reset: reset,
     lockedTo: lockedTo, allows: allows, hunterRisk: hunterRisk, hunterRoll: hunterRoll,
-    turnInMult: turnInMult, payMult: function () { return mult() * tierMul(); }, heat: heat, addHeat: addHeat, retirement: function () { return Math.round((RETIRE[grade()] || 0) * tierMul()); },
+    turnInMult: turnInMult, payMult: function () { return active() ? mult() * tierMul() : 1; }, heat: heat, addHeat: addHeat, retirement: function () { return Math.round((RETIRE[grade()] || 0) * tierMul()); },
     unlocked: unlocked, rankIdx: rankIdx, factionTier: factionTier, tierMul: tierMul, tierIdx: tierIdx, TIER_NEED: TIER_NEED,
     open: open, close: close, isOpen: isOpen, draw: draw, tap: tap, act: act,
     drawPennant: drawPennant, drawBadge: drawBadge, emblem: emblem,

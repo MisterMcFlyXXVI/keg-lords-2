@@ -59,15 +59,12 @@ function startServer() {
 
 function launchOptions() {
   const opts = { headless: true, args: ['--disable-dev-shm-usage', '--no-sandbox'] };
-  const candidates = [
-    process.env.KL_CHROME,
-    process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
-    '/workspace/homes/c6bc0d73ca0719bc669c1bee/.cache/ms-playwright/chromium_headless_shell-1148/chrome-linux/headless_shell'
-  ].filter(Boolean);
+  const candidates = [process.env.KL_CHROME, process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE].filter(Boolean);
   const exe = candidates.find((p) => { try { return fs.existsSync(p); } catch (e) { return false; } });
   if (exe) opts.executablePath = exe;
-  const lib = '/tmp/sysroot/usr/lib/x86_64-linux-gnu';
-  if (exe && fs.existsSync(lib)) opts.env = Object.assign({}, process.env, { LD_LIBRARY_PATH: lib });
+  /* optional system-library directory for custom Chromium builds; never hardcoded */
+  const lib = process.env.KL_LIB_PATH || '';
+  if (exe && lib && fs.existsSync(lib)) opts.env = Object.assign({}, process.env, { LD_LIBRARY_PATH: lib + (process.env.LD_LIBRARY_PATH ? ':' + process.env.LD_LIBRARY_PATH : '') });
   return opts;
 }
 
@@ -502,7 +499,7 @@ async function main() {
   const { server, url } = await startServer();
   let browser;
   const report = {
-    gate: 'keg-lords-v177',
+    gate: 'keg-lords-v201',
     generatedAt: new Date().toISOString(),
     url,
     viewports: {},
@@ -526,8 +523,10 @@ async function main() {
     }
   } catch (e) {
     report.fatal = String((e && e.stack) || e);
+    report.fallback = 'Chromium could not launch. Install Playwright Chromium with system libraries (npx playwright install --with-deps chromium), or set KL_CHROME (and KL_LIB_PATH if the build needs extra shared libraries). The gate wrote this fatal report and did not fabricate results.';
     report.summary.failed++;
     console.error('GATE FATAL: ' + report.fatal);
+    console.error('GATE FALLBACK: ' + report.fallback);
   } finally {
     if (browser) await browser.close();
     await new Promise((resolve) => server.close(resolve));

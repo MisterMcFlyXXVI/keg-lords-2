@@ -665,7 +665,7 @@
       if (BUST_CACHE[key]) return BUST_CACHE[key];
       var cc = null;
       if (Costume.composeBust && opts.legacy !== true) {
-        cc = Costume.composeBust({ base: look.baseId, outfit: look.outfit });
+        cc = Costume.composeBust({ base: look.baseId, outfit: look.outfit, patch: look.patch || pal.patch });
       } else {
         cc = (pal.costume && pal.costume !== 'admiral') ? bakeCaptainLegacy(pal) : bakeCaptainModular(pal, look);
       }
@@ -678,7 +678,7 @@
     pal = pal || {};
     if (window.Costume && Costume.resolveLook) {
       var look = Costume.resolveLook(pal, { base: pal.base, outfit: pal.outfit, patch: pal.patch });
-      if (Costume.composeBust) return Costume.composeBust({ base: look.baseId, outfit: look.outfit });
+      if (Costume.composeBust) return Costume.composeBust({ base: look.baseId, outfit: look.outfit, patch: look.patch || pal.patch });
       if (pal.costume && pal.costume !== 'admiral') return bakeCaptainLegacy(pal);
       return bakeCaptainModular(pal, look);
     }
@@ -835,16 +835,19 @@
     var im = RASTER_IMG[k];
     return (im && im._ok && im.naturalWidth) ? im : null;
   }
+  function rasterAliasKeys() { return RASTER_KEYS.concat(Object.keys(RASTER_ALIAS)); }
   function rasterKeyForDialog(d) {
     if (!d) return null;
     var s = (String(d.name || '') + ' ' + String(d.portrait || '')).toLowerCase();
-    for (var i = 0; i < RASTER_KEYS.length; i++) if (s.indexOf(RASTER_KEYS[i]) >= 0) return RASTER_KEYS[i];
+    var keys = rasterAliasKeys();
+    for (var i = 0; i < keys.length; i++) if (s.indexOf(keys[i]) >= 0) return rasterKey(keys[i]);
     return null;
   }
   function rasterKeyForHotspot(h) {
     if (!h) return null;
-    var s = (String(h.name || '') + ' ' + String(h.id || '') + ' ' + String(h.sub || '')).toLowerCase();
-    for (var i = 0; i < RASTER_KEYS.length; i++) if (s.indexOf(RASTER_KEYS[i]) >= 0) return RASTER_KEYS[i];
+    var s = (String(h.name || '') + ' ' + String(h.id || '') + ' ' + String(h.sub || '') + ' ' + String(h.talk || '')).toLowerCase();
+    var keys = rasterAliasKeys();
+    for (var i = 0; i < keys.length; i++) if (s.indexOf(keys[i]) >= 0) return rasterKey(keys[i]);
     return null;
   }
   /* Flat mahogany frame + brass corners around the painted bust; returns false until the PNG is decoded. */
@@ -1048,6 +1051,7 @@
   function claim(b) {
     var S = Extras.S();
     S.daily.claimed[b.i] = 1; Crew.addPersonal(b.p.gold); Extras.guildXp(b.p.xp, 300);
+    if (window.Cmd && Cmd.bump) Cmd.bump('bounty', 1);
     toast('BOUNTY DONE +' + b.p.gold + 'G  +300 ' + Extras.guildName(b.p.xp), 'gold'); sfx('sell');
     var all = bounties().every(function (x) { return x.claimed; });
     if (all && !S.daily.bonus) { S.daily.bonus = 1; S.letters++; toast('LETTER OF RECOMMENDATION EARNED', 'teal'); }
@@ -1062,6 +1066,7 @@
       return { label: gd.name + '  LV ' + lv + (lv >= 50 ? ' MAX' : ' -> ' + (lv + 1)), col: lv >= 50 ? 'grey' : 'gold', fn: function () {
         if (S.letters < 1 || lv >= 50) { sfx('error'); return; }
         S.letters--;
+        if (window.Cmd && Cmd.bump) Cmd.bump('letter', 1);
         var lo = Extras.need(lv + 1), cur = S.xp[gd.id] | 0;
         var add = Math.max(0, lo - cur);
         toast(Extras.guildName(gd.id) + ' LEVEL ' + (lv + 1) + ' (LETTER)', 'gold'); sfx('chest');
@@ -1262,6 +1267,14 @@
       var trOpen = ['FRESH STOCK FROM THE OUTPOST MARKET. BROWSER OR BUYER?', 'EVERY STORE HAS A KEEPER, AND EVERY KEEPER HAS A STORY.', 'SPOILS OF PLENTY, FROSTBOUND GOODS, NORTH STAR WARES - ALL UNDER ONE MARK.'];
       L = [trOpen[turn % trOpen.length], 'TAKE A LOOK AT THE SHOP. THE PRICES ARE HONEST AND THE TAX IS ONLY MY SMILE.'];
       L.push('GOOD DAY TO TRADE, ' + rank + '.');
+    } else if (kind === 'clothier') {
+      var clOpen = ['COATS, HATS AND EYE PATCHES. A CAPTAIN SHOULD CUT A FIGURE.', 'THE LOOM NEVER SLEEPS AND NEITHER DOES THE LEDGER.', 'WEAR YOUR COMMENDATIONS WHERE THE CREW CAN SEE THEM.'];
+      L = [clOpen[turn % clOpen.length], 'EVERYTHING ON MY RACKS IS BOUGHT WITH PERSONAL GOLD, CAPTAIN.'];
+      L.push('YOU ARE A ' + rank + '. THE FINER CLOTH WAITS FOR HIGHER RANK.');
+    } else if (kind === 'emporium') {
+      var emOpen = ['PETS, OUTFITS AND CURIOS FROM EVERY KNOWN SHORE.', 'A GOOD COMPANION MAKES A LONG VOYAGE SHORT.', 'PET, OUTFIT OR RARE FIND - THE EMPORIUM KEEPS IT ALL.'];
+      L = [emOpen[turn % emOpen.length], 'BROWSE THE SHELVES. THE PRICES ARE HONEST AND THE TAX IS ONLY MY SMILE.'];
+      L.push('GOOD DAY TO TRADE, ' + rank + '.');
     } else if (kind === 'guild') {
       var gOpen = ['THE GUILD LEDGER IS OPEN TO EVERY CAPTAIN WHO SAILS UNDER A FLAG.', 'FOUR GUILDS, ONE FORTUNE. THE STANDING BOARD KEEPS THE SCORE.', 'A NAME EARNED IN A GUILD OUTLASTS ANY SINGLE HAUL.'];
       L = [gOpen[turn % gOpen.length], 'MILESTONES AT LEVEL 10, 25 AND 50 DRESS YOUR CREW AND YOUR SAILS.'];
@@ -1328,9 +1341,20 @@
       m.push({ label: 'LEAVE', fn: function () { return 'close'; } });
       return m;
     }
-    if (kind === 'outfitter' || kind === 'weapons' || kind === 'trader') {
+    if (kind === 'trader') {
+      [['WEAPONSMITH - BLADES AND FINISHES', 'weapons'], ['EQUIPMENT OUTFITTER - TOOLS AND MUSIC', 'outfit'], ['GENERAL CLOTHING - COATS, HATS AND GEAR', 'cloth'], ['THE EMPORIUM - PETS AND OUTFITS', 'emporium']].forEach(function (row) {
+        m.push({ label: row[0], col: 'gold', fn: function () { if (window.Town && Town.open) { Extras.close(); Town.open(row[1]); sfx('ui'); } } });
+      });
+      m.push({ label: 'WHAT DO YOU SELL?', fn: function () { reply(outpostLines(kind, it), back); } });
+      m.push({ label: 'LEAVE', fn: function () { return 'close'; } });
+      return m;
+    }
+    if (kind === 'outfitter' || kind === 'weapons' || kind === 'clothier' || kind === 'emporium') {
       function openShop() {
         var gg = window.Game && Game.g; if (!gg) return;
+        var store = null;
+        if (window.Town && Town.storeFor) store = Town.storeFor((it && (it.store || it.type || it.id)) || kind) || Town.storeFor(kind);
+        if (store && window.Town && Town.open) { Extras.close(); Town.open(store); sfx('ui'); return; }
         var cat = (it && typeof it.cat === 'number') ? (it.cat | 0) : (kind === 'weapons' ? 0 : (kind === 'outfitter' || kind === 'trader') ? 2 : 0);
         Extras.close();
         gg.shopCat = cat; gg.shopSel = 0; gg.shopScroll = 0; gg.state = 'shop'; sfx('ui');
@@ -1367,8 +1391,10 @@
     if (kind === 'merchant' || kind === 'trade' || kind === 'trading' || kind === 'vance' || kind === 'syndicate' || kind === 'guild:merchant') { talkGuild('merchant'); return; }
     if (kind === 'hoarders' || kind === 'treasure' || kind === 'guild:hoarders') { talkGuild('hoarders'); return; }
     if (kind === 'hunter' || kind === 'angler' || kind === 'anglers' || kind === 'merrick') { talkMerrick(); return; }
-    if (kind === 'shipwright' || kind === 'shop' || kind === 'wright') kind = 'wright';
-    if (['tavern', 'seadog', 'hoarder', 'wright', 'hunter', 'outfitter', 'weapons', 'trader', 'guild'].indexOf(kind) < 0) kind = 'tavern';
+    if (kind === 'shipwright' || kind === 'shop' || kind === 'wright' || kind === 'tailor') kind = kind === 'tailor' ? 'clothier' : 'wright';
+    if (kind === 'weaponsmith') kind = 'weapons';
+    if (kind === 'clothing' || kind === 'clothier') kind = 'clothier';
+    if (['tavern', 'seadog', 'hoarder', 'wright', 'hunter', 'outfitter', 'weapons', 'trader', 'clothier', 'emporium', 'guild'].indexOf(kind) < 0) kind = 'tavern';
     say(kind, outpostLines(kind, it), outpostMenu(kind, it));
   }
   /* Diorama pins: taverns, trade tents, guild tents, shops and shipwrights route into the same portrait TALK. */
@@ -1376,7 +1402,7 @@
     if (!h) return false;
     var id = String(h.id || '').toLowerCase(), act = String(h.action || '').toLowerCase(), talk = String(h.talk || '').toLowerCase();
     var nm = String(h.name || '').toLowerCase();
-    var info = { region: (ctx && ctx.region) || null, island: ctx && ctx.islandId, id: h.id, name: h.name, cat: h.cat };
+    var info = { region: (ctx && ctx.region) || null, island: ctx && ctx.islandId, id: h.id, name: h.name, cat: h.cat, type: h.type, store: h.store };
     if (id === 'eastpier') return false;                     /* non-NPC pier */
     /* the seven painted NPCs answer to their own name wherever they stand */
     if (/ramsey/.test(nm)) { talkRamsey(); return true; }
@@ -1402,10 +1428,15 @@
       var seaDog = (ctx && (ctx.islandId === 'seadog' || /sea-dog|seadog/.test(ctx.slug || ''))) || /seadog|sea dog/.test(id) || /glorious sea dog/.test(nm);
       talkOutpost(seaDog ? 'seadog' : 'tavern', info); return true;
     }
-    if (act === 'shop' && (talk === 'shipwright' || /shipwright|wright/.test(id))) { talkOutpost('wright', info); return true; }
-    if (act === 'shop' && (id === 'outfitter' || /outfitter/.test(nm))) { talkOutpost('outfitter', info); return true; }
-    if (act === 'shop' && (id === 'weapons' || /weapon/.test(nm))) { talkOutpost('weapons', info); return true; }
-    if (act === 'shop' && (id === 'trader' || /trader/.test(nm))) { talkOutpost('trader', info); return true; }
+    if (act === 'shop') {
+      if (talk === 'shipwright' || /shipwright|wright/.test(id + ' ' + nm)) { talkOutpost('wright', info); return true; }
+      if (id === 'outfitter' || /outfitter/.test(nm)) { talkOutpost('outfitter', info); return true; }
+      if (id === 'weapons' || /weapon/.test(id + ' ' + nm)) { talkOutpost('weapons', info); return true; }
+      if (id === 'tailor' || /clothier|tailor|clothing/.test(id + ' ' + nm)) { talkOutpost('clothier', info); return true; }
+      if (id === 'emporium' || /emporium|pet shop/.test(id + ' ' + nm)) { talkOutpost('emporium', info); return true; }
+      if (id === 'trader' || /trader|market/.test(id + ' ' + nm)) { talkOutpost('trader', info); return true; }
+      if (h.store && window.Town && Town.open) { Extras.close(); Town.open(h.store); return true; }
+    }
     return false;
   }
 

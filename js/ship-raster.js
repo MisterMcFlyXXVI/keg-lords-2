@@ -101,7 +101,7 @@
   function hex(h) { h = String(h || '#a9743f').replace('#', ''); if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2]; return [parseInt(h.slice(0, 2), 16) || 0, parseInt(h.slice(2, 4), 16) || 0, parseInt(h.slice(4, 6), 16) || 0]; }
   function mixc(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
   function mulc(a, f) { return [Math.min(255, a[0] * f), Math.min(255, a[1] * f), Math.min(255, a[2] * f)]; }
-  var RECOLOR = { 2: 1, 3: 1, 4: 1, 6: 1, 7: 1 };   /* crimson, ghostly teal, ashen char, krakenbone, emberforge */
+  var RECOLOR = { 2: 1, 3: 1, 4: 1, 6: 1, 7: 1, 8: 1, 9: 1 };   /* crimson, ghostly teal, ashen char, krakenbone, emberforge, admiral gilt, moonwake spectre */
   var RECACHE = {};
   function hullImage(hullName, liv, hullSet) {
     /* v167: a themed hull set resolves its own per-class raster (lazy-loaded on first draw) */
@@ -208,12 +208,14 @@
     var cannonOv = validNewSet(spec.cannonSet) || validNewSet(parts.cannon);
     var sailOv = validNewSet(spec.sailSet) || validNewSet(parts.sails);
     var figOv = validNewSet(spec.figSet) || validNewSet(parts.figurehead);
-    var wheel = wheelOv || pickSet('wheel', spec.wheel) || themeName;
-    var capstan = capOv || pickSet('capstan', spec.capstan) || themeName;
-    var cannon = cannonOv || pickSet('cannon', spec.cannon) || themeName;
+    /* an equipped themed hull set becomes the default for every unset themed slot */
+    var baseSet = hullSet || themeName;
+    var wheel = wheelOv || pickSet('wheel', spec.wheel) || baseSet;
+    var capstan = capOv || pickSet('capstan', spec.capstan) || baseSet;
+    var cannon = cannonOv || pickSet('cannon', spec.cannon) || baseSet;
     var motifSet = pickSet('motif', spec.motif);
     var emblemSet = pickSet('emblem', spec.emblem);
-    var sails = sailOv || motifSet || emblemSet || themeName;
+    var sails = sailOv || motifSet || emblemSet || baseSet;
     var figSet = figOv || pickSet('figurehead', spec.figurehead) || sails;
     var out = { hull: hull, hullSet: hullSet, wheel: wheel, capstan: capstan, cannon: cannon, sails: sails, figurehead: figSet, theme: themeName };
     if (opt.parts) {
@@ -234,7 +236,7 @@
     /* a themed hull set ships sloop/brigantine/galleon art only, so it always rides its class hull */
     if (spec && validNewSet(spec.hullSet)) return klass;
     var liv = (opt && opt.livery !== undefined) ? (opt.livery | 0) : ((spec && spec.livery) | 0);
-    if (liv === 5 || liv === 9) return 'ghost';
+    if (liv === 5) return 'ghost';
     return klass;
   }
   /* Master-cell station after an optional horizontal flip (mirrors about the cell centre; pivot stays 96,130). */

@@ -11,10 +11,10 @@
     first_blood: { aura: 'ink', name: 'SALT-STAINED BANDANA' },
     skiff: { sail: 'char', name: 'CHARRED BOWSPRIT' },
     powder: { aura: 'fire', name: 'BLASTED FUSE COAT' },
-    deep: { aura: 'ink', sail: 'ink', name: 'ABYSSAL JAWBONE' },
-    storm: { aura: 'storm', sail: 'storm', name: 'LIGHTNING-ROD FIGUREHEAD' },
+    deep: { aura: 'ink', sail: 'ink', name: 'KRAKEN INK SAILS' },
+    storm: { aura: 'storm', sail: 'storm', name: 'STORM GLASS SAILS' },
     sails: { sail: 'glacier', name: 'GLACIER-SCALE SAILS' },
-    voyage10: { aura: 'gold', name: 'WEATHERED HELM' },
+    voyage10: { aura: 'storm', name: 'STORM-GLASS COAT' },
     lagoon: { sail: 'sand', name: 'SANDBAR KEEL' },
     fish5: { aura: 'barnacle', name: 'BONE HOOK CHARM' },
     gross: { aura: 'gold', name: 'GILDED HARPOONER CUTLASS' },
@@ -23,23 +23,31 @@
     treasure5: { aura: 'gold', name: 'HOARDER LEDGER SATCHEL' },
     order: { aura: 'ghost', name: 'ORDER OF SOULS MASK' },
     trade: { aura: 'gold', name: 'MERCHANT ACCOUNTANT COAT' },
-    letter: { aura: 'gold', name: 'DOCKMASTER TRICORN' },
+    letter: { aura: 'gold', name: 'GILT DOCKMASTER TRICORN' },
     hoard5: { aura: 'gold', name: 'GILDED TANKARD' },
-    hoard15: { aura: 'gold', name: 'SOVEREIGN GUILDMASTER' },
+    hoard15: { aura: 'gold', name: 'SOVEREIGN GUILDMASTER TITLE' },
     tier3: { aura: 'gold', name: 'SEA DOG CREST' },
-    restore: { sail: 'ember', name: 'SPIRE BANNER PENNANT' },
-    pages: { aura: 'frost', name: "EXPLORER'S JOURNAL" },
+    restore: { sail: 'ember', name: 'SPIRE BANNER SAILS' },
+    pages: { aura: 'frost', name: 'GLACIER-SCALE COAT' },
     trails: { aura: 'gold', name: 'TRAILBLAZER COMPASS' },
-    wrecks: { aura: 'barnacle', sail: 'barnacle', name: 'BARNACLE HULL' },
+    wrecks: { aura: 'barnacle', sail: 'barnacle', name: 'BARNACLE HULL COAT' },
     commended: { aura: 'gold', name: 'GOLD-LEAF CAPTAIN COAT' },
     seadog: { aura: 'gold', name: 'SEA DOG HOUSE CREST' },
+    /* v167 ship cosmetic set commendations */
+    bonecrusher: { aura: 'barnacle', name: 'BONE CRUSHER CREST' },
+    reaper: { aura: 'ghost', name: "REAPER'S BONES CREST" },
+    barnacle: { aura: 'barnacle', name: 'WAILING BARNACLE CREST' },
+    devils_roar: { aura: 'fire', name: 'FORSAKEN ASHES CREST' },
+    goldhoard: { aura: 'gold', name: 'DARK ADVENTURER CREST' },
+    guild50: { aura: 'gold', name: 'GUILD LEGEND CREST' },
+    legend: { aura: 'ink', sail: 'chart', name: 'PIRATE LEGEND CREST' },
     /* lore and secret hunter commendations (v178) */
     j_archivist: { aura: 'ghost', name: "ARCHIVIST'S SPECTACLES" },
     mural_star: { aura: 'frost', name: 'STAR-CHART MURAL COAT' },
     egg_curio: { aura: 'gold', name: 'TRICORN CRAB HAT' },
     field50: { aura: 'gold', sail: 'chart', name: 'CHARTMASTER SAILS' },
-    tale_compass: { aura: 'gold', name: "SOVEREIGN'S ASTROLABE" },
-    tale_glacial: { aura: 'frost', name: 'FROSTBOUND SOVEREIGN' }
+    tale_compass: { aura: 'gold', name: "SOVEREIGN'S HEIR" },
+    tale_glacial: { aura: 'frost', name: 'FROSTBOUND CROWN FIGUREHEAD' }
   };
 
   function S() { if (!window.Extras) return {}; var s = Extras.S(); if (!s.wear) s.wear = null; if (!s.wearOwned) s.wearOwned = {}; if (!s.wearPrev) s.wearPrev = {}; return s; }
@@ -79,10 +87,8 @@
     wrecks: { item: 'co_barnacle', kind: 'coat', val: 'barnacle' },
     pages: { item: 'co_frost', kind: 'coat', val: 'frost' },
     commended: { item: 'co_goldleaf', kind: 'coat', val: 'goldleaf' },
-    hoard15: { item: 'co_goldleaf', kind: 'coat', val: 'goldleaf' },
     restore: { item: 'hull_ember', kind: 'hull', val: 'ember' },
-    first_blood: { item: 'ha_bone', kind: 'hat', val: 'bone' },
-    skiff: { item: 'co_bone', kind: 'coat', val: 'bone' },
+    order: { item: 'ha_bone', kind: 'hat', val: 'bone' },
     trophy: { item: 'ha_marlin', kind: 'hat', val: 'marlin' },
     trophy2: null,
     letter: { item: 'ha_gilt', kind: 'hat', val: 'gilt' },
@@ -109,7 +115,7 @@
     var LIV = {
       ink: { name: 'KRAKEN INK', sail: '#4a3068', shade: '#2a1a3c', edge: '#b49ae8', hull: '#241a2c', trim: '#8a6ab8' },
       storm: { name: 'STORM GLASS', sail: '#c8d6ea', shade: '#7a8aa8', edge: '#ffffff', hull: '#2a3a52', trim: '#dfeaff' },
-      glacier: { name: 'GLACIER SCALE', sail: '#dff2fb', shade: '#8fc4d8', edge: '#ffffff', hull: '#5e8a9a', trim: '#b6e6f5' },
+      glacier: { name: 'GLACIER-SCALE', sail: '#dff2fb', shade: '#8fc4d8', edge: '#ffffff', hull: '#5e8a9a', trim: '#b6e6f5' },
       ember: { name: 'SPIRE BANNER', sail: '#c94a0a', shade: '#7a2a06', edge: '#ffd166', hull: '#3a1a10', trim: '#ffd166' },
       chart: { name: 'CHARTMASTER', sail: '#efe3c6', shade: '#b49a62', edge: '#d4a84f', hull: '#2a3a4a', trim: '#d4a84f' }
     };

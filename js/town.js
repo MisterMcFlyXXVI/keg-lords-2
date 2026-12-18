@@ -504,6 +504,11 @@
     out.sort(function (a, b) { return ORDER.indexOf(a.type) - ORDER.indexOf(b.type); });
     return out;
   }
-  function storeFor(type) { return { shipwright: 'ship', weaponsmith: 'weapons', outfitter: 'outfit', clothier: 'cloth', emporium: 'emporium' }[type]; }
-  window.Town = { gear: gear, skinCol: skinCol, petFx: petFx, build: build, STORES: STORES, SETS: SETS, WSK: WSK, TSK: TSK, drawSpr: drawSpr, SPR: SPR, townOf: townOf, listOf: listOf, open: function (s) { if (!STORES.ship) build(); Extras.open('shop', { store: s }); } };
+  function storeFor(type) { return { shipwright: 'ship', ship: 'ship', wright: 'ship', weaponsmith: 'weapons', weapons: 'weapons', weapon: 'weapons', arms: 'weapons', outfitter: 'outfit', store: 'outfit', general: 'outfit', clothier: 'cloth', cloth: 'cloth', tailor: 'cloth', clothing: 'cloth', emporium: 'emporium', shop: 'emporium', trader: 'emporium', trading: 'emporium', market: 'emporium' }[String(type || '').toLowerCase()]; }
+  function openStore(s) {
+    if (!STORES.ship) build();
+    if (!s || !STORES[s]) s = 'ship';
+    Extras.open('shop', { store: s });
+  }
+  window.Town = { gear: gear, skinCol: skinCol, petFx: petFx, build: build, STORES: STORES, SETS: SETS, WSK: WSK, TSK: TSK, drawSpr: drawSpr, SPR: SPR, townOf: townOf, listOf: listOf, storeFor: storeFor, open: openStore };
 })();

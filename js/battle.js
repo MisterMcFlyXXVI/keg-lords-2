@@ -265,8 +265,11 @@
       if (cwr === 'storm' || B.bossType === 'kraken') Cmd.bump('hazard', 1);
       if (cwr === 'ember' || B.captain === 'ashen') Cmd.bump('roar', 1);
     }
-    /* sinking under a flag snaps it; a win fills the grade meter */
-    if (window.Emissary) { if (win) Emissary.addGrade(120); else Emissary.sink(); }
+    /* sinking under a flag snaps it; a win only fills the grade meter for the active flag's faction */
+    if (window.Emissary) {
+      var ef = B.v && B.v.faction;
+      if (win) Emissary.addGrade(120, ef); else Emissary.sink(ef);
+    }
   }
 
   /* ---------------- boss AI ---------------- */

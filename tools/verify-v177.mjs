@@ -3,7 +3,7 @@
    Runs headless Chromium at 390x844 and 844x390, opens the K-11 diorama, the Sea Dog
    keeper talk sheet, the tavern hoard screen, the restoration screen and the tavern
    room, and checks for zero page/console/HTTP errors and no arena fight prompts.
-   Run: KL_CHROME=/tmp/pwb/chromium-1148/chrome-linux/chrome node tools/verify-v177.mjs */
+   Run: KL_CHROME=/path/to/chrome node tools/verify-v177.mjs */
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -25,7 +25,7 @@ const MIME = {
 };
 fs.mkdirSync(SHOTS, { recursive: true });
 const rec = {
-  gate: 'keg-lords-v177', generatedAt: new Date().toISOString(),
+  gate: 'keg-lords-v201', generatedAt: new Date().toISOString(),
   shots: [], checks: [], errors: { page: [], console: [], http: [] }, viewports: {}
 };
 function check(name, ok, detail) {
@@ -50,10 +50,10 @@ function startServer() {
 }
 function launchOptions() {
   const opts = { headless: true, args: ['--disable-dev-shm-usage', '--no-sandbox'] };
-  const exe = [process.env.KL_CHROME, process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE, '/tmp/pwb/chromium-1148/chrome-linux/chrome'].filter(Boolean).find((p) => fs.existsSync(p));
+  const exe = [process.env.KL_CHROME, process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE].filter(Boolean).find((p) => fs.existsSync(p));
   if (exe) opts.executablePath = exe;
-  const lib = '/tmp/sysroot/usr/lib/x86_64-linux-gnu';
-  if (exe && fs.existsSync(lib)) opts.env = Object.assign({}, process.env, { LD_LIBRARY_PATH: lib });
+  const lib = process.env.KL_LIB_PATH || '';
+  if (exe && lib && fs.existsSync(lib)) opts.env = Object.assign({}, process.env, { LD_LIBRARY_PATH: lib + (process.env.LD_LIBRARY_PATH ? ':' + process.env.LD_LIBRARY_PATH : '') });
   return opts;
 }
 function wire(page, errors) {
@@ -179,7 +179,8 @@ async function runView(browser, view, url) {
 async function main() {
   /* Static checks before the browser run */
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  check('sw.js cache bumped to keg-lords-v177', /var CACHE = 'keg-lords-v177';/.test(sw));
+  const swVer = +((/var CACHE = 'keg-lords-v(\d+)'/.exec(sw) || [0, 0])[1]);
+  check('sw.js cache is v201 or newer', swVer >= 201, 'cache=v' + swVer);
   check('sw.js ASSETS no longer lists seadog-arena.js', !/seadog-arena\.js/.test(sw));
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   check('index.html no longer loads seadog-arena.js', !/seadog-arena\.js/.test(html));

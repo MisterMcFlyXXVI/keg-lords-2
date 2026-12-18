@@ -19,9 +19,9 @@ npm run gate     # headless Chromium flow at 390x844 and 844x390
 npm test         # audit + gate
 ```
 
-`npm run gate` drives Title → New Voyage → Captain → Cast-off → Sail → Diorama/sheet/book → Mobile dialogue → Minigame → Explore/Trail, saves fresh captures under `verify_shots/`, and writes `verify_shots/gate-report.json`. CI runs `npm run audit` on push/PR via `.github/workflows/gate.yml`.
+`npm run gate` drives Title → New Voyage → Captain → Cast-off → Sail → Diorama/sheet/book → Mobile dialogue → Minigame → Explore/Trail, saves fresh captures under `verify_shots/`, and writes `verify_shots/gate-report.json`. CI runs `npm run audit` and the Chromium gate on push/PR via `.github/workflows/gate.yml`; the gate report and captures are uploaded as artifacts. If Chromium cannot launch, the gate writes a fatal report and exits non-zero rather than inventing results.
 
-For the gate locally, install Chromium with `npx playwright install chromium` (or set `KL_CHROME`). `node tools/audit-islands.js` is also runnable directly for the full island calibration report.
+For the gate locally, install Chromium with `npx playwright install --with-deps chromium` (or set `KL_CHROME`, with optional `KL_LIB_PATH` for custom builds). `node tools/audit-islands.js` is also runnable directly for the full island calibration report. Latest audit facts: `node --check` passes for all 85 JS/MJS files, raster coverage 106/106 (100%), moorings aligned 106/106, 108 map folders / 784 pins (106 live charts), zero procedural fallbacks, zero floating pins.
 
 ## Controls
 
@@ -35,9 +35,9 @@ Local play works offline in `localStorage`. `js/supabase-config.js` ships a conf
 
 ## Project map
 
-- `index.html`, `sw.js` — app shell and offline cache (`keg-lords-v159`)
+- `index.html`, `sw.js` — app shell and offline cache (`keg-lords-v201`)
 - `js/` — game runtime (sailing, charts/dioramas, minigames, progression, story, cloud sync)
 - `maps/`, `worldMap.json` — painted charts and calibrated hotspot/secret data
 - `tools/audit.mjs`, `tools/gate.mjs`, `tools/audit-islands.js` — repeatable gates
-- `verify_shots/` — latest v157–v159 verification captures and gate report
+- `verify_shots/` — saved verification captures and the latest `gate-report.json` written by the gate
 - `HANDOFF.md` — current systems, cloud/Supabase status, and known limits

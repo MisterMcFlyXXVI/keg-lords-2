@@ -679,6 +679,25 @@
       return;
     }
     if (a === 'shop') {
+      var storeKey = null, raw = String((h && (h.store || h.type || h.id)) || '');
+      if (window.Town && Town.storeFor) storeKey = Town.storeFor(raw);
+      if (!storeKey) {
+        var hs = String((h && h.name) || '') + ' ' + raw + ' ' + String((h && h.sub) || '');
+        hs = hs.toLowerCase();
+        if (/weapon/.test(hs)) storeKey = 'weapons';
+        else if (/outfitter|tool|instrument|equipment/.test(hs)) storeKey = 'outfit';
+        else if (/clothier|tailor|clothing/.test(hs)) storeKey = 'cloth';
+        else if (/emporium|pet/.test(hs)) storeKey = 'emporium';
+        else if (/shipwright|wright/.test(hs)) storeKey = 'ship';
+      }
+      if (raw.toLowerCase() === 'trader' || raw.toLowerCase() === 'trading') {
+        if (window.Portraits && Portraits.talkOutpost) {
+          var isl = window.World && D.islandId ? World.islandById(D.islandId) : null;
+          Portraits.talkOutpost('trader', { region: (isl && isl.region) || null, island: D.islandId, id: h.id, name: h.name, cat: h.cat, type: h.type, store: h.store });
+          sfx('talk'); syncChrome(); return;
+        }
+      }
+      if (storeKey && window.Town && Town.open) { Town.open(storeKey); sfx('ui'); syncChrome(); return; }
       g.shopCat = h.cat | 0; g.shopSel = 0; g.shopScroll = 0;
       g.state = 'shop'; sfx('ui');
     } else if (a === 'tavern') {
@@ -764,23 +783,21 @@
     (window.Crew && Crew.TIERS ? Crew.TIERS : []).forEach(function (t) {
       rows.push({ n: t.n, name: t.name, cost: t.cost, open: tier >= t.n, desc: t.desc });
     });
-    rows.push({ n: 4, name: 'SPECTRAL GROTTO', cost: 0, open: legendOpen(), desc: 'PIRATE LEGEND: 3 GUILDS AT LEVEL 50.' });
     rows.forEach(function (r, i) {
       var y = 66 + i * 42;
       R(ctx, 54, y, 372, 36, r.open ? '#cfe8d0' : r.n === tier + 1 ? '#f0e0b0' : '#e4d8bc');
       R(ctx, 54, y, 372, 1, '#8a7448'); R(ctx, 54, y + 35, 372, 1, '#8a7448');
       text(ctx, 'STAGE ' + r.n + '  ' + r.name, 62, y + 5, { color: r.open ? 'green' : 'ink', shadow: null });
       text(ctx, r.desc, 62, y + 16, { color: 'brown', shadow: null });
-      if (r.n < 4) text(ctx, r.open ? 'OPEN' : r.cost + ' G', 416, y + 10, { color: r.open ? 'green' : 'brown', align: 'right', shadow: null });
-      else text(ctx, r.open ? 'OPEN' : legendProgress() + '/3 GUILDS', 416, y + 10, { color: r.open ? 'green' : 'brown', align: 'right', shadow: null });
+      text(ctx, r.open ? 'OPEN' : r.cost + ' G', 416, y + 10, { color: r.open ? 'green' : 'brown', align: 'right', shadow: null });
     });
     text(ctx, m.msg || (next ? 'THE NEXT STAGE WAITS FOR THE CREW HOARD.' : 'THE HALL IS WHOLE.'), 240, 248, { color: m.msg && /SHORT|NEEDS/.test(m.msg) ? 'red' : 'brown', align: 'center', shadow: null });
     if (next) {
       var can = (window.Crew ? Crew.hoard() : 0) >= next.cost;
-      var label = next.n ? (can ? 'FUND STAGE ' + next.n + ' - ' + next.cost + ' G' : 'NEED ' + next.cost + ' G - STAGE ' + next.n) : (can ? 'FUND THE HALL' : 'THE HOARD IS SHORT');
+      var label = can ? 'FUND STAGE ' + next.n + ' - ' + next.cost + ' G' : 'NEED ' + next.cost + ' G - STAGE ' + next.n;
       mBtn(ctx, 58, 268, 228, 24, label, can ? 'wood' : 'parch', hallAction);
     } else {
-      mBtn(ctx, 58, 268, 228, 24, legendOpen() ? 'ENTER THE SPECTRAL GROTTO' : 'SPECTRAL GROTTO IS LEGEND ONLY', legendOpen() ? 'wood' : 'parch', function () { if (legendOpen() && window.Legend) { closeAll(); Legend.open(); } });
+      mBtn(ctx, 58, 268, 228, 24, legendOpen() ? 'ENTER THE SPECTRAL GROTTO' : 'SPECTRAL GROTTO: ' + legendProgress() + '/3 GUILDS', legendOpen() ? 'wood' : 'parch', function () { if (legendOpen() && window.Legend) { closeAll(); Legend.open(); } });
     }
     mBtn(ctx, 300, 268, 126, 24, 'LEAVE', 'dark', closeModal);
   }
@@ -839,8 +856,19 @@
         personal += out.personal; hoard += out.hoard; rep += out.rep;
       }
     });
-    if (window.Emissary) { Emissary.addGrade(80 + list.length * 40); Emissary.addHeat(reaper ? 0.45 : 0.25); }
-    if (window.Extras) { try { Extras.guildXp('souls', 80 + list.length * 30); Extras.stat('chest', list.length); Extras.save(); } catch (e) { } }
+    if (window.Emissary && Emissary.active && Emissary.active()) {
+      Emissary.addGrade(80 + list.length * 40, 'souls');
+      if (Emissary.active() === 'reaper') Emissary.addHeat(0.45);
+    }
+    if (window.Extras) {
+      try {
+        var sx = Extras.S(); sx.treasure = sx.treasure || {};
+        list.forEach(function (c) { sx.treasure[(c.ashen ? 'ashen-' : '') + ['castaway', 'seafarer', 'marauder', 'captain'][c.tier | 0]] = 1; });
+        Extras.guildXp('souls', 80 + list.length * 30); Extras.stat('chest', list.length);
+        if (window.Cmd && Cmd.check) Cmd.check();
+        Extras.save();
+      } catch (e) { }
+    }
     if (window.Game && Game.g) Game.g.rep += rep;
     if (window.Game && Game.ensureLead) Game.ensureLead('A TAVERN RUMOR');
     if (window.Crew) Crew.logLine('THE SERVANT OF THE FLAME TOOK ' + list.length + ' LOOT FOR ' + base + 'g' + (reaper ? ' UNDER THE REAPER FLAG.' : '.'));

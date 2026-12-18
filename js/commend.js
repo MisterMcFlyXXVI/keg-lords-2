@@ -1,4 +1,4 @@
-/* Keg Lords — Commendations ledger: 25 tracked milestones with unlocks.
+/* Keg Lords — Commendations ledger: 38 tracked milestones with unlocks.
    Progress reads data the game already keeps (bestiary, treasure, fish dex, field pages, hoard,
    trails) plus a small counter map in Extras.S().cd for events other systems report. */
 (function () {
@@ -9,11 +9,11 @@
   var LIST = [
     { id: 'first_blood', g: 'combat', n: 'FIRST BLOOD', d: 'SLAIN YOUR FIRST BOSS.', c: 'boss', goal: 1, r: 'SALT-STAINED BANDANA' },
     { id: 'skiff', g: 'combat', n: 'SKIFF SCRAPPER', d: 'SINK 3 SKELETON SLOOPS.', c: 'skelly', goal: 3, r: 'CHARRED BOWSPRIT' },
-    { id: 'powder', g: 'combat', n: 'POWDER MONKEY', d: "DETONATE 5 CROW'S NEST KEGS IN BATTLE.", c: 'keg', goal: 5, r: 'BLASTED FUSE COAT + SINGED TRICORN' },
-    { id: 'deep', g: 'combat', n: 'BANE OF THE DEEP', d: 'SLAY THE KRAKEN AND THE MEGALODON.', c: 'deep', goal: 2, r: 'ABYSSAL JAWBONE FIGUREHEAD + KRAKEN-INK SAILS' },
-    { id: 'storm', g: 'sailing', n: 'STORM CHASER', d: 'RIDE OUT 3 STORMS WITH KEGS ABOARD.', c: 'storm', goal: 3, r: 'LIGHTNING-ROD FIGUREHEAD + STORM-GLASS LANTERN' },
+    { id: 'powder', g: 'combat', n: 'POWDER MONKEY', d: "DETONATE 5 CROW'S NEST KEGS IN BATTLE.", c: 'keg', goal: 5, r: 'BLASTED FUSE COAT' },
+    { id: 'deep', g: 'combat', n: 'BANE OF THE DEEP', d: 'SLAY THE KRAKEN AND THE MEGALODON.', c: 'deep', goal: 2, r: 'KRAKEN INK SAILS' },
+    { id: 'storm', g: 'sailing', n: 'STORM CHASER', d: 'RIDE OUT 3 STORMS WITH KEGS ABOARD.', c: 'storm', goal: 3, r: 'STORM GLASS SAILS' },
     { id: 'sails', g: 'sailing', n: "TRIMMER'S PATIENCE", d: 'SAIL 20 MINUTES UNDER TRIMMED SAILS.', c: 'trim', goal: 20, r: 'GLACIER-SCALE SAILS' },
-    { id: 'voyage10', g: 'sailing', n: 'OLD SALT', d: 'COMPLETE 10 VOYAGES.', c: 'voyage', goal: 10, r: 'WEATHERED HELM' },
+    { id: 'voyage10', g: 'sailing', n: 'OLD SALT', d: 'COMPLETE 10 VOYAGES.', c: 'voyage', goal: 10, r: 'STORM-GLASS COAT' },
     { id: 'lagoon', g: 'sailing', n: 'SHALLOW DRAUGHT', d: 'CROSS 25 SHALLOW TILES LANDFALL TO LANDFALL.', c: 'shallow', goal: 25, r: 'SANDBAR KEEL' },
     { id: 'fish5', g: 'fishing', n: 'FISHMONGER', d: 'LAND 5 SPECIES.', c: 'fish', goal: 5, r: 'BONE HOOK CHARM' },
     { id: 'gross', g: 'fishing', n: 'THE ONE THAT GOT AWAY', d: 'LAND A 90G FISH.', c: 'bigfish', goal: 1, r: 'GILDED HARPOONER CUTLASS' },
@@ -22,14 +22,14 @@
     { id: 'treasure5', g: 'factions', n: 'TREASURE TALLY', d: 'TURN IN ALL FIVE TREASURE KINDS.', c: 'treasure', goal: 5, r: 'HOARDER LEDGER SATCHEL' },
     { id: 'order', g: 'factions', n: 'ORDER OF BONES', d: 'CLEAR 10 BOUNTIES.', c: 'bounty', goal: 10, r: 'ORDER OF SOULS MASK' },
     { id: 'trade', g: 'factions', n: 'CARGOMASTER', d: 'DELIVER 5 CARGO CONTRACTS.', c: 'cargo', goal: 5, r: 'MERCHANT ACCOUNTANT COAT' },
-    { id: 'letter', g: 'factions', n: "LARINNA'S FAVOUR", d: 'REDEEM 3 LETTERS OF RECOMMENDATION.', c: 'letter', goal: 3, r: 'DOCKMASTER TRICORN' },
+    { id: 'letter', g: 'factions', n: "LARINNA'S FAVOUR", d: 'REDEEM 3 LETTERS OF RECOMMENDATION.', c: 'letter', goal: 3, r: 'GILT DOCKMASTER TRICORN' },
     { id: 'hoard5', g: 'hoard', n: 'FULL POCKET', d: 'REACH A 5,000g CREW HOARD.', c: 'hoard', goal: 5000, r: 'GILDED TANKARD' },
     { id: 'hoard15', g: 'hoard', n: 'HOARD ARCHITECT', d: 'CONTRIBUTE 15,000g TO THE K-11 HOARD.', c: 'hoard', goal: 15000, r: 'SOVEREIGN GUILDMASTER TITLE' },
-    { id: 'tier3', g: 'hoard', n: 'THE HALL STANDS', d: 'RAISE THE TAVERN TO TIER 3.', c: 'tier', goal: 3, r: 'SEA DOG CREST' },
-    { id: 'restore', g: 'hoard', n: 'HOMECOMING', d: 'FINISH ALL FOUR K-11 RESTORATION STAGES.', c: 'stage', goal: 4, r: 'SPIRE BANNER PENNANT' },
-    { id: 'pages', g: 'explore', n: 'FIELD SCHOLAR', d: 'FIND 10 FIELD PAGES.', c: 'pages', goal: 10, r: "EXPLORER'S JOURNAL COVER" },
+    { id: 'tier3', g: 'hoard', n: 'THE DRY-DOCK STANDS', d: 'RESTORE K-11 STAGE 3 (SHIPWRIGHT DRY-DOCK).', c: 'tier', goal: 3, r: 'SEA DOG CREST' },
+    { id: 'restore', g: 'hoard', n: 'HOMECOMING', d: 'FINISH ALL FOUR K-11 RESTORATION STAGES.', c: 'stage', goal: 4, r: 'SPIRE BANNER SAILS' },
+    { id: 'pages', g: 'explore', n: 'FIELD SCHOLAR', d: 'FIND 10 FIELD PAGES.', c: 'pages', goal: 10, r: 'GLACIER-SCALE COAT' },
     { id: 'trails', g: 'explore', n: 'PATHFINDER', d: 'FINISH 3 CARTOGRAPHER TRAILS.', c: 'trails', goal: 3, r: 'TRAILBLAZER COMPASS' },
-    { id: 'wrecks', g: 'explore', n: 'DEPTHS DIVER', d: 'LOOT 10 SUNKEN WRECKS.', c: 'wreck', goal: 10, r: 'BARNACLE HULL + BRASS DIVING HELM' },
+    { id: 'wrecks', g: 'explore', n: 'DEPTHS DIVER', d: 'LOOT 10 SUNKEN WRECKS.', c: 'wreck', goal: 10, r: 'BARNACLE HULL COAT' },
     { id: 'commended', g: 'explore', n: 'COMMENDED', d: 'EARN 10 OTHER COMMENDATIONS.', c: 'cmd', goal: 10, r: 'GOLD-LEAF CAPTAIN COAT' },
     { id: 'seadog', g: 'hoard', n: 'GLORIOUS SEA DOG', d: 'BUILD ALL FOUR K-11 KIT-OUT PROPS.', c: 'kitout', goal: 4, r: 'SEA DOG HOUSE CREST' },
     /* v167: ship cosmetic set locks — every track reads real counters bumped by play */
@@ -46,7 +46,7 @@
     { id: 'egg_curio', g: 'explore', n: 'CURIO COLLECTOR', d: 'FIND ALL 7 NEW ISLAND EASTER-EGG VIGNETTES.', c: 'eggs_new', goal: 7, r: 'TRICORN CRAB HAT' },
     { id: 'field50', g: 'explore', n: 'SECRET HUNTER', d: 'RECORD 50 FIELD JOURNAL DISCOVERIES.', c: 'pages', goal: 50, r: 'CHARTMASTER SAILS' },
     { id: 'tale_compass', g: 'explore', n: 'THE SUNKEN SOVEREIGN', d: "COMPLETE TALL TALE I: THE SUNKEN SOVEREIGN'S COMPASS.", c: 'tale1', goal: 1, r: "SOVEREIGN'S HEIR" },
-    { id: 'tale_glacial', g: 'explore', n: 'CROWN OF THE GLACIAL ABYSS', d: 'COMPLETE TALL TALE II AND CLAIM THE FROSTBOUND RELIC.', c: 'tale2', goal: 1, r: 'FROSTBOUND SOVEREIGN' }
+    { id: 'tale_glacial', g: 'explore', n: 'CROWN OF THE GLACIAL ABYSS', d: 'COMPLETE TALL TALE II AND CLAIM THE FROSTBOUND RELIC.', c: 'tale2', goal: 1, r: 'FROSTBOUND CROWN FIGUREHEAD' }
   ];
   var GROUPS = [['combat', 'COMBAT'], ['sailing', 'SAILING'], ['fishing', 'FISHING'], ['factions', 'FACTIONS'], ['hoard', 'CREW HOARD'], ['explore', 'EXPLORATION']];
 
@@ -76,7 +76,8 @@
       case 'hoard': return Math.max(C.hoardBase | 0, C.hoard | 0);
       case 'tier': return C.hoardTier | 0;
       case 'stage': return window.Restoration && Restoration.stage ? Restoration.stage() : 1;
-      case 'kitout': var kk = C.kit || {}, kn = 0; for (var ki in kk) if (kk[ki]) kn++; return kn;
+      case 'kitout': var kk = C.kit || {}, kn = 0; ['stage', 'range', 'kitchen', 'lanterns'].forEach(function (ki) { if (kk[ki]) kn++; }); return kn;
+      case 'wrecks': return (s.cd.wreck | 0) || (s.cd.wrecks | 0);
       case 'cmd': return Object.keys(s.cmd).length;
       case 'gold': return (window.Crew && Crew.personal ? Crew.personal() : 0) | 0;
       case 'legend': return (window.Extras && Extras.legendUnlocked && Extras.legendUnlocked()) ? 1 : 0;

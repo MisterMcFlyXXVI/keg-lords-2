@@ -320,7 +320,7 @@
         var th = 96;
         Art.panel(ctx, 8, y, 464, th, 'hud');
         if (next) { rr(ctx, P.brass, 8, y, 464, 2); rr(ctx, P.brass, 8, y + th - 2, 464, 2); }
-        fitLabel(ctx, 'TIER ' + t.n + '  ' + t.name, 20, y + 10, 330, owned ? 'bone' : next ? 'brass' : 'steel', { maxLines: 1, mid: 4 });
+        fitLabel(ctx, 'STAGE ' + t.n + '  ' + t.name, 20, y + 10, 330, owned ? 'bone' : next ? 'brass' : 'steel', { maxLines: 1, mid: 4 });
         fitLabel(ctx, t.desc || '', 20, y + 40, 440, owned ? 'green' : 'steel', { maxLines: 3, mid: 4 });
         Art.text(ctx, owned ? 'OPEN' : next ? t.cost + ' G' : 'LOCKED', 460, y + 24, { color: owned ? 'green' : next ? 'brass' : 'grey', align: 'right', scale: 2, shadow: 'dark' });
         if (next) chot.push({ x: 8, y: y, w: 464, h: th, act: 'tier' });
@@ -384,21 +384,21 @@
     Art.text(ctx, 'HOARD ' + hoard() + ' G', vw - 158, 14, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
     Art.text(ctx, Viewport.clipText(ledger, 46), 14, 45, { color: 'steel', scale: 2, shadow: 'dark' });
     if (multi) hot.push({ x: 8, y: 42, w: vw - 16, h: 24, act: 'worldcycle' });
-    var ly = 70;
+    var ly = 64;
     for (var i2 = 0; i2 < Crew.TIERS.length; i2++) {
       var t2 = Crew.TIERS[i2];
       var owned2 = Crew.S.hoardTier >= t2.n, next2 = Crew.S.hoardTier === t2.n - 1;
-      Art.panel(ctx, 8, ly, 336, 41, 'hud');
-      if (next2) { rr(ctx, P.brass, 8, ly, 336, 2); rr(ctx, P.brass, 8, ly + 39, 336, 2); }
-      fitLabel(ctx, 'T' + t2.n + ' ' + t2.name, 16, ly + 13, 232, owned2 ? 'bone' : next2 ? 'brass' : 'steel', { maxLines: 1, mid: 4 });
-      Art.text(ctx, owned2 ? 'OPEN' : next2 ? t2.cost + ' G' : 'LOCKED', 336, ly + 13, { color: owned2 ? 'green' : next2 ? 'brass' : 'grey', align: 'right', scale: 2, shadow: 'dark' });
-      if (next2) hot.push({ x: 8, y: ly, w: 336, h: 41, act: 'tier' });
-      ly += 45;
+      Art.panel(ctx, 8, ly, 336, 32, 'hud');
+      if (next2) { rr(ctx, P.brass, 8, ly, 336, 2); rr(ctx, P.brass, 8, ly + 30, 336, 2); }
+      fitLabel(ctx, 'S' + t2.n + ' ' + t2.name, 16, ly + 9, 232, owned2 ? 'bone' : next2 ? 'brass' : 'steel', { maxLines: 1, mid: 4 });
+      Art.text(ctx, owned2 ? 'OPEN' : next2 ? t2.cost + ' G' : 'LOCKED', 336, ly + 9, { color: owned2 ? 'green' : next2 ? 'brass' : 'grey', align: 'right', scale: 2, shadow: 'dark' });
+      if (next2) hot.push({ x: 8, y: ly, w: 336, h: 32, act: 'tier' });
+      ly += 35;
     }
-    mBtn(ctx, 'DONATE 100G', 8, ly + 2, 164, 42, false, 'brass');
-    mBtn(ctx, 'DONATE 1000G', 178, ly + 2, 166, 42, false, 'brass');
-    hot.push({ x: 8, y: ly + 2, w: 164, h: 42, act: 'donate', index: 100 });
-    hot.push({ x: 178, y: ly + 2, w: 166, h: 42, act: 'donate', index: 1000 });
+    mBtn(ctx, 'DONATE 100G', 8, ly + 2, 164, 34, false, 'brass');
+    mBtn(ctx, 'DONATE 1000G', 178, ly + 2, 166, 34, false, 'brass');
+    hot.push({ x: 8, y: ly + 2, w: 164, h: 34, act: 'donate', index: 100 });
+    hot.push({ x: 178, y: ly + 2, w: 166, h: 34, act: 'donate', index: 1000 });
     var rx = 352, rw = vw - rx - 8;
     Art.text(ctx, 'HIDEOUT KIT-OUT', rx + 2, 44, { color: 'steel', scale: 2, shadow: 'dark' });
     var kw = Math.floor((rw - 6) / 2);
@@ -630,7 +630,7 @@
       var owned = Crew.S.hoardTier >= t.n;
       var next = Crew.S.hoardTier === t.n - 1;
       plate(ctx, 20, y, 440, 24, owned ? 'green' : next ? 'amber' : 'dark', next);
-      Art.text(ctx, 'TIER ' + t.n + '  ' + t.name, 28, y + 4, { color: owned ? 'white' : next ? 'gold' : 'grey', shadow: 'dark' });
+      Art.text(ctx, 'STAGE ' + t.n + '  ' + t.name, 28, y + 4, { color: owned ? 'white' : next ? 'gold' : 'grey', shadow: 'dark' });
       if (t.desc) Art.text(ctx, t.desc, 28, y + 14, { color: owned ? 'green' : 'grey', shadow: 'dark' });
       Art.text(ctx, owned ? 'OPEN' : next ? t.cost + ' G' : 'LOCKED', 450, y + 9, { color: owned ? 'green' : next ? 'gold' : 'grey', align: 'right', shadow: 'dark' });
       if (next) hot.push({ x: 20, y: y, w: 440, h: 24, act: 'tier' });
@@ -649,7 +649,7 @@
     }
     Art.panel(ctx, 20, 248, 232, 58, 'parch');
     Art.text(ctx, 'DONATE TO THE HOARD', 136, 253, { color: 'dark', align: 'center', shadow: null });
-    Art.text(ctx, 'PERSONAL GOLD MAKES TIERS.', 136, 264, { color: 'brown', align: 'center', shadow: null });
+    Art.text(ctx, 'PERSONAL GOLD MAKES STAGES.', 136, 264, { color: 'brown', align: 'center', shadow: null });
     button(ctx, 38, 276, 96, 18, 'amber');
     button(ctx, 138, 276, 96, 18, 'amber');
     Art.text(ctx, 'DONATE 100G', 86, 281, { color: 'white', align: 'center', shadow: 'dark' });

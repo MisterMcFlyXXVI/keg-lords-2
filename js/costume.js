@@ -146,7 +146,31 @@
       patch: patch, pal: pal
     };
   }
-  function lookKey(look) { return [look.baseId, look.outfit || 'rags'].join('|'); }
+  function lookKey(look) { return [look.baseId, look.outfit || 'rags', look.patch || 'none'].join('|'); }
+  var PATCH_COL = { black: '#0a141b', gold: '#f9c74f' };
+  function patchColor(p) {
+    if (!p) return null;
+    p = String(p);
+    if (p.charAt(0) === '#') return p;
+    return PATCH_COL[p] || null;
+  }
+  /* eye patch overlay drawn in raster pixels: matching game frame (strap + patch over the left eye) */
+  function drawEyePatch(g, patch, ox, oy, w, mirror) {
+    var col = patchColor(patch); if (!col) return;
+    function r(x, y, rw, rh) { g.fillStyle = col; g.fillRect(ox + (mirror ? w - x - rw : x), oy + y, rw, rh); }
+    r(21, 9, 7, 1);
+    r(25, 9, 3, 3);
+    g.fillStyle = '#0a141b';
+    g.fillRect(ox + (mirror ? w - 26 - 1 : 26), oy + 10, 1, 1);
+  }
+  function drawBustPatch(g, patch) {
+    var col = patchColor(patch); if (!col) return;
+    g.fillStyle = col;
+    g.fillRect(16, 11, 8, 1);
+    g.fillRect(18, 11, 5, 4);
+    g.fillStyle = '#2a1a10';
+    g.fillRect(17, 11, 1, 1);
+  }
 
   /* ------------------------------------------------------------ raster assets + caches */
   var IMG = {};      /* tag: { strip, bust, img objects } */
@@ -239,7 +263,7 @@
   function composeStrip(opts, dir) {
     if (typeof opts === 'string') opts = { base: opts };
     opts = opts || {};
-    var look = resolveLook(opts.pal || opts, { base: opts.base, outfit: opts.outfit });
+    var look = resolveLook(opts.pal || opts, { base: opts.base, outfit: opts.outfit, patch: opts.patch !== undefined ? opts.patch : (opts.pal && opts.pal.patch) });
     dir = normDir(dir || opts.dir || 'down');
     var key = lookKey(look) + '|' + dir;
     if (stripCache[key]) return stripCache[key];
@@ -250,6 +274,7 @@
       var os = sourceStrip(look.outfit, dir, 'outfit');
       if (os) g.drawImage(os, 0, 0, STRIP_W, CH);
     }
+    if (look.patch) for (var f = 0; f < NF; f++) drawEyePatch(g, look.patch, f * CW, 0, CW, dir === 'left');
     stripCache[key] = c;
     return c;
   }
@@ -257,12 +282,12 @@
   function composeFrame(opts, dir, frame) {
     if (typeof opts === 'string') opts = { base: opts };
     opts = opts || {};
-    var look = resolveLook(opts.pal || opts, { base: opts.base, outfit: opts.outfit });
+    var look = resolveLook(opts.pal || opts, { base: opts.base, outfit: opts.outfit, patch: opts.patch !== undefined ? opts.patch : (opts.pal && opts.pal.patch) });
     dir = normDir(dir || opts.dir || 'down');
     frame = ((frame | 0) % NF + NF) % NF;
     var key = lookKey(look) + '|' + dir + '|' + frame;
     if (frameCache[key]) return frameCache[key];
-    var st = composeStrip({ base: look.baseId, outfit: look.outfit }, dir);
+    var st = composeStrip({ base: look.baseId, outfit: look.outfit, patch: look.patch }, dir);
     var c = mkCanvas(CW, CH), g = ctxOf(c);
     g.drawImage(st, frame * CW, 0, CW, CH, 0, 0, CW, CH);
     frameCache[key] = c;
@@ -272,13 +297,14 @@
   function composeBust(opts) {
     if (typeof opts === 'string') opts = { base: opts };
     opts = opts || {};
-    var look = resolveLook(opts.pal || opts, { base: opts.base, outfit: opts.outfit });
+    var look = resolveLook(opts.pal || opts, { base: opts.base, outfit: opts.outfit, patch: opts.patch !== undefined ? opts.patch : (opts.pal && opts.pal.patch) });
     var key = lookKey(look);
     if (bustCache[key]) return bustCache[key];
     var c = mkCanvas(BUST, BUST), g = ctxOf(c);
     var bi = bustImg(look.baseId);
     if (bi) g.drawImage(bi, 0, 0, BUST, BUST);
     if (look.outfit) { var oi = bustImg(look.outfit); if (oi) g.drawImage(oi, 0, 0, BUST, BUST); }
+    if (look.patch) drawBustPatch(g, look.patch);
     bustCache[key] = c;
     return c;
   }
@@ -287,7 +313,7 @@
   function drawLook(ctx, look, dir, frame) {
     if (!ctx) return null;
     if (!look || !look.baseId) look = resolveLook(look || {}, {});
-    var frameCv = composeFrame({ base: look.baseId, outfit: look.outfit }, dir || 'down', frame || 0);
+    var frameCv = composeFrame({ base: look.baseId, outfit: look.outfit, patch: look.patch }, dir || 'down', frame || 0);
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(frameCv, 0, 0);
     return look;
@@ -297,7 +323,7 @@
     if (!ctx) return false;
     var look = resolveLook(pal || {}, {});
     ctx.imageSmoothingEnabled = false;
-    var frameCv = composeFrame({ base: look.baseId, outfit: look.outfit }, dir, f | 0);
+    var frameCv = composeFrame({ base: look.baseId, outfit: look.outfit, patch: look.patch }, dir, f | 0);
     ctx.drawImage(frameCv, 0, 0);
     return true;
   }
@@ -312,7 +338,7 @@
     frame = ((frame | 0) % NF + NF) % NF;
     var key = lookKey(look) + '|' + frame;
     if (deckCache[key]) return deckCache[key];
-    var fr = composeFrame({ base: look.baseId, outfit: look.outfit }, 'down', frame);
+    var fr = composeFrame({ base: look.baseId, outfit: look.outfit, patch: look.patch }, 'down', frame);
     deckCache[key] = fr;
     return fr;
   }

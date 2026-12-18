@@ -1,8 +1,8 @@
 # HANDOFF — Keg Lords
 
 - **Repo:** `MisterMcFlyXXVI/keg-lords-2`
-- **Cache:** `sw.js` = `keg-lords-v159`
-- **Baseline:** `733f16b` (v158) plus the v159 regression gates, cloud story sync, and repository cleanup.
+- **Cache:** `sw.js` = `keg-lords-v201`
+- **Baseline:** `0caf8d1` plus Pass 3 (unified K-11 ladder, outpost shop routing, commendation/emissary fixes, ship cosmetics/portrait aliases, CI gate and docs hygiene).
 
 ## Quick start
 
@@ -21,11 +21,11 @@ npm run gate              # headless Chromium flow at 390x844 and 844x390
 npm test                  # audit then gate
 ```
 
-`npm run gate` needs a Chromium binary. CI only runs `npm run audit`; for a local gate run, install Playwright Chromium (`npx playwright install chromium`) or point `KL_CHROME` at a Chromium executable.
+`npm run gate` needs a Chromium binary. CI runs both `npm run audit` and the gate (with Chromium system libraries installed) and uploads `verify_shots/gate-report.json` plus `gate-*.png` as artifacts. For a local gate run, install Playwright Chromium (`npx playwright install --with-deps chromium`) or point `KL_CHROME` at a Chromium executable (optional `KL_LIB_PATH` for extra shared libraries).
 
 ## Current world
 
-- **106 live charts, 784 pins.** `node tools/audit-islands.js` reports `RASTER COVERAGE 106/106 (100%)`, `MAPS 106`, `MOORING ALIGNED 106/106`, `PROCEDURAL FALLBACKS 0`, `MAPS 108 PINS 785` (includes the two shared template charts), and `FLOATING 0`.
+- **106 live charts, 784 pins.** `node tools/audit-islands.js` reports `RASTER COVERAGE 106/106 (100%)`, `MAPS 106`, `MOORING ALIGNED 106/106`, `PROCEDURAL FALLBACKS 0`, `MAPS 108 PINS 784` (includes the two shared template charts), and `FLOATING 0`.
 - Every live island is a committed `maps/<slug>/ground.png` painting rendered at native resolution. `js/raster-islands.js` carries the alpha-derived collision/shelf manifest; there is no procedural island fallback.
 - The old walkable foot mode is retired. The audit gate asserts **0** runtime references to it; islands open as non-traversable scenic dioramas with pins, secrets, and challenges.
 - World data lives in `worldMap.json`; map folders also contain `island.json` (hotspots, blurb, secrets, ambience). `tools/audit-islands.js` validates pins, secrets, journal entries, and moorings.
@@ -36,7 +36,8 @@ npm test                  # audit then gate
 - **Viewport and shell:** responsive buffers — 480-wide tall portrait, full-width 320-tall landscape, and legacy 480x320 desktop — with integer/pixelated rendering, safe-area insets, 44 CSS px touch targets, DOM d-pad/A-B controls, and brass/bone/steel HUD tokens (`js/viewport.js`, `index.html`).
 - **Open sea:** raster sailing with steering, sail states, currents, tailwind, shoals, spyglass, ship cosmetics/livery, cargo chests and curses, fishing, pets, floating wreckage, and exploration events (`js/game.js`, `js/world.js`, `js/horizon.js`, `js/fishing.js`, `js/pets.js`, `js/curse.js`).
 - **Dioramas and minigames:** scenic charts with pan/zoom, 16x16 pin art with expanded touch targets, boardable NPC talk sheets, field journal secrets, and the shared minigame shell (`dig`, `vault`, `lock`, `duel`) with wipes, hit-stop, shake, and tap/swipe/hold input (`js/island-diorama.js`, `js/minigame-shell.js`, `js/portraits.js`).
-- **Progression and economy:** pirate ranks, guild/emissary tiers, outpost keepers, ship upgrades, personal gold and crew hoard, cosmetics and guild milestone rewards, K-11 restoration tiers/kit, the K-11 stronghold hall, and the Legend/Athena's Fortune track (`js/crew.js`, `js/extras.js`, `js/emissary.js`, `js/rewards.js`, `js/legend.js`, `js/costume.js`, `js/sailmotif.js`).
+- **Progression and economy:** pirate ranks, guild/emissary tiers (pay bonus only while a flag flies; combat grade/sink scoped to the active faction; lower clears heat), outpost keepers routed to `Town.STORES` shops, ship upgrades, personal gold and crew hoard, cosmetics and guild milestone rewards, one canonical four-stage K-11 restoration ladder (legacy 3-tier saves migrate into `S.kit.r2/r3`; bonuses live only in `Restoration.voyBonus/hullBonus/hoardBonus`), the K-11 stronghold hall, and the Legend/Athena's Fortune track (`js/crew.js`, `js/extras.js`, `js/emissary.js`, `js/rewards.js`, `js/legend.js`, `js/costume.js`, `js/sailmotif.js`).
+- **Commendations:** 38 tracked entries. All counters are wired (`storm`, `trim`, `shallow`, `bigfish`, `regions`, `trophy`, `bounty`, `cargo`, `treasure`, `letter`, `wreck`), K-11 kit-out counts only the four whitelisted props, reward descriptions match `Rewards.R`, and reward garments/sails map to registered items with matching names.
 - **Story and trails:** the four-chapter Mister McFly XXVI story layered over the Gilded Sands arc, plus Cartographer's Trails, Explore/field journal, and the scrolling trail overlay (`js/story.js`, `js/arc.js`, `js/trails.js`, `js/explore.js`, `js/commend.js`).
 - **Trails/exploration:** `Trails.start(0)` starts the three-leg short trail; pins are drawn by the diorama; rewards include gold, hoard, Pathfinder rank, and a cursed chest or collector's trinket.
 
@@ -50,21 +51,23 @@ npm test                  # audit then gate
 ## Verification gates and artifacts
 
 - **`npm run audit`** (`tools/audit.mjs`): runs `node --check` on every `.js`/`.mjs` outside `node_modules`/`.git`, runs `tools/audit-islands.js` and asserts 100% raster coverage, aligned moorings, zero procedural fallbacks, zero floating pins, and zero legacy foot-mode runtime references.
-- **`npm run gate`** (`tools/gate.mjs`): starts its own local static server and drives a fresh headless Chromium context at **390x844 (portrait, 2x DPR)** and **844x390 (landscape, 1x DPR)** through Title → New Voyage → Captain → Cast-off (24s timeline + SKIP tap) → Sail → Diorama overview → hotspot sheet → book overlay → mobile dialogue panel → dig minigame → Explore/Trail. It writes `verify_shots/gate-report.json` (per-viewport checks, state capture, errors) and exits non-zero on any failed check, page error, console error, or HTTP error. Latest pass: **66/66 checks, 0 errors**.
-- **CI:** `.github/workflows/gate.yml` runs `npm ci` and `npm run audit` on every push and pull request. `.github/workflows/bake-sprites.yml` remains the optional headless Blender sprite baker.
-- **Kept verification shots:** v157 mobile layout captures (`verify_shots/mobile-390x844-1x-*.png`, `mobile-390x844-2x-*.png`, `mobile-844x390-1x-*.png`), v158 Sea Dog Arena captures (`seadog-arena-hub.png`, `seadog-arena-fight.png`), and v159 gate captures (`verify_shots/gate-390-*.png`, `gate-844-*.png`, plus `gate-report.json`). The retired `screenshots/` directory, obsolete `ART_AUDIT.md`, old capture scripts, and historical reports were removed to cut `verify_shots/` from ~151 MB to the essential latest gate shots.
+- **`npm run gate`** (`tools/gate.mjs`): starts its own local static server and drives a fresh headless Chromium context at **390x844 (portrait, 2x DPR)** and **844x390 (landscape, 1x DPR)** through Title → New Voyage → Captain → Cast-off (24s timeline + SKIP tap) → Sail → Diorama overview → hotspot sheet → book overlay → mobile dialogue panel → dig minigame → Explore/Trail. It writes `verify_shots/gate-report.json` (per-viewport checks, state capture, errors, label `keg-lords-v201`) and exits non-zero on any failed check, page error, console error, or HTTP error. If Chromium cannot launch, it records a fatal report with a clear fallback message and exits non-zero instead of reporting a pass. No hardcoded workspace or shared-library paths remain; use `KL_CHROME` / `KL_LIB_PATH` only when overriding Playwright.
+- **CI:** `.github/workflows/gate.yml` runs `npm ci` + `npm run audit` in an audit job and installs Chromium with system libraries (`npx playwright install --with-deps chromium`) to run `node tools/gate.mjs` in a gate job; `verify_shots/gate-report.json` and `gate-*.png` are uploaded as artifacts. `.github/workflows/bake-sprites.yml` remains the optional headless Blender sprite baker.
+- **Verification artifacts:** `verify_shots/` keeps the committed historical captures plus the latest gate captures and `gate-report.json`; each gate run overwrites `gate-390-*.png`, `gate-844-*.png`, and `gate-report.json`. Retired scripts, the old `screenshots/` directory, and obsolete reports are not part of the current workflow.
 
-## Recent v159 changes
+## Recent changes (through v201)
 
-- Added repeatable `test` / `audit` / `gate` scripts and the push/PR audit workflow.
-- Unified `kl_arc_v1` story flags into cloud saves with timestamped true-flag union merging across local and cloud copies.
-- Fixed mobile cast-off SKIP click-through: the DOM top bar now stays hidden for 320 ms after cast-off ends so tapping the drawn SKIP plate cannot click the MAP button revealed underneath.
-- Rewrote this handoff, added `README.md`, pruned stale artifacts/screenshots, and bumped `sw.js` to `keg-lords-v159`.
+- Unified the K-11 ladder: legacy tiers map onto the four Restoration stages (`S.kit.r2/r3/r4`), legacy stacked bonuses were removed, Stage 2's +10% voyage turn-in is applied in `Crew.turnIn()`, and copy now says STAGE consistently.
+- Routed outpost keepers/hotspots and K-11 stalls to `Town.STORES` through `Town.open`/`Town.storeFor`, making weapons, tools/instruments, clothing, and Emporium pets/outfits reachable.
+- Wired every commendation counter, whitelisted kit-out keys, aligned reward descriptions with registered items, and added missing reward entries.
+- Gated `Emissary.payMult()` on an active flag, scoped combat grade/sink to the active faction, and cleared heat on lowering a flag.
+- Fixed paid hull liveries 8/9, composed the eye-patch overlay in Costume strips/busts, defaulted unset themed ship slots to `hullSet`, resolved `RASTER_ALIAS` in portrait/hotspot lookups, and made unchanged ship renames free no-ops with correct crest progression.
+- Removed hardcoded gate paths, added the CI gate job with report artifacts and fatal fallback reporting, refreshed stale `verify-v167/v168/v177` assertions, refreshed this handoff/README, and bumped `sw.js` to `keg-lords-v201`.
 
 ## Known limits
 
 - Headless Chromium gate covers the fresh local flow and both mobile orientations; it does not test a signed-in live Supabase session, physical iOS Safari, or measured 60 FPS on device.
-- In the cloud workspace, Playwright can fall back to the cached `chromium_headless_shell` binary with `/tmp/sysroot` libraries when the full Chromium package is unavailable; `tools/gate.mjs` auto-detects that binary and `KL_CHROME`/`PLAYWRIGHT_CHROMIUM_EXECUTABLE` overrides.
+- Headless Chromium needs its system libraries. Install with `npx playwright install --with-deps chromium` (CI does this); if a custom build still misses libraries, set `KL_LIB_PATH`. Without a working browser the gate writes a fatal report and exits non-zero; it does not fall back to a fake pass. This cloud session could not launch Playwright, so the gate was not visually re-run here.
 - Canvas text and hit targets were measured in headless Chromium; system UI labels inside DOM controls are not rendered as image text, so hitboxes were measured from `getBoundingClientRect()`.
 
 ## Key files
@@ -72,7 +75,7 @@ npm test                  # audit then gate
 | Path | Role |
 | --- | --- |
 | `index.html` | Shell, CSS HUD, touch controls, script boot order |
-| `sw.js` | Offline app-shell cache (`keg-lords-v159`); Supabase traffic bypasses cache |
+| `sw.js` | Offline app-shell cache (`keg-lords-v201`); Supabase traffic bypasses cache |
 | `js/game.js` | Boot, loop, input routing, sailing, save/load |
 | `js/island-diorama.js` | Scenic island charts, pins, sheets, secrets, dialogue, challenges |
 | `js/intro.js` | Golden Sands opening and live cast-off controller |
@@ -85,4 +88,4 @@ npm test                  # audit then gate
 | `tools/audit.mjs`, `tools/gate.mjs` | Repeatable audit and visual/flow gate |
 | `tools/audit-islands.js` | Island raster/pin/secret/mooring audit |
 | `supabase/` | Schema, RPCs, and restoration spend SQL |
-| `verify_shots/` | Latest v157–v159 verification captures and `gate-report.json` |
+| `verify_shots/` | Saved verification captures and the latest `gate-report.json` |

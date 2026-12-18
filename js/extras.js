@@ -22,7 +22,7 @@
       we: null, weNext: 0, weDone: 0,
       trail: null, trailDone: 0, path: 0,
       field: { found: {}, taken: {}, stash: {}, tale: {}, firsts: {} },
-      grog: 0, mateTune: 0
+      grog: 0, mateTune: 0, treasure: {}
     };
   }
   function merge(base, d) {
@@ -214,7 +214,9 @@
     var c = S.contract; if (!c) return { pay: 0, personal: 0, hoard: 0 };
     var pay = cargoPay();
     var out = Crew.turnIn(pay, 1, 80, 'merchant');
-    S.contract = null; save();
+    S.contract = null;
+    if (window.Cmd && Cmd.bump) Cmd.bump('cargo', 1);
+    save();
     guildXp('merchant', 260);
     if (window.Game && Game.ensureLead) Game.ensureLead('A TAVERN RUMOR');
     return { pay: pay, personal: out.personal, hoard: out.hoard };
@@ -268,11 +270,15 @@
       if (window.Ammo && Ammo.add) Ammo.add(1);
       recap(e.name, 'THE CREW HAULED IN DRIFTING SUPPLIES: +' + g + 'g AND +1 SPECIAL SHOT. THE DETOUR COST ' + e.delay + ' MIN.' + (why ? ' (' + why + ')' : ''), g);
     } else if (e.id === 'squall') {
-      if (window.Cmd && Cmd.bump) Cmd.bump('hazard', 1);
+      if (window.Cmd && Cmd.bump) {
+        Cmd.bump('hazard', 1);
+        if (window.Arc && Arc.kegs && Arc.kegs() > 0) Cmd.bump('storm', 1);
+      }
       guildXp('souls', 8);
       recap(e.name, 'THE CREW WEATHERED THE SQUALL. NO CARGO LOST. THE STORM COST ' + e.delay + ' MIN.' + (why ? ' (' + why + ')' : ''), 0);
     } else {
       g = ri(45, 80); addGold(g); guildXp('hoarders', 8);
+      if (window.Cmd && Cmd.bump) Cmd.bump('wreck', 1);
       if (window.Ammo && Ammo.add) Ammo.add(1);
       recap(e.name, 'THE CREW HAULED SALVAGE FROM THE FLOATING WRECK: +' + g + 'g AND +1 SPECIAL SHOT. THE STOP COST ' + e.delay + ' MIN.' + (why ? ' (' + why + ')' : ''), g);
     }
@@ -839,7 +845,14 @@
       guildXp('merchant', 14 + s.got.length * 6);
       S.flotsamAt = now();
     } else if (e.id === 'squall') {
-      if (win) { S.storm++; if (window.Cmd && Cmd.bump) Cmd.bump('hazard', 1); guildXp('souls', 24); msg = 'STEADIED THE HELM. THE STORM DELAY IS CANCELED. +1 STORM-RUNNER REP.'; }
+      if (win) {
+        S.storm++;
+        if (window.Cmd && Cmd.bump) {
+          Cmd.bump('hazard', 1);
+          if (window.Arc && Arc.kegs && Arc.kegs() > 0) Cmd.bump('storm', 1);
+        }
+        guildXp('souls', 24); msg = 'STEADIED THE HELM. THE STORM DELAY IS CANCELED. +1 STORM-RUNNER REP.';
+      }
       else { guildXp('souls', 6); msg = 'THE SQUALL BEAT YOU BACK. +' + e.delay + ' MIN.'; }
     } else {
       g = 0;

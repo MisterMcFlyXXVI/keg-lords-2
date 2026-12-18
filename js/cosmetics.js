@@ -391,6 +391,7 @@
     });
     out.coatKey = p.coat || 'crimson';
     out.hatKey = p.hat || 'tricorn';
+    out.patch = p.patch || 'black';
     if (window.Costume && Costume.outfitFor) out.outfit = p.outfit || Costume.outfitFor(out.coatKey, out.hatKey);
     if (window.Costume && Costume.baseForLook) out.base = p.base || Costume.baseForLook();
     return out;

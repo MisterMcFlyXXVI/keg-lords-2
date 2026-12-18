@@ -985,7 +985,7 @@
   function stageComplete(res) {
     var v = Crew.voyage();
     if (res.stageDone && window.Extras) Extras.guildXp(res.faction || (v && v.faction) || 'hoarders', 350);
-    if (res.stageDone && window.Emissary) Emissary.addGrade(140);
+    if (res.stageDone && window.Emissary) Emissary.addGrade(140, res.faction || (v && v.faction));
     if (v) {
       v.stageDone = !!res.stageDone;
       Crew.save();
@@ -1220,6 +1220,17 @@
 
     var t = World.at(s.x, s.y);
     var speedMul = t === World.T.SHALLOW ? 0.55 : 1;
+    /* v201 commendation counters: shallow tiles crossed and minutes under trimmed sails */
+    if (s.sail > 0 && Math.abs(s.speed) > 8) {
+      if (t === World.T.SHALLOW) {
+        var shKey = Math.floor(s.x / 16) + ',' + Math.floor(s.y / 16);
+        if (G.shallowTile !== shKey) { G.shallowTile = shKey; if (window.Cmd && Cmd.bump) Cmd.bump('shallow', 1); }
+      } else G.shallowTile = null;
+      if (s.sail === 3) {
+        G.trimAcc = (G.trimAcc || 0) + dt;
+        while (G.trimAcc >= 60) { G.trimAcc -= 60; if (window.Cmd && Cmd.bump) Cmd.bump('trim', 1); }
+      }
+    }
     /* look one hull-length ahead: a full-sail approach to a shoal gets a warning before the scrape */
     if (G.shoalWarnCd > 0) G.shoalWarnCd -= dt;
     var ahx = s.x + Math.cos(s.angle) * 46, ahy = s.y + Math.sin(s.angle) * 46;

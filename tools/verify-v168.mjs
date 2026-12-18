@@ -46,8 +46,8 @@ function launchOptions() {
   const opts = { headless: true, args: ['--disable-dev-shm-usage', '--no-sandbox'] };
   const exe = [process.env.KL_CHROME, process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE].filter(Boolean).find((p) => fs.existsSync(p));
   if (exe) opts.executablePath = exe;
-  const lib = '/tmp/sysroot/usr/lib/x86_64-linux-gnu';
-  if (exe && fs.existsSync(lib)) opts.env = Object.assign({}, process.env, { LD_LIBRARY_PATH: lib });
+  const lib = process.env.KL_LIB_PATH || '';
+  if (exe && lib && fs.existsSync(lib)) opts.env = Object.assign({}, process.env, { LD_LIBRARY_PATH: lib + (process.env.LD_LIBRARY_PATH ? ':' + process.env.LD_LIBRARY_PATH : '') });
   return opts;
 }
 function wire(page) {
@@ -62,8 +62,10 @@ async function main() {
   /* 1. static: cache bump + gate label */
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   const gate = fs.readFileSync(path.join(ROOT, 'tools', 'gate.mjs'), 'utf8');
-  check('sw.js cache bumped to keg-lords-v168', /var CACHE = 'keg-lords-v168';/.test(sw), '');
-  check('gate.mjs report label bumped to keg-lords-v168', /gate: 'keg-lords-v168'/.test(gate), '');
+  const cacheVer = +((/var CACHE = 'keg-lords-v(\d+)'/.exec(sw) || [0, 0])[1]);
+  const gateVer = +((/gate: 'keg-lords-v(\d+)'/.exec(gate) || [0, 0])[1]);
+  check('sw.js cache is v201 or newer', cacheVer >= 201, 'cache=v' + cacheVer);
+  check('gate.mjs report label matches the current cache version', gateVer > 0 && gateVer === cacheVer, 'gate=v' + gateVer + ' cache=v' + cacheVer);
 
   const { server } = await startServer();
   const browser = await chromium.launch(launchOptions());
