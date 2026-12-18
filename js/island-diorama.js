@@ -1193,78 +1193,165 @@
     /* 48x64 raster source drawn at the 32x40 world footprint, feet planted on the painting */
     if (img) ctx.drawImage(img, 0, 0, 48, 64, x - 16, y - 39, 32, 40);
   }
-  /* Hand-placed shoreline bottle: pixel-stepped diagonal glass half buried under a wet sand mound,
-     cork tilted above the dune, 1px dark outline, 4-tone glass/sand/cork ramps. */
+  /* Hand-placed shoreline bottle: a corked green glass message bottle lying tilted on the
+     beach, its lower flank half buried under a wind-blown sand drift. 1px ink outline,
+     4-tone glass, cork and sand ramps, a rolled note with a red seal inside the glass and
+     a soft dithered shadow that fades into the painted sand. */
   function introBottleArt(ctx, x, y) {
     x = Math.round(x); y = Math.round(y);
-    var baseX = -11, baseY = 11, dx = 0.76, dy = -0.65, nx = 0.65, ny = 0.76;
-    var cells = {}, fills = {};
-    for (var py = -20; py <= 24; py++) {
-      for (var px = -22; px <= 22; px++) {
+    var baseX = -20, baseY = 7, dx = 0.82, dy = -0.57, nx = 0.57, ny = 0.82;
+    var fills = {};
+    function put(px, py, col) { if (col) fills[px + ',' + py] = col; }
+    /* bottle silhouette: rounded base, straight body, curved shoulder, neck, lip ring, cork */
+    for (var py = -27; py <= 20; py++) {
+      for (var px = -36; px <= 30; px++) {
         var wx = px - baseX, wy = py - baseY;
         var al = wx * dx + wy * dy, ac = wx * nx + wy * ny;
-        var col = null;
-        if (al >= 0 && al <= 22) {
-          var r = 5.6 - (al / 22) * 0.5;
-          var edge = r - Math.abs(ac);
-          if (edge >= 0) {
-            col = edge < 1.2 ? '#163d2c' : (ac < -2.2 ? '#3f8a5d' : '#2f6a4a');
-            if (edge >= 1.2 && ac > 0.8 && ac < 2.2 && al > 3 && al < 18) col = ((px + py) & 1) ? '#4f9a6a' : '#3a7d55';
-            if (edge >= 1.4 && ac > -1.3 && ac < 0.9 && al > 8 && al < 18) col = ((px + py) & 1) ? '#efe3c6' : '#d8c49a';
-            if (edge >= 1.4 && ac > -1.8 && ac < -1.2 && al > 8 && al < 18) col = '#1b4634';
-            if (al < 5) col = ac > 0 ? '#1e4935' : '#163d2c';
-          } else if (edge >= -0.95) col = '#14100c';
-        } else if (al > 22 && al <= 27) {
-          var k = (al - 22) / 5, rn = 5.1 - k * 1.9;
-          if (Math.abs(ac) <= rn) col = (ac < -rn + 1.4 || (ac > -0.4 && ac < 1.0 && k < 0.6)) ? '#3f8a5d' : '#1e4935';
-          else if (Math.abs(ac) <= rn + 0.95) col = '#14100c';
-        } else if (al > 27 && al <= 31.5) {
-          var rc = 3.1;
-          if (Math.abs(ac) <= rc) col = ac < -1.2 ? '#b9854a' : (ac > 1.1 ? '#6a4220' : '#8a5a30');
-          else if (Math.abs(ac) <= rc + 0.95) col = '#14100c';
+        if (al < 0 || al > 50.5) continue;
+        var r = 0, mat = '';
+        if (al <= 24) {
+          if (al < 2.2) {
+            var bd = 2.2 - al;
+            r = 4.4 + Math.sqrt(Math.max(0, 4.84 - bd * bd));
+          } else r = 6.6;
+          mat = 'glass';
+        } else if (al <= 34) {
+          var k = (al - 24) / 10;
+          r = 2.7 + 3.9 * Math.pow(1 - k, 1.7);
+          mat = 'glass';
+        } else if (al <= 42) {
+          r = 2.7; mat = 'glass';
+        } else if (al <= 45) {
+          r = 3.55; mat = 'glass';
+        } else {
+          r = 2.45 - ((al - 45) / 5.5) * 0.55;
+          mat = 'cork';
         }
-        if (col) { cells[px + ',' + py] = 1; fills[px + ',' + py] = col; }
+        if (!r) continue;
+        if (mat === 'glass' && al > 42 && al <= 45) {
+          var lk = Math.min(al - 42, 45 - al);
+          if (lk < 1) r = 2.7 + 0.85 * Math.max(0, lk);
+        }
+        var edge = r - Math.abs(ac);
+        if (edge < -0.1) continue;
+        var col;
+        if (mat === 'cork') {
+          if (edge < 0.8) col = '#6f4524';
+          else if (ac < -0.9) col = '#e0b277';
+          else if (ac < 0.4) col = '#b98247';
+          else col = '#8d5a2e';
+          if (al > 49 && ac < -0.3) col = '#e9c38c';
+        } else if (edge < 0.9) {
+          col = '#173a2c';
+        } else if (al < 4) {
+          col = '#183d2f';
+        } else if (al > 42 && al <= 45) {
+          if (ac < -1.4) col = '#8fc3a0';
+          else if (ac < 0.2) col = '#4e9170';
+          else col = '#24513e';
+        } else {
+          var noteHalf = 1.85 * Math.sqrt(Math.max(0, 1 - Math.pow((al - 13.5) / 9.2, 2)));
+          var inNote = false, nearNote = false, na = ac - 0.35;
+          if (al >= 4.5 && al <= 23.5) {
+            if (Math.abs(na) <= noteHalf) inNote = true;
+            else if (Math.abs(na) <= noteHalf + 0.95) nearNote = true;
+          }
+          if (inNote && edge > 1.5) {
+            if (al >= 11.8 && al <= 13.6) col = na < -0.3 ? '#c8483a' : '#9d2622';
+            else if (na < -0.7) col = '#f6ebc8';
+            else if (na < 0.5) col = '#e8d8ad';
+            else col = '#c9b27e';
+          } else if (nearNote && edge > 1.3) {
+            col = '#1e4937';
+          } else {
+            if (ac < -3.3) col = '#559a77';
+            else if (ac < -1.7) col = '#438668';
+            else if (ac < 0.2) col = '#367659';
+            else if (ac < 2.8) col = '#2b6049';
+            else col = '#204b39';
+            if (ac >= -3.3 && ac < -1.7 && ((px + py) & 1) && edge > 1.4) col = '#367659';
+            if (ac >= 0.2 && ac < 2.8 && ((px + py) & 1) && edge > 1.4) col = '#275844';
+            if (al > 7 && al < 36 && ac < -(r - 2.0) && ac > -(r - 3.4) && edge > 1.0) col = ((px + py) % 3) ? '#9bcdb0' : '#c6e4cf';
+            if (al > 35 && al < 42 && ac < -1.0 && ac > -2.0 && edge > 1.0) col = ((px + py) & 1) ? '#9bcdb0' : '#6aa98a';
+            if (al > 27 && al < 33 && ac < -1.1 && ac > -2.2) col = '#eef6e2';
+            if (al < 6 && edge < 2.4) col = edge < 1.6 ? '#173a2c' : '#24503d';
+          }
+        }
+        put(px, py, col);
       }
     }
-    /* 1px dark outline around glass and cork before fills */
-    for (var kx in cells) {
-      if (!Object.prototype.hasOwnProperty.call(cells, kx)) continue;
-      var q = kx.split(','), qx = +q[0], qy = +q[1];
-      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (o) {
-        var nk = (qx + o[0]) + ',' + (qy + o[1]);
-        if (!cells[nk] && !fills[nk]) fills[nk] = '#14100c';
-      });
-    }
-    /* shallow water shadow + wet sand shadow beneath the mound */
-    dith(ctx, 'rgba(8,18,24,.26)', x - 15, y + 8, 30, 7, 0);
-    for (var sk in fills) {
-      if (!Object.prototype.hasOwnProperty.call(fills, sk)) continue;
-      var sq = sk.split(',');
-      RC(ctx, fills[sk], x + (+sq[0]), y + (+sq[1]), 1, 1);
-    }
-    /* wet sand mound covers the lower half of the bottle; bottle glass disappears into the dune */
-    for (var row = 0; row < 11; row++) {
-      var yy = y + 4 + row;
-      var hw = 8.5 + Math.min(5.5, row * 1.15);
-      for (var xx = Math.round(x - hw); xx <= Math.round(x + hw); xx++) {
-        var ed = Math.abs(xx - x) / (hw + 0.8);
-        if (ed > 1) continue;
-        if (row === 0 && ed < 0.45) continue;
-        var sandCol;
-        if (ed > 0.82) sandCol = '#8f7346';
-        else if (row === 0 || (row === 1 && ed > 0.6)) sandCol = ((xx + yy) & 1) ? '#d9bd82' : '#c9aa6c';
-        else if (row >= 8) sandCol = ((xx + yy) & 1) ? '#a98a55' : '#93764a';
-        else sandCol = ((xx + yy) & 1) ? '#d2b271' : '#bf9d60';
-        RC(ctx, sandCol, xx, yy, 1, 1);
+    /* 1px ink outline around the whole bottle */
+    var sprite = {}, key, sp;
+    for (key in fills) if (Object.prototype.hasOwnProperty.call(fills, key)) sprite[key] = fills[key];
+    for (key in fills) {
+      if (!Object.prototype.hasOwnProperty.call(fills, key)) continue;
+      sp = key.split(','); var qx = +sp[0], qy = +sp[1];
+      for (var oy = -1; oy <= 1; oy++) for (var ox = -1; ox <= 1; ox++) {
+        if (!ox && !oy) continue;
+        var nk = (qx + ox) + ',' + (qy + oy);
+        if (!fills[nk] && !sprite[nk]) sprite[nk] = '#14100c';
       }
     }
-    /* damp sand lip beneath the mound: wet dune shadow, no fake water ring */
-    RC(ctx, '#8f7346', x - 12, y + 14, 24, 1);
-    RC(ctx, '#7a6240', x - 9, y + 15, 17, 1);
-    RC(ctx, '#6b5638', x - 4, y + 16, 8, 1);
-    var glint = Math.floor((D.t || 0) * 1.6) % 2;
-    RC(ctx, '#f4e7c2', x - 10 + (glint ? 1 : 0), y + 13, 3, 1);
-    RC(ctx, '#e2cd9a', x + 6, y + 14, 2 + (glint ? 1 : 0), 1);
+    /* soft cast shadow under the bottle body and drift, dithered so it never reads as a hard blob */
+    for (var sy = 5; sy <= 19; sy++) {
+      for (var sx = -32; sx <= 12; sx++) {
+        var ex = (sx + 10) / 22, ey = (sy - 12) / 6.2;
+        if (ex * ex + ey * ey > 1) continue;
+        if (((sx + sy) & 1) === 0) RC(ctx, 'rgba(88,62,30,.24)', x + sx, y + sy, 1, 1);
+      }
+    }
+    for (key in sprite) {
+      if (!Object.prototype.hasOwnProperty.call(sprite, key)) continue;
+      sp = key.split(',');
+      RC(ctx, sprite[key], x + (+sp[0]), y + (+sp[1]), 1, 1);
+    }
+    /* wind-blown drift hugging the lower flank; crest highlights, shaded lee side and a
+       dithered fringe that dissolves into the painted beach instead of a closed mound */
+    function driftHeight(px) {
+      var main = 0;
+      if (px >= -30 && px <= 4) {
+        var t = (px + 30) / 34, c = 0.58;
+        if (t < c) main = 9.6 * Math.pow(Math.sin((t / c) * Math.PI / 2), 1.35);
+        else main = 9.6 * Math.pow(Math.cos(((t - c) / (1 - c)) * Math.PI / 2), 1.15);
+      }
+      var tail = 2.4 * Math.exp(-Math.pow((px + 26) / 6.5, 2));
+      var ripple = 0.55 * Math.sin(px * 0.68 + 0.4) + 0.35 * Math.sin(px * 1.27 + 1.7);
+      return main + tail + ripple;
+    }
+    for (var dpx = -34; dpx <= 10; dpx++) {
+      var dh = driftHeight(dpx);
+      if (dh < 0.9) continue;
+      var top = 14.6 - dh;
+      var fringe = dh < 2.2;
+      var y1 = Math.max(Math.ceil(top), -12), y2 = 17;
+      for (var dpy = y1; dpy <= y2; dpy++) {
+        var row = dpy - top;
+        if (dpy >= 16 && ((dpx + dpy) & 1)) continue;
+        if (fringe && ((dpx + dpy) & 1)) continue;
+        var sh = clamp((dpx + 8) / 26 + row / 17, 0, 1);
+        var scol;
+        if (row < 0.9) scol = ((dpx + dpy) & 1) ? '#f7e8ae' : '#f3dfa0';
+        else if (row < 2.0) scol = ((dpx + dpy) & 1) ? '#eed595' : '#e9cf8e';
+        else if (row < 3.8) scol = ((dpx + dpy) & 1) ? '#e4c988' : '#e1c483';
+        else if (sh > 0.72) scol = ((dpx + dpy) & 1) ? '#d1b170' : '#d8b878';
+        else if (sh > 0.5) scol = ((dpx + dpy) & 1) ? '#d8b878' : '#e1c483';
+        else scol = ((dpx + dpy) & 1) ? '#e4c988' : '#e9cf8e';
+        if (row < 0.9 && dh > 7.5 && ((dpx * 3 + dpy) % 5 === 0)) scol = '#fbf2b9';
+        RC(ctx, scol, x + dpx, y + dpy, 1, 1);
+      }
+      /* thin contact shade on the glass right above the drift line */
+      var cy2 = Math.floor(top) - 1;
+      if (fills[dpx + ',' + cy2]) RC(ctx, 'rgba(12,24,18,.30)', x + dpx, y + cy2, 1, 1);
+    }
+    /* scattered grains and two small wet pebbles tie the drift into the beach */
+    var grains = [[-29, 16, '#f8e9ae'], [-18, 19, '#c9a96b'], [-7, 21, '#b18e57'], [4, 19, '#fbf2b9'], [13, 16, '#f6e4ab'], [20, 17, '#c4a166'], [10, 21, '#d8b878'], [-25, 12, '#e9cf8f'], [24, 14, '#f3dfa0']];
+    grains.forEach(function (q) { RC(ctx, q[2], x + q[0], y + q[1], 1, 1); });
+    [[-27, 15], [17, 14]].forEach(function (p) {
+      RC(ctx, '#8b7a61', x + p[0], y + p[1] + 1, 4, 1);
+      RC(ctx, '#b6a17b', x + p[0] + 1, y + p[1], 3, 1);
+      RC(ctx, '#d6c39c', x + p[0] + 1, y + p[1], 1, 1);
+      RC(ctx, '#6f604c', x + p[0] + 2, y + p[1] + 2, 2, 1);
+    });
   }
   /* Diegetic bobbing pixel chevron beacon above the half-buried bottle; clears after inspection. */
   function introBottleBeacon(ctx, x, y, t) {

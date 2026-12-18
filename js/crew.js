@@ -9,7 +9,6 @@
   var GAME_KEY = 'keg_lords.save.v2';
   var MIN_MS = 2 * 60 * 1000;           /* shortest hop, full sail */
   var MAX_MS = 90 * 60 * 1000;          /* longest cross-sea expedition, full sail */
-  var OPENING_MS = 4 * 60 * 1000;       /* the opening Golden Sands to K-11 run */
   var RESET_KEY = 'kl_reset_epoch_v1';
   var ENCOUNTER_CHANCE = 0.35;
   var MATE_CUT = 0.25;                  /* 25% generated bonus for the first mate */
@@ -150,18 +149,17 @@
     return Math.hypot(cx, cy);
   }
   /* Early chart hops are short: 2.5 min for one cell, 4 min for two. Longer runs add
-     4.5 min per cell beyond the second and cap at MAX_MS. The opening D-10 to K-11
-     trip is a fixed OPENING_MS so the story starts briskly. Upgrades, a tailwind and
-     a crew trim shorten the ETA, never lengthen it. */
+     4.5 min per cell beyond the second and cap at MAX_MS. Every route, including the
+     opening D-10 to K-11 run, uses this same chart pace so auto-sail keeps the same
+     visual speed as manual sailing. Upgrades, a tailwind and a crew trim shorten the
+     ETA, never lengthen it. */
   /* departure buffs set at K-11: a toast at the bar (+8% on the next turn-in) and a shanty at the long table (-5% next voyage) */
   function dep(k) { try { return !!(window.Extras && Extras.S().flags['dep_' + k]); } catch (e) { return false; } }
   function setDep(k, on) { try { var f = Extras.S().flags; if (on) f['dep_' + k] = 1; else delete f['dep_' + k]; Extras.save(); } catch (e) { } }
   function voyageDuration(from, to) {
     var d = Math.max(1, chartCells(from, to));
     var base;
-    if (from && to && ((from.id === 'merrick' && to.id === 'seadog') || (from.id === 'seadog' && to.id === 'merrick'))) {
-      base = OPENING_MS;
-    } else if (d <= 2) {
+    if (d <= 2) {
       base = (2.5 + (d - 1) * 1.5) * 60000;
     } else {
       base = Math.min(MAX_MS, (4 + (d - 2) * 4.5) * 60000);

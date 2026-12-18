@@ -25,7 +25,7 @@ const MIME = {
 };
 fs.mkdirSync(SHOTS, { recursive: true });
 const rec = {
-  gate: 'keg-lords-v212', generatedAt: new Date().toISOString(),
+  gate: 'keg-lords-v213', generatedAt: new Date().toISOString(),
   shots: [], checks: [], errors: { page: [], console: [], http: [] }, viewports: {}
 };
 function check(name, ok, detail) {
