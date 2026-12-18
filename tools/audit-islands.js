@@ -17,23 +17,24 @@ var sharp = require('sharp');
 var MAPS = path.join(__dirname, '..', 'maps');
 var FIX = process.argv.indexOf('--fix') >= 0;
 
+/* Slug prefix -> worldMap.json region, used for --fix journal fallback lines. */
 var REGION = {
-  d10: 'shore', f7: 'shore', j18: 'shore', q17: 'ancient', r8: 'wilds', m8: 'wilds', v17: 'roar',
-  k11: 'sea', i12: 'wilds', b13: 'shore', b7: 'shore', b9: 'shore', c4: 'shore', c6: 'wilds',
-  d12: 'ancient', d5: 'shore', d8: 'shore', e14: 'ancient', f17: 'shore', f3: 'shore', g10: 'shore',
-  g5: 'ancient', g8: 'ancient', h10: 'shore', h11: 'shore', h12: 'shore', h17: 'shore', h6: 'shore',
-  h9: 'shore', i8: 'ancient', l14: 'wilds', l15: 'shore', l6: 'wilds', o17: 'ancient', o4: 'wilds',
-  p5: 'wilds', p9: 'shore', s9: 'shore', u20: 'roar', y12: 'roar', z11: 'roar', seapost: 'shore',
-  a16: 'frost', a22: 'frost', b19: 'frost', b24: 'frost', c18: 'frost', c21: 'frost',
-  d25: 'frost', e20: 'frost', e23: 'frost',
-  l20: 'ancient', g16: 'ancient', p19: 'ancient', m16: 'ancient', h19: 'ancient', k16: 'ancient',
-  e17: 'ancient', i16: 'ancient', i14: 'ancient', j14: 'ancient', l17: 'ancient', m18: 'ancient',
-  n19: 'ancient', i20: 'ancient', k20: 'ancient', o15: 'ancient',
-  m4: 'wilds', q3: 'wilds', r12: 'wilds', m10: 'wilds', o11: 'wilds', p7: 'wilds',
-  n6: 'wilds', r5: 'wilds', o3: 'wilds', k4: 'wilds', o9: 'wilds', r10: 'wilds',
-  s11: 'wilds', q11: 'wilds', i4: 'shore',
-  v23: 'roar', v12: 'roar', w14: 'roar', y16: 'roar', w21: 'roar', x18: 'roar',
-  u14: 'roar', y13: 'roar', u16: 'roar', z18: 'roar', y20: 'roar', x19: 'roar'
+  a16: 'frost', a22: 'frost', b11: 'shore', b13: 'shore', b19: 'frost', b24: 'frost', b7: 'shore',
+  b9: 'shore', c11: 'shore', c18: 'frost', c21: 'frost', c4: 'shore', c6: 'shore', d10: 'shore',
+  d12: 'shore', d25: 'frost', d5: 'shore', d8: 'shore', e14: 'shore', e17: 'ancient', e20: 'frost',
+  e23: 'frost', f17: 'ancient', f18: 'ancient', f19: 'ancient', f3: 'shore', f7: 'shore', g10: 'shore',
+  g16: 'ancient', g3: 'shore', g5: 'shore', g8: 'shore', h10: 'shore', h11: 'shore', h12: 'shore',
+  h17: 'ancient', h19: 'ancient', h6: 'shore', h9: 'shore', i12: 'sea', i14: 'ancient', i16: 'ancient',
+  i20: 'ancient', i4: 'shore', i8: 'shore', j14: 'ancient', j18: 'shore', j6: 'shore', k11: 'sea',
+  k16: 'ancient', k20: 'ancient', k21: 'ancient', k4: 'wilds', l14: 'ancient', l15: 'ancient', l17: 'ancient',
+  l20: 'ancient', l6: 'wilds', m10: 'wilds', m16: 'ancient', m18: 'ancient', m4: 'wilds', m8: 'wilds',
+  n19: 'ancient', n6: 'wilds', o11: 'wilds', o15: 'ancient', o17: 'ancient', o3: 'wilds', o4: 'wilds',
+  o9: 'wilds', p13: 'wilds', p14: 'wilds', p19: 'ancient', p5: 'wilds', p7: 'wilds', p9: 'wilds',
+  q11: 'wilds', q17: 'ancient', q3: 'wilds', q6: 'wilds', r10: 'wilds', r12: 'wilds', r5: 'wilds',
+  r8: 'wilds', s11: 'wilds', s6: 'wilds', s9: 'wilds', u14: 'roar', u16: 'roar', u20: 'roar',
+  u21: 'roar', v12: 'roar', v17: 'roar', v19: 'roar', v23: 'roar', w14: 'roar', w21: 'roar',
+  x18: 'roar', x19: 'roar', y12: 'roar', y13: 'roar', y16: 'roar', y20: 'roar', z11: 'roar',
+  z18: 'roar', seapost: 'shore'
 };
 var REGION_LINE = {
   shore: 'THE SHORES OF PLENTY KEEP THEIR SMALL SECRETS CLOSE.',
