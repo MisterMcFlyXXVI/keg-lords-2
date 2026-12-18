@@ -1834,10 +1834,8 @@
       ctx.drawImage(csc.c, Math.round(s.x + rx - csc.ax), Math.round(s.y + ry - csc.ay + bob));
     }
     if (window.Pets) Pets.drawBow(ctx, s, bob, G.time);
-    /* anchored marker: gold anchor above the furled ship */
-    if (s.sail === 0 && Math.abs(s.speed) < 6 && G.mode === 'sail') {
-      ctx.drawImage(Art.icons.anchor, Math.round(s.x - 6), Math.round(s.y - 62));
-    }
+    /* No loose badge above the rig: the furled sail and hull wash already read as moored,
+       and the old floating anchor icon detached from the mast over sails during cast-off. */
     ctx.restore();
   }
 

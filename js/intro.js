@@ -523,28 +523,20 @@
       ctx.save();
       ctx.globalAlpha = a;
       if (V && V.portrait) {
-        /* portrait: SKIP on top, then full-width 2x HUD plates */
-        hudBox(ctx, 8, 76, 464, 96);
-        ctx.save(); ctx.translate(16, 88); ctx.scale(2, 2); drawCompass(ctx, 0, 0); ctx.restore();
-        Art.text(ctx, 'GOLDEN SANDS - CASTING OFF', 78, 92, { color: 'bone', scale: 2, shadow: null });
-        Art.text(ctx, 'CLEAR WATER LANE', 78, 120, { color: 'steel', scale: 2, shadow: null });
-        ctx.fillStyle = PAL.brass; ctx.fillRect(78, 144, 48, 3);
-        ctx.save(); ctx.translate(386, 100); ctx.scale(2, 2); drawSailIcon(ctx, 0, 0, g && g.sloop ? g.sloop.sail : 2); ctx.restore();
-        hudBox(ctx, 8, 180, 464, 76);
-        ctx.save(); ctx.translate(18, 196); ctx.scale(2, 2); drawWaypoint(ctx, 0, 0); ctx.restore();
-        Art.text(ctx, 'NEXT: SAIL TO', 56, 190, { color: 'brass', scale: 2, shadow: null });
-        Art.text(ctx, 'THE GLORIOUS SEA DOG TAVERN', 56, 218, { color: 'bone', scale: 2, shadow: null });
+        /* portrait: one tight top strip beside SKIP, leaving the harbor view open */
+        hudBox(ctx, 8, 10, 368, 58);
+        ctx.save(); ctx.translate(14, 24); ctx.scale(1.5, 1.5); drawCompass(ctx, 0, 0); ctx.restore();
+        Art.text(ctx, 'CASTING OFF', 62, 18, { color: 'bone', scale: 2, shadow: null });
+        Art.text(ctx, 'NEXT: SEA DOG TAVERN', 62, 42, { color: 'brass', scale: 2, shadow: null });
+        drawSailIcon(ctx, 326, 26, g && g.sloop ? g.sloop.sail : 2);
       } else if (V && V.landscape) {
         var lw2 = lw - 168;
         hudBox(ctx, 8, 8, lw2, 44);
         drawCompass(ctx, 16, 16);
-        Art.text(ctx, 'GOLDEN SANDS  -  CASTING OFF', 52, 18, { color: 'bone', shadow: null });
-        Art.text(ctx, 'CLEAR WATER LANE', 52, 31, { color: 'steel', shadow: null });
-        ctx.fillStyle = PAL.brass; ctx.fillRect(52, 42, 24, 2);
+        Art.text(ctx, 'GOLDEN SANDS  -  CASTING OFF', 52, 14, { color: 'bone', shadow: null });
+        Art.text(ctx, 'CLEAR WATER LANE', 52, 24, { color: 'steel', shadow: null });
+        Art.text(ctx, 'NEXT: SAIL TO THE GLORIOUS SEA DOG TAVERN', 52, 35, { color: 'brass', shadow: null });
         drawSailIcon(ctx, lw2 - 32, 17, g && g.sloop ? g.sloop.sail : 2);
-        hudBox(ctx, 8, 58, lw2, 20);
-        drawWaypoint(ctx, 16, 63);
-        Art.text(ctx, 'NEXT: SAIL TO THE GLORIOUS SEA DOG TAVERN', 32, 65, { color: 'brass', shadow: null });
       } else {
         /* top panel: port departure + sail trim */
         hudBox(ctx, 8, 8, 372, 44);
@@ -615,23 +607,24 @@
     var V = window.Viewport, mobile = !!(V && V.mobile);
     var tx = 12, ty = portrait ? 14 : 8;
     var lab1, th, tw, big = mobile;
+    var sr = castoffSkipRect();
     if (mobile) {
-      var beatLab = 'BEAT ' + (c.beat + 1) + ' / ' + CUT_BEATS.length;
-      lab1 = portrait ? beatLab : beatLab + '  ' + b.sub;
-      th = 58;
-      tw = Math.round(Math.max(Art.textWidth(lab1, 2), Art.textWidth(b.title, 2)) + 20);
+      /* compact single-line corner strip: clipped beat title + progress pips */
+      var maxW = Math.max(120, sr.x - tx - 8);
+      var maxChars = Math.max(8, Math.floor((maxW - 20) / 12));
+      lab1 = Viewport.clipText(b.title, maxChars);
+      th = 36;
+      tw = Math.min(maxW, Math.max(140, Art.textWidth(lab1, 2) + 20));
     } else {
       lab1 = 'BEAT ' + (c.beat + 1) + ' / ' + CUT_BEATS.length + '  ' + b.sub;
       th = 38;
       tw = Math.round(Math.max(Art.textWidth(lab1, 1), Art.textWidth(b.title, 1)) + 16);
+      tw = Math.min(tw, Math.max(120, sr.x - tx - 8));
     }
-    var sr = castoffSkipRect();
-    tw = Math.min(tw, Math.max(120, sr.x - tx - 8));
     hudBox(ctx, tx, ty, tw, th);
     if (mobile) {
-      Art.text(ctx, lab1, tx + 10, ty + 8, { color: 'brass', shadow: null, scale: 2 });
-      cutPanelPips(ctx, tx + 10, ty + 27, c.beat, CUT_BEATS.length, true);
-      Art.text(ctx, b.title, tx + 10, ty + 38, { color: 'bone', shadow: null, scale: 2 });
+      Art.text(ctx, lab1, tx + 10, ty + 7, { color: 'bone', shadow: null, scale: 2 });
+      cutPanelPips(ctx, tx + 10, ty + 25, c.beat, CUT_BEATS.length, true);
     } else {
       Art.text(ctx, lab1, tx + 8, ty + 5, { color: 'brass', shadow: null });
       Art.text(ctx, b.title, tx + 8, ty + 14, { color: 'bone', shadow: null });
@@ -642,7 +635,7 @@
     var V = window.Viewport, mobile = !!(V && V.mobile);
     var sc = mobile ? 2 : 1;
     var boxW = Math.round(Math.min(bw - 16, portrait ? 464 : (mobile ? 600 : 456)));
-    var padX = 12, topPad = mobile ? 11 : 6, lineH = mobile ? 20 : 11, gap = mobile ? 9 : 5;
+    var padX = 12, topPad = mobile ? 8 : 6, lineH = mobile ? 19 : 11, gap = mobile ? 5 : 5;
     var innerW = boxW - padX * 2;
     var maxChars = Math.max(16, Math.floor(innerW / (6 * sc)));
     var text = cutFont(b.caption);
@@ -763,24 +756,21 @@
     ctx.imageSmoothingEnabled = false;
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     if (portrait) {
-      /* portrait buffer: full-width GBA frame with the parchment caption beneath it,
-         dithered deep sea above and below; the whole painting stays visible. */
-      cutSeaBackdrop(ctx, bw, bh, t);
+      /* portrait buffer: full-bleed cover crop of the painting, with the parchment caption
+         pinned to the bottom edge and the compact title strip over the top corner. */
       var cm = cutCaptionMetrics(b, bw, bh, true);
-      var sfx0 = 8, sfw = bw - 16, sfh = 262;
-      if (ready && !bad) sfh = Math.round(sfw * im.naturalHeight / im.naturalWidth);
-      var blockH = sfh + 22 + cm.boxH;
-      var sfy = clamp(Math.round((bh - blockH) / 2), 88, Math.max(88, bh - blockH - 20));
-      ctx.fillStyle = PAL.ink; ctx.fillRect(sfx0 - 3, sfy - 3, sfw + 6, sfh + 6);
-      ctx.fillStyle = PAL.brass; ctx.fillRect(sfx0 - 1, sfy - 1, sfw + 2, sfh + 2);
       if (ready && !bad) {
-        ctx.drawImage(im, 0, 0, im.naturalWidth, im.naturalHeight, sfx0, sfy, sfw, sfh);
-        cutBeatFx(ctx, c, b, t, sfx0, sfy, sfw, sfh);
+        var piw = im.naturalWidth, pih = im.naturalHeight;
+        var pscl = Math.max(bw / piw, bh / pih);
+        var psw = bw / pscl, psh = bh / pscl;
+        var psx = clamp(piw * b.fx - psw / 2, 0, piw - psw), psy = clamp(pih * 0.5 - psh / 2, 0, pih - psh);
+        ctx.drawImage(im, psx, psy, psw, psh, 0, 0, bw, bh);
+        cutBeatFx(ctx, c, b, t, 0, 0, bw, bh);
       } else {
-        ctx.fillStyle = SEA_TONES[0]; ctx.fillRect(sfx0, sfy, sfw, sfh);
-        cutLoading(ctx, sfx0, sfy, sfw, sfh);
+        cutSeaBackdrop(ctx, bw, bh, t);
+        cutLoading(ctx, 0, 0, bw, bh);
       }
-      drawCutCaption(ctx, cm, c, b, t, sfy + sfh + 22);
+      drawCutCaption(ctx, cm, c, b, t, null);
     } else {
       if (ready && !bad) {
         /* wide buffer: cover crop centred on the beat focus, nearest-neighbour sampling */

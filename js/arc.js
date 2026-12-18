@@ -243,9 +243,17 @@
   }
 
   /* ---------------------------------------------------------------- world props */
+  function openingOwnsScreen() {
+    try {
+      if (window.IslandDiorama && IslandDiorama.introState && IslandDiorama.introState()) return true;
+      if (window.Intro && Intro.castoffActive && Intro.castoffActive()) return true;
+    } catch (e) { }
+    return false;
+  }
   function drawWorld(ctx, t) {
     var g = G_(); if (!g) return;
-    if (S.bottle && !S.bottle.done && near(S.bottle, 120)) bottle(ctx, S.bottle, t);
+    /* the Golden Sands opening / cast-off owns its props: never float the legacy bottle near the sloop */
+    if (S.bottle && !S.bottle.done && !openingOwnsScreen() && near(S.bottle, 120)) bottle(ctx, S.bottle, t);
     if (S.chest && !S.chest.done && near(S.chest, 150)) chest(ctx, S.chest, t);
   }
   function near(p, r) {
@@ -376,7 +384,7 @@
   /* ---------------------------------------------------------------- prompt + keys */
   function prompt() {
     var g = G_(); if (!g) return null;
-    if (S.bottle && !S.bottle.done && near(S.bottle, 26)) return { t: '[A] THE BOTTLE IN THE SAND', fn: openBottle };
+    if (S.bottle && !S.bottle.done && !openingOwnsScreen() && near(S.bottle, 26)) return { t: '[A] THE BOTTLE IN THE SAND', fn: openBottle };
     if (S.chest && !S.chest.done && near(S.chest, 30)) return { t: "[A] THE OLD CREW'S BELONGINGS", fn: openCrew };
     return null;
   }
@@ -568,6 +576,11 @@
     return true;
   }
   function sloopBought() { return S.sloopBought; }
+  /* the diorama opening reads the bottle itself; retire the legacy sea prop everywhere */
+  function markBottleDone() {
+    if (S.bottle) S.bottle.done = true;
+    store('bottle', true);
+  }
   /* a New Voyage replays the beach opening: clear the one-shot bottle and sloop flags */
   function resetOpening() {
     S.sloopBought = false; S.bottle = null;
@@ -729,7 +742,7 @@
     window.Arc = {
       begin: realBegin, tick: tick, drawWorld: drawWorld, drawScroll: drawScroll, prompt: prompt,
       close: close, sailName: sailName, kegUp: kegUp, kegs: kegs, hold: hold, buySloop: buySloop,
-      sloopBought: sloopBought, resetOpening: resetOpening, introCalm: introCalm, atSeadog: atSeadog, note: function () { return BOTTLE.slice(); },
+      sloopBought: sloopBought, markBottleDone: markBottleDone, resetOpening: resetOpening, introCalm: introCalm, atSeadog: atSeadog, note: function () { return BOTTLE.slice(); },
       exportSave: exportSave, importSave: importSave, mergeSave: mergeSave,
       deck: deck, catchFish: catchFish, fortNear: fortNear, takeKeg: takeKeg,
       tipLine: tipLine,

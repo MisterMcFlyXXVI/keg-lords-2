@@ -140,25 +140,55 @@
   function draw(ctx, g) {
     var hot = [], t = g && g.time || 0;
     ST.t = t;
-    ctx.fillStyle = '#0b1a24'; ctx.fillRect(0, 0, W, H);
-    /* sky, stars, moored hulls on dark water, then the dock */
-    for (var st = 0; st < 24; st++) { ctx.fillStyle = (st % 5 === 0) ? '#dfeaff' : '#3a5064'; ctx.fillRect(6 + (st * 73) % 464, 30 + (st * 37) % 88, 1, 1); }
-    ctx.fillStyle = '#0d2230'; ctx.fillRect(0, 126, W, 44);
-    ctx.fillStyle = '#16323f'; ctx.fillRect(0, 126, W, 2);
-    for (var b = 0; b < 4; b++) {
-      var bx = 44 + b * 118 + Math.round(Math.sin(b * 2.1) * 8);
-      ctx.fillStyle = '#0a1620'; ctx.fillRect(bx, 128, 46, 9);
-      ctx.fillStyle = '#1b2c3a'; ctx.fillRect(bx + 1, 129, 44, 3);
-      ctx.fillStyle = '#0a1620'; ctx.fillRect(bx + 21, 92, 1, 37);
-      ctx.fillStyle = '#22384a'; ctx.fillRect(bx + 12, 98, 10, 16);
-      ctx.fillStyle = '#2f4a5e'; ctx.fillRect(bx + 12, 98, 10, 1);
+    var V = window.Viewport, mob = !!(V && V.mobile);
+    var vw = mob ? V.w : W, vh = mob ? V.h : H, port = !!(V && V.portrait);
+    var cx = Math.round(vw / 2);
+    ctx.fillStyle = '#0b1a24'; ctx.fillRect(0, 0, vw, vh);
+    /* sky, stars, moored hulls on dark water, then the dock: all full-bleed on phone screens */
+    for (var st = 0; st < 44; st++) {
+      ctx.fillStyle = (st % 5 === 0) ? '#dfeaff' : '#3a5064';
+      ctx.fillRect(6 + (st * 73) % Math.max(40, vw - 12), 26 + (st * 37) % Math.max(40, Math.round(vh * 0.26)), 1, 1);
     }
-    ctx.fillStyle = '#0a1620'; ctx.fillRect(0, 168, W, 152);
-    for (var p2 = 0; p2 < 16; p2++) { ctx.fillStyle = p2 & 1 ? '#5a3a22' : '#4a2f1b'; ctx.fillRect(p2 * 30, 172, 30, 148); ctx.fillStyle = '#2a1a10'; ctx.fillRect(p2 * 30, 172, 1, 148); }
-    ctx.fillStyle = '#2a1a10'; ctx.fillRect(0, 168, W, 4);
+    if (port) {
+      /* pixel moon with a dithered halo fills the tall night sky */
+      var mx = vw - 78, my = 122;
+      for (var yy = -34; yy <= 34; yy++) for (var xx = -34; xx <= 34; xx++) {
+        var dd = Math.sqrt(xx * xx + yy * yy);
+        if (dd <= 30 && dd > 21 && ((xx + yy) & 1)) { ctx.fillStyle = 'rgba(223,234,255,.32)'; ctx.fillRect(mx + xx, my + yy, 1, 1); }
+      }
+      for (var yy2 = -19; yy2 <= 19; yy2++) {
+        var ww = Math.floor(Math.sqrt(19 * 19 - yy2 * yy2));
+        ctx.fillStyle = '#dfeaff'; ctx.fillRect(mx - ww, my + yy2, ww * 2 + 1, 1);
+      }
+      ctx.fillStyle = '#b9c9e6'; ctx.fillRect(mx - 8, my - 6, 5, 4); ctx.fillRect(mx + 3, my + 2, 7, 5); ctx.fillRect(mx - 4, my + 9, 4, 3);
+      ctx.fillStyle = '#f4f8ff'; ctx.fillRect(mx - 11, my - 9, 4, 2); ctx.fillRect(mx + 5, my - 8, 3, 2);
+    }
+    var wy = port ? Math.round(vh * 0.30) : 126, wh = port ? 78 : 44;
+    var dy = port ? Math.round(vh * 0.44) : 168;
+    ctx.fillStyle = '#0d2230'; ctx.fillRect(0, wy, vw, dy - wy);
+    ctx.fillStyle = '#16323f'; ctx.fillRect(0, wy, vw, 2);
+    var nh = Math.ceil(vw / 118) + 1;
+    for (var b = 0; b < nh; b++) {
+      var bx = 44 + b * 118 + Math.round(Math.sin(b * 2.1) * 8);
+      if (bx > vw - 20) continue;
+      ctx.fillStyle = '#0a1620'; ctx.fillRect(bx, wy + 2, 46, 9);
+      ctx.fillStyle = '#1b2c3a'; ctx.fillRect(bx + 1, wy + 3, 44, 3);
+      ctx.fillStyle = '#0a1620'; ctx.fillRect(bx + 21, wy - 34, 1, 37);
+      ctx.fillStyle = '#22384a'; ctx.fillRect(bx + 12, wy - 28, 10, 16);
+      ctx.fillStyle = '#2f4a5e'; ctx.fillRect(bx + 12, wy - 28, 10, 1);
+    }
+    ctx.fillStyle = '#0a1620'; ctx.fillRect(0, dy, vw, vh - dy);
+    var planks = Math.ceil(vw / 30);
+    for (var p2 = 0; p2 < planks; p2++) {
+      ctx.fillStyle = p2 & 1 ? '#5a3a22' : '#4a2f1b'; ctx.fillRect(p2 * 30, dy + 4, 30, vh - dy - 4);
+      ctx.fillStyle = '#2a1a10'; ctx.fillRect(p2 * 30, dy + 4, 1, vh - dy - 4);
+    }
+    ctx.fillStyle = '#2a1a10'; ctx.fillRect(0, dy, vw, 4);
     /* lantern strings */
-    for (var L = 0; L < 6; L++) {
+    var nl = Math.ceil(vw / 80) + 1;
+    for (var L = 0; L < nl; L++) {
       var lx = 40 + L * 80, ly = 34 + Math.round(Math.sin(L * 1.3) * 6);
+      if (lx > vw - 10) continue;
       var sw = Math.round(Math.sin(t * 1.6 + L) * 2);
       ctx.fillStyle = '#2a1a10'; ctx.fillRect(lx, 0, 1, ly - 8);
       ctx.fillStyle = BK; ctx.fillRect(lx - 4 + sw, ly - 6, 9, 11);
@@ -172,13 +202,13 @@
     }
 
     /* the lineup: feet on the barrel tops, centre one upright and larger */
+    var by = port ? Math.round(vh * 0.54) : 246;
     for (var i = 0; i < 8; i++) {
       var d = ((i - ST.sel) % 8 + 8) % 8;
       if (d > 4) d -= 8;
       if (Math.abs(d) > 2) continue;
       var p = ST.slots[i]; if (!p) continue;
-      var ax = 240 + d * 78, sc = d === 0 ? 1.5 : 1.0;
-      var by = 246;
+      var ax = cx + d * 78, sc = d === 0 ? 1.5 : 1.0;
       ctx.fillStyle = 'rgba(8,14,20,.42)'; ctx.fillRect(ax - 30, by + 40, 60, 5);
       ctx.fillStyle = BK; ctx.fillRect(ax - 26, by, 52, 42);
       ctx.fillStyle = '#5a3a1c'; ctx.fillRect(ax - 24, by + 2, 48, 38);
@@ -218,22 +248,33 @@
       ctx.fillRect(Math.round(s2.x), Math.round(s2.y), 2, 2);
     }
 
-    Art.panel(ctx, 6, 4, 468, 22, 'dark');
+    Art.panel(ctx, 6, 4, vw - 12, 22, 'dark');
     Art.text(ctx, 'INFINITE PIRATE GENERATOR', 16, 9, { color: 'gold', shadow: 'dark' });
-    Art.text(ctx, '8 / POTENTIAL CAPTAINS', 466, 9, { color: 'teal', align: 'right', shadow: 'dark' });
+    Art.text(ctx, '8 / POTENTIAL CAPTAINS', vw - 14, 9, { color: 'teal', align: 'right', shadow: 'dark' });
     var cp = current();
+    var nameY = port ? by + 68 : 270, nameH = port ? 30 : 20, nameW = port ? Math.min(vw - 16, 424) : 224;
     if (cp) {
-      Art.panel(ctx, 128, 270, 224, 20, 'parch');
+      Art.panel(ctx, Math.round(cx - nameW / 2), nameY, nameW, nameH, 'parch');
       var lab = cp.name + '  ' + BUILDS[cp.build] + '  ' + ACTS[cp.act];
       if (ST.edit) {
         lab = 'NAME: ' + (ST.edit.text || '') + (Math.sin(t * 8) > 0 ? '_' : '');
       }
-      Art.text(ctx, lab, 240, 276, { color: 'ink', align: 'center', shadow: null });
+      Art.text(ctx, Viewport.clipText ? Viewport.clipText(lab, port ? 32 : 34) : lab, cx, nameY + (port ? 10 : 6), { color: 'ink', align: 'center', shadow: null, scale: port ? 2 : 1 });
     }
-    Art.text(ctx, ST.edit ? 'TYPE A NAME   [ENTER] KEEP   [ESC] CANCEL' : '[<] [>] TURN   [N] NAME   [X] SPIN   [Y] FAVOUR',
-      240, 296, { color: 'white', align: 'center', shadow: 'dark' });
-    Art.text(ctx, ST.edit ? '' : '[A] SET SAIL AS THIS PIRATE', 240, 308, { color: 'gold', align: 'center', shadow: 'dark' });
-    hot.push({ x: 0, y: 290, w: W, h: 30, fn: function () { if (!ST.edit) confirm(); }, act: 'pirateconfirm' });
+    if (port) {
+      var hintY = nameY + nameH + 12;
+      Art.text(ctx, ST.edit ? 'TYPE A NAME  [ENTER] KEEP' : '[<] [>] TURN   [N] NAME', cx, hintY, { color: 'white', align: 'center', shadow: 'dark', scale: 2 });
+      Art.text(ctx, ST.edit ? '[ESC] CANCEL' : '[X] SPIN   [Y] FAVOUR', cx, hintY + 22, { color: 'white', align: 'center', shadow: 'dark', scale: 2 });
+      var cyBtn = vh - 320;
+      Art.panel(ctx, 8, cyBtn, vw - 16, 66, 'hud');
+      Art.text(ctx, ST.edit ? 'ENTER TO KEEP' : 'SET SAIL AS THIS PIRATE', cx, cyBtn + 24, { color: 'gold', align: 'center', shadow: 'dark', scale: 2 });
+      hot.push({ x: 8, y: cyBtn, w: vw - 16, h: 66, fn: function () { if (!ST.edit) confirm(); }, act: 'pirateconfirm' });
+    } else {
+      Art.text(ctx, ST.edit ? 'TYPE A NAME   [ENTER] KEEP   [ESC] CANCEL' : '[<] [>] TURN   [N] NAME   [X] SPIN   [Y] FAVOUR',
+        cx, 296, { color: 'white', align: 'center', shadow: 'dark' });
+      Art.text(ctx, ST.edit ? '' : '[A] SET SAIL AS THIS PIRATE', cx, 308, { color: 'gold', align: 'center', shadow: 'dark' });
+      hot.push({ x: 0, y: 290, w: vw, h: 30, fn: function () { if (!ST.edit) confirm(); }, act: 'pirateconfirm' });
+    }
     return hot;
   }
 

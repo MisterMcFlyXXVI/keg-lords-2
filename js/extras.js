@@ -447,6 +447,162 @@
   }
   function wrapLines(txt, n) { return Art.wrap ? Art.wrap(txt, n) : [txt]; }
 
+  /* Full-height mobile guild ledger: tabs, four guild cards, legend strip and a thumb CLOSE plate.
+     Replaces the letterboxed 480x320 cabinet so the guild panel fills the phone screen. */
+  function drawGuildMobile(ctx, g) {
+    var hot = [], V = window.Viewport, vw = V.w, vh = V.h, port = V.portrait;
+    var P = V.PAL;
+    R(ctx, 0, 0, vw, vh, P.panel || '#101820');
+    for (var gy = 0; gy < vh; gy += 12) R(ctx, 0, gy, vw, 1, '#151a1d');
+    for (var gx = 0; gx < vw; gx += 48) R(ctx, gx, 0, 1, vh, '#151a1d');
+    R(ctx, 0, 0, vw, 4, P.ink || '#0b1014'); R(ctx, 0, vh - 4, vw, 4, P.ink || '#0b1014');
+    function gT(s, x, y, col, align, scale, shadow) {
+      Art.text(ctx, s, x, y, { color: col || 'bone', align: align, scale: scale || 2, shadow: shadow === undefined ? 'dark' : shadow });
+    }
+    function gBtn(x, y, w, h, label, col, fn, on) {
+      Art.panel(ctx, x, y, w, h, 'hud');
+      if (on) {
+        R(ctx, x + 1, y + 1, w - 2, 2, P.brass || '#d4a84f'); R(ctx, x + 1, y + h - 3, w - 2, 2, P.brass || '#d4a84f');
+        R(ctx, x + 1, y + 1, 2, h - 2, P.brass || '#d4a84f'); R(ctx, x + w - 3, y + 1, 2, h - 2, P.brass || '#d4a84f');
+      }
+      var chars = Math.max(4, Math.floor((w - 14) / 12));
+      gT(Viewport.clipText(label, chars), x + w / 2, y + Math.round((h - 14) / 2), col || (on ? 'brass' : 'bone'), 'center', 2);
+      hot.push({ x: x, y: y, w: w, h: h, fn: fn });
+    }
+    /* tab strip: two rows on portrait, one row on landscape, all seven tabs reachable */
+    var tabs = ['LOG', 'BAG', 'DEX', 'GUILDS', 'PETS', 'JOURNAL', 'STORY'];
+    function tabBtn(i, x, y, w, h) {
+      var on = i === M.tab;
+      Art.panel(ctx, x, y, w, h, on ? 'parch' : 'hud');
+      if (on) { R(ctx, x + 1, y + 1, w - 2, 2, P.brass || '#d4a84f'); R(ctx, x + 1, y + h - 3, w - 2, 2, P.brass || '#d4a84f'); }
+      gT(Viewport.clipText(tabs[i] + (i === 0 && S.unseen ? ' ' + S.unseen : ''), Math.max(4, Math.floor((w - 10) / 12))), x + w / 2, y + Math.round((h - 14) / 2), on ? 'ink' : 'gold', 'center', 2, on ? null : 'dark');
+      hot.push({ x: x, y: y, w: w, h: h, fn: function () { M.tab = i; M.scroll = 0; sfx('ui'); if (i === 0) S.unseen = 0; } });
+    }
+    var top;
+    if (port) {
+      var tw1 = Math.floor((vw - 16 - 18) / 4), tw2 = Math.floor((vw - 16 - 12) / 3);
+      for (var t1 = 0; t1 < 4; t1++) tabBtn(t1, 8 + t1 * (tw1 + 6), 8, tw1, 34);
+      for (var t2 = 0; t2 < 3; t2++) tabBtn(t2 + 4, 8 + t2 * (tw2 + 6), 46, tw2, 34);
+      top = 90;
+    } else {
+      var twL = Math.floor((vw - 16 - 36) / 7);
+      for (var tl = 0; tl < 7; tl++) tabBtn(tl, 8 + tl * (twL + 6), 6, twL, 32);
+      top = 44;
+    }
+    function owns(id) { try { return !!(Crew.S.cos && Crew.S.cos.owned && Crew.S.cos.owned[id]); } catch (e) { return false; } }
+    if (M.mguild) {
+      /* milestone detail */
+      var gd = GUILDS.filter(function (q) { return q.id === M.mguild; })[0] || GUILDS[0];
+      var lv = levelOf(gd.id), xp = S.xp[gd.id] | 0;
+      if (port) {
+        Art.panel(ctx, 8, top, 464, 58, 'hud');
+        gT(gd.name + ' MILESTONES', 240, top + 10, 'brass', 'center', 2);
+        gT('LEVEL ' + lv + '   ' + xp + ' XP   PERK x' + guildPerk(gd.id).toFixed(2), 240, top + 34, 'steel', 'center', 2);
+        var my = top + 70;
+        [10, 25, 50].forEach(function (L) {
+          var ids = milestoneRewards(gd.id, L), got = ids.length && owns(ids[0]);
+          Art.panel(ctx, 8, my, 464, 142, got ? 'dark' : 'hud');
+          gT('LEVEL ' + L + '  ' + titleAt(gd.id, L) + (got ? '  EARNED' : lv >= L ? '  READY' : '  LOCKED'), 20, my + 10, got ? 'green' : 'brass', 'left', 2);
+          var names = ids.map(function (id) { try { return CosmeticItemName(id); } catch (e) { return id; } });
+          wrapLines(names.join('  /  '), 34).slice(0, 2).forEach(function (ln, k) { gT(ln, 20, my + 38 + k * 22, got ? 'teal' : 'bone', 'left', 2); });
+          gT(L === 50 ? 'ALSO +10% GUILD PAYOUT + LEGEND POINT' : L === 25 ? 'ALSO +5% GUILD PAYOUT' : 'COAT + HAT + SAIL MOTIF', 20, my + 104, 'steel', 'left', 2);
+          my += 150;
+        });
+        if (window.Portraits) gBtn(8, vh - 76, 224, 66, 'TALK', 'brass', function () { Portraits.talkGuild(gd.id); });
+        gBtn(240, vh - 76, 232, 66, 'BACK', 'bone', function () { M.mguild = null; sfx('ui'); });
+      } else {
+        Art.panel(ctx, 8, top, vw - 16, 38, 'hud');
+        gT(gd.name + ' MILESTONES', 18, top + 11, 'brass', 'left', 2);
+        gT('LV ' + lv + '  ' + xp + ' XP  PERK x' + guildPerk(gd.id).toFixed(2), vw - 18, top + 11, 'steel', 'right', 2);
+        var cw = Math.floor((vw - 16 - 12) / 3), cy = top + 46;
+        [10, 25, 50].forEach(function (L, ci) {
+          var ids = milestoneRewards(gd.id, L), got = ids.length && owns(ids[0]);
+          var cx = 8 + ci * (cw + 6);
+          Art.panel(ctx, cx, cy, cw, 176, got ? 'dark' : 'hud');
+          gT('LV ' + L + ' ' + titleAt(gd.id, L), cx + 10, cy + 10, got ? 'green' : 'brass', 'left', 2);
+          gT(got ? 'EARNED' : lv >= L ? 'READY' : 'LOCKED', cx + cw - 10, cy + 10, got ? 'green' : 'steel', 'right', 2);
+          var names = ids.map(function (id) { try { return CosmeticItemName(id); } catch (e) { return id; } });
+          wrapLines(names.join('  /  '), Math.max(10, Math.floor((cw - 20) / 12))).slice(0, 3).forEach(function (ln, k) { gT(ln, cx + 10, cy + 38 + k * 22, got ? 'teal' : 'bone', 'left', 2); });
+          gT(L === 50 ? '+10% PAYOUT + LEGEND' : L === 25 ? '+5% GUILD PAYOUT' : 'COAT + HAT + SAIL', cx + 10, cy + 140, 'steel', 'left', 2);
+        });
+        if (window.Portraits) gBtn(8, vh - 62, 180, 50, 'TALK', 'brass', function () { Portraits.talkGuild(gd.id); });
+        gBtn(vw - 188, vh - 62, 180, 50, 'BACK', 'bone', function () { M.mguild = null; sfx('ui'); });
+      }
+      return hot;
+    }
+    /* guild list */
+    if (port) {
+      Art.panel(ctx, 8, top, 464, 34, 'hud');
+      gT("ATHENA'S STANDING", 20, top + 10, 'brass', 'left', 2);
+      gT('LV 50 = LEGEND', 460, top + 10, 'steel', 'right', 2);
+      var y = top + 42;
+      for (var i = 0; i < GUILDS.length; i++) {
+        var gd2 = GUILDS[i], lv2 = levelOf(gd2.id), xp2 = S.xp[gd2.id] | 0;
+        Art.panel(ctx, 8, y, 464, 160, 'hud');
+        gT(gd2.name, 20, y + 12, gd2.col, 'left', 2);
+        gT('LV ' + lv2 + (lv2 >= MAXLV ? ' MAX' : ''), 460, y + 12, lv2 >= MAXLV ? 'brass' : 'bone', 'right', 2);
+        var lo = need(lv2), hi = lv2 >= MAXLV ? lo + 1 : need(lv2 + 1);
+        var f = lv2 >= MAXLV ? 1 : (xp2 - lo) / (hi - lo);
+        R(ctx, 20, y + 42, 440, 12, '#0c141c'); R(ctx, 22, y + 44, 436, 8, '#22303e');
+        R(ctx, 22, y + 44, Math.max(2, Math.round(436 * clamp(f, 0, 1))), 8, lv2 >= MAXLV ? '#f9c74f' : '#52b788');
+        for (var d = 1; d < 10; d++) R(ctx, 20 + Math.round(44 * d), y + 44, 1, 8, '#0c141c');
+        gT(xp2 + ' XP' + (lv2 < MAXLV ? '   NEXT ' + hi : ''), 20, y + 62, 'steel', 'left', 2);
+        var got2 = 0;
+        [10, 25, 50].forEach(function (L) { var ids = milestoneRewards(gd2.id, L); if (ids.length && owns(ids[0])) got2++; });
+        var nm2 = nextMilestone(gd2.id);
+        (function (gid, got, nm) {
+          if (window.Portraits) gBtn(20, y + 96, 150, 50, 'TALK', 'brass', function () { Portraits.talkGuild(gid); });
+          gBtn(178, y + 96, 294, 50, 'REWARDS ' + got + '/3', nm && !got ? 'brass' : 'teal', function () { M.mguild = gid; sfx('ui'); });
+        })(gd2.id, got2, nm2);
+        y += 168;
+      }
+      var n2 = maxedGuilds();
+      Art.panel(ctx, 8, y, 464, 112, S.legend.unlocked ? 'parch' : 'hud');
+      if (S.legend.unlocked) {
+        gT('PIRATE LEGEND - ROYAL COAT OWNED', 20, y + 12, 'ink', 'left', 2, null);
+        gT('TAKE THE K-11 TAVERN STAIRS TO THE GROTTO', 20, y + 38, 'brown', 'left', 2, null);
+        gT('LEGEND RUNS ' + S.legend.runs + '   PAYOUT x' + guildPerk('hoarders').toFixed(2), 20, y + 64, 'ink', 'left', 2, null);
+      } else {
+        gT('LEGEND ' + n2 + '/3 GUILDS AT LV 50', 20, y + 12, 'brass', 'left', 2);
+        gT('LV 10/25/50: COAT, HAT, SAIL MOTIF', 20, y + 38, 'teal', 'left', 2);
+        gT('LV 25 +5%   LV 50 +10% + LEGEND', 20, y + 64, 'steel', 'left', 2);
+      }
+      gBtn(8, vh - 76, 464, 66, 'CLOSE', 'brass', function () { close(); }, true);
+    } else {
+      var cw2 = Math.floor((vw - 16 - 8) / 2);
+      for (var j = 0; j < GUILDS.length; j++) {
+        var gdL = GUILDS[j], lvL = levelOf(gdL.id), xpL = S.xp[gdL.id] | 0;
+        var cxL = 8 + (j % 2) * (cw2 + 8), cyL = top + Math.floor(j / 2) * 106;
+        Art.panel(ctx, cxL, cyL, cw2, 100, 'hud');
+        gT(gdL.name, cxL + 10, cyL + 8, gdL.col, 'left', 2);
+        gT('LV ' + lvL + (lvL >= MAXLV ? ' MAX' : ''), cxL + cw2 - 10, cyL + 8, lvL >= MAXLV ? 'brass' : 'bone', 'right', 2);
+        var loL = need(lvL), hiL = lvL >= MAXLV ? loL + 1 : need(lvL + 1);
+        var fL = lvL >= MAXLV ? 1 : (xpL - loL) / (hiL - loL);
+        R(ctx, cxL + 10, cyL + 30, cw2 - 20, 8, '#0c141c'); R(ctx, cxL + 11, cyL + 31, cw2 - 22, 6, '#22303e');
+        R(ctx, cxL + 11, cyL + 31, Math.max(2, Math.round((cw2 - 22) * clamp(fL, 0, 1))), 6, lvL >= MAXLV ? '#f9c74f' : '#52b788');
+        gT(xpL + ' XP' + (lvL < MAXLV ? '  NEXT ' + hiL : ''), cxL + 10, cyL + 42, 'steel', 'left', 2);
+        var gotL = 0;
+        [10, 25, 50].forEach(function (L) { var ids = milestoneRewards(gdL.id, L); if (ids.length && owns(ids[0])) gotL++; });
+        var nmL = nextMilestone(gdL.id);
+        (function (gid, got, nm, bx, by, bw) {
+          if (window.Portraits) gBtn(bx, by, 96, 38, 'TALK', 'brass', function () { Portraits.talkGuild(gid); });
+          gBtn(bx + 102, by, bw - 102, 38, 'REWARDS ' + got + '/3', nm && !got ? 'brass' : 'teal', function () { M.mguild = gid; sfx('ui'); });
+        })(gdL.id, gotL, nmL, cxL + 10, cyL + 56, cw2 - 20);
+      }
+      var nL = maxedGuilds();
+      Art.panel(ctx, 8, 252, vw - 16, 60, S.legend.unlocked ? 'parch' : 'hud');
+      if (S.legend.unlocked) {
+        gT('PIRATE LEGEND - ROYAL COAT OWNED', 18, 260, 'ink', 'left', 2, null);
+        gT('LEGEND RUNS ' + S.legend.runs + '   PAYOUT x' + guildPerk('hoarders').toFixed(2), 18, 282, 'brown', 'left', 2, null);
+      } else {
+        gT('LEGEND ' + nL + '/3 GUILDS AT LV 50', 18, 260, 'brass', 'left', 2);
+        gT('LV 25 +5%   LV 50 +10% + LEGEND', 18, 282, 'steel', 'left', 2);
+      }
+      gBtn(vw - 168, 256, 160, 52, 'CLOSE', 'brass', function () { close(); }, true);
+    }
+    return hot;
+  }
+
   var HUB = {
     overWorld: true, thumbClose: true,
     draw: function (ctx, g, hot) {
@@ -960,7 +1116,9 @@
     if (!m) { M.hot = hot; return hot; }
     var V = window.Viewport, fr = typeof m.frame === 'function' ? m.frame() : m.frame;
     M.off = null;
-    if (fr && V && V.mobile && window.Screens && Screens.stage) {
+    if (m === HUB && V && V.mobile && M.tab === 3) {
+      hot = drawGuildMobile(ctx, g);
+    } else if (fr && V && V.mobile && window.Screens && Screens.stage) {
       /* legacy 480x320 art boxes sit inside the phone cabinet: header, hint, a thumb-sized CLOSE plate */
       var o = { head: fr.head, hint: fr.hint, top: fr.top === undefined ? 170 : fr.top, walk: !!fr.walk };
       hot = Screens.stage(ctx, fr.title || 'MENU', function (c) { var h = []; if (m.draw) m.draw(c, g, h); return h; }, g, o);

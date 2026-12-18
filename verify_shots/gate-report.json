@@ -1,7 +1,7 @@
 {
   "gate": "keg-lords-v177",
-  "generatedAt": "2026-12-18T00:06:11.487Z",
-  "url": "http://127.0.0.1:39185",
+  "generatedAt": "2026-12-18T01:19:43.919Z",
+  "url": "http://127.0.0.1:38837",
   "viewports": {
     "390x844": {
       "name": "390x844",
@@ -44,7 +44,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "TIN EAR"
+          "detail": "MARROW"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -74,7 +74,7 @@
         {
           "name": "Cutscene beat 1 paints varied pixel art",
           "ok": true,
-          "detail": "colour buckets=213"
+          "detail": "colour buckets=227"
         },
         {
           "name": "Cutscene starts on beat 1 after captain confirm",
@@ -124,7 +124,7 @@
         {
           "name": "Cutscene beat 2 paints varied pixel art",
           "ok": true,
-          "detail": "colour buckets=234"
+          "detail": "colour buckets=380"
         },
         {
           "name": "Enter advances cutscene to beat 3",
@@ -154,7 +154,7 @@
         {
           "name": "Cutscene beat 3 paints varied pixel art",
           "ok": true,
-          "detail": "colour buckets=201"
+          "detail": "colour buckets=235"
         },
         {
           "name": "A key advances cutscene to beat 4",
@@ -184,7 +184,7 @@
         {
           "name": "Cutscene beat 4 paints varied pixel art",
           "ok": true,
-          "detail": "colour buckets=179"
+          "detail": "colour buckets=303"
         },
         {
           "name": "Tap advances cutscene to beat 5",
@@ -214,7 +214,7 @@
         {
           "name": "Cutscene beat 5 paints varied pixel art",
           "ok": true,
-          "detail": "colour buckets=258"
+          "detail": "colour buckets=396"
         },
         {
           "name": "Final beat closes its curtain into the wake-up",
@@ -249,7 +249,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.88"
+          "detail": "dur=24 step=0.87"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -259,7 +259,7 @@
         {
           "name": "SKIP transitions to live full-sail",
           "ok": true,
-          "detail": "{\"sail\":2,\"speed\":170}"
+          "detail": "{\"sail\":2,\"speed\":171}"
         },
         {
           "name": "Touch helm controls visible after cast-off",
@@ -304,7 +304,7 @@
         {
           "name": "Diorama HUD target >= 44 CSS px",
           "ok": true,
-          "detail": "136.5x46.3"
+          "detail": "86.1x46.3"
         },
         {
           "name": "Book overlay opens",
@@ -389,7 +389,7 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "TIN EAR"
+          "name": "MARROW"
         },
         "cut1": {
           "beat": 1,
@@ -407,7 +407,7 @@
         "castoff": {
           "castDur": 24,
           "sail": 1,
-          "speed": 2,
+          "speed": 3,
           "skip": {
             "x": 384,
             "y": 10,
@@ -423,7 +423,7 @@
           "state": "play",
           "mode": "sail",
           "sail": 2,
-          "speed": 170,
+          "speed": 171,
           "dpad": "grid",
           "ab": "block",
           "overflow": true
@@ -521,7 +521,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "MOSSBEARD"
+          "detail": "GRIMSBY"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -551,7 +551,7 @@
         {
           "name": "Cutscene beat 1 paints varied pixel art",
           "ok": true,
-          "detail": "colour buckets=203"
+          "detail": "colour buckets=207"
         },
         {
           "name": "Cutscene starts on beat 1 after captain confirm",
@@ -596,7 +596,7 @@
         {
           "name": "Cutscene beat 2 paints varied pixel art",
           "ok": true,
-          "detail": "colour buckets=272"
+          "detail": "colour buckets=278"
         },
         {
           "name": "A key advances cutscene to beat 3",
@@ -626,7 +626,7 @@
         {
           "name": "Cutscene beat 3 paints varied pixel art",
           "ok": true,
-          "detail": "colour buckets=201"
+          "detail": "colour buckets=206"
         },
         {
           "name": "Tap advances cutscene to beat 4",
@@ -656,7 +656,7 @@
         {
           "name": "Cutscene beat 4 paints varied pixel art",
           "ok": true,
-          "detail": "colour buckets=199"
+          "detail": "colour buckets=207"
         },
         {
           "name": "Cutscene hands off cleanly to the wake-up",
@@ -686,7 +686,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.82"
+          "detail": "dur=24 step=0.8"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -696,7 +696,7 @@
         {
           "name": "SKIP transitions to live full-sail",
           "ok": true,
-          "detail": "{\"sail\":2,\"speed\":174}"
+          "detail": "{\"sail\":2,\"speed\":173}"
         },
         {
           "name": "Touch helm controls visible after cast-off",
@@ -741,7 +741,7 @@
         {
           "name": "Diorama HUD target >= 44 CSS px",
           "ok": true,
-          "detail": "204.6x68.3"
+          "detail": "129.1x68.3"
         },
         {
           "name": "Book overlay opens",
@@ -824,7 +824,7 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "MOSSBEARD"
+          "name": "GRIMSBY"
         },
         "cut1": {
           "beat": 1,
@@ -841,8 +841,8 @@
         },
         "castoff": {
           "castDur": 24,
-          "sail": 1,
-          "speed": 1,
+          "sail": 0,
+          "speed": 0,
           "skip": {
             "x": 597,
             "y": 6,
@@ -858,7 +858,7 @@
           "state": "play",
           "mode": "sail",
           "sail": 2,
-          "speed": 174,
+          "speed": 173,
           "dpad": "grid",
           "ab": "block",
           "overflow": true

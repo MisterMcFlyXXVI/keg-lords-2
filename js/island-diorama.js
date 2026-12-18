@@ -196,8 +196,9 @@
     var left = r.left, top = r.top;
     var cssW = Math.max(1, r.width), cssH = Math.max(1, r.height);
     if (p && p.mobile) {
-      left += (f.x / p.w) * r.width; top += (f.y / p.h) * r.height;
-      cssW = Math.max(1, (W / p.w) * r.width); cssH = Math.max(1, (H / p.h) * r.height);
+      /* full-bleed stage: the scenic canvas covers the whole viewport, not a letterboxed frame */
+      left = r.left; top = r.top;
+      cssW = Math.max(1, r.width); cssH = Math.max(1, r.height);
     }
     var bw = Math.round(cssW * dpr), bh = Math.round(cssH * dpr);
     var px = bw * bh;
@@ -213,10 +214,16 @@
     var st = cv.style;
     st.left = left + 'px'; st.top = top + 'px';
     st.width = cssW + 'px'; st.height = cssH + 'px';
-    D.dev = (cssW * dpr) / W;
+    D.dev = (p && p.mobile) ? (cssW * dpr) / p.w : (cssW * dpr) / W;
     return cv;
   }
 
+  function stageBounds() {
+    var p = VPM();
+    if (!(p && p.mobile)) return { x0: 0, y0: 0, x1: W, y1: H, w: W, h: H };
+    var f = FRAME();
+    return { x0: -f.x, y0: -f.y, x1: p.w - f.x, y1: p.h - f.y, w: p.w, h: p.h };
+  }
   function G() { return window.Game && Game.g ? Game.g : null; }
   function sfx(n) { try { Chiptune.sfx(n); } catch (e) { } }
   function toast(t, c) { if (window.Game && Game.toast) Game.toast(t, c || 'gold'); }
@@ -997,17 +1004,24 @@
   }
 
   /* ------------------------------------------------------------ the opening arc */
-  var INTRO_BOTTLE = { x: 2018, y: 1058 };
-  var INTRO_CAP = { x: 1886, y: 1132 };
+  /* the bottle sits on the wet shoreline edge (lower half under sand and surf);
+     the captain wakes on the wet sand to the left, off-centre from the clearing */
+  var INTRO_BOTTLE = { x: 2018, y: 1094 };
+  var INTRO_CAP = { x: 1916, y: 1132 };
   var INTRO_LAR = { x: 416, y: 1203 };
   var INTRO_HARBOR_CAP = { x: 386, y: 1312 };   /* captain on the painted SW harbor pier */
   var INTRO_MOOR = { x: 330, y: 1372 };        /* moored furled sloop beside the pier (World.GOLDEN_MOOR) */
-  var INTRO_CAM = { x: 1930, y: 1136 };
+  var INTRO_CAM = { x: 1962, y: 1108 };
   /* harbor framing: 0.70 art px per buffer px shows the whole SW pier, Larinna,
      the captain and the furled sloop above the compact bottom dialogue box */
   var INTRO_LAR_CAM = { x: 343, y: 1338 };
-  var INTRO_ZOOM = 2.6;
+  var INTRO_ZOOM = 4.6;
   var INTRO_HARBOR_ZOOM = 4.55;
+  var INTRO_LINE = 'Huh? My ship… That ghostly ferry… Where am I?';
+  function introBottleDone() {
+    if (D.intro) D.intro.bottleDone = true;
+    try { if (window.Arc && Arc.markBottleDone) Arc.markBottleDone(); } catch (e) { }
+  }
   var INTRO_HARBOR_SLOOP = 176;
   var INTRO_HARBOR_ANGLE = 2;                 /* 45 degrees, same lane as openHeading at the mooring */
   var INTRO_PAN_TIME = 1.5;
@@ -1026,9 +1040,9 @@
     text(ctx, label, x + w / 2, y + Math.floor((h - 7) / 2), {
       color: kind === 'parch' ? 'ink' : 'gold', align: 'center', shadow: kind === 'parch' ? null : 'dark'
     });
-    var U = tapUnits(), hw = Math.max(w, U), hh = Math.max(h, U);
+    var U = tapUnits(), hw = Math.max(w, U), hh = Math.max(h, U), S = stageBounds();
     D.buttons.push({
-      x: clamp(x + (w - hw) / 2, 0, W - hw), y: clamp(y + (h - hh) / 2, 0, H - hh),
+      x: clamp(x + (w - hw) / 2, S.x0, S.x1 - hw), y: clamp(y + (h - hh) / 2, S.y0, S.y1 - hh),
       w: hw, h: hh, fn: fn, label: label
     });
   }
@@ -1074,9 +1088,12 @@
     text(ctx, 'YOU CAN ALWAYS RETURN FROM THE CHART.', 240, 204, { color: 'brown', align: 'center', shadow: null });
   }
   function introTop(ctx, label) {
-    panel(ctx, 6, 6, 300, 16, 'dark');
-    text(ctx, label, 14, 11, { color: 'gold', shadow: 'dark' });
-    introBtn(ctx, 384, 6, 90, 16, 'SKIP >', 'dark', introSkip);
+    var S = stageBounds();
+    var tw = Math.min(S.w - 128, String(label).length * 6 + 18);
+    panel(ctx, S.x0 + 6, S.y0 + 6, tw, 24, 'dark');
+    RC(ctx, '#d4a84f', S.x0 + 11, S.y0 + 11, 2, 2);
+    text(ctx, label, S.x0 + 17, S.y0 + 15, { color: 'bone', shadow: 'dark' });
+    introBtn(ctx, S.x1 - 6 - 84, S.y0 + 6, 84, 24, 'SKIP >', 'dark', introSkip);
   }
   /* Crisp GBA speech-bubble indicator above Larinna: parchment fill, brass rim,
      1px dark outline and ink exclamation. Clear of her hat and face. */
@@ -1118,19 +1135,130 @@
     var sets = null;
     try { if (window.Cosmetics && Cosmetics.artFor) sets = Cosmetics.artFor(); } catch (e) { }
     var img = sets && sets.down && sets.down[0] ? sets.down[0] : (window.Art && Art.pirate && Art.pirate.down ? Art.pirate.down[0] : null);
-    RC(ctx, 'rgba(10,20,27,.30)', x - 8, y - 1, 17, 3);
+    /* grounded contact shadow: soft dithered spread, a tighter body pool, and a crisp heel line */
+    x = Math.round(x); y = Math.round(y);
+    dith(ctx, 'rgba(8,18,24,.24)', x - 14, y - 2, 29, 7, 0);
+    RC(ctx, 'rgba(8,18,24,.36)', x - 10, y - 1, 21, 4);
+    RC(ctx, 'rgba(4,10,14,.52)', x - 6, y + 1, 13, 2);
     /* 48x64 raster source drawn at the 32x40 world footprint, feet planted on the painting */
-    if (img) ctx.drawImage(img, 0, 0, 48, 64, Math.round(x - 16), Math.round(y - 39), 32, 40);
+    if (img) ctx.drawImage(img, 0, 0, 48, 64, x - 16, y - 39, 32, 40);
   }
+  /* Hand-placed shoreline bottle: pixel-stepped diagonal glass half buried under a wet sand mound,
+     cork tilted above the dune, 1px dark outline, 4-tone glass/sand/cork ramps. */
   function introBottleArt(ctx, x, y) {
-    RC(ctx, 'rgba(10,20,27,.34)', x - 8, y + 5, 18, 3);
-    RC(ctx, '#14100c', x - 2, y - 5, 15, 10);
-    RC(ctx, '#2f6a4a', x - 1, y - 4, 13, 8);
-    RC(ctx, '#4f9a6a', x, y - 4, 10, 2);
-    RC(ctx, '#8a5a30', x + 12, y - 3, 4, 4);
-    RC(ctx, '#e8f4d8', x + 2, y - 1, 1, 2);
-    RC(ctx, '#fffbe0', x + 9, y - 3, 1, 1);
-    RC(ctx, '#1e5a3a', x + 1, y + 2, 9, 2);
+    x = Math.round(x); y = Math.round(y);
+    var baseX = -11, baseY = 11, dx = 0.76, dy = -0.65, nx = 0.65, ny = 0.76;
+    var cells = {}, fills = {};
+    for (var py = -20; py <= 24; py++) {
+      for (var px = -22; px <= 22; px++) {
+        var wx = px - baseX, wy = py - baseY;
+        var al = wx * dx + wy * dy, ac = wx * nx + wy * ny;
+        var col = null;
+        if (al >= 0 && al <= 22) {
+          var r = 5.6 - (al / 22) * 0.5;
+          var edge = r - Math.abs(ac);
+          if (edge >= 0) {
+            col = edge < 1.2 ? '#163d2c' : (ac < -2.2 ? '#3f8a5d' : '#2f6a4a');
+            if (edge >= 1.2 && ac > 0.8 && ac < 2.2 && al > 3 && al < 18) col = ((px + py) & 1) ? '#4f9a6a' : '#3a7d55';
+            if (edge >= 1.4 && ac > -1.3 && ac < 0.9 && al > 8 && al < 18) col = ((px + py) & 1) ? '#efe3c6' : '#d8c49a';
+            if (edge >= 1.4 && ac > -1.8 && ac < -1.2 && al > 8 && al < 18) col = '#1b4634';
+            if (al < 5) col = ac > 0 ? '#1e4935' : '#163d2c';
+          } else if (edge >= -0.95) col = '#14100c';
+        } else if (al > 22 && al <= 27) {
+          var k = (al - 22) / 5, rn = 5.1 - k * 1.9;
+          if (Math.abs(ac) <= rn) col = (ac < -rn + 1.4 || (ac > -0.4 && ac < 1.0 && k < 0.6)) ? '#3f8a5d' : '#1e4935';
+          else if (Math.abs(ac) <= rn + 0.95) col = '#14100c';
+        } else if (al > 27 && al <= 31.5) {
+          var rc = 3.1;
+          if (Math.abs(ac) <= rc) col = ac < -1.2 ? '#b9854a' : (ac > 1.1 ? '#6a4220' : '#8a5a30');
+          else if (Math.abs(ac) <= rc + 0.95) col = '#14100c';
+        }
+        if (col) { cells[px + ',' + py] = 1; fills[px + ',' + py] = col; }
+      }
+    }
+    /* 1px dark outline around glass and cork before fills */
+    for (var kx in cells) {
+      if (!Object.prototype.hasOwnProperty.call(cells, kx)) continue;
+      var q = kx.split(','), qx = +q[0], qy = +q[1];
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (o) {
+        var nk = (qx + o[0]) + ',' + (qy + o[1]);
+        if (!cells[nk] && !fills[nk]) fills[nk] = '#14100c';
+      });
+    }
+    /* shallow water shadow + wet sand shadow beneath the mound */
+    dith(ctx, 'rgba(8,18,24,.26)', x - 15, y + 8, 30, 7, 0);
+    for (var sk in fills) {
+      if (!Object.prototype.hasOwnProperty.call(fills, sk)) continue;
+      var sq = sk.split(',');
+      RC(ctx, fills[sk], x + (+sq[0]), y + (+sq[1]), 1, 1);
+    }
+    /* wet sand mound covers the lower half of the bottle; bottle glass disappears into the dune */
+    for (var row = 0; row < 11; row++) {
+      var yy = y + 4 + row;
+      var hw = 8.5 + Math.min(5.5, row * 1.15);
+      for (var xx = Math.round(x - hw); xx <= Math.round(x + hw); xx++) {
+        var ed = Math.abs(xx - x) / (hw + 0.8);
+        if (ed > 1) continue;
+        if (row === 0 && ed < 0.45) continue;
+        var sandCol;
+        if (ed > 0.82) sandCol = '#8f7346';
+        else if (row === 0 || (row === 1 && ed > 0.6)) sandCol = ((xx + yy) & 1) ? '#d9bd82' : '#c9aa6c';
+        else if (row >= 8) sandCol = ((xx + yy) & 1) ? '#a98a55' : '#93764a';
+        else sandCol = ((xx + yy) & 1) ? '#d2b271' : '#bf9d60';
+        RC(ctx, sandCol, xx, yy, 1, 1);
+      }
+    }
+    /* damp sand lip + lapping surf at the waterline */
+    RC(ctx, '#8f7346', x - 12, y + 14, 23, 1);
+    var lap = Math.floor((D.t || 0) * 2.4) % 2;
+    RC(ctx, '#bfeef4', x - 15 - (lap ? 0 : 2), y + 15, 12 + (lap ? 3 : 0), 1);
+    RC(ctx, '#e8fbff', x - 11, y + 15, 6 + (lap ? 2 : 0), 1);
+    RC(ctx, '#9fe0d8', x + 2, y + 15, 12 - (lap ? 2 : 0), 1);
+    RC(ctx, '#38a3a5', x - 12, y + 16, 21, 1);
+  }
+  /* Diegetic bobbing pixel chevron beacon above the half-buried bottle; clears after inspection. */
+  function introBottleBeacon(ctx, x, y, t) {
+    var cx = Math.round(x), top = Math.round(y - 33 + Math.sin(t * 3.6) * 2.4);
+    var pulse = (t * 0.85) % 1;
+    for (var i = 0; i < 12; i++) {
+      if (i % 2) continue;
+      var a = i / 12 * Math.PI * 2, r = 13 + pulse * 10;
+      RC(ctx, 'rgba(249,199,79,' + (0.55 * (1 - pulse)).toFixed(2) + ')', cx + Math.cos(a) * r, y - 2 + Math.sin(a) * r * 0.5, 1, 1);
+    }
+    RC(ctx, '#10141f', cx - 7, top, 14, 3); RC(ctx, '#10141f', cx - 5, top + 3, 10, 3); RC(ctx, '#10141f', cx - 3, top + 6, 6, 3); RC(ctx, '#10141f', cx - 1, top + 9, 2, 2);
+    RC(ctx, '#f9c74f', cx - 5, top + 1, 10, 2); RC(ctx, '#ffe08a', cx - 3, top + 4, 6, 2); RC(ctx, '#f9c74f', cx - 1, top + 7, 3, 1);
+    if (Math.sin(t * 5) > 0.05) {
+      RC(ctx, '#fff6d8', cx - 1, top - 8, 2, 5); RC(ctx, '#fff6d8', cx - 4, top - 6, 8, 2);
+    }
+  }
+  /* Crisp GBA parchment dialogue strip with a typewriter reveal of the wake-up line. */
+  function introTypeBox(ctx, I, S, full) {
+    var line = I.typeLine || INTRO_LINE;
+    var bx = S.x0 + 8, bw = S.w - 16;
+    var maxChars = Math.max(16, Math.floor((bw - 30) / 12));
+    var lines = (window.Art && Art.wrap) ? Art.wrap(line, maxChars) : [line];
+    var lh = 22, padTop = 13, bh = padTop + lines.length * lh + 8;
+    var by = S.y1 - 10 - bh;
+    panel(ctx, bx, by, bw, bh, 'parch');
+    /* crisp inner keyline, like a handheld dialogue frame */
+    RC(ctx, '#c9b183', bx + 3, by + 3, bw - 6, 1); RC(ctx, '#f4ecd8', bx + 3, by + bh - 4, bw - 6, 1);
+    var shown = full ? line.length : Math.min(line.length, Math.floor((I.typeT || 0) * 27));
+    var left = shown;
+    for (var i = 0; i < lines.length; i++) {
+      var txt = lines[i], take = Math.max(0, Math.min(txt.length, left));
+      left -= txt.length + 1;
+      if (take > 0) text(ctx, txt.slice(0, take), bx + 16, by + padTop + i * lh, { color: 'ink', shadow: null });
+    }
+    if (shown >= line.length) {
+      if (Math.sin((D.t || 0) * 6) > 0) {
+        var ax = bx + bw - 18, ay = by + bh - 12;
+        RC(ctx, '#5a4630', ax, ay, 7, 2); RC(ctx, '#5a4630', ax + 1, ay + 2, 5, 2); RC(ctx, '#5a4630', ax + 2, ay + 4, 3, 1);
+      }
+    } else if (Math.floor((D.t || 0) * 8) % 2) {
+      var cx2 = bx + 16 + (shown % 1);
+      var lastLine = Math.min(lines.length - 1, Math.floor(shown / Math.max(1, maxChars)));
+      RC(ctx, '#5a4630', bx + 16 + (shown * 12) % Math.max(120, bw - 32), by + padTop + lastLine * lh + 10, 4, 1);
+    }
   }
   function introGlint(ctx, x, y, t) {
     var f = Math.floor(t * 12) % 2;
@@ -1139,22 +1267,26 @@
     RC(ctx, '#fffbe0', x + 6, y - 2, 1, 1);
     RC(ctx, '#fffbe0', x - 7, y - 2, 1, 1);
   }
-  function drawIntroNote(ctx) {
-    dith(ctx, 'rgba(3,7,10,.55)', 0, 0, W, H, 0);
-    panel(ctx, 52, 54, 376, 212, 'parch');
-    text(ctx, 'A MESSAGE IN A BOTTLE', 240, 68, { color: 'ink', align: 'center', shadow: null });
-    RC(ctx, '#8a7448', 150, 82, 180, 1);
-    var note = D.intro.note || introNote(), y = 100;
+  function drawIntroNote(ctx, S) {
+    S = S || stageBounds();
+    dith(ctx, 'rgba(3,7,10,.55)', S.x0, S.y0, S.w, S.h, 0);
+    var pw = 376, ph = 150;
+    var px = Math.round(S.x0 + (S.w - pw) / 2), py = Math.round(S.y0 + (S.h - ph) / 2);
+    panel(ctx, px, py, pw, ph, 'parch');
+    RC(ctx, '#c9b183', px + 4, py + 4, pw - 8, 1); RC(ctx, '#f4ecd8', px + 4, py + ph - 5, pw - 8, 1);
+    text(ctx, 'A MESSAGE IN A BOTTLE', px + pw / 2, py + 16, { color: 'ink', align: 'center', shadow: null });
+    RC(ctx, '#8a7448', px + 100, py + 30, pw - 200, 1);
+    var note = D.intro.note || introNote(), y = py + 48;
     note.forEach(function (l) {
       if (!l) { y += 6; return; }
       var lines = window.Art && Art.wrap ? Art.wrap(l, 56) : [l];
       lines.slice(0, 3).forEach(function (q) {
-        text(ctx, q, 240, y, { color: q === note[note.length - 1] ? 'brown' : 'ink', align: 'center', shadow: null });
+        text(ctx, q, px + pw / 2, y, { color: q === note[note.length - 1] ? 'brown' : 'ink', align: 'center', shadow: null });
         y += 11;
       });
       y += 3;
     });
-    text(ctx, 'TAP TO ROLL IT UP', 240, 246, { color: 'brown', align: 'center', shadow: null });
+    text(ctx, 'TAP TO ROLL IT UP', px + pw / 2, py + ph - 20, { color: 'brown', align: 'center', shadow: null });
   }
   /* The painted SW harbor stays visible behind Larinna: the captain stands on the pier,
      Larinna keeps her post, and the player's starter sloop rides moored in furled rig. */
@@ -1192,38 +1324,64 @@
     } else introCaptain(ctx, l.x, l.y);
     if (withPin) introPin(ctx, l.x, l.y - 2, D.t);
   }
-  function drawIntroOffer(ctx) {
+  function drawIntroOffer(ctx, S) {
+    S = S || stageBounds();
     /* compact bottom-aligned GBA parchment dialogue: 90 px tall, no full-screen modal */
-    panel(ctx, 12, 224, 456, 90, 'parch');
-    if (!(window.Portraits && Portraits.drawRaster && Portraits.drawRaster(ctx, 'larinna', 16, 230, 40, 42))) {
+    var px = Math.round(S.x0 + (S.w - 464) / 2), py = S.y1 - 10 - 92;
+    panel(ctx, px, py, 464, 92, 'parch');
+    RC(ctx, '#c9b183', px + 4, py + 4, 456, 1); RC(ctx, '#f4ecd8', px + 4, py + 86, 456, 1);
+    if (!(window.Portraits && Portraits.drawRaster && Portraits.drawRaster(ctx, 'larinna', px + 8, py + 12, 40, 42))) {
       if (window.Portraits && Portraits.BUST && Portraits.BUST.larinna) {
-        RC(ctx, '#1b1410', 18, 232, 36, 36);
-        ctx.drawImage(Portraits.BUST.larinna, 20, 234);
+        RC(ctx, '#1b1410', px + 10, py + 14, 36, 36);
+        ctx.drawImage(Portraits.BUST.larinna, px + 12, py + 16);
       }
     }
-    text(ctx, 'LARINNA', 62, 232, { color: 'ink', shadow: null });
-    text(ctx, 'SHIPWRIGHT - SW HARBOR PIER', 62, 243, { color: 'brown', shadow: null });
+    text(ctx, 'LARINNA', px + 54, py + 10, { color: 'ink', shadow: null });
+    text(ctx, 'SHIPWRIGHT - SW HARBOR PIER', px + 54, py + 22, { color: 'brown', shadow: null });
     var gold = introGold();
-    text(ctx, 'POUCH: ' + gold + ' G', 458, 232, { color: gold >= 2000 ? 'brown' : 'red', align: 'right', shadow: null });
-    RC(ctx, '#8a7448', 62, 254, 396, 1);
-    text(ctx, 'STARTER SLOOP', 62, 260, { color: 'ink', shadow: null });
-    text(ctx, '2,000 G', 458, 260, { color: 'brown', align: 'right', shadow: null });
-    text(ctx, 'SHE FLOATS. SHE ANSWERS THE TILLER. SHE CARRIES YOU TO K-11.', 62, 272, { color: 'ink', shadow: null });
-    if (D.intro.msg) text(ctx, D.intro.msg, 62, 288, { color: 'red', shadow: null });
-    else text(ctx, 'MOORED AT THE PIER - TAP TO BOARD', 62, 288, { color: 'brown', shadow: null });
+    text(ctx, 'POUCH: ' + gold + ' G', px + 452, py + 10, { color: gold >= 2000 ? 'brown' : 'red', align: 'right', shadow: null });
+    RC(ctx, '#8a7448', px + 54, py + 34, 398, 1);
+    text(ctx, 'STARTER SLOOP', px + 54, py + 40, { color: 'ink', shadow: null });
+    text(ctx, '2,000 G', px + 452, py + 40, { color: 'brown', align: 'right', shadow: null });
+    text(ctx, 'SHE FLOATS. SHE ANSWERS THE TILLER.', px + 54, py + 52, { color: 'ink', shadow: null });
+    if (D.intro.msg) text(ctx, D.intro.msg, px + 54, py + 68, { color: 'red', shadow: null });
+    else text(ctx, 'MOORED AT THE PIER', px + 54, py + 68, { color: 'brown', shadow: null });
     var canBuy = gold >= 2000;
-    introBtn(ctx, 286, 281, 172, 24, canBuy ? 'BUY SLOOP - 2,000 G' : 'NEED 2,000 G', canBuy ? 'dark' : 'wood',
+    introBtn(ctx, px + 280, py + 60, 174, 24, canBuy ? 'BUY SLOOP - 2,000 G' : 'NEED 2,000 G', canBuy ? 'dark' : 'wood',
       canBuy ? introBuy : function () { sfx('error'); D.intro.msg = 'THE POUCH IS SHORT: 2,000 G'; });
   }
+  /* Quick eyelid blink wake-up: dithered letterbox lids flutter open into the scene. */
   function introFade(ctx, I) {
-    if (!I || !(I.fade > 0) || !I.placed) return;
-    var a = clamp(I.fade / (I.fadeDur || 0.5), 0, 1);
-    if (a <= 0) return;
-    ctx.save();
-    ctx.setTransform(DENSITY, 0, 0, DENSITY, 0, 0);
-    ctx.fillStyle = 'rgba(0,0,0,' + a.toFixed(3) + ')';
-    ctx.fillRect(0, 0, W, H);
-    ctx.restore();
+    if (!I || !I.placed) return;
+    if (I.act !== 'wake') return;
+    var wt = I.wakeT || 0;
+    function sm(v) { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); }
+    var open;
+    if (wt < 0.10) open = 0.02;
+    else if (wt < 0.30) open = 0.02 + 0.64 * sm((wt - 0.10) / 0.20);
+    else if (wt < 0.40) open = 0.66 - 0.44 * sm((wt - 0.30) / 0.10);
+    else if (wt < 0.78) open = 0.22 + 0.78 * sm((wt - 0.40) / 0.38);
+    else open = 1;
+    if (open >= 0.999) return;
+    var S = stageBounds();
+    var lid = Math.round((S.h / 2) * (1 - open));
+    if (lid <= 0) return;
+    var ink = '#060b0e';
+    /* solid lids with an ordered dither fringe that reads as eyelashes */
+    var band = 9, solid = Math.max(0, lid - band);
+    RC(ctx, ink, S.x0, S.y0, S.w, solid);
+    RC(ctx, ink, S.x0, S.y1 - solid, S.w, solid);
+    var top = S.y0 + solid, bot = S.y1 - solid - band;
+    for (var r = 0; r < band; r++) {
+      var dens = r / band;
+      for (var x = S.x0; x < S.x1; x++) {
+        var odd = ((x + r + (r < band / 2 ? 0 : 1)) & 1) === 0;
+        if (odd && dens < 0.9) RC(ctx, ink, x, top + r, 1, 1);
+        if (odd && dens < 0.9) RC(ctx, ink, x, bot + band - 1 - r, 1, 1);
+      }
+    }
+    RC(ctx, '#1b2430', S.x0, top + band - 1, S.w, 1);
+    RC(ctx, '#1b2430', S.x0, bot, S.w, 1);
   }
   function startIntroPan(I) {
     I.pan = { x: D.cx, y: D.cy, zoom: D.zoom };
@@ -1238,51 +1396,39 @@
     var I = D.intro; if (!I) return;
     D.buttons = [];
     ctx.imageSmoothingEnabled = false;
+    var S = stageBounds();
     if (I.act === 'note') {
-      drawIntroNote(ctx);
+      drawIntroNote(ctx, S);
     } else if (I.act === 'pan' || I.act === 'larinna' || I.act === 'offer') {
       introHarborScene(ctx, I, I.act === 'larinna');
       if (I.act === 'offer') {
         introTop(ctx, 'LARINNA - SW HARBOR PIER');
-        drawIntroOffer(ctx);
+        drawIntroOffer(ctx, S);
       } else if (I.act === 'larinna') {
         introTop(ctx, 'LARINNA - SW HARBOR PIER');
-        panel(ctx, 112, 286, 256, 22, 'dark');
-        text(ctx, 'TAP LARINNA TO BUY A SLOOP', 240, 293, { color: 'gold', align: 'center', shadow: 'dark' });
+        var lab = 'TAP LARINNA TO BUY A SLOOP';
+        var pw = Math.min(S.w - 24, lab.length * 12 + 26);
+        panel(ctx, Math.round(S.x0 + (S.w - pw) / 2), S.y1 - 40, pw, 28, 'dark');
+        text(ctx, lab, S.x0 + S.w / 2, S.y1 - 30, { color: 'gold', align: 'center', scale: 2, shadow: 'dark' });
       } else {
         introTop(ctx, 'ACROSS THE FOOTBRIDGES TO LARINNA');
-        panel(ctx, 150, 286, 180, 20, 'dark');
-        text(ctx, 'TO THE SHIPWRIGHT...', 240, 293, { color: 'teal', align: 'center', shadow: 'dark' });
       }
     } else {
       introTop(ctx, 'GOLDEN SANDS - DAWN');
       var c = introPoint(I.captain), b = introPoint(I.bottle);
-      var rise = I.act === 'wake' ? clamp(1 - I.t / 1.2, 0, 1) : 0;
-      ctx.globalAlpha = 1 - rise * 0.45;
-      introCaptain(ctx, c.x, c.y + rise * 8);
+      var wt = I.act === 'wake' ? (I.wakeT || 0) : 1;
+      var rise = I.act === 'wake' ? clamp(1 - wt / 0.7, 0, 1) : 0;
+      ctx.globalAlpha = 1 - rise * 0.4;
+      introCaptain(ctx, c.x, c.y + rise * 4);
       ctx.globalAlpha = 1;
       introBottleArt(ctx, b.x, b.y);
-      if (I.act === 'glint') introGlint(ctx, b.x, b.y, I.t);
-      else if (I.act === 'wake') {
-        var pulse = (I.t * 1.4) % 1;
-        for (var i = 0; i < 18; i++) {
-          var a = i / 18 * Math.PI * 2, r = 8 + pulse * 10;
-          RC(ctx, 'rgba(249,199,79,' + (0.5 * (1 - pulse)).toFixed(2) + ')', b.x + Math.cos(a) * r, b.y + Math.sin(a) * r * 0.55, 1, 1);
-        }
-        if (Math.floor(I.t * 3) % 2) introGlint(ctx, b.x, b.y, I.t);
-        /* a diegetic amber tap pin over the bottle, never invisible */
-        var bob = Math.round(Math.sin(I.t * 4) * 2);
-        RC(ctx, '#10141f', b.x - 5, b.y - 27 + bob, 11, 3);
-        RC(ctx, '#7a5a1e', b.x - 4, b.y - 24 + bob, 9, 7);
-        RC(ctx, '#f9c74f', b.x - 3, b.y - 23 + bob, 7, 5);
-        RC(ctx, '#ffe08a', b.x - 2, b.y - 22 + bob, 3, 2);
-        RC(ctx, '#7a5a1e', b.x - 1, b.y - 17 + bob, 3, 3);
-        RC(ctx, '#10141f', b.x - 1, b.y - 14 + bob, 3, 1);
-        panel(ctx, 150, 286, 180, 20, 'dark');
-        text(ctx, 'TAP THE BOTTLE', 240, 293, { color: 'gold', align: 'center', shadow: 'dark' });
-      } else if (I.act === 'glint') {
-        panel(ctx, 164, 286, 152, 20, 'dark');
-        text(ctx, 'THE NOTE...', 240, 293, { color: 'teal', align: 'center', shadow: 'dark' });
+      if (I.act === 'glint') {
+        introGlint(ctx, b.x + 1, b.y - 5, I.t);
+      } else if (I.act === 'wake' && wt > 0.24) {
+        introBottleBeacon(ctx, b.x, b.y, I.t);
+      }
+      if (I.act === 'wake' || I.act === 'glint') {
+        if (wt > 0.42 || I.act === 'glint') introTypeBox(ctx, I, S, I.act === 'glint');
       }
     }
     introFade(ctx, I);
@@ -1290,6 +1436,7 @@
 
   function introBuy() {
     var I = D.intro; if (!I) return;
+    introBottleDone();
     var bought = false;
     if (window.Arc && Arc.buySloop) bought = Arc.buySloop();
     else if (window.Crew && Crew.spendPersonal && Crew.spendPersonal(2000)) bought = true;
@@ -1314,6 +1461,7 @@
   function introSkip() {
     var I = D.intro; if (!I) return;
     if (I.act === 'wake' || I.act === 'glint' || I.act === 'note') {
+      introBottleDone();
       I.act = 'pan'; I.t = 0; startIntroPan(I); D.buttons = []; sfx('ui');
     } else if (I.act === 'pan') {
       snapHarbor(I); sfx('ui');
@@ -1328,7 +1476,7 @@
     var R = tapUnits() / 2 + 2;
     if (I.act === 'wake') {
       var b = introPoint(I.bottle);
-      if (dist(x, y, b.x, b.y - 2) < R) { I.act = 'glint'; I.t = 0; sfx('map'); }
+      if (dist(x, y, b.x, b.y - 4) < R + 6) { introBottleDone(); I.act = 'glint'; I.t = 0; sfx('map'); }
     } else if (I.act === 'note') {
       I.act = 'pan'; I.t = 0; startIntroPan(I); sfx('ui');
     } else if (I.act === 'pan') introSkip();
@@ -1339,7 +1487,7 @@
   }
   function introAction() {
     var I = D.intro; if (!I) return;
-    if (I.act === 'wake') { I.act = 'glint'; I.t = 0; sfx('map'); }
+    if (I.act === 'wake') { introBottleDone(); I.act = 'glint'; I.t = 0; sfx('map'); }
     else if (I.act === 'note') { I.act = 'pan'; I.t = 0; startIntroPan(I); sfx('ui'); }
     else if (I.act === 'pan') introSkip();
     else if (I.act === 'larinna') { I.act = 'offer'; I.t = 0; I.msg = null; sfx('talk'); }
@@ -1355,6 +1503,10 @@
   function introUpdate(dt) {
     var I = D.intro; if (!I) return;
     I.t += dt;
+    if (I.act === 'wake') {
+      I.wakeT = (I.wakeT || 0) + dt;
+      if (I.wakeT > 0.62) I.typeT = (I.typeT || 0) + dt;
+    }
     if (I.fade > 0 && I.placed) I.fade = Math.max(0, I.fade - dt);
     if (I.act === 'glint') {
       if (I.t > 0.6) { I.act = 'note'; I.t = 0; sfx('map'); }
@@ -1377,7 +1529,7 @@
     var g = G(); if (!g) return false;
     var fade = typeof opts === 'number' ? opts : (opts && opts.fade) || 0;
     D.intro = {
-      act: 'wake', t: 0, placed: false, fade: fade, fadeDur: fade > 0 ? fade : 0.5,
+      act: 'wake', t: 0, wakeT: 0, typeT: 0, typeLine: INTRO_LINE, placed: false, fade: fade, fadeDur: fade > 0 ? fade : 0.5,
       cam: { x: INTRO_CAM.x, y: INTRO_CAM.y }, zoom: INTRO_ZOOM,
       bottle: { x: INTRO_BOTTLE.x, y: INTRO_BOTTLE.y }, captain: { x: INTRO_CAP.x, y: INTRO_CAP.y },
       harborCaptain: { x: INTRO_HARBOR_CAP.x, y: INTRO_HARBOR_CAP.y },
@@ -1389,6 +1541,7 @@
   }
   function finishIntro() {
     var g = G(); if (!g || !D.intro) return;
+    introBottleDone();
     D.intro = null; D.active = false; D.slug = null; D.data = null; D.rec = null;
     D.sel = null; D.modal = null; D.dlg = null; D.book = false; D.challenge = null; D.focus = null; D.secretFx = null;
     g.mode = 'sail'; g.state = 'play'; g.dialog = null; g.camLock = null; g.camZoomFx = null;
@@ -1739,16 +1892,18 @@
   }
 
   /* ------------------------------------------------------------ draw */
-  function renderOcean(rec, cx, cy, v, t) {
+  function renderOcean(rec, cx, cy, v, t, sw, sh, ocx, ocy) {
+    sw = Math.max(1, Math.round(sw || W)); sh = Math.max(1, Math.round(sh || H));
+    ocx = ocx === undefined ? sw / 2 : ocx; ocy = ocy === undefined ? sh / 2 : ocy;
     var slug = (rec && rec.slug) || D.slug || '';
     var tick = Math.floor(t * 10);
-    var sig = slug + '|' + (rec && rec.ocean ? 'o' : 'x') + '|' + tick + '|' + cx.toFixed(2) + '|' + cy.toFixed(2) + '|' + v.toFixed(5);
+    var sig = slug + '|' + (rec && rec.ocean ? 'o' : 'x') + '|' + tick + '|' + cx.toFixed(2) + '|' + cy.toFixed(2) + '|' + v.toFixed(5) + '|' + sw + 'x' + sh + '@' + ocx.toFixed(1) + ',' + ocy.toFixed(1);
     if (oceanCv && sig === oceanSig) return oceanCv;
     oceanSig = sig;
-    if (!oceanCv) {
-      oceanCv = document.createElement('canvas'); oceanCv.width = W; oceanCv.height = H;
+    if (!oceanCv || oceanCv.width !== sw || oceanCv.height !== sh) {
+      oceanCv = document.createElement('canvas'); oceanCv.width = sw; oceanCv.height = sh;
       oceanCtx = oceanCv.getContext('2d');
-      oceanImg = oceanCtx.createImageData(W, H);
+      oceanImg = oceanCtx.createImageData(sw, sh);
       ocean32 = new Uint32Array(oceanImg.data.buffer);
     }
     if (!OCEAN_32) {
@@ -1759,17 +1914,17 @@
     var gw = o ? o.gw : 0, gh = o ? o.gh : 0, cell = 4, invCell = 0.25;
     var dist = o ? o.dist : null, maxX = gw * cell, maxY = gh * cell;
     var invV = 1 / (v || 1);
-    var wx0 = cx + (0.5 - W / 2) * invV, wy0 = cy + (0.5 - H / 2) * invV;
+    var wx0 = cx + (0.5 - ocx) * invV, wy0 = cy + (0.5 - ocy) * invV;
     var sin = oceanSin(), ramp = OCEAN_32, bayer = BAYER4;
     var seed = o ? o.seed : 17;
     var px, py, wx, wy, d, d2, p, idx, frac, bx, by, th, wob, w1, w2, lift, sf, fp, yIn, gy, gx, rowBase, off;
-    for (py = 0; py < H; py++) {
+    for (py = 0; py < sh; py++) {
       wy = wy0 + py * invV;
       yIn = !!(o && wy >= 0 && wy < maxY);
       gy = yIn ? Math.floor(wy * invCell) : 0;
       rowBase = yIn ? gy * gw : 0;
-      off = py * W;
-      for (px = 0; px < W; px++) {
+      off = py * sw;
+      for (px = 0; px < sw; px++) {
         wx = wx0 + px * invV;
         d = 320;
         if (yIn && wx >= 0 && wx < maxX) {
@@ -1810,15 +1965,16 @@
       }
     }
     oceanCtx.putImageData(oceanImg, 0, 0);
-    var dxL = W / 2 - cx * v, dyL = H / 2 - cy * v;
-    drawOceanWhitecaps(oceanCtx, rec, dxL, dyL, v, t);
-    drawOceanLife(oceanCtx, rec, dxL, dyL, v, t);
+    var dxL = ocx - cx * v, dyL = ocy - cy * v;
+    drawOceanWhitecaps(oceanCtx, rec, dxL, dyL, v, t, sw, sh);
+    drawOceanLife(oceanCtx, rec, dxL, dyL, v, t, sw, sh);
     return oceanCv;
   }
 
-  function drawOceanWhitecaps(ctx, rec, dx, dy, v, t) {
+  function drawOceanWhitecaps(ctx, rec, dx, dy, v, t, bw, bh) {
+    bw = bw || W; bh = bh || H;
     var seed = rec && rec.ocean ? rec.ocean.seed : 17;
-    var x0 = (0 - dx) / v, x1 = (W - dx) / v, y0 = (0 - dy) / v, y1 = (H - dy) / v;
+    var x0 = (0 - dx) / v, x1 = (bw - dx) / v, y0 = (0 - dy) / v, y1 = (bh - dy) / v;
     var gs = 340;
     var ix0 = Math.floor(x0 / gs), ix1 = Math.floor(x1 / gs), iy0 = Math.floor(y0 / gs), iy1 = Math.floor(y1 / gs);
     if ((ix1 - ix0 + 1) * (iy1 - iy0 + 1) > 260) return;
@@ -1836,7 +1992,7 @@
         var fade = Math.sin(u * Math.PI);
         var wx = wcx + (u - 0.5) * 28, wy = wcy + Math.sin(u * Math.PI) * 4;
         var sx = Math.round(dx + wx * v), sy = Math.round(dy + wy * v);
-        if (sx < -22 || sx > W + 22 || sy < -12 || sy > H + 12) continue;
+        if (sx < -22 || sx > bw + 22 || sy < -12 || sy > bh + 12) continue;
         var wide = Math.round(5 + fade * (5 + oceanHash(gx, gy, seed ^ 0x9999) * 7));
         if (wide < 4) continue;
         var half = wide >> 1;
@@ -1880,7 +2036,8 @@
     return { x: sh.x0, y: sh.y1 - r - s };
   }
 
-  function drawOceanLife(ctx, rec, dx, dy, v, t) {
+  function drawOceanLife(ctx, rec, dx, dy, v, t, bw, bh) {
+    bw = bw || W; bh = bh || H;
     if (!rec || !rec.fx) return;
     var fx = rec.fx, sx, sy, i, k;
     /* occasional sun glints */
@@ -1890,7 +2047,7 @@
       if (gp > 0.13) continue;
       var ga = Math.sin(gp / 0.13 * Math.PI);
       sx = Math.round(dx + gl.x * v); sy = Math.round(dy + gl.y * v);
-      if (sx < -4 || sx > W + 4 || sy < -4 || sy > H + 4) continue;
+      if (sx < -4 || sx > bw + 4 || sy < -4 || sy > bh + 4) continue;
       if (ga > 0.55) {
         R(ctx, sx, sy, 1, 1, '#f4fffb');
         R(ctx, sx - 1, sy, 1, 1, '#c8f1e6'); R(ctx, sx + 1, sy, 1, 1, '#c8f1e6');
@@ -1906,7 +2063,7 @@
       var dwx = d.x + Math.sin(t * 0.35 + d.phase) * d.drift;
       sx = Math.round(dx + dwx * v);
       sy = Math.round(dy + d.y * v + Math.sin(t * 1.5 + d.phase) * 1.4);
-      if (sx < -10 || sx > W + 10 || sy < -8 || sy > H + 8) continue;
+      if (sx < -10 || sx > bw + 10 || sy < -8 || sy > bh + 8) continue;
       R(ctx, sx - 3, sy + 3, 6, 1, '#1d6f8a');
       R(ctx, sx - 1, sy + 2, 3, 1, '#38a3a5');
       if (d.kind === 'plank') {
@@ -1934,7 +2091,7 @@
       var fwx = f.x + f.tx * sw * f.amp;
       var fwy = f.y + Math.sin(ph * 1.7 + f.phase) * 4;
       sx = Math.round(dx + fwx * v); sy = Math.round(dy + fwy * v);
-      if (sx < -14 || sx > W + 14 || sy < -10 || sy > H + 10) continue;
+      if (sx < -14 || sx > bw + 14 || sy < -10 || sy > bh + 10) continue;
       var dir = f.tx * Math.cos(ph) >= 0 ? 1 : -1;
       var wlen = f.size * fs, hgt = fs * 2, x0 = sx - Math.round(wlen / 2), y0 = sy - fs;
       if (Math.abs(Math.cos(ph)) > 0.55) {
@@ -1965,12 +2122,12 @@
       var sp = sharkAt(sh, u);
       sx = Math.round(dx + sp.x * v); sy = Math.round(dy + sp.y * v);
       var sfs = v > 0.55 ? 2 : 1;
-      if (sx > -30 && sx < W + 30 && sy > -30 && sy < H + 30) {
+      if (sx > -30 && sx < bw + 30 && sy > -30 && sy < bh + 30) {
         var stepU = 6 * sfs / (v * sh.total);
         for (k = 1; k <= 3; k++) {
           var qp = sharkAt(sh, u - k * stepU);
           var qx = Math.round(dx + qp.x * v), qy = Math.round(dy + qp.y * v);
-          if (qx < -16 || qx > W + 16 || qy < -16 || qy > H + 16) continue;
+          if (qx < -16 || qx > bw + 16 || qy < -16 || qy > bh + 16) continue;
           var yy = qy + (1 + k) * sfs;
           if (k === 1) {
             R(ctx, qx - 3 * sfs, yy, 6 * sfs, sfs, '#9fe0d8');
@@ -2009,12 +2166,15 @@
     var hasData = !!(D.data && D.rec && D.rec.state === 'ready');
     var v = hasData ? view() : 0.16;
     var cx = hasData ? D.cx : 0, cy = hasData ? D.cy : 0;
-    renderOcean(hasData ? D.rec : (D.rec && D.rec.ocean ? D.rec : null), cx, cy, v, D.t);
+    var p = VPM(), f = FRAME(), mobile = !!(p && p.mobile);
+    var sw = mobile ? p.w : W, sh = mobile ? p.h : H;
+    renderOcean(hasData ? D.rec : (D.rec && D.rec.ocean ? D.rec : null), cx, cy, v, D.t,
+      sw, sh, mobile ? f.x + W / 2 : W / 2, mobile ? f.y + H / 2 : H / 2);
     if (oceanCv) {
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(oceanCv, 0, 0, W, H);
+      ctx.drawImage(oceanCv, mobile ? -f.x : 0, mobile ? -f.y : 0, sw, sh);
     } else {
-      ctx.fillStyle = '#0b2239'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#0b2239'; ctx.fillRect(mobile ? -f.x : 0, mobile ? -f.y : 0, sw, sh);
     }
   }
 
@@ -2025,15 +2185,19 @@
     var cv = sizeScenic();
     if (!cv || !sctx || !D.data || !D.rec || !D.rec.img) return false;
     var cw = cv.width, ch = cv.height;
-    var v = view() * (cw / W);                 /* scenic px per painting px */
-    var dx = cw / 2 - D.cx * v, dy = ch / 2 - D.cy * v;
-    var sig = D.slug + '|' + cw + 'x' + ch + '|' + v.toFixed(5) + '|' + D.cx.toFixed(2) + '|' + D.cy.toFixed(2);
+    var p = VPM(), f = FRAME(), mobile = !!(p && p.mobile);
+    var sw = mobile ? p.w : W, sh = mobile ? p.h : H;
+    var v = view() * (cw / sw);                /* scenic px per painting px */
+    var scx = ((mobile ? f.x : 0) + W / 2) * (cw / sw);
+    var scy = ((mobile ? f.y : 0) + H / 2) * (ch / sh);
+    var dx = scx - D.cx * v, dy = scy - D.cy * v;
+    var sig = D.slug + '|' + cw + 'x' + ch + '|' + sw + 'x' + sh + '|' + Math.round(scx) + ',' + Math.round(scy) + '|' + v.toFixed(5) + '|' + D.cx.toFixed(2) + '|' + D.cy.toFixed(2);
     var tick = Math.floor(D.t * 10);
     if (sig === scenicSig && tick === scenicTick) return true;
     scenicSig = sig; scenicTick = tick;
 
-    /* living ocean: GBA pixel field at 480x320, nearest-scaled behind the painting */
-    renderOcean(D.rec, D.cx, D.cy, view(), D.t);
+    /* living ocean: GBA pixel field across the whole stage, nearest-scaled behind the painting */
+    renderOcean(D.rec, D.cx, D.cy, view(), D.t, sw, sh, mobile ? f.x + W / 2 : W / 2, mobile ? f.y + H / 2 : H / 2);
     if (oceanCv) {
       sctx.imageSmoothingEnabled = false;
       sctx.drawImage(oceanCv, 0, 0, cw, ch);
@@ -2281,26 +2445,35 @@
     if (D.challenge && D.challenge.mg && window.Minigame && Minigame.active()) return;
     var mob = !!(window.Viewport && Viewport.mobile);
     if (mob) {
+      /* the HUD hugs the real screen edges of the full-bleed diorama */
+      var S = stageBounds(), cxH = (S.x0 + S.x1) / 2, cyH = (S.y0 + S.y1) / 2;
+      var topY = S.y0 + 4, botY = S.y1 - 46;
       function mbtn(x, y, w, h, label, col, fn) {
         panel(ctx, x, y, w, h, 'hud');
         var txt = Viewport.clipText(label, Math.max(4, Math.floor((w - 14) / 12)));
         text(ctx, txt, x + w / 2, y + Math.round((h - 14) / 2), { color: col || 'bone', align: 'center', scale: 2, shadow: 'dark' });
-        var hh = tapUnits(), hy = y < H / 2 ? 0 : H - hh;
+        var hh = tapUnits(), hy = y < cyH ? S.y0 : S.y1 - hh;
         D.buttons.push({ x: x, y: hy, w: w, h: hh, fn: fn, label: label });
       }
-      mbtn(4, 4, 88, 36, '< SHIP', 'steel', leave);
+      mbtn(S.x0 + 4, topY, 92, 38, '< SHIP', 'steel', leave);
       var nm = D.data ? String(D.data.name || '').replace(/\s*\([^)]*\)\s*$/, '') : 'CHARTING...';
-      panel(ctx, 96, 4, 208, 36, 'hud');
-      text(ctx, Viewport.clipText(nm, 16), 200, 15, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
+      var nameX = S.x0 + 102, nameW = S.w - 218;
+      panel(ctx, nameX, topY, nameW, 38, 'hud');
+      text(ctx, Viewport.clipText(nm, Math.max(8, Math.floor((nameW - 12) / 12))), nameX + nameW / 2, topY + 12, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
       var n = foundCount(D.slug), total = D.data ? D.data.secrets.length : 4;
-      mbtn(308, 4, 168, 36, 'JOURNAL ' + n + '/' + total, n >= total ? 'brass' : 'bone', openBook);
+      mbtn(S.x1 - 4 - 106, topY, 106, 38, 'JOURNAL ' + n + '/' + total, n >= total ? 'brass' : 'bone', openBook);
       if (!D.sel && !D.modal && !D.book && !D.dlg && !D.challenge) {
         var g = G(), on = g ? !!g.music : true;
-        mbtn(4, 274, 132, 42, 'MUSIC ' + (on ? 'ON' : 'OFF'), on ? 'bone' : 'steel', toggleMusic);
-        panel(ctx, 140, 274, 204, 42, 'hud');
-        text(ctx, 'DRAG TO PAN', 242, 278, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
-        text(ctx, 'OR PINCH TO ZOOM', 242, 296, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
-        mbtn(348, 274, 128, 42, 'MAP', 'brass', openChartMap);
+        mbtn(S.x0 + 4, botY, 132, 42, 'MUSIC ' + (on ? 'ON' : 'OFF'), on ? 'bone' : 'steel', toggleMusic);
+        var hintX = S.x0 + 142, hintW = S.w - 270;
+        panel(ctx, hintX, botY, hintW, 42, 'hud');
+        if (S.w >= 560) {
+          text(ctx, 'DRAG TO PAN  OR  PINCH TO ZOOM', hintX + hintW / 2, botY + 14, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+        } else {
+          text(ctx, 'DRAG TO PAN', hintX + hintW / 2, botY + 4, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+          text(ctx, 'OR PINCH TO ZOOM', hintX + hintW / 2, botY + 22, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+        }
+        mbtn(S.x1 - 4 - 118, botY, 118, 42, 'MAP', 'brass', openChartMap);
       }
       return;
     }
@@ -2545,10 +2718,9 @@
     }
     var f = FRAME();
     if (mobile) {
+      /* full-bleed stage: no cabinet, scanline bands or letterbox clip; overlays stay in the HUD frame */
       ctx.clearRect(0, 0, p.w, p.h);
-      drawCabinet(ctx, p, f);
       ctx.save();
-      ctx.beginPath(); ctx.rect(f.x, f.y, W, H); ctx.clip();
       ctx.translate(f.x, f.y);
     } else {
       ctx.clearRect(0, 0, W, H);
@@ -2581,18 +2753,9 @@
     else if (D.book) drawBook(ctx);
     else if (D.modal) drawModal(ctx);
     else if (D.sel) drawSheet(ctx);
-    if (mobile) {
-      ctx.restore();
-      drawCabinetLabels(ctx, p, f);
-    }
+    if (mobile) ctx.restore();
     ctx.restore();
     return [];
-  }
-  function drawCabinetLabels(ctx, p, f) {
-    /* kept light: the frame already carries the chart HUD; rail labels are decorative on landscape */
-    if (!p.landscape) return;
-    var pal = Viewport.PAL, y0 = 148;
-    text(ctx, 'CHART', 4, y0, { color: 'brass', scale: 1, shadow: 'dark' });
   }
 
   function init() {

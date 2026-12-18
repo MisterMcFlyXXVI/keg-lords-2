@@ -609,6 +609,7 @@
     var seaTop = Math.max(y0, horizon);
     if (y1 <= seaTop + 4) { if (o.wake) wakeRibbons(ctx, o.wake, t); return; }
     var waterOk = o.waterOk || (worldMode ? isWater : null);
+    var noSirens = !!o.noSirens || !!(window.Intro && Intro.castoffActive && Intro.castoffActive());
     function ok(x, y) { return !waterOk || waterOk(x, y); }
 
     /* rolling wave ribbons: long low dashes with small whitecap ticks */
@@ -703,6 +704,7 @@
 
     /* sea-stack sirens: perched, combing their hair and trailing song notes */
     var rw = 330, rh = 188;
+    if (!noSirens)
     for (var ry0 = Math.floor(seaTop / rh) * rh; ry0 <= y1 + rh; ry0 += rh) {
       for (var rx0 = Math.floor(x0 / rw) * rw; rx0 <= x1 + rw; rx0 += rw) {
         var rid = h2(rx0 * 19 + 7, ry0 * 23 + 9);
@@ -720,6 +722,7 @@
 
     /* surfacing sirens: brief rise, splash ring, and a single note */
     var uw = 250, uh = 122;
+    if (!noSirens)
     for (var uy0 = Math.floor(seaTop / uh) * uh; uy0 <= y1 + uh; uy0 += uh) {
       for (var ux0 = Math.floor(x0 / uw) * uw; ux0 <= x1 + uw; ux0 += uw) {
         var uid = h2(ux0 * 29 + 11, uy0 * 31 + 13);
