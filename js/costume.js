@@ -45,6 +45,7 @@
   BASES.forEach(function (b) { BASE_BY_ID[b.id] = b; });
   var OUTFIT_ALIAS = {};
   OUTFITS.forEach(function (id) { OUTFIT_ALIAS[id] = id; OUTFIT_ALIAS[OUTFIT_DEFS[id].legacy] = id; });
+  OUTFIT_ALIAS.admiral = 'admiral-navy';   /* storefront ADMIRAL COAT maps to its raster Navy & Gold outfit */
   var OUTFIT_DEF = function (id) {
     var slug = OUTFIT_ALIAS[id];
     return slug ? OUTFIT_DEFS[slug] : null;

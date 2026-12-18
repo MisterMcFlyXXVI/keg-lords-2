@@ -664,7 +664,10 @@
       var key = bustKey(pal, look);
       if (BUST_CACHE[key]) return BUST_CACHE[key];
       var cc = null;
-      if (Costume.composeBust && opts.legacy !== true) {
+      /* reward / special costumes have no raster overlay sheet: use the in-repo baked bust artist */
+      if (pal.costume && opts.legacy !== true) {
+        cc = bakeCaptainLegacy(pal);
+      } else if (Costume.composeBust && opts.legacy !== true) {
         cc = Costume.composeBust({ base: look.baseId, outfit: look.outfit, patch: look.patch || pal.patch });
       } else {
         cc = (pal.costume && pal.costume !== 'admiral') ? bakeCaptainLegacy(pal) : bakeCaptainModular(pal, look);
@@ -676,10 +679,10 @@
   }
   function bakeCaptain(pal) {
     pal = pal || {};
+    if (pal.costume) return bakeCaptainLegacy(pal);
     if (window.Costume && Costume.resolveLook) {
       var look = Costume.resolveLook(pal, { base: pal.base, outfit: pal.outfit, patch: pal.patch });
       if (Costume.composeBust) return Costume.composeBust({ base: look.baseId, outfit: look.outfit, patch: look.patch || pal.patch });
-      if (pal.costume && pal.costume !== 'admiral') return bakeCaptainLegacy(pal);
       return bakeCaptainModular(pal, look);
     }
     return bakeCaptainLegacy(pal);
