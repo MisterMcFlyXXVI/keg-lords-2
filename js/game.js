@@ -327,6 +327,12 @@
       Chiptune.sfx('ui');
     });
     document.getElementById('btnSpy').classList.add('hidden');
+    var moreBtn = document.getElementById('btnMore');
+    if (moreBtn) moreBtn.addEventListener('click', function (e) {
+      e.preventDefault(); if (castoffNow() || cutsceneNow()) return;
+      ensureAudio();
+      if (G.state === 'play' && G.mode === 'sail' && window.Extras && Extras.open) Extras.open('actions');
+    });
 
     canvas.addEventListener('pointerdown', function (e) {
       e.preventDefault();
@@ -1226,9 +1232,9 @@
   }
 
   /* ---------------- render ---------------- */
-  var lastTouchHide = null, lastTopHide = null;
+  var lastTouchHide = null, lastTopHide = null, lastSailbar = null, lastACap = null, lastBCap = null;
   /* menu-style Extras screens that never read the D-pad or A/B for gameplay */
-  var PAD_FREE_EXTRAS = { hub: 1, recap: 1, lore: 1, explore: 1, shop: 1, talk: 1, scroll: 1, galley: 1, pets: 1, live: 1 };
+  var PAD_FREE_EXTRAS = { hub: 1, recap: 1, lore: 1, explore: 1, shop: 1, talk: 1, scroll: 1, galley: 1, pets: 1, live: 1, actions: 1 };
   function syncTouchHud() {
     var xm = (G.state === 'extra' && window.Extras && Extras.current) ? Extras.current() : null;
     var cut = cutsceneNow();
@@ -1240,10 +1246,11 @@
     /* SPY / MUSIC / MAP belong to the open-sea HUD only: every overlay owns the whole screen and
        its own close button, so the DOM cluster never sits on a tab row or steals a close tap */
     var topHide = cut || (G.state !== 'play' && G.state !== 'title');
-    if (topHide !== lastTopHide) {
-      lastTopHide = topHide;
+    var sailbar = !topHide && !cut && !castoffNow() && G.state === 'play' && G.mode === 'sail' && vpMobile();
+    if (topHide !== lastTopHide || sailbar !== lastSailbar) {
+      lastTopHide = topHide; lastSailbar = sailbar;
       var tr = document.getElementById('topRight');
-      if (tr) tr.classList.toggle('ovl', topHide);
+      if (tr) { tr.classList.toggle('ovl', topHide); tr.classList.toggle('sailbar', sailbar); }
     }
     if (hide === lastTouchHide) return;
     lastTouchHide = hide;
@@ -1251,6 +1258,19 @@
     var v = hide ? 'none' : '';
     if (dp && dp.style.display !== v) dp.style.display = v;
     if (ab && ab.style.display !== v) ab.style.display = v;
+    /* B says what it does at sea; A mirrors the contextual prompt when one is showing */
+    var aCap = 'ACT', bCap = 'SAIL/RUN';
+    if (G.state === 'play' && G.mode === 'sail' && !hide) {
+      bCap = 'SAILS';
+      var pm = /^\[A\]\s*([A-Z]+)/.exec(G.prompt || '');
+      if (pm && pm[1]) aCap = pm[1].slice(0, 7);
+    }
+    if (aCap !== lastACap || bCap !== lastBCap) {
+      lastACap = aCap; lastBCap = bCap;
+      var aSm = document.querySelector('#btnA small'), bSm = document.querySelector('#btnB small');
+      if (aSm) aSm.textContent = aCap;
+      if (bSm) bSm.textContent = bCap;
+    }
   }
   function render() {
     syncTouchHud();
@@ -1331,6 +1351,8 @@
         G.nextTap.fn = function () { nextGoalTap(); };
         G.hotspots.push(G.nextTap);
       }
+      if (G.state === 'play' && G.mode === 'sail' && G.trimTap) G.hotspots.push(G.trimTap);
+      if (G.state === 'play' && G.mode === 'sail' && G.spyExitTap) G.hotspots.push(G.spyExitTap);
       if (G.state === 'play' && window.Expedition && Expedition.sailing()) drawExpeditionChips(ctx);
       if (G.state === 'dialog') UI.drawDialogue(ctx, G);
     }

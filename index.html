@@ -77,8 +77,16 @@
   #topRight{ position:absolute; top: calc(var(--safeT) + 8px); right: calc(var(--safeR) + 8px);
     display:flex; gap:6px; align-items:flex-start; }
   #topRight .pxbtn{ opacity:.97; font-size:10px; padding:9px 9px; gap:4px; }
-  #btnSpy{ color:var(--brass); border-color: var(--brass); }
+    #btnSpy{ color:var(--brass); border-color:var(--brass); }
   #topRight.ovl{ display:none !important; }
+  #btnMore{ display:none; }
+  /* sailing on a phone: two thumb buttons only (MAP + SHIP); SPY/MUSIC live in the SHIP sheet */
+  .vp-mobile #topRight.sailbar{ gap:5px; }
+  .vp-mobile #topRight.sailbar #btnMore{ display:inline-flex; }
+  .vp-mobile #topRight.sailbar #btnSpy,
+  .vp-mobile #topRight.sailbar #btnMusic{ display:none !important; }
+  .vp-mobile #topRight.sailbar .pxbtn{ min-width:56px; padding:8px 5px; font-size:9px; gap:3px; letter-spacing:.04em; }
+  .vp-mobile #topRight.sailbar .pxbtn span{ display:inline-block; flex:0 0 auto; white-space:nowrap; }
   .hidden{ display:none !important; }
 
   /* D-pad */
@@ -239,6 +247,11 @@
       <svg width="14" height="14" viewBox="0 0 12 12" shape-rendering="crispEdges" fill="currentColor">
         <path d="M1 2h3v8H1zM5 3h2v7H5zM8 2h3v8H8z"/>
       </svg><span>MAP</span>
+    </button>
+    <button class="pxbtn" id="btnMore" aria-label="Ship actions">
+      <svg width="14" height="14" viewBox="0 0 12 12" shape-rendering="crispEdges" fill="currentColor">
+        <path d="M1 2h10v2H1zM1 5h10v2H1zM1 8h10v2H1z"/>
+      </svg><span>SHIP</span>
     </button>
   </div>
 

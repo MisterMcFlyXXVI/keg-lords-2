@@ -876,7 +876,7 @@
     },
     /* ---------- HUD ---------- */
     drawHUD: function (ctx, g) {
-      g.nextTap = null;
+      g.nextTap = null; g.trimTap = null; g.spyExitTap = null;
       if (window.Viewport && Viewport.portrait) { drawHUDMobile(ctx, g, true); return; }
       if (window.Viewport && Viewport.landscape) { drawHUDMobile(ctx, g, false); return; }
       /* personal gold, rank and the crew hoard */
@@ -1118,6 +1118,102 @@
     return hot;
   }
 
+  /* Mobile sail chrome: keep the top of the glass for a single wallet/sail plate beside
+     the DOM MAP / SHIP buttons, then one tappable course bar. No stacked banners. */
+  function mobileTopMetrics() {
+    var vw = VW(), vh = VH(), out = { y: 8, right: vw - 8 };
+    var s = document.getElementById('screen'), tr = document.getElementById('topRight');
+    if (!s) return out;
+    var sr = s.getBoundingClientRect();
+    if (!sr.height) return out;
+    var scl = sr.height / vh;
+    if (tr) {
+      var r = tr.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        out.y = Math.max(4, Math.round((r.top - sr.top) / scl));
+        out.right = Math.max(140, Math.floor((r.left - sr.left) / scl) - 6);
+      }
+    }
+    return out;
+  }
+  function cleanVoyageName(n) {
+    if (window.World && World.cleanName) return World.cleanName(n);
+    return String(n || '').toUpperCase();
+  }
+  function courseBarName(n) {
+    return cleanVoyageName(n).replace(/^THE GLORIOUS\s+/i, '');
+  }
+  function drawMobileStatus(ctx, g, x, y, w, h) {
+    Art.panel(ctx, x, y, w, h, 'hud');
+    var rk = rankFor(g.rep);
+    var row1 = y + 8, row2 = y + 32, right = x + w - 10;
+    ctx.drawImage(Art.icons.coin, x + 8, row1 - 1, 18, 18);
+    var goldStr = String(g.gold);
+    Art.text(ctx, goldStr, x + 30, row1, { color: 'brass', scale: 2, shadow: 'dark' });
+    var hoardStr = String(g.hoard || 0);
+    var hw = Art.textWidth(hoardStr, 2), hlw = Art.textWidth('HOARD', 2);
+    Art.text(ctx, hoardStr, right, row1, { color: 'green', align: 'right', scale: 2, shadow: 'dark' });
+    Art.text(ctx, 'HOARD', right - hw - 6, row1, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
+    var rankX = x + 30 + Art.textWidth(goldStr, 2) + 12;
+    var rankMax = Math.floor((right - hw - 6 - hlw - 6 - rankX) / 12);
+    if (rankMax >= 4) Art.text(ctx, Viewport.clipText(rk.rank.name, rankMax), rankX, row1, { color: 'bone', scale: 2, shadow: 'dark' });
+    var sailName = g.mode === 'sail'
+      ? (window.Arc ? Arc.sailName(g.sloop.sail) : ['SAILS FURLED', 'HALF SAIL', 'FULL SAIL'][g.sloop.sail])
+      : (g.mode === 'port' ? 'IN PORT' : 'ASHORE');
+    ctx.drawImage(Art.icons.sail, x + 7, row2 - 1, 22, 18);
+    var sailCol = g.mode !== 'sail' ? 'steel' : g.sloop.sail === 3 ? 'steel' : g.sloop.sail === 2 ? 'brass' : 'bone';
+    Art.text(ctx, sailName, x + 32, row2, { color: sailCol, scale: 2, shadow: 'dark' });
+    var wrel = windRelation(g);
+    var windMax = w - 10 - (32 + Math.max(Art.textWidth(sailName, 2), 96) + 10);
+    var windTxt = wrel.text;
+    if (Art.textWidth(windTxt, 2) > windMax) windTxt = wrel.short;
+    if (Art.textWidth(windTxt, 2) > windMax) windTxt = '';
+    if (windTxt) Art.text(ctx, windTxt, right, row2, { color: Viewport.color(wrel.color), align: 'right', scale: 2, shadow: 'dark' });
+  }
+  function drawMobileCourse(ctx, g, x, y, w, h, portrait) {
+    Art.panel(ctx, x, y, w, h, 'hud');
+    var v = window.Crew ? Crew.voyage() : null;
+    var gi = nextGoalInfo(g);
+    var mode = 'next';
+    if (v && v.status === 'under_attack') mode = 'sos';
+    else if (v && v.status === 'sailing') mode = 'underway';
+    else if (v && v.status === 'landfall') mode = 'landfall';
+    var title, sub, hint;
+    if (mode === 'sos') { title = 'CREW SOS'; sub = 'MAN THE CANNONS'; hint = 'FIGHT >'; }
+    else if (mode === 'underway') {
+      title = 'UNDERWAY'; hint = 'WATCH >';
+      sub = Crew.fmtMs(Crew.timeLeft(v)) + '  TO ' + courseBarName(v.toName);
+    } else if (mode === 'landfall') { title = 'LANDFALL'; hint = 'TAP >'; sub = 'AT ' + courseBarName(v.toName); }
+    else {
+      title = gi.act === 'battle' ? 'CREW SOS' : 'NEXT COURSE';
+      hint = gi.act === 'course' ? 'SET >' : gi.act === 'battle' ? 'FIGHT >' : gi.act === 'deck' ? 'DECK >' : 'CHART >';
+      sub = courseBarName(String(gi.text || '').replace(/^SAIL TO\s+/i, ''));
+      if (!sub) sub = 'OPEN THE CHART';
+    }
+    var showTrim = portrait && mode === 'underway' && v && !v.tailwind && window.Expedition && Expedition.sailing && Expedition.sailing();
+    var tw = 132, th = 56, trimX = 0, textW = w - 24;
+    if (showTrim) { tw = Math.min(140, Math.max(116, Math.floor(w * 0.30))); trimX = x + w - tw - 6; textW = w - tw - 24; }
+    var rightX = x + (showTrim ? w - tw - 12 : w - 12), leftX = x + 12;
+    var showHint = hint && Art.textWidth(title, 2) + Art.textWidth(hint, 2) + 10 <= textW;
+    var titleMax = Math.max(4, Math.floor((textW - (showHint ? Art.textWidth(hint, 2) + 10 : 0)) / 12));
+    Art.text(ctx, title.length > titleMax ? title.slice(0, titleMax) : title, leftX, y + 9, { color: mode === 'sos' ? 'red' : mode === 'next' ? 'brass' : 'steel', scale: 2, shadow: 'dark' });
+    if (showHint) Art.text(ctx, hint, rightX, y + 9, { color: 'brass', align: 'right', scale: 2, shadow: 'dark' });
+    var subMax = Math.max(4, Math.floor((textW - 2) / 12));
+    var subTxt = sub.length > subMax ? sub.slice(0, Math.max(1, subMax - 1)).replace(/\s+$/, '') + '.' : sub;
+    Art.text(ctx, subTxt, leftX, y + 31, { color: 'bone', scale: 2, shadow: 'dark' });
+    var tapAct = mode === 'underway' ? 'deck' : gi.act;
+    var tapIsland = mode === 'underway' ? null : (gi.islandId || null);
+    if (showTrim) {
+      Art.panel(ctx, trimX, y, tw, th, 'hud');
+      Art.text(ctx, 'TRIM -15%', trimX + Math.round(tw / 2), y + 21, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
+      g.trimTap = { x: trimX, y: y, w: tw, h: th, fn: function () { if (window.Expedition && Expedition.trim) Expedition.trim(); } };
+      g.nextTap = { x: x, y: y, w: trimX - x - 4, h: h, islandId: tapIsland, act: tapAct };
+    } else {
+      g.trimTap = null;
+      g.nextTap = { x: x, y: y, w: w, h: h, islandId: tapIsland, act: tapAct };
+    }
+  }
+
   /* Mobile HUD (portrait 480x~1039 and full-width landscape ~693x320).
      Portrait uses 2x bitmap type so every label stays >= 10 CSS px at 1x DPR. */
   function drawHUDMobile(ctx, g, portrait) {
@@ -1127,43 +1223,12 @@
     var voy = window.Crew ? Crew.voyage() : null;
     var sosList = window.Crew ? Crew.sosList() : [];
     if (portrait) {
-      /* wallet + rank + hoard */
-      var px = 8, py = 66, pw = 464, ph = 92;
-      Art.panel(ctx, px, py, pw, ph, 'hud');
-      ctx.drawImage(Art.icons.coin, px + 10, py + 10, 24, 24);
-      Art.text(ctx, String(g.gold), px + 42, py + 15, { color: 'brass', scale: 2, shadow: 'dark' });
-      Art.text(ctx, 'PERSONAL', px + pw - 12, py + 15, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
-      ctx.drawImage(Art.icons.star, px + 10, py + 40, 24, 24);
-      var rkName = rk.rank.name;
-      if (rkName.length > 16) rkName = rkName.slice(0, 15) + '.';
-      Art.text(ctx, rkName, px + 42, py + 45, { color: 'bone', scale: 2, shadow: 'dark' });
-      var bx = px + pw - 134, bw2 = 122, by = py + 48;
-      Art.panel(ctx, bx - 2, by - 2, bw2 + 4, 9, 'none');
-      ctx.fillStyle = P.ink; ctx.fillRect(bx - 1, by - 1, bw2 + 2, 7);
-      ctx.fillStyle = P.line; ctx.fillRect(bx, by, bw2, 5);
-      var prog = rk.next ? (g.rep - rk.rank.xp) / (rk.next.xp - rk.rank.xp) : 1;
-      var fillw = Math.max(2, Math.round(bw2 * Math.max(0, Math.min(1, prog))));
-      ctx.fillStyle = P.brass; ctx.fillRect(bx, by, fillw, 5);
-      ctx.fillStyle = P.brassLt; ctx.fillRect(bx, by, fillw, 1);
-      ctx.fillStyle = P.green; ctx.fillRect(px + 10, py + 71, 12, 12);
-      ctx.fillStyle = '#4c6b4a'; ctx.fillRect(px + 10, py + 77, 12, 6);
-      Art.text(ctx, String(g.hoard || 0), px + 42, py + 69, { color: 'green', scale: 2, shadow: 'dark' });
-      Art.text(ctx, 'HOARD', px + pw - 12, py + 69, { color: 'green', align: 'right', scale: 2, shadow: 'dark' });
-      /* sail + wind + target */
-      var sy = py + ph + 8;
-      Art.panel(ctx, 8, sy, 464, 80, 'hud');
-      var sailName = window.Arc ? Arc.sailName(g.sloop.sail) : ['SAILS FURLED', 'HALF SAIL', 'FULL SAIL'][g.sloop.sail];
-      if (g.mode === 'sail') {
-        ctx.drawImage(Art.icons.sail, 20, sy + 8, 36, 26);
-        Art.text(ctx, sailName, 64, sy + 12, { color: g.sloop.sail === 3 ? 'steel' : g.sloop.sail === 2 ? 'brass' : 'bone', scale: 2, shadow: 'dark' });
-      } else {
-        Art.text(ctx, g.mode === 'port' ? 'IN PORT' : 'ASHORE', 20, sy + 12, { color: 'steel', scale: 2, shadow: 'dark' });
-      }
-      var wrel = windRelation(g);
-      Art.text(ctx, wrel.text, 460, sy + 12, { color: wrel.color, align: 'right', scale: 2, shadow: 'dark' });
-      var tn = g.targetName ? Viewport.clipText(g.targetName, 34) : (window.Arc ? Viewport.clipText(Arc.heading ? Arc.heading(g) : '', 34) : '');
-      if (tn) Art.text(ctx, tn, 240, sy + 46, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
-      var cur = sy + 80 + 10;
+      var mt = mobileTopMetrics();
+      var topW = Math.max(220, mt.right - 8);
+      drawMobileStatus(ctx, g, 8, mt.y, topW, 56);
+      var courseY = mt.y + 62;
+      drawMobileCourse(ctx, g, 8, courseY, vw - 16, 56, true);
+      var cur = courseY + 64;
       if (g.carry) {
         Art.panel(ctx, 8, cur, 464, 46, 'hud');
         ctx.drawImage(Art.PROP['chest' + g.carry.tier].c, 16, cur + 4, 44, 36);
@@ -1176,24 +1241,16 @@
         Art.text(ctx, dl, 240, cur, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
         cur += 26;
       }
-      if (voy) {
-        var sos = voy.status === 'under_attack';
-        var vlbl = sos ? '[!] CREW SOS' : voy.status === 'landfall' ? 'LANDFALL' : Crew.fmtMs(Crew.timeLeft(voy)) + ' ' + voy.toName;
-        vlbl = Viewport.clipText(vlbl, 34);
-        Art.panel(ctx, 8, cur, 464, 26, 'hud');
-        Art.text(ctx, vlbl, 240, cur + 7, { color: sos ? 'red' : voy.status === 'landfall' ? 'brass' : 'steel', align: 'center', scale: 2, shadow: 'dark' });
-        cur += 34;
-      }
       if (sosList.length) {
         var on = Math.sin(g.time * 8) > 0;
         var sl = Viewport.clipText('[!] CREW SOS  ' + sosList[0].ownerName, 34);
-        Art.panel(ctx, 8, cur, 464, 24, 'hud');
-        Art.text(ctx, sl, 240, cur + 6, { color: on ? 'red' : 'bone', align: 'center', scale: 2, shadow: 'dark' });
-        cur += 32;
+        Art.panel(ctx, 8, cur, 464, 44, 'hud');
+        Art.text(ctx, sl, 240, cur + 15, { color: on ? 'red' : 'bone', align: 'center', scale: 2, shadow: 'dark' });
+        cur += 52;
       }
-      /* toasts: 2 lines of 2x text with a shadow for legibility over the sea */
+      /* toasts: transient 2x lines over the water, never a permanent panel */
       var shown = 0;
-      for (var ti = g.toasts.length - 1; ti >= 0 && shown < 3; ti--) {
+      for (var ti = g.toasts.length - 1; ti >= 0 && shown < 2; ti--) {
         var t = g.toasts[ti];
         var a = Math.min(1, t.age < 0.2 ? t.age / 0.2 : Math.max(0, (2.2 - t.age) / 0.5));
         if (a <= 0) continue;
@@ -1203,31 +1260,24 @@
         shown++;
       }
       if (shown) cur += shown * 20 + 8;
-      /* next goal banner: the whole plaque is a tap target (set course or focus the chart) */
-      if (g.mode === 'sail' && g.state === 'play') {
-        var pgi = nextGoalInfo(g);
-        var glines = Art.wrap(pgi.text, 34);
-        if (glines.length > 3) glines = glines.slice(0, 3);
-        var gh = 34 + glines.length * 20;
-        Art.panel(ctx, 8, cur, 464, gh, 'hud');
-        Art.text(ctx, 'NEXT  -  TAP TO SET COURSE', 240, cur + 8, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
-        var gy = cur + 28;
-        for (var gi = 0; gi < glines.length; gi++) {
-          var line = glines[gi];
-          if (gi === glines.length - 1 && gi === 2) line = Viewport.clipText(line, 34);
-          Art.text(ctx, line, 240, gy + gi * 20, { color: 'bone', align: 'center', scale: 2, shadow: 'dark' });
-        }
-        g.nextTap = { x: 8, y: cur, w: 464, h: gh, islandId: pgi.islandId || null, act: pgi.act };
-        cur += gh + 8;
+      var pPadTop = vh - 238, pDp = document.getElementById('dpad'), pScr = document.getElementById('screen');
+      if (pDp && pScr && pDp.style.display !== 'none') {
+        var pDr = pDp.getBoundingClientRect(), pSr = pScr.getBoundingClientRect();
+        if (pDr.height && pSr.height) pPadTop = Math.round((pDr.top - pSr.top) / (pSr.height / vh)) - 6;
       }
-      /* action prompt above the DOM touch controls */
+      g.padTop = pPadTop;
+      /* one contextual prompt pill above the touch controls, shown only when A has a move */
       if (g.prompt) {
         var plines = Art.wrap(g.prompt, 34).slice(0, 2);
+        var maxLw = 0;
+        for (var pi = 0; pi < plines.length; pi++) maxLw = Math.max(maxLw, Art.textWidth(plines[pi], 2));
+        var pw2 = Math.min(464, Math.max(200, maxLw + 28));
+        var px2 = Math.round((vw - pw2) / 2);
         var ph2 = 14 + plines.length * 20;
-        var py2 = vh - 238 - ph2 + Math.round(Math.sin(g.time * 5) * 1);
-        Art.panel(ctx, 8, py2, 464, ph2, 'hud');
-        for (var pi = 0; pi < plines.length; pi++) {
-          Art.text(ctx, plines[pi], 240, py2 + 9 + pi * 20, { color: 'bone', align: 'center', scale: 2, shadow: 'dark' });
+        var py2 = Math.max(cur, pPadTop - ph2 - 8) + Math.round(Math.sin(g.time * 5) * 1);
+        Art.panel(ctx, px2, py2, pw2, ph2, 'hud');
+        for (var pj = 0; pj < plines.length; pj++) {
+          Art.text(ctx, plines[pj], px2 + Math.round(pw2 / 2), py2 + 9 + pj * 20, { color: 'bone', align: 'center', scale: 2, shadow: 'dark' });
         }
       }
       if (g.spyView && g.mode === 'sail') {
@@ -1238,114 +1288,75 @@
         ctx.fillStyle = 'rgba(239,227,198,.35)';
         ctx.fillRect(14, my - 2, 34, 1); ctx.fillRect(vw - 48, my - 2, 34, 1);
         ctx.fillRect(14, my + 2, 34, 1); ctx.fillRect(vw - 48, my + 2, 34, 1);
-        Art.panel(ctx, 132, 74, 216, 34, 'hud');
-        Art.text(ctx, 'SPYGLASS', 240, 82, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
+        var sbw = Math.min(360, vw - 24), sbh = 44, sbx = Math.round((vw - sbw) / 2);
+        var sby = Math.max(cur + 8, courseY + 64);
+        if (sby + sbh > pPadTop - 12) sby = Math.max(sby, pPadTop - sbh - 12);
+        Art.panel(ctx, sbx, sby, sbw, sbh, 'hud');
+        Art.text(ctx, 'SPYGLASS ON  -  TAP TO EXIT', Math.round(vw / 2), sby + 15, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
+        g.spyExitTap = { x: sbx, y: sby, w: sbw, h: sbh, fn: function () { g.spyView = false; try { Chiptune.sfx('ui'); } catch (e) { } } };
       }
       return;
     }
 
-    /* ---- mobile landscape: 2x top strip built around the DOM buttons ---- */
-    /* keep the left HUD column clear of the right-hand 2-column action grid (starts at vw-292) */
-    /* ...and stop short of the screen centre, where the sloop sits, so stacked banners never bury it */
-    var leftR = Math.max(240, Math.min(vw - 300, Math.round(vw * 0.42)));
-    if (leftR > vw - 16) leftR = vw - 16;
-    var ccx = Math.round((8 + leftR) / 2);
-    var lchars = Math.max(14, Math.min(30, Math.floor((leftR - 28) / 12)));
-    var lx = 8, ly = 6;
-    Art.panel(ctx, lx, ly, 172, 56, 'hud');
-    ctx.drawImage(Art.icons.coin, lx + 6, ly + 4, 16, 16);
-    Art.text(ctx, Viewport.clipText(String(g.gold), 6), lx + 26, ly + 4, { color: 'brass', scale: 2, shadow: 'dark' });
-    Art.text(ctx, 'PURSE', lx + 166, ly + 4, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
-    ctx.drawImage(Art.icons.star, lx + 6, ly + 20, 16, 16);
-    Art.text(ctx, Viewport.clipText(rk.rank.name, 11), lx + 26, ly + 21, { color: 'bone', scale: 2, shadow: 'dark' });
-    ctx.fillStyle = P.green; ctx.fillRect(lx + 8, ly + 39, 12, 12);
-    ctx.fillStyle = '#4c6b4a'; ctx.fillRect(lx + 8, ly + 45, 12, 6);
-    Art.text(ctx, Viewport.clipText(String(g.hoard || 0), 6), lx + 26, ly + 37, { color: 'green', scale: 2, shadow: 'dark' });
-    Art.text(ctx, 'HOARD', lx + 166, ly + 37, { color: 'green', align: 'right', scale: 2, shadow: 'dark' });
-    var sailX = 368, sailY = 6, sailW = 188, sailH = 36;
-    Art.panel(ctx, sailX, sailY, sailW, sailH, 'hud');
-    if (g.mode === 'sail') {
-      ctx.drawImage(Art.icons.sail, sailX + 8, sailY + 10);
-      var sln = window.Arc ? Arc.sailName(g.sloop.sail) : ['SAILS FURLED', 'HALF SAIL', 'FULL SAIL'][g.sloop.sail];
-      Art.text(ctx, Viewport.clipText(sln, 12), sailX + 36, sailY + 11, { color: g.sloop.sail === 3 ? 'steel' : g.sloop.sail === 2 ? 'brass' : 'bone', scale: 2, shadow: 'dark' });
-    } else {
-      Art.text(ctx, g.mode === 'port' ? 'IN PORT' : 'ASHORE', sailX + sailW / 2, sailY + 11, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+    /* ---- mobile landscape: one compact top strip beside the DOM MAP / SHIP buttons ---- */
+    var lmt = mobileTopMetrics();
+    var lsy = Math.max(6, lmt.y);
+    var lsw = Math.min(300, Math.max(210, Math.floor((lmt.right - 8) * 0.52)));
+    drawMobileStatus(ctx, g, 8, lsy, lsw, 56);
+    var lbx = 8 + lsw + 6, lby = lsy, lbw = lmt.right - lbx;
+    if (lbw < 176) { lbx = 8; lby = lsy + 62; lbw = vw - 16; }
+    drawMobileCourse(ctx, g, lbx, lby, lbw, 56, false);
+    var lcur = lby + 64;
+    var lPadTop = vh, lDp = document.getElementById('dpad'), lScr = document.getElementById('screen');
+    if (lDp && lScr && lDp.style.display !== 'none') {
+      var lDr = lDp.getBoundingClientRect(), lSr = lScr.getBoundingClientRect();
+      if (lDr.height && lSr.height) lPadTop = Math.round((lDr.top - lSr.top) / (lSr.height / vh)) - 4;
     }
-    var lcur = 68;
-    if (g.targetName) {
-      Art.text(ctx, Viewport.clipText(g.targetName, lchars), ccx, lcur, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
-      lcur += 20;
-    }
+    g.padTop = lPadTop;
     if (g.mode === 'sail' && g.sloop.chests.length) {
-      Art.text(ctx, Viewport.clipText('DECK: ' + g.sloop.chests.length + ' CHEST' + (g.sloop.chests.length > 1 ? 'S' : ''), lchars), ccx, lcur, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
-      lcur += 20;
+      Art.text(ctx, 'DECK: ' + g.sloop.chests.length + ' CHEST' + (g.sloop.chests.length > 1 ? 'S' : ''), 8, lcur, { color: 'brass', shadow: 'dark' });
+      lcur += 16;
     }
     if (g.carry) {
-      Art.panel(ctx, 8, lcur, 214, 30, 'hud');
-      ctx.drawImage(Art.PROP['chest' + g.carry.tier].c, 12, lcur + 3, 32, 25);
-      Art.text(ctx, Viewport.clipText(TIER_NAME[g.carry.tier] + "'S CHEST", 13), 50, lcur + 8, { color: 'brass', scale: 2, shadow: 'dark' });
-      lcur += 34;
-    }
-    if (voy) {
-      var lsos = voy.status === 'under_attack';
-      var lvl = lsos ? '[!] CREW SOS' : voy.status === 'landfall' ? 'LANDFALL' : Crew.fmtMs(Crew.timeLeft(voy)) + ' ' + voy.toName;
-      var lvwMax = Math.max(150, leftR - 24);
-      var lvw = Math.min(360, lvwMax, Math.max(150, Math.min(Art.textWidth(lvl, 2) + 22, 360)));
-      var lvc = Math.max(10, Math.floor((lvw - 16) / 12));
-      Art.panel(ctx, ccx - Math.round(lvw / 2), lcur, lvw, 26, 'hud');
-      Art.text(ctx, Viewport.clipText(lvl, lvc), ccx, lcur + 6, { color: lsos ? 'red' : voy.status === 'landfall' ? 'brass' : 'steel', align: 'center', scale: 2, shadow: 'dark' });
-      lcur += 30;
+      var lcw = Math.min(238, Math.max(170, Math.floor(vw * 0.34)));
+      Art.panel(ctx, 8, lcur, lcw, 34, 'hud');
+      ctx.drawImage(Art.PROP['chest' + g.carry.tier].c, 12, lcur + 4, 30, 26);
+      Art.text(ctx, Viewport.clipText(TIER_NAME[g.carry.tier] + "'S CHEST", Math.floor((lcw - 52) / 12)), 46, lcur + 10, { color: 'brass', scale: 2, shadow: 'dark' });
+      lcur += 38;
     }
     if (sosList.length) {
       var lon = Math.sin(g.time * 8) > 0;
-      var sosW = Math.min(436, leftR - 8);
-      Art.panel(ctx, 8, lcur, sosW, 26, 'hud');
-      Art.text(ctx, Viewport.clipText('[!] CREW SOS  ' + sosList[0].ownerName + '  [A] CANNONS', lchars), 8 + Math.round(sosW / 2), lcur + 6, { color: lon ? 'red' : 'bone', align: 'center', scale: 2, shadow: 'dark' });
-      lcur += 30;
+      var lsosW = Math.min(300, lsw);
+      Art.panel(ctx, 8, lcur, lsosW, 44, 'hud');
+      Art.text(ctx, Viewport.clipText('[!] CREW SOS  ' + sosList[0].ownerName, Math.floor((lsosW - 20) / 12)), 8 + Math.round(lsosW / 2), lcur + 15, { color: lon ? 'red' : 'bone', align: 'center', scale: 2, shadow: 'dark' });
+      lcur += 48;
     }
     var lshown = 0;
-    /* the NEXT plate must stay clear of the DOM D-pad: transient toasts give way first */
-    var padTop = vh, dpEl = document.getElementById('dpad'), scrEl = document.getElementById('screen');
-    if (dpEl && scrEl && dpEl.style.display !== 'none') {
-      var dpr = dpEl.getBoundingClientRect(), scr = scrEl.getBoundingClientRect();
-      if (dpr.height && scr.height) padTop = Math.round((dpr.top - scr.top) / (scr.height / vh)) - 4;
-    }
-    var nextRes = (g.mode === 'sail' && g.state === 'play') ? 14 + 2 * 20 + 4 : 0;
-    var toastMax = Math.max(0, Math.min(2, Math.floor((padTop - lcur - nextRes) / 20)));
-    for (var lt = g.toasts.length - 1; lt >= 0 && lshown < toastMax; lt--) {
+    for (var lt = g.toasts.length - 1; lt >= 0 && lshown < 2; lt--) {
       var ltst = g.toasts[lt];
       var la = Math.min(1, ltst.age < 0.2 ? ltst.age / 0.2 : Math.max(0, (2.2 - ltst.age) / 0.5));
       if (la <= 0) continue;
       ctx.globalAlpha = Math.max(0, Math.min(1, la));
-      Art.text(ctx, Viewport.clipText(ltst.text, lchars), ccx, lcur + lshown * 20, { color: Viewport.color(ltst.color || 'white'), align: 'center', scale: 2, shadow: 'dark' });
+      Art.text(ctx, Viewport.clipText(ltst.text, 44), Math.round(vw / 2), lcur + lshown * 20, { color: Viewport.color(ltst.color || 'white'), align: 'center', scale: 2, shadow: 'dark' });
       ctx.globalAlpha = 1;
       lshown++;
     }
     if (lshown) lcur += lshown * 20 + 4;
-    if (g.mode === 'sail' && g.state === 'play') {
-      var lgi = nextGoalInfo(g);
-      var nchars = Math.max(14, Math.floor((leftR - 28) / 12));
-      var lglines = Art.wrap('NEXT: ' + lgi.text + '  [TAP]', nchars).slice(0, 2);
-      var lbw = Math.min(380, leftR - 8);
-      var lbx2 = Math.max(8, Math.min(leftR - lbw, ccx - Math.round(lbw / 2)));
-      var lgh = 14 + lglines.length * 20;
-      Art.panel(ctx, lbx2, lcur, lbw, lgh, 'hud');
-      for (var lgj = 0; lgj < lglines.length; lgj++) {
-        var lgt = lglines[lgj];
-        if (lgj === lglines.length - 1 && lglines.length === 2) lgt = Viewport.clipText(lgt, nchars);
-        Art.text(ctx, lgt, lbx2 + Math.round(lbw / 2), lcur + 8 + lgj * 20, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
-      }
-      g.nextTap = { x: lbx2, y: lcur, w: lbw, h: lgh, islandId: lgi.islandId || null, act: lgi.act };
-    }
     if (g.prompt) {
-      /* the action prompt lives between the D-pad and the right-hand action grid, never under either */
-      var gridL = (g.actionGrid && g.actionGrid.x) ? g.actionGrid.x : vw - 292;
+      /* prompt lives in the bottom gap between the D-pad and the A/B pad */
+      var lGridL = vw - 8, lAb = document.getElementById('abtns');
+      if (lAb && lScr) {
+        var lAbr = lAb.getBoundingClientRect(), lSr2 = lScr.getBoundingClientRect();
+        if (lAbr.width && lSr2.width) lGridL = Math.round((lAbr.left - lSr2.left) / (lSr2.width / vw)) - 4;
+      }
       var padR = 8;
-      if (dpEl && scrEl && dpEl.style.display !== 'none') {
-        var dpr2 = dpEl.getBoundingClientRect(), scr2 = scrEl.getBoundingClientRect();
+      if (lDp && lScr && lDp.style.display !== 'none') {
+        var dpr2 = lDp.getBoundingClientRect(), scr2 = lScr.getBoundingClientRect();
         if (dpr2.width && scr2.width) padR = Math.round((dpr2.right - scr2.left) / (scr2.width / vw)) + 6;
       }
-      var lpx = Math.max(8, padR), lpw = Math.min(380, Math.max(150, gridL - 8 - lpx));
+      var availW = Math.max(150, lGridL - 8 - padR);
+      var lpw = Math.min(380, availW);
+      var lpx = Math.max(8, padR + Math.floor((availW - lpw) / 2));
       var lpl = Art.wrap(g.prompt, Math.max(10, Math.floor((lpw - 24) / 12))).slice(0, 2);
       var lph = 14 + lpl.length * 20;
       var lpy = vh - 8 - lph + Math.round(Math.sin(g.time * 5) * 1);
@@ -1363,7 +1374,12 @@
       ctx.fillStyle = 'rgba(239,227,198,.35)';
       ctx.fillRect(14, 158, 34, 1); ctx.fillRect(vw - 48, 158, 34, 1);
       ctx.fillRect(14, 162, 34, 1); ctx.fillRect(vw - 48, 162, 34, 1);
-      Art.text(ctx, 'SPYGLASS', vw - 18, 48, { color: 'brass', align: 'right', shadow: 'dark' });
+      var lsbw = Math.min(360, vw - 24), lsbh = 44, lsbx = Math.round((vw - lsbw) / 2);
+      var lsby = Math.max(lcur + 8, lsy + 64);
+      if (lsby + lsbh > lPadTop - 12) lsby = Math.max(lsy + 64, lPadTop - lsbh - 12);
+      Art.panel(ctx, lsbx, lsby, lsbw, lsbh, 'hud');
+      Art.text(ctx, 'SPYGLASS ON  -  TAP TO EXIT', Math.round(vw / 2), lsby + 15, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
+      g.spyExitTap = { x: lsbx, y: lsby, w: lsbw, h: lsbh, fn: function () { g.spyView = false; try { Chiptune.sfx('ui'); } catch (e) { } } };
     }
   }
 

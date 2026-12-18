@@ -425,7 +425,7 @@
     if (port) {
       /* portrait: full-width parchment prompt parked just above the action grid, 2x type */
       var g = window.Game && Game.g, h = 132;
-      var gy = g && g.actionGrid ? g.actionGrid.y - h - 10 : ((V.h || 1039) - 238 - 68 - 118 - h - 10);
+      var gy = g && g.padTop ? Math.max(160, g.padTop - h - 12) : ((V.h || 1039) - 238 - h - 10);
       Art.panel(ctx, 8, gy, 464, h, 'parch');
       Art.text(ctx, V.clipText(prompt.name, 32), 240, gy + 12, { color: 'ink', align: 'center', scale: 2, shadow: null });
       Art.text(ctx, 'OPTIONAL ENCOUNTER  ' + Math.ceil(left / 1000) + 'S', 240, gy + 34, { color: 'brown', align: 'center', scale: 2, shadow: null });

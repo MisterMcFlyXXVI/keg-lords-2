@@ -1,7 +1,7 @@
 {
   "gate": "keg-lords-v177",
-  "generatedAt": "2026-12-18T03:21:43.087Z",
-  "url": "http://127.0.0.1:43917",
+  "generatedAt": "2026-12-18T04:04:01.393Z",
+  "url": "http://127.0.0.1:46331",
   "viewports": {
     "390x844": {
       "name": "390x844",
@@ -44,7 +44,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "DOG-EARED JACK"
+          "detail": "SALTMAW"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -94,7 +94,7 @@
         {
           "name": "Curtain closes over the old beat before the swap",
           "ok": true,
-          "detail": "{\"beat\":1,\"trans\":0.13}"
+          "detail": "{\"beat\":1,\"trans\":0.16}"
         },
         {
           "name": "Tap advances cutscene to beat 2",
@@ -249,7 +249,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.87"
+          "detail": "dur=24 step=0.85"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -259,7 +259,7 @@
         {
           "name": "SKIP transitions to live full-sail",
           "ok": true,
-          "detail": "{\"sail\":2,\"speed\":170}"
+          "detail": "{\"sail\":2,\"speed\":168}"
         },
         {
           "name": "Touch helm controls visible after cast-off",
@@ -389,7 +389,7 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "DOG-EARED JACK"
+          "name": "SALTMAW"
         },
         "cut1": {
           "beat": 1,
@@ -423,7 +423,7 @@
           "state": "play",
           "mode": "sail",
           "sail": 2,
-          "speed": 170,
+          "speed": 168,
           "dpad": "grid",
           "ab": "block",
           "overflow": true
@@ -696,7 +696,7 @@
         {
           "name": "SKIP transitions to live full-sail",
           "ok": true,
-          "detail": "{\"sail\":2,\"speed\":161}"
+          "detail": "{\"sail\":2,\"speed\":170}"
         },
         {
           "name": "Touch helm controls visible after cast-off",
@@ -858,7 +858,7 @@
           "state": "play",
           "mode": "sail",
           "sail": 2,
-          "speed": 161,
+          "speed": 170,
           "dpad": "grid",
           "ab": "block",
           "overflow": true

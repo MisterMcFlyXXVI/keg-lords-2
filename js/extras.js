@@ -1175,7 +1175,130 @@
   function deckA() { if (L.pending) return startLive(); return false; }
   function pending() { return L.pending ? EV[L.pending.idx] : null; }
 
-  register('hub', HUB); register('recap', RECAP); register('live', LIVE);
+  /* ---- SHIP menu: the single place for secondary sailing actions on a phone ---- */
+  function mobileActionDefs(g) {
+    var list = [], v = window.Crew ? Crew.voyage() : null;
+    function add(key, label, desc, col, fn, stay) {
+      list.push({ key: key, label: label, desc: desc, col: col || 'gold', fn: fn, stay: !!stay });
+    }
+    if (v && v.status === 'under_attack') {
+      add('sos', 'ANSWER CREW SOS', 'A SHIP CLOSES IN. MAN THE CANNONS.', 'red', function () { close(); if (window.Game && Game.openBattle) Game.openBattle(null); });
+    } else if (v && v.status === 'sailing') {
+      add('deck', 'WATCH DECK', 'WATCH VOYAGE, EVENTS AND DECK.', 'gold', function () { close(); if (window.Game && Game.openDeck) Game.openDeck(); });
+    }
+    if (g.mode === 'sail') add('fish', 'CAST LINE', 'FISH FROM THE RAIL. SELL ASHORE.', 'teal', function () { close(); open('fish'); });
+    var dbg = debugQuery();
+    for (var wi = 0; wi < WM.length; wi++) {
+      if (!WM[wi].hud) continue;
+      (function () {
+        WM[wi].hud(function (label, act, col, fn) {
+          var name = String(label).replace(/^\[|\]$/g, '');
+          if (!dbg && /^(COAST LINES|LAUNCH)/i.test(name)) return;
+          if (/^EXPLORE$/i.test(name)) return;   /* A already surveys the shore; no duplicate button */
+          if (!fn) return;
+          var desc = 'OPEN THIS ACTION.';
+          if (/^PLAY$/i.test(name)) desc = 'PLAY WITH YOUR SHIP PETS.';
+          else if (/^TRAIL$/i.test(name)) desc = 'OPEN YOUR TRAIL NOTES.';
+          else if (/^EVENT$/i.test(name)) desc = 'OPEN THE CHART: LIVE EVENT.';
+          else if (/^LAUNCH$/i.test(name)) desc = 'LAUNCH THE ROWBOAT AT SHORE.';
+          var title = name === 'TRAIL' ? 'TRAIL SCROLL' : name === 'EVENT' ? 'WORLD EVENT' : name;
+          add(name.toLowerCase(), title, desc, col, function () { close(); fn(); });
+        }, g);
+      })();
+    }
+    if (window.Expedition && Expedition.sailing && Expedition.sailing()) {
+      add('cine', 'CINEMATIC SAIL', 'FOLLOW YOUR SLOOP FROM THE SEA.', 'gold', function () { close(); Expedition.setCinematic(true); });
+      if (v && !v.tailwind) add('trim', 'TRIM SAILS -15%', 'CUT 15% OFF THIS VOYAGE.', 'gold', function () { close(); Expedition.trim(); });
+    }
+    add('pack', 'LOOT HOLD' + (S.unseen ? ' ' + S.unseen : ''), 'CARGO, BAG, GUILDS AND JOURNAL.', S.unseen ? 'red' : 'bone', function () { close(); openHub(0); });
+    add('music', g.music ? 'MUSIC: ON' : 'MUSIC: OFF', 'TOGGLE THE SEA SHANTY MUSIC.', 'steel', function () {
+      g.music = !g.music;
+      if (window.Chiptune) { try { Chiptune.setMusic(g.music); } catch (e) { } }
+      var ml = document.getElementById('musicLabel'); if (ml) ml.textContent = g.music ? 'MUSIC' : 'MUTED';
+      if (window.Game && Game.save) { try { Game.save(); } catch (e) { } }
+    }, true);
+    if (g.upgrades && g.upgrades.spy) add('spy', g.spyView ? 'SPYGLASS: ON' : 'SPYGLASS: OFF', 'TOGGLE THE ZOOMED-OUT SCOUT VIEW.', 'steel', function () {
+      g.spyView = !g.spyView; sfx('ui');
+    }, true);
+    return list;
+  }
+  function actionRow(ctx, hot, e, x, y, w, h, compact) {
+    var V = window.Viewport;
+    Art.panel(ctx, x, y, w, h, 'hud');
+    var col = V && V.color ? V.color(e.col || 'gold') : 'brass';
+    var lc = Math.max(4, Math.floor((w - 20) / 12));
+    var label = e.label.length > lc ? e.label.slice(0, Math.max(1, lc - 1)).replace(/\s+$/, '') + '.' : e.label;
+    if (compact) {
+      Art.text(ctx, label, x + 12, y + 7, { color: col, scale: 2, shadow: 'dark' });
+      var dc = Math.max(8, Math.floor((w - 20) / 6));
+      var desc = e.desc.length > dc ? e.desc.slice(0, Math.max(1, dc - 1)).replace(/\s+$/, '') + '.' : e.desc;
+      Art.text(ctx, desc, x + 12, y + 24, { color: 'steel', scale: 1, shadow: 'dark' });
+    } else {
+      Art.text(ctx, label, x + 14, y + 11, { color: col, scale: 2, shadow: 'dark' });
+      var dc2 = Math.max(8, Math.floor((w - 24) / 12));
+      var desc2 = e.desc.length > dc2 ? e.desc.slice(0, Math.max(1, dc2 - 1)).replace(/\s+$/, '') + '.' : e.desc;
+      Art.text(ctx, desc2, x + 14, y + 35, { color: 'steel', scale: 2, shadow: 'dark' });
+    }
+    hot.push({ x: x, y: y, w: w, h: h, fn: function () { e.fn(); } });
+  }
+  var ACTIONS = {
+    overWorld: true,
+    A: function () { close(); },
+    B: function () { close(); },
+    back: function () { close(); },
+    draw: function (ctx, g, hot) {
+      var V = window.Viewport, vw = V ? V.w : W, vh = V ? V.h : H, port = !!(V && V.portrait);
+      var defs = mobileActionDefs(g);
+      ctx.fillStyle = 'rgba(6,12,16,.80)';
+      ctx.fillRect(0, 0, vw, vh);
+      if (port) {
+        var px = 8, py = 48, pw = vw - 16, ph = vh - 96;
+        Art.panel(ctx, px, py, pw, ph, 'hud');
+        Art.text(ctx, 'SHIP ACTIONS', Math.round(vw / 2), py + 16, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
+        Art.text(ctx, 'CHOOSE WHAT TO DO WHILE AT SEA', Math.round(vw / 2), py + 38, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+        var listY = py + 64, closeH = 56, closeY = py + ph - closeH - 12;
+        var gap = 7, n = Math.max(1, defs.length);
+        var avail = closeY - 10 - listY;
+        var cols = 1, rows = n, rowH = Math.min(86, Math.floor((avail - gap * (rows - 1)) / rows));
+        if (rowH < 54 && n > 1) {
+          cols = 2; rows = Math.ceil(n / cols);
+          rowH = Math.min(86, Math.floor((avail - gap * (rows - 1)) / rows));
+        }
+        var cw = Math.floor((pw - 24 - (cols - 1) * 8) / cols);
+        for (var i = 0; i < defs.length; i++) {
+          var cx0 = px + 12 + (i % cols) * (cw + 8);
+          var cy0 = listY + Math.floor(i / cols) * (rowH + gap);
+          actionRow(ctx, hot, defs[i], cx0, cy0, cw, rowH, cw < 330 || rowH < 58);
+        }
+        if (!defs.length) Art.text(ctx, 'NOTHING TO DO RIGHT NOW', Math.round(vw / 2), listY + 20, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+        Art.panel(ctx, px + 12, closeY, pw - 24, closeH, 'hud');
+        Art.text(ctx, 'CLOSE', Math.round(vw / 2), closeY + Math.round((closeH - 14) / 2), { color: 'bone', align: 'center', scale: 2, shadow: 'dark' });
+        hot.push({ x: px + 12, y: closeY, w: pw - 24, h: closeH, fn: function () { close(); } });
+        return;
+      }
+      /* landscape: two columns, close plate top right */
+      var lpx = 8, lpy = 4, lpw = vw - 16, lph = vh - 8;
+      Art.panel(ctx, lpx, lpy, lpw, lph, 'hud');
+      Art.text(ctx, 'SHIP ACTIONS', lpx + 12, lpy + 10, { color: 'brass', scale: 2, shadow: 'dark' });
+      var closeW = 112, closeH2 = 38, closeX = lpx + lpw - closeW - 10, closeY2 = lpy + 8;
+      Art.panel(ctx, closeX, closeY2, closeW, closeH2, 'hud');
+      Art.text(ctx, 'CLOSE', closeX + Math.round(closeW / 2), closeY2 + Math.round((closeH2 - 14) / 2), { color: 'bone', align: 'center', scale: 2, shadow: 'dark' });
+      hot.push({ x: closeX, y: closeY2, w: closeW, h: closeH2, fn: function () { close(); } });
+      var lg = 5, ln = Math.max(1, defs.length), lcols = ln > 1 ? 2 : 1;
+      var lrows = Math.ceil(ln / lcols);
+      var lListY = lpy + 50, lAvail = lpy + lph - 8 - lListY;
+      var lRowH = Math.min(52, Math.floor((lAvail - lg * (lrows - 1)) / lrows));
+      if (lRowH < 37) lRowH = 37;
+      var lCw = Math.floor((lpw - 24 - (lcols - 1) * 8) / lcols);
+      for (var j = 0; j < defs.length; j++) {
+        var lcx = lpx + 12 + (j % lcols) * (lCw + 8);
+        var lcy = lListY + Math.floor(j / lcols) * (lRowH + lg);
+        actionRow(ctx, hot, defs[j], lcx, lcy, lCw, lRowH, true);
+      }
+      if (!defs.length) Art.text(ctx, 'NOTHING TO DO RIGHT NOW', Math.round(vw / 2), lListY + 14, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+    }
+  };
+  register('hub', HUB); register('recap', RECAP); register('live', LIVE); register('actions', ACTIONS);
 
   /* developer toggles only appear with an explicit ?debug=1 query flag */
   function debugQuery() {
@@ -1205,65 +1328,32 @@
     return lines;
   }
 
-  /* HUD buttons (play state only): WATCH while a voyage is sailing, CAST LINE in the sloop, LOOT HOLD for ship cargo/log/guilds */
+  /* HUD buttons (play state only). Phones get one SHIP menu button by the MAP button
+     instead of an action grid over the sea; desktop keeps the stacked action column. */
   function hudSpots(ctx, g) {
-    var V = window.Viewport, mobile = !!(V && V.mobile), portrait = !!(V && V.portrait);
+    var V = window.Viewport, mobile = !!(V && V.mobile);
     var hot = [], v = window.Crew ? Crew.voyage() : null, y = 66;
-    var queued = [], colX = 382, colW = 92;
+    if (mobile) {
+      for (var mi = 0; mi < WM.length; mi++) if (WM[mi].hudDraw) WM[mi].hudDraw(ctx, g);
+      if (g) g.actionGrid = null;
+      return hot;
+    }
+    var colX = 382, colW = 92;
     function b(label, act, col, fn) {
       if (!debugQuery() && /^\[(COAST LINES|LAUNCH)\]/i.test(String(label))) return;
-      if (!mobile) {
-        Art.panel(ctx, colX, y, colW, 16, 'hud');
-        Art.text(ctx, label, colX + colW / 2, y + 5, { color: Viewport.color(col || 'gold'), align: 'center', shadow: 'dark' });
-        var h = { x: colX, y: y, w: colW, h: 16, act: act }; if (fn) h.fn = fn; hot.push(h); y += 19;
-      } else {
-        queued.push({ label: String(label).replace(/^\[|\]$/g, ''), act: act, col: Viewport.color(col || 'gold'), fn: fn });
-      }
+      Art.panel(ctx, colX, y, colW, 16, 'hud');
+      Art.text(ctx, label, colX + colW / 2, y + 5, { color: Viewport.color(col || 'gold'), align: 'center', shadow: 'dark' });
+      var h = { x: colX, y: y, w: colW, h: 16, act: act }; if (fn) h.fn = fn; hot.push(h); y += 19;
     }
     if (v && (v.status === 'sailing' || v.status === 'under_attack')) b('[WATCH]', 'deck', L.pending ? 'red' : 'gold');
     if (g.mode === 'sail') b('[CAST LINE]', 'fish', 'teal');
     for (var wi = 0; wi < WM.length; wi++) { if (WM[wi].hudDraw) WM[wi].hudDraw(ctx, g); if (WM[wi].hud) WM[wi].hud(b, g); }
-    /* expedition controls live in the action stack/grid, never as floating chips over the HUD */
     if (g.mode === 'sail' && window.Expedition && Expedition.sailing && Expedition.sailing()) {
       b('[WATCH VOYAGE]', 'cinematic', 'gold');
       b('[TRIM SAILS -15%]', 'trim', 'teal', function () { Expedition.trim(); });
     }
     b('[LOOT HOLD]' + (S.unseen ? ' ' + S.unseen : ''), 'pack', S.unseen ? 'red' : 'white');
-    if (mobile && queued.length) {
-      /* portrait: 3 columns of 150x56 so five or six actions stay tidy in two rows;
-         landscape: 2 wider columns of 140x56 right-aligned below the DOM Music/Map buttons,
-         ending above the DOM A/B pad so wrapped 2x labels never collide */
-      var cols = portrait ? 3 : 2, bw = portrait ? 150 : 140, bh = 56;
-      var gap = portrait ? 7 : 6, hgap = portrait ? 6 : 4, step = bh + hgap;
-      var rows = Math.ceil(queued.length / cols);
-      var gridW = cols * bw + (cols - 1) * gap, gridH = rows * step - hgap;
-      var gx, gy;
-      if (portrait) {
-        gx = Math.round((V.w - gridW) / 2);
-        gy = Math.round(V.h - 238 - 68 - gridH);
-      } else {
-        gx = V.w - gridW - 6;
-        gy = 48;
-      }
-      if (g) g.actionGrid = { x: gx, y: gy, w: gridW, h: gridH, bottom: gy + gridH, cols: cols, bw: bw, bh: bh, gap: gap, step: step };
-      var maxc = Math.floor((bw - 14) / 12), maxLines = 2;
-      for (var qi = 0; qi < queued.length; qi++) {
-        var q = queued[qi];
-        var qx = gx + (qi % cols) * (bw + gap), qy = gy + Math.floor(qi / cols) * step;
-        Art.panel(ctx, qx, qy, bw, bh, 'hud');
-        var lines = labelLines(q.label, maxc, maxLines);
-        var lh = portrait ? 16 : 18;
-        var ty = qy + Math.round((bh - (lines.length === 1 ? 14 : lines.length * lh - 4)) / 2);
-        for (var li = 0; li < lines.length; li++) {
-          Art.text(ctx, lines[li], qx + Math.round(bw / 2), ty + li * lh, { color: q.col, align: 'center', scale: 2, shadow: 'dark' });
-        }
-        var hh = { x: qx, y: qy, w: bw, h: bh, act: q.act };
-        if (q.fn) hh.fn = q.fn;
-        hot.push(hh);
-      }
-    } else if (g) {
-      g.actionGrid = null;
-    }
+    if (g) g.actionGrid = null;
     return hot;
   }
   /* ---- world-layer plug-ins (actors, actions, horizon, chart overlays) ---- */
