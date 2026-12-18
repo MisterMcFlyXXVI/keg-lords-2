@@ -209,7 +209,7 @@
     /* thumb-sized turn arrows: below the lineup on portrait, beside it on landscape */
     var arrowW = 56, arrowH = 56, arrowY = 0, arrowLX = 0, arrowRX = 0;
     if (mob) {
-      if (port) { arrowY = by + 55; arrowLX = sl + 2; arrowRX = vw - sr - 2 - arrowW; }
+      if (port) { arrowY = by + 52; arrowLX = sl + 2; arrowRX = vw - sr - 2 - arrowW; }
       else { arrowY = by - 62; arrowLX = sl + 6; arrowRX = vw - sr - 6 - arrowW; }
       hot.push({ x: arrowLX, y: arrowY, w: arrowW, h: arrowH, fn: function () { nav('left'); }, act: 'pirateprev' });
       hot.push({ x: arrowRX, y: arrowY, w: arrowW, h: arrowH, fn: function () { nav('right'); }, act: 'piratenext' });
@@ -280,10 +280,10 @@
       Art.text(ctx, '>', arrowRX + arrowW / 2, arrowY + 21, { color: 'gold', align: 'center', scale: 2, shadow: 'dark' });
     }
     if (port) {
-      var hintY = Math.max(nameY + nameH + 12, mob ? arrowY + arrowH + 10 : 0);
+      var hintY = Math.max(nameY + nameH + 12, mob ? arrowY + arrowH + 2 : 0);
       Art.text(ctx, ST.edit ? 'TYPE A NAME  [ENTER] KEEP' : '[<] [>] TURN   [N] NAME', cx, hintY, { color: 'white', align: 'center', shadow: 'dark', scale: 2 });
       Art.text(ctx, ST.edit ? '[ESC] CANCEL' : '[X] SPIN   [Y] FAVOUR', cx, hintY + 22, { color: 'white', align: 'center', shadow: 'dark', scale: 2 });
-      var cyBtn = vh - (saf.bottom || 0) - 78;
+      var cyBtn = vh - 320;
       Art.panel(ctx, 8, cyBtn, vw - 16, 66, 'hud');
       Art.text(ctx, ST.edit ? 'ENTER TO KEEP' : 'SET SAIL AS THIS PIRATE', cx, cyBtn + 24, { color: 'gold', align: 'center', shadow: 'dark', scale: 2 });
       hot.push({ x: 8, y: cyBtn, w: vw - 16, h: 66, fn: function () { if (!ST.edit) confirm(); }, act: 'pirateconfirm' });

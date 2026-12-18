@@ -228,6 +228,20 @@ async function runView(browser, view, baseUrl) {
     });
     check('Captain confirm hotspot present', !!confirmHot);
     if (!confirmHot) throw new Error('missing Captain confirm hotspot');
+    const confirmClear = await page.evaluate((h) => {
+      const c = document.getElementById('screen'), b = c.getBoundingClientRect();
+      const r = {
+        left: b.left + h.x / Viewport.w * b.width, right: b.left + (h.x + h.w) / Viewport.w * b.width,
+        top: b.top + h.y / Viewport.h * b.height, bottom: b.top + (h.y + h.h) / Viewport.h * b.height
+      };
+      function hits(id) {
+        const el = document.getElementById(id); if (!el || getComputedStyle(el).display === 'none') return false;
+        const q = el.getBoundingClientRect();
+        return r.left < q.right && r.right > q.left && r.top < q.bottom && r.bottom > q.top;
+      }
+      return { portrait: !!Viewport.portrait, dpad: hits('dpad'), ab: hits('abtns') };
+    }, confirmHot);
+    check('Portrait confirm plate clears touch controls', !confirmClear.portrait || (!confirmClear.dpad && !confirmClear.ab), JSON.stringify(confirmClear));
     await bufferTap(confirmHot.x + confirmHot.w / 2, confirmHot.y + confirmHot.h / 2);
 
     /* 2b. 5-beat Keg Lords intro cutscene ------------------------------- */
