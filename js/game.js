@@ -64,6 +64,8 @@
       if (window.Account && Account.isOpen && Account.isOpen()) return true;
       var um = document.getElementById('updModal');
       if (um && um.classList && (um.classList.contains('on') || um.getAttribute('aria-hidden') === 'false')) return true;
+      var pm = document.getElementById('piratemodal');
+      if (pm && pm.classList && pm.classList.contains('on')) return true;
     } catch (e) { }
     return false;
   }
@@ -503,8 +505,11 @@
     } else if (ids.length === 1) chartPinch = null;
   }
 
+  function snapWorldCam() {
+    if (G.mode === 'sail' && G.sloop && G.cam) { G.cam.x = G.sloop.x; G.cam.y = G.sloop.y; }
+  }
   function openChartFocus(islandId, zoom) {
-    G.state = 'map'; G.mapTab = 0;
+    G.state = 'map'; G.mapTab = 0; G.mapFrom = 'play'; G.chartFollow = false;
     if (window.UI && UI.chartFocus) UI.chartFocus(G, islandId || null, zoom || 1.7);
     Chiptune.sfx('map');
   }
@@ -531,7 +536,7 @@
       openChartFocus(t.islandId, 1.7);
       return;
     }
-    G.state = 'map'; G.mapTab = 0; Chiptune.sfx('map');
+    G.state = 'map'; G.mapTab = 0; G.mapFrom = 'play'; G.chartFollow = false; Chiptune.sfx('map');
   }
 
   function handleTap(vx, vy) {
@@ -609,7 +614,7 @@
       case 'raise': case 'lower': if (window.Emissary && G.state === 'emissary') Emissary.act({ act: h.act }); break;
       case 'fish': openFishing(); break;
       case 'spy': G.spyView = !G.spyView; G.state = 'play'; Chiptune.sfx('ui'); addToast(G.spyView ? 'SPYGLASS UP' : 'SPYGLASS DOWN', 'teal'); break;
-      case 'mapdeck': G.state = 'map'; G.mapTab = 0; Chiptune.sfx('map'); break;
+      case 'mapdeck': G.mapFrom = 'deck'; G.deckHold = false; G.state = 'map'; G.mapTab = 0; G.mapPopup = null; G.mapSel = null; if (window.UI && UI.chartStartFollow) UI.chartStartFollow(G); Chiptune.sfx('map'); break;
       case 'commend': G.state = 'play'; if (window.Cmd && Cmd.open) Cmd.open(); break;
       case 'pack': Extras.openHub(0); break;
       case 'pets': Extras.openHub(4); break;
@@ -627,9 +632,16 @@
     if (modalOpen()) return;
     if (castoffNow()) return;
     if (G.state === 'extra') { Extras.back(); return; }
-    if (G.state === 'map') { G.state = 'play'; G.mapPopup = null; G.mapSel = null; }
-    else if (G.state === 'play' || G.state === 'dialog' || G.state === 'shop' || G.state === 'tavern' || G.state === 'tally' || G.state === 'deck' || G.state === 'voyage' || G.state === 'crew') {
-      G.state = 'map'; G.dialog = null; G.tally = null; G.deckHold = false; G.mapPopup = null; G.mapSel = null; Chiptune.sfx('map');
+    if (G.state === 'map') {
+      var backDeck = G.mapFrom === 'deck' && window.Expedition && Expedition.sailing && Expedition.sailing();
+      G.state = backDeck ? 'deck' : 'play';
+      G.mapPopup = null; G.mapSel = null; G.mapFrom = null; G.chartFollow = false;
+      if (backDeck) { G.deckConcertina = 0; G.deckHold = false; } else snapWorldCam();
+    } else if (G.state === 'play' || G.state === 'dialog' || G.state === 'shop' || G.state === 'tavern' || G.state === 'tally' || G.state === 'deck' || G.state === 'voyage' || G.state === 'crew') {
+      G.mapFrom = G.state === 'deck' ? 'deck' : 'play';
+      G.state = 'map'; G.dialog = null; G.tally = null; G.deckHold = false; G.mapPopup = null; G.mapSel = null;
+      if (window.UI && UI.chartStartFollow) UI.chartStartFollow(G);
+      Chiptune.sfx('map');
     }
   }
   function closeOverlay() {
@@ -643,7 +655,11 @@
     if (G.state === 'stage') { Stages.abandon(); return; }
     if (G.state === 'map' || G.state === 'shop' || G.state === 'tavern' || G.state === 'tally'
       || G.state === 'deck' || G.state === 'voyage' || G.state === 'crew' || G.state === 'voyagelog') {
-      G.state = 'play'; G.tally = null; G.deckHold = false; G.mapPopup = null; G.mapSel = null; Chiptune.sfx('ui');
+      var cameDeck = G.state === 'map' && G.mapFrom === 'deck' && window.Expedition && Expedition.sailing && Expedition.sailing();
+      G.state = cameDeck ? 'deck' : 'play';
+      G.tally = null; G.deckConcertina = 0; G.deckHold = false; G.mapPopup = null; G.mapSel = null; G.mapFrom = null; G.chartFollow = false;
+      if (!cameDeck && G.state === 'play') snapWorldCam();
+      Chiptune.sfx('ui');
     } else if (G.state === 'dialog') { G.dialog = null; G.state = 'play'; }
     else if (G.state === 'tavernroom') { G.state = 'play'; Chiptune.sfx('ui'); }
     else if (G.state === 'restore') { G.state = 'tavern'; Chiptune.sfx('ui'); }
@@ -653,7 +669,16 @@
   function titleAct(act) {
     if (act === 'account') { if (window.Account) Account.open(); return; }
     if (act === 'new') { if (window.Pirate) Pirate.open(); else newGame(); return; }
-    if (act === 'continue') { if (load()) { G.state = 'play'; addToast('WELCOME BACK, CAPTAIN', 'gold'); } else newGame(); }
+    if (act === 'continue') {
+      if (load()) {
+        G.state = 'play';
+        /* resume an active voyage straight into the live sea watch view on phones */
+        if (window.Viewport && Viewport.mobile && window.Expedition && Expedition.sailing && Expedition.sailing()) {
+          G.state = 'deck'; G.deckConcertina = 0; G.deckHold = false; G.mapFrom = null; G.chartFollow = false;
+        }
+        addToast('WELCOME BACK, CAPTAIN', 'gold');
+      } else newGame();
+    }
   }
   function navMenu(dir) {
     if (G.state === 'title') {
@@ -902,7 +927,13 @@
     if (window.Extras && Extras.flag) Extras.flag('voyage');
     if (window.Expedition) Expedition.begin(v);
     G.mapTab = G.maps.length + 1;
-    G.state = 'play'; G.signedAt = Date.now();
+    G.mapFrom = null; G.chartFollow = false;
+    if (window.Viewport && Viewport.mobile) {
+      G.state = 'deck'; G.deckConcertina = 0; G.deckHold = false;
+    } else {
+      G.state = 'play';
+    }
+    G.signedAt = Date.now();
     Chiptune.sfx('sail');
     addToast('VOYAGE SIGNED: ' + v.toName + '  ETA ' + Crew.fmtMs(Crew.timeLeft(v)), 'gold');
   }
@@ -929,6 +960,7 @@
   function openDeck() {
     if (window.Crew) Crew.tickVoyage();
     if (window.Extras && Extras.flag) Extras.flag('deck');
+    G.mapFrom = null; G.chartFollow = false;
     G.state = 'deck';
     G.deckConcertina = 0;
     G.deckHold = false;
@@ -1062,7 +1094,9 @@
       if (Battle.done) {
         Battle.close();
         if (window.Extras) Extras.onBattleEnd();
-        G.state = 'play';
+        var backDeck = !!(window.Viewport && Viewport.mobile && window.Expedition && Expedition.sailing && Expedition.sailing());
+        G.state = backDeck ? 'deck' : 'play';
+        G.deckConcertina = 0; G.deckHold = false;
         Crew.tickVoyage();
         addToast('BACK ON DECK', 'teal');
       }
@@ -1284,7 +1318,7 @@
   function syncTouchHud() {
     var xm = (G.state === 'extra' && window.Extras && Extras.current) ? Extras.current() : null;
     var cut = cutsceneNow();
-    var hide = cut || castoffNow() || G.mode === 'diorama' || G.state === 'title' || G.state === 'shop' || G.state === 'tavern' ||
+    var hide = cut || castoffNow() || G.mode === 'diorama' || G.state === 'title' || G.state === 'pirates' || G.state === 'shop' || G.state === 'tavern' ||
       G.state === 'map' || G.state === 'deck' || G.state === 'voyage' || G.state === 'crew' || G.state === 'tally' ||
       G.state === 'restore' || G.state === 'voyagelog' || G.state === 'dialog' ||
       G.state === 'commend' || G.state === 'emissary' || G.state === 'shipname' || G.state === 'arcscroll' ||
@@ -1298,18 +1332,25 @@
       var tr = document.getElementById('topRight');
       if (tr) { tr.classList.toggle('ovl', topHide); tr.classList.toggle('sailbar', sailbar); }
     }
-    if (hide === lastTouchHide) return;
-    lastTouchHide = hide;
-    var dp = document.getElementById('dpad'), ab = document.getElementById('abtns');
-    var v = hide ? 'none' : '';
-    if (dp && dp.style.display !== v) dp.style.display = v;
-    if (ab && ab.style.display !== v) ab.style.display = v;
-    /* B says what it does at sea; A mirrors the contextual prompt when one is showing */
+    if (hide !== lastTouchHide) {
+      lastTouchHide = hide;
+      var dp = document.getElementById('dpad'), ab = document.getElementById('abtns');
+      var v = hide ? 'none' : '';
+      if (dp && dp.style.display !== v) dp.style.display = v;
+      if (ab && ab.style.display !== v) ab.style.display = v;
+    }
+    /* B says what it does at sea and in battle; A mirrors the contextual prompt / station */
     var aCap = 'ACT', bCap = 'SAIL/RUN';
     if (G.state === 'play' && G.mode === 'sail' && !hide) {
       bCap = 'SAILS';
       var pm = /^\[A\]\s*([A-Z]+)/.exec(G.prompt || '');
       if (pm && pm[1]) aCap = pm[1].slice(0, 7);
+    } else if (G.state === 'battle' && !hide && window.Battle && Battle.B) {
+      var bb = Battle.B;
+      aCap = bb.station === 'center' ? (bb.captain === 'ashen' && bb.ashOpen > 0 ? 'COMBO' : 'REPAIR') : 'FIRE';
+      bCap = bb.captain === 'gilded' ? 'WATER' : bb.captain === 'shadow' ? 'LAMP' : 'BRACE';
+    } else if (G.state === 'stage' && !hide) {
+      aCap = 'JUMP'; bCap = 'SLASH';
     }
     if (aCap !== lastACap || bCap !== lastBCap) {
       lastACap = aCap; lastBCap = bCap;

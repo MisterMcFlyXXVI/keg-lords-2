@@ -123,6 +123,7 @@
   }
 
   function handleTap(x, y) {
+    x -= stages.ox || 0; y -= stages.oy || 0;
     for (var i = 0; i < hotspots.length; i++) {
       var h = hotspots[i];
       if (x < h.x || x > h.x + h.w || y < h.y || y > h.y + h.h) continue;
@@ -1375,10 +1376,36 @@
     return stages.wave >= 3 ? 'CLEAR THE GOLD CAPTAIN' : 'WAVES ' + Math.max(1, stages.wave) + '/3';
   }
 
+  /* Mobile: centre the 480x320 stage in the full-bleed buffer over a dark cabinet surround.
+     Portrait drops it below the top sky band so the DOM D-pad and A/B sit clear underneath. */
+  function viewOrigin() {
+    var p = window.Viewport;
+    if (!(p && p.mobile)) return { mobile: false, x: 0, y: 0, vw: W, vh: H };
+    if (p.portrait) return { mobile: true, x: 0, y: Math.round(p.h * 0.28), vw: p.w, vh: p.h };
+    return { mobile: true, x: Math.max(0, Math.round((p.w - W) / 2)), y: Math.max(0, Math.round((p.h - H) / 2)), vw: p.w, vh: p.h };
+  }
+  function drawBackdrop(ctx, o) {
+    ctx.fillStyle = '#0a1720'; ctx.fillRect(0, 0, o.vw, o.vh);
+    ctx.fillStyle = 'rgba(212,168,79,.12)';
+    for (var y = 10; y < o.vh; y += 26) ctx.fillRect(0, y, o.vw, 1);
+    ctx.fillStyle = '#14100d'; ctx.fillRect(o.x - 3, o.y - 3, W + 6, H + 6);
+    ctx.fillStyle = '#d4a84f';
+    ctx.fillRect(o.x - 2, o.y - 2, W + 4, 1); ctx.fillRect(o.x - 2, o.y + H + 1, W + 4, 1);
+    ctx.fillRect(o.x - 2, o.y - 2, 1, H + 4); ctx.fillRect(o.x + W + 1, o.y - 2, 1, H + 4);
+  }
+
   function draw(ctx) {
     hotspots = [];
     ctx.imageSmoothingEnabled = false;
     if (!stages.open && stages.phase !== 'win') return hotspots;
+    var org = viewOrigin();
+    stages.ox = org.x; stages.oy = org.y;
+    if (org.mobile) {
+      drawBackdrop(ctx, org);
+      ctx.save();
+      ctx.beginPath(); ctx.rect(org.x, org.y, W, H); ctx.clip();
+      ctx.translate(org.x, org.y);
+    }
 
     ctx.fillStyle = '#0d3b52';
     ctx.fillRect(0, 0, W, H);
@@ -1476,14 +1503,23 @@
         240, 156, { color: 'white', align: 'center', shadow: 'dark' });
       Art.text(ctx, 'TURN IN AT THE OUTPOST', 240, 172, { color: 'teal', align: 'center', shadow: 'dark' });
     }
+    if (org.mobile) ctx.restore();
     return hotspots;
   }
 
   function drawPad(ctx) {
+    var mob = !!(window.Viewport && Viewport.mobile);
     function pad(x, y, w, h, label, act) {
       ctx.drawImage(btnArt(w, h, false), x, y);
       Art.text(ctx, label, x + w / 2, y + h / 2 - 3, { color: 'white', align: 'center', shadow: 'dark' });
       hotspots.push({ x: x, y: y, w: w, h: h, act: act });
+    }
+    if (mob) {
+      /* the DOM D-pad and A/B pads own movement, JUMP and SLASH on phones; only EXIT stays on canvas */
+      ctx.drawImage(btnArt(78, 36, true), 396, 4);
+      Art.text(ctx, 'EXIT', 435, 14, { color: 'teal', align: 'center', shadow: 'dark' });
+      hotspots.push({ x: 392, y: 0, w: 86, h: 52, act: 'exit' });
+      return;
     }
     pad(8, 272, 42, 40, '<', 'left');
     pad(56, 272, 42, 40, '>', 'right');

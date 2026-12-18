@@ -368,7 +368,7 @@
     };
     if (window.Crew) { Crew.save(); }
     if (window.Game && Game.save) Game.save();
-    if (g.state === 'play' || g.state === 'deck' || g.state === 'cinematic') g.state = LOG_STATE;
+    if (g.state === 'play' || g.state === 'deck' || g.state === 'cinematic' || g.state === 'map') g.state = LOG_STATE;
     if (window.Game && Game.toast) Game.toast('ANCHOR DOWN AT ' + v.toName, 'gold');
     if (window.Chiptune) try { Chiptune.sfx('anchor'); } catch (e) { }
   }
@@ -461,7 +461,12 @@
      camera stay where the player last saw them. Timestamps (startedAt/arrivalAt) are Date.now()
      based, so progress, catches and arrival keep running underneath and catch up on close. */
   var wasHeld = false;
-  function camHeld(g) { return !!(g && g.mode === 'sail' && g.state !== 'play'); }
+  /* Watch views (deck, live chart, cinematic) keep the sloop moving along its route.
+     Only menus and dialogs hold the visual world; timestamps catch up when they close. */
+  function camHeld(g) {
+    if (!g || g.mode !== 'sail') return false;
+    return g.state !== 'play' && g.state !== 'deck' && g.state !== 'map' && g.state !== 'cinematic';
+  }
   function tick(dt) {
     var g = g_(); if (!g || !window.Crew) return;
     var v = crew(); if (!v) return;
@@ -541,7 +546,10 @@
       if (!sailing()) { if (window.Game && Game.toast) Game.toast('NO EXPEDITION UNDERWAY', 'grey'); return; }
       g.state = 'cinematic';
       g.hotspots = [];
-    } else if (g.state === 'cinematic') g.state = 'play';
+    } else if (g.state === 'cinematic') {
+      g.state = 'play';
+      if (g.sloop && g.cam) { g.cam.x = g.sloop.x; g.cam.y = g.sloop.y; }
+    }
   }
 
   function chartIslandAt(mx, my) {
@@ -625,8 +633,15 @@
       if (window.Game && Game.toast) Game.toast('NO CLEAR WATER COURSE TO ' + to.name, 'red');
       return false;
     }
-    g.state = 'play'; g.dialog = null; g.mapTab = 0;
+    g.dialog = null; g.mapTab = 0;
     g.mapPopup = null; g.mapSel = null; g.hotspots = [];
+    g.mapFrom = null; g.chartFollow = false;
+    /* phones open the live 3/4 sea watch view while the course runs; desktop keeps the helm view */
+    if (window.Viewport && Viewport.mobile) {
+      g.state = 'deck'; g.deckConcertina = 0; g.deckHold = false;
+    } else {
+      g.state = 'play';
+    }
     return true;
   }
 

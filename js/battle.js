@@ -1049,6 +1049,98 @@
     }
   }
 
+  /* Mobile command bar: never sits under the DOM D-pad / A-B pads. Landscape docks it in the gap
+     between the two pads; portrait docks a two-row bar just above them, below the 480x320 action. */
+  var STATION_SHORT = { port: 'PORT', center: 'REPAIR', starboard: 'STBD' };
+  function touchPads() {
+    if (!(window.Viewport && Viewport.mobile)) return null;
+    var scr = document.getElementById('screen'); if (!scr) return null;
+    var sr = scr.getBoundingClientRect(); if (!sr.width || !sr.height) return null;
+    var sx = Viewport.w / sr.width, sy = Viewport.h / sr.height;
+    function loc(id) {
+      var el = document.getElementById(id); if (!el) return null;
+      if (getComputedStyle(el).display === 'none') return null;
+      var r = el.getBoundingClientRect(); if (!r.width || !r.height) return null;
+      return { l: (r.left - sr.left) * sx - (B.ox || 0), r: (r.right - sr.left) * sx - (B.ox || 0), t: (r.top - sr.top) * sy - (B.oy || 0), b: (r.bottom - sr.top) * sy - (B.oy || 0) };
+    }
+    return { portrait: !!Viewport.portrait, dp: loc('dpad'), ab: loc('abtns') };
+  }
+  function braceLabel() { return B.captain === 'gilded' ? 'WATER [B]' : B.captain === 'shadow' ? 'LAMP [B]' : 'BRACE [B]'; }
+  function commandHint(toes) {
+    if (B.captain === 'gilded') return '[B] THROW WATER - RUSTS THE GOLD PLATING';
+    if (B.captain === 'shadow') return '[B] RAISE THE LANTERN - BURNS THE SHADOW';
+    if (B.captain === 'ashen') return B.ashOpen > 0 ? '[A] CENTRE: CUTLASS COMBO -35' : (B.fire > 1 ? '[A] CENTRE: DOUSE THE FIRE' : '[A] CENTRE: REPAIR HULL');
+    return toes === 'center' ? 'BUCKET WATER OVER THE HULL  +6' : 'TRAIN THE GUN   [A] FIRE   [B] BRACE';
+  }
+  function commandBarLayout() {
+    var tp = touchPads();
+    if (!tp) return null;
+    var toes = myStation();
+    var fireCol = toes === 'center' ? 'REPAIR [A]' : 'FIRE [A]';
+    var bLabel = braceLabel();
+    if (tp.portrait) {
+      var barW = W - 16, bx = 8, pad = 6, gap = 6, rowH = 50;
+      var h = pad * 2 + rowH * 2 + gap;
+      var bottom = (tp.dp ? tp.dp.t : (tp.ab ? tp.ab.t : 474)) - 8;
+      var y = Math.round(bottom - h);
+      if (y < 334) y = 334;
+      var innerX = bx + pad, innerW = barW - pad * 2;
+      var stW = Math.floor((innerW - gap * 2) / 3);
+      var btns = [];
+      for (var i = 0; i < 3; i++) {
+        var st = STATIONS[i];
+        btns.push({ label: STATION_LABEL[st], x: innerX + i * (stW + gap), y: y + pad, w: stW, h: rowH, act: 'station', index: i, sel: st === toes, scale: 2 });
+      }
+      var fw = Math.floor((innerW - gap) / 2);
+      btns.push({ label: fireCol, x: innerX, y: y + pad + rowH + gap, w: fw, h: rowH, act: 'fire', scale: 2 });
+      btns.push({ label: bLabel, x: innerX + fw + gap, y: y + pad + rowH + gap, w: innerW - fw - gap, h: rowH, act: 'brace', scale: 2 });
+      return { portrait: true, x: bx, y: y, w: barW, h: h, buttons: btns, hint: null };
+    }
+    var left = tp.dp ? tp.dp.r + 6 : 6;
+    var right = tp.ab ? tp.ab.l - 6 : W - 6;
+    var bx2 = Math.round(left), bw = Math.max(160, Math.round(right - left));
+    if (bw < 220) { bx2 = 6; bw = W - 12; }
+    var pad2 = 4, gap2 = bw < 320 ? 2 : 4, bh = bw < 320 ? 34 : 36;
+    var innerX2 = bx2 + pad2, innerW2 = bw - pad2 * 2;
+    var fireW = Math.max(40, Math.min(58, Math.floor(bw * 0.145)));
+    var stW2 = Math.floor((innerW2 - gap2 * 4 - fireW * 2) / 3);
+    if (stW2 < 38) stW2 = 38;
+    var y2 = bw < 320 ? 260 : 256;
+    var h2 = 5 + bh + 14;
+    var compact = stW2 < 62;
+    var btns2 = [], cx = innerX2;
+    for (var j = 0; j < 3; j++) {
+      var st2 = STATIONS[j];
+      btns2.push({ label: compact ? STATION_SHORT[st2] : STATION_LABEL[st2], x: cx, y: y2 + 5, w: stW2, h: bh, act: 'station', index: j, sel: st2 === toes, scale: 1 });
+      cx += stW2 + gap2;
+    }
+    btns2.push({ label: compact ? (toes === 'center' ? 'FIX' : 'FIRE') : fireCol, x: cx, y: y2 + 5, w: fireW, h: bh, act: 'fire', scale: 1 });
+    cx += fireW + gap2;
+    var bwid = Math.max(40, innerX2 + innerW2 - cx);
+    btns2.push({ label: compact ? (B.captain === 'gilded' ? 'WATER' : B.captain === 'shadow' ? 'LAMP' : 'BRACE') : bLabel, x: cx, y: y2 + 5, w: Math.min(70, bwid), h: bh, act: 'brace', scale: 1 });
+    return { portrait: false, x: bx2, y: y2, w: bw, h: h2, buttons: btns2, hint: bw >= 330 ? commandHint(toes) : null };
+  }
+  function drawBarButton(ctx, b) {
+    Art.panel(ctx, b.x, b.y, b.w, b.h, 'hud');
+    if (b.sel) {
+      ctx.fillStyle = '#d4a84f';
+      ctx.fillRect(b.x + 2, b.y + 2, b.w - 4, 1); ctx.fillRect(b.x + 2, b.y + b.h - 3, b.w - 4, 1);
+      ctx.fillRect(b.x + 2, b.y + 2, 1, b.h - 4); ctx.fillRect(b.x + b.w - 3, b.y + 2, 1, b.h - 4);
+    }
+    var sc = b.scale || 1;
+    var ty = b.y + Math.round((b.h - (sc === 2 ? 14 : 8)) / 2);
+    Art.text(ctx, b.label, b.x + Math.round(b.w / 2), ty, { color: b.sel ? 'brass' : (b.act === 'fire' || b.act === 'brace' ? '#fff6d8' : 'bone'), align: 'center', scale: sc, shadow: 'dark' });
+  }
+  function drawMobileCommandBar(ctx, L) {
+    Art.panel(ctx, L.x, L.y, L.w, L.h, 'parch');
+    for (var i = 0; i < L.buttons.length; i++) {
+      var b = L.buttons[i];
+      drawBarButton(ctx, b);
+      B.barHits.push({ x: b.x, y: b.y - 2, w: b.w, h: b.h + (L.portrait ? 6 : 4), act: b.act, index: b.index });
+    }
+    if (L.hint) Art.text(ctx, L.hint, L.x + Math.round(L.w / 2), L.y + 5 + L.buttons[0].h + 3, { color: 'ink', align: 'center' });
+  }
+
   function drawHUD(ctx) {
     ensureArt();
     var boss = B.v.boss || { hp: 0, maxHp: 1 };
@@ -1128,25 +1220,29 @@
     }
     ctx.drawImage(SPR.over.brace, 174, 54);
 
-    /* command bar in aged parchment */
-    Art.panel(ctx, 4, 278, 472, 38, 'parch');
-    var toes = myStation();
-    STATIONS.forEach(function (st, i) {
-      var bx = 12 + i * 104, by = 284, selc = st === toes;
-      ctx.drawImage(SPR.plate[selc ? 'sel' : 'idle'], bx, by);
-      Art.text(ctx, STATION_LABEL[st], bx + 49, by + 5, { color: selc ? '#fff6d8' : 'ink', align: 'center', shadow: selc ? 'dark' : null });
-    });
-    /* fire / repair and brace buttons: beveled brass-studded plates */
-    var fireCol = toes === 'center' ? 'REPAIR [A]' : 'FIRE [A]';
-    ctx.drawImage(SPR.smallPlate.fire, 324, 284);
-    Art.text(ctx, fireCol, 358, 289, { color: 'white', align: 'center', shadow: 'dark' });
-    ctx.drawImage(SPR.smallPlate.brace, 398, 284);
-    Art.text(ctx, bLabel, 432, 289, { color: 'white', align: 'center', shadow: 'dark' });
-    var hint = toes === 'center' ? 'BUCKET WATER OVER THE HULL  +6' : 'TRAIN THE GUN   [A] FIRE   [B] BRACE';
-    if (B.captain === 'gilded') hint = '[B] THROW WATER - RUSTS THE GOLD PLATING';
-    else if (B.captain === 'shadow') hint = '[B] RAISE THE LANTERN - BURNS THE SHADOW';
-    else if (B.captain === 'ashen') hint = B.ashOpen > 0 ? '[A] CENTRE: CUTLASS COMBO -35' : (B.fire > 1 ? '[A] CENTRE: DOUSE THE FIRE' : '[A] CENTRE: REPAIR HULL');
-    Art.text(ctx, hint, 240, 303, { color: 'ink', align: 'center', shadow: null });
+    /* command bar: mobile uses the pad-safe layout; desktop keeps the aged parchment strip */
+    var barLay = commandBarLayout();
+    if (barLay) {
+      drawMobileCommandBar(ctx, barLay);
+    } else {
+      Art.panel(ctx, 4, 278, 472, 38, 'parch');
+      var toes = myStation();
+      STATIONS.forEach(function (st, i) {
+        var bx = 12 + i * 104, by = 284, selc = st === toes;
+        ctx.drawImage(SPR.plate[selc ? 'sel' : 'idle'], bx, by);
+        Art.text(ctx, STATION_LABEL[st], bx + 49, by + 5, { color: selc ? '#fff6d8' : 'ink', align: 'center', shadow: selc ? 'dark' : null });
+        B.barHits.push({ x: bx, y: by, w: 98, h: 16, act: 'station', index: i });
+      });
+      /* fire / repair and brace buttons: beveled brass-studded plates */
+      var fireCol = toes === 'center' ? 'REPAIR [A]' : 'FIRE [A]';
+      ctx.drawImage(SPR.smallPlate.fire, 324, 284);
+      Art.text(ctx, fireCol, 358, 289, { color: 'white', align: 'center', shadow: 'dark' });
+      B.barHits.push({ x: 324, y: 284, w: 68, h: 16, act: 'fire' });
+      ctx.drawImage(SPR.smallPlate.brace, 398, 284);
+      Art.text(ctx, bLabel, 432, 289, { color: 'white', align: 'center', shadow: 'dark' });
+      B.barHits.push({ x: 398, y: 284, w: 68, h: 16, act: 'brace' });
+      Art.text(ctx, commandHint(toes), 240, 303, { color: 'ink', align: 'center', shadow: null });
+    }
 
     /* floating damage numbers */
     for (var i = 0; i < B.floats.length; i++) {
@@ -1182,7 +1278,7 @@
   }
 
   function draw(ctx) {
-    B.hotspots = [];
+    B.hotspots = []; B.barHits = [];
     if (!B.open) return B.hotspots;
     ctx.imageSmoothingEnabled = false;
     ensureArt();
@@ -1303,11 +1399,9 @@
       B.hotspots.push({ x: 0, y: 0, w: W, h: H, act: 'close' });
       return B.hotspots;
     }
-    for (var s2 = 0; s2 < 3; s2++) {
-      B.hotspots.push({ x: 12 + s2 * 104, y: 284, w: 98, h: 16, act: 'station', index: s2 });
+    if (B.phase === 'fight') {
+      for (var bh = 0; bh < (B.barHits || []).length; bh++) B.hotspots.push(B.barHits[bh]);
     }
-    B.hotspots.push({ x: 324, y: 284, w: 68, h: 16, act: 'fire' });
-    B.hotspots.push({ x: 398, y: 284, w: 68, h: 16, act: 'brace' });
     return B.hotspots;
   }
 

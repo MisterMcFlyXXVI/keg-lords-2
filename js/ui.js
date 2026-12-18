@@ -1639,6 +1639,7 @@
   }
   function chartFocus(g, islandId, zoom) {
     var cv = g.chartView || (g.chartView = { cx: 0.5, cy: 0.5, zoom: 1 });
+    g.chartFollow = false;
     g.mapSel = islandId || null;
     g.mapPopup = islandId || null;
     var is = islandId && window.World ? World.islandById(islandId) : null;
@@ -1651,6 +1652,7 @@
   }
   function chartPanBy(g, dx, dy) {
     var r = g.chartRect; if (!r || !r.w) return;
+    g.chartFollow = false;
     var cv = chartClamp(g);
     cv.cx -= dx / (r.w * cv.zoom);
     cv.cy -= dy / (r.w * cv.zoom);
@@ -1738,6 +1740,7 @@
       if (g.mapSel || g.mapPopup) { g.mapSel = null; g.mapPopup = null; if (window.Chiptune) Chiptune.sfx('ui'); }
       return false;
     }
+    g.chartFollow = false;
     g.mapSel = isl.id; g.mapPopup = isl.id;
     ensureIslandMeta(isl);
     if (window.Chiptune) Chiptune.sfx('ui');
@@ -1780,7 +1783,25 @@
   }
   /* The live Sea Chart viewport: clip to the frame, draw the panned/zoomed chart through a virtual rect (so
      labels, route, sloop marker and trail fx all transform together), then selection trim and zoom keys. */
+  /* Frame the live chart on the sailing sloop and its destination, and keep it in view while
+     the voyage runs. Dragging the chart or tapping an island turns the follow off. */
+  function chartStartFollow(g) {
+    if (!g) return;
+    var on = !!(window.Expedition && Expedition.sailing && Expedition.sailing());
+    g.chartFollow = on;
+    if (on && g.sloop && window.World && World.SIZE) {
+      g.chartView = { cx: g.sloop.x / World.SIZE, cy: g.sloop.y / World.SIZE, zoom: 1.35 };
+      g._chartSnap = true;
+    }
+  }
   function drawChartView(ctx, g, x, y, size, hot) {
+    var vf = (window.Expedition && Expedition.sailing && Expedition.sailing()) ? Crew.voyage() : null;
+    if (vf && g.chartFollow) {
+      var cf = g.chartView || (g.chartView = { cx: 0.5, cy: 0.5, zoom: 1.35 });
+      var tx = g.sloop.x / World.SIZE, ty = g.sloop.y / World.SIZE;
+      if (vf.destPoint) { tx = (tx + vf.destPoint.x / World.SIZE) / 2; ty = (ty + vf.destPoint.y / World.SIZE) / 2; }
+      cf.cx = tx; cf.cy = ty;
+    } else if (!vf && g.chartFollow) g.chartFollow = false;
     var cv = chartClamp(g);
     var mv = chartMotionView(g, cv);
     g.chartRect = { x: x, y: y, w: size, h: size };
@@ -1813,7 +1834,13 @@
     }
     if (window.Crew && Crew.voyage() && Crew.voyage().status === 'sailing') {
       var sx0 = vx + (g.sloop.x / World.SIZE) * vs, sy0 = vy + (g.sloop.y / World.SIZE) * vs;
-      var hr = size >= 380 ? 26 : 15;
+      /* the live ship marker is a thumb target too: at least 44 CSS px square */
+      var shipNeed = 44;
+      try {
+        var shipCv = document.getElementById('screen'), shipR = shipCv && shipCv.getBoundingClientRect();
+        if (shipR && shipR.width) shipNeed = Math.ceil(44 / Math.max(0.2, shipR.width / VW()));
+      } catch (e) { }
+      var hr = Math.max(size >= 380 ? 26 : 15, Math.ceil(shipNeed / 2));
       if (sx0 > x - hr && sx0 < x + size + hr && sy0 > y - hr && sy0 < y + size + hr)
         hot.push({ x: Math.round(sx0 - hr), y: Math.round(sy0 - hr), w: hr * 2, h: hr * 2, act: 'deck', chartDeck: true });
     }
@@ -2103,6 +2130,7 @@
   UI.chartPanBy = chartPanBy;
   UI.chartZoomStep = chartZoomStep;
   UI.chartIslandAt = chartIslandAt;
+  UI.chartStartFollow = chartStartFollow;
 
   function hex(c) {
     var n = parseInt(c.slice(1), 16);

@@ -927,7 +927,11 @@
   function deckScene(ctx, g, info, o) {
     var v = info.v, cap = deckCaptain(info);
     var atk = v.status === 'under_attack';
-    var spec = cap.spec, W = o.w, H = o.h, hor = o.horizon, sx = o.shipX, sy = o.shipY, sc = o.scale;
+    var moving = v.status === 'sailing';
+    var amp = o.scale >= 1.3 ? 2 : 1;
+    var bob = moving ? Math.round(Math.sin(g.time * 2.1) * amp) : 0;
+    var surge = moving ? Math.round(Math.sin(g.time * 1.25 + 0.7) * amp) : 0;
+    var spec = cap.spec, W = o.w, H = o.h, hor = o.horizon, sx = o.shipX + surge, sy = o.shipY + bob, sc = o.scale;
     var nightV = !!(window.Life && Life.night && Life.night());
     if (window.ShipRaster && ShipRaster.seaScene) {
       ShipRaster.seaScene(ctx, g.time, { w: W, h: H, horizon: hor, night: nightV, dark: atk });
@@ -940,6 +944,19 @@
         mode: 'view', horizon: hor,
         wake: { x: sx + (o.wakeDx || 26), y: sy + (o.wakeDy || 8), dir: -1, s: (o.wakeS || 1.15), len: 54, strength: 1 }
       });
+    }
+    if (moving) {
+      /* foam lines sliding aft across the swell: the watch view reads as a ship under way */
+      var seaTop = hor + 16, seaBot = H - 8;
+      if (seaBot > seaTop) {
+        for (var si = 0; si < 7; si++) {
+          var ly = seaTop + ((si * 137 + 43) % (seaBot - seaTop));
+          var lw = 7 + (si % 3) * 4;
+          var lx = W + 30 - ((g.time * (46 + si * 11) + si * 79) % (W + 100));
+          rr(ctx, si % 2 ? '#9fe0d8' : '#bfe8f3', lx, ly, lw, 1);
+          rr(ctx, '#e8fbff', lx + 2, ly - 1, Math.max(2, lw - 4), 1);
+        }
+      }
     }
     if (window.ShipRaster && ShipRaster.water) ShipRaster.water(ctx, spec, sx, sy, sc, { flip: false, wake: 1 });
     var drew = false;

@@ -181,31 +181,31 @@
   #acct .inv b{ display:block; font-size:30px; letter-spacing:.3em; color:#2b1a0c; padding-top:2px; }
   #acct .lg{ padding:3px 0; border-bottom:1px dashed rgba(107,63,29,.4); font-size:11px; }
 
-  /* SHIP NAMING modal (DOM, so iOS and Android show a real keyboard) */
-  #shipmodal{ position:fixed; inset:0; z-index:70; display:none; align-items:center; justify-content:center;
+  /* SHIP / PIRATE NAMING modals (DOM, so iOS and Android show a real keyboard) */
+  #shipmodal, #piratemodal{ position:fixed; inset:0; z-index:70; display:none; align-items:center; justify-content:center;
     background:rgba(20,16,13,.62); padding:max(12px,var(--safeT)) max(12px,var(--safeR)) max(12px,var(--safeB)) max(12px,var(--safeL));
     touch-action:manipulation; }
-  #shipmodal.on{ display:flex; }
-  #shipmodal .shbox{ width:min(440px,100%); max-height:100%; overflow:auto; background:#efe3c6; color:#14100d; border:3px solid #343e45;
+  #shipmodal.on, #piratemodal.on{ display:flex; }
+  #shipmodal .shbox, #piratemodal .shbox{ width:min(440px,100%); max-height:100%; overflow:auto; background:#efe3c6; color:#14100d; border:3px solid #343e45;
     box-shadow:0 0 0 3px #14100d, 0 14px 40px rgba(0,0,0,.7); }
-  #shipmodal .shhd{ display:flex; align-items:center; justify-content:space-between; padding:10px 12px; background:#1c2226; color:#d4a84f;
+  #shipmodal .shhd, #piratemodal .shhd{ display:flex; align-items:center; justify-content:space-between; padding:10px 12px; background:#1c2226; color:#d4a84f;
     letter-spacing:.14em; font-size:13px; border-bottom:2px solid #343e45; }
-  #shipmodal .shbd{ padding:12px 14px 14px; }
-  #shipmodal .shsub{ margin:0 0 10px; font-size:12px; letter-spacing:.05em; line-height:1.45; color:#5f4a22; }
-  #shipmodal .shsub.err{ color:#a4161a; }
-  #shipmodal label{ display:block; font-size:11px; letter-spacing:.16em; color:#5f4a22; margin-bottom:5px; }
-  #shipmodal input{ display:block; width:100%; margin:0 0 8px; padding:12px 10px; font:inherit; font-size:18px; letter-spacing:.08em;
+  #shipmodal .shbd, #piratemodal .shbd{ padding:12px 14px 14px; }
+  #shipmodal .shsub, #piratemodal .shsub{ margin:0 0 10px; font-size:12px; letter-spacing:.05em; line-height:1.45; color:#5f4a22; }
+  #shipmodal .shsub.err, #piratemodal .shsub.err{ color:#a4161a; }
+  #shipmodal label, #piratemodal label{ display:block; font-size:11px; letter-spacing:.16em; color:#5f4a22; margin-bottom:5px; }
+  #shipmodal input, #piratemodal input{ display:block; width:100%; margin:0 0 8px; padding:12px 10px; font:inherit; font-size:18px; letter-spacing:.08em;
     color:#2b1a0c; background:#fff6dc; border:2px solid #6b3f1d; border-radius:0; -webkit-appearance:none; appearance:none;
     -webkit-user-select:text; user-select:text; touch-action:manipulation; text-transform:uppercase; }
-  #shipmodal input::placeholder{ color:#9a8a6a; }
-  #shipmodal .shrow{ display:flex; justify-content:space-between; gap:8px; font-size:11px; letter-spacing:.06em; color:#5f4a22; margin-bottom:12px; }
+  #shipmodal input::placeholder, #piratemodal input::placeholder{ color:#9a8a6a; }
+  #shipmodal .shrow, #piratemodal .shrow{ display:flex; justify-content:space-between; gap:8px; font-size:11px; letter-spacing:.06em; color:#5f4a22; margin-bottom:12px; }
   #shipmodal #shipmodalFee{ flex:1; }
   #shipmodal #shipmodalFee.bad{ color:#a4161a; }
-  #shipmodal .shbtns{ display:flex; gap:8px; }
-  #shipmodal .shb{ -webkit-appearance:none; appearance:none; cursor:pointer; font:inherit; font-size:12px; letter-spacing:.1em;
+  #shipmodal .shbtns, #piratemodal .shbtns{ display:flex; gap:8px; }
+  #shipmodal .shb, #piratemodal .shb{ -webkit-appearance:none; appearance:none; cursor:pointer; font:inherit; font-size:12px; letter-spacing:.1em;
     min-height:48px; flex:1; padding:10px; color:#efe3c6; background:#1c2226; border:2px solid #343e45; touch-action:manipulation; }
-  #shipmodal .shb.primary{ background:#8a6a22; border-color:#d4a84f; color:#fff6de; }
-  #shipmodal .shb:active{ background:#d4a84f; color:#14100d; }
+  #shipmodal .shb.primary, #piratemodal .shb.primary{ background:#8a6a22; border-color:#d4a84f; color:#fff6de; }
+  #shipmodal .shb:active, #piratemodal .shb:active{ background:#d4a84f; color:#14100d; }
 
   /* NEW CHARTS update prompt (DOM, title screen only) */
   #updModal{ position:fixed; inset:0; z-index:65; display:none; align-items:center; justify-content:center;
@@ -289,6 +289,24 @@
         <div class="shbtns">
           <button class="shb" id="shipNameSkip" type="button">SKIP</button>
           <button class="shb primary" id="shipNameSave" type="submit">CARVE NAME</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div id="piratemodal" aria-hidden="true">
+  <div class="shbox" role="dialog" aria-modal="true" aria-labelledby="pirateModalTitle">
+    <div class="shhd"><span id="pirateModalTitle">NAME YOUR CAPTAIN</span></div>
+    <div class="shbd">
+      <p class="shsub" id="pirateModalSub">TYPE A CAPTAIN NAME. LETTERS AND NUMBERS ONLY, UP TO 14.</p>
+      <label for="pirateNameInput">CAPTAIN NAME</label>
+      <form id="pirateNameForm" autocomplete="off">
+        <input id="pirateNameInput" type="text" maxlength="14" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="BLACKWATER" enterkeyhint="done">
+        <div class="shrow"><span id="pirateNameCount">0 / 14</span></div>
+        <div class="shbtns">
+          <button class="shb" id="pirateNameCancel" type="button">CANCEL</button>
+          <button class="shb primary" id="pirateNameSave" type="submit">KEEP NAME</button>
         </div>
       </form>
     </div>
