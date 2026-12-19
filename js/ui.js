@@ -876,7 +876,7 @@
     },
     /* ---------- HUD ---------- */
     drawHUD: function (ctx, g) {
-      g.nextTap = null; g.trimTap = null; g.spyExitTap = null; g.sosTap = null;
+      g.nextTap = null; g.trimTap = null; g.spyExitTap = null; g.sosTap = null; g.nearTap = null;
       if (window.Viewport && Viewport.portrait) { drawHUDMobile(ctx, g, true); return; }
       if (window.Viewport && Viewport.landscape) { drawHUDMobile(ctx, g, false); return; }
       /* personal gold, rank and the crew hoard */
@@ -907,10 +907,15 @@
         var voy = Crew.voyage();
         if (voy) {
           var sos = voy.status === 'under_attack';
-          var vlbl = sos ? '[!] CREW SOS' : voy.status === 'landfall' ? 'LANDFALL' : Crew.fmtMs(Crew.timeLeft(voy)) + ' ' + voy.toName;
+          var vlbl = sos ? '[!] CREW SOS' : voy.status === 'landfall' ? 'LANDFALL'
+            : voy.divert ? (voy.divert.phase === 'enroute'
+              ? 'DIVERT ' + Math.max(0, Math.ceil((voy.divert.arriveAt - Date.now()) / 1000)) + 'S ' + cleanVoyageName(voy.divert.name)
+              : 'LANDFALL ' + cleanVoyageName(voy.divert.name))
+            : Crew.fmtMs(Crew.timeLeft(voy)) + ' ' + voy.toName;
+          vlbl = Viewport.clipText(vlbl, Math.max(8, Math.floor((150 - 12) / 6)));
           var vw = Math.min(150, Art.textWidth(vlbl) + 12);
           Art.panel(ctx, 240 - vw / 2, 42, vw, 16, 'hud');
-          Art.text(ctx, vlbl, 240, 46, { color: sos ? 'red' : voy.status === 'landfall' ? 'brass' : 'steel', align: 'center', shadow: 'dark' });
+          Art.text(ctx, vlbl, 240, 46, { color: sos ? 'red' : (voy.status === 'landfall' || voy.divert) ? 'brass' : 'steel', align: 'center', shadow: 'dark' });
         }
         var sosNow = Crew.sosList();
         if (sosNow.length) {
@@ -1179,11 +1184,19 @@
     var v = window.Crew ? Crew.voyage() : null;
     var gi = nextGoalInfo(g);
     var mode = 'next';
+    var dv = v && v.divert && v.status === 'sailing' ? v.divert : null;
     if (v && v.status === 'under_attack') mode = 'sos';
+    else if (dv) mode = 'divert';
     else if (v && v.status === 'sailing') mode = 'underway';
     else if (v && v.status === 'landfall') mode = 'landfall';
     var title, sub, hint;
     if (mode === 'sos') { title = 'CREW SOS'; sub = 'MAN THE CANNONS'; hint = 'FIGHT >'; }
+    else if (mode === 'divert') {
+      if (dv.phase === 'enroute') {
+        title = 'DIVERTED'; hint = 'CANCEL >';
+        sub = Math.max(0, Math.ceil((dv.arriveAt - Date.now()) / 1000)) + 'S  TO ' + courseBarName(dv.name);
+      } else { title = 'LANDFALL'; hint = 'ASHORE'; sub = 'AT ' + courseBarName(dv.name); }
+    }
     else if (mode === 'underway') {
       title = 'UNDERWAY'; hint = 'WATCH >';
       sub = Crew.fmtMs(Crew.timeLeft(v)) + '  TO ' + courseBarName(v.toName);
@@ -1205,8 +1218,8 @@
     var subMax = Math.max(4, Math.floor((textW - 2) / 12));
     var subTxt = sub.length > subMax ? sub.slice(0, Math.max(1, subMax - 1)).replace(/\s+$/, '') + '.' : sub;
     Art.text(ctx, subTxt, leftX, y + 31, { color: 'bone', scale: 2, shadow: 'dark' });
-    var tapAct = mode === 'underway' ? 'deck' : gi.act;
-    var tapIsland = mode === 'underway' ? null : (gi.islandId || null);
+    var tapAct = mode === 'divert' ? (dv && dv.phase === 'enroute' ? 'divertresume' : 'deck') : mode === 'underway' ? 'deck' : gi.act;
+    var tapIsland = (mode === 'underway' || mode === 'divert') ? null : (gi.islandId || null);
     if (showTrim) {
       Art.panel(ctx, trimX, y, tw, th, 'hud');
       Art.text(ctx, 'TRIM -15%', trimX + Math.round(tw / 2), y + 21, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
@@ -1265,6 +1278,10 @@
         shown++;
       }
       if (shown) cur += shown * 20 + 8;
+      if (window.Expedition && Expedition.drawStatusRow) {
+        var srh = Expedition.drawStatusRow(ctx, g, 8, cur, vw - 16, true);
+        if (srh) cur += srh + 6;
+      }
       var pPadTop = vh - 238, pDp = document.getElementById('dpad'), pScr = document.getElementById('screen');
       if (pDp && pScr && pDp.style.display !== 'none') {
         var pDr = pDp.getBoundingClientRect(), pSr = pScr.getBoundingClientRect();
@@ -1348,6 +1365,10 @@
       lshown++;
     }
     if (lshown) lcur += lshown * 20 + 4;
+    if (window.Expedition && Expedition.drawStatusRow) {
+      var lsrh = Expedition.drawStatusRow(ctx, g, 8, lcur, Math.max(200, vw - 16 - 68), false);
+      if (lsrh) lcur += lsrh + 4;
+    }
     if (g.prompt) {
       /* prompt lives in the bottom gap between the D-pad and the A/B pad */
       var lGridL = vw - 8, lAb = document.getElementById('abtns');

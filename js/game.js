@@ -32,7 +32,8 @@
     stepAcc: 0, wakeAcc: 0, saveTimer: 0, bobTime: 0,
     wind: 0.7, windTarget: 0.7, windTurnT: 14, windRel: 'crosswind', windInto: 1, headwind: false,
     tailwind: false, slipstream: false, headcurrent: false, shoalAhead: false, shoalWarnCd: 0, hullWear: 0, scrapeCd: 0,
-    chartView: null, chartRect: null, chartMap: null, mapSel: null, mapPopup: null, nextTap: null
+    chartView: null, chartRect: null, chartMap: null, mapSel: null, mapPopup: null, nextTap: null,
+    sailZoom: 1
   };
   /* G.gold / G.hoard used to be caches that went stale; they are now live views of the Crew wallets */
   ['gold', 'hoard'].forEach(function (k) {
@@ -365,12 +366,19 @@
       ensureAudio();
       var p = chartPointerPos(e);
       if (chartPointerDown(e, p)) return;
+      if (sailPointerDown(e, p)) return;
       handleTap(p.x, p.y);
     });
-    window.addEventListener('pointermove', chartPointerMove, { passive: false });
-    window.addEventListener('pointerup', chartPointerUp);
-    window.addEventListener('pointercancel', chartPointerUp);
+    window.addEventListener('pointermove', function (e) { chartPointerMove(e); sailPointerMove(e); }, { passive: false });
+    window.addEventListener('pointerup', function (e) { chartPointerUp(e); sailPointerUp(e, false); });
+    window.addEventListener('pointercancel', function (e) { chartPointerUp(e); sailPointerUp(e, true); });
     canvas.addEventListener('wheel', function (e) {
+      if (G.state === 'play' && G.mode === 'sail' && !modalOpen() && !castoffNow() && !cutsceneNow()) {
+        e.preventDefault();
+        var sf = Math.max(0.8, Math.min(1.25, Math.pow(1.0016, -e.deltaY)));
+        if (window.Expedition && Expedition.zoomBy) Expedition.zoomBy(sf);
+        return;
+      }
       if (G.state !== 'map' || G.mapTab !== 0 || G.mapPopup) return;
       var r = chartRectNow(); if (!r) return;
       var p = chartPointerPos(e);
@@ -505,6 +513,51 @@
     } else if (ids.length === 1) chartPinch = null;
   }
 
+  /* ---------------- sailing pinch zoom and deferred tap ---------------- */
+  var sailPtrs = {}, sailPinch = null, sailTap = null;
+  function sailInput() {
+    return G.state === 'play' && G.mode === 'sail' && !modalOpen() && !castoffNow() && !cutsceneNow();
+  }
+  function sailPointerDown(e, p) {
+    if (!sailInput()) return false;
+    if (typeof G.sailZoom !== 'number') G.sailZoom = 1;
+    sailPtrs[e.pointerId] = { x: p.x, y: p.y, ox: p.x, oy: p.y };
+    var ids = Object.keys(sailPtrs);
+    if (ids.length === 1) { sailTap = { id: e.pointerId, x: p.x, y: p.y, ox: p.x, oy: p.y, moved: false }; sailPinch = null; }
+    else if (ids.length === 2) {
+      var a = sailPtrs[ids[0]], b = sailPtrs[ids[1]];
+      sailPinch = { d: Math.max(8, Math.hypot(a.x - b.x, a.y - b.y)), zoom: G.sailZoom || 1 };
+      if (sailTap) sailTap.moved = true;
+    }
+    return true;
+  }
+  function sailPointerMove(e) {
+    if (!sailPtrs[e.pointerId]) return;
+    var p = chartPointerPos(e), prev = sailPtrs[e.pointerId];
+    sailPtrs[e.pointerId].x = p.x; sailPtrs[e.pointerId].y = p.y;
+    var ids = Object.keys(sailPtrs);
+    if (ids.length >= 2) {
+      var a = sailPtrs[ids[0]], b = sailPtrs[ids[1]];
+      if (!sailPinch) sailPinch = { d: Math.max(8, Math.hypot(a.x - b.x, a.y - b.y)), zoom: G.sailZoom || 1 };
+      var d = Math.max(8, Math.hypot(a.x - b.x, a.y - b.y));
+      var z = Math.max(0.32, Math.min(1.6, sailPinch.zoom * d / sailPinch.d));
+      if (window.Expedition && Expedition.setZoom) Expedition.setZoom(z);
+      if (sailTap) sailTap.moved = true;
+      if (e.cancelable) e.preventDefault();
+      return;
+    }
+    if (sailTap && !sailTap.moved && Math.hypot(p.x - sailTap.ox, p.y - sailTap.oy) > 8) sailTap.moved = true;
+  }
+  function sailPointerUp(e, cancelled) {
+    if (!sailPtrs[e.pointerId]) return;
+    delete sailPtrs[e.pointerId];
+    var ids = Object.keys(sailPtrs);
+    if (!ids.length) {
+      var t = sailTap; sailTap = null; sailPinch = null;
+      if (t && !cancelled && !t.moved && sailInput()) handleTap(t.x, t.y);
+    } else if (ids.length === 1) sailPinch = null;
+  }
+
   function snapWorldCam() {
     if (G.mode === 'sail' && G.sloop && G.cam) { G.cam.x = G.sloop.x; G.cam.y = G.sloop.y; }
   }
@@ -530,6 +583,7 @@
     if (G.state !== 'play' || G.mode !== 'sail' || !G.nextTap) return;
     var t = G.nextTap;
     if (t.act === 'battle') { openBattle(null); return; }
+    if (t.act === 'divertresume') { if (window.Expedition && Expedition.resumeCourse) Expedition.resumeCourse(); return; }
     if (t.act === 'deck') { openDeck(); return; }
     if (t.islandId) {
       if (t.act === 'course' && window.Expedition && Expedition.startCourse(t.islandId)) { Chiptune.sfx('ui'); return; }
@@ -575,6 +629,7 @@
     if (G.state === 'stage') { Stages.handleTap(vx, vy); return; }
     if (G.state === 'extra') { Extras.tap(vx, vy); return; }
     if (G.state === 'dialog') { advanceDialog(); return; }
+    if (G.state === 'play' && G.mode === 'sail' && window.Expedition && Expedition.tapPanel && Expedition.tapPanel(vx, vy)) return;
     var h = hotspotAt(G.hotspots, vx, vy);
     if (!h) return;
     if (h.fn) { h.fn(vx, vy); return; }
@@ -673,7 +728,8 @@
       if (load()) {
         G.state = 'play';
         /* resume an active voyage straight into the live sea watch view on phones */
-        if (window.Viewport && Viewport.mobile && window.Expedition && Expedition.sailing && Expedition.sailing()) {
+        if (window.Viewport && Viewport.mobile && window.Expedition && Expedition.sailing && Expedition.sailing()
+          && !(Expedition.landfallPending && Expedition.landfallPending())) {
           G.state = 'deck'; G.deckConcertina = 0; G.deckHold = false; G.mapFrom = null; G.chartFollow = false;
         }
         addToast('WELCOME BACK, CAPTAIN', 'gold');
@@ -742,6 +798,7 @@
     if (G.state === 'shop') { closeOverlay(); return; }
     if (G.state !== 'play') return;
     if (G.mode === 'diorama' && window.IslandDiorama) { IslandDiorama.pressA(); return; }
+    if (window.Expedition && Expedition.panelAction && Expedition.panelAction('a')) return;
     var myVoyage = Crew.voyage();
     if (myVoyage && myVoyage.status === 'under_attack') { openBattle(null); return; }
     doAction();
@@ -765,6 +822,7 @@
     if (G.state === 'title') return;
     if (G.state !== 'play') return;
     if (G.mode === 'diorama' && window.IslandDiorama) { IslandDiorama.pressB(); return; }
+    if (window.Expedition && Expedition.panelAction && Expedition.panelAction('b')) return;
     /* sails: stopped -> half -> full -> stopped */
     G.sloop.sail = (G.sloop.sail + 1) % 4;
     G.sloop.anchored = false;
@@ -1140,6 +1198,7 @@
       var act = getAction();
       if (act) G.prompt = act.label;
     }
+    if (window.Expedition && Expedition.landfallOpen && Expedition.landfallOpen()) G.prompt = '';
 
     /* regional atmosphere eases in over ~2.5 s as the sea changes */
     var awx = G.sloop.x;
@@ -1180,9 +1239,13 @@
 
   function camZoom() {
     var base = (window.Viewport && Viewport.mobile) ? (Viewport.zoom || 1) : 1;
-    if (G.camZoomFx) return G.camZoomFx * base;   /* the opening push-in eases back */
-    if (G.mode === 'sail' && G.spyView) return 0.5 * base;
-    return base;
+    if (G.camZoomFx && G.camZoomFx !== 1) return G.camZoomFx * base;   /* the opening push-in eases back; 1 is the resting value left after a shore visit */
+    var z = base;
+    if (G.mode === 'sail') {
+      if (G.spyView) z *= 0.5;
+      if (G.sailZoom) z *= G.sailZoom;            /* pinch / wheel / HUD zoom on the sea view */
+    }
+    return z;
   }
 
   /* ---------------- weather ---------------- */
@@ -1345,6 +1408,7 @@
       bCap = 'SAILS';
       var pm = /^\[A\]\s*([A-Z]+)/.exec(G.prompt || '');
       if (pm && pm[1]) aCap = pm[1].slice(0, 7);
+      if (window.Expedition && Expedition.landfallOpen && Expedition.landfallOpen()) { aCap = 'ASHORE'; bCap = 'RESUME'; }
     } else if (G.state === 'battle' && !hide && window.Battle && Battle.B) {
       var bb = Battle.B;
       aCap = bb.station === 'center' ? (bb.captain === 'ashen' && bb.ashOpen > 0 ? 'COMBO' : 'REPAIR') : 'FIRE';
@@ -1440,11 +1504,13 @@
       }
       if (G.state === 'play' && G.mode === 'sail' && G.trimTap) G.hotspots.push(G.trimTap);
       if (G.state === 'play' && G.mode === 'sail' && G.spyExitTap) G.hotspots.push(G.spyExitTap);
+      if (G.state === 'play' && G.mode === 'sail' && G.nearTap) G.hotspots.push(G.nearTap);
       if (G.state === 'play' && G.mode === 'sail' && G.sosTap) {
         (function (t) { t.fn = function () { openBattle(t.owner || null); }; })(G.sosTap);
         G.hotspots.push(G.sosTap);
       }
       if (G.state === 'play' && window.Expedition && Expedition.sailing()) drawExpeditionChips(ctx);
+      if (G.state === 'play' && G.mode === 'sail' && window.Expedition && Expedition.drawChrome) Expedition.drawChrome(ctx, G);
       if (G.state === 'dialog') UI.drawDialogue(ctx, G);
     }
   }
@@ -1584,6 +1650,7 @@
      with the other action buttons; only timed voyage encounter prompts draw here. */
   function drawExpeditionChips(ctx) {
     if (window.Expedition) {
+      if (Expedition.drawMarkers) Expedition.drawMarkers(ctx, G);
       var eh = Expedition.drawEventBanner(ctx);
       for (var ei = 0; ei < eh.length; ei++) G.hotspots.push(eh[ei]);
     }
@@ -2069,7 +2136,7 @@
   window.Game = {
     randomMap: randomMap,
     nextGoalTap: nextGoalTap, openChartFocus: openChartFocus,
-    init: init, pressA: pressA, pressB: pressB,
+    init: init, pressA: pressA, pressB: pressB, viewZoom: camZoom,
     modalOpen: modalOpen, clearInput: clearInput,
     save: save, load: load, newGame: newGame,
     ensureLead: ensureLead, requestLead: requestLead, completeMapAt: completeMapAt,

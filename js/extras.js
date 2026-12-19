@@ -1239,6 +1239,12 @@
       })();
     }
     if (window.Expedition && Expedition.sailing && Expedition.sailing()) {
+      if (v && v.divert && v.divert.phase === 'enroute') {
+        add('divertresume', 'RESUME COURSE', 'CANCEL THE DIVERSION AND SAIL ON.', 'gold', function () { close(); Expedition.resumeCourse(); });
+      } else if (v && !v.divert) {
+        var nl = Expedition.nearbyIslands ? Expedition.nearbyIslands() : [];
+        if (nl.length) add('divert', 'DIVERT: ' + nl[0].name, 'DROP ANCHOR AT THIS NEARBY ISLAND (' + nl[0].cells.toFixed(1) + ' CELLS).', 'teal', function () { close(); Expedition.divert(nl[0].id); });
+      }
       add('cine', 'CINEMATIC SAIL', 'FOLLOW YOUR SLOOP FROM THE SEA.', 'gold', function () { close(); Expedition.setCinematic(true); });
       if (v && !v.tailwind) add('trim', 'TRIM SAILS -15%', 'CUT 15% OFF THIS VOYAGE.', 'gold', function () { close(); Expedition.trim(); });
     }
@@ -1377,6 +1383,13 @@
       Art.panel(ctx, colX, y, colW, 16, 'hud');
       Art.text(ctx, label, colX + colW / 2, y + 5, { color: Viewport.color(col || 'gold'), align: 'center', shadow: 'dark' });
       var h = { x: colX, y: y, w: colW, h: 16, act: act }; if (fn) h.fn = fn; hot.push(h); y += 19;
+    }
+    if (v && v.status === 'sailing' && window.Expedition) {
+      if (v.divert && v.divert.phase === 'enroute') b('[CANCEL DIVERT]', 'divertresume', 'gold', function () { Expedition.resumeCourse(); });
+      else if (!v.divert) {
+        var nl = Expedition.nearbyIslands ? Expedition.nearbyIslands() : [];
+        if (nl.length) b('[DROP ANCHOR]', 'divert', 'teal', function () { Expedition.divert(nl[0].id); });
+      }
     }
     if (v && (v.status === 'sailing' || v.status === 'under_attack')) b('[WATCH]', 'deck', L.pending ? 'red' : 'gold');
     if (g.mode === 'sail') b('[CAST LINE]', 'fish', 'teal');
