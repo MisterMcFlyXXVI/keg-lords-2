@@ -36,7 +36,7 @@ const SCREENS = [
   ['play_idle', 'Game.newGame(); Game.g.state = "play";'],
   ['play_sailing', 'Game.g.state = "play"; Expedition.startCourse("seadog"); var v = Crew.voyage(); if (v && v.encounter) v.encounter.cleared = true;'],
   ['chart', 'Game.g.state = "map"; Game.g.mapTab = 0;'],
-  ['map_tab_maps', 'Game.g.state = "map"; Game.g.mapTab = 1;'],
+  ['map_tab_maps', 'Game.newGame(); if (Game.ensureLead) Game.ensureLead("AUDIT"); Game.g.state = "map"; Game.g.mapTab = 1;'],
   ['voyage_table', 'Game.g.state = "voyage";'],
   ['deck', 'Game.g.state = "deck";'],
   ['shop', 'Game.g.state = "shop";'],

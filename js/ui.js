@@ -290,7 +290,10 @@
           img.data[o] = rgb[0]; img.data[o + 1] = rgb[1]; img.data[o + 2] = rgb[2]; img.data[o + 3] = 255;
         }
       }
-      g.putImageData(img, 0, 0);
+      /* composite the coast over the parchment: putImageData would overwrite it with transparent pixels */
+      var layer = document.createElement('canvas'); layer.width = 300; layer.height = 236;
+      layer.getContext('2d').putImageData(img, 0, 0);
+      g.drawImage(layer, 0, 0);
       /* ink coast outline */
       g.fillStyle = '#6b4b28';
       for (var py2 = 4; py2 < 232; py2++) {
@@ -349,7 +352,7 @@
       /* titles */
       Art.text(g, 'X MARKS THE SPOT', 150, 6, { color: 'dark', align: 'center', shadow: null });
       Art.text(g, is.name, 150, 218, { color: 'dark', align: 'center', shadow: null });
-      Art.text(g, is.label + '   ' + TIER_NAME[map.tier], 150, 228, { color: 'brown', align: 'center', shadow: null });
+      Art.text(g, is.label + '   ' + TIER_NAME[map.tier], 150, 228, { color: 'dark', align: 'center', shadow: null });
       map.canvas = c;
       return c;
     },
@@ -1427,14 +1430,15 @@
          so they stay on screen on 375x667 and 360x640 phones. The chart shrinks to fit. */
       var voyH = 78, voyY = closeY - 8 - voyH;
       var tabsH = 56, tabsY = voyY - 8 - tabsH;
-      var maxChart = tabsY - 44 - cy0;
+      var infoH = g.mapTab === 0 ? 84 : 44;
+      var maxChart = tabsY - cy0 - infoH - 24;
       var chartSize = Math.max(180, Math.min(456, maxChart));
       Art.panel(ctx, 8, cy0 - 8, 464, chartSize + 16, 'hud');
       if (g.mapTab === 0) {
         drawChartView(ctx, g, 12, cy0, chartSize, hot);
         /* frame label + one compact hint line under the live chart */
         var sloopNameM = (g.currentIsland && cleanIslandName(g.currentIsland.name)) || 'AT SEA';
-        var chartLabelY = cy0 + chartSize + 12;
+        var infoY = cy0 + chartSize + 16;
         var realm = 'OPEN SEA', near = null, nd = 1e9;
         World.islands.forEach(function (is) {
           if (is.decor) return;
@@ -1442,9 +1446,18 @@
           if (dd < nd) { nd = dd; near = is; }
         });
         if (near && nd < 720) realm = (World.REGION_NAME && World.REGION_NAME[near.region]) || realm;
-        Art.text(ctx, 'SLOOP ' + Viewport.clipText(sloopNameM, Math.max(6, Math.floor((440 - realm.length * 12 - 12) / 12) - 6)), 20, chartLabelY, { color: 'steel', scale: 2, shadow: 'dark' });
-        Art.text(ctx, realm, 460, chartLabelY, { color: 'brass', align: 'right', scale: 2, shadow: 'dark' });
-        Art.text(ctx, 'DRAG PAN  PINCH / +/- ZOOM  TAP ISLE', 240, chartLabelY + 16, { color: 'steel', align: 'center', shadow: 'dark' });
+        Art.panel(ctx, 8, infoY, 464, infoH, 'hud');
+        Art.text(ctx, 'SLOOP ' + Viewport.clipText(sloopNameM, Math.max(6, Math.floor((440 - realm.length * 12 - 12) / 12) - 6)), 20, infoY + 10, { color: 'bone', scale: 2, shadow: 'dark' });
+        Art.text(ctx, realm, 460, infoY + 10, { color: 'brass', align: 'right', scale: 2, shadow: 'dark' });
+        Art.text(ctx, Viewport.hint('DRAG PAN  PINCH / +/- ZOOM', 'DRAG TO PAN   PINCH TO ZOOM'), 240, infoY + 46, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+        /* spare height under the info card carries the next goal, so the gap is never dead space */
+        if (tabsY - (infoY + infoH) >= 76) {
+          var goalM = nextGoalInfo(g);
+          var gy0 = infoY + infoH + 8;
+          Art.panel(ctx, 8, gy0, 464, 60, 'hud');
+          Art.text(ctx, 'NEXT GOAL', 20, gy0 + 9, { color: 'brass', scale: 2, shadow: 'dark' });
+          Art.text(ctx, Viewport.fitText(goalM.text, 440, 2), 20, gy0 + 33, { color: 'bone', scale: 2, shadow: 'dark' });
+        }
       } else {
         g.chartRect = null; g.chartMap = null; g.chartBtns = [];
         var map = g.maps[g.mapTab - 1];
@@ -1455,7 +1468,10 @@
         } else {
           Art.text(ctx, 'NO MAP IN THIS SLOT', 240, cy0 + Math.round(chartSize / 2), { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
         }
-        if (map) Art.text(ctx, Viewport.clipText((map.islandName || 'UNCHARTED') + '  ' + (map.label || ''), 34), 240, cy0 + chartSize + 12, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
+        if (map) {
+          Art.panel(ctx, 8, cy0 + chartSize + 16, 464, 44, 'hud');
+          Art.text(ctx, Viewport.fitText((map.islandName || 'UNCHARTED') + '  ' + (map.label || ''), 440, 2), 240, cy0 + chartSize + 30, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
+        }
       }
       var tabs = [{ idx: 0, label: 'CHART' }];
       for (var ti = 1; ti < g.maps.length + 1 && tabs.length < 4; ti++) tabs.push({ idx: ti, label: 'MAP ' + ti });
@@ -1479,6 +1495,7 @@
     /* landscape 693 x 320: chart on the left, tabs and actions on the right */
     Art.panel(ctx, 8, 4, vw - 194, 38, 'hud');
     Art.text(ctx, "SHIP'S CHART", 18, 14, { color: 'brass', scale: 2, shadow: 'dark' });
+    Art.text(ctx, 'GOLD ' + g.gold + '  HOARD ' + (g.hoard || 0), vw - 204, 14, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
     Art.panel(ctx, 8, 46, 268, 268, 'hud');
     if (sosList.length && g.mapTab === 0) {
       var onL = Math.sin(g.time * 8) > 0;
