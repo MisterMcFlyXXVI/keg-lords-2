@@ -958,31 +958,67 @@
   TALK.back = function () { Extras.close(); };
   TALK.nav = function (d) { if (!Z || !lastLine()) return; var n = items().length; if (!n) return; if (d === 'up') Z.sel = (Z.sel + n - 1) % n; else if (d === 'down') Z.sel = (Z.sel + 1) % n; sfx('ui'); };
   TALK.tap = function () { advance(); };
+  /* Text size: phones default to BIG (2x font); the A+/A- button in the corner flips it and remembers the choice. */
+  var TS_KEY = 'keg_lords.textsize';
+  function bigText() {
+    var v = null; try { v = localStorage.getItem(TS_KEY); } catch (e) { }
+    if (v === 'big') return true;
+    if (v === 'small') return false;
+    return !!(window.Viewport && Viewport.mobile);
+  }
+  function flipText() { try { localStorage.setItem(TS_KEY, bigText() ? 'small' : 'big'); } catch (e) { } sfx('ui'); }
   TALK.draw = function (ctx, g, hot) {
     if (!Z) return;
-    var y = 214, inf = INFO[Z.key] || INFO.tavern, tx = 66;
-    Art.panel(ctx, 10, y, 460, 96, 'parch');
-    /* the seven painted busts get a taller 58x62 frame; every other keeper keeps the 40px pixel bust */
-    if (drawRaster(ctx, Z.key, 16, y + 4, 58, 62)) tx = 82;
-    else drawBust(ctx, Z.key, 18, y + 10, Z.t, 1);
-    T(ctx, inf.name, tx, y + 10, 'ink', 'left'); T(ctx, inf.sub, 458, y + 10, 'brown', 'right');
-    R(ctx, tx, y + 21, 458 - tx, 1, '#5a2a1a');
+    var inf = INFO[Z.key] || INFO.tavern, big = bigText();
     var full = Z.lines[Z.idx] || '', shown = full.slice(0, Math.floor(Z.chars));
-    Art.wrap(shown, 52).slice(0, 5).forEach(function (ln, i) { T(ctx, ln, tx, y + 28 + i * 11, 'ink', 'left'); });
-    var done = Z.chars >= full.length;
-    if (done && !lastLine() && Math.sin(Z.t * 6) > 0) T(ctx, '[A]', 454, y + 80, 'gold', 'right');
+    var done = Z.chars >= full.length, port = !!(window.Viewport && Viewport.portrait);
+    var tx = big ? 90 : 66, y, ph;
+    var hasRaster = !!(rasterImg(Z.key));
+    if (hasRaster) tx = big ? 100 : 82;
+    var cw = big ? 12 : 6, chars = Math.max(10, Math.floor((464 - tx) / cw));
+    var nLines = Math.min(big ? 6 : 5, Art.wrap(full, chars).length);
+    if (big) { ph = Math.max(104, 40 + nLines * 20 + 26); y = 310 - ph; } else { ph = 96; y = 214; }
+    Art.panel(ctx, 10, y, 460, ph, 'parch');
+    /* the seven painted busts get a taller frame; every other keeper keeps the pixel bust */
+    var bw = big ? 70 : 58, bh = big ? 76 : 62;
+    if (drawRaster(ctx, Z.key, 16, y + 4, bw, bh)) { /* painted */ }
+    else drawBust(ctx, Z.key, 18, y + 10, Z.t, big ? 1.5 : 1);
+    var subW = Art.textWidth(inf.sub || '', 1), nameX = tx;
+    if (big) {
+      Art.text(ctx, (window.Viewport && Viewport.clipText) ? window.Viewport.clipText(inf.name, Math.floor((410 - nameX) / 12)) : inf.name, nameX, y + 10, { color: 'ink', scale: 2, shadow: null });
+    } else T(ctx, inf.name, nameX, y + 10, 'ink', 'left');
+    /* A+/A- text size button (hit area at least 44x44 once expanded) */
+    var bx = 424, by = y + 3, bww = 42, bhh = big ? 28 : 18;
+    Art.panel(ctx, bx, by, bww, bhh, 'dark');
+    Art.text(ctx, big ? 'A-' : 'A+', bx + bww / 2, by + (big ? 7 : 5), { color: 'gold', align: 'center', scale: big ? 2 : 1, shadow: null });
+    hot.push({ x: bx - 2, y: by - 2, w: bww + 4, h: 44, fn: function () { flipText(); } });
+    var subX = 418;
+    if (big) { if (nameX + Math.min(inf.name.length, 18) * 12 + 10 + subW < subX) T(ctx, inf.sub, subX, y + 14, 'brown', 'right'); }
+    else T(ctx, inf.sub, subX, y + 10, 'brown', 'right');
+    R(ctx, tx, y + (big ? 32 : 21), 458 - tx, 1, '#5a2a1a');
+    var lines = Art.wrap(shown, chars).slice(0, big ? 6 : 5);
+    lines.forEach(function (ln, i) {
+      if (big) Art.text(ctx, ln, tx, y + 40 + i * 20, { color: 'ink', scale: 2, shadow: null });
+      else T(ctx, ln, tx, y + 28 + i * 11, 'ink', 'left');
+    });
+    var hintY = big ? y + ph - 22 : y + 80, hint = (done && !lastLine()) ? '[A]' : '[A] CLOSE';
+    function drawHint(t) { if (big) Art.text(ctx, t, 458, hintY, { color: 'brown', align: 'right', scale: 2, shadow: null }); else T(ctx, t, 454, hintY, 'gold', 'right'); }
+    if (done && !lastLine() && Math.sin(Z.t * 6) > 0) drawHint('[A]');
     if (done && lastLine()) {
       var it = items();
       if (it.length) {
-        var mh = it.length * 17 + 8, my = y - mh - 4;
-        Art.panel(ctx, 226, my, 244, mh, 'wood');
+        var rowH = big ? (port ? 44 : 32) : 17, mh = it.length * rowH + 8, my = y - mh - 4;
+        var mx = big ? 10 : 226, mw = big ? 460 : 244;
+        Art.panel(ctx, mx, my, mw, mh, 'wood');
         it.forEach(function (m, i) {
-          var yy = my + 5 + i * 17, on = i === Z.sel;
-          Art.panel(ctx, 232, yy, 232, 15, on ? 'parch' : 'dark');
-          T(ctx, (on ? '> ' : '') + m.label, 240, yy + 4, on ? 'ink' : (m.col || 'gold'), 'left', on ? null : 'dark');
-          (function (mm, ii) { hot.push({ x: 232, y: yy, w: 232, h: 15, fn: function () { Z.sel = ii; choose(mm); } }); })(m, i);
+          var yy = my + 5 + i * rowH, on = i === Z.sel, rh = rowH - 2;
+          Art.panel(ctx, mx + 6, yy, mw - 12, rh, on ? 'parch' : 'dark');
+          var lab = (on ? '> ' : '') + m.label;
+          if (big) Art.text(ctx, (window.Viewport && Viewport.clipText) ? window.Viewport.clipText(lab, Math.floor((mw - 28) / 12)) : lab, mx + 14, yy + Math.floor((rh - 14) / 2), { color: on ? 'ink' : (m.col || 'gold'), scale: 2, shadow: on ? null : 'dark' });
+          else T(ctx, lab, 240, yy + 4, on ? 'ink' : (m.col || 'gold'), 'left', on ? null : 'dark');
+          (function (mm, ii) { hot.push({ x: mx + 6, y: yy, w: mw - 12, h: rh, fn: function () { Z.sel = ii; choose(mm); } }); })(m, i);
         });
-      } else if (Math.sin(Z.t * 6) > 0) T(ctx, '[A] CLOSE', 454, y + 80, 'gold', 'right');
+      } else if (Math.sin(Z.t * 6) > 0) drawHint('[A] CLOSE');
     }
   };
   Extras.register('talk', TALK);

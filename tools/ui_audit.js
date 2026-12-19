@@ -45,6 +45,7 @@ const SCREENS = [
   ['shop', 'Game.g.state = "shop";'],
   ['tavern', 'Game.g.state = "tavern";'],
   ['crew', 'Game.g.state = "crew";'],
+  ['talk', 'Game.newGame(); Game.g.state = "play"; Extras.open("talk", { key: "vance", lines: ["MERCHANT ALLIANCE STANDING: LEVEL 1. YOUR RANK IS SWAB. KEEP TRADING AND THE GUILD WILL NOTICE YOU, CAPTAIN."], menu: [{ label: "BUY SUPPLIES" }, { label: "SELL CATCH" }, { label: "LEAVE" }], opt: {} });'],
   ['commend', 'Game.g.state = "play"; Cmd.open();'],
   ['hub_log', 'Game.g.state = "play"; Extras.openHub(0);'],
   ['hub_log_full', 'var xs = Extras.S(); xs.recap = []; for (var ri = 0; ri < 9; ri++) xs.recap.push({ title: "Squall at " + (25 + ri * 5) + "%", text: "A hard squall hit the sloop and the crew took in sail. The Sea Dog held her course through the dark water.", t: Date.now() - 600000 * ri }); Game.g.state = "play"; Extras.openHub(0);'],
@@ -100,7 +101,7 @@ function serve() {
       if (ONLY && ONLY.indexOf(name) < 0) continue;
       try {
         await page.evaluate(new Function(code));
-        await page.waitForTimeout(800);
+        await page.waitForTimeout(name === "talk" ? 3500 : 800);
         await page.screenshot({ path: path.join(OUT, vp.tag + '_' + name + '.png') });
         const info = await page.evaluate(() => {
           const r = document.getElementById('screen').getBoundingClientRect();
