@@ -1433,12 +1433,14 @@
     /* a timed voyage steers itself: the D-pad has no use then, so it hides and the view is clear */
     var autoSail = !hide && G.state === 'play' && G.mode === 'sail' && !!(window.Expedition && Expedition.sailing && Expedition.sailing());
     var hideKey = (hide ? 1 : 0) + (autoSail ? 2 : 0);
-    if (hideKey === lastTouchHide) return;
-    lastTouchHide = hideKey;
+    /* other modules (island view, intro) set these buttons' display directly, so re-check the real
+       style every frame instead of trusting the cached key, or A/B can stay stuck over a menu */
     var dp = document.getElementById('dpad'), ab = document.getElementById('abtns');
     var v = hide ? 'none' : '', vDp = (hide || autoSail) ? 'none' : '';
     if (dp && dp.style.display !== vDp) dp.style.display = vDp;
     if (ab && ab.style.display !== v) ab.style.display = v;
+    if (hideKey === lastTouchHide) return;
+    lastTouchHide = hideKey;
     /* B says what it does at sea; A mirrors the contextual prompt / station */
     var aCap = 'ACT', bCap = 'SAIL/RUN';
     if (G.state === 'play' && G.mode === 'sail' && !hide) {
