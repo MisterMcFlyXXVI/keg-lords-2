@@ -225,7 +225,7 @@
       G.upgrades = { speed: 0, turn: 0, shovel: 0, spy: false, livery: 0, hull: 0, cannon: 0, cutlass: 0 };
       if (window.Crew) Crew.S.personal = 0;
     }
-    if (window.Crew) { Crew.S.voyage = null; Crew.S.boarding = null; Crew.save(); }
+    if (window.Crew) { if (Crew.clearVoyageMirror) Crew.clearVoyageMirror(); Crew.S.voyage = null; Crew.S.boarding = null; Crew.save(); }
     G.maps = []; G.mapTab = 0; G.mapSel = null; G.mapPopup = null; G.chartView = null; G._chartMotion = null; G.carry = null; G.groundChest = null;
     G.usedBottles = {}; G.gifts = {}; G.vaults = {}; G.home = false; G.purse = false; G.spyView = false;
     G.sloop.chests = []; G.sloop.sail = 0; G.sloop.speed = 0;
