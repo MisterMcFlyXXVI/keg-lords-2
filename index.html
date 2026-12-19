@@ -229,6 +229,21 @@
   #acct .inv b{ color:#d4a84f; }
   #acct .lg{ border-bottom-color:#343e45; }
 
+  /* FIND ISLE chart search (DOM so phones get a real keyboard) */
+  #isleFind{ position:fixed; inset:0; z-index:66; display:none; align-items:flex-start; justify-content:center;
+    background:rgba(4,10,15,.82); padding:max(10px,var(--safeT)) max(10px,var(--safeR)) max(10px,var(--safeB)) max(10px,var(--safeL)); touch-action:manipulation; }
+  #isleFind.on{ display:flex; }
+  #isleFind .ifbox{ width:min(460px,100%); max-height:100%; display:flex; flex-direction:column; background:#1c2226; color:#efe3c6; border:3px solid #9aa7b2;
+    box-shadow:0 0 0 3px #0e1214, 0 0 0 5px #d4a84f, 0 14px 40px rgba(0,0,0,.7); }
+  #isleFind .ifhd{ display:flex; align-items:center; justify-content:space-between; padding:8px 10px; background:#252d33; color:#d4a84f; letter-spacing:.14em; font-size:13px; border-bottom:2px solid #d4a84f; }
+  #isleFind .ifb{ -webkit-appearance:none; appearance:none; cursor:pointer; font:inherit; font-size:12px; letter-spacing:.1em; min-height:44px; min-width:44px; padding:6px 12px; color:#d4a84f; background:#252d33; border:2px solid #9aa7b2; }
+  #isleFind .ifbd{ padding:8px 12px 12px; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+  #isleFind input{ display:block; width:100%; margin:4px 0 8px; padding:10px; min-height:44px; font:inherit; font-size:16px; letter-spacing:.06em; color:#efe3c6; background:#0e1214; border:2px solid #9aa7b2; border-radius:0; -webkit-appearance:none; appearance:none; text-transform:uppercase; }
+  #isleFind input:focus{ outline:none; border-color:#d4a84f; }
+  #isleFind .ifrow{ -webkit-appearance:none; appearance:none; display:block; width:100%; text-align:left; cursor:pointer; font:inherit; font-size:13px; letter-spacing:.08em; min-height:48px; margin:0 0 4px; padding:8px 10px; color:#efe3c6; background:#252d33; border:2px solid #5f6b74; }
+  #isleFind .ifrow:active{ background:#d4a84f; color:#14100d; }
+  #isleFind .ifnote{ margin-top:6px; font-size:11px; letter-spacing:.1em; color:#9aa7b2; }
+
   /* NEW CHARTS update prompt (DOM, title screen only) */
   #updModal{ position:fixed; inset:0; z-index:65; display:none; align-items:center; justify-content:center;
     background:rgba(20,16,13,.66); padding:max(12px,var(--safeT)) max(12px,var(--safeR)) max(12px,var(--safeB)) max(12px,var(--safeL));

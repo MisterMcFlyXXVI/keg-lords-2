@@ -596,16 +596,18 @@
         var zbw0 = Math.max(15, Math.round(size / 11)), zbh0 = Math.max(14, Math.round(size / 12));
         var zbx0 = clip.x + clip.w - (zbw0 * 3 + 8), zby0 = clip.y + clip.h - zbh0 - 4;
         occupied.push({ x: zbx0, y: zby0, w: clip.x + clip.w - zbx0 - 2, h: zbh0 + 3, own: '_zoom' });
+        occupied.push({ x: clip.x + 2, y: zby0 - 14, w: zbw0 * 2 + 14, h: zbh0 + 17, own: '_find' });
       }
       /* zoom-aware labels: ports first at chart scale, then great isles and forts, every isle once zoomed in */
+      var selId = g.mapSel || g.mapPopup || null;
       var labelIsles = visible.filter(function (v) {
         var is = v.is;
-        if (questIds[is.id] || is.id === 'paradise') return true;
-        if (is.kind === 'outpost' || is.kind === 'hideout') return true;
-        if (zoom >= 3.0) return true;
-        if (zoom >= 2.25) return is.tier >= 2 || is.kind === 'seaport' || is.kind === 'fort' || is.kind === 'large';
-        if (zoom >= 1.9) return is.kind === 'large' || is.kind === 'fort' || is.kind === 'seaport' || is.tier >= 3;
-        if (zoom >= 1.35) return is.kind === 'large' || is.kind === 'fort';
+        /* zoomed out the chart names only the Sea Dog Tavern; mugs mark the outposts. Names fill in as you zoom. */
+        if (is.id === 'seadog' || is.id === selId) return true;
+        if (questIds[is.id] || is.id === 'paradise' || is.kind === 'outpost' || is.kind === 'hideout') return zoom >= 2.7;
+        if (zoom >= 3.4) return true;
+        if (zoom >= 3.1) return is.tier >= 2 || is.kind === 'seaport' || is.kind === 'fort' || is.kind === 'large';
+        if (zoom >= 2.9) return is.kind === 'large' || is.kind === 'fort' || is.kind === 'seaport' || is.tier >= 3;
         return false;
       });
       labelIsles.sort(function (a, b) {
@@ -630,6 +632,26 @@
       /* debug hook for the chart audit: every plate drawn, and every allowed isle that found no berth */
       window.__chartLabels = drawn;
       window.__chartMissing = labelIsles.filter(function (v) { return !drawn.some(function (d) { return d.id === v.is.id; }); }).map(function (v) { return v.is.id; });
+      /* tavern mug marks every outpost and hideout whose name is not on the chart yet */
+      var mugU = labelScale === 2 ? 2 : 1;
+      function drawMug(mx, my) {
+        var K = '#14100d', B = '#d4a84f', F = '#efe3c6', A = '#c9792a', u = mugU;
+        function r(c, a, b, w, h) { ctx.fillStyle = c; ctx.fillRect(mx + a * u, my + b * u, w * u, h * u); }
+        r(K, -1, -1, 9, 10); r(K, 7, 2, 4, 5);           /* ink rim and handle */
+        r(B, 0, 1, 7, 7); r(B, 8, 3, 2, 3); r('#14100d', 9, 4, 1, 1);
+        r(F, 0, 0, 7, 2);                                 /* foam */
+        r(A, 1, 3, 5, 4);                                 /* ale */
+        r(F, 1, 3, 1, 3);
+      }
+      var shownMug = {};
+      visible.forEach(function (v) {
+        var is = v.is;
+        if (is.kind !== 'outpost' && is.kind !== 'hideout') return;
+        if (drawn.some(function (d) { return d.id === is.id; })) return;
+        var mx = Math.round(v.cx - 4 * mugU), my = Math.round(v.y - 11 * mugU - 1);
+        if (mx < clip.x + 2 || mx + 11 * mugU > clip.x + clip.w - 2 || my < clip.y + 2 || my + 10 * mugU > clip.y + clip.h - 2) return;
+        drawMug(mx, my);
+      });
       /* small gold diamond on the shoulder of an active treasure-map target */
       visible.forEach(function (v) {
         if (!questIds[v.is.id]) return;
@@ -1653,6 +1675,66 @@
     return info;
   }
 
+  /* ================================================================ Find Isle search (DOM, so phones get a real keyboard) */
+  function openIsleFind(g) {
+    var box = document.getElementById('isleFind');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'isleFind';
+      box.innerHTML = '<div class="ifbox" role="dialog" aria-modal="true" aria-label="Find an island">' +
+        '<div class="ifhd"><span>FIND ISLE</span><button type="button" class="ifb" id="ifClose">CLOSE</button></div>' +
+        '<div class="ifbd"><input id="ifInput" type="text" placeholder="TYPE AN ISLAND NAME" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30">' +
+        '<div id="ifList"></div></div></div>';
+      document.body.appendChild(box);
+      var inp = box.querySelector('#ifInput');
+      inp.addEventListener('input', function () { renderIsleFind(); });
+      box.querySelector('#ifClose').addEventListener('click', closeIsleFind);
+      box.addEventListener('click', function (e) { if (e.target === box) closeIsleFind(); });
+      box.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Escape') closeIsleFind(); });
+    }
+    box._g = g;
+    box.querySelector('#ifInput').value = '';
+    box.classList.add('on');
+    renderIsleFind();
+    setTimeout(function () { var i = box.querySelector('#ifInput'); if (i && box.classList.contains('on')) i.focus(); }, 60);
+  }
+  function closeIsleFind() {
+    var box = document.getElementById('isleFind');
+    if (box) { box.classList.remove('on'); var i = box.querySelector('#ifInput'); if (i) i.blur(); }
+  }
+  function renderIsleFind() {
+    var box = document.getElementById('isleFind');
+    if (!box) return;
+    var q = box.querySelector('#ifInput').value.trim().toUpperCase();
+    var list = box.querySelector('#ifList');
+    var all = (window.World ? World.islands : []).filter(function (is) { return !is.decor && is.parts && is.parts[0]; })
+      .map(function (is) { return { id: is.id, name: cleanIslandName(is.name).toUpperCase(), kind: is.kind }; });
+    var hits = all.filter(function (a) { return !q || a.name.indexOf(q) >= 0; });
+    hits.sort(function (a, b) {
+      var pa = a.name.indexOf(q) === 0 ? 0 : 1, pb = b.name.indexOf(q) === 0 ? 0 : 1;
+      var oa = (a.kind === 'outpost' || a.kind === 'hideout') ? 0 : 1, ob = (b.kind === 'outpost' || b.kind === 'hideout') ? 0 : 1;
+      return pa - pb || oa - ob || (a.name < b.name ? -1 : 1);
+    });
+    var total = hits.length;
+    hits = hits.slice(0, 7);
+    list.innerHTML = '';
+    hits.forEach(function (h) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'ifrow'; b.textContent = h.name + ((h.kind === 'outpost' || h.kind === 'hideout') ? '  (OUTPOST)' : '');
+      b.addEventListener('click', function () {
+        var gg = box._g || (window.Game && Game.g);
+        closeIsleFind();
+        if (gg) { gg._chartSnap = false; chartFocus(gg, h.id, 2.6); }
+        if (window.Chiptune) Chiptune.sfx('ui');
+      });
+      list.appendChild(b);
+    });
+    var note = document.createElement('div');
+    note.className = 'ifnote';
+    note.textContent = total === 0 ? 'NO ISLAND BY THAT NAME' : total > hits.length ? 'SHOWING ' + hits.length + ' OF ' + total + ' - TYPE MORE LETTERS' : total + ' FOUND';
+    list.appendChild(note);
+  }
+
   function chartClamp(g) {
     var cv = g.chartView;
     if (!cv) {
@@ -1883,6 +1965,14 @@
       hot.push(rect);
       g.chartBtns.push(rect);
     });
+    /* FIND: type a few letters of an island name and the chart flies to it */
+    (function () {
+      var fx = x + 3, fy = by, fw = Math.max(bw * 2, Art.textWidth('FIND ISLE', bs) + 16);
+      Art.panel(ctx, fx, fy, fw, bh, 'dark');
+      Art.text(ctx, 'FIND ISLE', fx + Math.round(fw / 2), fy + Math.round((bh - 7 * bs) / 2), { color: 'brass', align: 'center', scale: bs, shadow: 'dark' });
+      var fr = { x: fx, y: fy, w: fw, h: bh, chartBtn: true, fn: function () { if (window.Chiptune) Chiptune.sfx('ui'); openIsleFind(g); } };
+      hot.push(fr); g.chartBtns.push(fr);
+    })();
     return cv;
   }
   /* ================================================================ Island Preview Popup */
