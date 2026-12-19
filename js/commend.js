@@ -189,7 +189,7 @@
       Art.text(ctx, 'UNLOCKS: ' + rw, 296, y + 30, { color: have ? 'gold' : 'grey', shadow: 'dark' });
       if (have) {
         var wearing = window.Rewards && Rewards.worn() && Rewards.worn().name === c.r;
-        Art.text(ctx, wearing ? 'WORN NOW' : taken ? '[A] WEAR' : '[A] TAKE', 452, y + 17,
+        Art.text(ctx, wearing ? 'WORN NOW' : taken ? Viewport.hint('[A] WEAR') : Viewport.hint('[A] TAKE'), 452, y + 17,
           { color: wearing ? 'gold' : taken ? 'teal' : 'red', align: 'right', shadow: 'dark' });
       }
       hot.push({ x: 16, y: y, w: 448, h: 46, fn: (function (idx, rowDef) {
@@ -215,7 +215,7 @@
       Art.text(ctx, count(next.c) + ' / ' + next.goal + '   ' + next.d, 26, 264, { color: 'brown', shadow: null });
     }
     var tt = title();
-    Art.text(ctx, (tt ? 'TITLE: ' + (tt.length > 16 ? tt.slice(0, 15) + '..' : tt) + '  ' : '') + '[A]/2-TAP: TAKE OR WEAR  [B] CLOSE',
+    Art.text(ctx, (tt ? 'TITLE: ' + (tt.length > 16 ? tt.slice(0, 15) + '..' : tt) + '  ' : '') + Viewport.hint('[A]/2-TAP: TAKE OR WEAR  [B] CLOSE', 'TAP A ROW TWICE TO TAKE OR WEAR'),
       240, 293, { color: tt ? 'gold' : 'white', align: 'center', shadow: 'dark' });
     hot.push({ x: 0, y: 292, w: W, h: 24, fn: function () { if (window.Game && Game.g) Game.g.state = 'play'; }, act: 'commendclose' });
     return hot;

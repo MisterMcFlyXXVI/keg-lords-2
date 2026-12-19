@@ -328,7 +328,7 @@
       var firstLeg = v.worldPath[1] || goal;
       g.sloop.angle = Math.atan2(firstLeg.y - start.y, firstLeg.x - start.x);
       g.sloop.sail = 2; g.cam.x = g.sloop.x; g.cam.y = g.sloop.y;
-      if (window.Game && Game.toast) Game.toast('COURSE SET: ' + to.name + '  ETA ' + fmt(v.arrivalAt - Date.now()), 'gold');
+      if (window.Game && Game.toast) { Game.toast('COURSE SET: ' + String(to.name || '').replace(/^THE GLORIOUS\s+/i, ''), 'gold'); Game.toast('ETA ' + fmt(v.arrivalAt - Date.now()), 'steel'); }
     }
     tick(0);
     return true;

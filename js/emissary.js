@@ -427,7 +427,7 @@
       text(ctx, 'TRADE SYNDICATE LIAISON - TAP TO TALK', 74, 238, { color: 'teal', shadow: 'dark' });
       text(ctx, 'EVERY FLAG YOU RAISE PAYS HIS LEDGER FIRST.', 74, 250, { color: 'grey', shadow: 'dark' });
     }
-    text(ctx, '[<] [>] PICK   [A] CONFIRM   [B] CLOSE', 240, 300, { color: 'white', align: 'center', shadow: 'dark' });
+    text(ctx, Viewport.hint('[<] [>] PICK   [A] CONFIRM   [B] CLOSE', 'TAP A FLAG, THEN RAISE IT'), 240, 300, { color: 'white', align: 'center', shadow: 'dark' });
     return ST.hot;
   }
 

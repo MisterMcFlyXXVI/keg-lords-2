@@ -789,7 +789,7 @@
       ctx.fillRect(452, 12, 1, 1); ctx.fillRect(457, 12, 1, 1);
       ctx.fillRect(452, 15, 1, 1); ctx.fillRect(457, 15, 1, 1);
       hot.push({ x: 446, y: 6, w: 18, h: 18, act: 'close' });
-      Art.text(ctx, '[M] CLOSE    [<] [>] SWITCH     ARROWS / TAP', 240, 312, { color: 'teal', align: 'center', shadow: 'dark' });
+      Art.text(ctx, Viewport.hint('[M] CLOSE    [<] [>] SWITCH     ARROWS / TAP', 'DRAG TO PAN   PINCH TO ZOOM'), 240, 312, { color: 'teal', align: 'center', shadow: 'dark' });
       var popIsl = g.mapTab === 0 && g.mapPopup ? World.islandById(g.mapPopup) : null;
       if (popIsl) { var popHot = []; drawIslandPopup(ctx, g, popIsl, popHot); return popHot; }
       return hot;
@@ -1198,8 +1198,7 @@
     var titleMax = Math.max(4, Math.floor((textW - (showHint ? Art.textWidth(hint, 2) + 10 : 0)) / 12));
     Art.text(ctx, title.length > titleMax ? title.slice(0, titleMax) : title, leftX, y + 9, { color: mode === 'sos' ? 'red' : mode === 'next' ? 'brass' : 'steel', scale: 2, shadow: 'dark' });
     if (showHint) Art.text(ctx, hint, rightX, y + 9, { color: 'brass', align: 'right', scale: 2, shadow: 'dark' });
-    var subMax = Math.max(4, Math.floor((textW - 2) / 12));
-    var subTxt = sub.length > subMax ? sub.slice(0, Math.max(1, subMax - 1)).replace(/\s+$/, '') + '.' : sub;
+    var subTxt = Viewport.fitText(sub, textW - 2, 2);
     Art.text(ctx, subTxt, leftX, y + 31, { color: 'bone', scale: 2, shadow: 'dark' });
     var tapAct = mode === 'underway' ? 'deck' : gi.act;
     var tapIsland = mode === 'underway' ? null : (gi.islandId || null);
@@ -1255,7 +1254,7 @@
         var a = Math.min(1, t.age < 0.2 ? t.age / 0.2 : Math.max(0, (2.2 - t.age) / 0.5));
         if (a <= 0) continue;
         ctx.globalAlpha = Math.max(0, Math.min(1, a));
-        Art.text(ctx, Viewport.clipText(t.text, 36), 240, cur + shown * 20, { color: Viewport.color(t.color || 'white'), align: 'center', scale: 2, shadow: 'dark' });
+        Art.text(ctx, Viewport.fitText(t.text, 456, 2), 240, cur + shown * 20, { color: Viewport.color(t.color || 'white'), align: 'center', scale: 2, shadow: 'dark' });
         ctx.globalAlpha = 1;
         shown++;
       }
@@ -1337,7 +1336,7 @@
       var la = Math.min(1, ltst.age < 0.2 ? ltst.age / 0.2 : Math.max(0, (2.2 - ltst.age) / 0.5));
       if (la <= 0) continue;
       ctx.globalAlpha = Math.max(0, Math.min(1, la));
-      Art.text(ctx, Viewport.clipText(ltst.text, 44), Math.round(vw / 2), lcur + lshown * 20, { color: Viewport.color(ltst.color || 'white'), align: 'center', scale: 2, shadow: 'dark' });
+      Art.text(ctx, Viewport.fitText(ltst.text, vw - 200, 2), Math.round(vw / 2), lcur + lshown * 20, { color: Viewport.color(ltst.color || 'white'), align: 'center', scale: 2, shadow: 'dark' });
       ctx.globalAlpha = 1;
       lshown++;
     }

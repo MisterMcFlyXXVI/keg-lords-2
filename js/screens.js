@@ -749,7 +749,7 @@
     }
     Art.text(ctx, 'PERSONAL ' + gold() + '   HOARD ' + hoard(), 240, Math.min(240, y + 10), { color: 'ink', align: 'center', shadow: null });
     Art.panel(ctx, 148, 252, 184, 22, 'dark');
-    Art.text(ctx, '[A] STOW THE TALLY', 240, 259, { color: 'gold', align: 'center', shadow: 'dark' });
+    Art.text(ctx, Viewport.hint('[A] STOW THE TALLY', 'TAP TO STOW THE TALLY'), 240, 259, { color: 'gold', align: 'center', shadow: 'dark' });
     hot.push({ x: 0, y: 0, w: W, h: H, act: 'close' });
     return hot;
   }
@@ -798,10 +798,10 @@
       Art.text(ctx, '60% PERSONAL', 396, 110, { color: 'gold', align: 'center', shadow: 'dark' });
       Art.text(ctx, '40% HOARD', 396, 122, { color: 'green', align: 'center', shadow: 'dark' });
       button(ctx, 344, 140, 104, 22, 'green');
-      Art.text(ctx, '[A] SIGN', 396, 148, { color: 'white', align: 'center', shadow: 'dark' });
+      Art.text(ctx, Viewport.hint('[A] SIGN', 'SIGN'), 396, 148, { color: 'white', align: 'center', shadow: 'dark' });
       /* hit area is taller than the 22px plate so a thumb lands on it (nothing else lives below) */
       hot.push({ x: 336, y: 128, w: 120, h: 62, act: 'sign' });
-      Art.text(ctx, CREW_HINT, 240, 285, { color: 'teal', align: 'center', shadow: 'dark' });
+      Art.text(ctx, crewHint(), 240, 285, { color: 'teal', align: 'center', shadow: 'dark' });
       return hot;
     }
     Art.text(ctx, 'TO ' + v.toName, 396, 68, { color: 'white', align: 'center', shadow: 'dark' });
@@ -863,10 +863,11 @@
       Art.text(ctx, txt, 30, ly, { color: j === 0 ? 'dark' : 'brown', shadow: null });
       ly += 10;
     }
-    Art.text(ctx, CREW_HINT, 240, 285, { color: 'teal', align: 'center', shadow: 'dark' });
+    Art.text(ctx, crewHint(), 240, 285, { color: 'teal', align: 'center', shadow: 'dark' });
     return hot;
   }
-  var CREW_HINT = '[<] [>] SWITCH   [B] CLOSE   [A] OPEN';
+  /* touch phones already have a CLOSE plate and tappable rows, so the key legend only shows on desktop */
+  function crewHint() { return Viewport.hint('[<] [>] SWITCH   [B] CLOSE   [A] OPEN', ''); }
 
   /* ================= CREW / FIRST MATE BOARDING ================= */
   function drawCrewLegacy(ctx, g) {
@@ -894,7 +895,7 @@
       Art.text(ctx, 'TO ' + fvoy.toName + '   ' + Crew.fmtMs(Crew.timeLeft(fvoy)), 32, y + 11, { color: 'brown', shadow: null });
       var boarding = Crew.boarding() && Crew.boarding().owner === f.id;
       button(ctx, 320, y + 20, 128, 15, boarding ? 'green' : 'wood');
-      Art.text(ctx, boarding ? 'ON BOARD AS MATE' : '[A] BOARD AS MATE', 384, y + 24, { color: 'white', align: 'center', shadow: null });
+      Art.text(ctx, boarding ? 'ON BOARD AS MATE' : Viewport.hint('[A] BOARD AS MATE'), 384, y + 24, { color: 'white', align: 'center', shadow: null });
       /* the whole crewmate row is the target, so a thumb never needs the 15px plate */
       hot.push({ x: 24, y: y - 4, w: 432, h: 38, act: boarding ? 'unboard' : 'board', owner: f.id });
       y += 42;
@@ -903,7 +904,7 @@
     if (window.ShipName && ShipName.plaque) ShipName.plaque(ctx, 24, 220, 150, ShipName.crest());
     Art.text(ctx, 'TAP A CREWMATE TO HOP ABOARD AS FIRST MATE.', 240, 248, { color: 'brown', align: 'center', shadow: null });
     Art.text(ctx, 'YOUR MATE EARNS A 25% BONUS CUT ON TURN-IN.', 240, 260, { color: 'brown', align: 'center', shadow: null });
-    Art.text(ctx, CREW_HINT, 240, 285, { color: 'teal', align: 'center', shadow: 'dark' });
+    Art.text(ctx, crewHint(), 240, 285, { color: 'teal', align: 'center', shadow: 'dark' });
     hot.push({ x: 12, y: 36, w: 456, h: 10, act: 'close' });
     return hot;
   }
@@ -1064,7 +1065,7 @@
       var bl = Math.sin(g.time * 8) > 0;
       Art.panel(ctx, 30, 132, 420, 56, 'parch');
       Art.text(ctx, Viewport.clipText('[!] ' + pe.name, 33), 240, 140, { color: bl ? 'red' : 'ink', align: 'center', scale: 2, shadow: null });
-      Art.text(ctx, Viewport.clipText('[A] ' + pe.verb, 33), 240, 162, { color: 'brown', align: 'center', scale: 2, shadow: null });
+      Art.text(ctx, Viewport.clipText(Viewport.hint('[A] ') + pe.verb, 33), 240, 162, { color: 'brown', align: 'center', scale: 2, shadow: null });
       hot.push({ x: 30, y: 132, w: 420, h: 56, fn: function () { if (window.Extras && Extras.deckA) Extras.deckA(); } });
     } else if (window.Extras) {
       var meal = Extras.S().prov, mk = meal && Extras.PROV ? Extras.PROV[meal.kind] : null;
@@ -1099,10 +1100,10 @@
     var mate = isMate ? null : (v.firstMate || null);
     var h1, h2;
     if (!isMate) {
-      h1 = mate ? 'HOLD [B] CONCERTINA (MATE)' : 'NO FIRST MATE ABOARD';
-      h2 = 'TAP BARRELS  [A] RESUPPLY';
+      h1 = mate ? Viewport.hint('HOLD [B] CONCERTINA (MATE)', 'MATE PLAYS THE CONCERTINA') : 'NO FIRST MATE ABOARD';
+      h2 = Viewport.hint('TAP BARRELS  [A] RESUPPLY', 'TAP BARRELS TO RESUPPLY');
     } else {
-      h1 = 'HOLD [B] CONCERTINA';
+      h1 = Viewport.hint('HOLD [B] CONCERTINA', 'PLAY THE CONCERTINA');
       h2 = 'TAP BARRELS FOR THE HOLD';
     }
     Art.text(ctx, Viewport.clipText(h1, 26), 300, promptY + 16, { color: 'bone', align: 'center', scale: 2, shadow: 'dark' });
@@ -1274,10 +1275,10 @@
     /* watch prompts on a parchment strip, dark ink so it always reads */
     Art.panel(ctx, 60, 288, 360, 26, 'parch');
     if (!isMate) {
-      Art.text(ctx, mate ? 'HOLD [B] CONCERTINA (MATE ONLY)' : 'NO FIRST MATE ABOARD', 240, 293, { color: mate ? 'brown' : 'brown', align: 'center', shadow: null });
-      Art.text(ctx, 'TAP BARRELS   [A] RESUPPLY   [B] BACK', 240, 303, { color: 'ink', align: 'center', shadow: null });
+      Art.text(ctx, mate ? Viewport.hint('HOLD [B] CONCERTINA (MATE ONLY)', 'MATE PLAYS THE CONCERTINA') : 'NO FIRST MATE ABOARD', 240, 293, { color: mate ? 'brown' : 'brown', align: 'center', shadow: null });
+      Art.text(ctx, Viewport.hint('TAP BARRELS   [A] RESUPPLY   [B] BACK', 'TAP BARRELS TO RESUPPLY'), 240, 303, { color: 'ink', align: 'center', shadow: null });
     } else {
-      Art.text(ctx, 'HOLD [B] TO PLAY THE CONCERTINA', 240, 293, { color: 'ink', align: 'center', shadow: null });
+      Art.text(ctx, Viewport.hint('HOLD [B] TO PLAY THE CONCERTINA', 'PLAY THE CONCERTINA'), 240, 293, { color: 'ink', align: 'center', shadow: null });
       Art.text(ctx, 'TAP BARRELS FOR THEIR HOLD', 240, 303, { color: 'brown', align: 'center', shadow: null });
     }
     /* the ship's name on a carved board over the taffrail, clear of the hull and wake */
@@ -1288,7 +1289,7 @@
       var bl = Math.sin(g.time * 8) > 0;
       Art.panel(ctx, 110, 78, 260, 34, 'parch');
       Art.text(ctx, '[!] ' + pe.name, 240, 84, { color: bl ? 'red' : 'ink', align: 'center', shadow: null });
-      Art.text(ctx, '[A] ' + pe.verb, 240, 97, { color: 'brown', align: 'center', shadow: null });
+      Art.text(ctx, Viewport.hint('[A] ') + pe.verb, 240, 97, { color: 'brown', align: 'center', shadow: null });
     }
     Art.panel(ctx, 400, 54, 74, 16, 'dark');
     Art.text(ctx, 'GALLEY [DN]', 437, 58, { color: 'gold', align: 'center', shadow: 'dark' });
@@ -1296,11 +1297,11 @@
     /* watch stations: the captain keeps the helm while the 3/4 ship runs her course.
        Every invisible hit box is 56 canvas px tall = 44 CSS px at 390 wide. */
     /* three stacked stations, each 38 buffer px tall (46 CSS px at 844x390) with its own non-overlapping hit box */
-    Art.panel(ctx, 6, 80, 92, 38, 'dark'); Art.text(ctx, 'FISH [F]', 52, 95, { color: 'teal', align: 'center', shadow: 'dark' });
+    Art.panel(ctx, 6, 80, 92, 38, 'dark'); Art.text(ctx, Viewport.hint('FISH [F]', 'FISH'), 52, 95, { color: 'teal', align: 'center', shadow: 'dark' });
     hot.push({ x: 6, y: 80, w: 92, h: 38, act: 'fish' });
-    Art.panel(ctx, 6, 120, 92, 38, 'dark'); Art.text(ctx, 'CROW\'S NEST [S]', 52, 135, { color: 'teal', align: 'center', shadow: 'dark' });
+    Art.panel(ctx, 6, 120, 92, 38, 'dark'); Art.text(ctx, Viewport.hint('CROW\'S NEST [S]', 'CROW\'S NEST'), 52, 135, { color: 'teal', align: 'center', shadow: 'dark' });
     hot.push({ x: 6, y: 120, w: 92, h: 38, act: 'spy' });
-    Art.panel(ctx, 6, 160, 92, 38, 'dark'); Art.text(ctx, '[M] MAP TABLE', 52, 175, { color: 'teal', align: 'center', shadow: 'dark' });
+    Art.panel(ctx, 6, 160, 92, 38, 'dark'); Art.text(ctx, Viewport.hint('[M] MAP TABLE'), 52, 175, { color: 'teal', align: 'center', shadow: 'dark' });
     hot.push({ x: 6, y: 160, w: 92, h: 38, act: 'mapdeck' });
     if (v.tailwind) Art.text(ctx, 'TAILWIND USED', 474 + lhx, 60, { color: 'gold', align: 'right', shadow: 'dark' });
     /* the emissary pennant at the mainmast head, and the desk chip beside the galley door */
@@ -1415,7 +1416,7 @@
     Art.text(ctx, st.txt, st.x + st.w / 2, st.y + 6, { color: 'white', align: 'center', shadow: 'dark' });
     hot.push({ x: st.x, y: st.y, w: st.w, h: 20, act: 'resetcrew', index: RESET.step + 1 });
     button(ctx, 40, 230, 110, 20, 'green');
-    Art.text(ctx, '[B] KEEP MY CREW', 95, 236, { color: 'green', align: 'center', shadow: 'dark' });
+    Art.text(ctx, Viewport.hint('[B] KEEP MY CREW'), 95, 236, { color: 'green', align: 'center', shadow: 'dark' });
     hot.push({ x: 40, y: 230, w: 110, h: 20, act: 'resetcrew', index: 0 });
   }
   /* Portrait/landscape full-buffer triple-lock reset: every button is 56-72 logical px tall. */
