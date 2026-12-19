@@ -121,14 +121,19 @@
       color: col || (on ? 'brass' : 'bone'), align: 'center', scale: 2, shadow: 'dark'
     });
   }
-  function mTag(it, own, eq, locked) {
+  function mTag(it, own, eq, locked, short) {
     var gv = gold();
     var lk = (!own && window.Cosmetics && Cosmetics.lockInfo) ? Cosmetics.lockInfo(it) : null;
-    var tag = eq ? 'WORN' : own ? 'OWN IT' : it.earn ? 'EARN IT' : lk ? lk.mtag : it.price + ' G';
-    var col = eq ? 'brass' : own ? 'green' : it.earn ? 'steel' : lk ? 'red' : (gv >= it.price ? 'brass' : 'red');
+    var tag = eq ? 'WORN' : own ? 'OWN IT' : it.earn ? 'EARN IT' : lk ? (short ? lk.mtag : 'NEEDS ' + lk.mtag) : it.price + ' G';
+    var col = eq ? 'brass' : own ? 'green' : it.earn ? 'steel' : lk ? 'grey' : (gv >= it.price ? 'brass' : 'red');
     return { tag: tag, col: col };
   }
   function itemColor(eq, own, locked) { return eq ? 'brass' : own ? 'grey' : locked ? 'grey' : 'bone'; }
+  function shopRange(items, rows, g) {
+    if (items.length <= rows) return items.length + ' ITEMS';
+    var st = shopStart(items, rows, g);
+    return (st + 1) + '-' + Math.min(items.length, st + rows) + ' OF ' + items.length;
+  }
   function shopStart(items, rows, g) {
     var start = Math.max(0, Math.min(items.length - rows, g.shopScroll || 0));
     if (g.shopSel < start) { start = g.shopSel; g.shopScroll = start; }
@@ -157,7 +162,7 @@
       Art.panel(ctx, 8, 72, 464, 74, 'hud');
       Art.text(ctx, 'OUTPOST MARKET', 20, 80, { color: 'brass', scale: 2, shadow: 'dark' });
       Art.text(ctx, 'GOLD ' + gold() + ' G', 460, 104, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
-      Art.text(ctx, 'PERSONAL PURSE', 20, 104, { color: 'steel', scale: 2, shadow: 'dark' });
+      Art.text(ctx, 'PURSE  ' + shopRange(items, rows, g), 20, 104, { color: 'steel', scale: 2, shadow: 'dark' });
       for (var c = 0; c < 3; c++) {
         var tx = 8 + c * 156, on = g.shopCat === c;
         mBtn(ctx, CATS[c], tx, 156, 150, 56, on);
@@ -207,7 +212,7 @@
     /* landscape 693 x 320 */
     Art.panel(ctx, 8, 4, vw - 16, 38, 'hud');
     Art.text(ctx, 'OUTPOST MARKET', 18, 14, { color: 'brass', scale: 2, shadow: 'dark' });
-    Art.text(ctx, 'GOLD ' + gold() + ' G', vw - 158, 14, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
+    Art.text(ctx, shopRange(items, 5, g) + '   GOLD ' + gold() + ' G', vw - 18, 14, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
     var tw = Math.floor((vw - 28) / 3);
     for (var c2 = 0; c2 < 3; c2++) {
       var tx2 = 8 + c2 * (tw + 6), on2 = g.shopCat === c2;
@@ -224,7 +229,7 @@
       Art.panel(ctx, 8, ry2, 334, 38, 'hud');
       if (sel2) { rr(ctx, P.brass, 8, ry2, 334, 2); rr(ctx, P.brass, 8, ry2 + 36, 334, 2); }
       Art.text(ctx, Viewport.clipText(it2.name, 19), 18, ry2 + 12, { color: itemColor(eq2, own2, locked2), scale: 2, shadow: 'dark' });
-      var tg2 = mTag(it2, own2, eq2, locked2);
+      var tg2 = mTag(it2, own2, eq2, locked2, true);
       Art.text(ctx, Viewport.clipText(tg2.tag, 9), 334, ry2 + 12, { color: tg2.col, align: 'right', scale: 2, shadow: 'dark' });
       hot.push({ x: 8, y: ry2, w: 334, h: 38, act: own2 ? 'equip' : 'buy', id: it2.id });
     }
@@ -251,7 +256,6 @@
     }
     mBtn(ctx, 'CLOSE', cx2, cy2, cw2, 38, true);
     hot.push({ x: cx2, y: cy2, w: cw2, h: 38, act: 'close' });
-    Art.text(ctx, 'PERSONAL GOLD', cx2 + cw2 / 2, 302, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
     return hot;
   }
 
