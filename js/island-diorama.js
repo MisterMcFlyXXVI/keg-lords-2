@@ -464,20 +464,26 @@
   function oceanDepthAt(rec, x, y) {
     var o = rec && rec.ocean; if (!o) return 320;
     var gx = Math.floor(x / o.cell), gy = Math.floor(y / o.cell);
+    gx += o.pad || 0; gy += o.pad || 0;
     if (gx < 0 || gy < 0 || gx >= o.gw || gy >= o.gh) return 320;
     return o.dist[gy * o.gw + gx];
   }
   function buildOcean(rec) {
     if (!rec || !rec.img) return;
-    var im = rec.img, gw = Math.max(1, Math.ceil(im.width / 4)), gh = Math.max(1, Math.ceil(im.height / 4)), n = gw * gh;
-    var c = document.createElement('canvas'); c.width = gw; c.height = gh;
+    /* the coast distance field reaches PAD cells past the painting's edges, so the pale shallows keep fading
+       out beyond the file border instead of stopping in a hard rectangle */
+    var PAD = 44;
+    var im = rec.img, gw0 = Math.max(1, Math.ceil(im.width / 4)), gh0 = Math.max(1, Math.ceil(im.height / 4));
+    var gw = gw0 + PAD * 2, gh = gh0 + PAD * 2, n = gw * gh;
+    var c = document.createElement('canvas'); c.width = gw0; c.height = gh0;
     var g = c.getContext('2d', { willReadFrequently: true });
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-    g.drawImage(im, 0, 0, gw, gh);
+    g.drawImage(im, 0, 0, gw0, gh0);
     var d = null;
-    try { d = g.getImageData(0, 0, gw, gh).data; } catch (e) { }
+    try { d = g.getImageData(0, 0, gw0, gh0).data; } catch (e) { }
     var dist = new Float32Array(n), i, x, y, q, m;
-    for (i = 0; i < n; i++) dist[i] = (d && d[i * 4 + 3] > 24) ? 0 : 320;
+    for (i = 0; i < n; i++) dist[i] = 320;
+    for (y = 0; y < gh0; y++) for (x = 0; x < gw0; x++) if (d && d[(y * gw0 + x) * 4 + 3] > 24) dist[(y + PAD) * gw + x + PAD] = 0;
     var orth = 4, diag = 5.6;
     /* two-pass chamfer distance to the painted coast, in source pixels */
     for (y = 0; y < gh; y++) {
@@ -505,7 +511,7 @@
       }
     }
     for (i = 0; i < n; i++) if (dist[i] > 320) dist[i] = 320;
-    rec.ocean = { gw: gw, gh: gh, cell: 4, dist: dist, seed: slugSeed(rec.slug || (rec.data && rec.data.slug) || 'keg') };
+    rec.ocean = { gw: gw, gh: gh, pad: PAD, cell: 4, dist: dist, seed: slugSeed(rec.slug || (rec.data && rec.data.slug) || 'keg') };
     buildOceanFx(rec);
   }
   function buildOceanFx(rec) {
@@ -540,7 +546,7 @@
         for (var gx = 3; gx < o.gw - 3 && fx.fish.length < 4; gx += 6) {
           var d0 = o.dist[gy * o.gw + gx];
           if (d0 < 7 || d0 > 50) continue;
-          var wx = (gx + 0.5) * o.cell, wy = (gy + 0.5) * o.cell;
+          var wx = (gx - o.pad + 0.5) * o.cell, wy = (gy - o.pad + 0.5) * o.cell;
           near = false;
           for (fi = 0; fi < fx.fish.length; fi++) if (dist(wx, wy, fx.fish[fi].x, fx.fish[fi].y) < 150) { near = true; break; }
           if (near) continue;
@@ -2132,7 +2138,7 @@
     }
     var out = ocean32, o = rec && rec.ocean ? rec.ocean : null;
     var gw = o ? o.gw : 0, gh = o ? o.gh : 0, cell = 4, invCell = 0.25;
-    var dist = o ? o.dist : null, maxX = gw * cell, maxY = gh * cell;
+    var dist = o ? o.dist : null, padCells = o ? (o.pad || 0) : 0, padPx = padCells * cell, maxX = gw * cell - padPx, maxY = gh * cell - padPx;
     var invV = 1 / (v || 1);
     var wx0 = cx + (0.5 - ocx) * invV, wy0 = cy + (0.5 - ocy) * invV;
     var sin = oceanSin(), ramp = OCEAN_32, bayer = BAYER4;
@@ -2140,15 +2146,15 @@
     var px, py, wx, wy, d, d2, p, idx, frac, bx, by, th, wob, w1, w2, lift, sf, fp, yIn, gy, gx, rowBase, off, rcell;
     for (py = 0; py < sh; py++) {
       wy = wy0 + py * invV;
-      yIn = !!(o && wy >= 0 && wy < maxY);
-      gy = yIn ? Math.floor(wy * invCell) : 0;
+      yIn = !!(o && wy >= -padPx && wy < maxY);
+      gy = yIn ? Math.floor(wy * invCell) + padCells : 0;
       rowBase = yIn ? gy * gw : 0;
       off = py * sw;
       for (px = 0; px < sw; px++) {
         wx = wx0 + px * invV;
         d = 320;
-        if (yIn && wx >= 0 && wx < maxX) {
-          gx = Math.floor(wx * invCell);
+        if (yIn && wx >= -padPx && wx < maxX) {
+          gx = Math.floor(wx * invCell) + padCells;
           if (gx < gw) d = dist[rowBase + gx];
         }
         wob = sin[Math.floor(wx * 0.62 + wy * 0.43 + seed) & 255] * 7 + sin[Math.floor(wx * 1.45 - wy * 1.10 + seed * 3) & 255] * 4;
