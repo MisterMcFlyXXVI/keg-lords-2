@@ -159,6 +159,16 @@
     return raw('POST', '/auth/v1/otp?redirect_to=' + encodeURIComponent(redirectTo()), { email: email, create_user: true })
       .then(function () { return { sent: true }; });
   }
+  /* reset e-mail: the link opens Safari (not the Home Screen app), where a new password is set */
+  function recover(email) {
+    if (!CONFIGURED) return Promise.reject(new Error('OFFLINE'));
+    return raw('POST', '/auth/v1/recover?redirect_to=' + encodeURIComponent(redirectTo()), { email: email })
+      .then(function () { return { sent: true }; });
+  }
+  function setPassword(pw) {
+    if (!CONFIGURED || !sess) return Promise.reject(new Error('NOT SIGNED IN'));
+    return raw('PUT', '/auth/v1/user', { password: pw }, null, sess.access_token).then(function () { return { ok: true }; });
+  }
   function signOut() {
     var tok = sess && sess.access_token;
     storeSession(null);
@@ -185,7 +195,7 @@
         expires_in: parseInt(q.expires_in, 10) || 3600, expires_at: parseInt(q.expires_at, 10) || 0
       }, u));
       emit();
-      return { signedIn: true };
+      return { signedIn: true, recovery: q.type === 'recovery' };
     }).catch(function (e) { return { error: e.message }; });
   }
 
@@ -212,7 +222,7 @@
     signedIn: function () { return CONFIGURED && !!sess; },
     userId: function () { return sess ? sess.user.id : ''; },
     email: function () { return sess ? sess.user.email : ''; },
-    signUp: signUp, signIn: signIn, magicLink: magicLink, signOut: signOut,
+    signUp: signUp, signIn: signIn, magicLink: magicLink, recover: recover, setPassword: setPassword, signOut: signOut,
     consumeHash: consumeHash, refresh: refresh,
     rpc: rpc, select: select, insert: insert, patch: patch,
     onAuth: function (fn) { listeners.push(fn); },

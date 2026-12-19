@@ -5,7 +5,7 @@
   'use strict';
 
   var root = null, bodyEl = null, msgText = '', msgKind = '';
-  var F = { email: '', password: '', worldName: '', code: '', pirate: '' };   /* form values survive re-renders */
+  var F = { email: '', password: '', worldName: '', code: '', pirate: '', newpw: '', recovery: false };   /* form values survive re-renders */
   var view = { choice: null, busy: false, status: '' };
   var pushTimer = null, pushing = false, lastPull = 0, lastPush = 0;
 
@@ -212,8 +212,22 @@
       Cloud.signUp(F.email, F.password).then(function (r) {
         F.password = '';
         if (r.signedIn) return afterSignIn().then(function () { say('ACCOUNT CREATED. YOUR LOCAL SAVE MOVED INTO THE CLOUD.', 'ok'); });
-        if (r.exists) return say('THAT E-MAIL ALREADY HAS AN ACCOUNT. TAP SIGN IN WITH YOUR PASSWORD, OR E-MAIL ME A MAGIC LINK.', 'err');
+        if (r.exists) return say('THAT E-MAIL ALREADY HAS AN ACCOUNT. TAP SIGN IN WITH YOUR PASSWORD, OR TAP FORGOT PASSWORD.', 'err');
         say('CHECK YOUR E-MAIL TO CONFIRM, THEN TAP THE LINK OR SIGN IN.', 'ok');
+      }).catch(function (e) { say(nice(e), 'err'); }).then(function () { busy(false); });
+    },
+    forgot: function () {
+      if (!needEmail()) return;
+      busy(true);
+      Cloud.recover(F.email).then(function () { say('RESET E-MAIL SENT. THE LINK OPENS SAFARI: SET A NEW PASSWORD THERE, THEN SIGN IN HERE.', 'ok'); })
+        .catch(function (e) { say(nice(e), 'err'); }).then(function () { busy(false); });
+    },
+    setpw: function () {
+      if (F.newpw.length < 6) return say('PASSWORD NEEDS 6+ CHARACTERS.', 'err');
+      busy(true);
+      Cloud.setPassword(F.newpw).then(function () {
+        F.newpw = ''; F.recovery = false;
+        say('PASSWORD CHANGED. NOW OPEN KEG LORDS FROM YOUR HOME SCREEN AND SIGN IN WITH IT.', 'ok');
       }).catch(function (e) { say(nice(e), 'err'); }).then(function () { busy(false); });
     },
     magic: function () {
@@ -302,8 +316,10 @@
         + '<input id="fEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="E-MAIL" value="' + esc(F.email) + '">'
         + '<input id="fPass" type="password" autocomplete="current-password" placeholder="PASSWORD (6+)" value="' + esc(F.password) + '">'
         + '<div class="row">' + btn('signin', 'SIGN IN') + btn('signup', 'CREATE ACCOUNT') + '</div>'
-        + '<div class="row">' + btn('magic', 'E-MAIL ME A MAGIC LINK', 'wide') + '</div>';
+        + '<div class="row">' + btn('forgot', 'FORGOT PASSWORD', 'wide') + '</div>';
     } else {
+      if (F.recovery) h += '<h3>NEW PASSWORD</h3><input id="fNewPw" type="password" autocomplete="new-password" placeholder="NEW PASSWORD (6+)" value="' + esc(F.newpw) + '">'
+        + '<div class="row">' + btn('setpw', 'SET PASSWORD', 'wide') + '</div>';
       h += '<p>SIGNED IN AS <b>' + esc(Cloud.email()) + '</b>' + (view.status ? '<br><span class="dim">' + esc(view.status) + '</span>' : '') + '</p>';
       if (view.choice) {
         var c = view.choice.cloud || {}, cw = c.wallet || {};
@@ -391,6 +407,7 @@
       var id = ev.target.id;
       if (id === 'fEmail') F.email = ev.target.value.trim();
       else if (id === 'fPass') F.password = ev.target.value;
+      else if (id === 'fNewPw') F.newpw = ev.target.value;
       else if (id === 'fWorld') F.worldName = ev.target.value;
       else if (id === 'fCode') { F.code = ev.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); ev.target.value = F.code; }
       else if (id === 'fPirate') F.pirate = ev.target.value;
@@ -427,6 +444,7 @@
     /* magic-link / confirmation return, then bind, then any pending invite */
     Cloud.consumeHash().then(function (r) {
       if (r && r.error) open(String(r.error).toUpperCase(), 'err');
+      if (r && r.recovery) { F.recovery = true; open('CHOOSE A NEW PASSWORD BELOW. THEN OPEN THE APP FROM YOUR HOME SCREEN AND SIGN IN.', 'ok'); }
       if (Cloud.signedIn()) return Crew.signedInChanged().then(reconcile);
     }).then(processInvite).catch(function () { });
   }
