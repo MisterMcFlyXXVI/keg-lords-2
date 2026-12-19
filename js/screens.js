@@ -388,29 +388,28 @@
     /* landscape 693 x 320: one text size (scale 2) everywhere, no card shorter than its words */
     Art.panel(ctx, 8, 4, vw - 16, 50, 'hud');
     Art.text(ctx, 'THE GLORIOUS SEA DOG', 18, 10, { color: 'brass', scale: 2, shadow: 'dark' });
-    Art.text(ctx, 'CREW HOARD ' + hoard() + ' G', vw - 18, 10, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
-    Art.text(ctx, Viewport.fitText(ledger, vw - 40, 2), 18, 32, { color: 'steel', scale: 2, shadow: 'dark' });
-    if (multi) hot.push({ x: 8, y: 4, w: vw - 16, h: 50, act: 'worldcycle' });
-    var ly = 60, lw = 276, rx = 292, rw = vw - rx - 8;
+    Art.text(ctx, Viewport.fitText('HOARD ' + hoard() + ' G' + (multi ? '  [NEXT]' : ''), vw - 40 - 280, 2), 18, 32, { color: 'steel', scale: 2, shadow: 'dark' });
+    if (multi) hot.push({ x: 8, y: 4, w: vw - 16 - 280, h: 50, act: 'worldcycle' });
+    var gbw = 134, gby = 11, gbh = 36;
+    mBtn(ctx, 'GIVE 100', vw - 16 - gbw * 2 - 6, gby, gbw, gbh, false, 'brass');
+    mBtn(ctx, 'GIVE 1000', vw - 16 - gbw, gby, gbw, gbh, false, 'brass');
+    hot.push({ x: vw - 16 - gbw * 2 - 6, y: gby, w: gbw, h: gbh, act: 'donate', index: 100 });
+    hot.push({ x: vw - 16 - gbw, y: gby, w: gbw, h: gbh, act: 'donate', index: 1000 });
+    var ly = 58, lw = 276, rx = 292, rw = vw - rx - 8;
     for (var i2 = 0; i2 < Crew.TIERS.length; i2++) {
       var t2 = Crew.TIERS[i2];
       var owned2 = Crew.S.hoardTier >= t2.n, next2 = Crew.S.hoardTier === t2.n - 1;
-      var th2 = 60;
+      var th2 = 56;
       Art.panel(ctx, 8, ly, lw, th2, 'hud');
       if (next2) { rr(ctx, P.brass, 8, ly, lw, 2); rr(ctx, P.brass, 8, ly + th2 - 2, lw, 2); }
       var tc2 = owned2 ? 'bone' : next2 ? 'brass' : 'steel';
-      Art.text(ctx, 'TIER ' + t2.n, 16, ly + 7, { color: tc2, scale: 2, shadow: 'dark' });
-      Art.text(ctx, owned2 ? 'OPEN' : next2 ? t2.cost + ' G' : 'LOCKED', lw, ly + 7, { color: owned2 ? 'green' : next2 ? 'brass' : 'grey', align: 'right', scale: 2, shadow: 'dark' });
+      Art.text(ctx, 'TIER ' + t2.n, 16, ly + 6, { color: tc2, scale: 2, shadow: 'dark' });
+      Art.text(ctx, owned2 ? 'OPEN' : next2 ? t2.cost + ' G' : 'LOCKED', lw, ly + 6, { color: owned2 ? 'green' : next2 ? 'brass' : 'grey', align: 'right', scale: 2, shadow: 'dark' });
       var nl = Art.wrap(String(t2.name).toUpperCase(), 21).slice(0, 2);
-      for (var ni = 0; ni < nl.length; ni++) Art.text(ctx, nl[ni], 16, ly + 25 + ni * 15, { color: tc2, scale: 2, shadow: 'dark' });
+      for (var ni = 0; ni < nl.length; ni++) Art.text(ctx, nl[ni], 16, ly + 23 + ni * 15, { color: tc2, scale: 2, shadow: 'dark' });
       if (next2) hot.push({ x: 8, y: ly, w: lw, h: th2, act: 'tier' });
       ly += th2 + 3;
     }
-    var dw = 130, dw2 = lw - dw - 6;
-    mBtn(ctx, 'GIVE 100G', 8, ly + 2, dw, 42, false, 'brass');
-    mBtn(ctx, 'GIVE 1000G', 8 + dw + 6, ly + 2, dw2, 42, false, 'brass');
-    hot.push({ x: 8, y: ly + 2, w: dw, h: 42, act: 'donate', index: 100 });
-    hot.push({ x: 8 + dw + 6, y: ly + 2, w: dw2, h: 42, act: 'donate', index: 1000 });
     Art.text(ctx, 'HIDEOUT KIT-OUT', rx + 2, 60, { color: 'steel', scale: 2, shadow: 'dark' });
     var kw = Math.floor((rw - 6) / 2);
     for (var k2 = 0; k2 < Crew.KIT.length; k2++) {
