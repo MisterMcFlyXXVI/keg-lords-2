@@ -474,11 +474,12 @@
   function destIsland(v) { return World.islandById(v.voyageDest || v.to); }
 
   /* Set the ship on the route and make the voyage the source of truth. */
-  function begin(v) {
+  function begin(v, keepPos) {
     var g = g_(); if (!g || !v) return false;
     var from = originIsland(v), to = destIsland(v);
     if (!from || !to) return false;
-    var start = (water(g.sloop.x, g.sloop.y) && dist(g.sloop.x, g.sloop.y, from.parts[0].x, from.parts[0].y) < 2600)
+    /* keepPos: the course starts from open water (a cancelled course), so the sloop stays where she floats */
+    var start = (water(g.sloop.x, g.sloop.y) && (keepPos || dist(g.sloop.x, g.sloop.y, from.parts[0].x, from.parts[0].y) < 2600))
       ? { x: g.sloop.x, y: g.sloop.y } : islandPoint(from);
     var goal = islandPoint(to);
     var route = planRoute(start, goal);
@@ -497,7 +498,7 @@
       var firstLeg = v.worldPath[1] || goal;
       g.sloop.angle = Math.atan2(firstLeg.y - start.y, firstLeg.x - start.x);
       g.sloop.sail = 2; g.cam.x = g.sloop.x; g.cam.y = g.sloop.y;
-      if (window.Game && Game.toast) Game.toast('COURSE SET: ' + to.name + '  ETA ' + fmt(v.arrivalAt - Date.now()), 'gold');
+      if (window.Game && Game.toast) { Game.toast('COURSE SET: ' + String(to.name || '').replace(/^THE GLORIOUS\s+/i, ''), 'gold'); Game.toast('ETA ' + fmt(v.arrivalAt - Date.now()), 'steel'); }
     }
     tick(0);
     return true;
@@ -837,6 +838,17 @@
     var from = currentPort();
     if (!from) return false;
     var to = World.islandById(toId); if (!to) return false;
+    var openWater = !World.islandAt(g.sloop.x, g.sloop.y);
+    if (openWater && from.id === to.id) {
+      /* adrift nearest the target (a cancelled course): sail on from the next nearest charted island */
+      var alt = null, bd = 1e9;
+      World.islands.forEach(function (is) {
+        if (is.decor || is.id === to.id || !is.parts || !is.parts[0]) return;
+        var d = dist(g.sloop.x, g.sloop.y, is.parts[0].x, is.parts[0].y);
+        if (d < bd) { bd = d; alt = is; }
+      });
+      if (alt) from = alt;
+    }
     if (from.id === to.id) {
       if (window.Game && Game.toast) Game.toast('YOU ARE ALREADY AT ' + to.name, 'gold');
       return false;
@@ -845,7 +857,7 @@
     var prev = v;
     var v2 = window.Crew.startVoyage(from.id, fac, to.id);
     if (!v2 || v2.voyageDest !== to.id) return false;
-    if (!begin(v2)) {
+    if (!begin(v2, openWater)) {
       if (window.Crew && Crew.S) { Crew.S.voyage = prev || null; Crew.save(); }
       if (window.Game && Game.toast) Game.toast('NO CLEAR WATER COURSE TO ' + to.name, 'red');
       return false;
@@ -859,6 +871,24 @@
     } else {
       g.state = 'play';
     }
+    return true;
+  }
+
+  /* Cancel a sailing course. Menus freeze the sloop's picture while the clock keeps running, so the ship
+     is placed on the route at the position the clock says she has reached, then left right there. */
+  function cancelCourse() {
+    var g = g_(); if (!g || !window.Crew || !Crew.cancelVoyage) return false;
+    var v = crew();
+    if (!v || v.status !== 'sailing' || Date.now() >= v.arrivalAt) return false;
+    var dur = Math.max(1, (v.arrivalAt - v.startedAt) || v.durationMs || 1);
+    var p = clamp((Date.now() - (v.startedAt || v.voyageStartMs || Date.now())) / dur, 0, 1);
+    var q = locate(v, p);
+    if (q) { g.sloop.x = q.x; g.sloop.y = q.y; g.sloop.angle = q.a; if (g.cam) { g.cam.x = q.x; g.cam.y = q.y; } }
+    g.sloop.sail = 0; g.sloop.speed = 0;
+    wasHeld = false; prompt = null;
+    if (!Crew.cancelVoyage()) return false;
+    if (window.Game && Game.save) Game.save();
+    if (window.Game && Game.toast) Game.toast('COURSE CANCELLED. HOLDING HER WATER', 'gold');
     return true;
   }
 
@@ -1197,7 +1227,7 @@
     drawStatusRow: drawStatusRow, drawMarkers: drawMarkers, drawChrome: drawChrome,
     eventPrompt: eventPrompt, engageEvent: engageEvent, passEvent: passEvent, drawEventBanner: drawEventBanner,
     remaining: remaining, bearing: bearing, trim: trim,
-    setCinematic: setCinematic, chartIslandAt: chartIslandAt, startCourse: startCourse,
+    setCinematic: setCinematic, chartIslandAt: chartIslandAt, startCourse: startCourse, cancelCourse: cancelCourse,
     currentPort: currentPort, estimate: estimate,
     drawRouteOnChart: drawRouteOnChart, drawChartLegend: drawChartLegend,
     drawCinematic: drawCinematic, drawLog: drawLog, fmt: fmt,

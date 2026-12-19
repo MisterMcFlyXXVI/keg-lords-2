@@ -616,6 +616,79 @@
     return hot;
   }
 
+
+  /* Phone shell for the Captain's Log hub: header with real numbers, tab buttons, one CLOSE.
+     LOG is native scale-2; the other tab bodies still draw their 480x320 art inside the window. */
+  function drawHubMobile(ctx, g) {
+    var hot = [];
+    var sh = Screens.shell(ctx, "CAPTAIN'S LOG", { tag: (S.unseen && M.tab !== 0) ? 'NEW ' + S.unseen : TABS[M.tab], tagCol: (S.unseen && M.tab !== 0) ? 'red' : 'steel', info: 'STORM-RUNNER REP ' + S.storm });
+    sh.hot.forEach(function (h) { if (h.act === 'close') { h.fn = function () { close(); }; } hot.push(h); });
+    var port = sh.port, x = sh.x, w = sh.w, y = sh.y;
+    function pick(i) { return function () { M.tab = i; M.scroll = 0; sfx('ui'); if (i === 0) S.unseen = 0; }; }
+    if (port) {
+      var rows = [[0, 4], [4, 7]];
+      rows.forEach(function (r, ri) {
+        var n = r[1] - r[0], tw = Math.floor((w - (n - 1) * 6) / n);
+        for (var i = r[0]; i < r[1]; i++) {
+          var tx = x + (i - r[0]) * (tw + 6), ty = y + ri * 56;
+          Screens.btn(ctx, TABS[i], tx, ty, tw, 50, M.tab === i);
+          hot.push({ x: tx, y: ty, w: tw, h: 50, fn: pick(i) });
+        }
+      });
+      y += 114;
+    } else {
+      var defs = TABS.map(function (t, i) { return { label: t, on: M.tab === i, hot: { fn: pick(i) } }; });
+      var before = sh.hot.length;
+      Screens.actions(ctx, sh, defs, 0, { bh: 34, gap: 2 });
+      for (var k = before; k < sh.hot.length; k++) hot.push(sh.hot[k]);
+    }
+    var bottom = sh.y + sh.h, cw = w;
+    if (M.tab === 0) {
+      var list = S.recap, P = Viewport.PAL, cpl = Math.floor((cw - 28) / 12);
+      var ph = 56, per, cardH = port ? 104 : 72;
+      per = Math.max(1, Math.floor((bottom - y - (list.length > 1 ? ph + 8 : 0) + 6) / (cardH + 6)));
+      if (!list.length) {
+        Art.panel(ctx, x, y, cw, 76, 'hud');
+        Art.text(ctx, 'NOTHING YET', x + 14, y + 12, { color: 'brass', scale: 2, shadow: 'dark' });
+        Art.text(ctx, 'SAIL A CREW VOYAGE.', x + 14, y + 40, { color: 'steel', scale: 2, shadow: 'dark' });
+      }
+      M.scroll = Math.max(0, Math.min(M.scroll, Math.max(0, list.length - 1)));
+      var start = Math.floor(M.scroll / per) * per;
+      for (var i = start; i < Math.min(list.length, start + per); i++) {
+        var e = list[i];
+        Art.panel(ctx, x, y, cw, cardH, 'parch');
+        Art.text(ctx, Viewport.clipText(String(e.title).toUpperCase(), cpl - 12), x + 14, y + 8, { color: 'red', scale: 2, shadow: null });
+        Art.text(ctx, fmtAgo(e.t).replace(' AGO', ''), x + cw - 12, y + 8, { color: 'ink', align: 'right', scale: 2, shadow: null });
+        var maxL = port ? 3 : 2;
+        var tl = wrapLines(String(e.text).toUpperCase(), cpl);
+        if (tl.length > maxL) tl = tl.slice(0, maxL - 1).concat([Viewport.fitText(tl.slice(maxL - 1).join(' '), cw - 28, 2)]);
+        tl.forEach(function (ln, kk) {
+          Art.text(ctx, ln, x + 14, y + 30 + kk * 18, { color: 'ink', scale: 2, shadow: null });
+        });
+        y += cardH + 6;
+      }
+      if (list.length > per) {
+        var py = bottom - ph, bw = Math.floor((cw - 12) / 3), pages = Math.ceil(list.length / per), pg = Math.floor(start / per);
+        Screens.btn(ctx, 'PREV', x, py, bw, ph, false);
+        hot.push({ x: x, y: py, w: bw, h: ph, fn: function () { M.scroll = Math.max(0, (pg - 1) * per); sfx('ui'); } });
+        Art.text(ctx, 'PAGE ' + (pg + 1) + '/' + pages, x + cw / 2, py + Math.round((ph - 14) / 2), { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+        Screens.btn(ctx, 'NEXT', x + cw - bw, py, bw, ph, false);
+        hot.push({ x: x + cw - bw, y: py, w: bw, h: ph, fn: function () { M.scroll = Math.min(list.length - 1, (pg + 1) * per); sfx('ui'); } });
+      }
+    } else {
+      /* legacy tab body in a clipped window; its hotspots are shifted to match */
+      var ox = port ? 0 : x - 14, oy = port ? y - 38 : y - 44, bh = [];
+      ctx.save();
+      ctx.beginPath(); ctx.rect(port ? 0 : x, y, port ? W : cw, bottom - y); ctx.clip();
+      ctx.translate(ox, oy);
+      var fn = [HUB.log, HUB.bag, HUB.dex, HUB.guilds, HUB.pets, HUB.journal, HUB.story][M.tab];
+      fn(ctx, g, bh);
+      ctx.restore();
+      bh.forEach(function (h) { hot.push({ x: h.x + ox, y: h.y + oy, w: h.w, h: h.h, fn: h.fn, act: h.act }); });
+    }
+    return hot;
+  }
+
   var HUB = {
     overWorld: true, thumbClose: true,
     draw: function (ctx, g, hot) {
@@ -1150,6 +1223,8 @@
     M.off = null;
     if (m === HUB && V && V.mobile && M.tab === 3) {
       hot = drawGuildMobile(ctx, g);
+    } else if (m === HUB && V && V.mobile && window.Screens && Screens.shell) {
+      hot = drawHubMobile(ctx, g);
     } else if (fr && V && V.mobile && window.Screens && Screens.stage) {
       /* legacy 480x320 art boxes sit inside the phone cabinet: header, hint, a thumb-sized CLOSE plate */
       var o = { head: fr.head, hint: fr.hint, top: fr.top === undefined ? 170 : fr.top, walk: !!fr.walk };

@@ -830,6 +830,20 @@
     if (mineV) publish(true);
   }
 
+  /* Cancel a sailing voyage at sea. No cargo, no payout, no encounter. The caller (Expedition.cancelCourse)
+     has already parked the sloop where the route clock says she is. */
+  function cancelVoyage() {
+    var v = S.voyage;
+    if (!v || v.status !== 'sailing') return false;
+    var to = v.toName;
+    S.voyage = null;
+    PEND = {}; INFL = {};
+    logLine('COURSE TO ' + to + ' CANCELLED AT SEA. THE SLOOP HOLDS HER WATER.');
+    save(); emit();
+    publish(true);
+    return true;
+  }
+
   function deliverCargo(v) {
     v.status = 'landfall';
     var tier = v.faction === 'souls' ? 2 : v.faction === 'merchant' ? 1 : 2;
@@ -1349,7 +1363,7 @@
     turnIn: turnIn, payout: payout, dep: dep, setDep: setDep, mateCut: MATE_CUT, personalShare: PERSONAL_SHARE, hoardShare: HOARD_SHARE,
     voyage: function () { return S.voyage; },
     chartCells: chartCells, durationFor: voyageDuration,
-    startVoyage: startVoyage, tickVoyage: tickVoyage, voyageById: voyageById,
+    startVoyage: startVoyage, cancelVoyage: cancelVoyage, tickVoyage: tickVoyage, voyageById: voyageById,
     beginBattle: beginBattle, resolveBattle: resolveBattle,
     joinBattle: joinBattle, defendersOf: defendersOf, setStation: setStation,
     damage: damage, repair: repair, hullDamage: hullDamage,

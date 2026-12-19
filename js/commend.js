@@ -147,7 +147,7 @@
     var g = window.Game && Game.g; if (g) g.state = 'commend';
     check();
   }
-  function draw(ctx, g) {
+  function drawDesktop(ctx, g) {
     var hot = [], t = g && g.time || 0, s = S();
     var mob = !!(window.Viewport && Viewport.mobile);
     ctx.fillStyle = '#0b1420'; ctx.fillRect(0, 0, W, H);
@@ -241,11 +241,94 @@
       Art.text(ctx, count(next.c) + ' / ' + next.goal + '   ' + next.d, 26, 264, { color: 'brown', shadow: null });
     }
     var tt = title();
-    Art.text(ctx, (tt ? 'TITLE: ' + (tt.length > 16 ? tt.slice(0, 15) + '..' : tt) + '  ' : '') + '[A]/2-TAP: TAKE OR WEAR  [B] CLOSE',
+    Art.text(ctx, (tt ? 'TITLE: ' + (tt.length > 16 ? tt.slice(0, 15) + '..' : tt) + '  ' : '') + Viewport.hint('[A]/2-TAP: TAKE OR WEAR  [B] CLOSE', 'TAP A ROW TWICE TO TAKE OR WEAR'),
       240, 293, { color: tt ? 'gold' : 'white', align: 'center', shadow: 'dark' });
     hot.push({ x: 0, y: 292, w: W, h: 24, fn: function () { if (window.Game && Game.g) Game.g.state = 'play'; }, act: 'commendclose' });
     return hot;
   }
+
+
+  /* Phone layout: native full-width rows at scale 2, tabs as buttons, a pager, and one CLOSE. */
+  function drawMobile(ctx, g) {
+    var s = S(), got = 0, hot;
+    for (var q = 0; q < LIST.length; q++) if (s.cmd[LIST[q].id]) got++;
+    var tt = title();
+    var sh = Screens.shell(ctx, 'COMMENDATIONS', { tag: got + '/' + LIST.length, tagCol: 'brass', info: tt ? 'TITLE: ' + tt : 'EARN TITLES AT SEA' });
+    hot = sh.hot;
+    var port = sh.port, x = sh.x, w = sh.w, y = sh.y, bottom = sh.y + sh.h;
+    var tabs = GROUPS.map(function (gr, i) {
+      return { label: gr[1], on: V.tab === i, hot: { fn: (function (k) { return function () { V.tab = k; V.sel = 0; }; })(i) } };
+    });
+    if (port) {
+      for (var ti = 0; ti < tabs.length; ti++) {
+        var tx = x + (ti % 3) * 157, ty = y + Math.floor(ti / 3) * 54;
+        Screens.btn(ctx, tabs[ti].label, tx, ty, 150, 48, tabs[ti].on);
+        hot.push({ x: tx, y: ty, w: 150, h: 48, fn: tabs[ti].hot.fn });
+      }
+      y += 108;
+    } else {
+      Screens.actions(ctx, sh, tabs, 0, { bh: 34, gap: 2 });
+    }
+    var rows = LIST.filter(function (c) { return c.g === GROUPS[V.tab][0]; });
+    if (V.sel >= rows.length) V.sel = 0;
+    var rh = port ? 92 : 60, gap = port ? 6 : 4, pagerH = port ? 56 : 40;
+    var nextH = port ? 70 : 0;
+    var per = Math.max(1, Math.floor((bottom - y - pagerH - 8 - (nextH ? nextH + 8 : 0) + gap) / (rh + gap)));
+    var first = Math.floor(V.sel / per) * per;
+    var P = Viewport.PAL, cpl = Math.floor((w - 28) / 12);
+    for (var i = first; i < rows.length && i < first + per; i++) {
+      var c = rows[i], have = !!s.cmd[c.id], at = count(c.c), frac = Math.min(1, at / c.goal);
+      var on = V.sel === i, taken = collected(c);
+      Art.panel(ctx, x, y, w, rh, 'hud');
+      if (on) { ctx.fillStyle = P.brass; ctx.fillRect(x, y, 4, rh); }
+      var wearing = have && window.Rewards && Rewards.worn() && Rewards.worn().name === c.r;
+      var status = have ? (wearing ? 'WORN' : 'EARNED') : (at + '/' + c.goal);
+      Art.text(ctx, Viewport.clipText(c.n, cpl - status.length - 1), x + 14, y + (port ? 8 : 5), { color: have ? 'brass' : 'bone', scale: 2, shadow: 'dark' });
+      Art.text(ctx, status, x + w - 12, y + (port ? 8 : 5), { color: have ? 'brass' : 'steel', align: 'right', scale: 2, shadow: 'dark' });
+      Art.text(ctx, Viewport.fitText(c.d, w - 28, 2), x + 14, y + (port ? 30 : 23), { color: 'steel', scale: 2, shadow: 'dark' });
+      var by = y + (port ? 56 : 46);
+      var bwid = port ? w - 28 : Math.floor(w * 0.2);
+      ctx.fillStyle = '#0b1218'; ctx.fillRect(x + 14, by, bwid, 8);
+      ctx.fillStyle = have ? P.brass : frac > 0 ? '#9aa7b2' : '#2a3338'; ctx.fillRect(x + 14, by, Math.round(bwid * frac), 8);
+      var tail = have ? (on ? (taken ? 'TAP AGAIN TO WEAR' : 'TAP AGAIN TO TAKE') : (taken ? 'OWNED' : 'READY TO TAKE')) : 'UNLOCKS ' + c.r;
+      var tailCol = have ? (taken ? 'bone' : 'red') : 'steel';
+      if (port) Art.text(ctx, Viewport.fitText(tail, w - 28, 2), x + 14, y + 70, { color: tailCol, scale: 2, shadow: 'dark' });
+      else Art.text(ctx, Viewport.fitText(tail, w - bwid - 40, 2), x + w - 12, y + 41, { color: tailCol, align: 'right', scale: 2, shadow: 'dark' });
+      hot.push({ x: x, y: y, w: w, h: rh, fn: (function (idx, rowDef) {
+        return function () {
+          if (V.sel === idx) { activate(rowDef); }
+          else { V.sel = idx; if (window.Chiptune) { try { Chiptune.sfx('ui'); } catch (e) { } } }
+        };
+      })(i, c) });
+      y += rh + gap;
+    }
+    /* pager pinned under the rows */
+    var py = port ? bottom - nextH - 8 - pagerH : bottom - pagerH, pages = Math.max(1, Math.ceil(rows.length / per));
+    var pg = Math.floor(V.sel / per);
+    var pw = Math.floor((w - 12) / 3);
+    Screens.btn(ctx, 'PREV', x, py, pw, pagerH, false);
+    hot.push({ x: x, y: py, w: pw, h: pagerH, fn: function () { if (pg > 0) V.sel = (pg - 1) * per; } });
+    Art.text(ctx, 'PAGE ' + (pg + 1) + '/' + pages, x + w / 2, py + Math.round((pagerH - 14) / 2), { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+    Screens.btn(ctx, 'NEXT', x + w - pw, py, pw, pagerH, false);
+    hot.push({ x: x + w - pw, y: py, w: pw, h: pagerH, fn: function () { if (pg < pages - 1) V.sel = (pg + 1) * per; } });
+    if (port) {
+      var next = null, best = 1e9;
+      for (var n2 = 0; n2 < LIST.length; n2++) {
+        var cc = LIST[n2];
+        if (s.cmd[cc.id]) continue;
+        var f2 = count(cc.c) / cc.goal;
+        if (f2 > best) continue;
+        best = f2; next = cc;
+      }
+      Art.panel(ctx, x, bottom - nextH, w, nextH, 'hud');
+      if (next) {
+        Art.text(ctx, Viewport.clipText('NEXT UP: ' + next.n, cpl), x + 14, bottom - nextH + 10, { color: 'brass', scale: 2, shadow: 'dark' });
+        Art.text(ctx, Viewport.fitText(count(next.c) + '/' + next.goal + '  ' + next.d, w - 28, 2), x + 14, bottom - nextH + 38, { color: 'steel', scale: 2, shadow: 'dark' });
+      } else Art.text(ctx, 'EVERY COMMENDATION EARNED', x + 14, bottom - nextH + 10, { color: 'brass', scale: 2, shadow: 'dark' });
+    }
+    return hot;
+  }
+  function draw(ctx, g) { return (window.Viewport && Viewport.mobile && window.Screens && Screens.shell) ? drawMobile(ctx, g) : drawDesktop(ctx, g); }
 
   window.addEventListener('keydown', function (e) {
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return;   /* typing in a text field is never a game key */

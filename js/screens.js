@@ -121,14 +121,19 @@
       color: col || (on ? 'brass' : 'bone'), align: 'center', scale: 2, shadow: 'dark'
     });
   }
-  function mTag(it, own, eq, locked) {
+  function mTag(it, own, eq, locked, short) {
     var gv = gold();
     var lk = (!own && window.Cosmetics && Cosmetics.lockInfo) ? Cosmetics.lockInfo(it) : null;
-    var tag = eq ? 'WORN' : own ? 'OWN IT' : it.earn ? 'EARN IT' : lk ? lk.mtag : it.price + ' G';
-    var col = eq ? 'brass' : own ? 'green' : it.earn ? 'steel' : lk ? 'red' : (gv >= it.price ? 'brass' : 'red');
+    var tag = eq ? 'WORN' : own ? 'OWN IT' : it.earn ? 'EARN IT' : lk ? (short ? lk.mtag : 'NEEDS ' + lk.mtag) : it.price + ' G';
+    var col = eq ? 'brass' : own ? 'green' : it.earn ? 'steel' : lk ? 'grey' : (gv >= it.price ? 'brass' : 'red');
     return { tag: tag, col: col };
   }
   function itemColor(eq, own, locked) { return eq ? 'brass' : own ? 'grey' : locked ? 'grey' : 'bone'; }
+  function shopRange(items, rows, g) {
+    if (items.length <= rows) return items.length + ' ITEMS';
+    var st = shopStart(items, rows, g);
+    return (st + 1) + '-' + Math.min(items.length, st + rows) + ' OF ' + items.length;
+  }
   function shopStart(items, rows, g) {
     var start = Math.max(0, Math.min(items.length - rows, g.shopScroll || 0));
     if (g.shopSel < start) { start = g.shopSel; g.shopScroll = start; }
@@ -157,7 +162,7 @@
       Art.panel(ctx, 8, 72, 464, 74, 'hud');
       Art.text(ctx, 'OUTPOST MARKET', 20, 80, { color: 'brass', scale: 2, shadow: 'dark' });
       Art.text(ctx, 'GOLD ' + gold() + ' G', 460, 104, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
-      Art.text(ctx, 'PERSONAL PURSE', 20, 104, { color: 'steel', scale: 2, shadow: 'dark' });
+      Art.text(ctx, 'PURSE  ' + shopRange(items, rows, g), 20, 104, { color: 'steel', scale: 2, shadow: 'dark' });
       for (var c = 0; c < 3; c++) {
         var tx = 8 + c * 156, on = g.shopCat === c;
         mBtn(ctx, CATS[c], tx, 156, 150, 56, on);
@@ -207,7 +212,7 @@
     /* landscape 693 x 320 */
     Art.panel(ctx, 8, 4, vw - 16, 38, 'hud');
     Art.text(ctx, 'OUTPOST MARKET', 18, 14, { color: 'brass', scale: 2, shadow: 'dark' });
-    Art.text(ctx, 'GOLD ' + gold() + ' G', vw - 158, 14, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
+    Art.text(ctx, shopRange(items, 5, g) + '   GOLD ' + gold() + ' G', vw - 18, 14, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
     var tw = Math.floor((vw - 28) / 3);
     for (var c2 = 0; c2 < 3; c2++) {
       var tx2 = 8 + c2 * (tw + 6), on2 = g.shopCat === c2;
@@ -224,7 +229,7 @@
       Art.panel(ctx, 8, ry2, 334, 38, 'hud');
       if (sel2) { rr(ctx, P.brass, 8, ry2, 334, 2); rr(ctx, P.brass, 8, ry2 + 36, 334, 2); }
       Art.text(ctx, Viewport.clipText(it2.name, 19), 18, ry2 + 12, { color: itemColor(eq2, own2, locked2), scale: 2, shadow: 'dark' });
-      var tg2 = mTag(it2, own2, eq2, locked2);
+      var tg2 = mTag(it2, own2, eq2, locked2, true);
       Art.text(ctx, Viewport.clipText(tg2.tag, 9), 334, ry2 + 12, { color: tg2.col, align: 'right', scale: 2, shadow: 'dark' });
       hot.push({ x: 8, y: ry2, w: 334, h: 38, act: own2 ? 'equip' : 'buy', id: it2.id });
     }
@@ -251,7 +256,6 @@
     }
     mBtn(ctx, 'CLOSE', cx2, cy2, cw2, 38, true);
     hot.push({ x: cx2, y: cy2, w: cw2, h: 38, act: 'close' });
-    Art.text(ctx, 'PERSONAL GOLD', cx2 + cw2 / 2, 302, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
     return hot;
   }
 
@@ -295,7 +299,7 @@
       if (multi) hot.push({ x: 14, y: 118, w: 452, h: 34, act: 'worldcycle' });
       var founder = !!(window.Crew && Crew.isFounder && Crew.isFounder());
       var baseStart = 160;
-      var baseEnd = baseStart + (sosNow.length ? 44 : 0) + Crew.TIERS.length * 102 + 32 +
+      var baseEnd = baseStart + (sosNow.length ? 44 : 0) + Crew.TIERS.length * 118 + 32 +
         Math.ceil(Crew.KIT.length / 2) * 84 + 6 + 128 + 78 + (window.Restoration ? 72 : 0) + (founder ? 78 : 0);
       var barH = 62, barY = by - 10 - barH;
       var contentEndNoBar = by - 10;
@@ -317,12 +321,15 @@
       for (var i = 0; i < Crew.TIERS.length; i++) {
         var t = Crew.TIERS[i];
         var owned = Crew.S.hoardTier >= t.n, next = Crew.S.hoardTier === t.n - 1;
-        var th = 96;
+        var th = 112;
         Art.panel(ctx, 8, y, 464, th, 'hud');
         if (next) { rr(ctx, P.brass, 8, y, 464, 2); rr(ctx, P.brass, 8, y + th - 2, 464, 2); }
-        fitLabel(ctx, 'STAGE ' + t.n + '  ' + t.name, 20, y + 10, 330, owned ? 'bone' : next ? 'brass' : 'steel', { maxLines: 1, mid: 4 });
-        fitLabel(ctx, t.desc || '', 20, y + 40, 440, owned ? 'green' : 'steel', { maxLines: 3, mid: 4 });
-        Art.text(ctx, owned ? 'OPEN' : next ? t.cost + ' G' : 'LOCKED', 460, y + 24, { color: owned ? 'green' : next ? 'brass' : 'grey', align: 'right', scale: 2, shadow: 'dark' });
+        var tcol = owned ? 'bone' : next ? 'brass' : 'steel';
+        Art.text(ctx, 'TIER ' + t.n, 20, y + 10, { color: tcol, scale: 2, shadow: 'dark' });
+        Art.text(ctx, owned ? 'OPEN' : next ? t.cost + ' G' : 'LOCKED', 460, y + 10, { color: owned ? 'green' : next ? 'brass' : 'grey', align: 'right', scale: 2, shadow: 'dark' });
+        Art.text(ctx, Viewport.fitText(t.name, 440, 2), 20, y + 30, { color: tcol, scale: 2, shadow: 'dark' });
+        var dl = Art.wrap(String(t.desc || '').toUpperCase(), 36).slice(0, 3);
+        for (var di = 0; di < dl.length; di++) Art.text(ctx, dl[di], 20, y + 54 + di * 17, { color: owned ? 'green' : 'steel', scale: 2, shadow: 'dark' });
         if (next) chot.push({ x: 8, y: y, w: 464, h: th, act: 'tier' });
         y += th + 6;
       }
@@ -378,51 +385,56 @@
       }
       return hot;
     }
-    /* landscape 693 x 320 */
-    Art.panel(ctx, 8, 4, vw - 16, 38, 'hud');
-    Art.text(ctx, 'THE GLORIOUS SEA DOG', 16, 14, { color: 'brass', scale: 2, shadow: 'dark' });
-    Art.text(ctx, 'HOARD ' + hoard() + ' G', vw - 158, 14, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
-    Art.text(ctx, Viewport.clipText(ledger, 46), 14, 45, { color: 'steel', scale: 2, shadow: 'dark' });
-    if (multi) hot.push({ x: 8, y: 42, w: vw - 16, h: 24, act: 'worldcycle' });
-    var ly = 64;
+    /* landscape 693 x 320: one text size (scale 2) everywhere, no card shorter than its words */
+    Art.panel(ctx, 8, 4, vw - 16, 50, 'hud');
+    Art.text(ctx, 'THE GLORIOUS SEA DOG', 18, 10, { color: 'brass', scale: 2, shadow: 'dark' });
+    Art.text(ctx, Viewport.fitText('HOARD ' + hoard() + ' G' + (multi ? '  [NEXT]' : ''), vw - 40 - 280, 2), 18, 32, { color: 'steel', scale: 2, shadow: 'dark' });
+    if (multi) hot.push({ x: 8, y: 4, w: vw - 16 - 280, h: 50, act: 'worldcycle' });
+    var gbw = 134, gby = 11, gbh = 36;
+    mBtn(ctx, 'GIVE 100', vw - 16 - gbw * 2 - 6, gby, gbw, gbh, false, 'brass');
+    mBtn(ctx, 'GIVE 1000', vw - 16 - gbw, gby, gbw, gbh, false, 'brass');
+    hot.push({ x: vw - 16 - gbw * 2 - 6, y: gby, w: gbw, h: gbh, act: 'donate', index: 100 });
+    hot.push({ x: vw - 16 - gbw, y: gby, w: gbw, h: gbh, act: 'donate', index: 1000 });
+    var ly = 58, lw = 276, rx = 292, rw = vw - rx - 8;
     for (var i2 = 0; i2 < Crew.TIERS.length; i2++) {
       var t2 = Crew.TIERS[i2];
       var owned2 = Crew.S.hoardTier >= t2.n, next2 = Crew.S.hoardTier === t2.n - 1;
-      Art.panel(ctx, 8, ly, 336, 32, 'hud');
-      if (next2) { rr(ctx, P.brass, 8, ly, 336, 2); rr(ctx, P.brass, 8, ly + 30, 336, 2); }
-      fitLabel(ctx, 'S' + t2.n + ' ' + t2.name, 16, ly + 9, 232, owned2 ? 'bone' : next2 ? 'brass' : 'steel', { maxLines: 1, mid: 4 });
-      Art.text(ctx, owned2 ? 'OPEN' : next2 ? t2.cost + ' G' : 'LOCKED', 336, ly + 9, { color: owned2 ? 'green' : next2 ? 'brass' : 'grey', align: 'right', scale: 2, shadow: 'dark' });
-      if (next2) hot.push({ x: 8, y: ly, w: 336, h: 32, act: 'tier' });
-      ly += 35;
+      var th2 = 56;
+      Art.panel(ctx, 8, ly, lw, th2, 'hud');
+      if (next2) { rr(ctx, P.brass, 8, ly, lw, 2); rr(ctx, P.brass, 8, ly + th2 - 2, lw, 2); }
+      var tc2 = owned2 ? 'bone' : next2 ? 'brass' : 'steel';
+      Art.text(ctx, 'TIER ' + t2.n, 16, ly + 6, { color: tc2, scale: 2, shadow: 'dark' });
+      Art.text(ctx, owned2 ? 'OPEN' : next2 ? t2.cost + ' G' : 'LOCKED', lw, ly + 6, { color: owned2 ? 'green' : next2 ? 'brass' : 'grey', align: 'right', scale: 2, shadow: 'dark' });
+      var nl = Art.wrap(String(t2.name).toUpperCase(), 21).slice(0, 2);
+      for (var ni = 0; ni < nl.length; ni++) Art.text(ctx, nl[ni], 16, ly + 23 + ni * 15, { color: tc2, scale: 2, shadow: 'dark' });
+      if (next2) hot.push({ x: 8, y: ly, w: lw, h: th2, act: 'tier' });
+      ly += th2 + 3;
     }
-    mBtn(ctx, 'DONATE 100G', 8, ly + 2, 164, 34, false, 'brass');
-    mBtn(ctx, 'DONATE 1000G', 178, ly + 2, 166, 34, false, 'brass');
-    hot.push({ x: 8, y: ly + 2, w: 164, h: 34, act: 'donate', index: 100 });
-    hot.push({ x: 178, y: ly + 2, w: 166, h: 34, act: 'donate', index: 1000 });
-    var rx = 352, rw = vw - rx - 8;
-    Art.text(ctx, 'HIDEOUT KIT-OUT', rx + 2, 44, { color: 'steel', scale: 2, shadow: 'dark' });
+    Art.text(ctx, 'HIDEOUT KIT-OUT', rx + 2, 60, { color: 'steel', scale: 2, shadow: 'dark' });
     var kw = Math.floor((rw - 6) / 2);
     for (var k2 = 0; k2 < Crew.KIT.length; k2++) {
       var kit2 = Crew.KIT[k2], built2 = !!Crew.S.kit[kit2.id];
-      var kx2 = rx + (k2 % 2) * (kw + 6), ky2 = 66 + Math.floor(k2 / 2) * 64;
-      Art.panel(ctx, kx2, ky2, kw, 58, 'hud');
-      fitLabel(ctx, kit2.name, kx2 + 8, ky2 + 4, kw - 16, built2 ? 'steel' : 'bone');
-      Art.text(ctx, built2 ? 'BUILT' : kit2.cost + ' G', kx2 + kw - 8, ky2 + 41, { color: built2 ? 'green' : 'brass', align: 'right', scale: 2, shadow: 'dark' });
-      if (!built2) hot.push({ x: kx2, y: ky2, w: kw, h: 58, act: 'kit', id: kit2.id });
+      var kx2 = rx + (k2 % 2) * (kw + 6), ky2 = 80 + Math.floor(k2 / 2) * 64;
+      Art.panel(ctx, kx2, ky2, kw, 60, 'hud');
+      var kl = Art.wrap(String(kit2.name).toUpperCase(), 15).slice(0, 2);
+      for (var kj = 0; kj < kl.length; kj++) Art.text(ctx, kl[kj], kx2 + 6, ky2 + 5 + kj * 16, { color: built2 ? 'steel' : 'bone', scale: 2, shadow: 'dark' });
+      Art.text(ctx, built2 ? 'BUILT' : kit2.cost + ' G', kx2 + kw - 6, ky2 + 40, { color: built2 ? 'green' : 'brass', align: 'right', scale: 2, shadow: 'dark' });
+      if (!built2) hot.push({ x: kx2, y: ky2, w: kw, h: 60, act: 'kit', id: kit2.id });
     }
-    mBtn(ctx, 'REST AND SAVE VOYAGE', rx, 194, rw, 42, true);
-    hot.push({ x: rx, y: 194, w: rw, h: 42, act: 'rest' });
+    mBtn(ctx, 'REST AND SAVE VOYAGE', rx, 210, rw, 42, true);
+    hot.push({ x: rx, y: 210, w: rw, h: 42, act: 'rest' });
     var fnd = !!(window.Crew && Crew.isFounder && Crew.isFounder());
     var lfl = [['CLOSE', 'close'], ['COMMEND', 'commend'], ['PETS', 'pets'], ['ACCOUNT', 'account']];
     if (fnd) lfl.push(['RESET', 'resetcrew']);
     var fbGap = 4, fbW = Math.floor((rw - fbGap * (lfl.length - 1)) / lfl.length);
     for (var fb = 0; fb < lfl.length; fb++) {
       var fx = rx + fb * (fbW + fbGap), fac = lfl[fb][1];
-      Art.panel(ctx, fx, 246, fbW, 46, 'hud');
-      if (fac === 'close') { rr(ctx, P.brass, fx + 1, 247, fbW - 2, 2); rr(ctx, P.brass, fx + 1, 289, fbW - 2, 2); }
-      Art.text(ctx, lfl[fb][0], fx + fbW / 2, 265, { color: fac === 'close' ? 'brass' : fac === 'resetcrew' ? 'red' : 'bone', align: 'center', scale: 1, shadow: 'dark' });
-      if (fac === 'resetcrew') hot.push({ x: fx, y: 246, w: fbW, h: 46, act: 'resetcrew', index: 1 });
-      else hot.push({ x: fx, y: 246, w: fbW, h: 46, act: fac });
+      var fsc = Art.textWidth(lfl[fb][0], 2) + 4 <= fbW ? 2 : 1;
+      Art.panel(ctx, fx, 258, fbW, 46, 'hud');
+      if (fac === 'close') { rr(ctx, P.brass, fx + 1, 259, fbW - 2, 2); rr(ctx, P.brass, fx + 1, 301, fbW - 2, 2); }
+      Art.text(ctx, lfl[fb][0], fx + fbW / 2, 258 + (fsc === 2 ? 16 : 19), { color: fac === 'close' ? 'brass' : fac === 'resetcrew' ? 'red' : 'bone', align: 'center', scale: fsc, shadow: 'dark' });
+      if (fac === 'resetcrew') hot.push({ x: fx, y: 258, w: fbW, h: 46, act: 'resetcrew', index: 1 });
+      else hot.push({ x: fx, y: 258, w: fbW, h: 46, act: fac });
     }
     return hot;
   }
@@ -483,11 +495,188 @@
     return out;
   }
 
+  /* ================= NATIVE PHONE SHELL =================
+     One layout for every full-screen ledger on a phone: a header that shows real numbers, a content
+     area, and a single CLOSE. Portrait: header on top, CLOSE along the bottom. Landscape: content on
+     the left, a rail on the right holding the action buttons with CLOSE at its foot. */
+  function mScreen(ctx, title, o) {
+    o = o || {};
+    var vw = Viewport.w, vh = Viewport.h, port = Viewport.portrait, P = Viewport.PAL;
+    var sf = Viewport.safe || { top: 0, right: 0, bottom: 0, left: 0 };
+    mBg(ctx);
+    var sh = { port: port, hot: [] };
+    var info = o.info !== undefined ? o.info : ('GOLD ' + gold() + ' G   HOARD ' + ((Crew.S && Crew.S.hoard) | 0) + ' G');
+    if (port) {
+      var closeH = 70, closeY = vh - closeH - 10 - sf.bottom;
+      Art.panel(ctx, 8, 72, 464, 60, 'hud');
+      Art.text(ctx, Viewport.clipText(title, 24), 20, 80, { color: 'brass', scale: 2, shadow: 'dark' });
+      if (o.tag) Art.text(ctx, Viewport.clipText(o.tag, 14), 462, 80, { color: o.tagCol || 'bone', align: 'right', scale: 2, shadow: 'dark' });
+      Art.text(ctx, Viewport.clipText(info, 36), 20, 106, { color: 'steel', scale: 2, shadow: 'dark' });
+      sh.x = 8; sh.y = 142; sh.w = 464; sh.h = closeY - 8 - 142;
+      sh.close = { x: 8, y: closeY, w: 464, h: closeH };
+    } else {
+      var rw = 168, rx = vw - sf.right - rw - 8, lx = 8 + sf.left;
+      Art.panel(ctx, lx, 4, rx - 8 - lx, 46, 'hud');
+      Art.text(ctx, Viewport.clipText(title, 22), lx + 12, 10, { color: 'brass', scale: 2, shadow: 'dark' });
+      if (o.tag) Art.text(ctx, Viewport.clipText(o.tag, 12), rx - 20, 10, { color: o.tagCol || 'bone', align: 'right', scale: 2, shadow: 'dark' });
+      Art.text(ctx, Viewport.clipText(info, Math.floor((rx - lx - 28) / 12)), lx + 12, 30, { color: 'steel', scale: 2, shadow: 'dark' });
+      sh.x = lx; sh.y = 56; sh.w = rx - 8 - lx; sh.h = vh - 56 - 8;
+      sh.rail = { x: rx, y: 4, w: rw, h: vh - 4 - 56 - 12 - 4 };
+      sh.close = { x: rx, y: vh - 56 - 8, w: rw, h: 56 };
+    }
+    mBtn(ctx, 'CLOSE', sh.close.x, sh.close.y, sh.close.w, sh.close.h, true, 'brass');
+    sh.hot.push({ x: sh.close.x, y: sh.close.y, w: sh.close.w, h: sh.close.h, act: 'close' });
+    return sh;
+  }
+  /* action buttons: in the portrait flow below the cards, or stacked in the landscape rail. Returns the next free y. */
+  function mActions(ctx, sh, list, y, opt) {
+    opt = opt || {};
+    var port = sh.port, bh = opt.bh || (port ? 60 : 40), gap = opt.gap || (port ? 8 : 5);
+    var x = port ? sh.x : sh.rail.x, w = port ? sh.w : sh.rail.w;
+    var yy = port ? y : sh.rail.y;
+    list.forEach(function (a) {
+      var hot = a.hot || { act: a.act };
+      mBtn(ctx, a.label, x, yy, w, bh, !!a.on, a.col);
+      var h = { x: x, y: yy, w: w, h: bh };
+      for (var k in hot) h[k] = hot[k];
+      sh.hot.push(h);
+      yy += bh + gap;
+    });
+    return port ? yy : y;
+  }
+  function mLines(ctx, txt, x, y, maxChars, maxLines, col) {
+    var ls = Art.wrap(txt, maxChars).slice(0, maxLines);
+    for (var i = 0; i < ls.length; i++) Art.text(ctx, ls[i], x, y + i * 18, { color: col || 'bone', scale: 2, shadow: 'dark' });
+    return y + ls.length * 18;
+  }
+
+  function drawVoyageMobile(ctx, g) {
+    var v = Crew.voyage();
+    var lbl = v ? (v.status === 'under_attack' ? 'UNDER ATTACK' : v.status === 'landfall' ? 'LANDFALL' : v.status === 'done' ? 'DONE' : 'SAILING') : 'NO VOYAGE';
+    var emi = window.Emissary && Emissary.active && Emissary.active();
+    var sh = mScreen(ctx, 'VOYAGE TABLE', { tag: lbl, tagCol: v && v.status === 'under_attack' ? 'red' : 'steel' });
+    var port = sh.port, P = Viewport.PAL, x = sh.x, w = sh.w;
+    var cpl = Math.floor((w - 28) / 12);
+    var y = sh.y;
+    var acts = [];
+    var cardH = port ? 140 : 120;
+    Art.panel(ctx, x, y, w, cardH, 'hud');
+    if (!v) {
+      Art.text(ctx, 'SIGN A CREW VOYAGE', x + 14, y + 12, { color: 'bone', scale: 2, shadow: 'dark' });
+      Art.text(ctx, 'AND SPLIT THE LOOT', x + 14, y + 34, { color: 'steel', scale: 2, shadow: 'dark' });
+      Art.text(ctx, '60% PERSONAL', x + 14, y + 66, { color: 'brass', scale: 2, shadow: 'dark' });
+      Art.text(ctx, '40% HOARD', x + 14, y + 88, { color: 'green', scale: 2, shadow: 'dark' });
+      if (emi) Art.text(ctx, Viewport.clipText('EMISSARY ' + Emissary.grade() + '  JOBS LOCKED TO ' + Emissary.FACTIONS[emi].short, cpl), x + 14, y + cardH - 24, { color: 'red', scale: 2, shadow: 'dark' });
+      acts.push({ label: Viewport.hint('[A] SIGN', 'SIGN VOYAGE'), act: 'sign', on: true });
+    } else {
+      Art.text(ctx, Viewport.clipText('TO ' + v.toName, cpl), x + 14, y + 12, { color: 'bone', scale: 2, shadow: 'dark' });
+      Art.text(ctx, Viewport.clipText(Crew.FACTION[v.faction].name, cpl), x + 14, y + 34, { color: 'steel', scale: 2, shadow: 'dark' });
+      bar(ctx, x + 16, y + 62, w - 32, 12, 1 - Crew.timeLeft(v) / Math.max(1, v.arrivalAt - v.startedAt), v.limping ? '#e85d04' : '#f9c74f');
+      Art.text(ctx, Crew.fmtMs(Crew.timeLeft(v)) + (v.limping ? ' LIMP' : ''), x + 14, y + 86, { color: v.limping ? 'red' : 'brass', scale: 2, shadow: 'dark' });
+      Art.text(ctx, 'HOLD ' + (v.cargo ? v.cargo.length : 0) + '  SUPP ' + v.supplies, x + w - 14, y + 86, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
+      if (v.firstMate) Art.text(ctx, Viewport.clipText('MATE ' + v.firstMate.name, cpl), x + 14, y + cardH - 26, { color: 'bone', scale: 2, shadow: 'dark' });
+      if (v.status === 'under_attack') acts.push({ label: 'MAN CANNONS', act: 'battle', col: 'red', on: true });
+      if (v.status === 'landfall' && !v.stageDone) acts.push({ label: 'ISLAND STAGE', act: 'stage', on: true });
+      acts.push({ label: 'WATCH VOYAGE', act: 'deck' });
+      if (!v.firstMate) acts.push({ label: 'CALL FIRST MATE', act: 'mate' });
+      if (v.status === 'sailing') {
+        var armed = !!(g.cancelArm && Date.now() - g.cancelArm < 4000);
+        acts.push({ label: armed ? 'TAP TO CONFIRM' : 'CANCEL COURSE', act: 'cancelcourse', col: armed ? 'red' : '' });
+      } else acts.push({ label: 'NEW VOYAGE', act: 'sign' });
+    }
+    acts.push({ label: 'CREW ROSTER', act: 'crew' });
+    y += cardH + 8;
+    y = mActions(ctx, sh, acts, y);
+    /* crew SOS cards, then the logbook fills what is left */
+    var sos = Crew.sosList();
+    var bottom = sh.y + sh.h;
+    for (var i = 0; i < sos.length && i < 2; i++) {
+      var s = sos[i];
+      if (port && y + 64 > bottom - 120) break;
+      var bt = s.v.boss ? s.v.boss.type : (s.v.encounter || {}).type || 'skelly_sloop';
+      if (port) {
+        Art.panel(ctx, x, y, w, 64, 'hud');
+        Art.text(ctx, Viewport.clipText('SOS ' + s.ownerName + ' ' + Crew.BOSSES[bt].short, 22), x + 12, y + 24, { color: 'red', scale: 2, shadow: 'dark' });
+        mBtn(ctx, 'HELP', x + w - 130, y + 2, 126, 60, true, 'red');
+        sh.hot.push({ x: x + w - 130, y: y + 2, w: 126, h: 60, act: 'battle2', owner: s.owner });
+        y += 72;
+      }
+    }
+    if (!port && sos.length) {
+      var s0 = sos[0], bt0 = s0.v.boss ? s0.v.boss.type : (s0.v.encounter || {}).type || 'skelly_sloop';
+      Art.panel(ctx, x, y, w, 44, 'hud');
+      Art.text(ctx, Viewport.clipText('SOS ' + s0.ownerName + ' ' + Crew.BOSSES[bt0].short, 26), x + 12, y + 14, { color: 'red', scale: 2, shadow: 'dark' });
+      mBtn(ctx, 'HELP', x + w - 110, y, 106, 44, true, 'red');
+      sh.hot.push({ x: x + w - 110, y: y, w: 106, h: 44, act: 'battle2', owner: s0.owner });
+    }
+    var ly = port ? y : y + (sos.length ? 52 : 0);
+    var lh = bottom - ly;
+    if (port) lh = Math.min(lh, Crew.log().length ? 360 : 120);
+    if (lh >= 60) {
+      Art.panel(ctx, x, ly, w, lh, 'parch');
+      Art.text(ctx, sos.length ? 'CREW LOGBOOK' : 'THE CREW IS QUIET', x + 14, ly + 10, { color: 'red', scale: 2, shadow: null });
+      var log = Crew.log(), yy = ly + 34, per = Math.floor((w - 28) / 12);
+      for (var j = 0; j < log.length; j++) {
+        var ls = Art.wrap(log[j].text, per).slice(0, 2);
+        if (yy + ls.length * 18 > ly + lh - 6) break;
+        for (var k = 0; k < ls.length; k++) Art.text(ctx, ls[k], x + 14, yy + k * 18, { color: 'ink', scale: 2, shadow: null });
+        yy += ls.length * 18 + 6;
+      }
+    }
+    return sh.hot;
+  }
+
+  function drawCrewMobile(ctx, g) {
+    var online = Crew.online();
+    var sh = mScreen(ctx, 'CREW ROSTER', {
+      tag: online ? (Crew.world().code + ' ' + Crew.S.memberCount + '/4') : 'OFFLINE',
+      tagCol: online ? (Crew.netOk() ? 'green' : 'red') : 'steel',
+      info: online ? (Crew.netOk() ? Crew.S.crewName : Crew.S.crewName + '  LINK DOWN') : 'LOCAL CREW ' + Crew.S.crewName
+    });
+    var x = sh.x, w = sh.w, y = sh.y, P = Viewport.PAL, bottom = sh.y + sh.h;
+    var cpl = Math.floor((w - 28) / 12);
+    var v = Crew.voyage();
+    var port = sh.port, capH = port ? 76 : 52, gap = port ? 8 : 4;
+    Art.panel(ctx, x, y, w, capH, 'hud');
+    rr(ctx, P.brass, x, y, 4, capH);
+    Art.text(ctx, Viewport.clipText(me().name + ' (YOU)', cpl), x + 16, y + 8, { color: 'brass', scale: 2, shadow: 'dark' });
+    Art.text(ctx, Viewport.clipText(v ? 'TO ' + v.toName + '  ' + Crew.fmtMs(Crew.timeLeft(v)) : 'NO VOYAGE SIGNED', cpl), x + 16, y + 30, { color: 'bone', scale: 2, shadow: 'dark' });
+    if (port && v && v.firstMate) Art.text(ctx, Viewport.clipText('MATE ' + v.firstMate.name, cpl), x + 16, y + 54, { color: 'steel', scale: 2, shadow: 'dark' });
+    y += capH + gap;
+    var fv = Crew.friendVoyages();
+    var rowH = port ? 92 : 43;
+    for (var i = 0; i < fv.length; i++) {
+      if (y + rowH > bottom - (port ? 84 : 0)) break;
+      var f = fv[i].friend, fvoy = fv[i].v;
+      var sos = fvoy.status === 'under_attack';
+      var boarding = Crew.boarding() && Crew.boarding().owner === f.id;
+      Art.panel(ctx, x, y, w, rowH, 'hud');
+      if (sos) rr(ctx, P.red || '#c1121f', x, y, 4, rowH);
+      Art.text(ctx, Viewport.clipText(f.name, 20), x + 16, y + (port ? 10 : 5), { color: 'bone', scale: 2, shadow: 'dark' });
+      Art.text(ctx, port ? (sos ? 'CREW SOS' : fvoy.status === 'landfall' ? 'LANDFALL' : 'SAILING') : (sos ? 'CREW SOS' : boarding ? 'ON BOARD' : 'TAP TO BOARD'), x + w - 14, y + (port ? 10 : 5), { color: sos ? 'red' : (!port && !boarding) ? 'brass' : boarding ? 'green' : 'steel', align: 'right', scale: 2, shadow: 'dark' });
+      Art.text(ctx, Viewport.clipText('TO ' + fvoy.toName + ' ' + Crew.fmtMs(Crew.timeLeft(fvoy)), cpl), x + 16, y + (port ? 34 : 23), { color: 'steel', scale: 2, shadow: 'dark' });
+      if (port) Art.text(ctx, boarding ? 'ON BOARD  TAP TO LEAVE' : 'TAP TO BOARD AS MATE', x + 16, y + 62, { color: boarding ? 'green' : 'brass', scale: 2, shadow: 'dark' });
+      sh.hot.push({ x: x, y: y, w: w, h: rowH, act: boarding ? 'unboard' : 'board', owner: f.id });
+      y += rowH + gap;
+    }
+    if (!fv.length) {
+      Art.panel(ctx, x, y, w, 76, 'hud');
+      Art.text(ctx, 'NO CREWMATES AT SEA.', x + 16, y + 12, { color: 'bone', scale: 2, shadow: 'dark' });
+      Art.text(ctx, 'THEIR VOYAGES SHOW HERE.', x + 16, y + 38, { color: 'steel', scale: 2, shadow: 'dark' });
+      y += 84;
+    }
+    if (port && bottom - y >= 60) {
+      Art.panel(ctx, x, y, w, Math.min(84, bottom - y), 'hud');
+      mLines(ctx, 'A FIRST MATE EARNS A 25% BONUS CUT ON TURN-IN.', x + 14, y + 12, cpl, Math.max(1, Math.min(3, Math.floor((bottom - y - 16) / 18))), 'steel');
+    }
+    return sh.hot;
+  }
+
   function drawShop(ctx, g) { return isMob() ? drawShopMobile(ctx, g) : drawShopLegacy(ctx, g); }
   function drawTavern(ctx, g) { return isMob() ? drawTavernMobile(ctx, g) : drawTavernLegacy(ctx, g); }
   function drawTally(ctx, g) { return isMob() ? mobileCabinet(ctx, 'TURN-IN TALLY', drawTallyLegacy, g) : drawTallyLegacy(ctx, g); }
-  function drawVoyage(ctx, g) { return isMob() ? mobileCabinet(ctx, 'VOYAGE TABLE', drawVoyageLegacy, g) : drawVoyageLegacy(ctx, g); }
-  function drawCrew(ctx, g) { return isMob() ? mobileCabinet(ctx, 'CREW ROSTER', drawCrewLegacy, g) : drawCrewLegacy(ctx, g); }
+  function drawVoyage(ctx, g) { return isMob() ? drawVoyageMobile(ctx, g) : drawVoyageLegacy(ctx, g); }
+  function drawCrew(ctx, g) { return isMob() ? drawCrewMobile(ctx, g) : drawCrewLegacy(ctx, g); }
   function drawDeck(ctx, g) {
     if (isMob() && window.Viewport && Viewport.portrait) return drawDeckMobile(ctx, g);
     if (isMob() && window.Viewport && Viewport.landscape) return drawDeckLandscape(ctx, g);
@@ -749,7 +938,7 @@
     }
     Art.text(ctx, 'PERSONAL ' + gold() + '   HOARD ' + hoard(), 240, Math.min(240, y + 10), { color: 'ink', align: 'center', shadow: null });
     Art.panel(ctx, 148, 252, 184, 22, 'dark');
-    Art.text(ctx, '[A] STOW THE TALLY', 240, 259, { color: 'gold', align: 'center', shadow: 'dark' });
+    Art.text(ctx, Viewport.hint('[A] STOW THE TALLY', 'TAP TO STOW THE TALLY'), 240, 259, { color: 'gold', align: 'center', shadow: 'dark' });
     hot.push({ x: 0, y: 0, w: W, h: H, act: 'close' });
     return hot;
   }
@@ -798,10 +987,10 @@
       Art.text(ctx, '60% PERSONAL', 396, 110, { color: 'gold', align: 'center', shadow: 'dark' });
       Art.text(ctx, '40% HOARD', 396, 122, { color: 'green', align: 'center', shadow: 'dark' });
       button(ctx, 344, 140, 104, 22, 'green');
-      Art.text(ctx, '[A] SIGN', 396, 148, { color: 'white', align: 'center', shadow: 'dark' });
+      Art.text(ctx, Viewport.hint('[A] SIGN', 'SIGN'), 396, 148, { color: 'white', align: 'center', shadow: 'dark' });
       /* hit area is taller than the 22px plate so a thumb lands on it (nothing else lives below) */
       hot.push({ x: 336, y: 128, w: 120, h: 62, act: 'sign' });
-      Art.text(ctx, CREW_HINT, 240, 285, { color: 'teal', align: 'center', shadow: 'dark' });
+      Art.text(ctx, crewHint(), 240, 285, { color: 'teal', align: 'center', shadow: 'dark' });
       return hot;
     }
     Art.text(ctx, 'TO ' + v.toName, 396, 68, { color: 'white', align: 'center', shadow: 'dark' });
@@ -823,7 +1012,11 @@
     if (v.status === 'landfall' && !v.stageDone) btn('ISLAND STAGE', 'stage');
     btn('WATCH VOYAGE', 'deck');
     if (!v.firstMate) btn('CALL FIRST MATE', 'mate');
-    btn('NEW VOYAGE', 'sign');
+    /* a sailing voyage can only be cancelled (signing another would do nothing); two taps, the first arms it */
+    if (v.status === 'sailing') {
+      var armed = !!(g.cancelArm && Date.now() - g.cancelArm < 4000);
+      btn(armed ? 'TAP TO CONFIRM' : 'CANCEL COURSE', 'cancelcourse', armed ? '#c1121f' : '');
+    } else btn('NEW VOYAGE', 'sign');
     btn('CREW ROSTER', 'crew');
     hot.push({ x: 20, y: 36, w: 300, h: 12, act: 'close' });
 
@@ -861,10 +1054,11 @@
       Art.text(ctx, txt, 30, ly, { color: j === 0 ? 'dark' : 'brown', shadow: null });
       ly += 10;
     }
-    Art.text(ctx, CREW_HINT, 240, 285, { color: 'teal', align: 'center', shadow: 'dark' });
+    Art.text(ctx, crewHint(), 240, 285, { color: 'teal', align: 'center', shadow: 'dark' });
     return hot;
   }
-  var CREW_HINT = '[<] [>] SWITCH   [B] CLOSE   [A] OPEN';
+  /* touch phones already have a CLOSE plate and tappable rows, so the key legend only shows on desktop */
+  function crewHint() { return Viewport.hint('[<] [>] SWITCH   [B] CLOSE   [A] OPEN', ''); }
 
   /* ================= CREW / FIRST MATE BOARDING ================= */
   function drawCrewLegacy(ctx, g) {
@@ -892,7 +1086,7 @@
       Art.text(ctx, 'TO ' + fvoy.toName + '   ' + Crew.fmtMs(Crew.timeLeft(fvoy)), 32, y + 11, { color: 'brown', shadow: null });
       var boarding = Crew.boarding() && Crew.boarding().owner === f.id;
       button(ctx, 320, y + 20, 128, 15, boarding ? 'green' : 'wood');
-      Art.text(ctx, boarding ? 'ON BOARD AS MATE' : '[A] BOARD AS MATE', 384, y + 24, { color: 'white', align: 'center', shadow: null });
+      Art.text(ctx, boarding ? 'ON BOARD AS MATE' : Viewport.hint('[A] BOARD AS MATE'), 384, y + 24, { color: 'white', align: 'center', shadow: null });
       /* the whole crewmate row is the target, so a thumb never needs the 15px plate */
       hot.push({ x: 24, y: y - 4, w: 432, h: 38, act: boarding ? 'unboard' : 'board', owner: f.id });
       y += 42;
@@ -901,7 +1095,7 @@
     if (window.ShipName && ShipName.plaque) ShipName.plaque(ctx, 24, 220, 150, ShipName.crest());
     Art.text(ctx, 'TAP A CREWMATE TO HOP ABOARD AS FIRST MATE.', 240, 248, { color: 'brown', align: 'center', shadow: null });
     Art.text(ctx, 'YOUR MATE EARNS A 25% BONUS CUT ON TURN-IN.', 240, 260, { color: 'brown', align: 'center', shadow: null });
-    Art.text(ctx, CREW_HINT, 240, 285, { color: 'teal', align: 'center', shadow: 'dark' });
+    Art.text(ctx, crewHint(), 240, 285, { color: 'teal', align: 'center', shadow: 'dark' });
     hot.push({ x: 12, y: 36, w: 456, h: 10, act: 'close' });
     return hot;
   }
@@ -1169,12 +1363,12 @@
     var info = deckInfo(), v = info.v;
     if (!v) {
       if (window.ShipRaster && ShipRaster.seaScene) ShipRaster.seaScene(ctx, g.time, { w: vw, h: vh, horizon: 270 });
-      else rr(ctx, '#12303f', 0, 0, vw, vh);
-      Art.panel(ctx, 30, 360, 420, 180, 'parch');
-      Art.text(ctx, 'NO VOYAGE TO WATCH', 240, 392, { color: 'ink', align: 'center', scale: 2, shadow: null });
-      Art.text(ctx, 'SIGN A CREW VOYAGE', 240, 428, { color: 'brown', align: 'center', scale: 2, shadow: null });
-      Art.text(ctx, 'AT AN OUTPOST', 240, 452, { color: 'brown', align: 'center', scale: 2, shadow: null });
-      deckBtn(ctx, hot, 140, 492, 200, 56, 'BACK', 'close', 'gold');
+      else R(ctx, 0, 0, vw, vh, '#12303f');
+      Art.panel(ctx, 30, 340, 420, 214, 'hud');
+      Art.text(ctx, 'NO VOYAGE TO WATCH', 240, 366, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
+      Art.text(ctx, 'SIGN A CREW VOYAGE', 240, 404, { color: 'bone', align: 'center', scale: 2, shadow: 'dark' });
+      Art.text(ctx, 'AT AN OUTPOST', 240, 428, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+      deckBtn(ctx, hot, 140, 480, 200, 56, 'BACK', 'close', 'gold');
       return hot;
     }
     var cap = deckCaptain(info), isMate = cap.isMate, atk = v.status === 'under_attack';
@@ -1189,13 +1383,13 @@
     /* supply barrels drift through the clear band between ship and action grid; tap targets follow them */
     addBarrelHot(hot, bcfg.out, bcfg);
 
-    /* top-left parchment: ship name once (clipped), route and faction */
-    Art.panel(ctx, 8, 8, 300, 112, 'parch');
+    /* top-left plaque: ship name, route and faction in the same steel and brass as every other screen */
+    Art.panel(ctx, 8, 8, 300, 112, 'hud');
     var nm = window.ShipName && ShipName.get ? ShipName.get() : 'THE SALTY KEG';
-    Art.text(ctx, isMate ? Viewport.clipText('FIRST MATE OF ' + cap.captain.name, 23) : 'YOUR SLOOP', 20, 20, { color: 'brown', shadow: null });
-    Art.text(ctx, Viewport.clipText(nm, 22), 20, 38, { color: 'ink', shadow: null });
-    Art.text(ctx, Viewport.clipText('TO ' + v.toName, 22), 20, 56, { color: 'brown', shadow: null });
-    Art.text(ctx, Viewport.clipText(Crew.FACTION[v.faction] ? Crew.FACTION[v.faction].name : '', 22), 20, 74, { color: 'brown', shadow: null });
+    Art.text(ctx, isMate ? Viewport.clipText('MATE OF ' + cap.captain.name, 23) : 'YOUR SLOOP', 20, 18, { color: 'steel', scale: 2, shadow: 'dark' });
+    Art.text(ctx, Viewport.clipText(nm, 23), 20, 38, { color: 'brass', scale: 2, shadow: 'dark' });
+    Art.text(ctx, Viewport.fitText('TO ' + String(v.toName).replace(/^THE GLORIOUS /, ''), 276, 2), 20, 60, { color: 'bone', scale: 2, shadow: 'dark' });
+    Art.text(ctx, Viewport.clipText(Crew.FACTION[v.faction] ? Crew.FACTION[v.faction].name : '', 23), 20, 82, { color: 'steel', scale: 2, shadow: 'dark' });
 
     /* top-right dark instrument: timer, hold, supplies, progress, status */
     Art.panel(ctx, 316, 8, 156, 112, 'dark');
@@ -1217,17 +1411,17 @@
       var bl = Math.sin(g.time * 8) > 0;
       Art.panel(ctx, 30, 132, 420, 56, 'parch');
       Art.text(ctx, Viewport.clipText('[!] ' + pe.name, 33), 240, 140, { color: bl ? 'red' : 'ink', align: 'center', scale: 2, shadow: null });
-      Art.text(ctx, Viewport.clipText('[A] ' + pe.verb, 33), 240, 162, { color: 'brown', align: 'center', scale: 2, shadow: null });
+      Art.text(ctx, Viewport.clipText(Viewport.hint('[A] ') + pe.verb, 33), 240, 162, { color: 'brown', align: 'center', scale: 2, shadow: null });
       hot.push({ x: 30, y: 132, w: 420, h: 56, fn: function () { if (window.Extras && Extras.deckA) Extras.deckA(); } });
     } else if (window.Extras) {
       var meal = Extras.S().prov, mk = meal && Extras.PROV ? Extras.PROV[meal.kind] : null;
       var mtxt = meal && mk ? 'MEAL: ' + mk.name + '  ' + (meal.q >= 1 ? 'GOLD' : 'SEARED') : 'NO MEAL - COOK BELOW DECK';
-      Art.panel(ctx, 8, 126, 352, 28, 'dark');
-      Art.text(ctx, Viewport.clipText(mtxt, 27), 16, 133, { color: meal ? 'green' : 'grey', scale: 2, shadow: 'dark' });
-      hot.push({ x: 8, y: 122, w: 352, h: 56, act: 'galley' });
+      Art.panel(ctx, 8, 128, 464, 48, 'hud');
+      Art.text(ctx, Viewport.fitText(mtxt, 440, 2), 20, 144, { color: meal ? 'green' : 'steel', scale: 2, shadow: 'dark' });
+      hot.push({ x: 8, y: 128, w: 464, h: 48, act: 'galley' });
     }
 
-    /* action grid: 3 columns, 56px buttons (45 CSS px), two rows */
+    /* action grid: 2 columns of 56px buttons (45 CSS px), so no button is left on a row by itself */
     var stations = [];
     if (atk) stations.push({ label: 'MAN CANNONS', act: 'battle', col: 'red' });
     stations.push({ label: 'GALLEY', act: 'galley', col: 'gold' });
@@ -1235,7 +1429,7 @@
     if (window.Emissary && Emissary.active && Emissary.active()) stations.push({ label: 'EMISSARY', act: 'emissary', col: 'gold' });
     stations.push({ label: "CROW'S NEST", act: 'spy', col: 'teal' });
     stations.push({ label: 'SEA CHART', act: 'mapdeck', col: 'teal' });
-    var cols = 3, bw = 150, bh = 56, gap = 7, hgap = 6;
+    var cols = 2, bw = 228, bh = 56, gap = 8, hgap = 6;
     var rows = Math.ceil(stations.length / cols), gridH = rows * (bh + hgap) - hgap;
     var gx = Math.round((vw - (cols * bw + (cols - 1) * gap)) / 2);
     var promptY = vh - 82, gy = promptY - 12 - gridH;
@@ -1252,10 +1446,10 @@
     var mate = isMate ? null : (v.firstMate || null);
     var h1, h2;
     if (!isMate) {
-      h1 = mate ? 'HOLD [B] CONCERTINA (MATE)' : 'NO FIRST MATE ABOARD';
-      h2 = 'TAP BARRELS  [A] RESUPPLY';
+      h1 = mate ? Viewport.hint('HOLD [B] CONCERTINA (MATE)', 'MATE PLAYS THE CONCERTINA') : 'NO FIRST MATE ABOARD';
+      h2 = Viewport.hint('TAP BARRELS  [A] RESUPPLY', 'TAP BARRELS TO RESUPPLY');
     } else {
-      h1 = 'HOLD [B] CONCERTINA';
+      h1 = Viewport.hint('HOLD [B] CONCERTINA', 'PLAY THE CONCERTINA');
       h2 = 'TAP BARRELS FOR THE HOLD';
     }
     Art.text(ctx, Viewport.clipText(h1, 26), 300, promptY + 16, { color: 'bone', align: 'center', scale: 2, shadow: 'dark' });
@@ -1270,11 +1464,11 @@
     var info = deckInfo(), v = info.v;
     if (!v) {
       if (window.ShipRaster && ShipRaster.seaScene) ShipRaster.seaScene(ctx, g.time, { w: vw, h: vh, horizon: 104 });
-      else rr(ctx, '#12303f', 0, 0, vw, vh);
-      Art.panel(ctx, 150, 96, 393, 120, 'parch');
-      Art.text(ctx, 'NO VOYAGE TO WATCH', 346, 118, { color: 'ink', align: 'center', scale: 2, shadow: null });
-      Art.text(ctx, 'SIGN A CREW VOYAGE AT AN OUTPOST', 346, 146, { color: 'brown', align: 'center', scale: 2, shadow: null });
-      deckBtn(ctx, hot, 286, 176, 120, 44, 'BACK', 'close', 'gold');
+      else R(ctx, 0, 0, vw, vh, '#12303f');
+      Art.panel(ctx, 150, 80, 393, 150, 'hud');
+      Art.text(ctx, 'NO VOYAGE TO WATCH', 346, 96, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
+      Art.text(ctx, 'SIGN A CREW VOYAGE AT AN OUTPOST', 346, 124, { color: 'bone', align: 'center', scale: 2, shadow: 'dark' });
+      deckBtn(ctx, hot, 286, 164, 120, 44, 'BACK', 'close', 'gold');
       return hot;
     }
     var cap = deckCaptain(info), isMate = cap.isMate, atk = v.status === 'under_attack';
@@ -1288,11 +1482,11 @@
     addBarrelHot(hot, bcfg.out, bcfg);
 
     /* compact top plaques inside the center safe band (clear of DOM top-right buttons) */
-    Art.panel(ctx, 113, 8, 230, 64, 'parch');
+    Art.panel(ctx, 113, 8, 230, 64, 'hud');
     var nm = window.ShipName && ShipName.get ? ShipName.get() : 'THE SALTY KEG';
-    Art.text(ctx, isMate ? Viewport.clipText('FIRST MATE OF ' + cap.captain.name, 16) : 'YOUR SLOOP', 123, 14, { color: 'brown', shadow: null, scale: 2 });
-    Art.text(ctx, Viewport.clipText(nm, 16), 123, 32, { color: 'ink', shadow: null, scale: 2 });
-    Art.text(ctx, Viewport.clipText('TO ' + v.toName, 16), 123, 50, { color: 'brown', shadow: null, scale: 2 });
+    Art.text(ctx, isMate ? Viewport.clipText('MATE OF ' + cap.captain.name, 16) : 'YOUR SLOOP', 123, 14, { color: 'steel', shadow: 'dark', scale: 2 });
+    Art.text(ctx, Viewport.clipText(nm, 16), 123, 32, { color: 'brass', shadow: 'dark', scale: 2 });
+    Art.text(ctx, Viewport.fitText('TO ' + String(v.toName).replace(/^THE GLORIOUS /, ''), 210, 2), 123, 50, { color: 'bone', shadow: 'dark', scale: 2 });
 
     Art.panel(ctx, 349, 8, 230, 64, 'dark');
     Art.text(ctx, Crew.fmtMs(Crew.timeLeft(v)) + (v.limping ? ' LIMP' : ''), 359, 14, { color: v.limping ? 'red' : 'white', scale: 2, shadow: 'dark' });
@@ -1303,19 +1497,19 @@
     var pe = window.Extras ? Extras.pending() : null;
     if (atk) {
       var blink = Math.sin(g.time * 8) > 0;
-      Art.panel(ctx, 113, 78, 466, 28, 'parch');
-      Art.text(ctx, '[!] CREW SOS - MAN CANNONS', 121, 85, { color: blink ? 'red' : 'ink', scale: 2, shadow: null });
+      Art.panel(ctx, 113, 78, 466, 28, 'hud');
+      Art.text(ctx, '[!] CREW SOS - MAN CANNONS', 121, 85, { color: blink ? 'red' : 'brass', scale: 2, shadow: 'dark' });
       hot.push({ x: 113, y: 78, w: 466, h: 28, act: 'battle', owner: info.friend ? info.friend.id : null });
     } else if (pe) {
       var bl = Math.sin(g.time * 8) > 0;
-      Art.panel(ctx, 113, 78, 466, 28, 'parch');
-      Art.text(ctx, Viewport.clipText('[!] ' + pe.name + ' - ' + pe.verb, 36), 121, 85, { color: bl ? 'red' : 'ink', scale: 2, shadow: null });
+      Art.panel(ctx, 113, 78, 466, 28, 'hud');
+      Art.text(ctx, Viewport.clipText('[!] ' + pe.name + ' - ' + pe.verb, 36), 121, 85, { color: bl ? 'red' : 'brass', scale: 2, shadow: 'dark' });
       hot.push({ x: 113, y: 78, w: 466, h: 28, fn: function () { if (window.Extras && Extras.deckA) Extras.deckA(); } });
     } else if (window.Extras) {
       var meal = Extras.S().prov, mk = meal && Extras.PROV ? Extras.PROV[meal.kind] : null;
       var mtxt = meal && mk ? 'MEAL: ' + mk.name + '  ' + (meal.q >= 1 ? 'GOLD' : 'SEARED') : 'NO MEAL - COOK BELOW DECK';
-      Art.panel(ctx, 113, 78, 466, 28, 'dark');
-      Art.text(ctx, Viewport.clipText(mtxt, 36), 121, 85, { color: meal ? 'green' : 'grey', scale: 2, shadow: 'dark' });
+      Art.panel(ctx, 113, 78, 466, 28, 'hud');
+      Art.text(ctx, Viewport.clipText(mtxt, 36), 121, 85, { color: meal ? 'green' : 'steel', scale: 2, shadow: 'dark' });
       hot.push({ x: 113, y: 78, w: 466, h: 28, act: 'galley' });
     }
 
@@ -1328,7 +1522,7 @@
     stations.push({ label: "CROW'S NEST", act: 'spy', col: 'teal' });
     stations.push({ label: 'SEA CHART', act: 'mapdeck', col: 'teal' });
     stations.push({ label: 'BACK', act: 'close', col: 'gold' });
-    var cols = 4, bw = 112, bh = 42, gap = 6, hgap = 6;
+    var cols = Math.min(stations.length, 5), gap = 6, hgap = 6, bh = 42, bw = Math.floor((vw - 16 - (cols - 1) * gap) / cols);
     var rows = Math.ceil(stations.length / cols), gridH = rows * (bh + hgap) - hgap;
     var gx = Math.round((vw - (cols * bw + (cols - 1) * gap)) / 2), gy = vh - 8 - gridH;
     for (var s = 0; s < stations.length; s++) {
@@ -1424,10 +1618,10 @@
     /* watch prompts on a parchment strip, dark ink so it always reads */
     Art.panel(ctx, 60, 288, 360, 26, 'parch');
     if (!isMate) {
-      Art.text(ctx, mate ? 'HOLD [B] CONCERTINA (MATE ONLY)' : 'NO FIRST MATE ABOARD', 240, 293, { color: mate ? 'brown' : 'brown', align: 'center', shadow: null });
-      Art.text(ctx, 'TAP BARRELS   [A] RESUPPLY   [B] BACK', 240, 303, { color: 'ink', align: 'center', shadow: null });
+      Art.text(ctx, mate ? Viewport.hint('HOLD [B] CONCERTINA (MATE ONLY)', 'MATE PLAYS THE CONCERTINA') : 'NO FIRST MATE ABOARD', 240, 293, { color: mate ? 'brown' : 'brown', align: 'center', shadow: null });
+      Art.text(ctx, Viewport.hint('TAP BARRELS   [A] RESUPPLY   [B] BACK', 'TAP BARRELS TO RESUPPLY'), 240, 303, { color: 'ink', align: 'center', shadow: null });
     } else {
-      Art.text(ctx, 'HOLD [B] TO PLAY THE CONCERTINA', 240, 293, { color: 'ink', align: 'center', shadow: null });
+      Art.text(ctx, Viewport.hint('HOLD [B] TO PLAY THE CONCERTINA', 'PLAY THE CONCERTINA'), 240, 293, { color: 'ink', align: 'center', shadow: null });
       Art.text(ctx, 'TAP BARRELS FOR THEIR HOLD', 240, 303, { color: 'brown', align: 'center', shadow: null });
     }
     /* the ship's name on a carved board over the taffrail, clear of the hull and wake */
@@ -1438,7 +1632,7 @@
       var bl = Math.sin(g.time * 8) > 0;
       Art.panel(ctx, 110, 78, 260, 34, 'parch');
       Art.text(ctx, '[!] ' + pe.name, 240, 84, { color: bl ? 'red' : 'ink', align: 'center', shadow: null });
-      Art.text(ctx, '[A] ' + pe.verb, 240, 97, { color: 'brown', align: 'center', shadow: null });
+      Art.text(ctx, Viewport.hint('[A] ') + pe.verb, 240, 97, { color: 'brown', align: 'center', shadow: null });
     }
     Art.panel(ctx, 400, 54, 74, 16, 'dark');
     Art.text(ctx, 'GALLEY [DN]', 437, 58, { color: 'gold', align: 'center', shadow: 'dark' });
@@ -1446,11 +1640,11 @@
     /* watch stations: the captain keeps the helm while the 3/4 ship runs her course.
        Every invisible hit box is 56 canvas px tall = 44 CSS px at 390 wide. */
     /* three stacked stations, each 38 buffer px tall (46 CSS px at 844x390) with its own non-overlapping hit box */
-    Art.panel(ctx, 6, 80, 92, 38, 'dark'); Art.text(ctx, 'FISH [F]', 52, 95, { color: 'teal', align: 'center', shadow: 'dark' });
+    Art.panel(ctx, 6, 80, 92, 38, 'dark'); Art.text(ctx, Viewport.hint('FISH [F]', 'FISH'), 52, 95, { color: 'teal', align: 'center', shadow: 'dark' });
     hot.push({ x: 6, y: 80, w: 92, h: 38, act: 'fish' });
-    Art.panel(ctx, 6, 120, 92, 38, 'dark'); Art.text(ctx, 'CROW\'S NEST [S]', 52, 135, { color: 'teal', align: 'center', shadow: 'dark' });
+    Art.panel(ctx, 6, 120, 92, 38, 'dark'); Art.text(ctx, Viewport.hint('CROW\'S NEST [S]', 'CROW\'S NEST'), 52, 135, { color: 'teal', align: 'center', shadow: 'dark' });
     hot.push({ x: 6, y: 120, w: 92, h: 38, act: 'spy' });
-    Art.panel(ctx, 6, 160, 92, 38, 'dark'); Art.text(ctx, '[M] MAP TABLE', 52, 175, { color: 'teal', align: 'center', shadow: 'dark' });
+    Art.panel(ctx, 6, 160, 92, 38, 'dark'); Art.text(ctx, Viewport.hint('[M] MAP TABLE'), 52, 175, { color: 'teal', align: 'center', shadow: 'dark' });
     hot.push({ x: 6, y: 160, w: 92, h: 38, act: 'mapdeck' });
     if (v.tailwind) Art.text(ctx, 'TAILWIND USED', 474 + lhx, 60, { color: 'gold', align: 'right', shadow: 'dark' });
     /* the emissary pennant at the mainmast head, and the desk chip beside the galley door */
@@ -1565,7 +1759,7 @@
     Art.text(ctx, st.txt, st.x + st.w / 2, st.y + 6, { color: 'white', align: 'center', shadow: 'dark' });
     hot.push({ x: st.x, y: st.y, w: st.w, h: 20, act: 'resetcrew', index: RESET.step + 1 });
     button(ctx, 40, 230, 110, 20, 'green');
-    Art.text(ctx, '[B] KEEP MY CREW', 95, 236, { color: 'green', align: 'center', shadow: 'dark' });
+    Art.text(ctx, Viewport.hint('[B] KEEP MY CREW'), 95, 236, { color: 'green', align: 'center', shadow: 'dark' });
     hot.push({ x: 40, y: 230, w: 110, h: 20, act: 'resetcrew', index: 0 });
   }
   /* Portrait/landscape full-buffer triple-lock reset: every button is 56-72 logical px tall. */
@@ -1623,13 +1817,14 @@
 
   window.Screens = {
     resetAct: resetAct, resetOpen: function () { return RESET.step > 0; },
-    stage: function (ctx, title, fn, g, o) { return isMob() ? mobileCabinet(ctx, title, fn, g, o) : fn(ctx, g); },
+    stage: function (ctx, title, fn, g, o) { return (isMob() && !(o && o.native)) ? mobileCabinet(ctx, title, fn, g, o) : fn(ctx, g); },
     stageOrigin: function (o) {
       o = o || {}; var port = Viewport.portrait;
       return { x: port ? 0 : Math.round((Viewport.w - W) / 2), y: port ? (o.top !== undefined ? o.top : Math.round((Viewport.h - H) / 2)) : 0 };
     },
     drawShop: drawShop, drawTavern: drawTavern, drawTally: drawTally,
     drawVoyage: drawVoyage, drawCrew: drawCrew, drawDeck: drawDeck, drawDeckBackdrop: drawDeckBackdrop,
-    deckBarrel: deckBarrel, bar: bar, CATS: CATS
+    shell: mScreen, btn: mBtn, actions: mActions, bar: bar,
+    deckBarrel: deckBarrel, CATS: CATS
   };
 })();

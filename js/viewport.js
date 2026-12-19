@@ -161,6 +161,39 @@
     return s;
   }
 
+  /* True on phones/tablets (no hover, coarse pointer) or whenever the phone layout is active.
+     Desktop keyboard players keep their [A]/[B] wording. */
+  var coarse = null;
+  function isTouch() {
+    if (V.mobile) return true;
+    if (coarse === null) {
+      try { coarse = !!(window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches); } catch (e) { coarse = false; }
+    }
+    return coarse;
+  }
+  /* Keyboard-wording on desktop, touch-wording on phones. hint('[A] OPEN', 'TAP TO OPEN');
+     with no touch text the [A]/[B]/[<]/[>] key tokens are simply dropped; '' hides the line. */
+  function hint(kb, touch) {
+    if (!isTouch()) return kb;
+    if (touch !== undefined) return touch;
+    return String(kb).replace(/\[[A-Z<>!]{1,2}\]\s*/g, '').replace(/\s{2,}/g, '  ').replace(/^\s+|\s+$/g, '');
+  }
+  /* Fit a label into maxPx of bitmap-font width: whole if it fits, else cut at a word and end in '..'.
+     Never overprints and never leaves a dangling half word. */
+  function fitText(s, maxPx, scale) {
+    s = String(s === undefined || s === null ? '' : s).toUpperCase();
+    var tw = function (t) { return window.Art && Art.textWidth ? Art.textWidth(t, scale || 1) : t.length * 6 * (scale || 1); };
+    if (tw(s) <= maxPx) return s;
+    var words = s.split(' '), out = '';
+    for (var i = 0; i < words.length; i++) {
+      var t = out ? out + ' ' + words[i] : words[i];
+      if (tw(t + '..') > maxPx) break;
+      out = t;
+    }
+    if (!out) { out = s; while (out.length > 1 && tw(out + '..') > maxPx) out = out.slice(0, -1); }
+    return out + '..';
+  }
+
   function wrap(s, maxChars) {
     if (window.Art && Art.wrap) return Art.wrap(String(s || ''), maxChars);
     var words = String(s || '').split(' '), out = [], cur = '';
@@ -192,7 +225,7 @@
   window.Viewport = {
     PAL: PAL, V: V, DENSITY: DENSITY,
     measure: measure, setBody: setBody, legacyOffset: legacyOffset,
-    box: box, divider: divider, bar: bar, clipText: clipText, wrap: wrap, color: color, text: text,
+    box: box, divider: divider, bar: bar, clipText: clipText, fitText: fitText, hint: hint, isTouch: isTouch, wrap: wrap, color: color, text: text,
     portrait: function () { return V.portrait; },
     landscape: function () { return V.landscape; },
     mobile: function () { return V.mobile; }

@@ -654,6 +654,7 @@
       case 'resetcrew': Screens.resetAct(h.index); break;
       case 'rest': tavernRest(); break;
       case 'sign': signVoyage(); break;
+      case 'cancelcourse': cancelCourseTap(); break;
       case 'battle': openBattle(h.owner || null); break;
       case 'battle2': openBattle(h.owner); break;
       case 'stage': openStage(); break;
@@ -666,7 +667,7 @@
       case 'galley': Extras.open('galley'); break;
       case 'emissary': if (window.Emissary) Emissary.open(); break;
       case 'pick': if (window.Emissary && G.state === 'emissary') Emissary.act({ act: 'pick', index: h.index }); break;
-      case 'raise': case 'lower': if (window.Emissary && G.state === 'emissary') Emissary.act({ act: h.act }); break;
+      case 'raise': case 'lower': case 'vance': if (window.Emissary && G.state === 'emissary') Emissary.act({ act: h.act }); break;
       case 'fish': openFishing(); break;
       case 'spy': G.spyView = !G.spyView; G.state = 'play'; Chiptune.sfx('ui'); addToast(G.spyView ? 'SPYGLASS UP' : 'SPYGLASS DOWN', 'teal'); break;
       case 'mapdeck': G.mapFrom = 'deck'; G.deckHold = false; G.state = 'map'; G.mapTab = 0; G.mapPopup = null; G.mapSel = null; if (window.UI && UI.chartStartFollow) UI.chartStartFollow(G); Chiptune.sfx('map'); break;
@@ -723,7 +724,9 @@
   /* the opening menu: the d-pad moves the focus, [A] takes the focused row, a tap does both */
   function titleAct(act) {
     if (act === 'account') { if (window.Account) Account.open(); return; }
-    if (act === 'new') { if (window.Pirate) Pirate.open(); else newGame(); return; }
+    if (act === 'newno') { G.titleConfirm = false; G.titleSel = 0; return; }
+    if (act === 'new' && G.hasSave && vpMobile() && !G.titleConfirm) { G.titleConfirm = true; G.titleSel = 1; return; }
+    if (act === 'new' || act === 'newyes') { G.titleConfirm = false; if (window.Pirate) Pirate.open(); else newGame(); return; }
     if (act === 'continue') {
       if (load()) {
         G.state = 'play';
@@ -995,6 +998,21 @@
     Chiptune.sfx('sail');
     addToast('VOYAGE SIGNED: ' + v.toName + '  ETA ' + Crew.fmtMs(Crew.timeLeft(v)), 'gold');
   }
+  /* Cancel a sailing course from the Voyage Table. The first tap arms it, a second tap within 4s confirms;
+     the sloop stays wherever the route clock says she is. Only valid on the voyage screen. */
+  function cancelCourseTap() {
+    if (G.state !== 'voyage' || !window.Expedition || !Expedition.cancelCourse) return;
+    var v = Crew.voyage();
+    if (!v || v.status !== 'sailing') { Chiptune.sfx('error'); G.cancelArm = 0; return; }
+    if (!G.cancelArm || Date.now() - G.cancelArm >= 4000) {
+      G.cancelArm = Date.now(); Chiptune.sfx('ui');
+      addToast('TAP AGAIN TO CANCEL THE COURSE', 'gold');
+      return;
+    }
+    G.cancelArm = 0;
+    if (Expedition.cancelCourse()) { G.state = 'play'; Chiptune.sfx('ui'); }
+    else { Chiptune.sfx('error'); addToast('TOO LATE, SHE IS ARRIVING', 'grey'); }
+  }
   function assignMate() {
     var friends = Crew.friends();
     var v = Crew.voyage();
@@ -1218,8 +1236,10 @@
     var halfW = VW() / 2 / z, halfH = VH() / 2 / z;
     tx = clamp(tx, halfW, World.SIZE - halfW);
     ty = clamp(ty, halfH, World.SIZE - halfH);
-    G.cam.x = lerp(G.cam.x, tx, Math.min(1, dt * 6));
-    G.cam.y = lerp(G.cam.y, ty, Math.min(1, dt * 6));
+    /* a timed voyage moves the sloop far faster than the glide can follow: lock the lens onto it */
+    var camK = (G.mode === 'sail' && window.Expedition && Expedition.sailing && Expedition.sailing()) ? 1 : Math.min(1, dt * 6);
+    G.cam.x = lerp(G.cam.x, tx, camK);
+    G.cam.y = lerp(G.cam.y, ty, camK);
     if (G.camLock) { G.cam.x = G.camLock.x; G.cam.y = G.camLock.y; }
 
     /* autosave */
@@ -1389,20 +1409,25 @@
     /* SPY / MUSIC / MAP belong to the open-sea HUD only: every overlay owns the whole screen and
        its own close button, so the DOM cluster never sits on a tab row or steals a close tap */
     var topHide = cut || (G.state !== 'play' && G.state !== 'title');
+    /* the chart button has no use on the title; the phone title shows only MUSIC */
+    var bm = document.getElementById('btnMap'), mapOff = G.state === 'title' && vpMobile();
+    if (bm && bm.style.display !== (mapOff ? 'none' : '')) bm.style.display = mapOff ? 'none' : '';
     var sailbar = !topHide && !cut && !castoffNow() && G.state === 'play' && G.mode === 'sail' && vpMobile();
     if (topHide !== lastTopHide || sailbar !== lastSailbar) {
       lastTopHide = topHide; lastSailbar = sailbar;
       var tr = document.getElementById('topRight');
       if (tr) { tr.classList.toggle('ovl', topHide); tr.classList.toggle('sailbar', sailbar); }
     }
-    if (hide !== lastTouchHide) {
-      lastTouchHide = hide;
-      var dp = document.getElementById('dpad'), ab = document.getElementById('abtns');
-      var v = hide ? 'none' : '';
-      if (dp && dp.style.display !== v) dp.style.display = v;
-      if (ab && ab.style.display !== v) ab.style.display = v;
-    }
-    /* B says what it does at sea and in battle; A mirrors the contextual prompt / station */
+    /* a timed voyage steers itself: the D-pad has no use then, so it hides and the view is clear */
+    var autoSail = !hide && G.state === 'play' && G.mode === 'sail' && !!(window.Expedition && Expedition.sailing && Expedition.sailing());
+    var hideKey = (hide ? 1 : 0) + (autoSail ? 2 : 0);
+    if (hideKey === lastTouchHide) return;
+    lastTouchHide = hideKey;
+    var dp = document.getElementById('dpad'), ab = document.getElementById('abtns');
+    var v = hide ? 'none' : '', vDp = (hide || autoSail) ? 'none' : '';
+    if (dp && dp.style.display !== vDp) dp.style.display = vDp;
+    if (ab && ab.style.display !== v) ab.style.display = v;
+    /* B says what it does at sea; A mirrors the contextual prompt / station */
     var aCap = 'ACT', bCap = 'SAIL/RUN';
     if (G.state === 'play' && G.mode === 'sail' && !hide) {
       bCap = 'SAILS';
@@ -1467,8 +1492,8 @@
     if (window.Life && Life.night() && World.lanterns) drawNightGlow();
     if (G.state === 'voyagelog' && window.Expedition) { G.hotspots = Screens.stage(ctx, "CAPTAIN'S VOYAGE LOG", Expedition.drawLog, G, { head: 'ANCHOR DOWN', hint: 'TAP ANYWHERE TO CLOSE', top: 190 }); return; }
     if (G.state === 'shipname' && window.ShipName) { G.hotspots = ShipName.draw(ctx, G); return; }
-    if (G.state === 'commend' && window.Cmd) { G.hotspots = Screens.stage(ctx, 'COMMENDATIONS', Cmd.draw, G, { head: 'CAPTAIN LEDGER', hint: 'TAP A TAB OR USE ARROWS', top: 190 }); return; }
-    if (G.state === 'emissary' && window.Emissary) { G.hotspots = Screens.stage(ctx, 'EMISSARY TABLE', Emissary.draw, G, { head: 'RAISE ONE FLAG', hint: 'TAP A FACTION, THEN RAISE IT', top: 190 }); return; }
+    if (G.state === 'commend' && window.Cmd) { G.hotspots = Screens.stage(ctx, 'COMMENDATIONS', Cmd.draw, G, { head: 'CAPTAIN LEDGER', hint: 'TAP A TAB. TAP CLOSE TO LEAVE', top: 190, native: true }); return; }
+    if (G.state === 'emissary' && window.Emissary) { G.hotspots = Screens.stage(ctx, 'EMISSARY TABLE', Emissary.draw, G, { head: 'RAISE ONE FLAG', hint: 'TAP A FACTION, THEN RAISE IT', top: 190, native: true }); return; }
     if (G.state === 'arcscroll' && window.Arc) {
       G.hotspots = Arc.drawScroll(ctx, G.time);
     } else if (G.state === 'extra') {
@@ -1486,7 +1511,7 @@
     } else if (G.state === 'tavern') {
       G.hotspots = Screens.drawTavern(ctx, G);
     } else if (G.state === 'restore' && window.Restoration) {
-      G.hotspots = Screens.stage(ctx, 'K-11 RESTORATION', Restoration.drawScreen, G, { head: 'THE GLORIOUS SEA DOG', hint: 'TAP A STAGE TO BUILD IT', top: 170 });
+      G.hotspots = Screens.stage(ctx, 'K-11 RESTORATION', Restoration.drawScreen, G, { head: 'THE GLORIOUS SEA DOG', hint: 'TAP A STAGE TO BUILD IT', top: 170, native: true });
     } else if (G.state === 'tavernroom' && window.Restoration) {
       G.hotspots = Screens.stage(ctx, 'THE SALTY KEG', Restoration.drawRoom, G, { head: 'K-11 TAVERN', hint: 'WALK WITH THE PAD. A TO USE', walk: true, top: 170 });
     } else if (G.state === 'tally') {
@@ -2141,7 +2166,7 @@
     save: save, load: load, newGame: newGame,
     ensureLead: ensureLead, requestLead: requestLead, completeMapAt: completeMapAt,
     stageComplete: stageComplete, openBattle: openBattle, openDeck: openDeck,
-    signVoyage: signVoyage, buyItem: buyItem, equipItem: equipItem,
+    signVoyage: signVoyage, cancelCourseTap: cancelCourseTap, buyItem: buyItem, equipItem: equipItem,
     donate: donate, equipItemById: equipItem, openStage: openStage,
     toast: addToast,
     exploreShore: exploreShore,

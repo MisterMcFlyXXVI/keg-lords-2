@@ -427,9 +427,66 @@
       text(ctx, 'TRADE SYNDICATE LIAISON - TAP TO TALK', 74, 238, { color: 'teal', shadow: 'dark' });
       text(ctx, 'EVERY FLAG YOU RAISE PAYS HIS LEDGER FIRST.', 74, 250, { color: 'grey', shadow: 'dark' });
     }
-    text(ctx, '[<] [>] PICK   [A] CONFIRM   [B] CLOSE', 240, 300, { color: 'white', align: 'center', shadow: 'dark' });
+    text(ctx, Viewport.hint('[<] [>] PICK   [A] CONFIRM   [B] CLOSE', 'TAP A FLAG, THEN RAISE IT'), 240, 300, { color: 'white', align: 'center', shadow: 'dark' });
     return ST.hot;
   }
+
+
+  /* Phone layout: full-width faction rows, a flag/grade panel, real buttons, one CLOSE. */
+  function drawMobile(ctx, g) {
+    g = g || (window.Game && Game.g) || {};
+    var cur = active(), t = g.time || 0, f2 = cur ? FACTIONS[cur] : null;
+    var sh = Screens.shell(ctx, 'EMISSARY TABLE', {
+      tag: f2 ? 'GRADE ' + roman(grade()) : 'NO FLAG', tagCol: f2 ? 'brass' : 'steel',
+      info: 'RANK ' + rankName() + '  TIER ' + factionTier()
+    });
+    ST.hot = sh.hot;
+    var port = sh.port, x = sh.x, w = sh.w, y = sh.y, bottom = sh.y + sh.h, P = Viewport.PAL;
+    var rh = port ? 76 : 44, gap = port ? 6 : 3, cpl = Math.floor((w - 28) / 12), i;
+    for (i = 0; i < IDS.length; i++) {
+      var id = IDS[i], f = FACTIONS[id], sel = ST.sel === i, here = cur === id, can = unlocked(id);
+      Art.panel(ctx, x, y, w, rh, 'hud');
+      if (sel) { ctx.fillStyle = P.brass; ctx.fillRect(x, y, 4, rh); }
+      var ex = x + 14, ey = y + Math.round((rh - 24) / 2);
+      R(ctx, ex - 1, ey - 1, 26, 26, OUT); R(ctx, ex, ey, 24, 24, f.deep);
+      emblem(ctx, id, ex + 2, ey + 2, 2);
+      var tx = x + 50, avail = Math.floor((w - 64) / 12);
+      var flying = here ? 'FLYING ' + roman(grade()) : '';
+      text(ctx, Viewport.clipText(f.name, avail - (flying ? flying.length + 1 : 0)), tx, y + (port ? 12 : 6), { color: can ? (sel ? 'brass' : 'bone') : 'steel', scale: 2, shadow: 'dark' });
+      if (flying) text(ctx, flying, x + w - 12, y + (port ? 12 : 6), { color: 'brass', align: 'right', scale: 2, shadow: 'dark' });
+      text(ctx, Viewport.fitText(can ? f.work : 'LOCKED: BOSUN, 320 XP, OR SHRINE', w - 64, 2), tx, y + (port ? 40 : 24), { color: can ? 'steel' : 'red', scale: 2, shadow: 'dark' });
+      sh.hot.push({ x: x, y: y, w: w, h: rh, act: 'pick', index: i });
+      y += rh + gap;
+    }
+    var acts = [];
+    if (!cur) acts.push({ label: port ? Viewport.clipText('RAISE ' + FACTIONS[IDS[ST.sel]].short + ' FLAG', 36) : 'RAISE FLAG', act: 'raise', on: true });
+    else acts.push({ label: (port ? 'LOWER FLAG ' : 'LOWER ') + '+' + Math.round((RETIRE[grade()] || 0) * tierMul()) + 'G', act: 'lower', col: 'red', on: true });
+    if (window.Portraits) acts.push({ label: port ? 'TALK TO VANCE' : 'VANCE', act: 'vance' });
+    if (port) {
+      if (f2 && bottom - y > 230) {
+        var ph = 122;
+        Art.panel(ctx, x, y, w, ph, 'hud');
+        drawPennant(ctx, x + 14, y + 12, 2, t);
+        text(ctx, 'GRADE LADDER', x + 14 + 70, y + 12, { color: 'brass', scale: 2, shadow: 'dark' });
+        text(ctx, 'NEXT ' + Math.round(meter() * 100) + '%  X' + tierMul().toFixed(2), x + w - 12, y + 12, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
+        var mult = cur === 'reaper' ? REAPER_MULT : BASE_MULT, cw = Math.floor((w - 28 - 4 * 6) / 5);
+        for (i = 1; i <= 5; i++) {
+          var cx = x + 14 + (i - 1) * (cw + 6), on = i <= grade();
+          R(ctx, cx, y + 44, cw, 26, on ? (i === grade() ? '#f9c74f' : f2.trim) : '#12202c');
+          R(ctx, cx, y + 44, cw, 2, OUT);
+          text(ctx, roman(i), cx + cw / 2, y + 50, { color: on ? 'ink' : 'steel', align: 'center', scale: 2, shadow: null });
+          text(ctx, mult[i - 1].toFixed(2) + 'X', cx + cw / 2, y + 76, { color: on ? 'brass' : 'steel', align: 'center', scale: 2, shadow: 'dark' });
+        }
+        text(ctx, '60% YOU  40% HOARD', x + 14, y + 98, { color: 'steel', scale: 2, shadow: 'dark' });
+        y += ph + gap;
+      }
+      Screens.actions(ctx, sh, acts, y);
+    } else {
+      Screens.actions(ctx, sh, acts, 0);
+    }
+    return sh.hot;
+  }
+  function drawAny(ctx, g) { return (window.Viewport && Viewport.mobile && window.Screens && Screens.shell) ? drawMobile(ctx, g) : draw(ctx, g); }
 
   /* small plates still own a >=44 CSS px touch target: exact hits win, else nearest expanded box */
   function tap(x, y) {
@@ -519,7 +576,7 @@
     lockedTo: lockedTo, allows: allows, hunterRisk: hunterRisk, hunterRoll: hunterRoll,
     turnInMult: turnInMult, payMult: function () { return active() ? mult() * tierMul() : 1; }, heat: heat, addHeat: addHeat, retirement: function () { return Math.round((RETIRE[grade()] || 0) * tierMul()); },
     unlocked: unlocked, rankIdx: rankIdx, factionTier: factionTier, tierMul: tierMul, tierIdx: tierIdx, TIER_NEED: TIER_NEED,
-    open: open, close: close, isOpen: isOpen, draw: draw, tap: tap, act: act,
+    open: open, close: close, isOpen: isOpen, draw: drawAny, tap: tap, act: act,
     drawPennant: drawPennant, drawBadge: drawBadge, emblem: emblem,
     state: function () { return S(); }, sel: function () { return ST.sel; }
   };

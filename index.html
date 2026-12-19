@@ -208,6 +208,59 @@
   #shipmodal .shb.primary, #piratemodal .shb.primary{ background:#8a6a22; border-color:#d4a84f; color:#fff6de; }
   #shipmodal .shb:active, #piratemodal .shb:active{ background:#d4a84f; color:#14100d; }
 
+  /* one panel style: dark steel + brass for the DOM modals too (inputs stay >=44px, 16px text so iOS never zooms) */
+  #acct .acbox, #shipmodal .shbox{ background:#1c2226; color:#efe3c6; border-color:#9aa7b2; box-shadow:0 0 0 3px #0e1214, 0 0 0 5px #d4a84f, 0 14px 40px rgba(0,0,0,.7); }
+  #acct .achd, #shipmodal .shhd{ background:#252d33; color:#d4a84f; border-bottom-color:#d4a84f; text-transform:uppercase; }
+  #acct h3{ color:#d4a84f; border-bottom-color:#5f6b74; }
+  #acct .dim, #shipmodal .shsub, #shipmodal label, #shipmodal .shrow{ color:#9aa7b2; }
+  #acct input, #shipmodal input{ color:#efe3c6; background:#0e1214; border-color:#9aa7b2; min-height:44px; }
+  #acct input:focus, #shipmodal input:focus{ outline:none; border-color:#d4a84f; }
+  #shipmodal input::placeholder{ color:#5f6b74; }
+  #acct .acb, #shipmodal .shb{ background:#252d33; color:#efe3c6; border-color:#5f6b74; text-transform:uppercase; }
+  #acct .acb.dim{ background:#161b1f; color:#9aa7b2; }
+  #shipmodal .shb.primary{ background:#d4a84f; color:#14100d; border-color:#efe3c6; }
+  #acct .acm{ background:#0e1214; color:#efe3c6; border-color:#5f6b74; }
+  #acct .acm.err, #shipmodal .shsub.err, #shipmodal #shipmodalFee.bad{ color:#ff7a70; border-color:#ff7a70; }
+  #acct .acm.ok{ color:#7ad0b5; border-color:#7ad0b5; }
+  #acct .acm.warn{ border-color:#d4a84f; }
+  #acct .wr{ background:#252d33; }
+  #acct .wr.on{ border-color:#d4a84f; background:#2b3138; }
+  #acct .tag{ background:#0e1214; color:#d4a84f; }
+  #acct .inv{ color:#9aa7b2; }
+  #acct .inv b{ color:#d4a84f; }
+  #acct .lg{ border-bottom-color:#343e45; }
+
+  /* hybrid: the Account body is a parchment sheet inside the steel frame; header and buttons stay steel */
+  #acct .acbd{ background:#e8d5a7; color:#241811; margin:8px; padding:8px 12px 14px; border:2px solid #3b2a1c; box-shadow:inset 0 0 0 2px #cbb37c; }
+  #acct .acbd h3{ color:#6b3f1d; border-bottom-color:#8a6a22; }
+  #acct .acbd .dim{ color:#6b5030; }
+  #acct .acbd input{ color:#241811; background:#f4e8c8; border-color:#6b3f1d; }
+  #acct .acbd input:focus{ border-color:#8a6a22; }
+  #acct .acbd .acm{ background:#f4e8c8; color:#241811; border-color:#6b3f1d; }
+  #acct .acbd .acm.err{ color:#a4161a; border-color:#a4161a; }
+  #acct .acbd .acm.ok{ color:#1f6f66; border-color:#1f6f66; }
+  #acct .acbd .wr{ background:rgba(107,63,29,.14); }
+  #acct .acbd .wr.on{ border-color:#1f6f66; background:rgba(31,111,102,.16); }
+  #acct .acbd .inv{ color:#6b3f1d; }
+  #acct .acbd .inv b{ color:#241811; }
+  #acct .acbd .lg{ border-bottom-color:rgba(107,63,29,.4); }
+  #acct .acbd .acb.dim{ background:#5f6b74; color:#efe3c6; }
+
+  /* FIND ISLE chart search (DOM so phones get a real keyboard) */
+  #isleFind{ position:fixed; inset:0; z-index:66; display:none; align-items:flex-start; justify-content:center;
+    background:rgba(4,10,15,.82); padding:max(10px,var(--safeT)) max(10px,var(--safeR)) max(10px,var(--safeB)) max(10px,var(--safeL)); touch-action:manipulation; }
+  #isleFind.on{ display:flex; }
+  #isleFind .ifbox{ width:min(460px,100%); max-height:100%; display:flex; flex-direction:column; background:#1c2226; color:#efe3c6; border:3px solid #9aa7b2;
+    box-shadow:0 0 0 3px #0e1214, 0 0 0 5px #d4a84f, 0 14px 40px rgba(0,0,0,.7); }
+  #isleFind .ifhd{ display:flex; align-items:center; justify-content:space-between; padding:8px 10px; background:#252d33; color:#d4a84f; letter-spacing:.14em; font-size:13px; border-bottom:2px solid #d4a84f; }
+  #isleFind .ifb{ -webkit-appearance:none; appearance:none; cursor:pointer; font:inherit; font-size:12px; letter-spacing:.1em; min-height:44px; min-width:44px; padding:6px 12px; color:#d4a84f; background:#252d33; border:2px solid #9aa7b2; }
+  #isleFind .ifbd{ padding:8px 12px 12px; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+  #isleFind input{ display:block; width:100%; margin:4px 0 8px; padding:10px; min-height:44px; font:inherit; font-size:16px; letter-spacing:.06em; color:#efe3c6; background:#0e1214; border:2px solid #9aa7b2; border-radius:0; -webkit-appearance:none; appearance:none; text-transform:uppercase; }
+  #isleFind input:focus{ outline:none; border-color:#d4a84f; }
+  #isleFind .ifrow{ -webkit-appearance:none; appearance:none; display:block; width:100%; text-align:left; cursor:pointer; font:inherit; font-size:13px; letter-spacing:.08em; min-height:48px; margin:0 0 4px; padding:8px 10px; color:#efe3c6; background:#252d33; border:2px solid #5f6b74; }
+  #isleFind .ifrow:active{ background:#d4a84f; color:#14100d; }
+  #isleFind .ifnote{ margin-top:6px; font-size:11px; letter-spacing:.1em; color:#9aa7b2; }
+
   /* NEW CHARTS update prompt (DOM, title screen only) */
   #updModal{ position:fixed; inset:0; z-index:65; display:none; align-items:center; justify-content:center;
     background:rgba(20,16,13,.66); padding:max(12px,var(--safeT)) max(12px,var(--safeR)) max(12px,var(--safeB)) max(12px,var(--safeL));
@@ -224,6 +277,11 @@
     min-height:48px; flex:1; padding:10px; color:#efe3c6; background:#1c2226; border:2px solid #343e45; touch-action:manipulation; }
   #updModal .upb.primary{ background:#8a6a22; border-color:#d4a84f; color:#fff6de; }
   #updModal .upb:active{ background:#d4a84f; color:#14100d; }
+  #updModal .upbox{ background:#1c2226; color:#efe3c6; border-color:#9aa7b2; box-shadow:0 0 0 3px #0e1214, 0 0 0 5px #d4a84f, 0 14px 40px rgba(0,0,0,.7); }
+  #updModal .uphd{ background:#252d33; border-bottom-color:#d4a84f; }
+  #updModal .upsub{ color:#9aa7b2; }
+  #updModal .upb{ background:#252d33; border-color:#5f6b74; }
+  #updModal .upb.primary{ background:#d4a84f; color:#14100d; border-color:#efe3c6; }
 </style>
 </head>
 <body>
