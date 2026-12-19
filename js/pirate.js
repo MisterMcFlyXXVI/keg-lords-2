@@ -21,7 +21,7 @@
   var BUILDS = ['LEAN', 'BURLY', 'TALL', 'WEATHERED'];
   var NAMES = ['BLACKWATER', 'SALTMAW', 'GRIMSBY', 'TIDECALL', 'IRONBESS', 'REEK', 'HALF-HITCH', 'SEAWRACK',
     'CUTLASS KATE', 'BRINECAP', 'MOSSBEARD', 'DOG-EARED JACK', 'SQUALL', 'TIN EAR', 'MARROW', 'PEG MORGAN'];
-  function roll(seed) {
+  function roll(seed, baseId) {
     var R = seed | 0;
     var p = {
       seed: R,
@@ -41,15 +41,19 @@
       teeth: r(hash(R, 14), 4) === 0
     };
     p.name = NAMES[r(hash(R, 15), NAMES.length)];
-    var baseOpts = BASE_BY_BUILD[p.build] || BASE_BY_BUILD[0];
-    p.base = baseOpts[r(hash(R, 16), baseOpts.length)];
+    if (baseId) p.base = baseId;
+    else {
+      var baseOpts = BASE_BY_BUILD[p.build] || BASE_BY_BUILD[0];
+      p.base = baseOpts[r(hash(R, 16), baseOpts.length)];
+    }
     return p;
   }
 
   /* ------------------------------------------------------------ full-body raster sprites
-     Every generated captain maps to one of the six sliced 48x64 starter bases (4-frame strip).
+     The 10-slot roster maps one-to-one onto the 10 sliced 48x64 starter bases (5 male, 5 female, uniform fit).
      Zero fillRect body parts: the carousel draws the same raster sheets used in play and on deck. */
-  var BASE_BY_BUILD = [['lean-deckhand', 'scrappy-castaway'], ['burly-cooper', 'stout-rigger'], ['tall-lookout'], ['weathered-seadog', 'stout-rigger']];
+  var ROSTER = 10;
+  var BASE_BY_BUILD = [['tousled-deckhand', 'broad-cooper'], ['broad-cooper', 'greybeard-bosun'], ['blond-lookout', 'scarf-navigator'], ['eyepatch-marauder', 'braided-buccaneer', 'twinbraid-rigger']];
   var cache = {};
   function baseFor(p) {
     if (p && p.base) return p.base;
@@ -63,13 +67,82 @@
 
   /* ------------------------------------------------------------ state */
   var ST = { slots: [], fav: {}, sel: 0, smoke: [], edit: null, t: 0 };
+
+  /* Mobile rename: a real DOM input so iOS/Android show their keyboard. */
+  var DOM = { bound: false, open: false, idx: 0, sub: '' };
+  function el(id) { return document.getElementById(id); }
+  function cleanName(v) { return String(v == null ? '' : v).replace(/[^A-Za-z0-9 .'\-]/g, '').toUpperCase().trim().slice(0, 14); }
+  function setSub(txt, err) { var s = el('pirateModalSub'); if (!s) return; s.textContent = txt || ''; s.className = 'shsub' + (err ? ' err' : ''); }
+  function syncNameDom() { var inp = el('pirateNameInput'), c = el('pirateNameCount'); if (c) c.textContent = String(inp ? inp.value.length : 0) + ' / 14'; }
+  function bindNameDom() {
+    if (DOM.bound) return;
+    var modal = el('piratemodal'); if (!modal) return;
+    DOM.bound = true;
+    var inp = el('pirateNameInput'), form = el('pirateNameForm'), cancel = el('pirateNameCancel');
+    if (inp) {
+      inp.addEventListener('input', function () {
+        var raw = inp.value;
+        var v = raw.replace(/[^A-Za-z0-9 .'\-]/g, '').toUpperCase().slice(0, 14);
+        if (v !== raw) inp.value = v;
+        setSub(DOM.sub, false);
+        syncNameDom();
+      });
+      inp.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); submitName(); }
+        else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeNameModal(); }
+      });
+    }
+    if (form) form.addEventListener('submit', function (e) { e.preventDefault(); submitName(); });
+    if (cancel) cancel.addEventListener('click', function (e) { e.preventDefault(); closeNameModal(); });
+  }
+  function openNameModal() {
+    var p = current(); if (!p) return false;
+    bindNameDom();
+    var modal = el('piratemodal'); if (!modal) return false;
+    DOM.open = true; DOM.idx = ST.sel;
+    DOM.sub = 'TYPE A CAPTAIN NAME. LETTERS AND NUMBERS ONLY, UP TO 14.';
+    setSub(DOM.sub, false);
+    var inp = el('pirateNameInput');
+    if (inp) { inp.value = p.name || ''; inp.maxLength = 14; }
+    syncNameDom();
+    modal.classList.add('on'); modal.setAttribute('aria-hidden', 'false');
+    function focusInput() { if (!DOM.open) return; try { inp.focus(); inp.select(); } catch (e) { } }
+    focusInput(); setTimeout(focusInput, 70);
+    return true;
+  }
+  function closeNameModal() {
+    if (!DOM.open) return;
+    DOM.open = false;
+    var modal = el('piratemodal'); if (modal) { modal.classList.remove('on'); modal.setAttribute('aria-hidden', 'true'); }
+    var inp = el('pirateNameInput'); if (inp) { try { inp.blur(); } catch (e) { } }
+  }
+  function submitName() {
+    if (!DOM.open) return;
+    var inp = el('pirateNameInput');
+    var v = cleanName(inp ? inp.value : '');
+    if (!v) {
+      DOM.sub = 'TYPE A NAME FIRST, OR TAP CANCEL.';
+      setSub(DOM.sub, true);
+      if (inp) { try { inp.focus(); } catch (e) { } }
+      try { if (window.Chiptune) Chiptune.sfx('error'); } catch (e1) { }
+      return;
+    }
+    var p = ST.slots[DOM.idx];
+    if (p) { p.name = v; p.custom = true; cache = {}; }
+    try { if (window.Chiptune) Chiptune.sfx('ui'); } catch (e2) { }
+    closeNameModal();
+  }
+
   function open() {
     if (!ST.slots.length) regen(true);
     var g = window.Game && Game.g; if (g) g.state = 'pirates';
   }
   function regen(all) {
     var base = (Date.now() ^ (Math.random() * 1e9)) | 0;
-    for (var i = 0; i < 8; i++) if (all || !ST.fav[i]) ST.slots[i] = roll(base + i * 7919);
+    var roster = (window.Costume && Costume.bases && Costume.bases.length) ? Costume.bases.map(function (b) { return b.id; }) : BASE_BY_BUILD[0];
+    for (var i = 0; i < ROSTER; i++) {
+      if (all || !ST.fav[i]) ST.slots[i] = roll(base + i * 7919, roster[i % roster.length]);
+    }
   }
   function spin() { regen(false); puff(); }
   function puff() {
@@ -81,18 +154,19 @@
   /* the on-screen d-pad, the arrow keys and the clickable lineup all land here */
   function nav(dir) {
     if (ST.edit) return false;
-    if (dir === 'left' || dir === 'up') ST.sel = (ST.sel + 7) % 8;
-    else if (dir === 'right' || dir === 'down') ST.sel = (ST.sel + 1) % 8;
+    if (dir === 'left' || dir === 'up') ST.sel = (ST.sel + ROSTER - 1) % ROSTER;
+    else if (dir === 'right' || dir === 'down') ST.sel = (ST.sel + 1) % ROSTER;
     else return false;
     tick();
     return true;
   }
   function pressA() {
-    if (ST.edit) return true;                /* while typing, [A] must not set sail */
+    if (DOM.open || ST.edit) return true;   /* while typing, [A] must not set sail */
     confirm();
     return true;
   }
   function back() {
+    if (DOM.open) { closeNameModal(); return true; }
     if (ST.edit) { endEdit(false); return true; }
     var g = window.Game && Game.g;
     if (g) g.state = 'title';
@@ -101,6 +175,7 @@
   }
 
   function confirm() {
+    if (DOM.open) return;
     var p = current();
     if (!p) return;
     tick();
@@ -143,6 +218,9 @@
     var V = window.Viewport, mob = !!(V && V.mobile);
     var vw = mob ? V.w : W, vh = mob ? V.h : H, port = !!(V && V.portrait);
     var cx = Math.round(vw / 2);
+    var saf = (V && V.safe) || { top: 0, right: 0, bottom: 0, left: 0 };
+    var sl = mob ? (saf.left || 0) : 0, sr = mob ? (saf.right || 0) : 0, stp = mob ? (saf.top || 0) : 0;
+    var hdrY = stp + 4;
     ctx.fillStyle = '#0b1a24'; ctx.fillRect(0, 0, vw, vh);
     /* sky, stars, moored hulls on dark water, then the dock: all full-bleed on phone screens */
     for (var st = 0; st < 44; st++) {
@@ -203,9 +281,17 @@
 
     /* the lineup: feet on the barrel tops, centre one upright and larger */
     var by = port ? Math.round(vh * 0.54) : 246;
-    for (var i = 0; i < 8; i++) {
-      var d = ((i - ST.sel) % 8 + 8) % 8;
-      if (d > 4) d -= 8;
+    /* thumb-sized turn arrows: below the lineup on portrait, beside it on landscape */
+    var arrowW = 56, arrowH = 56, arrowY = 0, arrowLX = 0, arrowRX = 0;
+    if (mob) {
+      if (port) { arrowY = by + 52; arrowLX = sl + 2; arrowRX = vw - sr - 2 - arrowW; }
+      else { arrowY = by - 62; arrowLX = sl + 6; arrowRX = vw - sr - 6 - arrowW; }
+      hot.push({ x: arrowLX, y: arrowY, w: arrowW, h: arrowH, fn: function () { nav('left'); }, act: 'pirateprev' });
+      hot.push({ x: arrowRX, y: arrowY, w: arrowW, h: arrowH, fn: function () { nav('right'); }, act: 'piratenext' });
+    }
+    for (var i = 0; i < ROSTER; i++) {
+      var d = ((i - ST.sel) % ROSTER + ROSTER) % ROSTER;
+      if (d > ROSTER / 2) d -= ROSTER;
       if (Math.abs(d) > 2) continue;
       var p = ST.slots[i]; if (!p) continue;
       var ax = cx + d * 78, sc = d === 0 ? 1.5 : 1.0;
@@ -248,31 +334,58 @@
       ctx.fillRect(Math.round(s2.x), Math.round(s2.y), 2, 2);
     }
 
-    Art.panel(ctx, 6, 4, vw - 12, 22, 'dark');
-    Art.text(ctx, 'INFINITE PIRATE GENERATOR', 16, 9, { color: 'gold', shadow: 'dark' });
-    Art.text(ctx, '8 / POTENTIAL CAPTAINS', vw - 14, 9, { color: 'teal', align: 'right', shadow: 'dark' });
+    Art.panel(ctx, 6 + sl, hdrY, vw - 12 - sl - sr, 22, 'dark');
+    Art.text(ctx, 'INFINITE PIRATE GENERATOR', 16 + sl, hdrY + 5, { color: 'gold', shadow: 'dark' });
+    Art.text(ctx, ROSTER + ' / POTENTIAL CAPTAINS', vw - 14 - sr, hdrY + 5, { color: 'teal', align: 'right', shadow: 'dark' });
     var cp = current();
-    var nameY = port ? by + 68 : 270, nameH = port ? 30 : 20, nameW = port ? Math.min(vw - 16, 424) : 224;
+    var nameY = port ? by + 68 : 270, nameH = port ? 30 : 20;
+    var nameW = port ? Math.min(vw - 16, Math.max(220, vw - 16 - 2 * (arrowW + 6))) : 224;
     if (cp) {
       Art.panel(ctx, Math.round(cx - nameW / 2), nameY, nameW, nameH, 'parch');
       var lab = cp.name + '  ' + BUILDS[cp.build] + '  ' + ACTS[cp.act];
       if (ST.edit) {
         lab = 'NAME: ' + (ST.edit.text || '') + (Math.sin(t * 8) > 0 ? '_' : '');
       }
-      Art.text(ctx, Viewport.clipText ? Viewport.clipText(lab, port ? 32 : 34) : lab, cx, nameY + (port ? 10 : 6), { color: 'ink', align: 'center', shadow: null, scale: port ? 2 : 1 });
+      Art.text(ctx, Viewport.clipText ? Viewport.clipText(lab, port ? 27 : 34) : lab, cx, nameY + (port ? 10 : 6), { color: 'ink', align: 'center', shadow: null, scale: port ? 2 : 1 });
+      if (mob && port && !ST.edit) {
+        /* the portrait name plaque is a 44 CSS px rename tap target */
+        hot.push({ x: Math.round(cx - nameW / 2), y: nameY - 14, w: nameW, h: 56, fn: function () { openNameModal(); }, act: 'piraterename' });
+      }
+    }
+    if (mob) {
+      Art.panel(ctx, arrowLX, arrowY, arrowW, arrowH, 'hud');
+      Art.text(ctx, '<', arrowLX + arrowW / 2, arrowY + 21, { color: 'gold', align: 'center', scale: 2, shadow: 'dark' });
+      Art.panel(ctx, arrowRX, arrowY, arrowW, arrowH, 'hud');
+      Art.text(ctx, '>', arrowRX + arrowW / 2, arrowY + 21, { color: 'gold', align: 'center', scale: 2, shadow: 'dark' });
+      if (!port && !ST.edit) {
+        /* landscape: RENAME plate sits beside the name plaque, clear of the turn arrows */
+        var rbW = 104, rbH = 38, rbX = vw - sr - 6 - rbW, rbY = 262;
+        Art.panel(ctx, rbX, rbY, rbW, rbH, 'hud');
+        Art.text(ctx, 'RENAME', rbX + rbW / 2, rbY + 12, { color: 'gold', align: 'center', scale: 2, shadow: 'dark' });
+        hot.push({ x: rbX, y: rbY, w: rbW, h: rbH, fn: function () { openNameModal(); }, act: 'piraterename' });
+      }
     }
     if (port) {
-      var hintY = nameY + nameH + 12;
-      Art.text(ctx, ST.edit ? 'TYPE A NAME  [ENTER] KEEP' : '[<] [>] TURN   [N] NAME', cx, hintY, { color: 'white', align: 'center', shadow: 'dark', scale: 2 });
-      Art.text(ctx, ST.edit ? '[ESC] CANCEL' : '[X] SPIN   [Y] FAVOUR', cx, hintY + 22, { color: 'white', align: 'center', shadow: 'dark', scale: 2 });
+      var hintY = Math.max(nameY + nameH + 12, mob ? arrowY + arrowH + 2 : 0);
+      Art.text(ctx, ST.edit ? 'TYPE A NAME  [ENTER] KEEP' : 'TAP < > OR A PIRATE TO PICK', cx, hintY, { color: 'white', align: 'center', shadow: 'dark', scale: 2 });
+      Art.text(ctx, ST.edit ? '[ESC] CANCEL' : 'TAP RENAME TO CHANGE NAME', cx, hintY + 22, { color: 'white', align: 'center', shadow: 'dark', scale: 2 });
       var cyBtn = vh - 320;
       Art.panel(ctx, 8, cyBtn, vw - 16, 66, 'hud');
       Art.text(ctx, ST.edit ? 'ENTER TO KEEP' : 'SET SAIL AS THIS PIRATE', cx, cyBtn + 24, { color: 'gold', align: 'center', shadow: 'dark', scale: 2 });
       hot.push({ x: 8, y: cyBtn, w: vw - 16, h: 66, fn: function () { if (!ST.edit) confirm(); }, act: 'pirateconfirm' });
+      var rnY = cyBtn + 78;
+      Art.panel(ctx, 8, rnY, vw - 16, 56, 'hud');
+      Art.text(ctx, ST.edit ? 'CANCEL NAME' : 'RENAME CAPTAIN', cx, rnY + 21, { color: 'gold', align: 'center', shadow: 'dark', scale: 2 });
+      hot.push({ x: 8, y: rnY, w: vw - 16, h: 56, fn: function () { if (ST.edit) endEdit(false); else openNameModal(); }, act: 'piraterename' });
     } else {
-      Art.text(ctx, ST.edit ? 'TYPE A NAME   [ENTER] KEEP   [ESC] CANCEL' : '[<] [>] TURN   [N] NAME   [X] SPIN   [Y] FAVOUR',
-        cx, 296, { color: 'white', align: 'center', shadow: 'dark' });
-      Art.text(ctx, ST.edit ? '' : '[A] SET SAIL AS THIS PIRATE', cx, 308, { color: 'gold', align: 'center', shadow: 'dark' });
+      if (mob) {
+        Art.text(ctx, ST.edit ? 'TYPE A NAME   [ENTER] KEEP   [ESC] CANCEL' : 'TAP A PIRATE TO PICK ONE', cx, 296, { color: 'white', align: 'center', shadow: 'dark' });
+        Art.text(ctx, ST.edit ? '' : 'TAP HERE TO SET SAIL AS THIS PIRATE', cx, 308, { color: 'gold', align: 'center', shadow: 'dark' });
+      } else {
+        Art.text(ctx, ST.edit ? 'TYPE A NAME   [ENTER] KEEP   [ESC] CANCEL' : '[<] [>] TURN   [N] NAME   [X] SPIN   [Y] FAVOUR',
+          cx, 296, { color: 'white', align: 'center', shadow: 'dark' });
+        Art.text(ctx, ST.edit ? '' : '[A] SET SAIL AS THIS PIRATE', cx, 308, { color: 'gold', align: 'center', shadow: 'dark' });
+      }
       hot.push({ x: 0, y: 290, w: vw, h: 30, fn: function () { if (!ST.edit) confirm(); }, act: 'pirateconfirm' });
     }
     return hot;
@@ -281,6 +394,7 @@
   function key(code, ev) {
     var g = window.Game && Game.g;
     if (!g || g.state !== 'pirates') return false;
+    if (DOM.open) { if (code === 'Escape') closeNameModal(); return true; }
     if (ST.edit) {
       if (code === 'Enter') { endEdit(true); return true; }
       if (code === 'Escape') { endEdit(false); return true; }
@@ -310,7 +424,8 @@
   window.Pirate = {
     open: open, draw: draw, spin: spin, confirm: confirm, current: current,
     nav: nav, pressA: pressA, back: back,
-    startEdit: startEdit, endEdit: endEdit, slots: function () { return ST.slots; },
+    startEdit: startEdit, endEdit: endEdit, openNameModal: openNameModal, closeNameModal: closeNameModal,
+    slots: function () { return ST.slots; },
     state: function () { return ST; },
     look: function () { try { return JSON.parse(localStorage.getItem('keg_lords.look') || 'null'); } catch (e) { return null; } }
   };

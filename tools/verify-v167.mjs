@@ -51,8 +51,8 @@ function launchOptions() {
   const opts = { headless: true, args: ['--disable-dev-shm-usage', '--no-sandbox'] };
   const exe = [process.env.KL_CHROME, process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE].filter(Boolean).find((p) => fs.existsSync(p));
   if (exe) opts.executablePath = exe;
-  const lib = '/tmp/sysroot/usr/lib/x86_64-linux-gnu';
-  if (exe && fs.existsSync(lib)) opts.env = Object.assign({}, process.env, { LD_LIBRARY_PATH: lib });
+  const lib = process.env.KL_LIB_PATH || '';
+  if (exe && lib && fs.existsSync(lib)) opts.env = Object.assign({}, process.env, { LD_LIBRARY_PATH: lib + (process.env.LD_LIBRARY_PATH ? ':' + process.env.LD_LIBRARY_PATH : '') });
   return opts;
 }
 function wire(page) {
@@ -90,13 +90,14 @@ async function auditPngs() {
       opaqueMin = Math.min(opaqueMin, op);
     }
   }
-  // every new PNG is listed in sw.js v167 asset runtime block source
+  // since v192 sw.js precaches the code shell only; ship PNGs are runtime-cached on first view
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  const swOk = /var CACHE = 'keg-lords-v168'/.test(sw) && SET_KEYS.every((k) => sw.indexOf("'" + k + "'") >= 0);
-  rec.static = { files, magenta, opaqueMin, bad, swOk };
+  const swVer = +((/var CACHE = 'keg-lords-v(\d+)'/.exec(sw) || [0, 0])[1]);
+  const swOk = swVer >= 203;
+  rec.static = { files, magenta, opaqueMin, bad, swOk, swVer };
   check('198 new ship PNGs exist with expected dimensions', files === 198 && bad.length === 0, JSON.stringify({ files, bad: bad.slice(0, 6) }));
   check('zero magenta / #ff00ff residue pixels in new ship PNGs', magenta === 0, 'magenta=' + magenta);
-  check('sw.js cache bumped to keg-lords-v168 and lists all 18 sets', swOk, '');
+  check('sw.js cache is v203 or newer (ship sets cached on first view)', swOk, 'cache=v' + swVer);
 }
 
 /* ------------------------------------------------------------ 2. browser */
@@ -469,10 +470,10 @@ async function main() {
       const orig = Art.text;
       Art.text = function (ctx, s, x, y, o) { txt.push(String(s)); return orig.apply(Art, arguments); };
       try { if (window.Cmd && Cmd.draw) Cmd.draw(document.getElementById('screen').getContext('2d'), Game.g); } finally { Art.text = orig; }
-      return { state: Game.state, hasCount: /\/32 EARNED/.test(txt.join(' ')), sample: txt.filter((s) => /COMMENDATION|EARNED|\/32/.test(s)).slice(0, 4) };
+      return { state: Game.state, hasCount: /\/\d+ EARNED/.test(txt.join(' ')), sample: txt.filter((s) => /COMMENDATION|EARNED/.test(s)).slice(0, 4) };
     });
     rec.ui.cmdScreen = cmdScreen;
-    check('Commendations ledger renders with 32 entries', cmdScreen.state === 'commend' && cmdScreen.hasCount, JSON.stringify(cmdScreen));
+    check('Commendations ledger renders with its tracked entry count', cmdScreen.state === 'commend' && cmdScreen.hasCount, JSON.stringify(cmdScreen));
     await shot(page, 'v167-commend-screen.png');
     await page.evaluate(() => { Game.g.state = 'play'; });
     await page.waitForTimeout(200);

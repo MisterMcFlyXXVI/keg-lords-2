@@ -1,0 +1,45 @@
+{
+  "version": "raster-214",
+  "generatedAt": "2026-12-19",
+  "sourceSheets": [
+    "assets/sprites/pirate-bases-10-source.JPEG (10 rows x 5 cols -> 10 bases, 4 frames + bust)",
+    "assets/cosmetics/clothing-bases-1-source.JPEG (5 rows x 5 cols -> bilge-rat-rust, bilge-rat-moss, admiral-navy, admiral-ivory, trade-sapphire)",
+    "assets/cosmetics/clothing-bases-2-source.JPEG (5 rows x 5 cols -> seadog-crimson, seadog-midnight, bone-crusher, ashen-dragon, pirate-legend)"
+  ],
+  "screenshots": [
+    "verify_shots/v214-pirate-roster.png",
+    "verify_shots/v214-outfit-swaps.png",
+    "verify_shots/v214-dialogue-busts.png",
+    "verify_shots/v214-selector-390x844.png",
+    "verify_shots/v214-selector-844x390.png"
+  ],
+  "selector": {
+    "390x844": { "viewport": "480x1039 (mobile portrait)", "canvasCss": "390x844", "rosterSlots": 10, "arrowsCssPx": "45.5x45.5", "label": "10 / POTENTIAL CAPTAINS" },
+    "844x390": { "viewport": "693x320 (mobile landscape)", "canvasCss": "844x390", "rosterSlots": 10, "arrowsCssPx": "68.2x68.3", "label": "10 / POTENTIAL CAPTAINS" }
+  },
+  "checks": [
+    { "name": "raster ready (40/40 strips + busts)", "ok": true },
+    { "name": "10 bases: 5 male + 5 female, uniform fit", "ok": true },
+    { "name": "10 outfits, unique", "ok": true },
+    { "name": "all 10 clothing rows map boots/coat/hat/bust + hideHair", "ok": true },
+    { "name": "7 styles map to valid slugs with hideHair hats", "ok": true },
+    { "name": "all 6 legacy base IDs alias to new bases", "ok": true },
+    { "name": "unknown base ID falls back safely", "ok": true },
+    { "name": "legacy/hex/junk outfit keys always land on valid slug", "ok": true },
+    { "name": "zero magenta / pink fringe / pure black in all frames + busts (550 scans)", "ok": true },
+    { "name": "all composed frames and busts non-empty", "ok": true },
+    { "name": "warm umber ink present in composited frames", "ok": true },
+    { "name": "dialogue/locker captainBust pixel-identical to composeBust for 10x10 combos", "ok": true },
+    { "name": "composeFrame matches composeStrip slice for all 400 frames", "ok": true },
+    { "name": "bust eye patch draws on top of hat + collar overlay", "ok": true },
+    { "name": "frame eye patch draws on top of hat + coat overlay", "ok": true },
+    { "name": "mirrored left-facing frame renders", "ok": true },
+    { "name": "bust + frame composite equals integer (0,0) base + overlay drawImage", "ok": true }
+  ],
+  "summary": { "passed": 17, "failed": 0 },
+  "gates": {
+    "node --check": "PASS on js/costume.js, js/pirate.js, js/portraits.js, tools/gate.mjs, scripts/slice-pirates.mjs, sw.js",
+    "npm run audit": "PASS (88 JS/MJS files)",
+    "node tools/gate.mjs": "FAILED to launch Chromium in this VM: Playwright Chromium binaries downloaded, but host system libraries (libglib-2.0, libnss3, libX11, ...) are missing and sudo/apt are unavailable. The gate wrote its fatal report and did not fabricate results. Browser checks and screenshots were captured against the live preview server in the cloud browser instead."
+  }
+}

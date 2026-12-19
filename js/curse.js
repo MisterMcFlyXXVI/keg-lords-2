@@ -4,7 +4,7 @@
    chest lashed in the sloop's hold. Nothing new is saved: bilge and heat live on the chest. */
 (function () {
   'use strict';
-  var W = 480, H = 320;
+  var W = 480, H = 320, CALM_TIME = 30;
   var FX = [], CD = 0, CHIME = 0, RING = 0, SEEN = {};
 
   function G_() { return window.Game && Game.g ? Game.g : null; }
@@ -55,36 +55,48 @@
       toast(window.Extras && Extras.curseHint ? Extras.curseHint(c.curse) : 'A CURSED CHEST RIDES THE DECK', 'red');
     }
 
+    var calm = (c.calm || 0) > 0;
+    if (calm) {
+      c.calm = Math.max(0, c.calm - dt / CALM_TIME);
+      c.heat = Math.max(0, (c.heat || 0) - dt * 0.25);
+      c.bilge = Math.max(0, (c.bilge || 0) - dt * 0.04);
+      if (c.calm <= 0) { c.calm = 0; toast('THE CHEST STIRS AGAIN', 'red'); }
+    }
+
     if (c.curse === 'sorrow') {
-      c.bilge = Math.min(1, (c.bilge || 0) + dt / 75);
-      if (Math.random() < dt * 3) ember(sx - 6 + Math.random() * 12, sy - 4, 0, 14, Math.random() < 0.5 ? '#7ec8ff' : '#caf0f8', 0.7, 60);
-      if (c.bilge >= 1) {
-        c.bilge = 0.55;
-        hurt(g, 30);
-        toast('THE BILGE IS FULL! 30 HULL LOST', 'red');
-        sfx('error');
+      if (!calm) {
+        c.bilge = Math.min(1, (c.bilge || 0) + dt / 75);
+        if (Math.random() < dt * 3) ember(sx - 6 + Math.random() * 12, sy - 4, 0, 14, Math.random() < 0.5 ? '#7ec8ff' : '#caf0f8', 0.7, 60);
+        if (c.bilge >= 1) {
+          c.bilge = 0.55;
+          hurt(g, 30);
+          toast('THE BILGE IS FULL! 30 HULL LOST', 'red');
+          sfx('error');
+        }
       }
     } else if (c.curse === 'rage') {
-      c.heat = Math.min(1, (c.heat || 0) + dt / 60);
-      if (c.heat > 0.7 && CHIME <= 0) {
-        CHIME = 2;
-        sfx('error');
-        toast('THE CHEST SIZZLES. SPLASH IT [B]', 'red');
-        for (var n = 0; n < 6; n++) ember(sx + (Math.random() - 0.5) * 16, sy - 6, 0, -30 - Math.random() * 20, n & 1 ? '#ffd166' : '#e85d04', 0.6, 0);
-      }
-      if (Math.random() < dt * (2 + c.heat * 6)) ember(sx + (Math.random() - 0.5) * 18, sy - 8, 0, -24 - Math.random() * 26, '#ff8a1c', 0.5, 0);
-      if (c.heat >= 1) {
-        c.heat = 0.35; RING = 0.7;
-        hurt(g, 25);
-        for (var f = 0; f < 26; f++) {
-          var a = (f / 26) * Math.PI * 2;
-          ember(sx + Math.cos(a) * 6, sy + Math.sin(a) * 6, Math.cos(a) * 46, Math.sin(a) * 46, f & 1 ? '#ffd166' : '#e85d04', 0.8, 0);
+      if (!calm) {
+        c.heat = Math.min(1, (c.heat || 0) + dt / 60);
+        if (c.heat > 0.7 && CHIME <= 0) {
+          CHIME = 2;
+          sfx('error');
+          toast('THE CHEST SIZZLES. SPLASH IT [B]', 'red');
+          for (var n = 0; n < 6; n++) ember(sx + (Math.random() - 0.5) * 16, sy - 6, 0, -30 - Math.random() * 20, n & 1 ? '#ffd166' : '#e85d04', 0.6, 0);
         }
-        toast('THE CHEST ERUPTS IN A RING OF FIRE! 25 HULL LOST', 'red');
-        sfx('burn');
+        if (Math.random() < dt * (2 + c.heat * 6)) ember(sx + (Math.random() - 0.5) * 18, sy - 8, 0, -24 - Math.random() * 26, '#ff8a1c', 0.5, 0);
+        if (c.heat >= 1) {
+          c.heat = 0.35; RING = 0.7;
+          hurt(g, 25);
+          for (var f = 0; f < 26; f++) {
+            var a = (f / 26) * Math.PI * 2;
+            ember(sx + Math.cos(a) * 6, sy + Math.sin(a) * 6, Math.cos(a) * 46, Math.sin(a) * 46, f & 1 ? '#ffd166' : '#e85d04', 0.8, 0);
+          }
+          toast('THE CHEST ERUPTS IN A RING OF FIRE! 25 HULL LOST', 'red');
+          sfx('burn');
+        }
       }
     } else if (c.curse === 'grogs') {
-      if (Math.random() < dt * 2.5) ember(sx + (Math.random() - 0.5) * 14, sy - 4, 0, -16, '#fff3b0', 0.9, -8);
+      if (!calm && Math.random() < dt * 2.5) ember(sx + (Math.random() - 0.5) * 14, sy - 4, 0, -16, '#fff3b0', 0.9, -8);
     }
   }
 
@@ -154,12 +166,13 @@
   /* ---------------------------------------------------------------- sway */
   function sway() {
     var g = G_(); if (!g) return 0;
-    var c = active(g); if (!c || c.curse !== 'grogs') return 0;
+    var c = active(g); if (!c || c.curse !== 'grogs' || (c.calm || 0) > 0) return 0;
     return Math.sin(g.time * 3.1) * 0.22 + Math.sin(g.time * 7.7) * 0.08;
   }
 
   window.addEventListener('keydown', function (e) {
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return;   /* typing in a text field is never a game key */
+    if (window.Game && Game.modalOpen && Game.modalOpen()) return;
     if (e.repeat || (e.code !== 'KeyB' && e.code !== 'KeyX')) return;
     var g = G_(); if (!g || g.state !== 'play') return;
     if (e.code === 'KeyX') return;
@@ -172,7 +185,7 @@
     tick: tick, draw: draw, sway: sway, bail: bail, active: active,
     state: function () {
       var g = G_(), c = active(g);
-      return c ? { kind: c.curse, bilge: c.bilge || 0, heat: c.heat || 0, sway: sway(), aboard: !!aboard(g) } : null;
+      return c ? { kind: c.curse, bilge: c.bilge || 0, heat: c.heat || 0, calm: c.calm || 0, sway: sway(), aboard: !!aboard(g) } : null;
     }
   };
 })();

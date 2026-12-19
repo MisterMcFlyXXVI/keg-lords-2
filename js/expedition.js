@@ -285,10 +285,9 @@
     return null;
   }
 
-  function locate(v, p) {
-    var path = v.worldPath;
+  function locateOn(path, routeLen, p) {
     if (!path || path.length < 2) return null;
-    var target = clamp(p, 0, 1) * v.routeLen, acc = 0;
+    var target = clamp(p, 0, 1) * routeLen, acc = 0;
     for (var i = 1; i < path.length; i++) {
       var a = path[i - 1], b = path[i], seg = dist(a.x, a.y, b.x, b.y);
       if (acc + seg >= target || i === path.length - 1) {
@@ -298,6 +297,177 @@
       acc += seg;
     }
     return { x: path[path.length - 1].x, y: path[path.length - 1].y, a: 0 };
+  }
+  function locate(v, p) { return locateOn(v.worldPath, v.routeLen, p); }
+
+  /* ---- nearby islands, divert legs and the sea-view zoom ----
+     A divert is a short leg to an island beside the current passage. While the sloop is away
+     from the booked course its clocks are shifted forward every tick, so the contract ETA,
+     encounter and arrival wait at the same remaining time, online or after the tab is closed. */
+  var DIVERT_RANGE = 60000;      /* 1.2 chart cells: the nearest islands you can drop anchor at */
+  var DIVERT_PACE = 3000;        /* world px per second on a divert leg */
+  var ZOOM_MIN = 0.32, ZOOM_MAX = 1.6;
+  var panelBtns = [];
+
+  function dioramaSlug(is) {
+    return !!(window.IslandDiorama && IslandDiorama.forIsland && IslandDiorama.forIsland(is.id));
+  }
+  function nearbyIslands() {
+    var g = g_(), v = crew();
+    if (!g || !v || v.status !== 'sailing' || v.divert) return [];
+    var out = [], cx = g.sloop.x, cy = g.sloop.y;
+    (World.islands || []).forEach(function (is) {
+      if (!is || is.decor || !is.parts || !is.parts[0] || !dioramaSlug(is)) return;
+      if (is.id === v.voyageDest || is.id === v.to || is.id === v.voyageOrigin || is.id === v.from) return;
+      var d = dist(cx, cy, is.parts[0].x, is.parts[0].y);
+      if (d < 4000 || d > DIVERT_RANGE) return;
+      out.push({ id: is.id, name: is.name, dist: d, cells: d / (World.CELL || 50000), island: is });
+    });
+    out.sort(function (a, b) { return a.dist - b.dist; });
+    return out;
+  }
+  function divertLegMs(len) { return clamp(Math.round(len / DIVERT_PACE * 1000), 7000, 24000); }
+  function setZoom(z) {
+    var g = g_(); if (!g) return;
+    var n = Number(z); if (!isFinite(n)) return;
+    g.sailZoom = Math.round(clamp(n, ZOOM_MIN, ZOOM_MAX) * 100) / 100;
+  }
+  function zoomBy(factor) {
+    var g = g_(); if (!g) return;
+    setZoom((typeof g.sailZoom === 'number' ? g.sailZoom : 1) * factor);
+    if (window.Chiptune) try { Chiptune.sfx('ui'); } catch (e) { }
+  }
+  function tapNeed() {
+    var c = document.getElementById('screen'), r = c ? c.getBoundingClientRect() : null;
+    var s = r && r.width ? r.width / ((window.Viewport && Viewport.w) || W) : 1;
+    return Math.max(24, Math.min(80, Math.ceil(46 / Math.max(0.2, s))));
+  }
+  function addPanelBtn(x, y, w, h, fn) { panelBtns.push({ x: x, y: y, w: w, h: h, fn: fn }); }
+
+  function divert(islandId) {
+    var g = g_(), v = crew();
+    if (!g || !v || v.status !== 'sailing') return false;
+    if (v.divert) { if (window.Game && Game.toast) Game.toast('ALREADY DIVERTED', 'grey'); return false; }
+    var is = World.islandById(islandId); if (!is || is.decor || !dioramaSlug(is)) return false;
+    var cand = nearbyIslands(), ok = false;
+    for (var i = 0; i < cand.length; i++) if (cand[i].id === islandId) { ok = true; break; }
+    if (!ok) { if (window.Game && Game.toast) Game.toast('THAT ISLAND IS NOT NEARBY', 'grey'); return false; }
+    var now = Date.now();
+    var start = { x: g.sloop.x, y: g.sloop.y };
+    if (!water(start.x, start.y)) start = waterNear(start.x, start.y, 900);
+    var goal = islandPoint(is);
+    if (!goal) return false;
+    var route = planRoute(start, goal);
+    if (!route || !route.pts || route.pts.length < 2) {
+      if (window.Game && Game.toast) Game.toast('NO CLEAR WATER COURSE TO ' + is.name, 'red');
+      return false;
+    }
+    /* the optional-encounter card never sits on top of a diversion */
+    if (prompt) {
+      if (!v.eventDone) v.eventDone = {};
+      v.eventDone[prompt.i] = 1;
+      prompt = null;
+    }
+    var leg = divertLegMs(route.len);
+    v.divert = {
+      islandId: is.id, name: is.name, phase: 'enroute',
+      startedAt: now, arriveAt: now + leg, legMs: leg, lastTick: now,
+      route: route.pts, routeLen: Math.max(1, route.len),
+      elapsed: Math.max(0, now - (v.startedAt || now))
+    };
+    g.sloop.x = start.x; g.sloop.y = start.y;
+    var first = route.pts[1] || goal;
+    g.sloop.angle = Math.atan2(first.y - start.y, first.x - start.x);
+    g.sloop.sail = 2;
+    g.sloop.speed = Math.max(1, route.len / (leg / 1000));
+    g.cam.x = g.sloop.x; g.cam.y = g.sloop.y;
+    g.mode = 'sail'; g.state = 'play';
+    g.deckConcertina = 0; g.deckHold = false; g.hotspots = [];
+    if (window.Crew) Crew.save();
+    if (window.Game && Game.save) Game.save();
+    if (window.Game && Game.toast) Game.toast('DIVERTING TO ' + is.name + '  ' + Math.ceil(leg / 1000) + 'S', 'gold');
+    if (window.Chiptune) try { Chiptune.sfx('sail'); } catch (e) { }
+    return true;
+  }
+
+  function resumeCourse() {
+    var g = g_(), v = crew();
+    if (!g || !v || !v.divert) return false;
+    tick(0);
+    var d = v.divert, now = Date.now();
+    var to = destIsland(v);
+    var goal = to ? islandPoint(to) : v.destPoint;
+    var start = { x: g.sloop.x, y: g.sloop.y };
+    if (!water(start.x, start.y)) start = waterNear(start.x, start.y, 900);
+    var route = goal ? planRoute(start, goal) : null;
+    if (!route || !route.pts || route.pts.length < 2) {
+      if (window.Game && Game.toast) Game.toast('NO CLEAR WATER COURSE TO ' + (to ? to.name : 'PORT'), 'red');
+      return false;
+    }
+    var remain = Math.max(1000, v.arrivalAt - now);
+    v.worldPath = route.pts; v.routeLen = Math.max(1, route.len); v.destPoint = goal;
+    v.startedAt = now; v.arrivalAt = now + remain;
+    v.voyageStartMs = now; v.voyageEtaMs = v.arrivalAt;
+    if (d.elapsed && v.nextCatchMs) v.nextCatchMs = Math.max(1000, v.nextCatchMs - d.elapsed);
+    v.divert = null;
+    g.mode = 'sail'; g.state = 'play'; g.deckConcertina = 0; g.deckHold = false; g.hotspots = [];
+    g.sloop.x = start.x; g.sloop.y = start.y; g.sloop.sail = 2;
+    var first = route.pts[1] || goal;
+    g.sloop.angle = Math.atan2(first.y - start.y, first.x - start.x);
+    g.sloop.speed = Math.min(80, Math.max(1, route.len / Math.max(1, remain / 1000)));
+    g.cam.x = g.sloop.x; g.cam.y = g.sloop.y;
+    if (window.Crew) Crew.save();
+    if (window.Game && Game.save) Game.save();
+    if (window.Game && Game.toast) Game.toast('COURSE RESUMED TO ' + v.toName, 'gold');
+    if (window.Chiptune) try { Chiptune.sfx('sail'); } catch (e) { }
+    return true;
+  }
+
+  function goAshore() {
+    var g = g_(), v = crew();
+    if (!g || !v || !v.divert) return false;
+    var d = v.divert;
+    if (d.phase !== 'landfall' && d.phase !== 'ashore') return false;
+    if (!window.IslandDiorama || !IslandDiorama.enterForIsland(d.islandId)) {
+      if (window.Game && Game.toast) Game.toast('NO LANDING AT ' + d.name, 'grey');
+      return false;
+    }
+    d.phase = 'ashore';
+    if (window.Crew) Crew.save();
+    if (window.Game && Game.save) Game.save();
+    return true;
+  }
+
+  function landfallPending() {
+    var v = crew();
+    return !!(v && v.divert && (v.divert.phase === 'landfall' || v.divert.phase === 'ashore'));
+  }
+  function landfallOpen() {
+    var g = g_(), v = crew();
+    if (!g || !v || !v.divert || g.state !== 'play' || g.mode !== 'sail') return false;
+    return v.divert.phase === 'landfall' || v.divert.phase === 'ashore';
+  }
+  function tapPanel(vx, vy) {
+    if (!landfallOpen()) return false;
+    var need = tapNeed(), near = null, nearD = 1e9;
+    for (var i = 0; i < panelBtns.length; i++) {
+      var b = panelBtns[i];
+      if (vx >= b.x && vx <= b.x + b.w && vy >= b.y && vy <= b.y + b.h) { b.fn(); return true; }
+      var cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+      var w = Math.max(b.w, need), hh = Math.max(b.h, need);
+      if (vx >= cx - w / 2 && vx <= cx + w / 2 && vy >= cy - hh / 2 && vy <= cy + hh / 2) {
+        var d = (vx - cx) * (vx - cx) + (vy - cy) * (vy - cy);
+        if (d < nearD) { nearD = d; near = b; }
+      }
+    }
+    if (near) near.fn();
+    return true;
+  }
+  function panelAction(key) {
+    if (!landfallOpen()) return false;
+    if (key === 'a') { goAshore(); return true; }
+    if (key === 'b') { resumeCourse(); return true; }
+    return false;
   }
 
   function originIsland(v) { return World.islandById(v.voyageOrigin || v.from); }
@@ -369,7 +539,7 @@
     };
     if (window.Crew) { Crew.save(); }
     if (window.Game && Game.save) Game.save();
-    if (g.state === 'play' || g.state === 'deck' || g.state === 'cinematic') g.state = LOG_STATE;
+    if (g.state === 'play' || g.state === 'deck' || g.state === 'cinematic' || g.state === 'map') g.state = LOG_STATE;
     if (window.Game && Game.toast) Game.toast('ANCHOR DOWN AT ' + v.toName, 'gold');
     if (window.Chiptune) try { Chiptune.sfx('anchor'); } catch (e) { }
   }
@@ -384,7 +554,7 @@
     { name: 'SUDDEN SQUALL', idx: 2, at: 0.44 }
   ];
   function scheduleEvent(v) {
-    if (prompt || document.hidden) return;
+    if (prompt || document.hidden || (v && v.divert)) return;
     var g = g_(); if (!g || (g.state !== 'play' && g.state !== 'deck')) return;
     if (!v.eventDone) v.eventDone = {};
     var p = (Date.now() - v.startedAt) / Math.max(1, v.arrivalAt - v.startedAt);
@@ -462,17 +632,69 @@
      camera stay where the player last saw them. Timestamps (startedAt/arrivalAt) are Date.now()
      based, so progress, catches and arrival keep running underneath and catch up on close. */
   var wasHeld = false;
-  function camHeld(g) { return !!(g && g.mode === 'sail' && g.state !== 'play'); }
+  /* Watch views (deck, live chart, cinematic) keep the sloop moving along its route.
+     Only menus and dialogs hold the visual world; timestamps catch up when they close. */
+  function camHeld(g) {
+    if (!g || g.mode !== 'sail') return false;
+    return g.state !== 'play' && g.state !== 'deck' && g.state !== 'map' && g.state !== 'cinematic';
+  }
+  function tickDivert(v, g) {
+    var d = v.divert, now = Date.now();
+    /* hold the booked voyage at the same remaining time while the sloop is away */
+    var shift = Math.max(0, now - (d.lastTick || now));
+    if (shift) {
+      v.startedAt = (v.startedAt || 0) + shift;
+      v.arrivalAt = (v.arrivalAt || 0) + shift;
+      if (typeof v.voyageStartMs === 'number') v.voyageStartMs += shift;
+      v.voyageEtaMs = v.arrivalAt;
+      if (v.encounter && !v.encounter.cleared && v.encounter.at) v.encounter.at += shift;
+    }
+    d.lastTick = now;
+    if ((d.phase === 'landfall' || d.phase === 'ashore') && g.state === 'deck') {
+      g.state = 'play'; g.deckConcertina = 0; g.deckHold = false;
+    }
+    var held = camHeld(g);
+    if (d.phase === 'enroute') {
+      var p = clamp((now - d.startedAt) / Math.max(1, d.arriveAt - d.startedAt), 0, 1);
+      var q = locateOn(d.route, d.routeLen, p);
+      if (q && !held) {
+        g.sloop.x = q.x; g.sloop.y = q.y; g.sloop.angle = q.a;
+        g.sloop.speed = Math.min(80, Math.max(1, d.routeLen / Math.max(1, d.legMs / 1000)));
+        g.sloop.sail = 2;
+        /* a divert leg runs much faster than a manual sail: keep the lens on the sloop */
+        if (g.cam) { g.cam.x = q.x; g.cam.y = q.y; }
+      }
+      wasHeld = held;
+      if (now >= d.arriveAt) {
+        var end = d.route[d.route.length - 1];
+        d.phase = 'landfall';
+        g.sloop.x = end.x; g.sloop.y = end.y; g.sloop.speed = 0; g.sloop.sail = 0;
+        if (g.state === 'deck') { g.state = 'play'; g.deckConcertina = 0; g.deckHold = false; }
+        if (window.Game && Game.toast) Game.toast('LANDFALL: ' + d.name, 'gold');
+        if (window.Chiptune) try { Chiptune.sfx('anchor'); } catch (e) { }
+        if (window.Crew) Crew.save();
+        if (window.Game && Game.save) Game.save();
+      }
+    } else if (d.phase === 'ashore') {
+      wasHeld = held;
+      if (g.sloop) { g.sloop.speed = 0; g.sloop.sail = 0; }
+    } else {
+      wasHeld = held;
+    }
+    if (now - lastSave > 8000) { lastSave = now; if (window.Crew) Crew.save(); }
+  }
   function tick(dt) {
     var g = g_(); if (!g || !window.Crew) return;
     var v = crew(); if (!v) return;
     if (v.status === 'sailing' || v.status === 'under_attack' || v.status === 'landfall') {
-      if (!v.worldPath || !v.routeLen) {
+      if (!v.divert && (!v.worldPath || !v.routeLen)) {
         if (v.status === 'sailing') begin(v);
         else if (v.status === 'landfall') arrive(v, g);
       }
     }
-    if (v.status === 'sailing') {
+    if (v.divert && v.status === 'sailing') {
+      tickDivert(v, g);
+    } else if (v.status === 'sailing') {
       var now = Date.now();
       var elapsed = now - (v.startedAt || v.voyageStartMs || now);
       var dur = Math.max(1, (v.arrivalAt - v.startedAt) || v.durationMs || 1);
@@ -542,7 +764,10 @@
       if (!sailing()) { if (window.Game && Game.toast) Game.toast('NO EXPEDITION UNDERWAY', 'grey'); return; }
       g.state = 'cinematic';
       g.hotspots = [];
-    } else if (g.state === 'cinematic') g.state = 'play';
+    } else if (g.state === 'cinematic') {
+      g.state = 'play';
+      if (g.sloop && g.cam) { g.cam.x = g.sloop.x; g.cam.y = g.sloop.y; }
+    }
   }
 
   function chartIslandAt(mx, my) {
@@ -637,8 +862,15 @@
       if (window.Game && Game.toast) Game.toast('NO CLEAR WATER COURSE TO ' + to.name, 'red');
       return false;
     }
-    g.state = 'play'; g.dialog = null; g.mapTab = 0;
+    g.dialog = null; g.mapTab = 0;
     g.mapPopup = null; g.mapSel = null; g.hotspots = [];
+    g.mapFrom = null; g.chartFollow = false;
+    /* phones open the live 3/4 sea watch view while the course runs; desktop keeps the helm view */
+    if (window.Viewport && Viewport.mobile) {
+      g.state = 'deck'; g.deckConcertina = 0; g.deckHold = false;
+    } else {
+      g.state = 'play';
+    }
     return true;
   }
 
@@ -790,8 +1022,209 @@
     return hot;
   }
 
+  /* ---- sea-view chrome: nearby chip row, island markers, zoom and the landfall panel ---- */
+  function drawStatusRow(ctx, g, x, y, w, mobile) {
+    if (!g || g.state !== 'play' || g.mode !== 'sail') return 0;
+    var v = crew(); if (!v || v.status !== 'sailing') return 0;
+    var h = mobile ? 54 : 44;
+    if (v.divert) {
+      var d = v.divert; if (d.phase !== 'enroute') return 0;
+      var sec = Math.max(0, Math.ceil((d.arriveAt - Date.now()) / 1000));
+      Art.panel(ctx, x, y, w, h, 'hud');
+      var right = 'CANCEL >';
+      var max1 = Math.max(8, Math.floor((w - 24 - Art.textWidth(right, 2)) / 12));
+      Art.text(ctx, Viewport.clipText('DIVERTED: ' + d.name, max1), x + 10, y + 8, { color: 'gold', scale: 2, shadow: 'dark' });
+      Art.text(ctx, right, x + w - 10, y + 8, { color: 'white', align: 'right', scale: 2, shadow: 'dark' });
+      Art.text(ctx, Viewport.clipText('ARRIVING IN ' + sec + 'S - TAP TO CANCEL', Math.max(10, Math.floor((w - 20) / 6))), x + 10, y + 30, { color: 'steel', shadow: 'dark' });
+      g.nearTap = { x: x, y: y, w: w, h: h, fn: function () { resumeCourse(); } };
+      return h;
+    }
+    var near = nearbyIslands(); if (!near.length) return 0;
+    var n = near[0];
+    Art.panel(ctx, x, y, w, h, 'hud');
+    var right2 = 'DIVERT >';
+    var max2 = Math.max(8, Math.floor((w - 24 - Art.textWidth(right2, 2)) / 12));
+    Art.text(ctx, Viewport.clipText('NEARBY: ' + n.name, max2), x + 10, y + 8, { color: 'gold', scale: 2, shadow: 'dark' });
+    Art.text(ctx, right2, x + w - 10, y + 8, { color: 'teal', align: 'right', scale: 2, shadow: 'dark' });
+    var sub = (near.length > 1 ? '+' + (near.length - 1) + ' MORE  ' : '') + n.cells.toFixed(1) + ' CELLS - TAP TO DROP ANCHOR';
+    Art.text(ctx, Viewport.clipText(sub, Math.max(10, Math.floor((w - 20) / 6))), x + 10, y + 30, { color: 'steel', shadow: 'dark' });
+    g.nearTap = { x: x, y: y, w: w, h: h, fn: function () { divert(n.id); } };
+    return h;
+  }
+
+  function drawMarkers(ctx, g) {
+    var v = crew(); if (!v || v.status !== 'sailing' || landfallOpen()) return;
+    var V = window.Viewport, vw = (V && V.w) || W, vh = (V && V.h) || H;
+    var mob = !!(V && V.mobile), port = !!(V && V.portrait);
+    var z = (window.Game && Game.viewZoom) ? Game.viewZoom() : ((mob ? (V.zoom || 1) : 1) * ((g.spyView ? 0.5 : 1) * (g.sailZoom || 1)));
+    if (!z || z < 0.05) return;
+    var near = {}, list = nearbyIslands();
+    for (var i = 0; i < list.length; i++) near[list[i].id] = 1;
+    var diverting = v.divert && v.divert.phase === 'enroute' ? v.divert.islandId : null;
+    var pla = mob ? (port ? 224 : 122) : 100;
+    var padTop = g.padTop || vh;
+    var plb = mob ? (port ? Math.min(vh - 230, padTop - 16) : Math.min(vh - 118, padTop - 12)) : vh - 52;
+    if (plb < pla + 44) plb = pla + 44;
+    var maxRight = mob ? vw - 76 : 374;
+    var seen = {};
+    var islands = World.islands || [];
+    for (var k = 0; k < islands.length; k++) {
+      var is = islands[k]; if (!is || is.decor || !is.parts || !is.parts[0]) continue;
+      var cx = vw / 2 + (is.cx - g.cam.x) * z, cy = vh / 2 + (is.cy - g.cam.y) * z;
+      var hw = (is.w / 2) * z, hh = (is.h / 2) * z;
+      if (cx + hw < 0 || cx - hw > vw || cy + hh < 0 || cy - hh > vh) continue;
+      seen[is.id] = 1;
+      var here = diverting === is.id;
+      var canTap = !!(near[is.id] && !v.divert);
+      var label = mob ? Viewport.clipText(is.name, 26) : is.name;
+      var hint = here ? 'DIVERTING HERE' : canTap ? 'TAP TO DIVERT >' : '';
+      var pw, ph, full = label;
+      if (mob) {
+        var wName = Art.textWidth(label, 2), wHint = hint ? Art.textWidth(hint, 2) : 0;
+        pw = Math.min(Math.max(120, maxRight - 8), Math.max(wName, wHint) + 24);
+        ph = hint ? 52 : 34;
+      } else {
+        full = label + (here ? '  DIVERTING' : canTap ? '  [DIVERT]' : '');
+        if (full.length > 44) full = full.slice(0, 43) + '.';
+        pw = Math.min(vw - 16, Art.textWidth(full) + 16);
+        ph = 16;
+      }
+      var topY = vh / 2 + (is.y0 - g.cam.y) * z - ph - 6;
+      var px = clamp(Math.round(cx - pw / 2), 8, Math.max(8, maxRight - pw));
+      var py = clamp(Math.round(topY), pla, Math.max(pla, plb - ph));
+      Art.panel(ctx, px, py, pw, ph, 'hud');
+      if (mob) {
+        Art.text(ctx, label, px + 12, py + 8, { color: (here || canTap) ? 'gold' : 'white', scale: 2, shadow: 'dark' });
+        if (hint) Art.text(ctx, hint, px + 12, py + 30, { color: canTap ? 'teal' : 'steel', scale: 2, shadow: 'dark' });
+      } else {
+        Art.text(ctx, full, px + 8, py + 5, { color: (here || canTap) ? 'gold' : 'white', shadow: 'dark' });
+      }
+      if (canTap) {
+        (function (iid) {
+          g.hotspots.push({ x: px, y: py, w: pw, h: ph, fn: function () { divert(iid); } });
+        })(is.id);
+      }
+    }
+    /* nearby islands that sit off screen get an edge plate pointing the way */
+    if (v.divert) return;
+    for (var n = 0; n < list.length; n++) {
+      var it = list[n], ni = it.island;
+      if (!ni || seen[ni.id]) continue;
+      var nx = vw / 2 + (ni.cx - g.cam.x) * z, ny = vh / 2 + (ni.cy - g.cam.y) * z;
+      var elabel = mob ? Viewport.clipText(ni.name, 24) : ni.name;
+      var ehint = mob ? it.cells.toFixed(1) + ' CELLS  DIVERT >' : it.cells.toFixed(1) + ' CELLS  [DIVERT]';
+      var epw, eph, efull = elabel + '  ' + ehint;
+      if (mob) {
+        epw = Math.min(Math.max(120, maxRight - 8), Math.max(Art.textWidth(elabel, 2), Art.textWidth(ehint, 2)) + 24);
+        eph = 52;
+      } else {
+        if (efull.length > 44) efull = efull.slice(0, 43) + '.';
+        epw = Math.min(vw - 16, Art.textWidth(efull) + 16); eph = 16;
+      }
+      var ex = clamp(Math.round(nx - epw / 2), 8, Math.max(8, maxRight - epw));
+      var ey = clamp(Math.round(ny - eph / 2), pla, Math.max(pla, plb - eph));
+      Art.panel(ctx, ex, ey, epw, eph, 'hud');
+      if (mob) {
+        Art.text(ctx, elabel, ex + 10, ey + 7, { color: 'gold', scale: 2, shadow: 'dark' });
+        Art.text(ctx, ehint, ex + 10, ey + 29, { color: 'teal', scale: 2, shadow: 'dark' });
+      } else {
+        Art.text(ctx, efull, ex + 8, ey + 5, { color: 'gold', shadow: 'dark' });
+      }
+      (function (iid) {
+        g.hotspots.push({ x: ex, y: ey, w: epw, h: eph, fn: function () { divert(iid); } });
+      })(ni.id);
+    }
+  }
+
+  function drawZoomButtons(ctx, g) {
+    var V = window.Viewport, vw = (V && V.w) || W, vh = (V && V.h) || H;
+    function zb(x, y, w, h, label, factor) {
+      Art.panel(ctx, x, y, w, h, 'hud');
+      Art.text(ctx, label, x + Math.round(w / 2), y + Math.round((h - 14) / 2), { color: 'gold', align: 'center', scale: 2, shadow: 'dark' });
+      g.hotspots.push({ x: x, y: y, w: w, h: h, fn: function () { zoomBy(factor); } });
+    }
+    if (V && V.portrait) {
+      var s = 56, x = vw - 8 - s, y0 = Math.round(vh * 0.34);
+      zb(x, y0, s, s, '-', 0.65);
+      zb(x, y0 + s + 6, s, s, '+', 1.55);
+    } else if (V && V.landscape) {
+      var ls = 54, lx = vw - 8 - ls, ly = 78;
+      zb(lx, ly, ls, ls, '-', 0.65);
+      zb(lx, ly + ls + 6, ls, ls, '+', 1.55);
+    } else {
+      zb(382, 288, 44, 24, '-', 0.65);
+      zb(430, 288, 44, 24, '+', 1.55);
+    }
+  }
+
+  function drawLandfall(ctx, g) {
+    var v = crew(); if (!v || !v.divert) return;
+    var d = v.divert; if (d.phase !== 'landfall' && d.phase !== 'ashore') return;
+    var V = window.Viewport, vw = (V && V.w) || W, vh = (V && V.h) || H;
+    var mob = !!(V && V.mobile), port = !!(V && V.portrait), land = mob && !port;
+    var CAP = 'EXPLORE, DIG AND DUEL SKELETONS ASHORE. THE VOYAGE WAITS.';
+    ctx.fillStyle = 'rgba(6,10,16,.46)';
+    ctx.fillRect(0, 0, vw, vh);
+    if (port) {
+      var pw = 448, ph = 280, px = Math.round((vw - pw) / 2), py = Math.round(vh * 0.28);
+      Art.panel(ctx, px, py, pw, ph, 'parch');
+      Art.text(ctx, 'LANDFALL', px + pw / 2, py + 14, { color: 'brown', align: 'center', scale: 2, shadow: null });
+      Art.text(ctx, Viewport.clipText(d.name, 30), px + pw / 2, py + 40, { color: 'ink', align: 'center', scale: 2, shadow: null });
+      var lines = Art.wrap(CAP, 34).slice(0, 2);
+      for (var i = 0; i < lines.length; i++) Art.text(ctx, lines[i], px + pw / 2, py + 68 + i * 18, { color: 'brown', align: 'center', scale: 2, shadow: null });
+      var bw = pw - 32, bh = 62, bx = px + 16, by1 = py + ph - 16 - bh * 2 - 10, by2 = py + ph - 16 - bh;
+      Art.panel(ctx, bx, by1, bw, bh, 'dark');
+      Art.text(ctx, 'GO ASHORE', px + pw / 2, by1 + 18, { color: 'gold', align: 'center', scale: 2, shadow: 'dark' });
+      Art.panel(ctx, bx, by2, bw, bh, 'dark');
+      Art.text(ctx, 'RESUME COURSE', px + pw / 2, by2 + 18, { color: 'teal', align: 'center', scale: 2, shadow: 'dark' });
+      addPanelBtn(bx, by1, bw, bh, goAshore);
+      addPanelBtn(bx, by2, bw, bh, resumeCourse);
+      return;
+    }
+    if (land) {
+      var lw = 416, lh = 196, lx = Math.round((vw - lw) / 2), ly = 68;
+      Art.panel(ctx, lx, ly, lw, lh, 'parch');
+      Art.text(ctx, 'LANDFALL', lx + lw / 2, ly + 10, { color: 'brown', align: 'center', shadow: null });
+      Art.text(ctx, Viewport.clipText(d.name, 28), lx + lw / 2, ly + 23, { color: 'ink', align: 'center', scale: 2, shadow: null });
+      var lls = Art.wrap(CAP, 58).slice(0, 2);
+      for (var j = 0; j < lls.length; j++) Art.text(ctx, lls[j], lx + lw / 2, ly + 46 + j * 11, { color: 'brown', align: 'center', shadow: null });
+      var lby = ly + lh - 14 - 48, lbw = 180, lbh = 48, lbx1 = lx + 18, lbx2 = lx + lw - 18 - lbw;
+      Art.panel(ctx, lbx1, lby, lbw, lbh, 'dark');
+      Art.text(ctx, 'GO ASHORE', lbx1 + lbw / 2, lby + 16, { color: 'gold', align: 'center', scale: 2, shadow: 'dark' });
+      Art.panel(ctx, lbx2, lby, lbw, lbh, 'dark');
+      Art.text(ctx, 'RESUME', lbx2 + lbw / 2, lby + 16, { color: 'teal', align: 'center', scale: 2, shadow: 'dark' });
+      addPanelBtn(lbx1, lby, lbw, lbh, goAshore);
+      addPanelBtn(lbx2, lby, lbw, lbh, resumeCourse);
+      return;
+    }
+    var dw = 360, dh = 162, dx = Math.round((vw - dw) / 2), dy = 70;
+    Art.panel(ctx, dx, dy, dw, dh, 'parch');
+    Art.text(ctx, 'LANDFALL', dx + dw / 2, dy + 10, { color: 'brown', align: 'center', shadow: null });
+    Art.text(ctx, Viewport.clipText(d.name, 28), dx + dw / 2, dy + 22, { color: 'ink', align: 'center', scale: 2, shadow: null });
+    var dls = Art.wrap(CAP, 62).slice(0, 2);
+    for (var k = 0; k < dls.length; k++) Art.text(ctx, dls[k], dx + dw / 2, dy + 45 + k * 10, { color: 'brown', align: 'center', shadow: null });
+    var dbw = 162, dbh = 26, dby = dy + dh - 14 - dbh, dbx1 = dx + 12, dbx2 = dx + dw - 12 - dbw;
+    Art.panel(ctx, dbx1, dby, dbw, dbh, 'dark');
+    Art.text(ctx, 'GO ASHORE', dbx1 + dbw / 2, dby + 9, { color: 'gold', align: 'center', shadow: 'dark' });
+    Art.panel(ctx, dbx2, dby, dbw, dbh, 'dark');
+    Art.text(ctx, 'RESUME COURSE', dbx2 + dbw / 2, dby + 9, { color: 'teal', align: 'center', shadow: 'dark' });
+    addPanelBtn(dbx1, dby, dbw, dbh, goAshore);
+    addPanelBtn(dbx2, dby, dbw, dbh, resumeCourse);
+  }
+
+  function drawChrome(ctx, g) {
+    panelBtns = [];
+    if (!g || g.state !== 'play' || g.mode !== 'sail') return;
+    drawZoomButtons(ctx, g);
+    drawLandfall(ctx, g);
+  }
+
   window.Expedition = {
     begin: begin, tick: tick, camHeld: function () { return camHeld(g_()); }, active: active, sailing: sailing,
+    nearbyIslands: nearbyIslands, divert: divert, resumeCourse: resumeCourse, goAshore: goAshore,
+    tapPanel: tapPanel, panelAction: panelAction, landfallOpen: landfallOpen, landfallPending: landfallPending,
+    setZoom: setZoom, zoomBy: zoomBy,
+    drawStatusRow: drawStatusRow, drawMarkers: drawMarkers, drawChrome: drawChrome,
     eventPrompt: eventPrompt, engageEvent: engageEvent, passEvent: passEvent, drawEventBanner: drawEventBanner,
     remaining: remaining, bearing: bearing, trim: trim,
     setCinematic: setCinematic, chartIslandAt: chartIslandAt, startCourse: startCourse, cancelCourse: cancelCourse,
@@ -800,7 +1233,7 @@
     drawCinematic: drawCinematic, drawLog: drawLog, fmt: fmt,
     LOG_STATE: LOG_STATE,
     /* resume after a tab was closed: position is already implied by startedAt; just tick and save */
-    resume: function () { var g = g_(); if (!g) return; tick(0); var v = crew(); if (v && v.status === 'sailing') begin(v); },
+    resume: function () { var g = g_(); if (!g) return; tick(0); var v = crew(); if (v && v.status === 'sailing' && !v.divert) begin(v); },
     sync: function (g) { if (sailing()) tick(0); }
   };
 })();

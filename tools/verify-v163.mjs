@@ -496,7 +496,8 @@ async function mobileRun(browser, rec, kind) {
           await clickBuf(page, btn.x + btn.w / 2, btn.y + btn.h / 2, true);
           await page.waitForTimeout(400);
           const done = await page.evaluate(() => ({ state: Game.g.state, v: Crew.voyage() ? { to: Crew.voyage().to, status: Crew.voyage().status } : null }));
-          ck(rec, kind + ': SET COURSE button confirms the selected island on mobile', done.state === 'play' && done.v && done.v.to === tgt.id && done.v.status !== 'done', JSON.stringify(done));
+          /* mobile now opens the live sea watch view (deck) as soon as the course is set */
+          ck(rec, kind + ': SET COURSE button confirms the selected island on mobile', (done.state === 'play' || done.state === 'deck') && done.v && done.v.to === tgt.id && done.v.status !== 'done', JSON.stringify(done));
         } else {
           ck(rec, kind + ': SET COURSE button present on mobile', false, 'no chartBtn hotspot');
         }

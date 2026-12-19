@@ -901,7 +901,7 @@
     },
     /* ---------- HUD ---------- */
     drawHUD: function (ctx, g) {
-      g.nextTap = null; g.trimTap = null; g.spyExitTap = null;
+      g.nextTap = null; g.trimTap = null; g.spyExitTap = null; g.sosTap = null; g.nearTap = null;
       if (window.Viewport && Viewport.portrait) { drawHUDMobile(ctx, g, true); return; }
       if (window.Viewport && Viewport.landscape) { drawHUDMobile(ctx, g, false); return; }
       /* personal gold, rank and the crew hoard */
@@ -932,14 +932,23 @@
         var voy = Crew.voyage();
         if (voy) {
           var sos = voy.status === 'under_attack';
-          var vlbl = sos ? '[!] CREW SOS' : voy.status === 'landfall' ? 'LANDFALL' : Crew.fmtMs(Crew.timeLeft(voy)) + ' ' + voy.toName;
+          var vlbl = sos ? '[!] CREW SOS' : voy.status === 'landfall' ? 'LANDFALL'
+            : voy.divert ? (voy.divert.phase === 'enroute'
+              ? 'DIVERT ' + Math.max(0, Math.ceil((voy.divert.arriveAt - Date.now()) / 1000)) + 'S ' + cleanVoyageName(voy.divert.name)
+              : 'LANDFALL ' + cleanVoyageName(voy.divert.name))
+            : Crew.fmtMs(Crew.timeLeft(voy)) + ' ' + voy.toName;
+          vlbl = Viewport.clipText(vlbl, Math.max(8, Math.floor((150 - 12) / 6)));
           var vw = Math.min(150, Art.textWidth(vlbl) + 12);
           Art.panel(ctx, 240 - vw / 2, 42, vw, 16, 'hud');
-          Art.text(ctx, vlbl, 240, 46, { color: sos ? 'red' : voy.status === 'landfall' ? 'brass' : 'steel', align: 'center', shadow: 'dark' });
+          Art.text(ctx, vlbl, 240, 46, { color: sos ? 'red' : (voy.status === 'landfall' || voy.divert) ? 'brass' : 'steel', align: 'center', shadow: 'dark' });
         }
-        if (Crew.sosList().length) {
+        var sosNow = Crew.sosList();
+        if (sosNow.length) {
           var on = Math.sin(g.time * 8) > 0;
-          Art.text(ctx, '[!] CREW SOS  ' + Crew.sosList()[0].ownerName + '  [A] MAN THE CANNONS', 240, 62, { color: on ? 'red' : 'bone', align: 'center', shadow: 'dark' });
+          var sosTxt = '[!] CREW SOS  ' + sosNow[0].ownerName + '  [A] MAN THE CANNONS';
+          Art.text(ctx, sosTxt, 240, 62, { color: on ? 'red' : 'bone', align: 'center', shadow: 'dark' });
+          var sosW = Math.min(320, Art.textWidth(sosTxt) + 12);
+          g.sosTap = { x: 240 - Math.round(sosW / 2), y: 56, w: sosW, h: 22, owner: sosNow[0].mine ? null : sosNow[0].owner };
         }
       }
 
@@ -1214,11 +1223,19 @@
     var v = window.Crew ? Crew.voyage() : null;
     var gi = nextGoalInfo(g);
     var mode = 'next';
+    var dv = v && v.divert && v.status === 'sailing' ? v.divert : null;
     if (v && v.status === 'under_attack') mode = 'sos';
+    else if (dv) mode = 'divert';
     else if (v && v.status === 'sailing') mode = 'underway';
     else if (v && v.status === 'landfall') mode = 'landfall';
     var title, sub, hint;
     if (mode === 'sos') { title = 'CREW SOS'; sub = 'MAN THE CANNONS'; hint = 'FIGHT >'; }
+    else if (mode === 'divert') {
+      if (dv.phase === 'enroute') {
+        title = 'DIVERTED'; hint = 'CANCEL >';
+        sub = Math.max(0, Math.ceil((dv.arriveAt - Date.now()) / 1000)) + 'S  TO ' + courseBarName(dv.name);
+      } else { title = 'LANDFALL'; hint = 'ASHORE'; sub = 'AT ' + courseBarName(dv.name); }
+    }
     else if (mode === 'underway') {
       title = 'UNDERWAY'; hint = 'WATCH >';
       sub = Crew.fmtMs(Crew.timeLeft(v)) + '  TO ' + courseBarName(v.toName);
@@ -1239,8 +1256,8 @@
     if (showHint) Art.text(ctx, hint, rightX, y + 9, { color: 'brass', align: 'right', scale: 2, shadow: 'dark' });
     var subTxt = Viewport.fitText(sub, textW - 2, 2);
     Art.text(ctx, subTxt, leftX, y + 31, { color: 'bone', scale: 2, shadow: 'dark' });
-    var tapAct = mode === 'underway' ? 'deck' : gi.act;
-    var tapIsland = mode === 'underway' ? null : (gi.islandId || null);
+    var tapAct = mode === 'divert' ? (dv && dv.phase === 'enroute' ? 'divertresume' : 'deck') : mode === 'underway' ? 'deck' : gi.act;
+    var tapIsland = (mode === 'underway' || mode === 'divert') ? null : (gi.islandId || null);
     if (showTrim) {
       Art.panel(ctx, trimX, y, tw, th, 'hud');
       Art.text(ctx, 'TRIM -15%', trimX + Math.round(tw / 2), y + 21, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
@@ -1284,6 +1301,7 @@
         var sl = Viewport.clipText('[!] CREW SOS  ' + sosList[0].ownerName, 34);
         Art.panel(ctx, 8, cur, 464, 44, 'hud');
         Art.text(ctx, sl, 240, cur + 15, { color: on ? 'red' : 'bone', align: 'center', scale: 2, shadow: 'dark' });
+        g.sosTap = { x: 8, y: cur - 6, w: 464, h: 56, owner: sosList[0].mine ? null : sosList[0].owner };
         cur += 52;
       }
       /* toasts: transient 2x lines over the water, never a permanent panel */
@@ -1298,6 +1316,10 @@
         shown++;
       }
       if (shown) cur += shown * 20 + 8;
+      if (window.Expedition && Expedition.drawStatusRow) {
+        var srh = Expedition.drawStatusRow(ctx, g, 8, cur, vw - 16, true);
+        if (srh) cur += srh + 6;
+      }
       var pPadTop = vh - 238, pDp = document.getElementById('dpad'), pScr = document.getElementById('screen');
       if (pDp && pScr && pDp.style.display !== 'none') {
         var pDr = pDp.getBoundingClientRect(), pSr = pScr.getBoundingClientRect();
@@ -1367,6 +1389,7 @@
       var lsosW = Math.min(300, lsw);
       Art.panel(ctx, 8, lcur, lsosW, 44, 'hud');
       Art.text(ctx, Viewport.clipText('[!] CREW SOS  ' + sosList[0].ownerName, Math.floor((lsosW - 20) / 12)), 8 + Math.round(lsosW / 2), lcur + 15, { color: lon ? 'red' : 'bone', align: 'center', scale: 2, shadow: 'dark' });
+      g.sosTap = { x: 8, y: lcur - 4, w: lsosW, h: 52, owner: sosList[0].mine ? null : sosList[0].owner };
       lcur += 48;
     }
     var lshown = 0;
@@ -1380,6 +1403,10 @@
       lshown++;
     }
     if (lshown) lcur += lshown * 20 + 4;
+    if (window.Expedition && Expedition.drawStatusRow) {
+      var lsrh = Expedition.drawStatusRow(ctx, g, 8, lcur, Math.max(200, vw - 16 - 68), false);
+      if (lsrh) lcur += lsrh + 4;
+    }
     if (g.prompt) {
       /* prompt lives in the bottom gap between the D-pad and the A/B pad */
       var lGridL = vw - 8, lAb = document.getElementById('abtns');
@@ -1751,6 +1778,7 @@
   }
   function chartFocus(g, islandId, zoom) {
     var cv = g.chartView || (g.chartView = { cx: 0.5, cy: 0.5, zoom: 1 });
+    g.chartFollow = false;
     g.mapSel = islandId || null;
     g.mapPopup = islandId || null;
     var is = islandId && window.World ? World.islandById(islandId) : null;
@@ -1763,6 +1791,7 @@
   }
   function chartPanBy(g, dx, dy) {
     var r = g.chartRect; if (!r || !r.w) return;
+    g.chartFollow = false;
     var cv = chartClamp(g);
     cv.cx -= dx / (r.w * cv.zoom);
     cv.cy -= dy / (r.w * cv.zoom);
@@ -1850,6 +1879,7 @@
       if (g.mapSel || g.mapPopup) { g.mapSel = null; g.mapPopup = null; if (window.Chiptune) Chiptune.sfx('ui'); }
       return false;
     }
+    g.chartFollow = false;
     g.mapSel = isl.id; g.mapPopup = isl.id;
     ensureIslandMeta(isl);
     if (window.Chiptune) Chiptune.sfx('ui');
@@ -1892,7 +1922,25 @@
   }
   /* The live Sea Chart viewport: clip to the frame, draw the panned/zoomed chart through a virtual rect (so
      labels, route, sloop marker and trail fx all transform together), then selection trim and zoom keys. */
+  /* Frame the live chart on the sailing sloop and its destination, and keep it in view while
+     the voyage runs. Dragging the chart or tapping an island turns the follow off. */
+  function chartStartFollow(g) {
+    if (!g) return;
+    var on = !!(window.Expedition && Expedition.sailing && Expedition.sailing());
+    g.chartFollow = on;
+    if (on && g.sloop && window.World && World.SIZE) {
+      g.chartView = { cx: g.sloop.x / World.SIZE, cy: g.sloop.y / World.SIZE, zoom: 1.35 };
+      g._chartSnap = true;
+    }
+  }
   function drawChartView(ctx, g, x, y, size, hot) {
+    var vf = (window.Expedition && Expedition.sailing && Expedition.sailing()) ? Crew.voyage() : null;
+    if (vf && g.chartFollow) {
+      var cf = g.chartView || (g.chartView = { cx: 0.5, cy: 0.5, zoom: 1.35 });
+      var tx = g.sloop.x / World.SIZE, ty = g.sloop.y / World.SIZE;
+      if (vf.destPoint) { tx = (tx + vf.destPoint.x / World.SIZE) / 2; ty = (ty + vf.destPoint.y / World.SIZE) / 2; }
+      cf.cx = tx; cf.cy = ty;
+    } else if (!vf && g.chartFollow) g.chartFollow = false;
     var cv = chartClamp(g);
     var mv = chartMotionView(g, cv);
     g.chartRect = { x: x, y: y, w: size, h: size };
@@ -1925,7 +1973,13 @@
     }
     if (window.Crew && Crew.voyage() && Crew.voyage().status === 'sailing') {
       var sx0 = vx + (g.sloop.x / World.SIZE) * vs, sy0 = vy + (g.sloop.y / World.SIZE) * vs;
-      var hr = size >= 380 ? 26 : 15;
+      /* the live ship marker is a thumb target too: at least 44 CSS px square */
+      var shipNeed = 44;
+      try {
+        var shipCv = document.getElementById('screen'), shipR = shipCv && shipCv.getBoundingClientRect();
+        if (shipR && shipR.width) shipNeed = Math.ceil(44 / Math.max(0.2, shipR.width / VW()));
+      } catch (e) { }
+      var hr = Math.max(size >= 380 ? 26 : 15, Math.ceil(shipNeed / 2));
       if (sx0 > x - hr && sx0 < x + size + hr && sy0 > y - hr && sy0 < y + size + hr)
         hot.push({ x: Math.round(sx0 - hr), y: Math.round(sy0 - hr), w: hr * 2, h: hr * 2, act: 'deck', chartDeck: true });
     }
@@ -2223,6 +2277,7 @@
   UI.chartPanBy = chartPanBy;
   UI.chartZoomStep = chartZoomStep;
   UI.chartIslandAt = chartIslandAt;
+  UI.chartStartFollow = chartStartFollow;
 
   function hex(c) {
     var n = parseInt(c.slice(1), 16);

@@ -32,7 +32,8 @@
     stepAcc: 0, wakeAcc: 0, saveTimer: 0, bobTime: 0,
     wind: 0.7, windTarget: 0.7, windTurnT: 14, windRel: 'crosswind', windInto: 1, headwind: false,
     tailwind: false, slipstream: false, headcurrent: false, shoalAhead: false, shoalWarnCd: 0, hullWear: 0, scrapeCd: 0,
-    chartView: null, chartRect: null, chartMap: null, mapSel: null, mapPopup: null, nextTap: null
+    chartView: null, chartRect: null, chartMap: null, mapSel: null, mapPopup: null, nextTap: null,
+    sailZoom: 1
   };
   /* G.gold / G.hoard used to be caches that went stale; they are now live views of the Crew wallets */
   ['gold', 'hoard'].forEach(function (k) {
@@ -59,6 +60,29 @@
   function lerp(a, b, t) { return a + (b - a) * t; }
   function castoffNow() { return !!(window.Intro && Intro.castoffActive && Intro.castoffActive()); }
   function cutsceneNow() { return !!(window.Intro && Intro.cutsceneActive && Intro.cutsceneActive()); }
+  function modalOpen() {
+    try {
+      if (window.Account && Account.isOpen && Account.isOpen()) return true;
+      var um = document.getElementById('updModal');
+      if (um && um.classList && (um.classList.contains('on') || um.getAttribute('aria-hidden') === 'false')) return true;
+      var pm = document.getElementById('piratemodal');
+      if (pm && pm.classList && pm.classList.contains('on')) return true;
+    } catch (e) { }
+    return false;
+  }
+  function clearInput() {
+    keys = {};
+    dirs.up = false; dirs.down = false; dirs.left = false; dirs.right = false;
+    G.aHeld = false; G.deckHold = false;
+    chartPtrs = {}; chartMoved = false; chartPinch = null;
+    try {
+      Array.prototype.forEach.call(document.querySelectorAll('.dbtn.on, #btnA.on, #btnB.on'), function (b) { b.classList.remove('on'); });
+    } catch (e) { }
+    try { if (window.Extras && Extras.releaseA) Extras.releaseA(); } catch (e) { }
+    try { if (G.state === 'stage' && window.Stages) { Stages.release('left'); Stages.release('right'); } } catch (e) { }
+    try { if (G.state === 'battle' && window.Battle && Battle.pressBUp) Battle.pressBUp(); } catch (e) { }
+    try { if (window.Minigame && Minigame.cancelPress) Minigame.cancelPress(); } catch (e) { }
+  }
 
   function findWaterNear(x, y) {
     for (var r = 0; r < 900; r += 12) {
@@ -228,6 +252,7 @@
     }
     window.addEventListener('keydown', function (e) {
       if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return;   /* typing in a text field is never a game key */
+      if (modalOpen()) return;
       if (e.repeat) { if (['KeyM', 'Escape'].indexOf(e.code) >= 0) e.preventDefault(); return; }
       /* 5-beat intro cutscene: A / Enter / Space advance, B / X / Esc skip, arrows stay inert */
       if (cutsceneNow()) {
@@ -289,7 +314,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('.dbtn'), function (btn) {
       var dir = btn.getAttribute('data-dir');
       function down(e) {
-        e.preventDefault(); if (castoffNow() || cutsceneNow()) return; ensureAudio(); btn.classList.add('on');
+        e.preventDefault(); if (modalOpen() || castoffNow() || cutsceneNow()) return; ensureAudio(); btn.classList.add('on');
         if (navMenu(dir)) return;
         dirs[dir] = true;
         if (G.state === 'battle') Battle.move(dir);
@@ -309,20 +334,20 @@
       btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     });
     var ba = document.getElementById('btnA'), bb = document.getElementById('btnB');
-    ba.addEventListener('pointerdown', function (e) { e.preventDefault(); ba.classList.add('on'); G.aHeld = true; ensureAudio(); pressA(); });
+    ba.addEventListener('pointerdown', function (e) { e.preventDefault(); if (modalOpen()) return; ba.classList.add('on'); G.aHeld = true; ensureAudio(); pressA(); });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { ba.addEventListener(ev, function () { ba.classList.remove('on'); G.aHeld = false; if (G.state === 'extra') Extras.releaseA(); }); });
-    bb.addEventListener('pointerdown', function (e) { e.preventDefault(); bb.classList.add('on'); ensureAudio(); pressB(); });
+    bb.addEventListener('pointerdown', function (e) { e.preventDefault(); if (modalOpen()) return; bb.classList.add('on'); ensureAudio(); pressB(); });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { bb.addEventListener(ev, function () { bb.classList.remove('on'); }); });
-    document.getElementById('btnMap').addEventListener('click', function (e) { e.preventDefault(); if (castoffNow() || cutsceneNow()) return; ensureAudio(); toggleMap(); });
+    document.getElementById('btnMap').addEventListener('click', function (e) { e.preventDefault(); if (modalOpen() || castoffNow() || cutsceneNow()) return; ensureAudio(); toggleMap(); });
     document.getElementById('btnMusic').addEventListener('click', function (e) {
-      e.preventDefault(); if (castoffNow() || cutsceneNow()) return; ensureAudio();
+      e.preventDefault(); if (modalOpen() || castoffNow() || cutsceneNow()) return; ensureAudio();
       G.music = !G.music;
       Chiptune.setMusic(G.music);
       document.getElementById('musicLabel').textContent = G.music ? 'MUSIC' : 'MUTED';
       save();
     });
     document.getElementById('btnSpy').addEventListener('click', function (e) {
-      e.preventDefault(); if (castoffNow() || cutsceneNow()) return;
+      e.preventDefault(); if (modalOpen() || castoffNow() || cutsceneNow()) return;
       if (!G.upgrades.spy) { addToast('BUY A SPYGLASS AT THE SHIPWRIGHT', 'red'); return; }
       G.spyView = !G.spyView;
       Chiptune.sfx('ui');
@@ -330,22 +355,30 @@
     document.getElementById('btnSpy').classList.add('hidden');
     var moreBtn = document.getElementById('btnMore');
     if (moreBtn) moreBtn.addEventListener('click', function (e) {
-      e.preventDefault(); if (castoffNow() || cutsceneNow()) return;
+      e.preventDefault(); if (modalOpen() || castoffNow() || cutsceneNow()) return;
       ensureAudio();
       if (G.state === 'play' && G.mode === 'sail' && window.Extras && Extras.open) Extras.open('actions');
     });
 
     canvas.addEventListener('pointerdown', function (e) {
       e.preventDefault();
+      if (modalOpen()) return;
       ensureAudio();
       var p = chartPointerPos(e);
       if (chartPointerDown(e, p)) return;
+      if (sailPointerDown(e, p)) return;
       handleTap(p.x, p.y);
     });
-    window.addEventListener('pointermove', chartPointerMove, { passive: false });
-    window.addEventListener('pointerup', chartPointerUp);
-    window.addEventListener('pointercancel', chartPointerUp);
+    window.addEventListener('pointermove', function (e) { chartPointerMove(e); sailPointerMove(e); }, { passive: false });
+    window.addEventListener('pointerup', function (e) { chartPointerUp(e); sailPointerUp(e, false); });
+    window.addEventListener('pointercancel', function (e) { chartPointerUp(e); sailPointerUp(e, true); });
     canvas.addEventListener('wheel', function (e) {
+      if (G.state === 'play' && G.mode === 'sail' && !modalOpen() && !castoffNow() && !cutsceneNow()) {
+        e.preventDefault();
+        var sf = Math.max(0.8, Math.min(1.25, Math.pow(1.0016, -e.deltaY)));
+        if (window.Expedition && Expedition.zoomBy) Expedition.zoomBy(sf);
+        return;
+      }
       if (G.state !== 'map' || G.mapTab !== 0 || G.mapPopup) return;
       var r = chartRectNow(); if (!r) return;
       var p = chartPointerPos(e);
@@ -355,20 +388,20 @@
       if (window.UI && UI.chartZoomStep) UI.chartZoomStep(G, factor, p.x, p.y);
     }, { passive: false });
     canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-    /* iOS suspends WebAudio when Safari is backgrounded: park the scheduler, then wake the
-       context and rebuild it when the player comes back (no tap needed). */
+    window.addEventListener('blur', clearInput);
+    /* iOS suspends WebAudio when Safari is backgrounded: park the scheduler and clear held
+       inputs, then wake audio and catch up the voyage when the player comes back. */
+    window.addEventListener('pageshow', function (e) { if (e.persisted && audioReady) { try { Chiptune.resume(); } catch (er) { } } });
+    window.addEventListener('pagehide', function () { clearInput(); save(); if (window.Crew) Crew.save(); });
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) {
+        clearInput();
         save();
         try { Chiptune.pause(); } catch (e) { }
-      } else if (audioReady) {
-        try { Chiptune.resume(); } catch (e) { }
+        if (window.Crew) Crew.save();
+        return;
       }
-    });
-    window.addEventListener('pageshow', function (e) { if (e.persisted && audioReady) { try { Chiptune.resume(); } catch (er) { } } });
-    window.addEventListener('pagehide', function () { save(); if (window.Crew) Crew.save(); });
-    document.addEventListener('visibilitychange', function () {
-      if (document.hidden) { save(); if (window.Crew) Crew.save(); return; }
+      if (audioReady) { try { Chiptune.resume(); } catch (e) { } }
       if (window.Crew) Crew.tickVoyage();
       if (window.Expedition) Expedition.tick(0);
       save();
@@ -480,8 +513,56 @@
     } else if (ids.length === 1) chartPinch = null;
   }
 
+  /* ---------------- sailing pinch zoom and deferred tap ---------------- */
+  var sailPtrs = {}, sailPinch = null, sailTap = null;
+  function sailInput() {
+    return G.state === 'play' && G.mode === 'sail' && !modalOpen() && !castoffNow() && !cutsceneNow();
+  }
+  function sailPointerDown(e, p) {
+    if (!sailInput()) return false;
+    if (typeof G.sailZoom !== 'number') G.sailZoom = 1;
+    sailPtrs[e.pointerId] = { x: p.x, y: p.y, ox: p.x, oy: p.y };
+    var ids = Object.keys(sailPtrs);
+    if (ids.length === 1) { sailTap = { id: e.pointerId, x: p.x, y: p.y, ox: p.x, oy: p.y, moved: false }; sailPinch = null; }
+    else if (ids.length === 2) {
+      var a = sailPtrs[ids[0]], b = sailPtrs[ids[1]];
+      sailPinch = { d: Math.max(8, Math.hypot(a.x - b.x, a.y - b.y)), zoom: G.sailZoom || 1 };
+      if (sailTap) sailTap.moved = true;
+    }
+    return true;
+  }
+  function sailPointerMove(e) {
+    if (!sailPtrs[e.pointerId]) return;
+    var p = chartPointerPos(e), prev = sailPtrs[e.pointerId];
+    sailPtrs[e.pointerId].x = p.x; sailPtrs[e.pointerId].y = p.y;
+    var ids = Object.keys(sailPtrs);
+    if (ids.length >= 2) {
+      var a = sailPtrs[ids[0]], b = sailPtrs[ids[1]];
+      if (!sailPinch) sailPinch = { d: Math.max(8, Math.hypot(a.x - b.x, a.y - b.y)), zoom: G.sailZoom || 1 };
+      var d = Math.max(8, Math.hypot(a.x - b.x, a.y - b.y));
+      var z = Math.max(0.32, Math.min(1.6, sailPinch.zoom * d / sailPinch.d));
+      if (window.Expedition && Expedition.setZoom) Expedition.setZoom(z);
+      if (sailTap) sailTap.moved = true;
+      if (e.cancelable) e.preventDefault();
+      return;
+    }
+    if (sailTap && !sailTap.moved && Math.hypot(p.x - sailTap.ox, p.y - sailTap.oy) > 8) sailTap.moved = true;
+  }
+  function sailPointerUp(e, cancelled) {
+    if (!sailPtrs[e.pointerId]) return;
+    delete sailPtrs[e.pointerId];
+    var ids = Object.keys(sailPtrs);
+    if (!ids.length) {
+      var t = sailTap; sailTap = null; sailPinch = null;
+      if (t && !cancelled && !t.moved && sailInput()) handleTap(t.x, t.y);
+    } else if (ids.length === 1) sailPinch = null;
+  }
+
+  function snapWorldCam() {
+    if (G.mode === 'sail' && G.sloop && G.cam) { G.cam.x = G.sloop.x; G.cam.y = G.sloop.y; }
+  }
   function openChartFocus(islandId, zoom) {
-    G.state = 'map'; G.mapTab = 0;
+    G.state = 'map'; G.mapTab = 0; G.mapFrom = 'play'; G.chartFollow = false;
     if (window.UI && UI.chartFocus) UI.chartFocus(G, islandId || null, zoom || 1.7);
     Chiptune.sfx('map');
   }
@@ -498,19 +579,22 @@
     } catch (e) { }
   }
   function nextGoalTap() {
+    if (modalOpen()) return;
     if (G.state !== 'play' || G.mode !== 'sail' || !G.nextTap) return;
     var t = G.nextTap;
     if (t.act === 'battle') { openBattle(null); return; }
+    if (t.act === 'divertresume') { if (window.Expedition && Expedition.resumeCourse) Expedition.resumeCourse(); return; }
     if (t.act === 'deck') { openDeck(); return; }
     if (t.islandId) {
       if (t.act === 'course' && window.Expedition && Expedition.startCourse(t.islandId)) { Chiptune.sfx('ui'); return; }
       openChartFocus(t.islandId, 1.7);
       return;
     }
-    G.state = 'map'; G.mapTab = 0; Chiptune.sfx('map');
+    G.state = 'map'; G.mapTab = 0; G.mapFrom = 'play'; G.chartFollow = false; Chiptune.sfx('map');
   }
 
   function handleTap(vx, vy) {
+    if (modalOpen()) return;
     if (cutsceneNow()) { Intro.cutTap(vx, vy); return; }
     if (castoffNow()) {
       if (window.Intro && Intro.castoffTap) Intro.castoffTap(vx, vy);
@@ -545,6 +629,7 @@
     if (G.state === 'stage') { Stages.handleTap(vx, vy); return; }
     if (G.state === 'extra') { Extras.tap(vx, vy); return; }
     if (G.state === 'dialog') { advanceDialog(); return; }
+    if (G.state === 'play' && G.mode === 'sail' && window.Expedition && Expedition.tapPanel && Expedition.tapPanel(vx, vy)) return;
     var h = hotspotAt(G.hotspots, vx, vy);
     if (!h) return;
     if (h.fn) { h.fn(vx, vy); return; }
@@ -570,7 +655,7 @@
       case 'rest': tavernRest(); break;
       case 'sign': signVoyage(); break;
       case 'cancelcourse': cancelCourseTap(); break;
-      case 'battle': openBattle(null); break;
+      case 'battle': openBattle(h.owner || null); break;
       case 'battle2': openBattle(h.owner); break;
       case 'stage': openStage(); break;
       case 'deck': openDeck(); break;
@@ -585,7 +670,7 @@
       case 'raise': case 'lower': case 'vance': if (window.Emissary && G.state === 'emissary') Emissary.act({ act: h.act }); break;
       case 'fish': openFishing(); break;
       case 'spy': G.spyView = !G.spyView; G.state = 'play'; Chiptune.sfx('ui'); addToast(G.spyView ? 'SPYGLASS UP' : 'SPYGLASS DOWN', 'teal'); break;
-      case 'mapdeck': G.state = 'map'; G.mapTab = 0; Chiptune.sfx('map'); break;
+      case 'mapdeck': G.mapFrom = 'deck'; G.deckHold = false; G.state = 'map'; G.mapTab = 0; G.mapPopup = null; G.mapSel = null; if (window.UI && UI.chartStartFollow) UI.chartStartFollow(G); Chiptune.sfx('map'); break;
       case 'commend': G.state = 'play'; if (window.Cmd && Cmd.open) Cmd.open(); break;
       case 'pack': Extras.openHub(0); break;
       case 'pets': Extras.openHub(4); break;
@@ -600,14 +685,23 @@
   }
 
   function toggleMap() {
+    if (modalOpen()) return;
     if (castoffNow()) return;
     if (G.state === 'extra') { Extras.back(); return; }
-    if (G.state === 'map') { G.state = 'play'; G.mapPopup = null; G.mapSel = null; }
-    else if (G.state === 'play' || G.state === 'dialog' || G.state === 'shop' || G.state === 'tavern' || G.state === 'tally' || G.state === 'deck' || G.state === 'voyage' || G.state === 'crew') {
-      G.state = 'map'; G.dialog = null; G.tally = null; G.deckHold = false; G.mapPopup = null; G.mapSel = null; Chiptune.sfx('map');
+    if (G.state === 'map') {
+      var backDeck = G.mapFrom === 'deck' && window.Expedition && Expedition.sailing && Expedition.sailing();
+      G.state = backDeck ? 'deck' : 'play';
+      G.mapPopup = null; G.mapSel = null; G.mapFrom = null; G.chartFollow = false;
+      if (backDeck) { G.deckConcertina = 0; G.deckHold = false; } else snapWorldCam();
+    } else if (G.state === 'play' || G.state === 'dialog' || G.state === 'shop' || G.state === 'tavern' || G.state === 'tally' || G.state === 'deck' || G.state === 'voyage' || G.state === 'crew') {
+      G.mapFrom = G.state === 'deck' ? 'deck' : 'play';
+      G.state = 'map'; G.dialog = null; G.tally = null; G.deckHold = false; G.mapPopup = null; G.mapSel = null;
+      if (window.UI && UI.chartStartFollow) UI.chartStartFollow(G);
+      Chiptune.sfx('map');
     }
   }
   function closeOverlay() {
+    if (modalOpen()) return;
     if (G.state === 'map' && G.mapPopup) { if (window.UI && UI.closeChartPopup) UI.closeChartPopup(G); Chiptune.sfx('ui'); return; }
     if (G.state === 'pirates') { if (window.Pirate) Pirate.back(); return; }
     if (G.state === 'extra') { Extras.back(); return; }
@@ -617,7 +711,11 @@
     if (G.state === 'stage') { Stages.abandon(); return; }
     if (G.state === 'map' || G.state === 'shop' || G.state === 'tavern' || G.state === 'tally'
       || G.state === 'deck' || G.state === 'voyage' || G.state === 'crew' || G.state === 'voyagelog') {
-      G.state = 'play'; G.tally = null; G.deckHold = false; G.mapPopup = null; G.mapSel = null; Chiptune.sfx('ui');
+      var cameDeck = G.state === 'map' && G.mapFrom === 'deck' && window.Expedition && Expedition.sailing && Expedition.sailing();
+      G.state = cameDeck ? 'deck' : 'play';
+      G.tally = null; G.deckConcertina = 0; G.deckHold = false; G.mapPopup = null; G.mapSel = null; G.mapFrom = null; G.chartFollow = false;
+      if (!cameDeck && G.state === 'play') snapWorldCam();
+      Chiptune.sfx('ui');
     } else if (G.state === 'dialog') { G.dialog = null; G.state = 'play'; }
     else if (G.state === 'tavernroom') { G.state = 'play'; Chiptune.sfx('ui'); }
     else if (G.state === 'restore') { G.state = 'tavern'; Chiptune.sfx('ui'); }
@@ -629,7 +727,17 @@
     if (act === 'newno') { G.titleConfirm = false; G.titleSel = 0; return; }
     if (act === 'new' && G.hasSave && vpMobile() && !G.titleConfirm) { G.titleConfirm = true; G.titleSel = 1; return; }
     if (act === 'new' || act === 'newyes') { G.titleConfirm = false; if (window.Pirate) Pirate.open(); else newGame(); return; }
-    if (act === 'continue') { if (load()) { G.state = 'play'; addToast('WELCOME BACK, CAPTAIN', 'gold'); } else newGame(); }
+    if (act === 'continue') {
+      if (load()) {
+        G.state = 'play';
+        /* resume an active voyage straight into the live sea watch view on phones */
+        if (window.Viewport && Viewport.mobile && window.Expedition && Expedition.sailing && Expedition.sailing()
+          && !(Expedition.landfallPending && Expedition.landfallPending())) {
+          G.state = 'deck'; G.deckConcertina = 0; G.deckHold = false; G.mapFrom = null; G.chartFollow = false;
+        }
+        addToast('WELCOME BACK, CAPTAIN', 'gold');
+      } else newGame();
+    }
   }
   function navMenu(dir) {
     if (G.state === 'title') {
@@ -652,6 +760,7 @@
   }
 
   function pressA() {
+    if (modalOpen()) return;
     ensureAudio();
     if (cutsceneNow()) { Intro.advanceCut(); return; }
     if (window.Intro && Intro.castoffActive && Intro.castoffActive()) { Intro.skipCastoff(); return; }
@@ -692,11 +801,13 @@
     if (G.state === 'shop') { closeOverlay(); return; }
     if (G.state !== 'play') return;
     if (G.mode === 'diorama' && window.IslandDiorama) { IslandDiorama.pressA(); return; }
+    if (window.Expedition && Expedition.panelAction && Expedition.panelAction('a')) return;
     var myVoyage = Crew.voyage();
     if (myVoyage && myVoyage.status === 'under_attack') { openBattle(null); return; }
     doAction();
   }
   function pressB() {
+    if (modalOpen()) return;
     ensureAudio();
     if (cutsceneNow()) { Intro.skipCut(); return; }
     if (window.Intro && Intro.castoffActive && Intro.castoffActive()) { Intro.skipCastoff(); return; }
@@ -714,6 +825,7 @@
     if (G.state === 'title') return;
     if (G.state !== 'play') return;
     if (G.mode === 'diorama' && window.IslandDiorama) { IslandDiorama.pressB(); return; }
+    if (window.Expedition && Expedition.panelAction && Expedition.panelAction('b')) return;
     /* sails: stopped -> half -> full -> stopped */
     G.sloop.sail = (G.sloop.sail + 1) % 4;
     G.sloop.anchored = false;
@@ -876,7 +988,13 @@
     if (window.Extras && Extras.flag) Extras.flag('voyage');
     if (window.Expedition) Expedition.begin(v);
     G.mapTab = G.maps.length + 1;
-    G.state = 'play'; G.signedAt = Date.now();
+    G.mapFrom = null; G.chartFollow = false;
+    if (window.Viewport && Viewport.mobile) {
+      G.state = 'deck'; G.deckConcertina = 0; G.deckHold = false;
+    } else {
+      G.state = 'play';
+    }
+    G.signedAt = Date.now();
     Chiptune.sfx('sail');
     addToast('VOYAGE SIGNED: ' + v.toName + '  ETA ' + Crew.fmtMs(Crew.timeLeft(v)), 'gold');
   }
@@ -918,6 +1036,7 @@
   function openDeck() {
     if (window.Crew) Crew.tickVoyage();
     if (window.Extras && Extras.flag) Extras.flag('deck');
+    G.mapFrom = null; G.chartFollow = false;
     G.state = 'deck';
     G.deckConcertina = 0;
     G.deckHold = false;
@@ -974,7 +1093,7 @@
   function stageComplete(res) {
     var v = Crew.voyage();
     if (res.stageDone && window.Extras) Extras.guildXp(res.faction || (v && v.faction) || 'hoarders', 350);
-    if (res.stageDone && window.Emissary) Emissary.addGrade(140);
+    if (res.stageDone && window.Emissary) Emissary.addGrade(140, res.faction || (v && v.faction));
     if (v) {
       v.stageDone = !!res.stageDone;
       Crew.save();
@@ -1051,7 +1170,9 @@
       if (Battle.done) {
         Battle.close();
         if (window.Extras) Extras.onBattleEnd();
-        G.state = 'play';
+        var backDeck = !!(window.Viewport && Viewport.mobile && window.Expedition && Expedition.sailing && Expedition.sailing());
+        G.state = backDeck ? 'deck' : 'play';
+        G.deckConcertina = 0; G.deckHold = false;
         Crew.tickVoyage();
         addToast('BACK ON DECK', 'teal');
       }
@@ -1095,6 +1216,7 @@
       var act = getAction();
       if (act) G.prompt = act.label;
     }
+    if (window.Expedition && Expedition.landfallOpen && Expedition.landfallOpen()) G.prompt = '';
 
     /* regional atmosphere eases in over ~2.5 s as the sea changes */
     var awx = G.sloop.x;
@@ -1137,9 +1259,13 @@
 
   function camZoom() {
     var base = (window.Viewport && Viewport.mobile) ? (Viewport.zoom || 1) : 1;
-    if (G.camZoomFx) return G.camZoomFx * base;   /* the opening push-in eases back */
-    if (G.mode === 'sail' && G.spyView) return 0.5 * base;
-    return base;
+    if (G.camZoomFx && G.camZoomFx !== 1) return G.camZoomFx * base;   /* the opening push-in eases back; 1 is the resting value left after a shore visit */
+    var z = base;
+    if (G.mode === 'sail') {
+      if (G.spyView) z *= 0.5;
+      if (G.sailZoom) z *= G.sailZoom;            /* pinch / wheel / HUD zoom on the sea view */
+    }
+    return z;
   }
 
   /* ---------------- weather ---------------- */
@@ -1211,6 +1337,17 @@
 
     var t = World.at(s.x, s.y);
     var speedMul = t === World.T.SHALLOW ? 0.55 : 1;
+    /* commendation counters: shallow tiles crossed and minutes under trimmed sails */
+    if (s.sail > 0 && Math.abs(s.speed) > 8) {
+      if (t === World.T.SHALLOW) {
+        var shKey = Math.floor(s.x / 16) + ',' + Math.floor(s.y / 16);
+        if (G.shallowTile !== shKey) { G.shallowTile = shKey; if (window.Cmd && Cmd.bump) Cmd.bump('shallow', 1); }
+      } else G.shallowTile = null;
+      if (s.sail === 3) {
+        G.trimAcc = (G.trimAcc || 0) + dt;
+        while (G.trimAcc >= 60) { G.trimAcc -= 60; if (window.Cmd && Cmd.bump) Cmd.bump('trim', 1); }
+      }
+    }
     /* look one hull-length ahead: a full-sail approach to a shoal gets a warning before the scrape */
     if (G.shoalWarnCd > 0) G.shoalWarnCd -= dt;
     var ahx = s.x + Math.cos(s.angle) * 46, ahy = s.y + Math.sin(s.angle) * 46;
@@ -1264,7 +1401,7 @@
   function syncTouchHud() {
     var xm = (G.state === 'extra' && window.Extras && Extras.current) ? Extras.current() : null;
     var cut = cutsceneNow();
-    var hide = cut || castoffNow() || G.mode === 'diorama' || G.state === 'title' || G.state === 'shop' || G.state === 'tavern' ||
+    var hide = cut || castoffNow() || G.mode === 'diorama' || G.state === 'title' || G.state === 'pirates' || G.state === 'shop' || G.state === 'tavern' ||
       G.state === 'map' || G.state === 'deck' || G.state === 'voyage' || G.state === 'crew' || G.state === 'tally' ||
       G.state === 'restore' || G.state === 'voyagelog' || G.state === 'dialog' ||
       G.state === 'commend' || G.state === 'emissary' || G.state === 'shipname' || G.state === 'arcscroll' ||
@@ -1290,12 +1427,19 @@
     var v = hide ? 'none' : '', vDp = (hide || autoSail) ? 'none' : '';
     if (dp && dp.style.display !== vDp) dp.style.display = vDp;
     if (ab && ab.style.display !== v) ab.style.display = v;
-    /* B says what it does at sea; A mirrors the contextual prompt when one is showing */
+    /* B says what it does at sea; A mirrors the contextual prompt / station */
     var aCap = 'ACT', bCap = 'SAIL/RUN';
     if (G.state === 'play' && G.mode === 'sail' && !hide) {
       bCap = 'SAILS';
       var pm = /^\[A\]\s*([A-Z]+)/.exec(G.prompt || '');
       if (pm && pm[1]) aCap = pm[1].slice(0, 7);
+      if (window.Expedition && Expedition.landfallOpen && Expedition.landfallOpen()) { aCap = 'ASHORE'; bCap = 'RESUME'; }
+    } else if (G.state === 'battle' && !hide && window.Battle && Battle.B) {
+      var bb = Battle.B;
+      aCap = bb.station === 'center' ? (bb.captain === 'ashen' && bb.ashOpen > 0 ? 'COMBO' : 'REPAIR') : 'FIRE';
+      bCap = bb.captain === 'gilded' ? 'WATER' : bb.captain === 'shadow' ? 'LAMP' : 'BRACE';
+    } else if (G.state === 'stage' && !hide) {
+      aCap = 'JUMP'; bCap = 'SLASH';
     }
     if (aCap !== lastACap || bCap !== lastBCap) {
       lastACap = aCap; lastBCap = bCap;
@@ -1313,7 +1457,7 @@
     ctx.fillStyle = '#12242e';
     ctx.fillRect(0, 0, vw, vh);
     if (cutsceneNow()) {
-      G.hotspots = []; G.nextTap = null;
+      G.hotspots = []; G.nextTap = null; G.sosTap = null;
       Intro.drawCutscene(ctx);
       return;
     }
@@ -1375,7 +1519,7 @@
     } else if (castoffNow()) {
       if (window.Intro && Intro.drawCastoffHud) Intro.drawCastoffHud(ctx, G);
       G.hotspots = [];
-      G.nextTap = null;
+      G.nextTap = null; G.sosTap = null;
     } else {
       UI.drawHUD(ctx, G);
       G.hotspots = G.state === 'play' ? Extras.hudSpots(ctx, G) : [];
@@ -1385,7 +1529,13 @@
       }
       if (G.state === 'play' && G.mode === 'sail' && G.trimTap) G.hotspots.push(G.trimTap);
       if (G.state === 'play' && G.mode === 'sail' && G.spyExitTap) G.hotspots.push(G.spyExitTap);
+      if (G.state === 'play' && G.mode === 'sail' && G.nearTap) G.hotspots.push(G.nearTap);
+      if (G.state === 'play' && G.mode === 'sail' && G.sosTap) {
+        (function (t) { t.fn = function () { openBattle(t.owner || null); }; })(G.sosTap);
+        G.hotspots.push(G.sosTap);
+      }
       if (G.state === 'play' && window.Expedition && Expedition.sailing()) drawExpeditionChips(ctx);
+      if (G.state === 'play' && G.mode === 'sail' && window.Expedition && Expedition.drawChrome) Expedition.drawChrome(ctx, G);
       if (G.state === 'dialog') UI.drawDialogue(ctx, G);
     }
   }
@@ -1525,6 +1675,7 @@
      with the other action buttons; only timed voyage encounter prompts draw here. */
   function drawExpeditionChips(ctx) {
     if (window.Expedition) {
+      if (Expedition.drawMarkers) Expedition.drawMarkers(ctx, G);
       var eh = Expedition.drawEventBanner(ctx);
       for (var ei = 0; ei < eh.length; ei++) G.hotspots.push(eh[ei]);
     }
@@ -1667,7 +1818,6 @@
     hctx.fillRect(0, 0, vw, vh);
     var tx0 = Math.max(0, Math.floor(x0 / 16) - 1), ty0 = Math.max(0, Math.floor(y0 / 16) - 1);
     var tx1 = Math.min(World.N - 1, Math.floor(x1 / 16) + 1), ty1 = Math.min(World.N - 1, Math.floor(y1 / 16) + 1);
-    var patD = (Art.WATERPAT && Art.WATERPAT.deep) || [];
     for (var ty = ty0; ty <= ty1; ty++) for (var tx = tx0; tx <= tx1; tx++) {
       var px = tx * 16, py = ty * 16;
       var sx = EX(px), sy = EY(py), sx2 = EX(px + 16), sy2 = EY(py + 16);
@@ -1676,9 +1826,38 @@
       var oc = Art.ocean(World.regionWeights(px + 8, py + 8));
       hctx.fillStyle = oc.deep;
       hctx.fillRect(sx, sy, w, h);
-      if (z >= 0.075) {
-        var img = patD[((tx * 73 + ty * 151) % 97 % 3) * 4 + wf];
-        if (img) hctx.drawImage(img, 0, 0, 16, 16, sx, sy, w, h);
+    }
+    /* layered GBA open-sea waves: multi-tone troughs, rolling whitecaps and drifting foam.
+       Anchored to world cells so the swell stays locked to the chart while panning. */
+    var waveT = G.time || 0;
+    var cellW = 46, cellH = 26;
+    var wx0 = Math.floor(x0 / cellW) - 1, wx1 = Math.floor(x1 / cellW) + 1;
+    var wy0 = Math.floor(y0 / cellH) - 1, wy1 = Math.floor(y1 / cellH) + 1;
+    if ((wx1 - wx0) * (wy1 - wy0) < 900) {
+      for (var cy = wy0; cy <= wy1; cy++) {
+        for (var cx = wx0; cx <= wx1; cx++) {
+          var hsh = ((Math.imul(cx, 374761393) ^ Math.imul(cy, 668265263)) >>> 0);
+          hsh = Math.imul(hsh ^ (hsh >>> 13), 1274126177) >>> 0;
+          var rnd1 = ((hsh ^ (hsh >>> 16)) >>> 0) / 4294967296;
+          var rnd2 = ((Math.imul(hsh, 2654435761) >>> 0) % 1000) / 1000;
+          var wwx = (cx + 0.12 + rnd1 * 0.76) * cellW + Math.sin(waveT * 0.5 + cy * 1.3 + cx) * 5;
+          var wwy = (cy + 0.2 + rnd2 * 0.6) * cellH + Math.sin(waveT * 0.9 + cx * 0.7) * 2;
+          var wsx = EX(wwx), wsy = EY(wwy);
+          if (wsx < -40 || wsx > vw + 40 || wsy < -20 || wsy > vh + 20) continue;
+          var wl = Math.max(4, Math.round((10 + rnd1 * 14) * Math.max(0.5, z * 1.6)));
+          var wh = Math.max(1, Math.round(Math.max(1, z * 2.2)));
+          var phase = (waveT * (0.35 + rnd2 * 0.3) + rnd1) % 1;
+          if (Math.sin(phase * Math.PI) < 0.25) continue;
+          hctx.fillStyle = 'rgba(10,48,66,.34)';
+          hctx.fillRect(wsx - wl, wsy + wh, wl * 2, wh);
+          hctx.fillStyle = 'rgba(126,206,228,.30)';
+          hctx.fillRect(wsx - wl + 2, wsy, Math.round(wl * 1.5), wh);
+          if (rnd2 > 0.45) {
+            hctx.fillStyle = 'rgba(233,251,255,.52)';
+            hctx.fillRect(wsx - Math.round(wl * 0.4), wsy - wh, Math.round(wl * 0.7), wh);
+            if (rnd2 > 0.78) hctx.fillRect(wsx + Math.round(wl * 0.2), wsy - wh * 2, Math.max(2, Math.round(wl * 0.25)), wh);
+          }
+        }
       }
     }
     ctx.save(); ctx.setTransform(DENSITY, 0, 0, DENSITY, 0, 0);
@@ -1899,7 +2078,7 @@
   function resize() {
     var m = window.Viewport ? Viewport.measure() : { mobile: false, w: W, h: H };
     if (window.Viewport) Viewport.setBody();
-    var vw = window.innerWidth, vh = window.innerHeight;
+    var vw = m.vw || window.innerWidth, vh = m.vh || window.innerHeight;
     if (m.mobile) {
       /* mobile: 2x retina backing buffer matches the logical glass aspect so the viewport fills edge to edge */
       if (canvas.width !== m.w * DENSITY || canvas.height !== m.h * DENSITY) { canvas.width = m.w * DENSITY; canvas.height = m.h * DENSITY; }
@@ -1982,7 +2161,8 @@
   window.Game = {
     randomMap: randomMap,
     nextGoalTap: nextGoalTap, openChartFocus: openChartFocus,
-    init: init, pressA: pressA, pressB: pressB,
+    init: init, pressA: pressA, pressB: pressB, viewZoom: camZoom,
+    modalOpen: modalOpen, clearInput: clearInput,
     save: save, load: load, newGame: newGame,
     ensureLead: ensureLead, requestLead: requestLead, completeMapAt: completeMapAt,
     stageComplete: stageComplete, openBattle: openBattle, openDeck: openDeck,

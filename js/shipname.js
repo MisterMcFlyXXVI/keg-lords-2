@@ -82,16 +82,16 @@
 
   /* the plaque style the captain has earned from commendations */
   function crest() {
-    /* an equipped themed ship set donates its matching carved nameboard palette */
-    try {
-      var key = window.Cosmetics && Cosmetics.shipCrest ? Cosmetics.shipCrest() : '';
-      if (key && SETCREST[key]) return { id: key, name: SETCREST[key].name, at: 0, set: true };
-    } catch (e0) { }
     var n = 0;
     try {
       var s = S();
       n = Object.keys((s && s.cmd) || {}).length;
     } catch (e) { n = 0; }
+    /* an equipped themed ship set donates its matching carved nameboard palette */
+    try {
+      var key = window.Cosmetics && Cosmetics.shipCrest ? Cosmetics.shipCrest() : '';
+      if (key && SETCREST[key]) return { id: key, name: SETCREST[key].name, at: n, set: true };
+    } catch (e0) { }
     var out = CREST[0];
     for (var i = 0; i < CREST.length; i++) if (n >= CREST[i].at) out = CREST[i];
     return out;
@@ -248,7 +248,8 @@
         try { if (window.Chiptune) Chiptune.sfx('error'); } catch (e1) { }
         return false;
       }
-      var f = ST.free ? 0 : fee();
+      var unchanged = named() && v === clean(get());
+      var f = (ST.free || unchanged) ? 0 : fee();
       if (f > 0) {
         var paid = false;
         try { paid = window.Crew && Crew.spendPersonal ? !!Crew.spendPersonal(f) : false; } catch (e2) { paid = false; }
@@ -258,9 +259,13 @@
           return false;
         }
       }
-      set(v);
-      if (window.Game && Game.toast) Game.toast(f > 0 ? 'SHIP RENAMED: ' + v : 'SHIP CHRISTENED: ' + v, 'gold');
-      try { if (window.Chiptune) Chiptune.sfx('coin'); } catch (e4) { }
+      if (!unchanged) {
+        set(v);
+        if (window.Game && Game.toast) Game.toast(f > 0 ? 'SHIP RENAMED: ' + v : 'SHIP CHRISTENED: ' + v, 'gold');
+        try { if (window.Chiptune) Chiptune.sfx('coin'); } catch (e4) { }
+      } else if (!silent && window.Game && Game.toast) {
+        Game.toast('NAME UNCHANGED', 'grey');
+      }
     } else if (!silent && window.Game && Game.toast) {
       Game.toast('NAME UNCHANGED', 'grey');
     }

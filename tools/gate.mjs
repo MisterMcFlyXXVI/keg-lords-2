@@ -59,15 +59,12 @@ function startServer() {
 
 function launchOptions() {
   const opts = { headless: true, args: ['--disable-dev-shm-usage', '--no-sandbox'] };
-  const candidates = [
-    process.env.KL_CHROME,
-    process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
-    '/workspace/homes/c6bc0d73ca0719bc669c1bee/.cache/ms-playwright/chromium_headless_shell-1148/chrome-linux/headless_shell'
-  ].filter(Boolean);
+  const candidates = [process.env.KL_CHROME, process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE].filter(Boolean);
   const exe = candidates.find((p) => { try { return fs.existsSync(p); } catch (e) { return false; } });
   if (exe) opts.executablePath = exe;
-  const lib = '/tmp/sysroot/usr/lib/x86_64-linux-gnu';
-  if (exe && fs.existsSync(lib)) opts.env = Object.assign({}, process.env, { LD_LIBRARY_PATH: lib });
+  /* optional system-library directory for custom Chromium builds; never hardcoded */
+  const lib = process.env.KL_LIB_PATH || '';
+  if (exe && lib && fs.existsSync(lib)) opts.env = Object.assign({}, process.env, { LD_LIBRARY_PATH: lib + (process.env.LD_LIBRARY_PATH ? ':' + process.env.LD_LIBRARY_PATH : '') });
   return opts;
 }
 
@@ -208,12 +205,44 @@ async function runView(browser, view, baseUrl) {
     rec.state.captain = await page.evaluate(() => ({ state: Game.state, name: Pirate.current().name }));
     check('Captain generator opens', rec.state.captain.state === 'pirates' && !!rec.state.captain.name, rec.state.captain.name);
     await shot('captain');
+    const capSelBefore = await page.evaluate(() => Pirate.state().sel);
+    const capArrows = await page.evaluate(() => {
+      const c = document.getElementById('screen'), b = c.getBoundingClientRect();
+      return (Game.g.hotspots || []).filter((h) => h.act === 'pirateprev' || h.act === 'piratenext').map((h) => ({
+        act: h.act, x: h.x, y: h.y, w: h.w, h: h.h,
+        cssW: h.w * b.width / Viewport.w, cssH: h.h * b.height / Viewport.h
+      }));
+    });
+    const capArrowOk = capArrows.length === 2 && capArrows.every((a) => a.cssW >= 44 && a.cssH >= 44);
+    check('Captain left/right arrows present >= 44 CSS px', capArrowOk, capArrows.map((a) => a.act + ' ' + a.cssW.toFixed(1) + 'x' + a.cssH.toFixed(1)).join(', '));
+    const nextArrow = capArrows.find((a) => a.act === 'piratenext');
+    if (!nextArrow) throw new Error('missing Captain next arrow');
+    await bufferTap(nextArrow.x + nextArrow.w / 2, nextArrow.y + nextArrow.h / 2);
+    await page.waitForTimeout(150);
+    const capAdvance = await page.evaluate(() => ({ sel: Pirate.state().sel, n: Pirate.slots().length, bases: Pirate.slots().map((p) => p.base), name: Pirate.current().name }));
+    rec.state.captainArrow = capAdvance;
+    check('Captain roster lists 10 distinct bases (5 male, 5 female)', capAdvance.n === 10 && new Set(capAdvance.bases).size === 10 && Costume.bases.length === 10 && Costume.bases.filter((b) => b.gender === 'male').length === 5 && Costume.bases.filter((b) => b.gender === 'female').length === 5, capAdvance.bases.join(','));
+    check('Captain arrow advances selection', capAdvance.sel === (capSelBefore + 1) % capAdvance.n, 'sel ' + capSelBefore + ' -> ' + capAdvance.sel + ' ' + capAdvance.name);
     const confirmHot = await page.evaluate(() => {
       const h = (Game.g.hotspots || []).find((x) => x.act === 'pirateconfirm');
       return h ? { x: h.x, y: h.y, w: h.w, h: h.h } : null;
     });
     check('Captain confirm hotspot present', !!confirmHot);
     if (!confirmHot) throw new Error('missing Captain confirm hotspot');
+    const confirmClear = await page.evaluate((h) => {
+      const c = document.getElementById('screen'), b = c.getBoundingClientRect();
+      const r = {
+        left: b.left + h.x / Viewport.w * b.width, right: b.left + (h.x + h.w) / Viewport.w * b.width,
+        top: b.top + h.y / Viewport.h * b.height, bottom: b.top + (h.y + h.h) / Viewport.h * b.height
+      };
+      function hits(id) {
+        const el = document.getElementById(id); if (!el || getComputedStyle(el).display === 'none') return false;
+        const q = el.getBoundingClientRect();
+        return r.left < q.right && r.right > q.left && r.top < q.bottom && r.bottom > q.top;
+      }
+      return { portrait: !!Viewport.portrait, dpad: hits('dpad'), ab: hits('abtns') };
+    }, confirmHot);
+    check('Portrait confirm plate clears touch controls', !confirmClear.portrait || (!confirmClear.dpad && !confirmClear.ab), JSON.stringify(confirmClear));
     await bufferTap(confirmHot.x + confirmHot.w / 2, confirmHot.y + confirmHot.h / 2);
 
     /* 2b. 5-beat Keg Lords intro cutscene ------------------------------- */
@@ -401,6 +430,13 @@ async function runView(browser, view, baseUrl) {
     const bookBtn = await buttonByLabel(/^JOURNAL /);
     check('HUD JOURNAL target present', !!bookBtn, bookBtn && bookBtn.label);
     if (!bookBtn) throw new Error('missing JOURNAL button');
+    const bookFit = await page.evaluate((b) => {
+      if (!window.Viewport || !Viewport.mobile) return { ok: true, shown: b.label };
+      const max = Math.max(4, Math.floor((b.w - 14) / 12));
+      const shown = Viewport.clipText(String(b.label || ''), max);
+      return { ok: shown === String(b.label || '').toUpperCase(), shown: shown };
+    }, bookBtn);
+    check('HUD JOURNAL label is fully visible', bookFit.ok, bookFit.ok ? bookBtn.label : bookFit.shown);
     const bookCss = await cssOfBufferRect(bookBtn);
     check('Diorama HUD target >= 44 CSS px', bookCss.w >= 44 && bookCss.h >= 44, bookCss.w.toFixed(1) + 'x' + bookCss.h.toFixed(1));
     await sceneTap(bookBtn.x + bookBtn.w / 2, bookBtn.y + bookBtn.h / 2);
@@ -411,6 +447,40 @@ async function runView(browser, view, baseUrl) {
     await sceneTap(240, 160);
     await waitFor(() => IslandDiorama.state().book === false, null, 5000);
     check('Book overlay closes on tap', true);
+
+    /* 4b. Simulated iPhone safe-area insets keep the HUD on screen ------- */
+    await page.evaluate(() => {
+      document.documentElement.style.setProperty('--safeT', '47px');
+      document.documentElement.style.setProperty('--safeB', '34px');
+      window.dispatchEvent(new Event('resize'));
+    });
+    let safeHudOk = false;
+    try {
+      await waitFor(() => {
+        const V = Viewport, bs = IslandDiorama.state().buttons || [];
+        const ship = bs.find((b) => String(b.label || '') === '< SHIP');
+        const map = bs.find((b) => String(b.label || '') === 'MAP');
+        if (!ship || !map || !(V.safeCss.top >= 47) || !(V.safe.bottom > 0)) return false;
+        const stageTop = parseFloat(getComputedStyle(document.getElementById('stage')).top) || 0;
+        const cvTop = document.getElementById('screen').getBoundingClientRect().top;
+        if (stageTop < 47 || cvTop < 47) return false;
+        const f = V.portrait ? Math.round(V.h * 0.30) : 0;
+        return ship.y + f >= V.safe.top && map.y + map.h + f <= V.h - V.safe.bottom;
+      }, null, 5000);
+      safeHudOk = true;
+    } catch (e) { }
+    check('Game shell and diorama HUD clear simulated iPhone safe areas', safeHudOk, safeHudOk ? 'stage + SHIP + MAP inside insets' : 'HUD overlaps safe insets');
+    await page.evaluate(() => {
+      document.documentElement.style.removeProperty('--safeT');
+      document.documentElement.style.removeProperty('--safeB');
+      window.dispatchEvent(new Event('resize'));
+    });
+    await page.waitForFunction(() => {
+      const V = Viewport, f = V.portrait ? Math.round(V.h * 0.30) : 0;
+      const ship = (IslandDiorama.state().buttons || []).find((b) => String(b.label || '') === '< SHIP');
+      const stageTop = parseFloat(getComputedStyle(document.getElementById('stage')).top) || 0;
+      return !!ship && ship.y + f === 0 && V.safeCss.top === 0 && stageTop === 0;
+    }, null, { timeout: 5000 });
 
     /* 5. Mobile dialogue panel ------------------------------------------ */
     await tapPin('mooring');
@@ -475,6 +545,26 @@ async function runView(browser, view, baseUrl) {
     await page.waitForTimeout(150);
     check('Trail overlay closes', await page.evaluate(() => !Extras.active() && Game.state === 'play' && Game.g.mode === 'diorama'));
 
+    /* 7b. Commendations touch page arrows ------------------------------ */
+    const cmdNav = await page.evaluate(() => {
+      const c = document.getElementById('screen'), b = c.getBoundingClientRect(), x = c.getContext('2d');
+      const C = Cmd.state(); C.tab = 0; C.sel = 0;
+      x.save(); x.setTransform(1, 0, 0, 1, 0, 0);
+      const hot = Cmd.draw(x, Game.g) || [];
+      x.restore();
+      const down = hot.find((h) => h.act === 'commenddown');
+      const before = C.sel;
+      if (down && down.fn) down.fn();
+      const after = C.sel;
+      return {
+        down: down ? { w: down.w * b.width / Viewport.w, h: down.h * b.height / Viewport.h } : null,
+        before: before, after: after
+      };
+    });
+    rec.state.commend = cmdNav;
+    check('Commendations page-down arrow >= 44 CSS px', !!cmdNav.down && cmdNav.down.w >= 44 && cmdNav.down.h >= 44, JSON.stringify(cmdNav.down));
+    check('Commendations page arrow moves to next four rows', cmdNav.after === 4, 'sel ' + cmdNav.before + ' -> ' + cmdNav.after);
+
     /* 8. Cutscene B-key skip (fresh re-entry at the end of the flow) ----- */
     await page.evaluate(() => { if (window.Intro && Intro.begin) { Intro.fadeIn(0.5); Intro.begin(); } });
     await waitFor(() => window.Intro && Intro.cutsceneActive() && Intro.cutState() && Intro.cutState().beat === 1, null, 8000);
@@ -502,7 +592,7 @@ async function main() {
   const { server, url } = await startServer();
   let browser;
   const report = {
-    gate: 'keg-lords-v177',
+    gate: 'keg-lords-v217',
     generatedAt: new Date().toISOString(),
     url,
     viewports: {},
@@ -526,8 +616,10 @@ async function main() {
     }
   } catch (e) {
     report.fatal = String((e && e.stack) || e);
+    report.fallback = 'Chromium could not launch. Install Playwright Chromium with system libraries (npx playwright install --with-deps chromium), or set KL_CHROME (and KL_LIB_PATH if the build needs extra shared libraries). The gate wrote this fatal report and did not fabricate results.';
     report.summary.failed++;
     console.error('GATE FATAL: ' + report.fatal);
+    console.error('GATE FALLBACK: ' + report.fallback);
   } finally {
     if (browser) await browser.close();
     await new Promise((resolve) => server.close(resolve));

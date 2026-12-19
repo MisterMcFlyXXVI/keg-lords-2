@@ -9,7 +9,6 @@
   var GAME_KEY = 'keg_lords.save.v2';
   var MIN_MS = 2 * 60 * 1000;           /* shortest hop, full sail */
   var MAX_MS = 90 * 60 * 1000;          /* longest cross-sea expedition, full sail */
-  var OPENING_MS = 4 * 60 * 1000;       /* the opening Golden Sands to K-11 run */
   var RESET_KEY = 'kl_reset_epoch_v1';
   var ENCOUNTER_CHANCE = 0.35;
   var MATE_CUT = 0.25;                  /* 25% generated bonus for the first mate */
@@ -19,16 +18,18 @@
   var POLL_MS = 1500;
   var PROCESSED_CAP = 600;
 
+  /* Four canonical K-11 restoration stages; the stage bonus lives only in Restoration (voyBonus / hullBonus / hoardBonus). */
   var TIERS = [
-    { n: 1, name: 'DRIFTWOOD CAMP', cost: 0, desc: 'CANVAS TENTS, A DRIFTWOOD FIRE AND A PLANK BAR.' },
-    { n: 2, name: 'RESTORED SHIPWRIGHT WORKSHOP', cost: 6000, desc: 'DRY-DOCK CRANE + REPAIR BENCH. +12% SLOOP HULL AND +1 CARGO ON LANDFALL.' },
-    { n: 3, name: 'GRAND SEA DOG HALL', cost: 35000, desc: 'TROPHY WALL + KEG STATUES. +15% CREW HOARD PAYOUT AND +1 CARGO ON LANDFALL.' }
+    { n: 1, name: 'DRIFTWOOD BEACH CAMP', cost: 0, desc: 'TENTS, A FIREPIT, A PATCHED PIER.' },
+    { n: 2, name: 'REINFORCED PIER & CLIFF LIFT', cost: 8000, desc: '+10% VOYAGE TURN-IN. STALLS UNLOCK.' },
+    { n: 3, name: 'MID-CLIFF SHIPWRIGHT DRY-DOCK', cost: 18000, desc: '+15% HULL ON EVERY HULL CLASS.' },
+    { n: 4, name: 'THE GRAND SUMMIT TAVERN', cost: 35000, desc: '+15% CREW HOARD PAYOUT. TAVERN OPENS.' }
   ];
   /* ids stay as the server's price list knows them (supabase kl_hoard_spend); the names are the hideout props */
   var KIT = [
     { id: 'stage', name: 'GROG & SHANTY STAGE', cost: 1600, desc: 'CONCERTINA NIGHTS. +5% TAILWIND.' },
     { id: 'range', name: "CARTOGRAPHER'S WAR TABLE", cost: 2800, desc: 'PLAN THE ATTACK. +5% BOSS DAMAGE.' },
-    { id: 'kitchen', name: 'GALLEY HEARTH & SMOKEHOUSE', cost: 3600, desc: 'HOT SOUP. +10 SLOOP HULL.' },
+    { id: 'kitchen', name: 'PROVISION SMOKEHOUSE', cost: 3600, desc: 'SMOKED RATIONS. +10 SLOOP HULL.' },
     { id: 'lanterns', name: 'ARMORY & TROPHY VAULT', cost: 5200, desc: 'HIDDEN SPECTRAL GROTTO STAIRS.' }
   ];
 
@@ -148,18 +149,17 @@
     return Math.hypot(cx, cy);
   }
   /* Early chart hops are short: 2.5 min for one cell, 4 min for two. Longer runs add
-     4.5 min per cell beyond the second and cap at MAX_MS. The opening D-10 to K-11
-     trip is a fixed OPENING_MS so the story starts briskly. Upgrades, a tailwind and
-     a crew trim shorten the ETA, never lengthen it. */
+     4.5 min per cell beyond the second and cap at MAX_MS. Every route, including the
+     opening D-10 to K-11 run, uses this same chart pace so auto-sail keeps the same
+     visual speed as manual sailing. Upgrades, a tailwind and a crew trim shorten the
+     ETA, never lengthen it. */
   /* departure buffs set at K-11: a toast at the bar (+8% on the next turn-in) and a shanty at the long table (-5% next voyage) */
   function dep(k) { try { return !!(window.Extras && Extras.S().flags['dep_' + k]); } catch (e) { return false; } }
   function setDep(k, on) { try { var f = Extras.S().flags; if (on) f['dep_' + k] = 1; else delete f['dep_' + k]; Extras.save(); } catch (e) { } }
   function voyageDuration(from, to) {
     var d = Math.max(1, chartCells(from, to));
     var base;
-    if (from && to && ((from.id === 'merrick' && to.id === 'seadog') || (from.id === 'seadog' && to.id === 'merrick'))) {
-      base = OPENING_MS;
-    } else if (d <= 2) {
+    if (d <= 2) {
       base = (2.5 + (d - 1) * 1.5) * 60000;
     } else {
       base = Math.min(MAX_MS, (4 + (d - 2) * 4.5) * 60000);
@@ -168,7 +168,6 @@
     var mul = 1 - speedBonus();
     if (S.kit.stage) mul *= 0.95;
     if (dep('shanty')) mul *= 0.95;   /* a shanty at the K-11 long table: next voyage 5% shorter */
-    if (window.Restoration) mul *= (1 - Restoration.voyBonus());
     return Math.round(base * mul);
   }
 
@@ -235,7 +234,17 @@
     }
     return sum;
   }
-  function refreshHoard() { S.hoard = Math.max(0, (S.hoardBase | 0) + (inWorld() ? pendingHoard() : 0)); }
+  /* Legacy 3-tier saves map onto the four restoration stages stored in S.kit (r2/r3/r4). */
+  function syncStage() {
+    S.kit = S.kit || {};
+    var legacy = S.hoardTier | 0;
+    if (legacy >= 2 && !S.kit.r2) S.kit.r2 = true;
+    if (legacy >= 3 && !S.kit.r3) S.kit.r3 = true;
+    if (legacy >= 4 && !S.kit.r4) S.kit.r4 = true;
+    if (S.kit.r4) S.hoardTier = 4; else if (S.kit.r3) S.hoardTier = 3; else if (S.kit.r2) S.hoardTier = 2; else S.hoardTier = 1;
+    return S.hoardTier;
+  }
+  function refreshHoard() { S.hoard = Math.max(0, (S.hoardBase | 0) + (inWorld() ? pendingHoard() : 0)); syncStage(); }
 
   function addHoard(n, key) {
     n = Math.round(n);
@@ -260,12 +269,13 @@
     var total = Math.round(base * coop);
     /* a guild at level 25 pays that faction 5% more, and 10% at level 50 */
     if (window.Extras && Extras.guildPerk) total = Math.round(total * Extras.guildPerk(faction || (S.voyage && S.voyage.faction) || 'hoarders'));
-    /* a raised emissary flag multiplies the payout by its grade */
+    /* Stage 2 pier + cliff lift: +10% voyage turn-in (the same bonus the K-11 card promises). */
+    if (window.Restoration) total = Math.round(total * (1 + Restoration.voyBonus()));
+    /* a raised emissary flag multiplies the payout by its grade (only while a flag flies) */
     if (window.Emissary && Emissary.payMult) total = Math.round(total * Emissary.payMult());
     if (dep('grog')) { total = Math.round(total * 1.08); setDep('grog', false); logLine('THE GROG TOAST PAID OFF: +8% ON THAT TURN-IN.'); }
     var personal = Math.round(total * PERSONAL_SHARE);
     var hoard = total - personal;
-    if (S.hoardTier >= 3) hoard = Math.round(hoard * 1.15);  /* Grand Sea Dog Hall: +15% crew hoard payout */
     if (window.Restoration) hoard = Math.round(hoard * (1 + Restoration.hoardBonus()));   /* summit tavern +15% */
     addPersonal(personal);
     addHoard(hoard);
@@ -425,6 +435,7 @@
       S.hoardBase = w.hoard | 0;
       S.hoardTier = w.hoard_tier || 1;
       S.kit = w.kit || {};
+      syncStage();
     }
     S.founderId = w.founder_id || S.founderId || '';
     S.worldName = w.name; S.inviteCode = w.invite_code; S.crewName = String(w.name || '').toUpperCase();
@@ -532,6 +543,7 @@
       var pend = PEND[v.id] || { boss: 0, sloop: 0 }, fl = INFL[v.id] || { boss: 0, sloop: 0 };
       v.boss = v.boss || { type: row.encounter_type };
       v.boss.type = row.encounter_type;
+      if (!v.boss.name || row.encounter_type === 'megalodon') v.boss.name = bossLabel(v, row.encounter_type);
       v.boss.maxHp = row.max_boss_hp; v.boss.maxSloopHp = row.max_sloop_hp;
       v.boss.hp = clamp(row.boss_hp + pend.boss + fl.boss, 0, row.max_boss_hp);
       v.boss.sloopHp = clamp(row.sloop_hp + pend.sloop + fl.sloop, 0, row.max_sloop_hp);
@@ -557,7 +569,7 @@
         var hero = rewardFor(row.encounter_type);
         S.heroism += hero;
         S.personal += hero;
-        logLine('RESCUE: ' + BOSSES[row.encounter_type].name + ' BEATEN. +' + hero + ' PERSONAL GOLD AND HEROISM.');
+        logLine('RESCUE: ' + bossLabel(v, row.encounter_type) + ' BEATEN. +' + hero + ' PERSONAL GOLD AND HEROISM.');
       }
     }
     /* 2. the voyage owner moves their own sloop on (cargo, cleared, back to sailing) */
@@ -758,10 +770,18 @@
     return v;
   }
 
+  /* Display name for an encounter: Megalodon variants use their own name (Shrouded Ghost, Shadowmaw ...) */
+  function bossLabel(v, type) {
+    type = type || (v && v.boss && v.boss.type) || (v && v.encounter && v.encounter.type) || 'skelly_sloop';
+    if (type === 'megalodon' && window.Bosses && Bosses.megName) return Bosses.megName(Bosses.megVariant(v));
+    return (BOSSES[type] || { name: 'MONSTER' }).name;
+  }
+
   function bossFor(v) {
     var def = BOSSES[(v.encounter && v.encounter.type) || 'skelly_sloop'];
+    var btype = (v.encounter && v.encounter.type) || 'skelly_sloop';
+    var bname = btype === 'megalodon' ? bossLabel(v, btype) : (def.short || def.name);
     var hull = def.sloop + (S.kit.kitchen ? 10 : 0);
-    if (S.hoardTier >= 2) hull = Math.round(hull * 1.12);  /* Restored Shipwright Workshop: +12% hull for every crewmate */
     var up = window.Game && Game.g ? Game.g.upgrades : null;
     if (up && up.hull) hull += 30;
     /* a galleon can take a beating, a sloop cannot */
@@ -771,7 +791,7 @@
     hull = Math.max(30, hull - wear);   /* shoal scrapes come out of the battle hull until repaired */
     /* a captain sails a skeleton sloop hull, so the boarding fight is the same fight */
     var cap = def.captain || null;
-    return { type: (v.encounter && v.encounter.type) || 'skelly_sloop', captain: cap, name: def.short || def.name,
+    return { type: btype, captain: cap, name: bname,
       hp: def.hp, maxHp: def.hp, sloopHp: hull, maxSloopHp: hull };
   }
 
@@ -805,7 +825,7 @@
     v.battle = v.battle || { status: 'active' };
     registerBattle(v);
     joinBattle(v.id);
-    if (mineV) logLine('[!] SOS: ' + BOSSES[v.boss.type].name + ' is on ' + v.toName + ' RUN. ' + S.me.name + ' called the crew.');
+    if (mineV) logLine('[!] SOS: ' + bossLabel(v) + ' is on ' + v.toName + ' RUN. ' + S.me.name + ' called the crew.');
     save(); emit();
     if (mineV) publish(true);
   }
@@ -827,7 +847,7 @@
   function deliverCargo(v) {
     v.status = 'landfall';
     var tier = v.faction === 'souls' ? 2 : v.faction === 'merchant' ? 1 : 2;
-    var count = 1 + (v.stageDone ? 1 : 0) + (v.firstMate ? 1 : 0) + (S.hoardTier >= 2 ? 1 : 0);
+    var count = 1 + (v.stageDone ? 1 : 0) + (v.firstMate ? 1 : 0);
     v.cargo = v.cargo || [];
     var kinds = ['CHEST', 'CRATE', 'SKULL'];
     for (var i = 0; i < count; i++) {
@@ -910,7 +930,7 @@
       var bonusTier = type === 'kraken' ? 3 : 2;
       v.cargo.push({ tier: bonusTier, ashen: false, kind: type === 'megalodon' ? 'MEAT' : 'CAPTAIN' });
       v.arrivalAt = now() + v.remainingMs;
-      logLine('BONUS LOOT ABOARD AFTER THE ' + BOSSES[type].name + '.');
+      logLine('BONUS LOOT ABOARD AFTER THE ' + bossLabel(v, type) + '.');
     } else {
       if (v.cargo.length) v.cargo.pop();
       else if (v.supplies > 0) v.supplies--;
@@ -918,7 +938,7 @@
       v.limping = true;
       v.remainingMs = Math.round(v.remainingMs * 2);
       v.arrivalAt = now() + v.remainingMs;
-      logLine('THE ' + BOSSES[type].name + ' TOOK CARGO AND LEFT THE SLOOP LIMPING AT HALF SPEED.');
+      logLine('THE ' + bossLabel(v, type) + ' TOOK CARGO AND LEFT THE SLOOP LIMPING AT HALF SPEED.');
     }
     v.boss = null;
     publish(true);
@@ -954,7 +974,7 @@
         S.paid[key] = 1;
         if (defended) { S.heroism += hero; S.personal += hero; }
         addHoard(Math.round(hero * 0.5), key);
-        logLine('RESCUE: ' + BOSSES[type].name + ' BEATEN. ' + (defended ? '+' + hero + ' HEROISM, ' : '') + 'BONUS LOOT ABOARD.');
+        logLine('RESCUE: ' + bossLabel(v, type) + ' BEATEN. ' + (defended ? '+' + hero + ' HEROISM, ' : '') + 'BONUS LOOT ABOARD.');
       }
     }
     applyResolutionToVoyage(v, win, type);
@@ -1026,18 +1046,24 @@
 
   /* ------- hoard tiers (server owns the price list online) ------- */
   function unlockNextTier() {
-    var next = TIERS[S.hoardTier] || null;
-    if (!next) return { ok: false, msg: 'THE TAVERN IS FULLY RESTORED' };
+    var st = syncStage();
+    var next = TIERS[st] || null;
+    if (!next) return { ok: false, msg: 'THE HALL IS WHOLLY RESTORED' };
     if (S.hoard < next.cost) return { ok: false, msg: 'THE HOARD NEEDS ' + (next.cost - S.hoard) + 'g MORE' };
+    if (window.Restoration && Restoration.buyStage) {
+      if (!Restoration.buyStage()) return { ok: false, msg: 'THE HOARD COULD NOT PAY' };
+      syncStage(); refreshHoard(); save(); emit();
+      return { ok: true, msg: next.name + ' OPEN' };
+    }
     if (inWorld()) {
       queue({ op: 'spend', world: S.worldId, action: 'tier', arg: next.n, cost: next.cost, key: Cloud.uuid() });
-      S.hoardTier = next.n;
+      S.kit['r' + next.n] = true; S.hoardTier = next.n;
       refreshHoard();
     } else {
       spendHoardLocal(next.cost);
-      S.hoardTier = next.n;
+      S.kit['r' + next.n] = true; S.hoardTier = next.n;
     }
-    logLine('CREW HOARD UNLOCKED ' + next.name + '.');
+    logLine('K-11 RESTORED: ' + next.name + '.');
     save(); emit();
     return { ok: true, msg: next.name + ' OPEN' };
   }
@@ -1045,7 +1071,7 @@
     var it = null;
     for (var i = 0; i < KIT.length; i++) if (KIT[i].id === id) it = KIT[i];
     if (!it || S.kit[id]) return { ok: false, msg: 'ALREADY BUILT' };
-    if (S.hoardTier < 2) return { ok: false, msg: 'UNLOCK TIER 2 FIRST' };
+    if (syncStage() < 2) return { ok: false, msg: 'RESTORE STAGE 2 FIRST' };
     if (S.hoard < it.cost) return { ok: false, msg: 'THE HOARD NEEDS ' + (it.cost - S.hoard) + 'g MORE' };
     if (inWorld()) {
       queue({ op: 'spend', world: S.worldId, action: 'kit', arg: id, cost: it.cost, key: Cloud.uuid() });
@@ -1211,11 +1237,10 @@
   }
   function importWallet(w) {
     if (!w) return;
-    var stale = (Number(w.resetEpoch) || 0) < readResetEpoch();
+    /* a pre-reset wallet copy must never restore old gold, identity, cosmetics or ship dressing */
+    if ((Number(w.resetEpoch) || 0) < readResetEpoch()) return;
     if (typeof w.personalGold === 'number') S.personal = Math.max(0, w.personalGold | 0);
     if (w.name) S.me.name = w.name;
-    /* a pre-reset wallet copy must never restore old cosmetics or ship dressing */
-    if (stale) { save(); emit(); return; }
     if (w.cosmetics) S.me.cosmetics = w.cosmetics;
     if (w.ship) S.me.ship = w.ship;
     if (w.cos) S.cos = w.cos;
@@ -1323,6 +1348,7 @@
   }
 
   window.Crew = {
+    bossLabel: bossLabel,
     isFounder: isFounder, resetCrew: resetCrew,
     init: init, S: S, TIERS: TIERS, KIT: KIT,     BOSSES: BOSSES, CAPTAINS: CAPTAINS, FACTION: FACTION, MAX_CREW: MAX_CREW,
     online: function () { return inWorld(); },

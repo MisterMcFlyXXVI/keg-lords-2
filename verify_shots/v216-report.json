@@ -1,0 +1,30 @@
+{
+  "gate": "keg-lords-v216",
+  "generatedAt": "2026-12-19T00:00:00.000Z",
+  "change": "Top safe area: #stage starts below --safeT, Viewport.measure uses the usable height and leaves top inset at 0 inside the buffer, so every canvas screen, DOM control and modal clears the iPhone status bar.",
+  "checks": [
+    "node --check js/viewport.js, js/game.js, js/island-diorama.js, sw.js, tools/gate.mjs, tools/verify-v177.mjs: PASS",
+    "npm run audit: PASS (88 JS/MJS files, 106/106 raster coverage, 0 legacy fallbacks)"
+  ],
+  "browser": {
+    "origin": "https://pv-9f08a1b5a40a-agent37-85a75acf-81a4-4706-b01f-c11af0dd1706.freebuff.site",
+    "method": "Cloud browser, service worker unregistered, caches removed, CDP cache disabled and SW bypassed; simulated --safeT 47px and --safeB 34px, then dispatched resize.",
+    "portrait390x844": {
+      "stage": { "top": 47, "height": 797 },
+      "canvas": { "top": 47, "left": 0, "width": 390, "height": 797, "bottom": 844 },
+      "viewport": { "vw": 390, "vh": 797, "w": 480, "h": 981, "safe": { "top": 0, "right": 0, "bottom": 42, "left": 0 }, "safeCss": { "top": 47, "right": 0, "bottom": 34, "left": 0 }, "portrait": true },
+      "state": "deck (Watch Voyage)",
+      "observation": "The 47px status bar band is clear; the parchment plaque, dark instrument panel, meal strip, ship, barrels and action grid all start below it."
+    },
+    "landscape844x390": {
+      "plain": { "stageTop": 0, "canvasTop": 0, "canvasHeight": 390, "viewport": { "vw": 844, "vh": 390, "w": 693, "h": 320 } },
+      "simulatedSafeTop47": { "stageTop": 47, "canvasTop": 47, "canvasHeight": 343, "canvasBottom": 390, "viewport": { "vw": 844, "vh": 343, "w": 787, "h": 320, "safe": { "top": 0, "right": 0, "bottom": 32, "left": 0 } } },
+      "observation": "Landscape layout is unchanged with no top inset, and the whole shell shifts below a nonzero top inset."
+    }
+  },
+  "screenshots": [
+    "verify_shots/v216-safe-portrait.png",
+    "verify_shots/v216-safe-landscape.png"
+  ],
+  "notRun": "node tools/gate.mjs still cannot launch Chromium in this VM because host libraries are missing (already reported for v215)."
+}

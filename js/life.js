@@ -452,6 +452,12 @@
     function F(c, dx, yy, w, h) { R(ctx, c, dir > 0 ? x + dx : x - dx - w + 1, yy, w, h); }
     var bob = Math.round(Math.sin(t * 2.2 + seed) * 1);
     y += bob;
+    /* waterline foam ring around the fin */
+    for (var fa = 0; fa < 12; fa++) {
+      if (fa % 3 === 0) continue;
+      var fang = fa / 12 * Math.PI * 2;
+      P(ctx, fa % 2 ? '#bfe8f3' : '#e8fbff', x + Math.cos(fang) * 9, y + 4 + Math.sin(fang) * 2);
+    }
     /* dark leading edge and 4-tone fin */
     F('#12384a', -6, y + 2, 15, 2);
     F('#9fe3f2', -4, y + 1, 4, 1); F('#d9f6ff', 4, y + 1, 3, 1);
@@ -479,30 +485,38 @@
   function flotsam(ctx, x, y, kind, t, seed) {
     var bob = Math.round(Math.sin(t * 1.8 + seed) * 1);
     y += bob;
-    /* common waterline shadow and ripple */
-    R(ctx, '#123e52', x - 8, y + 3, 24, 1);
-    P(ctx, '#9fe3f2', x - 9, y + 2); P(ctx, '#d9f6ff', x + 14, y + 2);
-    if (kind === 0) {                       /* floating keg */
-      R(ctx, '#14100c', x, y - 8, 14, 14);
-      R(ctx, '#6b4226', x + 1, y - 7, 12, 12);
-      R(ctx, '#a9743f', x + 2, y - 6, 4, 10); R(ctx, '#8a5a2b', x + 7, y - 6, 5, 10);
-      R(ctx, '#4a2c17', x + 8, y - 5, 1, 8);
-      R(ctx, '#14100c', x + 1, y - 4, 12, 1); R(ctx, '#14100c', x + 1, y + 1, 12, 1);
-      R(ctx, '#9aa7b2', x + 2, y - 4, 3, 1); R(ctx, '#d4a84f', x + 9, y + 1, 3, 1);
-      P(ctx, '#f0d089', x + 2, y - 3);
-    } else if (kind === 1) {                /* drifting crate */
-      R(ctx, '#14100c', x, y - 6, 15, 12);
-      R(ctx, '#8a5a2b', x + 1, y - 5, 13, 10);
-      R(ctx, '#b07a42', x + 2, y - 4, 11, 2);
-      R(ctx, '#5a3a1f', x + 2, y, 11, 1); R(ctx, '#5a3a1f', x + 7, y - 4, 1, 9);
-      P(ctx, '#d4a84f', x + 3, y - 3); P(ctx, '#d4a84f', x + 11, y + 3);
-    } else {                                /* splintered planks */
-      R(ctx, '#14100c', x - 2, y - 3, 17, 5);
-      R(ctx, '#7a5028', x - 1, y - 2, 15, 3);
-      R(ctx, '#b27a3c', x, y - 2, 9, 1);
-      R(ctx, '#14100c', x + 14, y - 4, 4, 3); R(ctx, '#8a5a2b', x + 15, y - 4, 2, 2);
-      R(ctx, '#14100c', x + 2, y + 1, 10, 2); R(ctx, '#6b4226', x + 3, y + 1, 8, 1);
-      P(ctx, '#c9d6e0', x + 6, y - 1); P(ctx, '#c9d6e0', x + 7, y - 1);
+    var pulse = (t * 0.6 + seed * 0.17) % 1;
+    /* waterline foam ring: broken ellipse of foam pixels around the floating hull */
+    for (var a = 0; a < 18; a++) {
+      if ((a + Math.floor(t * 2.2 + seed)) % 3 === 0) continue;
+      var ang = a / 18 * Math.PI * 2;
+      P(ctx, a % 4 === 0 ? '#ffffff' : (a % 2 ? '#bfe8f3' : '#9fe3f2'),
+        x + 6 + Math.cos(ang) * (10 + pulse * 2), y + 4 + Math.sin(ang) * (3.2 + pulse * 0.8));
+    }
+    R(ctx, '#123e52', x - 5, y + 4, 22, 1);
+    if (kind === 0) {                       /* floating keg: staves, iron hoops, bung */
+      R(ctx, '#14100c', x + 1, y - 7, 12, 12);
+      R(ctx, '#6b4226', x + 2, y - 6, 10, 10);
+      R(ctx, '#a9743f', x + 3, y - 5, 3, 8); R(ctx, '#8a5a2b', x + 7, y - 5, 4, 8);
+      R(ctx, '#4a2c17', x + 8, y - 4, 1, 6);
+      R(ctx, '#14100c', x + 2, y - 3, 10, 1); R(ctx, '#14100c', x + 2, y + 1, 10, 1);
+      R(ctx, '#9aa7b2', x + 3, y - 3, 3, 1); R(ctx, '#d4a84f', x + 8, y + 1, 3, 1);
+      P(ctx, '#f0d089', x + 3, y - 2); P(ctx, '#c9d6e0', x + 9, y - 4);
+    } else if (kind === 1) {                /* drifting crate: planks, iron corners, rope */
+      R(ctx, '#14100c', x + 1, y - 6, 13, 11);
+      R(ctx, '#8a5a2b', x + 2, y - 5, 11, 9);
+      R(ctx, '#b07a42', x + 3, y - 4, 9, 2);
+      R(ctx, '#5a3a1f', x + 3, y, 9, 1); R(ctx, '#5a3a1f', x + 7, y - 4, 1, 8);
+      R(ctx, '#9aa7b2', x + 2, y - 5, 2, 2); R(ctx, '#9aa7b2', x + 11, y + 2, 2, 2);
+      R(ctx, '#d4a84f', x + 4, y - 3, 2, 1); R(ctx, '#d4a84f', x + 9, y + 2, 2, 1);
+      R(ctx, '#c9d6e0', x + 4, y - 6, 4, 1);
+    } else {                                /* splintered planks: two broken boards, nails */
+      R(ctx, '#14100c', x - 1, y - 2, 15, 4);
+      R(ctx, '#7a5028', x, y - 1, 13, 2);
+      R(ctx, '#b27a3c', x + 1, y - 1, 7, 1);
+      R(ctx, '#14100c', x + 12, y - 3, 4, 3); R(ctx, '#8a5a2b', x + 13, y - 3, 2, 2);
+      R(ctx, '#14100c', x + 2, y + 2, 9, 2); R(ctx, '#6b4226', x + 3, y + 2, 7, 1);
+      P(ctx, '#c9d6e0', x + 5, y); P(ctx, '#c9d6e0', x + 6, y);
     }
   }
   function sirenRock(ctx, x, y, t, seed) {
@@ -569,8 +583,10 @@
       if (np < 0.5) P(ctx, '#ffffff', nx - 1, ny + 2);
     }
   }
-  function surfacingSiren(ctx, x, y, t, seed, k) {
-    /* brief head-and-shoulders surfacing with a tail arc and ripple cues */
+  function surfacingSiren(ctx, x, y, t, seed, k, s) {
+    /* brief head-and-shoulders surfacing with a tail arc and ripple cues; s=2 is the near-lane 2x pose */
+    var big = s === 2;
+    if (big) { ctx.save(); ctx.translate(x, y); ctx.scale(2, 2); ctx.translate(-x, -y); }
     var rise = Math.max(0, Math.min(1, k));
     var yy = y + Math.round((1 - rise) * 12);
     var bob = Math.round(Math.sin(t * 3 + seed) * 1);
@@ -599,6 +615,132 @@
     R(ctx, '#1f6f76', x - 4, yy + 5 + bob, 10, 3);
     /* one clear note above the water */
     P(ctx, '#9ffcff', x + 9, yy - 16 + bob); R(ctx, '#9ffcff', x + 9, yy - 16 + bob, 1, 4); P(ctx, '#9ffcff', x + 11, yy - 13 + bob);
+    if (big) ctx.restore();
+  }
+
+  /* Watch Voyage view: the sea streams left -> right past the bow (the ship faces left, wake trails right).
+     Flotsam, siren rocks, surfacing mermaids, fish schools and a patrol fin live on endless virtual-x lanes so
+     every item drifts across the view with depth parallax instead of sitting in a fixed screen cell. */
+  function tripLife(ctx, x0, seaTop, x1, bottom, t, trav, wake, noSirens) {
+    var spanY = Math.max(1, bottom - seaTop);
+    var spanX = Math.max(1, x1 - x0);
+    function depth(y) { return Math.max(0, Math.min(1, (y - seaTop) / spanY)); }
+    function laneSpeed(y) { return trav * (0.42 + depth(y) * 0.88); }
+    function foamTrail(x, y, t, seed, len) {
+      for (var i = 0; i < len; i++) {
+        var fx = x - 12 - i * 8 + Math.sin(t * 2.2 + seed + i) * 1.5;
+        if (fx < x0 - 8 || fx > x1 + 8) continue;
+        R(ctx, i % 2 ? '#9fe3f2' : '#e8fbff', fx, y + (i & 1), 4 + ((i + seed) % 3) * 2, 1);
+        if (i % 2 === 0) R(ctx, '#bfe8f3', fx + 2, y + 1 - (i & 1), 2, 1);
+      }
+    }
+
+    /* floating barrels, crates and splintered planks: one endless lane every 92px of depth */
+    var laneStep = 92;
+    for (var ly = seaTop + 24; ly < bottom - 10; ly += laneStep) {
+      var rowSeed = h2(Math.round(ly), 41);
+      var fy = Math.min(bottom - 8, ly + (rowSeed % 16));
+      var df = laneSpeed(fy), sc = t * df;
+      var gap = 240 + (h2(Math.round(ly), 53) % 150);
+      var off = h2(Math.round(ly), 59) % gap;
+      var k0 = Math.floor((x0 - sc - off) / gap) - 1, k1 = Math.ceil((x1 - sc - off) / gap) + 1;
+      for (var k = k0; k <= k1; k++) {
+        var iid = h2(k + 700, Math.round(ly) + 11);
+        var bx = k * gap + off + (iid % 110) - 55 + sc + Math.sin(t * 1.2 + k * 1.3 + rowSeed) * 2.2;
+        if (bx < x0 - 22 || bx > x1 + 22) continue;
+        var by = fy + (iid % 10) + Math.sin(t * 1.9 + k * 1.1 + rowSeed) * 1.2;
+        flotsam(ctx, Math.round(bx), Math.round(by), iid % 3, t, iid % 97);
+      }
+    }
+
+    /* sea-stack sirens on two horizon-side lanes, singing while they stream past */
+    if (!noSirens) {
+      for (var rl = 0; rl < 2; rl++) {
+        var ry = seaTop + spanY * (rl ? 0.56 : 0.32);
+        if (ry > bottom - 24) ry = bottom - 24;
+        var rseed = h2(rl + 91, 23);
+        var rgap = (rl ? 590 : 470) + (rseed % 130);
+        var roff = (rseed * 7) % rgap;
+        var rsc = t * trav * (0.46 + rl * 0.12);
+        var rk0 = Math.floor((x0 - rsc - roff) / rgap) - 1, rk1 = Math.ceil((x1 - rsc - roff) / rgap) + 1;
+        for (var rk = rk0; rk <= rk1; rk++) {
+          var rid = h2(rk + 400, rl + 7);
+          var rx = rk * rgap + roff + rsc + Math.sin(t * 0.55 + rk * 1.7 + rl) * 6;
+          if (rx < x0 - 44 || rx > x1 + 44) continue;
+          var ryy = ry + Math.sin(t * 0.9 + rid) * 1.2;
+          foamTrail(Math.round(rx) - 14, Math.round(ryy) + 2, t, rid, 4);
+          sirenRock(ctx, Math.round(rx), Math.round(ryy), t, rid);
+        }
+      }
+    }
+
+    /* surfacing mermaids on three lanes; the nearest lane renders 2x with a longer wake */
+    if (!noSirens) {
+      var mLanes = [
+        { f: 0.40, size: 1, gap: 330 },
+        { f: 0.70, size: 1, gap: 410 },
+        { f: 0.93, size: 2, gap: 640 }
+      ];
+      for (var ml = 0; ml < mLanes.length; ml++) {
+        var L = mLanes[ml];
+        var my = Math.min(bottom - 14, seaTop + spanY * L.f);
+        var mseed = h2(ml + 51, 29);
+        var mgap = L.gap + (mseed % 110);
+        var moff = Math.round(mseed * 0.37) % mgap;
+        var msc = t * laneSpeed(my);
+        var mk0 = Math.floor((x0 - msc - moff) / mgap) - 1, mk1 = Math.ceil((x1 - msc - moff) / mgap) + 1;
+        for (var mk = mk0; mk <= mk1; mk++) {
+          var mid = h2(mk + 300, ml + 13);
+          var mx = mk * mgap + moff + msc + Math.sin(t * 0.8 + mk + ml) * 3;
+          if (mx < x0 - 36 || mx > x1 + 36) continue;
+          var mper = (L.size === 2 ? 8.5 : 6.2) + (mid % 30) / 10;
+          var mph = ((t + (mid % 100) / 100 * mper) % mper + mper) % mper / mper;
+          if (mph > 0.44) continue;
+          var mr = Math.sin(mph / 0.44 * Math.PI);
+          if (mr < 0.10) continue;
+          var mmy = my + (mid % 8) - 4;
+          foamTrail(Math.round(mx) - (L.size === 2 ? 22 : 12), Math.round(mmy) + 3, t, mid, L.size === 2 ? 6 : 3);
+          surfacingSiren(ctx, Math.round(mx), Math.round(mmy), t, mid, mr, L.size);
+        }
+      }
+    }
+
+    /* leaping fish school: one silver burst crossing every few seconds, riding the same current */
+    var fper = 7.2;
+    var fph = ((t % fper) + fper) % fper / fper;
+    if (fph < 0.30) {
+      var ft = fph / 0.30;
+      var baseY = Math.min(bottom - 24, seaTop + spanY * 0.62);
+      if (baseY > seaTop + 8) {
+        var travelX = x0 - 26 + ft * (spanX + 52);
+        for (var j = 0; j < 5; j++) {
+          var u = ft + (j - 2) * 0.04;
+          if (u < 0 || u > 1) continue;
+          var lx = travelX - (j - 2) * 14;
+          var arc = Math.sin(u * Math.PI);
+          var ly2 = baseY + (j % 2) * 5 - Math.round(arc * (10 + (j % 2) * 5));
+          if (arc < 0.32) {
+            P(ctx, '#e8fbff', lx - 6, baseY + 2); P(ctx, '#bfe8f3', lx - 8, baseY + 1); P(ctx, '#ffffff', lx - 5, baseY + 3);
+          }
+          leapFish(ctx, lx, ly2, 1, j === 2);
+          if (arc > 0.5 && j % 2 === 0) P(ctx, '#bfe8f3', lx - 2, ly2 + 3);
+        }
+      }
+    }
+
+    /* a patrolling shark fin in the middle distance */
+    var sper = 13 + (h2(7, 9) % 5);
+    var sph = ((t % sper) + sper) % sper / sper;
+    if (sph < 0.7) {
+      var sy = Math.min(bottom - 26, seaTop + spanY * 0.50) + Math.sin(t * 2.1 + 2) * 2;
+      if (sy > seaTop + 12) {
+        var sxf = x0 - 24 + (sph / 0.7) * (spanX + 48);
+        sharkFin(ctx, sxf, sy, 1, t, 17);
+        if (Math.floor(t * 3) % 3 === 0) { P(ctx, '#bfe8f3', sxf - 10, sy + 4); P(ctx, '#e8fbff', sxf - 14, sy + 3); }
+      }
+    }
+
+    if (wake) wakeRibbons(ctx, wake, t);
   }
 
   /* mode 'world' uses world coordinates; 'view' uses the 480x320 / 480x1039 screen buffer. */
@@ -612,27 +754,63 @@
     var noSirens = !!o.noSirens || !!(window.Intro && Intro.castoffActive && Intro.castoffActive());
     function ok(x, y) { return !waterOk || waterOk(x, y); }
 
-    /* rolling wave ribbons: long low dashes with small whitecap ticks */
+    /* layered GBA swell: multi-tone troughs, rolling whitecaps and drifting foam */
     var spanY = Math.max(1, y1 - seaTop);
-    var rows = worldMode ? 5 : 6;
+    var rows = worldMode ? 6 : 7;
     for (var r = 0; r < rows; r++) {
-      var fy = seaTop + spanY * (0.10 + r * (0.82 / rows)) + Math.sin(t * 0.38 + r * 1.1) * 2;
-      var step = 42 + r * 11, speed = 7 + r * 2.8;
+      var depth = r / (rows - 1);
+      var fy = seaTop + spanY * (0.08 + depth * 0.86) + Math.sin(t * 0.34 + r * 1.1) * (1.5 + depth * 1.5);
+      var step = 46 + r * 13, speed = 5 + r * 2.6;
       var off = (t * speed + r * 19) % step;
-      var len = 13 + r * 3;
+      var len = 12 + r * 3.5;
       for (var gx = Math.floor(x0 / step) * step - step + off; gx < x1 + step; gx += step) {
         var wx = gx + ((r * 13) % 9);
         if (wx + len < x0 || wx > x1) continue;
-        var crest = Math.round(fy + Math.sin(wx * 0.045 + t * 1.4 + r) * 1.6);
+        var crest = Math.round(fy + Math.sin(wx * 0.045 + t * 1.4 + r) * (1.2 + depth * 1.4));
         if (ok(wx + len / 2, crest) === false) continue;
-        R(ctx, r % 2 ? '#215f78' : '#174b61', wx + 1, crest + 1, len, 1);
-        R(ctx, r % 2 ? '#7fd0e4' : '#5fb5cf', wx + 2, crest, len - 5, 1);
-        if (r === 1 || r === 3 || r === 5) {
-          P(ctx, '#e8fbff', wx + 4, crest - 1); P(ctx, '#e8fbff', wx + 5, crest - 1);
-          P(ctx, '#bfe8f3', wx + 6, crest - 1);
-          if (r === 3) P(ctx, '#ffffff', wx + Math.round(len * 0.6), crest - 1);
+        var hsh = h2(Math.floor(wx * 0.25), r * 31 + 7);
+        var wl = len + (hsh % 9);
+        R(ctx, r % 2 ? '#16465c' : '#123c50', wx + 2, crest + 2, wl, 1);
+        R(ctx, r % 2 ? '#215f78' : '#1b5269', wx + 1, crest + 1, wl - 2, 1);
+        R(ctx, r % 2 ? '#7fd0e4' : '#5fb5cf', wx + 2, crest, Math.max(4, wl - 6), 1);
+        if (r >= 1 && (hsh % 3) !== 0) {
+          var capX = wx + 3 + (hsh % Math.max(2, wl - 8));
+          P(ctx, '#e8fbff', capX, crest - 1); P(ctx, '#e8fbff', capX + 1, crest - 1);
+          P(ctx, '#bfe8f3', capX + 2, crest - 1);
+          if (r >= 3 && (hsh % 2) === 0) P(ctx, '#ffffff', capX + 3, crest - 2);
+        }
+        if (r >= 2 && (hsh % 5) === 0) {
+          R(ctx, '#9fe0d8', wx + Math.round(wl * 0.55), crest + 3, 5, 1);
+          P(ctx, '#c8f1e6', wx + Math.round(wl * 0.55) + 1, crest + 3);
         }
       }
+    }
+
+    /* occasional soaring gulls crossing the open water */
+    var gw = 420, gh = 190;
+    for (var gy0 = Math.floor(seaTop / gh) * gh; gy0 <= y1 + gh; gy0 += gh) {
+      for (var gx0 = Math.floor(x0 / gw) * gw; gx0 <= x1 + gw; gx0 += gw) {
+        var gid = h2(gx0 * 5 + 2, gy0 * 7 + 3);
+        if (gid % 3 !== 0) continue;
+        var gper = 16 + r01(gx0, gy0, 11) * 9;
+        var gph = (((t + r01(gx0, gy0, 12) * gper) % gper) + gper) % gper / gper;
+        if (gph > 0.72) continue;
+        var gdir = (gid & 4) ? 1 : -1, gk = gph / 0.72;
+        var gx = gdir > 0 ? gx0 - 30 + gk * (gw + 60) : gx0 + gw + 30 - gk * (gw + 60);
+        var gy = gy0 + 26 + (h2(gx0 + 1, gy0 + 1) % Math.max(16, gh - 52)) + Math.sin(t * 1.6 + gid) * 5;
+        if (gx < x0 - 12 || gx > x1 + 12 || gy < seaTop + 8 || gy > y1 - 10) continue;
+        var flap = Math.sin(t * 8 + gid) > 0 ? 1 : -1;
+        R(ctx, '#f4ecd8', gx, gy, 3, 1);
+        R(ctx, '#e9e6dd', gx - 2, gy - flap, 2, 1); R(ctx, '#e9e6dd', gx + 3, gy - flap, 2, 1);
+        P(ctx, '#d4a84f', gx + 3, gy + 1);
+      }
+    }
+
+    /* view mode (Watch Voyage + menu backdrop): stream the sea life past the ship on endless lanes */
+    if (!worldMode) {
+      var ib = o.itemBottom !== undefined ? Math.min(y1, Math.max(seaTop + 8, o.itemBottom)) : y1;
+      tripLife(ctx, x0, seaTop, x1, ib, t, o.travel || 0, o.wake, noSirens);
+      return;
     }
 
     /* shark fins cruising through open water */
@@ -749,6 +927,20 @@
     var t = G.time || 0;
     /* open-sea glints only: island pixels belong to the committed raster paintings */
     water(ctx, x0, y0, x1, y1, t);
+    /* warm lantern glow pools at dusk and night: hard-edged dithered amber diamonds */
+    if (window.World.lanterns && (night() || dusk())) {
+      var lr = 10;
+      for (var li = 0; li < World.lanterns.length; li++) {
+        var lp = World.lanterns[li];
+        if (lp.x < x0 - 20 || lp.x > x1 + 20 || lp.y < y0 - 20 || lp.y > y1 + 20) continue;
+        var lph = Math.floor(t * 3 + li) % 2;
+        for (var ly = -lr; ly <= lr; ly++) for (var lx = -lr; lx <= lr; lx++) {
+          var lq = Math.abs(lx) + Math.abs(ly);
+          if (lq > lr || ((lx + ly + lph) & 1)) continue;
+          P(ctx, lq < lr * 0.45 ? 'rgba(255,196,96,.18)' : 'rgba(255,142,46,.09)', lp.x + lx, lp.y - 6 + ly);
+        }
+      }
+    }
     var sl = G.sloop;
     var wk = sl ? {
       x: sl.x, y: sl.y + 5, ang: sl.angle || 0, s: 1,

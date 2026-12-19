@@ -75,17 +75,22 @@
   function resetEpochLocal() {
     try { var n = parseInt(localStorage.getItem('kl_reset_epoch_v1') || '0', 10); return isFinite(n) && n > 0 ? n : 0; } catch (e) { return 0; }
   }
+  function incomingResetEpoch(w, arcIn) {
+    return Math.max(Number(w && w.resetEpoch) || 0, Number(w && w.extras && w.extras.resetEpoch) || 0, Number(arcIn && arcIn.resetEpoch) || 0);
+  }
   function adoptIncomingResetEpoch(w, arcIn) {
     var cur = resetEpochLocal();
-    var inc = Math.max(Number(w && w.resetEpoch) || 0, Number(w && w.extras && w.extras.resetEpoch) || 0, Number(arcIn && arcIn.resetEpoch) || 0);
+    var inc = incomingResetEpoch(w, arcIn);
     if (inc > cur) { try { localStorage.setItem('kl_reset_epoch_v1', String(inc)); } catch (e) { } }
   }
 
   function applyCloud(cloud) {
-    if (cloud.save) { try { localStorage.setItem(K().save, JSON.stringify(cloud.save)); } catch (e) { } }
     var w = cloud.wallet || {};
     if (!w.name && cloud.display_name) w.name = cloud.display_name;
     var arcIn = w.arc || cloud.arc;
+    /* a cloud copy older than the local reset tombstone must not restore the wiped save or stats */
+    var stale = incomingResetEpoch(w, arcIn) < resetEpochLocal();
+    if (cloud.save && !stale) { try { localStorage.setItem(K().save, JSON.stringify(cloud.save)); } catch (e) { } }
     adoptIncomingResetEpoch(w, arcIn);
     Crew.importWallet(w);
     if (window.Extras && w.extras) Extras.importSave(w.extras);
@@ -94,12 +99,12 @@
       var mergedArc = Arc.importSave(arcIn);
       arcPush = arcExtra(mergedArc, arcIn);
     }
-    Game.reloadFromStorage(w);
+    Game.reloadFromStorage(stale ? null : w);
     writeSync({ uid: Cloud.userId(), rev: cloud.rev, hash: hashOf(collect()), at: Date.now() });
     view.choice = null;
-    view.status = 'CLOUD SAVE LOADED';
-    toast('CLOUD SAVE LOADED', 'gold');
-    if (arcPush) touch();            /* push merged local milestones back to the cloud */
+    view.status = stale ? 'OLDER CLOUD SAVE SKIPPED - LOCAL PIRATE KEPT' : 'CLOUD SAVE LOADED';
+    toast(stale ? 'OLDER CLOUD SAVE SKIPPED - LOCAL PIRATE KEPT' : 'CLOUD SAVE LOADED', stale ? 'teal' : 'gold');
+    if (arcPush || stale) touch();            /* push merged local milestones back to the cloud */
   }
 
   function push(force) {
@@ -340,21 +345,35 @@
   function open(message, kind) {
     if (!root) return;
     if (message !== undefined) { msgText = message; msgKind = kind || ''; }
-    root.classList.add('on');
+    try { if (window.Game && Game.clearInput) Game.clearInput(); } catch (e) { }
+    root.classList.add('on'); root.setAttribute('aria-hidden', 'false');
     render();
+    var box = root.querySelector('.acbox');
+    if (box) { try { box.focus({ preventScroll: true }); } catch (e) { try { box.focus(); } catch (e2) { } } }
     if (Cloud.signedIn()) Crew.refreshWorlds().then(function () { if (isOpen()) render(); }).catch(function () { });
   }
   function close() {
     if (!root) return;
-    root.classList.remove('on'); msgText = '';
+    root.classList.remove('on'); root.setAttribute('aria-hidden', 'true'); msgText = '';
     try { document.activeElement && document.activeElement.blur(); } catch (e) { }
+  }
+  function trapTab(ev) {
+    if (!root) return;
+    var list = Array.prototype.slice.call(root.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')).filter(function (el) { return el.offsetParent !== null; });
+    if (!list.length) { ev.preventDefault(); var b0 = root.querySelector('.acbox'); if (b0) b0.focus(); return; }
+    var i = list.indexOf(document.activeElement);
+    if (ev.shiftKey) {
+      if (i <= 0) { ev.preventDefault(); list[list.length - 1].focus(); }
+    } else if (i < 0 || i === list.length - 1) {
+      ev.preventDefault(); list[0].focus();
+    }
   }
   function isOpen() { return !!root && root.classList.contains('on'); }
 
   function init() {
     root = document.createElement('div');
-    root.id = 'acct';
-    root.innerHTML = '<div class="acbox" role="dialog" aria-label="Account and crew"><div class="achd"><b>ACCOUNT &amp; CREW</b>'
+    root.id = 'acct'; root.setAttribute('aria-hidden', 'true');
+    root.innerHTML = '<div class="acbox" role="dialog" aria-modal="true" tabindex="-1" aria-label="Account and crew"><div class="achd"><b>ACCOUNT &amp; CREW</b>'
       + '<button class="acb" data-act="close" aria-label="Close">CLOSE</button></div><div class="acbd" id="acBody"></div></div>';
     document.body.appendChild(root);
     bodyEl = root.querySelector('#acBody');
@@ -378,10 +397,18 @@
     /* keep keystrokes and touches inside the form away from the game */
     ['keydown', 'keyup'].forEach(function (n) { root.addEventListener(n, function (ev) { ev.stopPropagation(); }); });
     root.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Escape') close();
+      if (ev.key === 'Escape') { ev.preventDefault(); close(); }
+      else if (ev.key === 'Tab') trapTab(ev);
       else if (ev.key === 'Enter' && (ev.target.id === 'fEmail' || ev.target.id === 'fPass')) ACT.signin();
       else if (ev.key === 'Enter' && ev.target.id === 'fCode') ACT.join();
     });
+    /* keyboard guard when focus has slipped outside the dialog */
+    document.addEventListener('keydown', function (ev) {
+      if (!isOpen()) return;
+      if (ev.target && root && root.contains(ev.target)) return;
+      if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); close(); }
+      else if (ev.key === 'Tab') { trapTab(ev); ev.stopPropagation(); }
+    }, true);
     /* live refresh, but only when something visible changed (never mid-tap, never while typing) */
     var lastSig = '';
     Crew.onTick(function () {

@@ -13,6 +13,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { keyOuterOcean, keySilhouetteOcean } from './lib/ocean-key.mjs';
 import { gradePixels } from './lib/scenic-grade.mjs';
+import { cleanTransparentPalettePng } from './lib/png-palette.mjs';
 import { SCENIC, ANCIENT_ISLES, WILDS_ISLES, ROAR_ISLES, FROST_ISLES, PASS1_ISLES } from './lib/scenic-catalog.mjs';
 
 const ROWS = SCENIC.concat(ANCIENT_ISLES, WILDS_ISLES, ROAR_ISLES, FROST_ISLES, PASS1_ISLES);
@@ -56,6 +57,7 @@ async function writeArt(srcPath, outDir, opts) {
     .png({ compressionLevel: 9, effort: 10, adaptiveFiltering: true })
     .toFile(tmp);
   fs.renameSync(tmp, out);
+  cleanTransparentPalettePng(out);
   assertNativeSize('ground.png', await sharp(out).metadata(), w, h);
   return { w, h, key, bytes: fs.statSync(out).size };
 }

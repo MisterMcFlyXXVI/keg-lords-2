@@ -73,6 +73,13 @@
     return A.stock;
   }
 
+  /* clear battle-only timers and the loaded drum between fights; stock is kept */
+  function reset() {
+    A.cur = 0; A.burn = 0; A.bound = 0; A.acc = 0; A.shots = 0;
+    A.stock.iron = Infinity;
+    sync();
+  }
+
   /* the numbers the battle applies. Iron returns null so the old path is untouched. */
   function resolve(dmg, crit) {
     var t = type();
@@ -98,7 +105,8 @@
       A.burn = Math.max(0, A.burn - dt);
       A.acc = (A.acc || 0) + BURN_DPS * dt;
       if (A.acc >= 1) { dmg = A.acc | 0; A.acc -= dmg; }
-    }
+      if (A.burn <= 0) A.acc = 0;
+    } else A.acc = 0;
     if (A.bound > 0) A.bound = Math.max(0, A.bound - dt);
     return dmg;
   }
@@ -135,7 +143,7 @@
 
   window.Ammo = {
     TYPES: TYPES, get: type, list: function () { return TYPES; },
-    set: set, cycle: cycle, has: has, add: add, loot: add,
+    set: set, cycle: cycle, has: has, add: add, loot: add, reset: reset,
     resolve: resolve, tick: tick, draw: draw,
     burning: burning, burnLeft: burnLeft, bound: bound,
     stock: function (id) { return A.stock[id]; },

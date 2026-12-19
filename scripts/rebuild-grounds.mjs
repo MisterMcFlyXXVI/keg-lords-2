@@ -25,6 +25,7 @@ import sharp from 'sharp';
 import { keyOcean, keyOuterOcean, keySilhouetteOcean } from './lib/ocean-key.mjs';
 import { SCENIC, ANCIENT_ISLES, WILDS_ISLES, ROAR_ISLES, FROST_ISLES, PASS1_ISLES } from './lib/scenic-catalog.mjs';
 import { gradePixels } from './lib/scenic-grade.mjs';
+import { cleanTransparentPalettePng } from './lib/png-palette.mjs';
 
 const ROOT = process.cwd();
 const MAPS = path.join(ROOT, 'maps');
@@ -82,6 +83,7 @@ async function processMap(dirName, reef, tight) {
     .png({ compressionLevel: 9, effort: 10, adaptiveFiltering: true })
     .toFile(tmp);
   fs.renameSync(tmp, out);
+  cleanTransparentPalettePng(out);
   assertNativeSize(outName, await sharp(out).metadata(), w, h);
 
   /* keep calibrated points on the same part of the painting */

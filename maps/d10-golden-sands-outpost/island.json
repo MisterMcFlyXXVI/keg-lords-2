@@ -33,8 +33,8 @@
       "icon": "tankards",
       "name": "THE CAPTAIN'S HEAD",
       "sub": "CENTRAL HUB ISLET",
-      "x": 1241,
-      "y": 1026,
+      "x": 1248,
+      "y": 1000,
       "action": "tavern",
       "blurb": "THE HUB TAVERN, WHERE EVERY BRIDGE IN THE OUTPOST MEETS.",
       "lines": [

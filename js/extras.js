@@ -22,7 +22,7 @@
       we: null, weNext: 0, weDone: 0,
       trail: null, trailDone: 0, path: 0,
       field: { found: {}, taken: {}, stash: {}, tale: {}, firsts: {} },
-      grog: 0, mateTune: 0
+      grog: 0, mateTune: 0, treasure: {}
     };
   }
   function merge(base, d) {
@@ -214,7 +214,9 @@
     var c = S.contract; if (!c) return { pay: 0, personal: 0, hoard: 0 };
     var pay = cargoPay();
     var out = Crew.turnIn(pay, 1, 80, 'merchant');
-    S.contract = null; save();
+    S.contract = null;
+    if (window.Cmd && Cmd.bump) Cmd.bump('cargo', 1);
+    save();
     guildXp('merchant', 260);
     if (window.Game && Game.ensureLead) Game.ensureLead('A TAVERN RUMOR');
     return { pay: pay, personal: out.personal, hoard: out.hoard };
@@ -265,14 +267,20 @@
     var g;
     if (e.id === 'flotsam') {
       g = ri(20, 35); addGold(g); guildXp('merchant', 8); if (Extras.giveCurseChest && Math.random() < 0.12) Extras.giveCurseChest();
-      recap(e.name, 'THE CREW HAULED IN DRIFTING SUPPLIES: +' + g + 'g. THE DETOUR COST ' + e.delay + ' MIN.' + (why ? ' (' + why + ')' : ''), g);
+      if (window.Ammo && Ammo.add) Ammo.add(1);
+      recap(e.name, 'THE CREW HAULED IN DRIFTING SUPPLIES: +' + g + 'g AND +1 SPECIAL SHOT. THE DETOUR COST ' + e.delay + ' MIN.' + (why ? ' (' + why + ')' : ''), g);
     } else if (e.id === 'squall') {
-      if (window.Cmd && Cmd.bump) Cmd.bump('hazard', 1);
+      if (window.Cmd && Cmd.bump) {
+        Cmd.bump('hazard', 1);
+        if (window.Arc && Arc.kegs && Arc.kegs() > 0) Cmd.bump('storm', 1);
+      }
       guildXp('souls', 8);
       recap(e.name, 'THE CREW WEATHERED THE SQUALL. NO CARGO LOST. THE STORM COST ' + e.delay + ' MIN.' + (why ? ' (' + why + ')' : ''), 0);
     } else {
       g = ri(45, 80); addGold(g); guildXp('hoarders', 8);
-      recap(e.name, 'THE CREW HAULED SALVAGE FROM THE FLOATING WRECK: +' + g + 'g. THE STOP COST ' + e.delay + ' MIN.' + (why ? ' (' + why + ')' : ''), g);
+      if (window.Cmd && Cmd.bump) Cmd.bump('wreck', 1);
+      if (window.Ammo && Ammo.add) Ammo.add(1);
+      recap(e.name, 'THE CREW HAULED SALVAGE FROM THE FLOATING WRECK: +' + g + 'g AND +1 SPECIAL SHOT. THE STOP COST ' + e.delay + ' MIN.' + (why ? ' (' + why + ')' : ''), g);
     }
     delayVoyage(v, e.delay);
     if (e.id === 'flotsam') S.flotsamAt = now();
@@ -379,6 +387,11 @@
   function reloadMul() { return M.naval ? M.naval.reload : 1; }
   function onMonsterSlain(type) {
     if (type) { S.bestiary = S.bestiary || {}; S.bestiary[type] = (S.bestiary[type] | 0) + 1; save(); }
+    var shots = type === 'kraken' ? 3 : type === 'megalodon' ? 2 : 1;
+    if (window.Ammo && Ammo.add) {
+      Ammo.add(shots);
+      toast('SALVAGED ' + shots + ' SPECIAL SHOT' + (shots === 1 ? '' : 'S'), 'gold');
+    }
     if (type !== 'megalodon' && type !== 'kraken') return;
     var id = type === 'kraken' ? 'steakK' : 'steakM';
     addItem({ kind: 'steak', id: id, val: type === 'kraken' ? 220 : 140, cook: 0 });
@@ -876,8 +889,16 @@
     var y = Math.round(f.y + Math.sin(t * 2 + f.ph) * 2), x = Math.round(f.x);
     if (f.hit) { ctx.globalAlpha = Math.max(0, 1 - f.sink); y += Math.round(f.sink * 8); }
     if (f.kind === 'crate') {
-      R(ctx, x - 9, y - 8, 18, 14, '#1b110c'); R(ctx, x - 8, y - 7, 16, 12, '#8b5a2b'); R(ctx, x - 8, y - 7, 16, 2, '#a9743f');
-      R(ctx, x - 8, y - 1, 16, 1, '#6b3f1d'); R(ctx, x - 1, y - 7, 2, 12, '#6b3f1d'); R(ctx, x - 7, y - 6, 1, 1, '#f9c74f');
+      /* waterline foam ring under the drifting crate */
+      for (var a = 0; a < 12; a++) {
+        if (a % 3 === 0) continue;
+        var ang = a / 12 * Math.PI * 2;
+        R(ctx, x + Math.cos(ang) * 11, y + 5 + Math.sin(ang) * 2, 2, 1, a % 2 ? '#bfe8f3' : '#eafcf6');
+      }
+      R(ctx, x - 9, y - 8, 18, 13, '#1b110c'); R(ctx, x - 8, y - 7, 16, 11, '#8b5a2b'); R(ctx, x - 8, y - 7, 16, 2, '#a9743f');
+      R(ctx, x - 8, y - 1, 16, 1, '#6b3f1d'); R(ctx, x - 1, y - 7, 2, 11, '#6b3f1d');
+      R(ctx, x - 8, y - 7, 2, 2, '#9aa7b2'); R(ctx, x + 6, y + 2, 2, 2, '#9aa7b2');
+      R(ctx, x - 7, y - 6, 1, 1, '#f9c74f');
     } else if (f.kind === 'bomb') {
       disc(ctx, x, y - 1, 8, '#1b110c'); disc(ctx, x, y - 1, 7, '#2a2a33'); R(ctx, x - 4, y - 5, 3, 2, '#4a5366');
       R(ctx, x + 1, y - 11, 1, 4, '#8b5a2b'); if (Math.floor(t * 8) % 2) R(ctx, x + 1, y - 13, 2, 2, '#ff9e1b'); else R(ctx, x, y - 13, 2, 2, '#fff275');
@@ -892,7 +913,7 @@
     var s = LIVE.st, e = EV[s.idx], v = Crew.voyageById ? Crew.voyageById(s.vid) : null;
     var mine = !s.mate && v && Crew.voyage() && Crew.voyage().id === v.id;
     var st = mine ? S.ev[v.id] : null;
-    var msg = '', g = 0;
+    var msg = '', g = 0, ammo = 0;
     if (e.id === 'flotsam') {
       var crates = 0, bombs = 0, bottles = 0;
       s.got.forEach(function (k) { if (k === 'crate') crates++; else if (k === 'bomb') bombs++; else bottles++; });
@@ -900,11 +921,19 @@
       if (g) addGold(g);
       for (var i = 0; i < bombs; i++) addItem({ kind: 'bomb', id: 'firebomb', val: 90, cook: 0 });
       for (var j = 0; j < bottles; j++) { if (window.Game && Game.giveMap) Game.giveMap(); }
-      msg = 'HARPOONED ' + crates + ' CRATE' + (crates === 1 ? '' : 'S') + ' (+' + g + 'g)' + (bombs ? ', ' + bombs + ' FIREBOMB' : '') + (bottles ? ', A SEALED BOTTLE CHART' : '') + '.';
+      if (window.Ammo && Ammo.add && crates > 0) { ammo = Math.min(3, crates); Ammo.add(ammo); }
+      msg = 'HARPOONED ' + crates + ' CRATE' + (crates === 1 ? '' : 'S') + ' (+' + g + 'g)' + (bombs ? ', ' + bombs + ' FIREBOMB' : '') + (bottles ? ', A SEALED BOTTLE CHART' : '') + (ammo ? ', +' + ammo + ' SPECIAL SHOT' + (ammo === 1 ? '' : 'S') : '') + '.';
       guildXp('merchant', 14 + s.got.length * 6);
       S.flotsamAt = now();
     } else if (e.id === 'squall') {
-      if (win) { S.storm++; if (window.Cmd && Cmd.bump) Cmd.bump('hazard', 1); guildXp('souls', 24); msg = 'STEADIED THE HELM. THE STORM DELAY IS CANCELED. +1 STORM-RUNNER REP.'; }
+      if (win) {
+        S.storm++;
+        if (window.Cmd && Cmd.bump) {
+          Cmd.bump('hazard', 1);
+          if (window.Arc && Arc.kegs && Arc.kegs() > 0) Cmd.bump('storm', 1);
+        }
+        guildXp('souls', 24); msg = 'STEADIED THE HELM. THE STORM DELAY IS CANCELED. +1 STORM-RUNNER REP.';
+      }
       else { guildXp('souls', 6); msg = 'THE SQUALL BEAT YOU BACK. +' + e.delay + ' MIN.'; }
     } else {
       g = 0;
@@ -912,7 +941,8 @@
       if (s.pouchPos.got) g += s.pouchPos.v;
       if (g) addGold(g);
       if (s.found >= 3) addItem({ kind: 'fruit', id: 'fruit', val: 25, cook: 0 });
-      msg = 'HAULED ' + s.found + ' SALVAGE PIECE' + (s.found === 1 ? '' : 'S') + ' (+' + g + 'g)' + (s.pouchPos.got ? ', INCLUDING THE LOCKBOX' : '') + '.';
+      if (window.Ammo && Ammo.add && s.found >= 2) { ammo = Math.min(2, s.found - 1); Ammo.add(ammo); }
+      msg = 'HAULED ' + s.found + ' SALVAGE PIECE' + (s.found === 1 ? '' : 'S') + ' (+' + g + 'g)' + (s.pouchPos.got ? ', INCLUDING THE LOCKBOX' : '') + (ammo ? ', +' + ammo + ' SPECIAL SHOT' + (ammo === 1 ? '' : 'S') : '') + '.';
       guildXp('hoarders', 12 + s.found * 6);
     }
     if (s.mate) { S.mateDone[s.vid + ':' + s.idx] = 1; msg += ' (AS FIRST MATE: REWARD IS YOURS)'; }
@@ -1069,9 +1099,11 @@
     R(ctx, 418, 237 + b1, 22, 2, '#c08a4e'); R(ctx, 418, 246 + b1, 22, 3, '#6b3f1d');
     R(ctx, 422, 237 + b1, 2, 16, '#4a5366'); R(ctx, 436, 237 + b1, 2, 16, '#4a5366');
     R(ctx, 420, 254 + b1, 18, 1, '#7fd8ee');
+    for (i = 0; i < 12; i++) { if (i % 3 === 0) continue; var ba = i / 12 * Math.PI * 2; R(ctx, 429 + Math.cos(ba) * 16, 255 + b1 + Math.sin(ba) * 3, 2, 1, i % 2 ? '#bfe8f3' : '#eafcf6'); }
     R(ctx, 64, 170 + b2, 24, 18, '#1b110c'); R(ctx, 66, 171 + b2, 20, 16, '#a9743f');
     R(ctx, 66, 171 + b2, 20, 2, '#c08a4e'); R(ctx, 72, 171 + b2, 2, 16, '#6b3f1d'); R(ctx, 78, 171 + b2, 2, 16, '#6b3f1d');
     R(ctx, 62, 188 + b2, 28, 1, '#7fd8ee');
+    for (i = 0; i < 12; i++) { if (i % 3 === 0) continue; var ca = i / 12 * Math.PI * 2; R(ctx, 76 + Math.cos(ca) * 15, 189 + b2 + Math.sin(ca) * 3, 2, 1, i % 2 ? '#bfe8f3' : '#eafcf6'); }
     /* the wreck deck: a boat-shaped raft of planks bobbing on open sea */
     var cy = 222;
     for (y = -38; y <= 38; y++) {
@@ -1282,6 +1314,12 @@
       })();
     }
     if (window.Expedition && Expedition.sailing && Expedition.sailing()) {
+      if (v && v.divert && v.divert.phase === 'enroute') {
+        add('divertresume', 'RESUME COURSE', 'CANCEL THE DIVERSION AND SAIL ON.', 'gold', function () { close(); Expedition.resumeCourse(); });
+      } else if (v && !v.divert) {
+        var nl = Expedition.nearbyIslands ? Expedition.nearbyIslands() : [];
+        if (nl.length) add('divert', 'DIVERT: ' + nl[0].name, 'DROP ANCHOR AT THIS NEARBY ISLAND (' + nl[0].cells.toFixed(1) + ' CELLS).', 'teal', function () { close(); Expedition.divert(nl[0].id); });
+      }
       add('cine', 'CINEMATIC SAIL', 'FOLLOW YOUR SLOOP FROM THE SEA.', 'gold', function () { close(); Expedition.setCinematic(true); });
       if (v && !v.tailwind) add('trim', 'TRIM SAILS -15%', 'CUT 15% OFF THIS VOYAGE.', 'gold', function () { close(); Expedition.trim(); });
     }
@@ -1420,6 +1458,13 @@
       Art.panel(ctx, colX, y, colW, 16, 'hud');
       Art.text(ctx, label, colX + colW / 2, y + 5, { color: Viewport.color(col || 'gold'), align: 'center', shadow: 'dark' });
       var h = { x: colX, y: y, w: colW, h: 16, act: act }; if (fn) h.fn = fn; hot.push(h); y += 19;
+    }
+    if (v && v.status === 'sailing' && window.Expedition) {
+      if (v.divert && v.divert.phase === 'enroute') b('[CANCEL DIVERT]', 'divertresume', 'gold', function () { Expedition.resumeCourse(); });
+      else if (!v.divert) {
+        var nl = Expedition.nearbyIslands ? Expedition.nearbyIslands() : [];
+        if (nl.length) b('[DROP ANCHOR]', 'divert', 'teal', function () { Expedition.divert(nl[0].id); });
+      }
     }
     if (v && (v.status === 'sailing' || v.status === 'under_attack')) b('[WATCH]', 'deck', L.pending ? 'red' : 'gold');
     if (g.mode === 'sail') b('[CAST LINE]', 'fish', 'teal');

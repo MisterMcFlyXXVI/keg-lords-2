@@ -357,6 +357,16 @@
     d.n++; if (f.tr) d.tr = 1; d.best = Math.max(d.best, f.size);
     var ok = Extras.addItem(entry);
     Extras.guildXp('anglers', 20 + f.sp.rar * 10 + (f.tr ? 40 : 0)); Extras.stat('fish', 1);
+    if (window.Cmd) {
+      if (val >= 90 && Cmd.bump) Cmd.bump('bigfish', 1);
+      if (f.tr && Cmd.bump) Cmd.bump('trophy', 1);
+      var cd = S.cd = S.cd || {}, rseen = cd.rseen = cd.rseen || {}, rg = f.sp.region;
+      if (['shore', 'ancient', 'wilds', 'roar', 'frost'].indexOf(rg) >= 0 && !rseen[rg]) {
+        rseen[rg] = 1;
+        cd.regions = Object.keys(rseen).filter(function (k) { return ['shore', 'ancient', 'wilds', 'roar', 'frost'].indexOf(k) >= 0; }).length;
+        if (Cmd.check) Cmd.check();
+      }
+    }
     F.res = { fish: f, val: val, isNew: isNew, stored: ok }; F.phase = 'result'; F.t = 0;
     sfx(f.tr ? 'chest' : 'coin'); Extras.save();
   }

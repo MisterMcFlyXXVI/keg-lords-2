@@ -21,6 +21,49 @@
   /* hard-edged polygon: fill then threshold the antialiasing away */
   function hard(c) { var g = c.getContext('2d'), id = g.getImageData(0, 0, c.width, c.height), d = id.data; for (var i = 3; i < d.length; i += 4) d[i] = d[i] > 110 ? 255 : 0; g.putImageData(id, 0, 0); }
 
+  /* ================================================================ RASTER PACK (assets/monsters)
+     Painted sheets sliced by scripts/slice-monsters.mjs. Any missing or undecoded PNG falls
+     back to the baked procedural art below, so encounters work offline or mid-load. */
+  var MON = 'assets/monsters/';
+  var IMGS = {};
+  function loadMon(name) {
+    if (Object.prototype.hasOwnProperty.call(IMGS, name)) return IMGS[name];
+    if (typeof Image === 'undefined') { IMGS[name] = null; return null; }
+    var im = new Image();
+    im._ok = false;
+    im.onload = function () { im._ok = true; };
+    im.onerror = function () { im._ok = false; };
+    im.src = MON + name + '.png';
+    IMGS[name] = im;
+    return im;
+  }
+  function monImg(name) { var im = loadMon(name); return (im && im._ok && im.naturalWidth) ? im : null; }
+  var MEG_VARIANTS = ['shadowmaw', 'crested', 'ancient-terror', 'ashen-maw', 'hungering', 'shrouded-ghost', 'shark'];
+  var MEG_NAME = {
+    shadowmaw: 'SHADOWMAW', crested: 'CRESTED QUEEN', 'ancient-terror': 'ANCIENT TERROR',
+    'ashen-maw': 'ASHEN MAW', hungering: 'HUNGERING ONE', 'shrouded-ghost': 'SHROUDED GHOST', shark: 'SHARK'
+  };
+  function megName(variant) { return MEG_NAME[variant] || 'MEGALODON'; }
+  var MEG_POOL = {
+    clear: ['shadowmaw', 'crested', 'shark', 'hungering'],
+    storm: ['shrouded-ghost', 'ancient-terror', 'hungering'],
+    roar: ['ashen-maw']
+  };
+  var MEG_POSE = { swim: 'fin', charge: 'breach', roar: 'breach', stunned: 'dive' };
+  function megVariant(v) {
+    var wr = window.Px && Px.weatherFor ? Px.weatherFor(v) : 'clear';
+    var pool = MEG_POOL[wr] || MEG_POOL.clear;
+    var s = String((v && (v.id || v.toName || v.fromName)) || 'megalodon');
+    var n = 0;
+    for (var i = 0; i < s.length; i++) n = (n + s.charCodeAt(i) * (i + 3)) % 97;
+    return pool[n % pool.length];
+  }
+  function megImg(variant, pose) {
+    var key = MEG_POSE[pose] || 'fin';
+    var v = MEG_VARIANTS.indexOf(variant) >= 0 ? variant : 'shadowmaw';
+    return monImg(v === 'shark' ? 'shark-' + key : 'meg-' + v + '-' + key);
+  }
+
   /* ================================================================ MEGALODON 112x72 */
   var BK = ['#111634', '#232b56', '#3e4a82', '#6678b4'];      /* deep-slate back */
   var BL = ['#7e8cb4', '#a8b4d4', '#cfd8ee', '#f4f7ff'];      /* pale belly */
@@ -140,7 +183,21 @@
       if ((i + f) % 4 === 1) dith(ctx, '#7ac8dc', fx - 1, fy + 1, w + 2, 2, f);
     }
   }
-  function meg(ctx, t, pose, x, y) {
+  function meg(ctx, t, pose, x, y, variant) {
+    /* painted Megalodon sheet first: fin = idle, breach = roar/charge, dive = stunned */
+    var rimg = megImg(variant, pose);
+    if (rimg) {
+      var bobR = pose === 'swim' ? Math.round(Math.sin(t * 2.4) * 1) : pose === 'stunned' ? 2 : 0;
+      var wyR = Math.round(rimg.height * 0.86);
+      var bxR = Math.round(x - rimg.width / 2);
+      var byR = Math.round(y + (pose === 'charge' ? -4 : 0) + bobR + 47 - wyR);
+      Px_dith(ctx, bxR + 10, y + 42, Math.max(20, rimg.width - 20), 12, '#0b2a3a', 6);
+      Px_dith(ctx, bxR + 16, y + 47, Math.max(16, rimg.width - 32), 7, '#123c50', 7);
+      ctx.drawImage(rimg, bxR, byR);
+      megFoam(ctx, bxR + 2, y + 48, t, pose === 'charge');
+      if (pose === 'charge') for (var kk = 0; kk < 6; kk++) { var kp = (t * 3 + kk * 0.37) % 1; R(ctx, '#e8fbff', bxR - 6 - Math.round(kp * 20), Math.round(y + 38 - kp * 16 + (kk % 2) * 6), 2, 2); }
+      return;
+    }
     if (!MEGB.length) { MEGB = [megBody(0), megBody(1), megBody(2)]; TAILB = megTail(); }
     var jaw = pose === 'swim' ? (Math.floor(t * 0.9) % 4 === 3 ? 1 : 0) : pose === 'stunned' ? 1 : [2, 2, 1, 2, 0, 1][Math.floor(t * 5) % 6];
     var bob = pose === 'swim' ? Math.round(Math.sin(t * 2.4) * 1) : pose === 'stunned' ? 3 : -2;
@@ -167,10 +224,32 @@
     for (var dy = -ri; dy <= ri; dy++) { var hw = Math.round(Math.sqrt(Math.max(0, ri * ri - dy * dy + 0.25))); ctx.fillRect(Math.round(cx) - hw, Math.round(cy) + dy, hw * 2 + 1, 1); }
   }
   /* opts: k = scale, len = full length, deep = haze ramp.  slamP: seconds into a slam (undefined = none). */
+  var KRAKEN_POSE = ['kraken-tentacle-0', 'kraken-tentacle-1', 'kraken-tentacle-2', 'kraken-tentacle-3'];
   function tentacle(ctx, t, up, x, baseY, variant, slam, slamP, opts) {
     up = Math.max(0, Math.min(1, up)); if (up <= 0.02) return;
     opts = opts || {};
-    var k = opts.k || 1, N = Math.max(30, Math.round(66 * k + 14)), ramp = opts.deep ? KTD : KT, L = (opts.len || 236) * k * (0.3 + 0.7 * up), step = L / N;
+    var k = opts.k || 1;
+    /* painted Kraken tentacle sheet first: four locked 124x90 poses, sliding up from the waterline */
+    var poseIdx = Math.abs(Math.floor(variant || 0)) % KRAKEN_POSE.length;
+    var rimg = monImg(KRAKEN_POSE[poseIdx]);
+    if (rimg) {
+      var sc = Math.max(0.55, Math.min(1.7, k * (opts.deep ? 1.05 : 1.32)));
+      var rw = Math.round(rimg.width * sc), rh = Math.round(rimg.height * sc);
+      var slide = (1 - up) * rh * 0.9;
+      var swing = Math.sin(t * 1.6 + poseIdx * 1.3) * 0.05 * (opts.deep ? 0.5 : 1);
+      if (slam && slamP !== undefined) swing += Math.sin(Math.min(1, slamP / 0.28) * Math.PI) * -0.22;
+      ctx.save();
+      ctx.translate(Math.round(x), Math.round(baseY + 6 + slide));
+      ctx.rotate(swing);
+      ctx.drawImage(rimg, Math.round(-rw / 2), -rh + Math.round(rh * 0.08), rw, rh);
+      ctx.restore();
+      if (opts.foam) for (var rfx = -12; rfx <= 12; rfx += 3) { R(ctx, (rfx & 1) ? '#eafcff' : '#9fd8e6', x + rfx * sc - 1, baseY + 1 + ((rfx * 7) & 1), 3, 1); }
+      if (slam && slamP !== undefined && slamP >= 0.28 && slamP < 0.75) {
+        for (var rsp = 0; rsp < 9; rsp++) { var rf = (slamP - 0.28) / 0.47; R(ctx, rsp % 2 ? '#eafcff' : '#9fd8e6', x - 24 + rsp * 6, Math.round(baseY - rh * 0.55 - Math.sin(rf * 3 + rsp) * 14 * (1 - rf)), 2, 2); }
+      }
+      return;
+    }
+    var N = Math.max(30, Math.round(66 * k + 14)), ramp = opts.deep ? KTD : KT, L = (opts.len || 236) * k * (0.3 + 0.7 * up), step = L / N;
     var side = variant === 1 ? -1 : 1, ph = variant * 2.1 + 0.6 + (opts.ph || 0);
     var th0 = -Math.PI / 2 + (variant === 0 ? 0.34 : variant === 2 ? -0.34 : 0.06) + (opts.lean || 0);
     var tele = slam && slamP === undefined && up > 0.75;
@@ -369,7 +448,16 @@
     return c;
   }
 
+  /* painted Kraken head; baked head is the fallback */
+  function drawKrakenHead(ctx, x, y, t) {
+    var rimg = monImg('kraken-head');
+    if (!rimg) return false;
+    var bob = Math.round(Math.sin(t * 1.4) * 1);
+    ctx.drawImage(rimg, Math.round(x - rimg.width / 2), Math.round(y - rimg.height / 2 + bob));
+    return true;
+  }
+
   /* install over Px */
-  window.Bosses = { khead: function () { return KH || (KH = bakeKHead()); }, meg: meg, skelly: skelly, tentacle: tentacle, krakenWater: krakenWater, bakeSkelly: function () { SK = SK || bakeSkelly(); return SK; }, megFrame: function (j) { if (!MEGB.length) { MEGB = [megBody(0), megBody(1), megBody(2)]; TAILB = megTail(); } return MEGB[j]; }, tail: function () { if (!TAILB) { MEGB = [megBody(0), megBody(1), megBody(2)]; TAILB = megTail(); } return TAILB; } };
+  window.Bosses = { khead: function () { return monImg('kraken-head') || KH || (KH = bakeKHead()); }, drawKrakenHead: drawKrakenHead, megVariant: megVariant, megName: megName, megImg: function (variant, pose) { return megImg(variant, pose); }, meg: meg, skelly: skelly, tentacle: tentacle, krakenWater: krakenWater, bakeSkelly: function () { SK = SK || bakeSkelly(); return SK; }, megFrame: function (j) { if (!MEGB.length) { MEGB = [megBody(0), megBody(1), megBody(2)]; TAILB = megTail(); } return MEGB[j]; }, tail: function () { if (!TAILB) { MEGB = [megBody(0), megBody(1), megBody(2)]; TAILB = megTail(); } return TAILB; } };
   if (window.Px) { Px.meg = meg; Px.skelly = skelly; Px.tentacle = tentacle; }
 })();

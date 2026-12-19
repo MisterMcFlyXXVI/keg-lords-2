@@ -223,7 +223,13 @@
     var p = VPM();
     if (!(p && p.mobile)) return { x0: 0, y0: 0, x1: W, y1: H, w: W, h: H };
     var f = FRAME();
-    return { x0: -f.x, y0: -f.y, x1: p.w - f.x, y1: p.h - f.y, w: p.w, h: p.h };
+    /* keep the diorama HUD clear of the notch and home indicator; the top safe area is applied by #stage */
+    var saf = (window.Viewport && Viewport.safe) || { top: 0, right: 0, bottom: 0, left: 0 };
+    var x0 = -f.x + (saf.left || 0), y0 = -f.y;
+    var x1 = p.w - f.x - (saf.right || 0), y1 = p.h - f.y - (saf.bottom || 0);
+    if (x1 <= x0) x0 = x1 = 0;
+    if (y1 <= y0) y0 = y1 = 0;
+    return { x0: x0, y0: y0, x1: x1, y1: y1, w: x1 - x0, h: y1 - y0 };
   }
   function G() { return window.Game && Game.g ? Game.g : null; }
   function sfx(n) { try { Chiptune.sfx(n); } catch (e) { } }
@@ -679,6 +685,25 @@
       return;
     }
     if (a === 'shop') {
+      var storeKey = null, raw = String((h && (h.store || h.type || h.id)) || '');
+      if (window.Town && Town.storeFor) storeKey = Town.storeFor(raw);
+      if (!storeKey) {
+        var hs = String((h && h.name) || '') + ' ' + raw + ' ' + String((h && h.sub) || '');
+        hs = hs.toLowerCase();
+        if (/weapon/.test(hs)) storeKey = 'weapons';
+        else if (/outfitter|tool|instrument|equipment/.test(hs)) storeKey = 'outfit';
+        else if (/clothier|tailor|clothing/.test(hs)) storeKey = 'cloth';
+        else if (/emporium|pet/.test(hs)) storeKey = 'emporium';
+        else if (/shipwright|wright/.test(hs)) storeKey = 'ship';
+      }
+      if (raw.toLowerCase() === 'trader' || raw.toLowerCase() === 'trading') {
+        if (window.Portraits && Portraits.talkOutpost) {
+          var isl = window.World && D.islandId ? World.islandById(D.islandId) : null;
+          Portraits.talkOutpost('trader', { region: (isl && isl.region) || null, island: D.islandId, id: h.id, name: h.name, cat: h.cat, type: h.type, store: h.store });
+          sfx('talk'); syncChrome(); return;
+        }
+      }
+      if (storeKey && window.Town && Town.open) { Town.open(storeKey); sfx('ui'); syncChrome(); return; }
       g.shopCat = h.cat | 0; g.shopSel = 0; g.shopScroll = 0;
       g.state = 'shop'; sfx('ui');
     } else if (a === 'tavern') {
@@ -764,23 +789,21 @@
     (window.Crew && Crew.TIERS ? Crew.TIERS : []).forEach(function (t) {
       rows.push({ n: t.n, name: t.name, cost: t.cost, open: tier >= t.n, desc: t.desc });
     });
-    rows.push({ n: 4, name: 'SPECTRAL GROTTO', cost: 0, open: legendOpen(), desc: 'PIRATE LEGEND: 3 GUILDS AT LEVEL 50.' });
     rows.forEach(function (r, i) {
       var y = 66 + i * 42;
       R(ctx, 54, y, 372, 36, r.open ? '#cfe8d0' : r.n === tier + 1 ? '#f0e0b0' : '#e4d8bc');
       R(ctx, 54, y, 372, 1, '#8a7448'); R(ctx, 54, y + 35, 372, 1, '#8a7448');
       text(ctx, 'STAGE ' + r.n + '  ' + r.name, 62, y + 5, { color: r.open ? 'green' : 'ink', shadow: null });
       text(ctx, r.desc, 62, y + 16, { color: 'brown', shadow: null });
-      if (r.n < 4) text(ctx, r.open ? 'OPEN' : r.cost + ' G', 416, y + 10, { color: r.open ? 'green' : 'brown', align: 'right', shadow: null });
-      else text(ctx, r.open ? 'OPEN' : legendProgress() + '/3 GUILDS', 416, y + 10, { color: r.open ? 'green' : 'brown', align: 'right', shadow: null });
+      text(ctx, r.open ? 'OPEN' : r.cost + ' G', 416, y + 10, { color: r.open ? 'green' : 'brown', align: 'right', shadow: null });
     });
     text(ctx, m.msg || (next ? 'THE NEXT STAGE WAITS FOR THE CREW HOARD.' : 'THE HALL IS WHOLE.'), 240, 248, { color: m.msg && /SHORT|NEEDS/.test(m.msg) ? 'red' : 'brown', align: 'center', shadow: null });
     if (next) {
       var can = (window.Crew ? Crew.hoard() : 0) >= next.cost;
-      var label = next.n ? (can ? 'FUND STAGE ' + next.n + ' - ' + next.cost + ' G' : 'NEED ' + next.cost + ' G - STAGE ' + next.n) : (can ? 'FUND THE HALL' : 'THE HOARD IS SHORT');
+      var label = can ? 'FUND STAGE ' + next.n + ' - ' + next.cost + ' G' : 'NEED ' + next.cost + ' G - STAGE ' + next.n;
       mBtn(ctx, 58, 268, 228, 24, label, can ? 'wood' : 'parch', hallAction);
     } else {
-      mBtn(ctx, 58, 268, 228, 24, legendOpen() ? 'ENTER THE SPECTRAL GROTTO' : 'SPECTRAL GROTTO IS LEGEND ONLY', legendOpen() ? 'wood' : 'parch', function () { if (legendOpen() && window.Legend) { closeAll(); Legend.open(); } });
+      mBtn(ctx, 58, 268, 228, 24, legendOpen() ? 'ENTER THE SPECTRAL GROTTO' : 'SPECTRAL GROTTO: ' + legendProgress() + '/3 GUILDS', legendOpen() ? 'wood' : 'parch', function () { if (legendOpen() && window.Legend) { closeAll(); Legend.open(); } });
     }
     mBtn(ctx, 300, 268, 126, 24, 'LEAVE', 'dark', closeModal);
   }
@@ -839,8 +862,19 @@
         personal += out.personal; hoard += out.hoard; rep += out.rep;
       }
     });
-    if (window.Emissary) { Emissary.addGrade(80 + list.length * 40); Emissary.addHeat(reaper ? 0.45 : 0.25); }
-    if (window.Extras) { try { Extras.guildXp('souls', 80 + list.length * 30); Extras.stat('chest', list.length); Extras.save(); } catch (e) { } }
+    if (window.Emissary && Emissary.active && Emissary.active()) {
+      Emissary.addGrade(80 + list.length * 40, 'souls');
+      if (Emissary.active() === 'reaper') Emissary.addHeat(0.45);
+    }
+    if (window.Extras) {
+      try {
+        var sx = Extras.S(); sx.treasure = sx.treasure || {};
+        list.forEach(function (c) { sx.treasure[(c.ashen ? 'ashen-' : '') + ['castaway', 'seafarer', 'marauder', 'captain'][c.tier | 0]] = 1; });
+        Extras.guildXp('souls', 80 + list.length * 30); Extras.stat('chest', list.length);
+        if (window.Cmd && Cmd.check) Cmd.check();
+        Extras.save();
+      } catch (e) { }
+    }
     if (window.Game && Game.g) Game.g.rep += rep;
     if (window.Game && Game.ensureLead) Game.ensureLead('A TAVERN RUMOR');
     if (window.Crew) Crew.logLine('THE SERVANT OF THE FLAME TOOK ' + list.length + ' LOOT FOR ' + base + 'g' + (reaper ? ' UNDER THE REAPER FLAG.' : '.'));
@@ -968,6 +1002,7 @@
     else if (window.Game && Game.g) Game.g.gold += reward;
     if (window.Extras) { try { Extras.guildXp(c.kind === 'duel' ? 'souls' : 'hoarders', 50 + tierOf() * 20); Extras.stat('journal', 1); } catch (e) { } }
     c.msg = (clean ? 'CLEAN ' : '') + (c.kind === 'lock' ? 'VAULT OPEN!' : c.kind === 'duel' ? 'DUEL WON!' : 'CHEST FOUND!') + '  +' + reward + ' GOLD';
+    if (window.Ammo && Ammo.add && (c.kind === 'dig' || c.kind === 'lock')) { Ammo.add(1); c.msg += '  +1 SPECIAL SHOT'; }
     toast(c.msg, 'gold');
     if (c.kind === 'dig' && window.Game && Game.completeMapAt) { try { Game.completeMapAt(D.islandId); } catch (e) { } }
     return reward;
@@ -1009,13 +1044,13 @@
      the wet sand, cork and glass tilted above); the captain wakes to the left */
   var INTRO_BOTTLE = { x: 2030, y: 1074 };
   var INTRO_CAP = { x: 1916, y: 1132 };
-  /* Larinna waits outside the Captain's Head Tavern on the central hub. */
-  var INTRO_LAR = { x: 1286, y: 1044 };
-  var INTRO_HARBOR_CAP = { x: 1196, y: 1052 };  /* captain on the tavern terrace before the walk */
+  /* Larinna waits on the front porch of the Captain's Head Tavern; the captain stands on the front steps. */
+  var INTRO_LAR = { x: 1322, y: 966 };
+  var INTRO_HARBOR_CAP = { x: 1248, y: 1002 };  /* captain on the tavern front steps before the walk */
   var INTRO_MOOR = { x: 330, y: 1372 };        /* moored furled sloop beside the SW pier (World.GOLDEN_MOOR) */
   var INTRO_CAM = { x: 1962, y: 1108 };
   /* tavern framing: whole tavern door, Larinna and the captain above the offer box */
-  var INTRO_LAR_CAM = { x: 1243, y: 1024 };
+  var INTRO_LAR_CAM = { x: 1285, y: 982 };
   var INTRO_HARBOR_CAM = { x: 343, y: 1338 };
   var INTRO_ZOOM = 4.6;
   var INTRO_TAVERN_ZOOM = 4.0;
@@ -1023,7 +1058,7 @@
   var INTRO_HARBOR_ZOOM = 4.55;
   /* Painted footbridge route: tavern door -> hub bridge -> SW islet -> pier -> sloop. */
   var INTRO_WALK_PATH = [
-    { x: 1196, y: 1052 }, { x: 1135, y: 1048 }, { x: 1070, y: 1010 },
+    { x: 1248, y: 1002 }, { x: 1160, y: 1010 }, { x: 1070, y: 1010 },
     { x: 1050, y: 980 }, { x: 900, y: 1125 }, { x: 754, y: 1280 },
     { x: 650, y: 1315 }, { x: 540, y: 1310 }, { x: 465, y: 1260 },
     { x: 425, y: 1238 }, { x: 404, y: 1290 }, { x: 365, y: 1338 },
@@ -1158,78 +1193,165 @@
     /* 48x64 raster source drawn at the 32x40 world footprint, feet planted on the painting */
     if (img) ctx.drawImage(img, 0, 0, 48, 64, x - 16, y - 39, 32, 40);
   }
-  /* Hand-placed shoreline bottle: pixel-stepped diagonal glass half buried under a wet sand mound,
-     cork tilted above the dune, 1px dark outline, 4-tone glass/sand/cork ramps. */
+  /* Hand-placed shoreline bottle: a corked green glass message bottle lying tilted on the
+     beach, its lower flank half buried under a wind-blown sand drift. 1px ink outline,
+     4-tone glass, cork and sand ramps, a rolled note with a red seal inside the glass and
+     a soft dithered shadow that fades into the painted sand. */
   function introBottleArt(ctx, x, y) {
     x = Math.round(x); y = Math.round(y);
-    var baseX = -11, baseY = 11, dx = 0.76, dy = -0.65, nx = 0.65, ny = 0.76;
-    var cells = {}, fills = {};
-    for (var py = -20; py <= 24; py++) {
-      for (var px = -22; px <= 22; px++) {
+    var baseX = -20, baseY = 7, dx = 0.82, dy = -0.57, nx = 0.57, ny = 0.82;
+    var fills = {};
+    function put(px, py, col) { if (col) fills[px + ',' + py] = col; }
+    /* bottle silhouette: rounded base, straight body, curved shoulder, neck, lip ring, cork */
+    for (var py = -27; py <= 20; py++) {
+      for (var px = -36; px <= 30; px++) {
         var wx = px - baseX, wy = py - baseY;
         var al = wx * dx + wy * dy, ac = wx * nx + wy * ny;
-        var col = null;
-        if (al >= 0 && al <= 22) {
-          var r = 5.6 - (al / 22) * 0.5;
-          var edge = r - Math.abs(ac);
-          if (edge >= 0) {
-            col = edge < 1.2 ? '#163d2c' : (ac < -2.2 ? '#3f8a5d' : '#2f6a4a');
-            if (edge >= 1.2 && ac > 0.8 && ac < 2.2 && al > 3 && al < 18) col = ((px + py) & 1) ? '#4f9a6a' : '#3a7d55';
-            if (edge >= 1.4 && ac > -1.3 && ac < 0.9 && al > 8 && al < 18) col = ((px + py) & 1) ? '#efe3c6' : '#d8c49a';
-            if (edge >= 1.4 && ac > -1.8 && ac < -1.2 && al > 8 && al < 18) col = '#1b4634';
-            if (al < 5) col = ac > 0 ? '#1e4935' : '#163d2c';
-          } else if (edge >= -0.95) col = '#14100c';
-        } else if (al > 22 && al <= 27) {
-          var k = (al - 22) / 5, rn = 5.1 - k * 1.9;
-          if (Math.abs(ac) <= rn) col = (ac < -rn + 1.4 || (ac > -0.4 && ac < 1.0 && k < 0.6)) ? '#3f8a5d' : '#1e4935';
-          else if (Math.abs(ac) <= rn + 0.95) col = '#14100c';
-        } else if (al > 27 && al <= 31.5) {
-          var rc = 3.1;
-          if (Math.abs(ac) <= rc) col = ac < -1.2 ? '#b9854a' : (ac > 1.1 ? '#6a4220' : '#8a5a30');
-          else if (Math.abs(ac) <= rc + 0.95) col = '#14100c';
+        if (al < 0 || al > 50.5) continue;
+        var r = 0, mat = '';
+        if (al <= 24) {
+          if (al < 2.2) {
+            var bd = 2.2 - al;
+            r = 4.4 + Math.sqrt(Math.max(0, 4.84 - bd * bd));
+          } else r = 6.6;
+          mat = 'glass';
+        } else if (al <= 34) {
+          var k = (al - 24) / 10;
+          r = 2.7 + 3.9 * Math.pow(1 - k, 1.7);
+          mat = 'glass';
+        } else if (al <= 42) {
+          r = 2.7; mat = 'glass';
+        } else if (al <= 45) {
+          r = 3.55; mat = 'glass';
+        } else {
+          r = 2.45 - ((al - 45) / 5.5) * 0.55;
+          mat = 'cork';
         }
-        if (col) { cells[px + ',' + py] = 1; fills[px + ',' + py] = col; }
+        if (!r) continue;
+        if (mat === 'glass' && al > 42 && al <= 45) {
+          var lk = Math.min(al - 42, 45 - al);
+          if (lk < 1) r = 2.7 + 0.85 * Math.max(0, lk);
+        }
+        var edge = r - Math.abs(ac);
+        if (edge < -0.1) continue;
+        var col;
+        if (mat === 'cork') {
+          if (edge < 0.8) col = '#6f4524';
+          else if (ac < -0.9) col = '#e0b277';
+          else if (ac < 0.4) col = '#b98247';
+          else col = '#8d5a2e';
+          if (al > 49 && ac < -0.3) col = '#e9c38c';
+        } else if (edge < 0.9) {
+          col = '#173a2c';
+        } else if (al < 4) {
+          col = '#183d2f';
+        } else if (al > 42 && al <= 45) {
+          if (ac < -1.4) col = '#8fc3a0';
+          else if (ac < 0.2) col = '#4e9170';
+          else col = '#24513e';
+        } else {
+          var noteHalf = 1.85 * Math.sqrt(Math.max(0, 1 - Math.pow((al - 13.5) / 9.2, 2)));
+          var inNote = false, nearNote = false, na = ac - 0.35;
+          if (al >= 4.5 && al <= 23.5) {
+            if (Math.abs(na) <= noteHalf) inNote = true;
+            else if (Math.abs(na) <= noteHalf + 0.95) nearNote = true;
+          }
+          if (inNote && edge > 1.5) {
+            if (al >= 11.8 && al <= 13.6) col = na < -0.3 ? '#c8483a' : '#9d2622';
+            else if (na < -0.7) col = '#f6ebc8';
+            else if (na < 0.5) col = '#e8d8ad';
+            else col = '#c9b27e';
+          } else if (nearNote && edge > 1.3) {
+            col = '#1e4937';
+          } else {
+            if (ac < -3.3) col = '#559a77';
+            else if (ac < -1.7) col = '#438668';
+            else if (ac < 0.2) col = '#367659';
+            else if (ac < 2.8) col = '#2b6049';
+            else col = '#204b39';
+            if (ac >= -3.3 && ac < -1.7 && ((px + py) & 1) && edge > 1.4) col = '#367659';
+            if (ac >= 0.2 && ac < 2.8 && ((px + py) & 1) && edge > 1.4) col = '#275844';
+            if (al > 7 && al < 36 && ac < -(r - 2.0) && ac > -(r - 3.4) && edge > 1.0) col = ((px + py) % 3) ? '#9bcdb0' : '#c6e4cf';
+            if (al > 35 && al < 42 && ac < -1.0 && ac > -2.0 && edge > 1.0) col = ((px + py) & 1) ? '#9bcdb0' : '#6aa98a';
+            if (al > 27 && al < 33 && ac < -1.1 && ac > -2.2) col = '#eef6e2';
+            if (al < 6 && edge < 2.4) col = edge < 1.6 ? '#173a2c' : '#24503d';
+          }
+        }
+        put(px, py, col);
       }
     }
-    /* 1px dark outline around glass and cork before fills */
-    for (var kx in cells) {
-      if (!Object.prototype.hasOwnProperty.call(cells, kx)) continue;
-      var q = kx.split(','), qx = +q[0], qy = +q[1];
-      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (o) {
-        var nk = (qx + o[0]) + ',' + (qy + o[1]);
-        if (!cells[nk] && !fills[nk]) fills[nk] = '#14100c';
-      });
-    }
-    /* shallow water shadow + wet sand shadow beneath the mound */
-    dith(ctx, 'rgba(8,18,24,.26)', x - 15, y + 8, 30, 7, 0);
-    for (var sk in fills) {
-      if (!Object.prototype.hasOwnProperty.call(fills, sk)) continue;
-      var sq = sk.split(',');
-      RC(ctx, fills[sk], x + (+sq[0]), y + (+sq[1]), 1, 1);
-    }
-    /* wet sand mound covers the lower half of the bottle; bottle glass disappears into the dune */
-    for (var row = 0; row < 11; row++) {
-      var yy = y + 4 + row;
-      var hw = 8.5 + Math.min(5.5, row * 1.15);
-      for (var xx = Math.round(x - hw); xx <= Math.round(x + hw); xx++) {
-        var ed = Math.abs(xx - x) / (hw + 0.8);
-        if (ed > 1) continue;
-        if (row === 0 && ed < 0.45) continue;
-        var sandCol;
-        if (ed > 0.82) sandCol = '#8f7346';
-        else if (row === 0 || (row === 1 && ed > 0.6)) sandCol = ((xx + yy) & 1) ? '#d9bd82' : '#c9aa6c';
-        else if (row >= 8) sandCol = ((xx + yy) & 1) ? '#a98a55' : '#93764a';
-        else sandCol = ((xx + yy) & 1) ? '#d2b271' : '#bf9d60';
-        RC(ctx, sandCol, xx, yy, 1, 1);
+    /* 1px ink outline around the whole bottle */
+    var sprite = {}, key, sp;
+    for (key in fills) if (Object.prototype.hasOwnProperty.call(fills, key)) sprite[key] = fills[key];
+    for (key in fills) {
+      if (!Object.prototype.hasOwnProperty.call(fills, key)) continue;
+      sp = key.split(','); var qx = +sp[0], qy = +sp[1];
+      for (var oy = -1; oy <= 1; oy++) for (var ox = -1; ox <= 1; ox++) {
+        if (!ox && !oy) continue;
+        var nk = (qx + ox) + ',' + (qy + oy);
+        if (!fills[nk] && !sprite[nk]) sprite[nk] = '#14100c';
       }
     }
-    /* damp sand lip beneath the mound: wet dune shadow, no fake water ring */
-    RC(ctx, '#8f7346', x - 12, y + 14, 24, 1);
-    RC(ctx, '#7a6240', x - 9, y + 15, 17, 1);
-    RC(ctx, '#6b5638', x - 4, y + 16, 8, 1);
-    var glint = Math.floor((D.t || 0) * 1.6) % 2;
-    RC(ctx, '#f4e7c2', x - 10 + (glint ? 1 : 0), y + 13, 3, 1);
-    RC(ctx, '#e2cd9a', x + 6, y + 14, 2 + (glint ? 1 : 0), 1);
+    /* soft cast shadow under the bottle body and drift, dithered so it never reads as a hard blob */
+    for (var sy = 5; sy <= 19; sy++) {
+      for (var sx = -32; sx <= 12; sx++) {
+        var ex = (sx + 10) / 22, ey = (sy - 12) / 6.2;
+        if (ex * ex + ey * ey > 1) continue;
+        if (((sx + sy) & 1) === 0) RC(ctx, 'rgba(88,62,30,.24)', x + sx, y + sy, 1, 1);
+      }
+    }
+    for (key in sprite) {
+      if (!Object.prototype.hasOwnProperty.call(sprite, key)) continue;
+      sp = key.split(',');
+      RC(ctx, sprite[key], x + (+sp[0]), y + (+sp[1]), 1, 1);
+    }
+    /* wind-blown drift hugging the lower flank; crest highlights, shaded lee side and a
+       dithered fringe that dissolves into the painted beach instead of a closed mound */
+    function driftHeight(px) {
+      var main = 0;
+      if (px >= -30 && px <= 4) {
+        var t = (px + 30) / 34, c = 0.58;
+        if (t < c) main = 9.6 * Math.pow(Math.sin((t / c) * Math.PI / 2), 1.35);
+        else main = 9.6 * Math.pow(Math.cos(((t - c) / (1 - c)) * Math.PI / 2), 1.15);
+      }
+      var tail = 2.4 * Math.exp(-Math.pow((px + 26) / 6.5, 2));
+      var ripple = 0.55 * Math.sin(px * 0.68 + 0.4) + 0.35 * Math.sin(px * 1.27 + 1.7);
+      return main + tail + ripple;
+    }
+    for (var dpx = -34; dpx <= 10; dpx++) {
+      var dh = driftHeight(dpx);
+      if (dh < 0.9) continue;
+      var top = 14.6 - dh;
+      var fringe = dh < 2.2;
+      var y1 = Math.max(Math.ceil(top), -12), y2 = 17;
+      for (var dpy = y1; dpy <= y2; dpy++) {
+        var row = dpy - top;
+        if (dpy >= 16 && ((dpx + dpy) & 1)) continue;
+        if (fringe && ((dpx + dpy) & 1)) continue;
+        var sh = clamp((dpx + 8) / 26 + row / 17, 0, 1);
+        var scol;
+        if (row < 0.9) scol = ((dpx + dpy) & 1) ? '#f7e8ae' : '#f3dfa0';
+        else if (row < 2.0) scol = ((dpx + dpy) & 1) ? '#eed595' : '#e9cf8e';
+        else if (row < 3.8) scol = ((dpx + dpy) & 1) ? '#e4c988' : '#e1c483';
+        else if (sh > 0.72) scol = ((dpx + dpy) & 1) ? '#d1b170' : '#d8b878';
+        else if (sh > 0.5) scol = ((dpx + dpy) & 1) ? '#d8b878' : '#e1c483';
+        else scol = ((dpx + dpy) & 1) ? '#e4c988' : '#e9cf8e';
+        if (row < 0.9 && dh > 7.5 && ((dpx * 3 + dpy) % 5 === 0)) scol = '#fbf2b9';
+        RC(ctx, scol, x + dpx, y + dpy, 1, 1);
+      }
+      /* thin contact shade on the glass right above the drift line */
+      var cy2 = Math.floor(top) - 1;
+      if (fills[dpx + ',' + cy2]) RC(ctx, 'rgba(12,24,18,.30)', x + dpx, y + cy2, 1, 1);
+    }
+    /* scattered grains and two small wet pebbles tie the drift into the beach */
+    var grains = [[-29, 16, '#f8e9ae'], [-18, 19, '#c9a96b'], [-7, 21, '#b18e57'], [4, 19, '#fbf2b9'], [13, 16, '#f6e4ab'], [20, 17, '#c4a166'], [10, 21, '#d8b878'], [-25, 12, '#e9cf8f'], [24, 14, '#f3dfa0']];
+    grains.forEach(function (q) { RC(ctx, q[2], x + q[0], y + q[1], 1, 1); });
+    [[-27, 15], [17, 14]].forEach(function (p) {
+      RC(ctx, '#8b7a61', x + p[0], y + p[1] + 1, 4, 1);
+      RC(ctx, '#b6a17b', x + p[0] + 1, y + p[1], 3, 1);
+      RC(ctx, '#d6c39c', x + p[0] + 1, y + p[1], 1, 1);
+      RC(ctx, '#6f604c', x + p[0] + 2, y + p[1] + 2, 2, 1);
+    });
   }
   /* Diegetic bobbing pixel chevron beacon above the half-buried bottle; clears after inspection. */
   function introBottleBeacon(ctx, x, y, t) {
@@ -1338,7 +1460,7 @@
     ctx.imageSmoothingEnabled = false;
     var m = introPoint(I.moor || INTRO_MOOR);
     var mx = Math.round(m.x), my = Math.round(m.y);
-    var bob = Math.round(Math.sin(D.t * 1.9) * 1);
+    var bob = Math.round(Math.sin(D.t * 1.9) * 2);
     var iSpec = window.Cosmetics && Cosmetics.shipSpec ? Cosmetics.shipSpec() : { livery: 0, klass: 'sloop' };
     var iSc = INTRO_HARBOR_SLOOP / 144;
     /* hull-footprint waterline seat and foam wash under the furled hull */
@@ -2015,7 +2137,7 @@
     var wx0 = cx + (0.5 - ocx) * invV, wy0 = cy + (0.5 - ocy) * invV;
     var sin = oceanSin(), ramp = OCEAN_32, bayer = BAYER4;
     var seed = o ? o.seed : 17;
-    var px, py, wx, wy, d, d2, p, idx, frac, bx, by, th, wob, w1, w2, lift, sf, fp, yIn, gy, gx, rowBase, off;
+    var px, py, wx, wy, d, d2, p, idx, frac, bx, by, th, wob, w1, w2, lift, sf, fp, yIn, gy, gx, rowBase, off, rcell;
     for (py = 0; py < sh; py++) {
       wy = wy0 + py * invV;
       yIn = !!(o && wy >= 0 && wy < maxY);
@@ -2037,16 +2159,20 @@
         else if (d2 < 108) p = 4.00 + (d2 - 66) * 0.02381;
         else if (d2 < 165) p = 5.00 + (d2 - 108) * 0.01754;
         else p = 6.0;
-        w1 = sin[Math.floor(wx * 0.85 + wy * 2.35 - t * 48 + seed) & 255];
-        w2 = sin[Math.floor(wx * 2.90 - wy * 1.20 + t * 38 + seed * 5) & 255];
+        /* organic open-sea ripples: slow swell patches plus sparse hash crests, never a diagonal lattice */
+        w1 = sin[Math.floor(wx * 0.17 + wy * 0.09 + t * 9 + seed) & 255];
+        w2 = sin[Math.floor(wx * 0.07 - wy * 0.13 + t * 5 + seed * 3) & 255];
         lift = 0;
-        if (w1 > 0.55) lift += (w1 - 0.55) * 1.25;
-        if (w2 > 0.72) lift += (w2 - 0.72) * 0.90;
-        /* slow swell modulation breaks the crests into natural rolling patches */
-        lift *= 0.72 + 0.28 * sin[Math.floor(wx * 0.31 + wy * 0.19 + seed * 11) & 255];
-        if (lift > 0.75) lift = 0.75;
-        if (p > 4.3 && lift > 0.38) lift = 0.38;
+        if (w1 > 0.62) lift += (w1 - 0.62) * 0.55;
+        if (w2 > 0.70) lift += (w2 - 0.70) * 0.40;
+        rcell = oceanHash(Math.floor(wx * 0.22), Math.floor(wy * 0.55), seed + Math.floor(t * 2.2) * 131);
+        if (rcell > 0.935) lift += 0.42;
+        else if (rcell < 0.045) lift -= 0.16;
+        if (lift > 0.55) lift = 0.55;
+        if (p > 4.3 && lift > 0.30) lift = 0.30;
         p -= lift;
+        /* sparse sunlit sparkles on the open water */
+        if (rcell > 0.994 && d2 > 40) p = Math.min(p, 2.2);
         if (d2 < 42) {
           sf = sin[Math.floor(d2 * 21 - t * 118 + wob * 4) & 255];
           if (d2 < 5.5) p = 0.75 + (w1 > 0 ? 0.30 : 0.72);
@@ -2372,7 +2498,8 @@
     var bw = b.x1 - b.x, bh = b.y1 - b.y; if (bw <= 0 || bh <= 0) return;
     var gulls = [
       { x: b.x + bw * 0.28, y: b.y + bh * 0.20, r: bw * 0.055, p: 0.00, s: 0.50 },
-      { x: b.x + bw * 0.72, y: b.y + bh * 0.28, r: bw * 0.042, p: 2.10, s: -0.40 }
+      { x: b.x + bw * 0.72, y: b.y + bh * 0.28, r: bw * 0.042, p: 2.10, s: -0.40 },
+      { x: b.x + bw * 0.50, y: b.y + bh * 0.12, r: bw * 0.30, p: 1.20, s: 0.22 }
     ];
     for (var g = 0; g < gulls.length; g++) {
       var q = gulls[g], t = D.t * q.s + q.p;
@@ -2410,6 +2537,15 @@
         }
       } else if (a.type === 'lantern') {
         var fl = (Math.floor(D.t * 5 + i) % 3) === 0;
+        /* warm lantern glow pool: hard-edged dithered amber diamond, never a soft gradient */
+        var gr = Math.max(4, Math.round(9 * Math.min(1.4, Math.max(0.6, v * 2.2))));
+        for (var gd = -gr; gd <= gr; gd++) {
+          for (var ge = -gr; ge <= gr; ge++) {
+            var gq = Math.abs(gd) + Math.abs(ge);
+            if (gq > gr || ((gd + ge + (fl ? 1 : 0)) & 1)) continue;
+            R(ctx, sx + gd, sy + ge, 1, 1, gq < gr * 0.45 ? (fl ? 'rgba(255,196,96,.20)' : 'rgba(255,206,120,.14)') : (fl ? 'rgba(255,142,46,.10)' : 'rgba(255,166,60,.07)'));
+          }
+        }
         R(ctx, sx - 1, sy - 1, 3, 3, fl ? 'rgba(255,190,80,.28)' : 'rgba(255,170,60,.16)');
         R(ctx, sx, sy, 1, 1, fl ? '#ffe9a8' : '#f4b64a');
       } else if (a.type === 'palm') {
@@ -2554,12 +2690,14 @@
         D.buttons.push({ x: x, y: hy, w: w, h: hh, fn: fn, label: label });
       }
       mbtn(S.x0 + 4, topY, 92, 38, '< SHIP', 'steel', leave);
+      var n = foundCount(D.slug), total = D.data ? D.data.secrets.length : 4;
+      var jlab = 'JOURNAL ' + n + '/' + total;
+      var jw = Math.max(106, jlab.length * 12 + 14);
       var nm = D.data ? String(D.data.name || '').replace(/\s*\([^)]*\)\s*$/, '') : 'CHARTING...';
-      var nameX = S.x0 + 102, nameW = S.w - 218;
+      var nameX = S.x0 + 102, nameW = S.w - jw - 112;
       panel(ctx, nameX, topY, nameW, 38, 'hud');
       text(ctx, Viewport.clipText(nm, Math.max(8, Math.floor((nameW - 12) / 12))), nameX + nameW / 2, topY + 12, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
-      var n = foundCount(D.slug), total = D.data ? D.data.secrets.length : 4;
-      mbtn(S.x1 - 4 - 106, topY, 106, 38, 'JOURNAL ' + n + '/' + total, n >= total ? 'brass' : 'bone', openBook);
+      mbtn(S.x1 - 4 - jw, topY, jw, 38, jlab, n >= total ? 'brass' : 'bone', openBook);
       if (!D.sel && !D.modal && !D.book && !D.dlg && !D.challenge) {
         var g = G(), on = g ? !!g.music : true;
         mbtn(S.x0 + 4, botY, 132, 42, 'MUSIC ' + (on ? 'ON' : 'OFF'), on ? 'bone' : 'steel', toggleMusic);
@@ -2781,9 +2919,9 @@
     var hullKey = (window.ShipRaster && ShipRaster.hullForSpec) ? ShipRaster.hullForSpec(spec) : 'sloop';
     var lay = (window.ShipRaster && ShipRaster.LAYOUT && ShipRaster.LAYOUT[hullKey]) || { world: 0.78 };
     var v = view();
-    var bob = Math.round(Math.sin(D.t * 1.7));
+    var bob = Math.round(Math.sin(D.t * 1.7) * 2);
     var sc = v * (lay.world || 0.78) * 1.45;
-    var sx = Math.round(W / 2 + (mx - D.cx) * v);
+    var sx = Math.round(W / 2 + (mx - D.cx) * v + Math.sin(D.t * 0.9) * 1);
     var sy = Math.round(H / 2 + (my + 20 - D.cy) * v) + bob;
     return { isl: isl, mx: mx, my: my, v: v, spec: spec, hullKey: hullKey, sc: sc, sx: sx, sy: sy, flip: false };
   }

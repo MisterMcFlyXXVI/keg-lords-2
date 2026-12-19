@@ -1,4 +1,4 @@
-/* Keg Lords — Commendations ledger: 25 tracked milestones with unlocks.
+/* Keg Lords — Commendations ledger: 38 tracked milestones with unlocks.
    Progress reads data the game already keeps (bestiary, treasure, fish dex, field pages, hoard,
    trails) plus a small counter map in Extras.S().cd for events other systems report. */
 (function () {
@@ -9,11 +9,11 @@
   var LIST = [
     { id: 'first_blood', g: 'combat', n: 'FIRST BLOOD', d: 'SLAIN YOUR FIRST BOSS.', c: 'boss', goal: 1, r: 'SALT-STAINED BANDANA' },
     { id: 'skiff', g: 'combat', n: 'SKIFF SCRAPPER', d: 'SINK 3 SKELETON SLOOPS.', c: 'skelly', goal: 3, r: 'CHARRED BOWSPRIT' },
-    { id: 'powder', g: 'combat', n: 'POWDER MONKEY', d: "DETONATE 5 CROW'S NEST KEGS IN BATTLE.", c: 'keg', goal: 5, r: 'BLASTED FUSE COAT + SINGED TRICORN' },
-    { id: 'deep', g: 'combat', n: 'BANE OF THE DEEP', d: 'SLAY THE KRAKEN AND THE MEGALODON.', c: 'deep', goal: 2, r: 'ABYSSAL JAWBONE FIGUREHEAD + KRAKEN-INK SAILS' },
-    { id: 'storm', g: 'sailing', n: 'STORM CHASER', d: 'RIDE OUT 3 STORMS WITH KEGS ABOARD.', c: 'storm', goal: 3, r: 'LIGHTNING-ROD FIGUREHEAD + STORM-GLASS LANTERN' },
+    { id: 'powder', g: 'combat', n: 'POWDER MONKEY', d: "DETONATE 5 CROW'S NEST KEGS IN BATTLE.", c: 'keg', goal: 5, r: 'BLASTED FUSE COAT' },
+    { id: 'deep', g: 'combat', n: 'BANE OF THE DEEP', d: 'SLAY THE KRAKEN AND THE MEGALODON.', c: 'deep', goal: 2, r: 'KRAKEN INK SAILS' },
+    { id: 'storm', g: 'sailing', n: 'STORM CHASER', d: 'RIDE OUT 3 STORMS WITH KEGS ABOARD.', c: 'storm', goal: 3, r: 'STORM GLASS SAILS' },
     { id: 'sails', g: 'sailing', n: "TRIMMER'S PATIENCE", d: 'SAIL 20 MINUTES UNDER TRIMMED SAILS.', c: 'trim', goal: 20, r: 'GLACIER-SCALE SAILS' },
-    { id: 'voyage10', g: 'sailing', n: 'OLD SALT', d: 'COMPLETE 10 VOYAGES.', c: 'voyage', goal: 10, r: 'WEATHERED HELM' },
+    { id: 'voyage10', g: 'sailing', n: 'OLD SALT', d: 'COMPLETE 10 VOYAGES.', c: 'voyage', goal: 10, r: 'STORM-GLASS COAT' },
     { id: 'lagoon', g: 'sailing', n: 'SHALLOW DRAUGHT', d: 'CROSS 25 SHALLOW TILES LANDFALL TO LANDFALL.', c: 'shallow', goal: 25, r: 'SANDBAR KEEL' },
     { id: 'fish5', g: 'fishing', n: 'FISHMONGER', d: 'LAND 5 SPECIES.', c: 'fish', goal: 5, r: 'BONE HOOK CHARM' },
     { id: 'gross', g: 'fishing', n: 'THE ONE THAT GOT AWAY', d: 'LAND A 90G FISH.', c: 'bigfish', goal: 1, r: 'GILDED HARPOONER CUTLASS' },
@@ -22,14 +22,14 @@
     { id: 'treasure5', g: 'factions', n: 'TREASURE TALLY', d: 'TURN IN ALL FIVE TREASURE KINDS.', c: 'treasure', goal: 5, r: 'HOARDER LEDGER SATCHEL' },
     { id: 'order', g: 'factions', n: 'ORDER OF BONES', d: 'CLEAR 10 BOUNTIES.', c: 'bounty', goal: 10, r: 'ORDER OF SOULS MASK' },
     { id: 'trade', g: 'factions', n: 'CARGOMASTER', d: 'DELIVER 5 CARGO CONTRACTS.', c: 'cargo', goal: 5, r: 'MERCHANT ACCOUNTANT COAT' },
-    { id: 'letter', g: 'factions', n: "LARINNA'S FAVOUR", d: 'REDEEM 3 LETTERS OF RECOMMENDATION.', c: 'letter', goal: 3, r: 'DOCKMASTER TRICORN' },
+    { id: 'letter', g: 'factions', n: "LARINNA'S FAVOUR", d: 'REDEEM 3 LETTERS OF RECOMMENDATION.', c: 'letter', goal: 3, r: 'GILT DOCKMASTER TRICORN' },
     { id: 'hoard5', g: 'hoard', n: 'FULL POCKET', d: 'REACH A 5,000g CREW HOARD.', c: 'hoard', goal: 5000, r: 'GILDED TANKARD' },
     { id: 'hoard15', g: 'hoard', n: 'HOARD ARCHITECT', d: 'CONTRIBUTE 15,000g TO THE K-11 HOARD.', c: 'hoard', goal: 15000, r: 'SOVEREIGN GUILDMASTER TITLE' },
-    { id: 'tier3', g: 'hoard', n: 'THE HALL STANDS', d: 'RAISE THE TAVERN TO TIER 3.', c: 'tier', goal: 3, r: 'SEA DOG CREST' },
-    { id: 'restore', g: 'hoard', n: 'HOMECOMING', d: 'FINISH ALL FOUR K-11 RESTORATION STAGES.', c: 'stage', goal: 4, r: 'SPIRE BANNER PENNANT' },
-    { id: 'pages', g: 'explore', n: 'FIELD SCHOLAR', d: 'FIND 10 FIELD PAGES.', c: 'pages', goal: 10, r: "EXPLORER'S JOURNAL COVER" },
+    { id: 'tier3', g: 'hoard', n: 'THE DRY-DOCK STANDS', d: 'RESTORE K-11 STAGE 3 (SHIPWRIGHT DRY-DOCK).', c: 'tier', goal: 3, r: 'SEA DOG CREST' },
+    { id: 'restore', g: 'hoard', n: 'HOMECOMING', d: 'FINISH ALL FOUR K-11 RESTORATION STAGES.', c: 'stage', goal: 4, r: 'SPIRE BANNER SAILS' },
+    { id: 'pages', g: 'explore', n: 'FIELD SCHOLAR', d: 'FIND 10 FIELD PAGES.', c: 'pages', goal: 10, r: 'GLACIER-SCALE COAT' },
     { id: 'trails', g: 'explore', n: 'PATHFINDER', d: 'FINISH 3 CARTOGRAPHER TRAILS.', c: 'trails', goal: 3, r: 'TRAILBLAZER COMPASS' },
-    { id: 'wrecks', g: 'explore', n: 'DEPTHS DIVER', d: 'LOOT 10 SUNKEN WRECKS.', c: 'wreck', goal: 10, r: 'BARNACLE HULL + BRASS DIVING HELM' },
+    { id: 'wrecks', g: 'explore', n: 'DEPTHS DIVER', d: 'LOOT 10 SUNKEN WRECKS.', c: 'wreck', goal: 10, r: 'BARNACLE HULL COAT' },
     { id: 'commended', g: 'explore', n: 'COMMENDED', d: 'EARN 10 OTHER COMMENDATIONS.', c: 'cmd', goal: 10, r: 'GOLD-LEAF CAPTAIN COAT' },
     { id: 'seadog', g: 'hoard', n: 'GLORIOUS SEA DOG', d: 'BUILD ALL FOUR K-11 KIT-OUT PROPS.', c: 'kitout', goal: 4, r: 'SEA DOG HOUSE CREST' },
     /* v167: ship cosmetic set locks — every track reads real counters bumped by play */
@@ -46,7 +46,7 @@
     { id: 'egg_curio', g: 'explore', n: 'CURIO COLLECTOR', d: 'FIND ALL 7 NEW ISLAND EASTER-EGG VIGNETTES.', c: 'eggs_new', goal: 7, r: 'TRICORN CRAB HAT' },
     { id: 'field50', g: 'explore', n: 'SECRET HUNTER', d: 'RECORD 50 FIELD JOURNAL DISCOVERIES.', c: 'pages', goal: 50, r: 'CHARTMASTER SAILS' },
     { id: 'tale_compass', g: 'explore', n: 'THE SUNKEN SOVEREIGN', d: "COMPLETE TALL TALE I: THE SUNKEN SOVEREIGN'S COMPASS.", c: 'tale1', goal: 1, r: "SOVEREIGN'S HEIR" },
-    { id: 'tale_glacial', g: 'explore', n: 'CROWN OF THE GLACIAL ABYSS', d: 'COMPLETE TALL TALE II AND CLAIM THE FROSTBOUND RELIC.', c: 'tale2', goal: 1, r: 'FROSTBOUND SOVEREIGN' }
+    { id: 'tale_glacial', g: 'explore', n: 'CROWN OF THE GLACIAL ABYSS', d: 'COMPLETE TALL TALE II AND CLAIM THE FROSTBOUND RELIC.', c: 'tale2', goal: 1, r: 'FROSTBOUND CROWN FIGUREHEAD' }
   ];
   var GROUPS = [['combat', 'COMBAT'], ['sailing', 'SAILING'], ['fishing', 'FISHING'], ['factions', 'FACTIONS'], ['hoard', 'CREW HOARD'], ['explore', 'EXPLORATION']];
 
@@ -76,7 +76,8 @@
       case 'hoard': return Math.max(C.hoardBase | 0, C.hoard | 0);
       case 'tier': return C.hoardTier | 0;
       case 'stage': return window.Restoration && Restoration.stage ? Restoration.stage() : 1;
-      case 'kitout': var kk = C.kit || {}, kn = 0; for (var ki in kk) if (kk[ki]) kn++; return kn;
+      case 'kitout': var kk = C.kit || {}, kn = 0; ['stage', 'range', 'kitchen', 'lanterns'].forEach(function (ki) { if (kk[ki]) kn++; }); return kn;
+      case 'wrecks': return (s.cd.wreck | 0) || (s.cd.wrecks | 0);
       case 'cmd': return Object.keys(s.cmd).length;
       case 'gold': return (window.Crew && Crew.personal ? Crew.personal() : 0) | 0;
       case 'legend': return (window.Extras && Extras.legendUnlocked && Extras.legendUnlocked()) ? 1 : 0;
@@ -148,6 +149,7 @@
   }
   function drawDesktop(ctx, g) {
     var hot = [], t = g && g.time || 0, s = S();
+    var mob = !!(window.Viewport && Viewport.mobile);
     ctx.fillStyle = '#0b1420'; ctx.fillRect(0, 0, W, H);
     Art.panel(ctx, 6, 4, 468, 312, 'wood');
     Art.text(ctx, 'COMMENDATIONS', 18, 12, { color: 'gold', shadow: 'dark' });
@@ -165,40 +167,64 @@
       hot.push({ x: tx, y: 24, w: w, h: 16, fn: function (i) { return function () { V.tab = i; V.sel = 0; }; }(gi) });
       tx += w + 4;
     }
-    /* rows for the current group, scrolled in pages of 4 so every new commendation stays visible */
+    /* rows for the current group, paged in fours so every commendation is reachable */
     var rows = LIST.filter(function (c) { return c.g === GROUPS[V.tab][0]; });
     var per = 4;
     if (V.sel >= rows.length) V.sel = 0;
-    var first = Math.max(0, Math.min(rows.length - per, V.sel - per + 1));
+    var first = Math.min(rows.length ? Math.floor(V.sel / per) * per : 0, Math.max(0, rows.length - 1));
     if (rows.length > per) Art.text(ctx, (first + 1) + '-' + Math.min(rows.length, first + per) + ' / ' + rows.length, 462, 28, { color: 'grey', align: 'right', shadow: 'dark' });
+    /* on phones the right rail holds large page arrows; leave room so nothing overlaps */
+    var rowW = mob ? 382 : 448, rowRight = 16 + rowW - 12;
+    var barW = mob ? 200 : 260, unlockX = mob ? 236 : 296, rmax = mob ? 14 : 16;
     var y = 46;
     for (var i = first; i < rows.length && i < first + per; i++) {
       var c = rows[i], have = !!s.cmd[c.id], at = count(c.c), frac = Math.min(1, at / c.goal);
       var on = V.sel === i;
       ctx.fillStyle = on ? '#243444' : '#12202c';
-      ctx.fillRect(16, y, 448, 44);
+      ctx.fillRect(16, y, rowW, 44);
       ctx.fillStyle = on ? '#ffd166' : '#2a3a4a'; ctx.fillRect(16, y, 3, 44);
       Art.text(ctx, (have ? '[X] ' : '[ ] ') + c.n, 26, y + 5, { color: have ? 'gold' : 'white', shadow: 'dark' });
       Art.text(ctx, c.d, 26, y + 17, { color: 'teal', shadow: 'dark' });
-      Art.text(ctx, have ? 'EARNED' : at + ' / ' + c.goal, 452, y + 5, { color: have ? 'gold' : 'white', align: 'right', shadow: 'dark' });
-      ctx.fillStyle = '#0b1620'; ctx.fillRect(26, y + 30, 260, 6);
-      ctx.fillStyle = have ? '#f9c74f' : frac > 0 ? '#48cae4' : '#243444';
-      ctx.fillRect(26, y + 30, Math.round(260 * frac), 6);
-      var rw = c.r.length > 16 ? c.r.slice(0, 15) + '..' : c.r;
       var taken = collected(c);
-      Art.text(ctx, 'UNLOCKS: ' + rw, 296, y + 30, { color: have ? 'gold' : 'grey', shadow: 'dark' });
-      if (have) {
-        var wearing = window.Rewards && Rewards.worn() && Rewards.worn().name === c.r;
-        Art.text(ctx, wearing ? 'WORN NOW' : taken ? Viewport.hint('[A] WEAR') : Viewport.hint('[A] TAKE'), 452, y + 17,
+      var wearing = have && window.Rewards && Rewards.worn() && Rewards.worn().name === c.r;
+      if (mob && have) {
+        Art.text(ctx, wearing ? 'WORN NOW' : taken ? '[A] WEAR' : '[A] TAKE', rowRight, y + 5,
+          { color: wearing ? 'gold' : taken ? 'teal' : 'red', align: 'right', shadow: 'dark' });
+      } else {
+        Art.text(ctx, have ? 'EARNED' : at + ' / ' + c.goal, rowRight, y + 5, { color: have ? 'gold' : 'white', align: 'right', shadow: 'dark' });
+      }
+      ctx.fillStyle = '#0b1620'; ctx.fillRect(26, y + 30, barW, 6);
+      ctx.fillStyle = have ? '#f9c74f' : frac > 0 ? '#48cae4' : '#243444';
+      ctx.fillRect(26, y + 30, Math.round(barW * frac), 6);
+      var rw = c.r.length > rmax ? c.r.slice(0, rmax - 1) + '..' : c.r;
+      Art.text(ctx, 'UNLOCKS: ' + rw, unlockX, y + 30, { color: have ? 'gold' : 'grey', shadow: 'dark' });
+      if (have && !mob) {
+        Art.text(ctx, wearing ? 'WORN NOW' : taken ? '[A] WEAR' : '[A] TAKE', rowRight, y + 17,
           { color: wearing ? 'gold' : taken ? 'teal' : 'red', align: 'right', shadow: 'dark' });
       }
-      hot.push({ x: 16, y: y, w: 448, h: 46, fn: (function (idx, rowDef) {
+      hot.push({ x: 16, y: y, w: rowW, h: 46, fn: (function (idx, rowDef) {
         return function () {
           if (V.sel === idx) { activate(rowDef); }
           else { V.sel = idx; if (window.Chiptune) { try { Chiptune.sfx('ui'); } catch (e) { } } }
         };
       })(i, c) });
       y += 47;
+    }
+    if (mob) {
+      var page = Math.floor(V.sel / per), lastPage = Math.max(0, Math.ceil(rows.length / per) - 1);
+      function pageBtn(ay, label, enabled, act, fn) {
+        Art.panel(ctx, 406, ay, 60, 62, 'hud');
+        Art.text(ctx, label, 436, ay + 21, { color: enabled ? 'gold' : 'grey', align: 'center', scale: 2, shadow: 'dark' });
+        if (enabled) hot.push({ x: 406, y: ay, w: 60, h: 62, act: act, fn: fn });
+      }
+      pageBtn(46, '^', page > 0, 'commendup', function () {
+        V.sel = Math.max(0, (page - 1) * per);
+        if (window.Chiptune) { try { Chiptune.sfx('ui'); } catch (e) { } }
+      });
+      pageBtn(169, 'v', page < lastPage, 'commenddown', function () {
+        V.sel = Math.min(rows.length - 1, (page + 1) * per);
+        if (window.Chiptune) { try { Chiptune.sfx('ui'); } catch (e) { } }
+      });
     }
     /* next up: the nearest unfinished commendation, so the list always points forward */
     var next = null, best = 1e9;
@@ -306,6 +332,7 @@
 
   window.addEventListener('keydown', function (e) {
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return;   /* typing in a text field is never a game key */
+    if (window.Game && Game.modalOpen && Game.modalOpen()) return;
     if (e.repeat) return;
     var g = window.Game && Game.g; if (!g) return;
     if (e.code === 'KeyC' && g.state === 'play') { open(); e.preventDefault(); e.stopImmediatePropagation(); return; }
