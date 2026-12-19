@@ -47,6 +47,7 @@ const SCREENS = [
   ['hub_guilds', 'Extras.openHub(3);'],
   ['hub_pets', 'Extras.openHub(4);'],
   ['emissary', 'Game.g.state = "play"; Emissary.open();'],
+  ['emissary_flag', 'Game.g.state = "play"; Emissary.raise("hoarders"); Emissary.open();'],
   ['restore', 'Game.g.state = "restore";'],
   ['account', 'Game.g.state = "play"; Account.open();']
 ];

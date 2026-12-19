@@ -576,6 +576,64 @@
     return hot;
   }
 
+
+  /* Phone layout: three tabs (stages, stalls, decor), full-width rows, one CLOSE. */
+  var RT = { tab: 0 };
+  function drawScreenMobile(ctx, g) {
+    var h = hoard(), st = stage(), P = Viewport.PAL;
+    var sh = Screens.shell(ctx, 'K-11 RESTORATION', { tag: 'STAGE ' + st + '/4', tagCol: 'brass', info: 'CREW HOARD ' + h + ' G' });
+    var port = sh.port, x = sh.x, w = sh.w, y = sh.y, hot = sh.hot;
+    var TABS = ['STAGES', 'STALLS', 'DECOR'];
+    var tabs = TABS.map(function (t, i) { return { label: t, on: RT.tab === i, hot: { fn: function () { RT.tab = i; } } }; });
+    if (port) {
+      var tw = Math.floor((w - 12) / 3);
+      for (var ti = 0; ti < 3; ti++) {
+        Screens.btn(ctx, TABS[ti], x + ti * (tw + 6), y, tw, 56, RT.tab === ti);
+        hot.push({ x: x + ti * (tw + 6), y: y, w: tw, h: 56, fn: tabs[ti].hot.fn });
+      }
+      y += 64;
+    } else {
+      tabs.push({ label: 'TAVERN', hot: { fn: function () { Game.g.state = 'tavern'; } } });
+      Screens.actions(ctx, sh, tabs, 0, { bh: 36, gap: 4 });
+    }
+    var rows = [];
+    if (RT.tab === 0) {
+      STAGES.forEach(function (s) {
+        var owned = st >= s.n, next = st === s.n - 1;
+        rows.push({ t: 'STAGE ' + s.n + ' ' + s.short, sub: s.desc, r: owned ? 'DONE' : next ? kshort(s.cost) : 'LOCKED', col: owned ? 'green' : next ? 'brass' : 'steel',
+          fn: next ? function () { if (buyStage()) save(); } : null });
+      });
+    } else if (RT.tab === 1) {
+      SHOPS.forEach(function (p) {
+        var po = shopOwned(p.id);
+        rows.push({ t: p.short, sub: p.desc, r: po ? (p.id === 'ship' ? 'OPEN' : 'BUILT') : st >= 2 ? kshort(p.cost) : 'STAGE 2', col: po ? 'green' : st >= 2 ? 'brass' : 'steel',
+          fn: po ? (p.id === 'ship' && window.Town ? function () { Town.open('ship'); } : null) : function () { if (buyShop(p.id)) save(); } });
+      });
+    } else {
+      DECOR.forEach(function (d) {
+        var own = decorOwned(d.id);
+        rows.push({ t: d.short, sub: own ? d.desc : (d.boss ? 'BEAT THE ' + d.boss.toUpperCase() : d.desc), r: own ? (d.id === 'gold' ? 'LV ' + (goldLevel() + 1) : 'OWNED') : kshort(d.cost), col: own ? 'green' : 'brass',
+          fn: own ? null : function () { if (buyDecor(d.id)) save(); } });
+      });
+    }
+    var rh = port ? 84 : 56, gap = port ? 6 : 4, bottom = sh.y + sh.h;
+    for (var i = 0; i < rows.length; i++) {
+      if (y + rh > bottom + 1) break;
+      var r = rows[i];
+      Art.panel(ctx, x, y, w, rh, 'hud');
+      Art.text(ctx, Viewport.fitText(r.t, w - 28 - Art.textWidth(r.r, 2) - 12, 2), x + 14, y + (port ? 12 : 8), { color: 'bone', scale: 2, shadow: 'dark' });
+      Art.text(ctx, r.r, x + w - 12, y + (port ? 12 : 8), { color: r.col, align: 'right', scale: 2, shadow: 'dark' });
+      Art.text(ctx, Viewport.fitText(r.sub || '', w - 28, 2), x + 14, y + (port ? 44 : 30), { color: 'steel', scale: 2, shadow: 'dark' });
+      if (r.fn) hot.push({ x: x, y: y, w: w, h: rh, fn: r.fn });
+      y += rh + gap;
+    }
+    if (port) {
+      Screens.actions(ctx, sh, [{ label: 'TO THE TAVERN', hot: { fn: function () { Game.g.state = 'tavern'; } } }], Math.max(y, bottom - 60));
+    }
+    return hot;
+  }
+  function drawScreenAny(ctx, g) { return (window.Viewport && Viewport.mobile && window.Screens && Screens.shell) ? drawScreenMobile(ctx, g) : drawScreen(ctx, g); }
+
   /* ================================================================ WALKABLE GRAND TAVERN */
   var RM = { x: 240, y: 262, dir: 'up', frame: 0, t: 0 };
   var SOLID = [
@@ -1320,7 +1378,7 @@
   function drawRoom(ctx, g) { return drawRoomNew(ctx, g); }
 
   window.Restoration = {
-    drawScreen: drawScreen, drawRoom: drawRoom,
+    drawScreen: drawScreenAny, drawRoom: drawRoom,
     openRoom: openRoom,
     openScreen: function () { if (window.Game && Game.g) { Game.g.state = 'restore'; } },
     STAGES: STAGES, SHOPS: SHOPS, DECOR: DECOR,

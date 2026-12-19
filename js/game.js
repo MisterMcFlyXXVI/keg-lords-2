@@ -582,7 +582,7 @@
       case 'galley': Extras.open('galley'); break;
       case 'emissary': if (window.Emissary) Emissary.open(); break;
       case 'pick': if (window.Emissary && G.state === 'emissary') Emissary.act({ act: 'pick', index: h.index }); break;
-      case 'raise': case 'lower': if (window.Emissary && G.state === 'emissary') Emissary.act({ act: h.act }); break;
+      case 'raise': case 'lower': case 'vance': if (window.Emissary && G.state === 'emissary') Emissary.act({ act: h.act }); break;
       case 'fish': openFishing(); break;
       case 'spy': G.spyView = !G.spyView; G.state = 'play'; Chiptune.sfx('ui'); addToast(G.spyView ? 'SPYGLASS UP' : 'SPYGLASS DOWN', 'teal'); break;
       case 'mapdeck': G.state = 'map'; G.mapTab = 0; Chiptune.sfx('map'); break;
@@ -1339,7 +1339,7 @@
     if (G.state === 'voyagelog' && window.Expedition) { G.hotspots = Screens.stage(ctx, "CAPTAIN'S VOYAGE LOG", Expedition.drawLog, G, { head: 'ANCHOR DOWN', hint: 'TAP ANYWHERE TO CLOSE', top: 190 }); return; }
     if (G.state === 'shipname' && window.ShipName) { G.hotspots = ShipName.draw(ctx, G); return; }
     if (G.state === 'commend' && window.Cmd) { G.hotspots = Screens.stage(ctx, 'COMMENDATIONS', Cmd.draw, G, { head: 'CAPTAIN LEDGER', hint: 'TAP A TAB. TAP CLOSE TO LEAVE', top: 190, native: true }); return; }
-    if (G.state === 'emissary' && window.Emissary) { G.hotspots = Screens.stage(ctx, 'EMISSARY TABLE', Emissary.draw, G, { head: 'RAISE ONE FLAG', hint: 'TAP A FACTION, THEN RAISE IT', top: 190 }); return; }
+    if (G.state === 'emissary' && window.Emissary) { G.hotspots = Screens.stage(ctx, 'EMISSARY TABLE', Emissary.draw, G, { head: 'RAISE ONE FLAG', hint: 'TAP A FACTION, THEN RAISE IT', top: 190, native: true }); return; }
     if (G.state === 'arcscroll' && window.Arc) {
       G.hotspots = Arc.drawScroll(ctx, G.time);
     } else if (G.state === 'extra') {
@@ -1357,7 +1357,7 @@
     } else if (G.state === 'tavern') {
       G.hotspots = Screens.drawTavern(ctx, G);
     } else if (G.state === 'restore' && window.Restoration) {
-      G.hotspots = Screens.stage(ctx, 'K-11 RESTORATION', Restoration.drawScreen, G, { head: 'THE GLORIOUS SEA DOG', hint: 'TAP A STAGE TO BUILD IT', top: 170 });
+      G.hotspots = Screens.stage(ctx, 'K-11 RESTORATION', Restoration.drawScreen, G, { head: 'THE GLORIOUS SEA DOG', hint: 'TAP A STAGE TO BUILD IT', top: 170, native: true });
     } else if (G.state === 'tavernroom' && window.Restoration) {
       G.hotspots = Screens.stage(ctx, 'THE SALTY KEG', Restoration.drawRoom, G, { head: 'K-11 TAVERN', hint: 'WALK WITH THE PAD. A TO USE', walk: true, top: 170 });
     } else if (G.state === 'tally') {
