@@ -295,7 +295,7 @@
       if (multi) hot.push({ x: 14, y: 118, w: 452, h: 34, act: 'worldcycle' });
       var founder = !!(window.Crew && Crew.isFounder && Crew.isFounder());
       var baseStart = 160;
-      var baseEnd = baseStart + (sosNow.length ? 44 : 0) + Crew.TIERS.length * 102 + 32 +
+      var baseEnd = baseStart + (sosNow.length ? 44 : 0) + Crew.TIERS.length * 118 + 32 +
         Math.ceil(Crew.KIT.length / 2) * 84 + 6 + 128 + 78 + (window.Restoration ? 72 : 0) + (founder ? 78 : 0);
       var barH = 62, barY = by - 10 - barH;
       var contentEndNoBar = by - 10;
@@ -317,12 +317,15 @@
       for (var i = 0; i < Crew.TIERS.length; i++) {
         var t = Crew.TIERS[i];
         var owned = Crew.S.hoardTier >= t.n, next = Crew.S.hoardTier === t.n - 1;
-        var th = 96;
+        var th = 112;
         Art.panel(ctx, 8, y, 464, th, 'hud');
         if (next) { rr(ctx, P.brass, 8, y, 464, 2); rr(ctx, P.brass, 8, y + th - 2, 464, 2); }
-        fitLabel(ctx, 'TIER ' + t.n + '  ' + t.name, 20, y + 10, 330, owned ? 'bone' : next ? 'brass' : 'steel', { maxLines: 1, mid: 4 });
-        fitLabel(ctx, t.desc || '', 20, y + 40, 440, owned ? 'green' : 'steel', { maxLines: 3, mid: 4 });
-        Art.text(ctx, owned ? 'OPEN' : next ? t.cost + ' G' : 'LOCKED', 460, y + 24, { color: owned ? 'green' : next ? 'brass' : 'grey', align: 'right', scale: 2, shadow: 'dark' });
+        var tcol = owned ? 'bone' : next ? 'brass' : 'steel';
+        Art.text(ctx, 'TIER ' + t.n, 20, y + 10, { color: tcol, scale: 2, shadow: 'dark' });
+        Art.text(ctx, owned ? 'OPEN' : next ? t.cost + ' G' : 'LOCKED', 460, y + 10, { color: owned ? 'green' : next ? 'brass' : 'grey', align: 'right', scale: 2, shadow: 'dark' });
+        Art.text(ctx, Viewport.fitText(t.name, 440, 2), 20, y + 30, { color: tcol, scale: 2, shadow: 'dark' });
+        var dl = Art.wrap(String(t.desc || '').toUpperCase(), 36).slice(0, 3);
+        for (var di = 0; di < dl.length; di++) Art.text(ctx, dl[di], 20, y + 54 + di * 17, { color: owned ? 'green' : 'steel', scale: 2, shadow: 'dark' });
         if (next) chot.push({ x: 8, y: y, w: 464, h: th, act: 'tier' });
         y += th + 6;
       }
@@ -378,51 +381,57 @@
       }
       return hot;
     }
-    /* landscape 693 x 320 */
-    Art.panel(ctx, 8, 4, vw - 16, 38, 'hud');
-    Art.text(ctx, 'THE GLORIOUS SEA DOG', 16, 14, { color: 'brass', scale: 2, shadow: 'dark' });
-    Art.text(ctx, 'HOARD ' + hoard() + ' G', vw - 158, 14, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
-    Art.text(ctx, Viewport.clipText(ledger, 46), 14, 45, { color: 'steel', scale: 2, shadow: 'dark' });
-    if (multi) hot.push({ x: 8, y: 42, w: vw - 16, h: 24, act: 'worldcycle' });
-    var ly = 70;
+    /* landscape 693 x 320: one text size (scale 2) everywhere, no card shorter than its words */
+    Art.panel(ctx, 8, 4, vw - 16, 50, 'hud');
+    Art.text(ctx, 'THE GLORIOUS SEA DOG', 18, 10, { color: 'brass', scale: 2, shadow: 'dark' });
+    Art.text(ctx, 'CREW HOARD ' + hoard() + ' G', vw - 18, 10, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
+    Art.text(ctx, Viewport.fitText(ledger, vw - 40, 2), 18, 32, { color: 'steel', scale: 2, shadow: 'dark' });
+    if (multi) hot.push({ x: 8, y: 4, w: vw - 16, h: 50, act: 'worldcycle' });
+    var ly = 60, lw = 276, rx = 292, rw = vw - rx - 8;
     for (var i2 = 0; i2 < Crew.TIERS.length; i2++) {
       var t2 = Crew.TIERS[i2];
       var owned2 = Crew.S.hoardTier >= t2.n, next2 = Crew.S.hoardTier === t2.n - 1;
-      Art.panel(ctx, 8, ly, 336, 41, 'hud');
-      if (next2) { rr(ctx, P.brass, 8, ly, 336, 2); rr(ctx, P.brass, 8, ly + 39, 336, 2); }
-      fitLabel(ctx, 'T' + t2.n + ' ' + t2.name, 16, ly + 13, 232, owned2 ? 'bone' : next2 ? 'brass' : 'steel', { maxLines: 1, mid: 4 });
-      Art.text(ctx, owned2 ? 'OPEN' : next2 ? t2.cost + ' G' : 'LOCKED', 336, ly + 13, { color: owned2 ? 'green' : next2 ? 'brass' : 'grey', align: 'right', scale: 2, shadow: 'dark' });
-      if (next2) hot.push({ x: 8, y: ly, w: 336, h: 41, act: 'tier' });
-      ly += 45;
+      var th2 = 60;
+      Art.panel(ctx, 8, ly, lw, th2, 'hud');
+      if (next2) { rr(ctx, P.brass, 8, ly, lw, 2); rr(ctx, P.brass, 8, ly + th2 - 2, lw, 2); }
+      var tc2 = owned2 ? 'bone' : next2 ? 'brass' : 'steel';
+      Art.text(ctx, 'TIER ' + t2.n, 16, ly + 7, { color: tc2, scale: 2, shadow: 'dark' });
+      Art.text(ctx, owned2 ? 'OPEN' : next2 ? t2.cost + ' G' : 'LOCKED', lw, ly + 7, { color: owned2 ? 'green' : next2 ? 'brass' : 'grey', align: 'right', scale: 2, shadow: 'dark' });
+      var nl = Art.wrap(String(t2.name).toUpperCase(), 21).slice(0, 2);
+      for (var ni = 0; ni < nl.length; ni++) Art.text(ctx, nl[ni], 16, ly + 25 + ni * 15, { color: tc2, scale: 2, shadow: 'dark' });
+      if (next2) hot.push({ x: 8, y: ly, w: lw, h: th2, act: 'tier' });
+      ly += th2 + 3;
     }
-    mBtn(ctx, 'DONATE 100G', 8, ly + 2, 164, 42, false, 'brass');
-    mBtn(ctx, 'DONATE 1000G', 178, ly + 2, 166, 42, false, 'brass');
-    hot.push({ x: 8, y: ly + 2, w: 164, h: 42, act: 'donate', index: 100 });
-    hot.push({ x: 178, y: ly + 2, w: 166, h: 42, act: 'donate', index: 1000 });
-    var rx = 352, rw = vw - rx - 8;
-    Art.text(ctx, 'HIDEOUT KIT-OUT', rx + 2, 44, { color: 'steel', scale: 2, shadow: 'dark' });
+    var dw = 130, dw2 = lw - dw - 6;
+    mBtn(ctx, 'GIVE 100G', 8, ly + 2, dw, 42, false, 'brass');
+    mBtn(ctx, 'GIVE 1000G', 8 + dw + 6, ly + 2, dw2, 42, false, 'brass');
+    hot.push({ x: 8, y: ly + 2, w: dw, h: 42, act: 'donate', index: 100 });
+    hot.push({ x: 8 + dw + 6, y: ly + 2, w: dw2, h: 42, act: 'donate', index: 1000 });
+    Art.text(ctx, 'HIDEOUT KIT-OUT', rx + 2, 60, { color: 'steel', scale: 2, shadow: 'dark' });
     var kw = Math.floor((rw - 6) / 2);
     for (var k2 = 0; k2 < Crew.KIT.length; k2++) {
       var kit2 = Crew.KIT[k2], built2 = !!Crew.S.kit[kit2.id];
-      var kx2 = rx + (k2 % 2) * (kw + 6), ky2 = 66 + Math.floor(k2 / 2) * 64;
-      Art.panel(ctx, kx2, ky2, kw, 58, 'hud');
-      fitLabel(ctx, kit2.name, kx2 + 8, ky2 + 4, kw - 16, built2 ? 'steel' : 'bone');
-      Art.text(ctx, built2 ? 'BUILT' : kit2.cost + ' G', kx2 + kw - 8, ky2 + 41, { color: built2 ? 'green' : 'brass', align: 'right', scale: 2, shadow: 'dark' });
-      if (!built2) hot.push({ x: kx2, y: ky2, w: kw, h: 58, act: 'kit', id: kit2.id });
+      var kx2 = rx + (k2 % 2) * (kw + 6), ky2 = 80 + Math.floor(k2 / 2) * 64;
+      Art.panel(ctx, kx2, ky2, kw, 60, 'hud');
+      var kl = Art.wrap(String(kit2.name).toUpperCase(), 15).slice(0, 2);
+      for (var kj = 0; kj < kl.length; kj++) Art.text(ctx, kl[kj], kx2 + 6, ky2 + 5 + kj * 16, { color: built2 ? 'steel' : 'bone', scale: 2, shadow: 'dark' });
+      Art.text(ctx, built2 ? 'BUILT' : kit2.cost + ' G', kx2 + kw - 6, ky2 + 40, { color: built2 ? 'green' : 'brass', align: 'right', scale: 2, shadow: 'dark' });
+      if (!built2) hot.push({ x: kx2, y: ky2, w: kw, h: 60, act: 'kit', id: kit2.id });
     }
-    mBtn(ctx, 'REST AND SAVE VOYAGE', rx, 194, rw, 42, true);
-    hot.push({ x: rx, y: 194, w: rw, h: 42, act: 'rest' });
+    mBtn(ctx, 'REST AND SAVE VOYAGE', rx, 210, rw, 42, true);
+    hot.push({ x: rx, y: 210, w: rw, h: 42, act: 'rest' });
     var fnd = !!(window.Crew && Crew.isFounder && Crew.isFounder());
     var lfl = [['CLOSE', 'close'], ['COMMEND', 'commend'], ['PETS', 'pets'], ['ACCOUNT', 'account']];
     if (fnd) lfl.push(['RESET', 'resetcrew']);
     var fbGap = 4, fbW = Math.floor((rw - fbGap * (lfl.length - 1)) / lfl.length);
     for (var fb = 0; fb < lfl.length; fb++) {
       var fx = rx + fb * (fbW + fbGap), fac = lfl[fb][1];
-      Art.panel(ctx, fx, 246, fbW, 46, 'hud');
-      if (fac === 'close') { rr(ctx, P.brass, fx + 1, 247, fbW - 2, 2); rr(ctx, P.brass, fx + 1, 289, fbW - 2, 2); }
-      Art.text(ctx, lfl[fb][0], fx + fbW / 2, 265, { color: fac === 'close' ? 'brass' : fac === 'resetcrew' ? 'red' : 'bone', align: 'center', scale: 1, shadow: 'dark' });
-      if (fac === 'resetcrew') hot.push({ x: fx, y: 246, w: fbW, h: 46, act: 'resetcrew', index: 1 });
-      else hot.push({ x: fx, y: 246, w: fbW, h: 46, act: fac });
+      var fsc = Art.textWidth(lfl[fb][0], 2) + 4 <= fbW ? 2 : 1;
+      Art.panel(ctx, fx, 258, fbW, 46, 'hud');
+      if (fac === 'close') { rr(ctx, P.brass, fx + 1, 259, fbW - 2, 2); rr(ctx, P.brass, fx + 1, 301, fbW - 2, 2); }
+      Art.text(ctx, lfl[fb][0], fx + fbW / 2, 258 + (fsc === 2 ? 16 : 19), { color: fac === 'close' ? 'brass' : fac === 'resetcrew' ? 'red' : 'bone', align: 'center', scale: fsc, shadow: 'dark' });
+      if (fac === 'resetcrew') hot.push({ x: fx, y: 258, w: fbW, h: 46, act: 'resetcrew', index: 1 });
+      else hot.push({ x: fx, y: 258, w: fbW, h: 46, act: fac });
     }
     return hot;
   }
