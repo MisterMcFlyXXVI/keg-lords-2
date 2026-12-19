@@ -544,6 +544,19 @@
     if (window.Chiptune) try { Chiptune.sfx('anchor'); } catch (e) { }
   }
 
+  /* The game save is only written once play starts, so a voyage that arrived while the app was closed
+     is applied to the ship at boot but never saved. Loading the older save must not put her back. */
+  function reconcile(savedAt) {
+    var g = g_(), v = crew();
+    if (!g || !v) return;
+    if ((v.status === 'landfall' || v.status === 'done') && v.arrivedLogged && v.arrivalLog && (v.arrivalLog.at || 0) > (savedAt || 0)) {
+      var p = v.destPoint || (destIsland(v) ? islandPoint(destIsland(v)) : null);
+      if (p) { g.sloop.x = p.x; g.sloop.y = p.y; g.sloop.sail = 0; g.sloop.speed = 0; g.mode = 'sail'; if (g.cam) { g.cam.x = p.x; g.cam.y = p.y; } }
+      return true;
+    }
+    return false;
+  }
+
   var lastSave = 0;
   var prompt = null;
   var ENCOUNTERS = [
@@ -1221,7 +1234,7 @@
 
   window.Expedition = {
     begin: begin, tick: tick, camHeld: function () { return camHeld(g_()); }, active: active, sailing: sailing,
-    nearbyIslands: nearbyIslands, divert: divert, resumeCourse: resumeCourse, goAshore: goAshore,
+    reconcile: reconcile, nearbyIslands: nearbyIslands, divert: divert, resumeCourse: resumeCourse, goAshore: goAshore,
     tapPanel: tapPanel, panelAction: panelAction, landfallOpen: landfallOpen, landfallPending: landfallPending,
     setZoom: setZoom, zoomBy: zoomBy,
     drawStatusRow: drawStatusRow, drawMarkers: drawMarkers, drawChrome: drawChrome,

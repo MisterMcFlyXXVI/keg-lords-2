@@ -84,8 +84,34 @@
   function myId() { return S.me.id; }
 
   /* ------- persistence ------- */
+  /* Safety net: a sailing voyage is also mirrored to its own key. If the crew save is ever lost or
+     rewritten without the voyage (an interrupted update, a stale second tab), the mirror brings it back.
+     Every deliberate end of a voyage (cancel, new voyage, crew reset) clears the mirror first. */
+  var VBAK = 'keg_lords.voyage.bak';
+  function mirrorVoyage() {
+    try {
+      var v = S.voyage;
+      if (v && (v.status === 'sailing' || v.status === 'under_attack')) localStorage.setItem(VBAK, JSON.stringify({ at: Date.now(), me: S.me && S.me.id, voyage: v }));
+      else if (v) localStorage.removeItem(VBAK);        /* delivered or landed: never resurrect a finished voyage */
+    } catch (e) { }
+  }
+  function clearVoyageMirror() { try { localStorage.removeItem(VBAK); } catch (e) { } }
+  function restoreVoyageMirror() {
+    try {
+      if (S.voyage) return false;
+      var raw = localStorage.getItem(VBAK);
+      if (!raw) return false;
+      var b = JSON.parse(raw);
+      if (!b || !b.voyage || (b.me && S.me && S.me.id && b.me !== S.me.id)) return false;
+      if (Date.now() - (b.at || 0) > 3 * 24 * 3600 * 1000) { clearVoyageMirror(); return false; }
+      S.voyage = b.voyage;
+      logLine('YOUR VOYAGE WAS RESTORED AFTER THE CREW LEDGER WAS REWRITTEN.');
+      return true;
+    } catch (e) { return false; }
+  }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { }
+    mirrorVoyage();
   }
   function load() {
     try {
@@ -836,6 +862,7 @@
     var v = S.voyage;
     if (!v || v.status !== 'sailing') return false;
     var to = v.toName;
+    clearVoyageMirror();
     S.voyage = null;
     PEND = {}; INFL = {};
     logLine('COURSE TO ' + to + ' CANCELLED AT SEA. THE SLOOP HOLDS HER WATER.');
@@ -1255,6 +1282,7 @@
     S.crewId = S.crewId || 'crew-' + Math.floor(Math.random() * 1e9).toString(36);
     S.me.id = S.me.id || 'p' + Math.floor(Math.random() * 1e9).toString(36);
     if (!fromSave) migrate();
+    restoreVoyageMirror();
     if (S.worldId && !(window.Cloud && Cloud.signedIn())) {
       S.worldId = ''; S.friends = []; S.outbox = [];
       if (S.solo) { S.hoardBase = S.solo.hoard; S.hoardTier = S.solo.tier; S.kit = S.solo.kit; S.solo = null; }
@@ -1288,6 +1316,7 @@
   }
   function wipeProgress() {
     S.hoardBase = 0; S.hoard = 0; S.hoardTier = 1; S.kit = {};
+    clearVoyageMirror();
     S.voyage = null; S.boarding = null; S.paid = {};
     PEND = {}; INFL = {};
     try { if (window.Extras && Extras.reset) Extras.reset(); } catch (e) { }
@@ -1350,7 +1379,7 @@
   window.Crew = {
     bossLabel: bossLabel,
     isFounder: isFounder, resetCrew: resetCrew,
-    init: init, S: S, TIERS: TIERS, KIT: KIT,     BOSSES: BOSSES, CAPTAINS: CAPTAINS, FACTION: FACTION, MAX_CREW: MAX_CREW,
+    init: init, clearVoyageMirror: clearVoyageMirror, S: S, TIERS: TIERS, KIT: KIT,     BOSSES: BOSSES, CAPTAINS: CAPTAINS, FACTION: FACTION, MAX_CREW: MAX_CREW,
     online: function () { return inWorld(); },
     inWorld: inWorld, applyState: applyState,
     netOk: function () { return NET.ok; },
