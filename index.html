@@ -207,6 +207,28 @@
   #shipmodal .shb.primary{ background:#8a6a22; border-color:#d4a84f; color:#fff6de; }
   #shipmodal .shb:active{ background:#d4a84f; color:#14100d; }
 
+  /* one panel style: dark steel + brass for the DOM modals too (inputs stay >=44px, 16px text so iOS never zooms) */
+  #acct .acbox, #shipmodal .shbox{ background:#1c2226; color:#efe3c6; border-color:#9aa7b2; box-shadow:0 0 0 3px #0e1214, 0 0 0 5px #d4a84f, 0 14px 40px rgba(0,0,0,.7); }
+  #acct .achd, #shipmodal .shhd{ background:#252d33; color:#d4a84f; border-bottom-color:#d4a84f; text-transform:uppercase; }
+  #acct h3{ color:#d4a84f; border-bottom-color:#5f6b74; }
+  #acct .dim, #shipmodal .shsub, #shipmodal label, #shipmodal .shrow{ color:#9aa7b2; }
+  #acct input, #shipmodal input{ color:#efe3c6; background:#0e1214; border-color:#9aa7b2; min-height:44px; }
+  #acct input:focus, #shipmodal input:focus{ outline:none; border-color:#d4a84f; }
+  #shipmodal input::placeholder{ color:#5f6b74; }
+  #acct .acb, #shipmodal .shb{ background:#252d33; color:#efe3c6; border-color:#5f6b74; text-transform:uppercase; }
+  #acct .acb.dim{ background:#161b1f; color:#9aa7b2; }
+  #shipmodal .shb.primary{ background:#d4a84f; color:#14100d; border-color:#efe3c6; }
+  #acct .acm{ background:#0e1214; color:#efe3c6; border-color:#5f6b74; }
+  #acct .acm.err, #shipmodal .shsub.err, #shipmodal #shipmodalFee.bad{ color:#ff7a70; border-color:#ff7a70; }
+  #acct .acm.ok{ color:#7ad0b5; border-color:#7ad0b5; }
+  #acct .acm.warn{ border-color:#d4a84f; }
+  #acct .wr{ background:#252d33; }
+  #acct .wr.on{ border-color:#d4a84f; background:#2b3138; }
+  #acct .tag{ background:#0e1214; color:#d4a84f; }
+  #acct .inv{ color:#9aa7b2; }
+  #acct .inv b{ color:#d4a84f; }
+  #acct .lg{ border-bottom-color:#343e45; }
+
   /* NEW CHARTS update prompt (DOM, title screen only) */
   #updModal{ position:fixed; inset:0; z-index:65; display:none; align-items:center; justify-content:center;
     background:rgba(20,16,13,.66); padding:max(12px,var(--safeT)) max(12px,var(--safeR)) max(12px,var(--safeB)) max(12px,var(--safeL));
@@ -223,6 +245,11 @@
     min-height:48px; flex:1; padding:10px; color:#efe3c6; background:#1c2226; border:2px solid #343e45; touch-action:manipulation; }
   #updModal .upb.primary{ background:#8a6a22; border-color:#d4a84f; color:#fff6de; }
   #updModal .upb:active{ background:#d4a84f; color:#14100d; }
+  #updModal .upbox{ background:#1c2226; color:#efe3c6; border-color:#9aa7b2; box-shadow:0 0 0 3px #0e1214, 0 0 0 5px #d4a84f, 0 14px 40px rgba(0,0,0,.7); }
+  #updModal .uphd{ background:#252d33; border-bottom-color:#d4a84f; }
+  #updModal .upsub{ color:#9aa7b2; }
+  #updModal .upb{ background:#252d33; border-color:#5f6b74; }
+  #updModal .upb.primary{ background:#d4a84f; color:#14100d; border-color:#efe3c6; }
 </style>
 </head>
 <body>
