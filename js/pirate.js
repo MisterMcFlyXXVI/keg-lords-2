@@ -21,7 +21,7 @@
   var BUILDS = ['LEAN', 'BURLY', 'TALL', 'WEATHERED'];
   var NAMES = ['BLACKWATER', 'SALTMAW', 'GRIMSBY', 'TIDECALL', 'IRONBESS', 'REEK', 'HALF-HITCH', 'SEAWRACK',
     'CUTLASS KATE', 'BRINECAP', 'MOSSBEARD', 'DOG-EARED JACK', 'SQUALL', 'TIN EAR', 'MARROW', 'PEG MORGAN'];
-  function roll(seed) {
+  function roll(seed, baseId) {
     var R = seed | 0;
     var p = {
       seed: R,
@@ -41,15 +41,19 @@
       teeth: r(hash(R, 14), 4) === 0
     };
     p.name = NAMES[r(hash(R, 15), NAMES.length)];
-    var baseOpts = BASE_BY_BUILD[p.build] || BASE_BY_BUILD[0];
-    p.base = baseOpts[r(hash(R, 16), baseOpts.length)];
+    if (baseId) p.base = baseId;
+    else {
+      var baseOpts = BASE_BY_BUILD[p.build] || BASE_BY_BUILD[0];
+      p.base = baseOpts[r(hash(R, 16), baseOpts.length)];
+    }
     return p;
   }
 
   /* ------------------------------------------------------------ full-body raster sprites
-     Every generated captain maps to one of the six sliced 48x64 starter bases (4-frame strip).
+     The 10-slot roster maps one-to-one onto the 10 sliced 48x64 starter bases (5 male, 5 female, uniform fit).
      Zero fillRect body parts: the carousel draws the same raster sheets used in play and on deck. */
-  var BASE_BY_BUILD = [['lean-deckhand', 'scrappy-castaway'], ['burly-cooper', 'stout-rigger'], ['tall-lookout'], ['weathered-seadog', 'stout-rigger']];
+  var ROSTER = 10;
+  var BASE_BY_BUILD = [['tousled-deckhand', 'broad-cooper'], ['broad-cooper', 'greybeard-bosun'], ['blond-lookout', 'scarf-navigator'], ['eyepatch-marauder', 'braided-buccaneer', 'twinbraid-rigger']];
   var cache = {};
   function baseFor(p) {
     if (p && p.base) return p.base;
@@ -135,7 +139,10 @@
   }
   function regen(all) {
     var base = (Date.now() ^ (Math.random() * 1e9)) | 0;
-    for (var i = 0; i < 8; i++) if (all || !ST.fav[i]) ST.slots[i] = roll(base + i * 7919);
+    var roster = (window.Costume && Costume.bases && Costume.bases.length) ? Costume.bases.map(function (b) { return b.id; }) : BASE_BY_BUILD[0];
+    for (var i = 0; i < ROSTER; i++) {
+      if (all || !ST.fav[i]) ST.slots[i] = roll(base + i * 7919, roster[i % roster.length]);
+    }
   }
   function spin() { regen(false); puff(); }
   function puff() {
@@ -147,8 +154,8 @@
   /* the on-screen d-pad, the arrow keys and the clickable lineup all land here */
   function nav(dir) {
     if (ST.edit) return false;
-    if (dir === 'left' || dir === 'up') ST.sel = (ST.sel + 7) % 8;
-    else if (dir === 'right' || dir === 'down') ST.sel = (ST.sel + 1) % 8;
+    if (dir === 'left' || dir === 'up') ST.sel = (ST.sel + ROSTER - 1) % ROSTER;
+    else if (dir === 'right' || dir === 'down') ST.sel = (ST.sel + 1) % ROSTER;
     else return false;
     tick();
     return true;
@@ -282,9 +289,9 @@
       hot.push({ x: arrowLX, y: arrowY, w: arrowW, h: arrowH, fn: function () { nav('left'); }, act: 'pirateprev' });
       hot.push({ x: arrowRX, y: arrowY, w: arrowW, h: arrowH, fn: function () { nav('right'); }, act: 'piratenext' });
     }
-    for (var i = 0; i < 8; i++) {
-      var d = ((i - ST.sel) % 8 + 8) % 8;
-      if (d > 4) d -= 8;
+    for (var i = 0; i < ROSTER; i++) {
+      var d = ((i - ST.sel) % ROSTER + ROSTER) % ROSTER;
+      if (d > ROSTER / 2) d -= ROSTER;
       if (Math.abs(d) > 2) continue;
       var p = ST.slots[i]; if (!p) continue;
       var ax = cx + d * 78, sc = d === 0 ? 1.5 : 1.0;
@@ -329,7 +336,7 @@
 
     Art.panel(ctx, 6 + sl, hdrY, vw - 12 - sl - sr, 22, 'dark');
     Art.text(ctx, 'INFINITE PIRATE GENERATOR', 16 + sl, hdrY + 5, { color: 'gold', shadow: 'dark' });
-    Art.text(ctx, '8 / POTENTIAL CAPTAINS', vw - 14 - sr, hdrY + 5, { color: 'teal', align: 'right', shadow: 'dark' });
+    Art.text(ctx, ROSTER + ' / POTENTIAL CAPTAINS', vw - 14 - sr, hdrY + 5, { color: 'teal', align: 'right', shadow: 'dark' });
     var cp = current();
     var nameY = port ? by + 68 : 270, nameH = port ? 30 : 20;
     var nameW = port ? Math.min(vw - 16, Math.max(220, vw - 16 - 2 * (arrowW + 6))) : 224;

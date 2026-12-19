@@ -15,37 +15,66 @@
   var ASSET_DIR = 'assets/sprites/sliced/';
 
   /* ------------------------------------------------------------ metadata */
+  /* 10 painted starter bases (5 male, 5 female) share one uniform fit bucket so every outfit overlay lines up. */
   var BASES = [
-    { id: 'lean-deckhand', legacy: 'deckhand', name: 'Lean Deckhand', fit: 'slim', blurb: 'STARTER RAGS - PLAIN LINEN + ROPE BELT' },
-    { id: 'burly-cooper', legacy: 'cooper', name: 'Burly Cooper', fit: 'broad', blurb: 'STARTER RAGS - STAVED BARREL + HEAVY APRON' },
-    { id: 'weathered-seadog', legacy: 'seadog', name: 'Weathered Seadog', fit: 'broad', blurb: 'STARTER RAGS - SALT-WORN COAT + EYE PATCH' },
-    { id: 'tall-lookout', legacy: 'lookout', name: 'Tall Lookout', fit: 'tall', blurb: 'STARTER RAGS - NARROW FRAME + STORM SCARF' },
-    { id: 'stout-rigger', legacy: 'rigger', name: 'Stout Rigger', fit: 'stout', blurb: 'STARTER RAGS - BROAD SHOULDERS + WORK GLOVES' },
-    { id: 'scrappy-castaway', legacy: 'castaway', name: 'Scrappy Castaway', fit: 'slim', blurb: 'STARTER RAGS - SHIPWRECK TATTERS + ROPE' }
+    { id: 'tousled-deckhand', legacy: ['lean-deckhand', 'deckhand'], name: 'Tousled Deckhand', gender: 'male', fit: 'uniform', blurb: 'STARTER RAGS - MESSY BROWN HAIR + PLAIN LINEN' },
+    { id: 'ponytail-brawler', legacy: [], name: 'Ponytail Brawler', gender: 'female', fit: 'uniform', blurb: 'STARTER RAGS - HIGH PONYTAIL + TAN LINEN' },
+    { id: 'broad-cooper', legacy: ['burly-cooper', 'cooper'], name: 'Broad Cooper', gender: 'male', fit: 'uniform', blurb: 'STARTER RAGS - CURLY BEARD + WORK TUNIC' },
+    { id: 'scarf-navigator', legacy: [], name: 'Scarf Navigator', gender: 'female', fit: 'uniform', blurb: 'STARTER RAGS - BLUE HEADSCARF + CANVAS' },
+    { id: 'eyepatch-marauder', legacy: ['weathered-seadog', 'seadog'], name: 'Eyepatch Marauder', gender: 'male', fit: 'uniform', blurb: 'STARTER RAGS - DREADLOCKS + EYE PATCH' },
+    { id: 'braided-buccaneer', legacy: [], name: 'Braided Buccaneer', gender: 'female', fit: 'uniform', blurb: 'STARTER RAGS - LONG BRAID + CANVAS TUNIC' },
+    { id: 'blond-lookout', legacy: ['tall-lookout', 'lookout'], name: 'Blond Lookout', gender: 'male', fit: 'uniform', blurb: 'STARTER RAGS - BLOND HAIR + CHEEK SCAR' },
+    { id: 'twinbraid-rigger', legacy: ['stout-rigger', 'rigger'], name: 'Twinbraid Rigger', gender: 'female', fit: 'uniform', blurb: 'STARTER RAGS - TWIN BRAIDS + WRAPPED ARMS' },
+    { id: 'greybeard-bosun', legacy: [], name: 'Greybeard Bosun', gender: 'male', fit: 'uniform', blurb: 'STARTER RAGS - GREY BEARD + OLD SALT' },
+    { id: 'wrapped-scout', legacy: ['scrappy-castaway', 'castaway'], name: 'Wrapped Scout', gender: 'female', fit: 'uniform', blurb: 'STARTER RAGS - CREAM HEAD WRAP + BRAID' }
   ];
-  var OUTFITS = ['bilge-rat-rust', 'bilge-rat-moss', 'admiral-navy', 'admiral-ivory', 'seadog-crimson', 'seadog-midnight'];
+  var OUTFITS = ['bilge-rat-rust', 'bilge-rat-moss', 'admiral-navy', 'admiral-ivory', 'trade-sapphire', 'seadog-crimson', 'seadog-midnight', 'bone-crusher', 'ashen-dragon', 'pirate-legend'];
+  var SLOTS4 = ['boots', 'coat', 'hat', 'bust'];
+  var PARTS3 = ['boots', 'coat', 'hat'];
+  /* Every clothing row drives all four modular slots (boots, coat, hat, bust overlay) and declares hideHair. */
   var OUTFIT_DEFS = {
-    'bilge-rat-rust': { legacy: 'bilge:driftwood', style: 'bilge', colorway: 'driftwood', styleName: 'Castaway Bilge Rat', colorwayName: 'Driftwood & Rust', hatId: 'ragged-bandana-tricorn', hatName: 'Ragged Bandana Tricorn', coat: '#7a5a3c', trim: '#b4552a', hat: '#6f5538', cloth: '#b4552a' },
-    'bilge-rat-moss': { legacy: 'bilge:saltmoss', style: 'bilge', colorway: 'saltmoss', styleName: 'Castaway Bilge Rat', colorwayName: 'Salt-Moss & Tar', hatId: 'ragged-bandana-tricorn', hatName: 'Ragged Bandana Tricorn', coat: '#65703f', trim: '#34302a', hat: '#565c39', cloth: '#7f8c4c' },
-    'admiral-navy': { legacy: 'admiral:navy', style: 'admiral', colorway: 'navy', styleName: 'Grand Admiral', colorwayName: 'Royal Navy & Gold', hatId: 'plumed-bicorne', hatName: 'Plumed Bicorne', coat: '#223d70', trim: '#d4a84f', hat: '#1c3158', plume: '#f2e8cf', shirt: '#e9ddc0' },
-    'admiral-ivory': { legacy: 'admiral:ivory', style: 'admiral', colorway: 'ivory', styleName: 'Grand Admiral', colorwayName: 'Ivory & Crimson', hatId: 'plumed-bicorne', hatName: 'Plumed Bicorne', coat: '#e0d2b2', trim: '#a4262c', hat: '#e6d8ba', plume: '#b02a2e', shirt: '#f5ecd6' },
-    'seadog-crimson': { legacy: 'seadog:blood', style: 'seadog', colorway: 'blood', styleName: 'Crimson Sea Dog', colorwayName: 'Blood & Brass', hatId: 'buckled-tricorn', hatName: 'Buckle Tricorn', coat: '#9c2226', trim: '#b58a3c', hat: '#4a2c1c', shirt: '#c8b68c' },
-    'seadog-midnight': { legacy: 'seadog:midnight', style: 'seadog', colorway: 'midnight', styleName: 'Crimson Sea Dog', colorwayName: 'Midnight & Pewter', hatId: 'buckled-tricorn', hatName: 'Buckle Tricorn', coat: '#1d2a44', trim: '#9aa7b2', hat: '#1c2536', shirt: '#c8b68c' }
+    'bilge-rat-rust': { legacy: 'bilge:driftwood', style: 'bilge', colorway: 'driftwood', styleName: 'Castaway Bilge Rat', colorwayName: 'Driftwood & Rust', hatId: 'ragged-bandana-tricorn', hatName: 'Ragged Bandana Tricorn', hideHair: true, parts: PARTS3, slots: SLOTS4, bustOverlay: true, coat: '#7a5a3c', trim: '#b4552a', hat: '#6f5538', cloth: '#b4552a', shirt: '#c8b68c', leather: '#6d5136', brass: '#b08a52', stud: '#d8b476' },
+    'bilge-rat-moss': { legacy: 'bilge:saltmoss', style: 'bilge', colorway: 'saltmoss', styleName: 'Castaway Bilge Rat', colorwayName: 'Salt-Moss & Tar', hatId: 'ragged-bandana-tricorn', hatName: 'Ragged Bandana Tricorn', hideHair: true, parts: PARTS3, slots: SLOTS4, bustOverlay: true, coat: '#65703f', trim: '#34302a', hat: '#565c39', cloth: '#7f8c4c', shirt: '#c8b68c', leather: '#4c4a32', brass: '#a08a58', stud: '#cfc08a' },
+    'admiral-navy': { legacy: 'admiral:navy', style: 'admiral', colorway: 'navy', styleName: 'Grand Admiral', colorwayName: 'Royal Navy & Gold', hatId: 'plumed-bicorne', hatName: 'Plumed Bicorne', hideHair: true, parts: PARTS3, slots: SLOTS4, bustOverlay: true, coat: '#223d70', trim: '#d4a84f', hat: '#1c3158', plume: '#f2e8cf', shirt: '#e9ddc0', cloth: '#223d70', leather: '#2a2018', brass: '#e0b45a', stud: '#f4d488' },
+    'admiral-ivory': { legacy: 'admiral:ivory', style: 'admiral', colorway: 'ivory', styleName: 'Grand Admiral', colorwayName: 'Ivory & Crimson', hatId: 'plumed-bicorne', hatName: 'Plumed Bicorne', hideHair: true, parts: PARTS3, slots: SLOTS4, bustOverlay: true, coat: '#e0d2b2', trim: '#a4262c', hat: '#e6d8ba', plume: '#b02a2e', shirt: '#f5ecd6', cloth: '#a4262c', leather: '#5a3a24', brass: '#d4a84f', stud: '#f1d27e' },
+    'trade-sapphire': { legacy: 'trade:sapphire', style: 'trade', colorway: 'sapphire', styleName: 'Trade Syndicate', colorwayName: 'Sapphire & Ivory', hatId: 'syndicate-bicorne', hatName: 'Syndicate Bicorne', hideHair: true, parts: PARTS3, slots: SLOTS4, bustOverlay: true, coat: '#1f4fa8', trim: '#e6d7b0', hat: '#1b3f8c', plume: '#e8dcc0', shirt: '#efe3c6', cloth: '#c9a24a', leather: '#4a3524', brass: '#d9b25e', stud: '#f2d78a' },
+    'seadog-crimson': { legacy: 'seadog:blood', style: 'seadog', colorway: 'blood', styleName: 'Crimson Sea Dog', colorwayName: 'Blood & Brass', hatId: 'buckled-tricorn', hatName: 'Buckle Tricorn', hideHair: true, parts: PARTS3, slots: SLOTS4, bustOverlay: true, coat: '#9c2226', trim: '#b58a3c', hat: '#4a2c1c', shirt: '#c8b68c', cloth: '#8a1c20', leather: '#4a2f1c', brass: '#c69a46', stud: '#e6c070' },
+    'seadog-midnight': { legacy: 'seadog:midnight', style: 'seadog', colorway: 'midnight', styleName: 'Crimson Sea Dog', colorwayName: 'Midnight & Pewter', hatId: 'buckled-tricorn', hatName: 'Buckle Tricorn', hideHair: true, parts: PARTS3, slots: SLOTS4, bustOverlay: true, coat: '#1d2a44', trim: '#9aa7b2', hat: '#1c2536', shirt: '#c8b68c', cloth: '#27354c', leather: '#1c1c24', brass: '#aebac4', stud: '#d6dee4' },
+    'bone-crusher': { legacy: 'bone-crusher', style: 'bone', colorway: 'bone', styleName: 'Bone Crusher', colorwayName: 'Bone & Iron', hatId: 'horned-skull-helm', hatName: 'Horned Skull Helm', hideHair: true, parts: PARTS3, slots: SLOTS4, bustOverlay: true, coat: '#5a5148', trim: '#c9bfa8', hat: '#d6ccb6', cloth: '#8a3a2a', leather: '#3a2c22', brass: '#b09a70', stud: '#e2d8c0' },
+    'ashen-dragon': { legacy: 'ashen-dragon', style: 'dragon', colorway: 'ember', styleName: 'Ashen Dragon', colorwayName: 'Ember & Scale', hatId: 'dragon-horn-helm', hatName: 'Dragon Horn Helm', hideHair: true, parts: PARTS3, slots: SLOTS4, bustOverlay: true, coat: '#3a2a26', trim: '#d96a24', hat: '#2e2422', cloak: '#5a1e16', shirt: '#c8b68c', cloth: '#c2451c', leather: '#2a1c18', brass: '#e07a2a', stud: '#f4a84a' },
+    'pirate-legend': { legacy: 'pirate-legend', style: 'legend', colorway: 'ghost', styleName: 'Pirate Legend', colorwayName: 'Ghost & Spectre', hatId: 'spectral-hood', hatName: 'Spectral Hood', hideHair: true, parts: PARTS3, slots: SLOTS4, bustOverlay: true, coat: '#3f9aa8', trim: '#8fe0e8', hat: '#57c2cf', cloth: '#7fd8e0', shirt: '#c8f0f2', leather: '#2a5a64', brass: '#a8e8ee', stud: '#e0fbff' }
   };
   var STYLES = {
-    bilge: { id: 'bilge', name: 'Castaway Bilge Rat', hat: { id: 'ragged-bandana-tricorn', name: 'Ragged Bandana Tricorn', hideHair: true }, parts: ['boots', 'coat', 'hat'], cols: { driftwood: { id: 'driftwood', name: 'Driftwood & Rust', slug: 'bilge-rat-rust' }, saltmoss: { id: 'saltmoss', name: 'Salt-Moss & Tar', slug: 'bilge-rat-moss' } } },
-    admiral: { id: 'admiral', name: 'Grand Admiral', hat: { id: 'plumed-bicorne', name: 'Plumed Bicorne', hideHair: true }, parts: ['boots', 'coat', 'hat'], cols: { navy: { id: 'navy', name: 'Royal Navy & Gold', slug: 'admiral-navy' }, ivory: { id: 'ivory', name: 'Ivory & Crimson', slug: 'admiral-ivory' } } },
-    seadog: { id: 'seadog', name: 'Crimson Sea Dog', hat: { id: 'buckled-tricorn', name: 'Buckle Tricorn', hideHair: true }, parts: ['boots', 'coat', 'hat'], cols: { blood: { id: 'blood', name: 'Blood & Brass', slug: 'seadog-crimson' }, midnight: { id: 'midnight', name: 'Midnight & Pewter', slug: 'seadog-midnight' } } }
+    bilge: { id: 'bilge', name: 'Castaway Bilge Rat', hat: { id: 'ragged-bandana-tricorn', name: 'Ragged Bandana Tricorn', hideHair: true }, parts: SLOTS4, bustOverlay: true, cols: { driftwood: { id: 'driftwood', name: 'Driftwood & Rust', slug: 'bilge-rat-rust' }, saltmoss: { id: 'saltmoss', name: 'Salt-Moss & Tar', slug: 'bilge-rat-moss' } } },
+    admiral: { id: 'admiral', name: 'Grand Admiral', hat: { id: 'plumed-bicorne', name: 'Plumed Bicorne', hideHair: true }, parts: SLOTS4, bustOverlay: true, cols: { navy: { id: 'navy', name: 'Royal Navy & Gold', slug: 'admiral-navy' }, ivory: { id: 'ivory', name: 'Ivory & Crimson', slug: 'admiral-ivory' } } },
+    trade: { id: 'trade', name: 'Trade Syndicate', hat: { id: 'syndicate-bicorne', name: 'Syndicate Bicorne', hideHair: true }, parts: SLOTS4, bustOverlay: true, cols: { sapphire: { id: 'sapphire', name: 'Sapphire & Ivory', slug: 'trade-sapphire' } } },
+    seadog: { id: 'seadog', name: 'Crimson Sea Dog', hat: { id: 'buckled-tricorn', name: 'Buckle Tricorn', hideHair: true }, parts: SLOTS4, bustOverlay: true, cols: { blood: { id: 'blood', name: 'Blood & Brass', slug: 'seadog-crimson' }, midnight: { id: 'midnight', name: 'Midnight & Pewter', slug: 'seadog-midnight' } } },
+    bone: { id: 'bone', name: 'Bone Crusher', hat: { id: 'horned-skull-helm', name: 'Horned Skull Helm', hideHair: true }, parts: SLOTS4, bustOverlay: true, cols: { bone: { id: 'bone', name: 'Bone & Iron', slug: 'bone-crusher' } } },
+    dragon: { id: 'dragon', name: 'Ashen Dragon', hat: { id: 'dragon-horn-helm', name: 'Dragon Horn Helm', hideHair: true }, parts: SLOTS4, bustOverlay: true, cols: { ember: { id: 'ember', name: 'Ember & Scale', slug: 'ashen-dragon' } } },
+    legend: { id: 'legend', name: 'Pirate Legend', hat: { id: 'spectral-hood', name: 'Spectral Hood', hideHair: true }, parts: SLOTS4, bustOverlay: true, cols: { ghost: { id: 'ghost', name: 'Ghost & Spectre', slug: 'pirate-legend' } } }
   };
-  var STYLE_ORDER = ['bilge', 'admiral', 'seadog'];
+  var STYLE_ORDER = ['bilge', 'admiral', 'trade', 'seadog', 'bone', 'dragon', 'legend'];
 
   var BASE_ALIAS = {};
-  BASES.forEach(function (b) { BASE_ALIAS[b.id] = b.id; BASE_ALIAS[b.legacy] = b.id; });
+  BASES.forEach(function (b) { BASE_ALIAS[b.id] = b.id; (b.legacy || []).forEach(function (l) { BASE_ALIAS[l] = b.id; }); });
   var BASE_BY_ID = {};
   BASES.forEach(function (b) { BASE_BY_ID[b.id] = b; });
   var OUTFIT_ALIAS = {};
-  OUTFITS.forEach(function (id) { OUTFIT_ALIAS[id] = id; OUTFIT_ALIAS[OUTFIT_DEFS[id].legacy] = id; });
-  OUTFIT_ALIAS.admiral = 'admiral-navy';   /* storefront ADMIRAL COAT maps to its raster Navy & Gold outfit */
+  OUTFITS.forEach(function (id) {
+    OUTFIT_ALIAS[id] = id;
+    var d = OUTFIT_DEFS[id];
+    [].concat(d.legacy || []).forEach(function (l) { OUTFIT_ALIAS[l] = id; });
+  });
+  /* legacy / storefront coat + hat keys always land on a valid raster outfit slug */
+  OUTFIT_ALIAS.admiral = 'admiral-navy';
+  OUTFIT_ALIAS.royal = 'trade-sapphire';
+  OUTFIT_ALIAS.syndicate = 'trade-sapphire';
+  OUTFIT_ALIAS.spectral = 'pirate-legend';
+  OUTFIT_ALIAS.legend = 'pirate-legend';
+  OUTFIT_ALIAS.ghost = 'pirate-legend';
+  OUTFIT_ALIAS.bone = 'bone-crusher';
+  OUTFIT_ALIAS.dragon = 'ashen-dragon';
+  OUTFIT_ALIAS.ember = 'ashen-dragon';
   var OUTFIT_DEF = function (id) {
     var slug = OUTFIT_ALIAS[id];
     return slug ? OUTFIT_DEFS[slug] : null;
@@ -58,42 +87,65 @@
     return OUTFIT_ALIAS[outfitFor(id, '')] || null;
   }
   function outfitMeta(id) {
-    var slug = OUTFIT_ALIAS[id] || OUTFIT_ALIAS[outfitFor(id, '')];
+    var slug = OUTFIT_ALIAS[id] || (id ? OUTFIT_ALIAS[String(id).toLowerCase()] : null);
+    if (!slug) slug = OUTFIT_ALIAS[outfitFor(id, '')];
     if (!slug) return null;
     var d = OUTFIT_DEFS[slug];
-    return { id: slug, legacy: d.legacy, style: d.style, colorway: d.colorway, styleName: d.styleName, colorwayName: d.colorwayName, hatId: d.hatId, hatName: d.hatName, hideHair: true };
+    if (!d) return null;
+    return {
+      id: slug, legacy: d.legacy, style: d.style, colorway: d.colorway,
+      styleName: d.styleName, colorwayName: d.colorwayName,
+      hatId: d.hatId, hatName: d.hatName, hideHair: !!d.hideHair,
+      parts: (d.parts || PARTS3).slice(), slots: (d.slots || SLOTS4).slice(), bustOverlay: !!d.bustOverlay
+    };
   }
   function paletteFor(id) {
     var m = outfitMeta(id) || outfitMeta('seadog-crimson');
     var d = OUTFIT_DEFS[m.id];
-    return { id: m.id, style: m.style, colorway: m.colorway, styleName: m.styleName, colorwayName: m.colorwayName, hatId: m.hatId, hatName: m.hatName, hideHair: true, coat: d.coat, trim: d.trim, hat: d.hat, cloth: d.cloth || d.coat, shirt: d.shirt || '#c8b68c', plume: d.plume || '#f2e8cf' };
+    return {
+      id: m.id, style: m.style, colorway: m.colorway, styleName: m.styleName, colorwayName: m.colorwayName,
+      hatId: m.hatId, hatName: m.hatName, hideHair: m.hideHair, parts: m.parts, slots: m.slots, bustOverlay: m.bustOverlay,
+      coat: d.coat, trim: d.trim, hat: d.hat, cloth: d.cloth || d.coat, shirt: d.shirt || '#c8b68c',
+      plume: d.plume || '#f2e8cf', leather: d.leather || '#6d5136', brass: d.brass || '#d2a84a', stud: d.stud || '#f1d27e'
+    };
   }
 
   /* resolve the modular outfit from an explicit id / slug, or from equipped coat + hat cosmetic keys */
   function outfitFor(coat, hat) {
-    var c = String(coat || ''), h = String(hat || ''), cl = c.toLowerCase(), hl = h.toLowerCase();
+    var c = String(coat == null ? '' : coat), h = String(hat == null ? '' : hat);
     if (OUTFIT_ALIAS[c]) return OUTFIT_ALIAS[c];
-    if (/^(bilge|admiral|seadog):(driftwood|saltmoss|navy|ivory|blood|midnight)$/.test(cl)) return OUTFIT_ALIAS[cl];
+    var cl = c.toLowerCase().trim(), hl = h.toLowerCase().trim();
+    if (OUTFIT_ALIAS[cl]) return OUTFIT_ALIAS[cl];
     var coatHex = { '#a4161a': 'crimson', '#6a040f': 'crimson', '#2a9d8f': 'emerald', '#1d6f8b': 'teal', '#4a4a4a': 'char', '#e3d5b8': 'ivory', '#1d3557': 'midnight', '#5a2a8c': 'royal', '#4fa8b8': 'spectral' };
     var hatHex = { '#1b263b': 'tricorn', '#a4161a': 'bandana', '#2b2118': 'crown', '#4fa8b8': 'spectral' };
-    if (coatHex[cl]) c = coatHex[cl]; else c = cl;
-    if (hatHex[hl]) h = hatHex[hl]; else h = hl;
+    if (coatHex[cl]) cl = coatHex[cl];
+    if (hatHex[hl]) hl = hatHex[hl];
     var style = null, col = null;
-    if (h === 'bandana' || h === 'crown') { style = 'bilge'; col = (c === 'emerald' || c === 'teal') ? 'saltmoss' : 'driftwood'; }
-    else if (h === 'plume') { style = 'admiral'; col = c === 'ivory' ? 'ivory' : 'navy'; }
-    else if (h === 'spectral') { style = 'admiral'; col = 'navy'; }
-    if (c === 'royal' || c === 'teal') { if (!style || style === 'admiral') { style = 'admiral'; col = 'navy'; } }
-    else if (c === 'ivory') { if (!style || style === 'admiral') { style = 'admiral'; col = 'ivory'; } }
-    else if (c === 'emerald') { if (!style) { style = 'bilge'; col = 'saltmoss'; } }
-    else if (c === 'char') { if (!style) { style = 'bilge'; col = 'driftwood'; } }
-    else if (c === 'midnight') { if (!style) { style = 'seadog'; col = 'midnight'; } }
-    else if (c === 'crimson') { if (!style) { style = 'seadog'; col = 'blood'; } }
-    else if (c === 'spectral') { if (!style) { style = 'admiral'; col = 'navy'; } }
-    if (!style) { style = 'seadog'; col = 'blood'; }
-    if (style === 'admiral' && col !== 'ivory') col = 'navy';
-    if (style === 'seadog' && col !== 'midnight') col = 'blood';
-    if (style === 'bilge' && col !== 'saltmoss') col = 'driftwood';
-    return STYLES[style].cols[col].slug;
+    /* explicit coat keys first */
+    if (cl === 'royal' || cl === 'sapphire' || cl === 'trade') { style = 'trade'; col = 'sapphire'; }
+    else if (cl === 'spectral' || cl === 'ghost' || cl === 'legend') { style = 'legend'; col = 'ghost'; }
+    else if (cl === 'bone') { style = 'bone'; col = 'bone'; }
+    else if (cl === 'ember' || cl === 'dragon') { style = 'dragon'; col = 'ember'; }
+    else if (cl === 'admiral' || cl === 'navy') { style = 'admiral'; col = 'navy'; }
+    else if (cl === 'ivory') { style = 'admiral'; col = 'ivory'; }
+    else if (cl === 'midnight') { style = 'seadog'; col = 'midnight'; }
+    else if (cl === 'crimson' || cl === 'blood') { style = 'seadog'; col = 'blood'; }
+    else if (cl === 'emerald' || cl === 'teal' || cl === 'saltmoss') { style = 'bilge'; col = 'saltmoss'; }
+    else if (cl === 'char' || cl === 'driftwood') { style = 'bilge'; col = 'driftwood'; }
+    /* otherwise infer from the equipped hat */
+    if (!style || !STYLES[style]) {
+      if (hl === 'spectral' || hl === 'hood') { style = 'legend'; col = 'ghost'; }
+      else if (hl === 'plume' || hl === 'bicorne' || hl === 'seacap') { style = 'admiral'; col = 'navy'; }
+      else if (hl === 'krakenhat' || hl === 'obsidian') { style = 'seadog'; col = 'midnight'; }
+      else if (hl === 'skullhelm' || hl === 'bonehelm') { style = 'bone'; col = 'bone'; }
+      else if (hl === 'dragonhelm' || hl === 'emberhelm') { style = 'dragon'; col = 'ember'; }
+      else if (hl === 'syndicate' || hl === 'trade-bicorne') { style = 'trade'; col = 'sapphire'; }
+      else if (hl === 'bandana' || hl === 'crown' || hl === 'tricorn') { style = 'bilge'; col = (cl === 'emerald' || cl === 'teal' || cl === 'saltmoss') ? 'saltmoss' : 'driftwood'; }
+      else { style = 'seadog'; col = 'blood'; }
+    }
+    var st = STYLES[style] || STYLES.seadog;
+    var colDef = st.cols[col] || st.cols[Object.keys(st.cols)[0]];
+    return colDef.slug;
   }
 
   function savedLook() {
@@ -112,14 +164,14 @@
     if (look) {
       if (look.base) { var lb = normalizeBase(look.base); if (lb) return lb; }
       var b = look.build | 0;
-      if (look.scar) return b === 2 ? 'weathered-seadog' : 'scrappy-castaway';
-      if (b === 0) return 'lean-deckhand';
-      if (b === 1) return 'burly-cooper';
-      if (b === 2) return 'tall-lookout';
-      if (b === 3) return 'weathered-seadog';
-      if (b === 4) return 'stout-rigger';
+      if (look.scar) return 'blond-lookout';
+      if (b === 0) return 'tousled-deckhand';
+      if (b === 1) return 'broad-cooper';
+      if (b === 2) return 'blond-lookout';
+      if (b === 3) return 'eyepatch-marauder';
+      if (b === 4) return 'greybeard-bosun';
     }
-    return 'lean-deckhand';
+    return 'tousled-deckhand';
   }
   function resolveLook(pal, opts) {
     pal = pal || {}; opts = opts || {};
@@ -132,7 +184,7 @@
     var none = false, outfitId;
     if (opts.outfit !== undefined) outfitId = opts.outfit;
     else if (pal.outfit !== undefined) outfitId = pal.outfit;
-    else if (pal.costume === 'admiral') outfitId = 'admiral-navy';
+    else if (pal.costume) outfitId = OUTFIT_ALIAS[pal.costume] || outfitFor(pal.costume, pal.hatKey || pal.hat || '');
     else outfitId = outfitFor(pal.coatKey || pal.coat, pal.hatKey || pal.hat);
     if (outfitId === null || outfitId === 'none' || outfitId === false) { none = true; outfitId = null; }
     var meta = none ? null : outfitMeta(outfitId);
@@ -143,7 +195,9 @@
       base: base, baseId: base.id, fit: base.fit,
       style: meta ? meta.style : null, colorway: meta ? meta.colorway : null, outfit: meta ? meta.id : null,
       styleName: meta ? meta.styleName : '', colorwayName: meta ? meta.colorwayName : '',
-      hatId: meta ? meta.hatId : null, hatName: meta ? meta.hatName : '', hideHair: meta ? meta.hideHair : false,
+      hatId: meta ? meta.hatId : null, hatName: meta ? meta.hatName : '',
+      hideHair: meta ? meta.hideHair : false,
+      parts: meta ? meta.parts : [], slots: meta ? meta.slots : [], bustOverlay: meta ? meta.bustOverlay : false,
       patch: patch, pal: pal
     };
   }
@@ -155,22 +209,22 @@
     if (p.charAt(0) === '#') return p;
     return PATCH_COL[p] || null;
   }
-  /* eye patch overlay drawn in raster pixels: matching game frame (strap + patch over the left eye) */
+  /* eye patch overlay drawn in integer raster pixels: diagonal strap + patch over the viewer-left eye (48x64 frame). */
   function drawEyePatch(g, patch, ox, oy, w, mirror) {
     var col = patchColor(patch); if (!col) return;
     function r(x, y, rw, rh) { g.fillStyle = col; g.fillRect(ox + (mirror ? w - x - rw : x), oy + y, rw, rh); }
-    r(21, 9, 7, 1);
-    r(25, 9, 3, 3);
-    g.fillStyle = '#0a141b';
-    g.fillRect(ox + (mirror ? w - 26 - 1 : 26), oy + 10, 1, 1);
+    for (var sx = 11; sx <= 37; sx++) { var sy = 17 - Math.round((sx - 11) * 2 / 26); r(sx, sy, 1, 1); }
+    r(16, 18, 6, 1); r(15, 19, 7, 3); r(16, 22, 5, 1); r(17, 23, 3, 1);
+    g.fillStyle = 'rgba(255,255,255,0.22)';
+    g.fillRect(ox + (mirror ? w - 17 - 1 : 17), oy + 19, 1, 1);
   }
+  /* 48x48 dialogue bust eye patch: strap across the brow, patch over the viewer-left eye. */
   function drawBustPatch(g, patch) {
     var col = patchColor(patch); if (!col) return;
     g.fillStyle = col;
-    g.fillRect(16, 11, 8, 1);
-    g.fillRect(18, 11, 5, 4);
-    g.fillStyle = '#2a1a10';
-    g.fillRect(17, 11, 1, 1);
+    for (var sx = 5; sx <= 37; sx++) { var sy = 19 - Math.round((sx - 5) * 2 / 32); g.fillRect(sx, sy, 1, 1); }
+    g.fillRect(11, 20, 7, 1); g.fillRect(10, 21, 9, 4); g.fillRect(11, 25, 7, 1); g.fillRect(13, 26, 3, 1);
+    g.fillStyle = 'rgba(255,255,255,0.2)'; g.fillRect(11, 21, 1, 1);
   }
 
   /* ------------------------------------------------------------ raster assets + caches */
@@ -345,10 +399,10 @@
   }
 
   window.Costume = {
-    version: 'raster-165',
+    version: 'raster-214',
     INK: INK, SHADOW: SHADOW, BOUNCE: BOUNCE, HEAD_BOB: HEAD_BOB.slice(),
     CELL_W: CW, CELL_H: CH, BUST_W: BUST, BUST_H: BUST, FRAMES: NF, STRIP_W: STRIP_W, DECK_SCALE: DECK_SCALE,
-    bases: BASES, styles: STYLES, styleOrder: STYLE_ORDER, outfits: OUTFITS, parts: ['boots', 'coat', 'hat'],
+    bases: BASES, styles: STYLES, styleOrder: STYLE_ORDER, outfits: OUTFITS, parts: ['boots', 'coat', 'hat', 'bust'],
     sets: [],
     resolveLook: resolveLook, outfitFor: outfitFor, baseForLook: baseForLook, outfitMeta: outfitMeta, paletteFor: paletteFor,
     baseStrip: baseStrip, layerStrip: layerStrip,

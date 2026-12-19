@@ -219,9 +219,10 @@ async function runView(browser, view, baseUrl) {
     if (!nextArrow) throw new Error('missing Captain next arrow');
     await bufferTap(nextArrow.x + nextArrow.w / 2, nextArrow.y + nextArrow.h / 2);
     await page.waitForTimeout(150);
-    const capAdvance = await page.evaluate(() => ({ sel: Pirate.state().sel, name: Pirate.current().name }));
+    const capAdvance = await page.evaluate(() => ({ sel: Pirate.state().sel, n: Pirate.slots().length, bases: Pirate.slots().map((p) => p.base), name: Pirate.current().name }));
     rec.state.captainArrow = capAdvance;
-    check('Captain arrow advances selection', capAdvance.sel === (capSelBefore + 1) % 8, 'sel ' + capSelBefore + ' -> ' + capAdvance.sel + ' ' + capAdvance.name);
+    check('Captain roster lists 10 distinct bases (5 male, 5 female)', capAdvance.n === 10 && new Set(capAdvance.bases).size === 10 && Costume.bases.length === 10 && Costume.bases.filter((b) => b.gender === 'male').length === 5 && Costume.bases.filter((b) => b.gender === 'female').length === 5, capAdvance.bases.join(','));
+    check('Captain arrow advances selection', capAdvance.sel === (capSelBefore + 1) % capAdvance.n, 'sel ' + capSelBefore + ' -> ' + capAdvance.sel + ' ' + capAdvance.name);
     const confirmHot = await page.evaluate(() => {
       const h = (Game.g.hotspots || []).find((x) => x.act === 'pirateconfirm');
       return h ? { x: h.x, y: h.y, w: h.w, h: h.h } : null;
@@ -587,7 +588,7 @@ async function main() {
   const { server, url } = await startServer();
   let browser;
   const report = {
-    gate: 'keg-lords-v213',
+    gate: 'keg-lords-v214',
     generatedAt: new Date().toISOString(),
     url,
     viewports: {},

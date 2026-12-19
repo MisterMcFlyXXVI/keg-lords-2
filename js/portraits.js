@@ -546,7 +546,8 @@
     r(12, 22, 8, 2, skinK[0]); r(13, 23, 6, 1, skinK[1]); r(13, 23, 2, 1, skinK[2]);
     /* hair volume: rounded side masses in 3 tones, temple taper and top crown */
     var hs = base.hairStyle || 'short';
-    if (hs === 'balding') {
+    if (look && look.hideHair) { /* full hat / bicorne / helm / hood hides the procedural hair volume */ }
+    else if (hs === 'balding') {
       dth(10, 7, 8, 2, skin.b, skin.m); r(12, 7, 4, 1, skin.h); r(8, 7, 2, 1, skin.m);
       r(7, 10, 3, 6, hair.b); r(7, 10, 2, 2, hair.m); r(7, 10, 1, 1, hair.h); r(8, 14, 2, 3, hair.d); r(9, 11, 1, 3, hair.d);
       r(22, 10, 3, 6, hair.b); r(22, 10, 1, 2, hair.m); r(23, 13, 2, 3, hair.d); r(24, 11, 1, 4, hair.d);
