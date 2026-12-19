@@ -452,7 +452,7 @@ async function runView(browser, view, baseUrl) {
     await page.evaluate(() => {
       document.documentElement.style.setProperty('--safeT', '47px');
       document.documentElement.style.setProperty('--safeB', '34px');
-      Viewport.measure();
+      window.dispatchEvent(new Event('resize'));
     });
     let safeHudOk = false;
     try {
@@ -460,22 +460,26 @@ async function runView(browser, view, baseUrl) {
         const V = Viewport, bs = IslandDiorama.state().buttons || [];
         const ship = bs.find((b) => String(b.label || '') === '< SHIP');
         const map = bs.find((b) => String(b.label || '') === 'MAP');
-        if (!ship || !map || !(V.safe.top > 0) || !(V.safe.bottom > 0)) return false;
+        if (!ship || !map || !(V.safeCss.top >= 47) || !(V.safe.bottom > 0)) return false;
+        const stageTop = parseFloat(getComputedStyle(document.getElementById('stage')).top) || 0;
+        const cvTop = document.getElementById('screen').getBoundingClientRect().top;
+        if (stageTop < 47 || cvTop < 47) return false;
         const f = V.portrait ? Math.round(V.h * 0.30) : 0;
         return ship.y + f >= V.safe.top && map.y + map.h + f <= V.h - V.safe.bottom;
       }, null, 5000);
       safeHudOk = true;
     } catch (e) { }
-    check('Diorama HUD clears simulated iPhone safe areas', safeHudOk, safeHudOk ? 'SHIP + MAP inside insets' : 'HUD overlaps safe insets');
+    check('Game shell and diorama HUD clear simulated iPhone safe areas', safeHudOk, safeHudOk ? 'stage + SHIP + MAP inside insets' : 'HUD overlaps safe insets');
     await page.evaluate(() => {
       document.documentElement.style.removeProperty('--safeT');
       document.documentElement.style.removeProperty('--safeB');
-      Viewport.measure();
+      window.dispatchEvent(new Event('resize'));
     });
     await page.waitForFunction(() => {
       const V = Viewport, f = V.portrait ? Math.round(V.h * 0.30) : 0;
       const ship = (IslandDiorama.state().buttons || []).find((b) => String(b.label || '') === '< SHIP');
-      return !!ship && ship.y + f === 0 && V.safe.top === 0;
+      const stageTop = parseFloat(getComputedStyle(document.getElementById('stage')).top) || 0;
+      return !!ship && ship.y + f === 0 && V.safeCss.top === 0 && stageTop === 0;
     }, null, { timeout: 5000 });
 
     /* 5. Mobile dialogue panel ------------------------------------------ */
@@ -588,7 +592,7 @@ async function main() {
   const { server, url } = await startServer();
   let browser;
   const report = {
-    gate: 'keg-lords-v215',
+    gate: 'keg-lords-v217',
     generatedAt: new Date().toISOString(),
     url,
     viewports: {},

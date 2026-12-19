@@ -876,7 +876,7 @@
     },
     /* ---------- HUD ---------- */
     drawHUD: function (ctx, g) {
-      g.nextTap = null; g.trimTap = null; g.spyExitTap = null;
+      g.nextTap = null; g.trimTap = null; g.spyExitTap = null; g.sosTap = null;
       if (window.Viewport && Viewport.portrait) { drawHUDMobile(ctx, g, true); return; }
       if (window.Viewport && Viewport.landscape) { drawHUDMobile(ctx, g, false); return; }
       /* personal gold, rank and the crew hoard */
@@ -912,9 +912,13 @@
           Art.panel(ctx, 240 - vw / 2, 42, vw, 16, 'hud');
           Art.text(ctx, vlbl, 240, 46, { color: sos ? 'red' : voy.status === 'landfall' ? 'brass' : 'steel', align: 'center', shadow: 'dark' });
         }
-        if (Crew.sosList().length) {
+        var sosNow = Crew.sosList();
+        if (sosNow.length) {
           var on = Math.sin(g.time * 8) > 0;
-          Art.text(ctx, '[!] CREW SOS  ' + Crew.sosList()[0].ownerName + '  [A] MAN THE CANNONS', 240, 62, { color: on ? 'red' : 'bone', align: 'center', shadow: 'dark' });
+          var sosTxt = '[!] CREW SOS  ' + sosNow[0].ownerName + '  [A] MAN THE CANNONS';
+          Art.text(ctx, sosTxt, 240, 62, { color: on ? 'red' : 'bone', align: 'center', shadow: 'dark' });
+          var sosW = Math.min(320, Art.textWidth(sosTxt) + 12);
+          g.sosTap = { x: 240 - Math.round(sosW / 2), y: 56, w: sosW, h: 22, owner: sosNow[0].mine ? null : sosNow[0].owner };
         }
       }
 
@@ -1246,6 +1250,7 @@
         var sl = Viewport.clipText('[!] CREW SOS  ' + sosList[0].ownerName, 34);
         Art.panel(ctx, 8, cur, 464, 44, 'hud');
         Art.text(ctx, sl, 240, cur + 15, { color: on ? 'red' : 'bone', align: 'center', scale: 2, shadow: 'dark' });
+        g.sosTap = { x: 8, y: cur - 6, w: 464, h: 56, owner: sosList[0].mine ? null : sosList[0].owner };
         cur += 52;
       }
       /* toasts: transient 2x lines over the water, never a permanent panel */
@@ -1329,6 +1334,7 @@
       var lsosW = Math.min(300, lsw);
       Art.panel(ctx, 8, lcur, lsosW, 44, 'hud');
       Art.text(ctx, Viewport.clipText('[!] CREW SOS  ' + sosList[0].ownerName, Math.floor((lsosW - 20) / 12)), 8 + Math.round(lsosW / 2), lcur + 15, { color: lon ? 'red' : 'bone', align: 'center', scale: 2, shadow: 'dark' });
+      g.sosTap = { x: 8, y: lcur - 4, w: lsosW, h: 52, owner: sosList[0].mine ? null : sosList[0].owner };
       lcur += 48;
     }
     var lshown = 0;

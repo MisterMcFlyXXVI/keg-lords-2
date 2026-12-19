@@ -599,7 +599,7 @@
       case 'resetcrew': Screens.resetAct(h.index); break;
       case 'rest': tavernRest(); break;
       case 'sign': signVoyage(); break;
-      case 'battle': openBattle(null); break;
+      case 'battle': openBattle(h.owner || null); break;
       case 'battle2': openBattle(h.owner); break;
       case 'stage': openStage(); break;
       case 'deck': openDeck(); break;
@@ -1368,7 +1368,7 @@
     ctx.fillStyle = '#12242e';
     ctx.fillRect(0, 0, vw, vh);
     if (cutsceneNow()) {
-      G.hotspots = []; G.nextTap = null;
+      G.hotspots = []; G.nextTap = null; G.sosTap = null;
       Intro.drawCutscene(ctx);
       return;
     }
@@ -1430,7 +1430,7 @@
     } else if (castoffNow()) {
       if (window.Intro && Intro.drawCastoffHud) Intro.drawCastoffHud(ctx, G);
       G.hotspots = [];
-      G.nextTap = null;
+      G.nextTap = null; G.sosTap = null;
     } else {
       UI.drawHUD(ctx, G);
       G.hotspots = G.state === 'play' ? Extras.hudSpots(ctx, G) : [];
@@ -1440,6 +1440,10 @@
       }
       if (G.state === 'play' && G.mode === 'sail' && G.trimTap) G.hotspots.push(G.trimTap);
       if (G.state === 'play' && G.mode === 'sail' && G.spyExitTap) G.hotspots.push(G.spyExitTap);
+      if (G.state === 'play' && G.mode === 'sail' && G.sosTap) {
+        (function (t) { t.fn = function () { openBattle(t.owner || null); }; })(G.sosTap);
+        G.hotspots.push(G.sosTap);
+      }
       if (G.state === 'play' && window.Expedition && Expedition.sailing()) drawExpeditionChips(ctx);
       if (G.state === 'dialog') UI.drawDialogue(ctx, G);
     }
@@ -1982,7 +1986,7 @@
   function resize() {
     var m = window.Viewport ? Viewport.measure() : { mobile: false, w: W, h: H };
     if (window.Viewport) Viewport.setBody();
-    var vw = window.innerWidth, vh = window.innerHeight;
+    var vw = m.vw || window.innerWidth, vh = m.vh || window.innerHeight;
     if (m.mobile) {
       /* mobile: 2x retina backing buffer matches the logical glass aspect so the viewport fills edge to edge */
       if (canvas.width !== m.w * DENSITY || canvas.height !== m.h * DENSITY) { canvas.width = m.w * DENSITY; canvas.height = m.h * DENSITY; }

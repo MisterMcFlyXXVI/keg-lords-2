@@ -1212,7 +1212,7 @@
       Art.panel(ctx, 40, 132, 400, 56, 'parch');
       Art.text(ctx, '[!] CREW SOS', 240, 140, { color: blink ? 'red' : 'ink', align: 'center', scale: 2, shadow: null });
       Art.text(ctx, 'MAN CANNONS', 240, 162, { color: 'brown', align: 'center', scale: 2, shadow: null });
-      hot.push({ x: 40, y: 132, w: 400, h: 56, act: 'battle' });
+      hot.push({ x: 40, y: 132, w: 400, h: 56, act: 'battle', owner: info.friend ? info.friend.id : null });
     } else if (pe) {
       var bl = Math.sin(g.time * 8) > 0;
       Art.panel(ctx, 30, 132, 420, 56, 'parch');
@@ -1305,7 +1305,7 @@
       var blink = Math.sin(g.time * 8) > 0;
       Art.panel(ctx, 113, 78, 466, 28, 'parch');
       Art.text(ctx, '[!] CREW SOS - MAN CANNONS', 121, 85, { color: blink ? 'red' : 'ink', scale: 2, shadow: null });
-      hot.push({ x: 113, y: 78, w: 466, h: 28, act: 'battle' });
+      hot.push({ x: 113, y: 78, w: 466, h: 28, act: 'battle', owner: info.friend ? info.friend.id : null });
     } else if (pe) {
       var bl = Math.sin(g.time * 8) > 0;
       Art.panel(ctx, 113, 78, 466, 28, 'parch');
@@ -1410,7 +1410,7 @@
       var blink = Math.sin(g.time * 8) > 0;
       Art.panel(ctx, 150, 50, 200, 24, 'parch');
       Art.text(ctx, '[!] CREW SOS  MAN CANNONS', 250, 58, { color: blink ? 'red' : 'ink', align: 'center', shadow: null });
-      hot.push({ x: 150, y: 34, w: 200, h: 56, act: 'battle' });
+      hot.push({ x: 150, y: 34, w: 200, h: 56, act: 'battle', owner: friend ? friend.id : null });
     }
     /* the cooked meal and its quality, so the buff is readable at the helm */
     if (window.Extras) {

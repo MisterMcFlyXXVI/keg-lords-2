@@ -52,8 +52,21 @@
   /* Classify the live window. Desktop keeps the historical 480x320 GBA
    * presentation; phones get a proportional buffer that fills the glass. */
   function measure() {
-    var vw = Math.max(1, window.innerWidth || 480);
-    var vh = Math.max(1, window.innerHeight || 320);
+    var fullW = Math.max(1, window.innerWidth || 480);
+    var fullH = Math.max(1, window.innerHeight || 320);
+    var raw = readSafePx();
+    try {
+      /* the stage's used top is the resolved safe-area offset, even if env() stays opaque in JS */
+      var stageEl = document.getElementById('stage');
+      if (stageEl && typeof getComputedStyle === 'function') {
+        var stTop = parseFloat(getComputedStyle(stageEl).top);
+        if (isFinite(stTop) && stTop > raw.top) raw.top = stTop;
+      }
+    } catch (e) { }
+    /* the shell starts below the top safe area (CSS), so the playable glass is shorter */
+    var topCss = Math.min(raw.top, fullH - 1);
+    var vw = fullW;
+    var vh = Math.max(1, fullH - topCss);
     var portrait = vw <= 540 && vh > vw * 1.15;
     var landscape = !portrait && vh <= 500 && vw >= 600 && vw / vh >= 1.45;
     V.vw = vw; V.vh = vh;
@@ -72,11 +85,10 @@
     }
     V.scaleX = V.vw / V.w;
     V.scaleY = V.vh / V.h;
-    /* safe-area insets converted from CSS pixels to buffer units */
-    var raw = readSafePx();
+    /* side and bottom insets stay in buffer units; the top inset is already applied by #stage */
     V.safeCss = raw;
     V.safe = {
-      top: Math.ceil(raw.top / Math.max(0.01, V.scaleY)),
+      top: 0,
       right: Math.ceil(raw.right / Math.max(0.01, V.scaleX)),
       bottom: Math.ceil(raw.bottom / Math.max(0.01, V.scaleY)),
       left: Math.ceil(raw.left / Math.max(0.01, V.scaleX))

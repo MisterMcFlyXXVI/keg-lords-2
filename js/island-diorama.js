@@ -223,9 +223,9 @@
     var p = VPM();
     if (!(p && p.mobile)) return { x0: 0, y0: 0, x1: W, y1: H, w: W, h: H };
     var f = FRAME();
-    /* keep the diorama HUD clear of the notch, status bar and home indicator */
+    /* keep the diorama HUD clear of the notch and home indicator; the top safe area is applied by #stage */
     var saf = (window.Viewport && Viewport.safe) || { top: 0, right: 0, bottom: 0, left: 0 };
-    var x0 = -f.x + (saf.left || 0), y0 = -f.y + (saf.top || 0);
+    var x0 = -f.x + (saf.left || 0), y0 = -f.y;
     var x1 = p.w - f.x - (saf.right || 0), y1 = p.h - f.y - (saf.bottom || 0);
     if (x1 <= x0) x0 = x1 = 0;
     if (y1 <= y0) y0 = y1 = 0;
