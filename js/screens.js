@@ -823,7 +823,11 @@
     if (v.status === 'landfall' && !v.stageDone) btn('ISLAND STAGE', 'stage');
     btn('WATCH VOYAGE', 'deck');
     if (!v.firstMate) btn('CALL FIRST MATE', 'mate');
-    btn('NEW VOYAGE', 'sign');
+    /* a sailing voyage can only be cancelled (signing another would do nothing); two taps, the first arms it */
+    if (v.status === 'sailing') {
+      var armed = !!(g.cancelArm && Date.now() - g.cancelArm < 4000);
+      btn(armed ? 'TAP TO CONFIRM' : 'CANCEL COURSE', 'cancelcourse', armed ? '#c1121f' : '');
+    } else btn('NEW VOYAGE', 'sign');
     btn('CREW ROSTER', 'crew');
     hot.push({ x: 20, y: 36, w: 300, h: 12, act: 'close' });
 

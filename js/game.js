@@ -569,6 +569,7 @@
       case 'resetcrew': Screens.resetAct(h.index); break;
       case 'rest': tavernRest(); break;
       case 'sign': signVoyage(); break;
+      case 'cancelcourse': cancelCourseTap(); break;
       case 'battle': openBattle(null); break;
       case 'battle2': openBattle(h.owner); break;
       case 'stage': openStage(); break;
@@ -876,6 +877,21 @@
     G.state = 'play'; G.signedAt = Date.now();
     Chiptune.sfx('sail');
     addToast('VOYAGE SIGNED: ' + v.toName + '  ETA ' + Crew.fmtMs(Crew.timeLeft(v)), 'gold');
+  }
+  /* Cancel a sailing course from the Voyage Table. The first tap arms it, a second tap within 4s confirms;
+     the sloop stays wherever the route clock says she is. Only valid on the voyage screen. */
+  function cancelCourseTap() {
+    if (G.state !== 'voyage' || !window.Expedition || !Expedition.cancelCourse) return;
+    var v = Crew.voyage();
+    if (!v || v.status !== 'sailing') { Chiptune.sfx('error'); G.cancelArm = 0; return; }
+    if (!G.cancelArm || Date.now() - G.cancelArm >= 4000) {
+      G.cancelArm = Date.now(); Chiptune.sfx('ui');
+      addToast('TAP AGAIN TO CANCEL THE COURSE', 'gold');
+      return;
+    }
+    G.cancelArm = 0;
+    if (Expedition.cancelCourse()) { G.state = 'play'; Chiptune.sfx('ui'); }
+    else { Chiptune.sfx('error'); addToast('TOO LATE, SHE IS ARRIVING', 'grey'); }
   }
   function assignMate() {
     var friends = Crew.friends();
@@ -1960,7 +1976,7 @@
     save: save, load: load, newGame: newGame,
     ensureLead: ensureLead, requestLead: requestLead, completeMapAt: completeMapAt,
     stageComplete: stageComplete, openBattle: openBattle, openDeck: openDeck,
-    signVoyage: signVoyage, buyItem: buyItem, equipItem: equipItem,
+    signVoyage: signVoyage, cancelCourseTap: cancelCourseTap, buyItem: buyItem, equipItem: equipItem,
     donate: donate, equipItemById: equipItem, openStage: openStage,
     toast: addToast,
     exploreShore: exploreShore,
