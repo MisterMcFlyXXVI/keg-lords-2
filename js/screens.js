@@ -517,8 +517,9 @@
     return sh;
   }
   /* action buttons: in the portrait flow below the cards, or stacked in the landscape rail. Returns the next free y. */
-  function mActions(ctx, sh, list, y) {
-    var port = sh.port, bh = port ? 60 : 40, gap = port ? 8 : 5;
+  function mActions(ctx, sh, list, y, opt) {
+    opt = opt || {};
+    var port = sh.port, bh = opt.bh || (port ? 60 : 40), gap = opt.gap || (port ? 8 : 5);
     var x = port ? sh.x : sh.rail.x, w = port ? sh.w : sh.rail.w;
     var yy = port ? y : sh.rail.y;
     list.forEach(function (a) {
@@ -1649,13 +1650,14 @@
 
   window.Screens = {
     resetAct: resetAct, resetOpen: function () { return RESET.step > 0; },
-    stage: function (ctx, title, fn, g, o) { return isMob() ? mobileCabinet(ctx, title, fn, g, o) : fn(ctx, g); },
+    stage: function (ctx, title, fn, g, o) { return (isMob() && !(o && o.native)) ? mobileCabinet(ctx, title, fn, g, o) : fn(ctx, g); },
     stageOrigin: function (o) {
       o = o || {}; var port = Viewport.portrait;
       return { x: port ? 0 : Math.round((Viewport.w - W) / 2), y: port ? (o.top !== undefined ? o.top : Math.round((Viewport.h - H) / 2)) : 0 };
     },
     drawShop: drawShop, drawTavern: drawTavern, drawTally: drawTally,
     drawVoyage: drawVoyage, drawCrew: drawCrew, drawDeck: drawDeck, drawDeckBackdrop: drawDeckBackdrop,
-    deckBarrel: deckBarrel, bar: bar, CATS: CATS
+    shell: mScreen, btn: mBtn, actions: mActions, bar: bar,
+    deckBarrel: deckBarrel, CATS: CATS
   };
 })();
