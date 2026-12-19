@@ -5,7 +5,7 @@
   'use strict';
 
   var root = null, bodyEl = null, msgText = '', msgKind = '';
-  var F = { email: '', password: '', worldName: '', code: '', pirate: '' };   /* form values survive re-renders */
+  var F = { email: '', password: '', worldName: '', code: '', pirate: '', otp: '', otpSent: false };   /* form values survive re-renders */
   var view = { choice: null, busy: false, status: '' };
   var pushTimer = null, pushing = false, lastPull = 0, lastPush = 0;
 
@@ -212,14 +212,22 @@
       Cloud.signUp(F.email, F.password).then(function (r) {
         F.password = '';
         if (r.signedIn) return afterSignIn().then(function () { say('ACCOUNT CREATED. YOUR LOCAL SAVE MOVED INTO THE CLOUD.', 'ok'); });
-        if (r.exists) return say('THAT E-MAIL ALREADY HAS AN ACCOUNT. TAP SIGN IN WITH YOUR PASSWORD, OR E-MAIL ME A MAGIC LINK.', 'err');
+        if (r.exists) return say('THAT E-MAIL ALREADY HAS AN ACCOUNT. TAP SIGN IN WITH YOUR PASSWORD, OR E-MAIL ME A CODE.', 'err');
         say('CHECK YOUR E-MAIL TO CONFIRM, THEN TAP THE LINK OR SIGN IN.', 'ok');
       }).catch(function (e) { say(nice(e), 'err'); }).then(function () { busy(false); });
+    },
+    verify: function () {
+      if (!needEmail()) return;
+      if (F.otp.replace(/\D/g, '').length < 6) return say('ENTER THE 6-DIGIT CODE FROM THE E-MAIL.', 'err');
+      busy(true);
+      Cloud.verifyCode(F.email, F.otp).then(function () { F.otp = ''; F.otpSent = false; F.password = ''; return afterSignIn(); })
+        .then(function () { say('SIGNED IN. YOUR PIRATE IS BOUND.', 'ok'); })
+        .catch(function (e) { say(nice(e), 'err'); }).then(function () { busy(false); });
     },
     magic: function () {
       if (!needEmail()) return;
       busy(true);
-      Cloud.magicLink(F.email).then(function () { say('MAGIC LINK SENT. OPEN IT ON THIS DEVICE.', 'ok'); })
+      Cloud.magicLink(F.email).then(function () { F.otpSent = true; say('E-MAIL SENT. TYPE THE 6-DIGIT CODE FROM IT BELOW.', 'ok'); render(); })
         .catch(function (e) { say(nice(e), 'err'); }).then(function () { busy(false); });
     },
     signout: function () {
@@ -302,7 +310,8 @@
         + '<input id="fEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="E-MAIL" value="' + esc(F.email) + '">'
         + '<input id="fPass" type="password" autocomplete="current-password" placeholder="PASSWORD (6+)" value="' + esc(F.password) + '">'
         + '<div class="row">' + btn('signin', 'SIGN IN') + btn('signup', 'CREATE ACCOUNT') + '</div>'
-        + '<div class="row">' + btn('magic', 'E-MAIL ME A MAGIC LINK', 'wide') + '</div>';
+        + '<div class="row">' + btn('magic', F.otpSent ? 'SEND A NEW CODE' : 'E-MAIL ME A CODE', 'wide') + '</div>'
+        + (F.otpSent ? '<div class="row"><input id="fOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="6-DIGIT CODE" value="' + esc(F.otp) + '">' + btn('verify', 'SIGN IN') + '</div>' : '');
     } else {
       h += '<p>SIGNED IN AS <b>' + esc(Cloud.email()) + '</b>' + (view.status ? '<br><span class="dim">' + esc(view.status) + '</span>' : '') + '</p>';
       if (view.choice) {
@@ -391,6 +400,7 @@
       var id = ev.target.id;
       if (id === 'fEmail') F.email = ev.target.value.trim();
       else if (id === 'fPass') F.password = ev.target.value;
+      else if (id === 'fOtp') { F.otp = ev.target.value.replace(/\D/g, ''); ev.target.value = F.otp; }
       else if (id === 'fWorld') F.worldName = ev.target.value;
       else if (id === 'fCode') { F.code = ev.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); ev.target.value = F.code; }
       else if (id === 'fPirate') F.pirate = ev.target.value;

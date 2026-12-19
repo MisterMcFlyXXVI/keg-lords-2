@@ -159,6 +159,12 @@
     return raw('POST', '/auth/v1/otp?redirect_to=' + encodeURIComponent(redirectTo()), { email: email, create_user: true })
       .then(function () { return { sent: true }; });
   }
+  /* the 6-digit code from the same e-mail: works inside a Home Screen app, where links cannot */
+  function verifyCode(email, token) {
+    if (!CONFIGURED) return Promise.reject(new Error('OFFLINE'));
+    return raw('POST', '/auth/v1/verify', { type: 'email', email: email, token: String(token).replace(/\D/g, '') })
+      .then(function (t) { finishAuth(t); return { signedIn: true }; });
+  }
   function signOut() {
     var tok = sess && sess.access_token;
     storeSession(null);
@@ -212,7 +218,7 @@
     signedIn: function () { return CONFIGURED && !!sess; },
     userId: function () { return sess ? sess.user.id : ''; },
     email: function () { return sess ? sess.user.email : ''; },
-    signUp: signUp, signIn: signIn, magicLink: magicLink, signOut: signOut,
+    signUp: signUp, signIn: signIn, magicLink: magicLink, verifyCode: verifyCode, signOut: signOut,
     consumeHash: consumeHash, refresh: refresh,
     rpc: rpc, select: select, insert: insert, patch: patch,
     onAuth: function (fn) { listeners.push(fn); },
