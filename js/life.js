@@ -583,8 +583,10 @@
       if (np < 0.5) P(ctx, '#ffffff', nx - 1, ny + 2);
     }
   }
-  function surfacingSiren(ctx, x, y, t, seed, k) {
-    /* brief head-and-shoulders surfacing with a tail arc and ripple cues */
+  function surfacingSiren(ctx, x, y, t, seed, k, s) {
+    /* brief head-and-shoulders surfacing with a tail arc and ripple cues; s=2 is the near-lane 2x pose */
+    var big = s === 2;
+    if (big) { ctx.save(); ctx.translate(x, y); ctx.scale(2, 2); ctx.translate(-x, -y); }
     var rise = Math.max(0, Math.min(1, k));
     var yy = y + Math.round((1 - rise) * 12);
     var bob = Math.round(Math.sin(t * 3 + seed) * 1);
@@ -613,6 +615,132 @@
     R(ctx, '#1f6f76', x - 4, yy + 5 + bob, 10, 3);
     /* one clear note above the water */
     P(ctx, '#9ffcff', x + 9, yy - 16 + bob); R(ctx, '#9ffcff', x + 9, yy - 16 + bob, 1, 4); P(ctx, '#9ffcff', x + 11, yy - 13 + bob);
+    if (big) ctx.restore();
+  }
+
+  /* Watch Voyage view: the sea streams left -> right past the bow (the ship faces left, wake trails right).
+     Flotsam, siren rocks, surfacing mermaids, fish schools and a patrol fin live on endless virtual-x lanes so
+     every item drifts across the view with depth parallax instead of sitting in a fixed screen cell. */
+  function tripLife(ctx, x0, seaTop, x1, bottom, t, trav, wake, noSirens) {
+    var spanY = Math.max(1, bottom - seaTop);
+    var spanX = Math.max(1, x1 - x0);
+    function depth(y) { return Math.max(0, Math.min(1, (y - seaTop) / spanY)); }
+    function laneSpeed(y) { return trav * (0.42 + depth(y) * 0.88); }
+    function foamTrail(x, y, t, seed, len) {
+      for (var i = 0; i < len; i++) {
+        var fx = x - 12 - i * 8 + Math.sin(t * 2.2 + seed + i) * 1.5;
+        if (fx < x0 - 8 || fx > x1 + 8) continue;
+        R(ctx, i % 2 ? '#9fe3f2' : '#e8fbff', fx, y + (i & 1), 4 + ((i + seed) % 3) * 2, 1);
+        if (i % 2 === 0) R(ctx, '#bfe8f3', fx + 2, y + 1 - (i & 1), 2, 1);
+      }
+    }
+
+    /* floating barrels, crates and splintered planks: one endless lane every 92px of depth */
+    var laneStep = 92;
+    for (var ly = seaTop + 24; ly < bottom - 10; ly += laneStep) {
+      var rowSeed = h2(Math.round(ly), 41);
+      var fy = Math.min(bottom - 8, ly + (rowSeed % 16));
+      var df = laneSpeed(fy), sc = t * df;
+      var gap = 240 + (h2(Math.round(ly), 53) % 150);
+      var off = h2(Math.round(ly), 59) % gap;
+      var k0 = Math.floor((x0 - sc - off) / gap) - 1, k1 = Math.ceil((x1 - sc - off) / gap) + 1;
+      for (var k = k0; k <= k1; k++) {
+        var iid = h2(k + 700, Math.round(ly) + 11);
+        var bx = k * gap + off + (iid % 110) - 55 + sc + Math.sin(t * 1.2 + k * 1.3 + rowSeed) * 2.2;
+        if (bx < x0 - 22 || bx > x1 + 22) continue;
+        var by = fy + (iid % 10) + Math.sin(t * 1.9 + k * 1.1 + rowSeed) * 1.2;
+        flotsam(ctx, Math.round(bx), Math.round(by), iid % 3, t, iid % 97);
+      }
+    }
+
+    /* sea-stack sirens on two horizon-side lanes, singing while they stream past */
+    if (!noSirens) {
+      for (var rl = 0; rl < 2; rl++) {
+        var ry = seaTop + spanY * (rl ? 0.56 : 0.32);
+        if (ry > bottom - 24) ry = bottom - 24;
+        var rseed = h2(rl + 91, 23);
+        var rgap = (rl ? 590 : 470) + (rseed % 130);
+        var roff = (rseed * 7) % rgap;
+        var rsc = t * trav * (0.46 + rl * 0.12);
+        var rk0 = Math.floor((x0 - rsc - roff) / rgap) - 1, rk1 = Math.ceil((x1 - rsc - roff) / rgap) + 1;
+        for (var rk = rk0; rk <= rk1; rk++) {
+          var rid = h2(rk + 400, rl + 7);
+          var rx = rk * rgap + roff + rsc + Math.sin(t * 0.55 + rk * 1.7 + rl) * 6;
+          if (rx < x0 - 44 || rx > x1 + 44) continue;
+          var ryy = ry + Math.sin(t * 0.9 + rid) * 1.2;
+          foamTrail(Math.round(rx) - 14, Math.round(ryy) + 2, t, rid, 4);
+          sirenRock(ctx, Math.round(rx), Math.round(ryy), t, rid);
+        }
+      }
+    }
+
+    /* surfacing mermaids on three lanes; the nearest lane renders 2x with a longer wake */
+    if (!noSirens) {
+      var mLanes = [
+        { f: 0.40, size: 1, gap: 330 },
+        { f: 0.70, size: 1, gap: 410 },
+        { f: 0.93, size: 2, gap: 640 }
+      ];
+      for (var ml = 0; ml < mLanes.length; ml++) {
+        var L = mLanes[ml];
+        var my = Math.min(bottom - 14, seaTop + spanY * L.f);
+        var mseed = h2(ml + 51, 29);
+        var mgap = L.gap + (mseed % 110);
+        var moff = Math.round(mseed * 0.37) % mgap;
+        var msc = t * laneSpeed(my);
+        var mk0 = Math.floor((x0 - msc - moff) / mgap) - 1, mk1 = Math.ceil((x1 - msc - moff) / mgap) + 1;
+        for (var mk = mk0; mk <= mk1; mk++) {
+          var mid = h2(mk + 300, ml + 13);
+          var mx = mk * mgap + moff + msc + Math.sin(t * 0.8 + mk + ml) * 3;
+          if (mx < x0 - 36 || mx > x1 + 36) continue;
+          var mper = (L.size === 2 ? 8.5 : 6.2) + (mid % 30) / 10;
+          var mph = ((t + (mid % 100) / 100 * mper) % mper + mper) % mper / mper;
+          if (mph > 0.44) continue;
+          var mr = Math.sin(mph / 0.44 * Math.PI);
+          if (mr < 0.10) continue;
+          var mmy = my + (mid % 8) - 4;
+          foamTrail(Math.round(mx) - (L.size === 2 ? 22 : 12), Math.round(mmy) + 3, t, mid, L.size === 2 ? 6 : 3);
+          surfacingSiren(ctx, Math.round(mx), Math.round(mmy), t, mid, mr, L.size);
+        }
+      }
+    }
+
+    /* leaping fish school: one silver burst crossing every few seconds, riding the same current */
+    var fper = 7.2;
+    var fph = ((t % fper) + fper) % fper / fper;
+    if (fph < 0.30) {
+      var ft = fph / 0.30;
+      var baseY = Math.min(bottom - 24, seaTop + spanY * 0.62);
+      if (baseY > seaTop + 8) {
+        var travelX = x0 - 26 + ft * (spanX + 52);
+        for (var j = 0; j < 5; j++) {
+          var u = ft + (j - 2) * 0.04;
+          if (u < 0 || u > 1) continue;
+          var lx = travelX - (j - 2) * 14;
+          var arc = Math.sin(u * Math.PI);
+          var ly2 = baseY + (j % 2) * 5 - Math.round(arc * (10 + (j % 2) * 5));
+          if (arc < 0.32) {
+            P(ctx, '#e8fbff', lx - 6, baseY + 2); P(ctx, '#bfe8f3', lx - 8, baseY + 1); P(ctx, '#ffffff', lx - 5, baseY + 3);
+          }
+          leapFish(ctx, lx, ly2, 1, j === 2);
+          if (arc > 0.5 && j % 2 === 0) P(ctx, '#bfe8f3', lx - 2, ly2 + 3);
+        }
+      }
+    }
+
+    /* a patrolling shark fin in the middle distance */
+    var sper = 13 + (h2(7, 9) % 5);
+    var sph = ((t % sper) + sper) % sper / sper;
+    if (sph < 0.7) {
+      var sy = Math.min(bottom - 26, seaTop + spanY * 0.50) + Math.sin(t * 2.1 + 2) * 2;
+      if (sy > seaTop + 12) {
+        var sxf = x0 - 24 + (sph / 0.7) * (spanX + 48);
+        sharkFin(ctx, sxf, sy, 1, t, 17);
+        if (Math.floor(t * 3) % 3 === 0) { P(ctx, '#bfe8f3', sxf - 10, sy + 4); P(ctx, '#e8fbff', sxf - 14, sy + 3); }
+      }
+    }
+
+    if (wake) wakeRibbons(ctx, wake, t);
   }
 
   /* mode 'world' uses world coordinates; 'view' uses the 480x320 / 480x1039 screen buffer. */
@@ -676,6 +804,13 @@
         R(ctx, '#e9e6dd', gx - 2, gy - flap, 2, 1); R(ctx, '#e9e6dd', gx + 3, gy - flap, 2, 1);
         P(ctx, '#d4a84f', gx + 3, gy + 1);
       }
+    }
+
+    /* view mode (Watch Voyage + menu backdrop): stream the sea life past the ship on endless lanes */
+    if (!worldMode) {
+      var ib = o.itemBottom !== undefined ? Math.min(y1, Math.max(seaTop + 8, o.itemBottom)) : y1;
+      tripLife(ctx, x0, seaTop, x1, ib, t, o.travel || 0, o.wake, noSirens);
+      return;
     }
 
     /* shark fins cruising through open water */

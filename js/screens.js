@@ -922,6 +922,141 @@
       spec: isMate ? shipSpecFor(friend) : Cosmetics.shipSpec()
     };
   }
+  /* Watch Voyage world speed: the whole sea (life lanes, foam streaks, isle surf) streams left -> right
+     at this pace while under sail, and holds still when the crew has anchored for an encounter. */
+  function tripPace(v) {
+    if (!v || v.status !== 'sailing') return 0;
+    return v.limping ? 22 : 40;
+  }
+  function tripProgress(v) {
+    if (!v) return 0;
+    if (v.status === 'landfall' || v.status === 'arrived') return 1;
+    var total = (v.arrivalAt || 0) - (v.startedAt || 0);
+    if (!(total > 0)) return 0;
+    return Math.max(0, Math.min(1, 1 - Crew.timeLeft(v) / total));
+  }
+  /* Flat destination isle on the horizon: a speck at cast-off that swells into a headland with palms,
+     a pale beach and a harbour lamp as the voyage nears its port. */
+  function distantIsle(ctx, g, v, o) {
+    if (o.isleX === undefined) return;
+    var p = tripProgress(v);
+    var k = o.isleK || 1;
+    var x = Math.round(o.isleX);
+    var hy = Math.round(o.horizon) + (v.status === 'sailing' ? Math.round(Math.sin(g.time * 1.1)) : 0);
+    var halfW = Math.max(5, Math.round((9 + 31 * p) * k));
+    var rise = Math.max(3, Math.round((4 + 16 * p) * k));
+    var hill = Math.max(3, Math.round((5 + 17 * p) * k));
+    /* sea-level shadow / surf line under the isle */
+    rr(ctx, '#0f3042', x - halfW - 2, hy + 1, halfW * 2 + 4, 1);
+    rr(ctx, '#bfe8f3', x - Math.round(halfW * 0.55), hy + 2, Math.max(4, Math.round(halfW * 0.9)), 1);
+    /* rock foot: cool blue-green silhouette that warms as the isle draws near */
+    var footY = hy - rise;
+    rr(ctx, p > 0.6 ? '#2c5c4d' : '#254b56', x - halfW, footY, halfW * 2, rise);
+    /* stepped headland: four stacked terraces narrowing toward the crown */
+    var steps = 4;
+    for (var si = 0; si < steps; si++) {
+      var frac = (si + 1) / steps;
+      var sw = Math.max(4, Math.round(halfW * 2 * (1 - 0.68 * frac)));
+      var sh = Math.max(2, Math.round(hill / steps));
+      var sx0 = x - Math.round(sw / 2) + ((si & 1) ? Math.round(k) : -Math.round(k));
+      var sy0 = footY - sh * (si + 1);
+      rr(ctx, si === steps - 1 ? '#1d5243' : (si & 1 ? '#235c4a' : '#2a6650'), sx0, sy0, sw, sh);
+      if (si < steps - 1) rr(ctx, '#1b4c40', sx0 + sw - Math.max(2, Math.round(4 * k)), sy0, Math.max(2, Math.round(4 * k)), sh);
+    }
+    /* two flat crowns of trees on the terraces once resolved */
+    if (p > 0.5) {
+      var tw = Math.max(2, Math.round(5 * k));
+      rr(ctx, '#144233', x - Math.round(halfW * 0.44), footY - Math.round(hill * 0.62), tw, Math.max(2, Math.round(2 * k)));
+      rr(ctx, '#1d5a3a', x - Math.round(halfW * 0.44) - Math.max(1, Math.round(2 * k)), footY - Math.round(hill * 0.62) - Math.max(1, Math.round(k)), tw + Math.max(2, Math.round(4 * k)), Math.max(1, Math.round(k)));
+      rr(ctx, '#144233', x + Math.round(halfW * 0.22), footY - Math.round(hill * 0.82), tw, Math.max(2, Math.round(3 * k)));
+      rr(ctx, '#1d5a3a', x + Math.round(halfW * 0.22) - Math.max(1, Math.round(2 * k)), footY - Math.round(hill * 0.82) - Math.max(1, Math.round(k)), tw + Math.max(2, Math.round(4 * k)), Math.max(1, Math.round(k)));
+    }
+    /* pale beach strip and surf where the foot meets the sea */
+    if (p > 0.12) {
+      var bw = Math.max(4, Math.round(halfW * 1.12));
+      rr(ctx, '#d9c28e', x - bw, hy - Math.max(1, Math.round(2 * k)), bw * 2, Math.max(1, Math.round(2 * k)));
+      rr(ctx, '#fff3d0', x - Math.round(bw * 0.62), hy, Math.max(4, Math.round(bw * 1.24)), Math.max(1, Math.round(k)));
+    }
+    /* palms on the forward slope once the isle is close */
+    if (p > 0.55) {
+      var pxp = Math.max(1, Math.round(1.6 * k));
+      for (var pi = 0; pi < 2; pi++) {
+        var tx = x - Math.round(halfW * (pi ? 0.30 : 0.62)) + pi * Math.round(3 * k);
+        var ty = footY - Math.round(hill * 0.62) + Math.round(2 * k);
+        var th = Math.round((7 + (pi ? 0 : 3)) * k);
+        rr(ctx, '#0f3327', tx, ty - th, Math.max(1, pxp - 1), th);
+        rr(ctx, '#1d5a3a', tx - pxp * 2, ty - th - Math.max(1, Math.round(k)), pxp * 5, Math.max(1, Math.round(k)));
+        rr(ctx, '#0f3327', tx - pxp * 3, ty - th + Math.max(1, Math.round(k)), pxp * 2, Math.max(1, Math.round(k)));
+        rr(ctx, '#0f3327', tx + pxp * 2, ty - th + Math.max(1, Math.round(k)), pxp * 2, Math.max(1, Math.round(k)));
+        rr(ctx, '#2f7a4c', tx - pxp, ty - th - Math.max(2, Math.round(2 * k)), pxp * 3, Math.max(1, Math.round(k)));
+      }
+    }
+    /* harbour lamp and drifting glints near port */
+    if (p > 0.35) {
+      var lx = x + Math.round(halfW * 0.56), ly = footY - Math.round(rise * 0.4) + Math.round(2 * k);
+      rr(ctx, '#14100c', lx - 1, ly - Math.max(2, Math.round(3 * k)), Math.max(3, Math.round(3 * k)), Math.max(3, Math.round(3 * k)));
+      if (Math.sin(g.time * 2.6) > -0.2) {
+        rr(ctx, '#ffd76a', lx, ly - Math.max(1, Math.round(2 * k)), Math.max(1, Math.round(k)), Math.max(2, Math.round(2 * k)));
+        rr(ctx, '#fff3d0', lx, ly - Math.max(1, Math.round(2 * k)), 1, Math.max(1, Math.round(k)));
+      }
+      if (p > 0.7) {
+        var gs = (g.time * 2.2) % 1;
+        rr(ctx, '#fff3d0', x + Math.round(halfW * (0.35 + gs * 0.4)), footY - Math.round(hill * 0.5) - Math.round(gs * 6 * k), 1, 1);
+        rr(ctx, '#bfe8f3', x - Math.round(halfW * (0.5 - gs * 0.3)), footY - Math.round(rise * 0.5) - Math.round(gs * 5 * k), 1, 1);
+      }
+    }
+  }
+  /* Hard white curl and droplets thrown back from the bow as it cuts the swell. */
+  function tripBowSpray(ctx, bx, wy, t, sc, W) {
+    if (bx < 0 || bx > W) return;
+    var s = sc || 1;
+    var px = Math.round(bx), py = Math.round(wy) + 2;
+    for (var i = 0; i < 7; i++) {
+      var ph = (t * 2.4 + i * 0.17) % 1;
+      var fx2 = px + Math.round(i * 3 * s) - 2 + Math.round(ph * 7 * s);
+      var fy2 = py - 2 - Math.round(ph * (3 + i) * 0.8 * s);
+      rr(ctx, i % 3 === 0 ? '#ffffff' : '#e8fbff', fx2, fy2, Math.max(2, Math.round(2 * s)), 1);
+      if (i % 2 === 0) rr(ctx, '#bfe8f3', fx2 + Math.round(2 * s), fy2 + 1, Math.max(1, Math.round(s)), 1);
+    }
+    rr(ctx, '#e8fbff', px - Math.round(2 * s), py - 1, Math.round(10 * s), 1);
+    rr(ctx, '#ffffff', px, py - 2, Math.round(6 * s), 1);
+    rr(ctx, '#bfe8f3', px - Math.round(5 * s), py, Math.round(14 * s), 1);
+  }
+  /* Supply barrels that drift left -> right past the watch ship: gentle current, bobbing and a foam
+     wake, with the tap target travelling with each barrel. */
+  function tripBarrels(ctx, g, v, W, cfg, out) {
+    var count = Math.max(0, 3 - (v.barrelsCollected || 0));
+    if (!count || !cfg || !(window.Px && Px.B && Px.B.barrel)) return;
+    var im = Px.B.barrel, sc = cfg.scale || 1;
+    var bw = Math.round(im.width * sc), bh = Math.round(im.height * sc);
+    var span = W + 96;
+    var moving = v.status === 'sailing';
+    var spdBase = moving ? (cfg.speed || 12) : 0;
+    for (var b = 0; b < count && b < 3; b++) {
+      var spd = spdBase + (moving ? b * 4 : 0);
+      var raw = ((cfg.offset || 0) + b * (span / 3) + g.time * spd) % span;
+      if (raw < 0) raw += span;
+      var bx = Math.round(raw) - 48;
+      var bobY = Math.sin(g.time * 2.1 + b * 1.9);
+      var by = Math.round((cfg.y || 0) + b * (cfg.step || 12) + bobY * 2);
+      if (bx < -bw - 12 || bx > W + 12) continue;
+      ctx.fillStyle = 'rgba(8,30,44,.42)'; ctx.fillRect(bx - 2, by + bh - 3, bw + 6, 4);
+      rr(ctx, '#bfe8f3', bx - 4, by + bh + 2, 5, 1); rr(ctx, '#bfe8f3', bx - 10, by + bh + 2, 2, 1);
+      rr(ctx, '#ffffff', bx + 2, by + bh + 2, 1, 1); rr(ctx, '#ffffff', bx + bw - 2, by + bh + 1, 1, 1);
+      rr(ctx, '#bfe8f3', bx + 1, by + bh - 1, Math.max(2, bw - 2), 1);
+      ctx.drawImage(im, bx, by, bw, bh);
+      if (out) out.push({ x: bx, y: by, w: bw, h: bh, index: b });
+    }
+  }
+  function addBarrelHot(hot, spots, cfg) {
+    if (!spots || !cfg) return;
+    var pad = cfg.pad || 8, mh = cfg.minHit || 48;
+    for (var i = 0; i < spots.length; i++) {
+      var s = spots[i];
+      hot.push({ x: s.x - pad, y: s.y - pad, w: Math.max(mh, s.w + pad * 2), h: Math.max(mh, s.h + pad * 2), act: 'barrel', index: s.index });
+    }
+  }
+
   /* Flat GBA sea, open-sea life/wake and the 3/4 ship. Shared by Watch Voyage, its frozen menu
      backdrop and the desktop legacy view so every path has the same living ocean. */
   function deckScene(ctx, g, info, o) {
@@ -937,28 +1072,36 @@
       ShipRaster.seaScene(ctx, g.time, { w: W, h: H, horizon: hor, night: nightV, dark: atk });
       ShipRaster.gulls(ctx, g.time, hor, W, o.gullY);
     } else {
-      R(ctx, 0, 0, W, H, '#12303f');
+      rr(ctx, '#12303f', 0, 0, W, H);
     }
+    var pace = tripPace(v);
+    var seaFloor = o.itemBottom !== undefined ? o.itemBottom : H;
     if (window.Life && Life.openSea) {
       Life.openSea(ctx, 0, hor, W, H, g.time, {
-        mode: 'view', horizon: hor,
-        wake: { x: sx + (o.wakeDx || 26), y: sy + (o.wakeDy || 8), dir: -1, s: (o.wakeS || 1.15), len: 54, strength: 1 }
+        mode: 'view', horizon: hor, travel: pace, itemBottom: seaFloor,
+        wake: { x: sx + (o.wakeDx || 26), y: sy + (o.wakeDy || 8), dir: -1, s: (o.wakeS || 1.15), len: moving ? 76 : 54, strength: 1 }
       });
     }
+    distantIsle(ctx, g, v, { isleX: o.isleX, isleK: o.isleK, horizon: hor });
+    if (o.barrels) tripBarrels(ctx, g, v, W, o.barrels, o.barrels.out);
     if (moving) {
-      /* foam lines sliding aft across the swell: the watch view reads as a ship under way */
-      var seaTop = hor + 16, seaBot = H - 8;
+      /* foam streaks streaming left -> right past the hull with depth parallax, clamped to the visible sea */
+      var seaTop = hor + 16, seaBot = Math.min(H - 8, seaFloor - 2);
       if (seaBot > seaTop) {
-        for (var si = 0; si < 7; si++) {
-          var ly = seaTop + ((si * 137 + 43) % (seaBot - seaTop));
-          var lw = 7 + (si % 3) * 4;
-          var lx = W + 30 - ((g.time * (46 + si * 11) + si * 79) % (W + 100));
+        for (var si = 0; si < 9; si++) {
+          var r = si / 8;
+          var ly = seaTop + ((si * 131 + 43) % (seaBot - seaTop));
+          var lw = 6 + (si % 3) * 4 + Math.round(r * 4);
+          var lspd = pace * (0.5 + r * 0.9) + si * 3;
+          var lx = -40 + ((g.time * lspd + si * 97) % (W + 120));
           rr(ctx, si % 2 ? '#9fe0d8' : '#bfe8f3', lx, ly, lw, 1);
           rr(ctx, '#e8fbff', lx + 2, ly - 1, Math.max(2, lw - 4), 1);
+          if (si % 3 === 0) rr(ctx, '#dff8ff', lx + Math.round(lw * 0.4), ly + 1, Math.max(2, Math.round(lw * 0.5)), 1);
         }
       }
     }
-    if (window.ShipRaster && ShipRaster.water) ShipRaster.water(ctx, spec, sx, sy, sc, { flip: false, wake: 1 });
+    var wlGeo = null;
+    if (window.ShipRaster && ShipRaster.water) wlGeo = ShipRaster.water(ctx, spec, sx, sy, sc, { flip: false, wake: 1 });
     var drew = false;
     if (window.ShipRaster && ShipRaster.draw) {
       drew = ShipRaster.draw(ctx, spec, sx, sy, sc, {
@@ -973,6 +1116,7 @@
         cosmetics: cap.captain.cosmetics, mate: cap.isMate ? null : (v.firstMate || null), playing: false, noBarrels: true
       });
     }
+    if (moving && wlGeo && wlGeo.half) tripBowSpray(ctx, wlGeo.x - wlGeo.half, wlGeo.y, g.time, sc, W);
     return { spec: spec, captain: cap.captain, isMate: cap.isMate, atk: atk, drew: drew };
   }
 
@@ -1001,7 +1145,7 @@
         crew: (window.Cosmetics && Cosmetics.framePal) ? Cosmetics.framePal() : null
       });
     } else {
-      R(ctx, 0, 0, vw, vh, '#12303f');
+      rr(ctx, '#12303f', 0, 0, vw, vh);
     }
     /* gentle flat veil keeps menu panels readable without hiding the ship */
     ctx.fillStyle = port ? 'rgba(6,12,18,.24)' : 'rgba(6,12,18,.14)';
@@ -1025,7 +1169,7 @@
     var info = deckInfo(), v = info.v;
     if (!v) {
       if (window.ShipRaster && ShipRaster.seaScene) ShipRaster.seaScene(ctx, g.time, { w: vw, h: vh, horizon: 270 });
-      else R(ctx, 0, 0, vw, vh, '#12303f');
+      else rr(ctx, '#12303f', 0, 0, vw, vh);
       Art.panel(ctx, 30, 360, 420, 180, 'parch');
       Art.text(ctx, 'NO VOYAGE TO WATCH', 240, 392, { color: 'ink', align: 'center', scale: 2, shadow: null });
       Art.text(ctx, 'SIGN A CREW VOYAGE', 240, 428, { color: 'brown', align: 'center', scale: 2, shadow: null });
@@ -1034,22 +1178,16 @@
       return hot;
     }
     var cap = deckCaptain(info), isMate = cap.isMate, atk = v.status === 'under_attack';
-    /* sky + rolling sea + life + wake + ship (ship top is around y=292, well below the plaque) */
-    deckScene(ctx, g, info, { w: vw, h: vh, horizon: 300, shipX: 240, shipY: 505, scale: 1.6, wakeDx: 34, wakeDy: 10, wakeS: 1.22, gullY: 205 });
+    /* sky + rolling sea + streaming life + distant port isle + wake + ship */
+    var bcfg = { y: 550, step: 13, scale: 1.5, speed: 12, offset: 26, minHit: 64, pad: 10, out: [] };
+    deckScene(ctx, g, info, {
+      w: vw, h: vh, horizon: 300, shipX: 240, shipY: 505, scale: 1.6,
+      wakeDx: 34, wakeDy: 10, wakeS: 1.22, gullY: 205,
+      itemBottom: 846, isleX: 84, isleK: 1.35, barrels: bcfg
+    });
 
-    /* supply barrels float in the clear band between ship and action grid */
-    var barrels = Math.max(0, 3 - (v.barrelsCollected || 0));
-    var spots = [[24, 552], [398, 550], [320, 568]];
-    if (barrels && window.Px && Px.B && Px.B.barrel) {
-      var bim = Px.B.barrel, bw = Math.round(bim.width * 1.5), bh = Math.round(bim.height * 1.5);
-      for (var b = 0; b < barrels && b < spots.length; b++) {
-        var bx = spots[b][0], by = spots[b][1] + Math.round(Math.sin(g.time * 2.2 + b) * 2);
-        ctx.fillStyle = 'rgba(8,30,44,.42)'; ctx.fillRect(bx - 2, by + bh - 3, bw + 6, 4);
-        rr(ctx, '#bfe8f3', bx + 2, by + bh + 2, 1, 1); rr(ctx, '#ffffff', bx + bw - 2, by + bh + 1, 1, 1);
-        ctx.drawImage(bim, bx, by, bw, bh);
-        hot.push({ x: bx - 10, y: by - 8, w: Math.max(64, bw + 20), h: Math.max(64, bh + 20), act: 'barrel', index: b });
-      }
-    }
+    /* supply barrels drift through the clear band between ship and action grid; tap targets follow them */
+    addBarrelHot(hot, bcfg.out, bcfg);
 
     /* top-left parchment: ship name once (clipped), route and faction */
     Art.panel(ctx, 8, 8, 300, 112, 'parch');
@@ -1132,7 +1270,7 @@
     var info = deckInfo(), v = info.v;
     if (!v) {
       if (window.ShipRaster && ShipRaster.seaScene) ShipRaster.seaScene(ctx, g.time, { w: vw, h: vh, horizon: 104 });
-      else R(ctx, 0, 0, vw, vh, '#12303f');
+      else rr(ctx, '#12303f', 0, 0, vw, vh);
       Art.panel(ctx, 150, 96, 393, 120, 'parch');
       Art.text(ctx, 'NO VOYAGE TO WATCH', 346, 118, { color: 'ink', align: 'center', scale: 2, shadow: null });
       Art.text(ctx, 'SIGN A CREW VOYAGE AT AN OUTPOST', 346, 146, { color: 'brown', align: 'center', scale: 2, shadow: null });
@@ -1140,7 +1278,14 @@
       return hot;
     }
     var cap = deckCaptain(info), isMate = cap.isMate, atk = v.status === 'under_attack';
-    deckScene(ctx, g, info, { w: vw, h: vh, horizon: 104, shipX: 346, shipY: 225, scale: 0.92, wakeDx: 24, wakeDy: 7, wakeS: 0.82, gullY: 76 });
+    var bcfg = { y: 152, step: 22, scale: 1.06, speed: 14, offset: 140, minHit: 56, pad: 8, out: [] };
+    deckScene(ctx, g, info, {
+      w: vw, h: vh, horizon: 104, shipX: 346, shipY: 225, scale: 0.92,
+      wakeDx: 24, wakeDy: 7, wakeS: 0.82, gullY: 76,
+      itemBottom: 216, isleX: 630, isleK: 0.78, barrels: bcfg
+    });
+    /* drifting supply barrels behind the hull; tap targets follow them */
+    addBarrelHot(hot, bcfg.out, bcfg);
 
     /* compact top plaques inside the center safe band (clear of DOM top-right buttons) */
     Art.panel(ctx, 113, 8, 230, 64, 'parch');
@@ -1215,28 +1360,23 @@
     /* 3/4 OPEN-OCEAN WATCH VOYAGE: the behind-the-helm cutaway is retired. Flat GBA sea, gulls and
        the captain's 3-layer 3/4 ship under full sail; supply barrels bob in the open water. */
     var barrels = Math.max(0, 3 - (v.barrelsCollected || 0));
-    var spots = [[78, 234], [398, 242], [348, 260]];
+    var bcfg = { y: 236, step: 10, scale: 1, speed: 12, offset: 78, minHit: 44, pad: 6, out: [] };
     var drewVoyage = false;
     if (window.ShipRaster && ShipRaster.seaScene) {
       var nightV = !!(window.Life && Life.night && Life.night());
       ShipRaster.seaScene(ctx, g.time, { w: 480, h: 320, horizon: 72, night: nightV, dark: atk });
       ShipRaster.gulls(ctx, g.time, 72, 480);
-      /* living sea, flotsam and sirens behind the wake and hull */
+      /* living sea, streaming flotsam/sirens, distant port isle and drifting supply barrels */
       if (window.Life && Life.openSea) Life.openSea(ctx, 0, 72, 480, 320, g.time, {
-        mode: 'view', horizon: 72,
-        wake: { x: 267, y: 224, dir: -1, s: 0.95, len: 52, strength: 1 }
+        mode: 'view', horizon: 72, travel: tripPace(v), itemBottom: 288,
+        wake: { x: 267, y: 224, dir: -1, s: 0.95, len: v.status === 'sailing' ? 70 : 52, strength: 1 }
       });
+      distantIsle(ctx, g, v, { isleX: 255, isleK: 0.62, horizon: 72 });
+      if (barrels) tripBarrels(ctx, g, v, 480, bcfg, bcfg.out);
       /* per-hull waterline foam + wake under the 3/4 hull */
-      ShipRaster.water(ctx, spec, 240, 216, 1.08, { flip: false, wake: 1 });
+      var wlL = ShipRaster.water ? ShipRaster.water(ctx, spec, 240, 216, 1.08, { flip: false, wake: 1 }) : null;
       drewVoyage = ShipRaster.draw(ctx, spec, 240, 216, 1.08, { mode: 'sail', frame: ShipRaster.frame(g.time * 1.3), flip: false, crew: (window.Cosmetics && Cosmetics.framePal) ? Cosmetics.framePal(captain.cosmetics) : null });
-      if (drewVoyage && window.Px && Px.B && Px.B.barrel) {
-        for (var b = 0; b < barrels; b++) {
-          var bx = spots[b][0], by = spots[b][1] + Math.round(Math.sin(g.time * 2 + b) * 1);
-          ctx.fillStyle = 'rgba(10,34,48,.34)'; ctx.fillRect(bx - 2, by + 20, 30, 3);
-          ctx.drawImage(Px.B.barrel, bx, by);
-          hot.push({ x: bx - 2, y: by - 2, w: 30, h: 34, act: 'barrel', index: b });
-        }
-      }
+      if (v.status === 'sailing' && wlL && wlL.half) tripBowSpray(ctx, wlL.x - wlL.half, wlL.y, g.time, 1.08, 480);
     }
     if (!drewVoyage && window.Px && Px.ready && Px.ready()) {
       /* legacy first-person fallback until the raster sprites decode */
@@ -1244,16 +1384,11 @@
         t: g.time, weather: Px.weatherFor(v), cam: 0,
         livery: L, spec: spec,
         cosmetics: captain.cosmetics,
-        mate: mate, playing: playing, noBarrels: true,
-        between: function (cx) {
-          for (var b2 = 0; b2 < barrels; b2++) {
-            var bx2 = spots[b2][0], by2 = spots[b2][1] + Math.round(Math.sin(g.time * 2 + b2) * 1);
-            cx.drawImage(Px.B.barrel, bx2, by2);
-            hot.push({ x: bx2 - 2, y: by2 - 2, w: 30, h: 34, act: 'barrel', index: b2 });
-          }
-        }
+        mate: mate, playing: playing, noBarrels: true
       });
+      if (barrels) tripBarrels(ctx, g, v, 480, bcfg, bcfg.out);
     }
+    addBarrelHot(hot, bcfg.out, bcfg);
 
     if (window.Extras) Extras.drawHorizon(ctx, g);
     if (window.Life) Life.deck(ctx, g, v);

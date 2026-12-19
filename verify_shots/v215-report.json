@@ -1,0 +1,43 @@
+{
+  "version": "watch-voyage-streaming-215",
+  "generatedAt": "2026-12-19",
+  "screenshots": [
+    "verify_shots/v215-watch-portrait-t0.png",
+    "verify_shots/v215-watch-portrait-t1.png",
+    "verify_shots/v215-watch-portrait-arrival.png",
+    "verify_shots/v215-watch-landscape-t0.png",
+    "verify_shots/v215-watch-landscape-t1.png",
+    "verify_shots/v215-watch-landscape-arrival.png",
+    "verify_shots/v215-watch-desktop-arrival.png"
+  ],
+  "viewports": {
+    "390x844": { "viewport": "480x1039 (mobile portrait)", "canvasCss": "390x844", "barrelMinHit": "64 canvas px = 52 CSS px" },
+    "844x390": { "viewport": "693x320 (mobile landscape)", "canvasCss": "844x390", "barrelMinHit": "56 canvas px = 68 CSS px" },
+    "1024x768": { "viewport": "480x320 (desktop legacy)", "canvasCss": "480x320" }
+  },
+  "observations": {
+    "portrait": {
+      "barrelHotspotDxRightPx": [39, 52, 66],
+      "sampleWindowSec": 3.28,
+      "tapMovingBarrel": { "before": { "barrelsCollected": 0, "supplies": 3 }, "after": { "barrelsCollected": 1, "supplies": 4 } },
+      "notes": "Flotsam, siren rocks, surfacing mermaids, leaping fish and a patrol fin stream left to right at depth parallax; supply barrels drift right with wake and bobbing; the destination isle grows from a horizon speck into a stepped green headland with beach and harbour lamp by 88% progress."
+    },
+    "landscape": {
+      "barrelHotspotDxRightPx": [56, 74, 88],
+      "sampleWindowSec": 4.0,
+      "tapMovingBarrel": { "before": { "barrelsCollected": 0, "supplies": 3 }, "after": { "barrelsCollected": 1, "supplies": 4 } },
+      "notes": "Same streaming sea lanes and three drifting supply barrels in the visible band behind the hull; the destination isle sits on the right horizon clear of the top plaques and action grid."
+    },
+    "desktop": {
+      "notes": "Legacy 480x320 view uses the same streaming lanes, drifting barrels, bow spray, wake and distant isle."
+    }
+  },
+  "checks": [
+    { "name": "node --check js/life.js", "ok": true },
+    { "name": "node --check js/screens.js", "ok": true },
+    { "name": "npm run audit", "ok": true, "detail": "PASS (88 JS/MJS files)" }
+  ],
+  "gates": {
+    "node tools/gate.mjs": "FAILED to launch Chromium in this VM: Playwright binaries are present but host libraries (libglib-2.0, libnss3, libX11, libxkbcommon0, libasound2t64, ...) are missing and sudo/apt are unavailable. It wrote its fatal report to verify_shots/gate-report.json (keg-lords-v215) and did not fabricate results. Browser checks and screenshots were captured in the cloud browser against the live preview with the service worker/cache bypassed and cleared."
+  }
+}
