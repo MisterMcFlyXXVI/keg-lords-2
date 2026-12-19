@@ -154,7 +154,7 @@
     if (G.state === 'title') return;
     try {
       var data = {
-        v: 2, gold: G.gold, rep: G.rep, upgrades: G.upgrades, music: G.music, hullWear: G.hullWear || 0,
+        v: 2, savedAt: Date.now(), gold: G.gold, rep: G.rep, upgrades: G.upgrades, music: G.music, hullWear: G.hullWear || 0,
         sloop: { x: G.sloop.x, y: G.sloop.y, angle: G.sloop.angle, sail: G.sloop.sail,
           chests: G.sloop.chests.map(function (c) { return { tier: c.tier, ashen: !!c.ashen, curse: c.curse || null }; }) },
         player: { x: G.player.x, y: G.player.y, dir: G.player.dir },
@@ -211,6 +211,9 @@
       });
       try { Art.bakeSloop(G.upgrades.livery || 0, window.Cosmetics ? Cosmetics.shipSpec() : null); } catch (e) { }
       G.hasSave = true;
+      G.savedAt = Number(d.savedAt) || 0;
+      /* a voyage that finished while the app was closed already moved the ship; the older game save must not undo it */
+      try { if (window.Expedition && Expedition.reconcile) Expedition.reconcile(G.savedAt); } catch (e) { }
       return true;
     } catch (e) { return false; }
   }
