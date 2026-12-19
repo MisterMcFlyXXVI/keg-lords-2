@@ -185,12 +185,14 @@
       G.upgrades.cutlass = G.upgrades.cutlass || 0;
       if (d.music !== undefined) G.music = d.music;
       G.hullWear = Math.max(0, Math.min(100, Math.round(Number(d.hullWear) || 0)));
+      d.sloop = d.sloop || {}; d.player = d.player || {};
+      if (typeof d.sloop.x !== 'number' || typeof d.sloop.y !== 'number') return false;
       G.sloop.x = d.sloop.x; G.sloop.y = d.sloop.y; G.sloop.angle = d.sloop.angle;
       G.sloop.sail = d.sloop.sail || 0;
       G.sloop.chests = (d.sloop.chests || []).map(function (c) {
         return typeof c === 'number' ? { tier: c, ashen: false } : { tier: c.tier, ashen: !!c.ashen, curse: c.curse || null };
       });
-      G.player.x = d.player.x; G.player.y = d.player.y; G.player.dir = d.player.dir || 'down';
+      G.player.x = d.player.x || G.player.x; G.player.y = d.player.y || G.player.y; G.player.dir = d.player.dir || 'down';
       /* island walking is retired: every save resumes on deck */
       G.mode = 'sail';
       G.carry = d.carry === null || d.carry === undefined ? null
@@ -204,10 +206,10 @@
       G.spyView = !!d.spy;
       G.maps = (d.maps || []).map(function (m) {
         m.canvas = null;
-        if (window.UI) UI.bakeMap(m);
+        try { if (window.UI) UI.bakeMap(m); } catch (e) { }
         return m;
       });
-      Art.bakeSloop(G.upgrades.livery || 0, window.Cosmetics ? Cosmetics.shipSpec() : null);
+      try { Art.bakeSloop(G.upgrades.livery || 0, window.Cosmetics ? Cosmetics.shipSpec() : null); } catch (e) { }
       G.hasSave = true;
       return true;
     } catch (e) { return false; }
@@ -736,7 +738,12 @@
           G.state = 'deck'; G.deckConcertina = 0; G.deckHold = false; G.mapFrom = null; G.chartFollow = false;
         }
         addToast('WELCOME BACK, CAPTAIN', 'gold');
-      } else newGame();
+      } else {
+        /* an unreadable game save must never cost the crew voyage that is still sailing */
+        var keepV = window.Crew && Crew.S ? Crew.S.voyage : null, keepB = window.Crew && Crew.S ? Crew.S.boarding : null;
+        newGame();
+        if (keepV && window.Crew) { Crew.S.voyage = keepV; Crew.S.boarding = keepB; Crew.save(); }
+      }
     }
   }
   function navMenu(dir) {
@@ -2129,6 +2136,8 @@
 
     try { G.hasSave = !!localStorage.getItem(SAVE_KEY); } catch (e) { G.hasSave = false; }
     if (G.hasSave) load();
+    /* a voyage still sailing keeps CONTINUE on the title even if the game save is missing */
+    try { var cr = JSON.parse(localStorage.getItem('keg_lords.crew.v1') || 'null'); if (cr && cr.voyage) G.hasSave = true; } catch (e) { }
 
     bindInput();
     if (window.Crew) Crew.onToast(addToast);
