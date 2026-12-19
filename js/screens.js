@@ -612,14 +612,15 @@
     }
     var ly = port ? y : y + (sos.length ? 52 : 0);
     var lh = bottom - ly;
+    if (port) lh = Math.min(lh, Crew.log().length ? 360 : 120);
     if (lh >= 60) {
-      Art.panel(ctx, x, ly, w, lh, 'hud');
-      Art.text(ctx, sos.length ? 'CREW LOGBOOK' : 'THE CREW IS QUIET', x + 14, ly + 10, { color: 'brass', scale: 2, shadow: 'dark' });
+      Art.panel(ctx, x, ly, w, lh, 'parch');
+      Art.text(ctx, sos.length ? 'CREW LOGBOOK' : 'THE CREW IS QUIET', x + 14, ly + 10, { color: 'red', scale: 2, shadow: null });
       var log = Crew.log(), yy = ly + 34, per = Math.floor((w - 28) / 12);
       for (var j = 0; j < log.length; j++) {
         var ls = Art.wrap(log[j].text, per).slice(0, 2);
         if (yy + ls.length * 18 > ly + lh - 6) break;
-        for (var k = 0; k < ls.length; k++) Art.text(ctx, ls[k], x + 14, yy + k * 18, { color: j === 0 ? 'bone' : 'steel', scale: 2, shadow: 'dark' });
+        for (var k = 0; k < ls.length; k++) Art.text(ctx, ls[k], x + 14, yy + k * 18, { color: 'ink', scale: 2, shadow: null });
         yy += ls.length * 18 + 6;
       }
     }

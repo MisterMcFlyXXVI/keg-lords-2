@@ -643,14 +643,14 @@
       var start = Math.floor(M.scroll / per) * per;
       for (var i = start; i < Math.min(list.length, start + per); i++) {
         var e = list[i];
-        Art.panel(ctx, x, y, cw, cardH, 'hud');
-        Art.text(ctx, Viewport.clipText(String(e.title).toUpperCase(), cpl - 12), x + 14, y + 8, { color: 'brass', scale: 2, shadow: 'dark' });
-        Art.text(ctx, fmtAgo(e.t).replace(' AGO', ''), x + cw - 12, y + 8, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
+        Art.panel(ctx, x, y, cw, cardH, 'parch');
+        Art.text(ctx, Viewport.clipText(String(e.title).toUpperCase(), cpl - 12), x + 14, y + 8, { color: 'red', scale: 2, shadow: null });
+        Art.text(ctx, fmtAgo(e.t).replace(' AGO', ''), x + cw - 12, y + 8, { color: 'ink', align: 'right', scale: 2, shadow: null });
         var maxL = port ? 3 : 2;
         var tl = wrapLines(String(e.text).toUpperCase(), cpl);
         if (tl.length > maxL) tl = tl.slice(0, maxL - 1).concat([Viewport.fitText(tl.slice(maxL - 1).join(' '), cw - 28, 2)]);
         tl.forEach(function (ln, kk) {
-          Art.text(ctx, ln, x + 14, y + 30 + kk * 18, { color: 'bone', scale: 2, shadow: 'dark' });
+          Art.text(ctx, ln, x + 14, y + 30 + kk * 18, { color: 'ink', scale: 2, shadow: null });
         });
         y += cardH + 6;
       }
