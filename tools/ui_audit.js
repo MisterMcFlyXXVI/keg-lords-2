@@ -33,6 +33,8 @@ const VIEWPORTS = [
 /* every screen is opened by setting game state, so no save data or taps are needed */
 const SCREENS = [
   ['title', 'Game.g.state = "title";'],
+  ['title_save', 'Game.g.state = "title"; Game.g.hasSave = true;'],
+  ['title_confirm', 'Game.g.state = "title"; Game.g.hasSave = true; Game.g.titleConfirm = true;'],
   ['play_idle', 'Game.newGame(); Game.g.state = "play";'],
   ['play_sailing', 'Game.g.state = "play"; Expedition.startCourse("seadog"); var v = Crew.voyage(); if (v && v.encounter) v.encounter.cleared = true;'],
   ['chart', 'Game.g.state = "map"; Game.g.mapTab = 0;'],

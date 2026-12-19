@@ -626,7 +626,9 @@
   /* the opening menu: the d-pad moves the focus, [A] takes the focused row, a tap does both */
   function titleAct(act) {
     if (act === 'account') { if (window.Account) Account.open(); return; }
-    if (act === 'new') { if (window.Pirate) Pirate.open(); else newGame(); return; }
+    if (act === 'newno') { G.titleConfirm = false; G.titleSel = 0; return; }
+    if (act === 'new' && G.hasSave && vpMobile() && !G.titleConfirm) { G.titleConfirm = true; G.titleSel = 1; return; }
+    if (act === 'new' || act === 'newyes') { G.titleConfirm = false; if (window.Pirate) Pirate.open(); else newGame(); return; }
     if (act === 'continue') { if (load()) { G.state = 'play'; addToast('WELCOME BACK, CAPTAIN', 'gold'); } else newGame(); }
   }
   function navMenu(dir) {
@@ -1270,6 +1272,9 @@
     /* SPY / MUSIC / MAP belong to the open-sea HUD only: every overlay owns the whole screen and
        its own close button, so the DOM cluster never sits on a tab row or steals a close tap */
     var topHide = cut || (G.state !== 'play' && G.state !== 'title');
+    /* the chart button has no use on the title; the phone title shows only MUSIC */
+    var bm = document.getElementById('btnMap'), mapOff = G.state === 'title' && vpMobile();
+    if (bm && bm.style.display !== (mapOff ? 'none' : '')) bm.style.display = mapOff ? 'none' : '';
     var sailbar = !topHide && !cut && !castoffNow() && G.state === 'play' && G.mode === 'sail' && vpMobile();
     if (topHide !== lastTopHide || sailbar !== lastSailbar) {
       lastTopHide = topHide; lastSailbar = sailbar;
