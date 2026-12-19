@@ -483,11 +483,186 @@
     return out;
   }
 
+  /* ================= NATIVE PHONE SHELL =================
+     One layout for every full-screen ledger on a phone: a header that shows real numbers, a content
+     area, and a single CLOSE. Portrait: header on top, CLOSE along the bottom. Landscape: content on
+     the left, a rail on the right holding the action buttons with CLOSE at its foot. */
+  function mScreen(ctx, title, o) {
+    o = o || {};
+    var vw = Viewport.w, vh = Viewport.h, port = Viewport.portrait, P = Viewport.PAL;
+    var sf = Viewport.safe || { top: 0, right: 0, bottom: 0, left: 0 };
+    mBg(ctx);
+    var sh = { port: port, hot: [] };
+    var info = o.info !== undefined ? o.info : ('GOLD ' + gold() + ' G   HOARD ' + ((Crew.S && Crew.S.hoard) | 0) + ' G');
+    if (port) {
+      var closeH = 70, closeY = vh - closeH - 10 - sf.bottom;
+      Art.panel(ctx, 8, 72, 464, 60, 'hud');
+      Art.text(ctx, Viewport.clipText(title, 24), 20, 80, { color: 'brass', scale: 2, shadow: 'dark' });
+      if (o.tag) Art.text(ctx, Viewport.clipText(o.tag, 14), 462, 80, { color: o.tagCol || 'bone', align: 'right', scale: 2, shadow: 'dark' });
+      Art.text(ctx, Viewport.clipText(info, 36), 20, 106, { color: 'steel', scale: 2, shadow: 'dark' });
+      sh.x = 8; sh.y = 142; sh.w = 464; sh.h = closeY - 8 - 142;
+      sh.close = { x: 8, y: closeY, w: 464, h: closeH };
+    } else {
+      var rw = 168, rx = vw - sf.right - rw - 8, lx = 8 + sf.left;
+      Art.panel(ctx, lx, 4, rx - 8 - lx, 46, 'hud');
+      Art.text(ctx, Viewport.clipText(title, 22), lx + 12, 10, { color: 'brass', scale: 2, shadow: 'dark' });
+      if (o.tag) Art.text(ctx, Viewport.clipText(o.tag, 12), rx - 20, 10, { color: o.tagCol || 'bone', align: 'right', scale: 2, shadow: 'dark' });
+      Art.text(ctx, Viewport.clipText(info, Math.floor((rx - lx - 28) / 12)), lx + 12, 30, { color: 'steel', scale: 2, shadow: 'dark' });
+      sh.x = lx; sh.y = 56; sh.w = rx - 8 - lx; sh.h = vh - 56 - 8;
+      sh.rail = { x: rx, y: 4, w: rw, h: vh - 4 - 56 - 12 - 4 };
+      sh.close = { x: rx, y: vh - 56 - 8, w: rw, h: 56 };
+    }
+    mBtn(ctx, 'CLOSE', sh.close.x, sh.close.y, sh.close.w, sh.close.h, true, 'brass');
+    sh.hot.push({ x: sh.close.x, y: sh.close.y, w: sh.close.w, h: sh.close.h, act: 'close' });
+    return sh;
+  }
+  /* action buttons: in the portrait flow below the cards, or stacked in the landscape rail. Returns the next free y. */
+  function mActions(ctx, sh, list, y) {
+    var port = sh.port, bh = port ? 60 : 40, gap = port ? 8 : 5;
+    var x = port ? sh.x : sh.rail.x, w = port ? sh.w : sh.rail.w;
+    var yy = port ? y : sh.rail.y;
+    list.forEach(function (a) {
+      var hot = a.hot || { act: a.act };
+      mBtn(ctx, a.label, x, yy, w, bh, !!a.on, a.col);
+      var h = { x: x, y: yy, w: w, h: bh };
+      for (var k in hot) h[k] = hot[k];
+      sh.hot.push(h);
+      yy += bh + gap;
+    });
+    return port ? yy : y;
+  }
+  function mLines(ctx, txt, x, y, maxChars, maxLines, col) {
+    var ls = Art.wrap(txt, maxChars).slice(0, maxLines);
+    for (var i = 0; i < ls.length; i++) Art.text(ctx, ls[i], x, y + i * 18, { color: col || 'bone', scale: 2, shadow: 'dark' });
+    return y + ls.length * 18;
+  }
+
+  function drawVoyageMobile(ctx, g) {
+    var v = Crew.voyage();
+    var lbl = v ? (v.status === 'under_attack' ? 'UNDER ATTACK' : v.status === 'landfall' ? 'LANDFALL' : v.status === 'done' ? 'DONE' : 'SAILING') : 'NO VOYAGE';
+    var emi = window.Emissary && Emissary.active && Emissary.active();
+    var sh = mScreen(ctx, 'VOYAGE TABLE', { tag: lbl, tagCol: v && v.status === 'under_attack' ? 'red' : 'steel' });
+    var port = sh.port, P = Viewport.PAL, x = sh.x, w = sh.w;
+    var cpl = Math.floor((w - 28) / 12);
+    var y = sh.y;
+    var acts = [];
+    var cardH = port ? 140 : 120;
+    Art.panel(ctx, x, y, w, cardH, 'hud');
+    if (!v) {
+      Art.text(ctx, 'SIGN A CREW VOYAGE', x + 14, y + 12, { color: 'bone', scale: 2, shadow: 'dark' });
+      Art.text(ctx, 'AND SPLIT THE LOOT', x + 14, y + 34, { color: 'steel', scale: 2, shadow: 'dark' });
+      Art.text(ctx, '60% PERSONAL', x + 14, y + 66, { color: 'brass', scale: 2, shadow: 'dark' });
+      Art.text(ctx, '40% HOARD', x + 14, y + 88, { color: 'green', scale: 2, shadow: 'dark' });
+      if (emi) Art.text(ctx, Viewport.clipText('EMISSARY ' + Emissary.grade() + '  JOBS LOCKED TO ' + Emissary.FACTIONS[emi].short, cpl), x + 14, y + cardH - 24, { color: 'red', scale: 2, shadow: 'dark' });
+      acts.push({ label: Viewport.hint('[A] SIGN', 'SIGN VOYAGE'), act: 'sign', on: true });
+    } else {
+      Art.text(ctx, Viewport.clipText('TO ' + v.toName, cpl), x + 14, y + 12, { color: 'bone', scale: 2, shadow: 'dark' });
+      Art.text(ctx, Viewport.clipText(Crew.FACTION[v.faction].name, cpl), x + 14, y + 34, { color: 'steel', scale: 2, shadow: 'dark' });
+      bar(ctx, x + 16, y + 62, w - 32, 12, 1 - Crew.timeLeft(v) / Math.max(1, v.arrivalAt - v.startedAt), v.limping ? '#e85d04' : '#f9c74f');
+      Art.text(ctx, Crew.fmtMs(Crew.timeLeft(v)) + (v.limping ? ' LIMP' : ''), x + 14, y + 86, { color: v.limping ? 'red' : 'brass', scale: 2, shadow: 'dark' });
+      Art.text(ctx, 'HOLD ' + (v.cargo ? v.cargo.length : 0) + '  SUPP ' + v.supplies, x + w - 14, y + 86, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
+      if (v.firstMate) Art.text(ctx, Viewport.clipText('MATE ' + v.firstMate.name, cpl), x + 14, y + cardH - 26, { color: 'bone', scale: 2, shadow: 'dark' });
+      if (v.status === 'under_attack') acts.push({ label: 'MAN CANNONS', act: 'battle', col: 'red', on: true });
+      if (v.status === 'landfall' && !v.stageDone) acts.push({ label: 'ISLAND STAGE', act: 'stage', on: true });
+      acts.push({ label: 'WATCH VOYAGE', act: 'deck' });
+      if (!v.firstMate) acts.push({ label: 'CALL FIRST MATE', act: 'mate' });
+      if (v.status === 'sailing') {
+        var armed = !!(g.cancelArm && Date.now() - g.cancelArm < 4000);
+        acts.push({ label: armed ? 'TAP TO CONFIRM' : 'CANCEL COURSE', act: 'cancelcourse', col: armed ? 'red' : '' });
+      } else acts.push({ label: 'NEW VOYAGE', act: 'sign' });
+    }
+    acts.push({ label: 'CREW ROSTER', act: 'crew' });
+    y += cardH + 8;
+    y = mActions(ctx, sh, acts, y);
+    /* crew SOS cards, then the logbook fills what is left */
+    var sos = Crew.sosList();
+    var bottom = sh.y + sh.h;
+    for (var i = 0; i < sos.length && i < 2; i++) {
+      var s = sos[i];
+      if (port && y + 64 > bottom - 120) break;
+      var bt = s.v.boss ? s.v.boss.type : (s.v.encounter || {}).type || 'skelly_sloop';
+      if (port) {
+        Art.panel(ctx, x, y, w, 64, 'hud');
+        Art.text(ctx, Viewport.clipText('SOS ' + s.ownerName + ' ' + Crew.BOSSES[bt].short, 22), x + 12, y + 24, { color: 'red', scale: 2, shadow: 'dark' });
+        mBtn(ctx, 'HELP', x + w - 130, y + 2, 126, 60, true, 'red');
+        sh.hot.push({ x: x + w - 130, y: y + 2, w: 126, h: 60, act: 'battle2', owner: s.owner });
+        y += 72;
+      }
+    }
+    if (!port && sos.length) {
+      var s0 = sos[0], bt0 = s0.v.boss ? s0.v.boss.type : (s0.v.encounter || {}).type || 'skelly_sloop';
+      Art.panel(ctx, x, y, w, 44, 'hud');
+      Art.text(ctx, Viewport.clipText('SOS ' + s0.ownerName + ' ' + Crew.BOSSES[bt0].short, 26), x + 12, y + 14, { color: 'red', scale: 2, shadow: 'dark' });
+      mBtn(ctx, 'HELP', x + w - 110, y, 106, 44, true, 'red');
+      sh.hot.push({ x: x + w - 110, y: y, w: 106, h: 44, act: 'battle2', owner: s0.owner });
+    }
+    var ly = port ? y : y + (sos.length ? 52 : 0);
+    var lh = bottom - ly;
+    if (lh >= 60) {
+      Art.panel(ctx, x, ly, w, lh, 'hud');
+      Art.text(ctx, sos.length ? 'CREW LOGBOOK' : 'THE CREW IS QUIET', x + 14, ly + 10, { color: 'brass', scale: 2, shadow: 'dark' });
+      var log = Crew.log(), yy = ly + 34, per = Math.floor((w - 28) / 12);
+      for (var j = 0; j < log.length; j++) {
+        var ls = Art.wrap(log[j].text, per).slice(0, 2);
+        if (yy + ls.length * 18 > ly + lh - 6) break;
+        for (var k = 0; k < ls.length; k++) Art.text(ctx, ls[k], x + 14, yy + k * 18, { color: j === 0 ? 'bone' : 'steel', scale: 2, shadow: 'dark' });
+        yy += ls.length * 18 + 6;
+      }
+    }
+    return sh.hot;
+  }
+
+  function drawCrewMobile(ctx, g) {
+    var online = Crew.online();
+    var sh = mScreen(ctx, 'CREW ROSTER', {
+      tag: online ? (Crew.world().code + ' ' + Crew.S.memberCount + '/4') : 'OFFLINE',
+      tagCol: online ? (Crew.netOk() ? 'green' : 'red') : 'steel',
+      info: online ? (Crew.netOk() ? Crew.S.crewName : Crew.S.crewName + '  LINK DOWN') : 'LOCAL CREW ' + Crew.S.crewName
+    });
+    var x = sh.x, w = sh.w, y = sh.y, P = Viewport.PAL, bottom = sh.y + sh.h;
+    var cpl = Math.floor((w - 28) / 12);
+    var v = Crew.voyage();
+    var port = sh.port, capH = port ? 76 : 52, gap = port ? 8 : 4;
+    Art.panel(ctx, x, y, w, capH, 'hud');
+    rr(ctx, P.brass, x, y, 4, capH);
+    Art.text(ctx, Viewport.clipText(me().name + ' (YOU)', cpl), x + 16, y + 8, { color: 'brass', scale: 2, shadow: 'dark' });
+    Art.text(ctx, Viewport.clipText(v ? 'TO ' + v.toName + '  ' + Crew.fmtMs(Crew.timeLeft(v)) : 'NO VOYAGE SIGNED', cpl), x + 16, y + 30, { color: 'bone', scale: 2, shadow: 'dark' });
+    if (port && v && v.firstMate) Art.text(ctx, Viewport.clipText('MATE ' + v.firstMate.name, cpl), x + 16, y + 54, { color: 'steel', scale: 2, shadow: 'dark' });
+    y += capH + gap;
+    var fv = Crew.friendVoyages();
+    var rowH = port ? 92 : 43;
+    for (var i = 0; i < fv.length; i++) {
+      if (y + rowH > bottom - (port ? 84 : 0)) break;
+      var f = fv[i].friend, fvoy = fv[i].v;
+      var sos = fvoy.status === 'under_attack';
+      var boarding = Crew.boarding() && Crew.boarding().owner === f.id;
+      Art.panel(ctx, x, y, w, rowH, 'hud');
+      if (sos) rr(ctx, P.red || '#c1121f', x, y, 4, rowH);
+      Art.text(ctx, Viewport.clipText(f.name, 20), x + 16, y + (port ? 10 : 5), { color: 'bone', scale: 2, shadow: 'dark' });
+      Art.text(ctx, port ? (sos ? 'CREW SOS' : fvoy.status === 'landfall' ? 'LANDFALL' : 'SAILING') : (sos ? 'CREW SOS' : boarding ? 'ON BOARD' : 'TAP TO BOARD'), x + w - 14, y + (port ? 10 : 5), { color: sos ? 'red' : (!port && !boarding) ? 'brass' : boarding ? 'green' : 'steel', align: 'right', scale: 2, shadow: 'dark' });
+      Art.text(ctx, Viewport.clipText('TO ' + fvoy.toName + ' ' + Crew.fmtMs(Crew.timeLeft(fvoy)), cpl), x + 16, y + (port ? 34 : 23), { color: 'steel', scale: 2, shadow: 'dark' });
+      if (port) Art.text(ctx, boarding ? 'ON BOARD  TAP TO LEAVE' : 'TAP TO BOARD AS MATE', x + 16, y + 62, { color: boarding ? 'green' : 'brass', scale: 2, shadow: 'dark' });
+      sh.hot.push({ x: x, y: y, w: w, h: rowH, act: boarding ? 'unboard' : 'board', owner: f.id });
+      y += rowH + gap;
+    }
+    if (!fv.length) {
+      Art.panel(ctx, x, y, w, 76, 'hud');
+      Art.text(ctx, 'NO CREWMATES AT SEA.', x + 16, y + 12, { color: 'bone', scale: 2, shadow: 'dark' });
+      Art.text(ctx, 'THEIR VOYAGES SHOW HERE.', x + 16, y + 38, { color: 'steel', scale: 2, shadow: 'dark' });
+      y += 84;
+    }
+    if (port && bottom - y >= 60) {
+      Art.panel(ctx, x, y, w, Math.min(84, bottom - y), 'hud');
+      mLines(ctx, 'A FIRST MATE EARNS A 25% BONUS CUT ON TURN-IN.', x + 14, y + 12, cpl, Math.max(1, Math.min(3, Math.floor((bottom - y - 16) / 18))), 'steel');
+    }
+    return sh.hot;
+  }
+
   function drawShop(ctx, g) { return isMob() ? drawShopMobile(ctx, g) : drawShopLegacy(ctx, g); }
   function drawTavern(ctx, g) { return isMob() ? drawTavernMobile(ctx, g) : drawTavernLegacy(ctx, g); }
   function drawTally(ctx, g) { return isMob() ? mobileCabinet(ctx, 'TURN-IN TALLY', drawTallyLegacy, g) : drawTallyLegacy(ctx, g); }
-  function drawVoyage(ctx, g) { return isMob() ? mobileCabinet(ctx, 'VOYAGE TABLE', drawVoyageLegacy, g) : drawVoyageLegacy(ctx, g); }
-  function drawCrew(ctx, g) { return isMob() ? mobileCabinet(ctx, 'CREW ROSTER', drawCrewLegacy, g) : drawCrewLegacy(ctx, g); }
+  function drawVoyage(ctx, g) { return isMob() ? drawVoyageMobile(ctx, g) : drawVoyageLegacy(ctx, g); }
+  function drawCrew(ctx, g) { return isMob() ? drawCrewMobile(ctx, g) : drawCrewLegacy(ctx, g); }
   function drawDeck(ctx, g) {
     if (isMob() && window.Viewport && Viewport.portrait) return drawDeckMobile(ctx, g);
     if (isMob() && window.Viewport && Viewport.landscape) return drawDeckLandscape(ctx, g);
