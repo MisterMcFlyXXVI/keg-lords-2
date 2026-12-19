@@ -1112,8 +1112,10 @@
     var halfW = VW() / 2 / z, halfH = VH() / 2 / z;
     tx = clamp(tx, halfW, World.SIZE - halfW);
     ty = clamp(ty, halfH, World.SIZE - halfH);
-    G.cam.x = lerp(G.cam.x, tx, Math.min(1, dt * 6));
-    G.cam.y = lerp(G.cam.y, ty, Math.min(1, dt * 6));
+    /* a timed voyage moves the sloop far faster than the glide can follow: lock the lens onto it */
+    var camK = (G.mode === 'sail' && window.Expedition && Expedition.sailing && Expedition.sailing()) ? 1 : Math.min(1, dt * 6);
+    G.cam.x = lerp(G.cam.x, tx, camK);
+    G.cam.y = lerp(G.cam.y, ty, camK);
     if (G.camLock) { G.cam.x = G.camLock.x; G.cam.y = G.camLock.y; }
 
     /* autosave */
@@ -1274,11 +1276,14 @@
       var tr = document.getElementById('topRight');
       if (tr) { tr.classList.toggle('ovl', topHide); tr.classList.toggle('sailbar', sailbar); }
     }
-    if (hide === lastTouchHide) return;
-    lastTouchHide = hide;
+    /* a timed voyage steers itself: the D-pad has no use then, so it hides and the view is clear */
+    var autoSail = !hide && G.state === 'play' && G.mode === 'sail' && !!(window.Expedition && Expedition.sailing && Expedition.sailing());
+    var hideKey = (hide ? 1 : 0) + (autoSail ? 2 : 0);
+    if (hideKey === lastTouchHide) return;
+    lastTouchHide = hideKey;
     var dp = document.getElementById('dpad'), ab = document.getElementById('abtns');
-    var v = hide ? 'none' : '';
-    if (dp && dp.style.display !== v) dp.style.display = v;
+    var v = hide ? 'none' : '', vDp = (hide || autoSail) ? 'none' : '';
+    if (dp && dp.style.display !== vDp) dp.style.display = vDp;
     if (ab && ab.style.display !== v) ab.style.display = v;
     /* B says what it does at sea; A mirrors the contextual prompt when one is showing */
     var aCap = 'ACT', bCap = 'SAIL/RUN';
