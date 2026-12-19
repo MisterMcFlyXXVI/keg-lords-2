@@ -552,7 +552,9 @@
     if ((v.status === 'landfall' || v.status === 'done') && v.arrivedLogged && v.arrivalLog && (v.arrivalLog.at || 0) > (savedAt || 0)) {
       var p = v.destPoint || (destIsland(v) ? islandPoint(destIsland(v)) : null);
       if (p) { g.sloop.x = p.x; g.sloop.y = p.y; g.sloop.sail = 0; g.sloop.speed = 0; g.mode = 'sail'; if (g.cam) { g.cam.x = p.x; g.cam.y = p.y; } }
+      return true;
     }
+    return false;
   }
 
   var lastSave = 0;

@@ -213,7 +213,7 @@
       G.hasSave = true;
       G.savedAt = Number(d.savedAt) || 0;
       /* a voyage that finished while the app was closed already moved the ship; the older game save must not undo it */
-      try { if (window.Expedition && Expedition.reconcile) Expedition.reconcile(G.savedAt); } catch (e) { }
+      try { G.arrivedWhileAway = !!(window.Expedition && Expedition.reconcile && Expedition.reconcile(G.savedAt)); } catch (e) { }
       return true;
     } catch (e) { return false; }
   }
@@ -740,6 +740,8 @@
           && !(Expedition.landfallPending && Expedition.landfallPending())) {
           G.state = 'deck'; G.deckConcertina = 0; G.deckHold = false; G.mapFrom = null; G.chartFollow = false;
         }
+        /* a voyage that finished while the app was closed: show the Anchor Down log before anything else */
+        if (G.arrivedWhileAway && window.Expedition && Expedition.LOG_STATE) { G.arrivedWhileAway = false; G.state = Expedition.LOG_STATE; G.deckConcertina = 0; G.deckHold = false; }
         addToast('WELCOME BACK, CAPTAIN', 'gold');
       } else {
         /* an unreadable game save must never cost the crew voyage that is still sailing */
