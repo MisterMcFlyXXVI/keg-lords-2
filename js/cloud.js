@@ -143,6 +143,9 @@
     return raw('POST', '/auth/v1/signup?redirect_to=' + encodeURIComponent(redirectTo()), { email: email, password: password })
       .then(function (t) {
         if (t && t.access_token) { finishAuth(t); return { signedIn: true }; }
+        /* an already-registered address comes back with no identities and no e-mail is sent */
+        var u = t && (t.user || t);
+        if (u && Array.isArray(u.identities) && u.identities.length === 0) return { signedIn: false, exists: true };
         return { signedIn: false, confirm: true };     /* project requires e-mail confirmation */
       });
   }

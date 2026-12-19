@@ -212,6 +212,7 @@
       Cloud.signUp(F.email, F.password).then(function (r) {
         F.password = '';
         if (r.signedIn) return afterSignIn().then(function () { say('ACCOUNT CREATED. YOUR LOCAL SAVE MOVED INTO THE CLOUD.', 'ok'); });
+        if (r.exists) return say('THAT E-MAIL ALREADY HAS AN ACCOUNT. TAP SIGN IN WITH YOUR PASSWORD, OR E-MAIL ME A MAGIC LINK.', 'err');
         say('CHECK YOUR E-MAIL TO CONFIRM, THEN TAP THE LINK OR SIGN IN.', 'ok');
       }).catch(function (e) { say(nice(e), 'err'); }).then(function () { busy(false); });
     },
