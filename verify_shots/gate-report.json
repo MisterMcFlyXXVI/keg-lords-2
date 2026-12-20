@@ -1,7 +1,7 @@
 {
   "gate": "keg-lords-v217",
-  "generatedAt": "2026-12-20T15:37:32.794Z",
-  "url": "http://127.0.0.1:46127",
+  "generatedAt": "2026-12-20T16:11:33.498Z",
+  "url": "http://127.0.0.1:33303",
   "viewports": {
     "390x844": {
       "name": "390x844",
@@ -44,7 +44,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "GRIMSBY"
+          "detail": "REEK"
         },
         {
           "name": "Captain left/right arrows present >= 44 CSS px",
@@ -59,7 +59,7 @@
         {
           "name": "Captain arrow advances selection",
           "ok": true,
-          "detail": "sel 0 -> 1 TIDECALL"
+          "detail": "sel 0 -> 1 BRINECAP"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -114,7 +114,7 @@
         {
           "name": "Curtain closes over the old beat before the swap",
           "ok": true,
-          "detail": "{\"beat\":1,\"trans\":0.13}"
+          "detail": "{\"beat\":1,\"trans\":0.19}"
         },
         {
           "name": "Tap advances cutscene to beat 2",
@@ -274,7 +274,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.7"
+          "detail": "dur=24 step=0.67"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -284,7 +284,7 @@
         {
           "name": "SKIP transitions to live full-sail",
           "ok": true,
-          "detail": "{\"sail\":2,\"speed\":159}"
+          "detail": "{\"sail\":2,\"speed\":165}"
         },
         {
           "name": "Touch helm controls visible after cast-off",
@@ -435,7 +435,7 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "GRIMSBY"
+          "name": "REEK"
         },
         "captainArrow": {
           "sel": 1,
@@ -452,7 +452,7 @@
             "greybeard-bosun",
             "wrapped-scout"
           ],
-          "name": "TIDECALL",
+          "name": "BRINECAP",
           "costume": {
             "n": 10,
             "male": 5,
@@ -491,7 +491,7 @@
           "state": "play",
           "mode": "sail",
           "sail": 2,
-          "speed": 159,
+          "speed": 165,
           "dpad": "grid",
           "ab": "block",
           "overflow": true
@@ -597,7 +597,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "SQUALL"
+          "detail": "BRINECAP"
         },
         {
           "name": "Captain left/right arrows present >= 44 CSS px",
@@ -612,7 +612,7 @@
         {
           "name": "Captain arrow advances selection",
           "ok": true,
-          "detail": "sel 0 -> 1 HALF-HITCH"
+          "detail": "sel 0 -> 1 CUTLASS KATE"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -787,7 +787,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.72"
+          "detail": "dur=24 step=0.68"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -946,7 +946,7 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "SQUALL"
+          "name": "BRINECAP"
         },
         "captainArrow": {
           "sel": 1,
@@ -963,7 +963,7 @@
             "greybeard-bosun",
             "wrapped-scout"
           ],
-          "name": "HALF-HITCH",
+          "name": "CUTLASS KATE",
           "costume": {
             "n": 10,
             "male": 5,

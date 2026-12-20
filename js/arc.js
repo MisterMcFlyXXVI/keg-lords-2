@@ -1023,32 +1023,56 @@
     toast('A ROVING MARAUDER SKIFF! AIM WITH THE CANNONS, TRIM YOUR SAILS, PATCH THE HULL', 'red');
   }
 
-  /* ---------------------------------------------------------------- crow's nest + deck overlay art */
-  function nestArt() {
-    return spr('nest', 50, 28, function (g) {
-      var wd = rampOf('#8a5a30'), wr = rampOf('#a8763a'), ir = rampOf('#7a7a88');
-      /* mounting bracket */
-      R(g, BK, 20, 18, 10, 9); R(g, '#3a2416', 21, 19, 8, 7); R(g, '#6b4226', 22, 19, 2, 6); R(g, '#241608', 21, 25, 8, 2);
-      /* woven basket body: curved bands */
-      for (var j = 0; j < 15; j++) {
-        var half = 22 - Math.round(j * 0.9), y = 7 + j;
-        for (var i = -half; i <= half; i++) {
-          var u = (i + half) / (half * 2), sh = (1 - u) * 0.5 + (1 - j / 14) * 0.35, col;
-          if (sh > 0.64) col = wr.l; else if (sh > 0.42) col = wr.m; else if (sh > 0.22) col = wr.s; else col = wr.d;
-          /* basket weave: alternating verticals and horizontal band lines */
-          if ((j === 4 || j === 9) && ((i + j) & 1) === 0) col = wd.d;
-          if ((i + j * 2) % 5 === 0) col = col === wr.l ? wr.m : wr.s;
-          P(g, col, 25 + i, y);
+  /* ---------------------------------------------------------------- crow's nest keg load + deck overlay art */
+  /* Painted crow's nest anchors inside the 192x144 hull master cell (pivot 96,130): [mast centre x, nest rim top y].
+     Measured from the hull rasters so the keg rack lands on the ship's own basket for every hull class. */
+  var NEST_ANCHOR = {
+    sloop: [98, 40], brigantine: [114, 39], galleon: [107.5, 27],
+    'skeleton-sloop': [98, 40], 'skeleton-galleon': [109, 26], ghost: [107, 25]
+  };
+  var RACK_W = 38, RACK_H = 28, RACK_BASE = 26;   /* RACK_BASE: local y of the saddle that rests on the nest rim */
+  /* A nest load of kegs: barrels lashed on their sides across small wooden legs that stand on a
+     lashing saddle rail. The bottom row holds up to three legs-standing kegs; a fourth and fifth keg
+     nest on top. One baked sprite per load (1..5) and fuse frame. */
+  function rackArt(count, frame) {
+    count = Math.max(1, Math.min(5, count | 0));
+    return spr('kegrack' + count + '_' + frame, RACK_W, RACK_H, function (g) {
+      var wd = rampOf('#8a5a30'), wx = rampOf('#a8763a');
+      var bases = ['#9a2414', '#7a1a12', '#b0301c'];
+      var bottom = count === 1 ? [19] : count === 2 ? [14, 24] : [9, 19, 29];
+      var top = count === 4 ? [19] : count === 5 ? [14, 24] : [];
+      var x0 = bottom[0] - 6, x1 = bottom[bottom.length - 1] + 6;
+      /* saddle rail lashed across the painted nest rim */
+      R(g, BK, x0 - 1, 24, x1 - x0 + 3, 4);
+      R(g, wd.m, x0, 25, x1 - x0 + 1, 2); R(g, wd.h, x0 + 1, 25, x1 - x0 - 1, 1); R(g, wd.d, x0, 27, x1 - x0 + 1, 1);
+      for (var lx = x0 + 3; lx < x1 - 2; lx += 10) { R(g, '#d8c49a', lx, 24, 3, 4); R(g, '#8a7448', lx + 2, 24, 1, 4); }
+      function keg(cx, cy, vi, fuse) {
+        var rd = rampOf(bases[vi % 3]), x = cx - 4;
+        /* barrel body lying on its side: 9 wide, 8 tall, lit from the top-left */
+        for (var j = 0; j < 8; j++) {
+          var i0 = (j === 0 || j === 7) ? 1 : 0, i1 = (j === 0 || j === 7) ? 7 : 8;
+          for (var i = i0; i <= i1; i++) {
+            var col = j === 0 ? (i < 4 ? rd.h : rd.l) : j <= 2 ? (i < 5 ? rd.l : rd.m) : j <= 4 ? (i < 4 ? rd.m : rd.s) : (i < 5 ? rd.s : rd.d);
+            if (i === 1 || i === 6) col = j === 1 ? '#8f96a3' : '#4c5261';                 /* iron hoops, lit on the top row */
+            if (i === 8) col = (j === 3 || j === 4) ? '#d4a84f' : wx.m;                    /* end cap with brass bung */
+            P(g, col, x + i, cy + j);
+          }
         }
+        R(g, BK, x + 1, cy - 1, 7, 1); R(g, BK, x + 1, cy + 8, 7, 1); R(g, BK, x - 1, cy + 1, 1, 6);
+        R(g, rd.d, x + 4, cy + 1, 1, 6);                                                    /* stave seam */
+        P(g, '#fff3b0', x + 3, cy + 4); P(g, '#fff3b0', x + 4, cy + 4);                    /* bone paint mark */
+        if (fuse) { P(g, '#fff275', x + 8, cy - 2); P(g, '#ffba08', x + 9, cy - 3); P(g, '#ff7a1a', x + 9, cy - 1); }
+        else { P(g, '#d8c49a', x + 8, cy - 1); P(g, '#8a7448', x + 9, cy - 2); }
       }
-      /* iron hoops */
-      R(g, ir.d, 6, 11, 38, 2); R(g, ir.m, 7, 11, 36, 1); P(g, ir.h, 12, 11); R(g, ir.d, 9, 18, 32, 2); R(g, ir.m, 10, 18, 30, 1);
-      /* thick top rim with rope lashings */
-      R(g, BK, 2, 3, 46, 6); R(g, wd.m, 3, 4, 44, 4); R(g, wd.h, 4, 4, 42, 1); R(g, wd.d, 3, 7, 44, 1);
-      for (var r = 0; r < 6; r++) { R(g, '#d8c49a', 6 + r * 7, 4, 4, 4); R(g, '#8a7448', 8 + r * 7, 4, 2, 4); P(g, '#5a4a2a', 7 + r * 7, 7); }
-      R(g, BK, 10, 2, 6, 3); R(g, '#c9b99a', 11, 2, 4, 2); R(g, BK, 34, 2, 6, 3); R(g, '#c9b99a', 35, 2, 4, 2);
-      /* pennant peg */
-      R(g, BK, 44, 0, 2, 6); P(g, '#d4a84f', 44, 0);
+      /* top row first: the upper kegs settle between the bottom row */
+      for (var ti = 0; ti < top.length; ti++) keg(top[ti], 3, ti + 1, frame === 1 && ti === top.length - 1);
+      /* bottom row: small wooden trestle legs under each barrel, standing on the saddle rail */
+      for (var bi = 0; bi < bottom.length; bi++) {
+        var cx = bottom[bi];
+        R(g, BK, cx - 4, 19, 3, 6); R(g, wd.m, cx - 3, 21, 1, 3); P(g, wd.h, cx - 3, 21);
+        R(g, BK, cx + 2, 19, 3, 6); R(g, wd.m, cx + 3, 21, 1, 3); P(g, wd.h, cx + 3, 21);
+        keg(cx, 12, bi, frame === 1 && top.length === 0 && bi === bottom.length - 1);
+      }
     });
   }
   function kegArt(variant, fuse) {
@@ -1097,26 +1121,36 @@
       P(g, '#e8ffff', 9 + f, 11); P(g, '#9fd8e6', 10 - f, 12);
     });
   }
+  /* Crow's nest keg load for any deck view. o = { spec, x, y, scale, drew, fallback, maxX }:
+     drew: the 3/4 raster ship was drawn at (x,y,scale), so the load rides the ship's own painted nest;
+     fallback: the first-person Px backdrop drew its mast nest at (240, 66). */
+  function nest(ctx, G, o) {
+    var g = G_() || G; if (!g) return;
+    o = o || {};
+    var t = g.time || 0, total = Math.max(0, S.kegs | 0);
+    var nx, ny, k;
+    if (o.drew) {
+      var hull = (window.ShipRaster && ShipRaster.hullForSpec) ? ShipRaster.hullForSpec(o.spec) : 'sloop';
+      var a = NEST_ANCHOR[hull] || NEST_ANCHOR.sloop;
+      nx = o.x + (a[0] - 96) * o.scale;
+      ny = o.y + (a[1] - 130) * o.scale;
+      k = Math.max(1, Math.min(2, Math.round(o.scale || 1)));
+    } else if (o.fallback) { nx = 240; ny = 66; k = 1; }
+    else return;
+    if (total <= 0) return;
+    var shown = Math.min(total, 5);
+    ctx.drawImage(rackArt(shown, Math.floor(t * 3) % 2), Math.round(nx - (RACK_W / 2) * k), Math.round(ny - RACK_BASE * k), RACK_W * k, RACK_H * k);
+    var lbl = kegFmt(total) + ' KEG' + (total === 1 ? '' : 'S'), tw = Art.textWidth(lbl);
+    var maxX = o.maxX || 476;
+    var lx = Math.min(maxX - tw - 12, Math.round(nx + 20 * k + 4)), ly = Math.round(ny - 13 * k);
+    Art.panel(ctx, lx, ly, tw + 10, 13, 'hud');
+    Art.text(ctx, lbl, lx + 5, ly + 3, { color: 'brass', shadow: 'dark' });
+  }
   function deck(ctx, G, o) {
     var g = G_() || G; if (!g) return;
-    var t = g.time || 0;
-    /* crow's nest: up the mast, above the yard (baked basket + up to five stacked kegs + count plate) */
-    var nx = (o && o.nx !== undefined) ? o.nx : 240, ny = (o && o.ny !== undefined) ? o.ny : 98;
-    ctx.drawImage(nestArt(), nx - 25, ny - 6);
-    var total = Math.max(0, S.kegs | 0), shown = Math.min(total, 5), startK = total - shown;
-    for (var k = 0; k < shown; k++) {
-      var spread = shown === 1 ? 0 : (k - (shown - 1) / 2) * 9;
-      var kx = nx + Math.round(spread), ky = ny - 18 + Math.round(Math.sin(t * 3 + k * 1.3) * 1);
-      ctx.drawImage(kegArt((startK + k) + (g.sloop ? (g.sloop.x | 0) : 0), Math.floor(t * 9 + k * 3) % 2), kx - 9, ky - 12);
-    }
-    if (total > 0) {
-      var lbl = kegFmt(total) + ' KEG' + (total === 1 ? '' : 'S'), tw = Art.textWidth(lbl);
-      var lx = Math.min(((o && o.maxX) || 476) - tw - 14, nx + 28), ly = ny - 8;
-      Art.panel(ctx, lx, ly, tw + 10, 13, 'hud');
-      Art.text(ctx, lbl, lx + 5, ly + 3, { color: 'brass', shadow: 'dark' });
-    }
+    nest(ctx, g, o || { drew: true, spec: (window.Cosmetics && Cosmetics.shipSpec) ? Cosmetics.shipSpec() : null, x: 240, y: 216, scale: 1.08, maxX: 476 });
     /* trailing fishing line and float when trimmed sails are set (legacy deck view only) */
-    if ((!o || o.line) && g.sloop && g.sloop.sail === 3) {
+    if ((!o || o.line !== false) && g.sloop && g.sloop.sail === 3) {
       var rx = 300, ry = 268;
       ctx.drawImage(rodArt(), rx - 4, ry - 22);
       /* sagging line from the rod tip to the float */
@@ -1148,7 +1182,7 @@
       close: close, sailName: sailName, kegUp: kegUp, kegs: kegs, hold: hold, buySloop: buySloop,
       sloopBought: sloopBought, markBottleDone: markBottleDone, resetOpening: resetOpening, introCalm: introCalm, atSeadog: atSeadog, note: function () { return BOTTLE.slice(); },
       exportSave: exportSave, importSave: importSave, mergeSave: mergeSave, resetLocal: resetLocal,
-      deck: deck, catchFish: catchFish, fortNear: fortNear, takeKeg: takeKeg,
+      deck: deck, nest: nest, catchFish: catchFish, fortNear: fortNear, takeKeg: takeKeg,
       addKeg: addKeg, kegPrompt: kegPrompt, kegLabel: kegLabel, kegFmt: kegFmt, hotspots: hotspots,
       islandKegReady: islandKegReady, islandKegTake: islandKegTake, fortSpots: fortSpots,
       tipLine: tipLine,
