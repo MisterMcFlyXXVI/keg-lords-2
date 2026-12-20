@@ -14,9 +14,9 @@
   }
 
   var KINDS = {
-    fort: { name: 'FORT RAID', cloud: 'GREEN-EYED SKULL CLOUD', hp: 6, hull: 4, fire: 3.4, gold: 240, xp: 'hoarders', col: '#7dff7d' },
-    fleet: { name: 'SKELETON FLEET', cloud: 'GALLEON CLOUD', hp: 8, hull: 4, fire: 2.9, gold: 300, xp: 'souls', col: '#c9a8ff', taunt: true },
-    ember: { name: 'VOLCANIC BOSS', cloud: 'FIERY EMBER TORNADO', hp: 10, hull: 4, fire: 2.4, gold: 460, xp: 'souls', col: '#ffb347', taunt: true }
+    fort: { name: 'FORT RAID', cloud: 'GREEN-EYED SKULL CLOUD', hp: 6, hull: 4, fire: 3.4, gold: 240, xp: 'hoarders', col: '#7dff7d', vault: true, boss: 'fort_raid' },
+    fleet: { name: 'SKELETON FLEET', cloud: 'GALLEON CLOUD', hp: 8, hull: 4, fire: 2.9, gold: 300, xp: 'souls', col: '#c9a8ff', taunt: true, boss: 'skeleton_fleet' },
+    ember: { name: 'VOLCANIC BOSS', cloud: 'FIERY EMBER TORNADO', hp: 10, hull: 4, fire: 2.4, gold: 460, xp: 'souls', col: '#ffb347', taunt: true, boss: 'ember_tornado' }
   };
   var TAUNTS = ['HAHAHA! SAIL CLOSER, LITTLE SLOOP!', 'I WILL WARM MY HANDS ON YOUR TIMBERS!', 'BURN, BURN, BURN! HAHAHA!', 'YOUR GOLD WILL MAKE LOVELY EMBERS!', 'FEED THE FIRE, MORTAL!'];
 
@@ -148,22 +148,82 @@
     }
   }
 
-  /* ------------------------------------------------------------ spawning */
+  /* ------------------------------------------------------------ spawning
+     The ocean is 26 chart cells of World.CELL world px, so every cloud range is measured in
+     chart cells. The cell is the unit the Sea Chart draws, so a cloud that spawns 2-4 cells
+     out sits off the sloop's own island and reads as a separate destination on the chart. */
+  function cell() { return (window.World && World.CELL) || 50000; }
+  var SPAWN_LO = 2, SPAWN_HI = 4;       /* cells from the sloop: about 8-20 minutes under full sail */
+  var ENGAGE_R = 0.6;                   /* cells: the [A] ENGAGE prompt shows when the cloud marker is under the sloop marker */
+  var TALK_R = 0.8, TAUNT_R = 1.4;      /* cells: Flameheart taunts as the cloud comes into view */
+  var SCALE_R = 4.7;                    /* cells: distance at which the sky cloud shrinks to its smallest size */
+  var LAND_CLEAR = 2000;                /* world px of open water between the cloud and the nearest shore */
+  var ISLE_GAP = 0.55;                  /* cells from every island centre: the chart cloud floats between isles, not over one */
+  var FORT_MIN = 0.75, FORT_MAX = 5.5;  /* cells from the sloop: a raid fort is never on the sloop's own isle and is reachable in the cloud's 35 minutes */
+  var FORT_COOLDOWN = 90 * MIN;         /* a raided fort is left alone for about two cloud cycles */
   function compass(dx, dy) { var a = Math.atan2(dy, dx), names = ['EAST', 'SOUTHEAST', 'SOUTH', 'SOUTHWEST', 'WEST', 'NORTHWEST', 'NORTH', 'NORTHEAST']; return names[(Math.round(a / (Math.PI / 4)) + 8) % 8]; }
-  function pickSpot(g) {
-    for (var i = 0; i < 60; i++) {
-      var a = rnd(0, Math.PI * 2), d = rnd(600, 2600), x = clamp(g.sloop.x + Math.cos(a) * d, 240, World.SIZE - 240), y = clamp(g.sloop.y + Math.sin(a) * d, 240, World.SIZE - 240);
-      if (!World.blocked(x, y, true) && !World.nearestLand(x, y, 140)) return { x: x, y: y };
+  function openSea(x, y, C) {
+    if (World.blocked(x, y, true) || World.nearestLand(x, y, LAND_CLEAR)) return false;
+    var gap = C * ISLE_GAP;
+    for (var i = 0; i < World.islands.length; i++) {
+      var is = World.islands[i];
+      if (is.decor || !is.parts || !is.parts[0]) continue;
+      if (Math.hypot(x - is.parts[0].x, y - is.parts[0].y) < gap) return false;
     }
-    return { x: clamp(g.sloop.x + 700, 240, World.SIZE - 240), y: g.sloop.y };
+    return true;
+  }
+  function pickSpot(g) {
+    var C = cell(), lo = C * SPAWN_LO, hi = C * SPAWN_HI, edge = Math.max(LAND_CLEAR + 240, Math.round(C * 0.3));
+    for (var i = 0; i < 120; i++) {
+      var a = rnd(0, Math.PI * 2), d = rnd(lo, hi), x = clamp(g.sloop.x + Math.cos(a) * d, edge, World.SIZE - edge), y = clamp(g.sloop.y + Math.sin(a) * d, edge, World.SIZE - edge);
+      /* clamping at the world edge can pull the spot back toward the sloop: keep it off the current island */
+      if (Math.hypot(x - g.sloop.x, y - g.sloop.y) < lo * 0.8) continue;
+      if (openSea(x, y, C)) return { x: x, y: y };
+    }
+    /* fallback: rings of open-water probes 2-4 cells out, never on the sloop's own cell */
+    for (var rr = SPAWN_LO; rr <= SPAWN_HI + 0.001; rr += 0.5) {
+      for (var j = 0; j < 48; j++) {
+        var b = j / 48 * Math.PI * 2, fx = clamp(g.sloop.x + Math.cos(b) * C * rr, edge, World.SIZE - edge), fy = clamp(g.sloop.y + Math.sin(b) * C * rr, edge, World.SIZE - edge);
+        if (Math.hypot(fx - g.sloop.x, fy - g.sloop.y) >= lo * 0.8 && openSea(fx, fy, C)) return { x: fx, y: fy };
+      }
+    }
+    return { x: clamp(g.sloop.x + C * 2, edge, World.SIZE - edge), y: clamp(g.sloop.y, edge, World.SIZE - edge) };
+  }
+  /* Fort Raids anchor on a charted Skeleton Fort: pick an eligible fort that is not the sloop's own isle,
+     is inside sailing range, and was not raided in the last 90 minutes. Null means no fort is eligible,
+     so the caller falls back to the 2-4 cell open-water search. */
+  function fortSpot(g, s) {
+    var C = cell(), lo = C * FORT_MIN, hi = C * FORT_MAX, lead = s && s.we;
+    var log = (s && s.weForts && typeof s.weForts === 'object') ? s.weForts : {};
+    var t = now(), pool = [];
+    for (var k in log) if (t - log[k] >= FORT_COOLDOWN) delete log[k];
+    for (var i = 0; i < World.islands.length; i++) {
+      var is = World.islands[i];
+      if (!is || is.decor || is.kind !== 'fort' || !is.parts || !is.parts[0]) continue;
+      if (lead && lead.fort === is.id) continue;
+      if (log[is.id] && t - log[is.id] < FORT_COOLDOWN) continue;
+      var d = Math.hypot(is.parts[0].x - g.sloop.x, is.parts[0].y - g.sloop.y);
+      if (d < lo || d > hi) continue;
+      pool.push(is);
+    }
+    if (!pool.length) return null;
+    var pick = pool[ri(0, pool.length - 1)];
+    return { x: Math.round(pick.parts[0].x), y: Math.round(pick.parts[0].y), fort: pick.id, anchor: pick.name };
   }
   function spawn(g) {
     if (introCalm()) return;
-    var p = pickSpot(g), kind = World.regionAt(p.x, p.y) === 'roar' ? 'ember' : (Math.random() < 0.5 ? 'fort' : 'fleet');
-    var s = S(); s.we = { kind: kind, x: Math.round(p.x), y: Math.round(p.y), born: now(), until: now() + 35 * MIN };
+    var s = S(), wantFort = Math.random() < 0.5, p = wantFort ? fortSpot(g, s) : null, kind = p ? 'fort' : '';
+    if (!p) {
+      /* no eligible fort (or a fleet roll): open water 2-4 cells out; a roar spot always raises the ember tornado */
+      p = pickSpot(g);
+      kind = World.regionAt(p.x, p.y) === 'roar' ? 'ember' : (wantFort ? 'fort' : 'fleet');
+    }
+    s.we = { v: 2, kind: kind, x: Math.round(p.x), y: Math.round(p.y), fort: p.fort || null, anchor: p.anchor || null, born: now(), until: now() + 35 * MIN };
+    if (p.fort) { if (!s.weForts || typeof s.weForts !== 'object') s.weForts = {}; s.weForts[p.fort] = s.we.born; }
     s.weNext = now() + 45 * MIN * rnd(0.9, 1.1);
-    toast('A ' + KINDS[kind].cloud + ' GATHERS ON THE HORIZON', KINDS[kind].taunt ? 'red' : 'teal'); sfx('error');
-    try { Crew.logLine('A ' + KINDS[kind].name + ' CLOUD FORMS ON THE HORIZON.'); } catch (e) { }
+    var K = KINDS[kind];
+    toast(p.fort ? 'A ' + K.cloud + ' HANGS OVER ' + p.anchor : 'A ' + K.cloud + ' GATHERS ON THE HORIZON', K.taunt ? 'red' : 'teal'); sfx('error');
+    try { Crew.logLine(p.fort ? 'A ' + K.name + ' CLOUD FORMS OVER ' + p.anchor + '.' : 'A ' + K.name + ' CLOUD FORMS ON THE HORIZON.'); } catch (e) { }
     Extras.save();
   }
   var tick = 0, tauntT = 0, banner = null;
@@ -181,18 +241,34 @@
       return;
     }
     if (s.we && n >= s.we.until) { s.we = null; toast('THE HORIZON CLOUD BLOWS OVER', 'grey'); Extras.save(); }
+    /* older clouds spawned on the sloop's own island (pre-cell scale): move them out to the horizon.
+       The kind, born time and remaining timer are kept. An open fray battle pins the cloud in place so a
+       win still resolves the same event; otherwise a Fort Raid re-anchors on a charted fort (or the
+       open-water fallback) so the engage prompt is always reachable. */
+    if (s.we && !s.we.v && !(Extras.active() && Extras.current() === 'fray')) {
+      var np = s.we.kind === 'fort' ? (fortSpot(g, s) || pickSpot(g)) : pickSpot(g);
+      s.we.x = Math.round(np.x); s.we.y = Math.round(np.y);
+      if (np.fort) {
+        s.we.fort = np.fort; s.we.anchor = np.anchor;
+        if (!s.weForts || typeof s.weForts !== 'object') s.weForts = {};
+        s.weForts[np.fort] = s.we.born || now();
+      } else { s.we.fort = null; s.we.anchor = null; }
+      s.we.v = 2;
+      Extras.save();
+    }
     if (!s.we && n >= (s.weNext || 0)) spawn(g);
     if (s.we && g.state === 'play' && g.mode === 'sail') {
       var K = KINDS[s.we.kind], d = Math.hypot(s.we.x - g.sloop.x, s.we.y - g.sloop.y);
-      if (K.taunt && d < 1100) { tauntT -= 1; if (tauntT <= 0) { tauntT = 24; banner = { t: 5, s: TAUNTS[ri(0, TAUNTS.length - 1)] }; sfx('error'); } }
-      if (K.taunt && d < 330 && !s.we.talked) { s.we.talked = 1; Extras.save(); Portraits.talkFlame(); }
+      if (K.taunt && d < cell() * TAUNT_R) { tauntT -= 1; if (tauntT <= 0) { tauntT = 24; banner = { t: 5, s: TAUNTS[ri(0, TAUNTS.length - 1)] }; sfx('error'); } }
+      if (K.taunt && d < cell() * TALK_R && !s.we.talked) { s.we.talked = 1; Extras.save(); Portraits.talkFlame(); }
     }
   }
   function omen() {
     var g = G(), s = S();
     if (!s.we) { var m = Math.max(1, Math.round(((s.weNext || now()) - now()) / MIN)); return ['THE SMOKE LIES FLAT. NO STORM-CLOUD STIRS.', 'THE NEXT OMEN GATHERS IN ABOUT ' + m + ' MINUTES.']; }
-    var K = KINDS[s.we.kind], d = Math.round(Math.hypot(s.we.x - g.sloop.x, s.we.y - g.sloop.y) / 16);
-    return ['THE SMOKE CURLS INTO A ' + K.cloud + '.', 'IT RISES ' + compass(s.we.x - g.sloop.x, s.we.y - g.sloop.y) + ' OF YOUR SLOOP, ABOUT ' + d + ' TILES OFF.', 'IT FADES IN ' + Math.max(1, Math.round((s.we.until - now()) / MIN)) + ' MINUTES. ' + K.name + ' AWAITS.'];
+    var e = s.we, K = KINDS[e.kind], d = Math.round(Math.hypot(e.x - g.sloop.x, e.y - g.sloop.y) / (cell() / 10)) / 10;
+    var where = e.anchor ? 'IT HANGS OVER ' + e.anchor + ', ABOUT ' + d + ' CHART CELLS OFF.' : 'IT RISES ' + compass(e.x - g.sloop.x, e.y - g.sloop.y) + ' OF YOUR SLOOP, ABOUT ' + d + ' CHART CELLS OFF.';
+    return ['THE SMOKE CURLS INTO A ' + K.cloud + '.', where, 'IT FADES IN ' + Math.max(1, Math.round((e.until - now()) / MIN)) + ' MINUTES. ' + K.name + ' AWAITS.'];
   }
   function leftTxt(e) { var m = Math.max(0, Math.round((e.until - now()) / 1000)); return Math.floor(m / 60) + ':' + ('0' + (m % 60)).slice(-2); }
 
@@ -221,17 +297,38 @@
     ctx.fillStyle = K.col; for (var a = 0; a < 16; a++) { var an = a / 16 * Math.PI * 2 + t * 0.6; ctx.fillRect(Math.round(cx + Math.cos(an) * r), Math.round(cy + Math.sin(an) * r), 1, 1); }
     drawCloud(ctx, e.kind, cx, cy, 0.42, t);
     if (K.taunt) { if (!flameheartRaster(ctx, cx - 9, cy - 27, 18, 18)) ctx.drawImage(Portraits.BUST.flameheart, cx - 7, cy - 24, 14, 14); }
-    R(ctx, x + 2, y + 2, 128, 22, 'rgba(8,14,22,.85)'); R(ctx, x + 2, y + 2, 128, 1, K.col);
-    T(ctx, K.name, x + 6, y + 6, 'white', 'left'); T(ctx, K.cloud.slice(0, 22) + '  ' + leftTxt(e), x + 6, y + 15, 'grey', 'left');
-    if (K.taunt && Math.floor(t * 2) % 2) T(ctx, 'LORD FLAMEHEART LAUGHS', x + sz - 4, y + sz - 12, 'red', 'right');
+    /* the event plate and taunt sit on the visible chart frame, not the panned/zoomed world rect */
+    var fr = (g.chartRect && g.chartRect.w) ? g.chartRect : { x: x, y: y, w: sz, h: sz };
+    var sub = K.cloud.slice(0, 22) + '  ' + leftTxt(e);
+    var lines = [K.name, sub];
+    if (e.anchor) lines.push('OVER ' + String(e.anchor).slice(0, 26));
+    var tw = 0; for (var li = 0; li < lines.length; li++) tw = Math.max(tw, Art.textWidth(lines[li]));
+    var pw = Math.min(fr.w - 8, Math.max(128, tw + 12)), ph = lines.length * 9 + 4;
+    R(ctx, fr.x + 4, fr.y + 4, pw, ph, 'rgba(8,14,22,.85)'); R(ctx, fr.x + 4, fr.y + 4, pw, 1, K.col);
+    for (var lj = 0; lj < lines.length; lj++) T(ctx, lines[lj], fr.x + 8, fr.y + 8 + lj * 9, lj === 0 ? 'white' : (lj === 2 ? 'gold' : 'grey'), 'left');
+    /* Flameheart's taunt stacks under the plate, so it never crosses the plate or leaves the visible frame */
+    if (K.taunt && Math.floor(t * 2) % 2) {
+      var tl = 'LORD FLAMEHEART LAUGHS', ty = fr.y + 4 + ph + 2;
+      if (ty + 13 <= fr.y + fr.h - 2) { R(ctx, fr.x + 4, ty, Math.min(fr.w - 8, Math.max(128, Math.max(tw, Art.textWidth(tl)) + 12)), 13, 'rgba(8,14,22,.85)'); T(ctx, tl, fr.x + 8, ty + 3, 'red', 'left'); }
+    }
   }
-  function horizon(ctx, g) {
+  function horizon(ctx, g, o) {
     var e = S().we, v = window.Crew ? Crew.voyage() : null;
     if (!e || !v) return;
     var K = KINDS[e.kind], dx = e.x - g.sloop.x, dy = e.y - g.sloop.y, d = Math.hypot(dx, dy);
     var rel = Math.atan2(dy, dx) - (g.sloop.angle || 0); rel = Math.atan2(Math.sin(rel), Math.cos(rel));
-    var x = clamp(240 + rel / (Math.PI / 2) * 230, 80, 400), sc = clamp(1.5 - d / 1500, 0.6, 1.2);
-    var t = g.time, y = 128 + Math.round(Math.sin(t * 0.8) * 1);
+    var t = g.time;
+    if (o && o.w) {
+      /* mobile watch-voyage cuts: the cloud rides the sea horizon at the boat's own view width and
+         slides across as the bow turns toward it, so the omen stays in view on phones */
+      var vw = o.w, hz = o.horizon || 100, sc2 = clamp(1.1 - d / (cell() * SCALE_R), 0.45, 0.95);
+      var x2 = clamp((o.cx || vw / 2) + rel / (Math.PI / 2) * vw * 0.4, 70, vw - 70), y2 = Math.round(hz + (o.dy || 40) + Math.sin(t * 0.8) * 1);
+      drawCloud(ctx, e.kind, Math.round(x2), y2, sc2, t);
+      ctx.globalAlpha = 0.5; R(ctx, 0, hz - 1, vw, 1, K.col); ctx.globalAlpha = 1;
+      return;
+    }
+    var x = clamp(240 + rel / (Math.PI / 2) * 230, 80, 400), sc = clamp(1.5 - d / (cell() * SCALE_R), 0.6, 1.2);
+    var y = 128 + Math.round(Math.sin(t * 0.8) * 1);
     if (K.taunt) {
       var fx = Math.round(x - 32), fy = 50;
       if (!flameheartRaster(ctx, fx, fy, 64, 64)) ctx.drawImage(Portraits.BUST[Math.sin(t * 9) > 0.15 ? 'flameheart2' : 'flameheart'], fx, fy, 64, 64);
@@ -253,7 +350,7 @@
   }
   function sail() {
     var g = G(), e = S().we; if (!e || g.mode !== 'sail' || introCalm()) return null;
-    if (Math.hypot(e.x - g.sloop.x, e.y - g.sloop.y) > 140) return null;
+    if (Math.hypot(e.x - g.sloop.x, e.y - g.sloop.y) > cell() * ENGAGE_R) return null;
     return { label: '[A] ENGAGE: ' + KINDS[e.kind].name, run: function () { Extras.open('fray', { kind: e.kind }); } };
   }
 
@@ -304,13 +401,20 @@
   };
   function win() {
     if (F.ph === 'win') return;            /* two shells in one frame pay the kraken once */
-    F.ph = 'win'; var K = F.K, s = S(), g = G();
-    var pay = Crew.payout(K.gold + Math.round(K.gold / 2), 'kraken'); Extras.guildXp(K.xp, 350);
-    var curse = Extras.rollCurse(0.4);
-    g.sloop.chests.push({ tier: 2, ashen: F.k === 'ember', curse: curse });
-    F.reward = { gold: pay.personal, hoard: pay.hoard, curse: curse };
+    F.ph = 'win'; var K = F.K, s = S(), g = G(), ev = s.we;
+    /* 60% personal / 40% crew hoard through the shared payout split; a Fort Raid breaks the fort vault (tier 3 chest) */
+    var pay = Crew.payout(K.gold + Math.round(K.gold / 2), K.vault ? 'fort raid' : F.k);
+    Extras.guildXp(K.xp, 350);
+    var curse = Extras.rollCurse(0.4), tier = K.vault ? 3 : 2;
+    g.sloop.chests.push({ tier: tier, ashen: F.k === 'ember', curse: curse });
+    F.reward = { gold: pay.personal, hoard: pay.hoard, curse: curse, tier: tier, vault: !!K.vault };
     s.we = null; s.weDone++;
-    try { Crew.logLine('THE ' + K.name + ' IS BROKEN: +' + pay.personal + 'g PERSONAL, +' + pay.hoard + 'g HOARD.'); } catch (e) { }
+    /* commendation tracks: naval wins count every cloud battle, roar only the ember tornado */
+    if (window.Cmd && Cmd.bump) { Cmd.bump('naval', 1); if (F.k === 'ember') Cmd.bump('roar', 1); }
+    /* Field Journal bestiary + on-board counters; event recap bumps Extras.stat('event', 1) */
+    Extras.onMonsterSlain(K.boss);
+    var where = ev && ev.anchor ? ' OVER ' + ev.anchor : '', title = K.name + ' BROKEN' + (K.vault ? ' - FORT VAULT CLAIMED' : '');
+    Extras.recap(title, 'THE ' + K.cloud + where + ' IS BROKEN. +' + pay.personal + 'g PERSONAL, +' + pay.hoard + 'g HOARD.' + (curse ? ' ' + Extras.curseName(curse) + ' ON DECK.' : ''), pay.personal);
     sfx('chest'); Extras.save();
   }
   function drawShip(ctx, x, y, t) {
@@ -361,7 +465,7 @@
     if (F.ph === 'win' || F.ph === 'lose') {
       Art.panel(ctx, 90, 90, 300, 112, 'parch');
       T(ctx, F.ph === 'win' ? K.name + ' BROKEN!' : 'YOUR HULL IS SPLINTERED', 240, 100, 'ink', 'center', null);
-      if (F.ph === 'win') { T(ctx, '+' + F.reward.gold + ' PERSONAL   +' + F.reward.hoard + ' HOARD', 240, 118, 'brown', 'center', null); T(ctx, '+350 GUILD XP', 240, 130, 'brown', 'center', null); T(ctx, F.reward.curse ? Extras.curseName(F.reward.curse) + ' ON DECK!' : 'A CHEST IS LASHED TO THE DECK.', 240, 146, F.reward.curse ? 'red' : 'ink', 'center', null); }
+      if (F.ph === 'win') { T(ctx, '+' + F.reward.gold + ' PERSONAL   +' + F.reward.hoard + ' HOARD', 240, 118, 'brown', 'center', null); T(ctx, '+350 GUILD XP' + (F.reward.vault ? '   FORT VAULT' : ''), 240, 130, 'brown', 'center', null); T(ctx, F.reward.curse ? Extras.curseName(F.reward.curse) + ' ON DECK!' : (F.reward.vault ? 'THE FORT VAULT CHEST IS LASHED TO THE DECK.' : 'A CHEST IS LASHED TO THE DECK.'), 240, 146, F.reward.curse ? 'red' : 'ink', 'center', null); }
       else T(ctx, 'THE CLOUD STILL HANGS ON THE HORIZON. TRY AGAIN.', 240, 124, 'brown', 'center', null);
       btn(hot, ctx, 190, 172, 100, 18, 'CONTINUE', function () { Extras.close('play'); });
     }

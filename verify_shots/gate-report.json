@@ -1,7 +1,7 @@
 {
   "gate": "keg-lords-v217",
-  "generatedAt": "2026-12-20T16:11:33.498Z",
-  "url": "http://127.0.0.1:33303",
+  "generatedAt": "2026-12-20T18:13:53.170Z",
+  "url": "http://127.0.0.1:44733",
   "viewports": {
     "390x844": {
       "name": "390x844",
@@ -44,7 +44,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "REEK"
+          "detail": "IRONBESS"
         },
         {
           "name": "Captain left/right arrows present >= 44 CSS px",
@@ -59,7 +59,7 @@
         {
           "name": "Captain arrow advances selection",
           "ok": true,
-          "detail": "sel 0 -> 1 BRINECAP"
+          "detail": "sel 0 -> 1 SEAWRACK"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -174,7 +174,7 @@
         {
           "name": "Cutscene beat 3 paints varied pixel art",
           "ok": true,
-          "detail": "colour buckets=193"
+          "detail": "colour buckets=192"
         },
         {
           "name": "A key advances cutscene to beat 4",
@@ -284,7 +284,7 @@
         {
           "name": "SKIP transitions to live full-sail",
           "ok": true,
-          "detail": "{\"sail\":2,\"speed\":165}"
+          "detail": "{\"sail\":2,\"speed\":167}"
         },
         {
           "name": "Touch helm controls visible after cast-off",
@@ -435,7 +435,7 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "REEK"
+          "name": "IRONBESS"
         },
         "captainArrow": {
           "sel": 1,
@@ -452,7 +452,7 @@
             "greybeard-bosun",
             "wrapped-scout"
           ],
-          "name": "BRINECAP",
+          "name": "SEAWRACK",
           "costume": {
             "n": 10,
             "male": 5,
@@ -491,7 +491,7 @@
           "state": "play",
           "mode": "sail",
           "sail": 2,
-          "speed": 165,
+          "speed": 167,
           "dpad": "grid",
           "ab": "block",
           "overflow": true
@@ -597,7 +597,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "BRINECAP"
+          "detail": "SALTMAW"
         },
         {
           "name": "Captain left/right arrows present >= 44 CSS px",
@@ -787,7 +787,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.68"
+          "detail": "dur=24 step=0.65"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -797,7 +797,7 @@
         {
           "name": "SKIP transitions to live full-sail",
           "ok": true,
-          "detail": "{\"sail\":2,\"speed\":159}"
+          "detail": "{\"sail\":2,\"speed\":171}"
         },
         {
           "name": "Touch helm controls visible after cast-off",
@@ -946,7 +946,7 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "BRINECAP"
+          "name": "SALTMAW"
         },
         "captainArrow": {
           "sel": 1,
@@ -1002,7 +1002,7 @@
           "state": "play",
           "mode": "sail",
           "sail": 2,
-          "speed": 159,
+          "speed": 171,
           "dpad": "grid",
           "ab": "block",
           "overflow": true

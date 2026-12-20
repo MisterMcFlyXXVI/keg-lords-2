@@ -1385,6 +1385,9 @@
       itemBottom: 846, isleX: 84, isleK: 1.35, barrels: bcfg
     });
 
+    /* horizon world-event cloud (Fort Raid / fleet / ember) rides this phone layout's own horizon */
+    if (window.Extras) Extras.drawHorizon(ctx, g, { w: vw, horizon: 300, cx: 240, dy: -40 });
+
     /* supply barrels drift through the clear band between ship and action grid; tap targets follow them */
     addBarrelHot(hot, bcfg.out, bcfg);
 
@@ -1483,6 +1486,9 @@
       wakeDx: 24, wakeDy: 7, wakeS: 0.82, gullY: 76,
       itemBottom: 216, isleX: 630, isleK: 0.78, barrels: bcfg
     });
+    /* horizon world-event cloud (Fort Raid / fleet / ember) rides the landscape skyline */
+    if (window.Extras) Extras.drawHorizon(ctx, g, { w: vw, horizon: 104, cx: 346, dy: 30 });
+
     /* drifting supply barrels behind the hull; tap targets follow them */
     addBarrelHot(hot, bcfg.out, bcfg);
 

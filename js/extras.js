@@ -19,7 +19,7 @@
       flags: {},
       /* characters / world / trails / exploration pass */
       daily: { day: '', prog: {}, claimed: {}, bonus: 0, seed: 0, reroll: 0, ids: null }, letters: 0,
-      we: null, weNext: 0, weDone: 0,
+      we: null, weNext: 0, weDone: 0, weForts: {},
       trail: null, trailDone: 0, path: 0,
       field: { found: {}, taken: {}, stash: {}, tale: {}, firsts: {} },
       grog: 0, mateTune: 0, treasure: {}
@@ -1525,7 +1525,7 @@
     drawActor: function (ctx, a, t) { if (a.draw) a.draw(ctx, t, a); },
     postFx: function (ctx, cv, t) { eachW(function (m) { if (m.post) m.post(ctx, cv, t); }); },
     drawChartFx: function (ctx, g, x, y, sz, hot) { eachW(function (m) { if (m.chart) m.chart(ctx, g, x, y, sz, hot); }); },
-    drawHorizon: function (ctx, g) { eachW(function (m) { if (m.horizon) m.horizon(ctx, g); }); },
+    drawHorizon: function (ctx, g, o) { eachW(function (m) { if (m.horizon) m.horizon(ctx, g, o); }); },
     tickClock: tickClock, hudSpots: hudSpots, settleRecap: settleRecap, openHub: openHub, openRecap: openRecap, deckA: deckA, pending: pending, debugQuery: debugQuery,
     GUILDS: GUILDS, levelOf: levelOf, need: need, guildXp: guildXp, maxedGuilds: maxedGuilds, guildName: guildName,
     milestoneId: milestoneId, guildTitle: guildTitle, captainTitle: captainTitle, titleAt: titleAt, TITLES: TITLES, milestoneRewards: milestoneRewards, nextMilestone: nextMilestone, guildPerk: guildPerk, MILESTONE: MM,
