@@ -1311,6 +1311,11 @@
       });
     }
     if (moving && wlGeo && wlGeo.half) tripBowSpray(ctx, wlGeo.x - wlGeo.half, wlGeo.y, g.time, sc, W);
+    /* crow's nest keg load rides the ship's own painted nest (or the first-person nest in the Px fallback) */
+    if (window.Arc && Arc.nest) Arc.nest(ctx, g, {
+      spec: spec, x: sx, y: sy, scale: sc, maxX: W - 4,
+      drew: drew, fallback: !drew && !!(o.legacy && window.Px && Px.ready && Px.ready())
+    });
     return { spec: spec, captain: cap.captain, isMate: cap.isMate, atk: atk, drew: drew };
   }
 
@@ -1586,7 +1591,7 @@
 
     if (window.Extras) Extras.drawHorizon(ctx, g);
     if (window.Life) Life.deck(ctx, g, v);
-    if (window.Arc) Arc.deck(ctx, g);
+    if (window.Arc && Arc.deck) Arc.deck(ctx, g, { spec: spec, x: 240, y: 216, scale: 1.08, drew: drewVoyage, fallback: !drewVoyage && !!(window.Px && Px.ready && Px.ready()), maxX: 476 });
     /* voyage plaque, GBA parchment with ink type */
     /* three stacked lines: the destination and the guild never share a row, so neither can overprint the other */
     Art.panel(ctx, 6, 6, 224, 52, 'parch');

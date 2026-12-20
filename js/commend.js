@@ -307,10 +307,10 @@
     var pg = Math.floor(V.sel / per);
     var pw = Math.floor((w - 12) / 3);
     Screens.btn(ctx, 'PREV', x, py, pw, pagerH, false);
-    hot.push({ x: x, y: py, w: pw, h: pagerH, fn: function () { if (pg > 0) V.sel = (pg - 1) * per; } });
+    hot.push({ x: x, y: py, w: pw, h: pagerH, act: 'commendprev', label: 'PREV', fn: function () { if (pg > 0) V.sel = (pg - 1) * per; } });
     Art.text(ctx, 'PAGE ' + (pg + 1) + '/' + pages, x + w / 2, py + Math.round((pagerH - 14) / 2), { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
     Screens.btn(ctx, 'NEXT', x + w - pw, py, pw, pagerH, false);
-    hot.push({ x: x + w - pw, y: py, w: pw, h: pagerH, fn: function () { if (pg < pages - 1) V.sel = (pg + 1) * per; } });
+    hot.push({ x: x + w - pw, y: py, w: pw, h: pagerH, act: 'commendnext', label: 'NEXT', fn: function () { if (pg < pages - 1) V.sel = (pg + 1) * per; } });
     if (port) {
       var next = null, best = 1e9;
       for (var n2 = 0; n2 < LIST.length; n2++) {

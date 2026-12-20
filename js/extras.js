@@ -268,7 +268,9 @@
     if (e.id === 'flotsam') {
       g = ri(20, 35); addGold(g); guildXp('merchant', 8); if (Extras.giveCurseChest && Math.random() < 0.12) Extras.giveCurseChest();
       if (window.Ammo && Ammo.add) Ammo.add(1);
-      recap(e.name, 'THE CREW HAULED IN DRIFTING SUPPLIES: +' + g + 'g AND +1 SPECIAL SHOT. THE DETOUR COST ' + e.delay + ' MIN.' + (why ? ' (' + why + ')' : ''), g);
+      var fk = !!(window.Arc && Arc.addKeg && Math.random() < 0.15);
+      if (fk) Arc.addKeg(1);
+      recap(e.name, 'THE CREW HAULED IN DRIFTING SUPPLIES: +' + g + 'g AND +1 SPECIAL SHOT.' + (fk ? ' A FLOATING KEG WAS HOOKED AND STOWED IN THE NEST.' : '') + ' THE DETOUR COST ' + e.delay + ' MIN.' + (why ? ' (' + why + ')' : ''), g);
     } else if (e.id === 'squall') {
       if (window.Cmd && Cmd.bump) {
         Cmd.bump('hazard', 1);
@@ -280,7 +282,9 @@
       g = ri(45, 80); addGold(g); guildXp('hoarders', 8);
       if (window.Cmd && Cmd.bump) Cmd.bump('wreck', 1);
       if (window.Ammo && Ammo.add) Ammo.add(1);
-      recap(e.name, 'THE CREW HAULED SALVAGE FROM THE FLOATING WRECK: +' + g + 'g AND +1 SPECIAL SHOT. THE STOP COST ' + e.delay + ' MIN.' + (why ? ' (' + why + ')' : ''), g);
+      var wk = !!(window.Arc && Arc.addKeg && Math.random() < 0.25);
+      if (wk) Arc.addKeg(1);
+      recap(e.name, 'THE CREW HAULED SALVAGE FROM THE FLOATING WRECK: +' + g + 'g AND +1 SPECIAL SHOT.' + (wk ? ' A POWDER KEG WAS SALVAGED FROM THE HOLD.' : '') + ' THE STOP COST ' + e.delay + ' MIN.' + (why ? ' (' + why + ')' : ''), g);
     }
     delayVoyage(v, e.delay);
     if (e.id === 'flotsam') S.flotsamAt = now();
@@ -922,7 +926,9 @@
       for (var i = 0; i < bombs; i++) addItem({ kind: 'bomb', id: 'firebomb', val: 90, cook: 0 });
       for (var j = 0; j < bottles; j++) { if (window.Game && Game.giveMap) Game.giveMap(); }
       if (window.Ammo && Ammo.add && crates > 0) { ammo = Math.min(3, crates); Ammo.add(ammo); }
-      msg = 'HARPOONED ' + crates + ' CRATE' + (crates === 1 ? '' : 'S') + ' (+' + g + 'g)' + (bombs ? ', ' + bombs + ' FIREBOMB' : '') + (bottles ? ', A SEALED BOTTLE CHART' : '') + (ammo ? ', +' + ammo + ' SPECIAL SHOT' + (ammo === 1 ? '' : 'S') : '') + '.';
+      var fkeg = !!(crates > 0 && window.Arc && Arc.addKeg && Math.random() < 0.20);
+      if (fkeg) Arc.addKeg(1);
+      msg = 'HARPOONED ' + crates + ' CRATE' + (crates === 1 ? '' : 'S') + ' (+' + g + 'g)' + (bombs ? ', ' + bombs + ' FIREBOMB' : '') + (bottles ? ', A SEALED BOTTLE CHART' : '') + (ammo ? ', +' + ammo + ' SPECIAL SHOT' + (ammo === 1 ? '' : 'S') : '') + (fkeg ? ', A FLOATING KEG' : '') + '.';
       guildXp('merchant', 14 + s.got.length * 6);
       S.flotsamAt = now();
     } else if (e.id === 'squall') {
@@ -942,7 +948,9 @@
       if (g) addGold(g);
       if (s.found >= 3) addItem({ kind: 'fruit', id: 'fruit', val: 25, cook: 0 });
       if (window.Ammo && Ammo.add && s.found >= 2) { ammo = Math.min(2, s.found - 1); Ammo.add(ammo); }
-      msg = 'HAULED ' + s.found + ' SALVAGE PIECE' + (s.found === 1 ? '' : 'S') + ' (+' + g + 'g)' + (s.pouchPos.got ? ', INCLUDING THE LOCKBOX' : '') + (ammo ? ', +' + ammo + ' SPECIAL SHOT' + (ammo === 1 ? '' : 'S') : '') + '.';
+      var wkeg = !!(s.found >= 1 && window.Arc && Arc.addKeg && Math.random() < 0.30);
+      if (wkeg) Arc.addKeg(1);
+      msg = 'HAULED ' + s.found + ' SALVAGE PIECE' + (s.found === 1 ? '' : 'S') + ' (+' + g + 'g)' + (s.pouchPos.got ? ', INCLUDING THE LOCKBOX' : '') + (ammo ? ', +' + ammo + ' SPECIAL SHOT' + (ammo === 1 ? '' : 'S') : '') + (wkeg ? ', A SALVAGED KEG' : '') + '.';
       guildXp('hoarders', 12 + s.found * 6);
     }
     if (s.mate) { S.mateDone[s.vid + ':' + s.idx] = 1; msg += ' (AS FIRST MATE: REWARD IS YOURS)'; }

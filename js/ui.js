@@ -722,7 +722,7 @@
       if (g.mapTab === 0) {
         /* the ship's name on its carved board, above the live chart */
         if (window.ShipName && ShipName.plaque) ShipName.plaque(ctx, 100, 26, 128, ShipName.crest());
-        drawChartView(ctx, g, 26, 40, 260, hot);
+        drawChartView(ctx, g, 26, 40, 260, 260, hot);
         var sloopName = (g.currentIsland && cleanIslandName(g.currentIsland.name)) || 'AT SEA';
         Art.text(ctx, 'SLOOP ' + sloopName, 22, 303, { color: 'dark', shadow: null });
         var realm = 'OPEN SEA';
@@ -1008,6 +1008,12 @@
         Art.panel(ctx, 6, 64, 142, 22, 'hud');
         ctx.drawImage(Art.PROP['chest' + g.carry.tier].c, 10, 64, 22, 18);
         Art.text(ctx, TIER_NAME[g.carry.tier] + "'S CHEST", 36, 71, { color: 'brass', shadow: 'dark' });
+      }
+      if (g.mode === 'sail' && window.Arc && Arc.kegs && Arc.kegs() > 0) {
+        var klbl = 'NEST ' + (Arc.kegFmt ? Arc.kegFmt(Arc.kegs()) : Arc.kegs()) + ' KEG' + (Arc.kegs() === 1 ? '' : 'S');
+        var kw = Art.textWidth(klbl) + 12, kx = 474 - kw;
+        Art.panel(ctx, kx, 48, kw, 16, 'hud');
+        Art.text(ctx, klbl, kx + 6, 52, { color: 'brass', shadow: 'dark' });
       }
       /* chests on deck */
       if (g.mode === 'sail' && g.sloop.chests.length) {
@@ -1296,6 +1302,11 @@
         Art.text(ctx, dl, 240, cur, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
         cur += 26;
       }
+      if (g.mode === 'sail' && window.Arc && Arc.kegs && Arc.kegs() > 0) {
+        var kl = "CROW'S NEST: " + (Arc.kegFmt ? Arc.kegFmt(Arc.kegs()) : Arc.kegs()) + ' KEG' + (Arc.kegs() === 1 ? '' : 'S');
+        Art.text(ctx, kl, 240, cur, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
+        cur += 26;
+      }
       if (sosList.length) {
         var on = Math.sin(g.time * 8) > 0;
         var sl = Viewport.clipText('[!] CREW SOS  ' + sosList[0].ownerName, 34);
@@ -1376,6 +1387,10 @@
     if (g.mode === 'sail' && g.sloop.chests.length) {
       Art.text(ctx, 'DECK: ' + g.sloop.chests.length + ' CHEST' + (g.sloop.chests.length > 1 ? 'S' : ''), 8, lcur, { color: 'brass', shadow: 'dark' });
       lcur += 16;
+    }
+    if (g.mode === 'sail' && window.Arc && Arc.kegs && Arc.kegs() > 0) {
+      Art.text(ctx, "CROW'S NEST: " + (Arc.kegFmt ? Arc.kegFmt(Arc.kegs()) : Arc.kegs()) + ' KEG' + (Arc.kegs() === 1 ? '' : 'S'), 8, lcur, { color: 'brass', shadow: 'dark' });
+      lcur += 14;
     }
     if (g.carry) {
       var lcw = Math.min(238, Math.max(170, Math.floor(vw * 0.34)));
@@ -1498,7 +1513,7 @@
       var chartSize = Math.max(180, Math.min(456, maxChart));
       Art.panel(ctx, 8, cy0 - 8, 464, chartSize + 16, 'hud');
       if (g.mapTab === 0) {
-        drawChartView(ctx, g, 12, cy0, chartSize, hot);
+        drawChartView(ctx, g, 12, cy0, 456, chartSize, hot);
         /* frame label + one compact hint line under the live chart */
         var sloopNameM = (g.currentIsland && cleanIslandName(g.currentIsland.name)) || 'AT SEA';
         var infoY = cy0 + chartSize + 16;
@@ -1565,7 +1580,7 @@
       Art.text(ctx, Viewport.clipText('SOS ' + sosList[0].ownerName, 18), 264, 52, { color: onL ? 'red' : 'brass', align: 'right', scale: 2, shadow: 'dark' });
     }
     if (g.mapTab === 0) {
-      drawChartView(ctx, g, 14, 54, 256, hot);
+      drawChartView(ctx, g, 14, 54, 256, 256, hot);
     } else {
       g.chartRect = null; g.chartMap = null; g.chartBtns = [];
       var mapL = g.maps[g.mapTab - 1];
@@ -1771,9 +1786,13 @@
       cv = g.chartView = { cx: sx, cy: sy, zoom: 1.75 };
     }
     cv.zoom = Math.max(1, Math.min(3.6, +cv.zoom || 1));
-    var half = 0.5 / cv.zoom;
-    cv.cx = Math.max(half, Math.min(1 - half, +cv.cx || 0.5));
-    cv.cy = Math.max(half, Math.min(1 - half, +cv.cy || 0.5));
+    /* The chart covers its whole frame at every zoom. On a wide frame the square world is scaled
+       to the frame width (or height), so the clamp keeps the view inside the world on both axes. */
+    var r = g && g.chartRect, base = (r && r.w && r.h) ? Math.max(r.w, r.h) : 0;
+    var hx = base ? r.w / (2 * base * cv.zoom) : 0.5 / cv.zoom;
+    var hy = base ? r.h / (2 * base * cv.zoom) : 0.5 / cv.zoom;
+    cv.cx = hx >= 0.5 ? 0.5 : Math.max(hx, Math.min(1 - hx, +cv.cx || 0.5));
+    cv.cy = hy >= 0.5 ? 0.5 : Math.max(hy, Math.min(1 - hy, +cv.cy || 0.5));
     return cv;
   }
   function chartFocus(g, islandId, zoom) {
@@ -1793,8 +1812,9 @@
     var r = g.chartRect; if (!r || !r.w) return;
     g.chartFollow = false;
     var cv = chartClamp(g);
-    cv.cx -= dx / (r.w * cv.zoom);
-    cv.cy -= dy / (r.w * cv.zoom);
+    var base = Math.max(r.w, r.h || r.w);
+    cv.cx -= dx / (base * cv.zoom);
+    cv.cy -= dy / (base * cv.zoom);
     chartClamp(g);
   }
   function chartZoomStep(g, factor, sx, sy) {
@@ -1803,8 +1823,9 @@
     var newZ = Math.max(1, Math.min(3.6, oldZ * (factor || 1)));
     if (Math.abs(newZ - oldZ) < 0.0001) return;
     if (r && sx !== undefined && sy !== undefined) {
-      var ox = (sx - (r.x + r.w / 2)) / (r.w * oldZ);
-      var oy = (sy - (r.y + r.h / 2)) / (r.w * oldZ);
+      var base = Math.max(r.w, r.h || r.w);
+      var ox = (sx - (r.x + r.w / 2)) / (base * oldZ);
+      var oy = (sy - (r.y + r.h / 2)) / (base * oldZ);
       cv.cx = cv.cx + ox - ox * oldZ / newZ;
       cv.cy = cv.cy + oy - oy * oldZ / newZ;
     }
@@ -1885,21 +1906,22 @@
     if (window.Chiptune) Chiptune.sfx('ui');
     return true;
   }
-  function drawChartFrame(ctx, x, y, size) {
+  function drawChartFrame(ctx, x, y, w, h) {
+    if (h === undefined) h = w;
     ctx.save();
     ctx.fillStyle = 'rgba(20,16,13,.92)';
-    ctx.fillRect(x, y, size, 2); ctx.fillRect(x, y + size - 2, size, 2);
-    ctx.fillRect(x, y, 2, size); ctx.fillRect(x + size - 2, y, 2, size);
+    ctx.fillRect(x, y, w, 2); ctx.fillRect(x, y + h - 2, w, 2);
+    ctx.fillRect(x, y, 2, h); ctx.fillRect(x + w - 2, y, 2, h);
     ctx.fillStyle = 'rgba(164,44,44,.58)';
-    ctx.fillRect(x + 2, y + 2, size - 4, 1); ctx.fillRect(x + 2, y + size - 3, size - 4, 1);
-    ctx.fillRect(x + 2, y + 2, 1, size - 4); ctx.fillRect(x + size - 3, y + 2, 1, size - 4);
+    ctx.fillRect(x + 2, y + 2, w - 4, 1); ctx.fillRect(x + 2, y + h - 3, w - 4, 1);
+    ctx.fillRect(x + 2, y + 2, 1, h - 4); ctx.fillRect(x + w - 3, y + 2, 1, h - 4);
     ctx.fillStyle = '#d4a84f';
-    [[x + 2, y + 2, 1, 1], [x + size - 8, y + 2, 1, 1], [x + 2, y + size - 8, 1, 1], [x + size - 8, y + size - 8, 1, 1]].forEach(function (c) {
+    [[x + 2, y + 2], [x + w - 8, y + 2], [x + 2, y + h - 8], [x + w - 8, y + h - 8]].forEach(function (c) {
       ctx.fillRect(c[0], c[1], 6, 2); ctx.fillRect(c[0], c[1], 2, 6);
     });
     ctx.restore();
   }
-  function chartShroud(ctx, x, y, size) { drawChartFrame(ctx, x, y, size); }
+  function chartShroud(ctx, x, y, w, h) { drawChartFrame(ctx, x, y, w, h); }
   /* Smooth chart camera: chartView holds the target; the drawn camera eases toward it. */
   function chartMotionView(g, cv) {
     var now = (g && g.time) || 0;
@@ -1933,7 +1955,9 @@
       g._chartSnap = true;
     }
   }
-  function drawChartView(ctx, g, x, y, size, hot) {
+  function drawChartView(ctx, g, x, y, w, h, hot) {
+    /* legacy square call: drawChartView(ctx, g, x, y, size, hot) */
+    if (typeof h !== 'number') { hot = h; h = w; }
     var vf = (window.Expedition && Expedition.sailing && Expedition.sailing()) ? Crew.voyage() : null;
     if (vf && g.chartFollow) {
       var cf = g.chartView || (g.chartView = { cx: 0.5, cy: 0.5, zoom: 1.35 });
@@ -1943,20 +1967,23 @@
     } else if (!vf && g.chartFollow) g.chartFollow = false;
     var cv = chartClamp(g);
     var mv = chartMotionView(g, cv);
-    g.chartRect = { x: x, y: y, w: size, h: size };
-    var vs = size * mv.zoom;
-    var vx = x + size / 2 - mv.cx * vs, vy = y + size / 2 - mv.cy * vs;
-    g.chartMap = { vx: vx, vy: vy, vs: vs, size: size, baseSize: size, zoom: mv.zoom, x: x, y: y, w: size };
+    /* The live chart fills the whole frame rect: the square world is scaled to the longer side
+       so the sea always reaches every edge, and the shorter side crops the view. */
+    var dim = Math.min(w, h), base = Math.max(w, h);
+    g.chartRect = { x: x, y: y, w: w, h: h };
+    var vs = base * mv.zoom;
+    var vx = x + w / 2 - mv.cx * vs, vy = y + h / 2 - mv.cy * vs;
+    g.chartMap = { vx: vx, vy: vy, vs: vs, size: dim, baseSize: dim, zoom: mv.zoom, x: x, y: y, w: w, h: h };
     ctx.save();
-    ctx.beginPath(); ctx.rect(x, y, size, size); ctx.clip();
-    ctx.fillStyle = '#071c2b'; ctx.fillRect(x, y, size, size);
-    UI.drawChart(ctx, g, vx, vy, vs, { zoom: mv.zoom, baseSize: size, letters: false, shroud: false, labelScale: (window.Viewport && Viewport.portrait && size >= 380) ? 2 : 1, clip: { x: x, y: y, w: size, h: size } });
+    ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    ctx.fillStyle = '#071c2b'; ctx.fillRect(x, y, w, h);
+    UI.drawChart(ctx, g, vx, vy, vs, { zoom: mv.zoom, baseSize: dim, letters: false, shroud: false, labelScale: (window.Viewport && Viewport.portrait && dim >= 380) ? 2 : 1, clip: { x: x, y: y, w: w, h: h } });
     if (window.Expedition) Expedition.drawRouteOnChart(ctx, g, vx, vy, vs);
     if (g.mapSel) {
       var isl = World.islandById(g.mapSel);
       if (isl) {
         var ix = Math.round(vx + (isl.parts[0].x / World.SIZE) * vs), iy = Math.round(vy + (isl.parts[0].y / World.SIZE) * vs);
-        var ad = chartArtDims(isl, size, mv.zoom);
+        var ad = chartArtDims(isl, dim, mv.zoom);
         var halfW = Math.max(9, Math.round(ad.w / 2) + 4), halfH = Math.max(7, Math.round(ad.h / 2) + 4);
         var on = Math.sin((g.time || 0) * 6) > -0.2;
         ctx.fillStyle = 'rgba(12,16,20,.82)';
@@ -1979,8 +2006,8 @@
         var shipCv = document.getElementById('screen'), shipR = shipCv && shipCv.getBoundingClientRect();
         if (shipR && shipR.width) shipNeed = Math.ceil(44 / Math.max(0.2, shipR.width / VW()));
       } catch (e) { }
-      var hr = Math.max(size >= 380 ? 26 : 15, Math.ceil(shipNeed / 2));
-      if (sx0 > x - hr && sx0 < x + size + hr && sy0 > y - hr && sy0 < y + size + hr)
+      var hr = Math.max(dim >= 380 ? 26 : 15, Math.ceil(shipNeed / 2));
+      if (sx0 > x - hr && sx0 < x + w + hr && sy0 > y - hr && sy0 < y + h + hr)
         hot.push({ x: Math.round(sx0 - hr), y: Math.round(sy0 - hr), w: hr * 2, h: hr * 2, act: 'deck', chartDeck: true });
     }
     if (window.Extras) {
@@ -1988,16 +2015,16 @@
       Extras.drawChartFx(ctx, g, vx, vy, vs, fxHot);
       for (var fi = 0; fi < fxHot.length; fi++) {
         var fh = fxHot[fi];
-        if (fh.x + fh.w < x || fh.x > x + size || fh.y + fh.h < y || fh.y > y + size) continue;
+        if (fh.x + fh.w < x || fh.x > x + w || fh.y + fh.h < y || fh.y > y + h) continue;
         hot.push(fh);
       }
     }
     ctx.restore();
-    drawChartFrame(ctx, x, y, size);
+    drawChartFrame(ctx, x, y, w, h);
     g.chartBtns = [];
     if (g.mapPopup) return cv;
-    var bw = size >= 360 ? Math.max(36, Math.round(size / 11)) : Math.max(18, Math.round(size / 14));
-    var bh = Math.max(14, Math.round(size / 18));
+    var bw = dim >= 360 ? Math.max(36, Math.round(dim / 11)) : Math.max(18, Math.round(dim / 14));
+    var bh = Math.max(14, Math.round(dim / 18));
     /* phones: FIT / - / + are real thumb targets (>= 44 CSS px each way), not 20px chips */
     if (window.Viewport && Viewport.mobile) {
       var cvs = document.getElementById('screen'), cr = cvs && cvs.getBoundingClientRect();
@@ -2005,8 +2032,8 @@
       var needU = Math.ceil(45 / Math.max(0.3, us));
       bw = Math.max(bw, needU); bh = Math.max(bh, needU);
     }
-    var bx = x + size - bw - 3, by = y + size - bh - 3;
-    var bs = size >= 300 ? 2 : 1;
+    var bx = x + w - bw - 3, by = y + h - bh - 3;
+    var bs = dim >= 300 ? 2 : 1;
     [['+', 1.25], ['-', 0.8], ['FIT', 0]].forEach(function (b, bi) {
       var px = bx - bi * (bw + 2), py = by;
       Art.panel(ctx, px, py, bw, bh, 'dark');

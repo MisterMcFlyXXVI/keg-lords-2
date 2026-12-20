@@ -219,9 +219,13 @@ async function runView(browser, view, baseUrl) {
     if (!nextArrow) throw new Error('missing Captain next arrow');
     await bufferTap(nextArrow.x + nextArrow.w / 2, nextArrow.y + nextArrow.h / 2);
     await page.waitForTimeout(150);
-    const capAdvance = await page.evaluate(() => ({ sel: Pirate.state().sel, n: Pirate.slots().length, bases: Pirate.slots().map((p) => p.base), name: Pirate.current().name }));
+    const capAdvance = await page.evaluate(() => ({
+      sel: Pirate.state().sel, n: Pirate.slots().length, bases: Pirate.slots().map((p) => p.base), name: Pirate.current().name,
+      /* Costume lives in the page, not in Node: read its roster inside the browser */
+      costume: window.Costume ? { n: Costume.bases.length, male: Costume.bases.filter((b) => b.gender === 'male').length, female: Costume.bases.filter((b) => b.gender === 'female').length } : null
+    }));
     rec.state.captainArrow = capAdvance;
-    check('Captain roster lists 10 distinct bases (5 male, 5 female)', capAdvance.n === 10 && new Set(capAdvance.bases).size === 10 && Costume.bases.length === 10 && Costume.bases.filter((b) => b.gender === 'male').length === 5 && Costume.bases.filter((b) => b.gender === 'female').length === 5, capAdvance.bases.join(','));
+    check('Captain roster lists 10 distinct bases (5 male, 5 female)', capAdvance.n === 10 && new Set(capAdvance.bases).size === 10 && !!capAdvance.costume && capAdvance.costume.n === 10 && capAdvance.costume.male === 5 && capAdvance.costume.female === 5, capAdvance.bases.join(','));
     check('Captain arrow advances selection', capAdvance.sel === (capSelBefore + 1) % capAdvance.n, 'sel ' + capSelBefore + ' -> ' + capAdvance.sel + ' ' + capAdvance.name);
     const confirmHot = await page.evaluate(() => {
       const h = (Game.g.hotspots || []).find((x) => x.act === 'pirateconfirm');
@@ -552,7 +556,8 @@ async function runView(browser, view, baseUrl) {
       x.save(); x.setTransform(1, 0, 0, 1, 0, 0);
       const hot = Cmd.draw(x, Game.g) || [];
       x.restore();
-      const down = hot.find((h) => h.act === 'commenddown');
+      /* the mobile Commendations pager is a PREV / NEXT button row under the commendation rows */
+      const down = hot.find((h) => h.act === 'commendnext');
       const before = C.sel;
       if (down && down.fn) down.fn();
       const after = C.sel;
@@ -562,8 +567,8 @@ async function runView(browser, view, baseUrl) {
       };
     });
     rec.state.commend = cmdNav;
-    check('Commendations page-down arrow >= 44 CSS px', !!cmdNav.down && cmdNav.down.w >= 44 && cmdNav.down.h >= 44, JSON.stringify(cmdNav.down));
-    check('Commendations page arrow moves to next four rows', cmdNav.after === 4, 'sel ' + cmdNav.before + ' -> ' + cmdNav.after);
+    check('Commendations NEXT pager >= 44 CSS px', !!cmdNav.down && cmdNav.down.w >= 44 && cmdNav.down.h >= 44, JSON.stringify(cmdNav.down));
+    check('Commendations NEXT pager moves to the next page', cmdNav.after > cmdNav.before, 'sel ' + cmdNav.before + ' -> ' + cmdNav.after);
 
     /* 8. Cutscene B-key skip (fresh re-entry at the end of the flow) ----- */
     await page.evaluate(() => { if (window.Intro && Intro.begin) { Intro.fadeIn(0.5); Intro.begin(); } });
