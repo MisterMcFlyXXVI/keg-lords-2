@@ -1533,6 +1533,8 @@
 
   window.Stages = {
     open: open, close: close, update: update, draw: draw,
+    /* baked on-foot actor art shared with the Fort Raid wave encounter (js/fortraid.js) */
+    art: { skel: skelArt, bones: bonesArt, shadow: shadowArt, slash: slashArt, glow: glowArt, heart: heartArt, chest: chestArt, silhouette: silhouette },
     pressA: pressA, pressB: pressB, move: move, release: release, releaseAll: releaseAll,
     handleTap: handleTap, abandon: abandon, boost: boost,
     isOpen: function () { return stages.open; },

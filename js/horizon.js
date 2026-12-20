@@ -1,6 +1,8 @@
 /* Keg Lords — Horizon world events. Every ~45 minutes one cloud forms on the horizon:
    a Green-Eyed Skull Cloud (Fort Raid), a Galleon Cloud (Skeleton Fleet) or a Fiery Ember Tornado (Volcanic Boss).
-   Lord Flameheart laughs down from the sky over the fleet and ember events. Engage with [A] when your sloop reaches the cloud. */
+   Lord Flameheart laughs down from the sky over the fleet and ember events. Engage with [A] when your sloop reaches the cloud.
+   Fort Raids board their charted Skeleton Fort on foot (Extras mode 'fortwave', js/fortraid.js); the ship-siege fray below
+   serves Skeleton Fleet and Volcanic Boss only. */
 (function () {
   'use strict';
   var U = Extras.util, R = U.R, T = U.T, btn = U.btn, sfx = U.sfx, toast = U.toast, clamp = U.clamp, rnd = U.rnd, ri = U.ri, bands = U.bands;
@@ -208,15 +210,35 @@
     }
     if (!pool.length) return null;
     var pick = pool[ri(0, pool.length - 1)];
-    return { x: Math.round(pick.parts[0].x), y: Math.round(pick.parts[0].y), fort: pick.id, anchor: pick.name };
+    return fortAnchorOf(pick);
+  }
+  /* A Fort Raid cloud always pins to a charted Skeleton Fort: these helpers find the fort behind a cloud id,
+     or the nearest charted fort when a save carries a stale id or no fort at all. */
+  function fortAnchorOf(is) { return (is && is.parts && is.parts[0]) ? { x: Math.round(is.parts[0].x), y: Math.round(is.parts[0].y), fort: is.id, anchor: is.name } : null; }
+  function findFort(id) {
+    if (!id || !window.World || !World.islands) return null;
+    for (var i = 0; i < World.islands.length; i++) { var is = World.islands[i]; if (is && !is.decor && is.kind === 'fort' && is.id === id && is.parts && is.parts[0]) return is; }
+    return null;
+  }
+  function nearestFort(g) {
+    if (!g || !g.sloop || !window.World || !World.islands) return null;
+    var best = null, bd = Infinity;
+    for (var i = 0; i < World.islands.length; i++) {
+      var is = World.islands[i];
+      if (!is || is.decor || is.kind !== 'fort' || !is.parts || !is.parts[0]) continue;
+      var d = Math.hypot(is.parts[0].x - g.sloop.x, is.parts[0].y - g.sloop.y);
+      if (d < 1 || d >= bd) continue;
+      bd = d; best = is;
+    }
+    return fortAnchorOf(best);
   }
   function spawn(g) {
     if (introCalm()) return;
-    var s = S(), wantFort = Math.random() < 0.5, p = wantFort ? fortSpot(g, s) : null, kind = p ? 'fort' : '';
+    var s = S(), wantFort = Math.random() < 0.5, p = wantFort ? (fortSpot(g, s) || nearestFort(g)) : null, kind = p ? 'fort' : '';
     if (!p) {
-      /* no eligible fort (or a fleet roll): open water 2-4 cells out; a roar spot always raises the ember tornado */
+      /* no charted fort behind the roll (or a fleet roll): open water 2-4 cells out; a roar spot always raises the ember tornado */
       p = pickSpot(g);
-      kind = World.regionAt(p.x, p.y) === 'roar' ? 'ember' : (wantFort ? 'fort' : 'fleet');
+      kind = World.regionAt(p.x, p.y) === 'roar' ? 'ember' : 'fleet';
     }
     s.we = { v: 2, kind: kind, x: Math.round(p.x), y: Math.round(p.y), fort: p.fort || null, anchor: p.anchor || null, born: now(), until: now() + 35 * MIN };
     if (p.fort) { if (!s.weForts || typeof s.weForts !== 'object') s.weForts = {}; s.weForts[p.fort] = s.we.born; }
@@ -242,11 +264,13 @@
     }
     if (s.we && n >= s.we.until) { s.we = null; toast('THE HORIZON CLOUD BLOWS OVER', 'grey'); Extras.save(); }
     /* older clouds spawned on the sloop's own island (pre-cell scale): move them out to the horizon.
-       The kind, born time and remaining timer are kept. An open fray battle pins the cloud in place so a
-       win still resolves the same event; otherwise a Fort Raid re-anchors on a charted fort (or the
-       open-water fallback) so the engage prompt is always reachable. */
-    if (s.we && !s.we.v && !(Extras.active() && Extras.current() === 'fray')) {
-      var np = s.we.kind === 'fort' ? (fortSpot(g, s) || pickSpot(g)) : pickSpot(g);
+       The kind, born time and remaining timer are kept. An open fort wave or fray battle pins the cloud in place so a
+       win still resolves the same event; otherwise a Fort Raid re-anchors on a charted fort (never an unanchored fort
+       cloud) so the engage prompt is always reachable. */
+    var pinned = Extras.active() && (Extras.current() === 'fray' || Extras.current() === 'fortwave');
+    if (s.we && !s.we.v && !pinned) {
+      var np = s.we.kind === 'fort' ? (fortSpot(g, s) || nearestFort(g) || pickSpot(g)) : pickSpot(g);
+      if (s.we.kind === 'fort' && !np.fort) s.we.kind = 'fleet';
       s.we.x = Math.round(np.x); s.we.y = Math.round(np.y);
       if (np.fort) {
         s.we.fort = np.fort; s.we.anchor = np.anchor;
@@ -254,6 +278,16 @@
         s.weForts[np.fort] = s.we.born || now();
       } else { s.we.fort = null; s.we.anchor = null; }
       s.we.v = 2;
+      Extras.save();
+    }
+    /* an active Fort Raid cloud is always anchored to its charted Skeleton Fort: repair a missing or stale fort id */
+    if (s.we && s.we.v && s.we.kind === 'fort' && !pinned && !findFort(s.we.fort)) {
+      var af = fortSpot(g, s) || nearestFort(g);
+      if (af) {
+        s.we.x = af.x; s.we.y = af.y; s.we.fort = af.fort; s.we.anchor = af.anchor;
+        if (!s.weForts || typeof s.weForts !== 'object') s.weForts = {};
+        s.weForts[af.fort] = s.we.born || now();
+      } else s.we.kind = 'fleet';
       Extras.save();
     }
     if (!s.we && n >= (s.weNext || 0)) spawn(g);
@@ -355,13 +389,19 @@
   function sail() {
     var g = G(), e = S().we; if (!e || g.mode !== 'sail' || introCalm()) return null;
     if (Math.hypot(e.x - g.sloop.x, e.y - g.sloop.y) > cell() * ENGAGE_R) return null;
-    return { label: '[A] ENGAGE: ' + KINDS[e.kind].name, run: function () { Extras.open('fray', { kind: e.kind }); } };
+    return { label: '[A] ENGAGE: ' + KINDS[e.kind].name, run: function () {
+      /* Fort Raids storm the charted fort on foot; fleet and ember clouds stay ship frays */
+      if (e.kind === 'fort') Extras.open('fortwave', { kind: 'fort', fort: e.fort, anchor: e.anchor });
+      else Extras.open('fray', { kind: e.kind });
+    } };
   }
 
   /* ------------------------------------------------------------ the engagement: broadsides against the manifested foe */
   var F = null;
   var FRAY = { overWorld: false };
   FRAY.open = function (o) {
+    /* legacy callers and old saves must never start the ship-siege loop for a Fort Raid: hand it to the on-foot wave encounter */
+    if (!o || o.kind === 'fort') { Extras.open('fortwave', { kind: 'fort', fort: o && o.fort, anchor: o && o.anchor }); return; }
     var K = KINDS[o.kind];
     F = { k: o.kind, K: K, hp: K.hp, hull: K.hull, lane: 1, t: 0, reload: 0, balls: [], tele: [], nextFire: 2.4, ph: 'play', shake: 0, msg: 'LEFT/RIGHT: DODGE   [A]: FIRE IN THE GREEN', flash: 0, hitT: 0, splash: [] };
   };
@@ -755,48 +795,103 @@
     }
   }
 
-  function drawFrayRibbon(ctx, F, G, hot) {
-    var K = F.K, win = F.ph === 'win', title, line2, note;
-    if (win) {
-      var r = F.reward || { gold: 0, hoard: 0 };
-      title = K.name + ' BROKEN' + (r.vault ? ' - FORT VAULT CLAIMED' : '');
-      line2 = '+' + r.gold + ' PERSONAL +' + r.hoard + ' HOARD +350 GUILD XP' + (r.vault ? ' FORT VAULT' : '');
-      note = r.curse ? Extras.curseName(r.curse) + ' ON DECK!' : (r.vault ? 'THE FORT VAULT CHEST IS LASHED TO THE DECK.' : 'A CHEST IS LASHED TO THE DECK.');
-    } else { title = 'YOUR HULL IS SPLINTERED'; line2 = 'THE CLOUD STILL HANGS ON THE HORIZON. TRY AGAIN.'; note = ''; }
+  /* Dock a compact result ribbon at the top of the arena instead of a centred card that buries the fight.
+     spec: { title, line2, portLines, note, bad, buttons: [{ label, fn, primary }] }. Portrait stacks wrapped text
+     over full-width buttons; landscape and desktop sit wrapped text left and the buttons on the right. */
+  function drawRibbon(ctx, G, spec, hot) {
     var ink = function (s, x, y, col, sc) { Art.text(ctx, s, x, y, { color: col, align: 'left', scale: sc || 1, shadow: 'dark' }); };
+    var btns = spec.buttons || [];
     if (G.port) {
       var rx = 6, rw = G.vw - 12, pad = 12, cs = 2, maxc = Math.max(12, Math.floor((rw - pad * 2) / 12));
-      /* keep the payout split and the XP line whole so small portrait type never strands single words */
-      var l2L = win ? wrapTxt('+' + r.gold + ' PERSONAL +' + r.hoard + ' HOARD', maxc).concat(wrapTxt('+350 GUILD XP' + (r.vault ? ' FORT VAULT' : ''), maxc)) : wrapTxt(line2, maxc);
-      var tL = wrapTxt(title, maxc), nL = note ? wrapTxt(note, maxc) : [];
-      var btnH = 56, textH = tL.length * 20 + l2L.length * 18 + nL.length * 18 + (nL.length ? 2 : 0);
-      var rh = 12 + textH + 12 + btnH + 8;
+      var tL = wrapTxt(spec.title || '', maxc), l2L = [], nL = spec.note ? wrapTxt(spec.note, maxc) : [];
+      (spec.portLines || (spec.line2 ? [spec.line2] : [])).forEach(function (ln) { l2L = l2L.concat(wrapTxt(ln, maxc)); });
+      var btnH = 56, gapB = 8, nb = btns.length;
+      var textH = tL.length * 20 + l2L.length * 18 + nL.length * 18 + (nL.length ? 2 : 0);
+      var rh = 12 + textH + 12 + nb * btnH + Math.max(0, nb - 1) * gapB + 8;
       Art.panel(ctx, rx, 6, rw, rh, 'hud'); R(ctx, rx + 1, 7, rw - 2, 1, '#d4a84f');
       var y = 6 + 12;
       for (var i = 0; i < tL.length; i++) { ink(tL[i], rx + pad, y, 'gold', cs); y += 20; }
       for (var j = 0; j < l2L.length; j++) { ink(l2L[j], rx + pad, y, 'white', cs); y += 18; }
-      for (var k = 0; k < nL.length; k++) { ink(nL[k], rx + pad, y, (win && F.reward && F.reward.curse) ? 'red' : 'grey', cs); y += 18; }
-      var bx = rx + pad, by = 6 + rh - btnH - 8, bw = rw - pad * 2;
-      Art.panel(ctx, bx, by, bw, btnH, 'parch');
-      Art.text(ctx, 'CONTINUE', Math.round(G.vw / 2), by + Math.round((btnH - 14) / 2), { color: 'ink', align: 'center', scale: 2, shadow: null });
-      F.ribbon = { x: rx, y: 6, w: rw, h: rh, btn: { x: bx, y: by, w: bw, h: btnH } };
-      hot.push({ x: bx, y: by, w: bw, h: btnH, fn: function () { Extras.close('play'); } });
-    } else {
-      var bw2 = 112, bh2 = 38, rw2 = G.vw - 12, ry2 = 6, rh2 = 46, pad2 = 12;
-      var allow = rw2 - bw2 - pad2 * 3;
-      var fit = function (s) { return (window.Viewport && Viewport.fitText) ? Viewport.fitText(s, allow, 1) : s; };
-      var t1 = fit(title), t2 = fit(line2), t3 = note ? fit(note) : '';
-      var inner = Math.max(Art.textWidth(t1), Art.textWidth(t2), Art.textWidth(t3));
-      var rw3 = Math.min(rw2, Math.max(380, inner + bw2 + pad2 * 3)), rx3 = Math.round((G.vw - rw3) / 2);
-      Art.panel(ctx, rx3, ry2, rw3, rh2, 'hud'); R(ctx, rx3 + 1, ry2 + 1, rw3 - 2, 1, '#d4a84f');
-      ink(t1, rx3 + pad2, ry2 + 6, 'gold', 1); ink(t2, rx3 + pad2, ry2 + 17, 'white', 1);
-      if (t3) ink(t3, rx3 + pad2, ry2 + 28, (win && F.reward && F.reward.curse) ? 'red' : 'grey', 1);
-      var bx3 = rx3 + rw3 - bw2 - 8, by3 = ry2 + Math.round((rh2 - bh2) / 2);
-      Art.panel(ctx, bx3, by3, bw2, bh2, 'parch');
-      Art.text(ctx, 'CONTINUE', bx3 + Math.round(bw2 / 2), by3 + Math.round((bh2 - 7) / 2), { color: 'ink', align: 'center', scale: 1, shadow: null });
-      F.ribbon = { x: rx3, y: ry2, w: rw3, h: rh2, btn: { x: bx3, y: by3, w: bw2, h: bh2 } };
-      hot.push({ x: bx3, y: by3, w: bw2, h: bh2, fn: function () { Extras.close('play'); } });
+      for (var k = 0; k < nL.length; k++) { ink(nL[k], rx + pad, y, spec.bad ? 'red' : 'grey', cs); y += 18; }
+      var rects = [], by = 6 + rh - 8 - nb * btnH - Math.max(0, nb - 1) * gapB;
+      for (var b = 0; b < nb; b++) {
+        var bx = rx + pad, bw = rw - pad * 2, bh = btnH;
+        Art.panel(ctx, bx, by, bw, bh, btns[b].primary ? 'parch' : 'hud');
+        Art.text(ctx, btns[b].label, Math.round(G.vw / 2), by + Math.round((bh - 14) / 2), { color: btns[b].primary ? 'ink' : 'gold', align: 'center', scale: 2, shadow: btns[b].primary ? null : 'dark' });
+        rects.push({ x: bx, y: by, w: bw, h: bh, label: btns[b].label });
+        hot.push({ x: bx, y: by, w: bw, h: bh, fn: btns[b].fn });
+        by += bh + gapB;
+      }
+      return { x: rx, y: 6, w: rw, h: rh, btn: rects[0] || null, buttons: rects };
     }
+    var rows = (spec.lines || (spec.line2 ? [spec.line2] : [])), rN = 1 + rows.length + (spec.note ? 1 : 0);
+    var bw2 = 112, bh2 = 38, gap2 = 8, rw2 = G.vw - 12, ry2 = 6, pad2 = 12, rh2 = Math.max(30, rN * 11 + 13);
+    var nb2 = btns.length, totalB = nb2 * bw2 + Math.max(0, nb2 - 1) * gap2;
+    var allow = rw2 - totalB - pad2 * 3;
+    var fit = function (s) { return (window.Viewport && Viewport.fitText) ? Viewport.fitText(s, allow, 1) : s; };
+    var t1 = fit(spec.title || ''), lns = rows.map(fit), t3 = spec.note ? fit(spec.note) : '';
+    var inner = Math.max(Art.textWidth(t1), Art.textWidth(t3), lns.reduce(function (m, s) { return Math.max(m, Art.textWidth(s)); }, 0));
+    var rw3 = Math.min(rw2, Math.max(380, inner + totalB + pad2 * 3)), rx3 = Math.round((G.vw - rw3) / 2);
+    Art.panel(ctx, rx3, ry2, rw3, rh2, 'hud'); R(ctx, rx3 + 1, ry2 + 1, rw3 - 2, 1, '#d4a84f');
+    ink(t1, rx3 + pad2, ry2 + 6, 'gold', 1);
+    for (var li = 0; li < lns.length && li < 2; li++) ink(lns[li], rx3 + pad2, ry2 + 17, 'white', 1);
+    if (t3) ink(t3, rx3 + pad2, ry2 + (lns.length ? 28 : 17), spec.bad ? 'red' : 'grey', 1);
+    var bx0 = rx3 + rw3 - totalB - 8, rects2 = [];
+    for (var b2 = 0; b2 < nb2; b2++) {
+      var bx3 = bx0 + b2 * (bw2 + gap2), by3 = ry2 + Math.round((rh2 - bh2) / 2);
+      Art.panel(ctx, bx3, by3, bw2, bh2, btns[b2].primary ? 'parch' : 'hud');
+      Art.text(ctx, btns[b2].label, bx3 + Math.round(bw2 / 2), by3 + Math.round((bh2 - 7) / 2), { color: btns[b2].primary ? 'ink' : 'gold', align: 'center', scale: 1, shadow: btns[b2].primary ? null : 'dark' });
+      rects2.push({ x: bx3, y: by3, w: bw2, h: bh2, label: btns[b2].label });
+      hot.push({ x: bx3, y: by3, w: bw2, h: bh2, fn: btns[b2].fn });
+    }
+    return { x: rx3, y: ry2, w: rw3, h: rh2, btn: rects2[0] || null, buttons: rects2 };
+  }
+  /* Fort Raid handoff, shared with the on-foot wave encounter (js/fortraid.js):
+     60% personal / 40% crew hoard, tier 3 fort vault chest, guild XP, naval commendation, bestiary, recap,
+     90 minute fort cooldown and cloud cleanup. */
+  function fortReward(fortId) {
+    var K = KINDS.fort, s = S(), g = G(), ev = s.we;
+    var pay = Crew.payout(K.gold + Math.round(K.gold / 2), 'fort raid');
+    Extras.guildXp(K.xp, 350);
+    var curse = Extras.rollCurse(0.4), tier = 3;
+    if (g && g.sloop && g.sloop.chests) g.sloop.chests.push({ tier: tier, ashen: false, curse: curse });
+    var reward = { gold: pay.personal, hoard: pay.hoard, curse: curse, tier: tier, vault: true };
+    s.we = null; s.weDone++;
+    var fid = fortId || (ev && ev.fort) || 'fort';
+    if (!s.weForts || typeof s.weForts !== 'object') s.weForts = {};
+    s.weForts[fid] = now();
+    if (window.Cmd && Cmd.bump) Cmd.bump('naval', 1);
+    Extras.onMonsterSlain(K.boss);
+    var where = (ev && ev.anchor) ? ' OVER ' + ev.anchor : '';
+    Extras.recap('FORT RAID BROKEN - FORT VAULT CLAIMED', 'THE ' + K.cloud + where + ' IS BROKEN. +' + pay.personal + 'g PERSONAL, +' + pay.hoard + 'g HOARD.' + (curse ? ' ' + Extras.curseName(curse) + ' ON DECK.' : ''), pay.personal);
+    try { Crew.logLine('FORT RAID: ' + (ev && ev.anchor ? ev.anchor.toUpperCase() + ' ' : '') + 'BROKEN. FORT VAULT CLAIMED.'); } catch (e) { }
+    sfx('chest'); Extras.save();
+    return reward;
+  }
+  /* Dismissal cleanup: a Fort Raid cloud that is left behind stays pinned to a charted fort; a cloud with no fort left is cleared */
+  function settleFortCloud(fortId) {
+    var s = S(), g = G(); if (!s.we || s.we.kind !== 'fort') return;
+    if (!findFort(s.we.fort)) {
+      var af = findFort(fortId) ? fortAnchorOf(findFort(fortId)) : (g ? nearestFort(g) : null);
+      if (af) { s.we.x = af.x; s.we.y = af.y; s.we.fort = af.fort; s.we.anchor = af.anchor; }
+      else { s.we = null; Extras.save(); return; }
+    }
+    s.we.v = 2; Extras.save();
+  }
+  function drawFrayRibbon(ctx, F, G, hot) {
+    var K = F.K, spec;
+    if (F.ph === 'win') {
+      var r = F.reward || { gold: 0, hoard: 0 };
+      spec = { title: K.name + ' BROKEN' + (r.vault ? ' - FORT VAULT CLAIMED' : ''),
+        line2: '+' + r.gold + ' PERSONAL +' + r.hoard + ' HOARD +350 GUILD XP' + (r.vault ? ' FORT VAULT' : ''),
+        /* keep the payout split and the XP line whole so small portrait type never strands single words */
+        portLines: ['+' + r.gold + ' PERSONAL +' + r.hoard + ' HOARD', '+350 GUILD XP' + (r.vault ? ' FORT VAULT' : '')],
+        note: r.curse ? Extras.curseName(r.curse) + ' ON DECK!' : (r.vault ? 'THE FORT VAULT CHEST IS LASHED TO THE DECK.' : 'A CHEST IS LASHED TO THE DECK.'),
+        bad: !!r.curse, buttons: [{ label: 'CONTINUE', primary: true, fn: function () { Extras.close('play'); } }] };
+    } else {
+      spec = { title: 'YOUR HULL IS SPLINTERED', line2: 'THE CLOUD STILL HANGS ON THE HORIZON. TRY AGAIN.', note: '', buttons: [{ label: 'CONTINUE', primary: true, fn: function () { Extras.close('play'); } }] };
+    }
+    F.ribbon = drawRibbon(ctx, G, spec, hot);
   }
   FRAY.draw = function (ctx, g, hot) {
     if (!F) return;
@@ -892,9 +987,13 @@
     hot.push({ x: G.bx - 8, y: G.barY - 8, w: G.barW + 16, h: 38, fn: function () { FRAY.A(); } });
   };
   function frayInfo() {
-    if (!F) return null;
+    if (!F) {
+      /* the on-foot Fort Raid wave encounter reports through the same probe so legacy callers stay safe */
+      if (Extras.active() && Extras.current() === 'fortwave' && window.FortRaid && FortRaid.info) return FortRaid.info();
+      return null;
+    }
     var G = frayLayout(F.K);
-    return { kind: F.k, ph: F.ph, hp: F.hp, hpMax: F.K.hp, hull: F.hull, hullMax: F.K.hull, lane: F.lane, reload: F.reload, t: F.t, msg: F.msg,
+    return { mode: 'fray', onFoot: false, kind: F.k, ph: F.ph, hp: F.hp, hpMax: F.K.hp, hull: F.hull, hullMax: F.K.hull, lane: F.lane, reload: F.reload, t: F.t, msg: F.msg,
       tele: F.tele.map(function (tl) { return { lane: tl.lane, t: tl.t }; }),
       vw: G.vw, vh: G.vh, port: G.port, land: G.land, sky: G.sky, H: G.H, lanes: G.lanes.slice(), shipY: G.shipY, wallTop: G.wallTop, wallBase: G.wallBase,
       hullPanel: { x: G.hullX, y: G.topY, w: G.hullW, h: G.hudH, inScreen: G.hullX >= 0 && G.hullX + G.hullW <= G.vw },
@@ -905,5 +1004,6 @@
   Extras.register('fray', FRAY);
 
   Extras.world({ update: update, chart: chart, horizon: horizon, hud: hud, hudDraw: hudDraw, sail: sail });
-  window.Horizon = { KINDS: KINDS, CLOUD: CLOUD, drawCloud: drawCloud, omen: omen, spawn: function () { spawn(G()); }, compass: compass, banner: function () { banner = { t: 5, s: TAUNTS[0] }; }, frayInfo: frayInfo };
+  window.Horizon = { KINDS: KINDS, CLOUD: CLOUD, drawCloud: drawCloud, omen: omen, spawn: function () { spawn(G()); }, compass: compass, banner: function () { banner = { t: 5, s: TAUNTS[0] }; }, frayInfo: frayInfo,
+    ribbon: drawRibbon, fortReward: fortReward, settleFortCloud: settleFortCloud, findFort: findFort, fortAnchorOf: fortAnchorOf };
 })();
