@@ -146,6 +146,8 @@
     if (S.bottle) S.bottle.done = false;
     if (S.chest) S.chest.done = false;
     S.scroll = null;
+    S.kegs = 0; S.warn = 0; S.warnCd = 0; S.stormT = 0; S.stormRode = false; S.fortHint = null;
+    K.forts = {}; K.isles = {}; K.sea = []; saveKegs();
   }
   function store(k, v) {
     try {
@@ -179,8 +181,36 @@
     }
   }
 
-  var S = { bottle: null, chest: null, hold: [], kegs: 0, timer: 0, warn: 0, burned: 0, scroll: null, sloopBought: false };
+  var S = { bottle: null, chest: null, hold: [], kegs: 0, timer: 0, warn: 0, warnCd: 0, burned: 0, stormT: 0, stormRode: false, fortHint: null, scroll: null, sloopBought: false };
   var lastPrompt = null;
+
+  /* ---------------------------------------------------------------- kegs: unlimited nest, fort cycles, sea/island finds */
+  var KEG_KEY = 'kl_kegs_v1';
+  var MAX_KEGS = 99999;                  /* practical ceiling only: the nest never fills */
+  var FORT_KEGS = 5;                     /* each fort hides at most five kegs per cycle */
+  var FORT_CYCLE = 15 * 60000;           /* fort kegs restock on this cycle */
+  var ISLE_CD = 30 * 60000;              /* per-island cooldown between tucked keg finds */
+  var SEA_CD = 40000;                    /* minimum gap between floating-keg clusters */
+  var KEG_REACH = 58;                    /* sloop-to-keg pickup distance in world px */
+  var KEG_SHOW = 240;                    /* hidden props draw only when this close */
+  var K = { sea: [], seaAt: 0, seaNext: 1, forts: {}, isles: {} };
+  function loadKegStore() {
+    try {
+      var d = JSON.parse(localStorage.getItem(KEG_KEY) || 'null');
+      if (!d || typeof d !== 'object') return;
+      if (d.kegs >= 0) S.kegs = Math.min(MAX_KEGS, d.kegs | 0);
+      if (d.forts && typeof d.forts === 'object') K.forts = d.forts;
+      if (d.isles && typeof d.isles === 'object') K.isles = d.isles;
+      if (d.seaAt) K.seaAt = Number(d.seaAt) || 0;
+    } catch (e) { }
+  }
+  function saveKegs() {
+    try {
+      localStorage.setItem(KEG_KEY, JSON.stringify({ kegs: S.kegs | 0, forts: K.forts, isles: K.isles, seaAt: K.seaAt || 0 }));
+    } catch (e) { }
+  }
+  loadKegStore();
+  function kegFmt(n) { n = Math.max(0, n | 0); return n > 999 ? '999+' : String(n); }
 
   /* ---------------------------------------------------------------- opening */
   function islandNamed(re) {
@@ -232,7 +262,9 @@
   function begin() {
     var g = G_(); if (!g || !window.World) return;
     S.sloopBought = store('sloop');
-    S.kegs = 0; S.hold = []; S.timer = 0; S.warn = 0; S.burned = 0;
+    S.kegs = 0; S.hold = []; S.timer = 0; S.warn = 0; S.warnCd = 0; S.burned = 0; S.stormT = 0; S.stormRode = false; S.fortHint = null;
+    K.forts = {}; K.isles = {}; K.sea = []; K.seaAt = Date.now();
+    saveKegs();
     var is = islandNamed(/GOLDEN SANDS/i) || islandNamed(/GILDED SANDS/i) || islandNamed(/SANDS/i);
     if (is) {
       var lm = landmarkOn(is);
@@ -274,6 +306,60 @@
     /* the Golden Sands opening / cast-off owns its props: never float the legacy bottle near the sloop */
     if (S.bottle && !S.bottle.done && !openingOwnsScreen() && near(S.bottle, 120)) bottle(ctx, S.bottle, t);
     if (S.chest && !S.chest.done && near(S.chest, 150)) chest(ctx, S.chest, t);
+    drawKegProps(ctx, g, t);
+  }
+  function foamRing(ctx, x, y, t, seed) {
+    for (var a = 0; a < 14; a++) {
+      if ((a + Math.floor(t * 2 + seed)) % 3 === 0) continue;
+      var ang = a / 14 * Math.PI * 2;
+      P(ctx, a % 3 === 0 ? '#ffffff' : '#9fe3f2', x + Math.cos(ang) * 14, y + 7 + Math.sin(ang) * 3.5);
+    }
+  }
+  function kegProp(ctx, x, y, t, seed) {
+    var bob = Math.round(Math.sin(t * 1.8 + seed) * 1), ky = Math.round(y) + bob;
+    R(ctx, 'rgba(6,12,18,.30)', Math.round(x) - 7, ky + 2, 15, 3);
+    ctx.drawImage(kegArt(seed, Math.floor(t * 8 + seed) % 2), Math.round(x) - 9, ky - 20);
+    /* short glint so a tucked keg reads at world scale */
+    var gl = (t * 0.5 + seed * 0.17) % 1;
+    if (gl < 0.25) { P(ctx, '#fff3b0', Math.round(x) + 6, ky - 24 - Math.round(gl * 12)); }
+  }
+  function drawKegProps(ctx, g, t) {
+    if (!window.World) return;
+    var now = Date.now();
+    /* fort coves: up to five hidden kegs per fort cycle, sunk into tucked coastal spots */
+    var list = World.islands || [];
+    for (var i = 0; i < list.length; i++) {
+      var is = list[i];
+      if (is.kind !== 'fort') continue;
+      if (!nearPoint(is.cx, is.cy, Math.max(is.w, is.h) * 0.62 + KEG_SHOW)) continue;
+      var spots = fortSpots(is), f = fortState(is.id, now);
+      for (var k = 0; k < spots.length; k++) {
+        if (f.found[k] || !near(spots[k], KEG_SHOW)) continue;
+        kegProp(ctx, spots[k].x, spots[k].y, t, k + (is.cx | 0));
+      }
+    }
+    /* floating flotsam clusters: planks, crate lid and 0-2 bobbing kegs */
+    for (var s = 0; s < K.sea.length; s++) {
+      var c = K.sea[s];
+      if (!near(c, KEG_SHOW + 60)) continue;
+      var bob = Math.round(Math.sin(t * 1.6 + c.seed) * 1), cx = Math.round(c.x), cy = Math.round(c.y) + bob;
+      foamRing(ctx, cx, cy, t, c.seed);
+      R(ctx, BK, cx - 20, cy + 3, 16, 3); R(ctx, '#6b4226', cx - 19, cy + 4, 14, 1); R(ctx, '#a9743f', cx - 17, cy + 4, 5, 1);
+      R(ctx, BK, cx + 7, cy + 5, 13, 3); R(ctx, '#8a5a2b', cx + 8, cy + 6, 11, 1);
+      P(ctx, '#c9d6e0', cx - 11, cy + 3); P(ctx, '#c9d6e0', cx + 14, cy + 5);
+      for (var k2 = 0; k2 < c.kegs; k2++) {
+        var kx = cx + (k2 === 0 ? -7 : 9), ky = cy - 4 + Math.round(Math.sin(t * 2.2 + k2 + c.seed) * 1);
+        ctx.drawImage(kegArt(k2 + c.seed, Math.floor(t * 7 + k2 + c.seed) % 2), kx - 9, ky - 16);
+      }
+      if (c.kegs > 0) {
+        var gsp = (t * 0.7 + c.seed * 0.1) % 1;
+        if (gsp < 0.3) { P(ctx, '#fff3b0', cx - 3, cy - 22 - Math.round(gsp * 14)); P(ctx, '#efe3c6', cx + 11, cy - 20 - Math.round(gsp * 10)); }
+      }
+    }
+  }
+  function nearPoint(x, y, r) {
+    var g = G_(); if (!g || !g.sloop) return false;
+    return Math.abs(x - g.sloop.x) < r && Math.abs(y - g.sloop.y) < r;
   }
   function near(p, r) {
     var g = G_(); if (!g || !g.sloop) return false;
@@ -503,6 +589,251 @@
     return s;
   }
 
+  /* ---------------------------------------------------------------- keg spots, sea drift, pickup */
+  function fortState(id, now) {
+    var cyc = Math.floor((now || Date.now()) / FORT_CYCLE);
+    var f = K.forts[id];
+    if (!f || f.cycle !== cyc) { f = K.forts[id] = { cycle: cyc, found: {} }; }
+    if (!f.found) f.found = {};
+    return f;
+  }
+  function fortFound(f) { var n = 0; for (var i = 0; i < FORT_KEGS; i++) if (f.found && f.found[i]) n++; return n; }
+  function waterReach(x, y, rad) {
+    if (!window.World) return null;
+    for (var r = 12; r <= rad; r += 8) {
+      for (var a = 0; a < 12; a++) {
+        var ang = a / 12 * Math.PI * 2, px = x + Math.cos(ang) * r, py = y + Math.sin(ang) * r;
+        var t = World.at(px, py);
+                  if ((t === World.T.DEEP || t === World.T.SHALLOW) && !World.blocked(px, py, true)) return { x: px, y: py };
+      }
+    }
+    return null;
+  }
+  /* Five tucked keg spots per fort, chosen from the island's own painted land mask:
+     coastal land cells near open water, away from the mooring and landmark pins, spread around the fort. */
+  function fortSpots(is) {
+    if (is._kegSpots) return is._kegSpots;
+    var spots = [], cell = (window.RASTER_ISLAND_CELL || 16), mask = is._mask, mw = is.mw, mh = is.mh;
+    var moorX = (is.moor && is.moor.x) || is.sx || is.cx, moorY = (is.moor && is.moor.y) || is.sy || is.cy;
+    if (window.World && mask && mw && mh) {
+      var avoid = [{ x: moorX, y: moorY }].concat(is.hotspots || []).concat(is.landmarks || []);
+      var cands = [];
+      /* coastal land cells: any neighbour that is not solid land (shallow ring or open water),
+         kept clear of the mooring and landmark pins, with reachable open water alongside */
+      function collect(minAvoid, reachRad) {
+        for (var cy = 1; cy < mh - 1; cy++) for (var cx = 1; cx < mw - 1; cx++) {
+          var ci = cy * mw + cx;
+          if (mask[ci] !== 2) continue;
+          var coast = false;
+          for (var dy = -1; dy <= 1 && !coast; dy++) for (var dx = -1; dx <= 1; dx++) {
+            if ((cy + dy) * mw + (cx + dx) === ci) continue;
+            if (mask[(cy + dy) * mw + (cx + dx)] !== 2) { coast = true; break; }
+          }
+          if (!coast) continue;
+          var wx = is.x0 + cx * cell + cell / 2, wy = is.y0 + cy * cell + cell / 2, near = 1e9;
+          for (var a = 0; a < avoid.length; a++) {
+            if (!avoid[a] || !isFinite(avoid[a].x) || !isFinite(avoid[a].y)) continue;
+            var dd = Math.hypot(avoid[a].x - wx, avoid[a].y - wy); if (dd < near) near = dd;
+          }
+          if (near < minAvoid) continue;
+          var dup = false;
+          for (var q = 0; q < cands.length; q++) if (cands[q].cx === cx && cands[q].cy === cy) { dup = true; break; }
+          if (dup) continue;
+          var reach = waterReach(wx, wy, reachRad);
+          if (!reach) continue;
+          cands.push({ x: wx, y: wy, reach: reach, cx: cx, cy: cy });
+        }
+      }
+      collect(70, 44);
+      if (cands.length < FORT_KEGS) collect(44, 64);
+      if (cands.length < FORT_KEGS) collect(24, 96);
+      if (cands.length) {
+        /* first spot: the one farthest from the mooring; then greedy farthest-point spreads the rest */
+        var pick = 0, best = -1;
+        for (var i = 0; i < cands.length; i++) {
+          var dm = Math.hypot(cands[i].x - moorX, cands[i].y - moorY);
+          if (dm > best) { best = dm; pick = i; }
+        }
+        spots.push(cands[pick]);
+        while (spots.length < FORT_KEGS && spots.length < cands.length) {
+          var bi = -1, bd = -1;
+          for (var c = 0; c < cands.length; c++) {
+            if (spots.indexOf(cands[c]) >= 0) continue;
+            var md = 1e9;
+            for (var s = 0; s < spots.length; s++) { var ds = Math.hypot(cands[c].x - spots[s].x, cands[c].y - spots[s].y); if (ds < md) md = ds; }
+            if (md > bd) { bd = md; bi = c; }
+          }
+          if (bi < 0) break;
+          spots.push(cands[bi]);
+        }
+      }
+      /* deterministic land-cell fallback if the mask produced fewer than five tucked coves */
+      if (spots.length < FORT_KEGS) {
+        var lands = [];
+        for (var li = 0; li < mask.length; li++) if (mask[li] === 2) lands.push(li);
+        for (var f = spots.length; f < FORT_KEGS && lands.length; f++) {
+          var lci = lands[Math.floor(lands.length * ((f + 0.5) / FORT_KEGS)) % lands.length];
+          var lcx = lci % mw, lcy = Math.floor(lci / mw);
+          var lx = is.x0 + lcx * cell + cell / 2, ly = is.y0 + lcy * cell + cell / 2;
+          var lr = waterReach(lx, ly, 140);
+          if (!lr) continue;
+          var dup2 = false;
+          for (var s2 = 0; s2 < spots.length; s2++) if (Math.hypot(spots[s2].x - lx, spots[s2].y - ly) < 40) { dup2 = true; break; }
+          if (!dup2) spots.push({ x: lx, y: ly, reach: lr, cx: lcx, cy: lcy });
+        }
+      }
+    }
+    /* last-resort ring on land cells (never reached on the committed fort charts) */
+    for (var k = spots.length; k < FORT_KEGS; k++) {
+      var ang = (k / FORT_KEGS) * Math.PI * 2 - Math.PI / 2;
+      var fx = Math.round(is.cx + Math.cos(ang) * (is.w * 0.30)), fy = Math.round(is.cy + Math.sin(ang) * (is.h * 0.30));
+      spots.push({ x: fx, y: fy, reach: waterReach(fx, fy, 160) || { x: fx, y: fy } });
+    }
+    is._kegSpots = spots.slice(0, FORT_KEGS);
+    return is._kegSpots;
+  }
+  function fortNear() {
+    var g = G_(); if (!g || !window.World) return null;
+    var list = World.islands || [], best = null, bd = 1e9;
+    for (var i = 0; i < list.length; i++) {
+      var is = list[i];
+      if (is.kind !== 'fort') continue;
+      var d = Math.hypot(is.cx - g.sloop.x, is.cy - g.sloop.y) - Math.max(is.w, is.h) * 0.38;
+      if (d < 190 && d < bd) { bd = d; best = is; }
+    }
+    return best;
+  }
+  /* nearest uncollected keg prop (fort cove or floating cluster) inside pickup reach */
+  function nearbyKeg(reach) {
+    var g = G_(); if (!g || !g.sloop || !window.World) return null;
+    reach = reach || KEG_REACH;
+    var best = null, bd = 1e9, now = Date.now();
+    var list = World.islands || [];
+    for (var i = 0; i < list.length; i++) {
+      var is = list[i];
+      if (is.kind !== 'fort') continue;
+      if (Math.abs(is.cx - g.sloop.x) > is.w / 2 + reach + 40 || Math.abs(is.cy - g.sloop.y) > is.h / 2 + reach + 40) continue;
+      var spots = fortSpots(is), f = fortState(is.id, now);
+      for (var k = 0; k < spots.length; k++) {
+        if (f.found[k]) continue;
+        var d = Math.hypot(spots[k].x - g.sloop.x, spots[k].y - g.sloop.y);
+        if (d <= reach && d < bd) { bd = d; best = { kind: 'fort', fort: is, index: k, x: spots[k].x, y: spots[k].y, dist: d }; }
+      }
+    }
+    for (var s = 0; s < K.sea.length; s++) {
+      var c = K.sea[s];
+      if (c.kegs <= 0) continue;
+      var dc = Math.hypot(c.x - g.sloop.x, c.y - g.sloop.y);
+      if (dc <= reach && dc < bd) { bd = dc; best = { kind: 'sea', cluster: c, index: s, x: c.x, y: c.y, dist: dc }; }
+    }
+    return best;
+  }
+  function addKeg(n, why) {
+    n = Math.max(1, n | 0);
+    S.kegs = Math.min(MAX_KEGS, Math.max(0, S.kegs | 0) + n);
+    saveKegs();
+    if (why) toast(why + ' (' + kegFmt(S.kegs) + ' IN THE NEST)', 'gold');
+    return S.kegs;
+  }
+  function takeKegProp(prop) {
+    if (!prop) return false;
+    if (prop.kind === 'fort') {
+      var f = fortState(prop.fort.id, Date.now());
+      if (f.found[prop.index]) return false;
+      if (fortFound(f) >= FORT_KEGS) { toast('THIS FORT IS PICKED CLEAN (5/5)', 'gold'); return false; }
+      f.found[prop.index] = 1;
+      saveKegs();
+      addKeg(1);
+      toast('HIDDEN KEG FOUND AT ' + prop.fort.name + ' (' + fortFound(f) + '/' + FORT_KEGS + ')', 'gold');
+      sfx('pickup');
+      return true;
+    }
+    if (prop.kind === 'sea') {
+      var c = prop.cluster;
+      if (!c || c.kegs <= 0) return false;
+      c.kegs--;
+      addKeg(1);
+      toast('FLOATING KEG HAULED (' + kegFmt(S.kegs) + ' IN THE NEST)', 'gold');
+      sfx('pickup');
+      return true;
+    }
+    return false;
+  }
+  function kegUp() {
+    var g = G_(); if (!g) return false;
+    if (g.mode !== 'sail') return false;
+    var prop = nearbyKeg();
+    if (prop) return takeKegProp(prop);
+    var fort = fortNear();
+    if (fort) {
+      var f = fortState(fort.id, Date.now()), left = FORT_KEGS - fortFound(f);
+      if (left <= 0) { toast("THIS FORT'S KEGS ARE SPENT (5/5) - RETURN NEXT CYCLE", 'gold'); return false; }
+      toast('SEARCH THE FORT COVES FOR HIDDEN KEGS (' + fortFound(f) + '/' + FORT_KEGS + ')', 'grey');
+      return false;
+    }
+    toast('NO HIDDEN KEG WITHIN REACH', 'grey');
+    return false;
+  }
+  function kegPrompt() {
+    var g = G_(); if (!g || g.state !== 'play' || g.mode !== 'sail') return null;
+    var prop = nearbyKeg();
+    if (!prop) return null;
+    var lab = (window.Viewport && Viewport.hint) ? Viewport.hint('[K] HOIST THE KEG', 'HOIST THE KEG') : '[K] HOIST THE KEG';
+    return { t: lab, fn: function () { takeKegProp(nearbyKeg()); }, prop: prop };
+  }
+  function kegLabel() { var p = kegPrompt(); return p ? p.t : null; }
+  function kegs() { return Math.max(0, S.kegs | 0); }
+  function takeKeg() { if (S.kegs <= 0) return false; S.kegs--; saveKegs(); return true; }
+  function hold() { return S.hold; }
+
+  /* tucked keg on other islands: island.json anchor, deterministic chance per cycle, per-island cooldown */
+  function isleRoll(id, now) {
+    var cyc = Math.floor((now || Date.now()) / ISLE_CD), h = (2166136261 ^ Math.imul(cyc | 0, 2654435761)) >>> 0;
+    for (var i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619) >>> 0;
+    return ((h >>> 8) % 100) < 58;
+  }
+  function islandKegReady(id, now) {
+    if (!id) return false;
+    now = now || Date.now();
+    var st = Number(K.isles[id]) || 0;
+    if (st && (now - st < ISLE_CD || Math.floor(st / ISLE_CD) === Math.floor(now / ISLE_CD))) return false;
+    return isleRoll(id, now);
+  }
+  function islandKegTake(id) {
+    if (!islandKegReady(id)) return false;
+    K.isles[id] = Date.now();
+    addKeg(1);
+    toast('TUCKED KEG FOUND (' + kegFmt(S.kegs) + ' IN THE NEST)', 'gold');
+    sfx('chest');
+    return true;
+  }
+  /* chance-based sea clusters: drifting flotsam with 0-2 floating kegs */
+  function tickSea(dt) {
+    var g = G_(); if (!g || !window.World) return;
+    var now = Date.now();
+    for (var i = K.sea.length - 1; i >= 0; i--) {
+      var c = K.sea[i], age = now - c.at;
+      if (age > c.ttl || Math.hypot(c.x - g.sloop.x, c.y - g.sloop.y) > 1500) { K.sea.splice(i, 1); continue; }
+      var nx = c.x + c.vx * dt, ny = c.y + c.vy * dt;
+      if (!World.blocked(nx, ny, true)) { c.x = nx; c.y = ny; }
+    }
+    if (K.sea.length >= 2 || g.mode !== 'sail' || openingOwnsScreen()) return;
+    if (now - (K.seaAt || 0) < SEA_CD) return;
+    if (Math.random() > dt * 0.02) return;             /* about one roll per 50 s on average */
+    var ang = Math.random() * Math.PI * 2, rad = 160 + Math.random() * 110;
+    var x = g.sloop.x + Math.cos(ang) * rad, y = g.sloop.y + Math.sin(ang) * rad;
+    var t = World.at(x, y);
+    if (t !== World.T.DEEP && t !== World.T.SHALLOW) return;
+    if (World.blocked(x, y, true)) return;
+    var kegs = Math.random() < 0.65 ? (Math.random() < 0.3 ? 2 : 1) : 0;
+    K.seaAt = now;
+    var cur = World.currentAt ? World.currentAt(x, y) : { a: 0, m: 0 };
+    K.sea.push({
+      id: K.seaNext++, x: x, y: y, at: now, ttl: 95000, kegs: kegs, seed: Math.floor(Math.random() * 97),
+      vx: Math.cos(cur.a) * (cur.m || 0) * 10 + Math.cos(ang + 2.1) * 3, vy: Math.sin(cur.a) * (cur.m || 0) * 10 + Math.sin(ang + 2.1) * 3
+    });
+    saveKegs();
+  }
   function tick(dt) {
     var g = G_(); if (!g) return;
     if (g.state !== 'play') return;
@@ -512,78 +843,121 @@
       var wait = 20 + (Math.random() * 10);
       if (S.timer > wait) { S.timer = 0; catchFish(); }
     } else S.timer = Math.min(S.timer, 10);
-    /* storm ignition risk while carrying kegs */
-    if (S.kegs > 0 && g.mode === 'sail' && (g.sloop.speed | 0) > 20) {
-      var w = g.atmoW || [];
-      var stormy = (w[0] || 0) > 0.5;
-      if (stormy && !S.warn && Math.random() < dt * 0.06) { S.warn = 2.2; toast('THE KEGS ARE SIZZLING IN THE MAST!', 'red'); }
-      if (S.warn > 0) {
+    /* storm lightning warning + detonation while carrying kegs */
+    var w = g.atmoW || [], stormy = (w[0] || 0) > 0.5, fast = g.mode === 'sail' && (g.sloop.speed | 0) > 20;
+    if (S.warnCd > 0) S.warnCd -= dt;
+    if (S.warn > 0) {
+      if (S.kegs <= 0) S.warn = 0;
+      else if (stormy && fast) {
         S.warn -= dt;
         if (S.warn <= 0) {
-          S.kegs = 0; g.shake = 14; S.burned = 20;
-          g.sloop.sail = 1;
-          toast('LIGHTNING HIT THE CROW\'S NEST — THE KEGS BLEW!', 'red');
+          S.warn = 0; S.warnCd = 5;
+          var lost = S.kegs;
+          S.kegs = 0; saveKegs();
+          g.shake = 14; S.burned = 20; g.sloop.sail = 1;
+          toast("LIGHTNING HIT THE CROW'S NEST - " + kegFmt(lost) + " KEGS BLEW!", 'red');
           sfx('boom');
           var vz = window.Crew && Crew.S ? Crew.S.voyage : null;
           if (vz && vz.boss && Crew.hullDamage) Crew.hullDamage(vz.id, 40);
           else if (g) g.hullWear = Math.min(100, (g.hullWear || 0) + 40);
         }
-      }
+      } else { S.warn = 0; S.warnCd = 4; toast('THE FUSES STOP SIZZLING', 'teal'); }
+    } else if (S.kegs > 0 && stormy && fast && S.warnCd <= 0 && Math.random() < dt * 0.08) {
+      S.warn = 2.4; toast("THE KEGS ARE SIZZLING IN THE MAST! FURL SAILS OR RUN FROM THE STORM!", 'red');
     }
+    /* Storm Chaser: ride out an open-sea storm with kegs aboard (once per storm) */
+    if (stormy && S.kegs > 0) {
+      S.stormT = (S.stormT || 0) + dt;
+      if (S.stormT >= 20 && !S.stormRode) {
+        S.stormRode = true;
+        if (window.Cmd && Cmd.bump) Cmd.bump('storm', 1);
+        toast('STORM RIDDEN OUT WITH KEGS ABOARD', 'teal');
+      }
+    } else if (!stormy) { S.stormT = 0; S.stormRode = false; }
     if (S.burned > 0) S.burned -= dt;
     if (introCalm() && atSeadog(g)) endIntroCalm();
     maidenCheck(g);
-    /* prompt for the bottle, the chest, and kegs at a fort */
-    var p = prompt(), lab = p ? p.t : null;
-    if (!lab && g.mode === 'sail' && fortNear()) lab = S.kegs >= 3 ? "[K] CROW'S NEST FULL (3/3)" : '[K] KEG UP (' + S.kegs + '/3)';
-    if (lab) g.prompt = lab;
-    else if (g.prompt === lastPrompt) g.prompt = null;
-    lastPrompt = lab;
+    /* first approach to a fort: nudge the captain to hunt its coves for hidden kegs */
+    var fn = g.mode === 'sail' ? fortNear() : null;
+    if (fn) {
+      if (S.fortHint !== fn.id) {
+        S.fortHint = fn.id;
+        var ff = fortState(fn.id, Date.now());
+        if (fortFound(ff) >= FORT_KEGS) toast(fn.name + ': KEGS SPENT (5/5)', 'steel');
+        else toast(fn.name + ': ' + (FORT_KEGS - fortFound(ff)) + ' KEGS HIDDEN AROUND THE FORT', 'teal');
+      }
+    } else S.fortHint = null;
+    tickSea(dt);
   }
 
-  /* [A] on the bottle, [K] to keg up */
+  /* [A] on the bottle, [K] to hoist a keg, [K] in battle fires the nest keg */
   function onKey(code) {
     var g = G_(); if (!g) return false;
     if (g.state === 'arcscroll' && (code === 'KeyZ' || code === 'Space' || code === 'KeyX' || code === 'Escape')) { close(); return true; }
+    if (code === 'KeyK') {
+      if (g.state === 'battle') {
+        if (window.Battle && Battle.isOpen && Battle.isOpen() && Battle.kegBlast) return !!Battle.kegBlast();
+        return false;
+      }
+      if (g.state === 'play' && g.mode === 'sail') { kegUp(); return true; }
+      return false;
+    }
     if (g.state !== 'play') return false;
     if ((code === 'KeyZ' || code === 'Space') && prompt()) { prompt().fn(); return true; }
-    if (code === 'KeyK') {
-      if (window.Battle && Battle.isOpen && Battle.isOpen() && Battle.kegBlast && Battle.kegBlast()) return true;
-      if (kegUp()) return true;
-    }
     return false;
   }
 
-  /* ---------------------------------------------------------------- kegs */
-  function fortNear() {
-    var g = G_(); if (!g || !window.World) return null;
+  /* tap / click hotspots over visible keg props (44 CSS px minimum target, scaled to the live canvas) */
+  function camScale(g) {
+    var base = (window.Viewport && Viewport.mobile) ? (Viewport.zoom || 1) : 1;
+    if (g.camZoomFx && g.camZoomFx !== 1) return g.camZoomFx * base;
+    var z = base;
+    if (g.mode === 'sail') { if (g.spyView) z *= 0.5; if (g.sailZoom) z *= g.sailZoom; }
+    return z;
+  }
+  function hitUnits() {
+    var scr = document.getElementById('screen'), vw = (window.Viewport && Viewport.w) || W;
+    var r = scr ? scr.getBoundingClientRect() : null, cw = (r && r.width) ? r.width : vw;
+    return Math.max(56, Math.min(96, Math.ceil(46 / Math.max(0.2, cw / vw))));
+  }
+  function hotspots(g) {
+    var out = [];
+    if (!g || g.state !== 'play' || g.mode !== 'sail' || !g.sloop || !window.World) return out;
+    if (openingOwnsScreen()) return out;
+    var vw = (window.Viewport && Viewport.w) || W, vh = (window.Viewport && Viewport.h) || H;
+    var z = camScale(g), hu = hitUnits(), now = Date.now();
+    function add(wx, wy) {
+      if (!nearPoint(wx, wy, KEG_SHOW + 20)) return;
+      var sx = Math.round((wx - g.cam.x) * z + vw / 2), sy = Math.round((wy - g.cam.y) * z + vh / 2);
+      if (sx < -hu || sy < -hu || sx > vw + hu || sy > vh + hu) return;
+      var w = Math.max(hu, Math.round(34 * z)), h = Math.max(hu, Math.round(40 * z));
+      out.push({
+        x: Math.round(sx - w / 2), y: Math.round(sy - h / 2), w: w, h: h,
+        fn: function () {
+          var gg = G_(); if (!gg || !gg.sloop) return;
+          if (Math.hypot(wx - gg.sloop.x, wy - gg.sloop.y) > KEG_REACH) { toast('SAIL CLOSER TO HOIST THE KEG', 'grey'); return; }
+          var p = nearbyKeg(); if (p) takeKegProp(p);
+        }
+      });
+    }
     var list = World.islands || [];
     for (var i = 0; i < list.length; i++) {
       var is = list[i];
       if (is.kind !== 'fort') continue;
-      var own = is.landmarks || [], best = 1e9;
-      for (var j = 0; j < own.length; j++) {
-        if (!own[j]) continue;
-        var d = Math.hypot(own[j].x - g.sloop.x, own[j].y - g.sloop.y);
-        if (d < best) best = d;
+      if (!nearPoint(is.cx, is.cy, Math.max(is.w, is.h) * 0.62 + KEG_SHOW)) continue;
+      var spots = fortSpots(is), f = fortState(is.id, now);
+      for (var k = 0; k < spots.length; k++) {
+        if (f.found[k] || !near(spots[k], KEG_SHOW)) continue;
+        add(spots[k].x, spots[k].y);
       }
-      if (best < 300) return is;
     }
-    return null;
+    for (var s = 0; s < K.sea.length; s++) {
+      var c = K.sea[s];
+      if (c.kegs <= 0 || !near(c, KEG_SHOW + 60)) continue;
+      add(c.x, c.y);
+    }
+    return out;
   }
-  function kegUp() {
-    var g = G_(); if (!g) return false;
-    if (g.mode !== 'sail') return false;
-    if (!fortNear()) { toast('MOOR AT A SEA FORT TO HAUL KEGS', 'grey'); return false; }
-    if (S.kegs >= 3) { toast('THE CROW\'S NEST IS FULL: 3 KEGS', 'gold'); return false; }
-    S.kegs++;
-    toast('KEG HOISTED TO THE CROW\'S NEST (' + S.kegs + '/3)', 'gold');
-    sfx('ui');
-    return true;
-  }
-  function kegs() { return S.kegs; }
-  function takeKeg() { if (S.kegs <= 0) return false; S.kegs--; return true; }
-  function hold() { return S.hold; }
   function buySloop() {
     var g = G_(); if (!g) return false;
     if (S.sloopBought) { toast('YOUR SLOOP IS ALREADY AT THE PIER', 'grey'); return false; }
@@ -723,18 +1097,26 @@
       P(g, '#e8ffff', 9 + f, 11); P(g, '#9fd8e6', 10 - f, 12);
     });
   }
-  function deck(ctx, G) {
+  function deck(ctx, G, o) {
     var g = G_() || G; if (!g) return;
     var t = g.time || 0;
-    /* crow's nest: up the mast, above the yard (baked basket + hoisted kegs) */
-    var nx = 240, ny = 98;
+    /* crow's nest: up the mast, above the yard (baked basket + up to five stacked kegs + count plate) */
+    var nx = (o && o.nx !== undefined) ? o.nx : 240, ny = (o && o.ny !== undefined) ? o.ny : 98;
     ctx.drawImage(nestArt(), nx - 25, ny - 6);
-    for (var k = 0; k < S.kegs; k++) {
-      var kx = nx - 16 + k * 12 + (k === 1 ? -1 : 0), ky = ny - 18 + Math.round(Math.sin(t * 3 + k * 1.3) * 1);
-      ctx.drawImage(kegArt(k + (g.sloop ? (g.sloop.x | 0) : 0), Math.floor(t * 9 + k * 3) % 2), kx - 9, ky - 12);
+    var total = Math.max(0, S.kegs | 0), shown = Math.min(total, 5), startK = total - shown;
+    for (var k = 0; k < shown; k++) {
+      var spread = shown === 1 ? 0 : (k - (shown - 1) / 2) * 9;
+      var kx = nx + Math.round(spread), ky = ny - 18 + Math.round(Math.sin(t * 3 + k * 1.3) * 1);
+      ctx.drawImage(kegArt((startK + k) + (g.sloop ? (g.sloop.x | 0) : 0), Math.floor(t * 9 + k * 3) % 2), kx - 9, ky - 12);
     }
-    /* trailing fishing line and float when trimmed sails are set */
-    if (g.sloop && g.sloop.sail === 3) {
+    if (total > 0) {
+      var lbl = kegFmt(total) + ' KEG' + (total === 1 ? '' : 'S'), tw = Art.textWidth(lbl);
+      var lx = Math.min(((o && o.maxX) || 476) - tw - 14, nx + 28), ly = ny - 8;
+      Art.panel(ctx, lx, ly, tw + 10, 13, 'hud');
+      Art.text(ctx, lbl, lx + 5, ly + 3, { color: 'brass', shadow: 'dark' });
+    }
+    /* trailing fishing line and float when trimmed sails are set (legacy deck view only) */
+    if ((!o || o.line) && g.sloop && g.sloop.sail === 3) {
       var rx = 300, ry = 268;
       ctx.drawImage(rodArt(), rx - 4, ry - 22);
       /* sagging line from the rod tip to the float */
@@ -767,9 +1149,12 @@
       sloopBought: sloopBought, markBottleDone: markBottleDone, resetOpening: resetOpening, introCalm: introCalm, atSeadog: atSeadog, note: function () { return BOTTLE.slice(); },
       exportSave: exportSave, importSave: importSave, mergeSave: mergeSave, resetLocal: resetLocal,
       deck: deck, catchFish: catchFish, fortNear: fortNear, takeKeg: takeKeg,
+      addKeg: addKeg, kegPrompt: kegPrompt, kegLabel: kegLabel, kegFmt: kegFmt, hotspots: hotspots,
+      islandKegReady: islandKegReady, islandKegTake: islandKegTake, fortSpots: fortSpots,
       tipLine: tipLine,
       bottlePos: function () { return S.bottle; },
-      state: function () { return S; }
+      state: function () { return S; },
+      debug: function () { return { K: K, S: S, fortSpots: fortSpots, fortState: fortState, nearbyKeg: nearbyKeg, tick: tick }; }
     };
   }
   install();

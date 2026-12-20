@@ -259,6 +259,10 @@
     }
     Crew.resolveBattle(B.v, win);
     if (win && window.Extras) Extras.onMonsterSlain(B.bossType);
+    /* naval / raid loot: a won wreck sometimes yields a salvaged powder keg */
+    if (win && window.Arc && Arc.addKeg && Math.random() < 0.35) {
+      Arc.addKeg(1, 'SALVAGED A KEG FROM THE WRECK');
+    }
     /* v167 commendation tracks: skeleton captains, naval wins, storm/kraken hazards, roar fire */
     if (win && window.Cmd && Cmd.bump) {
       if (B.captain) Cmd.bump('skellycap', 1);
@@ -1197,13 +1201,6 @@
     /* loaded shot and the three special drums, with a clickable [C] chip */
     if (window.Ammo) { try { Ammo.draw(ctx, 6, 74, B.hotspots); } catch (e) { } }
 
-    /* crow's nest kegs: a live [K] action while the fight runs */
-    if (window.Arc && Arc.kegs() > 0) {
-      Art.panel(ctx, 172, 42, 96, 20, 'parch');
-      Art.text(ctx, '[K] FIRE KEG', 180, 47, { color: 'red', shadow: null });
-      Art.text(ctx, Arc.kegs() + ' IN THE NEST', 260, 47, { color: 'brown', align: 'right', shadow: null });
-    }
-
     /* counter meter: brace, water or lantern, one per captain */
     var bLabel = B.captain === 'gilded' ? 'WATER [B]' : B.captain === 'shadow' ? 'LAMP [B]' : 'BRACE [B]';
     var bCd = B.captain === 'gilded' ? B.waterCd : B.captain === 'shadow' ? B.lanternCd : B.braceCd;
@@ -1219,6 +1216,20 @@
       ctx.fillStyle = '#fff6d8'; ctx.fillRect(177 + bsw2 - 1, 58, 1, 6);
     }
     ctx.drawImage(SPR.over.brace, 174, 54);
+
+    /* crow's nest kegs: a live [K] action while the fight runs, clear of the brace meter and the boss bar */
+    if (window.Arc && Arc.kegs() > 0) {
+      Art.panel(ctx, 262, 42, 158, 20, 'parch');
+      Art.text(ctx, '[K] FIRE KEG', 270, 47, { color: 'red', shadow: null });
+      Art.text(ctx, (Arc.kegFmt ? Arc.kegFmt(Arc.kegs()) : String(Arc.kegs())) + ' IN NEST', 412, 47, { color: 'brown', align: 'right', shadow: null });
+      if (B.phase === 'fight') {
+        /* invisible hit pad enlarged to at least 46 CSS px so touch screens can tap the chip */
+        var kScr = document.getElementById('screen'), kRect = kScr ? kScr.getBoundingClientRect() : null;
+        var kCss = (kRect && kRect.width && window.Viewport && Viewport.w) ? (kRect.width / Viewport.w) : 1;
+        var kH = Math.max(20, Math.ceil(46 / Math.max(0.2, kCss)));
+        B.barHits.push({ x: 262, y: Math.round(42 - (kH - 20) / 2), w: 158, h: kH, act: 'keg' });
+      }
+    }
 
     /* command bar: mobile uses the pad-safe layout; desktop keeps the aged parchment strip */
     var barLay = commandBarLayout();
@@ -1416,6 +1427,7 @@
         if (h.act === 'ammo') { if (window.Ammo) Ammo.cycle(); try { Chiptune.sfx('ui'); } catch (e) { } return true; }
         if (h.act === 'fire') { pressA(); return true; }
         if (h.act === 'brace') { pressB(); return true; }
+        if (h.act === 'keg') { kegBlast(); return true; }
       }
     }
     return false;
@@ -1423,17 +1435,26 @@
 
   /* [K] FIRE KEG: one crow's nest keg, 250 AoE on the boss */
   function kegBlast() {
-    if (!B.open || !B.v) return false;
-    if (!window.Arc || Arc.kegs() <= 0) return false;
+    if (!B.open || !B.v || B.phase !== 'fight') return false;
+    if (!window.Arc || Arc.kegs() <= 0) { if (window.Game && Game.toast) Game.toast("NO KEGS IN THE CROW'S NEST", 'grey'); return false; }
     var boss = B.v.boss;
     if (!boss || boss.hp <= 0) return false;
-    Arc.takeKeg();
-    if (window.Cmd) Cmd.bump('keg', 1);
+    if (!Arc.takeKeg()) return false;
+    if (window.Cmd && Cmd.bump) Cmd.bump('keg', 1);
     boss.hp = Math.max(0, boss.hp - 250);
     B.hitFlash = 0.5; B.shake = 10;
     if (window.Game && Game.g) Game.g.shake = 10;
-    try { Chiptune.sfx('boom'); } catch (e) { }
-    if (window.Game && Game.toast) Game.toast('KEG DETONATED: 250 DAMAGE', 'gold');
+    /* AoE burst: knock incoming firebombs out of the air, then puff and float the damage over the boss */
+    for (var i = 0; i < (B.enemy || []).length; i++) {
+      var e = B.enemy[i];
+      puff(e.x, e.y, '#ffb347', 6, 90); puff(e.x, e.y, '#e85d04', 5, 120);
+    }
+    B.enemy = [];
+    puff(BOSS_X, BOSS_Y, '#ffb347', 26, 150); puff(BOSS_X - 12, BOSS_Y + 8, '#ffd166', 18, 110); puff(BOSS_X + 10, BOSS_Y - 8, '#e85d04', 16, 90);
+    floatText(BOSS_X - 30, BOSS_Y - 34, 'KEG BLAST -250', 'gold');
+    try { Chiptune.sfx('boom'); } catch (e2) { }
+    if (window.Game && Game.toast) Game.toast('KEG DETONATED: 250 AoE DAMAGE', 'gold');
+    if (boss.hp <= 0) finish(true);
     return true;
   }
 

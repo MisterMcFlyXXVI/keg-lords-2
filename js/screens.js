@@ -1379,6 +1379,8 @@
       wakeDx: 34, wakeDy: 10, wakeS: 1.22, gullY: 205,
       itemBottom: 846, isleX: 84, isleK: 1.35, barrels: bcfg
     });
+    /* crow's nest and hoisted kegs ride above the mast on every deck view */
+    if (window.Arc && Arc.deck) Arc.deck(ctx, g, { nx: 240, ny: 342, line: false, maxX: 476 });
 
     /* supply barrels drift through the clear band between ship and action grid; tap targets follow them */
     addBarrelHot(hot, bcfg.out, bcfg);
@@ -1478,6 +1480,7 @@
       wakeDx: 24, wakeDy: 7, wakeS: 0.82, gullY: 76,
       itemBottom: 216, isleX: 630, isleK: 0.78, barrels: bcfg
     });
+    if (window.Arc && Arc.deck) Arc.deck(ctx, g, { nx: 346, ny: 138, line: false, maxX: 688 });
     /* drifting supply barrels behind the hull; tap targets follow them */
     addBarrelHot(hot, bcfg.out, bcfg);
 

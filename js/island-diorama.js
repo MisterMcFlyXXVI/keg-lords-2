@@ -611,7 +611,7 @@
     var g = G(); if (!g) return false;
     var intro = (opts && opts.intro) || null;
     D.active = true; D.slug = slug; D.islandId = islandId || null;
-    D.sel = null; D.modal = null; D.dlg = null; D.book = false; D.challenge = null; D.secretFx = null;
+    D.sel = null; D.modal = null; D.dlg = null; D.book = false; D.challenge = null; D.secretFx = null; D.kegFx = null;
     D.loading = true; D.t = 0; D.msg = null; D.zoom = 1; D.focus = null;
     oceanSig = '';
     D.intro = intro; D.petAlerted = false;
@@ -1955,6 +1955,12 @@
        must not steal a crab that sits beside a doorway at overview zoom. */
     var nearSecret = null, nearSecretD = 1e9;
     var SEC = Math.max(30, Math.round(HIT * 0.55));
+    /* tucked island keg: same generous hit area as a secret cue; collects once per cooldown */
+    var ks = kegSpot();
+    if (ks) {
+      var ksx = (ks.x - D.cx) * v + W / 2, ksy = (ks.y - D.cy) * v + H / 2;
+      if (dist(x, y, ksx, ksy) <= SEC) { collectKeg(ks); return; }
+    }
     for (var s = 0; s < (D.data ? D.data.secrets.length : 0); s++) {
       var sec = D.data.secrets[s];
       var ex = (sec.x - D.cx) * v + W / 2, ey = (sec.y - D.cy) * v + H / 2;
@@ -2094,6 +2100,7 @@
         D.secretFx.done = true;
       }
     }
+    if (D.kegFx) { D.kegFx.t += dt; if (D.kegFx.t > 0.6) D.kegFx = null; }
     if (D.challenge) {
       var c = D.challenge;
       c.shake = Math.max(0, c.shake - dt * 22);
@@ -2626,6 +2633,55 @@
     }
   }
 
+    /* ---- tucked island keg: small findable prop, chance per cycle, per-island cooldown ---- */
+  function kegSpot() {
+    if (!D.data || !D.data.keg || D.intro || !window.Arc || !Arc.islandKegReady) return null;
+    var id = D.islandId || D.slug; if (!id) return null;
+    if (D.data.keg.x === undefined || D.data.keg.y === undefined) return null;
+    return Arc.islandKegReady(id) ? { x: D.data.keg.x, y: D.data.keg.y, id: id } : null;
+  }
+  function collectKeg(k) {
+    if (!k || !window.Arc || !Arc.islandKegTake) return false;
+    if (Arc.islandKegTake(k.id)) {
+      D.kegFx = { x: k.x, y: k.y, t: 0 };
+      sfx('chest');
+      return true;
+    }
+    sfx('ui');
+    return false;
+  }
+  function drawIslandKeg(ctx) {
+    var k = kegSpot();
+    var v = view(), dx = W / 2 - D.cx * v, dy = H / 2 - D.cy * v;
+    if (k) {
+      var sx = Math.round(dx + k.x * v), sy = Math.round(dy + k.y * v);
+      if (sx >= -28 && sx <= W + 28 && sy >= -28 && sy <= H + 28) {
+        var bob = Math.round(Math.sin(D.t * 2.1 + k.x) * 1);
+        var sc = v > 1.6 ? 2 : 1;                    /* crisp 2x pixel block up close */
+        var w = 10 * sc, h = 13 * sc, x0 = sx - Math.round(w / 2), y0 = sy - h + bob + 6;
+        /* contact shadow + crimson keg body, brass hoops, bung and sparking fuse */
+        R(ctx, sx - Math.round(w / 2), sy + bob + 6, w, Math.max(1, sc), 'rgba(6,12,18,.38)');
+        R(ctx, x0 - 1, y0 - 1, w + 2, h + 2, '#14100c');
+        R(ctx, x0, y0, w, h, '#a8281c'); R(ctx, x0, y0, w, Math.max(1, sc), '#d4482e');
+        R(ctx, x0, y0 + Math.round(h * 0.28), w, Math.max(1, sc), '#d4a84f');
+        R(ctx, x0, y0 + Math.round(h * 0.72), w, Math.max(1, sc), '#6e1a12');
+        R(ctx, x0 + Math.round(w / 2) - Math.max(1, Math.round(sc / 2)), y0, Math.max(2, sc), h, '#7c1e14');
+        R(ctx, x0 + 1, y0 - sc, Math.max(1, sc), sc, '#14100c');
+        var fl = Math.floor(D.t * 8 + k.x) % 2;
+        R(ctx, x0 + Math.round(w / 2), y0 - 2 * sc, Math.max(1, sc), Math.max(1, sc), fl ? '#ffd166' : '#ff7b1c');
+        var gl = (D.t * 0.5 + k.y * 0.01) % 1;
+        if (gl < 0.3) R(ctx, x0 + w + sc, y0 - 2 * sc - Math.round(gl * 5 * sc), Math.max(1, sc), Math.max(1, sc), '#fff6d8');
+      }
+    }
+    if (D.kegFx) {
+      var f = D.kegFx, fx = dx + f.x * v, fy = dy + f.y * v, r = Math.round(f.t * 26);
+      for (var i = 0; i < 8; i++) {
+        var a = i / 8 * Math.PI * 2;
+        R(ctx, fx + Math.cos(a) * r, fy + Math.sin(a) * r * 0.6, 2, 2, i % 2 ? '#fff6d8' : '#ffd166');
+      }
+    }
+  }
+
   function drawSecrets(ctx) {
     if (!D.data) return;
     var v = view(), dx = W / 2 - D.cx * v, dy = H / 2 - D.cy * v;
@@ -2987,6 +3043,7 @@
     ambience(ctx);
     if (D.intro) { drawIntro(ctx); if (mobile) ctx.restore(); ctx.restore(); return []; }
     drawSecrets(ctx);
+    drawIslandKeg(ctx);
     drawMooredShip(ctx);
     drawPins(ctx);
     hud(ctx);
@@ -3030,7 +3087,7 @@
   window.IslandDiorama = {
     init: init, enter: enter, enterForIsland: enterForIsland, leave: leave,
     forIsland: forIsland, has: has, draw: draw, update: update, tap: tap,
-    pressA: pressA, pressB: pressB, focusHotspot: focusHotspot, revealSecret: revealSecret,
+    pressA: pressA, pressB: pressB, focusHotspot: focusHotspot, revealSecret: revealSecret, kegSpot: kegSpot,
     beginIntro: beginIntro, skipIntro: introSkip, finishIntro: finishIntro, introState: function () { return D.intro; },
     introPoints: function () {
       if (!D.intro || !D.data) return null;

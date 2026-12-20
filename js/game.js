@@ -903,6 +903,11 @@
       var ap = Arc.prompt();
       if (ap) { ap.fn(); return; }
     }
+    /* hidden kegs and floating clusters within reach: [A] hoists the nearest one in sail mode */
+    if (window.Arc && Arc.kegPrompt) {
+      var kp = Arc.kegPrompt();
+      if (kp) { kp.fn(); return; }
+    }
     if (!act) { Chiptune.sfx('error'); return; }
     switch (act.type) {
       case 'field': act.fa.run(); break;
@@ -1228,6 +1233,7 @@
       var act = getAction();
       if (act) G.prompt = act.label;
     }
+    if (window.Arc && Arc.kegLabel) { var kegLbl = Arc.kegLabel(); if (kegLbl) G.prompt = kegLbl; }
     if (window.Expedition && Expedition.landfallOpen && Expedition.landfallOpen()) G.prompt = '';
 
     /* regional atmosphere eases in over ~2.5 s as the sea changes */
@@ -1445,7 +1451,7 @@
     var aCap = 'ACT', bCap = 'SAIL/RUN';
     if (G.state === 'play' && G.mode === 'sail' && !hide) {
       bCap = 'SAILS';
-      var pm = /^\[A\]\s*([A-Z]+)/.exec(G.prompt || '');
+      var pm = /^\[[AK]\]\s*([A-Z]+)/.exec(G.prompt || '') || /^(HOIST)\b/.exec(G.prompt || '');
       if (pm && pm[1]) aCap = pm[1].slice(0, 7);
       if (window.Expedition && Expedition.landfallOpen && Expedition.landfallOpen()) { aCap = 'ASHORE'; bCap = 'RESUME'; }
     } else if (G.state === 'battle' && !hide && window.Battle && Battle.B) {
@@ -1548,6 +1554,7 @@
         (function (t) { t.fn = function () { openBattle(t.owner || null); }; })(G.sosTap);
         G.hotspots.push(G.sosTap);
       }
+      if (G.state === 'play' && G.mode === 'sail' && window.Arc && Arc.hotspots) G.hotspots = G.hotspots.concat(Arc.hotspots(G));
       if (G.state === 'play' && window.Expedition && Expedition.sailing()) drawExpeditionChips(ctx);
       if (G.state === 'play' && G.mode === 'sail' && window.Expedition && Expedition.drawChrome) Expedition.drawChrome(ctx, G);
       if (G.state === 'dialog') UI.drawDialogue(ctx, G);
