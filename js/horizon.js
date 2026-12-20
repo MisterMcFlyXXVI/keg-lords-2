@@ -297,19 +297,21 @@
     ctx.fillStyle = K.col; for (var a = 0; a < 16; a++) { var an = a / 16 * Math.PI * 2 + t * 0.6; ctx.fillRect(Math.round(cx + Math.cos(an) * r), Math.round(cy + Math.sin(an) * r), 1, 1); }
     drawCloud(ctx, e.kind, cx, cy, 0.42, t);
     if (K.taunt) { if (!flameheartRaster(ctx, cx - 9, cy - 27, 18, 18)) ctx.drawImage(Portraits.BUST.flameheart, cx - 7, cy - 24, 14, 14); }
-    /* the event plate and taunt sit on the visible chart frame, not the panned/zoomed world rect */
+    /* the event plate and taunt sit inside the visible chart frame with safe insets from the brass corners, red keyline and chart buttons */
     var fr = (g.chartRect && g.chartRect.w) ? g.chartRect : { x: x, y: y, w: sz, h: sz };
-    var sub = K.cloud.slice(0, 22) + '  ' + leftTxt(e);
-    var lines = [K.name, sub];
-    if (e.anchor) lines.push('OVER ' + String(e.anchor).slice(0, 26));
+    var inset = 10, maxW = Math.max(64, fr.w - inset * 2), inner = Math.max(24, maxW - 8);
+    var fit = function (q) { return (window.Viewport && Viewport.fitText) ? Viewport.fitText(q, inner, 1) : q; };
+    var lines = [fit(K.name), fit(K.cloud + '  ' + leftTxt(e))];
+    if (e.anchor) lines.push(fit('OVER ' + e.anchor));
     var tw = 0; for (var li = 0; li < lines.length; li++) tw = Math.max(tw, Art.textWidth(lines[li]));
-    var pw = Math.min(fr.w - 8, Math.max(128, tw + 12)), ph = lines.length * 9 + 4;
-    R(ctx, fr.x + 4, fr.y + 4, pw, ph, 'rgba(8,14,22,.85)'); R(ctx, fr.x + 4, fr.y + 4, pw, 1, K.col);
-    for (var lj = 0; lj < lines.length; lj++) T(ctx, lines[lj], fr.x + 8, fr.y + 8 + lj * 9, lj === 0 ? 'white' : (lj === 2 ? 'gold' : 'grey'), 'left');
+    var pw = Math.min(maxW, Math.max(96, tw + 8)), ph = lines.length * 9 + 5;
+    var px0 = fr.x + inset, py0 = fr.y + inset;
+    R(ctx, px0, py0, pw, ph, 'rgba(8,14,22,.88)'); R(ctx, px0, py0, pw, 1, K.col); R(ctx, px0, py0 + ph - 1, pw, 1, 'rgba(212,168,79,.55)');
+    for (var lj = 0; lj < lines.length; lj++) T(ctx, lines[lj], px0 + 4, py0 + 3 + lj * 9, lj === 0 ? 'white' : (lj === 2 ? 'gold' : 'grey'), 'left');
     /* Flameheart's taunt stacks under the plate, so it never crosses the plate or leaves the visible frame */
     if (K.taunt && Math.floor(t * 2) % 2) {
-      var tl = 'LORD FLAMEHEART LAUGHS', ty = fr.y + 4 + ph + 2;
-      if (ty + 13 <= fr.y + fr.h - 2) { R(ctx, fr.x + 4, ty, Math.min(fr.w - 8, Math.max(128, Math.max(tw, Art.textWidth(tl)) + 12)), 13, 'rgba(8,14,22,.85)'); T(ctx, tl, fr.x + 8, ty + 3, 'red', 'left'); }
+      var tl = fit('LORD FLAMEHEART LAUGHS'), ty = py0 + ph + 2, tlw = Math.min(maxW, Math.max(96, Art.textWidth(tl) + 8));
+      if (ty + 13 <= fr.y + fr.h - inset) { R(ctx, px0, ty, tlw, 13, 'rgba(8,14,22,.88)'); R(ctx, px0, ty, tlw, 1, 'rgba(212,168,79,.55)'); T(ctx, tl, px0 + 4, ty + 3, 'red', 'left'); }
     }
   }
   function horizon(ctx, g, o) {
@@ -323,6 +325,7 @@
          slides across as the bow turns toward it, so the omen stays in view on phones */
       var vw = o.w, hz = o.horizon || 100, sc2 = clamp(1.1 - d / (cell() * SCALE_R), 0.45, 0.95);
       var x2 = clamp((o.cx || vw / 2) + rel / (Math.PI / 2) * vw * 0.4, 70, vw - 70), y2 = Math.round(hz + (o.dy || 40) + Math.sin(t * 0.8) * 1);
+      vaporPuffs(ctx, e.kind, Math.round(x2), y2, sc2, t, 0.5);
       drawCloud(ctx, e.kind, Math.round(x2), y2, sc2, t);
       ctx.globalAlpha = 0.5; R(ctx, 0, hz - 1, vw, 1, K.col); ctx.globalAlpha = 1;
       return;
@@ -335,6 +338,7 @@
       var line = TAUNTS[Math.floor(t / 4) % TAUNTS.length], px = fx > 250 ? fx - 196 : fx + 68;
       Art.panel(ctx, px, fy + 22, 190, 16, 'dark'); T(ctx, line, px + 95, fy + 27, 'red', 'center');
     }
+    vaporPuffs(ctx, e.kind, x, y, sc, t, 0.5);
     drawCloud(ctx, e.kind, x, y, sc, t);
     ctx.globalAlpha = 0.5; R(ctx, 0, 117, W, 1, K.col); ctx.globalAlpha = 1;
   }
@@ -424,54 +428,482 @@
     R(ctx, x + 2, y - 24 + b, 14, 20, '#e8e0cc'); R(ctx, x + 2, y - 24 + b, 14, 1, '#fff'); R(ctx, x + 10, y - 24 + b, 6, 20, '#c9bda4'); R(ctx, x + 2, y - 6 + b, 14, 2, '#b9ad94');
     R(ctx, x - 12, y - 4 + b, 12, 8, '#a4161a'); R(ctx, x - 12, y - 4 + b, 12, 1, '#e04a4a');
   }
+  /* ------------------------------------------------------------ responsive fray arena + weather + masonry
+     The arena fills the whole buffer in every view: wide landscape (844x390 -> 693x320), tall portrait
+     (390x844 -> 480x1039) and the 480x320 desktop buffer. Sky, weather and foe share one layer so the
+     skull cloud, fleet clouds and ember tornado sit in the storm instead of covering the HUD. */
+  function frayLayout(K) {
+    var V = window.Viewport || {};
+    var flag = function (k) { var q = V ? V[k] : false; return !!(typeof q === 'function' ? q() : q); };
+    var mob = flag('mobile'), port = mob && flag('portrait'), land = mob && flag('landscape');
+    var vw = Math.max(360, Math.round(V.w || W)), vh = Math.max(240, Math.round(V.h || H));
+    var ts = port ? 2 : 1;
+    var foot = port ? clamp(Math.round(vh * 0.225), 200, 260) : 0;      /* DOM d-pad / A-B pad zone under the arena */
+    var Hh = vh - foot;
+    var sky = Math.round(clamp(Hh * 0.46, 132, port ? 330 : 156));
+    var gap = port ? 122 : (land ? Math.min(158, Math.round(vw * 0.21)) : 120);
+    var cx = Math.round(vw / 2), lanes = [cx - gap, cx, cx + gap];
+    var topY = 8, hudH = port ? 40 : 30;
+    var foeW = port ? Math.min(236, Math.round(vw * 0.52)) : Math.min(216, Math.round(vw * 0.42));
+    var n = Math.max(1, (K && K.hull) | 0 || 4);
+    var pipW = port ? 12 : 11, pipStep = port ? 17 : 13, pipX0 = port ? 64 : 40;
+    var hullW = pipX0 + n * pipStep + 4, hullX = vw - 8 - hullW;
+    var barW = port ? Math.min(vw - 96, 360) : (land ? Math.min(320, vw - 220) : 280);
+    var bx = Math.round((vw - barW) / 2);
+    var barY = Hh - 22, promptY = barY - 22, shipY = promptY - 26;
+    var wallH = Math.round(clamp(Hh * 0.19, 56, port ? 96 : 74));
+    var wallTop = sky - Math.round(wallH * 0.62), wallBase = sky + Math.round(wallH * 0.38);
+    return { V: V, mob: mob, port: port, land: land, vw: vw, vh: vh, ts: ts, foot: foot, H: Hh, sky: sky, cx: cx, gap: gap, lanes: lanes,
+      topY: topY, hudH: hudH, foeW: foeW, n: n, pipW: pipW, pipStep: pipStep, pipX0: pipX0, hullW: hullW, hullX: hullX,
+      barW: barW, bx: bx, barY: barY, promptY: promptY, shipY: shipY, wallH: wallH, wallTop: wallTop, wallBase: wallBase };
+  }
+  function hsh(x, y) { var h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263)) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+  function dth(ctx, x, y, w, h, col, phase) {
+    ctx.fillStyle = col;
+    for (var yy = 0; yy < h; yy++) for (var xx = ((yy + (phase | 0)) & 1); xx < w; xx += 2) ctx.fillRect(Math.round(x + xx), Math.round(y + yy), 1, 1);
+  }
+  function wrapTxt(s, maxc) {
+    var words = String(s || '').split(' '), out = [], cur = '';
+    for (var i = 0; i < words.length; i++) {
+      var t = cur ? cur + ' ' + words[i] : words[i];
+      if (t.length > maxc && cur) { out.push(cur); cur = words[i]; } else cur = t;
+    }
+    if (cur) out.push(cur); return out;
+  }
+  function bands2(ctx, y0, y1, cols, vw) {
+    var n = cols.length, bh = (y1 - y0) / n;
+    for (var i = 0; i < n; i++) {
+      var ya = Math.round(y0 + i * bh), yb = Math.round(y0 + (i + 1) * bh);
+      R(ctx, 0, ya, vw, Math.max(1, yb - ya), cols[i]);
+      if (i > 0) { ctx.fillStyle = cols[i - 1]; for (var x = 0; x < vw; x += 2) { ctx.fillRect(x + (ya & 1), ya, 1, 1); ctx.fillRect(x + ((ya + 1) & 1), ya + 1, 1, 1); } }
+    }
+  }
+  function mound(ctx, cx, baseY, rx, ry, colA, colB, cap) {
+    for (var y = 0; y < ry; y++) {
+      var k = (ry - 1 - y) / ry, ww = Math.round(rx * Math.sqrt(Math.max(0, 1 - k * k)));
+      if (ww < 1) continue;
+      R(ctx, cx - ww, baseY - ry + y, ww * 2, 1, y < (cap || 2) ? colB : colA);
+    }
+  }
+  function bank2(ctx, cx, baseY, halfW, cols, t, drift) {
+    /* four stepped storm banks: upper tiers lit, lower tiers deep; the top rows are dithered so the bank melts into the sky */
+    var tiers = [[0.50, 0.30, 0.88], [0.82, 0.38, 0.92], [0.30, 0.22, 0.86], [1.0, 0.48, 1.0]];
+    for (var i = 0; i < tiers.length; i++) {
+      var u = tiers[i][0], w = halfW * tiers[i][1], hgt = Math.max(8, Math.round(halfW * tiers[i][2] * 0.34));
+      var mx = Math.round(cx + (u - 0.5) * halfW * 1.8 + Math.sin(t * 0.22 + i * 1.7) * (drift || 2) * 3);
+      var by = baseY - (i % 2) * Math.round(hgt * 0.3);
+      mound(ctx, mx, by, Math.round(w + w * 0.35), hgt, cols[1 + (i % 2)], cols[2 + (i % 2)], 3);
+      dth(ctx, mx - Math.round(w * 1.15), by - hgt, Math.round(w * 2.3), 3, cols[i % 2], i);
+    }
+  }
+  function vaporPuffs(ctx, kind, cx, cy, sc, t, a) {
+    var cols = kind === 'ember' ? ['#3a3a46', '#6a6a7c'] : kind === 'fleet' ? ['#3b2a52', '#5a4478'] : ['#283446', '#465a74'];
+    if (a !== undefined) ctx.globalAlpha = a;
+    for (var i = 0; i < 6; i++) {
+      var ph = i / 5, w = Math.round((11 + 7 * Math.sin(i * 2.1 + 1)) * sc), h = Math.max(2, Math.round(4 * sc));
+      var px = Math.round(cx + (ph - 0.5) * 104 * sc + Math.sin(t * 0.7 + i * 1.7) * 3 * sc);
+      var py = Math.round(cy + (kind === 'ember' ? 26 : 20) * sc + Math.cos(t * 0.9 + i) * 1.5 * sc);
+      for (var ry = 0; ry < h; ry++) {
+        var ww = Math.round(w * (1 - Math.abs(ry - (h - 1) / 2) / (h / 2 + 0.6)));
+        for (var xx = -ww; xx <= ww; xx++) { if (((xx + ry + i) & 1) && ry > 0) continue; R(ctx, px + xx, py + ry, 1, 1, ry === 0 ? cols[1] : cols[0]); }
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+  function drawFraySky(ctx, F, G, t) {
+    var vw = G.vw, sky = G.sky, Hh = G.H, vh = G.vh, kind = F.k;
+    var skyC = kind === 'ember' ? ['#2a0f0a', '#4a1a0a', '#7a2a0c', '#a8480f'] : kind === 'fleet' ? ['#10182a', '#1c2744', '#2c3a64', '#44558a'] : ['#16212b', '#22303c', '#33465a', '#4d6580'];
+    var seaC = kind === 'ember' ? ['#3a1408', '#2e1006', '#240c05', '#1a0903'] : ['#12303f', '#0f2834', '#0c202b', '#091822'];
+    bands2(ctx, 0, sky, skyC, vw);
+    bands2(ctx, sky, Hh, seaC, vw);
+    if (vh > Hh) { R(ctx, 0, Hh, vw, vh - Hh, '#081420'); dth(ctx, 0, Hh, vw, 6, seaC[3], 0); }
+    /* horizon glint + rolling wave rows across the whole arena width */
+    R(ctx, 0, sky, vw, 1, kind === 'ember' ? 'rgba(255,190,120,.30)' : (kind === 'fleet' ? 'rgba(170,190,240,.26)' : 'rgba(200,232,244,.30)'));
+    var rows = 5, waveCol = kind === 'ember' ? '#a8480f' : (kind === 'fleet' ? '#2b4a72' : '#2f6f8a');
+    for (var i = 0; i < rows; i++) {
+      var yy = Math.round(sky + 16 + (i / (rows - 1)) * (Hh - sky - 34));
+      R(ctx, 0, yy, vw, 1, 'rgba(8,24,34,.28)');
+      for (var x = 0; x < vw; x += 24) {
+        var wx = Math.round(x + ((t * (6 + i * 3) * (i % 2 ? -1 : 1)) % 24) + 24) % (vw + 24) - 12;
+        R(ctx, wx, yy, 10, 1, waveCol); R(ctx, wx + 3, yy - 1, 4, 1, waveCol);
+      }
+    }
+    /* broken whitecaps */
+    for (var w = 0; w < 22; w++) {
+      var hx = ((w * 197 + Math.floor(t * (5 + (w % 5) * 1.8))) % (vw + 60)) - 30;
+      var hy = sky + 14 + ((w * 53) % Math.max(12, Hh - sky - 28)) + Math.round(Math.sin(t * 1.4 + w * 2.1) * 2);
+      var hw = 4 + (w % 4) * 2;
+      R(ctx, hx, hy, hw, 1, kind === 'ember' ? 'rgba(255,170,90,.42)' : 'rgba(233,251,255,.5)');
+      if (w % 3 === 0) R(ctx, hx + 1, hy - 1, Math.max(2, hw - 3), 1, 'rgba(233,251,255,.35)');
+    }
+  }
+
+  function drawFrayWeather(ctx, F, G, t) {
+    var vw = G.vw, sky = G.sky, cx = G.cx, port = G.port, kind = F.k, broken = F.ph === 'win';
+    var jig = Math.round(Math.sin(t * 6) * (F.hitT > 0 ? 3 : 0.6));
+    if (kind === 'fort') {
+      var halfW = Math.round(Math.min(vw * 0.42, port ? 210 : 250));
+      var baseY = G.wallTop + Math.round(G.wallH * 0.22);
+      /* distant storm bank along the horizon left and right of the keep */
+      for (var i = 0; i < 7; i++) {
+        var hx = Math.round((i / 6) * vw + Math.sin(i * 2.3) * 14), rw2 = 34 + ((i * 29) % 26), ry2 = 7 + ((i * 13) % 7);
+        for (var y = 0; y < ry2; y++) { var ww = Math.round(rw2 * Math.sqrt(Math.max(0, 1 - Math.pow((ry2 - y) / ry2, 2)))); R(ctx, Math.max(0, hx - ww), G.wallTop + 14 - ry2 + y, Math.min(vw, ww * 2), 1, y < ry2 * 0.35 ? '#2a3a4e' : '#1b2736'); }
+      }
+      /* rolling vapor bank the skull cloud condenses out of */
+      bank2(ctx, cx + jig, baseY - Math.round(6 * (port ? 1.6 : 1)), halfW, ['#1a2432', '#243244', '#33465c', '#465a74'], t, 0.5);
+      /* rain curtains drifting through the sky, kept clear of the skull so it stays readable */
+      for (var r = 0; r < 34; r++) {
+        var rx = ((r * 61 + t * (150 + (r % 3) * 30)) % (vw + 60)) - 30;
+        var ryy = ((r * 47 + t * (240 + (r % 4) * 40)) % (sky + 26)) - 12;
+        if (rx > cx - halfW * 0.55 && rx < cx + halfW * 0.55 && ryy > baseY - 64 && ryy < baseY + 6) continue;
+        ctx.fillStyle = 'rgba(178,212,228,.30)'; ctx.fillRect(Math.round(rx), Math.round(ryy), 1, 5); ctx.fillRect(Math.round(rx) - 1, Math.round(ryy) + 2, 1, 3);
+      }
+      /* green sheet-lightning pulse behind the bank */
+      if ((t % 3.4) < 0.10) { ctx.globalAlpha = 0.14; R(ctx, 0, 0, vw, sky, '#bfffd0'); ctx.globalAlpha = 1; }
+    } else if (kind === 'fleet') {
+      /* violet galleon-cloud bank: low storm shelf behind the three ships */
+      bank2(ctx, cx, G.sky - 2, Math.max(vw * 0.5, 240), ['#161f36', '#1c2744', '#27345a', '#2c3a64'], t, 0.4);
+      /* sparse stars above the shelf */
+      for (var s = 0; s < 26; s++) {
+        var sx = Math.round(((s * 97 + 31) % (vw - 16)) + 8), sy = Math.round(((s * 53 + 11) % Math.max(10, G.sky - 96)) + G.topY + G.hudH + 6);
+        if (Math.sin(t * 2 + s) > -0.6) R(ctx, sx, sy, 1, 1, s % 4 ? '#cfe0ff' : '#ffffff');
+      }
+      /* ghost-green lantern glints drifting between the ships */
+      for (var q2 = 0; q2 < 8; q2++) {
+        var gx2 = Math.round((q2 / 7) * (vw - 40) + 20 + Math.sin(t * 0.8 + q2 * 1.9) * 10);
+        var gy2 = Math.round(G.sky - 30 + Math.cos(t * 1.1 + q2) * 14);
+        if (Math.floor(t * 2 + q2) % 3) R(ctx, gx2, gy2, 2, 2, '#7dffd1');
+      }
+    } else {
+      /* volcanic sky: heat glow behind the funnel, ash shelf at the top, embers rising and a red glow on the sea */
+      var esc = G.port ? 3.0 : (G.land ? 2.15 : 1.8);
+      var ecy = G.sky + 10 - Math.round((63 * esc) / 2);
+      var gl = Math.round(63 * esc * 1.2);
+      for (var gy = -gl; gy <= gl; gy += 2) {
+        var gw = Math.round(gl * Math.sqrt(Math.max(0, 1 - (gy * gy) / (gl * gl))));
+        if (gy % 4 === 0) dth(ctx, cx - gw, ecy + gy, gw * 2, 2, '#c85a14', 0);
+        else if (gy % 4 === 2) dth(ctx, cx - Math.round(gw * 0.7), ecy + gy, Math.round(gw * 1.4), 1, '#ffb347', 1);
+      }
+      for (var a2 = 0; a2 < 6; a2++) {
+        var ax2 = Math.round((a2 / 5) * vw + Math.sin(t * 0.3 + a2) * 8), arx = 40 + ((a2 * 31) % 26), ary = 9 + ((a2 * 17) % 7);
+        for (var ay = 0; ay < ary; ay++) { var aw = Math.round(arx * Math.sqrt(Math.max(0, 1 - Math.pow((ary - ay) / ary, 2)))); R(ctx, Math.max(0, ax2 - aw), G.topY + G.hudH + 2 + ay, Math.min(vw, aw * 2), 1, ay < 3 ? '#3a1c14' : '#24100c'); }
+      }
+      for (var e2 = 0; e2 < 26; e2++) {
+        var q = ((t * (0.25 + (e2 % 5) * 0.05) + e2 / 26) % 1);
+        var ex2 = cx + Math.round(Math.sin(q * 7 + e2 * 2.3) * (18 + q * 60) + (hsh(e2, 3) - 0.5) * 30);
+        var ey2 = Math.round(G.sky + 16 - q * (G.sky - G.topY - G.hudH + 2));
+        if (ey2 > G.topY + G.hudH + 4) R(ctx, ex2, ey2, 2, 2, q < 0.35 ? '#ffe08a' : q < 0.7 ? '#ff9a2e' : '#c8441a');
+      }
+      var fw = Math.round(Math.min(vw * 0.34, 190));
+      for (var ry3 = 0; ry3 < 10; ry3 += 2) dth(ctx, cx - fw + ry3 * 6, G.sky + 4 + ry3, (fw - ry3 * 6) * 2, 1, ry3 < 4 ? '#e86a14' : '#a8480f', ry3 & 2);
+    }
+  }
+  function drawFortWall(ctx, F, G, t) {
+    var vw = G.vw, wt = G.wallTop, wb = G.wallBase, wh = wb - wt, port = G.port;
+    var broken = F.ph === 'win';
+    var cx = G.cx + (F.hitT > 0 ? Math.round(Math.sin(F.hitT * 46) * 2) : 0);
+    var x0 = Math.max(6, Math.round(vw * 0.03)), x1 = vw - x0;
+    var tw = Math.round(clamp(vw * 0.19, 96, port ? 150 : 128));
+    var tx0 = cx - Math.round(tw / 2), tx1 = tx0 + tw;
+    var merH = Math.max(7, Math.round(wh * 0.22)), faceTop = wt + merH;
+    var plinth = Math.max(6, Math.round(wh * 0.17));
+    var INK = '#14100d', ST = ['#231f1c', '#2f2a25', '#3d3730', '#4d453b', '#635a4c'];
+    var TMB = ['#1a110a', '#3a2515', '#5a3a1f', '#7c5228'];
+    function face(fx0, fx1, fy0, fy1, seed) {
+      var fw = fx1 - fx0, fh = fy1 - fy0; if (fw < 2 || fh < 2) return;
+      R(ctx, fx0 - 1, fy0 - 1, fw + 2, fh + 2, INK);
+      var rows = Math.max(2, Math.round(fh / (port ? 15 : 11))), rh = fh / rows;
+      for (var r = 0; r < rows; r++) {
+        var ya = Math.round(fy0 + r * rh), yb = Math.round(fy0 + (r + 1) * rh), bh = Math.max(2, yb - ya);
+        var isP = r === rows - 1;
+        var bw = isP ? Math.round(fw / Math.max(1, Math.round(fw / (port ? 34 : 24)))) : Math.round(fw / Math.max(1, Math.round(fw / (port ? 26 : 17))));
+        bw = Math.max(8, bw);
+        var off = (r & 1) ? -Math.round(bw / 2) : 0;
+        for (var bx = fx0 + off; bx < fx1; bx += bw) {
+          var ax = Math.max(fx0, bx), ex = Math.min(fx1, bx + bw); if (ex - ax < 2) continue;
+          var q = hsh(ax + seed * 13, r * 7 + seed);
+          if (isP) R(ctx, ax, ya, ex - ax, bh, q < 0.4 ? '#1b2326' : q < 0.75 ? '#232b2d' : '#2b3333');
+          else R(ctx, ax, ya, ex - ax, bh, ST[q < 0.2 ? 0 : q < 0.45 ? 1 : q < 0.72 ? 2 : q < 0.9 ? 3 : 4]);
+          R(ctx, ex - 1, ya, 1, bh, INK);
+          if (bx > fx0 + 1) R(ctx, bx, ya, 1, bh, 'rgba(18,14,11,.6)');
+          R(ctx, ax, ya, ex - ax, 1, isP ? '#3a4a4c' : 'rgba(240,216,170,.12)');
+          R(ctx, ax, yb - 1, ex - ax, 1, INK);
+          if (q > 0.87 && bh > 6) { R(ctx, ax + 2, ya + 2, 3, 1, INK); R(ctx, ax + 2, ya + 2, 1, 3, INK); }
+          if (q > 0.48 && q < 0.55 && bh > 6) { var mx = ax + Math.floor((ex - ax) / 2); R(ctx, mx, ya + 1, 1, bh - 3, '#1c1815'); R(ctx, mx + ((r & 1) ? 1 : -1), ya + Math.floor(bh / 2), 1, 2, '#1c1815'); }
+        }
+      }
+      /* wet dark band at the waterline + seaweed and moss creeping up the plinth */
+      var wbH = Math.max(2, Math.round(plinth * 0.4));
+      R(ctx, fx0, fy1 - wbH, fw, wbH, 'rgba(10,22,28,.55)');
+      for (var mx2 = fx0 + 2; mx2 < fx1 - 3; mx2 += 4) {
+        var mq = hsh(mx2, seed + 91);
+        if (mq > 0.55) R(ctx, mx2, fy1 - 1 - Math.floor(mq * plinth * 0.7), 2 + (mq > 0.82 ? 2 : 0), 1 + Math.floor(mq * 3), mq > 0.78 ? '#587a48' : '#3f5a3a');
+      }
+    }
+    function merlon(mx, my, mw, mh, seed) {
+      R(ctx, mx - 1, my - 1, mw + 2, mh + 1, INK);
+      R(ctx, mx, my, mw, mh, ST[2]);
+      R(ctx, mx, my, mw, 3, ST[4]); R(ctx, mx, my + 1, mw, 1, ST[3]);
+      R(ctx, mx + mw - 3, my + 3, 3, mh - 3, ST[1]);
+      R(ctx, mx + 1, my + 4, 2, mh - 5, ST[3]);
+      dth(ctx, mx + 4, my + 5, Math.max(1, mw - 8), Math.max(1, mh - 7), ST[1], seed & 1);
+      for (var c = 0; c < mw; c += 6) R(ctx, mx + c + 1, my + 3, 1, mh - 4, 'rgba(18,14,11,.45)');
+    }
+    /* 1. side-wall battlements behind the wall face (skipping the tower span) */
+    var per = port ? 42 : 30, mw = Math.round(per * 0.52);
+    for (var mx = x0 + 3; mx < x1 - mw - 2; mx += per) {
+      if (mx + mw > tx0 - 2 && mx < tx1 + 2) continue;
+      if (broken && hsh(mx, 5) > 0.62) continue;
+      merlon(mx, wt, mw, merH, mx);
+    }
+    /* 2. tower battlements, side faces, then the taller tower face in front */
+    var towerTop = wt - Math.round(wh * 0.46), tPer = port ? 38 : 26, tMw = Math.round(tPer * 0.54);
+    for (var tm = tx0 + 3; tm < tx1 - tMw - 2; tm += tPer) {
+      if (broken && tm > tx1 - tMw * 2.6) continue;
+      merlon(tm, towerTop, tMw, merH, tm + 7);
+    }
+    face(x0, tx0 + 1, faceTop, wb, 3);
+    face(tx1 - 1, x1, faceTop, wb, 11);
+    face(tx0, tx1, towerTop + merH, wb, 23);
+    if (broken) { R(ctx, tx1 - Math.round(tMw * 2.6) - 1, towerTop + 5, Math.round(tMw * 2.4), merH - 4, ST[1]); R(ctx, tx1 - Math.round(tMw * 2.6) - 1, towerTop + 5 + merH - 5, Math.round(tMw * 2.4), 1, INK); }
+    /* 3. embrasures (cannon ports) on the side walls */
+    var portW = port ? 12 : 9, portH = port ? 8 : 6;
+    [x0 + (tx0 - x0) * 0.34, x0 + (tx0 - x0) * 0.72, tx1 + (x1 - tx1) * 0.28, tx1 + (x1 - tx1) * 0.66].forEach(function (ex, i) {
+      if (ex < x0 + 14 || ex > x1 - 14 - portW) return;
+      var ey = faceTop + Math.round((wb - plinth - faceTop) * 0.32);
+      R(ctx, ex - 1, ey - 1, portW + 2, portH + 2, INK); R(ctx, ex, ey, portW, portH, '#070b0a');
+      R(ctx, ex, ey + portH - 2, portW, 2, '#1a2220'); R(ctx, ex - 2, ey + portH, portW + 4, 2, ST[4]); R(ctx, ex - 2, ey + portH + 2, portW + 4, 1, INK);
+      if (i % 2 === 0 && !broken) R(ctx, ex + 2, ey + 2, 2, 1, '#2f8a64');
+    });
+    /* 4. tower: two arrow-slits with the green ward glow, and the arched sea gate with a portcullis */
+    var slitW = Math.max(5, Math.round(tw * 0.085)), slitH = Math.round(wh * 0.34);
+    [cx - Math.round(tw * 0.24) - Math.round(slitW / 2), cx + Math.round(tw * 0.24) - Math.round(slitW / 2)].forEach(function (sx, i) {
+      var sy = towerTop + merH + Math.round(wh * 0.16);
+      R(ctx, sx - 1, sy - 1, slitW + 2, slitH + 2, INK); R(ctx, sx, sy, slitW, slitH, '#070b0a');
+      R(ctx, sx, sy, slitW, 2, ST[4]);
+      if (!broken) {
+        var lit = Math.sin(t * 4 + i * 1.5) > -0.2;
+        dth(ctx, sx + 1, sy + 3, slitW - 2, slitH - 6, '#1f6a2a', 0);
+        R(ctx, sx + Math.floor(slitW / 2) - 1, sy + Math.round(slitH * 0.42), 2, 4, lit ? '#bfffbf' : '#7dff7d');
+        R(ctx, sx + 1, sy + Math.round(slitH * 0.75), slitW - 2, 2, '#7dff7d');
+        for (var gy = 0; gy < Math.round(wh * 0.22); gy += 2) dth(ctx, sx - Math.floor(gy / 3), sy + slitH + 2 + gy, slitW + Math.floor(gy * 1.3), 1, 'rgba(125,255,125,.16)', gy);
+      } else {
+        R(ctx, sx + 1, sy + slitH - 4, slitW - 2, 3, '#c85a14'); dth(ctx, sx + 1, sy + 3, slitW - 2, slitH - 7, '#1a2a1c', 0);
+      }
+    });
+    var gw = Math.round(tw * 0.36), gh = Math.round(wh * (broken ? 0.4 : 0.46)), gx = cx - Math.round(gw / 2), gyb = wb - 2, gyt = gyb - gh;
+    R(ctx, gx - 2, gyt - 2, gw + 4, gh + 2, INK);
+    for (var ar = 0; ar < gh; ar++) {
+      var u = ar / Math.max(1, gh - 1), wRow = Math.round(gw * (0.62 + 0.38 * Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, 0.3 - u) / 0.3, 2)))));
+      var ax0 = cx - Math.round(wRow / 2);
+      R(ctx, ax0, gyb - gh + ar, wRow, 1, ar < 3 ? ST[3] : '#080d0c');
+      if (ar >= 3) {
+        if (!broken) {
+          dth(ctx, ax0 + 2, gyb - gh + ar, Math.max(1, wRow - 4), 1, 'rgba(31,106,42,.75)', ar);
+          if (u > 0.55) dth(ctx, ax0 + 3, gyb - gh + ar, Math.max(1, wRow - 6), 1, '#7dff7d', ar);
+        } else dth(ctx, ax0 + 2, gyb - gh + ar, Math.max(1, wRow - 4), 1, '#3a2414', ar);
+      }
+    }
+    if (!broken) {
+      for (var pb = cx - Math.round(gw / 2) + 3; pb < cx + Math.round(gw / 2) - 2; pb += 5) R(ctx, pb, gyb - gh + 4, 1, Math.round(gh * 0.55), TMB[2]);
+      R(ctx, cx - Math.round(gw / 2) + 2, gyb - gh + 5, gw - 4, 2, TMB[1]); R(ctx, cx - Math.round(gw / 2) + 3, gyb - gh + 4, gw - 6, 1, TMB[3]);
+    } else { R(ctx, gx + 2, gyt + 8, 4, Math.round(gh * 0.5), TMB[1]); R(ctx, gx + 10, gyt + 12, 3, Math.round(gh * 0.34), TMB[2]); }
+    /* 5. timber pilings standing in the water in front of the wall */
+    var px0 = x0 + (port ? 40 : 30), pStep = port ? 78 : 54, pw = port ? 8 : 6, pTop = wb - Math.round(wh * 0.52), pBot = wb + Math.round(wh * 0.42);
+    for (var px = px0; px < x1 - 20; px += pStep) {
+      if (px > tx0 - 12 && px < tx1 + 12) continue;
+      var psh = Math.round(Math.sin(t * 1.6 + px * 0.05) * 1);
+      R(ctx, px - 1, pTop - 1, pw + 2, pBot - pTop + 2 + psh, INK);
+      R(ctx, px, pTop, pw, pBot - pTop + psh, TMB[2]); R(ctx, px, pTop, 2, pBot - pTop + psh, TMB[1]); R(ctx, px + 1, pTop, 1, pBot - pTop + psh, TMB[3]);
+      R(ctx, px - 2, pTop - 3, pw + 4, 3, TMB[3]); R(ctx, px - 2, pTop - 4, pw + 4, 1, INK); R(ctx, px - 3, pTop, pw + 6, 1, INK);
+      for (var rb = 0; rb < pBot - pTop - 10; rb += 9) R(ctx, px - 1, pTop + 6 + rb, pw + 2, 1, 'rgba(18,14,11,.5)');
+      R(ctx, px - 1, pTop + Math.round((pBot - pTop) * 0.46), pw + 2, 2, '#b99a5a'); R(ctx, px - 1, pTop + Math.round((pBot - pTop) * 0.46) + 2, pw + 2, 1, '#6a5326');
+      var fy = pBot + psh;
+      for (var fa = 0; fa < 2; fa++) {
+        var fx = fa ? px + pw + 1 : px - 7 - Math.round(2 + Math.sin(t * 3 + px) * 1.5);
+        R(ctx, fx, fy - 2, 7, 1, '#e8f8ff'); R(ctx, fx + 1, fy - 3, 4, 1, '#b9dcea'); R(ctx, fx + 2, fy, 6, 1, 'rgba(200,236,248,.6)');
+      }
+    }
+    /* 6. waterline foam lapping the whole base of the wall */
+    for (var fx2 = x0; fx2 < x1; fx2 += 3) {
+      var ph2 = Math.sin(fx2 * 0.075 + t * 2.1), fy2 = wb + Math.round(ph2 * 1.6);
+      if ((Math.floor(fx2 / 3) + Math.floor(t * 2.6)) % 4 === 0) R(ctx, fx2, fy2, 2 + (fx2 % 3), 1, '#dff4fb');
+      if ((Math.floor(fx2 / 3) + Math.floor(t * 2.1) + 2) % 6 === 0) R(ctx, fx2, fy2 + 2, 3, 1, 'rgba(190,230,244,.55)');
+      if ((fx2 / 3 | 0) % 2 === 0) R(ctx, fx2, fy2 + 3, 3, 1, 'rgba(8,22,30,.45)');
+    }
+    R(ctx, x0 - 1, wb - 1, x1 - x0 + 2, 1, 'rgba(20,16,13,.75)');
+    /* 7. broken state: cracks, smoke columns and fallen blocks */
+    if (broken) {
+      for (var ck = 0; ck < 3; ck++) {
+        var ckx = cx - Math.round(tw * 0.3) + ck * Math.round(tw * 0.3), cky = towerTop + merH + 4 + ck * 3;
+        for (var cs = 0; cs < Math.round(wh * 0.62); cs += 3) { var ccx = ckx + Math.round(Math.sin(cs * 0.5 + ck) * 2); R(ctx, ccx, cky + cs, 2, 2, INK); R(ctx, ccx + 1, cky + cs, 1, 1, ST[4]); }
+      }
+      for (var sm = 0; sm < 26; sm++) {
+        var q = ((t * 0.24 + sm / 26) % 1);
+        var sx2 = cx + Math.round(Math.sin(q * 8 + sm) * (10 + q * 26) + (sm % 2 ? 16 : -16) * (0.5 + q));
+        var sy2 = Math.round(towerTop + 6 - q * (port ? 120 : 76));
+        if (sy2 < 3) continue;
+        var sr = 2 + Math.round(q * (port ? 8 : 5));
+        for (var yy2 = -sr; yy2 <= sr; yy2++) for (var xx2 = -sr; xx2 <= sr; xx2++) {
+          if (xx2 * xx2 + yy2 * yy2 > sr * sr || ((xx2 + yy2 + sm) & 1) || sy2 + yy2 < 0) continue;
+          R(ctx, sx2 + xx2, sy2 + yy2, 1, 1, q < 0.3 ? '#6a6662' : q < 0.7 ? '#4a4744' : '#2f2d2b');
+        }
+      }
+      [[cx - tw * 0.6, wb + 2, 9, 5], [cx + tw * 0.55, wb + 4, 11, 6], [cx + tw * 0.2, wb + 7, 7, 4]].forEach(function (b) {
+        R(ctx, b[0] - 1, b[1] - 1, b[2] + 2, b[3] + 2, INK); R(ctx, b[0], b[1], b[2], b[3], ST[2]); R(ctx, b[0], b[1], b[2], 1, ST[4]); R(ctx, b[0], b[1] + b[3] - 2, b[2], 2, 'rgba(10,22,28,.5)');
+      });
+    }
+  }
+
+  function drawFrayRibbon(ctx, F, G, hot) {
+    var K = F.K, win = F.ph === 'win', title, line2, note;
+    if (win) {
+      var r = F.reward || { gold: 0, hoard: 0 };
+      title = K.name + ' BROKEN' + (r.vault ? ' - FORT VAULT CLAIMED' : '');
+      line2 = '+' + r.gold + ' PERSONAL +' + r.hoard + ' HOARD +350 GUILD XP' + (r.vault ? ' FORT VAULT' : '');
+      note = r.curse ? Extras.curseName(r.curse) + ' ON DECK!' : (r.vault ? 'THE FORT VAULT CHEST IS LASHED TO THE DECK.' : 'A CHEST IS LASHED TO THE DECK.');
+    } else { title = 'YOUR HULL IS SPLINTERED'; line2 = 'THE CLOUD STILL HANGS ON THE HORIZON. TRY AGAIN.'; note = ''; }
+    var ink = function (s, x, y, col, sc) { Art.text(ctx, s, x, y, { color: col, align: 'left', scale: sc || 1, shadow: 'dark' }); };
+    if (G.port) {
+      var rx = 6, rw = G.vw - 12, pad = 12, cs = 2, maxc = Math.max(12, Math.floor((rw - pad * 2) / 12));
+      /* keep the payout split and the XP line whole so small portrait type never strands single words */
+      var l2L = win ? wrapTxt('+' + r.gold + ' PERSONAL +' + r.hoard + ' HOARD', maxc).concat(wrapTxt('+350 GUILD XP' + (r.vault ? ' FORT VAULT' : ''), maxc)) : wrapTxt(line2, maxc);
+      var tL = wrapTxt(title, maxc), nL = note ? wrapTxt(note, maxc) : [];
+      var btnH = 56, textH = tL.length * 20 + l2L.length * 18 + nL.length * 18 + (nL.length ? 2 : 0);
+      var rh = 12 + textH + 12 + btnH + 8;
+      Art.panel(ctx, rx, 6, rw, rh, 'hud'); R(ctx, rx + 1, 7, rw - 2, 1, '#d4a84f');
+      var y = 6 + 12;
+      for (var i = 0; i < tL.length; i++) { ink(tL[i], rx + pad, y, 'gold', cs); y += 20; }
+      for (var j = 0; j < l2L.length; j++) { ink(l2L[j], rx + pad, y, 'white', cs); y += 18; }
+      for (var k = 0; k < nL.length; k++) { ink(nL[k], rx + pad, y, (win && F.reward && F.reward.curse) ? 'red' : 'grey', cs); y += 18; }
+      var bx = rx + pad, by = 6 + rh - btnH - 8, bw = rw - pad * 2;
+      Art.panel(ctx, bx, by, bw, btnH, 'parch');
+      Art.text(ctx, 'CONTINUE', Math.round(G.vw / 2), by + Math.round((btnH - 14) / 2), { color: 'ink', align: 'center', scale: 2, shadow: null });
+      F.ribbon = { x: rx, y: 6, w: rw, h: rh, btn: { x: bx, y: by, w: bw, h: btnH } };
+      hot.push({ x: bx, y: by, w: bw, h: btnH, fn: function () { Extras.close('play'); } });
+    } else {
+      var bw2 = 112, bh2 = 38, rw2 = G.vw - 12, ry2 = 6, rh2 = 46, pad2 = 12;
+      var allow = rw2 - bw2 - pad2 * 3;
+      var fit = function (s) { return (window.Viewport && Viewport.fitText) ? Viewport.fitText(s, allow, 1) : s; };
+      var t1 = fit(title), t2 = fit(line2), t3 = note ? fit(note) : '';
+      var inner = Math.max(Art.textWidth(t1), Art.textWidth(t2), Art.textWidth(t3));
+      var rw3 = Math.min(rw2, Math.max(380, inner + bw2 + pad2 * 3)), rx3 = Math.round((G.vw - rw3) / 2);
+      Art.panel(ctx, rx3, ry2, rw3, rh2, 'hud'); R(ctx, rx3 + 1, ry2 + 1, rw3 - 2, 1, '#d4a84f');
+      ink(t1, rx3 + pad2, ry2 + 6, 'gold', 1); ink(t2, rx3 + pad2, ry2 + 17, 'white', 1);
+      if (t3) ink(t3, rx3 + pad2, ry2 + 28, (win && F.reward && F.reward.curse) ? 'red' : 'grey', 1);
+      var bx3 = rx3 + rw3 - bw2 - 8, by3 = ry2 + Math.round((rh2 - bh2) / 2);
+      Art.panel(ctx, bx3, by3, bw2, bh2, 'parch');
+      Art.text(ctx, 'CONTINUE', bx3 + Math.round(bw2 / 2), by3 + Math.round((bh2 - 7) / 2), { color: 'ink', align: 'center', scale: 1, shadow: null });
+      F.ribbon = { x: rx3, y: ry2, w: rw3, h: rh2, btn: { x: bx3, y: by3, w: bw2, h: bh2 } };
+      hot.push({ x: bx3, y: by3, w: bw2, h: bh2, fn: function () { Extras.close('play'); } });
+    }
+  }
   FRAY.draw = function (ctx, g, hot) {
     if (!F) return;
-    var t = F.t, K = F.K, sx = F.shake ? Math.round(rnd(-F.shake, F.shake)) : 0;
+    var t = F.t, K = F.K, G = frayLayout(K);
+    var sx = F.shake ? Math.round(rnd(-F.shake, F.shake)) : 0;
+    var broken = F.ph === 'win';
+    drawFraySky(ctx, F, G, t);
     ctx.save(); ctx.translate(sx, 0);
-    var dark = F.k === 'ember';
-    bands(ctx, 0, 118, dark ? ['#2a0f0a', '#4a1a0a', '#7a2a0c', '#a8480f'] : F.k === 'fleet' ? ['#10182a', '#1c2744', '#2c3a64', '#44558a'] : ['#16212b', '#22303c', '#33465a', '#4d6580']);
-    bands(ctx, 118, H, dark ? ['#3a1408', '#2e1006', '#240c05', '#1a0903'] : ['#12303f', '#0f2834', '#0c202b', '#091822']);
-    for (var i = 0; i < 4; i++) U.waveRow(ctx, t, 150 + i * 36, dark ? '#a8480f' : '#2f6f8a', 6 + i * 3);
-    /* the foe */
+    drawFrayWeather(ctx, F, G, t);
+    /* the foes live in the weather layer: vapor bank behind, sprite in front, masonry over the skull cloud base */
     var jig = Math.round(Math.sin(t * 6) * (F.hitT > 0 ? 3 : 0.6));
     if (F.k === 'fort') {
-      R(ctx, 60, 96, 360, 24, '#2a2420'); R(ctx, 60, 96, 360, 3, '#6a5a48'); for (var m = 0; m < 12; m++) R(ctx, 64 + m * 30, 88, 14, 10, '#2a2420'); R(ctx, 200, 60, 80, 44, '#3a342c'); R(ctx, 200, 60, 80, 4, '#7a6a54'); R(ctx, 214, 72, 10, 14, '#7dff7d'); R(ctx, 256, 72, 10, 14, '#7dff7d');
-      drawCloud(ctx, 'fort', 240 + jig, 38, 1.5, t);
+      var fBot = G.wallTop + Math.round(G.wallH * 0.22);
+      var maxHalf = Math.min(G.cx - (8 + G.foeW) - 6, G.hullX - G.cx - 6);
+      var scV = (fBot - (G.topY + G.hudH + 6)) / 59, scW = maxHalf >= 54 ? maxHalf / 54 : 0;
+      var fsc = clamp(scW > 0 ? Math.min(scW, 1.75) : scV, 0.95, G.port ? 2.5 : 1.75);
+      var fcy = fBot - Math.round((59 * fsc) / 2);
+      vaporPuffs(ctx, 'fort', G.cx + jig, fcy, fsc, t, 0.85);
+      drawCloud(ctx, 'fort', G.cx + jig, fcy - (broken ? Math.round(5 * fsc) : 0), fsc, t);
+      drawFortWall(ctx, F, G, t);
     } else if (F.k === 'fleet') {
-      for (var s = 0; s < 3; s++) { var gx = 100 + s * 140 + Math.round(Math.sin(t + s) * 6); drawCloud(ctx, 'fleet', gx + jig, 88, 1.15, t + s); }
-      if (!flameheartRaster(ctx, 208, 4, 64, 64)) ctx.drawImage(Portraits.BUST[Math.sin(t * 9) > 0.15 ? 'flameheart2' : 'flameheart'], 208, 4, 64, 64);
+      var lsc = G.port ? 1.22 : (G.land ? 1.22 : 1.0), lgap = G.port ? 150 : G.gap;
+      for (var s = 0; s < 3; s++) {
+        var gx = G.cx + (s - 1) * lgap + Math.round(Math.sin(t + s) * 6) + jig;
+        var gyy = G.sky - 6 - Math.round((60 * lsc) / 2) + (broken ? 8 : 0);
+        vaporPuffs(ctx, 'fleet', gx, gyy, lsc, t + s, 0.8);
+        drawCloud(ctx, 'fleet', gx, gyy, lsc, t + s);
+      }
+      var bs = G.port ? 96 : 60, bx = G.vw - bs - 10, by = G.topY + G.hudH + (G.port ? 10 : 4);
+      if (!flameheartRaster(ctx, bx, by, bs, bs)) ctx.drawImage(Portraits.BUST[Math.sin(t * 9) > 0.15 ? 'flameheart2' : 'flameheart'], bx, by, bs, bs);
     } else {
-      drawCloud(ctx, 'ember', 240 + jig, 64, 2.2, t);
-      if (!flameheartRaster(ctx, 208, 0, 64, 64)) ctx.drawImage(Portraits.BUST[Math.sin(t * 9) > 0.15 ? 'flameheart2' : 'flameheart'], 208, 0, 64, 64);
+      var esc = G.port ? 3.0 : (G.land ? 2.15 : 1.8);
+      var ecy = G.sky + 10 - Math.round((63 * esc) / 2) - (broken ? 8 : 0);
+      vaporPuffs(ctx, 'ember', G.cx + jig, ecy, esc * 0.8, t, 0.7);
+      drawCloud(ctx, 'ember', G.cx + jig, ecy, esc, t);
+      var bsz = G.port ? 92 : 58, ebx = G.vw - bsz - 10, eby = G.topY + G.hudH + (G.port ? 10 : 4);
+      if (!flameheartRaster(ctx, ebx, eby, bsz, bsz)) ctx.drawImage(Portraits.BUST[Math.sin(t * 9) > 0.15 ? 'flameheart2' : 'flameheart'], ebx, eby, bsz, bsz);
     }
-    /* telegraphed lanes */
-    F.tele.forEach(function (tl) { var lx = 120 + tl.lane * 120, a = (Math.floor(tl.t * 10) % 2) ? '#ff5a2a' : '#ffd166'; R(ctx, lx - 18, 130, 36, 1, a); R(ctx, lx - 18, 130, 1, 130, a); R(ctx, lx + 17, 130, 1, 130, a); for (var q = 0; q < 8; q++) R(ctx, lx - 2, 134 + q * 14 + Math.floor((1 - tl.t) * 14), 4, 6, a); });
-    F.balls.forEach(function (b) { var by = 240 - b.t * 150; R(ctx, b.x - 2, Math.round(by) - 2, 5, 5, '#14100c'); R(ctx, b.x - 1, Math.round(by) - 1, 2, 2, '#9aa3ab'); });
-    F.splash.forEach(function (s) { for (var k = 0; k < 6; k++) R(ctx, s.x - 12 + k * 5, Math.round(100 - Math.sin(s.t * 6) * 8 - k % 2 * 3), 2, 2, '#caf0f8'); });
+    /* telegraphed dodge lanes */
+    if (!broken) F.tele.forEach(function (tl) {
+      var lx = G.lanes[tl.lane], top = G.sky + 8, bot = G.shipY + 10, a = (Math.floor(tl.t * 10) % 2) ? '#ff5a2a' : '#ffd166';
+      R(ctx, lx - 16, top, 32, 1, a); R(ctx, lx - 16, top, 1, bot - top, a); R(ctx, lx + 15, top, 1, bot - top, a);
+      for (var q = 0; q < 9; q++) { var yy = top + 6 + q * ((bot - top - 10) / 9) + Math.floor((1 - tl.t) * 14); R(ctx, lx - 2, yy, 4, 6, a); }
+      R(ctx, lx - 10, bot - 1, 20, 2, a);
+    });
+    /* shells fly from the ship to the foe; misses splash on the waterline */
+    var b0y = G.shipY - 28, b1y = G.sky - 22;
+    if (!broken) F.balls.forEach(function (b) {
+      var by2 = Math.round(b0y + (b1y - b0y) * b.t);
+      R(ctx, b.x - 2, by2 - 2, 5, 5, '#14100c'); R(ctx, b.x - 1, by2 - 1, 2, 2, b.hit ? '#e8c95a' : '#9aa3ab');
+      for (var k = 2; k >= 1; k--) { var py2 = Math.round(b0y + (b1y - b0y) * Math.max(0, b.t - k * 0.06)); R(ctx, b.x - k, py2, 2, 2, 'rgba(200,206,210,.5)'); }
+    });
+    var spY = F.k === 'fort' ? G.wallBase - 8 : G.sky + 4;
+    if (!broken) F.splash.forEach(function (sp) { for (var k = 0; k < 6; k++) R(ctx, sp.x - 12 + k * 5, Math.round(spY - Math.sin(sp.t * 6) * 8 - (k % 2) * 3), 2, 2, '#caf0f8'); });
     if (F.flash > 0 && Math.floor(F.flash * 20) % 2) ctx.globalAlpha = 0.4;
-    /* the captain's 3-layer 3/4 ship rides the chosen lane; procedural skiff only if the PNGs are not decoded */
-    if (!frayShip(ctx, 120 + F.lane * 120, 250, t, F.lane)) drawShip(ctx, 120 + F.lane * 120, 250, t);
+    if (!frayShip(ctx, G.lanes[F.lane], G.shipY, t, F.lane)) drawShip(ctx, G.lanes[F.lane], G.shipY, t);
     ctx.globalAlpha = 1;
     ctx.restore();
-    /* HUD: foe HP, hull, timing bar */
-    Art.panel(ctx, 8, 6, 190, 30, 'dark'); T(ctx, K.name, 16, 12, 'gold', 'left');
-    R(ctx, 16, 24, 174, 7, '#0c141c'); R(ctx, 17, 25, Math.round(172 * F.hp / K.hp), 5, '#e85d04');
-    Art.panel(ctx, 8, 40, 110, 16, 'dark'); T(ctx, 'HULL', 14, 45, 'white', 'left'); for (var hh = 0; hh < K.hull; hh++) R(ctx, 48 + hh * 16, 44, 12, 8, hh < F.hull ? '#52b788' : '#3a1818');
-    Art.panel(ctx, 100, 292, 280, 20, 'dark'); R(ctx, 108, 298, 264, 8, '#0c141c'); R(ctx, 108 + Math.round(264 * 0.33), 298, Math.round(264 * 0.34), 8, '#2a6a3a'); R(ctx, 108 + Math.round(264 * 0.5) - 1, 298, 2, 8, '#7dff7d');
-    var mx = 108 + Math.round(mark() * 262); R(ctx, mx - 1, 294, 4, 16, '#fff3b0'); if (F.reload > 0) R(ctx, 108, 311, Math.round(264 * (1 - F.reload / 0.55)), 1, '#9aa3ab');
-    if (F.ph === 'play') { Art.panel(ctx, 100, 266, 280, 16, 'parch'); T(ctx, F.msg, 240, 271, 'ink', 'center', null); }
-    hot.push({ x: 150, y: 250, w: 100, h: 40, fn: function () { FRAY.nav('left'); } }); hot.push({ x: 262, y: 250, w: 100, h: 40, fn: function () { FRAY.nav('right'); } });
-    hot.push({ x: 100, y: 288, w: 280, h: 28, fn: function () { FRAY.A(); } });
-    if (F.ph === 'win' || F.ph === 'lose') {
-      Art.panel(ctx, 90, 90, 300, 112, 'parch');
-      T(ctx, F.ph === 'win' ? K.name + ' BROKEN!' : 'YOUR HULL IS SPLINTERED', 240, 100, 'ink', 'center', null);
-      if (F.ph === 'win') { T(ctx, '+' + F.reward.gold + ' PERSONAL   +' + F.reward.hoard + ' HOARD', 240, 118, 'brown', 'center', null); T(ctx, '+350 GUILD XP' + (F.reward.vault ? '   FORT VAULT' : ''), 240, 130, 'brown', 'center', null); T(ctx, F.reward.curse ? Extras.curseName(F.reward.curse) + ' ON DECK!' : (F.reward.vault ? 'THE FORT VAULT CHEST IS LASHED TO THE DECK.' : 'A CHEST IS LASHED TO THE DECK.'), 240, 146, F.reward.curse ? 'red' : 'ink', 'center', null); }
-      else T(ctx, 'THE CLOUD STILL HANGS ON THE HORIZON. TRY AGAIN.', 240, 124, 'brown', 'center', null);
-      btn(hot, ctx, 190, 172, 100, 18, 'CONTINUE', function () { Extras.close('play'); });
+    /* HUD or the docked victory / break ribbon */
+    if (F.ph === 'win' || F.ph === 'lose') { drawFrayRibbon(ctx, F, G, hot); return; }
+    Art.panel(ctx, 8, G.topY, G.foeW, G.hudH, 'dark');
+    var nm = (window.Viewport && Viewport.clipText) ? Viewport.clipText(K.name, Math.floor((G.foeW - 24) / (6 * G.ts))) : K.name;
+    Art.text(ctx, nm, 16, G.topY + (G.ts === 2 ? 8 : 6), { color: 'gold', align: 'left', scale: G.ts, shadow: 'dark' });
+    var hpW = G.foeW - 24, hpY = G.topY + (G.ts === 2 ? 29 : 18);
+    R(ctx, 16, hpY, hpW, 7, '#0c141c');
+    var hpf = Math.max(0, Math.min(1, F.hp / K.hp));
+    if (hpf > 0) { R(ctx, 17, hpY + 1, Math.max(1, Math.round((hpW - 2) * hpf)), 5, '#e85d04'); R(ctx, 17, hpY + 1, Math.max(1, Math.round((hpW - 2) * hpf)), 1, '#ffb347'); }
+    /* hull pips are clamped inside their plate and the plate hugs the right screen edge */
+    Art.panel(ctx, G.hullX, G.topY, G.hullW, G.hudH, 'dark');
+    Art.text(ctx, 'HULL', G.hullX + 8, G.topY + (G.ts === 2 ? 13 : 11), { color: 'white', align: 'left', scale: G.ts, shadow: 'dark' });
+    var pipY = G.topY + (G.ts === 2 ? 14 : 9), pipH = G.ts === 2 ? 12 : 11;
+    for (var hh = 0; hh < G.n; hh++) {
+      var ppx = G.hullX + G.pipX0 + hh * G.pipStep;
+      R(ctx, ppx - 1, pipY - 1, G.pipW + 2, pipH + 2, '#14100d');
+      R(ctx, ppx, pipY, G.pipW, pipH, hh < F.hull ? '#52b788' : '#3a1818');
+      if (hh < F.hull) { R(ctx, ppx, pipY, G.pipW, 2, '#8fe3b8'); R(ctx, ppx, pipY + pipH - 3, G.pipW, 3, '#32926a'); }
+      else R(ctx, ppx, pipY, G.pipW, 1, '#241010');
     }
+    Art.panel(ctx, G.bx - 8, G.barY, G.barW + 16, 20, 'dark');
+    var tbY = G.barY + 6;
+    R(ctx, G.bx, tbY, G.barW, 8, '#0c141c');
+    R(ctx, G.bx + Math.round(G.barW * 0.33), tbY, Math.round(G.barW * 0.34), 8, '#2a6a3a');
+    R(ctx, G.bx + Math.round(G.barW * 0.33), tbY, Math.round(G.barW * 0.34), 1, '#52b788'); R(ctx, G.bx + Math.round(G.barW * 0.33), tbY + 7, Math.round(G.barW * 0.34), 1, '#1c4a28');
+    var mx = G.bx + Math.round(mark() * (G.barW - 2));
+    R(ctx, mx - 1, tbY - 4, 4, 16, '#fff3b0'); R(ctx, mx, tbY - 3, 2, 14, '#ffffff');
+    if (F.reload > 0) R(ctx, G.bx, tbY + 10, Math.round(G.barW * (1 - F.reload / 0.55)), 1, '#9aa3ab');
+    var prW = Math.min(G.vw - 24, G.port ? G.barW + 8 : 280), prX = Math.round((G.vw - prW) / 2);
+    Art.panel(ctx, prX, G.promptY, prW, 16, 'parch');
+    Art.text(ctx, F.msg, Math.round(G.vw / 2), G.promptY + 5, { color: 'ink', align: 'center', shadow: null });
+    /* touch zones: left half dodges left, right half dodges right, the timing bar fires */
+    hot.push({ x: 0, y: G.shipY - 76, w: Math.floor(G.vw / 2), h: 100, fn: function () { FRAY.nav('left'); } });
+    hot.push({ x: Math.ceil(G.vw / 2), y: G.shipY - 76, w: Math.floor(G.vw / 2), h: 100, fn: function () { FRAY.nav('right'); } });
+    hot.push({ x: G.bx - 8, y: G.barY - 8, w: G.barW + 16, h: 38, fn: function () { FRAY.A(); } });
   };
+  function frayInfo() {
+    if (!F) return null;
+    var G = frayLayout(F.K);
+    return { kind: F.k, ph: F.ph, hp: F.hp, hpMax: F.K.hp, hull: F.hull, hullMax: F.K.hull, lane: F.lane, reload: F.reload, t: F.t, msg: F.msg,
+      tele: F.tele.map(function (tl) { return { lane: tl.lane, t: tl.t }; }),
+      vw: G.vw, vh: G.vh, port: G.port, land: G.land, sky: G.sky, H: G.H, lanes: G.lanes.slice(), shipY: G.shipY, wallTop: G.wallTop, wallBase: G.wallBase,
+      hullPanel: { x: G.hullX, y: G.topY, w: G.hullW, h: G.hudH, inScreen: G.hullX >= 0 && G.hullX + G.hullW <= G.vw },
+      foePanel: { x: 8, y: G.topY, w: G.foeW, h: G.hudH },
+      bar: { x: G.bx - 8, y: G.barY, w: G.barW + 16, h: 20, innerX: G.bx, innerW: G.barW },
+      promptY: G.promptY, ribbon: F.ribbon || null };
+  }
   Extras.register('fray', FRAY);
 
   Extras.world({ update: update, chart: chart, horizon: horizon, hud: hud, hudDraw: hudDraw, sail: sail });
-  window.Horizon = { KINDS: KINDS, CLOUD: CLOUD, drawCloud: drawCloud, omen: omen, spawn: function () { spawn(G()); }, compass: compass, banner: function () { banner = { t: 5, s: TAUNTS[0] }; } };
+  window.Horizon = { KINDS: KINDS, CLOUD: CLOUD, drawCloud: drawCloud, omen: omen, spawn: function () { spawn(G()); }, compass: compass, banner: function () { banner = { t: 5, s: TAUNTS[0] }; }, frayInfo: frayInfo };
 })();
