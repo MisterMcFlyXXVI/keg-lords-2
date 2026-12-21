@@ -601,44 +601,41 @@
     if (window.Game && Game.toast) Game.toast('HELD COURSE PAST THE ' + p.name, 'teal');
     return true;
   }
+  /* Top-docked ribbon in the shared Horizon grammar: compact at the top of the screen, never a centre card.
+     Mobile landscape keeps the ribbon left of the DOM top-right keys; portrait runs the full width. */
+  function topRibbon(ctx, g, spec, hot) {
+    var V = window.Viewport, vw = (V && V.w) || W, vh = (V && V.h) || H, port = !!(V && V.portrait), mob = !!(V && V.mobile);
+    var lim = port ? vw : (mob ? Math.min(vw, (g && g.hudRight) || vw) : Math.min(vw, 540));
+    if (window.Horizon && Horizon.ribbon) return Horizon.ribbon(ctx, { vw: lim, vh: vh, port: port }, spec, hot);
+    /* fallback (Horizon not loaded): one small top plate with tappable buttons */
+    Art.panel(ctx, 8, 6, lim - 16, 40, 'hud');
+    Art.text(ctx, spec.title || '', 18, 12, { color: 'gold', shadow: 'dark' });
+    Art.text(ctx, spec.line2 || '', 18, 26, { color: 'white', shadow: 'dark' });
+    var bx = lim - 126;
+    for (var i = 0; i < (spec.buttons || []).length; i++) {
+      var b = spec.buttons[i];
+      Art.panel(ctx, bx, 10, 112, 32, b.primary ? 'parch' : 'hud');
+      Art.text(ctx, b.label, bx + 56, 22, { color: b.primary ? 'ink' : 'gold', align: 'center', shadow: b.primary ? null : 'dark' });
+      hot.push({ x: bx, y: 10, w: 112, h: 32, fn: b.fn });
+      bx -= 118;
+    }
+    return { x: 8, y: 6, w: lim - 16, h: 40 };
+  }
   function drawEventBanner(ctx) {
     if (!prompt) return [];
     var hot = [];
+    var g = g_() || {};
+    var V = window.Viewport, mob = !!(V && V.mobile);
     var left = Math.max(0, prompt.until - Date.now());
-    var V = window.Viewport, mob = !!(V && V.mobile), port = !!(V && V.portrait);
-    if (port) {
-      /* portrait: full-width parchment prompt parked just above the action grid, 2x type */
-      var g = window.Game && Game.g, h = 132;
-      var gy = g && g.padTop ? Math.max(160, g.padTop - h - 12) : ((V.h || 1039) - 238 - h - 10);
-      Art.panel(ctx, 8, gy, 464, h, 'parch');
-      Art.text(ctx, V.clipText(prompt.name, 32), 240, gy + 12, { color: 'ink', align: 'center', scale: 2, shadow: null });
-      Art.text(ctx, 'OPTIONAL ENCOUNTER  ' + Math.ceil(left / 1000) + 'S', 240, gy + 34, { color: 'brown', align: 'center', scale: 2, shadow: null });
-      Art.panel(ctx, 14, gy + 62, 222, 58, 'dark'); Art.text(ctx, '[A] ENGAGE', 125, gy + 84, { color: 'gold', align: 'center', scale: 2, shadow: 'dark' });
-      Art.panel(ctx, 244, gy + 62, 222, 58, 'dark'); Art.text(ctx, '[B] SAIL PAST', 355, gy + 84, { color: 'teal', align: 'center', scale: 2, shadow: 'dark' });
-      hot.push({ x: 14, y: gy + 62, w: 222, h: 58, fn: engageEvent });
-      hot.push({ x: 244, y: gy + 62, w: 222, h: 58, fn: passEvent });
-      return hot;
-    }
-    if (mob && V.landscape) {
-      /* landscape: compact parchment card in the open water between the D-pad and the action grid */
-      var bx = 136, by = 200, bw = 258, bh = 96;
-      Art.panel(ctx, bx, by, bw, bh, 'parch');
-      Art.text(ctx, V.clipText(prompt.name, 19), bx + bw / 2, by + 9, { color: 'ink', align: 'center', scale: 2, shadow: null });
-      Art.text(ctx, 'OPTIONAL ENCOUNTER  ' + Math.ceil(left / 1000) + 'S', bx + bw / 2, by + 31, { color: 'brown', align: 'center', shadow: null });
-      Art.panel(ctx, bx + 8, by + 44, 115, 44, 'dark'); Art.text(ctx, '[A] ENGAGE', bx + 65, by + 62, { color: 'gold', align: 'center', shadow: 'dark' });
-      Art.panel(ctx, bx + 135, by + 44, 115, 44, 'dark'); Art.text(ctx, '[B] SAIL PAST', bx + 192, by + 62, { color: 'teal', align: 'center', shadow: 'dark' });
-      hot.push({ x: bx + 8, y: by + 44, w: 115, h: 44, fn: engageEvent });
-      hot.push({ x: bx + 135, y: by + 44, w: 115, h: 44, fn: passEvent });
-      return hot;
-    }
-    var dx = mob ? Math.round(V.w / 2 - 240) : 0;
-    Art.panel(ctx, 92 + dx, 116, 296, 40, 'parch');
-    Art.text(ctx, prompt.name, 240 + dx, 123, { color: 'ink', align: 'center', shadow: null });
-    Art.text(ctx, 'OPTIONAL ENCOUNTER  ' + Math.ceil(left / 1000) + 'S', 240 + dx, 134, { color: 'brown', align: 'center', shadow: null });
-    Art.panel(ctx, 102 + dx, 144, 132, 12, 'dark'); Art.text(ctx, '[A] ENGAGE', 168 + dx, 146, { color: 'gold', align: 'center', shadow: 'dark' });
-    Art.panel(ctx, 246 + dx, 144, 132, 12, 'dark'); Art.text(ctx, '[B] SAIL PAST', 312 + dx, 146, { color: 'teal', align: 'center', shadow: 'dark' });
-    hot.push({ x: 102 + dx, y: 144, w: 132, h: 20, fn: engageEvent });
-    hot.push({ x: 246 + dx, y: 144, w: 132, h: 20, fn: passEvent });
+    var line = 'OPTIONAL ENCOUNTER  ' + Math.ceil(left / 1000) + 'S';
+    var spec = {
+      title: '[!] ' + prompt.name,
+      line2: line,
+      portLines: [line],
+      buttons: [{ label: '[A] ENGAGE', primary: true, fn: engageEvent }, { label: '[B] SAIL PAST', fn: passEvent }]
+    };
+    if (!mob && V) { ctx.fillStyle = 'rgba(6,10,16,.34)'; ctx.fillRect(0, 0, V.w, V.h); }
+    topRibbon(ctx, g, spec, hot);
     return hot;
   }
   /* Any menu, dialog or overlay over a sailing voyage freezes the picture: the sloop and the
@@ -999,39 +996,131 @@
     return hot;
   }
 
+  /* CAPTAIN'S VOYAGE LOG: on phones the ledger fills the screen (header plaque, full parchment
+     sheet, bottom CLOSE plate) instead of a 480x320 cabinet with empty grid below it. */
   function drawLog(ctx, g) {
     var v = crew();
     var l = v && v.arrivalLog;
     var hot = [];
-    ctx.fillStyle = 'rgba(6,10,16,.78)'; ctx.fillRect(0, 0, W, H);
-    Art.panel(ctx, 44, 34, 392, 252, 'parch');
-    Art.text(ctx, "CAPTAIN'S VOYAGE LOG", 240, 44, { color: 'ink', align: 'center', shadow: null });
-    Art.text(ctx, 'ANCHOR DOWN AT ' + (v ? v.toName : 'PORT'), 240, 58, { color: 'brown', align: 'center', shadow: null });
-    if (!l) {
-      Art.text(ctx, 'THE LOG IS STILL WET. SAIL ON.', 240, 132, { color: 'ink', align: 'center', shadow: null });
-    } else {
-      var y = 80;
-      function row(k, val) { Art.text(ctx, k, 66, y, { color: 'brown', shadow: null }); Art.text(ctx, val, 410, y, { color: 'ink', align: 'right', shadow: null }); y += 13; }
-      row('FROM', l.fromName);
-      row('CHART RUN', l.cells.toFixed(1) + ' CELLS');
-      row('TIME AT SEA', l.minutes + ' MIN');
-      row('SAIL TRIM', l.trim ? '-' + l.trim + '%' : 'NONE');
-      row('WEATHER', l.weather || 'FAIR WINDS');
-      y += 4;
-      Art.text(ctx, 'STERN-LINE CATCHES', 66, y, { color: 'brown', shadow: null }); y += 12;
-      if (!l.catches || !l.catches.length) { Art.text(ctx, 'A QUIET LINE. NO FISH.', 66, y, { color: 'ink', shadow: null }); y += 12; }
-      else {
-        for (var i = 0; i < l.catches.length && i < 6; i++) {
-          Art.text(ctx, '- ' + l.catches[i].name, 72, y, { color: 'ink', shadow: null });
-          y += 10;
+    var V = window.Viewport, vw = (V && V.w) || W, vh = (V && V.h) || H;
+    var mob = !!(V && V.mobile), port = !!(V && V.portrait);
+    var clip = function (s, n) { return window.Viewport && Viewport.clipText ? Viewport.clipText(String(s === undefined || s === null ? '' : s), n) : String(s === undefined || s === null ? '' : s); };
+    if (!mob) {
+      ctx.fillStyle = 'rgba(6,10,16,.78)'; ctx.fillRect(0, 0, vw, vh);
+      Art.panel(ctx, 44, 34, 392, 252, 'parch');
+      Art.text(ctx, "CAPTAIN'S VOYAGE LOG", 240, 44, { color: 'ink', align: 'center', shadow: null });
+      Art.text(ctx, 'ANCHOR DOWN AT ' + (v ? v.toName : 'PORT'), 240, 58, { color: 'brown', align: 'center', shadow: null });
+      if (!l) {
+        Art.text(ctx, 'THE LOG IS STILL WET. SAIL ON.', 240, 132, { color: 'ink', align: 'center', shadow: null });
+      } else {
+        var y0 = 80;
+        var row0 = function (k, val) { Art.text(ctx, k, 66, y0, { color: 'brown', shadow: null }); Art.text(ctx, val, 410, y0, { color: 'ink', align: 'right', shadow: null }); y0 += 13; };
+        row0('FROM', l.fromName);
+        row0('CHART RUN', l.cells.toFixed(1) + ' CELLS');
+        row0('TIME AT SEA', l.minutes + ' MIN');
+        row0('SAIL TRIM', l.trim ? '-' + l.trim + '%' : 'NONE');
+        row0('WEATHER', l.weather || 'FAIR WINDS');
+        y0 += 4;
+        Art.text(ctx, 'STERN-LINE CATCHES', 66, y0, { color: 'brown', shadow: null }); y0 += 12;
+        if (!l.catches || !l.catches.length) { Art.text(ctx, 'A QUIET LINE. NO FISH.', 66, y0, { color: 'ink', shadow: null }); y0 += 12; }
+        else {
+          for (var i = 0; i < l.catches.length && i < 6; i++) {
+            Art.text(ctx, '- ' + l.catches[i].name, 72, y0, { color: 'ink', shadow: null });
+            y0 += 10;
+          }
         }
+        y0 += 4;
+        Art.text(ctx, 'THE SLOOP IS ANCHORED OFF THE HARBOUR. CARGO WAITS ON DECK.', 240, y0 + 4, { color: 'brown', align: 'center', shadow: null });
       }
-      y += 4;
-      Art.text(ctx, 'THE SLOOP IS ANCHORED OFF THE HARBOUR. CARGO WAITS ON DECK.', 240, y + 4, { color: 'brown', align: 'center', shadow: null });
+      Art.panel(ctx, 176, 264, 128, 18, 'dark');
+      Art.text(ctx, '[A] CLOSE LOG', 240, 269, { color: 'gold', align: 'center', shadow: 'dark' });
+      hot.push({ x: 0, y: 0, w: W, h: H, act: 'logclose' });
+      return hot;
     }
-    Art.panel(ctx, 176, 264, 128, 18, 'dark');
-    Art.text(ctx, '[A] CLOSE LOG', 240, 269, { color: 'gold', align: 'center', shadow: 'dark' });
-    hot.push({ x: 0, y: 0, w: W, h: H, act: 'logclose' });
+    var catches = (l && l.catches) || [];
+    ctx.fillStyle = 'rgba(6,10,16,.88)'; ctx.fillRect(0, 0, vw, vh);
+    if (port) {
+      var sx = 8, sy = 150, sw = vw - 16, sh = Math.max(220, vh - sy - 104);
+      Art.panel(ctx, 8, 70, vw - 16, 72, 'hud');
+      Art.text(ctx, "CAPTAIN'S VOYAGE LOG", 22, 84, { color: 'gold', scale: 2, shadow: 'dark' });
+      Art.text(ctx, clip('ANCHOR DOWN AT ' + (v ? v.toName : 'PORT'), 34), 22, 110, { color: 'steel', scale: 2, shadow: 'dark' });
+      Art.panel(ctx, sx, sy, sw, sh, 'parch');
+      if (!l) {
+        Art.text(ctx, 'THE LOG IS STILL WET.', vw / 2, sy + Math.round(sh / 2) - 20, { color: 'ink', align: 'center', scale: 2, shadow: null });
+        Art.text(ctx, 'SAIL ON.', vw / 2, sy + Math.round(sh / 2) + 6, { color: 'brown', align: 'center', scale: 2, shadow: null });
+      } else {
+        var y = sy + 20, rowH = 30, lx = sx + 18, rx = sx + sw - 18;
+        var prow = function (k, val) {
+          Art.text(ctx, k, lx, y, { color: 'brown', scale: 2, shadow: null });
+          Art.text(ctx, clip(val, 24), rx, y, { color: 'ink', align: 'right', scale: 2, shadow: null });
+          y += rowH;
+        };
+        prow('FROM', l.fromName);
+        prow('CHART RUN', l.cells.toFixed(1) + ' CELLS');
+        prow('TIME AT SEA', l.minutes + ' MIN');
+        prow('SAIL TRIM', l.trim ? '-' + l.trim + '%' : 'NONE');
+        prow('WEATHER', l.weather || 'FAIR WINDS');
+        ctx.fillStyle = '#a9743f'; ctx.fillRect(lx, y - 4, sw - 36, 1);
+        y += 6;
+        Art.text(ctx, 'STERN-LINE CATCHES  ' + catches.length, lx, y, { color: 'brown', scale: 2, shadow: null });
+        y += 26;
+        var footLines = Art.wrap('THE SLOOP IS ANCHORED OFF THE HARBOUR. CARGO WAITS ON DECK.', 34).slice(0, 2);
+        var footH = footLines.length * 18 + 10;
+        var avail = (sy + sh - 14 - footH) - y;
+        var maxRows = Math.max(1, Math.floor(avail / 20));
+        if (!catches.length) { Art.text(ctx, 'A QUIET LINE. NO FISH.', lx + 8, y, { color: 'ink', scale: 2, shadow: null }); }
+        else {
+          var show = Math.min(catches.length, maxRows > 1 ? maxRows - 1 : maxRows);
+          if (catches.length <= maxRows) show = catches.length;
+          for (var ci = 0; ci < show; ci++) { Art.text(ctx, clip('- ' + catches[ci].name, 34), lx + 8, y + ci * 20, { color: 'ink', scale: 2, shadow: null }); }
+          if (catches.length > show) Art.text(ctx, '+' + (catches.length - show) + ' MORE IN THE HOLD LOG', lx + 8, y + show * 20, { color: 'brown', scale: 2, shadow: null });
+        }
+        for (var fi = 0; fi < footLines.length; fi++) Art.text(ctx, footLines[fi], vw / 2, sy + sh - 12 - footH + 8 + fi * 18, { color: 'brown', align: 'center', scale: 2, shadow: null });
+      }
+      Art.panel(ctx, 8, vh - 92, vw - 16, 72, 'hud');
+      Art.text(ctx, 'CLOSE LOG', vw / 2, vh - 92 + 29, { color: 'gold', align: 'center', scale: 2, shadow: 'dark' });
+      hot.push({ x: 8, y: vh - 92, w: vw - 16, h: 72, act: 'logclose' });
+      return hot;
+    }
+    /* landscape phone: header strip with CLOSE on the right, two-column parchment ledger below */
+    Art.panel(ctx, 8, 6, vw - 16, 56, 'hud');
+    Art.text(ctx, "CAPTAIN'S VOYAGE LOG", 20, 13, { color: 'gold', scale: 2, shadow: 'dark' });
+    Art.text(ctx, clip('ANCHOR DOWN AT ' + (v ? v.toName : 'PORT'), 34), 20, 35, { color: 'steel', scale: 2, shadow: 'dark' });
+    Art.panel(ctx, vw - 124, 15, 104, 38, 'dark');
+    Art.text(ctx, 'CLOSE', vw - 72, 27, { color: 'gold', align: 'center', scale: 2, shadow: 'dark' });
+    hot.push({ x: vw - 124, y: 15, w: 104, h: 38, act: 'logclose' });
+    var ly = 70, lh = vh - ly - 8, mid = 8 + Math.floor((vw - 16) / 2);
+    Art.panel(ctx, 8, ly, vw - 16, lh, 'parch');
+    if (!l) {
+      Art.text(ctx, 'THE LOG IS STILL WET. SAIL ON.', vw / 2, ly + Math.round(lh / 2) - 8, { color: 'ink', align: 'center', scale: 2, shadow: null });
+    } else {
+      ctx.fillStyle = '#a9743f'; ctx.fillRect(mid, ly + 10, 1, lh - 20);
+      var ry = ly + 16, rlh = 30;
+      var lrow = function (k, val) {
+        Art.text(ctx, k, 20, ry, { color: 'brown', scale: 2, shadow: null });
+        Art.text(ctx, clip(val, 16), mid - 14, ry, { color: 'ink', align: 'right', scale: 2, shadow: null });
+        ry += rlh;
+      };
+      lrow('FROM', l.fromName);
+      lrow('CHART RUN', l.cells.toFixed(1) + ' CELLS');
+      lrow('TIME AT SEA', l.minutes + ' MIN');
+      lrow('SAIL TRIM', l.trim ? '-' + l.trim + '%' : 'NONE');
+      lrow('WEATHER', l.weather || 'FAIR WINDS');
+      var cx0 = mid + 14, cy0 = ly + 16;
+      Art.text(ctx, 'STERN-LINE CATCHES  ' + catches.length, cx0, cy0, { color: 'brown', scale: 2, shadow: null });
+      cy0 += 28;
+      var footL = Art.wrap('THE SLOOP IS ANCHORED OFF THE HARBOUR. CARGO WAITS ON DECK.', 30).slice(0, 2);
+      var footH2 = footL.length * 11 + 8;
+      var maxR = Math.max(1, Math.floor(((ly + lh - 10 - footH2) - cy0) / 22));
+      if (!catches.length) Art.text(ctx, 'A QUIET LINE. NO FISH.', cx0 + 6, cy0, { color: 'ink', scale: 2, shadow: null });
+      else {
+        var showR = Math.min(catches.length, maxR > 1 ? maxR - 1 : maxR);
+        if (catches.length <= maxR) showR = catches.length;
+        for (var cj = 0; cj < showR; cj++) Art.text(ctx, clip('- ' + catches[cj].name, 22), cx0 + 6, cy0 + cj * 22, { color: 'ink', scale: 2, shadow: null });
+        if (catches.length > showR) Art.text(ctx, '+' + (catches.length - showR) + ' MORE IN THE HOLD LOG', cx0 + 6, cy0 + showR * 22, { color: 'brown', scale: 2, shadow: null });
+      }
+      for (var fk = 0; fk < footL.length; fk++) Art.text(ctx, footL[fk], cx0 + Math.round((vw - 20 - cx0) / 2), ly + lh - 10 - footH2 + 6 + fk * 11, { color: 'brown', align: 'center', shadow: null });
+    }
     return hot;
   }
 
@@ -1066,7 +1155,7 @@
   }
 
   function drawMarkers(ctx, g) {
-    var v = crew(); if (!v || v.status !== 'sailing' || landfallOpen()) return;
+    var v = crew(); if (!v || v.status !== 'sailing' || landfallOpen() || eventPrompt()) return;
     var V = window.Viewport, vw = (V && V.w) || W, vh = (V && V.h) || H;
     var mob = !!(V && V.mobile), port = !!(V && V.portrait);
     var z = (window.Game && Game.viewZoom) ? Game.viewZoom() : ((mob ? (V.zoom || 1) : 1) * ((g.spyView ? 0.5 : 1) * (g.sailZoom || 1)));
@@ -1075,10 +1164,32 @@
     for (var i = 0; i < list.length; i++) near[list[i].id] = 1;
     var diverting = v.divert && v.divert.phase === 'enroute' ? v.divert.islandId : null;
     var pla = mob ? (port ? 224 : 122) : 100;
+    if (g.statusBottom) pla = Math.max(pla, g.statusBottom + 6);
     var padTop = g.padTop || vh;
     var plb = mob ? (port ? Math.min(vh - 230, padTop - 16) : Math.min(vh - 118, padTop - 12)) : vh - 52;
-    if (plb < pla + 44) plb = pla + 44;
-    var maxRight = mob ? vw - 76 : 374;
+    if (plb < pla + 26) plb = pla + 26;
+    var maxRight = mob ? (port ? vw - 76 : Math.min(vw - 76, Math.max(200, (g.hudRight || vw) - 8))) : 374;
+    /* islands that crowd together nudge down into the next free row instead of overprinting */
+    var placed = [];
+    /* Returns the y a plate should sit at, or -1 when the lane is full (landscape keeps a single
+       row under the status strip): plates never overprint each other or the HUD rows. */
+    function placeY(px, py, pw, ph) {
+      var y0 = pla, y1 = plb - ph;
+      if (y1 < y0) return -1;
+      var y = clamp(Math.round(py), y0, y1);
+      function hitAt(yy) {
+        for (var q = 0; q < placed.length; q++) { var r = placed[q]; if (px < r.x + r.w && px + pw > r.x && yy < r.y + r.h && yy + ph > r.y) return r; }
+        return null;
+      }
+      var hit = hitAt(y);
+      while (hit) {
+        var ny = hit.y + hit.h + 3;
+        if (ny > y1) return -1;
+        y = ny; hit = hitAt(y);
+      }
+      placed.push({ x: px, y: y, w: pw, h: ph });
+      return y;
+    }
     var seen = {};
     var islands = World.islands || [];
     for (var k = 0; k < islands.length; k++) {
@@ -1091,8 +1202,13 @@
       var canTap = !!(near[is.id] && !v.divert);
       var label = mob ? Viewport.clipText(is.name, 26) : is.name;
       var hint = here ? 'DIVERTING HERE' : canTap ? 'TAP TO DIVERT >' : '';
-      var pw, ph, full = label;
-      if (mob) {
+      var pw, ph, full = label, m1 = label, m2 = hint;
+      if (mob && !port) {
+        /* landscape phone: one compact 2x line so plates never collide with the chip row or touch pads */
+        full = Viewport.clipText(label, 16) + (here ? '  HERE' : canTap ? '  DIVERT >' : '');
+        pw = Math.min(Math.max(140, maxRight - 8), Art.textWidth(full, 2) + 20);
+        ph = 26; m1 = full; m2 = '';
+      } else if (mob) {
         var wName = Art.textWidth(label, 2), wHint = hint ? Art.textWidth(hint, 2) : 0;
         pw = Math.min(Math.max(120, maxRight - 8), Math.max(wName, wHint) + 24);
         ph = hint ? 52 : 34;
@@ -1104,11 +1220,12 @@
       }
       var topY = vh / 2 + (is.y0 - g.cam.y) * z - ph - 6;
       var px = clamp(Math.round(cx - pw / 2), 8, Math.max(8, maxRight - pw));
-      var py = clamp(Math.round(topY), pla, Math.max(pla, plb - ph));
+      var py = placeY(px, topY, pw, ph);
+      if (py < 0) continue;
       Art.panel(ctx, px, py, pw, ph, 'hud');
       if (mob) {
-        Art.text(ctx, label, px + 12, py + 8, { color: (here || canTap) ? 'gold' : 'white', scale: 2, shadow: 'dark' });
-        if (hint) Art.text(ctx, hint, px + 12, py + 30, { color: canTap ? 'teal' : 'steel', scale: 2, shadow: 'dark' });
+        Art.text(ctx, m1, px + 10, py + (ph > 28 ? 8 : 6), { color: (here || canTap) ? 'gold' : 'white', scale: 2, shadow: 'dark' });
+        if (m2) Art.text(ctx, m2, px + 10, py + 30, { color: canTap ? 'teal' : 'steel', scale: 2, shadow: 'dark' });
       } else {
         Art.text(ctx, full, px + 8, py + 5, { color: (here || canTap) ? 'gold' : 'white', shadow: 'dark' });
       }
@@ -1124,10 +1241,14 @@
       var it = list[n], ni = it.island;
       if (!ni || seen[ni.id]) continue;
       var nx = vw / 2 + (ni.cx - g.cam.x) * z, ny = vh / 2 + (ni.cy - g.cam.y) * z;
-      var elabel = mob ? Viewport.clipText(ni.name, 24) : ni.name;
+      var elabel = mob ? Viewport.clipText(ni.name, port ? 24 : 15) : ni.name;
       var ehint = mob ? it.cells.toFixed(1) + ' CELLS  DIVERT >' : it.cells.toFixed(1) + ' CELLS  [DIVERT]';
-      var epw, eph, efull = elabel + '  ' + ehint;
-      if (mob) {
+      var epw, eph, efull = elabel + '  ' + ehint, e1 = elabel, e2 = ehint;
+      if (mob && !port) {
+        efull = elabel + '  ' + it.cells.toFixed(1) + 'C  DIVERT >';
+        epw = Math.min(Math.max(140, maxRight - 8), Art.textWidth(efull, 2) + 20);
+        eph = 26; e1 = efull; e2 = '';
+      } else if (mob) {
         epw = Math.min(Math.max(120, maxRight - 8), Math.max(Art.textWidth(elabel, 2), Art.textWidth(ehint, 2)) + 24);
         eph = 52;
       } else {
@@ -1135,11 +1256,12 @@
         epw = Math.min(vw - 16, Art.textWidth(efull) + 16); eph = 16;
       }
       var ex = clamp(Math.round(nx - epw / 2), 8, Math.max(8, maxRight - epw));
-      var ey = clamp(Math.round(ny - eph / 2), pla, Math.max(pla, plb - eph));
+      var ey = placeY(ex, ny - eph / 2, epw, eph);
+      if (ey < 0) continue;
       Art.panel(ctx, ex, ey, epw, eph, 'hud');
       if (mob) {
-        Art.text(ctx, elabel, ex + 10, ey + 7, { color: 'gold', scale: 2, shadow: 'dark' });
-        Art.text(ctx, ehint, ex + 10, ey + 29, { color: 'teal', scale: 2, shadow: 'dark' });
+        Art.text(ctx, e1, ex + 10, ey + (eph > 28 ? 7 : 6), { color: 'gold', scale: 2, shadow: 'dark' });
+        if (e2) Art.text(ctx, e2, ex + 10, ey + 29, { color: 'teal', scale: 2, shadow: 'dark' });
       } else {
         Art.text(ctx, efull, ex + 8, ey + 5, { color: 'gold', shadow: 'dark' });
       }
@@ -1170,59 +1292,29 @@
     }
   }
 
+  /* LANDFALL: a compact top-docked ribbon over a light veil. The ships and the island stay in view
+     at 844x390 and 390x844; GO ASHORE / RESUME COURSE are ribbon buttons (>=44 CSS px tall). */
   function drawLandfall(ctx, g) {
     var v = crew(); if (!v || !v.divert) return;
     var d = v.divert; if (d.phase !== 'landfall' && d.phase !== 'ashore') return;
     var V = window.Viewport, vw = (V && V.w) || W, vh = (V && V.h) || H;
-    var mob = !!(V && V.mobile), port = !!(V && V.portrait), land = mob && !port;
-    var CAP = 'EXPLORE, DIG AND DUEL SKELETONS ASHORE. THE VOYAGE WAITS.';
-    ctx.fillStyle = 'rgba(6,10,16,.46)';
+    var port = !!(V && V.portrait);
+    var hot = [];
+    ctx.fillStyle = 'rgba(6,10,16,.30)';
     ctx.fillRect(0, 0, vw, vh);
-    if (port) {
-      var pw = 448, ph = 280, px = Math.round((vw - pw) / 2), py = Math.round(vh * 0.28);
-      Art.panel(ctx, px, py, pw, ph, 'parch');
-      Art.text(ctx, 'LANDFALL', px + pw / 2, py + 14, { color: 'brown', align: 'center', scale: 2, shadow: null });
-      Art.text(ctx, Viewport.clipText(d.name, 30), px + pw / 2, py + 40, { color: 'ink', align: 'center', scale: 2, shadow: null });
-      var lines = Art.wrap(CAP, 34).slice(0, 2);
-      for (var i = 0; i < lines.length; i++) Art.text(ctx, lines[i], px + pw / 2, py + 68 + i * 18, { color: 'brown', align: 'center', scale: 2, shadow: null });
-      var bw = pw - 32, bh = 62, bx = px + 16, by1 = py + ph - 16 - bh * 2 - 10, by2 = py + ph - 16 - bh;
-      Art.panel(ctx, bx, by1, bw, bh, 'dark');
-      Art.text(ctx, 'GO ASHORE', px + pw / 2, by1 + 18, { color: 'gold', align: 'center', scale: 2, shadow: 'dark' });
-      Art.panel(ctx, bx, by2, bw, bh, 'dark');
-      Art.text(ctx, 'RESUME COURSE', px + pw / 2, by2 + 18, { color: 'teal', align: 'center', scale: 2, shadow: 'dark' });
-      addPanelBtn(bx, by1, bw, bh, goAshore);
-      addPanelBtn(bx, by2, bw, bh, resumeCourse);
-      return;
-    }
-    if (land) {
-      var lw = 416, lh = 196, lx = Math.round((vw - lw) / 2), ly = 68;
-      Art.panel(ctx, lx, ly, lw, lh, 'parch');
-      Art.text(ctx, 'LANDFALL', lx + lw / 2, ly + 10, { color: 'brown', align: 'center', shadow: null });
-      Art.text(ctx, Viewport.clipText(d.name, 28), lx + lw / 2, ly + 23, { color: 'ink', align: 'center', scale: 2, shadow: null });
-      var lls = Art.wrap(CAP, 58).slice(0, 2);
-      for (var j = 0; j < lls.length; j++) Art.text(ctx, lls[j], lx + lw / 2, ly + 46 + j * 11, { color: 'brown', align: 'center', shadow: null });
-      var lby = ly + lh - 14 - 48, lbw = 180, lbh = 48, lbx1 = lx + 18, lbx2 = lx + lw - 18 - lbw;
-      Art.panel(ctx, lbx1, lby, lbw, lbh, 'dark');
-      Art.text(ctx, 'GO ASHORE', lbx1 + lbw / 2, lby + 16, { color: 'gold', align: 'center', scale: 2, shadow: 'dark' });
-      Art.panel(ctx, lbx2, lby, lbw, lbh, 'dark');
-      Art.text(ctx, 'RESUME', lbx2 + lbw / 2, lby + 16, { color: 'teal', align: 'center', scale: 2, shadow: 'dark' });
-      addPanelBtn(lbx1, lby, lbw, lbh, goAshore);
-      addPanelBtn(lbx2, lby, lbw, lbh, resumeCourse);
-      return;
-    }
-    var dw = 360, dh = 162, dx = Math.round((vw - dw) / 2), dy = 70;
-    Art.panel(ctx, dx, dy, dw, dh, 'parch');
-    Art.text(ctx, 'LANDFALL', dx + dw / 2, dy + 10, { color: 'brown', align: 'center', shadow: null });
-    Art.text(ctx, Viewport.clipText(d.name, 28), dx + dw / 2, dy + 22, { color: 'ink', align: 'center', scale: 2, shadow: null });
-    var dls = Art.wrap(CAP, 62).slice(0, 2);
-    for (var k = 0; k < dls.length; k++) Art.text(ctx, dls[k], dx + dw / 2, dy + 45 + k * 10, { color: 'brown', align: 'center', shadow: null });
-    var dbw = 162, dbh = 26, dby = dy + dh - 14 - dbh, dbx1 = dx + 12, dbx2 = dx + dw - 12 - dbw;
-    Art.panel(ctx, dbx1, dby, dbw, dbh, 'dark');
-    Art.text(ctx, 'GO ASHORE', dbx1 + dbw / 2, dby + 9, { color: 'gold', align: 'center', shadow: 'dark' });
-    Art.panel(ctx, dbx2, dby, dbw, dbh, 'dark');
-    Art.text(ctx, 'RESUME COURSE', dbx2 + dbw / 2, dby + 9, { color: 'teal', align: 'center', shadow: 'dark' });
-    addPanelBtn(dbx1, dby, dbw, dbh, goAshore);
-    addPanelBtn(dbx2, dby, dbw, dbh, resumeCourse);
+    var nm = Viewport.clipText(String(d.name || ''), port ? 22 : 44);
+    var spec = {
+      title: 'LANDFALL - ' + nm,
+      line2: 'EXPLORE, DIG AND DUEL SKELETONS ASHORE.',
+      portLines: ['EXPLORE, DIG AND DUEL SKELETONS.', 'THE VOYAGE WAITS.'],
+      note: d.phase === 'ashore' ? 'ASHORE ON THE ISLAND.' : 'THE SLOOP IS ANCHORED OFF THE HARBOUR.',
+      buttons: [
+        { label: 'GO ASHORE', primary: true, fn: goAshore },
+        { label: port ? 'RESUME COURSE' : 'RESUME', fn: resumeCourse }
+      ]
+    };
+    topRibbon(ctx, g, spec, hot);
+    for (var i = 0; i < hot.length; i++) addPanelBtn(hot[i].x, hot[i].y, hot[i].w, hot[i].h, hot[i].fn);
   }
 
   function drawChrome(ctx, g) {

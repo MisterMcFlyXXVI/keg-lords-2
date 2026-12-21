@@ -58,12 +58,12 @@
   function G() { return window.Game ? Game.g : null; }
   function held() { return window.Game && Game.held ? Game.held() : { a: false, left: false, right: false, up: false, down: false }; }
   /* flat banded sky or sea: dithered 2-row seam between bands, no gradients */
-  function bands(ctx, y0, y1, cols) {
-    var n = cols.length, bh = Math.ceil((y1 - y0) / n);
+  function bands(ctx, y0, y1, cols, w) {
+    var bw = w || W, n = cols.length, bh = Math.ceil((y1 - y0) / n);
     for (var i = 0; i < n; i++) {
       var ya = y0 + i * bh, yb = Math.min(y1, ya + bh);
-      R(ctx, 0, ya, W, yb - ya, cols[i]);
-      if (i > 0) for (var x = 0; x < W; x += 2) { ctx.fillStyle = cols[i - 1]; ctx.fillRect(x + (Math.floor(ya) & 1), ya, 1, 1); ctx.fillRect(x + ((Math.floor(ya) + 1) & 1), ya + 1, 1, 1); }
+      R(ctx, 0, ya, bw, yb - ya, cols[i]);
+      if (i > 0) for (var x = 0; x < bw; x += 2) { ctx.fillStyle = cols[i - 1]; ctx.fillRect(x + (Math.floor(ya) & 1), ya, 1, 1); ctx.fillRect(x + ((Math.floor(ya) + 1) & 1), ya + 1, 1, 1); }
     }
   }
   function disc(ctx, cx, cy, r, c) {
@@ -861,8 +861,9 @@
   }
   function liveSkyCols() { var h = new Date().getHours(); return h >= 19 || h < 6 ? ['#0b1220', '#13203a', '#1d3557', '#2c4f7a'] : ['#48cae4', '#7fd8ee', '#a8e6f4', '#caf0f8']; }
   function seaCols() { var h = new Date().getHours(); return h >= 19 || h < 6 ? ['#0f2a44', '#0d2238', '#0a1b2e', '#081523'] : ['#1f6f8b', '#1b6a86', '#175f7a', '#124f66']; }
-  function waveRow(ctx, t, y, col, sp) {
-    for (var x = -8; x < W; x += 24) {
+  function waveRow(ctx, t, y, col, sp, w) {
+    var bw = w || W;
+    for (var x = -8; x < bw; x += 24) {
       var wx = Math.round(x + ((t * sp) % 24)), wy = y + Math.round(Math.sin((x + t * 20) * 0.05) * 1);
       R(ctx, wx, wy, 10, 1, col); R(ctx, wx + 3, wy - 1, 4, 1, col);
     }
@@ -1018,39 +1019,81 @@
   };
   function inWreck(x, y) { var dx = (x - 240) / 160, dy = (y - 222) / 32; return dx * dx + dy * dy <= 1; }
 
+  /* One view for every live route event: full-bleed animated sky and sea fill the viewport, and the
+     480x320 playfield sits in the safe band above the touch pads (portrait) or centred in the wider
+     buffer (landscape). Intro and result are compact top-docked ribbons, never centre cards. */
+  function liveView() {
+    var V = window.Viewport || {};
+    var vw = V.w || W, vh = V.h || H, port = !!V.portrait, mob = !!V.mobile;
+    var ox = 0, oy = 0;
+    if (port) oy = Math.max(0, (V.h || 1039) - 238 - 320 + 4);
+    else if (vw > W) ox = Math.round((vw - W) / 2);
+    return { vw: vw, vh: vh, port: port, mob: mob, ox: ox, oy: oy };
+  }
   LIVE.draw = function (ctx, g, hot) {
     var s = LIVE.st; if (!s) return;
-    var e = EV[s.idx], t = M.t;
+    var e = EV[s.idx], t = M.t, lv = liveView();
+    var vw = lv.vw, vh = lv.vh, ox = lv.ox, oy = lv.oy;
     var storm = e.id === 'squall';
-    bands(ctx, 0, 130, storm ? ['#1a2230', '#232e40', '#2e3c52', '#3d4f68'] : liveSkyCols());
-    bands(ctx, 130, H, storm ? ['#17283a', '#132131', '#0f1a28', '#0b131e'] : seaCols());
-    R(ctx, 0, 130, W, 1, storm ? '#0b131e' : '#caf0f8');
-    [0, 1, 2, 3, 4].forEach(function (i) { waveRow(ctx, t, 150 + i * 34, storm ? '#3d5a78' : '#7fd8ee', 8 + i * 4); });
+    bands(ctx, 0, oy + 130, storm ? ['#1a2230', '#232e40', '#2e3c52', '#3d4f68'] : liveSkyCols(), vw);
+    bands(ctx, oy + 130, vh, storm ? ['#17283a', '#132131', '#0f1a28', '#0b131e'] : seaCols(), vw);
+    R(ctx, 0, oy + 130, vw, 1, storm ? '#0b131e' : '#caf0f8');
+    var wrows = Math.ceil((vh - oy - 150) / 34) + 1;
+    for (var wi = 0; wi < wrows; wi++) waveRow(ctx, t, oy + 150 + wi * 34, storm ? '#3d5a78' : '#7fd8ee', 8 + (wi % 5) * 4, vw);
     /* distant clouds */
-    for (var c = 0; c < 4; c++) { var cx = ((t * (6 + c * 2) + c * 150) % 600) - 60; R(ctx, cx, 40 + c * 14, 70, 8, storm ? '#0f1520' : '#fdf6e3'); R(ctx, cx + 10, 34 + c * 14, 40, 8, storm ? '#0f1520' : '#fdf6e3'); }
+    var cstep = oy ? Math.round((oy + 60) / 4) : 14, cspan = vw + 140;
+    for (var c = 0; c < 4; c++) { var cx = ((t * (6 + c * 2) + c * 150) % cspan) - 70, cy = (oy ? 30 : 40) + c * cstep; R(ctx, cx, cy, 70, 8, storm ? '#0f1520' : '#fdf6e3'); R(ctx, cx + 10, cy - 6, 40, 8, storm ? '#0f1520' : '#fdf6e3'); }
+    ctx.save(); ctx.translate(ox, oy);
     if (e.id === 'flotsam') drawFlotsam(ctx, s, t);
     else if (e.id === 'squall') drawSquall(ctx, s, t);
     else drawWreckage(ctx, s, t);
-    /* HUD strip */
+    ctx.restore();
+    if (s.phase === 'result') {
+      var msgL = wrapLines(s.res.msg, lv.port ? 31 : 74);
+      var rspec = {
+        title: (s.res.win || e.id !== 'squall') ? 'WELL SAILED!' : 'ROUGH WEATHER',
+        line2: msgL[0] || '',
+        portLines: msgL.slice(0, 4),
+        note: s.res.win ? 'REWARD PAID TO THE CREW.' : 'NO REWARD THIS TIME.',
+        bad: !s.res.win && e.id === 'squall',
+        buttons: [{ label: 'BACK ON DECK', primary: true, fn: closeLive }]
+      };
+      if (window.Horizon && Horizon.ribbon) Horizon.ribbon(ctx, { vw: vw, vh: vh, port: lv.port }, rspec, hot);
+      return;
+    }
+    if (s.phase === 'intro') {
+      var isub = ['SPOT THE FLOATING CARGO!', 'HOLD THE HEADING STEADY!', 'BOARD THE WRECK AND HAUL THE SALVAGE!'][s.idx];
+      var ispec = {
+        title: e.name, line2: isub, portLines: [isub],
+        buttons: [{ label: 'START', primary: true, fn: function () { if (LIVE.st) { LIVE.st.phase = 'play'; LIVE.st.t = 0; } } }]
+      };
+      if (window.Horizon && Horizon.ribbon) Horizon.ribbon(ctx, { vw: vw, vh: vh, port: lv.port }, ispec, hot);
+      return;
+    }
+    /* HUD strip: 2x type on the tall phone, 1x on landscape and desktop */
+    var left = Math.max(0, s.limit - s.t);
+    var tally = e.id === 'flotsam' ? 'HIT ' + s.got.length : e.id === 'wreckage' ? 'FOUND ' + s.found : '';
+    if (lv.port) {
+      Art.panel(ctx, 6, 6, 340, 46, 'dark');
+      Art.text(ctx, e.name + (s.mate ? ' (MATE)' : ''), 14, 12, { color: 'gold', scale: 2, shadow: 'dark' });
+      Art.text(ctx, Math.ceil(left) + 'S', 338, 12, { color: 'white', align: 'right', scale: 2, shadow: 'dark' });
+      var pSub = e.id === 'flotsam' ? 'D-PAD OR TAP TO AIM' : e.id === 'squall' ? 'HOLD [A] STEADY THE HELM' : 'WALK THE WRECK  HOLD [A] TO DIG';
+      Art.text(ctx, pSub, 14, 32, { color: 'teal', scale: 2, shadow: 'dark' });
+      if (tally) { Art.panel(ctx, 352, 6, 122, 46, 'dark'); Art.text(ctx, tally, 413, 21, { color: 'gold', align: 'center', scale: 2, shadow: 'dark' }); }
+      if (e.id === 'squall') {
+        var hd = Math.abs(s.needle) > 0.55;
+        Art.panel(ctx, 6, 58, 300, 34, hd ? 'parch' : 'dark');
+        Art.text(ctx, hd ? 'HOLD [A] NOW!' : 'STEADY ' + Math.floor(s.zone) + ' / ' + s.need + 'S', 16, 68, { color: hd ? 'red' : 'gold', scale: 2, shadow: hd ? null : 'dark' });
+      }
+      return;
+    }
     Art.panel(ctx, 6, 6, 300, 30, 'dark');
     T(ctx, e.name + (s.mate ? '  (AS MATE)' : ''), 14, 11, 'gold');
-    var left = Math.max(0, s.limit - s.t);
-    T(ctx, s.phase === 'play' ? Math.ceil(left) + 'S LEFT' : '', 298, 11, 'white', 'right');
-    var prompt = s.phase === 'intro' ? e.name + ' AHEAD!' :
-      e.id === 'flotsam' ? '[A] FIRE HARPOON   D-PAD OR TAP TO AIM' :
+    T(ctx, Math.ceil(left) + 'S LEFT', 298, 11, 'white', 'right');
+    var prompt = e.id === 'flotsam' ? '[A] FIRE HARPOON   D-PAD OR TAP TO AIM' :
       e.id === 'squall' ? 'HOLD [A] STEADY THE HELM' : 'D-PAD WALK THE WRECK   HOLD [A] ON THE LOCKBOX';
-    if (s.phase !== 'result') T(ctx, prompt, 14, 24, 'teal');
-    if (s.phase === 'intro') {
-      Art.panel(ctx, 110, 120, 260, 44, 'parch');
-      T(ctx, e.name, 240, 130, 'ink', 'center', null);
-      T(ctx, ['SPOT THE FLOATING CARGO!', 'HOLD THE HEADING STEADY!', 'BOARD THE WRECK AND HAUL THE SALVAGE!'][s.idx], 240, 144, 'brown', 'center', null);
-    }
-    if (s.phase === 'result') {
-      Art.panel(ctx, 70, 100, 340, 110, 'parch');
-      T(ctx, s.res.win || e.id !== 'squall' ? 'WELL SAILED!' : 'ROUGH WEATHER', 240, 110, 'ink', 'center', null);
-      wrapLines(s.res.msg, 52).slice(0, 4).forEach(function (ln, k) { T(ctx, ln, 240, 128 + k * 11, 'brown', 'center', null); });
-      btn(hot, ctx, 190, 184, 100, 18, 'BACK ON DECK', function () { closeLive(); });
-    }
+    T(ctx, prompt, 14, 24, 'teal');
+    if (tally) T(ctx, tally, vw - 10, 42, 'gold', 'right');
   };
   function closeLive() { LIVE.st = null; close('deck'); }
   function drawFlotsam(ctx, s, t) {
@@ -1069,7 +1112,6 @@
     ctx.fillStyle = b ? '#fff275' : '#f9c74f';
     ctx.fillRect(rx - 10, ry, 7, 1); ctx.fillRect(rx + 4, ry, 7, 1); ctx.fillRect(rx, ry - 10, 1, 7); ctx.fillRect(rx, ry + 4, 1, 7);
     R(ctx, rx - 1, ry - 1, 3, 3, '#c1121f');
-    T(ctx, 'HIT ' + s.got.length, 474, 42, 'gold', 'right');
   }
   function drawSquall(ctx, s, t) {
     /* rain */
@@ -1167,12 +1209,11 @@
     var frames = psets[s.dir] || psets.down, img = frames[s.frame] || frames[0];
     R(ctx, Math.round(s.px - 6), Math.round(s.py - 2), 13, 3, 'rgba(10,20,27,.35)');
     ctx.drawImage(img, 0, 0, 48, 64, Math.round(s.px - 16), Math.round(s.py - 39), 32, 40);
-    T(ctx, 'FOUND ' + s.found, 474, 42, 'gold', 'right');
   }
   LIVE.A = function () { var s = LIVE.st; if (!s) return;
     if (s.phase === 'play' && EV[s.idx].id === 'flotsam' && !s.harp) { s.harp = { x: s.rx, y: s.ry, t: 0, done: false }; sfx('cannon'); }
   };
-  LIVE.tap = function (x, y) { var s = LIVE.st; if (s && s.phase === 'play' && EV[s.idx].id === 'flotsam') { s.rx = clamp(x, 120, 470); s.ry = clamp(y, 135, 290); } };
+  LIVE.tap = function (x, y) { var s = LIVE.st; if (s && s.phase === 'play' && EV[s.idx].id === 'flotsam') { var lv = liveView(); s.rx = clamp(x - lv.ox, 120, 470); s.ry = clamp(y - lv.oy, 135, 290); } };
   LIVE.back = function () {
     var s = LIVE.st; if (!s) { close('deck'); return; }
     if (s.phase === 'result') closeLive();

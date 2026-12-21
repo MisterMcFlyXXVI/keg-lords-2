@@ -288,7 +288,9 @@
 
   /* ------------------------------------------------------------ rail fishing minigame */
   var F = null;
-  var FISH = { overWorld: false, frame: { title: 'RAIL FISHING', head: 'THE SLOOP RAIL', hint: 'HOLD A TO REEL. LEFT AND RIGHT', top: 170, walk: true } };
+  /* native full-screen module: FISH.draw fills the phone itself (no 480x320 mobile cabinet and no
+     empty grid below it), so the rail, rod and bobber run edge to edge on every screen shape */
+  var FISH = { overWorld: false };
   FISH.open = function () {
     bind();
     F = { phase: 'ready', t: 0, meter: 0, meterT: 0, bx: 300, by: 190, bite: 0, wait: 0, ctx: context(), fish: null, tension: 0.35, prog: 0, pull: 1, pullT: 1, pullDur: 1, hard: false, snap: 0, slack: 0, grace: 0, fightT: 0, res: null, ring: 0, shadow: null };
@@ -475,18 +477,34 @@
     R(ctx, 0, 244, 170, 5, '#1b110c'); R(ctx, 0, 245, 168, 3, '#a9743f');
     for (var p = 6; p < 168; p += 30) { R(ctx, p, 246, 5, 16, '#1b110c'); R(ctx, p + 1, 247, 3, 14, '#8b5a2b'); }
   }
+  /* Rail fishing fills every viewport: sky and sea run edge to edge, and the 480x320 rail scene sits
+     in the safe band above the touch pads (portrait) or centred in the wider buffer (landscape) so the
+     rod, bobber and line never sit under the D-pad or A/B. The catch result is a top-docked ribbon. */
   FISH.draw = function (ctx, g, hot) {
     if (!F) return;
     var t = Extras.util.M.t, c = F.ctx;
+    var V = window.Viewport || {};
+    var vw = V.w || W, vh = V.h || H, port = !!V.portrait;
+    var ox = 0, oy = 0;
+    if (port) oy = Math.max(0, vh - 238 - 320 + 4);
+    else if (vw > W) ox = Math.round((vw - W) / 2);
+    var PX = function (v) { return ox + v; }, PY = function (v) { return oy + v; };
     var skyN = c.storm ? ['#1a2230', '#232e40', '#2e3c52', '#3d4f68'] : Extras.util.liveSkyCols();
-    bands(ctx, 0, 150, skyN);
-    bands(ctx, 150, H, c.storm ? ['#17283a', '#132131', '#0f1a28', '#0b131e'] : Extras.util.seaCols());
-    R(ctx, 0, 150, W, 1, c.storm ? '#0b131e' : '#caf0f8');
-    for (var i = 0; i < 6; i++) Extras.util.waveRow(ctx, t, 162 + i * 22, c.storm ? '#3d5a78' : '#7fd8ee', 6 + i * 3);
+    bands(ctx, 0, oy + 150, skyN, vw);
+    bands(ctx, oy + 150, vh, c.storm ? ['#17283a', '#132131', '#0f1a28', '#0b131e'] : Extras.util.seaCols(), vw);
+    R(ctx, 0, oy + 150, vw, 1, c.storm ? '#0b131e' : '#caf0f8');
+    var wrows = Math.ceil((vh - oy - 162) / 22) + 1;
+    for (var i = 0; i < wrows; i++) Extras.util.waveRow(ctx, t, oy + 162 + i * 22, c.storm ? '#3d5a78' : '#7fd8ee', 6 + (i % 6) * 3, vw);
+    /* sky dressing: stars across the night sky and a moon (or sun) in the top right corner */
+    var mx = vw - 64, my = port ? 96 : 44;
+    if (c.night) {
+      var starH = Math.max(80, Math.min(oy + 120, 420));
+      for (var s = 0; s < 26; s++) R(ctx, (s * 67) % (vw - 6) + 3, (s * 29) % starH + 6, 1, 1, (s + Math.floor(t * 2)) % 3 ? '#fdf6e3' : '#90e0ef');
+      disc(ctx, mx, my, 13, '#fdf6e3'); disc(ctx, mx + 5, my - 4, 9, skyN[1]);
+    } else disc(ctx, mx, my, 14, '#fff3b0');
+    ctx.save(); ctx.translate(ox, oy);
     darters(ctx, t, c);
     reefLife(ctx, t, c);
-    if (c.night) { for (var s = 0; s < 18; s++) R(ctx, (s * 67) % 470 + 4, (s * 29) % 90 + 8, 1, 1, (s + Math.floor(t * 2)) % 3 ? '#fdf6e3' : '#90e0ef'); disc(ctx, 410, 40, 12, '#fdf6e3'); disc(ctx, 415, 36, 10, '#13203a'); }
-    else disc(ctx, 410, 44, 14, '#fff3b0');
     drawRail(ctx, t);
     /* the outfitted pirate with a rod, idling on the 4-frame strip (headBob = [0,-1,0,+1]) */
     var sets = pirateSets();
@@ -517,13 +535,25 @@
       var fp = F.fish, fx = bx + 10, fy = by + 22 + Math.sin(t * 6) * 3;
       ctx.globalAlpha = 0.9; drawFish(ctx, fx, fy, fp.sp, fp.tr, F.pull < 0, t); ctx.globalAlpha = 1;
     }
-    /* HUD */
+    ctx.restore();
+    /* catch result: compact top-docked ribbon (replaces the centred parchment card) */
+    if (F.phase === 'result' && F.res) {
+      var r = F.res, f = r.fish, nmL = f.sp.name + (f.tr ? ' *' : ''), subL = f.size + ' CM    WORTH ' + r.val + 'g' + (r.isNew ? '    NEW!' : '');
+      var note = r.stored ? 'STOWED IN THE BAG. COOK IT BELOW DECK OR SELL AT A SEAPOST.' : 'THE HOLD IS FULL - THIS ONE WENT BACK.';
+      var rspec;
+      if (port) rspec = { title: f.tr ? 'TROPHY CATCH!' : 'YOU LANDED A', portLines: [nmL, subL].concat(Extras.util.wrapLines(note, 32)), buttons: [{ label: '[A] CAST AGAIN', primary: true, fn: function () { FISH.A(); } }, { label: '[B] BACK', fn: function () { FISH.B(); } }] };
+      else rspec = { title: f.tr ? 'TROPHY CATCH!' : 'YOU LANDED A', line2: nmL + '  ' + subL, note: r.stored ? 'COOK IT BELOW DECK OR SELL AT A SEAPOST.' : 'HOLD FULL - THIS ONE WENT BACK.', buttons: [{ label: '[A] CAST AGAIN', primary: true, fn: function () { FISH.A(); } }, { label: '[B] BACK', fn: function () { FISH.B(); } }] };
+      if (window.Horizon && Horizon.ribbon) Horizon.ribbon(ctx, { vw: vw, vh: vh, port: port }, rspec, hot);
+      return;
+    }
+    /* HUD: title plaque top-left, weather + bag top-right, BACK plate under the title */
     Art.panel(ctx, 6, 6, 190, 28, 'dark');
     T(ctx, 'RAIL FISHING', 14, 11, 'gold');
     T(ctx, REGION_NAME[F.ctx.region] || 'OPEN SEA', 14, 22, 'teal');
-    Art.panel(ctx, 380, 40, 94, 28, 'dark');
-    T(ctx, F.ctx.storm ? 'STORM' : F.ctx.night ? 'NIGHT' : 'DAYTIME', 468, 45, F.ctx.storm ? 'red' : 'white', 'right');
-    T(ctx, 'BAG ' + Extras.S().bag.length + '/48', 468, 56, 'grey', 'right');
+    Art.panel(ctx, vw - 100, 6, 94, 28, 'dark');
+    T(ctx, F.ctx.storm ? 'STORM' : F.ctx.night ? 'NIGHT' : 'DAYTIME', vw - 12, 11, F.ctx.storm ? 'red' : 'white', 'right');
+    T(ctx, 'BAG ' + Extras.S().bag.length + '/48', vw - 12, 22, 'grey', 'right');
+    btn(hot, ctx, 6, 40, port ? 64 : 58, port ? 26 : 22, 'BACK', function () { Extras.close(); });
     var msg = { ready: '[A] CAST THE LINE', cast: '', wait: 'WAITING FOR A BITE...', bite: '[A] NOW! HOOK IT!', fight: 'HOLD [A] REEL + HOLD L/R AGAINST IT' }[F.phase];
     if (F.phase === 'fight') {
       var hh = Extras.util.held();
@@ -533,47 +563,58 @@
         msg = (F.hard ? 'HARD PULL! ' : '') + (F.pull > 0 ? 'HOLD LEFT' : 'HOLD RIGHT') + (counterNow ? ' - GOOD' : ' AGAINST IT') + ' + REEL';
       }
     }
-    if (msg) { Art.panel(ctx, 108, 288, 264, 18, 'parch'); T(ctx, msg, 240, 293, F.phase === 'bite' || (F.phase === 'fight' && F.grace <= 0 && F.hard) ? 'red' : 'ink', 'center', null); }
+    var msgCol = F.phase === 'bite' || (F.phase === 'fight' && F.grace <= 0 && F.hard) ? 'red' : 'ink';
+    if (msg && port) msg = msg.replace(' AGAINST IT', ' AGAINST');
+    if (msg) {
+      if (port) { Art.panel(ctx, PX(8), PY(292), 464, 24, 'parch'); Art.text(ctx, Viewport.clipText(msg, 38), PX(240), PY(298), { color: msgCol, align: 'center', shadow: null, scale: 2 }); }
+      else { Art.panel(ctx, PX(108), PY(288), 264, 18, 'parch'); T(ctx, msg, PX(240), PY(293), msgCol, 'center', null); }
+    }
     if (F.phase === 'ready') {
-      Art.panel(ctx, 170, 262, 140, 18, 'dark');
-      R(ctx, 176, 268, 128, 6, '#0c141c'); R(ctx, 176 + Math.round(F.meter * 126) - 2, 266, 4, 10, '#f9c74f');
-      T(ctx, 'CAST POWER', 240, 252, 'grey', 'center');
+      Art.panel(ctx, PX(170), PY(262), 140, 18, 'dark');
+      R(ctx, PX(176), PY(268), 128, 6, '#0c141c'); R(ctx, PX(176) + Math.round(F.meter * 126) - 2, PY(266), 4, 10, '#f9c74f');
+      T(ctx, 'CAST POWER', PX(240), PY(252), 'grey', 'center');
     }
     if (F.phase === 'fight') {
-      Art.panel(ctx, 180, 38, 120, 42, 'dark');
-      T(ctx, 'LINE', 186, 43, 'white', 'left'); R(ctx, 214, 43, 78, 7, '#0c141c');
-      R(ctx, 215, 44, Math.max(1, Math.round(76 * F.tension)), 5, F.tension > 0.82 ? '#c1121f' : F.tension < 0.15 ? '#adb5bd' : '#52b788');
-      T(ctx, 'FISH', 186, 58, 'white', 'left'); R(ctx, 214, 58, 78, 7, '#0c141c'); R(ctx, 215, 59, Math.max(1, Math.round(76 * F.prog)), 5, '#f9c74f');
-      T(ctx, F.ctx.region ? 'HOOKED' : 'RARITY ' + F.fish.sp.rar, 186, 69, 'grey', 'left');
-      if (F.grace > 0) R(ctx, 216, 70, Math.round(74 * (F.grace / 1.15)), 2, '#90e0ef');
-      /* big directional pull arrow + clear one-line counter instruction */
-      var ax = F.pull > 0 ? 340 : 140, dir = F.pull > 0 ? 1 : -1;
-      for (var a = 0; a < 4; a++) {
-        var ah = 14 - a * 2;
-        R(ctx, ax + dir * a * 4, 108 - Math.round(ah / 2), 3, ah, a === 0 ? '#f9c74f' : '#c1121f');
+      if (port) {
+        /* tall phone: 2x tension/fish meters top-left and 2x full-width counter cues above the bobber */
+        Art.panel(ctx, 8, 72, 216, 50, 'dark');
+        Art.text(ctx, 'LINE', 14, 79, { color: 'white', scale: 2, shadow: 'dark' });
+        R(ctx, 76, 79, 138, 10, '#0c141c'); R(ctx, 78, 81, Math.max(1, Math.round(134 * F.tension)), 6, F.tension > 0.82 ? '#c1121f' : F.tension < 0.15 ? '#adb5bd' : '#52b788');
+        Art.text(ctx, 'FISH', 14, 99, { color: 'white', scale: 2, shadow: 'dark' });
+        R(ctx, 76, 99, 138, 10, '#0c141c'); R(ctx, 78, 101, Math.max(1, Math.round(134 * F.prog)), 6, '#f9c74f');
+        if (F.grace > 0) R(ctx, 78, 113, Math.round(134 * (F.grace / 1.15)), 3, '#90e0ef');
+        var pTxt2 = F.grace > 0 ? 'SETTLING... HOLD [A]' : (F.hard ? 'HARD PULL - HOLD LEFT' : (F.pull > 0 ? 'PULLS RIGHT - HOLD LEFT' : 'PULLS LEFT - HOLD RIGHT'));
+        Art.panel(ctx, PX(8), PY(122), 464, 24, 'dark');
+        Art.text(ctx, pTxt2, PX(232), PY(128), { color: F.grace > 0 ? 'teal' : F.hard ? 'red' : 'gold', align: 'center', scale: 2, shadow: 'dark' });
+        /* solid pull arrow at the panel's right end: points the way the fish pulls */
+        var adx = F.pull > 0 ? 1 : -1;
+        for (var pa = 0; pa < 4; pa++) { var pah = 14 - pa * 2; R(ctx, 414 + adx * pa * 4 - (adx < 0 ? 3 : 0), PY(134) - Math.round(pah / 2), 3, pah, pa === 0 ? '#f9c74f' : '#c1121f'); }
+        R(ctx, adx > 0 ? 432 : 412, PY(132), 14, 4, F.hard ? '#c1121f' : '#f9c74f');
+        Art.panel(ctx, PX(8), PY(148), 464, 22, 'parch');
+        Art.text(ctx, 'HOLD [A] TO REEL - WATCH FISH', PX(240), PY(154), { color: 'ink', align: 'center', shadow: null, scale: 2 });
+      } else {
+        var fx0 = PX(180), fy0 = PY(38);
+        Art.panel(ctx, fx0, fy0, 120, 42, 'dark');
+        T(ctx, 'LINE', fx0 + 6, fy0 + 5, 'white', 'left'); R(ctx, fx0 + 34, fy0 + 5, 78, 7, '#0c141c');
+        R(ctx, fx0 + 35, fy0 + 6, Math.max(1, Math.round(76 * F.tension)), 5, F.tension > 0.82 ? '#c1121f' : F.tension < 0.15 ? '#adb5bd' : '#52b788');
+        T(ctx, 'FISH', fx0 + 6, fy0 + 20, 'white', 'left'); R(ctx, fx0 + 34, fy0 + 20, 78, 7, '#0c141c'); R(ctx, fx0 + 35, fy0 + 21, Math.max(1, Math.round(76 * F.prog)), 5, '#f9c74f');
+        T(ctx, F.ctx.region ? 'HOOKED' : 'RARITY ' + F.fish.sp.rar, fx0 + 6, fy0 + 31, 'grey', 'left');
+        if (F.grace > 0) R(ctx, fx0 + 36, fy0 + 32, Math.round(74 * (F.grace / 1.15)), 2, '#90e0ef');
+        /* big directional pull arrow + clear one-line counter instruction */
+        var ax = F.pull > 0 ? PX(340) : PX(140), dir = F.pull > 0 ? 1 : -1;
+        for (var a = 0; a < 4; a++) {
+          var ah = 14 - a * 2;
+          R(ctx, ax + dir * a * 4, PY(108) - Math.round(ah / 2), 3, ah, a === 0 ? '#f9c74f' : '#c1121f');
+        }
+        R(ctx, ax + dir * 18, PY(106), 14, 4, F.hard ? '#c1121f' : '#f9c74f');
+        Art.panel(ctx, PX(114), PY(126), 252, 18, 'dark');
+        var pTxt = F.grace > 0 ? 'SETTLING... HOLD [A] TO REEL' : (F.hard ? 'HARD PULL RIGHT' : (F.pull > 0 ? 'PULLS RIGHT' : 'PULLS LEFT'));
+        if (F.grace <= 0) pTxt += F.pull > 0 ? ' - HOLD LEFT' : ' - HOLD RIGHT';
+        T(ctx, pTxt, PX(240), PY(132), F.grace > 0 ? 'teal' : F.hard ? 'red' : 'gold', 'center');
+        Art.panel(ctx, PX(114), PY(148), 252, 16, 'parch');
+        T(ctx, 'HOLD [A] TO REEL - WATCH LINE AND FISH', PX(240), PY(153), 'ink', 'center', null);
       }
-      R(ctx, ax + dir * 18, 106, 14, 4, F.hard ? '#c1121f' : '#f9c74f');
-      Art.panel(ctx, 114, 126, 252, 18, 'dark');
-      var pTxt = F.grace > 0 ? 'SETTLING... HOLD [A] TO REEL' : (F.hard ? 'HARD PULL RIGHT' : (F.pull > 0 ? 'PULLS RIGHT' : 'PULLS LEFT'));
-      if (F.grace <= 0) pTxt += F.pull > 0 ? ' - HOLD LEFT' : ' - HOLD RIGHT';
-      T(ctx, pTxt, 240, 132, F.grace > 0 ? 'teal' : F.hard ? 'red' : 'gold', 'center');
-      Art.panel(ctx, 114, 148, 252, 16, 'parch');
-      T(ctx, 'HOLD [A] TO REEL - WATCH LINE AND FISH', 240, 153, 'ink', 'center', null);
     }
-    if (F.phase === 'result' && F.res) {
-      var r = F.res, f = r.fish;
-      Art.panel(ctx, 100, 70, 280, 164, 'parch');
-      T(ctx, f.tr ? 'TROPHY CATCH!' : 'YOU LANDED A', 240, 80, f.tr ? 'ink' : 'brown', 'center', null);
-      drawFish(ctx, 262, 128, f.sp, f.tr, false, t, 2);
-      trophyPose(ctx, 110, 128, f, t);
-      T(ctx, f.sp.name + (f.tr ? ' *' : ''), 240, 166, 'ink', 'center', null);
-      T(ctx, f.size + ' CM    WORTH ' + r.val + 'g' + (r.isNew ? '    NEW!' : ''), 240, 178, 'brown', 'center', null);
-      var stow = Extras.util.wrapLines(r.stored ? 'STOWED IN THE BAG. COOK IT BELOW DECK OR SELL AT A SEAPOST.' : 'THE HOLD IS FULL - THIS ONE WENT BACK.', 40);
-      stow.forEach(function (ln, li) { T(ctx, ln, 240, 192 + li * 11, 'ink', 'center', null); });
-      T(ctx, '[A] CAST AGAIN   [B] BACK', 240, 192 + stow.length * 11 + 5, 'brown', 'center', null);
-    }
-    btn(hot, ctx, 6, 40, 50, 14, 'BACK', function () { Extras.close(); });
-    if (F.phase === 'fight') { /* nothing extra */ }
   };
 
   /* ------------------------------------------------------------ baked pixel-art kit (Pass 1 revamp) */
@@ -1529,12 +1570,13 @@
       { label: 'BACK', col: 'bone', fn: function () { Extras.close('deck'); } }
     ];
     for (var bi = 0; bi < actions.length; bi++) {
-      var bx2 = 12 + bi * 155, by2 = 780;
+            var bx2 = 12 + bi * 155, by2 = 774;
       Art.panel(ctx, bx2, by2, 150, 58, 'hud');
       MT(actions[bi].label, bx2 + 75, by2 + 22, actions[bi].col, 'center', 'dark');
       hot.push({ x: bx2, y: by2, w: 150, h: 58, fn: actions[bi].fn });
     }
   }
+
   GALLEY.draw = function (ctx, g, hot) {
     if (!Q) return;
     if (window.Viewport && Viewport.portrait) return drawGalleyMobile(ctx, g, hot);
@@ -1621,19 +1663,20 @@
       else ctx.drawImage(iconSprite(e), 106, 252);
       T(ctx, itemName(e).slice(0, 18), 98, 243, e.tr ? 'gold' : 'white', 'left');
       var pk = provKind(e);
-      T(ctx, pk && Extras.PROV[pk] ? Extras.PROV[pk].name : '', 150, 255, 'green', 'left');
-      T(ctx, (Q.sel + 1) + '/' + l.length, 150, 267, 'grey', 'left');
-      btn(hot, ctx, 98, 279, 30, 12, '<', function () { GALLEY.nav('left'); });
-      btn(hot, ctx, 132, 279, 30, 12, '>', function () { GALLEY.nav('right'); });
+      T(ctx, pk && Extras.PROV[pk] ? Extras.PROV[pk].name : '', 150, 254, 'green', 'left');
+      T(ctx, (Q.sel + 1) + '/' + l.length, 150, 264, 'grey', 'left');
+      btn(hot, ctx, 98, 272, 36, 22, '<', function () { GALLEY.nav('left'); });
+      btn(hot, ctx, 138, 272, 36, 22, '>', function () { GALLEY.nav('right'); });
     }
     var pv2 = Extras.S().prov, pmk2 = pv2 && Extras.PROV[pv2.kind];
     Art.panel(ctx, 6, 6, 250, 30, 'dark');
     T(ctx, 'BELOW DECK  -  GALLEY', 14, 11, 'gold', 'left');
     T(ctx, pmk2 ? 'READY: ' + pmk2.name + (pv2.q < 1 ? ' (SEARED)' : '') : 'NO MEAL READY', 14, 23, pmk2 ? 'green' : 'grey', 'left');
-    btn(hot, ctx, 420, 44, 54, 16, 'BAG', function () { Extras.openHub(1); });
-    btn(hot, ctx, 420, 64, 54, 16, 'BACK', function () { Extras.close('deck'); });
-    btn(hot, ctx, 398, 84, 76, 16, 'GROG BARREL', function () { Rituals.drink(); });
-    btn(hot, ctx, 420, 104, 54, 16, 'PLAY', function () { Extras.open('play'); });
+    /* four service plates docked 2x2 at the bottom right (clear of the thermometer and the stove) */
+    btn(hot, ctx, 388, 230, 44, 32, 'BAG', function () { Extras.openHub(1); });
+    btn(hot, ctx, 434, 230, 44, 32, 'BACK', function () { Extras.close('deck'); });
+    btn(hot, ctx, 388, 266, 44, 32, 'GROG', function () { Rituals.drink(); });
+    btn(hot, ctx, 434, 266, 44, 32, 'PLAY', function () { Extras.open('play'); });
     if (Q.msgT > 0) { Art.panel(ctx, 80, 112, 320, 18, 'parch'); T(ctx, Q.msg, 240, 117, 'ink', 'center', null); }
     hot.push({ x: 330, y: 160, w: 130, h: 70, fn: function () { GALLEY.A(); } });
     if (ox) { ctx.restore(); for (var hi = h0; hi < hot.length; hi++) hot[hi].x += ox; }

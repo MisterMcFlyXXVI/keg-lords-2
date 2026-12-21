@@ -1283,8 +1283,19 @@
     var rk = rankFor(g.rep);
     var voy = window.Crew ? Crew.voyage() : null;
     var sosList = window.Crew ? Crew.sosList() : [];
+    /* landfall and the optional encounter prompt own the top of the screen with a docked ribbon, so
+       the mobile HUD rows stand down while either is open (their hot rects live on the ribbon) */
+    var hideTop = !!(window.Expedition && ((Expedition.landfallOpen && Expedition.landfallOpen()) || (Expedition.eventPrompt && Expedition.eventPrompt())));
     if (portrait) {
       var mt = mobileTopMetrics();
+      g.hudRight = vw;
+      var pPadTop = vh - 238, pDp = document.getElementById('dpad'), pScr = document.getElementById('screen');
+      if (pDp && pScr && pDp.style.display !== 'none') {
+        var pDr = pDp.getBoundingClientRect(), pSr = pScr.getBoundingClientRect();
+        if (pDr.height && pSr.height) pPadTop = Math.round((pDr.top - pSr.top) / (pSr.height / vh)) - 6;
+      }
+      g.padTop = pPadTop; g.statusBottom = 0;
+      if (hideTop) return;
       var topW = Math.max(220, mt.right - 8);
       drawMobileStatus(ctx, g, 8, mt.y, topW, 56);
       var courseY = mt.y + 62;
@@ -1331,12 +1342,7 @@
         var srh = Expedition.drawStatusRow(ctx, g, 8, cur, vw - 16, true);
         if (srh) cur += srh + 6;
       }
-      var pPadTop = vh - 238, pDp = document.getElementById('dpad'), pScr = document.getElementById('screen');
-      if (pDp && pScr && pDp.style.display !== 'none') {
-        var pDr = pDp.getBoundingClientRect(), pSr = pScr.getBoundingClientRect();
-        if (pDr.height && pSr.height) pPadTop = Math.round((pDr.top - pSr.top) / (pSr.height / vh)) - 6;
-      }
-      g.padTop = pPadTop;
+      g.statusBottom = cur;
       /* one contextual prompt pill above the touch controls, shown only when A has a move */
       if (g.prompt) {
         var plines = Art.wrap(g.prompt, 34).slice(0, 2);
@@ -1371,6 +1377,14 @@
 
     /* ---- mobile landscape: one compact top strip beside the DOM MAP / SHIP buttons ---- */
     var lmt = mobileTopMetrics();
+    g.hudRight = lmt.right;
+    var lPadTop = vh, lDp = document.getElementById('dpad'), lScr = document.getElementById('screen');
+    if (lDp && lScr && lDp.style.display !== 'none') {
+      var lDr = lDp.getBoundingClientRect(), lSr = lScr.getBoundingClientRect();
+      if (lDr.height && lSr.height) lPadTop = Math.round((lDr.top - lSr.top) / (lSr.height / vh)) - 4;
+    }
+    g.padTop = lPadTop; g.statusBottom = 0;
+    if (hideTop) return;
     var lsy = Math.max(6, lmt.y);
     var lsw = Math.min(300, Math.max(210, Math.floor((lmt.right - 8) * 0.52)));
     drawMobileStatus(ctx, g, 8, lsy, lsw, 56);
@@ -1378,12 +1392,6 @@
     if (lbw < 176) { lbx = 8; lby = lsy + 62; lbw = vw - 16; }
     drawMobileCourse(ctx, g, lbx, lby, lbw, 56, false);
     var lcur = lby + 64;
-    var lPadTop = vh, lDp = document.getElementById('dpad'), lScr = document.getElementById('screen');
-    if (lDp && lScr && lDp.style.display !== 'none') {
-      var lDr = lDp.getBoundingClientRect(), lSr = lScr.getBoundingClientRect();
-      if (lDr.height && lSr.height) lPadTop = Math.round((lDr.top - lSr.top) / (lSr.height / vh)) - 4;
-    }
-    g.padTop = lPadTop;
     if (g.mode === 'sail' && g.sloop.chests.length) {
       Art.text(ctx, 'DECK: ' + g.sloop.chests.length + ' CHEST' + (g.sloop.chests.length > 1 ? 'S' : ''), 8, lcur, { color: 'brass', shadow: 'dark' });
       lcur += 16;
@@ -1422,6 +1430,7 @@
       var lsrh = Expedition.drawStatusRow(ctx, g, 8, lcur, Math.max(200, vw - 16 - 68), false);
       if (lsrh) lcur += lsrh + 4;
     }
+    g.statusBottom = lcur;
     if (g.prompt) {
       /* prompt lives in the bottom gap between the D-pad and the A/B pad */
       var lGridL = vw - 8, lAb = document.getElementById('abtns');

@@ -1245,9 +1245,13 @@
   function addBarrelHot(hot, spots, cfg) {
     if (!spots || !cfg) return;
     var pad = cfg.pad || 8, mh = cfg.minHit || 48;
+    /* keep every barrel tap rect inside the viewport (no negative or off-screen hit boxes) */
+    var V = window.Viewport || {}, vw = V.w || W, vh = V.h || H;
     for (var i = 0; i < spots.length; i++) {
       var s = spots[i];
-      hot.push({ x: s.x - pad, y: s.y - pad, w: Math.max(mh, s.w + pad * 2), h: Math.max(mh, s.h + pad * 2), act: 'barrel', index: s.index });
+      var rw = Math.max(mh, s.w + pad * 2), rh = Math.max(mh, s.h + pad * 2);
+      var rx = Math.max(0, Math.min(Math.max(0, vw - rw), s.x - pad)), ry = Math.max(0, Math.min(Math.max(0, vh - rh), s.y - pad));
+      hot.push({ x: rx, y: ry, w: rw, h: rh, act: 'barrel', index: s.index });
     }
   }
 

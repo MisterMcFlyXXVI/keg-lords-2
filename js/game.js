@@ -1425,8 +1425,11 @@
       G.state === 'commend' || G.state === 'emissary' || G.state === 'shipname' || G.state === 'arcscroll' ||
       !!(xm && PAD_FREE_EXTRAS[xm]);
     /* SPY / MUSIC / MAP belong to the open-sea HUD only: every overlay owns the whole screen and
-       its own close button, so the DOM cluster never sits on a tab row or steals a close tap */
-    var topHide = cut || (G.state !== 'play' && G.state !== 'title');
+       its own close button, so the DOM cluster never sits on a tab row or steals a close tap.
+       Landfall and the optional encounter prompt dock a ribbon across the top, so the cluster steps
+       aside and never sits on the ribbon title. */
+    var ribTop = !!(G.state === 'play' && window.Expedition && ((Expedition.landfallOpen && Expedition.landfallOpen()) || (Expedition.eventPrompt && Expedition.eventPrompt())));
+    var topHide = cut || ribTop || (G.state !== 'play' && G.state !== 'title');
     /* the chart button has no use on the title; the phone title shows only MUSIC */
     var bm = document.getElementById('btnMap'), mapOff = G.state === 'title' && vpMobile();
     if (bm && bm.style.display !== (mapOff ? 'none' : '')) bm.style.display = mapOff ? 'none' : '';
@@ -1510,7 +1513,7 @@
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     if (window.Life) Life.sky(ctx, G);
     if (window.Life && Life.night() && World.lanterns) drawNightGlow();
-    if (G.state === 'voyagelog' && window.Expedition) { G.hotspots = Screens.stage(ctx, "CAPTAIN'S VOYAGE LOG", Expedition.drawLog, G, { head: 'ANCHOR DOWN', hint: 'TAP ANYWHERE TO CLOSE', top: 190 }); return; }
+    if (G.state === 'voyagelog' && window.Expedition) { G.hotspots = Screens.stage(ctx, "CAPTAIN'S VOYAGE LOG", Expedition.drawLog, G, { head: 'ANCHOR DOWN', hint: 'TAP ANYWHERE TO CLOSE', top: 190, native: true }); return; }
     if (G.state === 'shipname' && window.ShipName) { G.hotspots = ShipName.draw(ctx, G); return; }
     if (G.state === 'commend' && window.Cmd) { G.hotspots = Screens.stage(ctx, 'COMMENDATIONS', Cmd.draw, G, { head: 'CAPTAIN LEDGER', hint: 'TAP A TAB. TAP CLOSE TO LEAVE', top: 190, native: true }); return; }
     if (G.state === 'emissary' && window.Emissary) { G.hotspots = Screens.stage(ctx, 'EMISSARY TABLE', Emissary.draw, G, { head: 'RAISE ONE FLAG', hint: 'TAP A FACTION, THEN RAISE IT', top: 190, native: true }); return; }
@@ -1620,7 +1623,8 @@
     }
     ctx.globalAlpha = 1;
     ctx.restore();
-    if (G.mode === 'sail' && !castoffNow()) drawWindVane();
+    /* the wind vane shares the top strip with the landfall / encounter ribbon: it stands down while one is docked */
+    if (G.mode === 'sail' && !castoffNow() && !(window.Expedition && ((Expedition.landfallOpen && Expedition.landfallOpen()) || (Expedition.eventPrompt && Expedition.eventPrompt())))) drawWindVane();
   }
 
   /* Wind you can see: flat dashes sliding along G.wind over open water, longer and paler

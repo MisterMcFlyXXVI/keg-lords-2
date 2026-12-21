@@ -1,0 +1,1897 @@
+{
+  "tag": "before",
+  "views": [
+    {
+      "view": "844",
+      "errors": [],
+      "shots": [
+        "before-sail-hud-844.png",
+        "before-event-banner-844.png",
+        "before-landfall-844.png",
+        "before-voyagelog-844.png",
+        "before-live-flotsam-intro-844.png",
+        "before-live-flotsam-play-844.png",
+        "before-live-flotsam-result-844.png",
+        "before-live-squall-intro-844.png",
+        "before-live-squall-play-844.png",
+        "before-live-squall-result-844.png",
+        "before-live-wreckage-intro-844.png",
+        "before-live-wreckage-play-844.png",
+        "before-live-wreckage-result-844.png",
+        "before-fish-ready-844.png",
+        "before-fish-bite-844.png",
+        "before-fish-fight-844.png",
+        "before-fish-result-844.png",
+        "before-galley-idle-844.png",
+        "before-galley-cook-844.png",
+        "before-galley-golden-844.png",
+        "before-galley-burnt-844.png",
+        "before-deck-844.png"
+      ],
+      "states": {
+        "prep": {
+          "ok": true,
+          "to": "BLACK WATER ENCLAVE",
+          "from": "PLUNDER OUTPOST",
+          "id": "vdnvx70"
+        },
+        "sail-hud": {
+          "state": "play",
+          "mode": "sail",
+          "extra": null,
+          "vw": 693,
+          "vh": 320,
+          "port": false,
+          "hot": [
+            {
+              "x": 313,
+              "y": 7,
+              "w": 270,
+              "h": 56,
+              "act": "deck"
+            },
+            {
+              "x": 8,
+              "y": 115,
+              "w": 609,
+              "h": 44,
+              "act": "fn"
+            },
+            {
+              "x": 367,
+              "y": 122,
+              "w": 250,
+              "h": 52,
+              "act": "fn"
+            },
+            {
+              "x": 631,
+              "y": 78,
+              "w": 54,
+              "h": 54,
+              "act": "fn"
+            },
+            {
+              "x": 631,
+              "y": 138,
+              "w": 54,
+              "h": 54,
+              "act": "fn"
+            }
+          ]
+        },
+        "event-banner": {
+          "state": "play",
+          "mode": "sail",
+          "extra": null,
+          "vw": 693,
+          "vh": 320,
+          "port": false,
+          "hot": [
+            {
+              "x": 313,
+              "y": 7,
+              "w": 270,
+              "h": 56,
+              "act": "deck"
+            },
+            {
+              "x": 8,
+              "y": 115,
+              "w": 609,
+              "h": 44,
+              "act": "fn"
+            },
+            {
+              "x": 8,
+              "y": 122,
+              "w": 250,
+              "h": 52,
+              "act": "fn"
+            },
+            {
+              "x": 8,
+              "y": 150,
+              "w": 250,
+              "h": 52,
+              "act": "fn"
+            },
+            {
+              "x": 144,
+              "y": 244,
+              "w": 115,
+              "h": 44,
+              "act": "fn"
+            },
+            {
+              "x": 271,
+              "y": 244,
+              "w": 115,
+              "h": 44,
+              "act": "fn"
+            },
+            {
+              "x": 631,
+              "y": 78,
+              "w": 54,
+              "h": 54,
+              "act": "fn"
+            },
+            {
+              "x": 631,
+              "y": 138,
+              "w": 54,
+              "h": 54,
+              "act": "fn"
+            }
+          ]
+        },
+        "landfallPrep": "enroute ANCIENT SPIRE OUTPOST",
+        "landfall": {
+          "state": "play",
+          "mode": "sail",
+          "extra": null,
+          "vw": 693,
+          "vh": 320,
+          "port": false,
+          "hot": [
+            {
+              "x": 313,
+              "y": 7,
+              "w": 270,
+              "h": 56,
+              "act": "deck"
+            },
+            {
+              "x": 144,
+              "y": 244,
+              "w": 115,
+              "h": 44,
+              "act": "fn"
+            },
+            {
+              "x": 271,
+              "y": 244,
+              "w": 115,
+              "h": 44,
+              "act": "fn"
+            },
+            {
+              "x": 631,
+              "y": 78,
+              "w": 54,
+              "h": 54,
+              "act": "fn"
+            },
+            {
+              "x": 631,
+              "y": 138,
+              "w": 54,
+              "h": 54,
+              "act": "fn"
+            }
+          ]
+        },
+        "logPrep": "ok",
+        "voyagelog": {
+          "state": "voyagelog",
+          "mode": "sail",
+          "extra": null,
+          "vw": 693,
+          "vh": 320,
+          "port": false,
+          "hot": [
+            {
+              "x": 6,
+              "y": 254,
+              "w": 95,
+              "h": 56,
+              "act": "close"
+            },
+            {
+              "x": 107,
+              "y": 0,
+              "w": 480,
+              "h": 320,
+              "act": "logclose"
+            }
+          ]
+        },
+        "live-flotsam-open": "ok live",
+        "live-flotsam-intro": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "live",
+          "vw": 693,
+          "vh": 320,
+          "port": false,
+          "hot": []
+        },
+        "live-flotsam-play": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "live",
+          "vw": 693,
+          "vh": 320,
+          "port": false,
+          "hot": []
+        },
+        "live-flotsam-result": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "live",
+          "vw": 693,
+          "vh": 320,
+          "port": false,
+          "hot": []
+        },
+        "live-squall-open": "ok live",
+        "live-squall-intro": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "live",
+          "vw": 693,
+          "vh": 320,
+          "port": false,
+          "hot": []
+        },
+        "live-squall-play": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "live",
+          "vw": 693,
+          "vh": 320,
+          "port": false,
+          "hot": []
+        },
+        "live-squall-result": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "live",
+          "vw": 693,
+          "vh": 320,
+          "port": false,
+          "hot": []
+        },
+        "live-wreckage-open": "ok live",
+        "live-wreckage-intro": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "live",
+          "vw": 693,
+          "vh": 320,
+          "port": false,
+          "hot": []
+        },
+        "live-wreckage-play": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "live",
+          "vw": 693,
+          "vh": 320,
+          "port": false,
+          "hot": []
+        },
+        "live-wreckage-result": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "live",
+          "vw": 693,
+          "vh": 320,
+          "port": false,
+          "hot": []
+        },
+        "fish-open": "ok fish",
+        "fish-ready": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "fish",
+          "vw": 693,
+          "vh": 320,
+          "port": false,
+          "hot": [
+            {
+              "x": 6,
+              "y": 8,
+              "w": 95,
+              "h": 56,
+              "act": "close"
+            },
+            {
+              "x": 113,
+              "y": 40,
+              "w": 50,
+              "h": 14,
+              "act": "fn"
+            }
+          ]
+        },
+        "fish-bite": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "fish",
+          "vw": 693,
+          "vh": 320,
+          "port": false,
+          "hot": [
+            {
+              "x": 6,
+              "y": 8,
+              "w": 95,
+              "h": 56,
+              "act": "close"
+            },
+            {
+              "x": 113,
+              "y": 40,
+              "w": 50,
+              "h": 14,
+              "act": "fn"
+            }
+          ]
+        },
+        "fish-fight": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "fish",
+          "vw": 693,
+          "vh": 320,
+          "port": false,
+          "hot": [
+            {
+              "x": 6,
+              "y": 8,
+              "w": 95,
+              "h": 56,
+              "act": "close"
+            },
+            {
+              "x": 113,
+              "y": 40,
+              "w": 50,
+              "h": 14,
+              "act": "fn"
+            }
+          ]
+        },
+        "fish-result": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "fish",
+          "vw": 693,
+          "vh": 320,
+          "port": false,
+          "hot": [
+            {
+              "x": 6,
+              "y": 8,
+              "w": 95,
+              "h": 56,
+              "act": "close"
+            },
+            {
+              "x": 113,
+              "y": 40,
+              "w": 50,
+              "h": 14,
+              "act": "fn"
+            }
+          ]
+        },
+        "after-fish": {
+          "state": "play",
+          "extra": null,
+          "hot": 5
+        },
+        "galley-open": "ok galley",
+        "galley-idle": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "galley",
+          "vw": 693,
+          "vh": 320,
+          "port": false,
+          "hot": [
+            {
+              "x": 205,
+              "y": 279,
+              "w": 30,
+              "h": 12,
+              "act": "fn"
+            },
+            {
+              "x": 239,
+              "y": 279,
+              "w": 30,
+              "h": 12,
+              "act": "fn"
+            },
+            {
+              "x": 527,
+              "y": 44,
+              "w": 54,
+              "h": 16,
+              "act": "fn"
+            },
+            {
+              "x": 527,
+              "y": 64,
+              "w": 54,
+              "h": 16,
+              "act": "fn"
+            },
+            {
+              "x": 505,
+              "y": 84,
+              "w": 76,
+              "h": 16,
+              "act": "fn"
+            },
+            {
+              "x": 527,
+              "y": 104,
+              "w": 54,
+              "h": 16,
+              "act": "fn"
+            },
+            {
+              "x": 437,
+              "y": 160,
+              "w": 130,
+              "h": 70,
+              "act": "fn"
+            }
+          ]
+        },
+        "galley-cook": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "galley",
+          "vw": 693,
+          "vh": 320,
+          "port": false,
+          "hot": [
+            {
+              "x": 205,
+              "y": 279,
+              "w": 30,
+              "h": 12,
+              "act": "fn"
+            },
+            {
+              "x": 239,
+              "y": 279,
+              "w": 30,
+              "h": 12,
+              "act": "fn"
+            },
+            {
+              "x": 527,
+              "y": 44,
+              "w": 54,
+              "h": 16,
+              "act": "fn"
+            },
+            {
+              "x": 527,
+              "y": 64,
+              "w": 54,
+              "h": 16,
+              "act": "fn"
+            },
+            {
+              "x": 505,
+              "y": 84,
+              "w": 76,
+              "h": 16,
+              "act": "fn"
+            },
+            {
+              "x": 527,
+              "y": 104,
+              "w": 54,
+              "h": 16,
+              "act": "fn"
+            },
+            {
+              "x": 437,
+              "y": 160,
+              "w": 130,
+              "h": 70,
+              "act": "fn"
+            }
+          ]
+        },
+        "galley-golden": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "galley",
+          "vw": 693,
+          "vh": 320,
+          "port": false,
+          "hot": [
+            {
+              "x": 205,
+              "y": 279,
+              "w": 30,
+              "h": 12,
+              "act": "fn"
+            },
+            {
+              "x": 239,
+              "y": 279,
+              "w": 30,
+              "h": 12,
+              "act": "fn"
+            },
+            {
+              "x": 527,
+              "y": 44,
+              "w": 54,
+              "h": 16,
+              "act": "fn"
+            },
+            {
+              "x": 527,
+              "y": 64,
+              "w": 54,
+              "h": 16,
+              "act": "fn"
+            },
+            {
+              "x": 505,
+              "y": 84,
+              "w": 76,
+              "h": 16,
+              "act": "fn"
+            },
+            {
+              "x": 527,
+              "y": 104,
+              "w": 54,
+              "h": 16,
+              "act": "fn"
+            },
+            {
+              "x": 437,
+              "y": 160,
+              "w": 130,
+              "h": 70,
+              "act": "fn"
+            }
+          ]
+        },
+        "after-galley": {
+          "state": "deck",
+          "extra": null,
+          "hot": 8
+        },
+        "deck": {
+          "state": "deck",
+          "mode": "sail",
+          "extra": null,
+          "vw": 693,
+          "vh": 320,
+          "port": false,
+          "hot": [
+            {
+              "x": 171,
+              "y": 145,
+              "w": 56,
+              "h": 56,
+              "act": "barrel"
+            },
+            {
+              "x": 459,
+              "y": 167,
+              "w": 56,
+              "h": 56,
+              "act": "barrel"
+            },
+            {
+              "x": -42,
+              "y": 186,
+              "w": 56,
+              "h": 56,
+              "act": "barrel"
+            },
+            {
+              "x": 113,
+              "y": 78,
+              "w": 466,
+              "h": 28,
+              "act": "galley"
+            },
+            {
+              "x": 10,
+              "y": 270,
+              "w": 130,
+              "h": 42,
+              "act": "galley"
+            },
+            {
+              "x": 146,
+              "y": 270,
+              "w": 130,
+              "h": 42,
+              "act": "fish"
+            },
+            {
+              "x": 282,
+              "y": 270,
+              "w": 130,
+              "h": 42,
+              "act": "spy"
+            },
+            {
+              "x": 418,
+              "y": 270,
+              "w": 130,
+              "h": 42,
+              "act": "mapdeck"
+            },
+            {
+              "x": 554,
+              "y": 270,
+              "w": 130,
+              "h": 42,
+              "act": "close"
+            }
+          ]
+        }
+      },
+      "checks": [
+        {
+          "name": "sail-hud hotspots inside viewport",
+          "ok": false,
+          "detail": "overlap fn/fn"
+        },
+        {
+          "name": "sail-hud hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "event-banner hotspots inside viewport",
+          "ok": false,
+          "detail": "overlap fn/fn"
+        },
+        {
+          "name": "event-banner hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "landfall hotspots inside viewport",
+          "ok": true,
+          "detail": "5 hotspots"
+        },
+        {
+          "name": "landfall hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "voyagelog hotspots inside viewport",
+          "ok": true,
+          "detail": "2 hotspots"
+        },
+        {
+          "name": "voyagelog hotspots clear of DOM pads",
+          "ok": false,
+          "detail": "pad logclose/ab {\"x\":107,\"y\":0,\"w\":480,\"h\":320,\"act\":\"logclose\"} vs {\"k\":\"ab\",\"x\":543.5616113744077,\"y\":203.48717948717947,\"w\":136.30094786729853,\"h\":105.02564102564102}"
+        },
+        {
+          "name": "live-flotsam-intro hotspots inside viewport",
+          "ok": true,
+          "detail": "0 hotspots"
+        },
+        {
+          "name": "live-flotsam-intro hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "live-flotsam-play hotspots inside viewport",
+          "ok": true,
+          "detail": "0 hotspots"
+        },
+        {
+          "name": "live-flotsam-play hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "live-flotsam-result hotspots inside viewport",
+          "ok": true,
+          "detail": "0 hotspots"
+        },
+        {
+          "name": "live-flotsam-result hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "live-squall-intro hotspots inside viewport",
+          "ok": true,
+          "detail": "0 hotspots"
+        },
+        {
+          "name": "live-squall-intro hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "live-squall-play hotspots inside viewport",
+          "ok": true,
+          "detail": "0 hotspots"
+        },
+        {
+          "name": "live-squall-play hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "live-squall-result hotspots inside viewport",
+          "ok": true,
+          "detail": "0 hotspots"
+        },
+        {
+          "name": "live-squall-result hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "live-wreckage-intro hotspots inside viewport",
+          "ok": true,
+          "detail": "0 hotspots"
+        },
+        {
+          "name": "live-wreckage-intro hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "live-wreckage-play hotspots inside viewport",
+          "ok": true,
+          "detail": "0 hotspots"
+        },
+        {
+          "name": "live-wreckage-play hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "live-wreckage-result hotspots inside viewport",
+          "ok": true,
+          "detail": "0 hotspots"
+        },
+        {
+          "name": "live-wreckage-result hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "fish-ready hotspots inside viewport",
+          "ok": true,
+          "detail": "2 hotspots"
+        },
+        {
+          "name": "fish-ready hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "fish-bite hotspots inside viewport",
+          "ok": true,
+          "detail": "2 hotspots"
+        },
+        {
+          "name": "fish-bite hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "fish-fight hotspots inside viewport",
+          "ok": true,
+          "detail": "2 hotspots"
+        },
+        {
+          "name": "fish-fight hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "fish-result hotspots inside viewport",
+          "ok": true,
+          "detail": "2 hotspots"
+        },
+        {
+          "name": "fish-result hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "after-fish hotspots inside viewport",
+          "ok": true,
+          "detail": "undefined hotspots"
+        },
+        {
+          "name": "after-fish hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "galley-idle hotspots inside viewport",
+          "ok": true,
+          "detail": "7 hotspots"
+        },
+        {
+          "name": "galley-idle hotspots clear of DOM pads",
+          "ok": false,
+          "detail": "pad fn/ab {\"x\":437,\"y\":160,\"w\":130,\"h\":70,\"act\":\"fn\"} vs {\"k\":\"ab\",\"x\":543.5616113744077,\"y\":203.48717948717947,\"w\":136.30094786729853,\"h\":105.02564102564102}"
+        },
+        {
+          "name": "galley-cook hotspots inside viewport",
+          "ok": true,
+          "detail": "7 hotspots"
+        },
+        {
+          "name": "galley-golden hotspots inside viewport",
+          "ok": true,
+          "detail": "7 hotspots"
+        },
+        {
+          "name": "galley-golden hotspots clear of DOM pads",
+          "ok": false,
+          "detail": "pad fn/ab {\"x\":437,\"y\":160,\"w\":130,\"h\":70,\"act\":\"fn\"} vs {\"k\":\"ab\",\"x\":543.5616113744077,\"y\":203.48717948717947,\"w\":136.30094786729853,\"h\":105.02564102564102}"
+        },
+        {
+          "name": "after-galley hotspots inside viewport",
+          "ok": true,
+          "detail": "undefined hotspots"
+        },
+        {
+          "name": "after-galley hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "deck hotspots inside viewport",
+          "ok": false,
+          "detail": "clip barrel -42,186,56,56"
+        },
+        {
+          "name": "deck hotspots clear of DOM pads",
+          "ok": false,
+          "detail": "pad mapdeck/ab {\"x\":418,\"y\":270,\"w\":130,\"h\":42,\"act\":\"mapdeck\"} vs {\"k\":\"ab\",\"x\":543.5616113744077,\"y\":203.48717948717947,\"w\":136.30094786729853,\"h\":105.02564102564102}"
+        }
+      ],
+      "pad": {
+        "vw": 693,
+        "vh": 320,
+        "cssScale": [
+          1.2178932178932178,
+          1.21875
+        ],
+        "dp": null,
+        "ab": {
+          "l": 543.5616113744077,
+          "r": 679.8625592417062,
+          "t": 203.48717948717947,
+          "b": 308.5128205128205
+        },
+        "tr": {
+          "l": 590.3637440758295,
+          "r": 686.4312796208532,
+          "t": 6.564102564102564,
+          "b": 42.666666666666664
+        },
+        "port": false
+      },
+      "padDeck": {
+        "vw": 693,
+        "vh": 320,
+        "cssScale": [
+          1.2178932178932178,
+          1.21875
+        ],
+        "dp": null,
+        "ab": null,
+        "tr": null,
+        "port": false
+      },
+      "sizes": {
+        "landfall": {
+          "deck": 68.3,
+          "fn": 65.8
+        },
+        "voyagelog": {
+          "close": 68.3,
+          "logclose": 390
+        },
+        "event-banner": {
+          "deck": 68.3,
+          "fn": 65.8
+        },
+        "fish-ready": {
+          "close": 68.3,
+          "fn": 17.1
+        },
+        "galley-idle": {
+          "fn": 85.3
+        },
+        "galley-golden": {
+          "fn": 85.3
+        },
+        "live-flotsam-result": {},
+        "live-flotsam-play": {},
+        "live-squall-play": {},
+        "live-wreckage-play": {},
+        "deck": {
+          "galley": 51.2,
+          "fish": 51.2,
+          "spy": 51.2,
+          "mapdeck": 51.2,
+          "close": 51.2
+        },
+        "sail-hud": {
+          "deck": 68.3,
+          "fn": 65.8
+        }
+      }
+    },
+    {
+      "view": "390",
+      "errors": [],
+      "shots": [
+        "before-sail-hud-390.png",
+        "before-event-banner-390.png",
+        "before-landfall-390.png",
+        "before-voyagelog-390.png",
+        "before-live-flotsam-intro-390.png",
+        "before-live-flotsam-play-390.png",
+        "before-live-flotsam-result-390.png",
+        "before-live-squall-intro-390.png",
+        "before-live-squall-play-390.png",
+        "before-live-squall-result-390.png",
+        "before-live-wreckage-intro-390.png",
+        "before-live-wreckage-play-390.png",
+        "before-live-wreckage-result-390.png",
+        "before-fish-ready-390.png",
+        "before-fish-bite-390.png",
+        "before-fish-fight-390.png",
+        "before-fish-result-390.png",
+        "before-galley-idle-390.png",
+        "before-galley-cook-390.png",
+        "before-galley-golden-390.png",
+        "before-galley-burnt-390.png",
+        "before-deck-390.png"
+      ],
+      "states": {
+        "prep": {
+          "ok": true,
+          "to": "ISLE OF LAST WORDS",
+          "from": "PLUNDER OUTPOST",
+          "id": "v81b5zp"
+        },
+        "sail-hud": {
+          "state": "play",
+          "mode": "sail",
+          "extra": null,
+          "vw": 480,
+          "vh": 1039,
+          "port": true,
+          "hot": [
+            {
+              "x": 8,
+              "y": 72,
+              "w": 315,
+              "h": 56,
+              "act": "deck"
+            },
+            {
+              "x": 327,
+              "y": 72,
+              "w": 139,
+              "h": 56,
+              "act": "fn"
+            },
+            {
+              "x": 8,
+              "y": 184,
+              "w": 464,
+              "h": 54,
+              "act": "fn"
+            },
+            {
+              "x": 154,
+              "y": 224,
+              "w": 250,
+              "h": 52,
+              "act": "fn"
+            },
+            {
+              "x": 416,
+              "y": 353,
+              "w": 56,
+              "h": 56,
+              "act": "fn"
+            },
+            {
+              "x": 416,
+              "y": 415,
+              "w": 56,
+              "h": 56,
+              "act": "fn"
+            }
+          ]
+        },
+        "event-banner": {
+          "state": "play",
+          "mode": "sail",
+          "extra": null,
+          "vw": 480,
+          "vh": 1039,
+          "port": true,
+          "hot": [
+            {
+              "x": 8,
+              "y": 72,
+              "w": 315,
+              "h": 56,
+              "act": "deck"
+            },
+            {
+              "x": 327,
+              "y": 72,
+              "w": 139,
+              "h": 56,
+              "act": "fn"
+            },
+            {
+              "x": 8,
+              "y": 184,
+              "w": 464,
+              "h": 54,
+              "act": "fn"
+            },
+            {
+              "x": 154,
+              "y": 224,
+              "w": 250,
+              "h": 52,
+              "act": "fn"
+            },
+            {
+              "x": 8,
+              "y": 733,
+              "w": 250,
+              "h": 52,
+              "act": "fn"
+            },
+            {
+              "x": 14,
+              "y": 719,
+              "w": 222,
+              "h": 58,
+              "act": "fn"
+            },
+            {
+              "x": 244,
+              "y": 719,
+              "w": 222,
+              "h": 58,
+              "act": "fn"
+            },
+            {
+              "x": 416,
+              "y": 353,
+              "w": 56,
+              "h": 56,
+              "act": "fn"
+            },
+            {
+              "x": 416,
+              "y": 415,
+              "w": 56,
+              "h": 56,
+              "act": "fn"
+            }
+          ]
+        },
+        "landfallPrep": "enroute ANCIENT SPIRE OUTPOST",
+        "landfall": {
+          "state": "play",
+          "mode": "sail",
+          "extra": null,
+          "vw": 480,
+          "vh": 1039,
+          "port": true,
+          "hot": [
+            {
+              "x": 8,
+              "y": 72,
+              "w": 464,
+              "h": 56,
+              "act": "deck"
+            },
+            {
+              "x": 14,
+              "y": 719,
+              "w": 222,
+              "h": 58,
+              "act": "fn"
+            },
+            {
+              "x": 244,
+              "y": 719,
+              "w": 222,
+              "h": 58,
+              "act": "fn"
+            },
+            {
+              "x": 416,
+              "y": 353,
+              "w": 56,
+              "h": 56,
+              "act": "fn"
+            },
+            {
+              "x": 416,
+              "y": 415,
+              "w": 56,
+              "h": 56,
+              "act": "fn"
+            }
+          ]
+        },
+        "logPrep": "ok",
+        "voyagelog": {
+          "state": "voyagelog",
+          "mode": "sail",
+          "extra": null,
+          "vw": 480,
+          "vh": 1039,
+          "port": true,
+          "hot": [
+            {
+              "x": 8,
+              "y": 576,
+              "w": 464,
+              "h": 72,
+              "act": "close"
+            },
+            {
+              "x": 0,
+              "y": 190,
+              "w": 480,
+              "h": 320,
+              "act": "logclose"
+            }
+          ]
+        },
+        "live-flotsam-open": "ok live",
+        "live-flotsam-intro": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "live",
+          "vw": 480,
+          "vh": 1039,
+          "port": true,
+          "hot": []
+        },
+        "live-flotsam-play": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "live",
+          "vw": 480,
+          "vh": 1039,
+          "port": true,
+          "hot": []
+        },
+        "live-flotsam-result": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "live",
+          "vw": 480,
+          "vh": 1039,
+          "port": true,
+          "hot": []
+        },
+        "live-squall-open": "ok live",
+        "live-squall-intro": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "live",
+          "vw": 480,
+          "vh": 1039,
+          "port": true,
+          "hot": []
+        },
+        "live-squall-play": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "live",
+          "vw": 480,
+          "vh": 1039,
+          "port": true,
+          "hot": []
+        },
+        "live-squall-result": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "live",
+          "vw": 480,
+          "vh": 1039,
+          "port": true,
+          "hot": []
+        },
+        "live-wreckage-open": "ok live",
+        "live-wreckage-intro": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "live",
+          "vw": 480,
+          "vh": 1039,
+          "port": true,
+          "hot": []
+        },
+        "live-wreckage-play": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "live",
+          "vw": 480,
+          "vh": 1039,
+          "port": true,
+          "hot": []
+        },
+        "live-wreckage-result": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "live",
+          "vw": 480,
+          "vh": 1039,
+          "port": true,
+          "hot": []
+        },
+        "fish-open": "ok fish",
+        "fish-ready": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "fish",
+          "vw": 480,
+          "vh": 1039,
+          "port": true,
+          "hot": [
+            {
+              "x": 8,
+              "y": 556,
+              "w": 464,
+              "h": 72,
+              "act": "close"
+            },
+            {
+              "x": 6,
+              "y": 210,
+              "w": 50,
+              "h": 14,
+              "act": "fn"
+            }
+          ]
+        },
+        "fish-bite": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "fish",
+          "vw": 480,
+          "vh": 1039,
+          "port": true,
+          "hot": [
+            {
+              "x": 8,
+              "y": 556,
+              "w": 464,
+              "h": 72,
+              "act": "close"
+            },
+            {
+              "x": 6,
+              "y": 210,
+              "w": 50,
+              "h": 14,
+              "act": "fn"
+            }
+          ]
+        },
+        "fish-fight": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "fish",
+          "vw": 480,
+          "vh": 1039,
+          "port": true,
+          "hot": [
+            {
+              "x": 8,
+              "y": 556,
+              "w": 464,
+              "h": 72,
+              "act": "close"
+            },
+            {
+              "x": 6,
+              "y": 210,
+              "w": 50,
+              "h": 14,
+              "act": "fn"
+            }
+          ]
+        },
+        "fish-result": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "fish",
+          "vw": 480,
+          "vh": 1039,
+          "port": true,
+          "hot": [
+            {
+              "x": 8,
+              "y": 556,
+              "w": 464,
+              "h": 72,
+              "act": "close"
+            },
+            {
+              "x": 6,
+              "y": 210,
+              "w": 50,
+              "h": 14,
+              "act": "fn"
+            }
+          ]
+        },
+        "after-fish": {
+          "state": "play",
+          "extra": null,
+          "hot": 10
+        },
+        "galley-open": "ok galley",
+        "galley-idle": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "galley",
+          "vw": 480,
+          "vh": 1039,
+          "port": true,
+          "hot": [
+            {
+              "x": 336,
+              "y": 704,
+              "w": 58,
+              "h": 56,
+              "act": "fn"
+            },
+            {
+              "x": 400,
+              "y": 704,
+              "w": 58,
+              "h": 56,
+              "act": "fn"
+            },
+            {
+              "x": 12,
+              "y": 780,
+              "w": 150,
+              "h": 58,
+              "act": "fn"
+            },
+            {
+              "x": 167,
+              "y": 780,
+              "w": 150,
+              "h": 58,
+              "act": "fn"
+            },
+            {
+              "x": 322,
+              "y": 780,
+              "w": 150,
+              "h": 58,
+              "act": "fn"
+            }
+          ]
+        },
+        "galley-cook": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "galley",
+          "vw": 480,
+          "vh": 1039,
+          "port": true,
+          "hot": [
+            {
+              "x": 336,
+              "y": 704,
+              "w": 58,
+              "h": 56,
+              "act": "fn"
+            },
+            {
+              "x": 400,
+              "y": 704,
+              "w": 58,
+              "h": 56,
+              "act": "fn"
+            },
+            {
+              "x": 12,
+              "y": 780,
+              "w": 150,
+              "h": 58,
+              "act": "fn"
+            },
+            {
+              "x": 167,
+              "y": 780,
+              "w": 150,
+              "h": 58,
+              "act": "fn"
+            },
+            {
+              "x": 322,
+              "y": 780,
+              "w": 150,
+              "h": 58,
+              "act": "fn"
+            }
+          ]
+        },
+        "galley-golden": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "galley",
+          "vw": 480,
+          "vh": 1039,
+          "port": true,
+          "hot": [
+            {
+              "x": 336,
+              "y": 704,
+              "w": 58,
+              "h": 56,
+              "act": "fn"
+            },
+            {
+              "x": 400,
+              "y": 704,
+              "w": 58,
+              "h": 56,
+              "act": "fn"
+            },
+            {
+              "x": 12,
+              "y": 780,
+              "w": 150,
+              "h": 58,
+              "act": "fn"
+            },
+            {
+              "x": 167,
+              "y": 780,
+              "w": 150,
+              "h": 58,
+              "act": "fn"
+            },
+            {
+              "x": 322,
+              "y": 780,
+              "w": 150,
+              "h": 58,
+              "act": "fn"
+            }
+          ]
+        },
+        "after-galley": {
+          "state": "deck",
+          "extra": null,
+          "hot": 9
+        },
+        "deck": {
+          "state": "deck",
+          "mode": "sail",
+          "extra": null,
+          "vw": 480,
+          "vh": 1039,
+          "port": true,
+          "hot": [
+            {
+              "x": 43,
+              "y": 541,
+              "w": 64,
+              "h": 65,
+              "act": "barrel"
+            },
+            {
+              "x": 261,
+              "y": 554,
+              "w": 64,
+              "h": 65,
+              "act": "barrel"
+            },
+            {
+              "x": 478,
+              "y": 564,
+              "w": 64,
+              "h": 65,
+              "act": "barrel"
+            },
+            {
+              "x": 8,
+              "y": 128,
+              "w": 464,
+              "h": 48,
+              "act": "galley"
+            },
+            {
+              "x": 8,
+              "y": 827,
+              "w": 228,
+              "h": 56,
+              "act": "galley"
+            },
+            {
+              "x": 244,
+              "y": 827,
+              "w": 228,
+              "h": 56,
+              "act": "fish"
+            },
+            {
+              "x": 8,
+              "y": 889,
+              "w": 228,
+              "h": 56,
+              "act": "spy"
+            },
+            {
+              "x": 244,
+              "y": 889,
+              "w": 228,
+              "h": 56,
+              "act": "mapdeck"
+            },
+            {
+              "x": 14,
+              "y": 966,
+              "w": 112,
+              "h": 56,
+              "act": "close"
+            }
+          ]
+        }
+      },
+      "checks": [
+        {
+          "name": "sail-hud hotspots inside viewport",
+          "ok": false,
+          "detail": "overlap fn/fn"
+        },
+        {
+          "name": "sail-hud hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "event-banner hotspots inside viewport",
+          "ok": false,
+          "detail": "overlap fn/fn"
+        },
+        {
+          "name": "event-banner hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "landfall hotspots inside viewport",
+          "ok": true,
+          "detail": "5 hotspots"
+        },
+        {
+          "name": "landfall hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "voyagelog hotspots inside viewport",
+          "ok": true,
+          "detail": "2 hotspots"
+        },
+        {
+          "name": "voyagelog hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "live-flotsam-intro hotspots inside viewport",
+          "ok": true,
+          "detail": "0 hotspots"
+        },
+        {
+          "name": "live-flotsam-intro hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "live-flotsam-play hotspots inside viewport",
+          "ok": true,
+          "detail": "0 hotspots"
+        },
+        {
+          "name": "live-flotsam-play hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "live-flotsam-result hotspots inside viewport",
+          "ok": true,
+          "detail": "0 hotspots"
+        },
+        {
+          "name": "live-flotsam-result hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "live-squall-intro hotspots inside viewport",
+          "ok": true,
+          "detail": "0 hotspots"
+        },
+        {
+          "name": "live-squall-intro hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "live-squall-play hotspots inside viewport",
+          "ok": true,
+          "detail": "0 hotspots"
+        },
+        {
+          "name": "live-squall-play hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "live-squall-result hotspots inside viewport",
+          "ok": true,
+          "detail": "0 hotspots"
+        },
+        {
+          "name": "live-squall-result hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "live-wreckage-intro hotspots inside viewport",
+          "ok": true,
+          "detail": "0 hotspots"
+        },
+        {
+          "name": "live-wreckage-intro hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "live-wreckage-play hotspots inside viewport",
+          "ok": true,
+          "detail": "0 hotspots"
+        },
+        {
+          "name": "live-wreckage-play hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "live-wreckage-result hotspots inside viewport",
+          "ok": true,
+          "detail": "0 hotspots"
+        },
+        {
+          "name": "live-wreckage-result hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "fish-ready hotspots inside viewport",
+          "ok": true,
+          "detail": "2 hotspots"
+        },
+        {
+          "name": "fish-ready hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "fish-bite hotspots inside viewport",
+          "ok": true,
+          "detail": "2 hotspots"
+        },
+        {
+          "name": "fish-bite hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "fish-fight hotspots inside viewport",
+          "ok": true,
+          "detail": "2 hotspots"
+        },
+        {
+          "name": "fish-fight hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "fish-result hotspots inside viewport",
+          "ok": true,
+          "detail": "2 hotspots"
+        },
+        {
+          "name": "fish-result hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "after-fish hotspots inside viewport",
+          "ok": true,
+          "detail": "undefined hotspots"
+        },
+        {
+          "name": "after-fish hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "galley-idle hotspots inside viewport",
+          "ok": true,
+          "detail": "5 hotspots"
+        },
+        {
+          "name": "galley-idle hotspots clear of DOM pads",
+          "ok": false,
+          "detail": "pad fn/ab {\"x\":167,\"y\":780,\"w\":150,\"h\":58,\"act\":\"fn\"} vs {\"k\":\"ab\",\"x\":226.46153846153845,\"y\":837.1090047393365,\"w\":233.84615384615387,\"h\":184.65639810426546}"
+        },
+        {
+          "name": "galley-cook hotspots inside viewport",
+          "ok": true,
+          "detail": "5 hotspots"
+        },
+        {
+          "name": "galley-golden hotspots inside viewport",
+          "ok": true,
+          "detail": "5 hotspots"
+        },
+        {
+          "name": "galley-golden hotspots clear of DOM pads",
+          "ok": false,
+          "detail": "pad fn/ab {\"x\":167,\"y\":780,\"w\":150,\"h\":58,\"act\":\"fn\"} vs {\"k\":\"ab\",\"x\":226.46153846153845,\"y\":837.1090047393365,\"w\":233.84615384615387,\"h\":184.65639810426546}"
+        },
+        {
+          "name": "after-galley hotspots inside viewport",
+          "ok": true,
+          "detail": "undefined hotspots"
+        },
+        {
+          "name": "after-galley hotspots clear of DOM pads",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "deck hotspots inside viewport",
+          "ok": false,
+          "detail": "clip barrel 478,564,64,65"
+        },
+        {
+          "name": "deck hotspots clear of DOM pads",
+          "ok": false,
+          "detail": "pad galley/ab {\"x\":8,\"y\":827,\"w\":228,\"h\":56,\"act\":\"galley\"} vs {\"k\":\"ab\",\"x\":226.46153846153845,\"y\":837.1090047393365,\"w\":233.84615384615387,\"h\":184.65639810426546}"
+        }
+      ],
+      "pad": {
+        "vw": 480,
+        "vh": 1039,
+        "cssScale": [
+          0.8125,
+          0.8123195380173244
+        ],
+        "dp": null,
+        "ab": {
+          "l": 226.46153846153845,
+          "r": 460.3076923076923,
+          "t": 837.1090047393365,
+          "b": 1021.7654028436019
+        },
+        "tr": {
+          "l": 326.15384615384613,
+          "r": 470.15384615384613,
+          "t": 9.848341232227488,
+          "b": 64.01421800947867
+        },
+        "port": true
+      },
+      "padDeck": {
+        "vw": 480,
+        "vh": 1039,
+        "cssScale": [
+          0.8125,
+          0.8123195380173244
+        ],
+        "dp": null,
+        "ab": null,
+        "tr": null,
+        "port": true
+      },
+      "sizes": {
+        "landfall": {
+          "deck": 45.5,
+          "fn": 45.5
+        },
+        "voyagelog": {
+          "close": 58.5,
+          "logclose": 259.9
+        },
+        "event-banner": {
+          "deck": 45.5,
+          "fn": 45.5
+        },
+        "fish-ready": {
+          "close": 58.5,
+          "fn": 11.4
+        },
+        "galley-idle": {
+          "fn": 47.1
+        },
+        "galley-golden": {
+          "fn": 47.1
+        },
+        "live-flotsam-result": {},
+        "live-flotsam-play": {},
+        "live-squall-play": {},
+        "live-wreckage-play": {},
+        "deck": {
+          "galley": 45.5,
+          "fish": 45.5,
+          "spy": 45.5,
+          "mapdeck": 45.5,
+          "close": 45.5
+        },
+        "sail-hud": {
+          "deck": 45.5,
+          "fn": 45.5
+        }
+      }
+    }
+  ]
+}
