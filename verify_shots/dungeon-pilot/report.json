@@ -1,0 +1,1585 @@
+{
+  "gate": "dungeon-pilot",
+  "when": "2026-12-21T16:35:18.964Z",
+  "views": [
+    {
+      "name": "844x390",
+      "checks": [
+        {
+          "name": "dungeon module loaded",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "chicken diorama exposes expedition pin",
+          "ok": true,
+          "detail": "[\"dungeon-expedition\",\"explore-forage\",\"explore-hunt\"]"
+        },
+        {
+          "name": "chicken diorama HUD shows ENTER EXPEDITION",
+          "ok": true,
+          "detail": "[\"< SHIP\",\"JOURNAL 0/3\",\"MUSIC ON\",\"ENTER EXPEDITION\",\"MAP\"]"
+        },
+        {
+          "name": "Tier 1 cay generates 1-2 rooms",
+          "ok": true,
+          "detail": "rooms=2"
+        },
+        {
+          "name": "Tier 1 biome is plenty",
+          "ok": true,
+          "detail": "plenty"
+        },
+        {
+          "name": "Tier 1 entry starts in play with minimap",
+          "ok": true,
+          "detail": "room=0 type=entry"
+        },
+        {
+          "name": "DOM touch pads hidden during dungeon",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "touch D-pad moves the player",
+          "ok": true,
+          "detail": "240 -> 269"
+        },
+        {
+          "name": "walking through a doorway enters the linked room",
+          "ok": true,
+          "detail": "from 0 to 1 via W player={\"x\":370,\"y\":176}"
+        },
+        {
+          "name": "uncleared room slams iron grates",
+          "ok": true,
+          "detail": "gates=true enemies=3"
+        },
+        {
+          "name": "LEAVE restores G.state=play and closes Extras",
+          "ok": true,
+          "detail": "{\"state\":\"play\",\"extra\":false}"
+        },
+        {
+          "name": "diorama HUD returns with ENTER EXPEDITION after exit",
+          "ok": true,
+          "detail": "[\"< SHIP\",\"JOURNAL 0/3\",\"MUSIC ON\",\"ENTER EXPEDITION\",\"MAP\"]"
+        },
+        {
+          "name": "DOM pads stay hidden while back on the diorama",
+          "ok": true,
+          "detail": "dpad=none ab=none"
+        },
+        {
+          "name": "Tier 2 island generates 4-6 rooms",
+          "ok": true,
+          "detail": "rooms=6"
+        },
+        {
+          "name": "Tier 2 has a branching dead-end loot alcove",
+          "ok": true,
+          "detail": "types=entry,combat,combat,combat,vault,alcove"
+        },
+        {
+          "name": "Tier 2 vault sits at maximum graph depth",
+          "ok": true,
+          "detail": "depth=2"
+        },
+        {
+          "name": "Tier 2 graph has zero orphaned nodes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "combat room locks down with grates and enemies",
+          "ok": true,
+          "detail": "{\"enemies\":4,\"gates\":true}"
+        },
+        {
+          "name": "combat room has powder kegs and destructible crates",
+          "ok": true,
+          "detail": "kegs=8 crates=2"
+        },
+        {
+          "name": "flintlock shot spends ammo",
+          "ok": true,
+          "detail": "8 -> 7"
+        },
+        {
+          "name": "Tier 3 stronghold generates 8-10 rooms",
+          "ok": true,
+          "detail": "rooms=9"
+        },
+        {
+          "name": "Tier 3 vault is strictly at max shortest-path depth",
+          "ok": true,
+          "detail": "vault depth=3 max=3 all=0,1,1,2,1,1,2,3,2"
+        },
+        {
+          "name": "Tier 3 has locked grate doors",
+          "ok": true,
+          "detail": "locked rooms=3 locks=[\"2:{\\\"W\\\":2}\",\"3:{\\\"W\\\":3,\\\"E\\\":2}\",\"7:{\\\"E\\\":3}\"]"
+        },
+        {
+          "name": "Tier 3 has a mid-run campfire shrine",
+          "ok": true,
+          "detail": "types=entry,combat,combat,shrine,combat,combat,hazard,vault,hazard"
+        },
+        {
+          "name": "Tier 3 has hazard rooms",
+          "ok": true,
+          "detail": "hazards=6:bridge,8:bridge"
+        },
+        {
+          "name": "Tier 3 graph connected and non-overlapping",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "seeded layout is deterministic (islandId + quest)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "touch targets >= 44 CSS px (rail)",
+          "ok": true,
+          "detail": "dpad-up,dpad-down,dpad-left,dpad-right,btnA,btnB,leave"
+        },
+        {
+          "name": "touch controls never overlap playfield or minimap",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "vault room exposes the glowing X payoff after clearing",
+          "ok": true,
+          "detail": "{\"revealed\":true,\"claimed\":false,\"x\":240,\"y\":172}"
+        },
+        {
+          "name": "deep-room payoff completes the expedition",
+          "ok": true,
+          "detail": "{\"phase\":\"result\",\"reward\":320}"
+        },
+        {
+          "name": "exit from sail-launched dungeon restores sail + touch controls",
+          "ok": true,
+          "detail": "{\"state\":\"play\",\"mode\":\"sail\",\"extra\":false,\"active\":false,\"dpad\":\"grid\",\"ab\":\"block\",\"top\":\"flex\",\"topCls\":\"sailbar\"}"
+        },
+        {
+          "name": "roar swatch opens with locked biome",
+          "ok": true,
+          "detail": "roar rooms=9 island=devil"
+        },
+        {
+          "name": "frost swatch opens with locked biome",
+          "ok": true,
+          "detail": "frost rooms=5 island=rimehold"
+        },
+        {
+          "name": "no page errors",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no console errors",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no HTTP errors",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shots": [
+        "dun-844-entry.png",
+        "dun-844-combat.png",
+        "dun-844-alcove-map.png",
+        "dun-844-thieves-entry.png",
+        "dun-844-vault.png",
+        "dun-844-vault-claiming.png",
+        "dun-844-vault-result.png",
+        "dun-844-roar.png",
+        "dun-844-frost.png"
+      ],
+      "errors": {
+        "page": [],
+        "console": [],
+        "http": []
+      },
+      "state": {
+        "hook": {
+          "pins": [
+            {
+              "id": "dungeon-expedition",
+              "name": "DUNGEON EXPEDITION",
+              "sub": "X-MARKS-THE-SPOT - SMALL CAY - 1-2 ROOMS",
+              "primary": "ENTER EXPEDITION",
+              "x": 430,
+              "y": 272
+            },
+            {
+              "id": "explore-forage",
+              "name": "FORAGE THE SHORE",
+              "sub": "WILD PLANTS: 6 RIPE",
+              "primary": "FORAGE",
+              "x": 1155,
+              "y": 735
+            },
+            {
+              "id": "explore-hunt",
+              "name": "HUNT THE WILDS",
+              "sub": "NEAREST: PLUMED FOWL 1/1",
+              "primary": "HUNT",
+              "x": 1991,
+              "y": 235
+            }
+          ],
+          "buttons": [
+            "< SHIP",
+            "JOURNAL 0/3",
+            "MUSIC ON",
+            "ENTER EXPEDITION",
+            "MAP"
+          ]
+        },
+        "chicken": {
+          "rooms": 2,
+          "nodes": [
+            {
+              "id": 0,
+              "gx": 1,
+              "gy": 1,
+              "depth": 0,
+              "type": "entry",
+              "doors": [
+                "W"
+              ],
+              "lock": {},
+              "visited": true,
+              "cleared": true,
+              "template": "pillar",
+              "hazard": false
+            },
+            {
+              "id": 1,
+              "gx": 0,
+              "gy": 1,
+              "depth": 1,
+              "type": "vault",
+              "doors": [
+                "E"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "barricade",
+              "hazard": false
+            }
+          ],
+          "edges": [
+            [
+              0,
+              1
+            ]
+          ],
+          "targetId": 1,
+          "layout": {
+            "mode": "rail",
+            "vw": 693,
+            "vh": 320,
+            "ox": 115,
+            "oy": 0,
+            "gs": 1,
+            "dpad": {
+              "x": 2,
+              "y": 105,
+              "cell": 37
+            },
+            "a": {
+              "x": 646,
+              "y": 182,
+              "r": 22
+            },
+            "b": {
+              "x": 619,
+              "y": 140,
+              "r": 22
+            },
+            "leave": {
+              "x": 599,
+              "y": 6,
+              "w": 90,
+              "h": 40
+            }
+          },
+          "biome": "plenty"
+        },
+        "dpadTouch": {
+          "before": {
+            "x": 240,
+            "y": 198
+          },
+          "mid": {
+            "x": 269,
+            "y": 198
+          }
+        },
+        "afterLeave": {
+          "state": "play",
+          "mode": "diorama",
+          "extra": false,
+          "dio": true,
+          "active": false,
+          "dpad": "none",
+          "ab": "none",
+          "top": "none",
+          "hud": [
+            "< SHIP",
+            "JOURNAL 0/3",
+            "MUSIC ON",
+            "ENTER EXPEDITION",
+            "MAP"
+          ]
+        },
+        "snake": {
+          "rooms": 6,
+          "nodes": [
+            {
+              "id": 0,
+              "gx": 1,
+              "gy": 1,
+              "depth": 0,
+              "type": "entry",
+              "doors": [
+                "W",
+                "E",
+                "S"
+              ],
+              "lock": {},
+              "visited": true,
+              "cleared": true,
+              "template": "alcoves",
+              "hazard": false
+            },
+            {
+              "id": 1,
+              "gx": 0,
+              "gy": 1,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "E",
+                "N"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "kegring",
+              "hazard": false
+            },
+            {
+              "id": 2,
+              "gx": 2,
+              "gy": 1,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "W",
+                "S"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "pillar",
+              "hazard": false
+            },
+            {
+              "id": 3,
+              "gx": 1,
+              "gy": 2,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "N"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "kegring",
+              "hazard": false
+            },
+            {
+              "id": 4,
+              "gx": 2,
+              "gy": 2,
+              "depth": 2,
+              "type": "vault",
+              "doors": [
+                "N"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "barricade",
+              "hazard": false
+            },
+            {
+              "id": 5,
+              "gx": 0,
+              "gy": 0,
+              "depth": 2,
+              "type": "alcove",
+              "doors": [
+                "S"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "kegring",
+              "hazard": false
+            }
+          ],
+          "edges": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              0,
+              3
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              1,
+              5
+            ]
+          ],
+          "targetId": 4,
+          "biome": "ancient",
+          "path": [
+            0,
+            2,
+            4
+          ]
+        },
+        "snakeCombat": {
+          "roomId": 1,
+          "template": "kegring",
+          "enemies": 4,
+          "kegs": 8,
+          "crates": 2,
+          "gates": true
+        },
+        "thieves": {
+          "rooms": 9,
+          "nodes": [
+            {
+              "id": 0,
+              "gx": 2,
+              "gy": 2,
+              "depth": 0,
+              "type": "entry",
+              "doors": [
+                "E",
+                "S",
+                "N",
+                "W"
+              ],
+              "lock": {},
+              "visited": true,
+              "cleared": true,
+              "template": "pillar",
+              "hazard": false
+            },
+            {
+              "id": 1,
+              "gx": 3,
+              "gy": 2,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "W"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "alcoves",
+              "hazard": false
+            },
+            {
+              "id": 2,
+              "gx": 2,
+              "gy": 3,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "N",
+                "W",
+                "S"
+              ],
+              "lock": {
+                "W": 2
+              },
+              "visited": false,
+              "cleared": false,
+              "template": "pillar",
+              "hazard": false
+            },
+            {
+              "id": 3,
+              "gx": 1,
+              "gy": 3,
+              "depth": 2,
+              "type": "shrine",
+              "doors": [
+                "E",
+                "W"
+              ],
+              "lock": {
+                "W": 3,
+                "E": 2
+              },
+              "visited": false,
+              "cleared": false,
+              "template": "shrine",
+              "hazard": false
+            },
+            {
+              "id": 4,
+              "gx": 2,
+              "gy": 1,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "S"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "barricade",
+              "hazard": false
+            },
+            {
+              "id": 5,
+              "gx": 1,
+              "gy": 2,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "E",
+                "W"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "pillar",
+              "hazard": false
+            },
+            {
+              "id": 6,
+              "gx": 0,
+              "gy": 2,
+              "depth": 2,
+              "type": "hazard",
+              "doors": [
+                "E"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "bridge",
+              "hazard": true
+            },
+            {
+              "id": 7,
+              "gx": 0,
+              "gy": 3,
+              "depth": 3,
+              "type": "vault",
+              "doors": [
+                "E"
+              ],
+              "lock": {
+                "E": 3
+              },
+              "visited": false,
+              "cleared": false,
+              "template": "kegring",
+              "hazard": false
+            },
+            {
+              "id": 8,
+              "gx": 2,
+              "gy": 4,
+              "depth": 2,
+              "type": "hazard",
+              "doors": [
+                "N"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "bridge",
+              "hazard": true
+            }
+          ],
+          "edges": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              0,
+              4
+            ],
+            [
+              0,
+              5
+            ],
+            [
+              5,
+              6
+            ],
+            [
+              3,
+              7
+            ],
+            [
+              2,
+              8
+            ]
+          ],
+          "targetId": 7,
+          "maxDepth": 3,
+          "biome": "ancient",
+          "path": [
+            0,
+            2,
+            3,
+            7
+          ]
+        },
+        "geometry": {
+          "mode": "rail",
+          "sc": 1.218,
+          "boxes": [
+            {
+              "name": "dpad-up",
+              "r": {
+                "x": 39,
+                "y": 105,
+                "w": 37,
+                "h": 37
+              }
+            },
+            {
+              "name": "dpad-down",
+              "r": {
+                "x": 39,
+                "y": 179,
+                "w": 37,
+                "h": 37
+              }
+            },
+            {
+              "name": "dpad-left",
+              "r": {
+                "x": 2,
+                "y": 142,
+                "w": 37,
+                "h": 37
+              }
+            },
+            {
+              "name": "dpad-right",
+              "r": {
+                "x": 76,
+                "y": 142,
+                "w": 37,
+                "h": 37
+              }
+            },
+            {
+              "name": "btnA",
+              "r": {
+                "x": 622,
+                "y": 158,
+                "w": 48,
+                "h": 48
+              }
+            },
+            {
+              "name": "btnB",
+              "r": {
+                "x": 595,
+                "y": 116,
+                "w": 48,
+                "h": 48
+              }
+            },
+            {
+              "name": "leave",
+              "r": {
+                "x": 599,
+                "y": 6,
+                "w": 90,
+                "h": 40
+              }
+            }
+          ],
+          "overlaps": [],
+          "small": [],
+          "screen": {
+            "x": 115,
+            "y": 0,
+            "w": 480,
+            "h": 320
+          },
+          "minimap": {
+            "x": 513,
+            "y": 4,
+            "w": 76,
+            "h": 72
+          }
+        },
+        "vault": {
+          "roomId": 7,
+          "type": "vault",
+          "payoff": {
+            "revealed": true,
+            "claimed": false,
+            "x": 240,
+            "y": 172
+          },
+          "shrine": null,
+          "cleared": 9
+        },
+        "result": {
+          "kind": "complete",
+          "title": "EXPEDITION COMPLETE",
+          "reward": 320,
+          "lines": [
+            "CAPTAIN DEFEATED - BOUNTY CLAIMED",
+            "ROOMS CLEARED 9/9"
+          ]
+        },
+        "sailBack": {
+          "state": "play",
+          "mode": "sail",
+          "extra": false,
+          "active": false,
+          "dpad": "grid",
+          "ab": "block",
+          "top": "flex",
+          "topCls": "sailbar"
+        }
+      }
+    },
+    {
+      "name": "390x844",
+      "checks": [
+        {
+          "name": "dungeon module loaded",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "chicken diorama exposes expedition pin",
+          "ok": true,
+          "detail": "[\"dungeon-expedition\",\"explore-forage\",\"explore-hunt\"]"
+        },
+        {
+          "name": "chicken diorama HUD shows ENTER EXPEDITION",
+          "ok": true,
+          "detail": "[\"< SHIP\",\"JOURNAL 0/3\",\"MUSIC ON\",\"ENTER EXPEDITION\",\"MAP\"]"
+        },
+        {
+          "name": "Tier 1 cay generates 1-2 rooms",
+          "ok": true,
+          "detail": "rooms=2"
+        },
+        {
+          "name": "Tier 1 biome is plenty",
+          "ok": true,
+          "detail": "plenty"
+        },
+        {
+          "name": "Tier 1 entry starts in play with minimap",
+          "ok": true,
+          "detail": "room=0 type=entry"
+        },
+        {
+          "name": "DOM touch pads hidden during dungeon",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "touch D-pad moves the player",
+          "ok": true,
+          "detail": "240 -> 269"
+        },
+        {
+          "name": "walking through a doorway enters the linked room",
+          "ok": true,
+          "detail": "from 0 to 1 via W player={\"x\":370,\"y\":176}"
+        },
+        {
+          "name": "uncleared room slams iron grates",
+          "ok": true,
+          "detail": "gates=true enemies=3"
+        },
+        {
+          "name": "LEAVE restores G.state=play and closes Extras",
+          "ok": true,
+          "detail": "{\"state\":\"play\",\"extra\":false}"
+        },
+        {
+          "name": "diorama HUD returns with ENTER EXPEDITION after exit",
+          "ok": true,
+          "detail": "[\"< SHIP\",\"JOURNAL 0/3\",\"MUSIC ON\",\"ENTER EXPEDITION\",\"MAP\"]"
+        },
+        {
+          "name": "DOM pads stay hidden while back on the diorama",
+          "ok": true,
+          "detail": "dpad=none ab=none"
+        },
+        {
+          "name": "Tier 2 island generates 4-6 rooms",
+          "ok": true,
+          "detail": "rooms=6"
+        },
+        {
+          "name": "Tier 2 has a branching dead-end loot alcove",
+          "ok": true,
+          "detail": "types=entry,combat,combat,combat,vault,alcove"
+        },
+        {
+          "name": "Tier 2 vault sits at maximum graph depth",
+          "ok": true,
+          "detail": "depth=2"
+        },
+        {
+          "name": "Tier 2 graph has zero orphaned nodes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "combat room locks down with grates and enemies",
+          "ok": true,
+          "detail": "{\"enemies\":4,\"gates\":true}"
+        },
+        {
+          "name": "combat room has powder kegs and destructible crates",
+          "ok": true,
+          "detail": "kegs=8 crates=2"
+        },
+        {
+          "name": "flintlock shot spends ammo",
+          "ok": true,
+          "detail": "8 -> 7"
+        },
+        {
+          "name": "Tier 3 stronghold generates 8-10 rooms",
+          "ok": true,
+          "detail": "rooms=9"
+        },
+        {
+          "name": "Tier 3 vault is strictly at max shortest-path depth",
+          "ok": true,
+          "detail": "vault depth=3 max=3 all=0,1,1,2,1,1,2,3,2"
+        },
+        {
+          "name": "Tier 3 has locked grate doors",
+          "ok": true,
+          "detail": "locked rooms=3 locks=[\"2:{\\\"W\\\":2}\",\"3:{\\\"W\\\":3,\\\"E\\\":2}\",\"7:{\\\"E\\\":3}\"]"
+        },
+        {
+          "name": "Tier 3 has a mid-run campfire shrine",
+          "ok": true,
+          "detail": "types=entry,combat,combat,shrine,combat,combat,hazard,vault,hazard"
+        },
+        {
+          "name": "Tier 3 has hazard rooms",
+          "ok": true,
+          "detail": "hazards=6:bridge,8:bridge"
+        },
+        {
+          "name": "Tier 3 graph connected and non-overlapping",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "seeded layout is deterministic (islandId + quest)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "touch targets >= 44 CSS px (portrait)",
+          "ok": true,
+          "detail": "dpad-up,dpad-down,dpad-left,dpad-right,btnA,btnB,leave"
+        },
+        {
+          "name": "touch controls never overlap playfield or minimap",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "vault room exposes the glowing X payoff after clearing",
+          "ok": true,
+          "detail": "{\"revealed\":true,\"claimed\":false,\"x\":240,\"y\":172}"
+        },
+        {
+          "name": "deep-room payoff completes the expedition",
+          "ok": true,
+          "detail": "{\"phase\":\"result\",\"reward\":320}"
+        },
+        {
+          "name": "exit from sail-launched dungeon restores sail + touch controls",
+          "ok": true,
+          "detail": "{\"state\":\"play\",\"mode\":\"sail\",\"extra\":false,\"active\":false,\"dpad\":\"grid\",\"ab\":\"block\",\"top\":\"flex\",\"topCls\":\"sailbar\"}"
+        },
+        {
+          "name": "roar swatch opens with locked biome",
+          "ok": true,
+          "detail": "roar rooms=9 island=devil"
+        },
+        {
+          "name": "frost swatch opens with locked biome",
+          "ok": true,
+          "detail": "frost rooms=5 island=rimehold"
+        },
+        {
+          "name": "no page errors",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no console errors",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no HTTP errors",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shots": [
+        "dun-390-entry.png",
+        "dun-390-combat.png",
+        "dun-390-alcove-map.png",
+        "dun-390-thieves-entry.png",
+        "dun-390-vault.png",
+        "dun-390-vault-claiming.png",
+        "dun-390-vault-result.png",
+        "dun-390-roar.png",
+        "dun-390-frost.png"
+      ],
+      "errors": {
+        "page": [],
+        "console": [],
+        "http": []
+      },
+      "state": {
+        "hook": {
+          "pins": [
+            {
+              "id": "dungeon-expedition",
+              "name": "DUNGEON EXPEDITION",
+              "sub": "X-MARKS-THE-SPOT - SMALL CAY - 1-2 ROOMS",
+              "primary": "ENTER EXPEDITION",
+              "x": 430,
+              "y": 272
+            },
+            {
+              "id": "explore-forage",
+              "name": "FORAGE THE SHORE",
+              "sub": "WILD PLANTS: 6 RIPE",
+              "primary": "FORAGE",
+              "x": 1155,
+              "y": 735
+            },
+            {
+              "id": "explore-hunt",
+              "name": "HUNT THE WILDS",
+              "sub": "NEAREST: PLUMED FOWL 1/1",
+              "primary": "HUNT",
+              "x": 1991,
+              "y": 235
+            }
+          ],
+          "buttons": [
+            "< SHIP",
+            "JOURNAL 0/3",
+            "MUSIC ON",
+            "ENTER EXPEDITION",
+            "MAP"
+          ]
+        },
+        "chicken": {
+          "rooms": 2,
+          "nodes": [
+            {
+              "id": 0,
+              "gx": 1,
+              "gy": 1,
+              "depth": 0,
+              "type": "entry",
+              "doors": [
+                "W"
+              ],
+              "lock": {},
+              "visited": true,
+              "cleared": true,
+              "template": "pillar",
+              "hazard": false
+            },
+            {
+              "id": 1,
+              "gx": 0,
+              "gy": 1,
+              "depth": 1,
+              "type": "vault",
+              "doors": [
+                "E"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "barricade",
+              "hazard": false
+            }
+          ],
+          "edges": [
+            [
+              0,
+              1
+            ]
+          ],
+          "targetId": 1,
+          "layout": {
+            "mode": "portrait",
+            "vw": 480,
+            "vh": 1039,
+            "ox": 0,
+            "oy": 60,
+            "gs": 1,
+            "dpad": {
+              "x": 14,
+              "y": 485,
+              "cell": 55
+            },
+            "a": {
+              "x": 434,
+              "y": 601,
+              "r": 28
+            },
+            "b": {
+              "x": 362,
+              "y": 551,
+              "r": 28
+            },
+            "leave": {
+              "x": 358,
+              "y": 1,
+              "w": 112,
+              "h": 58
+            }
+          },
+          "biome": "plenty"
+        },
+        "dpadTouch": {
+          "before": {
+            "x": 240,
+            "y": 198
+          },
+          "mid": {
+            "x": 269,
+            "y": 198
+          }
+        },
+        "afterLeave": {
+          "state": "play",
+          "mode": "diorama",
+          "extra": false,
+          "dio": true,
+          "active": false,
+          "dpad": "none",
+          "ab": "none",
+          "top": "none",
+          "hud": [
+            "< SHIP",
+            "JOURNAL 0/3",
+            "MUSIC ON",
+            "ENTER EXPEDITION",
+            "MAP"
+          ]
+        },
+        "snake": {
+          "rooms": 6,
+          "nodes": [
+            {
+              "id": 0,
+              "gx": 1,
+              "gy": 1,
+              "depth": 0,
+              "type": "entry",
+              "doors": [
+                "W",
+                "E",
+                "S"
+              ],
+              "lock": {},
+              "visited": true,
+              "cleared": true,
+              "template": "alcoves",
+              "hazard": false
+            },
+            {
+              "id": 1,
+              "gx": 0,
+              "gy": 1,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "E",
+                "N"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "kegring",
+              "hazard": false
+            },
+            {
+              "id": 2,
+              "gx": 2,
+              "gy": 1,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "W",
+                "S"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "pillar",
+              "hazard": false
+            },
+            {
+              "id": 3,
+              "gx": 1,
+              "gy": 2,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "N"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "kegring",
+              "hazard": false
+            },
+            {
+              "id": 4,
+              "gx": 2,
+              "gy": 2,
+              "depth": 2,
+              "type": "vault",
+              "doors": [
+                "N"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "barricade",
+              "hazard": false
+            },
+            {
+              "id": 5,
+              "gx": 0,
+              "gy": 0,
+              "depth": 2,
+              "type": "alcove",
+              "doors": [
+                "S"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "kegring",
+              "hazard": false
+            }
+          ],
+          "edges": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              0,
+              3
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              1,
+              5
+            ]
+          ],
+          "targetId": 4,
+          "biome": "ancient",
+          "path": [
+            0,
+            2,
+            4
+          ]
+        },
+        "snakeCombat": {
+          "roomId": 1,
+          "template": "kegring",
+          "enemies": 4,
+          "kegs": 8,
+          "crates": 2,
+          "gates": true
+        },
+        "thieves": {
+          "rooms": 9,
+          "nodes": [
+            {
+              "id": 0,
+              "gx": 2,
+              "gy": 2,
+              "depth": 0,
+              "type": "entry",
+              "doors": [
+                "E",
+                "S",
+                "N",
+                "W"
+              ],
+              "lock": {},
+              "visited": true,
+              "cleared": true,
+              "template": "pillar",
+              "hazard": false
+            },
+            {
+              "id": 1,
+              "gx": 3,
+              "gy": 2,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "W"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "alcoves",
+              "hazard": false
+            },
+            {
+              "id": 2,
+              "gx": 2,
+              "gy": 3,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "N",
+                "W",
+                "S"
+              ],
+              "lock": {
+                "W": 2
+              },
+              "visited": false,
+              "cleared": false,
+              "template": "pillar",
+              "hazard": false
+            },
+            {
+              "id": 3,
+              "gx": 1,
+              "gy": 3,
+              "depth": 2,
+              "type": "shrine",
+              "doors": [
+                "E",
+                "W"
+              ],
+              "lock": {
+                "W": 3,
+                "E": 2
+              },
+              "visited": false,
+              "cleared": false,
+              "template": "shrine",
+              "hazard": false
+            },
+            {
+              "id": 4,
+              "gx": 2,
+              "gy": 1,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "S"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "barricade",
+              "hazard": false
+            },
+            {
+              "id": 5,
+              "gx": 1,
+              "gy": 2,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "E",
+                "W"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "pillar",
+              "hazard": false
+            },
+            {
+              "id": 6,
+              "gx": 0,
+              "gy": 2,
+              "depth": 2,
+              "type": "hazard",
+              "doors": [
+                "E"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "bridge",
+              "hazard": true
+            },
+            {
+              "id": 7,
+              "gx": 0,
+              "gy": 3,
+              "depth": 3,
+              "type": "vault",
+              "doors": [
+                "E"
+              ],
+              "lock": {
+                "E": 3
+              },
+              "visited": false,
+              "cleared": false,
+              "template": "kegring",
+              "hazard": false
+            },
+            {
+              "id": 8,
+              "gx": 2,
+              "gy": 4,
+              "depth": 2,
+              "type": "hazard",
+              "doors": [
+                "N"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "bridge",
+              "hazard": true
+            }
+          ],
+          "edges": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              0,
+              4
+            ],
+            [
+              0,
+              5
+            ],
+            [
+              5,
+              6
+            ],
+            [
+              3,
+              7
+            ],
+            [
+              2,
+              8
+            ]
+          ],
+          "targetId": 7,
+          "maxDepth": 3,
+          "biome": "ancient",
+          "path": [
+            0,
+            2,
+            3,
+            7
+          ]
+        },
+        "geometry": {
+          "mode": "portrait",
+          "sc": 0.813,
+          "boxes": [
+            {
+              "name": "dpad-up",
+              "r": {
+                "x": 69,
+                "y": 485,
+                "w": 55,
+                "h": 55
+              }
+            },
+            {
+              "name": "dpad-down",
+              "r": {
+                "x": 69,
+                "y": 595,
+                "w": 55,
+                "h": 55
+              }
+            },
+            {
+              "name": "dpad-left",
+              "r": {
+                "x": 14,
+                "y": 540,
+                "w": 55,
+                "h": 55
+              }
+            },
+            {
+              "name": "dpad-right",
+              "r": {
+                "x": 124,
+                "y": 540,
+                "w": 55,
+                "h": 55
+              }
+            },
+            {
+              "name": "btnA",
+              "r": {
+                "x": 404,
+                "y": 571,
+                "w": 60,
+                "h": 60
+              }
+            },
+            {
+              "name": "btnB",
+              "r": {
+                "x": 332,
+                "y": 521,
+                "w": 60,
+                "h": 60
+              }
+            },
+            {
+              "name": "leave",
+              "r": {
+                "x": 358,
+                "y": 1,
+                "w": 112,
+                "h": 58
+              }
+            }
+          ],
+          "overlaps": [],
+          "small": [],
+          "screen": {
+            "x": 0,
+            "y": 60,
+            "w": 480,
+            "h": 320
+          },
+          "minimap": {
+            "x": 398,
+            "y": 64,
+            "w": 76,
+            "h": 72
+          }
+        },
+        "vault": {
+          "roomId": 7,
+          "type": "vault",
+          "payoff": {
+            "revealed": true,
+            "claimed": false,
+            "x": 240,
+            "y": 172
+          },
+          "shrine": null,
+          "cleared": 9
+        },
+        "result": {
+          "kind": "complete",
+          "title": "EXPEDITION COMPLETE",
+          "reward": 320,
+          "lines": [
+            "CAPTAIN DEFEATED - BOUNTY CLAIMED",
+            "ROOMS CLEARED 9/9"
+          ]
+        },
+        "sailBack": {
+          "state": "play",
+          "mode": "sail",
+          "extra": false,
+          "active": false,
+          "dpad": "grid",
+          "ab": "block",
+          "top": "flex",
+          "topCls": "sailbar"
+        }
+      }
+    }
+  ],
+  "ok": true
+}

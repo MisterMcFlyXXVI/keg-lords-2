@@ -2065,9 +2065,21 @@
     if (!on) return;
     var ab = document.getElementById('abtns');
     if (ab) {
-      var want = g.state === 'play' ? 'none' : '';
+      var want = (g.state === 'play' || (window.Dungeon && Dungeon.active && Dungeon.active())) ? 'none' : '';
       if (ab.style.display !== want) ab.style.display = want;
     }
+  }
+  /* the three pilot isles (small cay, medium island, large stronghold) launch the Dungeon Expedition */
+  function expeditionConfig() {
+    if (!D.islandId || D.intro || D.challenge || !window.Dungeon || !Dungeon.configFor) return null;
+    if (Dungeon.pilots && Dungeon.pilots().indexOf(D.islandId) < 0) return null;
+    try { return Dungeon.configFor(D.islandId); } catch (e) { return null; }
+  }
+  function launchExpedition() {
+    if (!D.islandId || !window.Dungeon) return;
+    D.sel = null; D.modal = null; D.dlg = null; D.book = false;
+    sfx('ui');
+    Dungeon.open({ islandId: D.islandId });
   }
   function toggleMusic() {
     var g = G(); if (!g) return;
@@ -2762,16 +2774,22 @@
       mbtn(S.x1 - 4 - jw, topY, jw, 38, jlab, n >= total ? 'brass' : 'bone', openBook);
       if (!D.sel && !D.modal && !D.book && !D.dlg && !D.challenge) {
         var g = G(), on = g ? !!g.music : true;
-        mbtn(S.x0 + 4, botY, 132, 42, 'MUSIC ' + (on ? 'ON' : 'OFF'), on ? 'bone' : 'steel', toggleMusic);
-        var hintX = S.x0 + 142, hintW = S.w - 270;
-        panel(ctx, hintX, botY, hintW, 42, 'hud');
-        if (S.w >= 560) {
-          text(ctx, 'DRAG TO PAN  OR  PINCH TO ZOOM', hintX + hintW / 2, botY + 14, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+        if (expeditionConfig()) {
+          mbtn(S.x0 + 4, botY, 132, 42, 'MUSIC ' + (on ? 'ON' : 'OFF'), on ? 'bone' : 'steel', toggleMusic);
+          mbtn(S.x0 + 142, botY, S.w - 142 - 114, 42, 'ENTER EXPEDITION', 'brass', launchExpedition);
+          mbtn(S.x1 - 4 - 104, botY, 104, 42, 'MAP', 'brass', openChartMap);
         } else {
-          text(ctx, 'DRAG TO PAN', hintX + hintW / 2, botY + 4, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
-          text(ctx, 'OR PINCH TO ZOOM', hintX + hintW / 2, botY + 22, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+          mbtn(S.x0 + 4, botY, 132, 42, 'MUSIC ' + (on ? 'ON' : 'OFF'), on ? 'bone' : 'steel', toggleMusic);
+          var hintX = S.x0 + 142, hintW = S.w - 270;
+          panel(ctx, hintX, botY, hintW, 42, 'hud');
+          if (S.w >= 560) {
+            text(ctx, 'DRAG TO PAN  OR  PINCH TO ZOOM', hintX + hintW / 2, botY + 14, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+          } else {
+            text(ctx, 'DRAG TO PAN', hintX + hintW / 2, botY + 4, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+            text(ctx, 'OR PINCH TO ZOOM', hintX + hintW / 2, botY + 22, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+          }
+          mbtn(S.x1 - 4 - 118, botY, 118, 42, 'MAP', 'brass', openChartMap);
         }
-        mbtn(S.x1 - 4 - 118, botY, 118, 42, 'MAP', 'brass', openChartMap);
       }
       return;
     }
@@ -2789,10 +2807,16 @@
     btn(368, 6, 106, 15, 'JOURNAL ' + nd + '/' + totald, nd >= totald ? 'brass' : 'steel', openBook);
     if (!D.sel && !D.modal && !D.book && !D.dlg && !D.challenge) {
       var gd = G(), ond = gd ? !!gd.music : true;
-      btn(6, 298, 116, 16, 'MUSIC ' + (ond ? 'ON' : 'OFF'), ond ? 'bone' : 'steel', toggleMusic);
-      panel(ctx, 128, 298, 224, 16, 'hud');
-      text(ctx, 'DRAG TO PAN  OR  PINCH TO ZOOM', 240, 303, { color: 'steel', align: 'center', shadow: 'dark' });
-      btn(358, 298, 116, 16, 'MAP', 'brass', openChartMap);
+      if (expeditionConfig()) {
+        btn(6, 298, 100, 16, 'MUSIC ' + (ond ? 'ON' : 'OFF'), ond ? 'bone' : 'steel', toggleMusic);
+        btn(112, 298, 240, 16, 'ENTER EXPEDITION', 'brass', launchExpedition);
+        btn(358, 298, 116, 16, 'MAP', 'brass', openChartMap);
+      } else {
+        btn(6, 298, 116, 16, 'MUSIC ' + (ond ? 'ON' : 'OFF'), ond ? 'bone' : 'steel', toggleMusic);
+        panel(ctx, 128, 298, 224, 16, 'hud');
+        text(ctx, 'DRAG TO PAN  OR  PINCH TO ZOOM', 240, 303, { color: 'steel', align: 'center', shadow: 'dark' });
+        btn(358, 298, 116, 16, 'MAP', 'brass', openChartMap);
+      }
     }
   }
 
@@ -3165,4 +3189,26 @@
     },
     bookCount: foundCount
   };
+
+  /* Dungeon Expedition pins: the three pilot isles get an active quest pin that launches js/dungeon.js.
+     The pin sits as far as possible from existing hotspots and secrets, near the island middle. */
+  function expeditionPins(ctx) {
+    if (!ctx || !ctx.islandId || !window.Dungeon || !Dungeon.configFor) return [];
+    if (Dungeon.pilots && Dungeon.pilots().indexOf(ctx.islandId) < 0) return [];
+    var cfg = null; try { cfg = Dungeon.configFor(ctx.islandId); } catch (e) { cfg = null; }
+    if (!cfg) return [];
+    var data = ctx.data || {}, spots = (data.hotspots || []).concat(data.secrets || []);
+    var w = data.w || 480, h = data.h || 360, best = { x: Math.round(w / 2), y: Math.round(h / 2) }, bestD = -1e9;
+    for (var gy = 0; gy < 6; gy++) for (var gx = 0; gx < 8; gx++) {
+      var x = Math.round(w * (0.16 + 0.68 * gx / 7)), y = Math.round(h * (0.18 + 0.64 * gy / 5)), md = 1e9;
+      for (var i = 0; i < spots.length; i++) { var d = Math.hypot(spots[i].x - x, spots[i].y - y); if (d < md) md = d; }
+      var score = md - Math.hypot(x - w / 2, y - h / 2) * 0.05;
+      if (score > bestD) { bestD = score; best = { x: x, y: y }; }
+    }
+    return [{
+      id: 'dungeon-expedition', icon: 'quest', x: best.x, y: best.y, name: 'DUNGEON EXPEDITION', sub: cfg.questName + ' - ' + cfg.sub,
+      blurb: cfg.blurb, primary: 'ENTER EXPEDITION', action: 'talk', run: launchExpedition
+    }];
+  }
+  if (window.IslandDiorama && IslandDiorama.registerPins) IslandDiorama.registerPins(expeditionPins);
 })();
