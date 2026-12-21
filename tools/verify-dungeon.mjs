@@ -1,7 +1,7 @@
-/* Keg Lords — Dungeon Expedition rework verification.
+/* Keg Lords — Dungeon Expedition 360 verification.
  * Boots the real game shell in headless Chromium at 844x390 and 390x844, drives
- * js/dungeon.js through its public hooks + real taps/keyboard, and writes
- * screenshots + a JSON report to verify_shots/dungeon-rework/.
+ * js/dungeon.js through its public hooks + real mouse / keyboard / touch input, and writes
+ * screenshots + a JSON report to verify_shots/dungeon-360/.
  */
 import fs from 'node:fs';
 import http from 'node:http';
@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SHOTS = path.join(ROOT, 'verify_shots', 'dungeon-rework');
+const SHOTS = path.join(ROOT, 'verify_shots', 'dungeon-360');
 const REPORT_PATH = path.join(SHOTS, 'report.json');
 const VIEWS = [
   { name: '844x390', short: '844', width: 844, height: 390, dpr: 1 },
@@ -55,6 +55,28 @@ function launchOptions() {
 
 const DIRKEY = { N: 'ArrowUp', S: 'ArrowDown', W: 'ArrowLeft', E: 'ArrowRight' };
 const OPP = { N: 'S', S: 'N', W: 'E', E: 'W' };
+const angDiff = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+const deg = (r) => +(r * 180 / Math.PI).toFixed(1);
+
+function bfsPath(I, startX, startY, goalTest) {
+  const tiles = I.tiles, GW = 30, GH = 20;
+  const ok = (tx, ty) => { if (tx < 0 || ty < 0 || tx >= GW || ty >= GH) return false; const c = tiles[ty * GW + tx]; return c !== '0' && c !== '2'; };
+  const sx = Math.floor(startX / 16), sy = Math.floor(startY / 16);
+  const k0 = sx + ',' + sy, prev = new Map([[k0, null]]), q = [[sx, sy]];
+  while (q.length) {
+    const [x, y] = q.shift();
+    if (goalTest(x, y)) {
+      const path = []; let k = x + ',' + y;
+      while (k) { const p = prev.get(k); if (!p) break; const [px, py] = k.split(',').map(Number); path.unshift([px, py]); k = p; }
+      return path;
+    }
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy, k2 = nx + ',' + ny;
+      if (ok(nx, ny) && !prev.has(k2)) { prev.set(k2, x + ',' + y); q.push([nx, ny]); }
+    }
+  }
+  return null;
+}
 
 async function runView(browser, view, baseUrl) {
   const rec = { name: view.name, checks: [], shots: [], errors: { page: [], console: [], http: [] }, state: {} };
@@ -69,20 +91,23 @@ async function runView(browser, view, baseUrl) {
   page.on('pageerror', (e) => rec.errors.page.push(String((e && e.stack) || e)));
   page.on('console', (msg) => { if (msg.type() === 'error') rec.errors.console.push(msg.text()); });
   page.on('response', (res) => { if (res.status() >= 400) rec.errors.http.push(res.status() + ' ' + res.url()); });
-  const shot = async (name) => { const file = 'dun-' + view.short + '-' + name + '.png'; await page.screenshot({ path: path.join(SHOTS, file), fullPage: false }); rec.shots.push(file); return file; };
+  const cdp = await context.newCDPSession(page);
+  const shot = async (name) => { const file = 'd360-' + view.short + '-' + name + '.png'; await page.screenshot({ path: path.join(SHOTS, file), fullPage: false }); rec.shots.push(file); return file; };
   const waitFor = (fn, arg, timeout) => page.waitForFunction(fn, arg, { timeout: timeout || 30000 });
-  const tapBuffer = async (bx, by) => {
-    const r = await page.evaluate(() => { const c = document.getElementById('screen'), b = c.getBoundingClientRect(); return { l: b.left, t: b.top, w: b.width, h: b.height, bw: Viewport.w, bh: Viewport.h }; });
-    await page.touchscreen.tap(r.l + (bx / r.bw) * r.w, r.t + (by / r.bh) * r.h);
-  };
-  const tapControl = async (ctrl) => {
-    const L = await page.evaluate(() => Dungeon.info().layout);
-    let p = null;
-    if (ctrl === 'leave') p = { x: L.leave.x + L.leave.w / 2, y: L.leave.y + L.leave.h / 2 };
-    else if (ctrl === 'a') p = { x: L.a.x, y: L.a.y };
-    else if (ctrl === 'b') p = { x: L.b.x, y: L.b.y };
-    else if (L.dpad) { const c = L.dpad.cell, col = { up: 1, down: 1, left: 0, right: 2 }[ctrl], row = { up: 0, down: 2, left: 1, right: 1 }[ctrl]; p = { x: L.dpad.x + col * c + c / 2, y: L.dpad.y + row * c + c / 2 }; }
-    if (p) await tapBuffer(p.x, p.y);
+  const info = () => page.evaluate(() => Dungeon.info());
+  let pad = { l: 0, t: 0, w: 1, h: 1, bw: 480, bh: 320 };
+  const refreshPad = async () => { pad = await page.evaluate(() => { const b = document.getElementById('screen').getBoundingClientRect(); return { l: b.left, t: b.top, w: b.width, h: b.height, bw: Viewport.w, bh: Viewport.h }; }); };
+  const clientOf = (bx, by) => ({ x: pad.l + bx / pad.bw * pad.w, y: pad.t + by / pad.bh * pad.h });
+  const tapBuffer = async (bx, by) => { const c = clientOf(bx, by); await page.touchscreen.tap(c.x, c.y); };
+  /* single-finger CDP touch gestures (buffer coordinates) */
+  const tpoint = (bx, by) => { const c = clientOf(bx, by); return [{ x: c.x, y: c.y, id: 1 }]; };
+  const tStart = async (bx, by) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: tpoint(bx, by) }); };
+  const tMove = async (bx, by) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: tpoint(bx, by) }); };
+  const tEnd = async () => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
+  const tDrag = async (x0, y0, x1, y1, holdMs) => {
+    await tStart(x0, y0);
+    for (let i = 1; i <= 4; i++) { await tMove(x0 + (x1 - x0) * i / 4, y0 + (y1 - y0) * i / 4); await page.waitForTimeout(16); }
+    await page.waitForTimeout(holdMs || 0);
   };
   const holdKey = async (key, ms) => { await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key); };
   const arena = async (opts, waitMs) => {
@@ -91,9 +116,8 @@ async function runView(browser, view, baseUrl) {
     await page.evaluate((o) => Dungeon.open(o), opts);
     await waitFor(() => window.Dungeon.active() && Extras.current() === 'dungeon', null, 6000);
     await page.waitForTimeout(waitMs || 750);
-    return page.evaluate(() => Dungeon.info());
+    return info();
   };
-  /* count "grass green" pixels on the live outer canvas (roar/frost must be zero) */
   const greenScan = (x, y, w, h) => page.evaluate(([rx, ry, rw, rh]) => {
     const c = document.getElementById('screen'), g = c.getContext('2d');
     const W = c.width, H = c.height;
@@ -109,14 +133,24 @@ async function runView(browser, view, baseUrl) {
     }
     return { green, total, pct: +(green / total * 100).toFixed(3) };
   }, [x, y, w, h]);
+  const worldForBuffer = (bx, by, I) => {
+    const L = I.layout;
+    if (L.mode === 'portrait') return { x: I.camX - 120 + bx / 2, y: (by - 32) / 2 };
+    return { x: (bx - L.view.x) / (L.gs || 1), y: (by - L.view.y) / (L.gs || 1) };
+  };
+  const bufForWorld = (wx, wy, I) => {
+    const L = I.layout;
+    if (L.mode === 'portrait') return { x: (wx - (I.camX - 120)) * 2, y: wy * 2 + 32 };
+    return { x: L.view.x + wx * (L.gs || 1), y: L.view.y + wy * (L.gs || 1) };
+  };
   const steerCenter = async () => {
     for (let i = 0; i < 46; i++) {
       const p = await page.evaluate(() => { const I = Dungeon.info(); return I ? I.player : null; });
       if (!p) return false;
       const dx = 240 - p.x, dy = 176 - p.y;
       if (Math.abs(dx) < 7 && Math.abs(dy) < 7) return true;
-      if (Math.abs(dx) >= 7) await holdKey(dx > 0 ? 'ArrowRight' : 'ArrowLeft', Math.min(220, Math.max(45, Math.abs(dx) / 108 * 1000 * 0.82)));
-      else await holdKey(dy > 0 ? 'ArrowDown' : 'ArrowUp', Math.min(220, Math.max(45, Math.abs(dy) / 108 * 1000 * 0.82)));
+      if (Math.abs(dx) >= 7) await holdKey(dx > 0 ? 'ArrowRight' : 'ArrowLeft', Math.min(220, Math.max(45, Math.abs(dx) / 112 * 1000 * 0.8)));
+      else await holdKey(dy > 0 ? 'ArrowDown' : 'ArrowUp', Math.min(220, Math.max(45, Math.abs(dy) / 112 * 1000 * 0.8)));
       await page.waitForTimeout(45);
     }
     return false;
@@ -129,11 +163,45 @@ async function runView(browser, view, baseUrl) {
     await page.waitForTimeout(120);
     return page.evaluate(() => Dungeon.info().roomId);
   };
+  const stepTo = async (tx, ty) => {
+    const gx = tx * 16 + 8, gy = ty * 16 + 9;
+    for (let i = 0; i < 14; i++) {
+      const p = await page.evaluate(() => Dungeon.info().player);
+      const dx = gx - p.x, dy = gy - p.y;
+      if (Math.abs(dx) < 5 && Math.abs(dy) < 5) return true;
+      const keys = [];
+      if (dx > 4) keys.push('ArrowRight'); else if (dx < -4) keys.push('ArrowLeft');
+      if (dy > 4) keys.push('ArrowDown'); else if (dy < -4) keys.push('ArrowUp');
+      if (!keys.length) return true;
+      for (const k of keys) await page.keyboard.down(k);
+      await page.waitForTimeout(Math.min(150, Math.max(28, Math.hypot(dx, dy) / 112 * 1000 * 0.62)));
+      for (const k of keys) await page.keyboard.up(k);
+      await page.waitForTimeout(28);
+    }
+    return false;
+  };
+  const ensureCoverUpright = async () => {
+    let I = await info();
+    if (I.covers.some((c) => c.upright && !c.dead)) return { ok: true, I };
+    await page.keyboard.press('KeyX'); await page.waitForTimeout(110);
+    I = await info();
+    if (I.covers.some((c) => c.upright && !c.dead)) return { ok: true, I };
+    const live = I.covers.filter((c) => !c.dead).sort((a, b) => Math.hypot(a.x - I.player.x, a.y - I.player.y) - Math.hypot(b.x - I.player.x, b.y - I.player.y));
+    const cov = live[0];
+    if (!cov) return { ok: false, I };
+    const path = bfsPath(I, I.player.x, I.player.y, (x, y) => Math.hypot(x * 16 + 8 - cov.x, y * 16 + 9 - cov.y) <= 22 && !(x === Math.floor(cov.x / 16) && y === Math.floor(cov.y / 16)));
+    if (!path) return { ok: false, I };
+    for (const [tx, ty] of path) await stepTo(tx, ty);
+    await page.keyboard.press('KeyX'); await page.waitForTimeout(130);
+    I = await info();
+    return { ok: I.covers.some((c) => c.upright && !c.dead), I };
+  };
 
   try {
     await page.goto(baseUrl + '/?dungeon=' + view.short, { waitUntil: 'load', timeout: 120000 });
     await waitFor(() => window.Game && Game.g && Game.state === 'title', null, 120000);
     await page.waitForTimeout(300);
+    await refreshPad();
     const ready = await page.evaluate(() => ({ mod: !!(window.Dungeon && window.Extras && Extras.register), arch: window.Dungeon ? Dungeon.archetypes() : [] }));
     rec.state.archetypes = ready.arch;
     check('dungeon module loaded with 8 archetypes', ready.mod && ready.arch.length === 8, ready.arch.join(','));
@@ -161,29 +229,27 @@ async function runView(browser, view, baseUrl) {
     if (eb) await tapBuffer(eb.x + eb.w / 2, eb.y + eb.h / 2);
     await waitFor(() => window.Dungeon.active() && Game.state === 'extra' && Extras.current() === 'dungeon', null, 8000);
     await page.waitForTimeout(650);
-    let info = await page.evaluate(() => Dungeon.info());
-    rec.state.chicken = { rooms: info.rooms, nodes: info.nodes, edges: info.edges, targetId: info.targetId, layout: info.layout, biome: info.biome, template: info.roomTemplate };
-    check('Tier 1 cay generates 1-2 rooms', info.tier === 1 && info.rooms >= 1 && info.rooms <= 2 && info.nodes.length === info.rooms, 'rooms=' + info.rooms);
-    check('Tier 1 biome is plenty', info.biome === 'plenty', info.biome);
-    check('Tier 1 entry starts in play with minimap', info.phase === 'play' && info.roomId === 0 && info.minimap.w > 0, 'room=' + info.roomId + ' type=' + info.roomType + ' template=' + info.roomTemplate);
+    let I = await info();
+    rec.state.chicken = { rooms: I.rooms, nodes: I.nodes, edges: I.edges, targetId: I.targetId, layout: I.layout, biome: I.biome, template: I.roomTemplate };
+    check('Tier 1 cay generates 1-2 rooms', I.tier === 1 && I.rooms >= 1 && I.rooms <= 2 && I.nodes.length === I.rooms, 'rooms=' + I.rooms);
+    check('Tier 1 biome is plenty', I.biome === 'plenty', I.biome);
+    check('Tier 1 entry starts in play with minimap', I.phase === 'play' && I.roomId === 0 && I.minimap.w > 0, 'room=' + I.roomId + ' type=' + I.roomType + ' template=' + I.roomTemplate);
     check('DOM touch pads hidden during dungeon', await page.evaluate(() => getComputedStyle(document.getElementById('dpad')).display === 'none' && getComputedStyle(document.getElementById('abtns')).display === 'none'));
     await shot('entry');
-    /* real touch D-pad: hold right arm through a real touch press */
-    if (info.layout.dpad) {
-      const L = info.layout, c = L.dpad.cell, px = L.dpad.x + 2 * c + c / 2, py = L.dpad.y + c + c / 2;
-      const before = (await page.evaluate(() => Dungeon.info().player));
-      const r = await page.evaluate(() => { const b = document.getElementById('screen').getBoundingClientRect(); return { l: b.left, t: b.top, w: b.width, h: b.height, bw: Viewport.w, bh: Viewport.h }; });
-      const cx = r.l + px / r.bw * r.w, cy = r.t + py / r.bh * r.h;
-      const cdp = await context.newCDPSession(page);
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx, y: cy, id: 1 }] });
-      await page.waitForTimeout(260);
-      const mid = await page.evaluate(() => Dungeon.info().player);
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-      await page.waitForTimeout(120);
-      rec.state.dpadTouch = { before, mid };
-      check('touch D-pad moves the player', mid.x !== before.x, before.x + ' -> ' + mid.x);
+    /* floating thumbstick: real touch drag at 30 degrees moves the player */
+    {
+      const L = I.layout, sx = L.stick.x + L.stick.w / 2, sy = L.stick.y + L.stick.h / 2;
+      const before = (await info()).player;
+      await tDrag(sx, sy, sx + 30, sy - 18, 230);
+      const mid = (await info()).player;
+      await tEnd();
+      await page.waitForTimeout(90);
+      const dx = mid.x - before.x, dy = mid.y - before.y;
+      const vAng = Math.atan2(dy, dx), tAng = Math.atan2(-18, 30);
+      rec.state.stickTouch = { before, mid, angleDeg: deg(vAng) };
+      check('touch floating thumbstick moves on a 360-degree vector', Math.hypot(dx, dy) > 5 && angDiff(vAng, tAng) < 0.3, 'moved ' + Math.hypot(dx, dy).toFixed(1) + 'px at ' + deg(vAng) + ' deg (want ' + deg(tAng) + ')');
     }
-    await tapControl('leave');
+    await tapBuffer(I.layout.leave.x + I.layout.leave.w / 2, I.layout.leave.y + I.layout.leave.h / 2);
     await waitFor(() => !window.Dungeon.active() && Game.state === 'play' && !Extras.active(), null, 6000);
     await page.waitForTimeout(250);
     const afterLeave = await page.evaluate(() => ({
@@ -191,85 +257,254 @@ async function runView(browser, view, baseUrl) {
       dpad: getComputedStyle(document.getElementById('dpad')).display, ab: getComputedStyle(document.getElementById('abtns')).display,
       hud: (IslandDiorama.state().buttons || []).map((b) => b.label)
     }));
-    rec.state.afterLeave = afterLeave;
     check('LEAVE restores G.state=play and closes Extras', afterLeave.state === 'play' && !afterLeave.extra && !afterLeave.active, JSON.stringify({ state: afterLeave.state, extra: afterLeave.extra }));
     check('diorama HUD returns with ENTER EXPEDITION after exit', afterLeave.dio && afterLeave.mode === 'diorama' && afterLeave.hud.some((l) => /ENTER EXPEDITION/.test(String(l))), JSON.stringify(afterLeave.hud));
     await page.evaluate(() => { IslandDiorama.leave(); });
     await page.waitForTimeout(250);
 
-    /* ---------- 2. Scene catalogue: eight distinct chamber archetypes ---------- */
+    /* ---------- 2. Scene catalogue: seamless floors + 8 archetypes + zero green ---------- */
     const scenes = [
-      { key: 'cove', opts: { islandId: 'chicken', scenic: 'coastal_cove' }, biome: 'plenty', template: 'coastal_cove' },
-      { key: 'dock', opts: { islandId: 'chicken', scenic: 'broken_dock' }, biome: 'plenty', template: 'broken_dock' },
-      { key: 'hillside', opts: { islandId: 'snake', scenic: 'hillside' }, biome: 'ancient', template: 'hillside', combat: true },
-      { key: 'seacave', opts: { islandId: 'snake', scenic: 'sea_cave' }, biome: 'ancient', template: 'sea_cave', combat: true, keg: true },
-      { key: 'roar-magma', opts: { islandId: 'devil', biome: 'roar', tier: 3, scenic: 'magma_cavern' }, biome: 'roar', template: 'magma_cavern', green: true },
-      { key: 'roar-ash', opts: { islandId: 'devil', biome: 'roar', tier: 3, scenic: 'ash_dock' }, biome: 'roar', template: 'ash_dock', green: true },
-      { key: 'frost-shelf', opts: { islandId: 'rimehold', biome: 'frost', tier: 2, scenic: 'ice_shelf' }, biome: 'frost', template: 'ice_shelf', green: true },
-      { key: 'frost-cave', opts: { islandId: 'rimehold', biome: 'frost', tier: 2, scenic: 'glacial_cave' }, biome: 'frost', template: 'glacial_cave', green: true }
+      { key: 'cove', opts: { islandId: 'chicken', scenic: 'coastal_cove' }, biome: 'plenty', template: 'coastal_cove', ground: 'sand' },
+      { key: 'dock', opts: { islandId: 'chicken', scenic: 'broken_dock' }, biome: 'plenty', template: 'broken_dock', ground: 'sand' },
+      { key: 'hillside', opts: { islandId: 'snake', scenic: 'hillside' }, biome: 'ancient', template: 'hillside', combat: true, ground: 'turf/dirt' },
+      { key: 'seacave', opts: { islandId: 'snake', scenic: 'sea_cave' }, biome: 'ancient', template: 'sea_cave', combat: true, keg: true, ground: 'stone/dirt' },
+      { key: 'roar-magma', opts: { islandId: 'devil', biome: 'roar', tier: 3, scenic: 'magma_cavern' }, biome: 'roar', template: 'magma_cavern', ground: 'ash', green: true },
+      { key: 'roar-ash', opts: { islandId: 'devil', biome: 'roar', tier: 3, scenic: 'ash_dock' }, biome: 'roar', template: 'ash_dock', ground: 'ash', green: true },
+      { key: 'frost-shelf', opts: { islandId: 'rimehold', biome: 'frost', tier: 2, scenic: 'ice_shelf' }, biome: 'frost', template: 'ice_shelf', ground: 'snow', green: true },
+      { key: 'frost-cave', opts: { islandId: 'rimehold', biome: 'frost', tier: 2, scenic: 'glacial_cave' }, biome: 'frost', template: 'glacial_cave', ground: 'snow', green: true }
     ];
     rec.state.scenes = {};
     for (const sc of scenes) {
-      info = await arena(sc.opts, 800);
-      let targetInfo = info;
+      I = await arena(sc.opts, 800);
+      let targetInfo = I;
       if (sc.combat) {
         const cid = await page.evaluate((tpl) => {
-          const I = Dungeon.info();
-          const n = I.nodes.find((x) => x.type === 'combat' && x.template === tpl) || I.nodes.find((x) => x.type === 'combat');
+          const Ii = Dungeon.info();
+          const n = Ii.nodes.find((x) => x.type === 'combat' && x.template === tpl) || Ii.nodes.find((x) => x.type === 'combat');
           return n ? n.id : -1;
         }, sc.template);
-        if (cid >= 0) { await page.evaluate((id) => Dungeon.warp(id, false), cid); await page.waitForTimeout(950); targetInfo = await page.evaluate(() => Dungeon.info()); }
+        if (cid >= 0) { await page.evaluate((id) => Dungeon.warp(id, false), cid); await page.waitForTimeout(950); targetInfo = await info(); }
       }
-      const preBoom = targetInfo;
       let boom = false, kegsBefore = targetInfo.kegs, decalsBefore = targetInfo.decals;
       if (sc.combat) {
-        await holdKey('ArrowLeft', 140);
+        await holdKey('ArrowUp', 110);
         await page.keyboard.press('KeyZ');
         await page.waitForTimeout(70);
-        if (sc.keg) {
-          boom = await page.evaluate(() => Dungeon.boom());
-          await page.waitForTimeout(140);
-        }
-        await page.keyboard.press('KeyX');
+        if (sc.keg) { boom = await page.evaluate(() => Dungeon.boom()); await page.waitForTimeout(140); }
+        await page.keyboard.press('KeyC');
         await page.waitForTimeout(70);
       }
-      const postInfo = await page.evaluate(() => Dungeon.info());
-      await shot(sc.key);
+      const seams = await page.evaluate(() => Dungeon.seams());
       const gs = await greenScan(0, 0, 1, 1);
+      const postInfo = await info();
+      await shot(sc.key);
       rec.state.scenes[sc.key] = {
-        biome: preBoom.biome, template: postInfo.roomTemplate, title: postInfo.roomTitle, roomId: postInfo.roomId, phase: postInfo.phase,
-        tileCounts: postInfo.tileCounts, lights: postInfo.lights, decals: postInfo.decals, solids: postInfo.solids, enemies: preBoom.enemies, gates: preBoom.gates,
-        kegsBefore, kegsAfter: postInfo.kegs, boom, green: gs
+        biome: postInfo.biome, template: postInfo.roomTemplate, title: postInfo.roomTitle, roomId: postInfo.roomId, phase: postInfo.phase,
+        tileCounts: postInfo.tileCounts, lights: postInfo.lights, decals: postInfo.decals, solids: postInfo.solids, enemies: targetInfo.enemies, gates: targetInfo.gates,
+        kegsBefore, kegsAfter: postInfo.kegs, boom, green: gs, seams, covers: postInfo.covers.length, ground: sc.ground
       };
       check(sc.key + ': scenic template + biome', postInfo.roomTemplate === sc.template && postInfo.biome === sc.biome, postInfo.roomTemplate + ' / ' + postInfo.biome + ' / "' + postInfo.roomTitle + '"');
-      if (sc.combat) check(sc.key + ': locked combat room with light pools + props', targetInfo.gates === true && targetInfo.enemies >= 1 && targetInfo.lights >= 1, 'enemies=' + targetInfo.enemies + ' gates=' + targetInfo.gates + ' lights=' + targetInfo.lights + ' decals=' + targetInfo.decals);
+      check(sc.key + ': seamless ' + sc.ground + ' floor (zero 16px tile-grid seams)',
+        seams && seams.hRatio > 0 && seams.hRatio <= 1.30 && seams.vRatio > 0 && seams.vRatio <= 1.30 && seams.hN >= 400 && seams.vN >= 400,
+        'h-ratio ' + (seams && seams.hRatio) + ' (' + (seams && seams.hN) + ' px), v-ratio ' + (seams && seams.vRatio) + ' (' + (seams && seams.vN) + ' px)');
+      if (sc.combat) check(sc.key + ': locked combat room with light pools + props', targetInfo.gates === true && targetInfo.enemies >= 1 && targetInfo.lights >= 1, 'enemies=' + targetInfo.enemies + ' gates=' + targetInfo.gates + ' lights=' + targetInfo.lights + ' covers=' + targetInfo.covers.length);
       if (sc.keg) check(sc.key + ': keg blast leaves scorch/splinter decals', boom && postInfo.decals > targetInfo.decals, 'boom=' + boom + ' decals ' + decalsBefore + ' -> ' + postInfo.decals);
       if (sc.green) check(sc.key + ': zero green-grass pixels', gs.green === 0, 'green=' + gs.green + ' of ' + gs.total + ' (' + gs.pct + '%)');
     }
     await page.evaluate(() => { if (Dungeon.active()) Dungeon.close(); });
     await waitFor(() => !window.Dungeon.active(), null, 5000);
 
-    /* ---------- 3. Tier 2 medium island: graph rules + UN-WARPED walk for the real connected minimap ---------- */
-    info = await arena({ islandId: 'snake' }, 500);
-    rec.state.snake = { rooms: info.rooms, nodes: info.nodes, edges: info.edges, targetId: info.targetId, biome: info.biome, path: info.path };
-    const snakeTypes = info.nodes.map((n) => n.type);
-    check('Tier 2 island generates 4-6 rooms', info.tier === 2 && info.rooms >= 4 && info.rooms <= 6, 'rooms=' + info.rooms);
-    check('Tier 2 has a branching dead-end loot alcove', snakeTypes.filter((t) => t === 'alcove').length === 1 && info.nodes.find((n) => n.type === 'alcove').doors.length === 1, 'types=' + snakeTypes.join(','));
-    check('Tier 2 vault sits at maximum graph depth', info.nodes.find((n) => n.id === info.targetId).type === 'vault' && info.nodes.find((n) => n.id === info.targetId).depth === info.maxDepth, 'depth=' + info.maxDepth);
-    check('Tier 2 rooms use the four Plenty/Ancient archetypes', info.nodes.every((n) => ['coastal_cove', 'broken_dock', 'hillside', 'sea_cave'].includes(n.template)), info.nodes.map((n) => n.id + ':' + n.template).join(', '));
-    check('Tier 2 graph has zero orphaned nodes', await page.evaluate(() => {
-      const I = Dungeon.info(), adj = {}; I.edges.forEach((e) => { (adj[e[0]] = adj[e[0]] || []).push(e[1]); (adj[e[1]] = adj[e[1]] || []).push(e[0]); });
-      const seen = new Set([0]), q = [0]; while (q.length) { const c = q.shift(); (adj[c] || []).forEach((n) => { if (!seen.has(n)) { seen.add(n); q.push(n); } }); }
-      const coords = new Set(I.nodes.map((n) => n.gx + ',' + n.gy)); return seen.size === I.nodes.length && coords.size === I.nodes.length;
-    }));
+    /* ---------- 3. 360-degree movement + decoupled mouse aim + fire ---------- */
+    I = await arena({ islandId: 'chicken', scenic: 'coastal_cove' }, 750);
+    {
+      const p0 = I.player;
+      await page.keyboard.down('ArrowRight'); await page.keyboard.down('ArrowDown');
+      await page.waitForTimeout(240);
+      const p1 = (await info()).player;
+      const dvx = p1.x - p0.x, dvy = p1.y - p0.y, vAng = Math.atan2(dvy, dvx);
+      check('360-degree diagonal velocity (WASD/arrows)', Math.hypot(dvx, dvy) > 12 && angDiff(vAng, Math.PI / 4) < 0.2, 'moved ' + Math.hypot(dvx, dvy).toFixed(1) + 'px at ' + deg(vAng) + ' deg (want 45 deg)');
+      /* keep moving down-right while the mouse aims up-left */
+      const I1 = await info();
+      const aimTarget = { x: I1.player.x - 72, y: (I1.player.y - 4) - 58 };
+      const bp = bufForWorld(aimTarget.x, aimTarget.y, I1);
+      const cl = clientOf(bp.x, bp.y);
+      await page.mouse.move(cl.x, cl.y);
+      await page.waitForTimeout(150);
+      const I2 = await info();
+      const p2 = I2.player, p3 = (await page.waitForTimeout(60), (await info()).player);
+      const mAng = Math.atan2(p3.y - p2.y, p3.x - p2.x);
+      const want = Math.atan2(aimTarget.y - (I2.player.y - 4), aimTarget.x - I2.player.x);
+      const aimAng = Math.atan2(I2.aim.y, I2.aim.x);
+      check('mouse cursor aims independently of walk direction', I2.aim.mode === 'mouse' && angDiff(aimAng, want) < 0.3 && angDiff(aimAng, mAng) > 1.0,
+        'aim ' + deg(aimAng) + ' deg vs cursor ' + deg(want) + ' deg; walking ' + deg(mAng) + ' deg');
+      const ammo0 = I2.ammo;
+      await page.mouse.down();
+      await page.waitForTimeout(130);
+      const I3 = await info();
+      await page.mouse.up();
+      await page.keyboard.up('ArrowRight'); await page.keyboard.up('ArrowDown');
+      const sh = I3.playerShots.slice().sort((a, b) => Math.hypot(b.vx, b.vy) - Math.hypot(a.vx, a.vy))[0] || I3.playerShots[I3.playerShots.length - 1];
+      const sAng = sh ? Math.atan2(sh.vy, sh.vx) : 0;
+      rec.state.aim360 = { velDeg: deg(vAng), aimDeg: deg(aimAng), shotDeg: deg(sAng), ammo0, ammo1: I3.ammo, shots: I3.playerShots.length };
+      check('desktop fire (left mouse) shoots along the decoupled aim vector', I3.playerShots.length >= 1 && angDiff(sAng, Math.atan2(I3.aim.y, I3.aim.x)) < 0.25 && I3.ammo < ammo0,
+        'shot ' + deg(sAng) + ' deg, aim ' + deg(Math.atan2(I3.aim.y, I3.aim.x)) + ' deg, ammo ' + ammo0 + ' -> ' + I3.ammo);
+      await page.waitForTimeout(150);
+    }
+    /* touch: 360-degree drag-to-aim / fire pad fires along an arbitrary angle */
+    {
+      const L = (await info()).layout, cx = L.aimPad.x + L.aimPad.w / 2, cy = L.aimPad.y + L.aimPad.h / 2;
+      const dx = -40, dy = -28, want = Math.atan2(dy, dx);
+      const ammo0 = (await info()).ammo;
+      await tDrag(cx, cy, cx + dx, cy + dy, 300);
+      const Ia = await info();
+      await tEnd();
+      await page.waitForTimeout(80);
+      const sh = Ia.playerShots[Ia.playerShots.length - 1];
+      const sAng = sh ? Math.atan2(sh.vy, sh.vx) : 0;
+      const aimAng = Math.atan2(Ia.aim.y, Ia.aim.x);
+      rec.state.aimPadTouch = { wantDeg: deg(want), aimDeg: deg(aimAng), shotDeg: deg(sAng) };
+      check('touch drag-to-aim pad fires along its 360-degree drag vector', Ia.aim.drag === true && Ia.aim.mode === 'touch' && angDiff(aimAng, want) < 0.25 && Ia.playerShots.length >= 1 && angDiff(sAng, want) < 0.25 && Ia.ammo < ammo0,
+        'aim ' + deg(aimAng) + ' deg / shot ' + deg(sAng) + ' deg (drag ' + deg(want) + ' deg), ammo ' + ammo0 + ' -> ' + Ia.ammo);
+      await page.waitForTimeout(120);
+    }
 
-    /* real walk: entry -> neighbour -> second neighbour with Arrow keys only (Dungeon.warp is wrapped to count calls) */
+    /* ---------- 4. Dive-roll i-frames through a live incoming orb + [ROLL] button ---------- */
+    {
+      I = await info();
+      const hp0 = I.hp, rc0 = I.rollCount, sv0 = I.iframeSaves;
+      await page.keyboard.down('ArrowLeft');
+      await page.waitForTimeout(35);
+      const p = (await info()).player;
+      await page.evaluate(([x, y]) => Dungeon.enemyShot(x, y, 150, 0, '#ffd166'), [p.x - 34, p.y - 3]);
+      await page.keyboard.press('Space');
+      await page.waitForTimeout(25);
+      await page.keyboard.up('ArrowLeft');
+      let iframeMax = 0, recMax = 0, saveMax = 0, minHp = 99, rollSeen = false;
+      for (let i = 0; i < 24; i++) {
+        await page.waitForTimeout(24);
+        const s = await page.evaluate(() => { const Ii = Dungeon.info(); return { iframe: Ii.iframe, rec: Ii.recover, hp: Ii.hp, saves: Ii.iframeSaves, roll: Ii.roll }; });
+        if (s.iframe > iframeMax) iframeMax = s.iframe;
+        if (s.rec > recMax) recMax = s.rec;
+        if (s.saves > saveMax) saveMax = s.saves;
+        if (s.hp < minHp) minHp = s.hp;
+        if (s.roll > 0) rollSeen = true;
+      }
+      await page.waitForTimeout(180);
+      const after = await info();
+      rec.state.iframeRoll = { hp0, hpAfter: after.hp, minHp, saves0: sv0, savesAfter: after.iframeSaves, rollCount: after.rollCount, iframeMax, recMax, iframeAfter: after.iframe };
+      check('dive-roll (Space) launches a committed roll with live i-frames', rollSeen && after.rollCount === rc0 + 1 && iframeMax > 0.15, 'rollSeen=' + rollSeen + ' rollCount ' + rc0 + ' -> ' + after.rollCount + ' iframeMax=' + iframeMax.toFixed(2));
+      check('rolling through a live incoming orb takes 0 HP damage (i-frame save)', after.hp === hp0 && minHp === hp0 && saveMax > sv0, 'hp ' + hp0 + ' -> ' + after.hp + ', i-frame passes ' + sv0 + ' -> ' + after.iframeSaves);
+      check('i-frames end with the tuck and leave a short recovery window', after.iframe === 0 && recMax > 0, 'iframe after=' + after.iframe + ' recovery seen=' + recMax.toFixed(2));
+      /* touch [ROLL] button triggers a roll */
+      const L = (await info()).layout, rc1 = (await info()).rollCount;
+      await tapBuffer(L.roll.x, L.roll.y);
+      await page.waitForTimeout(90);
+      const Ir = await info();
+      check('touch [ROLL] button starts a dive-roll', Ir.rollCount === rc1 + 1 && Ir.roll > 0, 'rollCount ' + rc1 + ' -> ' + Ir.rollCount + ' roll=' + Ir.roll);
+      await page.waitForTimeout(520);
+    }
+
+    /* ---------- 5. Flippable cover: [B] flips it upright and it blocks an enemy shot ---------- */
+    {
+      await arena({ islandId: 'snake', scenic: 'hillside' }, 450);
+      await page.evaluate(() => { const Ii = Dungeon.info(); const n = Ii.nodes.find((x) => x.type === 'combat' && x.template === 'hillside') || Ii.nodes.find((x) => x.type === 'combat'); if (n) Dungeon.warp(n.id, false); });
+      await page.waitForTimeout(520);
+      await page.evaluate(() => Dungeon.slay());
+      await page.waitForTimeout(240);
+      I = await info();
+      const tipped0 = I.covers.filter((c) => !c.upright && !c.dead && !c.solid).length;
+      check('combat room starts with knocked-over cover (tables / barricades)', I.covers.length >= 2 && tipped0 === I.covers.length, 'covers=' + I.covers.length + ' tipped=' + tipped0);
+      const flip = await ensureCoverUpright();
+      I = flip.I;
+      const up = I.covers.find((c) => c.upright && !c.dead);
+      check('a real [B] press (KeyX) flips cover upright into a solid shield', flip.ok && up && up.solid === true, up ? up.type + ' at (' + up.x + ',' + up.y + ') hp=' + up.hp + ' solid=' + up.solid : 'none flipped');
+      if (up) {
+        const hpP = I.hp, blocks0 = I.coverBlocks, chp0 = up.hp;
+        const dx = up.x - I.player.x, dy = (up.y - 6) - (I.player.y - 4), dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl;
+        const sx = up.x + ux * 34, sy = (up.y - 6) + uy * 34;
+        await page.evaluate(([x, y, vx, vy]) => Dungeon.enemyShot(x, y, vx, vy, '#ffd166'), [sx, sy, -ux * 150, -uy * 150]);
+        const live0 = (await info()).shots.length;
+        await page.waitForTimeout(480);
+        const Ia = await info();
+        const cov = Ia.covers.find((c) => c.i === up.i);
+        rec.state.coverBlock = { player: Ia.player, cover: cov, hpP, hpAfter: Ia.hp, blocks0, blocksAfter: Ia.coverBlocks, shotsBefore: live0, shotsAfter: Ia.shots.length };
+        check('an enemy orb fired at the player is stopped by the flipped cover', live0 >= 1 && Ia.coverBlocks > blocks0 && Ia.hp === hpP && Ia.shots.length === 0,
+          'coverBlocks ' + blocks0 + ' -> ' + Ia.coverBlocks + ', cover hp ' + chp0 + ' -> ' + (cov ? cov.hp : 'dead') + ', player hp ' + hpP + ' -> ' + Ia.hp);
+        check('flipped cover splinters under fire (loses hp or breaks)', !cov || cov.dead || cov.hp < chp0, cov ? 'hp ' + chp0 + ' -> ' + cov.hp + ' dead=' + cov.dead : 'broken');
+      }
+    }
+
+    /* ---------- 6. Mid-fight capture: auto-lock tap, flipped cover, bullets + 360 dive-roll ---------- */
+    {
+      await arena({ islandId: 'snake', scenic: 'hillside' }, 250);
+      await page.evaluate(() => { const Ii = Dungeon.info(); const n = Ii.nodes.find((x) => x.type === 'combat' && x.id !== 0) || Ii.nodes.find((x) => x.type === 'combat'); if (n) Dungeon.warp(n.id, false); });
+      await page.waitForTimeout(780);
+      const flip = await ensureCoverUpright();
+      let If = flip.I;
+      check('mid-fight combat room: cover flipped upright near the entry', flip.ok, 'covers=' + JSON.stringify(If.covers.map((c) => c.type + ':' + (c.upright ? 'up' : 'down') + ':' + c.hp)));
+      /* tap-to-auto-lock fire pad */
+      {
+        const L = If.layout, cx = L.aimPad.x + L.aimPad.w / 2, cy = L.aimPad.y + L.aimPad.h / 2;
+        const ammo0 = If.ammo, preShots = If.playerShots.length;
+        await tStart(cx, cy);
+        await page.waitForTimeout(210);
+        const Ia = await info();
+        await tEnd();
+        await page.waitForTimeout(60);
+        const el = Ia.enemyList.map((e) => ({ x: e.x, y: e.y - 4, d: Math.hypot(e.x - Ia.player.x, e.y - 4 - (Ia.player.y - 4)) })).sort((a, b) => a.d - b.d)[0];
+        const want = el ? Math.atan2(el.y - (Ia.player.y - 4), el.x - Ia.player.x) : 0;
+        const aimAng = Math.atan2(Ia.aim.y, Ia.aim.x);
+        const fresh = Ia.playerShots.filter((s) => angDiff(Math.atan2(s.vy, s.vx), want) < 0.3 && Math.hypot(s.x - Ia.player.x, s.y - (Ia.player.y - 4)) < 160);
+        const shotOk = fresh.length ? true : Ia.ammo < ammo0;
+        rec.state.autolock = { auto: Ia.aim.auto, wantDeg: deg(want), aimDeg: deg(aimAng), shotsAlive: Ia.playerShots.length, freshShots: fresh.length, enemies: Ia.enemyList.length };
+        check('tap on the fire pad auto-locks the nearest enemy and fires at it', Ia.aim.auto === true && Ia.enemyList.length >= 1 && Ia.ammo < ammo0 && angDiff(aimAng, want) < 0.3 && shotOk,
+          'aim ' + deg(aimAng) + ' deg (enemy ' + deg(want) + ' deg), enemies=' + Ia.enemyList.length + ', ammo ' + ammo0 + ' -> ' + Ia.ammo + ', shots on line=' + fresh.length);
+        await page.waitForTimeout(80);
+        If = await info();
+      }
+      /* stage the roll capture: drag aim, ring the player with fast orbs, roll through them */
+      const L = If.layout, cx = L.aimPad.x + L.aimPad.w / 2, cy = L.aimPad.y + L.aimPad.h / 2;
+      await tDrag(cx, cy, cx - 42, cy - 30, 70);
+      If = await info();
+      const p = If.player, hpP = If.hp;
+      for (let k = 0; k < 7; k++) {
+        const a = k * (Math.PI * 2 / 7) + 0.35, r = 46 + (k % 3) * 6;
+        const sx = p.x + Math.cos(a) * r, sy = (p.y - 3) + Math.sin(a) * r;
+        await page.evaluate(([x, y, vx, vy, col]) => Dungeon.enemyShot(x, y, vx, vy, col), [sx, sy, -Math.cos(a) * 96, -Math.sin(a) * 96, k % 2 ? '#ffd166' : '#c8a0ff']);
+      }
+      await page.keyboard.press('Space');
+      await page.waitForTimeout(95);
+      const Ir = await info();
+      const rollFile = await shot('roll');
+      rec.state.rollShot = { roll: Ir.roll, iframe: Ir.iframe, shots: Ir.shots.length, aimHold: Ir.aim.hold, aimDrag: Ir.aim.drag, coversUp: Ir.covers.filter((c) => c.upright).length, enemies: Ir.enemies, hp: Ir.hp, hpBefore: hpP };
+      check('mid-fight 360 dive-roll capture: rolling + i-frames + bullets + aim indicator + flipped cover',
+        rollFile && Ir.roll > 0 && Ir.iframe > 0 && Ir.shots.length >= 3 && Ir.aim.hold === true && Ir.covers.some((c) => c.upright && !c.dead) && Ir.enemies >= 1,
+        'roll=' + Ir.roll + ' iframe=' + Ir.iframe + ' orbs=' + Ir.shots.length + ' aimHold=' + Ir.aim.hold + ' coverUp=' + Ir.covers.filter((c) => c.upright).length + ' enemies=' + Ir.enemies);
+      await tEnd();
+      await page.waitForTimeout(350);
+      await page.evaluate(() => { if (Dungeon.active()) Dungeon.close(); });
+      await waitFor(() => !window.Dungeon.active(), null, 5000);
+    }
+
+    /* ---------- 7. Tier 2 medium island: graph rules + UN-WARPED walk for the connected minimap ---------- */
+    I = await arena({ islandId: 'snake' }, 500);
+    rec.state.snake = { rooms: I.rooms, nodes: I.nodes, edges: I.edges, targetId: I.targetId, biome: I.biome, path: I.path };
+    const snakeTypes = I.nodes.map((n) => n.type);
+    check('Tier 2 island generates 4-6 rooms', I.tier === 2 && I.rooms >= 4 && I.rooms <= 6, 'rooms=' + I.rooms);
+    check('Tier 2 has a branching dead-end loot alcove', snakeTypes.filter((t) => t === 'alcove').length === 1 && I.nodes.find((n) => n.type === 'alcove').doors.length === 1, 'types=' + snakeTypes.join(','));
+    check('Tier 2 vault sits at maximum graph depth', I.nodes.find((n) => n.id === I.targetId).type === 'vault' && I.nodes.find((n) => n.id === I.targetId).depth === I.maxDepth, 'depth=' + I.maxDepth);
+    check('Tier 2 rooms use the four Plenty/Ancient archetypes', I.nodes.every((n) => ['coastal_cove', 'broken_dock', 'hillside', 'sea_cave'].includes(n.template)), I.nodes.map((n) => n.id + ':' + n.template).join(', '));
+    check('Tier 2 graph has zero orphaned nodes', await page.evaluate(() => {
+      const Ii = Dungeon.info(), adj = {}; Ii.edges.forEach((e) => { (adj[e[0]] = adj[e[0]] || []).push(e[1]); (adj[e[1]] = adj[e[1]] || []).push(e[0]); });
+      const seen = new Set([0]), q = [0]; while (q.length) { const c = q.shift(); (adj[c] || []).forEach((n) => { if (!seen.has(n)) { seen.add(n); q.push(n); } }); }
+      const coords = new Set(Ii.nodes.map((n) => n.gx + ',' + n.gy)); return seen.size === Ii.nodes.length && coords.size === Ii.nodes.length;
+    }));
     await page.evaluate(() => {
       window.__warps = 0;
       if (!Dungeon.__origWarp) Dungeon.__origWarp = Dungeon.warp;
       Dungeon.warp = function () { window.__warps++; return Dungeon.__origWarp.apply(Dungeon, arguments); };
     });
-    const start = await page.evaluate(() => { const I = Dungeon.info(); return { roomId: I.roomId, cleared: I.cleared, nodes: I.nodes.map((n) => ({ id: n.id, doors: n.doors, lock: n.lock, type: n.type, depth: n.depth })), targetId: I.targetId }; });
+    const start = await page.evaluate(() => { const Ii = Dungeon.info(); return { roomId: Ii.roomId, cleared: Ii.cleared, nodes: Ii.nodes.map((n) => ({ id: n.id, doors: n.doors, lock: n.lock, type: n.type, depth: n.depth })), targetId: Ii.targetId }; });
     rec.state.walk = { legs: [], start: { roomId: start.roomId, cleared: start.cleared } };
     const nodeById = (id) => start.nodes.find((n) => n.id === id);
     const walkLeg = async (dir, label) => {
@@ -277,7 +512,7 @@ async function runView(browser, view, baseUrl) {
       const beforeId = await page.evaluate(() => Dungeon.info().roomId);
       const entered = await exitVia(dir);
       await page.waitForTimeout(260);
-      const after = await page.evaluate(() => Dungeon.info());
+      const after = await info();
       const gatesSlammed = after.roomId !== beforeId && after.gates === true;
       let slain = 0;
       if (after.roomId !== beforeId) {
@@ -285,17 +520,14 @@ async function runView(browser, view, baseUrl) {
         slain = await page.evaluate(() => Dungeon.slay());
         await page.waitForTimeout(450);
       }
-      const cleared = await page.evaluate(() => Dungeon.info());
+      const cleared = await info();
       rec.state.walk.legs.push({ label, dir, from: beforeId, to: after.roomId, gatesSlammed, slain, clearedNow: cleared.cleared, player: cleared.player, enemiesBeforeSlay: after.enemies });
       return { entered, info: cleared, gatesSlammed, after };
     };
-    /* leg 1: pick an unlocked door from the entry room */
-    const edges = info.edges;
     const neighbourFor = async (id, d) => page.evaluate(([rid, dir]) => {
-      const I = Dungeon.info();
-      /* doors are symmetric: the neighbour is the node that has the opposite door one grid step away */
-      const me = I.nodes[rid], dx = { N: 0, S: 0, E: 1, W: -1 }[dir], dy = { N: -1, S: 1, E: 0, W: 0 }[dir];
-      const n = I.nodes.find((x) => x.gx === me.gx + dx && x.gy === me.gy + dy);
+      const Ii = Dungeon.info();
+      const me = Ii.nodes[rid], dx = { N: 0, S: 0, E: 1, W: -1 }[dir], dy = { N: -1, S: 1, E: 0, W: 0 }[dir];
+      const n = Ii.nodes.find((x) => x.gx === me.gx + dx && x.gy === me.gy + dy);
       return n ? n.id : -1;
     }, [id, d]);
     const n0 = nodeById(0);
@@ -320,7 +552,6 @@ async function runView(browser, view, baseUrl) {
     rec.state.walk.leg1 = leg1 ? { to: leg1.info.roomId, gatesSlammed: leg1.gatesSlammed, cleared: leg1.clearedNow } : null;
     check('leg 1: real Arrow-key doorway walk enters the linked room', leg1 && leg1.info.roomId === nb1, 'room ' + nb1 + ' player=' + JSON.stringify(leg1 && leg1.info.player));
     if (leg1 && leg1.after.enemies > 0) check('leg 1: uncleared room slams iron grates', leg1.gatesSlammed === true, 'gates=' + leg1.after.gates + ' enemies=' + leg1.after.enemies);
-    /* leg 2: from room nb1 through a different doorway (not back to entry) to a third room */
     let dir2 = null, nb2 = -1;
     const n1 = nodeById(nb1);
     if (n1) {
@@ -332,95 +563,95 @@ async function runView(browser, view, baseUrl) {
     if (leg1 && dir2) leg2 = await walkLeg(dir2, 'room ' + nb1 + ' -> room ' + nb2);
     rec.state.walk.leg2 = leg2 ? { to: leg2.info.roomId, gatesSlammed: leg2.gatesSlammed, cleared: leg2.clearedNow } : null;
     await page.waitForTimeout(950);
-    const walkInfo = await page.evaluate(() => Dungeon.info());
+    const walkInfo = await info();
     const visited = walkInfo.nodes.filter((n) => n.visited).map((n) => n.id);
     rec.state.walk.end = { roomId: walkInfo.roomId, visited, cleared: walkInfo.cleared, warps: await page.evaluate(() => window.__warps), player: walkInfo.player, phase: walkInfo.phase };
     check('leg 2: second adjacent room reached without Dungeon.warp', leg2 && leg2.info.roomId === nb2 && nb2 !== 0 && nb2 !== nb1, 'room ' + walkInfo.roomId + ' (path 0 -> ' + nb1 + ' -> ' + nb2 + ')');
     check('real walk covered >= 3 visited + >= 3 cleared rooms with zero warp calls', visited.length >= 3 && walkInfo.cleared >= 3 && rec.state.walk.end.warps === 0, 'visited=' + visited.join(',') + ' cleared=' + walkInfo.cleared + ' warps=' + rec.state.walk.end.warps);
     await shot('minimap');
-
     await page.evaluate(() => { if (Dungeon.__origWarp) Dungeon.warp = Dungeon.__origWarp; if (Dungeon.active()) Dungeon.close(); });
     await waitFor(() => !window.Dungeon.active(), null, 5000);
 
-    /* ---------- 4. Tier 3 stronghold: locks, hazards, shrine, vault at max depth ---------- */
-    info = await arena({ islandId: 'thieves' }, 650);
-    rec.state.thieves = { rooms: info.rooms, nodes: info.nodes, edges: info.edges, targetId: info.targetId, maxDepth: info.maxDepth, biome: info.biome, path: info.path, templates: info.nodes.map((n) => n.id + ':' + n.template) };
-    const locked = info.nodes.filter((n) => n.lock && Object.keys(n.lock).length);
-    const vault = info.nodes.find((n) => n.id === info.targetId);
-    const depths = info.nodes.map((n) => n.depth);
-    check('Tier 3 stronghold generates 8-10 rooms', info.tier === 3 && info.rooms >= 8 && info.rooms <= 10, 'rooms=' + info.rooms);
-    check('Tier 3 vault is strictly at max shortest-path depth', vault.type === 'vault' && vault.depth === info.maxDepth && info.maxDepth >= 3, 'vault depth=' + vault.depth + ' max=' + info.maxDepth + ' all=' + depths.join(','));
+    /* ---------- 8. Tier 3 stronghold: locks, hazards, shrine, vault at max depth ---------- */
+    I = await arena({ islandId: 'thieves' }, 650);
+    rec.state.thieves = { rooms: I.rooms, nodes: I.nodes, edges: I.edges, targetId: I.targetId, maxDepth: I.maxDepth, biome: I.biome, path: I.path, templates: I.nodes.map((n) => n.id + ':' + n.template) };
+    const locked = I.nodes.filter((n) => n.lock && Object.keys(n.lock).length);
+    const vault = I.nodes.find((n) => n.id === I.targetId);
+    check('Tier 3 stronghold generates 8-10 rooms', I.tier === 3 && I.rooms >= 8 && I.rooms <= 10, 'rooms=' + I.rooms);
+    check('Tier 3 vault is strictly at max shortest-path depth', vault.type === 'vault' && vault.depth === I.maxDepth && I.maxDepth >= 3, 'vault depth=' + vault.depth + ' max=' + I.maxDepth);
     check('Tier 3 has locked grate doors', locked.length >= 1, 'locked rooms=' + locked.length + ' locks=' + JSON.stringify(locked.map((n) => n.id + ':' + JSON.stringify(n.lock))));
-    check('Tier 3 has a mid-run campfire shrine', info.nodes.some((n) => n.type === 'shrine'), 'types=' + info.nodes.map((n) => n.type).join(','));
-    check('Tier 3 has hazard rooms built from hazard archetypes', info.nodes.some((n) => n.hazard), 'hazards=' + info.nodes.filter((n) => n.hazard).map((n) => n.id + ':' + n.template).join(','));
+    check('Tier 3 has a mid-run campfire shrine', I.nodes.some((n) => n.type === 'shrine'), 'types=' + I.nodes.map((n) => n.type).join(','));
+    check('Tier 3 has hazard rooms built from hazard archetypes', I.nodes.some((n) => n.hazard), 'hazards=' + I.nodes.filter((n) => n.hazard).map((n) => n.id + ':' + n.template).join(','));
     check('Tier 3 graph connected and non-overlapping', await page.evaluate(() => {
-      const I = Dungeon.info(), adj = {}; I.edges.forEach((e) => { (adj[e[0]] = adj[e[0]] || []).push(e[1]); (adj[e[1]] = adj[e[1]] || []).push(e[0]); });
+      const Ii = Dungeon.info(), adj = {}; Ii.edges.forEach((e) => { (adj[e[0]] = adj[e[0]] || []).push(e[1]); (adj[e[1]] = adj[e[1]] || []).push(e[0]); });
       const seen = new Set([0]), q = [0]; while (q.length) { const c = q.shift(); (adj[c] || []).forEach((n) => { if (!seen.has(n)) { seen.add(n); q.push(n); } }); }
-      const coords = new Set(I.nodes.map((n) => n.gx + ',' + n.gy));
-      let sym = true; I.edges.forEach((e) => { const a = I.nodes[e[0]], b = I.nodes[e[1]]; const man = Math.abs(a.gx - b.gx) + Math.abs(a.gy - b.gy); if (man !== 1) sym = false; });
-      return seen.size === I.nodes.length && coords.size === I.nodes.length && sym;
+      const coords = new Set(Ii.nodes.map((n) => n.gx + ',' + n.gy));
+      let sym = true; Ii.edges.forEach((e) => { const a = Ii.nodes[e[0]], b = Ii.nodes[e[1]]; const man = Math.abs(a.gx - b.gx) + Math.abs(a.gy - b.gy); if (man !== 1) sym = false; });
+      return seen.size === Ii.nodes.length && coords.size === Ii.nodes.length && sym;
     }));
-    /* determinism: reopen same config and compare */
-    const sig = JSON.stringify(info.nodes.map((n) => [n.gx, n.gy, n.type, n.template, n.doors.join('')]).concat([info.targetId]));
+    const sig = JSON.stringify(I.nodes.map((n) => [n.gx, n.gy, n.type, n.template, n.doors.join('')]).concat([I.targetId]));
     await page.evaluate(() => { Dungeon.close(); });
     await waitFor(() => !window.Dungeon.active(), null, 5000);
     await page.evaluate(() => Dungeon.open({ islandId: 'thieves' }));
     await waitFor(() => window.Dungeon.active() && Extras.current() === 'dungeon', null, 6000);
     await page.waitForTimeout(450);
-    info = await page.evaluate(() => Dungeon.info());
-    const sig2 = JSON.stringify(info.nodes.map((n) => [n.gx, n.gy, n.type, n.template, n.doors.join('')]).concat([info.targetId]));
+    I = await info();
+    const sig2 = JSON.stringify(I.nodes.map((n) => [n.gx, n.gy, n.type, n.template, n.doors.join('')]).concat([I.targetId]));
     check('seeded layout is deterministic (islandId + quest)', sig === sig2);
 
-    /* framing + touch geometry check */
+    /* framing + touch geometry check: every control >= 44x44 CSS px, zero overlaps */
     const geo = await page.evaluate(() => {
-      const I = Dungeon.info(), L = I.layout, b = document.getElementById('screen').getBoundingClientRect();
-      const sc = b.width / Viewport.w, scr = I.screen, mm = I.minimap, out = { mode: L.mode, sc: +sc.toFixed(3), vw: L.vw, vh: L.vh, boxes: [], overlaps: [], small: [], view: L.view, deck: L.deck };
-      function rectHit2(a, c) { return a.x < c.x + c.w && a.x + a.w > c.x && a.y < c.y + c.h && a.y + a.h > c.y; }
-      function add(name, r, cssW, cssH) {
-        out.boxes.push({ name, r, css: [+cssW.toFixed(1), +cssH.toFixed(1)] });
-        if (cssW < 44 - 0.01 || cssH < 44 - 0.01) out.small.push(name + ' ' + cssW.toFixed(1) + 'x' + cssH.toFixed(1));
-        if ((name !== 'minimap' && name !== 'screen') && (rectHit2(r, scr) || rectHit2(r, mm))) out.overlaps.push(name);
+      const Ii = Dungeon.info(), L = Ii.layout, b = document.getElementById('screen').getBoundingClientRect();
+      const sc = b.width / Viewport.w, scr = Ii.screen, mm = Ii.minimap, out = { mode: L.mode, sc: +sc.toFixed(3), vw: L.vw, vh: L.vh, boxes: [], overlaps: [], small: [], view: L.view, deck: L.deck };
+      function ov(a, c) { return a.x < c.x + c.w && a.x + a.w > c.x && a.y < c.y + c.h && a.y + a.h > c.y; }
+      function add(name, r) {
+        const css = [+(r.w * sc).toFixed(1), +(r.h * sc).toFixed(1)];
+        out.boxes.push({ name, r, css });
+        if (css[0] < 44 - 0.01 || css[1] < 44 - 0.01) out.small.push(name + ' ' + css[0] + 'x' + css[1]);
       }
-      if (L.dpad) {
-        const c = L.dpad.cell;
-        [['dpad-up', 1, 0], ['dpad-down', 1, 2], ['dpad-left', 0, 1], ['dpad-right', 2, 1]].forEach((d) => { const r = { x: L.dpad.x + d[1] * c, y: L.dpad.y + d[2] * c, w: c, h: c }; add(d[0], r, c * sc, c * sc); });
+      if (L.stick) add('stick', { x: L.stick.x, y: L.stick.y, w: L.stick.w, h: L.stick.h });
+      if (L.aimPad) add('aimPad', { x: L.aimPad.x, y: L.aimPad.y, w: L.aimPad.w, h: L.aimPad.h });
+      if (L.roll) add('roll', { x: L.roll.x - L.roll.r - 2, y: L.roll.y - L.roll.r - 2, w: 2 * L.roll.r + 4, h: 2 * L.roll.r + 4 });
+      if (L.b) add('btnB', { x: L.b.x - L.b.r - 2, y: L.b.y - L.b.r - 2, w: 2 * L.b.r + 4, h: 2 * L.b.r + 4 });
+      if (L.leave) add('leave', L.leave);
+      for (let i = 0; i < out.boxes.length; i++) {
+        const r = out.boxes[i].r, nm = out.boxes[i].name;
+        if (ov(r, scr)) out.overlaps.push(nm + '/screen');
+        if (ov(r, mm)) out.overlaps.push(nm + '/minimap');
+        for (let j = i + 1; j < out.boxes.length; j++) if (ov(r, out.boxes[j].r)) out.overlaps.push(nm + '/' + out.boxes[j].name);
       }
-      if (L.a) add('btnA', { x: L.a.x - L.a.r - 2, y: L.a.y - L.a.r - 2, w: 2 * L.a.r + 4, h: 2 * L.a.r + 4 }, (2 * L.a.r + 4) * sc, (2 * L.a.r + 4) * sc);
-      if (L.b) add('btnB', { x: L.b.x - L.b.r - 2, y: L.b.y - L.b.r - 2, w: 2 * L.b.r + 4, h: 2 * L.b.r + 4 }, (2 * L.b.r + 4) * sc, (2 * L.b.r + 4) * sc);
-      if (L.leave) add('leave', { x: L.leave.x, y: L.leave.y, w: L.leave.w, h: L.leave.h }, L.leave.w * sc, L.leave.h * sc);
       out.screen = scr; out.minimap = mm;
       return out;
     });
     rec.state.geometry = geo;
+    check('touch controls >= 44x44 CSS px with zero overlaps (' + geo.mode + ')', geo.small.length === 0 && geo.overlaps.length === 0,
+      (geo.small.length ? 'small: ' + geo.small.join(', ') + ' | ' : '') + (geo.overlaps.length ? 'overlaps: ' + geo.overlaps.join(', ') + ' | ' : '') + geo.boxes.map((b) => b.name + ':' + b.css.join('x')).join(' '));
     if (geo.mode === 'rail') {
-      check('landscape uses edge rail layout (844x390 -> ' + geo.vw + 'x' + geo.vh + ')', geo.vw >= 640 && geo.vh <= 500, 'ox=' + JSON.stringify(geo.view));
-      check('touch targets >= 44 CSS px (' + geo.mode + ')', geo.small.length === 0, geo.small.join(', ') || geo.boxes.map((b) => b.name + ':' + b.css.join('x')).join(' '));
-      check('touch controls never overlap playfield or minimap', geo.overlaps.length === 0, geo.overlaps.join(','));
+      check('landscape uses edge rail layout (844x390 -> ' + geo.vw + 'x' + geo.vh + ')', geo.vw >= 640 && geo.vh <= 500 && geo.boxes.every((b) => b.r.x + b.r.w <= geo.view.x + 0.5 || b.r.x >= geo.view.x + geo.view.w - 0.5),
+        'view x=' + geo.view.x + ' w=' + geo.view.w + ' of ' + geo.vw);
     } else if (geo.mode === 'portrait') {
       const pct = geo.view.h / geo.vh * 100;
       check('portrait viewport fills upper 65-70% of screen', pct >= 64.5 && pct <= 70.5, pct.toFixed(1) + '% (' + geo.view.w + 'x' + geo.view.h + ' of ' + geo.vw + 'x' + geo.vh + ')');
-      check('touch targets >= 44 CSS px (' + geo.mode + ')', geo.small.length === 0, geo.small.join(', ') || geo.boxes.map((b) => b.name + ':' + b.css.join('x')).join(' '));
       check('touch controls docked in the deck strip below the viewport', geo.boxes.every((b) => b.r.y >= geo.view.h - 0.5), geo.boxes.map((b) => b.name + '@' + b.r.y).join(' '));
-      check('touch controls never overlap playfield or minimap', geo.overlaps.length === 0, geo.overlaps.join(','));
     } else check('desktop layout', geo.mode === 'desktop', geo.mode);
 
     /* vault payoff -> result -> leave */
-    await page.evaluate(() => { const I = Dungeon.info(); Dungeon.warp(I.targetId, true); Dungeon.reveal(); });
+    await page.evaluate(() => { const Ii = Dungeon.info(); Dungeon.warp(Ii.targetId, true); Dungeon.reveal(); });
     await page.waitForTimeout(350);
     await holdKey('ArrowUp', 150);
-    await page.waitForTimeout(450);
-    info = await page.evaluate(() => Dungeon.info());
-    rec.state.vault = { roomId: info.roomId, type: info.roomType, template: info.roomTemplate, payoff: info.payoff, cleared: info.cleared };
-    check('vault room exposes the glowing X payoff after clearing', info.roomType === 'vault' && info.payoff && info.payoff.revealed && !info.payoff.claimed, JSON.stringify(info.payoff));
+    await page.waitForTimeout(420);
+    I = await info();
+    rec.state.vault = { roomId: I.roomId, type: I.roomType, template: I.roomTemplate, payoff: I.payoff, cleared: I.cleared };
+    check('vault room exposes the glowing X payoff after clearing', I.roomType === 'vault' && I.payoff && I.payoff.revealed && !I.payoff.claimed, JSON.stringify(I.payoff));
     await shot('vault');
     await page.keyboard.press('KeyX');
     await page.waitForTimeout(250);
     await shot('vault-claiming');
     await waitFor(() => Dungeon.info().phase === 'result', null, 6000);
     await page.waitForTimeout(350);
-    info = await page.evaluate(() => Dungeon.info());
-    rec.state.result = info.result;
-    check('deep-room payoff completes the expedition', info.phase === 'result' && info.result && info.result.kind === 'complete' && info.result.reward > 0, JSON.stringify({ phase: info.phase, reward: info.result && info.result.reward }));
+    I = await info();
+    rec.state.result = I.result;
+    check('deep-room payoff completes the expedition', I.phase === 'result' && I.result && I.result.kind === 'complete' && I.result.reward > 0, JSON.stringify({ phase: I.phase, reward: I.result && I.result.reward }));
     await page.waitForTimeout(450);
     await shot('vault-result');
     await page.keyboard.press('Enter');
@@ -449,7 +680,7 @@ async function runView(browser, view, baseUrl) {
 const { server, url } = await startServer();
 fs.mkdirSync(SHOTS, { recursive: true });
 const browser = await chromium.launch(launchOptions());
-const report = { gate: 'dungeon-rework', when: new Date().toISOString(), views: [] };
+const report = { gate: 'dungeon-360', when: new Date().toISOString(), views: [] };
 try {
   for (const v of VIEWS) {
     console.log('== ' + v.name + ' ==');

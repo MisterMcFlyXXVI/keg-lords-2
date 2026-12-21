@@ -4,8 +4,11 @@
      Tier 3 strongholds: 8-10 rooms, locked grates, hazards, campfire shrine, Vault at max graph depth.
    All gameplay renders into an internal 480x320 GBA buffer (imageSmoothingEnabled=false,
    1 px #14100d outlines, 4-tone Bayer-dithered ramps, 1-2 px contact shadows, 3/4 wall facades
-   drawn in a Y-sorted queue, dithered light pools). The expedition runs as Extras mode 'dungeon'
-   and exits back to G.state='play'. */
+   drawn in a Y-sorted queue, dithered light pools). Floors are baked offscreen with continuous
+   pixel noise (zero 16x16 tile seams); outlines only sit on geometry breaks (cliffs, docks, rims).
+   Twin-stick 360 degree play: WASD/arrows or floating thumbstick move, mouse or drag-pad aim,
+   [ROLL] dive-roll with i-frames, [B] flips tables/barricades upright as bullet-blocking cover.
+   The expedition runs as Extras mode 'dungeon' and exits back to G.state='play'. */
 (function () {
   'use strict';
 
@@ -123,6 +126,22 @@
     return function () { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
   }
   function ri(rng, a, b) { return a + Math.floor(rng() * (b - a + 1)); }
+  function hash2(ix, iy, seed) {
+    var h = (Math.imul(ix | 0, 374761393) + Math.imul(iy | 0, 668265263) + Math.imul(seed | 0, 2246822519)) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+  function vnoise(x, y, seed) {
+    var ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+    fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+    var a = hash2(ix, iy, seed), b = hash2(ix + 1, iy, seed), c = hash2(ix, iy + 1, seed), d = hash2(ix + 1, iy + 1, seed);
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+  }
+  function fbm(x, y, seed, oct) {
+    var v = 0, amp = 0.5, f = 1, norm = 0;
+    for (var i = 0; i < oct; i++) { v += vnoise(x * f, y * f, seed + i * 131) * amp; norm += amp; f *= 2.07; amp *= 0.5; }
+    return v / norm;
+  }
 
   function sfx(n) { try { if (window.Chiptune && Chiptune.sfx) Chiptune.sfx(n); } catch (e) { } }
   function text(ctx, s, x, y, o) { if (window.Art && Art.text) Art.text(ctx, s, x, y, o || {}); }
@@ -209,38 +228,142 @@
   }
   function archLabel(id) { return (ARCH[id] && ARCH[id].label) || 'CHAMBER'; }
   /* ------------------------------------------------------------ biome tile pack & prop sprites */
-  function bakeFloor(p, v) {
-    var c = cv(16, 16), g = gc(c);
-    R(g, p.floor[v % p.floor.length], 0, 0, 16, 16);
-    if (p.kind === 'sand') {
-      dith(g, p.seam, 0, 12, 16, 4, 3); dith(g, p.floorHi, 2, 2, 12, 3, 4);
-      if (v === 0) { R(g, p.seam, 0, 15, 16, 1); PX(g, p.floorHi, 4, 6); PX(g, p.floorDk, 11, 9); }
-      else if (v === 1) { line(g, 3, 8, 7, 9, p.floorDk, 1); line(g, 8, 10, 12, 10, p.floorHi, 1); PX(g, p.floorHi, 4, 3); PX(g, p.floorDk, 12, 5); }
-      else if (v === 2) { dith(g, p.moss[0], 2, 2, 7, 4, 6); PX(g, p.moss[1], 3, 3); PX(g, p.moss[2], 6, 4); PX(g, p.floorHi, 11, 11); PX(g, p.floorDk, 3, 11); }
-      else { PX(g, p.decal, 5, 5); PX(g, p.decal, 6, 6); PX(g, p.floorDk, 10, 12); PX(g, p.floorHi, 2, 7); R(g, p.seam, 9, 3, 3, 1); }
-      R(g, p.seam, 0, 15, 16, 1); dith(g, p.floorDk, 0, 14, 16, 2, 4);
-    } else if (p.kind === 'stone') {
-      R(g, p.seam, 0, 0, 16, 1); R(g, p.seam, 0, 0, 1, 16); R(g, p.floorHi, 1, 1, 14, 1); dith(g, p.floorDk, 0, 14, 16, 2, 5);
-      if (v === 0) { R(g, p.seam, 0, 8, 9, 1); R(g, p.seam, 8, 8, 1, 8); PX(g, p.floorHi, 12, 3); }
-      else if (v === 1) { line(g, 3, 3, 7, 6, p.seam, 1); line(g, 7, 6, 9, 9, p.seam, 1); PX(g, p.floorHi, 11, 4); PX(g, p.floorDk, 12, 11); }
-      else if (v === 2) { dith(g, p.moss[0], 2, 9, 9, 5, 7); PX(g, p.moss[1], 3, 10); PX(g, p.moss[1], 7, 11); PX(g, p.moss[2], 5, 13); PX(g, p.floorHi, 12, 5); }
-      else { R(g, p.floorHi, 3, 5, 4, 1); R(g, p.floorDk, 9, 11, 4, 1); PX(g, p.decal, 12, 3); PX(g, p.decal, 3, 12); }
-    } else if (p.kind === 'basalt') {
-      dith(g, p.floorDk, 0, 12, 16, 4, 5); dith(g, p.floorHi, 2, 1, 12, 2, 3);
-      if (v === 0) { line(g, 2, 3, 6, 7, p.seam, 1); line(g, 6, 7, 5, 11, p.seam, 1); PX(g, p.floorHi, 12, 12); }
-      else if (v === 1) { R(g, p.seam, 3, 9, 9, 1); PX(g, p.floorHi, 10, 4); PX(g, p.floorHi, 4, 5); PX(g, '#c2451a', 12, 10); }
-      else if (v === 2) { PX(g, '#8a2a12', 4, 11); PX(g, '#c2451a', 5, 11); PX(g, '#ff8a1c', 6, 11); PX(g, p.floorHi, 9, 3); dith(g, p.floorDk, 8, 5, 6, 4, 4); }
-      else { line(g, 10, 4, 13, 7, p.seam, 1); PX(g, p.floorDk, 3, 9); PX(g, p.decal, 11, 12); PX(g, p.floorHi, 6, 6); }
-      R(g, p.seam, 0, 15, 16, 1);
-    } else {
-      dith(g, p.seam, 0, 13, 16, 3, 3); dith(g, p.floorHi, 3, 3, 10, 4, 5);
-      if (v === 0) { R(g, p.floorDk, 0, 15, 16, 1); PX(g, '#ffffff', 5, 6); PX(g, p.floorDk, 11, 10); }
-      else if (v === 1) { line(g, 3, 9, 8, 10, p.floorDk, 1); PX(g, p.floorHi, 10, 4); PX(g, p.floorHi, 12, 11); }
-      else if (v === 2) { R(g, '#bfe0f0', 3, 4, 6, 1); R(g, '#ffffff', 4, 3, 4, 1); PX(g, p.floorDk, 11, 12); PX(g, p.floorHi, 3, 11); }
-      else { PX(g, p.decal, 4, 8); PX(g, p.floorDk, 9, 5); R(g, p.floorHi, 10, 10, 3, 1); PX(g, p.floorHi, 2, 4); }
-      R(g, p.floorDk, 0, 15, 16, 1);
+  /* Seamless offscreen floor bake: continuous pixel noise, wind ripples, shell / pebble / bone / grass
+     flecks and Bayer-dithered terrain transitions (wet sand -> dry sand, snow -> blue ice, ash -> basalt).
+     No 16x16 tile edges are ever drawn on natural floor terrain. */
+  function hexRgb(s) { var v = hexv(s); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; }
+  function mixRgb(a, b, t) { return [Math.round(a[0] + (b[0] - a[0]) * t), Math.round(a[1] + (b[1] - a[1]) * t), Math.round(a[2] + (b[2] - a[2]) * t)]; }
+  function tileDist(room, codes) {
+    var d = new Int16Array(GW * GH), q = [], i, tx, ty, cx, cy, cd, ox, oy, nx, ny;
+    for (i = 0; i < d.length; i++) d[i] = 99;
+    for (ty = 0; ty < GH; ty++) for (tx = 0; tx < GW; tx++) {
+      var c = room.tiles[ty * GW + tx];
+      for (i = 0; i < codes.length; i++) if (c === codes[i]) { d[ty * GW + tx] = 0; q.push(tx, ty); }
     }
+    for (var qi = 0; qi < q.length; qi += 2) {
+      cx = q[qi]; cy = q[qi + 1]; cd = d[cy * GW + cx];
+      if (cd >= 5) continue;
+      for (oy = -1; oy <= 1; oy++) for (ox = -1; ox <= 1; ox++) {
+        nx = cx + ox; ny = cy + oy;
+        if (nx < 0 || ny < 0 || nx >= GW || ny >= GH) continue;
+        if (d[ny * GW + nx] > cd + 1) { d[ny * GW + nx] = cd + 1; q.push(nx, ny); }
+      }
+    }
+    return d;
+  }
+  var FLOOR_RAMPS = {};
+  function floorRamps(biome) {
+    if (FLOOR_RAMPS[biome]) return FLOOR_RAMPS[biome];
+    var p = BIOMES[biome] || BIOMES.ancient, f = p.floor;
+    var core = [mixRgb(hexRgb(f[2]), hexRgb(p.floorDk), 0.55), hexRgb(f[2]), hexRgb(f[1]), hexRgb(f[0]), mixRgb(hexRgb(f[0]), hexRgb(p.floorHi), 0.72)];
+    var wet = [mixRgb(hexRgb(p.floorDk), hexRgb(p.shallow.deep), 0.62), mixRgb(hexRgb(f[2]), hexRgb(p.shallow.deep), 0.5), mixRgb(hexRgb(f[1]), hexRgb(p.shallow.base), 0.4), mixRgb(hexRgb(f[0]), hexRgb(p.shallow.hi), 0.42)];
+    var turf = biome === 'roar' || biome === 'frost' ? null : [mixRgb(hexRgb(p.moss[2]), [20, 16, 13], 0.3), hexRgb(p.moss[2]), hexRgb(p.moss[0]), hexRgb(p.moss[1])];
+    var ash = [mixRgb([30, 24, 22], hexRgb(p.floorDk), 0.4), [30, 24, 22], hexRgb(p.floorDk), mixRgb(hexRgb(p.floorDk), [90, 74, 68], 0.55)];
+    FLOOR_RAMPS[biome] = { p: p, kind: p.kind, core: core, wet: wet, turf: turf, ash: ash };
+    return FLOOR_RAMPS[biome];
+  }
+  function bakeFloorLayer(room, biome, seedNum) {
+    var c = cv(W, H), cg = gc(c), img = cg.createImageData(W, H), d = img.data;
+    var F = floorRamps(biome), core = F.core, wet = F.wet, turf = F.turf, ash = F.ash, kind = F.kind;
+    var seed = (seedNum ^ Math.imul(room.id + 11, 2654435761)) >>> 0;
+    var wetD = tileDist(room, [2]), solD = tileDist(room, [0]);
+    var wx0 = room.id * 41.7, wy0 = room.id * 73.3, y, x, tx, ty, row, col, o;
+    for (y = 0; y < H; y++) {
+      ty = y >> 4; row = ty * GW;
+      for (x = 0; x < W; x++) {
+        tx = x >> 4;
+        if (room.tiles[row + tx] !== 1) continue;
+        var wx = x + wx0, wy = y + wy0;
+        var n = fbm(wx * 0.011, wy * 0.015, seed, 3);
+        var fine = vnoise(wx * 0.075, wy * 0.075, seed + 17) - 0.5;
+        var tone = n + fine * 0.09;
+        if (kind === 'sand' || kind === 'stone') {
+          var rip = Math.sin(wy * 0.115 + Math.sin(wx * 0.026 + n * 5.2) * 2.1 + fbm(wx * 0.008, wy * 0.01, seed + 51, 2) * 6.0);
+          tone += rip * 0.075 + (kind === 'stone' ? (fbm(wx * 0.02 + 3.1, wy * 0.02 + 8.7, seed + 9, 2) - 0.5) * 0.22 : 0);
+        } else if (kind === 'basalt') {
+          tone += (fbm(wx * 0.03, wy * 0.045, seed + 5, 2) - 0.5) * 0.34 + (vnoise(wx * 0.1, wy * 0.09, seed + 7) - 0.5) * 0.12;
+        } else {
+          var drift = Math.sin(wx * 0.028 + Math.sin(wy * 0.02 + n * 4.0) * 1.8 + fbm(wx * 0.006, wy * 0.008, seed + 13, 2) * 5.0);
+          tone += drift * 0.07 + fine * 0.05;
+        }
+        var b = BAYER[y & 3][x & 3] / 16;
+        col = null;
+        if (turf) {
+          var gf = clamp((fbm(wx * 0.009 + 17.3, wy * 0.012 + 5.9, seed + 77, 2) - 0.52) / 0.16, 0, 1);
+          if (gf > 0.02 && b < gf) col = turf[clamp(Math.floor((n * 0.5 + 0.25 + fine * 0.5) * 4), 0, 3)];
+        }
+        var wt = wetD[row + tx];
+        var wf = wt <= 0 ? 0 : clamp((2.35 - wt + (n - 0.5) * 1.1) / 1.5, 0, 1);
+        if (wf > 0.02 && b < wf * 0.9) col = wet[clamp(Math.floor((tone + 0.5) * 3.2), 0, 3)];
+        if (!col) {
+          var sd = solD[row + tx];
+          if (kind === 'basalt' && sd <= 2 && b < (2.6 - sd) * 0.38) col = ash[clamp(Math.floor((n + fine) * 4), 0, 3)];
+          else col = core[clamp(Math.floor(tone * 4.6 + (b - 0.47) * 0.95), 0, 4)];
+        }
+        o = (y * W + x) * 4;
+        d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
+      }
+    }
+    cg.putImageData(img, 0, 0);
     return c;
+  }
+  function scatterFloorFlecks(room, biome, g, rng) {
+    var p = BIOMES[biome] || BIOMES.ancient, i, tries = 0, made = 0, n = 190;
+    while (made < n && tries < n * 12) {
+      tries++;
+      var x = 18 + Math.floor(rng() * (W - 36)), y = 36 + Math.floor(rng() * (H - 56));
+      var tx = x >> 4, ty = y >> 4;
+      if (tget(room, tx, ty) !== 1) continue;
+      if (tget(room, tx - 1, ty) !== 1 || tget(room, tx + 1, ty) !== 1) continue;
+      var r = rng();
+      made++;
+      if (biome === 'roar') {
+        if (r < 0.30) { PX(g, '#c2451a', x, y); PX(g, '#ff8a1c', x + 1, y); if (rng() < 0.4) PX(g, '#ffe066', x + 1, y - 1); }
+        else if (r < 0.62) { R(g, '#4a3e3a', x, y, 2 + ((rng() * 2) | 0), 1); PX(g, '#6a5a54', x, y); PX(g, '#241e1c', x + 2, y + 1); }
+        else if (r < 0.80) { R(g, '#efe6cc', x, y, 3, 1); PX(g, '#c8bca0', x + 3, y); PX(g, '#efe6cc', x, y + 1); }
+        else { dith(g, '#1e1715', x, y, 3, 2, 3); PX(g, '#8a7a72', x + 1, y); }
+      } else if (biome === 'frost') {
+        if (r < 0.34) { R(g, '#ffffff', x, y, 2, 1); PX(g, '#eafcff', x + 2, y); PX(g, '#bfe8fb', x + 1, y + 1); }
+        else if (r < 0.62) { line(g, x, y, x + 3, y + ((rng() * 3) | 0) - 1, p.shallow.base, 1); PX(g, '#ffffff', x + 1, y); }
+        else if (r < 0.84) { R(g, '#9fb8c8', x, y, 2, 1); PX(g, '#5f7c92', x + 1, y + 1); }
+        else { dith(g, '#bfe0f0', x, y, 4, 2, 4); PX(g, '#ffffff', x + 1, y); }
+      } else if (biome === 'plenty') {
+        if (r < 0.26) { R(g, p.floorDk, x, y, 2, 1); PX(g, p.floorHi, x, y); PX(g, p.floorDk, x + 2, y + 1); }
+        else if (r < 0.46) { R(g, '#f4e8d0', x, y, 3, 2); PX(g, '#d9c8a8', x + 1, y); PX(g, '#ffffff', x, y); }
+        else if (r < 0.60) { R(g, '#efe3c6', x, y, 3, 1); PX(g, '#c8bca0', x + 3, y); }
+        else if (r < 0.86) { line(g, x, y + 1, x, y - 1, p.moss[2], 1); line(g, x + 1, y + 2, x + 2, y - 1, p.moss[0], 1); PX(g, p.moss[1], x + 1, y); if (rng() < 0.5) PX(g, p.moss[1], x + 2, y + 1); }
+        else { PX(g, p.decal, x, y); PX(g, p.floorDk, x + 1, y + 1); }
+      } else {
+        if (r < 0.26) { R(g, p.floorDk, x, y, 2, 1); PX(g, p.floorHi, x, y); PX(g, p.seam, x + 2, y + 1); }
+        else if (r < 0.52) { line(g, x, y, x + 2, y + 1, p.seam, 1); PX(g, p.floorHi, x + 1, y); PX(g, p.floorDk, x + 3, y + 1); }
+        else if (r < 0.80) { line(g, x, y + 1, x, y - 1, p.moss[2], 1); line(g, x + 1, y + 2, x + 1, y, p.moss[0], 1); PX(g, p.moss[1], x + 2, y); }
+        else { R(g, '#efe6cc', x, y, 3, 1); PX(g, '#c8bca0', x + 3, y); if (rng() < 0.5) PX(g, '#efe6cc', x + 1, y + 1); }
+      }
+    }
+  }
+  function bakeTable(p, up) {
+    if (up) return outlined(24, 20, function (g) {
+      R(g, p.woodDk, 2, 4, 20, 4); R(g, p.wood, 3, 4, 18, 2); R(g, p.woodHi, 4, 4, 12, 1);
+      R(g, p.woodDk, 3, 8, 4, 10); R(g, p.wood, 4, 8, 2, 9); R(g, p.woodDk, 17, 8, 4, 10); R(g, p.wood, 18, 8, 2, 9);
+      R(g, p.woodDk, 7, 9, 10, 6); R(g, p.wood, 8, 10, 8, 4); R(g, p.woodHi, 8, 10, 6, 1);
+      R(g, p.metalHi, 9, 11, 1, 1); PX(g, p.metalHi, 14, 11); R(g, p.metalDk, 3, 17, 18, 2); dith(g, p.woodDk, 15, 12, 4, 3, 6);
+    });
+    return outlined(26, 13, function (g) {
+      R(g, p.woodDk, 2, 6, 22, 5); R(g, p.wood, 3, 5, 20, 4); R(g, p.woodHi, 5, 5, 11, 1);
+      R(g, p.woodDk, 5, 9, 16, 2); PX(g, p.woodDk, 8, 8); PX(g, p.woodDk, 16, 8); R(g, p.metalHi, 12, 6, 2, 1); PX(g, p.metalHi, 19, 7);
+      line(g, 4, 8, 22, 8, p.woodDk, 1); PX(g, p.woodHi, 9, 6);
+    });
+  }
+  function bakeBarricade(p, up) {
+    if (up) return outlined(24, 20, function (g) {
+      for (var i = 0; i < 3; i++) { var y = 3 + i * 5; R(g, p.woodDk, 2 + (i & 1), y, 20, 5); R(g, p.wood, 3 + (i & 1), y, 18, 3); R(g, p.woodHi, 5 + (i & 1), y, 10, 1); PX(g, p.metalHi, 5 + (i & 1), y + 1); PX(g, p.metalHi, 19, y + 1); }
+      R(g, p.woodDk, 4, 2, 3, 17); R(g, p.wood, 5, 2, 1, 17); R(g, p.woodDk, 17, 2, 3, 17); R(g, p.wood, 18, 2, 1, 17);
+      line(g, 6, 5, 19, 16, p.woodDk, 2); line(g, 6, 5, 19, 16, p.wood, 1);
+    });
+    return outlined(26, 12, function (g) {
+      R(g, p.woodDk, 3, 6, 18, 3); R(g, p.wood, 4, 5, 16, 3); R(g, p.woodHi, 5, 5, 9, 1);
+      R(g, p.woodDk, 7, 8, 12, 2); R(g, p.wood, 8, 8, 9, 1); PX(g, p.metalHi, 10, 6); PX(g, p.metalHi, 17, 6); R(g, p.woodDk, 11, 4, 2, 2);
+    });
   }
   function bakeCap(p, v) {
     var c = cv(16, 16), g = gc(c);
@@ -615,8 +738,8 @@
     var key = S.biome || 'ancient';
     if (!TILE_CACHE[key]) {
       var p = BIOMES[key] || BIOMES.ancient, T = {
-        floor: [bakeFloor(p, 0), bakeFloor(p, 1), bakeFloor(p, 2), bakeFloor(p, 3)],
         cap: [bakeCap(p, 0), bakeCap(p, 1), bakeCap(p, 2)],
+        tableUp: bakeTable(p, true), tableDn: bakeTable(p, false), barrUp: bakeBarricade(p, true), barrDn: bakeBarricade(p, false),
         face: [bakeFace(p, 0), bakeFace(p, 1), bakeFace(p, 2)], side: bakeSide(p),
         hazard: [bakeHazard(p, 0), bakeHazard(p, 1), bakeHazard(p, 2)],
         shallow: [bakeShallow(p, 0), bakeShallow(p, 1)], bridge: bakeBridge(p),
@@ -638,6 +761,10 @@
   function propSprite(type) {
     var T = tiles();
     return type === 'crate' ? T.crate : type === 'barrel' ? T.barrel : T.keg;
+  }
+  function coverSprite(T, p) {
+    if (p.type === 'table') return p.upright ? T.tableUp : T.tableDn;
+    return p.upright ? T.barrUp : T.barrDn;
   }
   /* ------------------------------------------------------------ character sprites (baked with 1 px outlines) */
   var ART = {};
@@ -1252,10 +1379,10 @@
 
   /* ------------------------------------------------------------ props, spawns, enemies, room construction */
   var ENEMY_DEFS = {
-    grunt: { hp: 2, spd: 40, r: 6 },
-    marksman: { hp: 2, spd: 27, r: 6 },
-    runner: { hp: 2, spd: 72, r: 6 },
-    captain: { hp: 9, spd: 32, r: 8 }
+    grunt: { hp: 2, spd: 48, r: 6 },
+    marksman: { hp: 2, spd: 34, r: 6 },
+    runner: { hp: 2, spd: 86, r: 6 },
+    captain: { hp: 9, spd: 38, r: 8 }
   };
   function enemyCount(room, rng, tier) {
     if (room.type === 'entry' || room.type === 'shrine' || room.type === 'alcove') return 0;
@@ -1291,7 +1418,7 @@
   function addProp(room, rng, type, tx, ty) {
     if (!validCoverTile(room, tx, ty)) return false;
     var x = tx * 16 + 8, y = ty * 16 + 12;
-    room.props.push({ type: type, x: x, y: y, hp: type === 'keg' ? 1 : 2, maxHp: type === 'keg' ? 1 : 2, solid: true, dead: false, fuse: 0, hitT: 0, drops: [], bob: rng() * 5 });
+    room.props.push({ type: type, cover: false, upright: false, x: x, y: y, hp: type === 'keg' ? 1 : 2, maxHp: type === 'keg' ? 1 : 2, solid: true, dead: false, fuse: 0, hitT: 0, drops: [], bob: rng() * 5 });
     room.occ[ty * GW + tx] = 3;
     return true;
   }
@@ -1324,6 +1451,28 @@
     room.props.filter(function (q) { return q.type === 'barrel'; }).forEach(function (b) {
       var q = rng(); b.drops = [q < 0.55 ? 'coin' : q < 0.72 ? 'fruit' : q < 0.86 ? 'ammo' : null];
     });
+  }
+  /* Flippable cover: tables and wooden barricades start knocked over (low, non-blocking); a [B] press
+     flips them upright into a solid shield that blocks enemy bullets and splinters under fire. */
+  function addCover(room, rng, type, tx, ty) {
+    if (!validCoverTile(room, tx, ty)) return false;
+    var x = tx * 16 + 8, y = ty * 16 + 12;
+    room.props.push({
+      type: type, cover: true, upright: false, x: x, y: y, hw: type === 'table' ? 10 : 9, hh: type === 'table' ? 6 : 5,
+      hp: 3, maxHp: 3, solid: false, dead: false, fuse: 0, hitT: 0, drops: [], bob: rng() * 5
+    });
+    room.occ[ty * GW + tx] = 3;
+    return true;
+  }
+  function placeCover(room, rng) {
+    var spots = [[13, 12], [16, 12], [13, 9], [16, 9], [12, 8], [17, 8], [12, 13], [17, 13], [11, 9], [18, 9], [11, 14], [18, 14], [9, 12], [20, 12], [9, 8], [20, 8]];
+    var made = 0, want = 2 + (rng() < 0.5 ? 1 : 0) + (room.type === 'vault' ? 1 : 0), i, tx, ty;
+    for (i = 0; i < spots.length && made < want; i++) {
+      if (addCover(room, rng, (room.id + i) % 2 ? 'barricade' : 'table', spots[i][0], spots[i][1])) made++;
+    }
+    if (!made) {
+      for (tx = 4; tx <= 25 && made < 1; tx += 3) for (ty = 5; ty <= 15 && made < 1; ty += 3) if (addCover(room, rng, 'table', tx, ty)) made++;
+    }
   }
   function pickSpawns(room, rng, n) {
     var cands = [];
@@ -1393,6 +1542,7 @@
       }
       finalizeRoom(room);
       placeProps(room, rng, pal);
+      placeCover(room, rng);
       if (room.type === 'vault') {
         room.payoffPos = { x: 240, y: 172 };
         if (tget(room, 15, 10) === 0) room.payoffPos = null;
@@ -1424,10 +1574,13 @@
   var S = {
     open: false, phase: 'closed', t: 0, rt: 0, biome: 'ancient', tier: 1, islandId: '', islandName: '', quest: 'dig', questName: '', seed: '', seedNum: 0,
     graph: null, rooms: null, roomId: -1, room: null, P: null, gold: 0, clearedCount: 0, result: null,
-    keys: {}, touch: {}, hnav: {}, ptr: {}, touchBtn: { a: false, b: false },
+    keys: {}, hnav: {}, ptr: {}, touchBtn: { a: false, b: false, roll: false },
+    stick: { x: 0, y: 0, active: false, ox: 0, oy: 0, tx: 0, ty: 0, id: -1, r: 38 },
+    aim: { x: 0, y: 0, drag: false, hold: false, auto: false, id: -1, ox: 0, oy: 0 },
+    mouse: { x: 240, y: 176, ok: false }, aimMode: 'move', fireKey: false, mouseFire: false, coverBlocks: 0,
     parts: [], rings: [], slashes: [], pb: [], eb: [], timers: [],
     hitstop: 0, shake: 0, flash: 0, wipe: 0, toast: '', toastT: 0, toastDur: 1.8, msg: '', msgT: 0, lockMsgT: 0,
-    muzzle: 0, camX: 240, lastA: 0, lastDirTap: null, pendingDoor: null, opts: {}, mode: 'rail', scenic: ''
+    muzzle: 0, camX: 240, lastA: 0, pendingDoor: null, opts: {}, mode: 'rail', scenic: ''
   };
   var gba = null, gctx = null, hudCv = null, hctx2 = null, viewCv = null, vctx = null, deckCv = null;
   function gbaCanvas() {
@@ -1548,15 +1701,20 @@
     S.rooms = buildRooms(S.graph, S.seedNum, S.tier, S.quest, S.biome, S.scenic);
     S.t = 0; S.rt = 0; S.phase = 'play'; S.hitstop = 0; S.shake = 0; S.flash = 0; S.wipe = 0.12;
     S.parts = []; S.rings = []; S.slashes = []; S.pb = []; S.eb = []; S.timers = [];
-    S.keys = {}; S.touch = {}; S.hnav = {}; S.ptr = {}; S.touchBtn = { a: false, b: false };
-    S.lastA = 0; S.lastDirTap = null; S.pendingDoor = null; S.lockMsgT = 0; S.muzzle = 0;
+    S.keys = {}; S.hnav = {}; S.ptr = {}; S.touchBtn = { a: false, b: false, roll: false };
+    S.stick = { x: 0, y: 0, active: false, ox: 0, oy: 0, tx: 0, ty: 0, id: -1, r: 38 };
+    S.aim = { x: 0, y: 0, drag: false, hold: false, auto: false, id: -1, ox: 0, oy: 0 };
+    S.mouse = { x: 240, y: 176, ok: false }; S.aimMode = 'move'; S.fireKey = false; S.mouseFire = false; S.coverBlocks = 0;
+    S.lastA = 0; S.pendingDoor = null; S.lockMsgT = 0; S.muzzle = 0;
     S.gold = 0; S.clearedCount = 0; S.result = null; S.camX = 240;
     S.toast = S.islandName; S.toastT = 1.8; S.toastDur = 1.8; S.msg = ''; S.msgT = 0;
     S.P = {
-      x: 240, y: 198, fx: 0, fy: 1, face: 1, hearts: 4, maxHp: 4, ammo: 8, maxAmmo: 12,
-      inv: 0.5, roll: 0, rollDir: { x: 0, y: 1 }, rollCd: 0, atk: 0, atkDur: 0.2, atkCd: 0, combo: 0, comboT: 0,
+      x: 240, y: 198, fx: 0, fy: 1, ax: 0, ay: 1, face: 1, hearts: 4, maxHp: 4, ammo: 8, maxAmmo: 12,
+      inv: 0.5, roll: 0, rollDir: { x: 0, y: 1 }, rollCd: 0, iframe: 0, rec: 0, rollCount: 0, iframeSaves: 0, trail: [],
+      atk: 0, atkDur: 0.2, atkCd: 0, combo: 0, comboT: 0,
       walk: 0, shootCd: 0, digT: 0, kx: 0, ky: 0, safeX: 240, safeY: 198
     };
+    try { var cnv = document.getElementById('screen'); if (cnv) cnv.style.cursor = 'crosshair'; } catch (e0) { }
     S.open = true;
     hideDom();
     S.roomId = -1; S.room = null;
@@ -1565,7 +1723,11 @@
   function cleanup() {
     S.open = false; S.phase = 'closed'; S.room = null; S.roomId = -1; S.result = null;
     S.parts = []; S.rings = []; S.slashes = []; S.pb = []; S.eb = []; S.timers = [];
-    S.keys = {}; S.touch = {}; S.hnav = {}; S.ptr = {}; S.touchBtn = { a: false, b: false };
+    S.keys = {}; S.hnav = {}; S.ptr = {}; S.touchBtn = { a: false, b: false, roll: false };
+    S.stick = { x: 0, y: 0, active: false, ox: 0, oy: 0, tx: 0, ty: 0, id: -1, r: 38 };
+    S.aim = { x: 0, y: 0, drag: false, hold: false, auto: false, id: -1, ox: 0, oy: 0 };
+    S.fireKey = false; S.mouseFire = false;
+    try { var cnv = document.getElementById('screen'); if (cnv) cnv.style.cursor = ''; } catch (e0) { }
   }
   function restartRun() { startRun(S.opts || {}); }
   function leaveToIsland() {
@@ -1592,7 +1754,7 @@
     S.pendingDoor = null; S.pb = []; S.eb = []; S.slashes = []; S.rings = [];
     if (fromDir) { var pos = ARRIVE[fromDir]; P.x = pos[0]; P.y = pos[1]; }
     else { P.x = 240; P.y = 198; }
-    P.safeX = P.x; P.safeY = P.y; P.kx = 0; P.ky = 0; P.roll = 0;
+    P.safeX = P.x; P.safeY = P.y; P.kx = 0; P.ky = 0; P.roll = 0; P.iframe = 0; P.rec = 0; P.trail = [];
     S.camX = clamp(P.x, 120, 360);
     if (preCleared) {
       room.cleared = true; room.gates = false; room.active = false;
@@ -1606,7 +1768,7 @@
         var e = room.enemies[i]; if (e.dead) continue;
         e.spawnT = 0.72 + idx * 0.09; e.state = 'spawn'; e.stT = 0;
         e.cd = e.kind === 'marksman' ? 0.85 + (idx % 3) * 0.22 : e.kind === 'runner' ? 0.5 : 0.45;
-        e.fuse = 2.8; e.kx = 0; e.ky = 0; e.hitT = 0; idx++;
+        e.fuse = 2.4; e.kx = 0; e.ky = 0; e.hitT = 0; idx++;
       }
       if (!room.wasLocked) {
         room.wasLocked = true; S.shake = Math.max(S.shake, 4);
@@ -1779,14 +1941,55 @@
     if (dy) { var oy = e.y; e.y = e.y + dy; if (hitsWall(room, e.x, e.y, 5, 5)) e.y = oy; else collideSolids(e, 0, dy, 5, 5); if (inHazard(room, e.x, e.y)) e.y = oy; }
   }
   function key(s) { return !!S.keys[s]; }
+  function keyAxis() {
+    var x = ((key('KeyD') || key('ArrowRight')) ? 1 : 0) - ((key('KeyA') || key('ArrowLeft')) ? 1 : 0);
+    var y = ((key('KeyS') || key('ArrowDown')) ? 1 : 0) - ((key('KeyW') || key('ArrowUp')) ? 1 : 0);
+    x += (S.hnav.right > 0 ? 1 : 0) - (S.hnav.left > 0 ? 1 : 0);
+    y += (S.hnav.down > 0 ? 1 : 0) - (S.hnav.up > 0 ? 1 : 0);
+    return { x: x, y: y };
+  }
+  /* 360-degree movement: floating thumbstick vector or 8-way keyboard vector (normalized). */
   function moveVec() {
-    var l = (S.touch.left || S.hnav.left > 0 || key('KeyA') || key('ArrowLeft')) ? 1 : 0;
-    var r = (S.touch.right || S.hnav.right > 0 || key('KeyD') || key('ArrowRight')) ? 1 : 0;
-    var u = (S.touch.up || S.hnav.up > 0 || key('KeyW') || key('ArrowUp')) ? 1 : 0;
-    var d = (S.touch.down || S.hnav.down > 0 || key('KeyS') || key('ArrowDown')) ? 1 : 0;
-    var x = r - l, y = d - u, len = Math.hypot(x, y);
+    var st = S.stick;
+    if (st.active) {
+      var sl = Math.hypot(st.x, st.y);
+      if (sl > 0.16) { var k = Math.min(1, sl); return { x: st.x / sl * k, y: st.y / sl * k, len: k }; }
+      return { x: 0, y: 0, len: 0 };
+    }
+    var ka = keyAxis(), x = ka.x, y = ka.y, len = Math.hypot(x, y);
     if (len > 0) { x /= len; y /= len; }
-    return { x: x, y: y, len: len };
+    return { x: x, y: y, len: len > 0 ? 1 : 0 };
+  }
+  function nearestEnemy(room) {
+    var P = S.P, best = null, bd = 1e9;
+    if (!room || !P) return null;
+    for (var i = 0; i < room.enemies.length; i++) {
+      var e = room.enemies[i]; if (e.dead || e.spawnT > 0) continue;
+      var d = Math.hypot(e.x - P.x, e.y - 4 - (P.y - 4));
+      if (d < bd) { bd = d; best = e; }
+    }
+    return best;
+  }
+  /* Decoupled aim: mouse cursor > drag-to-aim pad > auto-lock > last move vector. Also runs held fire. */
+  function updateAim(room) {
+    var P = S.P; if (!P) return;
+    var ax = P.ax, ay = P.ay, set = false;
+    if (S.aim.hold && S.aim.drag && Math.hypot(S.aim.x, S.aim.y) > 0.2) {
+      var dl = Math.hypot(S.aim.x, S.aim.y); ax = S.aim.x / dl; ay = S.aim.y / dl; set = true; S.aimMode = 'touch';
+    } else if (S.aim.hold && S.aim.auto) {
+      var ne = nearestEnemy(room);
+      if (ne) { var nd = Math.hypot(ne.x - P.x, ne.y - (P.y - 4)) || 1; ax = (ne.x - P.x) / nd; ay = ((ne.y - 4) - (P.y - 4)) / nd; set = true; S.aimMode = 'touch'; }
+    }
+    if (!set && S.aimMode === 'mouse' && S.mouse.ok) {
+      var dx = S.mouse.x - P.x, dy = S.mouse.y - (P.y - 4), d2 = Math.hypot(dx, dy);
+      if (d2 > 1.5) { ax = dx / d2; ay = dy / d2; set = true; }
+    }
+    if (!set) { var mv = moveVec(); if (mv.len) { ax = mv.x; ay = mv.y; } }
+    var al = Math.hypot(ax, ay);
+    if (al < 0.01) { ax = P.fx || 0; ay = P.fy || 1; al = Math.hypot(ax, ay) || 1; }
+    P.ax = ax / al; P.ay = ay / al;
+    if (Math.abs(P.ax) > 0.25) P.face = P.ax > 0 ? 1 : -1;
+    if ((S.aim.hold || S.mouseFire || S.fireKey) && S.phase === 'play' && P.roll <= 0 && P.rec <= 0 && P.digT <= 0) tryShoot();
   }
   /* ------------------------------------------------------------ combat & props */
   function roomPickup(type, x, y, val) {
@@ -1794,22 +1997,29 @@
     var ox = (Math.random() * 2 - 1) * 8, oy = (Math.random() * 2 - 1) * 6;
     S.room.pickups.push({ type: type, val: val || 0, x: clamp(x + ox, 30, 450), y: clamp(y + oy, 48, 292), t: 0 });
   }
+  /* Signature Gungeon dive-roll: committed 360-degree dash with true i-frames (P.iframe), takeoff/landing
+     dust puffs and a short recovery window (P.rec) after the tuck ends. */
   function startRoll(dirOrVec) {
-    var P = S.P; if (!P || P.roll > 0 || P.rollCd > 0 || S.phase !== 'play' || P.digT > 0) return;
+    var P = S.P; if (!P || P.roll > 0 || P.rollCd > 0 || P.rec > 0 || S.phase !== 'play' || P.digT > 0) return;
     var x = 0, y = 0;
     if (typeof dirOrVec === 'string') {
       var m = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }, v = m[dirOrVec]; if (!v) return; x = v[0]; y = v[1];
     } else if (dirOrVec && dirOrVec.len) { x = dirOrVec.x; y = dirOrVec.y; }
-    if (!x && !y) { x = P.fx; y = P.fy; }
+    if (!x && !y) { var mv = moveVec(); if (mv.len) { x = mv.x; y = mv.y; } }
+    if (!x && !y) { x = P.ax || P.fx; y = P.ay || P.fy; }
     if (!x && !y) { y = 1; }
-    P.roll = 0.27; P.rollDir = { x: x, y: y }; P.rollCd = 0.62; P.fx = x; P.fy = y; if (Math.abs(x) > 0.2) P.face = x > 0 ? 1 : -1; P.atk = 0;
-    emit(P.x, P.y + 4, 10, { cols: ['#e8dcc0', '#bfb090', '#d9c89b'], speed: 36, up: 6, g: 0, life: 0.42, big: true });
+    var l = Math.hypot(x, y) || 1; x /= l; y /= l;
+    P.roll = 0.30; P.iframe = 0.30; P.rec = 0; P.rollDir = { x: x, y: y }; P.rollCd = 0.62; P.atk = 0; P.trail = []; P.rollCount++;
+    if (Math.abs(x) > 0.2) P.face = x > 0 ? 1 : -1;
+    emit(P.x, P.y + 4, 12, { cols: ['#efe3c6', '#c8b89a', '#9a8a6c'], speed: 48, up: 10, g: 0, life: 0.36, big: true });
+    S.rings.push({ x: P.x, y: P.y + 4, r: 3, max: 16, t: 0, dur: 0.22, col: '#efe3c6' });
+    S.shake = Math.max(S.shake, 1.3);
     sfx('step_sand');
   }
   function trySlash() {
     var P = S.P; if (!P || P.roll > 0 || P.atkCd > 0 || P.digT > 0 || S.phase !== 'play') return;
     P.combo = P.comboT > 0 ? (P.combo % 3) + 1 : 1; P.comboT = 0.58; P.atk = 0.2; P.atkDur = 0.2; P.atkCd = 0.3;
-    var room = S.room, fx = P.fx, fy = P.fy, dmg = P.combo >= 3 ? 3 : 2, kb = P.combo >= 3 ? 155 : 95, i;
+    var room = S.room, fx = P.ax, fy = P.ay, dmg = P.combo >= 3 ? 3 : 2, kb = P.combo >= 3 ? 155 : 95, i;
     S.slashes.push({ x: P.x, y: P.y - 4, dx: fx, dy: fy, t: 0.16, dur: 0.16, combo: P.combo });
     sfx('sword');
     for (i = 0; i < room.enemies.length; i++) {
@@ -1829,16 +2039,15 @@
     S.shake = Math.max(S.shake, 1.2);
   }
   function tryShoot() {
-    var P = S.P; if (!P || P.roll > 0 || P.shootCd > 0 || P.digT > 0 || S.phase !== 'play') return;
-    if (P.ammo <= 0) { setMsg('OUT OF AMMO - BREAK CRATES', 1.3); sfx('error'); return; }
-    P.ammo--; P.shootCd = 0.28;
+    var P = S.P; if (!P || P.roll > 0 || P.rec > 0 || P.shootCd > 0 || P.digT > 0 || S.phase !== 'play') return;
+    if (P.ammo <= 0) { if (S.msgT <= 0.15) { setMsg('OUT OF AMMO - BREAK CRATES', 1.3); sfx('error'); } return; }
+    P.ammo--; P.shootCd = 0.24;
     var pal = BIOMES[S.biome] || BIOMES.ancient, col = pal.flame[1];
-    var bx = P.x + P.fx * 10, by = P.y - 4 + P.fy * 10;
-    S.pb.push({ x: bx, y: by, vx: P.fx * 285, vy: P.fy * 285, life: 0.85, dmg: 2, col: col });
-    emit(bx, by, 5, { cols: [col, '#fff6d8', '#ffd166'], speed: 46, angle: Math.atan2(P.fy, P.fx), spread: 0.9, g: 0, life: 0.2 });
+    var ax = P.ax, ay = P.ay, bx = P.x + ax * 11, by = P.y - 4 + ay * 11;
+    S.pb.push({ x: bx, y: by, vx: ax * 300, vy: ay * 300, life: 0.85, dmg: 2, col: col });
+    emit(bx, by, 5, { cols: [col, '#fff6d8', '#ffd166'], speed: 46, angle: Math.atan2(ay, ax), spread: 0.9, g: 0, life: 0.2 });
     S.muzzle = 0.07;
-    S.camX = S.camX;
-    addDecal(S.room, 'casing', P.x - P.fx * 5 + (Math.random() * 8 - 4), P.y + 4 + Math.random() * 3, 0);
+    addDecal(S.room, 'casing', P.x - ax * 6 + (Math.random() * 8 - 4), P.y + 4 + Math.random() * 3, 0);
     S.shake = Math.max(S.shake, 1.4); sfx('clunk');
   }
   function damageEnemy(e, dmg, ux, uy, kb) {
@@ -1897,7 +2106,7 @@
       if (ed < 48) damageEnemy(e, 4, (e.x - keg.x) / (ed || 1), (e.y - keg.y) / (ed || 1), 150);
     }
     var P = S.P, pd = dist(P.x, P.y, keg.x, keg.y);
-    if (pd < 46 && P.inv <= 0 && P.roll <= 0 && S.phase === 'play') hurtPlayer(1, keg.x, keg.y);
+    if (pd < 46 && P.inv <= 0 && P.iframe <= 0 && S.phase === 'play') hurtPlayer(1, keg.x, keg.y);
     for (i = 0; i < room.props.length; i++) {
       var q = room.props[i]; if (q === keg || q.dead) continue;
       var qd = dist(q.x, q.y, keg.x, keg.y);
@@ -1917,7 +2126,7 @@
     addDecal(room, 'scorch', e.x, e.y + 2, 1);
     sfx('boom');
     var P = S.P, pd = dist(P.x, P.y, e.x, e.y);
-    if (pd < 36 && P.inv <= 0 && P.roll <= 0 && S.phase === 'play') hurtPlayer(1, e.x, e.y);
+    if (pd < 36 && P.inv <= 0 && P.iframe <= 0 && S.phase === 'play') hurtPlayer(1, e.x, e.y);
     var i;
     for (i = 0; i < room.enemies.length; i++) { var o = room.enemies[i]; if (o === e || o.dead || o.spawnT > 0) continue; var od = dist(o.x, o.y, e.x, e.y); if (od < 34) damageEnemy(o, 2, (o.x - e.x) / (od || 1), (o.y - e.y) / (od || 1), 110); }
     for (i = 0; i < room.props.length; i++) {
@@ -1927,7 +2136,7 @@
     checkRoomClear(room);
   }
   function hurtPlayer(dmg, sx, sy, hazard) {
-    var P = S.P; if (!P || P.inv > 0 || P.roll > 0 || S.phase !== 'play') return;
+    var P = S.P; if (!P || P.inv > 0 || P.iframe > 0 || S.phase !== 'play') return;
     P.hearts = Math.max(0, P.hearts - dmg); P.inv = 1.15; S.shake = Math.max(S.shake, 4); S.flash = Math.max(S.flash, 0.12);
     sfx('burn'); emit(P.x, P.y - 4, 10, { cols: ['#c1121f', '#ff6b6b', '#efe3c6'], speed: 70, up: 20, g: 120, life: 0.45 });
     if (hazard) { setMsg('THE HAZARD BURNS!', 1.2); P.x = P.safeX; P.y = P.safeY; }
@@ -1958,6 +2167,10 @@
       return { type: 'payoff', label: lbl };
     }
     if (room.shrine && dist(P.x, P.y, room.shrine.x, room.shrine.y) < 40) return { type: 'shrine', label: room.shrine.used ? 'EMBERS COLD' : 'REST AT CAMPFIRE' };
+    for (var ci = 0; ci < room.props.length; ci++) {
+      var cp = room.props[ci];
+      if (cp.cover && !cp.dead && !cp.upright && dist(P.x, P.y, cp.x, cp.y) < 34) return { type: 'cover', prop: cp, label: 'FLIP COVER' };
+    }
     for (var i = 0; i < DIR_LIST.length; i++) {
       var d = DIR_LIST[i]; if (doorGate(room, d) !== 'locked') continue;
       var sp = DOOR_SPOT[d]; if (dist(P.x, P.y, sp[0], sp[1]) < 36) return { type: 'door', dir: d, label: 'BRASS LOCKED' };
@@ -1976,6 +2189,16 @@
         setMsg('RESTED - HEARTS RESTORED', 1.6);
       }
     } else if (it.type === 'door') { S.lockMsgT = 0; bumpLock(S.room, it.dir); }
+    else if (it.type === 'cover') flipCover(it.prop);
+  }
+  function flipCover(p) {
+    if (!p || p.dead || p.upright) return false;
+    p.upright = true; p.solid = true; p.hp = Math.max(p.hp, 2); p.hitT = 0.14;
+    var pal = BIOMES[S.biome] || BIOMES.ancient;
+    emit(p.x, p.y - 2, 12, { cols: [pal.wood, pal.woodHi, pal.woodDk, '#efe3c6'], speed: 70, up: 30, g: 180, life: 0.45, big: true });
+    S.rings.push({ x: p.x, y: p.y - 4, r: 4, max: 18, t: 0, dur: 0.2, col: '#d4a84f' });
+    S.shake = Math.max(S.shake, 2); sfx('clunk');
+    return true;
   }
 
   /* ------------------------------------------------------------ per-frame simulation */
@@ -1998,49 +2221,59 @@
       if (e.kind === 'grunt' || e.kind === 'captain') {
         if (e.state === 'wind') {
           e.stT -= dt;
-          if (e.stT <= 0) { e.state = 'lunge'; e.stT = 0.2; e.lx = e.tx; e.ly = e.ty; sfx('step_stone'); }
+          if (e.stT <= 0) { e.state = 'lunge'; e.stT = 0.18; e.lx = e.tx; e.ly = e.ty; sfx('step_stone'); }
         } else if (e.state === 'lunge') {
-          e.stT -= dt; moveMob(e, e.lx * 195 * dt, e.ly * 195 * dt);
-          if (e.stT <= 0) { e.state = 'idle'; e.cd = e.kind === 'captain' ? 1.1 : 0.95; }
+          e.stT -= dt; moveMob(e, e.lx * 228 * dt, e.ly * 228 * dt);
+          if (e.stT <= 0) { e.state = 'idle'; e.cd = e.kind === 'captain' ? 0.9 : 0.75; }
         } else if (e.state === 'fan') {
           e.stT -= dt;
           if (e.stT > 0.16) { e.tx = ux; e.ty = uy; }
           if (e.stT <= 0) {
-            e.state = 'idle'; e.cd = 2.1;
-            var base = Math.atan2(e.ty, e.tx);
-            for (var k = -1; k <= 1; k++) {
-              var a = base + k * 0.28;
-              S.eb.push({ x: e.x + Math.cos(a) * 8, y: e.y - 4 + Math.sin(a) * 8, vx: Math.cos(a) * 92, vy: Math.sin(a) * 92, life: 2.4, col: '#ffd166' });
+            e.state = 'idle'; e.cd = 1.7;
+            var base = Math.atan2(e.ty, e.tx), wide = e.hp * 2 <= e.maxHp;
+            for (var k = wide ? -2 : -1; k <= (wide ? 2 : 1); k++) {
+              var a = base + k * 0.24;
+              S.eb.push({ x: e.x + Math.cos(a) * 8, y: e.y - 4 + Math.sin(a) * 8, vx: Math.cos(a) * 108, vy: Math.sin(a) * 108, life: 2.6, col: '#ffd166' });
             }
             sfx('clunk');
           }
-        } else {
-          e.cd -= dt;
-          if (e.kind === 'captain' && e.cd <= 0 && d > 48) { e.state = 'fan'; e.stT = 0.55; e.tx = ux; e.ty = uy; e.cd = 2.1; }
-          else {
-            if (d > e.r + 12) moveMob(e, ux * e.spd * dt, uy * e.spd * dt);
-            if (d < (e.kind === 'captain' ? 34 : 28) && e.cd <= 0) { e.state = 'wind'; e.stT = e.kind === 'captain' ? 0.5 : 0.42; e.tx = ux; e.ty = uy; }
-          }
-        }
-        if (P.inv <= 0 && P.roll <= 0 && d < e.r + 8) hurtPlayer(1, e.x, e.y);
-      } else if (e.kind === 'marksman') {
-        if (e.state === 'aim') {
+        } else if (e.state === 'aim') {
           e.stT -= dt;
-          if (e.stT > 0.25) { e.tx = ux; e.ty = uy; }
+          if (e.stT > 0.15) { e.tx = ux; e.ty = uy; }
           if (e.stT <= 0) {
-            e.state = 'idle'; e.cd = 1.55 + (e.bob % 0.5);
-            var a2 = Math.atan2(e.ty, e.tx);
-            S.eb.push({ x: e.x + e.tx * 9, y: e.y - 4 + e.ty * 9, vx: Math.cos(a2) * 96, vy: Math.sin(a2) * 96, life: 2.6, col: e.variant === 'shadow' ? '#c8a0ff' : '#fff2b0' });
+            e.state = 'idle'; e.cd = e.kind === 'captain' ? 1.45 : 1.3;
+            var ga = Math.atan2(e.ty, e.tx), gsp = e.kind === 'captain' ? 116 : 108;
+            S.eb.push({ x: e.x + e.tx * 9, y: e.y - 4 + e.ty * 9, vx: Math.cos(ga) * gsp, vy: Math.sin(ga) * gsp, life: 2.6, col: e.variant === 'shadow' ? '#c8a0ff' : '#ffd166' });
             sfx('clunk');
           }
         } else {
           e.cd -= dt;
-          if (e.cd <= 0) { e.state = 'aim'; e.stT = 0.8; e.tx = ux; e.ty = uy; }
-          else if (d < 86) moveMob(e, -ux * e.spd * dt, -uy * e.spd * dt);
-          else if (d > 150) moveMob(e, ux * e.spd * dt, uy * e.spd * dt);
-          else { var sgn = (Math.floor(e.bob) & 1) ? 1 : -1; moveMob(e, -uy * sgn * e.spd * 0.7 * dt, ux * sgn * e.spd * 0.7 * dt); }
+          if (e.kind === 'captain' && e.cd <= 0 && d > 48) { e.state = 'fan'; e.stT = 0.48; e.tx = ux; e.ty = uy; }
+          else if (e.kind === 'grunt' && e.cd <= 0 && d > 44 && d < 165 && (e.bob * 13 + S.t) % 1.9 < 0.75) { e.state = 'aim'; e.stT = 0.38; e.tx = ux; e.ty = uy; e.cd = 1.6; }
+          else {
+            if (d > e.r + 10) moveMob(e, ux * e.spd * dt, uy * e.spd * dt);
+            if (d < (e.kind === 'captain' ? 34 : 28) && e.cd <= 0) { e.state = 'wind'; e.stT = e.kind === 'captain' ? 0.42 : 0.34; e.tx = ux; e.ty = uy; }
+          }
         }
-        if (P.inv <= 0 && P.roll <= 0 && d < e.r + 7) hurtPlayer(1, e.x, e.y);
+        if (P.inv <= 0 && P.iframe <= 0 && d < e.r + 8) hurtPlayer(1, e.x, e.y);
+      } else if (e.kind === 'marksman') {
+        if (e.state === 'aim') {
+          e.stT -= dt;
+          if (e.stT > 0.2) { e.tx = ux; e.ty = uy; }
+          if (e.stT <= 0) {
+            e.state = 'idle'; e.cd = 1.25 + (e.bob % 0.4);
+            var a2 = Math.atan2(e.ty, e.tx);
+            S.eb.push({ x: e.x + e.tx * 9, y: e.y - 4 + e.ty * 9, vx: Math.cos(a2) * 124, vy: Math.sin(a2) * 124, life: 2.8, col: e.variant === 'shadow' ? '#c8a0ff' : '#fff2b0' });
+            sfx('clunk');
+          }
+        } else {
+          e.cd -= dt;
+          if (e.cd <= 0) { e.state = 'aim'; e.stT = 0.62; e.tx = ux; e.ty = uy; }
+          else if (d < 90) moveMob(e, -ux * e.spd * dt, -uy * e.spd * dt);
+          else if (d > 156) moveMob(e, ux * e.spd * dt, uy * e.spd * dt);
+          else { var sgn = (Math.floor(e.bob) & 1) ? 1 : -1; moveMob(e, -uy * sgn * e.spd * 0.95 * dt, ux * sgn * e.spd * 0.95 * dt); }
+        }
+        if (P.inv <= 0 && P.iframe <= 0 && d < e.r + 7) hurtPlayer(1, e.x, e.y);
       } else if (e.kind === 'runner') {
         e.fuse -= dt;
         if (Math.random() < dt * 20) emit(e.x + (Math.random() * 8 - 4), e.y - 14, 1, { cols: ['#ffd166', '#ff8a1c', '#fff6d8'], speed: 22, up: 28, g: 60, life: 0.3 });
@@ -2075,17 +2308,46 @@
       if (!gone) {
         for (var e = 0; e < room.enemies.length; e++) { var en = room.enemies[e]; if (en.dead || en.spawnT > 0) continue; if (dist(b.x, b.y, en.x, en.y - 5) < en.r + 5) { damageEnemy(en, b.dmg, b.vx > 0 ? 1 : -1, 0, 90); gone = true; break; } }
       }
-      if (!gone) { for (var p = 0; p < room.props.length; p++) { var pr = room.props[p]; if (pr.dead) continue; if (Math.abs(b.x - pr.x) < 9 && Math.abs(b.y - (pr.y - 3)) < 10) { damageProp(pr, 1, b.vx > 0 ? 1 : -1, 0); gone = true; break; } } }
+      /* player shot flies over flippable cover; crates, barrels and kegs still take the hit */
+      if (!gone) { for (var p = 0; p < room.props.length; p++) { var pr = room.props[p]; if (pr.dead || pr.cover) continue; if (Math.abs(b.x - pr.x) < 9 && Math.abs(b.y - (pr.y - 3)) < 10) { damageProp(pr, 1, b.vx > 0 ? 1 : -1, 0); gone = true; break; } } }
       if (gone) { emit(b.x, b.y, 3, { cols: [b.col || '#ffd166', '#fff6d8'], speed: 36, g: 0, life: 0.22 }); S.pb.splice(i, 1); }
     }
     for (i = S.eb.length - 1; i >= 0; i--) {
       b = S.eb[i]; b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
       var dead = b.life <= 0 || b.x < 6 || b.x > W - 6 || b.y < 6 || b.y > H - 6;
-      if (!dead && P.inv <= 0 && P.roll <= 0 && dist(b.x, b.y, P.x, P.y - 3) < 9) { hurtPlayer(1, b.x, b.y); dead = true; }
+      if (!dead) {
+        var db = dist(b.x, b.y, P.x, P.y - 3);
+        if (db < 9) {
+          if (P.iframe > 0) {
+            /* dive-roll i-frames: the orb passes straight through the tuck */
+            if (P.iframeSavesV !== b) { P.iframeSaves++; P.iframeSavesV = b; emit(b.x, b.y, 5, { cols: ['#fff6d8', '#bfe8fb', '#d4a84f'], speed: 44, g: 0, life: 0.24 }); }
+          } else if (P.inv <= 0) { hurtPlayer(1, b.x, b.y); dead = true; }
+        }
+      }
       if (!dead && pointWall(room, b.x, b.y)) dead = true;
-      if (!dead) { for (var q = 0; q < room.props.length; q++) { var pp = room.props[q]; if (pp.dead) continue; if (Math.abs(b.x - pp.x) < 8 && Math.abs(b.y - (pp.y - 3)) < 9) { damageProp(pp, 1, b.vx > 0 ? 1 : -1, 0); dead = true; break; } } }
-      if (dead) { emit(b.x, b.y, 3, { cols: [b.col || '#fff2b0', '#fff6d8'], speed: 28, g: 0, life: 0.22 }); S.eb.splice(i, 1); }
+      if (!dead) {
+        for (var q = 0; q < room.props.length; q++) {
+          var pp = room.props[q];
+          if (pp.cover) {
+            /* knocked-over cover is low: orbs fly over it. Upright cover blocks and splinters. */
+            if (!pp.upright || pp.dead) continue;
+            if (Math.abs(b.x - pp.x) < (pp.hw || 9) + 2 && Math.abs(b.y - (pp.y - 6)) < (pp.hh || 5) + 6) { blockingCover(pp, b); dead = true; break; }
+          } else if (!pp.dead && Math.abs(b.x - pp.x) < 8 && Math.abs(b.y - (pp.y - 3)) < 9) { damageProp(pp, 1, b.vx > 0 ? 1 : -1, 0); dead = true; break; }
+        }
+      }
+      if (dead) { emit(b.x, b.y, 4, { cols: [b.col || '#fff2b0', '#fff6d8'], speed: 30, g: 0, life: 0.24 }); S.eb.splice(i, 1); }
     }
+  }
+  function blockingCover(p, b) {
+    p.hp -= 1; p.hitT = 0.16; S.coverBlocks++;
+    var pal = BIOMES[S.biome] || BIOMES.ancient;
+    emit(b.x, b.y, 6, { cols: [pal.wood, pal.woodHi, '#efe3c6', '#fff6d8'], speed: 60, up: 24, g: 160, life: 0.4 });
+    if (p.hp <= 0) {
+      p.dead = true; p.solid = false; p.upright = false;
+      emit(p.x, p.y - 6, 14, { cols: [pal.wood, pal.woodHi, pal.woodDk, '#efe3c6'], speed: 85, up: 30, g: 180, life: 0.5, big: true });
+      addDecal(S.room, 'splinters', p.x - 6, p.y + 2, 0); addDecal(S.room, 'splinters', p.x + 7, p.y + 3, 1);
+      sfx('clunk'); S.shake = Math.max(S.shake, 2);
+    } else { sfx('clunk'); S.shake = Math.max(S.shake, 1); }
   }
   function updateProps(room, dt) {
     for (var i = 0; i < room.props.length; i++) {
@@ -2145,23 +2407,34 @@
     if (S.phase === 'result' || S.phase === 'defeat') { updateAmbient(dt); return; }
     if (S.hitstop > 0) { S.hitstop -= dt; return; }
     var room = S.room, P = S.P; if (!room || !P) return;
-    P.inv = Math.max(0, P.inv - dt); P.rollCd = Math.max(0, P.rollCd - dt); P.atkCd = Math.max(0, P.atkCd - dt); P.shootCd = Math.max(0, P.shootCd - dt);
+    P.inv = Math.max(0, P.inv - dt); P.rollCd = Math.max(0, P.rollCd - dt); P.rec = Math.max(0, P.rec - dt); P.atkCd = Math.max(0, P.atkCd - dt); P.shootCd = Math.max(0, P.shootCd - dt);
+    if (P.iframe > 0) P.iframe = Math.max(0, P.iframe - dt);
     if (P.comboT > 0) { P.comboT -= dt; if (P.comboT <= 0) P.combo = 0; }
     if (P.atk > 0) P.atk = Math.max(0, P.atk - dt);
+    for (var tr = P.trail.length - 1; tr >= 0; tr--) { P.trail[tr].t -= dt; if (P.trail[tr].t <= 0) P.trail.splice(tr, 1); }
     if (P.digT > 0) {
       P.digT -= dt;
       if (Math.random() < dt * 24) emit(P.x + (Math.random() * 10 - 5), P.y + 4, 1, { cols: ['#8a5a30', '#c8935a', '#efe3c6'], speed: 30, up: 30, g: 160, life: 0.4 });
       if (P.digT <= 0) { finishClaim(); return; }
     } else {
+      updateAim(room);
       var mv = moveVec();
       if (P.roll > 0) {
         P.roll -= dt; var rd = P.rollDir;
-        movePlayer(rd.x * 236 * dt, rd.y * 236 * dt);
-        if (Math.random() < dt * 50) emit(P.x, P.y + 5, 1, { cols: ['#e8dcc0', '#bfb090', '#d9c89b'], speed: 14, up: 8, g: 0, life: 0.4 });
+        P.trail.push({ x: P.x, y: P.y, t: 0.26 });
+        if (P.trail.length > 9) P.trail.shift();
+        movePlayer(rd.x * 250 * dt, rd.y * 250 * dt);
+        if (Math.random() < dt * 60) emit(P.x, P.y + 5, 1, { cols: ['#efe3c6', '#c8b89a', '#9a8a6c'], speed: 14, up: 8, g: 0, life: 0.36 });
+        if (P.roll <= 0) {
+          P.rec = 0.15;
+          emit(P.x, P.y + 5, 10, { cols: ['#efe3c6', '#c8b89a', '#9a8a6c'], speed: 38, up: 6, g: 40, life: 0.32, big: true });
+          S.rings.push({ x: P.x, y: P.y + 4, r: 2, max: 14, t: 0, dur: 0.2, col: '#c8b89a' });
+        }
       } else {
         if (mv.len) {
-          P.fx = mv.x; P.fy = mv.y; if (Math.abs(mv.x) > 0.2) P.face = mv.x > 0 ? 1 : -1;
-          P.walk += dt * 10; movePlayer(mv.x * 108 * dt, mv.y * 108 * dt);
+          P.fx = mv.x; P.fy = mv.y;
+          var pspd = 112 * (P.rec > 0 ? 0.45 : 1);
+          P.walk += dt * 10; movePlayer(mv.x * pspd * dt, mv.y * pspd * dt);
         } else P.walk = 0;
       }
       if (!S.pendingDoor && (P.kx || P.ky)) {
@@ -2174,7 +2447,7 @@
         var nid = room.doors[d];
         if (nid !== undefined) { enterRoom(nid, DIRS[d].opp); return; }
       }
-      if (inHazard(room, P.x, P.y)) { if (P.inv <= 0 && P.roll <= 0) hurtPlayer(1, P.x, P.y, true); }
+      if (inHazard(room, P.x, P.y)) { if (P.inv <= 0 && P.iframe <= 0) hurtPlayer(1, P.x, P.y, true); }
       else { P.safeX = P.x; P.safeY = P.y; }
       collectPickups(room);
       updateProps(room, dt);
@@ -2191,12 +2464,14 @@
   function rgba(col, a) { var v = hexv(col); return 'rgba(' + ((v >> 16) & 255) + ',' + ((v >> 8) & 255) + ',' + (v & 255) + ',' + a + ')'; }
   function isFaceTile(room, tx, ty) { return tget(room, tx, ty) === 0 && (ty + 1 >= GH || tget(room, tx, ty + 1) !== 0); }
   function bakeRoomBg(room, pal) {
-    var T = tiles(), c = cv(W, H), g = gc(c), tx, ty, i, x, y, code, v;
-    /* floors, hazards, shallows */
+    var T = tiles(), c = cv(W, H), g = gc(c), tx, ty, i, x, y, code;
+    /* seamless baked floor (continuous pixel noise, no 16x16 tile seams) + scattered flecks */
+    g.drawImage(bakeFloorLayer(room, S.biome, S.seedNum), 0, 0);
+    scatterFloorFlecks(room, S.biome, g, makeRng((S.seedNum ^ Math.imul(room.id + 3, 40503)) >>> 0));
+    /* hazards, shallows, bridges */
     for (ty = 0; ty < GH; ty++) for (tx = 0; tx < GW; tx++) {
       code = tget(room, tx, ty); x = tx * 16; y = ty * 16;
-      if (code === 1) { v = (tx * 7 + ty * 13 + ((tx * ty) % 5) + room.id * 3) & 3; g.drawImage(T.floor[v], x, y); }
-      else if (code === 2) g.drawImage(T.hazard[0], x, y);
+      if (code === 2) g.drawImage(T.hazard[0], x, y);
       else if (code === 4) g.drawImage(T.shallow[(tx + ty) & 1], x, y);
     }
     for (i = 0; i < room.bridgeTiles.length; i++) { var bt = room.bridgeTiles[i]; g.drawImage(T.hazard[0], bt.x, bt.y); g.drawImage(T.bridge, bt.x, bt.y); }
@@ -2410,6 +2685,46 @@
     if (!spr || spr.getContext === undefined) spr = T.rock;
     g.drawImage(spr, Math.round(s.x - spr.width / 2), Math.round(s.y - spr.height + 2));
   }
+  /* 360-degree reticle: brass ring + 4 ticks with a 1 px ink backing; auto-lock turns it red with brackets. */
+  function drawReticle(g, x, y, lockOn) {
+    x = Math.round(x); y = Math.round(y);
+    var col = lockOn ? '#ff5a4a' : BRASS_L;
+    ring(g, x, y, 8, 6, OUT); ring(g, x, y, 7, 6, col);
+    R(g, OUT, x - 12, y - 1, 5, 3); R(g, OUT, x + 8, y - 1, 5, 3); R(g, OUT, x - 1, y - 12, 3, 5); R(g, OUT, x - 1, y + 8, 3, 5);
+    R(g, col, x - 12, y, 4, 1); R(g, col, x + 9, y, 4, 1); R(g, col, x, y - 12, 1, 4); R(g, col, x, y + 9, 1, 4);
+    R(g, OUT, x - 1, y - 1, 3, 3); PX(g, '#ffffff', x, y);
+    if (lockOn) {
+      var e = 11, l = 4;
+      R(g, OUT, x - e - 1, y - e - 1, l + 2, 3); R(g, OUT, x - e - 1, y - e - 1, 3, l + 2);
+      R(g, OUT, x + e - l - 1, y - e - 1, l + 2, 3); R(g, OUT, x + e - 2, y - e - 1, 3, l + 2);
+      R(g, OUT, x - e - 1, y + e - 1, l + 2, 3); R(g, OUT, x - e - 1, y + e - l - 1, 3, l + 2);
+      R(g, OUT, x + e - l - 1, y + e - 1, l + 2, 3); R(g, OUT, x + e - 2, y + e - l - 1, 3, l + 2);
+      R(g, col, x - e, y - e, l, 1); R(g, col, x - e, y - e, 1, l);
+      R(g, col, x + e - l, y - e, l, 1); R(g, col, x + e - 1, y - e, 1, l);
+      R(g, col, x - e, y + e - 1, l, 1); R(g, col, x - e, y + e - l, 1, l);
+      R(g, col, x + e - l, y + e - 1, l, 1); R(g, col, x + e - 1, y + e - l, 1, l);
+    }
+  }
+  /* aim tracer dots + reticle. Mouse aims at the cursor; touch drag aims along the drag vector; tap-hold locks. */
+  function drawAimIndicator(g, room, P) {
+    if (!P || S.phase !== 'play') return;
+    var rx, ry, lockOn = false;
+    if (S.aim.hold && S.aim.drag && Math.hypot(S.aim.x, S.aim.y) > 0.2) {
+      var dl = clamp(Math.hypot(S.aim.x, S.aim.y) * 0.22, 28, 84);
+      rx = P.x + P.ax * dl; ry = (P.y - 4) + P.ay * dl;
+    } else if (S.aim.hold && S.aim.auto) {
+      var ne = nearestEnemy(room);
+      if (ne) { rx = ne.x; ry = ne.y - 5; lockOn = true; } else { rx = P.x + P.ax * 36; ry = P.y - 4 + P.ay * 36; }
+    } else if (S.aimMode === 'mouse' && S.mouse.ok) { rx = S.mouse.x; ry = S.mouse.y; }
+    else { rx = P.x + P.ax * 36; ry = P.y - 4 + P.ay * 36; }
+    rx = clamp(rx, 10, W - 10); ry = clamp(ry, 10, H - 10);
+    var px0 = P.x + P.ax * 12, py0 = (P.y - 4) + P.ay * 12, ang = Math.atan2(ry - (P.y - 4), rx - P.x), tlen = Math.hypot(rx - px0, ry - py0);
+    for (var k = 0; k < tlen - 8; k += 6) {
+      var tx = Math.round(px0 + Math.cos(ang) * k), ty = Math.round(py0 + Math.sin(ang) * k);
+      R(g, OUT, tx - 1, ty - 1, 3, 3); PX(g, (k / 6) % 2 < 1 ? BRASS_L : '#efe3c6', tx, ty);
+    }
+    drawReticle(g, rx, ry, lockOn);
+  }
 
   /* ------------------------------------------------------------ render the 480x320 room buffer */
   function renderRoom() {
@@ -2436,12 +2751,12 @@
     /* grounded contact shadows (under everything) */
     for (i = 0; i < room.solids.length; i++) { var s0 = room.solids[i]; shadow(g, s0.x, s0.y + 2, (s0.hw || 7) + 2, 3); }
     for (i = 0; i < room.decor.length; i++) { var d0 = room.decor[i]; if (d0.type === 'palm' || d0.type === 'pine') shadow(g, d0.x, d0.y + 2, 9, 3); else if (d0.type !== 'floe' && d0.type !== 'plank') shadow(g, d0.x, d0.y + 2, 7, 2); }
-    for (i = 0; i < room.props.length; i++) { var p0 = room.props[i]; if (!p0.dead) shadow(g, p0.x, p0.y + 4, 8, 2); }
+    for (i = 0; i < room.props.length; i++) { var p0 = room.props[i]; if (!p0.dead) shadow(g, p0.x, p0.y + 4, p0.cover ? (p0.upright ? 11 : 12) : 8, 2); }
     for (i = 0; i < room.pickups.length; i++) shadow(g, room.pickups[i].x, room.pickups[i].y + 2, 4, 1);
     if (room.shrine) shadow(g, room.shrine.x, room.shrine.y + 6, 13, 3);
     if (room.payoff && room.payoff.revealed) shadow(g, room.payoff.x, room.payoff.y - 4, 11, 3);
     for (i = 0; i < room.enemies.length; i++) { var e0 = room.enemies[i]; if (!e0.dead && e0.spawnT <= 0) shadow(g, e0.x, e0.y + 3, e0.kind === 'captain' ? 10 : 8, 3); }
-    shadow(g, P.x, P.y + 5, P.roll > 0 ? 9 : 8, 3);
+    shadow(g, P.x, P.y + 5, P.roll > 0 ? 10 : 8, 3);
     /* Y-sorted draw queue: facades, solids, decor, props, pickups, shrine, payoff, enemies, player */
     var q = [];
     for (ty = 0; ty < GH; ty++) for (tx = 0; tx < GW; tx++) if (isFaceTile(room, tx, ty)) q.push({ y: (ty + 1) * 16, k: 0, a: tx, b: ty });
@@ -2461,14 +2776,25 @@
       else if (it.k === 2) drawDecorSprite(g, T, a, bf);
       else if (it.k === 3) {
         var p = a;
-        if (p.type === 'keg' && p.fuse > 0) {
-          var pul = (Math.floor(S.t * 30) & 1);
-          dithDiscA(g, pul ? '#fff2b0' : '#ff7a1c', p.x, p.y - 2, 13 + pul * 2, 8);
+        if (p.cover) {
+          var cspr = coverSprite(T, p);
+          var cox = Math.round(p.x - cspr.width / 2), coy = Math.round(p.y - cspr.height + (p.upright ? 3 : 6));
+          g.drawImage(cspr, cox, coy);
+          if (p.hitT > 0) R(g, 'rgba(255,246,216,0.6)', cox + 3, coy + 3, cspr.width - 6, 2);
+          if (!p.upright) { /* flip hint chevron above knocked-over cover */
+            var hv = (Math.floor(S.t * 4) & 1);
+            PX(g, OUT, p.x - 1, p.y - cspr.height + 1 - hv); PX(g, BRASS_L, p.x, p.y - cspr.height + 2 - hv); PX(g, OUT, p.x + 1, p.y - cspr.height + 1 - hv);
+          }
+        } else {
+          if (p.type === 'keg' && p.fuse > 0) {
+            var pul = (Math.floor(S.t * 30) & 1);
+            dithDiscA(g, pul ? '#fff2b0' : '#ff7a1c', p.x, p.y - 2, 13 + pul * 2, 8);
+          }
+          var spr = propSprite(p.type);
+          g.drawImage(spr, Math.round(p.x - 8 - (p.hitT > 0 ? 1 : 0)), Math.round(p.y - 14 - (p.hitT > 0 ? 1 : 0)));
+          if (p.hitT > 0) R(g, 'rgba(255,255,255,0.55)', p.x - 5, p.y - 10, 8, 2);
+          if (p.type === 'keg' && p.fuse > 0) { PX(g, '#fff6d8', p.x + ((Math.floor(S.t * 40) & 3) - 2), p.y - 17); PX(g, '#ffd166', p.x, p.y - 19 - (Math.floor(S.t * 24) & 1)); }
         }
-        var spr = propSprite(p.type);
-        g.drawImage(spr, Math.round(p.x - 8 - (p.hitT > 0 ? 1 : 0)), Math.round(p.y - 14 - (p.hitT > 0 ? 1 : 0)));
-        if (p.hitT > 0) R(g, 'rgba(255,255,255,0.55)', p.x - 5, p.y - 10, 8, 2);
-        if (p.type === 'keg' && p.fuse > 0) { PX(g, '#fff6d8', p.x + ((Math.floor(S.t * 40) & 3) - 2), p.y - 17); PX(g, '#ffd166', p.x, p.y - 19 - (Math.floor(S.t * 24) & 1)); }
       }
       else if (it.k === 4) drawPickup(g, a);
       else if (it.k === 5) drawShrine(g, room, pal);
@@ -2489,8 +2815,8 @@
           line(g, e.x, e.y - 20, e.x + Math.cos(fa) * 26, e.y - 20 + Math.sin(fa) * 26, fk === 0 ? '#ffd166' : '#ff9a3c', 1);
         }
       }
-      if (e.kind === 'marksman' && e.state === 'aim') {
-        var acol = e.variant === 'shadow' ? '#c8a0ff' : '#ff5a4a', startK = 12;
+      if ((e.kind === 'marksman' || e.kind === 'grunt' || e.kind === 'captain') && e.state === 'aim') {
+        var acol = e.variant === 'shadow' ? '#c8a0ff' : e.kind === 'marksman' ? '#ff5a4a' : '#ffd166', startK = 12;
         for (var k = startK; k < 170; k += 6) {
           var lx = e.x + e.tx * k, ly = e.y - 4 + e.ty * k;
           if (lx < 4 || lx > W - 4 || ly < 4 || ly > H - 4 || pointWall(room, lx, ly)) break;
@@ -2511,10 +2837,15 @@
       dithDiscA(g, rgba(b.col || '#ffd166', 0.5), b.x - b.vx * 0.02, b.y - b.vy * 0.02, 4, 6);
       R(g, OUT, Math.round(b.x) - 3, Math.round(b.y) - 3, 6, 6); R(g, b.col || '#ffd166', Math.round(b.x) - 2, Math.round(b.y) - 2, 4, 4); R(g, '#fff6d8', Math.round(b.x) - 1, Math.round(b.y) - 1, 2, 2);
     }
+    /* enemy orbs: high-contrast glowing balls with a crisp 1 px #14100d rim */
     for (i = 0; i < S.eb.length; i++) {
-      var eb = S.eb[i];
-      dithDiscA(g, rgba(eb.col || '#fff2b0', 0.5), eb.x, eb.y, 6, 9);
-      R(g, OUT, Math.round(eb.x) - 3, Math.round(eb.y) - 3, 6, 6); R(g, eb.col || '#fff2b0', Math.round(eb.x) - 2, Math.round(eb.y) - 2, 4, 4); R(g, '#ffffff', Math.round(eb.x) - 1, Math.round(eb.y) - 1, 2, 2);
+      var eb = S.eb[i], bc = eb.col || '#fff2b0', bx0 = Math.round(eb.x), by0 = Math.round(eb.y);
+      dithDiscA(g, rgba(bc, 0.30), bx0, by0, 10, 4);
+      dithDiscA(g, rgba(bc, 0.5), bx0, by0, 7, 8);
+      disc(g, bx0, by0, 5, OUT);
+      disc(g, bx0, by0, 4, bc);
+      disc(g, bx0, by0, 2, '#ffffff');
+      PX(g, '#ffffff', bx0 - 2, by0 - 2); PX(g, bc, bx0 - 3, by0 - 1);
     }
     /* muzzle flash star */
     if (S.muzzle > 0) {
@@ -2556,6 +2887,8 @@
       g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     }
     g.restore();
+    /* 360-degree reticle, tracer dots and auto-lock brackets stay above the dithered light pools */
+    drawAimIndicator(g, room, P);
     /* screen flash */
     if (S.flash > 0) { g.fillStyle = 'rgba(255,246,224,' + Math.min(0.75, S.flash * 1.4) + ')'; g.fillRect(0, 0, W, H); }
     /* opening wipe bars */
@@ -2597,10 +2930,25 @@
     }
   }
   function drawPlayerSprite(g, P, T) {
-    var rolling = P.roll > 0;
+    var i, rolling = P.roll > 0;
+    /* ghosted afterimages during the dive-roll (i-frame tuck) */
+    if (P.trail && P.trail.length) {
+      for (i = 0; i < P.trail.length; i++) {
+        var g0 = P.trail[i], ga = 0.08 + 0.30 * Math.max(0, g0.t / 0.26);
+        g.globalAlpha = ga; g.drawImage(ART.roll, Math.round(g0.x - 7), Math.round(g0.y - 8)); g.globalAlpha = 1;
+      }
+    }
     var blink = P.inv > 0 && !rolling && (Math.floor(S.t * 22) & 1);
     if (blink) return;
-    if (rolling) { g.drawImage(ART.roll, Math.round(P.x - 7), Math.round(P.y - 8)); return; }
+    if (rolling) {
+      var fl = (Math.floor(S.t * 44) & 1);
+      if (fl) { dithDiscA(g, 'rgba(191,232,251,0.5)', P.x, P.y - 4, 12, 3); }
+      g.globalAlpha = fl ? 0.96 : 0.6;
+      g.drawImage(ART.roll, Math.round(P.x - 7), Math.round(P.y - 8));
+      g.globalAlpha = 1;
+      ring(g, P.x, P.y - 4, 12, 10, fl ? '#efe3c6' : '#bfe8fb');
+      return;
+    }
     var hs = heroSpr(), hb = (moveVec().len && (Math.floor(S.t * 10) & 1)) ? 1 : 0;
     if (P.face < 0) { g.save(); g.translate(Math.round(P.x), 0); g.scale(-1, 1); g.drawImage(hs, -8, Math.round(P.y - 20 + hb)); g.restore(); }
     else g.drawImage(hs, Math.round(P.x - 8), Math.round(P.y - 20 + hb));
@@ -2792,28 +3140,33 @@
   /* ------------------------------------------------------------ outer framing: layouts, biome deck, controls */
   function layout() {
     var vw = (window.Viewport && Viewport.w) || W, vh = (window.Viewport && Viewport.h) || H;
-    var L = { vw: vw, vh: vh, ox: 0, oy: 0, gs: 1, mode: 'desktop', dpad: null, a: null, b: null, leave: null, view: null, deck: null };
+    var L = { vw: vw, vh: vh, ox: 0, oy: 0, gs: 1, mode: 'desktop', stick: null, aimPad: null, roll: null, b: null, leave: null, view: null, deck: null };
     if (vw >= 640 && vh <= 500 && vw > vh) {
+      /* landscape: 480x320 playfield flanked by two timber rails. Left rail = floating 360 stick;
+         right rail = drag/tap aim-fire pad with [ROLL], [B] and LEAVE docked around it. */
       L.mode = 'rail';
-      L.ox = 113; L.oy = Math.max(0, Math.round((vh - H) / 2)); L.gs = 1;
-      var lw = L.ox, rw = vw - (L.ox + W), cell = 37;
-      L.dpad = { x: Math.max(0, Math.round((lw - cell * 3) / 2)), y: Math.round((vh - cell * 3) / 2), cell: cell };
-      var Rr = 20, rcx = L.ox + W;
-      L.a = { x: rcx + Math.round(rw * 0.70), y: Math.round(vh * 0.5) + 24, r: Rr };
-      L.b = { x: rcx + Math.round(rw * 0.34), y: Math.round(vh * 0.5) - 26, r: Rr };
-      L.leave = { x: rcx + 4, y: 4, w: rw - 8, h: 38 };
-      L.deck = { x: 0, y: 0, w: lw, h: vh };
+      L.ox = Math.round((vw - W) / 2); L.oy = Math.max(0, Math.round((vh - H) / 2)); L.gs = 1;
+      var lw = L.ox, rr = vw - (L.ox + W), rh = vh;
       L.view = { x: L.ox, y: L.oy, w: W, h: H };
+      L.deck = { x: 0, y: 0, w: lw, h: rh };
+      L.stick = { x: 0, y: 0, w: lw, h: rh, r: 38, ox: Math.round(lw / 2), oy: Math.round(rh / 2) };
+      var rcx = L.ox + W;
+      L.leave = { x: rcx + 6, y: 4, w: rr - 12, h: 38 };
+      L.aimPad = { x: rcx + 5, y: 48, w: rr - 10, h: 116 };
+      L.roll = { x: rcx + Math.round(rr / 2), y: 214, r: 25 };
+      L.b = { x: rcx + Math.round(rr / 2), y: 280, r: 20 };
     } else if (vh > vw * 1.2) {
+      /* portrait: zoomed 480x704 view (67.8% of 480x1039) with a timber deck strip below holding
+         the floating stick, the aim-fire pad, [ROLL], [B] and LEAVE. */
       L.mode = 'portrait';
       var vH = 704;
       L.view = { x: 0, y: 0, w: vw, h: vH };
       L.deck = { x: 0, y: vH, w: vw, h: vh - vH };
-      var cellP = 62, Rp = 40;
-      L.dpad = { x: 20, y: vH + Math.round(((vh - vH) - cellP * 3) / 2), cell: cellP };
-      L.a = { x: vw - 24 - Rp, y: vh - 26 - Rp, r: Rp };
-      L.b = { x: vw - 24 - Rp - 2 * Rp - 20, y: vh - 26 - Rp - 52, r: Rp };
-      L.leave = { x: vw - 12 - 118, y: vH + 12, w: 118, h: 56 };
+      L.stick = { x: 0, y: vH + 4, w: 236, h: vh - vH - 8, r: 54, ox: 100, oy: vH + 168 };
+      L.leave = { x: vw - 112, y: vH + 10, w: 104, h: 56 };
+      L.aimPad = { x: 244, y: vH + 80, w: 228, h: 136 };
+      L.roll = { x: vw - 76, y: vH + 272, r: 46 };
+      L.b = { x: 300, y: vH + 280, r: 38 };
     } else {
       L.mode = 'desktop';
       L.gs = Math.min(vw / W, vh / H);
@@ -2861,36 +3214,61 @@
       for (px = 22; px < w; px += 60) { PX(ctx, '#d4c293', x + px, y + 5); PX(ctx, '#a89263', x + px + 3, y + 6); }
     }
   }
+  /* Floating 360-degree thumbstick: base appears where the thumb lands, an 8-tick rim reads as analog,
+     and the brass knob tracks the drag vector. */
+  function drawStick(ctx, L) {
+    var z = L.stick, st = S.stick, r = z.r, i = 0;
+    var bx = st.active ? st.ox : z.ox, by = st.active ? st.oy : z.oy;
+    ctx.save();
+    disc(ctx, bx, by, r + 3, OUT);
+    disc(ctx, bx, by, r, 'rgba(16,13,11,0.66)');
+    ring(ctx, bx, by, r - 1, r - 3, 'rgba(138,106,34,0.9)');
+    dithDiscA(ctx, 'rgba(212,168,79,0.34)', bx, by, r - 5, 3);
+    for (i = 0; i < 8; i++) {
+      var a = i * Math.PI / 4, tx = bx + Math.cos(a) * (r - 7), ty = by + Math.sin(a) * (r - 7);
+      R(ctx, OUT, Math.round(tx) - 1, Math.round(ty) - 1, 3, 3);
+      R(ctx, i % 2 ? 'rgba(239,227,198,0.8)' : 'rgba(212,168,79,0.9)', Math.round(tx), Math.round(ty), 1, 1);
+    }
+    var kx = st.active ? st.tx : bx, ky = st.active ? st.ty : by, kr = Math.max(12, Math.round(r * 0.46));
+    disc(ctx, kx, ky, kr + 2, OUT);
+    disc(ctx, kx, ky, kr, st.active ? '#b8913f' : '#7a5f24');
+    disc(ctx, kx - 1, ky - 1, kr - 3, st.active ? '#e6c470' : '#a48338');
+    R(ctx, OUT, Math.round(kx) - 3, Math.round(ky) - 1, 6, 2); R(ctx, OUT, Math.round(kx) - 1, Math.round(ky) - 3, 2, 6);
+    text(ctx, 'MOVE', z.x + Math.round(z.w / 2), z.y + z.h - 12, { align: 'center', color: st.active ? 'bone' : 'steel', shadow: 'dark' });
+    ctx.restore();
+  }
+  /* 360-degree drag-to-aim / tap-to-auto-lock fire pad. */
+  function drawAimPad(ctx, L) {
+    var z = L.aimPad, x = z.x, y = z.y, w = z.w, h = z.h, cx = x + w / 2, cy = y + h / 2 - 8, active = S.aim.hold;
+    var col = active ? BRASS_L : STEEL;
+    ctx.save();
+    R(ctx, OUT, x - 2, y - 2, w + 4, h + 4);
+    R(ctx, 'rgba(16,13,11,0.58)', x, y, w, h);
+    R(ctx, BRASS_D, x, y, w, 2); R(ctx, BRASS_D, x, y + h - 2, w, 2); R(ctx, BRASS_D, x, y, 2, h); R(ctx, BRASS_D, x + w - 2, y, 2, h);
+    dith(ctx, 'rgba(138,106,34,0.32)', x + 3, y + 3, w - 6, 9, 3);
+    ring(ctx, cx, cy, 14, 11, OUT); ring(ctx, cx, cy, 13, 11, col);
+    R(ctx, OUT, cx - 22, cy - 1, 7, 3); R(ctx, OUT, cx + 15, cy - 1, 7, 3); R(ctx, OUT, cx - 1, cy - 22, 3, 7); R(ctx, OUT, cx - 1, cy + 15, 3, 7);
+    R(ctx, col, cx - 22, cy, 6, 1); R(ctx, col, cx + 16, cy, 6, 1); R(ctx, col, cx, cy - 22, 1, 6); R(ctx, col, cx, cy + 16, 1, 6);
+    R(ctx, OUT, cx - 1, cy - 1, 3, 3); PX(ctx, '#efe3c6', cx, cy);
+    if (active && S.aim.drag) {
+      var dl = Math.hypot(S.aim.x, S.aim.y) || 1;
+      line(ctx, cx, cy, cx + S.aim.x / dl * 16, cy + S.aim.y / dl * 16, OUT, 3);
+      line(ctx, cx, cy, cx + S.aim.x / dl * 16, cy + S.aim.y / dl * 16, BRASS_L, 1);
+    }
+    text(ctx, 'AIM', cx, y + h - 34, { align: 'center', color: active ? 'bone' : 'steel', shadow: 'dark' });
+    text(ctx, S.aim.hold && S.aim.auto && !S.aim.drag ? 'AUTO-LOCK' : 'DRAG / TAP FIRE', cx, y + h - 18, { align: 'center', color: active ? 'gold' : 'steel', shadow: 'dark' });
+    ctx.restore();
+  }
   function drawControls(ctx, L) {
     if (S.phase === 'result' || S.phase === 'defeat') return;
-    var i, dp = L.dpad, c, x, y, ins;
     if (L.leave) btnPlate(ctx, L.leave, 'LEAVE', true, false);
-    if (dp) {
-      c = dp.cell; x = dp.x; y = dp.y; ins = Math.max(3, Math.round(c * 0.08));
-      ctx.save(); ctx.globalAlpha = 0.86;
-      /* translucent rounded pad backing */
-      R(ctx, 'rgba(12,9,7,0.72)', x + ins, y + ins, c * 3 - ins * 2, c * 3 - ins * 2);
-      R(ctx, 'rgba(12,9,7,0.9)', x + c + ins, y + ins, c - ins * 2, c * 3 - ins * 2);
-      R(ctx, 'rgba(12,9,7,0.9)', x + ins, y + c + ins, c * 3 - ins * 2, c - ins * 2);
-      R(ctx, 'rgba(74,60,44,0.92)', x + c + ins + 2, y + ins + 2, c - ins * 2 - 4, c * 3 - ins * 2 - 4);
-      R(ctx, 'rgba(74,60,44,0.92)', x + ins + 2, y + c + ins + 2, c * 3 - ins * 2 - 4, c - ins * 2 - 4);
-      R(ctx, 'rgba(126,104,74,0.9)', x + c + ins + 2, y + ins + 2, c - ins * 2 - 4, 2);
-      R(ctx, 'rgba(126,104,74,0.9)', x + ins + 2, y + c + ins + 2, c * 3 - ins * 2 - 4, 2);
-      var dirs = [['up', 1, 0], ['down', 1, 2], ['left', 0, 1], ['right', 2, 1]];
-      for (i = 0; i < 4; i++) {
-        var nm = dirs[i][0], col = dirs[i][1], row = dirs[i][2];
-        if (S.touch[nm]) R(ctx, 'rgba(255,214,120,0.26)', x + col * c + ins + 2, y + row * c + ins + 2, c - ins * 2 - 4, c - ins * 2 - 4);
-        arrowIcon(ctx, x + col * c + Math.round(c / 2), y + row * c + Math.round(c / 2), nm, Math.round(c * 0.34), !!S.touch[nm]);
-      }
-      var mx2 = x + Math.round(c * 1.5), my2 = y + Math.round(c * 1.5);
-      R(ctx, OUT, mx2 - 6, my2 - 6, 12, 12); R(ctx, BRASS_D, mx2 - 5, my2 - 5, 10, 10); R(ctx, BRASS, mx2 - 4, my2 - 4, 8, 8); R(ctx, BRASS_L, mx2 - 3, my2 - 4, 4, 2);
-      ctx.restore();
-    }
-    if (L.a) circBtn(ctx, L.a, 'A', S.touchBtn.a);
-    if (L.b) circBtn(ctx, L.b, 'B', S.touchBtn.b);
-    if (L.mode === 'portrait') {
-      text(ctx, 'SLASH / ROLL', L.a.x, L.a.y + L.a.r + 8, { align: 'center', color: 'steel', shadow: 'dark' });
-      text(ctx, 'SHOOT / USE', L.b.x, L.b.y + L.b.r + 10, { align: 'center', color: 'steel', shadow: 'dark' });
+    if (L.stick) drawStick(ctx, L);
+    if (L.aimPad) drawAimPad(ctx, L);
+    var cd = S.P ? S.P.rollCd > 0 : false;
+    if (L.roll) circBtn(ctx, L.roll, 'ROLL', S.P && S.P.roll > 0, L.mode === 'portrait' ? 2 : 1, cd);
+    if (L.b) {
+      circBtn(ctx, L.b, 'B', S.touchBtn.b, 2, false);
+      text(ctx, 'FLIP', L.b.x, L.b.y + L.b.r + (L.mode === 'portrait' ? 5 : 7), { align: 'center', color: 'steel', shadow: 'dark' });
     }
   }
   function btnPlate(ctx, r, label, primary, down) {
@@ -2905,38 +3283,20 @@
     var sc = r.h >= 50 ? 2 : 1;
     text(ctx, label, r.x + r.w / 2, y + Math.round((r.h - 7 * sc) / 2) - 1, { align: 'center', color: primary ? 'ink' : 'bone', scale: sc, shadow: primary ? null : 'dark' });
   }
-  function arrowIcon(ctx, cx, cy, dir, s, on) {
-    var colD = 'rgba(12,9,7,0.9)', colM = on ? '#fff6d8' : BRASS_L, colS = on ? '#ffd166' : BRASS, i, w;
-    if (dir === 'up' || dir === 'down') {
-      for (i = 0; i < s; i++) {
-        w = Math.min(i, Math.floor(s / 2));
-        var yy = dir === 'up' ? cy - s + 1 + i : cy + s - 1 - i;
-        R(ctx, colD, cx - w - 1, yy - 1, w * 2 + 3, 3);
-        R(ctx, colM, cx - w, yy, w * 2 + 1, 1);
-        R(ctx, colS, cx - w, yy + (i === s - 1 ? 0 : 0), w * 2 + 1, 1);
-      }
-    } else {
-      for (i = 0; i < s; i++) {
-        w = Math.min(i, Math.floor(s / 2));
-        var xx = dir === 'left' ? cx - s + 1 + i : cx + s - 1 - i;
-        R(ctx, colD, xx - 1, cy - w - 1, 3, w * 2 + 3);
-        R(ctx, colM, xx, cy - w, 1, w * 2 + 1);
-        R(ctx, colS, xx, cy - w, 1, w * 2 + 1);
-      }
-    }
-  }
-  function circBtn(ctx, b, label, down) {
+  function circBtn(ctx, b, label, down, sc, disabled) {
     var r = b.r, x = Math.round(b.x), y = Math.round(b.y + (down ? 1 : 0));
     ctx.save();
     disc(ctx, x, y, r + 2, OUT);
-    ctx.globalAlpha = 0.88;
+    ctx.globalAlpha = 0.9;
     disc(ctx, x, y, r, down ? '#4a1410' : '#5a1a14');
     disc(ctx, x, y, r - 2, down ? '#7a221a' : '#96301f');
     disc(ctx, x - 1, y - 2, r - 6, down ? '#93281c' : '#b2341f');
     ring(ctx, x, y, r - 4, r - 6, BRASS_D); ring(ctx, x, y, r - 9, r - 10, BRASS_D);
     R(ctx, BRASS_L, x - Math.round(r * 0.45), y - Math.round(r * 0.6), 3, 2);
+    if (disabled) { ctx.globalAlpha = 0.4; disc(ctx, x, y, r - 1, '#14100d'); }
     ctx.restore();
-    text(ctx, label, x, y - 7, { align: 'center', color: 'bone', scale: 2, shadow: 'dark' });
+    var s = sc || 2;
+    text(ctx, label, x, y - (s === 2 ? 7 : 4), { align: 'center', color: 'bone', scale: s, shadow: 'dark' });
   }
   function drawOuter(ctx) {
     var L = layout(); S.mode = L.mode;
@@ -3002,79 +3362,123 @@
     var L = layout(), q = uiPoint(p, L);
     return q.x >= b.x - 4 && q.x <= b.x + b.w + 4 && q.y >= b.y - 4 && q.y <= b.y + b.h + 4;
   }
-  function dpadDirAt(L, x, y) {
-    var dp = L.dpad; if (!dp) return null;
-    var col = Math.floor((x - dp.x) / dp.cell), row = Math.floor((y - dp.y) / dp.cell);
-    if (col < 0 || col > 2 || row < 0 || row > 2) return null;
-    if (row === 0 && col === 1) return 'up'; if (row === 2 && col === 1) return 'down';
-    if (row === 1 && col === 0) return 'left'; if (row === 1 && col === 2) return 'right';
-    return null;
+  function inRect(x, y, r) { return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h; }
+  /* Pointer position -> room-buffer world position (portrait view is a 2x zoom of a 240x320 slice). */
+  function worldPoint(p, L) {
+    if (L.mode === 'portrait') {
+      if (p.x < 0 || p.x > 480 || p.y < 32 || p.y > 672) return null;
+      var camX = clamp(Math.round(S.camX), 120, 360);
+      return { x: camX - 120 + p.x / 2, y: (p.y - 32) / 2 };
+    }
+    var gs = L.gs || 1;
+    if (p.x < L.view.x || p.x > L.view.x + L.view.w || p.y < L.view.y || p.y > L.view.y + L.view.h) return null;
+    return { x: (p.x - L.view.x) / gs, y: (p.y - L.view.y) / gs };
   }
   function hitControl(x, y) {
     var L = layout();
-    if (L.leave && x >= L.leave.x && x <= L.leave.x + L.leave.w && y >= L.leave.y && y <= L.leave.y + L.leave.h) return { type: 'leave' };
-    var d = dpadDirAt(L, x, y); if (d) return { type: 'dpad', dir: d };
-    if (L.a && Math.hypot(x - L.a.x, y - L.a.y) <= L.a.r + 6) return { type: 'a' };
-    if (L.b && Math.hypot(x - L.b.x, y - L.b.y) <= L.b.r + 6) return { type: 'b' };
+    if (L.leave && inRect(x, y, L.leave)) return { type: 'leave' };
+    if (L.roll && Math.hypot(x - L.roll.x, y - L.roll.y) <= L.roll.r + 4) return { type: 'roll' };
+    if (L.b && Math.hypot(x - L.b.x, y - L.b.y) <= L.b.r + 4) return { type: 'b' };
+    if (L.aimPad && inRect(x, y, L.aimPad)) return { type: 'aim' };
+    if (L.stick && inRect(x, y, L.stick)) return { type: 'stick' };
     return null;
   }
+  function isMouse(e) { return e.pointerType === 'mouse' || e.pointerType === 'pen'; }
   function onDown(e) {
     if (!S.open) return;
     e.stopPropagation(); e.preventDefault();
-    var id = e.pointerId, p = evtPos(e);
+    var id = e.pointerId, p = evtPos(e), L = layout(), mouse = isMouse(e);
+    if (mouse) {
+      var wp0 = worldPoint(p, L);
+      if (wp0) { S.mouse.x = wp0.x; S.mouse.y = wp0.y; S.mouse.ok = true; S.aimMode = 'mouse'; }
+    }
     try { if (e.currentTarget && e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(id); } catch (er) { }
-    S.ptr[id] = { x: p.x, y: p.y, role: 'idle', dir: null, btn: null };
+    S.ptr[id] = { x: p.x, y: p.y, role: 'idle', btn: null, mouse: mouse };
     if (S.phase === 'result' || S.phase === 'defeat') {
       if (S.btnLeave && inBtn(p, S.btnLeave)) S.ptr[id].btn = 'leave';
       else if (S.btnRetry && inBtn(p, S.btnRetry)) S.ptr[id].btn = 'retry';
       return;
     }
     if (S.phase !== 'play') return;
+    if (mouse) {
+      if (e.button === 2) { startRoll(moveVec()); S.ptr[id].role = 'roll'; return; }
+      if (e.button === 0) { S.mouseFire = true; S.ptr[id].role = 'fire'; return; }
+      S.ptr[id].role = 'none'; return;
+    }
     var hit = hitControl(p.x, p.y);
     if (!hit) { S.ptr[id].role = 'none'; return; }
     if (hit.type === 'leave') { S.ptr[id].role = 'leave'; return; }
-    if (hit.type === 'a' || hit.type === 'b') {
-      S.ptr[id].role = hit.type;
-      if (hit.type === 'a') { S.touchBtn.a = true; pressA(); } else { S.touchBtn.b = true; pressB(); }
-    } else if (hit.type === 'dpad') {
-      S.ptr[id].role = 'dpad'; S.ptr[id].dir = hit.dir; S.touch[hit.dir] = true;
+    if (hit.type === 'roll') { S.ptr[id].role = 'roll'; S.touchBtn.roll = true; startRoll(moveVec()); return; }
+    if (hit.type === 'b') { S.ptr[id].role = 'b'; S.touchBtn.b = true; pressB(); return; }
+    if (hit.type === 'stick') {
+      var st = S.stick, z = L.stick, m = z.r + 3;
+      S.ptr[id].role = 'stick';
+      st.active = true; st.id = id; st.r = z.r;
+      st.ox = clamp(p.x, z.x + m, z.x + z.w - m); st.oy = clamp(p.y, z.y + m, z.y + z.h - m);
+      st.tx = st.ox; st.ty = st.oy; st.x = 0; st.y = 0;
+      return;
+    }
+    if (hit.type === 'aim') {
+      S.ptr[id].role = 'aim';
+      S.aim.hold = true; S.aim.drag = false; S.aim.auto = true; S.aim.x = 0; S.aim.y = 0;
+      S.aim.id = id; S.aim.ox = p.x; S.aim.oy = p.y; S.aimMode = 'touch';
+      return;
     }
   }
   function onMove(e) {
     if (!S.open) return;
-    var rec = S.ptr[e.pointerId]; if (!rec) return;
+    var rec = S.ptr[e.pointerId], p = evtPos(e);
+    if (isMouse(e)) {
+      var Lm = layout(), wp = worldPoint(p, Lm);
+      if (!wp) return;
+      S.mouse.x = wp.x; S.mouse.y = wp.y; S.mouse.ok = true;
+      if (!S.aim.hold) S.aimMode = 'mouse';
+      if (rec) { rec.x = p.x; rec.y = p.y; }
+      return;
+    }
+    if (!rec) return;
     e.stopPropagation(); e.preventDefault();
-    var p = evtPos(e); rec.x = p.x; rec.y = p.y;
-    if (rec.role === 'dpad') {
-      var L = layout(), dir = dpadDirAt(L, p.x, p.y);
-      if (dir !== rec.dir) { if (rec.dir) S.touch[rec.dir] = false; rec.dir = dir; if (dir) S.touch[dir] = true; }
+    rec.x = p.x; rec.y = p.y;
+    if (rec.role === 'stick') {
+      var st = S.stick, dx = p.x - st.ox, dy = p.y - st.oy, len = Math.hypot(dx, dy), R0 = st.r || 38;
+      if (len > R0) { dx = dx / len * R0; dy = dy / len * R0; }
+      st.tx = st.ox + dx; st.ty = st.oy + dy; st.x = dx / R0; st.y = dy / R0;
+    } else if (rec.role === 'aim') {
+      var ax = p.x - S.aim.ox, ay = p.y - S.aim.oy;
+      if (Math.hypot(ax, ay) > 10) { S.aim.drag = true; S.aim.auto = false; S.aim.x = ax; S.aim.y = ay; }
     }
   }
   function onUp(e) {
     if (!S.open) return;
     var rec = S.ptr[e.pointerId]; if (!rec) return;
+    var p = evtPos(e);
     e.stopPropagation(); e.preventDefault();
-    if (rec.role === 'dpad' && rec.dir) S.touch[rec.dir] = false;
-    if (rec.role === 'a') S.touchBtn.a = false;
-    if (rec.role === 'b') S.touchBtn.b = false;
     delete S.ptr[e.pointerId];
+    if (rec.role === 'fire') S.mouseFire = false;
+    if (rec.mouse && e.button === 2) S.mouseFire = false;
+    if (rec.role === 'stick' && S.stick.id === e.pointerId) { S.stick.active = false; S.stick.x = 0; S.stick.y = 0; S.stick.id = -1; }
+    if (rec.role === 'aim' && S.aim.id === e.pointerId) { S.aim.hold = false; S.aim.drag = false; S.aim.auto = false; S.aim.x = 0; S.aim.y = 0; S.aim.id = -1; }
+    if (rec.role === 'b') S.touchBtn.b = false;
+    if (rec.role === 'roll') S.touchBtn.roll = false;
     if (rec.role === 'leave') { leaveToIsland(); return; }
-    if (rec.btn === 'leave' && inBtn(evtPos(e), S.btnLeave)) { leaveToIsland(); return; }
-    if (rec.btn === 'retry' && inBtn(evtPos(e), S.btnRetry)) { restartRun(); return; }
+    if (rec.btn === 'leave' && inBtn(p, S.btnLeave)) { leaveToIsland(); return; }
+    if (rec.btn === 'retry' && inBtn(p, S.btnRetry)) { restartRun(); return; }
   }
+  function onCtx(e) { if (S.open) { e.preventDefault(); e.stopPropagation(); } }
   function onKeyDown(e) {
     if (!S.open) return;
     var code = e.code;
     if (KEYDIR[code]) {
       e.preventDefault(); e.stopImmediatePropagation();
-      if (e.repeat) { S.keys[code] = true; return; }
       S.keys[code] = true;
-      var d = KEYDIR[code], now = (window.performance && performance.now) ? performance.now() : Date.now();
-      if (S.lastDirTap && S.lastDirTap.d === d && now - S.lastDirTap.t < 280) { startRoll(d); S.lastDirTap = null; }
-      else S.lastDirTap = { d: d, t: now };
-    } else if (code === 'KeyZ' || code === 'Space' || code === 'KeyJ') {
+    } else if (code === 'Space' || code === 'ShiftLeft' || code === 'ShiftRight') {
+      /* [ROLL] desktop trigger: committed 360-degree dive-roll along the movement vector */
+      e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) startRoll(moveVec());
+    } else if (code === 'KeyZ' || code === 'KeyJ') {
+      e.preventDefault(); e.stopImmediatePropagation(); S.fireKey = true; if (!e.repeat) tryShoot();
+    } else if (code === 'KeyC' || code === 'KeyK') {
       e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) pressA();
-    } else if (code === 'KeyX' || code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyK') {
+    } else if (code === 'KeyX' || code === 'KeyE') {
       e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) pressB();
     } else if (code === 'Escape') {
       e.preventDefault(); e.stopImmediatePropagation(); leaveToIsland();
@@ -3087,27 +3491,25 @@
   function onKeyUp(e) {
     if (!S.open) return;
     if (KEYDIR[e.code]) { delete S.keys[e.code]; e.preventDefault(); e.stopImmediatePropagation(); }
+    else if (e.code === 'KeyZ' || e.code === 'KeyJ') S.fireKey = false;
   }
+  /* [A] cutlass slash toward the aim vector (gamepad A / C key). */
   function pressA() {
     if (!S.open) return;
     if (S.phase === 'result' || S.phase === 'defeat') { leaveToIsland(); return; }
     if (S.phase !== 'play') return;
-    var P = S.P; if (!P || P.roll > 0) return;
-    var now = (window.performance && performance.now) ? performance.now() : Date.now();
-    if (now - S.lastA < 270) { S.lastA = 0; startRoll(moveVec()); return; }
-    S.lastA = now;
-    if (P.digT > 0) return;
-    var mv = moveVec();
-    if (mv.len) { P.fx = mv.x; P.fy = mv.y; if (Math.abs(mv.x) > 0.2) P.face = mv.x > 0 ? 1 : -1; }
+    var P = S.P; if (!P || P.roll > 0 || P.rec > 0) return;
     trySlash();
   }
+  /* [B] interacts: flips knocked-over cover upright, rests at the shrine, claims the vault, else slashes. */
   function pressB() {
     if (!S.open) return;
     if (S.phase === 'result' || S.phase === 'defeat') return;
     if (S.phase !== 'play') return;
+    var P = S.P; if (!P || P.roll > 0 || P.rec > 0) return;
     var it = interactTarget();
     if (it) { doInteract(it); return; }
-    tryShoot();
+    trySlash();
   }
 
   /* ------------------------------------------------------------ Extras mode registration & public API */
@@ -3140,7 +3542,16 @@
         return o;
       })(),
       hp: P ? P.hearts : 0, maxHp: P ? P.maxHp : 0, ammo: P ? P.ammo : 0, gold: S.gold, roll: P ? +P.roll.toFixed(2) : 0, inv: P ? +P.inv.toFixed(2) : 0, digT: P ? +P.digT.toFixed(2) : 0,
-      player: P ? { x: Math.round(P.x), y: Math.round(P.y) } : null,
+      player: P ? { x: Math.round(P.x), y: Math.round(P.y), fx: +P.fx.toFixed(3), fy: +P.fy.toFixed(3) } : null,
+      aim: P ? { x: +P.ax.toFixed(3), y: +P.ay.toFixed(3), mode: S.aimMode, hold: !!S.aim.hold, auto: !!(S.aim.hold && S.aim.auto), drag: !!(S.aim.hold && S.aim.drag) } : null,
+      iframe: P ? +P.iframe.toFixed(3) : 0, recover: P ? +P.rec.toFixed(3) : 0, rollCount: P ? P.rollCount : 0, iframeSaves: P ? P.iframeSaves : 0,
+      shots: S.eb.map(function (b) { return { x: +b.x.toFixed(1), y: +b.y.toFixed(1), vx: +b.vx.toFixed(1), vy: +b.vy.toFixed(1) }; }),
+      playerShots: S.pb.map(function (b) { return { x: +b.x.toFixed(1), y: +b.y.toFixed(1), vx: +b.vx.toFixed(1), vy: +b.vy.toFixed(1) }; }),
+      covers: r ? r.props.map(function (p, i) { return p.cover ? { i: i, type: p.type, x: p.x, y: p.y, upright: !!p.upright, solid: !!p.solid, hp: p.hp, dead: !!p.dead } : null; }).filter(Boolean) : [],
+      coverBlocks: S.coverBlocks,
+      camX: +S.camX.toFixed(1),
+      enemyList: r ? r.enemies.filter(function (e) { return !e.dead && e.spawnT <= 0; }).map(function (e) { return { x: Math.round(e.x), y: Math.round(e.y), kind: e.kind, hp: e.hp }; }) : [],
+      tiles: r ? (function () { var s = ''; for (var ti = 0; ti < r.tiles.length; ti++) s += r.tiles[ti]; return s; })() : '',
       payoff: r && r.payoff ? { revealed: !!r.payoff.revealed, claimed: !!r.payoff.claimed, x: r.payoff.x, y: r.payoff.y } : null,
       shrine: r && r.shrine ? { used: !!r.shrine.used, x: r.shrine.x, y: r.shrine.y } : null,
       nodes: S.graph ? S.graph.nodes.map(function (n, i) {
@@ -3150,7 +3561,7 @@
       edges: S.graph ? S.graph.edges : [], targetId: S.graph ? S.graph.targetId : -1, maxDepth: S.graph ? S.graph.maxDepth : 0, path: S.graph ? S.graph.path : [],
       minimap: L.mode === 'portrait' ? { x: MINIMAP.x, y: MINIMAP.y, w: MINIMAP.w, h: MINIMAP.h } : { x: L.ox + MINIMAP.x * L.gs, y: L.oy + MINIMAP.y * L.gs, w: MINIMAP.w * L.gs, h: MINIMAP.h * L.gs },
       screen: L.mode === 'portrait' ? { x: 0, y: 0, w: L.view.w, h: L.view.h } : { x: L.ox, y: L.oy, w: W * L.gs, h: H * L.gs },
-      layout: { mode: L.mode, vw: L.vw, vh: L.vh, ox: L.ox, oy: L.oy, gs: L.gs, dpad: L.dpad, a: L.a, b: L.b, leave: L.leave, view: L.view, deck: L.deck },
+      layout: { mode: L.mode, vw: L.vw, vh: L.vh, ox: L.ox, oy: L.oy, gs: L.gs, stick: L.stick, aimPad: L.aimPad, roll: L.roll, b: L.b, leave: L.leave, view: L.view, deck: L.deck },
       result: S.result
     };
   }
@@ -3202,11 +3613,63 @@
     if (window.Extras && Extras.active && Extras.active() && Extras.current && Extras.current() === 'dungeon') Extras.close('play');
     else { cleanup(); restoreChromeNow(); }
   }
+  /* Verification hooks: enemyShot spawns one live enemy orb; seams measures the baked floor for periodic 16 px seams. */
+  function enemyShot(x, y, vx, vy, col) {
+    if (!S.open || S.phase !== 'play') return false;
+    S.eb.push({ x: +x, y: +y, vx: +vx, vy: +vy, life: 3.2, col: col || '#ffd166' });
+    return true;
+  }
+  function seams() {
+    var room = S.room; if (!room) return null;
+    if (!room.bg) room.bg = bakeRoomBg(room, BIOMES[S.biome] || BIOMES.ancient);
+    var g = gc(room.bg), d = g.getImageData(0, 0, W, H).data;
+    function luma(x, y) { var o = (y * W + x) * 4; return 0.299 * d[o] + 0.587 * d[o + 1] + 0.114 * d[o + 2]; }
+    var hs = 0, hn = 0, hi = 0, hin = 0, vs = 0, vn = 0, vi = 0, vin = 0, x, y, tx, ty, c;
+    for (ty = 2; ty <= 18; ty++) {
+      var start = -1;
+      for (tx = 1; tx <= 29; tx++) {
+        c = tx <= 28 ? tget(room, tx, ty) : 0;
+        if (c === 1) { if (start < 0) start = tx; }
+        else {
+          if (start >= 0 && tx - start >= 5) {
+            var x0 = start * 16 + 3, x1 = tx * 16 - 4;
+            for (y = ty * 16 + 2; y < ty * 16 + 14; y++) for (x = x0; x < x1; x++) {
+              var dv = Math.abs(luma(x, y) - luma(x + 1, y));
+              if (x % 16 === 15) { hs += dv; hn++; } else { hi += dv; hin++; }
+            }
+          }
+          start = -1;
+        }
+      }
+    }
+    for (tx = 1; tx <= 28; tx++) {
+      var st = -1;
+      for (ty = 2; ty <= 19; ty++) {
+        c = ty <= 18 ? tget(room, tx, ty) : 0;
+        if (c === 1) { if (st < 0) st = ty; }
+        else {
+          if (st >= 0 && ty - st >= 5) {
+            var y0 = st * 16 + 3, y1 = ty * 16 - 4;
+            for (x = tx * 16 + 2; x < tx * 16 + 14; x++) for (y = y0; y < y1; y++) {
+              var dv2 = Math.abs(luma(x, y) - luma(x, y + 1));
+              if (y % 16 === 15) { vs += dv2; vn++; } else { vi += dv2; vin++; }
+            }
+          }
+          st = -1;
+        }
+      }
+    }
+    var hSeam = hn ? hs / hn : 0, hInner = hin ? hi / hin : 0, vSeam = vn ? vs / vn : 0, vInner = vin ? vi / vin : 0;
+    return {
+      hSeam: +hSeam.toFixed(3), hInner: +hInner.toFixed(3), hRatio: hInner ? +(hSeam / hInner).toFixed(3) : 0, hN: hn,
+      vSeam: +vSeam.toFixed(3), vInner: +vInner.toFixed(3), vRatio: vInner ? +(vSeam / vInner).toFixed(3) : 0, vN: vn
+    };
+  }
   window.Dungeon = {
     open: function (o) { if (window.Extras && Extras.open) Extras.open('dungeon', o || {}); else { startRun(o || {}); } },
     close: leaveToIsland2,
     active: function () { return !!S.open; },
-    info: info, warp: warp, reveal: reveal, slay: slay, boom: boom,
+    info: info, warp: warp, reveal: reveal, slay: slay, boom: boom, enemyShot: enemyShot, seams: seams,
     configFor: function (id, o) { return islandConfig(id, o); },
     pilots: function () { return Object.keys(PILOTS); },
     archetypes: function () { return Object.keys(ARCH); }
@@ -3219,6 +3682,7 @@
     window.addEventListener('pointercancel', onUp, true);
     window.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('keyup', onKeyUp, true);
+    window.addEventListener('contextmenu', onCtx, true);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
