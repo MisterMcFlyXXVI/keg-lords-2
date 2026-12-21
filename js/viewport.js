@@ -222,6 +222,104 @@
     return Art.text(ctx, s, x, y, opt);
   }
 
+  /* ---------------- PhoneUI: full-bleed phone page grammar (Group D overlays) ----------------
+     Only used on mobile; desktop keeps the 480x320 art boxes. Header plates use 2x GBA type,
+     bodies are full-bleed parchment or HUD cards, and buttons are >=56 buffer px tall portrait /
+     >=40 buffer px tall landscape (>=44 CSS px in both). */
+  function pR(ctx, col, x, y, w, h) { ctx.fillStyle = col; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+  function pBayer(ctx, col, x, y, w, h, lvl) {
+    var B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    ctx.fillStyle = col; x = Math.round(x); y = Math.round(y);
+    for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) if (B[((y + j) & 3) * 4 + ((x + i) & 3)] < lvl) ctx.fillRect(x + i, y + j, 1, 1);
+  }
+  function pCheck(ctx, col, x, y, w, h, ph) {
+    ctx.fillStyle = col; x = Math.round(x); y = Math.round(y);
+    for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) if (((i + j + (ph || 0)) & 1) === 0) ctx.fillRect(x + i, y + j, 1, 1);
+  }
+  var PBG = {
+    sea: ['#0a0f18', '#0c1420', '#0f1a2a'], cave: ['#0b1014', '#121a1e', '#18242a'],
+    hold: ['#120d0a', '#1c1410', '#261a13'], wood: ['#0d0f15', '#13171e', '#191f27']
+  };
+  function pBg(ctx, key) {
+    var pal = PBG[key] || PBG.sea, vw = V.w, vh = V.h;
+    pR(ctx, pal[0], 0, 0, vw, vh);
+    var bands = [[0.00, 0.22, pal[1]], [0.22, 0.20, pal[2]], [0.42, 0.22, pal[1]], [0.64, 0.20, pal[2]], [0.84, 0.16, pal[1]]];
+    for (var i = 0; i < bands.length; i++) {
+      var yb = Math.round(vh * bands[i][0]), hb = Math.round(vh * bands[i][1]) + 1;
+      pR(ctx, bands[i][2], 0, yb, vw, hb);
+      for (var yy = yb; yy < yb + hb; yy += 8) pCheck(ctx, i & 1 ? pal[1] : pal[2], 0, yy, vw, 2, (yy >> 3) & 1);
+      pBayer(ctx, pal[0], 0, yb, vw, 4, 6);
+    }
+    pBayer(ctx, pal[0], 0, 0, vw, 10, 4);
+    pBayer(ctx, pal[0], 0, vh - 12, vw, 12, 6);
+  }
+  function pHeader(ctx, title, sub, o) {
+    o = o || {};
+    var land = !V.portrait, vw = V.w;
+    if (land) {
+      var pw = vw - 16, ty = o.y === undefined ? 3 : o.y, hh = o.h || 36;
+      Art.panel(ctx, 8, ty, pw, hh, 'hud');
+      pR(ctx, PAL.brass, 9, ty + 1, pw - 2, 1);
+      var subW = sub ? Math.min(Art.textWidth(sub, 2), Math.floor(pw * 0.46)) : 0;
+      var avail = pw - 20 - (sub ? subW + 12 : 0);
+      Art.text(ctx, fitText(title, avail, 2), 18, ty + Math.round((hh - 14) / 2), { color: 'brass', scale: 2, shadow: 'dark' });
+      if (sub) Art.text(ctx, fitText(sub, subW, 2), vw - 16, ty + Math.round((hh - 14) / 2), { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
+      return ty + hh + 5;
+    }
+    var hy = o.y === undefined ? 8 : o.y, ph = sub ? 68 : 50;
+    Art.panel(ctx, 8, hy, vw - 16, ph, 'hud');
+    pR(ctx, PAL.brass, 9, hy + 1, vw - 18, 1);
+    Art.text(ctx, fitText(title, vw - 44, 2), 22, hy + 11, { color: 'brass', scale: 2, shadow: 'dark' });
+    if (sub) Art.text(ctx, fitText(sub, vw - 44, 2), 22, hy + 38, { color: 'steel', scale: 2, shadow: 'dark' });
+    return hy + ph + 8;
+  }
+  /* 2x HUD button with no clipped label: a label wider than two lines drops to two rows. */
+  function pBtnLines(label, maxPx) {
+    var s = String(label || '').toUpperCase();
+    if (Art.textWidth(s, 2) <= maxPx) return [s];
+    var words = s.split(' '), lines = ['']; // greedy split into 2 lines
+    for (var i = 0; i < words.length; i++) {
+      var t = lines[0] ? lines[0] + ' ' + words[i] : words[i];
+      if (Art.textWidth(t, 2) <= maxPx || !lines[0]) lines[0] = t;
+      else if (lines.length < 2) lines.push(words[i]);
+      else lines[1] = lines[1] + ' ' + words[i];
+    }
+    for (var k = 0; k < lines.length; k++) lines[k] = fitText(lines[k], maxPx, 2);
+    return lines;
+  }
+  function pBtn(ctx, label, x, y, w, h, opt) {
+    opt = opt || {};
+    var dis = !!opt.disabled;
+    Art.panel(ctx, x, y, w, h, opt.primary ? 'parch' : 'hud');
+    if (opt.primary) pR(ctx, '#fff6d8', x + 2, y + 2, w - 4, 1);
+    var lines = pBtnLines(label, w - 16), lh = 16;
+    var ty = Math.round(y + (h - lines.length * lh) / 2) + 1;
+    for (var i = 0; i < lines.length; i++) {
+      Art.text(ctx, lines[i], Math.round(x + w / 2), ty + i * lh, {
+        color: dis ? 'steel' : opt.primary ? 'ink' : (opt.color || 'gold'), align: 'center', scale: 2,
+        shadow: opt.primary ? null : 'dark'
+      });
+    }
+    if (opt.hot && opt.fn && !dis) opt.hot.push({ x: x, y: y, w: w, h: h, fn: opt.fn });
+    return { x: x, y: y, w: w, h: h };
+  }
+  function pRibbon(ctx, spec, hot) {
+    if (!window.Horizon || !Horizon.ribbon) return null;
+    return Horizon.ribbon(ctx, { vw: V.w, vh: V.h, port: V.portrait }, spec, hot || []);
+  }
+  function pLines(ctx, txt, x, y, maxChars, opt) {
+    opt = opt || {};
+    var lh = opt.lh || 18, sc = opt.scale || 2, col = opt.color || 'bone', lines = wrap(txt, maxChars);
+    if (opt.max) lines = lines.slice(0, opt.max);
+    for (var i = 0; i < lines.length; i++) Art.text(ctx, lines[i], x, y + i * lh, { color: col, align: opt.align, scale: sc, shadow: opt.shadow === undefined ? 'dark' : opt.shadow });
+    return y + lines.length * lh;
+  }
+  window.PhoneUI = {
+    V: function () { return { vw: V.w, vh: V.h, port: V.portrait, land: V.landscape, mob: V.mobile }; },
+    bg: pBg, header: pHeader, btn: pBtn, btnLines: pBtnLines, ribbon: pRibbon, lines: pLines,
+    wrap: wrap, fit: fitText, R: pR
+  };
+
   window.Viewport = {
     PAL: PAL, V: V, DENSITY: DENSITY,
     measure: measure, setBody: setBody, legacyOffset: legacyOffset,

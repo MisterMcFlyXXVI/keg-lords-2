@@ -447,6 +447,109 @@
     btn(hot, ctx, 292, 266, 90, 18, SC.confirm ? 'SURE? TAP' : 'ABANDON', function () { if (!SC.confirm) { SC.confirm = true; sfx('ui'); return; } S().trail = null; Extras.save(); toast('TRAIL ABANDONED', 'grey'); Extras.close(); }, { color: 'red' });
   };
   function sealDraw(ctx, x, y) { R(ctx, x - 9, y - 9, 18, 18, '#6a0e14'); R(ctx, x - 8, y - 8, 16, 16, '#a4161a'); R(ctx, x - 8, y - 8, 16, 3, '#e04a4a'); R(ctx, x - 3, y - 4, 2, 2, '#f4ecd8'); R(ctx, x + 1, y - 4, 2, 2, '#f4ecd8'); R(ctx, x - 2, y, 4, 2, '#f4ecd8'); R(ctx, x - 3, y + 3, 6, 1, '#f4ecd8'); }
+  /* native full-bleed phone scroll: table, active leg and cache reward in the shared parchment grammar */
+  SCROLL.mobileDraw = function (ctx, g, hot) {
+    hot = hot || [];
+    var Vp = PhoneUI.V(), port = Vp.port, vw = Vp.vw, vh = Vp.vh, R = PhoneUI.R;
+    PhoneUI.bg(ctx, 'sea');
+    var t = trail();
+    function page(title, sub) {
+      var top = PhoneUI.header(ctx, title, sub);
+      var P = port ? { x: 8, y: top + 2, w: vw - 16, h: vh - 12 - (top + 2) } : { x: 8, y: top, w: vw - 16, h: vh - 8 - top };
+      Art.panel(ctx, P.x, P.y, P.w, P.h, 'parch');
+      return P;
+    }
+    function txt(s, x, y, col, opt) { Art.text(ctx, s, x, y, Object.assign({ color: col || 'ink', scale: 2, shadow: null }, opt || {})); }
+    function fit(s, maxPx) { return (window.Viewport && Viewport.fitText) ? Viewport.fitText(s, maxPx, 2) : s; }
+    if (FIN) {
+      var P0 = page('THE ANCIENT CACHE', FIN.name || "A CARTOGRAPHER'S TRAIL");
+      var cpl0 = Math.floor((P0.w - 48) / 12), y0 = P0.y + (port ? 22 : 12), cx0 = P0.x + P0.w / 2;
+      txt('PATHFINDER ' + FIN.rank + '  (' + FIN.path + ' TRAILS)', cx0, y0, 'brown', { align: 'center' }); y0 += port ? 26 : 20;
+      txt('+' + FIN.gold + ' PERSONAL   +' + FIN.hoard + ' HOARD', cx0, y0, 'ink', { align: 'center' }); y0 += port ? 26 : 20;
+      PhoneUI.lines(ctx, '+500 GOLD HOARDERS XP   +200 MERCHANT ALLIANCE XP', cx0, y0, cpl0, { color: 'brown', align: 'center', lh: port ? 20 : 17, shadow: null }); y0 += port ? 26 : 20;
+      txt('LETTER OF RECOMMENDATION EARNED', cx0, y0, 'ink', { align: 'center' }); y0 += port ? 34 : 24;
+      y0 = PhoneUI.lines(ctx, 'YOUR FIND: ' + FIN.prize, cx0, y0, cpl0, { color: 'ink', align: 'center', lh: port ? 20 : 17, shadow: null });
+      var by0 = P0.y + P0.h - (port ? 16 : 10) - (port ? 58 : 40);
+      var sy0 = port ? Math.min(by0 - 46, y0 + 44) : y0 + 26;
+      if (sy0 + 12 < by0) sealDraw(ctx, cx0, sy0);
+      PhoneUI.btn(ctx, 'CLOSE', P0.x + 16, by0, P0.w - 32, port ? 58 : 40, { primary: true, fn: function () { FIN = null; Extras.close(); }, hot: hot });
+      return hot;
+    }
+    if (!t) {
+      var P1 = page("CARTOGRAPHER'S TRAILS", 'FIELD GUIDE'), px1 = P1.x + 14, cw1 = P1.w - 28;
+      var cpl1 = Math.floor((cw1 - 24) / 12);
+      if (port) {
+        txt('DEDUCE THE DESTINATION. NO AUTO-PIN.', P1.x + 18, P1.y + 14, 'ink');
+        txt(fit('PATHFINDER TRAILS DONE ' + S().trailDone + '/8', P1.w - 36), P1.x + 18, P1.y + 38, 'brown');
+        var cy = P1.y + 64;
+        SCROLLS.forEach(function (o, i) {
+          Art.panel(ctx, px1, cy, cw1, 76, 'wood');
+          txt(fit(o.name, cw1 - 24), px1 + 12, cy + 9, 'gold');
+          wrapLines(o.desc, cpl1).slice(0, 2).forEach(function (l, k) { txt(l, px1 + 12, cy + 31 + k * 18, 'bone'); });
+          (function (v) { hot.push({ x: px1, y: cy, w: cw1, h: 76, fn: function () { if (start(v, 'table')) { Extras.close(); setTimeout(function () { Extras.open('scroll'); }, 50); } } }); })(i);
+          cy += 84;
+        });
+        PhoneUI.lines(ctx, 'GUARANTEED CURSED CHEST OR TRINKET + PATHFINDER SEAL', P1.x + P1.w / 2, cy + 4, cpl1, { color: 'brown', align: 'center', lh: 18, shadow: null, max: 2 });
+        PhoneUI.btn(ctx, 'CLOSE', P1.x + 16, P1.y + P1.h - 16 - 58, P1.w - 32, 58, { fn: function () { Extras.close(); }, hot: hot });
+      } else {
+        var cw2 = Math.floor((P1.w - 24 - 8) / 2), cy2 = P1.y + 8;
+        SCROLLS.forEach(function (o, i) {
+          var col = i % 2, row = Math.floor(i / 2), cx2 = P1.x + 12 + col * (cw2 + 8), cyy = cy2 + row * 52;
+          Art.panel(ctx, cx2, cyy, cw2, 48, 'wood');
+          txt(fit(o.name, cw2 - 20), cx2 + 10, cyy + 5, 'gold');
+          wrapLines(o.desc, Math.floor((cw2 - 20) / 6)).slice(0, 2).forEach(function (l, k) { Art.text(ctx, l, cx2 + 10, cyy + 24 + k * 10, { color: 'bone', scale: 1, shadow: 'dark' }); });
+          (function (v) { hot.push({ x: cx2, y: cyy, w: cw2, h: 48, fn: function () { if (start(v, 'table')) { Extras.close(); setTimeout(function () { Extras.open('scroll'); }, 50); } } }); })(i);
+        });
+        PhoneUI.btn(ctx, 'CLOSE', P1.x + 16, P1.y + P1.h - 10 - 40, P1.w - 32, 40, { fn: function () { Extras.close(); }, hot: hot });
+      }
+      return hot;
+    }
+    var leg = curLeg(), P2 = page("CARTOGRAPHER'S TRAIL", 'LEG ' + (t.i + 1) + ' OF ' + t.legs.length);
+    var localNote = SC.local && leg.local && leg.local.length;
+    var lines = localNote ? leg.local : leg.verse;
+    var instr = leg.t === 'wreck' ? 'GULLS CIRCLE A HULL. SAIL CLOSE AND TAP THE MARKED PIN.' : 'SAIL TO THE ISLE AND TAP THE MARKED PIN ON ITS CHART.';
+    var hintTxt = t.hint ? 'HINT: CHART SQUARE ' + cellOf((leg.spot || leg).x, (leg.spot || leg).y) + '  (PAY -20%)' : 'NO HINT YET - REVEAL THE SQUARE FOR -20%';
+    var cx2b = P2.x + P2.w / 2;
+    if (port) {
+      var cpl2 = Math.floor((P2.w - 48) / 12), by0 = P2.y + P2.h - 16 - 58;
+      /* measure the whole riddle block, then centre it between the header and the button stack */
+      var tall = 28 + (localNote ? PhoneUI.wrap('A SECOND VERSE, CARVED ON THE ISLE:', cpl2).length * 19 + 4 : 0), iL = PhoneUI.wrap(instr, cpl2).length, hL = PhoneUI.wrap(hintTxt, cpl2).length;
+      lines.forEach(function (ln) { tall += PhoneUI.wrap(ln, cpl2).length * 19 + 4; });
+      tall += 8 + iL * 19 + 8 + hL * 19;
+      var y2 = P2.y + 12 + Math.max(0, Math.floor((by0 - 8 - 58 - 10 - (P2.y + 12) - tall) / 2));
+      txt('LEG ' + (t.i + 1) + ' OF ' + t.legs.length, cx2b, y2, 'ink', { align: 'center' }); y2 += 28;
+      if (localNote) { y2 = PhoneUI.lines(ctx, 'A SECOND VERSE, CARVED ON THE ISLE:', cx2b, y2, cpl2, { color: 'brown', align: 'center', lh: 19, shadow: null }); y2 += 4; }
+      lines.forEach(function (ln) {
+        PhoneUI.wrap(ln, cpl2).forEach(function (w) { txt(w, cx2b, y2, 'ink', { align: 'center' }); y2 += 19; });
+        y2 += 4;
+      });
+      y2 += 8;
+      y2 = PhoneUI.lines(ctx, instr, cx2b, y2, cpl2, { color: 'brown', align: 'center', lh: 19, shadow: null });
+      y2 += 8;
+      PhoneUI.lines(ctx, hintTxt, cx2b, y2, cpl2, { color: t.hint ? 'red' : 'brown', align: 'center', lh: 19, shadow: null, max: 2 });
+      var by = P2.y + P2.h - 16 - 58, bw = Math.floor((P2.w - 32 - 10) / 2);
+      PhoneUI.btn(ctx, t.hint ? 'HINT SHOWN' : 'REVEAL SQUARE', P2.x + 16, by - 8 - 58, P2.w - 32, 58, { primary: true, disabled: !!t.hint, fn: function () { if (!t.hint) { t.hint = 1; Extras.save(); sfx('ui'); } }, hot: hot });
+      PhoneUI.btn(ctx, 'CLOSE', P2.x + 16, by, bw, 58, { fn: function () { Extras.close(); }, hot: hot });
+      PhoneUI.btn(ctx, SC.confirm ? 'SURE? TAP' : 'ABANDON', P2.x + 16 + bw + 10, by, bw, 58, { color: 'red', fn: function () { if (!SC.confirm) { SC.confirm = true; sfx('ui'); return; } S().trail = null; Extras.save(); toast('TRAIL ABANDONED', 'grey'); Extras.close(); }, hot: hot });
+    } else {
+      /* landscape: compact full-width verse flow so long legs never run under the button row */
+      var cplL = Math.floor((P2.w - 48) / 12), yl = P2.y + 6;
+      if (localNote) { yl = PhoneUI.lines(ctx, 'A SECOND VERSE, CARVED ON THE ISLE:', cx2b, yl, cplL, { color: 'brown', align: 'center', lh: 15, shadow: null }); yl += 2; }
+      lines.forEach(function (ln) {
+        yl = PhoneUI.lines(ctx, ln, cx2b, yl, cplL, { color: 'ink', align: 'center', lh: 15, shadow: null });
+        yl += 1;
+      });
+      yl += 3;
+      yl = PhoneUI.lines(ctx, instr, cx2b, yl, cplL, { color: 'brown', align: 'center', lh: 15, shadow: null });
+      yl += 2;
+      PhoneUI.lines(ctx, hintTxt, cx2b, yl, cplL, { color: t.hint ? 'red' : 'brown', align: 'center', lh: 15, shadow: null, max: 2 });
+      var by2 = P2.y + P2.h - 10 - 40;
+      PhoneUI.btn(ctx, 'CLOSE', P2.x + 16, by2, 124, 40, { fn: function () { Extras.close(); }, hot: hot });
+      PhoneUI.btn(ctx, t.hint ? 'HINT SHOWN' : 'REVEAL SQUARE', P2.x + 148, by2, 309, 40, { primary: true, disabled: !!t.hint, fn: function () { if (!t.hint) { t.hint = 1; Extras.save(); sfx('ui'); } }, hot: hot });
+      PhoneUI.btn(ctx, SC.confirm ? 'SURE? TAP' : 'ABANDON', P2.x + 465, by2, P2.x + P2.w - 16 - (P2.x + 465), 40, { color: 'red', fn: function () { if (!SC.confirm) { SC.confirm = true; sfx('ui'); return; } S().trail = null; Extras.save(); toast('TRAIL ABANDONED', 'grey'); Extras.close(); }, hot: hot });
+    }
+    return hot;
+  };
   Extras.register('scroll', SCROLL);
 
   /* bottles can carry a trail */

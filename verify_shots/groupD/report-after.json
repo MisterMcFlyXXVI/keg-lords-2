@@ -1,0 +1,1725 @@
+{
+  "tag": "after",
+  "views": [
+    {
+      "name": "844",
+      "shots": [
+        "after-844-riddle.png",
+        "after-844-storyduel.png",
+        "after-844-tales-list.png",
+        "after-844-tales-detail.png",
+        "after-844-tales-riddle.png",
+        "after-844-tales-labor.png",
+        "after-844-tales-duel.png",
+        "after-844-tales-end.png",
+        "after-844-scroll-table.png",
+        "after-844-scroll-leg.png",
+        "after-844-journal.png",
+        "after-844-storylog.png",
+        "after-844-lore.png",
+        "after-844-commend.png",
+        "after-844-dig.png",
+        "after-844-dig-result.png",
+        "after-844-vault.png",
+        "after-844-vault-result.png",
+        "after-844-lock.png",
+        "after-844-lock-result.png",
+        "after-844-lock-shanty.png",
+        "after-844-duel.png",
+        "after-844-duel-result.png",
+        "after-844-after-leave.png"
+      ],
+      "probes": {
+        "riddle": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "storypuzzle",
+          "vw": 693,
+          "vh": 320,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": [
+            {
+              "x": 24,
+              "y": 208,
+              "w": 209,
+              "h": 44,
+              "cssW": 254.5,
+              "cssH": 53.6
+            },
+            {
+              "x": 241,
+              "y": 208,
+              "w": 209,
+              "h": 44,
+              "cssW": 254.5,
+              "cssH": 53.6
+            },
+            {
+              "x": 458,
+              "y": 208,
+              "w": 209,
+              "h": 44,
+              "cssW": 254.5,
+              "cssH": 53.6
+            },
+            {
+              "x": 24,
+              "y": 260,
+              "w": 645,
+              "h": 40,
+              "cssW": 785.5,
+              "cssH": 48.8
+            }
+          ]
+        },
+        "storyduel": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "storyduel",
+          "vw": 693,
+          "vh": 320,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": [
+            {
+              "x": 8,
+              "y": 274,
+              "w": 280,
+              "h": 40,
+              "cssW": 341,
+              "cssH": 48.8
+            },
+            {
+              "x": 296,
+              "y": 274,
+              "w": 190,
+              "h": 40,
+              "cssW": 231.4,
+              "cssH": 48.8
+            },
+            {
+              "x": 494,
+              "y": 274,
+              "w": 191,
+              "h": 40,
+              "cssW": 232.6,
+              "cssH": 48.8
+            }
+          ]
+        },
+        "tales-list": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "talltales",
+          "vw": 693,
+          "vh": 320,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": [
+            {
+              "x": 571,
+              "y": 2,
+              "w": 114,
+              "h": 38,
+              "cssW": 138.8,
+              "cssH": 46.3
+            },
+            {
+              "x": 20,
+              "y": 53,
+              "w": 653,
+              "h": 102,
+              "cssW": 795.3,
+              "cssH": 124.3
+            },
+            {
+              "x": 20,
+              "y": 163,
+              "w": 653,
+              "h": 102,
+              "cssW": 795.3,
+              "cssH": 124.3
+            }
+          ]
+        },
+        "tales-detail": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "talltales",
+          "vw": 693,
+          "vh": 320,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": [
+            {
+              "x": 24,
+              "y": 262,
+              "w": 341,
+              "h": 40,
+              "cssW": 415.3,
+              "cssH": 48.8
+            },
+            {
+              "x": 389,
+              "y": 262,
+              "w": 136,
+              "h": 40,
+              "cssW": 165.6,
+              "cssH": 48.8
+            },
+            {
+              "x": 533,
+              "y": 262,
+              "w": 136,
+              "h": 40,
+              "cssW": 165.6,
+              "cssH": 48.8
+            }
+          ]
+        },
+        "tales-riddle": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "talltales",
+          "vw": 693,
+          "vh": 320,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": [
+            {
+              "x": 404,
+              "y": 56,
+              "w": 267,
+              "h": 44,
+              "cssW": 325.2,
+              "cssH": 53.6
+            },
+            {
+              "x": 404,
+              "y": 106,
+              "w": 267,
+              "h": 44,
+              "cssW": 325.2,
+              "cssH": 53.6
+            },
+            {
+              "x": 404,
+              "y": 156,
+              "w": 267,
+              "h": 44,
+              "cssW": 325.2,
+              "cssH": 53.6
+            },
+            {
+              "x": 404,
+              "y": 260,
+              "w": 267,
+              "h": 40,
+              "cssW": 325.2,
+              "cssH": 48.8
+            }
+          ]
+        },
+        "tales-labor": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "talltales",
+          "vw": 693,
+          "vh": 320,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": [
+            {
+              "x": 24,
+              "y": 260,
+              "w": 140,
+              "h": 42,
+              "cssW": 170.5,
+              "cssH": 51.2
+            },
+            {
+              "x": 174,
+              "y": 260,
+              "w": 495,
+              "h": 42,
+              "cssW": 602.9,
+              "cssH": 51.2
+            }
+          ]
+        },
+        "tales-duel": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "talltales",
+          "vw": 693,
+          "vh": 320,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": [
+            {
+              "x": 8,
+              "y": 274,
+              "w": 280,
+              "h": 40,
+              "cssW": 341,
+              "cssH": 48.8
+            },
+            {
+              "x": 296,
+              "y": 274,
+              "w": 190,
+              "h": 40,
+              "cssW": 231.4,
+              "cssH": 48.8
+            },
+            {
+              "x": 494,
+              "y": 274,
+              "w": 191,
+              "h": 40,
+              "cssW": 232.6,
+              "cssH": 48.8
+            }
+          ]
+        },
+        "tales-end": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "talltales",
+          "vw": 693,
+          "vh": 320,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": [
+            {
+              "x": 24,
+              "y": 262,
+              "w": 317,
+              "h": 40,
+              "cssW": 386.1,
+              "cssH": 48.8
+            },
+            {
+              "x": 351,
+              "y": 262,
+              "w": 318,
+              "h": 40,
+              "cssW": 387.3,
+              "cssH": 48.8
+            }
+          ]
+        },
+        "scroll-table": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "scroll",
+          "vw": 693,
+          "vh": 320,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": [
+            {
+              "x": 20,
+              "y": 52,
+              "w": 322,
+              "h": 48,
+              "cssW": 392.2,
+              "cssH": 58.5
+            },
+            {
+              "x": 350,
+              "y": 52,
+              "w": 322,
+              "h": 48,
+              "cssW": 392.2,
+              "cssH": 58.5
+            },
+            {
+              "x": 20,
+              "y": 104,
+              "w": 322,
+              "h": 48,
+              "cssW": 392.2,
+              "cssH": 58.5
+            },
+            {
+              "x": 350,
+              "y": 104,
+              "w": 322,
+              "h": 48,
+              "cssW": 392.2,
+              "cssH": 58.5
+            },
+            {
+              "x": 20,
+              "y": 156,
+              "w": 322,
+              "h": 48,
+              "cssW": 392.2,
+              "cssH": 58.5
+            },
+            {
+              "x": 350,
+              "y": 156,
+              "w": 322,
+              "h": 48,
+              "cssW": 392.2,
+              "cssH": 58.5
+            },
+            {
+              "x": 20,
+              "y": 208,
+              "w": 322,
+              "h": 48,
+              "cssW": 392.2,
+              "cssH": 58.5
+            },
+            {
+              "x": 350,
+              "y": 208,
+              "w": 322,
+              "h": 48,
+              "cssW": 392.2,
+              "cssH": 58.5
+            },
+            {
+              "x": 24,
+              "y": 262,
+              "w": 645,
+              "h": 40,
+              "cssW": 785.5,
+              "cssH": 48.8
+            }
+          ]
+        },
+        "scroll-leg": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "scroll",
+          "vw": 693,
+          "vh": 320,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": [
+            {
+              "x": 24,
+              "y": 262,
+              "w": 124,
+              "h": 40,
+              "cssW": 151,
+              "cssH": 48.8
+            },
+            {
+              "x": 156,
+              "y": 262,
+              "w": 309,
+              "h": 40,
+              "cssW": 376.3,
+              "cssH": 48.8
+            },
+            {
+              "x": 473,
+              "y": 262,
+              "w": 196,
+              "h": 40,
+              "cssW": 238.7,
+              "cssH": 48.8
+            }
+          ]
+        },
+        "journal": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "hub",
+          "vw": 693,
+          "vh": 320,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": [
+            {
+              "x": 517,
+              "y": 256,
+              "w": 168,
+              "h": 56,
+              "cssW": 204.6,
+              "cssH": 68.3
+            },
+            {
+              "x": 517,
+              "y": 4,
+              "w": 100,
+              "h": 38,
+              "cssW": 121.8,
+              "cssH": 46.3
+            },
+            {
+              "x": 517,
+              "y": 44,
+              "w": 100,
+              "h": 38,
+              "cssW": 121.8,
+              "cssH": 46.3
+            },
+            {
+              "x": 517,
+              "y": 84,
+              "w": 100,
+              "h": 38,
+              "cssW": 121.8,
+              "cssH": 46.3
+            },
+            {
+              "x": 621,
+              "y": 4,
+              "w": 64,
+              "h": 38,
+              "cssW": 77.9,
+              "cssH": 46.3
+            },
+            {
+              "x": 621,
+              "y": 44,
+              "w": 64,
+              "h": 38,
+              "cssW": 77.9,
+              "cssH": 46.3
+            },
+            {
+              "x": 621,
+              "y": 84,
+              "w": 64,
+              "h": 38,
+              "cssW": 77.9,
+              "cssH": 46.3
+            },
+            {
+              "x": 621,
+              "y": 124,
+              "w": 64,
+              "h": 38,
+              "cssW": 77.9,
+              "cssH": 46.3
+            },
+            {
+              "x": 8,
+              "y": 124,
+              "w": 501,
+              "h": 46,
+              "cssW": 610.2,
+              "cssH": 56.1
+            },
+            {
+              "x": 390,
+              "y": 270,
+              "w": 119,
+              "h": 42,
+              "cssW": 144.9,
+              "cssH": 51.2
+            }
+          ]
+        },
+        "storylog": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "hub",
+          "vw": 693,
+          "vh": 320,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": [
+            {
+              "x": 517,
+              "y": 256,
+              "w": 168,
+              "h": 56,
+              "cssW": 204.6,
+              "cssH": 68.3
+            },
+            {
+              "x": 517,
+              "y": 4,
+              "w": 100,
+              "h": 38,
+              "cssW": 121.8,
+              "cssH": 46.3
+            },
+            {
+              "x": 517,
+              "y": 44,
+              "w": 100,
+              "h": 38,
+              "cssW": 121.8,
+              "cssH": 46.3
+            },
+            {
+              "x": 517,
+              "y": 84,
+              "w": 100,
+              "h": 38,
+              "cssW": 121.8,
+              "cssH": 46.3
+            },
+            {
+              "x": 621,
+              "y": 4,
+              "w": 64,
+              "h": 38,
+              "cssW": 77.9,
+              "cssH": 46.3
+            },
+            {
+              "x": 621,
+              "y": 44,
+              "w": 64,
+              "h": 38,
+              "cssW": 77.9,
+              "cssH": 46.3
+            },
+            {
+              "x": 621,
+              "y": 84,
+              "w": 64,
+              "h": 38,
+              "cssW": 77.9,
+              "cssH": 46.3
+            },
+            {
+              "x": 621,
+              "y": 124,
+              "w": 64,
+              "h": 38,
+              "cssW": 77.9,
+              "cssH": 46.3
+            },
+            {
+              "x": 390,
+              "y": 270,
+              "w": 119,
+              "h": 42,
+              "cssW": 144.9,
+              "cssH": 51.2
+            }
+          ]
+        },
+        "lore": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "lore",
+          "vw": 693,
+          "vh": 320,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": [
+            {
+              "x": 499,
+              "y": 262,
+              "w": 170,
+              "h": 40,
+              "cssW": 207,
+              "cssH": 48.8
+            }
+          ]
+        },
+        "commend": {
+          "state": "commend",
+          "mode": "sail",
+          "extra": null,
+          "vw": 693,
+          "vh": 320,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": [
+            {
+              "x": 517,
+              "y": 256,
+              "w": 168,
+              "h": 56,
+              "cssW": 204.6,
+              "cssH": 68.3
+            },
+            {
+              "x": 517,
+              "y": 4,
+              "w": 168,
+              "h": 38,
+              "cssW": 204.6,
+              "cssH": 46.3
+            },
+            {
+              "x": 517,
+              "y": 44,
+              "w": 168,
+              "h": 38,
+              "cssW": 204.6,
+              "cssH": 46.3
+            },
+            {
+              "x": 517,
+              "y": 84,
+              "w": 168,
+              "h": 38,
+              "cssW": 204.6,
+              "cssH": 46.3
+            },
+            {
+              "x": 517,
+              "y": 124,
+              "w": 168,
+              "h": 38,
+              "cssW": 204.6,
+              "cssH": 46.3
+            },
+            {
+              "x": 517,
+              "y": 164,
+              "w": 168,
+              "h": 38,
+              "cssW": 204.6,
+              "cssH": 46.3
+            },
+            {
+              "x": 517,
+              "y": 204,
+              "w": 168,
+              "h": 38,
+              "cssW": 204.6,
+              "cssH": 46.3
+            },
+            {
+              "x": 8,
+              "y": 56,
+              "w": 501,
+              "h": 60,
+              "cssW": 610.2,
+              "cssH": 73.1
+            },
+            {
+              "x": 8,
+              "y": 120,
+              "w": 501,
+              "h": 60,
+              "cssW": 610.2,
+              "cssH": 73.1
+            },
+            {
+              "x": 8,
+              "y": 184,
+              "w": 501,
+              "h": 60,
+              "cssW": 610.2,
+              "cssH": 73.1
+            },
+            {
+              "x": 8,
+              "y": 272,
+              "w": 163,
+              "h": 40,
+              "cssW": 198.5,
+              "cssH": 48.8
+            },
+            {
+              "x": 346,
+              "y": 272,
+              "w": 163,
+              "h": 40,
+              "cssW": 198.5,
+              "cssH": 48.8
+            }
+          ]
+        },
+        "dig": {
+          "state": "play",
+          "mode": "diorama",
+          "extra": null,
+          "vw": 693,
+          "vh": 320,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": []
+        },
+        "dig-result": {
+          "state": "play",
+          "mode": "diorama",
+          "extra": null,
+          "vw": 693,
+          "vh": 320,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": []
+        },
+        "vault": {
+          "state": "play",
+          "mode": "diorama",
+          "extra": null,
+          "vw": 693,
+          "vh": 320,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": []
+        },
+        "vault-result": {
+          "state": "play",
+          "mode": "diorama",
+          "extra": null,
+          "vw": 693,
+          "vh": 320,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": []
+        },
+        "lock": {
+          "state": "play",
+          "mode": "diorama",
+          "extra": null,
+          "vw": 693,
+          "vh": 320,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": []
+        },
+        "lock-result": {
+          "state": "play",
+          "mode": "diorama",
+          "extra": null,
+          "vw": 693,
+          "vh": 320,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": []
+        },
+        "lock-shanty": {
+          "state": "play",
+          "mode": "diorama",
+          "extra": null,
+          "vw": 693,
+          "vh": 320,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": []
+        },
+        "duel": {
+          "state": "play",
+          "mode": "diorama",
+          "extra": null,
+          "vw": 693,
+          "vh": 320,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": []
+        },
+        "duel-result": {
+          "state": "play",
+          "mode": "diorama",
+          "extra": null,
+          "vw": 693,
+          "vh": 320,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": []
+        }
+      },
+      "errors": {
+        "page": [],
+        "console": [],
+        "http": []
+      },
+      "notes": [
+        "tales-end reached: true",
+        "diorama after minigames: {\"mode\":\"diorama\",\"active\":true,\"mg\":false,\"closed\":0,\"pad\":\"none\",\"top\":\"none\"}",
+        "sail after diorama leave: {\"state\":\"play\",\"mode\":\"sail\",\"active\":false,\"pad\":\"grid\",\"ab\":\"block\",\"top\":\"flex\",\"topCls\":\"sailbar\"}"
+      ]
+    },
+    {
+      "name": "390",
+      "shots": [
+        "after-390-riddle.png",
+        "after-390-storyduel.png",
+        "after-390-tales-list.png",
+        "after-390-tales-detail.png",
+        "after-390-tales-riddle.png",
+        "after-390-tales-labor.png",
+        "after-390-tales-duel.png",
+        "after-390-tales-end.png",
+        "after-390-scroll-table.png",
+        "after-390-scroll-leg.png",
+        "after-390-journal.png",
+        "after-390-storylog.png",
+        "after-390-lore.png",
+        "after-390-commend.png",
+        "after-390-dig.png",
+        "after-390-dig-result.png",
+        "after-390-vault.png",
+        "after-390-vault-result.png",
+        "after-390-lock.png",
+        "after-390-lock-result.png",
+        "after-390-lock-shanty.png",
+        "after-390-duel.png",
+        "after-390-duel-result.png",
+        "after-390-after-leave.png"
+      ],
+      "probes": {
+        "riddle": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "storypuzzle",
+          "vw": 480,
+          "vh": 1039,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": [
+            {
+              "x": 24,
+              "y": 749,
+              "w": 432,
+              "h": 58,
+              "cssW": 351,
+              "cssH": 47.1
+            },
+            {
+              "x": 24,
+              "y": 815,
+              "w": 432,
+              "h": 58,
+              "cssW": 351,
+              "cssH": 47.1
+            },
+            {
+              "x": 24,
+              "y": 881,
+              "w": 432,
+              "h": 58,
+              "cssW": 351,
+              "cssH": 47.1
+            },
+            {
+              "x": 24,
+              "y": 953,
+              "w": 432,
+              "h": 58,
+              "cssW": 351,
+              "cssH": 47.1
+            }
+          ]
+        },
+        "storyduel": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "storyduel",
+          "vw": 480,
+          "vh": 1039,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": [
+            {
+              "x": 368,
+              "y": 12,
+              "w": 104,
+              "h": 60,
+              "cssW": 84.5,
+              "cssH": 48.7
+            },
+            {
+              "x": 8,
+              "y": 951,
+              "w": 280,
+              "h": 76,
+              "cssW": 227.5,
+              "cssH": 61.7
+            },
+            {
+              "x": 296,
+              "y": 951,
+              "w": 176,
+              "h": 76,
+              "cssW": 143,
+              "cssH": 61.7
+            }
+          ]
+        },
+        "tales-list": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "talltales",
+          "vw": 480,
+          "vh": 1039,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": [
+            {
+              "x": 24,
+              "y": 334,
+              "w": 432,
+              "h": 178,
+              "cssW": 351,
+              "cssH": 144.6
+            },
+            {
+              "x": 24,
+              "y": 528,
+              "w": 432,
+              "h": 178,
+              "cssW": 351,
+              "cssH": 144.6
+            },
+            {
+              "x": 24,
+              "y": 953,
+              "w": 432,
+              "h": 58,
+              "cssW": 351,
+              "cssH": 47.1
+            }
+          ]
+        },
+        "tales-detail": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "talltales",
+          "vw": 480,
+          "vh": 1039,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": [
+            {
+              "x": 24,
+              "y": 887,
+              "w": 432,
+              "h": 58,
+              "cssW": 351,
+              "cssH": 47.1
+            },
+            {
+              "x": 24,
+              "y": 953,
+              "w": 211,
+              "h": 58,
+              "cssW": 171.4,
+              "cssH": 47.1
+            },
+            {
+              "x": 245,
+              "y": 953,
+              "w": 211,
+              "h": 58,
+              "cssW": 171.4,
+              "cssH": 47.1
+            }
+          ]
+        },
+        "tales-riddle": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "talltales",
+          "vw": 480,
+          "vh": 1039,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": [
+            {
+              "x": 24,
+              "y": 749,
+              "w": 432,
+              "h": 58,
+              "cssW": 351,
+              "cssH": 47.1
+            },
+            {
+              "x": 24,
+              "y": 815,
+              "w": 432,
+              "h": 58,
+              "cssW": 351,
+              "cssH": 47.1
+            },
+            {
+              "x": 24,
+              "y": 881,
+              "w": 432,
+              "h": 58,
+              "cssW": 351,
+              "cssH": 47.1
+            },
+            {
+              "x": 24,
+              "y": 953,
+              "w": 432,
+              "h": 58,
+              "cssW": 351,
+              "cssH": 47.1
+            }
+          ]
+        },
+        "tales-labor": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "talltales",
+          "vw": 480,
+          "vh": 1039,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": [
+            {
+              "x": 24,
+              "y": 953,
+              "w": 110,
+              "h": 58,
+              "cssW": 89.4,
+              "cssH": 47.1
+            },
+            {
+              "x": 144,
+              "y": 953,
+              "w": 312,
+              "h": 58,
+              "cssW": 253.5,
+              "cssH": 47.1
+            }
+          ]
+        },
+        "tales-duel": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "talltales",
+          "vw": 480,
+          "vh": 1039,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": [
+            {
+              "x": 368,
+              "y": 12,
+              "w": 104,
+              "h": 60,
+              "cssW": 84.5,
+              "cssH": 48.7
+            },
+            {
+              "x": 8,
+              "y": 951,
+              "w": 280,
+              "h": 76,
+              "cssW": 227.5,
+              "cssH": 61.7
+            },
+            {
+              "x": 296,
+              "y": 951,
+              "w": 176,
+              "h": 76,
+              "cssW": 143,
+              "cssH": 61.7
+            }
+          ]
+        },
+        "tales-end": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "talltales",
+          "vw": 480,
+          "vh": 1039,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": [
+            {
+              "x": 24,
+              "y": 887,
+              "w": 432,
+              "h": 58,
+              "cssW": 351,
+              "cssH": 47.1
+            },
+            {
+              "x": 24,
+              "y": 953,
+              "w": 432,
+              "h": 58,
+              "cssW": 351,
+              "cssH": 47.1
+            }
+          ]
+        },
+        "scroll-table": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "scroll",
+          "vw": 480,
+          "vh": 1039,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": [
+            {
+              "x": 22,
+              "y": 150,
+              "w": 436,
+              "h": 76,
+              "cssW": 354.3,
+              "cssH": 61.7
+            },
+            {
+              "x": 22,
+              "y": 234,
+              "w": 436,
+              "h": 76,
+              "cssW": 354.3,
+              "cssH": 61.7
+            },
+            {
+              "x": 22,
+              "y": 318,
+              "w": 436,
+              "h": 76,
+              "cssW": 354.3,
+              "cssH": 61.7
+            },
+            {
+              "x": 22,
+              "y": 402,
+              "w": 436,
+              "h": 76,
+              "cssW": 354.3,
+              "cssH": 61.7
+            },
+            {
+              "x": 22,
+              "y": 486,
+              "w": 436,
+              "h": 76,
+              "cssW": 354.3,
+              "cssH": 61.7
+            },
+            {
+              "x": 22,
+              "y": 570,
+              "w": 436,
+              "h": 76,
+              "cssW": 354.3,
+              "cssH": 61.7
+            },
+            {
+              "x": 22,
+              "y": 654,
+              "w": 436,
+              "h": 76,
+              "cssW": 354.3,
+              "cssH": 61.7
+            },
+            {
+              "x": 22,
+              "y": 738,
+              "w": 436,
+              "h": 76,
+              "cssW": 354.3,
+              "cssH": 61.7
+            },
+            {
+              "x": 24,
+              "y": 953,
+              "w": 432,
+              "h": 58,
+              "cssW": 351,
+              "cssH": 47.1
+            }
+          ]
+        },
+        "scroll-leg": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "scroll",
+          "vw": 480,
+          "vh": 1039,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": [
+            {
+              "x": 24,
+              "y": 887,
+              "w": 432,
+              "h": 58,
+              "cssW": 351,
+              "cssH": 47.1
+            },
+            {
+              "x": 24,
+              "y": 953,
+              "w": 211,
+              "h": 58,
+              "cssW": 171.4,
+              "cssH": 47.1
+            },
+            {
+              "x": 245,
+              "y": 953,
+              "w": 211,
+              "h": 58,
+              "cssW": 171.4,
+              "cssH": 47.1
+            }
+          ]
+        },
+        "journal": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "hub",
+          "vw": 480,
+          "vh": 1039,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": [
+            {
+              "x": 8,
+              "y": 959,
+              "w": 464,
+              "h": 70,
+              "cssW": 377,
+              "cssH": 56.9
+            },
+            {
+              "x": 8,
+              "y": 142,
+              "w": 111,
+              "h": 56,
+              "cssW": 90.2,
+              "cssH": 45.5
+            },
+            {
+              "x": 125,
+              "y": 142,
+              "w": 111,
+              "h": 56,
+              "cssW": 90.2,
+              "cssH": 45.5
+            },
+            {
+              "x": 242,
+              "y": 142,
+              "w": 111,
+              "h": 56,
+              "cssW": 90.2,
+              "cssH": 45.5
+            },
+            {
+              "x": 359,
+              "y": 142,
+              "w": 111,
+              "h": 56,
+              "cssW": 90.2,
+              "cssH": 45.5
+            },
+            {
+              "x": 8,
+              "y": 202,
+              "w": 150,
+              "h": 56,
+              "cssW": 121.9,
+              "cssH": 45.5
+            },
+            {
+              "x": 164,
+              "y": 202,
+              "w": 150,
+              "h": 56,
+              "cssW": 121.9,
+              "cssH": 45.5
+            },
+            {
+              "x": 320,
+              "y": 202,
+              "w": 150,
+              "h": 56,
+              "cssW": 121.9,
+              "cssH": 45.5
+            },
+            {
+              "x": 8,
+              "y": 334,
+              "w": 464,
+              "h": 62,
+              "cssW": 377,
+              "cssH": 50.4
+            },
+            {
+              "x": 362,
+              "y": 893,
+              "w": 110,
+              "h": 58,
+              "cssW": 89.4,
+              "cssH": 47.1
+            }
+          ]
+        },
+        "storylog": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "hub",
+          "vw": 480,
+          "vh": 1039,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": [
+            {
+              "x": 8,
+              "y": 959,
+              "w": 464,
+              "h": 70,
+              "cssW": 377,
+              "cssH": 56.9
+            },
+            {
+              "x": 8,
+              "y": 142,
+              "w": 111,
+              "h": 56,
+              "cssW": 90.2,
+              "cssH": 45.5
+            },
+            {
+              "x": 125,
+              "y": 142,
+              "w": 111,
+              "h": 56,
+              "cssW": 90.2,
+              "cssH": 45.5
+            },
+            {
+              "x": 242,
+              "y": 142,
+              "w": 111,
+              "h": 56,
+              "cssW": 90.2,
+              "cssH": 45.5
+            },
+            {
+              "x": 359,
+              "y": 142,
+              "w": 111,
+              "h": 56,
+              "cssW": 90.2,
+              "cssH": 45.5
+            },
+            {
+              "x": 8,
+              "y": 202,
+              "w": 150,
+              "h": 56,
+              "cssW": 121.9,
+              "cssH": 45.5
+            },
+            {
+              "x": 164,
+              "y": 202,
+              "w": 150,
+              "h": 56,
+              "cssW": 121.9,
+              "cssH": 45.5
+            },
+            {
+              "x": 320,
+              "y": 202,
+              "w": 150,
+              "h": 56,
+              "cssW": 121.9,
+              "cssH": 45.5
+            },
+            {
+              "x": 362,
+              "y": 893,
+              "w": 110,
+              "h": 58,
+              "cssW": 89.4,
+              "cssH": 47.1
+            }
+          ]
+        },
+        "lore": {
+          "state": "extra",
+          "mode": "sail",
+          "extra": "lore",
+          "vw": 480,
+          "vh": 1039,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": [
+            {
+              "x": 24,
+              "y": 953,
+              "w": 432,
+              "h": 58,
+              "cssW": 351,
+              "cssH": 47.1
+            }
+          ]
+        },
+        "commend": {
+          "state": "commend",
+          "mode": "sail",
+          "extra": null,
+          "vw": 480,
+          "vh": 1039,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": [
+            {
+              "x": 8,
+              "y": 959,
+              "w": 464,
+              "h": 70,
+              "cssW": 377,
+              "cssH": 56.9
+            },
+            {
+              "x": 8,
+              "y": 142,
+              "w": 150,
+              "h": 56,
+              "cssW": 121.9,
+              "cssH": 45.5
+            },
+            {
+              "x": 165,
+              "y": 142,
+              "w": 150,
+              "h": 56,
+              "cssW": 121.9,
+              "cssH": 45.5
+            },
+            {
+              "x": 322,
+              "y": 142,
+              "w": 150,
+              "h": 56,
+              "cssW": 121.9,
+              "cssH": 45.5
+            },
+            {
+              "x": 8,
+              "y": 202,
+              "w": 150,
+              "h": 56,
+              "cssW": 121.9,
+              "cssH": 45.5
+            },
+            {
+              "x": 165,
+              "y": 202,
+              "w": 150,
+              "h": 56,
+              "cssW": 121.9,
+              "cssH": 45.5
+            },
+            {
+              "x": 322,
+              "y": 202,
+              "w": 150,
+              "h": 56,
+              "cssW": 121.9,
+              "cssH": 45.5
+            },
+            {
+              "x": 8,
+              "y": 264,
+              "w": 464,
+              "h": 92,
+              "cssW": 377,
+              "cssH": 74.7
+            },
+            {
+              "x": 8,
+              "y": 362,
+              "w": 464,
+              "h": 92,
+              "cssW": 377,
+              "cssH": 74.7
+            },
+            {
+              "x": 8,
+              "y": 460,
+              "w": 464,
+              "h": 92,
+              "cssW": 377,
+              "cssH": 74.7
+            },
+            {
+              "x": 8,
+              "y": 558,
+              "w": 464,
+              "h": 92,
+              "cssW": 377,
+              "cssH": 74.7
+            },
+            {
+              "x": 8,
+              "y": 656,
+              "w": 464,
+              "h": 92,
+              "cssW": 377,
+              "cssH": 74.7
+            },
+            {
+              "x": 8,
+              "y": 817,
+              "w": 150,
+              "h": 56,
+              "cssW": 121.9,
+              "cssH": 45.5
+            },
+            {
+              "x": 322,
+              "y": 817,
+              "w": 150,
+              "h": 56,
+              "cssW": 121.9,
+              "cssH": 45.5
+            }
+          ]
+        },
+        "dig": {
+          "state": "play",
+          "mode": "diorama",
+          "extra": null,
+          "vw": 480,
+          "vh": 1039,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": []
+        },
+        "dig-result": {
+          "state": "play",
+          "mode": "diorama",
+          "extra": null,
+          "vw": 480,
+          "vh": 1039,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": []
+        },
+        "vault": {
+          "state": "play",
+          "mode": "diorama",
+          "extra": null,
+          "vw": 480,
+          "vh": 1039,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": []
+        },
+        "vault-result": {
+          "state": "play",
+          "mode": "diorama",
+          "extra": null,
+          "vw": 480,
+          "vh": 1039,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": []
+        },
+        "lock": {
+          "state": "play",
+          "mode": "diorama",
+          "extra": null,
+          "vw": 480,
+          "vh": 1039,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": []
+        },
+        "lock-result": {
+          "state": "play",
+          "mode": "diorama",
+          "extra": null,
+          "vw": 480,
+          "vh": 1039,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": []
+        },
+        "lock-shanty": {
+          "state": "play",
+          "mode": "diorama",
+          "extra": null,
+          "vw": 480,
+          "vh": 1039,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": []
+        },
+        "duel": {
+          "state": "play",
+          "mode": "diorama",
+          "extra": null,
+          "vw": 480,
+          "vh": 1039,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": []
+        },
+        "duel-result": {
+          "state": "play",
+          "mode": "diorama",
+          "extra": null,
+          "vw": 480,
+          "vh": 1039,
+          "pad": false,
+          "ab": false,
+          "topRight": false,
+          "hotspots": []
+        }
+      },
+      "errors": {
+        "page": [],
+        "console": [],
+        "http": []
+      },
+      "notes": [
+        "tales-end reached: true",
+        "diorama after minigames: {\"mode\":\"diorama\",\"active\":true,\"mg\":false,\"closed\":0,\"pad\":\"none\",\"top\":\"none\"}",
+        "sail after diorama leave: {\"state\":\"play\",\"mode\":\"sail\",\"active\":false,\"pad\":\"grid\",\"ab\":\"block\",\"top\":\"flex\",\"topCls\":\"sailbar\"}"
+      ]
+    }
+  ]
+}

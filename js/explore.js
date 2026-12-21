@@ -648,6 +648,57 @@
     T(ctx, 'FIELD JOURNAL ' + count() + '/' + DEFS.length + '', 240, 232, 'brown', 'center', null);
     btn(hot, ctx, 190, 244, 100, 16, 'CLOSE', function () { Extras.close(); });
   };
+  /* native full-bleed phone reader: 2x parchment page, paged only when the text overflows */
+  LORE.mobileDraw = function (ctx, g, hot) {
+    hot = hot || [];
+    var d = LORE.t; if (!d) return hot;
+    var Vp = PhoneUI.V(), port = Vp.port, vw = Vp.vw, vh = Vp.vh;
+    PhoneUI.bg(ctx, 'wood');
+    var ty = d.type === 'journal' ? 'CASTAWAY JOURNAL' : d.type === 'mural' ? 'CAVE MURAL' : d.type === 'egg' ? 'A CURIOUS SIGHT' : 'FIELD NOTE';
+    var top = PhoneUI.header(ctx, ty, d.title);
+    var P = port ? { x: 8, y: top + 2, w: vw - 16, h: vh - 12 - (top + 2) } : { x: 8, y: top, w: vw - 16, h: vh - 8 - top };
+    Art.panel(ctx, P.x, P.y, P.w, P.h, 'parch');
+    var cpl = Math.floor((P.w - 44) / 12), lh = 18, bh = port ? 58 : 40;
+    var txt = [];
+    if (d.lines && d.lines.length) {
+      d.lines.forEach(function (para, pi) { PhoneUI.wrap(para, cpl).forEach(function (l) { txt.push(l); }); if (pi < d.lines.length - 1) txt.push(''); });
+    } else PhoneUI.wrap(d.text || '', cpl).forEach(function (l) { txt.push(l); });
+    var maxPages = 0, btnRows = 1;
+    function layout() {
+      var bx = P.x + 16, bw = P.w - 32, by = P.y + P.h - (port ? 16 : 10) - bh;
+      var countY = by - 26;
+      var pages = [], cur = [], room = Math.floor((countY - 8 - (P.y + 14)) / lh);
+      if (room < 4) room = 4;
+      txt.forEach(function (l) {
+        if (cur.length >= room) { pages.push(cur); cur = []; }
+        cur.push(l);
+      });
+      if (cur.length || !pages.length) pages.push(cur);
+      return { bx: bx, bw: bw, by: by, countY: countY, pages: pages };
+    }
+    var L = layout();
+    var maxPg = L.pages.length - 1;
+    var pg = Math.max(0, Math.min(maxPg, LORE._pg | 0)); LORE._pg = pg;
+    var shown = L.pages[pg], yy = P.y + 14;
+    if (port) { var tH = shown.length * lh, aTop = P.y + 18, aBot = L.countY - 12; yy = aTop + Math.max(0, Math.floor((aBot - aTop - tH) / 2)); }
+    shown.forEach(function (l) { if (l) Art.text(ctx, l, P.x + 22, yy, { color: 'ink', scale: 2, shadow: null }); yy += lh; });
+    Art.text(ctx, 'FIELD JOURNAL ' + count() + '/' + DEFS.length + (maxPg ? '   PAGE ' + (pg + 1) + '/' + (maxPg + 1) : ''), P.x + P.w / 2, L.countY, { color: 'brown', align: 'center', scale: 2, shadow: null });
+    if (port) {
+      if (maxPg > 0) {
+        var hw = Math.floor((L.bw - 10) / 2), ny = L.by - bh - 8;
+        PhoneUI.btn(ctx, 'PREV', L.bx, ny, hw, bh, { hot: hot, disabled: pg <= 0, fn: function () { LORE._pg = Math.max(0, pg - 1); } });
+        PhoneUI.btn(ctx, 'NEXT', L.bx + hw + 10, ny, hw, bh, { hot: hot, disabled: pg >= maxPg, fn: function () { LORE._pg = Math.min(maxPg, pg + 1); } });
+      }
+      PhoneUI.btn(ctx, 'CLOSE', L.bx, L.by, L.bw, bh, { fn: function () { Extras.close(); }, hot: hot });
+    } else {
+      if (maxPg > 0) {
+        PhoneUI.btn(ctx, 'PREV', L.bx, L.by, 120, bh, { hot: hot, disabled: pg <= 0, fn: function () { LORE._pg = Math.max(0, pg - 1); } });
+        PhoneUI.btn(ctx, 'NEXT', L.bx + 128, L.by, 120, bh, { hot: hot, disabled: pg >= maxPg, fn: function () { LORE._pg = Math.min(maxPg, pg + 1); } });
+      }
+      PhoneUI.btn(ctx, 'CLOSE', L.bx + L.bw - 170, L.by, 170, bh, { fn: function () { Extras.close(); }, hot: hot });
+    }
+    return hot;
+  };
   Extras.register('lore', LORE);
 
   /* ------------------------------------------------------------ journal tab */
@@ -672,7 +723,47 @@
     btn(hot, ctx, 150, 290, 50, 16, 'NEXT', function () { M.scroll = Math.min(list.length - 1, (M.scroll || 0) + per); }, { enabled: start + per < list.length });
     T(ctx, 'TAP FOUND JOURNALS TO RE-READ', 204, 276, 'grey', 'left');
   }
-  Extras.register('explore', { drawJournal: drawJournal });
+  /* native phone Field Journal list for the Captain's Log tab: 2x rows, paged, found journals open LORE */
+  function drawJournalMobile(ctx, g, x, y, w, bottom, M) {
+    var hot = [], s = S(), pl = place(), n = count(), port = !!(window.Viewport && Viewport.portrait);
+    var top = y + 2;
+    Art.text(ctx, fitJ('FIELD JOURNAL  ' + n + '/' + DEFS.length + ' DISCOVERIES', w - 4), x + 2, top, { color: 'brass', scale: 2, shadow: 'dark' });
+    PhoneUI.R(ctx, '#0c141c', x + 2, top + 24, w - 4, 10); PhoneUI.R(ctx, '#14100d', x + 1, top + 23, w - 2, 1);
+    PhoneUI.R(ctx, '#52b788', x + 3, top + 26, Math.max(2, Math.round((w - 6) * n / DEFS.length)), 6);
+    Art.text(ctx, fitJ('PATHFINDER ' + (s.path ? s.path + ' TRAILS' : 'NONE YET') + '   LETTERS ' + s.letters, w - 4), x + 2, top + 40, { color: 'steel', scale: 2, shadow: 'dark' });
+    var list = []; JSORT.forEach(function (t) { DEFS.forEach(function (d) { if (d.type === t) list.push(d); }); });
+    var pagerH = port ? 58 : 42, pagerY = bottom - pagerH, listTop = top + 66, gap = 4;
+    var rowH = port ? 62 : 46;
+    var per = Math.max(1, Math.floor((pagerY - 6 - listTop + gap) / (rowH + gap)));
+    var start = Math.floor(Math.max(0, M.scroll | 0) / per) * per;
+    if (start > Math.max(0, list.length - 1)) start = Math.max(0, Math.floor((list.length - 1) / per) * per);
+    M.scroll = start;
+    var cpl = Math.floor((w - 20) / 12);
+    for (var i = start; i < Math.min(list.length, start + per); i++) {
+      var d = list[i], got = found(d.id), p = pl && pl.filter(function (q) { return q.d.id === d.id; })[0];
+      var ry = listTop + (i - start) * (rowH + gap);
+      Art.panel(ctx, x, ry, w, rowH, got ? 'parch' : 'hud');
+      var ty = port ? ry + 7 : ry + 4, sy = ry + (port ? 31 : 21);
+      Art.text(ctx, JNAME[d.type], x + 10, ty, { color: got ? 'brown' : 'steel', scale: 2, shadow: got ? null : 'dark' });
+      var isl = p ? (got ? p.isl.name : (World.REGION_NAME && World.REGION_NAME[p.isl.region] || '').toUpperCase()) : '';
+      if (isl) Art.text(ctx, fitJ(isl, w - 130, 2), x + w - 10, ty, { color: got ? 'brown' : 'steel', align: 'right', scale: 2, shadow: got ? null : 'dark' });
+      Art.text(ctx, fitJ(got ? d.title : '? ? ?  UNDISCOVERED', w - 20, 2), x + 10, sy, { color: got ? 'ink' : 'steel', scale: 2, shadow: got ? null : 'dark' });
+      if (got && (d.type === 'journal' || d.type === 'egg' || d.type === 'mural')) hot.push({ x: x, y: ry, w: w, h: rowH, fn: (function (dd) { return function () { LORE.t = dd; LORE._pg = 0; Extras.open('lore'); }; })(d) });
+    }
+    if (list.length > per) {
+      var bw = Math.floor((w - 24) / 4), pages = Math.ceil(list.length / per), pg = Math.floor(start / per);
+      PhoneUI.btn(ctx, 'PREV', x, pagerY, bw, pagerH, { hot: hot, disabled: pg <= 0, fn: function () { M.scroll = Math.max(0, (pg - 1) * per); sfx('ui'); } });
+      Art.panel(ctx, x + bw + 8, pagerY, w - 2 * bw - 16, pagerH, 'hud');
+      Art.text(ctx, 'PAGE ' + (pg + 1) + '/' + pages, x + w / 2, pagerY + Math.round((pagerH - 14) / 2), { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+      PhoneUI.btn(ctx, 'NEXT', x + w - bw, pagerY, bw, pagerH, { hot: hot, disabled: pg >= pages - 1, fn: function () { M.scroll = Math.min(list.length - 1, (pg + 1) * per); sfx('ui'); } });
+    } else {
+      Art.panel(ctx, x, pagerY, w, pagerH, 'hud');
+      Art.text(ctx, fitJ('TAP FOUND JOURNALS TO RE-READ', w - 20, 2), x + w / 2, pagerY + Math.round((pagerH - 14) / 2), { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+    }
+    return hot;
+  }
+  function fitJ(s, maxPx, sc) { return (window.Viewport && Viewport.fitText) ? Viewport.fitText(s, maxPx, sc) : s; }
+  Extras.register('explore', { drawJournal: drawJournal, drawJournalMobile: drawJournalMobile });
 
   /* ------------------------------------------------------------ diorama pins */
   var PINPOS = {};

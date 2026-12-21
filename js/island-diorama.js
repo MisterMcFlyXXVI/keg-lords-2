@@ -675,7 +675,7 @@
     return 'voyage';
   }
   function sheet(h) { D.sel = h; D.modal = null; D.dlg = null; D.focus = { x: h.x, y: h.y, z: 2.1 }; sfx('ui'); }
-  function openBook() { D.book = true; D.modal = null; D.sel = null; sfx('map'); }
+  function openBook() { D.book = true; D.bookPg = 0; D.modal = null; D.sel = null; sfx('map'); }
   function closeAll() {
     if (D.challenge && D.challenge.mg && window.Minigame) Minigame.close();
     D.sel = null; D.modal = null; D.dlg = null; D.book = false; D.challenge = null; sfx('ui');
@@ -2854,7 +2854,56 @@
     text(ctx, 'TAP TO CONTINUE', 458, 292, { color: 'teal', align: 'right', shadow: 'dark' });
   }
 
+  /* native full-bleed phone Field Journal for the diorama book overlay (2x text, paged when needed) */
+  function drawBookMobile(ctx, p) {
+    var vw = p.w, vh = p.h, port = p.portrait, found = foundFor(D.slug), list = D.data ? D.data.secrets : [];
+    D.buttons = [];
+    PhoneUI.bg(ctx, 'wood');
+    var P = { x: 8, y: 8, w: vw - 16, h: vh - 16 };
+    Art.panel(ctx, P.x, P.y, P.w, P.h, 'parch');
+    Art.text(ctx, 'FIELD JOURNAL', P.x + P.w / 2, P.y + 12, { color: 'ink', align: 'center', scale: 2, shadow: null });
+    Art.text(ctx, (D.data ? D.data.name : '').toUpperCase(), P.x + P.w / 2, P.y + 34, { color: 'brown', align: 'center', scale: 2, shadow: null });
+    R(ctx, '#a8905e', P.x + 24, P.y + 54, P.w - 48, 2);
+    var cpl = Math.floor((P.w - 44) / 12), lh = port ? 20 : 17, gap = port ? 10 : 6;
+    var btnH = port ? 58 : 40, btnY = P.y + P.h - (port ? 16 : 10) - btnH;
+    var contentTop = P.y + 64, contentBottom = btnY - 10;
+    var blocks = list.map(function (s, i) {
+      var got = !!found[s.id], nm = (i + 1) + '. ' + (got ? s.name : 'UNDISCOVERED SECRET');
+      var body = got ? (s.cue ? '[' + s.cue.toUpperCase() + '] ' : '') + (s.text || '') : 'FIND IT ON THIS CHART: ' + (s.cue || 'GLINT').toUpperCase();
+      var nl = PhoneUI.wrap(nm, cpl), bl = PhoneUI.wrap(body, cpl);
+      return { got: got, nl: nl, bl: bl, h: (nl.length + bl.length) * lh };
+    });
+    var pages = [], cur = [], hs = 0, avail = contentBottom - contentTop;
+    blocks.forEach(function (b) {
+      var g = cur.length ? gap : 0;
+      if (cur.length && hs + g + b.h > avail) { pages.push(cur); cur = []; hs = 0; g = 0; }
+      cur.push(b); hs += g + b.h;
+    });
+    if (cur.length || !pages.length) pages.push(cur);
+    var pg = Math.max(0, Math.min(pages.length - 1, D.bookPg | 0)); D.bookPg = pg;
+    var y = contentTop;
+    pages[pg].forEach(function (b, bi) {
+      if (bi) y += gap;
+      b.nl.forEach(function (l) { Art.text(ctx, l, P.x + 22, y, { color: b.got ? 'ink' : 'steel', scale: 2, shadow: null }); y += lh; });
+      b.bl.forEach(function (l) { Art.text(ctx, l, P.x + 22, y, { color: b.got ? 'brown' : 'steel', scale: 2, shadow: null }); y += lh; });
+    });
+    if (pages.length > 1) {
+      var hot = [];
+      PhoneUI.btn(ctx, 'PREV', P.x + 16, btnY, 130, btnH, { hot: hot, disabled: pg <= 0, fn: function () { D.bookPg = Math.max(0, pg - 1); sfx('ui'); } });
+      Art.text(ctx, 'PAGE ' + (pg + 1) + '/' + pages.length, P.x + P.w / 2, btnY + Math.round((btnH - 14) / 2), { color: 'brown', align: 'center', scale: 2, shadow: null });
+      PhoneUI.btn(ctx, 'NEXT', P.x + P.w - 16 - 130, btnY, 130, btnH, { hot: hot, disabled: pg >= pages.length - 1, fn: function () { D.bookPg = Math.min(pages.length - 1, pg + 1); sfx('ui'); } });
+      D.buttons = hot.concat([{ x: P.x + P.w - 16 - 120, y: P.y + 6, w: 120, h: 44, fn: function () { D.book = false; sfx('ui'); }, label: 'CLOSE' }]);
+      PhoneUI.btn(ctx, 'CLOSE', P.x + P.w - 16 - 120, P.y + 6, 120, 44, { fn: function () { D.book = false; sfx('ui'); } });
+    } else {
+      Art.text(ctx, 'TAP TO CLOSE', P.x + P.w / 2, btnY + Math.round((btnH - 14) / 2), { color: 'brown', align: 'center', scale: 2, shadow: null });
+    }
+  }
   function drawBook(ctx) {
+    if (window.Viewport && window.Viewport.mobile && window.PhoneUI) {
+      var p = VPM(), f = FRAME();
+      ctx.save(); ctx.translate(-f.x, -f.y); drawBookMobile(ctx, p); ctx.restore();
+      return;
+    }
     panel(ctx, 42, 32, 396, 256, 'parch');
     text(ctx, 'FIELD JOURNAL', 240, 40, { color: 'ink', align: 'center', scale: 2, shadow: null });
     text(ctx, D.data ? D.data.name : '', 240, 60, { color: 'brown', align: 'center', shadow: null });

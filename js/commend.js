@@ -261,13 +261,13 @@
     });
     if (port) {
       for (var ti = 0; ti < tabs.length; ti++) {
-        var tx = x + (ti % 3) * 157, ty = y + Math.floor(ti / 3) * 54;
-        Screens.btn(ctx, tabs[ti].label, tx, ty, 150, 48, tabs[ti].on);
-        hot.push({ x: tx, y: ty, w: 150, h: 48, fn: tabs[ti].hot.fn });
+        var tx = x + (ti % 3) * 157, ty = y + Math.floor(ti / 3) * 60;
+        Screens.btn(ctx, tabs[ti].label, tx, ty, 150, 56, tabs[ti].on);
+        hot.push({ x: tx, y: ty, w: 150, h: 56, fn: tabs[ti].hot.fn });
       }
-      y += 108;
+      y += 122;
     } else {
-      Screens.actions(ctx, sh, tabs, 0, { bh: 34, gap: 2 });
+      Screens.actions(ctx, sh, tabs, 0, { bh: 38, gap: 2 });
     }
     var rows = LIST.filter(function (c) { return c.g === GROUPS[V.tab][0]; });
     if (V.sel >= rows.length) V.sel = 0;
@@ -283,17 +283,24 @@
       if (on) { ctx.fillStyle = P.brass; ctx.fillRect(x, y, 4, rh); }
       var wearing = have && window.Rewards && Rewards.worn() && Rewards.worn().name === c.r;
       var status = have ? (wearing ? 'WORN' : 'EARNED') : (at + '/' + c.goal);
-      Art.text(ctx, Viewport.clipText(c.n, cpl - status.length - 1), x + 14, y + (port ? 8 : 5), { color: have ? 'brass' : 'bone', scale: 2, shadow: 'dark' });
-      Art.text(ctx, status, x + w - 12, y + (port ? 8 : 5), { color: have ? 'brass' : 'steel', align: 'right', scale: 2, shadow: 'dark' });
-      Art.text(ctx, Viewport.fitText(c.d, w - 28, 2), x + 14, y + (port ? 30 : 23), { color: 'steel', scale: 2, shadow: 'dark' });
-      var by = y + (port ? 56 : 46);
-      var bwid = port ? w - 28 : Math.floor(w * 0.2);
-      ctx.fillStyle = '#0b1218'; ctx.fillRect(x + 14, by, bwid, 8);
-      ctx.fillStyle = have ? P.brass : frac > 0 ? '#9aa7b2' : '#2a3338'; ctx.fillRect(x + 14, by, Math.round(bwid * frac), 8);
+      var nameMax = port ? w - 28 - status.length * 12 - 10 : w - 28 - status.length * 12 - 10;
+      Art.text(ctx, Viewport.fitText(c.n, nameMax, 2), x + 14, y + (port ? 8 : 4), { color: have ? 'brass' : 'bone', scale: 2, shadow: 'dark' });
+      Art.text(ctx, status, x + w - 12, y + (port ? 8 : 4), { color: have ? 'brass' : 'steel', align: 'right', scale: 2, shadow: 'dark' });
+      Art.text(ctx, Viewport.fitText(c.d, w - 28, 2), x + 14, y + (port ? 30 : 21), { color: 'steel', scale: 2, shadow: 'dark' });
       var tail = have ? (on ? (taken ? 'TAP AGAIN TO WEAR' : 'TAP AGAIN TO TAKE') : (taken ? 'OWNED' : 'READY TO TAKE')) : 'UNLOCKS ' + c.r;
       var tailCol = have ? (taken ? 'bone' : 'red') : 'steel';
-      if (port) Art.text(ctx, Viewport.fitText(tail, w - 28, 2), x + 14, y + 70, { color: tailCol, scale: 2, shadow: 'dark' });
-      else Art.text(ctx, Viewport.fitText(tail, w - bwid - 40, 2), x + w - 12, y + 41, { color: tailCol, align: 'right', scale: 2, shadow: 'dark' });
+      if (port) {
+        var by = y + 56, bwid = w - 28;
+        ctx.fillStyle = '#0b1218'; ctx.fillRect(x + 14, by, bwid, 8);
+        ctx.fillStyle = have ? P.brass : frac > 0 ? '#9aa7b2' : '#2a3338'; ctx.fillRect(x + 14, by, Math.round(bwid * frac), 8);
+        Art.text(ctx, Viewport.fitText(tail, w - 28, 2), x + 14, y + 70, { color: tailCol, scale: 2, shadow: 'dark' });
+      } else {
+        /* landscape: slim track under the description, then the unlock line on its own full-width row */
+        var by2 = y + 38, bwid2 = w - 28;
+        ctx.fillStyle = '#0b1218'; ctx.fillRect(x + 14, by2, bwid2, 5);
+        ctx.fillStyle = have ? P.brass : frac > 0 ? '#9aa7b2' : '#2a3338'; ctx.fillRect(x + 14, by2, Math.round(bwid2 * frac), 5);
+        Art.text(ctx, Viewport.fitText(tail, w - 28, 2), x + 14, y + 45, { color: tailCol, scale: 2, shadow: 'dark' });
+      }
       hot.push({ x: x, y: y, w: w, h: rh, fn: (function (idx, rowDef) {
         return function () {
           if (V.sel === idx) { activate(rowDef); }
@@ -322,8 +329,10 @@
       }
       Art.panel(ctx, x, bottom - nextH, w, nextH, 'hud');
       if (next) {
-        Art.text(ctx, Viewport.clipText('NEXT UP: ' + next.n, cpl), x + 14, bottom - nextH + 10, { color: 'brass', scale: 2, shadow: 'dark' });
-        Art.text(ctx, Viewport.fitText(count(next.c) + '/' + next.goal + '  ' + next.d, w - 28, 2), x + 14, bottom - nextH + 38, { color: 'steel', scale: 2, shadow: 'dark' });
+        Art.text(ctx, 'NEXT UP', x + 14, bottom - nextH + 8, { color: 'steel', scale: 2, shadow: 'dark' });
+        Art.text(ctx, count(next.c) + '/' + next.goal, x + w - 14, bottom - nextH + 8, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
+        Art.text(ctx, Viewport.fitText(next.n, w - 28, 2), x + 14, bottom - nextH + 26, { color: 'brass', scale: 2, shadow: 'dark' });
+        Art.text(ctx, Viewport.fitText(next.d, w - 28, 2), x + 14, bottom - nextH + 46, { color: 'steel', scale: 2, shadow: 'dark' });
       } else Art.text(ctx, 'EVERY COMMENDATION EARNED', x + 14, bottom - nextH + 10, { color: 'brass', scale: 2, shadow: 'dark' });
     }
     return hot;

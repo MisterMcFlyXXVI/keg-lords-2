@@ -630,21 +630,30 @@
     var port = sh.port, x = sh.x, w = sh.w, y = sh.y;
     function pick(i) { return function () { M.tab = i; M.scroll = 0; sfx('ui'); if (i === 0) S.unseen = 0; }; }
     if (port) {
-      var rows = [[0, 4], [4, 7]];
-      rows.forEach(function (r, ri) {
+      var rows2 = [[0, 4], [4, 7]];
+      rows2.forEach(function (r, ri) {
         var n = r[1] - r[0], tw = Math.floor((w - (n - 1) * 6) / n);
         for (var i = r[0]; i < r[1]; i++) {
-          var tx = x + (i - r[0]) * (tw + 6), ty = y + ri * 56;
-          Screens.btn(ctx, TABS[i], tx, ty, tw, 50, M.tab === i);
-          hot.push({ x: tx, y: ty, w: tw, h: 50, fn: pick(i) });
+          var tx = x + (i - r[0]) * (tw + 6), ty = y + ri * 60;
+          Screens.btn(ctx, TABS[i], tx, ty, tw, 56, M.tab === i);
+          hot.push({ x: tx, y: ty, w: tw, h: 56, fn: pick(i) });
         }
       });
-      y += 114;
+      y += 124;
     } else {
-      var defs = TABS.map(function (t, i) { return { label: t, on: M.tab === i, hot: { fn: pick(i) } }; });
-      var before = sh.hot.length;
-      Screens.actions(ctx, sh, defs, 0, { bh: 34, gap: 2 });
-      for (var k = before; k < sh.hot.length; k++) hot.push(sh.hot[k]);
+      /* landscape rail: two columns so every tab clears 44 CSS px and stays clear of CLOSE.
+         Left column fits the long labels (GUILDS / JOURNAL / STORY), right column the short ones. */
+      var longTabs = [3, 5, 6], shortTabs = [0, 1, 2, 4], rx0 = sh.rail.x, ry0 = sh.rail.y;
+      longTabs.forEach(function (ti2, ri2) {
+        var ty2 = ry0 + ri2 * 40;
+        Screens.btn(ctx, TABS[ti2], rx0, ty2, 100, 38, M.tab === ti2);
+        hot.push({ x: rx0, y: ty2, w: 100, h: 38, fn: pick(ti2) });
+      });
+      shortTabs.forEach(function (ti3, ri3) {
+        var ty3 = ry0 + ri3 * 40;
+        Screens.btn(ctx, TABS[ti3], rx0 + 104, ty3, 64, 38, M.tab === ti3);
+        hot.push({ x: rx0 + 104, y: ty3, w: 64, h: 38, fn: pick(ti3) });
+      });
     }
     var bottom = sh.y + sh.h, cw = w;
     if (M.tab === 0) {
@@ -679,6 +688,12 @@
         Screens.btn(ctx, 'NEXT', x + cw - bw, py, bw, ph, false);
         hot.push({ x: x + cw - bw, y: py, w: bw, h: ph, fn: function () { M.scroll = Math.min(list.length - 1, (pg + 1) * per); sfx('ui'); } });
       }
+    } else if (M.tab === 5 && M.mods && M.mods.explore && M.mods.explore.drawJournalMobile) {
+      var jh = M.mods.explore.drawJournalMobile(ctx, g, x, y, cw, bottom, M) || [];
+      for (var ji = 0; ji < jh.length; ji++) hot.push(jh[ji]);
+    } else if (M.tab === 6 && window.Story && Story.drawLogMobile) {
+      var shl = Story.drawLogMobile(ctx, g, x, y, cw, bottom, M) || [];
+      for (var si = 0; si < shl.length; si++) hot.push(shl[si]);
     } else {
       /* legacy tab body in a clipped window; its hotspots are shifted to match */
       var ox = port ? 0 : x - 14, oy = port ? y - 38 : y - 44, bh = [];
@@ -1274,6 +1289,9 @@
       hot = drawGuildMobile(ctx, g);
     } else if (m === HUB && V && V.mobile && window.Screens && Screens.shell) {
       hot = drawHubMobile(ctx, g);
+    } else if (m.mobileDraw && V && V.mobile) {
+      /* native full-bleed phone page (Group D overlays); hot rects already sit in buffer space */
+      hot = m.mobileDraw(ctx, g, hot) || hot;
     } else if (fr && V && V.mobile && window.Screens && Screens.stage) {
       /* legacy 480x320 art boxes sit inside the phone cabinet: header, hint, a thumb-sized CLOSE plate */
       var o = { head: fr.head, hint: fr.hint, top: fr.top === undefined ? 170 : fr.top, walk: !!fr.walk };

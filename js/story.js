@@ -641,7 +641,7 @@
 
   /* ================================================================ Curse-Forged Gold Hoarder: timing duel */
   var D = { overWorld: false };
-  D.open = function () { D.hp = 4; D.bhp = 10; D.m = 0; D.dir = 1; D.atk = 0; D.tel = 0; D.cd = 2; D.msg = 'STRIKE WHEN THE MARKER IS IN THE GOLD. BLOCK THE RED TELL.'; D.done = 0; D.flash = 0; D.blk = 0; D.press = 0; };
+  D.open = function () { D.hp = 4; D.bhp = 10; D.m = 0; D.dir = 1; D.atk = 0; D.tel = 0; D.cd = 2; D.msg = 'STRIKE IN THE GOLD. BLOCK THE RED TELL.'; D.done = 0; D.flash = 0; D.blk = 0; D.press = 0; };
   D.back = function () { Extras.close(); };
   D.update = function (dt) {
     if (D.done) return;
@@ -830,7 +830,7 @@
   function elemental(f) { if (!A.el) A.el = [bakeElemental(0), bakeElemental(1), bakeElemental(2)]; return A.el[f % 3]; }
 
   var TD = { on: false, hp: 4, bhp: 12, m: 0, dir: 1, tel: 0, cd: 2, done: 0, msg: '', flash: 0, blk: 0, press: 0 };
-  TD.open = function () { TD.on = true; TD.hp = 4; TD.bhp = 12; TD.m = 0; TD.dir = 1; TD.tel = 0; TD.cd = 2; TD.done = 0; TD.msg = 'STRIKE WHEN THE MARKER IS IN THE GOLD. BLOCK THE RED TELL.'; TD.flash = 0; TD.blk = 0; TD.press = 0; };
+  TD.open = function () { TD.on = true; TD.hp = 4; TD.bhp = 12; TD.m = 0; TD.dir = 1; TD.tel = 0; TD.cd = 2; TD.done = 0; TD.msg = 'STRIKE IN THE GOLD. BLOCK THE RED TELL.'; TD.flash = 0; TD.blk = 0; TD.press = 0; };
   TD.update = function (dt) {
     if (TD.done) return;
     TD.m += TD.dir * dt * (0.9 + (12 - TD.bhp) * 0.06); if (TD.m > 1) { TD.m = 1; TD.dir = -1; } if (TD.m < 0) { TD.m = 0; TD.dir = 1; }
@@ -1187,5 +1187,506 @@
       T(ctx, def.roman + ': ' + def.name + (rec.done ? ' - COMPLETE' : ' (' + Math.min(rec.leg, 3) + '/3 LEGS)'), 54, ty + 12 + i * 11, rec.done ? 'brown' : 'ink', 'left', null);
     });
   }
-  window.Story = { drawLog: drawLog, st: st, chapter: chapter, frags: frags, openTales: function () { if (window.Extras) Extras.open('talltales'); }, talesUnlocked: talesUnlocked, TALL: TALL, taleRec: taleRec };
+  /* ================================================================ phone layouts (Group D) ================================================================ */
+  function mobSeal(ctx, x, y, lit) {
+    disc(ctx, x, y, 11, '#140d0a'); disc(ctx, x, y, 9, '#5a0f1a'); disc(ctx, x, y, 8, lit ? '#a4161a' : '#7a1420');
+    disc(ctx, x - 2, y - 2, 4, lit ? '#c0303a' : '#8a1a26');
+    rct(ctx, '#3a0810', x - 4, y - 2, 8, 4); px(ctx, '#e8a0a0', x - 2, y); rct(ctx, '#3a0810', x - 2, y + 2, 5, 2);
+  }
+  function mobP(port, top, vw, vh) {
+    return port ? { x: 8, y: top + 2, w: vw - 16, h: vh - 12 - (top + 2) } : { x: 8, y: top, w: vw - 16, h: vh - 8 - top };
+  }
+  function mobSanitize(s) {
+    return String(s || '').replace(/PRESS \[B\] TO BLOCK/g, 'TAP BLOCK!').replace(/BLOCK WITH \[B\]/g, 'TAP BLOCK!')
+      .replace(/\[A\] CLAIM/g, 'TAP STRIKE TO CLAIM').replace(/\[A\] RETRY/g, 'TAP STRIKE TO RETRY')
+      .replace(/\[A\] CONTINUE/g, 'TAP STRIKE TO CONTINUE').replace(/\[A\]/g, '').replace(/\[B\]/g, '').replace(/\s{2,}/g, ' ').trim();
+  }
+  function mobBar(ctx, x, y, w, h, pips, on, onCol, offCol) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(2, 2);
+    barFrame(ctx, 0, 0, Math.round(w / 2), Math.round(h / 2), pips, on, onCol, offCol);
+    ctx.restore();
+  }
+  function mobRail(ctx, x, y, w, h, m) {
+    var R = PhoneUI.R;
+    R(ctx, '#140d0a', x - 3, y - 3, w + 6, h + 6); R(ctx, '#3a2414', x - 2, y - 2, w + 4, h + 4);
+    R(ctx, '#241608', x, y, w, h); dith(ctx, '#5a3a1e', x + 2, y + 2, w - 4, h - 4, 3);
+    var zw = Math.round(w * 0.28), zx = x + Math.round(w * 0.36);
+    R(ctx, '#e8a84a', zx, y + 2, zw, h - 4); dith(ctx, '#ffe08a', zx, y + 3, zw, Math.max(2, Math.floor((h - 4) * 0.6)), 5);
+    R(ctx, '#c9a227', x, y, w, 2); R(ctx, '#8a6414', x, y + h - 2, w, 2);
+    for (var tk = 0; tk <= 10; tk++) R(ctx, tk % 5 ? '#8a6414' : '#fff2b0', x + 2 + Math.round(tk * (w - 4) / 10), y + h - 4, 2, 3);
+    var mx = x + 2 + Math.round(m * (w - 8));
+    R(ctx, '#140d0a', mx - 5, y - 5, 11, h + 10); R(ctx, '#fffdf0', mx - 3, y - 3, 7, h + 6); R(ctx, '#8ae0ea', mx - 1, y - 2, 3, h + 4);
+  }
+  function mobCave(ctx, vw, vh, port, t) {
+    var R = PhoneUI.R;
+    R(ctx, '#0a0e12', 0, 0, vw, vh);
+    for (var y = 0; y < vh; y += 16) { dith(ctx, '#141c22', 0, y, vw, 8, 4); dith(ctx, '#07090c', 0, y + 8, vw, 8, 5); }
+    var floorY = port ? 706 : 196;
+    R(ctx, '#1a1510', 0, floorY, vw, vh - floorY);
+    for (var fy = floorY; fy < vh; fy += 14) {
+      R(ctx, fy % 28 === floorY % 28 ? '#241c14' : '#1e1710', 0, fy, vw, 13);
+      dith(ctx, '#2e2419', 0, fy + 1, vw, 10, 3); R(ctx, '#0a0706', 0, fy + 13, vw, 1);
+      for (var fx = ((fy * 7) % 37); fx < vw; fx += 46) R(ctx, '#0a0706', fx, fy, 1, 13);
+    }
+    for (var sx = 0; sx < vw; sx += 34) {
+      var hh = 10 + ((sx * 13) % 26);
+      R(ctx, '#0b1014', sx, 0, 22, hh); R(ctx, '#0f151a', sx + 4, 0, 10, Math.max(2, hh - 5));
+    }
+    var fl = 0.65 + 0.35 * Math.sin(t * 6.3);
+    [[Math.round(vw * 0.08), port ? 400 : 138], [Math.round(vw * 0.92), port ? 400 : 138]].forEach(function (p, i) {
+      pool(ctx, p[0], p[1], port ? 74 : 56, port ? 64 : 46, 3 + fl * 3, i ? '#b86620' : '#c97a2a');
+      R(ctx, '#2b2118', p[0] - 4, p[1] + 6, 8, 22); R(ctx, '#4a3020', p[0] - 2, p[1] + 8, 4, 18);
+      R(ctx, '#ff9e00', p[0] - 4, p[1] - 10, 8, 12); R(ctx, '#ffd166', p[0] - 2, p[1] - 8, 4, 8); R(ctx, '#fff6d8', p[0] - 1, p[1] - 4, 2, 4);
+      R(ctx, '#14100d', p[0] - 6, p[1] - 12, 12, 3);
+    });
+    dith(ctx, '#05070a', 0, 0, vw, 18, 6); dith(ctx, '#05070a', 0, vh - 18, vw, 18, 6);
+  }
+  function mobDuelDraw(ctx, hot, O) {
+    var Vp = PhoneUI.V(), port = Vp.port, vw = Vp.vw, vh = Vp.vh, t = Date.now() / 1000, R = PhoneUI.R;
+    hot = hot || [];
+    mobCave(ctx, vw, vh, port, t);
+    if (port) {
+      Art.panel(ctx, 8, 8, vw - 16, 68, 'hud'); R(ctx, '#d4a84f', 9, 9, vw - 18, 1);
+      Art.text(ctx, O.title, 22, 19, { color: 'brass', scale: 2, shadow: 'dark' });
+      Art.text(ctx, O.sub, 22, 46, { color: 'steel', scale: 2, shadow: 'dark' });
+      PhoneUI.btn(ctx, 'LEAVE', vw - 8 - 104, 12, 104, 60, { fn: O.onLeave, hot: hot });
+    } else {
+      PhoneUI.header(ctx, O.title, O.sub);
+    }
+    var hy = port ? 100 : 40;
+    Art.text(ctx, 'YOU', 22, hy, { color: 'brass', scale: 2, shadow: 'dark' });
+    if (port) mobBar(ctx, 22, hy + 24, 204, 16, O.youPips || 4, Math.max(0, O.hp), ['#a4161a', '#e04a3a', '#ff9a8a'], '#2a1418');
+    else mobBar(ctx, 64, hy, 140, 14, O.youPips || 4, Math.max(0, O.hp), ['#a4161a', '#e04a3a', '#ff9a8a'], '#2a1418');
+    var lw = Art.textWidth(O.foeLabel, 2);
+    Art.text(ctx, O.foeLabel, vw - 22, hy, { color: 'brass', align: 'right', scale: 2, shadow: 'dark' });
+    if (port) mobBar(ctx, vw - 22 - 240, hy + 24, 240, 16, O.foePips, Math.max(0, O.foe), O.foeCols, O.foeOff);
+    else mobBar(ctx, vw - 22 - lw - 10 - 200, hy, 200, 14, O.foePips, Math.max(0, O.foe), O.foeCols, O.foeOff);
+    var baseY = port ? 706 : 196;
+    var hcx = port ? 132 : 150, fcx = port ? 340 : 520, hs = port ? 4 : 2;
+    shadow(ctx, hcx, baseY + 4, port ? 34 : 22, port ? 9 : 5);
+    shadow(ctx, fcx, baseY + 5, port ? 54 : 34, port ? 12 : 6);
+    var pShift = O.press > 0 ? (port ? 10 : 6) : 0;
+    ctx.drawImage(stance(O.press > 0 ? 1 : Math.floor(t * 2) % 2), hcx - 18 * hs + pShift, baseY - 48 * hs);
+    var hsx = hcx - 18 * hs + pShift + 36 * hs - 10, hsy = baseY - 28 * hs;
+    if (O.blk > 0) { ctx.save(); ctx.translate(hsx, hsy); ctx.scale(2, 2); spark(ctx, 0, 0, t, '#8ae0ea'); ctx.restore(); }
+    if (O.press > 0) { ctx.save(); ctx.translate(hsx, hsy); ctx.scale(2, 2); slashArc(ctx, 4, 4, t, Math.abs(O.m - 0.5) < 0.14); ctx.restore(); }
+    O.drawFoe(ctx, fcx, baseY, port ? 4 : 2, t);
+    if (O.tel > 0) {
+      dith(ctx, '#7a1420', fcx - (port ? 82 : 52), baseY - 10, port ? 164 : 104, 10, 4);
+      R(ctx, '#c0303a', fcx - (port ? 76 : 48), baseY - 12, port ? 152 : 96, 2);
+      var ty0 = port ? 84 : 44;
+      for (var rr = 0; rr < 4; rr++) dith(ctx, '#ff2a2a', 4, (port ? 80 : 44) + 2 + rr, vw - 8, 2, 6 - rr);
+      for (rr = 0; rr < 4; rr++) dith(ctx, '#ff2a2a', 4, vh - 4 - rr * 2, vw - 8, 2, 6 - rr);
+    }
+    if (O.done > 0) { ctx.save(); ctx.translate(fcx, baseY - (port ? 96 : 56)); ctx.scale(2, 2); spark(ctx, 0, 0, t, '#ffd166'); ctx.restore(); }
+    var msg = mobSanitize(O.msg);
+    if (port) {
+      mobRail(ctx, 52, 844, 376, 24, O.m);
+      Art.panel(ctx, 8, 884, vw - 16, 56, 'hud');
+      var lines = PhoneUI.wrap(msg, 36).slice(0, 2);
+      for (var i = 0; i < lines.length; i++) Art.text(ctx, lines[i], vw / 2, 894 + i * 18, { color: O.tel > 0 ? 'red' : 'gold', align: 'center', scale: 2, shadow: 'dark' });
+      var by = vh - 12 - 76;
+      PhoneUI.btn(ctx, O.done ? O.aDone : 'STRIKE', 8, by, 280, 76, { primary: true, fn: O.onA, hot: hot });
+      PhoneUI.btn(ctx, 'BLOCK', 296, by, vw - 8 - 296, 76, { fn: O.onB, hot: hot, disabled: !!O.done });
+    } else {
+      mobRail(ctx, Math.round((vw - 360) / 2), 206, 360, 20, O.m);
+      Art.panel(ctx, 8, 234, vw - 16, 34, 'hud');
+      Art.text(ctx, fitTextSafe(msg, vw - 40, 2), vw / 2, 244, { color: O.tel > 0 ? 'red' : 'gold', align: 'center', scale: 2, shadow: 'dark' });
+      PhoneUI.btn(ctx, O.done ? O.aDone : 'STRIKE', 8, 274, 280, 40, { primary: true, fn: O.onA, hot: hot });
+      PhoneUI.btn(ctx, 'BLOCK', 296, 274, 190, 40, { fn: O.onB, hot: hot });
+      PhoneUI.btn(ctx, 'LEAVE', 494, 274, vw - 8 - 494, 40, { fn: O.onLeave, hot: hot });
+    }
+    R(ctx, '#14100d', 0, 0, vw, 3); R(ctx, '#14100d', 0, vh - 3, vw, 3); R(ctx, '#14100d', 0, 0, 3, vh); R(ctx, '#14100d', vw - 3, 0, 3, vh);
+    return hot;
+  }
+  PZ.mobileDraw = function (ctx, g, hot) {
+    var Vp = PhoneUI.V(), port = Vp.port, vw = Vp.vw, vh = Vp.vh, S = SITES[PZ.k], t = Date.now() / 1000;
+    hot = hot || [];
+    PhoneUI.bg(ctx, 'sea');
+    var top = PhoneUI.header(ctx, S.cap + ' GUARDS THE CHEST', S.place);
+    var P = mobP(port, top, vw, vh);
+    Art.panel(ctx, P.x, P.y, P.w, P.h, 'parch');
+    var kx, ky, kf, kw, kh, tx, ty, mc, ans = [], wy, ay0, aw, ah;
+    if (port) {
+      kx = P.x + 18; ky = P.y + 16; kw = 116; kh = 152;
+      tx = kx + kw + 16; ty = P.y + 18; mc = Math.floor((P.x + P.w - 24 - tx) / 12);
+      wy = P.y + P.h - 16 - 58; aw = P.w - 32; ah = 58; ay0 = wy - 14 - (3 * ah + 16);
+      /* centre the keeper block between the header and the answer rows */
+      var qN = PhoneUI.wrap(S.q, mc).length, qH = qN * 19, blkH = Math.max(kh, qH), topA = P.y + 8, botA = ay0 - 46 - 10;
+      ky = topA + Math.max(0, Math.floor((botA - topA - blkH) / 2));
+      ty = ky + Math.max(0, Math.round((kh - qH) / 2));
+    } else {
+      kx = P.x + 16; ky = P.y + 10; kw = 92; kh = 112;
+      tx = kx + kw + 14; ty = P.y + 12; mc = Math.floor((P.w - (tx - P.x) - 18) / 12);
+      wy = P.y + P.h - 12 - 40; aw = Math.floor((P.w - 32 - 16) / 3); ah = 44; ay0 = wy - 8 - ah;
+    }
+    rct(ctx, '#140d0a', kx - 2, ky - 2, kw + 4, kh + 4); rct(ctx, '#2a2136', kx, ky, kw, kh);
+    dith(ctx, '#332a44', kx + 2, ky + 2, kw - 4, kh - 4, 4); dith(ctx, '#46365c', kx + 4, ky + 4, kw - 8, 26, 2);
+    ctx.drawImage(skelCap(PZ.k)[Math.floor(t * 3) % 3], kx + Math.round((kw - 64) / 2), ky + 12, 64, 80);
+    pool(ctx, kx + Math.round(kw / 2), ky + kh - 18, 30, 14, 4, '#0f3a34');
+    var qy = PhoneUI.lines(ctx, S.q, tx, ty, mc, { color: 'ink', lh: 19, shadow: null });
+    var msg = PZ.msg || 'ANSWER TRUE OR THE CURSE TAKES ITS TOLL';
+    if (port) {
+      var ml = PhoneUI.wrap(msg, 34);
+      for (var i = 0; i < Math.min(2, ml.length); i++) Art.text(ctx, ml[i], P.x + P.w / 2, ay0 - 46 + i * 18, { color: PZ.msg ? 'red' : 'brown', align: 'center', scale: 2, shadow: null });
+      for (var a = 0; a < 3; a++) (function (a) {
+        var yy = ay0 + a * (ah + 8), on = PZ.sel === a;
+        plaque(ctx, P.x + 16, yy, aw, ah, on);
+        Art.text(ctx, fitTextSafe(S.a[a], aw - 28, 2), P.x + P.w / 2, yy + 21, { color: on ? 'ink' : 'gold', align: 'center', scale: 2, shadow: on ? null : 'dark' });
+        hot.push({ x: P.x + 16, y: yy, w: aw, h: ah, fn: function () { PZ.sel = a; PZ.pick(a); } });
+      })(a);
+    } else {
+      for (var a2 = 0; a2 < 3; a2++) (function (a) {
+        var xx = P.x + 16 + a * (aw + 8), on = PZ.sel === a;
+        plaque(ctx, xx, ay0, aw, ah, on);
+        Art.text(ctx, fitTextSafe(S.a[a], aw - 24, 2), xx + Math.round(aw / 2), ay0 + 15, { color: on ? 'ink' : 'gold', align: 'center', scale: 2, shadow: on ? null : 'dark' });
+        hot.push({ x: xx, y: ay0, w: aw, h: ah, fn: function () { PZ.sel = a; PZ.pick(a); } });
+      })(a2);
+      Art.text(ctx, fitTextSafe(msg, P.w - (tx - P.x) - 24, 2), tx, qy + 14, { color: PZ.msg ? 'red' : 'brown', scale: 2, shadow: null });
+    }
+    PhoneUI.btn(ctx, 'WALK AWAY', port ? P.x + 16 : P.x + 16, wy, port ? aw : P.w - 32, port ? 58 : 40, { fn: function () { Extras.close(); }, hot: hot });
+    return hot;
+  };
+  function mobCheck(ctx, x, y, done) {
+    rct(ctx, '#140d0a', x - 2, y - 2, 16, 16); rct(ctx, done ? '#c9a227' : '#2a2118', x, y, 12, 12);
+    if (done) { rct(ctx, '#fff6d8', x + 2, y + 5, 3, 3); rct(ctx, '#fff6d8', x + 5, y + 2, 4, 3); }
+  }
+  function drawLogMobile(ctx, g, x, y, w, bottom, M) {
+    var hs = [], port = !!(window.Viewport && Viewport.portrait);
+    var s = st(), ch = chapter(), a = arc();
+    var pagerH = port ? 58 : 42, contentBottom = bottom - pagerH - 8, cpl = Math.floor((w - 34) / 12);
+    var blocks = [];
+    function head(t) { blocks.push({ k: 'head', t: t }); }
+    function item(t, done) { blocks.push({ k: 'item', t: t, done: !!done }); }
+    function note(t, col) { blocks.push({ k: 'note', t: t, col: col || 'steel' }); }
+    head('THE MYSTERY OF MISTER MCFLY XXVI');
+    note(s.won ? 'CASE CLOSED' : 'CHAPTER ' + ch + ': ' + CH[ch], 'brass');
+    note('VAULT KEY FRAGMENTS ' + frags() + '/3   TALL TALES ' + (talesUnlocked() ? 'UNLOCKED' : 'SEALED'), 'steel');
+    head('CH.1 - THE LEFT-BEHIND SLOOP');
+    item("READ MCFLY'S BOTTLE ON GOLDEN SANDS", a.bottle);
+    item('BUY THE SLOOP FROM LARINNA', a.sloop);
+    item('SAIL FROM GOLDEN SANDS TO K-11', a.maiden);
+    item("INSPECT THE OLD CREW'S CHEST AT K-11", a.crew);
+    head('CH.2 - THREE KEYS OF THE GOLD HOARDER');
+    if (ch < 2) note('FINISH CHAPTER 1 TO LEARN THE RIDDLES.', 'bone');
+    else KEYS.forEach(function (k) {
+      item(SITES[k].place + ' - ' + (s.frag[k] ? 'KEY FOUND' : 'FIND ' + SITES[k].cap), s.frag[k]);
+      if (!s.frag[k]) note('"' + SITES[k].clue + '"', 'steel');
+    });
+    head('CH.3 - THE K-11 SPECTRAL GROTTO');
+    item('FIT ' + frags() + '/3 FRAGMENTS TO THE HATCH BENEATH THE K-11 TAVERN', s.hatch);
+    item('DEFEAT THE CURSE-FORGED GOLD HOARDER', s.won);
+    if (s.won) note("REWARD CLAIMED: MCFLY'S LEGACY COAT, HAT, GOLDEN RELIC SAILS", 'brass');
+    head('TALL TALES OF THE GLORIOUS SEA DOG');
+    if (!talesUnlocked()) note('FINISH CHAPTER 4 TO UNLOCK THEM AT THE K-11 WAR TABLE OR LARINNA.', 'bone');
+    else TALE_ORDER.forEach(function (id) {
+      var def = TALL[id], rec = taleRec(id);
+      item(def.roman + ': ' + def.name + (rec.done ? ' - COMPLETE' : ' (' + Math.min(rec.leg, 3) + '/3 LEGS)'), rec.done);
+    });
+    var pages = [], cur = [], hsum = 0, avail = contentBottom - y - 6;
+    blocks.forEach(function (b) {
+      var lines, bh;
+      if (b.k === 'head') { lines = PhoneUI.wrap(b.t, cpl); bh = lines.length * 18 + 12; }
+      else if (b.k === 'item') { lines = PhoneUI.wrap(b.t, cpl); bh = lines.length * 18 + 8; }
+      else { lines = PhoneUI.wrap(b.t, cpl); bh = lines.length * 16 + 8; }
+      var gap = cur.length ? 6 : 0;
+      if (cur.length && hsum + gap + bh > avail) { pages.push(cur); cur = []; hsum = 0; gap = 0; }
+      cur.push({ b: b, lines: lines, h: bh, gap: gap }); hsum += gap + bh;
+    });
+    if (cur.length) pages.push(cur);
+    if (!pages.length) pages.push([]);
+    var pg = Math.max(0, Math.min(pages.length - 1, M.scroll | 0));
+    M.scroll = pg;
+    var cy = y + 4;
+    pages[pg].forEach(function (it) {
+      cy += it.gap;
+      if (it.b.k === 'head') {
+        Art.panel(ctx, x, cy, w, it.h, 'hud');
+        PhoneUI.lines(ctx, it.b.t, x + 12, cy + 7, cpl, { color: 'brass', lh: 18 });
+      } else if (it.b.k === 'item') {
+        mobCheck(ctx, x + 8, cy + 4, it.b.done);
+        PhoneUI.lines(ctx, it.b.t, x + 30, cy + 2, cpl, { color: it.b.done ? 'bone' : 'steel', lh: 18 });
+      } else {
+        PhoneUI.lines(ctx, it.b.t, x + 12, cy + 2, cpl, { color: it.b.col || 'steel', lh: 16 });
+      }
+      cy += it.h;
+    });
+    var py = bottom - pagerH;
+    if (pages.length > 1) {
+      var bw = Math.floor((w - 24) / 4);
+      PhoneUI.btn(ctx, 'PREV', x, py, bw, pagerH, { hot: hs, disabled: pg <= 0, fn: function () { M.scroll = Math.max(0, pg - 1); U.sfx('ui'); } });
+      Art.panel(ctx, x + bw + 8, py, w - 2 * bw - 16, pagerH, 'hud');
+      Art.text(ctx, 'PAGE ' + (pg + 1) + '/' + pages.length, x + w / 2, py + Math.round((pagerH - 14) / 2), { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+      PhoneUI.btn(ctx, 'NEXT', x + w - bw, py, bw, pagerH, { hot: hs, disabled: pg >= pages.length - 1, fn: function () { M.scroll = Math.min(pages.length - 1, pg + 1); U.sfx('ui'); } });
+    }
+    return hs;
+  }
+  function fitTextSafe(s, maxPx, sc) { return (window.Viewport && Viewport.fitText) ? Viewport.fitText(s, maxPx, sc) : s; }
+  function ttMobRiddle(ctx, hot, P, port, vw) {
+    var leg = taleLeg(TT.tale); if (!leg) { TT.view = 'detail'; return; }
+    var msg = TT.msg || 'CHOOSE TRUE OR FEEL THE OLD RIME BITE', bh = port ? 58 : 44, ah = port ? 58 : 44;
+    if (port) {
+      var cpl = Math.floor((P.w - 40) / 12), wy = P.y + P.h - 16 - bh, ay0 = wy - 14 - (3 * ah + 16), pre = [];
+      PhoneUI.wrap(leg.place, cpl).slice(0, 2).forEach(function (w) { pre.push({ t: w, col: 'ink', h: 20 }); });
+      pre.push({ gap: 8 });
+      leg.verse.forEach(function (ln) { PhoneUI.wrap(ln, cpl).forEach(function (w) { pre.push({ t: w, col: 'brown', h: 19 }); }); });
+      pre.push({ gap: 8 });
+      PhoneUI.wrap(leg.q, cpl).forEach(function (w) { pre.push({ t: w, col: 'ink', h: 19 }); });
+      var th = 0; pre.forEach(function (it) { th += it.gap || it.h; });
+      var y = P.y + 10 + Math.max(0, Math.floor((ay0 - 52 - (P.y + 10) - th) / 2));
+      pre.forEach(function (it) {
+        if (it.gap) { y += it.gap; return; }
+        Art.text(ctx, it.t, P.x + P.w / 2, y, { color: it.col, align: 'center', scale: 2, shadow: null }); y += it.h;
+      });
+      for (var m = 0; m < Math.min(2, PhoneUI.wrap(msg, 34).length); m++) Art.text(ctx, PhoneUI.wrap(msg, 34)[m], P.x + P.w / 2, ay0 - 46 + m * 18, { color: TT.msg ? 'red' : 'brown', align: 'center', scale: 2, shadow: null });
+      for (var a = 0; a < 3; a++) (function (a) {
+        var yy = ay0 + a * (ah + 8), on = (TT.sel | 0) === a, aw = P.w - 32;
+        plaque(ctx, P.x + 16, yy, aw, ah, on);
+        Art.text(ctx, fitTextSafe(leg.a[a], aw - 28, 2), P.x + P.w / 2, yy + 21, { color: on ? 'ink' : 'gold', align: 'center', scale: 2, shadow: on ? null : 'dark' });
+        hot.push({ x: P.x + 16, y: yy, w: aw, h: ah, fn: function () { TT.sel = a; TT.pick(a); } });
+      })(a);
+      PhoneUI.btn(ctx, 'WALK AWAY', P.x + 16, wy, P.w - 32, bh, { fn: function () { TT.view = 'detail'; TT.msg = ''; }, hot: hot });
+    } else {
+      var lx = P.x + 16, rw = P.w - 32, ax = P.x + Math.floor(P.w * 0.585), aw2 = P.x + P.w - 14 - ax, lc = Math.floor((ax - 16 - lx) / 12), y2 = P.y + 12;
+      Art.text(ctx, fitTextSafe(leg.place, ax - 16 - lx, 2), lx, y2, { color: 'ink', scale: 2, shadow: null }); y2 += 24;
+      leg.verse.forEach(function (ln) { PhoneUI.wrap(ln, lc).forEach(function (w) { Art.text(ctx, w, lx, y2, { color: 'brown', scale: 2, shadow: null }); y2 += 18; }); });
+      y2 += 6;
+      PhoneUI.wrap(leg.q, lc).forEach(function (w) { Art.text(ctx, w, lx, y2, { color: 'ink', scale: 2, shadow: null }); y2 += 18; });
+      var a0 = P.y + 12;
+      for (var b = 0; b < 3; b++) (function (b) {
+        var yy = a0 + b * (ah + 6), on = (TT.sel | 0) === b;
+        plaque(ctx, ax, yy, aw2, ah, on);
+        Art.text(ctx, fitTextSafe(leg.a[b], aw2 - 22, 2), ax + Math.round(aw2 / 2), yy + 15, { color: on ? 'ink' : 'gold', align: 'center', scale: 2, shadow: on ? null : 'dark' });
+        hot.push({ x: ax, y: yy, w: aw2, h: ah, fn: function () { TT.sel = b; TT.pick(b); } });
+      })(b);
+      PhoneUI.lines(ctx, msg, ax, a0 + 156, Math.floor(aw2 / 12), { color: TT.msg ? 'red' : 'brown', lh: 16, shadow: null, max: 2 });
+      PhoneUI.btn(ctx, 'WALK AWAY', ax, P.y + P.h - 12 - 40, aw2, 40, { fn: function () { TT.view = 'detail'; TT.msg = ''; }, hot: hot });
+    }
+  }
+  function ttMobLabor(ctx, hot, P, port, vw) {
+    var leg = taleLeg(TT.tale); if (!leg) { TT.view = 'detail'; return; }
+    var rec = taleRec(TT.tale), need = leg.hits || 1, cx = P.x + P.w / 2;
+    var msg = TT.msg || (leg.type === 'lantern' ? 'RAISE THE LANTERN. LIGHT THE CARVING.' : 'STRIKE THE SPOT TO DIG IT FREE.');
+    var art = laborArt(leg.type === 'lantern' ? 'lantern' : 'dig');
+    var btnH = port ? 58 : 42, by = P.y + P.h - (port ? 16 : 10) - btnH;
+    if (port) {
+      var cpl = Math.floor((P.w - 48) / 12), vcount = 0, msgL = PhoneUI.wrap(msg, 34);
+      leg.verse.forEach(function (ln) { vcount += PhoneUI.wrap(ln, cpl).length; });
+      var bH = 26 + vcount * 19 + leg.verse.length * 4 + 10 + 158 + 34 + Math.min(2, msgL.length) * 18;
+      var y = P.y + 14 + Math.max(0, Math.floor((by - 8 - (P.y + 14) - bH) / 2));
+      Art.text(ctx, fitTextSafe(leg.place, P.w - 40, 2), cx, y, { color: 'ink', align: 'center', scale: 2, shadow: null }); y += 26;
+      leg.verse.forEach(function (ln) { PhoneUI.wrap(ln, cpl).forEach(function (w) { Art.text(ctx, w, cx, y, { color: 'brown', align: 'center', scale: 2, shadow: null }); y += 19; }); y += 4; });
+      y += 10;
+      ctx.drawImage(art, cx - 112, y, 224, 144); y += 158;
+      var pw = 34, pg2 = 8, tw = need * pw + (need - 1) * pg2, px0 = cx - Math.round(tw / 2);
+      for (var p = 0; p < need; p++) { PhoneUI.R(ctx, '#140d0a', px0 + p * (pw + pg2) - 2, y - 2, pw + 4, 22); PhoneUI.R(ctx, p < (rec.hit | 0) ? '#f9c74f' : '#3a2414', px0 + p * (pw + pg2), y, pw, 18); }
+      y += 34;
+      for (var ml = 0; ml < Math.min(2, msgL.length); ml++) Art.text(ctx, msgL[ml], cx, y + ml * 18, { color: 'brown', align: 'center', scale: 2, shadow: null });
+      PhoneUI.btn(ctx, 'LEAVE', P.x + 16, by, 110, btnH, { fn: function () { TT.view = 'detail'; TT.msg = ''; }, hot: hot });
+      PhoneUI.btn(ctx, leg.action, P.x + 136, by, P.w - 32 - 120, btnH, { primary: true, fn: function () { TT.laborAction(); }, hot: hot });
+    } else {
+      var lc2 = Math.floor((P.w - 250 - 36) / 12), y2 = P.y + 12;
+      Art.text(ctx, fitTextSafe(leg.place, P.w - 280, 2), P.x + 16, y2, { color: 'ink', scale: 2, shadow: null }); y2 += 24;
+      leg.verse.forEach(function (ln) { PhoneUI.wrap(ln, lc2).forEach(function (w) { Art.text(ctx, w, P.x + 16, y2, { color: 'brown', scale: 2, shadow: null }); y2 += 18; }); });
+      y2 += 6;
+      PhoneUI.lines(ctx, msg, P.x + 16, y2, lc2, { color: 'brown', lh: 16, shadow: null, max: 2 });
+      var ax = P.x + P.w - 14 - 224, ay = P.y + 10;
+      ctx.drawImage(art, ax, ay, 224, 144);
+      var pw2 = 40, tw2 = need * pw2 + (need - 1) * 8, px1 = ax + Math.round((224 - tw2) / 2);
+      for (var p2 = 0; p2 < need; p2++) { PhoneUI.R(ctx, '#140d0a', px1 + p2 * (pw2 + 8) - 2, ay + 152, pw2 + 4, 20); PhoneUI.R(ctx, p2 < (rec.hit | 0) ? '#f9c74f' : '#3a2414', px1 + p2 * (pw2 + 8), ay + 154, pw2, 16); }
+      PhoneUI.btn(ctx, 'LEAVE', P.x + 16, by, 140, btnH, { fn: function () { TT.view = 'detail'; TT.msg = ''; }, hot: hot });
+      PhoneUI.btn(ctx, leg.action, P.x + 166, by, P.w - 32 - 150, btnH, { primary: true, fn: function () { TT.laborAction(); }, hot: hot });
+    }
+  }
+  TT.mobileDraw = function (ctx, g, hot) {
+    hot = hot || [];
+    if (TT.view === 'duel') { TD.mobileDraw(ctx, hot); return hot; }
+    var Vp = PhoneUI.V(), port = Vp.port, vw = Vp.vw, vh = Vp.vh, R = PhoneUI.R;
+    PhoneUI.bg(ctx, 'sea');
+    var def = TT.tale ? TALL[TT.tale] : null, title, sub;
+    if (TT.view === 'list') { title = 'TALL TALES'; sub = 'THE GLORIOUS SEA DOG'; }
+    else if (TT.view === 'end') { title = 'TALL TALE COMPLETE'; sub = def ? def.roman : ''; }
+    else { title = def ? def.roman : 'TALL TALES'; sub = def ? def.name : ''; }
+    var top = PhoneUI.header(ctx, title, sub);
+    if (TT.view === 'list' && !port && talesUnlocked()) {
+      Art.panel(ctx, 8, 3, vw - 16, 36, 'hud'); R(ctx, '#d4a84f', 9, 4, vw - 18, 1);
+      Art.text(ctx, fitTextSafe('TALL TALES OF THE GLORIOUS SEA DOG', vw - 18 - 16 - 114, 2), 18, 14, { color: 'brass', scale: 2, shadow: 'dark' });
+      PhoneUI.btn(ctx, 'CLOSE', vw - 8 - 114, 2, 114, 38, { fn: function () { Extras.close(); }, hot: hot });
+      top = 43;
+    }
+    var P = mobP(port, top, vw, vh);
+    Art.panel(ctx, P.x, P.y, P.w, P.h, 'parch');
+    if (TT.view === 'list') ttMobList(ctx, hot, P, port, vw);
+    else if (TT.view === 'detail') ttMobDetail(ctx, hot, P, port, vw);
+    else if (TT.view === 'riddle') ttMobRiddle(ctx, hot, P, port, vw);
+    else if (TT.view === 'end') ttMobEnd(ctx, hot, P, port, vw);
+    else ttMobLabor(ctx, hot, P, port, vw);
+    return hot;
+  };
+  function taleLegLabel(leg) {
+    return leg.type === 'riddle' ? 'SOLVE THE RIDDLE' : leg.type === 'dig' ? leg.action : leg.type === 'lantern' ? leg.action : 'ENTER THE SEA-CAVERN DUEL';
+  }
+  function laborArt(type) {
+    var key = 'lab' + type; if (A[key]) return A[key];
+    var c = cv(112, 72), g = c.getContext('2d'), px0 = 56, py0 = 46;
+    rct(g, '#140d0a', 0, 0, 112, 72);
+    if (type === 'lantern') {
+      rct(g, '#1f4a5a', 2, 2, 108, 68); dith(g, '#bfe3f0', 6, 6, 100, 60, 4);
+      for (var i = 0; i < 7; i++) rct(g, '#e8f8ff', px0 - 38 + i * 11, py0 - 28 + (i & 1) * 9, 3, 12);
+      rct(g, '#14100c', px0 - 5, py0 - 12, 10, 14); rct(g, '#c9a227', px0 - 4, py0 - 11, 8, 12); px(g, '#fff2b0', px0, py0 - 6);
+    } else {
+      rct(g, '#2a2130', 2, 2, 108, 68); dith(g, '#5a4a3a', 6, 6, 100, 12, 4);
+      for (var j = 0; j < 6; j++) rct(g, j & 1 ? '#c9a227' : '#8a5a30', px0 - 44 + j * 15, py0 - 24 + (j % 3) * 10, 12, 6);
+      rct(g, '#14100c', px0 - 12, py0 - 42, 4, 36); rct(g, '#b07a46', px0 - 11, py0 - 42, 2, 36);
+      rct(g, '#9aa7b2', px0 + 6, py0 - 38, 12, 8); rct(g, '#efe3c6', px0 + 8, py0 - 36, 8, 4);
+    }
+    A[key] = c; return c;
+  }
+  function ttMobList(ctx, hot, P, port, vw) {
+    var unlocked = talesUnlocked(), ah = 58;
+    if (!unlocked) {
+      Art.text(ctx, 'THE TALL TALE LEDGER IS SEALED.', P.x + 24, P.y + 44, { color: 'ink', scale: 2, shadow: null });
+      PhoneUI.lines(ctx, 'FINISH CHAPTER 4 - THE LEGACY CLAIMED - AT K-11. THEN RETURN TO THE WAR TABLE OR ASK LARINNA.', P.x + 24, P.y + 80, Math.floor((P.w - 48) / 12), { color: 'brown', lh: 20, shadow: null });
+      PhoneUI.btn(ctx, 'CLOSE', P.x + 16, P.y + P.h - 16 - ah, P.w - 32, ah, { fn: function () { Extras.close(); }, hot: hot });
+      return;
+    }
+    var closeY = P.y + P.h - 16 - ah;
+    if (port) {
+      var cpl = Math.floor((P.w - 56) / 12), cards = [], total = 0;
+      TALE_ORDER.forEach(function (id) {
+        var def = TALL[id], rec = taleRec(id), nm = PhoneUI.wrap(def.roman + ' - ' + def.name, cpl), bl = PhoneUI.wrap(def.blurb, cpl).slice(0, 5);
+        var h = 16 + nm.length * 20 + 8 + bl.length * 18 + 12 + 20 + 10;
+        cards.push({ def: def, rec: rec, nm: nm, bl: bl, h: h }); total += h;
+      });
+      var gap = 16, y = P.y + Math.max(14, Math.round((closeY - P.y - total - gap) / 2));
+      cards.forEach(function (c, idx) {
+        var done = !!c.rec.done, x = P.x + 16, w = P.w - 32;
+        Art.panel(ctx, x, y, w, c.h, done ? 'dark' : 'wood');
+        var ty = y + 12;
+        for (var i = 0; i < c.nm.length; i++) { Art.text(ctx, c.nm[i], x + 14, ty, { color: done ? 'green' : 'gold', scale: 2, shadow: 'dark' }); ty += 20; }
+        ty += 6;
+        for (var k = 0; k < c.bl.length; k++) { Art.text(ctx, c.bl[k], x + 14, ty, { color: done ? 'bone' : 'gold', scale: 2, shadow: 'dark' }); ty += 18; }
+        var legsTxt = done ? 'COMPLETE - REWARD CLAIMED' : 'LEG ' + Math.min(c.rec.leg + 1, 3) + ' OF 3: ' + c.def.legs[Math.min(c.rec.leg, 2)].place;
+        Art.text(ctx, fitTextSafe(legsTxt, w - 28, 2), x + 14, y + c.h - 28, { color: done ? 'green' : 'steel', scale: 2, shadow: 'dark' });
+        (function (id) { hot.push({ x: x, y: y, w: w, h: c.h, fn: function () { TT.tale = id; TT.view = 'detail'; TT.msg = ''; U.sfx('ui'); } }); })(c.def.id);
+        y += c.h + gap;
+      });
+      PhoneUI.btn(ctx, 'CLOSE', P.x + 16, closeY, P.w - 32, ah, { fn: function () { Extras.close(); }, hot: hot });
+    } else {
+      var cw = P.w - 24, ccpl = Math.floor((cw - 28) / 12), y0 = P.y + 10;
+      TALE_ORDER.forEach(function (id, idx) {
+        var def = TALL[id], rec = taleRec(id), done = !!rec.done, x = P.x + 12, yy = y0 + idx * 110;
+        Art.panel(ctx, x, yy, cw, 102, done ? 'dark' : 'wood');
+        Art.text(ctx, fitTextSafe(def.roman + ' - ' + def.name, cw - 28, 2), x + 14, yy + 10, { color: done ? 'green' : 'gold', scale: 2, shadow: 'dark' });
+        var bl = PhoneUI.wrap(def.blurb, ccpl).slice(0, 3), by = yy + 30;
+        for (var k = 0; k < bl.length; k++) { Art.text(ctx, bl[k], x + 14, by, { color: done ? 'bone' : 'gold', scale: 2, shadow: 'dark' }); by += 16; }
+        var legsTxt = done ? 'COMPLETE - REWARD CLAIMED' : 'LEG ' + Math.min(rec.leg + 1, 3) + ' OF 3: ' + def.legs[Math.min(rec.leg, 2)].place;
+        Art.text(ctx, fitTextSafe(legsTxt, cw - 28, 2), x + 14, yy + 82, { color: done ? 'green' : 'steel', scale: 2, shadow: 'dark' });
+        hot.push({ x: x, y: yy, w: cw, h: 102, fn: function () { TT.tale = id; TT.view = 'detail'; TT.msg = ''; U.sfx('ui'); } });
+      });
+    }
+  }
+  function ttMobDetail(ctx, hot, P, port, vw) {
+    var def = TALL[TT.tale]; if (!def) { TT.view = 'list'; return; }
+    var rec = taleRec(TT.tale), leg = rec.done ? def.legs[def.legs.length - 1] : def.legs[Math.min(rec.leg, 2)];
+    var cx = P.x + P.w / 2, bh = port ? 58 : 40, by2 = P.y + P.h - (port ? 16 : 10) - bh;
+    if (port) {
+      var cpl = Math.floor((P.w - 48) / 12), by1 = by2 - 8 - 58;
+      var plL = PhoneUI.wrap(leg.place, cpl), vh2 = 0;
+      leg.verse.forEach(function (ln) { vh2 += PhoneUI.wrap(ln, cpl).length * 20 + 4; });
+      var tail = rec.done ? def.reward + (TT.msg ? ' ' + TT.msg : '') : TT.msg ? TT.msg : 'THE CHART MARKS ' + leg.place + '. OPEN THE LEG WHEN READY.';
+      var tlN = PhoneUI.wrap(tail, cpl).length;
+      var blkH = 26 + plL.length * 18 + 10 + vh2 + 8 + 34 + tlN * 20;
+      var y = P.y + 12 + Math.max(0, Math.floor((by1 - 10 - (P.y + 12) - blkH) / 2));
+      Art.text(ctx, rec.done ? 'EXPEDITION COMPLETE' : 'LEG ' + (rec.leg + 1) + ' OF ' + def.legs.length, cx, y, { color: rec.done ? 'green' : 'ink', align: 'center', scale: 2, shadow: null }); y += 26;
+      for (var pl = 0; pl < plL.length; pl++) { Art.text(ctx, plL[pl], cx, y, { color: 'brown', align: 'center', scale: 2, shadow: null }); y += 18; }
+      y += 10;
+      leg.verse.forEach(function (ln) {
+        PhoneUI.wrap(ln, cpl).forEach(function (w) { Art.text(ctx, w, cx, y, { color: 'ink', align: 'center', scale: 2, shadow: null }); y += 20; });
+        y += 4;
+      });
+      y += 8;
+      for (var s = 0; s < def.legs.length; s++) mobSeal(ctx, cx - (def.legs.length - 1) * 28 + s * 56, y + 10, rec.done || s < rec.leg);
+      y += 34;
+      PhoneUI.lines(ctx, tail, cx, y, cpl, { color: 'brown', align: 'center', lh: 20, shadow: null });
+      if (!rec.done) PhoneUI.btn(ctx, taleLegLabel(leg), P.x + 16, by1, P.w - 32, 58, { primary: true, fn: function () { TT.beginLeg(); }, hot: hot });
+      var hw = Math.floor((P.w - 32 - 10) / 2);
+      PhoneUI.btn(ctx, 'BACK', P.x + 16, by2, hw, 58, { fn: function () { TT.view = 'list'; TT.tale = null; TT.msg = ''; }, hot: hot });
+      PhoneUI.btn(ctx, 'CLOSE', P.x + 16 + hw + 10, by2, hw, 58, { fn: function () { Extras.close(); }, hot: hot });
+    } else {
+      var cc = Math.floor((P.w - 36) / 12), ly = P.y + 10;
+      Art.text(ctx, rec.done ? 'EXPEDITION COMPLETE' : 'LEG ' + (rec.leg + 1) + ' OF ' + def.legs.length, P.x + 18, ly, { color: rec.done ? 'green' : 'ink', scale: 2, shadow: null });
+      Art.text(ctx, fitTextSafe(leg.place, P.w - 36 - 140, 2), P.x + P.w - 18, ly, { color: 'brown', align: 'right', scale: 2, shadow: null });
+      ly += 22;
+      leg.verse.forEach(function (ln) { PhoneUI.wrap(ln, cc).forEach(function (w) { Art.text(ctx, w, P.x + 18, ly, { color: 'ink', scale: 2, shadow: null }); ly += 18; }); });
+      ly += 4;
+      for (var s2 = 0; s2 < def.legs.length; s2++) mobSeal(ctx, P.x + 28 + s2 * 40, ly + 8, rec.done || s2 < rec.leg);
+      ly += 22;
+      var tail2 = rec.done ? def.reward + (TT.msg ? ' ' + TT.msg : '') : TT.msg ? TT.msg : 'THE CHART MARKS ' + leg.place + '. OPEN THE LEG WHEN READY.';
+      PhoneUI.lines(ctx, tail2, P.x + 18, ly, cc, { color: 'brown', lh: 16, shadow: null, max: 2 });
+      var av = P.w - 32 - 16, pbw = rec.done ? 0 : av - 288;
+      if (!rec.done) PhoneUI.btn(ctx, taleLegLabel(leg), P.x + 16, by2, pbw, 40, { primary: true, fn: function () { TT.beginLeg(); }, hot: hot });
+      PhoneUI.btn(ctx, 'BACK', P.x + P.w - 16 - 280, by2, 136, 40, { fn: function () { TT.view = 'list'; TT.tale = null; TT.msg = ''; }, hot: hot });
+      PhoneUI.btn(ctx, 'CLOSE', P.x + P.w - 16 - 136, by2, 136, 40, { fn: function () { Extras.close(); }, hot: hot });
+    }
+  }
+  function ttMobEnd(ctx, hot, P, port, vw) {
+    var def = TALL[TT.endTale || TT.tale] || TALL.compass;
+    var txt = def.id === 'compass'
+      ? '+3200 PERSONAL GOLD, +1200 HOARD, SOVEREIGN\'S ASTROLABE TRINKET, AND THE TITLE SOVEREIGN\'S HEIR.'
+      : '+4200 PERSONAL GOLD, +1600 HOARD, THE FROSTBOUND CROWN FIGUREHEAD IN YOUR WARDROBE, AND THE TITLE FROSTBOUND SOVEREIGN.';
+    var cx = P.x + P.w / 2, cpl = Math.floor((P.w - 48) / 12), bh = port ? 58 : 40;
+    var by2 = P.y + P.h - (port ? 16 : 10) - bh;
+    var tL = PhoneUI.wrap(def.roman + ' - ' + def.name, cpl), rL = PhoneUI.wrap(def.reward, cpl), xL = PhoneUI.wrap(txt, cpl);
+    var lh2 = port ? 20 : 17, hT = port ? 22 : 19, lastBtnTop = port ? by2 - 8 - 58 : by2;
+    var blockH = tL.length * hT + 8 + rL.length * lh2 + 6 + xL.length * lh2 + 26;
+    var y = P.y + (port ? 14 : 8) + Math.max(0, Math.floor((lastBtnTop - 10 - (P.y + (port ? 14 : 8)) - blockH) / 2));
+    tL.forEach(function (w) { Art.text(ctx, w, cx, y, { color: 'ink', align: 'center', scale: 2, shadow: null }); y += hT; });
+    y += 8;
+    rL.forEach(function (w) { Art.text(ctx, w, cx, y, { color: 'brown', align: 'center', scale: 2, shadow: null }); y += lh2; });
+    y += 6;
+    xL.forEach(function (w) { Art.text(ctx, w, cx, y, { color: 'ink', align: 'center', scale: 2, shadow: null }); y += lh2; });
+    mobSeal(ctx, cx, y + 16, true);
+    if (port) {
+      var by1 = by2 - 8 - 58;
+      PhoneUI.btn(ctx, 'BACK TO TALES', P.x + 16, by1, P.w - 32, 58, { primary: true, fn: function () { TT.view = 'list'; TT.tale = null; TT.endTale = null; }, hot: hot });
+      PhoneUI.btn(ctx, 'CLOSE', P.x + 16, by2, P.w - 32, 58, { fn: function () { Extras.close(); }, hot: hot });
+    } else {
+      var sw = Math.floor((P.w - 32 - 10) / 2);
+      PhoneUI.btn(ctx, 'BACK TO TALES', P.x + 16, by2, sw, 40, { primary: true, fn: function () { TT.view = 'list'; TT.tale = null; TT.endTale = null; }, hot: hot });
+      PhoneUI.btn(ctx, 'CLOSE', P.x + 16 + sw + 10, by2, P.w - 32 - sw - 10, 40, { fn: function () { Extras.close(); }, hot: hot });
+    }
+  }
+  D.mobileDraw = function (ctx, g, hot) {
+    hot = hot || [];
+    return mobDuelDraw(ctx, hot, {
+      title: 'CURSE-FORGED GOLD HOARDER', sub: "MCFLY'S HOARDER DUEL", foeLabel: 'HOARDER',
+      hp: D.hp, youPips: 4, foe: D.bhp, foePips: 10, foeCols: ['#8a6414', '#e8c04a', '#fff2b0'], foeOff: '#2a2014',
+      m: D.m, tel: D.tel, done: D.done, msg: D.msg, press: D.press, blk: D.blk,
+      drawFoe: function (c, cx, baseY, sc, t) {
+        var pose = (D.done > 0 || D.done < 0) ? 4 : D.tel > 0 ? 2 : D.flash > 0 ? 3 : Math.floor(t * 1.7) % 2;
+        if (D.done > 0 && Math.sin(t * 20) > 0) pose = 3;
+        var bob = pose < 2 ? Math.round(Math.sin(Math.PI / 2 * t) * 2) : 0;
+        c.drawImage(hoarder(pose), cx - 32 * sc, baseY - 64 * sc + bob);
+      },
+      onA: function () { D.A(); }, onB: function () { D.B(); }, onLeave: function () { D.back(); },
+      aDone: D.done > 0 ? 'CONTINUE' : 'LEAVE'
+    });
+  };
+  TD.mobileDraw = function (ctx, hot) {
+    hot = hot || [];
+    return mobDuelDraw(ctx, hot, {
+      title: 'LORD BRINEWAKE', sub: 'ELEMENTAL SKELETON LORD', foeLabel: 'BRINEWAKE',
+      hp: TD.hp, youPips: 4, foe: TD.bhp, foePips: 12, foeCols: ['#0f5a66', '#3dd6a0', '#a8ffe0'], foeOff: '#14262a',
+      m: TD.m, tel: TD.tel, done: TD.done, msg: TD.msg, press: TD.press, blk: TD.blk,
+      drawFoe: function (c, cx, baseY, sc, t) {
+        var pose = TD.done > 0 ? 1 : TD.done < 0 ? 0 : TD.tel > 0 ? 2 : Math.floor(t * 1.6) % 2;
+        var bob = Math.round(Math.sin(t * 2.8));
+        c.drawImage(elemental(pose), cx - 24 * sc, baseY - 58 * sc + bob, 48 * sc, 58 * sc);
+      },
+      onA: function () { TD.A(); }, onB: function () { TD.B(); }, onLeave: function () { TT.back(); },
+      aDone: TD.done > 0 ? 'CLAIM' : 'RETRY'
+    });
+  };
+  window.Story = { drawLog: drawLog, drawLogMobile: drawLogMobile, st: st, chapter: chapter, frags: frags, openTales: function () { if (window.Extras) Extras.open('talltales'); }, talesUnlocked: talesUnlocked, TALL: TALL, taleRec: taleRec };
 })();

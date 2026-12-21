@@ -1415,7 +1415,7 @@
   /* ---------------- render ---------------- */
   var lastTouchHide = null, lastTopHide = null, lastSailbar = null, lastACap = null, lastBCap = null;
   /* menu-style Extras screens that never read the D-pad or A/B for gameplay */
-  var PAD_FREE_EXTRAS = { hub: 1, recap: 1, lore: 1, explore: 1, shop: 1, talk: 1, scroll: 1, galley: 1, pets: 1, live: 1, actions: 1 };
+  var PAD_FREE_EXTRAS = { hub: 1, recap: 1, lore: 1, explore: 1, shop: 1, talk: 1, scroll: 1, galley: 1, pets: 1, live: 1, actions: 1, storypuzzle: 1, storyduel: 1, talltales: 1 };
   function syncTouchHud() {
     var xm = (G.state === 'extra' && window.Extras && Extras.current) ? Extras.current() : null;
     var cut = cutsceneNow();

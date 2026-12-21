@@ -669,6 +669,7 @@
     if (S.riddle) text(ctx, String(S.riddle).slice(0, 58), 240, V.y + V.h - 12,
       { color: 'teal', align: 'center', shadow: 'dark' });
     /* tap rings: one 56 px box (>=44 CSS px) on each band */
+    S.aimC = { x: cx, y: cy };
     S.aims = v.rings.map(function (r) {
       return { x: cx + r.r - 4 - 28, y: cy - 28, w: 56, h: 56, ring: r.r };
     });
@@ -1731,15 +1732,15 @@
     var tag = (S.kind === 'duel' ? 'CAPTAIN DUEL' : 'MINIGAME') + ' / ' + String(S.region || '').toUpperCase();
     if (portrait) {
       panel(ctx, 8, 78, 464, 64, 'hud');
-      text(ctx, Viewport.clipText(S.name, 34), 240, 86, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
-      text(ctx, Viewport.clipText(tag, 34), 240, 112, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+      text(ctx, fitMob(S.name, 436, 2), 240, 86, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
+      text(ctx, fitMob(tag, 436, 2), 240, 112, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
     } else {
       var pw = vw - 16;
-      var tagMax = Math.min(24, Math.floor((pw * 0.42 - 12) / 12));
-      var nameMax = Math.max(12, Math.floor((pw - 24 - tagMax * 12 - 12) / 12));
+      var tagMax = Math.min(24, Math.floor((pw * 0.46 - 12) / 12));
+      var nameW = Math.max(12, pw - 24 - Math.min(Art.textWidth(tag, 2), tagMax * 12) - 12);
       panel(ctx, 8, 3, pw, 34, 'hud');
-      text(ctx, Viewport.clipText(S.name, nameMax), 18, 8, { color: 'brass', scale: 2, shadow: 'dark' });
-      text(ctx, Viewport.clipText(tag, tagMax), vw - 16, 8, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
+      text(ctx, fitMob(S.name, nameW, 2), 18, 8, { color: 'brass', scale: 2, shadow: 'dark' });
+      text(ctx, fitMob(tag, tagMax * 12, 2), vw - 16, 8, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
     }
   }
   function duelMobileFooter(ctx, portrait) {
@@ -1768,22 +1769,26 @@
       R(ctx, PAL.brass, S.wipeIn ? edge : edge - 2, 0, 2, h);
     }
   }
+  /* Top-docked Horizon ribbon in place of the old oversized centre card. */
   function drawDuelResultMobile(ctx, portrait) {
     if (S.phase !== 'done') return;
-    var w = MV.vw, h = MV.vh, win = S.hit;
+    var w = MV.vw, h = MV.vh, win = S.hit, hot = [];
     dith(ctx, '#07090c', 0, 0, w, h, 12);
-    var pw = portrait ? 400 : 380, ph = portrait ? 236 : 164;
-    var pxp = Math.round((w - pw) / 2), pyp = portrait ? Math.round(h * 0.33) : Math.round((h - ph) / 2);
-    panel(ctx, pxp, pyp, pw, ph, 'hud');
-    text(ctx, win ? 'DUEL WON!' : 'FAILED', w / 2, pyp + 18, { color: win ? 'brass' : 'red', align: 'center', scale: portrait ? 3 : 2, shadow: 'dark' });
-    if (ATLAS.ok) {
-      var scy = pyp + (portrait ? 72 : 50);
-      spr(ctx, win ? 'bone_pile' : 'cue_shadow', w / 2 - 32, scy, 2);
-      if (win) spr(ctx, 'chest_captain_open', w / 2 + 36, scy, 2);
+    var msg = S.msg || 'THE CAPTAIN KEEPS THE DECK.';
+    var spec;
+    if (portrait) {
+      var lines = [win ? '+' + (S.paid || S.reward) + ' GOLD' : msg];
+      lines = lines.concat(Art.wrap(regionTag(), 34));
+      spec = { title: win ? 'DUEL WON!' : 'FAILED', bad: !win, portLines: lines, buttons: [{ label: 'TAP TO CLOSE', primary: true, fn: dismiss }] };
+    } else {
+      spec = { title: win ? 'DUEL WON!' : 'FAILED', bad: !win, line2: win ? '+' + (S.paid || S.reward) + ' GOLD' : msg, note: regionTag(), buttons: [{ label: 'TAP TO CLOSE', primary: true, fn: dismiss }] };
     }
-    if (win) text(ctx, '+' + (S.paid || S.reward) + ' GOLD', w / 2, pyp + ph - (portrait ? 78 : 54), { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
-    else text(ctx, Viewport.clipText(S.msg || 'THE CAPTAIN KEEPS THE DECK.', 30), w / 2, pyp + ph - (portrait ? 78 : 54), { color: 'bone', align: 'center', scale: 2, shadow: 'dark' });
-    text(ctx, 'TAP TO CLOSE', w / 2, pyp + ph - 30, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+    if (window.Horizon && Horizon.ribbon) { Horizon.ribbon(ctx, { vw: w, vh: h, port: portrait }, spec, hot); return; }
+    panel(ctx, 8, 6, w - 16, 76, 'hud');
+    text(ctx, spec.title, 20, 16, { color: win ? 'brass' : 'red', scale: 2, shadow: 'dark' });
+    text(ctx, fitMob(win ? '+' + (S.paid || S.reward) + ' GOLD' : msg, w - 160, 2), 20, 40, { color: 'bone', scale: 2, shadow: 'dark' });
+    panel(ctx, w - 132, 22, 116, 44, 'parch');
+    text(ctx, 'CLOSE', w - 74, 37, { color: 'ink', align: 'center', scale: 2, shadow: null });
   }
   function drawDuelMobile(ctx) {
     var portrait = MV.portrait, w = MV.vw, h = MV.vh;
@@ -1910,70 +1915,405 @@
     MV.landscape = !!(vp && vp.landscape);
     MV.vw = vp ? vp.w : W; MV.vh = vp ? vp.h : H;
     MV.ox = 0; MV.oy = 0;
-    if (MV.mobile && S.kind !== 'duel') {
-      if (MV.landscape) MV.ox = Math.round((MV.vw - W) / 2);
-      else MV.oy = Math.round(MV.vh * 0.33);
-    }
     return MV;
   }
   function mapPointer(x, y) {
     metrics();
-    if (MV.mobile && S.kind !== 'duel') return { x: x - MV.ox, y: y - MV.oy };
     return { x: x, y: y };
   }
-  function drawMobileCabinet(ctx, portrait) {
-    var w = MV.vw, h = MV.vh;
-    ctx.clearRect(0, 0, w, h);
-    R(ctx, PAL.panel, 0, 0, w, h);
-    dith(ctx, PAL.ink, 0, 0, w, h, 11);
-    dith(ctx, PAL.panelTop, 0, 0, w, h, 4);
-    R(ctx, PAL.ink, 0, 0, w, 5); R(ctx, PAL.ink, 0, h - 5, w, 5);
-    R(ctx, PAL.ink, 0, 0, 5, h); R(ctx, PAL.ink, w - 5, 0, 5, h);
-    R(ctx, PAL.brassDk, 6, 6, w - 12, 1); R(ctx, PAL.brassDk, 6, h - 7, w - 12, 1);
-    var tag = (S.kind === 'dig' ? 'DIG THE MARK' : S.kind === 'vault' ? 'RIDDLE VAULT' :
+  function regionTag() {
+    return (S.kind === 'dig' ? 'DIG THE MARK' : S.kind === 'vault' ? 'RIDDLE VAULT' :
       S.kind === 'lock' ? (S.curse ? 'CURSED CHEST' : 'PIN TUMBLER') : 'CAPTAIN DUEL') + ' / ' + String(S.region || '').toUpperCase();
-    if (portrait) {
-      panel(ctx, 8, 78, 464, 86, 'hud');
-      text(ctx, Viewport.clipText(S.name, 34), 240, 90, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
-      text(ctx, Viewport.clipText(tag, 34), 240, 114, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
-      var oy = MV.oy;
-      R(ctx, PAL.ink, 0, oy - 8, w, 8); R(ctx, PAL.brassDk, 0, oy - 5, w, 1);
-      R(ctx, PAL.ink, 0, oy + H, w, 8); R(ctx, PAL.brassDk, 0, oy + H + 3, w, 1);
-      ctx.save(); ctx.translate(MV.ox, oy); drawLegacyFrame(ctx); ctx.restore();
-      var lines = Art.wrap(hintText(), 34).slice(0, 3);
-      var ph = 28 + lines.length * 22;
-      var hy = Math.min(h - 70 - ph, oy + H + 22);
-      panel(ctx, 8, hy, 464, ph, 'hud');
-      for (var i = 0; i < lines.length; i++) {
-        text(ctx, lines[i], 240, hy + 12 + i * 22, { color: S.phase === 'done' ? 'brass' : 'bone', align: 'center', scale: 2, shadow: 'dark' });
-      }
-    } else {
-      var ox = MV.ox;
-      /* decorative side rails fill the widescreen margins while the 480x320 cabinet stays crisp */
-      [0, ox + W].forEach(function (rx, idx) {
-        var rw = idx === 0 ? ox : w - (ox + W);
-        if (rw <= 0) return;
-        R(ctx, PAL.panel, rx, 0, rw, h);
-        dith(ctx, PAL.ink, rx, 0, rw, h, 10);
-        R(ctx, PAL.line, idx === 0 ? rx + rw - 2 : rx, 0, 2, h);
-        R(ctx, PAL.brassDk, idx === 0 ? rx + rw - 4 : rx + 2, 0, 1, h);
-        for (var yy = 36; yy < h - 24; yy += 52) {
-          R(ctx, PAL.steelDk, rx + Math.round(rw / 2) - 5, yy, 10, 10);
-          R(ctx, PAL.brass, rx + Math.round(rw / 2) - 3, yy + 2, 6, 6);
-          R(ctx, PAL.ink, rx + Math.round(rw / 2) - 1, yy + 4, 2, 2);
-          R(ctx, PAL.brassDk, rx + 8, yy + 28, Math.max(4, rw - 16), 1);
-        }
-      });
-      ctx.save(); ctx.translate(ox, 0); drawLegacyFrame(ctx); ctx.restore();
-      var pw = w - 16;
-      panel(ctx, 8, 1, pw, 46, 'hud');
-      text(ctx, Viewport.clipText(S.name, 34), 8 + Math.round(pw / 2), 8, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
-      text(ctx, Viewport.clipText(tag, 32), 8 + Math.round(pw / 2), 25, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
-      panel(ctx, 8, 280, w - 16, 38, 'hud');
-      text(ctx, Viewport.clipText(hintText(), Math.floor((w - 56) / 12)), Math.round(w / 2), 291, { color: S.phase === 'done' ? 'brass' : 'bone', align: 'center', scale: 2, shadow: 'dark' });
-    }
-    R(ctx, PAL.brassDk, 3, 3, w - 6, 1); R(ctx, PAL.brassDk, 3, h - 4, w - 6, 1);
   }
+  function hintMobile() {
+    if (S.phase === 'done') return 'TAP TO CLOSE';
+    if (S.kind === 'dig') return 'TAP WHEN THE MARKER CROSSES THE GOLD SWEET SPOT';
+    if (S.kind === 'vault') return 'TAP A RING TO TURN IT. SET EVERY RUNE NORTH.';
+    if (S.kind === 'lock') return S.l && S.l.stage === 'shanty' ? 'TAP A LANE ON THE BEAT TO SOOTHE THE CHEST' : 'TAP WHEN THE PIN REACHES THE GOLD SHEAR LINE';
+    return (S.u && S.u.atk === 'overhead' && (S.u.phase === 'windup' || S.u.phase === 'window'))
+      ? 'RED OVERHEAD: SWIPE LEFT OR RIGHT TO DODGE' : 'TAP IN THE GOLD WINDOW TO PARRY, THEN STRIKE';
+  }
+  function fitMob(s, maxPx, sc) { return (window.Viewport && Viewport.fitText) ? Viewport.fitText(s, maxPx, sc) : s; }
+  /* ---------------- phone-native minigame layouts (dig, vault, lock) ----------------
+     Full-bleed scenes fill the whole phone buffer: no 480x320 cabinet, no side rails. */
+  function ML() {
+    var port = MV.portrait, vw = MV.vw, vh = MV.vh;
+    return { port: port, vw: vw, vh: vh };
+  }
+  function miniFooterLines(L) {
+    if (L.port) {
+      if (S.kind === 'vault' && S.riddle && S.phase !== 'done') return Art.wrap(S.riddle, 34).slice(0, 2);
+      return Art.wrap(hintMobile(), 34).slice(0, 3);
+    }
+    var t = (S.kind === 'vault' && S.riddle && S.phase !== 'done') ? S.riddle : hintMobile();
+    return Art.wrap(t, Math.floor((L.vw - 44) / 12)).slice(0, 2);
+  }
+  function miniField(L) {
+    if (L.port) { var fy = L.vh - 12 - 90; return { x: 8, y: 78, w: L.vw - 16, h: (fy - 8) - 78, fy: fy }; }
+    var lines = miniFooterLines(L), fh = Math.max(32, 14 + lines.length * 18);
+    var fy2 = L.vh - 4 - fh;
+    return { x: 8, y: 43, w: L.vw - 16, h: (fy2 - 6) - 43, fy: fy2 };
+  }
+  function drawMiniHeader(ctx, L) {
+    var vw = L.vw, tag = regionTag(), name = S.name || 'ISLAND CHALLENGE';
+    if (L.port) {
+      panel(ctx, 8, 8, vw - 16, 64, 'hud');
+      R(ctx, PAL.brass, 9, 9, vw - 18, 1);
+      text(ctx, fitMob(name, vw - 44, 2), vw / 2, 17, { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
+      text(ctx, fitMob(tag, vw - 44, 2), vw / 2, 43, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+    } else {
+      panel(ctx, 8, 3, vw - 16, 36, 'hud');
+      R(ctx, PAL.brass, 9, 4, vw - 18, 1);
+      var tagW = Math.min(Art.textWidth(tag, 2), Math.floor((vw - 36) * 0.46));
+      text(ctx, fitMob(name, vw - 36 - tagW - 12, 2), 18, 13, { color: 'brass', scale: 2, shadow: 'dark' });
+      text(ctx, fitMob(tag, tagW, 2), vw - 16, 13, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
+    }
+  }
+  function drawMiniFooter(ctx, L) {
+    if (S.phase !== 'play') return;
+    var lines = miniFooterLines(L), vw = L.vw, vh = L.vh, F = miniField(L);
+    var col = (S.kind === 'vault' && S.riddle) ? 'steel' : 'bone';
+    if (L.port) {
+      panel(ctx, 8, F.fy, vw - 16, 90, 'hud');
+      var y0 = F.fy + Math.round((90 - lines.length * 22) / 2) + 4;
+      for (var i = 0; i < lines.length; i++) text(ctx, fitMob(lines[i], vw - 44, 2), vw / 2, y0 + i * 22, { color: col, align: 'center', scale: 2, shadow: 'dark' });
+    } else if (S.kind === 'lock' && S.l && S.l.stage === 'shanty') {
+      var fh = vh - 4 - F.fy;
+      panel(ctx, 8, F.fy, vw - 16, fh, 'hud');
+      text(ctx, 'TAP A LANE ON THE BEAT', 18, F.fy + Math.round((fh - 14) / 2), { color: 'bone', scale: 2, shadow: 'dark' });
+      text(ctx, 'SOOTHE ' + Math.round(S.l.calm * 100) + '%', 292, F.fy + Math.round((fh - 14) / 2), { color: 'teal', scale: 2, shadow: 'dark' });
+      var gx2 = 452, gw2 = vw - 16 - gx2, gy2 = F.fy + 10, gh2 = 12;
+      R(ctx, OUT, gx2 - 2, gy2 - 2, gw2 + 4, gh2 + 4); R(ctx, '#241a12', gx2, gy2, gw2, gh2);
+      R(ctx, '#8fe8d8', gx2, gy2, Math.round(gw2 * S.l.calm), gh2); dith(ctx, '#fff6d8', gx2, gy2, Math.round(gw2 * S.l.calm), 4);
+    } else {
+      var fh2 = vh - 4 - F.fy, lh = 18;
+      panel(ctx, 8, F.fy, vw - 16, fh2, 'hud');
+      var y2 = F.fy + Math.round((fh2 - lines.length * lh) / 2) + 3;
+      for (var k = 0; k < lines.length; k++) text(ctx, fitMob(lines[k], vw - 44, 2), vw / 2, y2 + k * lh, { color: col, align: 'center', scale: 2, shadow: 'dark' });
+    }
+  }
+  function drawMiniResultRibbon(ctx, L) {
+    if (S.phase !== 'done') return false;
+    var win = S.hit, hot = [];
+    dith(ctx, '#07090c', 0, 0, L.vw, L.vh, 10);
+    var title = win ? (S.kind === 'dig' ? 'CHEST FOUND!' : S.kind === 'vault' ? 'VAULT OPEN!' : 'LOCK OPEN!') : 'FAILED';
+    var sub = win ? '+' + (S.paid || S.reward) + ' GOLD' : (S.msg || 'THE ISLE KEEPS ITS SECRET.');
+    var spec;
+    if (L.port) spec = { title: title, bad: !win, portLines: [sub].concat(Art.wrap(regionTag(), 34)), buttons: [{ label: 'TAP TO CLOSE', primary: true, fn: dismiss }] };
+    else spec = { title: title, bad: !win, line2: sub, note: regionTag(), buttons: [{ label: 'TAP TO CLOSE', primary: true, fn: dismiss }] };
+    if (window.Horizon && Horizon.ribbon) { Horizon.ribbon(ctx, { vw: L.vw, vh: L.vh, port: L.port }, spec, hot); return true; }
+    panel(ctx, 8, 6, L.vw - 16, 70, 'hud');
+    text(ctx, title, 20, 14, { color: win ? 'brass' : 'red', scale: 2, shadow: 'dark' });
+    text(ctx, fitMob(sub, L.vw - 56, L.port ? 2 : 1), 20, 38, { color: 'bone', scale: L.port ? 2 : 1, shadow: 'dark' });
+    return true;
+  }
+  function miniShake() {
+    if (!(S.shake > 0)) return { x: 0, y: 0 };
+    var k = MV.portrait ? 2 : 1;
+    return { x: Math.round(Math.sin(S.t * 92) * Math.min(2, S.shake) * k), y: Math.round(Math.cos(S.t * 71) * Math.min(2, S.shake) * k) };
+  }
+  function drawMiniMobile(ctx) {
+    var L = ML(), vw = L.vw, vh = L.vh, sh = miniShake();
+    ctx.clearRect(0, 0, vw, vh);
+    R(ctx, '#0b0e12', 0, 0, vw, vh);
+    if (S.phase !== 'closed' && S.phase !== 'out') {
+      ctx.save(); ctx.translate(sh.x, sh.y);
+      if (S.kind === 'dig') drawDigMobile(ctx, L);
+      else if (S.kind === 'vault') drawVaultMobile(ctx, L);
+      else drawLockMobile(ctx, L);
+      for (var i = 0; i < S.parts.length; i++) { var p = S.parts[i]; R(ctx, p.c, p.x, p.y, p.s, p.s); }
+      ctx.restore();
+      if (S.phase !== 'done') drawMiniHeader(ctx, L);
+      if (S.phase === 'play') drawMiniFooter(ctx, L);
+      if (S.phase === 'done') drawMiniResultRibbon(ctx, L);
+    }
+    if (S.phase === 'in' || S.phase === 'out') {
+      var k = Math.round(clamp(S.wipe, 0, 1) * 12) / 12;
+      if (k < 1) { var edge = Math.round(vw * k); R(ctx, '#0b0e12', S.wipeIn ? edge : 0, 0, S.wipeIn ? vw - edge : edge, vh); R(ctx, PAL.brass, S.wipeIn ? edge : edge - 2, 0, 2, vh); }
+    }
+    R(ctx, '#14100d', 0, 0, vw, 3); R(ctx, '#14100d', 0, vh - 3, vw, 3); R(ctx, '#14100d', 0, 0, 3, vh); R(ctx, '#14100d', vw - 3, 0, 3, vh);
+  }
+  function miniRhythmBar(ctx, x, y, w, h, marker, zone, center) {
+    R(ctx, OUT, x - 3, y - 3, w + 6, h + 6); R(ctx, '#10141f', x, y, w, h);
+    dith(ctx, '#1b2937', x, y, w, h, 4);
+    for (var tick = 1; tick < 8; tick++) R(ctx, '#2a3540', x + Math.round(w * tick / 8), y + 3, 1, h - 6);
+    var zw = Math.max(30, w * zone * 2), zx = x + w * (center - zone);
+    R(ctx, '#7a5a1e', zx, y, zw, h); R(ctx, '#c9a227', zx, y, zw, 4); dith(ctx, '#f9c74f', zx, y + 4, zw, h - 4, 6);
+    var mx = x + w * marker;
+    R(ctx, OUT, mx - 4, y - 6, 9, h + 12); R(ctx, '#fff6d8', mx - 2, y - 5, 4, h + 10);
+    R(ctx, '#a4161a', mx - 1, y - 5, 2, 5);
+  }
+  function drawDigMobile(ctx, L) {
+    var d = S.d; if (!d) return;
+    var th = d.theme, g = ctx, vw = L.vw, vh = L.vh, port = L.port;
+    var surface = port ? 300 : 118, cx = port ? 250 : Math.round(vw * 0.52);
+    var pw = port ? 184 : 176, ph0 = cx - Math.round(pw / 2), ph1 = ph0 + pw;
+    var bandH = port ? 88 : 48, pitBot = surface + bandH * 3;
+    var sb = Math.ceil(surface / 4);
+    for (var i = 0; i < 4; i++) R(g, th.sky[i], -6, i * sb, vw + 12, sb + 1);
+    for (var b = 1; b < 4; b++) checker(g, th.sky[b], -6, b * sb - 1, vw + 12, 3, b & 1);
+    dith(g, th.sky[3], -6, Math.round(surface * 0.84), vw + 12, Math.round(surface * 0.16), 6);
+    var sunR = port ? 24 : 14, sx = Math.round(vw * 0.84), sy = port ? 138 : 70;
+    disc(g, sx, sy, sunR, mix(th.ztone, '#ffffff', 0.35));
+    dithDisc(g, mix(th.ztone, '#ffffff', 0.2), sx, sy, sunR + 14, 4);
+    [[Math.round(vw * 0.20), port ? 128 : 62, port ? 2 : 1], [Math.round(vw * 0.56), port ? 108 : 56, port ? 1.5 : 1]].forEach(function (c) {
+      var k = c[2]; disc(g, c[0], c[1] + 3 * k, 6 * k, '#cfe0e8'); disc(g, c[0] + 8 * k, c[1] + 1 * k, 8 * k, '#e8f4f8'); disc(g, c[0] + 18 * k, c[1] + 4 * k, 5 * k, '#cfe0e8');
+      R(g, '#e8f4f8', c[0] - 6 * k, c[1] + 4 * k, 26 * k, 3 * k); dith(g, '#9fb8c4', c[0] - 6 * k, c[1] + 7 * k, 26 * k, 2 * k, 7);
+    });
+    for (var ix = 0; ix < (port ? 90 : 70); ix++) { var ih = 4 + Math.round((Math.sin(ix * 0.13) * 3 + Math.sin(ix * 0.37) * 2) * (port ? 1.8 : 1.2)); R(g, '#2b4f63', ph0 - 20 + ix, surface - 6 - ih, 1, ih); }
+    dith(g, '#9fd8e6', ph0 - 20, surface - 8, port ? 90 : 70, 3, 6);
+    R(g, th.earth, -6, surface, vw + 12, vh - surface + 12);
+    dith(g, mix(th.earth, '#8a6a3a', 0.5), -6, surface, vw + 12, vh - surface + 12, 7);
+    for (var wy = surface; wy < vh + 12; wy += 11) checker(g, mix(th.earth, '#c8935a', 0.35), -6, wy, vw + 12, 1, (wy / 11) & 1);
+    R(g, OUT, ph0 - 4, surface - 4, pw + 8, vh - surface + 12);
+    R(g, '#150f0c', ph0, surface, pw, vh - surface + 12);
+    var off = Math.round(d.shift * (bandH / 62));
+    ctx.save(); ctx.beginPath(); ctx.rect(ph0, surface, pw, vh - surface); ctx.clip();
+    for (var Ly = 0; Ly < 5; Ly++) {
+      var by = surface + Ly * bandH - off;
+      if (by > pitBot + 10) break;
+      var name = th.layers[Math.min(th.layers.length - 1, Ly)];
+      for (var ty = by; ty < by + bandH; ty += 32) for (var tx = 0; tx < pw; tx += 32) spr(g, name, ph0 + tx, ty, 1);
+      R(g, OUT, ph0, by + bandH, pw, 2);
+    }
+    ctx.restore();
+    R(g, '#3b2a1c', ph0 - 8, surface, 5, vh - surface); R(g, '#6b4a2e', ph0 - 6, surface, 2, vh - surface);
+    R(g, '#3b2a1c', ph1 + 3, surface, 5, vh - surface); R(g, '#6b4a2e', ph1 + 5, surface, 2, vh - surface);
+    R(g, th.cap, -6, surface - 8, vw + 12, port ? 8 : 6); R(g, th.capHi, -6, surface - 9, vw + 12, 2);
+    dith(g, mix(th.cap, '#000000', 0.35), -6, surface - 2, vw + 12, 4, 5);
+    line(g, cx - 11, surface - 20, cx + 11, surface - 4, '#8a5a30', 4); line(g, cx + 11, surface - 20, cx - 11, surface - 4, '#8a5a30', 4);
+    line(g, cx - 10, surface - 20, cx + 10, surface - 5, '#c8935a', 2); line(g, cx + 10, surface - 20, cx - 10, surface - 5, '#c8935a', 2);
+    var swing = d.swing, ssc = port ? 3 : 2;
+    var shx = ph0 - (port ? 100 : 84), shy = (port ? 148 : 60) + Math.round(swing > 0 ? Math.sin((0.2 - swing) * 26) * (port ? 12 : 8) : 0);
+    dith(g, '#000000', shx + 6 * ssc, shy + 28 * ssc, 22 * ssc, 3, 6);
+    if (!spr(g, swing > 0.05 ? 'shovel_strike' : 'shovel', shx, shy, ssc)) { R(g, '#8a5a30', shx + 10 * ssc, shy + 4 * ssc, 4 * ssc, 40 * ssc); R(g, '#c9d6da', shx + 2 * ssc, shy + 44 * ssc, 22 * ssc, 12 * ssc); }
+    if (d.depth >= 2) {
+      var chs = port ? 4 : 2, cw = 32 * chs, chx = cx - cw / 2, chy = port ? 404 : 182;
+      dithDisc(g, '#000000', cx, chy + cw - 6, chs === 4 ? 60 : 34, 10);
+      spr(g, d.chest, chx, chy, chs);
+      if (d.depth < 3) { for (var my = 0; my < cw * 0.5; my++) dith(g, th.dust, chx, chy + cw * 0.45 + my, cw, 1, 10); }
+      else { if (((S.t * 2) % 1) < 0.5) spr(g, 'glint', chx + cw - 20, chy + 8, port ? 2 : 1); dithDisc(g, th.ztone, cx, chy + cw / 2, cw * 0.4, 2); }
+    }
+    var railX = port ? 14 : 20, rRow = port ? 56 : 36, rY = surface + (port ? 34 : 22);
+    for (var k = 0; k < 3; k++) {
+      var ky = rY + k * rRow, done = d.depth > k;
+      R(g, OUT, railX - 2, ky - 2, 30, 30); R(g, done ? '#7a5a1e' : '#241a12', railX, ky, 26, 26);
+      R(g, done ? '#f0d089' : '#5f6b74', railX + 2, ky + 2, 22, 2);
+      text(ctx, (k + 1) + '', railX + 13, ky + 6, { color: done ? 'ink' : 'steel', align: 'center', scale: 2, shadow: done ? null : 'dark' });
+      text(ctx, fitMob(th.names[k].split(' ')[0], ph0 - 16 - (railX + 34), 2), railX + 34, ky + 6, { color: done ? 'gold' : 'steel', scale: 2, shadow: 'dark' });
+    }
+    var pipsX = vw - 16 - 78, pipsY = port ? 110 : 68;
+    for (var s2 = 0; s2 < 3; s2++) {
+      var on = s2 < d.strikes, px2 = pipsX + s2 * 30;
+      R(g, OUT, px2 - 2, pipsY - 2, 28, 28); R(g, on ? '#7a5a1e' : '#241a12', px2, pipsY, 24, 24);
+      R(g, on ? '#c9a227' : '#2a2118', px2 + 9, pipsY + 3, 6, 14); R(g, on ? '#fff6d8' : '#3b2a1c', px2 + 7, pipsY + 17, 10, 4);
+    }
+    text(ctx, 'DEPTH ' + d.depth + '/3', vw - 16, port ? 88 : 46, { color: 'gold', align: 'right', scale: 2, shadow: 'dark' });
+    if (port) miniRhythmBar(ctx, 24, 768, vw - 48, 26, d.marker, d.zone, d.center);
+    else miniRhythmBar(ctx, 130, 246, 440, 18, d.marker, d.zone, d.center);
+    if (d.depth >= 3) text(ctx, 'METAL!', cx, port ? 366 : 164, { color: 'gold', align: 'center', scale: 2, shadow: 'dark' });
+    S.aims = [{ x: 0, y: 0, w: vw, h: vh }];
+  }
+  function drawVaultMobile(ctx, L) {
+    var v = S.v; if (!v) return;
+    var g = ctx, vw = L.vw, vh = L.vh, port = L.port, F = miniField(L);
+    R(g, '#1b1a18', 0, 0, vw, vh);
+    for (var row = 0; row < Math.ceil(vh / 28); row++) {
+      var by = row * 28, sx = (row & 1) ? -24 : 0;
+      for (var bx = sx; bx < vw; bx += 48) {
+        var w0 = Math.min(46, vw - bx); if (w0 <= 2) continue;
+        R(g, '#2d2b26', bx, by, w0, 26); R(g, '#3d3a33', bx + 1, by + 1, w0 - 2, 22);
+        dith(g, '#4a463c', bx + 2, by + 2, w0 - 4, 20, 4); dith(g, '#231f1a', bx + 2, by + 18, w0 - 4, 6, 5);
+        R(g, OUT, bx, by + 26, w0, 1);
+      }
+    }
+    dith(g, '#0b0906', 0, 0, vw, vh, 3);
+    [[Math.round(vw * 0.11), port ? 400 : 150], [Math.round(vw * 0.89), port ? 400 : 150]].forEach(function (p) {
+      dith(g, '#7a4a1a', p[0] - 24, p[1] - 16, 48, 38, 4);
+      R(g, '#3b2a1c', p[0] - 4, p[1] + 4, 8, 18);
+      spr(g, 'cue_fire', p[0] - (port ? 20 : 14), p[1] - (port ? 26 : 18), port ? 3 : 1);
+    });
+    var n = v.rings.length, dr = port ? 156 : 100;
+    if (!port) { var lim = Math.floor(((F.fy - 8) - 44) / 2) - 6; if (dr > lim) dr = lim; }
+    var cx = Math.round(vw / 2), cy = port ? 516 : Math.round((44 + (F.fy - 8)) / 2);
+    var r0 = port ? 58 : 36, step = port ? 20 : 13;
+    while (r0 + (n - 1) * step + 4 > dr) step--;
+    disc(g, cx, cy, dr, '#241f1a');
+    ring(g, cx, cy, dr, dr - 8, '#3d3a33');
+    disc(g, cx - 2, cy - 2, dr - 12, '#2d2b26');
+    dith(g, '#4a463c', cx - dr + 12, cy - dr + 12, (dr - 12) * 2, (dr - 12) * 2, 4);
+    var dsc = port ? 4 : 3;
+    spr(g, 'vault_door', cx - dsc * 16, cy - dsc * 16, dsc);
+    var sel = v.sel === undefined ? 0 : clamp(v.sel | 0, 0, n - 1);
+    S.aims = [];
+    v.rings.forEach(function (r, i) {
+      var rrad = r0 + i * step, solved = r.step === 0;
+      var a = -Math.PI / 2 + r.step * Math.PI / 4;
+      ring(g, cx, cy, rrad + 3, rrad - 7, OUT);
+      ring(g, cx, cy, rrad + 2, rrad - 6, solved ? '#8a6a22' : '#4a463c');
+      ring(g, cx, cy, rrad + 1, rrad - 4, solved ? '#c9a227' : '#6b6a62');
+      dith(g, solved ? '#f9c74f' : '#3d3a33', cx - rrad, cy - rrad, rrad * 2, rrad * 2, 2);
+      if (i === sel && !v.solved) {
+        var gs = Math.floor(S.t * 6) % 2 ? '#fff6d8' : '#f9c74f';
+        ring(g, cx, cy, rrad + 6, rrad + 4, OUT);
+        ring(g, cx, cy, rrad + 4, rrad - 4, gs);
+      }
+      var nx = cx + Math.cos(a) * rrad, ny = cy + Math.sin(a) * rrad;
+      R(g, OUT, nx - 9, ny - 9, 19, 19); R(g, solved ? '#c9a227' : '#4a463c', nx - 7, ny - 7, 15, 15);
+      if (solved) R(g, '#fff6d8', nx - 3, ny - 3, 6, 6);
+      var rxp = cx + Math.cos(a + Math.PI) * rrad - 8, ryp = cy + Math.sin(a + Math.PI) * rrad - 8;
+      spr(g, r.rune, rxp, ryp, 1);
+      if (r.flash > 0) ring(g, cx, cy, rrad + 6, rrad - 9, '#f9c74f');
+      /* four 56x56 touch boxes ride every ring band so each rune is easy to hit */
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (dv) {
+        S.aims.push({ x: Math.round(cx + dv[0] * rrad - 28), y: Math.round(cy + dv[1] * rrad - 28), w: 56, h: 56, ring: rrad });
+      });
+    });
+    S.aimC = { x: cx, y: cy };
+    var ksolved = v.rings.every(function (q) { return q.step === 0; });
+    R(g, OUT, cx - 13, cy - dr - 24, 26, 20); R(g, ksolved ? '#f9c74f' : '#7a5a1e', cx - 10, cy - dr - 21, 20, 14);
+    line(g, cx, cy - dr - 4, cx, cy - dr + 12, '#8a6a22', 2);
+    if (v.solved) {
+      spr(g, 'constellation', cx - 64, cy - 30, 4);
+      text(ctx, 'THE VAULT OPENS', cx, cy - 4, { color: 'gold', align: 'center', scale: 2, shadow: 'dark' });
+    }
+    if (S.phase === 'play') {
+      text(ctx, 'RUNES ' + v.rings.filter(function (q) { return q.step === 0; }).length + '/' + v.rings.length, 20, port ? 92 : 46, { color: 'gold', scale: 2, shadow: 'dark' });
+      if (!v.solved) text(ctx, 'PICK ' + (sel + 1) + '/' + v.rings.length, 20, port ? 116 : 68, { color: 'teal', scale: 2, shadow: 'dark' });
+      spr(g, 'hourglass', vw - 84, port ? 86 : 42, 2);
+      var frac = clamp(v.time / v.limit, 0, 1), tx2 = vw - 16 - 110, ty2 = port ? 154 : 104;
+      R(g, OUT, tx2 - 3, ty2 - 3, 116, 18); R(g, '#241a12', tx2, ty2, 110, 12);
+      R(g, frac < 0.3 ? '#ff5a1a' : '#f9c74f', tx2, ty2, Math.round(110 * frac), 12);
+      dith(g, '#000000', tx2, ty2, Math.round(110 * frac), 12, 5);
+    }
+    S.aims.push({ x: cx - 28, y: cy - dr - 30, w: 56, h: 56 });
+  }
+  function drawLockMobile(ctx, L) {
+    var l = S.l; if (!l) return;
+    var g = ctx, vw = L.vw, vh = L.vh, port = L.port, F = miniField(L);
+    R(g, '#11161a', 0, 0, vw, vh);
+    for (var y2 = 0; y2 < vh; y2 += 16) { checker(g, '#1b232a', 0, y2, vw, 8, (y2 / 16) & 1); dith(g, '#0b0f12', 0, y2 + 8, vw, 8, 4); }
+    var rock = ramp('#3a3a36'), shelf = ramp('#4a463c');
+    if (l.stage === 'pick') {
+      var ecx = port ? Math.round(vw * 0.67) : Math.round(vw * 0.74), ecy = port ? 480 : 160;
+      var chx = port ? 46 : 96, chy = port ? 198 : 84, chs = 3;
+      [[chx - 44, chy + 36, 34], [chx - 10, chy + 84, 24]].forEach(function (b) {
+        disc(g, b[0], b[1], b[2], rock.d); disc(g, b[0] - 2, b[1] - 3, b[2] - 5, rock.b);
+        dith(g, rock.m, b[0] - b[2], b[1] - b[2], b[2] * 2, b[2], 4); dith(g, '#000000', b[0] - b[2], b[1] + b[2] - 6, b[2] * 2, 6, 6);
+      });
+      disc(g, chx + 48, chy + 76, 64, OUT); disc(g, chx + 48, chy + 74, 61, shelf.d); disc(g, chx + 48, chy + 72, 56, shelf.b);
+      dith(g, shelf.m, chx - 2, chy + 20, 100, 50, 3);
+      R(g, shelf.h, chx + 6, chy + 66, 62, 1); dith(g, '#000000', chx - 4, chy + 60, 100, 3, 10);
+      spr(g, S.curse ? 'chest_cursed' : 'chest_captain', chx, chy, chs);
+      if (S.curse) {
+        dithDisc(g, S.curse === 'sorrow' ? '#7ec8ff' : S.curse === 'rage' ? '#ff8a1c' : '#c8f08a', chx + 48, chy + 44, 44, 2);
+        var chn = S.curse === 'sorrow' ? 'CHEST OF SORROW' : S.curse === 'rage' ? 'CHEST OF RAGE' : 'THOUSAND GROGS';
+        text(ctx, chn, chx + 48, chy + 98, { color: 'red', align: 'center', scale: 2, shadow: 'dark' });
+      }
+      /* brass escutcheon drawn at 2x so the pin stack stays crisp and large */
+      var brass = ramp('#a5812a');
+      ctx.save(); ctx.translate(ecx, ecy); ctx.scale(2, 2);
+      dithDisc(g, '#000000', 3, 4, 62, 8);
+      disc(g, 0, 0, 62, OUT); disc(g, 0, 0, 60, brass.d); disc(g, 0, 0, 55, brass.b);
+      dithDisc(g, brass.m, -2, -2, 52, 6); dithDisc(g, brass.d, 10, 12, 48, 4);
+      ring(g, 0, 0, 60, 57, brass.m); ring(g, 0, 0, 45, 43, brass.d);
+      for (var rv = 0; rv < 8; rv++) {
+        var ra = rv * Math.PI / 4;
+        R(g, OUT, Math.cos(ra) * 58 - 2, Math.sin(ra) * 58 - 2, 4, 4);
+        PX(g, brass.h, Math.cos(ra) * 58 - 1, Math.sin(ra) * 58 - 1);
+      }
+      ring(g, 0, 0, 38, 37, brass.d);
+      var winX = -18, winY = -56, winW = 36, winH = 112;
+      R(g, OUT, winX - 2, winY - 2, winW + 4, winH + 4);
+      R(g, '#2b2b28', winX, winY, winW, winH); dith(g, '#3d3a33', winX + 1, winY + 1, winW - 2, winH - 2, 4);
+      var shearY = winY + Math.round(winH * 0.70);
+      R(g, '#8a6a22', winX - 3, shearY - 1, winW + 6, 4); R(g, '#f9c74f', winX - 3, shearY + 1, winW + 6, 2);
+      l.pins.forEach(function (p, i) {
+        var ppx = winX + 3 + i * 6, bot = p.set ? shearY - 2 : shearY + 10 - p.lift * 22;
+        for (var sp = 0; sp < 7; sp++) R(g, sp & 1 ? '#59636b' : '#8a9299', ppx - 1 + (sp & 1), bot - 40 + sp * 2, 6, 1);
+        R(g, OUT, ppx - 1, bot - 30, 7, 30); R(g, p.set ? '#c9a227' : '#8a6a22', ppx, bot - 29, 5, 27);
+        R(g, p.set ? '#fff6d8' : '#e0d8c0', ppx, bot - 5, 5, 4);
+        if (p.set) R(g, '#f9c74f', ppx - 1, shearY - 3, 7, 3);
+      });
+      var act = l.pins[l.active];
+      if (act) {
+        var apx = winX + 3 + l.active * 6, abot = shearY + 10 - act.lift * 22;
+        R(g, '#fff6d8', apx + 2, winY + 2, 1, shearY - winY - 4);
+        spr(g, 'pick', apx - 9, abot - 10, 1);
+        R(g, '#f9c74f', apx - 2, shearY - 4, 9, 1); PX(g, '#ffffff', apx + 2, shearY - 5);
+      }
+      ctx.restore();
+      /* pick roll */
+      var prx = 24, pry = port ? 786 : 224, prw = 184, prh = 52;
+      R(g, '#2b2118', prx - 2, pry - 2, prw + 4, prh + 4); R(g, '#4a3020', prx, pry, prw, prh);
+      dith(g, '#6b4a2e', prx + 2, pry + 2, prw - 4, prh - 4, 4);
+      for (var pk = 0; pk < 3; pk++) {
+        if (pk < l.picks) spr(g, 'pick', prx + 6 + pk * 56, pry - 14, 2);
+        else R(g, '#241a12', prx + 22 + pk * 56, pry + 34, 18, 8);
+      }
+      if (S.phase === 'play') {
+        text(ctx, 'PICKS ' + l.picks, prx + 4, pry - 30, { color: 'teal', scale: 2, shadow: 'dark' });
+        text(ctx, 'PIN ' + Math.min(l.pins.length, l.active + 1) + '/' + l.pins.length, vw - 16, port ? 92 : 50, { color: 'gold', align: 'right', scale: 2, shadow: 'dark' });
+      }
+      S.aims = [{ x: 0, y: 0, w: vw, h: vh }];
+    } else if (l.stage === 'shanty') {
+      var sh = l.shanty;
+      /* ship's hold: bulkhead planks full-bleed, lantern, weeping chest and three shanty lanes */
+      R(g, '#150f0c', 0, 0, vw, vh);
+      for (var hy = 0; hy < vh; hy += 14) {
+        R(g, hy % 28 ? '#2b1d13' : '#332217', 0, hy, vw, 13); dith(g, '#4a3020', 0, hy + 1, vw, 11, 4);
+        for (var hx = ((hy * 7) % 23); hx < vw; hx += 46) R(g, OUT, hx, hy, 1, 13);
+        R(g, OUT, 0, hy + 13, vw, 1);
+      }
+      var laneTop = port ? 140 : 90, k = port ? 2 : 0.9, lineY = Math.round(laneTop + sh.line * k);
+      var laneW = vw / 3, laneCenters = [laneW * 0.5, laneW * 1.5, laneW * 2.5], lsel = l.sel === undefined ? 1 : clamp(l.sel | 0, 0, 2);
+      var selLane = l.sel === undefined ? 1 : lsel;
+      /* lantern + chest + concertina */
+      spr(g, 'lantern', port ? vw - 76 : vw - 54, port ? 80 : 42, port ? 2 : 1);
+      dithDisc(g, '#ffbe5a', port ? vw - 60 : vw - 40, port ? 100 : 55, port ? 28 : 16, 3);
+      var chX = port ? 24 : 24, chY = port ? 540 : 174, chS = port ? 3 : 2;
+      spr(g, 'chest_cursed', chX, chY, chS);
+      dithDisc(g, S.curse === 'sorrow' ? '#7ec8ff' : S.curse === 'rage' ? '#ff8a1c' : '#c8f08a', chX + 16 * chS, chY + 32 * chS, 46 * (port ? 1.3 : 1), 3);
+      for (var tp = 0; tp < 4; tp++) {
+        var tp2 = (S.t * 0.9 + tp * 0.25) % 1;
+        R(g, '#7ec8ff', chX + 24 + tp * (port ? 14 : 8), chY - 8 + tp2 * (port ? 26 : 14), 2, 4);
+      }
+      spr(g, 'concertina', port ? 352 : vw - 92, port ? 648 : 174, port ? 3 : 2);
+      /* beat line and lane ropes */
+      R(g, '#8a6a22', 0, lineY, vw, 4); R(g, '#c9a227', 0, lineY, vw, 2);
+      for (var ln = 0; ln < 3; ln++) {
+        var lx = Math.round(laneCenters[ln]), topY = laneTop - 36;
+        if (ln === selLane) {
+          var lhl = Math.floor(S.t * 6) % 2 ? '#fff6d8' : '#f9c74f';
+          R(g, OUT, lx - 14, topY - 10, 29, 4); R(g, lhl, lx - 11, topY - 9, 23, 2);
+          R(g, OUT, lx - 14, lineY + 4, 29, 6); R(g, lhl, lx - 11, lineY + 6, 23, 2);
+          R(g, lhl, lx - 11, topY - 4, 2, lineY - topY); R(g, lhl, lx + 9, topY - 4, 2, lineY - topY);
+        }
+        R(g, OUT, lx - 2, topY, 5, lineY - topY + 2);
+        R(g, ln === 0 ? '#4a7fb0' : ln === 1 ? '#9a3a3a' : '#4a8a4a', lx, topY + 1, 1, lineY - topY);
+        R(g, OUT, lx - 6, topY - 2, 13, 7); R(g, '#2b2118', lx - 4, topY - 1, 9, 5);
+        R(g, OUT, lx - 5, lineY - 7, 11, 10); R(g, ln === 0 ? '#4a7fb0' : ln === 1 ? '#9a3a3a' : '#4a8a4a', lx - 3, lineY - 5, 7, 6);
+        PX(g, '#fff6d8', lx, lineY - 3);
+      }
+      sh.notes.forEach(function (nn) {
+        if (nn.gone) return;
+        var ns = 2, nc = Math.round(laneTop + nn.y * k), nx = Math.round(laneCenters[nn.lane]) - 16 * ns, ny = nc - 16 * ns;
+        spr(g, nn.lane === 0 ? 'note_blue' : nn.lane === 1 ? 'note_red' : 'note_green', nx, ny, ns);
+        dithDisc(g, '#f9c74f', Math.round(laneCenters[nn.lane]), nc, port ? 14 : 10, 3);
+      });
+      /* lane names sit above the notes so they stay legible on the beat line */
+      for (var lb = 0; lb < 3; lb++) text(ctx, ['SORROW', 'RAGE', 'GROGS'][lb], Math.round(laneCenters[lb]), lineY + (port ? 14 : 3), { color: lb === 0 ? 'teal' : lb === 1 ? 'red' : 'green', align: 'center', scale: 2, shadow: 'dark' });
+      /* calm gauge: full-width bar above the footer in portrait; landscape folds it into the footer strip */
+      if (port) {
+        var gx = 24, gy = 828, gw = vw - 48, gh = 20;
+        text(ctx, 'SOOTHE ' + Math.round(l.calm * 100) + '%', gx, gy - 30, { color: 'teal', scale: 2, shadow: 'dark' });
+        R(g, OUT, gx - 3, gy - 3, gw + 6, gh + 6); R(g, '#241a12', gx, gy, gw, gh);
+        R(g, '#8fe8d8', gx, gy, Math.round(gw * l.calm), gh); dith(g, '#fff6d8', gx, gy, Math.round(gw * l.calm), 4);
+      }
+      S.aims = [{ x: 0, y: 0, w: vw, h: vh }];
+    }
+  }
+
 
   function drawLegacyFrame(ctx) {
     /* legacy 480x320 cabinet, drawn at the current transform origin */
@@ -2022,7 +2362,7 @@
     metrics();
     if (MV.mobile) {
       if (S.kind === 'duel') drawDuelMobile(ctx);
-      else drawMobileCabinet(ctx, MV.portrait);
+      else drawMiniMobile(ctx);
       return;
     }
     ctx.clearRect(0, 0, W, H);
@@ -2040,23 +2380,27 @@
     if (S.kind === 'dig') digTap();
     else if (S.kind === 'vault') {
       var best = -1, bd = 1e9;
+      var vc = S.aimC || { x: 240, y: 150 };
       for (var i = 0; i < S.aims.length; i++) {
         var a = S.aims[i];
         if (x >= a.x && x <= a.x + a.w && y >= a.y && y <= a.y + a.h) {
-          var d = Math.abs(Math.hypot(x - 240, y - 150) - (a.ring || 42));
+          var d = Math.abs(Math.hypot(x - vc.x, y - vc.y) - (a.ring || 42));
           if (d < bd) { bd = d; best = i; }
         }
       }
       if (best < 0) {
-        var dd = Math.hypot(x - 240, y - 150);
+        var dd = Math.hypot(x - vc.x, y - vc.y);
         best = 0; bd = 1e9;
         S.v.rings.forEach(function (r, k) { var q = Math.abs(dd - r.r); if (q < bd) { bd = q; best = k; } });
       }
       var pick = Math.min(S.v.rings.length - 1, best);
       if (S.v) S.v.sel = pick;
       vaultRingTap(pick);
-    } else if (S.kind === 'lock') lockTap(x);
-    else duelParry();
+    } else if (S.kind === 'lock') {
+      var laneIdx;
+      if (S.l && S.l.stage === 'shanty' && MV.mobile) laneIdx = x < MV.vw / 3 ? 0 : x < MV.vw * 2 / 3 ? 1 : 2;
+      lockTap(x, laneIdx);
+    } else duelParry();
     return true;
   }
   function cyclePick(dir) {
