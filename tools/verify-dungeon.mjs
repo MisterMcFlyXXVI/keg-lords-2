@@ -1,7 +1,7 @@
-/* Keg Lords — Dungeon Expedition 360 verification.
+/* Keg Lords — Dungeon Expedition 360 + edge scenery verification.
  * Boots the real game shell in headless Chromium at 844x390 and 390x844, drives
  * js/dungeon.js through its public hooks + real mouse / keyboard / touch input, and writes
- * screenshots + a JSON report to verify_shots/dungeon-360/.
+ * screenshots + a JSON report to verify_shots/dungeon-scenery/.
  */
 import fs from 'node:fs';
 import http from 'node:http';
@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SHOTS = path.join(ROOT, 'verify_shots', 'dungeon-360');
+const SHOTS = path.join(ROOT, 'verify_shots', 'dungeon-scenery');
 const REPORT_PATH = path.join(SHOTS, 'report.json');
 const VIEWS = [
   { name: '844x390', short: '844', width: 844, height: 390, dpr: 1 },
@@ -92,7 +92,7 @@ async function runView(browser, view, baseUrl) {
   page.on('console', (msg) => { if (msg.type() === 'error') rec.errors.console.push(msg.text()); });
   page.on('response', (res) => { if (res.status() >= 400) rec.errors.http.push(res.status() + ' ' + res.url()); });
   const cdp = await context.newCDPSession(page);
-  const shot = async (name) => { const file = 'd360-' + view.short + '-' + name + '.png'; await page.screenshot({ path: path.join(SHOTS, file), fullPage: false }); rec.shots.push(file); return file; };
+  const shot = async (name) => { const file = 'dscn-' + view.short + '-' + name + '.png'; await page.screenshot({ path: path.join(SHOTS, file), fullPage: false }); rec.shots.push(file); return file; };
   const waitFor = (fn, arg, timeout) => page.waitForFunction(fn, arg, { timeout: timeout || 30000 });
   const info = () => page.evaluate(() => Dungeon.info());
   let pad = { l: 0, t: 0, w: 1, h: 1, bw: 480, bh: 320 };
@@ -263,15 +263,16 @@ async function runView(browser, view, baseUrl) {
     await page.waitForTimeout(250);
 
     /* ---------- 2. Scene catalogue: seamless floors + 8 archetypes + zero green ---------- */
+    const GREEN_EDGE = ['palmCluster', 'fernClump', 'shrub', 'vineCurtain', 'ivyDrape', 'mossTrim', 'driftCluster'];
     const scenes = [
-      { key: 'cove', opts: { islandId: 'chicken', scenic: 'coastal_cove' }, biome: 'plenty', template: 'coastal_cove', ground: 'sand' },
-      { key: 'dock', opts: { islandId: 'chicken', scenic: 'broken_dock' }, biome: 'plenty', template: 'broken_dock', ground: 'sand' },
-      { key: 'hillside', opts: { islandId: 'snake', scenic: 'hillside' }, biome: 'ancient', template: 'hillside', combat: true, ground: 'turf/dirt' },
-      { key: 'seacave', opts: { islandId: 'snake', scenic: 'sea_cave' }, biome: 'ancient', template: 'sea_cave', combat: true, keg: true, ground: 'stone/dirt' },
-      { key: 'roar-magma', opts: { islandId: 'devil', biome: 'roar', tier: 3, scenic: 'magma_cavern' }, biome: 'roar', template: 'magma_cavern', ground: 'ash', green: true },
-      { key: 'roar-ash', opts: { islandId: 'devil', biome: 'roar', tier: 3, scenic: 'ash_dock' }, biome: 'roar', template: 'ash_dock', ground: 'ash', green: true },
-      { key: 'frost-shelf', opts: { islandId: 'rimehold', biome: 'frost', tier: 2, scenic: 'ice_shelf' }, biome: 'frost', template: 'ice_shelf', ground: 'snow', green: true },
-      { key: 'frost-cave', opts: { islandId: 'rimehold', biome: 'frost', tier: 2, scenic: 'glacial_cave' }, biome: 'frost', template: 'glacial_cave', ground: 'snow', green: true }
+      { key: 'cove', opts: { islandId: 'chicken', scenic: 'coastal_cove' }, biome: 'plenty', template: 'coastal_cove', ground: 'sand', edge: ['palmCluster', 'fernClump', 'shrub', 'mossTrim', 'driftCluster', 'vineCurtain', 'ivyDrape', 'rimDamp'] },
+      { key: 'dock', opts: { islandId: 'chicken', scenic: 'broken_dock' }, biome: 'plenty', template: 'broken_dock', ground: 'sand', edge: ['palmCluster', 'mossTrim', 'driftCluster', 'vineCurtain', 'ivyDrape', 'rimDamp'] },
+      { key: 'hillside', opts: { islandId: 'snake', scenic: 'hillside' }, biome: 'ancient', template: 'hillside', combat: true, ground: 'turf/dirt', edge: ['palmCluster', 'fernClump', 'shrub', 'mossTrim', 'driftCluster', 'vineCurtain', 'ivyDrape'] },
+      { key: 'seacave', opts: { islandId: 'snake', scenic: 'sea_cave' }, biome: 'ancient', template: 'sea_cave', combat: true, keg: true, ground: 'stone/dirt', edge: ['palmCluster', 'fernClump', 'shrub', 'mossTrim', 'driftCluster', 'vineCurtain', 'ivyDrape', 'rimDamp'] },
+      { key: 'roar-magma', opts: { islandId: 'devil', biome: 'roar', tier: 3, scenic: 'magma_cavern' }, biome: 'roar', template: 'magma_cavern', ground: 'ash', green: true, edge: ['crag', 'deadwood', 'ashLedge', 'fissure', 'edgeVent'], forbid: GREEN_EDGE },
+      { key: 'roar-ash', opts: { islandId: 'devil', biome: 'roar', tier: 3, scenic: 'ash_dock' }, biome: 'roar', template: 'ash_dock', ground: 'ash', green: true, edge: ['crag', 'deadwood', 'ashLedge', 'fissure', 'edgeVent'], forbid: GREEN_EDGE },
+      { key: 'frost-shelf', opts: { islandId: 'rimehold', biome: 'frost', tier: 2, scenic: 'ice_shelf' }, biome: 'frost', template: 'ice_shelf', ground: 'snow', green: true, edge: ['pineCluster', 'frostCrag', 'icicleCurtain', 'snowShelf', 'driftIce'], forbid: GREEN_EDGE.concat(['deadwood']) },
+      { key: 'frost-cave', opts: { islandId: 'rimehold', biome: 'frost', tier: 2, scenic: 'glacial_cave' }, biome: 'frost', template: 'glacial_cave', ground: 'snow', green: true, edge: ['pineCluster', 'frostCrag', 'icicleCurtain', 'snowShelf', 'driftIce'], forbid: GREEN_EDGE.concat(['deadwood']) }
     ];
     rec.state.scenes = {};
     for (const sc of scenes) {
@@ -301,7 +302,7 @@ async function runView(browser, view, baseUrl) {
       rec.state.scenes[sc.key] = {
         biome: postInfo.biome, template: postInfo.roomTemplate, title: postInfo.roomTitle, roomId: postInfo.roomId, phase: postInfo.phase,
         tileCounts: postInfo.tileCounts, lights: postInfo.lights, decals: postInfo.decals, solids: postInfo.solids, enemies: targetInfo.enemies, gates: targetInfo.gates,
-        kegsBefore, kegsAfter: postInfo.kegs, boom, green: gs, seams, covers: postInfo.covers.length, ground: sc.ground
+        kegsBefore, kegsAfter: postInfo.kegs, boom, green: gs, seams, covers: postInfo.covers.length, ground: sc.ground, edge: postInfo.edge
       };
       check(sc.key + ': scenic template + biome', postInfo.roomTemplate === sc.template && postInfo.biome === sc.biome, postInfo.roomTemplate + ' / ' + postInfo.biome + ' / "' + postInfo.roomTitle + '"');
       check(sc.key + ': seamless ' + sc.ground + ' floor (zero 16px tile-grid seams)',
@@ -310,6 +311,24 @@ async function runView(browser, view, baseUrl) {
       if (sc.combat) check(sc.key + ': locked combat room with light pools + props', targetInfo.gates === true && targetInfo.enemies >= 1 && targetInfo.lights >= 1, 'enemies=' + targetInfo.enemies + ' gates=' + targetInfo.gates + ' lights=' + targetInfo.lights + ' covers=' + targetInfo.covers.length);
       if (sc.keg) check(sc.key + ': keg blast leaves scorch/splinter decals', boom && postInfo.decals > targetInfo.decals, 'boom=' + boom + ' decals ' + decalsBefore + ' -> ' + postInfo.decals);
       if (sc.green) check(sc.key + ': zero green-grass pixels', gs.green === 0, 'green=' + gs.green + ' of ' + gs.total + ' (' + gs.pct + '%)');
+      {
+        const ed = postInfo.edge || { count: 0, kinds: {}, anim: 0, shadows: 0, sway: 0, pulse: 0, hang: 0, flat: 0 };
+        const ek = ed.kinds || {};
+        const wantKinds = sc.edge || [];
+        const missing = wantKinds.filter((k) => !(ek[k] > 0));
+        check(sc.key + ': edge scenery frames the perimeter (' + wantKinds.join(', ') + ')', missing.length === 0 && ed.count >= 10,
+          'items=' + ed.count + (missing.length ? ' missing=' + missing.join(',') : '') + ' kinds=' + JSON.stringify(ek));
+        check(sc.key + ': edge scenery sways / pulses and casts grounded contact shadows', ed.anim >= 1 && ed.shadows >= 1,
+          'sway=' + ed.sway + ' pulse=' + ed.pulse + ' shadows=' + ed.shadows + ' hang=' + ed.hang + ' flat=' + ed.flat);
+        if (sc.forbid) {
+          const bad = sc.forbid.filter((k) => ek[k] > 0);
+          check(sc.key + ': edge scenery uses no green-family foliage', bad.length === 0, bad.length ? 'found ' + bad.join(', ') : 'none of ' + sc.forbid.join(','));
+        }
+        const eh = await page.evaluate(() => Dungeon.edge());
+        const perim = eh.every((e) => { const tx = Math.floor(e.x / 16), ty = Math.floor(e.y / 16); return tx >= 1 && tx <= 28 && ty >= 1 && ty <= 18; });
+        check(sc.key + ': edge items hug the perimeter band and stay off the door lanes', perim && eh.every((e) => !(Math.abs(e.x - 240) < 28 && Math.abs(e.y - 180) < 26)),
+          eh.length + ' items, e.g. ' + eh.slice(0, 4).map((e) => e.t + '@' + Math.floor(e.x / 16) + ',' + Math.floor(e.y / 16)).join(' '));
+      }
     }
     await page.evaluate(() => { if (Dungeon.active()) Dungeon.close(); });
     await waitFor(() => !window.Dungeon.active(), null, 5000);
@@ -445,20 +464,30 @@ async function runView(browser, view, baseUrl) {
       /* tap-to-auto-lock fire pad */
       {
         const L = If.layout, cx = L.aimPad.x + L.aimPad.w / 2, cy = L.aimPad.y + L.aimPad.h / 2;
-        const ammo0 = If.ammo, preShots = If.playerShots.length;
+        const ammo0 = If.ammo;
         await tStart(cx, cy);
-        await page.waitForTimeout(210);
-        const Ia = await info();
+        /* sample across the hold: enemies strafe, so the nearest target can swap between frames */
+        let best = null;
+        for (let k = 0; k < 5; k++) {
+          await page.waitForTimeout(k === 0 ? 45 : 40);
+          const Ia = await info();
+          const el = Ia.enemyList.map((e) => ({ x: e.x, y: e.y - 4, d: Math.hypot(e.x - Ia.player.x, e.y - 4 - (Ia.player.y - 4)) })).sort((a, b) => a.d - b.d)[0];
+          if (!el) continue;
+          const want = Math.atan2(el.y - (Ia.player.y - 4), el.x - Ia.player.x);
+          const aimAng = Math.atan2(Ia.aim.y, Ia.aim.x);
+          const diff = angDiff(aimAng, want);
+          const fresh = Ia.playerShots.filter((s) => angDiff(Math.atan2(s.vy, s.vx), want) < 0.3 && Math.hypot(s.x - Ia.player.x, s.y - (Ia.player.y - 4)) < 160);
+          const cand = { auto: Ia.aim.auto, wantDeg: deg(want), aimDeg: deg(aimAng), diff: +diff.toFixed(3), shotsAlive: Ia.playerShots.length, freshShots: fresh.length, enemies: Ia.enemyList.length };
+          if (!best || diff < best.diff) best = cand;
+        }
         await tEnd();
         await page.waitForTimeout(60);
-        const el = Ia.enemyList.map((e) => ({ x: e.x, y: e.y - 4, d: Math.hypot(e.x - Ia.player.x, e.y - 4 - (Ia.player.y - 4)) })).sort((a, b) => a.d - b.d)[0];
-        const want = el ? Math.atan2(el.y - (Ia.player.y - 4), el.x - Ia.player.x) : 0;
-        const aimAng = Math.atan2(Ia.aim.y, Ia.aim.x);
-        const fresh = Ia.playerShots.filter((s) => angDiff(Math.atan2(s.vy, s.vx), want) < 0.3 && Math.hypot(s.x - Ia.player.x, s.y - (Ia.player.y - 4)) < 160);
-        const shotOk = fresh.length ? true : Ia.ammo < ammo0;
-        rec.state.autolock = { auto: Ia.aim.auto, wantDeg: deg(want), aimDeg: deg(aimAng), shotsAlive: Ia.playerShots.length, freshShots: fresh.length, enemies: Ia.enemyList.length };
-        check('tap on the fire pad auto-locks the nearest enemy and fires at it', Ia.aim.auto === true && Ia.enemyList.length >= 1 && Ia.ammo < ammo0 && angDiff(aimAng, want) < 0.3 && shotOk,
-          'aim ' + deg(aimAng) + ' deg (enemy ' + deg(want) + ' deg), enemies=' + Ia.enemyList.length + ', ammo ' + ammo0 + ' -> ' + Ia.ammo + ', shots on line=' + fresh.length);
+        const Iend = await info();
+        best = best || { auto: false, wantDeg: 0, aimDeg: 0, diff: 9, freshShots: 0, enemies: 0 };
+        const shotOk = best.freshShots > 0 || Iend.ammo < ammo0;
+        rec.state.autolock = Object.assign({}, best, { ammo0, ammoEnd: Iend.ammo });
+        check('tap on the fire pad auto-locks the nearest enemy and fires at it', best.auto === true && best.enemies >= 1 && Iend.ammo < ammo0 && best.diff < 0.3 && shotOk,
+          'aim ' + best.aimDeg + ' deg (enemy ' + best.wantDeg + ' deg), enemies=' + best.enemies + ', ammo ' + ammo0 + ' -> ' + Iend.ammo + ', shots on line=' + best.freshShots);
         await page.waitForTimeout(80);
         If = await info();
       }
@@ -680,7 +709,7 @@ async function runView(browser, view, baseUrl) {
 const { server, url } = await startServer();
 fs.mkdirSync(SHOTS, { recursive: true });
 const browser = await chromium.launch(launchOptions());
-const report = { gate: 'dungeon-360', when: new Date().toISOString(), views: [] };
+const report = { gate: 'dungeon-scenery', when: new Date().toISOString(), views: [] };
 try {
   for (const v of VIEWS) {
     console.log('== ' + v.name + ' ==');
