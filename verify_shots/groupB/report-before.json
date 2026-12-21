@@ -1,0 +1,1179 @@
+{
+  "tag": "before",
+  "views": [
+    {
+      "view": "844",
+      "errors": [],
+      "shots": [
+        "before-sloop-sos-card-844.png",
+        "before-sloop-active-844.png",
+        "before-sloop-ship-saved-844.png",
+        "before-captain-gilded-active-844.png",
+        "before-captain-shadow-active-844.png",
+        "before-captain-ashen-active-844.png",
+        "before-megalodon-sos-card-844.png",
+        "before-megalodon-breach-844.png",
+        "before-megalodon-breach2-844.png",
+        "before-kraken-sos-card-844.png",
+        "before-kraken-active-844.png",
+        "before-kraken-tentacles-844.png",
+        "before-kraken-fire-844.png"
+      ],
+      "states": {
+        "open1": "ok",
+        "sos": {
+          "phase": "intro",
+          "bossType": "skelly_sloop",
+          "captain": null,
+          "bossName": "SKELETON SLOOP",
+          "bossPhase": "idle",
+          "tentacles": false,
+          "fire": 0,
+          "capRust": 0,
+          "capLit": 0,
+          "t": 0.15,
+          "hotspots": 0,
+          "ox": 107,
+          "oy": 0,
+          "barHits": [],
+          "hud": null,
+          "ribbon": null
+        },
+        "sloop": {
+          "phase": "fight",
+          "bossType": "skelly_sloop",
+          "captain": null,
+          "bossName": "SKELETON SLOOP",
+          "bossPhase": "idle",
+          "tentacles": false,
+          "fire": 0,
+          "capRust": 0,
+          "capLit": 0,
+          "t": 0.5,
+          "hotspots": 6,
+          "ox": 107,
+          "oy": 0,
+          "barHits": [
+            {
+              "act": "station",
+              "x": 28,
+              "y": 259,
+              "w": 89,
+              "h": 40
+            },
+            {
+              "act": "station",
+              "x": 121,
+              "y": 259,
+              "w": 89,
+              "h": 40
+            },
+            {
+              "act": "station",
+              "x": 214,
+              "y": 259,
+              "w": 89,
+              "h": 40
+            },
+            {
+              "act": "fire",
+              "x": 307,
+              "y": 259,
+              "w": 58,
+              "h": 40
+            },
+            {
+              "act": "brace",
+              "x": 369,
+              "y": 259,
+              "w": 58,
+              "h": 40
+            }
+          ],
+          "hud": null,
+          "ribbon": null
+        },
+        "win": {
+          "phase": "idle",
+          "bossType": "skelly_sloop",
+          "captain": null,
+          "bossName": "",
+          "bossPhase": "idle",
+          "tentacles": false,
+          "fire": 0,
+          "capRust": 0,
+          "capLit": 0,
+          "t": 1.13,
+          "hotspots": 2,
+          "ox": 107,
+          "oy": 0,
+          "barHits": [
+            {
+              "act": "station",
+              "x": 28,
+              "y": 259,
+              "w": 89,
+              "h": 40
+            },
+            {
+              "act": "station",
+              "x": 121,
+              "y": 259,
+              "w": 89,
+              "h": 40
+            },
+            {
+              "act": "station",
+              "x": 214,
+              "y": 259,
+              "w": 89,
+              "h": 40
+            },
+            {
+              "act": "fire",
+              "x": 307,
+              "y": 259,
+              "w": 58,
+              "h": 40
+            },
+            {
+              "act": "brace",
+              "x": 369,
+              "y": 259,
+              "w": 58,
+              "h": 40
+            }
+          ],
+          "hud": null,
+          "ribbon": null
+        },
+        "open_gilded": "ok",
+        "cap_gilded": {
+          "phase": "fight",
+          "bossType": "skelly_sloop",
+          "captain": "gilded",
+          "bossName": "GILDED CAPTAIN",
+          "bossPhase": "idle",
+          "tentacles": false,
+          "fire": 0,
+          "capRust": 4.799999999999998,
+          "capLit": 0,
+          "t": 0.55,
+          "hotspots": 7,
+          "ox": 107,
+          "oy": 0,
+          "barHits": [
+            {
+              "act": "keg",
+              "x": 262,
+              "y": 33,
+              "w": 158,
+              "h": 38
+            },
+            {
+              "act": "station",
+              "x": 28,
+              "y": 259,
+              "w": 89,
+              "h": 40
+            },
+            {
+              "act": "station",
+              "x": 121,
+              "y": 259,
+              "w": 89,
+              "h": 40
+            },
+            {
+              "act": "station",
+              "x": 214,
+              "y": 259,
+              "w": 89,
+              "h": 40
+            },
+            {
+              "act": "fire",
+              "x": 307,
+              "y": 259,
+              "w": 58,
+              "h": 40
+            },
+            {
+              "act": "brace",
+              "x": 369,
+              "y": 259,
+              "w": 58,
+              "h": 40
+            }
+          ],
+          "hud": null,
+          "ribbon": null
+        },
+        "open_shadow": "ok",
+        "cap_shadow": {
+          "phase": "fight",
+          "bossType": "skelly_sloop",
+          "captain": "shadow",
+          "bossName": "SHADOW CAPTAIN",
+          "bossPhase": "idle",
+          "tentacles": false,
+          "fire": 0,
+          "capRust": 0,
+          "capLit": 3.8,
+          "t": 0.55,
+          "hotspots": 7,
+          "ox": 107,
+          "oy": 0,
+          "barHits": [
+            {
+              "act": "keg",
+              "x": 262,
+              "y": 33,
+              "w": 158,
+              "h": 38
+            },
+            {
+              "act": "station",
+              "x": 28,
+              "y": 259,
+              "w": 89,
+              "h": 40
+            },
+            {
+              "act": "station",
+              "x": 121,
+              "y": 259,
+              "w": 89,
+              "h": 40
+            },
+            {
+              "act": "station",
+              "x": 214,
+              "y": 259,
+              "w": 89,
+              "h": 40
+            },
+            {
+              "act": "fire",
+              "x": 307,
+              "y": 259,
+              "w": 58,
+              "h": 40
+            },
+            {
+              "act": "brace",
+              "x": 369,
+              "y": 259,
+              "w": 58,
+              "h": 40
+            }
+          ],
+          "hud": null,
+          "ribbon": null
+        },
+        "open_ashen": "ok",
+        "cap_ashen": {
+          "phase": "fight",
+          "bossType": "skelly_sloop",
+          "captain": "ashen",
+          "bossName": "ASHEN CAPTAIN",
+          "bossPhase": "idle",
+          "tentacles": false,
+          "fire": 6.7992000000000035,
+          "capRust": 0,
+          "capLit": 0,
+          "t": 1.7,
+          "hotspots": 7,
+          "ox": 107,
+          "oy": 0,
+          "barHits": [
+            {
+              "act": "keg",
+              "x": 262,
+              "y": 33,
+              "w": 158,
+              "h": 38
+            },
+            {
+              "act": "station",
+              "x": 28,
+              "y": 259,
+              "w": 89,
+              "h": 40
+            },
+            {
+              "act": "station",
+              "x": 121,
+              "y": 259,
+              "w": 89,
+              "h": 40
+            },
+            {
+              "act": "station",
+              "x": 214,
+              "y": 259,
+              "w": 89,
+              "h": 40
+            },
+            {
+              "act": "fire",
+              "x": 307,
+              "y": 259,
+              "w": 58,
+              "h": 40
+            },
+            {
+              "act": "brace",
+              "x": 369,
+              "y": 259,
+              "w": 58,
+              "h": 40
+            }
+          ],
+          "hud": null,
+          "ribbon": null
+        },
+        "open_meg": "ok",
+        "meg": {
+          "phase": "fight",
+          "bossType": "megalodon",
+          "captain": null,
+          "bossName": "CRESTED QUEEN",
+          "bossPhase": "charge",
+          "tentacles": false,
+          "fire": 0,
+          "capRust": 0,
+          "capLit": 0,
+          "t": 3.53,
+          "hotspots": 7,
+          "ox": 107,
+          "oy": 0,
+          "barHits": [
+            {
+              "act": "keg",
+              "x": 262,
+              "y": 33,
+              "w": 158,
+              "h": 38
+            },
+            {
+              "act": "station",
+              "x": 28,
+              "y": 259,
+              "w": 89,
+              "h": 40
+            },
+            {
+              "act": "station",
+              "x": 121,
+              "y": 259,
+              "w": 89,
+              "h": 40
+            },
+            {
+              "act": "station",
+              "x": 214,
+              "y": 259,
+              "w": 89,
+              "h": 40
+            },
+            {
+              "act": "fire",
+              "x": 307,
+              "y": 259,
+              "w": 58,
+              "h": 40
+            },
+            {
+              "act": "brace",
+              "x": 369,
+              "y": 259,
+              "w": 58,
+              "h": 40
+            }
+          ],
+          "hud": null,
+          "ribbon": null
+        },
+        "open_kraken": "ok",
+        "krakenSos": {
+          "phase": "intro",
+          "bossType": "kraken",
+          "captain": null,
+          "bossName": "KRAKEN",
+          "bossPhase": "idle",
+          "tentacles": false,
+          "fire": 0,
+          "capRust": 0,
+          "capLit": 0,
+          "t": 0.23,
+          "hotspots": 0,
+          "ox": 107,
+          "oy": 0,
+          "barHits": [],
+          "hud": null,
+          "ribbon": null
+        },
+        "kraken0": {
+          "phase": "fight",
+          "bossType": "kraken",
+          "captain": null,
+          "bossName": "KRAKEN",
+          "bossPhase": "idle",
+          "tentacles": false,
+          "fire": 0,
+          "capRust": 0,
+          "capLit": 0,
+          "t": 0.4,
+          "hotspots": 7,
+          "ox": 107,
+          "oy": 0,
+          "barHits": [
+            {
+              "act": "keg",
+              "x": 262,
+              "y": 33,
+              "w": 158,
+              "h": 38
+            },
+            {
+              "act": "station",
+              "x": 28,
+              "y": 259,
+              "w": 89,
+              "h": 40
+            },
+            {
+              "act": "station",
+              "x": 121,
+              "y": 259,
+              "w": 89,
+              "h": 40
+            },
+            {
+              "act": "station",
+              "x": 214,
+              "y": 259,
+              "w": 89,
+              "h": 40
+            },
+            {
+              "act": "fire",
+              "x": 307,
+              "y": 259,
+              "w": 58,
+              "h": 40
+            },
+            {
+              "act": "brace",
+              "x": 369,
+              "y": 259,
+              "w": 58,
+              "h": 40
+            }
+          ],
+          "hud": null,
+          "ribbon": null
+        },
+        "kraken1": {
+          "phase": "fight",
+          "bossType": "kraken",
+          "captain": null,
+          "bossName": "KRAKEN",
+          "bossPhase": "raise",
+          "tentacles": true,
+          "fire": 0,
+          "capRust": 0,
+          "capLit": 0,
+          "t": 2.85,
+          "hotspots": 7,
+          "ox": 107,
+          "oy": 0,
+          "barHits": [
+            {
+              "act": "keg",
+              "x": 262,
+              "y": 33,
+              "w": 158,
+              "h": 38
+            },
+            {
+              "act": "station",
+              "x": 28,
+              "y": 259,
+              "w": 89,
+              "h": 40
+            },
+            {
+              "act": "station",
+              "x": 121,
+              "y": 259,
+              "w": 89,
+              "h": 40
+            },
+            {
+              "act": "station",
+              "x": 214,
+              "y": 259,
+              "w": 89,
+              "h": 40
+            },
+            {
+              "act": "fire",
+              "x": 307,
+              "y": 259,
+              "w": 58,
+              "h": 40
+            },
+            {
+              "act": "brace",
+              "x": 369,
+              "y": 259,
+              "w": 58,
+              "h": 40
+            }
+          ],
+          "hud": null,
+          "ribbon": null
+        }
+      },
+      "pad1": {
+        "css": [
+          0,
+          0,
+          844,
+          390
+        ],
+        "buf": [
+          693,
+          320
+        ],
+        "dp": {
+          "l": 11.49526066350711,
+          "r": 124.80568720379148,
+          "t": 195.28205128205127,
+          "b": 308.5128205128205
+        },
+        "ab": {
+          "l": 543.5616113744077,
+          "r": 679.8625592417062,
+          "t": 203.48717948717947,
+          "b": 308.5128205128205
+        },
+        "tr": null
+      },
+      "pad2": {
+        "css": [
+          0,
+          0,
+          844,
+          390
+        ],
+        "buf": [
+          693,
+          320
+        ],
+        "dp": {
+          "l": 11.49526066350711,
+          "r": 124.80568720379148,
+          "t": 195.28205128205127,
+          "b": 308.5128205128205
+        },
+        "ab": {
+          "l": 543.5616113744077,
+          "r": 679.8625592417062,
+          "t": 203.48717948717947,
+          "b": 308.5128205128205
+        },
+        "tr": null
+      }
+    },
+    {
+      "view": "390",
+      "errors": [],
+      "shots": [
+        "before-sloop-sos-card-390.png",
+        "before-sloop-active-390.png",
+        "before-sloop-ship-saved-390.png",
+        "before-captain-gilded-active-390.png",
+        "before-captain-shadow-active-390.png",
+        "before-captain-ashen-active-390.png",
+        "before-megalodon-sos-card-390.png",
+        "before-megalodon-breach-390.png",
+        "before-megalodon-breach2-390.png",
+        "before-kraken-sos-card-390.png",
+        "before-kraken-active-390.png",
+        "before-kraken-tentacles-390.png",
+        "before-kraken-fire-390.png"
+      ],
+      "states": {
+        "open1": "ok",
+        "sos": {
+          "phase": "intro",
+          "bossType": "skelly_sloop",
+          "captain": null,
+          "bossName": "SKELETON SLOOP",
+          "bossPhase": "idle",
+          "tentacles": false,
+          "fire": 0,
+          "capRust": 0,
+          "capLit": 0,
+          "t": 0.15,
+          "hotspots": 0,
+          "ox": 0,
+          "oy": 360,
+          "barHits": [],
+          "hud": null,
+          "ribbon": null
+        },
+        "sloop": {
+          "phase": "fight",
+          "bossType": "skelly_sloop",
+          "captain": null,
+          "bossName": "SKELETON SLOOP",
+          "bossPhase": "idle",
+          "tentacles": false,
+          "fire": 0,
+          "capRust": 0,
+          "capLit": 0,
+          "t": 0.5,
+          "hotspots": 6,
+          "ox": 0,
+          "oy": 360,
+          "barHits": [
+            {
+              "act": "station",
+              "x": 14,
+              "y": 345,
+              "w": 146,
+              "h": 56
+            },
+            {
+              "act": "station",
+              "x": 166,
+              "y": 345,
+              "w": 146,
+              "h": 56
+            },
+            {
+              "act": "station",
+              "x": 318,
+              "y": 345,
+              "w": 146,
+              "h": 56
+            },
+            {
+              "act": "fire",
+              "x": 14,
+              "y": 401,
+              "w": 223,
+              "h": 56
+            },
+            {
+              "act": "brace",
+              "x": 243,
+              "y": 401,
+              "w": 223,
+              "h": 56
+            }
+          ],
+          "hud": null,
+          "ribbon": null
+        },
+        "win": {
+          "phase": "idle",
+          "bossType": "skelly_sloop",
+          "captain": null,
+          "bossName": "",
+          "bossPhase": "idle",
+          "tentacles": false,
+          "fire": 0,
+          "capRust": 0,
+          "capLit": 0,
+          "t": 1.32,
+          "hotspots": 2,
+          "ox": 0,
+          "oy": 360,
+          "barHits": [
+            {
+              "act": "station",
+              "x": 14,
+              "y": 345,
+              "w": 146,
+              "h": 56
+            },
+            {
+              "act": "station",
+              "x": 166,
+              "y": 345,
+              "w": 146,
+              "h": 56
+            },
+            {
+              "act": "station",
+              "x": 318,
+              "y": 345,
+              "w": 146,
+              "h": 56
+            },
+            {
+              "act": "fire",
+              "x": 14,
+              "y": 401,
+              "w": 223,
+              "h": 56
+            },
+            {
+              "act": "brace",
+              "x": 243,
+              "y": 401,
+              "w": 223,
+              "h": 56
+            }
+          ],
+          "hud": null,
+          "ribbon": null
+        },
+        "open_gilded": "ok",
+        "cap_gilded": {
+          "phase": "fight",
+          "bossType": "skelly_sloop",
+          "captain": "gilded",
+          "bossName": "GILDED CAPTAIN",
+          "bossPhase": "idle",
+          "tentacles": false,
+          "fire": 0,
+          "capRust": 4.7666999999999975,
+          "capLit": 0,
+          "t": 0.57,
+          "hotspots": 7,
+          "ox": 0,
+          "oy": 360,
+          "barHits": [
+            {
+              "act": "keg",
+              "x": 262,
+              "y": 24,
+              "w": 158,
+              "h": 57
+            },
+            {
+              "act": "station",
+              "x": 14,
+              "y": 345,
+              "w": 146,
+              "h": 56
+            },
+            {
+              "act": "station",
+              "x": 166,
+              "y": 345,
+              "w": 146,
+              "h": 56
+            },
+            {
+              "act": "station",
+              "x": 318,
+              "y": 345,
+              "w": 146,
+              "h": 56
+            },
+            {
+              "act": "fire",
+              "x": 14,
+              "y": 401,
+              "w": 223,
+              "h": 56
+            },
+            {
+              "act": "brace",
+              "x": 243,
+              "y": 401,
+              "w": 223,
+              "h": 56
+            }
+          ],
+          "hud": null,
+          "ribbon": null
+        },
+        "open_shadow": "ok",
+        "cap_shadow": {
+          "phase": "fight",
+          "bossType": "skelly_sloop",
+          "captain": "shadow",
+          "bossName": "SHADOW CAPTAIN",
+          "bossPhase": "idle",
+          "tentacles": false,
+          "fire": 0,
+          "capRust": 0,
+          "capLit": 3.7666999999999997,
+          "t": 0.58,
+          "hotspots": 7,
+          "ox": 0,
+          "oy": 360,
+          "barHits": [
+            {
+              "act": "keg",
+              "x": 262,
+              "y": 24,
+              "w": 158,
+              "h": 57
+            },
+            {
+              "act": "station",
+              "x": 14,
+              "y": 345,
+              "w": 146,
+              "h": 56
+            },
+            {
+              "act": "station",
+              "x": 166,
+              "y": 345,
+              "w": 146,
+              "h": 56
+            },
+            {
+              "act": "station",
+              "x": 318,
+              "y": 345,
+              "w": 146,
+              "h": 56
+            },
+            {
+              "act": "fire",
+              "x": 14,
+              "y": 401,
+              "w": 223,
+              "h": 56
+            },
+            {
+              "act": "brace",
+              "x": 243,
+              "y": 401,
+              "w": 223,
+              "h": 56
+            }
+          ],
+          "hud": null,
+          "ribbon": null
+        },
+        "open_ashen": "ok",
+        "cap_ashen": {
+          "phase": "fight",
+          "bossType": "skelly_sloop",
+          "captain": "ashen",
+          "bossName": "ASHEN CAPTAIN",
+          "bossPhase": "idle",
+          "tentacles": false,
+          "fire": 6.865999999999997,
+          "capRust": 0,
+          "capLit": 0,
+          "t": 1.72,
+          "hotspots": 7,
+          "ox": 0,
+          "oy": 360,
+          "barHits": [
+            {
+              "act": "keg",
+              "x": 262,
+              "y": 24,
+              "w": 158,
+              "h": 57
+            },
+            {
+              "act": "station",
+              "x": 14,
+              "y": 345,
+              "w": 146,
+              "h": 56
+            },
+            {
+              "act": "station",
+              "x": 166,
+              "y": 345,
+              "w": 146,
+              "h": 56
+            },
+            {
+              "act": "station",
+              "x": 318,
+              "y": 345,
+              "w": 146,
+              "h": 56
+            },
+            {
+              "act": "fire",
+              "x": 14,
+              "y": 401,
+              "w": 223,
+              "h": 56
+            },
+            {
+              "act": "brace",
+              "x": 243,
+              "y": 401,
+              "w": 223,
+              "h": 56
+            }
+          ],
+          "hud": null,
+          "ribbon": null
+        },
+        "open_meg": "ok",
+        "meg": {
+          "phase": "fight",
+          "bossType": "megalodon",
+          "captain": null,
+          "bossName": "CRESTED QUEEN",
+          "bossPhase": "charge",
+          "tentacles": false,
+          "fire": 0,
+          "capRust": 0,
+          "capLit": 0,
+          "t": 3.55,
+          "hotspots": 7,
+          "ox": 0,
+          "oy": 360,
+          "barHits": [
+            {
+              "act": "keg",
+              "x": 262,
+              "y": 24,
+              "w": 158,
+              "h": 57
+            },
+            {
+              "act": "station",
+              "x": 14,
+              "y": 345,
+              "w": 146,
+              "h": 56
+            },
+            {
+              "act": "station",
+              "x": 166,
+              "y": 345,
+              "w": 146,
+              "h": 56
+            },
+            {
+              "act": "station",
+              "x": 318,
+              "y": 345,
+              "w": 146,
+              "h": 56
+            },
+            {
+              "act": "fire",
+              "x": 14,
+              "y": 401,
+              "w": 223,
+              "h": 56
+            },
+            {
+              "act": "brace",
+              "x": 243,
+              "y": 401,
+              "w": 223,
+              "h": 56
+            }
+          ],
+          "hud": null,
+          "ribbon": null
+        },
+        "open_kraken": "ok",
+        "krakenSos": {
+          "phase": "intro",
+          "bossType": "kraken",
+          "captain": null,
+          "bossName": "KRAKEN",
+          "bossPhase": "idle",
+          "tentacles": false,
+          "fire": 0,
+          "capRust": 0,
+          "capLit": 0,
+          "t": 0.27,
+          "hotspots": 0,
+          "ox": 0,
+          "oy": 360,
+          "barHits": [],
+          "hud": null,
+          "ribbon": null
+        },
+        "kraken0": {
+          "phase": "fight",
+          "bossType": "kraken",
+          "captain": null,
+          "bossName": "KRAKEN",
+          "bossPhase": "idle",
+          "tentacles": false,
+          "fire": 0,
+          "capRust": 0,
+          "capLit": 0,
+          "t": 0.42,
+          "hotspots": 7,
+          "ox": 0,
+          "oy": 360,
+          "barHits": [
+            {
+              "act": "keg",
+              "x": 262,
+              "y": 24,
+              "w": 158,
+              "h": 57
+            },
+            {
+              "act": "station",
+              "x": 14,
+              "y": 345,
+              "w": 146,
+              "h": 56
+            },
+            {
+              "act": "station",
+              "x": 166,
+              "y": 345,
+              "w": 146,
+              "h": 56
+            },
+            {
+              "act": "station",
+              "x": 318,
+              "y": 345,
+              "w": 146,
+              "h": 56
+            },
+            {
+              "act": "fire",
+              "x": 14,
+              "y": 401,
+              "w": 223,
+              "h": 56
+            },
+            {
+              "act": "brace",
+              "x": 243,
+              "y": 401,
+              "w": 223,
+              "h": 56
+            }
+          ],
+          "hud": null,
+          "ribbon": null
+        },
+        "kraken1": {
+          "phase": "fight",
+          "bossType": "kraken",
+          "captain": null,
+          "bossName": "KRAKEN",
+          "bossPhase": "raise",
+          "tentacles": true,
+          "fire": 0,
+          "capRust": 0,
+          "capLit": 0,
+          "t": 2.88,
+          "hotspots": 7,
+          "ox": 0,
+          "oy": 360,
+          "barHits": [
+            {
+              "act": "keg",
+              "x": 262,
+              "y": 24,
+              "w": 158,
+              "h": 57
+            },
+            {
+              "act": "station",
+              "x": 14,
+              "y": 345,
+              "w": 146,
+              "h": 56
+            },
+            {
+              "act": "station",
+              "x": 166,
+              "y": 345,
+              "w": 146,
+              "h": 56
+            },
+            {
+              "act": "station",
+              "x": 318,
+              "y": 345,
+              "w": 146,
+              "h": 56
+            },
+            {
+              "act": "fire",
+              "x": 14,
+              "y": 401,
+              "w": 223,
+              "h": 56
+            },
+            {
+              "act": "brace",
+              "x": 243,
+              "y": 401,
+              "w": 223,
+              "h": 56
+            }
+          ],
+          "hud": null,
+          "ribbon": null
+        }
+      },
+      "pad1": {
+        "css": [
+          0,
+          0,
+          390,
+          844
+        ],
+        "buf": [
+          480,
+          1039
+        ],
+        "dp": {
+          "l": 17.23076923076923,
+          "r": 211.69230769230768,
+          "t": 827.260663507109,
+          "b": 1021.7654028436019
+        },
+        "ab": {
+          "l": 226.46153846153845,
+          "r": 460.3076923076923,
+          "t": 837.1090047393365,
+          "b": 1021.7654028436019
+        },
+        "tr": null
+      },
+      "pad2": {
+        "css": [
+          0,
+          0,
+          390,
+          844
+        ],
+        "buf": [
+          480,
+          1039
+        ],
+        "dp": {
+          "l": 17.23076923076923,
+          "r": 211.69230769230768,
+          "t": 827.260663507109,
+          "b": 1021.7654028436019
+        },
+        "ab": {
+          "l": 226.46153846153845,
+          "r": 460.3076923076923,
+          "t": 837.1090047393365,
+          "b": 1021.7654028436019
+        },
+        "tr": null
+      }
+    }
+  ]
+}

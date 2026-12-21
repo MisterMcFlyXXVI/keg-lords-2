@@ -20,6 +20,15 @@
   function poly(g, pts, col) { g.fillStyle = col; g.beginPath(); g.moveTo(pts[0][0] + 0.5, pts[0][1] + 0.5); for (var i = 1; i < pts.length; i++) g.lineTo(pts[i][0] + 0.5, pts[i][1] + 0.5); g.closePath(); g.fill(); }
   /* hard-edged polygon: fill then threshold the antialiasing away */
   function hard(c) { var g = c.getContext('2d'), id = g.getImageData(0, 0, c.width, c.height), d = id.data; for (var i = 3; i < d.length; i += 4) d[i] = d[i] > 110 ? 255 : 0; g.putImageData(id, 0, 0); }
+  /* organic ellipse dither: coverage falls off toward the rim so a monster shadow never reads as a box */
+  function ellipseDith(ctx, cx, cy, rx, ry, col, lvl) {
+    ctx.fillStyle = col; cx = Math.round(cx); cy = Math.round(cy);
+    for (var j = -ry; j <= ry; j++) for (var i = -rx; i <= rx; i++) {
+      var q = (i * i) / (rx * rx) + (j * j) / (ry * ry);
+      if (q > 1 || BAY[((cy + j) & 3) * 4 + ((cx + i) & 3)] >= lvl * (1 - q * 0.8)) continue;
+      ctx.fillRect(cx + i, cy + j, 1, 1);
+    }
+  }
 
   /* ================================================================ RASTER PACK (assets/monsters)
      Painted sheets sliced by scripts/slice-monsters.mjs. Any missing or undecoded PNG falls
@@ -191,8 +200,9 @@
       var wyR = Math.round(rimg.height * 0.86);
       var bxR = Math.round(x - rimg.width / 2);
       var byR = Math.round(y + (pose === 'charge' ? -4 : 0) + bobR + 47 - wyR);
-      Px_dith(ctx, bxR + 10, y + 42, Math.max(20, rimg.width - 20), 12, '#0b2a3a', 6);
-      Px_dith(ctx, bxR + 16, y + 47, Math.max(16, rimg.width - 32), 7, '#123c50', 7);
+      /* soft ink shadow on the swell: dithered ellipse, never a rectangular dither box */
+      ellipseDith(ctx, x, y + 48, 48, 9, '#0b2a3a', 7);
+      ellipseDith(ctx, x, y + 50, 38, 6, '#123c50', 8);
       ctx.drawImage(rimg, bxR, byR);
       megFoam(ctx, bxR + 2, y + 48, t, pose === 'charge');
       if (pose === 'charge') for (var kk = 0; kk < 6; kk++) { var kp = (t * 3 + kk * 0.37) % 1; R(ctx, '#e8fbff', bxR - 6 - Math.round(kp * 20), Math.round(y + 38 - kp * 16 + (kk % 2) * 6), 2, 2); }
@@ -203,14 +213,14 @@
     var bob = pose === 'swim' ? Math.round(Math.sin(t * 2.4) * 1) : pose === 'stunned' ? 3 : -2;
     var bx = Math.round(x - 8), by = Math.round(y + bob - (pose === 'charge' ? 4 : 0));
     var wy = by + (pose === 'charge' ? 52 : 47);
-    Px_dith(ctx, bx + 6, wy - 3, 94, 14, '#0b2a3a', 6); Px_dith(ctx, bx + 12, wy + 2, 80, 8, '#123c50', 7);
+    ellipseDith(ctx, bx + 52, wy, 48, 9, '#0b2a3a', 7); ellipseDith(ctx, bx + 52, wy + 2, 38, 6, '#123c50', 8);
     /* sweeping tail: sliced vertical shear so it flexes along its length */
     var sway = pose === 'stunned' ? 0 : 1;
     for (var s = 0; s < 32; s += 2) { var off = Math.round(Math.sin(t * 3.2 - s * 0.14) * (2 + s * 0.08) * sway); ctx.drawImage(TAILB, s, 0, 2, 56, bx + 80 + s, by + 6 + off, 2, 56); }
     ctx.drawImage(MEGB[jaw], bx, by);
     megEyes(ctx, bx + 14, by + CY - 6, t, pose);
-    /* body submerged: water dither over the underside */
-    Px_dith(ctx, bx + 2, wy, 90, 7, '#123c50', 7); Px_dith(ctx, bx + 6, wy + 5, 80, 6, '#0b2a3a', 5);
+    /* body submerged: organic water dither over the underside (no rectangular patch) */
+    ellipseDith(ctx, bx + 52, wy + 3, 46, 6, '#123c50', 8); ellipseDith(ctx, bx + 52, wy + 7, 40, 5, '#0b2a3a', 7);
     megFoam(ctx, bx, wy, t, pose === 'charge');
     if (pose === 'charge') for (var k = 0; k < 6; k++) { var kk = (t * 3 + k * 0.37) % 1; R(ctx, '#e8fbff', bx - 6 - Math.round(kk * 20), Math.round(wy - 6 - kk * 16 + (k % 2) * 6), 2, 2); }
     if (pose === 'stunned') for (var q = 0; q < 3; q++) { var a = t * 4 + q * 2.1; R(ctx, '#ffd166', bx + 18 + Math.round(Math.cos(a) * 14), by + 6 + Math.round(Math.sin(a) * 4), 3, 3); }
@@ -289,12 +299,47 @@
     /* where it breaks the surface: a collar of foam */
     if (opts.foam) for (var fx = -14; fx <= 14; fx += 3) { R(ctx, (fx & 1) ? '#eafcff' : '#9fd8e6', x + fx * k - 1, baseY + 1 + ((fx * 7) & 1), 3, 1); }
   }
-  /* bioluminescent ripples spreading over the ink-black water (solid pixels, no alpha) */
+  /* Kraken ink pool: one organic dithered ellipse baked once. The texture is transparent outside its
+     ragged rim, so no rectangular dither box can show behind the head, the arms or the SOS ribbon. */
+  var KPOOL = null, KPOOL_RX = 144, KPOOL_RY = 44;
+  function bakeKrakenPool() {
+    var w = 340, h = 104, c = cv(w, h), g = c.getContext('2d');
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+      var dx = (x - w / 2) / KPOOL_RX, dy = (y - h / 2) / KPOOL_RY;
+      var ang = Math.atan2(dy, dx);
+      /* three sine lobes on the rim: an irregular ink swell, never an oval or a box */
+      var edge = Math.sqrt(dx * dx + dy * dy) + 0.07 * Math.sin(ang * 3 + 0.6) + 0.05 * Math.sin(ang * 5 - 1.3) + 0.03 * Math.sin(ang * 9 + 2.1);
+      if (edge >= 1) continue;
+      var b = BAY[(y & 3) * 4 + (x & 3)];
+      if (b >= (1 - edge) * 12) continue;
+      var col = '#0d0913';
+      if (edge < 0.56 && b < (0.56 - edge) * 20) col = '#140d1c';
+      if (edge < 0.28 && b < (0.28 - edge) * 24) col = '#1c1022';
+      R(g, col, x, y, 1, 1);
+    }
+    return c;
+  }
+  function krakenPool(ctx, t, cx, cy) {
+    if (!KPOOL) KPOOL = bakeKrakenPool();
+    ctx.drawImage(KPOOL, Math.round(cx - KPOOL.width / 2), Math.round(cy - KPOOL.height / 2));
+    /* slow ink swells sliding inside the pool (short solid dashes) */
+    for (var i = 0; i < 8; i++) {
+      var sx = Math.round(cx - 122 + ((i * 71) % 244) + Math.sin(t + i) * 10);
+      var sy = Math.round(cy + 22 - ((i * 19) % 44));
+      var w = 8 + (i % 3) * 4;
+      R(ctx, i & 1 ? '#140d1c' : '#081017', sx, sy, w, 1);
+      R(ctx, '#0d0913', sx + 2, sy + 1, w - 4, 1);
+    }
+  }
+  /* bioluminescent ripples drifting only inside the ink pool (solid pixels, no alpha) */
   function krakenWater(ctx, t, cx) {
-    for (var i = 0; i < 16; i++) {
-      var rx = cx - 210 + ((i * 53 + t * 14) % 430), ry = 134 + ((i * 37) % 72), ph = (t * 1.3 + i * 0.7) % 3, rw = 8 + ph * 7, col = i & 1 ? '#7dffd1' : '#4fd8e6';
-      if (ph > 2.4) continue;
-      if (ph < 1.4) { R(ctx, col, rx, ry, rw, 1); R(ctx, col, rx + 2, ry + 1, Math.max(1, rw - 4), 1); }
+    var px = cx - 16;
+    for (var i = 0; i < 12; i++) {
+      var rx = px - 122 + ((i * 47 + t * 11) % 244), ry = 144 + ((i * 31) % 46), ph = (t * 1.3 + i * 0.7) % 3, rw = 6 + ph * 5;
+      var ex = (rx - px) / 132, ey = (ry - 166) / 34;
+      if (ph > 2.4 || ex * ex + ey * ey > 0.8) continue;
+      var col = i & 1 ? '#7dffd1' : '#4fd8e6';
+      if (ph < 1.4) { R(ctx, col, rx, ry, rw, 1); if (rw > 9) R(ctx, col, rx + 2, ry + 1, rw - 4, 1); }
       else { for (var d = 0; d < rw; d += 2) R(ctx, col, rx + d, ry + ((d >> 1) & 1), 1, 1); }
     }
   }
@@ -458,6 +503,6 @@
   }
 
   /* install over Px */
-  window.Bosses = { khead: function () { return monImg('kraken-head') || KH || (KH = bakeKHead()); }, drawKrakenHead: drawKrakenHead, megVariant: megVariant, megName: megName, megImg: function (variant, pose) { return megImg(variant, pose); }, meg: meg, skelly: skelly, tentacle: tentacle, krakenWater: krakenWater, bakeSkelly: function () { SK = SK || bakeSkelly(); return SK; }, megFrame: function (j) { if (!MEGB.length) { MEGB = [megBody(0), megBody(1), megBody(2)]; TAILB = megTail(); } return MEGB[j]; }, tail: function () { if (!TAILB) { MEGB = [megBody(0), megBody(1), megBody(2)]; TAILB = megTail(); } return TAILB; } };
+  window.Bosses = { khead: function () { return monImg('kraken-head') || KH || (KH = bakeKHead()); }, drawKrakenHead: drawKrakenHead, megVariant: megVariant, megName: megName, megImg: function (variant, pose) { return megImg(variant, pose); }, meg: meg, skelly: skelly, tentacle: tentacle, krakenWater: krakenWater, krakenPool: krakenPool, bakeSkelly: function () { SK = SK || bakeSkelly(); return SK; }, megFrame: function (j) { if (!MEGB.length) { MEGB = [megBody(0), megBody(1), megBody(2)]; TAILB = megTail(); } return MEGB[j]; }, tail: function () { if (!TAILB) { MEGB = [megBody(0), megBody(1), megBody(2)]; TAILB = megTail(); } return TAILB; } };
   if (window.Px) { Px.meg = meg; Px.skelly = skelly; Px.tentacle = tentacle; }
 })();
