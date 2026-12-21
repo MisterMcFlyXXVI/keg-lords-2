@@ -250,6 +250,20 @@
 
     /* ---- Weaponsmith ---- */
     var wp = [];
+    /* firearms loadout: always available; equipped gun persists in town.eq.gun (old saves default to flintlock) */
+    var gunDefs = (window.Dungeon && Dungeon.guns) ? Dungeon.guns() : [
+      { id: 'flintlock', name: 'FLINTLOCK', num: 1, slot: 'w_flint', desc: 'BALANCED SIDEARM - SNAPPY RELOAD, CRISP KNOCKBACK' },
+      { id: 'eye_of_reach', name: 'EYE OF REACH', num: 2, slot: 'w_eye', desc: 'LONG-RANGE PRECISION - HEAVY BOLT, SLOW RELOAD' },
+      { id: 'blunderbuss', name: 'BLUNDERBUSS', num: 3, slot: 'w_blunder', desc: 'CLOSE SCATTER - SIX PELLETS, HEAVY KNOCKBACK, SHORT FALLOFF' }
+    ];
+    wp.push({ id: 'guns', name: 'GUNS', items: gunDefs.map(function (g) {
+      var pwKey = g.id === 'eye_of_reach' ? 'eye' : g.id;
+      return { id: 'gun_' + g.id, name: g.name, price: 0, desc: g.desc, pv: { weapon: pwKey, skin: TW().eq[g.slot] || 'sailor' }, slot: 'gun', val: g.id, req: 0,
+        has: function () { return true; },
+        worn: function () { return (TW().eq.gun || 'flintlock') === g.id; },
+        buy: function () { this.equip(); return { ok: true, msg: g.name + ' EQUIPPED' }; },
+        equip: function () { TW().eq.gun = g.id; Extras.save(); return true; } };
+    }) });
     wp.push({ id: 'cut', name: 'CUTLASS', items: ids(['bl_steel', 'bl_gold', 'bl_flint', 'bl_bone'].concat(WSK.map(function (k) { return 'bl_' + k.id; })).map(function (i) { var it = cosItem(i, { weapon: 'cutlass' }); if (it) { var v = Cosmetics.find(i).val; it.pv.skin = skinOf(WSK, v).id === v ? v : v === 'gold' ? 'gilded' : v === 'bone' ? 'sailor' : 'sovereign'; if (v === 'steel') it.pv.skin = 'sailor'; } return it; })) });
     [['flint', 'FLINTLOCK', 'flintlock', 1.3], ['blunder', 'BLUNDERBUSS', 'blunderbuss', 1.6], ['eye', 'EYE-OF-REACH', 'eye', 1.4]].forEach(function (w) {
       wp.push({ id: w[0], name: w[1], items: WSK.map(function (k) { return twItem('w_' + w[0] + '_' + k.id, k.n + ' ' + w[1], Math.round(k.p * w[3] / 10) * 10, 'w_' + w[0], k.id, 'A ' + k.n + ' FINISH FOR YOUR ' + w[1] + '.', { weapon: w[2], skin: k.id }); }) });

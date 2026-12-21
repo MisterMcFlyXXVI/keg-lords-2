@@ -1,7 +1,7 @@
-/* Keg Lords — Dungeon Expedition 360 + edge scenery verification.
+/* Keg Lords — Dungeon Expedition 360 + edge scenery + 3-gun arsenal verification.
  * Boots the real game shell in headless Chromium at 844x390 and 390x844, drives
  * js/dungeon.js through its public hooks + real mouse / keyboard / touch input, and writes
- * screenshots + a JSON report to verify_shots/dungeon-scenery/.
+ * screenshots + a JSON report to verify_shots/dungeon-arsenal/.
  */
 import fs from 'node:fs';
 import http from 'node:http';
@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SHOTS = path.join(ROOT, 'verify_shots', 'dungeon-scenery');
+const SHOTS = path.join(ROOT, 'verify_shots', 'dungeon-arsenal');
 const REPORT_PATH = path.join(SHOTS, 'report.json');
 const VIEWS = [
   { name: '844x390', short: '844', width: 844, height: 390, dpr: 1 },
@@ -92,7 +92,7 @@ async function runView(browser, view, baseUrl) {
   page.on('console', (msg) => { if (msg.type() === 'error') rec.errors.console.push(msg.text()); });
   page.on('response', (res) => { if (res.status() >= 400) rec.errors.http.push(res.status() + ' ' + res.url()); });
   const cdp = await context.newCDPSession(page);
-  const shot = async (name) => { const file = 'dscn-' + view.short + '-' + name + '.png'; await page.screenshot({ path: path.join(SHOTS, file), fullPage: false }); rec.shots.push(file); return file; };
+  const shot = async (name) => { const file = 'dars-' + view.short + '-' + name + '.png'; await page.screenshot({ path: path.join(SHOTS, file), fullPage: false }); rec.shots.push(file); return file; };
   const waitFor = (fn, arg, timeout) => page.waitForFunction(fn, arg, { timeout: timeout || 30000 });
   const info = () => page.evaluate(() => Dungeon.info());
   let pad = { l: 0, t: 0, w: 1, h: 1, bw: 480, bh: 320 };
@@ -515,6 +515,124 @@ async function runView(browser, view, baseUrl) {
       await waitFor(() => !window.Dungeon.active(), null, 5000);
     }
 
+    /* ---------- 6b. 3-gun arsenal: defaults, switching, fire profiles, sightline, HUD, skins, armory, saves ---------- */
+    {
+      I = await arena({ islandId: 'chicken', scenic: 'coastal_cove' }, 650);
+      const guns = await page.evaluate(() => Dungeon.guns());
+      const arsenal = { guns, profiles: {} };
+      rec.state.arsenal = arsenal;
+      check('three firearms registered: flintlock, eye_of_reach, blunderbuss',
+        guns.length === 3 && guns.map((g) => g.id).join(',') === 'flintlock,eye_of_reach,blunderbuss' && guns.every((g) => g.num >= 1 && g.name && g.desc),
+        guns.map((g) => g.num + ':' + g.name + ' (' + g.id + ')').join(' | '));
+      check('fresh save defaults to the flintlock sidearm', I.gun === 'flintlock' && I.gunName === 'FLINTLOCK' && I.gunSpec.pellets === 1 && I.hud && I.hud.w >= 190,
+        'gun=' + I.gun + ' name=' + I.gunName + ' hud=' + JSON.stringify(I.hud));
+      /* switching with 1/2/3 and the Q cycle */
+      const seq = [];
+      await page.keyboard.press('Digit2'); await page.waitForTimeout(70); seq.push((await info()).gun);
+      await page.keyboard.press('Digit3'); await page.waitForTimeout(70); seq.push((await info()).gun);
+      await page.keyboard.press('Digit1'); await page.waitForTimeout(70); seq.push((await info()).gun);
+      await page.keyboard.press('KeyQ'); await page.waitForTimeout(70); seq.push((await info()).gun);
+      await page.keyboard.press('KeyQ'); await page.waitForTimeout(70); seq.push((await info()).gun);
+      await page.keyboard.press('KeyQ'); await page.waitForTimeout(70); seq.push((await info()).gun);
+      check('keys 1/2/3 select guns and Q cycles flintlock -> eye_of_reach -> blunderbuss -> flintlock',
+        seq.join(',') === 'eye_of_reach,blunderbuss,flintlock,eye_of_reach,blunderbuss,flintlock', seq.join(' -> '));
+      /* aim to the right with the mouse so every shot crosses open floor and the sightline is visible */
+      {
+        const I0 = await info();
+        const bp = bufForWorld(I0.player.x + 118, I0.player.y - 10, I0), cl = clientOf(bp.x, bp.y);
+        await page.mouse.move(cl.x, cl.y);
+        await page.waitForTimeout(140);
+      }
+      /* touch HUD strip cycles the gun without spending ammo */
+      await page.evaluate(() => Dungeon.setGun('flintlock', true));
+      await page.waitForTimeout(110);
+      const ammoTap0 = (await info()).ammo, tapSeq = [];
+      let ammoTap1 = ammoTap0;
+      for (let k = 0; k < 3; k++) {
+        const ht = (await info()).hudTap;
+        await tapBuffer(ht.x + ht.w / 2, ht.y + ht.h / 2);
+        await page.waitForTimeout(90);
+        const It = await info(); tapSeq.push(It.gun); if (k === 0) ammoTap1 = It.ammo;
+      }
+      arsenal.hudTap = { w: (await info()).hudTap.w, h: (await info()).hudTap.h, seq: tapSeq };
+      check('touching the compact HUD weapon strip cycles guns with no shot fired',
+        tapSeq.join(',') === 'eye_of_reach,blunderbuss,flintlock' && ammoTap1 === ammoTap0,
+        tapSeq.join(' -> ') + ', ammo ' + ammoTap0 + ' -> ' + ammoTap1);
+      /* fire each firearm in the same run and record live projectile profiles + captures */
+      for (const g of guns) {
+        await page.evaluate((id) => Dungeon.setGun(id, true), g.id);
+        await page.waitForTimeout(300);
+        const p0 = await info();
+        await page.keyboard.down('KeyZ');
+        await page.waitForTimeout(45);
+        const mid = await info();
+        await shot('gun-' + g.id);
+        await page.keyboard.up('KeyZ');
+        await page.waitForTimeout(240);
+        arsenal.profiles[g.id] = {
+          ammo0: p0.ammo, ammo1: mid.ammo, shots: mid.playerShots, shootCd: mid.shootCd, gunSpec: mid.gunSpec,
+          telegraph: mid.telegraph, gunKick: mid.gunKick, skin: mid.gunSkin, name: mid.gunName, hud: mid.hud
+        };
+      }
+      const spdOf = (arr) => arr.length ? arr.reduce((s, x) => s + Math.hypot(x.vx, x.vy), 0) / arr.length : 0;
+      const fl = arsenal.profiles.flintlock, ey = arsenal.profiles.eye_of_reach, bl = arsenal.profiles.blunderbuss;
+      check('flintlock fires one medium-fast round with crisp knockback and a snappy reload',
+        fl.shots.length === 1 && fl.ammo1 === fl.ammo0 - 1 && Math.abs(spdOf(fl.shots) - 300) < 8 && fl.shots[0].dmg === 2 && fl.shots[0].kb === 100 && fl.gunSpec.cooldown === 0.24 && fl.telegraph.on === false && fl.gunKick > 0,
+        'shots=' + fl.shots.length + ' speed=' + spdOf(fl.shots).toFixed(0) + ' dmg=' + (fl.shots[0] && fl.shots[0].dmg) + ' kb=' + (fl.shots[0] && fl.shots[0].kb) + ' cd=' + fl.gunSpec.cooldown + ' ammo ' + fl.ammo0 + '->' + fl.ammo1 + ' kick=' + fl.gunKick);
+      check('eye_of_reach fires one fast high-damage bolt with slower reload and thin sightline telegraph',
+        ey.shots.length === 1 && ey.ammo1 === ey.ammo0 - 1 && Math.abs(spdOf(ey.shots) - 540) < 10 && ey.shots[0].dmg === 4 && ey.shots[0].kb >= 160 && ey.gunSpec.cooldown >= 0.42 && ey.shootCd > 0.3 && ey.telegraph.on === true && ey.telegraph.len >= 24 && ey.gunSpec.sight === 1,
+        'shots=' + ey.shots.length + ' speed=' + spdOf(ey.shots).toFixed(0) + ' dmg=' + (ey.shots[0] && ey.shots[0].dmg) + ' cd=' + ey.gunSpec.cooldown + ' shootCd=' + ey.shootCd + ' telegraph=' + JSON.stringify(ey.telegraph) + ' ammo ' + ey.ammo0 + '->' + ey.ammo1);
+      const pelAngles = bl.shots.map((s) => Math.atan2(s.vy, s.vx));
+      const spreadArc = pelAngles.length > 1 ? +(Math.max(...pelAngles) - Math.min(...pelAngles)).toFixed(2) : 0;
+      check('blunderbuss fires a 6-pellet spread volley with heavy stagger, short falloff and slow reload',
+        bl.shots.length >= 5 && bl.ammo1 === bl.ammo0 - 1 && bl.shots.every((s) => s.dmg === 1 && s.life <= 0.32 && s.pdmg >= 2) && spreadArc > 0.4 && bl.gunSpec.pellets === 6 && bl.gunSpec.kb * bl.gunSpec.pellets >= 600 && bl.gunSpec.spread >= 0.35 && bl.gunSpec.cooldown >= 0.55 && bl.shootCd > 0.4 && bl.telegraph.on === false,
+        'pellets=' + bl.shots.length + ' spreadArc=' + spreadArc + ' rad dmg=' + (bl.shots[0] && bl.shots[0].dmg) + ' life=' + (bl.shots[0] && bl.shots[0].life) + ' kb=' + bl.shots.reduce((s, x) => s + x.kb, 0) + ' pdmg=' + (bl.shots[0] && bl.shots[0].pdmg) + ' cd=' + bl.gunSpec.cooldown + ' shootCd=' + bl.shootCd + ' ammo ' + bl.ammo0 + '->' + bl.ammo1);
+      const eyeTelegraphShot = rec.shots.find((s) => /gun-eye_of_reach/.test(s)) || '';
+      check('fire profile capture: all three weapons + HUD states rendered',
+        /gun-flintlock/.test(rec.shots.join(',')) && /gun-eye_of_reach/.test(rec.shots.join(',')) && /gun-blunderbuss/.test(rec.shots.join(',')),
+        rec.shots.filter((s) => /gun-/.test(s)).join(', ') + (eyeTelegraphShot ? '' : ''));
+      /* equipped cosmetic finish recolours the firearm silhouette in hand and HUD */
+      const skinRes = await page.evaluate(() => {
+        const s = Extras.S(); if (!s.town) s.town = { owned: {}, eq: {} }; if (!s.town.eq) s.town.eq = {};
+        s.town.eq.w_eye = 'gilded'; Extras.save(); if (Dungeon.active()) Dungeon.close(); return true;
+      });
+      await waitFor(() => !window.Dungeon.active(), null, 5000);
+      I = await arena({ islandId: 'chicken', scenic: 'coastal_cove' }, 600);
+      await page.evaluate(() => Dungeon.setGun('eye_of_reach', true));
+      await page.waitForTimeout(140);
+      const skI = await info();
+      arsenal.skin = { equipped: skI.gunSkin, ramp: skI.gunRamp, defaultRamp: ey.skin };
+      check('equipped cosmetic weapon finish tints the Eye of Reach (skin ramp in hand + HUD)',
+        skinRes && skI.gunSkin === 'gilded' && skI.gunRamp.join(',') === '#5a3d0a,#a8761a,#e0a93a,#ffe08a' && JSON.stringify(skI.gunRamp) !== JSON.stringify([0]) && ey.skin === 'sailor',
+        'skin=' + skI.gunSkin + ' ramp=' + skI.gunRamp.join(' / ') + ' (default was ' + ey.skin + ')');
+      /* armory loadout: Weaponsmith GUNS tab equips a firearm free and the dungeon follows the save */
+      const armory = await page.evaluate(() => {
+        if (!Town.STORES.weapons) Town.build();
+        const st = Town.STORES.weapons, tab = st ? st.tabs.find((t) => t.id === 'guns') : null;
+        const items = tab ? tab.items.map((i) => ({ id: i.id, name: i.name, price: i.price, has: i.has(), worn: i.worn(), pv: i.pv })) : [];
+        let ok = false;
+        if (tab) { const it = tab.items.find((x) => x.id === 'gun_blunderbuss'); if (it) { it.equip(); ok = true; } }
+        return { tabs: st ? st.tabs.map((t) => t.id) : [], items, ok, eq: (Extras.S().town && Extras.S().town.eq) ? Extras.S().town.eq.gun : null };
+      });
+      arsenal.armory = armory;
+      check('Weaponsmith armory lists the 3-gun GUNS tab and equips the blunderbuss loadout',
+        armory.tabs[0] === 'guns' && armory.items.length === 3 && armory.items.every((i) => i.price === 0 && i.has) && armory.ok && armory.eq === 'blunderbuss',
+        'tabs=' + armory.tabs.join(',') + ' items=' + armory.items.map((i) => i.id + ':' + i.price + 'G').join(', ') + ' eq=' + armory.eq);
+      const worn = await page.evaluate(() => {
+        if (Dungeon.active()) Dungeon.close(); return true;
+      });
+      await waitFor(() => !window.Dungeon.active(), null, 5000);
+      I = await arena({ islandId: 'chicken', scenic: 'coastal_cove' }, 600);
+      check('dungeon opens with the armory-equipped blunderbuss (save/sync)', I.gun === 'blunderbuss' && I.gunName === 'BLUNDERBUSS', 'gun=' + I.gun + ' name=' + I.gunName);
+      /* older saves carry no gun field: safe default to the flintlock */
+      await page.evaluate(() => { const s = Extras.S(); if (s.town && s.town.eq) delete s.town.eq.gun; Extras.save(); if (Dungeon.active()) Dungeon.close(); });
+      await waitFor(() => !window.Dungeon.active(), null, 5000);
+      I = await arena({ islandId: 'chicken', scenic: 'coastal_cove' }, 600);
+      check('older save without a gun field defaults safely to the flintlock', I.gun === 'flintlock' && I.gunName === 'FLINTLOCK', 'gun=' + I.gun + ' name=' + I.gunName);
+      await page.evaluate(() => { if (Dungeon.active()) Dungeon.close(); });
+      await waitFor(() => !window.Dungeon.active(), null, 5000);
+    }
+
     /* ---------- 7. Tier 2 medium island: graph rules + UN-WARPED walk for the connected minimap ---------- */
     I = await arena({ islandId: 'snake' }, 500);
     rec.state.snake = { rooms: I.rooms, nodes: I.nodes, edges: I.edges, targetId: I.targetId, biome: I.biome, path: I.path };
@@ -598,6 +716,10 @@ async function runView(browser, view, baseUrl) {
     check('leg 2: second adjacent room reached without Dungeon.warp', leg2 && leg2.info.roomId === nb2 && nb2 !== 0 && nb2 !== nb1, 'room ' + walkInfo.roomId + ' (path 0 -> ' + nb1 + ' -> ' + nb2 + ')');
     check('real walk covered >= 3 visited + >= 3 cleared rooms with zero warp calls', visited.length >= 3 && walkInfo.cleared >= 3 && rec.state.walk.end.warps === 0, 'visited=' + visited.join(',') + ' cleared=' + walkInfo.cleared + ' warps=' + rec.state.walk.end.warps);
     await shot('minimap');
+    /* full connected-graph reveal capture: every room lit on the minimap */
+    await page.evaluate(() => Dungeon.reveal());
+    await page.waitForTimeout(180);
+    await shot('minimap-reveal');
     await page.evaluate(() => { if (Dungeon.__origWarp) Dungeon.warp = Dungeon.__origWarp; if (Dungeon.active()) Dungeon.close(); });
     await waitFor(() => !window.Dungeon.active(), null, 5000);
 
@@ -649,12 +771,18 @@ async function runView(browser, view, baseUrl) {
         if (ov(r, mm)) out.overlaps.push(nm + '/minimap');
         for (let j = i + 1; j < out.boxes.length; j++) if (ov(r, out.boxes[j].r)) out.overlaps.push(nm + '/' + out.boxes[j].name);
       }
+      const ht = Ii.hudTap, htCss = [+(ht.w * sc).toFixed(1), +(ht.h * sc).toFixed(1)];
+      out.hudTap = { rect: ht, css: htCss, overlaps: [] };
+      if (htCss[0] < 44 - 0.01 || htCss[1] < 44 - 0.01) out.small.push('hudGunTap ' + htCss[0] + 'x' + htCss[1]);
+      out.boxes.forEach((bx) => { if (ov(ht, bx.r)) out.hudTap.overlaps.push(bx.name); });
+      if (ov(ht, mm)) out.hudTap.overlaps.push('minimap');
+      if (!(ht.x >= scr.x - 0.5 && ht.y >= scr.y - 0.5 && ht.x + ht.w <= scr.x + scr.w + 0.5 && ht.y + ht.h <= scr.y + scr.h + 0.5)) out.hudTap.overlaps.push('outside-screen');
       out.screen = scr; out.minimap = mm;
       return out;
     });
     rec.state.geometry = geo;
-    check('touch controls >= 44x44 CSS px with zero overlaps (' + geo.mode + ')', geo.small.length === 0 && geo.overlaps.length === 0,
-      (geo.small.length ? 'small: ' + geo.small.join(', ') + ' | ' : '') + (geo.overlaps.length ? 'overlaps: ' + geo.overlaps.join(', ') + ' | ' : '') + geo.boxes.map((b) => b.name + ':' + b.css.join('x')).join(' '));
+    check('touch controls + HUD gun tap >= 44x44 CSS px with zero overlaps (' + geo.mode + ')', geo.small.length === 0 && geo.overlaps.length === 0 && geo.hudTap.overlaps.length === 0 && geo.hudTap.css[0] >= 44 && geo.hudTap.css[1] >= 44,
+      (geo.small.length ? 'small: ' + geo.small.join(', ') + ' | ' : '') + (geo.overlaps.length ? 'overlaps: ' + geo.overlaps.join(', ') + ' | ' : '') + geo.boxes.map((b) => b.name + ':' + b.css.join('x')).join(' ') + ' | hudGunTap:' + geo.hudTap.css.join('x') + (geo.hudTap.overlaps.length ? ' overlaps ' + geo.hudTap.overlaps.join(',') : ''));
     if (geo.mode === 'rail') {
       check('landscape uses edge rail layout (844x390 -> ' + geo.vw + 'x' + geo.vh + ')', geo.vw >= 640 && geo.vh <= 500 && geo.boxes.every((b) => b.r.x + b.r.w <= geo.view.x + 0.5 || b.r.x >= geo.view.x + geo.view.w - 0.5),
         'view x=' + geo.view.x + ' w=' + geo.view.w + ' of ' + geo.vw);
@@ -709,7 +837,7 @@ async function runView(browser, view, baseUrl) {
 const { server, url } = await startServer();
 fs.mkdirSync(SHOTS, { recursive: true });
 const browser = await chromium.launch(launchOptions());
-const report = { gate: 'dungeon-scenery', when: new Date().toISOString(), views: [] };
+const report = { gate: 'dungeon-arsenal', when: new Date().toISOString(), views: [] };
 try {
   for (const v of VIEWS) {
     console.log('== ' + v.name + ' ==');

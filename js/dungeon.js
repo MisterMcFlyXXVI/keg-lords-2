@@ -18,6 +18,126 @@
   var PARCH = '#d9c18a', PARCH_D = '#b99a64', PARCH_L = '#efe0b4';
   var MINIMAP = { x: 378, y: 4, w: 96, h: 82 };
   var BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+  var HUD = { x: 6, y: 4, w: 194, h: 38 };
+  var ARSENAL_ORDER = ['flintlock', 'eye_of_reach', 'blunderbuss'];
+  var ARSENAL = {
+    flintlock: {
+      id: 'flintlock', name: 'FLINTLOCK', num: 1, slot: 'w_flint',
+      cooldown: 0.24, speed: 300, dmg: 2, pellets: 1, spread: 0, life: 0.85, kb: 100, propDmg: 1,
+      muzzle: 0.08, kick: 1.2, shake: 1.4, sight: 0, cost: 1,
+      desc: 'BALANCED SIDEARM - SNAPPY RELOAD, CRISP KNOCKBACK'
+    },
+    eye_of_reach: {
+      id: 'eye_of_reach', name: 'EYE OF REACH', num: 2, slot: 'w_eye',
+      cooldown: 0.44, speed: 540, dmg: 4, pellets: 1, spread: 0.006, life: 1.15, kb: 165, propDmg: 2,
+      muzzle: 0.10, kick: 2.2, shake: 2.0, sight: 1, cost: 1,
+      desc: 'LONG-RANGE PRECISION - HEAVY BOLT, SLOW RELOAD'
+    },
+    blunderbuss: {
+      id: 'blunderbuss', name: 'BLUNDERBUSS', num: 3, slot: 'w_blunder',
+      cooldown: 0.58, speed: 265, dmg: 1, pellets: 6, spread: 0.40, life: 0.30, kb: 110, propDmg: 2,
+      muzzle: 0.10, kick: 3.0, shake: 3.0, sight: 0, cost: 1,
+      desc: 'CLOSE SCATTER - SIX PELLETS, HEAVY KNOCKBACK, SHORT FALLOFF'
+    }
+  };
+  function gunSpec(id) { return ARSENAL[id] || ARSENAL.flintlock; }
+  function normGunId(v) {
+    var g = String(v || '').toLowerCase();
+    if (g === 'flint' || g === 'pistol' || g === 'w_flint' || g === 'flintlock') return 'flintlock';
+    if (g === 'eye' || g === 'reach' || g === 'w_eye' || g === 'eye_of_reach' || g === 'eye-of-reach' || g === 'eyeofreach') return 'eye_of_reach';
+    if (g === 'blunder' || g === 'w_blunder' || g === 'blunderbuss' || g === 'blunderbus') return 'blunderbuss';
+    return '';
+  }
+  function savedTownEq() {
+    try { var s = window.Extras && Extras.S ? Extras.S() : null; return (s && s.town && s.town.eq) || {}; } catch (e) { return {}; }
+  }
+  /* older saves carry no town/gun fields at all: fall back to the flintlock sidearm */
+  function gunFromSave() { return normGunId(savedTownEq().gun) || 'flintlock'; }
+  function gunSkinRamp(id) {
+    var sp = gunSpec(id), sk = savedTownEq()[sp.slot] || 'sailor', list = (window.Town && Town.WSK) || null, c = null;
+    if (list) for (var i = 0; i < list.length; i++) if (list[i].id === sk) { c = list[i].c; break; }
+    if (!c) c = {
+      sailor: ['#1b110c', '#6a5a48', '#a89878', '#d8cdb0'], admiral: ['#0e1a30', '#2a4a8a', '#4a7ac0', '#cfe0ff'],
+      sovereign: ['#2a1060', '#5a2aa0', '#8a5ae0', '#f9c74f'], seadog: ['#3a0f10', '#7a1f22', '#b3302e', '#e8c2a0'],
+      kraken: ['#0e2e36', '#1d6f8b', '#2fa4b8', '#8ae0ea'], ashen: ['#1a0a06', '#6a2a0a', '#e85d04', '#ffd166'],
+      gilded: ['#5a3d0a', '#a8761a', '#e0a93a', '#ffe08a'], obsidian: ['#0a0810', '#241a34', '#4a2a6a', '#b88ae6'],
+      spectral: ['#0e3a44', '#2f7a88', '#7ad7d7', '#e8ffff']
+    }[sk] || ['#1b110c', '#6a5a48', '#a89878', '#d8cdb0'];
+    return { d: c[1], b: c[2], h: c[3], l: c[0], skin: sk };
+  }
+  /* three recognizable 18x10 firearm silhouettes facing right: [colour index, x, y, w, h]
+     0 ink, 1/2/3 skin ramp (dark / body / highlight), 4/5/6 wood, 7/8 brass, 9 lens, 10 iron, 11 steel highlight */
+  var GUN_SPR = {
+    flintlock: [
+      [0, 0, 3, 4, 6], [5, 1, 4, 2, 4], [6, 1, 4, 2, 1], [4, 2, 7, 1, 1],
+      [0, 4, 2, 14, 4], [2, 5, 3, 12, 2], [3, 5, 3, 12, 1], [1, 5, 4, 12, 1],
+      [0, 15, 1, 3, 5], [7, 15, 2, 3, 3], [8, 15, 2, 2, 1],
+      [0, 5, 0, 4, 3], [2, 6, 0, 2, 2], [3, 6, 0, 1, 1],
+      [0, 5, 3, 4, 2], [7, 5, 3, 3, 2], [8, 5, 3, 2, 1],
+      [0, 7, 5, 5, 4], [4, 8, 6, 3, 2], [7, 8, 6, 1, 2],
+      [3, 14, 1, 1, 1]
+    ],
+    eye_of_reach: [
+      [0, 0, 3, 7, 6], [5, 1, 4, 5, 4], [6, 1, 4, 4, 1], [4, 2, 7, 3, 1],
+      [0, 0, 3, 2, 4], [7, 1, 4, 1, 2], [8, 1, 4, 1, 1],
+      [0, 5, 2, 13, 4], [2, 6, 3, 11, 2], [3, 6, 3, 11, 1], [1, 6, 4, 11, 1],
+      [0, 6, 0, 8, 4], [10, 7, 1, 6, 1], [3, 7, 2, 6, 1], [7, 7, 1, 2, 1], [9, 11, 1, 1, 1], [7, 12, 1, 2, 1],
+      [0, 5, 2, 2, 2], [7, 5, 3, 2, 1],
+      [0, 8, 6, 4, 3], [4, 9, 7, 2, 1], [7, 9, 7, 1, 1],
+      [8, 15, 1, 1, 1]
+    ],
+    blunderbuss: [
+      [0, 1, 3, 6, 5], [5, 2, 4, 4, 3], [6, 2, 4, 4, 1], [4, 2, 7, 4, 1],
+      [0, 6, 2, 7, 5], [2, 7, 3, 4, 3], [3, 7, 3, 4, 1], [1, 7, 5, 4, 1],
+      [0, 11, 1, 7, 7], [2, 12, 2, 4, 4], [3, 12, 2, 4, 2], [1, 12, 5, 4, 1],
+      [7, 15, 1, 2, 7], [8, 15, 1, 1, 1],
+      [7, 10, 2, 2, 5], [8, 10, 2, 2, 1], [7, 6, 2, 2, 5], [8, 6, 2, 2, 1],
+      [0, 5, 0, 4, 3], [2, 6, 0, 2, 2], [3, 6, 0, 1, 1],
+      [0, 5, 3, 4, 2], [7, 5, 3, 3, 2], [8, 5, 3, 2, 1],
+      [0, 8, 6, 5, 4], [4, 9, 7, 3, 2], [7, 9, 7, 2, 1],
+      [8, 13, 1, 1, 1]
+    ]
+  };
+  function drawGunSprite(g, id, ramp, x, y, flip) {
+    var list = GUN_SPR[id] || GUN_SPR.flintlock;
+    var cols = [OUT, ramp.d, ramp.b, ramp.h, '#3a2416', '#7a5028', '#b27a3c', BRASS, BRASS_L, '#8ae0ea', '#2b2119', STEEL_L];
+    x = Math.round(x); y = Math.round(y);
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i], rx = flip ? 18 - r[1] - r[3] : r[1];
+      R(g, cols[r[0]], x + rx, y + r[2], r[3], r[4]);
+    }
+  }
+  function drawHeroGun(g, P) {
+    var id = S.gun || 'flintlock', ramp = gunSkinRamp(id), ax = P.ax || 0, ay = P.ay || 0;
+    var kick = P.gunKick > 0 ? (P.gunKick / 0.09) * 2.4 : 0, flip, gx, gy;
+    flip = Math.abs(ax) >= Math.abs(ay) * 0.7 ? ax < 0 : P.face < 0;
+    gx = flip ? P.x - 15 : P.x + 1;
+    gy = P.y - 12 + (Math.abs(ax) >= Math.abs(ay) * 0.7 ? Math.round(ay * 2) : (ay < 0 ? -3 : 3));
+    drawGunSprite(g, id, ramp, Math.round(gx - ax * kick), Math.round(gy - ay * kick), flip);
+  }
+  function persistGun(id) {
+    try {
+      if (!(window.Extras && Extras.S && Extras.save)) return;
+      var s = Extras.S();
+      if (!s.town) s.town = { owned: {}, eq: {} };
+      if (!s.town.eq) s.town.eq = {};
+      s.town.eq.gun = id; Extras.save();
+    } catch (e) { }
+  }
+  function setGun(id, quiet) {
+    var g = normGunId(id); if (!g) return false;
+    S.gun = g;
+    if (S.P) { S.P.gun = g; S.P.gunFlash = 0.45; S.P.gunKick = 0; S.P.shootCd = Math.min(S.P.shootCd || 0, 0.04); }
+    S.muzzleGun = g;
+    persistGun(g);
+    if (!quiet) { setMsg(gunSpec(g).name + ' READY', 0.9); sfx('pickup'); }
+    return true;
+  }
+  function cycleGun(dir) {
+    var i = ARSENAL_ORDER.indexOf(S.gun); if (i < 0) i = 0;
+    i = (i + (dir || 1) + ARSENAL_ORDER.length) % ARSENAL_ORDER.length;
+    return setGun(ARSENAL_ORDER[i]);
+  }
   var DIRS = {
     N: { dx: 0, dy: -1, opp: 'S' }, E: { dx: 1, dy: 0, opp: 'W' },
     S: { dx: 0, dy: 1, opp: 'N' }, W: { dx: -1, dy: 0, opp: 'E' }
@@ -368,54 +488,64 @@
   function bakeCap(p, v) {
     var c = cv(16, 16), g = gc(c);
     R(g, p.wallCap, 0, 0, 16, 16);
-    dith(g, p.wallCapDk, 0, 9, 16, 7, 6); dith(g, p.wallCapHi, 1, 1, 14, 4, 5);
+    /* crisp top-edge highlight + recessed lower shadow band */
+    R(g, p.wallCapHi, 0, 0, 16, 1); R(g, p.wallCapHi, 1, 1, 9, 1);
+    dith(g, p.wallCapDk, 0, 10, 16, 6, 7); R(g, p.wallCapDk, 0, 13, 16, 1);
+    dith(g, p.wallCapHi, 1, 2, 14, 3, 4);
     if (p.kind === 'basalt' || p.kind === 'snow') {
       if (v === 0) { line(g, 2, 3, 7, 8, p.wallCapDk, 1); line(g, 7, 8, 12, 7, p.wallCapHi, 1); line(g, 7, 8, 6, 13, p.wallCapDk, 1); }
       else if (v === 1) { R(g, p.wallCapHi, 3, 4, 8, 1); R(g, p.wallCapDk, 4, 10, 7, 1); PX(g, p.wallCapHi, 12, 12); }
       else { dith(g, p.wallCapHi, 4, 3, 8, 5, 4); PX(g, p.wallCapDk, 3, 12); PX(g, p.wallCapDk, 11, 6); }
+      R(g, p.wallCap, 3, 4, 1, 1);
     } else {
       for (var r = 0; r < 2; r++) {
         var y = 2 + r * 7, off = (r & 1) ? -4 : 0;
         for (var x = 0; x < 16; x += 8) {
           var bx = x + off;
           R(g, p.wallCap, bx, y, 7, 5); R(g, p.wallCapHi, bx + 1, y, 5, 1); R(g, p.wallCapDk, bx + 1, y + 4, 6, 1); R(g, p.wallCapDk, bx + 7, y, 1, 5);
+          /* carved chisel groove on every stone */
+          PX(g, p.wallCapDk, bx + 3, y + 2); PX(g, p.wallCapDk, bx + 4, y + 2);
         }
         R(g, p.wallCapDk, 0, y + 5, 16, 1);
       }
       if (v === 1) dith(g, p.moss[0], 2, 4, 8, 5, 5);
       if (v === 2) { PX(g, p.wallCapHi, 4, 5); PX(g, p.wallCapHi, 11, 11); }
     }
+    R(g, OUT, 0, 15, 16, 1);
     return c;
   }
   function bakeFace(p, v) {
-    /* 3/4 front-facing facade block: top lip, two masonry courses, dark footing, trim */
-    var c = cv(16, 16), g = gc(c);
+    /* 3/4 front-facing facade block: crisp sunlit lip, recessed mortar band, carved bevelled bricks, ink footing + trim */
+    var c = cv(16, 16), g = gc(c), r, x, bx, y, off;
     R(g, p.wallFace, 0, 0, 16, 16);
     if (p.kind === 'basalt') {
-      R(g, p.wallFaceHi, 0, 0, 16, 2); R(g, p.wallFaceHi, 1, 2, 12, 1);
-      for (var i = 0; i < 3; i++) { line(g, 2 + i * 4, 3 + (i & 1), 5 + i * 3, 9 - i, p.wallFaceDk, 1); line(g, 4 + i * 4, 2, 6 + i * 4, 6, p.wallFaceHi, 1); }
-      dith(g, p.wallFaceDk, 0, 9, 16, 4, 7);
-      if (v === 1) { PX(g, '#c2451a', 3, 7); PX(g, '#ff8a1c', 4, 7); PX(g, '#ff8a1c', 4, 6); }
-      R(g, p.trim, 0, 12, 16, 1); R(g, p.trimHi, 0, 13, 16, 1); R(g, p.wallFaceDk, 0, 14, 16, 2);
+      R(g, p.wallFaceHi, 0, 0, 16, 2); R(g, p.wallFaceHi, 1, 2, 12, 1); R(g, p.wallFaceDk, 0, 3, 16, 1);
+      for (var i = 0; i < 3; i++) { line(g, 2 + i * 4, 4 + (i & 1), 5 + i * 3, 9 - i, p.wallFaceDk, 1); line(g, 4 + i * 4, 3, 6 + i * 4, 6, p.wallFaceHi, 1); }
+      dith(g, p.wallFaceDk, 0, 9, 16, 3, 7);
+      if (v === 1) { PX(g, '#c2451a', 3, 8); PX(g, '#ff8a1c', 4, 8); PX(g, '#ff8a1c', 4, 7); }
+      R(g, OUT, 0, 11, 16, 1); R(g, p.trim, 0, 12, 16, 2); R(g, p.trimHi, 0, 12, 16, 1); R(g, OUT, 0, 14, 16, 1); R(g, p.wallFaceDk, 0, 15, 16, 1);
     } else if (p.kind === 'snow') {
-      R(g, '#dff2fb', 0, 0, 16, 3); R(g, '#ffffff', 1, 0, 12, 1);
-      R(g, p.wallFaceHi, 0, 3, 16, 1); dith(g, p.wallFaceHi, 2, 4, 6, 10, 4);
+      R(g, '#dff2fb', 0, 0, 16, 3); R(g, '#ffffff', 1, 0, 12, 1); R(g, '#bfe0f0', 0, 3, 16, 1);
+      dith(g, p.wallFaceHi, 2, 5, 6, 6, 4);
       line(g, 3, 4, 6, 10, p.wallFaceDk, 1); line(g, 9, 4, 12, 9, p.wallFaceDk, 1); line(g, 11, 5, 13, 5, '#e6fbff', 1); line(g, 4, 6, 5, 9, '#bfe8fb', 1);
-      if (v === 1) dith(g, p.wallFaceDk, 8, 9, 7, 4, 6);
+      if (v === 1) dith(g, p.wallFaceDk, 8, 8, 7, 3, 6);
       if (v === 2) { R(g, '#e6fbff', 5, 6, 2, 3); PX(g, '#ffffff', 6, 5); }
-      R(g, p.trim, 0, 12, 16, 1); R(g, p.trimHi, 0, 13, 16, 1); R(g, p.wallFaceDk, 0, 14, 16, 2);
+      R(g, OUT, 0, 11, 16, 1); R(g, p.trim, 0, 12, 16, 2); R(g, p.trimHi, 0, 12, 16, 1); R(g, OUT, 0, 14, 16, 1); R(g, p.wallFaceDk, 0, 15, 16, 1);
     } else {
-      R(g, p.wallFaceHi, 0, 0, 16, 1);
-      for (var r = 0; r < 3; r++) {
-        var y = 1 + r * 4, off = (r & 1) ? -4 : 0;
-        for (var x = 0; x < 16; x += 8) {
-          var bx = x + off;
+      R(g, p.wallFaceHi, 0, 0, 16, 1); R(g, p.wallFaceHi, 1, 1, 13, 1);
+      R(g, p.wallFaceDk, 0, 2, 16, 1); R(g, '#3a2a1e', 0, 3, 16, 1);
+      for (r = 0; r < 2; r++) {
+        y = 4 + r * 4; off = (r & 1) ? -4 : 0;
+        for (x = 0; x < 16; x += 8) {
+          bx = x + off;
           R(g, p.wallFace, bx, y, 7, 4); R(g, p.wallFaceHi, bx + 1, y, 5, 1); R(g, p.wallFaceDk, bx + 7, y, 1, 4); R(g, p.wallFaceDk, bx + 1, y + 3, 6, 1);
+          if (v === 0) PX(g, p.wallFaceDk, bx + 3, y + 2);
+          else if (v === 2) R(g, p.wallFaceDk, bx + 2, y + 2, 3, 1);
         }
       }
       if (v === 1) dith(g, p.moss[0], 2, 8, 9, 3, 5);
-      if (v === 2) { R(g, p.wallFaceDk, 5, 4, 5, 1); PX(g, p.wallFaceDk, 7, 5); }
-      R(g, p.wallFaceDk, 0, 12, 16, 2); R(g, p.trim, 0, 12, 16, 1); R(g, p.trimHi, 0, 13, 16, 1); R(g, p.wallFaceDk, 0, 14, 16, 2);
+      if (v === 2) { R(g, p.wallFaceDk, 5, 5, 5, 1); PX(g, p.wallFaceDk, 7, 6); }
+      R(g, OUT, 0, 11, 16, 1); R(g, p.trim, 0, 12, 16, 2); R(g, p.trimHi, 0, 12, 16, 1); R(g, OUT, 0, 14, 16, 1); R(g, p.wallFaceDk, 0, 15, 16, 1);
     }
     R(g, OUT, 0, 0, 16, 1); R(g, OUT, 0, 15, 16, 1);
     return c;
@@ -434,7 +564,7 @@
         }
       }
     }
-    R(g, p.wallFaceDk, 0, 0, 2, 16); R(g, p.wallFaceHi, 2, 0, 14, 1); R(g, OUT, 15, 0, 1, 16); dith(g, p.wallFaceDk, 3, 0, 4, 16, 5);
+    R(g, p.wallFaceDk, 0, 0, 2, 16); R(g, p.wallFaceHi, 2, 0, 14, 1); R(g, p.wallFaceHi, 2, 1, 12, 1); R(g, OUT, 15, 0, 1, 16); R(g, OUT, 0, 15, 16, 1); dith(g, p.wallFaceDk, 3, 0, 4, 16, 5);
     return c;
   }
   function bakeHazard(p, f) {
@@ -833,11 +963,13 @@
   function bakeJamb(p) {
     var c = p.wallFace;
     return outlined(26, 18, function (g) {
-      R(g, p.wallFaceDk, 3, 7, 10, 8); R(g, c, 4, 6, 8, 7); R(g, p.wallFaceHi, 5, 6, 4, 1);
-      R(g, p.wallFaceDk, 13, 9, 9, 6); R(g, c, 14, 8, 7, 6); R(g, p.wallFaceHi, 15, 8, 3, 1);
+      /* two carved jamb blocks: crisp top-edge highlight, chiselled seam, recessed underside shadow */
+      R(g, p.wallFaceDk, 3, 7, 10, 9); R(g, c, 4, 6, 8, 8); R(g, p.wallFaceHi, 5, 6, 6, 1); R(g, OUT, 4, 11, 8, 1); R(g, p.wallFaceHi, 5, 12, 5, 1);
+      R(g, p.wallFaceDk, 13, 9, 9, 7); R(g, c, 14, 8, 7, 7); R(g, p.wallFaceHi, 15, 8, 5, 1); R(g, OUT, 14, 12, 7, 1); R(g, p.wallFaceHi, 15, 13, 4, 1);
+      R(g, OUT, 12, 6, 1, 10);
       R(g, p.moss[2], 4, 5, 8, 2); R(g, p.moss[0], 5, 4, 5, 1); PX(g, p.moss[1], 8, 4);
       R(g, p.moss[2], 14, 7, 7, 2); PX(g, p.moss[1], 15, 7); PX(g, p.moss[0], 19, 7);
-      PX(g, p.wallFaceDk, 8, 10); PX(g, p.wallFaceDk, 17, 11);
+      PX(g, p.wallFaceDk, 8, 11); PX(g, p.wallFaceDk, 17, 12);
     });
   }
   /* Devil's Roar edge dressing: charred deadwood with ember tips, basalt crags, glowing fissures, ash ledges, steaming vents.
@@ -2119,13 +2251,14 @@
     S.aim = { x: 0, y: 0, drag: false, hold: false, auto: false, id: -1, ox: 0, oy: 0 };
     S.mouse = { x: 240, y: 176, ok: false }; S.aimMode = 'move'; S.fireKey = false; S.mouseFire = false; S.coverBlocks = 0;
     S.lastA = 0; S.pendingDoor = null; S.lockMsgT = 0; S.muzzle = 0;
+    S.gun = gunFromSave(); S.muzzleGun = S.gun;
     S.gold = 0; S.clearedCount = 0; S.result = null; S.camX = 240;
     S.toast = S.islandName; S.toastT = 1.8; S.toastDur = 1.8; S.msg = ''; S.msgT = 0;
     S.P = {
       x: 240, y: 198, fx: 0, fy: 1, ax: 0, ay: 1, face: 1, hearts: 4, maxHp: 4, ammo: 8, maxAmmo: 12,
       inv: 0.5, roll: 0, rollDir: { x: 0, y: 1 }, rollCd: 0, iframe: 0, rec: 0, rollCount: 0, iframeSaves: 0, trail: [],
       atk: 0, atkDur: 0.2, atkCd: 0, combo: 0, comboT: 0,
-      walk: 0, shootCd: 0, digT: 0, kx: 0, ky: 0, safeX: 240, safeY: 198
+      walk: 0, shootCd: 0, digT: 0, kx: 0, ky: 0, safeX: 240, safeY: 198, gun: S.gun, gunKick: 0, gunFlash: 0.45, sightT: 0
     };
     try { var cnv = document.getElementById('screen'); if (cnv) cnv.style.cursor = 'crosshair'; } catch (e0) { }
     S.open = true;
@@ -2453,15 +2586,23 @@
   }
   function tryShoot() {
     var P = S.P; if (!P || P.roll > 0 || P.rec > 0 || P.shootCd > 0 || P.digT > 0 || S.phase !== 'play') return;
+    var gun = gunSpec(S.gun);
     if (P.ammo <= 0) { if (S.msgT <= 0.15) { setMsg('OUT OF AMMO - BREAK CRATES', 1.3); sfx('error'); } return; }
-    P.ammo--; P.shootCd = 0.24;
-    var pal = BIOMES[S.biome] || BIOMES.ancient, col = pal.flame[1];
-    var ax = P.ax, ay = P.ay, bx = P.x + ax * 11, by = P.y - 4 + ay * 11;
-    S.pb.push({ x: bx, y: by, vx: ax * 300, vy: ay * 300, life: 0.85, dmg: 2, col: col });
-    emit(bx, by, 5, { cols: [col, '#fff6d8', '#ffd166'], speed: 46, angle: Math.atan2(ay, ax), spread: 0.9, g: 0, life: 0.2 });
-    S.muzzle = 0.07;
+    P.ammo--; P.shootCd = gun.cooldown;
+    var pal = BIOMES[S.biome] || BIOMES.ancient, col = gun.id === 'eye_of_reach' ? '#bfe8fb' : gun.id === 'blunderbuss' ? mix(pal.flame[1], '#fff6d8', 0.25) : pal.flame[1];
+    var ax = P.ax, ay = P.ay, base = Math.atan2(ay, ax), mlen = gun.id === 'eye_of_reach' ? 16 : gun.id === 'blunderbuss' ? 13 : 11;
+    var bx = P.x + ax * mlen, by = P.y - 4 + ay * mlen, n = gun.pellets | 0, i;
+    for (i = 0; i < n; i++) {
+      var off = n > 1 ? ((i / (n - 1)) - 0.5) * 2 * gun.spread + (Math.random() - 0.5) * 0.06 : (Math.random() - 0.5) * gun.spread;
+      var ang = base + off, spd = gun.speed * (n > 1 ? 0.88 + Math.random() * 0.24 : 1);
+      S.pb.push({ x: bx, y: by, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: gun.life, dmg: gun.dmg, kb: gun.kb, pdmg: gun.propDmg, gun: gun.id, col: col });
+    }
+    if (gun.id === 'blunderbuss') emit(bx, by, 9, { cols: [col, '#fff6d8', '#ffd166', '#c8b89a'], speed: 64, angle: base, spread: gun.spread * 1.1, g: 20, life: 0.24 });
+    else emit(bx, by, gun.id === 'eye_of_reach' ? 4 : 5, { cols: [col, '#fff6d8', '#ffd166'], speed: 46, angle: base, spread: gun.id === 'eye_of_reach' ? 0.25 : 0.9, g: 0, life: 0.2 });
+    S.muzzle = gun.muzzle; S.muzzleGun = gun.id;
+    P.gunKick = 0.09; P.gunFlash = 0.2; if (gun.sight) P.sightT = 0.35;
     addDecal(S.room, 'casing', P.x - ax * 6 + (Math.random() * 8 - 4), P.y + 4 + Math.random() * 3, 0);
-    S.shake = Math.max(S.shake, 1.4); sfx('clunk');
+    S.shake = Math.max(S.shake, gun.shake); sfx('clunk');
   }
   function damageEnemy(e, dmg, ux, uy, kb) {
     if (!e || e.dead || e.spawnT > 0) return;
@@ -2565,7 +2706,7 @@
       if (d < 12) {
         room.pickups.splice(i, 1);
         if (p.type === 'coin') { S.gold += (p.val || 1); sfx('coin'); emit(p.x, p.y, 4, { cols: ['#ffd166', '#fff6d8'], speed: 30, up: 16, g: 60, life: 0.3 }); }
-        else if (p.type === 'ammo') { var a = p.val || 3; P.ammo = Math.min(P.maxAmmo, P.ammo + a); sfx('pickup'); setMsg('FLINTLOCK AMMO +' + a, 1.0); }
+        else if (p.type === 'ammo') { var a = p.val || 3; P.ammo = Math.min(P.maxAmmo, P.ammo + a); sfx('pickup'); setMsg('GUN AMMO +' + a, 1.0); }
         else if (p.type === 'fruit') {
           if (P.hearts < P.maxHp) { P.hearts++; setMsg('FRUIT +1 HEART', 1.2); } else S.gold += 2;
           sfx('pickup'); emit(p.x, p.y, 6, { cols: ['#c1121f', '#ffd166', '#efe3c6'], speed: 36, up: 16, g: 60, life: 0.35 });
@@ -2719,10 +2860,27 @@
       b = S.pb[i]; b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
       var gone = b.life <= 0 || b.x < 4 || b.x > W - 4 || b.y < 4 || b.y > H - 4 || pointWall(room, b.x, b.y);
       if (!gone) {
-        for (var e = 0; e < room.enemies.length; e++) { var en = room.enemies[e]; if (en.dead || en.spawnT > 0) continue; if (dist(b.x, b.y, en.x, en.y - 5) < en.r + 5) { damageEnemy(en, b.dmg, b.vx > 0 ? 1 : -1, 0, 90); gone = true; break; } }
+        for (var e = 0; e < room.enemies.length; e++) {
+          var en = room.enemies[e]; if (en.dead || en.spawnT > 0) continue;
+          if (dist(b.x, b.y, en.x, en.y - 5) < en.r + 5) {
+            var bv = Math.hypot(b.vx, b.vy) || 1;
+            damageEnemy(en, b.dmg, b.vx / bv, b.vy / bv, b.kb || 90);
+            if (b.gun === 'blunderbuss') S.hitstop = Math.max(S.hitstop, 0.02);
+            gone = true; break;
+          }
+        }
       }
       /* player shot flies over flippable cover; crates, barrels and kegs still take the hit */
-      if (!gone) { for (var p = 0; p < room.props.length; p++) { var pr = room.props[p]; if (pr.dead || pr.cover) continue; if (Math.abs(b.x - pr.x) < 9 && Math.abs(b.y - (pr.y - 3)) < 10) { damageProp(pr, 1, b.vx > 0 ? 1 : -1, 0); gone = true; break; } } }
+      if (!gone) {
+        for (var p = 0; p < room.props.length; p++) {
+          var pr = room.props[p]; if (pr.dead || pr.cover) continue;
+          if (Math.abs(b.x - pr.x) < 9 && Math.abs(b.y - (pr.y - 3)) < 10) {
+            var pv2 = Math.hypot(b.vx, b.vy) || 1;
+            damageProp(pr, b.pdmg || 1, b.vx / pv2, b.vy / pv2);
+            gone = true; break;
+          }
+        }
+      }
       if (gone) { emit(b.x, b.y, 3, { cols: [b.col || '#ffd166', '#fff6d8'], speed: 36, g: 0, life: 0.22 }); S.pb.splice(i, 1); }
     }
     for (i = S.eb.length - 1; i >= 0; i--) {
@@ -2831,6 +2989,9 @@
     if (P.iframe > 0) P.iframe = Math.max(0, P.iframe - dt);
     if (P.comboT > 0) { P.comboT -= dt; if (P.comboT <= 0) P.combo = 0; }
     if (P.atk > 0) P.atk = Math.max(0, P.atk - dt);
+    if (P.gunKick > 0) P.gunKick = Math.max(0, P.gunKick - dt);
+    if (P.gunFlash > 0) P.gunFlash = Math.max(0, P.gunFlash - dt);
+    if (P.sightT > 0) P.sightT = Math.max(0, P.sightT - dt);
     for (var tr = P.trail.length - 1; tr >= 0; tr--) { P.trail[tr].t -= dt; if (P.trail[tr].t <= 0) P.trail.splice(tr, 1); }
     if (P.digT > 0) {
       P.digT -= dt;
@@ -2929,36 +3090,44 @@
       R(g, OUT, x, y + 7, st.w * 16, 1); R(g, pal.wallFace, x, y + 9, st.w * 16, 4); R(g, pal.wallFaceHi, x, y + 8, st.w * 16, 1);
       R(g, OUT, x, y, st.w * 16, 1); R(g, OUT, x, y + 15, st.w * 16, 1); R(g, OUT, x, y, 1, 16); R(g, OUT, x + st.w * 16 - 1, y, 1, 16);
     }
-    /* vault pedestal plate */
+    /* vault pedestal plate: ink frame, recessed shadow band, bevelled lip, carved plinth + brass X inlay */
     if (room.type === 'vault' && room.payoffPos) {
       var pp = room.payoffPos, cx = pp.x, cy = pp.y;
-      R(g, OUT, cx - 18, cy - 5, 36, 18);
-      dith(g, pal.floorDk, cx - 20, cy + 4, 40, 6, 6);
-      R(g, pal.wallFaceDk, cx - 17, cy - 4, 34, 15); R(g, pal.wallFace, cx - 16, cy - 5, 32, 7); R(g, pal.wallFaceHi, cx - 15, cy - 6, 30, 2);
-      R(g, pal.wallFaceDk, cx - 13, cy + 8, 26, 4); R(g, pal.wallFace, cx - 12, cy + 8, 24, 2);
+      R(g, OUT, cx - 19, cy - 7, 38, 21);
+      dith(g, pal.floorDk, cx - 22, cy + 4, 44, 8, 6);
+      R(g, pal.wallFaceDk, cx - 18, cy - 6, 36, 18);
+      R(g, pal.wallFace, cx - 17, cy - 6, 34, 8); R(g, pal.wallFaceHi, cx - 16, cy - 6, 32, 2); R(g, pal.wallFaceHi, cx - 14, cy - 4, 28, 1);
+      R(g, OUT, cx - 18, cy + 2, 36, 1); R(g, '#3a2a1e', cx - 17, cy + 3, 34, 1);
+      R(g, pal.wallFaceDk, cx - 15, cy + 4, 30, 8); R(g, pal.wallFace, cx - 14, cy + 4, 28, 4); R(g, OUT, cx - 14, cy + 8, 28, 1); R(g, pal.wallFaceHi, cx - 13, cy + 4, 20, 1);
+      R(g, pal.wallFaceDk, cx - 12, cy + 9, 24, 2); R(g, pal.wallFace, cx - 11, cy + 9, 22, 1);
+      PX(g, OUT, cx - 16, cy + 5); PX(g, OUT, cx + 15, cy + 5); PX(g, BRASS_D, cx - 15, cy + 6); PX(g, BRASS_D, cx + 14, cy + 6);
       line(g, cx - 7, cy - 2, cx + 7, cy + 6, OUT, 3); line(g, cx + 7, cy - 2, cx - 7, cy + 6, OUT, 3);
       line(g, cx - 7, cy - 2, cx + 7, cy + 6, pal.brass, 2); line(g, cx + 7, cy - 2, cx - 7, cy + 6, pal.brass, 2);
       PX(g, pal.brassHi, cx - 5, cy - 2); PX(g, pal.brassHi, cx + 4, cy - 2); PX(g, pal.brassHi, cx, cy + 2);
     }
-    /* recessed doorway throats with steps */
+    /* recessed doorway throats: carved jambs, crisp lip highlight, ink reveals, brass threshold */
     if (room.doors.N !== undefined) {
       R(g, '#0b0908', 224, 0, 32, 18);
       for (i = 0; i < 4; i++) { R(g, pal.wallFaceDk, 226, i * 4, 28, 4); R(g, pal.wallFace, 227, i * 4, 26, 2); R(g, pal.wallFaceHi, 228, i * 4, 20, 1); R(g, OUT, 226, i * 4 + 3, 28, 1); }
-      R(g, OUT, 224, 0, 1, 32); R(g, OUT, 255, 0, 1, 32); R(g, OUT, 224, 18, 32, 1); dith(g, '#000000', 224, 0, 32, 3, 6);
+      R(g, OUT, 224, 0, 2, 20); R(g, OUT, 254, 0, 2, 20); R(g, OUT, 224, 18, 32, 1);
+      R(g, pal.wallFace, 226, 0, 2, 18); R(g, pal.wallFaceHi, 226, 0, 1, 17); R(g, pal.wallFace, 252, 0, 2, 18); R(g, pal.wallFaceHi, 253, 0, 1, 17);
+      R(g, BRASS_D, 228, 19, 24, 1); R(g, pal.brassHi, 229, 19, 10, 1); dith(g, '#000000', 226, 0, 28, 3, 6);
     }
     if (room.doors.S !== undefined) {
-      R(g, pal.wallFaceDk, 226, 304, 28, 16); R(g, pal.wallFace, 227, 306, 26, 4); R(g, pal.wallFaceHi, 228, 306, 22, 1);
-      R(g, OUT, 224, 304, 1, 16); R(g, OUT, 255, 304, 1, 16); R(g, OUT, 226, 304, 28, 1); R(g, pal.metalDk, 224, 302, 32, 2);
+      R(g, '#0b0908', 224, 304, 32, 16);
+      R(g, OUT, 226, 304, 28, 16); R(g, pal.wallFace, 227, 305, 26, 4); R(g, pal.wallFaceHi, 228, 305, 22, 1); R(g, pal.wallFaceDk, 227, 309, 26, 1);
+      R(g, pal.wallFace, 228, 311, 24, 4); R(g, pal.wallFaceHi, 229, 311, 18, 1); R(g, pal.wallFaceDk, 228, 315, 24, 1);
+      R(g, OUT, 224, 304, 2, 16); R(g, OUT, 254, 304, 2, 16); R(g, pal.metalDk, 224, 302, 32, 2); R(g, pal.metalHi, 225, 302, 14, 1);
     }
     if (room.doors.W !== undefined) {
       R(g, '#0b0908', 0, 160, 15, 32); R(g, pal.wallFaceDk, 1, 162, 12, 28); R(g, pal.wallFace, 3, 163, 9, 26); R(g, pal.wallFaceHi, 3, 163, 6, 2);
-      for (i = 0; i < 4; i++) { R(g, OUT, 1, 166 + i * 6, 12, 1); R(g, pal.wallFaceHi, 3, 167 + i * 6, 8, 1); }
-      R(g, OUT, 0, 160, 16, 1); R(g, OUT, 0, 191, 16, 1); R(g, OUT, 14, 160, 2, 32);
+      for (i = 0; i < 4; i++) { R(g, OUT, 1, 166 + i * 6, 12, 1); R(g, pal.wallFaceHi, 3, 167 + i * 6, 8, 1); R(g, pal.wallFaceDk, 3, 170 + i * 6, 8, 1); }
+      R(g, OUT, 0, 160, 16, 1); R(g, OUT, 0, 191, 16, 1); R(g, OUT, 13, 160, 3, 32); R(g, BRASS_D, 13, 163, 1, 4); R(g, pal.brassHi, 13, 163, 1, 2); R(g, BRASS_D, 13, 185, 1, 4);
     }
     if (room.doors.E !== undefined) {
       R(g, '#0b0908', 465, 160, 15, 32); R(g, pal.wallFaceDk, 467, 162, 12, 28); R(g, pal.wallFace, 468, 163, 9, 26); R(g, pal.wallFaceHi, 471, 163, 5, 2);
-      for (i = 0; i < 4; i++) { R(g, OUT, 467, 166 + i * 6, 12, 1); R(g, pal.wallFaceHi, 469, 167 + i * 6, 8, 1); }
-      R(g, OUT, 464, 160, 16, 1); R(g, OUT, 464, 191, 16, 1); R(g, OUT, 464, 160, 2, 32);
+      for (i = 0; i < 4; i++) { R(g, OUT, 467, 166 + i * 6, 12, 1); R(g, pal.wallFaceHi, 469, 167 + i * 6, 8, 1); R(g, pal.wallFaceDk, 469, 170 + i * 6, 8, 1); }
+      R(g, OUT, 464, 160, 16, 1); R(g, OUT, 464, 191, 16, 1); R(g, OUT, 464, 160, 3, 32); R(g, BRASS_D, 466, 163, 1, 4); R(g, pal.brassHi, 466, 163, 1, 2); R(g, BRASS_D, 466, 185, 1, 4);
     }
     /* solid caps and side faces (front-facing facades join the Y-sorted queue) */
     for (ty = 0; ty < GH; ty++) for (tx = 0; tx < GW; tx++) {
@@ -2995,9 +3164,10 @@
       dithDiscA(tg, '#000', L.x, L.y, Math.round(L.r * 0.55), 12);
       dithDiscA(tg, '#000', L.x, L.y, Math.round(L.r * 0.32), 16);
       dg.globalCompositeOperation = 'destination-out'; dg.drawImage(tmp, 0, 0); dg.globalCompositeOperation = 'source-over';
-      dithDiscA(gg, rgba(col, 0.34), L.x, L.y, Math.round(L.r * 1.08), 3);
-      dithDiscA(gg, rgba(col, 0.42), L.x, L.y, Math.round(L.r * 0.72), 6);
-      dithDiscA(gg, rgba(col, 0.55), L.x, L.y, Math.round(L.r * 0.4), 11);
+      /* tightened dithered light pools: stepped bands, less washy overlap */
+      dithDiscA(gg, rgba(col, 0.26), L.x, L.y, Math.round(L.r * 0.96), 3);
+      dithDiscA(gg, rgba(col, 0.32), L.x, L.y, Math.round(L.r * 0.62), 6);
+      dithDiscA(gg, rgba(col, 0.46), L.x, L.y, Math.round(L.r * 0.34), 10);
     }
     room.light = { dark: dark, glow: glow };
     room.ambient = amb;
@@ -3053,8 +3223,11 @@
   function drawShrine(g, room, pal) {
     var sh = room.shrine; if (!sh) return;
     var bx0 = sh.x, by0 = sh.y;
-    R(g, OUT, bx0 - 11, by0 - 2, 22, 10); R(g, pal.wallFaceDk, bx0 - 10, by0 - 1, 20, 8); R(g, pal.wallFaceHi, bx0 - 9, by0 - 2, 18, 2);
-    for (var i = -8; i <= 8; i += 4) PX(g, pal.wallFaceDk, bx0 + i, by0 + 4);
+    /* stone pedestal: 1 px ink frame, crisp top slab highlight, recessed plinth band, carved rune notches */
+    R(g, OUT, bx0 - 12, by0 - 3, 24, 12);
+    R(g, pal.wallFaceDk, bx0 - 11, by0 - 2, 22, 10); R(g, pal.wallFace, bx0 - 10, by0 - 3, 20, 5); R(g, pal.wallFaceHi, bx0 - 9, by0 - 3, 18, 1);
+    R(g, OUT, bx0 - 11, by0 + 2, 22, 1); R(g, pal.wallFaceDk, bx0 - 10, by0 + 3, 20, 4); R(g, pal.wallFace, bx0 - 9, by0 + 3, 18, 2); R(g, OUT, bx0 - 10, by0 + 7, 20, 1);
+    for (var i = -8; i <= 8; i += 4) { PX(g, OUT, bx0 + i, by0 + 4); PX(g, pal.wallFaceHi, bx0 + i + 1, by0 + 4); }
     line(g, bx0 - 7, by0 + 4, bx0 + 6, by0 - 3, OUT, 4); line(g, bx0 + 7, by0 + 4, bx0 - 6, by0 - 3, OUT, 4);
     line(g, bx0 - 7, by0 + 4, bx0 + 6, by0 - 3, pal.wood, 2); line(g, bx0 + 7, by0 + 4, bx0 - 6, by0 - 3, pal.woodHi, 2);
     if (!sh.used) {
@@ -3069,7 +3242,7 @@
     var po = room.payoff; if (!po || !po.revealed) return;
     var gl = (Math.floor(S.t * 6) & 1), j;
     if (!po.claimed) {
-      dithDiscA(g, 'rgba(255,209,102,0.55)', po.x, po.y - 2, 26 + gl * 3, 5);
+      dithDiscA(g, 'rgba(255,209,102,0.34)', po.x, po.y - 2, 24 + gl * 3, 4);
       ring(g, po.x, po.y - 2, 18 + gl * 2, 16 + gl * 2, BRASS_L);
       ring(g, po.x, po.y - 2, 23 + gl * 2, 22 + gl * 2, BRASS_D);
     }
@@ -3135,9 +3308,8 @@
       R(g, col, x + e - l, y + e - 1, l, 1); R(g, col, x + e - 1, y + e - l, 1, l);
     }
   }
-  /* aim tracer dots + reticle. Mouse aims at the cursor; touch drag aims along the drag vector; tap-hold locks. */
-  function drawAimIndicator(g, room, P) {
-    if (!P || S.phase !== 'play') return;
+  /* reticle target shared by the aim indicator and the Eye of Reach sightline readout */
+  function aimPoint(room, P) {
     var rx, ry, lockOn = false;
     if (S.aim.hold && S.aim.drag && Math.hypot(S.aim.x, S.aim.y) > 0.2) {
       var dl = clamp(Math.hypot(S.aim.x, S.aim.y) * 0.22, 28, 84);
@@ -3147,11 +3319,37 @@
       if (ne) { rx = ne.x; ry = ne.y - 5; lockOn = true; } else { rx = P.x + P.ax * 36; ry = P.y - 4 + P.ay * 36; }
     } else if (S.aimMode === 'mouse' && S.mouse.ok) { rx = S.mouse.x; ry = S.mouse.y; }
     else { rx = P.x + P.ax * 36; ry = P.y - 4 + P.ay * 36; }
-    rx = clamp(rx, 10, W - 10); ry = clamp(ry, 10, H - 10);
+    return { x: clamp(rx, 10, W - 10), y: clamp(ry, 10, H - 10), lockOn: lockOn };
+  }
+  /* Eye of Reach only: subtle thin sightline telegraph along the aim ray (no zoom UI, no cone) */
+  function sightline(room, P, rx, ry) {
+    if (!P || S.phase !== 'play' || !gunSpec(S.gun).sight) return { on: false, len: 0 };
+    var sx = rx - P.x, sy = ry - (P.y - 4), sl = Math.hypot(sx, sy);
+    if (sl < 6) return { on: true, len: 0 };
+    var ux = sx / sl, uy = sy / sl, mx0 = P.x + ux * 15, my0 = (P.y - 4) + uy * 15, len = 0;
+    for (var k = 0; k < Math.min(sl, 200); k += 2) {
+      var qx = mx0 + ux * k, qy = my0 + uy * k;
+      if (qx < 4 || qx > W - 4 || qy < 4 || qy > H - 4 || pointWall(room, qx, qy)) break;
+      len = k;
+    }
+    return { on: true, len: Math.round(len) };
+  }
+  /* aim tracer dots + reticle. Mouse aims at the cursor; touch drag aims along the drag vector; tap-hold locks. */
+  function drawAimIndicator(g, room, P) {
+    if (!P || S.phase !== 'play') return;
+    var ap = aimPoint(room, P), rx = ap.x, ry = ap.y, lockOn = ap.lockOn;
     var px0 = P.x + P.ax * 12, py0 = (P.y - 4) + P.ay * 12, ang = Math.atan2(ry - (P.y - 4), rx - P.x), tlen = Math.hypot(rx - px0, ry - py0);
     for (var k = 0; k < tlen - 8; k += 6) {
       var tx = Math.round(px0 + Math.cos(ang) * k), ty = Math.round(py0 + Math.sin(ang) * k);
       R(g, OUT, tx - 1, ty - 1, 3, 3); PX(g, (k / 6) % 2 < 1 ? BRASS_L : '#efe3c6', tx, ty);
+    }
+    var sl = sightline(room, P, rx, ry);
+    if (sl.on && sl.len > 6) {
+      var sux = (rx - P.x) / (Math.hypot(rx - P.x, ry - (P.y - 4)) || 1), suy = (ry - (P.y - 4)) / (Math.hypot(rx - P.x, ry - (P.y - 4)) || 1);
+      var smx = P.x + sux * 15, smy = (P.y - 4) + suy * 15;
+      g.globalAlpha = 0.58;
+      for (var sk = 4; sk < sl.len; sk += 7) PX(g, '#bfe8fb', Math.round(smx + sux * sk), Math.round(smy + suy * sk));
+      g.globalAlpha = 1;
     }
     drawReticle(g, rx, ry, lockOn);
   }
@@ -3265,11 +3463,19 @@
         ring(g, e.x, e.y - 2, pulr + 1, pulr - 1, OUT); ring(g, e.x, e.y - 2, pulr, pulr - 2, e.fuse < 0.6 ? '#ff5a1a' : '#ffd166');
       }
     }
-    /* bullets */
+    /* bullets: long steel bolt for the Eye of Reach, small pellets for the Blunderbuss, round shot for the Flintlock */
     for (i = 0; i < S.pb.length; i++) {
-      var b = S.pb[i];
-      dithDiscA(g, rgba(b.col || '#ffd166', 0.5), b.x - b.vx * 0.02, b.y - b.vy * 0.02, 4, 6);
-      R(g, OUT, Math.round(b.x) - 3, Math.round(b.y) - 3, 6, 6); R(g, b.col || '#ffd166', Math.round(b.x) - 2, Math.round(b.y) - 2, 4, 4); R(g, '#fff6d8', Math.round(b.x) - 1, Math.round(b.y) - 1, 2, 2);
+      var b = S.pb[i], bxi = Math.round(b.x), byi = Math.round(b.y);
+      if (b.gun === 'eye_of_reach') {
+        line(g, bxi - b.vx * 0.018, byi - b.vy * 0.018, bxi, byi, OUT, 3);
+        line(g, bxi - b.vx * 0.018, byi - b.vy * 0.018, bxi, byi, b.col || '#bfe8fb', 1);
+        R(g, OUT, bxi - 2, byi - 2, 5, 5); R(g, '#fff6d8', bxi - 1, byi - 1, 3, 3);
+      } else if (b.gun === 'blunderbuss') {
+        R(g, OUT, bxi - 2, byi - 2, 4, 4); R(g, b.col || '#ffd166', bxi - 1, byi - 1, 2, 2); PX(g, '#fff6d8', bxi, byi);
+      } else {
+        dithDiscA(g, rgba(b.col || '#ffd166', 0.5), b.x - b.vx * 0.02, b.y - b.vy * 0.02, 4, 6);
+        R(g, OUT, bxi - 3, byi - 3, 6, 6); R(g, b.col || '#ffd166', bxi - 2, byi - 2, 4, 4); R(g, '#fff6d8', bxi - 1, byi - 1, 2, 2);
+      }
     }
     /* enemy orbs: high-contrast glowing balls with a crisp 1 px #14100d rim */
     for (i = 0; i < S.eb.length; i++) {
@@ -3281,11 +3487,21 @@
       disc(g, bx0, by0, 2, '#ffffff');
       PX(g, '#ffffff', bx0 - 2, by0 - 2); PX(g, bc, bx0 - 3, by0 - 1);
     }
-    /* muzzle flash star */
+    /* muzzle flash: sized and shaped per firearm */
     if (S.muzzle > 0) {
-      var mx = P.x + P.fx * 13, my = P.y - 4 + P.fy * 13;
-      disc(g, mx, my, 5, OUT); disc(g, mx, my, 3, '#ffd166'); disc(g, mx, my, 2, '#fff6d8');
-      line(g, mx - P.fx * 5, my - P.fy * 5, mx + P.fx * 7, my + P.fy * 7, '#fff6d8', 1);
+      var mg = gunSpec(S.muzzleGun || S.gun), ml2 = mg.id === 'eye_of_reach' ? 17 : mg.id === 'blunderbuss' ? 14 : 12;
+      var mx = Math.round(P.x + P.ax * ml2), my = Math.round(P.y - 4 + P.ay * ml2);
+      if (mg.id === 'eye_of_reach') {
+        line(g, mx - P.ax * 7, my - P.ay * 7, mx + P.ax * 10, my + P.ay * 10, OUT, 3);
+        line(g, mx - P.ax * 7, my - P.ay * 7, mx + P.ax * 10, my + P.ay * 10, '#bfe8fb', 1);
+        disc(g, mx, my, 3, OUT); disc(g, mx, my, 2, '#bfe8fb'); PX(g, '#ffffff', mx, my);
+      } else if (mg.id === 'blunderbuss') {
+        disc(g, mx, my, 8, OUT); disc(g, mx, my, 6, '#ffd166'); disc(g, mx, my, 3, '#fff6d8');
+        for (var mf = -1; mf <= 1; mf++) { var ma = Math.atan2(P.ay, P.ax) + mf * 0.42; line(g, mx, my, mx + Math.cos(ma) * 12, my + Math.sin(ma) * 12, '#fff6d8', 1); }
+      } else {
+        disc(g, mx, my, 5, OUT); disc(g, mx, my, 3, '#ffd166'); disc(g, mx, my, 2, '#fff6d8');
+        line(g, mx - P.ax * 5, my - P.ay * 5, mx + P.ax * 7, my + P.ay * 7, '#fff6d8', 1);
+      }
     }
     /* sword arcs */
     for (i = 0; i < S.slashes.length; i++) {
@@ -3386,6 +3602,7 @@
     var hs = heroSpr(), hb = (moveVec().len && (Math.floor(S.t * 10) & 1)) ? 1 : 0;
     if (P.face < 0) { g.save(); g.translate(Math.round(P.x), 0); g.scale(-1, 1); g.drawImage(hs, -8, Math.round(P.y - 20 + hb)); g.restore(); }
     else g.drawImage(hs, Math.round(P.x - 8), Math.round(P.y - 20 + hb));
+    drawHeroGun(g, P);
   }
   /* ------------------------------------------------------------ HUD, connected-graph minimap, result panel */
   function heartIcon(g, x, y, full) {
@@ -3407,8 +3624,11 @@
     var mx = MINIMAP.x, my = MINIMAP.y, mw = MINIMAP.w, mh = MINIMAP.h, i;
     R(g, OUT, mx - 2, my - 2, mw + 4, mh + 4);
     R(g, '#2b2119', mx, my, mw, mh);
-    R(g, BRASS, mx, my, mw, 2); R(g, BRASS_D, mx, my + 2, mw, 1); R(g, '#5a4520', mx, my + mh - 2, mw, 2);
-    dith(g, '#3a2d20', mx + 1, my + 3, mw - 2, 11, 4);
+    R(g, BRASS_D, mx, my, mw, 3); R(g, BRASS, mx, my, mw, 2); R(g, BRASS_L, mx + 2, my, 34, 1); R(g, '#fff6d8', mx + 40, my);
+    R(g, OUT, mx, my + 3, mw, 1);
+    R(g, BRASS_D, mx, my + mh - 4, mw, 1); R(g, '#5a4520', mx, my + mh - 3, mw, 2); R(g, OUT, mx, my + mh - 1, mw, 1);
+    PX(g, BRASS_L, mx, my + mh - 4); PX(g, BRASS_L, mx + mw - 1, my + mh - 4);
+    dith(g, '#3a2d20', mx + 1, my + 4, mw - 2, 8, 4);
     text(g, 'MAP', mx + 5, my + 4, { color: 'brass', shadow: 'dark' });
     text(g, countCleared() + '/' + (S.graph ? S.graph.count : 0), mx + mw - 5, my + 4, { color: 'bone', shadow: 'dark', align: 'right' });
     R(g, BRASS_D, mx + 3, my + 13, mw - 6, 1);
@@ -3539,28 +3759,42 @@
     g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
     g.clearRect(0, 0, W, H);
     if (!S.open || !S.room || !S.P) return;
-    var P = S.P, i;
-    /* compact top-left panel: hearts, flintlock pips, gold */
-    R(g, OUT, 6, 4, 132, 32); R(g, '#2b2119', 7, 5, 130, 30); R(g, BRASS_D, 7, 5, 130, 1); R(g, BRASS, 7, 6, 130, 1); R(g, '#5a4520', 7, 34, 130, 1);
-    PX(g, BRASS_L, 9, 7); PX(g, BRASS_L, 134, 7);
+    var P = S.P, i, gun = gunSpec(S.gun), ramp = gunSkinRamp(S.gun), hx = HUD.x, hy = HUD.y, hw = HUD.w, hh = HUD.h;
+    /* compact top-left panel: 1 px ink frame, brass top bevel, recessed divider band, crisp corner pins */
+    R(g, OUT, hx, hy, hw, hh);
+    R(g, '#2b2119', hx + 1, hy + 1, hw - 2, hh - 2);
+    R(g, '#1c1510', hx + 1, hy + 1, hw - 2, 16);
+    R(g, BRASS_D, hx + 1, hy + 1, hw - 2, 1); R(g, BRASS, hx + 1, hy + 2, hw - 2, 1); R(g, BRASS_L, hx + 2, hy + 2, 46, 1);
+    R(g, '#5a4520', hx + 1, hy + hh - 2, hw - 2, 1);
+    R(g, OUT, hx + 1, hy + 14, hw - 2, 1); R(g, '#3a2d20', hx + 1, hy + 15, hw - 2, 1);
+    PX(g, BRASS_L, hx + 3, hy + 3); PX(g, BRASS_L, hx + hw - 4, hy + 3);
+    PX(g, BRASS_D, hx + 3, hy + hh - 3); PX(g, BRASS_D, hx + hw - 4, hy + hh - 3);
+    /* row 1: hearts + gold */
     for (i = 0; i < P.maxHp; i++) heartIcon(g, 13 + i * 13, 9, i < P.hearts);
-    for (i = 0; i < P.maxAmmo; i++) {
-      var ax = 13 + (i % 6) * 9, ay = 21 + Math.floor(i / 6) * 7;
-      if (i < P.ammo) { R(g, OUT, ax - 1, ay - 1, 7, 6); R(g, BRASS, ax, ay, 5, 4); R(g, BRASS_L, ax, ay, 3, 2); PX(g, '#fff6d8', ax + 1, ay + 1); }
-      else { R(g, '#3a2e24', ax, ay + 1, 5, 3); PX(g, '#1e1712', ax + 1, ay + 2); }
+    coinIcon(g, hx + 148, 9); text(g, 'x' + S.gold, hx + 158, 8, { color: 'gold', shadow: 'dark' });
+    /* row 2: weapon silhouette (equipped skin ramp) + name + 1/2/3 selector + ammo count */
+    drawGunSprite(g, gun.id, ramp, hx + 6, hy + 18, false);
+    text(g, gun.name, hx + 28, hy + 21, { color: P.gunFlash > 0 ? 'bone' : 'gold', shadow: 'dark' });
+    for (i = 0; i < ARSENAL_ORDER.length; i++) {
+      var gi = ARSENAL_ORDER[i], gs = gunSpec(gi), tx = hx + 104 + i * 17, on = gi === gun.id;
+      R(g, OUT, tx, hy + 17, 15, 15);
+      R(g, on ? BRASS : '#3a2d20', tx + 1, hy + 18, 13, 13);
+      if (on) { R(g, BRASS_L, tx + 1, hy + 18, 13, 2); R(g, BRASS_D, tx + 1, hy + 29, 13, 2); R(g, '#fff6d8', tx + 2, hy + 18); }
+      else { PX(g, '#5a4a38', tx + 2, hy + 19); PX(g, '#1e1712', tx + 12, hy + 30); }
+      text(g, String(gs.num), tx + 7, hy + 22, { align: 'center', color: on ? 'ink' : 'steel', shadow: on ? null : 'dark' });
     }
-    coinIcon(g, 76, 23); text(g, 'x' + S.gold, 86, 22, { color: 'gold', shadow: 'dark' });
-    if (P.ammo <= 2 && (Math.floor(S.t * 4) & 1)) text(g, 'LOW', 112, 22, { color: 'red', shadow: 'dark' });
+    var low = P.ammo <= 2, blink = low && (Math.floor(S.t * 4) & 1);
+    text(g, P.ammo + '/' + P.maxAmmo, hx + hw - 6, hy + 21, { align: 'right', color: low ? (blink ? 'red' : 'gold') : 'bone', shadow: 'dark' });
     drawMinimap(g);
     /* tiny top-corner room toast that fades out */
     if (S.toastT > 0 && S.toast) {
-      var al = Math.min(1, S.toastT / 0.45), ty = 41, tw = S.toast.length * 6 + 14;
-      g.globalAlpha = al; R(g, 'rgba(12,9,7,0.8)', 8, ty, tw, 15); R(g, BRASS_D, 8, ty, tw, 1); R(g, BRASS_D, 8, ty + 14, tw, 1);
+      var al = Math.min(1, S.toastT / 0.45), ty = 45, tw = S.toast.length * 6 + 14;
+      g.globalAlpha = al; R(g, 'rgba(12,9,7,0.8)', 8, ty, tw, 15); R(g, BRASS_D, 8, ty, tw, 1); R(g, BRASS_D, 8, ty + 14, tw, 1); R(g, OUT, 8, ty + 15, tw, 1);
       text(g, S.toast, 15, ty + 3, { color: 'gold', shadow: 'dark' }); g.globalAlpha = 1;
     }
     if (S.msgT > 0 && S.msg) {
-      var mal = Math.min(1, S.msgT / 0.35), mw = S.msg.length * 6 + 16, mty = S.toastT > 0 ? 59 : 41;
-      g.globalAlpha = mal; R(g, 'rgba(12,9,7,0.8)', 8, mty, mw, 14); R(g, BRASS, 8, mty, 2, 14);
+      var mal = Math.min(1, S.msgT / 0.35), mw = S.msg.length * 6 + 16, mty = S.toastT > 0 ? 63 : 45;
+      g.globalAlpha = mal; R(g, 'rgba(12,9,7,0.8)', 8, mty, mw, 14); R(g, BRASS, 8, mty, 2, 14); R(g, OUT, 8, mty + 14, mw, 1);
       text(g, S.msg, 15, mty + 3, { color: 'bone', shadow: 'dark' }); g.globalAlpha = 1;
     }
     if ((S.phase === 'result' || S.phase === 'defeat') && S.mode !== 'portrait') drawResultIn(g, W, H);
@@ -3780,6 +4014,7 @@
       text(ctx, 'EXPEDITION  TIER ' + S.tier, 6, 8, { color: 'brass', shadow: 'dark' });
       text(ctx, S.questName || '', 6, 20, { color: 'steel', shadow: 'dark' });
       text(ctx, 'ROOM ' + countCleared() + '/' + (S.graph ? S.graph.count : 0), 6, 32, { color: 'bone', shadow: 'dark' });
+      text(ctx, 'GUN ' + gunSpec(S.gun).name, 6, 44, { color: 'gold', shadow: 'dark' });
     }
     drawControls(ctx, L);
   }
@@ -3801,6 +4036,18 @@
     return q.x >= b.x - 4 && q.x <= b.x + b.w + 4 && q.y >= b.y - 4 && q.y <= b.y + b.h + 4;
   }
   function inRect(x, y, r) { return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h; }
+  /* HUD weapon strip doubles as the touch gun-switch target; padded to stay >= 44x44 CSS px in both views */
+  function hudTapRect(L) {
+    if (!L) L = layout();
+    var pad = 6;
+    if (L.mode === 'portrait') return { x: Math.max(0, HUD.x - pad), y: 0, w: HUD.w + pad * 2, h: Math.max(HUD.h + pad * 2, 60) };
+    var tx = L.ox + Math.max(0, HUD.x - pad) * (L.gs || 1), ty = L.oy + Math.max(0, HUD.y - pad) * (L.gs || 1);
+    return { x: tx, y: ty, w: (HUD.w + pad * 2 - Math.max(0, pad - HUD.x)) * (L.gs || 1), h: (HUD.h + pad * 2 - Math.max(0, pad - HUD.y)) * (L.gs || 1) };
+  }
+  function hudGunHit(p, L) {
+    if (!S.open || S.phase !== 'play') return false;
+    return inRect(p.x, p.y, hudTapRect(L));
+  }
   /* Pointer position -> room-buffer world position (portrait view is a 2x zoom of a 240x320 slice). */
   function worldPoint(p, L) {
     if (L.mode === 'portrait') {
@@ -3844,7 +4091,11 @@
       S.ptr[id].role = 'none'; return;
     }
     var hit = hitControl(p.x, p.y);
-    if (!hit) { S.ptr[id].role = 'none'; return; }
+    if (!hit) {
+      if (hudGunHit(p, L)) { S.ptr[id].role = 'gun'; cycleGun(1); }
+      else S.ptr[id].role = 'none';
+      return;
+    }
     if (hit.type === 'leave') { S.ptr[id].role = 'leave'; return; }
     if (hit.type === 'roll') { S.ptr[id].role = 'roll'; S.touchBtn.roll = true; startRoll(moveVec()); return; }
     if (hit.type === 'b') { S.ptr[id].role = 'b'; S.touchBtn.b = true; pressB(); return; }
@@ -3909,6 +4160,11 @@
     if (KEYDIR[code]) {
       e.preventDefault(); e.stopImmediatePropagation();
       S.keys[code] = true;
+    } else if (code === 'Digit1' || code === 'Numpad1' || code === 'Digit2' || code === 'Numpad2' || code === 'Digit3' || code === 'Numpad3') {
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (!e.repeat) { var nd = code.slice(-1); setGun(nd === '1' ? 'flintlock' : nd === '2' ? 'eye_of_reach' : 'blunderbuss'); }
+    } else if (code === 'KeyQ') {
+      e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) cycleGun(1);
     } else if (code === 'Space' || code === 'ShiftLeft' || code === 'ShiftRight') {
       /* [ROLL] desktop trigger: committed 360-degree dive-roll along the movement vector */
       e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) startRoll(moveVec());
@@ -3992,12 +4248,17 @@
         for (var i = 0; i < r.tiles.length; i++) { var c = r.tiles[i]; if (c === 0) o.solid++; else if (c === 1) o.floor++; else if (c === 2) o.hazard++; else if (c === 3) o.bridge++; else if (c === 4) o.shallow++; }
         return o;
       })(),
-      hp: P ? P.hearts : 0, maxHp: P ? P.maxHp : 0, ammo: P ? P.ammo : 0, gold: S.gold, roll: P ? +P.roll.toFixed(2) : 0, inv: P ? +P.inv.toFixed(2) : 0, digT: P ? +P.digT.toFixed(2) : 0,
+      hp: P ? P.hearts : 0, maxHp: P ? P.maxHp : 0, ammo: P ? P.ammo : 0, maxAmmo: P ? P.maxAmmo : 0, gold: S.gold, roll: P ? +P.roll.toFixed(2) : 0, inv: P ? +P.inv.toFixed(2) : 0, digT: P ? +P.digT.toFixed(2) : 0,
+      gun: S.gun, gunName: gunSpec(S.gun).name, gunSkin: gunSkinRamp(S.gun).skin, gunRamp: (function () { var rr2 = gunSkinRamp(S.gun); return [rr2.l, rr2.d, rr2.b, rr2.h]; })(),
+      gunSpec: (function () { var gg = gunSpec(S.gun); return { id: gg.id, num: gg.num, cooldown: gg.cooldown, speed: gg.speed, dmg: gg.dmg, pellets: gg.pellets, spread: gg.spread, life: gg.life, kb: gg.kb, propDmg: gg.propDmg, sight: gg.sight, cost: gg.cost }; })(),
+      shootCd: P ? +P.shootCd.toFixed(3) : 0, gunKick: P ? +P.gunKick.toFixed(3) : 0, gunFlash: P ? +P.gunFlash.toFixed(2) : 0,
+      telegraph: (function () { if (!P || !r) return { on: false, len: 0 }; var ap = aimPoint(r, P); var sl = sightline(r, P, ap.x, ap.y); return { on: sl.on, len: sl.len }; })(),
+      hud: { x: HUD.x, y: HUD.y, w: HUD.w, h: HUD.h }, hudTap: hudTapRect(L),
       player: P ? { x: Math.round(P.x), y: Math.round(P.y), fx: +P.fx.toFixed(3), fy: +P.fy.toFixed(3) } : null,
       aim: P ? { x: +P.ax.toFixed(3), y: +P.ay.toFixed(3), mode: S.aimMode, hold: !!S.aim.hold, auto: !!(S.aim.hold && S.aim.auto), drag: !!(S.aim.hold && S.aim.drag) } : null,
       iframe: P ? +P.iframe.toFixed(3) : 0, recover: P ? +P.rec.toFixed(3) : 0, rollCount: P ? P.rollCount : 0, iframeSaves: P ? P.iframeSaves : 0,
       shots: S.eb.map(function (b) { return { x: +b.x.toFixed(1), y: +b.y.toFixed(1), vx: +b.vx.toFixed(1), vy: +b.vy.toFixed(1) }; }),
-      playerShots: S.pb.map(function (b) { return { x: +b.x.toFixed(1), y: +b.y.toFixed(1), vx: +b.vx.toFixed(1), vy: +b.vy.toFixed(1) }; }),
+      playerShots: S.pb.map(function (b) { return { x: +b.x.toFixed(1), y: +b.y.toFixed(1), vx: +b.vx.toFixed(1), vy: +b.vy.toFixed(1), gun: b.gun || '', dmg: b.dmg || 0, life: +(b.life || 0).toFixed(2), kb: b.kb || 0, pdmg: b.pdmg || 0 }; }),
       covers: r ? r.props.map(function (p, i) { return p.cover ? { i: i, type: p.type, x: p.x, y: p.y, upright: !!p.upright, solid: !!p.solid, hp: p.hp, dead: !!p.dead } : null; }).filter(Boolean) : [],
       coverBlocks: S.coverBlocks,
       edge: r && r.edge ? edgeInfo(r) : null,
@@ -4122,6 +4383,8 @@
     close: leaveToIsland2,
     active: function () { return !!S.open; },
     info: info, warp: warp, reveal: reveal, slay: slay, boom: boom, enemyShot: enemyShot, seams: seams, edge: edgeList,
+    guns: function () { return ARSENAL_ORDER.map(function (id) { var g = ARSENAL[id]; return { id: g.id, name: g.name, num: g.num, slot: g.slot, cooldown: g.cooldown, speed: g.speed, dmg: g.dmg, pellets: g.pellets, spread: g.spread, life: g.life, kb: g.kb, propDmg: g.propDmg, sight: g.sight, cost: g.cost, desc: g.desc }; }); },
+    gun: function () { return S.gun; }, setGun: setGun,
     configFor: function (id, o) { return islandConfig(id, o); },
     pilots: function () { return Object.keys(PILOTS); },
     archetypes: function () { return Object.keys(ARCH); }
