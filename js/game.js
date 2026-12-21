@@ -677,6 +677,7 @@
       case 'spy': G.spyView = !G.spyView; G.state = 'play'; Chiptune.sfx('ui'); addToast(G.spyView ? 'SPYGLASS UP' : 'SPYGLASS DOWN', 'teal'); break;
       case 'mapdeck': G.mapFrom = 'deck'; G.deckHold = false; G.state = 'map'; G.mapTab = 0; G.mapPopup = null; G.mapSel = null; if (window.UI && UI.chartStartFollow) UI.chartStartFollow(G); Chiptune.sfx('map'); break;
       case 'commend': G.state = 'play'; if (window.Cmd && Cmd.open) Cmd.open(); break;
+      case 'armory': if (window.Armory) Armory.open(); break;
       case 'pack': Extras.openHub(0); break;
       case 'pets': Extras.openHub(4); break;
       case 'stairs': if (Extras.legendUnlocked()) Legend.open(); else { Chiptune.sfx('error'); addToast('ONLY PIRATE LEGENDS KNOW THESE STAIRS', 'grey'); } break;
@@ -1415,7 +1416,7 @@
   /* ---------------- render ---------------- */
   var lastTouchHide = null, lastTopHide = null, lastSailbar = null, lastACap = null, lastBCap = null;
   /* menu-style Extras screens that never read the D-pad or A/B for gameplay */
-  var PAD_FREE_EXTRAS = { hub: 1, recap: 1, lore: 1, explore: 1, shop: 1, talk: 1, scroll: 1, galley: 1, pets: 1, live: 1, actions: 1, storypuzzle: 1, storyduel: 1, talltales: 1, dungeon: 1 };
+  var PAD_FREE_EXTRAS = { hub: 1, recap: 1, lore: 1, explore: 1, shop: 1, talk: 1, scroll: 1, galley: 1, pets: 1, live: 1, actions: 1, storypuzzle: 1, storyduel: 1, talltales: 1, dungeon: 1, armory: 1 };
   function syncTouchHud() {
     var xm = (G.state === 'extra' && window.Extras && Extras.current) ? Extras.current() : null;
     var cut = cutsceneNow();

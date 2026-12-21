@@ -96,6 +96,11 @@
     if (s.cmdOwned[c.id]) { if (window.Game && Game.toast) Game.toast('ALREADY IN YOUR WARDROBE', 'grey'); return false; }
     s.cmdOwned[c.id] = Date.now();
     if (window.Rewards) Rewards.grant(c.id);
+    /* some commendation rewards also surface a hidden gun variant find */
+    if (window.GunVariants && GunVariants.grantFind) {
+      var gf = GunVariants.grantFind('commendation', LIST.indexOf(c) + 1);
+      if (gf && window.Game && Game.toast) Game.toast('GUN FIND: ' + gf.name, 'teal');
+    }
     if (window.Extras) Extras.save();
     if (window.Game && Game.toast) Game.toast('WARDROBE: ' + c.r, 'gold');
     if (window.Chiptune) try { Chiptune.sfx('coin'); } catch (e) { }

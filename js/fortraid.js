@@ -457,6 +457,8 @@
     if (RUN.ph === 'win') return;
     RUN.ph = 'win'; RUN.hold.left = RUN.hold.right = false; RUN.rib = null;
     RUN.reward = window.Horizon.fortReward(RUN.fort);
+    /* fort raid clear can surface a hidden gun variant find into the history ledger */
+    try { if (window.GunVariants && GunVariants.grantFind) { var gf = GunVariants.grantFind('raid', RUN.fort ? (RUN.fort.id || 1) : 1); if (gf) RUN.gunFind = gf.name; } } catch (e) { }
   }
   function retry() {
     if (!RUN || RUN.ph !== 'lose') return;

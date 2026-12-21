@@ -40,21 +40,45 @@
       desc: 'CLOSE SCATTER - SIX PELLETS, HEAVY KNOCKBACK, SHORT FALLOFF'
     }
   };
-  function gunSpec(id) { return ARSENAL[id] || ARSENAL.flintlock; }
   function normGunId(v) {
+    if (window.GunVariants) { var r0 = GunVariants.resolve(v); return r0.fallback ? '' : r0.base; }
     var g = String(v || '').toLowerCase();
     if (g === 'flint' || g === 'pistol' || g === 'w_flint' || g === 'flintlock') return 'flintlock';
     if (g === 'eye' || g === 'reach' || g === 'w_eye' || g === 'eye_of_reach' || g === 'eye-of-reach' || g === 'eyeofreach') return 'eye_of_reach';
     if (g === 'blunder' || g === 'w_blunder' || g === 'blunderbuss' || g === 'blunderbus') return 'blunderbuss';
     return '';
   }
+  /* equipped id: exact variant id when known, else base gun; unknown / legacy ids fall back to flintlock */
+  function eqGunId(v) {
+    if (window.GunVariants) { var r = GunVariants.resolve(v); return r.variant ? r.variant.id : r.base; }
+    return normGunId(v) || 'flintlock';
+  }
   function savedTownEq() {
     try { var s = window.Extras && Extras.S ? Extras.S() : null; return (s && s.town && s.town.eq) || {}; } catch (e) { return {}; }
   }
   /* older saves carry no town/gun fields at all: fall back to the flintlock sidearm */
-  function gunFromSave() { return normGunId(savedTownEq().gun) || 'flintlock'; }
+  function gunFromSave() { return eqGunId(savedTownEq().gun) || 'flintlock'; }
+  function gunSpec(id) {
+    var eq = eqGunId(id), baseId = 'flintlock', v = null;
+    if (window.GunVariants) { var r = GunVariants.resolve(eq); baseId = r.base; v = r.variant || null; }
+    var b = ARSENAL[baseId] || ARSENAL.flintlock, spec = {};
+    for (var k in b) spec[k] = b[k];
+    spec.base = baseId; spec.id = baseId;
+    spec.variant = v ? v.id : '';
+    spec.short = v ? v.short : b.name;
+    if (v) {
+      spec.name = v.name; spec.desc = v.desc; spec.ramp = v.ramp.slice(); spec.accent = v.accent; spec.accent2 = v.accent2;
+      spec.pattern = v.pattern; spec.palette = v.palette; spec.shop = !!v.shop; spec.price = v.price || 0;
+    }
+    return spec;
+  }
   function gunSkinRamp(id) {
-    var sp = gunSpec(id), sk = savedTownEq()[sp.slot] || 'sailor', list = (window.Town && Town.WSK) || null, c = null;
+    var sp = gunSpec(id);
+    if (sp.variant && window.GunVariants) {
+      var v = GunVariants.get(sp.variant);
+      if (v) return { d: v.ramp[1], b: v.ramp[2], h: v.ramp[3], l: v.ramp[0], skin: v.palette, variant: v.id, accent: v.accent, accent2: v.accent2, pattern: v.pattern };
+    }
+    var sk = savedTownEq()[sp.slot] || 'sailor', list = (window.Town && Town.WSK) || null, c = null;
     if (list) for (var i = 0; i < list.length; i++) if (list[i].id === sk) { c = list[i].c; break; }
     if (!c) c = {
       sailor: ['#1b110c', '#6a5a48', '#a89878', '#d8cdb0'], admiral: ['#0e1a30', '#2a4a8a', '#4a7ac0', '#cfe0ff'],
@@ -99,7 +123,12 @@
     ]
   };
   function drawGunSprite(g, id, ramp, x, y, flip) {
-    var list = GUN_SPR[id] || GUN_SPR.flintlock;
+    if (window.GunVariants && GunVariants.draw) {
+      GunVariants.draw(g, id, x, y, 1, { flip: !!flip, ramp: [ramp.l, ramp.d, ramp.b, ramp.h] });
+      return;
+    }
+    var baseId = window.GunVariants ? GunVariants.baseOf(id) : (ARSENAL[id] ? id : 'flintlock');
+    var list = GUN_SPR[baseId] || GUN_SPR.flintlock;
     var cols = [OUT, ramp.d, ramp.b, ramp.h, '#3a2416', '#7a5028', '#b27a3c', BRASS, BRASS_L, '#8ae0ea', '#2b2119', STEEL_L];
     x = Math.round(x); y = Math.round(y);
     for (var i = 0; i < list.length; i++) {
@@ -125,16 +154,19 @@
     } catch (e) { }
   }
   function setGun(id, quiet) {
-    var g = normGunId(id); if (!g) return false;
+    var g = eqGunId(id);
+    if (!g) return false;
     S.gun = g;
+    var sp = gunSpec(g);
     if (S.P) { S.P.gun = g; S.P.gunFlash = 0.45; S.P.gunKick = 0; S.P.shootCd = Math.min(S.P.shootCd || 0, 0.04); }
-    S.muzzleGun = g;
+    S.muzzleGun = sp.id;
     persistGun(g);
-    if (!quiet) { setMsg(gunSpec(g).name + ' READY', 0.9); sfx('pickup'); }
+    if (!quiet) { setMsg(sp.name + ' READY', 0.9); sfx('pickup'); }
     return true;
   }
   function cycleGun(dir) {
-    var i = ARSENAL_ORDER.indexOf(S.gun); if (i < 0) i = 0;
+    var curBase = gunSpec(S.gun).id;
+    var i = ARSENAL_ORDER.indexOf(curBase); if (i < 0) i = 0;
     i = (i + (dir || 1) + ARSENAL_ORDER.length) % ARSENAL_ORDER.length;
     return setGun(ARSENAL_ORDER[i]);
   }
@@ -2387,7 +2419,8 @@
     S.aim = { x: 0, y: 0, drag: false, hold: false, auto: false, id: -1, ox: 0, oy: 0 };
     S.mouse = { x: 240, y: 176, ok: false }; S.aimMode = 'move'; S.fireKey = false; S.mouseFire = false; S.coverBlocks = 0;
     S.lastA = 0; S.pendingDoor = null; S.lockMsgT = 0; S.muzzle = 0;
-    S.gun = gunFromSave(); S.muzzleGun = S.gun;
+    S.gun = gunFromSave(); S.muzzleGun = gunSpec(S.gun).id;
+    S.gunFindsPending = {}; S.vaultFind = null; S.vaultFindPicked = false; S.lastDrop = null;
     S.gold = 0; S.clearedCount = 0; S.result = null; S.camX = 240;
     S.toast = S.islandName; S.toastT = 1.8; S.toastDur = 1.8; S.msg = ''; S.msgT = 0;
     S.P = {
@@ -2495,7 +2528,13 @@
     setMsg('ROOM CLEARED', 1.5);
     S.flash = Math.max(S.flash, 0.07);
     dropClearLoot(room);
-    if (room.type === 'vault') ensurePayoff(room, true);
+    if (room.type === 'vault') {
+      ensurePayoff(room, true);
+      if (!room.vaultFindId) {
+        var vf = findDrop('vault', room.payoff ? room.payoff.x - 30 : 210, room.payoff ? room.payoff.y + 14 : 186);
+        if (vf) { room.vaultFindId = vf.id; S.vaultFind = vf.id; }
+      }
+    }
     checkUnlocks();
   }
   function checkUnlocks() {
@@ -2532,6 +2571,19 @@
       kind: 'complete', title: 'EXPEDITION COMPLETE', reward: total,
       lines: [payLine(), 'ROOMS CLEARED ' + countCleared() + '/' + S.graph.count]
     };
+    if (S.vaultFind && window.GunVariants) {
+      var vfind = GunVariants.get(S.vaultFind);
+      if (vfind) {
+        if (!GunVariants.isOwned(vfind.id)) { GunVariants.addOwned(vfind.id); GunVariants.noteFind(); }
+        S.result.vaultFind = vfind.id;
+        S.result.lines.push('VAULT FIND: ' + vfind.name);
+        toast('VAULT FIND: ' + vfind.name, 'gold');
+      }
+    } else if (window.GunVariants && Math.random() < 0.35) {
+      /* ordinary payoff chests can also hide a gun variant find (goes straight into the ledger) */
+      var cfind = GunVariants.grantFind('chest', S.tier | 0);
+      if (cfind) { S.result.chestFind = cfind.id; S.result.lines.push('CHEST FIND: ' + cfind.name); }
+    }
     S.phase = 'result'; S.rt = 0; S.flash = 0.14; S.shake = 3;
     sfx('chest'); delay(0.14, function () { sfx('coin'); });
     emit(po.x, po.y - 8, 26, { cols: ['#ffd166', '#fff6d8', '#d4a84f'], speed: 95, up: 40, g: 120, life: 0.8, big: true });
@@ -2678,6 +2730,45 @@
     if (!S.room) return;
     var ox = (Math.random() * 2 - 1) * 8, oy = (Math.random() * 2 - 1) * 6;
     S.room.pickups.push({ type: type, val: val || 0, x: clamp(x + ox, 30, 450), y: clamp(y + oy, 48, 292), t: 0 });
+  }
+  /* Ground gun pickup: variant swaps equip immediately and leave the displaced gun behind on this spot. */
+  function gunPickupAt(id, x, y, opts) {
+    if (!S.room) return null;
+    opts = opts || {};
+    var eq = eqGunId(id);
+    var p = {
+      type: 'gun', gun: eq, x: clamp(x, 22, W - 22), y: clamp(y, 48, H - 26), t: 0,
+      cd: opts.cd || 0, armed: !opts.dropped, dropped: !!opts.dropped, source: opts.source || '', find: !!opts.find
+    };
+    S.room.pickups.push(p);
+    return p;
+  }
+  /* Spawn a find on the floor from a chest, shrine, vault or test source. Unlock happens on pickup. */
+  function findDrop(source, x, y) {
+    if (!S.room || !S.P || !window.GunVariants) return null;
+    S.gunFindsPending = S.gunFindsPending || {};
+    var v = GunVariants.pickFind(source, S.gunFindsPending);
+    if (!v) return null;
+    S.gunFindsPending[v.id] = 1;
+    var px = x === undefined ? S.P.x + 28 : x, py = y === undefined ? S.P.y + 2 : y;
+    var pk = gunPickupAt(v.id, px, py, { cd: 0.15, source: source || 'find', find: true });
+    return { id: v.id, name: v.name, x: Math.round(pk.x), y: Math.round(pk.y) };
+  }
+  function pickGunPickup(room, p) {
+    var incoming = eqGunId(p.gun), old = S.gun;
+    if (incoming === old) { setMsg(gunSpec(old).name + ' ALREADY IN HAND', 0.9); sfx('ui'); return; }
+    setGun(incoming, true);
+    if (window.GunVariants) {
+      var v = GunVariants.get(incoming);
+      if (v) { GunVariants.addOwned(v.id); if (S.gunFindsPending) delete S.gunFindsPending[v.id]; }
+    }
+    if (p.source === 'vault') { S.vaultFindPicked = true; S.vaultFind = incoming; }
+    /* swap and leave behind: displaced gun drops here, armed only after the player walks away */
+    room.pickups.push({ type: 'gun', gun: old, x: p.x, y: p.y, t: 0, cd: 0.25, armed: false, dropped: true, source: 'drop' });
+    S.lastDrop = { gun: old, name: gunSpec(old).name, x: Math.round(p.x), y: Math.round(p.y), incoming: incoming, fromSource: p.source || '' };
+    setMsg('PICKED UP ' + gunSpec(incoming).name + ' - ' + gunSpec(old).name + ' DROPPED', 1.5);
+    sfx('pickup');
+    emit(p.x, p.y - 4, 10, { cols: ['#ffd166', '#fff6d8', '#d4a84f'], speed: 46, up: 22, g: 80, life: 0.4 });
   }
   /* Signature Gungeon dive-roll: committed 360-degree dash with true i-frames (P.iframe), takeoff/landing
      dust puffs and a short recovery window (P.rec) after the tuck ends. */
@@ -2841,9 +2932,18 @@
     if (P.hearts <= 0) defeat();
   }
   function collectPickups(room) {
-    var P = S.P;
+    var P = S.P, tick = 1 / 60;
     for (var i = room.pickups.length - 1; i >= 0; i--) {
       var p = room.pickups[i];
+      if (p.type === 'gun') {
+        if (p.cd > 0) p.cd = Math.max(0, p.cd - tick);
+        var gdx = P.x - p.x, gdy = (P.y - 2) - p.y, gd = Math.hypot(gdx, gdy);
+        if (p.armed === false) { if (gd > 26) p.armed = true; else continue; }
+        if (p.cd > 0) continue;
+        if (gd < 34 && gd > 0.5) { p.x += gdx / gd * 86 * tick; p.y += gdy / gd * 86 * tick; }
+        if (gd < 13) { room.pickups.splice(i, 1); pickGunPickup(room, p); }
+        continue;
+      }
       var dx = P.x - p.x, dy = (P.y - 2) - p.y, d = Math.hypot(dx, dy);
       if (d < 34 && d > 0.5) { p.x += dx / d * 96 * 0.016; p.y += dy / d * 96 * 0.016; }
       if (d < 12) {
@@ -2883,7 +2983,8 @@
       else {
         sh.used = true; S.P.hearts = S.P.maxHp; sfx('chest'); S.flash = Math.max(S.flash, 0.08);
         emit(sh.x, sh.y - 8, 22, { cols: ['#ffd166', '#ff8a1c', '#fff6d8'], speed: 60, up: 36, g: 30, life: 0.8, big: true });
-        setMsg('RESTED - HEARTS RESTORED', 1.6);
+        var sf = findDrop('shrine', sh.x + 26, sh.y + 12);
+        setMsg(sf ? 'RESTED - A GUN FOUND: ' + sf.name : 'RESTED - HEARTS RESTORED', 1.9);
       }
     } else if (it.type === 'door') { S.lockMsgT = 0; bumpLock(S.room, it.dir); }
     else if (it.type === 'cover') flipCover(it.prop);
@@ -3436,7 +3537,17 @@
   }
   function drawPickup(g, pk) {
     var bob = Math.round(Math.sin(S.t * 5 + pk.x) * 1.5), py = pk.y - 4 + bob;
-    shadow(g, pk.x, pk.y + 3, 5, 2);
+    shadow(g, pk.x, pk.y + 3, pk.type === 'gun' ? 9 : 5, 2);
+    if (pk.type === 'gun') {
+      var gr = gunSkinRamp(pk.gun);
+      dithDiscA(g, pk.dropped ? '#c8b89a' : BRASS, pk.x, py + 3, 13, 3);
+      ring(g, pk.x, py + 3, 12, 11, pk.dropped ? '#c8b89a' : BRASS_L);
+      R(g, OUT, pk.x - 12, py - 7, 24, 15); R(g, '#1c1510', pk.x - 11, py - 6, 22, 13);
+      R(g, pk.dropped ? '#5a4a38' : BRASS_D, pk.x - 11, py - 6, 22, 1);
+      if (window.GunVariants) GunVariants.draw(g, pk.gun, pk.x - 9, py - 5, 1, { ramp: [gr.l, gr.d, gr.b, gr.h] });
+      if (!pk.dropped) { PX(g, '#fff6d8', pk.x - 13, py - 9); PX(g, BRASS_L, pk.x + 12, py - 9); }
+      return;
+    }
     if (pk.type === 'coin') { R(g, OUT, pk.x - 4, py - 4, 8, 8); R(g, BRASS_D, pk.x - 3, py - 3, 6, 6); R(g, BRASS, pk.x - 2, py - 2, 4, 4); R(g, BRASS_L, pk.x - 2, py - 2, 2, 2); }
     else if (pk.type === 'ammo') { R(g, OUT, pk.x - 5, py - 4, 10, 8); R(g, '#4a525a', pk.x - 4, py - 3, 8, 6); R(g, '#9aa7b2', pk.x - 3, py - 2, 4, 2); R(g, BRASS, pk.x - 1, py, 3, 2); PX(g, BRASS_L, pk.x, py); }
     else { R(g, OUT, pk.x - 4, py - 4, 8, 8); R(g, '#c1121f', pk.x - 3, py - 3, 6, 6); R(g, '#e2443a', pk.x - 2, py - 2, 2, 2); R(g, '#6f9a4a', pk.x, py - 5, 2, 2); PX(g, '#ffd166', pk.x - 1, py - 3); }
@@ -3570,7 +3681,7 @@
       if (p0.cover) shadow(g, p0.x, p0.y + 4, p0.upright ? 10 : 12, p0.upright ? 3 : 2);
       else shadow(g, p0.x, p0.y + 4, p0.type === 'keg' ? 7 : 8, p0.type === 'keg' ? 2 : 3);
     }
-    for (i = 0; i < room.pickups.length; i++) shadow(g, room.pickups[i].x, room.pickups[i].y + 2, 4, 1);
+    for (i = 0; i < room.pickups.length; i++) { var pk0 = room.pickups[i]; shadow(g, pk0.x, pk0.y + 2, pk0.type === 'gun' ? 8 : 4, pk0.type === 'gun' ? 2 : 1); }
     if (room.shrine) shadow(g, room.shrine.x, room.shrine.y + 6, 13, 3);
     if (room.payoff && room.payoff.revealed) shadow(g, room.payoff.x, room.payoff.y - 4, 11, 3);
     for (i = 0; i < room.enemies.length; i++) { var e0 = room.enemies[i]; if (!e0.dead && e0.spawnT <= 0) shadow(g, e0.x, e0.y + 2, e0.kind === 'captain' ? 11 : 8, 3); }
@@ -3996,9 +4107,16 @@
     /* row 1: hearts + gold */
     for (i = 0; i < P.maxHp; i++) heartIcon(g, 13 + i * 13, 9, i < P.hearts);
     coinIcon(g, hx + 148, 9); text(g, 'x' + S.gold, hx + 158, 8, { color: 'gold', shadow: 'dark' });
-    /* row 2: weapon silhouette (equipped skin ramp) + name + 1/2/3 selector + ammo count */
-    drawGunSprite(g, gun.id, ramp, hx + 6, hy + 18, false);
-    text(g, gun.name, hx + 28, hy + 21, { color: P.gunFlash > 0 ? 'bone' : 'gold', shadow: 'dark' });
+    /* row 2: variant pixel icon (ramp + accent + ink outline) or base skin icon, compact badge, 1/2/3 selector, ammo */
+    var gvar = !!gun.variant, gnameX = gvar ? hx + 36 : hx + 28;
+    drawGunSprite(g, S.gun, ramp, hx + 5, hy + 18, false);
+    if (gvar) {
+      R(g, OUT, hx + 24, hy + 21, 8, 8); R(g, ramp.b, hx + 25, hy + 22, 6, 6);
+      PX(g, ramp.h, hx + 25, hy + 22); PX(g, ramp.l, hx + 30, hy + 27); PX(g, ramp.accent || ramp.h, hx + 27, hy + 24);
+    }
+    var gname = gun.short || gun.name, gmax = hx + 102 - gnameX;
+    if (window.Art && Art.textWidth) { var gcut = gname; while (gcut.length > 2 && Art.textWidth(gcut) > gmax) gcut = gcut.slice(0, -1); gname = gcut; }
+    text(g, gname, gnameX, hy + 21, { color: P.gunFlash > 0 ? 'bone' : 'gold', shadow: 'dark' });
     for (i = 0; i < ARSENAL_ORDER.length; i++) {
       var gi = ARSENAL_ORDER[i], gs = gunSpec(gi), tx = hx + 104 + i * 17, on = gi === gun.id;
       R(g, OUT, tx, hy + 17, 15, 15);
@@ -4238,7 +4356,7 @@
       text(ctx, 'EXPEDITION  TIER ' + S.tier, 6, 8, { color: 'brass', shadow: 'dark' });
       text(ctx, S.questName || '', 6, 20, { color: 'steel', shadow: 'dark' });
       text(ctx, 'ROOM ' + countCleared() + '/' + (S.graph ? S.graph.count : 0), 6, 32, { color: 'bone', shadow: 'dark' });
-      text(ctx, 'GUN ' + gunSpec(S.gun).name, 6, 44, { color: 'gold', shadow: 'dark' });
+      text(ctx, 'GUN ' + (gunSpec(S.gun).short || gunSpec(S.gun).name), 6, 44, { color: 'gold', shadow: 'dark' });
     }
     drawControls(ctx, L);
   }
@@ -4473,7 +4591,11 @@
         return o;
       })(),
       hp: P ? P.hearts : 0, maxHp: P ? P.maxHp : 0, ammo: P ? P.ammo : 0, maxAmmo: P ? P.maxAmmo : 0, gold: S.gold, roll: P ? +P.roll.toFixed(2) : 0, inv: P ? +P.inv.toFixed(2) : 0, digT: P ? +P.digT.toFixed(2) : 0,
-      gun: S.gun, gunName: gunSpec(S.gun).name, gunSkin: gunSkinRamp(S.gun).skin, gunRamp: (function () { var rr2 = gunSkinRamp(S.gun); return [rr2.l, rr2.d, rr2.b, rr2.h]; })(),
+      gun: S.gun, gunBase: gunSpec(S.gun).id, gunVariant: gunSpec(S.gun).variant, gunName: gunSpec(S.gun).name, gunBadge: gunSpec(S.gun).short,
+      gunAccent: gunSkinRamp(S.gun).accent || '', ownedGunVariants: (window.GunVariants ? GunVariants.owned().slice() : []),
+      gunPickups: r ? r.pickups.filter(function (p) { return p.type === 'gun'; }).map(function (p) { return { gun: p.gun, x: Math.round(p.x), y: Math.round(p.y), cd: +((p.cd || 0)).toFixed(2), armed: p.armed !== false, dropped: !!p.dropped, source: p.source || '' }; }) : [],
+      lastDrop: S.lastDrop || null,
+      gunSkin: gunSkinRamp(S.gun).skin, gunRamp: (function () { var rr2 = gunSkinRamp(S.gun); return [rr2.l, rr2.d, rr2.b, rr2.h]; })(),
       gunSpec: (function () { var gg = gunSpec(S.gun); return { id: gg.id, num: gg.num, cooldown: gg.cooldown, speed: gg.speed, dmg: gg.dmg, pellets: gg.pellets, spread: gg.spread, life: gg.life, kb: gg.kb, propDmg: gg.propDmg, sight: gg.sight, cost: gg.cost }; })(),
       shootCd: P ? +P.shootCd.toFixed(3) : 0, gunKick: P ? +P.gunKick.toFixed(3) : 0, gunFlash: P ? +P.gunFlash.toFixed(2) : 0,
       telegraph: (function () { if (!P || !r) return { on: false, len: 0 }; var ap = aimPoint(r, P); var sl = sightline(r, P, ap.x, ap.y); return { on: sl.on, len: sl.len }; })(),
@@ -4618,13 +4740,21 @@
       vSeam: +vSeam.toFixed(3), vInner: +vInner.toFixed(3), vRatio: vInner ? +(vSeam / vInner).toFixed(3) : 0, vN: vn
     };
   }
+  function dropGun(id, x, y) {
+    if (!S.open || !S.room || !S.P) return null;
+    var eq = eqGunId(id);
+    var pk = gunPickupAt(eq, x === undefined ? S.P.x + 6 : x, y === undefined ? S.P.y + 2 : y, { cd: 0, source: 'test' });
+    return pk ? { gun: pk.gun, x: Math.round(pk.x), y: Math.round(pk.y) } : null;
+  }
   window.Dungeon = {
     open: function (o) { if (window.Extras && Extras.open) Extras.open('dungeon', o || {}); else { startRun(o || {}); } },
     close: leaveToIsland2,
     active: function () { return !!S.open; },
     info: info, warp: warp, reveal: reveal, slay: slay, poke: poke, boom: boom, enemyShot: enemyShot, seams: seams, edge: edgeList,
     guns: function () { return ARSENAL_ORDER.map(function (id) { var g = ARSENAL[id]; return { id: g.id, name: g.name, num: g.num, slot: g.slot, cooldown: g.cooldown, speed: g.speed, dmg: g.dmg, pellets: g.pellets, spread: g.spread, life: g.life, kb: g.kb, propDmg: g.propDmg, sight: g.sight, cost: g.cost, desc: g.desc }; }); },
-    gun: function () { return S.gun; }, setGun: setGun,
+    gun: function () { return S.gun; }, setGun: setGun, dropGun: dropGun, dropFind: findDrop,
+    variants: function () { return window.GunVariants ? GunVariants.VARIANTS.slice() : []; },
+    ownedVariants: function () { return window.GunVariants ? GunVariants.owned().slice() : []; },
     configFor: function (id, o) { return islandConfig(id, o); },
     pilots: function () { return Object.keys(PILOTS); },
     archetypes: function () { return Object.keys(ARCH); }

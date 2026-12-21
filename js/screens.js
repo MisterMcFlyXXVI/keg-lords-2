@@ -376,11 +376,14 @@
         hot.push({ x: 8, y: barY, w: bwS, h: barH, fn: function () { g.tavernScroll = Math.max(0, (g.tavernScroll || 0) - 360); } });
         hot.push({ x: 8 + bwS + 8, y: barY, w: bwS, h: barH, fn: function () { g.tavernScroll = Math.min(maxScroll, (g.tavernScroll || 0) + 360); } });
       }
-      var gap = 6, fw = Math.floor((464 - 3 * gap) / 4);
-      var fl = [['CLOSE', 'close'], ['COMMEND', 'commend'], ['PETS', 'pets'], ['ACCOUNT', 'account']];
+      var gap = 6, fw = Math.floor((464 - 4 * gap) / 5);
+      var fl = [['CLOSE', 'close'], ['ARMORY', 'armory'], ['COMMEND', 'commend'], ['PETS', 'pets'], ['ACCOUNT', 'account']];
       for (var fi = 0; fi < fl.length; fi++) {
         var fx = 8 + fi * (fw + gap);
-        mBtn(ctx, fl[fi][0], fx, by, fw, footerH, fl[fi][1] === 'close', fl[fi][1] === 'account' ? 'steel' : undefined);
+        var fsc2 = Art.textWidth(fl[fi][0], 2) <= fw - 8 ? 2 : 1;
+        Art.panel(ctx, fx, by, fw, footerH, 'hud');
+        if (fl[fi][1] === 'close') { rr(ctx, P.brass, fx + 1, by + 1, fw - 2, 2); rr(ctx, P.brass, fx + 1, by + footerH - 3, fw - 2, 2); }
+        Art.text(ctx, fl[fi][0], fx + fw / 2, by + Math.round((footerH - (fsc2 === 2 ? 14 : 7)) / 2), { color: fl[fi][1] === 'close' ? 'brass' : fl[fi][1] === 'armory' ? 'gold' : fl[fi][1] === 'account' ? 'steel' : 'bone', align: 'center', scale: fsc2, shadow: 'dark' });
         hot.push({ x: fx, y: by, w: fw, h: footerH, act: fl[fi][1] });
       }
       return hot;
@@ -424,7 +427,7 @@
     mBtn(ctx, 'REST AND SAVE VOYAGE', rx, 210, rw, 42, true);
     hot.push({ x: rx, y: 210, w: rw, h: 42, act: 'rest' });
     var fnd = !!(window.Crew && Crew.isFounder && Crew.isFounder());
-    var lfl = [['CLOSE', 'close'], ['COMMEND', 'commend'], ['PETS', 'pets'], ['ACCOUNT', 'account']];
+    var lfl = [['CLOSE', 'close'], ['ARMORY', 'armory'], ['COMMEND', 'commend'], ['PETS', 'pets'], ['ACCOUNT', 'account']];
     if (fnd) lfl.push(['RESET', 'resetcrew']);
     var fbGap = 4, fbW = Math.floor((rw - fbGap * (lfl.length - 1)) / lfl.length);
     for (var fb = 0; fb < lfl.length; fb++) {
@@ -860,6 +863,9 @@
       Art.text(ctx, '[RESET CREW]', 400, 306, { color: 'white', align: 'center', shadow: 'dark' });
       hot.push({ x: 340, y: 302, w: 120, h: 14, act: 'resetcrew', index: 1 });
     }
+    Art.panel(ctx, 20, 196, 68, 18, 'dark');
+    Art.text(ctx, 'ARMORY', 54, 201, { color: 'gold', align: 'center', shadow: 'dark' });
+    hot.push({ x: 20, y: 196, w: 68, h: 18, act: 'armory' });
     Art.panel(ctx, 330, 300, 138, 18, 'parch');
     Art.text(ctx, 'ACCOUNT & CREW', 399, 305, { color: 'dark', align: 'center', shadow: null });
     hot.push({ x: 330, y: 300, w: 138, h: 18, act: 'account' });

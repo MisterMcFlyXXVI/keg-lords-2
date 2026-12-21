@@ -153,6 +153,14 @@
     if (e.peg) { var pg = skinOf(TSK, e.peg).c; var px = side ? 12 : 17; r(pg[0], px, 27, 5, 11); r(pg[2], px + 1, 28, 3, 9); r(pg[3], px + 1, 28, 1, 9); r(pg[0], px - 1, 36, 7, 2); r(pg[1], px, 37, 5, 1); }
   }
   function skinCol(slot) { var id = TW().eq[slot]; return id ? skinOf(TSK, id).c : null; }
+  /* 4-tone ramp for a GUNS tab row icon: variant ramp, or the base gun's equipped skin ramp */
+  function gunItemRamp(m) {
+    if (!window.GunVariants) return skinOf(WSK, 'sailor').c;
+    var r = GunVariants.resolve(m.val);
+    if (r.variant) return r.variant.ramp;
+    var slot = r.base === 'eye_of_reach' ? 'w_eye' : r.base === 'blunderbuss' ? 'w_blunder' : 'w_flint';
+    return skinOf(WSK, TW().eq[slot] || 'sailor').c;
+  }
 
   /* ------------------------------------------------------------ catalogue */
   function mk(o) { return o; }
@@ -256,14 +264,46 @@
       { id: 'eye_of_reach', name: 'EYE OF REACH', num: 2, slot: 'w_eye', desc: 'LONG-RANGE PRECISION - HEAVY BOLT, SLOW RELOAD' },
       { id: 'blunderbuss', name: 'BLUNDERBUSS', num: 3, slot: 'w_blunder', desc: 'CLOSE SCATTER - SIX PELLETS, HEAVY KNOCKBACK, SHORT FALLOFF' }
     ];
-    wp.push({ id: 'guns', name: 'GUNS', items: gunDefs.map(function (g) {
+    /* GUNS tab: 3 free base guns + the 96-variant catalog (3 shop skins per base, 29 finds each).
+       Shopping a shop variant buys and equips it immediately; history recall of any owned variant is
+       blocked here (outpost) and lives only on the K-11 Hideout armory rack. */
+    var gunItems = gunDefs.map(function (g) {
       var pwKey = g.id === 'eye_of_reach' ? 'eye' : g.id;
       return { id: 'gun_' + g.id, name: g.name, price: 0, desc: g.desc, pv: { weapon: pwKey, skin: TW().eq[g.slot] || 'sailor' }, slot: 'gun', val: g.id, req: 0,
         has: function () { return true; },
         worn: function () { return (TW().eq.gun || 'flintlock') === g.id; },
         buy: function () { this.equip(); return { ok: true, msg: g.name + ' EQUIPPED' }; },
-        equip: function () { TW().eq.gun = g.id; Extras.save(); return true; } };
-    }) });
+        equip: function () { TW().eq.gun = g.id; Extras.save(); try { if (window.Dungeon && Dungeon.setGun) Dungeon.setGun(g.id, true); } catch (e) { } return true; } };
+    });
+    if (window.GunVariants) {
+      var GV = GunVariants;
+      GV.VARIANTS.forEach(function (v) {
+        var gd = gunDefs.filter(function (x) { return x.id === v.base; })[0] || gunDefs[0];
+        var pwKey2 = v.base === 'eye_of_reach' ? 'eye' : v.base;
+        var baseSlot = gd.slot;
+        gunItems.push({
+          id: 'gv_' + v.id, name: v.name, price: v.shop ? v.price : 0, desc: v.desc,
+          pv: { weapon: pwKey2, variant: v.id, skin: TW().eq[baseSlot] || 'sailor' }, slot: 'gun', val: v.id,
+          variantId: v.id, find: !v.shop, shop: v.shop, req: 0, equipMsg: 'RECALL ONLY AT THE K-11 HIDEOUT ARMORY RACK',
+          has: function () { return GV.isOwned(v.id); },
+          worn: function () { return (TW().eq.gun || 'flintlock') === v.id; },
+          buy: function () {
+            if (!v.shop) return { ok: false, msg: 'FIND IT IN CHESTS, SHRINES, VAULTS, RAIDS OR COMMENDATIONS' };
+            if (GV.isOwned(v.id)) return { ok: false, msg: 'ALREADY OWNED - RECALL AT THE K-11 HIDEOUT RACK' };
+            if (!Crew.spendPersonal(v.price)) return { ok: false, msg: 'NOT ENOUGH PERSONAL GOLD' };
+            GV.addOwned(v.id); TW().eq.gun = v.id; Extras.save();
+            try { if (window.Dungeon && Dungeon.setGun) Dungeon.setGun(v.id, true); } catch (e) { }
+            return { ok: true, msg: v.name + ' BOUGHT AND EQUIPPED' };
+          },
+          equip: function () {
+            var r = GV.tryRecall(v.id, 'outpost');
+            if (!r.ok) { this.equipMsg = r.msg; return false; }
+            return true;
+          }
+        });
+      });
+    }
+    wp.push({ id: 'guns', name: 'GUNS', items: gunItems });
     wp.push({ id: 'cut', name: 'CUTLASS', items: ids(['bl_steel', 'bl_gold', 'bl_flint', 'bl_bone'].concat(WSK.map(function (k) { return 'bl_' + k.id; })).map(function (i) { var it = cosItem(i, { weapon: 'cutlass' }); if (it) { var v = Cosmetics.find(i).val; it.pv.skin = skinOf(WSK, v).id === v ? v : v === 'gold' ? 'gilded' : v === 'bone' ? 'sailor' : 'sovereign'; if (v === 'steel') it.pv.skin = 'sailor'; } return it; })) });
     [['flint', 'FLINTLOCK', 'flintlock', 1.3], ['blunder', 'BLUNDERBUSS', 'blunderbuss', 1.6], ['eye', 'EYE-OF-REACH', 'eye', 1.4]].forEach(function (w) {
       wp.push({ id: w[0], name: w[1], items: WSK.map(function (k) { return twItem('w_' + w[0] + '_' + k.id, k.n + ' ' + w[1], Math.round(k.p * w[3] / 10) * 10, 'w_' + w[0], k.id, 'A ' + k.n + ' FINISH FOR YOUR ' + w[1] + '.', { weapon: w[2], skin: k.id }); }) });
@@ -370,7 +410,21 @@
       }
       if (!drewPv) { var c = sloopPreview(pv); if (c) { var sc = Math.min((w - 8) / c.width, 0.92); ctx.drawImage(c, Math.round(cx - c.width * sc / 2), Math.round(y + 26 + bobP), Math.round(c.width * sc), Math.round(c.height * sc)); } }
       T(ctx, 'MOORED AT THE PIER', cx, y + 6, 'teal', 'center');
-    } else if (pv.weapon) { R(ctx, x + 6, y + 18, w - 12, 80, '#14202a'); for (var j = 0; j < 4; j++) R(ctx, x + 6, y + 18 + j * 20, w - 12, 1, '#1f3040'); drawSpr(ctx, pv.weapon === 'cutlass' ? 'cutlass' : pv.weapon, cx - 48, y + 22, 3, skinOf(WSK, pv.skin).c); T(ctx, 'ON THE RACK', cx, y + 6, 'teal', 'center'); }
+    } else if (pv.weapon) {
+      R(ctx, x + 6, y + 18, w - 12, 80, '#14202a'); for (var j = 0; j < 4; j++) R(ctx, x + 6, y + 18 + j * 20, w - 12, 1, '#1f3040');
+      if (pv.variant && window.GunVariants) {
+        var vpv = GunVariants.get(pv.variant) || GunVariants.resolve(pv.variant).variant;
+        if (vpv) {
+          /* pixel-only variant preview: base silhouette at 5x with ramp + accent swatches */
+          GunVariants.draw(ctx, vpv.id, cx - 45, y + 30, 5, { ramp: skinOf(WSK, pv.skin).c });
+          for (var sw = 0; sw < 4; sw++) { R(ctx, '#14100d', cx - 30 + sw * 15, y + 84, 12, 8); R(ctx, vpv.ramp[sw], cx - 29 + sw * 15, y + 85, 10, 6); }
+          R(ctx, '#14100d', cx + 36, y + 82, 12, 12); R(ctx, vpv.accent, cx + 37, y + 83, 10, 10); R(ctx, vpv.accent2, cx + 39, y + 85, 6, 6);
+          T(ctx, 'VARIANT ON THE RACK', cx, y + 6, 'teal', 'center');
+        }
+      } else {
+        drawSpr(ctx, pv.weapon === 'cutlass' ? 'cutlass' : pv.weapon, cx - 48, y + 22, 3, skinOf(WSK, pv.skin).c); T(ctx, 'ON THE RACK', cx, y + 6, 'teal', 'center');
+      }
+    }
     else if (pv.tool) { R(ctx, x + 6, y + 18, w - 12, 80, '#1d1a14'); drawSpr(ctx, pv.tool === 'lantern' ? 'lantern' : pv.tool, cx - 48, y + 22, 3, skinOf(TSK, pv.skin).c); if (pv.tool === 'lantern') { ctx.globalAlpha = 0.16 + 0.05 * Math.sin(t * 6); R(ctx, cx - 40, y + 26, 80, 70, '#ffb23a'); ctx.globalAlpha = 1; } T(ctx, 'ON THE COUNTER', cx, y + 6, 'teal', 'center'); }
     else if (pv.gear || pv.look) {
       R(ctx, x + 6, y + 18, w - 12, 100, '#2a1a1a'); R(ctx, x + 6, y + 112, w - 12, 8, '#4a2f1b');
@@ -414,7 +468,12 @@
   function cur() { var st = STORES[SH.store], tab = st.tabs[SH.tab]; return { st: st, tab: tab, items: tab.items, it: tab.items[clamp(SH.sel, 0, tab.items.length - 1)] }; }
   function act() {
     var c = cur(), it = c.it; if (!it) return;
-    if (it.has()) { if (it.up) { toast('ALREADY FITTED', 'teal'); return; } it.equip(); sfx('ui'); say2(it.worn() ? it.name + (SH.store === 'emporium' && it.id.indexOf('pet_') === 0 ? ' RIDES THE BOW' : ' EQUIPPED') : it.name + ' PUT AWAY', 'gold'); }
+    if (it.has()) {
+      if (it.up) { toast('ALREADY FITTED', 'teal'); return; }
+      var eqr = it.equip();
+      if (eqr === false) { sfx('error'); say2(it.equipMsg || 'CANNOT EQUIP', 'red'); return; }
+      sfx('ui'); say2(it.worn() ? it.name + (SH.store === 'emporium' && it.id.indexOf('pet_') === 0 ? ' RIDES THE BOW' : ' EQUIPPED') : it.name + ' PUT AWAY', 'gold');
+    }
     else { var r = it.buy(); if (r && r.ok) { sfx('buy'); say2(r.msg, 'gold'); } else { sfx('error'); say2(r ? r.msg : 'NOT AVAILABLE', 'red'); } }
   }
   function say2(m, col) { SH.msg = m; SH.col = col || 'gold'; SH.msgT = 2.2; toast(m, col || 'gold'); }
@@ -464,10 +523,22 @@
       var ix = start + i, m = items[ix]; if (!m) break;
       var sel = ix === SH.sel, own = m.has(), eq = own && m.worn(), lk = lockOf(m);
       R(ctx, 20, y, 300, 20, sel ? '#7a2b1e' : '#1a2430'); if (sel) R(ctx, 21, y + 1, 298, 2, '#a8482c'); R(ctx, 20, y, 300, 1, 'rgba(255,255,255,.06)'); R(ctx, 20, y + 19, 300, 1, sel ? '#f9c74f' : '#3f6f80');
-      var tag = eq ? 'WORN' : own ? 'OWN IT' : lk ? lk.tag : m.price > 0 ? m.price + ' G' : (m.earn ? 'EARN IT' : 'MILESTONE');
-      var tcol = eq ? 'gold' : own ? 'green' : lk ? 'red' : m.price > 0 ? (gold() >= m.price ? 'gold' : 'red') : 'teal';
-      var nw = Math.max(36, 312 - 28 - Art.textWidth(tag) - 6);
-      T(ctx, fitStr(m.name, nw), 28, y + 6, eq ? 'gold' : own ? 'grey' : lk ? 'grey' : 'white', 'left');
+      var gunRow = st.id === 'guns' && window.GunVariants && m.slot === 'gun';
+      var gvItem = gunRow ? GunVariants.get(m.val) : null;
+      var nameX = gunRow ? 44 : 28;
+      if (gunRow) GunVariants.draw(ctx, m.val, 22, y + 5, 1, { ramp: gunItemRamp(m) });
+      var tag, tcol;
+      if (gvItem) {
+        if (eq) { tag = 'WORN'; tcol = 'gold'; }
+        else if (own) { tag = 'K-11 RACK'; tcol = 'teal'; }
+        else if (gvItem.shop) { tag = gvItem.price + ' G'; tcol = gold() >= gvItem.price ? 'gold' : 'red'; }
+        else { tag = 'FIND'; tcol = 'teal'; }
+      } else {
+        tag = eq ? 'WORN' : own ? 'OWN IT' : lk ? lk.tag : m.price > 0 ? m.price + ' G' : (m.earn ? 'EARN IT' : 'MILESTONE');
+        tcol = eq ? 'gold' : own ? 'green' : lk ? 'red' : m.price > 0 ? (gold() >= m.price ? 'gold' : 'red') : 'teal';
+      }
+      var nw = Math.max(36, 312 - nameX - Art.textWidth(tag) - 6);
+      T(ctx, fitStr(m.name, nw), nameX, y + 6, eq ? 'gold' : own ? 'grey' : lk ? 'grey' : 'white', 'left');
       T(ctx, tag, 312, y + 6, tcol, 'right');
       (function (ixx) { hot.push({ x: 20, y: y, w: 300, h: 20, fn: function () { if (SH.sel === ixx) act(); else { SH.sel = ixx; sfx('ui'); } } }); })(ix);
       y += step;
@@ -483,8 +554,9 @@
       T(ctx, it.name, 402, listY + 132, 'gold', 'center');
       T(ctx, it.price ? it.price + ' G' : 'FREE', 402, listY + 142, 'white', 'center');
       var own2 = it.has(), lk2 = lockOf(it);
-      var lab = own2 ? (it.up ? 'FITTED' : it.worn() ? 'TAKE OFF' : 'EQUIP') : lk2 ? 'LOCKED' : it.price > 0 ? 'BUY' : (it.earn ? 'EARN IT' : 'EQUIP');
-      btn(hot, ctx, 346, listY + 153, 112, 16, lab, act, { color: own2 ? 'green' : lk2 ? 'red' : it.price > 0 ? (gold() >= it.price ? 'gold' : 'red') : 'teal' });
+      var lab = own2 ? (it.up ? 'FITTED' : it.worn() ? 'TAKE OFF' : 'EQUIP') : lk2 ? 'LOCKED' : it.find ? 'FIND' : it.price > 0 ? 'BUY' : (it.earn ? 'EARN IT' : 'EQUIP');
+      if (it.variantId && own2 && !it.worn()) lab = 'K-11 RACK';
+      btn(hot, ctx, 346, listY + 153, 112, 16, lab, act, { color: it.variantId && !own2 && !it.price ? 'teal' : own2 ? 'green' : lk2 ? 'red' : it.price > 0 ? (gold() >= it.price ? 'gold' : 'red') : 'teal' });
       Art.panel(ctx, 96, 238, 288, 42, 'parch');
       if (lk2) {
         Art.wrap(lk2.msg + ' - ' + lk2.how, 46).slice(0, 3).forEach(function (ln, k) { T(ctx, ln, 240, 243 + k * 11, 'red', 'center', null); });
@@ -533,5 +605,194 @@
     if (!s || !STORES[s]) s = 'ship';
     Extras.open('shop', { store: s });
   }
+  /* ------------------------------------------------------------ K-11 Hideout armory rack
+     The ONLY place that can recall any gun variant in ownedGunVariants. Full-bleed native
+     mobile page (>=44 CSS px touch rows/tabs/buttons, zero overlap) with a 480x320 desktop fallback. */
+  var AR = { tab: 0, page: 0, msg: '', msgT: 0, t: 0, boxes: [] };
+  function arSay(m) { AR.msg = String(m || ''); AR.msgT = 2.4; toast(AR.msg, 'gold'); }
+  function arFit(str, maxW, sc) {
+    str = String(str); sc = sc || 1;
+    if (!maxW || maxW < 12) return str;
+    if (Art.textWidth(str, sc) <= maxW) return str;
+    while (str.length > 3 && Art.textWidth(str.slice(0, str.length - 1) + '..', sc) > maxW) str = str.slice(0, str.length - 1);
+    return str + '..';
+  }
+  function arRamp(item) {
+    if (item.v) return item.v.ramp;
+    var info = GunVariants.BASE[item.id] || GunVariants.BASE.flintlock;
+    return skinOf(WSK, TW().eq[info.slot] || 'sailor').c;
+  }
+  function arList() {
+    var base = GunVariants.BASES[AR.tab] || 'flintlock';
+    var out = [{ kind: 'base', id: base, name: GunVariants.BASE[base].name }];
+    GunVariants.byBase(base).forEach(function (v) { out.push({ kind: 'variant', id: v.id, v: v, name: v.name }); });
+    return out;
+  }
+  function arEquip(id, ctx) {
+    var r = GunVariants.tryRecall(id, ctx || GunVariants.context());
+    if (r.ok) { arSay(r.msg.replace(' EQUIPPED', ' EQUIPPED AT THE K-11 RACK')); sfx('ui'); }
+    else { sfx('error'); arSay(r.msg); }
+    return r;
+  }
+  function arAct(item) {
+    if (!item) return false;
+    var eq = TW().eq.gun || 'flintlock';
+    if (item.kind === 'base') {
+      if (eq === item.id) { arSay(item.name + ' ALREADY EQUIPPED'); return true; }
+      return !!arEquip(item.id).ok;
+    }
+    var v = item.v;
+    if (eq === v.id) { arSay(v.name + ' ALREADY EQUIPPED'); return true; }
+    if (GunVariants.isOwned(v.id)) return !!arEquip(v.id).ok;
+    if (v.shop) {
+      if (!Crew.spendPersonal(v.price)) { sfx('error'); arSay('NOT ENOUGH PERSONAL GOLD'); return false; }
+      GunVariants.addOwned(v.id);
+      var rr2 = arEquip(v.id);
+      if (rr2.ok) { AR.msg = v.name + ' BOUGHT - SWAPPED AT THE K-11 RACK'; AR.msgT = 2.4; toast(AR.msg, 'gold'); sfx('buy'); }
+      return !!rr2.ok;
+    }
+    sfx('error'); arSay('FIND IT IN CHESTS, SHRINES, VAULTS, RAIDS OR COMMENDATIONS');
+    return false;
+  }
+  function armoryDraw(ctx, g, hot, mobile) {
+    var V = window.Viewport || { w: W, h: H, portrait: false, mobile: false };
+    var port = mobile && !!V.portrait, vw = mobile ? V.w : W, vh = mobile ? V.h : H;
+    var padX = 8;
+    AR.boxes = [];
+    function addBox(kind, x, y, w, h, fn) {
+      AR.boxes.push({ kind: kind, x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) });
+      if (hot) hot.push({ x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h), fn: fn });
+    }
+    /* dark hold timber backdrop with brass trim (pixel art only) */
+    R(ctx, 0, 0, vw, vh, '#100c09');
+    for (var py = 0; py < vh; py += mobile ? 24 : 16) R(ctx, 0, py, vw, 1, '#1a130e');
+    R(ctx, '#2b2119', 0, 0, vw, 3); R(ctx, '#8a6a22', 0, 3, vw, 1);
+    var topY = port ? 6 : 4, headH = port ? 78 : (mobile ? 26 : 24);
+    Art.panel(ctx, padX, topY, vw - padX * 2, headH, 'hud');
+    R(ctx, '#d4a84f', padX + 1, topY + 1, vw - padX * 2 - 2, 2);
+    if (port) {
+      Art.text(ctx, 'K-11 HIDEOUT ARMORY', padX + 12, topY + 8, { color: 'brass', scale: 2, shadow: 'dark' });
+      Art.text(ctx, 'RECALL RACK - K-11 ONLY', padX + 12, topY + 30, { color: 'steel', scale: 2, shadow: 'dark' });
+      Art.text(ctx, 'OWNED ' + GunVariants.owned().length + '/96 GUNS', padX + 12, topY + 56, { color: 'teal', scale: 1, shadow: 'dark' });
+      Art.text(ctx, gold() + ' G', vw - padX - 12, topY + 8, { color: 'gold', scale: 2, shadow: 'dark', align: 'right' });
+    } else if (mobile) {
+      Art.text(ctx, 'K-11 HIDEOUT ARMORY', padX + 8, topY + 6, { color: 'brass', scale: 2, shadow: 'dark' });
+      Art.text(ctx, 'RECALL RACK', padX + 272, topY + 9, { color: 'steel', scale: 1, shadow: 'dark' });
+      Art.text(ctx, gold() + ' G', vw - padX - 10, topY + 6, { color: 'gold', scale: 2, shadow: 'dark', align: 'right' });
+    } else {
+      Art.text(ctx, 'K-11 HIDEOUT ARMORY', padX + 8, topY + 8, { color: 'brass', scale: 1, shadow: 'dark' });
+      Art.text(ctx, gold() + ' G', vw - padX - 8, topY + 8, { color: 'gold', scale: 1, shadow: 'dark', align: 'right' });
+    }
+    /* base-gun tabs */
+    var tabY = topY + headH + 4, tabH = port ? 56 : (mobile ? 37 : 30);
+    var gap = port ? 6 : (mobile ? 4 : 4);
+    var tabW = Math.floor((vw - padX * 2 - gap * 2) / 3);
+    var tabSc = mobile ? 2 : 1;
+    for (var ti = 0; ti < 3; ti++) {
+      var bx = padX + ti * (tabW + gap), on = AR.tab === ti;
+      Art.panel(ctx, bx, tabY, tabW, tabH, on ? 'parch' : 'hud');
+      if (on) { R(ctx, '#f0d089', bx + 1, tabY + 1, tabW - 2, 2); R(ctx, '#8a6a22', bx + 1, tabY + tabH - 3, tabW - 2, 2); }
+      var tl = GunVariants.BASES[ti] === 'eye_of_reach' ? 'EYE OF REACH' : GunVariants.BASES[ti].toUpperCase();
+      tl = arFit(tl, tabW - 6, tabSc);
+      Art.text(ctx, tl, bx + tabW / 2, tabY + Math.round((tabH - (tabSc === 2 ? 14 : 7)) / 2), { color: on ? 'ink' : 'gold', align: 'center', scale: tabSc, shadow: on ? null : 'dark' });
+      (function (ii) { addBox('tab' + ii, bx, tabY, tabW, tabH, function () { AR.tab = ii; AR.page = 0; AR.msg = ''; sfx('ui'); }); })(ti);
+    }
+    /* rows of base gun + its 32 variants */
+    var rowTop = tabY + tabH + (mobile ? 6 : 4);
+    var rowH = port ? 56 : (mobile ? 37 : 28), rowGap = port ? 4 : 2;
+    var btnH = port ? 56 : (mobile ? 38 : 30);
+    var footY = vh - (mobile ? 6 : 4) - btnH;
+    var navY = port ? footY - 8 - btnH : footY;
+    var listBottom = (port ? navY : footY) - (mobile ? 6 : 4);
+    var per = Math.max(1, Math.floor((listBottom - rowTop + rowGap) / (rowH + rowGap)));
+    var all = arList();
+    var pages = Math.max(1, Math.ceil(all.length / per));
+    if (AR.page >= pages) AR.page = pages - 1; if (AR.page < 0) AR.page = 0;
+    var start = AR.page * per;
+    var eq = TW().eq.gun || 'flintlock';
+    var rowSc = mobile ? 2 : 1;
+    for (var ri = 0; ri < per; ri++) {
+      var it = all[start + ri]; if (!it) break;
+      var ry = rowTop + ri * (rowH + rowGap);
+      var isOwn = it.kind === 'base' ? true : GunVariants.isOwned(it.id);
+      var isEq = eq === it.id;
+      Art.panel(ctx, padX, ry, vw - padX * 2, rowH, isEq ? 'parch' : 'hud');
+      if (isEq) { R(ctx, '#f0d089', padX + 1, ry + 1, vw - padX * 2 - 2, 2); R(ctx, '#8a6a22', padX + 1, ry + rowH - 3, vw - padX * 2 - 2, 2); }
+      var iconY = ry + Math.round((rowH - 20) / 2);
+      GunVariants.draw(ctx, it.id, padX + 10, iconY, 2, { ramp: arRamp(it) });
+      var tag, tcol;
+      if (isEq) { tag = 'EQUIPPED'; tcol = 'ink'; }
+      else if (it.kind === 'base') { tag = 'EQUIP'; tcol = 'gold'; }
+      else if (isOwn) { tag = 'EQUIP'; tcol = 'green'; }
+      else if (it.v.shop) { tag = 'BUY ' + it.v.price + ' G'; tcol = gold() >= it.v.price ? 'gold' : 'red'; }
+      else { tag = 'FIND'; tcol = 'teal'; }
+      var nameX = padX + 10 + 36 + 8;
+      var tagW = Art.textWidth(tag, rowSc);
+      var maxName = vw - padX - 12 - tagW - 18 - nameX;
+      var ty = ry + Math.round((rowH - (rowSc === 2 ? 14 : 7)) / 2);
+      Art.text(ctx, arFit(it.name, maxName, rowSc), nameX, ty, { color: isEq ? 'ink' : (isOwn ? 'bone' : 'steel'), scale: rowSc, shadow: isEq ? null : 'dark' });
+      Art.text(ctx, tag, vw - padX - 12, ty, { color: tcol, align: 'right', scale: rowSc, shadow: isEq ? null : 'dark' });
+      (function (item) { addBox('row:' + item.id, padX, ry, vw - padX * 2, rowH, function () { arAct(item); }); })(it);
+    }
+    /* footer: PREV / NEXT / page + CLOSE, all thumb-sized and non-overlapping */
+    var fsc = mobile ? 2 : 1;
+    if (port) {
+      var bw = 150, ptx = padX;
+      Art.panel(ctx, ptx, navY, bw, btnH, 'hud');
+      Art.text(ctx, 'PREV', ptx + bw / 2, navY + 21, { color: AR.page > 0 ? 'gold' : 'grey', align: 'center', scale: 2, shadow: 'dark' });
+      addBox('prev', ptx, navY, bw, btnH, function () { if (AR.page > 0) { AR.page--; sfx('ui'); } });
+      var ntx = ptx + bw + 8;
+      Art.panel(ctx, ntx, navY, bw, btnH, 'hud');
+      Art.text(ctx, 'NEXT', ntx + bw / 2, navY + 21, { color: AR.page < pages - 1 ? 'gold' : 'grey', align: 'center', scale: 2, shadow: 'dark' });
+      addBox('next', ntx, navY, bw, btnH, function () { if (AR.page < pages - 1) { AR.page++; sfx('ui'); } });
+      Art.text(ctx, 'PAGE ' + (AR.page + 1) + '/' + pages, vw - padX - 12, navY + 21, { color: 'bone', align: 'right', scale: 2, shadow: 'dark' });
+      Art.panel(ctx, padX, footY, vw - padX * 2, btnH, 'hud');
+      R(ctx, '#d4a84f', padX + 1, footY + 1, vw - padX * 2 - 2, 2); R(ctx, '#8a6a22', padX + 1, footY + btnH - 3, vw - padX * 2 - 2, 2);
+      Art.text(ctx, 'CLOSE', vw / 2, footY + 21, { color: 'bone', align: 'center', scale: 2, shadow: 'dark' });
+      addBox('close', padX, footY, vw - padX * 2, btnH, function () { Extras.close(); });
+    } else {
+      var bw2 = mobile ? 84 : 70, gapF = 6;
+      Art.panel(ctx, padX, footY, bw2, btnH, 'hud');
+      Art.text(ctx, 'PREV', padX + bw2 / 2, footY + Math.round((btnH - (fsc === 2 ? 14 : 7)) / 2), { color: AR.page > 0 ? 'gold' : 'grey', align: 'center', scale: fsc, shadow: 'dark' });
+      addBox('prev', padX, footY, bw2, btnH, function () { if (AR.page > 0) { AR.page--; sfx('ui'); } });
+      var nx = padX + bw2 + gapF;
+      Art.panel(ctx, nx, footY, bw2, btnH, 'hud');
+      Art.text(ctx, 'NEXT', nx + bw2 / 2, footY + Math.round((btnH - (fsc === 2 ? 14 : 7)) / 2), { color: AR.page < pages - 1 ? 'gold' : 'grey', align: 'center', scale: fsc, shadow: 'dark' });
+      addBox('next', nx, footY, bw2, btnH, function () { if (AR.page < pages - 1) { AR.page++; sfx('ui'); } });
+      Art.text(ctx, 'PAGE ' + (AR.page + 1) + '/' + pages, nx + bw2 + 12, footY + Math.round((btnH - (fsc === 2 ? 14 : 7)) / 2), { color: 'steel', scale: fsc, shadow: 'dark' });
+      var cw = mobile ? 150 : 110, cx2 = vw - padX - cw;
+      Art.panel(ctx, cx2, footY, cw, btnH, 'hud');
+      R(ctx, '#d4a84f', cx2 + 1, footY + 1, cw - 2, 2); R(ctx, '#8a6a22', cx2 + 1, footY + btnH - 3, cw - 2, 2);
+      Art.text(ctx, 'CLOSE', cx2 + cw / 2, footY + Math.round((btnH - (fsc === 2 ? 14 : 7)) / 2), { color: 'bone', align: 'center', scale: fsc, shadow: 'dark' });
+      addBox('close', cx2, footY, cw, btnH, function () { Extras.close(); });
+    }
+    return hot;
+  }
+  var ARM = {
+    overWorld: false,
+    open: function () { AR.page = 0; AR.msg = ''; AR.msgT = 0; AR.boxes = []; },
+    update: function (dt) { if (AR.msgT > 0) AR.msgT -= dt; AR.t += dt; },
+    mobileDraw: function (ctx, g, hot) { return armoryDraw(ctx, g, hot, true); },
+    draw: function (ctx, g, hot) { return armoryDraw(ctx, g, hot, false); },
+    close: function () { },
+    back: function () { Extras.close(); }
+  };
+  Extras.register('armory', ARM);
+  window.Armory = {
+    open: function () { Extras.open('armory', {}); },
+    close: function () { if (Extras.current && Extras.current() === 'armory') Extras.close(); },
+    state: function () {
+      return { active: !!(Extras.current && Extras.current() === 'armory'), context: GunVariants.context(), tab: AR.tab, page: AR.page, msg: AR.msg, boxes: AR.boxes.slice() };
+    },
+    equip: function (id, ctx) { return arEquip(id, ctx); },
+    act: function (id) {
+      var list = arList(), it = null;
+      for (var i = 0; i < list.length; i++) if (list[i].id === id) it = list[i];
+      return arAct(it);
+    },
+    setTab: function (i) { AR.tab = Math.max(0, Math.min(2, i | 0)); AR.page = 0; AR.msg = ''; },
+    setPage: function (p) { AR.page = Math.max(0, p | 0); },
+    list: arList
+  };
   window.Town = { gear: gear, skinCol: skinCol, petFx: petFx, build: build, STORES: STORES, SETS: SETS, WSK: WSK, TSK: TSK, drawSpr: drawSpr, SPR: SPR, townOf: townOf, listOf: listOf, storeFor: storeFor, open: openStore };
 })();

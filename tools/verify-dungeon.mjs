@@ -581,7 +581,7 @@ async function runView(browser, view, baseUrl) {
         await page.keyboard.up('KeyZ');
         await page.waitForTimeout(240);
         arsenal.profiles[g.id] = {
-          ammo0: p0.ammo, ammo1: mid.ammo, shots: mid.playerShots, shootCd: mid.shootCd, gunSpec: mid.gunSpec,
+          ammo0: p0.ammo, ammo1: mid.ammo, shots: mid.playerShots.filter((s) => !s.gun || s.gun === g.id), shootCd: mid.shootCd, gunSpec: mid.gunSpec,
           telegraph: mid.telegraph, gunKick: mid.gunKick, skin: mid.gunSkin, name: mid.gunName, hud: mid.hud
         };
       }
@@ -620,15 +620,17 @@ async function runView(browser, view, baseUrl) {
       const armory = await page.evaluate(() => {
         if (!Town.STORES.weapons) Town.build();
         const st = Town.STORES.weapons, tab = st ? st.tabs.find((t) => t.id === 'guns') : null;
-        const items = tab ? tab.items.map((i) => ({ id: i.id, name: i.name, price: i.price, has: i.has(), worn: i.worn(), pv: i.pv })) : [];
+        const items = tab ? tab.items.map((i) => ({ id: i.id, name: i.name, price: i.price, has: i.has(), worn: i.worn(), pv: !!i.pv, variantId: i.variantId || '', shop: !!i.shop })) : [];
         let ok = false;
         if (tab) { const it = tab.items.find((x) => x.id === 'gun_blunderbuss'); if (it) { it.equip(); ok = true; } }
         return { tabs: st ? st.tabs.map((t) => t.id) : [], items, ok, eq: (Extras.S().town && Extras.S().town.eq) ? Extras.S().town.eq.gun : null };
       });
       arsenal.armory = armory;
-      check('Weaponsmith armory lists the 3-gun GUNS tab and equips the blunderbuss loadout',
-        armory.tabs[0] === 'guns' && armory.items.length === 3 && armory.items.every((i) => i.price === 0 && i.has) && armory.ok && armory.eq === 'blunderbuss',
-        'tabs=' + armory.tabs.join(',') + ' items=' + armory.items.map((i) => i.id + ':' + i.price + 'G').join(', ') + ' eq=' + armory.eq);
+      const armBase = armory.items.filter((i) => /^gun_/.test(i.id));
+      const armVar = armory.items.filter((i) => i.variantId);
+      check('Weaponsmith GUNS tab lists 3 base guns + 96 variants (3 shop/base, 29 finds/base) and equips the blunderbuss loadout',
+        armory.tabs[0] === 'guns' && armory.items.length === 99 && armBase.length === 3 && armBase.every((i) => i.price === 0 && i.has) && armVar.length === 96 && armVar.filter((i) => i.shop).length === 9 && armVar.filter((i) => !i.shop).length === 87 && armory.ok && armory.eq === 'blunderbuss',
+        'tabs=' + armory.tabs.join(',') + ' items=' + armory.items.length + ' base=' + armBase.length + ' variants=' + armVar.length + ' eq=' + armory.eq);
       const worn = await page.evaluate(() => {
         if (Dungeon.active()) Dungeon.close(); return true;
       });
@@ -730,6 +732,233 @@ async function runView(browser, view, baseUrl) {
       check('gun fire pops per-gun muzzle FX with brass/ember sparks and leaves clean impact decals',
         muzzleSeen && partsMax >= 4 && Iimp.fx.impacts >= impStart + 1,
         'muzzle=' + muzzleGun + ' partsMax=' + partsMax + ' impacts ' + impStart + ' -> ' + Iimp.fx.impacts);
+      await page.evaluate(() => { if (Dungeon.active()) Dungeon.close(); });
+      await waitFor(() => !window.Dungeon.active(), null, 5000);
+    }
+
+    /* ---------- 6d. Gun variant catalog: 32/base, shop stock, pixel icons, hideout recall, drop-swap ---------- */
+    {
+      const src = {
+        dungeon: fs.readFileSync(path.join(ROOT, 'js', 'dungeon.js'), 'utf8'),
+        raid: fs.readFileSync(path.join(ROOT, 'js', 'fortraid.js'), 'utf8'),
+        commend: fs.readFileSync(path.join(ROOT, 'js', 'commend.js'), 'utf8')
+      };
+      check('find sources wired: chests, shrines, vaults, raids, commendations',
+        /findDrop\('shrine'/.test(src.dungeon) && /findDrop\('vault'/.test(src.dungeon) && /grantFind\('chest'/.test(src.dungeon) && /grantFind\('raid'/.test(src.raid) && /grantFind\('commendation'/.test(src.commend),
+        'shrine=' + /findDrop\('shrine'/.test(src.dungeon) + ' vault=' + /findDrop\('vault'/.test(src.dungeon) + ' chest=' + /grantFind\('chest'/.test(src.dungeon) + ' raid=' + /grantFind\('raid'/.test(src.raid) + ' commendation=' + /grantFind\('commendation'/.test(src.commend));
+      const cat = await page.evaluate(() => {
+        const GV = GunVariants, shopIds = {}, counts = {}, finds = {};
+        GV.BASES.forEach((b) => { shopIds[b] = GV.shopStock(b).map((v) => v.id); counts[b] = GV.byBase(b).length; finds[b] = GV.byBase(b).filter((v) => v.find).length; });
+        const unk = GV.resolve('ancient_blaster_9000'), legacy = GV.resolve('eye'), blunder = GV.resolve('blunderbuss');
+        if (!Town.STORES.weapons) Town.build();
+        const tab = Town.STORES.weapons.tabs.find((t) => t.id === 'guns');
+        return {
+          total: GV.VARIANTS.length, counts, finds, shopIds,
+          unk: { id: unk.id, fallback: unk.fallback, base: unk.base, variant: !!unk.variant }, legacy: legacy.id, blunder: blunder.id,
+          noMods: GV.VARIANTS.every((v) => v.mods === undefined && v.slots === undefined && v.modSlots === undefined),
+          descOk: GV.VARIANTS.every((v) => v.shop ? /K-11 HIDEOUT ARMORY AND OUTPOST WEAPONSMITHS/.test(v.desc) : /CHESTS, SHRINES, VAULTS, RAIDS OR COMMENDATIONS/.test(v.desc)),
+          stock: {
+            items: tab.items.length,
+            base: tab.items.filter((i) => /^gun_/.test(i.id)).length,
+            shop: tab.items.filter((i) => i.variantId && i.shop).map((i) => i.variantId),
+            finds: tab.items.filter((i) => i.variantId && i.find).length,
+            prices: tab.items.filter((i) => i.variantId && i.shop).map((i) => i.price)
+          }
+        };
+      });
+      const wantShop = {
+        flintlock: ['deckhands_iron', 'bilge_rat_patchlock', 'grand_admirals_service'],
+        eye_of_reach: ['quartermasters_glass', 'driftwood_spy_rifle', 'admirals_marksman'],
+        blunderbuss: ['deck_sweeper', 'bilge_scrap_scatter', 'admirals_breach_buss']
+      };
+      const basesOk = ['flintlock', 'eye_of_reach', 'blunderbuss'].every((b) => cat.counts[b] === 32 && cat.finds[b] === 29 && cat.shopIds[b].join(',') === wantShop[b].join(',') && cat.shopIds[b].length === 3);
+      check('GUN_VARIANTS catalog: 96 variants = 32 per base (3 shop-purchasable + 29 finds, no mod slots)',
+        cat.total === 96 && basesOk && cat.noMods && cat.descOk,
+        'total=' + cat.total + ' counts=' + JSON.stringify(cat.counts) + ' finds=' + JSON.stringify(cat.finds) + ' shop=' + JSON.stringify(cat.shopIds));
+      check('outpost shop stock: 3 named variants per base gun in catalog + GUNS tab',
+        cat.stock.items === 99 && cat.stock.base === 3 && cat.stock.finds === 87 && cat.stock.shop.length === 9 && cat.stock.shop.join(',') === [].concat(wantShop.flintlock, wantShop.eye_of_reach, wantShop.blunderbuss).join(',') && cat.stock.prices.every((p) => p > 0),
+        'items=' + cat.stock.items + ' shop=' + cat.stock.shop.join(',') + ' prices=' + cat.stock.prices.join(','));
+      check('unknown/legacy gun ids fall back safely to base guns',
+        cat.unk.fallback && cat.unk.id === 'flintlock' && !cat.unk.variant && cat.legacy === 'eye_of_reach' && cat.blunder === 'blunderbuss',
+        JSON.stringify(cat.unk) + ' legacy=' + cat.legacy + ' blunder=' + cat.blunder);
+      const grants = await page.evaluate(() => {
+        const before = GunVariants.owned().length;
+        const a = GunVariants.grantFind('raid', 1), b = GunVariants.grantFind('commendation', 2);
+        return { a: a && a.id, b: b && b.id, owned: GunVariants.owned().slice(), before };
+      });
+      check('raid + commendation clears add hidden finds to ownedGunVariants ledger',
+        !!grants.a && !!grants.b && grants.a !== grants.b && grants.owned.includes(grants.a) && grants.owned.includes(grants.b),
+        'raid=' + grants.a + ' commendation=' + grants.b + ' owned=' + grants.owned.length);
+      /* pixel-only renders: every base + all 96 variants draw ink outline + ramp + accent pixels without smoothing */
+      const pix = await page.evaluate(() => {
+        const GV = GunVariants, c = document.createElement('canvas'); c.width = 120; c.height = 48; const g = c.getContext('2d');
+        function scan(id, sc) {
+          g.clearRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = true;
+          GV.draw(g, id, 4, 4, sc, {});
+          const d = g.getImageData(0, 0, c.width, c.height).data, cols = {};
+          for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 0) { const k = '#' + [d[i], d[i + 1], d[i + 2]].map((x) => x.toString(16).padStart(2, '0')).join(''); cols[k] = (cols[k] || 0) + 1; }
+          return { smoothing: g.imageSmoothingEnabled, cols, px: Object.keys(cols).reduce((a, k) => a + cols[k], 0), ink: cols['#14100d'] || 0 };
+        }
+        const out = { bases: {}, bad: [], minCols: 99, variants: 0 };
+        GV.BASES.forEach((b) => { const r = scan(b, 2); out.bases[b] = { ink: r.ink, px: r.px, cols: Object.keys(r.cols).length, smoothing: r.smoothing, iconInk: 0, iconAccent: 0 }; });
+        GV.VARIANTS.forEach((v) => {
+          out.variants++;
+          const r = scan(v.id, 2), acc = (r.cols[v.accent] || 0) + (r.cols[v.accent2] || 0), nb = Object.keys(r.cols).length;
+          if (nb < out.minCols) out.minCols = nb;
+          if (r.smoothing || !r.ink || !acc || nb < 5) out.bad.push(v.id + ':ink=' + r.ink + ',acc=' + acc + ',cols=' + nb + ',sm=' + r.smoothing + ',px=' + r.px);
+          const b = out.bases[v.base]; if (b) { b.iconInk += r.ink; b.iconAccent += acc; }
+        });
+        return out;
+      });
+      const pixBases = Object.keys(pix.bases).every((b) => pix.bases[b].ink > 0 && pix.bases[b].cols >= 4 && pix.bases[b].smoothing === false && pix.bases[b].px > 80 && pix.bases[b].iconInk > 0 && pix.bases[b].iconAccent > 0);
+      check('pixel-only renders: 1px ink outline + ramp + accent pixels for 3 bases and all 96 variants (no smoothing)',
+        pix.variants === 96 && pix.bad.length === 0 && pix.minCols >= 5 && pixBases,
+        'variants=' + pix.variants + ' minCols=' + pix.minCols + ' bases=' + Object.keys(pix.bases).map((b) => b + ':' + pix.bases[b].ink + '/' + pix.bases[b].cols + 'px/' + pix.bases[b].px + 'p').join(' ') + (pix.bad.length ? ' bad=' + pix.bad.slice(0, 4).join(' | ') : ''));
+      /* armory entry button in the K-11 tavern (drawn on both phone layouts) */
+      await page.waitForTimeout(140);
+      const tavEntry = await page.evaluate(() => {
+        const c = document.getElementById('screen'), ctx = c.getContext('2d'), r = c.getBoundingClientRect();
+        const h = Screens.drawTavern(ctx, Game.g) || [];
+        const a = h.filter((x) => x.act === 'armory');
+        return { n: h.length, armory: a.map((x) => ({ x: x.x, y: x.y, w: x.w, h: x.h })), css: a.length ? { w: +(a[0].w * r.width / Viewport.w).toFixed(1), h: +(a[0].h * r.height / Viewport.h).toFixed(1) } : null };
+      });
+      check('K-11 tavern exposes a thumb-sized ARMORY button for the hideout rack', tavEntry.armory.length >= 1 && tavEntry.css && tavEntry.css.w >= 44 && tavEntry.css.h >= 44, JSON.stringify(tavEntry));
+      await page.waitForTimeout(140);
+      /* outpost shop: view stock with variant icons/preview, buy a shop variant, verify blocked recall */
+      await page.evaluate(() => { Crew.addPersonal(6000); if (Extras.active()) Extras.close(); Town.open('weapons'); });
+      await waitFor(() => Extras.current() === 'shop', null, 4000);
+      await page.waitForTimeout(320);
+      for (let k = 0; k < 3; k++) { await page.keyboard.press('ArrowDown'); }
+      await page.waitForTimeout(220);
+      await shot('variants-shop');
+      const buy = await page.evaluate(() => {
+        const GV = GunVariants, s = Extras.S();
+        const g0 = Crew.personal();
+        const tab = Town.STORES.weapons.tabs.find((t) => t.id === 'guns');
+        const it = tab.items.find((x) => x.variantId === 'deckhands_iron');
+        const r = it.buy();
+        return { ok: !!(r && r.ok), owned: GV.isOwned('deckhands_iron'), eq: s.town.eq.gun, gold0: g0, gold1: Crew.personal(), saveOwned: (s.ownedGunVariants || []).slice(), has: it.has(), worn: it.worn(), msg: r && r.msg };
+      });
+      check("Weaponsmith shop sells Deckhand's Iron: personal gold -480, equips immediately, save ledger records it",
+        buy.ok && buy.owned && buy.eq === 'deckhands_iron' && buy.has && buy.worn && buy.gold0 - buy.gold1 === 480 && buy.saveOwned.includes('deckhands_iron'),
+        'eq=' + buy.eq + ' gold ' + buy.gold0 + '->' + buy.gold1 + ' owned=' + buy.owned + ' msg=' + buy.msg);
+      await page.evaluate(() => { GunVariants.addOwned('quartermasters_glass'); });
+      for (let k = 0; k < 32; k++) { await page.keyboard.press('ArrowDown'); }
+      await page.waitForTimeout(200);
+      await page.keyboard.press('Space');
+      await page.waitForTimeout(240);
+      const shopBlock = await page.evaluate(() => {
+        const orig = Art.text, seen = [];
+        Art.text = function (ctx, s) { seen.push(String(s)); return orig.apply(Art, arguments); };
+        try { Extras.draw(document.getElementById('screen').getContext('2d'), Game.g); } finally { Art.text = orig; }
+        return { eq: Extras.S().town.eq.gun, seen: seen.filter((x) => /K-11|RECALL|ARMORY/.test(x)) };
+      });
+      check('outpost shop blocks history recall of an owned variant (message points to the K-11 rack)',
+        shopBlock.eq === 'deckhands_iron' && shopBlock.seen.some((s) => /RECALL ONLY AT THE K-11 HIDEOUT ARMORY RACK/.test(s)),
+        'eq=' + shopBlock.eq + ' seen=' + shopBlock.seen.join(' | '));
+      const gates = await page.evaluate(() => ({ outpost: GunVariants.canRecall('outpost'), sea: GunVariants.canRecall('sea'), island: GunVariants.canRecall('island'), hideout: GunVariants.canRecall('hideout'), rOut: GunVariants.tryRecall('quartermasters_glass', 'outpost').ok, rSea: GunVariants.tryRecall('quartermasters_glass', 'sea').ok, rIsl: GunVariants.tryRecall('quartermasters_glass', 'island').ok, eq: Extras.S().town.eq.gun }));
+      check('recall gating: blocked at outposts, at sea and on islands; allowed only at the hideout',
+        gates.outpost === false && gates.sea === false && gates.island === false && gates.hideout === true && gates.rOut === false && gates.rSea === false && gates.rIsl === false && gates.eq === 'deckhands_iron', JSON.stringify(gates));
+      await page.evaluate(() => { if (Extras.current() === 'shop') Extras.close(); });
+      await waitFor(() => !Extras.active() && Game.state === 'play', null, 4000);
+      await page.waitForTimeout(220);
+      /* K-11 Hideout armory rack: full-bleed page, >=44 CSS touch boxes, zero overlaps, recall + buy */
+      await page.evaluate(() => Armory.open());
+      await waitFor(() => Extras.current() === 'armory', null, 4000);
+      await page.waitForTimeout(320);
+      const armGeo = () => page.evaluate(() => {
+        const st = Armory.state(), c = document.getElementById('screen').getBoundingClientRect();
+        const sx = c.width / Viewport.w, sy = c.height / Viewport.h, out = { active: st.active, context: st.context, tab: st.tab, page: st.page, boxes: [], small: [], overlaps: [], outside: [] };
+        st.boxes.forEach((b) => {
+          const cw = +(b.w * sx).toFixed(1), ch = +(b.h * sy).toFixed(1);
+          out.boxes.push({ k: b.kind, css: [cw, ch] });
+          if (cw < 44 - 0.01 || ch < 44 - 0.01) out.small.push(b.kind + ' ' + cw + 'x' + ch);
+          if (b.x < -0.5 || b.y < -0.5 || b.x + b.w > Viewport.w + 0.5 || b.y + b.h > Viewport.h + 0.5) out.outside.push(b.kind);
+        });
+        for (let i = 0; i < st.boxes.length; i++) for (let j = i + 1; j < st.boxes.length; j++) {
+          const a = st.boxes[i], b = st.boxes[j];
+          if (a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y) out.overlaps.push(a.kind + '/' + b.kind);
+        }
+        out.n = st.boxes.length; return out;
+      });
+      let geoA = await armGeo();
+      check('K-11 armory rack opens in hideout-only recall context', geoA.active && geoA.context === 'hideout', 'active=' + geoA.active + ' ctx=' + geoA.context);
+      check('K-11 armory touch targets >= 44x44 CSS px with zero overlaps (' + geoA.boxes.filter((b) => /^tab/.test(b.k)).map((b) => b.css.join('x')).join(',') + ')',
+        geoA.n >= 10 && geoA.small.length === 0 && geoA.overlaps.length === 0 && geoA.outside.length === 0,
+        (geoA.small.length ? 'small: ' + geoA.small.join(', ') + ' | ' : '') + (geoA.overlaps.length ? 'overlaps: ' + geoA.overlaps.join(', ') + ' | ' : '') + (geoA.outside.length ? 'outside: ' + geoA.outside.join(', ') + ' | ' : '') + 'n=' + geoA.n + ' rows=' + geoA.boxes.filter((b) => /^row:/.test(b.k)).map((b) => b.css.join('x')).join(',') + ' btns=' + geoA.boxes.filter((b) => !/^row:|^tab/.test(b.k)).map((b) => b.k + ':' + b.css.join('x')).join(' '));
+      await shot('variants-armory-flint');
+      const tapBox = async (kind) => {
+        const b = await page.evaluate((k) => { const s = Armory.state(); return s.boxes.find((x) => x.kind === k) || null; }, kind);
+        if (!b) return false;
+        await tapBuffer(b.x + b.w / 2, b.y + b.h / 2);
+        await page.waitForTimeout(180);
+        return true;
+      };
+      const t1 = await tapBox('tab1');
+      await shot('variants-armory-eye');
+      const rec = await tapBox('row:quartermasters_glass');
+      const afterRecall = await page.evaluate(() => ({ eq: Extras.S().town.eq.gun, msg: Armory.state().msg, tab: Armory.state().tab }));
+      check('armory rack recalls an owned variant (Quartermaster\'s Glass) with a real tap',
+        t1 && rec && afterRecall.tab === 1 && afterRecall.eq === 'quartermasters_glass' && /EQUIPPED/.test(afterRecall.msg), JSON.stringify(afterRecall));
+      const t2 = await tapBox('tab2');
+      const gB = await page.evaluate(() => Crew.personal());
+      const buy2 = await tapBox('row:deck_sweeper');
+      const afterBuy2 = await page.evaluate(() => ({ eq: Extras.S().town.eq.gun, msg: Armory.state().msg, owned: GunVariants.isOwned('deck_sweeper'), gold: Crew.personal() }));
+      check('armory rack sells Deck Sweeper (560 G) and swaps it straight onto the rack',
+        t2 && buy2 && afterBuy2.owned && afterBuy2.eq === 'deck_sweeper' && gB - afterBuy2.gold === 560 && /BOUGHT|EQUIPPED/.test(afterBuy2.msg), JSON.stringify(afterBuy2) + ' gold ' + gB + '->' + afterBuy2.gold);
+      await shot('variants-armory-blunder');
+      await tapBox('tab0');
+      const pg0 = (await armGeo()).page;
+      const nextOk = await tapBox('next'); const pg1 = (await armGeo()).page;
+      const prevOk = await tapBox('prev'); const pgBack = (await armGeo()).page;
+      check('armory rack pages through the 33-item shelf (PREV/NEXT)', nextOk && pg0 === 0 && pg1 === 1 && prevOk && pgBack === 0, 'page ' + pg0 + ' -> ' + pg1 + ' -> ' + pgBack);
+      const hitFind = await tapBox('row:flint_barnacled');
+      const findRes = await page.evaluate(() => ({ eq: Extras.S().town.eq.gun, owned: GunVariants.isOwned('flint_barnacled'), msg: Armory.state().msg }));
+      check('unowned find variant cannot be taken from the rack (points to chests/shrines/vaults/raids/commendations)',
+        hitFind && !findRes.owned && findRes.eq === 'deck_sweeper' && /FIND IT IN CHESTS/.test(findRes.msg), JSON.stringify(findRes));
+      const closeOk = await tapBox('close');
+      await waitFor(() => Extras.current() !== 'armory', null, 4000);
+      await page.waitForTimeout(200);
+      const closed = await page.evaluate(() => {
+        const eq0 = Extras.S().town.eq.gun;
+        const r = Armory.equip('quartermasters_glass');
+        return { ctx: GunVariants.context(), active: Armory.state().active, eq0: eq0, ok: r.ok, eq1: Extras.S().town.eq.gun };
+      });
+      check('after leaving the K-11 rack, history recall is blocked again',
+        closeOk && !closed.active && closed.ctx !== 'hideout' && closed.ok === false && closed.eq1 === closed.eq0, JSON.stringify(closed));
+      /* dungeon drop-swap: pickup a find, equip immediately, drop the displaced gun on the spot, HUD badge */
+      await waitFor(() => !Extras.active() && Game.state === 'play', null, 4000).catch(() => { });
+      I = await arena({ islandId: 'chicken', scenic: 'coastal_cove' }, 520);
+      const fb = await page.evaluate(() => {
+        const r1 = Dungeon.setGun('ancient_blaster_9000', true); const I1 = Dungeon.info();
+        const r2 = Dungeon.setGun('blunder', true); const g2 = Dungeon.gun();
+        Dungeon.setGun('flintlock', true);
+        return { r1: r1, gun1: I1.gun, name1: I1.gunName, variant1: I1.gunVariant, r2: r2, gun2: g2, now: Dungeon.gun() };
+      });
+      check('dungeon unknown gun id falls back to flintlock; legacy alias resolves to its base gun',
+        fb.r1 && fb.gun1 === 'flintlock' && fb.name1 === 'FLINTLOCK' && fb.variant1 === '' && fb.r2 && fb.gun2 === 'blunderbuss' && fb.now === 'flintlock', JSON.stringify(fb));
+      const drop0 = await page.evaluate(() => {
+        const Ii = Dungeon.info();
+        const d1 = Dungeon.dropFind('chest', Ii.player.x + 46, Ii.player.y - 12);
+        return { d1: d1, gun: Ii.gun };
+      });
+      await page.waitForTimeout(420);
+      await shot('variants-pickup');
+      const antes = await info();
+      const drop2 = await page.evaluate(() => {
+        const Ii = Dungeon.info();
+        return Dungeon.dropFind('shrine', Ii.player.x, Ii.player.y - 2);
+      });
+      await page.waitForTimeout(560);
+      const after = await info();
+      const v2 = await page.evaluate((id) => { const v = id ? GunVariants.get(id) : null; return v ? { id: v.id, base: v.base, short: v.short, accent: v.accent } : null; }, drop2 && drop2.id);
+      check('ground find pickup (chest source) sits on the floor with its pixel icon',
+        !!drop0.d1 && antes.gun === 'flintlock' && antes.gunPickups.some((p) => p.gun === drop0.d1.id && p.source === 'chest'),
+        JSON.stringify({ drop: drop0.d1, gun: antes.gun, pickups: antes.gunPickups }));
+      check('dungeon find pickup swaps immediately and leaves the displaced flintlock on the ground',
+        !!drop2 && !!v2 && after.gun === drop2.id && after.gunVariant === drop2.id && after.gunBase === v2.base && after.gunBadge === v2.short && after.gunAccent === v2.accent && after.ownedGunVariants.includes(drop2.id) && after.lastDrop && after.lastDrop.gun === 'flintlock' && after.lastDrop.incoming === drop2.id && after.gunPickups.some((p) => p.gun === 'flintlock' && p.dropped && p.source === 'drop' && p.armed === false),
+        JSON.stringify({ dropped2: drop2, gun: after.gun, variant: after.gunVariant, base: after.gunBase, badge: after.gunBadge, lastDrop: after.lastDrop, pickups: after.gunPickups }));
+      await shot('variants-hud');
       await page.evaluate(() => { if (Dungeon.active()) Dungeon.close(); });
       await waitFor(() => !window.Dungeon.active(), null, 5000);
     }

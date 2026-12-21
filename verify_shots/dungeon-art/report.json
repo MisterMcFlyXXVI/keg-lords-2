@@ -1,6 +1,6 @@
 {
   "gate": "dungeon-art",
-  "when": "2026-12-21T22:06:59.508Z",
+  "when": "2026-12-21T22:55:55.552Z",
   "views": [
     {
       "name": "844x390",
@@ -43,7 +43,7 @@
         {
           "name": "touch floating thumbstick moves on a 360-degree vector",
           "ok": true,
-          "detail": "moved 37.2px at -30.7 deg (want -31)"
+          "detail": "moved 40.8px at -31 deg (want -31)"
         },
         {
           "name": "LEAVE restores G.state=play and closes Extras",
@@ -313,17 +313,17 @@
         {
           "name": "360-degree diagonal velocity (WASD/arrows)",
           "ok": true,
-          "detail": "moved 31.2px at 39.8 deg (want 45 deg)"
+          "detail": "moved 26.9px at 42 deg (want 45 deg)"
         },
         {
           "name": "mouse cursor aims independently of walk direction",
           "ok": true,
-          "detail": "aim -140 deg vs cursor -139.7 deg; walking 40.6 deg"
+          "detail": "aim -140.4 deg vs cursor -140.1 deg; walking 45 deg"
         },
         {
           "name": "desktop fire (left mouse) shoots along the decoupled aim vector",
           "ok": true,
-          "detail": "shot -139.5 deg, aim -138.9 deg, ammo 8 -> 7"
+          "detail": "shot -139.7 deg, aim -139.1 deg, ammo 8 -> 7"
         },
         {
           "name": "touch drag-to-aim pad fires along its 360-degree drag vector",
@@ -343,7 +343,7 @@
         {
           "name": "i-frames end with the tuck and leave a short recovery window",
           "ok": true,
-          "detail": "iframe after=0 recovery seen=0.13"
+          "detail": "iframe after=0 recovery seen=0.12"
         },
         {
           "name": "touch [ROLL] button starts a dive-roll",
@@ -378,7 +378,7 @@
         {
           "name": "tap on the fire pad auto-locks the nearest enemy and fires at it",
           "ok": true,
-          "detail": "aim 156.8 deg (enemy 156.7 deg), enemies=3, ammo 8 -> 6, shots on line=0"
+          "detail": "aim 156.8 deg (enemy 156.8 deg), enemies=3, ammo 8 -> 6, shots on line=0"
         },
         {
           "name": "mid-fight 360 dive-roll capture: rolling + i-frames + bullets + aim indicator + flipped cover",
@@ -408,12 +408,12 @@
         {
           "name": "flintlock fires one medium-fast round with crisp knockback and a snappy reload",
           "ok": true,
-          "detail": "shots=1 speed=300 dmg=2 kb=100 cd=0.24 ammo 8->7 kick=0.023"
+          "detail": "shots=1 speed=300 dmg=2 kb=100 cd=0.24 ammo 8->7 kick=0.04"
         },
         {
           "name": "eye_of_reach fires one fast high-damage bolt with slower reload and thin sightline telegraph",
           "ok": true,
-          "detail": "shots=1 speed=540 dmg=4 cd=0.44 shootCd=0.34 telegraph={\"on\":true,\"len\":118} ammo 6->5"
+          "detail": "shots=1 speed=540 dmg=4 cd=0.44 shootCd=0.39 telegraph={\"on\":true,\"len\":118} ammo 6->5"
         },
         {
           "name": "blunderbuss fires a 6-pellet spread volley with heavy stagger, short falloff and slow reload",
@@ -431,9 +431,9 @@
           "detail": "skin=gilded ramp=#5a3d0a / #a8761a / #e0a93a / #ffe08a (default was sailor)"
         },
         {
-          "name": "Weaponsmith armory lists the 3-gun GUNS tab and equips the blunderbuss loadout",
+          "name": "Weaponsmith GUNS tab lists 3 base guns + 96 variants (3 shop/base, 29 finds/base) and equips the blunderbuss loadout",
           "ok": true,
-          "detail": "tabs=guns,cut,flint,blunder,eye items=gun_flintlock:0G, gun_eye_of_reach:0G, gun_blunderbuss:0G eq=blunderbuss"
+          "detail": "tabs=guns,cut,flint,blunder,eye items=99 base=3 variants=96 eq=blunderbuss"
         },
         {
           "name": "dungeon opens with the armory-equipped blunderbuss (save/sync)",
@@ -453,7 +453,7 @@
         {
           "name": "dive-roll shadow tightens and tucks under the rolled sprite",
           "ok": true,
-          "detail": "stand {\"x\":240,\"y\":198,\"rx\":8,\"ry\":3,\"roll\":false,\"core\":true} -> roll {\"x\":240,\"y\":226,\"rx\":6,\"ry\":2,\"roll\":true,\"core\":true}"
+          "detail": "stand {\"x\":240,\"y\":198,\"rx\":8,\"ry\":3,\"roll\":false,\"core\":true} -> roll {\"x\":240,\"y\":230,\"rx\":6,\"ry\":2,\"roll\":true,\"core\":true}"
         },
         {
           "name": "coastal cove palms use 3-frame wind-sway strips with grounded shadows",
@@ -473,12 +473,112 @@
         {
           "name": "enemy hit shows a 1-frame white/ink flash and directional knockback tilt",
           "ok": true,
-          "detail": "poke={\"kind\":\"runner\",\"hp\":1,\"hitT\":0.14,\"flash\":true,\"kx\":-133,\"ky\":69,\"dead\":false} live={\"x\":184,\"y\":227,\"kind\":\"runner\",\"hp\":1,\"variant\":\"shadow\",\"st\":\"idle\",\"hitT\":0.14,\"flash\":true,\"tilt\":-2,\"kx\":-133,\"ky\":69,\"tx\":1,\"ty\":0}"
+          "detail": "poke={\"kind\":\"runner\",\"hp\":1,\"hitT\":0.14,\"flash\":true,\"kx\":21,\"ky\":-148,\"dead\":false} live={\"x\":243,\"y\":177,\"kind\":\"runner\",\"hp\":1,\"variant\":\"plain\",\"st\":\"idle\",\"hitT\":0.14,\"flash\":true,\"tilt\":-2,\"kx\":21,\"ky\":-148,\"tx\":1,\"ty\":0}"
         },
         {
           "name": "gun fire pops per-gun muzzle FX with brass/ember sparks and leaves clean impact decals",
           "ok": true,
-          "detail": "muzzle=blunderbuss partsMax=33 impacts 0 -> 8"
+          "detail": "muzzle=blunderbuss partsMax=36 impacts 0 -> 8"
+        },
+        {
+          "name": "find sources wired: chests, shrines, vaults, raids, commendations",
+          "ok": true,
+          "detail": "shrine=true vault=true chest=true raid=true commendation=true"
+        },
+        {
+          "name": "GUN_VARIANTS catalog: 96 variants = 32 per base (3 shop-purchasable + 29 finds, no mod slots)",
+          "ok": true,
+          "detail": "total=96 counts={\"flintlock\":32,\"eye_of_reach\":32,\"blunderbuss\":32} finds={\"flintlock\":29,\"eye_of_reach\":29,\"blunderbuss\":29} shop={\"flintlock\":[\"deckhands_iron\",\"bilge_rat_patchlock\",\"grand_admirals_service\"],\"eye_of_reach\":[\"quartermasters_glass\",\"driftwood_spy_rifle\",\"admirals_marksman\"],\"blunderbuss\":[\"deck_sweeper\",\"bilge_scrap_scatter\",\"admirals_breach_buss\"]}"
+        },
+        {
+          "name": "outpost shop stock: 3 named variants per base gun in catalog + GUNS tab",
+          "ok": true,
+          "detail": "items=99 shop=deckhands_iron,bilge_rat_patchlock,grand_admirals_service,quartermasters_glass,driftwood_spy_rifle,admirals_marksman,deck_sweeper,bilge_scrap_scatter,admirals_breach_buss prices=480,760,1400,620,900,1600,560,840,1500"
+        },
+        {
+          "name": "unknown/legacy gun ids fall back safely to base guns",
+          "ok": true,
+          "detail": "{\"id\":\"flintlock\",\"fallback\":true,\"base\":\"flintlock\",\"variant\":false} legacy=eye_of_reach blunder=blunderbuss"
+        },
+        {
+          "name": "raid + commendation clears add hidden finds to ownedGunVariants ledger",
+          "ok": true,
+          "detail": "raid=blunder_star_charted commendation=eye_reef_cut owned=2"
+        },
+        {
+          "name": "pixel-only renders: 1px ink outline + ramp + accent pixels for 3 bases and all 96 variants (no smoothing)",
+          "ok": true,
+          "detail": "variants=96 minCols=10 bases=flintlock:244/9px/428p eye_of_reach:272/10px/468p blunderbuss:192/9px/488p"
+        },
+        {
+          "name": "K-11 tavern exposes a thumb-sized ARMORY button for the hideout rack",
+          "ok": true,
+          "detail": "{\"n\":14,\"armory\":[{\"x\":358,\"y\":258,\"w\":62,\"h\":46}],\"css\":{\"w\":75.5,\"h\":56.1}}"
+        },
+        {
+          "name": "Weaponsmith shop sells Deckhand's Iron: personal gold -480, equips immediately, save ledger records it",
+          "ok": true,
+          "detail": "eq=deckhands_iron gold 8500->8020 owned=true msg=DECKHAND'S IRON BOUGHT AND EQUIPPED"
+        },
+        {
+          "name": "outpost shop blocks history recall of an owned variant (message points to the K-11 rack)",
+          "ok": true,
+          "detail": "eq=deckhands_iron seen=K-11 RACK | AT THE K-11 HIDEOUT ARMORY AND OUTPOST | RECALL ONLY AT THE K-11 HIDEOUT ARMORY RACK"
+        },
+        {
+          "name": "recall gating: blocked at outposts, at sea and on islands; allowed only at the hideout",
+          "ok": true,
+          "detail": "{\"outpost\":false,\"sea\":false,\"island\":false,\"hideout\":true,\"rOut\":false,\"rSea\":false,\"rIsl\":false,\"eq\":\"deckhands_iron\"}"
+        },
+        {
+          "name": "K-11 armory rack opens in hideout-only recall context",
+          "ok": true,
+          "detail": "active=true ctx=hideout"
+        },
+        {
+          "name": "K-11 armory touch targets >= 44x44 CSS px with zero overlaps (271.6x45.1,271.6x45.1,271.6x45.1)",
+          "ok": true,
+          "detail": "n=11 rows=824.5x45.1,824.5x45.1,824.5x45.1,824.5x45.1,824.5x45.1 btns=prev:102.3x46.3 next:102.3x46.3 close:182.7x46.3"
+        },
+        {
+          "name": "armory rack recalls an owned variant (Quartermaster's Glass) with a real tap",
+          "ok": true,
+          "detail": "{\"eq\":\"quartermasters_glass\",\"msg\":\"QUARTERMASTER'S GLASS EQUIPPED AT THE K-11 RACK\",\"tab\":1}"
+        },
+        {
+          "name": "armory rack sells Deck Sweeper (560 G) and swaps it straight onto the rack",
+          "ok": true,
+          "detail": "{\"eq\":\"deck_sweeper\",\"msg\":\"DECK SWEEPER BOUGHT - SWAPPED AT THE K-11 RACK\",\"owned\":true,\"gold\":7460} gold 8020->7460"
+        },
+        {
+          "name": "armory rack pages through the 33-item shelf (PREV/NEXT)",
+          "ok": true,
+          "detail": "page 0 -> 1 -> 0"
+        },
+        {
+          "name": "unowned find variant cannot be taken from the rack (points to chests/shrines/vaults/raids/commendations)",
+          "ok": true,
+          "detail": "{\"eq\":\"deck_sweeper\",\"owned\":false,\"msg\":\"FIND IT IN CHESTS, SHRINES, VAULTS, RAIDS OR COMMENDATIONS\"}"
+        },
+        {
+          "name": "after leaving the K-11 rack, history recall is blocked again",
+          "ok": true,
+          "detail": "{\"ctx\":\"sea\",\"active\":false,\"eq0\":\"deck_sweeper\",\"ok\":false,\"eq1\":\"deck_sweeper\"}"
+        },
+        {
+          "name": "dungeon unknown gun id falls back to flintlock; legacy alias resolves to its base gun",
+          "ok": true,
+          "detail": "{\"r1\":true,\"gun1\":\"flintlock\",\"name1\":\"FLINTLOCK\",\"variant1\":\"\",\"r2\":true,\"gun2\":\"blunderbuss\",\"now\":\"flintlock\"}"
+        },
+        {
+          "name": "ground find pickup (chest source) sits on the floor with its pixel icon",
+          "ok": true,
+          "detail": "{\"drop\":{\"id\":\"flint_krakenbone\",\"name\":\"KRAKENBONE FLINTLOCK\",\"x\":286,\"y\":186},\"gun\":\"flintlock\",\"pickups\":[{\"gun\":\"flint_krakenbone\",\"x\":286,\"y\":186,\"cd\":0,\"armed\":true,\"dropped\":false,\"source\":\"chest\"}]}"
+        },
+        {
+          "name": "dungeon find pickup swaps immediately and leaves the displaced flintlock on the ground",
+          "ok": true,
+          "detail": "{\"dropped2\":{\"id\":\"flint_star_charted\",\"name\":\"STAR-CHARTED FLINTLOCK\",\"x\":240,\"y\":196},\"gun\":\"flint_star_charted\",\"variant\":\"flint_star_charted\",\"base\":\"flintlock\",\"badge\":\"STAR-CHARTE\",\"lastDrop\":{\"gun\":\"flintlock\",\"name\":\"FLINTLOCK\",\"x\":240,\"y\":196,\"incoming\":\"flint_star_charted\",\"fromSource\":\"shrine\"},\"pickups\":[{\"gun\":\"flint_krakenbone\",\"x\":286,\"y\":186,\"cd\":0,\"armed\":true,\"dropped\":false,\"source\":\"chest\"},{\"gun\":\"flintlock\",\"x\":240,\"y\":196,\"cd\":0,\"armed\":false,\"dropped\":true,\"source\":\"drop\"}]}"
         },
         {
           "name": "Tier 2 island generates 4-6 rooms",
@@ -634,6 +734,12 @@
         "dart-844-enemy-telegraph.png",
         "dart-844-enemy-hit.png",
         "dart-844-gun-fx-blunderbuss.png",
+        "dart-844-variants-shop.png",
+        "dart-844-variants-armory-flint.png",
+        "dart-844-variants-armory-eye.png",
+        "dart-844-variants-armory-blunder.png",
+        "dart-844-variants-pickup.png",
+        "dart-844-variants-hud.png",
         "dart-844-minimap.png",
         "dart-844-minimap-reveal.png",
         "dart-844-vault.png",
@@ -794,12 +900,12 @@
             "fy": 1
           },
           "mid": {
-            "x": 272,
-            "y": 179,
+            "x": 275,
+            "y": 177,
             "fx": 0.789,
             "fy": -0.474
           },
-          "angleDeg": -30.7
+          "angleDeg": -31
         },
         "scenes": {
           "cove": {
@@ -824,7 +930,7 @@
             "kegsAfter": 3,
             "boom": false,
             "green": {
-              "green": 85420,
+              "green": 85424,
               "total": 887040,
               "pct": 9.63
             },
@@ -882,9 +988,9 @@
             "kegsAfter": 8,
             "boom": false,
             "green": {
-              "green": 77088,
+              "green": 77100,
               "total": 887040,
-              "pct": 8.69
+              "pct": 8.692
             },
             "seams": {
               "hSeam": 19.76,
@@ -940,9 +1046,9 @@
             "kegsAfter": 1,
             "boom": false,
             "green": {
-              "green": 88268,
+              "green": 88048,
               "total": 887040,
-              "pct": 9.951
+              "pct": 9.926
             },
             "seams": {
               "hSeam": 11.951,
@@ -997,9 +1103,9 @@
             "kegsAfter": 1,
             "boom": true,
             "green": {
-              "green": 46932,
+              "green": 47072,
               "total": 887040,
-              "pct": 5.291
+              "pct": 5.307
             },
             "seams": {
               "hSeam": 10.822,
@@ -1255,9 +1361,9 @@
           }
         },
         "aim360": {
-          "velDeg": 39.8,
-          "aimDeg": -140,
-          "shotDeg": -139.5,
+          "velDeg": 42,
+          "aimDeg": -140.4,
+          "shotDeg": -139.7,
           "ammo0": 8,
           "ammo1": 7,
           "shots": 1
@@ -1275,7 +1381,7 @@
           "savesAfter": 1,
           "rollCount": 1,
           "iframeMax": 0.267,
-          "recMax": 0.133,
+          "recMax": 0.117,
           "iframeAfter": 0
         },
         "coverBlock": {
@@ -1304,9 +1410,9 @@
         },
         "autolock": {
           "auto": true,
-          "wantDeg": 156.7,
+          "wantDeg": 156.8,
           "aimDeg": 156.8,
-          "diff": 0.001,
+          "diff": 0,
           "shotsAlive": 0,
           "freshShots": 0,
           "enemies": 3,
@@ -1384,18 +1490,18 @@
               "ammo1": 7,
               "shots": [
                 {
-                  "x": 271,
-                  "y": 192.4,
+                  "x": 266,
+                  "y": 192.7,
                   "vx": 299.6,
                   "vy": -15.2,
                   "gun": "flintlock",
                   "dmg": 2,
-                  "life": 0.78,
+                  "life": 0.8,
                   "kb": 100,
                   "pdmg": 1
                 }
               ],
-              "shootCd": 0.173,
+              "shootCd": 0.19,
               "gunSpec": {
                 "id": "flintlock",
                 "num": 1,
@@ -1414,7 +1520,7 @@
                 "on": false,
                 "len": 0
               },
-              "gunKick": 0.023,
+              "gunKick": 0.04,
               "skin": "sailor",
               "name": "FLINTLOCK",
               "hud": {
@@ -1429,18 +1535,18 @@
               "ammo1": 5,
               "shots": [
                 {
-                  "x": 309.9,
-                  "y": 190.6,
+                  "x": 282.9,
+                  "y": 191.9,
                   "vx": 539.4,
-                  "vy": -26.3,
+                  "vy": -26.2,
                   "gun": "eye_of_reach",
                   "dmg": 4,
-                  "life": 1.05,
+                  "life": 1.1,
                   "kb": 165,
                   "pdmg": 2
                 }
               ],
-              "shootCd": 0.34,
+              "shootCd": 0.39,
               "gunSpec": {
                 "id": "eye_of_reach",
                 "num": 2,
@@ -1459,7 +1565,7 @@
                 "on": true,
                 "len": 118
               },
-              "gunKick": 0,
+              "gunKick": 0.04,
               "skin": "sailor",
               "name": "EYE OF REACH",
               "hud": {
@@ -1474,10 +1580,10 @@
               "ammo1": 4,
               "shots": [
                 {
-                  "x": 264.9,
-                  "y": 187.3,
-                  "vx": 237.7,
-                  "vy": -120.2,
+                  "x": 266.2,
+                  "y": 187.2,
+                  "vx": 265,
+                  "vy": -123.1,
                   "gun": "blunderbuss",
                   "dmg": 1,
                   "life": 0.25,
@@ -1486,9 +1592,9 @@
                 },
                 {
                   "x": 267,
-                  "y": 189.2,
-                  "vx": 279.6,
-                  "vy": -82.4,
+                  "y": 188.7,
+                  "vx": 280.2,
+                  "vy": -92.5,
                   "gun": "blunderbuss",
                   "dmg": 1,
                   "life": 0.25,
@@ -1496,10 +1602,10 @@
                   "pdmg": 2
                 },
                 {
-                  "x": 265.5,
-                  "y": 191.5,
-                  "vx": 250.6,
-                  "vy": -37.2,
+                  "x": 265.1,
+                  "y": 192.1,
+                  "vx": 242.6,
+                  "vy": -24.7,
                   "gun": "blunderbuss",
                   "dmg": 1,
                   "life": 0.25,
@@ -1507,10 +1613,10 @@
                   "pdmg": 2
                 },
                 {
-                  "x": 264.8,
-                  "y": 193.7,
-                  "vx": 236.6,
-                  "vy": 7.6,
+                  "x": 267.8,
+                  "y": 193.4,
+                  "vx": 295.5,
+                  "vy": 0.7,
                   "gun": "blunderbuss",
                   "dmg": 1,
                   "life": 0.25,
@@ -1520,8 +1626,8 @@
                 {
                   "x": 267.4,
                   "y": 195.8,
-                  "vx": 289.1,
-                  "vy": 49.4,
+                  "vx": 288.3,
+                  "vy": 48.8,
                   "gun": "blunderbuss",
                   "dmg": 1,
                   "life": 0.25,
@@ -1529,10 +1635,10 @@
                   "pdmg": 2
                 },
                 {
-                  "x": 264,
-                  "y": 197.2,
-                  "vx": 220.9,
-                  "vy": 77.3,
+                  "x": 265.3,
+                  "y": 198.1,
+                  "vx": 246.8,
+                  "vy": 95.5,
                   "gun": "blunderbuss",
                   "dmg": 1,
                   "life": 0.25,
@@ -1604,10 +1710,9 @@
                 "price": 0,
                 "has": true,
                 "worn": false,
-                "pv": {
-                  "weapon": "flintlock",
-                  "skin": "sailor"
-                }
+                "pv": true,
+                "variantId": "",
+                "shop": false
               },
               {
                 "id": "gun_eye_of_reach",
@@ -1615,10 +1720,9 @@
                 "price": 0,
                 "has": true,
                 "worn": true,
-                "pv": {
-                  "weapon": "eye",
-                  "skin": "gilded"
-                }
+                "pv": true,
+                "variantId": "",
+                "shop": false
               },
               {
                 "id": "gun_blunderbuss",
@@ -1626,10 +1730,969 @@
                 "price": 0,
                 "has": true,
                 "worn": false,
-                "pv": {
-                  "weapon": "blunderbuss",
-                  "skin": "sailor"
-                }
+                "pv": true,
+                "variantId": "",
+                "shop": false
+              },
+              {
+                "id": "gv_deckhands_iron",
+                "name": "DECKHAND'S IRON",
+                "price": 480,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "deckhands_iron",
+                "shop": true
+              },
+              {
+                "id": "gv_bilge_rat_patchlock",
+                "name": "BILGE RAT PATCHLOCK",
+                "price": 760,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "bilge_rat_patchlock",
+                "shop": true
+              },
+              {
+                "id": "gv_grand_admirals_service",
+                "name": "GRAND ADMIRAL'S SERVICE",
+                "price": 1400,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "grand_admirals_service",
+                "shop": true
+              },
+              {
+                "id": "gv_flint_barnacled",
+                "name": "BARNACLED FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_barnacled",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_salt_stained",
+                "name": "SALT-STAINED FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_salt_stained",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_coral_bound",
+                "name": "CORAL-BOUND FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_coral_bound",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_oaksworn",
+                "name": "OAKSWORN FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_oaksworn",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_obsidian",
+                "name": "OBSIDIAN FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_obsidian",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_spectral",
+                "name": "SPECTRAL FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_spectral",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_emberforge",
+                "name": "EMBERFORGE FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_emberforge",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_sea_dog",
+                "name": "SEA-DOG FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_sea_dog",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_krakenbone",
+                "name": "KRAKENBONE FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_krakenbone",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_moonwake",
+                "name": "MOONWAKE FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_moonwake",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_storm_tossed",
+                "name": "STORM-TOSSED FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_storm_tossed",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_wreck_haunted",
+                "name": "WRECK-HAUNTED FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_wreck_haunted",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_shanty_sung",
+                "name": "SHANTY-SUNG FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_shanty_sung",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_grogsworn",
+                "name": "GROGSWORN FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_grogsworn",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_ironwood",
+                "name": "IRONWOOD FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_ironwood",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_bilge_gilt",
+                "name": "BILGE-GILT FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_bilge_gilt",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_brass_etched",
+                "name": "BRASS-ETCHED FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_brass_etched",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_powder_scorched",
+                "name": "POWDER-SCORCHED FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_powder_scorched",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_cutlass_worn",
+                "name": "CUTLASS-WORN FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_cutlass_worn",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_lantern_lit",
+                "name": "LANTERN-LIT FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_lantern_lit",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_tide_called",
+                "name": "TIDE-CALLED FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_tide_called",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_reef_cut",
+                "name": "REEF-CUT FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_reef_cut",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_deck_swab",
+                "name": "DECK-SWAB FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_deck_swab",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_gale_bitten",
+                "name": "GALE-BITTEN FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_gale_bitten",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_brine_pitted",
+                "name": "BRINE-PITTED FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_brine_pitted",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_fog_bound",
+                "name": "FOG-BOUND FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_fog_bound",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_anchor_sworn",
+                "name": "ANCHOR-SWORN FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_anchor_sworn",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_crow_nest",
+                "name": "CROW-NEST FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_crow_nest",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_star_charted",
+                "name": "STAR-CHARTED FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_star_charted",
+                "shop": false
+              },
+              {
+                "id": "gv_quartermasters_glass",
+                "name": "QUARTERMASTER'S GLASS",
+                "price": 620,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "quartermasters_glass",
+                "shop": true
+              },
+              {
+                "id": "gv_driftwood_spy_rifle",
+                "name": "DRIFTWOOD SPY RIFLE",
+                "price": 900,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "driftwood_spy_rifle",
+                "shop": true
+              },
+              {
+                "id": "gv_admirals_marksman",
+                "name": "ADMIRAL'S MARKSMAN",
+                "price": 1600,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "admirals_marksman",
+                "shop": true
+              },
+              {
+                "id": "gv_eye_barnacled",
+                "name": "BARNACLED EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_barnacled",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_salt_stained",
+                "name": "SALT-STAINED EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_salt_stained",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_coral_bound",
+                "name": "CORAL-BOUND EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_coral_bound",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_oaksworn",
+                "name": "OAKSWORN EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_oaksworn",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_obsidian",
+                "name": "OBSIDIAN EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_obsidian",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_spectral",
+                "name": "SPECTRAL EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_spectral",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_emberforge",
+                "name": "EMBERFORGE EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_emberforge",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_sea_dog",
+                "name": "SEA-DOG EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_sea_dog",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_krakenbone",
+                "name": "KRAKENBONE EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_krakenbone",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_moonwake",
+                "name": "MOONWAKE EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_moonwake",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_storm_tossed",
+                "name": "STORM-TOSSED EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_storm_tossed",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_wreck_haunted",
+                "name": "WRECK-HAUNTED EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_wreck_haunted",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_shanty_sung",
+                "name": "SHANTY-SUNG EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_shanty_sung",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_grogsworn",
+                "name": "GROGSWORN EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_grogsworn",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_ironwood",
+                "name": "IRONWOOD EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_ironwood",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_bilge_gilt",
+                "name": "BILGE-GILT EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_bilge_gilt",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_brass_etched",
+                "name": "BRASS-ETCHED EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_brass_etched",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_powder_scorched",
+                "name": "POWDER-SCORCHED EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_powder_scorched",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_cutlass_worn",
+                "name": "CUTLASS-WORN EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_cutlass_worn",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_lantern_lit",
+                "name": "LANTERN-LIT EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_lantern_lit",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_tide_called",
+                "name": "TIDE-CALLED EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_tide_called",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_reef_cut",
+                "name": "REEF-CUT EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_reef_cut",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_deck_swab",
+                "name": "DECK-SWAB EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_deck_swab",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_gale_bitten",
+                "name": "GALE-BITTEN EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_gale_bitten",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_brine_pitted",
+                "name": "BRINE-PITTED EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_brine_pitted",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_fog_bound",
+                "name": "FOG-BOUND EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_fog_bound",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_anchor_sworn",
+                "name": "ANCHOR-SWORN EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_anchor_sworn",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_crow_nest",
+                "name": "CROW-NEST EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_crow_nest",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_star_charted",
+                "name": "STAR-CHARTED EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_star_charted",
+                "shop": false
+              },
+              {
+                "id": "gv_deck_sweeper",
+                "name": "DECK SWEEPER",
+                "price": 560,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "deck_sweeper",
+                "shop": true
+              },
+              {
+                "id": "gv_bilge_scrap_scatter",
+                "name": "BILGE SCRAP SCATTER",
+                "price": 840,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "bilge_scrap_scatter",
+                "shop": true
+              },
+              {
+                "id": "gv_admirals_breach_buss",
+                "name": "ADMIRAL'S BREACH BUSS",
+                "price": 1500,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "admirals_breach_buss",
+                "shop": true
+              },
+              {
+                "id": "gv_blunder_barnacled",
+                "name": "BARNACLED BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_barnacled",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_salt_stained",
+                "name": "SALT-STAINED BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_salt_stained",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_coral_bound",
+                "name": "CORAL-BOUND BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_coral_bound",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_oaksworn",
+                "name": "OAKSWORN BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_oaksworn",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_obsidian",
+                "name": "OBSIDIAN BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_obsidian",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_spectral",
+                "name": "SPECTRAL BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_spectral",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_emberforge",
+                "name": "EMBERFORGE BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_emberforge",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_sea_dog",
+                "name": "SEA-DOG BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_sea_dog",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_krakenbone",
+                "name": "KRAKENBONE BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_krakenbone",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_moonwake",
+                "name": "MOONWAKE BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_moonwake",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_storm_tossed",
+                "name": "STORM-TOSSED BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_storm_tossed",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_wreck_haunted",
+                "name": "WRECK-HAUNTED BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_wreck_haunted",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_shanty_sung",
+                "name": "SHANTY-SUNG BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_shanty_sung",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_grogsworn",
+                "name": "GROGSWORN BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_grogsworn",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_ironwood",
+                "name": "IRONWOOD BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_ironwood",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_bilge_gilt",
+                "name": "BILGE-GILT BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_bilge_gilt",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_brass_etched",
+                "name": "BRASS-ETCHED BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_brass_etched",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_powder_scorched",
+                "name": "POWDER-SCORCHED BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_powder_scorched",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_cutlass_worn",
+                "name": "CUTLASS-WORN BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_cutlass_worn",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_lantern_lit",
+                "name": "LANTERN-LIT BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_lantern_lit",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_tide_called",
+                "name": "TIDE-CALLED BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_tide_called",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_reef_cut",
+                "name": "REEF-CUT BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_reef_cut",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_deck_swab",
+                "name": "DECK-SWAB BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_deck_swab",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_gale_bitten",
+                "name": "GALE-BITTEN BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_gale_bitten",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_brine_pitted",
+                "name": "BRINE-PITTED BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_brine_pitted",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_fog_bound",
+                "name": "FOG-BOUND BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_fog_bound",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_anchor_sworn",
+                "name": "ANCHOR-SWORN BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_anchor_sworn",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_crow_nest",
+                "name": "CROW-NEST BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_crow_nest",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_star_charted",
+                "name": "STAR-CHARTED BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_star_charted",
+                "shop": false
               }
             ],
             "ok": true,
@@ -2222,7 +3285,7 @@
         {
           "name": "touch floating thumbstick moves on a 360-degree vector",
           "ok": true,
-          "detail": "moved 26.9px at -31.3 deg (want -31)"
+          "detail": "moved 25.6px at -30.6 deg (want -31)"
         },
         {
           "name": "LEAVE restores G.state=play and closes Extras",
@@ -2332,7 +3395,7 @@
         {
           "name": "seacave: keg blast leaves scorch/splinter decals",
           "ok": true,
-          "detail": "boom=true decals 0 -> 19"
+          "detail": "boom=true decals 0 -> 17"
         },
         {
           "name": "seacave: edge scenery frames the perimeter (palmCluster, fernClump, shrub, mossTrim, driftCluster, vineCurtain, ivyDrape, rimDamp)",
@@ -2492,17 +3555,17 @@
         {
           "name": "360-degree diagonal velocity (WASD/arrows)",
           "ok": true,
-          "detail": "moved 34.1px at 40.2 deg (want 45 deg)"
+          "detail": "moved 32.6px at 40 deg (want 45 deg)"
         },
         {
           "name": "mouse cursor aims independently of walk direction",
           "ok": true,
-          "detail": "aim -140.2 deg vs cursor -140.4 deg; walking 50.2 deg"
+          "detail": "aim -140 deg vs cursor -140.4 deg; walking 50.2 deg"
         },
         {
           "name": "desktop fire (left mouse) shoots along the decoupled aim vector",
           "ok": true,
-          "detail": "shot -133.1 deg, aim -133.4 deg, ammo 8 -> 7"
+          "detail": "shot -132.5 deg, aim -132.8 deg, ammo 8 -> 7"
         },
         {
           "name": "touch drag-to-aim pad fires along its 360-degree drag vector",
@@ -2512,7 +3575,7 @@
         {
           "name": "dive-roll (Space) launches a committed roll with live i-frames",
           "ok": true,
-          "detail": "rollSeen=true rollCount 0 -> 1 iframeMax=0.30"
+          "detail": "rollSeen=true rollCount 0 -> 1 iframeMax=0.20"
         },
         {
           "name": "rolling through a live incoming orb takes 0 HP damage (i-frame save)",
@@ -2522,12 +3585,12 @@
         {
           "name": "i-frames end with the tuck and leave a short recovery window",
           "ok": true,
-          "detail": "iframe after=0 recovery seen=0.12"
+          "detail": "iframe after=0 recovery seen=0.13"
         },
         {
           "name": "touch [ROLL] button starts a dive-roll",
           "ok": true,
-          "detail": "rollCount 1 -> 2 roll=0.17"
+          "detail": "rollCount 1 -> 2 roll=0.15"
         },
         {
           "name": "combat room starts with knocked-over cover (tables / barricades)",
@@ -2557,12 +3620,12 @@
         {
           "name": "tap on the fire pad auto-locks the nearest enemy and fires at it",
           "ok": true,
-          "detail": "aim 156.8 deg (enemy 156.8 deg), enemies=3, ammo 8 -> 6, shots on line=1"
+          "detail": "aim 156.7 deg (enemy 156.9 deg), enemies=3, ammo 8 -> 6, shots on line=0"
         },
         {
           "name": "mid-fight 360 dive-roll capture: rolling + i-frames + bullets + aim indicator + flipped cover",
           "ok": true,
-          "detail": "roll=0.2 iframe=0.2 orbs=7 aimHold=true coverUp=1 enemies=2"
+          "detail": "roll=0.2 iframe=0.2 orbs=6 aimHold=true coverUp=1 enemies=2"
         },
         {
           "name": "three firearms registered: flintlock, eye_of_reach, blunderbuss",
@@ -2587,17 +3650,17 @@
         {
           "name": "flintlock fires one medium-fast round with crisp knockback and a snappy reload",
           "ok": true,
-          "detail": "shots=1 speed=300 dmg=2 kb=100 cd=0.24 ammo 8->7 kick=0.023"
+          "detail": "shots=1 speed=300 dmg=2 kb=100 cd=0.24 ammo 8->7 kick=0.04"
         },
         {
           "name": "eye_of_reach fires one fast high-damage bolt with slower reload and thin sightline telegraph",
           "ok": true,
-          "detail": "shots=1 speed=540 dmg=4 cd=0.44 shootCd=0.373 telegraph={\"on\":true,\"len\":118} ammo 6->5"
+          "detail": "shots=1 speed=540 dmg=4 cd=0.44 shootCd=0.357 telegraph={\"on\":true,\"len\":118} ammo 6->5"
         },
         {
           "name": "blunderbuss fires a 6-pellet spread volley with heavy stagger, short falloff and slow reload",
           "ok": true,
-          "detail": "pellets=6 spreadArc=0.8 rad dmg=1 life=0.22 kb=660 pdmg=2 cd=0.58 shootCd=0.497 ammo 5->4"
+          "detail": "pellets=6 spreadArc=0.76 rad dmg=1 life=0.27 kb=660 pdmg=2 cd=0.58 shootCd=0.547 ammo 5->4"
         },
         {
           "name": "fire profile capture: all three weapons + HUD states rendered",
@@ -2610,9 +3673,9 @@
           "detail": "skin=gilded ramp=#5a3d0a / #a8761a / #e0a93a / #ffe08a (default was sailor)"
         },
         {
-          "name": "Weaponsmith armory lists the 3-gun GUNS tab and equips the blunderbuss loadout",
+          "name": "Weaponsmith GUNS tab lists 3 base guns + 96 variants (3 shop/base, 29 finds/base) and equips the blunderbuss loadout",
           "ok": true,
-          "detail": "tabs=guns,cut,flint,blunder,eye items=gun_flintlock:0G, gun_eye_of_reach:0G, gun_blunderbuss:0G eq=blunderbuss"
+          "detail": "tabs=guns,cut,flint,blunder,eye items=99 base=3 variants=96 eq=blunderbuss"
         },
         {
           "name": "dungeon opens with the armory-equipped blunderbuss (save/sync)",
@@ -2632,7 +3695,7 @@
         {
           "name": "dive-roll shadow tightens and tucks under the rolled sprite",
           "ok": true,
-          "detail": "stand {\"x\":240,\"y\":198,\"rx\":8,\"ry\":3,\"roll\":false,\"core\":true} -> roll {\"x\":240,\"y\":226,\"rx\":6,\"ry\":2,\"roll\":true,\"core\":true}"
+          "detail": "stand {\"x\":240,\"y\":198,\"rx\":8,\"ry\":3,\"roll\":false,\"core\":true} -> roll {\"x\":240,\"y\":218,\"rx\":6,\"ry\":2,\"roll\":true,\"core\":true}"
         },
         {
           "name": "coastal cove palms use 3-frame wind-sway strips with grounded shadows",
@@ -2652,12 +3715,112 @@
         {
           "name": "enemy hit shows a 1-frame white/ink flash and directional knockback tilt",
           "ok": true,
-          "detail": "poke={\"kind\":\"runner\",\"hp\":1,\"hitT\":0.14,\"flash\":true,\"kx\":-134,\"ky\":67,\"dead\":false} live={\"x\":190,\"y\":227,\"kind\":\"runner\",\"hp\":1,\"variant\":\"shadow\",\"st\":\"idle\",\"hitT\":0.14,\"flash\":true,\"tilt\":-2,\"kx\":-134,\"ky\":67,\"tx\":1,\"ty\":0}"
+          "detail": "poke={\"kind\":\"runner\",\"hp\":1,\"hitT\":0.14,\"flash\":true,\"kx\":-131,\"ky\":72,\"dead\":false} live={\"x\":187,\"y\":227,\"kind\":\"runner\",\"hp\":1,\"variant\":\"shadow\",\"st\":\"idle\",\"hitT\":0.14,\"flash\":true,\"tilt\":-2,\"kx\":-131,\"ky\":72,\"tx\":1,\"ty\":0}"
         },
         {
           "name": "gun fire pops per-gun muzzle FX with brass/ember sparks and leaves clean impact decals",
           "ok": true,
-          "detail": "muzzle=blunderbuss partsMax=38 impacts 0 -> 8"
+          "detail": "muzzle=blunderbuss partsMax=32 impacts 0 -> 8"
+        },
+        {
+          "name": "find sources wired: chests, shrines, vaults, raids, commendations",
+          "ok": true,
+          "detail": "shrine=true vault=true chest=true raid=true commendation=true"
+        },
+        {
+          "name": "GUN_VARIANTS catalog: 96 variants = 32 per base (3 shop-purchasable + 29 finds, no mod slots)",
+          "ok": true,
+          "detail": "total=96 counts={\"flintlock\":32,\"eye_of_reach\":32,\"blunderbuss\":32} finds={\"flintlock\":29,\"eye_of_reach\":29,\"blunderbuss\":29} shop={\"flintlock\":[\"deckhands_iron\",\"bilge_rat_patchlock\",\"grand_admirals_service\"],\"eye_of_reach\":[\"quartermasters_glass\",\"driftwood_spy_rifle\",\"admirals_marksman\"],\"blunderbuss\":[\"deck_sweeper\",\"bilge_scrap_scatter\",\"admirals_breach_buss\"]}"
+        },
+        {
+          "name": "outpost shop stock: 3 named variants per base gun in catalog + GUNS tab",
+          "ok": true,
+          "detail": "items=99 shop=deckhands_iron,bilge_rat_patchlock,grand_admirals_service,quartermasters_glass,driftwood_spy_rifle,admirals_marksman,deck_sweeper,bilge_scrap_scatter,admirals_breach_buss prices=480,760,1400,620,900,1600,560,840,1500"
+        },
+        {
+          "name": "unknown/legacy gun ids fall back safely to base guns",
+          "ok": true,
+          "detail": "{\"id\":\"flintlock\",\"fallback\":true,\"base\":\"flintlock\",\"variant\":false} legacy=eye_of_reach blunder=blunderbuss"
+        },
+        {
+          "name": "raid + commendation clears add hidden finds to ownedGunVariants ledger",
+          "ok": true,
+          "detail": "raid=blunder_star_charted commendation=eye_reef_cut owned=2"
+        },
+        {
+          "name": "pixel-only renders: 1px ink outline + ramp + accent pixels for 3 bases and all 96 variants (no smoothing)",
+          "ok": true,
+          "detail": "variants=96 minCols=10 bases=flintlock:244/9px/428p eye_of_reach:272/10px/468p blunderbuss:192/9px/488p"
+        },
+        {
+          "name": "K-11 tavern exposes a thumb-sized ARMORY button for the hideout rack",
+          "ok": true,
+          "detail": "{\"n\":12,\"armory\":[{\"x\":102,\"y\":961,\"w\":88,\"h\":66}],\"css\":{\"w\":71.5,\"h\":53.6}}"
+        },
+        {
+          "name": "Weaponsmith shop sells Deckhand's Iron: personal gold -480, equips immediately, save ledger records it",
+          "ok": true,
+          "detail": "eq=deckhands_iron gold 8500->8020 owned=true msg=DECKHAND'S IRON BOUGHT AND EQUIPPED"
+        },
+        {
+          "name": "outpost shop blocks history recall of an owned variant (message points to the K-11 rack)",
+          "ok": true,
+          "detail": "eq=deckhands_iron seen=K-11 RACK | AT THE K-11 HIDEOUT ARMORY AND OUTPOST | RECALL ONLY AT THE K-11 HIDEOUT ARMORY RACK"
+        },
+        {
+          "name": "recall gating: blocked at outposts, at sea and on islands; allowed only at the hideout",
+          "ok": true,
+          "detail": "{\"outpost\":false,\"sea\":false,\"island\":false,\"hideout\":true,\"rOut\":false,\"rSea\":false,\"rIsl\":false,\"eq\":\"deckhands_iron\"}"
+        },
+        {
+          "name": "K-11 armory rack opens in hideout-only recall context",
+          "ok": true,
+          "detail": "active=true ctx=hideout"
+        },
+        {
+          "name": "K-11 armory touch targets >= 44x44 CSS px with zero overlaps (121.9x45.5,121.9x45.5,121.9x45.5)",
+          "ok": true,
+          "detail": "n=18 rows=377x45.5,377x45.5,377x45.5,377x45.5,377x45.5,377x45.5,377x45.5,377x45.5,377x45.5,377x45.5,377x45.5,377x45.5 btns=prev:121.9x45.5 next:121.9x45.5 close:377x45.5"
+        },
+        {
+          "name": "armory rack recalls an owned variant (Quartermaster's Glass) with a real tap",
+          "ok": true,
+          "detail": "{\"eq\":\"quartermasters_glass\",\"msg\":\"QUARTERMASTER'S GLASS EQUIPPED AT THE K-11 RACK\",\"tab\":1}"
+        },
+        {
+          "name": "armory rack sells Deck Sweeper (560 G) and swaps it straight onto the rack",
+          "ok": true,
+          "detail": "{\"eq\":\"deck_sweeper\",\"msg\":\"DECK SWEEPER BOUGHT - SWAPPED AT THE K-11 RACK\",\"owned\":true,\"gold\":7460} gold 8020->7460"
+        },
+        {
+          "name": "armory rack pages through the 33-item shelf (PREV/NEXT)",
+          "ok": true,
+          "detail": "page 0 -> 1 -> 0"
+        },
+        {
+          "name": "unowned find variant cannot be taken from the rack (points to chests/shrines/vaults/raids/commendations)",
+          "ok": true,
+          "detail": "{\"eq\":\"deck_sweeper\",\"owned\":false,\"msg\":\"FIND IT IN CHESTS, SHRINES, VAULTS, RAIDS OR COMMENDATIONS\"}"
+        },
+        {
+          "name": "after leaving the K-11 rack, history recall is blocked again",
+          "ok": true,
+          "detail": "{\"ctx\":\"sea\",\"active\":false,\"eq0\":\"deck_sweeper\",\"ok\":false,\"eq1\":\"deck_sweeper\"}"
+        },
+        {
+          "name": "dungeon unknown gun id falls back to flintlock; legacy alias resolves to its base gun",
+          "ok": true,
+          "detail": "{\"r1\":true,\"gun1\":\"flintlock\",\"name1\":\"FLINTLOCK\",\"variant1\":\"\",\"r2\":true,\"gun2\":\"blunderbuss\",\"now\":\"flintlock\"}"
+        },
+        {
+          "name": "ground find pickup (chest source) sits on the floor with its pixel icon",
+          "ok": true,
+          "detail": "{\"drop\":{\"id\":\"flint_krakenbone\",\"name\":\"KRAKENBONE FLINTLOCK\",\"x\":286,\"y\":186},\"gun\":\"flintlock\",\"pickups\":[{\"gun\":\"flint_krakenbone\",\"x\":286,\"y\":186,\"cd\":0,\"armed\":true,\"dropped\":false,\"source\":\"chest\"}]}"
+        },
+        {
+          "name": "dungeon find pickup swaps immediately and leaves the displaced flintlock on the ground",
+          "ok": true,
+          "detail": "{\"dropped2\":{\"id\":\"flint_star_charted\",\"name\":\"STAR-CHARTED FLINTLOCK\",\"x\":240,\"y\":196},\"gun\":\"flint_star_charted\",\"variant\":\"flint_star_charted\",\"base\":\"flintlock\",\"badge\":\"STAR-CHARTE\",\"lastDrop\":{\"gun\":\"flintlock\",\"name\":\"FLINTLOCK\",\"x\":240,\"y\":196,\"incoming\":\"flint_star_charted\",\"fromSource\":\"shrine\"},\"pickups\":[{\"gun\":\"flint_krakenbone\",\"x\":286,\"y\":186,\"cd\":0,\"armed\":true,\"dropped\":false,\"source\":\"chest\"},{\"gun\":\"flintlock\",\"x\":240,\"y\":196,\"cd\":0.07,\"armed\":false,\"dropped\":true,\"source\":\"drop\"}]}"
         },
         {
           "name": "Tier 2 island generates 4-6 rooms",
@@ -2818,6 +3981,12 @@
         "dart-390-enemy-telegraph.png",
         "dart-390-enemy-hit.png",
         "dart-390-gun-fx-blunderbuss.png",
+        "dart-390-variants-shop.png",
+        "dart-390-variants-armory-flint.png",
+        "dart-390-variants-armory-eye.png",
+        "dart-390-variants-armory-blunder.png",
+        "dart-390-variants-pickup.png",
+        "dart-390-variants-hud.png",
         "dart-390-minimap.png",
         "dart-390-minimap-reveal.png",
         "dart-390-vault.png",
@@ -2978,12 +4147,12 @@
             "fy": 1
           },
           "mid": {
-            "x": 263,
-            "y": 184,
+            "x": 262,
+            "y": 185,
             "fx": 0.556,
             "fy": -0.333
           },
-          "angleDeg": -31.3
+          "angleDeg": -30.6
         },
         "scenes": {
           "cove": {
@@ -3116,7 +4285,7 @@
               "shallow": 0
             },
             "lights": 2,
-            "decals": 4,
+            "decals": 3,
             "solids": 6,
             "enemies": 4,
             "gates": true,
@@ -3124,9 +4293,9 @@
             "kegsAfter": 1,
             "boom": false,
             "green": {
-              "green": 248192,
+              "green": 247520,
               "total": 1994880,
-              "pct": 12.441
+              "pct": 12.408
             },
             "seams": {
               "hSeam": 11.951,
@@ -3173,7 +4342,7 @@
               "shallow": 0
             },
             "lights": 5,
-            "decals": 19,
+            "decals": 17,
             "solids": 7,
             "enemies": 3,
             "gates": true,
@@ -3181,9 +4350,9 @@
             "kegsAfter": 1,
             "boom": true,
             "green": {
-              "green": 168592,
+              "green": 168240,
               "total": 1994880,
-              "pct": 8.451
+              "pct": 8.434
             },
             "seams": {
               "hSeam": 10.822,
@@ -3439,9 +4608,9 @@
           }
         },
         "aim360": {
-          "velDeg": 40.2,
-          "aimDeg": -140.2,
-          "shotDeg": -133.1,
+          "velDeg": 40,
+          "aimDeg": -140,
+          "shotDeg": -132.5,
           "ammo0": 8,
           "ammo1": 7,
           "shots": 1
@@ -3458,8 +4627,8 @@
           "saves0": 0,
           "savesAfter": 1,
           "rollCount": 1,
-          "iframeMax": 0.3,
-          "recMax": 0.117,
+          "iframeMax": 0.2,
+          "recMax": 0.133,
           "iframeAfter": 0
         },
         "coverBlock": {
@@ -3488,11 +4657,11 @@
         },
         "autolock": {
           "auto": true,
-          "wantDeg": 156.8,
-          "aimDeg": 156.8,
-          "diff": 0,
-          "shotsAlive": 1,
-          "freshShots": 1,
+          "wantDeg": 156.9,
+          "aimDeg": 156.7,
+          "diff": 0.002,
+          "shotsAlive": 0,
+          "freshShots": 0,
           "enemies": 3,
           "ammo0": 8,
           "ammoEnd": 6
@@ -3500,7 +4669,7 @@
         "rollShot": {
           "roll": 0.2,
           "iframe": 0.2,
-          "shots": 7,
+          "shots": 6,
           "aimHold": true,
           "aimDrag": true,
           "coversUp": 1,
@@ -3568,18 +4737,18 @@
               "ammo1": 7,
               "shots": [
                 {
-                  "x": 271,
-                  "y": 192.4,
+                  "x": 266,
+                  "y": 192.7,
                   "vx": 299.6,
                   "vy": -15.2,
                   "gun": "flintlock",
                   "dmg": 2,
-                  "life": 0.78,
+                  "life": 0.8,
                   "kb": 100,
                   "pdmg": 1
                 }
               ],
-              "shootCd": 0.173,
+              "shootCd": 0.19,
               "gunSpec": {
                 "id": "flintlock",
                 "num": 1,
@@ -3598,7 +4767,7 @@
                 "on": false,
                 "len": 0
               },
-              "gunKick": 0.023,
+              "gunKick": 0.04,
               "skin": "sailor",
               "name": "FLINTLOCK",
               "hud": {
@@ -3613,18 +4782,18 @@
               "ammo1": 5,
               "shots": [
                 {
-                  "x": 291.9,
-                  "y": 191.3,
+                  "x": 300.9,
+                  "y": 190.9,
                   "vx": 539.3,
-                  "vy": -28.4,
+                  "vy": -28,
                   "gun": "eye_of_reach",
                   "dmg": 4,
-                  "life": 1.08,
+                  "life": 1.07,
                   "kb": 165,
                   "pdmg": 2
                 }
               ],
-              "shootCd": 0.373,
+              "shootCd": 0.357,
               "gunSpec": {
                 "id": "eye_of_reach",
                 "num": 2,
@@ -3643,7 +4812,7 @@
                 "on": true,
                 "len": 118
               },
-              "gunKick": 0.023,
+              "gunKick": 0.007,
               "skin": "sailor",
               "name": "EYE OF REACH",
               "hud": {
@@ -3658,73 +4827,73 @@
               "ammo1": 4,
               "shots": [
                 {
-                  "x": 273.8,
-                  "y": 182.9,
-                  "vx": 250.5,
-                  "vy": -125.7,
+                  "x": 260.7,
+                  "y": 189.7,
+                  "vx": 232.6,
+                  "vy": -110.5,
                   "gun": "blunderbuss",
                   "dmg": 1,
-                  "life": 0.22,
+                  "life": 0.27,
                   "kb": 110,
                   "pdmg": 2
                 },
                 {
-                  "x": 274.4,
-                  "y": 187.2,
-                  "vx": 257.2,
-                  "vy": -73.9,
+                  "x": 261.1,
+                  "y": 191.2,
+                  "vx": 245.1,
+                  "vy": -65.5,
                   "gun": "blunderbuss",
                   "dmg": 1,
-                  "life": 0.22,
+                  "life": 0.27,
                   "kb": 110,
                   "pdmg": 2
                 },
                 {
-                  "x": 272.3,
-                  "y": 191,
-                  "vx": 232,
-                  "vy": -28.2,
+                  "x": 262.7,
+                  "y": 192.2,
+                  "vx": 292.9,
+                  "vy": -34.3,
                   "gun": "blunderbuss",
                   "dmg": 1,
-                  "life": 0.22,
+                  "life": 0.27,
                   "kb": 110,
                   "pdmg": 2
                 },
                 {
-                  "x": 277.4,
-                  "y": 193.6,
-                  "vx": 293.7,
-                  "vy": 2.9,
+                  "x": 261.7,
+                  "y": 193.5,
+                  "vx": 261.5,
+                  "vy": 6.2,
                   "gun": "blunderbuss",
                   "dmg": 1,
-                  "life": 0.22,
+                  "life": 0.27,
                   "kb": 110,
                   "pdmg": 2
                 },
                 {
-                  "x": 272.2,
-                  "y": 197.5,
-                  "vx": 231,
-                  "vy": 49.8,
+                  "x": 260.9,
+                  "y": 194.8,
+                  "vx": 238.5,
+                  "vy": 44.4,
                   "gun": "blunderbuss",
                   "dmg": 1,
-                  "life": 0.22,
+                  "life": 0.27,
                   "kb": 110,
                   "pdmg": 2
                 },
                 {
-                  "x": 275.8,
-                  "y": 201.2,
-                  "vx": 274.4,
-                  "vy": 94.9,
+                  "x": 260.7,
+                  "y": 195.9,
+                  "vx": 230.6,
+                  "vy": 76.7,
                   "gun": "blunderbuss",
                   "dmg": 1,
-                  "life": 0.22,
+                  "life": 0.27,
                   "kb": 110,
                   "pdmg": 2
                 }
               ],
-              "shootCd": 0.497,
+              "shootCd": 0.547,
               "gunSpec": {
                 "id": "blunderbuss",
                 "num": 3,
@@ -3743,7 +4912,7 @@
                 "on": false,
                 "len": 0
               },
-              "gunKick": 0.007,
+              "gunKick": 0.057,
               "skin": "sailor",
               "name": "BLUNDERBUSS",
               "hud": {
@@ -3788,10 +4957,9 @@
                 "price": 0,
                 "has": true,
                 "worn": false,
-                "pv": {
-                  "weapon": "flintlock",
-                  "skin": "sailor"
-                }
+                "pv": true,
+                "variantId": "",
+                "shop": false
               },
               {
                 "id": "gun_eye_of_reach",
@@ -3799,10 +4967,9 @@
                 "price": 0,
                 "has": true,
                 "worn": true,
-                "pv": {
-                  "weapon": "eye",
-                  "skin": "gilded"
-                }
+                "pv": true,
+                "variantId": "",
+                "shop": false
               },
               {
                 "id": "gun_blunderbuss",
@@ -3810,10 +4977,969 @@
                 "price": 0,
                 "has": true,
                 "worn": false,
-                "pv": {
-                  "weapon": "blunderbuss",
-                  "skin": "sailor"
-                }
+                "pv": true,
+                "variantId": "",
+                "shop": false
+              },
+              {
+                "id": "gv_deckhands_iron",
+                "name": "DECKHAND'S IRON",
+                "price": 480,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "deckhands_iron",
+                "shop": true
+              },
+              {
+                "id": "gv_bilge_rat_patchlock",
+                "name": "BILGE RAT PATCHLOCK",
+                "price": 760,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "bilge_rat_patchlock",
+                "shop": true
+              },
+              {
+                "id": "gv_grand_admirals_service",
+                "name": "GRAND ADMIRAL'S SERVICE",
+                "price": 1400,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "grand_admirals_service",
+                "shop": true
+              },
+              {
+                "id": "gv_flint_barnacled",
+                "name": "BARNACLED FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_barnacled",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_salt_stained",
+                "name": "SALT-STAINED FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_salt_stained",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_coral_bound",
+                "name": "CORAL-BOUND FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_coral_bound",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_oaksworn",
+                "name": "OAKSWORN FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_oaksworn",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_obsidian",
+                "name": "OBSIDIAN FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_obsidian",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_spectral",
+                "name": "SPECTRAL FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_spectral",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_emberforge",
+                "name": "EMBERFORGE FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_emberforge",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_sea_dog",
+                "name": "SEA-DOG FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_sea_dog",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_krakenbone",
+                "name": "KRAKENBONE FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_krakenbone",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_moonwake",
+                "name": "MOONWAKE FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_moonwake",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_storm_tossed",
+                "name": "STORM-TOSSED FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_storm_tossed",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_wreck_haunted",
+                "name": "WRECK-HAUNTED FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_wreck_haunted",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_shanty_sung",
+                "name": "SHANTY-SUNG FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_shanty_sung",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_grogsworn",
+                "name": "GROGSWORN FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_grogsworn",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_ironwood",
+                "name": "IRONWOOD FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_ironwood",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_bilge_gilt",
+                "name": "BILGE-GILT FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_bilge_gilt",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_brass_etched",
+                "name": "BRASS-ETCHED FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_brass_etched",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_powder_scorched",
+                "name": "POWDER-SCORCHED FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_powder_scorched",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_cutlass_worn",
+                "name": "CUTLASS-WORN FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_cutlass_worn",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_lantern_lit",
+                "name": "LANTERN-LIT FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_lantern_lit",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_tide_called",
+                "name": "TIDE-CALLED FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_tide_called",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_reef_cut",
+                "name": "REEF-CUT FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_reef_cut",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_deck_swab",
+                "name": "DECK-SWAB FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_deck_swab",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_gale_bitten",
+                "name": "GALE-BITTEN FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_gale_bitten",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_brine_pitted",
+                "name": "BRINE-PITTED FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_brine_pitted",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_fog_bound",
+                "name": "FOG-BOUND FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_fog_bound",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_anchor_sworn",
+                "name": "ANCHOR-SWORN FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_anchor_sworn",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_crow_nest",
+                "name": "CROW-NEST FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_crow_nest",
+                "shop": false
+              },
+              {
+                "id": "gv_flint_star_charted",
+                "name": "STAR-CHARTED FLINTLOCK",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "flint_star_charted",
+                "shop": false
+              },
+              {
+                "id": "gv_quartermasters_glass",
+                "name": "QUARTERMASTER'S GLASS",
+                "price": 620,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "quartermasters_glass",
+                "shop": true
+              },
+              {
+                "id": "gv_driftwood_spy_rifle",
+                "name": "DRIFTWOOD SPY RIFLE",
+                "price": 900,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "driftwood_spy_rifle",
+                "shop": true
+              },
+              {
+                "id": "gv_admirals_marksman",
+                "name": "ADMIRAL'S MARKSMAN",
+                "price": 1600,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "admirals_marksman",
+                "shop": true
+              },
+              {
+                "id": "gv_eye_barnacled",
+                "name": "BARNACLED EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_barnacled",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_salt_stained",
+                "name": "SALT-STAINED EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_salt_stained",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_coral_bound",
+                "name": "CORAL-BOUND EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_coral_bound",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_oaksworn",
+                "name": "OAKSWORN EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_oaksworn",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_obsidian",
+                "name": "OBSIDIAN EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_obsidian",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_spectral",
+                "name": "SPECTRAL EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_spectral",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_emberforge",
+                "name": "EMBERFORGE EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_emberforge",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_sea_dog",
+                "name": "SEA-DOG EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_sea_dog",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_krakenbone",
+                "name": "KRAKENBONE EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_krakenbone",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_moonwake",
+                "name": "MOONWAKE EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_moonwake",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_storm_tossed",
+                "name": "STORM-TOSSED EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_storm_tossed",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_wreck_haunted",
+                "name": "WRECK-HAUNTED EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_wreck_haunted",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_shanty_sung",
+                "name": "SHANTY-SUNG EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_shanty_sung",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_grogsworn",
+                "name": "GROGSWORN EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_grogsworn",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_ironwood",
+                "name": "IRONWOOD EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_ironwood",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_bilge_gilt",
+                "name": "BILGE-GILT EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_bilge_gilt",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_brass_etched",
+                "name": "BRASS-ETCHED EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_brass_etched",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_powder_scorched",
+                "name": "POWDER-SCORCHED EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_powder_scorched",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_cutlass_worn",
+                "name": "CUTLASS-WORN EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_cutlass_worn",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_lantern_lit",
+                "name": "LANTERN-LIT EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_lantern_lit",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_tide_called",
+                "name": "TIDE-CALLED EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_tide_called",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_reef_cut",
+                "name": "REEF-CUT EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_reef_cut",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_deck_swab",
+                "name": "DECK-SWAB EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_deck_swab",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_gale_bitten",
+                "name": "GALE-BITTEN EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_gale_bitten",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_brine_pitted",
+                "name": "BRINE-PITTED EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_brine_pitted",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_fog_bound",
+                "name": "FOG-BOUND EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_fog_bound",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_anchor_sworn",
+                "name": "ANCHOR-SWORN EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_anchor_sworn",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_crow_nest",
+                "name": "CROW-NEST EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_crow_nest",
+                "shop": false
+              },
+              {
+                "id": "gv_eye_star_charted",
+                "name": "STAR-CHARTED EYE OF REACH",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "eye_star_charted",
+                "shop": false
+              },
+              {
+                "id": "gv_deck_sweeper",
+                "name": "DECK SWEEPER",
+                "price": 560,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "deck_sweeper",
+                "shop": true
+              },
+              {
+                "id": "gv_bilge_scrap_scatter",
+                "name": "BILGE SCRAP SCATTER",
+                "price": 840,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "bilge_scrap_scatter",
+                "shop": true
+              },
+              {
+                "id": "gv_admirals_breach_buss",
+                "name": "ADMIRAL'S BREACH BUSS",
+                "price": 1500,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "admirals_breach_buss",
+                "shop": true
+              },
+              {
+                "id": "gv_blunder_barnacled",
+                "name": "BARNACLED BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_barnacled",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_salt_stained",
+                "name": "SALT-STAINED BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_salt_stained",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_coral_bound",
+                "name": "CORAL-BOUND BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_coral_bound",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_oaksworn",
+                "name": "OAKSWORN BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_oaksworn",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_obsidian",
+                "name": "OBSIDIAN BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_obsidian",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_spectral",
+                "name": "SPECTRAL BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_spectral",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_emberforge",
+                "name": "EMBERFORGE BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_emberforge",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_sea_dog",
+                "name": "SEA-DOG BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_sea_dog",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_krakenbone",
+                "name": "KRAKENBONE BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_krakenbone",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_moonwake",
+                "name": "MOONWAKE BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_moonwake",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_storm_tossed",
+                "name": "STORM-TOSSED BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_storm_tossed",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_wreck_haunted",
+                "name": "WRECK-HAUNTED BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_wreck_haunted",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_shanty_sung",
+                "name": "SHANTY-SUNG BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_shanty_sung",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_grogsworn",
+                "name": "GROGSWORN BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_grogsworn",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_ironwood",
+                "name": "IRONWOOD BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_ironwood",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_bilge_gilt",
+                "name": "BILGE-GILT BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_bilge_gilt",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_brass_etched",
+                "name": "BRASS-ETCHED BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_brass_etched",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_powder_scorched",
+                "name": "POWDER-SCORCHED BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_powder_scorched",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_cutlass_worn",
+                "name": "CUTLASS-WORN BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_cutlass_worn",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_lantern_lit",
+                "name": "LANTERN-LIT BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_lantern_lit",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_tide_called",
+                "name": "TIDE-CALLED BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_tide_called",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_reef_cut",
+                "name": "REEF-CUT BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_reef_cut",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_deck_swab",
+                "name": "DECK-SWAB BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_deck_swab",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_gale_bitten",
+                "name": "GALE-BITTEN BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_gale_bitten",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_brine_pitted",
+                "name": "BRINE-PITTED BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_brine_pitted",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_fog_bound",
+                "name": "FOG-BOUND BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_fog_bound",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_anchor_sworn",
+                "name": "ANCHOR-SWORN BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_anchor_sworn",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_crow_nest",
+                "name": "CROW-NEST BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_crow_nest",
+                "shop": false
+              },
+              {
+                "id": "gv_blunder_star_charted",
+                "name": "STAR-CHARTED BLUNDERBUSS",
+                "price": 0,
+                "has": false,
+                "worn": false,
+                "pv": true,
+                "variantId": "blunder_star_charted",
+                "shop": false
               }
             ],
             "ok": true,

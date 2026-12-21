@@ -22,7 +22,9 @@
       we: null, weNext: 0, weDone: 0, weForts: {},
       trail: null, trailDone: 0, path: 0,
       field: { found: {}, taken: {}, stash: {}, tale: {}, firsts: {} },
-      grog: 0, mateTune: 0, treasure: {}
+      grog: 0, mateTune: 0, treasure: {},
+      /* gun variant history ledger (ids from js/gunvariants.js) */
+      ownedGunVariants: [], gunFindSeq: 0
     };
   }
   function merge(base, d) {
