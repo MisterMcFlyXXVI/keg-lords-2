@@ -1,0 +1,2424 @@
+{
+  "gate": "dungeon-rework",
+  "when": "2026-12-21T18:30:14.487Z",
+  "views": [
+    {
+      "name": "844x390",
+      "checks": [
+        {
+          "name": "dungeon module loaded with 8 archetypes",
+          "ok": true,
+          "detail": "coastal_cove,broken_dock,hillside,sea_cave,magma_cavern,ash_dock,ice_shelf,glacial_cave"
+        },
+        {
+          "name": "chicken diorama exposes expedition pin",
+          "ok": true,
+          "detail": "[\"dungeon-expedition\",\"explore-forage\",\"explore-hunt\"]"
+        },
+        {
+          "name": "chicken diorama HUD shows ENTER EXPEDITION",
+          "ok": true,
+          "detail": "[\"< SHIP\",\"JOURNAL 0/3\",\"MUSIC ON\",\"ENTER EXPEDITION\",\"MAP\"]"
+        },
+        {
+          "name": "Tier 1 cay generates 1-2 rooms",
+          "ok": true,
+          "detail": "rooms=2"
+        },
+        {
+          "name": "Tier 1 biome is plenty",
+          "ok": true,
+          "detail": "plenty"
+        },
+        {
+          "name": "Tier 1 entry starts in play with minimap",
+          "ok": true,
+          "detail": "room=0 type=entry template=coastal_cove"
+        },
+        {
+          "name": "DOM touch pads hidden during dungeon",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "touch D-pad moves the player",
+          "ok": true,
+          "detail": "240 -> 269"
+        },
+        {
+          "name": "LEAVE restores G.state=play and closes Extras",
+          "ok": true,
+          "detail": "{\"state\":\"play\",\"extra\":false}"
+        },
+        {
+          "name": "diorama HUD returns with ENTER EXPEDITION after exit",
+          "ok": true,
+          "detail": "[\"< SHIP\",\"JOURNAL 0/3\",\"MUSIC ON\",\"ENTER EXPEDITION\",\"MAP\"]"
+        },
+        {
+          "name": "cove: scenic template + biome",
+          "ok": true,
+          "detail": "coastal_cove / plenty / \"COASTAL COVE\""
+        },
+        {
+          "name": "dock: scenic template + biome",
+          "ok": true,
+          "detail": "broken_dock / plenty / \"BROKEN DOCK\""
+        },
+        {
+          "name": "hillside: scenic template + biome",
+          "ok": true,
+          "detail": "hillside / ancient / \"TROPICAL CLEARING\""
+        },
+        {
+          "name": "hillside: locked combat room with light pools + props",
+          "ok": true,
+          "detail": "enemies=4 gates=true lights=2 decals=0"
+        },
+        {
+          "name": "seacave: scenic template + biome",
+          "ok": true,
+          "detail": "sea_cave / ancient / \"SEA CAVE\""
+        },
+        {
+          "name": "seacave: locked combat room with light pools + props",
+          "ok": true,
+          "detail": "enemies=4 gates=true lights=5 decals=0"
+        },
+        {
+          "name": "seacave: keg blast leaves scorch/splinter decals",
+          "ok": true,
+          "detail": "boom=true decals 0 -> 14"
+        },
+        {
+          "name": "roar-magma: scenic template + biome",
+          "ok": true,
+          "detail": "magma_cavern / roar / \"MAGMA-SPLIT CAVERN\""
+        },
+        {
+          "name": "roar-magma: zero green-grass pixels",
+          "ok": true,
+          "detail": "green=0 of 887040 (0%)"
+        },
+        {
+          "name": "roar-ash: scenic template + biome",
+          "ok": true,
+          "detail": "ash_dock / roar / \"ASH DOCK RIDGE\""
+        },
+        {
+          "name": "roar-ash: zero green-grass pixels",
+          "ok": true,
+          "detail": "green=0 of 887040 (0%)"
+        },
+        {
+          "name": "frost-shelf: scenic template + biome",
+          "ok": true,
+          "detail": "ice_shelf / frost / \"FRACTURED ICE SHELF\""
+        },
+        {
+          "name": "frost-shelf: zero green-grass pixels",
+          "ok": true,
+          "detail": "green=0 of 887040 (0%)"
+        },
+        {
+          "name": "frost-cave: scenic template + biome",
+          "ok": true,
+          "detail": "glacial_cave / frost / \"GLACIAL SEA-CAVE\""
+        },
+        {
+          "name": "frost-cave: zero green-grass pixels",
+          "ok": true,
+          "detail": "green=0 of 887040 (0%)"
+        },
+        {
+          "name": "Tier 2 island generates 4-6 rooms",
+          "ok": true,
+          "detail": "rooms=6"
+        },
+        {
+          "name": "Tier 2 has a branching dead-end loot alcove",
+          "ok": true,
+          "detail": "types=entry,combat,combat,combat,vault,alcove"
+        },
+        {
+          "name": "Tier 2 vault sits at maximum graph depth",
+          "ok": true,
+          "detail": "depth=2"
+        },
+        {
+          "name": "Tier 2 rooms use the four Plenty/Ancient archetypes",
+          "ok": true,
+          "detail": "0:broken_dock, 1:sea_cave, 2:hillside, 3:broken_dock, 4:sea_cave, 5:hillside"
+        },
+        {
+          "name": "Tier 2 graph has zero orphaned nodes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Tier 2 has an unlocked door out of the entry room",
+          "ok": true,
+          "detail": "door=W -> room 1"
+        },
+        {
+          "name": "leg 1: real Arrow-key doorway walk enters the linked room",
+          "ok": true,
+          "detail": "room 1 player={\"x\":434,\"y\":176}"
+        },
+        {
+          "name": "leg 1: uncleared room slams iron grates",
+          "ok": true,
+          "detail": "gates=true enemies=4"
+        },
+        {
+          "name": "leg 2: second adjacent room reached without Dungeon.warp",
+          "ok": true,
+          "detail": "room 5 (path 0 -> 1 -> 5)"
+        },
+        {
+          "name": "real walk covered >= 3 visited + >= 3 cleared rooms with zero warp calls",
+          "ok": true,
+          "detail": "visited=0,1,5 cleared=3 warps=0"
+        },
+        {
+          "name": "Tier 3 stronghold generates 8-10 rooms",
+          "ok": true,
+          "detail": "rooms=9"
+        },
+        {
+          "name": "Tier 3 vault is strictly at max shortest-path depth",
+          "ok": true,
+          "detail": "vault depth=3 max=3 all=0,1,1,2,1,1,2,3,2"
+        },
+        {
+          "name": "Tier 3 has locked grate doors",
+          "ok": true,
+          "detail": "locked rooms=3 locks=[\"2:{\\\"W\\\":2}\",\"3:{\\\"W\\\":3,\\\"E\\\":2}\",\"7:{\\\"E\\\":3}\"]"
+        },
+        {
+          "name": "Tier 3 has a mid-run campfire shrine",
+          "ok": true,
+          "detail": "types=entry,combat,combat,shrine,combat,combat,hazard,vault,hazard"
+        },
+        {
+          "name": "Tier 3 has hazard rooms built from hazard archetypes",
+          "ok": true,
+          "detail": "hazards=6:broken_dock,8:sea_cave"
+        },
+        {
+          "name": "Tier 3 graph connected and non-overlapping",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "seeded layout is deterministic (islandId + quest)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "landscape uses edge rail layout (844x390 -> 693x320)",
+          "ok": true,
+          "detail": "ox={\"x\":113,\"y\":0,\"w\":480,\"h\":320}"
+        },
+        {
+          "name": "touch targets >= 44 CSS px (rail)",
+          "ok": true,
+          "detail": "dpad-up:45.1x45.1 dpad-down:45.1x45.1 dpad-left:45.1x45.1 dpad-right:45.1x45.1 btnA:53.6x53.6 btnB:53.6x53.6 leave:112x46.3"
+        },
+        {
+          "name": "touch controls never overlap playfield or minimap",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "vault room exposes the glowing X payoff after clearing",
+          "ok": true,
+          "detail": "{\"revealed\":true,\"claimed\":false,\"x\":240,\"y\":172}"
+        },
+        {
+          "name": "deep-room payoff completes the expedition",
+          "ok": true,
+          "detail": "{\"phase\":\"result\",\"reward\":320}"
+        },
+        {
+          "name": "exit from sail-launched dungeon restores sail + touch controls",
+          "ok": true,
+          "detail": "{\"state\":\"play\",\"mode\":\"sail\",\"extra\":false,\"active\":false,\"dpad\":\"grid\",\"ab\":\"block\",\"top\":\"flex\"}"
+        },
+        {
+          "name": "no page errors",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no console errors",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no HTTP errors",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shots": [
+        "dun-844-entry.png",
+        "dun-844-cove.png",
+        "dun-844-dock.png",
+        "dun-844-hillside.png",
+        "dun-844-seacave.png",
+        "dun-844-roar-magma.png",
+        "dun-844-roar-ash.png",
+        "dun-844-frost-shelf.png",
+        "dun-844-frost-cave.png",
+        "dun-844-minimap.png",
+        "dun-844-vault.png",
+        "dun-844-vault-claiming.png",
+        "dun-844-vault-result.png"
+      ],
+      "errors": {
+        "page": [],
+        "console": [],
+        "http": []
+      },
+      "state": {
+        "archetypes": [
+          "coastal_cove",
+          "broken_dock",
+          "hillside",
+          "sea_cave",
+          "magma_cavern",
+          "ash_dock",
+          "ice_shelf",
+          "glacial_cave"
+        ],
+        "hook": {
+          "pins": [
+            {
+              "id": "dungeon-expedition",
+              "name": "DUNGEON EXPEDITION",
+              "sub": "X-MARKS-THE-SPOT - SMALL CAY - 1-2 ROOMS",
+              "primary": "ENTER EXPEDITION",
+              "x": 430,
+              "y": 272
+            },
+            {
+              "id": "explore-forage",
+              "name": "FORAGE THE SHORE",
+              "sub": "WILD PLANTS: 6 RIPE",
+              "primary": "FORAGE",
+              "x": 1155,
+              "y": 735
+            },
+            {
+              "id": "explore-hunt",
+              "name": "HUNT THE WILDS",
+              "sub": "NEAREST: PLUMED FOWL 1/1",
+              "primary": "HUNT",
+              "x": 1991,
+              "y": 235
+            }
+          ],
+          "buttons": [
+            "< SHIP",
+            "JOURNAL 0/3",
+            "MUSIC ON",
+            "ENTER EXPEDITION",
+            "MAP"
+          ]
+        },
+        "chicken": {
+          "rooms": 2,
+          "nodes": [
+            {
+              "id": 0,
+              "gx": 1,
+              "gy": 1,
+              "depth": 0,
+              "type": "entry",
+              "doors": [
+                "W"
+              ],
+              "lock": {},
+              "visited": true,
+              "cleared": true,
+              "template": "coastal_cove",
+              "hazard": false
+            },
+            {
+              "id": 1,
+              "gx": 0,
+              "gy": 1,
+              "depth": 1,
+              "type": "vault",
+              "doors": [
+                "E"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "sea_cave",
+              "hazard": false
+            }
+          ],
+          "edges": [
+            [
+              0,
+              1
+            ]
+          ],
+          "targetId": 1,
+          "layout": {
+            "mode": "rail",
+            "vw": 693,
+            "vh": 320,
+            "ox": 113,
+            "oy": 0,
+            "gs": 1,
+            "dpad": {
+              "x": 1,
+              "y": 105,
+              "cell": 37
+            },
+            "a": {
+              "x": 663,
+              "y": 184,
+              "r": 20
+            },
+            "b": {
+              "x": 627,
+              "y": 134,
+              "r": 20
+            },
+            "leave": {
+              "x": 597,
+              "y": 4,
+              "w": 92,
+              "h": 38
+            },
+            "view": {
+              "x": 113,
+              "y": 0,
+              "w": 480,
+              "h": 320
+            },
+            "deck": {
+              "x": 0,
+              "y": 0,
+              "w": 113,
+              "h": 320
+            }
+          },
+          "biome": "plenty",
+          "template": "coastal_cove"
+        },
+        "dpadTouch": {
+          "before": {
+            "x": 240,
+            "y": 198
+          },
+          "mid": {
+            "x": 269,
+            "y": 198
+          }
+        },
+        "afterLeave": {
+          "state": "play",
+          "mode": "diorama",
+          "extra": false,
+          "dio": true,
+          "active": false,
+          "dpad": "none",
+          "ab": "none",
+          "hud": [
+            "< SHIP",
+            "JOURNAL 0/3",
+            "MUSIC ON",
+            "ENTER EXPEDITION",
+            "MAP"
+          ]
+        },
+        "scenes": {
+          "cove": {
+            "biome": "plenty",
+            "template": "coastal_cove",
+            "title": "COASTAL COVE",
+            "roomId": 0,
+            "phase": "play",
+            "tileCounts": {
+              "solid": 137,
+              "floor": 331,
+              "hazard": 107,
+              "bridge": 0,
+              "shallow": 25
+            },
+            "lights": 2,
+            "decals": 0,
+            "solids": 7,
+            "enemies": 0,
+            "gates": false,
+            "kegsBefore": 3,
+            "kegsAfter": 3,
+            "boom": false,
+            "green": {
+              "green": 13400,
+              "total": 887040,
+              "pct": 1.511
+            }
+          },
+          "dock": {
+            "biome": "plenty",
+            "template": "broken_dock",
+            "title": "BROKEN DOCK",
+            "roomId": 0,
+            "phase": "play",
+            "tileCounts": {
+              "solid": 128,
+              "floor": 208,
+              "hazard": 146,
+              "bridge": 106,
+              "shallow": 12
+            },
+            "lights": 7,
+            "decals": 0,
+            "solids": 1,
+            "enemies": 0,
+            "gates": false,
+            "kegsBefore": 8,
+            "kegsAfter": 8,
+            "boom": false,
+            "green": {
+              "green": 13028,
+              "total": 887040,
+              "pct": 1.469
+            }
+          },
+          "hillside": {
+            "biome": "ancient",
+            "template": "hillside",
+            "title": "TROPICAL CLEARING",
+            "roomId": 1,
+            "phase": "play",
+            "tileCounts": {
+              "solid": 235,
+              "floor": 365,
+              "hazard": 0,
+              "bridge": 0,
+              "shallow": 0
+            },
+            "lights": 2,
+            "decals": 1,
+            "solids": 6,
+            "enemies": 4,
+            "gates": true,
+            "kegsBefore": 1,
+            "kegsAfter": 1,
+            "boom": false,
+            "green": {
+              "green": 12200,
+              "total": 887040,
+              "pct": 1.375
+            }
+          },
+          "seacave": {
+            "biome": "ancient",
+            "template": "sea_cave",
+            "title": "SEA CAVE",
+            "roomId": 1,
+            "phase": "play",
+            "tileCounts": {
+              "solid": 293,
+              "floor": 267,
+              "hazard": 26,
+              "bridge": 14,
+              "shallow": 0
+            },
+            "lights": 5,
+            "decals": 14,
+            "solids": 7,
+            "enemies": 4,
+            "gates": true,
+            "kegsBefore": 3,
+            "kegsAfter": 1,
+            "boom": true,
+            "green": {
+              "green": 10868,
+              "total": 887040,
+              "pct": 1.225
+            }
+          },
+          "roar-magma": {
+            "biome": "roar",
+            "template": "magma_cavern",
+            "title": "MAGMA-SPLIT CAVERN",
+            "roomId": 0,
+            "phase": "play",
+            "tileCounts": {
+              "solid": 153,
+              "floor": 383,
+              "hazard": 40,
+              "bridge": 24,
+              "shallow": 0
+            },
+            "lights": 6,
+            "decals": 0,
+            "solids": 6,
+            "enemies": 0,
+            "gates": false,
+            "kegsBefore": 5,
+            "kegsAfter": 5,
+            "boom": false,
+            "green": {
+              "green": 0,
+              "total": 887040,
+              "pct": 0
+            }
+          },
+          "roar-ash": {
+            "biome": "roar",
+            "template": "ash_dock",
+            "title": "ASH DOCK RIDGE",
+            "roomId": 0,
+            "phase": "play",
+            "tileCounts": {
+              "solid": 122,
+              "floor": 302,
+              "hazard": 130,
+              "bridge": 38,
+              "shallow": 8
+            },
+            "lights": 7,
+            "decals": 0,
+            "solids": 8,
+            "enemies": 0,
+            "gates": false,
+            "kegsBefore": 4,
+            "kegsAfter": 4,
+            "boom": false,
+            "green": {
+              "green": 0,
+              "total": 887040,
+              "pct": 0
+            }
+          },
+          "frost-shelf": {
+            "biome": "frost",
+            "template": "ice_shelf",
+            "title": "FRACTURED ICE SHELF",
+            "roomId": 0,
+            "phase": "play",
+            "tileCounts": {
+              "solid": 197,
+              "floor": 323,
+              "hazard": 64,
+              "bridge": 16,
+              "shallow": 0
+            },
+            "lights": 3,
+            "decals": 0,
+            "solids": 4,
+            "enemies": 0,
+            "gates": false,
+            "kegsBefore": 5,
+            "kegsAfter": 5,
+            "boom": false,
+            "green": {
+              "green": 0,
+              "total": 887040,
+              "pct": 0
+            }
+          },
+          "frost-cave": {
+            "biome": "frost",
+            "template": "glacial_cave",
+            "title": "GLACIAL SEA-CAVE",
+            "roomId": 0,
+            "phase": "play",
+            "tileCounts": {
+              "solid": 258,
+              "floor": 316,
+              "hazard": 0,
+              "bridge": 0,
+              "shallow": 26
+            },
+            "lights": 5,
+            "decals": 0,
+            "solids": 8,
+            "enemies": 0,
+            "gates": false,
+            "kegsBefore": 3,
+            "kegsAfter": 3,
+            "boom": false,
+            "green": {
+              "green": 0,
+              "total": 887040,
+              "pct": 0
+            }
+          }
+        },
+        "snake": {
+          "rooms": 6,
+          "nodes": [
+            {
+              "id": 0,
+              "gx": 1,
+              "gy": 1,
+              "depth": 0,
+              "type": "entry",
+              "doors": [
+                "W",
+                "E",
+                "S"
+              ],
+              "lock": {},
+              "visited": true,
+              "cleared": true,
+              "template": "broken_dock",
+              "hazard": false
+            },
+            {
+              "id": 1,
+              "gx": 0,
+              "gy": 1,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "E",
+                "N"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "sea_cave",
+              "hazard": false
+            },
+            {
+              "id": 2,
+              "gx": 2,
+              "gy": 1,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "W",
+                "S"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "hillside",
+              "hazard": false
+            },
+            {
+              "id": 3,
+              "gx": 1,
+              "gy": 2,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "N"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "broken_dock",
+              "hazard": false
+            },
+            {
+              "id": 4,
+              "gx": 2,
+              "gy": 2,
+              "depth": 2,
+              "type": "vault",
+              "doors": [
+                "N"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "sea_cave",
+              "hazard": false
+            },
+            {
+              "id": 5,
+              "gx": 0,
+              "gy": 0,
+              "depth": 2,
+              "type": "alcove",
+              "doors": [
+                "S"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "hillside",
+              "hazard": false
+            }
+          ],
+          "edges": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              0,
+              3
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              1,
+              5
+            ]
+          ],
+          "targetId": 4,
+          "biome": "ancient",
+          "path": [
+            0,
+            2,
+            4
+          ]
+        },
+        "walk": {
+          "legs": [
+            {
+              "label": "entry -> room 1",
+              "dir": "W",
+              "from": 0,
+              "to": 1,
+              "gatesSlammed": true,
+              "slain": 4,
+              "clearedNow": 2,
+              "player": {
+                "x": 434,
+                "y": 176
+              },
+              "enemiesBeforeSlay": 4
+            },
+            {
+              "label": "room 1 -> room 5",
+              "dir": "N",
+              "from": 1,
+              "to": 5,
+              "gatesSlammed": false,
+              "slain": 0,
+              "clearedNow": 3,
+              "player": {
+                "x": 240,
+                "y": 274
+              },
+              "enemiesBeforeSlay": 0
+            }
+          ],
+          "start": {
+            "roomId": 0,
+            "cleared": 1
+          },
+          "leg1": {
+            "to": 1,
+            "gatesSlammed": true
+          },
+          "leg2": {
+            "to": 5,
+            "gatesSlammed": false
+          },
+          "end": {
+            "roomId": 5,
+            "visited": [
+              0,
+              1,
+              5
+            ],
+            "cleared": 3,
+            "warps": 0,
+            "player": {
+              "x": 240,
+              "y": 274
+            },
+            "phase": "play"
+          }
+        },
+        "thieves": {
+          "rooms": 9,
+          "nodes": [
+            {
+              "id": 0,
+              "gx": 2,
+              "gy": 2,
+              "depth": 0,
+              "type": "entry",
+              "doors": [
+                "E",
+                "S",
+                "N",
+                "W"
+              ],
+              "lock": {},
+              "visited": true,
+              "cleared": true,
+              "template": "hillside",
+              "hazard": false
+            },
+            {
+              "id": 1,
+              "gx": 3,
+              "gy": 2,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "W"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "sea_cave",
+              "hazard": false
+            },
+            {
+              "id": 2,
+              "gx": 2,
+              "gy": 3,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "N",
+                "W",
+                "S"
+              ],
+              "lock": {
+                "W": 2
+              },
+              "visited": false,
+              "cleared": false,
+              "template": "broken_dock",
+              "hazard": false
+            },
+            {
+              "id": 3,
+              "gx": 1,
+              "gy": 3,
+              "depth": 2,
+              "type": "shrine",
+              "doors": [
+                "E",
+                "W"
+              ],
+              "lock": {
+                "W": 3,
+                "E": 2
+              },
+              "visited": false,
+              "cleared": false,
+              "template": "hillside",
+              "hazard": false
+            },
+            {
+              "id": 4,
+              "gx": 2,
+              "gy": 1,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "S"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "broken_dock",
+              "hazard": false
+            },
+            {
+              "id": 5,
+              "gx": 1,
+              "gy": 2,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "E",
+                "W"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "sea_cave",
+              "hazard": false
+            },
+            {
+              "id": 6,
+              "gx": 0,
+              "gy": 2,
+              "depth": 2,
+              "type": "hazard",
+              "doors": [
+                "E"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "broken_dock",
+              "hazard": true
+            },
+            {
+              "id": 7,
+              "gx": 0,
+              "gy": 3,
+              "depth": 3,
+              "type": "vault",
+              "doors": [
+                "E"
+              ],
+              "lock": {
+                "E": 3
+              },
+              "visited": false,
+              "cleared": false,
+              "template": "sea_cave",
+              "hazard": false
+            },
+            {
+              "id": 8,
+              "gx": 2,
+              "gy": 4,
+              "depth": 2,
+              "type": "hazard",
+              "doors": [
+                "N"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "sea_cave",
+              "hazard": true
+            }
+          ],
+          "edges": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              0,
+              4
+            ],
+            [
+              0,
+              5
+            ],
+            [
+              5,
+              6
+            ],
+            [
+              3,
+              7
+            ],
+            [
+              2,
+              8
+            ]
+          ],
+          "targetId": 7,
+          "maxDepth": 3,
+          "biome": "ancient",
+          "path": [
+            0,
+            2,
+            3,
+            7
+          ],
+          "templates": [
+            "0:hillside",
+            "1:sea_cave",
+            "2:broken_dock",
+            "3:hillside",
+            "4:broken_dock",
+            "5:sea_cave",
+            "6:broken_dock",
+            "7:sea_cave",
+            "8:sea_cave"
+          ]
+        },
+        "geometry": {
+          "mode": "rail",
+          "sc": 1.218,
+          "vw": 693,
+          "vh": 320,
+          "boxes": [
+            {
+              "name": "dpad-up",
+              "r": {
+                "x": 38,
+                "y": 105,
+                "w": 37,
+                "h": 37
+              },
+              "css": [
+                45.1,
+                45.1
+              ]
+            },
+            {
+              "name": "dpad-down",
+              "r": {
+                "x": 38,
+                "y": 179,
+                "w": 37,
+                "h": 37
+              },
+              "css": [
+                45.1,
+                45.1
+              ]
+            },
+            {
+              "name": "dpad-left",
+              "r": {
+                "x": 1,
+                "y": 142,
+                "w": 37,
+                "h": 37
+              },
+              "css": [
+                45.1,
+                45.1
+              ]
+            },
+            {
+              "name": "dpad-right",
+              "r": {
+                "x": 75,
+                "y": 142,
+                "w": 37,
+                "h": 37
+              },
+              "css": [
+                45.1,
+                45.1
+              ]
+            },
+            {
+              "name": "btnA",
+              "r": {
+                "x": 641,
+                "y": 162,
+                "w": 44,
+                "h": 44
+              },
+              "css": [
+                53.6,
+                53.6
+              ]
+            },
+            {
+              "name": "btnB",
+              "r": {
+                "x": 605,
+                "y": 112,
+                "w": 44,
+                "h": 44
+              },
+              "css": [
+                53.6,
+                53.6
+              ]
+            },
+            {
+              "name": "leave",
+              "r": {
+                "x": 597,
+                "y": 4,
+                "w": 92,
+                "h": 38
+              },
+              "css": [
+                112,
+                46.3
+              ]
+            }
+          ],
+          "overlaps": [],
+          "small": [],
+          "view": {
+            "x": 113,
+            "y": 0,
+            "w": 480,
+            "h": 320
+          },
+          "deck": {
+            "x": 0,
+            "y": 0,
+            "w": 113,
+            "h": 320
+          },
+          "screen": {
+            "x": 113,
+            "y": 0,
+            "w": 480,
+            "h": 320
+          },
+          "minimap": {
+            "x": 491,
+            "y": 4,
+            "w": 96,
+            "h": 82
+          }
+        },
+        "vault": {
+          "roomId": 7,
+          "type": "vault",
+          "template": "sea_cave",
+          "payoff": {
+            "revealed": true,
+            "claimed": false,
+            "x": 240,
+            "y": 172
+          },
+          "cleared": 9
+        },
+        "result": {
+          "kind": "complete",
+          "title": "EXPEDITION COMPLETE",
+          "reward": 320,
+          "lines": [
+            "CAPTAIN DEFEATED - BOUNTY CLAIMED",
+            "ROOMS CLEARED 9/9"
+          ]
+        },
+        "sailBack": {
+          "state": "play",
+          "mode": "sail",
+          "extra": false,
+          "active": false,
+          "dpad": "grid",
+          "ab": "block",
+          "top": "flex"
+        }
+      }
+    },
+    {
+      "name": "390x844",
+      "checks": [
+        {
+          "name": "dungeon module loaded with 8 archetypes",
+          "ok": true,
+          "detail": "coastal_cove,broken_dock,hillside,sea_cave,magma_cavern,ash_dock,ice_shelf,glacial_cave"
+        },
+        {
+          "name": "chicken diorama exposes expedition pin",
+          "ok": true,
+          "detail": "[\"dungeon-expedition\",\"explore-forage\",\"explore-hunt\"]"
+        },
+        {
+          "name": "chicken diorama HUD shows ENTER EXPEDITION",
+          "ok": true,
+          "detail": "[\"< SHIP\",\"JOURNAL 0/3\",\"MUSIC ON\",\"ENTER EXPEDITION\",\"MAP\"]"
+        },
+        {
+          "name": "Tier 1 cay generates 1-2 rooms",
+          "ok": true,
+          "detail": "rooms=2"
+        },
+        {
+          "name": "Tier 1 biome is plenty",
+          "ok": true,
+          "detail": "plenty"
+        },
+        {
+          "name": "Tier 1 entry starts in play with minimap",
+          "ok": true,
+          "detail": "room=0 type=entry template=coastal_cove"
+        },
+        {
+          "name": "DOM touch pads hidden during dungeon",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "touch D-pad moves the player",
+          "ok": true,
+          "detail": "240 -> 269"
+        },
+        {
+          "name": "LEAVE restores G.state=play and closes Extras",
+          "ok": true,
+          "detail": "{\"state\":\"play\",\"extra\":false}"
+        },
+        {
+          "name": "diorama HUD returns with ENTER EXPEDITION after exit",
+          "ok": true,
+          "detail": "[\"< SHIP\",\"JOURNAL 0/3\",\"MUSIC ON\",\"ENTER EXPEDITION\",\"MAP\"]"
+        },
+        {
+          "name": "cove: scenic template + biome",
+          "ok": true,
+          "detail": "coastal_cove / plenty / \"COASTAL COVE\""
+        },
+        {
+          "name": "dock: scenic template + biome",
+          "ok": true,
+          "detail": "broken_dock / plenty / \"BROKEN DOCK\""
+        },
+        {
+          "name": "hillside: scenic template + biome",
+          "ok": true,
+          "detail": "hillside / ancient / \"TROPICAL CLEARING\""
+        },
+        {
+          "name": "hillside: locked combat room with light pools + props",
+          "ok": true,
+          "detail": "enemies=4 gates=true lights=2 decals=0"
+        },
+        {
+          "name": "seacave: scenic template + biome",
+          "ok": true,
+          "detail": "sea_cave / ancient / \"SEA CAVE\""
+        },
+        {
+          "name": "seacave: locked combat room with light pools + props",
+          "ok": true,
+          "detail": "enemies=4 gates=true lights=5 decals=0"
+        },
+        {
+          "name": "seacave: keg blast leaves scorch/splinter decals",
+          "ok": true,
+          "detail": "boom=true decals 0 -> 14"
+        },
+        {
+          "name": "roar-magma: scenic template + biome",
+          "ok": true,
+          "detail": "magma_cavern / roar / \"MAGMA-SPLIT CAVERN\""
+        },
+        {
+          "name": "roar-magma: zero green-grass pixels",
+          "ok": true,
+          "detail": "green=0 of 1994880 (0%)"
+        },
+        {
+          "name": "roar-ash: scenic template + biome",
+          "ok": true,
+          "detail": "ash_dock / roar / \"ASH DOCK RIDGE\""
+        },
+        {
+          "name": "roar-ash: zero green-grass pixels",
+          "ok": true,
+          "detail": "green=0 of 1994880 (0%)"
+        },
+        {
+          "name": "frost-shelf: scenic template + biome",
+          "ok": true,
+          "detail": "ice_shelf / frost / \"FRACTURED ICE SHELF\""
+        },
+        {
+          "name": "frost-shelf: zero green-grass pixels",
+          "ok": true,
+          "detail": "green=0 of 1994880 (0%)"
+        },
+        {
+          "name": "frost-cave: scenic template + biome",
+          "ok": true,
+          "detail": "glacial_cave / frost / \"GLACIAL SEA-CAVE\""
+        },
+        {
+          "name": "frost-cave: zero green-grass pixels",
+          "ok": true,
+          "detail": "green=0 of 1994880 (0%)"
+        },
+        {
+          "name": "Tier 2 island generates 4-6 rooms",
+          "ok": true,
+          "detail": "rooms=6"
+        },
+        {
+          "name": "Tier 2 has a branching dead-end loot alcove",
+          "ok": true,
+          "detail": "types=entry,combat,combat,combat,vault,alcove"
+        },
+        {
+          "name": "Tier 2 vault sits at maximum graph depth",
+          "ok": true,
+          "detail": "depth=2"
+        },
+        {
+          "name": "Tier 2 rooms use the four Plenty/Ancient archetypes",
+          "ok": true,
+          "detail": "0:broken_dock, 1:sea_cave, 2:hillside, 3:broken_dock, 4:sea_cave, 5:hillside"
+        },
+        {
+          "name": "Tier 2 graph has zero orphaned nodes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Tier 2 has an unlocked door out of the entry room",
+          "ok": true,
+          "detail": "door=W -> room 1"
+        },
+        {
+          "name": "leg 1: real Arrow-key doorway walk enters the linked room",
+          "ok": true,
+          "detail": "room 1 player={\"x\":434,\"y\":176}"
+        },
+        {
+          "name": "leg 1: uncleared room slams iron grates",
+          "ok": true,
+          "detail": "gates=true enemies=4"
+        },
+        {
+          "name": "leg 2: second adjacent room reached without Dungeon.warp",
+          "ok": true,
+          "detail": "room 5 (path 0 -> 1 -> 5)"
+        },
+        {
+          "name": "real walk covered >= 3 visited + >= 3 cleared rooms with zero warp calls",
+          "ok": true,
+          "detail": "visited=0,1,5 cleared=3 warps=0"
+        },
+        {
+          "name": "Tier 3 stronghold generates 8-10 rooms",
+          "ok": true,
+          "detail": "rooms=9"
+        },
+        {
+          "name": "Tier 3 vault is strictly at max shortest-path depth",
+          "ok": true,
+          "detail": "vault depth=3 max=3 all=0,1,1,2,1,1,2,3,2"
+        },
+        {
+          "name": "Tier 3 has locked grate doors",
+          "ok": true,
+          "detail": "locked rooms=3 locks=[\"2:{\\\"W\\\":2}\",\"3:{\\\"W\\\":3,\\\"E\\\":2}\",\"7:{\\\"E\\\":3}\"]"
+        },
+        {
+          "name": "Tier 3 has a mid-run campfire shrine",
+          "ok": true,
+          "detail": "types=entry,combat,combat,shrine,combat,combat,hazard,vault,hazard"
+        },
+        {
+          "name": "Tier 3 has hazard rooms built from hazard archetypes",
+          "ok": true,
+          "detail": "hazards=6:broken_dock,8:sea_cave"
+        },
+        {
+          "name": "Tier 3 graph connected and non-overlapping",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "seeded layout is deterministic (islandId + quest)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "portrait viewport fills upper 65-70% of screen",
+          "ok": true,
+          "detail": "67.8% (480x704 of 480x1039)"
+        },
+        {
+          "name": "touch targets >= 44 CSS px (portrait)",
+          "ok": true,
+          "detail": "dpad-up:50.4x50.4 dpad-down:50.4x50.4 dpad-left:50.4x50.4 dpad-right:50.4x50.4 btnA:68.3x68.3 btnB:68.3x68.3 leave:95.9x45.5"
+        },
+        {
+          "name": "touch controls docked in the deck strip below the viewport",
+          "ok": true,
+          "detail": "dpad-up@779 dpad-down@903 dpad-left@841 dpad-right@841 btnA@931 btnB@879 leave@716"
+        },
+        {
+          "name": "touch controls never overlap playfield or minimap",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "vault room exposes the glowing X payoff after clearing",
+          "ok": true,
+          "detail": "{\"revealed\":true,\"claimed\":false,\"x\":240,\"y\":172}"
+        },
+        {
+          "name": "deep-room payoff completes the expedition",
+          "ok": true,
+          "detail": "{\"phase\":\"result\",\"reward\":320}"
+        },
+        {
+          "name": "exit from sail-launched dungeon restores sail + touch controls",
+          "ok": true,
+          "detail": "{\"state\":\"play\",\"mode\":\"sail\",\"extra\":false,\"active\":false,\"dpad\":\"grid\",\"ab\":\"block\",\"top\":\"flex\"}"
+        },
+        {
+          "name": "no page errors",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no console errors",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no HTTP errors",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shots": [
+        "dun-390-entry.png",
+        "dun-390-cove.png",
+        "dun-390-dock.png",
+        "dun-390-hillside.png",
+        "dun-390-seacave.png",
+        "dun-390-roar-magma.png",
+        "dun-390-roar-ash.png",
+        "dun-390-frost-shelf.png",
+        "dun-390-frost-cave.png",
+        "dun-390-minimap.png",
+        "dun-390-vault.png",
+        "dun-390-vault-claiming.png",
+        "dun-390-vault-result.png"
+      ],
+      "errors": {
+        "page": [],
+        "console": [],
+        "http": []
+      },
+      "state": {
+        "archetypes": [
+          "coastal_cove",
+          "broken_dock",
+          "hillside",
+          "sea_cave",
+          "magma_cavern",
+          "ash_dock",
+          "ice_shelf",
+          "glacial_cave"
+        ],
+        "hook": {
+          "pins": [
+            {
+              "id": "dungeon-expedition",
+              "name": "DUNGEON EXPEDITION",
+              "sub": "X-MARKS-THE-SPOT - SMALL CAY - 1-2 ROOMS",
+              "primary": "ENTER EXPEDITION",
+              "x": 430,
+              "y": 272
+            },
+            {
+              "id": "explore-forage",
+              "name": "FORAGE THE SHORE",
+              "sub": "WILD PLANTS: 6 RIPE",
+              "primary": "FORAGE",
+              "x": 1155,
+              "y": 735
+            },
+            {
+              "id": "explore-hunt",
+              "name": "HUNT THE WILDS",
+              "sub": "NEAREST: PLUMED FOWL 1/1",
+              "primary": "HUNT",
+              "x": 1991,
+              "y": 235
+            }
+          ],
+          "buttons": [
+            "< SHIP",
+            "JOURNAL 0/3",
+            "MUSIC ON",
+            "ENTER EXPEDITION",
+            "MAP"
+          ]
+        },
+        "chicken": {
+          "rooms": 2,
+          "nodes": [
+            {
+              "id": 0,
+              "gx": 1,
+              "gy": 1,
+              "depth": 0,
+              "type": "entry",
+              "doors": [
+                "W"
+              ],
+              "lock": {},
+              "visited": true,
+              "cleared": true,
+              "template": "coastal_cove",
+              "hazard": false
+            },
+            {
+              "id": 1,
+              "gx": 0,
+              "gy": 1,
+              "depth": 1,
+              "type": "vault",
+              "doors": [
+                "E"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "sea_cave",
+              "hazard": false
+            }
+          ],
+          "edges": [
+            [
+              0,
+              1
+            ]
+          ],
+          "targetId": 1,
+          "layout": {
+            "mode": "portrait",
+            "vw": 480,
+            "vh": 1039,
+            "ox": 0,
+            "oy": 0,
+            "gs": 1,
+            "dpad": {
+              "x": 20,
+              "y": 779,
+              "cell": 62
+            },
+            "a": {
+              "x": 416,
+              "y": 973,
+              "r": 40
+            },
+            "b": {
+              "x": 316,
+              "y": 921,
+              "r": 40
+            },
+            "leave": {
+              "x": 350,
+              "y": 716,
+              "w": 118,
+              "h": 56
+            },
+            "view": {
+              "x": 0,
+              "y": 0,
+              "w": 480,
+              "h": 704
+            },
+            "deck": {
+              "x": 0,
+              "y": 704,
+              "w": 480,
+              "h": 335
+            }
+          },
+          "biome": "plenty",
+          "template": "coastal_cove"
+        },
+        "dpadTouch": {
+          "before": {
+            "x": 240,
+            "y": 198
+          },
+          "mid": {
+            "x": 269,
+            "y": 198
+          }
+        },
+        "afterLeave": {
+          "state": "play",
+          "mode": "diorama",
+          "extra": false,
+          "dio": true,
+          "active": false,
+          "dpad": "none",
+          "ab": "none",
+          "hud": [
+            "< SHIP",
+            "JOURNAL 0/3",
+            "MUSIC ON",
+            "ENTER EXPEDITION",
+            "MAP"
+          ]
+        },
+        "scenes": {
+          "cove": {
+            "biome": "plenty",
+            "template": "coastal_cove",
+            "title": "COASTAL COVE",
+            "roomId": 0,
+            "phase": "play",
+            "tileCounts": {
+              "solid": 137,
+              "floor": 331,
+              "hazard": 107,
+              "bridge": 0,
+              "shallow": 25
+            },
+            "lights": 2,
+            "decals": 0,
+            "solids": 7,
+            "enemies": 0,
+            "gates": false,
+            "kegsBefore": 3,
+            "kegsAfter": 3,
+            "boom": false,
+            "green": {
+              "green": 32704,
+              "total": 1994880,
+              "pct": 1.639
+            }
+          },
+          "dock": {
+            "biome": "plenty",
+            "template": "broken_dock",
+            "title": "BROKEN DOCK",
+            "roomId": 0,
+            "phase": "play",
+            "tileCounts": {
+              "solid": 128,
+              "floor": 208,
+              "hazard": 146,
+              "bridge": 106,
+              "shallow": 12
+            },
+            "lights": 7,
+            "decals": 0,
+            "solids": 1,
+            "enemies": 0,
+            "gates": false,
+            "kegsBefore": 8,
+            "kegsAfter": 8,
+            "boom": false,
+            "green": {
+              "green": 36640,
+              "total": 1994880,
+              "pct": 1.837
+            }
+          },
+          "hillside": {
+            "biome": "ancient",
+            "template": "hillside",
+            "title": "TROPICAL CLEARING",
+            "roomId": 1,
+            "phase": "play",
+            "tileCounts": {
+              "solid": 235,
+              "floor": 365,
+              "hazard": 0,
+              "bridge": 0,
+              "shallow": 0
+            },
+            "lights": 2,
+            "decals": 1,
+            "solids": 6,
+            "enemies": 4,
+            "gates": true,
+            "kegsBefore": 1,
+            "kegsAfter": 1,
+            "boom": false,
+            "green": {
+              "green": 28176,
+              "total": 1994880,
+              "pct": 1.412
+            }
+          },
+          "seacave": {
+            "biome": "ancient",
+            "template": "sea_cave",
+            "title": "SEA CAVE",
+            "roomId": 1,
+            "phase": "play",
+            "tileCounts": {
+              "solid": 293,
+              "floor": 267,
+              "hazard": 26,
+              "bridge": 14,
+              "shallow": 0
+            },
+            "lights": 5,
+            "decals": 14,
+            "solids": 7,
+            "enemies": 4,
+            "gates": true,
+            "kegsBefore": 3,
+            "kegsAfter": 1,
+            "boom": true,
+            "green": {
+              "green": 30304,
+              "total": 1994880,
+              "pct": 1.519
+            }
+          },
+          "roar-magma": {
+            "biome": "roar",
+            "template": "magma_cavern",
+            "title": "MAGMA-SPLIT CAVERN",
+            "roomId": 0,
+            "phase": "play",
+            "tileCounts": {
+              "solid": 153,
+              "floor": 383,
+              "hazard": 40,
+              "bridge": 24,
+              "shallow": 0
+            },
+            "lights": 6,
+            "decals": 0,
+            "solids": 6,
+            "enemies": 0,
+            "gates": false,
+            "kegsBefore": 5,
+            "kegsAfter": 5,
+            "boom": false,
+            "green": {
+              "green": 0,
+              "total": 1994880,
+              "pct": 0
+            }
+          },
+          "roar-ash": {
+            "biome": "roar",
+            "template": "ash_dock",
+            "title": "ASH DOCK RIDGE",
+            "roomId": 0,
+            "phase": "play",
+            "tileCounts": {
+              "solid": 122,
+              "floor": 302,
+              "hazard": 130,
+              "bridge": 38,
+              "shallow": 8
+            },
+            "lights": 7,
+            "decals": 0,
+            "solids": 8,
+            "enemies": 0,
+            "gates": false,
+            "kegsBefore": 4,
+            "kegsAfter": 4,
+            "boom": false,
+            "green": {
+              "green": 0,
+              "total": 1994880,
+              "pct": 0
+            }
+          },
+          "frost-shelf": {
+            "biome": "frost",
+            "template": "ice_shelf",
+            "title": "FRACTURED ICE SHELF",
+            "roomId": 0,
+            "phase": "play",
+            "tileCounts": {
+              "solid": 197,
+              "floor": 323,
+              "hazard": 64,
+              "bridge": 16,
+              "shallow": 0
+            },
+            "lights": 3,
+            "decals": 0,
+            "solids": 4,
+            "enemies": 0,
+            "gates": false,
+            "kegsBefore": 5,
+            "kegsAfter": 5,
+            "boom": false,
+            "green": {
+              "green": 0,
+              "total": 1994880,
+              "pct": 0
+            }
+          },
+          "frost-cave": {
+            "biome": "frost",
+            "template": "glacial_cave",
+            "title": "GLACIAL SEA-CAVE",
+            "roomId": 0,
+            "phase": "play",
+            "tileCounts": {
+              "solid": 258,
+              "floor": 316,
+              "hazard": 0,
+              "bridge": 0,
+              "shallow": 26
+            },
+            "lights": 5,
+            "decals": 0,
+            "solids": 8,
+            "enemies": 0,
+            "gates": false,
+            "kegsBefore": 3,
+            "kegsAfter": 3,
+            "boom": false,
+            "green": {
+              "green": 0,
+              "total": 1994880,
+              "pct": 0
+            }
+          }
+        },
+        "snake": {
+          "rooms": 6,
+          "nodes": [
+            {
+              "id": 0,
+              "gx": 1,
+              "gy": 1,
+              "depth": 0,
+              "type": "entry",
+              "doors": [
+                "W",
+                "E",
+                "S"
+              ],
+              "lock": {},
+              "visited": true,
+              "cleared": true,
+              "template": "broken_dock",
+              "hazard": false
+            },
+            {
+              "id": 1,
+              "gx": 0,
+              "gy": 1,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "E",
+                "N"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "sea_cave",
+              "hazard": false
+            },
+            {
+              "id": 2,
+              "gx": 2,
+              "gy": 1,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "W",
+                "S"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "hillside",
+              "hazard": false
+            },
+            {
+              "id": 3,
+              "gx": 1,
+              "gy": 2,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "N"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "broken_dock",
+              "hazard": false
+            },
+            {
+              "id": 4,
+              "gx": 2,
+              "gy": 2,
+              "depth": 2,
+              "type": "vault",
+              "doors": [
+                "N"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "sea_cave",
+              "hazard": false
+            },
+            {
+              "id": 5,
+              "gx": 0,
+              "gy": 0,
+              "depth": 2,
+              "type": "alcove",
+              "doors": [
+                "S"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "hillside",
+              "hazard": false
+            }
+          ],
+          "edges": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              0,
+              3
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              1,
+              5
+            ]
+          ],
+          "targetId": 4,
+          "biome": "ancient",
+          "path": [
+            0,
+            2,
+            4
+          ]
+        },
+        "walk": {
+          "legs": [
+            {
+              "label": "entry -> room 1",
+              "dir": "W",
+              "from": 0,
+              "to": 1,
+              "gatesSlammed": true,
+              "slain": 4,
+              "clearedNow": 2,
+              "player": {
+                "x": 434,
+                "y": 176
+              },
+              "enemiesBeforeSlay": 4
+            },
+            {
+              "label": "room 1 -> room 5",
+              "dir": "N",
+              "from": 1,
+              "to": 5,
+              "gatesSlammed": false,
+              "slain": 0,
+              "clearedNow": 3,
+              "player": {
+                "x": 240,
+                "y": 274
+              },
+              "enemiesBeforeSlay": 0
+            }
+          ],
+          "start": {
+            "roomId": 0,
+            "cleared": 1
+          },
+          "leg1": {
+            "to": 1,
+            "gatesSlammed": true
+          },
+          "leg2": {
+            "to": 5,
+            "gatesSlammed": false
+          },
+          "end": {
+            "roomId": 5,
+            "visited": [
+              0,
+              1,
+              5
+            ],
+            "cleared": 3,
+            "warps": 0,
+            "player": {
+              "x": 240,
+              "y": 274
+            },
+            "phase": "play"
+          }
+        },
+        "thieves": {
+          "rooms": 9,
+          "nodes": [
+            {
+              "id": 0,
+              "gx": 2,
+              "gy": 2,
+              "depth": 0,
+              "type": "entry",
+              "doors": [
+                "E",
+                "S",
+                "N",
+                "W"
+              ],
+              "lock": {},
+              "visited": true,
+              "cleared": true,
+              "template": "hillside",
+              "hazard": false
+            },
+            {
+              "id": 1,
+              "gx": 3,
+              "gy": 2,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "W"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "sea_cave",
+              "hazard": false
+            },
+            {
+              "id": 2,
+              "gx": 2,
+              "gy": 3,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "N",
+                "W",
+                "S"
+              ],
+              "lock": {
+                "W": 2
+              },
+              "visited": false,
+              "cleared": false,
+              "template": "broken_dock",
+              "hazard": false
+            },
+            {
+              "id": 3,
+              "gx": 1,
+              "gy": 3,
+              "depth": 2,
+              "type": "shrine",
+              "doors": [
+                "E",
+                "W"
+              ],
+              "lock": {
+                "W": 3,
+                "E": 2
+              },
+              "visited": false,
+              "cleared": false,
+              "template": "hillside",
+              "hazard": false
+            },
+            {
+              "id": 4,
+              "gx": 2,
+              "gy": 1,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "S"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "broken_dock",
+              "hazard": false
+            },
+            {
+              "id": 5,
+              "gx": 1,
+              "gy": 2,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "E",
+                "W"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "sea_cave",
+              "hazard": false
+            },
+            {
+              "id": 6,
+              "gx": 0,
+              "gy": 2,
+              "depth": 2,
+              "type": "hazard",
+              "doors": [
+                "E"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "broken_dock",
+              "hazard": true
+            },
+            {
+              "id": 7,
+              "gx": 0,
+              "gy": 3,
+              "depth": 3,
+              "type": "vault",
+              "doors": [
+                "E"
+              ],
+              "lock": {
+                "E": 3
+              },
+              "visited": false,
+              "cleared": false,
+              "template": "sea_cave",
+              "hazard": false
+            },
+            {
+              "id": 8,
+              "gx": 2,
+              "gy": 4,
+              "depth": 2,
+              "type": "hazard",
+              "doors": [
+                "N"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "sea_cave",
+              "hazard": true
+            }
+          ],
+          "edges": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              0,
+              4
+            ],
+            [
+              0,
+              5
+            ],
+            [
+              5,
+              6
+            ],
+            [
+              3,
+              7
+            ],
+            [
+              2,
+              8
+            ]
+          ],
+          "targetId": 7,
+          "maxDepth": 3,
+          "biome": "ancient",
+          "path": [
+            0,
+            2,
+            3,
+            7
+          ],
+          "templates": [
+            "0:hillside",
+            "1:sea_cave",
+            "2:broken_dock",
+            "3:hillside",
+            "4:broken_dock",
+            "5:sea_cave",
+            "6:broken_dock",
+            "7:sea_cave",
+            "8:sea_cave"
+          ]
+        },
+        "geometry": {
+          "mode": "portrait",
+          "sc": 0.813,
+          "vw": 480,
+          "vh": 1039,
+          "boxes": [
+            {
+              "name": "dpad-up",
+              "r": {
+                "x": 82,
+                "y": 779,
+                "w": 62,
+                "h": 62
+              },
+              "css": [
+                50.4,
+                50.4
+              ]
+            },
+            {
+              "name": "dpad-down",
+              "r": {
+                "x": 82,
+                "y": 903,
+                "w": 62,
+                "h": 62
+              },
+              "css": [
+                50.4,
+                50.4
+              ]
+            },
+            {
+              "name": "dpad-left",
+              "r": {
+                "x": 20,
+                "y": 841,
+                "w": 62,
+                "h": 62
+              },
+              "css": [
+                50.4,
+                50.4
+              ]
+            },
+            {
+              "name": "dpad-right",
+              "r": {
+                "x": 144,
+                "y": 841,
+                "w": 62,
+                "h": 62
+              },
+              "css": [
+                50.4,
+                50.4
+              ]
+            },
+            {
+              "name": "btnA",
+              "r": {
+                "x": 374,
+                "y": 931,
+                "w": 84,
+                "h": 84
+              },
+              "css": [
+                68.3,
+                68.3
+              ]
+            },
+            {
+              "name": "btnB",
+              "r": {
+                "x": 274,
+                "y": 879,
+                "w": 84,
+                "h": 84
+              },
+              "css": [
+                68.3,
+                68.3
+              ]
+            },
+            {
+              "name": "leave",
+              "r": {
+                "x": 350,
+                "y": 716,
+                "w": 118,
+                "h": 56
+              },
+              "css": [
+                95.9,
+                45.5
+              ]
+            }
+          ],
+          "overlaps": [],
+          "small": [],
+          "view": {
+            "x": 0,
+            "y": 0,
+            "w": 480,
+            "h": 704
+          },
+          "deck": {
+            "x": 0,
+            "y": 704,
+            "w": 480,
+            "h": 335
+          },
+          "screen": {
+            "x": 0,
+            "y": 0,
+            "w": 480,
+            "h": 704
+          },
+          "minimap": {
+            "x": 378,
+            "y": 4,
+            "w": 96,
+            "h": 82
+          }
+        },
+        "vault": {
+          "roomId": 7,
+          "type": "vault",
+          "template": "sea_cave",
+          "payoff": {
+            "revealed": true,
+            "claimed": false,
+            "x": 240,
+            "y": 172
+          },
+          "cleared": 9
+        },
+        "result": {
+          "kind": "complete",
+          "title": "EXPEDITION COMPLETE",
+          "reward": 320,
+          "lines": [
+            "CAPTAIN DEFEATED - BOUNTY CLAIMED",
+            "ROOMS CLEARED 9/9"
+          ]
+        },
+        "sailBack": {
+          "state": "play",
+          "mode": "sail",
+          "extra": false,
+          "active": false,
+          "dpad": "grid",
+          "ab": "block",
+          "top": "flex"
+        }
+      }
+    }
+  ],
+  "ok": true
+}
