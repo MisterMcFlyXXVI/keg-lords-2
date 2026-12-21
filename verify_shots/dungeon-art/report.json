@@ -1,0 +1,4370 @@
+{
+  "gate": "dungeon-art",
+  "when": "2026-12-21T22:06:59.508Z",
+  "views": [
+    {
+      "name": "844x390",
+      "checks": [
+        {
+          "name": "dungeon module loaded with 8 archetypes",
+          "ok": true,
+          "detail": "coastal_cove,broken_dock,hillside,sea_cave,magma_cavern,ash_dock,ice_shelf,glacial_cave"
+        },
+        {
+          "name": "chicken diorama exposes expedition pin",
+          "ok": true,
+          "detail": "[\"dungeon-expedition\",\"explore-forage\",\"explore-hunt\"]"
+        },
+        {
+          "name": "chicken diorama HUD shows ENTER EXPEDITION",
+          "ok": true,
+          "detail": "[\"< SHIP\",\"JOURNAL 0/3\",\"MUSIC ON\",\"ENTER EXPEDITION\",\"MAP\"]"
+        },
+        {
+          "name": "Tier 1 cay generates 1-2 rooms",
+          "ok": true,
+          "detail": "rooms=2"
+        },
+        {
+          "name": "Tier 1 biome is plenty",
+          "ok": true,
+          "detail": "plenty"
+        },
+        {
+          "name": "Tier 1 entry starts in play with minimap",
+          "ok": true,
+          "detail": "room=0 type=entry template=coastal_cove"
+        },
+        {
+          "name": "DOM touch pads hidden during dungeon",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "touch floating thumbstick moves on a 360-degree vector",
+          "ok": true,
+          "detail": "moved 37.2px at -30.7 deg (want -31)"
+        },
+        {
+          "name": "LEAVE restores G.state=play and closes Extras",
+          "ok": true,
+          "detail": "{\"state\":\"play\",\"extra\":false}"
+        },
+        {
+          "name": "diorama HUD returns with ENTER EXPEDITION after exit",
+          "ok": true,
+          "detail": "[\"< SHIP\",\"JOURNAL 0/3\",\"MUSIC ON\",\"ENTER EXPEDITION\",\"MAP\"]"
+        },
+        {
+          "name": "cove: scenic template + biome",
+          "ok": true,
+          "detail": "coastal_cove / plenty / \"COASTAL COVE\""
+        },
+        {
+          "name": "cove: seamless sand floor (zero 16px tile-grid seams)",
+          "ok": true,
+          "detail": "h-ratio 0.979 (3744 px), v-ratio 0.967 (3564 px)"
+        },
+        {
+          "name": "cove: edge scenery frames the perimeter (palmCluster, fernClump, shrub, mossTrim, driftCluster, vineCurtain, ivyDrape, rimDamp)",
+          "ok": true,
+          "detail": "items=23 kinds={\"palmCluster\":5,\"fernClump\":3,\"driftCluster\":3,\"mossTrim\":4,\"vineCurtain\":1,\"rimDamp\":5,\"shrub\":1,\"ivyDrape\":1}"
+        },
+        {
+          "name": "cove: edge scenery sways / pulses and casts grounded contact shadows",
+          "ok": true,
+          "detail": "sway=9 pulse=1 shadows=16 hang=2 flat=5"
+        },
+        {
+          "name": "cove: edge items hug the perimeter band and stay off the door lanes",
+          "ok": true,
+          "detail": "23 items, e.g. palmCluster@3,2 palmCluster@2,3 palmCluster@2,2 fernClump@2,4"
+        },
+        {
+          "name": "dock: scenic template + biome",
+          "ok": true,
+          "detail": "broken_dock / plenty / \"BROKEN DOCK\""
+        },
+        {
+          "name": "dock: seamless sand floor (zero 16px tile-grid seams)",
+          "ok": true,
+          "detail": "h-ratio 1.009 (2196 px), v-ratio 1.058 (2136 px)"
+        },
+        {
+          "name": "dock: edge scenery frames the perimeter (palmCluster, mossTrim, driftCluster, vineCurtain, ivyDrape, rimDamp)",
+          "ok": true,
+          "detail": "items=18 kinds={\"palmCluster\":3,\"shrub\":2,\"fernClump\":2,\"driftCluster\":1,\"mossTrim\":3,\"ivyDrape\":1,\"rimDamp\":5,\"vineCurtain\":1}"
+        },
+        {
+          "name": "dock: edge scenery sways / pulses and casts grounded contact shadows",
+          "ok": true,
+          "detail": "sway=6 pulse=1 shadows=11 hang=2 flat=5"
+        },
+        {
+          "name": "dock: edge items hug the perimeter band and stay off the door lanes",
+          "ok": true,
+          "detail": "18 items, e.g. palmCluster@2,2 shrub@22,3 palmCluster@18,2 shrub@2,5"
+        },
+        {
+          "name": "hillside: scenic template + biome",
+          "ok": true,
+          "detail": "hillside / ancient / \"TROPICAL CLEARING\""
+        },
+        {
+          "name": "hillside: seamless turf/dirt floor (zero 16px tile-grid seams)",
+          "ok": true,
+          "detail": "h-ratio 1.113 (3852 px), v-ratio 0.896 (3900 px)"
+        },
+        {
+          "name": "hillside: locked combat room with light pools + props",
+          "ok": true,
+          "detail": "enemies=4 gates=true lights=2 covers=3"
+        },
+        {
+          "name": "hillside: edge scenery frames the perimeter (palmCluster, fernClump, shrub, mossTrim, driftCluster, vineCurtain, ivyDrape)",
+          "ok": true,
+          "detail": "items=31 kinds={\"shrub\":4,\"palmCluster\":7,\"mossTrim\":8,\"fernClump\":2,\"driftCluster\":1,\"ivyDrape\":4,\"vineCurtain\":5}"
+        },
+        {
+          "name": "hillside: edge scenery sways / pulses and casts grounded contact shadows",
+          "ok": true,
+          "detail": "sway=14 pulse=4 shadows=22 hang=9 flat=0"
+        },
+        {
+          "name": "hillside: edge items hug the perimeter band and stay off the door lanes",
+          "ok": true,
+          "detail": "31 items, e.g. shrub@25,3 palmCluster@25,14 palmCluster@7,4 palmCluster@5,2"
+        },
+        {
+          "name": "seacave: scenic template + biome",
+          "ok": true,
+          "detail": "sea_cave / ancient / \"SEA CAVE\""
+        },
+        {
+          "name": "seacave: seamless stone/dirt floor (zero 16px tile-grid seams)",
+          "ok": true,
+          "detail": "h-ratio 0.918 (2676 px), v-ratio 0.913 (2652 px)"
+        },
+        {
+          "name": "seacave: locked combat room with light pools + props",
+          "ok": true,
+          "detail": "enemies=3 gates=true lights=5 covers=3"
+        },
+        {
+          "name": "seacave: keg blast leaves scorch/splinter decals",
+          "ok": true,
+          "detail": "boom=true decals 0 -> 17"
+        },
+        {
+          "name": "seacave: edge scenery frames the perimeter (palmCluster, fernClump, shrub, mossTrim, driftCluster, vineCurtain, ivyDrape, rimDamp)",
+          "ok": true,
+          "detail": "items=36 kinds={\"shrub\":5,\"fernClump\":6,\"mossTrim\":8,\"palmCluster\":1,\"driftCluster\":2,\"ivyDrape\":4,\"vineCurtain\":5,\"rimDamp\":5}"
+        },
+        {
+          "name": "seacave: edge scenery sways / pulses and casts grounded contact shadows",
+          "ok": true,
+          "detail": "sway=12 pulse=4 shadows=22 hang=9 flat=5"
+        },
+        {
+          "name": "seacave: edge items hug the perimeter band and stay off the door lanes",
+          "ok": true,
+          "detail": "36 items, e.g. shrub@6,17 fernClump@22,2 fernClump@27,4 mossTrim@21,12"
+        },
+        {
+          "name": "roar-magma: scenic template + biome",
+          "ok": true,
+          "detail": "magma_cavern / roar / \"MAGMA-SPLIT CAVERN\""
+        },
+        {
+          "name": "roar-magma: seamless ash floor (zero 16px tile-grid seams)",
+          "ok": true,
+          "detail": "h-ratio 1.001 (4152 px), v-ratio 1.049 (3636 px)"
+        },
+        {
+          "name": "roar-magma: zero green-grass pixels",
+          "ok": true,
+          "detail": "green=0 of 887040 (0%)"
+        },
+        {
+          "name": "roar-magma: edge scenery frames the perimeter (crag, deadwood, ashLedge, fissure, edgeVent)",
+          "ok": true,
+          "detail": "items=29 kinds={\"deadwood\":8,\"crag\":7,\"ashLedge\":6,\"edgeVent\":3,\"fissure\":5}"
+        },
+        {
+          "name": "roar-magma: edge scenery sways / pulses and casts grounded contact shadows",
+          "ok": true,
+          "detail": "sway=0 pulse=13 shadows=21 hang=0 flat=5"
+        },
+        {
+          "name": "roar-magma: edge scenery uses no green-family foliage",
+          "ok": true,
+          "detail": "none of palmCluster,fernClump,shrub,vineCurtain,ivyDrape,mossTrim,driftCluster"
+        },
+        {
+          "name": "roar-magma: edge items hug the perimeter band and stay off the door lanes",
+          "ok": true,
+          "detail": "29 items, e.g. deadwood@2,18 crag@26,18 crag@2,17 ashLedge@2,3"
+        },
+        {
+          "name": "roar-ash: scenic template + biome",
+          "ok": true,
+          "detail": "ash_dock / roar / \"ASH DOCK RIDGE\""
+        },
+        {
+          "name": "roar-ash: seamless ash floor (zero 16px tile-grid seams)",
+          "ok": true,
+          "detail": "h-ratio 0.966 (3168 px), v-ratio 1.191 (3000 px)"
+        },
+        {
+          "name": "roar-ash: zero green-grass pixels",
+          "ok": true,
+          "detail": "green=0 of 887040 (0%)"
+        },
+        {
+          "name": "roar-ash: edge scenery frames the perimeter (crag, deadwood, ashLedge, fissure, edgeVent)",
+          "ok": true,
+          "detail": "items=16 kinds={\"crag\":4,\"ashLedge\":2,\"deadwood\":4,\"edgeVent\":1,\"fissure\":5}"
+        },
+        {
+          "name": "roar-ash: edge scenery sways / pulses and casts grounded contact shadows",
+          "ok": true,
+          "detail": "sway=0 pulse=9 shadows=10 hang=0 flat=5"
+        },
+        {
+          "name": "roar-ash: edge scenery uses no green-family foliage",
+          "ok": true,
+          "detail": "none of palmCluster,fernClump,shrub,vineCurtain,ivyDrape,mossTrim,driftCluster"
+        },
+        {
+          "name": "roar-ash: edge items hug the perimeter band and stay off the door lanes",
+          "ok": true,
+          "detail": "16 items, e.g. crag@2,2 ashLedge@18,2 deadwood@6,2 crag@12,2"
+        },
+        {
+          "name": "frost-shelf: scenic template + biome",
+          "ok": true,
+          "detail": "ice_shelf / frost / \"FRACTURED ICE SHELF\""
+        },
+        {
+          "name": "frost-shelf: seamless snow floor (zero 16px tile-grid seams)",
+          "ok": true,
+          "detail": "h-ratio 0.939 (3612 px), v-ratio 1.147 (2364 px)"
+        },
+        {
+          "name": "frost-shelf: zero green-grass pixels",
+          "ok": true,
+          "detail": "green=0 of 887040 (0%)"
+        },
+        {
+          "name": "frost-shelf: edge scenery frames the perimeter (pineCluster, frostCrag, icicleCurtain, snowShelf, driftIce)",
+          "ok": true,
+          "detail": "items=30 kinds={\"pineCluster\":5,\"frostCrag\":2,\"snowShelf\":8,\"icicleCurtain\":9,\"driftIce\":6}"
+        },
+        {
+          "name": "frost-shelf: edge scenery sways / pulses and casts grounded contact shadows",
+          "ok": true,
+          "detail": "sway=0 pulse=20 shadows=17 hang=9 flat=0"
+        },
+        {
+          "name": "frost-shelf: edge scenery uses no green-family foliage",
+          "ok": true,
+          "detail": "none of palmCluster,fernClump,shrub,vineCurtain,ivyDrape,mossTrim,driftCluster,deadwood"
+        },
+        {
+          "name": "frost-shelf: edge items hug the perimeter band and stay off the door lanes",
+          "ok": true,
+          "detail": "30 items, e.g. pineCluster@6,4 pineCluster@27,17 frostCrag@25,2 pineCluster@25,3"
+        },
+        {
+          "name": "frost-cave: scenic template + biome",
+          "ok": true,
+          "detail": "glacial_cave / frost / \"GLACIAL SEA-CAVE\""
+        },
+        {
+          "name": "frost-cave: seamless snow floor (zero 16px tile-grid seams)",
+          "ok": true,
+          "detail": "h-ratio 0.964 (3420 px), v-ratio 0.94 (3216 px)"
+        },
+        {
+          "name": "frost-cave: zero green-grass pixels",
+          "ok": true,
+          "detail": "green=0 of 887040 (0%)"
+        },
+        {
+          "name": "frost-cave: edge scenery frames the perimeter (pineCluster, frostCrag, icicleCurtain, snowShelf, driftIce)",
+          "ok": true,
+          "detail": "items=30 kinds={\"pineCluster\":5,\"snowShelf\":5,\"frostCrag\":5,\"icicleCurtain\":9,\"driftIce\":6}"
+        },
+        {
+          "name": "frost-cave: edge scenery sways / pulses and casts grounded contact shadows",
+          "ok": true,
+          "detail": "sway=0 pulse=20 shadows=17 hang=9 flat=0"
+        },
+        {
+          "name": "frost-cave: edge scenery uses no green-family foliage",
+          "ok": true,
+          "detail": "none of palmCluster,fernClump,shrub,vineCurtain,ivyDrape,mossTrim,driftCluster,deadwood"
+        },
+        {
+          "name": "frost-cave: edge items hug the perimeter band and stay off the door lanes",
+          "ok": true,
+          "detail": "30 items, e.g. pineCluster@2,15 snowShelf@22,13 pineCluster@2,2 frostCrag@4,3"
+        },
+        {
+          "name": "360-degree diagonal velocity (WASD/arrows)",
+          "ok": true,
+          "detail": "moved 31.2px at 39.8 deg (want 45 deg)"
+        },
+        {
+          "name": "mouse cursor aims independently of walk direction",
+          "ok": true,
+          "detail": "aim -140 deg vs cursor -139.7 deg; walking 40.6 deg"
+        },
+        {
+          "name": "desktop fire (left mouse) shoots along the decoupled aim vector",
+          "ok": true,
+          "detail": "shot -139.5 deg, aim -138.9 deg, ammo 8 -> 7"
+        },
+        {
+          "name": "touch drag-to-aim pad fires along its 360-degree drag vector",
+          "ok": true,
+          "detail": "aim -145 deg / shot -145 deg (drag -145 deg), ammo 7 -> 4"
+        },
+        {
+          "name": "dive-roll (Space) launches a committed roll with live i-frames",
+          "ok": true,
+          "detail": "rollSeen=true rollCount 0 -> 1 iframeMax=0.27"
+        },
+        {
+          "name": "rolling through a live incoming orb takes 0 HP damage (i-frame save)",
+          "ok": true,
+          "detail": "hp 4 -> 4, i-frame passes 0 -> 1"
+        },
+        {
+          "name": "i-frames end with the tuck and leave a short recovery window",
+          "ok": true,
+          "detail": "iframe after=0 recovery seen=0.13"
+        },
+        {
+          "name": "touch [ROLL] button starts a dive-roll",
+          "ok": true,
+          "detail": "rollCount 1 -> 2 roll=0.18"
+        },
+        {
+          "name": "combat room starts with knocked-over cover (tables / barricades)",
+          "ok": true,
+          "detail": "covers=3 tipped=3"
+        },
+        {
+          "name": "a real [B] press (KeyX) flips cover upright into a solid shield",
+          "ok": true,
+          "detail": "barricade at (216,204) hp=3 solid=true"
+        },
+        {
+          "name": "an enemy orb fired at the player is stopped by the flipped cover",
+          "ok": true,
+          "detail": "coverBlocks 0 -> 1, cover hp 3 -> 2, player hp 4 -> 4"
+        },
+        {
+          "name": "flipped cover splinters under fire (loses hp or breaks)",
+          "ok": true,
+          "detail": "hp 3 -> 2 dead=false"
+        },
+        {
+          "name": "mid-fight combat room: cover flipped upright near the entry",
+          "ok": true,
+          "detail": "covers=[\"barricade:up:3\",\"table:down:3\",\"barricade:down:3\"]"
+        },
+        {
+          "name": "tap on the fire pad auto-locks the nearest enemy and fires at it",
+          "ok": true,
+          "detail": "aim 156.8 deg (enemy 156.7 deg), enemies=3, ammo 8 -> 6, shots on line=0"
+        },
+        {
+          "name": "mid-fight 360 dive-roll capture: rolling + i-frames + bullets + aim indicator + flipped cover",
+          "ok": true,
+          "detail": "roll=0.18 iframe=0.183 orbs=6 aimHold=true coverUp=1 enemies=2"
+        },
+        {
+          "name": "three firearms registered: flintlock, eye_of_reach, blunderbuss",
+          "ok": true,
+          "detail": "1:FLINTLOCK (flintlock) | 2:EYE OF REACH (eye_of_reach) | 3:BLUNDERBUSS (blunderbuss)"
+        },
+        {
+          "name": "fresh save defaults to the flintlock sidearm",
+          "ok": true,
+          "detail": "gun=flintlock name=FLINTLOCK hud={\"x\":6,\"y\":4,\"w\":194,\"h\":38}"
+        },
+        {
+          "name": "keys 1/2/3 select guns and Q cycles flintlock -> eye_of_reach -> blunderbuss -> flintlock",
+          "ok": true,
+          "detail": "eye_of_reach -> blunderbuss -> flintlock -> eye_of_reach -> blunderbuss -> flintlock"
+        },
+        {
+          "name": "touching the compact HUD weapon strip cycles guns with no shot fired",
+          "ok": true,
+          "detail": "eye_of_reach -> blunderbuss -> flintlock, ammo 8 -> 8"
+        },
+        {
+          "name": "flintlock fires one medium-fast round with crisp knockback and a snappy reload",
+          "ok": true,
+          "detail": "shots=1 speed=300 dmg=2 kb=100 cd=0.24 ammo 8->7 kick=0.023"
+        },
+        {
+          "name": "eye_of_reach fires one fast high-damage bolt with slower reload and thin sightline telegraph",
+          "ok": true,
+          "detail": "shots=1 speed=540 dmg=4 cd=0.44 shootCd=0.34 telegraph={\"on\":true,\"len\":118} ammo 6->5"
+        },
+        {
+          "name": "blunderbuss fires a 6-pellet spread volley with heavy stagger, short falloff and slow reload",
+          "ok": true,
+          "detail": "pellets=6 spreadArc=0.8 rad dmg=1 life=0.25 kb=660 pdmg=2 cd=0.58 shootCd=0.53 ammo 5->4"
+        },
+        {
+          "name": "fire profile capture: all three weapons + HUD states rendered",
+          "ok": true,
+          "detail": "before-844-gun-flintlock.png, dart-844-gun-flintlock.png, dart-844-gun-eye_of_reach.png, dart-844-gun-blunderbuss.png"
+        },
+        {
+          "name": "equipped cosmetic weapon finish tints the Eye of Reach (skin ramp in hand + HUD)",
+          "ok": true,
+          "detail": "skin=gilded ramp=#5a3d0a / #a8761a / #e0a93a / #ffe08a (default was sailor)"
+        },
+        {
+          "name": "Weaponsmith armory lists the 3-gun GUNS tab and equips the blunderbuss loadout",
+          "ok": true,
+          "detail": "tabs=guns,cut,flint,blunder,eye items=gun_flintlock:0G, gun_eye_of_reach:0G, gun_blunderbuss:0G eq=blunderbuss"
+        },
+        {
+          "name": "dungeon opens with the armory-equipped blunderbuss (save/sync)",
+          "ok": true,
+          "detail": "gun=blunderbuss name=BLUNDERBUSS"
+        },
+        {
+          "name": "older save without a gun field defaults safely to the flintlock",
+          "ok": true,
+          "detail": "gun=flintlock name=FLINTLOCK"
+        },
+        {
+          "name": "player shadow sits flush under the boots (ink pool + inner core, integer snapped)",
+          "ok": true,
+          "detail": "{\"x\":240,\"y\":198,\"rx\":8,\"ry\":3,\"roll\":false,\"core\":true} player={\"x\":240,\"y\":198,\"fx\":0,\"fy\":1}"
+        },
+        {
+          "name": "dive-roll shadow tightens and tucks under the rolled sprite",
+          "ok": true,
+          "detail": "stand {\"x\":240,\"y\":198,\"rx\":8,\"ry\":3,\"roll\":false,\"core\":true} -> roll {\"x\":240,\"y\":226,\"rx\":6,\"ry\":2,\"roll\":true,\"core\":true}"
+        },
+        {
+          "name": "coastal cove palms use 3-frame wind-sway strips with grounded shadows",
+          "ok": true,
+          "detail": "palmCluster=5 sway=9 shadows=16"
+        },
+        {
+          "name": "biome prop rooms (magma cavern / glacial cave) render with stepped dithered light bands",
+          "ok": true,
+          "detail": "roar=true frost=true"
+        },
+        {
+          "name": "enemies show a crisp telegraph state before firing or lunging",
+          "ok": true,
+          "detail": "state=aim kind=grunt variant=plain tx,ty=-0.84,0.54"
+        },
+        {
+          "name": "enemy hit shows a 1-frame white/ink flash and directional knockback tilt",
+          "ok": true,
+          "detail": "poke={\"kind\":\"runner\",\"hp\":1,\"hitT\":0.14,\"flash\":true,\"kx\":-133,\"ky\":69,\"dead\":false} live={\"x\":184,\"y\":227,\"kind\":\"runner\",\"hp\":1,\"variant\":\"shadow\",\"st\":\"idle\",\"hitT\":0.14,\"flash\":true,\"tilt\":-2,\"kx\":-133,\"ky\":69,\"tx\":1,\"ty\":0}"
+        },
+        {
+          "name": "gun fire pops per-gun muzzle FX with brass/ember sparks and leaves clean impact decals",
+          "ok": true,
+          "detail": "muzzle=blunderbuss partsMax=33 impacts 0 -> 8"
+        },
+        {
+          "name": "Tier 2 island generates 4-6 rooms",
+          "ok": true,
+          "detail": "rooms=6"
+        },
+        {
+          "name": "Tier 2 has a branching dead-end loot alcove",
+          "ok": true,
+          "detail": "types=entry,combat,combat,combat,vault,alcove"
+        },
+        {
+          "name": "Tier 2 vault sits at maximum graph depth",
+          "ok": true,
+          "detail": "depth=2"
+        },
+        {
+          "name": "Tier 2 rooms use the four Plenty/Ancient archetypes",
+          "ok": true,
+          "detail": "0:broken_dock, 1:sea_cave, 2:hillside, 3:broken_dock, 4:sea_cave, 5:hillside"
+        },
+        {
+          "name": "Tier 2 graph has zero orphaned nodes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Tier 2 has an unlocked door out of the entry room",
+          "ok": true,
+          "detail": "door=W -> room 1"
+        },
+        {
+          "name": "leg 1: real Arrow-key doorway walk enters the linked room",
+          "ok": true,
+          "detail": "room 1 player={\"x\":434,\"y\":176,\"fx\":-1,\"fy\":0}"
+        },
+        {
+          "name": "leg 1: uncleared room slams iron grates",
+          "ok": true,
+          "detail": "gates=true enemies=3"
+        },
+        {
+          "name": "leg 2: second adjacent room reached without Dungeon.warp",
+          "ok": true,
+          "detail": "room 5 (path 0 -> 1 -> 5)"
+        },
+        {
+          "name": "real walk covered >= 3 visited + >= 3 cleared rooms with zero warp calls",
+          "ok": true,
+          "detail": "visited=0,1,5 cleared=3 warps=0"
+        },
+        {
+          "name": "Tier 3 stronghold generates 8-10 rooms",
+          "ok": true,
+          "detail": "rooms=9"
+        },
+        {
+          "name": "Tier 3 vault is strictly at max shortest-path depth",
+          "ok": true,
+          "detail": "vault depth=3 max=3"
+        },
+        {
+          "name": "Tier 3 has locked grate doors",
+          "ok": true,
+          "detail": "locked rooms=3 locks=[\"2:{\\\"W\\\":2}\",\"3:{\\\"W\\\":3,\\\"E\\\":2}\",\"7:{\\\"E\\\":3}\"]"
+        },
+        {
+          "name": "Tier 3 has a mid-run campfire shrine",
+          "ok": true,
+          "detail": "types=entry,combat,combat,shrine,combat,combat,hazard,vault,hazard"
+        },
+        {
+          "name": "Tier 3 has hazard rooms built from hazard archetypes",
+          "ok": true,
+          "detail": "hazards=6:broken_dock,8:sea_cave"
+        },
+        {
+          "name": "Tier 3 graph connected and non-overlapping",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "seeded layout is deterministic (islandId + quest)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "touch controls + HUD gun tap >= 44x44 CSS px with zero overlaps (rail)",
+          "ok": true,
+          "detail": "stick:130.3x389.7 aimPad:116.9x141.3 roll:65.8x65.8 btnB:53.6x53.6 leave:114.5x46.3 | hudGunTap:250.9x58.5"
+        },
+        {
+          "name": "landscape uses edge rail layout (844x390 -> 693x320)",
+          "ok": true,
+          "detail": "view x=107 w=480 of 693"
+        },
+        {
+          "name": "vault room exposes the glowing X payoff after clearing",
+          "ok": true,
+          "detail": "{\"revealed\":true,\"claimed\":false,\"x\":240,\"y\":172}"
+        },
+        {
+          "name": "deep-room payoff completes the expedition",
+          "ok": true,
+          "detail": "{\"phase\":\"result\",\"reward\":320}"
+        },
+        {
+          "name": "exit from sail-launched dungeon restores sail + touch controls",
+          "ok": true,
+          "detail": "{\"state\":\"play\",\"mode\":\"sail\",\"extra\":false,\"active\":false,\"dpad\":\"grid\",\"ab\":\"block\",\"top\":\"flex\"}"
+        },
+        {
+          "name": "no page errors",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no console errors",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no HTTP errors",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shots": [
+        "before-844-cove.png",
+        "before-844-hillside.png",
+        "before-844-roll.png",
+        "before-844-gun-flintlock.png",
+        "before-844-roar-magma.png",
+        "before-844-frost-shelf.png",
+        "dart-844-entry.png",
+        "dart-844-cove.png",
+        "dart-844-dock.png",
+        "dart-844-hillside.png",
+        "dart-844-seacave.png",
+        "dart-844-roar-magma.png",
+        "dart-844-roar-ash.png",
+        "dart-844-frost-shelf.png",
+        "dart-844-frost-cave.png",
+        "dart-844-roll.png",
+        "dart-844-gun-flintlock.png",
+        "dart-844-gun-eye_of_reach.png",
+        "dart-844-gun-blunderbuss.png",
+        "dart-844-shadow-stand.png",
+        "dart-844-shadow-roll.png",
+        "dart-844-palms-cove.png",
+        "dart-844-biome-roar.png",
+        "dart-844-biome-frost.png",
+        "dart-844-enemy-telegraph.png",
+        "dart-844-enemy-hit.png",
+        "dart-844-gun-fx-blunderbuss.png",
+        "dart-844-minimap.png",
+        "dart-844-minimap-reveal.png",
+        "dart-844-vault.png",
+        "dart-844-vault-claiming.png",
+        "dart-844-vault-result.png"
+      ],
+      "errors": {
+        "page": [],
+        "console": [],
+        "http": []
+      },
+      "state": {
+        "archetypes": [
+          "coastal_cove",
+          "broken_dock",
+          "hillside",
+          "sea_cave",
+          "magma_cavern",
+          "ash_dock",
+          "ice_shelf",
+          "glacial_cave"
+        ],
+        "hook": {
+          "pins": [
+            {
+              "id": "dungeon-expedition",
+              "name": "DUNGEON EXPEDITION",
+              "sub": "X-MARKS-THE-SPOT - SMALL CAY - 1-2 ROOMS",
+              "primary": "ENTER EXPEDITION",
+              "x": 430,
+              "y": 272
+            },
+            {
+              "id": "explore-forage",
+              "name": "FORAGE THE SHORE",
+              "sub": "WILD PLANTS: 7 RIPE",
+              "primary": "FORAGE",
+              "x": 1155,
+              "y": 735
+            },
+            {
+              "id": "explore-hunt",
+              "name": "HUNT THE WILDS",
+              "sub": "NEAREST: PLUMED FOWL 1/1",
+              "primary": "HUNT",
+              "x": 1991,
+              "y": 235
+            }
+          ],
+          "buttons": [
+            "< SHIP",
+            "JOURNAL 0/3",
+            "MUSIC ON",
+            "ENTER EXPEDITION",
+            "MAP"
+          ]
+        },
+        "chicken": {
+          "rooms": 2,
+          "nodes": [
+            {
+              "id": 0,
+              "gx": 1,
+              "gy": 1,
+              "depth": 0,
+              "type": "entry",
+              "doors": [
+                "W"
+              ],
+              "lock": {},
+              "visited": true,
+              "cleared": true,
+              "template": "coastal_cove",
+              "hazard": false
+            },
+            {
+              "id": 1,
+              "gx": 0,
+              "gy": 1,
+              "depth": 1,
+              "type": "vault",
+              "doors": [
+                "E"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "sea_cave",
+              "hazard": false
+            }
+          ],
+          "edges": [
+            [
+              0,
+              1
+            ]
+          ],
+          "targetId": 1,
+          "layout": {
+            "mode": "rail",
+            "vw": 693,
+            "vh": 320,
+            "ox": 107,
+            "oy": 0,
+            "gs": 1,
+            "stick": {
+              "x": 0,
+              "y": 0,
+              "w": 107,
+              "h": 320,
+              "r": 38,
+              "ox": 54,
+              "oy": 160
+            },
+            "aimPad": {
+              "x": 592,
+              "y": 48,
+              "w": 96,
+              "h": 116
+            },
+            "roll": {
+              "x": 640,
+              "y": 214,
+              "r": 25
+            },
+            "b": {
+              "x": 640,
+              "y": 280,
+              "r": 20
+            },
+            "leave": {
+              "x": 593,
+              "y": 4,
+              "w": 94,
+              "h": 38
+            },
+            "view": {
+              "x": 107,
+              "y": 0,
+              "w": 480,
+              "h": 320
+            },
+            "deck": {
+              "x": 0,
+              "y": 0,
+              "w": 107,
+              "h": 320
+            }
+          },
+          "biome": "plenty",
+          "template": "coastal_cove"
+        },
+        "stickTouch": {
+          "before": {
+            "x": 240,
+            "y": 198,
+            "fx": 0,
+            "fy": 1
+          },
+          "mid": {
+            "x": 272,
+            "y": 179,
+            "fx": 0.789,
+            "fy": -0.474
+          },
+          "angleDeg": -30.7
+        },
+        "scenes": {
+          "cove": {
+            "biome": "plenty",
+            "template": "coastal_cove",
+            "title": "COASTAL COVE",
+            "roomId": 0,
+            "phase": "play",
+            "tileCounts": {
+              "solid": 137,
+              "floor": 331,
+              "hazard": 94,
+              "bridge": 13,
+              "shallow": 25
+            },
+            "lights": 2,
+            "decals": 0,
+            "solids": 7,
+            "enemies": 0,
+            "gates": false,
+            "kegsBefore": 3,
+            "kegsAfter": 3,
+            "boom": false,
+            "green": {
+              "green": 85420,
+              "total": 887040,
+              "pct": 9.63
+            },
+            "seams": {
+              "hSeam": 19.137,
+              "hInner": 19.542,
+              "hRatio": 0.979,
+              "hN": 3744,
+              "vSeam": 18.496,
+              "vInner": 19.123,
+              "vRatio": 0.967,
+              "vN": 3564
+            },
+            "covers": 3,
+            "ground": "sand",
+            "edge": {
+              "count": 23,
+              "kinds": {
+                "palmCluster": 5,
+                "fernClump": 3,
+                "driftCluster": 3,
+                "mossTrim": 4,
+                "vineCurtain": 1,
+                "rimDamp": 5,
+                "shrub": 1,
+                "ivyDrape": 1
+              },
+              "sway": 9,
+              "pulse": 1,
+              "anim": 10,
+              "shadows": 16,
+              "flat": 5,
+              "hang": 2
+            }
+          },
+          "dock": {
+            "biome": "plenty",
+            "template": "broken_dock",
+            "title": "BROKEN DOCK",
+            "roomId": 0,
+            "phase": "play",
+            "tileCounts": {
+              "solid": 128,
+              "floor": 208,
+              "hazard": 146,
+              "bridge": 106,
+              "shallow": 12
+            },
+            "lights": 7,
+            "decals": 0,
+            "solids": 1,
+            "enemies": 0,
+            "gates": false,
+            "kegsBefore": 8,
+            "kegsAfter": 8,
+            "boom": false,
+            "green": {
+              "green": 77088,
+              "total": 887040,
+              "pct": 8.69
+            },
+            "seams": {
+              "hSeam": 19.76,
+              "hInner": 19.58,
+              "hRatio": 1.009,
+              "hN": 2196,
+              "vSeam": 18.94,
+              "vInner": 17.905,
+              "vRatio": 1.058,
+              "vN": 2136
+            },
+            "covers": 2,
+            "ground": "sand",
+            "edge": {
+              "count": 18,
+              "kinds": {
+                "palmCluster": 3,
+                "shrub": 2,
+                "fernClump": 2,
+                "driftCluster": 1,
+                "mossTrim": 3,
+                "ivyDrape": 1,
+                "rimDamp": 5,
+                "vineCurtain": 1
+              },
+              "sway": 6,
+              "pulse": 1,
+              "anim": 7,
+              "shadows": 11,
+              "flat": 5,
+              "hang": 2
+            }
+          },
+          "hillside": {
+            "biome": "ancient",
+            "template": "hillside",
+            "title": "TROPICAL CLEARING",
+            "roomId": 1,
+            "phase": "play",
+            "tileCounts": {
+              "solid": 235,
+              "floor": 365,
+              "hazard": 0,
+              "bridge": 0,
+              "shallow": 0
+            },
+            "lights": 2,
+            "decals": 3,
+            "solids": 6,
+            "enemies": 4,
+            "gates": true,
+            "kegsBefore": 1,
+            "kegsAfter": 1,
+            "boom": false,
+            "green": {
+              "green": 88268,
+              "total": 887040,
+              "pct": 9.951
+            },
+            "seams": {
+              "hSeam": 11.951,
+              "hInner": 10.738,
+              "hRatio": 1.113,
+              "hN": 3852,
+              "vSeam": 10.583,
+              "vInner": 11.816,
+              "vRatio": 0.896,
+              "vN": 3900
+            },
+            "covers": 3,
+            "ground": "turf/dirt",
+            "edge": {
+              "count": 31,
+              "kinds": {
+                "shrub": 4,
+                "palmCluster": 7,
+                "mossTrim": 8,
+                "fernClump": 2,
+                "driftCluster": 1,
+                "ivyDrape": 4,
+                "vineCurtain": 5
+              },
+              "sway": 14,
+              "pulse": 4,
+              "anim": 18,
+              "shadows": 22,
+              "flat": 0,
+              "hang": 9
+            }
+          },
+          "seacave": {
+            "biome": "ancient",
+            "template": "sea_cave",
+            "title": "SEA CAVE",
+            "roomId": 1,
+            "phase": "play",
+            "tileCounts": {
+              "solid": 293,
+              "floor": 267,
+              "hazard": 16,
+              "bridge": 24,
+              "shallow": 0
+            },
+            "lights": 5,
+            "decals": 17,
+            "solids": 7,
+            "enemies": 3,
+            "gates": true,
+            "kegsBefore": 3,
+            "kegsAfter": 1,
+            "boom": true,
+            "green": {
+              "green": 46932,
+              "total": 887040,
+              "pct": 5.291
+            },
+            "seams": {
+              "hSeam": 10.822,
+              "hInner": 11.792,
+              "hRatio": 0.918,
+              "hN": 2676,
+              "vSeam": 11.069,
+              "vInner": 12.126,
+              "vRatio": 0.913,
+              "vN": 2652
+            },
+            "covers": 3,
+            "ground": "stone/dirt",
+            "edge": {
+              "count": 36,
+              "kinds": {
+                "shrub": 5,
+                "fernClump": 6,
+                "mossTrim": 8,
+                "palmCluster": 1,
+                "driftCluster": 2,
+                "ivyDrape": 4,
+                "vineCurtain": 5,
+                "rimDamp": 5
+              },
+              "sway": 12,
+              "pulse": 4,
+              "anim": 16,
+              "shadows": 22,
+              "flat": 5,
+              "hang": 9
+            }
+          },
+          "roar-magma": {
+            "biome": "roar",
+            "template": "magma_cavern",
+            "title": "MAGMA-SPLIT CAVERN",
+            "roomId": 0,
+            "phase": "play",
+            "tileCounts": {
+              "solid": 153,
+              "floor": 383,
+              "hazard": 29,
+              "bridge": 35,
+              "shallow": 0
+            },
+            "lights": 6,
+            "decals": 0,
+            "solids": 6,
+            "enemies": 0,
+            "gates": false,
+            "kegsBefore": 5,
+            "kegsAfter": 5,
+            "boom": false,
+            "green": {
+              "green": 0,
+              "total": 887040,
+              "pct": 0
+            },
+            "seams": {
+              "hSeam": 15.149,
+              "hInner": 15.138,
+              "hRatio": 1.001,
+              "hN": 4152,
+              "vSeam": 14.711,
+              "vInner": 14.026,
+              "vRatio": 1.049,
+              "vN": 3636
+            },
+            "covers": 3,
+            "ground": "ash",
+            "edge": {
+              "count": 29,
+              "kinds": {
+                "deadwood": 8,
+                "crag": 7,
+                "ashLedge": 6,
+                "edgeVent": 3,
+                "fissure": 5
+              },
+              "sway": 0,
+              "pulse": 13,
+              "anim": 13,
+              "shadows": 21,
+              "flat": 5,
+              "hang": 0
+            }
+          },
+          "roar-ash": {
+            "biome": "roar",
+            "template": "ash_dock",
+            "title": "ASH DOCK RIDGE",
+            "roomId": 0,
+            "phase": "play",
+            "tileCounts": {
+              "solid": 122,
+              "floor": 302,
+              "hazard": 130,
+              "bridge": 38,
+              "shallow": 8
+            },
+            "lights": 7,
+            "decals": 0,
+            "solids": 8,
+            "enemies": 0,
+            "gates": false,
+            "kegsBefore": 4,
+            "kegsAfter": 4,
+            "boom": false,
+            "green": {
+              "green": 0,
+              "total": 887040,
+              "pct": 0
+            },
+            "seams": {
+              "hSeam": 11.595,
+              "hInner": 11.999,
+              "hRatio": 0.966,
+              "hN": 3168,
+              "vSeam": 14.513,
+              "vInner": 12.185,
+              "vRatio": 1.191,
+              "vN": 3000
+            },
+            "covers": 2,
+            "ground": "ash",
+            "edge": {
+              "count": 16,
+              "kinds": {
+                "crag": 4,
+                "ashLedge": 2,
+                "deadwood": 4,
+                "edgeVent": 1,
+                "fissure": 5
+              },
+              "sway": 0,
+              "pulse": 9,
+              "anim": 9,
+              "shadows": 10,
+              "flat": 5,
+              "hang": 0
+            }
+          },
+          "frost-shelf": {
+            "biome": "frost",
+            "template": "ice_shelf",
+            "title": "FRACTURED ICE SHELF",
+            "roomId": 0,
+            "phase": "play",
+            "tileCounts": {
+              "solid": 197,
+              "floor": 323,
+              "hazard": 64,
+              "bridge": 16,
+              "shallow": 0
+            },
+            "lights": 3,
+            "decals": 0,
+            "solids": 4,
+            "enemies": 0,
+            "gates": false,
+            "kegsBefore": 5,
+            "kegsAfter": 5,
+            "boom": false,
+            "green": {
+              "green": 0,
+              "total": 887040,
+              "pct": 0
+            },
+            "seams": {
+              "hSeam": 7.989,
+              "hInner": 8.511,
+              "hRatio": 0.939,
+              "hN": 3612,
+              "vSeam": 8.383,
+              "vInner": 7.308,
+              "vRatio": 1.147,
+              "vN": 2364
+            },
+            "covers": 2,
+            "ground": "snow",
+            "edge": {
+              "count": 30,
+              "kinds": {
+                "pineCluster": 5,
+                "frostCrag": 2,
+                "snowShelf": 8,
+                "icicleCurtain": 9,
+                "driftIce": 6
+              },
+              "sway": 0,
+              "pulse": 20,
+              "anim": 20,
+              "shadows": 17,
+              "flat": 0,
+              "hang": 9
+            }
+          },
+          "frost-cave": {
+            "biome": "frost",
+            "template": "glacial_cave",
+            "title": "GLACIAL SEA-CAVE",
+            "roomId": 0,
+            "phase": "play",
+            "tileCounts": {
+              "solid": 258,
+              "floor": 316,
+              "hazard": 0,
+              "bridge": 0,
+              "shallow": 26
+            },
+            "lights": 5,
+            "decals": 0,
+            "solids": 8,
+            "enemies": 0,
+            "gates": false,
+            "kegsBefore": 3,
+            "kegsAfter": 3,
+            "boom": false,
+            "green": {
+              "green": 0,
+              "total": 887040,
+              "pct": 0
+            },
+            "seams": {
+              "hSeam": 5.058,
+              "hInner": 5.246,
+              "hRatio": 0.964,
+              "hN": 3420,
+              "vSeam": 5.233,
+              "vInner": 5.567,
+              "vRatio": 0.94,
+              "vN": 3216
+            },
+            "covers": 3,
+            "ground": "snow",
+            "edge": {
+              "count": 30,
+              "kinds": {
+                "pineCluster": 5,
+                "snowShelf": 5,
+                "frostCrag": 5,
+                "icicleCurtain": 9,
+                "driftIce": 6
+              },
+              "sway": 0,
+              "pulse": 20,
+              "anim": 20,
+              "shadows": 17,
+              "flat": 0,
+              "hang": 9
+            }
+          }
+        },
+        "aim360": {
+          "velDeg": 39.8,
+          "aimDeg": -140,
+          "shotDeg": -139.5,
+          "ammo0": 8,
+          "ammo1": 7,
+          "shots": 1
+        },
+        "aimPadTouch": {
+          "wantDeg": -145,
+          "aimDeg": -145,
+          "shotDeg": -145
+        },
+        "iframeRoll": {
+          "hp0": 4,
+          "hpAfter": 4,
+          "minHp": 4,
+          "saves0": 0,
+          "savesAfter": 1,
+          "rollCount": 1,
+          "iframeMax": 0.267,
+          "recMax": 0.133,
+          "iframeAfter": 0
+        },
+        "coverBlock": {
+          "player": {
+            "x": 240,
+            "y": 198,
+            "fx": 0,
+            "fy": 1
+          },
+          "cover": {
+            "i": 5,
+            "type": "barricade",
+            "x": 216,
+            "y": 204,
+            "upright": true,
+            "solid": true,
+            "hp": 2,
+            "dead": false
+          },
+          "hpP": 4,
+          "hpAfter": 4,
+          "blocks0": 0,
+          "blocksAfter": 1,
+          "shotsBefore": 1,
+          "shotsAfter": 0
+        },
+        "autolock": {
+          "auto": true,
+          "wantDeg": 156.7,
+          "aimDeg": 156.8,
+          "diff": 0.001,
+          "shotsAlive": 0,
+          "freshShots": 0,
+          "enemies": 3,
+          "ammo0": 8,
+          "ammoEnd": 6
+        },
+        "rollShot": {
+          "roll": 0.18,
+          "iframe": 0.183,
+          "shots": 6,
+          "aimHold": true,
+          "aimDrag": true,
+          "coversUp": 1,
+          "enemies": 2,
+          "hp": 4,
+          "hpBefore": 4
+        },
+        "arsenal": {
+          "guns": [
+            {
+              "id": "flintlock",
+              "name": "FLINTLOCK",
+              "num": 1,
+              "slot": "w_flint",
+              "cooldown": 0.24,
+              "speed": 300,
+              "dmg": 2,
+              "pellets": 1,
+              "spread": 0,
+              "life": 0.85,
+              "kb": 100,
+              "propDmg": 1,
+              "sight": 0,
+              "cost": 1,
+              "desc": "BALANCED SIDEARM - SNAPPY RELOAD, CRISP KNOCKBACK"
+            },
+            {
+              "id": "eye_of_reach",
+              "name": "EYE OF REACH",
+              "num": 2,
+              "slot": "w_eye",
+              "cooldown": 0.44,
+              "speed": 540,
+              "dmg": 4,
+              "pellets": 1,
+              "spread": 0.006,
+              "life": 1.15,
+              "kb": 165,
+              "propDmg": 2,
+              "sight": 1,
+              "cost": 1,
+              "desc": "LONG-RANGE PRECISION - HEAVY BOLT, SLOW RELOAD"
+            },
+            {
+              "id": "blunderbuss",
+              "name": "BLUNDERBUSS",
+              "num": 3,
+              "slot": "w_blunder",
+              "cooldown": 0.58,
+              "speed": 265,
+              "dmg": 1,
+              "pellets": 6,
+              "spread": 0.4,
+              "life": 0.3,
+              "kb": 110,
+              "propDmg": 2,
+              "sight": 0,
+              "cost": 1,
+              "desc": "CLOSE SCATTER - SIX PELLETS, HEAVY KNOCKBACK, SHORT FALLOFF"
+            }
+          ],
+          "profiles": {
+            "flintlock": {
+              "ammo0": 8,
+              "ammo1": 7,
+              "shots": [
+                {
+                  "x": 271,
+                  "y": 192.4,
+                  "vx": 299.6,
+                  "vy": -15.2,
+                  "gun": "flintlock",
+                  "dmg": 2,
+                  "life": 0.78,
+                  "kb": 100,
+                  "pdmg": 1
+                }
+              ],
+              "shootCd": 0.173,
+              "gunSpec": {
+                "id": "flintlock",
+                "num": 1,
+                "cooldown": 0.24,
+                "speed": 300,
+                "dmg": 2,
+                "pellets": 1,
+                "spread": 0,
+                "life": 0.85,
+                "kb": 100,
+                "propDmg": 1,
+                "sight": 0,
+                "cost": 1
+              },
+              "telegraph": {
+                "on": false,
+                "len": 0
+              },
+              "gunKick": 0.023,
+              "skin": "sailor",
+              "name": "FLINTLOCK",
+              "hud": {
+                "x": 6,
+                "y": 4,
+                "w": 194,
+                "h": 38
+              }
+            },
+            "eye_of_reach": {
+              "ammo0": 6,
+              "ammo1": 5,
+              "shots": [
+                {
+                  "x": 309.9,
+                  "y": 190.6,
+                  "vx": 539.4,
+                  "vy": -26.3,
+                  "gun": "eye_of_reach",
+                  "dmg": 4,
+                  "life": 1.05,
+                  "kb": 165,
+                  "pdmg": 2
+                }
+              ],
+              "shootCd": 0.34,
+              "gunSpec": {
+                "id": "eye_of_reach",
+                "num": 2,
+                "cooldown": 0.44,
+                "speed": 540,
+                "dmg": 4,
+                "pellets": 1,
+                "spread": 0.006,
+                "life": 1.15,
+                "kb": 165,
+                "propDmg": 2,
+                "sight": 1,
+                "cost": 1
+              },
+              "telegraph": {
+                "on": true,
+                "len": 118
+              },
+              "gunKick": 0,
+              "skin": "sailor",
+              "name": "EYE OF REACH",
+              "hud": {
+                "x": 6,
+                "y": 4,
+                "w": 194,
+                "h": 38
+              }
+            },
+            "blunderbuss": {
+              "ammo0": 5,
+              "ammo1": 4,
+              "shots": [
+                {
+                  "x": 264.9,
+                  "y": 187.3,
+                  "vx": 237.7,
+                  "vy": -120.2,
+                  "gun": "blunderbuss",
+                  "dmg": 1,
+                  "life": 0.25,
+                  "kb": 110,
+                  "pdmg": 2
+                },
+                {
+                  "x": 267,
+                  "y": 189.2,
+                  "vx": 279.6,
+                  "vy": -82.4,
+                  "gun": "blunderbuss",
+                  "dmg": 1,
+                  "life": 0.25,
+                  "kb": 110,
+                  "pdmg": 2
+                },
+                {
+                  "x": 265.5,
+                  "y": 191.5,
+                  "vx": 250.6,
+                  "vy": -37.2,
+                  "gun": "blunderbuss",
+                  "dmg": 1,
+                  "life": 0.25,
+                  "kb": 110,
+                  "pdmg": 2
+                },
+                {
+                  "x": 264.8,
+                  "y": 193.7,
+                  "vx": 236.6,
+                  "vy": 7.6,
+                  "gun": "blunderbuss",
+                  "dmg": 1,
+                  "life": 0.25,
+                  "kb": 110,
+                  "pdmg": 2
+                },
+                {
+                  "x": 267.4,
+                  "y": 195.8,
+                  "vx": 289.1,
+                  "vy": 49.4,
+                  "gun": "blunderbuss",
+                  "dmg": 1,
+                  "life": 0.25,
+                  "kb": 110,
+                  "pdmg": 2
+                },
+                {
+                  "x": 264,
+                  "y": 197.2,
+                  "vx": 220.9,
+                  "vy": 77.3,
+                  "gun": "blunderbuss",
+                  "dmg": 1,
+                  "life": 0.25,
+                  "kb": 110,
+                  "pdmg": 2
+                }
+              ],
+              "shootCd": 0.53,
+              "gunSpec": {
+                "id": "blunderbuss",
+                "num": 3,
+                "cooldown": 0.58,
+                "speed": 265,
+                "dmg": 1,
+                "pellets": 6,
+                "spread": 0.4,
+                "life": 0.3,
+                "kb": 110,
+                "propDmg": 2,
+                "sight": 0,
+                "cost": 1
+              },
+              "telegraph": {
+                "on": false,
+                "len": 0
+              },
+              "gunKick": 0.04,
+              "skin": "sailor",
+              "name": "BLUNDERBUSS",
+              "hud": {
+                "x": 6,
+                "y": 4,
+                "w": 194,
+                "h": 38
+              }
+            }
+          },
+          "hudTap": {
+            "w": 206,
+            "h": 48,
+            "seq": [
+              "eye_of_reach",
+              "blunderbuss",
+              "flintlock"
+            ]
+          },
+          "skin": {
+            "equipped": "gilded",
+            "ramp": [
+              "#5a3d0a",
+              "#a8761a",
+              "#e0a93a",
+              "#ffe08a"
+            ],
+            "defaultRamp": "sailor"
+          },
+          "armory": {
+            "tabs": [
+              "guns",
+              "cut",
+              "flint",
+              "blunder",
+              "eye"
+            ],
+            "items": [
+              {
+                "id": "gun_flintlock",
+                "name": "FLINTLOCK",
+                "price": 0,
+                "has": true,
+                "worn": false,
+                "pv": {
+                  "weapon": "flintlock",
+                  "skin": "sailor"
+                }
+              },
+              {
+                "id": "gun_eye_of_reach",
+                "name": "EYE OF REACH",
+                "price": 0,
+                "has": true,
+                "worn": true,
+                "pv": {
+                  "weapon": "eye",
+                  "skin": "gilded"
+                }
+              },
+              {
+                "id": "gun_blunderbuss",
+                "name": "BLUNDERBUSS",
+                "price": 0,
+                "has": true,
+                "worn": false,
+                "pv": {
+                  "weapon": "blunderbuss",
+                  "skin": "sailor"
+                }
+              }
+            ],
+            "ok": true,
+            "eq": "blunderbuss"
+          }
+        },
+        "snake": {
+          "rooms": 6,
+          "nodes": [
+            {
+              "id": 0,
+              "gx": 1,
+              "gy": 1,
+              "depth": 0,
+              "type": "entry",
+              "doors": [
+                "W",
+                "E",
+                "S"
+              ],
+              "lock": {},
+              "visited": true,
+              "cleared": true,
+              "template": "broken_dock",
+              "hazard": false
+            },
+            {
+              "id": 1,
+              "gx": 0,
+              "gy": 1,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "E",
+                "N"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "sea_cave",
+              "hazard": false
+            },
+            {
+              "id": 2,
+              "gx": 2,
+              "gy": 1,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "W",
+                "S"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "hillside",
+              "hazard": false
+            },
+            {
+              "id": 3,
+              "gx": 1,
+              "gy": 2,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "N"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "broken_dock",
+              "hazard": false
+            },
+            {
+              "id": 4,
+              "gx": 2,
+              "gy": 2,
+              "depth": 2,
+              "type": "vault",
+              "doors": [
+                "N"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "sea_cave",
+              "hazard": false
+            },
+            {
+              "id": 5,
+              "gx": 0,
+              "gy": 0,
+              "depth": 2,
+              "type": "alcove",
+              "doors": [
+                "S"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "hillside",
+              "hazard": false
+            }
+          ],
+          "edges": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              0,
+              3
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              1,
+              5
+            ]
+          ],
+          "targetId": 4,
+          "biome": "ancient",
+          "path": [
+            0,
+            2,
+            4
+          ]
+        },
+        "walk": {
+          "legs": [
+            {
+              "label": "entry -> room 1",
+              "dir": "W",
+              "from": 0,
+              "to": 1,
+              "gatesSlammed": true,
+              "slain": 3,
+              "clearedNow": 2,
+              "player": {
+                "x": 434,
+                "y": 176,
+                "fx": -1,
+                "fy": 0
+              },
+              "enemiesBeforeSlay": 3
+            },
+            {
+              "label": "room 1 -> room 5",
+              "dir": "N",
+              "from": 1,
+              "to": 5,
+              "gatesSlammed": false,
+              "slain": 0,
+              "clearedNow": 3,
+              "player": {
+                "x": 240,
+                "y": 274,
+                "fx": 0,
+                "fy": -1
+              },
+              "enemiesBeforeSlay": 0
+            }
+          ],
+          "start": {
+            "roomId": 0,
+            "cleared": 1
+          },
+          "leg1": {
+            "to": 1,
+            "gatesSlammed": true
+          },
+          "leg2": {
+            "to": 5,
+            "gatesSlammed": false
+          },
+          "end": {
+            "roomId": 5,
+            "visited": [
+              0,
+              1,
+              5
+            ],
+            "cleared": 3,
+            "warps": 0,
+            "player": {
+              "x": 240,
+              "y": 274,
+              "fx": 0,
+              "fy": -1
+            },
+            "phase": "play"
+          }
+        },
+        "thieves": {
+          "rooms": 9,
+          "nodes": [
+            {
+              "id": 0,
+              "gx": 2,
+              "gy": 2,
+              "depth": 0,
+              "type": "entry",
+              "doors": [
+                "E",
+                "S",
+                "N",
+                "W"
+              ],
+              "lock": {},
+              "visited": true,
+              "cleared": true,
+              "template": "hillside",
+              "hazard": false
+            },
+            {
+              "id": 1,
+              "gx": 3,
+              "gy": 2,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "W"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "sea_cave",
+              "hazard": false
+            },
+            {
+              "id": 2,
+              "gx": 2,
+              "gy": 3,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "N",
+                "W",
+                "S"
+              ],
+              "lock": {
+                "W": 2
+              },
+              "visited": false,
+              "cleared": false,
+              "template": "broken_dock",
+              "hazard": false
+            },
+            {
+              "id": 3,
+              "gx": 1,
+              "gy": 3,
+              "depth": 2,
+              "type": "shrine",
+              "doors": [
+                "E",
+                "W"
+              ],
+              "lock": {
+                "W": 3,
+                "E": 2
+              },
+              "visited": false,
+              "cleared": false,
+              "template": "hillside",
+              "hazard": false
+            },
+            {
+              "id": 4,
+              "gx": 2,
+              "gy": 1,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "S"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "broken_dock",
+              "hazard": false
+            },
+            {
+              "id": 5,
+              "gx": 1,
+              "gy": 2,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "E",
+                "W"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "sea_cave",
+              "hazard": false
+            },
+            {
+              "id": 6,
+              "gx": 0,
+              "gy": 2,
+              "depth": 2,
+              "type": "hazard",
+              "doors": [
+                "E"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "broken_dock",
+              "hazard": true
+            },
+            {
+              "id": 7,
+              "gx": 0,
+              "gy": 3,
+              "depth": 3,
+              "type": "vault",
+              "doors": [
+                "E"
+              ],
+              "lock": {
+                "E": 3
+              },
+              "visited": false,
+              "cleared": false,
+              "template": "sea_cave",
+              "hazard": false
+            },
+            {
+              "id": 8,
+              "gx": 2,
+              "gy": 4,
+              "depth": 2,
+              "type": "hazard",
+              "doors": [
+                "N"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "sea_cave",
+              "hazard": true
+            }
+          ],
+          "edges": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              0,
+              4
+            ],
+            [
+              0,
+              5
+            ],
+            [
+              5,
+              6
+            ],
+            [
+              3,
+              7
+            ],
+            [
+              2,
+              8
+            ]
+          ],
+          "targetId": 7,
+          "maxDepth": 3,
+          "biome": "ancient",
+          "path": [
+            0,
+            2,
+            3,
+            7
+          ],
+          "templates": [
+            "0:hillside",
+            "1:sea_cave",
+            "2:broken_dock",
+            "3:hillside",
+            "4:broken_dock",
+            "5:sea_cave",
+            "6:broken_dock",
+            "7:sea_cave",
+            "8:sea_cave"
+          ]
+        },
+        "geometry": {
+          "mode": "rail",
+          "sc": 1.218,
+          "vw": 693,
+          "vh": 320,
+          "boxes": [
+            {
+              "name": "stick",
+              "r": {
+                "x": 0,
+                "y": 0,
+                "w": 107,
+                "h": 320
+              },
+              "css": [
+                130.3,
+                389.7
+              ]
+            },
+            {
+              "name": "aimPad",
+              "r": {
+                "x": 592,
+                "y": 48,
+                "w": 96,
+                "h": 116
+              },
+              "css": [
+                116.9,
+                141.3
+              ]
+            },
+            {
+              "name": "roll",
+              "r": {
+                "x": 613,
+                "y": 187,
+                "w": 54,
+                "h": 54
+              },
+              "css": [
+                65.8,
+                65.8
+              ]
+            },
+            {
+              "name": "btnB",
+              "r": {
+                "x": 618,
+                "y": 258,
+                "w": 44,
+                "h": 44
+              },
+              "css": [
+                53.6,
+                53.6
+              ]
+            },
+            {
+              "name": "leave",
+              "r": {
+                "x": 593,
+                "y": 4,
+                "w": 94,
+                "h": 38
+              },
+              "css": [
+                114.5,
+                46.3
+              ]
+            }
+          ],
+          "overlaps": [],
+          "small": [],
+          "view": {
+            "x": 107,
+            "y": 0,
+            "w": 480,
+            "h": 320
+          },
+          "deck": {
+            "x": 0,
+            "y": 0,
+            "w": 107,
+            "h": 320
+          },
+          "hudTap": {
+            "rect": {
+              "x": 107,
+              "y": 0,
+              "w": 206,
+              "h": 48
+            },
+            "css": [
+              250.9,
+              58.5
+            ],
+            "overlaps": []
+          },
+          "screen": {
+            "x": 107,
+            "y": 0,
+            "w": 480,
+            "h": 320
+          },
+          "minimap": {
+            "x": 485,
+            "y": 4,
+            "w": 96,
+            "h": 82
+          }
+        },
+        "vault": {
+          "roomId": 7,
+          "type": "vault",
+          "template": "sea_cave",
+          "payoff": {
+            "revealed": true,
+            "claimed": false,
+            "x": 240,
+            "y": 172
+          },
+          "cleared": 9
+        },
+        "result": {
+          "kind": "complete",
+          "title": "EXPEDITION COMPLETE",
+          "reward": 320,
+          "lines": [
+            "CAPTAIN DEFEATED - BOUNTY CLAIMED",
+            "ROOMS CLEARED 9/9"
+          ]
+        },
+        "sailBack": {
+          "state": "play",
+          "mode": "sail",
+          "extra": false,
+          "active": false,
+          "dpad": "grid",
+          "ab": "block",
+          "top": "flex"
+        }
+      }
+    },
+    {
+      "name": "390x844",
+      "checks": [
+        {
+          "name": "dungeon module loaded with 8 archetypes",
+          "ok": true,
+          "detail": "coastal_cove,broken_dock,hillside,sea_cave,magma_cavern,ash_dock,ice_shelf,glacial_cave"
+        },
+        {
+          "name": "chicken diorama exposes expedition pin",
+          "ok": true,
+          "detail": "[\"dungeon-expedition\",\"explore-forage\",\"explore-hunt\"]"
+        },
+        {
+          "name": "chicken diorama HUD shows ENTER EXPEDITION",
+          "ok": true,
+          "detail": "[\"< SHIP\",\"JOURNAL 0/3\",\"MUSIC ON\",\"ENTER EXPEDITION\",\"MAP\"]"
+        },
+        {
+          "name": "Tier 1 cay generates 1-2 rooms",
+          "ok": true,
+          "detail": "rooms=2"
+        },
+        {
+          "name": "Tier 1 biome is plenty",
+          "ok": true,
+          "detail": "plenty"
+        },
+        {
+          "name": "Tier 1 entry starts in play with minimap",
+          "ok": true,
+          "detail": "room=0 type=entry template=coastal_cove"
+        },
+        {
+          "name": "DOM touch pads hidden during dungeon",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "touch floating thumbstick moves on a 360-degree vector",
+          "ok": true,
+          "detail": "moved 26.9px at -31.3 deg (want -31)"
+        },
+        {
+          "name": "LEAVE restores G.state=play and closes Extras",
+          "ok": true,
+          "detail": "{\"state\":\"play\",\"extra\":false}"
+        },
+        {
+          "name": "diorama HUD returns with ENTER EXPEDITION after exit",
+          "ok": true,
+          "detail": "[\"< SHIP\",\"JOURNAL 0/3\",\"MUSIC ON\",\"ENTER EXPEDITION\",\"MAP\"]"
+        },
+        {
+          "name": "cove: scenic template + biome",
+          "ok": true,
+          "detail": "coastal_cove / plenty / \"COASTAL COVE\""
+        },
+        {
+          "name": "cove: seamless sand floor (zero 16px tile-grid seams)",
+          "ok": true,
+          "detail": "h-ratio 0.979 (3744 px), v-ratio 0.967 (3564 px)"
+        },
+        {
+          "name": "cove: edge scenery frames the perimeter (palmCluster, fernClump, shrub, mossTrim, driftCluster, vineCurtain, ivyDrape, rimDamp)",
+          "ok": true,
+          "detail": "items=23 kinds={\"palmCluster\":5,\"fernClump\":3,\"driftCluster\":3,\"mossTrim\":4,\"vineCurtain\":1,\"rimDamp\":5,\"shrub\":1,\"ivyDrape\":1}"
+        },
+        {
+          "name": "cove: edge scenery sways / pulses and casts grounded contact shadows",
+          "ok": true,
+          "detail": "sway=9 pulse=1 shadows=16 hang=2 flat=5"
+        },
+        {
+          "name": "cove: edge items hug the perimeter band and stay off the door lanes",
+          "ok": true,
+          "detail": "23 items, e.g. palmCluster@3,2 palmCluster@2,3 palmCluster@2,2 fernClump@2,4"
+        },
+        {
+          "name": "dock: scenic template + biome",
+          "ok": true,
+          "detail": "broken_dock / plenty / \"BROKEN DOCK\""
+        },
+        {
+          "name": "dock: seamless sand floor (zero 16px tile-grid seams)",
+          "ok": true,
+          "detail": "h-ratio 1.009 (2196 px), v-ratio 1.058 (2136 px)"
+        },
+        {
+          "name": "dock: edge scenery frames the perimeter (palmCluster, mossTrim, driftCluster, vineCurtain, ivyDrape, rimDamp)",
+          "ok": true,
+          "detail": "items=18 kinds={\"palmCluster\":3,\"shrub\":2,\"fernClump\":2,\"driftCluster\":1,\"mossTrim\":3,\"ivyDrape\":1,\"rimDamp\":5,\"vineCurtain\":1}"
+        },
+        {
+          "name": "dock: edge scenery sways / pulses and casts grounded contact shadows",
+          "ok": true,
+          "detail": "sway=6 pulse=1 shadows=11 hang=2 flat=5"
+        },
+        {
+          "name": "dock: edge items hug the perimeter band and stay off the door lanes",
+          "ok": true,
+          "detail": "18 items, e.g. palmCluster@2,2 shrub@22,3 palmCluster@18,2 shrub@2,5"
+        },
+        {
+          "name": "hillside: scenic template + biome",
+          "ok": true,
+          "detail": "hillside / ancient / \"TROPICAL CLEARING\""
+        },
+        {
+          "name": "hillside: seamless turf/dirt floor (zero 16px tile-grid seams)",
+          "ok": true,
+          "detail": "h-ratio 1.113 (3852 px), v-ratio 0.896 (3900 px)"
+        },
+        {
+          "name": "hillside: locked combat room with light pools + props",
+          "ok": true,
+          "detail": "enemies=4 gates=true lights=2 covers=3"
+        },
+        {
+          "name": "hillside: edge scenery frames the perimeter (palmCluster, fernClump, shrub, mossTrim, driftCluster, vineCurtain, ivyDrape)",
+          "ok": true,
+          "detail": "items=31 kinds={\"shrub\":4,\"palmCluster\":7,\"mossTrim\":8,\"fernClump\":2,\"driftCluster\":1,\"ivyDrape\":4,\"vineCurtain\":5}"
+        },
+        {
+          "name": "hillside: edge scenery sways / pulses and casts grounded contact shadows",
+          "ok": true,
+          "detail": "sway=14 pulse=4 shadows=22 hang=9 flat=0"
+        },
+        {
+          "name": "hillside: edge items hug the perimeter band and stay off the door lanes",
+          "ok": true,
+          "detail": "31 items, e.g. shrub@25,3 palmCluster@25,14 palmCluster@7,4 palmCluster@5,2"
+        },
+        {
+          "name": "seacave: scenic template + biome",
+          "ok": true,
+          "detail": "sea_cave / ancient / \"SEA CAVE\""
+        },
+        {
+          "name": "seacave: seamless stone/dirt floor (zero 16px tile-grid seams)",
+          "ok": true,
+          "detail": "h-ratio 0.918 (2676 px), v-ratio 0.913 (2652 px)"
+        },
+        {
+          "name": "seacave: locked combat room with light pools + props",
+          "ok": true,
+          "detail": "enemies=3 gates=true lights=5 covers=3"
+        },
+        {
+          "name": "seacave: keg blast leaves scorch/splinter decals",
+          "ok": true,
+          "detail": "boom=true decals 0 -> 19"
+        },
+        {
+          "name": "seacave: edge scenery frames the perimeter (palmCluster, fernClump, shrub, mossTrim, driftCluster, vineCurtain, ivyDrape, rimDamp)",
+          "ok": true,
+          "detail": "items=36 kinds={\"shrub\":5,\"fernClump\":6,\"mossTrim\":8,\"palmCluster\":1,\"driftCluster\":2,\"ivyDrape\":4,\"vineCurtain\":5,\"rimDamp\":5}"
+        },
+        {
+          "name": "seacave: edge scenery sways / pulses and casts grounded contact shadows",
+          "ok": true,
+          "detail": "sway=12 pulse=4 shadows=22 hang=9 flat=5"
+        },
+        {
+          "name": "seacave: edge items hug the perimeter band and stay off the door lanes",
+          "ok": true,
+          "detail": "36 items, e.g. shrub@6,17 fernClump@22,2 fernClump@27,4 mossTrim@21,12"
+        },
+        {
+          "name": "roar-magma: scenic template + biome",
+          "ok": true,
+          "detail": "magma_cavern / roar / \"MAGMA-SPLIT CAVERN\""
+        },
+        {
+          "name": "roar-magma: seamless ash floor (zero 16px tile-grid seams)",
+          "ok": true,
+          "detail": "h-ratio 1.001 (4152 px), v-ratio 1.049 (3636 px)"
+        },
+        {
+          "name": "roar-magma: zero green-grass pixels",
+          "ok": true,
+          "detail": "green=0 of 1994880 (0%)"
+        },
+        {
+          "name": "roar-magma: edge scenery frames the perimeter (crag, deadwood, ashLedge, fissure, edgeVent)",
+          "ok": true,
+          "detail": "items=29 kinds={\"deadwood\":8,\"crag\":7,\"ashLedge\":6,\"edgeVent\":3,\"fissure\":5}"
+        },
+        {
+          "name": "roar-magma: edge scenery sways / pulses and casts grounded contact shadows",
+          "ok": true,
+          "detail": "sway=0 pulse=13 shadows=21 hang=0 flat=5"
+        },
+        {
+          "name": "roar-magma: edge scenery uses no green-family foliage",
+          "ok": true,
+          "detail": "none of palmCluster,fernClump,shrub,vineCurtain,ivyDrape,mossTrim,driftCluster"
+        },
+        {
+          "name": "roar-magma: edge items hug the perimeter band and stay off the door lanes",
+          "ok": true,
+          "detail": "29 items, e.g. deadwood@2,18 crag@26,18 crag@2,17 ashLedge@2,3"
+        },
+        {
+          "name": "roar-ash: scenic template + biome",
+          "ok": true,
+          "detail": "ash_dock / roar / \"ASH DOCK RIDGE\""
+        },
+        {
+          "name": "roar-ash: seamless ash floor (zero 16px tile-grid seams)",
+          "ok": true,
+          "detail": "h-ratio 0.966 (3168 px), v-ratio 1.191 (3000 px)"
+        },
+        {
+          "name": "roar-ash: zero green-grass pixels",
+          "ok": true,
+          "detail": "green=0 of 1994880 (0%)"
+        },
+        {
+          "name": "roar-ash: edge scenery frames the perimeter (crag, deadwood, ashLedge, fissure, edgeVent)",
+          "ok": true,
+          "detail": "items=16 kinds={\"crag\":4,\"ashLedge\":2,\"deadwood\":4,\"edgeVent\":1,\"fissure\":5}"
+        },
+        {
+          "name": "roar-ash: edge scenery sways / pulses and casts grounded contact shadows",
+          "ok": true,
+          "detail": "sway=0 pulse=9 shadows=10 hang=0 flat=5"
+        },
+        {
+          "name": "roar-ash: edge scenery uses no green-family foliage",
+          "ok": true,
+          "detail": "none of palmCluster,fernClump,shrub,vineCurtain,ivyDrape,mossTrim,driftCluster"
+        },
+        {
+          "name": "roar-ash: edge items hug the perimeter band and stay off the door lanes",
+          "ok": true,
+          "detail": "16 items, e.g. crag@2,2 ashLedge@18,2 deadwood@6,2 crag@12,2"
+        },
+        {
+          "name": "frost-shelf: scenic template + biome",
+          "ok": true,
+          "detail": "ice_shelf / frost / \"FRACTURED ICE SHELF\""
+        },
+        {
+          "name": "frost-shelf: seamless snow floor (zero 16px tile-grid seams)",
+          "ok": true,
+          "detail": "h-ratio 0.939 (3612 px), v-ratio 1.147 (2364 px)"
+        },
+        {
+          "name": "frost-shelf: zero green-grass pixels",
+          "ok": true,
+          "detail": "green=0 of 1994880 (0%)"
+        },
+        {
+          "name": "frost-shelf: edge scenery frames the perimeter (pineCluster, frostCrag, icicleCurtain, snowShelf, driftIce)",
+          "ok": true,
+          "detail": "items=30 kinds={\"pineCluster\":5,\"frostCrag\":2,\"snowShelf\":8,\"icicleCurtain\":9,\"driftIce\":6}"
+        },
+        {
+          "name": "frost-shelf: edge scenery sways / pulses and casts grounded contact shadows",
+          "ok": true,
+          "detail": "sway=0 pulse=20 shadows=17 hang=9 flat=0"
+        },
+        {
+          "name": "frost-shelf: edge scenery uses no green-family foliage",
+          "ok": true,
+          "detail": "none of palmCluster,fernClump,shrub,vineCurtain,ivyDrape,mossTrim,driftCluster,deadwood"
+        },
+        {
+          "name": "frost-shelf: edge items hug the perimeter band and stay off the door lanes",
+          "ok": true,
+          "detail": "30 items, e.g. pineCluster@6,4 pineCluster@27,17 frostCrag@25,2 pineCluster@25,3"
+        },
+        {
+          "name": "frost-cave: scenic template + biome",
+          "ok": true,
+          "detail": "glacial_cave / frost / \"GLACIAL SEA-CAVE\""
+        },
+        {
+          "name": "frost-cave: seamless snow floor (zero 16px tile-grid seams)",
+          "ok": true,
+          "detail": "h-ratio 0.964 (3420 px), v-ratio 0.94 (3216 px)"
+        },
+        {
+          "name": "frost-cave: zero green-grass pixels",
+          "ok": true,
+          "detail": "green=0 of 1994880 (0%)"
+        },
+        {
+          "name": "frost-cave: edge scenery frames the perimeter (pineCluster, frostCrag, icicleCurtain, snowShelf, driftIce)",
+          "ok": true,
+          "detail": "items=30 kinds={\"pineCluster\":5,\"snowShelf\":5,\"frostCrag\":5,\"icicleCurtain\":9,\"driftIce\":6}"
+        },
+        {
+          "name": "frost-cave: edge scenery sways / pulses and casts grounded contact shadows",
+          "ok": true,
+          "detail": "sway=0 pulse=20 shadows=17 hang=9 flat=0"
+        },
+        {
+          "name": "frost-cave: edge scenery uses no green-family foliage",
+          "ok": true,
+          "detail": "none of palmCluster,fernClump,shrub,vineCurtain,ivyDrape,mossTrim,driftCluster,deadwood"
+        },
+        {
+          "name": "frost-cave: edge items hug the perimeter band and stay off the door lanes",
+          "ok": true,
+          "detail": "30 items, e.g. pineCluster@2,15 snowShelf@22,13 pineCluster@2,2 frostCrag@4,3"
+        },
+        {
+          "name": "360-degree diagonal velocity (WASD/arrows)",
+          "ok": true,
+          "detail": "moved 34.1px at 40.2 deg (want 45 deg)"
+        },
+        {
+          "name": "mouse cursor aims independently of walk direction",
+          "ok": true,
+          "detail": "aim -140.2 deg vs cursor -140.4 deg; walking 50.2 deg"
+        },
+        {
+          "name": "desktop fire (left mouse) shoots along the decoupled aim vector",
+          "ok": true,
+          "detail": "shot -133.1 deg, aim -133.4 deg, ammo 8 -> 7"
+        },
+        {
+          "name": "touch drag-to-aim pad fires along its 360-degree drag vector",
+          "ok": true,
+          "detail": "aim -145 deg / shot -145 deg (drag -145 deg), ammo 7 -> 4"
+        },
+        {
+          "name": "dive-roll (Space) launches a committed roll with live i-frames",
+          "ok": true,
+          "detail": "rollSeen=true rollCount 0 -> 1 iframeMax=0.30"
+        },
+        {
+          "name": "rolling through a live incoming orb takes 0 HP damage (i-frame save)",
+          "ok": true,
+          "detail": "hp 4 -> 4, i-frame passes 0 -> 1"
+        },
+        {
+          "name": "i-frames end with the tuck and leave a short recovery window",
+          "ok": true,
+          "detail": "iframe after=0 recovery seen=0.12"
+        },
+        {
+          "name": "touch [ROLL] button starts a dive-roll",
+          "ok": true,
+          "detail": "rollCount 1 -> 2 roll=0.17"
+        },
+        {
+          "name": "combat room starts with knocked-over cover (tables / barricades)",
+          "ok": true,
+          "detail": "covers=3 tipped=3"
+        },
+        {
+          "name": "a real [B] press (KeyX) flips cover upright into a solid shield",
+          "ok": true,
+          "detail": "barricade at (216,204) hp=3 solid=true"
+        },
+        {
+          "name": "an enemy orb fired at the player is stopped by the flipped cover",
+          "ok": true,
+          "detail": "coverBlocks 0 -> 1, cover hp 3 -> 2, player hp 4 -> 4"
+        },
+        {
+          "name": "flipped cover splinters under fire (loses hp or breaks)",
+          "ok": true,
+          "detail": "hp 3 -> 2 dead=false"
+        },
+        {
+          "name": "mid-fight combat room: cover flipped upright near the entry",
+          "ok": true,
+          "detail": "covers=[\"barricade:up:3\",\"table:down:3\",\"barricade:down:3\"]"
+        },
+        {
+          "name": "tap on the fire pad auto-locks the nearest enemy and fires at it",
+          "ok": true,
+          "detail": "aim 156.8 deg (enemy 156.8 deg), enemies=3, ammo 8 -> 6, shots on line=1"
+        },
+        {
+          "name": "mid-fight 360 dive-roll capture: rolling + i-frames + bullets + aim indicator + flipped cover",
+          "ok": true,
+          "detail": "roll=0.2 iframe=0.2 orbs=7 aimHold=true coverUp=1 enemies=2"
+        },
+        {
+          "name": "three firearms registered: flintlock, eye_of_reach, blunderbuss",
+          "ok": true,
+          "detail": "1:FLINTLOCK (flintlock) | 2:EYE OF REACH (eye_of_reach) | 3:BLUNDERBUSS (blunderbuss)"
+        },
+        {
+          "name": "fresh save defaults to the flintlock sidearm",
+          "ok": true,
+          "detail": "gun=flintlock name=FLINTLOCK hud={\"x\":6,\"y\":4,\"w\":194,\"h\":38}"
+        },
+        {
+          "name": "keys 1/2/3 select guns and Q cycles flintlock -> eye_of_reach -> blunderbuss -> flintlock",
+          "ok": true,
+          "detail": "eye_of_reach -> blunderbuss -> flintlock -> eye_of_reach -> blunderbuss -> flintlock"
+        },
+        {
+          "name": "touching the compact HUD weapon strip cycles guns with no shot fired",
+          "ok": true,
+          "detail": "eye_of_reach -> blunderbuss -> flintlock, ammo 8 -> 8"
+        },
+        {
+          "name": "flintlock fires one medium-fast round with crisp knockback and a snappy reload",
+          "ok": true,
+          "detail": "shots=1 speed=300 dmg=2 kb=100 cd=0.24 ammo 8->7 kick=0.023"
+        },
+        {
+          "name": "eye_of_reach fires one fast high-damage bolt with slower reload and thin sightline telegraph",
+          "ok": true,
+          "detail": "shots=1 speed=540 dmg=4 cd=0.44 shootCd=0.373 telegraph={\"on\":true,\"len\":118} ammo 6->5"
+        },
+        {
+          "name": "blunderbuss fires a 6-pellet spread volley with heavy stagger, short falloff and slow reload",
+          "ok": true,
+          "detail": "pellets=6 spreadArc=0.8 rad dmg=1 life=0.22 kb=660 pdmg=2 cd=0.58 shootCd=0.497 ammo 5->4"
+        },
+        {
+          "name": "fire profile capture: all three weapons + HUD states rendered",
+          "ok": true,
+          "detail": "before-390-gun-flintlock.png, dart-390-gun-flintlock.png, dart-390-gun-eye_of_reach.png, dart-390-gun-blunderbuss.png"
+        },
+        {
+          "name": "equipped cosmetic weapon finish tints the Eye of Reach (skin ramp in hand + HUD)",
+          "ok": true,
+          "detail": "skin=gilded ramp=#5a3d0a / #a8761a / #e0a93a / #ffe08a (default was sailor)"
+        },
+        {
+          "name": "Weaponsmith armory lists the 3-gun GUNS tab and equips the blunderbuss loadout",
+          "ok": true,
+          "detail": "tabs=guns,cut,flint,blunder,eye items=gun_flintlock:0G, gun_eye_of_reach:0G, gun_blunderbuss:0G eq=blunderbuss"
+        },
+        {
+          "name": "dungeon opens with the armory-equipped blunderbuss (save/sync)",
+          "ok": true,
+          "detail": "gun=blunderbuss name=BLUNDERBUSS"
+        },
+        {
+          "name": "older save without a gun field defaults safely to the flintlock",
+          "ok": true,
+          "detail": "gun=flintlock name=FLINTLOCK"
+        },
+        {
+          "name": "player shadow sits flush under the boots (ink pool + inner core, integer snapped)",
+          "ok": true,
+          "detail": "{\"x\":240,\"y\":198,\"rx\":8,\"ry\":3,\"roll\":false,\"core\":true} player={\"x\":240,\"y\":198,\"fx\":0,\"fy\":1}"
+        },
+        {
+          "name": "dive-roll shadow tightens and tucks under the rolled sprite",
+          "ok": true,
+          "detail": "stand {\"x\":240,\"y\":198,\"rx\":8,\"ry\":3,\"roll\":false,\"core\":true} -> roll {\"x\":240,\"y\":226,\"rx\":6,\"ry\":2,\"roll\":true,\"core\":true}"
+        },
+        {
+          "name": "coastal cove palms use 3-frame wind-sway strips with grounded shadows",
+          "ok": true,
+          "detail": "palmCluster=5 sway=9 shadows=16"
+        },
+        {
+          "name": "biome prop rooms (magma cavern / glacial cave) render with stepped dithered light bands",
+          "ok": true,
+          "detail": "roar=true frost=true"
+        },
+        {
+          "name": "enemies show a crisp telegraph state before firing or lunging",
+          "ok": true,
+          "detail": "state=aim kind=grunt variant=plain tx,ty=-0.84,0.54"
+        },
+        {
+          "name": "enemy hit shows a 1-frame white/ink flash and directional knockback tilt",
+          "ok": true,
+          "detail": "poke={\"kind\":\"runner\",\"hp\":1,\"hitT\":0.14,\"flash\":true,\"kx\":-134,\"ky\":67,\"dead\":false} live={\"x\":190,\"y\":227,\"kind\":\"runner\",\"hp\":1,\"variant\":\"shadow\",\"st\":\"idle\",\"hitT\":0.14,\"flash\":true,\"tilt\":-2,\"kx\":-134,\"ky\":67,\"tx\":1,\"ty\":0}"
+        },
+        {
+          "name": "gun fire pops per-gun muzzle FX with brass/ember sparks and leaves clean impact decals",
+          "ok": true,
+          "detail": "muzzle=blunderbuss partsMax=38 impacts 0 -> 8"
+        },
+        {
+          "name": "Tier 2 island generates 4-6 rooms",
+          "ok": true,
+          "detail": "rooms=6"
+        },
+        {
+          "name": "Tier 2 has a branching dead-end loot alcove",
+          "ok": true,
+          "detail": "types=entry,combat,combat,combat,vault,alcove"
+        },
+        {
+          "name": "Tier 2 vault sits at maximum graph depth",
+          "ok": true,
+          "detail": "depth=2"
+        },
+        {
+          "name": "Tier 2 rooms use the four Plenty/Ancient archetypes",
+          "ok": true,
+          "detail": "0:broken_dock, 1:sea_cave, 2:hillside, 3:broken_dock, 4:sea_cave, 5:hillside"
+        },
+        {
+          "name": "Tier 2 graph has zero orphaned nodes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Tier 2 has an unlocked door out of the entry room",
+          "ok": true,
+          "detail": "door=W -> room 1"
+        },
+        {
+          "name": "leg 1: real Arrow-key doorway walk enters the linked room",
+          "ok": true,
+          "detail": "room 1 player={\"x\":434,\"y\":176,\"fx\":-1,\"fy\":0}"
+        },
+        {
+          "name": "leg 1: uncleared room slams iron grates",
+          "ok": true,
+          "detail": "gates=true enemies=3"
+        },
+        {
+          "name": "leg 2: second adjacent room reached without Dungeon.warp",
+          "ok": true,
+          "detail": "room 5 (path 0 -> 1 -> 5)"
+        },
+        {
+          "name": "real walk covered >= 3 visited + >= 3 cleared rooms with zero warp calls",
+          "ok": true,
+          "detail": "visited=0,1,5 cleared=3 warps=0"
+        },
+        {
+          "name": "Tier 3 stronghold generates 8-10 rooms",
+          "ok": true,
+          "detail": "rooms=9"
+        },
+        {
+          "name": "Tier 3 vault is strictly at max shortest-path depth",
+          "ok": true,
+          "detail": "vault depth=3 max=3"
+        },
+        {
+          "name": "Tier 3 has locked grate doors",
+          "ok": true,
+          "detail": "locked rooms=3 locks=[\"2:{\\\"W\\\":2}\",\"3:{\\\"W\\\":3,\\\"E\\\":2}\",\"7:{\\\"E\\\":3}\"]"
+        },
+        {
+          "name": "Tier 3 has a mid-run campfire shrine",
+          "ok": true,
+          "detail": "types=entry,combat,combat,shrine,combat,combat,hazard,vault,hazard"
+        },
+        {
+          "name": "Tier 3 has hazard rooms built from hazard archetypes",
+          "ok": true,
+          "detail": "hazards=6:broken_dock,8:sea_cave"
+        },
+        {
+          "name": "Tier 3 graph connected and non-overlapping",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "seeded layout is deterministic (islandId + quest)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "touch controls + HUD gun tap >= 44x44 CSS px with zero overlaps (portrait)",
+          "ok": true,
+          "detail": "stick:191.8x265.7 aimPad:185.3x110.5 roll:78x78 btnB:65x65 leave:84.5x45.5 | hudGunTap:167.4x48.8"
+        },
+        {
+          "name": "portrait viewport fills upper 65-70% of screen",
+          "ok": true,
+          "detail": "67.8% (480x704 of 480x1039)"
+        },
+        {
+          "name": "touch controls docked in the deck strip below the viewport",
+          "ok": true,
+          "detail": "stick@708 aimPad@784 roll@928 btnB@944 leave@714"
+        },
+        {
+          "name": "vault room exposes the glowing X payoff after clearing",
+          "ok": true,
+          "detail": "{\"revealed\":true,\"claimed\":false,\"x\":240,\"y\":172}"
+        },
+        {
+          "name": "deep-room payoff completes the expedition",
+          "ok": true,
+          "detail": "{\"phase\":\"result\",\"reward\":320}"
+        },
+        {
+          "name": "exit from sail-launched dungeon restores sail + touch controls",
+          "ok": true,
+          "detail": "{\"state\":\"play\",\"mode\":\"sail\",\"extra\":false,\"active\":false,\"dpad\":\"grid\",\"ab\":\"block\",\"top\":\"flex\"}"
+        },
+        {
+          "name": "no page errors",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no console errors",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no HTTP errors",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shots": [
+        "before-390-cove.png",
+        "before-390-hillside.png",
+        "before-390-roll.png",
+        "before-390-gun-flintlock.png",
+        "before-390-roar-magma.png",
+        "before-390-frost-shelf.png",
+        "dart-390-entry.png",
+        "dart-390-cove.png",
+        "dart-390-dock.png",
+        "dart-390-hillside.png",
+        "dart-390-seacave.png",
+        "dart-390-roar-magma.png",
+        "dart-390-roar-ash.png",
+        "dart-390-frost-shelf.png",
+        "dart-390-frost-cave.png",
+        "dart-390-roll.png",
+        "dart-390-gun-flintlock.png",
+        "dart-390-gun-eye_of_reach.png",
+        "dart-390-gun-blunderbuss.png",
+        "dart-390-shadow-stand.png",
+        "dart-390-shadow-roll.png",
+        "dart-390-palms-cove.png",
+        "dart-390-biome-roar.png",
+        "dart-390-biome-frost.png",
+        "dart-390-enemy-telegraph.png",
+        "dart-390-enemy-hit.png",
+        "dart-390-gun-fx-blunderbuss.png",
+        "dart-390-minimap.png",
+        "dart-390-minimap-reveal.png",
+        "dart-390-vault.png",
+        "dart-390-vault-claiming.png",
+        "dart-390-vault-result.png"
+      ],
+      "errors": {
+        "page": [],
+        "console": [],
+        "http": []
+      },
+      "state": {
+        "archetypes": [
+          "coastal_cove",
+          "broken_dock",
+          "hillside",
+          "sea_cave",
+          "magma_cavern",
+          "ash_dock",
+          "ice_shelf",
+          "glacial_cave"
+        ],
+        "hook": {
+          "pins": [
+            {
+              "id": "dungeon-expedition",
+              "name": "DUNGEON EXPEDITION",
+              "sub": "X-MARKS-THE-SPOT - SMALL CAY - 1-2 ROOMS",
+              "primary": "ENTER EXPEDITION",
+              "x": 430,
+              "y": 272
+            },
+            {
+              "id": "explore-forage",
+              "name": "FORAGE THE SHORE",
+              "sub": "WILD PLANTS: 7 RIPE",
+              "primary": "FORAGE",
+              "x": 1155,
+              "y": 735
+            },
+            {
+              "id": "explore-hunt",
+              "name": "HUNT THE WILDS",
+              "sub": "NEAREST: PLUMED FOWL 1/1",
+              "primary": "HUNT",
+              "x": 1991,
+              "y": 235
+            }
+          ],
+          "buttons": [
+            "< SHIP",
+            "JOURNAL 0/3",
+            "MUSIC ON",
+            "ENTER EXPEDITION",
+            "MAP"
+          ]
+        },
+        "chicken": {
+          "rooms": 2,
+          "nodes": [
+            {
+              "id": 0,
+              "gx": 1,
+              "gy": 1,
+              "depth": 0,
+              "type": "entry",
+              "doors": [
+                "W"
+              ],
+              "lock": {},
+              "visited": true,
+              "cleared": true,
+              "template": "coastal_cove",
+              "hazard": false
+            },
+            {
+              "id": 1,
+              "gx": 0,
+              "gy": 1,
+              "depth": 1,
+              "type": "vault",
+              "doors": [
+                "E"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "sea_cave",
+              "hazard": false
+            }
+          ],
+          "edges": [
+            [
+              0,
+              1
+            ]
+          ],
+          "targetId": 1,
+          "layout": {
+            "mode": "portrait",
+            "vw": 480,
+            "vh": 1039,
+            "ox": 0,
+            "oy": 0,
+            "gs": 1,
+            "stick": {
+              "x": 0,
+              "y": 708,
+              "w": 236,
+              "h": 327,
+              "r": 54,
+              "ox": 100,
+              "oy": 872
+            },
+            "aimPad": {
+              "x": 244,
+              "y": 784,
+              "w": 228,
+              "h": 136
+            },
+            "roll": {
+              "x": 404,
+              "y": 976,
+              "r": 46
+            },
+            "b": {
+              "x": 300,
+              "y": 984,
+              "r": 38
+            },
+            "leave": {
+              "x": 368,
+              "y": 714,
+              "w": 104,
+              "h": 56
+            },
+            "view": {
+              "x": 0,
+              "y": 0,
+              "w": 480,
+              "h": 704
+            },
+            "deck": {
+              "x": 0,
+              "y": 704,
+              "w": 480,
+              "h": 335
+            }
+          },
+          "biome": "plenty",
+          "template": "coastal_cove"
+        },
+        "stickTouch": {
+          "before": {
+            "x": 240,
+            "y": 198,
+            "fx": 0,
+            "fy": 1
+          },
+          "mid": {
+            "x": 263,
+            "y": 184,
+            "fx": 0.556,
+            "fy": -0.333
+          },
+          "angleDeg": -31.3
+        },
+        "scenes": {
+          "cove": {
+            "biome": "plenty",
+            "template": "coastal_cove",
+            "title": "COASTAL COVE",
+            "roomId": 0,
+            "phase": "play",
+            "tileCounts": {
+              "solid": 137,
+              "floor": 331,
+              "hazard": 94,
+              "bridge": 13,
+              "shallow": 25
+            },
+            "lights": 2,
+            "decals": 0,
+            "solids": 7,
+            "enemies": 0,
+            "gates": false,
+            "kegsBefore": 3,
+            "kegsAfter": 3,
+            "boom": false,
+            "green": {
+              "green": 196304,
+              "total": 1994880,
+              "pct": 9.84
+            },
+            "seams": {
+              "hSeam": 19.137,
+              "hInner": 19.542,
+              "hRatio": 0.979,
+              "hN": 3744,
+              "vSeam": 18.496,
+              "vInner": 19.123,
+              "vRatio": 0.967,
+              "vN": 3564
+            },
+            "covers": 3,
+            "ground": "sand",
+            "edge": {
+              "count": 23,
+              "kinds": {
+                "palmCluster": 5,
+                "fernClump": 3,
+                "driftCluster": 3,
+                "mossTrim": 4,
+                "vineCurtain": 1,
+                "rimDamp": 5,
+                "shrub": 1,
+                "ivyDrape": 1
+              },
+              "sway": 9,
+              "pulse": 1,
+              "anim": 10,
+              "shadows": 16,
+              "flat": 5,
+              "hang": 2
+            }
+          },
+          "dock": {
+            "biome": "plenty",
+            "template": "broken_dock",
+            "title": "BROKEN DOCK",
+            "roomId": 0,
+            "phase": "play",
+            "tileCounts": {
+              "solid": 128,
+              "floor": 208,
+              "hazard": 146,
+              "bridge": 106,
+              "shallow": 12
+            },
+            "lights": 7,
+            "decals": 0,
+            "solids": 1,
+            "enemies": 0,
+            "gates": false,
+            "kegsBefore": 8,
+            "kegsAfter": 8,
+            "boom": false,
+            "green": {
+              "green": 116480,
+              "total": 1994880,
+              "pct": 5.839
+            },
+            "seams": {
+              "hSeam": 19.76,
+              "hInner": 19.58,
+              "hRatio": 1.009,
+              "hN": 2196,
+              "vSeam": 18.94,
+              "vInner": 17.905,
+              "vRatio": 1.058,
+              "vN": 2136
+            },
+            "covers": 2,
+            "ground": "sand",
+            "edge": {
+              "count": 18,
+              "kinds": {
+                "palmCluster": 3,
+                "shrub": 2,
+                "fernClump": 2,
+                "driftCluster": 1,
+                "mossTrim": 3,
+                "ivyDrape": 1,
+                "rimDamp": 5,
+                "vineCurtain": 1
+              },
+              "sway": 6,
+              "pulse": 1,
+              "anim": 7,
+              "shadows": 11,
+              "flat": 5,
+              "hang": 2
+            }
+          },
+          "hillside": {
+            "biome": "ancient",
+            "template": "hillside",
+            "title": "TROPICAL CLEARING",
+            "roomId": 1,
+            "phase": "play",
+            "tileCounts": {
+              "solid": 235,
+              "floor": 365,
+              "hazard": 0,
+              "bridge": 0,
+              "shallow": 0
+            },
+            "lights": 2,
+            "decals": 4,
+            "solids": 6,
+            "enemies": 4,
+            "gates": true,
+            "kegsBefore": 1,
+            "kegsAfter": 1,
+            "boom": false,
+            "green": {
+              "green": 248192,
+              "total": 1994880,
+              "pct": 12.441
+            },
+            "seams": {
+              "hSeam": 11.951,
+              "hInner": 10.738,
+              "hRatio": 1.113,
+              "hN": 3852,
+              "vSeam": 10.583,
+              "vInner": 11.816,
+              "vRatio": 0.896,
+              "vN": 3900
+            },
+            "covers": 3,
+            "ground": "turf/dirt",
+            "edge": {
+              "count": 31,
+              "kinds": {
+                "shrub": 4,
+                "palmCluster": 7,
+                "mossTrim": 8,
+                "fernClump": 2,
+                "driftCluster": 1,
+                "ivyDrape": 4,
+                "vineCurtain": 5
+              },
+              "sway": 14,
+              "pulse": 4,
+              "anim": 18,
+              "shadows": 22,
+              "flat": 0,
+              "hang": 9
+            }
+          },
+          "seacave": {
+            "biome": "ancient",
+            "template": "sea_cave",
+            "title": "SEA CAVE",
+            "roomId": 1,
+            "phase": "play",
+            "tileCounts": {
+              "solid": 293,
+              "floor": 267,
+              "hazard": 16,
+              "bridge": 24,
+              "shallow": 0
+            },
+            "lights": 5,
+            "decals": 19,
+            "solids": 7,
+            "enemies": 3,
+            "gates": true,
+            "kegsBefore": 3,
+            "kegsAfter": 1,
+            "boom": true,
+            "green": {
+              "green": 168592,
+              "total": 1994880,
+              "pct": 8.451
+            },
+            "seams": {
+              "hSeam": 10.822,
+              "hInner": 11.792,
+              "hRatio": 0.918,
+              "hN": 2676,
+              "vSeam": 11.069,
+              "vInner": 12.126,
+              "vRatio": 0.913,
+              "vN": 2652
+            },
+            "covers": 3,
+            "ground": "stone/dirt",
+            "edge": {
+              "count": 36,
+              "kinds": {
+                "shrub": 5,
+                "fernClump": 6,
+                "mossTrim": 8,
+                "palmCluster": 1,
+                "driftCluster": 2,
+                "ivyDrape": 4,
+                "vineCurtain": 5,
+                "rimDamp": 5
+              },
+              "sway": 12,
+              "pulse": 4,
+              "anim": 16,
+              "shadows": 22,
+              "flat": 5,
+              "hang": 9
+            }
+          },
+          "roar-magma": {
+            "biome": "roar",
+            "template": "magma_cavern",
+            "title": "MAGMA-SPLIT CAVERN",
+            "roomId": 0,
+            "phase": "play",
+            "tileCounts": {
+              "solid": 153,
+              "floor": 383,
+              "hazard": 29,
+              "bridge": 35,
+              "shallow": 0
+            },
+            "lights": 6,
+            "decals": 0,
+            "solids": 6,
+            "enemies": 0,
+            "gates": false,
+            "kegsBefore": 5,
+            "kegsAfter": 5,
+            "boom": false,
+            "green": {
+              "green": 0,
+              "total": 1994880,
+              "pct": 0
+            },
+            "seams": {
+              "hSeam": 15.149,
+              "hInner": 15.138,
+              "hRatio": 1.001,
+              "hN": 4152,
+              "vSeam": 14.711,
+              "vInner": 14.026,
+              "vRatio": 1.049,
+              "vN": 3636
+            },
+            "covers": 3,
+            "ground": "ash",
+            "edge": {
+              "count": 29,
+              "kinds": {
+                "deadwood": 8,
+                "crag": 7,
+                "ashLedge": 6,
+                "edgeVent": 3,
+                "fissure": 5
+              },
+              "sway": 0,
+              "pulse": 13,
+              "anim": 13,
+              "shadows": 21,
+              "flat": 5,
+              "hang": 0
+            }
+          },
+          "roar-ash": {
+            "biome": "roar",
+            "template": "ash_dock",
+            "title": "ASH DOCK RIDGE",
+            "roomId": 0,
+            "phase": "play",
+            "tileCounts": {
+              "solid": 122,
+              "floor": 302,
+              "hazard": 130,
+              "bridge": 38,
+              "shallow": 8
+            },
+            "lights": 7,
+            "decals": 0,
+            "solids": 8,
+            "enemies": 0,
+            "gates": false,
+            "kegsBefore": 4,
+            "kegsAfter": 4,
+            "boom": false,
+            "green": {
+              "green": 0,
+              "total": 1994880,
+              "pct": 0
+            },
+            "seams": {
+              "hSeam": 11.595,
+              "hInner": 11.999,
+              "hRatio": 0.966,
+              "hN": 3168,
+              "vSeam": 14.513,
+              "vInner": 12.185,
+              "vRatio": 1.191,
+              "vN": 3000
+            },
+            "covers": 2,
+            "ground": "ash",
+            "edge": {
+              "count": 16,
+              "kinds": {
+                "crag": 4,
+                "ashLedge": 2,
+                "deadwood": 4,
+                "edgeVent": 1,
+                "fissure": 5
+              },
+              "sway": 0,
+              "pulse": 9,
+              "anim": 9,
+              "shadows": 10,
+              "flat": 5,
+              "hang": 0
+            }
+          },
+          "frost-shelf": {
+            "biome": "frost",
+            "template": "ice_shelf",
+            "title": "FRACTURED ICE SHELF",
+            "roomId": 0,
+            "phase": "play",
+            "tileCounts": {
+              "solid": 197,
+              "floor": 323,
+              "hazard": 64,
+              "bridge": 16,
+              "shallow": 0
+            },
+            "lights": 3,
+            "decals": 0,
+            "solids": 4,
+            "enemies": 0,
+            "gates": false,
+            "kegsBefore": 5,
+            "kegsAfter": 5,
+            "boom": false,
+            "green": {
+              "green": 0,
+              "total": 1994880,
+              "pct": 0
+            },
+            "seams": {
+              "hSeam": 7.989,
+              "hInner": 8.511,
+              "hRatio": 0.939,
+              "hN": 3612,
+              "vSeam": 8.383,
+              "vInner": 7.308,
+              "vRatio": 1.147,
+              "vN": 2364
+            },
+            "covers": 2,
+            "ground": "snow",
+            "edge": {
+              "count": 30,
+              "kinds": {
+                "pineCluster": 5,
+                "frostCrag": 2,
+                "snowShelf": 8,
+                "icicleCurtain": 9,
+                "driftIce": 6
+              },
+              "sway": 0,
+              "pulse": 20,
+              "anim": 20,
+              "shadows": 17,
+              "flat": 0,
+              "hang": 9
+            }
+          },
+          "frost-cave": {
+            "biome": "frost",
+            "template": "glacial_cave",
+            "title": "GLACIAL SEA-CAVE",
+            "roomId": 0,
+            "phase": "play",
+            "tileCounts": {
+              "solid": 258,
+              "floor": 316,
+              "hazard": 0,
+              "bridge": 0,
+              "shallow": 26
+            },
+            "lights": 5,
+            "decals": 0,
+            "solids": 8,
+            "enemies": 0,
+            "gates": false,
+            "kegsBefore": 3,
+            "kegsAfter": 3,
+            "boom": false,
+            "green": {
+              "green": 0,
+              "total": 1994880,
+              "pct": 0
+            },
+            "seams": {
+              "hSeam": 5.058,
+              "hInner": 5.246,
+              "hRatio": 0.964,
+              "hN": 3420,
+              "vSeam": 5.233,
+              "vInner": 5.567,
+              "vRatio": 0.94,
+              "vN": 3216
+            },
+            "covers": 3,
+            "ground": "snow",
+            "edge": {
+              "count": 30,
+              "kinds": {
+                "pineCluster": 5,
+                "snowShelf": 5,
+                "frostCrag": 5,
+                "icicleCurtain": 9,
+                "driftIce": 6
+              },
+              "sway": 0,
+              "pulse": 20,
+              "anim": 20,
+              "shadows": 17,
+              "flat": 0,
+              "hang": 9
+            }
+          }
+        },
+        "aim360": {
+          "velDeg": 40.2,
+          "aimDeg": -140.2,
+          "shotDeg": -133.1,
+          "ammo0": 8,
+          "ammo1": 7,
+          "shots": 1
+        },
+        "aimPadTouch": {
+          "wantDeg": -145,
+          "aimDeg": -145,
+          "shotDeg": -145
+        },
+        "iframeRoll": {
+          "hp0": 4,
+          "hpAfter": 4,
+          "minHp": 4,
+          "saves0": 0,
+          "savesAfter": 1,
+          "rollCount": 1,
+          "iframeMax": 0.3,
+          "recMax": 0.117,
+          "iframeAfter": 0
+        },
+        "coverBlock": {
+          "player": {
+            "x": 240,
+            "y": 198,
+            "fx": 0,
+            "fy": 1
+          },
+          "cover": {
+            "i": 5,
+            "type": "barricade",
+            "x": 216,
+            "y": 204,
+            "upright": true,
+            "solid": true,
+            "hp": 2,
+            "dead": false
+          },
+          "hpP": 4,
+          "hpAfter": 4,
+          "blocks0": 0,
+          "blocksAfter": 1,
+          "shotsBefore": 1,
+          "shotsAfter": 0
+        },
+        "autolock": {
+          "auto": true,
+          "wantDeg": 156.8,
+          "aimDeg": 156.8,
+          "diff": 0,
+          "shotsAlive": 1,
+          "freshShots": 1,
+          "enemies": 3,
+          "ammo0": 8,
+          "ammoEnd": 6
+        },
+        "rollShot": {
+          "roll": 0.2,
+          "iframe": 0.2,
+          "shots": 7,
+          "aimHold": true,
+          "aimDrag": true,
+          "coversUp": 1,
+          "enemies": 2,
+          "hp": 4,
+          "hpBefore": 4
+        },
+        "arsenal": {
+          "guns": [
+            {
+              "id": "flintlock",
+              "name": "FLINTLOCK",
+              "num": 1,
+              "slot": "w_flint",
+              "cooldown": 0.24,
+              "speed": 300,
+              "dmg": 2,
+              "pellets": 1,
+              "spread": 0,
+              "life": 0.85,
+              "kb": 100,
+              "propDmg": 1,
+              "sight": 0,
+              "cost": 1,
+              "desc": "BALANCED SIDEARM - SNAPPY RELOAD, CRISP KNOCKBACK"
+            },
+            {
+              "id": "eye_of_reach",
+              "name": "EYE OF REACH",
+              "num": 2,
+              "slot": "w_eye",
+              "cooldown": 0.44,
+              "speed": 540,
+              "dmg": 4,
+              "pellets": 1,
+              "spread": 0.006,
+              "life": 1.15,
+              "kb": 165,
+              "propDmg": 2,
+              "sight": 1,
+              "cost": 1,
+              "desc": "LONG-RANGE PRECISION - HEAVY BOLT, SLOW RELOAD"
+            },
+            {
+              "id": "blunderbuss",
+              "name": "BLUNDERBUSS",
+              "num": 3,
+              "slot": "w_blunder",
+              "cooldown": 0.58,
+              "speed": 265,
+              "dmg": 1,
+              "pellets": 6,
+              "spread": 0.4,
+              "life": 0.3,
+              "kb": 110,
+              "propDmg": 2,
+              "sight": 0,
+              "cost": 1,
+              "desc": "CLOSE SCATTER - SIX PELLETS, HEAVY KNOCKBACK, SHORT FALLOFF"
+            }
+          ],
+          "profiles": {
+            "flintlock": {
+              "ammo0": 8,
+              "ammo1": 7,
+              "shots": [
+                {
+                  "x": 271,
+                  "y": 192.4,
+                  "vx": 299.6,
+                  "vy": -15.2,
+                  "gun": "flintlock",
+                  "dmg": 2,
+                  "life": 0.78,
+                  "kb": 100,
+                  "pdmg": 1
+                }
+              ],
+              "shootCd": 0.173,
+              "gunSpec": {
+                "id": "flintlock",
+                "num": 1,
+                "cooldown": 0.24,
+                "speed": 300,
+                "dmg": 2,
+                "pellets": 1,
+                "spread": 0,
+                "life": 0.85,
+                "kb": 100,
+                "propDmg": 1,
+                "sight": 0,
+                "cost": 1
+              },
+              "telegraph": {
+                "on": false,
+                "len": 0
+              },
+              "gunKick": 0.023,
+              "skin": "sailor",
+              "name": "FLINTLOCK",
+              "hud": {
+                "x": 6,
+                "y": 4,
+                "w": 194,
+                "h": 38
+              }
+            },
+            "eye_of_reach": {
+              "ammo0": 6,
+              "ammo1": 5,
+              "shots": [
+                {
+                  "x": 291.9,
+                  "y": 191.3,
+                  "vx": 539.3,
+                  "vy": -28.4,
+                  "gun": "eye_of_reach",
+                  "dmg": 4,
+                  "life": 1.08,
+                  "kb": 165,
+                  "pdmg": 2
+                }
+              ],
+              "shootCd": 0.373,
+              "gunSpec": {
+                "id": "eye_of_reach",
+                "num": 2,
+                "cooldown": 0.44,
+                "speed": 540,
+                "dmg": 4,
+                "pellets": 1,
+                "spread": 0.006,
+                "life": 1.15,
+                "kb": 165,
+                "propDmg": 2,
+                "sight": 1,
+                "cost": 1
+              },
+              "telegraph": {
+                "on": true,
+                "len": 118
+              },
+              "gunKick": 0.023,
+              "skin": "sailor",
+              "name": "EYE OF REACH",
+              "hud": {
+                "x": 6,
+                "y": 4,
+                "w": 194,
+                "h": 38
+              }
+            },
+            "blunderbuss": {
+              "ammo0": 5,
+              "ammo1": 4,
+              "shots": [
+                {
+                  "x": 273.8,
+                  "y": 182.9,
+                  "vx": 250.5,
+                  "vy": -125.7,
+                  "gun": "blunderbuss",
+                  "dmg": 1,
+                  "life": 0.22,
+                  "kb": 110,
+                  "pdmg": 2
+                },
+                {
+                  "x": 274.4,
+                  "y": 187.2,
+                  "vx": 257.2,
+                  "vy": -73.9,
+                  "gun": "blunderbuss",
+                  "dmg": 1,
+                  "life": 0.22,
+                  "kb": 110,
+                  "pdmg": 2
+                },
+                {
+                  "x": 272.3,
+                  "y": 191,
+                  "vx": 232,
+                  "vy": -28.2,
+                  "gun": "blunderbuss",
+                  "dmg": 1,
+                  "life": 0.22,
+                  "kb": 110,
+                  "pdmg": 2
+                },
+                {
+                  "x": 277.4,
+                  "y": 193.6,
+                  "vx": 293.7,
+                  "vy": 2.9,
+                  "gun": "blunderbuss",
+                  "dmg": 1,
+                  "life": 0.22,
+                  "kb": 110,
+                  "pdmg": 2
+                },
+                {
+                  "x": 272.2,
+                  "y": 197.5,
+                  "vx": 231,
+                  "vy": 49.8,
+                  "gun": "blunderbuss",
+                  "dmg": 1,
+                  "life": 0.22,
+                  "kb": 110,
+                  "pdmg": 2
+                },
+                {
+                  "x": 275.8,
+                  "y": 201.2,
+                  "vx": 274.4,
+                  "vy": 94.9,
+                  "gun": "blunderbuss",
+                  "dmg": 1,
+                  "life": 0.22,
+                  "kb": 110,
+                  "pdmg": 2
+                }
+              ],
+              "shootCd": 0.497,
+              "gunSpec": {
+                "id": "blunderbuss",
+                "num": 3,
+                "cooldown": 0.58,
+                "speed": 265,
+                "dmg": 1,
+                "pellets": 6,
+                "spread": 0.4,
+                "life": 0.3,
+                "kb": 110,
+                "propDmg": 2,
+                "sight": 0,
+                "cost": 1
+              },
+              "telegraph": {
+                "on": false,
+                "len": 0
+              },
+              "gunKick": 0.007,
+              "skin": "sailor",
+              "name": "BLUNDERBUSS",
+              "hud": {
+                "x": 6,
+                "y": 4,
+                "w": 194,
+                "h": 38
+              }
+            }
+          },
+          "hudTap": {
+            "w": 206,
+            "h": 60,
+            "seq": [
+              "eye_of_reach",
+              "blunderbuss",
+              "flintlock"
+            ]
+          },
+          "skin": {
+            "equipped": "gilded",
+            "ramp": [
+              "#5a3d0a",
+              "#a8761a",
+              "#e0a93a",
+              "#ffe08a"
+            ],
+            "defaultRamp": "sailor"
+          },
+          "armory": {
+            "tabs": [
+              "guns",
+              "cut",
+              "flint",
+              "blunder",
+              "eye"
+            ],
+            "items": [
+              {
+                "id": "gun_flintlock",
+                "name": "FLINTLOCK",
+                "price": 0,
+                "has": true,
+                "worn": false,
+                "pv": {
+                  "weapon": "flintlock",
+                  "skin": "sailor"
+                }
+              },
+              {
+                "id": "gun_eye_of_reach",
+                "name": "EYE OF REACH",
+                "price": 0,
+                "has": true,
+                "worn": true,
+                "pv": {
+                  "weapon": "eye",
+                  "skin": "gilded"
+                }
+              },
+              {
+                "id": "gun_blunderbuss",
+                "name": "BLUNDERBUSS",
+                "price": 0,
+                "has": true,
+                "worn": false,
+                "pv": {
+                  "weapon": "blunderbuss",
+                  "skin": "sailor"
+                }
+              }
+            ],
+            "ok": true,
+            "eq": "blunderbuss"
+          }
+        },
+        "snake": {
+          "rooms": 6,
+          "nodes": [
+            {
+              "id": 0,
+              "gx": 1,
+              "gy": 1,
+              "depth": 0,
+              "type": "entry",
+              "doors": [
+                "W",
+                "E",
+                "S"
+              ],
+              "lock": {},
+              "visited": true,
+              "cleared": true,
+              "template": "broken_dock",
+              "hazard": false
+            },
+            {
+              "id": 1,
+              "gx": 0,
+              "gy": 1,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "E",
+                "N"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "sea_cave",
+              "hazard": false
+            },
+            {
+              "id": 2,
+              "gx": 2,
+              "gy": 1,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "W",
+                "S"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "hillside",
+              "hazard": false
+            },
+            {
+              "id": 3,
+              "gx": 1,
+              "gy": 2,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "N"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "broken_dock",
+              "hazard": false
+            },
+            {
+              "id": 4,
+              "gx": 2,
+              "gy": 2,
+              "depth": 2,
+              "type": "vault",
+              "doors": [
+                "N"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "sea_cave",
+              "hazard": false
+            },
+            {
+              "id": 5,
+              "gx": 0,
+              "gy": 0,
+              "depth": 2,
+              "type": "alcove",
+              "doors": [
+                "S"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "hillside",
+              "hazard": false
+            }
+          ],
+          "edges": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              0,
+              3
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              1,
+              5
+            ]
+          ],
+          "targetId": 4,
+          "biome": "ancient",
+          "path": [
+            0,
+            2,
+            4
+          ]
+        },
+        "walk": {
+          "legs": [
+            {
+              "label": "entry -> room 1",
+              "dir": "W",
+              "from": 0,
+              "to": 1,
+              "gatesSlammed": true,
+              "slain": 3,
+              "clearedNow": 2,
+              "player": {
+                "x": 434,
+                "y": 176,
+                "fx": -1,
+                "fy": 0
+              },
+              "enemiesBeforeSlay": 3
+            },
+            {
+              "label": "room 1 -> room 5",
+              "dir": "N",
+              "from": 1,
+              "to": 5,
+              "gatesSlammed": false,
+              "slain": 0,
+              "clearedNow": 3,
+              "player": {
+                "x": 240,
+                "y": 274,
+                "fx": 0,
+                "fy": -1
+              },
+              "enemiesBeforeSlay": 0
+            }
+          ],
+          "start": {
+            "roomId": 0,
+            "cleared": 1
+          },
+          "leg1": {
+            "to": 1,
+            "gatesSlammed": true
+          },
+          "leg2": {
+            "to": 5,
+            "gatesSlammed": false
+          },
+          "end": {
+            "roomId": 5,
+            "visited": [
+              0,
+              1,
+              5
+            ],
+            "cleared": 3,
+            "warps": 0,
+            "player": {
+              "x": 240,
+              "y": 274,
+              "fx": 0,
+              "fy": -1
+            },
+            "phase": "play"
+          }
+        },
+        "thieves": {
+          "rooms": 9,
+          "nodes": [
+            {
+              "id": 0,
+              "gx": 2,
+              "gy": 2,
+              "depth": 0,
+              "type": "entry",
+              "doors": [
+                "E",
+                "S",
+                "N",
+                "W"
+              ],
+              "lock": {},
+              "visited": true,
+              "cleared": true,
+              "template": "hillside",
+              "hazard": false
+            },
+            {
+              "id": 1,
+              "gx": 3,
+              "gy": 2,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "W"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "sea_cave",
+              "hazard": false
+            },
+            {
+              "id": 2,
+              "gx": 2,
+              "gy": 3,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "N",
+                "W",
+                "S"
+              ],
+              "lock": {
+                "W": 2
+              },
+              "visited": false,
+              "cleared": false,
+              "template": "broken_dock",
+              "hazard": false
+            },
+            {
+              "id": 3,
+              "gx": 1,
+              "gy": 3,
+              "depth": 2,
+              "type": "shrine",
+              "doors": [
+                "E",
+                "W"
+              ],
+              "lock": {
+                "W": 3,
+                "E": 2
+              },
+              "visited": false,
+              "cleared": false,
+              "template": "hillside",
+              "hazard": false
+            },
+            {
+              "id": 4,
+              "gx": 2,
+              "gy": 1,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "S"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "broken_dock",
+              "hazard": false
+            },
+            {
+              "id": 5,
+              "gx": 1,
+              "gy": 2,
+              "depth": 1,
+              "type": "combat",
+              "doors": [
+                "E",
+                "W"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "sea_cave",
+              "hazard": false
+            },
+            {
+              "id": 6,
+              "gx": 0,
+              "gy": 2,
+              "depth": 2,
+              "type": "hazard",
+              "doors": [
+                "E"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "broken_dock",
+              "hazard": true
+            },
+            {
+              "id": 7,
+              "gx": 0,
+              "gy": 3,
+              "depth": 3,
+              "type": "vault",
+              "doors": [
+                "E"
+              ],
+              "lock": {
+                "E": 3
+              },
+              "visited": false,
+              "cleared": false,
+              "template": "sea_cave",
+              "hazard": false
+            },
+            {
+              "id": 8,
+              "gx": 2,
+              "gy": 4,
+              "depth": 2,
+              "type": "hazard",
+              "doors": [
+                "N"
+              ],
+              "lock": {},
+              "visited": false,
+              "cleared": false,
+              "template": "sea_cave",
+              "hazard": true
+            }
+          ],
+          "edges": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              0,
+              4
+            ],
+            [
+              0,
+              5
+            ],
+            [
+              5,
+              6
+            ],
+            [
+              3,
+              7
+            ],
+            [
+              2,
+              8
+            ]
+          ],
+          "targetId": 7,
+          "maxDepth": 3,
+          "biome": "ancient",
+          "path": [
+            0,
+            2,
+            3,
+            7
+          ],
+          "templates": [
+            "0:hillside",
+            "1:sea_cave",
+            "2:broken_dock",
+            "3:hillside",
+            "4:broken_dock",
+            "5:sea_cave",
+            "6:broken_dock",
+            "7:sea_cave",
+            "8:sea_cave"
+          ]
+        },
+        "geometry": {
+          "mode": "portrait",
+          "sc": 0.813,
+          "vw": 480,
+          "vh": 1039,
+          "boxes": [
+            {
+              "name": "stick",
+              "r": {
+                "x": 0,
+                "y": 708,
+                "w": 236,
+                "h": 327
+              },
+              "css": [
+                191.8,
+                265.7
+              ]
+            },
+            {
+              "name": "aimPad",
+              "r": {
+                "x": 244,
+                "y": 784,
+                "w": 228,
+                "h": 136
+              },
+              "css": [
+                185.3,
+                110.5
+              ]
+            },
+            {
+              "name": "roll",
+              "r": {
+                "x": 356,
+                "y": 928,
+                "w": 96,
+                "h": 96
+              },
+              "css": [
+                78,
+                78
+              ]
+            },
+            {
+              "name": "btnB",
+              "r": {
+                "x": 260,
+                "y": 944,
+                "w": 80,
+                "h": 80
+              },
+              "css": [
+                65,
+                65
+              ]
+            },
+            {
+              "name": "leave",
+              "r": {
+                "x": 368,
+                "y": 714,
+                "w": 104,
+                "h": 56
+              },
+              "css": [
+                84.5,
+                45.5
+              ]
+            }
+          ],
+          "overlaps": [],
+          "small": [],
+          "view": {
+            "x": 0,
+            "y": 0,
+            "w": 480,
+            "h": 704
+          },
+          "deck": {
+            "x": 0,
+            "y": 704,
+            "w": 480,
+            "h": 335
+          },
+          "hudTap": {
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "w": 206,
+              "h": 60
+            },
+            "css": [
+              167.4,
+              48.8
+            ],
+            "overlaps": []
+          },
+          "screen": {
+            "x": 0,
+            "y": 0,
+            "w": 480,
+            "h": 704
+          },
+          "minimap": {
+            "x": 378,
+            "y": 4,
+            "w": 96,
+            "h": 82
+          }
+        },
+        "vault": {
+          "roomId": 7,
+          "type": "vault",
+          "template": "sea_cave",
+          "payoff": {
+            "revealed": true,
+            "claimed": false,
+            "x": 240,
+            "y": 172
+          },
+          "cleared": 9
+        },
+        "result": {
+          "kind": "complete",
+          "title": "EXPEDITION COMPLETE",
+          "reward": 320,
+          "lines": [
+            "CAPTAIN DEFEATED - BOUNTY CLAIMED",
+            "ROOMS CLEARED 9/9"
+          ]
+        },
+        "sailBack": {
+          "state": "play",
+          "mode": "sail",
+          "extra": false,
+          "active": false,
+          "dpad": "grid",
+          "ab": "block",
+          "top": "flex"
+        }
+      }
+    }
+  ],
+  "ok": true
+}

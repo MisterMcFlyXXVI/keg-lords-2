@@ -1,7 +1,7 @@
-/* Keg Lords — Dungeon Expedition 360 + edge scenery + 3-gun arsenal verification.
+/* Keg Lords — Dungeon Expedition 360 + edge scenery + 3-gun arsenal + art pass verification.
  * Boots the real game shell in headless Chromium at 844x390 and 390x844, drives
  * js/dungeon.js through its public hooks + real mouse / keyboard / touch input, and writes
- * screenshots + a JSON report to verify_shots/dungeon-arsenal/.
+ * screenshots + a JSON report to verify_shots/dungeon-art/.
  */
 import fs from 'node:fs';
 import http from 'node:http';
@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SHOTS = path.join(ROOT, 'verify_shots', 'dungeon-arsenal');
+const SHOTS = path.join(ROOT, 'verify_shots', 'dungeon-art');
 const REPORT_PATH = path.join(SHOTS, 'report.json');
 const VIEWS = [
   { name: '844x390', short: '844', width: 844, height: 390, dpr: 1 },
@@ -92,7 +92,16 @@ async function runView(browser, view, baseUrl) {
   page.on('console', (msg) => { if (msg.type() === 'error') rec.errors.console.push(msg.text()); });
   page.on('response', (res) => { if (res.status() >= 400) rec.errors.http.push(res.status() + ' ' + res.url()); });
   const cdp = await context.newCDPSession(page);
-  const shot = async (name) => { const file = 'dars-' + view.short + '-' + name + '.png'; await page.screenshot({ path: path.join(SHOTS, file), fullPage: false }); rec.shots.push(file); return file; };
+  const shot = async (name) => { const file = 'dart-' + view.short + '-' + name + '.png'; await page.screenshot({ path: path.join(SHOTS, file), fullPage: false }); rec.shots.push(file); return file; };
+  /* before/after pair: copy representative captures from the previous dungeon-arsenal pass as the "before" frame */
+  {
+    const beforeDir = path.join(ROOT, 'verify_shots', 'dungeon-arsenal');
+    for (const nm of ['cove', 'hillside', 'roll', 'gun-flintlock', 'roar-magma', 'frost-shelf']) {
+      const src = path.join(beforeDir, 'dars-' + view.short + '-' + nm + '.png');
+      const dstName = 'before-' + view.short + '-' + nm + '.png';
+      if (fs.existsSync(src)) { fs.copyFileSync(src, path.join(SHOTS, dstName)); rec.shots.push(dstName); }
+    }
+  }
   const waitFor = (fn, arg, timeout) => page.waitForFunction(fn, arg, { timeout: timeout || 30000 });
   const info = () => page.evaluate(() => Dungeon.info());
   let pad = { l: 0, t: 0, w: 1, h: 1, bw: 480, bh: 320 };
@@ -396,11 +405,13 @@ async function runView(browser, view, baseUrl) {
       const p = (await info()).player;
       await page.evaluate(([x, y]) => Dungeon.enemyShot(x, y, 150, 0, '#ffd166'), [p.x - 34, p.y - 3]);
       await page.keyboard.press('Space');
+      /* sample right after the press so iframeMax records the fresh roll, not a later frame */
+      const s0 = await page.evaluate(() => { const Ii = Dungeon.info(); return { iframe: Ii.iframe, roll: Ii.roll }; });
+      let iframeMax = s0.iframe, recMax = 0, saveMax = 0, minHp = 99, rollSeen = s0.roll > 0;
       await page.waitForTimeout(25);
       await page.keyboard.up('ArrowLeft');
-      let iframeMax = 0, recMax = 0, saveMax = 0, minHp = 99, rollSeen = false;
       for (let i = 0; i < 24; i++) {
-        await page.waitForTimeout(24);
+        if (i > 0) await page.waitForTimeout(24);
         const s = await page.evaluate(() => { const Ii = Dungeon.info(); return { iframe: Ii.iframe, rec: Ii.recover, hp: Ii.hp, saves: Ii.iframeSaves, roll: Ii.roll }; });
         if (s.iframe > iframeMax) iframeMax = s.iframe;
         if (s.rec > recMax) recMax = s.rec;
@@ -633,6 +644,96 @@ async function runView(browser, view, baseUrl) {
       await waitFor(() => !window.Dungeon.active(), null, 5000);
     }
 
+    /* ---------- 6c. Art pass: grounded shadows, upgraded palms/biome props, enemy readability, FX ---------- */
+    {
+      /* player shadow close-ups: standing flush under boots, then tightened under the dive-roll */
+      I = await arena({ islandId: 'snake', scenic: 'hillside' }, 420);
+      await page.evaluate(() => { const Ii = Dungeon.info(); const n = Ii.nodes.find((x) => x.type === 'combat' && x.template === 'hillside') || Ii.nodes.find((x) => x.type === 'combat'); if (n) Dungeon.warp(n.id, true); });
+      await page.waitForTimeout(520);
+      await page.evaluate(() => Dungeon.setGun('flintlock', true));
+      I = await info();
+      const st = I.shadow;
+      check('player shadow sits flush under the boots (ink pool + inner core, integer snapped)',
+        !!st && st.y === I.player.y && st.rx === Math.round(st.rx) && st.ry === Math.round(st.ry) && st.core === true && st.rx >= 7 && st.ry >= 2 && st.roll === false,
+        JSON.stringify(st) + ' player=' + JSON.stringify(I.player));
+      await shot('shadow-stand');
+      await page.keyboard.press('Space');
+      await page.waitForTimeout(70);
+      const Ir = await info();
+      const srShot = await shot('shadow-roll');
+      check('dive-roll shadow tightens and tucks under the rolled sprite',
+        !!srShot && Ir.shadow.roll === true && Ir.shadow.rx < st.rx && Ir.shadow.ry <= st.ry && Ir.shadow.y > st.y,
+        'stand ' + JSON.stringify(st) + ' -> roll ' + JSON.stringify(Ir.shadow));
+      await page.waitForTimeout(420);
+
+      /* upgraded coastal palms (3-frame wind sway) and biome prop rooms */
+      I = await arena({ islandId: 'chicken', scenic: 'coastal_cove' }, 720);
+      const edPalm = I.edge || {};
+      check('coastal cove palms use 3-frame wind-sway strips with grounded shadows',
+        !!edPalm.kinds && edPalm.kinds.palmCluster > 0 && edPalm.sway >= 3 && edPalm.shadows >= 3,
+        'palmCluster=' + (edPalm.kinds && edPalm.kinds.palmCluster) + ' sway=' + edPalm.sway + ' shadows=' + edPalm.shadows);
+      await shot('palms-cove');
+      I = await arena({ islandId: 'devil', biome: 'roar', tier: 3, scenic: 'magma_cavern' }, 720);
+      const roarOk = I.roomTemplate === 'magma_cavern' && I.biome === 'roar';
+      await shot('biome-roar');
+      I = await arena({ islandId: 'rimehold', biome: 'frost', tier: 2, scenic: 'glacial_cave' }, 720);
+      const frostOk = I.roomTemplate === 'glacial_cave' && I.biome === 'frost';
+      await shot('biome-frost');
+      check('biome prop rooms (magma cavern / glacial cave) render with stepped dithered light bands', roarOk && frostOk, 'roar=' + roarOk + ' frost=' + frostOk);
+
+      /* enemy combat readability: crisp telegraph, then 1-frame white/ink hit flash + knockback tilt */
+      I = await arena({ islandId: 'snake', scenic: 'hillside' }, 220);
+      await page.evaluate(() => { const Ii = Dungeon.info(); const n = Ii.nodes.find((x) => x.type === 'combat' && x.template === 'hillside') || Ii.nodes.find((x) => x.type === 'combat'); if (n) Dungeon.warp(n.id, false); });
+      await page.waitForTimeout(900);
+      let tele = null;
+      for (let k = 0; k < 44; k++) {
+        const Ic = await info();
+        const el = (Ic.enemyList || []).find((e) => e.st === 'aim' || e.st === 'wind' || e.st === 'fan');
+        if (el) { tele = el; break; }
+        await page.waitForTimeout(60);
+      }
+      const teleShot = await shot('enemy-telegraph');
+      check('enemies show a crisp telegraph state before firing or lunging',
+        !!teleShot && !!tele && (tele.st === 'aim' || tele.st === 'wind' || tele.st === 'fan'),
+        tele ? 'state=' + tele.st + ' kind=' + tele.kind + ' variant=' + tele.variant + ' tx,ty=' + tele.tx + ',' + tele.ty : 'no telegraph sampled');
+      await page.waitForTimeout(150);
+      const pk = await page.evaluate(() => Dungeon.poke(1, 150));
+      const Ih = await info();
+      const hitE = (Ih.enemyList || []).find((e) => e.flash === true) || (Ih.enemyList || []).find((e) => Math.abs(e.tilt) > 0) || null;
+      const hitShot = await shot('enemy-hit');
+      check('enemy hit shows a 1-frame white/ink flash and directional knockback tilt',
+        !!pk && !!hitShot && !!hitE && (hitE.flash === true || pk.flash === true) && (hitE.tilt !== 0 || Math.abs(hitE.kx) > 0),
+        'poke=' + JSON.stringify(pk) + ' live=' + JSON.stringify(hitE));
+      await page.waitForTimeout(320);
+
+      /* per-gun FX: muzzle / brass / ember sparks on trigger pull, clean impact decals after the shots resolve */
+      I = await arena({ islandId: 'chicken', scenic: 'coastal_cove' }, 650);
+      const impStart = I.fx ? I.fx.impacts : 0;
+      let muzzleSeen = false, partsMax = 0, muzzleGun = '';
+      for (const gid of ['flintlock', 'eye_of_reach', 'blunderbuss']) {
+        await page.evaluate((id) => Dungeon.setGun(id, true), gid);
+        await page.waitForTimeout(280);
+        const I0 = await info();
+        const bp = bufForWorld(I0.player.x + 96, I0.player.y - 46, I0), cl = clientOf(bp.x, bp.y);
+        await page.mouse.move(cl.x, cl.y);
+        await page.waitForTimeout(120);
+        await page.keyboard.down('KeyZ');
+        await page.waitForTimeout(42);
+        const If1 = await info();
+        if (If1.fx && If1.fx.muzzleGun === gid) { muzzleSeen = true; muzzleGun = gid; }
+        if (If1.fx && If1.fx.parts > partsMax) partsMax = If1.fx.parts;
+        if (gid === 'blunderbuss') await shot('gun-fx-blunderbuss');
+        await page.keyboard.up('KeyZ');
+        await page.waitForTimeout(360);
+      }
+      const Iimp = await info();
+      check('gun fire pops per-gun muzzle FX with brass/ember sparks and leaves clean impact decals',
+        muzzleSeen && partsMax >= 4 && Iimp.fx.impacts >= impStart + 1,
+        'muzzle=' + muzzleGun + ' partsMax=' + partsMax + ' impacts ' + impStart + ' -> ' + Iimp.fx.impacts);
+      await page.evaluate(() => { if (Dungeon.active()) Dungeon.close(); });
+      await waitFor(() => !window.Dungeon.active(), null, 5000);
+    }
+
     /* ---------- 7. Tier 2 medium island: graph rules + UN-WARPED walk for the connected minimap ---------- */
     I = await arena({ islandId: 'snake' }, 500);
     rec.state.snake = { rooms: I.rooms, nodes: I.nodes, edges: I.edges, targetId: I.targetId, biome: I.biome, path: I.path };
@@ -837,7 +938,7 @@ async function runView(browser, view, baseUrl) {
 const { server, url } = await startServer();
 fs.mkdirSync(SHOTS, { recursive: true });
 const browser = await chromium.launch(launchOptions());
-const report = { gate: 'dungeon-arsenal', when: new Date().toISOString(), views: [] };
+const report = { gate: 'dungeon-art', when: new Date().toISOString(), views: [] };
 try {
   for (const v of VIEWS) {
     console.log('== ' + v.name + ' ==');

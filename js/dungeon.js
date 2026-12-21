@@ -686,33 +686,85 @@
       PX(g, c.d, 7, 11); PX(g, c.d, 7, 14); PX(g, c.d, 9, 12);
     });
   }
-  function bakePalm(p) {
-    /* 22x36 palm trunk with arching fronds; small contact base */
-    return outlined(24, 38, function (g) {
-      var f = p.frond;
-      for (var i = 0; i < 22; i++) {
-        var tx = 11 + Math.round(Math.sin(i * 0.11) * 2.4), ty = 36 - i;
-        R(g, p.woodDk, tx - 1, ty, 3, 1); R(g, p.wood, tx, ty, 2, 1); if (i % 4 === 0) R(g, p.woodHi, tx, ty, 1, 1);
-      }
-      var bx = 12, by = 14;
-      function frond(ang, len, col) {
-        for (var k = 0; k < len; k++) {
-          var fx = bx + Math.cos(ang) * k, fy = by + Math.sin(ang) * k * 0.5 + (k * k) * 0.035;
-          R(g, col, fx - 1, fy, 3, 2);
-          if (k > 2 && k % 2 === 0) { PX(g, f[1], fx, fy + 2); PX(g, f[1], fx, fy - 1); }
+  /* Coastal palm kit: curved articulated trunks with bark joints, serrated fronds laid in three layers with a dark
+     underside rim between them, and a wind-swayed crown. Shared by the in-room palm (3-frame strip) and the edge cluster. */
+  function palmFrond(g, tx0, ty0, ang, len, lift, col, hi, rim, sw, side, maxY) {
+    var k, u, u2, fx, fy, ix, iy, dx = Math.cos(ang), dy = Math.sin(ang);
+    for (k = 0; k <= len; k++) {
+      u = k / len; u2 = u * u;
+      fx = tx0 + dx * k + sw * u2 * 1.35 + side * u2 * 1.5;
+      fy = Math.min(maxY, ty0 + dy * k * 0.72 - lift * Math.sin(u * Math.PI) * 0.55 + u2 * lift * 0.78);
+      ix = Math.round(fx); iy = Math.round(fy);
+      R(g, rim, ix - 1, iy + 2, k > len * 0.55 ? 2 : 3, 1);
+      R(g, k > len * 0.74 ? hi : col, ix, iy, k < len * 0.5 ? 2 : 1, 1);
+      if (k > 1 && k < len - 1) {
+        if ((k & 1) === 0) {
+          PX(g, hi, ix + 1, iy - 1); PX(g, col, ix + 2, iy - 2); PX(g, rim, ix + 2, iy - 1);
+          PX(g, col, ix - 1, iy + 1); PX(g, rim, ix - 2, iy + 2);
+        } else {
+          PX(g, col, ix + 1, iy + 1); PX(g, rim, ix + 2, iy + 2);
+          PX(g, hi, ix - 1, iy - 1); PX(g, col, ix - 2, iy - 2); PX(g, rim, ix - 2, iy - 1);
         }
       }
-      frond(0.25, 11, f[0]); frond(Math.PI - 0.25, 11, f[0]); frond(0.95, 9, f[1]); frond(Math.PI - 0.95, 9, f[1]); frond(1.5, 8, f[2]); frond(-1.2, 6, f[1]);
-      R(g, f[2], 10, 14, 5, 3); R(g, f[1], 11, 13, 3, 2); PX(g, '#8a5a30', 12, 16); PX(g, '#8a5a30', 11, 17);
+    }
+    PX(g, hi, Math.round(fx), Math.round(fy));
+  }
+  function palmTrunk(g, bx, by, h, lean, sw, p) {
+    var w = p.wood, wh = p.woodHi, wd = p.woodDk, rim = '#1a0f08';
+    var cx = bx + lean * 0.15, topx = bx + lean + sw * 1.05, i, u, iu, tx, ty, half;
+    for (i = 0; i <= h; i++) {
+      u = i / h; iu = 1 - u;
+      tx = Math.round(iu * iu * bx + 2 * iu * u * cx + u * u * topx);
+      ty = by - i; half = i < 3 ? 3 : 2;
+      R(g, rim, tx - half - 1, ty, half * 2 + 3, 1);
+      R(g, wd, tx - half, ty, half * 2 + 1, 1);
+      R(g, w, tx - half + 1, ty, half * 2 - 1, 1);
+      R(g, wh, tx - half + 1, ty, 1, 1);
+      if (i > 2 && i % 3 === 0) { R(g, wd, tx - half + 1, ty, half * 2 - 1, 1); PX(g, wh, tx - half + 2, ty); }
+      else if (i > 2 && i % 3 === 1) PX(g, wd, tx + half - 1, ty);
+    }
+    return [Math.round(topx), by - h];
+  }
+  function palmCrown(g, p, rim, tx0, ty0, sw, defs, maxY) {
+    var f = p.frond, pass, q, d, col, hi;
+    for (pass = 0; pass < 3; pass++) for (q = 0; q < defs.length; q++) {
+      d = defs[q]; if (d[3] !== pass) continue;
+      col = pass === 0 ? f[2] : pass === 1 ? f[0] : f[1];
+      hi = pass === 0 ? f[0] : f[1];
+      palmFrond(g, tx0, ty0, d[0], d[1], d[2], col, hi, rim, sw, d[0] < -1.6 ? 1 : -1, maxY);
+    }
+    R(g, f[2], tx0 - 2, ty0 - 1, 5, 3); R(g, rim, tx0 - 2, ty0 + 2, 5, 1); R(g, p.woodDk, tx0 - 1, ty0, 3, 2); PX(g, p.wood, tx0, ty0);
+  }
+  function bakePalm(p, sw) {
+    sw = sw || 0;
+    var f = p.frond, rim = mix(f[2], OUT, 0.42);
+    return outlined(28, 40, function (g) {
+      var top = palmTrunk(g, 15, 37, 24, -3, sw, p);
+      var tx0 = top[0], ty0 = top[1];
+      R(g, OUT, tx0 - 1, ty0 + 2, 3, 3); R(g, p.wood, tx0, ty0 + 2, 2, 2); PX(g, p.woodHi, tx0, ty0 + 2);
+      palmCrown(g, p, rim, tx0, ty0, sw, [
+        [-2.5, 11, 5, 0], [-0.55, 10, 4, 0],
+        [-2.1, 14, 7, 1], [-0.95, 13, 6, 1], [0.05, 10, 4, 1],
+        [-1.62, 14, 5, 2], [-1.32, 11, 3, 2]
+      ], 37);
+      R(g, p.moss[2], 10, 37, 10, 2); PX(g, p.moss[1], 12, 37); PX(g, p.moss[0], 17, 38);
     });
   }
-  function bakeFern(p) {
-    return outlined(16, 13, function (g) {
-      var f = p.frond;
-      for (var i = -2; i <= 2; i++) {
-        line(g, 8, 11, 8 + i * 3, 2 + Math.abs(i) * 2, f[i & 1 ? 0 : 2], 1); line(g, 8, 11, 8 + i * 2, 4 + Math.abs(i), f[1], 1);
-        PX(g, f[1], 8 + i * 3, 2 + Math.abs(i) * 2); PX(g, f[0], 8 + i * 2 + 1, 5 + Math.abs(i));
+  function bakeFern(p, sw) {
+    sw = sw || 0;
+    var f = p.frond, rim = mix(f[2], OUT, 0.42);
+    return outlined(18, 16, function (g) {
+      var bx = 9, by = 14, q, k, angs = [-2.5, -1.95, -1.45, -0.95, -0.42], lens = [7, 10, 11, 9, 6];
+      for (q = 0; q < angs.length; q++) {
+        var a = angs[q], L = lens[q];
+        for (k = 0; k <= L; k++) {
+          var u = k / L, fx = Math.round(bx + Math.cos(a) * k + sw * u * u * 0.7), fy = Math.round(by + Math.sin(a) * k * 0.72 - Math.sin(u * Math.PI) * 3.0);
+          R(g, rim, fx, Math.min(14, fy + 1), 2, 1);
+          PX(g, k > L * 0.72 ? f[1] : (q & 1 ? f[0] : f[2]), fx, Math.max(1, fy));
+          if (k > 1 && k < L && (k & 1) === 0) { PX(g, f[1], fx + 1, Math.max(1, fy - 1)); PX(g, rim, fx + 2, fy); PX(g, f[0], fx - 1, Math.min(14, fy + 1)); PX(g, rim, fx - 1, Math.min(14, fy + 2)); }
+        }
       }
+      R(g, p.moss[2], bx - 2, by, 5, 2); PX(g, p.moss[1], bx, by - 1); PX(g, f[1], bx + 1, by);
     });
   }
   function bakeDrift(p) {
@@ -799,10 +851,14 @@
     });
   }
   function bakeIceShard(p) {
+    var c = p.iceShard || ['#bfe8fb', '#e8fbff', '#6fb4d8'], dark = mix(c[2], OUT, 0.36), deep = mix(c[2], '#1e4a66', 0.48);
     return outlined(16, 26, function (g) {
-      var c = p.iceShard || ['#bfe8fb', '#e8fbff', '#6fb4d8'];
-      R(g, c[2], 5, 8, 7, 17); R(g, c[0], 6, 4, 5, 20); R(g, c[1], 7, 2, 3, 8); R(g, c[1], 7, 6, 1, 14);
-      R(g, c[2], 3, 18, 10, 7); R(g, c[0], 4, 17, 5, 7); PX(g, '#ffffff', 7, 3); PX(g, '#ffffff', 8, 8); line(g, 9, 10, 10, 20, c[2], 1);
+      /* three faceted ice spires: shadow plane, lit plane, fracture seams, frost foot */
+      R(g, deep, 3, 13, 5, 11); R(g, c[2], 4, 10, 4, 13); R(g, c[0], 5, 6, 2, 17); R(g, c[1], 5, 5, 1, 10); PX(g, '#ffffff', 5, 5);
+      R(g, deep, 9, 8, 4, 15); R(g, c[2], 9, 6, 3, 16); R(g, c[0], 10, 3, 2, 18); R(g, c[1], 10, 3, 1, 11); PX(g, '#ffffff', 10, 2);
+      R(g, deep, 6, 16, 5, 9); R(g, c[2], 7, 13, 3, 11); R(g, c[0], 7, 11, 1, 12); PX(g, '#ffffff', 8, 12);
+      line(g, 11, 6, 10, 19, dark, 1); line(g, 6, 10, 8, 22, dark, 1); line(g, 8, 17, 13, 15, c[1], 1); PX(g, c[1], 12, 10);
+      R(g, '#dff2fb', 2, 22, 12, 2); PX(g, '#ffffff', 3, 22); PX(g, c[2], 12, 23); PX(g, deep, 7, 24); PX(g, dark, 4, 19);
     });
   }
   function bakeCrystal(p) {
@@ -848,59 +904,59 @@
   /* ------------------------------------------------------------ edge scenery sprites (perimeter framing per biome family) */
   /* Plenty / Ancient foliage. 3-frame sway strips share one master bounding box; hang items anchor at top. */
   function bakePalmCluster(p, sw) {
-    var f = p.frond, w = p.wood, wh = p.woodHi, wd = p.woodDk;
+    var f = p.frond, rim = mix(f[2], OUT, 0.42);
     return outlined(50, 48, function (g) {
-      function palm(bx, by, h, topx) {
-        var i;
-        for (i = 0; i < h; i++) {
-          var u = i / h, tx = Math.round(bx + (topx - bx) * u * u + Math.sin(i * 0.45) * 0.6), ty = by - i;
-          R(g, wd, tx - 2, ty, 5, 1); R(g, w, tx - 1, ty, 2, 1); if (i % 4 === 0) PX(g, wh, tx - 1, ty);
-        }
-        var tx0 = topx, ty0 = by - h;
-        R(g, f[2], tx0 - 2, ty0 - 1, 5, 3); PX(g, f[1], tx0, ty0);
-        var defs = [[-2.45, 12], [-1.95, 15], [-1.3, 18], [-0.55, 17], [0.15, 13]], q, k;
-        for (q = 0; q < defs.length; q++) {
-          var ang = defs[q][0], L = defs[q][1], dx = Math.cos(ang), dy = Math.sin(ang);
-          for (k = 0; k < L; k++) {
-            var u2 = k / L, side = (defs[q][0] > -1.6 && defs[q][0] < 0 ? -1 : 1);
-            var fx = tx0 + dx * k + sw * u2 * u2 * 1.8 + side * u2 * u2 * 2.2;
-            var fy = Math.min(46, ty0 + dy * k * 0.62 + u2 * u2 * 9);
-            R(g, k % 3 === 2 ? f[1] : (dy < -0.5 ? f[0] : f[2]), Math.round(fx - 1), Math.round(fy), 3, 1);
-            if (k > 1 && k % 2 === 0) { PX(g, f[1], Math.round(fx), Math.round(fy - 2 + (q & 1))); PX(g, f[2], Math.round(fx + 1), Math.round(fy + 2)); }
-          }
-        }
-        R(g, '#4a2c14', tx0 - 2, ty0 + 1, 2, 2); PX(g, '#8a5a30', tx0 - 2, ty0 + 1); PX(g, '#4a2c14', tx0 + 1, ty0 + 1);
-      }
-      palm(13, 45, 18, 12 + sw);
-      palm(33, 45, 29, 36 + sw * 2);
+      /* back palm (short, left) then tall front palm; each has a curved articulated trunk and a 3-layer crown */
+      var t1 = palmTrunk(g, 13, 45, 18, -2, sw * 0.8, p);
+      palmCrown(g, p, rim, t1[0], t1[1], sw * 0.8, [
+        [-2.4, 8, 3, 0], [-0.55, 8, 3, 0],
+        [-1.95, 11, 5, 1], [-1.05, 10, 5, 1], [0.05, 7, 3, 1],
+        [-1.5, 10, 4, 2]
+      ], 45);
+      var t2 = palmTrunk(g, 33, 45, 30, 1, sw, p);
+      palmCrown(g, p, rim, t2[0], t2[1], sw, [
+        [-2.55, 12, 4, 0], [-0.35, 10, 3, 0],
+        [-2.15, 15, 7, 1], [-0.85, 10, 5, 1], [0.02, 9, 3, 1],
+        [-1.72, 16, 7, 2], [-1.2, 13, 4, 2]
+      ], 45);
       R(g, p.moss[2], 7, 43, 12, 2); PX(g, p.moss[1], 10, 43); PX(g, p.moss[0], 16, 44);
       R(g, p.moss[2], 27, 43, 13, 2); PX(g, p.moss[1], 31, 43); PX(g, p.moss[0], 37, 44);
+      R(g, p.moss[1], 9, 42, 2, 2); R(g, p.moss[1], 30, 42, 2, 2); R(g, p.moss[2], 40, 42, 3, 2);
     });
   }
   function bakeFernClump(p, sw) {
-    var f = p.frond;
+    var f = p.frond, rim = mix(f[2], OUT, 0.42);
     return outlined(32, 18, function (g) {
-      for (var q = -1; q <= 1; q++) {
-        var bx = 16 + q * 8 + sw, by = 16;
-        for (var i = -2; i <= 2; i++) {
-          var ex = bx + i * 3.2 + sw * 0.5, ey = 4 + Math.abs(i) * 2.4;
-          line(g, bx, by, ex, ey, i & 1 ? f[0] : f[2], 1);
-          PX(g, f[1], Math.round(ex), Math.round(ey));
-          PX(g, f[1], Math.round(bx + i * 2), Math.round(by - 4 - Math.abs(i)));
-          if ((i + q) & 1) PX(g, f[2], Math.round(bx + i * 1.6), Math.round(by - 6));
+      dith(g, p.moss[2], 5, 14, 22, 3, 5);
+      function tuft(bx, by, sc, ph) {
+        var angs = [-2.5, -1.95, -1.45, -0.95, -0.42], q, k;
+        for (q = 0; q < angs.length; q++) {
+          var a = angs[q] + ph, L = Math.round((q === 2 ? 9 : 7) * sc);
+          for (k = 0; k <= L; k++) {
+            var u = k / L, fx = Math.round(bx + Math.cos(a) * k * 1.18 + sw * (0.4 + ph * 4) * u * u * 1.5), fy = Math.round(by + Math.sin(a) * k * 0.62 - Math.sin(u * Math.PI) * 2.6);
+            R(g, rim, fx, Math.min(16, fy + 1), 2, 1);
+            PX(g, k > L * 0.72 ? f[1] : (q & 1 ? f[0] : f[2]), fx, Math.max(1, fy));
+            if (k > 1 && k < L - 1 && (k & 1) === 0) { PX(g, f[1], fx + 1, Math.max(1, fy - 1)); PX(g, rim, fx + 2, Math.max(1, fy)); PX(g, f[0], fx - 1, Math.min(16, fy + 1)); }
+          }
         }
+        R(g, p.moss[2], bx - 2, by, 5, 2); PX(g, p.moss[1], bx, by - 1); PX(g, f[1], bx + 1, by);
       }
-      dith(g, p.moss[2], 6, 14, 20, 3, 5);
+      tuft(7, 16, 0.8, 0.04); tuft(23, 16, 0.82, 0.05); tuft(15, 16, 1.0, 0.03);
     });
   }
   function bakeShrub(p) {
-    var f = p.frond;
+    var f = p.frond, rim = mix(f[2], OUT, 0.42);
     return outlined(32, 22, function (g) {
-      R(g, f[2], 4, 11, 24, 8); R(g, f[0], 6, 8, 20, 9); R(g, f[1], 9, 6, 14, 7); R(g, f[2], 6, 15, 20, 4);
-      R(g, f[0], 3, 12, 4, 5); R(g, f[0], 25, 11, 4, 6); R(g, f[1], 11, 5, 5, 3); R(g, f[1], 19, 7, 4, 3);
-      PX(g, f[1], 9, 9); PX(g, f[1], 22, 9); PX(g, f[2], 14, 13); PX(g, f[2], 24, 15);
-      PX(g, '#efe3c6', 8, 10); PX(g, '#d4a84f', 9, 10); PX(g, '#efe3c6', 23, 7); PX(g, '#d4a84f', 24, 7); PX(g, '#efe3c6', 17, 12);
-      R(g, p.woodDk, 15, 18, 3, 2);
+      /* layered leaf lobes with a dark rim between clumps, leaf cuts and blossoms */
+      disc(g, 8, 13, 5, rim); disc(g, 16, 11, 6, rim); disc(g, 24, 13, 5, rim); R(g, rim, 3, 12, 26, 8);
+      disc(g, 8, 13, 4, f[2]); disc(g, 16, 11, 5, f[2]); disc(g, 24, 13, 4, f[2]); R(g, f[2], 4, 13, 24, 6);
+      disc(g, 10, 10, 4, f[0]); disc(g, 16, 8, 5, f[0]); disc(g, 22, 10, 4, f[0]); R(g, f[0], 6, 13, 20, 5);
+      disc(g, 11, 8, 2, f[1]); disc(g, 16, 6, 3, f[1]); disc(g, 21, 8, 2, f[1]); R(g, f[1], 9, 11, 5, 2); R(g, f[1], 18, 10, 4, 2);
+      line(g, 9, 14, 12, 17, rim, 1); line(g, 15, 12, 16, 16, rim, 1); line(g, 20, 14, 23, 17, rim, 1);
+      line(g, 12, 7, 15, 5, f[1], 1); line(g, 18, 6, 21, 5, f[1], 1); PX(g, rim, 6, 17); PX(g, rim, 26, 17);
+      PX(g, f[1], 8, 11); PX(g, f[1], 24, 11); PX(g, f[0], 14, 15); PX(g, f[1], 19, 15);
+      R(g, '#efe3c6', 8, 8, 2, 2); PX(g, BRASS, 9, 8); PX(g, '#efe3c6', 22, 6); PX(g, BRASS, 23, 6); R(g, BRASS, 15, 10, 2, 1); PX(g, '#fff6d8', 15, 10);
+      R(g, p.woodDk, 14, 18, 4, 3); R(g, p.wood, 15, 18, 2, 2);
     });
   }
   function bakeDriftCluster(p) {
@@ -987,13 +1043,17 @@
     });
   }
   function bakeCrag(p) {
-    var c = p.rock, hz = p.hazard;
+    var c = p.rock, hz = p.hazard, deep = mix(c.d, OUT, 0.42), lit = mix(c.h, '#ffffff', 0.24), seam = mix(c.d, OUT, 0.5);
     return outlined(28, 34, function (g) {
-      R(g, c.d, 8, 9, 14, 23); R(g, c.b, 9, 5, 12, 27); R(g, c.m, 11, 3, 7, 7); R(g, c.h, 13, 3, 3, 2);
-      R(g, c.d, 3, 19, 22, 13); R(g, c.b, 5, 20, 18, 10); R(g, c.d, 1, 29, 26, 3);
-      line(g, 12, 7, 10, 18, c.d, 1); line(g, 17, 7, 20, 17, c.d, 1); line(g, 14, 17, 13, 29, c.d, 1); dith(g, c.d, 18, 21, 6, 8, 7);
-      line(g, 8, 25, 12, 23, '#c2451a', 1); line(g, 12, 23, 16, 25, '#ff8a1c', 1); PX(g, '#ffd166', 12, 23); PX(g, hz.hi, 19, 26);
-      PX(g, '#3a2a24', 7, 13); PX(g, '#3a2a24', 20, 11);
+      /* shattered basalt crag: angular columns, sharp planar facets, strata seams and an ember fissure */
+      R(g, deep, 9, 8, 13, 24); R(g, c.b, 10, 6, 11, 25); R(g, c.m, 11, 4, 7, 8); R(g, c.h, 13, 3, 4, 3); PX(g, lit, 14, 3);
+      R(g, deep, 3, 18, 22, 14); R(g, c.b, 4, 20, 16, 11); R(g, c.m, 6, 19, 9, 6); R(g, c.d, 19, 21, 5, 10);
+      R(g, deep, 1, 29, 26, 4); R(g, c.b, 3, 30, 18, 2);
+      line(g, 12, 6, 9, 19, seam, 1); line(g, 12, 6, 14, 16, c.m, 1); line(g, 16, 6, 21, 17, seam, 1); line(g, 14, 16, 13, 30, seam, 1);
+      line(g, 6, 24, 12, 21, deep, 1); line(g, 16, 22, 21, 24, deep, 1); line(g, 9, 28, 15, 26, c.h, 1); line(g, 18, 27, 24, 29, deep, 1);
+      R(g, deep, 5, 11, 3, 3); PX(g, c.b, 6, 11); R(g, deep, 21, 10, 3, 4); PX(g, c.m, 21, 11);
+      line(g, 8, 25, 12, 23, '#c2451a', 1); line(g, 12, 23, 17, 26, '#ff8a1c', 1); PX(g, '#ffd166', 12, 23); PX(g, hz.hi, 20, 27);
+      PX(g, '#3a2a24', 7, 14); PX(g, '#3a2a24', 19, 20); PX(g, c.h, 17, 9); PX(g, c.h, 7, 22);
     });
   }
   function bakeFissure(p, gl) {
@@ -1072,12 +1132,15 @@
     });
   }
   function bakeFrostCrag(p) {
-    var c = p.rock;
+    var c = p.rock, deep = mix(c.d, OUT, 0.4), seam = mix(c.d, OUT, 0.5);
     return outlined(28, 32, function (g) {
-      R(g, c.d, 7, 8, 15, 22); R(g, c.b, 8, 5, 13, 25); R(g, c.m, 10, 3, 8, 6); R(g, c.h, 12, 3, 4, 2);
-      R(g, c.d, 2, 17, 24, 13); R(g, c.b, 4, 18, 20, 10); R(g, c.d, 1, 28, 26, 2);
-      line(g, 12, 7, 10, 17, c.d, 1); line(g, 17, 7, 20, 16, c.d, 1); dith(g, c.d, 18, 20, 6, 7, 7);
+      /* faceted frost crag with a wind-packed snow cap and sharp ice seams */
+      R(g, deep, 7, 8, 15, 22); R(g, c.b, 8, 5, 13, 25); R(g, c.m, 10, 3, 8, 6); R(g, c.h, 12, 3, 4, 2);
+      R(g, deep, 2, 17, 24, 13); R(g, c.b, 4, 18, 19, 10); R(g, c.m, 6, 18, 8, 5); R(g, c.d, 21, 20, 4, 9);
+      R(g, deep, 1, 28, 26, 3); R(g, c.b, 3, 29, 17, 2);
+      line(g, 12, 8, 10, 17, seam, 1); line(g, 17, 8, 21, 17, seam, 1); line(g, 14, 18, 13, 29, seam, 1); line(g, 7, 23, 12, 21, deep, 1); line(g, 17, 22, 23, 25, deep, 1);
       R(g, '#eafcff', 9, 4, 12, 3); R(g, '#ffffff', 11, 3, 7, 2); R(g, '#bfe8fb', 5, 17, 9, 2); PX(g, '#ffffff', 15, 5); PX(g, '#8ed4f0', 21, 21);
+      PX(g, c.h, 7, 20); PX(g, c.h, 19, 12); PX(g, seam, 20, 9); PX(g, '#8ed4f0', 8, 24);
     });
   }
   function bakeEdgeSprites(p) {
@@ -1123,7 +1186,7 @@
         shallow: [bakeShallow(p, 0), bakeShallow(p, 1)], bridge: bakeBridge(p),
         grateV: bakeGrate(false), grateH: bakeGrate(true), brazier: [bakeBrazier(p, 0), bakeBrazier(p, 1)],
         crate: bakeCrate(p), barrel: bakeBarrel(p), keg: bakeKeg(p), ruin: bakeRuinPillar(p),
-        palm: bakePalm(p), fern: bakeFern(p), drift: bakeDrift(p), ribs: bakeRibs(p), piling: bakePiling(p),
+        palm: [bakePalm(p, -1), bakePalm(p, 0), bakePalm(p, 1)], fern: [bakeFern(p, -1), bakeFern(p, 0), bakeFern(p, 1)], drift: bakeDrift(p), ribs: bakeRibs(p), piling: bakePiling(p),
         bollard: bakeBollard(p), net: bakeNet(p), stalag: bakeStalag(p), rock: bakeRock(p), cart: bakeCart(p),
         pine: bakePine(p), iceshard: bakeIceShard(p), crystal: bakeCrystal(p), vent: [bakeVent(p, 0), bakeVent(p, 1)],
         plank: bakeSmugglerPlank(p), snowpile: bakeSnowPile(p), floe: bakeFloe(p), seastack: bakeSeaStack(p), edge: bakeEdgeSprites(p),
@@ -1174,51 +1237,124 @@
     });
     return ART.hero;
   }
-  function enemySpr(kind, variant, wind) {
+  /* 1-frame white/ink hit-flash derived from a baked enemy sprite: ink lines stay ink, every lit plane turns bone white. */
+  function hitFlashSprite(src) {
+    var c = cv(src.width, src.height), g = gc(c);
+    g.drawImage(src, 0, 0);
+    var img = g.getImageData(0, 0, c.width, c.height), d = img.data, i, r, gg, b;
+    for (i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 8) continue;
+      r = d[i]; gg = d[i + 1]; b = d[i + 2];
+      if (r < 46 && gg < 42 && b < 40) { d[i] = 20; d[i + 1] = 16; d[i + 2] = 13; }
+      else { d[i] = 255; d[i + 1] = 246; d[i + 2] = 224; }
+    }
+    g.putImageData(img, 0, 0);
+    return c;
+  }
+  function enemySpr(kind, variant, wind, flash) {
     var key = kind + '|' + variant + '|' + (wind ? 1 : 0);
-    if (ART[key]) return ART[key];
-    var big = kind === 'captain', w = big ? 24 : 18, h = big ? 28 : 22;
-    ART[key] = outlined(w, h, function (g) {
-      var B = { d: '#9a927c', b: '#ded7be', m: '#f4efdc', h: '#fffbe8' }, cx = Math.floor(w / 2) - 1;
-      var acc = variant === 'gilded' ? { d: '#8a6a22', b: '#e0a93a', m: '#ffd166', h: '#fff6d8' } : variant === 'shadow' ? { d: '#2a1738', b: '#6a3f8a', m: '#a97aca', h: '#e8d4ff' } : { d: '#2b2118', b: '#4a3a2a', m: '#6a5a44', h: '#8a7a5a' };
-      var legY = big ? 21 : 15, hyp = big ? 15 : 12, hipX = big ? 9 : 8;
-      R(g, B.d, cx - 5, legY, 3, 6); R(g, B.b, cx - 4, legY, 2, 5);
-      R(g, B.d, cx + 2, legY, 3, 6); R(g, B.b, cx + 3, legY, 2, 5);
-      R(g, B.d, cx - 4, hyp, hipX, 4); R(g, B.b, cx - 3, hyp, hipX - 2, 3);
-      R(g, B.d, cx - 1, big ? 8 : 7, 2, big ? 8 : 6);
-      for (var r = 0; r < (big ? 4 : 3); r++) { var ry = (big ? 9 : 8) + r * 2, rw = (big ? 5 : 4) - (r === 0 ? 1 : 0); R(g, B.b, cx - rw, ry, rw * 2, 1); R(g, B.m, cx - rw + 1, ry, 2, 1); }
-      if (kind === 'captain') {
-        R(g, acc.d, cx - 6, 9, 4, 4); R(g, acc.b, cx - 5, 9, 3, 3); PX(g, acc.m, cx - 4, 9);
-        R(g, acc.d, cx + 3, 9, 4, 4); R(g, acc.b, cx + 4, 9, 3, 3);
-        R(g, acc.d, cx - 5, 12, 3, 8); R(g, acc.b, cx - 4, 12, 2, 7); R(g, acc.d, cx + 2, 12, 3, 8); R(g, acc.b, cx + 3, 12, 2, 7);
-      } else if (variant === 'gilded') { R(g, acc.d, cx + 2, 7, 5, 4); R(g, acc.b, cx + 3, 7, 4, 3); R(g, acc.m, cx + 3, 7, 2, 1); }
-      else if (variant === 'shadow') { R(g, acc.d, cx - 6, 6, 12, 5); R(g, acc.b, cx - 5, 5, 10, 3); R(g, acc.h, cx - 4, 9, 8, 1); }
-      var hy = wind ? 3 : 2;
-      R(g, B.d, cx - 5, hy, 10, 8); R(g, B.b, cx - 4, hy, 8, 6); R(g, B.m, cx - 3, hy, 5, 2);
-      R(g, '#141824', cx - 3, hy + 3, 2, 2); R(g, '#141824', cx + 1, hy + 3, 2, 2);
-      var eye = variant === 'shadow' ? '#c8a0ff' : variant === 'gilded' ? '#ffd166' : '#ff6b3a';
-      PX(g, eye, cx - 2, hy + 3); PX(g, eye, cx + 2, hy + 3);
-      R(g, B.d, cx - 2, hy + 5, 5, 1);
-      if (kind === 'marksman') { R(g, acc.d, cx - 6, hy - 1, 12, 2); R(g, acc.b, cx - 4, hy - 3, 8, 2); R(g, acc.m, cx - 2, hy - 3, 4, 1); }
-      else if (kind === 'runner') { R(g, acc.d, cx - 6, hy - 1, 12, 2); PX(g, acc.b, cx - 3, hy - 1); PX(g, acc.b, cx + 2, hy - 1); R(g, '#c2351a', cx - 5, hy - 4, 10, 2); }
-      else if (kind === 'captain') { R(g, acc.d, cx - 8, hy - 1, 16, 2); R(g, acc.b, cx - 5, hy - 4, 10, 3); R(g, acc.m, cx - 3, hy - 4, 6, 1); PX(g, acc.h, cx + 1, hy - 5); PX(g, acc.h, cx + 2, hy - 4); }
-      else { R(g, acc.d, cx - 6, hy - 1, 12, 2); R(g, acc.b, cx - 4, hy - 2, 6, 1); R(g, '#8a7a5a', cx - 6, hy - 2, 3, 1); }
-      if (kind === 'marksman') {
-        /* long flintlock silhouette */
-        R(g, '#2b2118', cx + 4, 10, 10, 2); R(g, '#a0a8b0', cx + 11, 10, 5, 2); R(g, '#e6eef2', cx + 15, 10, 1, 1);
-        PX(g, BRASS, cx + 8, 12); PX(g, BRASS, cx + 9, 9); R(g, '#5a4632', cx + 3, 11, 3, 2);
-      } else if (kind === 'runner') {
-        /* powder keg on the back with fuse */
-        R(g, '#7a1f1a', cx - 8, 7, 7, 8); R(g, '#c2351a', cx - 7, 8, 5, 6); R(g, BRASS, cx - 8, 9, 7, 1); R(g, BRASS, cx - 8, 13, 7, 1); R(g, '#d9c18a', cx - 5, 4, 2, 4); PX(g, '#ffd166', cx - 5, 3); PX(g, '#ff8a1c', cx - 4, 2);
-      } else if (kind === 'captain') {
-        R(g, acc.d, cx + 6, 12, 2, 8); PX(g, '#ffd166', cx + 7, 20); PX(g, '#fff6d8', cx + 7, 19);
-        line(g, cx + 4, 15, cx + 10, 8, OUT, 3); line(g, cx + 4, 15, cx + 10, 8, '#d9e4e8', 1);
-      } else {
-        line(g, cx + 4, 13, cx + 9, 8, OUT, 3); line(g, cx + 4, 13, cx + 9, 8, '#d9e4e8', 1); PX(g, BRASS, cx + 4, 13);
-        R(g, '#5a4632', cx - 8, 12, 3, 5); PX(g, BRASS, cx - 7, 13);
-      }
-      if (wind) { PX(g, '#ffd166', cx + 5, 6); PX(g, '#ff8a1c', cx + 7, 5); PX(g, '#fff6d8', cx + 6, 7); }
-    });
+    if (!ART[key]) {
+      var big = kind === 'captain', w = big ? 24 : 18, h = big ? 28 : 22;
+      ART[key] = outlined(w, h, function (g) {
+        var cx = Math.floor(w / 2);
+        var B = { d: '#7d7665', b: '#cfc6ab', m: '#efe7d0', h: '#fffbe8' };
+        var acc = variant === 'gilded' ? { d: '#8a641a', b: '#d9a032', m: '#ffd166', h: '#fff6d8', rim: '#3a2a10' }
+          : variant === 'shadow' ? { d: '#2a1738', b: '#5a3478', m: '#8a5ab0', h: '#d8bcff', rim: '#140b1c' }
+            : { d: '#3a2517', b: '#6a4426', m: '#94663a', h: '#c8965a', rim: '#1c130c' };
+        var eye = variant === 'shadow' ? '#d4b0ff' : variant === 'gilded' ? '#ffd166' : '#ff7a3a';
+        var headTop = big ? 4 : 2, headW = big ? 10 : 8, headH = big ? 8 : 6;
+        var torTop = big ? 12 : 8, torH = big ? 11 : 8, tw = big ? 6 : 5;
+        var legTop = big ? 22 : 15, legH = big ? 3 : 4, bootTop = big ? 24 : 18;
+        var hx = cx - Math.floor(headW / 2), hy = Math.max(1, headTop + (wind ? 1 : 0));
+        /* shadow variant: cloak behind the body widens the silhouette */
+        if (variant === 'shadow') {
+          R(g, acc.rim, cx - tw - 2, torTop, 4, torH + 2); R(g, acc.d, cx - tw - 1, torTop + 1, 3, torH + 1);
+          R(g, acc.rim, cx + tw - 1, torTop + 1, 3, torH + 1); PX(g, acc.b, cx - tw - 2, torTop + torH + 1); PX(g, acc.b, cx + tw + 1, torTop + torH + 1);
+        }
+        /* runner: powder keg strapped on the back, fuse lit */
+        if (kind === 'runner') {
+          var kx0 = cx - tw - (big ? 4 : 3), kw = big ? 5 : 4, ky0 = torTop;
+          R(g, OUT, kx0, ky0, kw, torH + 2);
+          R(g, '#7a1f1a', kx0 + 1, ky0 + 1, kw - 2, torH);
+          R(g, '#c2351a', kx0 + 1, ky0 + 2, kw - 3, torH - 3); R(g, '#e2443a', kx0 + 2, ky0 + 2, 1, torH - 5);
+          R(g, BRASS, kx0 + 1, ky0 + 3, kw - 2, 1); R(g, BRASS, kx0 + 1, ky0 + torH - 2, kw - 2, 1); PX(g, BRASS_L, kx0 + 1, ky0 + 3);
+          R(g, '#d9c18a', kx0 + 1, ky0 - 3, 2, 4); PX(g, '#ffd166', kx0 + 1, ky0 - 4); PX(g, '#ff8a1c', kx0 + (wind ? 2 : 0), ky0 - 5);
+        }
+        /* legs: bone shanks with dark boots */
+        R(g, acc.d, cx - (big ? 5 : 4), legTop, big ? 4 : 3, legH + 1); R(g, B.b, cx - (big ? 4 : 3), legTop, 2, legH); PX(g, B.h, cx - (big ? 4 : 3), legTop);
+        R(g, OUT, cx - (big ? 5 : 4), bootTop + 1, big ? 5 : 4, 2); R(g, acc.b, cx - (big ? 4 : 3), bootTop + 1, big ? 4 : 3, 1);
+        R(g, acc.d, cx + (big ? 1 : 0), legTop, big ? 4 : 3, legH + 1); R(g, B.b, cx + (big ? 2 : 1), legTop, 2, legH); PX(g, B.h, cx + (big ? 2 : 1), legTop);
+        R(g, OUT, cx + (big ? 1 : 0), bootTop + 1, big ? 5 : 4, 2); R(g, acc.b, cx + (big ? 2 : 1), bootTop + 1, big ? 4 : 3, 1);
+        /* torso: ink-packed coat silhouette, pale rib panel, belt + brass buckle */
+        R(g, OUT, cx - tw - 1, torTop, tw * 2 + 2, torH + 1);
+        R(g, acc.d, cx - tw, torTop + 1, tw * 2, torH);
+        R(g, acc.b, cx - tw + 1, torTop + 1, tw * 2 - 2, torH - 2);
+        R(g, acc.m, cx - tw + 1, torTop + 1, tw - 1, 2); R(g, acc.h, cx - tw + 2, torTop + 1, 2, 1);
+        R(g, B.d, cx - tw + 2, torTop + 3, tw * 2 - 4, torH - 5);
+        R(g, B.b, cx - tw + 3, torTop + 3, tw * 2 - 6, torH - 6);
+        for (var rr = 0; rr < (big ? 3 : 2); rr++) { R(g, B.m, cx - tw + 3, torTop + 4 + rr * 2, tw * 2 - 6, 1); PX(g, OUT, cx - tw + 4, torTop + 4 + rr * 2); }
+        R(g, OUT, cx - tw - 1, torTop + torH - 2, tw * 2 + 2, 3); R(g, acc.d, cx - tw, torTop + torH - 2, tw * 2, 1); R(g, BRASS, cx - 1, torTop + torH - 2, 2, 2); PX(g, BRASS_L, cx, torTop + torH - 2);
+        if (variant === 'gilded') { R(g, acc.m, cx - tw - 1, torTop + 1, 3, 3); R(g, acc.m, cx + tw - 2, torTop + 1, 3, 3); PX(g, acc.h, cx - tw, torTop + 1); PX(g, acc.h, cx + tw - 1, torTop + 1); PX(g, BRASS_L, cx - tw + 3, torTop + 2); }
+        /* left arm / buckler shield */
+        if (kind === 'grunt') {
+          disc(g, cx - tw - 1, torTop + 6, big ? 4 : 3, OUT); disc(g, cx - tw - 1, torTop + 6, big ? 3 : 2, acc.b); PX(g, acc.m, cx - tw - 2, torTop + 5); PX(g, BRASS, cx - tw - 1, torTop + 6);
+        } else {
+          R(g, OUT, cx - tw - 3, torTop + 2, 4, big ? 6 : 5); R(g, B.b, cx - tw - 2, torTop + 3, 2, big ? 4 : 3); PX(g, B.h, cx - tw - 2, torTop + 3);
+        }
+        /* head: skull with glowing eye sockets, role headgear */
+        R(g, OUT, hx - 1, hy, headW + 2, headH + 1);
+        R(g, B.d, hx, hy + 1, headW, headH - 1); R(g, B.b, hx + 1, hy + 1, headW - 2, headH - 2); R(g, B.m, hx + 1, hy + 1, headW - 4, 2);
+        var ey = hy + Math.floor(headH / 2) - 1;
+        R(g, OUT, hx + 1, ey, headW - 2, 2);
+        PX(g, eye, hx + 2, ey); PX(g, eye, hx + headW - 3, ey); PX(g, '#fff6d8', hx + 2, ey); PX(g, eye, hx + 2, ey + 1); PX(g, eye, hx + headW - 3, ey + 1);
+        R(g, OUT, hx + 2, hy + headH - 2, headW - 4, 1); PX(g, B.m, hx + 2, hy + headH - 2); PX(g, B.m, hx + headW - 3, hy + headH - 2);
+        if (kind === 'marksman') {
+          R(g, OUT, hx - (big ? 3 : 2), hy - 1, headW + (big ? 6 : 4), 3);
+          R(g, acc.d, hx - (big ? 2 : 1), hy, headW + (big ? 4 : 2), 1); R(g, acc.b, hx + 1, hy - 1, headW - 2, 2); R(g, acc.m, hx + 2, hy - 1, headW - 5, 1);
+          PX(g, BRASS_L, hx + 2, hy - 2); PX(g, acc.h, hx + 3, hy - 2); PX(g, BRASS, hx + headW - 3, hy);
+        } else if (kind === 'runner') {
+          R(g, OUT, hx - 1, hy - 1, headW + 2, 3); R(g, '#8a2c24', hx, hy, headW, 2); R(g, '#c2351a', hx + 1, hy, headW - 3, 1);
+          R(g, OUT, hx - 4, hy + 1, 4, 2); R(g, '#8a2c24', hx - 3, hy + 1, 3, 1); PX(g, '#c2351a', hx - 4, hy + 2);
+        } else if (kind === 'captain') {
+          R(g, OUT, hx - 3, hy - 1, headW + 6, 3); R(g, OUT, hx - 1, hy - 3, headW + 2, 3);
+          R(g, acc.d, hx - 2, hy, headW + 4, 1); R(g, acc.b, hx, hy - 2, headW, 2); R(g, acc.m, hx + 2, hy - 2, headW - 4, 1);
+          PX(g, BRASS, hx - 1, hy); PX(g, BRASS_L, hx + headW - 2, hy); R(g, '#c1121f', hx + headW + 1, hy - 3, 2, 4); PX(g, '#ffd166', hx + headW + 2, hy - 3);
+        } else {
+          R(g, OUT, hx - 1, hy - 1, headW + 2, 3); R(g, acc.d, hx, hy - 1, headW, 2); R(g, acc.b, hx + 1, hy - 1, headW - 2, 1); PX(g, acc.h, hx + 2, hy - 1); PX(g, BRASS, hx + headW - 2, hy);
+        }
+        /* right arm + readable role weapon */
+        if (kind === 'marksman') {
+          R(g, B.b, cx + tw - 2, torTop + 3, 2, 4); R(g, OUT, cx - tw + 1, torTop + 4, tw + 4, 4);
+          R(g, '#4a3018', cx - tw + 2, torTop + 5, tw - 1, 2); R(g, '#8a5a30', cx - tw + 3, torTop + 5, tw - 3, 1);
+          R(g, '#9aa7b2', cx + 1, torTop + 5, tw + 1, 2); R(g, '#e6eef2', cx + 2, torTop + 5, tw - 1, 1);
+          R(g, OUT, cx, torTop + 2, big ? 7 : 6, 3); R(g, BRASS, cx + 1, torTop + 3, big ? 5 : 4, 1); PX(g, '#bfe8fb', cx + 2, torTop + 3); PX(g, BRASS_L, cx + (big ? 5 : 4), torTop + 3);
+          R(g, OUT, cx + tw + 1, torTop + 4, 2, 4); R(g, BRASS, cx + tw + 1, torTop + 5, 1, 2);
+          R(g, B.m, cx + tw - 1, torTop + 6, 2, 2);
+        } else if (kind === 'runner') {
+          R(g, OUT, cx + tw - 2, torTop + 3, 6, 5); R(g, B.b, cx + tw - 1, torTop + 4, 4, 2); PX(g, B.h, cx + tw, torTop + 4);
+          R(g, '#d9c18a', cx + tw + 2, torTop + 2, 2, 3); PX(g, '#ffd166', cx + tw + 2, torTop + 1); PX(g, '#ff8a1c', cx + tw + (wind ? 3 : 1), torTop);
+          PX(g, '#fff6d8', cx + tw + 2, torTop + 2);
+        } else if (kind === 'captain') {
+          R(g, B.b, cx + tw - 2, torTop + 4, 2, 5); R(g, OUT, cx - tw + 1, torTop + 5, tw + 5, 5);
+          R(g, '#4a3018', cx - tw + 2, torTop + 7, tw - 1, 2); R(g, '#8a5a30', cx - tw + 3, torTop + 7, tw - 3, 1);
+          R(g, '#9aa7b2', cx + 1, torTop + 7, tw + 1, 2); R(g, '#e6eef2', cx + 2, torTop + 7, tw - 1, 1);
+          R(g, OUT, cx + tw, torTop + 4, 5, 6); R(g, BRASS, cx + tw + 1, torTop + 5, 3, 4); R(g, BRASS_L, cx + tw + 1, torTop + 5, 3, 1); PX(g, OUT, cx + tw + 2, torTop + 7); PX(g, '#3a2a10', cx + tw + 2, torTop + 8);
+          R(g, B.m, cx + tw - 1, torTop + 9, 2, 2);
+        } else {
+          R(g, B.b, cx + tw - 2, torTop + 3, 3, 4); R(g, OUT, cx + tw, torTop + 3, 2, 4); PX(g, B.m, cx + tw + 1, torTop + 4);
+          line(g, cx + tw + 1, torTop + 2, cx + tw + 2, torTop - 3, OUT, 2); line(g, cx + tw + 1, torTop + 2, cx + tw + 2, torTop - 3, '#d9e4e8', 1);
+          PX(g, BRASS, cx + tw, torTop + 2); PX(g, BRASS_L, cx + tw + 1, torTop + 2); PX(g, '#fff6d8', cx + tw + 2, torTop - 4);
+        }
+        if (wind) {
+          PX(g, '#ffd166', cx - tw - 3, torTop + 2); PX(g, '#ff8a1c', cx - tw - 4, torTop + 4); PX(g, '#fff6d8', cx - tw - 2, torTop + 5);
+          PX(g, '#ffd166', cx + tw + 3, torTop - 4); PX(g, '#ff8a1c', cx + tw + 4, torTop - 2);
+        }
+      });
+    }
+    if (flash) {
+      if (!ART[key + '|F']) ART[key + '|F'] = hitFlashSprite(ART[key]);
+      return ART[key + '|F'];
+    }
     return ART[key];
   }
 
@@ -1792,7 +1928,7 @@
     var hp = def.hp + (variant === 'gilded' ? 1 : 0) + (kind === 'captain' ? S.tier : 0);
     return {
       kind: kind, variant: variant, x: Math.round(x), y: Math.round(y), hp: hp, maxHp: hp, r: def.r,
-      spd: def.spd * (variant === 'shadow' ? 1.15 : 1), dead: false, deadT: 0, spawnT: 0, hitT: 0, kx: 0, ky: 0,
+      spd: def.spd * (variant === 'shadow' ? 1.15 : 1), dead: false, deadT: 0, spawnT: 0, hitT: 0, flashT: 0, kx: 0, ky: 0,
       state: 'spawn', stT: 0, tx: 1, ty: 0, lx: 0, ly: 0, cd: 0.6, fuse: 2.8, face: 1, bob: rng() * 6,
       dropCoin: variant === 'gilded' || rng() < 0.35
     };
@@ -2314,7 +2450,7 @@
         var e = room.enemies[i]; if (e.dead) continue;
         e.spawnT = 0.72 + idx * 0.09; e.state = 'spawn'; e.stT = 0;
         e.cd = e.kind === 'marksman' ? 0.85 + (idx % 3) * 0.22 : e.kind === 'runner' ? 0.5 : 0.45;
-        e.fuse = 2.4; e.kx = 0; e.ky = 0; e.hitT = 0; idx++;
+        e.fuse = 2.4; e.kx = 0; e.ky = 0; e.hitT = 0; e.flashT = 0; idx++;
       }
       if (!room.wasLocked) {
         room.wasLocked = true; S.shake = Math.max(S.shake, 4);
@@ -2599,6 +2735,11 @@
     }
     if (gun.id === 'blunderbuss') emit(bx, by, 9, { cols: [col, '#fff6d8', '#ffd166', '#c8b89a'], speed: 64, angle: base, spread: gun.spread * 1.1, g: 20, life: 0.24 });
     else emit(bx, by, gun.id === 'eye_of_reach' ? 4 : 5, { cols: [col, '#fff6d8', '#ffd166'], speed: 46, angle: base, spread: gun.id === 'eye_of_reach' ? 0.25 : 0.9, g: 0, life: 0.2 });
+    /* brass casing sparks kicked to the side + ember sparks along the muzzle vector */
+    var ejA = base + (Math.random() < 0.5 ? 1.75 : -1.75) + (Math.random() - 0.5) * 0.4;
+    emit(bx, by, gun.id === 'blunderbuss' ? 4 : 2, { cols: [BRASS, BRASS_L, '#fff6d8'], speed: 66, angle: ejA, spread: 0.45, g: 190, life: 0.42 });
+    emit(bx, by, gun.id === 'blunderbuss' ? 7 : 3, { cols: ['#ffd166', '#ff8a1c', '#fff6d8'], speed: 76, angle: base, spread: gun.id === 'blunderbuss' ? 0.85 : 0.36, g: 24, life: 0.22 });
+    addDecal(S.room, 'casing', P.x - ax * 1 + (Math.random() * 6 - 3), P.y + 2 + Math.random() * 2, 0);
     S.muzzle = gun.muzzle; S.muzzleGun = gun.id;
     P.gunKick = 0.09; P.gunFlash = 0.2; if (gun.sight) P.sightT = 0.35;
     addDecal(S.room, 'casing', P.x - ax * 6 + (Math.random() * 8 - 4), P.y + 4 + Math.random() * 3, 0);
@@ -2606,11 +2747,12 @@
   }
   function damageEnemy(e, dmg, ux, uy, kb) {
     if (!e || e.dead || e.spawnT > 0) return;
-    e.hp -= dmg; e.hitT = 0.14; e.kx += (ux || 0) * (kb || 0); e.ky += (uy || 0) * (kb || 0);
+    e.hp -= dmg; e.hitT = 0.14; e.flashT = 0.06; e.kx += (ux || 0) * (kb || 0); e.ky += (uy || 0) * (kb || 0);
     if (e.state === 'lunge') e.state = 'idle';
-    emit(e.x, e.y - 6, 5, { cols: ['#ded7be', '#9a927c', '#fff6d8'], speed: 60, up: 20, g: 140, life: 0.35 });
+    /* directional hit recoil: bone chips and ember sparks fly along the shot vector, away from the impact */
+    emit(e.x + (ux || 0) * 4, e.y - 6 + (uy || 0) * 4, 6, { cols: ['#fff6d8', '#ffd166', '#ded7be', '#9a927c'], speed: 88, angle: Math.atan2(uy || -1, ux || 0), spread: 0.9, g: 140, life: 0.32 });
     if (e.hp <= 0) {
-      e.dead = true; e.deadT = 0; e.hitT = 0; sfx('clunk');
+      e.dead = true; e.deadT = 0; e.hitT = 0; e.flashT = 0; sfx('clunk');
       emit(e.x, e.y - 4, 12, { cols: ['#ded7be', '#9a927c', '#fffbe8'], speed: 80, up: 26, g: 160, life: 0.5, big: true });
       addDecal(S.room, 'splinters', e.x, e.y + 2, 1);
       if (e.variant === 'gilded') roomPickup('coin', e.x, e.y, 2);
@@ -2638,8 +2780,9 @@
     p.hitT = 0.14;
     if (p.type === 'keg') { if (p.fuse <= 0) { p.fuse = 0.16; sfx('burn'); } return; }
     p.hp -= dmg;
-    var pal = BIOMES[S.biome] || BIOMES.ancient;
-    emit(p.x, p.y - 4, 5, { cols: [pal.wood, pal.woodHi, pal.woodDk], speed: 55, up: 20, g: 160, life: 0.4 });
+    var pal = BIOMES[S.biome] || BIOMES.ancient, pux = ux || 0, puy = uy || 0;
+    emit(p.x + pux * 4, p.y - 4, 6, { cols: [pal.woodHi, pal.wood, '#ffe9b8', '#fff6d8'], speed: 72, angle: Math.atan2(puy || -0.2, pux || 1), spread: 0.8, g: 150, life: 0.34 });
+    if (S.room) addDecal(S.room, 'impact', clamp(p.x + pux * 7, 14, W - 14), clamp(p.y + 2 + puy * 3, 30, H - 14), 3);
     if (p.hp <= 0) destroyProp(p);
     else { sfx('clunk'); S.shake = Math.max(S.shake, 1); }
   }
@@ -2762,6 +2905,7 @@
       e = list[i];
       if (e.dead) { e.deadT += dt; continue; }
       e.hitT = Math.max(0, e.hitT - dt);
+      if (e.flashT > 0) e.flashT = Math.max(0, e.flashT - dt);
       if (e.spawnT > 0) {
         e.spawnT -= dt;
         if (e.spawnT <= 0) { e.spawnT = 0; e.state = 'idle'; emit(e.x, e.y - 4, 8, { cols: ['#ded7be', '#9a927c', '#e8dcc0'], speed: 48, up: 18, g: 120, life: 0.4 }); }
@@ -2858,7 +3002,7 @@
     var P = S.P, i, b;
     for (i = S.pb.length - 1; i >= 0; i--) {
       b = S.pb[i]; b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
-      var gone = b.life <= 0 || b.x < 4 || b.x > W - 4 || b.y < 4 || b.y > H - 4 || pointWall(room, b.x, b.y);
+      var gone = b.life <= 0 || b.x < 4 || b.x > W - 4 || b.y < 4 || b.y > H - 4 || pointWall(room, b.x, b.y), hitActor = false;
       if (!gone) {
         for (var e = 0; e < room.enemies.length; e++) {
           var en = room.enemies[e]; if (en.dead || en.spawnT > 0) continue;
@@ -2866,7 +3010,7 @@
             var bv = Math.hypot(b.vx, b.vy) || 1;
             damageEnemy(en, b.dmg, b.vx / bv, b.vy / bv, b.kb || 90);
             if (b.gun === 'blunderbuss') S.hitstop = Math.max(S.hitstop, 0.02);
-            gone = true; break;
+            gone = true; hitActor = true; break;
           }
         }
       }
@@ -2877,11 +3021,18 @@
           if (Math.abs(b.x - pr.x) < 9 && Math.abs(b.y - (pr.y - 3)) < 10) {
             var pv2 = Math.hypot(b.vx, b.vy) || 1;
             damageProp(pr, b.pdmg || 1, b.vx / pv2, b.vy / pv2);
-            gone = true; break;
+            gone = true; hitActor = true; break;
           }
         }
       }
-      if (gone) { emit(b.x, b.y, 3, { cols: [b.col || '#ffd166', '#fff6d8'], speed: 36, g: 0, life: 0.22 }); S.pb.splice(i, 1); }
+      if (gone) {
+        if (!hitActor) {
+          /* clean impact decal where the round lands or strikes the stone, plus a directional ricochet spray */
+          addDecal(S.room, 'impact', clamp(b.x, 14, W - 14), clamp(b.y, 30, H - 14), b.gun === 'eye_of_reach' ? 1 : b.gun === 'blunderbuss' ? 2 : 0);
+          emit(b.x, b.y, 4, { cols: [b.col || '#ffd166', '#fff6d8', '#efe3c6'], speed: 58, angle: Math.atan2(-b.vy, -b.vx), spread: 1.0, g: 30, life: 0.22 });
+        } else emit(b.x, b.y, 3, { cols: [b.col || '#ffd166', '#fff6d8'], speed: 36, g: 0, life: 0.22 });
+        S.pb.splice(i, 1);
+      }
     }
     for (i = S.eb.length - 1; i >= 0; i--) {
       b = S.eb[i]; b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
@@ -3161,26 +3312,46 @@
       tg.clearRect(0, 0, W, H);
       dithDiscA(tg, '#000', L.x, L.y, L.r, 4);
       dithDiscA(tg, '#000', L.x, L.y, Math.round(L.r * 0.78), 8);
-      dithDiscA(tg, '#000', L.x, L.y, Math.round(L.r * 0.55), 12);
+      dithDiscA(tg, '#000', L.x, Math.round(L.y), Math.round(L.r * 0.55), 12);
       dithDiscA(tg, '#000', L.x, L.y, Math.round(L.r * 0.32), 16);
       dg.globalCompositeOperation = 'destination-out'; dg.drawImage(tmp, 0, 0); dg.globalCompositeOperation = 'source-over';
-      /* tightened dithered light pools: stepped bands, less washy overlap */
-      dithDiscA(gg, rgba(col, 0.26), L.x, L.y, Math.round(L.r * 0.96), 3);
-      dithDiscA(gg, rgba(col, 0.32), L.x, L.y, Math.round(L.r * 0.62), 6);
-      dithDiscA(gg, rgba(col, 0.46), L.x, L.y, Math.round(L.r * 0.34), 10);
+      /* stepped dithered light bands: five hard density tiers of solid tint (no soft radial alpha wash) */
+      dithDiscA(gg, mix('#000000', col, 0.10), L.x, L.y, L.r, 3);
+      dithDiscA(gg, mix('#000000', col, 0.17), L.x, L.y, Math.round(L.r * 0.86), 5);
+      dithDiscA(gg, mix('#000000', col, 0.26), L.x, L.y, Math.round(L.r * 0.68), 8);
+      dithDiscA(gg, mix('#000000', col, 0.38), L.x, L.y, Math.round(L.r * 0.46), 11);
+      dithDiscA(gg, mix('#000000', col, 0.52), L.x, L.y, Math.round(L.r * 0.24), 14);
     }
     room.light = { dark: dark, glow: glow };
     room.ambient = amb;
   }
 
   /* ------------------------------------------------------------ room drawing helpers */
-  function shadow(g, x, y, rx, ry) {
-    g.fillStyle = 'rgba(10,8,7,0.36)';
+  /* Grounded contact shadow: integer-snapped dark-ink pool with a denser 1-tone inner core (no soft radial blur). */
+  function shadow(g, x, y, rx, ry, core) {
     x = Math.round(x); y = Math.round(y);
-    for (var j = -ry; j <= ry; j++) {
-      var w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (j * j) / (ry * ry + 0.01))));
+    rx = Math.max(2, Math.round(rx)); ry = Math.max(1, Math.round(ry));
+    var j, w;
+    g.fillStyle = 'rgba(20,16,13,0.52)';
+    for (j = -ry; j <= ry; j++) {
+      w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (j * j) / (ry * ry + 0.01))));
       if (w > 0) g.fillRect(x - w, y + j, w * 2 + 1, 1);
     }
+    if (core === false) return;
+    g.fillStyle = 'rgba(20,16,13,0.84)';
+    var crx = Math.max(1, rx - 3), cry = Math.max(0, ry - 1);
+    for (j = -cry; j <= cry; j++) {
+      w = Math.round(crx * Math.sqrt(Math.max(0, 1 - (j * j) / (cry * cry + 0.01))));
+      if (w > 0) g.fillRect(x - w, y + j, w * 2 + 1, 1);
+    }
+  }
+  /* Player contact shadow: flush under the boots; tightens and tucks under the rolled sprite during a dive-roll. */
+  function playerShadow(P) {
+    if (P.roll > 0) {
+      var rk = clamp(P.roll / 0.30, 0, 1);
+      return { x: Math.round(P.x), y: Math.round(P.y + 3), rx: Math.round(7 - rk), ry: 2 };
+    }
+    return { x: Math.round(P.x), y: Math.round(P.y), rx: 8, ry: 3 };
   }
   function drawFace(g, room, tx, ty) {
     var T = tiles();
@@ -3213,6 +3384,12 @@
       var d = room.decals[i];
       if (d.t === 'casing') { R(g, pal.brassDk, d.x, d.y, 3, 1); PX(g, pal.brassHi, d.x, d.y); PX(g, pal.brass, d.x + 1, d.y); }
       else if (d.t === 'splinters') { R(g, pal.woodDk, d.x, d.y, 3, 1); PX(g, pal.woodHi, d.x + 1, d.y); PX(g, pal.wood, d.x + 2, d.y + 1); PX(g, pal.woodDk, d.x + 4, d.y + 2); }
+      else if (d.t === 'impact') {
+        if (d.v === 3) { R(g, OUT, d.x - 2, d.y - 1, 5, 3); R(g, pal.woodDk, d.x - 1, d.y - 1, 3, 1); PX(g, pal.woodHi, d.x, d.y - 1); PX(g, pal.woodDk, d.x + 2, d.y + 1); PX(g, pal.wood, d.x - 2, d.y + 1); }
+        else if (d.v === 1) { R(g, OUT, d.x - 1, d.y - 1, 3, 3); PX(g, '#bfe8fb', d.x, d.y); PX(g, '#ffffff', d.x, d.y); PX(g, '#6fb4d8', d.x - 2, d.y + 1); PX(g, '#6fb4d8', d.x + 2, d.y - 1); PX(g, '#bfe8fb', d.x, d.y - 2); }
+        else if (d.v === 2) { dithDiscA(g, OUT, d.x, d.y, 4, 7); PX(g, '#14100d', d.x, d.y); PX(g, '#3a2a24', d.x - 1, d.y); PX(g, '#ffd166', d.x + 2, d.y - 1); PX(g, '#8a7a62', d.x - 3, d.y + 1); PX(g, '#c8b89a', d.x + 1, d.y + 2); }
+        else { dithDiscA(g, OUT, d.x, d.y, 3, 8); PX(g, '#14100d', d.x, d.y); PX(g, '#3a2a24', d.x - 1, d.y + 1); PX(g, '#8a7a62', d.x + 2, d.y); PX(g, '#ffd166', d.x - 2, d.y - 1); }
+      }
       else if (d.t === 'scorch') {
         var r = d.v ? 12 : 15;
         dithDiscA(g, '#161210', d.x, d.y, r, 5); dithDiscA(g, '#161210', d.x, d.y, r - 4, 8); dithDiscA(g, '#3a2a24', d.x, d.y, r - 6, 3);
@@ -3242,7 +3419,7 @@
     var po = room.payoff; if (!po || !po.revealed) return;
     var gl = (Math.floor(S.t * 6) & 1), j;
     if (!po.claimed) {
-      dithDiscA(g, 'rgba(255,209,102,0.34)', po.x, po.y - 2, 24 + gl * 3, 4);
+      dithDiscA(g, BRASS, po.x, po.y - 2, 24 + gl * 3, 3); dithDiscA(g, BRASS_L, po.x, po.y - 2, 18 + gl * 2, 4); dithDiscA(g, '#fff6d8', po.x, po.y - 2, 11, 7);
       ring(g, po.x, po.y - 2, 18 + gl * 2, 16 + gl * 2, BRASS_L);
       ring(g, po.x, po.y - 2, 23 + gl * 2, 22 + gl * 2, BRASS_D);
     }
@@ -3269,8 +3446,13 @@
     if (d.type === 'vent') return T.vent[bf];
     return T[d.type] || null;
   }
+  function swayFrame(g, strip, x, y) {
+    var f = strip[clamp(Math.round(1 + Math.sin(S.t * 1.7 + x * 0.05 + y * 0.03) * 1.25), 0, strip.length - 1)];
+    return f || strip[0];
+  }
   function drawDecorSprite(g, T, d, bf) {
     var spr = decorSprite(T, d, bf); if (!spr) return;
+    if (Array.isArray(spr)) spr = swayFrame(g, spr, d.x, d.y);
     g.drawImage(spr, Math.round(d.x - spr.width / 2), Math.round(d.y - spr.height + 2));
   }
   /* Edge scenery draw: 3-frame strips sway with the wind (shared master box), 2-frame strips pulse a glint / ember.
@@ -3285,6 +3467,7 @@
   }
   function drawSolidSprite(g, T, s, bf) {
     var spr = s.type === 'brazier' ? T.brazier[bf] : s.type === 'vent' ? T.vent[bf] : T[s.type];
+    if (Array.isArray(spr)) spr = swayFrame(g, spr, s.x, s.y);
     if (!spr || spr.getContext === undefined) spr = T.rock;
     g.drawImage(spr, Math.round(s.x - spr.width / 2), Math.round(s.y - spr.height + 2));
   }
@@ -3378,16 +3561,20 @@
     /* flat edge dressing (damp rim highlights, glowing magma fissures) sits over the floor */
     if (room.edge) for (i = 0; i < room.edge.length; i++) { var efl = room.edge[i]; if (efl.flat) drawEdgeSprite(g, T, efl); }
     var bf = (Math.floor(S.t * 7) & 1);
-    /* grounded contact shadows (under everything) */
+    /* grounded contact shadows (under everything): ink pool + 1-tone inner core, integer snapped, flush under feet */
     for (i = 0; i < room.solids.length; i++) { var s0 = room.solids[i]; shadow(g, s0.x, s0.y + 2, (s0.hw || 7) + 2, 3); }
-    for (i = 0; i < room.decor.length; i++) { var d0 = room.decor[i]; if (d0.type === 'palm' || d0.type === 'pine') shadow(g, d0.x, d0.y + 2, 9, 3); else if (d0.type !== 'floe' && d0.type !== 'plank') shadow(g, d0.x, d0.y + 2, 7, 2); }
+    for (i = 0; i < room.decor.length; i++) { var d0 = room.decor[i]; if (d0.type === 'palm' || d0.type === 'pine') shadow(g, d0.x, d0.y + 3, 10, 3); else if (d0.type !== 'floe' && d0.type !== 'plank') shadow(g, d0.x, d0.y + 3, 7, 2); }
     if (room.edge) for (i = 0; i < room.edge.length; i++) { var e0s = room.edge[i]; if (e0s.shadow > 0) shadow(g, e0s.x, e0s.y + 3, e0s.shadow, e0s.shadow > 10 ? 3 : 2); }
-    for (i = 0; i < room.props.length; i++) { var p0 = room.props[i]; if (!p0.dead) shadow(g, p0.x, p0.y + 4, p0.cover ? (p0.upright ? 11 : 12) : 8, 2); }
+    for (i = 0; i < room.props.length; i++) {
+      var p0 = room.props[i]; if (p0.dead) continue;
+      if (p0.cover) shadow(g, p0.x, p0.y + 4, p0.upright ? 10 : 12, p0.upright ? 3 : 2);
+      else shadow(g, p0.x, p0.y + 4, p0.type === 'keg' ? 7 : 8, p0.type === 'keg' ? 2 : 3);
+    }
     for (i = 0; i < room.pickups.length; i++) shadow(g, room.pickups[i].x, room.pickups[i].y + 2, 4, 1);
     if (room.shrine) shadow(g, room.shrine.x, room.shrine.y + 6, 13, 3);
     if (room.payoff && room.payoff.revealed) shadow(g, room.payoff.x, room.payoff.y - 4, 11, 3);
-    for (i = 0; i < room.enemies.length; i++) { var e0 = room.enemies[i]; if (!e0.dead && e0.spawnT <= 0) shadow(g, e0.x, e0.y + 3, e0.kind === 'captain' ? 10 : 8, 3); }
-    shadow(g, P.x, P.y + 5, P.roll > 0 ? 10 : 8, 3);
+    for (i = 0; i < room.enemies.length; i++) { var e0 = room.enemies[i]; if (!e0.dead && e0.spawnT <= 0) shadow(g, e0.x, e0.y + 2, e0.kind === 'captain' ? 11 : 8, 3); }
+    var psh0 = playerShadow(P); shadow(g, psh0.x, psh0.y, psh0.rx, psh0.ry);
     /* Y-sorted draw queue: facades, solids, decor, props, pickups, shrine, payoff, enemies, player */
     var q = [];
     for (ty = 0; ty < GH; ty++) for (tx = 0; tx < GW; tx++) if (isFaceTile(room, tx, ty)) q.push({ y: (ty + 1) * 16, k: 0, a: tx, b: ty });
@@ -3412,7 +3599,7 @@
           var cspr = coverSprite(T, p);
           var cox = Math.round(p.x - cspr.width / 2), coy = Math.round(p.y - cspr.height + (p.upright ? 3 : 6));
           g.drawImage(cspr, cox, coy);
-          if (p.hitT > 0) R(g, 'rgba(255,246,216,0.6)', cox + 3, coy + 3, cspr.width - 6, 2);
+          if (p.hitT > 0) { R(g, OUT, cox + 3, coy + 3, cspr.width - 6, 3); R(g, '#fff6d8', cox + 4, coy + 4, cspr.width - 8, 1); }
           if (!p.upright) { /* flip hint chevron above knocked-over cover */
             var hv = (Math.floor(S.t * 4) & 1);
             PX(g, OUT, p.x - 1, p.y - cspr.height + 1 - hv); PX(g, BRASS_L, p.x, p.y - cspr.height + 2 - hv); PX(g, OUT, p.x + 1, p.y - cspr.height + 1 - hv);
@@ -3420,11 +3607,11 @@
         } else {
           if (p.type === 'keg' && p.fuse > 0) {
             var pul = (Math.floor(S.t * 30) & 1);
-            dithDiscA(g, pul ? '#fff2b0' : '#ff7a1c', p.x, p.y - 2, 13 + pul * 2, 8);
+            dithDiscA(g, '#ff7a1c', p.x, p.y - 2, 13 + pul * 2, 3); dithDiscA(g, '#fff2b0', p.x, p.y - 2, 10 + pul, 6);
           }
           var spr = propSprite(p.type);
           g.drawImage(spr, Math.round(p.x - 8 - (p.hitT > 0 ? 1 : 0)), Math.round(p.y - 14 - (p.hitT > 0 ? 1 : 0)));
-          if (p.hitT > 0) R(g, 'rgba(255,255,255,0.55)', p.x - 5, p.y - 10, 8, 2);
+          if (p.hitT > 0) { R(g, OUT, p.x - 6, p.y - 11, 10, 3); R(g, '#fff6d8', p.x - 5, p.y - 10, 8, 1); }
           if (p.type === 'keg' && p.fuse > 0) { PX(g, '#fff6d8', p.x + ((Math.floor(S.t * 40) & 3) - 2), p.y - 17); PX(g, '#ffd166', p.x, p.y - 19 - (Math.floor(S.t * 24) & 1)); }
         }
       }
@@ -3436,15 +3623,25 @@
     }
     /* iron grates and brass locks at the doorways */
     for (i = 0; i < DIR_LIST.length; i++) { var gd = DIR_LIST[i]; if (room.doors[gd] !== undefined) drawGate(g, room, gd, pal); }
-    /* enemy telegraph overlays */
+    /* enemy telegraph overlays: ink-backed crisp rays, advance chevrons, dotted aim lines and a muzzle glint */
     for (i = 0; i < room.enemies.length; i++) {
       var e = room.enemies[i]; if (e.dead || e.spawnT > 0) continue;
+      var thx = Math.round(e.x), thy = Math.round(e.y);
       if (e.state === 'wind' || e.state === 'fan') {
         var tw = e.state === 'fan' ? 3 : 1;
         for (var fk = -tw; fk <= tw; fk += (tw > 1 ? 1 : 2)) {
           var fa = Math.atan2(e.ty, e.tx) + fk * 0.28;
-          line(g, e.x, e.y - 20, e.x + Math.cos(fa) * 26, e.y - 20 + Math.sin(fa) * 26, OUT, 3);
-          line(g, e.x, e.y - 20, e.x + Math.cos(fa) * 26, e.y - 20 + Math.sin(fa) * 26, fk === 0 ? '#ffd166' : '#ff9a3c', 1);
+          line(g, thx, thy - 20, thx + Math.cos(fa) * 26, thy - 20 + Math.sin(fa) * 26, OUT, 3);
+          line(g, thx, thy - 20, thx + Math.cos(fa) * 26, thy - 20 + Math.sin(fa) * 26, fk === 0 ? '#ffd166' : '#ff9a3c', 1);
+        }
+        if (e.state === 'wind') {
+          var cph = (Math.floor(S.t * 14) & 1);
+          for (var cq = 0; cq < 2; cq++) {
+            var cd2 = 24 + cq * 7 + cph * 2, ccx = Math.round(e.x + e.tx * cd2), ccy = Math.round(e.y - 4 + e.ty * cd2);
+            line(g, ccx - e.ty * 4, ccy + e.tx * 4, ccx + e.tx * 2, ccy + e.ty * 2, OUT, 2);
+            line(g, ccx + e.ty * 4, ccy - e.tx * 4, ccx + e.tx * 2, ccy + e.ty * 2, OUT, 2);
+            PX(g, '#ffd166', ccx + Math.round(e.tx * 2), ccy + Math.round(e.ty * 2));
+          }
         }
       }
       if ((e.kind === 'marksman' || e.kind === 'grunt' || e.kind === 'captain') && e.state === 'aim') {
@@ -3452,11 +3649,12 @@
         for (var k = startK; k < 170; k += 6) {
           var lx = e.x + e.tx * k, ly = e.y - 4 + e.ty * k;
           if (lx < 4 || lx > W - 4 || ly < 4 || ly > H - 4 || pointWall(room, lx, ly)) break;
-          R(g, acol, lx - 1, ly - 1, 2, 2);
-          if ((k / 6) % 4 === 0) PX(g, '#fff6d8', lx, ly);
+          R(g, OUT, lx - 2, ly - 2, 4, 4); PX(g, acol, lx - 1, ly - 1); PX(g, acol, lx, ly); PX(g, acol, lx + 1, ly + 1);
+          if ((k / 6) % 4 === 0) { PX(g, '#fff6d8', lx - 1, ly); PX(g, '#fff6d8', lx, ly - 1); }
         }
-        dithDiscA(g, rgba(acol, 0.6), e.x + e.tx * 10, e.y - 4 + e.ty * 10, 5, 8);
-        PX(g, '#ffffff', e.x + e.tx * 10, e.y - 5 + e.ty * 10);
+        var mxx = Math.round(e.x + e.tx * 10), myy = Math.round(e.y - 4 + e.ty * 10);
+        dithDiscA(g, acol, mxx, myy, 5, 4); dithDiscA(g, acol, mxx, myy, 3, 9);
+        ring(g, mxx, myy, 4, 2, OUT); PX(g, '#ffffff', mxx, myy);
       }
       if (e.kind === 'runner' && e.fuse < 1.2) {
         var pulr = 8 + ((Math.floor(S.t * 18) & 1) ? 2 : 0);
@@ -3473,34 +3671,44 @@
       } else if (b.gun === 'blunderbuss') {
         R(g, OUT, bxi - 2, byi - 2, 4, 4); R(g, b.col || '#ffd166', bxi - 1, byi - 1, 2, 2); PX(g, '#fff6d8', bxi, byi);
       } else {
-        dithDiscA(g, rgba(b.col || '#ffd166', 0.5), b.x - b.vx * 0.02, b.y - b.vy * 0.02, 4, 6);
+        var fhx = Math.round(bxi - b.vx * 0.02), fhy = Math.round(byi - b.vy * 0.02);
+        dithDiscA(g, b.col || '#ffd166', fhx, fhy, 4, 3); dithDiscA(g, b.col || '#ffd166', fhx, fhy, 3, 7);
         R(g, OUT, bxi - 3, byi - 3, 6, 6); R(g, b.col || '#ffd166', bxi - 2, byi - 2, 4, 4); R(g, '#fff6d8', bxi - 1, byi - 1, 2, 2);
       }
     }
-    /* enemy orbs: high-contrast glowing balls with a crisp 1 px #14100d rim */
+    /* enemy orbs: high-contrast balls with stepped dithered halo bands and a crisp 1 px #14100d rim */
     for (i = 0; i < S.eb.length; i++) {
       var eb = S.eb[i], bc = eb.col || '#fff2b0', bx0 = Math.round(eb.x), by0 = Math.round(eb.y);
-      dithDiscA(g, rgba(bc, 0.30), bx0, by0, 10, 4);
-      dithDiscA(g, rgba(bc, 0.5), bx0, by0, 7, 8);
+      dithDiscA(g, bc, bx0, by0, 10, 2); dithDiscA(g, bc, bx0, by0, 8, 4); dithDiscA(g, bc, bx0, by0, 6, 8);
       disc(g, bx0, by0, 5, OUT);
       disc(g, bx0, by0, 4, bc);
       disc(g, bx0, by0, 2, '#ffffff');
       PX(g, '#ffffff', bx0 - 2, by0 - 2); PX(g, bc, bx0 - 3, by0 - 1);
     }
-    /* muzzle flash: sized and shaped per firearm */
+    /* muzzle flash: sized and shaped per firearm (flintlock star, Eye lance, Blunderbuss fan) */
     if (S.muzzle > 0) {
       var mg = gunSpec(S.muzzleGun || S.gun), ml2 = mg.id === 'eye_of_reach' ? 17 : mg.id === 'blunderbuss' ? 14 : 12;
+      var mfrac = clamp(S.muzzle / Math.max(0.01, mg.muzzle), 0, 1), mboost = mfrac > 0.55 ? 1 : 0;
       var mx = Math.round(P.x + P.ax * ml2), my = Math.round(P.y - 4 + P.ay * ml2);
       if (mg.id === 'eye_of_reach') {
-        line(g, mx - P.ax * 7, my - P.ay * 7, mx + P.ax * 10, my + P.ay * 10, OUT, 3);
-        line(g, mx - P.ax * 7, my - P.ay * 7, mx + P.ax * 10, my + P.ay * 10, '#bfe8fb', 1);
-        disc(g, mx, my, 3, OUT); disc(g, mx, my, 2, '#bfe8fb'); PX(g, '#ffffff', mx, my);
+        line(g, mx - P.ax * 7, my - P.ay * 7, mx + P.ax * (10 + mboost * 3), my + P.ay * (10 + mboost * 3), OUT, 3);
+        line(g, mx - P.ax * 7, my - P.ay * 7, mx + P.ax * (10 + mboost * 3), my + P.ay * (10 + mboost * 3), '#bfe8fb', 1);
+        line(g, mx - P.ay * 5, my + P.ax * 5, mx + P.ay * 5, my - P.ax * 5, OUT, 3);
+        line(g, mx - P.ay * 4, my + P.ax * 4, mx + P.ay * 4, my - P.ax * 4, '#bfe8fb', 1);
+        disc(g, mx, my, 4, OUT); disc(g, mx, my, 3, '#bfe8fb'); disc(g, mx, my, 1, '#ffffff');
       } else if (mg.id === 'blunderbuss') {
-        disc(g, mx, my, 8, OUT); disc(g, mx, my, 6, '#ffd166'); disc(g, mx, my, 3, '#fff6d8');
-        for (var mf = -1; mf <= 1; mf++) { var ma = Math.atan2(P.ay, P.ax) + mf * 0.42; line(g, mx, my, mx + Math.cos(ma) * 12, my + Math.sin(ma) * 12, '#fff6d8', 1); }
+        disc(g, mx, my, 8 + mboost, OUT); disc(g, mx, my, 6 + mboost, '#ffd166'); disc(g, mx, my, 4 + mboost, '#ff8a1c'); disc(g, mx, my, 2, '#fff6d8');
+        var mbase = Math.atan2(P.ay, P.ax);
+        for (var mf = -2; mf <= 2; mf++) {
+          var ma = mbase + mf * 0.3; line(g, mx, my, mx + Math.cos(ma) * (11 + mboost * 2), my + Math.sin(ma) * (11 + mboost * 2), OUT, 2);
+          PX(g, mf === 0 ? '#fff6d8' : '#ffd166', mx + Math.round(Math.cos(ma) * (10 + mboost * 2)), my + Math.round(Math.sin(ma) * (10 + mboost * 2)));
+        }
       } else {
-        disc(g, mx, my, 5, OUT); disc(g, mx, my, 3, '#ffd166'); disc(g, mx, my, 2, '#fff6d8');
-        line(g, mx - P.ax * 5, my - P.ay * 5, mx + P.ax * 7, my + P.ay * 7, '#fff6d8', 1);
+        disc(g, mx, my, 5 + mboost, OUT); disc(g, mx, my, 3 + mboost, '#ffd166'); disc(g, mx, my, 2, '#fff6d8');
+        line(g, mx - P.ax * 5, my - P.ay * 5, mx + P.ax * (7 + mboost * 2), my + P.ay * (7 + mboost * 2), OUT, 3);
+        line(g, mx - P.ax * 5, my - P.ay * 5, mx + P.ax * (7 + mboost * 2), my + P.ay * (7 + mboost * 2), '#fff6d8', 1);
+        PX(g, '#ffd166', mx - Math.round(P.ay * (4 + mboost)), my + Math.round(P.ax * (4 + mboost)));
+        PX(g, '#ffd166', mx + Math.round(P.ay * (4 + mboost)), my - Math.round(P.ax * (4 + mboost)));
       }
     }
     /* sword arcs */
@@ -3528,13 +3736,12 @@
       ring(g, rg.x, rg.y, rad, Math.max(0, rad - 4), '#fff6d8');
       if (rad > 4) ring(g, rg.x, rg.y, rad - 1, Math.max(0, rad - 3), rg.col);
     }
-    /* dithered light pools + warm glow */
+    /* stepped dithered light bands (constant composite, no pulsing alpha wash) */
     if (room.light) {
       g.drawImage(room.light.dark, 0, 0);
       g.globalCompositeOperation = 'lighter';
-      g.globalAlpha = 0.62 + 0.06 * Math.sin(S.t * 7.3);
       g.drawImage(room.light.glow, 0, 0);
-      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      g.globalCompositeOperation = 'source-over';
     }
     g.restore();
     /* 360-degree reticle, tracer dots and auto-lock brackets stay above the dithered light pools */
@@ -3566,17 +3773,34 @@
       return;
     }
     var wind = en.state === 'wind' || en.state === 'fan' || (en.kind === 'runner' && en.fuse < 1.0) || (en.state === 'aim' && en.stT < 0.3);
-    var es = enemySpr(en.kind, en.variant, wind);
+    var flashing = (en.flashT || 0) > 0;
+    var es = enemySpr(en.kind, en.variant, wind, flashing);
     var bob2 = Math.round(Math.sin(S.t * 6 + en.bob) * 1);
-    var ex = Math.round(en.x - es.width / 2), ey = Math.round(en.y - es.height + 1 + bob2);
+    var tilt = enemyTilt(en);
+    var ex = Math.round(en.x - es.width / 2), ey = Math.round(en.y - es.height + 1 + bob2 - (en.hitT > 0 ? 1 : 0));
     if (en.state === 'lunge') ey += 1;
-    if (en.hitT > 0) { g.globalAlpha = 0.85; g.drawImage(es, ex, ey - 1); g.globalAlpha = 1; R(g, 'rgba(255,255,255,0.6)', ex + 4, ey + 3, es.width - 8, 3); }
-    else g.drawImage(es, ex, ey);
-    if (en.state === 'wind' || en.state === 'fan') { R(g, OUT, en.x - 4, en.y - es.height - 12, 8, 13); R(g, '#ffd166', en.x - 2, en.y - es.height - 10, 4, 6); R(g, '#ffd166', en.x - 2, en.y - es.height - 3, 4, 3); }
+    drawTiltSprite(g, es, ex, ey, tilt);
+    if (en.state === 'wind' || en.state === 'fan' || (en.state === 'aim' && en.stT < 0.45)) { R(g, OUT, en.x - 4, en.y - es.height - 12, 8, 13); R(g, '#ffd166', en.x - 2, en.y - es.height - 10, 4, 6); R(g, '#ffd166', en.x - 2, en.y - es.height - 3, 4, 3); }
     if (en.kind === 'runner' && en.fuse < 1.4) { PX(g, '#fff6d8', ex + 3 + ((Math.floor(S.t * 30) & 1)), ey + 2 - ((Math.floor(S.t * 22) & 1))); }
     if (en.maxHp > 2 && en.hp < en.maxHp) {
       var bw2 = en.kind === 'captain' ? 26 : 16, bx2 = Math.round(en.x - bw2 / 2), by2 = en.y - es.height - 5;
       R(g, OUT, bx2 - 1, by2 - 1, bw2 + 2, 4); R(g, '#3a1512', bx2, by2, bw2, 2); R(g, '#e2443a', bx2, by2, Math.max(1, Math.round(bw2 * en.hp / en.maxHp)), 2);
+    }
+  }
+  /* Knockback lean: a strong sideways kick leans the body, a pure vertical hit gives a short recoil lean. */
+  function enemyTilt(en) {
+    var kx = en.kx || 0, ky = en.ky || 0, t = Math.round(kx * 0.018);
+    if (Math.abs(kx) < 30 && Math.abs(ky) > 30) t += (ky > 0 ? 1 : -1) * 2;
+    return clamp(t, -3, 3);
+  }
+  /* integer-sliced lean so knockback tilts the whole sprite without blurring the pixel grid */
+  function drawTiltSprite(g, spr, x, y, tilt) {
+    if (!tilt) { g.drawImage(spr, x, y); return; }
+    var h = spr.height, bands = 6, b, y0, y1, f;
+    for (b = 0; b < bands; b++) {
+      y0 = Math.floor(b * h / bands); y1 = Math.floor((b + 1) * h / bands);
+      f = 1 - b / (bands - 1);
+      g.drawImage(spr, 0, y0, spr.width, y1 - y0, x + Math.round(tilt * f), y + y0, spr.width, y1 - y0);
     }
   }
   function drawPlayerSprite(g, P, T) {
@@ -3592,7 +3816,7 @@
     if (blink) return;
     if (rolling) {
       var fl = (Math.floor(S.t * 44) & 1);
-      if (fl) { dithDiscA(g, 'rgba(191,232,251,0.5)', P.x, P.y - 4, 12, 3); }
+      if (fl) { dithDiscA(g, '#bfe8fb', P.x, P.y - 4, 12, 3); dithDiscA(g, '#ffffff', P.x, P.y - 4, 9, 5); }
       g.globalAlpha = fl ? 0.96 : 0.6;
       g.drawImage(ART.roll, Math.round(P.x - 7), Math.round(P.y - 8));
       g.globalAlpha = 1;
@@ -4263,7 +4487,9 @@
       coverBlocks: S.coverBlocks,
       edge: r && r.edge ? edgeInfo(r) : null,
       camX: +S.camX.toFixed(1),
-      enemyList: r ? r.enemies.filter(function (e) { return !e.dead && e.spawnT <= 0; }).map(function (e) { return { x: Math.round(e.x), y: Math.round(e.y), kind: e.kind, hp: e.hp }; }) : [],
+      shadow: P ? (function () { var sh = playerShadow(P); sh.roll = P.roll > 0; sh.core = true; return sh; })() : null,
+      fx: { parts: S.parts.length, muzzleGun: S.muzzle > 0 ? (S.muzzleGun || S.gun) : '', impacts: r && r.decals ? r.decals.filter(function (d) { return d.t === 'impact'; }).length : 0 },
+      enemyList: r ? r.enemies.filter(function (e) { return !e.dead && e.spawnT <= 0; }).map(function (e) { return { x: Math.round(e.x), y: Math.round(e.y), kind: e.kind, hp: e.hp, variant: e.variant, st: e.state, hitT: +e.hitT.toFixed(2), flash: (e.flashT || 0) > 0, tilt: enemyTilt(e), kx: Math.round(e.kx || 0), ky: Math.round(e.ky || 0), tx: +e.tx.toFixed(2), ty: +e.ty.toFixed(2) }; }) : [],
       tiles: r ? (function () { var s = ''; for (var ti = 0; ti < r.tiles.length; ti++) s += r.tiles[ti]; return s; })() : '',
       payoff: r && r.payoff ? { revealed: !!r.payoff.revealed, claimed: !!r.payoff.claimed, x: r.payoff.x, y: r.payoff.y } : null,
       shrine: r && r.shrine ? { used: !!r.shrine.used, x: r.shrine.x, y: r.shrine.y } : null,
@@ -4297,6 +4523,20 @@
     if (!S.rooms) return false;
     for (var i = 0; i < S.rooms.length; i++) S.rooms[i].visited = true;
     return true;
+  }
+  /* Verification hook: land one non-lethal knockback hit on the nearest living enemy so a test can sample flash/tilt. */
+  function poke(dmg, kb) {
+    var room = S.room, P = S.P; if (!room || !P || S.phase !== 'play') return null;
+    var best = null, bd = 1e9, i, e, d;
+    for (i = 0; i < room.enemies.length; i++) {
+      e = room.enemies[i]; if (e.dead || e.spawnT > 0) continue;
+      d = dist(e.x, e.y, P.x, P.y); if (d < bd) { bd = d; best = e; }
+    }
+    if (!best) return null;
+    best.hp = Math.max(best.hp, (dmg || 1) + 1);
+    var dx = best.x - P.x, dy = (best.y - 4) - (P.y - 4), dl = Math.hypot(dx, dy) || 1;
+    damageEnemy(best, dmg || 1, dx / dl, dy / dl, kb || 140);
+    return { kind: best.kind, hp: best.hp, hitT: best.hitT, flash: (best.flashT || 0) > 0, kx: Math.round(best.kx), ky: Math.round(best.ky), dead: best.dead };
   }
   function slay() {
     var room = S.room; if (!room) return 0;
@@ -4382,7 +4622,7 @@
     open: function (o) { if (window.Extras && Extras.open) Extras.open('dungeon', o || {}); else { startRun(o || {}); } },
     close: leaveToIsland2,
     active: function () { return !!S.open; },
-    info: info, warp: warp, reveal: reveal, slay: slay, boom: boom, enemyShot: enemyShot, seams: seams, edge: edgeList,
+    info: info, warp: warp, reveal: reveal, slay: slay, poke: poke, boom: boom, enemyShot: enemyShot, seams: seams, edge: edgeList,
     guns: function () { return ARSENAL_ORDER.map(function (id) { var g = ARSENAL[id]; return { id: g.id, name: g.name, num: g.num, slot: g.slot, cooldown: g.cooldown, speed: g.speed, dmg: g.dmg, pellets: g.pellets, spread: g.spread, life: g.life, kb: g.kb, propDmg: g.propDmg, sight: g.sight, cost: g.cost, desc: g.desc }; }); },
     gun: function () { return S.gun; }, setGun: setGun,
     configFor: function (id, o) { return islandConfig(id, o); },
