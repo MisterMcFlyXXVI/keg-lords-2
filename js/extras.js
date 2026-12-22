@@ -890,7 +890,7 @@
     var e = EV[o.idx], s = LIVE.st = { idx: o.idx, vid: o.vid, mate: o.mate, t: 0, phase: 'intro', res: null, got: [] };
     if (e.id === 'flotsam') {
       s.rx = 300; s.ry = 190; s.limit = 14; s.shots = 0; s.harp = null; s.items = [];
-      for (var i = 0; i < 6; i++) s.items.push(makeFloat(i));
+      for (var i = 0; i < 6; i++) { var f = makeFloat(i); f.y = floatY(f); s.items.push(f); }
     } else if (e.id === 'squall') {
       s.needle = 0; s.v = 0; s.zone = 0; s.limit = 18; s.need = 8; s.gust = rnd(0, 6); s.flash = 0;
     } else {
@@ -905,31 +905,11 @@
   };
   function makeFloat(i) {
     var r = Math.random(), kind = r < 0.55 ? 'crate' : r < 0.82 ? 'bomb' : 'bottle';
-    return { kind: kind, x: 240 + i * 75 + rnd(0, 30), y: ri(150, 255), sp: rnd(20, 36), ph: rnd(0, 6), hit: false, sink: 0 };
+    return { kind: kind, x: 240 + i * 75 + rnd(0, 30), d: ((i * 5) % 6 + Math.random()) / 6, y: 0, sp: rnd(20, 36), ph: rnd(0, 6), hit: false, sink: 0 };
   }
-  function drawFloat(ctx, f, t) {
-    var y = Math.round(f.y + Math.sin(t * 2 + f.ph) * 2), x = Math.round(f.x);
-    if (f.hit) { ctx.globalAlpha = Math.max(0, 1 - f.sink); y += Math.round(f.sink * 8); }
-    if (f.kind === 'crate') {
-      /* waterline foam ring under the drifting crate */
-      for (var a = 0; a < 12; a++) {
-        if (a % 3 === 0) continue;
-        var ang = a / 12 * Math.PI * 2;
-        R(ctx, x + Math.cos(ang) * 11, y + 5 + Math.sin(ang) * 2, 2, 1, a % 2 ? '#bfe8f3' : '#eafcf6');
-      }
-      R(ctx, x - 9, y - 8, 18, 13, '#1b110c'); R(ctx, x - 8, y - 7, 16, 11, '#8b5a2b'); R(ctx, x - 8, y - 7, 16, 2, '#a9743f');
-      R(ctx, x - 8, y - 1, 16, 1, '#6b3f1d'); R(ctx, x - 1, y - 7, 2, 11, '#6b3f1d');
-      R(ctx, x - 8, y - 7, 2, 2, '#9aa7b2'); R(ctx, x + 6, y + 2, 2, 2, '#9aa7b2');
-      R(ctx, x - 7, y - 6, 1, 1, '#f9c74f');
-    } else if (f.kind === 'bomb') {
-      disc(ctx, x, y - 1, 8, '#1b110c'); disc(ctx, x, y - 1, 7, '#2a2a33'); R(ctx, x - 4, y - 5, 3, 2, '#4a5366');
-      R(ctx, x + 1, y - 11, 1, 4, '#8b5a2b'); if (Math.floor(t * 8) % 2) R(ctx, x + 1, y - 13, 2, 2, '#ff9e1b'); else R(ctx, x, y - 13, 2, 2, '#fff275');
-    } else {
-      R(ctx, x - 4, y - 7, 8, 12, '#1b110c'); R(ctx, x - 3, y - 6, 6, 10, '#7ad7a0'); R(ctx, x - 1, y - 10, 2, 4, '#1b110c');
-      R(ctx, x - 1, y - 9, 2, 3, '#8b5a2b'); R(ctx, x - 2, y - 3, 4, 4, '#efe4c8'); R(ctx, x - 3, y - 6, 1, 8, '#c5f5da');
-    }
-    ctx.globalAlpha = 1;
-  }
+  /* a tall phone lifts the horizon so the sea, and the targets, fill the screen */
+  function horizon() { var lv = liveView(); return lv.port ? 130 - clamp(lv.oy - 150, 0, 220) : 130; }
+  function floatY(f) { var top = horizon() + 24; return Math.round(top + f.d * (252 - top)); }
 
   function resolveLive(win, info) {
     var s = LIVE.st, e = EV[s.idx], v = Crew.voyageById ? Crew.voyageById(s.vid) : null;
@@ -992,19 +972,20 @@
     if (e.id === 'flotsam') {
       var sp = 90 * dt;
       if (h.left) s.rx -= sp; if (h.right) s.rx += sp; if (h.up) s.ry -= sp; if (h.down) s.ry += sp;
-      s.rx = clamp(s.rx, 120, 470); s.ry = clamp(s.ry, 135, 290);
-      s.items.forEach(function (f) { f.x -= f.sp * dt; if (f.x < -20) { f.x = 490 + rnd(0, 100); f.y = ri(150, 255); f.hit = false; f.sink = 0; f.kind = makeFloat(0).kind; } if (f.hit) f.sink += dt * 2; });
+      s.rx = clamp(s.rx, 120, 470); s.ry = clamp(s.ry, horizon() + 5, 290);
+      s.items.forEach(function (f) { f.x -= f.sp * dt; if (f.x < -20) { f.x = 490 + rnd(0, 100); f.d = Math.random(); f.hit = false; f.sink = 0; f.kind = makeFloat(0).kind; } if (f.hit) f.sink += dt * 2; f.y = floatY(f); });
       if (s.harp) {
         s.harp.t += dt;
-        if (!s.harp.done && s.harp.t >= 0.28) {
+        if (!s.harp.done && s.harp.t >= 0.22) {
           s.harp.done = true;
+          var best = null, bestD = 0;
           for (var i = 0; i < s.items.length; i++) {
             var f = s.items[i];
-            if (!f.hit && Math.abs(f.x - s.harp.x) < 16 && Math.abs(f.y - s.harp.y) < 14) {
-              f.hit = true; s.got.push(f.kind); sfx('chest'); break;
-            }
+            /* a fingertip-sized catch: 30px either way is over 44 CSS px on a 390-wide phone */
+            var dist = Math.hypot(f.x - s.harp.x, f.y - s.harp.y);
+            if (!f.hit && dist < 30 && (!best || dist < bestD)) { best = f; bestD = dist; }
           }
-          if (!s.got.length || s.harp.miss === undefined) { /* splash only */ }
+          if (best) { best.hit = true; s.harp.hit = true; s.got.push(best.kind); sfx('chest'); }
         }
         if (s.harp.t > 0.6) s.harp = null;
       }
@@ -1052,6 +1033,8 @@
     var e = EV[s.idx], t = M.t, lv = liveView();
     var vw = lv.vw, vh = lv.vh, ox = lv.ox, oy = lv.oy;
     var storm = e.id === 'squall';
+    if (e.id === 'flotsam' && window.Harpoon) Harpoon.backdrop(ctx, lv, t, horizon());
+    else {
     bands(ctx, 0, oy + 130, storm ? ['#1a2230', '#232e40', '#2e3c52', '#3d4f68'] : liveSkyCols(), vw);
     bands(ctx, oy + 130, vh, storm ? ['#17283a', '#132131', '#0f1a28', '#0b131e'] : seaCols(), vw);
     R(ctx, 0, oy + 130, vw, 1, storm ? '#0b131e' : '#caf0f8');
@@ -1060,8 +1043,9 @@
     /* distant clouds */
     var cstep = oy ? Math.round((oy + 60) / 4) : 14, cspan = vw + 140;
     for (var c = 0; c < 4; c++) { var cx = ((t * (6 + c * 2) + c * 150) % cspan) - 70, cy = (oy ? 30 : 40) + c * cstep; R(ctx, cx, cy, 70, 8, storm ? '#0f1520' : '#fdf6e3'); R(ctx, cx + 10, cy - 6, 40, 8, storm ? '#0f1520' : '#fdf6e3'); }
+    }
     ctx.save(); ctx.translate(ox, oy);
-    if (e.id === 'flotsam') drawFlotsam(ctx, s, t);
+    if (e.id === 'flotsam') { if (window.Harpoon) Harpoon.draw(ctx, s, t, lv); }
     else if (e.id === 'squall') drawSquall(ctx, s, t);
     else drawWreckage(ctx, s, t);
     ctx.restore();
@@ -1079,7 +1063,7 @@
       return;
     }
     if (s.phase === 'intro') {
-      var isub = ['SPOT THE FLOATING CARGO!', 'HOLD THE HEADING STEADY!', 'BOARD THE WRECK AND HAUL THE SALVAGE!'][s.idx];
+      var isub = ['TAP CARGO TO HARPOON IT!', 'HOLD THE HEADING STEADY!', 'BOARD THE WRECK AND HAUL THE SALVAGE!'][s.idx];
       var ispec = {
         title: e.name, line2: isub, portLines: [isub],
         buttons: [{ label: 'START', primary: true, fn: function () { if (LIVE.st) { LIVE.st.phase = 'play'; LIVE.st.t = 0; } } }]
@@ -1094,7 +1078,7 @@
       Art.panel(ctx, 6, 6, 340, 46, 'dark');
       Art.text(ctx, e.name + (s.mate ? ' (MATE)' : ''), 14, 12, { color: 'gold', scale: 2, shadow: 'dark' });
       Art.text(ctx, Math.ceil(left) + 'S', 338, 12, { color: 'white', align: 'right', scale: 2, shadow: 'dark' });
-      var pSub = e.id === 'flotsam' ? 'D-PAD OR TAP TO AIM' : e.id === 'squall' ? 'HOLD [A] STEADY THE HELM' : 'WALK THE WRECK  HOLD [A] TO DIG';
+      var pSub = e.id === 'flotsam' ? 'TAP A TARGET TO FIRE' : e.id === 'squall' ? 'HOLD [A] STEADY THE HELM' : 'WALK + HOLD [A] TO DIG';
       Art.text(ctx, pSub, 14, 32, { color: 'teal', scale: 2, shadow: 'dark' });
       if (tally) { Art.panel(ctx, 352, 6, 122, 46, 'dark'); Art.text(ctx, tally, 413, 21, { color: 'gold', align: 'center', scale: 2, shadow: 'dark' }); }
       if (e.id === 'squall') {
@@ -1107,29 +1091,12 @@
     Art.panel(ctx, 6, 6, 300, 30, 'dark');
     T(ctx, e.name + (s.mate ? '  (AS MATE)' : ''), 14, 11, 'gold');
     T(ctx, Math.ceil(left) + 'S LEFT', 298, 11, 'white', 'right');
-    var prompt = e.id === 'flotsam' ? '[A] FIRE HARPOON   D-PAD OR TAP TO AIM' :
+    var prompt = e.id === 'flotsam' ? 'TAP A TARGET TO FIRE' :
       e.id === 'squall' ? 'HOLD [A] STEADY THE HELM' : 'D-PAD WALK THE WRECK   HOLD [A] ON THE LOCKBOX';
     T(ctx, prompt, 14, 24, 'teal');
     if (tally) T(ctx, tally, vw - 10, 42, 'gold', 'right');
   };
   function closeLive() { LIVE.st = null; close('deck'); }
-  function drawFlotsam(ctx, s, t) {
-    /* sloop bow rail with a harpoon gun */
-    R(ctx, 0, 266, 130, 54, '#1b110c'); R(ctx, 0, 268, 128, 52, '#8b5a2b'); R(ctx, 0, 268, 128, 3, '#a9743f');
-    for (var i = 0; i < 128; i += 16) R(ctx, i, 272, 1, 48, '#6b3f1d');
-    R(ctx, 56, 240, 8, 30, '#4a5366'); R(ctx, 54, 236, 12, 8, '#1e222b'); R(ctx, 64, 238, 40, 4, '#4a5366');
-    s.items.forEach(function (f) { drawFloat(ctx, f, t); });
-    if (s.harp) {
-      var k = Math.min(1, s.harp.t / 0.28), hx = 104 + (s.harp.x - 104) * k, hy = 240 + (s.harp.y - 240) * k;
-      for (var q = 0; q < 12; q++) { var u = q / 12 * k; R(ctx, 104 + (s.harp.x - 104) * u, 240 + (s.harp.y - 240) * u, 1, 1, '#efe4c8'); }
-      R(ctx, hx - 2, hy - 1, 5, 3, '#adb5bd'); R(ctx, hx + 2, hy, 2, 1, '#fdf6e3');
-      if (s.harp.t > 0.28) for (var r = 0; r < 3; r++) R(ctx, s.harp.x - 6 + r * 6, s.harp.y + 4 - Math.round((s.harp.t - 0.28) * 20), 2, 1, '#caf0f8');
-    }
-    var rx = Math.round(s.rx), ry = Math.round(s.ry), b = Math.floor(t * 4) % 2;
-    ctx.fillStyle = b ? '#fff275' : '#f9c74f';
-    ctx.fillRect(rx - 10, ry, 7, 1); ctx.fillRect(rx + 4, ry, 7, 1); ctx.fillRect(rx, ry - 10, 1, 7); ctx.fillRect(rx, ry + 4, 1, 7);
-    R(ctx, rx - 1, ry - 1, 3, 3, '#c1121f');
-  }
   function drawSquall(ctx, s, t) {
     /* rain */
     for (var i = 0; i < 70; i++) { var rx = (i * 53 + Math.floor(t * 380)) % 500 - 10, ry = (i * 97 + Math.floor(t * 520)) % 330; R(ctx, rx, ry, 1, 5, '#7a97b8'); }
@@ -1230,7 +1197,14 @@
   LIVE.A = function () { var s = LIVE.st; if (!s) return;
     if (s.phase === 'play' && EV[s.idx].id === 'flotsam' && !s.harp) { s.harp = { x: s.rx, y: s.ry, t: 0, done: false }; sfx('cannon'); }
   };
-  LIVE.tap = function (x, y) { var s = LIVE.st; if (s && s.phase === 'play' && EV[s.idx].id === 'flotsam') { var lv = liveView(); s.rx = clamp(x - lv.ox, 120, 470); s.ry = clamp(y - lv.oy, 135, 290); } };
+  /* tap a target to fire at it; taps while the line is still out are ignored */
+  LIVE.tap = function (x, y) {
+    var s = LIVE.st; if (!s || s.phase !== 'play' || EV[s.idx].id !== 'flotsam' || s.harp) return;
+    var lv = liveView(); s.rx = clamp(x - lv.ox, 120, 470); s.ry = clamp(y - lv.oy, horizon() + 5, 290);
+    LIVE.A();
+  };
+  /* squall and wreckage are played with A and the D-pad; the harpoon is played by tapping */
+  function liveNeedsPad() { var s = LIVE.st; return !!(s && s.phase === 'play' && EV[s.idx].id !== 'flotsam'); }
   LIVE.back = function () {
     var s = LIVE.st; if (!s) { close('deck'); return; }
     if (s.phase === 'result') closeLive();
@@ -1570,7 +1544,7 @@
 
   window.Extras = {
     S: function () { return S; }, save: save, register: register, open: open, close: close, active: active, overWorld: overWorld,
-    freezesVoyage: freezesVoyage, prev: function () { return M.prev; }, current: function () { return M.mode; }, labelLines: labelLines,
+    freezesVoyage: freezesVoyage, prev: function () { return M.prev; }, current: function () { return M.mode; }, labelLines: labelLines, liveNeedsPad: liveNeedsPad,
     frame: frame, update: update, draw: draw, pressA: pressA, releaseA: releaseA, pressB: pressB, back: back, nav: nav, tap: tap,
     world: world, stat: stat, flag: markFlag, todayKey: todayKey, dailyRoll: dailyRoll,
     fieldList: function (l, a, b, c, d) { eachW(function (m) { if (m.actors) m.actors(l, a, b, c, d); }); },
