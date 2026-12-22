@@ -1424,7 +1424,7 @@
       G.state === 'map' || G.state === 'deck' || G.state === 'voyage' || G.state === 'crew' || G.state === 'tally' ||
       G.state === 'restore' || G.state === 'voyagelog' || G.state === 'dialog' ||
       G.state === 'commend' || G.state === 'emissary' || G.state === 'shipname' || G.state === 'arcscroll' ||
-      !!(xm && PAD_FREE_EXTRAS[xm]);
+      !!(xm && PAD_FREE_EXTRAS[xm] && !(xm === 'live' && Extras.liveNeedsPad && Extras.liveNeedsPad()));
     /* SPY / MUSIC / MAP belong to the open-sea HUD only: every overlay owns the whole screen and
        its own close button, so the DOM cluster never sits on a tab row or steals a close tap.
        Landfall and the optional encounter prompt dock a ribbon across the top, so the cluster steps
