@@ -1,0 +1,1200 @@
+{
+  "when": "2026-12-22T03:30:06.758Z",
+  "views": [
+    {
+      "name": "844x390",
+      "vw": 693,
+      "vh": 320,
+      "mobile": true
+    },
+    {
+      "name": "390x844",
+      "vw": 480,
+      "vh": 1039,
+      "mobile": true
+    }
+  ],
+  "shots": [
+    "844-dig-active.png",
+    "844-dig-result.png",
+    "844-vault-active.png",
+    "844-vault-result.png",
+    "844-duel-active.png",
+    "844-duel-result.png",
+    "844-soothe-active.png",
+    "844-soothe-result.png",
+    "844-lockpick-active.png",
+    "844-lockpick-result.png",
+    "844-fishing-cast.png",
+    "844-fishing-tension.png",
+    "844-fishing-trophy.png",
+    "844-galley-raw.png",
+    "844-galley-seared.png",
+    "844-galley-golden.png",
+    "844-galley-burnt.png",
+    "844-flotsam-active.png",
+    "844-flotsam-harpoon.png",
+    "844-flotsam-result.png",
+    "844-naval-telegraph.png",
+    "844-naval-jaw-interrupt.png",
+    "844-naval-ammo-reticle.png",
+    "844-naval-result.png",
+    "844-story-riddle.png",
+    "844-story-duel.png",
+    "390-dig-active.png",
+    "390-dig-result.png",
+    "390-vault-active.png",
+    "390-vault-result.png",
+    "390-duel-active.png",
+    "390-duel-result.png",
+    "390-soothe-active.png",
+    "390-soothe-result.png",
+    "390-lockpick-active.png",
+    "390-lockpick-result.png",
+    "390-fishing-cast.png",
+    "390-fishing-tension.png",
+    "390-fishing-trophy.png",
+    "390-galley-raw.png",
+    "390-galley-seared.png",
+    "390-galley-golden.png",
+    "390-galley-burnt.png",
+    "390-flotsam-active.png",
+    "390-flotsam-harpoon.png",
+    "390-flotsam-result.png",
+    "390-naval-telegraph.png",
+    "390-naval-jaw-interrupt.png",
+    "390-naval-ammo-reticle.png",
+    "390-naval-result.png",
+    "390-story-riddle.png",
+    "390-story-duel.png"
+  ],
+  "captures": [
+    {
+      "view": "844x390",
+      "viewport": "844x390",
+      "file": "844-dig-active.png",
+      "id": "dig-active",
+      "group": "Minigames",
+      "title": "Dig - active sweet-spot strike",
+      "detail": "{\"kind\":\"dig\",\"tier\":1,\"name\":\"PLUNDER VALLEY BURIED CACHE\"}"
+    },
+    {
+      "view": "844x390",
+      "viewport": "844x390",
+      "file": "844-dig-result.png",
+      "id": "dig-result",
+      "group": "Minigames",
+      "title": "Dig - result ribbon (win)",
+      "detail": "{\"phase\":\"done\",\"hit\":true,\"paid\":128,\"latched\":\"win\"}"
+    },
+    {
+      "view": "844x390",
+      "viewport": "844x390",
+      "file": "844-vault-active.png",
+      "id": "vault-active",
+      "group": "Minigames",
+      "title": "Riddle Vault - active rings + riddle",
+      "detail": "{\"kind\":\"vault\",\"riddle\":\"THREE NOTCHES. THREE PACES.\",\"rings\":3,\"time\":17.7}"
+    },
+    {
+      "view": "844x390",
+      "viewport": "844x390",
+      "file": "844-vault-result.png",
+      "id": "vault-result",
+      "group": "Minigames",
+      "title": "Riddle Vault - result ribbon (win)",
+      "detail": "{\"phase\":\"done\",\"hit\":true,\"paid\":113,\"turns\":7}"
+    },
+    {
+      "view": "844x390",
+      "viewport": "844x390",
+      "file": "844-duel-active.png",
+      "id": "duel-active",
+      "group": "Minigames",
+      "title": "Captain Duel - active parry window",
+      "detail": "{\"kind\":\"duel\",\"variant\":\"gilded\",\"lord\":false}"
+    },
+    {
+      "view": "844x390",
+      "viewport": "844x390",
+      "file": "844-duel-result.png",
+      "id": "duel-result",
+      "group": "Minigames",
+      "title": "Captain Duel - result ribbon (win)",
+      "detail": "{\"phase\":\"done\",\"hit\":true,\"paid\":144,\"parries\":3,\"dodges\":0,\"foe\":-1}"
+    },
+    {
+      "view": "844x390",
+      "viewport": "844x390",
+      "file": "844-soothe-active.png",
+      "id": "soothe-active",
+      "group": "Minigames",
+      "title": "Shanty-Soothe - active lanes + beat line",
+      "detail": "{\"stage\":\"shanty\",\"need\":6,\"line\":168}"
+    },
+    {
+      "view": "844x390",
+      "viewport": "844x390",
+      "file": "844-soothe-result.png",
+      "id": "soothe-result",
+      "group": "Minigames",
+      "title": "Shanty-Soothe - result ribbon (win)",
+      "detail": "{\"phase\":\"done\",\"hit\":true,\"paid\":90,\"calm\":1}"
+    },
+    {
+      "view": "844x390",
+      "viewport": "844x390",
+      "file": "844-lockpick-active.png",
+      "id": "lockpick-active",
+      "group": "Minigames",
+      "title": "Lockpick - active pin + shear line",
+      "detail": "{\"kind\":\"lock\",\"curse\":null,\"stage\":\"pick\",\"pins\":3,\"picks\":3}"
+    },
+    {
+      "view": "844x390",
+      "viewport": "844x390",
+      "file": "844-lockpick-result.png",
+      "id": "lockpick-result",
+      "group": "Minigames",
+      "title": "Lockpick - result ribbon (win)",
+      "detail": "{\"phase\":\"done\",\"hit\":true,\"paid\":88,\"active\":3}"
+    },
+    {
+      "view": "844x390",
+      "viewport": "844x390",
+      "file": "844-fishing-cast.png",
+      "id": "fishing-cast",
+      "group": "Sea & Shore",
+      "title": "Rail Fishing - cast",
+      "detail": "{\"phase\":\"cast\",\"castT\":0.17,\"bx\":172,\"by\":176}"
+    },
+    {
+      "view": "844x390",
+      "viewport": "844x390",
+      "file": "844-fishing-tension.png",
+      "id": "fishing-tension",
+      "group": "Sea & Shore",
+      "title": "Rail Fishing - tension fight",
+      "detail": "{\"phase\":\"fight\",\"tension\":0.86,\"prog\":0.44,\"hard\":true,\"pull\":-1,\"fish\":\"Sand ANCESTOR\"}"
+    },
+    {
+      "view": "844x390",
+      "viewport": "844x390",
+      "file": "844-fishing-trophy.png",
+      "id": "fishing-trophy",
+      "group": "Sea & Shore",
+      "title": "Rail Fishing - trophy result ribbon",
+      "detail": "{\"phase\":\"result\",\"tr\":true,\"val\":113,\"size\":75}"
+    },
+    {
+      "view": "844x390",
+      "viewport": "844x390",
+      "file": "844-galley-raw.png",
+      "id": "galley-raw",
+      "group": "Sea & Shore",
+      "title": "Galley Skillet - RAW state (t=0.9s)",
+      "detail": "{\"t\":0.98,\"item\":\"fin_crimson\",\"msg\":\"SIZZLE... PULL IN THE GOLD WINDOW\"}"
+    },
+    {
+      "view": "844x390",
+      "viewport": "844x390",
+      "file": "844-galley-seared.png",
+      "id": "galley-seared",
+      "group": "Sea & Shore",
+      "title": "Galley Skillet - SEARED state (t=2.8s)",
+      "detail": "{\"t\":2.88,\"item\":\"fin_crimson\",\"msg\":\"SIZZLE... PULL IN THE GOLD WINDOW\"}"
+    },
+    {
+      "view": "844x390",
+      "viewport": "844x390",
+      "file": "844-galley-golden.png",
+      "id": "galley-golden",
+      "group": "Sea & Shore",
+      "title": "Galley Skillet - GOLDEN state (t=4.6s)",
+      "detail": "{\"t\":4.67,\"item\":\"fin_crimson\",\"msg\":\"SIZZLE... PULL IN THE GOLD WINDOW\"}"
+    },
+    {
+      "view": "844x390",
+      "viewport": "844x390",
+      "file": "844-galley-burnt.png",
+      "id": "galley-burnt",
+      "group": "Sea & Shore",
+      "title": "Galley Skillet - BURNT state (t=6.05s)",
+      "detail": "{\"t\":6.13,\"item\":\"fin_crimson\",\"msg\":\"SIZZLE... PULL IN THE GOLD WINDOW\"}"
+    },
+    {
+      "view": "844x390",
+      "viewport": "844x390",
+      "file": "844-flotsam-active.png",
+      "id": "flotsam-active",
+      "group": "Sea & Shore",
+      "title": "Harpoon / Flotsam - active reticle + cargo",
+      "detail": "{\"phase\":\"play\",\"items\":6,\"target\":{\"x\":142,\"y\":161,\"kind\":\"crate\"}}"
+    },
+    {
+      "view": "844x390",
+      "viewport": "844x390",
+      "file": "844-flotsam-harpoon.png",
+      "id": "flotsam-harpoon",
+      "group": "Sea & Shore",
+      "title": "Harpoon / Flotsam - harpoon in flight",
+      "detail": "{\"harp\":{\"t\":0.1,\"done\":false},\"got\":0}"
+    },
+    {
+      "view": "844x390",
+      "viewport": "844x390",
+      "file": "844-flotsam-result.png",
+      "id": "flotsam-result",
+      "group": "Sea & Shore",
+      "title": "Harpoon / Flotsam - result ribbon",
+      "detail": "{\"win\":true,\"gold\":48,\"msg\":\"HARPOONED 1 CRATE (+48g), +1 SPECIAL SHOT.\"}"
+    },
+    {
+      "view": "844x390",
+      "viewport": "844x390",
+      "file": "844-naval-telegraph.png",
+      "id": "naval-telegraph",
+      "group": "Sea & Shore",
+      "title": "Naval Battle - Megalodon submerge telegraph",
+      "detail": "{\"type\":\"meg-submerge\",\"lane\":0,\"label\":\"FIN LOCK: PORT LANE 0.9S\",\"cue\":\"BRACE [B]\",\"warn\":0.88,\"laneX\":136}"
+    },
+    {
+      "view": "844x390",
+      "viewport": "844x390",
+      "file": "844-naval-jaw-interrupt.png",
+      "id": "naval-jaw-interrupt",
+      "group": "Sea & Shore",
+      "title": "Naval Battle - Megalodon jaw interrupt",
+      "detail": "{\"phase\":\"stunned\",\"result\":\"JAW CRIT!\",\"hitStopMs\":40}"
+    },
+    {
+      "view": "844x390",
+      "viewport": "844x390",
+      "file": "844-naval-ammo-reticle.png",
+      "id": "naval-ammo-reticle",
+      "group": "Sea & Shore",
+      "title": "Naval Battle - Chainshot reticle + guide readout",
+      "detail": "{\"ammo\":\"chain\",\"guide\":{\"id\":\"chain\",\"short\":\"CHAIN\",\"hull\":0.6,\"speed\":380,\"drop\":1,\"guide\":\"MAST LOCK\",\"role\":\"LOCK / PIN\",\"cool\":\"#9aa7b0\"},\"target\":{\"x\":259,\"y\":176}}"
+    },
+    {
+      "view": "844x390",
+      "viewport": "844x390",
+      "file": "844-naval-result.png",
+      "id": "naval-result",
+      "group": "Sea & Shore",
+      "title": "Naval Battle - result ribbon (win)",
+      "detail": "{\"phase\":\"won\",\"win\":true}"
+    },
+    {
+      "view": "844x390",
+      "viewport": "844x390",
+      "file": "844-story-riddle.png",
+      "id": "story-riddle",
+      "group": "Story Overlays",
+      "title": "Story Riddle site (story.js) - active",
+      "detail": "{\"mode\":\"storypuzzle\"}"
+    },
+    {
+      "view": "844x390",
+      "viewport": "844x390",
+      "file": "844-story-duel.png",
+      "id": "story-duel",
+      "group": "Story Overlays",
+      "title": "Story hoarder duel (story.js) - active",
+      "detail": "{\"mode\":\"storyduel\",\"hot\":3}"
+    },
+    {
+      "view": "390x844",
+      "viewport": "390x844",
+      "file": "390-dig-active.png",
+      "id": "dig-active",
+      "group": "Minigames",
+      "title": "Dig - active sweet-spot strike",
+      "detail": "{\"kind\":\"dig\",\"tier\":1,\"name\":\"PLUNDER VALLEY BURIED CACHE\"}"
+    },
+    {
+      "view": "390x844",
+      "viewport": "390x844",
+      "file": "390-dig-result.png",
+      "id": "dig-result",
+      "group": "Minigames",
+      "title": "Dig - result ribbon (win)",
+      "detail": "{\"phase\":\"done\",\"hit\":true,\"paid\":128,\"latched\":\"win\"}"
+    },
+    {
+      "view": "390x844",
+      "viewport": "390x844",
+      "file": "390-vault-active.png",
+      "id": "vault-active",
+      "group": "Minigames",
+      "title": "Riddle Vault - active rings + riddle",
+      "detail": "{\"kind\":\"vault\",\"riddle\":\"THREE NOTCHES. THREE PACES.\",\"rings\":3,\"time\":17.7}"
+    },
+    {
+      "view": "390x844",
+      "viewport": "390x844",
+      "file": "390-vault-result.png",
+      "id": "vault-result",
+      "group": "Minigames",
+      "title": "Riddle Vault - result ribbon (win)",
+      "detail": "{\"phase\":\"done\",\"hit\":true,\"paid\":113,\"turns\":7}"
+    },
+    {
+      "view": "390x844",
+      "viewport": "390x844",
+      "file": "390-duel-active.png",
+      "id": "duel-active",
+      "group": "Minigames",
+      "title": "Captain Duel - active parry window",
+      "detail": "{\"kind\":\"duel\",\"variant\":\"gilded\",\"lord\":false}"
+    },
+    {
+      "view": "390x844",
+      "viewport": "390x844",
+      "file": "390-duel-result.png",
+      "id": "duel-result",
+      "group": "Minigames",
+      "title": "Captain Duel - result ribbon (win)",
+      "detail": "{\"phase\":\"done\",\"hit\":true,\"paid\":144,\"parries\":3,\"dodges\":0,\"foe\":-1}"
+    },
+    {
+      "view": "390x844",
+      "viewport": "390x844",
+      "file": "390-soothe-active.png",
+      "id": "soothe-active",
+      "group": "Minigames",
+      "title": "Shanty-Soothe - active lanes + beat line",
+      "detail": "{\"stage\":\"shanty\",\"need\":6,\"line\":168}"
+    },
+    {
+      "view": "390x844",
+      "viewport": "390x844",
+      "file": "390-soothe-result.png",
+      "id": "soothe-result",
+      "group": "Minigames",
+      "title": "Shanty-Soothe - result ribbon (win)",
+      "detail": "{\"phase\":\"done\",\"hit\":true,\"paid\":90,\"calm\":1}"
+    },
+    {
+      "view": "390x844",
+      "viewport": "390x844",
+      "file": "390-lockpick-active.png",
+      "id": "lockpick-active",
+      "group": "Minigames",
+      "title": "Lockpick - active pin + shear line",
+      "detail": "{\"kind\":\"lock\",\"curse\":null,\"stage\":\"pick\",\"pins\":3,\"picks\":3}"
+    },
+    {
+      "view": "390x844",
+      "viewport": "390x844",
+      "file": "390-lockpick-result.png",
+      "id": "lockpick-result",
+      "group": "Minigames",
+      "title": "Lockpick - result ribbon (win)",
+      "detail": "{\"phase\":\"done\",\"hit\":true,\"paid\":88,\"active\":3}"
+    },
+    {
+      "view": "390x844",
+      "viewport": "390x844",
+      "file": "390-fishing-cast.png",
+      "id": "fishing-cast",
+      "group": "Sea & Shore",
+      "title": "Rail Fishing - cast",
+      "detail": "{\"phase\":\"cast\",\"castT\":0.17,\"bx\":181,\"by\":177}"
+    },
+    {
+      "view": "390x844",
+      "viewport": "390x844",
+      "file": "390-fishing-tension.png",
+      "id": "fishing-tension",
+      "group": "Sea & Shore",
+      "title": "Rail Fishing - tension fight",
+      "detail": "{\"phase\":\"fight\",\"tension\":0.86,\"prog\":0.44,\"hard\":true,\"pull\":-1,\"fish\":\"Starlight ANCESTOR\"}"
+    },
+    {
+      "view": "390x844",
+      "viewport": "390x844",
+      "file": "390-fishing-trophy.png",
+      "id": "fishing-trophy",
+      "group": "Sea & Shore",
+      "title": "Rail Fishing - trophy result ribbon",
+      "detail": "{\"phase\":\"result\",\"tr\":true,\"val\":121,\"size\":93}"
+    },
+    {
+      "view": "390x844",
+      "viewport": "390x844",
+      "file": "390-galley-raw.png",
+      "id": "galley-raw",
+      "group": "Sea & Shore",
+      "title": "Galley Skillet - RAW state (t=0.9s)",
+      "detail": "{\"t\":0.98,\"item\":\"fin_crimson\",\"msg\":\"SIZZLE... PULL IN THE GOLD WINDOW\"}"
+    },
+    {
+      "view": "390x844",
+      "viewport": "390x844",
+      "file": "390-galley-seared.png",
+      "id": "galley-seared",
+      "group": "Sea & Shore",
+      "title": "Galley Skillet - SEARED state (t=2.8s)",
+      "detail": "{\"t\":2.87,\"item\":\"fin_crimson\",\"msg\":\"SIZZLE... PULL IN THE GOLD WINDOW\"}"
+    },
+    {
+      "view": "390x844",
+      "viewport": "390x844",
+      "file": "390-galley-golden.png",
+      "id": "galley-golden",
+      "group": "Sea & Shore",
+      "title": "Galley Skillet - GOLDEN state (t=4.6s)",
+      "detail": "{\"t\":4.67,\"item\":\"fin_crimson\",\"msg\":\"SIZZLE... PULL IN THE GOLD WINDOW\"}"
+    },
+    {
+      "view": "390x844",
+      "viewport": "390x844",
+      "file": "390-galley-burnt.png",
+      "id": "galley-burnt",
+      "group": "Sea & Shore",
+      "title": "Galley Skillet - BURNT state (t=6.05s)",
+      "detail": "{\"t\":6.13,\"item\":\"fin_crimson\",\"msg\":\"SIZZLE... PULL IN THE GOLD WINDOW\"}"
+    },
+    {
+      "view": "390x844",
+      "viewport": "390x844",
+      "file": "390-flotsam-active.png",
+      "id": "flotsam-active",
+      "group": "Sea & Shore",
+      "title": "Harpoon / Flotsam - active reticle + cargo",
+      "detail": "{\"phase\":\"play\",\"items\":6,\"target\":{\"x\":144,\"y\":-55,\"kind\":\"bomb\"}}"
+    },
+    {
+      "view": "390x844",
+      "viewport": "390x844",
+      "file": "390-flotsam-harpoon.png",
+      "id": "flotsam-harpoon",
+      "group": "Sea & Shore",
+      "title": "Harpoon / Flotsam - harpoon in flight",
+      "detail": "{\"harp\":{\"t\":0.1,\"done\":false},\"got\":0}"
+    },
+    {
+      "view": "390x844",
+      "viewport": "390x844",
+      "file": "390-flotsam-result.png",
+      "id": "flotsam-result",
+      "group": "Sea & Shore",
+      "title": "Harpoon / Flotsam - result ribbon",
+      "detail": "{\"win\":true,\"gold\":0,\"msg\":\"HARPOONED 0 CRATES (+0g), 1 FIREBOMB.\"}"
+    },
+    {
+      "view": "390x844",
+      "viewport": "390x844",
+      "file": "390-naval-telegraph.png",
+      "id": "naval-telegraph",
+      "group": "Sea & Shore",
+      "title": "Naval Battle - Megalodon submerge telegraph",
+      "detail": "{\"type\":\"meg-submerge\",\"lane\":0,\"label\":\"FIN LOCK: PORT LANE 0.9S\",\"cue\":\"BRACE [B]\",\"warn\":0.88,\"laneX\":136}"
+    },
+    {
+      "view": "390x844",
+      "viewport": "390x844",
+      "file": "390-naval-jaw-interrupt.png",
+      "id": "naval-jaw-interrupt",
+      "group": "Sea & Shore",
+      "title": "Naval Battle - Megalodon jaw interrupt",
+      "detail": "{\"phase\":\"stunned\",\"result\":\"JAW CRIT!\",\"hitStopMs\":40}"
+    },
+    {
+      "view": "390x844",
+      "viewport": "390x844",
+      "file": "390-naval-ammo-reticle.png",
+      "id": "naval-ammo-reticle",
+      "group": "Sea & Shore",
+      "title": "Naval Battle - Chainshot reticle + guide readout",
+      "detail": "{\"ammo\":\"chain\",\"guide\":{\"id\":\"chain\",\"short\":\"CHAIN\",\"hull\":0.6,\"speed\":380,\"drop\":1,\"guide\":\"MAST LOCK\",\"role\":\"LOCK / PIN\",\"cool\":\"#9aa7b0\"},\"target\":{\"x\":259,\"y\":176}}"
+    },
+    {
+      "view": "390x844",
+      "viewport": "390x844",
+      "file": "390-naval-result.png",
+      "id": "naval-result",
+      "group": "Sea & Shore",
+      "title": "Naval Battle - result ribbon (win)",
+      "detail": "{\"phase\":\"won\",\"win\":true}"
+    },
+    {
+      "view": "390x844",
+      "viewport": "390x844",
+      "file": "390-story-riddle.png",
+      "id": "story-riddle",
+      "group": "Story Overlays",
+      "title": "Story Riddle site (story.js) - active",
+      "detail": "{\"mode\":\"storypuzzle\"}"
+    },
+    {
+      "view": "390x844",
+      "viewport": "390x844",
+      "file": "390-story-duel.png",
+      "id": "story-duel",
+      "group": "Story Overlays",
+      "title": "Story hoarder duel (story.js) - active",
+      "detail": "{\"mode\":\"storyduel\",\"hot\":3}"
+    }
+  ],
+  "checks": [
+    {
+      "view": "844x390",
+      "name": "844x390 dig opens from hotspot DIG as kind dig",
+      "ok": true,
+      "detail": "{\"kind\":\"dig\",\"tier\":1,\"name\":\"PLUNDER VALLEY BURIED CACHE\"}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 dig minigame tap zones >=44 CSS px",
+      "ok": true,
+      "detail": "{\"n\":1,\"bad\":[],\"overflow\":false}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 dig latches win on the third strike and pays the reward",
+      "ok": true,
+      "detail": "{\"phase\":\"done\",\"hit\":true,\"paid\":128,\"latched\":\"win\"}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 dig exit state: mode diorama, overlay cleared",
+      "ok": true,
+      "detail": "{\"mode\":\"diorama\",\"state\":\"play\",\"active\":true,\"challenge\":false,\"mg\":false,\"extras\":false}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 riddle hotspot on an ancient isle opens the Riddle Vault (kind vault + riddle line)",
+      "ok": true,
+      "detail": "{\"kind\":\"vault\",\"riddle\":\"THREE NOTCHES. THREE PACES.\",\"rings\":3,\"time\":17.7}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 vault minigame tap zones >=44 CSS px",
+      "ok": true,
+      "detail": "{\"n\":13,\"bad\":[],\"overflow\":false}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 vault rings turn to north and latch the win",
+      "ok": true,
+      "detail": "{\"tap\":{\"solved\":true,\"turns\":7},\"res\":{\"phase\":\"done\",\"hit\":true,\"paid\":113,\"turns\":7}}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 vault exit state: mode diorama, overlay cleared",
+      "ok": true,
+      "detail": "{\"mode\":\"diorama\",\"state\":\"play\",\"active\":true,\"challenge\":false,\"mg\":false,\"extras\":false}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 captain hotspot opens the duel (kind duel)",
+      "ok": true,
+      "detail": "{\"kind\":\"duel\",\"variant\":\"gilded\",\"lord\":false}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 duel minigame tap zones >=44 CSS px",
+      "ok": false,
+      "detail": "{\"n\":1,\"bad\":[{\"w\":844,\"h\":0,\"x\":0,\"y\":0}],\"overflow\":false}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 duel parry + riposte x3 latches the win",
+      "ok": true,
+      "detail": "{\"phase\":\"done\",\"hit\":true,\"paid\":144,\"parries\":3,\"dodges\":0,\"foe\":-1}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 duel exit state: mode diorama, overlay cleared",
+      "ok": true,
+      "detail": "{\"mode\":\"diorama\",\"state\":\"play\",\"active\":true,\"challenge\":false,\"mg\":false,\"extras\":false}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 cursed chest lock starts as pin-tumbler stage before the shanty",
+      "ok": true,
+      "detail": "{\"kind\":\"lock\",\"curse\":\"sorrow\",\"stage\":\"pick\"}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 setting every pin opens the Shanty-Soothe stage",
+      "ok": true,
+      "detail": "{\"stage\":\"shanty\",\"need\":6,\"line\":168}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 soothe minigame tap zones >=44 CSS px",
+      "ok": true,
+      "detail": "{\"n\":1,\"bad\":[],\"overflow\":false}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 shanty notes on the beat fill calm and latch the win",
+      "ok": true,
+      "detail": "{\"hits\":{\"hit\":6,\"calm\":1,\"won\":true},\"res\":{\"phase\":\"done\",\"hit\":true,\"paid\":90,\"calm\":1}}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 soothe exit state: mode diorama, overlay cleared",
+      "ok": true,
+      "detail": "{\"mode\":\"diorama\",\"state\":\"play\",\"active\":true,\"challenge\":false,\"mg\":false,\"extras\":false}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 clean lock hotspot opens Lockpick (kind lock, pick stage, no curse)",
+      "ok": true,
+      "detail": "{\"kind\":\"lock\",\"curse\":null,\"stage\":\"pick\",\"pins\":3,\"picks\":3}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 lockpick minigame tap zones >=44 CSS px",
+      "ok": true,
+      "detail": "{\"n\":1,\"bad\":[],\"overflow\":false}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 all pins set latches the lockpick win",
+      "ok": true,
+      "detail": "{\"phase\":\"done\",\"hit\":true,\"paid\":88,\"active\":3}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 lockpick exit state: mode diorama, overlay cleared",
+      "ok": true,
+      "detail": "{\"mode\":\"diorama\",\"state\":\"play\",\"active\":true,\"challenge\":false,\"mg\":false,\"extras\":false}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 lockpick loss is latched: a tap after the last pick snaps is ignored (no pin set)",
+      "ok": false,
+      "detail": "{\"event\":{\"picks\":0,\"active\":1,\"set\":true},\"out\":{\"phase\":\"done\",\"hit\":false,\"active\":1,\"set\":true}}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 lockpick loss exit state: mode diorama, overlay cleared",
+      "ok": true,
+      "detail": "{\"mode\":\"diorama\",\"state\":\"play\",\"active\":true,\"challenge\":false,\"mg\":false,\"extras\":false}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 fishing ready touch targets >=44 CSS px, inside viewport, clear of touch pads",
+      "ok": false,
+      "detail": "{\"vw\":693,\"vh\":320,\"n\":1,\"bad\":[{\"label\":\"tap\",\"drawnW\":70.6,\"drawnH\":26.8,\"tapW\":70.6,\"tapH\":32.9,\"inside\":true,\"overlapPad\":false}],\"overflow\":false}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 rail fishing casts from ready (phase cast, rod bend, flight)",
+      "ok": true,
+      "detail": "{\"phase\":\"cast\",\"castT\":0.17,\"bx\":172,\"by\":176}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 rail fishing enters the tension fight with pull direction + fish",
+      "ok": true,
+      "detail": "{\"phase\":\"fight\",\"tension\":0.86,\"prog\":0.44,\"hard\":true,\"pull\":-1,\"fish\":\"Sand ANCESTOR\"}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 fishing tension touch targets >=44 CSS px, inside viewport, clear of touch pads",
+      "ok": false,
+      "detail": "{\"vw\":693,\"vh\":320,\"n\":1,\"bad\":[{\"label\":\"tap\",\"drawnW\":70.6,\"drawnH\":26.8,\"tapW\":70.6,\"tapH\":32.9,\"inside\":true,\"overlapPad\":false}],\"overflow\":false}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 rail fishing trophy result carries tr=true, size and value",
+      "ok": true,
+      "detail": "{\"phase\":\"result\",\"tr\":true,\"val\":113,\"size\":75}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 fishing trophy result touch targets >=44 CSS px, inside viewport, clear of touch pads",
+      "ok": true,
+      "detail": "{\"vw\":693,\"vh\":320,\"n\":2,\"bad\":[],\"overflow\":false}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 rail fishing exit state: mode sail, play state, overlay cleared, fishing state reset",
+      "ok": false,
+      "detail": "{\"state\":\"play\",\"mode\":\"sail\",\"active\":false,\"staleF\":true}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 galley touch targets >=44 CSS px, inside viewport, clear of touch pads",
+      "ok": false,
+      "detail": "{\"vw\":693,\"vh\":320,\"n\":7,\"bad\":[{\"label\":\"tap\",\"drawnW\":43.8,\"drawnH\":26.8,\"tapW\":43.8,\"tapH\":32.9,\"inside\":true,\"overlapPad\":false},{\"label\":\"tap\",\"drawnW\":43.8,\"drawnH\":26.8,\"tapW\":43.8,\"tapH\":32.9,\"inside\":true,\"overlapPad\":false},{\"label\":\"tap\",\"drawnW\":53.6,\"drawnH\":39,\"tapW\":53.6,\"tapH\":39,\"inside\":true,\"overlapPad\":false},{\"label\":\"tap\",\"drawnW\":53.6,\"drawnH\":39,\"tapW\":53.6,\"tapH\":39,\"inside\":true,\"overlapPad\":false}],\"overflow\":false}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 galley burnt stage reached past 5.6s",
+      "ok": true,
+      "detail": "{\"t\":6.33,\"stage\":\"burnt\"}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 galley golden pull lands cook=2 (golden) and stores the provision",
+      "ok": true,
+      "detail": "{\"msg\":\"PERFECT! GOLDEN-BROWN. EAT IT.\",\"pan\":false,\"cooked\":[2,0],\"prov\":null}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 galley exit state: mode sail, deck state, overlay cleared, galley state reset",
+      "ok": false,
+      "detail": "{\"state\":\"deck\",\"mode\":\"sail\",\"active\":false,\"staleQ\":true,\"pan\":false}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 flotsam event opens live in play phase with floating cargo",
+      "ok": true,
+      "detail": "{\"phase\":\"play\",\"items\":6,\"rx\":300,\"ry\":200,\"lv\":{\"ox\":107,\"oy\":0},\"target\":{\"x\":142,\"y\":161,\"kind\":\"crate\"}}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 flotsam active (full-surface tap) touch targets >=44 CSS px, inside viewport, clear of touch pads",
+      "ok": true,
+      "detail": "{\"vw\":693,\"vh\":320,\"n\":0,\"bad\":[],\"overflow\":false}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 tapping cargo fires the harpoon line",
+      "ok": true,
+      "detail": "{\"harp\":{\"t\":0.1,\"done\":false},\"got\":0}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 harpoon line lands on tapped cargo (caught)",
+      "ok": true,
+      "detail": "{\"got\":[\"crate\"],\"harp\":false}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 flotsam resolves to result with a reward summary",
+      "ok": true,
+      "detail": "{\"phase\":\"result\",\"win\":true,\"g\":48,\"msg\":\"HARPOONED 1 CRATE (+48g), +1 SPECIAL SHOT.\"}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 flotsam result touch targets >=44 CSS px, inside viewport, clear of touch pads",
+      "ok": true,
+      "detail": "{\"vw\":693,\"vh\":320,\"n\":1,\"bad\":[],\"overflow\":false}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 flotsam exit state: mode sail, overlay cleared, live event state reset",
+      "ok": true,
+      "detail": "{\"state\":\"deck\",\"mode\":\"sail\",\"active\":false,\"staleLive\":false}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 Megalodon submerge telegraph shows lane warning + countdown + BRACE cue",
+      "ok": true,
+      "detail": "{\"type\":\"meg-submerge\",\"lane\":0,\"label\":\"FIN LOCK: PORT LANE 0.9S\",\"cue\":\"BRACE [B]\",\"warn\":0.88,\"laneX\":136}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 naval telegraph touch targets >=44 CSS px, inside viewport, clear of touch pads",
+      "ok": true,
+      "detail": "{\"vw\":693,\"vh\":320,\"n\":6,\"bad\":[],\"overflow\":false,\"ribbon\":null}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 Megalodon jaw interrupt staggers, opens belly and sets ~40ms hitstop",
+      "ok": true,
+      "detail": "{\"phase\":\"stunned\",\"stun\":2.2,\"belly\":2.4,\"hs\":40,\"res\":{\"kind\":\"JAW CRIT!\",\"crit\":true,\"sweet\":false,\"ammo\":\"iron\",\"dmg\":19,\"interrupt\":true,\"hitStopMs\":40}}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 ammo reticle: Chainshot guide is station anchored with MAST LOCK readout",
+      "ok": true,
+      "detail": "{\"station\":\"starboard\",\"target\":{\"x\":259,\"y\":176},\"cam\":19,\"ammo\":{\"id\":\"chain\",\"short\":\"CHAIN\",\"hull\":0.6,\"speed\":380,\"drop\":1,\"guide\":\"MAST LOCK\",\"role\":\"LOCK / PIN\",\"cool\":\"#9aa7b0\"}}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 naval ammo reticle touch targets >=44 CSS px, inside viewport, clear of touch pads",
+      "ok": true,
+      "detail": "{\"vw\":693,\"vh\":320,\"n\":6,\"bad\":[],\"overflow\":false,\"ribbon\":null}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 naval battle win shows the result ribbon with CONTINUE",
+      "ok": true,
+      "detail": "{\"phase\":\"won\",\"ribbon\":{\"x\":93,\"y\":6,\"w\":507,\"h\":46,\"btn\":{\"x\":480,\"y\":10,\"w\":112,\"h\":38,\"label\":\"CONTINUE\"},\"buttons\":[{\"x\":480,\"y\":10,\"w\":112,\"h\":38,\"label\":\"CONTINUE\"}]}}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 naval result touch targets >=44 CSS px, inside viewport, clear of touch pads",
+      "ok": true,
+      "detail": "{\"vw\":693,\"vh\":320,\"n\":1,\"bad\":[],\"overflow\":false,\"ribbon\":{\"x\":93,\"y\":6,\"w\":507,\"h\":46}}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 naval battle exit state: mode sail, play state, battle closed",
+      "ok": false,
+      "detail": "{\"state\":\"deck\",\"mode\":\"sail\",\"open\":false,\"phase\":\"idle\"}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 story riddle touch targets >=44 CSS px, inside viewport, clear of touch pads",
+      "ok": true,
+      "detail": "{\"vw\":693,\"vh\":320,\"n\":4,\"bad\":[],\"overflow\":false}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 story riddle exits cleanly (overlay cleared, mode sail)",
+      "ok": true,
+      "detail": "{\"state\":\"deck\",\"mode\":\"sail\",\"active\":false}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 story duel touch targets >=44 CSS px, inside viewport, clear of touch pads",
+      "ok": true,
+      "detail": "{\"vw\":693,\"vh\":320,\"n\":3,\"bad\":[],\"overflow\":false}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 story duel exits cleanly (overlay cleared, mode sail)",
+      "ok": true,
+      "detail": "{\"state\":\"deck\",\"mode\":\"sail\",\"active\":false}"
+    },
+    {
+      "view": "844x390",
+      "name": "844x390 no horizontal overflow at end of audit",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 dig opens from hotspot DIG as kind dig",
+      "ok": true,
+      "detail": "{\"kind\":\"dig\",\"tier\":1,\"name\":\"PLUNDER VALLEY BURIED CACHE\"}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 dig minigame tap zones >=44 CSS px",
+      "ok": true,
+      "detail": "{\"n\":1,\"bad\":[],\"overflow\":false}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 dig latches win on the third strike and pays the reward",
+      "ok": true,
+      "detail": "{\"phase\":\"done\",\"hit\":true,\"paid\":128,\"latched\":\"win\"}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 dig exit state: mode diorama, overlay cleared",
+      "ok": true,
+      "detail": "{\"mode\":\"diorama\",\"state\":\"play\",\"active\":true,\"challenge\":false,\"mg\":false,\"extras\":false}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 riddle hotspot on an ancient isle opens the Riddle Vault (kind vault + riddle line)",
+      "ok": true,
+      "detail": "{\"kind\":\"vault\",\"riddle\":\"THREE NOTCHES. THREE PACES.\",\"rings\":3,\"time\":17.7}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 vault minigame tap zones >=44 CSS px",
+      "ok": true,
+      "detail": "{\"n\":13,\"bad\":[],\"overflow\":false}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 vault rings turn to north and latch the win",
+      "ok": true,
+      "detail": "{\"tap\":{\"solved\":true,\"turns\":7},\"res\":{\"phase\":\"done\",\"hit\":true,\"paid\":113,\"turns\":7}}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 vault exit state: mode diorama, overlay cleared",
+      "ok": true,
+      "detail": "{\"mode\":\"diorama\",\"state\":\"play\",\"active\":true,\"challenge\":false,\"mg\":false,\"extras\":false}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 captain hotspot opens the duel (kind duel)",
+      "ok": true,
+      "detail": "{\"kind\":\"duel\",\"variant\":\"gilded\",\"lord\":false}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 duel minigame tap zones >=44 CSS px",
+      "ok": false,
+      "detail": "{\"n\":1,\"bad\":[{\"w\":390,\"h\":0,\"x\":0,\"y\":0}],\"overflow\":false}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 duel parry + riposte x3 latches the win",
+      "ok": true,
+      "detail": "{\"phase\":\"done\",\"hit\":true,\"paid\":144,\"parries\":3,\"dodges\":0,\"foe\":-1}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 duel exit state: mode diorama, overlay cleared",
+      "ok": true,
+      "detail": "{\"mode\":\"diorama\",\"state\":\"play\",\"active\":true,\"challenge\":false,\"mg\":false,\"extras\":false}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 cursed chest lock starts as pin-tumbler stage before the shanty",
+      "ok": true,
+      "detail": "{\"kind\":\"lock\",\"curse\":\"sorrow\",\"stage\":\"pick\"}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 setting every pin opens the Shanty-Soothe stage",
+      "ok": true,
+      "detail": "{\"stage\":\"shanty\",\"need\":6,\"line\":168}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 soothe minigame tap zones >=44 CSS px",
+      "ok": true,
+      "detail": "{\"n\":1,\"bad\":[],\"overflow\":false}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 shanty notes on the beat fill calm and latch the win",
+      "ok": true,
+      "detail": "{\"hits\":{\"hit\":6,\"calm\":1,\"won\":true},\"res\":{\"phase\":\"done\",\"hit\":true,\"paid\":90,\"calm\":1}}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 soothe exit state: mode diorama, overlay cleared",
+      "ok": true,
+      "detail": "{\"mode\":\"diorama\",\"state\":\"play\",\"active\":true,\"challenge\":false,\"mg\":false,\"extras\":false}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 clean lock hotspot opens Lockpick (kind lock, pick stage, no curse)",
+      "ok": true,
+      "detail": "{\"kind\":\"lock\",\"curse\":null,\"stage\":\"pick\",\"pins\":3,\"picks\":3}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 lockpick minigame tap zones >=44 CSS px",
+      "ok": true,
+      "detail": "{\"n\":1,\"bad\":[],\"overflow\":false}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 all pins set latches the lockpick win",
+      "ok": true,
+      "detail": "{\"phase\":\"done\",\"hit\":true,\"paid\":88,\"active\":3}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 lockpick exit state: mode diorama, overlay cleared",
+      "ok": true,
+      "detail": "{\"mode\":\"diorama\",\"state\":\"play\",\"active\":true,\"challenge\":false,\"mg\":false,\"extras\":false}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 lockpick loss is latched: a tap after the last pick snaps is ignored (no pin set)",
+      "ok": false,
+      "detail": "{\"event\":{\"picks\":0,\"active\":1,\"set\":true},\"out\":{\"phase\":\"done\",\"hit\":false,\"active\":1,\"set\":true}}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 lockpick loss exit state: mode diorama, overlay cleared",
+      "ok": true,
+      "detail": "{\"mode\":\"diorama\",\"state\":\"play\",\"active\":true,\"challenge\":false,\"mg\":false,\"extras\":false}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 fishing ready touch targets >=44 CSS px, inside viewport, clear of touch pads",
+      "ok": true,
+      "detail": "{\"vw\":480,\"vh\":1039,\"n\":1,\"bad\":[],\"overflow\":false}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 rail fishing casts from ready (phase cast, rod bend, flight)",
+      "ok": true,
+      "detail": "{\"phase\":\"cast\",\"castT\":0.17,\"bx\":181,\"by\":177}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 rail fishing enters the tension fight with pull direction + fish",
+      "ok": true,
+      "detail": "{\"phase\":\"fight\",\"tension\":0.86,\"prog\":0.44,\"hard\":true,\"pull\":-1,\"fish\":\"Starlight ANCESTOR\"}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 fishing tension touch targets >=44 CSS px, inside viewport, clear of touch pads",
+      "ok": true,
+      "detail": "{\"vw\":480,\"vh\":1039,\"n\":1,\"bad\":[],\"overflow\":false}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 rail fishing trophy result carries tr=true, size and value",
+      "ok": true,
+      "detail": "{\"phase\":\"result\",\"tr\":true,\"val\":121,\"size\":93}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 fishing trophy result touch targets >=44 CSS px, inside viewport, clear of touch pads",
+      "ok": true,
+      "detail": "{\"vw\":480,\"vh\":1039,\"n\":2,\"bad\":[],\"overflow\":false}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 rail fishing exit state: mode sail, play state, overlay cleared, fishing state reset",
+      "ok": false,
+      "detail": "{\"state\":\"play\",\"mode\":\"sail\",\"active\":false,\"staleF\":true}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 galley touch targets >=44 CSS px, inside viewport, clear of touch pads",
+      "ok": true,
+      "detail": "{\"vw\":480,\"vh\":1039,\"n\":5,\"bad\":[],\"overflow\":false}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 galley burnt stage reached past 5.6s",
+      "ok": true,
+      "detail": "{\"t\":6.57,\"stage\":\"burnt\"}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 galley golden pull lands cook=2 (golden) and stores the provision",
+      "ok": true,
+      "detail": "{\"msg\":\"PERFECT! GOLDEN-BROWN. EAT IT.\",\"pan\":false,\"cooked\":[2,0],\"prov\":null}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 galley exit state: mode sail, deck state, overlay cleared, galley state reset",
+      "ok": false,
+      "detail": "{\"state\":\"deck\",\"mode\":\"sail\",\"active\":false,\"staleQ\":true,\"pan\":false}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 flotsam event opens live in play phase with floating cargo",
+      "ok": true,
+      "detail": "{\"phase\":\"play\",\"items\":6,\"rx\":300,\"ry\":200,\"lv\":{\"ox\":0,\"oy\":485},\"target\":{\"x\":144,\"y\":-55,\"kind\":\"bomb\"}}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 flotsam active (full-surface tap) touch targets >=44 CSS px, inside viewport, clear of touch pads",
+      "ok": true,
+      "detail": "{\"vw\":480,\"vh\":1039,\"n\":0,\"bad\":[],\"overflow\":false}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 tapping cargo fires the harpoon line",
+      "ok": true,
+      "detail": "{\"harp\":{\"t\":0.1,\"done\":false},\"got\":0}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 harpoon line lands on tapped cargo (caught)",
+      "ok": true,
+      "detail": "{\"got\":[\"bomb\"],\"harp\":false}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 flotsam resolves to result with a reward summary",
+      "ok": true,
+      "detail": "{\"phase\":\"result\",\"win\":true,\"g\":0,\"msg\":\"HARPOONED 0 CRATES (+0g), 1 FIREBOMB.\"}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 flotsam result touch targets >=44 CSS px, inside viewport, clear of touch pads",
+      "ok": true,
+      "detail": "{\"vw\":480,\"vh\":1039,\"n\":1,\"bad\":[],\"overflow\":false}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 flotsam exit state: mode sail, overlay cleared, live event state reset",
+      "ok": true,
+      "detail": "{\"state\":\"deck\",\"mode\":\"sail\",\"active\":false,\"staleLive\":false}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 Megalodon submerge telegraph shows lane warning + countdown + BRACE cue",
+      "ok": true,
+      "detail": "{\"type\":\"meg-submerge\",\"lane\":0,\"label\":\"FIN LOCK: PORT LANE 0.9S\",\"cue\":\"BRACE [B]\",\"warn\":0.88,\"laneX\":136}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 naval telegraph touch targets >=44 CSS px, inside viewport, clear of touch pads",
+      "ok": true,
+      "detail": "{\"vw\":480,\"vh\":1039,\"n\":6,\"bad\":[],\"overflow\":false,\"ribbon\":null}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 Megalodon jaw interrupt staggers, opens belly and sets ~40ms hitstop",
+      "ok": true,
+      "detail": "{\"phase\":\"stunned\",\"stun\":2.2,\"belly\":2.4,\"hs\":40,\"res\":{\"kind\":\"JAW CRIT!\",\"crit\":true,\"sweet\":false,\"ammo\":\"iron\",\"dmg\":19,\"interrupt\":true,\"hitStopMs\":40}}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 ammo reticle: Chainshot guide is station anchored with MAST LOCK readout",
+      "ok": true,
+      "detail": "{\"station\":\"starboard\",\"target\":{\"x\":259,\"y\":176},\"cam\":19,\"ammo\":{\"id\":\"chain\",\"short\":\"CHAIN\",\"hull\":0.6,\"speed\":380,\"drop\":1,\"guide\":\"MAST LOCK\",\"role\":\"LOCK / PIN\",\"cool\":\"#9aa7b0\"}}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 naval ammo reticle touch targets >=44 CSS px, inside viewport, clear of touch pads",
+      "ok": true,
+      "detail": "{\"vw\":480,\"vh\":1039,\"n\":6,\"bad\":[],\"overflow\":false,\"ribbon\":null}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 naval battle win shows the result ribbon with CONTINUE",
+      "ok": true,
+      "detail": "{\"phase\":\"won\",\"ribbon\":{\"x\":6,\"y\":366,\"w\":468,\"h\":182,\"btn\":{\"x\":18,\"y\":484,\"w\":444,\"h\":56,\"label\":\"CONTINUE\"},\"buttons\":[{\"x\":18,\"y\":484,\"w\":444,\"h\":56,\"label\":\"CONTINUE\"}]}}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 naval result touch targets >=44 CSS px, inside viewport, clear of touch pads",
+      "ok": true,
+      "detail": "{\"vw\":480,\"vh\":1039,\"n\":1,\"bad\":[],\"overflow\":false,\"ribbon\":{\"x\":6,\"y\":366,\"w\":468,\"h\":182}}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 naval battle exit state: mode sail, play state, battle closed",
+      "ok": false,
+      "detail": "{\"state\":\"deck\",\"mode\":\"sail\",\"open\":false,\"phase\":\"idle\"}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 story riddle touch targets >=44 CSS px, inside viewport, clear of touch pads",
+      "ok": true,
+      "detail": "{\"vw\":480,\"vh\":1039,\"n\":4,\"bad\":[],\"overflow\":false}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 story riddle exits cleanly (overlay cleared, mode sail)",
+      "ok": true,
+      "detail": "{\"state\":\"deck\",\"mode\":\"sail\",\"active\":false}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 story duel touch targets >=44 CSS px, inside viewport, clear of touch pads",
+      "ok": true,
+      "detail": "{\"vw\":480,\"vh\":1039,\"n\":3,\"bad\":[],\"overflow\":false}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 story duel exits cleanly (overlay cleared, mode sail)",
+      "ok": true,
+      "detail": "{\"state\":\"deck\",\"mode\":\"sail\",\"active\":false}"
+    },
+    {
+      "view": "390x844",
+      "name": "390x844 no horizontal overflow at end of audit",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "defects": [],
+  "before": null,
+  "errors": {
+    "page": [],
+    "console": [],
+    "http": []
+  },
+  "ok": false,
+  "failed": 13
+}

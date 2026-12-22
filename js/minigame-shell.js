@@ -692,14 +692,14 @@
     }
     S.l = {
       stage: 'pick', pins: pins, active: 0, picks: 3, shown: 0, sel: 1,
-      shanty: null, calm: 0, noteT: 0, hitNotes: 0, resists: 0
+      shanty: null, calm: 0, noteT: 0, hitNotes: 0, resists: 0, lock: false
     };
     if (S.curse) {
       S.l.shanty = { notes: [], spawn: 0, need: 6, lane: [0, 1, 2], hit: 0, resists: 0, line: 168 };
     }
   }
   function lockTap(x, laneIdx) {
-    var l = S.l; if (!l) return;
+    var l = S.l; if (!l || l.lock) return;   /* outcome already latched: ignore extra taps while the finish timer runs */
     if (l.stage === 'pick') {
       var p = l.pins[l.active]; if (!p) return;
       if (Math.abs(p.lift - p.target) < 0.1) {
@@ -707,14 +707,15 @@
         punch(1, 32); sfx('clunk');
         emit(V.x + 210 + 40, V.y + 70 + p.lift * 90, 5, { cols: ['#f9c74f', '#c9d6da'], speed: 40, g: 80, life: 0.35 });
         if (l.active >= l.pins.length) {
-          if (S.curse) { l.stage = 'shanty'; sfx('map'); S.msg = 'THE CHEST WHISPERS. PLAY IT CALM.'; }
+          l.lock = true;
+          if (S.curse) { l.lock = false; l.stage = 'shanty'; sfx('map'); S.msg = 'THE CHEST WHISPERS. PLAY IT CALM.'; }
           else { sfx('chest'); punch(2, 45); setTimeout(function () { finishWin(); }, 320); }
         }
       } else {
         l.picks--; S.misses++;
         punch(2, 38); sfx('error');
         emit(V.x + 250, V.y + 120, 7, { cols: ['#c9d6da', '#8a6a22'], speed: 50, g: 160, life: 0.4 });
-        if (l.picks <= 0) setTimeout(function () { finishLose(); }, 200);
+        if (l.picks <= 0) { l.lock = true; setTimeout(function () { finishLose(); }, 200); }
       }
     } else if (l.stage === 'shanty') {
       var lane = typeof laneIdx === 'number' ? clamp(laneIdx | 0, 0, 2) : (x < V.x + 154 ? 0 : x < V.x + 288 ? 1 : 2);
@@ -731,7 +732,7 @@
         punch(1, 30); sfx('pickup');
         emit(V.x + 200 + lane * 120, V.y + sh.line, 5, { cols: ['#fff6d8', '#8fe8d8', '#f9c74f'], speed: 40, g: 40, life: 0.4 });
         if (sh.hit >= sh.need && !l.won) {
-          l.won = true; sfx('chest'); punch(2, 45);
+          l.won = true; l.lock = true; sfx('chest'); punch(2, 45);
           calmCurse();
           setTimeout(function () { finishWin(); }, 360);
         }
@@ -740,7 +741,7 @@
            from every note (or a fast double tap) is ignored */
         sh.resists++; S.misses++;
         punch(1, 30); sfx('error');
-        if (sh.resists >= 3 && !l.won) { l.won = true; setTimeout(function () { finishLose(); }, 180); }
+        if (sh.resists >= 3 && !l.won) { l.won = true; l.lock = true; setTimeout(function () { finishLose(); }, 180); }
       }
     }
   }
@@ -1032,7 +1033,8 @@
     S.u = {
       hp: 3, foe: 3, phase: 'idle', t: 0, atk: 'slash', window: 0,
       stagger: 0, hits: 0, parries: 0, dodges: 0, whiffs: 0,
-      frames: bakeFoe(S.variant, S.lord), lean: 0, flash: 0, wind: 0, cue: S.variant
+      frames: bakeFoe(S.variant, S.lord), lean: 0, flash: 0, wind: 0, cue: S.variant,
+      call: '', callT: 0, callCol: 'brass'
     };
   }
   function traceOf(ev) {
@@ -1057,20 +1059,22 @@
       traceOf('parry');
       u.phase = 'stagger'; u.stagger = 1.05; u.parries++; u.strike = false;
       u.flash = 0.2; u.t = 0;
+      u.call = 'PARRY!'; u.callT = 0.55; u.callCol = 'bone';
       punch(2, 45); sfx('clunk');
       var DP1 = duelViewRect();
       emit(DP1.x + DP1.w * 0.66, DP1.y + DP1.h * (DP1.mobile ? 0.55 : 0.58), 12, { cols: ['#fff6d8', '#d4a84f', '#c9d6da'], speed: 90, g: 100, life: 0.5 });
     } else if (u.phase === 'stagger') {
       /* one heavy cut per stagger: three parries win the duel, not three taps */
       if (u.strike) return;
-      u.strike = true; u.hits++; u.foe--; u.flash = 0.16; traceOf('cut');
+      u.strike = true; u.hits++; u.foe = Math.max(0, u.foe - 1); u.flash = 0.16; traceOf('cut');
+      u.call = 'RIPOSTE!'; u.callT = 0.6; u.callCol = 'brass';
       punch(2, 34); sfx('sword');
       var DP2 = duelViewRect();
       emit(DP2.x + DP2.w * 0.68, DP2.y + DP2.h * (DP2.mobile ? 0.54 : 0.58), 10, { cols: ['#ffffff', '#d9e4e8', '#c2451a'], speed: 100, g: 120, life: 0.4, big: true });
       if (u.foe <= 0) { sfx('chest'); setTimeout(function () { finishWin(); }, 300); }
     } else if (u.phase === 'windup') {
       u.whiffs++;
-      if (u.whiffs >= 2) { u.whiffs = 0; S.msg = 'TOO SOON. WAIT FOR THE GOLD.'; sfx('error'); }
+      if (u.whiffs >= 2) { u.whiffs = 0; S.msg = 'TOO SOON. WAIT FOR THE GOLD.'; u.call = 'TOO SOON'; u.callT = 0.45; u.callCol = 'red'; sfx('error'); }
     }
   }
   function duelSwipe(dir) {
@@ -1080,6 +1084,7 @@
     if (dodgeable) {
       u.phase = 'stagger'; u.stagger = 1.3; u.dodges++; u.strike = false;
       u.lean = dir > 0 ? -1 : 1; u.flash = 0.2; u.t = 0;
+      u.call = 'DODGE!'; u.callT = 0.5; u.callCol = 'teal';
       punch(1, 34); sfx('sail');
       var DS1 = duelViewRect();
       emit(DS1.x + DS1.w * 0.30, DS1.y + DS1.h * (DS1.mobile ? 0.62 : 0.62), 8, { cols: ['#9fd8e6', '#e8f4f8'], speed: 60, g: 40, life: 0.5 });
@@ -1092,6 +1097,8 @@
     var DH1 = duelViewRect();
     emit(DH1.x + DH1.w * 0.28, DH1.y + DH1.h * (DH1.mobile ? 0.62 : 0.62), 12, { cols: ['#a4161a', '#ff5a1a', '#fff6d8'], speed: 70, g: 160, life: 0.5, big: true });
     S.msg = msg || 'HIT!';
+    u.hp = Math.max(0, u.hp);
+    u.call = 'HIT!'; u.callT = 0.5; u.callCol = 'red';
     if (u.hp <= 0) { u.phase = 'down'; setTimeout(function () { finishLose(); }, 320); }
     else { u.phase = 'idle'; u.t = 0; }
   }
@@ -1643,6 +1650,15 @@
     if (u.flash > 0.05) {
       dithEllipse(ctx, '#fff6d8', foeShadowX, baseY - Math.round(80 * sc), Math.round(44 * sc), Math.round(56 * sc), 4);
     }
+    /* readable action callout above the blade clash: PARRY! / RIPOSTE! / HIT! */
+    if (u.callT > 0 && u.call) {
+      var ck = clamp(u.callT / 0.5, 0, 1), csz = mobile ? 2 : 1;
+      var cwid = (window.Art && Art.textWidth) ? Art.textWidth(u.call, csz) : u.call.length * 6 * csz;
+      var ccx = Math.round((heroCX + foeCX) / 2);
+      var cyy = baseY - Math.round(104 * sc) - Math.round((1 - ck) * 10);
+      if (mobile) panel(ctx, ccx - Math.round(cwid / 2) - 10, cyy - 6, cwid + 20, 26, 'hud');
+      text(ctx, u.call, ccx, cyy, { color: u.callCol || 'brass', align: 'center', scale: csz, shadow: 'dark' });
+    }
     /* particles (shared emitter) */
     for (var i = 0; i < S.parts.length; i++) {
       var p = S.parts[i];
@@ -1711,7 +1727,8 @@
         R(g, PAL.bone, curx - 1, by - 2, 1, bh + 5);
       }
     }
-    if (S.msg) {
+    if (S.msg && !(mobile && !portrait)) {
+      /* mobile landscape folds S.msg into the footer strip so it never overlaps the parry bar */
       var my2 = mobile ? (portrait ? oy + h - 160 : oy + h - 42) : oy + h - 16;
       var lbl = Viewport.clipText(S.msg, mobile ? (portrait ? 30 : 34) : 64);
       if (mobile) {
@@ -1754,7 +1771,8 @@
       }
     } else {
       panel(ctx, 8, 288, vw - 16, 30, 'hud');
-      text(ctx, Viewport.clipText(hintText(), Math.floor((vw - 60) / 12)), vw / 2, 295, { color: S.phase === 'done' ? 'brass' : 'bone', align: 'center', scale: 2, shadow: 'dark' });
+      var footTxt = S.msg ? S.msg : hintText();
+      text(ctx, Viewport.clipText(footTxt, Math.floor((vw - 60) / 12)), vw / 2, 295, { color: S.msg || S.phase === 'done' ? 'brass' : 'bone', align: 'center', scale: 2, shadow: 'dark' });
     }
   }
   function drawDuelWipe(ctx, portrait) {
@@ -1817,7 +1835,8 @@
       drawDuelResultMobile(ctx, portrait);
       S.aims = [{ x: 0, y: 0, w: w, h: h }];
     } else {
-      S.aims = [{ x: 0, y: 0, w: w, h: mobileSafeTop() }];
+      /* the whole duelling deck is the parry / riposte tap zone: never a zero-height aim box */
+      S.aims = [{ x: 0, y: 0, w: w, h: h }];
     }
     /* subtle outer ink frame so the glass edge stays crisp */
     R(ctx, '#14100d', 0, 0, w, 3); R(ctx, '#14100d', 0, h - 3, w, 3);
@@ -1825,11 +1844,10 @@
     R(ctx, PAL.brassDk, 3, 3, w - 6, 1); R(ctx, PAL.brassDk, 3, h - 4, w - 6, 1);
     R(ctx, PAL.brassDk, 3, 3, 1, h - 6); R(ctx, PAL.brassDk, w - 4, 3, 1, h - 6);
   }
-  function mobileSafeTop() { return 0; }
-
   function duelUpdate(dt) {
     var u = S.u; if (!u) return;
     u.flash = Math.max(0, u.flash - dt);
+    if (u.callT > 0) u.callT = Math.max(0, u.callT - dt);
     if (S.phase !== 'play') return;
     u.t += dt;
     if (u.phase === 'idle' && u.t > 0.55) duelWindup();

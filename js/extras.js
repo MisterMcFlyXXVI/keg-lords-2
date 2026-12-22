@@ -1302,7 +1302,9 @@
   function minTapUnits() {
     var c = document.getElementById('screen');
     var r = c ? c.getBoundingClientRect() : null;
-    var s = r && r.width ? r.width / W : 1;
+    /* the glass maps the current buffer width (Viewport.w), not the legacy 480 art box */
+    var vw = (window.Viewport && window.Viewport.w) || W;
+    var s = r && r.width ? r.width / vw : 1;
     return Math.max(24, Math.min(72, Math.ceil(46 / Math.max(0.2, s))));
   }
   function tap(x, y) {
@@ -1562,6 +1564,7 @@
     drawChartFx: function (ctx, g, x, y, sz, hot) { eachW(function (m) { if (m.chart) m.chart(ctx, g, x, y, sz, hot); }); },
     drawHorizon: function (ctx, g, o) { eachW(function (m) { if (m.horizon) m.horizon(ctx, g, o); }); },
     tickClock: tickClock, hudSpots: hudSpots, settleRecap: settleRecap, openHub: openHub, openRecap: openRecap, deckA: deckA, pending: pending, debugQuery: debugQuery,
+    hot: function () { return (M.hot || []).slice(); }, tapNeedPx: minTapUnits,
     GUILDS: GUILDS, levelOf: levelOf, need: need, guildXp: guildXp, maxedGuilds: maxedGuilds, guildName: guildName,
     milestoneId: milestoneId, guildTitle: guildTitle, captainTitle: captainTitle, titleAt: titleAt, TITLES: TITLES, milestoneRewards: milestoneRewards, nextMilestone: nextMilestone, guildPerk: guildPerk, MILESTONE: MM,
     CARGO: CARGO, cargoBase: cargoBase, cargoName: cargoName, cargoBrief: cargoBrief, cargoTake: cargoTake,

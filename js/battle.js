@@ -1674,25 +1674,34 @@
     } else if (B.captain === 'shadow' && B.capLit > 0) {
       cue = { label: 'LANTERN LIT - SHADOW BURNS', col: 'gold', right: Math.ceil(B.capLit) + 'S', bar: 0 };
     } else if (B.bossType === 'megalodon' && B.bossPhase === 'submerge') {
-      cue = { label: 'FIN LOCK ' + laneName(B.megLane) + ' - BRACE [B]', col: 'gold', right: Math.max(0, 1.5 - B.bossT).toFixed(1) + 'S', bar: 0 };
+      cue = { label: 'FIN LOCK ' + laneName(B.megLane) + ' - BRACE [B]', short: 'FIN LOCK ' + laneName(B.megLane) + ' - BRACE', col: 'gold', right: Math.max(0, 1.5 - B.bossT).toFixed(1) + 'S', bar: 0 };
     } else if (B.bossType === 'megalodon' && B.bossPhase === 'charge') {
-      cue = { label: 'JAW OPEN! AIM ' + laneName(B.megLane), col: 'gold', right: 'FIRE [A]', bar: 0 };
+      cue = { label: 'JAW OPEN! AIM ' + laneName(B.megLane), short: 'JAW OPEN ' + laneName(B.megLane), col: 'gold', right: 'FIRE [A]', bar: 0 };
     } else if (B.bossType === 'megalodon' && B.bossPhase === 'stunned') {
-      cue = { label: 'STAGGERED! BELLY OPEN', col: 'gold', right: 'FIRE [A]', bar: 0 };
+      cue = { label: 'STAGGERED! BELLY OPEN', short: 'BELLY OPEN', col: 'gold', right: 'FIRE [A]', bar: 0 };
     } else if (B.bossType === 'kraken' && B.tentacles) {
       var pinNow = B.pinShown || !!(window.Ammo && Ammo.bound && Ammo.bound() > 0);
-      cue = { label: pinNow ? 'PINNED! TENTACLE HELD' : 'TENTACLE CURL - CUT IT [A]', col: pinNow ? 'bone' : 'teal', right: 'BRACE [B]', bar: 0 };
+      cue = { label: pinNow ? 'PINNED! TENTACLE HELD' : 'TENTACLE CURL - CUT IT [A]', short: pinNow ? 'TENTACLE PINNED' : 'CUT TENTACLE [A]', col: pinNow ? 'bone' : 'teal', right: 'BRACE [B]', bar: 0 };
     } else if (B.bossType === 'skelly_sloop' && (B.bossPhase === 'fuse' || B.bossPhase === 'volley')) {
-      cue = { label: 'VOLLEY ' + laneName(B.volleyLane) + ' INCOMING', col: 'teal', right: B.braceT > 0 ? 'BRACED' : 'BRACE [B]', bar: 0 };
+      cue = { label: 'VOLLEY ' + laneName(B.volleyLane) + ' INCOMING', short: 'VOLLEY ' + laneName(B.volleyLane) + '!', col: 'teal', right: B.braceT > 0 ? 'BRACED' : 'BRACE [B]', bar: 0 };
     } else if (B.keg) {
-      cue = { label: 'KEG IN LANE ' + (B.keg.lane + 1), col: 'green', right: 'AIM + FIRE [A]', bar: 0 };
+      cue = { label: 'KEG IN LANE ' + (B.keg.lane + 1), short: 'KEG LANE ' + (B.keg.lane + 1), col: 'green', right: 'AIM + FIRE [A]', bar: 0 };
     }
     if (cue) {
       var sx0 = HUD.status.x, sy0 = HUD.status.y;
       B.hudRects.status = HUD.status;
       Art.panel(ctx, sx0, sy0, HUD.status.w, HUD.status.h, 'dark');
-      Art.text(ctx, cue.label, sx0 + 6, sy0 + 5, { color: cue.col, shadow: 'dark' });
-      Art.text(ctx, cue.right, sx0 + HUD.status.w - 6, sy0 + 5, { color: cue.col === 'teal' ? 'white' : 'gold', align: 'right', shadow: 'dark' });
+      /* fit the left label beside the right readout: compact form first, ellipsis only as a last resort */
+      var rtxt = String(cue.right || '');
+      var rtw = Art.textWidth ? Art.textWidth(rtxt) : rtxt.length * 6;
+      var avail = HUD.status.w - 12 - rtw - 6;
+      var ltxt = String(cue.label || '');
+      if (Art.textWidth && Art.textWidth(ltxt) > avail && cue.short) ltxt = cue.short;
+      if (Art.textWidth && Art.textWidth(ltxt) > avail) ltxt = Viewport.clipText(ltxt, Math.max(6, Math.floor(avail / 6)));
+      var ltw = Art.textWidth ? Art.textWidth(ltxt) : ltxt.length * 6;
+      B.cueFit = { label: ltxt, right: rtxt, gap: (HUD.status.w - 12) - ltw - rtw };
+      Art.text(ctx, ltxt, sx0 + 6, sy0 + 5, { color: cue.col, shadow: 'dark' });
+      Art.text(ctx, rtxt, sx0 + HUD.status.w - 6, sy0 + 5, { color: cue.col === 'teal' ? 'white' : 'gold', align: 'right', shadow: 'dark' });
       if (cue.bar > 0) {
         /* ashen fire: timber trough with a hot four-tone fill; FIRE! cue lives in this chip, not over the sea */
         ctx.drawImage(SPR.bar.fire, sx0 + 6, sy0 + 13);
@@ -1704,6 +1713,8 @@
         ctx.drawImage(SPR.over.fire, sx0 + 6, sy0 + 13);
       }
     }
+
+    else B.cueFit = null;
 
     /* crow's nest kegs: a live [K] action on row 3, aligned with the ammo strip */
     if (window.Arc && Arc.kegs() > 0) {
@@ -1871,7 +1882,7 @@
         ctx.drawImage(mf, mfx - 22, 226 - 22);
       }
       drawTentacles(ctx, cam);
-      if (B.phase === 'fight') { drawTelegraphs(ctx, cam); drawAim(ctx, cam); } else { B.guideInfo = null; B.telegraphInfo = null; }
+      if (B.phase === 'fight') { drawAim(ctx, cam); drawTelegraphs(ctx, cam); } else { B.guideInfo = null; B.telegraphInfo = null; }
     } else if (window.Px) {
       /* legacy first-person fallback until the raster sprites decode */
       Px.sky(ctx, B.t, wr, cam); Px.ocean(ctx, wr, cam); Px.crests(ctx, B.t, cam, 1);
@@ -1879,7 +1890,7 @@
       Px.sail(ctx, B.t, liveryNow(), specNow(), cam, { y: 54 });
       Px.helm(ctx, B.t, { cam: cam, cosmetics: myCos(), captain: true, mate: null });
       drawTentacles(ctx, cam);
-      if (B.phase === 'fight') { drawTelegraphs(ctx, cam); drawAim(ctx, cam); } else { B.guideInfo = null; B.telegraphInfo = null; }
+      if (B.phase === 'fight') { drawAim(ctx, cam); drawTelegraphs(ctx, cam); } else { B.guideInfo = null; B.telegraphInfo = null; }
     }
     /* [K] keg blast ring: quantized expanding gold/white ring around the boss */
     if (B.kegFx > 0) {
@@ -2045,7 +2056,7 @@
         phase: B.phase, win: B.win, bossType: B.bossType, captain: B.captain || null, bossName: B.bossName,
         bossPhase: B.bossPhase, fire: B.fire, ashOpen: B.ashOpen, capRust: B.capRust, capLit: B.capLit,
         ox: B.ox || 0, oy: B.oy || 0, vw: (window.Viewport && Viewport.w) || W, vh: (window.Viewport && Viewport.h) || H,
-        hud: B.hudRects || null, ribbon: B.ribbon || null,
+        hud: B.hudRects || null, ribbon: B.ribbon || null, cueFit: B.cueFit || null,
         barHits: (B.barHits || []).slice(), hotspots: (B.hotspots || []).slice()
       };
     },

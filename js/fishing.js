@@ -295,6 +295,8 @@
     bind();
     F = { phase: 'ready', t: 0, meter: 0, meterT: 0, bx: 300, by: 190, bite: 0, wait: 0, ctx: context(), fish: null, tension: 0.35, prog: 0, pull: 1, pullT: 1, pullDur: 1, hard: false, snap: 0, slack: 0, grace: 0, fightT: 0, res: null, ring: 0, shadow: null };
   };
+  /* leaving the rail drops the session state so no overlay/rod state leaks onto the deck or sea */
+  FISH.close = function () { F = null; };
   /* layout preview for the catch card (used by the screenshot checks) */
   FISH.previewCatch = function () { if (!F) return; F.phase = 'result'; F.t = 0; F.res = { fish: { sp: SPECIES[0], tr: false, size: 37 }, val: 22, isNew: true, stored: true }; };
   FISH.update = function (dt) {
@@ -577,40 +579,49 @@
     if (F.phase === 'fight') {
       if (port) {
         /* tall phone: 2x tension/fish meters top-left and 2x full-width counter cues above the bobber */
-        Art.panel(ctx, 8, 72, 216, 50, 'dark');
+        var hpT = Extras.util.held(), ctrP = (F.pull > 0 && hpT.left) || (F.pull < 0 && hpT.right), wrongP = (F.pull > 0 && hpT.right) || (F.pull < 0 && hpT.left);
+        var dangerP = F.tension > 0.82, slackP = F.tension < 0.15, blP = Math.floor(t * 9) % 2;
+        Art.panel(ctx, 8, 72, 216, 64, 'dark');
         Art.text(ctx, 'LINE', 14, 79, { color: 'white', scale: 2, shadow: 'dark' });
-        R(ctx, 76, 79, 138, 10, '#0c141c'); R(ctx, 78, 81, Math.max(1, Math.round(134 * F.tension)), 6, F.tension > 0.82 ? '#c1121f' : F.tension < 0.15 ? '#adb5bd' : '#52b788');
+        R(ctx, 76, 79, 138, 10, '#0c141c'); R(ctx, 78, 81, Math.max(1, Math.round(134 * F.tension)), 6, dangerP ? (blP ? '#ff3a2a' : '#c1121f') : F.tension < 0.15 ? '#adb5bd' : '#52b788');
+        R(ctx, 78 + Math.round(134 * 0.82), 78, 1, 12, '#fff6d8');   /* snap threshold tick */
         Art.text(ctx, 'FISH', 14, 99, { color: 'white', scale: 2, shadow: 'dark' });
         R(ctx, 76, 99, 138, 10, '#0c141c'); R(ctx, 78, 101, Math.max(1, Math.round(134 * F.prog)), 6, '#f9c74f');
         if (F.grace > 0) R(ctx, 78, 113, Math.round(134 * (F.grace / 1.15)), 3, '#90e0ef');
-        var pTxt2 = F.grace > 0 ? 'SETTLING... HOLD [A]' : (F.hard ? 'HARD PULL - HOLD LEFT' : (F.pull > 0 ? 'PULLS RIGHT - HOLD LEFT' : 'PULLS LEFT - HOLD RIGHT'));
+        var cueP = F.grace > 0 ? 'SETTLING...' : dangerP ? 'SNAP RISK!' : slackP ? 'SLACK - REEL!' : ctrP ? 'GOOD COUNTER!' : wrongP ? 'WRONG WAY!' : F.hard ? 'HARD PULL - EASE!' : 'HOLD AGAINST IT';
+        Art.text(ctx, cueP, 14, 121, { color: F.grace > 0 ? 'teal' : dangerP ? 'red' : slackP ? 'grey' : ctrP ? 'green' : wrongP ? 'gold' : 'white', scale: 2, shadow: 'dark' });
+        /* direction follows F.pull in every state, hard pull included */
+        var pTxt2 = F.grace > 0 ? 'SETTLING... HOLD [A]' : ((F.hard ? 'HARD PULL - ' : (F.pull > 0 ? 'PULLS RIGHT - ' : 'PULLS LEFT - ')) + (F.pull > 0 ? 'HOLD LEFT' : 'HOLD RIGHT'));
         Art.panel(ctx, PX(8), PY(122), 464, 24, 'dark');
-        Art.text(ctx, pTxt2, PX(232), PY(128), { color: F.grace > 0 ? 'teal' : F.hard ? 'red' : 'gold', align: 'center', scale: 2, shadow: 'dark' });
-        /* solid pull arrow at the panel's right end: points the way the fish pulls */
-        var adx = F.pull > 0 ? 1 : -1;
-        for (var pa = 0; pa < 4; pa++) { var pah = 14 - pa * 2; R(ctx, 414 + adx * pa * 4 - (adx < 0 ? 3 : 0), PY(134) - Math.round(pah / 2), 3, pah, pa === 0 ? '#f9c74f' : '#c1121f'); }
-        R(ctx, adx > 0 ? 432 : 412, PY(132), 14, 4, F.hard ? '#c1121f' : '#f9c74f');
+        Art.text(ctx, pTxt2, PX(232), PY(128), { color: F.grace > 0 ? 'teal' : dangerP ? 'red' : ctrP ? 'green' : F.hard ? 'gold' : 'gold', align: 'center', scale: 2, shadow: 'dark' });
+        /* solid pull arrow at the panel's right end: points the way the fish pulls, pulsing on a hard pull */
+        var adx = F.pull > 0 ? 1 : -1, aHot = F.hard && (Math.floor(t * 9) % 2 === 0);
+        for (var pa = 0; pa < 4; pa++) { var pah = 14 - pa * 2; R(ctx, 414 + adx * pa * 4 - (adx < 0 ? 3 : 0), PY(134) - Math.round(pah / 2), 3, pah, pa === 0 ? (aHot ? '#ff3a2a' : '#f9c74f') : '#c1121f'); }
+        R(ctx, adx > 0 ? 432 : 412, PY(132), 14, 4, aHot ? '#ff3a2a' : (F.hard ? '#c1121f' : '#f9c74f'));
         Art.panel(ctx, PX(8), PY(148), 464, 22, 'parch');
         Art.text(ctx, 'HOLD [A] TO REEL - WATCH FISH', PX(240), PY(154), { color: 'ink', align: 'center', shadow: null, scale: 2 });
       } else {
         var fx0 = PX(180), fy0 = PY(38);
-        Art.panel(ctx, fx0, fy0, 120, 42, 'dark');
+        var hpL = Extras.util.held(), ctrL = (F.pull > 0 && hpL.left) || (F.pull < 0 && hpL.right), wrongL = (F.pull > 0 && hpL.right) || (F.pull < 0 && hpL.left);
+        var dangerL = F.tension > 0.82, slackL = F.tension < 0.15, blL = Math.floor(t * 9) % 2;
+        Art.panel(ctx, fx0, fy0, 120, 54, 'dark');
         T(ctx, 'LINE', fx0 + 6, fy0 + 5, 'white', 'left'); R(ctx, fx0 + 34, fy0 + 5, 78, 7, '#0c141c');
-        R(ctx, fx0 + 35, fy0 + 6, Math.max(1, Math.round(76 * F.tension)), 5, F.tension > 0.82 ? '#c1121f' : F.tension < 0.15 ? '#adb5bd' : '#52b788');
-        T(ctx, 'FISH', fx0 + 6, fy0 + 20, 'white', 'left'); R(ctx, fx0 + 34, fy0 + 20, 78, 7, '#0c141c'); R(ctx, fx0 + 35, fy0 + 21, Math.max(1, Math.round(76 * F.prog)), 5, '#f9c74f');
-        T(ctx, F.ctx.region ? 'HOOKED' : 'RARITY ' + F.fish.sp.rar, fx0 + 6, fy0 + 31, 'grey', 'left');
-        if (F.grace > 0) R(ctx, fx0 + 36, fy0 + 32, Math.round(74 * (F.grace / 1.15)), 2, '#90e0ef');
+        R(ctx, fx0 + 35, fy0 + 6, Math.max(1, Math.round(76 * F.tension)), 5, dangerL ? (blL ? '#ff3a2a' : '#c1121f') : F.tension < 0.15 ? '#adb5bd' : '#52b788');
+        R(ctx, fx0 + 35 + Math.round(76 * 0.82), fy0 + 4, 1, 9, '#fff6d8');
+        T(ctx, 'FISH', fx0 + 6, fy0 + 19, 'white', 'left'); R(ctx, fx0 + 34, fy0 + 20, 78, 7, '#0c141c'); R(ctx, fx0 + 35, fy0 + 21, Math.max(1, Math.round(76 * F.prog)), 5, '#f9c74f');
+        if (F.grace > 0) R(ctx, fx0 + 36, fy0 + 30, Math.round(74 * (F.grace / 1.15)), 2, '#90e0ef');
+        var cueL = F.grace > 0 ? 'SETTLING...' : dangerL ? 'SNAP RISK!' : slackL ? 'SLACK - REEL!' : ctrL ? 'GOOD COUNTER!' : wrongL ? 'WRONG WAY!' : F.hard ? 'HARD PULL - EASE!' : 'HOLD AGAINST IT';
+        T(ctx, cueL, fx0 + 6, fy0 + 39, F.grace > 0 ? 'teal' : dangerL ? 'red' : slackL ? 'grey' : ctrL ? 'green' : wrongL ? 'gold' : 'white', 'left');
         /* big directional pull arrow + clear one-line counter instruction */
-        var ax = F.pull > 0 ? PX(340) : PX(140), dir = F.pull > 0 ? 1 : -1;
+        var ax = F.pull > 0 ? PX(340) : PX(140), dir = F.pull > 0 ? 1 : -1, aHotL = F.hard && (Math.floor(t * 9) % 2 === 0);
         for (var a = 0; a < 4; a++) {
           var ah = 14 - a * 2;
-          R(ctx, ax + dir * a * 4, PY(108) - Math.round(ah / 2), 3, ah, a === 0 ? '#f9c74f' : '#c1121f');
+          R(ctx, ax + dir * a * 4, PY(108) - Math.round(ah / 2), 3, ah, a === 0 ? (aHotL ? '#ff3a2a' : '#f9c74f') : '#c1121f');
         }
-        R(ctx, ax + dir * 18, PY(106), 14, 4, F.hard ? '#c1121f' : '#f9c74f');
+        R(ctx, ax + dir * 18, PY(106), 14, 4, aHotL ? '#ff3a2a' : (F.hard ? '#c1121f' : '#f9c74f'));
         Art.panel(ctx, PX(114), PY(126), 252, 18, 'dark');
-        var pTxt = F.grace > 0 ? 'SETTLING... HOLD [A] TO REEL' : (F.hard ? 'HARD PULL RIGHT' : (F.pull > 0 ? 'PULLS RIGHT' : 'PULLS LEFT'));
-        if (F.grace <= 0) pTxt += F.pull > 0 ? ' - HOLD LEFT' : ' - HOLD RIGHT';
-        T(ctx, pTxt, PX(240), PY(132), F.grace > 0 ? 'teal' : F.hard ? 'red' : 'gold', 'center');
+        var pTxt = F.grace > 0 ? 'SETTLING... HOLD [A] TO REEL' : ((F.hard ? 'HARD PULL ' + (F.pull > 0 ? 'RIGHT' : 'LEFT') : (F.pull > 0 ? 'PULLS RIGHT' : 'PULLS LEFT')) + (F.pull > 0 ? ' - HOLD LEFT' : ' - HOLD RIGHT'));
+        T(ctx, pTxt, PX(240), PY(132), F.grace > 0 ? 'teal' : dangerL ? 'red' : ctrL ? 'green' : 'gold', 'center');
         Art.panel(ctx, PX(114), PY(148), 252, 16, 'parch');
         T(ctx, 'HOLD [A] TO REEL - WATCH LINE AND FISH', PX(240), PY(153), 'ink', 'center', null);
       }
@@ -777,13 +788,29 @@
   var STAGE_AT = [0, 2.0, 4.0, 5.6];    /* raw, seared, golden, burnt start times */
   function stageOf(t) { return t >= STAGE_AT[3] ? 3 : t >= STAGE_AT[2] ? 2 : t >= STAGE_AT[1] ? 1 : 0; }
   GALLEY.open = function () { bind(); Q = { sel: 0, pan: null, t: 0, msg: '', msgT: 0, scroll: 0, smoke: [] }; };
+  /* leaving the galley clears the skillet/smoke/pan state so the next deck screen starts clean */
+  GALLEY.close = function () { Q = null; };
   function cooklist() { return Extras.S().bag.filter(function (e) { return cookable(e) && (e.cook | 0) === 0; }); }
   GALLEY.update = function (dt) {
     if (!Q) return;
     Q.t += dt; Q.msgT = Math.max(0, Q.msgT - dt);
-    if (Q.pan) { Q.pan.t += dt; if (Math.random() < dt * 18) Q.smoke.push({ x: 392 + rnd(-14, 14), y: 214, a: 0 }); }
+    if (Q.pan) {
+      Q.pan.t += dt;
+      if (Q.pan.stage === undefined) Q.pan.stage = 0;
+      var stgNow = stageOf(Q.pan.t);
+      /* thickening smoke as the pan heats: a thin wisp raw, rolling seared/golden, black burnt */
+      var smRate = stgNow === 0 ? 9 : stgNow === 3 ? 26 : 18;
+      if (Math.random() < dt * smRate) Q.smoke.push({ x: 392 + rnd(-14, 14), y: 214, a: 0 });
+      /* stage change cue: sound + message + a brief flash badge so every doneness step reads */
+      if (stgNow !== Q.pan.stage) {
+        Q.pan.stage = stgNow; Q.pan.flash = 0.45;
+        if (stgNow === 1) { sfx('ui'); say('SEARED - KEEP IT MOVING'); }
+        else if (stgNow === 2) { sfx('coin'); say('GOLDEN! PULL IT NOW!'); }
+        else if (stgNow === 3) { sfx('error'); Q.pan.warned = true; say("IT'S BURNING - PULL IT!"); }
+      }
+      if (Q.pan.flash > 0) Q.pan.flash = Math.max(0, Q.pan.flash - dt);
+    }
     Q.smoke.forEach(function (s) { s.y -= dt * 26; s.a += dt; }); Q.smoke = Q.smoke.filter(function (s) { return s.a < 1; });
-    if (Q.pan && Q.pan.t > STAGE_AT[3] + 0.0 && !Q.pan.warned) { Q.pan.warned = true; sfx('error'); }
   };
   GALLEY.nav = function (d) { var n = cooklist().length; if (!n) return; if (d === 'left') Q.sel = (Q.sel + n - 1) % n; else if (d === 'right') Q.sel = (Q.sel + 1) % n; };
   function say(m) { Q.msg = m; Q.msgT = 2.4; }
@@ -791,7 +818,7 @@
     if (!Q) return;
     if (!Q.pan) {
       var l = cooklist(); if (!l.length) { sfx('error'); say('NOTHING RAW. FISH, STEAK OR FRUIT.'); return; }
-      Q.pan = { e: l[clamp(Q.sel, 0, l.length - 1)], t: 0 }; sfx('burn'); say('SIZZLE... PULL IN THE GOLD WINDOW');
+      Q.pan = { e: l[clamp(Q.sel, 0, l.length - 1)], t: 0, stage: 0, flash: 0, warned: false }; sfx('burn'); say('SIZZLE... PULL IN THE GOLD WINDOW');
     } else {
       var st = stageOf(Q.pan.t), e = Q.pan.e;
       e.cook = st === 0 ? 0 : st; Q.pan = null; if (st > 0) Extras.stat('cook', 1);
@@ -1517,6 +1544,16 @@
         else R(ctx, spp < 0.5 ? '#ffffff' : '#ffd166', spx, spy, 1, 1);
       }
     }
+    /* stage readout above the range: flashes on each doneness change and blinks in the golden/burnt window */
+    if (Q.pan) {
+      var fstM = stageOf(Q.pan.t), stCueM = ['RAW', 'SEARED', 'GOLDEN - PULL!', 'BURNT!'][fstM];
+      if (Q.pan.flash > 0 || fstM >= 2) {
+        var gcolM = fstM === 3 ? 'red' : (fstM === 2 && Math.floor(t * 8) % 2 ? 'white' : 'gold');
+        var gwM = Art.textWidth(stCueM, 2) + 28;
+        Art.panel(ctx, 240 - Math.round(gwM / 2), 254, gwM, 32, 'hud');
+        MT(stCueM, 240, 263, gcolM, 'center', 'dark');
+      }
+    }
     /* doneness gauge */
     Art.panel(ctx, 8, 524, 464, 106, 'dark');
     MT('DONENESS', 20, 534, 'steel', 'left', 'dark');
@@ -1530,8 +1567,14 @@
       R(ctx, x0, barY, Math.max(3, x1 - x0 - 1), 2, s2 === 2 ? '#fffbe0' : cc[Math.min(3, s2 + 1)]);
       R(ctx, x0, barY + barH - 3, Math.max(3, x1 - x0 - 1), 3, fMix(cc[s2], '#0c0704', 0.35));
       for (var dth = x0 + 1; dth < x1 - 1; dth += 2) R(ctx, fMix(cc[s2], '#fff0c8', 0.25), dth, barY + barH - 2, 3, 1);
-      if (s2 === 2) { R(ctx, x0, barY - 3, x1 - x0 - 1, 2, '#ffffff'); R(ctx, x0, barY + barH + 1, x1 - x0 - 1, 2, '#ffffff'); }
-      MT(names[s2], Math.round((x0 + x1) / 2), barY + barH + 8, s2 === 2 ? 'gold' : 'steel', 'center', 'dark');
+      var curS = stNow === s2;
+      if (s2 === 2) {
+        var gp2 = curS && Math.floor(t * 8) % 2 === 0;
+        R(ctx, x0, barY - 3, x1 - x0 - 1, 2, gp2 ? '#fff6d8' : '#ffffff'); R(ctx, x0, barY + barH + 1, x1 - x0 - 1, 2, gp2 ? '#fff6d8' : '#ffffff');
+        if (gp2) { R(ctx, x0 - 2, barY - 3, 2, barH + 6, '#ffffff'); R(ctx, x1 - 1, barY - 3, 2, barH + 6, '#ffffff'); }
+      }
+      if (curS && s2 === 3) { R(ctx, x0, barY - 3, x1 - x0 - 1, 2, '#ff3a2a'); R(ctx, x0, barY + barH + 1, x1 - x0 - 1, 2, '#ff3a2a'); }
+      MT(names[s2], Math.round((x0 + x1) / 2), barY + barH + 8, curS ? (s2 === 2 ? 'gold' : s2 === 3 ? 'red' : 'white') : (s2 === 2 ? 'gold' : 'steel'), 'center', 'dark');
     }
     R(ctx, barX - 2, barY - 2, barW + 4, 2, '#10141f'); R(ctx, barX - 2, barY + barH, barW + 4, 2, '#10141f');
     R(ctx, barX - 2, barY, 2, barH, '#10141f'); R(ctx, barX + barW, barY, 2, barH, '#10141f');
@@ -1539,8 +1582,9 @@
       var px2 = barX + Math.round(barW * Math.min(1, Q.pan.t / total));
       R(ctx, px2 - 2, barY - 6, 5, barH + 12, '#10141f'); R(ctx, px2 - 1, barY - 5, 3, barH + 10, '#ffffff');
     }
-    if (Q.msgT > 0) MT(Viewport.clipText(Q.msg, 34), 240, 610, 'gold', 'center', 'dark');
-    else MT(Q.pan ? (stNow === 2 ? 'NOW: PULL IT' : 'WAIT FOR GOLDEN') : 'TAP PLACE PAN TO COOK', 240, 610, 'steel', 'center', 'dark');
+    var msgColM = Q.msg && /BURN|CINDER|NOTHING RAW/.test(Q.msg) ? 'red' : 'gold';
+    if (Q.msgT > 0) MT(Viewport.clipText(Q.msg, 34), 240, 610, msgColM, 'center', 'dark');
+    else MT(Q.pan ? (stNow === 2 ? 'NOW: PULL IT' : stNow === 3 ? 'BURNT - PULL IT OUT' : stNow === 1 ? 'SEARING - WAIT FOR GOLD' : 'WAIT FOR GOLDEN') : 'TAP PLACE PAN TO COOK', 240, 610, stNow === 3 ? 'red' : stNow === 2 ? 'gold' : 'steel', 'center', 'dark');
     /* raw stores picker */
     Art.panel(ctx, 8, 642, 464, 126, 'dark');
     MT('RAW STORES (L/R)', 20, 650, 'teal', 'left', 'dark');
@@ -1635,6 +1679,16 @@
         R(ctx, spx, spy, 1, 1, spp < 0.5 ? '#fff275' : '#ff9e1b');
       }
     }
+    /* stage readout badge by the stove: flashes on stage change, blinks on GOLDEN/BURNT */
+    var stNowL = Q.pan ? stageOf(Q.pan.t) : -1;
+    if (Q.pan && (Q.pan.flash > 0 || stNowL >= 2)) {
+      var stCueL = ['RAW', 'SEARED', 'GOLDEN - PULL!', 'BURNT!'][stNowL];
+      var hotL = stNowL === 2 && Math.floor(t * 8) % 2 === 0;
+      var gcolL = stNowL === 3 ? 'red' : hotL ? 'white' : 'gold';
+      var gwL = Art.textWidth(stCueL, 1) + 16;
+      Art.panel(ctx, 340 - Math.round(gwL / 2), 128, gwL, 20, 'hud');
+      T(ctx, stCueL, 340, 132, gcolL, 'center', 'dark');
+    }
     /* stage thermometer */
     Art.panel(ctx, 262, 228, 124, 68, 'dark');
     var names = ['RAW', 'SEAR', 'GOLD', 'BURN'], cc = ['#e8b4a0', '#c28a4a', '#f9c74f', '#3a2c24'];
@@ -1646,8 +1700,13 @@
       R(ctx, x0, 250, Math.max(2, x1 - x0 - 1), 2, s2 === 2 ? '#fffbe0' : cc[Math.min(3, s2 + 1)]);
       R(ctx, x0, 258, Math.max(2, x1 - x0 - 1), 2, fMix(cc[s2], '#0c0704', 0.35));
       for (var dth2 = x0 + 1; dth2 < x1 - 1; dth2 += 2) R(ctx, fMix(cc[s2], '#fff0c8', 0.25), dth2, 257, 3, 1);
-      if (s2 === 2) { R(ctx, x0, 247, Math.max(2, x1 - x0 - 1), 1, '#fff'); R(ctx, x0, 260, Math.max(2, x1 - x0 - 1), 1, '#fff'); }
-      T(ctx, names[s2], Math.round((x0 + x1) / 2), 264, s2 === 2 ? 'gold' : 'grey', 'center');
+      if (s2 === 2) {
+        var gl2 = stNowL === 2 && Math.floor(t * 8) % 2 === 0;
+        R(ctx, x0, 247, Math.max(2, x1 - x0 - 1), 1, gl2 ? '#fff6d8' : '#fff'); R(ctx, x0, 260, Math.max(2, x1 - x0 - 1), 1, gl2 ? '#fff6d8' : '#fff');
+        if (gl2) { R(ctx, x0 - 1, 246, 1, 16, '#fff'); R(ctx, x1 - 1, 246, 1, 16, '#fff'); }
+      }
+      if (stNowL === s2 && s2 === 3) { R(ctx, x0, 247, Math.max(2, x1 - x0 - 1), 1, '#ff3a2a'); R(ctx, x0, 260, Math.max(2, x1 - x0 - 1), 1, '#ff3a2a'); }
+      T(ctx, names[s2], Math.round((x0 + x1) / 2), 264, stNowL === s2 ? (s2 === 2 ? 'gold' : s2 === 3 ? 'red' : 'white') : (s2 === 2 ? 'gold' : 'grey'), 'center');
     }
     if (Q.pan) { var px = sx + Math.round(sw2 * Math.min(1, Q.pan.t / total)); R(ctx, px - 1, 244, 3, 22, '#fff'); }
     T(ctx, Q.pan ? '[A] PULL IT' : '[A] PLACE IT', 324, 235, 'teal', 'center');
