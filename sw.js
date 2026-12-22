@@ -36,6 +36,7 @@ var ASSETS = [
   'js/bosses.js',
   'js/battle.js',
   'js/stages.js',
+  'js/harpoon.js',
   'js/extras.js',
   'js/fishing.js',
   'js/pets.js',

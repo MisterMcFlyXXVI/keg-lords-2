@@ -849,6 +849,12 @@
     if (!from) return false;
     var to = World.islandById(toId); if (!to) return false;
     var openWater = !World.islandAt(g.sloop.x, g.sloop.y);
+    /* arrival anchors the sloop just off the shore, which reads as open water: she is still there */
+    var berth = islandPoint(to);
+    if (berth && dist(g.sloop.x, g.sloop.y, berth.x, berth.y) < 400) {
+      if (window.Game && Game.toast) Game.toast('YOU ARE ALREADY AT ' + to.name, 'gold');
+      return false;
+    }
     if (openWater && from.id === to.id) {
       /* adrift nearest the target (a cancelled course): sail on from the next nearest charted island */
       var alt = null, bd = 1e9;
