@@ -30,7 +30,13 @@
     keg: null, tentacles: null, stun: 0, chargeT: 0, fuse: 0,
     shots: [], enemy: [], parts: [], floats: [],
     aiT: 0, aiRepairT: 0, resultT: 0, win: false, bossName: '', bossType: '',
-    hotspots: [], shake: 0, banner: 0, hudRects: null, ribbon: null
+    hotspots: [], shake: 0, banner: 0, hudRects: null, ribbon: null,
+    /* tactical v2 state: reload sweet spot, boss telegraphs, guides and juice */
+    reloadMax: 0, sweetCrit: false, sweetT: 0, jitter: 0, lastJitter: 0,
+    megLane: 1, megWarnT: 0, bellyT: 0, volleyLane: 0, volleyCount: 0, mastSnap: 0,
+    krakenInk: 0, slamT: 0, braceHot: 0, kegFx: 0, hitStop: 0, hitStopMax: 0,
+    shakeDir: 0, shakeKickX: 0, shakeKickY: 0, guideInfo: null, telegraphInfo: null,
+    sweetCount: 0, interruptCount: 0, jitterCount: 0, lastResult: null
   };
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -49,8 +55,13 @@
     B.braceT = 0; B.braceCd = 0; B.flash = 0; B.hitFlash = 0; B.shake = 0;
     B.bossCycle = 0; B.bossPhase = 'idle'; B.bossT = 0; B.shotLeft = 0; B.shotT = 0;
     B.keg = null; B.tentacles = null; B.stun = 0; B.chargeT = 0; B.fuse = 0;
-    B.mastSnap = 0; B.deckFire = 0; B.ammoCol = null;
-    if (window.Ammo && Ammo.reset) Ammo.reset();
+    B.mastSnap = 0; B.deckFire = 0; B.ammoCol = null; B.kegT = 0;
+    B.reloadMax = 0; B.sweetCrit = false; B.sweetT = 0; B.jitter = 0; B.lastJitter = 0;
+    B.megLane = 1; B.megWarnT = 0; B.bellyT = 0; B.volleyLane = 0; B.volleyCount = 0;
+    B.krakenInk = 0; B.slamT = 0; B.braceHot = 0; B.kegFx = 0; B.hitStop = 0; B.hitStopMax = 0;
+    B.shakeDir = 0; B.shakeKickX = 0; B.shakeKickY = 0; B.guideInfo = null; B.telegraphInfo = null;
+    B.sweetCount = 0; B.interruptCount = 0; B.jitterCount = 0; B.lastResult = null;
+    if (window.Ammo && Ammo.reset) Ammo.reset();   /* clears fire DoT + chainshot bind, keeps stock */
     B.shots = []; B.enemy = []; B.parts = []; B.floats = [];
     B.aiT = 0; B.aiRepairT = 0; B.resultT = 0; B.win = false;
     B.ribbon = null; B.hudRects = null;
@@ -119,35 +130,138 @@
     }
   }
 
+  /* ---------------- tactical helpers ---------------- */
+  function laneName(i) { return ['PORT', 'STERN', 'STARBOARD'][i] || 'STERN'; }
+  function ammoIdNow() { return (window.Ammo && Ammo.get) ? Ammo.get().id : 'iron'; }
+  function ammoById(id) {
+    if (!window.Ammo) return null;
+    for (var ai = 0; ai < Ammo.TYPES.length; ai++) if (Ammo.TYPES[ai].id === id) return Ammo.set(ai);
+    return Ammo.get();
+  }
+  /* Single source of truth for the firing origin of every station in 480x320 scene-local
+     buffer coordinates. The station offset mirrors around the centreline (x=240) and the
+     scene camera is added exactly once here; callers never add cam again. */
+  function stationOrigin(st, cam) {
+    st = st || myStation();
+    cam = cam || 0;
+    if (st === 'center') return { x: Math.round(240 + cam), y: 212, mirror: 0 };
+    var mirror = st === 'port' ? -1 : 1;
+    return { x: Math.round(240 + mirror * 66 + cam), y: 247, mirror: mirror };
+  }
+  function sweetFrac() { return B.reloadMax > 0 ? B.reload / B.reloadMax : 0; }
+  function inSweetSpot() { var f = sweetFrac(); return B.reload > 0 && f >= 0.08 && f <= 0.34; }
+  function jawWindow() { return B.bossType === 'megalodon' && B.bossPhase === 'charge'; }
+  function krakenWindow() { return B.bossType === 'kraken' && B.tentacles && B.tentacles[B.aim] && B.tentacles[B.aim].slam && !B.tentacles[B.aim].down && B.tentacles[B.aim].up > 0.35; }
+  function kickShake(dir, amt) { B.shakeDir = dir || 1; B.shakeKickX = (dir || 1) * (amt || 3); B.shake = Math.max(B.shake, amt || 4); }
+  function pixelRing(ctx, cx, cy, r, col, phase, skip) {
+    cx = Math.round(cx); cy = Math.round(cy); r = Math.max(2, Math.round(r));
+    var steps = Math.max(16, Math.round(r * 4.2));
+    ctx.fillStyle = col;
+    for (var i = 0; i < steps; i++) {
+      if (skip && ((i + (phase || 0)) % skip === 0)) continue;
+      var ang = (i / steps) * Math.PI * 2;
+      ctx.fillRect(Math.round(cx + Math.cos(ang) * r), Math.round(cy + Math.sin(ang) * r), 1, 1);
+      if (i % 4 === 0) ctx.fillRect(Math.round(cx + Math.cos(ang) * (r + 1)), Math.round(cy + Math.sin(ang) * (r + 1)), 1, 1);
+    }
+  }
+  function drawBracket(ctx, cx, cy, r, col) {
+    cx = Math.round(cx); cy = Math.round(cy); r = Math.round(r);
+    ctx.fillStyle = '#14100c'; ctx.fillRect(cx - r - 1, cy - r - 1, r + 2, 2); ctx.fillRect(cx - r - 1, cy - r - 1, 2, r + 2);
+    ctx.fillRect(cx - 1, cy - r - 1, r + 2, 2); ctx.fillRect(cx - r - 1, cy - 1, 2, r + 2);
+    ctx.fillRect(cx + 1, cy + r - 1, r + 1, 2); ctx.fillRect(cx + r - 1, cy + 1, 2, r);
+    ctx.fillStyle = col;
+    ctx.fillRect(cx - r, cy - r, r + 1, 1); ctx.fillRect(cx - r, cy - r, 1, r + 1);
+    ctx.fillRect(cx, cy - r, r + 1, 1); ctx.fillRect(cx + r, cy - r, 1, r + 1);
+    ctx.fillRect(cx, cy + r, r + 1, 1); ctx.fillRect(cx + r, cy, 1, r + 1);
+  }
+
   /* ---------------- combat ---------------- */
   function fireCannon() {
-    if (B.phase !== 'fight' || B.reload > 0) return;
-    if (myStation() === 'center') return; /* centre is the repair station */
-    B.reload = reloadTime();
+    if (B.phase !== 'fight') return false;
+    var st = myStation();
+    if (st === 'center') return false; /* centre is the repair station */
+    /* wave-heave / sweet-spot reload ring: clean timing snaps the reload and crits the
+       waterline; mashing early adds reload jitter instead of rewarding spam */
+    if (B.reload > 0) {
+      var f = sweetFrac();
+      if (f >= 0.08 && f <= 0.34) {
+        B.reload = 0; B.reloadMax = 0; B.sweetCrit = true; B.sweetT = 0.75; B.sweetCount++;
+        floatText(stationOrigin(st, 0).x, 214, 'SWEET!', 'gold');
+        try { Chiptune.sfx('ui'); } catch (e) { }
+      } else if (f > 0.34) {
+        var add = 0.05 + rnd(0.09);
+        B.reload = Math.min((B.reloadMax || reloadTime()) * 1.20, B.reload + add);
+        B.jitter++; B.jitterCount++; B.lastJitter = add;
+        floatText(stationOrigin(st, 0).x, 214, 'JITTER', 'grey');
+        try { Chiptune.sfx('error'); } catch (e) { }
+        return false;
+      } else B.reload = 0;
+    }
+    B.reload = reloadTime(); B.reloadMax = B.reload;
     var base = cannonDamage();
     var dmg = base, crit = false, label = '';
+    var ammoId = (window.Ammo && Ammo.get) ? Ammo.get().id : 'iron';
+    var sweet = B.sweetCrit; B.sweetCrit = false;
+    if (sweet) { dmg = Math.round(dmg * 1.35); crit = true; label = 'SWEET!'; }
+    var origin = stationOrigin(st, 0);
+    var hitStopMs = 0, interrupt = false;
     if (B.bossType === 'skelly_sloop' && B.keg && B.keg.lane === B.aim) {
-      dmg = base * 2; crit = true; label = 'KEG!'; B.keg = null; B.shake = 4;
+      dmg = Math.max(dmg, Math.round(base * 2)); crit = true; label = label ? label + ' KEG!' : 'KEG!';
+      B.keg = null; B.shake = 4; hitStopMs = 36;
       puff(BOSS_X - 10, LANES[B.aim] + 14, '#ffd166', 16, 120);
       try { Chiptune.sfx('chest'); } catch (e) { }
-    } else if (B.bossType === 'megalodon' && B.bossPhase === 'charge' && B.aim === 1) {
-      dmg = Math.round(base * 1.5); crit = true; label = 'JAWS!';
-      B.stun = 2.6; B.bossPhase = 'stunned'; B.bossT = 0; B.chargeT = 0; B.shake = 5;
-      try { Chiptune.sfx('sword'); } catch (e) { }
-    } else if (B.bossType === 'kraken' && B.tentacles) {
-      var t = B.tentacles[B.aim];
-      if (t && t.up > 0.3 && !t.down) {
-        if (t.slam) {
-          dmg = Math.round(base * 1.5); crit = true; label = 'SLICED!'; t.down = true; B.shake = 4;
+    } else if (B.bossType === 'megalodon') {
+      var onLane = B.aim === B.megLane;
+      if (B.bossPhase === 'charge' && (onLane && (ammoId === 'iron' || ammoId === 'blunder') || ammoId === 'blunder')) {
+        /* jaw interrupt: cannon shot or blunderbomb cancels the bite, staggers the beast,
+           exposes the belly and burns a 40ms hitstop + directional shake */
+        dmg = Math.round(base * (ammoId === 'blunder' ? 1.3 : 1.6)); crit = true;
+        label = label ? label + (ammoId === 'blunder' ? ' BLUND JAW!' : ' JAW CRIT!') : (ammoId === 'blunder' ? 'BLUND JAW!' : 'JAW CRIT!');
+        B.bossPhase = 'stunned'; B.bossT = 0; B.chargeT = 0; B.stun = Math.max(B.stun, 2.2); B.bellyT = 2.4;
+        B.megWarnT = 0; B.interruptCount++; interrupt = true; hitStopMs = 40;
+        puff(BOSS_X - 12, LANES[B.megLane] + 6, '#ffd166', 18, 130);
+        puff(BOSS_X - 28, LANES[B.megLane], '#eafcff', 10, 80);
+        floatText(336, LANES[B.megLane] - 22, 'INTERRUPTED!', 'gold');
+        try { Chiptune.sfx('sword'); } catch (e) { }
+      } else if (B.bossPhase === 'charge' && ammoId === 'chain' && onLane) {
+        dmg = Math.round(dmg * 0.6); crit = true;
+        label = label ? label + ' CHAIN LOCK!' : 'CHAIN LOCK!';
+        B.bossPhase = 'circle'; B.bossT = 0; B.chargeT = 0; B.megWarnT = 0; B.stun = Math.max(B.stun, 0.3);
+        floatText(336, LANES[B.megLane] - 20, 'CHAIN LOCK!', 'teal');
+      } else if (B.bossPhase === 'stunned') {
+        dmg = Math.round(dmg * 1.5); crit = true; label = label ? label + ' BELLY!' : 'BELLY!';
+      } else if (B.bossPhase === 'charge' && !onLane) {
+        dmg = Math.round(dmg * 0.5); label = label ? label + ' MISS' : 'MISS';
+      } else if (B.bossPhase === 'submerge') {
+        if (ammoId === 'chain' && onLane) label = label ? label + ' LOCKED' : 'LOCKED';
+        else { dmg = Math.round(dmg * 0.25); label = label ? label + ' SUBMERGED' : 'SUBMERGED'; }
+      }
+    } else if (B.bossType === 'kraken') {
+      var tr = B.tentacles ? B.tentacles[B.aim] : null;
+      if (tr && tr.up > 0.3 && !tr.down) {
+        if (tr.slam && ammoId === 'chain') {
+          /* chainshot pins the raised slam tentacle instead of severing it */
+          dmg = Math.round(base * 0.6); crit = true; label = label ? label + ' CHAIN PIN!' : 'CHAIN PIN!';
+          tr.pinned = true; B.pinShown = false; B.stun = Math.max(B.stun, 0.3);
+          floatText(320, 214, 'PINNED!', 'teal');
+        } else if (tr.slam) {
+          /* severing the raised slam tentacle stuns the Kraken */
+          dmg = Math.round(base * 1.5); crit = true; label = label ? label + ' SEVERED!' : 'SEVERED!';
+          tr.down = true; tr.cut = true; tr.pinned = false; B.stun = Math.max(B.stun, 1.8);
+          B.interruptCount++; interrupt = true; hitStopMs = 40; B.shake = 5;
+          floatText(320, 214, 'SEVERED! STUNNED!', 'gold');
           try { Chiptune.sfx('sword'); } catch (e) { }
+        } else if (ammoId === 'blunder') {
+          dmg = Math.round(base * 0.9); crit = true; label = label ? label + ' BLUND!' : 'BLUND!';
+          tr.down = true; B.stun = Math.max(B.stun, 1.0);
         } else {
-          dmg = base; label = 'HIT'; t.down = true;
+          dmg = base; label = label ? label + (tr.pinned ? ' HIT PINNED' : ' HIT') : (tr.pinned ? 'PINNED' : 'HIT');
+          tr.down = true;
         }
       } else {
-        dmg = Math.round(base * 0.6); label = 'MISS';
+        dmg = Math.round(base * (B.krakenInk > 0 ? 0.4 : 0.6));
+        label = label ? label + ' ' + (B.krakenInk > 0 ? 'INK' : 'MISS') : (B.krakenInk > 0 ? 'INK' : 'MISS');
       }
-    } else {
-      label = '';
     }
     if (B.captain === 'gilded') {
       if (B.capRust > 0) { dmg = Math.round(dmg * 1.6); label = 'RUSTED'; }
@@ -164,19 +278,42 @@
       dmg = am.dmg; crit = am.crit || crit;
       label = (label ? label + ' ' : '') + am.label;
       B.ammoCol = am.color;
-      if (am.bind) { B.mastSnap = am.bind; B.stun = Math.max(B.stun, 1.2); }
-      if (am.interrupt) { B.bossPhase = 'idle'; B.chargeT = 0; B.shotLeft = 0; B.stun = Math.max(B.stun, 1.2); }
+      if (am.bind) {
+        B.mastSnap = am.bind;
+        if (B.bossType === 'skelly_sloop') {
+          B.stun = Math.max(B.stun, 1.2); B.bossPhase = 'idle'; B.bossT = 0; B.shotLeft = 0;
+          floatText(338, 162, 'MAST SNAG!', 'teal'); label += ' MAST SNAG!';
+        } else B.stun = Math.max(B.stun, 0.8);
+      }
+      if (am.type === 'blunder') {
+        if (B.bossType === 'skelly_sloop') {
+          B.bossPhase = 'idle'; B.bossT = 0; B.shotLeft = 0; B.stun = Math.max(B.stun, 1.4);
+          B.interruptCount++; interrupt = true; hitStopMs = 40;
+          floatText(338, 148, 'GUNNERS DOWN!', 'gold'); label += ' GUNNERS DOWN!';
+        }
+        if (B.bossType === 'kraken' && B.tentacles) {
+          B.stun = Math.max(B.stun, 1.0); B.interruptCount++; interrupt = true; hitStopMs = 40;
+          for (var tk = 0; tk < B.tentacles.length; tk++) { if (B.tentacles[tk].up > 0.25) B.tentacles[tk].down = true; }
+          floatText(320, 188, 'BLUND STAGGER!', 'gold');
+        }
+      }
       if (am.burn) B.deckFire = am.burn;
     }
-    /* impact weight: recoil, smoke ring and 40ms of hitstop on a hit */
-    if (label !== 'MISS') {
-      B.recoil = 0.14; B.ring = 0.24; B.ringX = STATION_X[myStation()] || 116; B.hitStop = 0.04;
+    /* impact weight: recoil, smoke ring and a 35-40ms hitstop on a hit */
+    if (label.indexOf('MISS') < 0) {
+      B.recoil = 0.16; B.ring = 0.24; B.ringX = origin.x; B.ringY = origin.y - 18;
+      B.hitStop = Math.max(B.hitStop || 0, (hitStopMs || 35) / 1000); B.hitStopMax = B.hitStop;
+      var dxAim = (BOSS_X - 12) - origin.x;
+      kickShake(dxAim >= 0 ? 1 : -1, interrupt ? 7 : 4);
+      B.shakeKickX = (dxAim >= 0 ? -1 : 1) * (interrupt ? -4 : -2);
     }
+    B.lastResult = { kind: label, crit: crit, sweet: sweet, ammo: am ? am.type : 'iron', dmg: dmg, interrupt: interrupt, hitStopMs: hitStopMs || 35 };
     Crew.damage(B.v.id, dmg);
-    B.shots.push({ x: STATION_X[myStation()] || 116, y: 218, tx: BOSS_X - 12, ty: LANES[B.aim] + 8, t: 0, dur: 0.24, crit: crit, kind: am ? am.type : 'iron' });
+    B.shots.push({ x: origin.x, y: origin.y - 16, tx: BOSS_X - 12, ty: LANES[B.aim] + 8, t: 0, dur: 0.24, crit: crit, kind: am ? am.type : 'iron' });
     floatText(BOSS_X - 18, LANES[B.aim], '-' + dmg + (label ? ' ' + label : ''), crit ? 'gold' : 'white');
-    puff(STATION_X[myStation()] || 116, 216, '#cfd8dc', 7, 50);
+    puff(origin.x, origin.y - 16, '#cfd8dc', 7, 50);
     try { Chiptune.sfx('clunk'); } catch (e) { }
+    return true;
   }
 
   function pressA() {
@@ -225,7 +362,14 @@
       return;
     }
     if (B.braceCd > 0) { try { Chiptune.sfx('error'); } catch (e) { } return; }
-    B.braceT = 1.0; B.braceCd = 3.0;
+    B.braceT = 1.0; B.braceCd = 3.0; B.braceHot = 0.45;
+    var incoming = B.bossType === 'megalodon' ? (B.bossPhase === 'submerge' || B.bossPhase === 'charge')
+      : B.bossType === 'kraken' ? !!B.tentacles
+      : (B.bossPhase === 'fuse' || B.bossPhase === 'volley');
+    if (incoming) {
+      floatText(stationOrigin(myStation(), 0).x, 208, 'BRACE!', 'teal');
+      B.braceHot = 0.6;
+    }
     try { Chiptune.sfx('sail'); } catch (e) { }
   }
   function pressBUp() { /* brace is a tap, the hold state is cosmetic */ }
@@ -249,10 +393,12 @@
 
   function hurt(n) {
     if (!B.v || !B.v.boss || B.phase !== 'fight') return;
-    if (B.braceT > 0) n = Math.round(n * 0.3);
+    var braced = B.braceT > 0;
+    if (braced) n = Math.round(n * 0.5);   /* Brace / Helm Turn halves hull damage */
     Crew.repair(B.v.id, -Math.max(1, Math.round(n)));
     if (window.Extras && Extras.cargoHit) Extras.cargoHit('rum');
-    B.hitFlash = 0.4; B.shake = Math.max(B.shake, 4);
+    if (braced) { floatText(150, 180, 'BRACE!', 'teal'); B.braceHot = 0.5; }
+    B.hitFlash = 0.4; B.shake = Math.max(B.shake, 4); kickShake(braced ? -1 : 1, 5);
     puff(160, 210, '#caf0f8', 10, 70);
     floatText(170, 190, '-' + Math.max(1, Math.round(n)), 'red');
     try { Chiptune.sfx('splash'); } catch (e) { }
@@ -296,8 +442,22 @@
   function bossAI(dt) {
     if (!B.v.boss) return;
     if (B.stun > 0) { B.stun -= dt; return; }
-    /* chainshot holds the hulk's rigging: no boss actions while the bind runs */
-    if (window.Ammo && Ammo.bound && Ammo.bound() > 0) return;
+    /* chainshot holds the hulk's rigging: no boss actions while the bind runs.
+       Kraken slam tentacles stay visibly pinned for the stated bind duration. */
+    if (window.Ammo && Ammo.bound && Ammo.bound() > 0) {
+      if (B.bossType === 'kraken' && B.tentacles) {
+        var anyPin = false;
+        for (var pi = 0; pi < B.tentacles.length; pi++) {
+          var pt = B.tentacles[pi];
+          if (pt.slam && !pt.down && pt.up > 0.2) { pt.pinned = true; anyPin = true; }
+        }
+        if (anyPin && !B.pinShown) { B.pinShown = true; floatText(240, 192, 'PINNED!', 'teal'); }
+      }
+      return;
+    } else {
+      B.pinShown = false;
+      if (B.tentacles) for (var pr = 0; pr < B.tentacles.length; pr++) B.tentacles[pr].pinned = false;
+    }
     B.bossT += dt;
     if (B.captain) {
       if (B.capArmour > 0) B.capArmour = Math.max(0, B.capArmour - dt);
@@ -316,16 +476,22 @@
       }
     }
     if (B.bossType === 'skelly_sloop') {
-      if (B.bossPhase === 'idle' && B.bossT > 2.4) { B.bossPhase = 'fuse'; B.bossT = 0; B.fuse = 0; }
-      else if (B.bossPhase === 'fuse') {
+      /* alternating cannon volley telegraph: green muzzle flash fuse -> incoming arc lane */
+      if (B.bossPhase === 'idle' && B.bossT > 2.2) {
+        B.bossPhase = 'fuse'; B.bossT = 0; B.fuse = 0;
+        B.volleyLane = B.volleyCount % 3 === 0 ? 0 : B.volleyCount % 3 === 1 ? 2 : 1;
+        B.volleyCount++;
+        try { Chiptune.sfx('ui'); } catch (e) { }
+      } else if (B.bossPhase === 'fuse') {
         B.fuse += dt;
-        if (B.bossT > 1.2) { B.bossPhase = 'volley'; B.bossT = 0; B.shotLeft = 3; B.shotT = 0; }
+        if (B.bossT > 1.25) { B.bossPhase = 'volley'; B.bossT = 0; B.shotLeft = 3; B.shotT = 0; }
       } else if (B.bossPhase === 'volley') {
         B.shotT += dt;
         if (B.shotLeft > 0 && B.shotT > 0.13) {
           B.shotT = 0; B.shotLeft--;
-          B.enemy.push({ x: 330, y: 152, vx: -210, vy: 70 + rnd(20), life: 1.6 });
-          puff(330, 152, '#ff9e00', 4, 40);
+          var ly = LANE_Y[B.volleyLane] + (B.shotLeft - 1) * 4;
+          B.enemy.push({ x: 330, y: ly, vx: -210, vy: 70 + rnd(20), life: 1.6, lane: B.volleyLane });
+          puff(330, ly, '#4ad6a0', 5, 44);
           try { Chiptune.sfx('clunk'); } catch (e) { }
         }
         if (B.shotLeft <= 0) { B.bossPhase = 'idle'; B.bossT = 0; }
@@ -343,19 +509,31 @@
         if (B.keg.life <= 0) B.keg = null;
       }
     } else if (B.bossType === 'megalodon') {
-      if (B.bossPhase === 'idle' || B.bossPhase === 'circle') {
-        if (B.bossT > 2.6) { B.bossPhase = 'roar'; B.bossT = 0; try { Chiptune.sfx('geyser'); } catch (e) { } }
-      } else if (B.bossPhase === 'roar') {
-        if (B.bossT > 0.9) { B.bossPhase = 'charge'; B.bossT = 0; }
+      /* 3-phase cycle: circle/fin probing -> submerge fin-lock telegraph (1.5s) -> breach charge */
+      if (B.bossPhase === 'idle' || !B.bossPhase) { B.bossPhase = 'circle'; B.bossT = 0; }
+      if (B.bossPhase === 'circle') {
+        if (B.bossT > 2.6) {
+          B.bossPhase = 'submerge'; B.bossT = 0; B.megWarnT = 1.5; B.megLane = Math.floor(rnd(3)); B.chargeT = 0;
+          try { Chiptune.sfx('geyser'); } catch (e) { }
+        }
+      } else if (B.bossPhase === 'submerge') {
+        B.megWarnT = Math.max(0, 1.5 - B.bossT);
+        if (B.bossT >= 1.5) { B.bossPhase = 'charge'; B.bossT = 0; B.chargeT = 0; B.megWarnT = 0; }
       } else if (B.bossPhase === 'charge') {
         B.chargeT += dt;
-        if (B.bossT > 1.6) { B.bossPhase = 'idle'; B.bossT = 0; B.chargeT = 0; hurt(20); }
+        if (B.bossT > 1.15) {
+          B.bossPhase = 'circle'; B.bossT = 0; B.chargeT = 0;
+          hurt(20);   /* hurt() halves the breach to 10 while Brace / Helm Turn is active */
+        }
       } else if (B.bossPhase === 'stunned') {
-        if (B.bossT > 2.6) { B.bossPhase = 'idle'; B.bossT = 0; }
+        if (B.bossT > 0.2) { B.bossPhase = 'circle'; B.bossT = 0; }
+      } else if (B.bossPhase === 'roar') {
+        if (B.bossT > 1.4) { B.bossPhase = 'submerge'; B.bossT = 0; B.megWarnT = 1.5; B.megLane = Math.floor(rnd(3)); B.chargeT = 0; }
       }
     } else if (B.bossType === 'kraken') {
+      /* Wrap/curl telegraph -> Slam -> Ink cloud phases */
       if (!B.tentacles) {
-        if (B.bossT > 2.2) {
+        if (B.bossT > 1.4) {
           var slamLane = Math.floor(rnd(3));
           B.tentacles = [
             { up: 0, slam: false, down: false },
@@ -363,32 +541,55 @@
             { up: 0, slam: false, down: false }
           ];
           B.tentacles[slamLane].slam = true;
-          B.bossPhase = 'raise'; B.bossT = 0;
-          B.slamT = 0;
+          B.bossPhase = 'wrap'; B.bossT = 0; B.slamT = 0; B.krakenInk = 0;
         }
       } else {
         for (var i = 0; i < 3; i++) {
           var t = B.tentacles[i];
-          if (t.slamming !== undefined) {                     /* telegraphed slam: fold over, hit the rail, drag back under */
+          if (t.pinned) { /* chainshot holds the raised tentacle still */ }
+          else if (t.slamming !== undefined) {
             t.slamming += dt;
             if (t.hurt && t.slamming >= 0.28) { t.hurt = false; B.shake = 7; hurt(10); try { Chiptune.sfx('clunk'); } catch (e) { } }
             if (t.slamming > 0.78) t.up = Math.max(0, t.up - dt * 2.2);
           } else if (t.down) t.up = Math.max(0, t.up - dt * 2.6);
           else t.up = Math.min(1, t.up + dt * 2.0);
         }
-        B.slamT = (B.slamT || 0) + dt;
-        var sl = false;
-        for (var k = 0; k < 3; k++) if (B.tentacles[k].slam && B.tentacles[k].up > 0.35 && !B.tentacles[k].down) sl = true;
-        if (B.slamT > 1.7 && sl) {
-          var hitLane = -1;
-          for (var q = 0; q < 3; q++) if (B.tentacles[q].slam && !B.tentacles[q].down) hitLane = q;
-          if (hitLane >= 0) {
-            B.tentacles[hitLane].down = true;
-            B.tentacles[hitLane].slamming = 0; B.tentacles[hitLane].hurt = true;
-            B.slamT = 0;
+        if (B.bossPhase === 'wrap') {
+          B.slamT = (B.slamT || 0) + dt;
+          var ready = false, cutSlam = false;
+          for (var r = 0; r < 3; r++) {
+            var tr = B.tentacles[r];
+            if (!tr.slam) continue;
+            if (tr.down || tr.cut) cutSlam = true;
+            else if (tr.up > 0.55) ready = true;
           }
+          if (cutSlam) {
+            B.bossPhase = 'ink'; B.bossT = 0; B.krakenInk = 1.2;
+            floatText(300, 150, 'INK CLOUD!', 'teal');
+          } else if (ready && B.slamT > 1.05) {
+            for (var k = 0; k < 3; k++) {
+              var ts = B.tentacles[k];
+              if (ts.slam && !ts.down && ts.up > 0.55 && ts.slamming === undefined) { ts.slamming = 0; ts.pinned = false; }
+            }
+            B.bossPhase = 'slam'; B.slamT = 0;
+            floatText(240, 196, 'SLAM!', 'red');
+            try { Chiptune.sfx('clunk'); } catch (e) { }
+          }
+        } else if (B.bossPhase === 'slam') {
+          var swinging = false;
+          for (var w = 0; w < 3; w++) {
+            var tw = B.tentacles[w];
+            if (tw.slamming !== undefined && tw.slamming <= 0.78) swinging = true;
+          }
+          if (!swinging) {
+            B.bossPhase = 'ink'; B.bossT = 0; B.krakenInk = 1.2;
+            floatText(300, 150, 'INK CLOUD!', 'teal');
+          }
+        } else if (B.bossPhase === 'ink') {
+          if (B.bossT > 1.1) { B.bossPhase = 'idle'; B.bossT = 0; B.tentacles = null; }
+        } else if (B.bossPhase === 'idle') {
+          if (B.bossT > 0.8) { B.bossPhase = 'wrap'; B.bossT = 0; B.tentacles = null; }
         }
-        if (B.bossT > 3.4) { B.tentacles = null; B.bossT = 0; B.bossPhase = 'idle'; }
       }
     }
   }
@@ -419,6 +620,7 @@
   /* ---------------- update ---------------- */
   function update(dt) {
     if (!B.open || !B.v) return;
+    if (B.debugFrozen && !B._stepping) return;
     B.t += dt;
     B.banner += dt;
     /* 40ms hitstop: the whole fight holds still for a few frames after a solid hit */
@@ -427,6 +629,15 @@
     B.ring = Math.max(0, (B.ring || 0) - dt);
     B.mastSnap = Math.max(0, (B.mastSnap || 0) - dt);
     B.deckFire = Math.max(0, (B.deckFire || 0) - dt);
+    B.sweetT = Math.max(0, (B.sweetT || 0) - dt);
+    B.bellyT = Math.max(0, (B.bellyT || 0) - dt);
+    B.braceHot = Math.max(0, (B.braceHot || 0) - dt);
+    B.kegFx = Math.max(0, (B.kegFx || 0) - dt);
+    var kd = Math.pow(0.0008, dt);
+    B.shakeKickX = (B.shakeKickX || 0) * kd;
+    B.shakeKickY = (B.shakeKickY || 0) * kd;
+    if (Math.abs(B.shakeKickX) < 0.05) B.shakeKickX = 0;
+    if (Math.abs(B.shakeKickY) < 0.05) B.shakeKickY = 0;
     if (window.Ammo && B.phase === 'fight') {
       var burn = Ammo.tick(dt);
       if (burn > 0 && B.v.boss && B.v.boss.hp > 0) Crew.damage(B.v.id, burn);
@@ -541,15 +752,25 @@
       }
       if (B.bossPhase === 'fuse') {
         var on = Math.sin(B.t * 26) > 0;
-        for (var i = 0; i < 4; i++) {
-          ctx.fillStyle = on ? '#ffd166' : '#ff9e00';
-          ctx.fillRect(Math.round(cx + 118 + i * 5), Math.round(a.y + 54 + (i % 2) * 3), 2, 2);
-          ctx.fillStyle = on ? '#ffffff' : '#ffd166';
-          ctx.fillRect(Math.round(cx + 120 + i * 5), Math.round(a.y + 50 + (i % 2) * 3), 1, 3);
+        /* glowing green muzzle flash warning before the alternating cannon volley */
+        for (var i = 0; i < 7; i++) {
+          ctx.fillStyle = on ? '#7dffd1' : '#1f7a5a';
+          ctx.fillRect(Math.round(cx + 116 + i * 4), Math.round(a.y + 56 - (i % 2) * 3), 2, 2);
+          ctx.fillStyle = on ? '#eafff7' : '#4ad6a0';
+          ctx.fillRect(Math.round(cx + 118 + i * 4), Math.round(a.y + 52 - (i % 2) * 3), 1, 3);
+          if (i % 2 === 0) DTH(ctx, '#1f7a5a', cx + 114 + i * 4, a.y + 60, 8, 2, 3);
+        }
+        var gly = LANE_Y[B.volleyLane] + 6;
+        for (var ga = 0; ga <= 12; ga++) {
+          var ak = ga / 12;
+          var axx = Math.round(cx + 122 + (176 - (cx + 122)) * ak);
+          var ayy = Math.round(a.y + 58 + (gly - (a.y + 58)) * ak - Math.sin(ak * Math.PI) * 16);
+          if (ga % 2 === 0) PX(ctx, '#4ad6a0', axx, ayy, 2, 1);
+          if (ga % 4 === 0) PX(ctx, '#c8fff0', axx, ayy - 1, 1, 1);
         }
       }
     } else if (B.bossType === 'megalodon') {
-      var pose = B.bossPhase === 'charge' ? 'charge' : B.bossPhase === 'stunned' ? 'stunned' : B.bossPhase === 'roar' ? 'roar' : 'swim';
+      var pose = B.bossPhase === 'charge' ? 'charge' : B.bossPhase === 'stunned' ? 'stunned' : (B.bossPhase === 'roar' || B.bossPhase === 'submerge') ? 'roar' : 'swim';
       var mx = pose === 'charge' ? cx - Math.min(90, B.chargeT * 58) : cx;
       var my = pose === 'charge' ? a.y - 8 : a.y + Math.round(Math.sin(B.t * 1.9) * 2);
       var megVar = (window.Bosses && Bosses.megVariant) ? Bosses.megVariant(B.v) : null;
@@ -569,15 +790,26 @@
         PX(ctx, sp % 3 ? '#eafcff' : '#9fd8e6', spx, spy, 2, 1);
         if (sp % 2 === 0) PX(ctx, '#7fc4d8', spx + 1, spy + 2, 1, 1);
       }
-      if (B.bossPhase === 'roar') {
-        /* three dithered pressure rings, solid pixels only */
+      if (B.bossPhase === 'roar' || B.bossPhase === 'submerge') {
+        /* churning wake ring: three dithered pressure rings, solid pixels only */
+        var ringC = B.bossPhase === 'submerge' ? '#ffd166' : '#e8fbff';
+        var ringD = B.bossPhase === 'submerge' ? '#d4a84f' : '#9fd8e6';
         for (var r = 0; r < 3; r++) {
-          var rr = 12 + r * 8, cy = my + 30 - r * 2;
+          var rr = 12 + r * 8 + ((Math.floor(B.t * 8) + r) & 1), cy = my + 30 - r * 2;
           for (var q2 = 0; q2 < 14; q2++) {
             var ang = -Math.PI + q2 / 13 * Math.PI;
             var px2 = Math.round(mx + Math.cos(ang) * rr), py2 = Math.round(cy + Math.sin(ang) * rr * 0.32);
-            PX(ctx, q2 & 1 ? '#e8fbff' : '#9fd8e6', px2, py2);
-            if (q2 % 3 === 0) DTH(ctx, '#7fc4d8', px2 - 1, py2 + 1, 3, 2, 3);
+            PX(ctx, q2 & 1 ? ringC : ringD, px2, py2);
+            if (q2 % 3 === 0) DTH(ctx, ringD, px2 - 1, py2 + 1, 3, 2, 3);
+          }
+        }
+        if (B.bossPhase === 'submerge') {
+          var wy2 = LANE_Y[B.megLane] + 6;
+          for (var wq = 0; wq < 26; wq++) {
+            var wxp = 332 - wq * 7 + ((Math.floor(B.t * 12) + wq) & 3);
+            if (wxp < 150) break;
+            PX(ctx, wq % 3 ? '#eafcff' : '#9fd8e6', wxp, wy2 - 4 + (wq % 3), 2, 1);
+            if (wq % 4 === 0) DTH(ctx, '#4a9ab8', wxp - 2, wy2 - 1, 5, 3, 3);
           }
         }
       }
@@ -601,6 +833,16 @@
         var ey = 190 - ((B.t * 26 + e * 17) % 62);
         ctx.fillStyle = e % 2 ? '#4fd8e6' : '#7dffd1';
         ctx.fillRect(Math.round(ex), Math.round(ey), 1 + (e % 2), 1 + (e % 2));
+      }
+      /* Ink phase: dithered ink cloud rolls over the water and head */
+      if (B.krakenInk > 0) {
+        var ik = Math.min(1, B.krakenInk / 1.2);
+        for (var ib = 0; ib < 9; ib++) {
+          var ix = cx - 96 + ib * 26 + Math.round(Math.sin(B.t * 2.2 + ib) * 6);
+          var iy = 148 + ((ib * 11) % 26) + Math.round(Math.cos(B.t * 1.8 + ib) * 3);
+          blobDith(ctx, ix, iy, 18, 10, ib % 2 ? '#140d1c' : '#0d0913', Math.round(7 * ik + 2));
+        }
+        for (var ip = 0; ip < 12; ip++) PX(ctx, ip % 2 ? '#3d8a8a' : '#28586a', cx - 84 + ((ip * 31 + B.t * 16) % 168), 142 + ((ip * 13) % 34), 2, 1);
       }
     }
     /* powder kegs floating in on the swell: baked barrel, iron hoops and lit fuse */
@@ -629,6 +871,19 @@
           ctx.fillStyle = s % 2 ? '#eafcff' : '#9fd8e6';
           ctx.fillRect(Math.round(bx + 2 + s * 5), Math.round(270 - (s % 3) * 6 - t.slamming * 20), 2, 2);
         }
+      }
+      /* curl telegraph: raised slam tentacle glows and a timing ring closes at its tip */
+      if (slam && !t.down && t.slamming === undefined && up > 0.45) {
+        var tipY = 322 - Math.round(up * 190);
+        pixelRing(ctx, bx, tipY, 10 + (Math.floor(B.t * 10) & 1) * 2, Math.sin(B.t * 22) > 0 ? '#ffd166' : '#ff8a1c', Math.floor(B.t * 12) & 3, 0);
+        pixelRing(ctx, bx, tipY, 5, '#fff6d8', Math.floor(B.t * 12) & 3, 0);
+        ctx.fillStyle = '#fff6d8'; ctx.fillRect(bx - 1, tipY - 1, 3, 3);
+      }
+      /* chainshot pin: iron bands lock the raised tentacle for the bind duration */
+      if (t && t.pinned) {
+        pixelRing(ctx, bx, 322 - Math.round(up * 190), 12, '#9aa7b0', 2, 0);
+        for (var cb = 0; cb < 5; cb++) PX(ctx, cb % 2 ? '#9aa7b0' : '#e8f6ff', bx - 14 + cb * 7, 288 - Math.round(up * 44) - (cb % 2) * 4, 3, 2);
+        for (var cb2 = 0; cb2 < 3; cb2++) PX(ctx, '#d4a84f', bx - 9 + cb2 * 9, 294 - Math.round(up * 44) + (cb2 % 2) * 5, 2, 2);
       }
     }
   }
@@ -1030,7 +1285,7 @@
         var rk = Math.max(0, Math.min(0.999, 1 - B.ring / 0.24));
         var ri = rk < 0.34 ? 0 : rk < 0.72 ? 1 : 2;
         var ring = SPR.rings[ri];
-        ctx.drawImage(ring, Math.round((B.ringX || 116) - ring.width / 2), Math.round(210 - ring.height / 2));
+        ctx.drawImage(ring, Math.round((B.ringX || 116) - ring.width / 2), Math.round(((B.ringY || 200) - 10) - ring.height / 2));
         ctx.fillStyle = B.ammoCol || '#cfd8dc';
         ctx.fillRect(Math.round((B.ringX || 116)) - 1, 209, 2, 2);
       }
@@ -1060,20 +1315,201 @@
     }
   }
 
-  function drawAim(ctx, cam) {
-    var bx = 240 + cam, y = LANE_Y[B.aim] + 6;
-    ctx.drawImage(SPR.reticle, Math.round(bx - 17), Math.round(y - 17));
-    /* a crisp sight line from the 3/4 ship's gunwale (solid pixels, no dots) */
-    var sx0 = myStation() === 'port' ? 150 : myStation() === 'starboard' ? 186 : 166, sy0 = 226;
-    for (var i = 0; i <= 120; i++) {
-      var t = i / 120, px = sx0 + (bx - sx0) * t, py = sy0 + (y - sy0) * t;
-      if (t > 0.86) break;
-      ctx.fillStyle = '#14100c'; ctx.fillRect(Math.round(px) - 1, Math.round(py) - 1, 3, 3);
+  function computeGuide(cam) {
+    cam = cam || 0;
+    var st = myStation();
+    var o = stationOrigin(st, cam);
+    var tx = 240 + cam, ty = LANE_Y[B.aim] + 6;
+    var am = (window.Ammo && Ammo.guide) ? Ammo.guide() : { id: 'iron', short: 'IRON', speed: 460, drop: 2, guide: 'HULL PIP', cool: '#cfd8dc' };
+    var dx = tx - o.x, dy = ty - o.y, dist = Math.hypot(dx, dy) || 1;
+    var flight = Math.min(0.6, dist / Math.max(80, am.speed || 400));
+    var driftX = 0, driftY = 0;
+    if (B.bossType === 'megalodon') { driftX = Math.cos(B.t * 0.6) * 9; driftY = Math.sin(B.t * 1.9) * 3; }
+    else if (B.bossType === 'skelly_sloop') { driftY = Math.cos(B.t * 1.8 + 1.3) * 4; }
+    else if (B.bossType === 'kraken') { driftX = Math.sin(B.t * 0.8) * 4; driftY = Math.cos(B.t * 1.4) * 2; }
+    var leadX = Math.round(tx + driftX * flight);
+    var leadY = Math.round(ty + driftY * flight + (am.drop || 0) * flight * flight * 40);
+    leadX = Math.max(18, Math.min(462, leadX));
+    leadY = Math.max(104, Math.min(232, leadY));
+    var jaw = jawWindow(), kw = krakenWindow(), hot = jaw || kw;
+    return {
+      station: st, origin: { x: Math.round(o.x), y: Math.round(o.y) }, mirror: o.mirror,
+      target: { x: Math.round(tx), y: Math.round(ty) }, lead: { x: leadX, y: leadY },
+      ammo: am, flight: +flight.toFixed(3), drift: { x: +driftX.toFixed(2), y: +driftY.toFixed(2) },
+      window: hot, jawWindow: jaw, krakenWindow: kw
+    };
+  }
+
+  /* incoming-volley / charge lanes, countdown and BRACE sweet-spot cue drawn on the water/horizon */
+  function drawTelegraphs(ctx, cam) {
+    cam = cam || 0;
+    var info = { type: null, lane: null, label: '', cue: '', warn: 0 };
+    if (B.bossType === 'megalodon' && (B.bossPhase === 'submerge' || B.bossPhase === 'charge')) {
+      var ly = LANE_Y[B.megLane] + 6, x0 = 144 + cam, x1 = 342 + cam;
+      var pulse = Math.sin(B.t * 18) > 0;
+      var col = B.bossPhase === 'charge' ? '#ff6b35' : '#ffd166';
+      for (var i = 0; i < 24; i++) {
+        var lx = Math.round(x1 - i * 8 + ((B.t * 40) % 8));
+        if (lx < x0 || lx > x1) continue;
+        if (((i + Math.floor(B.t * 12)) % 3) === 0) continue;
+        PX(ctx, i % 2 ? col : '#fff6d8', lx, ly - 2, 2, 1);
+        PX(ctx, col, lx + 2, ly, 2, 1);
+        PX(ctx, col, lx, ly + 2, 2, 1);
+        if (i % 4 === 0) DTH(ctx, '#4a9ab8', lx - 2, ly + 4, 6, 2, 3);
+      }
+      var a = bossAnchor(); var acx = a.x + cam * 0.55, acy = a.y + 34;
+      pixelRing(ctx, acx, acy, 34 + ((Math.floor(B.t * 6)) & 1) * 2, col, Math.floor(B.t * 10) & 3, 0);
+      pixelRing(ctx, acx, acy, 24, '#fff6d8', Math.floor(B.t * 10) & 3, 4);
+      var label, cue, pw, px0, py0, prog;
+      if (B.bossPhase === 'submerge') {
+        var left = Math.max(0, 1.5 - B.bossT);
+        label = 'FIN LOCK: ' + laneName(B.megLane) + ' LANE ' + left.toFixed(1) + 'S';
+        cue = B.braceT > 0 ? 'BRACED' : 'BRACE [B]';
+        prog = Math.min(1, B.bossT / 1.5);
+        info = { type: 'meg-submerge', lane: B.megLane, label: label, cue: cue, warn: +left.toFixed(2), laneX: ly };
+      } else {
+        label = 'BREACH! JAW OPEN: ' + laneName(B.megLane);
+        cue = (B.aim === B.megLane) ? 'FIRE [A] JAW CRIT!' : 'AIM ' + laneName(B.megLane);
+        prog = 1;
+        info = { type: 'meg-charge', lane: B.megLane, label: label, cue: cue, warn: +Math.max(0, 1.15 - B.chargeT).toFixed(2), laneX: ly };
+      }
+      pw = Math.max(Art.textWidth(label), Art.textWidth(cue)) + 14;
+      px0 = Math.max(8, Math.min(472 - pw, 240 - Math.round(pw / 2)));
+      py0 = Math.max(104, ly - 34);
+      Art.panel(ctx, px0, py0, pw, 24, 'dark');
+      Art.text(ctx, label, px0 + 6, py0 + 4, { color: col === '#ff6b35' ? 'red' : 'gold', shadow: 'dark' });
+      Art.text(ctx, cue, px0 + 6, py0 + 13, { color: pulse ? '#fff6d8' : '#d4a84f', shadow: 'dark' });
+      var barW = pw - 12, bx0 = px0 + 6, by0 = py0 + 21;
+      ctx.fillStyle = '#14100c'; ctx.fillRect(bx0, by0, barW, 3);
+      ctx.fillStyle = '#2a5a4a'; ctx.fillRect(bx0, by0, barW, 1);
+      var sweetW = Math.max(4, Math.round(barW * 0.28)), sweetX = bx0 + barW - sweetW;
+      ctx.fillStyle = B.braceT > 0 ? '#7dffd1' : '#d4a84f'; ctx.fillRect(sweetX, by0, sweetW, 1);
+      ctx.fillStyle = '#fff6d8'; ctx.fillRect(bx0 + Math.min(barW - 1, Math.round(barW * prog)), by0 - 1, 1, 3);
+    } else if (B.bossType === 'skelly_sloop' && (B.bossPhase === 'fuse' || B.bossPhase === 'volley')) {
+      var sly = LANE_Y[B.volleyLane] + 6;
+      var green = Math.sin(B.t * 20) > 0 ? '#7dffd1' : '#1f7a5a';
+      for (var q = 0; q < 32; q++) {
+        var qx = 154 + q * 8 + cam;
+        if (qx > 430) break;
+        if ((q + Math.floor(B.t * 10)) % 3 === 0) continue;
+        PX(ctx, q % 2 ? green : '#c8fff0', qx, sly - 1, 2, 1);
+        if (q % 5 === 0) PX(ctx, green, qx, sly + 2, 2, 1);
+      }
+      var slabel = 'VOLLEY ' + laneName(B.volleyLane) + ' ' + (B.bossPhase === 'fuse' ? Math.max(0, 1.25 - B.fuse).toFixed(1) + 'S' : 'FIRE!');
+      var scue = B.braceT > 0 ? 'BRACED' : (ammoIdNow() === 'chain' ? 'CHAIN SNAG [A] / BRACE [B]' : 'BRACE [B]');
+      var spw = Math.max(Art.textWidth(slabel), Art.textWidth(scue)) + 14;
+      var spx = Math.max(8, Math.min(472 - spw, 240 - Math.round(spw / 2))), spy = Math.max(104, sly - 34);
+      Art.panel(ctx, spx, spy, spw, 24, 'dark');
+      Art.text(ctx, slabel, spx + 6, spy + 4, { color: 'teal', shadow: 'dark' });
+      Art.text(ctx, scue, spx + 6, spy + 13, { color: green, shadow: 'dark' });
+      var sbarW = spw - 12;
+      ctx.fillStyle = '#14100c'; ctx.fillRect(spx + 6, spy + 21, sbarW, 3); ctx.fillStyle = '#2a5a4a'; ctx.fillRect(spx + 6, spy + 21, sbarW, 1);
+      var spr = B.bossPhase === 'fuse' ? Math.min(1, B.fuse / 1.25) : 1;
+      ctx.fillStyle = '#7dffd1'; ctx.fillRect(spx + 6 + Math.min(sbarW - 1, Math.round(sbarW * spr)), spy + 20, 1, 3);
+      info = { type: 'sloop-' + B.bossPhase, lane: B.volleyLane, label: slabel, cue: scue, warn: B.bossPhase === 'fuse' ? +(1.25 - B.fuse).toFixed(2) : 0, laneX: sly };
+    } else if (B.bossType === 'kraken' && B.tentacles) {
+      var pinned = !!(window.Ammo && Ammo.bound && Ammo.bound() > 0);
+      var tx0 = [58, 216, 374];
+      for (var t3 = 0; t3 < 3; t3++) {
+        var tt = B.tentacles[t3]; if (!tt || tt.up <= 0.1 || !tt.slam) continue;
+        if (tt.down) continue;
+        var cx3 = tx0[t3] + cam, rr3 = 12 + Math.round(Math.sin(B.t * 10) * 2);
+        pixelRing(ctx, cx3, 204, rr3, pinned ? '#9aa7b0' : (Math.sin(B.t * 22) > 0 ? '#ffd166' : '#ff8a1c'), Math.floor(B.t * 10) & 3, 0);
+      }
+      var klabel = pinned ? 'PINNED! CHAINSHOT HOLD ' + Math.ceil((window.Ammo ? Ammo.bound() : 0)) + 'S' : 'TENTACLE CURL: AIM ' + ['PORT', 'STERN', 'STARBOARD'][B.aim];
+      var kcue = B.braceT > 0 ? 'BRACED' : 'CUT IT [A] / BRACE [B]';
+      var kpw = Math.max(Art.textWidth(klabel), Art.textWidth(kcue)) + 14;
+      var kpx = Math.max(8, Math.min(472 - kpw, 240 - Math.round(kpw / 2))), kpy = 162;
+      Art.panel(ctx, kpx, kpy, kpw, 22, 'dark');
+      Art.text(ctx, klabel, kpx + 6, kpy + 4, { color: pinned ? 'bone' : 'gold', shadow: 'dark' });
+      Art.text(ctx, kcue, kpx + 6, kpy + 13, { color: pinned ? '#9aa7b2' : '#fff6d8', shadow: 'dark' });
+      info = { type: pinned ? 'kraken-pinned' : 'kraken-' + (B.bossPhase || 'wrap'), lane: B.aim, label: klabel, cue: kcue, warn: 0, laneX: 204 };
     }
-    for (var j = 0; j <= 120; j++) {
-      var u = j / 120, qx = sx0 + (bx - sx0) * u, qy = sy0 + (y - sy0) * u;
-      if (u > 0.86) break;
-      ctx.fillStyle = j % 16 < 8 ? '#fff3b0' : '#f9c74f'; ctx.fillRect(Math.round(qx), Math.round(qy), 1, 1);
+    B.telegraphInfo = info;
+    return info;
+  }
+
+  function drawAim(ctx, cam) {
+    ensureArt();
+    var g = computeGuide(cam);
+    B.guideInfo = g;
+    var o = g.origin, lead = g.lead, st = g.station;
+    var am = g.ammo, col = am.cool || '#cfd8dc';
+    var hot = g.window;
+    /* station origin anchor: 1px ink + brass corner ticks at the real muzzle / release point */
+    ctx.fillStyle = '#14100c'; ctx.fillRect(o.x - 4, o.y - 4, 9, 9);
+    ctx.fillStyle = '#d4a84f'; ctx.fillRect(o.x - 3, o.y - 3, 7, 1); ctx.fillRect(o.x - 3, o.y - 3, 1, 7);
+    ctx.fillRect(o.x - 3, o.y + 3, 7, 1); ctx.fillRect(o.x + 3, o.y - 3, 1, 7);
+    ctx.fillStyle = hot ? '#fff6d8' : col; ctx.fillRect(o.x - 1, o.y - 1, 3, 3);
+    /* segmented pixel lead-aim guide from the muzzle / release point to the ghosted impact pip */
+    var dx = lead.x - o.x, dy = lead.y - o.y, dist = Math.hypot(dx, dy) || 1;
+    var ux = dx / dist, uy = dy / dist;
+    for (var d0 = 10; d0 < dist - 8; d0 += 12) {
+      var px = o.x + ux * d0, py = o.y + uy * d0;
+      var lean = (Math.floor(d0 / 12) % 2) ? '#fff6d8' : (hot ? '#ffd166' : col);
+      ctx.fillStyle = '#14100c';
+      ctx.fillRect(Math.round(px - uy * 2) - 1, Math.round(py + ux * 2) - 1, 3, 3);
+      ctx.fillStyle = lean;
+      ctx.fillRect(Math.round(px - uy * 2), Math.round(py + ux * 2), 1, 1);
+      ctx.fillRect(Math.round(px + uy * 2), Math.round(py - ux * 2), 1, 1);
+    }
+    /* baked reticle at the aim lane + ammo-specific lead pip readout */
+    ctx.drawImage(SPR.reticle, Math.round(g.target.x - 17), Math.round(g.target.y - 17));
+    if (st !== 'center') {
+      if (am.id === 'iron') {
+        ctx.fillStyle = '#14100c'; ctx.fillRect(lead.x - 1, lead.y + 5, 5, 1); ctx.fillRect(lead.x, lead.y + 6, 3, 1);
+        drawBracket(ctx, lead.x, lead.y, 7, hot ? '#ffd166' : '#efe3c6');
+        ctx.fillStyle = hot ? '#ff8a1c' : '#d4a84f'; ctx.fillRect(lead.x - 1, lead.y - 1, 3, 3);
+        ctx.fillStyle = '#fff6d8'; ctx.fillRect(lead.x, lead.y - 1, 1, 1);
+      } else if (am.id === 'chain') {
+        for (var ct = -2; ct <= 2; ct++) {
+          ctx.fillStyle = '#14100c'; ctx.fillRect(lead.x + ct * 5 - 1, lead.y - 9, 3, 19);
+          ctx.fillStyle = ct % 2 ? '#9aa7b2' : '#e8f6ff'; ctx.fillRect(lead.x + ct * 5, lead.y - 8 + (Math.abs(ct) % 2) * 2, 1, 7);
+          ctx.fillRect(lead.x + ct * 5, lead.y + 2, 1, 6);
+        }
+        ctx.fillStyle = '#f4f0dc'; ctx.fillRect(lead.x - 3, lead.y - 2, 7, 1); ctx.fillRect(lead.x - 3, lead.y + 2, 7, 1);
+      } else if (am.id === 'fire') {
+        pixelRing(ctx, lead.x, lead.y, 15, '#ff8a1c', Math.floor(B.t * 8) & 3, 0);
+        pixelRing(ctx, lead.x, lead.y, 11, '#ffd166', Math.floor(B.t * 8) & 3, 3);
+        ctx.fillStyle = '#fff6d8'; ctx.fillRect(lead.x - 1, lead.y - 1, 3, 3);
+      } else {
+        var pulse = hot && Math.sin(B.t * 18) > 0;
+        pixelRing(ctx, lead.x, lead.y, 20 + (pulse ? 1 : 0), pulse ? '#fff6d8' : '#ffd166', Math.floor(B.t * 10) & 3, 0);
+        pixelRing(ctx, lead.x, lead.y, 15, '#d4a84f', Math.floor(B.t * 10) & 3, 4);
+        ctx.fillStyle = '#14100c'; ctx.fillRect(lead.x - 3, lead.y - 3, 7, 7);
+        ctx.fillStyle = hot ? '#ffd166' : '#ff8a1c'; ctx.fillRect(lead.x - 2, lead.y - 2, 5, 5);
+        ctx.fillStyle = '#fff6d8'; ctx.fillRect(lead.x - 1, lead.y - 1, 2, 2);
+      }
+    }
+    /* [K] keg blast ring cue on the guide when kegs are in the nest */
+    if (window.Arc && Arc.kegs && Arc.kegs() > 0 && st !== 'center') {
+      var kp = hot && Math.sin(B.t * 16) > 0;
+      pixelRing(ctx, lead.x, lead.y, 26, kp ? '#fff6d8' : '#d4a84f', Math.floor(B.t * 8) & 3, 5);
+    }
+    /* compact ammo readout under the ghost pip */
+    var readout = st === 'center' ? 'REPAIR / KEG RELEASE POINT'
+      : (am.short + ' ' + am.guide + (am.id === 'blunder' && g.window ? (g.krakenWindow ? ' TENTACLE WINDOW!' : ' JAW WINDOW!') : ''));
+    var rx = Math.max(84, Math.min(396, lead.x));
+    var ry = Math.min(238, lead.y + (am.id === 'fire' ? 20 : 25));
+    var rw = Art.textWidth(readout) + 8;
+    ctx.fillStyle = '#14100c'; ctx.fillRect(rx - Math.round(rw / 2) - 1, ry - 2, rw + 2, 11);
+    ctx.fillStyle = '#1b2a34'; ctx.fillRect(rx - Math.round(rw / 2), ry - 1, rw, 9);
+    Art.text(ctx, readout, rx, ry, { color: hot && am.id === 'blunder' ? 'gold' : 'teal', align: 'center', shadow: null });
+    /* reload sweet-spot ring at the muzzle (cannon stations only) */
+    if (st !== 'center' && B.reload > 0 && B.reloadMax > 0) {
+      var frac = Math.max(0, Math.min(1, B.reload / B.reloadMax));
+      var ringX = o.x + g.mirror * 10, ringY = o.y - 14;
+      pixelRing(ctx, ringX, ringY, 11, '#14100c', 0, 0);
+      var segs = 12;
+      for (var si = 0; si < segs; si++) {
+        var ang = (si / segs) * Math.PI * 2 - Math.PI / 2;
+        var sx = Math.round(ringX + Math.cos(ang) * 11), sy = Math.round(ringY + Math.sin(ang) * 11);
+        var txp = Math.round(ringX - Math.cos(ang) * 11), typ = Math.round(ringY - Math.sin(ang) * 11);
+        ctx.fillStyle = si >= segs - 4 ? (inSweetSpot() ? '#fff6d8' : '#ffd166') : (frac < 0.5 ? '#2a9dbf' : '#d4a84f');
+        ctx.fillRect(txp, typ, 2, 2);
+      }
+      if (inSweetSpot()) pixelRing(ctx, ringX, ringY, 13, Math.sin(B.t * 24) > 0 ? '#fff6d8' : '#ffd166', Math.floor(B.t * 14) & 3, 0);
+      ctx.fillStyle = '#14100c'; ctx.fillRect(o.x, o.y - 20, 3, 3); ctx.fillStyle = '#ffd166'; ctx.fillRect(o.x + 1, o.y - 19, 1, 1);
     }
   }
 
@@ -1237,10 +1673,17 @@
       cue = { label: 'SOAKED - GOLD RUSTS', col: 'teal', right: Math.ceil(B.capRust) + 'S', bar: 0 };
     } else if (B.captain === 'shadow' && B.capLit > 0) {
       cue = { label: 'LANTERN LIT - SHADOW BURNS', col: 'gold', right: Math.ceil(B.capLit) + 'S', bar: 0 };
+    } else if (B.bossType === 'megalodon' && B.bossPhase === 'submerge') {
+      cue = { label: 'FIN LOCK ' + laneName(B.megLane) + ' - BRACE [B]', col: 'gold', right: Math.max(0, 1.5 - B.bossT).toFixed(1) + 'S', bar: 0 };
     } else if (B.bossType === 'megalodon' && B.bossPhase === 'charge') {
-      cue = { label: 'JAWS! AIM CENTRE LANE', col: 'gold', right: 'FIRE [A]', bar: 0 };
+      cue = { label: 'JAW OPEN! AIM ' + laneName(B.megLane), col: 'gold', right: 'FIRE [A]', bar: 0 };
+    } else if (B.bossType === 'megalodon' && B.bossPhase === 'stunned') {
+      cue = { label: 'STAGGERED! BELLY OPEN', col: 'gold', right: 'FIRE [A]', bar: 0 };
     } else if (B.bossType === 'kraken' && B.tentacles) {
-      cue = { label: 'TENTACLES UP - AIM THE SLAM', col: 'teal', right: 'FIRE [A]', bar: 0 };
+      var pinNow = B.pinShown || !!(window.Ammo && Ammo.bound && Ammo.bound() > 0);
+      cue = { label: pinNow ? 'PINNED! TENTACLE HELD' : 'TENTACLE CURL - CUT IT [A]', col: pinNow ? 'bone' : 'teal', right: 'BRACE [B]', bar: 0 };
+    } else if (B.bossType === 'skelly_sloop' && (B.bossPhase === 'fuse' || B.bossPhase === 'volley')) {
+      cue = { label: 'VOLLEY ' + laneName(B.volleyLane) + ' INCOMING', col: 'teal', right: B.braceT > 0 ? 'BRACED' : 'BRACE [B]', bar: 0 };
     } else if (B.keg) {
       cue = { label: 'KEG IN LANE ' + (B.keg.lane + 1), col: 'green', right: 'AIM + FIRE [A]', bar: 0 };
     }
@@ -1284,7 +1727,8 @@
     /* command bar: mobile uses the pad-safe layout; desktop keeps the aged parchment strip */
     var barLay = commandBarLayout();
     if (barLay) {
-      drawMobileCommandBar(ctx, barLay);
+      /* portrait command bar is drawn after the 480x320 scene clip, in the pad strip below */
+      if (!barLay.portrait) drawMobileCommandBar(ctx, barLay);
     } else {
       Art.panel(ctx, 4, 278, 472, 38, 'parch');
       var toes = myStation();
@@ -1374,7 +1818,8 @@
     var vw = (window.Viewport && Viewport.w) || W, vh = (window.Viewport && Viewport.h) || H;
     var ox = Math.max(0, Math.round((vw - W) / 2)), oy = Math.max(0, Math.round((vh - H) / 2));
     B.ox = ox; B.oy = oy;
-    var shake = B.shake > 0 ? Math.round(rnd(B.shake) - B.shake / 2) : 0;
+    var shake = (B.shake > 0 ? Math.round(rnd(B.shake) - B.shake / 2) : 0) + Math.round(B.shakeKickX || 0);
+    var shakeY = Math.round((B.shake > 0 ? (rnd(B.shake * 0.6) - B.shake * 0.3) : 0) + (B.shakeKickY || 0));
     /* 3/4 OPEN-OCEAN ENCOUNTER: flat GBA sea fills the screen, player and foe ride it as 3-layer 3/4 ships */
     var storm = B.bossType === 'kraken' ? 'fleet' : (wr === 'storm' || wr === 'fog' || wr === 'ember') ? wr : null;
     if (window.ShipRaster && ShipRaster.seaScene) {
@@ -1383,7 +1828,7 @@
       ctx.fillStyle = '#184e77'; ctx.fillRect(0, 0, vw, vh);
     }
     ctx.save();
-    ctx.translate(ox + shake, oy + Math.round(shake / 2));
+    ctx.translate(ox + shake, oy + shakeY);
     /* the 480x320 action band owns the scene: nothing leaks outside it into the portrait pad area */
     ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
     if (window.ShipRaster && ShipRaster.gulls) ShipRaster.gulls(ctx, B.t, 96, W);
@@ -1426,7 +1871,7 @@
         ctx.drawImage(mf, mfx - 22, 226 - 22);
       }
       drawTentacles(ctx, cam);
-      if (B.phase === 'fight') drawAim(ctx, cam);
+      if (B.phase === 'fight') { drawTelegraphs(ctx, cam); drawAim(ctx, cam); } else { B.guideInfo = null; B.telegraphInfo = null; }
     } else if (window.Px) {
       /* legacy first-person fallback until the raster sprites decode */
       Px.sky(ctx, B.t, wr, cam); Px.ocean(ctx, wr, cam); Px.crests(ctx, B.t, cam, 1);
@@ -1434,7 +1879,14 @@
       Px.sail(ctx, B.t, liveryNow(), specNow(), cam, { y: 54 });
       Px.helm(ctx, B.t, { cam: cam, cosmetics: myCos(), captain: true, mate: null });
       drawTentacles(ctx, cam);
-      if (B.phase === 'fight') drawAim(ctx, cam);
+      if (B.phase === 'fight') { drawTelegraphs(ctx, cam); drawAim(ctx, cam); } else { B.guideInfo = null; B.telegraphInfo = null; }
+    }
+    /* [K] keg blast ring: quantized expanding gold/white ring around the boss */
+    if (B.kegFx > 0) {
+      var kk = Math.min(0.999, 1 - B.kegFx / 0.6);
+      var kr = 10 + Math.round(kk * 44);
+      pixelRing(ctx, B.kegFxX || BOSS_X, B.kegFxY || BOSS_Y, kr, kk < 0.5 ? '#fff6d8' : '#ffd166', Math.floor(B.t * 14) & 3, 0);
+      pixelRing(ctx, B.kegFxX || BOSS_X, B.kegFxY || BOSS_Y, Math.max(2, kr - 10), '#ff8a1c', Math.floor(B.t * 14) & 3, 3);
     }
     /* our shot: baked shaded ball / chainshot / firebomb / blunderbomb with a 3-puff trail */
     for (var i = 0; i < B.shots.length; i++) {
@@ -1481,6 +1933,16 @@
     /* HUD stays inside the 480x320 band; the intro / result ribbons dock at the top of the buffer */
     if (B.phase === 'fight') drawHUD(ctx);
     ctx.restore();
+    /* portrait touch command bar docks in the deck strip below the 480x320 action band */
+    if (B.phase === 'fight' && window.Viewport && Viewport.mobile) {
+      var pLay = commandBarLayout();
+      if (pLay && pLay.portrait) {
+        ctx.save();
+        ctx.translate(ox, oy);
+        drawMobileCommandBar(ctx, pLay);
+        ctx.restore();
+      }
+    }
 
     /* hotspots stay in local 480x320 coordinates; handleTap subtracts ox/oy once */
     B.ribbon = null;
@@ -1516,7 +1978,9 @@
     return false;
   }
 
-  /* [K] FIRE KEG: one crow's nest keg, 250 AoE on the boss */
+  /* [K] FIRE KEG: one crow's nest keg, 250 AoE stagger burst on the boss.
+     Cancels a Megalodon charge (stagger + belly exposed), stuns the Kraken,
+     silences Skeleton Sloop gunners and clears incoming firebombs. */
   function kegBlast() {
     if (!B.open || !B.v || B.phase !== 'fight') return false;
     if (!window.Arc || Arc.kegs() <= 0) { if (window.Game && Game.toast) Game.toast("NO KEGS IN THE CROW'S NEST", 'grey'); return false; }
@@ -1525,7 +1989,23 @@
     if (!Arc.takeKeg()) return false;
     if (window.Cmd && Cmd.bump) Cmd.bump('keg', 1);
     boss.hp = Math.max(0, boss.hp - 250);
-    B.hitFlash = 0.5; B.shake = 10;
+    B.hitFlash = 0.5; B.shake = 10; B.kegFx = 0.6; B.kegFxX = BOSS_X; B.kegFxY = BOSS_Y;
+    B.hitStop = Math.max(B.hitStop || 0, 0.042); B.hitStopMax = B.hitStop;
+    kickShake(-1, 8);
+    if (B.bossType === 'megalodon') {
+      B.bossPhase = 'stunned'; B.bossT = 0; B.chargeT = 0; B.megWarnT = 0; B.stun = Math.max(B.stun, 2.2); B.bellyT = 2.4;
+      B.interruptCount++; B.lastResult = { kind: 'KEG BLAST STAGGER', crit: true, sweet: false, ammo: 'keg', dmg: 250, interrupt: true, hitStopMs: 42 };
+      floatText(336, LANES[0] - 8, 'STAGGERED!', 'gold');
+    } else if (B.bossType === 'kraken') {
+      B.stun = Math.max(B.stun, 2.2); B.interruptCount++;
+      if (B.tentacles) for (var kt = 0; kt < B.tentacles.length; kt++) { if (B.tentacles[kt].up > 0.2) B.tentacles[kt].down = true; }
+      B.lastResult = { kind: 'KEG BLAST STAGGER', crit: true, sweet: false, ammo: 'keg', dmg: 250, interrupt: true, hitStopMs: 42 };
+      floatText(320, 150, 'STAGGERED!', 'gold');
+    } else {
+      B.bossPhase = 'idle'; B.bossT = 0; B.shotLeft = 0; B.stun = Math.max(B.stun, 1.6); B.interruptCount++;
+      B.lastResult = { kind: 'KEG BLAST STAGGER', crit: true, sweet: false, ammo: 'keg', dmg: 250, interrupt: true, hitStopMs: 42 };
+      floatText(336, 150, 'GUNNERS STUNNED!', 'gold');
+    }
     if (window.Game && Game.g) Game.g.shake = 10;
     /* AoE burst: knock incoming firebombs out of the air, then puff and float the damage over the boss */
     for (var i = 0; i < (B.enemy || []).length; i++) {
@@ -1536,7 +2016,7 @@
     puff(BOSS_X, BOSS_Y, '#ffb347', 26, 150); puff(BOSS_X - 12, BOSS_Y + 8, '#ffd166', 18, 110); puff(BOSS_X + 10, BOSS_Y - 8, '#e85d04', 16, 90);
     floatText(BOSS_X - 30, BOSS_Y - 34, 'KEG BLAST -250', 'gold');
     try { Chiptune.sfx('boom'); } catch (e2) { }
-    if (window.Game && Game.toast) Game.toast('KEG DETONATED: 250 AoE DAMAGE', 'gold');
+    if (window.Game && Game.toast) Game.toast('KEG DETONATED: 250 AOE STAGGER', 'gold');
     if (boss.hp <= 0) finish(true);
     return true;
   }
@@ -1568,6 +2048,86 @@
         hud: B.hudRects || null, ribbon: B.ribbon || null,
         barHits: (B.barHits || []).slice(), hotspots: (B.hotspots || []).slice()
       };
+    },
+    /* tactical snapshot for checks and captions */
+    dbg: function () {
+      var am = (window.Ammo && Ammo.dbg) ? Ammo.dbg() : null;
+      return {
+        phase: B.phase, bossType: B.bossType, captain: B.captain || null, bossPhase: B.bossPhase, bossT: +B.bossT.toFixed(3),
+        station: B.station, aim: B.aim, reload: +B.reload.toFixed(3), reloadMax: +B.reloadMax.toFixed(3),
+        sweet: inSweetSpot(), sweetCrit: !!B.sweetCrit, sweetCount: B.sweetCount || 0, jitterCount: B.jitterCount || 0, lastJitter: +(B.lastJitter || 0).toFixed(3),
+        megLane: B.megLane, megWarnT: +(B.megWarnT || 0).toFixed(2), bellyT: +(B.bellyT || 0).toFixed(2), volleyLane: B.volleyLane, volleyCount: B.volleyCount || 0,
+        krakenInk: +(B.krakenInk || 0).toFixed(2), stun: +(B.stun || 0).toFixed(2), braceT: +(B.braceT || 0).toFixed(2), braceCd: +(B.braceCd || 0).toFixed(2),
+        hitStop: +(B.hitStop || 0).toFixed(3), hitStopMs: Math.round((B.hitStopMax || 0) * 1000),
+        shake: +(B.shake || 0).toFixed(2), shakeKickX: +(B.shakeKickX || 0).toFixed(2), recoil: +(B.recoil || 0).toFixed(2),
+        interruptCount: B.interruptCount || 0, lastResult: B.lastResult || null,
+        tentacles: B.tentacles ? B.tentacles.map(function (t) { return { up: +t.up.toFixed(2), slam: !!t.slam, down: !!t.down, pinned: !!t.pinned, slamming: t.slamming === undefined ? null : +t.slamming.toFixed(2) }; }) : null,
+        guide: B.guideInfo || null, telegraph: B.telegraphInfo || null,
+        ammo: am, bossHp: B.v && B.v.boss ? B.v.boss.hp : null, hullHp: B.v && B.v.boss ? B.v.boss.sloopHp : null
+      };
+    },
+    /* test / capture hooks: force a real fight state without touching sailing systems */
+    _debug: {
+      start: function (bossType, opts) {
+        opts = opts || {};
+        bossType = bossType || 'megalodon';
+        if (!window.Crew) return false;
+        B.dbgSeq = (B.dbgSeq || 0) + 1;
+        var id = 'dbg_battle_' + bossType + '_' + B.dbgSeq;
+        var def = (Crew.BOSSES && (Crew.BOSSES[bossType] || Crew.BOSSES.cap_gilded)) || { name: bossType.toUpperCase(), hp: 180, sloop: 100 };
+        /* fresh synthetic voyage per debug fight: never reuses a resolved boss object */
+        Crew.S.voyage = {
+          id: id, status: 'active', fromId: 'plunder', toId: 'crook', fromName: 'PLUNDER OUTPOST', toName: 'CROOKS HOLLOW',
+          faction: 'hoarders', encounter: { type: bossType, at: 0, cleared: false },
+          boss: { type: bossType, captain: opts.captain || null, name: opts.name || def.name, hp: opts.bossHp || def.hp || 180, maxHp: opts.bossHp || def.hp || 180, sloopHp: opts.hullHp || 100, maxSloopHp: 100 }
+        };
+        if (window.Game && Game.g) Game.g.state = 'battle';
+        open(id);
+        if (opts.captain) { B.captain = opts.captain; B.bossType = 'skelly_sloop'; }
+        B.phase = 'fight'; B.t = 0; B.bossT = 0; B.debugFrozen = false; B._stepping = false;
+        B.bossPhase = opts.bossPhase || (bossType === 'megalodon' ? 'circle' : bossType === 'kraken' ? 'idle' : 'idle');
+        if (opts.ammo) ammoById(opts.ammo);
+        if (opts.station) { B.station = opts.station; try { Crew.setStation(opts.station, id); } catch (e) { } }
+        if (opts.aim !== undefined) B.aim = opts.aim;
+        return true;
+      },
+      freeze: function (on) { B.debugFrozen = on !== false; B._stepping = false; return !!B.debugFrozen; },
+      step: function (n, dt) {
+        dt = dt || 1 / 60;
+        var was = B.debugFrozen; B.debugFrozen = false; B._stepping = true;
+        for (var i = 0; i < (n || 1); i++) update(dt);
+        B._stepping = false; B.debugFrozen = was;
+        return { phase: B.phase, bossPhase: B.bossPhase, t: +B.t.toFixed(3), hull: B.v && B.v.boss ? B.v.boss.sloopHp : null, hp: B.v && B.v.boss ? B.v.boss.hp : null };
+      },
+      pose: function (o) {
+        o = o || {};
+        if (o.bossPhase !== undefined) { B.bossPhase = o.bossPhase; B.bossT = o.bossT || 0; }
+        if (o.bossT !== undefined) B.bossT = o.bossT;
+        if (o.station) setStation(o.station);
+        if (o.aim !== undefined) B.aim = o.aim;
+        if (o.megLane !== undefined) B.megLane = o.megLane;
+        if (o.volleyLane !== undefined) B.volleyLane = o.volleyLane;
+        if (o.krakenInk !== undefined) B.krakenInk = o.krakenInk;
+        if (o.ammo) ammoById(o.ammo);
+        if (o.stun !== undefined) B.stun = o.stun;
+        if (o.bellyT !== undefined) B.bellyT = o.bellyT;
+        if (o.reload !== undefined) { B.reload = o.reload; B.reloadMax = o.reloadMax !== undefined ? o.reloadMax : Math.max(o.reload, reloadTime()); }
+        if (o.sweetCrit !== undefined) B.sweetCrit = !!o.sweetCrit;
+        if (o.braceT !== undefined) B.braceT = o.braceT;
+        if (o.fuse !== undefined) B.fuse = o.fuse;
+        if (o.tentacles) {
+          B.tentacles = o.tentacles.map(function (t) { return { up: t.up === undefined ? 0.8 : t.up, slam: !!t.slam, down: !!t.down, slamming: t.slamming, pinned: !!t.pinned }; });
+          if (o.bossPhase === undefined) B.bossPhase = 'wrap';
+        }
+        if (o.clearTimers) { B.shots = []; B.enemy = []; B.parts = []; B.floats = []; B.hitStop = 0; }
+        return true;
+      },
+      fire: function () { return fireCannon(); },
+      brace: function () { pressB(); return true; },
+      ammo: function (id) { return ammoById(id); },
+      keg: function (n) { try { if (window.Arc && Arc.addKeg) Arc.addKeg(n === undefined ? 1 : n); } catch (e) { } return Arc && Arc.kegs ? Arc.kegs() : 0; },
+      guide: function () { return computeGuide(B.camX || 0); },
+      origin: function (st) { return stationOrigin(st, B.camX || 0); }
     },
     get done() { return B.done; },
     get phase() { return B.phase; },

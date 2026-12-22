@@ -4,11 +4,16 @@
 (function () {
   'use strict';
 
+  /* Every shot has a role, a guide speed (px/s), a drop factor for the lead-aim
+     guide and the matching guide readout. Iron is consistent hull/jaw damage;
+     Chainshot locks boss charges and pins tentacles; Firebomb burns a DoT that
+     Ammo.reset() / Battle.open() always clears; Blunderbomb interrupts charges
+     and knocks gunners off; the crow's-nest keg is a 250 AoE stagger burst. */
   var TYPES = [
-    { id: 'iron', name: 'IRON SHOT', short: 'IRON', hull: 1.00, tick: 0, bind: 0, cool: '#cfd8dc', desc: 'STANDARD HULL DAMAGE.' },
-    { id: 'chain', name: 'CHAINSHOT', short: 'CHAIN', hull: 0.60, tick: 0, bind: 12, cool: '#9aa7b0', desc: 'SNAPS A MAST. HOLDS THE HULK 12 S.' },
-    { id: 'fire', name: 'FIREBOMB', short: 'FIRE', hull: 0.40, tick: 6, bind: 0, cool: '#f08a1c', desc: 'SETS THE DECK BURNING FOR 6 S.' },
-    { id: 'blunder', name: 'BLUNDERBOMB', short: 'BLUND', hull: 0.80, tick: 0, bind: 0, cool: '#ffd166', desc: 'SHOCKWAVE. KNOCKS GUNNERS OFF.' }
+    { id: 'iron', name: 'IRON SHOT', short: 'IRON', hull: 1.00, tick: 0, bind: 0, cool: '#cfd8dc', speed: 460, drop: 2.0, guide: 'HULL PIP', role: 'HULL / JAW', desc: 'STANDARD SHOT. CONSISTENT HULL AND JAW DAMAGE.' },
+    { id: 'chain', name: 'CHAINSHOT', short: 'CHAIN', hull: 0.60, tick: 0, bind: 6, cool: '#9aa7b0', speed: 380, drop: 1.0, guide: 'MAST LOCK', role: 'LOCK / PIN', desc: 'SNAPS A MAST. LOCKS BOSS CHARGES AND PINS TENTACLES 6 S.' },
+    { id: 'fire', name: 'FIREBOMB', short: 'FIRE', hull: 0.40, tick: 6, bind: 0, cool: '#f08a1c', speed: 310, drop: 9.0, guide: 'SCORCH 15', role: 'BURN DOT', desc: 'SETS THE DECK BURNING FOR 6 S. FIRE IS CLEARED WHEN THE BATTLE OPENS.' },
+    { id: 'blunder', name: 'BLUNDERBOMB', short: 'BLUND', hull: 0.80, tick: 0, bind: 0, cool: '#ffd166', speed: 340, drop: 5.0, guide: 'BLAST 20', role: 'INTERRUPT', desc: 'SHOCKWAVE. INTERRUPTS A MEGALODON CHARGE AND KNOCKS GUNNERS OFF.' }
   ];
   var START = { chain: 8, fire: 6, blunder: 4 };
   var BURN_DPS = 3;
@@ -137,16 +142,30 @@
     Art.text(ctx, '[C]', x + 164, y + 6, { color: 'teal', align: 'right', shadow: 'dark' });
     if (A.burn > 0) Art.text(ctx, 'BURNING ' + Math.ceil(A.burn) + 'S', x + 168, y + 30, { color: 'gold', shadow: 'dark' });
     if (A.bound > 0) Art.text(ctx, 'RIGGING TORN ' + Math.ceil(A.bound) + 'S', x + 250, y + 30, { color: 'teal', shadow: 'dark' });
-    if (hot) hot.push({ x: x, y: y, w: 168, h: 26, act: 'ammo' });
+    if (hot) {
+      /* invisible hit pad enlarged to at least 44 CSS px tall on touch layouts */
+      var hHit = 26;
+      try {
+        var scr = document.getElementById('screen'), rc = scr ? scr.getBoundingClientRect() : null;
+        var cssY = (rc && rc.height && window.Viewport && Viewport.h) ? rc.height / Viewport.h : 1;
+        if (cssY > 0) hHit = Math.max(26, Math.ceil(46 / cssY));
+      } catch (e) { }
+      hot.push({ x: x, y: Math.round(y - (hHit - 26) / 2), w: 168, h: hHit, act: 'ammo' });
+    }
     return { x: x, y: y, w: 168, h: 26 };
   }
 
+  /* guide readout for the station-anchored lead-aim overlay */
+  function guide() {
+    var t = type();
+    return { id: t.id, short: t.short, hull: t.hull, speed: t.speed, drop: t.drop, guide: t.guide, role: t.role, cool: t.cool };
+  }
   window.Ammo = {
     TYPES: TYPES, get: type, list: function () { return TYPES; },
     set: set, cycle: cycle, has: has, add: add, loot: add, reset: reset,
     resolve: resolve, tick: tick, draw: draw,
     burning: burning, burnLeft: burnLeft, bound: bound,
-    stock: function (id) { return A.stock[id]; },
-    dbg: function () { return { cur: type().id, stock: A.stock, burn: A.burn, bound: A.bound, shots: A.shots }; }
+    stock: function (id) { return A.stock[id]; }, guide: guide,
+    dbg: function () { return { cur: type().id, stock: A.stock, burn: A.burn, bound: A.bound, shots: A.shots, guide: guide() }; }
   };
 })();

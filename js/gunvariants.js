@@ -140,118 +140,112 @@
   };
   var STAMP_DX = { flintlock: 0, eye_of_reach: 0, blunderbuss: -1 };
 
-  /* mild find-only handling tilts so finds feel different without breaking the reference stats */
-  function tilt(i, bi) {
-    var dm = [1.06, 0.96, 1.0, 1.1, 0.94, 1.04, 0.98, 1.08];
-    var rm = [0.96, 1.0, 1.05, 0.92, 1.02, 0.98, 1.06, 0.94];
-    var sm = [1.0, 1.08, 0.96, 1.04, 1.12, 0.94, 1.0, 1.06];
-    var pm = [0.94, 1.02, 0.9, 1.0, 1.06, 0.96, 0.92, 1.02];
-    var k = (bi * 5 + i * 3) % 8;
-    return { dmgMult: dm[k], reloadMult: rm[(k + 2) % 8], speedMult: sm[(k + 4) % 8], spreadMult: pm[(k + 6) % 8] };
-  }
-  function statMods(i, bi) {
-    var t = tilt(i, bi);
-    return { dmgMult: t.dmgMult, reloadMult: t.reloadMult, speedMult: t.speedMult, spreadMult: t.spreadMult };
-  }
-  /* per-slot find effect: slot 0..28 -> family, behavior, mechanic line */
+  /* Every find is hand-authored per base gun: no shared 29-slot ladder.
+     m = [dmgMult, reloadMult, speedMult, spreadMult], b = behavior, t = 1-line mechanic. */
+  function R2(n) { return +(+n).toFixed(2); }
+  function M(dm, rm, sm, pm) { return { dmgMult: R2(dm), reloadMult: R2(rm), speedMult: R2(sm), spreadMult: R2(pm) }; }
+  var FIND_SPECS = {
+    /* FLINTLOCK — fast, mobile trick-shot: bank ricochets, fast-draw crits, oil/douse combos, coin magnet, finishers */
+    flintlock: [
+      { f: 'ricochet', m: [1.04, 0.96, 1.04, 0.94], b: { bounces: 2, bounceDmgMult: 1.2, postBounceSnapRad: 80, trickBankBonus: 0.15 }, t: 'TRICK BANK x2 - BOUNCE +20%, SNAP 80, BANK +15%' },
+      { f: 'ricochet', m: [1.08, 0.92, 1.02, 0.98], b: { bounces: 1, bounceDmgMult: 1.35, postBounceSnapRad: 110, trickBankBonus: 0.25 }, t: 'DOUBLE-BACK x1 - BOUNCE +35%, LONG SNAP 110, BANK +25%' },
+      { f: 'ricochet', m: [0.98, 1.0, 1.06, 0.9], b: { bounces: 3, bounceDmgMult: 1.1, postBounceSnapRad: 64, trickBankBonus: 0.08 }, t: 'CAROM CHAIN x3 - BOUNCE +10%, SNAP 64, BANK +8%' },
+      { f: 'ricochet', m: [1.1, 0.94, 0.98, 1.0], b: { bounces: 2, bounceDmgMult: 1.4, postBounceSnapRad: 96, trickBankBonus: 0.3 }, t: 'RICOCHET ACE x2 - BOUNCE +40%, SNAP 96, BANK +30%' },
+      { f: 'pierce', m: [1.06, 1.02, 1.0, 0.94], b: { pierce: 2, pierceFalloff: 0.85 }, t: 'TWIN PIERCE x2 - 85% DMG ON PASS' },
+      { f: 'pierce', m: [1.0, 0.96, 1.06, 0.9], b: { pierce: 3, pierceFalloff: 0.82 }, t: 'GHOST NEEDLE x3 - 82% DMG ON PASS' },
+      { f: 'pierce', m: [1.02, 0.98, 0.96, 0.92], b: { railBeam: { widthPx: 5, rangeMult: 1.6, knockbackMult: 1.3 }, pierce: 4, pierceFalloff: 0.9 }, t: 'TRICK RAIL 5PX - RANGE x1.6, KB x1.3' },
+      { f: 'pierce', m: [1.08, 0.9, 1.0, 0.9], b: { railBeam: { widthPx: 7, rangeMult: 2.0, knockbackMult: 1.7 }, pierce: 4, pierceFalloff: 0.86 }, t: 'LONG TRICK RAIL 7PX - RANGE x2, KB x1.7' },
+      { f: 'burst_slug', m: [1.0, 0.94, 1.04, 0.92], b: { burst: { count: 2, intervalSec: 0.06 } }, t: 'DOUBLE-TAP x2 - 60MS SLAM-FIRE' },
+      { f: 'burst_slug', m: [0.96, 1.0, 1.08, 0.94], b: { burst: { count: 3, intervalSec: 0.11 } }, t: 'TRIPLE-TAP x3 - 110MS SLAM-FIRE' },
+      { f: 'burst_slug', m: [1.12, 0.98, 0.96, 0.9], b: { slugCollapse: { pellets: 1, dmgMult: 2.1, speedMult: 1.5 } }, t: 'HEAVY SLUG - ONE x2.1 BOLT, SPEED x1.5' },
+      { f: 'burst_slug', m: [0.94, 1.08, 1.02, 0.88], b: { chokeFan: { pelletsAdd: 2, spreadMult: 1.3 } }, t: 'SCATTER FAN +2 PELLETS - WIDER SPRAY' },
+      { f: 'arc_shock', m: [1.0, 0.96, 1.02, 0.94], b: { chainArc: { jumps: 1, radiusPx: 64, dmgRatio: 0.45, dazeSec: 0.25 } }, t: 'QUICK SPARK 1 JUMP - 64PX, DAZE 0.25S' },
+      { f: 'arc_shock', m: [1.04, 1.0, 0.98, 0.96], b: { chainArc: { jumps: 2, radiusPx: 72, dmgRatio: 0.5, dazeSec: 0.3 } }, t: 'STAGGER ARC 2 JUMPS - 72PX, DAZE 0.3S' },
+      { f: 'arc_shock', m: [1.06, 0.94, 1.0, 0.92], b: { chainArc: { jumps: 2, radiusPx: 84, dmgRatio: 0.56, dazeSec: 0.34 }, chainWetBonus: 1.7 }, t: 'BRASS ARC 2 JUMPS - 84PX, WET POP x1.7' },
+      { f: 'arc_shock', m: [1.0, 1.02, 1.06, 0.9], b: { chainArc: { jumps: 3, radiusPx: 76, dmgRatio: 0.48, dazeSec: 0.22 }, chainWetBonus: 1.6 }, t: 'CHAIN SPARK 3 JUMPS - 76PX, WET POP x1.6' },
+      { f: 'hazard_wash', m: [1.04, 0.94, 0.98, 0.92], b: { burnDps: 0.7, burnSec: 2.4, popVsSlowed: 1.6, oilSec: 3.0 }, t: 'OIL IGNITE - BURN 0.7 DPS 2.4S, OIL POP x1.6' },
+      { f: 'hazard_wash', m: [1.0, 0.98, 1.02, 0.9], b: { chillSlow: 0.58, chillSec: 2.0 }, t: 'POWDER FROST - SLOW 58% 2.0S' },
+      { f: 'hazard_wash', m: [1.06, 1.0, 0.96, 0.94], b: { soakedSec: 3.2, clearsHazard: true, splashKb: 135, douseCombo: 1.6 }, t: 'DOUSE WASH - SOAK 3.2S, DOWSES BURN, STEAM x1.6' },
+      { f: 'hazard_wash', m: [0.98, 1.04, 1.0, 0.9], b: { tarPatch: { radiusPx: 28, slow: 0.48, durSec: 2.3 }, tarSec: 1.7 }, t: 'OIL SLICK - 28PX SLOW 48%, 2.3S' },
+      { f: 'utility_tech', m: [1.0, 0.94, 1.04, 0.9], b: { clearsEnemyShotsRadius: 44 }, t: 'PULSE CLEARER - 44PX ORB SWEEP' },
+      { f: 'utility_tech', m: [1.02, 1.0, 1.02, 0.94], b: { pullLootRadius: 86, pullStrength: 130, coinBonus: 1 }, t: 'COIN MAGNET - 86PX PULL, +1 GOLD PER COIN' },
+      { f: 'utility_tech', m: [1.06, 0.96, 0.98, 0.92], b: { markMult: 1.3, markSec: 3 }, t: 'DECK MARK - x1.3 DMG FOR 3S' },
+      { f: 'utility_tech', m: [1.1, 0.92, 1.0, 0.9], b: { armorShred: 0.45, armorBonus: 1.45 }, t: 'ARMOR BREAKER - +45% VS SHIELDED, SHRED 0.45' },
+      { f: 'risk_oddball', m: [1.04, 0.96, 1.02, 0.94], b: { streakStepDmg: 0.15, streakMaxTier: 4, streakResetOnHit: true, fastDrawCritChance: 0.25, fastDrawCritMult: 1.6, fastDrawWindowSec: 0.45 }, t: 'FAST-DRAW STREAK x4 - +15%/KILL, CRIT 25% x1.6' },
+      { f: 'risk_oddball', m: [1.08, 0.98, 0.96, 0.92], b: { lowHpThreshold: 0.35, executeMult: 1.9 }, t: 'FINISHER ROUND - x1.9 VS FOES UNDER 35% HP' },
+      { f: 'risk_oddball', m: [1.0, 0.92, 1.0, 0.94], b: { refundChance: 0.28, onKillReloadReduceSec: 0.09 }, t: 'AMMO REFUND - 28% FREE SHOT, KILLS VENT 0.09S' },
+      { f: 'risk_oddball', m: [0.98, 0.94, 1.06, 0.92], b: { heatPerShot: 0.36, overheatLockSec: 1.3, ventRate: 0.35 }, t: 'OVERHEAT - 3 SHOTS LOCK 1.3S, VENT ON RELOAD' },
+      { f: 'risk_oddball', m: [1.06, 0.98, 1.0, 0.9], b: { knockbackMult: 1.9, selfImpulse: 140, blastRing: { radiusPx: 40, dmg: 1.8 } }, t: 'KICK NOVA - KB x1.9, SELF HOP, 40PX RING' }
+    ],
+    /* EYE OF REACH — precision, charge, penetrating: scoped stillness charge, true rails, weak-spot marks, plate shredders */
+    eye_of_reach: [
+      { f: 'ricochet', m: [1.1, 0.94, 1.02, 0.86], b: { bounces: 1, bounceDmgMult: 1.3, postBounceSnapRad: 120, trickBankBonus: 0.2 }, t: 'LONG BANK x1 - BOUNCE +30%, SNAP 120, BANK +20%' },
+      { f: 'ricochet', m: [1.06, 0.98, 1.0, 0.88], b: { bounces: 2, bounceDmgMult: 1.22, postBounceSnapRad: 105, trickBankBonus: 0.15 }, t: 'RICOCHET LINE x2 - BOUNCE +22%, SNAP 105, BANK +15%' },
+      { f: 'ricochet', m: [1.04, 1.0, 0.98, 0.9], b: { bounces: 3, bounceDmgMult: 1.12, postBounceSnapRad: 92, trickBankBonus: 0.1 }, t: 'CAROM SIGHT x3 - BOUNCE +12%, SNAP 92, BANK +10%' },
+      { f: 'ricochet', m: [1.12, 0.92, 1.04, 0.84], b: { bounces: 2, bounceDmgMult: 1.4, postBounceSnapRad: 130, trickBankBonus: 0.25 }, t: 'RICOCHET HUNTER x2 - BOUNCE +40%, SNAP 130, BANK +25%' },
+      { f: 'pierce', m: [1.08, 1.02, 1.06, 0.82], b: { pierce: 4, pierceFalloff: 0.94 }, t: 'TRUE LINE x4 - 94% DMG ON PASS' },
+      { f: 'pierce', m: [1.12, 0.98, 1.02, 0.84], b: { pierce: 3, pierceFalloff: 0.88, armorBonus: 1.65, armorShred: 0.65 }, t: 'ARMOR-SHRED SLUG - PIERCE x3, +65% VS SHIELDED, SHRED 0.65' },
+      { f: 'pierce', m: [1.1, 1.04, 1.08, 0.8], b: { railBeam: { widthPx: 6, rangeMult: 1.9, knockbackMult: 1.4 }, pierce: 4, pierceFalloff: 0.92 }, t: 'LONG RAIL 6PX - RANGE x1.9, KB x1.4' },
+      { f: 'pierce', m: [1.16, 0.96, 1.04, 0.78], b: { railBeam: { widthPx: 9, rangeMult: 2.3, knockbackMult: 2.0 }, pierce: 4, pierceFalloff: 0.95 }, t: 'HEAVY RAIL 9PX - RANGE x2.3, KB x2.0' },
+      { f: 'burst_slug', m: [1.08, 1.06, 1.02, 0.82], b: { slugCollapse: { pellets: 1, dmgMult: 2.0, speedMult: 1.3 }, stillnessSec: 0.45, scopedChargeMult: 1.35 }, t: 'SCOPED CHARGE - STILL 0.45S x1.35, SLUG x2.0' },
+      { f: 'burst_slug', m: [1.04, 0.96, 1.04, 0.84], b: { burst: { count: 2, intervalSec: 0.09 }, stillnessSec: 0.4, scopedChargeMult: 1.25 }, t: 'SCOPED DOUBLE - STILL 0.4S x1.25, BURST x2 90MS' },
+      { f: 'burst_slug', m: [1.14, 1.0, 1.04, 0.8], b: { slugCollapse: { pellets: 1, dmgMult: 2.5, speedMult: 1.55 }, stillnessSec: 0.55, scopedChargeMult: 1.5 }, t: 'MARKSMAN CHARGE - STILL 0.55S x1.5, SLUG x2.5' },
+      { f: 'burst_slug', m: [1.02, 0.94, 1.06, 0.86], b: { burst: { count: 2, intervalSec: 0.14 }, stillnessSec: 0.35, scopedChargeMult: 1.2 }, t: 'STEADY PAIR - STILL 0.35S x1.2, BURST x2 140MS' },
+      { f: 'arc_shock', m: [1.04, 0.98, 1.04, 0.86], b: { chainArc: { jumps: 2, radiusPx: 120, dmgRatio: 0.55, dazeSec: 0.35 } }, t: 'LONG CONDUIT 2 JUMPS - 120PX, DAZE 0.35S' },
+      { f: 'arc_shock', m: [1.06, 0.96, 1.02, 0.86], b: { chainArc: { jumps: 3, radiusPx: 140, dmgRatio: 0.6, dazeSec: 0.4 } }, t: 'STORM CONDUIT 3 JUMPS - 140PX, DAZE 0.4S' },
+      { f: 'arc_shock', m: [1.08, 1.0, 1.06, 0.84], b: { chainArc: { jumps: 3, radiusPx: 160, dmgRatio: 0.66, dazeSec: 0.48 }, chainWetBonus: 2.0 }, t: 'TEMPEST CONDUIT 3 JUMPS - 160PX, WET POP x2.0' },
+      { f: 'arc_shock', m: [1.1, 0.94, 1.04, 0.84], b: { chainArc: { jumps: 2, radiusPx: 132, dmgRatio: 0.72, dazeSec: 0.3 }, chainWetBonus: 1.8 }, t: 'ARC LANCE 2 JUMPS - 132PX, WET POP x1.8' },
+      { f: 'hazard_wash', m: [1.06, 0.98, 1.0, 0.84], b: { burnDps: 0.85, burnSec: 2.8, popVsSlowed: 1.55, oilSec: 3.2 }, t: 'SCOPE IGNITE - BURN 0.85 DPS 2.8S, OIL POP x1.55' },
+      { f: 'hazard_wash', m: [1.04, 1.0, 1.02, 0.84], b: { chillSlow: 0.62, chillSec: 2.2 }, t: 'FROST LENS - SLOW 62% 2.2S' },
+      { f: 'hazard_wash', m: [1.06, 0.94, 1.02, 0.86], b: { soakedSec: 3.5, clearsHazard: true, splashKb: 150, douseCombo: 1.45 }, t: 'TIDE DOUSE - SOAK 3.5S, DOWSES BURN, STEAM x1.45' },
+      { f: 'hazard_wash', m: [1.02, 1.0, 0.98, 0.84], b: { tarPatch: { radiusPx: 32, slow: 0.55, durSec: 2.6 }, tarSec: 1.8 }, t: 'PITCH LENS - 32PX SLOW 55%, 2.6S' },
+      { f: 'utility_tech', m: [1.04, 0.96, 1.02, 0.84], b: { clearsEnemyShotsRadius: 52 }, t: 'LENS PULSE - 52PX ORB SWEEP' },
+      { f: 'utility_tech', m: [1.04, 1.0, 1.0, 0.86], b: { pullLootRadius: 96, pullStrength: 150, coinBonus: 1 }, t: 'SCOUT MAGNET - 96PX LOOT PULL, +1 GOLD PER COIN' },
+      { f: 'utility_tech', m: [1.1, 0.94, 1.02, 0.82], b: { markMult: 1.35, markSec: 3.5, weakSpotMult: 1.45, weakSpotMinHp: 8 }, t: 'WEAK-SPOT MARK - x1.35 FOR 3.5S, ELITE x1.45' },
+      { f: 'utility_tech', m: [1.12, 0.96, 1.0, 0.82], b: { armorShred: 0.55, armorBonus: 1.6 }, t: 'PLATE SHREDDER - +60% VS SHIELDED, SHRED 0.55' },
+      { f: 'risk_oddball', m: [1.08, 0.98, 1.04, 0.82], b: { streakStepDmg: 0.12, streakMaxTier: 5, streakResetOnHit: true, streakCritChance: 0.08, streakCritMult: 1.65 }, t: 'STEADY STREAK x5 - +12%/KILL, CRIT 8%/TIER x1.65' },
+      { f: 'risk_oddball', m: [1.12, 0.94, 1.0, 0.8], b: { lowHpThreshold: 0.4, executeMult: 2.1 }, t: 'SNIPER FINISHER - x2.1 VS FOES UNDER 40% HP' },
+      { f: 'risk_oddball', m: [1.04, 0.96, 1.02, 0.84], b: { refundChance: 0.2, onKillReloadReduceSec: 0.06 }, t: 'SCAVENGED AMMO - 20% FREE SHOT, KILLS VENT 0.06S' },
+      { f: 'risk_oddball', m: [1.06, 0.94, 1.04, 0.82], b: { heatPerShot: 0.3, overheatLockSec: 1.5, ventRate: 0.28 }, t: 'LENS OVERHEAT - 4 SHOTS LOCK 1.5S, VENT ON RELOAD' },
+      { f: 'risk_oddball', m: [1.1, 0.96, 1.02, 0.82], b: { knockbackMult: 2.2, selfImpulse: 160, blastRing: { radiusPx: 38, dmg: 1.6 } }, t: 'RECOIL KICK - KB x2.2, SELF HOP, 38PX RING' }
+    ],
+    /* BLUNDERBUSS — close chaos, knockback, area control: cone shaping, wall slams, pellet carpets, shockwaves, kick-novas */
+    blunderbuss: [
+      { f: 'ricochet', m: [1.06, 0.94, 1.0, 1.08], b: { bounces: 1, bounceDmgMult: 1.25, postBounceSnapRad: 72, trickBankBonus: 0.1 }, t: 'PELLET BANK x1 - BOUNCE +25%, SNAP 72, BANK +10%' },
+      { f: 'ricochet', m: [1.04, 0.96, 0.98, 1.06], b: { bounces: 2, bounceDmgMult: 1.15, postBounceSnapRad: 66 }, t: 'SPRAY CAROM x2 - BOUNCE +15%, SNAP 66' },
+      { f: 'ricochet', m: [1.08, 0.92, 1.02, 1.04], b: { bounces: 2, bounceDmgMult: 1.3, postBounceSnapRad: 84, trickBankBonus: 0.18 }, t: 'BUCK BANK x2 - BOUNCE +30%, SNAP 84, BANK +18%' },
+      { f: 'ricochet', m: [1.0, 0.98, 1.04, 1.1], b: { bounces: 3, bounceDmgMult: 1.08, postBounceSnapRad: 58, trickBankBonus: 0.06 }, t: 'SCATTER CAROM x3 - BOUNCE +8%, SNAP 58, BANK +6%' },
+      { f: 'pierce', m: [1.04, 0.98, 0.98, 1.08], b: { pierce: 2, pierceFalloff: 0.82, knockbackMult: 1.25 }, t: 'SHOVE PIERCE x2 - 82% PASS, KB x1.25' },
+      { f: 'pierce', m: [1.08, 0.94, 1.0, 1.06], b: { pierce: 3, pierceFalloff: 0.78, knockbackMult: 1.3 }, t: 'BATTERING PIERCE x3 - 78% PASS, KB x1.3' },
+      { f: 'pierce', m: [1.1, 0.92, 0.96, 1.04], b: { railBeam: { widthPx: 8, rangeMult: 1.5, knockbackMult: 1.9 }, pierce: 4, pierceFalloff: 0.88 }, t: 'IRON WALL RAIL 8PX - RANGE x1.5, KB x1.9' },
+      { f: 'pierce', m: [1.06, 0.96, 1.02, 1.06], b: { pierce: 2, pierceFalloff: 0.86, knockbackMult: 1.45, wallSlamBonus: 1.35 }, t: 'WALL-SLAM PIERCE x2 - 86% PASS, SLAM +35%' },
+      { f: 'burst_slug', m: [1.12, 0.94, 1.0, 0.9], b: { slugCollapse: { pellets: 1, dmgMult: 2.35, speedMult: 1.4 }, wallSlamBonus: 1.3 }, t: 'TIGHT SLUG - ONE x2.35 BOLT, WALL SLAM +30%' },
+      { f: 'burst_slug', m: [0.94, 1.02, 0.98, 1.14], b: { chokeFan: { pelletsAdd: 3, spreadMult: 1.28 } }, t: 'WIDE FAN +3 PELLETS - SPREAD x1.28' },
+      { f: 'burst_slug', m: [1.0, 0.9, 1.02, 1.08], b: { burst: { count: 3, intervalSec: 0.12 }, heatPerShot: 0.34, overheatLockSec: 1.4, ventRate: 0.32 }, t: 'SLAM-FIRE BURST x3 - 120MS, HEAT LOCKS 1.4S' },
+      { f: 'burst_slug', m: [1.1, 0.96, 1.04, 0.92], b: { slugCollapse: { pellets: 1, dmgMult: 2.15, speedMult: 1.5 }, wallSlamBonus: 1.45 }, t: 'DECK SLUG - ONE x2.15 BOLT, WALL SLAM +45%' },
+      { f: 'arc_shock', m: [1.04, 0.96, 1.02, 1.06], b: { chainArc: { jumps: 2, radiusPx: 58, dmgRatio: 0.42, dazeSec: 0.26 } }, t: 'CLOSE SPARK 2 JUMPS - 58PX, DAZE 0.26S' },
+      { f: 'arc_shock', m: [1.06, 0.94, 1.0, 1.06], b: { chainArc: { jumps: 1, radiusPx: 72, dmgRatio: 0.6, dazeSec: 0.4 }, chainWetBonus: 1.8 }, t: 'HEAVY SPARK 1 JUMP - 72PX, WET POP x1.8' },
+      { f: 'arc_shock', m: [1.0, 0.98, 1.04, 1.08], b: { chainArc: { jumps: 3, radiusPx: 54, dmgRatio: 0.36, dazeSec: 0.22 }, shockwaveKb: 140, shockwaveRadius: 40 }, t: 'STATIC BLAST 3 JUMPS - 54PX, 40PX SHOVE' },
+      { f: 'arc_shock', m: [1.02, 1.0, 1.0, 1.06], b: { chainArc: { jumps: 2, radiusPx: 66, dmgRatio: 0.5, dazeSec: 0.34 } }, t: 'BUCK ARC 2 JUMPS - 66PX, DAZE 0.34S' },
+      { f: 'hazard_wash', m: [1.06, 0.94, 1.0, 1.08], b: { burnDps: 0.75, burnSec: 2.6, popVsSlowed: 1.5, pelletPatch: { kind: 'ember', radiusPx: 22, durSec: 1.8, dps: 0.5, slow: 1 } }, t: 'EMBER CARPET - BURN 0.75 DPS 2.6S, 22PX EMBER PATCH' },
+      { f: 'hazard_wash', m: [1.04, 0.98, 0.98, 1.06], b: { chillSlow: 0.6, chillSec: 2.0, pelletPatch: { kind: 'frost', radiusPx: 24, durSec: 2.0, slow: 0.6 } }, t: 'FROST CARPET - SLOW 60% 2.0S, 24PX FROST PATCH' },
+      { f: 'hazard_wash', m: [1.0, 1.02, 1.02, 1.08], b: { tarPatch: { radiusPx: 30, slow: 0.52, durSec: 2.4 }, tarSec: 1.7, pelletPatch: { kind: 'tar', radiusPx: 20, durSec: 1.6, slow: 0.5 } }, t: 'TAR CARPET - 30PX TAR SLOW 52%, 20PX PATCH' },
+      { f: 'hazard_wash', m: [1.08, 0.92, 1.0, 1.1], b: { soakedSec: 3.4, clearsHazard: true, splashKb: 170, douseCombo: 1.5, shockwaveKb: 120, shockwaveRadius: 44 }, t: 'WASH SHOCKWAVE - SOAK 3.4S, DOWSE x1.5, 44PX SHOVE' },
+      { f: 'utility_tech', m: [1.04, 0.96, 1.0, 1.06], b: { clearsEnemyShotsRadius: 48, shockwaveKb: 150, shockwaveRadius: 46, shockwaveStun: 0.35 }, t: 'SHOCKWAVE CLEAR - 48PX ORB SWEEP, 46PX STUN SHOVE' },
+      { f: 'utility_tech', m: [1.02, 1.0, 1.0, 1.06], b: { pullLootRadius: 92, pullStrength: 140, coinBonus: 1 }, t: 'SCRAP MAGNET - 92PX PULL, +1 GOLD PER COIN' },
+      { f: 'utility_tech', m: [1.06, 0.94, 0.98, 1.04], b: { markMult: 1.3, markSec: 3, weakSpotMult: 1.2, weakSpotMinHp: 8 }, t: 'BUCK MARK - x1.3 FOR 3S, ELITE x1.2' },
+      { f: 'utility_tech', m: [1.1, 0.92, 1.0, 1.04], b: { armorShred: 0.5, armorBonus: 1.55 }, t: 'HULL BREAKER - +55% VS SHIELDED, SHRED 0.5' },
+      { f: 'risk_oddball', m: [1.04, 0.94, 1.0, 1.06], b: { streakStepDmg: 0.14, streakMaxTier: 3, streakResetOnHit: true, fastDrawCritChance: 0.18, fastDrawCritMult: 1.5, fastDrawWindowSec: 0.5 }, t: 'PUMP STREAK x3 - +14%/KILL, CRIT 18% x1.5' },
+      { f: 'risk_oddball', m: [1.08, 0.96, 0.98, 1.04], b: { lowHpThreshold: 0.35, executeMult: 2.0, knockbackMult: 1.4 }, t: 'CLOSE FINISHER - x2.0 UNDER 35% HP, KB x1.4' },
+      { f: 'risk_oddball', m: [1.0, 0.9, 1.0, 1.08], b: { refundChance: 0.3, onKillReloadReduceSec: 0.1 }, t: 'SCROUNGE REFUND - 30% FREE SHOT, KILLS VENT 0.1S' },
+      { f: 'risk_oddball', m: [0.98, 0.94, 1.04, 1.06], b: { heatPerShot: 0.28, overheatLockSec: 1.2, ventRate: 0.4 }, t: 'BARREL OVERHEAT - 4 SHOTS LOCK 1.2S, FAST VENT' },
+      { f: 'risk_oddball', m: [1.06, 0.96, 1.06, 1.06], b: { knockbackMult: 2.0, selfImpulse: 175, blastRing: { radiusPx: 46, dmg: 2.1 }, shockwaveKb: 130, shockwaveRadius: 42 }, t: 'KICK NOVA - KB x2.0, SELF HOP, 46PX RING, 42PX SHOVE' }
+    ]
+  };
   function findEffect(i, bi) {
-    var v = (i + bi) % 3, j = i % 4, mods = statMods(i, bi), behavior, mech, family;
-    if (i < 4) {
-      family = 'ricochet';
-      var bounces = j + 1, bdm = [1.15, 1.2, 1.25, 1.35][j], snap = [64, 78, 92, 110][j];
-      behavior = { bounces: bounces, bounceDmgMult: bdm, postBounceSnapRad: snap };
-      mech = 'RICOCHET x' + bounces + ' - BOUNCE DMG ' + Math.round(bdm * 100) + '%, SNAP AIM';
-    } else if (i < 8) {
-      family = 'pierce';
-      if (i < 6) {
-        var pierce = 2 + (i - 4), fall = [0.85, 0.88][i - 4];
-        behavior = { pierce: pierce, pierceFalloff: fall };
-        mech = 'PIERCE x' + pierce + ' - ' + Math.round(fall * 100) + '% DMG PER PASS';
-      } else {
-        var w = 5 + (i - 6), rmul = [1.5, 1.75][i - 6], kmul = [1.3, 1.6][i - 6];
-        behavior = { railBeam: { widthPx: w, rangeMult: rmul, knockbackMult: kmul }, pierce: 4, pierceFalloff: 0.9 };
-        mech = 'RAIL BEAM ' + w + 'PX - RANGE x' + rmul + ', KB x' + kmul;
-      }
-    } else if (i < 12) {
-      family = 'burst_slug';
-      if (i < 10) {
-        var cnt = 2 + (i - 8) % 2, iv = [0.075, 0.105][(i - 8) % 2];
-        behavior = { burst: { count: cnt, intervalSec: iv } };
-        mech = 'BURST x' + cnt + ' - ' + Math.round(iv * 1000) + 'MS SLAM-FIRE';
-      } else if (i === 10) {
-        behavior = { chokeFan: { pelletsAdd: 2 + (bi % 2), spreadMult: 1.18 } };
-        mech = 'CHOKE FAN +' + (2 + (bi % 2)) + ' PELLETS - WIDER SPRAY';
-      } else {
-        behavior = { slugCollapse: { pellets: 1, dmgMult: 2.3, speedMult: 1.45 } };
-        mech = 'SLUG COLLAPSE - ONE HEAVY x2.3 BOLT';
-      }
-    } else if (i < 16) {
-      family = 'arc_shock';
-      var jumps = 1 + ((i - 12) % 3), rad = 60 + (i - 12) * 8, ratio = [0.45, 0.5, 0.55, 0.6][i - 12], daze = [0.25, 0.3, 0.36, 0.45][i - 12];
-      behavior = { chainArc: { jumps: jumps, radiusPx: rad, dmgRatio: ratio, dazeSec: daze } };
-      mech = 'CHAIN ARC ' + jumps + ' JUMP - ' + rad + 'PX, DAZE ' + Math.round(daze * 100) / 100 + 'S';
-    } else if (i < 20) {
-      family = 'hazard_wash';
-      var role = i - 16;
-      if (role === 0) {
-        behavior = { burnDps: 0.6 + bi * 0.1, burnSec: 2.2 + j * 0.2, popVsSlowed: 1.5 };
-        mech = 'IGNITE OIL - BURN ' + (0.6 + bi * 0.1).toFixed(1) + ' DPS ' + (2.2 + j * 0.2).toFixed(1) + 'S, POP x1.5';
-      } else if (role === 1) {
-        behavior = { chillSlow: [0.6, 0.55, 0.5, 0.52][j], chillSec: 1.8 + j * 0.15 };
-        mech = 'FROST CHILL - SLOW ' + Math.round([0.6, 0.55, 0.5, 0.52][j] * 100) + '% ' + (1.8 + j * 0.15).toFixed(2) + 'S';
-      } else if (role === 2) {
-        behavior = { soakedSec: 3.0 + bi * 0.2, clearsHazard: true, splashKb: 120 + j * 10 };
-        mech = 'WASH SPLASH - SOAK ' + (3.0 + bi * 0.2).toFixed(1) + 'S, DOWSES BURN, KB';
-      } else {
-        var tr = 26 + j * 2, td = 2.2 + j * 0.15;
-        behavior = { tarPatch: { radiusPx: tr, slow: 0.5, durSec: td }, tarSec: 1.6 };
-        mech = 'TAR SLICK - ' + tr + 'PX SLOW PATCH ' + td.toFixed(2) + 'S';
-      }
-    } else if (i < 24) {
-      family = 'utility_tech';
-      var urole = i - 20;
-      if (urole === 0) {
-        var cr = 42 + j * 4;
-        behavior = { clearsEnemyShotsRadius: cr };
-        mech = 'SHOT CLEARER - PULSE ' + cr + 'PX CLEARS ORBS';
-      } else if (urole === 1) {
-        var lr = 80 + j * 8, ls = 120 + j * 10;
-        behavior = { pullLootRadius: lr, pullStrength: ls };
-        mech = 'LOOT MAGNET - ' + lr + 'PX PULL AT ' + ls;
-      } else if (urole === 2) {
-        var mm = [1.25, 1.3, 1.28, 1.32][j];
-        behavior = { markMult: mm, markSec: 3 };
-        mech = 'HUNTER MARK - x' + mm + ' DMG FOR 3S';
-      } else {
-        behavior = { armorShred: 0.4 + j * 0.05, armorBonus: 1.4 + j * 0.04 };
-        mech = 'ARMOR BREAKER - +' + Math.round((1.4 + j * 0.04) * 100 - 100) + '% VS SHIELDED';
-      }
-    } else {
-      family = 'risk_oddball';
-      var rrole = i - 24;
-      if (rrole === 0) {
-        var step = [0.12, 0.14, 0.16, 0.18, 0.15][(bi + 1) % 5], mt = [3, 3, 4, 4, 3][bi];
-        behavior = { streakStepDmg: step, streakMaxTier: mt, streakResetOnHit: true };
-        mech = 'STREAK TIER ' + mt + ' - +' + Math.round(step * 100) + '% DMG/KILL, RESET ON HIT';
-      } else if (rrole === 1) {
-        var em = [1.8, 2.0, 2.2][bi];
-        behavior = { lowHpThreshold: 0.35, executeMult: em };
-        mech = 'FINISHER - x' + em.toFixed(1) + ' VS FOES UNDER 35% HP';
-      } else if (rrole === 2) {
-        var rc = [0.25, 0.3, 0.35][bi], rr = [0.08, 0.1, 0.12][bi];
-        behavior = { refundChance: rc, onKillReloadReduceSec: rr };
-        mech = 'AMMO REFUND - ' + Math.round(rc * 100) + '% FREE SHOT, KILLS VENT ' + rr + 'S';
-      } else if (rrole === 3) {
-        var hp = [0.36, 0.4, 0.34][bi], lock = [1.3, 1.5, 1.2][bi];
-        behavior = { heatPerShot: hp, overheatLockSec: lock, ventRate: 0.35 };
-        mech = 'OVERHEAT - ' + Math.ceil(1 / hp) + ' SHOTS LOCK ' + lock + 'S, VENT ON RELOAD';
-      } else {
-        var km2 = [1.9, 2.1, 2.2][bi], imp = [135, 150, 165][bi], ring = [36, 40, 44][bi];
-        behavior = { knockbackMult: km2, selfImpulse: imp, blastRing: { radiusPx: ring, dmg: 1.5 + bi * 0.25 } };
-        mech = 'KICK NOVA - KB x' + km2 + ', SELF HOP, ' + ring + 'PX RING';
-      }
-    }
-    return { family: family, mods: mods, behavior: behavior, mechanic: mech };
+    var base = BASES[bi], list = FIND_SPECS[base], s = list && list[i];
+    if (!s) return { family: 'baseline', mods: M(1, 1, 1, 1), behavior: {}, mechanic: 'BALANCED BORE' };
+    return { family: s.f, mods: M(s.m[0], s.m[1], s.m[2], s.m[3]), behavior: s.b, mechanic: s.t };
   }
 
   var VARIANTS = [];
@@ -273,7 +267,7 @@
       var v = {
         id: s[0], base: b, name: s[1], short: s[2], shop: true, find: false, price: s[3], source: 'shop',
         palette: pal[0], paletteName: pal[1], ramp: pal[2].slice(), accent: pal[3], accent2: pal[4], pattern: s[5] % 4,
-        family: 'baseline', mods: SHOP_MODS[si], behavior: SHOP_BEHAVIOR[si], mechanic: SHOP_MECH[si],
+        family: 'baseline', mods: SHOP_MODS[si], behavior: SHOP_BEHAVIOR[si], mechanic: SHOP_MECH[si] + ' - ' + info.noun,
         desc: s[6] + ' ' + SHOP_MECH[si] + '. SOLD AT THE K-11 HIDEOUT ARMORY AND OUTPOST WEAPONSMITHS.'
       };
       VARIANTS.push(v); BY_ID[v.id] = v; BY_BASE[b].push(v); SHOP_BY_BASE[b].push(v);
@@ -320,7 +314,7 @@
     if (b.pierce) return 'PIERCE x' + b.pierce + ' ' + Math.round(b.pierceFalloff * 100) + '% PASS';
     if (b.burst) return 'BURST x' + b.burst.count + ' ' + Math.round(b.burst.intervalSec * 1000) + 'MS';
     if (b.chokeFan) return 'CHOKE +' + b.chokeFan.pelletsAdd + ' PELLETS';
-    if (b.slugCollapse) return 'SLUG x2.3 ONE BOLT';
+    if (b.slugCollapse) return 'SLUG x' + b.slugCollapse.dmgMult + ' ONE BOLT';
     if (b.chainArc) return 'ARC ' + b.chainArc.jumps + ' JUMP ' + b.chainArc.radiusPx + 'PX';
     if (b.burnDps) return 'BURN ' + b.burnDps.toFixed(1) + ' DPS ' + b.burnSec.toFixed(1) + 'S';
     if (b.chillSlow) return 'CHILL ' + Math.round(b.chillSlow * 100) + '% ' + b.chillSec.toFixed(1) + 'S';

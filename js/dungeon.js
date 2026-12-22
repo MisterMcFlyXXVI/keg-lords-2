@@ -81,7 +81,7 @@
       spec.pellets = b.pellets; spec.kb = b.kb; spec.life = b.life; spec.propDmg = b.propDmg;
       if (bh.chokeFan) { spec.pellets = b.pellets + (bh.chokeFan.pelletsAdd || 0); spec.spread = +(b.spread * (md.spreadMult || 1) * (bh.chokeFan.spreadMult || 1)).toFixed(4); }
       if (bh.slugCollapse) { spec.pellets = 1; spec.dmg = +(b.dmg * (md.dmgMult || 1) * (bh.slugCollapse.dmgMult || 2.3)).toFixed(3); spec.speed = Math.round(b.speed * (md.speedMult || 1) * (bh.slugCollapse.speedMult || 1.45)); }
-      if (bh.selfImpulse) spec.kb = Math.round(b.kb * (bh.knockbackMult || 1));
+      if (bh.selfImpulse || bh.knockbackMult || bh.wallSlamBonus) spec.kb = Math.round(b.kb * (bh.knockbackMult || 1));
     } else {
       spec.familyTag = 'BASE'; spec.mechanic = b.desc;
     }
@@ -89,8 +89,14 @@
   }
   /* ---- variant state hygiene: temporary timers, heat gauges, streaks and world fx live in S.gv / S.gvFx ---- */
   function resetGunState() {
-    S.gv = { heat: 0, overheatT: 0, streak: 0, streakMax: 0, burst: null, refunded: false, lastRefund: false, cleared: 0, lastClear: null, bounces: 0, pierceHits: 0, burstShots: 0, rails: 0, overheatCount: 0, refundCount: 0 };
+    S.gv = { heat: 0, overheatT: 0, streak: 0, streakMax: 0, burst: null, refunded: false, lastRefund: false, cleared: 0, lastClear: null, bounces: 0, pierceHits: 0, burstShots: 0, rails: 0, overheatCount: 0, refundCount: 0,
+      sinceShot: 99, stillT: 0, lastPX: null, lastPY: null, crits: 0, fastDraws: 0, charges: 0, weakSpots: 0, douseCombos: 0, wallSlams: 0, shockwaves: 0, pelletPatches: 0, coinBonus: 0, tricks: 0 };
     S.gvFx = [];
+    /* per-gun / per-room temporary statuses never survive a swap, room entry or new run */
+    if (S.room && S.room.enemies) for (var i = 0; i < S.room.enemies.length; i++) {
+      var e = S.room.enemies[i];
+      e.burnT = 0; e.burnDps = 0; e.burnTick = 0; e.chillT = 0; e.chillSlow = 0; e.soakedT = 0; e.tarT = 0; e.tarSlow = 0; e.oilT = 0; e.dazeT = 0; e.markT = 0; e.markMult = 0; e.armorShred = 0; e.wallSlamCd = 0;
+    }
   }
   function gunVariantNow() { return (window.GunVariants && S.gun) ? GunVariants.get(S.gun) : null; }
   function variantBeh() { var v = gunVariantNow(); return (v && v.behavior) || {}; }
@@ -114,6 +120,17 @@
     return n;
   }
   function isArmored(e) { return !!e && (e.variant === 'gilded' || e.kind === 'captain' || (e.kind === 'grunt' && e.maxHp >= 4)); }
+  function addGvPatch(def, x, y) {
+    if (!S.gvFx || !def) return;
+    var kind = def.kind || 'tar', r = def.radiusPx || 20, dur = def.durSec || 1.8;
+    for (var i = S.gvFx.length - 1; i >= 0; i--) {
+      var f = S.gvFx[i];
+      if (f.type === 'patch' && f.kind === kind && dist(x, y, f.x, f.y) < 12) { f.t = Math.max(f.t, dur); return; }
+    }
+    if (S.gvFx.length > 40) return;
+    S.gvFx.push({ type: 'patch', kind: kind, x: x, y: y - 2, r: r, t: dur, dur: dur, slow: def.slow || 0.75, dps: def.dps || 0 });
+    if (S.gv) S.gv.pelletPatches = (S.gv.pelletPatches || 0) + 1;
+  }
   /* variant hit hook: executes mark/armor/streak/execute multipliers, then elemental/arc/magnet riders */
   function hitEnemy(e, dmg, ux, uy, kb, gun, vobj) {
     if (!e || e.dead || e.spawnT > 0) return 0;
@@ -121,12 +138,15 @@
     if (bh.lowHpThreshold && e.maxHp > 0 && (e.hp / e.maxHp) <= bh.lowHpThreshold) real *= (bh.executeMult || 1);
     if (bh.armorBonus && isArmored(e)) { real *= bh.armorBonus; if (bh.armorShred !== undefined) e.armorShred = bh.armorShred; }
     if (bh.streakStepDmg && S.gv) { var tier = Math.min(S.gv.streak || 0, bh.streakMaxTier || 0); real *= 1 + bh.streakStepDmg * tier; S.gv.streakMax = bh.streakMaxTier || 0; }
+    if (bh.weakSpotMult && e.maxHp >= (bh.weakSpotMinHp || 8)) { real *= bh.weakSpotMult; if (S.gv) S.gv.weakSpots = (S.gv.weakSpots || 0) + 1; emit(e.x, e.y - 8, 5, { cols: ['#fff6d8', '#ffd166'], speed: 46, up: 18, g: 20, life: 0.28 }); }
     if (bh.markMult && e.markT > 0) real *= bh.markMult;
-    if (bh.burnDps && bh.popVsSlowed && (e.chillT > 0 || e.tarT > 0)) real *= bh.popVsSlowed;
+    if (bh.soakedSec && e.burnT > 0 && bh.douseCombo) { real *= bh.douseCombo; if (S.gv) S.gv.douseCombos = (S.gv.douseCombos || 0) + 1; emit(e.x, e.y - 8, 10, { cols: ['#fff6d8', '#bfe8fb', '#9fd8e6'], speed: 54, up: 20, g: 40, life: 0.36 }); }
+    if (bh.burnDps && bh.popVsSlowed && (e.chillT > 0 || e.tarT > 0 || e.oilT > 0)) real *= bh.popVsSlowed;
     var extraKb = bh.soakedSec ? (bh.splashKb || 0) : 0;
     damageEnemy(e, real, ux, uy, (kb || 0) + extraKb);
     if (e.dead) return real;
     if (bh.burnDps) { e.burnT = Math.max(e.burnT || 0, bh.burnSec || 2); e.burnDps = bh.burnDps; }
+    if (bh.burnDps && bh.oilSec) e.oilT = Math.max(e.oilT || 0, bh.oilSec);
     if (bh.chillSlow) { e.chillT = Math.max(e.chillT || 0, bh.chillSec || 2); e.chillSlow = bh.chillSlow; }
     if (bh.soakedSec) { e.soakedT = Math.max(e.soakedT || 0, bh.soakedSec); e.burnT = 0; e.burnDps = 0; e.tarT = 0; e.chillT = 0; e.dazeT = 0; }
     if (bh.tarPatch) {
@@ -143,7 +163,7 @@
           var od = dist(src.x, src.y, o.x, o.y); if (od < bd) { bd = od; best = o; }
         }
         if (!best) break;
-        var bonus = (best.soakedT > 0 || best.chillT > 0) ? 1.5 : 1;
+        var bonus = (best.soakedT > 0 || best.chillT > 0) ? (bh.chainWetBonus || 1.5) : 1;
         S.gvFx.push({ type: 'arc', x1: src.x, y1: src.y - 5, x2: best.x, y2: best.y - 5, t: 0.18, dur: 0.18 });
         damageEnemy(best, dmg * (ca.dmgRatio || 0.5) * bonus, 0, -1, 30);
         if (!best.dead) best.dazeT = Math.max(best.dazeT || 0, ca.dazeSec || 0.3);
@@ -155,8 +175,9 @@
     return real;
   }
   /* spawn one volley for the current gun; burst follow-ups call this with no ammo cost */
-  function fireGunVolley(gun, vobj, bh, followup) {
+  function fireGunVolley(gun, vobj, bh, followup, dmgMul) {
     var P = S.P; if (!P || !S.room) return 0;
+    var vm = dmgMul || 1;
     var room = S.room, pal = BIOMES[S.biome] || BIOMES.ancient, col = gun.id === 'eye_of_reach' ? '#bfe8fb' : gun.id === 'blunderbuss' ? mix(pal.flame[1], '#fff6d8', 0.25) : pal.flame[1];
     var ax = P.ax, ay = P.ay, base = Math.atan2(ay, ax), mlen = gun.id === 'eye_of_reach' ? 16 : gun.id === 'blunderbuss' ? 13 : 11;
     var bx = P.x + ax * mlen, by = P.y - 4 + ay * mlen, i;
@@ -173,7 +194,7 @@
         var ex = en.x - bx, ey = (en.y - 5) - by, proj = ex * ax + ey * ay, perp = Math.abs(ex * ay - ey * ax);
         if (proj >= 0 && proj <= range && perp <= hw2 + en.r) {
           var fall = Math.pow(bh.pierceFalloff || 0.9, hits);
-          hitEnemy(en, gun.dmg * fall, ax, ay, gun.kb * (bh.railBeam.knockbackMult || 1), gun, vobj);
+          hitEnemy(en, gun.dmg * fall * vm, ax, ay, gun.kb * (bh.railBeam.knockbackMult || 1), gun, vobj);
           hits++;
         }
       }
@@ -185,9 +206,10 @@
       for (i = 0; i < n; i++) {
         var off = n > 1 ? ((i / (n - 1)) - 0.5) * 2 * gun.spread + (Math.random() - 0.5) * 0.06 : (Math.random() - 0.5) * gun.spread;
         var ang = base + off, spd = gun.speed * (n > 1 ? 0.88 + Math.random() * 0.24 : 1);
-        var b0 = { x: bx, y: by, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: gun.life, dmg: gun.dmg, kb: gun.kb, pdmg: gun.propDmg, gun: gun.id, col: col };
+        var b0 = { x: bx, y: by, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: gun.life, dmg: gun.dmg * vm, kb: gun.kb, pdmg: Math.max(1, Math.round(gun.propDmg * vm)), gun: gun.id, col: vm > 1.05 ? '#fff6d8' : col, crit: vm > 1.05 };
         if (gun.variant) {
           b0.vid = gun.variant; b0.bounces = bh.bounces || 0; b0.bounceDmgMult = bh.bounceDmgMult || 1; b0.postBounceSnapRad = bh.postBounceSnapRad || 0;
+          b0.trickBankBonus = bh.trickBankBonus || 0; b0.crit = b0.crit || false;
           b0.pierce = bh.pierce || 0; b0.pierceFalloff = bh.pierceFalloff || 1; b0.hitIds = []; b0.hitProps = [];
         }
         S.pb.push(b0);
@@ -204,6 +226,19 @@
       var cleared = clearEnemyShots(P.x, P.y - 2, bh.clearsEnemyShotsRadius);
       S.gv.cleared = cleared; S.gv.lastClear = { t: S.t, n: cleared, r: bh.clearsEnemyShotsRadius };
       if (cleared) S.rings.push({ x: P.x, y: P.y - 2, r: 6, max: bh.clearsEnemyShotsRadius, t: 0, dur: 0.22, col: '#bfe8fb' });
+    }
+    if (bh.shockwaveKb) {
+      var swr = bh.shockwaveRadius || 40;
+      for (var sw = 0; sw < room.enemies.length; sw++) {
+        var swe = room.enemies[sw]; if (swe.dead || swe.spawnT > 0) continue;
+        var sdx = swe.x - P.x, sdy = swe.y - P.y, sdd = Math.hypot(sdx, sdy) || 1;
+        if (sdd <= swr + swe.r) {
+          hitEnemy(swe, Math.max(1, gun.dmg * 0.5), sdx / sdd, sdy / sdd, bh.shockwaveKb, gun, vobj);
+          if (bh.shockwaveStun && !swe.dead) swe.dazeT = Math.max(swe.dazeT || 0, bh.shockwaveStun);
+        }
+      }
+      S.rings.push({ x: P.x, y: P.y - 2, r: 6, max: swr, t: 0, dur: 0.22, col: '#bfe8fb' });
+      if (S.gv) S.gv.shockwaves = (S.gv.shockwaves || 0) + 1;
     }
     if (bh.selfImpulse) {
       P.kx -= ax * bh.selfImpulse; P.ky -= ay * bh.selfImpulse;
@@ -223,9 +258,16 @@
   }
   function tickGunVariant(dt) {
     if (!S.gv) resetGunState();
-    var gv = S.gv;
+    var gv = S.gv, vb = variantBeh();
     if (gv.overheatT > 0) gv.overheatT = Math.max(0, gv.overheatT - dt);
-    else if (gv.heat > 0) gv.heat = Math.max(0, gv.heat - 0.35 * dt);
+    else if (gv.heat > 0) gv.heat = Math.max(0, gv.heat - (vb.ventRate || 0.35) * dt);
+    gv.sinceShot = (gv.sinceShot === undefined ? 99 : gv.sinceShot) + dt;
+    if (S.P) {
+      if (gv.lastPX === null || gv.lastPX === undefined) { gv.lastPX = S.P.x; gv.lastPY = S.P.y; }
+      var pmv = Math.hypot(S.P.x - gv.lastPX, S.P.y - gv.lastPY);
+      if (S.P.roll > 0 || pmv > 0.2) gv.stillT = 0; else gv.stillT = (gv.stillT || 0) + dt;
+      gv.lastPX = S.P.x; gv.lastPY = S.P.y;
+    }
     if (gv.burst && S.P && S.phase === 'play') {
       if (gv.burst.gun !== S.gun) gv.burst = null;
       else {
@@ -2992,8 +3034,15 @@
     var free = !!(bh.refundChance && Math.random() < bh.refundChance);
     S.gv.refunded = free; if (bh.refundChance) { S.gv.lastRefund = free; if (free) S.gv.refundCount = (S.gv.refundCount || 0) + 1; }
     if (!free) P.ammo--;
+    /* fast-draw / streak crits and scoped stillness charge */
+    var dmgMul = 1, crit = false;
+    if (bh.fastDrawCritChance && S.gv.sinceShot >= (bh.fastDrawWindowSec || 0.3) && Math.random() < bh.fastDrawCritChance) { dmgMul = Math.max(dmgMul, bh.fastDrawCritMult || 1.5); crit = true; S.gv.fastDraws = (S.gv.fastDraws || 0) + 1; }
+    if (bh.streakCritChance) { var ctier = Math.min(S.gv.streak || 0, bh.streakMaxTier || 0); if (ctier > 0 && Math.random() < bh.streakCritChance * ctier) { dmgMul = Math.max(dmgMul, bh.streakCritMult || 1.6); crit = true; } }
+    if (bh.scopedChargeMult && S.gv.stillT >= (bh.stillnessSec || 0.4)) { dmgMul *= bh.scopedChargeMult; S.gv.charges = (S.gv.charges || 0) + 1; S.gv.stillT = 0; }
+    if (crit) { S.gv.crits = (S.gv.crits || 0) + 1; S.rings.push({ x: P.x, y: P.y - 6, r: 4, max: 20, t: 0, dur: 0.2, col: '#fff6d8' }); }
+    S.gv.sinceShot = 0;
     P.shootCd = gun.cooldown;
-    fireGunVolley(gun, vobj, bh, false);
+    fireGunVolley(gun, vobj, bh, false, dmgMul);
     if (bh.burst && bh.burst.count > 1) S.gv.burst = { left: (bh.burst.count | 0) - 1, t: bh.burst.intervalSec || 0.08, interval: bh.burst.intervalSec || 0.08, gun: S.gun };
     if (bh.heatPerShot) {
       S.gv.heat += bh.heatPerShot;
@@ -3018,7 +3067,7 @@
       /* kill hooks: streak tier climbs, reload-refund vents the next shot */
       var kbh = variantBeh();
       if (S.gv && kbh.streakStepDmg) { S.gv.streakMax = kbh.streakMaxTier || 0; S.gv.streak = Math.min(S.gv.streakMax, (S.gv.streak || 0) + 1); }
-      if (kbh.onKillReloadReduceSec && S.P) { S.P.shootCd = Math.max(0, S.P.shootCd - kbh.onKillReloadReduceSec); if (S.gv) S.gv.heat = Math.max(0, S.gv.heat - 0.2); }
+      if (kbh.onKillReloadReduceSec && S.P) { S.P.shootCd = Math.max(0, S.P.shootCd - kbh.onKillReloadReduceSec); if (S.gv) S.gv.heat = Math.max(0, S.gv.heat - (kbh.ventRate || 0.35) * 0.5); }
       if (kbh.pullLootRadius) pullLoot(kbh.pullLootRadius, kbh.pullStrength || 120);
       S.shake = Math.max(S.shake, 2);
       checkRoomClear(S.room);
@@ -3123,7 +3172,7 @@
       if (d < 34 && d > 0.5) { p.x += dx / d * 96 * 0.016; p.y += dy / d * 96 * 0.016; }
       if (d < 12) {
         room.pickups.splice(i, 1);
-        if (p.type === 'coin') { S.gold += (p.val || 1); sfx('coin'); emit(p.x, p.y, 4, { cols: ['#ffd166', '#fff6d8'], speed: 30, up: 16, g: 60, life: 0.3 }); }
+        if (p.type === 'coin') { var cg = (p.val || 1) + (gvb.coinBonus || 0); S.gold += cg; if (gvb.coinBonus && S.gv) S.gv.coinBonus = (S.gv.coinBonus || 0) + gvb.coinBonus; sfx('coin'); emit(p.x, p.y, 4, { cols: ['#ffd166', '#fff6d8'], speed: 30, up: 16, g: 60, life: 0.3 }); }
         else if (p.type === 'ammo') { var a = p.val || 3; P.ammo = Math.min(P.maxAmmo, P.ammo + a); sfx('pickup'); setMsg('GUN AMMO +' + a, 1.0); }
         else if (p.type === 'fruit') {
           if (P.hearts < P.maxHp) { P.hearts++; setMsg('FRUIT +1 HEART', 1.2); } else S.gold += 2;
@@ -3187,6 +3236,7 @@
       if (e.chillT > 0) e.chillT = Math.max(0, e.chillT - dt);
       if (e.soakedT > 0) e.soakedT = Math.max(0, e.soakedT - dt);
       if (e.tarT > 0) e.tarT = Math.max(0, e.tarT - dt);
+      if (e.oilT > 0) e.oilT = Math.max(0, e.oilT - dt);
       if (e.dazeT > 0) e.dazeT = Math.max(0, e.dazeT - dt);
       if (e.armorShred > 0) e.armorShred = Math.max(0, e.armorShred - dt);
       if (e.burnT > 0) {
@@ -3200,13 +3250,38 @@
         else if (Math.random() < dt * 14) emit(e.x + (Math.random() * 10 - 5), e.y + 4, 1, { cols: ['#e8dcc0', '#b8ad94'], speed: 16, up: 10, g: 0, life: 0.4 });
         continue;
       }
-      if (e.kx || e.ky) { moveMob(e, e.kx * dt, e.ky * dt); e.kx *= Math.pow(0.0005, dt); e.ky *= Math.pow(0.0005, dt); if (Math.abs(e.kx) < 4) e.kx = 0; if (Math.abs(e.ky) < 4) e.ky = 0; }
+      if (e.wallSlamCd > 0) e.wallSlamCd = Math.max(0, e.wallSlamCd - dt);
+      if (e.kx || e.ky) {
+        var wx0 = e.x, wy0 = e.y, wexp = Math.hypot(e.kx, e.ky) * dt;
+        moveMob(e, e.kx * dt, e.ky * dt);
+        var wmoved = Math.hypot(e.x - wx0, e.y - wy0);
+        if (wexp > 0.5 && wmoved < wexp * 0.35 && !e.wallSlamCd) {
+          var wv = gunVariantNow(), wbh = (wv && wv.behavior) || {};
+          if (wbh.wallSlamBonus) {
+            e.wallSlamCd = 0.4; damageEnemy(e, 1.4 * wbh.wallSlamBonus, 0, -1, 0);
+            if (S.gv) S.gv.wallSlams = (S.gv.wallSlams || 0) + 1;
+            S.shake = Math.max(S.shake, 2); emit(wx0, wy0 - 4, 10, { cols: ['#fff6d8', '#ffd166', '#ded7be'], speed: 70, up: 18, g: 120, life: 0.36 });
+            if (e.dead) continue;
+          }
+        }
+        e.kx *= Math.pow(0.0005, dt); e.ky *= Math.pow(0.0005, dt); if (Math.abs(e.kx) < 4) e.kx = 0; if (Math.abs(e.ky) < 4) e.ky = 0;
+      }
       if (e.hitT > 0) continue;
       if (e.dazeT > 0) { if (Math.random() < dt * 10) emit(e.x, e.y - 14, 1, { cols: ['#bfe8fb', '#fff6d8'], speed: 16, up: 8, g: 0, life: 0.2 }); continue; }
       var slowF = 1;
       if (e.chillT > 0) slowF *= (e.chillSlow || 0.6);
       if (e.tarT > 0) slowF *= (e.tarSlow || 0.5);
-      for (var tf = 0; tf < S.gvFx.length; tf++) { var tfx = S.gvFx[tf]; if (tfx.type === 'tar' && dist(e.x, e.y, tfx.x, tfx.y) <= tfx.r) slowF *= (tfx.slow || 0.5); }
+      if (e.oilT > 0) slowF *= 0.8;
+      for (var tf = 0; tf < S.gvFx.length; tf++) {
+        var tfx = S.gvFx[tf];
+        if (dist(e.x, e.y, tfx.x, tfx.y) > (tfx.r || 0)) continue;
+        if (tfx.type === 'tar') slowF *= (tfx.slow || 0.5);
+        else if (tfx.type === 'patch') {
+          if (tfx.kind === 'ember') { e.burnT = Math.max(e.burnT || 0, 0.3); if (tfx.dps) e.burnDps = Math.max(e.burnDps || 0, tfx.dps); }
+          else if (tfx.kind === 'frost') { e.chillT = Math.max(e.chillT || 0, 0.3); e.chillSlow = Math.min(e.chillSlow || 1, tfx.slow || 0.6); }
+          else slowF *= (tfx.slow || 0.5);
+        }
+      }
       var eSpd = e.spd * slowF;
       var dx = P.x - e.x, dy = (P.y - 2) - e.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
       e.face = dx >= 0 ? 1 : -1;
@@ -3307,6 +3382,7 @@
         b.x = backX; b.y = backY; b.bounces--; b.hitIds = []; b.hitProps = []; if (S.gv) S.gv.bounces = (S.gv.bounces || 0) + 1;
         b.pdmg = Math.max(1, Math.round((b.pdmg || 1) * (b.bounceDmgMult || 1)));
         b.dmg *= (b.bounceDmgMult || 1);
+        if (b.trickBankBonus) { b.dmg *= (1 + b.trickBankBonus); b.pdmg = Math.max(1, Math.round((b.pdmg || 1) * (1 + b.trickBankBonus))); if (S.gv) S.gv.tricks = (S.gv.tricks || 0) + 1; }
         if (b.postBounceSnapRad > 0) {
           var snapE = null, snapD = b.postBounceSnapRad;
           for (var se = 0; se < room.enemies.length; se++) { var sn = room.enemies[se]; if (sn.dead || sn.spawnT > 0) continue; var sd = dist(b.x, b.y, sn.x, sn.y - 5); if (sd < snapD) { snapD = sd; snapE = sn; } }
@@ -3325,6 +3401,7 @@
             var vg = b.vid && window.GunVariants ? GunVariants.get(b.vid) : null;
             if (vg) hitEnemy(en, b.dmg, b.vx / bv, b.vy / bv, b.kb || 90, null, vg);
             else damageEnemy(en, b.dmg, b.vx / bv, b.vy / bv, b.kb || 90);
+            if (vg && vg.behavior && vg.behavior.pelletPatch) addGvPatch(vg.behavior.pelletPatch, en.x, en.y);
             if (b.gun === 'blunderbuss') S.hitstop = Math.max(S.hitstop, 0.02);
             if (b.pierce > 0) {
               b.pierce--; b.dmg *= (b.pierceFalloff || 1); b.pdmg = Math.max(1, (b.pdmg || 1) * (b.pierceFalloff || 1));
@@ -4089,6 +4166,12 @@
         var ta = gfx.t / gfx.dur;
         ring(g, Math.round(gfx.x), Math.round(gfx.y), Math.round(gfx.r), Math.round(gfx.r - 3), OUT);
         ring(g, Math.round(gfx.x), Math.round(gfx.y), Math.max(2, Math.round(gfx.r - 2)), Math.max(1, Math.round(gfx.r - 4)), ta > 0.3 ? '#1a120e' : '#3a2d20');
+      } else if (gfx.type === 'patch') {
+        var pa = gfx.t / gfx.dur, pcol = gfx.kind === 'ember' ? '#ff8a1c' : gfx.kind === 'frost' ? '#bfe8fb' : '#3a2d20';
+        var pcol2 = gfx.kind === 'ember' ? '#ffd166' : gfx.kind === 'frost' ? '#fff6d8' : '#1a120e';
+        ring(g, Math.round(gfx.x), Math.round(gfx.y), Math.round(gfx.r), Math.round(gfx.r - 3), OUT);
+        ring(g, Math.round(gfx.x), Math.round(gfx.y), Math.max(2, Math.round(gfx.r - 2)), Math.max(1, Math.round(gfx.r - 4)), pa > 0.3 ? pcol : pcol2);
+        if (gfx.kind !== 'tar') for (var pd = 0; pd < 4; pd++) { var pdx = Math.round(gfx.x + Math.cos(pd * 1.7 + S.t * 3) * gfx.r * 0.45), pdy = Math.round(gfx.y + Math.sin(pd * 2.3 + S.t * 2) * gfx.r * 0.3); PX(g, pcol2, pdx, pdy); }
       } else if (gfx.type === 'arc') {
         line(g, gfx.x1, gfx.y1, gfx.x2, gfx.y2, OUT, 3); line(g, gfx.x1, gfx.y1, gfx.x2, gfx.y2, '#bfe8fb', 1);
         PX(g, '#fff6d8', Math.round((gfx.x1 + gfx.x2) / 2), Math.round((gfx.y1 + gfx.y2) / 2));
@@ -4858,8 +4941,8 @@
       gun: S.gun, gunBase: gunSpec(S.gun).id, gunVariant: gunSpec(S.gun).variant, gunName: gunSpec(S.gun).name, gunBadge: gunSpec(S.gun).short,
       gunFamily: gunSpec(S.gun).family, gunFamilyTag: gunSpec(S.gun).familyTag, gunMechanic: gunSpec(S.gun).mechanic,
       gunMods: gunSpec(S.gun).mods, gunBehavior: gunSpec(S.gun).behavior, gunBaseStats: gunSpec(S.gun).baseStats,
-      gv: S.gv ? { heat: +(S.gv.heat || 0).toFixed(3), overheatT: +(S.gv.overheatT || 0).toFixed(3), streak: S.gv.streak || 0, streakMax: S.gv.streakMax || 0, burstLeft: S.gv.burst ? S.gv.burst.left : 0, refunded: !!S.gv.refunded, cleared: S.gv.cleared || 0, lastClear: S.gv.lastClear || null, bounces: S.gv.bounces || 0, pierceHits: S.gv.pierceHits || 0, burstShots: S.gv.burstShots || 0, rails: S.gv.rails || 0, overheatCount: S.gv.overheatCount || 0, refundCount: S.gv.refundCount || 0 } : null,
-      gvFx: S.gvFx ? S.gvFx.map(function (f) { return { type: f.type, x: f.x === undefined ? 0 : Math.round(f.x), y: f.y === undefined ? 0 : Math.round(f.y), r: f.r || 0, t: +f.t.toFixed(2) }; }) : [],
+      gv: S.gv ? { heat: +(S.gv.heat || 0).toFixed(3), overheatT: +(S.gv.overheatT || 0).toFixed(3), streak: S.gv.streak || 0, streakMax: S.gv.streakMax || 0, burstLeft: S.gv.burst ? S.gv.burst.left : 0, refunded: !!S.gv.refunded, cleared: S.gv.cleared || 0, lastClear: S.gv.lastClear || null, bounces: S.gv.bounces || 0, pierceHits: S.gv.pierceHits || 0, burstShots: S.gv.burstShots || 0, rails: S.gv.rails || 0, overheatCount: S.gv.overheatCount || 0, refundCount: S.gv.refundCount || 0, stillT: +(S.gv.stillT || 0).toFixed(2), sinceShot: +((S.gv.sinceShot === undefined ? 99 : S.gv.sinceShot)).toFixed(2), crits: S.gv.crits || 0, fastDraws: S.gv.fastDraws || 0, charges: S.gv.charges || 0, weakSpots: S.gv.weakSpots || 0, douseCombos: S.gv.douseCombos || 0, wallSlams: S.gv.wallSlams || 0, shockwaves: S.gv.shockwaves || 0, pelletPatches: S.gv.pelletPatches || 0, coinBonus: S.gv.coinBonus || 0, tricks: S.gv.tricks || 0 } : null,
+      gvFx: S.gvFx ? S.gvFx.map(function (f) { return { type: f.type, kind: f.kind || '', x: f.x === undefined ? 0 : Math.round(f.x), y: f.y === undefined ? 0 : Math.round(f.y), r: f.r || 0, t: +f.t.toFixed(2) }; }) : [],
       gvActive: (function () { var vv = gunVariantNow(); return vv ? { id: vv.id, family: vv.family, mechanic: vv.mechanic, hud: (window.GunVariants ? GunVariants.familyTag(vv) + ' ' + GunVariants.hudSummary(vv) : ''), mods: vv.mods, behavior: vv.behavior } : null; })(),
       lootPulled: S.lootPulled || 0,
       gunAccent: gunSkinRamp(S.gun).accent || '', ownedGunVariants: (window.GunVariants ? GunVariants.owned().slice() : []),
@@ -5026,7 +5109,7 @@
     variants: function () { return window.GunVariants ? GunVariants.VARIANTS.slice() : []; },
     ownedVariants: function () { return window.GunVariants ? GunVariants.owned().slice() : []; },
     /* Verification hooks for variant mechanics (deterministic dummy targets and hit/fire probes). */
-    gvEnemies: function () { var r = S.room; if (!r) return []; return r.enemies.map(function (e, i) { return { i: i, kind: e.kind, variant: e.variant, x: Math.round(e.x), y: Math.round(e.y), hp: e.hp, maxHp: e.maxHp, dead: !!e.dead, burnT: +(e.burnT || 0).toFixed(2), burnDps: e.burnDps || 0, chillT: +(e.chillT || 0).toFixed(2), chillSlow: e.chillSlow || 0, soakedT: +(e.soakedT || 0).toFixed(2), tarT: +(e.tarT || 0).toFixed(2), dazeT: +(e.dazeT || 0).toFixed(2), markT: +(e.markT || 0).toFixed(2), armorShred: +(e.armorShred || 0).toFixed(2), kx: Math.round(e.kx || 0), ky: Math.round(e.ky || 0) }; }).filter(function (o) { return !o.dead; }); },
+    gvEnemies: function () { var r = S.room; if (!r) return []; return r.enemies.map(function (e, i) { return { i: i, kind: e.kind, variant: e.variant, x: Math.round(e.x), y: Math.round(e.y), hp: e.hp, maxHp: e.maxHp, dead: !!e.dead, burnT: +(e.burnT || 0).toFixed(2), burnDps: e.burnDps || 0, chillT: +(e.chillT || 0).toFixed(2), chillSlow: e.chillSlow || 0, soakedT: +(e.soakedT || 0).toFixed(2), tarT: +(e.tarT || 0).toFixed(2), dazeT: +(e.dazeT || 0).toFixed(2), markT: +(e.markT || 0).toFixed(2), oilT: +(e.oilT || 0).toFixed(2), armorShred: +(e.armorShred || 0).toFixed(2), kx: Math.round(e.kx || 0), ky: Math.round(e.ky || 0) }; }).filter(function (o) { return !o.dead; }); },
     gvSpawn: function (x, y, hp, variant) { var r = S.room; if (!r) return -1; var e = makeEnemy('grunt', variant || 'normal', x, y, function () { return 0.5; }); e.spawnT = 0; e.state = 'idle'; e.hp = hp || 20; e.maxHp = hp || 20; r.enemies.push(e); return r.enemies.length - 1; },
     gvSetHp: function (i, hp) { var e = S.room && S.room.enemies[i]; if (!e) return false; e.hp = hp; return true; },
     gvHit: function (i, vid, dmg, kb) { var e = S.room && S.room.enemies[i], v = window.GunVariants ? GunVariants.get(vid) : null; if (!e || !v || e.dead) return null; var b = e.hp; hitEnemy(e, dmg === undefined ? 1 : dmg, 0, -1, kb === undefined ? 0 : kb, null, v); return { before: b, after: e.hp, dealt: +(b - e.hp).toFixed(3), dead: !!e.dead }; },
@@ -5034,6 +5117,7 @@
     gvHurt: function () { var P = S.P; if (!P) return false; P.inv = 0; P.iframe = 0; hurtPlayer(1, P.x + 12, P.y); return true; },
     gvFire: function (resetCd) { if (!S.P) return null; if (resetCd) S.P.shootCd = 0; tryShoot(); return { ammo: S.P.ammo, shootCd: +S.P.shootCd.toFixed(3) }; },
     gvAmmo: function (n) { if (S.P) S.P.ammo = n; },
+    gvStill: function (sec) { if (!S.gv) resetGunState(); S.gv.stillT = sec === undefined ? 10 : sec; return S.gv.stillT; },
     gvPickup: function (type, x, y, val) { roomPickup(type, x, y, val); return S.room ? S.room.pickups.length : 0; },
     gvPickups: function () { var r = S.room; if (!r) return []; return r.pickups.map(function (p) { return { type: p.type, x: Math.round(p.x), y: Math.round(p.y) }; }); },
     configFor: function (id, o) { return islandConfig(id, o); },

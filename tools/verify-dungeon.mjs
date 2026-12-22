@@ -768,8 +768,32 @@ async function runView(browser, view, baseUrl) {
         const fieldsOk = GV.VARIANTS.every((v) => !!v.family && !!GV.FAMILY[v.family] && v.mods && typeof v.mods === 'object' && v.behavior && typeof v.behavior === 'object' && typeof v.mechanic === 'string' && v.mechanic.length > 3 && !!GV.hudSummary(v));
         const baselineOk = baseA.length === 3 && baseB.length === 3 && baseC.length === 3 && baseA.every((v) => v.mods.dmgMult === 1 && v.mods.reloadMult === 1) && baseB.every((v) => v.mods.reloadMult === 0.82 && v.mods.spreadMult === 1.08) && baseC.every((v) => v.mods.speedMult === 1.22 && v.mods.spreadMult === 0.72);
         const quotaOk = ['flintlock', 'eye_of_reach', 'blunderbuss'].every((b) => Object.keys(quotas).every((k) => famCounts[b][k] === quotas[k]));
+        /* hand-authored signature audit: unique specs, valid behavior keys, clean rounded JSON, per-base identity */
+        const ALLOWED = ['armorBonus', 'armorShred', 'balanced', 'baseline', 'blastRing', 'bounceDmgMult', 'bounces', 'burnDps', 'burnSec', 'burst', 'chainArc', 'chainWetBonus', 'chillSec', 'chillSlow', 'chokeFan', 'clearsEnemyShotsRadius', 'clearsHazard', 'coinBonus', 'douseCombo', 'executeMult', 'fastDrawCritChance', 'fastDrawCritMult', 'fastDrawWindowSec', 'heatPerShot', 'knockbackMult', 'lowHpThreshold', 'markMult', 'markSec', 'oilSec', 'onKillReloadReduceSec', 'overheatLockSec', 'pelletPatch', 'pierce', 'pierceFalloff', 'popVsSlowed', 'postBounceSnapRad', 'pullLootRadius', 'pullStrength', 'railBeam', 'refundChance', 'scopedChargeMult', 'selfImpulse', 'shockwaveKb', 'shockwaveRadius', 'shockwaveStun', 'slugCollapse', 'snapReload', 'soakedSec', 'splashKb', 'stillnessSec', 'streakCritChance', 'streakCritMult', 'streakMaxTier', 'streakResetOnHit', 'streakStepDmg', 'tarPatch', 'tarSec', 'tightBore', 'trickBankBonus', 'ventRate', 'wallSlamBonus', 'weakSpotMinHp', 'weakSpotMult'];
+        const SUB = { railBeam: ['widthPx', 'rangeMult', 'knockbackMult'], burst: ['count', 'intervalSec'], chokeFan: ['pelletsAdd', 'spreadMult'], slugCollapse: ['pellets', 'dmgMult', 'speedMult'], chainArc: ['jumps', 'radiusPx', 'dmgRatio', 'dazeSec'], tarPatch: ['radiusPx', 'slow', 'durSec'], blastRing: ['radiusPx', 'dmg'], pelletPatch: ['kind', 'radiusPx', 'durSec', 'dps', 'slow'] };
+        const badKeys = [], dirty = [];
+        GV.VARIANTS.forEach((v) => {
+          Object.keys(v.behavior || {}).forEach((k) => {
+            if (ALLOWED.indexOf(k) < 0) badKeys.push(v.id + ':' + k);
+            const val = v.behavior[k];
+            if (SUB[k] && val && typeof val === 'object') Object.keys(val).forEach((q) => { if (SUB[k].indexOf(q) < 0) badKeys.push(v.id + ':' + k + '.' + q); });
+          });
+          const s = JSON.stringify({ m: v.mods, b: v.behavior });
+          if (/\.\d{3,}|NaN|undefined/.test(s)) dirty.push(v.id + ':' + s);
+        });
+        const specKeys = GV.VARIANTS.map((v) => JSON.stringify({ b: v.base, f: v.family, m: v.mods, be: v.behavior, t: v.mechanic }));
+        const findBeh = GV.FINDS.map((v) => JSON.stringify(v.behavior));
+        const findMech = GV.FINDS.map((v) => v.mechanic);
+        const findOf = (b) => GV.byBase(b).filter((v) => v.find).map((v) => v.behavior);
+        const has = (b, key, pred) => findOf(b).some((x) => (key ? (x[key] !== undefined && (!pred || pred(x[key], x))) : pred(x)));
+        const identity = {
+          flint: has('flintlock', 'trickBankBonus') && has('flintlock', 'fastDrawCritChance') && has('flintlock', 'oilSec') && has('flintlock', 'douseCombo') && has('flintlock', 'coinBonus') && has('flintlock', 'lowHpThreshold'),
+          eye: has('eye_of_reach', 'scopedChargeMult') && has('eye_of_reach', 'stillnessSec') && has('eye_of_reach', 'weakSpotMult') && has('eye_of_reach', 'armorShred') && has('eye_of_reach', 'railBeam') && has('eye_of_reach', '', (x) => !!x.chainArc && x.chainArc.radiusPx >= 90) && has('eye_of_reach', 'streakCritChance'),
+          blunder: has('blunderbuss', 'slugCollapse') && has('blunderbuss', 'chokeFan') && has('blunderbuss', 'wallSlamBonus') && has('blunderbuss', 'clearsEnemyShotsRadius') && has('blunderbuss', 'selfImpulse') && has('blunderbuss', '', (x) => !!x.burst && !!x.heatPerShot) && ['ember', 'frost', 'tar'].every((kind) => has('blunderbuss', 'pelletPatch', (pp) => pp && pp.kind === kind))
+        };
         return {
           total: GV.VARIANTS.length, counts, finds, shopIds,
+          signature: { specs: GV.VARIANTS.length, specUnique: Object.keys(specKeys.reduce((o, k) => { o[k] = 1; return o; }, {})).length, finds: GV.FINDS.length, findBehUnique: Object.keys(findBeh.reduce((o, k) => { o[k] = 1; return o; }, {})).length, findMechUnique: Object.keys(findMech.reduce((o, k) => { o[k] = 1; return o; }, {})).length, badKeys, dirty, identity, jsonClean: !/NaN|undefined/.test(JSON.stringify(GV.VARIANTS)) },
           unk: { id: unk.id, fallback: unk.fallback, base: unk.base, variant: !!unk.variant }, legacy: legacy.id, blunder: blunder.id,
           fieldsOk, baselineOk, quotaOk, famCounts, fx, stamps,
           descOk: GV.VARIANTS.every((v) => v.shop ? /K-11 HIDEOUT ARMORY AND OUTPOST WEAPONSMITHS/.test(v.desc) : /CHESTS, SHRINES, VAULTS, RAIDS OR COMMENDATIONS/.test(v.desc)),
@@ -797,9 +821,18 @@ async function runView(browser, view, baseUrl) {
         JSON.stringify(cat.famCounts));
       check('shop baseline mods: A balanced (1.0/1.0), B snap-reload (0.82 reload / 1.08 spread), C tight-bore (1.22 speed / 0.72 spread)',
         cat.baselineOk, 'baseline=' + cat.baselineOk);
-      check('find effect mix (87): 12 ricochet, 6 pierce + 6 rail, 6 burst + 3 choke + 3 slug, 12 chain arc, 3 each ignite/frost/wash/tar, 3 each clear/magnet/mark/armor, 3 each streak/execute/refund/overheat/recoil',
-        cat.fx.ric === 12 && cat.fx.pierce === 6 && cat.fx.rail === 6 && cat.fx.burst === 6 && cat.fx.fan === 3 && cat.fx.slug === 3 && cat.fx.arc === 12 && cat.fx.burn === 3 && cat.fx.chill === 3 && cat.fx.wash === 3 && cat.fx.tar === 3 && cat.fx.clear === 3 && cat.fx.magnet === 3 && cat.fx.mark === 3 && cat.fx.armor === 3 && cat.fx.streak === 3 && cat.fx.exec === 3 && cat.fx.refund === 3 && cat.fx.heat === 3 && cat.fx.recoil === 3,
+      check('find effect mix (87): 12 ricochet, 7 pierce + 5 rail, 5 burst + 2 choke + 5 slug, 12 chain arc, 3 each ignite/frost/wash/tar, 3 each clear/magnet/mark, 4 armor, 3 each streak/execute/refund, 4 overheat, 3 recoil',
+        cat.fx.ric === 12 && cat.fx.pierce === 7 && cat.fx.rail === 5 && cat.fx.burst === 5 && cat.fx.fan === 2 && cat.fx.slug === 5 && cat.fx.arc === 12 && cat.fx.burn === 3 && cat.fx.chill === 3 && cat.fx.wash === 3 && cat.fx.tar === 3 && cat.fx.clear === 3 && cat.fx.magnet === 3 && cat.fx.mark === 3 && cat.fx.armor === 4 && cat.fx.streak === 3 && cat.fx.exec === 3 && cat.fx.refund === 3 && cat.fx.heat === 4 && cat.fx.recoil === 3,
         JSON.stringify(cat.fx));
+      const sig = cat.signature;
+      check('hand-authored signatures: 96/96 unique full variant specs, 87/87 unique find behaviors and mechanics (no shared 29-slot ladder)',
+        sig.specs === 96 && sig.specUnique === 96 && sig.finds === 87 && sig.findBehUnique === 87 && sig.findMechUnique === 87,
+        JSON.stringify({ specs: sig.specs, specUnique: sig.specUnique, finds: sig.finds, findBehUnique: sig.findBehUnique, findMechUnique: sig.findMechUnique }));
+      check('behavior serialization: only whitelisted keys (no railBean/bounceDingMult/onkill typos), rounded floats with clean JSON (no long decimals/NaN/undefined)',
+        sig.badKeys.length === 0 && sig.dirty.length === 0 && sig.jsonClean,
+        'badKeys=' + JSON.stringify(sig.badKeys.slice(0, 6)) + ' dirty=' + JSON.stringify(sig.dirty.slice(0, 3)) + ' jsonClean=' + sig.jsonClean);
+      check('per-base identity signatures: flintlock trick-bank/fast-draw/oil-douse/coin/execute, eye stillness-charge/weak-spot/armor-slug/rail/long-arc/streak-crit, blunder slug/fan/wall-slam/shock-clear/kick/heat-burst/ember-frost-tar patches',
+        sig.identity.flint && sig.identity.eye && sig.identity.blunder, JSON.stringify(sig.identity));
       check('silhouette stamps defined for all 8 families and present on every variant icon',
         Object.keys(wantQuota).every((k) => cat.stamps[k]) && Object.keys(cat.stamps).length === 8, JSON.stringify(cat.stamps));
       check('outpost shop stock: 3 named variants per base gun in catalog + GUNS tab',
@@ -1108,7 +1141,7 @@ async function runView(browser, view, baseUrl) {
         JSON.stringify({ refund: st.refund, killVent: st.killVent, hygiene: st.hygiene }));
       /* ricochet bounce on a real wall */
       await page.evaluate((ids) => { Dungeon.warp(Dungeon.info().targetId, true); Dungeon.setGun(ids.ric, true); Dungeon.gvAmmo(12); Dungeon.gvFire(true); }, ids);
-      await page.waitForTimeout(680);
+      await page.waitForFunction(() => Dungeon.info().gv.bounces >= 1, null, { timeout: 1800 }).catch(() => { });
       const ric = await page.evaluate(() => { const Ii = Dungeon.info(); return { bounces: Ii.gv.bounces, gun: Ii.gun }; });
       check('ricochet reflects off a wall and keeps flying (bounce counter increments)', ric.bounces >= 1, JSON.stringify(ric));
       /* UI labels: family tag + mechanic summary on HUD, pickup card, Weaponsmith rows, armory rows and 5x preview */

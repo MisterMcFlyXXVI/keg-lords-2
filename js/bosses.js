@@ -58,7 +58,7 @@
     storm: ['shrouded-ghost', 'ancient-terror', 'hungering'],
     roar: ['ashen-maw']
   };
-  var MEG_POSE = { swim: 'fin', charge: 'breach', roar: 'breach', stunned: 'dive' };
+  var MEG_POSE = { swim: 'fin', circle: 'fin', submerge: 'roar', charge: 'breach', breach: 'breach', roar: 'breach', stunned: 'dive' };
   function megVariant(v) {
     var wr = window.Px && Px.weatherFor ? Px.weatherFor(v) : 'clear';
     var pool = MEG_POOL[wr] || MEG_POOL.clear;
@@ -196,22 +196,23 @@
     /* painted Megalodon sheet first: fin = idle, breach = roar/charge, dive = stunned */
     var rimg = megImg(variant, pose);
     if (rimg) {
-      var bobR = pose === 'swim' ? Math.round(Math.sin(t * 2.4) * 1) : pose === 'stunned' ? 2 : 0;
+      var bobR = (pose === 'swim' || pose === 'circle') ? Math.round(Math.sin(t * 2.4) * 1) : pose === 'stunned' ? 2 : 0;
       var wyR = Math.round(rimg.height * 0.86);
       var bxR = Math.round(x - rimg.width / 2);
-      var byR = Math.round(y + (pose === 'charge' ? -4 : 0) + bobR + 47 - wyR);
+      /* submerge: only the churning back and fin break the surface; charge: full breach */
+      var byR = Math.round(y + (pose === 'charge' || pose === 'breach' ? -4 : pose === 'submerge' ? 8 : 0) + bobR + 47 - wyR);
       /* soft ink shadow on the swell: dithered ellipse, never a rectangular dither box */
       ellipseDith(ctx, x, y + 48, 48, 9, '#0b2a3a', 7);
       ellipseDith(ctx, x, y + 50, 38, 6, '#123c50', 8);
       ctx.drawImage(rimg, bxR, byR);
-      megFoam(ctx, bxR + 2, y + 48, t, pose === 'charge');
+      megFoam(ctx, bxR + 2, y + 48 + (pose === 'submerge' ? 8 : 0), t, pose === 'charge' || pose === 'breach');
       if (pose === 'charge') for (var kk = 0; kk < 6; kk++) { var kp = (t * 3 + kk * 0.37) % 1; R(ctx, '#e8fbff', bxR - 6 - Math.round(kp * 20), Math.round(y + 38 - kp * 16 + (kk % 2) * 6), 2, 2); }
       return;
     }
     if (!MEGB.length) { MEGB = [megBody(0), megBody(1), megBody(2)]; TAILB = megTail(); }
-    var jaw = pose === 'swim' ? (Math.floor(t * 0.9) % 4 === 3 ? 1 : 0) : pose === 'stunned' ? 1 : [2, 2, 1, 2, 0, 1][Math.floor(t * 5) % 6];
-    var bob = pose === 'swim' ? Math.round(Math.sin(t * 2.4) * 1) : pose === 'stunned' ? 3 : -2;
-    var bx = Math.round(x - 8), by = Math.round(y + bob - (pose === 'charge' ? 4 : 0));
+    var jaw = (pose === 'swim' || pose === 'circle') ? (Math.floor(t * 0.9) % 4 === 3 ? 1 : 0) : pose === 'stunned' ? 1 : pose === 'submerge' ? 0 : [2, 2, 1, 2, 0, 1][Math.floor(t * 5) % 6];
+    var bob = (pose === 'swim' || pose === 'circle') ? Math.round(Math.sin(t * 2.4) * 1) : pose === 'stunned' ? 3 : pose === 'submerge' ? 5 : -2;
+    var bx = Math.round(x - 8), by = Math.round(y + bob - (pose === 'charge' || pose === 'breach' ? 4 : 0));
     var wy = by + (pose === 'charge' ? 52 : 47);
     ellipseDith(ctx, bx + 52, wy, 48, 9, '#0b2a3a', 7); ellipseDith(ctx, bx + 52, wy + 2, 38, 6, '#123c50', 8);
     /* sweeping tail: sliced vertical shear so it flexes along its length */

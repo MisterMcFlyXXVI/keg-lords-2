@@ -1,0 +1,662 @@
+{
+  "when": "2026-12-22T01:01:17.316Z",
+  "views": [
+    {
+      "name": "844x390"
+    },
+    {
+      "name": "390x844"
+    }
+  ],
+  "shots": [
+    "verify_shots/battle-rework/844x390-megalodon-telegraph.png",
+    "verify_shots/battle-rework/844x390-megalodon-charge-jaw.png",
+    "verify_shots/battle-rework/844x390-megalodon-jaw-interrupt.png",
+    "verify_shots/battle-rework/844x390-kraken-tentacle-telegraph.png",
+    "verify_shots/battle-rework/844x390-kraken-chainshot-pinned.png",
+    "verify_shots/battle-rework/844x390-sloop-volley-telegraph.png",
+    "verify_shots/battle-rework/844x390-ammo-switch-firebomb.png",
+    "verify_shots/battle-guides/844x390-guide-iron-port.png",
+    "verify_shots/battle-guides/844x390-guide-chain-starboard.png",
+    "verify_shots/battle-guides/844x390-guide-fire-port.png",
+    "verify_shots/battle-guides/844x390-guide-blunder-jaw-window.png",
+    "verify_shots/battle-guides/844x390-guide-keg-blast.png",
+    "verify_shots/battle-guides/844x390-guide-center-release.png",
+    "verify_shots/battle-rework/390x844-megalodon-telegraph.png",
+    "verify_shots/battle-rework/390x844-megalodon-charge-jaw.png",
+    "verify_shots/battle-rework/390x844-megalodon-jaw-interrupt.png",
+    "verify_shots/battle-rework/390x844-kraken-tentacle-telegraph.png",
+    "verify_shots/battle-rework/390x844-kraken-chainshot-pinned.png",
+    "verify_shots/battle-rework/390x844-sloop-volley-telegraph.png",
+    "verify_shots/battle-rework/390x844-ammo-switch-firebomb.png",
+    "verify_shots/battle-guides/390x844-guide-iron-port.png",
+    "verify_shots/battle-guides/390x844-guide-chain-starboard.png",
+    "verify_shots/battle-guides/390x844-guide-fire-port.png",
+    "verify_shots/battle-guides/390x844-guide-blunder-jaw-window.png",
+    "verify_shots/battle-guides/390x844-guide-keg-blast.png",
+    "verify_shots/battle-guides/390x844-guide-center-release.png"
+  ],
+  "checks": [
+    {
+      "name": "844x390 megalodon submerge telegraph lane + countdown + BRACE cue",
+      "ok": true,
+      "detail": "{\"type\":\"meg-submerge\",\"lane\":0,\"label\":\"FIN LOCK: PORT LANE 0.9S\",\"cue\":\"BRACE [B]\",\"warn\":0.88,\"laneX\":136}"
+    },
+    {
+      "name": "844x390 megalodon breach charge jaw telegraph",
+      "ok": true,
+      "detail": "{\"type\":\"meg-charge\",\"lane\":1,\"label\":\"BREACH! JAW OPEN: STERN\",\"cue\":\"FIRE [A] JAW CRIT!\",\"warn\":1.12,\"laneX\":156}"
+    },
+    {
+      "name": "844x390 Megalodon jaw interrupt staggers, opens belly and sets ~40ms hitstop",
+      "ok": true,
+      "detail": "{\"phase\":\"stunned\",\"stun\":2.2,\"bellyT\":2.4,\"hitStopMs\":40,\"result\":{\"kind\":\"JAW CRIT!\",\"crit\":true,\"sweet\":false,\"ammo\":\"iron\",\"dmg\":19,\"interrupt\":true,\"hitStopMs\":40}}"
+    },
+    {
+      "name": "844x390 Megalodon missed breach: unbraced loses full hull, Brace halves hull damage",
+      "ok": true,
+      "detail": "{\"before\":100,\"afterUnbraced\":80,\"midPhase\":\"charge\",\"bracedFlag\":true,\"afterBraced\":90}"
+    },
+    {
+      "name": "844x390 Blunderbomb interrupts a Megalodon charge",
+      "ok": true,
+      "detail": "{\"kind\":\"BLUND JAW! BLUND BOOM\",\"crit\":true,\"sweet\":false,\"ammo\":\"blunder\",\"dmg\":13,\"interrupt\":true,\"hitStopMs\":40}"
+    },
+    {
+      "name": "844x390 Kraken curl telegraph shows raised slam tentacle timing ring",
+      "ok": true,
+      "detail": "{\"type\":\"kraken-wrap\",\"lane\":2,\"label\":\"TENTACLE CURL: AIM STARBOARD\",\"cue\":\"CUT IT [A] / BRACE [B]\",\"warn\":0,\"laneX\":204}"
+    },
+    {
+      "name": "844x390 Severing raised Kraken tentacle stuns it + 40ms hitstop",
+      "ok": true,
+      "detail": "{\"stun\":1.8,\"hitStopMs\":40,\"t\":{\"up\":0.98,\"slam\":true,\"down\":true,\"pinned\":false,\"slamming\":null},\"res\":{\"kind\":\"SEVERED!\",\"crit\":true,\"sweet\":false,\"ammo\":\"iron\",\"dmg\":18,\"interrupt\":true,\"hitStopMs\":40}}"
+    },
+    {
+      "name": "844x390 Chainshot pins raised Kraken slam tentacle for the bind duration",
+      "ok": true,
+      "detail": "{\"t\":{\"up\":0.98,\"slam\":true,\"down\":false,\"pinned\":true,\"slamming\":null},\"bound\":6,\"tele\":{\"type\":\"kraken-pinned\",\"lane\":2,\"label\":\"PINNED! CHAINSHOT HOLD 6S\",\"cue\":\"CUT IT [A] / BRACE [B]\",\"warn\":0,\"laneX\":204}}"
+    },
+    {
+      "name": "844x390 Skeleton Sloop fuse telegraph shows volley lane + BRACE cue",
+      "ok": true,
+      "detail": "{\"type\":\"sloop-fuse\",\"lane\":0,\"label\":\"VOLLEY PORT 0.7S\",\"cue\":\"BRACE [B]\",\"warn\":0.68,\"laneX\":136}"
+    },
+    {
+      "name": "844x390 Chainshot during fuse snags mast and cancels volley",
+      "ok": true,
+      "detail": "{\"phase\":\"idle\",\"bound\":6,\"res\":{\"kind\":\"CHAIN RIGGING MAST SNAG!\",\"crit\":false,\"sweet\":false,\"ammo\":\"chain\",\"dmg\":7,\"interrupt\":false,\"hitStopMs\":35}}"
+    },
+    {
+      "name": "844x390 Skeleton Sloop alternates volley lanes",
+      "ok": true,
+      "detail": "{\"out\":[0,2,1],\"count\":3}"
+    },
+    {
+      "name": "844x390 Ammo switch loads Firebomb with scorch guide readout",
+      "ok": true,
+      "detail": "{\"cur\":\"fire\",\"ammo\":{\"id\":\"fire\",\"short\":\"FIRE\",\"hull\":0.4,\"speed\":310,\"drop\":9,\"guide\":\"SCORCH 15\",\"role\":\"BURN DOT\",\"cool\":\"#f08a1c\"}}"
+    },
+    {
+      "name": "844x390 Firebomb burn is cleared on Battle.open() while stock is kept",
+      "ok": true,
+      "detail": "{\"burning0\":true,\"burning1\":false,\"stock\":{\"iron\":null,\"chain\":6,\"fire\":5,\"blunder\":3}}"
+    },
+    {
+      "name": "844x390 Sweet-spot reload snaps and crits; early spam adds jitter",
+      "ok": true,
+      "detail": "{\"afterShot\":0.5,\"spamReload\":0.562,\"jitterCount\":1,\"sweet\":true,\"reloadAfterSnap\":0.5,\"sweetCount\":1,\"last\":{\"kind\":\"SWEET!\",\"crit\":true,\"sweet\":true,\"ammo\":\"iron\",\"dmg\":16,\"interrupt\":false,\"hitStopMs\":35}}"
+    },
+    {
+      "name": "844x390 [K] FIRE KEG 250 AoE staggers Megalodon charge",
+      "ok": true,
+      "detail": "{\"ok\":true,\"before\":400,\"afterHp\":150,\"phase\":\"stunned\",\"stun\":2.2,\"hitStopMs\":42,\"res\":{\"kind\":\"KEG BLAST STAGGER\",\"crit\":true,\"sweet\":false,\"ammo\":\"keg\",\"dmg\":250,\"interrupt\":true,\"hitStopMs\":42}}"
+    },
+    {
+      "name": "844x390 Battle touch hotspots >= 44x44 CSS px and clear of D-pad / A-B zones",
+      "ok": true,
+      "detail": "{\"minW\":70.6,\"minH\":46.3,\"overlapsPad\":0,\"pads\":2,\"vw\":693,\"vh\":320,\"ox\":107,\"oy\":0,\"barHits\":6,\"hits\":[{\"act\":\"ammo\",\"w\":168,\"h\":38},{\"act\":\"station\",\"w\":89,\"h\":40},{\"act\":\"station\",\"w\":89,\"h\":40},{\"act\":\"station\",\"w\":89,\"h\":40},{\"act\":\"fire\",\"w\":58,\"h\":40},{\"act\":\"brace\",\"w\":58,\"h\":40}]}"
+    },
+    {
+      "name": "844x390 Station origins mirror around centreline and include camera once (no double offset)",
+      "ok": true,
+      "detail": "{\"camPort\":-30,\"camStbd\":30,\"port\":{\"x\":144,\"y\":247,\"mirror\":-1},\"center\":{\"x\":210,\"y\":212,\"mirror\":0},\"starboard\":{\"x\":276,\"y\":247,\"mirror\":1},\"stbdOrigin\":{\"x\":336,\"y\":247,\"mirror\":1},\"targetPort\":{\"x\":210,\"y\":156},\"targetStbd\":{\"x\":270,\"y\":156}}"
+    },
+    {
+      "name": "844x390 guide guide-iron-port: station-anchored guide + ammo readout",
+      "ok": true,
+      "detail": "{\"station\":\"port\",\"origin\":{\"x\":187,\"y\":247},\"target\":{\"x\":253,\"y\":136},\"lead\":{\"x\":256,\"y\":142},\"cam\":13,\"ammo\":{\"id\":\"iron\",\"short\":\"IRON\",\"hull\":1,\"speed\":460,\"drop\":2,\"guide\":\"HULL PIP\",\"role\":\"HULL / JAW\",\"cool\":\"#cfd8dc\"},\"readout\":\"HULL PIP\"}"
+    },
+    {
+      "name": "844x390 guide guide-chain-starboard: station-anchored guide + ammo readout",
+      "ok": true,
+      "detail": "{\"station\":\"starboard\",\"origin\":{\"x\":324,\"y\":247},\"target\":{\"x\":258,\"y\":176},\"lead\":{\"x\":258,\"y\":179},\"cam\":18,\"ammo\":{\"id\":\"chain\",\"short\":\"CHAIN\",\"hull\":0.6,\"speed\":380,\"drop\":1,\"guide\":\"MAST LOCK\",\"role\":\"LOCK / PIN\",\"cool\":\"#9aa7b0\"},\"readout\":\"MAST LOCK\"}"
+    },
+    {
+      "name": "844x390 guide guide-fire-port: station-anchored guide + ammo readout",
+      "ok": true,
+      "detail": "{\"station\":\"port\",\"origin\":{\"x\":179,\"y\":247},\"target\":{\"x\":245,\"y\":176},\"lead\":{\"x\":245,\"y\":212},\"cam\":5,\"ammo\":{\"id\":\"fire\",\"short\":\"FIRE\",\"hull\":0.4,\"speed\":310,\"drop\":9,\"guide\":\"SCORCH 15\",\"role\":\"BURN DOT\",\"cool\":\"#f08a1c\"},\"readout\":\"SCORCH 15\"}"
+    },
+    {
+      "name": "844x390 guide guide-blunder-jaw-window: station-anchored guide + ammo readout",
+      "ok": true,
+      "detail": "{\"station\":\"starboard\",\"origin\":{\"x\":318,\"y\":247},\"target\":{\"x\":252,\"y\":156},\"lead\":{\"x\":255,\"y\":178},\"cam\":12,\"ammo\":{\"id\":\"blunder\",\"short\":\"BLUND\",\"hull\":0.8,\"speed\":340,\"drop\":5,\"guide\":\"BLAST 20\",\"role\":\"INTERRUPT\",\"cool\":\"#ffd166\"},\"readout\":\"BLAST 20\"}"
+    },
+    {
+      "name": "844x390 Blunderbomb guide highlights inside Megalodon jaw window",
+      "ok": true,
+      "detail": "{\"window\":true,\"jaw\":true}"
+    },
+    {
+      "name": "844x390 guide guide-keg-blast: station-anchored guide + ammo readout",
+      "ok": true,
+      "detail": "{\"station\":\"port\",\"origin\":{\"x\":174,\"y\":247},\"target\":{\"x\":240,\"y\":136},\"lead\":{\"x\":243,\"y\":142},\"cam\":0,\"ammo\":{\"id\":\"iron\",\"short\":\"IRON\",\"hull\":1,\"speed\":460,\"drop\":2,\"guide\":\"HULL PIP\",\"role\":\"HULL / JAW\",\"cool\":\"#cfd8dc\"},\"readout\":\"HULL PIP\"}"
+    },
+    {
+      "name": "844x390 Keg ring cue present with a keg in the nest",
+      "ok": true,
+      "detail": "kegs=1"
+    },
+    {
+      "name": "844x390 Centre station guide anchored to keg/harpoon release point",
+      "ok": true,
+      "detail": "{\"origin\":{\"x\":240,\"y\":212},\"cam\":0}"
+    },
+    {
+      "name": "390x844 megalodon submerge telegraph lane + countdown + BRACE cue",
+      "ok": true,
+      "detail": "{\"type\":\"meg-submerge\",\"lane\":0,\"label\":\"FIN LOCK: PORT LANE 0.9S\",\"cue\":\"BRACE [B]\",\"warn\":0.88,\"laneX\":136}"
+    },
+    {
+      "name": "390x844 megalodon breach charge jaw telegraph",
+      "ok": true,
+      "detail": "{\"type\":\"meg-charge\",\"lane\":1,\"label\":\"BREACH! JAW OPEN: STERN\",\"cue\":\"FIRE [A] JAW CRIT!\",\"warn\":1.12,\"laneX\":156}"
+    },
+    {
+      "name": "390x844 Megalodon jaw interrupt staggers, opens belly and sets ~40ms hitstop",
+      "ok": true,
+      "detail": "{\"phase\":\"stunned\",\"stun\":2.2,\"bellyT\":2.4,\"hitStopMs\":40,\"result\":{\"kind\":\"JAW CRIT!\",\"crit\":true,\"sweet\":false,\"ammo\":\"iron\",\"dmg\":19,\"interrupt\":true,\"hitStopMs\":40}}"
+    },
+    {
+      "name": "390x844 Megalodon missed breach: unbraced loses full hull, Brace halves hull damage",
+      "ok": true,
+      "detail": "{\"before\":100,\"afterUnbraced\":80,\"midPhase\":\"charge\",\"bracedFlag\":true,\"afterBraced\":90}"
+    },
+    {
+      "name": "390x844 Blunderbomb interrupts a Megalodon charge",
+      "ok": true,
+      "detail": "{\"kind\":\"BLUND JAW! BLUND BOOM\",\"crit\":true,\"sweet\":false,\"ammo\":\"blunder\",\"dmg\":13,\"interrupt\":true,\"hitStopMs\":40}"
+    },
+    {
+      "name": "390x844 Kraken curl telegraph shows raised slam tentacle timing ring",
+      "ok": true,
+      "detail": "{\"type\":\"kraken-wrap\",\"lane\":2,\"label\":\"TENTACLE CURL: AIM STARBOARD\",\"cue\":\"CUT IT [A] / BRACE [B]\",\"warn\":0,\"laneX\":204}"
+    },
+    {
+      "name": "390x844 Severing raised Kraken tentacle stuns it + 40ms hitstop",
+      "ok": true,
+      "detail": "{\"stun\":1.8,\"hitStopMs\":40,\"t\":{\"up\":0.98,\"slam\":true,\"down\":true,\"pinned\":false,\"slamming\":null},\"res\":{\"kind\":\"SEVERED!\",\"crit\":true,\"sweet\":false,\"ammo\":\"iron\",\"dmg\":18,\"interrupt\":true,\"hitStopMs\":40}}"
+    },
+    {
+      "name": "390x844 Chainshot pins raised Kraken slam tentacle for the bind duration",
+      "ok": true,
+      "detail": "{\"t\":{\"up\":0.98,\"slam\":true,\"down\":false,\"pinned\":true,\"slamming\":null},\"bound\":6,\"tele\":{\"type\":\"kraken-pinned\",\"lane\":2,\"label\":\"PINNED! CHAINSHOT HOLD 6S\",\"cue\":\"CUT IT [A] / BRACE [B]\",\"warn\":0,\"laneX\":204}}"
+    },
+    {
+      "name": "390x844 Skeleton Sloop fuse telegraph shows volley lane + BRACE cue",
+      "ok": true,
+      "detail": "{\"type\":\"sloop-fuse\",\"lane\":0,\"label\":\"VOLLEY PORT 0.7S\",\"cue\":\"BRACE [B]\",\"warn\":0.68,\"laneX\":136}"
+    },
+    {
+      "name": "390x844 Chainshot during fuse snags mast and cancels volley",
+      "ok": true,
+      "detail": "{\"phase\":\"idle\",\"bound\":6,\"res\":{\"kind\":\"CHAIN RIGGING MAST SNAG!\",\"crit\":false,\"sweet\":false,\"ammo\":\"chain\",\"dmg\":7,\"interrupt\":false,\"hitStopMs\":35}}"
+    },
+    {
+      "name": "390x844 Skeleton Sloop alternates volley lanes",
+      "ok": true,
+      "detail": "{\"out\":[0,2,1],\"count\":3}"
+    },
+    {
+      "name": "390x844 Ammo switch loads Firebomb with scorch guide readout",
+      "ok": true,
+      "detail": "{\"cur\":\"fire\",\"ammo\":{\"id\":\"fire\",\"short\":\"FIRE\",\"hull\":0.4,\"speed\":310,\"drop\":9,\"guide\":\"SCORCH 15\",\"role\":\"BURN DOT\",\"cool\":\"#f08a1c\"}}"
+    },
+    {
+      "name": "390x844 Firebomb burn is cleared on Battle.open() while stock is kept",
+      "ok": true,
+      "detail": "{\"burning0\":true,\"burning1\":false,\"stock\":{\"iron\":null,\"chain\":6,\"fire\":5,\"blunder\":3}}"
+    },
+    {
+      "name": "390x844 Sweet-spot reload snaps and crits; early spam adds jitter",
+      "ok": true,
+      "detail": "{\"afterShot\":0.5,\"spamReload\":0.6,\"jitterCount\":1,\"sweet\":true,\"reloadAfterSnap\":0.5,\"sweetCount\":1,\"last\":{\"kind\":\"SWEET!\",\"crit\":true,\"sweet\":true,\"ammo\":\"iron\",\"dmg\":16,\"interrupt\":false,\"hitStopMs\":35}}"
+    },
+    {
+      "name": "390x844 [K] FIRE KEG 250 AoE staggers Megalodon charge",
+      "ok": true,
+      "detail": "{\"ok\":true,\"before\":400,\"afterHp\":150,\"phase\":\"stunned\",\"stun\":2.2,\"hitStopMs\":42,\"res\":{\"kind\":\"KEG BLAST STAGGER\",\"crit\":true,\"sweet\":false,\"ammo\":\"keg\",\"dmg\":250,\"interrupt\":true,\"hitStopMs\":42}}"
+    },
+    {
+      "name": "390x844 Battle touch hotspots >= 44x44 CSS px and clear of D-pad / A-B zones",
+      "ok": true,
+      "detail": "{\"minW\":118.6,\"minH\":45.5,\"overlapsPad\":0,\"pads\":2,\"vw\":480,\"vh\":1039,\"ox\":0,\"oy\":360,\"barHits\":6,\"hits\":[{\"act\":\"ammo\",\"w\":168,\"h\":57},{\"act\":\"station\",\"w\":146,\"h\":56},{\"act\":\"station\",\"w\":146,\"h\":56},{\"act\":\"station\",\"w\":146,\"h\":56},{\"act\":\"fire\",\"w\":223,\"h\":56},{\"act\":\"brace\",\"w\":223,\"h\":56}]}"
+    },
+    {
+      "name": "390x844 Station origins mirror around centreline and include camera once (no double offset)",
+      "ok": true,
+      "detail": "{\"camPort\":-30,\"camStbd\":30,\"port\":{\"x\":144,\"y\":247,\"mirror\":-1},\"center\":{\"x\":210,\"y\":212,\"mirror\":0},\"starboard\":{\"x\":276,\"y\":247,\"mirror\":1},\"stbdOrigin\":{\"x\":336,\"y\":247,\"mirror\":1},\"targetPort\":{\"x\":210,\"y\":156},\"targetStbd\":{\"x\":270,\"y\":156}}"
+    },
+    {
+      "name": "390x844 guide guide-iron-port: station-anchored guide + ammo readout",
+      "ok": true,
+      "detail": "{\"station\":\"port\",\"origin\":{\"x\":187,\"y\":247},\"target\":{\"x\":253,\"y\":136},\"lead\":{\"x\":256,\"y\":142},\"cam\":13,\"ammo\":{\"id\":\"iron\",\"short\":\"IRON\",\"hull\":1,\"speed\":460,\"drop\":2,\"guide\":\"HULL PIP\",\"role\":\"HULL / JAW\",\"cool\":\"#cfd8dc\"},\"readout\":\"HULL PIP\"}"
+    },
+    {
+      "name": "390x844 guide guide-chain-starboard: station-anchored guide + ammo readout",
+      "ok": true,
+      "detail": "{\"station\":\"starboard\",\"origin\":{\"x\":324,\"y\":247},\"target\":{\"x\":258,\"y\":176},\"lead\":{\"x\":258,\"y\":179},\"cam\":18,\"ammo\":{\"id\":\"chain\",\"short\":\"CHAIN\",\"hull\":0.6,\"speed\":380,\"drop\":1,\"guide\":\"MAST LOCK\",\"role\":\"LOCK / PIN\",\"cool\":\"#9aa7b0\"},\"readout\":\"MAST LOCK\"}"
+    },
+    {
+      "name": "390x844 guide guide-fire-port: station-anchored guide + ammo readout",
+      "ok": true,
+      "detail": "{\"station\":\"port\",\"origin\":{\"x\":179,\"y\":247},\"target\":{\"x\":245,\"y\":176},\"lead\":{\"x\":245,\"y\":212},\"cam\":5,\"ammo\":{\"id\":\"fire\",\"short\":\"FIRE\",\"hull\":0.4,\"speed\":310,\"drop\":9,\"guide\":\"SCORCH 15\",\"role\":\"BURN DOT\",\"cool\":\"#f08a1c\"},\"readout\":\"SCORCH 15\"}"
+    },
+    {
+      "name": "390x844 guide guide-blunder-jaw-window: station-anchored guide + ammo readout",
+      "ok": true,
+      "detail": "{\"station\":\"starboard\",\"origin\":{\"x\":318,\"y\":247},\"target\":{\"x\":252,\"y\":156},\"lead\":{\"x\":255,\"y\":178},\"cam\":12,\"ammo\":{\"id\":\"blunder\",\"short\":\"BLUND\",\"hull\":0.8,\"speed\":340,\"drop\":5,\"guide\":\"BLAST 20\",\"role\":\"INTERRUPT\",\"cool\":\"#ffd166\"},\"readout\":\"BLAST 20\"}"
+    },
+    {
+      "name": "390x844 Blunderbomb guide highlights inside Megalodon jaw window",
+      "ok": true,
+      "detail": "{\"window\":true,\"jaw\":true}"
+    },
+    {
+      "name": "390x844 guide guide-keg-blast: station-anchored guide + ammo readout",
+      "ok": true,
+      "detail": "{\"station\":\"port\",\"origin\":{\"x\":174,\"y\":247},\"target\":{\"x\":240,\"y\":136},\"lead\":{\"x\":243,\"y\":142},\"cam\":0,\"ammo\":{\"id\":\"iron\",\"short\":\"IRON\",\"hull\":1,\"speed\":460,\"drop\":2,\"guide\":\"HULL PIP\",\"role\":\"HULL / JAW\",\"cool\":\"#cfd8dc\"},\"readout\":\"HULL PIP\"}"
+    },
+    {
+      "name": "390x844 Keg ring cue present with a keg in the nest",
+      "ok": true,
+      "detail": "kegs=1"
+    },
+    {
+      "name": "390x844 Centre station guide anchored to keg/harpoon release point",
+      "ok": true,
+      "detail": "{\"origin\":{\"x\":240,\"y\":212},\"cam\":0}"
+    }
+  ],
+  "errors": {
+    "page": [],
+    "console": [],
+    "http": []
+  },
+  "guides": {
+    "anchor": {
+      "ok": true,
+      "detail": {
+        "camPort": -30,
+        "camStbd": 30,
+        "port": {
+          "x": 144,
+          "y": 247,
+          "mirror": -1
+        },
+        "center": {
+          "x": 210,
+          "y": 212,
+          "mirror": 0
+        },
+        "starboard": {
+          "x": 276,
+          "y": 247,
+          "mirror": 1
+        },
+        "stbdOrigin": {
+          "x": 336,
+          "y": 247,
+          "mirror": 1
+        },
+        "targetPort": {
+          "x": 210,
+          "y": 156
+        },
+        "targetStbd": {
+          "x": 270,
+          "y": 156
+        }
+      }
+    },
+    "guide-iron-port": {
+      "guide": {
+        "station": "port",
+        "origin": {
+          "x": 187,
+          "y": 247
+        },
+        "mirror": -1,
+        "target": {
+          "x": 253,
+          "y": 136
+        },
+        "lead": {
+          "x": 256,
+          "y": 142
+        },
+        "ammo": {
+          "id": "iron",
+          "short": "IRON",
+          "hull": 1,
+          "speed": 460,
+          "drop": 2,
+          "guide": "HULL PIP",
+          "role": "HULL / JAW",
+          "cool": "#cfd8dc"
+        },
+        "flight": 0.281,
+        "drift": {
+          "x": 9,
+          "y": 0.19
+        },
+        "window": false,
+        "jawWindow": false,
+        "krakenWindow": false
+      },
+      "telegraph": {
+        "type": null,
+        "lane": null,
+        "label": "",
+        "cue": "",
+        "warn": 0
+      },
+      "sweet": true,
+      "ammo": "iron"
+    },
+    "guide-chain-starboard": {
+      "guide": {
+        "station": "starboard",
+        "origin": {
+          "x": 324,
+          "y": 247
+        },
+        "mirror": 1,
+        "target": {
+          "x": 258,
+          "y": 176
+        },
+        "lead": {
+          "x": 258,
+          "y": 179
+        },
+        "ammo": {
+          "id": "chain",
+          "short": "CHAIN",
+          "hull": 0.6,
+          "speed": 380,
+          "drop": 1,
+          "guide": "MAST LOCK",
+          "role": "LOCK / PIN",
+          "cool": "#9aa7b0"
+        },
+        "flight": 0.255,
+        "drift": {
+          "x": 0,
+          "y": 0.84
+        },
+        "window": false,
+        "jawWindow": false,
+        "krakenWindow": false
+      },
+      "telegraph": {
+        "type": "sloop-fuse",
+        "lane": 2,
+        "label": "VOLLEY STARBOARD 0.8S",
+        "cue": "CHAIN SNAG [A] / BRACE [B]",
+        "warn": 0.82,
+        "laneX": 176
+      },
+      "sweet": false,
+      "ammo": "chain"
+    },
+    "guide-fire-port": {
+      "guide": {
+        "station": "port",
+        "origin": {
+          "x": 179,
+          "y": 247
+        },
+        "mirror": -1,
+        "target": {
+          "x": 245,
+          "y": 176
+        },
+        "lead": {
+          "x": 245,
+          "y": 212
+        },
+        "ammo": {
+          "id": "fire",
+          "short": "FIRE",
+          "hull": 0.4,
+          "speed": 310,
+          "drop": 9,
+          "guide": "SCORCH 15",
+          "role": "BURN DOT",
+          "cool": "#f08a1c"
+        },
+        "flight": 0.313,
+        "drift": {
+          "x": 0.11,
+          "y": 2
+        },
+        "window": true,
+        "jawWindow": false,
+        "krakenWindow": true
+      },
+      "telegraph": {
+        "type": "kraken-idle",
+        "lane": 2,
+        "label": "TENTACLE CURL: AIM STARBOARD",
+        "cue": "CUT IT [A] / BRACE [B]",
+        "warn": 0,
+        "laneX": 204
+      },
+      "sweet": false,
+      "ammo": "fire"
+    },
+    "guide-blunder-jaw-window": {
+      "guide": {
+        "station": "starboard",
+        "origin": {
+          "x": 318,
+          "y": 247
+        },
+        "mirror": 1,
+        "target": {
+          "x": 252,
+          "y": 156
+        },
+        "lead": {
+          "x": 255,
+          "y": 178
+        },
+        "ammo": {
+          "id": "blunder",
+          "short": "BLUND",
+          "hull": 0.8,
+          "speed": 340,
+          "drop": 5,
+          "guide": "BLAST 20",
+          "role": "INTERRUPT",
+          "cool": "#ffd166"
+        },
+        "flight": 0.331,
+        "drift": {
+          "x": 9,
+          "y": 0.19
+        },
+        "window": true,
+        "jawWindow": true,
+        "krakenWindow": false
+      },
+      "telegraph": {
+        "type": "meg-charge",
+        "lane": 1,
+        "label": "BREACH! JAW OPEN: STERN",
+        "cue": "FIRE [A] JAW CRIT!",
+        "warn": 1.12,
+        "laneX": 156
+      },
+      "sweet": false,
+      "ammo": "blunder"
+    },
+    "guide-keg-blast": {
+      "guide": {
+        "station": "port",
+        "origin": {
+          "x": 174,
+          "y": 247
+        },
+        "mirror": -1,
+        "target": {
+          "x": 240,
+          "y": 136
+        },
+        "lead": {
+          "x": 243,
+          "y": 142
+        },
+        "ammo": {
+          "id": "iron",
+          "short": "IRON",
+          "hull": 1,
+          "speed": 460,
+          "drop": 2,
+          "guide": "HULL PIP",
+          "role": "HULL / JAW",
+          "cool": "#cfd8dc"
+        },
+        "flight": 0.281,
+        "drift": {
+          "x": 9,
+          "y": 0.19
+        },
+        "window": true,
+        "jawWindow": true,
+        "krakenWindow": false
+      },
+      "telegraph": {
+        "type": "meg-charge",
+        "lane": 0,
+        "label": "BREACH! JAW OPEN: PORT",
+        "cue": "FIRE [A] JAW CRIT!",
+        "warn": 1.12,
+        "laneX": 136
+      },
+      "sweet": false,
+      "ammo": "iron"
+    }
+  },
+  "finalDbg": {
+    "phase": "fight",
+    "bossType": "megalodon",
+    "captain": null,
+    "bossPhase": "circle",
+    "bossT": 1.2,
+    "station": "center",
+    "aim": 1,
+    "reload": 0,
+    "reloadMax": 0,
+    "sweet": false,
+    "sweetCrit": false,
+    "sweetCount": 0,
+    "jitterCount": 0,
+    "lastJitter": 0,
+    "megLane": 0,
+    "megWarnT": 0,
+    "bellyT": 0,
+    "volleyLane": 0,
+    "volleyCount": 0,
+    "krakenInk": 0,
+    "stun": 0,
+    "braceT": 0,
+    "braceCd": 0,
+    "hitStop": 0,
+    "hitStopMs": 0,
+    "shake": 0,
+    "shakeKickX": 0,
+    "recoil": 0,
+    "interruptCount": 0,
+    "lastResult": null,
+    "tentacles": null,
+    "guide": {
+      "station": "center",
+      "origin": {
+        "x": 240,
+        "y": 212
+      },
+      "mirror": 0,
+      "target": {
+        "x": 240,
+        "y": 156
+      },
+      "lead": {
+        "x": 241,
+        "y": 158
+      },
+      "ammo": {
+        "id": "iron",
+        "short": "IRON",
+        "hull": 1,
+        "speed": 460,
+        "drop": 2,
+        "guide": "HULL PIP",
+        "role": "HULL / JAW",
+        "cool": "#cfd8dc"
+      },
+      "flight": 0.122,
+      "drift": {
+        "x": 7.32,
+        "y": 2.77
+      },
+      "window": false,
+      "jawWindow": false,
+      "krakenWindow": false
+    },
+    "telegraph": {
+      "type": null,
+      "lane": null,
+      "label": "",
+      "cue": "",
+      "warn": 0
+    },
+    "ammo": {
+      "cur": "iron",
+      "stock": {
+        "iron": null,
+        "chain": 6,
+        "fire": 5,
+        "blunder": 3
+      },
+      "burn": 0,
+      "bound": 0,
+      "shots": 0,
+      "guide": {
+        "id": "iron",
+        "short": "IRON",
+        "hull": 1,
+        "speed": 460,
+        "drop": 2,
+        "guide": "HULL PIP",
+        "role": "HULL / JAW",
+        "cool": "#cfd8dc"
+      }
+    },
+    "bossHp": 170,
+    "hullHp": 100
+  },
+  "ok": true,
+  "failed": 0
+}
