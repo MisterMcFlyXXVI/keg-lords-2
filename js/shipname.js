@@ -80,14 +80,19 @@
   }
   function canPay() { return fee() <= personal(); }
 
-  /* the plaque style the captain has earned from commendations */
-  function crest() {
+  /* real earned commendations only (falsy/cleared entries never count) */
+  function cmdCount() {
     var n = 0;
     try {
-      var s = S();
-      n = Object.keys((s && s.cmd) || {}).length;
+      var s = S(), c = (s && s.cmd) || {};
+      for (var k in c) if (Object.prototype.hasOwnProperty.call(c, k) && c[k]) n++;
     } catch (e) { n = 0; }
-    /* an equipped themed ship set donates its matching carved nameboard palette */
+    return n;
+  }
+  /* the plaque style the captain has earned from commendations, or the COMPLETE equipped themed set */
+  function crest() {
+    var n = cmdCount();
+    /* an equipped COMPLETE themed ship set donates its matching carved nameboard palette */
     try {
       var key = window.Cosmetics && Cosmetics.shipCrest ? Cosmetics.shipCrest() : '';
       if (key && SETCREST[key]) return { id: key, name: SETCREST[key].name, at: n, set: true };
@@ -172,11 +177,12 @@
   function syncDom() {
     var inp = el('shipNameInput'); if (!inp) return;
     var c = el('shipNameCount'); if (c) c.textContent = String((ST.text || '').length) + ' / ' + MAX;
-    var f = ST.free ? 0 : fee();
+    var unchanged = named() && !!clean(ST.text) && clean(ST.text) === clean(get());
+    var f = (ST.free || unchanged) ? 0 : fee();
     var fe = el('shipmodalFee');
     if (fe) {
-      fe.textContent = f === 0 ? 'FIRST NAMING IS FREE' : 'RENAME COSTS ' + f + ' G - YOU CARRY ' + personal() + ' G';
-      fe.className = f > personal() ? 'bad' : '';
+      fe.textContent = unchanged ? 'NAME UNCHANGED - NO FEE' : (f === 0 ? 'FIRST NAMING IS FREE' : 'RENAME COSTS ' + f + ' G - YOU CARRY ' + personal() + ' G');
+      fe.className = (!unchanged && f > personal()) ? 'bad' : '';
     }
     var save = el('shipNameSave'); if (save) save.textContent = f === 0 ? 'CARVE NAME' : 'RENAME - ' + f + ' G';
   }
@@ -332,12 +338,12 @@
     }
 
     /* the crest you have earned */
-    var c = crest();
+    var c = crest(), cn = cmdCount();
     text(ctx, 'YOUR CREST', 240, 202, { color: 'gold', align: 'center', shadow: 'dark' });
     plaque(ctx, 150, 216, 180, c.id, c.name);
-    /* next crest, if there is one */
+    /* next crest by real commendation count, if there is one */
     var nxt = null;
-    for (var k = 0; k < CREST.length; k++) if (CREST[k].at > (c.at || 0)) { nxt = CREST[k]; break; }
+    for (var k = 0; k < CREST.length; k++) if (CREST[k].at > cn) { nxt = CREST[k]; break; }
     text(ctx, nxt ? 'EARN ' + nxt.at + ' COMMENDATIONS FOR ' + nxt.name : 'ALL CRESTS EARNED',
       240, 244, { color: 'grey', align: 'center', shadow: 'dark' });
 
@@ -370,7 +376,7 @@
   window.ShipName = {
     MAX: MAX, FEE: RENAME_FEE,
     get: get, set: set, named: named, fee: fee, open: open, close: close, submit: submit,
-    draw: draw, plaque: plaque, crest: crest, crestAll: crestAll, SETCREST: SETCREST,
+    draw: draw, plaque: plaque, crest: crest, crestAll: crestAll, SETCREST: SETCREST, cmdCount: cmdCount,
     state: function () { return ST; }, isOpen: function () { return !!ST.on; }
   };
 })();

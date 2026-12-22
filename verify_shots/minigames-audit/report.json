@@ -1,5 +1,5 @@
 {
-  "when": "2026-12-22T20:50:34.219Z",
+  "when": "2026-12-22T23:36:23.914Z",
   "views": [
     {
       "name": "844x390",
@@ -11,6 +11,18 @@
       "name": "390x844",
       "vw": 480,
       "vh": 1039,
+      "mobile": true
+    },
+    {
+      "name": "375x667",
+      "vw": 480,
+      "vh": 854,
+      "mobile": true
+    },
+    {
+      "name": "360x640",
+      "vw": 480,
+      "vh": 853,
       "mobile": true
     }
   ],
@@ -28,7 +40,7 @@
     "844-lockpick-result.png",
     "844-fishing-cast.png",
     "844-fishing-tension.png",
-    "844-fishing-trophy.png",
+    "844-fishing-landing.png",
     "844-galley-raw.png",
     "844-galley-seared.png",
     "844-galley-golden.png",
@@ -36,6 +48,7 @@
     "844-flotsam-active.png",
     "844-flotsam-harpoon.png",
     "844-flotsam-result.png",
+    "844-crows-nest.png",
     "844-naval-telegraph.png",
     "844-naval-jaw-interrupt.png",
     "844-naval-ammo-reticle.png",
@@ -55,7 +68,7 @@
     "390-lockpick-result.png",
     "390-fishing-cast.png",
     "390-fishing-tension.png",
-    "390-fishing-trophy.png",
+    "390-fishing-landing.png",
     "390-galley-raw.png",
     "390-galley-seared.png",
     "390-galley-golden.png",
@@ -63,12 +76,35 @@
     "390-flotsam-active.png",
     "390-flotsam-harpoon.png",
     "390-flotsam-result.png",
+    "390-crows-nest.png",
     "390-naval-telegraph.png",
     "390-naval-jaw-interrupt.png",
     "390-naval-ammo-reticle.png",
     "390-naval-result.png",
     "390-story-riddle.png",
-    "390-story-duel.png"
+    "390-story-duel.png",
+    "375-cab-shop.png",
+    "375-cab-chart.png",
+    "375-cab-tavern.png",
+    "375-cab-tally.png",
+    "375-cab-crew.png",
+    "375-cab-voyage.png",
+    "375-cab-restore.png",
+    "375-cab-commend.png",
+    "375-cab-emissary.png",
+    "375-cab-log.png",
+    "375-cab-duel.png",
+    "360-cab-shop.png",
+    "360-cab-chart.png",
+    "360-cab-tavern.png",
+    "360-cab-tally.png",
+    "360-cab-crew.png",
+    "360-cab-voyage.png",
+    "360-cab-restore.png",
+    "360-cab-commend.png",
+    "360-cab-emissary.png",
+    "360-cab-log.png",
+    "360-cab-duel.png"
   ],
   "captures": [
     {
@@ -177,7 +213,7 @@
       "id": "fishing-cast",
       "group": "Sea & Shore",
       "title": "Rail Fishing - cast",
-      "detail": "{\"phase\":\"cast\",\"castT\":0.17,\"bx\":185,\"by\":177}"
+      "detail": "{\"phase\":\"cast\",\"castT\":0.18,\"bx\":247,\"by\":183}"
     },
     {
       "view": "844x390",
@@ -191,11 +227,11 @@
     {
       "view": "844x390",
       "viewport": "844x390",
-      "file": "844-fishing-trophy.png",
-      "id": "fishing-trophy",
+      "file": "844-fishing-landing.png",
+      "id": "fishing-landing",
       "group": "Sea & Shore",
-      "title": "Rail Fishing - trophy result ribbon",
-      "detail": "{\"phase\":\"result\",\"tr\":true,\"val\":121,\"size\":93}"
+      "title": "Rail Fishing - landing result (live reel)",
+      "detail": "{\"phase\":\"result\",\"prog\":1,\"res\":{\"tr\":false,\"val\":53,\"size\":53,\"stored\":true}}"
     },
     {
       "view": "844x390",
@@ -222,7 +258,7 @@
       "id": "galley-golden",
       "group": "Sea & Shore",
       "title": "Galley Skillet - GOLDEN state (t=4.6s)",
-      "detail": "{\"t\":4.68,\"item\":\"fin_crimson\",\"stage\":2,\"flash\":0.37,\"msg\":\"GOLDEN! PULL IT NOW!\"}"
+      "detail": "{\"t\":4.7,\"item\":\"fin_crimson\",\"stage\":2,\"flash\":0.35,\"msg\":\"GOLDEN! PULL IT NOW!\"}"
     },
     {
       "view": "844x390",
@@ -239,8 +275,8 @@
       "file": "844-flotsam-active.png",
       "id": "flotsam-active",
       "group": "Sea & Shore",
-      "title": "Harpoon / Flotsam - active reticle + cargo",
-      "detail": "{\"phase\":\"play\",\"items\":6,\"target\":{\"x\":146,\"y\":161,\"kind\":\"bottle\"}}"
+      "title": "Harpoon / Flotsam - live reticle + drifting cargo",
+      "detail": "{\"phase\":\"play\",\"t\":0.25,\"items\":6,\"target\":{\"x\":321,\"y\":238,\"kind\":\"crate\"}}"
     },
     {
       "view": "844x390",
@@ -257,8 +293,17 @@
       "file": "844-flotsam-result.png",
       "id": "flotsam-result",
       "group": "Sea & Shore",
-      "title": "Harpoon / Flotsam - result ribbon",
-      "detail": "{\"win\":true,\"gold\":0,\"msg\":\"HARPOONED 0 CRATES (+0g), A SEALED BOTTLE CHART.\"}"
+      "title": "Harpoon / Flotsam - live result ribbon",
+      "detail": "{\"win\":true,\"gold\":59,\"got\":[\"crate\"],\"msg\":\"HARPOONED 1 CRATE (+59g), +1 SPECIAL SHOT.\"}"
+    },
+    {
+      "view": "844x390",
+      "viewport": "844x390",
+      "file": "844-crows-nest.png",
+      "id": "crows-nest",
+      "group": "Sea & Shore",
+      "title": "Crow's Nest - live sailing HUD with hoisted kegs",
+      "detail": "{\"mode\":\"sail\",\"state\":\"play\",\"kegs\":2,\"vw\":693,\"vh\":320,\"hot\":3}"
     },
     {
       "view": "844x390",
@@ -420,7 +465,7 @@
       "id": "fishing-cast",
       "group": "Sea & Shore",
       "title": "Rail Fishing - cast",
-      "detail": "{\"phase\":\"cast\",\"castT\":0.18,\"bx\":185,\"by\":177}"
+      "detail": "{\"phase\":\"cast\",\"castT\":0.18,\"bx\":247,\"by\":183}"
     },
     {
       "view": "390x844",
@@ -434,11 +479,11 @@
     {
       "view": "390x844",
       "viewport": "390x844",
-      "file": "390-fishing-trophy.png",
-      "id": "fishing-trophy",
+      "file": "390-fishing-landing.png",
+      "id": "fishing-landing",
       "group": "Sea & Shore",
-      "title": "Rail Fishing - trophy result ribbon",
-      "detail": "{\"phase\":\"result\",\"tr\":true,\"val\":120,\"size\":91}"
+      "title": "Rail Fishing - landing result (live reel)",
+      "detail": "{\"phase\":\"result\",\"prog\":1,\"res\":{\"tr\":false,\"val\":25,\"size\":36,\"stored\":true}}"
     },
     {
       "view": "390x844",
@@ -465,7 +510,7 @@
       "id": "galley-golden",
       "group": "Sea & Shore",
       "title": "Galley Skillet - GOLDEN state (t=4.6s)",
-      "detail": "{\"t\":4.67,\"item\":\"fin_crimson\",\"stage\":2,\"flash\":0.38,\"msg\":\"GOLDEN! PULL IT NOW!\"}"
+      "detail": "{\"t\":4.68,\"item\":\"fin_crimson\",\"stage\":2,\"flash\":0.37,\"msg\":\"GOLDEN! PULL IT NOW!\"}"
     },
     {
       "view": "390x844",
@@ -482,8 +527,8 @@
       "file": "390-flotsam-active.png",
       "id": "flotsam-active",
       "group": "Sea & Shore",
-      "title": "Harpoon / Flotsam - active reticle + cargo",
-      "detail": "{\"phase\":\"play\",\"items\":6,\"target\":{\"x\":148,\"y\":-48,\"kind\":\"crate\"}}"
+      "title": "Harpoon / Flotsam - live reticle + drifting cargo",
+      "detail": "{\"phase\":\"play\",\"t\":0.15,\"items\":6,\"target\":{\"x\":339,\"y\":236,\"kind\":\"crate\"}}"
     },
     {
       "view": "390x844",
@@ -500,8 +545,17 @@
       "file": "390-flotsam-result.png",
       "id": "flotsam-result",
       "group": "Sea & Shore",
-      "title": "Harpoon / Flotsam - result ribbon",
-      "detail": "{\"win\":true,\"gold\":55,\"msg\":\"HARPOONED 1 CRATE (+55g), +1 SPECIAL SHOT.\"}"
+      "title": "Harpoon / Flotsam - live result ribbon",
+      "detail": "{\"win\":true,\"gold\":41,\"got\":[\"crate\"],\"msg\":\"HARPOONED 1 CRATE (+41g), +1 SPECIAL SHOT.\"}"
+    },
+    {
+      "view": "390x844",
+      "viewport": "390x844",
+      "file": "390-crows-nest.png",
+      "id": "crows-nest",
+      "group": "Sea & Shore",
+      "title": "Crow's Nest - live sailing HUD with hoisted kegs",
+      "detail": "{\"mode\":\"sail\",\"state\":\"play\",\"kegs\":2,\"vw\":480,\"vh\":1039,\"hot\":3}"
     },
     {
       "view": "390x844",
@@ -556,6 +610,204 @@
       "group": "Story Overlays",
       "title": "Story hoarder duel (story.js) - active",
       "detail": "{\"mode\":\"storyduel\",\"hot\":3}"
+    },
+    {
+      "view": "375x667",
+      "viewport": "375x667",
+      "file": "375-cab-shop.png",
+      "id": "cab-shop",
+      "group": "Portrait Cabinets",
+      "title": "Shop - preview action plate + CLOSE MARKET footer",
+      "detail": "{\"state\":\"shop\",\"hot\":13,\"minDrawnCss\":\"57.8x46.9\",\"buffer\":\"480x854\"}"
+    },
+    {
+      "view": "375x667",
+      "viewport": "375x667",
+      "file": "375-cab-chart.png",
+      "id": "cab-chart",
+      "group": "Portrait Cabinets",
+      "title": "Chart - anchored CLOSE CHART footer + top CLOSE",
+      "detail": "{\"state\":\"map\",\"hot\":9,\"minDrawnCss\":\"45.3x45.3\",\"buffer\":\"480x854\"}"
+    },
+    {
+      "view": "375x667",
+      "viewport": "375x667",
+      "file": "375-cab-tavern.png",
+      "id": "cab-tavern",
+      "group": "Portrait Cabinets",
+      "title": "Tavern - anchored footer, scroll, founder reset entry",
+      "detail": "{\"state\":\"tavern\",\"hot\":8,\"minDrawnCss\":\"75x46.9\",\"buffer\":\"480x854\"}"
+    },
+    {
+      "view": "375x667",
+      "viewport": "375x667",
+      "file": "375-cab-tally.png",
+      "id": "cab-tally",
+      "group": "Portrait Cabinets",
+      "title": "Turn-in Tally - native portrait ledger",
+      "detail": "{\"state\":\"tally\",\"hot\":2,\"minDrawnCss\":\"362.5x46.9\",\"buffer\":\"480x854\"}"
+    },
+    {
+      "view": "375x667",
+      "viewport": "375x667",
+      "file": "375-cab-crew.png",
+      "id": "cab-crew",
+      "group": "Portrait Cabinets",
+      "title": "Crew - native portrait ledger",
+      "detail": "{\"state\":\"crew\",\"hot\":5,\"minDrawnCss\":\"362.5x54.7\",\"buffer\":\"480x854\"}"
+    },
+    {
+      "view": "375x667",
+      "viewport": "375x667",
+      "file": "375-cab-voyage.png",
+      "id": "cab-voyage",
+      "group": "Portrait Cabinets",
+      "title": "Voyage - native portrait board",
+      "detail": "{\"state\":\"voyage\",\"hot\":3,\"minDrawnCss\":\"362.5x46.9\",\"buffer\":\"480x854\"}"
+    },
+    {
+      "view": "375x667",
+      "viewport": "375x667",
+      "file": "375-cab-restore.png",
+      "id": "cab-restore",
+      "group": "Portrait Cabinets",
+      "title": "K-11 Restoration - native portrait cabinet",
+      "detail": "{\"state\":\"restore\",\"hot\":6,\"minDrawnCss\":\"117.2x46.9\",\"buffer\":\"480x854\"}"
+    },
+    {
+      "view": "375x667",
+      "viewport": "375x667",
+      "file": "375-cab-commend.png",
+      "id": "cab-commend",
+      "group": "Portrait Cabinets",
+      "title": "Commendations - native portrait ledger",
+      "detail": "{\"state\":\"commend\",\"hot\":12,\"minDrawnCss\":\"117.2x46.9\",\"buffer\":\"480x854\"}"
+    },
+    {
+      "view": "375x667",
+      "viewport": "375x667",
+      "file": "375-cab-emissary.png",
+      "id": "cab-emissary",
+      "group": "Portrait Cabinets",
+      "title": "Emissary Table - native portrait cabinet",
+      "detail": "{\"state\":\"emissary\",\"hot\":8,\"minDrawnCss\":\"362.5x46.9\",\"buffer\":\"480x854\"}"
+    },
+    {
+      "view": "375x667",
+      "viewport": "375x667",
+      "file": "375-cab-log.png",
+      "id": "cab-log",
+      "group": "Portrait Cabinets",
+      "title": "Log / Tall Tales - native portrait mobile log",
+      "detail": "{\"state\":\"extra\",\"hot\":1,\"minDrawnCss\":\"337.5x45.3\",\"buffer\":\"480x854\"}"
+    },
+    {
+      "view": "375x667",
+      "viewport": "375x667",
+      "file": "375-cab-duel.png",
+      "id": "cab-duel",
+      "group": "Portrait Cabinets",
+      "title": "Captain Duel - native portrait minigame",
+      "detail": "{\"active\":true,\"kind\":\"duel\",\"phase\":\"play\",\"aims\":1,\"audit\":{\"view\":\"375x667\",\"vw\":480,\"vh\":854,\"errors\":[],\"footer\":{\"y\":764,\"h\":84},\"resultCard\":{\"y\":223,\"h\":360,\"btnCss\":\"300x50\"}}}"
+    },
+    {
+      "view": "360x640",
+      "viewport": "360x640",
+      "file": "360-cab-shop.png",
+      "id": "cab-shop",
+      "group": "Portrait Cabinets",
+      "title": "Shop - preview action plate + CLOSE MARKET footer",
+      "detail": "{\"state\":\"shop\",\"hot\":13,\"minDrawnCss\":\"55.5x45\",\"buffer\":\"480x853\"}"
+    },
+    {
+      "view": "360x640",
+      "viewport": "360x640",
+      "file": "360-cab-chart.png",
+      "id": "cab-chart",
+      "group": "Portrait Cabinets",
+      "title": "Chart - anchored CLOSE CHART footer + top CLOSE",
+      "detail": "{\"state\":\"map\",\"hot\":9,\"minDrawnCss\":\"45x45\",\"buffer\":\"480x853\"}"
+    },
+    {
+      "view": "360x640",
+      "viewport": "360x640",
+      "file": "360-cab-tavern.png",
+      "id": "cab-tavern",
+      "group": "Portrait Cabinets",
+      "title": "Tavern - anchored footer, scroll, founder reset entry",
+      "detail": "{\"state\":\"tavern\",\"hot\":8,\"minDrawnCss\":\"72x45\",\"buffer\":\"480x853\"}"
+    },
+    {
+      "view": "360x640",
+      "viewport": "360x640",
+      "file": "360-cab-tally.png",
+      "id": "cab-tally",
+      "group": "Portrait Cabinets",
+      "title": "Turn-in Tally - native portrait ledger",
+      "detail": "{\"state\":\"tally\",\"hot\":2,\"minDrawnCss\":\"348x45\",\"buffer\":\"480x853\"}"
+    },
+    {
+      "view": "360x640",
+      "viewport": "360x640",
+      "file": "360-cab-crew.png",
+      "id": "cab-crew",
+      "group": "Portrait Cabinets",
+      "title": "Crew - native portrait ledger",
+      "detail": "{\"state\":\"crew\",\"hot\":5,\"minDrawnCss\":\"348x52.5\",\"buffer\":\"480x853\"}"
+    },
+    {
+      "view": "360x640",
+      "viewport": "360x640",
+      "file": "360-cab-voyage.png",
+      "id": "cab-voyage",
+      "group": "Portrait Cabinets",
+      "title": "Voyage - native portrait board",
+      "detail": "{\"state\":\"voyage\",\"hot\":3,\"minDrawnCss\":\"348x45\",\"buffer\":\"480x853\"}"
+    },
+    {
+      "view": "360x640",
+      "viewport": "360x640",
+      "file": "360-cab-restore.png",
+      "id": "cab-restore",
+      "group": "Portrait Cabinets",
+      "title": "K-11 Restoration - native portrait cabinet",
+      "detail": "{\"state\":\"restore\",\"hot\":6,\"minDrawnCss\":\"112.5x45\",\"buffer\":\"480x853\"}"
+    },
+    {
+      "view": "360x640",
+      "viewport": "360x640",
+      "file": "360-cab-commend.png",
+      "id": "cab-commend",
+      "group": "Portrait Cabinets",
+      "title": "Commendations - native portrait ledger",
+      "detail": "{\"state\":\"commend\",\"hot\":12,\"minDrawnCss\":\"112.5x45\",\"buffer\":\"480x853\"}"
+    },
+    {
+      "view": "360x640",
+      "viewport": "360x640",
+      "file": "360-cab-emissary.png",
+      "id": "cab-emissary",
+      "group": "Portrait Cabinets",
+      "title": "Emissary Table - native portrait cabinet",
+      "detail": "{\"state\":\"emissary\",\"hot\":8,\"minDrawnCss\":\"348x45\",\"buffer\":\"480x853\"}"
+    },
+    {
+      "view": "360x640",
+      "viewport": "360x640",
+      "file": "360-cab-log.png",
+      "id": "cab-log",
+      "group": "Portrait Cabinets",
+      "title": "Log / Tall Tales - native portrait mobile log",
+      "detail": "{\"state\":\"extra\",\"hot\":1,\"minDrawnCss\":\"324x43.5\",\"buffer\":\"480x853\"}"
+    },
+    {
+      "view": "360x640",
+      "viewport": "360x640",
+      "file": "360-cab-duel.png",
+      "id": "cab-duel",
+      "group": "Portrait Cabinets",
+      "title": "Captain Duel - native portrait minigame",
+      "detail": "{\"active\":true,\"kind\":\"duel\",\"phase\":\"play\",\"aims\":1,\"audit\":{\"view\":\"360x640\",\"vw\":480,\"vh\":853,\"errors\":[],\"footer\":{\"y\":763,\"h\":84},\"resultCard\":{\"y\":223,\"h\":360,\"btnCss\":\"288x48\"}}}"
     }
   ],
   "checks": [
@@ -713,7 +965,7 @@
       "view": "844x390",
       "name": "844x390 rail fishing casts from ready (phase cast, rod bend, flight)",
       "ok": true,
-      "detail": "{\"phase\":\"cast\",\"castT\":0.17,\"bx\":185,\"by\":177}"
+      "detail": "{\"phase\":\"cast\",\"castT\":0.18,\"bx\":247,\"by\":183}"
     },
     {
       "view": "844x390",
@@ -729,13 +981,13 @@
     },
     {
       "view": "844x390",
-      "name": "844x390 rail fishing trophy result carries tr=true, size and value",
+      "name": "844x390 rail fishing lands a fish through live hold/release reeling (non-forced): result, stored, value and size",
       "ok": true,
-      "detail": "{\"phase\":\"result\",\"tr\":true,\"val\":121,\"size\":93}"
+      "detail": "{\"phase\":\"result\",\"prog\":1,\"res\":{\"tr\":false,\"val\":53,\"size\":53,\"stored\":true}}"
     },
     {
       "view": "844x390",
-      "name": "844x390 fishing trophy result touch targets >=44 CSS px, inside viewport, clear of touch pads",
+      "name": "844x390 fishing landing touch targets >=44 CSS px, inside viewport, clear of touch pads",
       "ok": true,
       "detail": "{\"vw\":693,\"vh\":320,\"n\":2,\"bad\":[],\"overflow\":false}"
     },
@@ -755,13 +1007,13 @@
       "view": "844x390",
       "name": "844x390 galley stage changes fire sound/message/flash cues (SEARED, GOLDEN! PULL IT NOW!, burning)",
       "ok": true,
-      "detail": "{\"raw\":{\"t\":0.98,\"item\":\"fin_crimson\",\"stage\":0,\"flash\":0,\"msg\":\"SIZZLE... PULL IN THE GOLD WINDOW\"},\"seared\":{\"t\":2.88,\"item\":\"fin_crimson\",\"stage\":1,\"flash\":0.37,\"msg\":\"SEARED - KEEP IT MOVING\"},\"golden\":{\"t\":4.68,\"item\":\"fin_crimson\",\"stage\":2,\"flash\":0.37,\"msg\":\"GOLDEN! PULL IT NOW!\"},\"burnt\":{\"t\":6.13,\"item\":\"fin_crimson\",\"stage\":3,\"flash\":0.37,\"msg\":\"IT'S BURNING - PULL IT!\"}}"
+      "detail": "{\"raw\":{\"t\":0.98,\"item\":\"fin_crimson\",\"stage\":0,\"flash\":0,\"msg\":\"SIZZLE... PULL IN THE GOLD WINDOW\"},\"seared\":{\"t\":2.88,\"item\":\"fin_crimson\",\"stage\":1,\"flash\":0.37,\"msg\":\"SEARED - KEEP IT MOVING\"},\"golden\":{\"t\":4.7,\"item\":\"fin_crimson\",\"stage\":2,\"flash\":0.35,\"msg\":\"GOLDEN! PULL IT NOW!\"},\"burnt\":{\"t\":6.13,\"item\":\"fin_crimson\",\"stage\":3,\"flash\":0.37,\"msg\":\"IT'S BURNING - PULL IT!\"}}"
     },
     {
       "view": "844x390",
       "name": "844x390 galley burnt stage reached past 5.6s",
       "ok": true,
-      "detail": "{\"t\":6.3,\"stage\":\"burnt\"}"
+      "detail": "{\"t\":6.32,\"stage\":\"burnt\"}"
     },
     {
       "view": "844x390",
@@ -777,9 +1029,9 @@
     },
     {
       "view": "844x390",
-      "name": "844x390 flotsam event opens live in play phase with floating cargo",
+      "name": "844x390 flotsam live event reaches play phase naturally with drifting cargo (no forced state)",
       "ok": true,
-      "detail": "{\"phase\":\"play\",\"items\":6,\"rx\":300,\"ry\":200,\"lv\":{\"ox\":107,\"oy\":0},\"target\":{\"x\":146,\"y\":161,\"kind\":\"bottle\"}}"
+      "detail": "{\"phase\":\"play\",\"t\":0.25,\"limit\":14,\"items\":6,\"rx\":300,\"ry\":190,\"lv\":{\"ox\":107,\"oy\":0},\"target\":{\"x\":321,\"y\":238,\"kind\":\"crate\"}}"
     },
     {
       "view": "844x390",
@@ -789,7 +1041,7 @@
     },
     {
       "view": "844x390",
-      "name": "844x390 tapping cargo fires the harpoon line",
+      "name": "844x390 tapping live cargo fires the harpoon line",
       "ok": true,
       "detail": "{\"harp\":{\"t\":0.1,\"done\":false},\"got\":0}"
     },
@@ -797,13 +1049,13 @@
       "view": "844x390",
       "name": "844x390 harpoon line lands on tapped cargo (caught)",
       "ok": true,
-      "detail": "{\"got\":[\"bottle\"],\"harp\":false}"
+      "detail": "{\"got\":[\"crate\"],\"harp\":false}"
     },
     {
       "view": "844x390",
-      "name": "844x390 flotsam resolves to result with a reward summary",
+      "name": "844x390 flotsam round times out to result naturally with a reward summary",
       "ok": true,
-      "detail": "{\"phase\":\"result\",\"win\":true,\"g\":0,\"msg\":\"HARPOONED 0 CRATES (+0g), A SEALED BOTTLE CHART.\"}"
+      "detail": "{\"phase\":\"result\",\"t\":14.1,\"win\":true,\"g\":59,\"good\":[\"crate\"],\"msg\":\"HARPOONED 1 CRATE (+59g), +1 SPECIAL SHOT.\"}"
     },
     {
       "view": "844x390",
@@ -819,6 +1071,12 @@
     },
     {
       "view": "844x390",
+      "name": "844x390 crow's nest HUD shows hoisted kegs in live open-sea sailing (non-forced frame)",
+      "ok": true,
+      "detail": "{\"mode\":\"sail\",\"state\":\"play\",\"kegs\":2,\"vw\":693,\"vh\":320,\"hot\":3}"
+    },
+    {
+      "view": "844x390",
       "name": "844x390 Megalodon submerge telegraph shows lane warning + countdown + BRACE cue",
       "ok": true,
       "detail": "{\"type\":\"meg-submerge\",\"lane\":0,\"label\":\"FIN LOCK: PORT LANE 0.9S\",\"cue\":\"BRACE [B]\",\"warn\":0.88,\"laneX\":136}"
@@ -827,7 +1085,7 @@
       "view": "844x390",
       "name": "844x390 naval telegraph touch targets >=44 CSS px, inside viewport, clear of touch pads",
       "ok": true,
-      "detail": "{\"vw\":693,\"vh\":320,\"n\":6,\"bad\":[],\"overflow\":false,\"ribbon\":null}"
+      "detail": "{\"vw\":693,\"vh\":320,\"n\":7,\"bad\":[],\"overflow\":false,\"ribbon\":null}"
     },
     {
       "view": "844x390",
@@ -851,7 +1109,7 @@
       "view": "844x390",
       "name": "844x390 naval ammo reticle touch targets >=44 CSS px, inside viewport, clear of touch pads",
       "ok": true,
-      "detail": "{\"vw\":693,\"vh\":320,\"n\":6,\"bad\":[],\"overflow\":false,\"ribbon\":null}"
+      "detail": "{\"vw\":693,\"vh\":320,\"n\":7,\"bad\":[],\"overflow\":false,\"ribbon\":null}"
     },
     {
       "view": "844x390",
@@ -1067,7 +1325,7 @@
       "view": "390x844",
       "name": "390x844 rail fishing casts from ready (phase cast, rod bend, flight)",
       "ok": true,
-      "detail": "{\"phase\":\"cast\",\"castT\":0.18,\"bx\":185,\"by\":177}"
+      "detail": "{\"phase\":\"cast\",\"castT\":0.18,\"bx\":247,\"by\":183}"
     },
     {
       "view": "390x844",
@@ -1083,13 +1341,13 @@
     },
     {
       "view": "390x844",
-      "name": "390x844 rail fishing trophy result carries tr=true, size and value",
+      "name": "390x844 rail fishing lands a fish through live hold/release reeling (non-forced): result, stored, value and size",
       "ok": true,
-      "detail": "{\"phase\":\"result\",\"tr\":true,\"val\":120,\"size\":91}"
+      "detail": "{\"phase\":\"result\",\"prog\":1,\"res\":{\"tr\":false,\"val\":25,\"size\":36,\"stored\":true}}"
     },
     {
       "view": "390x844",
-      "name": "390x844 fishing trophy result touch targets >=44 CSS px, inside viewport, clear of touch pads",
+      "name": "390x844 fishing landing touch targets >=44 CSS px, inside viewport, clear of touch pads",
       "ok": true,
       "detail": "{\"vw\":480,\"vh\":1039,\"n\":2,\"bad\":[],\"overflow\":false}"
     },
@@ -1109,13 +1367,13 @@
       "view": "390x844",
       "name": "390x844 galley stage changes fire sound/message/flash cues (SEARED, GOLDEN! PULL IT NOW!, burning)",
       "ok": true,
-      "detail": "{\"raw\":{\"t\":0.98,\"item\":\"fin_crimson\",\"stage\":0,\"flash\":0,\"msg\":\"SIZZLE... PULL IN THE GOLD WINDOW\"},\"seared\":{\"t\":2.88,\"item\":\"fin_crimson\",\"stage\":1,\"flash\":0.37,\"msg\":\"SEARED - KEEP IT MOVING\"},\"golden\":{\"t\":4.67,\"item\":\"fin_crimson\",\"stage\":2,\"flash\":0.38,\"msg\":\"GOLDEN! PULL IT NOW!\"},\"burnt\":{\"t\":6.13,\"item\":\"fin_crimson\",\"stage\":3,\"flash\":0.37,\"msg\":\"IT'S BURNING - PULL IT!\"}}"
+      "detail": "{\"raw\":{\"t\":0.98,\"item\":\"fin_crimson\",\"stage\":0,\"flash\":0,\"msg\":\"SIZZLE... PULL IN THE GOLD WINDOW\"},\"seared\":{\"t\":2.88,\"item\":\"fin_crimson\",\"stage\":1,\"flash\":0.37,\"msg\":\"SEARED - KEEP IT MOVING\"},\"golden\":{\"t\":4.68,\"item\":\"fin_crimson\",\"stage\":2,\"flash\":0.37,\"msg\":\"GOLDEN! PULL IT NOW!\"},\"burnt\":{\"t\":6.13,\"item\":\"fin_crimson\",\"stage\":3,\"flash\":0.37,\"msg\":\"IT'S BURNING - PULL IT!\"}}"
     },
     {
       "view": "390x844",
       "name": "390x844 galley burnt stage reached past 5.6s",
       "ok": true,
-      "detail": "{\"t\":6.58,\"stage\":\"burnt\"}"
+      "detail": "{\"t\":6.62,\"stage\":\"burnt\"}"
     },
     {
       "view": "390x844",
@@ -1131,9 +1389,9 @@
     },
     {
       "view": "390x844",
-      "name": "390x844 flotsam event opens live in play phase with floating cargo",
+      "name": "390x844 flotsam live event reaches play phase naturally with drifting cargo (no forced state)",
       "ok": true,
-      "detail": "{\"phase\":\"play\",\"items\":6,\"rx\":300,\"ry\":200,\"lv\":{\"ox\":0,\"oy\":485},\"target\":{\"x\":148,\"y\":-48,\"kind\":\"crate\"}}"
+      "detail": "{\"phase\":\"play\",\"t\":0.15,\"limit\":14,\"items\":6,\"rx\":300,\"ry\":190,\"lv\":{\"ox\":0,\"oy\":485},\"target\":{\"x\":339,\"y\":236,\"kind\":\"crate\"}}"
     },
     {
       "view": "390x844",
@@ -1143,7 +1401,7 @@
     },
     {
       "view": "390x844",
-      "name": "390x844 tapping cargo fires the harpoon line",
+      "name": "390x844 tapping live cargo fires the harpoon line",
       "ok": true,
       "detail": "{\"harp\":{\"t\":0.05,\"done\":false},\"got\":0}"
     },
@@ -1151,13 +1409,13 @@
       "view": "390x844",
       "name": "390x844 harpoon line lands on tapped cargo (caught)",
       "ok": true,
-      "detail": "{\"got\":[\"crate\"],\"harp\":true}"
+      "detail": "{\"got\":[\"crate\"],\"harp\":false}"
     },
     {
       "view": "390x844",
-      "name": "390x844 flotsam resolves to result with a reward summary",
+      "name": "390x844 flotsam round times out to result naturally with a reward summary",
       "ok": true,
-      "detail": "{\"phase\":\"result\",\"win\":true,\"g\":55,\"msg\":\"HARPOONED 1 CRATE (+55g), +1 SPECIAL SHOT.\"}"
+      "detail": "{\"phase\":\"result\",\"t\":14.1,\"win\":true,\"g\":41,\"good\":[\"crate\"],\"msg\":\"HARPOONED 1 CRATE (+41g), +1 SPECIAL SHOT.\"}"
     },
     {
       "view": "390x844",
@@ -1173,6 +1431,12 @@
     },
     {
       "view": "390x844",
+      "name": "390x844 crow's nest HUD shows hoisted kegs in live open-sea sailing (non-forced frame)",
+      "ok": true,
+      "detail": "{\"mode\":\"sail\",\"state\":\"play\",\"kegs\":2,\"vw\":480,\"vh\":1039,\"hot\":3}"
+    },
+    {
+      "view": "390x844",
       "name": "390x844 Megalodon submerge telegraph shows lane warning + countdown + BRACE cue",
       "ok": true,
       "detail": "{\"type\":\"meg-submerge\",\"lane\":0,\"label\":\"FIN LOCK: PORT LANE 0.9S\",\"cue\":\"BRACE [B]\",\"warn\":0.88,\"laneX\":136}"
@@ -1181,7 +1445,7 @@
       "view": "390x844",
       "name": "390x844 naval telegraph touch targets >=44 CSS px, inside viewport, clear of touch pads",
       "ok": true,
-      "detail": "{\"vw\":480,\"vh\":1039,\"n\":6,\"bad\":[],\"overflow\":false,\"ribbon\":null}"
+      "detail": "{\"vw\":480,\"vh\":1039,\"n\":7,\"bad\":[],\"overflow\":false,\"ribbon\":null}"
     },
     {
       "view": "390x844",
@@ -1205,7 +1469,7 @@
       "view": "390x844",
       "name": "390x844 naval ammo reticle touch targets >=44 CSS px, inside viewport, clear of touch pads",
       "ok": true,
-      "detail": "{\"vw\":480,\"vh\":1039,\"n\":6,\"bad\":[],\"overflow\":false,\"ribbon\":null}"
+      "detail": "{\"vw\":480,\"vh\":1039,\"n\":7,\"bad\":[],\"overflow\":false,\"ribbon\":null}"
     },
     {
       "view": "390x844",
@@ -1266,6 +1530,150 @@
       "name": "390x844 no horizontal overflow at end of audit",
       "ok": true,
       "detail": ""
+    },
+    {
+      "view": "375x667",
+      "name": "375x667 cab-shop cabinet renders with hotspots inside viewport and no horizontal overflow",
+      "ok": true,
+      "detail": "{\"vw\":480,\"vh\":854,\"n\":13,\"minW\":57.8,\"minH\":46.9,\"outside\":0,\"state\":\"shop\"}"
+    },
+    {
+      "view": "375x667",
+      "name": "375x667 cab-chart cabinet renders with hotspots inside viewport and no horizontal overflow",
+      "ok": true,
+      "detail": "{\"vw\":480,\"vh\":854,\"n\":9,\"minW\":45.3,\"minH\":45.3,\"outside\":0,\"state\":\"map\"}"
+    },
+    {
+      "view": "375x667",
+      "name": "375x667 cab-tavern cabinet renders with hotspots inside viewport and no horizontal overflow",
+      "ok": true,
+      "detail": "{\"vw\":480,\"vh\":854,\"n\":8,\"minW\":75,\"minH\":46.9,\"outside\":0,\"state\":\"tavern\"}"
+    },
+    {
+      "view": "375x667",
+      "name": "375x667 cab-tally cabinet renders with hotspots inside viewport and no horizontal overflow",
+      "ok": true,
+      "detail": "{\"vw\":480,\"vh\":854,\"n\":2,\"minW\":362.5,\"minH\":46.9,\"outside\":0,\"state\":\"tally\"}"
+    },
+    {
+      "view": "375x667",
+      "name": "375x667 cab-crew cabinet renders with hotspots inside viewport and no horizontal overflow",
+      "ok": true,
+      "detail": "{\"vw\":480,\"vh\":854,\"n\":5,\"minW\":362.5,\"minH\":54.7,\"outside\":0,\"state\":\"crew\"}"
+    },
+    {
+      "view": "375x667",
+      "name": "375x667 cab-voyage cabinet renders with hotspots inside viewport and no horizontal overflow",
+      "ok": true,
+      "detail": "{\"vw\":480,\"vh\":854,\"n\":3,\"minW\":362.5,\"minH\":46.9,\"outside\":0,\"state\":\"voyage\"}"
+    },
+    {
+      "view": "375x667",
+      "name": "375x667 cab-restore cabinet renders with hotspots inside viewport and no horizontal overflow",
+      "ok": true,
+      "detail": "{\"vw\":480,\"vh\":854,\"n\":6,\"minW\":117.2,\"minH\":46.9,\"outside\":0,\"state\":\"restore\"}"
+    },
+    {
+      "view": "375x667",
+      "name": "375x667 cab-commend cabinet renders with hotspots inside viewport and no horizontal overflow",
+      "ok": true,
+      "detail": "{\"vw\":480,\"vh\":854,\"n\":12,\"minW\":117.2,\"minH\":46.9,\"outside\":0,\"state\":\"commend\"}"
+    },
+    {
+      "view": "375x667",
+      "name": "375x667 cab-emissary cabinet renders with hotspots inside viewport and no horizontal overflow",
+      "ok": true,
+      "detail": "{\"vw\":480,\"vh\":854,\"n\":8,\"minW\":362.5,\"minH\":46.9,\"outside\":0,\"state\":\"emissary\"}"
+    },
+    {
+      "view": "375x667",
+      "name": "375x667 cab-log cabinet renders with hotspots inside viewport and no horizontal overflow",
+      "ok": true,
+      "detail": "{\"vw\":480,\"vh\":854,\"n\":1,\"minW\":337.5,\"minH\":45.3,\"outside\":0,\"state\":\"extra\"}"
+    },
+    {
+      "view": "375x667",
+      "name": "375x667 cab-duel minigame active with native portrait layout, no horizontal overflow",
+      "ok": true,
+      "detail": "{\"active\":true,\"kind\":\"duel\",\"phase\":\"play\",\"aims\":1,\"audit\":{\"view\":\"375x667\",\"vw\":480,\"vh\":854,\"errors\":[],\"footer\":{\"y\":764,\"h\":84},\"resultCard\":{\"y\":223,\"h\":360,\"btnCss\":\"300x50\"}}}"
+    },
+    {
+      "view": "375x667",
+      "name": "375x667 no horizontal overflow at end of cabinet pass",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "view": "360x640",
+      "name": "360x640 cab-shop cabinet renders with hotspots inside viewport and no horizontal overflow",
+      "ok": true,
+      "detail": "{\"vw\":480,\"vh\":853,\"n\":13,\"minW\":55.5,\"minH\":45,\"outside\":0,\"state\":\"shop\"}"
+    },
+    {
+      "view": "360x640",
+      "name": "360x640 cab-chart cabinet renders with hotspots inside viewport and no horizontal overflow",
+      "ok": true,
+      "detail": "{\"vw\":480,\"vh\":853,\"n\":9,\"minW\":45,\"minH\":45,\"outside\":0,\"state\":\"map\"}"
+    },
+    {
+      "view": "360x640",
+      "name": "360x640 cab-tavern cabinet renders with hotspots inside viewport and no horizontal overflow",
+      "ok": true,
+      "detail": "{\"vw\":480,\"vh\":853,\"n\":8,\"minW\":72,\"minH\":45,\"outside\":0,\"state\":\"tavern\"}"
+    },
+    {
+      "view": "360x640",
+      "name": "360x640 cab-tally cabinet renders with hotspots inside viewport and no horizontal overflow",
+      "ok": true,
+      "detail": "{\"vw\":480,\"vh\":853,\"n\":2,\"minW\":348,\"minH\":45,\"outside\":0,\"state\":\"tally\"}"
+    },
+    {
+      "view": "360x640",
+      "name": "360x640 cab-crew cabinet renders with hotspots inside viewport and no horizontal overflow",
+      "ok": true,
+      "detail": "{\"vw\":480,\"vh\":853,\"n\":5,\"minW\":348,\"minH\":52.5,\"outside\":0,\"state\":\"crew\"}"
+    },
+    {
+      "view": "360x640",
+      "name": "360x640 cab-voyage cabinet renders with hotspots inside viewport and no horizontal overflow",
+      "ok": true,
+      "detail": "{\"vw\":480,\"vh\":853,\"n\":3,\"minW\":348,\"minH\":45,\"outside\":0,\"state\":\"voyage\"}"
+    },
+    {
+      "view": "360x640",
+      "name": "360x640 cab-restore cabinet renders with hotspots inside viewport and no horizontal overflow",
+      "ok": true,
+      "detail": "{\"vw\":480,\"vh\":853,\"n\":6,\"minW\":112.5,\"minH\":45,\"outside\":0,\"state\":\"restore\"}"
+    },
+    {
+      "view": "360x640",
+      "name": "360x640 cab-commend cabinet renders with hotspots inside viewport and no horizontal overflow",
+      "ok": true,
+      "detail": "{\"vw\":480,\"vh\":853,\"n\":12,\"minW\":112.5,\"minH\":45,\"outside\":0,\"state\":\"commend\"}"
+    },
+    {
+      "view": "360x640",
+      "name": "360x640 cab-emissary cabinet renders with hotspots inside viewport and no horizontal overflow",
+      "ok": true,
+      "detail": "{\"vw\":480,\"vh\":853,\"n\":8,\"minW\":348,\"minH\":45,\"outside\":0,\"state\":\"emissary\"}"
+    },
+    {
+      "view": "360x640",
+      "name": "360x640 cab-log cabinet renders with hotspots inside viewport and no horizontal overflow",
+      "ok": true,
+      "detail": "{\"vw\":480,\"vh\":853,\"n\":1,\"minW\":324,\"minH\":43.5,\"outside\":0,\"state\":\"extra\"}"
+    },
+    {
+      "view": "360x640",
+      "name": "360x640 cab-duel minigame active with native portrait layout, no horizontal overflow",
+      "ok": true,
+      "detail": "{\"active\":true,\"kind\":\"duel\",\"phase\":\"play\",\"aims\":1,\"audit\":{\"view\":\"360x640\",\"vw\":480,\"vh\":853,\"errors\":[],\"footer\":{\"y\":763,\"h\":84},\"resultCard\":{\"y\":223,\"h\":360,\"btnCss\":\"288x48\"}}}"
+    },
+    {
+      "view": "360x640",
+      "name": "360x640 no horizontal overflow at end of cabinet pass",
+      "ok": true,
+      "detail": ""
     }
   ],
   "defects": [
@@ -1275,7 +1683,8 @@
       "defect": "Small overlay buttons (Rail Fishing BACK, Galley < > picker and BAG/BACK/GROG/PLAY) had effective tap height 32.9 CSS px at 844x390 although drawn inside the viewport.",
       "evidence": "Before checks failed 844x390: fishing BACK tap 70.6x32.9 CSS px; galley picker 43.8x32.9 CSS px. Cause: Extras.tap expanded by 46 / (rect.width/480) instead of the actual buffer width.",
       "fix": "js/extras.js minTapUnits(): scale by Viewport.w so the 46 px reach is computed on the real buffer. Effective boxes are now >=46.3 CSS px at 844x390 and unchanged at 390x844.",
-      "status": "FIXED"
+      "status": "FIXED",
+      "ver": "v252"
     },
     {
       "id": "MG-01",
@@ -1283,7 +1692,8 @@
       "defect": "Loss was not latched during the 200 ms finishLose() timer: after the last pick snapped, a quick extra tap still set the active pin and left lock state inconsistent.",
       "evidence": "Before check failed both views: event {picks:0,active:1,set:true}, final {phase:\"done\",hit:false,set:true}.",
       "fix": "js/minigame-shell.js lockTap(): per-lock input latch (l.lock) set when a win/loss timer is scheduled; extra tap/A presses are ignored until the outcome lands.",
-      "status": "FIXED"
+      "status": "FIXED",
+      "ver": "v252"
     },
     {
       "id": "MG-02",
@@ -1291,7 +1701,8 @@
       "defect": "drawDuelMobile() reported S.aims as a zero-height rect while playing (h = mobileSafeTop() = 0), so the mobile duel exposed no valid tap zone in the state contract.",
       "evidence": "Before checks failed both views: aims [{x:0,y:0,w:844,h:0}] at 844x390 and [{x:0,y:0,w:390,h:0}] at 390x844.",
       "fix": "js/minigame-shell.js drawDuelMobile(): the full deck rect (0,0,w,h) is the parry/riposte tap zone; removed dead mobileSafeTop().",
-      "status": "FIXED"
+      "status": "FIXED",
+      "ver": "v252"
     },
     {
       "id": "MG-03",
@@ -1299,7 +1710,8 @@
       "defect": "In landscape the S.msg panel (y 270-300) overlapped the footer strip (y 288-318) and touched the parry bar region.",
       "evidence": "Audit layout pass: HUD message box y=oy+h-50..oy+h-20 vs footer panel y=288..318 at 844x390.",
       "fix": "js/minigame-shell.js drawDuelHud()/duelMobileFooter(): landscape folds S.msg into the footer strip (same panel, brass text); portrait keeps the panel above the footer.",
-      "status": "FIXED"
+      "status": "FIXED",
+      "ver": "v252"
     },
     {
       "id": "MG-04",
@@ -1307,7 +1719,8 @@
       "defect": "Parry/riposte feedback was thin (particles + hit-stop only) and the foe counter could go negative after the winning cut.",
       "evidence": "Before check failed: foe:-1 after three ripostes; no on-field callout existed in 844-duel-active.",
       "fix": "js/minigame-shell.js duel: PARRY!, RIPOSTE!, DODGE!, HIT!, TOO SOON callouts above the blade clash with a HUD panel, foe clamped at 0; captured as 844/390-duel-parry.png.",
-      "status": "FIXED"
+      "status": "FIXED",
+      "ver": "v252"
     },
     {
       "id": "FS-01",
@@ -1315,7 +1728,8 @@
       "defect": "Fishing session state (F) survived Extras.close(): Fishing.dbg().F stayed non-null after leaving the rail, a leftover overlay state.",
       "evidence": "Before checks failed both views: exit {mode:\"sail\",state:\"play\",active:false,staleF:true}.",
       "fix": "js/fishing.js FISH.close = function(){ F = null; } so Extras.close() clears the rod/bobber/fight state.",
-      "status": "FIXED"
+      "status": "FIXED",
+      "ver": "v252"
     },
     {
       "id": "FS-02",
@@ -1323,7 +1737,8 @@
       "defect": "Galley state (Q: pan, smoke, msg) survived closing the screen, a leftover overlay state on the deck.",
       "evidence": "Before checks failed both views: exit {mode:\"sail\",state:\"deck\",active:false,staleQ:true,pan:false}.",
       "fix": "js/fishing.js GALLEY.close = function(){ Q = null; } so Extras.close() clears the skillet state.",
-      "status": "FIXED"
+      "status": "FIXED",
+      "ver": "v252"
     },
     {
       "id": "FS-03",
@@ -1331,7 +1746,8 @@
       "defect": "Hard-pull prompt pointed the wrong way: portrait hardcoded \"HARD PULL - HOLD LEFT\" and landscape hardcoded \"HARD PULL RIGHT\" regardless of F.pull, contradicting the lower \"HOLD RIGHT AGAINST + REEL\" prompt.",
       "evidence": "Before 390-fishing-tension.png: banner \"HARD PULL - HOLD LEFT\" above \"HARD PULL! HOLD RIGHT AGAINST + REEL\" with F.pull=-1.",
       "fix": "js/fishing.js FISH.draw(): direction text derives from F.pull in both layouts (\"HARD PULL - HOLD RIGHT\" beside the left-pointing arrow).",
-      "status": "FIXED"
+      "status": "FIXED",
+      "ver": "v252"
     },
     {
       "id": "FS-04",
@@ -1339,7 +1755,8 @@
       "defect": "Tension feedback was thin: only a red LINE bar above 0.82 and a red line; no snap-risk read, no slack read, no counter/wrong-way cue.",
       "evidence": "Before 390/844-fishing-tension.png show only the bar colour change and a small static arrow.",
       "fix": "js/fishing.js FISH.draw(): snap threshold tick at 0.82, pulsing red bar/line colour, cue line SNAP RISK! / SLACK - REEL! / GOOD COUNTER! / WRONG WAY! / HARD PULL - EASE!, and a pulsing hard-pull arrow in both views.",
-      "status": "FIXED"
+      "status": "FIXED",
+      "ver": "v252"
     },
     {
       "id": "FS-05",
@@ -1347,7 +1764,8 @@
       "defect": "Cook stages changed only the sprite: no message/sfx on seared/golden/burnt, the SIZZLE message persisted through burnt, and the idle line said WAIT FOR GOLDEN while the pan was burnt.",
       "evidence": "Before 390-galley-burnt.png shows SIZZLE... PULL IN THE GOLD WINDOW during burnt; source had no stage-change branch and a fixed WAIT FOR GOLDEN fallback.",
       "fix": "js/fishing.js GALLEY.update()/draw: stage tracking fires sfx + message + flash on each change (SEARED - KEEP IT MOVING / GOLDEN! PULL IT NOW! / IT'S BURNING - PULL IT!), GOLDEN - PULL!/BURNT! badge, blinking golden window, red burnt frame, BURNT - PULL IT OUT idle line, red warnings; verified by stage-cue check in both views.",
-      "status": "FIXED"
+      "status": "FIXED",
+      "ver": "v252"
     },
     {
       "id": "BT-01",
@@ -1355,7 +1773,8 @@
       "defect": "Portrait status chip let the left cue label run into the right readout: \"VOLLEY STARBOARD INCOMING\" overlapped \"BRACE [B]\".",
       "evidence": "Before 390-naval-ammo-reticle.png shows \"VOLLEY STARBOARD INCOMINGBRACE [B]\" in the row-2 chip.",
       "fix": "js/battle.js drawHud(): compact short labels for volley/kraken/jaw cues plus measured width fit against the right readout (Viewport.clipText fallback), exposed as B.cueFit. After checks confirm gap >= 0 at both views.",
-      "status": "FIXED"
+      "status": "FIXED",
+      "ver": "v252"
     },
     {
       "id": "BT-02",
@@ -1363,7 +1782,8 @@
       "defect": "The Sloop volley telegraph chip was drawn before the aim reticle, so the Chainshot ring and crosshair cut through \"CHAIN SNAG [A] / BRACE [B]\" in both orientations.",
       "evidence": "Before 390/844-naval-ammo-reticle.png: reticle ring and vertical bars cross the chip text (portrait worst).",
       "fix": "js/battle.js: drawAim() now runs before drawTelegraphs() in both draw passes, so the warning/counter chip stays fully legible over the reticle; after captures show clean text with the reticle below.",
-      "status": "FIXED"
+      "status": "FIXED",
+      "ver": "v252"
     },
     {
       "id": "VL-01",
@@ -1371,7 +1791,8 @@
       "defect": "Shanty-Soothe used an empty repeating brick wall and three thin 3px lane lines (SORROW/RAGE/GROGS) on a bare hold floor; the cursed chest was a small static atlas sprite with no curse-specific motion and no hit feedback beyond particles.",
       "evidence": "Before 844/390-soothe-active.png: flat tiled bricks, three vertical lines, static chest in the corner.",
       "fix": "js/minigame-shell.js: both desktop lockDraw() and mobile drawLockMobile() now draw a shared vault/tavern alcove: mossy stone arches/pillars with ink joints, flickering wall sconces with ordered-dither light pools, hanging rigging and tattered banners, plank floor, ornate brass-and-timber lane tracks with chevrons and gems, a baked outlined 72x66 cursed chest with idle bob and curse VFX (sorrow blue mist/tears, rage ember cracks/smoke, grogs froth/bubbles), a glowing concertina with floating pixel notes, and per-lane hit ring/burst VFX.",
-      "status": "FIXED"
+      "status": "FIXED",
+      "ver": "v253"
     },
     {
       "id": "VL-02",
@@ -1379,7 +1800,8 @@
       "defect": "The Curse-Forged Gold Hoarder duel played in a pitch-black void with two tiny torches and a thin brick floor strip; the 64x64 boss and player were ungrounded and the player was a small blocky sprite.",
       "evidence": "Before 844/390-story-duel.png: black void, two torch dots, square brick strip, floating blocky player.",
       "fix": "js/story.js: new Spectral Grotto Treasure Vault (dithered stone blocks, moss, vault arches and pillars, emerald curse crystal veins and glow pools, two animated cave waterfalls with mist, warm flickering sconces, gold heaps/chalices/chests with specular glints, flagstone floor, brass-edged runner); 96x96 5-pose outlined Gold Hoarder with 4-tone shading and tell glints; rebuilt outlined pirate captain with dithered coat, tricorn, cutlass and contact shadow; HUD labels padded inside the frame (YOU/HOARDER) and a deeper landscape floor band.",
-      "status": "FIXED"
+      "status": "FIXED",
+      "ver": "v253"
     },
     {
       "id": "VL-03",
@@ -1387,7 +1809,8 @@
       "defect": "Rail Fishing drew a flat banded dark-blue sky/sea with repeating white tick rows, a plain rail with no props, and stacked redundant tension banners (HARD PULL - HOLD RIGHT / HOLD [A] TO REEL / HARD PULL! HOLD RIGHT AGAINST + REEL); SNAP RISK! was low contrast.",
       "evidence": "Before 844/390-fishing-tension and 844-fishing-cast.png: flat bands, tick rows, triple banners.",
       "fix": "js/fishing.js: cached Bayer-dithered night sky with twinkling stars, crescent moon with halo and drifting outlined clouds; silhouetted palm islands; 24 moving multi-tone swell rows with dithered foam caps; barnacled pilings with surf foam; fish crate, coiled rope, bait bucket and a flickering dock lantern with a dithered water reflection; flexing rod with fight spray; tension HUD consolidated to ONE directional pull banner plus the LINE/FISH gauge with a bright SNAP RISK! chip in both views.",
-      "status": "FIXED"
+      "status": "FIXED",
+      "ver": "v253"
     },
     {
       "id": "VL-04",
@@ -1395,7 +1818,8 @@
       "defect": "Harpoon/Flotsam used flat banded horizon colors, tick-mark sea, a simple deck rail and boxy crate/bottle/keg props.",
       "evidence": "Before 844/390-flotsam-active.png: flat sea bands with tick rows, plain rail, boxy salvage props.",
       "fix": "js/harpoon.js: ordered-dither sky, moon/sun with halo, layered dithered clouds, circling animated gulls; two island layers and sea stacks; dithered water gradient with a moon/sun light path and 16 rolling swell rows; detailed outlined salvage props (iron-strapped driftwood crate, mossy corked bottle, barnacled barrel, explosive red keg with glint) with waterline contact shadows and foam collars; textured timber bulwark with plank grain, brass cleats, rope coils, lantern post, hatch and casks; brass harpoon with smoke and splash-ring impact; existing backdrop/draw signatures and target coords kept.",
-      "status": "FIXED"
+      "status": "FIXED",
+      "ver": "v253"
     },
     {
       "id": "VL-05",
@@ -1403,7 +1827,8 @@
       "defect": "The naval battle ocean was flat dark-blue bands with sparse white wave ticks, no horizon scenery and no storm/battle lighting.",
       "evidence": "Before 844/390-naval-telegraph.png and 390-naval-ammo-reticle.png: banded flat sea with tick rows.",
       "fix": "js/ship-raster.js seaScene(): cached layered GBA ocean for day/night/storm/fleet/ember/fog: ordered-dither sky, sun/moon halo, outlined clouds, horizon sea stacks with reflections and mist, dense tile-cached multi-tone swell rows with dithered troughs and clustered foam caps, drifting whitecaps and foam arcs, storm lightning/fleet flash and ember sparks; water() adds contact shadow, dithered foam fringe and a longer wake. Shared sailing views keep the same API (gate 148 checks passed).",
-      "status": "FIXED"
+      "status": "FIXED",
+      "ver": "v253"
     },
     {
       "id": "BT-03",
@@ -1411,7 +1836,8 @@
       "defect": "The ammo panel let CHAINSHOT [C] collide with the CHAIN / FIRE / BLUND counts in the narrow panel.",
       "evidence": "Before 390-naval-ammo-reticle.png: CHAINSHOT label overlapped the resource count row.",
       "fix": "js/battle.js drawAmmoStrip(): shot name and [C] chip on their own row above three framed count chips (CHAIN / FIRE / BLUND), burn and rigging timers on separate strips; both views verified in 844/390-naval-ammo-reticle.png.",
-      "status": "FIXED"
+      "status": "FIXED",
+      "ver": "v253"
     },
     {
       "id": "BT-04",
@@ -1419,7 +1845,8 @@
       "defect": "INTERRUPTED! / JAW CRIT! float text could sit on the Megalodon splash/tail fin and the IRON HULL PIP guide readout crossed the splash ring; portrait action labels could crowd their plate edges.",
       "evidence": "Before 844/390-naval-jaw-interrupt.png: callout and guide text near the splash and tail fin.",
       "fix": "js/battle.js: Megalodon callouts draw in a fixed clear block at band (414,105/116) above/right of the splash and tail; IRON HULL PIP readout fixed at band y=212 on open water, clamped x 150-396; command plates auto-fit labels with >=10 buffer px side padding in both views (portrait PORT/REPAIR/STARBOARD/FIRE [A]/BRACE [B]).",
-      "status": "FIXED"
+      "status": "FIXED",
+      "ver": "v253"
     },
     {
       "id": "MG-05",
@@ -1427,7 +1854,8 @@
       "defect": "In landscape the bottom hint line sat at the clip edge of the footer, and active on-field callouts (PARRY!/RIPOSTE!/STRIKE!) plus HUD pips stayed visible behind the DUEL WON/LOST ribbon.",
       "evidence": "Before 844-duel-active.png / 844-duel-parry.png: hint on the bottom edge; callouts remained when phase was done.",
       "fix": "js/minigame-shell.js: landscape footer panel lifted to y=284 h=31 with the hint at y=291 and 8px bottom padding; finishWin()/finishLose() clear u.call/u.callT and drawDuelScene/drawDuelHud skip callouts and combat HUD once phase === done.",
-      "status": "FIXED"
+      "status": "FIXED",
+      "ver": "v253"
     },
     {
       "id": "FS-06",
@@ -1435,7 +1863,224 @@
       "defect": "In landscape the stage badge collided with the stove chimney seam, the RAW SEAR GOLD BURN pips crowded their cell edges, and the IT'S BURNING warning was a dim dark red.",
       "evidence": "Before 844-galley-golden/burnt.png and 390-galley-burnt.png.",
       "fix": "js/fishing.js: landscape badge moved to the wall above the stove (408,78) with brass chevrons clear of the flue seam; thermometer panel widened to x250 w138 so stage pips keep inner padding; burn warnings now a dark-red chip with hot top edge and bright pulsing white/gold text in both views; added dithered ember glow, steam wisps, sizzle sparks and ember pops.",
-      "status": "FIXED"
+      "status": "FIXED",
+      "ver": "v253"
+    },
+    {
+      "status": "FIXED",
+      "ver": "v254",
+      "id": "NV-01",
+      "area": "Naval Battle ammo strip",
+      "defect": "Ammo chips and [C] touched the ammo panel border in 844x390 landscape; Ammo.draw used a 3px inset and drawAmmoStrip left the [C] slot flush with the rim.",
+      "evidence": "Before 844-naval-ammo-reticle.png: [C] sat on the box edge; chip row cramped against the border.",
+      "fix": "js/battle.js drawAmmoStrip() and js/ammo.js draw(): outlined [C] slot now sits 4 px inside the panel right ink rim in both paths; chips use the same 4 px inset."
+    },
+    {
+      "status": "FIXED",
+      "ver": "v254",
+      "id": "NV-02",
+      "area": "Naval Battle portrait plates",
+      "defect": "390x844 PORT / REPAIR / STARBOARD / FIRE [A] / BRACE [B] plates were cramped with thin padding; IRON HULL PIP + reticle ring cluttered the aim view and small HUD glyphs lost contrast.",
+      "evidence": "Before 390-naval-telegraph.png / 390-naval-result.png: tight plates, extra keg ring on the reticle, dim small labels.",
+      "fix": "js/battle.js commandBarLayout(): portrait pad 6 / gap 8 / plate height 56, label pad 12; reticle keg ring and dark drop-shadows on small text removed, readout shortened to HULL PIP with a steel-top pill."
+    },
+    {
+      "status": "FIXED",
+      "ver": "v254",
+      "id": "NV-03",
+      "area": "Naval Battle touch hotspots",
+      "defect": "Landscape hotspot rects and handleTap() used different offsets at 844x390 (Viewport.w=693, ox=107), and at 375x667/360x640 the y=334 clamp pushed the portrait command bar over the DOM D-pad so FIRE [A] taps were swallowed.",
+      "evidence": "Before: mis-mapped taps in landscape; 375x667 test showed FIRE [A] hit landing on the D-pad button.",
+      "fix": "js/battle.js: explicit bufToScene() contract, scene-local hotspots, barLay snapshot and padTopBuffer()/needOy so the bar docks between band and pads; real pointer taps hit every plate at 844x390, 390x844, 375x667 and 360x640 (46-50 CSS px min height)."
+    },
+    {
+      "status": "FIXED",
+      "ver": "v254",
+      "id": "NV-04",
+      "area": "Naval Battle ammo + keg wiring",
+      "defect": "Battle.open() reset and Ammo.bound() chain-shot pin worked, but bossAI could crash on a short tentacle entry and the victory keg/salvage grant had no fallback when Extras was absent.",
+      "evidence": "Headless chain-shot test pinned the tentacle for 6 s and released; short tentacle array threw during bossAI; victory salvage needed Extras to be loaded.",
+      "fix": "js/battle.js: guarded short/missing tentacle entries in bossAI, moved victory salvage into finish(win) with a 1-special-shot fallback via Arc/Ammo; Battle.open() reset re-verified (burn/bound/loaded drum clear, stock kept)."
+    },
+    {
+      "status": "FIXED",
+      "ver": "v254",
+      "id": "FS-07",
+      "area": "Galley thermometer spacing",
+      "defect": "The Galley thermometer header, slider and RAW/SEAR/GOLD/BURN labels were cramped together on both the phone gauge and the desktop panel.",
+      "evidence": "Before 390-galley-golden.png / 844-galley-golden.png: header, bar and labels stacked with 1-3 px gaps.",
+      "fix": "js/fishing.js: mobile panel 106->114 px with slider at 561 and +10px label gap; desktop thY=253, bar +3px, labels at thY+15; burn chip/text kept clear of labels."
+    },
+    {
+      "status": "FIXED",
+      "ver": "v254",
+      "id": "FS-08",
+      "area": "Rail Fishing A/B controls",
+      "defect": "Casting and reeling controls were only hinted at the bottom edge and BACK had no B label; the active control per phase was not readable on canvas.",
+      "evidence": "Before 390-fishing-tension.png / 844-fishing-cast.png: one-line bottom prompt only, BACK plate unlabelled.",
+      "fix": "js/fishing.js: BACK plate is BACK [B]; persistent top-centre legend shows phase-aware [A] CAST/REEL/HOOK/HOLD TO REEL and [B] BACK TO THE HELM; exit paths re-verified clean (no stale F/GALLEY state or hotspots)."
+    },
+    {
+      "status": "FIXED",
+      "ver": "v254",
+      "id": "FS-09",
+      "area": "Rail Fishing dead code",
+      "defect": "Uncalled legacy renderers drawRailOld, drawFoodOld, drawGalleyMobileOld and GALLEY.drawOld remained defined in js/fishing.js.",
+      "evidence": "ripgrep over js/ and tools/ found zero callers.",
+      "fix": "js/fishing.js: removed all four legacy renderer blocks (~17.6 KB); no remaining references."
+    },
+    {
+      "status": "FIXED",
+      "ver": "v254",
+      "id": "MG-06",
+      "area": "Portrait duel result contrast",
+      "defect": "390x844 duel result used a generic ribbon over the dimmed duel backdrop; win/loss text and the close button were hard to read against the scene.",
+      "evidence": "Before 390-duel-result.png: low-contrast ribbon text over the dimmed deck.",
+      "fix": "js/minigame-shell.js drawDuelResultMobile(): own portrait result card with darker dithered veil, solid HUD panel with brass keylines, brass win / scorched-red loss title band, wrapped lines and a 64-buffer-px bone TAP TO CLOSE button."
+    },
+    {
+      "status": "FIXED",
+      "ver": "v254",
+      "id": "MG-07",
+      "area": "Duel mobile footer + small phones",
+      "defect": "duelMobileFooter() used to be hard-coded to y=922; there was no 375x667 / 360x640 layout assertion.",
+      "evidence": "HEAD already anchored at MV.vh - 90; new Minigame.layoutAudit() checks footer bounds, duel header/footer gap, result card and >=44 CSS px close button.",
+      "fix": "js/minigame-shell.js: added exported Minigame.layoutAudit(wCss,hCss) helper; 375x667 footer y=764 / card 223..583 / button 300x50 CSS, 360x640 footer y=763 / button 288x48 CSS, 390x844 footer y=949 / button 312x52 CSS, zero errors."
+    },
+    {
+      "status": "FIXED",
+      "ver": "v254",
+      "id": "MG-08",
+      "area": "Dig / Vault / Lock mechanics",
+      "defect": "Audit item: digTap() late inputs could flip a chest win to a loss, A/D ring and lane cycling had no visible selection on Vault/Lock, and Curse.tick() calm handling was unclear.",
+      "evidence": "Headless test: 3 hits -> depth 3, latched win, 5 late misses ignored (strikes 3, misses 0, paid 90); A/D cycles Vault sel 0->1->2 and Lock sel 1->2->1 with ring/lane indicators; calm=1 heat=.5 -> after 10s calm .667 heat 0 hullWear 0, after 32s calm 0 then heat resumes.",
+      "fix": "js/minigame-shell.js / js/curse.js: verified already wired in HEAD; documented calm in Curse.state() (calmSec/calmTime) and added the pure layout audit; cursed-lock win verified (lock -> shanty 6 beats -> won true, phase done, paid 120)."
+    },
+    {
+      "status": "FIXED",
+      "ver": "v254",
+      "id": "MG-09",
+      "area": "Dead code + tip keys (arc)",
+      "defect": "Uncalled duelDrawOld (minigame-shell.js) and bottleOld/chestOld (arc.js) remained; Arc.tipLine() did not recognize keeper keys such as humphrey, wright, weapons, clothier, olivia, vance, trader, emporium, guild.",
+      "evidence": "ripgrep confirmed zero callers of the dead renderers; tipLine(keeper) returned null for real keeper keys.",
+      "fix": "js/minigame-shell.js / js/arc.js: removed duelDrawOld, bottleOld, chestOld; added TIP_ALIAS + TIPS entries for trader/emporium/guild; each keeper key returns its tip once and null the second time."
+    },
+    {
+      "status": "FIXED",
+      "ver": "v254",
+      "id": "SH-01",
+      "area": "Hull liveries 8 & 9",
+      "defect": "Livery 8 (ADMIRAL'S GILT) and livery 9 (MOONWAKE SPECTRE) fell back to base oak / 'ghost' instead of explicit ramps across sloop, brigantine and galleon.",
+      "evidence": "Headless render: liveries 8 and 9 averaged same as livery 0 before the change.",
+      "fix": "js/ship-raster.js: explicit 4-tone LIVERY_RAMP for liveries 8 (navy/gold) and 9 (moon-silver) with highlight mapping and livery-to-fitting rules; exported LIVERY_RAMP/hasLiveryRamp; all 3 classes draw distinct colors (livery 8 avg [56,65,77], 9 [84,80,113], 0 [122,95,86])."
+    },
+    {
+      "status": "FIXED",
+      "ver": "v254",
+      "id": "SH-02",
+      "area": "Sloop wake + hull wash",
+      "defect": "A lavender/purple wash drew under the sloop hull in sailing and moored views and the wake bars read as a strip of floating box debris.",
+      "evidence": "Before gate-844-sail.png and fresh captures: lavender pixels below the hull.",
+      "fix": "js/ship-raster.js: cleanHull() remaps the baked violet waterline wash onto a 4-tone teal sea-foam ramp; water() wake replaced with a fading teal/bone foam trail; 0 strong lavender pixels below the hull."
+    },
+    {
+      "status": "FIXED",
+      "ver": "v254",
+      "id": "SH-03",
+      "area": "Themed sets, crests, shop copy",
+      "defect": "Older/cloud ship records could miss themed set slots; applyPartSet() stamped a full-set crest for a single mixed-in part; paid coat/hat tiers shared raster looks without disclosure; same-name rename could charge 500g.",
+      "evidence": "Headless: full set -> crest grand-admiral / ADMIRALTY GILT; mixed cannon -> crest cleared / CARVED OAK; 6 earned + 1 falsy commendation -> GILDED SOVEREIGN; same-name rename gold 27800 -> 27800; 32 of 37 coat rows shared a painted look.",
+      "fix": "js/cosmetics.js: normalizeShip() fills missing themed-set slots and syncCrest()/fullSetKey() only set crests for complete owned sets; js/shipname.js counts only truthy commendations and shows NAME UNCHANGED - NO FEE; js/town.js discloses shared painted looks on priced coat/hat tiers."
+    },
+    {
+      "status": "FIXED",
+      "ver": "v254",
+      "id": "SH-04",
+      "area": "Portraits, aliases, store routing",
+      "defect": "rasterKeyForDialog()/rasterKeyForHotspot() did not resolve RASTER_ALIAS; faction/tavern labels were inconsistent; Town.storeFor() missed outfit/gear/gunsmith/pets aliases.",
+      "evidence": "Before: TRADE SYNDICATE LIAISON / GOLD HOARDER keeper rows had no portrait; storeFor aliases returned null.",
+      "fix": "js/portraits.js resolves direct keys then RASTER_ALIAS and canonical faction/tavern names; js/town.js registers liveries 6-9 index-safe, maps aliases and lists all four non-ship shops (ship, weapons, outfit, cloth, emporium all reachable through Town.open)."
+    },
+    {
+      "status": "FIXED",
+      "ver": "v254",
+      "id": "SC-01",
+      "area": "Portrait Shop / Tavern footers",
+      "defect": "Shop (CLOSE MARKET) and Tavern footers used fixed 320-buffer coordinates with no top close and no pagination on short phones; row taps bought an item at once without preview.",
+      "evidence": "Before: 375x667 / 360x640 row area fixed at y=222; row taps called buy directly.",
+      "fix": "js/screens.js: 96px header with persistent top CLOSE, height-anchored footer, rows paginate on short screens; row taps only select/preview, BUY/EQUIP plate in the preview card (142.5x45 CSS px at 360x640); Tavern footer plus founder-gated reset verified at 360x640 (348x51 CSS px)."
+    },
+    {
+      "status": "FIXED",
+      "ver": "v254",
+      "id": "SC-02",
+      "area": "Native portrait cabinets + founder reset",
+      "defect": "Tally/Voyage/Crew/K-11 used centered 480x320 mobileCabinet wrappers with dark gutters; founder reset was not exposed in the Account modal.",
+      "evidence": "Before: gate-390-minigame/tally gutters; Account modal had no reset entry for founders.",
+      "fix": "js/screens.js: native drawTallyMobile() ledger, native portrait walk room (drawWalkMobile with LEAVE plate), no mobileCabinet on Tally/Deck/Voyage/Crew; Restoration tabs 60 buffer px; js/account.js adds founder-only RESET CREW PROGRESS (.acb >=44px) visible only when Crew.isFounder()."
+    },
+    {
+      "status": "FIXED",
+      "ver": "v254",
+      "id": "RS-01",
+      "area": "K-11 Restoration cleanup",
+      "defect": "Uncalled drawRoomOld() remained; the K-11 elevation preview did not force imageSmoothingEnabled=false; roomInteract(jaw|kraken) prompts were unreachable.",
+      "evidence": "ripgrep: drawRoomOld had zero callers; jaw/kraken prompt branches were never pushed in drawRoomNew.",
+      "fix": "js/restoration.js: quarantined _quarantinedDrawRoomOld, k11Pane() bakes with imageSmoothingEnabled=false, added decor-gated [A] prompts for KRAKEN CASE (410,278) and MEG JAW ARCH (148,250)."
+    },
+    {
+      "status": "FIXED",
+      "ver": "v254",
+      "id": "UI-01",
+      "area": "Portrait Chart footer",
+      "defect": "CLOSE CHART footer used fixed coordinates with no persistent top close and a fixed-height info card on short screens (Viewport.h < 1040).",
+      "evidence": "Before: 375x667 / 360x640 chart height-left little room; no top close hotspot in chart.",
+      "fix": "js/ui.js: persistent top-right CLOSE plate in both orientations, portrait header y=76, footer anchored to Viewport.h - safe.bottom, tabs sized to >=48 CSS px, compact single-line NEXT hint below 1040; 0 out-of-bounds/overlap hotspots at 390x844, 375x667, 360x640, 844x390."
+    },
+    {
+      "status": "FIXED",
+      "ver": "v254",
+      "id": "UI-02",
+      "area": "Diorama ocean + open-sea glyphs",
+      "defect": "Island ocean backdrops showed diagonal crosshatching/tile seams and floating debris/kelp confetti; open sea drew stray S-marks (wind slashes) and bright dot currents.",
+      "evidence": "Before captures: sin-lattice crosshatch, debris sprites, diagonal white slashes in sailing.",
+      "fix": "js/island-diorama.js: seamless 64x64 value-noise tile at two drifting scales, confetti/kelp/debris removed, glints reduced near shallows; js/game.js: wind streaks became 14 low-contrast horizontal ripples and currents a quiet 5x1 dot arrow; maps/*/ground.png untouched."
+    },
+    {
+      "status": "FIXED",
+      "ver": "v254",
+      "id": "WD-01",
+      "area": "Open-sea life debris",
+      "defect": "Life.openSea leaping fish school rendered as rows of white outlined boxes that read as stray floating debris; ambient barrels/crates/siren rocks cluttered open sea in world mode.",
+      "evidence": "Before open-sea frames: white box rows and scattered props.",
+      "fix": "js/life.js: leapFish() rewritten as a small stepped silver arc with ink shadow, forked tail and splash tick; ambient flotsam barrels/crates/siren rocks and mermaids removed from world mode (Watch Voyage trip lanes keep them); interactive salvage unchanged."
+    },
+    {
+      "status": "FIXED",
+      "ver": "v254",
+      "id": "WD-02",
+      "area": "Golden Sands mooring",
+      "defect": "At the opening Golden Sands spawn the sloop bow overlapped the painted SW pier (GOLDEN_MOOR ax=330 ay=1372 sat on the pier lower arm).",
+      "evidence": "Before sailing/intro captures: hull bow on the pier boards.",
+      "fix": "js/world.js: GOLDEN_MOOR moved to {ax:245, ay:1485} on deep-water mask cells clear of pier/painted boat; js/island-diorama.js INTRO_MOOR/HARBOR_CAM/walk path aligned to the new moor (274,1468 finish)."
+    },
+    {
+      "status": "FIXED",
+      "ver": "v254",
+      "id": "EX-01",
+      "area": "Extras hub portrait tabs",
+      "defect": "Extras hub BAG/DEX/PETS still routed legacy 480x320 tab bodies through mobileCabinet with clipped buttons on portrait; Commend/Extras pager targets were under 44 CSS px.",
+      "evidence": "Before: portrait hub showed clipped cabinet bodies; pager buttons 32-39 CSS px.",
+      "fix": "js/extras.js: native portrait drawBagMobile/drawDexMobile/drawPetsMobile with 60 buffer px buttons and pagination; js/commend.js / js/story.js pager target sizes raised to 60 buffer px."
+    },
+    {
+      "status": "FIXED",
+      "ver": "v254",
+      "id": "CP-01",
+      "area": "Catalog generator (v254)",
+      "defect": "Catalog cover/header showed the working-tree HEAD hash instead of the v252 baseline commit, defect counts were not split by version, and 390x844 contact captions could crowd the card edge.",
+      "evidence": "Before cover showed a moving hash; defect table had no version split; card guard did not test caption overflow or card-to-card overlap.",
+      "fix": "tools/make-minigames-catalog.mjs: cover/header use BASE 206d228 + live cache tag from sw.js, defect stats split by version, portrait shot height 86mm with tightened caption spacing and extra caption-overflow / card-overlap layout guards."
     }
   ],
   "before": {
@@ -1620,6 +2265,75 @@
       "dir": "before-v253",
       "title": "Captain Duel - portrait parry callout",
       "note": "Before: no on-field PARRY! callout. After: outlined PARRY! callout and panel during the gold window; callouts and combat HUD clear when the DUEL WON/LOST ribbon shows."
+    },
+    {
+      "id": "MG-06",
+      "view": "390x844",
+      "file": "390-duel-result.png",
+      "dir": "before-v254",
+      "title": "Captain Duel result (portrait) - readability over the dimmed deck",
+      "note": "Before: low-contrast generic ribbon over the dimmed duel backdrop. After: solid portrait result card with brass keylines, brass win / scorched-red loss band and a bone 64-px TAP TO CLOSE button."
+    },
+    {
+      "id": "NV-01 / BT-03",
+      "view": "844x390",
+      "file": "844-naval-ammo-reticle.png",
+      "dir": "before-v254",
+      "title": "Naval Battle ammo strip (landscape) - [C] inset + chip padding",
+      "note": "Before: [C] sat on the ammo panel border in the 844x390 layout. After: outlined [C] slot sits 4 px inside the right ink rim, chips share the same inset."
+    },
+    {
+      "id": "NV-02 / BT-01",
+      "view": "390x844",
+      "file": "390-naval-telegraph.png",
+      "dir": "before-v254",
+      "title": "Naval Battle portrait command plates + telegraph HUD",
+      "note": "Before: cramped portrait plates and extra reticle/HUD clutter. After: wider plate padding (pad 6 / gap 8 / height 56), simplified HULL PIP pill and quieter small glyphs."
+    },
+    {
+      "id": "NV-02 / BT-03",
+      "view": "844x390",
+      "file": "844-naval-ammo-reticle.png",
+      "dir": "before-v254",
+      "title": "Naval Battle Chainshot reticle + guide readout (landscape)",
+      "note": "Before: [C] box edge and guide text clutter. After: inset [C], HULL PIP pill, ammo + guide readout kept clear of the panel."
+    },
+    {
+      "id": "FS-07 / FS-05",
+      "view": "390x844",
+      "file": "390-galley-golden.png",
+      "dir": "before-v254",
+      "title": "Galley Skillet golden stage (portrait) - thermometer spacing",
+      "note": "Before: header, slider and RAW/SEAR/GOLD/BURN labels stacked tight. After: 114 px gauge, slider at 561, labels 10 px below and burn chip clear."
+    },
+    {
+      "id": "FS-07 / FS-06",
+      "view": "844x390",
+      "file": "844-galley-golden.png",
+      "dir": "before-v254",
+      "title": "Galley Skillet golden stage (landscape) - thermometer spacing",
+      "note": "Before: bar and labels crowded under [A] PLACE IT. After: thY=253, bar +3 px, labels at thY+15 for even breathing room."
+    },
+    {
+      "id": "FS-08 / FS-03",
+      "view": "390x844",
+      "file": "390-fishing-tension.png",
+      "dir": "before-v254",
+      "title": "Rail Fishing tension fight (portrait) - A/B legend + control labels",
+      "note": "Before: only a bottom prompt; BACK unlabelled. After: top-centre phase-aware legend ([A] HOLD TO REEL / [B] BACK TO THE HELM) and BACK [B] plate."
+    },
+    {
+      "id": "FS-08 / FS-03",
+      "view": "844x390",
+      "file": "844-fishing-tension.png",
+      "dir": "before-v254",
+      "title": "Rail Fishing tension fight (landscape) - A/B legend + control labels",
+      "note": "Before: only a bottom prompt; BACK unlabelled. After: persistent legend between the plaques and BACK [B]."
     }
-  ]
+  ],
+  "versions": {
+    "v252": 12,
+    "v253": 9,
+    "v254": 24
+  }
 }

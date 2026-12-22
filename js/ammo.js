@@ -129,7 +129,7 @@
     ctx.fillStyle = t.cool; ctx.fillRect(x + 6, y + 6, 10, 10);
     ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(x + 6, y + 6, 10, 1);
     ctx.fillStyle = '#14100c'; ctx.fillRect(x + 9, y + 9, 4, 4);
-    Art.text(ctx, t.name, x + 21, y + 6, { color: 'white', shadow: 'dark' });
+    Art.text(ctx, t.name, x + 21, y + 6, { color: 'white', shadow: null });
     var sx = x + 21;
     for (var i = 1; i < TYPES.length; i++) {
       var q = TYPES[i];
@@ -137,9 +137,14 @@
       var sel = (A.cur === i);
       ctx.fillStyle = sel ? '#3a5a6a' : '#1b2a34';
       ctx.fillRect(sx + (i - 1) * 46, y + 15, 44, 9);
-      Art.text(ctx, q.short + ' ' + n, sx + (i - 1) * 46 + 22, y + 16, { color: n > 0 ? (sel ? 'gold' : 'teal') : 'grey', align: 'center', shadow: 'dark' });
+      Art.text(ctx, q.short + ' ' + n, sx + (i - 1) * 46 + 22, y + 16, { color: n > 0 ? (sel ? 'gold' : 'bone') : 'steel', align: 'center', shadow: null });
     }
-    Art.text(ctx, '[C]', x + 164, y + 6, { color: 'teal', align: 'right', shadow: 'dark' });
+    /* [C] chip: outlined slot with a 4px right-edge inset from the 168-wide panel (w = 168) */
+    var cw = Art.textWidth ? Art.textWidth('[C]') : 17;
+    var cEnd = x + 168 - 5;            /* exclusive right edge; last ink pixel sits 4px inside the rim */
+    ctx.fillStyle = '#14100c'; ctx.fillRect(cEnd - cw - 5, y + 2, cw + 5, 10);
+    ctx.fillStyle = '#d4a84f'; ctx.fillRect(cEnd - cw - 4, y + 3, cw + 3, 1);
+    Art.text(ctx, '[C]', cEnd - 2, y + 4, { color: 'teal', align: 'right', shadow: null });
     if (A.burn > 0) Art.text(ctx, 'BURNING ' + Math.ceil(A.burn) + 'S', x + 168, y + 30, { color: 'gold', shadow: 'dark' });
     if (A.bound > 0) Art.text(ctx, 'RIGGING TORN ' + Math.ceil(A.bound) + 'S', x + 250, y + 30, { color: 'teal', shadow: 'dark' });
     if (hot) {

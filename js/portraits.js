@@ -363,19 +363,22 @@
     flameheart: { name: 'LORD FLAMEHEART', bg: ['#2a0a02', '#4a1604'], sub: 'SKY TAUNT BOSS' }
   };
 
-  INFO.vance = { bg: ['#0a1a2a', '#102438'], name: 'SENIOR FACTOR VANCE', sub: 'MERCHANT ALLIANCE' };
-  INFO.hoarder = { bg: ['#0d2418', '#14351f'], name: 'GOLD HOARDER', sub: 'GOLD HOARDERS' };
+  /* v254 canonical tavern / faction labels shared by every keeper screen */
+  var FACTION_NAME = { hoarders: 'GOLD HOARDERS', souls: 'ORDER OF SOULS', merchant: 'MERCHANT ALLIANCE', anglers: "HUNTER'S CALL", reaper: "REAPER'S BONES" };
+  var SEA_DOG_TAVERN = 'THE GLORIOUS SEA DOG TAVERN';
+  INFO.vance = { bg: ['#0a1a2a', '#102438'], name: 'SENIOR FACTOR VANCE', sub: FACTION_NAME.merchant };
+  INFO.hoarder = { bg: ['#0d2418', '#14351f'], name: FACTION_NAME.hoarders + ' KEEPER', sub: FACTION_NAME.hoarders };
   INFO.wright = { bg: ['#241410', '#33201a'], name: 'SHIPWRIGHT', sub: 'DOCKYARD' };
-  INFO.hunter = { bg: ['#0f2a30', '#17404a'], name: "HUNTER'S CALL", sub: 'TROPHY FISHING' };
-  INFO.seadog = { bg: ['#141420', '#20203a'], name: 'SEA DOG KEEPER', sub: 'THE GLORIOUS SEA DOG, K-11' };
-  INFO.tavern = { bg: ['#2a1420', '#3e1f30'], name: 'TAVERN KEEPER', sub: 'OUTPOST' };
+  INFO.hunter = { bg: ['#0f2a30', '#17404a'], name: FACTION_NAME.anglers, sub: 'TROPHY FISHING' };
+  INFO.seadog = { bg: ['#141420', '#20203a'], name: 'SEA DOG TAVERN KEEPER', sub: SEA_DOG_TAVERN + ', K-11' };
+  INFO.tavern = { bg: ['#2a1420', '#3e1f30'], name: 'TAVERN KEEPER', sub: 'OUTPOST TAVERN' };
   INFO.captain = { bg: ['#0e1a2a', '#16304a'], name: 'YOUR CAPTAIN', sub: 'KEG LORDS' };
   BUST.syndicate = BUST.vance;
-  INFO.syndicate = { bg: ['#0a1a2a', '#102438'], name: 'TRADE SYNDICATE KEEPER', sub: 'MERCHANT ALLIANCE EXCHANGE' };
+  INFO.syndicate = { bg: ['#0a1a2a', '#102438'], name: FACTION_NAME.merchant + ' SYNDICATE DESK', sub: FACTION_NAME.merchant + ' EXCHANGE' };
   BUST.outfitter = BUST.wright; INFO.outfitter = { bg: ['#241410', '#33201a'], name: 'OUTFITTER', sub: 'TOOLS AND INSTRUMENTS' };
   BUST.weapons = BUST.hoarder; INFO.weapons = { bg: ['#2a1810', '#3a2216'], name: 'WEAPONSMITH', sub: 'ARMS AND SKINS' };
-  BUST.trader = BUST.vance; INFO.trader = { bg: ['#0d2418', '#14351f'], name: 'STORE TRADER', sub: 'OUTPOST GOODS' };
-  BUST.guild = BUST.humphrey; INFO.guild = { bg: ['#2a1420', '#3e1f30'], name: 'GUILD ENVOY', sub: "ATHENA'S FORTUNE" };
+  BUST.trader = BUST.vance; INFO.trader = { bg: ['#0d2418', '#14351f'], name: FACTION_NAME.merchant + ' TRADER', sub: 'OUTPOST GOODS' };
+  BUST.guild = BUST.humphrey; INFO.guild = { bg: ['#2a1420', '#3e1f30'], name: 'GUILD ENVOY', sub: FACTION_NAME.hoarders };
 
   /* ------------------------------------------------------- the player captain's bust
      Baked from the equipped coat, hat and patch, then the costume set from js/costume.js
@@ -840,15 +843,20 @@
     return (im && im._ok && im.naturalWidth) ? im : null;
   }
   function rasterAliasKeys() { return RASTER_KEYS.concat(Object.keys(RASTER_ALIAS)); }
+  /* v254: resolve RASTER_ALIAS keys (syndicate/trader/merchant -> vance, guild/hoarder -> humphrey, hunter/angler -> merrick) */
   function rasterKeyForDialog(d) {
     if (!d) return null;
-    var s = (String(d.name || '') + ' ' + String(d.portrait || '')).toLowerCase();
+    var direct = rasterKey(d.portrait || d.key || '');
+    if (direct) return direct;
+    var s = (String(d.name || '') + ' ' + String(d.portrait || '') + ' ' + String(d.key || '') + ' ' + String(d.id || '')).toLowerCase();
     var keys = rasterAliasKeys();
     for (var i = 0; i < keys.length; i++) if (s.indexOf(keys[i]) >= 0) return rasterKey(keys[i]);
     return null;
   }
   function rasterKeyForHotspot(h) {
     if (!h) return null;
+    var direct = rasterKey(h.talk || h.id || '');
+    if (direct) return direct;
     var s = (String(h.name || '') + ' ' + String(h.id || '') + ' ' + String(h.sub || '') + ' ' + String(h.talk || '')).toLowerCase();
     var keys = rasterAliasKeys();
     for (var i = 0; i < keys.length; i++) if (s.indexOf(keys[i]) >= 0) return rasterKey(keys[i]);
@@ -930,10 +938,12 @@
   /* ------------------------------------------------------------ dialogue screen */
   var Z = null;
   var TALK = { overWorld: true };
+  /* v254: canonical keeper keys for first-visit tips (talkOutpost short names -> Arc.TIPS keys) */
+  var TIP_KEY = { wright: 'shipwright', weapons: 'weaponsmith', clothier: 'tailor', trader: 'merchant', vance: 'merchant', olivia: 'souls', humphrey: 'hoarder', guild: 'hoarder' };
   function say(key, lines, menu, opt) {
     /* first visit to a keeper: one in-character line about what they sell, then the usual talk */
     if (window.Arc && Arc.tipLine) {
-      var tip = Arc.tipLine(key);
+      var tip = Arc.tipLine(TIP_KEY[key] || key);
       if (tip) lines = [tip].concat(lines || []);
     }
     Extras.open('talk', { key: key, lines: lines, menu: menu || null, opt: opt || {} });
@@ -1664,6 +1674,7 @@
   window.Portraits = { figure: figure, SP: SP,
     BUST: BUST, INFO: INFO, drawBust: drawBust, captainBust: captainBust, capPal: capPal, ensureCaptain: ensureCaptain, invalidateCaptain: invalidateCaptain, say: say, reply: reply, talkGuild: talkGuild, talkLarinna: talkLarinna, talkMerrick: talkMerrick, talkVance: talkVance, talkOutpost: talkOutpost,
     RASTER_KEYS: RASTER_KEYS, rasterKey: rasterKey, rasterImg: rasterImg, drawRaster: drawRaster, rasterKeyForDialog: rasterKeyForDialog, rasterKeyForHotspot: rasterKeyForHotspot,
+    FACTION_NAME: FACTION_NAME, SEA_DOG_TAVERN: SEA_DOG_TAVERN, TIP_KEY: TIP_KEY,
     talkSyndicate: talkSyndicate, talkDiorama: talkDiorama, outpostMenu: outpostMenu,
     talkRamsey: talkRamsey, talkFlame: talkFlame, bounties: bounties, bountyEligible: bountyEligible, actors: function () { return ACT; }
   };

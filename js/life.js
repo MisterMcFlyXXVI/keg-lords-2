@@ -471,16 +471,23 @@
     F('#9fc6d0', -1, y - 5, 1, 2); F('#cfeaf0', -3, y - 2, 1, 1);
     P(ctx, '#164b60', dir > 0 ? x + 7 : x - 8, y + 3);
   }
+  /* v254: a leaping fish is a short silver ARC (stepped back line, ink under-shadow, forked tail and
+     a splash tick) rather than an outlined light box, so a surface burst reads as fish and never
+     as rows of floating white rectangles. */
   function leapFish(ctx, x, y, dir, big) {
-    var w = big ? 9 : 7, h = big ? 3 : 2, back = dir > 0 ? -1 : 1;
-    /* dark silhouette */
-    R(ctx, '#14100c', dir > 0 ? x - 1 : x - w, y - 1, w + 2, h + 2);
-    R(ctx, '#14100c', dir > 0 ? x - 4 : x + w, y - (big ? 2 : 1), 4, big ? 3 : 2);
-    R(ctx, '#dceff4', dir > 0 ? x : x - w + 1, y, w - 1, h);
-    R(ctx, '#8fc2ce', dir > 0 ? x : x - w + 1, y + (big ? 1 : 0), w - 1, 1);
-    P(ctx, '#ffffff', dir > 0 ? x + w - 3 : x - w + 3, y);
-    P(ctx, '#e8fbff', dir > 0 ? x + 1 : x - 2, y - 2);
-    P(ctx, '#bfe9f2', x + back * 5, y + 1);
+    var d = dir > 0 ? 1 : -1, X = Math.round(x), Y = Math.round(y), n = big ? 6 : 5;
+    function put(c, ox, oy) { ctx.fillStyle = c; ctx.fillRect(X + (d > 0 ? ox : -ox), Y + oy, 1, 1); }
+    for (var i = 0; i < n; i++) {
+      var px = -n + 1 + i, py = -Math.round(Math.sin((i / (n - 1)) * Math.PI) * (big ? 3 : 2));
+      put('#14100c', px, py + 1);
+      put(i === n - 1 ? '#ffffff' : (i % 2 ? '#dceff4' : '#b6e2ee'), px, py);
+      if (i > 0 && i < n - 1) put('#8fc2ce', px, py + 1);
+      if (big && i === Math.floor(n / 2)) put('#ffffff', px, py - 1);
+    }
+    put('#14100c', -n, -2); put('#3f8fa8', -n, -1);
+    put('#14100c', -n, 2); put('#3f8fa8', -n, 1);
+    put('#14100c', n - 2, -1);
+    put('#e8fbff', -n - 1, 3); put('#bfe9f2', -n + 1, 4);
   }
   function flotsam(ctx, x, y, kind, t, seed) {
     var bob = Math.round(Math.sin(t * 1.8 + seed) * 1);
@@ -713,17 +720,17 @@
       var baseY = Math.min(bottom - 24, seaTop + spanY * 0.62);
       if (baseY > seaTop + 8) {
         var travelX = x0 - 26 + ft * (spanX + 52);
-        for (var j = 0; j < 5; j++) {
-          var u = ft + (j - 2) * 0.04;
+        for (var j = 0; j < 4; j++) {
+          var u = ft + (j - 1.5) * 0.14;
           if (u < 0 || u > 1) continue;
-          var lx = travelX - (j - 2) * 14;
+          var lx = travelX - (j - 1.5) * 26;
           var arc = Math.sin(u * Math.PI);
-          var ly2 = baseY + (j % 2) * 5 - Math.round(arc * (10 + (j % 2) * 5));
-          if (arc < 0.32) {
+          var ly2 = baseY + (j % 2) * 7 - Math.round(arc * (12 + (j % 2) * 6));
+          if (arc < 0.3) {
             P(ctx, '#e8fbff', lx - 6, baseY + 2); P(ctx, '#bfe8f3', lx - 8, baseY + 1); P(ctx, '#ffffff', lx - 5, baseY + 3);
           }
-          leapFish(ctx, lx, ly2, 1, j === 2);
-          if (arc > 0.5 && j % 2 === 0) P(ctx, '#bfe8f3', lx - 2, ly2 + 3);
+          leapFish(ctx, lx, ly2, 1, j === 1);
+          if (arc > 0.55 && j % 2 === 0) P(ctx, '#bfe8f3', lx - 2, ly2 + 4);
         }
       }
     }
@@ -843,80 +850,29 @@
         var fdir = (fid & 8) ? 1 : -1, travel = fph / 0.34;
         var baseX = fdir > 0 ? fx0 - 18 + travel * (fw + 24) : fx0 + fw + 18 - travel * (fw + 24);
         var baseY = fy0 + 28 + (h2(fx0 + 2, fy0) % Math.max(14, fh - 48));
-        for (var j = 0; j < 5; j++) {
-          var u = travel + (j - 2) * 0.045;
+        for (var j = 0; j < 4; j++) {
+          var u = travel + (j - 1.5) * 0.13;
           if (u < 0 || u > 1) continue;
-          var lx = baseX - fdir * (j - 2) * 13;
+          var lx = baseX - fdir * (j - 1.5) * 24;
           var arc = Math.sin(Math.min(1, Math.max(0, u)) * Math.PI);
-          var ly = baseY + (j % 2) * 5 - Math.round(arc * (11 + (j % 2) * 5));
+          var ly = baseY + (j % 2) * 7 - Math.round(arc * (12 + (j % 2) * 6));
           if (lx < x0 - 10 || lx > x1 + 10 || ly < seaTop + 4 || ly > y1 - 8) continue;
           if (!ok(lx, baseY + 4)) continue;
           /* takeoff splash once, under the arc */
-          if (arc < 0.35) {
-            var spx = baseX - fdir * (j - 2) * 13 - fdir * 6;
+          if (arc < 0.32) {
+            var spx = baseX - fdir * (j - 1.5) * 24 - fdir * 6;
             P(ctx, '#e8fbff', spx, baseY + 2); P(ctx, '#bfe8f3', spx - fdir * 2, baseY + 1); P(ctx, '#ffffff', spx + fdir, baseY + 3);
           }
-          leapFish(ctx, lx, ly, fdir, j === 2);
-          if (arc > 0.5 && j % 2 === 0) P(ctx, '#bfe8f3', lx - fdir * 2, ly + 3);
+          leapFish(ctx, lx, ly, fdir, j === 1);
+          if (arc > 0.55 && j % 2 === 0) P(ctx, '#bfe8f3', lx - fdir * 2, ly + 4);
         }
       }
     }
 
-    /* floating barrels, crates and splintered flotsam */
-    var bw = 212, bh = 118;
-    for (var by0 = Math.floor(seaTop / bh) * bh; by0 <= y1 + bh; by0 += bh) {
-      for (var bx0 = Math.floor(x0 / bw) * bw; bx0 <= x1 + bw; bx0 += bw) {
-        var bid = h2(bx0 * 13 + 4, by0 * 17 + 6);
-        if (bid % 3 !== 0) continue;
-        var bper = 15 + r01(bx0, by0, 5) * 7;
-        var bph = (((t + r01(bx0, by0, 6) * bper) % bper) + bper) % bper / bper;
-        if (bph > 0.34) continue;
-        var bdir = (bid & 2) ? 1 : -1, btravel = bph / 0.34;
-        var bx = bdir > 0 ? bx0 + 16 + btravel * (bw * 0.32) : bx0 + bw - 30 - btravel * (bw * 0.32);
-        var by = by0 + 26 + (h2(bx0, by0 + 2) % Math.max(14, bh - 46));
-        if (bx < x0 - 18 || bx > x1 + 18 || by < seaTop + 14 || by > y1 - 8) continue;
-        if (!ok(bx + 8, by + 2)) continue;
-        flotsam(ctx, Math.round(bx), Math.round(by), bid % 3, t, bid);
-      }
-    }
-
-    /* sea-stack sirens: perched, combing their hair and trailing song notes */
-    var rw = 330, rh = 188;
-    if (!noSirens)
-    for (var ry0 = Math.floor(seaTop / rh) * rh; ry0 <= y1 + rh; ry0 += rh) {
-      for (var rx0 = Math.floor(x0 / rw) * rw; rx0 <= x1 + rw; rx0 += rw) {
-        var rid = h2(rx0 * 19 + 7, ry0 * 23 + 9);
-        if (rid % 4 !== 0) continue;
-        var rper = 17 + r01(rx0, ry0, 7) * 8;
-        var rph = (((t + r01(rx0, ry0, 8) * rper) % rper) + rper) % rper / rper;
-        if (rph > 0.82) continue;
-        var rx = rx0 + 38 + (rid % Math.max(36, rw - 92));
-        var ry = ry0 + 62 + (h2(rx0 + 1, ry0 + 1) % Math.max(22, rh - 94));
-        if (rx < x0 - 40 || rx > x1 + 40 || ry < seaTop + 34 || ry > y1 - 6) continue;
-        if (!ok(rx, ry + 2) || !ok(rx - 15, ry + 2) || !ok(rx + 15, ry + 2)) continue;
-        sirenRock(ctx, Math.round(rx), Math.round(ry), t, rid);
-      }
-    }
-
-    /* surfacing sirens: brief rise, splash ring, and a single note */
-    var uw = 250, uh = 122;
-    if (!noSirens)
-    for (var uy0 = Math.floor(seaTop / uh) * uh; uy0 <= y1 + uh; uy0 += uh) {
-      for (var ux0 = Math.floor(x0 / uw) * uw; ux0 <= x1 + uw; ux0 += uw) {
-        var uid = h2(ux0 * 29 + 11, uy0 * 31 + 13);
-        if (uid % 3 !== 2) continue;
-        var uper = 11 + r01(ux0, uy0, 9) * 6;
-        var uph = (((t + r01(ux0, uy0, 10) * uper) % uper) + uper) % uper / uper;
-        if (uph > 0.30) continue;
-        var uk = uph / 0.30, urise = Math.sin(uk * Math.PI);
-        if (urise < 0.12) continue;
-        var ux = ux0 + 46 + (uid % Math.max(36, uw - 92));
-        var uy = uy0 + 34 + (h2(ux0 + 3, uy0 + 2) % Math.max(18, uh - 58));
-        if (ux < x0 - 24 || ux > x1 + 24 || uy < seaTop + 24 || uy > y1 - 12) continue;
-        if (!ok(ux, uy + 4)) continue;
-        surfacingSiren(ctx, Math.round(ux), Math.round(uy), t, uid, urise);
-      }
-    }
+    /* v254: open-sea sailing carries no ambient flotsam barrels/crates, siren rocks or surfacing
+       mermaids: scattered circles of foam and boxy sprites read as stray floating debris beside the
+       islands. Interactive salvage and wrecks are drawn by the live Extras/Harpoon layer instead.
+       Watch Voyage keeps its streaming flotsam/siren lanes in tripLife() above. */
 
     if (o.wake) wakeRibbons(ctx, o.wake, t);
   }

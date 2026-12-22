@@ -622,9 +622,156 @@
     return hot;
   }
 
+  /* v254 native portrait hub tabs (BAG / DEX / PETS): full-width shell content with thumb-sized
+     buttons instead of a clipped 480x320 tab body inside the phone window. */
+  var bagPage = 0, dexPage = 0, petSel = 0;
+  function hubBtn(ctx, hot, x, y, w, h, label, fn, opt) {
+    opt = opt || {};
+    var on = opt.enabled !== false;
+    Art.panel(ctx, x, y, w, h, 'hud');
+    if (opt.on) { R(ctx, x + 1, y + 1, w - 2, 2, '#d4a84f'); R(ctx, x + 1, y + h - 3, w - 2, 2, '#d4a84f'); }
+    var chars = Math.max(4, Math.floor((w - 14) / 12));
+    Art.text(ctx, Viewport.clipText(label, chars), x + w / 2, y + Math.round((h - 14) / 2), {
+      color: on ? (opt.col || (opt.on ? 'brass' : 'bone')) : 'grey', align: 'center', scale: 2, shadow: 'dark'
+    });
+    if (on) hot.push({ x: x, y: y, w: w, h: h, fn: fn });
+  }
+  var BAG_COOK = ['RAW', 'SEARED', 'PERFECT', 'BURNT'], BAG_MUL = [1, 1.25, 1.75, 0.1];
+  function bagItemValue(e) { return Math.round((e.val || 0) * BAG_MUL[e.cook | 0 || 0]); }
+  function drawBagMobile(ctx, g, x, y, cw, bottom) {
+    var hot = [], S = Extras.S(), list = S.bag, F = window.Fishing;
+    var post = F && F.nearSeapost ? F.nearSeapost() : false;
+    var totalV = 0; for (var tv = 0; tv < list.length; tv++) totalV += bagItemValue(list[tv]);
+    var headH = 44, barH = 64;
+    Art.panel(ctx, x, y, cw, headH - 4, 'hud');
+    Art.text(ctx, Viewport.clipText('FISH BAG ' + list.length + '/48', Math.floor((cw * 0.45 - 12) / 12)), x + 10, y + 5, { color: 'brass', scale: 2, shadow: 'dark' });
+    Art.text(ctx, Viewport.clipText(post ? 'SEAPOST IN REACH' : 'NO SEAPOST NEARBY', 18), x + cw - 10, y + 5, { color: post ? 'green' : 'grey', align: 'right', scale: 2, shadow: 'dark' });
+    var pv = S.prov, pvm = pv && Extras.PROV ? Extras.PROV[pv.kind] : null;
+    Art.text(ctx, Viewport.clipText(pvm ? 'READY: ' + pvm.name : 'NO MEAL READY', 36), x + 10, y + 26, { color: pvm ? 'green' : 'steel', scale: 1, shadow: 'dark' });
+    var rowsTop = y + headH, rowH = 78, gap = 4, barY = bottom - barH;
+    var per = Math.max(1, Math.floor((barY - 6 - rowsTop) / (rowH + gap)));
+    var maxStart = Math.max(0, Math.floor(Math.max(0, list.length - 1) / per) * per);
+    var start = Math.max(0, Math.min(maxStart, Math.floor(bagPage / per) * per));
+    bagPage = start;
+    for (var i = start; i < Math.min(list.length, start + per); i++) {
+      var e = list[i], ry = rowsTop + (i - start) * (rowH + gap), pk = F && F.provKind ? F.provKind(e) : null;
+      Art.panel(ctx, x, ry, cw, rowH, 'dark');
+      if (e.kind === 'fish' && F && F.BY && F.BY[e.id] && window.FishFx) FishFx.drawFish(ctx, x + 32, ry + Math.floor(rowH / 2), F.BY[e.id], e.tr, false, 0, 0.9);
+      else { R(ctx, x + 20, ry + Math.floor(rowH / 2) - 10, 20, 20, '#14100c'); R(ctx, x + 22, ry + Math.floor(rowH / 2) - 8, 16, 16, e.kind === 'fruit' ? '#e85d04' : e.kind === 'bomb' ? '#2a2a33' : '#8a3f1f'); }
+      var bw = 74, bh = 60, eatX = x + cw - bw - 6, sellX = eatX - bw - 6;
+      var nameW = Math.max(60, sellX - (x + 64) - 8);
+      var nm = (F && F.itemName) ? F.itemName(e) : (e.name || e.id || 'CATCH');
+      Art.text(ctx, Viewport.clipText(nm, Math.max(6, Math.floor(nameW / 12))), x + 64, ry + 12, { color: e.tr ? 'gold' : 'bone', scale: 2, shadow: 'dark' });
+      var line2 = BAG_COOK[e.cook | 0 || 0] + (e.size ? ' ' + e.size + 'CM' : '') + '  ' + bagItemValue(e) + 'G';
+      Art.text(ctx, Viewport.clipText(line2, Math.max(8, Math.floor(nameW / 6))), x + 64, ry + 44, { color: e.cook === 2 ? 'green' : e.cook === 3 ? 'red' : 'steel', scale: 1, shadow: 'dark' });
+      (function (en, pkind, canEat, sx, sy) {
+        hubBtn(ctx, hot, sx, sy, bw, bh, 'SELL', function () {
+          if (!F.nearSeapost()) { sfx('error'); toast('SAIL TO A SEAPOST TO SELL', 'red'); return; }
+          F.sellEntries([en]);
+        }, { enabled: post, col: 'gold' });
+        hubBtn(ctx, hot, sx + bw + 6, sy, bw, bh, 'EAT', function () {
+          if (!canEat) { sfx('error'); toast('COOK IT IN THE GALLEY FIRST', 'red'); return; }
+          Extras.setProvision(pkind, en.cook === 2 ? 1 : 0.5);
+          S.bag = S.bag.filter(function (q) { return q !== en; }); Extras.save();
+        }, { enabled: canEat, col: 'green' });
+      })(e, pk, !!pk && (e.cook | 0) >= 1 && e.cook !== 3, sellX, ry + Math.floor((rowH - bh) / 2));
+    }
+    if (!list.length) {
+      Art.panel(ctx, x, rowsTop, cw, 86, 'hud');
+      Art.text(ctx, 'THE HOLD IS EMPTY', x + 12, rowsTop + 16, { color: 'brass', scale: 2, shadow: 'dark' });
+      Art.text(ctx, Viewport.clipText('CAST A LINE FROM THE RAIL.', Math.floor((cw - 24) / 12)), x + 12, rowsTop + 46, { color: 'steel', scale: 2, shadow: 'dark' });
+    }
+    var pages = Math.max(1, Math.ceil(list.length / per)), pg = Math.floor(start / per);
+    if (list.length) hubBtn(ctx, hot, x, barY, Math.max(140, cw - 190), barH, 'SELL ALL ' + totalV + 'G', function () {
+      if (!F.nearSeapost()) { sfx('error'); toast('SAIL TO A SEAPOST TO SELL', 'red'); return; }
+      F.sellEntries(S.bag.slice());
+    }, { enabled: post && list.length > 0, col: 'gold' });
+    if (pages > 1) {
+      hubBtn(ctx, hot, x + cw - 184, barY, 88, barH, 'PREV', function () { bagPage = Math.max(0, (pg - 1) * per); sfx('ui'); }, { enabled: pg > 0 });
+      hubBtn(ctx, hot, x + cw - 88, barY, 88, barH, 'NEXT', function () { bagPage = Math.min(list.length - 1, (pg + 1) * per); sfx('ui'); }, { enabled: pg < pages - 1 });
+    }
+    return hot;
+  }
+  function drawDexMobile(ctx, g, x, y, cw, bottom) {
+    var hot = [], S = Extras.S(), F = window.Fishing, list = F && F.SPECIES ? F.SPECIES : [];
+    var caught = 0; for (var q = 0; q < list.length; q++) if (S.dex[list[q].id]) caught++;
+    var headH = 44, cols = 2, cg = 6;
+    Art.panel(ctx, x, y, cw, headH - 4, 'hud');
+    Art.text(ctx, Viewport.clipText("ANGLER'S JOURNAL " + caught + '/' + list.length, Math.floor((cw - 20 - 96) / 12)), x + 10, y + 5, { color: 'brass', scale: 2, shadow: 'dark' });
+    Art.text(ctx, '* TROPHY CAUGHT', x + cw - 10, y + 9, { color: 'gold', align: 'right', scale: 1, shadow: 'dark' });
+    var rowsTop = y + headH, barH = 64, barY = bottom - barH;
+    var cardW = Math.floor((cw - cg * (cols - 1)) / cols), cardH = 124;
+    var rows = Math.max(1, Math.floor((barY - 6 - rowsTop + cg) / (cardH + cg))), per = rows * cols;
+    var maxStart = Math.max(0, Math.floor(Math.max(0, list.length - 1) / per) * per);
+    var start = Math.max(0, Math.min(maxStart, Math.floor(dexPage / per) * per));
+    dexPage = start;
+    for (var i = 0; i < per; i++) {
+      var sp = list[start + i]; if (!sp) break;
+      var cx = x + (i % cols) * (cardW + cg), cy = rowsTop + Math.floor(i / cols) * (cardH + cg), d = S.dex[sp.id];
+      Art.panel(ctx, cx, cy, cardW, cardH, d ? 'dark' : 'hud');
+      if (d) {
+        if (window.FishFx) FishFx.drawFish(ctx, cx + Math.floor(cardW / 2), cy + Math.floor(cardH * 0.42), sp, false, false, Extras.util.M.t, 1);
+        Art.text(ctx, Viewport.clipText(sp.name, Math.max(6, Math.floor((cardW - 12) / 12))), cx + 6, cy + cardH - 34, { color: 'bone', scale: 2, shadow: 'dark' });
+        Art.text(ctx, Viewport.clipText('x' + d.n + (d.tr ? ' *' : '') + ' ' + ((F.REGION_NAME && F.REGION_NAME[sp.region]) || ''), Math.max(8, Math.floor((cardW - 12) / 6))), cx + 6, cy + cardH - 14, { color: 'steel', scale: 1, shadow: 'dark' });
+      } else {
+        if (window.FishFx) FishFx.drawFish(ctx, cx + Math.floor(cardW / 2), cy + Math.floor(cardH * 0.42), sp, false, false);
+        R(ctx, cx + 1, cy + 1, cardW - 2, Math.floor(cardH * 0.64), 'rgba(20,30,42,.86)');
+        Art.text(ctx, '???', cx + Math.floor(cardW / 2), cy + Math.floor(cardH * 0.24), { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+        Art.text(ctx, Viewport.clipText((F.REGION_NAME && F.REGION_NAME[sp.region]) || '', Math.max(6, Math.floor((cardW - 12) / 12))), cx + 6, cy + cardH - 34, { color: 'steel', scale: 2, shadow: 'dark' });
+        Art.text(ctx, 'NOT YET CAUGHT', cx + 6, cy + cardH - 14, { color: 'grey', scale: 1, shadow: 'dark' });
+      }
+    }
+    var pages = Math.max(1, Math.ceil(list.length / per)), pg = Math.floor(start / per);
+    if (pages > 1) {
+      hubBtn(ctx, hot, x + cw - 184, barY, 88, barH, 'PREV', function () { dexPage = Math.max(0, (pg - 1) * per); sfx('ui'); }, { enabled: pg > 0 });
+      hubBtn(ctx, hot, x + cw - 88, barY, 88, barH, 'NEXT', function () { dexPage = Math.min(list.length - 1, (pg + 1) * per); sfx('ui'); }, { enabled: pg < pages - 1 });
+      Art.text(ctx, 'PAGE ' + (pg + 1) + '/' + pages, x + 10, barY + Math.floor((barH - 14) / 2), { color: 'steel', scale: 2, shadow: 'dark' });
+    }
+    return hot;
+  }
+  function drawPetsMobile(ctx, g, x, y, cw, bottom) {
+    var hot = [], S = Extras.S(), P = window.Pets, t = Extras.util.M.t;
+    if (!P) return hot;
+    var sps = P.SPECIES, VAR_PRICE = [0, 100, 200, 350];
+    if (petSel >= sps.length) petSel = 0;
+    var headH = 44, tabH = 60, gap = 6;
+    Art.panel(ctx, x, y, cw, headH - 4, 'hud');
+    Art.text(ctx, Viewport.clipText('SHIPBOARD PET EMPORIUM  ' + Crew.personal() + 'G', Math.floor((cw - 20) / 12)), x + 10, y + 5, { color: 'brass', scale: 2, shadow: 'dark' });
+    Art.text(ctx, 'PAID IN PERSONAL GOLD', x + 10, y + 26, { color: 'steel', scale: 1, shadow: 'dark' });
+    var tabW = Math.floor((cw - gap * (sps.length - 1)) / sps.length), tabY = y + headH;
+    for (var i = 0; i < sps.length; i++) {
+      (function (ii) { hubBtn(ctx, hot, x + ii * (tabW + gap), tabY, tabW, tabH, sps[ii].name, function () { petSel = ii; sfx('ui'); }, { on: petSel === ii }); })(i);
+    }
+    var sp = sps[petSel], cols = 2, rows = 2, cg = 6;
+    var areaTop = tabY + tabH + gap * 2, areaBot = bottom - 46;
+    var cardW = Math.floor((cw - cg * (cols - 1)) / cols);
+    var cardH = Math.min(200, Math.floor((areaBot - areaTop - cg * (rows - 1)) / rows));
+    var gridH = cardH * rows + cg * (rows - 1), top0 = areaTop + Math.max(0, Math.floor((areaBot - areaTop - gridH) / 2) - 4);
+    for (var v = 0; v < 4; v++) {
+      var key = sp.id + ':' + v, cx = x + (v % cols) * (cardW + cg), cy = top0 + Math.floor(v / cols) * (cardH + cg);
+      var has = !!S.pets.owned[key], act = S.pets.active === key, pr = sp.price + VAR_PRICE[v];
+      Art.panel(ctx, cx, cy, cardW, cardH, act ? 'parch' : 'hud');
+      ctx.save(); ctx.translate(cx + Math.floor(cardW / 2), cy + cardH - 116); ctx.scale(2, 2); P.draw(ctx, 0, 0, key, has || act ? 'dance' : 'sit', t + v, false); ctx.restore();
+      Art.text(ctx, Viewport.clipText(sp.vars[v], Math.max(6, Math.floor((cardW - 12) / 12))), cx + Math.floor(cardW / 2), cy + cardH - 104, { color: act ? 'ink' : 'bone', align: 'center', scale: 2, shadow: act ? null : 'dark' });
+      Art.text(ctx, has ? (act ? 'ON THE BOW' : 'OWNED') : pr + 'G', cx + Math.floor(cardW / 2), cy + cardH - 84, { color: act ? 'brown' : has ? 'green' : 'gold', align: 'center', scale: 2, shadow: act ? null : 'dark' });
+      var bh = 60, by = cy + cardH - bh - 6, bw = cardW - 16;
+      (function (kk, hh, aa, price) {
+        hubBtn(ctx, hot, cx + 8, by, bw, bh, hh ? (aa ? 'REST ASHORE' : 'CHOOSE') : 'BUY', function () {
+          if (hh) { S.pets.active = aa ? '' : kk; Extras.save(); sfx('ui'); toast(aa ? 'PET STAYS BELOW' : P.nameOf(kk) + ' IS YOUR SHIPMATE', 'gold'); }
+          else {
+            if (!Crew.spendPersonal(price)) { sfx('error'); toast('NOT ENOUGH PERSONAL GOLD', 'red'); return; }
+            S.pets.owned[kk] = 1; S.pets.active = kk; Extras.save(); sfx('buy'); toast(P.nameOf(kk) + ' JOINS THE CREW', 'gold');
+          }
+        }, { col: hh ? 'green' : 'gold' });
+      })(key, has, act, pr);
+    }
+    var cur = S.pets.active;
+    Art.text(ctx, Viewport.clipText(cur ? 'SHIPMATE: ' + P.nameOf(cur) : 'NO SHIPMATE YET - PICK A CREW MATE ABOVE', Math.floor((cw - 16) / 6)), x + 8, areaBot + 14, { color: cur ? 'gold' : 'steel', scale: 1, shadow: 'dark' });
+    return hot;
+  }
 
   /* Phone shell for the Captain's Log hub: header with real numbers, tab buttons, one CLOSE.
-     LOG is native scale-2; the other tab bodies still draw their 480x320 art inside the window. */
+     LOG / BAG / DEX / GUILDS / PETS / JOURNAL / STORY all draw native portrait pages. */
   function drawHubMobile(ctx, g) {
     var hot = [];
     var sh = Screens.shell(ctx, "CAPTAIN'S LOG", { tag: (S.unseen && M.tab !== 0) ? 'NEW ' + S.unseen : TABS[M.tab], tagCol: (S.unseen && M.tab !== 0) ? 'red' : 'steel', info: 'STORM-RUNNER REP ' + S.storm });
@@ -636,12 +783,12 @@
       rows2.forEach(function (r, ri) {
         var n = r[1] - r[0], tw = Math.floor((w - (n - 1) * 6) / n);
         for (var i = r[0]; i < r[1]; i++) {
-          var tx = x + (i - r[0]) * (tw + 6), ty = y + ri * 60;
-          Screens.btn(ctx, TABS[i], tx, ty, tw, 56, M.tab === i);
-          hot.push({ x: tx, y: ty, w: tw, h: 56, fn: pick(i) });
+          var tx = x + (i - r[0]) * (tw + 6), ty = y + ri * 64;
+          Screens.btn(ctx, TABS[i], tx, ty, tw, 60, M.tab === i);
+          hot.push({ x: tx, y: ty, w: tw, h: 60, fn: pick(i) });
         }
       });
-      y += 124;
+      y += 132;
     } else {
       /* landscape rail: two columns so every tab clears 44 CSS px and stays clear of CLOSE.
          Left column fits the long labels (GUILDS / JOURNAL / STORY), right column the short ones. */
@@ -696,6 +843,15 @@
     } else if (M.tab === 6 && window.Story && Story.drawLogMobile) {
       var shl = Story.drawLogMobile(ctx, g, x, y, cw, bottom, M) || [];
       for (var si = 0; si < shl.length; si++) hot.push(shl[si]);
+    } else if (port && M.tab === 1 && window.Fishing) {
+      var bh1 = drawBagMobile(ctx, g, x, y, cw, bottom) || [];
+      for (var b1 = 0; b1 < bh1.length; b1++) hot.push(bh1[b1]);
+    } else if (port && M.tab === 2 && window.Fishing) {
+      var dh1 = drawDexMobile(ctx, g, x, y, cw, bottom) || [];
+      for (var d1 = 0; d1 < dh1.length; d1++) hot.push(dh1[d1]);
+    } else if (port && M.tab === 4 && window.Pets) {
+      var ph1 = drawPetsMobile(ctx, g, x, y, cw, bottom) || [];
+      for (var p1 = 0; p1 < ph1.length; p1++) hot.push(ph1[p1]);
     } else {
       /* legacy tab body in a clipped window; its hotspots are shifted to match */
       var ox = port ? 0 : x - 14, oy = port ? y - 38 : y - 44, bh = [];

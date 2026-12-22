@@ -365,33 +365,6 @@
     var g = G_(); if (!g || !g.sloop) return false;
     return Math.abs(p.x - g.sloop.x) < r && Math.abs(p.y - g.sloop.y) < r;
   }
-  function bottleOld(ctx, b, t) {
-    ctx.fillStyle = 'rgba(10,20,27,.34)'; ctx.fillRect(Math.round(b.x - 4), Math.round(b.y + 4), 12, 2);
-    R(ctx, BK, b.x - 1, b.y - 2, 12, 7);
-    R(ctx, '#2f6a4a', b.x, b.y - 1, 9, 5);
-    R(ctx, '#4f9a6a', b.x + 1, b.y - 1, 7, 1);
-    P(ctx, '#e8f4d8', b.x + 2, b.y + 1); P(ctx, '#fffbe0', b.x + 7, b.y);
-    R(ctx, '#8a5a30', b.x + 9, b.y + 1, 3, 3);
-    ctx.fillStyle = 'rgba(255,246,200,' + (0.30 + 0.28 * Math.sin(t * 3)).toFixed(2) + ')';
-    ctx.fillRect(Math.round(b.x + 3), Math.round(b.y - 4), 2, 2);
-    dith(ctx, 'rgba(60,44,26,.34)', b.x - 5, b.y + 5, 16, 3, 0);
-  }
-  function chestOld(ctx, c, t) {
-    ctx.fillStyle = 'rgba(10,20,27,.36)'; ctx.fillRect(Math.round(c.x - 2), Math.round(c.y + 26), 26, 3);
-    R(ctx, BK, c.x - 1, c.y - 1, 24, 22);
-    R(ctx, '#5a3a1c', c.x, c.y, 22, 20);
-    R(ctx, '#7a5028', c.x, c.y, 22, 3);
-    R(ctx, '#8a5a30', c.x + 1, c.y + 4, 20, 1);
-    for (var i = 0; i < 4; i++) R(ctx, '#3a2416', c.x + 2 + i * 5, c.y + 6, 1, 14);
-    R(ctx, GOLD[1], c.x, c.y + 8, 22, 2); R(ctx, GOLD[2], c.x, c.y + 9, 22, 1);
-    R(ctx, GOLD[2], c.x + 9, c.y + 7, 4, 4); P(ctx, BK, c.x + 10, c.y + 8);
-    /* the old crew's journal leaning on the lid */
-    R(ctx, BK, c.x + 24, c.y + 8, 9, 12); R(ctx, PARCH[2], c.x + 25, c.y + 9, 7, 10);
-    R(ctx, PARCH[1], c.x + 25, c.y + 9, 7, 1); P(ctx, '#6a5a3a', c.x + 27, c.y + 12); P(ctx, '#6a5a3a', c.x + 27, c.y + 14);
-    ctx.fillStyle = 'rgba(255,209,102,' + (0.20 + 0.2 * Math.sin(t * 2.6)).toFixed(2) + ')';
-    ctx.fillRect(Math.round(c.x + 5), Math.round(c.y + 15), 3, 2);
-  }
-
   /* ---- opening arc sprites ---- */
   function bottleArt(f) {
     return spr('bottle' + f, 24, 22, function (g) {
@@ -999,10 +972,29 @@
     outfitter: 'TOOLS, INSTRUMENTS AND A SHARPER SPYGLASS. CHECK THE RACK BEFORE YOU SAIL.',
     weaponsmith: 'EDGES AND POWDER. A CUTLASS THAT BITES IS WORTH THE GOLD.',
     tavern: 'ALE, RUMOURS AND A DRY BED. REST HERE AND THE VOYAGE SAVES.',
-    seadog: 'THIS CAMP IS YOURS NOW. RESTORE IT AND THE CREW COMES BACK.'
+    seadog: 'THIS CAMP IS YOURS NOW. RESTORE IT AND THE CREW COMES BACK.',
+    trader: 'WEAPONS, TOOLS, CLOTHING AND THE EMPORIUM ALL ANSWER TO THIS MARKET. PICK A COUNTER.',
+    emporium: 'PETS, OUTFITS AND CURIOS FROM EVERY KNOWN SHORE. THE COMPANION YOU WANT IS ON THIS SHELF.',
+    guild: 'FOUR GUILDS, ONE FORTUNE. THE STANDING BOARD KEEPS THE SCORE AND PAYS AT EVERY MILESTONE.'
   };
-  function tipLine(key) {
+  /* Keeper keys arrive as portrait names (humphrey, olivia, vance), outpost roles (wright,
+     weapons, clothier) and faction names; fold them all onto the one TIPS entry so the first
+     visit tip fires once per keeper and never repeats or misses. */
+  var TIP_ALIAS = {
+    humphrey: 'hoarder', hoarders: 'hoarder', treasure: 'hoarder',
+    olivia: 'souls', skull: 'souls', reaper: 'souls',
+    vance: 'merchant', syndicate: 'merchant', trade: 'merchant', trading: 'merchant',
+    wright: 'shipwright', shop: 'shipwright',
+    weapons: 'weaponsmith', weaponsmith: 'weaponsmith',
+    clothier: 'tailor', clothing: 'tailor',
+    angler: 'hunter', anglers: 'hunter'
+  };
+  function tipKey(key) {
     var k = String(key || '').toLowerCase();
+    return TIP_ALIAS[k] || k;
+  }
+  function tipLine(key) {
+    var k = tipKey(key);
     var line = TIPS[k];
     if (!line || store('tip_' + k)) return null;
     store('tip_' + k, true);

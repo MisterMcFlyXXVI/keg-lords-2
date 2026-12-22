@@ -1832,134 +1832,6 @@
     if (u.hp <= 0) { u.phase = 'down'; setTimeout(function () { finishLose(); }, 320); }
     else { u.phase = 'idle'; u.t = 0; }
   }
-  function duelDrawOld(ctx) {
-    var u = S.u, g = ctx;
-    /* sky, sea and the foe's ship on the horizon */
-    var sky = ['#101a2e', '#1c2c48', '#2f4a6a', '#5d7d96'];
-    for (var i = 0; i < 4; i++) R(g, sky[i], V.x, V.y + i * 16, V.w, 17);
-    for (var b = 1; b < 4; b++) checker(g, sky[b], V.x, V.y + b * 16 - 1, V.w, 2, b & 1);
-    dithDisc(g, '#f4f0d8', V.x + 356, V.y + 26, 20, 4);
-    disc(g, V.x + 356, V.y + 26, 12, '#e8e4c8');
-    R(g, '#e8e4c8', V.x + 348, V.y + 22, 18, 6);
-    R(g, '#cfd8e0', V.x + 352, V.y + 26, 12, 3);
-    R(g, '#cfd8e0', V.x + 350, V.y + 19, 4, 3);
-    R(g, '#cfd8e0', V.x + 359, V.y + 29, 3, 2);
-    /* far ship silhouette */
-    for (var sx = 0; sx < 70; sx++) {
-      var sy = V.y + 62 - Math.round(Math.sin((sx / 70) * Math.PI) * 5);
-      R(g, '#1b2637', V.x + 300 + sx, sy, 1, 16);
-    }
-    R(g, '#1b2637', V.x + 330, V.y + 26, 2, 40);
-    R(g, '#26364c', V.x + 316, V.y + 30, 30, 12);
-    R(g, '#e0a93a', V.x + 324, V.y + 46, 2, 2);
-    /* sea */
-    for (var y3 = V.y + 62; y3 < V.y + 96; y3 += 6) {
-      R(g, '#245a74', V.x, y3, V.w, 6);
-      checker(g, '#357e95', V.x, y3 + 5, V.w, 1, (y3 / 6) & 1);
-    }
-    R(g, '#8fd0e0', V.x, V.y + 61, V.w, 1);
-    /* deck planks fanning to the bow, dithered grain */
-    var wood2 = ramp('#5a3a22');
-    for (var py = V.y + 96; py < V.y + V.h; py++) {
-      var k = (py - (V.y + 96)) / (V.y + V.h - (V.y + 96));
-      var half = 60 + k * 260;
-      R(g, wood2.b, 240 - half, py, half * 2, 1);
-      for (var seam = -7; seam <= 7; seam++) {
-        var sxp = Math.round(240 + seam * (half / 7));
-        PX(g, OUT, sxp, py);
-        if ((py + seam) % 7 === 0) PX(g, wood2.d, sxp + 1, py);
-      }
-      dith(g, wood2.d, 240 - half, py, half * 2, 1, 3);
-      if (py % 23 === 0) R(g, wood2.m, 240 - half, py, half * 2, 1);
-    }
-    R(g, OUT, V.x, V.y + 95, V.w, 2);
-    /* player captain from behind: 48x64 raster sheet with the equipped costume.js gear */
-    var frames = null;
-    try { if (window.Cosmetics && Cosmetics.artFor) frames = Cosmetics.artFor(); } catch (e) { }
-    if (!frames && window.Art) frames = Art.pirate;
-    var img = frames && frames.up ? frames.up[(Math.floor(S.t * 2) % frames.up.length)] : null;
-    var px = 132, py2 = V.y + V.h + 34;
-    if (img) g.drawImage(img, 0, 0, 48, 64, px - 80, py2 - 200, 160, 200);
-    /* cutlass arm on the near shoulder, swinging on a parry hit */
-    var armSwing = u.phase === 'stagger' ? -8 : 0;
-    R(g, OUT, px + 30, py2 - 130 + armSwing, 16, 50);
-    R(g, '#a4161a', px + 31, py2 - 129 + armSwing, 14, 46);
-    R(g, '#7d0f12', px + 31, py2 - 94 + armSwing, 14, 8);
-    R(g, '#f9c74f', px + 31, py2 - 123 + armSwing, 3, 6);
-    line(g, px + 44, py2 - 118 + armSwing, px + 108, py2 - 164 + armSwing, OUT, 4);
-    line(g, px + 44, py2 - 118 + armSwing, px + 108, py2 - 164 + armSwing, '#d9e4e8', 2);
-    line(g, px + 44, py2 - 118 + armSwing, px + 108, py2 - 164 + armSwing, '#ffffff', 1);
-    R(g, '#8a6a22', px + 38, py2 - 121 + armSwing, 8, 4);
-    /* foe */
-    var fFrame = u.phase === 'stagger' ? 2 : (u.phase === 'windup' || u.phase === 'window') ? 1 : 0;
-    var fx = 300 + u.lean * 6 + (u.flash > 0 ? 2 : 0), fy = V.y + 52;
-    dith(g, '#000000', fx - 30, fy + 158, 92, 4, 10);
-    if (u.frames && u.frames[fFrame]) g.drawImage(u.frames[fFrame], 0, 0, 60, 84, fx - 30, fy, 120, 168);
-    /* weapon glint at the peak of the windup */
-    if ((u.phase === 'windup' || u.phase === 'window') && u.t > u.wind * 0.5) {
-      var gp = (u.t * 6) % 1;
-      spr(g, 'glint', fx + 52, fy + 6, 1);
-      if (gp < 0.5) R(g, '#ffffff', fx + 60, fy + 14, 2, 2);
-    }
-    /* the cut lands as one steel arc across the foe's chest */
-    if (u.phase === 'stagger') {
-      ctx.save();
-      ctx.translate(fx + 26, fy + 74);
-      ctx.rotate(-0.55);
-      spr(ctx, 'slash_hit', -28, -20, 2);
-      spr(ctx, 'parry_spark', 6, -6, 1);
-      ctx.restore();
-    }
-    /* attack cue over the foe */
-    if (u.phase === 'windup' || u.phase === 'window') {
-      if (u.atk === 'overhead') {
-        spr(g, 'cue_fire', fx - 8, fy - 26, 1);
-        text(ctx, 'DODGE!', fx + 52, fy - 18, { color: 'red', align: 'center', shadow: 'dark' });
-      } else text(ctx, 'PARRY!', fx + 52, fy - 18, { color: 'gold', align: 'center', shadow: 'dark' });
-    }
-    /* the gold parry window bar, next to the foe */
-    if (u.phase === 'windup' || u.phase === 'window') {
-      var ww = 112, wx = fx - 44, wy = V.y + V.h - 28;
-      R(g, OUT, wx - 2, wy - 2, ww + 4, 10);
-      R(g, '#10141f', wx, wy, ww, 6);
-      var prog = clamp(u.t / u.wind, 0, 1);
-      R(g, '#2a3540', wx, wy, ww, 6);
-      R(g, '#7a5a1e', wx + ww * 0.56, wy, ww * 0.44, 6);
-      R(g, '#f9c74f', wx + ww * 0.56, wy, ww * 0.44, 2);
-      R(g, '#fff6d8', wx + ww * prog - 1, wy - 3, 3, 12);
-    }
-    /* stagger window */
-    if (u.phase === 'stagger') {
-      var sw = 112, sx2 = fx - 44, sy2 = V.y + V.h - 28;
-      R(g, OUT, sx2 - 2, sy2 - 2, sw + 4, 10);
-      R(g, '#241a12', sx2, sy2, sw, 6);
-      R(g, '#f9c74f', sx2, sy2, Math.round(sw * clamp(u.stagger / 1.3, 0, 1)), 6);
-      text(ctx, 'STRIKE!', sx2 + sw / 2, sy2 - 14, { color: 'gold', align: 'center', shadow: 'dark' });
-    }
-    /* hearts and foe pips */
-    for (var hh = 0; hh < 3; hh++) {
-      var onH = hh < u.hp, hx0 = V.x + 10 + hh * 15;
-      R(g, OUT, hx0, V.y + 8, 13, 12);
-      R(g, onH ? '#a4161a' : '#241a12', hx0 + 1, V.y + 9, 11, 10);
-      if (onH) {
-        R(g, '#141824', hx0 + 4, V.y + 9, 2, 1); R(g, '#141824', hx0 + 7, V.y + 9, 2, 1);
-        R(g, '#ff5a1a', hx0 + 2, V.y + 10, 3, 2);
-        R(g, '#fff6d8', hx0 + 2, V.y + 10, 1, 1);
-      }
-    }
-    for (var fp = 0; fp < 3; fp++) {
-      var pxp = V.x + V.w - 58 + fp * 15, pyp = V.y + 8;
-      R(g, OUT, pxp, pyp, 13, 12);
-      R(g, fp < u.foe ? '#e8e0cc' : '#3a352c', pxp + 1, pyp + 1, 11, 9);
-      if (fp < u.foe) {
-        R(g, '#141824', pxp + 3, pyp + 3, 2, 3); R(g, '#141824', pxp + 8, pyp + 3, 2, 3);
-        R(g, '#141824', pxp + 5, pyp + 7, 3, 1);
-        R(g, '#b9b09a', pxp + 2, pyp + 8, 9, 2);
-      }
-    }
-    if (S.msg) text(ctx, S.msg, 240, V.y + V.h - 14, { color: 'gold', align: 'center', shadow: 'dark' });
-    S.aims = [{ x: V.x + 40, y: V.y + 40, w: V.w - 80, h: V.h - 50 }];
-  }
   /* ================================================================ DUEL vignette v2
      Cached moonlit cavern + ship deck backdrop, 128px GBA sprites from the atlas,
      contact shadows and a brass / bone / steel HUD for desktop, landscape and portrait. */
@@ -2520,26 +2392,67 @@
       R(ctx, PAL.brass, S.wipeIn ? edge : edge - 2, 0, 2, h);
     }
   }
-  /* Top-docked Horizon ribbon in place of the old oversized centre card. */
+  /* Result ribbon: compact top strip in landscape, and in portrait one solid brass-framed card
+     centred over the dimmed duel deck. Every line uses bright bone/white/gold on the dark plate
+     with an ink shadow, so the outcome and the close button read clearly over the backdrop. */
   function drawDuelResultMobile(ctx, portrait) {
     if (S.phase !== 'done') return;
     var w = MV.vw, h = MV.vh, win = S.hit, hot = [];
-    dith(ctx, '#07090c', 0, 0, w, h, 12);
+    dith(ctx, '#05070a', 0, 0, w, h, 13);
     var msg = S.msg || 'THE CAPTAIN KEEPS THE DECK.';
-    var spec;
-    if (portrait) {
-      var lines = [win ? '+' + (S.paid || S.reward) + ' GOLD' : msg];
-      lines = lines.concat(Art.wrap(regionTag(), 34));
-      spec = { title: win ? 'DUEL WON!' : 'FAILED', bad: !win, portLines: lines, buttons: [{ label: 'TAP TO CLOSE', primary: true, fn: dismiss }] };
-    } else {
-      spec = { title: win ? 'DUEL WON!' : 'FAILED', bad: !win, line2: win ? '+' + (S.paid || S.reward) + ' GOLD' : msg, note: regionTag(), buttons: [{ label: 'TAP TO CLOSE', primary: true, fn: dismiss }] };
+    var reward = '+' + (S.paid || S.reward) + ' GOLD';
+    if (!portrait) {
+      var spec = { title: win ? 'DUEL WON!' : 'FAILED', bad: !win, line2: win ? reward : msg, note: regionTag(), buttons: [{ label: 'TAP TO CLOSE', primary: true, fn: dismiss }] };
+      if (window.Horizon && Horizon.ribbon) { Horizon.ribbon(ctx, { vw: w, vh: h, port: false }, spec, hot); return; }
+      panel(ctx, 8, 6, w - 16, 56, 'hud');
+      text(ctx, spec.title, 20, 14, { color: win ? 'gold' : 'red', scale: 2, shadow: 'dark' });
+      text(ctx, fitMob(win ? reward : msg, w - 160, 2), 20, 38, { color: 'white', scale: 2, shadow: 'dark' });
+      panel(ctx, w - 132, 22, 116, 44, 'parch');
+      text(ctx, 'CLOSE', w - 74, 37, { color: 'ink', align: 'center', scale: 2, shadow: null });
+      return;
     }
-    if (window.Horizon && Horizon.ribbon) { Horizon.ribbon(ctx, { vw: w, vh: h, port: portrait }, spec, hot); return; }
-    panel(ctx, 8, 6, w - 16, 76, 'hud');
-    text(ctx, spec.title, 20, 16, { color: win ? 'brass' : 'red', scale: 2, shadow: 'dark' });
-    text(ctx, fitMob(win ? '+' + (S.paid || S.reward) + ' GOLD' : msg, w - 160, 2), 20, 40, { color: 'bone', scale: 2, shadow: 'dark' });
-    panel(ctx, w - 132, 22, 116, 44, 'parch');
-    text(ctx, 'CLOSE', w - 74, 37, { color: 'ink', align: 'center', scale: 2, shadow: null });
+    var cx = Math.round(w / 2), cardX = 20, cardW = w - 40, pad = 16;
+    var subLines = win ? [reward] : Art.wrap(msg, 28).slice(0, 3);
+    var tagLines = Art.wrap(regionTag(), 30).slice(0, 2);
+    var bandH = 78, btnH = 64;
+    var cardH = bandH + 18 + subLines.length * 30 + 14 + tagLines.length * 24 + 24 + btnH + 24;
+    var cardY = Math.max(70, Math.round((h - cardH) / 2) - 24);
+    panel(ctx, cardX, cardY, cardW, cardH, 'hud');
+    R(ctx, PAL.brass, cardX + 2, cardY + 2, cardW - 4, 2);
+    R(ctx, PAL.brass, cardX + 2, cardY + cardH - 4, cardW - 4, 2);
+    /* title band: worn brass banner for a win, scorched red timber for a loss */
+    var bx = cardX + 14, bw = cardW - 28, by = cardY + 14;
+    R(ctx, OUT, bx - 2, by - 2, bw + 4, bandH + 4);
+    R(ctx, win ? '#8a6a22' : '#6a1f1a', bx, by, bw, bandH);
+    dith(ctx, win ? '#c9a227' : '#8f2a24', bx, by, bw, bandH, 4);
+    dith(ctx, '#14100d', bx, by + bandH - 14, bw, 14, 6);
+    R(ctx, win ? '#f0d089' : '#e07a5f', bx, by, bw, 2);
+    R(ctx, '#14100d', bx, by + bandH - 1, bw, 1);
+    [[bx + 4, by + 5], [bx + bw - 8, by + 5], [bx + 4, by + bandH - 9], [bx + bw - 8, by + bandH - 9]].forEach(function (p) {
+      R(ctx, OUT, p[0] - 1, p[1] - 1, 6, 6); R(ctx, PAL.brass, p[0], p[1], 4, 4); PX(ctx, '#fff6d8', p[0], p[1]);
+    });
+    text(ctx, win ? 'DUEL WON!' : 'DUEL LOST', cx, by + 17, { color: 'white', align: 'center', scale: 3, shadow: 'dark' });
+    var y = cardY + bandH + 30;
+    for (var i = 0; i < subLines.length; i++) {
+      text(ctx, fitMob(subLines[i], cardW - pad * 2, 2), cx, y, { color: win ? 'gold' : 'white', align: 'center', scale: 2, shadow: 'dark' });
+      y += 30;
+    }
+    /* brass divider */
+    y += 2;
+    R(ctx, OUT, cardX + 34, y - 1, cardW - 68, 3);
+    R(ctx, PAL.brassDk, cardX + 34, y, cardW - 68, 1); R(ctx, PAL.brass, cardX + 40, y + 1, cardW - 80, 1);
+    y += 14;
+    for (var j = 0; j < tagLines.length; j++) {
+      text(ctx, fitMob(tagLines[j], cardW - pad * 2, 2), cx, y, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
+      y += 24;
+    }
+    /* close button: bone parchment plate with ink text, 64 buffer px tall */
+    var btnX = cardX + 28, btnW = cardW - 56, btnY = cardY + cardH - btnH - 24;
+    panel(ctx, btnX, btnY, btnW, btnH, 'parch');
+    R(ctx, '#a8905e', btnX + 2, btnY + 2, btnW - 4, 1);
+    R(ctx, '#fff6d8', btnX + 2, btnY + 4, btnW - 4, 1);
+    text(ctx, 'TAP TO CLOSE', cx, btnY + Math.round((btnH - 14) / 2) - 1, { color: 'ink', align: 'center', scale: 2, shadow: null });
+    if (Math.floor(S.t * 3) % 2) { R(ctx, PAL.brassDk, cx - 5, btnY + btnH + 8, 11, 2); PX(ctx, PAL.brassDk, cx - 1, btnY + btnH + 10); }
   }
   function drawDuelMobile(ctx) {
     var portrait = MV.portrait, w = MV.vw, h = MV.vh;
@@ -3242,12 +3155,34 @@
     return true;
   }
 
+  /* Layout assertion for small portrait phones (375x667, 360x640): pure math that mirrors
+     Viewport.measure() (480-wide buffer, height from the CSS aspect) and checks the mobile duel
+     header/footer band, the result card bounds and the >=44 CSS px close button. */
+  function layoutAudit(wCss, hCss) {
+    wCss = wCss || 390; hCss = hCss || 844;
+    var vw = 480, vh = Math.max(640, Math.round(480 * hCss / wCss));
+    var scale = wCss / vw, out = { view: wCss + 'x' + hCss, vw: vw, vh: vh, errors: [] };
+    var footY = Math.round(vh - 90), footH = 84;
+    if (footY < 160) out.errors.push('duel footer climbs into header: y=' + footY);
+    if (footY + footH > vh - 4) out.errors.push('duel footer clipped: bottom=' + (footY + footH) + ' > ' + (vh - 4));
+    var cardW = vw - 40, btnH = 64, bandH = 78;
+    var maxCardH = bandH + 18 + 3 * 30 + 14 + 2 * 24 + 24 + btnH + 24;
+    var cardY = Math.max(70, Math.round((vh - maxCardH) / 2) - 24);
+    if (cardY < 8 || cardY + maxCardH > vh - 8) out.errors.push('duel result card clipped: ' + cardY + '..' + (cardY + maxCardH));
+    var btnW = cardW - 56, btnCssH = btnH * scale, btnCssW = btnW * scale;
+    if (btnCssH < 44 - 0.01) out.errors.push('close button under 44 CSS px tall: ' + btnCssH.toFixed(1));
+    if (btnCssW < 44 - 0.01) out.errors.push('close button under 44 CSS px wide: ' + btnCssW.toFixed(1));
+    out.footer = { y: footY, h: footH };
+    out.resultCard = { y: cardY, h: maxCardH, btnCss: +btnCssW.toFixed(1) + 'x' + +btnCssH.toFixed(1) };
+    return out;
+  }
+
   loadAtlas();
 
   window.Minigame = {
     open: open, close: close, update: update, draw: draw,
     tap: tap, a: a, down: down, move: move, up: up,
-    cycleSel: cyclePick, cancelPress: function () { S.press = null; },
+    cycleSel: cyclePick, layoutAudit: layoutAudit, cancelPress: function () { S.press = null; },
     active: function () { return S.open; }, state: function () { return S; },
     atlasReady: atlasReady, sprites: SPR, view: V
   };

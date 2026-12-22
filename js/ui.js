@@ -1486,6 +1486,15 @@
       color: col || (on ? 'brass' : 'bone'), align: 'center', scale: 2, shadow: 'dark'
     });
   }
+  /* Buffer pixels needed for a 48 CSS px touch target on the live canvas. */
+  function bufTapPx(axis, css) {
+    var s = 1;
+    try {
+      var r = document.getElementById('screen').getBoundingClientRect();
+      if (r && r.width && r.height) s = axis === 'y' ? r.height / VH() : r.width / VW();
+    } catch (e) { }
+    return Math.ceil((css || 48) / Math.max(0.2, s));
+  }
   function drawMapMobile(ctx, g) {
     var vw = VW(), vh = VH(), port = Viewport.portrait, hot = [], P = Viewport.PAL;
     pixelSea(ctx, g.time);
@@ -1495,31 +1504,39 @@
     var vv = window.Crew ? Crew.voyage() : null;
     var sosN = sosList.length;
     var vtxt = sosN ? 'SOS ' + sosN : vv ? (vv.status === 'landfall' ? 'LANDFALL' : Crew.fmtMs(Crew.timeLeft(vv))) : 'SIGN VOYAGE';
+    var saf = (Viewport.safe) || { top: 0, right: 0, bottom: 0, left: 0 };
     if (port) {
-      var safeB = (Viewport.safe && Viewport.safe.bottom) || 0;
-      var closeH = 70, closeY = vh - closeH - 10 - safeB;
-      Art.panel(ctx, 8, 72, 464, 64, 'hud');
-      Art.text(ctx, "SHIP'S CHART & QUESTS", 20, 80, { color: 'brass', scale: 2, shadow: 'dark' });
-      Art.text(ctx, 'GOLD ' + g.gold + '  HOARD ' + (g.hoard || 0), 20, 106, { color: 'steel', scale: 2, shadow: 'dark' });
+      var safeB = saf.bottom || 0;
+      /* Footer controls anchor to the real buffer height minus the home-indicator inset;
+         the close plate is also pinned to the top right so a way out always exists. */
+      var closeH = Math.max(70, bufTapPx('y', 48)), closeY = vh - closeH - 10 - safeB;
+      var topH = Math.min(64, Math.max(56, bufTapPx('y', 48))), topW = 84;
+      uiMobBtn(ctx, 'CLOSE', vw - 8 - topW, 6, topW, topH, true);
+      hot.push({ x: vw - 8 - topW, y: 6, w: topW, h: topH, act: 'close' });
+      Art.panel(ctx, 8, 76, 464, 60, 'hud');
+      Art.text(ctx, "SHIP'S CHART & QUESTS", 20, 82, { color: 'brass', scale: 2, shadow: 'dark' });
+      Art.text(ctx, 'GOLD ' + g.gold + '  HOARD ' + (g.hoard || 0), 20, 108, { color: 'steel', scale: 2, shadow: 'dark' });
       if (window.Emissary && Emissary.active && Emissary.active()) {
-        Art.text(ctx, Viewport.clipText('EMISSARY ' + Emissary.roman(Emissary.grade()) + ' X' + Emissary.mult().toFixed(2), 32), 460, 106, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
+        Art.text(ctx, Viewport.clipText('EMISSARY ' + Emissary.roman(Emissary.grade()) + ' X' + Emissary.mult().toFixed(2), 32), 460, 108, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
       }
       var hasSos = g.mapTab === 0 && sosList.length > 0;
-      var cy0 = hasSos ? 206 : 148;
+      var cy0 = hasSos ? 210 : 146;
       if (hasSos) {
         var on = Math.sin(g.time * 8) > 0;
-        Art.panel(ctx, 8, 142, 464, 44, 'hud');
+        Art.panel(ctx, 8, 146, 464, 44, 'hud');
         ctx.fillStyle = on ? 'rgba(164,44,44,.55)' : 'rgba(90,20,20,.35)';
-        ctx.fillRect(12, 146, 456, 36);
-        Art.text(ctx, Viewport.clipText('CREW SOS  ' + sosList[0].ownerName, 34), 240, 157, { color: 'bone', align: 'center', scale: 2, shadow: 'dark' });
+        ctx.fillRect(12, 150, 456, 36);
+        Art.text(ctx, Viewport.clipText('CREW SOS  ' + sosList[0].ownerName, 34), 240, 161, { color: 'bone', align: 'center', scale: 2, shadow: 'dark' });
       }
-      /* Footer controls are anchored to the visible buffer height (minus safe inset),
-         so they stay on screen on 375x667 and 360x640 phones. The chart shrinks to fit. */
+      /* Short screens (V.h < 1040, e.g. 375x667 / 360x640): the chart scales down to fit
+         between the top close plate and the bottom footer, and the optional NEXT GOAL card
+         drops to its own page row instead of overlapping the tabs. */
+      var compact = vh < 1040;
       var voyH = 78, voyY = closeY - 8 - voyH;
-      var tabsH = 56, tabsY = voyY - 8 - tabsH;
+      var tabsH = Math.max(56, Math.min(66, bufTapPx('y', 48))), tabsY = voyY - 8 - tabsH;
       var infoH = g.mapTab === 0 ? 84 : 44;
       var maxChart = tabsY - cy0 - infoH - 24;
-      var chartSize = Math.max(180, Math.min(456, maxChart));
+      var chartSize = Math.max(140, Math.min(456, maxChart));
       Art.panel(ctx, 8, cy0 - 8, 464, chartSize + 16, 'hud');
       if (g.mapTab === 0) {
         drawChartView(ctx, g, 12, cy0, 456, chartSize, hot);
@@ -1537,13 +1554,17 @@
         Art.text(ctx, 'SLOOP ' + Viewport.clipText(sloopNameM, Math.max(6, Math.floor((440 - realm.length * 12 - 12) / 12) - 6)), 20, infoY + 10, { color: 'bone', scale: 2, shadow: 'dark' });
         Art.text(ctx, realm, 460, infoY + 10, { color: 'brass', align: 'right', scale: 2, shadow: 'dark' });
         Art.text(ctx, Viewport.hint('DRAG PAN  PINCH / +/- ZOOM', 'DRAG TO PAN   PINCH TO ZOOM'), 240, infoY + 46, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
-        /* spare height under the info card carries the next goal, so the gap is never dead space */
-        if (tabsY - (infoY + infoH) >= 76) {
+        /* spare height under the info card carries the next goal on tall screens;
+           short screens hide it (no dead space, no overlap with the tab row). */
+        if (!compact && tabsY - (infoY + infoH) >= 76) {
           var goalM = nextGoalInfo(g);
           var gy0 = infoY + infoH + 8;
           Art.panel(ctx, 8, gy0, 464, 60, 'hud');
           Art.text(ctx, 'NEXT GOAL', 20, gy0 + 9, { color: 'brass', scale: 2, shadow: 'dark' });
           Art.text(ctx, Viewport.fitText(goalM.text, 440, 2), 20, gy0 + 33, { color: 'bone', scale: 2, shadow: 'dark' });
+        } else if (compact && tabsY - (infoY + infoH) >= 40) {
+          var goalC = nextGoalInfo(g);
+          Art.text(ctx, Viewport.fitText('NEXT: ' + goalC.text, 444, 2), 240, infoY + infoH + 12, { color: 'steel', align: 'center', scale: 2, shadow: 'dark' });
         }
       } else {
         g.chartRect = null; g.chartMap = null; g.chartBtns = [];
@@ -1579,10 +1600,18 @@
       if (popM) { var popHotM = []; drawIslandPopup(ctx, g, popM, popHotM); return popHotM; }
       return hot;
     }
-    /* landscape 693 x 320: chart on the left, tabs and actions on the right */
-    Art.panel(ctx, 8, 4, vw - 194, 38, 'hud');
+    /* landscape 693 x 320: chart on the left, tabs and actions on the right;
+       the persistent top close plate lives in the free strip right of the header. */
+    var safeBL = saf.bottom || 0;
+    var closeLH = Math.max(40, Math.min(48, bufTapPx('y', 48)));
+    var closeLY = vh - safeBL - 8 - closeLH;
+    var topWL = 84, topHL = Math.max(40, Math.min(48, bufTapPx('y', 48)));
+    var topXL = vw - 8 - topWL;
+    Art.panel(ctx, 8, 4, Math.min(vw - 194, topXL - 16), 38, 'hud');
     Art.text(ctx, "SHIP'S CHART", 18, 14, { color: 'brass', scale: 2, shadow: 'dark' });
-    Art.text(ctx, 'GOLD ' + g.gold + '  HOARD ' + (g.hoard || 0), vw - 204, 14, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
+    Art.text(ctx, 'GOLD ' + g.gold + '  HOARD ' + (g.hoard || 0), Math.min(vw - 204, topXL - 26), 14, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
+    uiMobBtn(ctx, 'CLOSE', topXL, 2, topWL, topHL, true);
+    hot.push({ x: topXL, y: 2, w: topWL, h: topHL, act: 'close' });
     Art.panel(ctx, 8, 46, 268, 268, 'hud');
     if (sosList.length && g.mapTab === 0) {
       var onL = Math.sin(g.time * 8) > 0;
@@ -1608,7 +1637,10 @@
       uiMobBtn(ctx, tabsL[tL].label, txL, 48, twL, 40, selL);
       hot.push({ x: txL, y: 48, w: twL, h: 40, act: 'tab', index: tabsL[tL].idx });
     }
-    Art.panel(ctx, rx, 94, rw, 128, 'hud');
+    var b1w = Math.floor((rw - 6) / 2);
+    var btnLY = closeLY - 6 - 44;
+    var infoHL = Math.max(100, btnLY - 8 - 94);
+    Art.panel(ctx, rx, 94, rw, infoHL, 'hud');
     if (g.mapTab === 0) {
       var realmL = 'OPEN SEA', nearL = null, ndL = 1e9;
       World.islands.forEach(function (is) {
@@ -1634,13 +1666,12 @@
       Art.text(ctx, mL ? ((mL.label || '') + '  ' + (TIER_NAME[mL.tier] || '')) : '', rx + 12, 132, { color: 'steel', scale: 2, shadow: 'dark' });
       Art.text(ctx, mL ? (mL.dug ? 'DONE' : mL.found ? 'X FOUND' : 'DIG') : '', rx + 12, 162, { color: mL && mL.dug ? 'green' : mL && mL.found ? 'brass' : 'steel', scale: 2, shadow: 'dark' });
     }
-    var b1w = Math.floor((rw - 6) / 2);
-    uiMobBtn(ctx, ((sosN || vv) ? 'VOYAGE ' + vtxt : 'SIGN VOYAGE'), rx, 226, b1w, 44, false, 'brass');
-    uiMobBtn(ctx, 'CREW ' + (g.hoard || 0) + 'G', rx + b1w + 6, 226, rw - b1w - 6, 44, false, 'brass');
-    hot.push({ x: rx, y: 226, w: b1w, h: 44, act: 'voyage' });
-    hot.push({ x: rx + b1w + 6, y: 226, w: rw - b1w - 6, h: 44, act: 'crew' });
-    uiMobBtn(ctx, 'CLOSE CHART', rx, 274, rw, 42, true);
-    hot.push({ x: rx, y: 274, w: rw, h: 42, act: 'close' });
+    uiMobBtn(ctx, ((sosN || vv) ? 'VOYAGE ' + vtxt : 'SIGN VOYAGE'), rx, btnLY, b1w, 44, false, 'brass');
+    uiMobBtn(ctx, 'CREW ' + (g.hoard || 0) + 'G', rx + b1w + 6, btnLY, rw - b1w - 6, 44, false, 'brass');
+    hot.push({ x: rx, y: btnLY, w: b1w, h: 44, act: 'voyage' });
+    hot.push({ x: rx + b1w + 6, y: btnLY, w: rw - b1w - 6, h: 44, act: 'crew' });
+    uiMobBtn(ctx, 'CLOSE CHART', rx, closeLY, rw, closeLH, true);
+    hot.push({ x: rx, y: closeLY, w: rw, h: closeLH, act: 'close' });
     var popL = g.mapTab === 0 && g.mapPopup ? World.islandById(g.mapPopup) : null;
     if (popL) { var popHotL = []; drawIslandPopup(ctx, g, popL, popHotL); return popHotL; }
     return hot;
@@ -2260,13 +2291,15 @@
     Art.text(ctx, cleanIslandName(is.name), px + 16, py + 14, { color: 'brass', scale: 2, shadow: 'dark' });
     var sub = ((World.REGION_NAME && World.REGION_NAME[is.region]) || 'OPEN SEA') + '  GRID ' + is.label + '  ' + kindLabel(is.kind);
     Art.text(ctx, Viewport.clipText(sub, 30), px + 16, py + 38, { color: 'steel', scale: 2, shadow: 'dark' });
-    drawPopupClose(ctx, px + pw - 56, py + 8, 44, hot, g);
-    ctx.fillStyle = '#8a6a22'; ctx.fillRect(px + 12, py + 68, pw - 24, 1);
+    var popSz = Math.min(64, Math.max(44, bufTapPx('x', 48)));
+    drawPopupClose(ctx, px + pw - 16 - popSz, py + 6, popSz, hot, g);
+    ctx.fillStyle = '#8a6a22'; ctx.fillRect(px + 12, py + 70, pw - 24, 1);
     drawPopupArt(ctx, is, px + 16, py + 78, pw - 32, 190);
     drawPopupEta(ctx, st, px + 18, py + 282, pw - 36, true);
     ctx.fillStyle = '#8a6a22'; ctx.fillRect(px + 16, py + 368, pw - 32, 1);
     drawPopupSummary(ctx, is, px + 18, py + 376, pw - 36, 34, 2, 2);
-    var by = py + ph - 72, bh = 56;
+    var bh = Math.max(56, Math.min(68, bufTapPx('y', 48)));
+    var by = py + ph - bh - 14;
     drawPopupButton(ctx, 'CLOSE', px + 16, by, 150, bh, false, false);
     hot.push({ x: px + 16, y: by, w: 150, h: bh, chartBtn: true, fn: function () { closeChartPopup(g); if (window.Chiptune) Chiptune.sfx('ui'); } });
     drawPopupButton(ctx, 'SAIL TO', px + 180, by, 260, bh, st.canSail, !st.canSail);

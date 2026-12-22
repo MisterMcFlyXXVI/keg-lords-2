@@ -58,14 +58,14 @@
       if (e[0] === 'bl_') { WSK.forEach(function (k, i) { C.ITEMS.push({ id: 'bl_' + k.id, cat: 'weapons', slot: 'blade', val: k.id, name: k.n + ' CUTLASS', price: Math.round(k.p / 10) * 10, desc: 'A ' + k.n + ' FINISH ON THE STANDARD BLADE.' }); }); return; }
       C.ITEMS.push({ id: e[0], cat: 'clothier', slot: e[1], val: e[2], name: e[3], price: e[4], desc: e[5] });
     });
-    /* collector hulls */
+    /* collector hulls: index-safe so liveries 6..9 always land in their own slots */
     var L = Art.LIVERIES;
-    if (L.length < 7) {
-      L.push({ name: 'KRAKENBONE', sail: '#8ae0ea', shade: '#2f7a88', edge: '#e8ffff', hull: '#1d3a44', trim: '#8ae0ea' });
-      L.push({ name: 'EMBERFORGE', sail: '#e85d04', shade: '#7a2a0a', edge: '#ffd166', hull: '#3a1008', trim: '#ffd166' });
-      L.push({ name: "ADMIRAL'S GILT", sail: '#fdf6e3', shade: '#c9b99a', edge: '#e0a93a', hull: '#14284a', trim: '#f9c74f' });
-      L.push({ name: 'MOONWAKE SPECTRE', sail: '#cfe0ff', shade: '#7a9ad0', edge: '#ffffff', hull: '#5a6a8a', trim: '#b8d8ff' });
-    }
+    [
+      { name: 'KRAKENBONE', sail: '#8ae0ea', shade: '#2f7a88', edge: '#e8ffff', hull: '#1d3a44', trim: '#8ae0ea' },
+      { name: 'EMBERFORGE', sail: '#e85d04', shade: '#7a2a0a', edge: '#ffd166', hull: '#3a1008', trim: '#ffd166' },
+      { name: "ADMIRAL'S GILT", sail: '#fdf6e3', shade: '#c9b99a', edge: '#e0a93a', hull: '#14284a', trim: '#f9c74f' },
+      { name: 'MOONWAKE SPECTRE', sail: '#cfe0ff', shade: '#7a9ad0', edge: '#ffffff', hull: '#5a6a8a', trim: '#b8d8ff' }
+    ].forEach(function (lv, i) { if (!L[6 + i]) L[6 + i] = lv; });
     [[6, 'KRAKENBONE HULL', 2600, 'PALE BONE PLANKING, TEAL CANVAS.'], [7, 'EMBERFORGE HULL', 2600, 'BLACKENED OAK, FURNACE-ORANGE CANVAS.'], [8, "ADMIRAL'S GILT HULL", 3200, 'NAVY OAK, GOLD CANVAS TRIM.'], [9, 'MOONWAKE SPECTRE HULL', 3800, 'MOONLIT SILVER HULL AND SAILS.']].forEach(function (h) {
       C.ITEMS.push({ id: 'hull_' + h[0], cat: 'shipwright', slot: 'hull', val: String(h[0]), name: h[1], price: h[2], desc: h[3] });
     });
@@ -212,6 +212,29 @@
   }
   function ids(list) { return list.filter(Boolean); }
 
+  /* v254 outfit fidelity: priced coat/hat tiers share the ten painted raster outfits. Where two or
+     more priced items resolve to the same painted look, say so in the shop copy instead of implying
+     a unique sprite for each tier. */
+  function discloseSharedLooks() {
+    try {
+      if (!window.Costume || !Costume.outfitFor || !Cosmetics.ITEMS) return;
+      var items = Cosmetics.ITEMS.filter(function (i) { return i && (i.slot === 'coat' || i.slot === 'hat'); });
+      var lookOf = {}, counts = {}, meta = {};
+      items.forEach(function (i) {
+        var slug = i.slot === 'coat' ? Costume.outfitFor(i.val, 'tricorn') : Costume.outfitFor('crimson', i.val);
+        lookOf[i.id] = slug;
+        if (!meta[slug] && Costume.outfitMeta) meta[slug] = Costume.outfitMeta(slug);
+        if ((i.price || 0) > 0 || i.earn) counts[slug] = (counts[slug] || 0) + 1;
+      });
+      items.forEach(function (i) {
+        if ((i.price || 0) <= 0 && !i.earn) return;
+        var slug = lookOf[i.id], m = meta[slug];
+        if (!m || (counts[slug] || 0) < 2 || /SHARED/.test(i.desc || '')) return;
+        i.desc = (i.desc || '') + ' PAINTED LOOK: ' + String(m.styleName || '').toUpperCase() + ' (SHARED).';
+      });
+    } catch (e) { }
+  }
+
   function build() {
     var X = window.Catalog || {};
     /* ---- Shipwright: v167 shelves expose the 18 themed raster sets first, then classic stock ---- */
@@ -321,7 +344,8 @@
     function worn(slotName, label, mul) { return WSK.map(function (k) { return twItem('g_' + slotName + '_' + k.id, k.n + ' ' + label, Math.round(k.p * mul / 10) * 10, slotName, k.id, 'A ' + k.n + ' PAIR OF ' + label + '.', { gear: slotName, skin: k.id }); }); }
     function ghs(slotName, label, mul) { return TSK.map(function (k) { return twItem('g_' + slotName + '_' + k.id, k.n + ' ' + label, Math.round((k.p + 200) * mul / 10) * 10, slotName, k.id, 'A ' + k.n + ' ' + label + '. WORN IN THE FIELD.', { gear: slotName, skin: k.id }); }); }
     function cl(slot, vals) { return ids(vals.map(function (i) { var it = cosItem(i, { look: 1 }); if (it) it.pv.slot = Cosmetics.find(i).slot, it.pv.val = Cosmetics.find(i).val; return it; })); }
-    STORES.cloth = { title: 'GENERAL CLOTHING', sub: 'OUTFITS AND TRIMMINGS', tabs: [
+    discloseSharedLooks();
+    STORES.cloth = { title: 'GENERAL CLOTHING', sub: 'OUTFITS AND TRIMMINGS - SHARED PAINTED LOOKS', tabs: [
       { id: 'hat', name: 'HATS', items: cl('hat', ['ha_tricorn', 'ha_bandana', 'ha_plume', 'ha_crown', 'ha_seacap', 'ha_bicorn', 'ha_krakenhat', 'ha_obsidian'].concat(X.hats || [])) },
       { id: 'coat', name: 'COATS', items: cl('coat', ['co_crimson', 'co_emerald', 'co_teal', 'co_char', 'co_ivory', 'co_midnight', 'co_sailor', 'co_admiral', 'co_seadog', 'co_kraken', 'co_ember'].concat(X.coats || [])) },
       { id: 'boot', name: 'BOOTS', items: worn('boots', 'BOOTS', 1) },
@@ -580,7 +604,8 @@
   Extras.register('shop', SHOP);
 
   /* ------------------------------------------------------------ town directory */
-  var LABEL = { outfitter: 'EQUIPMENT OUTFITTER', weaponsmith: 'WEAPONSMITH', clothier: 'GENERAL CLOTHING', emporium: 'THE EMPORIUM', shipwright: 'THE SHIPWRIGHT', tavern: 'THE TAVERN', tent_treasure: 'GOLD HOARDERS', tent_skull: 'ORDER OF SOULS', tent_trade: 'MERCHANT ALLIANCE', tent: 'GOLD HOARDER', grogbarrel: 'GROG BARREL' };
+  /* canonical faction / tavern labels match Crew.FACTION, Emissary.FACTIONS and Portraits.INFO */
+  var LABEL = { outfitter: 'EQUIPMENT OUTFITTER', weaponsmith: 'WEAPONSMITH', clothier: 'GENERAL CLOTHING', emporium: 'THE EMPORIUM', shipwright: 'THE SHIPWRIGHT', tavern: 'THE TAVERN', tent_treasure: 'GOLD HOARDERS', tent_skull: 'ORDER OF SOULS', tent_trade: 'MERCHANT ALLIANCE', tent: 'GOLD HOARDERS', grogbarrel: 'GROG BARREL' };
   var ORDER = ['shipwright', 'weaponsmith', 'outfitter', 'emporium', 'clothier', 'tavern', 'grogbarrel', 'tent', 'tent_treasure', 'tent_skull', 'tent_trade'];
   function door(lm) { if (lm.door) return { x: lm.x + lm.door[0], y: lm.y + lm.door[1] }; return lm.type === 'emporium' ? { x: lm.x + 88, y: lm.y + 27 } : lm.type === 'shipwright' ? { x: lm.x + 6, y: lm.y + 8 } : { x: lm.x, y: lm.y + 16 }; }
   function townOf(g) {
@@ -598,10 +623,10 @@
     var k = String(type || '').toLowerCase().trim().replace(/[\s_-]+/g, '');
     return {
       shipwright: 'ship', ship: 'ship', wright: 'ship', shipyard: 'ship',
-      weaponsmith: 'weapons', weapons: 'weapons', weapon: 'weapons', arms: 'weapons', armory: 'weapons', armoury: 'weapons',
-      outfitter: 'outfit', equipment: 'outfit', tools: 'outfit', instruments: 'outfit', store: 'outfit',
-      clothier: 'cloth', cloth: 'cloth', tailor: 'cloth', tailoring: 'cloth', clothing: 'cloth', general: 'cloth', generalstore: 'cloth',
-      emporium: 'emporium', shop: 'emporium', trader: 'emporium', trade: 'emporium', trading: 'emporium', market: 'emporium'
+      weaponsmith: 'weapons', weapons: 'weapons', weapon: 'weapons', arms: 'weapons', armory: 'weapons', armoury: 'weapons', gunsmith: 'weapons',
+      outfitter: 'outfit', outfit: 'outfit', outfits: 'outfit', equipment: 'outfit', tools: 'outfit', gear: 'outfit', instruments: 'outfit', store: 'outfit',
+      clothier: 'cloth', cloth: 'cloth', clothes: 'cloth', tailor: 'cloth', tailoring: 'cloth', clothing: 'cloth', garments: 'cloth', general: 'cloth', generalstore: 'cloth',
+      emporium: 'emporium', shop: 'emporium', trader: 'emporium', trade: 'emporium', trading: 'emporium', market: 'emporium', pet: 'emporium', pets: 'emporium'
     }[k] || null;
   }
   function openStore(s) {

@@ -24,6 +24,11 @@ const VIEWS = [
   { name: '844x390', short: '844', width: 844, height: 390, dpr: 1 },
   { name: '390x844', short: '390', width: 390, height: 844, dpr: 2 }
 ];
+/* small-phone cabinet pass: live portrait captures of every cabinet at 375x667 and 360x640 */
+const CAB_VIEWS = [
+  { name: '375x667', short: '375', width: 375, height: 667, dpr: 2 },
+  { name: '360x640', short: '360', width: 360, height: 640, dpr: 2 }
+];
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8',
   '.mjs': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -357,6 +362,7 @@ async function runView(browser, view, baseUrl, rec) {
   /* 6. RAIL FISHING -------------------------------------------------- */
   await page.evaluate(() => { Game.g.mode = 'sail'; Game.state = 'play'; Extras.open('fish'); });
   await waitFor(() => Extras.active() && Extras.current() === 'fish' && Fishing.dbg().F && Fishing.dbg().F.phase === 'ready', null, 5000);
+  await sleep(140);   /* let a draw frame publish the rail hotspots before measuring */
   const fishReady = await measureExtras('fishing ready');
   await page.evaluate(() => Extras.pressA());
   await sleep(160);
@@ -376,19 +382,46 @@ async function runView(browser, view, baseUrl, rec) {
   check('rail fishing enters the tension fight with pull direction + fish', tensSt.phase === 'fight' && tensSt.tension > 0.6 && !!tensSt.fish, JSON.stringify(tensSt));
   await measureExtras('fishing tension');
   await snap('fishing-tension', { group: 'Sea & Shore', title: 'Rail Fishing - tension fight', detail: JSON.stringify(tensSt) });
-  /* trophy result */
-  await page.evaluate(() => {
-    const F = Fishing.dbg().F; const sp = Fishing.SPECIES[1] || Fishing.SPECIES[0];
-    const size = Fishing.sizeFor(sp, true);
-    F.fish = { sp: sp, tr: true, str: 0.9, size: size };
-    F.res = { fish: F.fish, val: Fishing.valueFor(sp, true, size), isNew: true, stored: true };
-    F.phase = 'result'; F.t = 0;
-  });
-  await sleep(90);
-  const trophySt = await page.evaluate(() => { const F = Fishing.dbg().F; return { phase: F.phase, tr: F.res && F.res.fish.tr, val: F.res && F.res.val, size: F.res && F.res.fish.size }; });
-  check('rail fishing trophy result carries tr=true, size and value', trophySt.phase === 'result' && trophySt.tr === true && trophySt.val > 0 && trophySt.size > 0, JSON.stringify(trophySt));
-  await measureExtras('fishing trophy result');
-  await snap('fishing-trophy', { group: 'Sea & Shore', title: 'Rail Fishing - trophy result ribbon', detail: JSON.stringify(trophySt) });
+  /* live landing: play the fight to completion with real held A + counter arrows (no state writes) */
+  const kb = { Space: false, ArrowLeft: false, ArrowRight: false };
+  const setKb = async (code, on) => {
+    if (kb[code] === on) return;
+    kb[code] = on;
+    if (on) await page.keyboard.down(code); else await page.keyboard.up(code);
+  };
+  const releaseKb = async () => { for (const c of ['Space', 'ArrowLeft', 'ArrowRight']) await setKb(c, false); };
+  const landBy = Date.now() + 60000;
+  let landing = null;
+  while (Date.now() < landBy) {
+    const st = await page.evaluate(() => {
+      const F = Fishing.dbg().F;
+      if (!F) return null;
+      return {
+        phase: F.phase, tension: F.tension, prog: F.prog, pull: F.pull, hard: F.hard, grace: F.grace,
+        res: F.res && F.res.fish ? { tr: !!F.res.fish.tr, val: F.res.val, size: F.res.fish.size, stored: !!F.res.stored } : null
+      };
+    });
+    if (!st) break;
+    if (st.phase === 'result') { landing = st; break; }
+    if (st.phase === 'ready') { await releaseKb(); await page.evaluate(() => Extras.pressA()); await sleep(120); continue; }
+    if (st.phase === 'bite') { await releaseKb(); await page.evaluate(() => Extras.pressA()); await sleep(90); continue; }
+    if (st.phase === 'fight') {
+      await setKb('Space', st.tension < 0.78 && st.prog < 1);
+      await setKb('ArrowLeft', st.tension > 0.30 && st.pull > 0);
+      await setKb('ArrowRight', st.tension > 0.30 && st.pull < 0);
+      await sleep(65);
+    } else {
+      await releaseKb();
+      await sleep(120);
+    }
+  }
+  await releaseKb();
+  if (!landing) landing = await page.evaluate(() => { const F = Fishing.dbg().F; if (!F || F.phase !== 'result' || !F.res || !F.res.fish) return null; return { phase: F.phase, tension: F.tension, prog: F.prog, res: { tr: !!F.res.fish.tr, val: F.res.val, size: F.res.fish.size, stored: !!F.res.stored } }; });
+  const landSt = landing ? { phase: landing.phase, prog: +(landing.prog || 0).toFixed(2), res: landing.res } : null;
+  check('rail fishing lands a fish through live hold/release reeling (non-forced): result, stored, value and size', !!landSt && landSt.res && landSt.res.stored === true && landSt.res.val > 0 && landSt.res.size > 0, JSON.stringify(landSt));
+  await sleep(120);
+  await measureExtras('fishing landing');
+  await snap('fishing-landing', { group: 'Sea & Shore', title: 'Rail Fishing - landing result (live reel)', detail: JSON.stringify(landSt) });
   await page.evaluate(() => Extras.pressB());
   await waitFor(() => !Extras.active(), null, 3000);
   await sleep(100);
@@ -451,41 +484,58 @@ async function runView(browser, view, baseUrl, rec) {
   const galleyExit = await page.evaluate(() => ({ state: Game.state, mode: Game.g.mode, active: !!Extras.active(), staleQ: !!Fishing.dbg().Q, pan: !!(Fishing.dbg().Q && Fishing.dbg().Q.pan) }));
   check('galley exit state: mode sail, deck state, overlay cleared, galley state reset', galleyExit.mode === 'sail' && (galleyExit.state === 'deck' || galleyExit.state === 'play') && !galleyExit.active && !galleyExit.staleQ, JSON.stringify(galleyExit));
 
-  /* 8. HARPOON / FLOTSAM EVENT --------------------------------------- */
+  /* 8. HARPOON / FLOTSAM EVENT (live, non-forced) -------------------- */
   await page.evaluate(() => { if (Extras.active()) Extras.close(); Game.g.mode = 'sail'; Game.g.state = 'deck'; Extras.open('live', { idx: 0, vid: 'dbg_flotsam' }); });
   await waitFor(() => Extras.active() && Extras.current() === 'live' && Extras.debug.live(), null, 5000);
-  await page.evaluate(() => {
-    const s = Extras.debug.live(); s.phase = 'play'; s.t = 0; s.rx = 300; s.ry = 200; s.harp = null;
-    s.items.forEach((f, i) => { f.x = 150 + i * 62; f.hit = false; f.sink = 0; });
+  /* let the intro ribbon time out naturally, then the cargo drifts in on the live clock */
+  await waitFor(() => { const s = Extras.debug.live(); return s && s.phase === 'play'; }, null, 8000);
+  await sleep(320);
+  const flotSt = await page.evaluate(() => {
+    const s = Extras.debug.live();
+    const lv = window.Viewport.portrait ? { ox: 0, oy: Math.max(0, (Viewport.h || 1039) - 238 - 320 + 4) } : { ox: window.Viewport.w > 480 ? Math.round((Viewport.w - 480) / 2) : 0, oy: 0 };
+    const vis = s.items.filter((f) => !f.hit && f.x >= 130 && f.x <= 455);
+    vis.sort((a, b) => Math.hypot(a.x - s.rx, a.y - s.ry) - Math.hypot(b.x - s.rx, b.y - s.ry));
+    const tgt = vis[0] || s.items[0];
+    return { phase: s.phase, t: +s.t.toFixed(2), limit: s.limit, items: s.items.length, rx: s.rx, ry: s.ry, lv: lv, target: tgt ? { x: Math.round(tgt.x), y: Math.round(tgt.y), kind: tgt.kind } : null };
   });
-  await sleep(220);
-  const flotSt = await page.evaluate(() => { const s = Extras.debug.live(); const lv = window.Viewport.portrait ? { ox: 0, oy: Math.max(0, (Viewport.h || 1039) - 238 - 320 + 4) } : { ox: window.Viewport.w > 480 ? Math.round((Viewport.w - 480) / 2) : 0, oy: 0 }; return { phase: s.phase, items: s.items.length, rx: s.rx, ry: s.ry, lv: lv, target: s.items[0] ? { x: Math.round(s.items[0].x), y: Math.round(s.items[0].y), kind: s.items[0].kind } : null }; });
-  check('flotsam event opens live in play phase with floating cargo', flotSt.phase === 'play' && flotSt.items >= 4 && !!flotSt.target, JSON.stringify(flotSt));
+  check('flotsam live event reaches play phase naturally with drifting cargo (no forced state)', flotSt.phase === 'play' && flotSt.t > 0 && flotSt.items >= 4 && !!flotSt.target, JSON.stringify(flotSt));
   await measureExtras('flotsam active (full-surface tap)', true);
-  await snap('flotsam-active', { group: 'Sea & Shore', title: 'Harpoon / Flotsam - active reticle + cargo', detail: JSON.stringify({ phase: flotSt.phase, items: flotSt.items, target: flotSt.target }) });
-  /* fire at the first cargo with the real tap path, catch the line in flight, then land it */
+  await snap('flotsam-active', { group: 'Sea & Shore', title: 'Harpoon / Flotsam - live reticle + drifting cargo', detail: JSON.stringify({ phase: flotSt.phase, t: flotSt.t, items: flotSt.items, target: flotSt.target }) });
+  /* fire at the nearest visible cargo with the real tap path, catch the line in flight, then land it */
   await page.evaluate((t) => { Extras.tap(t.x + t.lv.ox, t.y + t.lv.oy); }, { x: flotSt.target.x, y: flotSt.target.y, lv: flotSt.lv });
   await sleep(95);
   const harpSt = await page.evaluate(() => { const s = Extras.debug.live(); return { harp: s.harp ? { t: +s.harp.t.toFixed(2), done: !!s.harp.done } : null, got: s.got.length }; });
-  check('tapping cargo fires the harpoon line', !!harpSt.harp, JSON.stringify(harpSt));
+  check('tapping live cargo fires the harpoon line', !!harpSt.harp, JSON.stringify(harpSt));
   await snap('flotsam-harpoon', { group: 'Sea & Shore', title: 'Harpoon / Flotsam - harpoon in flight', detail: JSON.stringify(harpSt) });
-  await sleep(520);
+  await sleep(560);
   const harpLand = await page.evaluate(() => { const s = Extras.debug.live(); return { got: s.got.slice(), harp: !!s.harp }; });
   check('harpoon line lands on tapped cargo (caught)', harpLand.got.length >= 1, JSON.stringify(harpLand));
-  await page.evaluate(() => { const s = Extras.debug.live(); s.t = s.limit; });
-  await waitFor(() => Extras.debug.live() && Extras.debug.live().phase === 'result', null, 3000);
-  await sleep(90);
-  const flotRes = await page.evaluate(() => { const s = Extras.debug.live(); return { phase: s.phase, win: s.res && s.res.win, g: s.res && s.res.g, msg: s.res && s.res.msg }; });
-  check('flotsam resolves to result with a reward summary', flotRes.phase === 'result' && flotRes.win === true && !!flotRes.msg, JSON.stringify(flotRes));
+  /* the round ends on its own 14s clock (no timer jump) */
+  /* headless portrait renders ~2.5x slower than real time, so allow the full natural 14s round plus slack */
+  await waitFor(() => Extras.debug.live() && Extras.debug.live().phase === 'result', null, 60000);
+  await sleep(120);
+  const flotRes = await page.evaluate(() => { const s = Extras.debug.live(); return { phase: s.phase, t: +s.t.toFixed(1), win: s.res && s.res.win, g: s.res && s.res.g, good: s.got.slice(), msg: s.res && s.res.msg }; });
+  check('flotsam round times out to result naturally with a reward summary', flotRes.phase === 'result' && flotRes.win === true && flotRes.good.length >= 1 && !!flotRes.msg, JSON.stringify(flotRes));
   await measureExtras('flotsam result');
-  await snap('flotsam-result', { group: 'Sea & Shore', title: 'Harpoon / Flotsam - result ribbon', detail: JSON.stringify({ win: flotRes.win, gold: flotRes.g, msg: String(flotRes.msg || '').slice(0, 80) }) });
+  await snap('flotsam-result', { group: 'Sea & Shore', title: 'Harpoon / Flotsam - live result ribbon', detail: JSON.stringify({ win: flotRes.win, gold: flotRes.g, got: flotRes.good, msg: String(flotRes.msg || '').slice(0, 80) }) });
   await page.evaluate(() => { const hot = Extras.hot(); const b = hot.find((h) => /BACK/i.test(String(h.label || ''))) || hot[0]; if (b) Extras.tap(b.x + b.w / 2, b.y + b.h / 2); });
   await waitFor(() => !Extras.active(), null, 3000);
   await sleep(120);
   const flotExit = await page.evaluate(() => ({ state: Game.state, mode: Game.g.mode, active: !!Extras.active(), staleLive: !!Extras.debug.live() }));
   check('flotsam exit state: mode sail, overlay cleared, live event state reset', flotExit.mode === 'sail' && !flotExit.active && !flotExit.staleLive && (flotExit.state === 'deck' || flotExit.state === 'play'), JSON.stringify(flotExit));
 
+  /* 8b. CROW'S NEST (live sailing HUD with hoisted kegs) -------------- */
+  await page.evaluate(() => { if (Extras.active()) Extras.close(); if (Extras.S) Extras.S().unseen = 0; Game.g.mode = 'sail'; Game.g.state = 'play'; if (window.Arc && Arc.addKeg) Arc.addKeg(2); });
+  await sleep(420);
+  /* a flotsam reward can queue the Captain's Log recap: close it so the sailing HUD is the captured frame */
+  await page.evaluate(() => { if (Extras.active()) Extras.close(); Game.g.mode = 'sail'; Game.g.state = 'play'; });
+  await sleep(260);
+  const nestSt = await page.evaluate(() => ({ mode: Game.g.mode, state: Game.state, kegs: window.Arc && Arc.kegs ? Arc.kegs() : 0, vw: Viewport.w, vh: Viewport.h, hot: (Game.g.hotspots || []).length }));
+  check("crow's nest HUD shows hoisted kegs in live open-sea sailing (non-forced frame)", nestSt.mode === 'sail' && nestSt.state === 'play' && nestSt.kegs >= 2 && !(await overflow()), JSON.stringify(nestSt));
+  await snap('crows-nest', { group: 'Sea & Shore', title: "Crow's Nest - live sailing HUD with hoisted kegs", detail: JSON.stringify(nestSt) });
+
   /* 9. NAVAL BATTLE -------------------------------------------------- */
+  await page.evaluate(() => { if (window.Extras && Extras.active && Extras.active()) Extras.close(); if (window.Extras && Extras.S) Extras.S().unseen = 0; });
   const bootSloop = await page.evaluate(() => !!(Game.g && Game.g.sloop));
   if (!bootSloop) rec.warn = 'Game.g.sloop missing at battle phase';
   /* 9a. Megalodon submerge telegraph */
@@ -582,6 +632,111 @@ async function runView(browser, view, baseUrl, rec) {
   await context.close();
 }
 
+/* small-phone cabinet pass: captures every portrait cabinet at 375x667 and 360x640 with live state */
+async function runCabinetView(browser, view, baseUrl, rec) {
+  const context = await browser.newContext({ viewport: { width: view.width, height: view.height }, deviceScaleFactor: view.dpr, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+  await context.addInitScript(() => { try { localStorage.clear(); sessionStorage.clear(); } catch (e) { } });
+  const page = await context.newPage();
+  page.setDefaultTimeout(30000);
+  page.on('pageerror', (e) => rec.errors.page.push(view.name + ' ' + String((e && e.stack) || e)));
+  page.on('console', (msg) => { if (msg.type() === 'error') rec.errors.console.push(view.name + ' ' + msg.text()); });
+  page.on('response', (res) => { if (res.status() >= 400) rec.errors.http.push(view.name + ' ' + res.status() + ' ' + res.url()); });
+  const waitFor = (fn, arg, timeout) => page.waitForFunction(fn, arg, { timeout: timeout || 30000 });
+  const sleep = (ms) => page.waitForTimeout(ms);
+  const P = view.short;
+  const check = (name, ok, detail) => {
+    rec.checks.push({ view: view.name, name: view.name + ' ' + name, ok: !!ok, detail: detail === undefined ? '' : String(detail) });
+    console.log('  ' + (ok ? '[ok]   ' : '[FAIL] ') + view.name + ' ' + name + (ok ? '' : ' :: ' + String(detail).slice(0, 220)));
+  };
+  const snap = async (name, meta) => {
+    await sleep(90);
+    if (!hasFilter(ONLY_CAPS, name)) return;
+    const file = P + '-' + name + '.png';
+    await page.screenshot({ path: path.join(OUT, file), fullPage: false });
+    rec.captures.push(Object.assign({ view: view.name, viewport: view.width + 'x' + view.height, file: file, id: name }, meta || {}));
+    rec.shots.push(file);
+  };
+  const overflow = () => page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+  const measure = () => page.evaluate(() => {
+    const V = window.Viewport, r = document.getElementById('screen').getBoundingClientRect();
+    const sx = r.width / V.w, sy = r.height / V.h;
+    const hot = (Game.g.hotspots || []).filter((h) => h && isFinite(h.x) && isFinite(h.y) && h.w > 0 && h.h > 0);
+    let minW = 1e9, minH = 1e9, outside = 0;
+    for (const h of hot) {
+      minW = Math.min(minW, h.w * sx); minH = Math.min(minH, h.h * sy);
+      if (h.x < -1 || h.y < -1 || h.x + h.w > V.w + 1 || h.y + h.h > V.h + 1) outside++;
+    }
+    return { vw: V.w, vh: V.h, n: hot.length, minW: +(minW === 1e9 ? 0 : minW).toFixed(1), minH: +(minH === 1e9 ? 0 : minH).toFixed(1), outside: outside, state: Game.state };
+  });
+  const shot = async (name, title, detail) => {
+    await sleep(240);
+    const m = await measure();
+    check(name + ' cabinet renders with hotspots inside viewport and no horizontal overflow', m.n > 0 && m.outside === 0 && !(await overflow()), JSON.stringify(m));
+    await snap(name, { group: 'Portrait Cabinets', title: title, detail: detail || JSON.stringify({ state: m.state, hot: m.n, minDrawnCss: m.minW + 'x' + m.minH, buffer: m.vw + 'x' + m.vh }) });
+  };
+  await page.goto(baseUrl + '/', { waitUntil: 'load', timeout: 120000 });
+  await waitFor(() => window.Game && Game.g && Game.state === 'title', null, 120000);
+  await sleep(450);
+  rec.views.push({ name: view.name, vw: await page.evaluate(() => window.Viewport.w), vh: await page.evaluate(() => window.Viewport.h), mobile: await page.evaluate(() => window.Viewport.mobile) });
+  const reset = async () => {
+    await page.evaluate(() => {
+      if (window.Extras && Extras.active && Extras.active()) Extras.close();
+      if (window.IslandDiorama && IslandDiorama.active()) IslandDiorama.leave();
+      Game.g.mode = 'sail'; Game.g.state = 'play'; Game.g.dialog = null;
+    });
+    await sleep(90);
+  };
+
+  await reset(); await page.evaluate(() => { Game.g.state = 'shop'; Game.g.shopCat = 0; Game.g.shopSel = 0; Game.g.shopScroll = 0; });
+  await shot('cab-shop', 'Shop - preview action plate + CLOSE MARKET footer');
+
+  await reset(); await page.evaluate(() => { Game.g.state = 'map'; Game.g.mapTab = 0; Game.g.mapFrom = 'play'; Game.g.chartFollow = false; Game.g.mapPopup = null; Game.g.mapSel = null; });
+  await shot('cab-chart', 'Chart - anchored CLOSE CHART footer + top CLOSE');
+
+  await reset(); await page.evaluate(() => { Game.g.state = 'tavern'; });
+  await shot('cab-tavern', 'Tavern - anchored footer, scroll, founder reset entry');
+
+  await reset(); await page.evaluate(() => { Game.g.state = 'tally'; Game.g.tally = { base: 420, total: 525, personal: 315, hoard: 210, rep: 60, coOpPct: 25, mateBonus: 45, mateName: 'MATE' }; });
+  await shot('cab-tally', 'Turn-in Tally - native portrait ledger');
+
+  await reset(); await page.evaluate(() => { Game.g.state = 'crew'; });
+  await shot('cab-crew', 'Crew - native portrait ledger');
+
+  await reset(); await page.evaluate(() => { Game.g.state = 'voyage'; });
+  await shot('cab-voyage', 'Voyage - native portrait board');
+
+  await reset(); await page.evaluate(() => { Game.g.state = 'restore'; });
+  await shot('cab-restore', 'K-11 Restoration - native portrait cabinet');
+
+  await reset(); await page.evaluate(() => { if (window.Cmd && Cmd.open) Cmd.open(); else Game.g.state = 'commend'; });
+  await shot('cab-commend', 'Commendations - native portrait ledger');
+
+  await reset(); await page.evaluate(() => { if (window.Emissary && Emissary.open) Emissary.open(); else Game.g.state = 'emissary'; });
+  await shot('cab-emissary', 'Emissary Table - native portrait cabinet');
+
+  await reset(); await page.evaluate(() => { if (window.Extras) Extras.open('talltales'); });
+  await shot('cab-log', 'Log / Tall Tales - native portrait mobile log');
+
+  await reset();
+  await page.evaluate(() => {
+    if (window.IslandDiorama && IslandDiorama.active()) IslandDiorama.leave();
+    IslandDiorama.enter('g16-plunder-valley', 'plunder');
+  });
+  await waitFor(() => { const st = IslandDiorama.state(); return Game.g.mode === 'diorama' && st.data && st.rec && st.rec.state === 'ready' && !st.loading && !st.intro; }, null, 60000);
+  await sleep(240);
+  await page.evaluate(() => { IslandDiorama.focusHotspot('captain'); IslandDiorama.pressA(); });
+  await waitFor(() => window.Minigame && Minigame.active() && Minigame.state().phase === 'play', null, 8000);
+  await sleep(240);
+  const duelM = await page.evaluate(() => { const s = Minigame.state(); return { active: Minigame.active(), kind: s.kind, phase: s.phase, aims: (s.aims || []).length, audit: Minigame.layoutAudit ? Minigame.layoutAudit(window.innerWidth, window.innerHeight) : null }; });
+  check('cab-duel minigame active with native portrait layout, no horizontal overflow', duelM.active && duelM.phase === 'play' && !(await overflow()), JSON.stringify(duelM));
+  await snap('cab-duel', { group: 'Portrait Cabinets', title: 'Captain Duel - native portrait minigame', detail: JSON.stringify(duelM) });
+  await page.evaluate(() => { if (Minigame.active()) Minigame.close(); if (IslandDiorama.state().challenge) IslandDiorama.pressB(); });
+  await sleep(160);
+
+  check('no horizontal overflow at end of cabinet pass', !(await overflow()));
+  await context.close();
+}
+
 const serverInfo = await startServer();
 fs.mkdirSync(OUT, { recursive: true });
 const rec = { when: new Date().toISOString(), views: [], shots: [], captures: [], checks: [], defects: [], before: null, errors: { page: [], console: [], http: [] } };
@@ -591,6 +746,11 @@ try {
     if (!hasFilter(ONLY_SHORTS, view.short)) continue;
     console.log('audit ' + view.name + ' ...');
     await runView(browser, view, serverInfo.url, rec);
+  }
+  for (const view of CAB_VIEWS) {
+    if (!hasFilter(ONLY_SHORTS, view.short)) continue;
+    console.log('cabinets ' + view.name + ' ...');
+    await runCabinetView(browser, view, serverInfo.url, rec);
   }
 } catch (e) {
   rec.errors.page.push('harness: ' + String((e && e.stack) || e));

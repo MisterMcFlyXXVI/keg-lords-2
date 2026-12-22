@@ -266,17 +266,17 @@
     });
     if (port) {
       for (var ti = 0; ti < tabs.length; ti++) {
-        var tx = x + (ti % 3) * 157, ty = y + Math.floor(ti / 3) * 60;
-        Screens.btn(ctx, tabs[ti].label, tx, ty, 150, 56, tabs[ti].on);
-        hot.push({ x: tx, y: ty, w: 150, h: 56, fn: tabs[ti].hot.fn });
+        var tx = x + (ti % 3) * 157, ty = y + Math.floor(ti / 3) * 64;
+        Screens.btn(ctx, tabs[ti].label, tx, ty, 150, 60, tabs[ti].on);
+        hot.push({ x: tx, y: ty, w: 150, h: 60, fn: tabs[ti].hot.fn });
       }
-      y += 122;
+      y += 130;
     } else {
       Screens.actions(ctx, sh, tabs, 0, { bh: 38, gap: 2 });
     }
     var rows = LIST.filter(function (c) { return c.g === GROUPS[V.tab][0]; });
     if (V.sel >= rows.length) V.sel = 0;
-    var rh = port ? 92 : 60, gap = port ? 6 : 4, pagerH = port ? 56 : 40;
+    var rh = port ? 92 : 60, gap = port ? 6 : 4, pagerH = port ? 60 : 40;
     var nextH = port ? 70 : 0;
     var per = Math.max(1, Math.floor((bottom - y - pagerH - 8 - (nextH ? nextH + 8 : 0) + gap) / (rh + gap)));
     var first = Math.floor(V.sel / per) * per;

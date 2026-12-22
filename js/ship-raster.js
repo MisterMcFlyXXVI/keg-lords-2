@@ -102,25 +102,62 @@
   function mixc(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
   function mulc(a, f) { return [Math.min(255, a[0] * f), Math.min(255, a[1] * f), Math.min(255, a[2] * f)]; }
   var RECOLOR = { 2: 1, 3: 1, 4: 1, 6: 1, 7: 1, 8: 1, 9: 1 };   /* crimson, ghostly teal, ashen char, krakenbone, emberforge, admiral gilt, moonwake spectre */
+  /* v254 explicit 4-tone timber ramps for the two paid collector liveries. Every class hull (sloop /
+     brigantine / galleon) is remapped onto its OWN class art with these ramps, so livery 8 never falls
+     back to plain oak and livery 9 never borrows the fixed 192x144 'ghost' hull. */
+  var LIVERY_RAMP = {
+    8: { dark: '#0b1626', mid: '#14284a', lit: '#24457a', hi: '#f9c74f', trim: '#f9c74f' },   /* ADMIRAL'S GILT: navy hull, gold trim */
+    9: { dark: '#2c3a54', mid: '#5a6a8a', lit: '#93a9cc', hi: '#e6f0ff', trim: '#b8d8ff' }    /* MOONWAKE SPECTRE: moonlit silver hull */
+  };
   var RECACHE = {};
+  /* v254: the painted hull masters ship a lavender/violet wash under the waterline that reads as a
+     magenta wake patch over the teal sea. Rewrite those wash pixels onto the sea-foam ramp once per
+     hull (cached), keeping warm timber, lanterns and glass untouched. */
+  var CLEAN_HULL = {};
+  var FOAM_RAMP = [[42, 106, 134], [63, 143, 168], [127, 196, 216], [200, 238, 248]];
+  function cleanHull(im, name) {
+    if (!im) return im;
+    var key = name || '';
+    if (CLEAN_HULL[key] !== undefined) return CLEAN_HULL[key];
+    try {
+      var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
+      if (!w || !h) return im;
+      var c = document.createElement('canvas'); c.width = w; c.height = h;
+      var x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+      x.drawImage(im, 0, 0, w, h);
+      var id = x.getImageData(0, 0, w, h), d = id.data, changed = false;
+      var band = Math.round(h * (116 / 144));   /* waterline wash band of the 144px master cell */
+      for (var yy = band; yy < h; yy++) for (var xx = 0; xx < w; xx++) {
+        var i = (yy * w + xx) * 4; if (!d[i + 3]) continue;
+        var r = d[i], g = d[i + 1], b = d[i + 2];
+        if (!(b > r + 8 && r > g + 8 && b > g + 18)) continue;
+        var lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        var f = lum < 88 ? FOAM_RAMP[0] : lum < 138 ? FOAM_RAMP[1] : lum < 190 ? FOAM_RAMP[2] : FOAM_RAMP[3];
+        d[i] = f[0]; d[i + 1] = f[1]; d[i + 2] = f[2]; changed = true;
+      }
+      if (changed) x.putImageData(id, 0, 0);
+      CLEAN_HULL[key] = changed ? c : im;
+    } catch (e) { CLEAN_HULL[key] = im; }
+    return CLEAN_HULL[key];
+  }
   function hullImage(hullName, liv, hullSet) {
     /* v167: a themed hull set resolves its own per-class raster (lazy-loaded on first draw) */
     if (hullSet) {
       var hs = img('hull-' + hullSet + '-' + hullName);
-      return (hs && hs.naturalWidth) ? hs : null;
+      return (hs && hs.naturalWidth) ? cleanHull(hs, 'hull-' + hullSet + '-' + hullName) : null;
     }
-    var base = img('hull-' + hullName);
+    var base = cleanHull(img('hull-' + hullName), 'hull-' + hullName);
     if (!base) return null;
     if (!RECOLOR[liv] || !window.Art || !Art.LIVERIES) return base;
     var key = hullName + ':' + liv;
     if (RECACHE[key] !== undefined) return RECACHE[key];
-    var L = Art.LIVERIES[liv] || Art.LIVERIES[0];
+    var L = Art.LIVERIES[liv] || Art.LIVERIES[0], ramp = LIVERY_RAMP[liv];
     var cv = document.createElement('canvas'); cv.width = MASTER_W; cv.height = MASTER_H;
     var c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
     c.drawImage(base, 0, 0, MASTER_W, MASTER_H);
     var id = c.getImageData(0, 0, MASTER_W, MASTER_H), d = id.data;
-    var hullC = hex(L.hull), trimC = hex(L.trim || '#f4d58d');
-    var darkC = mulc(hullC, 0.48), litC = mixc(hullC, trimC, 0.42);
+    var hullC = hex(ramp ? ramp.mid : L.hull), trimC = hex(ramp ? ramp.trim : (L.trim || '#f4d58d'));
+    var darkC = ramp ? hex(ramp.dark) : mulc(hullC, 0.48), litC = ramp ? hex(ramp.lit) : mixc(hullC, trimC, 0.42);
     for (var i = 0; i < d.length; i += 4) {
       if (!d[i + 3]) continue;
       var r = d[i], g = d[i + 1], b = d[i + 2];
@@ -130,7 +167,7 @@
       if (lum < 20) continue;
       var t = Math.max(0, Math.min(1, (lum - 32) / 142));
       var col = t < 0.5 ? mixc(darkC, hullC, t / 0.5) : mixc(hullC, litC, (t - 0.5) / 0.5);
-      if (lum > 168) col = mixc(col, trimC, 0.5);
+      if (lum > 168) col = ramp ? mixc(hex(ramp.hi), trimC, 0.35) : mixc(col, trimC, 0.5);
       d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2];
     }
     c.putImageData(id, 0, 0);
@@ -174,6 +211,8 @@
     var liv = (opt && opt.livery !== undefined) ? (opt.livery | 0) : (spec.livery | 0);
     var L = (window.Art && Art.LIVERIES && Art.LIVERIES[liv]) || null;
     var name = String((L && L.name) || '').toUpperCase();
+    if (liv === 8) return 'sovereign';   /* ADMIRAL'S GILT fittings */
+    if (liv === 9) return 'kraken';      /* MOONWAKE SPECTRE cold-light fittings */
     if (/VAULT/.test(name)) return 'vault-13-pioneer';
     if (/ANGEL|DISTILL|BARRELHOUSE/.test(name)) return 'angels-share';
     if (/ASHEN|CRIMSON|EMBER|SEA DOG|PHOENIX/.test(name)) return 'ashen-dragon';
@@ -228,6 +267,8 @@
   }
   /* the legacy single-set view (the sail + bow theme) */
   function setForSpec(spec, opt) { return setsForSpec(spec, opt).sails; }
+  /* true when a livery uses one of the explicit collector timber ramps (8 = ADMIRAL'S GILT, 9 = MOONWAKE SPECTRE) */
+  function hasLiveryRamp(liv) { return !!LIVERY_RAMP[liv | 0]; }
   function hullForSpec(spec, opt) {
     if (opt && opt.hull) return opt.hull;
     if (spec && spec.hullKey) return spec.hullKey;
@@ -387,15 +428,18 @@
     if (opt.wake) {
       var back = lay.bounds[2] - PIVOT_X;
       var wdir = opt.flip ? -1 : 1;
+      /* v254: a soft fading foam trail (teal/bone dashes shrinking astern). No opaque dark bars, so the
+         wake never reads as a strip of floating box debris across the open sea. */
       for (var wi = 0; wi < 8; wi++) {
         var wx = Math.round(sx + wdir * (back - 8 + wi * 8) * s);
         var ww2 = Math.max(2, Math.round((9 - (wi >> 1) * 2) * s));
         var wy2 = Math.round(sy + (wy - 1) * s + (wi & 1));
-        ctx.fillStyle = 'rgba(9,34,48,.34)';
-        ctx.fillRect(wx, wy2 + fr2, ww2 + 2, 1);
-        ctx.fillStyle = wi % 2 ? 'rgba(233,251,255,.62)' : 'rgba(202,240,248,.42)';
-        ctx.fillRect(wx, wy2, ww2, Math.max(1, Math.round(fr2 * 0.6)));
-        if (wi % 3 === 0) { ctx.fillStyle = 'rgba(202,240,248,.38)'; ctx.fillRect(wx + ww2 + 1, wy2 + (wi & 1), 2, 1); ctx.fillRect(wx - 3, wy2 + 1, 1, 1); }
+        var fade = 1 - wi / 9;
+        ctx.fillStyle = 'rgba(160,220,236,' + (0.34 * fade).toFixed(2) + ')';
+        ctx.fillRect(wx, wy2 + 1, Math.max(2, Math.round(ww2 * 0.8)), 1);
+        ctx.fillStyle = wi < 3 ? 'rgba(233,251,255,.62)' : 'rgba(202,240,248,' + (0.5 * fade).toFixed(2) + ')';
+        ctx.fillRect(wx, wy2, Math.max(2, Math.round(ww2 * fade)), Math.max(1, Math.round(fr2 * 0.4)));
+        if (wi % 3 === 0) { ctx.fillStyle = 'rgba(202,240,248,.36)'; ctx.fillRect(wx + ww2 + 1, wy2 + (wi & 1), 2, 1); ctx.fillRect(wx - 3, wy2 + 1, 1, 1); }
       }
     }
     return { x: Math.round(sx + mid * s), y: Math.round(sy + wy * s), half: half * s, stern: (lay.bounds[2] - PIVOT_X) * s };
@@ -836,6 +880,7 @@
     MASTER_W: MASTER_W, MASTER_H: MASTER_H, PIVOT_X: PIVOT_X, PIVOT_Y: PIVOT_Y,
     SET_KEYS: SET_KEYS, NEW_SET_KEYS: NEW_SET_KEYS, HULL_KEYS: HULL_KEYS, LAYOUT: LAYOUT, PART_SET: PART_SET,
     preload: preload, preloadSpec: preloadSpec, frame: frame, setForSpec: setForSpec, setsForSpec: setsForSpec, hullForSpec: hullForSpec,
+    LIVERY_RAMP: LIVERY_RAMP, hasLiveryRamp: hasLiveryRamp,
     station: station, draw: draw, drawHull: drawHull, water: water, seaScene: seaScene, gulls: gulls, img: img
   };
 })();

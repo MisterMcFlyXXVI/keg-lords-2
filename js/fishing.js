@@ -473,12 +473,6 @@
     }
   }
 
-  function drawRailOld(ctx, t) {
-    R(ctx, 0, 258, 170, 62, '#1b110c'); R(ctx, 0, 260, 168, 60, '#8b5a2b'); R(ctx, 0, 260, 168, 3, '#a9743f');
-    for (var i = 8; i < 168; i += 20) R(ctx, i, 264, 1, 56, '#6b3f1d');
-    R(ctx, 0, 244, 170, 5, '#1b110c'); R(ctx, 0, 245, 168, 3, '#a9743f');
-    for (var p = 6; p < 168; p += 30) { R(ctx, p, 246, 5, 16, '#1b110c'); R(ctx, p + 1, 247, 3, 14, '#8b5a2b'); }
-  }
   /* ---- GBA rail-fishing backdrop kit: Bayer-dithered sky/sea, clouds, islands, swells ---- */
   var BAY4 = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
   function bayAt(x, y) { return BAY4[y & 3][x & 3]; }
@@ -759,7 +753,17 @@
     Art.panel(ctx, vw - 100, 6, 94, 28, 'dark');
     T(ctx, F.ctx.storm ? 'STORM' : F.ctx.night ? 'NIGHT' : 'DAYTIME', vw - 12, 11, F.ctx.storm ? 'red' : 'white', 'right');
     T(ctx, 'BAG ' + Extras.S().bag.length + '/48', vw - 12, 22, 'grey', 'right');
-    btn(hot, ctx, 6, 40, port ? 64 : 58, port ? 26 : 22, 'BACK', function () { Extras.close(); });
+    btn(hot, ctx, 6, 40, 64, port ? 26 : 22, 'BACK [B]', function () { Extras.close(); });
+    /* on-canvas A/B legend: casting, hooking, reeling and leaving are always readable in every phase */
+    var legLine = F.phase === 'ready' ? '[A] CAST THE LINE'
+      : F.phase === 'cast' ? 'CASTING...'
+      : F.phase === 'wait' ? (F.wait > 1.4 ? '[A] REEL IN EARLY' : 'WAITING FOR A BITE')
+      : F.phase === 'bite' ? '[A] HOOK IT!'
+      : '[A] HOLD TO REEL';
+    var legX = Math.max(202, Math.round((vw - 176) / 2));
+    Art.panel(ctx, legX, 6, 176, 28, 'dark');
+    T(ctx, legLine, legX + 88, 11, F.phase === 'bite' ? 'red' : 'gold', 'center');
+    T(ctx, '[B] BACK TO THE HELM', legX + 88, 21, 'steel', 'center');
     var msg = { ready: '[A] CAST THE LINE', cast: '', wait: 'WAITING FOR A BITE...', bite: '[A] NOW! HOOK IT!', fight: '' }[F.phase];
     var msgCol = F.phase === 'bite' ? 'red' : 'ink';
     if (msg) {
@@ -1116,262 +1120,6 @@
   GALLEY.B = function () { if (Q && Q.pan) { Q.pan.e.cook = 0; Q.pan = null; sfx('ui'); } else Extras.close('deck'); };
   GALLEY.back = function () { Extras.close('deck'); };
   GALLEY.tap = function () { };
-
-  function drawFoodOld(ctx, x, y, e, st, t) {
-    var cols = [['#e8b4a0', '#f5d2c4'], ['#c28a4a', '#e0b06a'], ['#d4a017', '#f9c74f'], ['#1b110c', '#2a2a2a']][st];
-    for (var j = -4; j <= 4; j++) { var half = Math.round(11 * Math.sqrt(1 - (j * j) / 20)); R(ctx, x - half, y + j, half * 2, 1, j < 0 ? cols[1] : cols[0]); }
-    if (st === 1) for (var m = -8; m < 9; m += 4) R(ctx, x + m, y - 3, 1, 6, '#6b3f1d');
-    if (st === 2 && Math.floor(t * 6) % 2) { R(ctx, x - 6, y - 5, 1, 1, '#fff'); R(ctx, x + 5, y - 3, 1, 1, '#fff'); }
-    if (e.kind === 'fish' && st < 3) R(ctx, x + 6, y - 1, 2, 2, '#1b110c');
-  }
-  /* Portrait galley: full-height cabin scene, large skillet, clear doneness gauge,
-     raw-store picker and thumb-sized action buttons above the touch controls. */
-  function drawGalleyMobileOld(ctx, g, hot) {
-    var vw = (window.Viewport && Viewport.w) || W, vh = (window.Viewport && Viewport.h) || 1039;
-    var t = Q.t;
-    function MT(s, x, y, col, al, sh) {
-      Art.text(ctx, s, x, y, { color: col || 'white', align: al, scale: 2, shadow: sh === undefined ? 'dark' : sh });
-    }
-    /* plank walls and beams */
-    R(ctx, 0, 0, vw, vh, '#4a2c17');
-    for (var y = 0; y < vh; y += 22) {
-      R(ctx, 0, y, vw, 21, (y / 22) % 2 ? '#5a3a1f' : '#523219');
-      R(ctx, 0, y + 21, vw, 1, '#2f1a0d');
-      for (var x = (y / 22) % 2 ? 48 : 24; x < vw; x += 96) R(ctx, x, y, 1, 21, '#2f1a0d');
-    }
-    [0, 154, 314, 468].forEach(function (bx) { R(ctx, bx, 0, 12, vh, '#2f1a0d'); R(ctx, bx + 1, 0, 3, vh, '#6b3f1d'); R(ctx, bx + 11, 0, 1, vh, '#24150a'); });
-    /* top header */
-    Art.panel(ctx, 8, 72, 300, 64, 'dark');
-    MT('BELOW DECK - GALLEY', 18, 82, 'gold', 'left', 'dark');
-    var pv = Extras.S().prov, pmk = pv && Extras.PROV[pv.kind];
-    var pl = pmk ? 'READY: ' + pmk.name + (pv.q < 1 ? ' (SEARED)' : '') : 'NO MEAL READY';
-    MT(Viewport.clipText(pl, 22), 18, 104, pmk ? 'green' : 'grey', 'left', 'dark');
-    var stNow = Q.pan ? stageOf(Q.pan.t) : -1, stNames = ['RAW', 'SEARED', 'GOLDEN', 'BURNT'];
-    Art.panel(ctx, 316, 72, 156, 64, 'dark');
-    MT('PAN', 328, 82, 'steel', 'left', 'dark');
-    MT(Q.pan ? stNames[stNow] : 'EMPTY', 328, 104, Q.pan ? (stNow === 2 ? 'gold' : stNow === 3 ? 'red' : 'white') : 'grey', 'left', 'dark');
-    /* porthole with rolling sea view */
-    disc(ctx, 240, 190, 52, '#1b110c'); disc(ctx, 240, 190, 48, '#c9a227'); disc(ctx, 240, 190, 43, '#0b2a3f');
-    for (var py = -40; py <= 40; py++) {
-      var hw = Math.floor(Math.sqrt(40 * 40 - py * py));
-      var wc = py < 4 ? '#63c7dd' : ((py + Math.floor(t * 7)) % 9 < 3 ? '#2a8fb0' : '#1f6f8b');
-      R(ctx, 240 - hw, 190 + py, hw * 2 + 1, 1, wc);
-    }
-    disc(ctx, 224, 166, 5, '#caf0f8'); R(ctx, 214, 189, 52, 2, '#c9a227'); R(ctx, 239, 154, 2, 72, '#c9a227'); R(ctx, 241, 154, 1, 72, '#8a6a22');
-    /* iron stove with glowing firebox */
-    R(ctx, 104, 300, 272, 178, '#1b110c'); R(ctx, 108, 304, 264, 170, '#2a2f38'); R(ctx, 108, 304, 264, 4, '#4a5366');
-    for (var sx2 = 0; sx2 < 264; sx2 += 24) R(ctx, 108 + sx2, 312, 1, 154, '#1e222b');
-    R(ctx, 164, 418, 152, 42, '#0c0f14'); R(ctx, 172, 426, 136, 26, Math.floor(t * 6) % 2 ? '#e85d04' : '#c2351a');
-    R(ctx, 190, 432, 100, 14, Math.floor(t * 9) % 2 ? '#ffba08' : '#ff9e1b'); R(ctx, 220, 437, 40, 4, '#fff275');
-    /* cast-iron skillet */
-    disc(ctx, 240, 388, 84, '#1b110c'); disc(ctx, 240, 388, 80, '#2a2f38'); disc(ctx, 240, 388, 68, '#0c0f14');
-    var panBurn = Q.pan && stageOf(Q.pan.t) === 3;
-    disc(ctx, 240, 388, 62, panBurn ? '#2a1a12' : '#1a1e24');
-    R(ctx, 316, 378, 150, 18, '#1b110c'); R(ctx, 318, 381, 144, 12, '#2a2f38'); R(ctx, 318, 381, 144, 3, '#4a5366'); R(ctx, 430, 380, 44, 16, '#14100c');
-    if (Q.pan) {
-      var st = stageOf(Q.pan.t);
-      ctx.save(); ctx.translate(240, 386); ctx.scale(3, 3); drawFood(ctx, 0, 0, Q.pan.e, st, t); ctx.restore();
-      /* rising steam or dark smoke, flat dithered pixels */
-      var burn = st === 3;
-      for (var w = 0; w < 9; w++) {
-        var ph = (t * 0.42 + w / 9) % 1;
-        var wx = Math.round(240 + Math.sin(t * 1.8 + w * 1.3) * (22 + ph * 18) + (w % 3 - 1) * 22);
-        var wy = Math.round(360 - ph * 120);
-        var pc = burn ? (ph < 0.5 ? '#4a4f57' : '#2a2f38') : (ph < 0.4 ? '#f4f7ff' : ph < 0.75 ? '#c8dbe4' : '#8fa9b8');
-        var sz = ph < 0.3 ? 4 : ph < 0.65 ? 6 : 8;
-        for (var yy = 0; yy < sz; yy++) for (var xx = 0; xx < sz; xx++) {
-          if (((xx + yy + w) & 1) === 0 || ph < 0.3) R(ctx, pc, wx + xx - (sz >> 1), wy + yy - (sz >> 1), 1, 1);
-        }
-      }
-      /* sizzling oil sparks */
-      for (var sp = 0; sp < 9; sp++) {
-        var spp = (t * 2.2 + sp * 0.17) % 1;
-        var spx = 240 + Math.round(Math.cos(sp * 2.3) * (36 + sp * 4) * spp) + Math.round(Math.sin(t * 5 + sp) * 4);
-        var spy = 380 - Math.round(Math.sin(spp * Math.PI) * (26 + (sp % 3) * 10));
-        if (sp % 2) R(ctx, spp < 0.5 ? '#fff275' : '#ff9e1b', spx, spy, 2, 2);
-        else R(ctx, spp < 0.5 ? '#ffffff' : '#ffd166', spx, spy, 1, 1);
-      }
-    }
-    /* doneness gauge */
-    Art.panel(ctx, 8, 524, 464, 106, 'dark');
-    MT('DONENESS', 20, 534, 'steel', 'left', 'dark');
-    MT(Q.pan ? 'PULL IN THE GOLD WINDOW' : 'PLACE A RAW ITEM', 458, 534, Q.pan ? 'gold' : 'grey', 'right', 'dark');
-    var total = 7.6, barX = 24, barW = 432, barY = 558, barH = 20;
-    var names = ['RAW', 'SEARED', 'GOLDEN', 'BURNT'], cc = ['#e8b4a0', '#c28a4a', '#f9c74f', '#b2451a'];
-    for (var s2 = 0; s2 < 4; s2++) {
-      var a0 = STAGE_AT[s2] / total, a1 = (s2 < 3 ? STAGE_AT[s2 + 1] : total) / total;
-      var x0 = barX + Math.round(barW * a0), x1 = barX + Math.round(barW * a1);
-      R(ctx, x0, barY, Math.max(3, x1 - x0 - 1), barH, cc[s2]);
-      R(ctx, x0, barY, Math.max(3, x1 - x0 - 1), 2, s2 === 2 ? '#fffbe0' : cc[Math.min(3, s2 + 1)]);
-      if (s2 === 2) { R(ctx, x0, barY - 3, x1 - x0 - 1, 2, '#ffffff'); R(ctx, x0, barY + barH + 1, x1 - x0 - 1, 2, '#ffffff'); }
-      MT(names[s2], Math.round((x0 + x1) / 2), barY + barH + 8, s2 === 2 ? 'gold' : 'steel', 'center', 'dark');
-    }
-    R(ctx, barX - 2, barY - 2, barW + 4, 2, '#10141f'); R(ctx, barX - 2, barY + barH, barW + 4, 2, '#10141f');
-    R(ctx, barX - 2, barY, 2, barH, '#10141f'); R(ctx, barX + barW, barY, 2, barH, '#10141f');
-    if (Q.pan) {
-      var px2 = barX + Math.round(barW * Math.min(1, Q.pan.t / total));
-      R(ctx, px2 - 2, barY - 6, 5, barH + 12, '#10141f'); R(ctx, px2 - 1, barY - 5, 3, barH + 10, '#ffffff');
-    }
-    if (Q.msgT > 0) MT(Viewport.clipText(Q.msg, 34), 240, 610, 'gold', 'center', 'dark');
-    else MT(Q.pan ? (stNow === 2 ? 'NOW: PULL IT' : 'WAIT FOR GOLDEN') : 'TAP PLACE PAN TO COOK', 240, 610, 'steel', 'center', 'dark');
-    /* raw stores picker */
-    Art.panel(ctx, 8, 642, 464, 126, 'dark');
-    MT('RAW STORES (L/R)', 20, 650, 'teal', 'left', 'dark');
-    var l = cooklist();
-    if (!l.length) {
-      MT('NOTHING RAW TO COOK', 240, 700, 'grey', 'center', 'dark');
-    } else {
-      Q.sel = clamp(Q.sel, 0, l.length - 1);
-      var e = l[Q.sel];
-      R(ctx, 20, 674, 88, 80, '#10141f'); R(ctx, 22, 676, 84, 76, '#16222c'); R(ctx, 22, 676, 84, 2, '#2c4a5c');
-      if (e.kind === 'fish' && BY[e.id]) drawFish(ctx, 64, 716, BY[e.id], e.tr, false, t, 2);
-      else {
-        R(ctx, 42, 694, 44, 48, e.kind === 'fruit' ? '#e85d04' : '#8a3f20');
-        R(ctx, 48, 698, 12, 38, e.kind === 'fruit' ? '#ffb703' : '#c07040');
-        R(ctx, 42, 694, 44, 4, e.kind === 'fruit' ? '#fff3b0' : '#e0a878');
-        R(ctx, 50, 688, 8, 7, '#3a6a2a');
-      }
-      MT(Viewport.clipText(itemName(e), 17), 120, 676, e.tr ? 'gold' : 'white', 'left', 'dark');
-      var pk = provKind(e);
-      MT(Viewport.clipText(pk && Extras.PROV[pk] ? Extras.PROV[pk].name : '', 17), 120, 698, 'green', 'left', 'dark');
-      MT('ITEM ' + (Q.sel + 1) + ' OF ' + l.length, 120, 720, 'steel', 'left', 'dark');
-      Art.panel(ctx, 336, 704, 58, 56, 'hud'); MT('<', 365, 722, 'gold', 'center', 'dark');
-      Art.panel(ctx, 400, 704, 58, 56, 'hud'); MT('>', 429, 722, 'gold', 'center', 'dark');
-      hot.push({ x: 336, y: 704, w: 58, h: 56, fn: function () { GALLEY.nav('left'); } });
-      hot.push({ x: 400, y: 704, w: 58, h: 56, fn: function () { GALLEY.nav('right'); } });
-    }
-    /* primary actions: 3 x 150x58 buttons above the DOM touch pads */
-    var actions = [
-      { label: Q.pan ? 'PULL PAN' : 'PLACE PAN', col: 'gold', fn: function () { GALLEY.A(); } },
-      { label: 'PLAY', col: 'teal', fn: function () { Extras.open('play'); } },
-      { label: 'BACK', col: 'bone', fn: function () { Extras.close('deck'); } }
-    ];
-    for (var bi = 0; bi < actions.length; bi++) {
-      var bx2 = 12 + bi * 155, by2 = 780;
-      Art.panel(ctx, bx2, by2, 150, 58, 'hud');
-      MT(actions[bi].label, bx2 + 75, by2 + 22, actions[bi].col, 'center', 'dark');
-      hot.push({ x: bx2, y: by2, w: 150, h: 58, fn: actions[bi].fn });
-    }
-  }
-  GALLEY.drawOld = function (ctx, g, hot) {
-    if (!Q) return;
-    if (window.Viewport && Viewport.portrait) return drawGalleyMobile(ctx, g, hot);
-    var t = Q.t;
-    /* landscape mobile centres the 480x320 cabin in the wider buffer and fills the side walls */
-    var land = window.Viewport && Viewport.landscape;
-    var ox = land ? Math.round((Viewport.w - W) / 2) : 0, h0 = hot.length;
-    if (land) {
-      var vw = Viewport.w, vh = Viewport.h, yy0, fx0, bx0;
-      R(ctx, 0, 0, vw, 220, '#4a2c17');
-      for (yy0 = 0; yy0 < 220; yy0 += 14) {
-        R(ctx, 0, yy0, vw, 13, (yy0 / 14) % 2 ? '#5a3a1f' : '#523219');
-        R(ctx, 0, yy0 + 13, vw, 1, '#2f1a0d');
-        for (bx0 = (yy0 / 14) % 2 ? 30 : 70; bx0 < vw; bx0 += 120) R(ctx, bx0, yy0, 1, 13, '#2f1a0d');
-      }
-      R(ctx, 0, 220, vw, 100, '#3a2412');
-      for (fx0 = 0; fx0 < vw; fx0 += 40) R(ctx, fx0, 220, 1, 100, '#24150a');
-      R(ctx, 0, 220, vw, 3, '#1b110c');
-      ctx.save(); ctx.translate(ox, 0);
-    }
-    /* cabin walls and floor, flat wood tones */
-    R(ctx, 0, 0, W, 220, '#4a2c17');
-    for (var y = 0; y < 220; y += 14) { R(ctx, 0, y, W, 13, (y / 14) % 2 ? '#5a3a1f' : '#523219'); R(ctx, 0, y + 13, W, 1, '#2f1a0d'); for (var x = (y / 14) % 2 ? 30 : 70; x < W; x += 120) R(ctx, x, y, 1, 13, '#2f1a0d'); }
-    R(ctx, 0, 220, W, 100, '#3a2412');
-    for (var fx = 0; fx < W; fx += 40) R(ctx, fx, 220, 1, 100, '#24150a');
-    R(ctx, 0, 220, W, 3, '#1b110c');
-    /* beams */
-    [0, 160, 320, 470].forEach(function (bx) { R(ctx, bx, 0, 12, 220, '#2f1a0d'); R(ctx, bx + 1, 0, 3, 220, '#6b3f1d'); });
-    /* porthole */
-    disc(ctx, 240, 70, 36, '#1b110c'); disc(ctx, 240, 70, 33, '#c9a227'); disc(ctx, 240, 70, 28, '#0b2a3f');
-    for (var py = -26; py <= 26; py++) { var hw = Math.floor(Math.sqrt(28 * 28 - py * py)); var wc = py < 2 ? '#48cae4' : (py + Math.floor(t * 6)) % 6 < 2 ? '#2a8fb0' : '#1f6f8b'; R(ctx, 240 - hw, 70 + py, hw * 2 + 1, 1, wc); }
-    disc(ctx, 228, 52, 3, '#caf0f8');
-    R(ctx, 211, 69, 58, 2, '#c9a227'); R(ctx, 239, 41, 2, 58, '#c9a227');
-    /* hanging lantern */
-    var sw = Math.round(Math.sin(t * 1.4) * 3);
-    R(ctx, 360 + sw, 0, 1, 30, '#1b110c'); R(ctx, 354 + sw, 30, 13, 16, '#1b110c'); R(ctx, 356 + sw, 32, 9, 12, Math.floor(t * 8) % 2 ? '#ffd166' : '#f9c74f'); R(ctx, 359 + sw, 36, 3, 5, '#fff3b0');
-    /* map table (left) */
-    R(ctx, 20, 168, 130, 14, '#1b110c'); R(ctx, 22, 170, 126, 11, '#8b5a2b'); R(ctx, 22, 170, 126, 2, '#a9743f');
-    R(ctx, 30, 182, 8, 38, '#2f1a0d'); R(ctx, 132, 182, 8, 38, '#2f1a0d');
-    R(ctx, 34, 158, 90, 12, '#1b110c'); R(ctx, 35, 159, 88, 10, '#e8d5a7'); R(ctx, 35, 159, 88, 2, '#f2e3bf');
-    for (var rt = 0; rt < 8; rt++) R(ctx, 42 + rt * 9, 164 - (rt % 3), 4, 1, '#c1121f');
-    R(ctx, 108, 161, 1, 1, '#241811'); disc(ctx, 112, 164, 3, '#c9a227');
-    T(ctx, "SHIP'S MAP TABLE", 85, 190, 'grey', 'center');
-    /* pet perch (middle) */
-    R(ctx, 200, 196, 70, 24, '#1b110c'); R(ctx, 202, 198, 66, 20, '#6b3f1d'); R(ctx, 206, 192, 58, 10, '#a4161a'); R(ctx, 206, 192, 58, 2, '#c93b2b'); R(ctx, 204, 202, 62, 2, '#a9743f');
-    T(ctx, 'PET PERCH', 235, 184, 'grey', 'center');
-    if (Extras.S().pets.active && window.Pets) Pets.draw(ctx, 235, 196, Extras.S().pets.active, 'sleep', t, false);
-    /* stove + skillet (right) */
-    R(ctx, 330, 160, 130, 70, '#1b110c'); R(ctx, 332, 162, 126, 66, '#2a2f38'); R(ctx, 332, 162, 126, 3, '#4a5366');
-    for (var ri2 = 0; ri2 < 126; ri2 += 18) R(ctx, 332 + ri2, 168, 1, 58, '#1e222b');
-    R(ctx, 346, 196, 98, 26, '#0c0f14'); R(ctx, 350, 200, 90, 18, Math.floor(t * 6) % 2 ? '#e85d04' : '#c2351a'); R(ctx, 360, 204, 70, 10, Math.floor(t * 9) % 2 ? '#ffba08' : '#ff9e1b'); R(ctx, 380, 207, 30, 4, '#fff275');
-    R(ctx, 440, 120, 10, 44, '#1e222b'); R(ctx, 438, 114, 14, 8, '#4a5366');
-    /* cast-iron skillet */
-    R(ctx, 360, 228 - 0, 0, 0, '#000');
-    R(ctx, 364, 226, 66, 5, '#1b110c'); R(ctx, 366, 222, 62, 6, '#2a2f38'); R(ctx, 366, 222, 62, 2, '#4a5366');
-    R(ctx, 428, 224, 40, 4, '#1b110c'); R(ctx, 428, 225, 38, 2, '#2a2f38');
-    R(ctx, 370, 217, 54, 6, '#0c0f14');
-    if (Q.pan) {
-      var st = stageOf(Q.pan.t); drawFood(ctx, 397, 216, Q.pan.e, st, t);
-    }
-    /* rising steam: 3x3 dithered wisps that thin out; grey-black once the pan is burning */
-    var burn = Q.pan && stageOf(Q.pan.t) === 3;
-    Q.smoke.forEach(function (s, si) {
-      var sx3 = Math.round(s.x + Math.sin(s.a * 6 + si) * 3), sy3 = Math.round(s.y), pc = burn ? (s.a < 0.5 ? '#4a4f57' : '#2a2f38') : (s.a < 0.5 ? '#f4f7ff' : '#b8d8e4');
-      ctx.fillStyle = pc;
-      var sz = s.a < 0.35 ? 2 : s.a < 0.7 ? 3 : 4;
-      for (var yy = 0; yy < sz; yy++) for (var xx = 0; xx < sz; xx++) if (((xx + yy + si) & 1) === 0 || s.a < 0.3) ctx.fillRect(sx3 + xx, sy3 + yy, 1, 1);
-    });
-    if (Q.pan) {                                    /* oil sizzle: popping bubbles + hot sparks around the food */
-      for (var bb = 0; bb < 7; bb++) {
-        var bph = (t * 3 + bb * 0.37) % 1, bx2 = 372 + ((bb * 11 + Math.floor(t * 3 + bb)) % 50), by2 = 218 - Math.round(bph * 3);
-        if (bph < 0.7) { R(ctx, bx2, by2, 2, 1, '#fff3b0'); if (bph > 0.5) R(ctx, bx2, by2 - 1, 1, 1, '#ffd166'); }
-      }
-      for (var sp = 0; sp < 5; sp++) {
-        var spp = (t * 2.4 + sp * 0.23) % 1, spx = 397 + Math.round((sp - 2) * 9 * spp) + Math.round(Math.sin(sp * 3.1) * 4), spy = 214 - Math.round(Math.sin(spp * Math.PI) * 14);
-        R(ctx, spx, spy, 1, 1, spp < 0.5 ? '#fff275' : '#ff9e1b');
-      }
-    }
-    /* stage thermometer */
-    Art.panel(ctx, 262, 228, 124, 68, 'dark');
-    var names = ['RAW', 'SEAR', 'GOLD', 'BURN'], cc = ['#e8b4a0', '#c28a4a', '#f9c74f', '#3a2c24'];
-    var total = 7.6, sx = 268, sw2 = 112;
-    for (var s2 = 0; s2 < 4; s2++) {
-      var a0 = STAGE_AT[s2] / total, a1 = (s2 < 3 ? STAGE_AT[s2 + 1] : total) / total;
-      R(ctx, sx + Math.round(sw2 * a0), 250, Math.round(sw2 * (a1 - a0)) - 1, 10, cc[s2]);
-      if (s2 === 2) { R(ctx, sx + Math.round(sw2 * a0), 247, Math.round(sw2 * (a1 - a0)) - 1, 1, '#fff'); R(ctx, sx + Math.round(sw2 * a0), 260, Math.round(sw2 * (a1 - a0)) - 1, 1, '#fff'); }
-      T(ctx, names[s2], sx + Math.round(sw2 * (a0 + a1) / 2), 264, s2 === 2 ? 'gold' : 'grey', 'center');
-    }
-    if (Q.pan) { var px = sx + Math.round(sw2 * Math.min(1, Q.pan.t / total)); R(ctx, px - 1, 244, 3, 22, '#fff'); }
-    T(ctx, Q.pan ? '[A] PULL IT' : '[A] PLACE IT', 324, 235, 'teal', 'center');
-    /* item picker */
-    Art.panel(ctx, 92, 228, 166, 68, 'dark');
-    var l = cooklist();
-    T(ctx, 'RAW STORES (L/R)', 98, 233, 'teal', 'left');
-    if (!l.length) T(ctx, 'NOTHING RAW TO COOK', 98, 258, 'grey', 'left');
-    else {
-      Q.sel = clamp(Q.sel, 0, l.length - 1);
-      var e = l[Q.sel];
-      if (e.kind === 'fish' && BY[e.id]) drawFish(ctx, 118, 262, BY[e.id], e.tr, false, t, 1);
-      else R(ctx, 108, 254, 20, 16, e.kind === 'fruit' ? '#e85d04' : '#8a3f1f');
-      T(ctx, itemName(e).slice(0, 18), 98, 243, e.tr ? 'gold' : 'white', 'left');
-      var pk = provKind(e);
-      T(ctx, pk && Extras.PROV[pk] ? Extras.PROV[pk].name : '', 150, 255, 'green', 'left');
-      T(ctx, (Q.sel + 1) + '/' + l.length, 150, 267, 'grey', 'left');
-      btn(hot, ctx, 98, 279, 30, 12, '<', function () { GALLEY.nav('left'); });
-      btn(hot, ctx, 132, 279, 30, 12, '>', function () { GALLEY.nav('right'); });
-    }
-    var pv = Extras.S().prov, pmk = pv && Extras.PROV[pv.kind];
-    Art.panel(ctx, 6, 6, 250, 30, 'dark');
-    T(ctx, 'BELOW DECK  -  GALLEY', 14, 11, 'gold', 'left');
-    T(ctx, pmk ? 'READY: ' + pmk.name + (pv.q < 1 ? ' (SEARED)' : '') : 'NO MEAL READY', 14, 23, pmk ? 'green' : 'grey', 'left');
-    btn(hot, ctx, 420, 44, 54, 16, 'BAG', function () { Extras.openHub(1); });
-    btn(hot, ctx, 420, 64, 54, 16, 'BACK', function () { Extras.close('deck'); });
-    btn(hot, ctx, 398, 84, 76, 16, 'GROG BARREL', function () { Rituals.drink(); });
-    btn(hot, ctx, 420, 104, 54, 16, 'PLAY', function () { Extras.open('play'); });
-    if (Q.msgT > 0) { Art.panel(ctx, 80, 112, 320, 18, 'parch'); T(ctx, Q.msg, 240, 117, 'ink', 'center', null); }
-    hot.push({ x: 330, y: 160, w: 130, h: 70, fn: function () { GALLEY.A(); } });
-    if (ox) { ctx.restore(); for (var hi = h0; hi < hot.length; hi++) hot[hi].x += ox; }
-  };
 
   /* ------------------------------------------------------------ galley pixel art (baked timber cabin, porthole, stove, food) */
   function plankTile() {
@@ -1854,11 +1602,11 @@
         MT(stCueM, 240, 263, gcolM, 'center', 'dark');
       }
     }
-    /* doneness gauge */
-    Art.panel(ctx, 8, 524, 464, 106, 'dark');
+    /* doneness gauge: 10px header-to-bar gap and 10px bar-to-label gap; the taller panel keeps the message row clear of the labels */
+    Art.panel(ctx, 8, 524, 464, 114, 'dark');
     MT('DONENESS', 20, 534, 'steel', 'left', 'dark');
     MT(Q.pan ? 'PULL IN THE GOLD WINDOW' : 'PLACE A RAW ITEM', 458, 534, Q.pan ? 'gold' : 'grey', 'right', 'dark');
-    var total = 7.6, barX = 24, barW = 432, barY = 558, barH = 20;
+    var total = 7.6, barX = 24, barW = 432, barY = 561, barH = 20;
     var names = ['RAW', 'SEARED', 'GOLDEN', 'BURNT'], cc = ['#e8b4a0', '#c28a4a', '#f9c74f', '#b2451a'];
     for (var s2 = 0; s2 < 4; s2++) {
       var a0 = STAGE_AT[s2] / total, a1 = (s2 < 3 ? STAGE_AT[s2 + 1] : total) / total;
@@ -1874,7 +1622,7 @@
         if (gp2) { R(ctx, x0 - 2, barY - 3, 2, barH + 6, '#ffffff'); R(ctx, x1 - 1, barY - 3, 2, barH + 6, '#ffffff'); }
       }
       if (curS && s2 === 3) { R(ctx, x0, barY - 3, x1 - x0 - 1, 2, '#ff3a2a'); R(ctx, x0, barY + barH + 1, x1 - x0 - 1, 2, '#ff3a2a'); }
-      MT(names[s2], Math.round((x0 + x1) / 2), barY + barH + 8, curS ? (s2 === 2 ? 'gold' : s2 === 3 ? 'red' : 'white') : (s2 === 2 ? 'gold' : 'steel'), 'center', 'dark');
+      MT(names[s2], Math.round((x0 + x1) / 2), barY + barH + 10, curS ? (s2 === 2 ? 'gold' : s2 === 3 ? 'red' : 'white') : (s2 === 2 ? 'gold' : 'steel'), 'center', 'dark');
     }
     R(ctx, barX - 2, barY - 2, barW + 4, 2, '#10141f'); R(ctx, barX - 2, barY + barH, barW + 4, 2, '#10141f');
     R(ctx, barX - 2, barY, 2, barH, '#10141f'); R(ctx, barX + barW, barY, 2, barH, '#10141f');
@@ -1886,15 +1634,15 @@
     if (Q.msgT > 0) {
       if (/BURN/.test(Q.msg || '')) {
         var bmTxt = Viewport.clipText(Q.msg, 34), bwM = Math.min(440, Art.textWidth(bmTxt, 2) + 28), bxM = 240 - Math.round(bwM / 2), blM = Math.floor(t * 8) % 2;
-        R(ctx, bxM - 2, 604, bwM + 4, 26, '#10141f');
-        R(ctx, bxM, 606, bwM, 22, blM ? '#a3160f' : '#7a1410');
-        R(ctx, bxM, 606, bwM, 2, blM ? '#ff8a5a' : '#ff5a3a'); R(ctx, bxM, 626, bwM, 1, '#3a0906');
-        MT(bmTxt, 240, 610, blM ? 'white' : 'gold', 'center', 'dark');
-      } else MT(Viewport.clipText(Q.msg, 34), 240, 610, msgColM, 'center', 'dark');
+        R(ctx, bxM - 2, 609, bwM + 4, 26, '#10141f');
+        R(ctx, bxM, 611, bwM, 22, blM ? '#a3160f' : '#7a1410');
+        R(ctx, bxM, 611, bwM, 2, blM ? '#ff8a5a' : '#ff5a3a'); R(ctx, bxM, 631, bwM, 1, '#3a0906');
+        MT(bmTxt, 240, 615, blM ? 'white' : 'gold', 'center', 'dark');
+      } else MT(Viewport.clipText(Q.msg, 34), 240, 615, msgColM, 'center', 'dark');
     } else if (stNow === 3 && Q.pan) {
       var blI = Math.floor(t * 6) % 2;
-      MT('BURNT - PULL IT OUT', 240, 610, blI ? 'white' : 'gold', 'center', 'red');
-    } else MT(Q.pan ? (stNow === 2 ? 'NOW: PULL IT' : stNow === 1 ? 'SEARING - WAIT FOR GOLD' : 'WAIT FOR GOLDEN') : 'TAP PLACE PAN TO COOK', 240, 610, stNow === 2 ? 'gold' : 'steel', 'center', 'dark');
+      MT('BURNT - PULL IT OUT', 240, 615, blI ? 'white' : 'gold', 'center', 'red');
+    } else MT(Q.pan ? (stNow === 2 ? 'NOW: PULL IT' : stNow === 1 ? 'SEARING - WAIT FOR GOLD' : 'WAIT FOR GOLDEN') : 'TAP PLACE PAN TO COOK', 240, 615, stNow === 2 ? 'gold' : 'steel', 'center', 'dark');
     /* raw stores picker */
     Art.panel(ctx, 8, 642, 464, 126, 'dark');
     MT('RAW STORES (L/R)', 20, 650, 'teal', 'left', 'dark');
@@ -2027,28 +1775,27 @@
       /* little brass pointer chevrons down toward the stove */
       for (var pc2 = 0; pc2 < 3; pc2++) fP(ctx, pc2 === 1 ? '#fff6d8' : '#c9a227', gcx - 1 + pc2, gcy + 22 + pc2);
     }
-    /* stage thermometer */
-    /* stage thermometer (widened so RAW SEAR GOLD BURN keep inner padding) */
+    /* stage thermometer: header, slider and RAW/SEAR/GOLD/BURN labels each get 2-3px more air */
     Art.panel(ctx, 250, 228, 138, 68, 'dark');
     var names = ['RAW', 'SEAR', 'GOLD', 'BURN'], cc = ['#e8b4a0', '#c28a4a', '#f9c74f', '#3a2c24'];
-    var total = 7.6, sx = 256, sw2 = 126;
+    var total = 7.6, sx = 256, sw2 = 126, thY = 253;
     for (var s2 = 0; s2 < 4; s2++) {
       var a0 = STAGE_AT[s2] / total, a1 = (s2 < 3 ? STAGE_AT[s2 + 1] : total) / total;
       var x0 = sx + Math.round(sw2 * a0), x1 = sx + Math.round(sw2 * a1);
-      R(ctx, x0, 250, Math.max(2, x1 - x0 - 1), 10, cc[s2]);
-      R(ctx, x0, 250, Math.max(2, x1 - x0 - 1), 2, s2 === 2 ? '#fffbe0' : cc[Math.min(3, s2 + 1)]);
-      R(ctx, x0, 258, Math.max(2, x1 - x0 - 1), 2, fMix(cc[s2], '#0c0704', 0.35));
-      for (var dth2 = x0 + 1; dth2 < x1 - 1; dth2 += 2) R(ctx, fMix(cc[s2], '#fff0c8', 0.25), dth2, 257, 3, 1);
+      R(ctx, x0, thY, Math.max(2, x1 - x0 - 1), 10, cc[s2]);
+      R(ctx, x0, thY, Math.max(2, x1 - x0 - 1), 2, s2 === 2 ? '#fffbe0' : cc[Math.min(3, s2 + 1)]);
+      R(ctx, x0, thY + 8, Math.max(2, x1 - x0 - 1), 2, fMix(cc[s2], '#0c0704', 0.35));
+      for (var dth2 = x0 + 1; dth2 < x1 - 1; dth2 += 2) R(ctx, fMix(cc[s2], '#fff0c8', 0.25), dth2, thY + 7, 3, 1);
       if (s2 === 2) {
         var gl2 = stNowL === 2 && Math.floor(t * 8) % 2 === 0;
-        R(ctx, x0, 247, Math.max(2, x1 - x0 - 1), 1, gl2 ? '#fff6d8' : '#fff'); R(ctx, x0, 260, Math.max(2, x1 - x0 - 1), 1, gl2 ? '#fff6d8' : '#fff');
-        if (gl2) { R(ctx, x0 - 1, 246, 1, 16, '#fff'); R(ctx, x1 - 1, 246, 1, 16, '#fff'); }
+        R(ctx, x0, thY - 3, Math.max(2, x1 - x0 - 1), 1, gl2 ? '#fff6d8' : '#fff'); R(ctx, x0, thY + 10, Math.max(2, x1 - x0 - 1), 1, gl2 ? '#fff6d8' : '#fff');
+        if (gl2) { R(ctx, x0 - 1, thY - 4, 1, 16, '#fff'); R(ctx, x1 - 1, thY - 4, 1, 16, '#fff'); }
       }
-      if (stNowL === s2 && s2 === 3) { R(ctx, x0, 247, Math.max(2, x1 - x0 - 1), 1, '#ff3a2a'); R(ctx, x0, 260, Math.max(2, x1 - x0 - 1), 1, '#ff3a2a'); }
-      T(ctx, names[s2], Math.round((x0 + x1) / 2), 265, stNowL === s2 ? (s2 === 2 ? 'gold' : s2 === 3 ? 'white' : 'white') : (s2 === 2 ? 'gold' : 'grey'), 'center');
+      if (stNowL === s2 && s2 === 3) { R(ctx, x0, thY - 3, Math.max(2, x1 - x0 - 1), 1, '#ff3a2a'); R(ctx, x0, thY + 10, Math.max(2, x1 - x0 - 1), 1, '#ff3a2a'); }
+      T(ctx, names[s2], Math.round((x0 + x1) / 2), thY + 15, stNowL === s2 ? (s2 === 2 ? 'gold' : s2 === 3 ? 'white' : 'white') : (s2 === 2 ? 'gold' : 'grey'), 'center');
     }
-    if (Q.pan) { var px = sx + Math.round(sw2 * Math.min(1, Q.pan.t / total)); R(ctx, px - 1, 243, 3, 19, '#fff'); }
-    T(ctx, Q.pan ? '[A] PULL IT' : '[A] PLACE IT', 324, 235, 'teal', 'center');
+    if (Q.pan) { var px = sx + Math.round(sw2 * Math.min(1, Q.pan.t / total)); R(ctx, px - 1, thY - 7, 3, 19, '#fff'); }
+    T(ctx, Q.pan ? '[A] PULL IT' : '[A] PLACE IT', 324, 233, 'teal', 'center');
     /* item picker */
     Art.panel(ctx, 88, 228, 158, 68, 'dark');
     var l = cooklist();

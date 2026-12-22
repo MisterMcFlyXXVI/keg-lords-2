@@ -154,25 +154,29 @@
     if (port) {
       var safeB = (Viewport.safe && Viewport.safe.bottom) || 0;
       var closeH = 70, closeY = vh - closeH - 10 - safeB;
-      var previewH = 94, previewY = closeY - 8 - previewH;
-      var ctrlH = 58, ctrlY = previewY - 8 - ctrlH;
+      var previewH = 114, previewY = closeY - 8 - previewH;
+      var ctrlH = 60, ctrlY = previewY - 8 - ctrlH;
+      /* header: title, gold, purse and a persistent thumb-sized top CLOSE */
+      var headY = 72, headH = 96, tabsY = headY + headH + 6, rowsTop = tabsY + 60 + 8;
       /* paginate the list to the space between the category tabs and the preview card */
-      var rows = Math.floor((ctrlY - 8 - 222 + 4) / 72);
+      var rows = Math.floor((ctrlY - 8 - rowsTop + 4) / 72);
       rows = Math.max(2, Math.min(7, rows));
-      Art.panel(ctx, 8, 72, 464, 74, 'hud');
-      Art.text(ctx, 'OUTPOST MARKET', 20, 80, { color: 'brass', scale: 2, shadow: 'dark' });
-      Art.text(ctx, 'GOLD ' + gold() + ' G', 460, 104, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
-      Art.text(ctx, 'PURSE  ' + shopRange(items, rows, g), 20, 104, { color: 'steel', scale: 2, shadow: 'dark' });
+      Art.panel(ctx, 8, headY, 464, headH, 'hud');
+      Art.text(ctx, 'OUTPOST MARKET', 20, 84, { color: 'brass', scale: 2, shadow: 'dark' });
+      Art.text(ctx, 'GOLD ' + gold() + ' G', 20, 106, { color: 'steel', scale: 2, shadow: 'dark' });
+      Art.text(ctx, 'PURSE  ' + shopRange(items, rows, g), 20, 128, { color: 'steel', scale: 2, shadow: 'dark' });
+      mBtn(ctx, 'CLOSE', 368, 78, 96, 60, true, 'brass');
+      hot.push({ x: 368, y: 78, w: 96, h: 60, act: 'close' });
       for (var c = 0; c < 3; c++) {
         var tx = 8 + c * 156, on = g.shopCat === c;
-        mBtn(ctx, CATS[c], tx, 156, 150, 56, on);
-        hot.push({ x: tx, y: 156, w: 150, h: 56, act: 'cat', index: c });
+        mBtn(ctx, CATS[c], tx, tabsY, 150, 60, on);
+        hot.push({ x: tx, y: tabsY, w: 150, h: 60, act: 'cat', index: c });
       }
       var start = shopStart(items, rows, g);
       for (var i = 0; i < rows; i++) {
         var idx = start + i, it = items[idx];
         if (!it) break;
-        var ry = 222 + i * 72, sel = idx === g.shopSel;
+        var ry = rowsTop + i * 72, sel = idx === g.shopSel;
         var own = Cosmetics.owned(it), eq = Cosmetics.equipped(it);
         var locked = !own && Cosmetics.rankLocked && Cosmetics.rankLocked(it);
         Art.panel(ctx, 8, ry, 464, 68, 'hud');
@@ -181,7 +185,10 @@
         var tg = mTag(it, own, eq, locked);
         Art.text(ctx, Viewport.clipText(tg.tag, 14), 462, ry + 38, { color: tg.col, align: 'right', scale: 2, shadow: 'dark' });
         Art.text(ctx, sel ? 'SELECTED' : String(it.slot || 'GEAR').toUpperCase(), 22, ry + 38, { color: sel ? 'brass' : 'steel', scale: 2, shadow: 'dark' });
-        hot.push({ x: 8, y: ry, w: 464, h: 68, act: own ? 'equip' : 'buy', id: it.id });
+        /* first tap selects and previews the item; the preview card carries the BUY / EQUIP plate */
+        (function (iIdx) {
+          hot.push({ x: 8, y: ry, w: 464, h: 68, fn: function () { if (g.shopSel !== iIdx) { g.shopSel = iIdx; try { Chiptune.sfx('ui'); } catch (e) { } } } });
+        })(idx);
       }
       var rowY = ctrlY, ship = CATKEY[g.shopCat] === 'shipwright' && window.ShipName;
       var scrollable = items.length > rows;
@@ -200,10 +207,15 @@
       }
       Art.panel(ctx, 8, previewY, 464, previewH, 'hud');
       if (cur) {
-        Art.text(ctx, Viewport.clipText(cur.name, 28), 22, previewY + 10, { color: 'brass', scale: 2, shadow: 'dark' });
+        Art.text(ctx, Viewport.clipText(cur.name, 26), 22, previewY + 10, { color: 'brass', scale: 2, shadow: 'dark' });
         Art.text(ctx, cur.price ? cur.price + ' G' : 'FREE', 462, previewY + 10, { color: 'bone', align: 'right', scale: 2, shadow: 'dark' });
-        var dl = Art.wrap(desc, 34).slice(0, 3);
-        for (var li = 0; li < dl.length; li++) Art.text(ctx, dl[li], 22, previewY + 36 + li * 18, { color: 'steel', scale: 2, shadow: 'dark' });
+        var dl = Art.wrap(desc, 20).slice(0, 3);
+        for (var li = 0; li < dl.length; li++) Art.text(ctx, dl[li], 22, previewY + 34 + li * 17, { color: 'steel', scale: 2, shadow: 'dark' });
+        var curOwn = Cosmetics.owned(cur), curEq = Cosmetics.equipped(cur);
+        var curLocked = !curOwn && Cosmetics.rankLocked && Cosmetics.rankLocked(cur);
+        var curTxt = curEq ? 'WORN' : curOwn ? 'EQUIP' : curLocked ? 'LOCKED' : cur.earn ? 'EARN IT' : 'BUY ' + cur.price + ' G';
+        mBtn(ctx, curTxt, 272, previewY + 44, 190, 60, !curEq, curEq ? '' : curOwn ? 'green' : curLocked ? 'red' : 'brass');
+        if (!curEq) hot.push({ x: 272, y: previewY + 44, w: 190, h: 60, act: curOwn ? 'equip' : 'buy', id: cur.id });
       }
       mBtn(ctx, 'CLOSE MARKET', 8, closeY, 464, closeH, true);
       hot.push({ x: 8, y: closeY, w: 464, h: closeH, act: 'close' });
@@ -231,7 +243,9 @@
       Art.text(ctx, Viewport.clipText(it2.name, 19), 18, ry2 + 12, { color: itemColor(eq2, own2, locked2), scale: 2, shadow: 'dark' });
       var tg2 = mTag(it2, own2, eq2, locked2, true);
       Art.text(ctx, Viewport.clipText(tg2.tag, 9), 334, ry2 + 12, { color: tg2.col, align: 'right', scale: 2, shadow: 'dark' });
-      hot.push({ x: 8, y: ry2, w: 334, h: 38, act: own2 ? 'equip' : 'buy', id: it2.id });
+      (function (iIdx) {
+        hot.push({ x: 8, y: ry2, w: 334, h: 38, fn: function () { if (g.shopSel !== iIdx) { g.shopSel = iIdx; try { Chiptune.sfx('ui'); } catch (e) { } } } });
+      })(idx2);
     }
     Art.panel(ctx, 350, 94, 156, 158, 'hud');
     if (cur) {
@@ -241,6 +255,14 @@
       Art.text(ctx, cur.price ? cur.price + ' G' : 'FREE', 358, 220, { color: 'bone', scale: 2, shadow: 'dark' });
     }
     var cx2 = 514, cy2 = 96, cw2 = vw - cx2 - 8;
+    if (cur) {
+      var lOwn = Cosmetics.owned(cur), lEq = Cosmetics.equipped(cur);
+      var lLocked = !lOwn && Cosmetics.rankLocked && Cosmetics.rankLocked(cur);
+      var lTxt = lEq ? 'WORN' : lOwn ? 'EQUIP' : lLocked ? 'LOCKED' : cur.earn ? 'EARN IT' : 'BUY ' + cur.price + ' G';
+      mBtn(ctx, lTxt, cx2, cy2, cw2, 38, !lEq, lEq ? '' : lOwn ? 'green' : lLocked ? 'red' : 'brass');
+      if (!lEq) hot.push({ x: cx2, y: cy2, w: cw2, h: 38, act: lOwn ? 'equip' : 'buy', id: cur.id });
+      cy2 += 42;
+    }
     if (CATKEY[g.shopCat] === 'shipwright' && window.ShipName) {
       mBtn(ctx, 'NAME SHIP', cx2, cy2, cw2, 38, false, 'brass');
       hot.push({ x: cx2, y: cy2, w: cw2, h: 38, fn: function () { ShipName.open(); } });
@@ -290,15 +312,18 @@
     var sosNow = window.Crew ? Crew.sosList() : [];
     if (port) {
       var safeB = (Viewport.safe && Viewport.safe.bottom) || 0;
-      var contentTop = 152;
+      var contentTop = 176;
       var footerH = 66, by = vh - footerH - 12 - safeB;
-      Art.panel(ctx, 8, 72, 464, 74, 'hud');
-      Art.text(ctx, 'THE GLORIOUS SEA DOG', 20, 78, { color: 'brass', scale: 2, shadow: 'dark' });
-      Art.text(ctx, 'CREW HOARD ' + hoard() + ' G', 460, 100, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
-      Art.text(ctx, Viewport.clipText(ledger, 24), 20, 122, { color: 'steel', scale: 2, shadow: 'dark' });
-      if (multi) hot.push({ x: 14, y: 118, w: 452, h: 34, act: 'worldcycle' });
+      Art.panel(ctx, 8, 72, 464, 96, 'hud');
+      Art.text(ctx, 'THE GLORIOUS SEA DOG', 20, 84, { color: 'brass', scale: 2, shadow: 'dark' });
+      Art.text(ctx, 'CREW HOARD ' + hoard() + ' G', 20, 106, { color: 'steel', scale: 2, shadow: 'dark' });
+      Art.text(ctx, Viewport.clipText(ledger, 26), 20, 128, { color: 'steel', scale: 2, shadow: 'dark' });
+      if (multi) hot.push({ x: 14, y: 122, w: 340, h: 38, act: 'worldcycle' });
+      /* persistent thumb-sized top CLOSE, always clear of the footer plates */
+      mBtn(ctx, 'CLOSE', 368, 78, 96, 60, true, 'brass');
+      hot.push({ x: 368, y: 78, w: 96, h: 60, act: 'close' });
       var founder = !!(window.Crew && Crew.isFounder && Crew.isFounder());
-      var baseStart = 160;
+      var baseStart = 182;
       var baseEnd = baseStart + (sosNow.length ? 44 : 0) + Crew.TIERS.length * 118 + 32 +
         Math.ceil(Crew.KIT.length / 2) * 84 + 6 + 128 + 78 + (window.Restoration ? 72 : 0) + (founder ? 78 : 0);
       var barH = 62, barY = by - 10 - barH;
@@ -376,14 +401,14 @@
         hot.push({ x: 8, y: barY, w: bwS, h: barH, fn: function () { g.tavernScroll = Math.max(0, (g.tavernScroll || 0) - 360); } });
         hot.push({ x: 8 + bwS + 8, y: barY, w: bwS, h: barH, fn: function () { g.tavernScroll = Math.min(maxScroll, (g.tavernScroll || 0) + 360); } });
       }
-      var gap = 6, fw = Math.floor((464 - 4 * gap) / 5);
-      var fl = [['CLOSE', 'close'], ['ARMORY', 'armory'], ['COMMEND', 'commend'], ['PETS', 'pets'], ['ACCOUNT', 'account']];
+      /* four thumb-sized footer plates: CLOSE already sits top-right, so every label fits at scale 2 */
+      var gap = 6, fw = Math.floor((464 - 3 * gap) / 4);
+      var fl = [['ARMORY', 'armory'], ['HONORS', 'commend'], ['PETS', 'pets'], ['ACCOUNT', 'account']];
       for (var fi = 0; fi < fl.length; fi++) {
         var fx = 8 + fi * (fw + gap);
         var fsc2 = Art.textWidth(fl[fi][0], 2) <= fw - 8 ? 2 : 1;
         Art.panel(ctx, fx, by, fw, footerH, 'hud');
-        if (fl[fi][1] === 'close') { rr(ctx, P.brass, fx + 1, by + 1, fw - 2, 2); rr(ctx, P.brass, fx + 1, by + footerH - 3, fw - 2, 2); }
-        Art.text(ctx, fl[fi][0], fx + fw / 2, by + Math.round((footerH - (fsc2 === 2 ? 14 : 7)) / 2), { color: fl[fi][1] === 'close' ? 'brass' : fl[fi][1] === 'armory' ? 'gold' : fl[fi][1] === 'account' ? 'steel' : 'bone', align: 'center', scale: fsc2, shadow: 'dark' });
+        Art.text(ctx, fl[fi][0], fx + fw / 2, by + Math.round((footerH - (fsc2 === 2 ? 14 : 7)) / 2), { color: fl[fi][1] === 'armory' ? 'gold' : fl[fi][1] === 'account' ? 'steel' : 'bone', align: 'center', scale: fsc2, shadow: 'dark' });
         hot.push({ x: fx, y: by, w: fw, h: footerH, act: fl[fi][1] });
       }
       return hot;
@@ -502,6 +527,55 @@
      One layout for every full-screen ledger on a phone: a header that shows real numbers, a content
      area, and a single CLOSE. Portrait: header on top, CLOSE along the bottom. Landscape: content on
      the left, a rail on the right holding the action buttons with CLOSE at its foot. */
+  /* Native portrait frame for the walkable K-11 tavern room: the 480x320 room fills the
+     width edge to edge under a real header, with the controls and a big LEAVE plate below,
+     so the room never floats in a letterboxed 480x320 cabinet with dark-grid gutters. */
+  function drawWalkMobile(ctx, title, fn, g, o) {
+    var vw = Viewport.w, vh = Viewport.h, P = Viewport.PAL, hot = [], sf = Viewport.safe || { top: 0, bottom: 0 };
+    mBg(ctx);
+    Art.panel(ctx, 8, 72, 464, 96, 'hud');
+    Art.text(ctx, Viewport.clipText(title || 'THE SALTY KEG', 28), 20, 84, { color: 'brass', scale: 2, shadow: 'dark' });
+    Art.text(ctx, 'WALK WITH THE D-PAD', 20, 108, { color: 'steel', scale: 2, shadow: 'dark' });
+    Art.text(ctx, 'TAP A PROMPT OR PRESS [A] TO USE IT', 20, 130, { color: 'steel', scale: 2, shadow: 'dark' });
+    mBtn(ctx, 'CLOSE', 368, 78, 96, 60, true, 'brass');
+    hot.push({ x: 368, y: 78, w: 96, h: 60, act: 'close' });
+    var roomY = 180;
+    rr(ctx, P.ink, 0, roomY - 4, vw, 4);
+    rr(ctx, P.brassDk, 0, roomY - 1, vw, 1);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, roomY, vw, 320); ctx.clip();
+    ctx.translate(0, roomY);
+    var rh = fn(ctx, g) || [];
+    ctx.restore();
+    rr(ctx, P.ink, 0, roomY + 320, vw, 4);
+    rr(ctx, P.brassDk, 0, roomY + 323, vw, 1);
+    for (var i = 0; i < rh.length; i++) {
+      var h = rh[i];
+      var o2 = { x: h.x, y: h.y + roomY, w: h.w, h: h.h, act: h.act, index: h.index, id: h.id, fn: h.fn, owner: h.owner };
+      /* the room's dialogue prompt strip gets a thumb-sized (74 buffer px) hit pad */
+      if (h.fn && h.y >= 284 && h.h <= 30 && h.w >= 480) { o2.y = roomY + 246; o2.h = 74; }
+      /* the carved nameboard gets a thumb-sized pad instead of its slim 22px strip */
+      if (h.act === 'shipname') { o2.y = roomY + 12; o2.h = 74; }
+      /* tiny legacy 8-16px CLOSE / LEAVE strips are replaced by the header CLOSE and the LEAVE plate below */
+      if (h.act === 'close' && !h.fn && h.h < 40) continue;
+      if (h.fn && !h.act && h.y <= 8 && h.h <= 20) continue;
+      hot.push(o2);
+    }
+    var leaveH = 72, leaveY = vh - leaveH - 12 - (sf.bottom || 0);
+    var panelY = roomY + 328, panelH = leaveY - 10 - panelY;
+    if (panelH > 40) {
+      Art.panel(ctx, 8, panelY, 464, panelH, 'hud');
+      for (var py = panelY + 8; py < panelY + panelH - 6; py += 22) rr(ctx, '#151a1d', 12, py, 456, 1);
+      Art.text(ctx, 'THE GRAND SUMMIT TAVERN', 24, panelY + 14, { color: 'brass', scale: 2, shadow: 'dark' });
+      Art.text(ctx, Viewport.clipText('WALK TO THE BAR, HEARTH, WAR TABLE OR SHANTY.', 34), 24, panelY + 42, { color: 'bone', scale: 2, shadow: 'dark' });
+      Art.text(ctx, Viewport.clipText('TAP A PROMPT OR PRESS [A] WHEN IT SHOWS.', 34), 24, panelY + 66, { color: 'steel', scale: 2, shadow: 'dark' });
+      if (panelH > 132) Art.text(ctx, 'LEAVE WITH [B] OR THE PLATE BELOW.', 24, panelY + 90, { color: 'steel', scale: 2, shadow: 'dark' });
+    }
+    mBtn(ctx, 'LEAVE THE TAVERN', 8, leaveY, 464, leaveH, false, 'red');
+    hot.push({ x: 8, y: leaveY, w: 464, h: leaveH, act: 'close' });
+    return hot;
+  }
+
   function mScreen(ctx, title, o) {
     o = o || {};
     var vw = Viewport.w, vh = Viewport.h, port = Viewport.portrait, P = Viewport.PAL;
@@ -677,13 +751,13 @@
 
   function drawShop(ctx, g) { return isMob() ? drawShopMobile(ctx, g) : drawShopLegacy(ctx, g); }
   function drawTavern(ctx, g) { return isMob() ? drawTavernMobile(ctx, g) : drawTavernLegacy(ctx, g); }
-  function drawTally(ctx, g) { return isMob() ? mobileCabinet(ctx, 'TURN-IN TALLY', drawTallyLegacy, g) : drawTallyLegacy(ctx, g); }
+  function drawTally(ctx, g) { return isMob() ? drawTallyMobile(ctx, g) : drawTallyLegacy(ctx, g); }
   function drawVoyage(ctx, g) { return isMob() ? drawVoyageMobile(ctx, g) : drawVoyageLegacy(ctx, g); }
   function drawCrew(ctx, g) { return isMob() ? drawCrewMobile(ctx, g) : drawCrewLegacy(ctx, g); }
   function drawDeck(ctx, g) {
     if (isMob() && window.Viewport && Viewport.portrait) return drawDeckMobile(ctx, g);
     if (isMob() && window.Viewport && Viewport.landscape) return drawDeckLandscape(ctx, g);
-    return isMob() ? mobileCabinet(ctx, 'WATCH VOYAGE', drawDeckLegacy, g) : drawDeckLegacy(ctx, g);
+    return drawDeckLegacy(ctx, g);
   }
 
   /* ================= SHOP ================= */
@@ -946,6 +1020,44 @@
     Art.panel(ctx, 148, 252, 184, 22, 'dark');
     Art.text(ctx, Viewport.hint('[A] STOW THE TALLY', 'TAP TO STOW THE TALLY'), 240, 259, { color: 'gold', align: 'center', shadow: 'dark' });
     hot.push({ x: 0, y: 0, w: W, h: H, act: 'close' });
+    return hot;
+  }
+
+  /* Native phone Tally: real header, one full-width ledger row per line item, one STOW plate. */
+  function drawTallyMobile(ctx, g) {
+    var t = g.tally || { base: 0, total: 0, personal: 0, hoard: 0, rep: 0, coOpPct: 0 };
+    var sh = mScreen(ctx, 'VOYAGE TURN-IN', {
+      tag: t.ashen ? 'ASHEN CARGO +50%' : 'OUTPOST TALLY',
+      tagCol: t.ashen ? 'red' : 'brass',
+      info: 'PERSONAL ' + gold() + ' G   HOARD ' + hoard() + ' G'
+    });
+    var hot = sh.hot, port = sh.port, x = sh.x, w = sh.w, y = sh.y, bottom = sh.y + sh.h;
+    var rows = [
+      ['BASE LOOT', String(t.base) + ' G', 'bone'],
+      ['CO-OP CREW', t.coOpPct > 0 ? '+' + t.coOpPct + '%   +' + (t.total - t.base) + ' G' : 'SOLO', t.coOpPct > 0 ? 'green' : 'steel'],
+      ['+PERSONAL GOLD', '+' + t.personal + ' G', 'brass'],
+      ['+CREW HOARD', '+' + t.hoard + ' G', 'green'],
+      ['FACTION REPUTATION', '+' + t.rep + ' XP', 'bone'],
+      ['TOTAL PAYOUT', String(t.total) + ' G', 'brass']
+    ];
+    if (t.mateBonus) rows.push(['FIRST MATE ' + String(t.mateName || '').toUpperCase(), '+' + t.mateBonus + ' G', 'steel']);
+    var bh = port ? 64 : 46, gap = port ? 6 : 3;
+    var actY = port ? bottom - bh : 0;
+    var rh = port ? Math.min(72, Math.floor((actY - 10 - y - (rows.length - 1) * gap) / rows.length)) : Math.min(40, Math.floor((bottom - y - (rows.length - 1) * gap) / rows.length));
+    rh = Math.max(port ? 40 : 26, rh);
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i], ry = y + i * (rh + gap);
+      var dark = r[0] === 'TOTAL PAYOUT';
+      Art.panel(ctx, x, ry, w, rh, dark ? 'parch' : 'hud');
+      var vw2 = Art.textWidth(r[1], 2);
+      var ty = ry + Math.round((rh - 14) / 2);
+      Art.text(ctx, Viewport.fitText(r[0], Math.max(60, w - 28 - vw2 - 14), 2), x + 14, ty, { color: dark ? 'brown' : 'steel', scale: 2, shadow: dark ? null : 'dark' });
+      Art.text(ctx, r[1], x + w - 14, ty, { color: dark ? 'ink' : r[2], align: 'right', scale: 2, shadow: dark ? null : 'dark' });
+    }
+    if (t.mateBonus && port && y + rows.length * (rh + gap) + 22 < actY) {
+      Art.text(ctx, 'PAID AS BONUS GOLD, NOT TAKEN FROM YOU.', x + 12, y + rows.length * (rh + gap) + 2, { color: 'steel', scale: 2, shadow: 'dark' });
+    }
+    mActions(ctx, sh, [{ label: 'TAP TO STOW THE TALLY', act: 'close', on: true }], port ? actY : 0);
     return hot;
   }
 
@@ -1838,7 +1950,13 @@
 
   window.Screens = {
     resetAct: resetAct, resetOpen: function () { return RESET.step > 0; },
-    stage: function (ctx, title, fn, g, o) { return (isMob() && !(o && o.native)) ? mobileCabinet(ctx, title, fn, g, o) : fn(ctx, g); },
+    stage: function (ctx, title, fn, g, o) {
+      if (isMob() && !(o && o.native)) {
+        if (Viewport.portrait && o && o.walk) return drawWalkMobile(ctx, title, fn, g, o);
+        return mobileCabinet(ctx, title, fn, g, o);
+      }
+      return fn(ctx, g);
+    },
     stageOrigin: function (o) {
       o = o || {}; var port = Viewport.portrait;
       return { x: port ? 0 : Math.round((Viewport.w - W) / 2), y: port ? (o.top !== undefined ? o.top : Math.round((Viewport.h - H) / 2)) : 0 };

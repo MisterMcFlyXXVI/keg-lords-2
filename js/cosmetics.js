@@ -102,6 +102,34 @@
   function defaultOwned() {
     return { co_crimson: 1, ha_tricorn: 1, pa_black: 1, bl_steel: 1, hull_0: 1, em_none: 1, fg_none: 1, ln_warm: 1, klass_sloop: 1, mo_none: 1 };
   }
+  /* v167 themed-set slots: absent on older/cloud saves, filled lazily and safely for any ship record */
+  var SET_FIELDS = ['hullSet', 'sailSet', 'figSet', 'wheelSet', 'capSet', 'cannonSet'];
+  function normalizeShipRecord(sh) {
+    if (!sh || typeof sh !== 'object') sh = {};
+    if (sh.livery === undefined || sh.livery === null) sh.livery = 0;
+    if (!sh.emblem) sh.emblem = 'none';
+    if (!sh.figurehead) sh.figurehead = 'none';
+    if (!sh.lantern) sh.lantern = 'warm';
+    if (!sh.motif) sh.motif = 'none';
+    if (!sh.klass) sh.klass = 'sloop';
+    SET_FIELDS.concat(['crest']).forEach(function (k) { if (sh[k] === undefined || sh[k] === null) sh[k] = ''; });
+    return sh;
+  }
+  /* the themed set whose six layers are ALL equipped, or '' when the layers are mixed */
+  function fullSetKey(sh) {
+    if (!sh) return '';
+    var key = sh.hullSet || '';
+    if (!key) return '';
+    for (var i = 1; i < SET_FIELDS.length; i++) if (sh[SET_FIELDS[i]] !== key) return '';
+    return key;
+  }
+  function syncCrest() {
+    var c = cos(), key = fullSetKey(c.ship);
+    if (key && !allPartsOwned(key)) key = '';
+    c.ship.crest = key;
+    if (window.Crew && Crew.S && Crew.S.me && Crew.S.me.ship) Crew.S.me.ship.crest = key;
+    return key;
+  }
   function cos() {
     if (!Crew.S.cos) {
       Crew.S.cos = {
@@ -114,14 +142,14 @@
     if (!c.owned) c.owned = defaultOwned();
     if (!c.owned.klass_sloop) c.owned.klass_sloop = 1;
     if (!c.owned.mo_none) c.owned.mo_none = 1;
-    if (!c.ship) c.ship = { livery: 0, emblem: 'none', figurehead: 'none', lantern: 'warm', motif: 'none', klass: 'sloop' };
-    if (!c.ship.motif) c.ship.motif = 'none';
-    if (!c.ship.klass) c.ship.klass = 'sloop';
-    /* v167 themed-set slots: absent on old saves, filled lazily */
-    ['hullSet', 'sailSet', 'figSet', 'wheelSet', 'capSet', 'cannonSet', 'crest'].forEach(function (k) { if (c.ship[k] === undefined) c.ship[k] = ''; });
+    normalizeShipRecord(c.ship);
     if (!c.pirate) c.pirate = { coat: 'crimson', hat: 'tricorn', patch: 'black', blade: 'steel' };
-    if (window.Crew && Crew.S && Crew.S.me && !Crew.S.me.ship) {
-      Crew.S.me.ship = { livery: c.ship.livery, emblem: c.ship.emblem, figurehead: c.ship.figurehead, lantern: c.ship.lantern, motif: c.ship.motif, klass: c.ship.klass };
+    if (window.Crew && Crew.S && Crew.S.me) {
+      if (!Crew.S.me.ship) {
+        Crew.S.me.ship = { livery: c.ship.livery, emblem: c.ship.emblem, figurehead: c.ship.figurehead, lantern: c.ship.lantern, motif: c.ship.motif, klass: c.ship.klass };
+      }
+      var meS = normalizeShipRecord(Crew.S.me.ship);
+      SET_FIELDS.concat(['crest']).forEach(function (k) { if (meS[k] === '') meS[k] = c.ship[k] || ''; });
     }
     return c;
   }
@@ -272,13 +300,14 @@
     c.ship[field] = key;
     var me = meShip(); me[field] = key;
     me.motif = c.ship.motif; me.emblem = c.ship.emblem; me.lantern = c.ship.lantern; me.figurehead = c.ship.figurehead; me.livery = c.ship.livery; me.klass = c.ship.klass;
-    /* matching sail motif + ship's crest nameboard tie */
+    /* matching sail motif + emblem from the set */
     var meta = SHIP_META[key];
     if (meta) {
       if (meta.motif) { c.ship.motif = meta.motif; me.motif = meta.motif; }
       if (meta.emblem) { c.ship.emblem = meta.emblem; me.emblem = meta.emblem; }
-      c.ship.crest = key; me.crest = key;
     }
+    /* the carved nameboard crest follows a COMPLETE owned set only, never one mixed-in part */
+    syncCrest();
   }
   function equipSet(key, silent) {
     var meta = SHIP_META[key]; if (!meta) return false;
@@ -439,7 +468,10 @@
       wheelSet: c.ship.wheelSet || '', capSet: c.ship.capSet || '', cannonSet: c.ship.cannonSet || '', crest: c.ship.crest || ''
     };
   }
-  function shipCrest() { return cos().ship.crest || ''; }
+  function shipCrest() {
+    var c = cos(), key = fullSetKey(c.ship);
+    return (key && allPartsOwned(key)) ? key : '';
+  }
   function lanternColor() {
     var l = cos().ship.lantern;
     return l === 'ghost' ? '#7ad7d7' : l === 'ember' ? '#e85d04' : '#ffbe5a';
@@ -475,10 +507,11 @@
       var f = PART_FIELD[sl], key = c.ship[f];
       if (key && !allPartsOwned(key)) { c.ship[f] = ''; }
     });
-    if (!c.ship.hullSet && !c.ship.sailSet && !c.ship.figSet && !c.ship.wheelSet && !c.ship.capSet && !c.ship.cannonSet) c.ship.crest = '';
+    syncCrest();
     if (window.Crew && Crew.S && Crew.S.me) {
       Crew.S.me.cosmetics = { coat: c.pirate.coat, hat: c.pirate.hat, patch: c.pirate.patch, blade: c.pirate.blade };
-      Crew.S.me.ship = { livery: c.ship.livery, emblem: c.ship.emblem, figurehead: c.ship.figurehead, lantern: c.ship.lantern, motif: c.ship.motif, klass: c.ship.klass };
+      Crew.S.me.ship = normalizeShipRecord({ livery: c.ship.livery, emblem: c.ship.emblem, figurehead: c.ship.figurehead, lantern: c.ship.lantern, motif: c.ship.motif, klass: c.ship.klass });
+      SET_FIELDS.concat(['crest']).forEach(function (k) { Crew.S.me.ship[k] = c.ship[k] || ''; });
     }
   }
 
@@ -494,7 +527,7 @@
     reqRank: reqRank, rankIdxNow: rankIdxNow, rankLabel: rankLabel, rankLocked: rankLocked,
     lockInfo: lockInfo, guildLv: guildLv, guildNameOf: guildNameOf, rankHow: rankHow,
     shipPartId: shipPartId, shipPartIds: shipPartIds, shipCrest: shipCrest, allPartsOwned: allPartsOwned,
-    PART_SLOTS: PART_SLOTS, PART_FIELD: PART_FIELD,
+    PART_SLOTS: PART_SLOTS, PART_FIELD: PART_FIELD, normalizeShip: normalizeShipRecord, fullSetKey: fullSetKey,
     defaultOwned: defaultOwned, resetRewards: resetRewards,
     artFor: artFor, keyFor: keyFor, framePal: framePal, bakePirate: bakePirate,
     lanternColor: lanternColor, sailColor: sailColor

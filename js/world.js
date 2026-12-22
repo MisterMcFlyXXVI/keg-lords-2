@@ -157,7 +157,10 @@ var ISLAND_DEFS = [
     ["reapers","THE REAPER'S HIDEOUT","large","sea","I-12",425000,575000],
   ];
 
-  var GOLDEN_MOOR = { ax: 330, ay: 1372 };   /* SW harbor pier mooring, art pixels (D-10 ground.png) */
+  /* v254: moor in clear water below the painted SW pier (art px). The old (330,1372) sat on the pier's
+     lower arm, so the sloop bow overlapped the boards. (260,1450) clears the pier/painted boat, keeps
+     the survey trigger within 150 px of painted land, and holds the whole 176x68 hull on water. */
+  var GOLDEN_MOOR = { ax: 260, ay: 1450 };   /* SW harbor pier mooring, art pixels (D-10 ground.png) */
   var GOLDEN_DOCK = { ax: 128, ay: 1150, aw: 332, ah: 275 }; /* painted SW L-pier */
 
   function cleanName(name) {

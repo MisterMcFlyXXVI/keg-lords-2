@@ -23,6 +23,11 @@ const MONO_SRC = '/tmp/mono-fonts/Google-RobotoMono-var.ttf';
 const FONT_PUB = '/tmp/catalog-fonts';
 const FONTS_CONF = '/tmp/fonts.conf';
 const PER_PAGE = 8;
+/* v252 audit baseline commit (the pass this catalog builds on); the live cache tag comes from sw.js */
+const BASELINE_COMMIT = '206d228';
+function swCache() {
+  try { return (/var CACHE = '([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8')) || [])[1] || 'keg-lords-v254'; } catch (e) { return 'keg-lords-v254'; }
+}
 
 const esc = (s) => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const imgUrl = (file, before, sub) => pathToFileURL(path.join(before ? path.join(AUDIT, sub || 'before-fixes') : AUDIT, file)).href;
@@ -64,9 +69,7 @@ function launchOptions() {
   if (exe && lib && fs.existsSync(lib)) opts.env.LD_LIBRARY_PATH = lib + (process.env.LD_LIBRARY_PATH ? ':' + process.env.LD_LIBRARY_PATH : '');
   return opts;
 }
-function commitHash() {
-  try { return execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT }).toString().trim(); } catch (e) { return 'working tree'; }
-}
+function commitHash() { return BASELINE_COMMIT; }
 const shortDetail = (d, n) => {
   const s = String(d || '').replace(/\s+/g, ' ').trim();
   return s.length > n ? s.slice(0, n - 1) + '…' : s;
@@ -84,8 +87,15 @@ async function main() {
   const failed = checks.length - pass;
   const exitChecks = checks.filter((c) => /exit state|exits cleanly/.test(c.name));
   const commit = commitHash();
+  const cacheVer = swCache();
+  const buildTag = 'BASE ' + commit + ' · CACHE ' + cacheVer;
   const when = (rec.when || '').slice(0, 16).replace('T', ' ') + ' UTC';
   const totalShots = rec.captures.length;
+  /* reconcile defect counts by the version that fixed each one (v252=12, v253=9, v254=live cabinets pass) */
+  const verCounts = {};
+  defects.forEach((d, i) => { const v = d.ver || (i < 12 ? 'v252' : 'v253'); verCounts[v] = (verCounts[v] || 0) + 1; });
+  const verLine = Object.keys(verCounts).sort().map((v) => v + ':' + verCounts[v]).join(' · ');
+  const vList = Object.keys(verCounts).sort().join(', ');
 
   const css = `
 @page { size: A4 portrait; margin: 0; }
@@ -122,17 +132,18 @@ tr:nth-child(even) td { background:#f0e5cc; }
 .bad { color:#a82a2a; font-weight:700; }
 .gridwrap { flex:1; min-height:0; display:grid; }
 .gridwrap.land { grid-template-columns:repeat(2, minmax(0,1fr)); grid-template-rows:repeat(4, minmax(0,1fr)); gap:5px; }
-.gridwrap.port { grid-template-columns:repeat(4, minmax(0,1fr)); grid-template-rows:repeat(2, minmax(0,1fr)); gap:4px; }
+.gridwrap.port { grid-template-columns:repeat(4, minmax(0,1fr)); grid-template-rows:repeat(2, minmax(0,1fr)); gap:3px; }
 .card { background:#fbf4e3; border:1px solid #c9b98f; border-radius:3px; padding:3px; display:flex; flex-direction:column; min-height:0; overflow:hidden; }
 .shot { width:100%; background:#14100d; border-radius:2px; overflow:hidden; display:flex; align-items:flex-start; justify-content:center; }
 .land .shot { height:40mm; }
-.port .shot { height:91mm; }
+.port .shot { height:86mm; }
 .shot img { display:block; max-width:100%; max-height:100%; width:auto; height:auto; image-rendering:pixelated; }
 .land .cfoot { margin-top:3px; }
-.port .cfoot { margin-top:2px; }
+.port .cfoot { margin-top:1px; }
+.port .card { padding:2px; }
 .cid { font-family:'Roboto Mono',monospace; font-size:6.2px; font-weight:700; color:#8a6a22; letter-spacing:.2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .ct { font-size:7.2px; font-weight:700; line-height:1.18; margin-top:1px; }
-.port .ct { font-size:6.6px; }
+.port .ct { font-size:6.4px; line-height:1.12; }
 .cd { font-family:'Roboto Mono',monospace; font-size:5.8px; line-height:1.25; color:#5a4318; overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
 .port .cd { display:none; }
 .note { background:#fbf4e3; border-left:3px solid #8a6a22; padding:5px 7px; font-size:7.6px; line-height:1.45; margin:5px 0; }
@@ -163,8 +174,9 @@ tr:nth-child(even) td { background:#f0e5cc; }
     try { const j = JSON.parse(c.detail || '{}'); detail = 'mode=' + j.mode + ' state=' + j.state + (j.active !== undefined ? ' active=' + j.active : '') + (j.open !== undefined ? ' battleOpen=' + j.open : ''); } catch (e) { detail = c.detail || ''; }
     return `<tr><td>${esc(nm)}</td><td>${esc(v)}</td><td class="${c.ok ? 'ok' : 'bad'}">${c.ok ? 'PASS' : 'FAIL'}</td><td>${esc(detail)}</td></tr>`;
   }).join('');
+  const pairView = views.find((v) => v.name === '390x844') || views[views.length - 1];
   const statesRows2 = capList.map((c, i) => {
-    const other = rec.captures.find((o) => o.view === views[views.length - 1].name && o.id === c.id);
+    const other = rec.captures.find((o) => o.view === pairView.name && o.id === c.id);
     return `<tr><td>${String(i + 1).padStart(2, '0')}</td><td>${esc(c.title)}</td><td>${esc(c.group)}</td><td>${esc(c.id)}</td><td>${esc(shortDetail(other ? other.detail : c.detail, 84))}</td></tr>`;
   }).join('');
   pages.push(`<section class="page">
@@ -173,29 +185,29 @@ tr:nth-child(even) td { background:#f0e5cc; }
         <div class="kicker">Keg Lords · GBA pixel PWA · audit contact sheet</div>
         <h1>Minigames &amp; Sea / Shore Activities</h1>
       </div>
-      <div class="kicker">${esc(commit)} · ${esc(when)}</div>
+      <div class="kicker">${esc(buildTag)} · ${esc(when)}</div>
     </div>
     <div class="cover-sub">
-      Headless Chromium captures at <b>844×390</b> and <b>390×844</b> (480×320 internal buffer, imageSmoothingEnabled=false, 1px dark outlines, 4-tone dithered ramps).
-      All states driven through the live modules (IslandDiorama → Minigame, Extras/Fishing, Extras live event, Battle, story overlays) with the real tap/keyboard paths.
+      Headless Chromium captures at <b>844×390</b> and <b>390×844</b>, plus live portrait cabinet passes at <b>375×667</b> and <b>360×640</b> (480×320 internal buffer, imageSmoothingEnabled=false, 1px dark outlines, 4-tone dithered ramps).
+      All states driven through the live modules (IslandDiorama → Minigame, Extras/Fishing, Extras live event, Battle, story overlays) with the real tap/keyboard paths. Built on v252 audit baseline <b>${esc(commit)}</b>; catalog reflects cache <b>${esc(cacheVer)}</b> (v252 + v253 + v254).
     </div>
     <div class="stats">
       <div class="stat"><div class="n">${totalShots}</div><div class="l">CAPTURED STATES<br>${views.map((v) => esc(v.name)).join(' · ')}</div></div>
       <div class="stat"><div class="n">${checks.length}</div><div class="l">AUDIT CHECKS RUN<br>${pass} PASS / ${failed} FAIL</div></div>
-      <div class="stat"><div class="n">${defects.length}</div><div class="l">DEFECTS FIXED<br>BEFORE ${before ? before.failed + ' FAILED CHECKS' : 'N/A'}</div></div>
+      <div class="stat"><div class="n">${defects.length}</div><div class="l">DEFECTS FIXED<br>${esc(verLine || 'v252–v254')}</div></div>
       <div class="stat"><div class="n">${exitChecks.length}</div><div class="l">EXIT-STATE CHECKS<br>mode === 'sail' / 'diorama'</div></div>
     </div>
     <div class="block-title">EXIT-STATE CHECKS (mode === 'sail' or 'diorama', overlays cleared)</div>
     <table><thead><tr><th style="width:29%">CHECK</th><th style="width:11%">VIEW</th><th style="width:9%">RESULT</th><th>RECORDED STATE</th></tr></thead><tbody>${exitRows}</tbody></table>
-    <div class="note"><b>Story overlays (story.js):</b> storypuzzle / storyduel rows are ≥44 CSS px targets and both exit cleanly to <span class="mono">mode='sail'</span> at 844×390 and 390×844. The Curse-Forged Gold Hoarder duel scene art was rebuilt in v253 (Spectral Grotto Treasure Vault, 96×96 boss, rebuilt captain sprite); its logic, hot regions and exit paths are unchanged. The riddle vault, lockpick, shanty-soothe, dig and captain duel open from the IslandDiorama g16 Plunder Valley / b13 Mermaid's Hideaway hotspots with the real tap + [A]/[B] paths. Rail fishing, galley skillet, harpoon/flotsam and naval battle are captured with their real exit taps/presses.</div>
-    <div class="note"><b>Result:</b> ${checks.length} checks, ${pass} passed, ${failed} failed; ${defects.length} defects fixed across v252 (input/cue/HUD fixes) and v253 (art overhaul + HUD polish); before: ${before ? before.failed + ' failed checks' : 'n/a'}. Next pages: capture log, defect table with fixes, before/after screenshots (before-fixes/ and before-v253/ vs after), then contact sheets for all 54 captures.</div>
+    <div class="note"><b>Story overlays (story.js):</b> storypuzzle / storyduel rows are ≥44 CSS px targets and both exit cleanly to <span class="mono">mode='sail'</span> at 844×390 and 390×844. The Curse-Forged Gold Hoarder duel scene art was rebuilt in v253 (Spectral Grotto Treasure Vault, 96×96 boss, rebuilt captain sprite); its logic, hot regions and exit paths are unchanged. The riddle vault, lockpick, shanty-soothe, dig and captain duel open from the IslandDiorama g16 Plunder Valley / b13 Mermaid's Hideaway hotspots with the real tap + [A]/[B] paths. Rail fishing, galley skillet, harpoon/flotsam and naval battle are captured with their real exit taps/presses. v254 refreshes Harpoon/Flotsam, Crow's Nest, Fishing landing and the 375×667 / 360×640 cabinet passes from live non-forced state.</div>
+    <div class="note"><b>Result:</b> ${checks.length} checks, ${pass} passed, ${failed} failed; ${defects.length} defects fixed across ${esc(vList || 'v252, v253')} (v252 input/cue/HUD fixes, v253 GBA art overhaul + HUD polish, v254 deep catalog / combat-minigame / ship-portrait / cabinet-world polish; counts ${esc(verLine)}); before: ${before ? before.failed + ' failed checks' : 'n/a'}. Next pages: capture log, defect table with fixes, before/after screenshots (before-fixes/, before-v253/, before-v254/ vs after), then contact sheets for all ${totalShots} captures at every tested viewport.</div>
     ${foot('KEG LORDS / MINIGAMES AUDIT / COVER + SUMMARY', 'COVER')}
   </section>`);
   /* ---------------- page 2: captured states table ---------------- */
   pages.push(`<section class="page">
-    <div class="sec-head"><div class="sec-top"><div class="kicker">CAPTURE LOG · ALL ${totalShots} STATES (SAME SET AT BOTH VIEWPORTS)</div><div class="kicker">${esc(commit)} · ${esc(when)}</div></div>
-      <div class="sec-title"><h2>Captured States &amp; Module Snapshots</h2><span class="pill">${capList.length} STATES × 2 VIEWPORTS</span></div>
-      <div class="sec-sub"><span>Shown: ${esc(views[0].name)} labels and snapshot; the ${esc(views[views.length - 1].name)} set uses the same state ids with its own snapshot.</span></div></div>
+    <div class="sec-head"><div class="sec-top"><div class="kicker">CAPTURE LOG · ALL ${totalShots} STATES ACROSS ${views.length} VIEWPORTS</div><div class="kicker">${esc(buildTag)} · ${esc(when)}</div></div>
+      <div class="sec-title"><h2>Captured States &amp; Module Snapshots</h2><span class="pill">${capList.length} STATES × 2 VIEWPORTS + ${totalShots - capList.length * 2} CABINET SHOTS</span></div>
+      <div class="sec-sub"><span>Shown: ${esc(views[0].name)} labels and snapshot; the ${esc(pairView.name)} set uses the same state ids with its own snapshot; 375×667 / 360×640 rows are the portrait cabinet pass.</span></div></div>
     <table><thead><tr><th style="width:4%">#</th><th style="width:29%">STATE / CAPTION</th><th style="width:11%">GROUP</th><th style="width:15%">FILE ID</th><th>CAPTURED STATE SNAPSHOT</th></tr></thead><tbody>${statesRows2}</tbody></table>
     ${foot('KEG LORDS / MINIGAMES AUDIT / CAPTURE LOG', 'CAPTURE LOG')}
   </section>`);
@@ -206,11 +218,11 @@ tr:nth-child(even) td { background:#f0e5cc; }
     for (let i = 0; i < defects.length; i += CH) {
       const slice = defects.slice(i, i + CH);
       pages.push(`<section class="page">
-        <div class="sec-head"><div class="sec-top"><div class="kicker">AUDIT FINDINGS · ${i + 1}–${i + slice.length} OF ${defects.length}</div><div class="kicker">${esc(commit)}</div></div>
+        <div class="sec-head"><div class="sec-top"><div class="kicker">AUDIT FINDINGS · ${i + 1}–${i + slice.length} OF ${defects.length}</div><div class="kicker">${esc(buildTag)}</div></div>
           <div class="sec-title"><h2>Defects Found &amp; Fixes Applied</h2><span class="pill">BEFORE ${before ? before.failed : '?'} FAIL → AFTER ${failed} FAIL</span></div>
           <div class="sec-sub"><span>Every defect below was reproduced by a capture or a failed check before the fix and re-verified after it.</span></div></div>
         <table><thead><tr><th style="width:8%">ID</th><th style="width:15%">AREA</th><th style="width:25%">DEFECT FOUND</th><th style="width:22%">EVIDENCE</th><th style="width:24%">FIX APPLIED</th><th style="width:6%">STATE</th></tr></thead>
-        <tbody>${slice.map((d) => `<tr><td class="mono">${esc(d.id)}</td><td>${esc(d.area)}</td><td>${esc(d.defect)}</td><td>${esc(d.evidence)}</td><td>${esc(d.fix)}</td><td class="ok">${esc(d.status || 'FIXED')}</td></tr>`).join('')}</tbody></table>
+        <tbody>${slice.map((d) => `<tr><td class="mono">${esc(d.id)}<br><span class="muted">${esc((d.ver || '').toUpperCase())}</span></td><td>${esc(d.area)}</td><td>${esc(d.defect)}</td><td>${esc(d.evidence)}</td><td>${esc(d.fix)}</td><td class="ok">${esc(d.status || 'FIXED')}</td></tr>`).join('')}</tbody></table>
         ${foot('KEG LORDS / MINIGAMES AUDIT / DEFECTS & FIXES', 'DEFECTS')}
       </section>`);
     }
@@ -230,7 +242,7 @@ tr:nth-child(even) td { background:#f0e5cc; }
       pages.push(`<section class="page">
         <div class="sec-head"><div class="sec-top"><div class="kicker">VISUAL EVIDENCE · ${gi + 1} OF ${groups.length}</div><div class="kicker">before (before-fixes/ · before-v253/) → after</div></div>
           <div class="sec-title"><h2>Key Before / After Screenshots</h2><span class="pill">${grp.length} COMPARISONS</span></div>
-          <div class="sec-sub"><span>Left: capture from before the change (verify_shots/minigames-audit/before-fixes/ for the v252 input/cue fixes, before-v253/ for the v253 art overhaul). Right: capture after, at the same state and viewport.</span></div></div>
+          <div class="sec-sub"><span>Left: capture from before the change (verify_shots/minigames-audit/before-fixes/ for the v252 input/cue fixes, before-v253/ for the v253 art overhaul, before-v254/ for the v254 polish). Right: capture after, at the same state and viewport.</span></div></div>
         <div class="pairs">${grp.map((p) => {
           const wide = p.view !== '390x844';
           return `<div class="pair">
@@ -250,7 +262,7 @@ tr:nth-child(even) td { background:#f0e5cc; }
   /* ---------------- contact sheets ---------------- */
   for (const view of views) {
     const caps = rec.captures.filter((c) => c.view === view.name);
-    const landscape = view.name !== '390x844';
+    const landscape = view.name === '844x390';   /* 390x844, 375x667 and 360x640 all use the portrait card grid */
     for (let i = 0; i < caps.length; i += PER_PAGE) {
       const slice = caps.slice(i, i + PER_PAGE);
       const cards = slice.map((c, k) => `<div class="card">
@@ -258,11 +270,11 @@ tr:nth-child(even) td { background:#f0e5cc; }
           <div class="cfoot">
             <div class="cid">${String(i + k + 1).padStart(2, '0')} · ${esc(c.view)} · ${esc(c.file)}</div>
             <div class="ct">${esc(c.title)}</div>
-            <div class="cd">${esc(shortDetail(c.detail, landscape ? 132 : 80))}</div>
+            <div class="cd">${esc(shortDetail(c.detail, landscape ? 132 : 60))}</div>
           </div>
         </div>`).join('');
       pages.push(`<section class="page">
-        <div class="sec-head"><div class="sec-top"><div class="kicker">CONTACT SHEET · ${esc(view.name)} ${landscape ? 'LANDSCAPE' : 'PORTRAIT'} · STATES ${i + 1}–${i + slice.length} OF ${caps.length}</div><div class="kicker">${esc(commit)} · ${esc(when)}</div></div>
+        <div class="sec-head"><div class="sec-top"><div class="kicker">CONTACT SHEET · ${esc(view.name)} ${landscape ? 'LANDSCAPE' : 'PORTRAIT'} · STATES ${i + 1}–${i + slice.length} OF ${caps.length}</div><div class="kicker">${esc(buildTag)} · ${esc(when)}</div></div>
           <div class="sec-title"><h2>${esc(view.name)} Minigames &amp; Sea / Shore Activities</h2><span class="pill">${totalShots} TOTAL CAPTURES</span></div>
           <div class="sec-sub"><span>Viewport ${esc(view.name)} CSS px · buffer ${esc((rec.views.find((v) => v.name === view.name) || {}).vw || '')}×${esc((rec.views.find((v) => v.name === view.name) || {}).vh || '')} · every caption carries the captured module state (phase, tension, timers, results).</span></div></div>
         <div class="gridwrap ${landscape ? 'land' : 'port'}">${cards}</div>
@@ -290,11 +302,19 @@ tr:nth-child(even) td { background:#f0e5cc; }
         const sr = sh.getBoundingClientRect();
         const foot = sh.querySelector('.foot');
         const fr = foot ? foot.getBoundingClientRect() : null;
-        for (const c of sh.querySelectorAll('.card')) {
-          const r = c.getBoundingClientRect();
+        const cards = Array.from(sh.querySelectorAll('.card'));
+        for (let ci = 0; ci < cards.length; ci++) {
+          const c = cards[ci], r = c.getBoundingClientRect();
           if (r.left < sr.left - 0.5 || r.right > sr.right + 0.5 || r.top < sr.top - 0.5 || r.bottom > sr.bottom + 0.5) bad.push('card-outside-sheet');
           if (fr && r.bottom > fr.top + 0.5) bad.push('card-overlaps-footer');
           if (c.scrollHeight > c.clientHeight + 1) bad.push('card-clipped:' + ((c.querySelector('.cid') || {}).textContent || ''));
+          const cf = c.querySelector('.cfoot');
+          if (cf) { const cr = cf.getBoundingClientRect(); if (cr.bottom > r.bottom + 0.5) bad.push('caption-overflows-card:' + ((c.querySelector('.cid') || {}).textContent || '').slice(0, 24)); }
+          for (let cj = ci + 1; cj < cards.length; cj++) {
+            const q = cards[cj].getBoundingClientRect();
+            const ox = Math.min(r.right, q.right) - Math.max(r.left, q.left), oy = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top);
+            if (ox > 0.5 && oy > 0.5) bad.push('card-overlap:' + ((c.querySelector('.cid') || {}).textContent || '').slice(0, 24));
+          }
         }
         for (const im of sh.querySelectorAll('img')) if (!im.complete || im.naturalWidth === 0) bad.push('missing-image:' + im.alt);
         for (const tb of sh.querySelectorAll('table')) {

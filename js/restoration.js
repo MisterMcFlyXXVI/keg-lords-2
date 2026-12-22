@@ -490,7 +490,8 @@
     g.fillStyle = '#0b2e40'; g.fillRect(0, 0, w, h);
     g.fillStyle = '#10394f'; for (var yy = 4; yy < h; yy += 8) g.fillRect(0, yy, w, 1);
     var r = K11_CROP[st] || K11_CROP[4];
-    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    /* v254: nearest-neighbour bake keeps the K-11 elevation preview crisp GBA pixels (no smoothing) */
+    g.imageSmoothingEnabled = false;
     g.drawImage(K11.img, r[0], r[1], r[2], r[3], 0, 0, w, h);
     var wash = K11_WASH[st] || 0;
     if (wash) { g.fillStyle = 'rgba(8,16,28,' + wash + ')'; g.fillRect(0, 0, w, h); }
@@ -592,13 +593,13 @@
     if (port) {
       var tw = Math.floor((w - 12) / 3);
       for (var ti = 0; ti < 3; ti++) {
-        Screens.btn(ctx, TABS[ti], x + ti * (tw + 6), y, tw, 56, RT.tab === ti);
-        hot.push({ x: x + ti * (tw + 6), y: y, w: tw, h: 56, fn: tabs[ti].hot.fn });
+        Screens.btn(ctx, TABS[ti], x + ti * (tw + 6), y, tw, 60, RT.tab === ti);
+        hot.push({ x: x + ti * (tw + 6), y: y, w: tw, h: 60, fn: tabs[ti].hot.fn });
       }
-      y += 64;
+      y += 68;
     } else {
       tabs.push({ label: 'TAVERN', hot: { fn: function () { Game.g.state = 'tavern'; } } });
-      Screens.actions(ctx, sh, tabs, 0, { bh: 36, gap: 4 });
+      Screens.actions(ctx, sh, tabs, 0, { bh: 38, gap: 4 });
     }
     var rows = [];
     if (RT.tab === 0) {
@@ -700,7 +701,9 @@
       if (!solidAt(RM.x, ny) && ny > 206 && ny < 292) RM.y = ny;
     } else RM.frame = 0;
   }
-  function drawRoomOld(ctx, g) {
+  /* QUARANTINED (v254): uncalled legacy flat-box room renderer, superseded by drawRoomNew().
+     Kept only for history; nothing calls it and drawRoom() routes to drawRoomNew(). */
+  function _quarantinedDrawRoomOld(ctx, g) {
     var hot = [], t = g && g.time || 0;
     roomStep(1 / 60);
     ctx.fillStyle = '#0d0a08'; ctx.fillRect(0, 0, 480, 320);
@@ -1356,6 +1359,9 @@
       var et = EmissaryTable.roomAct(near);
       if (et) prompt = { t: et.label, fn: et.fn };
     }
+    /* v254: jaw/kraken trophies become reachable [A] prompts only when the crew owns them */
+    if (!prompt && decorOwned('kraken') && near(410, 278, 22)) prompt = { t: '[A] KRAKEN CASE', fn: function () { roomInteract('kraken'); } };
+    if (!prompt && decorOwned('jaw') && near(148, 250, 26)) prompt = { t: '[A] MEG JAW ARCH', fn: function () { roomInteract('jaw'); } };
     if (prompt) {
       Art.panel(ctx, 140, 292, 200, 18, 'parch');
       Art.text(ctx, prompt.t, 240, 297, { color: 'ink', align: 'center' });

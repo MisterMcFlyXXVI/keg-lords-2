@@ -461,6 +461,39 @@
     for (var i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
     return h >>> 0;
   }
+  /* Seamless 64x64 value-noise tile for open-sea patches. Blurred and wrapped so the
+     ocean field never shows tile edges, diagonal lattices or iso-line crosshatching. */
+  var OCEAN_NOISE = null;
+  function oceanNoiseTile() {
+    if (OCEAN_NOISE) return OCEAN_NOISE;
+    var S = 64, i, x, y, dx, dy, pass, sum;
+    var t = new Float32Array(S * S), tmp = new Float32Array(S * S);
+    for (y = 0; y < S; y++) for (x = 0; x < S; x++) t[y * S + x] = oceanHash(x, y, 0x5ea1);
+    for (pass = 0; pass < 4; pass++) {
+      for (y = 0; y < S; y++) for (x = 0; x < S; x++) {
+        sum = 0;
+        for (dy = -1; dy <= 1; dy++) for (dx = -1; dx <= 1; dx++) sum += t[((y + dy) & 63) * S + ((x + dx) & 63)];
+        tmp[y * S + x] = sum / 9;
+      }
+      var sw = t; t = tmp; tmp = sw;
+    }
+    var mn = 1e9, mx = -1e9;
+    for (i = 0; i < t.length; i++) { if (t[i] < mn) mn = t[i]; if (t[i] > mx) mx = t[i]; }
+    var inv = 1 / Math.max(1e-6, mx - mn);
+    for (i = 0; i < t.length; i++) t[i] = (t[i] - mn) * inv;
+    OCEAN_NOISE = { S: S, t: t };
+    return OCEAN_NOISE;
+  }
+  function oceanNoise(nx, ny) {
+    var N = OCEAN_NOISE || oceanNoiseTile(), S = N.S, t = N.t;
+    nx -= Math.floor(nx / S) * S; ny -= Math.floor(ny / S) * S;
+    var ix = Math.floor(nx), iy = Math.floor(ny), fx = nx - ix, fy = ny - iy;
+    var x0 = ix & 63, x1 = (ix + 1) & 63, y0 = (iy & 63) * S, y1 = ((iy + 1) & 63) * S;
+    var ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+    var a = t[y0 + x0], b = t[y0 + x1], c = t[y1 + x0], d = t[y1 + x1];
+    var top = a + (b - a) * ux, bot = c + (d - c) * ux;
+    return top + (bot - top) * uy;
+  }
   function oceanDepthAt(rec, x, y) {
     var o = rec && rec.ocean; if (!o) return 320;
     var gx = Math.floor(x / o.cell), gy = Math.floor(y / o.cell);
@@ -569,13 +602,10 @@
       }
       return null;
     }
-    var kinds = ['plank', 'plank', 'barrel', 'kelp'];
-    for (var ki = 0; ki < kinds.length; ki++) {
-      var sp = pickOpen(52, 300, 190, fx.debris);
-      if (sp) fx.debris.push({ x: sp.x, y: sp.y, kind: kinds[ki], phase: rnd() * Math.PI * 2, drift: 6 + rnd() * 8 });
-    }
-    for (var gi = 0; gi < 10; gi++) {
-      var gs = pickOpen(12, 300, 70, fx.glints);
+    /* no open-sea debris/kelp confetti: the painted swell, one gliding shark fin and
+       sparse sun glints near the shallows carry the life instead. */
+    for (var gi = 0; gi < 6; gi++) {
+      var gs = pickOpen(14, 120, 120, fx.glints);
       if (gs) fx.glints.push({ x: gs.x, y: gs.y, phase: rnd(), period: 3.4 + rnd() * 4.2 });
     }
     /* one slow shark patrols a rounded rectangle just outside the painted coast:
@@ -1053,11 +1083,11 @@
   /* Larinna waits on the front porch of the Captain's Head Tavern; the captain stands on the front steps. */
   var INTRO_LAR = { x: 1322, y: 966 };
   var INTRO_HARBOR_CAP = { x: 1248, y: 1002 };  /* captain on the tavern front steps before the walk */
-  var INTRO_MOOR = { x: 330, y: 1372 };        /* moored furled sloop beside the SW pier (World.GOLDEN_MOOR) */
+  var INTRO_MOOR = { x: 260, y: 1450 };        /* moored furled sloop in clear water below the SW pier (World.GOLDEN_MOOR) */
   var INTRO_CAM = { x: 1962, y: 1108 };
   /* tavern framing: whole tavern door, Larinna and the captain above the offer box */
   var INTRO_LAR_CAM = { x: 1285, y: 982 };
-  var INTRO_HARBOR_CAM = { x: 343, y: 1338 };
+  var INTRO_HARBOR_CAM = { x: 320, y: 1415 };
   var INTRO_ZOOM = 4.6;
   var INTRO_TAVERN_ZOOM = 4.0;
   var INTRO_WALK_ZOOM = 3.0;
@@ -1067,8 +1097,8 @@
     { x: 1248, y: 1002 }, { x: 1160, y: 1010 }, { x: 1070, y: 1010 },
     { x: 1050, y: 980 }, { x: 900, y: 1125 }, { x: 754, y: 1280 },
     { x: 650, y: 1315 }, { x: 540, y: 1310 }, { x: 465, y: 1260 },
-    { x: 425, y: 1238 }, { x: 404, y: 1290 }, { x: 365, y: 1338 },
-    { x: 336, y: 1366 }
+    { x: 425, y: 1238 }, { x: 404, y: 1290 }, { x: 365, y: 1340 },
+    { x: 328, y: 1396 }, { x: 292, y: 1438 }, { x: 274, y: 1458 }
   ];
   var INTRO_WALK_SEC = 3.4;
   var INTRO_LINE = 'Huh? My ship… That ghostly ferry… Where am I?';
@@ -2155,6 +2185,7 @@
       OCEAN_32 = [];
       for (var pi = 0; pi < OCEAN_HEX.length; pi++) OCEAN_32.push(packCol(OCEAN_HEX[pi]));
     }
+    if (!OCEAN_NOISE) oceanNoiseTile();
     var out = ocean32, o = rec && rec.ocean ? rec.ocean : null;
     var gw = o ? o.gw : 0, gh = o ? o.gh : 0, cell = 4, invCell = 0.25;
     var dist = o ? o.dist : null, padCells = o ? (o.pad || 0) : 0, padPx = padCells * cell, maxX = gw * cell - padPx, maxY = gh * cell - padPx;
@@ -2162,7 +2193,9 @@
     var wx0 = cx + (0.5 - ocx) * invV, wy0 = cy + (0.5 - ocy) * invV;
     var sin = oceanSin(), ramp = OCEAN_32, bayer = BAYER4;
     var seed = o ? o.seed : 17;
-    var px, py, wx, wy, d, d2, p, idx, frac, bx, by, th, wob, w1, w2, lift, sf, fp, yIn, gy, gx, rowBase, off, rcell;
+    var sx0 = seed * 0.173, sy0 = seed * 0.091, sx1 = seed * 0.311;
+    var px, py, wx, wy, d, d2, p, idx, frac, bx, by, th, wob, sf, fp, yIn, gy, gx, rowBase, off;
+    var nA, nB, swell, edgeK;
     for (py = 0; py < sh; py++) {
       wy = wy0 + py * invV;
       yIn = !!(o && wy >= -padPx && wy < maxY);
@@ -2176,7 +2209,11 @@
           gx = Math.floor(wx * invCell) + padCells;
           if (gx < gw) d = dist[rowBase + gx];
         }
-        wob = sin[Math.floor(wx * 0.62 + wy * 0.43 + seed) & 255] * 7 + sin[Math.floor(wx * 1.45 - wy * 1.10 + seed * 3) & 255] * 4;
+        /* organic value-noise swell: two non-directional scales drift slowly, so the
+           sea reads as soft stippled patches with no diagonal bands or lattice dots. */
+        nA = oceanNoise(wx * 0.032 + sx0 + t * 0.045, wy * 0.060 + sy0 + t * 0.028);
+        nB = oceanNoise(wx * 0.085 - t * 0.070 + sx1, wy * 0.135 + 17.3 + t * 0.030);
+        wob = (nB - 0.5) * 16;
         d2 = d + wob; if (d2 < 0) d2 = 0;
         if (d2 < 10) p = 1.85 + d2 * 0.025;
         else if (d2 < 34) p = 2.10 + (d2 - 10) * 0.0375;
@@ -2184,23 +2221,19 @@
         else if (d2 < 108) p = 4.00 + (d2 - 66) * 0.02381;
         else if (d2 < 165) p = 5.00 + (d2 - 108) * 0.01754;
         else p = 6.0;
-        /* organic open-sea ripples: slow swell patches plus sparse hash crests, never a diagonal lattice */
-        w1 = sin[Math.floor(wx * 0.17 + wy * 0.09 + t * 9 + seed) & 255];
-        w2 = sin[Math.floor(wx * 0.07 - wy * 0.13 + t * 5 + seed * 3) & 255];
-        lift = 0;
-        if (w1 > 0.62) lift += (w1 - 0.62) * 0.55;
-        if (w2 > 0.70) lift += (w2 - 0.70) * 0.40;
-        rcell = oceanHash(Math.floor(wx * 0.22), Math.floor(wy * 0.55), seed + Math.floor(t * 2.2) * 131);
-        if (rcell > 0.935) lift += 0.42;
-        else if (rcell < 0.045) lift -= 0.16;
-        if (lift > 0.55) lift = 0.55;
-        if (p > 4.3 && lift > 0.30) lift = 0.30;
-        p -= lift;
-        /* sparse sunlit sparkles on the open water */
-        if (rcell > 0.994 && d2 > 40) p = Math.min(p, 2.2);
+        swell = (nA - 0.52) * 1.20 + (nB - 0.50) * 0.55;
+        if (d2 > 52) {
+          p -= swell;
+          if (p > 5.97) p = 5.97;
+          if (p < 4.15) p = 4.15;
+        } else if (d2 > 30 && swell > 0) {
+          edgeK = (d2 - 30) / 22;
+          p -= swell * edgeK;
+        }
+        /* coastal foam ripple bands stay locked to the painted shore */
         if (d2 < 42) {
-          sf = sin[Math.floor(d2 * 21 - t * 118 + wob * 4) & 255];
-          if (d2 < 5.5) p = 0.75 + (w1 > 0 ? 0.30 : 0.72);
+          sf = sin[Math.floor(d2 * 21 - t * 118 + wob * 2 + 64) & 255];
+          if (d2 < 5.5) p = 0.75 + (nB > 0.5 ? 0.30 : 0.72);
           else if (sf > 0.70) {
             fp = 1.35 + (1 - sf) * 6.2;
             if (p > fp) p = fp;
@@ -2306,31 +2339,7 @@
         R(ctx, sx - 1, sy + 1, 1, 1, '#76c893');
       }
     }
-    /* floating flotsam: a plank, a cork float, a bit of kelp */
-    for (i = 0; i < fx.debris.length; i++) {
-      var d = fx.debris[i];
-      var dwx = d.x + Math.sin(t * 0.35 + d.phase) * d.drift;
-      sx = Math.round(dx + dwx * v);
-      sy = Math.round(dy + d.y * v + Math.sin(t * 1.5 + d.phase) * 1.4);
-      if (sx < -10 || sx > bw + 10 || sy < -8 || sy > bh + 8) continue;
-      R(ctx, sx - 3, sy + 3, 6, 1, '#1d6f8a');
-      R(ctx, sx - 1, sy + 2, 3, 1, '#38a3a5');
-      if (d.kind === 'plank') {
-        R(ctx, sx - 3, sy - 1, 7, 3, '#0a1b28');
-        R(ctx, sx - 2, sy, 5, 1, '#8a5a2c');
-        R(ctx, sx - 1, sy, 1, 1, '#d4a84f');
-        R(ctx, sx + 1, sy, 1, 1, '#5a3418');
-      } else if (d.kind === 'barrel') {
-        R(ctx, sx - 2, sy - 2, 5, 5, '#0a1b28');
-        R(ctx, sx - 1, sy - 1, 3, 3, '#9c6a34');
-        R(ctx, sx - 1, sy, 3, 1, '#d4a84f');
-        R(ctx, sx, sy - 1, 1, 1, '#c8f1e6');
-      } else {
-        R(ctx, sx - 2, sy, 4, 1, '#2f7d3e');
-        R(ctx, sx - 1, sy - 1, 2, 1, '#76c893');
-        R(ctx, sx + 2, sy + 1, 1, 1, '#1f5c2e');
-      }
-    }
+    /* no floating debris or kelp squiggles in open water: cleaner sea backdrop */
     /* sparse darting reef fish in the shallows */
     var fs = v > 0.55 ? 2 : 1;
     for (i = 0; i < fx.fish.length; i++) {

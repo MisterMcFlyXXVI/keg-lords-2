@@ -55,6 +55,8 @@
       toast(window.Extras && Extras.curseHint ? Extras.curseHint(c.curse) : 'A CURSED CHEST RIDES THE DECK', 'red');
     }
 
+    /* calm is a 0..1 duration fraction set to 1 by a played shanty: for CALM_TIME seconds the
+       curse stops accumulating (and slowly drains), then the fraction clears to 0 and it wakes. */
     var calm = (c.calm || 0) > 0;
     if (calm) {
       c.calm = Math.max(0, c.calm - dt / CALM_TIME);
@@ -185,7 +187,7 @@
     tick: tick, draw: draw, sway: sway, bail: bail, active: active,
     state: function () {
       var g = G_(), c = active(g);
-      return c ? { kind: c.curse, bilge: c.bilge || 0, heat: c.heat || 0, calm: c.calm || 0, sway: sway(), aboard: !!aboard(g) } : null;
+      return c ? { kind: c.curse, bilge: c.bilge || 0, heat: c.heat || 0, calm: c.calm || 0, calmSec: Math.max(0, (c.calm || 0) * CALM_TIME), calmTime: CALM_TIME, sway: sway(), aboard: !!aboard(g) } : null;
     }
   };
 })();

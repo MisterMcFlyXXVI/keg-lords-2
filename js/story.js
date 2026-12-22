@@ -1765,7 +1765,7 @@
   function drawLogMobile(ctx, g, x, y, w, bottom, M) {
     var hs = [], port = !!(window.Viewport && Viewport.portrait);
     var s = st(), ch = chapter(), a = arc();
-    var pagerH = port ? 58 : 42, contentBottom = bottom - pagerH - 8, cpl = Math.floor((w - 34) / 12);
+    var pagerH = port ? 60 : 42, contentBottom = bottom - pagerH - 8, cpl = Math.floor((w - 34) / 12);
     var blocks = [];
     function head(t) { blocks.push({ k: 'head', t: t }); }
     function item(t, done) { blocks.push({ k: 'item', t: t, done: !!done }); }

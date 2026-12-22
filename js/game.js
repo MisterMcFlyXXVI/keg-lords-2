@@ -1635,21 +1635,23 @@
     var a = G.wind || 0, cx = Math.cos(a), cy = Math.sin(a);
     var span = 640, speed = G.tailwind ? 104 : 58;
     var drift = (G.time * speed) % span;
-    for (var i = 0; i < 54; i++) {
-      var wx = x0 + ((((i * 137.5) % span) + cx * drift) % span + span) % span;
-      var wy = y0 + ((((i * 71.3) % span) + cy * drift) % span + span) % span;
-      if (wx < x0 || wx > x1 || wy < y0 || wy > y1) continue;
+    /* a few low-contrast horizontal ripples: no diagonal streaks that read as stray
+       'S' marks on the open sea. Wind direction stays in the wind vane and HUD. */
+    for (var i = 0; i < 14; i++) {
+      var wx = x0 + ((((i * 211.3) % span) + cx * drift) % span + span) % span;
+      var wy = y0 + ((((i * 89.7) % span) + cy * drift) % span + span) % span;
+      if (wx < x0 - 10 || wx > x1 || wy < y0 || wy > y1) continue;
       var t = World.at(wx, wy);
       if (t !== water && t !== shallow) continue;
-      var len = G.tailwind ? 11 : 8;
-      for (var k = 0; k < len; k++) {
-        ctx.fillStyle = k === 0 ? (G.tailwind ? '#e8fbff' : '#caf0f8') : (G.tailwind ? '#9fd8e8' : '#7fb8cc');
-        ctx.fillRect(Math.round(wx - cx * k), Math.round(wy - cy * k), 1, 1);
-      }
+      var len = G.tailwind ? 7 : 5;
+      ctx.fillStyle = G.tailwind ? '#bfe6f0' : '#9ed4e4';
+      ctx.fillRect(Math.round(wx), Math.round(wy), len, 1);
+      ctx.fillStyle = G.tailwind ? '#8fc6d8' : '#7fb8cc';
+      ctx.fillRect(Math.round(wx) + 2, Math.round(wy) + 1, Math.max(2, len - 4), 1);
     }
   }
 
-  /* Current slipstreams: five flat dots in an arrowhead, laid on a coarse grid over water. */
+  /* Current slipstreams: a quiet 1px arrow of five flecks laid on a coarse grid over water. */
   function drawCurrents(x0, y0, x1, y1) {
     var step = 190;
     var gx0 = Math.floor(x0 / step) * step, gy0 = Math.floor(y0 / step) * step;
@@ -1659,10 +1661,10 @@
         if (c.m < 0.2) continue;
         var t = World.at(gx, gy);
         if (t !== 0 && t !== World.T.SHALLOW) continue;
-        ctx.fillStyle = c.m > 0.55 ? '#9fe8d8' : '#5f9aa8';
-        for (var k = 0; k < 3; k++) ctx.fillRect(Math.round(gx + Math.cos(c.a) * k * 5), Math.round(gy + Math.sin(c.a) * k * 5), 2, 2);
-        ctx.fillRect(Math.round(gx + Math.cos(c.a + 0.55) * 11), Math.round(gy + Math.sin(c.a + 0.55) * 11), 2, 2);
-        ctx.fillRect(Math.round(gx + Math.cos(c.a - 0.55) * 11), Math.round(gy + Math.sin(c.a - 0.55) * 11), 2, 2);
+        ctx.fillStyle = c.m > 0.55 ? '#7fc9c0' : '#4f8ea3';
+        for (var k = 0; k < 3; k++) ctx.fillRect(Math.round(gx + Math.cos(c.a) * k * 4), Math.round(gy + Math.sin(c.a) * k * 4), 1, 1);
+        ctx.fillRect(Math.round(gx + Math.cos(c.a + 0.55) * 8), Math.round(gy + Math.sin(c.a + 0.55) * 8), 1, 1);
+        ctx.fillRect(Math.round(gx + Math.cos(c.a - 0.55) * 8), Math.round(gy + Math.sin(c.a - 0.55) * 8), 1, 1);
       }
     }
   }

@@ -262,6 +262,12 @@
     leave: function (id) {
       Crew.leaveWorld(id).then(function () { say('YOU LEFT THE WORLD.', 'ok'); }).catch(function (e) { say(nice(e), 'err'); });
     },
+    resetcrew: function () {
+      if (!window.Crew || !Crew.isFounder || !Crew.isFounder()) { say('ONLY THE CREW CREATOR CAN DO THIS.', 'err'); return; }
+      close();
+      try { if (window.Game && Game.g) Game.g.state = 'tavern'; } catch (e) { }
+      if (window.Screens && Screens.resetAct) Screens.resetAct(1);
+    },
     copy: function () {
       var w = Crew.world(); if (!w) return;
       var link = Cloud.inviteLink(w.code);
@@ -355,6 +361,11 @@
     }
     if (!Cloud.signedIn()) {
       h += '<div class="row"><input id="fPirate" maxlength="14" placeholder="PIRATE NAME" value="' + esc(F.pirate || Crew.S.me.name) + '">' + btn('name', 'SET') + '</div>';
+    }
+    /* founder-only crew reset: the same triple-locked confirm the tavern RESET CREW plate opens */
+    if (window.Crew && Crew.isFounder && Crew.isFounder()) {
+      h += '<h3>CREW FOUNDER</h3><p class="dim">ONLY THE CREW CREATOR CAN WIPE THE SHARED HOARD, K-11 RESTORATION, ARC AND COMMENDATIONS. A SECOND CONFIRMATION IS ALWAYS REQUIRED.</p>'
+        + '<div class="row">' + btn('resetcrew', 'RESET CREW PROGRESS', 'wide') + '</div>';
     }
     bodyEl.innerHTML = h;
   }
