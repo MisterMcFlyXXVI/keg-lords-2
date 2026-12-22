@@ -420,6 +420,8 @@
           for (var sw = 0; sw < 4; sw++) { R(ctx, '#14100d', cx - 30 + sw * 15, y + 84, 12, 8); R(ctx, vpv.ramp[sw], cx - 29 + sw * 15, y + 85, 10, 6); }
           R(ctx, '#14100d', cx + 36, y + 82, 12, 12); R(ctx, vpv.accent, cx + 37, y + 83, 10, 10); R(ctx, vpv.accent2, cx + 39, y + 85, 6, 6);
           T(ctx, 'VARIANT ON THE RACK', cx, y + 6, 'teal', 'center');
+          T(ctx, GunVariants.familyTag(vpv), cx, y + 99, 'teal', 'center');
+          T(ctx, fitStr(GunVariants.hudSummary(vpv), w - 14), cx, y + 110, 'teal', 'center');
         }
       } else {
         drawSpr(ctx, pv.weapon === 'cutlass' ? 'cutlass' : pv.weapon, cx - 48, y + 22, 3, skinOf(WSK, pv.skin).c); T(ctx, 'ON THE RACK', cx, y + 6, 'teal', 'center');
@@ -523,7 +525,7 @@
       var ix = start + i, m = items[ix]; if (!m) break;
       var sel = ix === SH.sel, own = m.has(), eq = own && m.worn(), lk = lockOf(m);
       R(ctx, 20, y, 300, 20, sel ? '#7a2b1e' : '#1a2430'); if (sel) R(ctx, 21, y + 1, 298, 2, '#a8482c'); R(ctx, 20, y, 300, 1, 'rgba(255,255,255,.06)'); R(ctx, 20, y + 19, 300, 1, sel ? '#f9c74f' : '#3f6f80');
-      var gunRow = st.id === 'guns' && window.GunVariants && m.slot === 'gun';
+      var gunRow = c.tab.id === 'guns' && window.GunVariants && m.slot === 'gun';
       var gvItem = gunRow ? GunVariants.get(m.val) : null;
       var nameX = gunRow ? 44 : 28;
       if (gunRow) GunVariants.draw(ctx, m.val, 22, y + 5, 1, { ramp: gunItemRamp(m) });
@@ -538,8 +540,10 @@
         tcol = eq ? 'gold' : own ? 'green' : lk ? 'red' : m.price > 0 ? (gold() >= m.price ? 'gold' : 'red') : 'teal';
       }
       var nw = Math.max(36, 312 - nameX - Art.textWidth(tag) - 6);
-      T(ctx, fitStr(m.name, nw), nameX, y + 6, eq ? 'gold' : own ? 'grey' : lk ? 'grey' : 'white', 'left');
-      T(ctx, tag, 312, y + 6, tcol, 'right');
+      var ny = gvItem ? y + 3 : y + 6;
+      T(ctx, fitStr(m.name, nw), nameX, ny, eq ? 'gold' : own ? 'grey' : lk ? 'grey' : 'white', 'left');
+      T(ctx, tag, 312, ny, tcol, 'right');
+      if (gvItem) T(ctx, fitStr(GunVariants.familyTag(gvItem) + ' ' + GunVariants.hudSummary(gvItem), Math.max(40, 304 - nameX)), nameX, y + 11, 'teal', 'left');
       (function (ixx) { hot.push({ x: 20, y: y, w: 300, h: 20, fn: function () { if (SH.sel === ixx) act(); else { SH.sel = ixx; sfx('ui'); } } }); })(ix);
       y += step;
     }
@@ -729,9 +733,15 @@
       var nameX = padX + 10 + 36 + 8;
       var tagW = Art.textWidth(tag, rowSc);
       var maxName = vw - padX - 12 - tagW - 18 - nameX;
-      var ty = ry + Math.round((rowH - (rowSc === 2 ? 14 : 7)) / 2);
+      var twoLine = it.kind === 'variant';
+      var lh = rowSc === 2 ? 14 : 7;
+      var ty = ry + Math.round((rowH - (twoLine ? lh * 2 + 1 : lh)) / 2);
       Art.text(ctx, arFit(it.name, maxName, rowSc), nameX, ty, { color: isEq ? 'ink' : (isOwn ? 'bone' : 'steel'), scale: rowSc, shadow: isEq ? null : 'dark' });
       Art.text(ctx, tag, vw - padX - 12, ty, { color: tcol, align: 'right', scale: rowSc, shadow: isEq ? null : 'dark' });
+      if (twoLine) {
+        var gline2 = GunVariants.familyTag(it.v) + ' ' + GunVariants.hudSummary(it.v);
+        Art.text(ctx, arFit(gline2, vw - padX - 20 - nameX, rowSc), nameX, ty + lh + 1, { color: isEq ? 'ink' : 'teal', scale: rowSc, shadow: isEq ? null : 'dark' });
+      }
       (function (item) { addBox('row:' + item.id, padX, ry, vw - padX * 2, rowH, function () { arAct(item); }); })(it);
     }
     /* footer: PREV / NEXT / page + CLOSE, all thumb-sized and non-overlapping */

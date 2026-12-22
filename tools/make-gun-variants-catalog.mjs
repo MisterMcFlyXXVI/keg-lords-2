@@ -18,6 +18,7 @@ const DUNGEON_PATH = path.join(ROOT, 'js', 'dungeon.js');
 const OUT_PATH = path.join(ROOT, 'verify_shots', 'gun-variants-catalog.pdf');
 const HTML_PATH = '/tmp/keg-gun-variants-catalog.html';
 const FONT_DIR = '/tmp/report-fonts';
+const MONO_SRC = '/tmp/mono-fonts/Google-RobotoMono-var.ttf';
 const FONT_PUB = '/tmp/catalog-fonts';
 const FONTS_CONF = '/tmp/fonts.conf';
 const SPRITE_SCALE = 12;           // 216x120 PNG source (shown at 6x = 108x60 CSS px)
@@ -38,6 +39,15 @@ function setupFonts() {
     const p = path.join(FONT_DIR, src);
     if (fs.existsSync(p) && fs.statSync(p).size > 10000) fs.copyFileSync(p, path.join(FONT_PUB, dst));
   }
+  /* embedded monospace text (Roboto Mono TTF) keeps card IDs, stats and mechanic lines exact */
+  if (!fs.existsSync(MONO_SRC)) {
+    try {
+      fs.mkdirSync(path.dirname(MONO_SRC), { recursive: true });
+      execFileSync('curl', ['-fsSL', '--max-time', '45', '-o', MONO_SRC, 'https://raw.githubusercontent.com/google/fonts/main/ofl/robotomono/RobotoMono%5Bwght%5D.ttf'], { stdio: 'ignore' });
+    } catch (e) { }
+  }
+  if (!fs.existsSync(MONO_SRC)) throw new Error('monospace TTF missing: ' + MONO_SRC + ' (download RobotoMono[wght].ttf from Google Fonts into /tmp/mono-fonts/Google-RobotoMono-var.ttf)');
+  fs.copyFileSync(MONO_SRC, path.join(FONT_PUB, 'RobotoMono.ttf'));
   fs.writeFileSync(FONTS_CONF, `<?xml version="1.0"?>
 <!DOCTYPE fontconfig SYSTEM "fonts.dtd">
 <fontconfig>
@@ -46,7 +56,7 @@ function setupFonts() {
   <match target="pattern"><test name="family"><string>sans-serif</string></test><edit name="family" mode="assign" binding="strong"><string>Inter</string></edit></match>
   <match target="pattern"><test name="family"><string>Arial</string></test><edit name="family" mode="assign" binding="strong"><string>Inter</string></edit></match>
   <match target="pattern"><test name="family"><string>Helvetica</string></test><edit name="family" mode="assign" binding="strong"><string>Inter</string></edit></match>
-  <match target="pattern"><test name="family"><string>monospace</string></test><edit name="family" mode="assign" binding="strong"><string>Inter</string></edit></match>
+  <match target="pattern"><test name="family"><string>monospace</string></test><edit name="family" mode="assign" binding="strong"><string>Roboto Mono</string></edit></match>
 </fontconfig>
 `);
 }
@@ -92,7 +102,7 @@ async function main() {
     const page = await browser.newPage();
     await page.setContent('<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>');
     await page.addScriptTag({ content: gvSrc });
-    catalog = await page.evaluate((scale) => {
+    catalog = await page.evaluate(([scale, baseStatsIn]) => {
       const GV = window.GunVariants;
       function exportSprite(id) {
         /* draw the live 18x10 icon at 1:1, then nearest-neighbor upscale with smoothing forced off */
@@ -129,12 +139,14 @@ async function main() {
           idx: i + 1, id: v.id, base: v.base, name: v.name, short: v.short, shop: !!v.shop, find: !!v.find,
           price: v.price || 0, source: v.source, palette: v.palette, paletteName: v.paletteName,
           ramp: v.ramp.slice(), accent: v.accent, accent2: v.accent2, pattern: v.pattern, desc: v.desc,
+          family: v.family, familyTag: GV.familyTag(v), stamp: GV.familyOf(v).stamp, mechanic: v.mechanic, hud: GV.hudSummary(v),
+          mods: JSON.parse(JSON.stringify(v.mods || {})), behavior: JSON.parse(JSON.stringify(v.behavior || {})),
           sprite: exportSprite(v.id)
         })),
         shopStock: GV.BASES.map((b) => GV.shopStock(b).map((v) => ({ id: v.id, name: v.name, price: v.price }))),
-        finds: GV.FINDS.length
+        finds: GV.FINDS.length, baseStats: baseStatsIn
       };
-    }, SPRITE_SCALE);
+    }, [SPRITE_SCALE, baseStats]);
     await page.close();
   } finally {
     await browser.close();
@@ -151,6 +163,18 @@ async function main() {
   if (V.length !== 96) throw new Error('expected 96 variants, got ' + V.length);
   if (V.filter((v) => v.shop).length !== 9 || V.filter((v) => v.find).length !== 87) throw new Error('expected 9 shop + 87 finds');
   if (catalog.finds !== 87) throw new Error('GunVariants.FINDS length is ' + catalog.finds + ', expected 87');
+  const quotas = { baseline: 3, ricochet: 4, pierce: 4, burst_slug: 4, arc_shock: 4, hazard_wash: 4, utility_tech: 4, risk_oddball: 5 };
+  for (const b of ['flintlock', 'eye_of_reach', 'blunderbuss']) {
+    const list = byBase[b];
+    for (const [fam, n] of Object.entries(quotas)) {
+      const got = list.filter((v) => v.family === fam).length;
+      if (got !== n) throw new Error(b + ' family ' + fam + ' quota ' + got + ' != ' + n);
+    }
+    if (!list.every((v) => v.family && v.mods && typeof v.mods === 'object' && v.behavior && typeof v.behavior === 'object' && v.mechanic)) throw new Error('missing family/mods/behavior/mechanic in ' + b);
+  }
+  const shopA = V.filter((v) => v.shop && v.behavior.baseline === 'A'), shopB = V.filter((v) => v.shop && v.behavior.baseline === 'B'), shopC = V.filter((v) => v.shop && v.behavior.baseline === 'C');
+  if (shopA.length !== 3 || shopB.length !== 3 || shopC.length !== 3) throw new Error('baseline shop split must be 3 A / 3 B / 3 C');
+  if (!shopA.every((v) => v.mods.dmgMult === 1 && v.mods.reloadMult === 1) || !shopB.every((v) => v.mods.reloadMult === 0.82 && v.mods.spreadMult === 1.08) || !shopC.every((v) => v.mods.speedMult === 1.22 && v.mods.spreadMult === 0.72)) throw new Error('baseline shop mods do not match the A/B/C spec');
   const badSprites = V.filter((v) => !v.sprite || v.sprite.w !== 18 * SPRITE_SCALE || v.sprite.h !== 10 * SPRITE_SCALE || v.sprite.blockBad || v.sprite.nonEmpty < 50 || v.sprite.ink < 20 || !v.sprite.colors.includes(v.accent) || !v.sprite.colors.includes(v.accent2));
   if (badSprites.length) throw new Error('sprite export problems: ' + badSprites.map((v) => v.id + ':' + JSON.stringify({ w: v.sprite && v.sprite.w, h: v.sprite && v.sprite.h, blockBad: v.sprite && v.sprite.blockBad, ink: v.sprite && v.sprite.ink, cols: v.sprite && v.sprite.colors.length })).slice(0, 5).join(' | '));
 
@@ -174,15 +198,15 @@ h2 { font-size:15px; letter-spacing:.6px; color:#5a4318; }
 .sec-title .pill { font-size:8px; font-weight:700; letter-spacing:.8px; background:#14100d; color:#efe3c6; padding:2px 7px; border-radius:2px; }
 .sec-sub { font-size:8px; color:#5a4318; letter-spacing:.3px; display:flex; justify-content:space-between; }
 .grid { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:repeat(4, minmax(0, 1fr)); gap:6px; flex:1; min-height:0; }
-.card { border:1.4px solid #9a7b36; border-radius:4px; background:#fbf5e6; padding:6px 7px 6px; display:flex; flex-direction:column; gap:3px; overflow:hidden; }
+.card { border:1.4px solid #9a7b36; border-radius:4px; background:#fbf5e6; padding:5px 6px 5px; display:flex; flex-direction:column; gap:2px; overflow:hidden; font-family:'Roboto Mono',monospace; font-variant-ligatures:none; font-feature-settings:'liga' 0,'clig' 0,'calt' 0; }
 .card.shop { border-color:#b8860b; background:#fdf6df; box-shadow:inset 0 0 0 1px #f0d089; }
 .card.find { border-color:#9aa7b2; background:#f7f2e4; }
 .card-top { display:flex; justify-content:space-between; align-items:flex-start; gap:6px; }
-.cname { font-size:11.6px; font-weight:700; letter-spacing:.35px; color:#1d1a16; line-height:1.15; }
+.cname { font-size:10.6px; font-weight:700; letter-spacing:.2px; color:#1d1a16; line-height:1.15; }
 .cbadge { flex:0 0 auto; font-size:7.6px; font-weight:700; letter-spacing:.5px; padding:2px 5px; border-radius:2px; white-space:nowrap; }
 .card.shop .cbadge { background:#14100d; color:#f0d089; border:1px solid #d4a84f; }
 .card.find .cbadge { background:#2f3a42; color:#efe3c6; border:1px solid #9aa7b2; }
-.cid { display:flex; justify-content:space-between; font-family:'Inter','DejaVu Sans Mono','Courier New',monospace; font-size:7.6px; color:#5a4318; letter-spacing:.1px; font-variant-numeric:tabular-nums; }
+.cid { display:flex; justify-content:space-between; font-family:'Roboto Mono',monospace; font-size:7.4px; color:#5a4318; letter-spacing:.1px; font-variant-numeric:tabular-nums; }
 .cid .cnum { color:#7c6f58; }
 .cmid { display:flex; gap:8px; align-items:flex-start; }
 .sprite-wrap { flex:0 0 auto; display:flex; flex-direction:column; align-items:center; gap:1px; }
@@ -190,17 +214,19 @@ h2 { font-size:15px; letter-spacing:.6px; color:#5a4318; }
 img.sprite { width:${ONPAGE.w}px; height:${ONPAGE.h}px; display:block; image-rendering:pixelated; image-rendering:crisp-edges; }
 .sprite-cap { font-size:6.2px; letter-spacing:.45px; color:#7c6f58; font-weight:600; }
 .cside { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
-.side-line { font-size:8.2px; line-height:1.25; color:#2c241a; }
+.side-line { font-size:7.2px; line-height:1.3; color:#2c241a; }
 .side-line b { color:#5a4318; font-weight:700; letter-spacing:.2px; }
 .swatches { display:flex; gap:3px; margin-top:2px; }
 .sw { display:flex; flex-direction:column; gap:1px; width:30px; }
 .sw i { display:block; height:13px; border:1px solid #6b5a3a; border-radius:2px; }
-.sw span { font-family:'Inter','DejaVu Sans Mono','Courier New',monospace; font-size:6.2px; color:#3d372f; line-height:1; letter-spacing:0; }
+.sw span { font-family:'Roboto Mono',monospace; font-size:5.8px; color:#3d372f; line-height:1; letter-spacing:0; }
 .sw em { font-style:normal; font-size:5.4px; color:#7c6f58; letter-spacing:.3px; font-weight:700; line-height:1; }
-.cstats { margin-top:2px; border-top:1px solid #d8c9a4; padding-top:3px; font-size:8.3px; line-height:1.3; color:#241811; }
+.cstats { margin-top:1px; border-top:1px solid #d8c9a4; padding-top:2px; font-size:7.1px; line-height:1.25; color:#241811; }
+.cstats .statline { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cstats .beh { white-space:normal; word-break:break-all; font-size:6.4px; line-height:1.2; }
 .cstats b { color:#5a4318; }
 .cstats .base { display:block; font-weight:700; color:#5a4318; font-size:7.4px; letter-spacing:.35px; margin-bottom:1px; }
-.cdesc { margin-top:auto; border-top:1px dashed #cdbb92; padding-top:3px; font-size:8.1px; line-height:1.28; color:#2c241a; }
+.cdesc { margin-top:auto; border-top:1px dashed #cdbb92; padding-top:2px; font-size:7px; line-height:1.25; color:#2c241a; }
 .cdesc b { color:#5a4318; }
 /* ---- cover ---- */
 .cover-band { background:#14100d; color:#efe3c6; border:2px solid #d4a84f; border-radius:5px; padding:18px 20px 16px; display:flex; flex-direction:column; gap:6px; }
@@ -236,31 +262,41 @@ img.sprite { width:${ONPAGE.w}px; height:${ONPAGE.h}px; display:block; image-ren
 
   /* ---------- card builder ---------- */
   const swatch = (hex, label) => `<div class="sw"><i style="background:${hex}"></i><span>${hex.toUpperCase()}</span><em>${label}</em></div>`;
+  const fmt = (n) => String(Math.round(n * 1000) / 1000);
+  function modStats(v) {
+    const st = baseStats[v.base], md = v.mods || {}, bh = v.behavior || {};
+    let cooldown = st.cooldown * (md.reloadMult || 1), speed = st.speed * (md.speedMult || 1), dmg = st.dmg * (md.dmgMult || 1);
+    let pellets = st.pellets, spread = st.spread * (md.spreadMult || 1), kb = st.kb;
+    if (bh.chokeFan) { pellets += bh.chokeFan.pelletsAdd || 0; spread *= bh.chokeFan.spreadMult || 1; }
+    if (bh.slugCollapse) { pellets = 1; dmg *= bh.slugCollapse.dmgMult || 2.3; speed *= bh.slugCollapse.speedMult || 1.45; }
+    if (bh.selfImpulse) kb = st.kb * (bh.knockbackMult || 1);
+    return { cooldown, speed, dmg, pellets, spread, life: st.life, kb };
+  }
+  const statStr = (st) => `DMG ${fmt(st.dmg)} | PEL ${fmt(st.pellets)} | SPR ${fmt(st.spread)} | RLD ${fmt(st.cooldown)}s | RNG ${fmt(st.life)}s @ ${fmt(st.speed)} | KB ${fmt(st.kb)}`;
   function card(v) {
-    const st = baseStats[v.base];
-    const shop = v.shop;
+    const st = baseStats[v.base], mt = modStats(v), shop = v.shop;
     const badge = shop ? `SHOP / ${v.price} G` : 'FIND / UNLOCK';
     const sourceLine = shop ? 'K-11 HIDEOUT ARMORY / OUTPOST WEAPONSMITHS' : 'CHEST / SHRINE / VAULT / RAID / COMMENDATION';
     const rampLabels = ['RAMP 1', 'RAMP 2', 'RAMP 3', 'RAMP 4'];
     const sw = v.ramp.map((c, i) => swatch(c, rampLabels[i])).join('') + swatch(v.accent, 'ACCENT') + swatch(v.accent2, 'GLINT');
-    const stats = `DMG ${st.dmg} | PELLETS ${st.pellets} | SPREAD ${st.spread} rad | RELOAD ${st.cooldown}s | RANGE ${st.life}s @ ${st.speed} px/s | KNOCKBACK ${st.kb}`;
     return `<div class="card ${shop ? 'shop' : 'find'}">
         <div class="card-top"><div class="cname">${esc(v.name)}</div><div class="cbadge">${esc(badge)}</div></div>
         <div class="cid"><span>ID: ${esc(v.id)}</span><span class="cnum">#${String(v.idx).padStart(3, '0')} / 096</span></div>
         <div class="cmid">
           <div class="sprite-wrap">
             <div class="sprite-frame"><img class="sprite" src="${v.sprite.url}" width="${ONPAGE.w}" height="${ONPAGE.h}" alt="${esc(v.id)}"></div>
-            <div class="sprite-cap">18x10 ICON / 6X / NEAREST</div>
+            <div class="sprite-cap">18x10 ICON+STAMP / 6X / NEAREST</div>
           </div>
           <div class="cside">
+            <div class="side-line"><b>FAMILY:</b> ${esc(v.familyTag)} <span class="muted">(${esc(v.family)} / stamp: ${esc(v.stamp)})</span></div>
+            <div class="side-line"><b>MECHANIC:</b> ${esc(v.mechanic)}</div>
             <div class="side-line"><b>SOURCE:</b> ${esc(sourceLine)}${shop ? ` / COST ${v.price} G` : ''}</div>
             <div class="side-line"><b>PALETTE:</b> ${esc(v.paletteName)} <span class="muted">(${esc(v.palette)})</span></div>
-            <div class="side-line"><b>SPECIAL EFFECT:</b> ACCENT GLINT / PATTERN ${v.pattern}</div>
             <div class="swatches">${sw}</div>
           </div>
         </div>
-        <div class="cstats"><span class="base">STATS: NO VARIANT MODIFIERS / INHERITS BASE ${esc(baseTitle(v.base))} STATS</span>${esc(stats)}</div>
-        <div class="cdesc"><b>EFFECT DESCRIPTION:</b> ${esc(v.desc)}</div>
+        <div class="cstats"><span class="base">BASE ${esc(baseTitle(v.base))} STATS</span><span class="statline">${esc(statStr(st))}</span><span class="base">MODIFIED STATS + BEHAVIOR</span><span class="statline">${esc(statStr(mt))}</span><span class="statline beh">${esc(JSON.stringify(v.behavior))}</span></div>
+        <div class="cdesc"><b>HUD LINE:</b> ${esc(v.familyTag + ' ' + v.hud)} / <b>EFFECT:</b> ${esc(v.desc)}</div>
       </div>`;
   }
 
@@ -302,8 +338,9 @@ img.sprite { width:${ONPAGE.w}px; height:${ONPAGE.h}px; display:block; image-ren
       </div>
       <div class="panel cover-wide">
         <h2>STATS AND EFFECTS / WHAT THE LIVE CATALOG DEFINES</h2>
-        <div class="note"><b>NO STAT MODIFIERS:</b> <span class="code">js/gunvariants.js</span> defines no per-variant damage, pellet, spread, reload, range, or knockback modifiers and no mod slots. Every variant inherits its base gun stats. Each card prints the inherited base stats (read-only display values from the live <span class="code">ARSENAL</span> block in <span class="code">js/dungeon.js</span>): damage, pellets, spread, reload, range (projectile life at speed), and knockback.</div>
-        <div class="note"><b>SPECIAL EFFECT:</b> each variant adds a palette ramp, an accent pattern (accent + glint pixels) from the catalog's pattern table, and its own palette finish. The <b>EFFECT DESCRIPTION</b> line quotes the catalog's <span class="code">desc</span> field verbatim (palette finish, accent glint, and where the variant is sold or found).</div>
+        <div class="note"><b>CONCRETE EFFECTS:</b> every variant in <span class="code">js/gunvariants.js</span> carries explicit <span class="code">family</span>, <span class="code">mods</span> and <span class="code">behavior</span> objects. Per base gun the quotas are: 3 shop baseline (A balanced / B snap-reload / C tight-bore), 4 ricochet, 4 pierce/rail, 4 burst/fan/slug, 4 arc/shock, 4 hazard/wash (ignite, frost, wash, tar), 4 utility/tech (shot-clearer, loot-magnet, hunter-mark, armor-breaker), and 5 risk/oddball (streak, finisher, ammo refund, overheat, kick-nova).</div>
+        <div class="note"><b>BASE + MODIFIED STATS:</b> each card prints the base gun stats (read-only display values from the live <span class="code">ARSENAL</span> block in <span class="code">js/dungeon.js</span>) and the modified stats computed from the variant's <span class="code">mods</span> + <span class="code">behavior</span> (damage, pellets, spread, reload, range, knockback), followed by the raw behavior object.</div>
+        <div class="note"><b>MONOSPACE TEXT:</b> all card text is set in embedded Roboto Mono with ligatures disabled so IDs, hex codes, stats and mechanic lines extract exactly. The <b>FAMILY</b> line names the silhouette stamp and the <b>MECHANIC</b> line is the catalog's one-line summary.</div>
         <div class="legend-row">
           <span><b>SHOP</b> = K-11 Hideout Armory + outpost Weaponsmiths</span>
           <span><b>FIND / UNLOCK</b> = chest / shrine / vault / raid / commendation</span>
@@ -350,7 +387,9 @@ img.sprite { width:${ONPAGE.w}px; height:${ONPAGE.h}px; display:block; image-ren
       const badge = document.querySelector('.cbadge').getBoundingClientRect();
       const cname = document.querySelector('.cname');
       const cs = getComputedStyle(cname);
-      return { ok: h1.height > 30 && badge.width > 30 && cname.scrollWidth > 20, h1: h1.height, badgeW: +badge.width.toFixed(1), cnameW: cname.scrollWidth, css: cs.fontFamily };
+      const mono = getComputedStyle(document.querySelector('.cid')).fontFamily;
+      const lig = getComputedStyle(document.querySelector('.card')).fontVariantLigatures;
+      return { ok: h1.height > 30 && badge.width > 30 && cname.scrollWidth > 20 && /Roboto Mono/.test(mono) && lig === 'none', h1: h1.height, badgeW: +badge.width.toFixed(1), cnameW: cname.scrollWidth, css: cs.fontFamily, mono: mono, lig: lig };
     });
     if (!fontsReady.ok) throw new Error('fontconfig Inter did not render before print: ' + JSON.stringify(fontsReady));
     await page.waitForTimeout(200);

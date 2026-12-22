@@ -18,7 +18,7 @@
   var PARCH = '#d9c18a', PARCH_D = '#b99a64', PARCH_L = '#efe0b4';
   var MINIMAP = { x: 378, y: 4, w: 96, h: 82 };
   var BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
-  var HUD = { x: 6, y: 4, w: 194, h: 38 };
+  var HUD = { x: 6, y: 4, w: 194, h: 46 };
   var ARSENAL_ORDER = ['flintlock', 'eye_of_reach', 'blunderbuss'];
   var ARSENAL = {
     flintlock: {
@@ -66,11 +66,179 @@
     spec.base = baseId; spec.id = baseId;
     spec.variant = v ? v.id : '';
     spec.short = v ? v.short : b.name;
+    spec.family = 'baseline'; spec.familyTag = 'BASELINE'; spec.mechanic = ''; spec.mods = {}; spec.behavior = {};
+    spec.baseStats = { cooldown: b.cooldown, speed: b.speed, dmg: b.dmg, pellets: b.pellets, spread: b.spread, life: b.life, kb: b.kb, propDmg: b.propDmg };
     if (v) {
       spec.name = v.name; spec.desc = v.desc; spec.ramp = v.ramp.slice(); spec.accent = v.accent; spec.accent2 = v.accent2;
       spec.pattern = v.pattern; spec.palette = v.palette; spec.shop = !!v.shop; spec.price = v.price || 0;
+      spec.family = v.family || 'baseline'; spec.familyTag = window.GunVariants ? GunVariants.familyTag(v) : String(spec.family).toUpperCase();
+      spec.mechanic = v.mechanic || ''; spec.mods = v.mods || {}; spec.behavior = v.behavior || {};
+      var md = v.mods || {}, bh = v.behavior || {};
+      spec.cooldown = +(b.cooldown * (md.reloadMult || 1)).toFixed(4);
+      spec.speed = Math.round(b.speed * (md.speedMult || 1));
+      spec.dmg = +(b.dmg * (md.dmgMult || 1)).toFixed(3);
+      spec.spread = +(b.spread * (md.spreadMult || 1)).toFixed(4);
+      spec.pellets = b.pellets; spec.kb = b.kb; spec.life = b.life; spec.propDmg = b.propDmg;
+      if (bh.chokeFan) { spec.pellets = b.pellets + (bh.chokeFan.pelletsAdd || 0); spec.spread = +(b.spread * (md.spreadMult || 1) * (bh.chokeFan.spreadMult || 1)).toFixed(4); }
+      if (bh.slugCollapse) { spec.pellets = 1; spec.dmg = +(b.dmg * (md.dmgMult || 1) * (bh.slugCollapse.dmgMult || 2.3)).toFixed(3); spec.speed = Math.round(b.speed * (md.speedMult || 1) * (bh.slugCollapse.speedMult || 1.45)); }
+      if (bh.selfImpulse) spec.kb = Math.round(b.kb * (bh.knockbackMult || 1));
+    } else {
+      spec.familyTag = 'BASE'; spec.mechanic = b.desc;
     }
     return spec;
+  }
+  /* ---- variant state hygiene: temporary timers, heat gauges, streaks and world fx live in S.gv / S.gvFx ---- */
+  function resetGunState() {
+    S.gv = { heat: 0, overheatT: 0, streak: 0, streakMax: 0, burst: null, refunded: false, lastRefund: false, cleared: 0, lastClear: null, bounces: 0, pierceHits: 0, burstShots: 0, rails: 0, overheatCount: 0, refundCount: 0 };
+    S.gvFx = [];
+  }
+  function gunVariantNow() { return (window.GunVariants && S.gun) ? GunVariants.get(S.gun) : null; }
+  function variantBeh() { var v = gunVariantNow(); return (v && v.behavior) || {}; }
+  function pullLoot(radius, strength) {
+    var room = S.room, P = S.P; if (!room || !P) return 0;
+    var moved = 0;
+    for (var i = 0; i < room.pickups.length; i++) {
+      var pk = room.pickups[i]; if (pk.type === 'gun') continue;
+      var dx = P.x - pk.x, dy = (P.y - 2) - pk.y, d = Math.hypot(dx, dy);
+      if (d > 0.6 && d < radius) { var step = Math.min(d - 2, (strength || 120) * 0.02); pk.x += dx / d * step; pk.y += dy / d * step; moved++; }
+    }
+    if (moved) S.lootPulled = (S.lootPulled || 0) + moved;
+    return moved;
+  }
+  function clearEnemyShots(x, y, radius) {
+    var n = 0;
+    for (var i = S.eb.length - 1; i >= 0; i--) {
+      var b = S.eb[i];
+      if (dist(b.x, b.y, x, y) <= radius) { emit(b.x, b.y, 4, { cols: ['#fff6d8', '#bfe8fb'], speed: 40, g: 0, life: 0.28 }); S.eb.splice(i, 1); n++; }
+    }
+    return n;
+  }
+  function isArmored(e) { return !!e && (e.variant === 'gilded' || e.kind === 'captain' || (e.kind === 'grunt' && e.maxHp >= 4)); }
+  /* variant hit hook: executes mark/armor/streak/execute multipliers, then elemental/arc/magnet riders */
+  function hitEnemy(e, dmg, ux, uy, kb, gun, vobj) {
+    if (!e || e.dead || e.spawnT > 0) return 0;
+    var bh = (vobj && vobj.behavior) || {}, real = dmg;
+    if (bh.lowHpThreshold && e.maxHp > 0 && (e.hp / e.maxHp) <= bh.lowHpThreshold) real *= (bh.executeMult || 1);
+    if (bh.armorBonus && isArmored(e)) { real *= bh.armorBonus; if (bh.armorShred !== undefined) e.armorShred = bh.armorShred; }
+    if (bh.streakStepDmg && S.gv) { var tier = Math.min(S.gv.streak || 0, bh.streakMaxTier || 0); real *= 1 + bh.streakStepDmg * tier; S.gv.streakMax = bh.streakMaxTier || 0; }
+    if (bh.markMult && e.markT > 0) real *= bh.markMult;
+    if (bh.burnDps && bh.popVsSlowed && (e.chillT > 0 || e.tarT > 0)) real *= bh.popVsSlowed;
+    var extraKb = bh.soakedSec ? (bh.splashKb || 0) : 0;
+    damageEnemy(e, real, ux, uy, (kb || 0) + extraKb);
+    if (e.dead) return real;
+    if (bh.burnDps) { e.burnT = Math.max(e.burnT || 0, bh.burnSec || 2); e.burnDps = bh.burnDps; }
+    if (bh.chillSlow) { e.chillT = Math.max(e.chillT || 0, bh.chillSec || 2); e.chillSlow = bh.chillSlow; }
+    if (bh.soakedSec) { e.soakedT = Math.max(e.soakedT || 0, bh.soakedSec); e.burnT = 0; e.burnDps = 0; e.tarT = 0; e.chillT = 0; e.dazeT = 0; }
+    if (bh.tarPatch) {
+      e.tarT = Math.max(e.tarT || 0, bh.tarSec || 1.6); e.tarSlow = bh.tarPatch.slow || 0.5;
+      if (S.gvFx) S.gvFx.push({ type: 'tar', x: e.x, y: e.y - 2, r: bh.tarPatch.radiusPx || 28, t: bh.tarPatch.durSec || 2.2, dur: bh.tarPatch.durSec || 2.2, slow: bh.tarPatch.slow || 0.5 });
+    }
+    if (bh.markMult) { e.markT = bh.markSec || 3; e.markMult = bh.markMult; }
+    if (bh.chainArc) {
+      var ca = bh.chainArc, hitList = [e], src = e, used = 0;
+      for (var j = 0; j < (ca.jumps || 0); j++) {
+        var best = null, bd = ca.radiusPx || 70;
+        for (var q = 0; q < S.room.enemies.length; q++) {
+          var o = S.room.enemies[q]; if (o.dead || o.spawnT > 0 || hitList.indexOf(o) >= 0) continue;
+          var od = dist(src.x, src.y, o.x, o.y); if (od < bd) { bd = od; best = o; }
+        }
+        if (!best) break;
+        var bonus = (best.soakedT > 0 || best.chillT > 0) ? 1.5 : 1;
+        S.gvFx.push({ type: 'arc', x1: src.x, y1: src.y - 5, x2: best.x, y2: best.y - 5, t: 0.18, dur: 0.18 });
+        damageEnemy(best, dmg * (ca.dmgRatio || 0.5) * bonus, 0, -1, 30);
+        if (!best.dead) best.dazeT = Math.max(best.dazeT || 0, ca.dazeSec || 0.3);
+        hitList.push(best); src = best; used++;
+      }
+      if (used) emit(e.x, e.y - 6, 8, { cols: ['#bfe8fb', '#8ae0ea', '#fff6d8'], speed: 60, g: 0, life: 0.32 });
+    }
+    if (bh.pullLootRadius) pullLoot(bh.pullLootRadius, bh.pullStrength || 120);
+    return real;
+  }
+  /* spawn one volley for the current gun; burst follow-ups call this with no ammo cost */
+  function fireGunVolley(gun, vobj, bh, followup) {
+    var P = S.P; if (!P || !S.room) return 0;
+    var room = S.room, pal = BIOMES[S.biome] || BIOMES.ancient, col = gun.id === 'eye_of_reach' ? '#bfe8fb' : gun.id === 'blunderbuss' ? mix(pal.flame[1], '#fff6d8', 0.25) : pal.flame[1];
+    var ax = P.ax, ay = P.ay, base = Math.atan2(ay, ax), mlen = gun.id === 'eye_of_reach' ? 16 : gun.id === 'blunderbuss' ? 13 : 11;
+    var bx = P.x + ax * mlen, by = P.y - 4 + ay * mlen, i;
+    if (bh.railBeam) {
+      var range = 220 * (bh.railBeam.rangeMult || 1.5), endx = bx, endy = by, hits = 0;
+      for (var d0 = 0; d0 <= range; d0 += 3) {
+        var qx = bx + ax * d0, qy = by + ay * d0;
+        if (qx < 4 || qx > W - 4 || qy < 4 || qy > H - 4 || pointWall(room, qx, qy)) break;
+        endx = qx; endy = qy;
+      }
+      var hw2 = (bh.railBeam.widthPx || 5) * 0.5 + 2;
+      for (var e0 = 0; e0 < room.enemies.length; e0++) {
+        var en = room.enemies[e0]; if (en.dead || en.spawnT > 0) continue;
+        var ex = en.x - bx, ey = (en.y - 5) - by, proj = ex * ax + ey * ay, perp = Math.abs(ex * ay - ey * ax);
+        if (proj >= 0 && proj <= range && perp <= hw2 + en.r) {
+          var fall = Math.pow(bh.pierceFalloff || 0.9, hits);
+          hitEnemy(en, gun.dmg * fall, ax, ay, gun.kb * (bh.railBeam.knockbackMult || 1), gun, vobj);
+          hits++;
+        }
+      }
+      S.gvFx.push({ type: 'beam', x1: bx, y1: by, x2: endx, y2: endy, w: bh.railBeam.widthPx || 5, t: 0.16, dur: 0.16, col: col });
+      if (S.gv) S.gv.rails = (S.gv.rails || 0) + 1;
+      emit(endx, endy, 8, { cols: [col, '#fff6d8', '#ffd166'], speed: 60, angle: base + Math.PI, spread: 0.8, g: 20, life: 0.28 });
+    } else {
+      var n = gun.pellets | 0;
+      for (i = 0; i < n; i++) {
+        var off = n > 1 ? ((i / (n - 1)) - 0.5) * 2 * gun.spread + (Math.random() - 0.5) * 0.06 : (Math.random() - 0.5) * gun.spread;
+        var ang = base + off, spd = gun.speed * (n > 1 ? 0.88 + Math.random() * 0.24 : 1);
+        var b0 = { x: bx, y: by, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: gun.life, dmg: gun.dmg, kb: gun.kb, pdmg: gun.propDmg, gun: gun.id, col: col };
+        if (gun.variant) {
+          b0.vid = gun.variant; b0.bounces = bh.bounces || 0; b0.bounceDmgMult = bh.bounceDmgMult || 1; b0.postBounceSnapRad = bh.postBounceSnapRad || 0;
+          b0.pierce = bh.pierce || 0; b0.pierceFalloff = bh.pierceFalloff || 1; b0.hitIds = []; b0.hitProps = [];
+        }
+        S.pb.push(b0);
+      }
+    }
+    if (gun.id === 'blunderbuss') emit(bx, by, 9, { cols: [col, '#fff6d8', '#ffd166', '#c8b89a'], speed: 64, angle: base, spread: gun.spread * 1.1, g: 20, life: 0.24 });
+    else emit(bx, by, gun.id === 'eye_of_reach' ? 4 : 5, { cols: [col, '#fff6d8', '#ffd166'], speed: 46, angle: base, spread: gun.id === 'eye_of_reach' ? 0.25 : 0.9, g: 0, life: 0.2 });
+    var ejA = base + (Math.random() < 0.5 ? 1.75 : -1.75) + (Math.random() - 0.5) * 0.4;
+    emit(bx, by, gun.id === 'blunderbuss' ? 4 : 2, { cols: [BRASS, BRASS_L, '#fff6d8'], speed: 66, angle: ejA, spread: 0.45, g: 190, life: 0.42 });
+    emit(bx, by, gun.id === 'blunderbuss' ? 7 : 3, { cols: ['#ffd166', '#ff8a1c', '#fff6d8'], speed: 76, angle: base, spread: gun.id === 'blunderbuss' ? 0.85 : 0.36, g: 24, life: 0.22 });
+    addDecal(room, 'casing', P.x - ax * 1 + (Math.random() * 6 - 3), P.y + 2 + Math.random() * 2, 0);
+    addDecal(room, 'casing', P.x - ax * 6 + (Math.random() * 8 - 4), P.y + 4 + Math.random() * 3, 0);
+    if (bh.clearsEnemyShotsRadius) {
+      var cleared = clearEnemyShots(P.x, P.y - 2, bh.clearsEnemyShotsRadius);
+      S.gv.cleared = cleared; S.gv.lastClear = { t: S.t, n: cleared, r: bh.clearsEnemyShotsRadius };
+      if (cleared) S.rings.push({ x: P.x, y: P.y - 2, r: 6, max: bh.clearsEnemyShotsRadius, t: 0, dur: 0.22, col: '#bfe8fb' });
+    }
+    if (bh.selfImpulse) {
+      P.kx -= ax * bh.selfImpulse; P.ky -= ay * bh.selfImpulse;
+      var br = bh.blastRing || { radiusPx: 36, dmg: 1.5 };
+      S.rings.push({ x: P.x, y: P.y - 2, r: 6, max: br.radiusPx || 36, t: 0, dur: 0.22, col: '#ffd166' });
+      for (var eb = 0; eb < room.enemies.length; eb++) {
+        var ee = room.enemies[eb]; if (ee.dead || ee.spawnT > 0) continue;
+        var ddx = ee.x - P.x, ddy = ee.y - P.y, dd = Math.hypot(ddx, ddy) || 1;
+        if (dd <= (br.radiusPx || 36) + ee.r) damageEnemy(ee, br.dmg || 1.5, ddx / dd, ddy / dd, 120 * (bh.knockbackMult || 2));
+      }
+    }
+    return 1;
+  }
+  function updateGvFx(dt) {
+    if (!S.gvFx) return;
+    for (var i = S.gvFx.length - 1; i >= 0; i--) { S.gvFx[i].t -= dt; if (S.gvFx[i].t <= 0) S.gvFx.splice(i, 1); }
+  }
+  function tickGunVariant(dt) {
+    if (!S.gv) resetGunState();
+    var gv = S.gv;
+    if (gv.overheatT > 0) gv.overheatT = Math.max(0, gv.overheatT - dt);
+    else if (gv.heat > 0) gv.heat = Math.max(0, gv.heat - 0.35 * dt);
+    if (gv.burst && S.P && S.phase === 'play') {
+      if (gv.burst.gun !== S.gun) gv.burst = null;
+      else {
+        gv.burst.t -= dt;
+        if (gv.burst.t <= 0) {
+          gv.burst.left--; gv.burst.t = gv.burst.interval; gv.burstShots = (gv.burstShots || 0) + 1;
+          var gun = gunSpec(S.gun), v = gunVariantNow(), bh = (v && v.behavior) || {};
+          if (gv.burst.left > 0) gv.burst = { left: gv.burst.left, t: gun.cooldown < gv.burst.interval ? gun.cooldown : gv.burst.interval, interval: gv.burst.interval, gun: S.gun };
+          else gv.burst = null;
+          fireGunVolley(gun, v, bh, true);
+        }
+      }
+    }
   }
   function gunSkinRamp(id) {
     var sp = gunSpec(id);
@@ -160,6 +328,7 @@
     var sp = gunSpec(g);
     if (S.P) { S.P.gun = g; S.P.gunFlash = 0.45; S.P.gunKick = 0; S.P.shootCd = Math.min(S.P.shootCd || 0, 0.04); }
     S.muzzleGun = sp.id;
+    resetGunState();
     persistGun(g);
     if (!quiet) { setMsg(sp.name + ' READY', 0.9); sfx('pickup'); }
     return true;
@@ -2293,7 +2462,8 @@
     mouse: { x: 240, y: 176, ok: false }, aimMode: 'move', fireKey: false, mouseFire: false, coverBlocks: 0,
     parts: [], rings: [], slashes: [], pb: [], eb: [], timers: [],
     hitstop: 0, shake: 0, flash: 0, wipe: 0, toast: '', toastT: 0, toastDur: 1.8, msg: '', msgT: 0, lockMsgT: 0,
-    muzzle: 0, camX: 240, lastA: 0, pendingDoor: null, opts: {}, mode: 'rail', scenic: ''
+    muzzle: 0, camX: 240, lastA: 0, pendingDoor: null, opts: {}, mode: 'rail', scenic: '',
+    gv: null, gvFx: [], lootPulled: 0
   };
   var gba = null, gctx = null, hudCv = null, hctx2 = null, viewCv = null, vctx = null, deckCv = null;
   function gbaCanvas() {
@@ -2420,6 +2590,7 @@
     S.mouse = { x: 240, y: 176, ok: false }; S.aimMode = 'move'; S.fireKey = false; S.mouseFire = false; S.coverBlocks = 0;
     S.lastA = 0; S.pendingDoor = null; S.lockMsgT = 0; S.muzzle = 0;
     S.gun = gunFromSave(); S.muzzleGun = gunSpec(S.gun).id;
+    resetGunState(); S.lootPulled = 0;
     S.gunFindsPending = {}; S.vaultFind = null; S.vaultFindPicked = false; S.lastDrop = null;
     S.gold = 0; S.clearedCount = 0; S.result = null; S.camX = 240;
     S.toast = S.islandName; S.toastT = 1.8; S.toastDur = 1.8; S.msg = ''; S.msgT = 0;
@@ -2467,6 +2638,7 @@
     var P = S.P;
     S.roomId = id; S.room = room; room.visited = true;
     S.pendingDoor = null; S.pb = []; S.eb = []; S.slashes = []; S.rings = [];
+    resetGunState();
     if (fromDir) { var pos = ARRIVE[fromDir]; P.x = pos[0]; P.y = pos[1]; }
     else { P.x = 240; P.y = 198; }
     P.safeX = P.x; P.safeY = P.y; P.kx = 0; P.ky = 0; P.roll = 0; P.iframe = 0; P.rec = 0; P.trail = [];
@@ -2813,27 +2985,22 @@
   }
   function tryShoot() {
     var P = S.P; if (!P || P.roll > 0 || P.rec > 0 || P.shootCd > 0 || P.digT > 0 || S.phase !== 'play') return;
-    var gun = gunSpec(S.gun);
+    if (!S.gv) resetGunState();
+    var gun = gunSpec(S.gun), vobj = window.GunVariants ? GunVariants.get(S.gun) : null, bh = (vobj && vobj.behavior) || {};
+    if (bh.heatPerShot && S.gv.overheatT > 0) { if (S.msgT <= 0.15) { setMsg('OVERHEAT - VENTING', 0.9); sfx('error'); } return; }
     if (P.ammo <= 0) { if (S.msgT <= 0.15) { setMsg('OUT OF AMMO - BREAK CRATES', 1.3); sfx('error'); } return; }
-    P.ammo--; P.shootCd = gun.cooldown;
-    var pal = BIOMES[S.biome] || BIOMES.ancient, col = gun.id === 'eye_of_reach' ? '#bfe8fb' : gun.id === 'blunderbuss' ? mix(pal.flame[1], '#fff6d8', 0.25) : pal.flame[1];
-    var ax = P.ax, ay = P.ay, base = Math.atan2(ay, ax), mlen = gun.id === 'eye_of_reach' ? 16 : gun.id === 'blunderbuss' ? 13 : 11;
-    var bx = P.x + ax * mlen, by = P.y - 4 + ay * mlen, n = gun.pellets | 0, i;
-    for (i = 0; i < n; i++) {
-      var off = n > 1 ? ((i / (n - 1)) - 0.5) * 2 * gun.spread + (Math.random() - 0.5) * 0.06 : (Math.random() - 0.5) * gun.spread;
-      var ang = base + off, spd = gun.speed * (n > 1 ? 0.88 + Math.random() * 0.24 : 1);
-      S.pb.push({ x: bx, y: by, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: gun.life, dmg: gun.dmg, kb: gun.kb, pdmg: gun.propDmg, gun: gun.id, col: col });
+    var free = !!(bh.refundChance && Math.random() < bh.refundChance);
+    S.gv.refunded = free; if (bh.refundChance) { S.gv.lastRefund = free; if (free) S.gv.refundCount = (S.gv.refundCount || 0) + 1; }
+    if (!free) P.ammo--;
+    P.shootCd = gun.cooldown;
+    fireGunVolley(gun, vobj, bh, false);
+    if (bh.burst && bh.burst.count > 1) S.gv.burst = { left: (bh.burst.count | 0) - 1, t: bh.burst.intervalSec || 0.08, interval: bh.burst.intervalSec || 0.08, gun: S.gun };
+    if (bh.heatPerShot) {
+      S.gv.heat += bh.heatPerShot;
+      if (S.gv.heat >= 0.999) { S.gv.heat = 0; S.gv.overheatT = bh.overheatLockSec || 1.2; S.gv.overheatCount = (S.gv.overheatCount || 0) + 1; setMsg('OVERHEAT - VENTING', 1.0); }
     }
-    if (gun.id === 'blunderbuss') emit(bx, by, 9, { cols: [col, '#fff6d8', '#ffd166', '#c8b89a'], speed: 64, angle: base, spread: gun.spread * 1.1, g: 20, life: 0.24 });
-    else emit(bx, by, gun.id === 'eye_of_reach' ? 4 : 5, { cols: [col, '#fff6d8', '#ffd166'], speed: 46, angle: base, spread: gun.id === 'eye_of_reach' ? 0.25 : 0.9, g: 0, life: 0.2 });
-    /* brass casing sparks kicked to the side + ember sparks along the muzzle vector */
-    var ejA = base + (Math.random() < 0.5 ? 1.75 : -1.75) + (Math.random() - 0.5) * 0.4;
-    emit(bx, by, gun.id === 'blunderbuss' ? 4 : 2, { cols: [BRASS, BRASS_L, '#fff6d8'], speed: 66, angle: ejA, spread: 0.45, g: 190, life: 0.42 });
-    emit(bx, by, gun.id === 'blunderbuss' ? 7 : 3, { cols: ['#ffd166', '#ff8a1c', '#fff6d8'], speed: 76, angle: base, spread: gun.id === 'blunderbuss' ? 0.85 : 0.36, g: 24, life: 0.22 });
-    addDecal(S.room, 'casing', P.x - ax * 1 + (Math.random() * 6 - 3), P.y + 2 + Math.random() * 2, 0);
     S.muzzle = gun.muzzle; S.muzzleGun = gun.id;
     P.gunKick = 0.09; P.gunFlash = 0.2; if (gun.sight) P.sightT = 0.35;
-    addDecal(S.room, 'casing', P.x - ax * 6 + (Math.random() * 8 - 4), P.y + 4 + Math.random() * 3, 0);
     S.shake = Math.max(S.shake, gun.shake); sfx('clunk');
   }
   function damageEnemy(e, dmg, ux, uy, kb) {
@@ -2848,6 +3015,11 @@
       addDecal(S.room, 'splinters', e.x, e.y + 2, 1);
       if (e.variant === 'gilded') roomPickup('coin', e.x, e.y, 2);
       else if (e.dropCoin) roomPickup('coin', e.x, e.y, 1);
+      /* kill hooks: streak tier climbs, reload-refund vents the next shot */
+      var kbh = variantBeh();
+      if (S.gv && kbh.streakStepDmg) { S.gv.streakMax = kbh.streakMaxTier || 0; S.gv.streak = Math.min(S.gv.streakMax, (S.gv.streak || 0) + 1); }
+      if (kbh.onKillReloadReduceSec && S.P) { S.P.shootCd = Math.max(0, S.P.shootCd - kbh.onKillReloadReduceSec); if (S.gv) S.gv.heat = Math.max(0, S.gv.heat - 0.2); }
+      if (kbh.pullLootRadius) pullLoot(kbh.pullLootRadius, kbh.pullStrength || 120);
       S.shake = Math.max(S.shake, 2);
       checkRoomClear(S.room);
       S.hitstop = Math.max(S.hitstop, 0.04);
@@ -2926,6 +3098,7 @@
   function hurtPlayer(dmg, sx, sy, hazard) {
     var P = S.P; if (!P || P.inv > 0 || P.iframe > 0 || S.phase !== 'play') return;
     P.hearts = Math.max(0, P.hearts - dmg); P.inv = 1.15; S.shake = Math.max(S.shake, 4); S.flash = Math.max(S.flash, 0.12);
+    if (S.gv) S.gv.streak = 0;
     sfx('burn'); emit(P.x, P.y - 4, 10, { cols: ['#c1121f', '#ff6b6b', '#efe3c6'], speed: 70, up: 20, g: 120, life: 0.45 });
     if (hazard) { setMsg('THE HAZARD BURNS!', 1.2); P.x = P.safeX; P.y = P.safeY; }
     else { var d = dist(P.x, P.y, sx, sy) || 1; P.kx = (P.x - sx) / d * 150; P.ky = (P.y - sy) / d * 150; }
@@ -2933,6 +3106,8 @@
   }
   function collectPickups(room) {
     var P = S.P, tick = 1 / 60;
+    var gvb = variantBeh();
+    if (gvb.pullLootRadius) pullLoot(gvb.pullLootRadius, gvb.pullStrength || 120);
     for (var i = room.pickups.length - 1; i >= 0; i--) {
       var p = room.pickups[i];
       if (p.type === 'gun') {
@@ -3007,6 +3182,18 @@
       if (e.dead) { e.deadT += dt; continue; }
       e.hitT = Math.max(0, e.hitT - dt);
       if (e.flashT > 0) e.flashT = Math.max(0, e.flashT - dt);
+      /* variant statuses: burn dot, chill/tar slow, daze stun, hunter mark, armor shred */
+      if (e.markT > 0) e.markT = Math.max(0, e.markT - dt);
+      if (e.chillT > 0) e.chillT = Math.max(0, e.chillT - dt);
+      if (e.soakedT > 0) e.soakedT = Math.max(0, e.soakedT - dt);
+      if (e.tarT > 0) e.tarT = Math.max(0, e.tarT - dt);
+      if (e.dazeT > 0) e.dazeT = Math.max(0, e.dazeT - dt);
+      if (e.armorShred > 0) e.armorShred = Math.max(0, e.armorShred - dt);
+      if (e.burnT > 0) {
+        e.burnT = Math.max(0, e.burnT - dt); e.burnTick = (e.burnTick || 0) + dt;
+        if (e.burnTick >= 0.25) { e.burnTick -= 0.25; damageEnemy(e, (e.burnDps || 0.5) * 0.25, 0, -1, 0); if (e.dead) continue; }
+        if (Math.random() < dt * 9) emit(e.x + (Math.random() * 8 - 4), e.y - 10, 1, { cols: ['#ff8a1c', '#ffd166', '#fff6d8'], speed: 16, up: 26, g: 20, life: 0.3 });
+      }
       if (e.spawnT > 0) {
         e.spawnT -= dt;
         if (e.spawnT <= 0) { e.spawnT = 0; e.state = 'idle'; emit(e.x, e.y - 4, 8, { cols: ['#ded7be', '#9a927c', '#e8dcc0'], speed: 48, up: 18, g: 120, life: 0.4 }); }
@@ -3015,6 +3202,12 @@
       }
       if (e.kx || e.ky) { moveMob(e, e.kx * dt, e.ky * dt); e.kx *= Math.pow(0.0005, dt); e.ky *= Math.pow(0.0005, dt); if (Math.abs(e.kx) < 4) e.kx = 0; if (Math.abs(e.ky) < 4) e.ky = 0; }
       if (e.hitT > 0) continue;
+      if (e.dazeT > 0) { if (Math.random() < dt * 10) emit(e.x, e.y - 14, 1, { cols: ['#bfe8fb', '#fff6d8'], speed: 16, up: 8, g: 0, life: 0.2 }); continue; }
+      var slowF = 1;
+      if (e.chillT > 0) slowF *= (e.chillSlow || 0.6);
+      if (e.tarT > 0) slowF *= (e.tarSlow || 0.5);
+      for (var tf = 0; tf < S.gvFx.length; tf++) { var tfx = S.gvFx[tf]; if (tfx.type === 'tar' && dist(e.x, e.y, tfx.x, tfx.y) <= tfx.r) slowF *= (tfx.slow || 0.5); }
+      var eSpd = e.spd * slowF;
       var dx = P.x - e.x, dy = (P.y - 2) - e.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
       e.face = dx >= 0 ? 1 : -1;
       if (e.kind === 'grunt' || e.kind === 'captain') {
@@ -3022,7 +3215,7 @@
           e.stT -= dt;
           if (e.stT <= 0) { e.state = 'lunge'; e.stT = 0.18; e.lx = e.tx; e.ly = e.ty; sfx('step_stone'); }
         } else if (e.state === 'lunge') {
-          e.stT -= dt; moveMob(e, e.lx * 228 * dt, e.ly * 228 * dt);
+          e.stT -= dt; moveMob(e, e.lx * 228 * slowF * dt, e.ly * 228 * slowF * dt);
           if (e.stT <= 0) { e.state = 'idle'; e.cd = e.kind === 'captain' ? 0.9 : 0.75; }
         } else if (e.state === 'fan') {
           e.stT -= dt;
@@ -3050,7 +3243,7 @@
           if (e.kind === 'captain' && e.cd <= 0 && d > 48) { e.state = 'fan'; e.stT = 0.48; e.tx = ux; e.ty = uy; }
           else if (e.kind === 'grunt' && e.cd <= 0 && d > 44 && d < 165 && (e.bob * 13 + S.t) % 1.9 < 0.75) { e.state = 'aim'; e.stT = 0.38; e.tx = ux; e.ty = uy; e.cd = 1.6; }
           else {
-            if (d > e.r + 10) moveMob(e, ux * e.spd * dt, uy * e.spd * dt);
+            if (d > e.r + 10) moveMob(e, ux * eSpd * dt, uy * eSpd * dt);
             if (d < (e.kind === 'captain' ? 34 : 28) && e.cd <= 0) { e.state = 'wind'; e.stT = e.kind === 'captain' ? 0.42 : 0.34; e.tx = ux; e.ty = uy; }
           }
         }
@@ -3068,15 +3261,15 @@
         } else {
           e.cd -= dt;
           if (e.cd <= 0) { e.state = 'aim'; e.stT = 0.62; e.tx = ux; e.ty = uy; }
-          else if (d < 90) moveMob(e, -ux * e.spd * dt, -uy * e.spd * dt);
-          else if (d > 156) moveMob(e, ux * e.spd * dt, uy * e.spd * dt);
-          else { var sgn = (Math.floor(e.bob) & 1) ? 1 : -1; moveMob(e, -uy * sgn * e.spd * 0.95 * dt, ux * sgn * e.spd * 0.95 * dt); }
+          else if (d < 90) moveMob(e, -ux * eSpd * dt, -uy * eSpd * dt);
+          else if (d > 156) moveMob(e, ux * eSpd * dt, uy * eSpd * dt);
+          else { var sgn = (Math.floor(e.bob) & 1) ? 1 : -1; moveMob(e, -uy * sgn * eSpd * 0.95 * dt, ux * sgn * eSpd * 0.95 * dt); }
         }
         if (P.inv <= 0 && P.iframe <= 0 && d < e.r + 7) hurtPlayer(1, e.x, e.y);
       } else if (e.kind === 'runner') {
         e.fuse -= dt;
         if (Math.random() < dt * 20) emit(e.x + (Math.random() * 8 - 4), e.y - 14, 1, { cols: ['#ffd166', '#ff8a1c', '#fff6d8'], speed: 22, up: 28, g: 60, life: 0.3 });
-        moveMob(e, ux * e.spd * dt, uy * e.spd * dt);
+        moveMob(e, ux * eSpd * dt, uy * eSpd * dt);
         if (e.fuse <= 0 || d < 20) runnerBlast(e);
       }
     }
@@ -3103,15 +3296,43 @@
     var P = S.P, i, b;
     for (i = S.pb.length - 1; i >= 0; i--) {
       b = S.pb[i]; b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
-      var gone = b.life <= 0 || b.x < 4 || b.x > W - 4 || b.y < 4 || b.y > H - 4 || pointWall(room, b.x, b.y), hitActor = false;
+      var oob = b.x < 4 || b.x > W - 4 || b.y < 4 || b.y > H - 4;
+      var wallHit = !oob && pointWall(room, b.x, b.y);
+      var gone = b.life <= 0, hitActor = false;
+      if (wallHit && b.bounces > 0) {
+        /* ricochet: reflect on the blocked axis and keep flying */
+        var backX = b.x - b.vx * dt, backY = b.y - b.vy * dt;
+        var hitX = pointWall(room, backX, b.y), hitY = pointWall(room, b.x, backY);
+        if (hitX && !hitY) b.vx = -b.vx; else if (hitY && !hitX) b.vy = -b.vy; else { b.vx = -b.vx; b.vy = -b.vy; }
+        b.x = backX; b.y = backY; b.bounces--; b.hitIds = []; b.hitProps = []; if (S.gv) S.gv.bounces = (S.gv.bounces || 0) + 1;
+        b.pdmg = Math.max(1, Math.round((b.pdmg || 1) * (b.bounceDmgMult || 1)));
+        b.dmg *= (b.bounceDmgMult || 1);
+        if (b.postBounceSnapRad > 0) {
+          var snapE = null, snapD = b.postBounceSnapRad;
+          for (var se = 0; se < room.enemies.length; se++) { var sn = room.enemies[se]; if (sn.dead || sn.spawnT > 0) continue; var sd = dist(b.x, b.y, sn.x, sn.y - 5); if (sd < snapD) { snapD = sd; snapE = sn; } }
+          if (snapE) { var sv = Math.hypot(b.vx, b.vy) || 1, sa = Math.atan2((snapE.y - 5) - b.y, snapE.x - b.x); b.vx = Math.cos(sa) * sv; b.vy = Math.sin(sa) * sv; b.snapped = true; }
+        }
+        emit(b.x, b.y, 5, { cols: [b.col || '#ffd166', '#fff6d8', '#d4a84f'], speed: 52, g: 0, life: 0.24 });
+      } else if (b.life <= 0 || oob || wallHit) {
+        gone = true;
+      }
       if (!gone) {
         for (var e = 0; e < room.enemies.length; e++) {
           var en = room.enemies[e]; if (en.dead || en.spawnT > 0) continue;
+          if (b.hitIds && b.hitIds.indexOf(en) >= 0) continue;
           if (dist(b.x, b.y, en.x, en.y - 5) < en.r + 5) {
             var bv = Math.hypot(b.vx, b.vy) || 1;
-            damageEnemy(en, b.dmg, b.vx / bv, b.vy / bv, b.kb || 90);
+            var vg = b.vid && window.GunVariants ? GunVariants.get(b.vid) : null;
+            if (vg) hitEnemy(en, b.dmg, b.vx / bv, b.vy / bv, b.kb || 90, null, vg);
+            else damageEnemy(en, b.dmg, b.vx / bv, b.vy / bv, b.kb || 90);
             if (b.gun === 'blunderbuss') S.hitstop = Math.max(S.hitstop, 0.02);
-            gone = true; hitActor = true; break;
+            if (b.pierce > 0) {
+              b.pierce--; b.dmg *= (b.pierceFalloff || 1); b.pdmg = Math.max(1, (b.pdmg || 1) * (b.pierceFalloff || 1));
+              if (S.gv) S.gv.pierceHits = (S.gv.pierceHits || 0) + 1;
+              if (!b.hitIds) b.hitIds = []; b.hitIds.push(en);
+              emit(b.x, b.y, 4, { cols: [b.col || '#ffd166', '#fff6d8'], speed: 42, g: 0, life: 0.2 });
+            } else { gone = true; hitActor = true; }
+            break;
           }
         }
       }
@@ -3119,10 +3340,13 @@
       if (!gone) {
         for (var p = 0; p < room.props.length; p++) {
           var pr = room.props[p]; if (pr.dead || pr.cover) continue;
+          if (b.hitProps && b.hitProps.indexOf(pr) >= 0) continue;
           if (Math.abs(b.x - pr.x) < 9 && Math.abs(b.y - (pr.y - 3)) < 10) {
             var pv2 = Math.hypot(b.vx, b.vy) || 1;
             damageProp(pr, b.pdmg || 1, b.vx / pv2, b.vy / pv2);
-            gone = true; hitActor = true; break;
+            if (b.pierce > 0) { b.pierce--; b.pdmg = Math.max(1, (b.pdmg || 1) * (b.pierceFalloff || 1)); if (S.gv) S.gv.pierceHits = (S.gv.pierceHits || 0) + 1; if (!b.hitProps) b.hitProps = []; b.hitProps.push(pr); }
+            else { gone = true; hitActor = true; }
+            break;
           }
         }
       }
@@ -3228,7 +3452,7 @@
     if (S.toastT > 0) S.toastT = Math.max(0, S.toastT - dt);
     if (S.muzzle > 0) S.muzzle = Math.max(0, S.muzzle - dt);
     if (S.lockMsgT > 0) S.lockMsgT = Math.max(0, S.lockMsgT - dt);
-    updateParts(dt); updateRings(dt); updateSlashes(dt);
+    updateParts(dt); updateRings(dt); updateSlashes(dt); updateGvFx(dt);
     for (var hd in S.hnav) if (S.hnav[hd] > 0) S.hnav[hd] = Math.max(0, S.hnav[hd] - dt);
     for (var ti = S.timers.length - 1; ti >= 0; ti--) {
       S.timers[ti].t -= dt;
@@ -3244,6 +3468,7 @@
     if (P.gunKick > 0) P.gunKick = Math.max(0, P.gunKick - dt);
     if (P.gunFlash > 0) P.gunFlash = Math.max(0, P.gunFlash - dt);
     if (P.sightT > 0) P.sightT = Math.max(0, P.sightT - dt);
+    tickGunVariant(dt);
     for (var tr = P.trail.length - 1; tr >= 0; tr--) { P.trail[tr].t -= dt; if (P.trail[tr].t <= 0) P.trail.splice(tr, 1); }
     if (P.digT > 0) {
       P.digT -= dt;
@@ -3546,6 +3771,16 @@
       R(g, pk.dropped ? '#5a4a38' : BRASS_D, pk.x - 11, py - 6, 22, 1);
       if (window.GunVariants) GunVariants.draw(g, pk.gun, pk.x - 9, py - 5, 1, { ramp: [gr.l, gr.d, gr.b, gr.h] });
       if (!pk.dropped) { PX(g, '#fff6d8', pk.x - 13, py - 9); PX(g, BRASS_L, pk.x + 12, py - 9); }
+      /* pickup card: family tag + compact 1-line mechanic summary */
+      if (window.GunVariants) {
+        var gvv = GunVariants.get(pk.gun);
+        if (gvv) {
+          var pline = GunVariants.familyTag(gvv) + ' ' + GunVariants.hudSummary(gvv), ptw = Art.textWidth(pline) + 8;
+          var ptx = clamp(Math.round(pk.x - ptw / 2), 4, W - ptw - 4), pty0 = clamp(py - 25, 4, H - 14);
+          R(g, 'rgba(12,9,7,0.84)', ptx, pty0, ptw, 12); R(g, BRASS, ptx, pty0, ptw, 1); R(g, OUT, ptx, pty0 + 12, ptw, 1);
+          text(g, pline, ptx + 4, pty0 + 2, { color: 'gold', shadow: null });
+        }
+      }
       return;
     }
     if (pk.type === 'coin') { R(g, OUT, pk.x - 4, py - 4, 8, 8); R(g, BRASS_D, pk.x - 3, py - 3, 6, 6); R(g, BRASS, pk.x - 2, py - 2, 4, 4); R(g, BRASS_L, pk.x - 2, py - 2, 2, 2); }
@@ -3847,6 +4082,21 @@
       ring(g, rg.x, rg.y, rad, Math.max(0, rad - 4), '#fff6d8');
       if (rad > 4) ring(g, rg.x, rg.y, rad - 1, Math.max(0, rad - 3), rg.col);
     }
+    /* variant world fx: tar patches, arc jumps, rail beams */
+    for (i = 0; i < S.gvFx.length; i++) {
+      var gfx = S.gvFx[i];
+      if (gfx.type === 'tar') {
+        var ta = gfx.t / gfx.dur;
+        ring(g, Math.round(gfx.x), Math.round(gfx.y), Math.round(gfx.r), Math.round(gfx.r - 3), OUT);
+        ring(g, Math.round(gfx.x), Math.round(gfx.y), Math.max(2, Math.round(gfx.r - 2)), Math.max(1, Math.round(gfx.r - 4)), ta > 0.3 ? '#1a120e' : '#3a2d20');
+      } else if (gfx.type === 'arc') {
+        line(g, gfx.x1, gfx.y1, gfx.x2, gfx.y2, OUT, 3); line(g, gfx.x1, gfx.y1, gfx.x2, gfx.y2, '#bfe8fb', 1);
+        PX(g, '#fff6d8', Math.round((gfx.x1 + gfx.x2) / 2), Math.round((gfx.y1 + gfx.y2) / 2));
+      } else if (gfx.type === 'beam') {
+        line(g, gfx.x1, gfx.y1, gfx.x2, gfx.y2, OUT, (gfx.w || 5) + 2); line(g, gfx.x1, gfx.y1, gfx.x2, gfx.y2, gfx.col || '#bfe8fb', gfx.w || 5);
+        line(g, gfx.x1, gfx.y1, gfx.x2, gfx.y2, '#fff6d8', 1);
+      }
+    }
     /* stepped dithered light bands (constant composite, no pulsing alpha wash) */
     if (room.light) {
       g.drawImage(room.light.dark, 0, 0);
@@ -4127,15 +4377,29 @@
     }
     var low = P.ammo <= 2, blink = low && (Math.floor(S.t * 4) & 1);
     text(g, P.ammo + '/' + P.maxAmmo, hx + hw - 6, hy + 21, { align: 'right', color: low ? (blink ? 'red' : 'gold') : 'bone', shadow: 'dark' });
+    /* variant footer: family tag + compact 1-line mechanic summary + live streak/heat meter */
+    if (gun.variant && window.GunVariants) {
+      var vv = GunVariants.get(gun.variant);
+      if (vv) {
+        var meter = '';
+        if (vv.behavior && vv.behavior.streakStepDmg && S.gv) meter = 'STRK ' + (S.gv.streak || 0) + '/' + (vv.behavior.streakMaxTier || 0);
+        else if (vv.behavior && vv.behavior.heatPerShot && S.gv) meter = S.gv.overheatT > 0 ? 'VENT ' + S.gv.overheatT.toFixed(1) : 'HEAT ' + Math.round((S.gv.heat || 0) * 100) + '%';
+        var hline = GunVariants.familyTag(vv) + ' ' + GunVariants.hudSummary(vv);
+        var maxW = hw - 12 - (meter ? Art.textWidth(meter) + 8 : 0);
+        while (hline.length > 4 && Art.textWidth(hline) > maxW) hline = hline.slice(0, -1);
+        text(g, hline, hx + 5, hy + 34, { color: 'teal', shadow: 'dark' });
+        if (meter) text(g, meter, hx + hw - 5, hy + 34, { align: 'right', color: S.gv && S.gv.overheatT > 0 ? 'red' : 'gold', shadow: 'dark' });
+      }
+    }
     drawMinimap(g);
     /* tiny top-corner room toast that fades out */
     if (S.toastT > 0 && S.toast) {
-      var al = Math.min(1, S.toastT / 0.45), ty = 45, tw = S.toast.length * 6 + 14;
+      var al = Math.min(1, S.toastT / 0.45), ty = HUD.y + HUD.h + 3, tw = S.toast.length * 6 + 14;
       g.globalAlpha = al; R(g, 'rgba(12,9,7,0.8)', 8, ty, tw, 15); R(g, BRASS_D, 8, ty, tw, 1); R(g, BRASS_D, 8, ty + 14, tw, 1); R(g, OUT, 8, ty + 15, tw, 1);
       text(g, S.toast, 15, ty + 3, { color: 'gold', shadow: 'dark' }); g.globalAlpha = 1;
     }
     if (S.msgT > 0 && S.msg) {
-      var mal = Math.min(1, S.msgT / 0.35), mw = S.msg.length * 6 + 16, mty = S.toastT > 0 ? 63 : 45;
+      var mal = Math.min(1, S.msgT / 0.35), mw = S.msg.length * 6 + 16, mty = S.toastT > 0 ? HUD.y + HUD.h + 21 : HUD.y + HUD.h + 3;
       g.globalAlpha = mal; R(g, 'rgba(12,9,7,0.8)', 8, mty, mw, 14); R(g, BRASS, 8, mty, 2, 14); R(g, OUT, 8, mty + 14, mw, 1);
       text(g, S.msg, 15, mty + 3, { color: 'bone', shadow: 'dark' }); g.globalAlpha = 1;
     }
@@ -4592,6 +4856,12 @@
       })(),
       hp: P ? P.hearts : 0, maxHp: P ? P.maxHp : 0, ammo: P ? P.ammo : 0, maxAmmo: P ? P.maxAmmo : 0, gold: S.gold, roll: P ? +P.roll.toFixed(2) : 0, inv: P ? +P.inv.toFixed(2) : 0, digT: P ? +P.digT.toFixed(2) : 0,
       gun: S.gun, gunBase: gunSpec(S.gun).id, gunVariant: gunSpec(S.gun).variant, gunName: gunSpec(S.gun).name, gunBadge: gunSpec(S.gun).short,
+      gunFamily: gunSpec(S.gun).family, gunFamilyTag: gunSpec(S.gun).familyTag, gunMechanic: gunSpec(S.gun).mechanic,
+      gunMods: gunSpec(S.gun).mods, gunBehavior: gunSpec(S.gun).behavior, gunBaseStats: gunSpec(S.gun).baseStats,
+      gv: S.gv ? { heat: +(S.gv.heat || 0).toFixed(3), overheatT: +(S.gv.overheatT || 0).toFixed(3), streak: S.gv.streak || 0, streakMax: S.gv.streakMax || 0, burstLeft: S.gv.burst ? S.gv.burst.left : 0, refunded: !!S.gv.refunded, cleared: S.gv.cleared || 0, lastClear: S.gv.lastClear || null, bounces: S.gv.bounces || 0, pierceHits: S.gv.pierceHits || 0, burstShots: S.gv.burstShots || 0, rails: S.gv.rails || 0, overheatCount: S.gv.overheatCount || 0, refundCount: S.gv.refundCount || 0 } : null,
+      gvFx: S.gvFx ? S.gvFx.map(function (f) { return { type: f.type, x: f.x === undefined ? 0 : Math.round(f.x), y: f.y === undefined ? 0 : Math.round(f.y), r: f.r || 0, t: +f.t.toFixed(2) }; }) : [],
+      gvActive: (function () { var vv = gunVariantNow(); return vv ? { id: vv.id, family: vv.family, mechanic: vv.mechanic, hud: (window.GunVariants ? GunVariants.familyTag(vv) + ' ' + GunVariants.hudSummary(vv) : ''), mods: vv.mods, behavior: vv.behavior } : null; })(),
+      lootPulled: S.lootPulled || 0,
       gunAccent: gunSkinRamp(S.gun).accent || '', ownedGunVariants: (window.GunVariants ? GunVariants.owned().slice() : []),
       gunPickups: r ? r.pickups.filter(function (p) { return p.type === 'gun'; }).map(function (p) { return { gun: p.gun, x: Math.round(p.x), y: Math.round(p.y), cd: +((p.cd || 0)).toFixed(2), armed: p.armed !== false, dropped: !!p.dropped, source: p.source || '' }; }) : [],
       lastDrop: S.lastDrop || null,
@@ -4600,7 +4870,7 @@
       shootCd: P ? +P.shootCd.toFixed(3) : 0, gunKick: P ? +P.gunKick.toFixed(3) : 0, gunFlash: P ? +P.gunFlash.toFixed(2) : 0,
       telegraph: (function () { if (!P || !r) return { on: false, len: 0 }; var ap = aimPoint(r, P); var sl = sightline(r, P, ap.x, ap.y); return { on: sl.on, len: sl.len }; })(),
       hud: { x: HUD.x, y: HUD.y, w: HUD.w, h: HUD.h }, hudTap: hudTapRect(L),
-      player: P ? { x: Math.round(P.x), y: Math.round(P.y), fx: +P.fx.toFixed(3), fy: +P.fy.toFixed(3) } : null,
+      player: P ? { x: Math.round(P.x), y: Math.round(P.y), fx: +P.fx.toFixed(3), fy: +P.fy.toFixed(3), kx: +P.kx.toFixed(1), ky: +P.ky.toFixed(1) } : null,
       aim: P ? { x: +P.ax.toFixed(3), y: +P.ay.toFixed(3), mode: S.aimMode, hold: !!S.aim.hold, auto: !!(S.aim.hold && S.aim.auto), drag: !!(S.aim.hold && S.aim.drag) } : null,
       iframe: P ? +P.iframe.toFixed(3) : 0, recover: P ? +P.rec.toFixed(3) : 0, rollCount: P ? P.rollCount : 0, iframeSaves: P ? P.iframeSaves : 0,
       shots: S.eb.map(function (b) { return { x: +b.x.toFixed(1), y: +b.y.toFixed(1), vx: +b.vx.toFixed(1), vy: +b.vy.toFixed(1) }; }),
@@ -4755,6 +5025,17 @@
     gun: function () { return S.gun; }, setGun: setGun, dropGun: dropGun, dropFind: findDrop,
     variants: function () { return window.GunVariants ? GunVariants.VARIANTS.slice() : []; },
     ownedVariants: function () { return window.GunVariants ? GunVariants.owned().slice() : []; },
+    /* Verification hooks for variant mechanics (deterministic dummy targets and hit/fire probes). */
+    gvEnemies: function () { var r = S.room; if (!r) return []; return r.enemies.map(function (e, i) { return { i: i, kind: e.kind, variant: e.variant, x: Math.round(e.x), y: Math.round(e.y), hp: e.hp, maxHp: e.maxHp, dead: !!e.dead, burnT: +(e.burnT || 0).toFixed(2), burnDps: e.burnDps || 0, chillT: +(e.chillT || 0).toFixed(2), chillSlow: e.chillSlow || 0, soakedT: +(e.soakedT || 0).toFixed(2), tarT: +(e.tarT || 0).toFixed(2), dazeT: +(e.dazeT || 0).toFixed(2), markT: +(e.markT || 0).toFixed(2), armorShred: +(e.armorShred || 0).toFixed(2), kx: Math.round(e.kx || 0), ky: Math.round(e.ky || 0) }; }).filter(function (o) { return !o.dead; }); },
+    gvSpawn: function (x, y, hp, variant) { var r = S.room; if (!r) return -1; var e = makeEnemy('grunt', variant || 'normal', x, y, function () { return 0.5; }); e.spawnT = 0; e.state = 'idle'; e.hp = hp || 20; e.maxHp = hp || 20; r.enemies.push(e); return r.enemies.length - 1; },
+    gvSetHp: function (i, hp) { var e = S.room && S.room.enemies[i]; if (!e) return false; e.hp = hp; return true; },
+    gvHit: function (i, vid, dmg, kb) { var e = S.room && S.room.enemies[i], v = window.GunVariants ? GunVariants.get(vid) : null; if (!e || !v || e.dead) return null; var b = e.hp; hitEnemy(e, dmg === undefined ? 1 : dmg, 0, -1, kb === undefined ? 0 : kb, null, v); return { before: b, after: e.hp, dealt: +(b - e.hp).toFixed(3), dead: !!e.dead }; },
+    gvKill: function (i) { var e = S.room && S.room.enemies[i]; if (!e || e.dead) return false; e.spawnT = 0; damageEnemy(e, 9999, 0, -1, 0); return !!e.dead; },
+    gvHurt: function () { var P = S.P; if (!P) return false; P.inv = 0; P.iframe = 0; hurtPlayer(1, P.x + 12, P.y); return true; },
+    gvFire: function (resetCd) { if (!S.P) return null; if (resetCd) S.P.shootCd = 0; tryShoot(); return { ammo: S.P.ammo, shootCd: +S.P.shootCd.toFixed(3) }; },
+    gvAmmo: function (n) { if (S.P) S.P.ammo = n; },
+    gvPickup: function (type, x, y, val) { roomPickup(type, x, y, val); return S.room ? S.room.pickups.length : 0; },
+    gvPickups: function () { var r = S.room; if (!r) return []; return r.pickups.map(function (p) { return { type: p.type, x: Math.round(p.x), y: Math.round(p.y) }; }); },
     configFor: function (id, o) { return islandConfig(id, o); },
     pilots: function () { return Object.keys(PILOTS); },
     archetypes: function () { return Object.keys(ARCH); }

@@ -752,10 +752,26 @@ async function runView(browser, view, baseUrl) {
         const unk = GV.resolve('ancient_blaster_9000'), legacy = GV.resolve('eye'), blunder = GV.resolve('blunderbuss');
         if (!Town.STORES.weapons) Town.build();
         const tab = Town.STORES.weapons.tabs.find((t) => t.id === 'guns');
+        const quotas = { baseline: 3, ricochet: 4, pierce: 4, burst_slug: 4, arc_shock: 4, hazard_wash: 4, utility_tech: 4, risk_oddball: 5 };
+        const famCounts = {}, fx = {}, stamps = {};
+        GV.VARIANTS.forEach((v) => { if (!famCounts[v.base]) famCounts[v.base] = {}; famCounts[v.base][v.family] = (famCounts[v.base][v.family] || 0) + 1; });
+        Object.keys(GV.FAMILY).forEach((k) => { const min = k === 'baseline' ? 1 : 3; stamps[k] = GV.VARIANTS.filter((v) => v.family === k).every((v) => GV.stampRects(v.id).length >= min && GV.iconRects(v.id).stamp.length >= min); });
+        GV.VARIANTS.filter((v) => v.find).forEach((v) => {
+          const b = v.behavior || {};
+          if (b.bounces) fx.ric = (fx.ric || 0) + 1; if (b.pierce && !b.railBeam) fx.pierce = (fx.pierce || 0) + 1; if (b.railBeam) fx.rail = (fx.rail || 0) + 1;
+          if (b.burst) fx.burst = (fx.burst || 0) + 1; if (b.chokeFan) fx.fan = (fx.fan || 0) + 1; if (b.slugCollapse) fx.slug = (fx.slug || 0) + 1; if (b.chainArc) fx.arc = (fx.arc || 0) + 1;
+          if (b.burnDps) fx.burn = (fx.burn || 0) + 1; if (b.chillSlow) fx.chill = (fx.chill || 0) + 1; if (b.soakedSec) fx.wash = (fx.wash || 0) + 1; if (b.tarPatch) fx.tar = (fx.tar || 0) + 1;
+          if (b.clearsEnemyShotsRadius) fx.clear = (fx.clear || 0) + 1; if (b.pullLootRadius) fx.magnet = (fx.magnet || 0) + 1; if (b.markMult) fx.mark = (fx.mark || 0) + 1; if (b.armorBonus) fx.armor = (fx.armor || 0) + 1;
+          if (b.streakStepDmg) fx.streak = (fx.streak || 0) + 1; if (b.lowHpThreshold) fx.exec = (fx.exec || 0) + 1; if (b.refundChance) fx.refund = (fx.refund || 0) + 1; if (b.heatPerShot) fx.heat = (fx.heat || 0) + 1; if (b.blastRing) fx.recoil = (fx.recoil || 0) + 1;
+        });
+        const baseA = GV.VARIANTS.filter((v) => v.shop && v.behavior && v.behavior.baseline === 'A'), baseB = GV.VARIANTS.filter((v) => v.shop && v.behavior && v.behavior.baseline === 'B'), baseC = GV.VARIANTS.filter((v) => v.shop && v.behavior && v.behavior.baseline === 'C');
+        const fieldsOk = GV.VARIANTS.every((v) => !!v.family && !!GV.FAMILY[v.family] && v.mods && typeof v.mods === 'object' && v.behavior && typeof v.behavior === 'object' && typeof v.mechanic === 'string' && v.mechanic.length > 3 && !!GV.hudSummary(v));
+        const baselineOk = baseA.length === 3 && baseB.length === 3 && baseC.length === 3 && baseA.every((v) => v.mods.dmgMult === 1 && v.mods.reloadMult === 1) && baseB.every((v) => v.mods.reloadMult === 0.82 && v.mods.spreadMult === 1.08) && baseC.every((v) => v.mods.speedMult === 1.22 && v.mods.spreadMult === 0.72);
+        const quotaOk = ['flintlock', 'eye_of_reach', 'blunderbuss'].every((b) => Object.keys(quotas).every((k) => famCounts[b][k] === quotas[k]));
         return {
           total: GV.VARIANTS.length, counts, finds, shopIds,
           unk: { id: unk.id, fallback: unk.fallback, base: unk.base, variant: !!unk.variant }, legacy: legacy.id, blunder: blunder.id,
-          noMods: GV.VARIANTS.every((v) => v.mods === undefined && v.slots === undefined && v.modSlots === undefined),
+          fieldsOk, baselineOk, quotaOk, famCounts, fx, stamps,
           descOk: GV.VARIANTS.every((v) => v.shop ? /K-11 HIDEOUT ARMORY AND OUTPOST WEAPONSMITHS/.test(v.desc) : /CHESTS, SHRINES, VAULTS, RAIDS OR COMMENDATIONS/.test(v.desc)),
           stock: {
             items: tab.items.length,
@@ -772,9 +788,20 @@ async function runView(browser, view, baseUrl) {
         blunderbuss: ['deck_sweeper', 'bilge_scrap_scatter', 'admirals_breach_buss']
       };
       const basesOk = ['flintlock', 'eye_of_reach', 'blunderbuss'].every((b) => cat.counts[b] === 32 && cat.finds[b] === 29 && cat.shopIds[b].join(',') === wantShop[b].join(',') && cat.shopIds[b].length === 3);
-      check('GUN_VARIANTS catalog: 96 variants = 32 per base (3 shop-purchasable + 29 finds, no mod slots)',
-        cat.total === 96 && basesOk && cat.noMods && cat.descOk,
-        'total=' + cat.total + ' counts=' + JSON.stringify(cat.counts) + ' finds=' + JSON.stringify(cat.finds) + ' shop=' + JSON.stringify(cat.shopIds));
+      check('GUN_VARIANTS catalog: 96 variants = 32 per base (3 shop + 29 finds) with explicit family/mods/behavior/mechanic on every entry',
+        cat.total === 96 && basesOk && cat.fieldsOk && cat.descOk,
+        'total=' + cat.total + ' counts=' + JSON.stringify(cat.counts) + ' finds=' + JSON.stringify(cat.finds) + ' shop=' + JSON.stringify(cat.shopIds) + ' fields=' + cat.fieldsOk + ' desc=' + cat.descOk);
+      const wantQuota = { baseline: 3, ricochet: 4, pierce: 4, burst_slug: 4, arc_shock: 4, hazard_wash: 4, utility_tech: 4, risk_oddball: 5 };
+      check('family quotas per base gun: 3 baseline, 4 ricochet, 4 pierce/rail, 4 burst/slug, 4 arc/shock, 4 hazard/wash, 4 utility, 5 risk/oddball',
+        cat.quotaOk && ['flintlock', 'eye_of_reach', 'blunderbuss'].every((b) => Object.keys(wantQuota).every((k) => cat.famCounts[b][k] === wantQuota[k])),
+        JSON.stringify(cat.famCounts));
+      check('shop baseline mods: A balanced (1.0/1.0), B snap-reload (0.82 reload / 1.08 spread), C tight-bore (1.22 speed / 0.72 spread)',
+        cat.baselineOk, 'baseline=' + cat.baselineOk);
+      check('find effect mix (87): 12 ricochet, 6 pierce + 6 rail, 6 burst + 3 choke + 3 slug, 12 chain arc, 3 each ignite/frost/wash/tar, 3 each clear/magnet/mark/armor, 3 each streak/execute/refund/overheat/recoil',
+        cat.fx.ric === 12 && cat.fx.pierce === 6 && cat.fx.rail === 6 && cat.fx.burst === 6 && cat.fx.fan === 3 && cat.fx.slug === 3 && cat.fx.arc === 12 && cat.fx.burn === 3 && cat.fx.chill === 3 && cat.fx.wash === 3 && cat.fx.tar === 3 && cat.fx.clear === 3 && cat.fx.magnet === 3 && cat.fx.mark === 3 && cat.fx.armor === 3 && cat.fx.streak === 3 && cat.fx.exec === 3 && cat.fx.refund === 3 && cat.fx.heat === 3 && cat.fx.recoil === 3,
+        JSON.stringify(cat.fx));
+      check('silhouette stamps defined for all 8 families and present on every variant icon',
+        Object.keys(wantQuota).every((k) => cat.stamps[k]) && Object.keys(cat.stamps).length === 8, JSON.stringify(cat.stamps));
       check('outpost shop stock: 3 named variants per base gun in catalog + GUNS tab',
         cat.stock.items === 99 && cat.stock.base === 3 && cat.stock.finds === 87 && cat.stock.shop.length === 9 && cat.stock.shop.join(',') === [].concat(wantShop.flintlock, wantShop.eye_of_reach, wantShop.blunderbuss).join(',') && cat.stock.prices.every((p) => p > 0),
         'items=' + cat.stock.items + ' shop=' + cat.stock.shop.join(',') + ' prices=' + cat.stock.prices.join(','));
@@ -959,7 +986,173 @@ async function runView(browser, view, baseUrl) {
         !!drop2 && !!v2 && after.gun === drop2.id && after.gunVariant === drop2.id && after.gunBase === v2.base && after.gunBadge === v2.short && after.gunAccent === v2.accent && after.ownedGunVariants.includes(drop2.id) && after.lastDrop && after.lastDrop.gun === 'flintlock' && after.lastDrop.incoming === drop2.id && after.gunPickups.some((p) => p.gun === 'flintlock' && p.dropped && p.source === 'drop' && p.armed === false),
         JSON.stringify({ dropped2: drop2, gun: after.gun, variant: after.gunVariant, base: after.gunBase, badge: after.gunBadge, lastDrop: after.lastDrop, pickups: after.gunPickups }));
       await shot('variants-hud');
-      await page.evaluate(() => { if (Dungeon.active()) Dungeon.close(); });
+      /* ---------- 6d-bis. variant mechanics execute in the dungeon + state hygiene ---------- */
+      const ids = await page.evaluate(() => {
+        const want = {
+          ric: (b) => !!b.bounces, pierce: (b) => !!b.pierce && !b.railBeam, rail: (b) => !!b.railBeam, burst: (b) => !!b.burst,
+          burn: (b) => !!b.burnDps, chill: (b) => !!b.chillSlow, wash: (b) => !!b.soakedSec, tar: (b) => !!b.tarPatch, arc: (b) => !!b.chainArc,
+          clear: (b) => !!b.clearsEnemyShotsRadius, magnet: (b) => !!b.pullLootRadius, mark: (b) => !!b.markMult, armor: (b) => !!b.armorBonus,
+          streak: (b) => !!b.streakStepDmg, exec: (b) => !!b.lowHpThreshold, refund: (b) => !!b.refundChance, heat: (b) => !!b.heatPerShot, recoil: (b) => !!b.blastRing
+        };
+        const out = {};
+        Object.keys(want).forEach((k) => { const v = GunVariants.byBase('flintlock').find((x) => !x.shop && want[k](x.behavior || {})); out[k] = v ? v.id : null; });
+        window.__GV = out; return out;
+      });
+      check('mechanic variants resolve per role for the probe (18 roles)', Object.keys(ids).length === 18 && Object.keys(ids).every((k) => !!ids[k]), JSON.stringify(ids));
+      const ms = await page.evaluate(() => {
+        function spec(id) { Dungeon.setGun(id, true); const Ii = Dungeon.info(); return { cooldown: Ii.gunSpec.cooldown, speed: Ii.gunSpec.speed, dmg: Ii.gunSpec.dmg, pellets: Ii.gunSpec.pellets, spread: Ii.gunSpec.spread, kb: Ii.gunSpec.kb, base: Ii.gunBaseStats, fam: Ii.gunFamily, mech: Ii.gunMechanic, hud: Ii.gvActive && Ii.gvActive.hud }; }
+        return { flintA: spec('deckhands_iron'), eyeBase: spec('eye_of_reach'), eyeShopA: spec('quartermasters_glass'), eyeB: spec('driftwood_spy_rifle'), eyeC: spec('admirals_marksman') };
+      });
+      check('baseline shop mods apply A/B/C handling: balanced ref, snap reload 0.82 + spread 1.08, tight bore speed 1.22 + spread 0.72',
+        ms.eyeShopA.cooldown === 0.44 && ms.eyeShopA.speed === 540 && Math.abs(ms.eyeB.cooldown - 0.44 * 0.82) < 0.002 && Math.abs(ms.eyeB.spread - 0.006 * 1.08) < 0.0005 && Math.abs(ms.eyeC.speed - 540 * 1.22) < 2 && Math.abs(ms.eyeC.spread - 0.006 * 0.72) < 0.0005 && ms.flintA.cooldown === 0.24 && ms.flintA.dmg === 2 && ms.eyeB.fam === 'baseline' && /BASELINE/.test(ms.eyeB.hud || ''),
+        JSON.stringify(ms));
+      const hits = await page.evaluate((ids) => {
+        const Ii = Dungeon.info(), P = Ii.player, out = {};
+        Dungeon.warp(Ii.targetId, true); Dungeon.setGun('flintlock', true);
+        const A = Dungeon.gvSpawn(200, 120, 80);
+        Dungeon.gvHit(A, ids.burn, 1); let e = Dungeon.gvEnemies().find((x) => x.i === A); out.burn = { burnT: e.burnT, burnDps: e.burnDps };
+        Dungeon.gvHit(A, ids.chill, 1); e = Dungeon.gvEnemies().find((x) => x.i === A); out.chill = { chillT: e.chillT, chillSlow: e.chillSlow };
+        Dungeon.gvHit(A, ids.burn, 1); const ky0 = Dungeon.gvEnemies().find((x) => x.i === A).ky;
+        Dungeon.gvHit(A, ids.wash, 1, 80); e = Dungeon.gvEnemies().find((x) => x.i === A); out.wash = { burnT: e.burnT, soakedT: e.soakedT, ky0: ky0, ky: e.ky };
+        Dungeon.gvHit(A, ids.tar, 1); e = Dungeon.gvEnemies().find((x) => x.i === A); out.tar = { tarT: e.tarT, fx: Dungeon.info().gvFx.filter((f) => f.type === 'tar').length };
+        const M = Dungeon.gvSpawn(220, 150, 80); Dungeon.gvHit(M, ids.mark, 1); out.markT = Dungeon.gvEnemies().find((x) => x.i === M).markT; out.markHit = Dungeon.gvHit(M, ids.mark, 1).dealt;
+        const G = Dungeon.gvSpawn(240, 150, 80, 'gilded'); out.armorHit = Dungeon.gvHit(G, ids.armor, 1).dealt;
+        const X = Dungeon.gvSpawn(260, 150, 100); Dungeon.gvSetHp(X, 30); out.execHit = Dungeon.gvHit(X, ids.exec, 1).dealt;
+        const C1 = Dungeon.gvSpawn(180, 200, 60), C2 = Dungeon.gvSpawn(198, 204, 60);
+        Dungeon.gvHit(C1, ids.arc, 2); const c2 = Dungeon.gvEnemies().find((x) => x.i === C2); out.arc = { hp: c2 ? c2.hp : 0, dazeT: c2 ? c2.dazeT : 0 };
+        Dungeon.gvHit(A, ids.magnet, 1); Dungeon.gvPickup('coin', P.x + 46, P.y, 1); Dungeon.gvHit(A, ids.magnet, 1); out.magnet = Dungeon.info().lootPulled;
+        const B = Dungeon.gvSpawn(210, 180, 80); const bh0 = Dungeon.gvEnemies().find((x) => x.i === B).hp; Dungeon.gvHit(B, ids.burn, 1); out.burnIdx = B; out.burnHp0 = bh0;
+        return out;
+      }, ids);
+      await page.waitForTimeout(1050);
+      const burnAfter = await page.evaluate((bi) => { const e = Dungeon.gvEnemies().find((x) => x.i === bi); return e ? { hp: e.hp, burnT: e.burnT } : null; }, hits.burnIdx);
+      check('hazard roles: ignite burn dot ticks, frost chills, wash soaks + extinguishes burn + knocks back, tar leaves slow patch',
+        hits.burn.burnT > 0 && hits.burn.burnDps > 0 && burnAfter && burnAfter.hp < hits.burnHp0 - 0.2 && hits.chill.chillT > 0 && hits.chill.chillSlow > 0 && hits.chill.chillSlow < 1 && hits.wash.burnT === 0 && hits.wash.soakedT > 0 && hits.wash.ky < hits.wash.ky0 - 50 && hits.tar.tarT > 0 && hits.tar.fx >= 1,
+        JSON.stringify({ burn: hits.burn, burnAfter: burnAfter, burnHp0: hits.burnHp0, chill: hits.chill, wash: hits.wash, tar: hits.tar }));
+      check('utility roles: hunter mark marks + amplifies next hit, armor breaker shreds gilded foe with bonus damage',
+        hits.markT > 0 && hits.markHit >= 1.25 && hits.armorHit >= 1.4,
+        JSON.stringify({ markT: hits.markT, markHit: hits.markHit, armorHit: hits.armorHit }));
+      check('risk + arc roles: finisher executes low-hp foe, chain arc jumps + dazes, loot magnet pulls nearby drops',
+        hits.execHit >= 1.8 && hits.arc.hp < 60 && hits.arc.dazeT > 0 && hits.magnet >= 1,
+        JSON.stringify({ execHit: hits.execHit, arc: hits.arc, magnet: hits.magnet }));
+      const fired = await page.evaluate((ids) => {
+        const out = {};
+        Dungeon.warp(Dungeon.info().targetId, true);
+        Dungeon.setGun(ids.clear, true); Dungeon.gvAmmo(12);
+        const Ii = Dungeon.info(), P = Ii.player, aim = Ii.aim;
+        Dungeon.enemyShot(P.x + 18, P.y - 4, 0, 0); Dungeon.enemyShot(P.x - 16, P.y - 4, 0, 0); Dungeon.enemyShot(P.x + 20, P.y + 4, 0, 0);
+        Dungeon.gvFire(true); const I2 = Dungeon.info(); out.clear = { orbs: I2.shots.length, n: I2.gv.lastClear && I2.gv.lastClear.n };
+        Dungeon.setGun(ids.recoil, true); Dungeon.gvAmmo(12);
+        const R = Dungeon.gvSpawn(P.x, P.y + 30, 60); const r0 = Dungeon.gvEnemies().find((x) => x.i === R).hp;
+        Dungeon.gvFire(true); const I3 = Dungeon.info();
+        out.recoil = { hp0: r0, hp1: Dungeon.gvEnemies().find((x) => x.i === R).hp, kx: I3.player.kx, ky: I3.player.ky, fx: I3.gvFx.length };
+        const ax = aim.x, ay = aim.y, px = I3.player.x, py = I3.player.y;
+        Dungeon.setGun(ids.rail, true); Dungeon.gvAmmo(12);
+        const RL = Dungeon.gvSpawn(px + ax * 70, py - 4 + ay * 70 + 5, 60);
+        Dungeon.gvFire(true); const I4 = Dungeon.info();
+        out.rail = { rails: I4.gv.rails, hp: Dungeon.gvEnemies().find((x) => x.i === RL).hp, fx: I4.gvFx.map((f) => f.type).join(',') };
+        Dungeon.slay();
+        Dungeon.setGun(ids.pierce, true); Dungeon.gvAmmo(12);
+        const p1 = Dungeon.gvSpawn(px + ax * 46, py - 4 + ay * 46 + 5, 60), p2 = Dungeon.gvSpawn(px + ax * 78, py - 4 + ay * 78 + 5, 60);
+        window.__pierce = [p1, p2]; Dungeon.gvFire(true); out.pierceAmmo = Dungeon.info().ammo;
+        Dungeon.setGun(ids.burst, true); Dungeon.gvAmmo(12);
+        const bf = Dungeon.gvFire(true); out.burst = { left: Dungeon.info().gv.burstLeft, ammo: bf.ammo };
+        return out;
+      }, ids);
+      await page.waitForTimeout(420);
+      const fired2 = await page.evaluate(() => {
+        const Ii = Dungeon.info(), P = window.__pierce || [];
+        const ens = Dungeon.gvEnemies();
+        const p1 = ens.find((x) => x.i === P[0]), p2 = ens.find((x) => x.i === P[1]);
+        return { pierceHits: Ii.gv.pierceHits, p1hp: p1 ? p1.hp : 0, p2hp: p2 ? p2.hp : 0, burstShots: Ii.gv.burstShots, burstLeft: Ii.gv.burstLeft };
+      });
+      check('shot-clearer clears enemy orbs in radius on fire, recoil-hop self-impulses + blast-rings, rail beam hits instantly',
+        fired.clear.orbs === 0 && fired.clear.n === 3 && fired.recoil.hp1 < fired.recoil.hp0 && (Math.abs(fired.recoil.kx) + Math.abs(fired.recoil.ky)) > 20 && fired.rail.rails >= 1 && fired.rail.hp < 60 && /beam/.test(fired.rail.fx),
+        JSON.stringify({ clear: fired.clear, recoil: fired.recoil, rail: fired.rail }));
+      check('pierce passes through both dummies with falloff; burst fires extra round without extra ammo and resets after swap',
+        fired2.pierceHits >= 1 && fired2.p1hp < 60 && fired2.p2hp < 60 && fired.pierceAmmo === 11 && fired.burst.left >= 1 && fired.burst.ammo === 11 && fired2.burstShots >= 1 && fired2.burstLeft === 0,
+        JSON.stringify({ fired: { pierceAmmo: fired.pierceAmmo, burst: fired.burst }, fired2: fired2 }));
+      const st = await page.evaluate((ids) => {
+        const out = {};
+        Dungeon.warp(Dungeon.info().targetId, true);
+        Dungeon.setGun(ids.streak, true);
+        const s1 = Dungeon.gvSpawn(200, 150, 1), s2 = Dungeon.gvSpawn(210, 150, 1);
+        Dungeon.gvKill(s1); const st1 = Dungeon.info().gv.streak; Dungeon.gvKill(s2); const st2 = Dungeon.info().gv.streak;
+        Dungeon.gvHurt(); const st3 = Dungeon.info().gv.streak; out.streak = [st1, st2, st3];
+        Dungeon.warp(Dungeon.info().targetId, true);
+        Dungeon.setGun(ids.heat, true); Dungeon.gvAmmo(12);
+        for (let i = 0; i < 6; i++) Dungeon.gvFire(true);
+        const I1 = Dungeon.info(), ammoLocked = (Dungeon.gvFire(false) || {}).ammo;
+        out.heat = { overheatT: I1.gv.overheatT, count: I1.gv.overheatCount, ammoBeforeLock: I1.ammo, ammoAfterLock: ammoLocked };
+        Dungeon.setGun('flintlock', true); const I2 = Dungeon.info(); out.ventOnSwap = { heat: I2.gv.heat, overheatT: I2.gv.overheatT };
+        Dungeon.warp(Dungeon.info().targetId, true);
+        Dungeon.setGun(ids.refund, true); Dungeon.gvAmmo(999);
+        for (let i = 0; i < 30; i++) Dungeon.gvFire(true);
+        out.refund = Dungeon.info().gv.refundCount;
+        Dungeon.gvFire(true); const cd0 = Dungeon.info().shootCd; const k = Dungeon.gvSpawn(210, 170, 1); Dungeon.gvKill(k); const cd1 = Dungeon.info().shootCd;
+        out.killVent = { cd0: cd0, cd1: cd1 };
+        Dungeon.warp(Dungeon.info().targetId, true);
+        Dungeon.setGun(ids.streak, true); const q1 = Dungeon.gvSpawn(200, 150, 1); Dungeon.gvKill(q1);
+        const d = Dungeon.gvSpawn(220, 160, 60); Dungeon.gvHit(d, ids.tar, 1);
+        const before = Dungeon.info();
+        Dungeon.warp(Dungeon.info().targetId, true);
+        const after = Dungeon.info();
+        out.hygiene = { before: { streak: before.gv.streak, fx: before.gvFx.length }, after: { heat: after.gv.heat, overheatT: after.gv.overheatT, streak: after.gv.streak, fx: after.gvFx.length } };
+        return out;
+      }, ids);
+      check('streak tier climbs on kills and resets to 0 on player damage; overheat locks firing then vents on gun swap',
+        st.streak[0] === 1 && st.streak[1] === 2 && st.streak[2] === 0 && st.heat.overheatT > 0 && st.heat.count >= 1 && st.heat.ammoBeforeLock === 9 && st.heat.ammoAfterLock === 9 && st.ventOnSwap.heat === 0 && st.ventOnSwap.overheatT === 0,
+        JSON.stringify({ streak: st.streak, heat: st.heat, ventOnSwap: st.ventOnSwap }));
+      check('ammo refund procs without spending ammo; kill vents reload; room transition clears streaks, heat and fx',
+        st.refund >= 1 && st.killVent.cd0 > 0.1 && st.killVent.cd1 < st.killVent.cd0 - 0.05 && st.hygiene.before.streak >= 1 && st.hygiene.before.fx >= 1 && st.hygiene.after.heat === 0 && st.hygiene.after.overheatT === 0 && st.hygiene.after.streak === 0 && st.hygiene.after.fx === 0,
+        JSON.stringify({ refund: st.refund, killVent: st.killVent, hygiene: st.hygiene }));
+      /* ricochet bounce on a real wall */
+      await page.evaluate((ids) => { Dungeon.warp(Dungeon.info().targetId, true); Dungeon.setGun(ids.ric, true); Dungeon.gvAmmo(12); Dungeon.gvFire(true); }, ids);
+      await page.waitForTimeout(680);
+      const ric = await page.evaluate(() => { const Ii = Dungeon.info(); return { bounces: Ii.gv.bounces, gun: Ii.gun }; });
+      check('ricochet reflects off a wall and keeps flying (bounce counter increments)', ric.bounces >= 1, JSON.stringify(ric));
+      /* UI labels: family tag + mechanic summary on HUD, pickup card, Weaponsmith rows, armory rows and 5x preview */
+      await page.evaluate((ids) => { Dungeon.warp(Dungeon.info().targetId, true); Dungeon.setGun('deckhands_iron', true); const Ii = Dungeon.info(); Dungeon.dropFind('chest', Ii.player.x + 46, Ii.player.y - 12); }, ids);
+      await page.waitForTimeout(360);
+      await shot('variants-hud-label');
+      const labels = await page.evaluate(() => {
+        const seen = [];
+        const origT = Art.text;
+        Art.text = function (ctx, s) { seen.push(String(s)); return origT.apply(Art, arguments); };
+        try { Extras.draw(document.getElementById('screen').getContext('2d'), Game.g); } finally { Art.text = origT; }
+        const fams = [];
+        seen.forEach((x) => { if (/^(BASELINE|RICOCHET|PIERCE|BURST\/SLUG|ARC\/SHOCK|HAZARD|UTILITY|RISK\/ODD) /.test(x) && fams.indexOf(x) < 0) fams.push(x); });
+        const out = { fams: fams, hudInfo: Dungeon.info().gvActive, pickups: Dungeon.info().gunPickups.length };
+        if (!Town.STORES.weapons) Town.build();
+        Town.open('weapons');
+        return out;
+      });
+      await waitFor(() => Extras.current() === 'shop', null, 4000);
+      await page.waitForTimeout(260);
+      const shopLabels = await page.evaluate(() => {
+        const seen = []; const origT = Art.text;
+        Art.text = function (ctx, s) { seen.push(String(s)); return origT.apply(Art, arguments); };
+        try { Extras.draw(document.getElementById('screen').getContext('2d'), Game.g); } finally { Art.text = origT; }
+        return { fam: seen.filter((x) => /BASELINE|RICOCHET|PIERCE|BURST|ARC|HAZARD|UTILITY|RISK/.test(x)).length, mech: seen.filter((x) => /BALANCED BORE|SNAP RELOAD|TIGHT BORE/.test(x)).length };
+      });
+      await shot('variants-shop-label');
+      await page.evaluate(() => { if (Extras.current() === 'shop') Extras.close(); });
+      await waitFor(() => !Extras.active() && Game.state === 'play', null, 4000);
+      await page.evaluate(() => Armory.open());
+      await waitFor(() => Extras.current() === 'armory', null, 4000);
+      await page.waitForTimeout(300);
+      const armLabels = await page.evaluate(() => {
+        const seen = []; const origT = Art.text;
+        Art.text = function (ctx, s) { seen.push(String(s)); return origT.apply(Art, arguments); };
+        try { Extras.draw(document.getElementById('screen').getContext('2d'), Game.g); } finally { Art.text = origT; }
+        return { fam: seen.filter((x) => /BASELINE/.test(x)).length, lines: seen.filter((x) => /BASED|BALANCED|RELOAD|BORE|BOUNCE|PIERCE|KICK|RICO/.test(x)).slice(0, 6) };
+      });
+      check('UI shows family tag + 1-line mechanic summary on HUD badge, pickup card, Weaponsmith GUNS rows, armory rows and 5x preview',
+        labels.hudInfo && /BASELINE/.test(labels.hudInfo.mechanic + labels.hudInfo.hud || '') && labels.fams.length >= 2 && labels.pickups >= 1 && shopLabels.fam >= 2 && shopLabels.mech >= 1 && armLabels.fam >= 1 && armLabels.lines.length >= 1,
+        JSON.stringify({ hud: labels.hudInfo && labels.hudInfo.hud, fams: labels.fams, pickups: labels.pickups, shop: shopLabels, armory: armLabels }));
+      await page.evaluate(() => { if (Extras.current() === 'armory') Extras.close(); });
+      await waitFor(() => !Extras.active() && Game.state === 'play', null, 4000);
+      await page.evaluate(() => { Dungeon.setGun('flintlock', true); if (Dungeon.active()) Dungeon.close(); });
       await waitFor(() => !window.Dungeon.active(), null, 5000);
     }
 
