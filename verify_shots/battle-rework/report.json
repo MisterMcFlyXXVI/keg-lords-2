@@ -1,5 +1,5 @@
 {
-  "when": "2026-12-22T01:01:17.316Z",
+  "when": "2026-12-22T01:20:23.892Z",
   "views": [
     {
       "name": "844x390"
@@ -105,7 +105,7 @@
     {
       "name": "844x390 Sweet-spot reload snaps and crits; early spam adds jitter",
       "ok": true,
-      "detail": "{\"afterShot\":0.5,\"spamReload\":0.562,\"jitterCount\":1,\"sweet\":true,\"reloadAfterSnap\":0.5,\"sweetCount\":1,\"last\":{\"kind\":\"SWEET!\",\"crit\":true,\"sweet\":true,\"ammo\":\"iron\",\"dmg\":16,\"interrupt\":false,\"hitStopMs\":35}}"
+      "detail": "{\"afterShot\":0.5,\"spamReload\":0.558,\"jitterCount\":1,\"sweet\":true,\"reloadAfterSnap\":0.5,\"sweetCount\":1,\"last\":{\"kind\":\"SWEET!\",\"crit\":true,\"sweet\":true,\"ammo\":\"iron\",\"dmg\":16,\"interrupt\":false,\"hitStopMs\":35}}"
     },
     {
       "name": "844x390 [K] FIRE KEG 250 AoE staggers Megalodon charge",

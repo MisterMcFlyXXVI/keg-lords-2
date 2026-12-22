@@ -1,6 +1,6 @@
 {
   "gate": "dungeon-art",
-  "when": "2026-12-22T01:08:16.475Z",
+  "when": "2026-12-22T01:16:59.048Z",
   "views": [
     {
       "name": "844x390",
@@ -43,7 +43,7 @@
         {
           "name": "touch floating thumbstick moves on a 360-degree vector",
           "ok": true,
-          "detail": "moved 36.4px at -31.5 deg (want -31)"
+          "detail": "moved 37.2px at -30.7 deg (want -31)"
         },
         {
           "name": "LEAVE restores G.state=play and closes Extras",
@@ -313,12 +313,12 @@
         {
           "name": "360-degree diagonal velocity (WASD/arrows)",
           "ok": true,
-          "detail": "moved 31.1px at 42.4 deg (want 45 deg)"
+          "detail": "moved 29.7px at 42.3 deg (want 45 deg)"
         },
         {
           "name": "mouse cursor aims independently of walk direction",
           "ok": true,
-          "detail": "aim -140.1 deg vs cursor -140 deg; walking 45 deg"
+          "detail": "aim -140.1 deg vs cursor -140.1 deg; walking 50.2 deg"
         },
         {
           "name": "desktop fire (left mouse) shoots along the decoupled aim vector",
@@ -343,12 +343,12 @@
         {
           "name": "i-frames end with the tuck and leave a short recovery window",
           "ok": true,
-          "detail": "iframe after=0 recovery seen=0.13"
+          "detail": "iframe after=0 recovery seen=0.15"
         },
         {
           "name": "touch [ROLL] button starts a dive-roll",
           "ok": true,
-          "detail": "rollCount 1 -> 2 roll=0.22"
+          "detail": "rollCount 1 -> 2 roll=0.2"
         },
         {
           "name": "combat room starts with knocked-over cover (tables / barricades)",
@@ -378,12 +378,12 @@
         {
           "name": "tap on the fire pad auto-locks the nearest enemy and fires at it",
           "ok": true,
-          "detail": "aim -81.2 deg (enemy -81.2 deg), enemies=4, ammo 8 -> 6, shots on line=1"
+          "detail": "aim -81.2 deg (enemy -81.2 deg), enemies=4, ammo 8 -> 7, shots on line=1"
         },
         {
           "name": "mid-fight 360 dive-roll capture: rolling + i-frames + bullets + aim indicator + flipped cover",
           "ok": true,
-          "detail": "roll=0.18 iframe=0.183 orbs=6 aimHold=true coverUp=1 enemies=2"
+          "detail": "roll=0.2 iframe=0.2 orbs=6 aimHold=true coverUp=1 enemies=3"
         },
         {
           "name": "three firearms registered: flintlock, eye_of_reach, blunderbuss",
@@ -408,17 +408,17 @@
         {
           "name": "flintlock fires one medium-fast round with crisp knockback and a snappy reload",
           "ok": true,
-          "detail": "shots=1 speed=300 dmg=2 kb=100 cd=0.24 ammo 8->7 kick=0.023"
+          "detail": "shots=1 speed=300 dmg=2 kb=100 cd=0.24 ammo 8->7 kick=0.04"
         },
         {
           "name": "eye_of_reach fires one fast high-damage bolt with slower reload and thin sightline telegraph",
           "ok": true,
-          "detail": "shots=1 speed=540 dmg=4 cd=0.44 shootCd=0.373 telegraph={\"on\":true,\"len\":118} ammo 6->5"
+          "detail": "shots=1 speed=540 dmg=4 cd=0.44 shootCd=0.39 telegraph={\"on\":true,\"len\":118} ammo 7->6"
         },
         {
           "name": "blunderbuss fires a 6-pellet spread volley with heavy stagger, short falloff and slow reload",
           "ok": true,
-          "detail": "pellets=6 spreadArc=0.83 rad dmg=1 life=0.25 kb=660 pdmg=2 cd=0.58 shootCd=0.53 ammo 5->4"
+          "detail": "pellets=6 spreadArc=0.83 rad dmg=1 life=0.25 kb=660 pdmg=2 cd=0.58 shootCd=0.53 ammo 6->5"
         },
         {
           "name": "fire profile capture: all three weapons + HUD states rendered",
@@ -473,12 +473,12 @@
         {
           "name": "enemy hit shows a 1-frame white/ink flash and directional knockback tilt",
           "ok": true,
-          "detail": "poke={\"kind\":\"runner\",\"hp\":1,\"hitT\":0.14,\"flash\":true,\"kx\":22,\"ky\":-148,\"dead\":false} live={\"x\":243,\"y\":175,\"kind\":\"runner\",\"hp\":1,\"variant\":\"plain\",\"st\":\"idle\",\"hitT\":0.14,\"flash\":true,\"tilt\":-2,\"kx\":22,\"ky\":-148,\"tx\":1,\"ty\":0}"
+          "detail": "poke={\"kind\":\"runner\",\"hp\":1,\"hitT\":0.14,\"flash\":true,\"kx\":22,\"ky\":-148,\"dead\":false} live={\"x\":245,\"y\":165,\"kind\":\"runner\",\"hp\":1,\"variant\":\"plain\",\"st\":\"idle\",\"hitT\":0.14,\"flash\":true,\"tilt\":-2,\"kx\":22,\"ky\":-148,\"tx\":1,\"ty\":0}"
         },
         {
           "name": "gun fire pops per-gun muzzle FX with brass/ember sparks and leaves clean impact decals",
           "ok": true,
-          "detail": "muzzle=blunderbuss partsMax=36 impacts 0 -> 8"
+          "detail": "muzzle=blunderbuss partsMax=35 impacts 0 -> 8"
         },
         {
           "name": "find sources wired: chests, shrines, vaults, raids, commendations",
@@ -628,7 +628,7 @@
         {
           "name": "hazard roles: ignite burn dot ticks, frost chills, wash soaks + extinguishes burn + knocks back, tar leaves slow patch",
           "ok": true,
-          "detail": "{\"burn\":{\"burnT\":2.4,\"burnDps\":0.7},\"burnAfter\":{\"hp\":78.47500000000001,\"burnT\":1.55},\"burnHp0\":80,\"chill\":{\"chillT\":2,\"chillSlow\":0.58},\"wash\":{\"burnT\":0,\"soakedT\":3.2,\"ky0\":0,\"ky\":-215},\"tar\":{\"tarT\":1.7,\"fx\":1}}"
+          "detail": "{\"burn\":{\"burnT\":2.4,\"burnDps\":0.7},\"burnAfter\":{\"hp\":78.47500000000001,\"burnT\":1.58},\"burnHp0\":80,\"chill\":{\"chillT\":2,\"chillSlow\":0.58},\"wash\":{\"burnT\":0,\"soakedT\":3.2,\"ky0\":0,\"ky\":-215},\"tar\":{\"tarT\":1.7,\"fx\":1}}"
         },
         {
           "name": "utility roles: hunter mark marks + amplifies next hit, armor breaker shreds gilded foe with bonus damage",
@@ -648,7 +648,7 @@
         {
           "name": "pierce passes through both dummies with falloff; burst fires extra round without extra ammo and resets after swap",
           "ok": true,
-          "detail": "{\"fired\":{\"pierceAmmo\":11,\"burst\":{\"left\":1,\"ammo\":11}},\"fired2\":{\"pierceHits\":2,\"p1hp\":51.760000000000005,\"p2hp\":58.198,\"burstShots\":1,\"burstLeft\":0}}"
+          "detail": "{\"fired\":{\"pierceAmmo\":11,\"burst\":{\"left\":1,\"ammo\":11}},\"fired2\":{\"pierceHits\":2,\"p1hp\":49.760000000000005,\"p2hp\":58.198,\"burstShots\":1,\"burstLeft\":0}}"
         },
         {
           "name": "streak tier climbs on kills and resets to 0 on player damage; overheat locks firing then vents on gun swap",
@@ -658,7 +658,7 @@
         {
           "name": "ammo refund procs without spending ammo; kill vents reload; room transition clears streaks, heat and fx",
           "ok": true,
-          "detail": "{\"refund\":8,\"killVent\":{\"cd0\":0.221,\"cd1\":0.131},\"hygiene\":{\"before\":{\"streak\":1,\"fx\":1},\"after\":{\"heat\":0,\"overheatT\":0,\"streak\":0,\"fx\":0}}}"
+          "detail": "{\"refund\":9,\"killVent\":{\"cd0\":0.221,\"cd1\":0.131},\"hygiene\":{\"before\":{\"streak\":1,\"fx\":1},\"after\":{\"heat\":0,\"overheatT\":0,\"streak\":0,\"fx\":0}}}"
         },
         {
           "name": "ricochet reflects off a wall and keeps flying (bounce counter increments)",
@@ -994,14 +994,14 @@
             "ky": 0
           },
           "mid": {
-            "x": 271,
+            "x": 272,
             "y": 179,
             "fx": 0.789,
             "fy": -0.474,
             "kx": 0,
             "ky": 0
           },
-          "angleDeg": -31.5
+          "angleDeg": -30.7
         },
         "scenes": {
           "cove": {
@@ -1026,9 +1026,9 @@
             "kegsAfter": 3,
             "boom": false,
             "green": {
-              "green": 83668,
+              "green": 83660,
               "total": 887040,
-              "pct": 9.432
+              "pct": 9.431
             },
             "seams": {
               "hSeam": 19.137,
@@ -1084,7 +1084,7 @@
             "kegsAfter": 8,
             "boom": false,
             "green": {
-              "green": 75308,
+              "green": 75312,
               "total": 887040,
               "pct": 8.49
             },
@@ -1142,9 +1142,9 @@
             "kegsAfter": 1,
             "boom": false,
             "green": {
-              "green": 87240,
+              "green": 87272,
               "total": 887040,
-              "pct": 9.835
+              "pct": 9.839
             },
             "seams": {
               "hSeam": 11.951,
@@ -1199,9 +1199,9 @@
             "kegsAfter": 1,
             "boom": true,
             "green": {
-              "green": 57472,
+              "green": 46484,
               "total": 887040,
-              "pct": 6.479
+              "pct": 5.24
             },
             "seams": {
               "hSeam": 10.822,
@@ -1457,7 +1457,7 @@
           }
         },
         "aim360": {
-          "velDeg": 42.4,
+          "velDeg": 42.3,
           "aimDeg": -140.1,
           "shotDeg": -139.6,
           "ammo0": 8,
@@ -1477,7 +1477,7 @@
           "savesAfter": 1,
           "rollCount": 1,
           "iframeMax": 0.3,
-          "recMax": 0.133,
+          "recMax": 0.15,
           "iframeAfter": 0
         },
         "coverBlock": {
@@ -1515,16 +1515,16 @@
           "freshShots": 1,
           "enemies": 4,
           "ammo0": 8,
-          "ammoEnd": 6
+          "ammoEnd": 7
         },
         "rollShot": {
-          "roll": 0.18,
-          "iframe": 0.183,
+          "roll": 0.2,
+          "iframe": 0.2,
           "shots": 6,
           "aimHold": true,
           "aimDrag": true,
           "coversUp": 1,
-          "enemies": 2,
+          "enemies": 3,
           "hp": 4,
           "hpBefore": 4
         },
@@ -1588,18 +1588,18 @@
               "ammo1": 7,
               "shots": [
                 {
-                  "x": 271,
-                  "y": 192.4,
+                  "x": 266,
+                  "y": 192.7,
                   "vx": 299.6,
                   "vy": -15.2,
                   "gun": "flintlock",
                   "dmg": 2,
-                  "life": 0.78,
+                  "life": 0.8,
                   "kb": 100,
                   "pdmg": 1
                 }
               ],
-              "shootCd": 0.173,
+              "shootCd": 0.19,
               "gunSpec": {
                 "id": "flintlock",
                 "num": 1,
@@ -1618,7 +1618,7 @@
                 "on": false,
                 "len": 0
               },
-              "gunKick": 0.023,
+              "gunKick": 0.04,
               "skin": "sailor",
               "name": "FLINTLOCK",
               "hud": {
@@ -1629,22 +1629,22 @@
               }
             },
             "eye_of_reach": {
-              "ammo0": 6,
-              "ammo1": 5,
+              "ammo0": 7,
+              "ammo1": 6,
               "shots": [
                 {
-                  "x": 291.9,
-                  "y": 191.3,
-                  "vx": 539.3,
-                  "vy": -27.7,
+                  "x": 282.9,
+                  "y": 191.9,
+                  "vx": 539.4,
+                  "vy": -25.8,
                   "gun": "eye_of_reach",
                   "dmg": 4,
-                  "life": 1.08,
+                  "life": 1.1,
                   "kb": 165,
                   "pdmg": 2
                 }
               ],
-              "shootCd": 0.373,
+              "shootCd": 0.39,
               "gunSpec": {
                 "id": "eye_of_reach",
                 "num": 2,
@@ -1663,7 +1663,7 @@
                 "on": true,
                 "len": 118
               },
-              "gunKick": 0.023,
+              "gunKick": 0.04,
               "skin": "sailor",
               "name": "EYE OF REACH",
               "hud": {
@@ -1674,14 +1674,47 @@
               }
             },
             "blunderbuss": {
-              "ammo0": 5,
-              "ammo1": 4,
+              "ammo0": 6,
+              "ammo1": 5,
               "shots": [
                 {
+                  "x": 266.2,
+                  "y": 186.8,
+                  "vx": 263.9,
+                  "vy": -130,
+                  "gun": "blunderbuss",
+                  "dmg": 1,
+                  "life": 0.25,
+                  "kb": 110,
+                  "pdmg": 2
+                },
+                {
+                  "x": 264.3,
+                  "y": 189.7,
+                  "vx": 227.2,
+                  "vy": -72.8,
+                  "gun": "blunderbuss",
+                  "dmg": 1,
+                  "life": 0.25,
+                  "kb": 110,
+                  "pdmg": 2
+                },
+                {
                   "x": 265.2,
-                  "y": 187.1,
-                  "vx": 244.4,
-                  "vy": -124.9,
+                  "y": 191.5,
+                  "vx": 245.1,
+                  "vy": -37.4,
+                  "gun": "blunderbuss",
+                  "dmg": 1,
+                  "life": 0.25,
+                  "kb": 110,
+                  "pdmg": 2
+                },
+                {
+                  "x": 265,
+                  "y": 193.9,
+                  "vx": 241,
+                  "vy": 11.9,
                   "gun": "blunderbuss",
                   "dmg": 1,
                   "life": 0.25,
@@ -1690,9 +1723,9 @@
                 },
                 {
                   "x": 264.7,
-                  "y": 189.8,
-                  "vx": 235.1,
-                  "vy": -70.4,
+                  "y": 195.2,
+                  "vx": 234.9,
+                  "vy": 37.8,
                   "gun": "blunderbuss",
                   "dmg": 1,
                   "life": 0.25,
@@ -1700,43 +1733,10 @@
                   "pdmg": 2
                 },
                 {
-                  "x": 265.5,
-                  "y": 191.6,
-                  "vx": 251,
-                  "vy": -34.6,
-                  "gun": "blunderbuss",
-                  "dmg": 1,
-                  "life": 0.25,
-                  "kb": 110,
-                  "pdmg": 2
-                },
-                {
-                  "x": 267.6,
-                  "y": 193.5,
-                  "vx": 291.7,
-                  "vy": 4.2,
-                  "gun": "blunderbuss",
-                  "dmg": 1,
-                  "life": 0.25,
-                  "kb": 110,
-                  "pdmg": 2
-                },
-                {
-                  "x": 267,
-                  "y": 196,
-                  "vx": 279.5,
-                  "vy": 53.6,
-                  "gun": "blunderbuss",
-                  "dmg": 1,
-                  "life": 0.25,
-                  "kb": 110,
-                  "pdmg": 2
-                },
-                {
-                  "x": 264.2,
-                  "y": 197.6,
-                  "vx": 225.2,
-                  "vy": 84.2,
+                  "x": 266.4,
+                  "y": 198.5,
+                  "vx": 267.4,
+                  "vy": 103.8,
                   "gun": "blunderbuss",
                   "dmg": 1,
                   "life": 0.25,
@@ -3389,7 +3389,7 @@
         {
           "name": "touch floating thumbstick moves on a 360-degree vector",
           "ok": true,
-          "detail": "moved 25.6px at -30.6 deg (want -31)"
+          "detail": "moved 27.8px at -30.3 deg (want -31)"
         },
         {
           "name": "LEAVE restores G.state=play and closes Extras",
@@ -3499,7 +3499,7 @@
         {
           "name": "seacave: keg blast leaves scorch/splinter decals",
           "ok": true,
-          "detail": "boom=true decals 0 -> 17"
+          "detail": "boom=true decals 0 -> 19"
         },
         {
           "name": "seacave: edge scenery frames the perimeter (palmCluster, fernClump, shrub, mossTrim, driftCluster, vineCurtain, ivyDrape, rimDamp)",
@@ -3659,17 +3659,17 @@
         {
           "name": "360-degree diagonal velocity (WASD/arrows)",
           "ok": true,
-          "detail": "moved 32.6px at 42.5 deg (want 45 deg)"
+          "detail": "moved 25.5px at 45 deg (want 45 deg)"
         },
         {
           "name": "mouse cursor aims independently of walk direction",
           "ok": true,
-          "detail": "aim -139.6 deg vs cursor -139.9 deg; walking 49.4 deg"
+          "detail": "aim -139.6 deg vs cursor -140.1 deg; walking 45 deg"
         },
         {
           "name": "desktop fire (left mouse) shoots along the decoupled aim vector",
           "ok": true,
-          "detail": "shot -131.5 deg, aim -131.8 deg, ammo 8 -> 7"
+          "detail": "shot -132.9 deg, aim -133.2 deg, ammo 8 -> 7"
         },
         {
           "name": "touch drag-to-aim pad fires along its 360-degree drag vector",
@@ -3679,7 +3679,7 @@
         {
           "name": "dive-roll (Space) launches a committed roll with live i-frames",
           "ok": true,
-          "detail": "rollSeen=true rollCount 0 -> 1 iframeMax=0.25"
+          "detail": "rollSeen=true rollCount 0 -> 1 iframeMax=0.23"
         },
         {
           "name": "rolling through a live incoming orb takes 0 HP damage (i-frame save)",
@@ -3689,12 +3689,12 @@
         {
           "name": "i-frames end with the tuck and leave a short recovery window",
           "ok": true,
-          "detail": "iframe after=0 recovery seen=0.13"
+          "detail": "iframe after=0 recovery seen=0.15"
         },
         {
           "name": "touch [ROLL] button starts a dive-roll",
           "ok": true,
-          "detail": "rollCount 1 -> 2 roll=0.17"
+          "detail": "rollCount 1 -> 2 roll=0.18"
         },
         {
           "name": "combat room starts with knocked-over cover (tables / barricades)",
@@ -3724,12 +3724,12 @@
         {
           "name": "tap on the fire pad auto-locks the nearest enemy and fires at it",
           "ok": true,
-          "detail": "aim 156.8 deg (enemy 156.8 deg), enemies=3, ammo 8 -> 6, shots on line=0"
+          "detail": "aim -81.2 deg (enemy -81.2 deg), enemies=4, ammo 8 -> 6, shots on line=1"
         },
         {
           "name": "mid-fight 360 dive-roll capture: rolling + i-frames + bullets + aim indicator + flipped cover",
           "ok": true,
-          "detail": "roll=0.2 iframe=0.2 orbs=6 aimHold=true coverUp=1 enemies=2"
+          "detail": "roll=0.13 iframe=0.133 orbs=6 aimHold=true coverUp=1 enemies=2"
         },
         {
           "name": "three firearms registered: flintlock, eye_of_reach, blunderbuss",
@@ -3754,17 +3754,17 @@
         {
           "name": "flintlock fires one medium-fast round with crisp knockback and a snappy reload",
           "ok": true,
-          "detail": "shots=1 speed=300 dmg=2 kb=100 cd=0.24 ammo 8->7 kick=0.04"
+          "detail": "shots=1 speed=300 dmg=2 kb=100 cd=0.24 ammo 8->7 kick=0.023"
         },
         {
           "name": "eye_of_reach fires one fast high-damage bolt with slower reload and thin sightline telegraph",
           "ok": true,
-          "detail": "shots=1 speed=540 dmg=4 cd=0.44 shootCd=0.39 telegraph={\"on\":true,\"len\":118} ammo 7->6"
+          "detail": "shots=1 speed=540 dmg=4 cd=0.44 shootCd=0.373 telegraph={\"on\":true,\"len\":118} ammo 6->5"
         },
         {
           "name": "blunderbuss fires a 6-pellet spread volley with heavy stagger, short falloff and slow reload",
           "ok": true,
-          "detail": "pellets=6 spreadArc=0.81 rad dmg=1 life=0.25 kb=660 pdmg=2 cd=0.58 shootCd=0.53 ammo 6->5"
+          "detail": "pellets=6 spreadArc=0.82 rad dmg=1 life=0.25 kb=660 pdmg=2 cd=0.58 shootCd=0.53 ammo 5->4"
         },
         {
           "name": "fire profile capture: all three weapons + HUD states rendered",
@@ -3799,7 +3799,7 @@
         {
           "name": "dive-roll shadow tightens and tucks under the rolled sprite",
           "ok": true,
-          "detail": "stand {\"x\":240,\"y\":198,\"rx\":8,\"ry\":3,\"roll\":false,\"core\":true} -> roll {\"x\":240,\"y\":222,\"rx\":6,\"ry\":2,\"roll\":true,\"core\":true}"
+          "detail": "stand {\"x\":240,\"y\":198,\"rx\":8,\"ry\":3,\"roll\":false,\"core\":true} -> roll {\"x\":240,\"y\":226,\"rx\":6,\"ry\":2,\"roll\":true,\"core\":true}"
         },
         {
           "name": "coastal cove palms use 3-frame wind-sway strips with grounded shadows",
@@ -3819,12 +3819,12 @@
         {
           "name": "enemy hit shows a 1-frame white/ink flash and directional knockback tilt",
           "ok": true,
-          "detail": "poke={\"kind\":\"runner\",\"hp\":1,\"hitT\":0.14,\"flash\":true,\"kx\":-133,\"ky\":69,\"dead\":false} live={\"x\":184,\"y\":227,\"kind\":\"runner\",\"hp\":1,\"variant\":\"shadow\",\"st\":\"idle\",\"hitT\":0.14,\"flash\":true,\"tilt\":-2,\"kx\":-133,\"ky\":69,\"tx\":1,\"ty\":0}"
+          "detail": "poke={\"kind\":\"runner\",\"hp\":1,\"hitT\":0.14,\"flash\":true,\"kx\":-140,\"ky\":55,\"dead\":false} live={\"x\":196,\"y\":225,\"kind\":\"runner\",\"hp\":1,\"variant\":\"shadow\",\"st\":\"idle\",\"hitT\":0.14,\"flash\":true,\"tilt\":-3,\"kx\":-140,\"ky\":55,\"tx\":1,\"ty\":0}"
         },
         {
           "name": "gun fire pops per-gun muzzle FX with brass/ember sparks and leaves clean impact decals",
           "ok": true,
-          "detail": "muzzle=blunderbuss partsMax=38 impacts 0 -> 8"
+          "detail": "muzzle=blunderbuss partsMax=34 impacts 0 -> 8"
         },
         {
           "name": "find sources wired: chests, shrines, vaults, raids, commendations",
@@ -3974,7 +3974,7 @@
         {
           "name": "hazard roles: ignite burn dot ticks, frost chills, wash soaks + extinguishes burn + knocks back, tar leaves slow patch",
           "ok": true,
-          "detail": "{\"burn\":{\"burnT\":2.4,\"burnDps\":0.7},\"burnAfter\":{\"hp\":78.47500000000001,\"burnT\":1.57},\"burnHp0\":80,\"chill\":{\"chillT\":2,\"chillSlow\":0.58},\"wash\":{\"burnT\":0,\"soakedT\":3.2,\"ky0\":0,\"ky\":-215},\"tar\":{\"tarT\":1.7,\"fx\":1}}"
+          "detail": "{\"burn\":{\"burnT\":2.4,\"burnDps\":0.7},\"burnAfter\":{\"hp\":78.47500000000001,\"burnT\":1.6},\"burnHp0\":80,\"chill\":{\"chillT\":2,\"chillSlow\":0.58},\"wash\":{\"burnT\":0,\"soakedT\":3.2,\"ky0\":0,\"ky\":-215},\"tar\":{\"tarT\":1.7,\"fx\":1}}"
         },
         {
           "name": "utility roles: hunter mark marks + amplifies next hit, armor breaker shreds gilded foe with bonus damage",
@@ -4004,7 +4004,7 @@
         {
           "name": "ammo refund procs without spending ammo; kill vents reload; room transition clears streaks, heat and fx",
           "ok": true,
-          "detail": "{\"refund\":7,\"killVent\":{\"cd0\":0.221,\"cd1\":0.131},\"hygiene\":{\"before\":{\"streak\":1,\"fx\":1},\"after\":{\"heat\":0,\"overheatT\":0,\"streak\":0,\"fx\":0}}}"
+          "detail": "{\"refund\":11,\"killVent\":{\"cd0\":0.221,\"cd1\":0.131},\"hygiene\":{\"before\":{\"streak\":1,\"fx\":1},\"after\":{\"heat\":0,\"overheatT\":0,\"streak\":0,\"fx\":0}}}"
         },
         {
           "name": "ricochet reflects off a wall and keeps flying (bounce counter increments)",
@@ -4345,14 +4345,14 @@
             "ky": 0
           },
           "mid": {
-            "x": 262,
-            "y": 185,
+            "x": 264,
+            "y": 184,
             "fx": 0.556,
             "fy": -0.333,
             "kx": 0,
             "ky": 0
           },
-          "angleDeg": -30.6
+          "angleDeg": -30.3
         },
         "scenes": {
           "cove": {
@@ -4377,9 +4377,9 @@
             "kegsAfter": 3,
             "boom": false,
             "green": {
-              "green": 196096,
+              "green": 196080,
               "total": 1994880,
-              "pct": 9.83
+              "pct": 9.829
             },
             "seams": {
               "hSeam": 19.137,
@@ -4493,9 +4493,9 @@
             "kegsAfter": 1,
             "boom": false,
             "green": {
-              "green": 246848,
+              "green": 247168,
               "total": 1994880,
-              "pct": 12.374
+              "pct": 12.39
             },
             "seams": {
               "hSeam": 11.951,
@@ -4542,7 +4542,7 @@
               "shallow": 0
             },
             "lights": 5,
-            "decals": 17,
+            "decals": 19,
             "solids": 7,
             "enemies": 3,
             "gates": true,
@@ -4550,9 +4550,9 @@
             "kegsAfter": 1,
             "boom": true,
             "green": {
-              "green": 169840,
+              "green": 168080,
               "total": 1994880,
-              "pct": 8.514
+              "pct": 8.426
             },
             "seams": {
               "hSeam": 10.822,
@@ -4808,9 +4808,9 @@
           }
         },
         "aim360": {
-          "velDeg": 42.5,
+          "velDeg": 45,
           "aimDeg": -139.6,
-          "shotDeg": -131.5,
+          "shotDeg": -132.9,
           "ammo0": 8,
           "ammo1": 7,
           "shots": 1
@@ -4827,8 +4827,8 @@
           "saves0": 0,
           "savesAfter": 1,
           "rollCount": 1,
-          "iframeMax": 0.25,
-          "recMax": 0.133,
+          "iframeMax": 0.233,
+          "recMax": 0.15,
           "iframeAfter": 0
         },
         "coverBlock": {
@@ -4859,18 +4859,18 @@
         },
         "autolock": {
           "auto": true,
-          "wantDeg": 156.8,
-          "aimDeg": 156.8,
+          "wantDeg": -81.2,
+          "aimDeg": -81.2,
           "diff": 0,
-          "shotsAlive": 0,
-          "freshShots": 0,
-          "enemies": 3,
+          "shotsAlive": 1,
+          "freshShots": 1,
+          "enemies": 4,
           "ammo0": 8,
           "ammoEnd": 6
         },
         "rollShot": {
-          "roll": 0.2,
-          "iframe": 0.2,
+          "roll": 0.13,
+          "iframe": 0.133,
           "shots": 6,
           "aimHold": true,
           "aimDrag": true,
@@ -4939,18 +4939,18 @@
               "ammo1": 7,
               "shots": [
                 {
-                  "x": 266,
-                  "y": 192.7,
+                  "x": 270.9,
+                  "y": 192.4,
                   "vx": 299.6,
                   "vy": -15.2,
                   "gun": "flintlock",
                   "dmg": 2,
-                  "life": 0.8,
+                  "life": 0.78,
                   "kb": 100,
                   "pdmg": 1
                 }
               ],
-              "shootCd": 0.19,
+              "shootCd": 0.173,
               "gunSpec": {
                 "id": "flintlock",
                 "num": 1,
@@ -4969,7 +4969,7 @@
                 "on": false,
                 "len": 0
               },
-              "gunKick": 0.04,
+              "gunKick": 0.023,
               "skin": "sailor",
               "name": "FLINTLOCK",
               "hud": {
@@ -4980,22 +4980,22 @@
               }
             },
             "eye_of_reach": {
-              "ammo0": 7,
-              "ammo1": 6,
+              "ammo0": 6,
+              "ammo1": 5,
               "shots": [
                 {
-                  "x": 283,
-                  "y": 191.8,
-                  "vx": 539.2,
-                  "vy": -28.5,
+                  "x": 291.9,
+                  "y": 191.3,
+                  "vx": 539.3,
+                  "vy": -27.9,
                   "gun": "eye_of_reach",
                   "dmg": 4,
-                  "life": 1.1,
+                  "life": 1.08,
                   "kb": 165,
                   "pdmg": 2
                 }
               ],
-              "shootCd": 0.39,
+              "shootCd": 0.373,
               "gunSpec": {
                 "id": "eye_of_reach",
                 "num": 2,
@@ -5014,7 +5014,7 @@
                 "on": true,
                 "len": 118
               },
-              "gunKick": 0.04,
+              "gunKick": 0.023,
               "skin": "sailor",
               "name": "EYE OF REACH",
               "hud": {
@@ -5025,14 +5025,14 @@
               }
             },
             "blunderbuss": {
-              "ammo0": 6,
-              "ammo1": 5,
+              "ammo0": 5,
+              "ammo1": 4,
               "shots": [
                 {
-                  "x": 265.5,
-                  "y": 186.9,
-                  "vx": 249.9,
-                  "vy": -128.1,
+                  "x": 265.1,
+                  "y": 187.1,
+                  "vx": 243.1,
+                  "vy": -125.4,
                   "gun": "blunderbuss",
                   "dmg": 1,
                   "life": 0.25,
@@ -5040,32 +5040,10 @@
                   "pdmg": 2
                 },
                 {
-                  "x": 265.4,
-                  "y": 189.3,
-                  "vx": 248.8,
-                  "vy": -80.4,
-                  "gun": "blunderbuss",
-                  "dmg": 1,
-                  "life": 0.25,
-                  "kb": 110,
-                  "pdmg": 2
-                },
-                {
-                  "x": 266.7,
-                  "y": 191.4,
-                  "vx": 275.1,
-                  "vy": -38.4,
-                  "gun": "blunderbuss",
-                  "dmg": 1,
-                  "life": 0.25,
-                  "kb": 110,
-                  "pdmg": 2
-                },
-                {
-                  "x": 266.3,
-                  "y": 193.7,
-                  "vx": 266.8,
-                  "vy": 7.5,
+                  "x": 264.8,
+                  "y": 189.7,
+                  "vx": 236.2,
+                  "vy": -73.4,
                   "gun": "blunderbuss",
                   "dmg": 1,
                   "life": 0.25,
@@ -5074,9 +5052,9 @@
                 },
                 {
                   "x": 265.3,
-                  "y": 195.7,
-                  "vx": 246.3,
-                  "vy": 47.8,
+                  "y": 192.1,
+                  "vx": 246.4,
+                  "vy": -25.3,
                   "gun": "blunderbuss",
                   "dmg": 1,
                   "life": 0.25,
@@ -5084,10 +5062,32 @@
                   "pdmg": 2
                 },
                 {
-                  "x": 265.9,
-                  "y": 197.9,
-                  "vx": 258.9,
-                  "vy": 90.6,
+                  "x": 267.7,
+                  "y": 193.7,
+                  "vx": 293.5,
+                  "vy": 6.3,
+                  "gun": "blunderbuss",
+                  "dmg": 1,
+                  "life": 0.25,
+                  "kb": 110,
+                  "pdmg": 2
+                },
+                {
+                  "x": 267,
+                  "y": 195.8,
+                  "vx": 280.7,
+                  "vy": 48.2,
+                  "gun": "blunderbuss",
+                  "dmg": 1,
+                  "life": 0.25,
+                  "kb": 110,
+                  "pdmg": 2
+                },
+                {
+                  "x": 266.2,
+                  "y": 198,
+                  "vx": 264.2,
+                  "vy": 93.2,
                   "gun": "blunderbuss",
                   "dmg": 1,
                   "life": 0.25,
@@ -6685,8 +6685,10 @@
           "reward": 320,
           "lines": [
             "CAPTAIN DEFEATED - BOUNTY CLAIMED",
-            "ROOMS CLEARED 9/9"
-          ]
+            "ROOMS CLEARED 9/9",
+            "CHEST FIND: GALE-BITTEN FLINTLOCK"
+          ],
+          "chestFind": "flint_gale_bitten"
         },
         "sailBack": {
           "state": "play",
