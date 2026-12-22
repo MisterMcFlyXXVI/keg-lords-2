@@ -283,6 +283,7 @@
   function finishWin() {
     if (S.phase === 'done' || S.phase === 'out') return;
     S.phase = 'done'; S.hit = true;
+    if (S.u) { S.u.call = ''; S.u.callT = 0; }
     /* 45 ms hit-stop, 2 px shake, a 2-frame gold flash across the field, then the reward burst */
     punch(2, 45); S.flash = 0.2;
     var DW = duelViewRect();
@@ -294,6 +295,7 @@
   function finishLose() {
     if (S.phase === 'done' || S.phase === 'out') return;
     S.phase = 'done'; S.hit = false;
+    if (S.u) { S.u.call = ''; S.u.callT = 0; }
     punch(2, 45);
     var DWL = duelViewRect();
     emit(DWL.x + DWL.w / 2, DWL.y + DWL.h * 0.44, 14, { cols: ['#6b4a2e', '#14100d', '#8a9299'], speed: 55, up: 16, g: 180, life: 0.6 });
@@ -695,7 +697,7 @@
       shanty: null, calm: 0, noteT: 0, hitNotes: 0, resists: 0, lock: false
     };
     if (S.curse) {
-      S.l.shanty = { notes: [], spawn: 0, need: 6, lane: [0, 1, 2], hit: 0, resists: 0, line: 168 };
+      S.l.shanty = { notes: [], spawn: 0, need: 6, lane: [0, 1, 2], hit: 0, resists: 0, line: 168, burst: [0, 0, 0] };
     }
   }
   function lockTap(x, laneIdx) {
@@ -727,10 +729,16 @@
         var dd = Math.abs(nn.y - sh.line);
         if (dd < bd) { bd = dd; best = nn; }
       }
+      var vpS = window.Viewport, mobS = !!(vpS && vpS.mobile);
+      var eXs, eYs;
+      if (mobS) { eXs = ((vpS.w || 480) / 3) * (lane + 0.5); eYs = (vpS.portrait ? 140 : 90) + sh.line * (vpS.portrait ? 2 : 0.9); }
+      else { eXs = V.x + 150 + lane * 118; eYs = V.y + sh.line; }
       if (best && bd <= 18) {
         best.gone = true; sh.hit++; l.calm = Math.min(1, l.calm + 1 / sh.need);
+        if (!sh.burst) sh.burst = [0, 0, 0];
+        sh.burst[lane] = 0.42;
         punch(1, 30); sfx('pickup');
-        emit(V.x + 200 + lane * 120, V.y + sh.line, 5, { cols: ['#fff6d8', '#8fe8d8', '#f9c74f'], speed: 40, g: 40, life: 0.4 });
+        emit(eXs, eYs, 10, { cols: ['#fff6d8', '#8fe8d8', '#f9c74f'], speed: 52, g: 30, life: 0.42 });
         if (sh.hit >= sh.need && !l.won) {
           l.won = true; l.lock = true; sfx('chest'); punch(2, 45);
           calmCurse();
@@ -741,6 +749,7 @@
            from every note (or a fast double tap) is ignored */
         sh.resists++; S.misses++;
         punch(1, 30); sfx('error');
+        emit(eXs, eYs, 7, { cols: ['#a4161a', '#ff5a1a', '#3a2410'], speed: 40, g: 60, life: 0.35 });
         if (sh.resists >= 3 && !l.won) { l.won = true; l.lock = true; setTimeout(function () { finishLose(); }, 180); }
       }
     }
@@ -755,6 +764,719 @@
       if (Game.g.carry && Game.g.carry.curse === S.curse) { Game.g.carry.calm = 1; Game.g.carry.heat = 0; }
     } catch (e) { }
   }
+  /* ================================================================ SHANTY-SOOTHE vault art kit
+     Museum-grade 32-bit GBA pixel kit for the cursed-chest tavern alcove: carved mossy stone
+     arches, flickering wall sconces with ordered-dither light pools, hanging rigging + tattered
+     banners, ornate brass-and-timber lane tracks, a chunky animated cursed chest and pixel music
+     notes. Everything is deterministic from S.t and uses ordered dithering only (no gradients). */
+  function hsh(a, b, c) {
+    var n = Math.sin(a * 12.9898 + b * 78.233 + (c || 0) * 37.719) * 43758.5453;
+    return n - Math.floor(n);
+  }
+  function stoneBlock(g, x, y, w, h, n, moss) {
+    var tone = n < 0.3 ? '#3b2d21' : n < 0.55 ? '#45362a' : n < 0.8 ? '#33261d' : '#4c3c2d';
+    R(g, tone, x + 1, y + 1, w - 2, h - 2);
+    dith(g, mix(tone, '#c9a878', 0.34), x + 1, y + 1, w - 2, 2, 5);
+    dith(g, mix(tone, '#c9a878', 0.2), x + 1, y + 3, w - 2, 2, 2);
+    dith(g, '#120c08', x + 1, y + h - 4, w - 2, 3, 6);
+    dith(g, '#120c08', x + w - 5, y + 2, 4, h - 3, 4);
+    if (n > 0.6) { PX(g, '#1a130e', x + 2, y + 2); PX(g, '#1a130e', x + 3, y + 2); }
+    if (n < 0.17) R(g, '#120c08', x + Math.round(w * 0.4), y + 4, 5, 1);
+    R(g, '#120c08', x, y, w, 1); R(g, '#120c08', x, y, 1, h);
+    if (moss > 0.35) {
+      var mw = Math.max(3, Math.round(w * (0.25 + moss * 0.55)));
+      dith(g, '#3f6a34', x + 2, y + 1, mw, 3, Math.round(4 + moss * 5));
+      dith(g, '#6f9a4a', x + 2, y + 1, Math.max(2, Math.round(mw * 0.6)), 2, Math.round(3 + moss * 3));
+      if (moss > 0.7) PX(g, '#9ac46a', x + 3 + Math.round(hsh(x, y, 3) * mw * 0.5), y + 1);
+    }
+  }
+  function stoneWall(g, x0, y0, w, h, t, seed) {
+    g.save(); g.beginPath(); g.rect(x0, y0, w, h); g.clip();
+    R(g, '#1a130e', x0, y0, w, h);
+    var bh = 18, bw = 36;
+    var rows = Math.ceil(h / bh) + 1;
+    for (var r = 0; r < rows; r++) {
+      var off = (r & 1) ? 18 : 0;
+      for (var bx = x0 - off; bx < x0 + w; bx += bw) {
+        var n = hsh(r, Math.round((bx - x0) / bw), seed);
+        stoneBlock(g, bx, y0 + r * bh, bw, bh, n, hsh(r * 3 + 1, Math.round((bx - x0) / bw), seed + 9));
+      }
+    }
+    /* damp vignette top + bottom: ordered ink dither, no smooth gradient */
+    dith(g, '#0b0705', x0, y0, w, Math.round(h * 0.30), 4);
+    dith(g, '#0b0705', x0, y0, w, Math.round(h * 0.16), 6);
+    dith(g, '#0b0705', x0, y0 + h - 26, w, 26, 3);
+    g.restore();
+  }
+  function archFill(g, cx, springY, rx, ry, col) {
+    for (var y = Math.round(springY - ry); y <= Math.round(springY); y++) {
+      var dy = (springY - y) / ry; if (dy < -1) continue;
+      var w2 = Math.floor(rx * Math.sqrt(Math.max(0, 1 - dy * dy)));
+      if (col) R(g, col, cx - w2, y, w2 * 2 + 1, 1);
+    }
+  }
+  function archWidth(rx, ry, springY, y) {
+    var dy = (springY - y) / ry; if (Math.abs(dy) > 1) return -1;
+    return Math.floor(rx * Math.sqrt(Math.max(0, 1 - dy * dy)));
+  }
+  /* carved voussoir arch framing a recessed, dithered lit niche */
+  function stoneArch(g, cx, baseY, halfW, springY, archH, thick, seed, o) {
+    o = o || {};
+    var top = springY - archH;
+    var R1 = ramp('#5a4a3a');
+    var iR = Math.max(1, halfW - thick), iA = Math.max(1, archH - thick);
+    /* dark recess fill first (so wedges read cleanly) */
+    for (var y = Math.round(springY - iA); y <= baseY; y++) {
+      var wi2 = y <= springY ? archWidth(iR, iA, springY, y) : iR;
+      if (wi2 < 0) continue;
+      var dp = (y - (springY - iA)) / Math.max(1, baseY - (springY - iA));
+      var col = dp < 0.22 ? '#100b08' : dp < 0.5 ? '#1d1410' : dp < 0.8 ? '#2a1c15' : '#241812';
+      R(g, col, cx - wi2, y, wi2 * 2 + 1, 1);
+      if (dp >= 0.2 && dp < 0.28) dith(g, '#1d1410', cx - wi2, y, wi2 * 2 + 1, 1, 5);
+      if (dp >= 0.48 && dp < 0.56) dith(g, '#2a1c15', cx - wi2, y, wi2 * 2 + 1, 1, 5);
+      if (dp >= 0.78 && dp < 0.84) dith(g, '#241812', cx - wi2, y, wi2 * 2 + 1, 1, 5);
+      /* subtle barrel-lit inner floor glow near the bottom of the niche */
+      if (dp > 0.7) dith(g, '#4a2f1a', cx - wi2 + 1, y, wi2 * 2 - 1, 1, 4);
+    }
+    /* outer stone ring rows */
+    for (var y2 = Math.round(top); y2 <= springY; y2++) {
+      var wo = archWidth(halfW, archH, springY, y2);
+      if (wo < 0) continue;
+      var wi = archWidth(iR, iA, springY, y2);
+      var lw = Math.max(0, wo - wi);
+      if (lw <= 0) continue;
+      R(g, R1.b, cx - wo, y2, lw, 1);
+      R(g, R1.b, cx + wi + 1, y2, lw, 1);
+      var rel = (y2 - top) / Math.max(1, archH);
+      if (rel < 0.4) {
+        dith(g, R1.m, cx - wo, y2, lw, 1, 6);
+        dith(g, R1.d, cx + wi + 1, y2, lw, 1, 6);
+        dith(g, R1.h, cx - wo + 1, y2, Math.max(1, Math.round(lw * 0.4)), 1, 4);
+      } else {
+        dith(g, R1.d, cx + wi + 1, y2, lw, 1, 5);
+        dith(g, R1.d, cx - wo, y2, lw, 1, 3);
+      }
+    }
+    /* radial ink joints + alternating voussoir tones */
+    var N = 11;
+    for (var k = 0; k <= N; k++) {
+      var a = Math.PI * (k / N);
+      var cs = Math.cos(a), sn = Math.sin(a);
+      var x0 = cx + cs * iR, y0 = springY - sn * iA;
+      var x1 = cx + cs * halfW, y1 = springY - sn * archH;
+      if (k > 0 && k < N) line(g, x0, y0, x1, y1, OUT, 2);
+      if (k < N) {
+        var am = Math.PI * ((k + 0.5) / N);
+        var tone = (k & 1) ? '#514234' : '#433528';
+        for (var q = 1; q <= 7; q++) {
+          var rr = halfW - thick * (q / 8), rh = archH - thick * (q / 8);
+          var px2 = Math.round(cx + Math.cos(am) * rr), py2 = Math.round(springY - Math.sin(am) * rh);
+          if (py2 < springY - 2) dith(g, tone, px2 - 1, py2 - 1, 3, 3, 4);
+        }
+      }
+    }
+    /* outer + inner ink contours */
+    for (var y3 = Math.round(top); y3 <= springY; y3++) {
+      var w2 = archWidth(halfW + 1, archH + 1, springY, y3);
+      if (w2 >= 0) { PX(g, OUT, cx - w2, y3); PX(g, OUT, cx + w2, y3); }
+      var w3 = archWidth(iR, iA, springY, y3);
+      if (w3 >= 0) { PX(g, '#0a0705', cx - w3, y3); PX(g, '#0a0705', cx + w3, y3); }
+    }
+    for (var y4 = springY + 1; y4 <= baseY; y4++) {
+      PX(g, '#0a0705', cx - iR, y4); PX(g, '#0a0705', cx + iR, y4);
+    }
+    /* moss drips on the arch stonework */
+    if (o.moss !== false) {
+      for (var m = 0; m < 6; m++) {
+        var mm = hsh(m, seed, 4);
+        var ang = 0.25 + mm * (Math.PI - 0.5);
+        var mx2 = Math.round(cx - Math.cos(ang) * (halfW - thick * 0.5));
+        var my2 = Math.round(springY - Math.sin(ang) * (archH - thick * 0.5));
+        dith(g, mm > 0.5 ? '#3f6a34' : '#2f5230', mx2 - 2, my2 - 1, 6 + Math.round(mm * 6), 4, 6);
+        PX(g, '#8fbe62', mx2, my2 - 1);
+        if (mm > 0.6) R(g, '#3f6a34', mx2 + 2, my2 + 2, 1, 4 + Math.round(hh2(seed, m) * 4));
+      }
+    }
+    /* carved plinth under the niche (unless the bay runs to the rail) */
+    if (o.plinth !== false) {
+      var pR = ramp('#5a4a3a');
+      R(g, OUT, cx - halfW - 2, baseY, halfW * 2 + 5, 11);
+      R(g, pR.d, cx - halfW, baseY + 1, halfW * 2 + 1, 9);
+      R(g, pR.b, cx - halfW, baseY + 1, halfW * 2 + 1, 3);
+      dith(g, pR.m, cx - halfW + 2, baseY + 1, halfW * 2 - 3, 3, 5);
+      dith(g, '#000000', cx - halfW + 2, baseY + 7, halfW * 2 - 3, 3, 6);
+      for (var d = 0; d < 4; d++) {
+        var dx2 = cx - halfW + 5 + Math.round(hsh(d, seed, 11) * (halfW * 2 - 10));
+        R(g, d & 1 ? '#3f6a34' : '#2f5230', dx2, baseY + 1, 2, 2 + Math.round(hsh(d, seed, 13) * 4));
+      }
+    }
+  }
+  function hh2(a, b) { return hsh(a * 7 + 1, b * 5 + 3, 9); }
+  function stonePillar(g, cx, topY, botY, w, seed) {
+    var hw = Math.round(w / 2) + 2;
+    R(g, OUT, cx - hw - 1, topY, (hw + 1) * 2, botY - topY);
+    for (var y = topY, bi = 0; y < botY; y += 16, bi++) {
+      var n = hsh(bi, seed, 2);
+      var tone = bi & 1 ? '#5a4a38' : '#6c5a44';
+      R(g, tone, cx - hw + 1, y + 1, hw * 2 - 2, 15);
+      dith(g, mix(tone, '#c9a878', 0.35), cx - hw + 2, y + 1, hw * 2 - 4, 3, 5);
+      dith(g, '#120c08', cx - hw + 1, y + 12, hw * 2 - 2, 4, 5);
+      dith(g, '#120c08', cx + Math.round(hw * 0.3), y + 1, Math.round(hw * 0.7), 15, 4);
+      R(g, '#120c08', cx - hw, y, hw * 2, 1);
+      if (n > 0.5) {
+        dith(g, '#3f6a34', cx - hw + 2, y + 2, Math.round(hw * 1.1), 4, 5);
+        if (n > 0.78) PX(g, '#8fbe62', cx - hw + 3, y + 2);
+      }
+      // fluting: two carved vertical grooves
+      R(g, '#120c08', cx - Math.round(hw * 0.45), y + 2, 1, 13);
+      PX(g, '#b09468', cx - Math.round(hw * 0.45) + 1, y + 2);
+      PX(g, '#b09468', cx - Math.round(hw * 0.45) + 1, y + 7);
+    }
+    /* capital + base blocks */
+    R(g, OUT, cx - hw - 3, topY - 4, (hw + 3) * 2, 8);
+    R(g, '#8a7458', cx - hw - 2, topY - 3, (hw + 2) * 2, 6);
+    R(g, '#c9ae84', cx - hw - 2, topY - 3, (hw + 2) * 2, 1);
+    dith(g, '#3a2c1e', cx - hw - 2, topY + 1, (hw + 2) * 2, 2, 6);
+    R(g, OUT, cx - hw - 3, botY - 5, (hw + 3) * 2, 9);
+    R(g, '#6c5a44', cx - hw - 2, botY - 4, (hw + 2) * 2, 7);
+    dith(g, '#c9ae84', cx - hw - 2, botY - 4, (hw + 2) * 2, 2, 5);
+  }
+  function shantySconce(g, x, y, t, seed) {
+    var fl = Math.sin(t * 11 + seed * 2.3), fl2 = Math.sin(t * 17.7 + seed * 1.1);
+    var rad = 26 + Math.round(fl * 3 + fl2 * 1);
+    /* ordered dither light pool: stacked discs, no smooth canvas gradient */
+    dithDisc(g, '#5a2c10', x, y + 4, rad + 14, 3);
+    dithDisc(g, '#a5581c', x, y + 4, rad + 4, 4);
+    dithDisc(g, '#e08a2a', x, y + 3, rad - 3, 5);
+    dithDisc(g, '#ffb84a', x, y + 2, Math.round(rad * 0.6), 6);
+    dithDisc(g, '#ffe7a6', x, y + 1, Math.round(rad * 0.3), 7);
+    /* iron wall plate, bracket arm and torch cup */
+    R(g, OUT, x - 9, y + 3, 18, 6);
+    R(g, '#3b3b44', x - 8, y + 4, 16, 4);
+    R(g, '#7c8794', x - 7, y + 4, 12, 1);
+    PX(g, '#c5d0d8', x - 6, y + 4);
+    R(g, OUT, x - 3, y + 8, 6, 9);
+    R(g, '#2a2a32', x - 2, y + 9, 4, 7);
+    PX(g, '#8a94a0', x - 2, y + 9); PX(g, '#8a94a0', x - 2, y + 13);
+    R(g, OUT, x - 7, y - 2, 14, 7);
+    R(g, '#6e4a18', x - 6, y - 1, 12, 5);
+    R(g, '#c99a38', x - 6, y - 1, 12, 2);
+    R(g, '#f0d089', x - 5, y - 1, 8, 1);
+    PX(g, '#fff6d8', x - 4, y - 1);
+    R(g, '#3b2410', x - 5, y + 1, 10, 2);
+    /* layered flame: swaying rows, hot core, dark red rim embers */
+    var rows = 15 + ((Math.floor(t * 9 + seed * 4) & 1) ? 2 : 0);
+    for (var i = 0; i < rows; i++) {
+      var yy = y - 2 - i, kk = i / rows;
+      var ww = Math.max(1, Math.round((1 - kk) * 12 + Math.sin(t * 13 + i * 0.9 + seed) * 1.4));
+      var dx = Math.round(Math.sin(t * 8.5 + i * 0.55 + seed * 2) * (0.4 + kk * 2.6));
+      var col = i < 3 ? '#e85a1c' : i < 6 ? '#ff8a1c' : i < 9 ? '#ffc247' : i < 12 ? '#ffe7a6' : '#fffdf0';
+      R(g, col, x - Math.round(ww / 2) + dx, yy, ww, 1);
+      if (i < 7) { PX(g, '#ff5a1a', x - Math.round(ww / 2) - 1 + dx, yy); PX(g, '#ffb347', x + Math.round(ww / 2) + dx, yy); }
+    }
+    for (var e = 0; e < 3; e++) {
+      var ph = (t * (0.5 + e * 0.17) + seed * 0.3 + e * 0.31) % 1;
+      var ex = x + Math.round(Math.sin(t * 3 + e * 2 + seed) * 6);
+      var ey = y - 10 - Math.round(ph * 26);
+      R(g, e === 0 ? '#ffe08a' : '#ff8a1c', ex, ey, 1, 1);
+    }
+  }
+  function ropeSwag(g, x0, y0, x1, y1, sag, t, seed) {
+    var px = x0, py = y0;
+    for (var i = 1; i <= 30; i++) {
+      var k = i / 30;
+      var xx = x0 + (x1 - x0) * k;
+      var yy = y0 + (y1 - y0) * k + Math.sin(k * Math.PI) * sag + Math.sin(t * 1.6 + seed + k * 6) * 0.8;
+      line(g, px, py, xx, yy, OUT, 3);
+      line(g, px, py, xx, yy, '#a5854a', 1);
+      if (i % 3 === 0) PX(g, '#e8c882', Math.round(xx), Math.round(yy));
+      px = xx; py = yy;
+    }
+    /* hanging knots */
+    for (var n = 1; n <= 2; n++) {
+      var kx = Math.round(x0 + (x1 - x0) * (n / 3));
+      var ky = Math.round(y0 + (y1 - y0) * (n / 3) + Math.sin((n / 3) * Math.PI) * sag);
+      R(g, OUT, kx - 2, ky - 1, 5, 5);
+      R(g, '#c9a878', kx - 1, ky, 3, 3);
+      PX(g, '#fff0c8', kx - 1, ky);
+    }
+  }
+  function tatterBanner(g, x, y, w, h, t, seed, colA, colB) {
+    R(g, OUT, x - 3, y - 3, w + 6, 4);
+    R(g, '#7a6a4a', x - 2, y - 2, w + 4, 2);
+    var sway = Math.round(Math.sin(t * 1.7 + seed) * 1.2);
+    for (var j = 0; j < h; j++) {
+      var yy = y + j;
+      var inset = Math.round(j * 0.07);
+      var x0 = x + inset + sway, ww = w - inset * 2;
+      if (j >= h - 9) {
+        var cut = Math.round(((j - (h - 9)) / 9) * (ww / 2 - 2));
+        R(g, OUT, x0 - 1, yy, cut + 2, 1);
+        R(g, OUT, x0 + ww - cut - 1, yy, cut + 2, 1);
+        R(g, colA, x0, yy, Math.max(0, cut), 1);
+        R(g, colA, x0 + ww - cut, yy, Math.max(0, cut), 1);
+        if (cut > 0) { R(g, OUT, x0 - 1, yy, 1, 1); R(g, OUT, x0 + ww, yy, 1, 1); }
+        if (cut > 2) PX(g, colB, x0 + 1, yy);
+        continue;
+      }
+      R(g, colA, x0, yy, ww, 1);
+      for (var i = 0; i < ww; i++) {
+        var fx = i / Math.max(1, ww - 1);
+        var fold = Math.sin(fx * Math.PI * 3 + j * 0.09 + seed);
+        if (fold > 0.55) { PX(g, colB, x0 + i, yy); if (((i + j) & 1) === 0) PX(g, mix(colB, '#fff6d8', 0.35), x0 + i, yy); }
+        else if (fold < -0.4) { PX(g, '#0f0a08', x0 + i, yy); if (((i + j) & 1) === 0) PX(g, mix(colA, '#000000', 0.4), x0 + i, yy); }
+      }
+      R(g, OUT, x0 - 1, yy, 1, 1); R(g, OUT, x0 + ww, yy, 1, 1);
+    }
+    /* brass rod caps */
+    R(g, OUT, x - 5, y - 4, 4, 6); R(g, '#c99a38', x - 4, y - 3, 2, 4); PX(g, '#fff6d8', x - 4, y - 3);
+    R(g, OUT, x + w + 1, y - 4, 4, 6); R(g, '#c99a38', x + w + 2, y - 3, 2, 4); PX(g, '#fff6d8', x + w + 2, y - 3);
+    /* sewn rune mark on the cloth */
+    var ex = x + Math.round(w / 2) + sway, ey = y + Math.round(h * 0.34);
+    R(g, OUT, ex - 3, ey - 3, 7, 7); R(g, '#d8ac44', ex - 2, ey - 2, 5, 5); R(g, '#fff6d8', ex - 1, ey - 2, 2, 2);
+  }
+  function laneTrack(g, cx, topY, lineY, lane, sel, t) {
+    var colIdx = lane === 0 ? '#4a8fc0' : lane === 1 ? '#c04a3a' : '#5ab06a';
+    var hiIdx = lane === 0 ? '#9fd8ff' : lane === 1 ? '#ff9a7a' : '#b0e8b0';
+    var hw2 = 20;
+    /* recessed timber trough with 1px ink borders */
+    R(g, OUT, cx - hw2 - 2, topY, hw2 * 2 + 4, lineY - topY);
+    R(g, '#3a2414', cx - hw2, topY, hw2 * 2, lineY - topY);
+    dith(g, '#55351e', cx - hw2 + 2, topY, hw2 * 2 - 4, lineY - topY, 4);
+    dith(g, '#1e120a', cx - hw2 + 6, topY, hw2 * 2 - 12, lineY - topY, 5);
+    /* cross ties every 14px with lit top edge */
+    for (var yy = topY + 8; yy < lineY - 4; yy += 14) {
+      R(g, OUT, cx - hw2, yy, hw2 * 2, 3);
+      R(g, '#6e4a2a', cx - hw2 + 1, yy + 1, hw2 * 2 - 2, 1);
+      PX(g, '#b08044', cx - hw2 + 1, yy + 1);
+    }
+    /* twin brass guide rails */
+    [-hw2 + 4, hw2 - 5].forEach(function (dx) {
+      R(g, OUT, cx + dx - 1, topY, 4, lineY - topY);
+      R(g, '#8a6a22', cx + dx, topY, 2, lineY - topY);
+      R(g, '#d8ac44', cx + dx, topY, 1, lineY - topY);
+      for (var ry2 = topY + 6; ry2 < lineY; ry2 += 22) {
+        R(g, '#f6de8a', cx + dx, ry2, 1, 2);
+        PX(g, '#fff8e0', cx + dx, ry2);
+      }
+    });
+    /* lane colour ribbon down the centre with bead studs */
+    R(g, OUT, cx - 3, topY, 4, lineY - topY);
+    R(g, colIdx, cx - 2, topY, 2, lineY - topY);
+    for (var by = topY + 4; by < lineY; by += 9) {
+      PX(g, hiIdx, cx - 2, by); PX(g, '#fff6d8', cx - 2, by + 1);
+    }
+    /* top finial: brass plaque arch + coloured gem */
+    R(g, OUT, cx - 14, topY - 10, 29, 14);
+    R(g, '#8a6a22', cx - 12, topY - 8, 25, 10);
+    R(g, '#d8ac44', cx - 12, topY - 8, 25, 2);
+    R(g, '#f6de8a', cx - 10, topY - 8, 16, 1);
+    R(g, OUT, cx - 5, topY - 7, 11, 8);
+    R(g, colIdx, cx - 4, topY - 6, 9, 6);
+    dith(g, hiIdx, cx - 4, topY - 6, 9, 3, 5);
+    PX(g, '#fff6d8', cx - 3, topY - 5);
+    /* keeper bead at the beat line (glows when lane selected) */
+    var selGlow = sel && (Math.floor(t * 6) % 2 === 0);
+    R(g, OUT, cx - 13, lineY - 8, 27, 16);
+    R(g, sel ? (selGlow ? '#fff6d8' : '#f6de8a') : '#8a6a22', cx - 11, lineY - 6, 23, 12);
+    R(g, sel ? '#d8ac44' : '#5a3f14', cx - 9, lineY - 4, 19, 8);
+    R(g, OUT, cx - 6, lineY - 3, 13, 6);
+    R(g, colIdx, cx - 5, lineY - 2, 11, 4);
+    dith(g, hiIdx, cx - 5, lineY - 2, 11, 2, 5);
+    PX(g, '#fff6d8', cx - 4, lineY - 2);
+    if (sel) {
+      /* pulsing selection brackets: chunky pixel chevrons, no hairlines */
+      var br = Math.floor(t * 6) % 2 ? '#fff6d8' : '#f0d089';
+      [[topY - 16, 0], [lineY + 10, 1]].forEach(function (b) {
+        R(g, OUT, cx - 16, b[0] - 1, 33, 5);
+        R(g, br, cx - 14, b[0], 29, 3);
+        R(g, '#fff6d8', cx - 10, b[0], 12, 1);
+        R(g, OUT, cx - 19, b[0], 3, 5); R(g, OUT, cx + 16, b[0], 3, 5);
+        R(g, br, cx - 18, b[0] + 1, 1, 3); R(g, br, cx + 17, b[0] + 1, 1, 3);
+      });
+    }
+  }
+  function beatRail(g, x0, x1, y, t) {
+    R(g, OUT, x0, y - 5, x1 - x0, 13);
+    R(g, '#4a3018', x0 + 1, y - 4, x1 - x0 - 2, 11);
+    dith(g, '#6e4a2a', x0 + 2, y - 4, x1 - x0 - 4, 4, 5);
+    R(g, '#3b2410', x0 + 2, y + 4, x1 - x0 - 4, 3);
+    R(g, '#8a6a22', x0 + 1, y, x1 - x0 - 2, 3);
+    R(g, '#d8ac44', x0 + 1, y, x1 - x0 - 2, 2);
+    R(g, '#f6de8a', x0 + 2, y, x1 - x0 - 4, 1);
+    dith(g, '#fff8e0', x0 + 2, y, x1 - x0 - 4, 1, 5);
+    for (var i = x0 + 9; i < x1 - 4; i += 18) {
+      R(g, OUT, i - 1, y - 3, 3, 9);
+      PX(g, '#fff6d8', i, y - 2); PX(g, '#fff6d8', i, y);
+    }
+  }
+  function lanePlaque(g, cx, y, lane, sc) {
+    var colTxt = lane === 0 ? 'teal' : lane === 1 ? 'red' : 'green';
+    var gem = lane === 0 ? '#4a8fc0' : lane === 1 ? '#c04a3a' : '#5ab06a';
+    var gemH = lane === 0 ? '#9fd8ff' : lane === 1 ? '#ff9a7a' : '#b0e8b0';
+    var w = sc === 2 ? 106 : 70, h = sc === 2 ? 26 : 16;
+    R(g, OUT, cx - w / 2 - 1, y - 1, w + 2, h + 2);
+    R(g, '#3b2a16', cx - w / 2, y, w, h);
+    R(g, '#8a6a22', cx - w / 2 + 1, y + 1, w - 2, sc === 2 ? 2 : 1);
+    R(g, '#d8ac44', cx - w / 2 + 2, y + 1, w - 6, 1);
+    R(g, '#241a10', cx - w / 2 + 2, y + (sc === 2 ? 4 : 2), w - 4, h - (sc === 2 ? 6 : 3));
+    dith(g, '#4a3018', cx - w / 2 + 3, y + (sc === 2 ? 5 : 3), w - 6, h - (sc === 2 ? 8 : 5), 4);
+    var gx2 = cx - w / 2 + (sc === 2 ? 13 : 9), gy2 = y + Math.round(h / 2);
+    R(g, OUT, gx2 - 4, gy2 - 4, 8, 8);
+    R(g, gem, gx2 - 3, gy2 - 3, 6, 6);
+    R(g, gemH, gx2 - 2, gy2 - 3, 3, 2);
+    PX(g, '#fff6d8', gx2 - 3, gy2 - 3);
+    var rx3 = cx + w / 2 - (sc === 2 ? 10 : 7);
+    R(g, OUT, rx3 - 1, gy2 - 2, 3, 3); PX(g, '#fff6d8', rx3 - 1, gy2 - 1);
+    text(g, ['SORROW', 'RAGE', 'GROGS'][lane], cx + (sc === 2 ? 4 : 3), y + (sc === 2 ? 6 : 4), { color: colTxt, align: 'center', scale: sc, shadow: 'dark' });
+  }
+  function woodFloor(g, x0, y0, w, h, t, seed) {
+    if (h <= 0) return;
+    R(g, '#1e130c', x0, y0, w, h);
+    var ph = 16;
+    for (var r = 0, ry = y0; ry < y0 + h; ry += ph, r++) {
+      for (var px = x0 - ((r & 1) ? 24 : 0); px < x0 + w; px += 56) {
+        var n = hsh(r, Math.round(px / 56), seed || 2);
+        var tone = n < 0.33 ? '#3a2414' : n < 0.66 ? '#4a2f1a' : '#56361e';
+        var bx = Math.max(x0, px) + 1, bw = Math.min(55, x0 + w - px - 1);
+        if (bw <= 0) continue;
+        R(g, tone, bx, ry + 1, bw, ph - 2);
+        dith(g, mix(tone, '#d8a870', 0.32), bx + 1, ry + 1, Math.min(bw - 2, 52), 2, 5);
+        dith(g, '#241408', bx + 6 + Math.floor(n * 20), ry + 6 + (r & 1) * 3, 14, 1, 6);
+        dith(g, '#7a5632', bx + 20, ry + 10, 9, 1, 4);
+        R(g, OUT, bx + 3, ry + 4, 2, 2); PX(g, '#c9a878', bx + 3, ry + 4);
+      }
+      R(g, '#120b07', x0, ry, w, 1);
+    }
+    dith(g, '#0b0705', x0, y0, w, Math.min(14, Math.round(h * 0.4)), 6);
+    dith(g, '#0b0705', x0, y0, w, Math.min(7, Math.round(h * 0.2)), 9);
+    R(g, '#c9ae84', x0, y0, w, 1);
+    R(g, '#120b07', x0, y0 + 1, w, 1);
+  }
+  function drawMusicNote(g, x, y, s, col, hi) {
+    x = Math.round(x); y = Math.round(y); s = s || 1;
+    function P2(c, dx, dy, w, h) { R(g, c, x + dx * s, y + dy * s, (w || 1) * s, (h || 1) * s); }
+    /* ink footprint */
+    P2(OUT, -1, 4, 5, 5); P2(OUT, 2, -1, 3, 7); P2(OUT, 4, -1, 3, 4);
+    /* note head, stem, flag */
+    P2(col, 0, 5, 4, 3); P2(hi, 0, 5, 2, 1); P2(mix(col, '#000000', 0.45), 1, 7, 3, 1);
+    P2(col, 3, 0, 1, 6); P2(hi, 3, 0, 1, 2);
+    P2(col, 4, 0, 2, 2); P2(hi, 4, 0, 1, 1);
+  }
+  function drawConcertina(g, cx, baseY, t, scale, riseMax, glowCol) {
+    scale = scale || 1; riseMax = riseMax === undefined ? 40 : riseMax;
+    var w = 32 * scale, h = 32 * scale;
+    /* warm ordered-dither halo + grounded contact shadow */
+    dithDisc(g, '#8a4a1c', cx, baseY - Math.round(h * 0.45), Math.round(w * 0.85), 3);
+    dithDisc(g, glowCol || '#d8a040', cx, baseY - Math.round(h * 0.45), Math.round(w * 0.62), 4);
+    dithEllipse(g, '#07090c', cx, baseY + 1, Math.round(w * 0.52), Math.max(2, Math.round(4 * scale)), 6);
+    dithEllipse(g, '#000000', cx, baseY, Math.round(w * 0.4), Math.max(1, Math.round(2 * scale)), 10);
+    var ok = spr(g, 'concertina', cx - w / 2, baseY - h, scale);
+    if (!ok) {
+      R(g, OUT, cx - 16 * scale, baseY - 24 * scale, 32 * scale, 22 * scale);
+      R(g, '#8a3a2a', cx - 15 * scale, baseY - 23 * scale, 30 * scale, 20 * scale);
+      R(g, '#d8ac44', cx - 15 * scale, baseY - 23 * scale, 30 * scale, 2 * scale);
+      for (var i = 0; i < 4; i++) R(g, '#efe3c6', cx - 11 * scale + i * 6 * scale, baseY - 18 * scale, 2 * scale, 12 * scale);
+    }
+    /* floating pixel music notes rising from the bellows */
+    for (var n = 0; n < 5; n++) {
+      var ph = ((t * 0.32 + n * 0.21) % 1);
+      var nx = cx + Math.round(Math.sin(t * 1.4 + n * 2.1) * (8 * scale + 3)) + Math.round((n - 2) * 6 * scale);
+      var ny = baseY - h - 2 - Math.round(ph * riseMax);
+      var cols = ['#f6de8a', '#8fe8d8', '#ffb08a', '#efe3c6', '#f6de8a'];
+      var his = ['#fff8e0', '#e0fff8', '#ffe0cc', '#ffffff', '#fff8e0'];
+      if (ph < 0.86) drawMusicNote(g, nx, ny, Math.max(1, Math.round(scale * 1.05)), cols[n % 5], his[n % 5]);
+    }
+  }
+  var CHEST_IMG = {};
+  function curseChestImg(curse) {
+    var key = curse === 'rage' ? 'rage' : curse === 'grogs' ? 'grogs' : 'sorrow';
+    if (CHEST_IMG[key]) return CHEST_IMG[key];
+    var CW = 72, CH = 66;
+    var img = outlined(CW, CH, function (g) {
+      var cx = 36, base = 58;
+      var isR = key === 'rage', isG = key === 'grogs';
+      var wD = isR ? '#2a120c' : isG ? '#1f2818' : '#221a20';
+      var wB = isR ? '#4e2414' : isG ? '#3a4a2a' : '#473848';
+      var wM = isR ? '#7e3e1e' : isG ? '#61763e' : '#6c5a70';
+      var wH = isR ? '#c0662c' : isG ? '#9db064' : '#a293ae';
+      var wS = isR ? '#ffb060' : isG ? '#d8e8a0' : '#d4c8e0';
+      var bD = isR ? '#5a2410' : isG ? '#2a3a22' : '#223a54';
+      var bB = isR ? '#b0501c' : isG ? '#4a6a3a' : '#3f6a98';
+      var bM = isR ? '#ff8a30' : isG ? '#8ab060' : '#72a8d8';
+      var bH = isR ? '#ffd070' : isG ? '#c8e090' : '#b8e0ff';
+      var bS = '#fff8e0';
+      var y, kk, hw, x;
+      /* lid dome rows 10..28 */
+      for (y = 10; y <= 28; y++) {
+        kk = (y - 10) / 18;
+        hw = Math.round(19 + 12 * Math.sqrt(Math.max(0, 1 - Math.pow(1 - kk, 2))));
+        R(g, wB, cx - hw, y, hw * 2 + 1, 1);
+        dith(g, wM, cx - hw + 1, y, Math.round(hw * 0.9), 1, 6);
+        if (y < 15) dith(g, wH, cx - hw + 2, y, Math.round(hw * 0.5), 1, 6);
+        dith(g, wD, cx + Math.round(hw * 0.25), y, Math.round(hw * 0.75), 1, 5);
+        dith(g, wD, cx + Math.round(hw * 0.55), y, Math.round(hw * 0.45), 1, 7);
+        if (y >= 26) dith(g, '#120a08', cx - hw, y, hw * 2 + 1, 1, 6);
+      }
+      /* curved plank seams on the dome */
+      [-15, 0, 15].forEach(function (sx) {
+        for (var yy = 11; yy <= 27; yy++) {
+          var k2 = (yy - 10) / 18;
+          var hw2 = Math.round(19 + 12 * Math.sqrt(Math.max(0, 1 - Math.pow(1 - k2, 2))));
+          var xx = cx + Math.round(sx * (hw2 / 31));
+          R(g, wD, xx, yy, 1, 1);
+          if (yy > 12) PX(g, wS, xx + 1, yy);
+        }
+      });
+      /* specular glint dashes on the dome */
+      R(g, wS, cx - 17, 14, 5, 1); PX(g, wS, cx - 19, 15); R(g, wH, cx - 12, 13, 4, 1);
+      R(g, '#fff8f0', cx - 5, 12, 3, 1);
+      /* body rows 30..58 */
+      for (y = 30; y <= base; y++) {
+        var kb = (y - 30) / (base - 30);
+        var hwb = Math.round(31 - kb * 2);
+        R(g, wB, cx - hwb, y, hwb * 2 + 1, 1);
+        dith(g, wM, cx - hwb + 1, y, Math.round(hwb * 0.75), 1, 5);
+        dith(g, wH, cx - hwb + 2, y, Math.round(hwb * 0.30), 1, 4);
+        dith(g, wD, cx + Math.round(hwb * 0.35), y, Math.round(hwb * 0.65), 1, 5);
+        dith(g, wD, cx + Math.round(hwb * 0.68), y, Math.round(hwb * 0.32), 1, 7);
+        if (y < 34) dith(g, '#120a08', cx - hwb, y, hwb * 2 + 1, 1, 7);
+        if (y >= base - 3) dith(g, '#0d0806', cx - hwb, y, hwb * 2 + 1, 1, 6);
+      }
+      /* body plank seams */
+      [-16, 0, 16].forEach(function (sx, si) {
+        for (var yy = 31; yy <= base; yy++) {
+          var xx = cx + sx + Math.round(Math.sin(yy * 0.5 + si) * 0.7);
+          R(g, wD, xx, yy, 1, 1);
+          if (((yy + si) % 3) !== 0) PX(g, wS, xx + 1, yy);
+        }
+      });
+      /* wood grain dashes */
+      for (var gi = 0; gi < 16; gi++) {
+        var gx = cx - 26 + Math.round(hsh(gi, 3, 1) * 52), gy = 34 + Math.round(hsh(gi, 5, 2) * 22);
+        R(g, hsh(gi, 7, 3) > 0.5 ? wD : wH, gx, gy, 2 + Math.round(hsh(gi, 9, 4) * 3), 1);
+      }
+      /* vertical brass straps on the body + rivets */
+      [-23, 17].forEach(function (bx) {
+        for (var yy = 31; yy <= base; yy++) {
+          R(g, bD, cx + bx, yy, 6, 1);
+          R(g, bB, cx + bx + 1, yy, 4, 1);
+          R(g, bM, cx + bx + 1, yy, 1, 1);
+          if (((yy + bx) & 1) === 0) PX(g, bH, cx + bx + 2, yy);
+        }
+        [35, 45, 54].forEach(function (ry) {
+          R(g, OUT, cx + bx + 2, ry, 2, 2); PX(g, bS, cx + bx + 2, ry);
+        });
+      });
+      /* lid straps follow the dome */
+      [-23, 17].forEach(function (bx) {
+        for (var yy = 12; yy <= 29; yy++) {
+          var k2 = (yy - 10) / 18;
+          var hw2 = Math.round(19 + 12 * Math.sqrt(Math.max(0, 1 - Math.pow(1 - k2, 2))));
+          var x0 = cx + Math.round(bx * (hw2 / 31));
+          R(g, bD, x0, yy, 6, 1);
+          R(g, bB, x0 + 1, yy, 4, 1);
+          R(g, bM, x0 + 1, yy, 1, 1);
+          if (((yy + bx) & 1) === 0) PX(g, bH, x0 + 2, yy);
+        }
+      });
+      /* horizontal rim band across lid bottom / body top */
+      for (x = cx - 31; x <= cx + 31; x++) {
+        R(g, bD, x, 27, 1, 5);
+        R(g, bB, x, 28, 1, 3);
+        PX(g, bM, x, 28);
+        if ((x & 1) === 0) PX(g, bH, x, 29);
+      }
+      for (var rx2 = cx - 27; rx2 <= cx + 27; rx2 += 9) {
+        R(g, OUT, rx2, 29, 2, 2); PX(g, bS, rx2, 29);
+      }
+      R(g, '#0a0606', cx - 30, 30, 61, 1);
+      /* corner brackets */
+      [[cx - 31, 31], [cx + 24, 31], [cx - 29, base - 6], [cx + 23, base - 6]].forEach(function (p) {
+        R(g, OUT, p[0] - 1, p[1] - 1, 9, 8);
+        R(g, bD, p[0], p[1], 7, 6);
+        R(g, bB, p[0] + 1, p[1] + 1, 5, 4);
+        PX(g, bH, p[0] + 1, p[1] + 1); PX(g, bS, p[0] + 2, p[1] + 1);
+        R(g, OUT, p[0] + 2, p[1] + 2, 2, 2);
+      });
+      /* lock escutcheon */
+      R(g, OUT, cx - 8, 34, 17, 19);
+      R(g, bD, cx - 7, 35, 15, 17);
+      R(g, bB, cx - 6, 36, 13, 15);
+      R(g, bM, cx - 6, 36, 13, 2);
+      R(g, bH, cx - 5, 36, 9, 1);
+      R(g, bS, cx - 4, 36, 2, 1);
+      if (isR) {
+        R(g, '#5a1408', cx - 2, 39, 5, 5);
+        R(g, '#ff7a1c', cx - 1, 40, 3, 3); PX(g, '#ffd070', cx, 41); PX(g, '#fff8e0', cx - 1, 40);
+      } else if (isG) {
+        R(g, '#1f2a14', cx - 3, 39, 7, 7);
+        R(g, '#c8e090', cx - 2, 40, 5, 5);
+        R(g, '#fff8e0', cx - 2, 40, 5, 2); PX(g, '#5a2a10', cx, 43); PX(g, '#5a2a10', cx + 1, 44);
+      } else {
+        R(g, '#102a44', cx - 3, 39, 7, 8);
+        R(g, '#2a6aa8', cx - 2, 40, 5, 6);
+        R(g, '#7ec8ff', cx - 1, 41, 3, 4);
+        R(g, '#d4f0ff', cx - 1, 41, 2, 2);
+        PX(g, '#ffffff', cx - 1, 41);
+      }
+      R(g, '#0d0806', cx - 4, 51, 9, 1);
+      /* feet */
+      [[cx - 27, base - 3], [cx + 17, base - 3]].forEach(function (f) {
+        R(g, OUT, f[0] - 1, f[1], 12, 6);
+        R(g, bD, f[0], f[1] + 1, 10, 4);
+        R(g, bB, f[0] + 1, f[1] + 1, 8, 2);
+        PX(g, bH, f[0] + 1, f[1] + 1);
+      });
+      /* curse details baked onto the vessel */
+      if (isR) {
+        [[[-24, 20], [-14, 22], [-8, 19], [-2, 23]], [[10, 22], [16, 19], [22, 23], [28, 20]], [[-26, 40], [-20, 44], [-24, 50], [-18, 54]], [[20, 36], [26, 40], [22, 46], [28, 50]]].forEach(function (pts) {
+          var i;
+          for (i = 1; i < pts.length; i++) line(g, cx + pts[i - 1][0], pts[i - 1][1], cx + pts[i][0], pts[i][1], '#7a2408', 2);
+          for (i = 1; i < pts.length; i++) line(g, cx + pts[i - 1][0], pts[i - 1][1], cx + pts[i][0], pts[i][1], '#ff8a1c', 1);
+        });
+      } else if (isG) {
+        for (var fi = 0; fi < 7; fi++) {
+          var fx = cx - 26 + Math.round(hsh(fi, 21, 5) * 52), fy = 12 + Math.round(hsh(fi, 23, 6) * 42);
+          R(g, '#c8e090', fx, fy, 4, 2); PX(g, '#fff8e0', fx + 1, fy - 1); PX(g, '#8ab060', fx + 2, fy + 2);
+        }
+      } else {
+        for (var ti = 0; ti < 6; ti++) {
+          var tx = cx - 26 + Math.round(hsh(ti, 31, 5) * 52);
+          R(g, '#7ec8ff', tx, 28, 2, 3 + (ti & 1)); PX(g, '#d4f0ff', tx, 29);
+        }
+      }
+    });
+    CHEST_IMG[key] = img;
+    return img;
+  }
+  function drawCurseChest(g, cx, baseY, curse, t, calm, scale) {
+    scale = scale || 1;
+    var key = curse === 'rage' ? 'rage' : curse === 'grogs' ? 'grogs' : 'sorrow';
+    var img = curseChestImg(key);
+    var bob = Math.round(Math.sin(t * 2.2) * 1.6 * Math.max(0.8, scale));
+    var cxm = Math.round(cx);
+    var aura = key === 'sorrow' ? '#3a86d0' : key === 'rage' ? '#e0601c' : '#6ea83c';
+    var aura2 = key === 'sorrow' ? '#8fd0ff' : key === 'rage' ? '#ffb347' : '#c8e080';
+    var aura3 = key === 'sorrow' ? '#d4f0ff' : key === 'rage' ? '#ffe7a6' : '#f0f6c8';
+    var cy = baseY - Math.round(32 * scale) + bob;
+    var pulse = 0.5 + 0.5 * Math.sin(t * 3.4);
+    var asc = Math.min(scale, 1.4);   /* cap the aura footprint so big phone chests do not wash the UI */
+    /* ordered-dither curse aura: layered discs, no smooth canvas gradient */
+    dithDisc(g, aura, cx, cy, Math.round((48 + pulse * 5) * asc), 2);
+    dithDisc(g, aura, cx, cy, Math.round((40 + pulse * 4) * asc), 3);
+    dithDisc(g, aura2, cx, cy, Math.round((31 + pulse * 3) * asc), 4);
+    dithDisc(g, aura2, cx, cy, Math.round(23 * asc), 5);
+    if (key === 'rage') dithDisc(g, aura3, cx, cy, Math.round((14 + pulse * 4) * asc), 5);
+    /* 1-2px dark contact shadow grounding the chest */
+    dithEllipse(g, '#07090c', cx, baseY + Math.round(3 * scale), Math.round(40 * scale), Math.round(6 * scale), 6);
+    dithEllipse(g, '#050608', cx, baseY + Math.round(2 * scale), Math.round(32 * scale), Math.round(3 * scale), 10);
+    dithEllipse(g, '#000000', cx, baseY + Math.round(1 * scale), Math.round(24 * scale), Math.round(2 * scale), 12);
+    /* chest body */
+    var dw = Math.round(72 * scale), dh = Math.round(66 * scale);
+    var dx = cxm - Math.round(dw / 2), dy = Math.round(baseY - dh + bob + 2 * scale);
+    g.drawImage(img, 0, 0, 72, 66, dx, dy, dw, dh);
+    function LX(lx) { return Math.round(dx + lx * scale); }
+    function LY(ly) { return Math.round(dy + ly * scale); }
+    var i, ph, lx2, ly2, rr;
+    if (key === 'sorrow') {
+      /* weeping blue mist puffs drifting up from the lid */
+      for (i = 0; i < 4; i++) {
+        ph = (t * 0.24 + i * 0.25) % 1;
+        lx2 = 10 + i * 16 + Math.sin(t * 1.2 + i * 2.1) * 5;
+        ly2 = LY(8) - Math.round(ph * 20 * scale);
+        rr = Math.max(1, Math.round((7 - ph * 4) * scale));
+        dithDisc(g, aura2, LX(lx2), ly2, rr, 4);
+        dithDisc(g, aura3, LX(lx2) - Math.round(rr * 0.3), ly2, Math.max(1, rr - Math.round(2 * scale)), 6);
+      }
+      /* tears beading along the lid seam and dripping off the chest */
+      var TX = [12, 25, 40, 55];
+      for (i = 0; i < 4; i++) {
+        ph = (t * 0.55 + i * 0.27) % 1;
+        lx2 = TX[i];
+        ly2 = LY(29 + ph * 30);
+        R(g, OUT, LX(lx2) - 1, ly2 - 1, 3 * Math.max(1, Math.round(scale)), 4 * Math.max(1, Math.round(scale)));
+        R(g, '#7ec8ff', LX(lx2), ly2, 2 * Math.max(1, Math.round(scale * 0.8)), 2 * Math.max(1, Math.round(scale * 0.8)));
+        PX(g, '#d4f0ff', LX(lx2), ly2);
+        if (ph > 0.8) { PX(g, '#8fd0ff', LX(lx2 + (i & 1 ? 1 : -1)), LY(64) + Math.round((ph - 0.8) * 20 * scale)); }
+      }
+      /* calm beads shimmer along the frame */
+      for (i = 0; i < 3; i++) {
+        ph = (t * 0.7 + i * 0.33) % 1;
+        PX(g, '#d4f0ff', LX(6 + i * 30), Math.round(baseY - ph * 8 * scale));
+      }
+    } else if (key === 'rage') {
+      /* pulsing ember crack glow */
+      var hot = (Math.floor(t * 7) & 1) ? '#ffd070' : '#ff8a1c';
+      [[[-22, 18], [-10, 20], [0, 16], [10, 21], [22, 17]], [[-18, 34], [-8, 38], [-12, 46], [-2, 50]], [[8, 34], [18, 38], [14, 46], [24, 50]]].forEach(function (pts) {
+        for (var q = 1; q < pts.length; q++) {
+          var ax = LX(36 + pts[q - 1][0]), ay = LY(pts[q - 1][1]);
+          var bx2 = LX(36 + pts[q][0]), by2 = LY(pts[q][1]);
+          line(g, ax, ay, bx2, by2, '#7a2408', Math.max(2, Math.round(scale * 1.6)));
+        }
+        for (var q2 = 1; q2 < pts.length; q2++) {
+          var ax2 = LX(36 + pts[q2 - 1][0]), ay2 = LY(pts[q2 - 1][1]);
+          var bx3 = LX(36 + pts[q2][0]), by3 = LY(pts[q2][1]);
+          line(g, ax2, ay2, bx3, by3, hot, Math.max(1, Math.round(scale * 0.8)));
+        }
+      });
+      /* rising embers + dark smoke */
+      for (i = 0; i < 6; i++) {
+        ph = (t * (0.35 + (i % 3) * 0.1) + i * 0.19) % 1;
+        lx2 = 12 + i * 9 + Math.sin(t * 2.4 + i * 1.7) * 4;
+        ly2 = LY(12) - Math.round(ph * 22 * scale);
+        var es = Math.max(1, Math.round(scale * (i & 1 ? 1 : 1.4)));
+        R(g, OUT, LX(lx2) - 1, ly2 - 1, es + 2, es + 2);
+        R(g, ph < 0.4 ? '#ffe7a6' : ph < 0.75 ? '#ffb347' : '#ff7a1c', LX(lx2), ly2, es, es);
+        if ((i & 1) === 0) dithDisc(g, '#3a241c', LX(lx2) + Math.round(4 * scale), ly2 - Math.round(5 * scale), Math.max(2, Math.round(4 * scale)), 3);
+      }
+    } else {
+      /* foaming ale aura: froth along the base and rising bubbles */
+      for (i = 0; i < 5; i++) {
+        ph = (t * 0.3 + i * 0.2) % 1;
+        lx2 = 6 + i * 14 + Math.sin(t * 1.6 + i) * 3;
+        ly2 = LY(58) - Math.round(ph * 12 * scale);
+        rr = Math.max(2, Math.round((5 - ph * 2) * scale));
+        dithDisc(g, '#e8dcb0', LX(lx2), ly2, rr + 1, 7);
+        dithDisc(g, '#fff8e0', LX(lx2) - 1, ly2 - 1, Math.max(1, rr - 1), 7);
+      }
+      for (i = 0; i < 4; i++) {
+        ph = (t * (0.4 + i * 0.08) + i * 0.23) % 1;
+        lx2 = 10 + i * 16 + Math.sin(t * 2 + i * 2.2) * 4;
+        ly2 = LY(58) - Math.round(ph * 26 * scale);
+        rr = Math.max(1, Math.round((3.2 - ph * 1.8) * scale));
+        ring(g, LX(lx2), ly2, rr + 1, rr, OUT);
+        ring(g, LX(lx2), ly2, rr, Math.max(0, rr - 1), '#f0e4c0');
+        PX(g, '#ffffff', LX(lx2) - Math.max(1, Math.round(rr * 0.4)), ly2 - Math.max(1, Math.round(rr * 0.4)));
+      }
+      /* green ale drips from the lid seam */
+      for (i = 0; i < 3; i++) {
+        ph = (t * 0.5 + i * 0.31) % 1;
+        R(g, '#c8e090', LX(16 + i * 16), LY(27 + ph * 18), Math.max(1, Math.round(2 * scale)), Math.max(1, Math.round(3 * scale)));
+        PX(g, '#fff8e0', LX(16 + i * 16), LY(27 + ph * 18));
+      }
+    }
+    return { bob: bob };
+  }
+  function drawLaneBurst(g, cx, cy, k, col, sc) {
+    sc = sc || 1;
+    var r = Math.round((8 + k * 26) * sc);
+    var thick = Math.max(1, Math.round((3 - k * 1.6) * sc));
+    ring(g, cx, cy, r + thick + 1, Math.max(0, r - 1), OUT);
+    ring(g, cx, cy, r + thick, r, k < 0.45 ? '#fff6d8' : col);
+    if (k < 0.6) dithDisc(g, col, cx, cy, Math.round((16 - k * 9) * sc), 6);
+    for (var i = 0; i < 8; i++) {
+      var a = i * Math.PI / 4 + 0.3927;
+      var r0 = r + thick + 2, r1 = r0 + Math.round((10 - k * 5) * sc);
+      line(g, cx + Math.cos(a) * r0, cy + Math.sin(a) * r0 * 0.8, cx + Math.cos(a) * r1, cy + Math.sin(a) * r1 * 0.8, i & 1 ? '#fff6d8' : col, Math.max(1, Math.round(sc)));
+    }
+    if (k < 0.35) {
+      var s2 = Math.max(1, Math.round(sc));
+      R(g, '#fff6d8', cx - 2 * s2, cy - s2, 4 * s2 + 1, 2 * s2 + 1);
+      R(g, '#fff6d8', cx - s2, cy - 3 * s2, 2 * s2 + 1, 6 * s2 + 1);
+    }
+  }
+
   function lockDraw(ctx) {
     var l = S.l, g = ctx;
     /* sea cave backdrop: stone and a thin rim of water */
@@ -847,64 +1569,71 @@
       S.aims = [{ x: V.x + 200, y: V.y, w: 200, h: V.h }];
     } else if (l.stage === 'shanty') {
       var sh = l.shanty;
-      /* ship's hold: bulkhead planks, a lantern and the weeping chest */
-      R(g, '#150f0c', V.x, V.y, V.w, V.h);
-      for (var hy = V.y; hy < V.y + V.h; hy += 14) {
-        R(g, hy % 28 ? '#2b1d13' : '#332217', V.x, hy, V.w, 13);
-        dith(g, '#4a3020', V.x, hy + 1, V.w, 11, 4);
-        for (var hx = V.x + ((hy * 7) % 23); hx < V.x + V.w; hx += 46) R(g, OUT, hx, hy, 1, 13);
-        R(g, OUT, V.x, hy + 13, V.w, 1);
-      }
-      spr(g, 'lantern', V.x + 96, V.y + 4, 1);
-      dithDisc(g, '#ffbe5a', V.x + 104, V.y + 18, 18, 3);
-      R(g, OUT, V.x + 101, V.y + 2, 2, 4);
-      spr(g, 'chest_cursed', V.x + 10, V.y + 72, 2);
-      dithDisc(g, '#7ec8ff', V.x + 42, V.y + 104, 46, 3);
-      for (var tp = 0; tp < 4; tp++) {
-        var tp2 = (S.t * 0.9 + tp * 0.25) % 1;
-        R(g, '#7ec8ff', V.x + 24 + tp * 9, V.y + 120 + tp2 * 16, 1, 2);
-      }
-      /* three shanty ropes with a bead keeper at the beat line */
-      var lineY = V.y + sh.line;
-      R(g, '#8a6a22', V.x, lineY, V.w, 2);
-      R(g, '#c9a227', V.x, lineY, V.w, 1);
       var selLane = l.sel === undefined ? 1 : clamp(l.sel | 0, 0, 2);
-      for (var ln = 0; ln < 3; ln++) {
-        var lx0 = V.x + 150 + ln * 118;
-        if (ln === selLane) {
-          var lhl = Math.floor(S.t * 6) % 2 ? '#fff6d8' : '#f9c74f';
-          R(g, OUT, lx0 - 10, V.y + 2, 21, 3); R(g, lhl, lx0 - 8, V.y + 3, 17, 1);
-          R(g, OUT, lx0 - 10, lineY + 2, 21, 5); R(g, lhl, lx0 - 8, lineY + 4, 17, 1);
-          R(g, lhl, lx0 - 8, V.y + 6, 1, sh.line - 4); R(g, lhl, lx0 + 7, V.y + 6, 1, sh.line - 4);
-        }
-        R(g, OUT, lx0, V.y + 6, 3, sh.line - 6);
-        R(g, ln === 0 ? '#4a7fb0' : ln === 1 ? '#9a3a3a' : '#4a8a4a', lx0 + 1, V.y + 7, 1, sh.line - 8);
-        R(g, OUT, lx0 - 4, V.y + 5, 11, 5);
-        R(g, '#2b2118', lx0 - 3, V.y + 6, 9, 3);
-        R(g, OUT, lx0 - 3, lineY - 5, 9, 8);
-        R(g, ln === 0 ? '#4a7fb0' : ln === 1 ? '#9a3a3a' : '#4a8a4a', lx0 - 2, lineY - 4, 7, 6);
-        PX(g, '#fff6d8', lx0, lineY - 3);
-        text(ctx, ['SORROW', 'RAGE', 'GROGS'][ln], lx0 + 2, V.y + 14,
-          { color: ln === 0 ? 'teal' : ln === 1 ? 'red' : 'green', align: 'center', shadow: 'dark' });
+      var laneCs = [V.x + 150, V.x + 268, V.x + 386];
+      var railY = V.y + sh.line;
+      var ln, topY;
+      /* cursed-chest tavern alcove: carved mossy stone wall full-bleed inside the field */
+      stoneWall(g, V.x, V.y, V.w, V.h, S.t, 3);
+      /* carved cornice */
+      R(g, OUT, V.x, V.y, V.w, 14);
+      R(g, '#6c5a44', V.x, V.y + 1, V.w, 12);
+      R(g, '#c9ae84', V.x, V.y + 1, V.w, 1);
+      dith(g, '#9a8260', V.x, V.y + 2, V.w, 3, 5);
+      R(g, '#3b2d21', V.x, V.y + 11, V.w, 2);
+      for (var dxx = V.x + 6; dxx < V.x + V.w - 8; dxx += 14) {
+        R(g, OUT, dxx, V.y + 5, 7, 6); R(g, '#8a7458', dxx + 1, V.y + 6, 5, 4); PX(g, '#c9ae84', dxx + 1, V.y + 6);
       }
+      /* chest alcove (left) and three lane bays */
+      stoneArch(g, V.x + 58, V.y + 146, 46, V.y + 66, 40, 10, 5, { moss: true });
+      for (ln = 0; ln < 3; ln++) stoneArch(g, laneCs[ln], railY, 43, V.y + 58, 32, 10, 11 + ln, { plinth: false, moss: ln !== 1 });
+      /* carved pillars between bays */
+      stonePillar(g, 229, V.y + 20, railY, 18, 3);
+      stonePillar(g, 347, V.y + 20, railY, 18, 4);
+      /* hanging rigging + tattered banners */
+      ropeSwag(g, V.x + 4, V.y + 12, V.x + 216, V.y + 10, 8, S.t, 1);
+      ropeSwag(g, V.x + 232, V.y + 10, V.x + V.w - 6, V.y + 12, 8, S.t, 2);
+      tatterBanner(g, V.x + 124, V.y + 14, 18, 32, S.t, 1, '#2f5a7a', '#6aa8cc');
+      tatterBanner(g, V.x + 402, V.y + 14, 18, 34, S.t, 2, '#7a2f2f', '#c05a4a');
+      /* flickering wall sconces with dithered pools on the pillars */
+      shantySconce(g, 229, V.y + 56, S.t, 1);
+      shantySconce(g, 347, V.y + 56, S.t, 2);
+      /* timber floor under the beat rail */
+      woodFloor(g, V.x, railY + 10, V.w, V.y + V.h - (railY + 10), S.t, 4);
+      var trackTop = V.y + 16;
+      for (ln = 0; ln < 3; ln++) laneTrack(g, laneCs[ln], trackTop, railY, ln, ln === selLane, S.t);
+      beatRail(g, V.x + 118, V.x + V.w - 2, railY, S.t);
+      for (ln = 0; ln < 3; ln++) lanePlaque(g, laneCs[ln], railY + 14, ln, 1);
+      /* the cursed chest on its stone plinth + the concertina player */
+      drawCurseChest(g, V.x + 58, V.y + 146, S.curse, S.t, l.calm, 1.28);
+      drawConcertina(g, V.x + 58, V.y + 212, S.t, 1.15, 24, S.curse === 'sorrow' ? '#7ec8ff' : S.curse === 'rage' ? '#ff8a1c' : '#c8e08a');
+      /* lane notes falling on the beat rail */
       sh.notes.forEach(function (nn) {
         if (nn.gone) return;
-        var nx = V.x + 150 + nn.lane * 118 - 13;
-        spr(g, nn.lane === 0 ? 'note_blue' : nn.lane === 1 ? 'note_red' : 'note_green', nx, V.y + nn.y - 16, 1);
-        dithDisc(g, '#f9c74f', nx + 16, V.y + nn.y, 7, 3);
+        var lc = laneCs[nn.lane];
+        dithDisc(g, nn.lane === 0 ? '#4a8fc0' : nn.lane === 1 ? '#c04a3a' : '#5ab06a', lc, V.y + nn.y, 20, 3);
+        dithDisc(g, '#f9c74f', lc, V.y + nn.y, 12, 3);
+        spr(g, nn.lane === 0 ? 'note_blue' : nn.lane === 1 ? 'note_red' : 'note_green', lc - 16, V.y + nn.y - 16, 1);
+        if (Math.abs(nn.y - sh.line) < 10) PX(g, '#fff6d8', lc - 1, V.y + nn.y);
       });
-      spr(g, 'concertina', V.x + V.w - 62, V.y + V.h - 62, 2);
-      /* calm gauge */
-      R(g, OUT, V.x + 8, V.y + V.h - 16, 172, 12);
-      R(g, '#241a12', V.x + 9, V.y + V.h - 15, 170, 10);
-      R(g, '#8fe8d8', V.x + 9, V.y + V.h - 15, Math.round(170 * l.calm), 10);
-      dith(g, '#fff6d8', V.x + 9, V.y + V.h - 15, Math.round(170 * l.calm), 3);
-      text(ctx, 'SOOTHE ' + Math.round(l.calm * 100) + '%', V.x + 9, V.y + V.h - 26, { color: 'teal', shadow: 'dark' });
+      if (sh.burst) for (var bl = 0; bl < 3; bl++) {
+        if (sh.burst[bl] > 0) drawLaneBurst(g, laneCs[bl], railY, 1 - sh.burst[bl] / 0.42, bl === 0 ? '#8fe8d8' : bl === 1 ? '#ff8a6a' : '#b0e8b0', 1);
+      }
+      /* calm gauge on the timber apron */
+      var gx0 = V.x + 124, gy0 = V.y + V.h - 12, gw0 = V.w - 130;
+      text(ctx, 'SOOTHE ' + Math.round(l.calm * 100) + '%', gx0, gy0 - 12, { color: 'teal', shadow: 'dark' });
+      R(g, OUT, gx0 - 2, gy0 - 2, gw0 + 4, 12);
+      R(g, '#241a12', gx0, gy0, gw0, 8);
+      R(g, '#8fe8d8', gx0, gy0, Math.round(gw0 * l.calm), 8);
+      R(g, '#d4f6ee', gx0, gy0, Math.round(gw0 * l.calm), 2);
+      dith(g, '#fff6d8', gx0, gy0, Math.round(gw0 * l.calm), 3);
+      for (var gn = gx0 + 6; gn < gx0 + gw0; gn += 12) PX(g, '#14100d', gn, gy0 + 7);
       S.aims = [{ x: V.x + 130, y: V.y, w: 110, h: V.h, lane: 0 },
         { x: V.x + 248, y: V.y, w: 110, h: V.h, lane: 1 },
         { x: V.x + 366, y: V.y, w: 74, h: V.h, lane: 2 }];
     }
   }
+
   function lockUpdate(dt) {
     var l = S.l; if (!l) return;
     if (S.phase !== 'play') return;
@@ -931,6 +1660,7 @@
         }
       });
       sh.notes = sh.notes.filter(function (nn) { return !nn.gone; });
+      if (sh.burst) for (var bi = 0; bi < 3; bi++) if (sh.burst[bi] > 0) sh.burst[bi] = Math.max(0, sh.burst[bi] - dt);
     }
   }
 
@@ -1651,7 +2381,7 @@
       dithEllipse(ctx, '#fff6d8', foeShadowX, baseY - Math.round(80 * sc), Math.round(44 * sc), Math.round(56 * sc), 4);
     }
     /* readable action callout above the blade clash: PARRY! / RIPOSTE! / HIT! */
-    if (u.callT > 0 && u.call) {
+    if (u.callT > 0 && u.call && S.phase !== 'done') {
       var ck = clamp(u.callT / 0.5, 0, 1), csz = mobile ? 2 : 1;
       var cwid = (window.Art && Art.textWidth) ? Art.textWidth(u.call, csz) : u.call.length * 6 * csz;
       var ccx = Math.round((heroCX + foeCX) / 2);
@@ -1687,6 +2417,7 @@
   }
   function drawDuelHud(g, rc, opts) {
     var u = S.u; if (!u) return;
+    if (S.phase === 'done') return;   /* result ribbon replaces the HUD: no STRIKE! bar or pips behind it */
     var mobile = !!opts.mobile, portrait = !!opts.portrait;
     var s = mobile ? 2 : 1, tx = mobile ? 2 : 1;
     var w = rc.w, h = rc.h, ox = rc.x, oy = rc.y;
@@ -1770,9 +2501,11 @@
         text(ctx, lines[i], 240, fy + 18 + i * 22, { color: S.phase === 'done' ? 'brass' : 'bone', align: 'center', scale: 2, shadow: 'dark' });
       }
     } else {
-      panel(ctx, 8, 288, vw - 16, 30, 'hud');
+      /* lifted footer strip: the hint line keeps 8px bottom padding so it is never clipped at the edge */
+      panel(ctx, 8, 284, vw - 16, 31, 'hud');
+      R(ctx, PAL.brassDk, 14, 286, vw - 28, 1);
       var footTxt = S.msg ? S.msg : hintText();
-      text(ctx, Viewport.clipText(footTxt, Math.floor((vw - 60) / 12)), vw / 2, 295, { color: S.msg || S.phase === 'done' ? 'brass' : 'bone', align: 'center', scale: 2, shadow: 'dark' });
+      text(ctx, Viewport.clipText(footTxt, Math.floor((vw - 60) / 12)), vw / 2, 291, { color: S.msg || S.phase === 'done' ? 'brass' : 'bone', align: 'center', scale: 2, shadow: 'dark' });
     }
   }
   function drawDuelWipe(ctx, portrait) {
@@ -2276,62 +3009,81 @@
       S.aims = [{ x: 0, y: 0, w: vw, h: vh }];
     } else if (l.stage === 'shanty') {
       var sh = l.shanty;
-      /* ship's hold: bulkhead planks full-bleed, lantern, weeping chest and three shanty lanes */
-      R(g, '#150f0c', 0, 0, vw, vh);
-      for (var hy = 0; hy < vh; hy += 14) {
-        R(g, hy % 28 ? '#2b1d13' : '#332217', 0, hy, vw, 13); dith(g, '#4a3020', 0, hy + 1, vw, 11, 4);
-        for (var hx = ((hy * 7) % 23); hx < vw; hx += 46) R(g, OUT, hx, hy, 1, 13);
-        R(g, OUT, 0, hy + 13, vw, 1);
+      var port = L.port, k = port ? 2 : 0.9;
+      var laneTop = port ? 140 : 90;
+      var laneW = vw / 3;
+      var laneCenters = [laneW * 0.5, laneW * 1.5, laneW * 2.5];
+      var railY = Math.round(laneTop + sh.line * k);
+      var selLane = l.sel === undefined ? 1 : clamp(l.sel | 0, 0, 2);
+      var ln, halfW2, thick2, springY, archH2;
+      /* full-bleed cursed-chest tavern vault */
+      stoneWall(g, 0, 0, vw, vh, S.t, 3);
+      if (port) {
+        /* carved cornice under the header */
+        R(g, OUT, 0, 72, vw, 13);
+        R(g, '#6c5a44', 0, 73, vw, 11);
+        R(g, '#c9ae84', 0, 73, vw, 1);
+        dith(g, '#9a8260', 0, 74, vw, 3, 5);
+        R(g, '#3b2d21', 0, 82, vw, 2);
+        for (var cxx = 8; cxx < vw - 10; cxx += 16) { R(g, OUT, cxx, 77, 8, 6); R(g, '#8a7458', cxx + 1, 78, 6, 4); PX(g, '#c9ae84', cxx + 1, 78); }
+        halfW2 = 64; thick2 = 12; springY = 170; archH2 = 86;
+        for (ln = 0; ln < 3; ln++) stoneArch(g, laneCenters[ln], railY, halfW2, springY, archH2, thick2, 21 + ln, { plinth: false, moss: ln !== 1 });
+        stonePillar(g, vw / 3, 96, railY, 20, 2);
+        stonePillar(g, vw * 2 / 3, 96, railY, 20, 3);
+        /* rigging swags, tattered banners, flickering sconces */
+        ropeSwag(g, 4, 84, vw - 4, 84, 28, S.t, 2);
+        tatterBanner(g, 5, 88, 18, 44, S.t, 1, '#2f5a7a', '#6aa8cc');
+        tatterBanner(g, vw - 23, 88, 18, 44, S.t, 2, '#7a2f2f', '#c05a4a');
+        shantySconce(g, vw / 3, 238, S.t, 1); shantySconce(g, vw * 2 / 3, 238, S.t, 2);
+        shantySconce(g, vw / 3, 402, S.t, 3); shantySconce(g, vw * 2 / 3, 402, S.t, 4);
+        shantySconce(g, vw / 3, 566, S.t, 7); shantySconce(g, vw * 2 / 3, 566, S.t, 8);
+        for (ln = 0; ln < 3; ln++) laneTrack(g, Math.round(laneCenters[ln]), laneTop - 18, railY, ln, ln === selLane, S.t);
+        beatRail(g, 6, vw - 6, railY, S.t);
+        for (ln = 0; ln < 3; ln++) lanePlaque(g, Math.round(laneCenters[ln]), railY + 14, ln, 2);
+        woodFloor(g, 0, 768, vw, vh - 768, S.t, 4);
+        drawCurseChest(g, 132, 768, S.curse, S.t, l.calm, 2.0);
+        drawConcertina(g, 352, 768, S.t, 2.3, 62, S.curse === 'sorrow' ? '#7ec8ff' : S.curse === 'rage' ? '#ff8a1c' : '#c8e08a');
+      } else {
+        halfW2 = 74; thick2 = 13; springY = 116; archH2 = 78;
+        for (ln = 0; ln < 3; ln++) stoneArch(g, laneCenters[ln], railY, halfW2, springY, archH2, thick2, 31 + ln, { plinth: false, moss: ln !== 1 });
+        stonePillar(g, vw / 3 + 0.5, 48, railY, 22, 2);
+        stonePillar(g, vw * 2 / 3 + 0.5, 48, railY, 22, 3);
+        ropeSwag(g, 2, 44, vw - 2, 44, 16, S.t, 2);
+        tatterBanner(g, 3, 46, 15, 36, S.t, 1, '#2f5a7a', '#6aa8cc');
+        tatterBanner(g, vw - 18, 46, 15, 36, S.t, 2, '#7a2f2f', '#c05a4a');
+        shantySconce(g, vw / 3 + 0.5, 86, S.t, 5);
+        shantySconce(g, vw * 2 / 3 + 0.5, 86, S.t, 6);
+        for (ln = 0; ln < 3; ln++) laneTrack(g, Math.round(laneCenters[ln]), laneTop - 12, railY, ln, ln === selLane, S.t);
+        beatRail(g, 6, vw - 6, railY, S.t);
+        for (ln = 0; ln < 3; ln++) lanePlaque(g, Math.round(laneCenters[ln]), 41, ln, 1);
+        woodFloor(g, 0, 254, vw, 12, S.t, 4);
+        drawCurseChest(g, 46, 254, S.curse, S.t, l.calm, 1.0);
+        drawConcertina(g, vw - 46, 254, S.t, 1.2, 30, S.curse === 'sorrow' ? '#7ec8ff' : S.curse === 'rage' ? '#ff8a1c' : '#c8e08a');
       }
-      var laneTop = port ? 140 : 90, k = port ? 2 : 0.9, lineY = Math.round(laneTop + sh.line * k);
-      var laneW = vw / 3, laneCenters = [laneW * 0.5, laneW * 1.5, laneW * 2.5], lsel = l.sel === undefined ? 1 : clamp(l.sel | 0, 0, 2);
-      var selLane = l.sel === undefined ? 1 : lsel;
-      /* lantern + chest + concertina */
-      spr(g, 'lantern', port ? vw - 76 : vw - 54, port ? 80 : 42, port ? 2 : 1);
-      dithDisc(g, '#ffbe5a', port ? vw - 60 : vw - 40, port ? 100 : 55, port ? 28 : 16, 3);
-      var chX = port ? 24 : 24, chY = port ? 540 : 174, chS = port ? 3 : 2;
-      spr(g, 'chest_cursed', chX, chY, chS);
-      dithDisc(g, S.curse === 'sorrow' ? '#7ec8ff' : S.curse === 'rage' ? '#ff8a1c' : '#c8f08a', chX + 16 * chS, chY + 32 * chS, 46 * (port ? 1.3 : 1), 3);
-      for (var tp = 0; tp < 4; tp++) {
-        var tp2 = (S.t * 0.9 + tp * 0.25) % 1;
-        R(g, '#7ec8ff', chX + 24 + tp * (port ? 14 : 8), chY - 8 + tp2 * (port ? 26 : 14), 2, 4);
-      }
-      spr(g, 'concertina', port ? 352 : vw - 92, port ? 648 : 174, port ? 3 : 2);
-      /* beat line and lane ropes */
-      R(g, '#8a6a22', 0, lineY, vw, 4); R(g, '#c9a227', 0, lineY, vw, 2);
-      for (var ln = 0; ln < 3; ln++) {
-        var lx = Math.round(laneCenters[ln]), topY = laneTop - 36;
-        if (ln === selLane) {
-          var lhl = Math.floor(S.t * 6) % 2 ? '#fff6d8' : '#f9c74f';
-          R(g, OUT, lx - 14, topY - 10, 29, 4); R(g, lhl, lx - 11, topY - 9, 23, 2);
-          R(g, OUT, lx - 14, lineY + 4, 29, 6); R(g, lhl, lx - 11, lineY + 6, 23, 2);
-          R(g, lhl, lx - 11, topY - 4, 2, lineY - topY); R(g, lhl, lx + 9, topY - 4, 2, lineY - topY);
-        }
-        R(g, OUT, lx - 2, topY, 5, lineY - topY + 2);
-        R(g, ln === 0 ? '#4a7fb0' : ln === 1 ? '#9a3a3a' : '#4a8a4a', lx, topY + 1, 1, lineY - topY);
-        R(g, OUT, lx - 6, topY - 2, 13, 7); R(g, '#2b2118', lx - 4, topY - 1, 9, 5);
-        R(g, OUT, lx - 5, lineY - 7, 11, 10); R(g, ln === 0 ? '#4a7fb0' : ln === 1 ? '#9a3a3a' : '#4a8a4a', lx - 3, lineY - 5, 7, 6);
-        PX(g, '#fff6d8', lx, lineY - 3);
-      }
+      /* notes falling on the beat rail */
       sh.notes.forEach(function (nn) {
         if (nn.gone) return;
-        var ns = 2, nc = Math.round(laneTop + nn.y * k), nx = Math.round(laneCenters[nn.lane]) - 16 * ns, ny = nc - 16 * ns;
+        var ns = 2, lc = Math.round(laneCenters[nn.lane]);
+        var nc = Math.round(laneTop + nn.y * k), nx = lc - 16 * ns, ny = nc - 16 * ns;
+        dithDisc(g, nn.lane === 0 ? '#4a8fc0' : nn.lane === 1 ? '#c04a3a' : '#5ab06a', lc, nc, port ? 30 : 20, 3);
+        dithDisc(g, '#f9c74f', lc, nc, port ? 18 : 12, 3);
         spr(g, nn.lane === 0 ? 'note_blue' : nn.lane === 1 ? 'note_red' : 'note_green', nx, ny, ns);
-        dithDisc(g, '#f9c74f', Math.round(laneCenters[nn.lane]), nc, port ? 14 : 10, 3);
+        if (Math.abs(nn.y - sh.line) < 10) PX(g, '#fff6d8', lc - 1, nc);
       });
-      /* lane names sit above the notes so they stay legible on the beat line */
-      for (var lb = 0; lb < 3; lb++) text(ctx, ['SORROW', 'RAGE', 'GROGS'][lb], Math.round(laneCenters[lb]), lineY + (port ? 14 : 3), { color: lb === 0 ? 'teal' : lb === 1 ? 'red' : 'green', align: 'center', scale: 2, shadow: 'dark' });
+      if (sh.burst) for (var bl = 0; bl < 3; bl++) {
+        if (sh.burst[bl] > 0) drawLaneBurst(g, Math.round(laneCenters[bl]), railY, 1 - sh.burst[bl] / 0.42, bl === 0 ? '#8fe8d8' : bl === 1 ? '#ff8a6a' : '#b0e8b0', port ? 1.5 : 1);
+      }
       /* calm gauge: full-width bar above the footer in portrait; landscape folds it into the footer strip */
       if (port) {
-        var gx = 24, gy = 828, gw = vw - 48, gh = 20;
-        text(ctx, 'SOOTHE ' + Math.round(l.calm * 100) + '%', gx, gy - 30, { color: 'teal', scale: 2, shadow: 'dark' });
-        R(g, OUT, gx - 3, gy - 3, gw + 6, gh + 6); R(g, '#241a12', gx, gy, gw, gh);
-        R(g, '#8fe8d8', gx, gy, Math.round(gw * l.calm), gh); dith(g, '#fff6d8', gx, gy, Math.round(gw * l.calm), 4);
+        var cgx = 24, cgy = 854, cgw = vw - 48, cgh = 20;
+        text(ctx, 'SOOTHE ' + Math.round(l.calm * 100) + '%', cgx, cgy - 32, { color: 'teal', scale: 2, shadow: 'dark' });
+        R(g, OUT, cgx - 3, cgy - 3, cgw + 6, cgh + 6); R(g, '#241a12', cgx, cgy, cgw, cgh);
+        R(g, '#8fe8d8', cgx, cgy, Math.round(cgw * l.calm), cgh); R(g, '#d4f6ee', cgx, cgy, Math.round(cgw * l.calm), 3); dith(g, '#fff6d8', cgx, cgy, Math.round(cgw * l.calm), 4);
+        for (var gnn = cgx + 12; gnn < cgx + cgw; gnn += 24) R(g, '#14100d', gnn, cgy, 1, cgh);
       }
       S.aims = [{ x: 0, y: 0, w: vw, h: vh }];
     }
   }
-
 
   function drawLegacyFrame(ctx) {
     /* legacy 480x320 cabinet, drawn at the current transform origin */

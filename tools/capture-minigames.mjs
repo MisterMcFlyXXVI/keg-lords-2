@@ -15,7 +15,10 @@ import { chromium } from 'playwright';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SHOTS = path.join(ROOT, 'verify_shots');
-const OUT = path.join(SHOTS, 'minigames-audit');
+const OUT = process.env.KL_OUT ? path.resolve(process.env.KL_OUT) : path.join(SHOTS, 'minigames-audit');
+const ONLY_SHORTS = (process.env.KL_SHORTS || '').split(',').filter(Boolean);
+const ONLY_CAPS = (process.env.KL_CAPTURES || '').split(',').filter(Boolean);
+const hasFilter = (list, v) => !list.length || list.some((x) => v === x || v.indexOf(x) === 0);
 const REPORT_PATH = path.join(OUT, 'report.json');
 const VIEWS = [
   { name: '844x390', short: '844', width: 844, height: 390, dpr: 1 },
@@ -75,6 +78,7 @@ async function runView(browser, view, baseUrl, rec) {
   };
   const snap = async (name, meta) => {
     await sleep(90);
+    if (!hasFilter(ONLY_CAPS, name)) return;
     const file = P + '-' + name + '.png';
     await page.screenshot({ path: path.join(OUT, file), fullPage: false });
     rec.captures.push(Object.assign({ view: view.name, viewport: view.width + 'x' + view.height, file: file, id: name }, meta || {}));
@@ -584,6 +588,7 @@ const rec = { when: new Date().toISOString(), views: [], shots: [], captures: []
 const browser = await chromium.launch(launchOptions());
 try {
   for (const view of VIEWS) {
+    if (!hasFilter(ONLY_SHORTS, view.short)) continue;
     console.log('audit ' + view.name + ' ...');
     await runView(browser, view, serverInfo.url, rec);
   }

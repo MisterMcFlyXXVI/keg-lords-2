@@ -8,6 +8,8 @@
   var STATION_LABEL = { port: 'PORT', center: 'REPAIR', starboard: 'STARBOARD' };
   var STATION_X = { port: 58, center: 116, starboard: 174 };
   var BOSS_X = 352, BOSS_Y = 150;
+  /* Megalodon callout block: fixed clear water right of the tail fin, above the splash and the guide label */
+  var MEG_CALL = { x: 414, y: 105, row: 11 };
 
   /* Tight top HUD grid in local 480x320 coordinates: three rows, 6px side margins and 6px gutters.
      Every panel lives inside x 6..474, y 4..100, so none can clip or touch the D-pad / A-B pads
@@ -204,7 +206,7 @@
     var sweet = B.sweetCrit; B.sweetCrit = false;
     if (sweet) { dmg = Math.round(dmg * 1.35); crit = true; label = 'SWEET!'; }
     var origin = stationOrigin(st, 0);
-    var hitStopMs = 0, interrupt = false;
+    var hitStopMs = 0, interrupt = false, megInterrupt = false;
     if (B.bossType === 'skelly_sloop' && B.keg && B.keg.lane === B.aim) {
       dmg = Math.max(dmg, Math.round(base * 2)); crit = true; label = label ? label + ' KEG!' : 'KEG!';
       B.keg = null; B.shake = 4; hitStopMs = 36;
@@ -221,13 +223,14 @@
         B.megWarnT = 0; B.interruptCount++; interrupt = true; hitStopMs = 40;
         puff(BOSS_X - 12, LANES[B.megLane] + 6, '#ffd166', 18, 130);
         puff(BOSS_X - 28, LANES[B.megLane], '#eafcff', 10, 80);
-        floatText(336, LANES[B.megLane] - 22, 'INTERRUPTED!', 'gold');
+        megInterrupt = true;
+        floatText(MEG_CALL.x, MEG_CALL.y, 'INTERRUPTED!', 'gold');
         try { Chiptune.sfx('sword'); } catch (e) { }
       } else if (B.bossPhase === 'charge' && ammoId === 'chain' && onLane) {
         dmg = Math.round(dmg * 0.6); crit = true;
         label = label ? label + ' CHAIN LOCK!' : 'CHAIN LOCK!';
         B.bossPhase = 'circle'; B.bossT = 0; B.chargeT = 0; B.megWarnT = 0; B.stun = Math.max(B.stun, 0.3);
-        floatText(336, LANES[B.megLane] - 20, 'CHAIN LOCK!', 'teal');
+        floatText(MEG_CALL.x, MEG_CALL.y, 'CHAIN LOCK!', 'teal');
       } else if (B.bossPhase === 'stunned') {
         dmg = Math.round(dmg * 1.5); crit = true; label = label ? label + ' BELLY!' : 'BELLY!';
       } else if (B.bossPhase === 'charge' && !onLane) {
@@ -310,7 +313,8 @@
     B.lastResult = { kind: label, crit: crit, sweet: sweet, ammo: am ? am.type : 'iron', dmg: dmg, interrupt: interrupt, hitStopMs: hitStopMs || 35 };
     Crew.damage(B.v.id, dmg);
     B.shots.push({ x: origin.x, y: origin.y - 16, tx: BOSS_X - 12, ty: LANES[B.aim] + 8, t: 0, dur: 0.24, crit: crit, kind: am ? am.type : 'iron' });
-    floatText(BOSS_X - 18, LANES[B.aim], '-' + dmg + (label ? ' ' + label : ''), crit ? 'gold' : 'white');
+    if (B.bossType === 'megalodon') floatText(MEG_CALL.x, megInterrupt ? MEG_CALL.y + MEG_CALL.row : MEG_CALL.y, '-' + dmg + (label ? ' ' + label : ''), crit ? 'gold' : 'white');
+    else floatText(BOSS_X - 18, LANES[B.aim], '-' + dmg + (label ? ' ' + label : ''), crit ? 'gold' : 'white');
     puff(origin.x, origin.y - 16, '#cfd8dc', 7, 50);
     try { Chiptune.sfx('clunk'); } catch (e) { }
     return true;
@@ -1491,6 +1495,8 @@
       : (am.short + ' ' + am.guide + (am.id === 'blunder' && g.window ? (g.krakenWindow ? ' TENTACLE WINDOW!' : ' JAW WINDOW!') : ''));
     var rx = Math.max(84, Math.min(396, lead.x));
     var ry = Math.min(238, lead.y + (am.id === 'fire' ? 20 : 25));
+    /* Megalodon: the splash crown and tail fin own the water above; park the readout on open water below the foam */
+    if (B.bossType === 'megalodon') { ry = 212; rx = Math.max(150, Math.min(396, lead.x)); }
     var rw = Art.textWidth(readout) + 8;
     ctx.fillStyle = '#14100c'; ctx.fillRect(rx - Math.round(rw / 2) - 1, ry - 2, rw + 2, 11);
     ctx.fillStyle = '#1b2a34'; ctx.fillRect(rx - Math.round(rw / 2), ry - 1, rw, 9);
@@ -1584,6 +1590,21 @@
     btns2.push({ label: compact ? (B.captain === 'gilded' ? 'WATER' : B.captain === 'shadow' ? 'LAMP' : 'BRACE') : bLabel, x: cx, y: y2 + 5, w: Math.min(70, bwid), h: bh, act: 'brace', scale: 1 });
     return { portrait: false, x: bx2, y: y2, w: bw, h: h2, buttons: btns2, hint: bw >= 330 ? commandHint(toes) : null };
   }
+  /* every action plate keeps at least 10 buffer px of clear horizontal padding: step the label down to the
+     compact plate text, then to scale 1, rather than letting a long word crowd the bevel */
+  function barLabelFit(b) {
+    var pad = 10, w = b.w - pad * 2, sc = b.scale || 1, lab = String(b.label || '');
+    function tw(str, s) { return Art.textWidth ? Art.textWidth(str, s) : String(str).length * 6 * s; }
+    var compact = lab;
+    if (b.act === 'station') compact = STATION_SHORT[STATIONS[b.index]] || lab;
+    else if (b.act === 'fire') compact = lab.replace(' [A]', '');
+    else if (b.act === 'brace') compact = lab.replace(' [B]', '');
+    if (tw(lab, sc) > w && compact && tw(compact, sc) <= w) lab = compact;
+    if (tw(lab, sc) > w && sc > 1) sc = 1;
+    if (tw(lab, sc) > w && compact && tw(compact, sc) <= w) lab = compact;
+    if (tw(lab, sc) > w) lab = compact;
+    return { label: lab, scale: sc };
+  }
   function drawBarButton(ctx, b) {
     Art.panel(ctx, b.x, b.y, b.w, b.h, 'hud');
     if (b.sel) {
@@ -1591,9 +1612,9 @@
       ctx.fillRect(b.x + 2, b.y + 2, b.w - 4, 1); ctx.fillRect(b.x + 2, b.y + b.h - 3, b.w - 4, 1);
       ctx.fillRect(b.x + 2, b.y + 2, 1, b.h - 4); ctx.fillRect(b.x + b.w - 3, b.y + 2, 1, b.h - 4);
     }
-    var sc = b.scale || 1;
+    var fit = barLabelFit(b), sc = fit.scale;
     var ty = b.y + Math.round((b.h - (sc === 2 ? 14 : 8)) / 2);
-    Art.text(ctx, b.label, b.x + Math.round(b.w / 2), ty, { color: b.sel ? 'brass' : (b.act === 'fire' || b.act === 'brace' ? '#fff6d8' : 'bone'), align: 'center', scale: sc, shadow: 'dark' });
+    Art.text(ctx, fit.label, b.x + Math.round(b.w / 2), ty, { color: b.sel ? 'brass' : (b.act === 'fire' || b.act === 'brace' ? '#fff6d8' : 'bone'), align: 'center', scale: sc, shadow: 'dark' });
   }
   function drawMobileCommandBar(ctx, L) {
     Art.panel(ctx, L.x, L.y, L.w, L.h, 'parch');
@@ -1603,6 +1624,52 @@
       B.barHits.push({ x: b.x, y: b.y - 2, w: b.w, h: b.h + (L.portrait ? 6 : 4), act: b.act, index: b.index });
     }
     if (L.hint) Art.text(ctx, L.hint, L.x + Math.round(L.w / 2), L.y + 5 + L.buttons[0].h + 3, { color: 'ink', align: 'center' });
+  }
+
+  /* Loaded shot strip: row 1 swatch + name + [C] hint, row 2 three padded drum chips. Drawn here (not by
+     Ammo.draw) so the label rows never collide with the count chips at any viewport width. */
+  function drawAmmoStrip(ctx, hot) {
+    if (!window.Ammo) return;
+    var x = HUD.ammo.x, y = HUD.ammo.y, w = HUD.ammo.w, h = HUD.ammo.h;
+    var t = Ammo.get(), types = Ammo.TYPES;
+    Art.panel(ctx, x, y, w, h, 'dark');
+    /* loaded shot swatch with a 1px dark ink outline and brass top highlight */
+    ctx.fillStyle = '#14100c'; ctx.fillRect(x + 5, y + 4, 10, 10);
+    ctx.fillStyle = '#d4a84f'; ctx.fillRect(x + 6, y + 4, 8, 1);
+    ctx.fillStyle = t.cool; ctx.fillRect(x + 6, y + 5, 8, 8);
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(x + 6, y + 5, 8, 1);
+    ctx.fillStyle = '#14100c'; ctx.fillRect(x + 8, y + 8, 4, 2);
+    /* row 1: loaded shot name left, [C] chip in its own outlined slot right, wide gutter between */
+    Art.text(ctx, String(t.name || ''), x + 19, y + 4, { color: 'white', shadow: 'dark' });
+    var cw = Art.textWidth ? Art.textWidth('[C]') : 18;
+    ctx.fillStyle = '#14100c'; ctx.fillRect(x + w - 6 - cw - 3, y + 3, cw + 5, 10);
+    ctx.fillStyle = '#d4a84f'; ctx.fillRect(x + w - 6 - cw - 2, y + 4, cw + 3, 1);
+    Art.text(ctx, '[C]', x + w - 6, y + 4, { color: 'teal', align: 'right', shadow: null });
+    /* row 2: three drum chips with clear inner padding; chip = 1px ink frame + top bevel + centred count */
+    var chips = types.length - 1, innerX = x + 5, innerW = w - 10, gap = 3;
+    var chipW = Math.floor((innerW - gap * Math.max(0, chips - 1)) / Math.max(1, chips));
+    for (var i = 0; i < chips; i++) {
+      var q = types[i + 1], n = (Ammo.stock ? (Ammo.stock(q.id) | 0) : 0), sel = (t.id === q.id);
+      var cx = innerX + i * (chipW + gap), cy = y + 14;
+      ctx.fillStyle = '#14100c'; ctx.fillRect(cx - 1, cy - 1, chipW + 2, 11);
+      ctx.fillStyle = sel ? '#2f5566' : '#16242c'; ctx.fillRect(cx, cy, chipW, 9);
+      if (sel) { ctx.fillStyle = '#d4a84f'; ctx.fillRect(cx, cy, chipW, 1); ctx.fillRect(cx, cy + 8, chipW, 1); }
+      else { ctx.fillStyle = '#243844'; ctx.fillRect(cx, cy, chipW, 1); }
+      Art.text(ctx, q.short + ' ' + n, cx + (chipW >> 1), cy + 1, { color: n > 0 ? (sel ? 'gold' : 'teal') : 'grey', align: 'center', shadow: 'dark' });
+    }
+    /* burn / rigging timers on their own outlined strips under the panel when active */
+    var burn = (Ammo.burnLeft ? Ammo.burnLeft() : 0), bound = (Ammo.bound ? Ammo.bound() : 0);
+    if (burn > 0) { Art.panel(ctx, x, y + h, 92, 12, 'dark'); Art.text(ctx, 'BURNING ' + Math.ceil(burn) + 'S', x + 5, y + h + 2, { color: 'gold', shadow: 'dark' }); }
+    if (bound > 0) { Art.panel(ctx, x + 96, y + h, 92, 12, 'dark'); Art.text(ctx, 'RIGGING ' + Math.ceil(bound) + 'S', x + 100, y + h + 2, { color: 'teal', shadow: 'dark' }); }
+    if (hot) {
+      var hHit = 26;
+      try {
+        var scr = document.getElementById('screen'), rc = scr ? scr.getBoundingClientRect() : null;
+        var cssY = (rc && rc.height && window.Viewport && Viewport.h) ? rc.height / Viewport.h : 1;
+        if (cssY > 0) hHit = Math.max(26, Math.ceil(46 / cssY));
+      } catch (e) { }
+      hot.push({ x: x, y: Math.round(y - (hHit - 26) / 2), w: w, h: hHit, act: 'ammo' });
+    }
   }
 
   function drawHUD(ctx) {
@@ -1733,7 +1800,7 @@
     }
 
     /* loaded shot and the three special drums, with a clickable [C] chip */
-    if (window.Ammo) { try { Ammo.draw(ctx, HUD.ammo.x, HUD.ammo.y, B.barHits); } catch (e) { } }
+    if (window.Ammo) { try { drawAmmoStrip(ctx, B.barHits); } catch (e) { } }
 
     /* command bar: mobile uses the pad-safe layout; desktop keeps the aged parchment strip */
     var barLay = commandBarLayout();
@@ -2006,7 +2073,7 @@
     if (B.bossType === 'megalodon') {
       B.bossPhase = 'stunned'; B.bossT = 0; B.chargeT = 0; B.megWarnT = 0; B.stun = Math.max(B.stun, 2.2); B.bellyT = 2.4;
       B.interruptCount++; B.lastResult = { kind: 'KEG BLAST STAGGER', crit: true, sweet: false, ammo: 'keg', dmg: 250, interrupt: true, hitStopMs: 42 };
-      floatText(336, LANES[0] - 8, 'STAGGERED!', 'gold');
+      floatText(MEG_CALL.x, MEG_CALL.y, 'STAGGERED!', 'gold');
     } else if (B.bossType === 'kraken') {
       B.stun = Math.max(B.stun, 2.2); B.interruptCount++;
       if (B.tentacles) for (var kt = 0; kt < B.tentacles.length; kt++) { if (B.tentacles[kt].up > 0.2) B.tentacles[kt].down = true; }

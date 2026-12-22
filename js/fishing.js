@@ -479,6 +479,167 @@
     R(ctx, 0, 244, 170, 5, '#1b110c'); R(ctx, 0, 245, 168, 3, '#a9743f');
     for (var p = 6; p < 168; p += 30) { R(ctx, p, 246, 5, 16, '#1b110c'); R(ctx, p + 1, 247, 3, 14, '#8b5a2b'); }
   }
+  /* ---- GBA rail-fishing backdrop kit: Bayer-dithered sky/sea, clouds, islands, swells ---- */
+  var BAY4 = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+  function bayAt(x, y) { return BAY4[y & 3][x & 3]; }
+  function railPal(c) {
+    if (c.storm) return {
+      sky: ['#0b121c', '#131c2a', '#1c2838', '#263548', '#31445c', '#3e536e'],
+      sea: ['#0d1a2a', '#122135', '#172a40', '#1e344c', '#28425e'],
+      foam: '#6e8fae', halo: '#8fa9c4',
+      cloud: ['#18243a', '#24344c', '#334a66', '#4b6686'],
+      land: ['#09111e', '#101d30', '#1a2c46', '#2a4262']
+    };
+    if (c.night) return {
+      sky: ['#050912', '#0a1122', '#101a33', '#172648', '#1f335c', '#294373'],
+      sea: ['#0b2036', '#0e2740', '#122f4c', '#173858', '#1f4568'],
+      foam: '#b8dcee', halo: '#a9c4e8',
+      cloud: ['#1a2740', '#243553', '#33496c', '#4a6488'],
+      land: ['#081120', '#0e1c32', '#162b49', '#223d63']
+    };
+    return {
+      sky: ['#2a6f9e', '#3a86b2', '#55a0c4', '#7bbcd2', '#a6d6de', '#cdeee4'],
+      sea: ['#135a78', '#186b8a', '#1e7d9c', '#2890ac', '#39a6bc'],
+      foam: '#f0fbff', halo: '#fff3b0',
+      cloud: ['#8fb9cd', '#b8dce8', '#e2f4f8', '#ffffff'],
+      land: ['#0f2e40', '#184358', '#245a70', '#3a7e92']
+    };
+  }
+  function hexRGB(s2) { return [parseInt(s2.substr(1, 2), 16), parseInt(s2.substr(3, 2), 16), parseInt(s2.substr(5, 2), 16)]; }
+  function bakeRailBackdrop(w, h, horizon, pal) {
+    var key = 'railbg_' + w + '_' + h + '_' + horizon + '_' + pal.sky[0];
+    if (FA[key]) return FA[key];
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    var g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    var im = g.createImageData(w, h), d = im.data, skyRGB = pal.sky.map(hexRGB), seaRGB = pal.sea.map(hexRGB);
+    for (var y = 0; y < h; y++) {
+      var isSky = y < horizon;
+      var arr = isSky ? skyRGB : seaRGB, span = Math.max(1, isSky ? horizon : h - horizon);
+      var f = (isSky ? y / span : (y - horizon) / span) * (arr.length - 1);
+      var i0 = Math.min(arr.length - 1, Math.floor(f)), i1 = Math.min(arr.length - 1, i0 + 1), fr = f - i0;
+      for (var x = 0; x < w; x++) {
+        var wob = Math.sin(x * 0.031 + y * 0.087) * 1.6 + Math.sin(x * 0.013 - y * 0.041) * 1.2;
+        var thr = fr * 16 + wob * (isSky ? 1 : 0.6);
+        var use2 = bayAt(x, y) < thr;
+        var col = use2 ? arr[i1] : arr[i0];
+        var o = (y * w + x) * 4;
+        d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
+      }
+    }
+    g.putImageData(im, 0, 0);
+    /* pale dithered mist line where sky meets sea */
+    g.fillStyle = pal.foam;
+    for (var hx = 0; hx < w; hx++) {
+      if (bayAt(hx, horizon - 1) < 3) g.fillRect(hx, horizon - 1, 1, 1);
+      if ((hx & 3) < 2 && bayAt(hx, horizon) < 5) g.fillRect(hx, horizon, 1, 1);
+    }
+    FA[key] = c; return c;
+  }
+  function drawRailMoon(ctx, cx, cy, rad, night, pal) {
+    var tones = night ? ['#0c1528', '#c9c2a4', '#f1e8c8', '#fffbe6'] : ['#8a5a1e', '#ffd166', '#fff3b0', '#ffffff'];
+    for (var dy = -rad * 2; dy <= rad * 2; dy++) for (var dx = -rad * 2; dx <= rad * 2; dx++) {
+      var d = Math.sqrt(dx * dx + dy * dy); if (d > rad * 1.95) continue;
+      if (d <= rad) {
+        var cdx = dx - rad * 0.42, cdy = dy + rad * 0.30;
+        if (Math.sqrt(cdx * cdx + cdy * cdy) <= rad * 0.84) continue;
+        var lv = 1 - (dx * 0.3 + dy * 0.55) / (rad * 1.6);
+        ctx.fillStyle = tones[lv > 0.72 ? 3 : lv > 0.42 ? 2 : 1];
+        ctx.fillRect(cx + dx, cy + dy, 1, 1);
+      } else if (bayAt(cx + dx, cy + dy) < Math.round((1 - d / (rad * 1.95)) * 9)) {
+        ctx.fillStyle = pal.halo; ctx.fillRect(cx + dx, cy + dy, 1, 1);
+      }
+    }
+    if (night) { /* moon craters on the lit limb */
+      ctx.fillStyle = tones[1]; ctx.fillRect(cx - rad * 0.42, cy - rad * 0.1, 2, 2); ctx.fillRect(cx - rad * 0.26, cy + rad * 0.42, 3, 2); ctx.fillRect(cx - rad * 0.62, cy + rad * 0.34, 1, 1);
+    }
+  }
+  function cloudSprite(k, pal) {
+    var key = 'rcloud' + k + pal.cloud[0];
+    return fBake(key, 96, 34, function (g) {
+      var bumps = k === 1 ? [[20, 19, 16, 9], [40, 14, 22, 12], [62, 20, 17, 9], [30, 24, 26, 8], [54, 26, 22, 6]]
+        : k === 2 ? [[24, 22, 15, 8], [46, 18, 19, 12], [66, 23, 14, 7], [38, 25, 24, 7], [58, 26, 18, 6]]
+          : [[22, 20, 16, 10], [44, 15, 21, 12], [64, 21, 16, 8], [34, 24, 26, 8], [56, 25, 20, 7]];
+      for (var j = 0; j < 34; j++) for (var i = 0; i < 96; i++) {
+        var m = 0;
+        for (var b = 0; b < bumps.length; b++) {
+          var q = bumps[b], dx = (i - q[0]) / q[2], dy = (j - q[1]) / q[3], dd = dx * dx + dy * dy;
+          if (dd <= 1) m = Math.max(m, 1 - dd * 0.4);
+        }
+        if (!m) continue;
+        var light = (1 - j / 33) * 0.62 + m * 0.38 + (i < 34 ? 0.08 : 0), idx;
+        if (light > 0.8) idx = 3; else if (light > 0.58) idx = 2; else if (light > 0.36) idx = 1; else idx = 0;
+        if (((i + j) & 1) && Math.abs(light - 0.58) < 0.065) idx = 3;
+        if (((i + j) & 1) && Math.abs(light - 0.36) < 0.055) idx = 1;
+        fP(g, pal.cloud[idx], i, j);
+      }
+    });
+  }
+  function islandSprite(seed, pal) {
+    var key = 'risl' + seed + pal.land[0], w = seed === 0 ? 100 : 132, h2 = 38;
+    return fBake(key, w, h2, function (g) {
+      var peaks = seed === 0 ? [[24, 17], [52, 9], [78, 15]] : [[20, 13], [44, 7], [64, 16], [92, 11], [114, 6]];
+      for (var x = 0; x < w; x++) {
+        var hgt = 0;
+        peaks.forEach(function (pq) { var u = 1 - Math.abs(x - pq[0]) / (pq[1] * 3.4); if (u > 0) hgt = Math.max(hgt, u * pq[1]); });
+        hgt = Math.round(hgt * (0.72 + 0.28 * Math.abs(Math.sin(x * 0.36 + seed * 1.9))));
+        if (hgt < 1) continue;
+        for (var j = 0; j < hgt; j++) {
+          var lit = Math.sin(x * 0.21 + seed * 2.1) > 0.15;
+          var idx = j >= hgt - 1 ? 3 : (lit && ((x + j) & 1) === 0 ? 2 : (j < hgt * 0.35 ? 1 : 0));
+          fP(g, pal.land[idx], x, h2 - 2 - j);
+        }
+      }
+      /* palms on the peaks: leaning trunk + 1px ink fronds */
+      peaks.forEach(function (pq, pi) {
+        var bx0 = pq[0] + (pi & 1 ? 3 : -3), by0 = h2 - 2 - Math.min(pq[1], 14), th2 = 9 + pi;
+        for (var k2 = 0; k2 < th2; k2++) { var tx2 = bx0 + Math.round(Math.sin(k2 * 0.35 + pi) * 2) + (pi & 1 ? 1 : -1); fP(g, pal.land[1], tx2, by0 - k2); fP(g, pal.land[0], tx2 + 1, by0 - k2); }
+        var tx3 = bx0 + Math.round(Math.sin((th2 - 1) * 0.35 + pi) * 2) + (pi & 1 ? 1 : -1), ty3 = by0 - th2 + 1;
+        [[-7, 1], [-5, -1], [-3, -3], [3, -3], [5, -1], [7, 1], [-1, -4], [1, -4]].forEach(function (fq) {
+          for (var q = 0; q < 5; q++) {
+            var fx = tx3 + Math.round(fq[0] * (0.35 + q / 6)), fy = ty3 + Math.round(fq[1] * (0.35 + q / 6) + q * 0.55);
+            fP(g, q < 2 ? pal.land[2] : pal.land[1], fx, fy);
+          }
+        });
+      });
+    });
+  }
+  function swellRows(ctx, x0, x1, yTop, yBot, t, night, storm) {
+    var pal = storm ? ['#0b1520', '#15293f', '#21405f', '#35648c', '#a7c9e6'] : night ? ['#06121d', '#0f2942', '#1d4262', '#336691', '#b6dbf4'] : ['#0a3c58', '#156687', '#2290b3', '#48bcd6', '#f0fdff'];
+    var y = 4, gap = 6, r = 0, span = Math.max(1, yBot - yTop);
+    while (y < span) {
+      var ry = yTop + y, depth = y / span, amp = 1.0 + depth * 4.4, freq = 0.058 - depth * 0.03, sp = 0.65 + depth * 1.05, seed = r * 1.7;
+      var bodyH = Math.max(1, Math.round(1 + depth * 2.4));
+      for (var x = x0; x < x1; x++) {
+        var ph = x * freq + t * sp + seed, s = Math.sin(ph) + 0.45 * Math.sin(ph * 2.07 + seed * 2.3);
+        var wy = ry + Math.round(s * amp);
+        ctx.fillStyle = s > 0.42 ? pal[3] : s > -0.2 ? pal[2] : pal[1];
+        ctx.fillRect(x, wy, 1, bodyH);
+        if (s > 0.6) {
+          ctx.fillStyle = pal[4]; ctx.fillRect(x, wy - 1, 1, 1);
+          if (((x + r) & 3) === 0) { ctx.fillStyle = pal[4]; ctx.fillRect(x + 1, wy - 1, 2, 1); }
+          ctx.fillStyle = pal[0]; ctx.fillRect(x, wy + bodyH, 1, 1);
+        } else if (s < -0.55) {
+          ctx.fillStyle = pal[0]; ctx.fillRect(x, wy + bodyH, 1, 1);
+        }
+      }
+      y += gap; gap = Math.min(24, gap + 1.4); r++;
+    }
+  }
+  function drawLanternReflection(ctx, t, night) {
+    /* warm dithered reflection column from the dock lantern across the water right of the pier */
+    for (var y = 256; y < 320; y += 2) {
+      if (Math.sin(y * 0.5 + t * 2.1) < -0.55) continue;
+      var spread = 3 + (y - 256) * 0.13, cxr = 192 + Math.sin(t * 1.7 + y * 0.33) * 4 + (y - 256) * 0.06;
+      for (var x = Math.round(cxr - spread); x <= cxr + spread; x += 1) {
+        if (bayAt(x, y) < Math.round((1 - ((y - 256) / 64)) * 9 + 4)) {
+          ctx.fillStyle = y < 272 ? '#fff1c0' : (y < 294 ? '#ffc857' : '#e08a2a');
+          ctx.fillRect(x, y, 2, 1);
+        }
+      }
+      if ((y & 3) === 0) fP(ctx, '#fffbe6', Math.round(cxr), y);
+    }
+  }
+
   /* Rail fishing fills every viewport: sky and sea run edge to edge, and the 480x320 rail scene sits
      in the safe band above the touch pads (portrait) or centred in the wider buffer (landscape) so the
      rod, bobber and line never sit under the D-pad or A/B. The catch result is a top-docked ribbon. */
@@ -491,20 +652,53 @@
     if (port) oy = Math.max(0, vh - 238 - 320 + 4);
     else if (vw > W) ox = Math.round((vw - W) / 2);
     var PX = function (v) { return ox + v; }, PY = function (v) { return oy + v; };
-    var skyN = c.storm ? ['#1a2230', '#232e40', '#2e3c52', '#3d4f68'] : Extras.util.liveSkyCols();
-    bands(ctx, 0, oy + 150, skyN, vw);
-    bands(ctx, oy + 150, vh, c.storm ? ['#17283a', '#132131', '#0f1a28', '#0b131e'] : Extras.util.seaCols(), vw);
-    R(ctx, 0, oy + 150, vw, 1, c.storm ? '#0b131e' : '#caf0f8');
-    var wrows = Math.ceil((vh - oy - 162) / 22) + 1;
-    for (var i = 0; i < wrows; i++) Extras.util.waveRow(ctx, t, oy + 162 + i * 22, c.storm ? '#3d5a78' : '#7fd8ee', 6 + (i % 6) * 3, vw);
-    /* sky dressing: stars across the night sky and a moon (or sun) in the top right corner */
+    var horizon = oy + 150, pal = railPal(c);
+    ctx.drawImage(bakeRailBackdrop(vw, vh, horizon, pal), 0, 0);
+    /* drifting GBA cumulus clouds with Bayer-dithered lobes and ink outline */
+    var skyRoom = horizon - 46;
+    for (var ci = 0; ci < (port ? 5 : 4); ci++) {
+      var cs = cloudSprite(ci % 3, pal), cw2 = cs.width, spd2 = 4 + (ci % 2) * 3 + ci;
+      var cx0 = ((t * spd2 + ci * 157) % (vw + cw2 + 60)) - cw2 - 30;
+      var cy0 = (port ? 26 : 14) + ci * (port ? 62 : 30) + Math.round(Math.sin(t * 0.4 + ci) * 2);
+      if (cy0 < skyRoom) ctx.drawImage(cs, Math.round(cx0), cy0);
+    }
+    /* horizon islands: silhouetted palms with moonlit rim dither */
+    var islA = islandSprite(0, pal), islB = islandSprite(1, pal), islY = horizon - islA.height + 1;
+    ctx.drawImage(islB, Math.round(ox + vw * 0.60), islY);
+    ctx.drawImage(islA, Math.round(ox + vw * 0.24), horizon - islA.height + 4);
+    /* stars (night) or sun; the moon is drawn with a dithered halo and carved crescent */
     var mx = vw - 64, my = port ? 96 : 44;
-    if (c.night) {
-      var starH = Math.max(80, Math.min(oy + 120, 420));
-      for (var s = 0; s < 26; s++) R(ctx, (s * 67) % (vw - 6) + 3, (s * 29) % starH + 6, 1, 1, (s + Math.floor(t * 2)) % 3 ? '#fdf6e3' : '#90e0ef');
-      disc(ctx, mx, my, 13, '#fdf6e3'); disc(ctx, mx + 5, my - 4, 9, skyN[1]);
-    } else disc(ctx, mx, my, 14, '#fff3b0');
+    if (c.night && !c.storm) {
+      var starH = Math.max(60, Math.min(horizon - 8, port ? 440 : horizon - 6));
+      for (var s = 0; s < 36; s++) {
+        var sx0 = (s * 67 + 13) % (vw - 6) + 3, sy0 = (s * 29 + 7) % Math.max(40, starH) + 6;
+        if (sy0 > horizon - 8 || (sx0 > mx - 26 && sx0 < mx + 26 && sy0 > my - 26 && sy0 < my + 26)) continue;
+        var tw = (s + Math.floor(t * 2)) % 4;
+        R(ctx, sx0, sy0, 1, 1, tw ? (s % 5 === 0 ? '#cfe8ff' : '#fdf6e3') : '#90e0ef');
+        if (s % 7 === 0) { R(ctx, sx0 - 1, sy0, 3, 1, tw ? '#cfd6e4' : '#90e0ef'); R(ctx, sx0, sy0 - 1, 1, 3, tw ? '#cfd6e4' : '#90e0ef'); }
+      }
+    }
+    drawRailMoon(ctx, mx, my, c.night ? 12 : 13, c.night, pal);
+    /* layered rolling swells from the horizon to the bottom edge */
+    swellRows(ctx, 0, vw, horizon + 1, vh, t, c.night, c.storm);
+    /* moon/sun path: broken dithered shimmer dashes down the water, fading with depth */
+    if (!c.storm) {
+      var reflEnd = port ? Math.min(vh, oy + 452) : vh;
+      for (var ry2 = horizon + 4; ry2 < reflEnd; ry2 += 4) {
+        var rc = (ry2 - horizon) / Math.max(1, reflEnd - horizon);
+        var wave = Math.sin(ry2 * 0.42 + t * 2.2) + Math.sin(ry2 * 0.17 - t * 1.3);
+        if (wave < -0.15) continue;
+        var rw = 2 + Math.round((1 - rc) * 3 + (wave + 1.15) * 1.4);
+        var cxr2 = mx + Math.round(Math.sin(ry2 * 0.31 + t * 1.7) * 3) + Math.round(rc * 5);
+        var colR = c.night ? (rc < 0.32 ? '#dbe7ff' : rc < 0.62 ? '#9bb6e2' : '#6d89b8') : (rc < 0.35 ? '#fffbe0' : rc < 0.65 ? '#ffe08a' : '#d9a95a');
+        for (var rx2 = -rw; rx2 <= rw; rx2 += 2) {
+          if (Math.abs(rx2) <= rw - 3 || ((rx2 + ry2) & 2) === 0) { ctx.fillStyle = colR; ctx.fillRect(cxr2 + rx2, ry2, 2, 1); }
+        }
+        if (rc < 0.22) fP(ctx, '#fffbe6', cxr2, ry2);
+      }
+    }
     ctx.save(); ctx.translate(ox, oy);
+    drawLanternReflection(ctx, t, c.night);
     darters(ctx, t, c);
     reefLife(ctx, t, c);
     drawRail(ctx, t);
@@ -526,6 +720,16 @@
     else if (F.phase === 'bite') by = F.by + 4;
     else if (F.phase === 'fight') { bx = F.bx - (F.prog * (F.bx - 190)); by = F.by + Math.sin(t * 9) * 2; }
     for (var l = 0; l <= 24; l++) { var lu = l / 24; var lx = tipx + (bx - tipx) * lu, ly = tipy + (by - tipy) * lu + Math.sin(lu * Math.PI) * (F.phase === 'fight' ? 3 + F.tension * -3 : 6); R(ctx, lx, ly, 1, 1, F.tension > 0.85 && F.phase === 'fight' ? '#c1121f' : '#fdf6e3'); }
+    /* flexing rod spray: droplets flick off the whipping tip and line while fighting */
+    if (F.phase === 'fight') {
+      var sprayN = 3 + Math.round(F.tension * 5);
+      for (var qs = 0; qs < sprayN; qs++) {
+        var qp = (t * (2.2 + F.tension * 2.2) + qs * 0.19) % 1;
+        var sx2 = tipx + (bx - tipx) * qp, sy2 = tipy + (by - tipy) * qp - Math.sin(qp * Math.PI) * 9 + Math.round(Math.sin(t * 9 + qs) * 2);
+        if (qs % 2) R(ctx, Math.round(sx2), Math.round(sy2), 2, 1, '#eafcff'); else R(ctx, Math.round(sx2), Math.round(sy2), 1, 1, '#9fd8e6');
+        if (qs === 0 && F.tension > 0.82) R(ctx, Math.round(sx2) - 1, Math.round(sy2) - 1, 1, 1, '#fff1c9');
+      }
+    }
     if (F.phase !== 'ready') {
       ctx.drawImage(bobberSprite(Math.floor(t * 8) & 1, F.phase === 'fight' && F.tension > 0.6), Math.round(bx - 8), Math.round(by - 7));
       if (F.phase === 'wait' || F.phase === 'ready') for (var rg = 0; rg < 3; rg++) { var rr = ((F.ring || t) / 1.2 + rg / 3) % 1; ring(ctx, bx, by + 3, 3 + rr * 16, 1 + rr * 5, rr < 0.5 ? '#eafcff' : '#9fd8e6', rr < 0.7 ? 8 : 4); }
@@ -556,17 +760,8 @@
     T(ctx, F.ctx.storm ? 'STORM' : F.ctx.night ? 'NIGHT' : 'DAYTIME', vw - 12, 11, F.ctx.storm ? 'red' : 'white', 'right');
     T(ctx, 'BAG ' + Extras.S().bag.length + '/48', vw - 12, 22, 'grey', 'right');
     btn(hot, ctx, 6, 40, port ? 64 : 58, port ? 26 : 22, 'BACK', function () { Extras.close(); });
-    var msg = { ready: '[A] CAST THE LINE', cast: '', wait: 'WAITING FOR A BITE...', bite: '[A] NOW! HOOK IT!', fight: 'HOLD [A] REEL + HOLD L/R AGAINST IT' }[F.phase];
-    if (F.phase === 'fight') {
-      var hh = Extras.util.held();
-      if (F.grace > 0) msg = 'HOOKED! GET READY...';
-      else {
-        var counterNow = (F.pull > 0 && hh.left) || (F.pull < 0 && hh.right);
-        msg = (F.hard ? 'HARD PULL! ' : '') + (F.pull > 0 ? 'HOLD LEFT' : 'HOLD RIGHT') + (counterNow ? ' - GOOD' : ' AGAINST IT') + ' + REEL';
-      }
-    }
-    var msgCol = F.phase === 'bite' || (F.phase === 'fight' && F.grace <= 0 && F.hard) ? 'red' : 'ink';
-    if (msg && port) msg = msg.replace(' AGAINST IT', ' AGAINST');
+    var msg = { ready: '[A] CAST THE LINE', cast: '', wait: 'WAITING FOR A BITE...', bite: '[A] NOW! HOOK IT!', fight: '' }[F.phase];
+    var msgCol = F.phase === 'bite' ? 'red' : 'ink';
     if (msg) {
       if (port) { Art.panel(ctx, PX(8), PY(292), 464, 24, 'parch'); Art.text(ctx, Viewport.clipText(msg, 38), PX(240), PY(298), { color: msgCol, align: 'center', shadow: null, scale: 2 }); }
       else { Art.panel(ctx, PX(108), PY(288), 264, 18, 'parch'); T(ctx, msg, PX(240), PY(293), msgCol, 'center', null); }
@@ -577,53 +772,77 @@
       T(ctx, 'CAST POWER', PX(240), PY(252), 'grey', 'center');
     }
     if (F.phase === 'fight') {
-      if (port) {
-        /* tall phone: 2x tension/fish meters top-left and 2x full-width counter cues above the bobber */
-        var hpT = Extras.util.held(), ctrP = (F.pull > 0 && hpT.left) || (F.pull < 0 && hpT.right), wrongP = (F.pull > 0 && hpT.right) || (F.pull < 0 && hpT.left);
-        var dangerP = F.tension > 0.82, slackP = F.tension < 0.15, blP = Math.floor(t * 9) % 2;
-        Art.panel(ctx, 8, 72, 216, 64, 'dark');
-        Art.text(ctx, 'LINE', 14, 79, { color: 'white', scale: 2, shadow: 'dark' });
-        R(ctx, 76, 79, 138, 10, '#0c141c'); R(ctx, 78, 81, Math.max(1, Math.round(134 * F.tension)), 6, dangerP ? (blP ? '#ff3a2a' : '#c1121f') : F.tension < 0.15 ? '#adb5bd' : '#52b788');
-        R(ctx, 78 + Math.round(134 * 0.82), 78, 1, 12, '#fff6d8');   /* snap threshold tick */
-        Art.text(ctx, 'FISH', 14, 99, { color: 'white', scale: 2, shadow: 'dark' });
-        R(ctx, 76, 99, 138, 10, '#0c141c'); R(ctx, 78, 101, Math.max(1, Math.round(134 * F.prog)), 6, '#f9c74f');
-        if (F.grace > 0) R(ctx, 78, 113, Math.round(134 * (F.grace / 1.15)), 3, '#90e0ef');
-        var cueP = F.grace > 0 ? 'SETTLING...' : dangerP ? 'SNAP RISK!' : slackP ? 'SLACK - REEL!' : ctrP ? 'GOOD COUNTER!' : wrongP ? 'WRONG WAY!' : F.hard ? 'HARD PULL - EASE!' : 'HOLD AGAINST IT';
-        Art.text(ctx, cueP, 14, 121, { color: F.grace > 0 ? 'teal' : dangerP ? 'red' : slackP ? 'grey' : ctrP ? 'green' : wrongP ? 'gold' : 'white', scale: 2, shadow: 'dark' });
-        /* direction follows F.pull in every state, hard pull included */
-        var pTxt2 = F.grace > 0 ? 'SETTLING... HOLD [A]' : ((F.hard ? 'HARD PULL - ' : (F.pull > 0 ? 'PULLS RIGHT - ' : 'PULLS LEFT - ')) + (F.pull > 0 ? 'HOLD LEFT' : 'HOLD RIGHT'));
-        Art.panel(ctx, PX(8), PY(122), 464, 24, 'dark');
-        Art.text(ctx, pTxt2, PX(232), PY(128), { color: F.grace > 0 ? 'teal' : dangerP ? 'red' : ctrP ? 'green' : F.hard ? 'gold' : 'gold', align: 'center', scale: 2, shadow: 'dark' });
-        /* solid pull arrow at the panel's right end: points the way the fish pulls, pulsing on a hard pull */
-        var adx = F.pull > 0 ? 1 : -1, aHot = F.hard && (Math.floor(t * 9) % 2 === 0);
-        for (var pa = 0; pa < 4; pa++) { var pah = 14 - pa * 2; R(ctx, 414 + adx * pa * 4 - (adx < 0 ? 3 : 0), PY(134) - Math.round(pah / 2), 3, pah, pa === 0 ? (aHot ? '#ff3a2a' : '#f9c74f') : '#c1121f'); }
-        R(ctx, adx > 0 ? 432 : 412, PY(132), 14, 4, aHot ? '#ff3a2a' : (F.hard ? '#c1121f' : '#f9c74f'));
-        Art.panel(ctx, PX(8), PY(148), 464, 22, 'parch');
-        Art.text(ctx, 'HOLD [A] TO REEL - WATCH FISH', PX(240), PY(154), { color: 'ink', align: 'center', shadow: null, scale: 2 });
-      } else {
-        var fx0 = PX(180), fy0 = PY(38);
-        var hpL = Extras.util.held(), ctrL = (F.pull > 0 && hpL.left) || (F.pull < 0 && hpL.right), wrongL = (F.pull > 0 && hpL.right) || (F.pull < 0 && hpL.left);
-        var dangerL = F.tension > 0.82, slackL = F.tension < 0.15, blL = Math.floor(t * 9) % 2;
-        Art.panel(ctx, fx0, fy0, 120, 54, 'dark');
-        T(ctx, 'LINE', fx0 + 6, fy0 + 5, 'white', 'left'); R(ctx, fx0 + 34, fy0 + 5, 78, 7, '#0c141c');
-        R(ctx, fx0 + 35, fy0 + 6, Math.max(1, Math.round(76 * F.tension)), 5, dangerL ? (blL ? '#ff3a2a' : '#c1121f') : F.tension < 0.15 ? '#adb5bd' : '#52b788');
-        R(ctx, fx0 + 35 + Math.round(76 * 0.82), fy0 + 4, 1, 9, '#fff6d8');
-        T(ctx, 'FISH', fx0 + 6, fy0 + 19, 'white', 'left'); R(ctx, fx0 + 34, fy0 + 20, 78, 7, '#0c141c'); R(ctx, fx0 + 35, fy0 + 21, Math.max(1, Math.round(76 * F.prog)), 5, '#f9c74f');
-        if (F.grace > 0) R(ctx, fx0 + 36, fy0 + 30, Math.round(74 * (F.grace / 1.15)), 2, '#90e0ef');
-        var cueL = F.grace > 0 ? 'SETTLING...' : dangerL ? 'SNAP RISK!' : slackL ? 'SLACK - REEL!' : ctrL ? 'GOOD COUNTER!' : wrongL ? 'WRONG WAY!' : F.hard ? 'HARD PULL - EASE!' : 'HOLD AGAINST IT';
-        T(ctx, cueL, fx0 + 6, fy0 + 39, F.grace > 0 ? 'teal' : dangerL ? 'red' : slackL ? 'grey' : ctrL ? 'green' : wrongL ? 'gold' : 'white', 'left');
-        /* big directional pull arrow + clear one-line counter instruction */
-        var ax = F.pull > 0 ? PX(340) : PX(140), dir = F.pull > 0 ? 1 : -1, aHotL = F.hard && (Math.floor(t * 9) % 2 === 0);
-        for (var a = 0; a < 4; a++) {
-          var ah = 14 - a * 2;
-          R(ctx, ax + dir * a * 4, PY(108) - Math.round(ah / 2), 3, ah, a === 0 ? (aHotL ? '#ff3a2a' : '#f9c74f') : '#c1121f');
+      /* ONE directional pull banner + the LINE/FISH gauge panel: no stacked repeat prompts */
+      var hpAll = Extras.util.held(), ctr = (F.pull > 0 && hpAll.left) || (F.pull < 0 && hpAll.right), wrong = (F.pull > 0 && hpAll.right) || (F.pull < 0 && hpAll.left);
+      var danger = F.tension > 0.82, slack = F.tension < 0.15, bl = Math.floor(t * 9) % 2;
+      var holdWord = F.pull > 0 ? 'LEFT' : 'RIGHT';
+      var banners = F.grace > 0 ? 'GET READY...' : F.hard ? 'HARD PULL - HOLD ' + holdWord : ctr ? 'HOLD ' + holdWord + ' - GOOD!' : 'HOLD ' + holdWord + ' + [A] TO REEL';
+      var bCol = F.grace > 0 ? 'teal' : danger ? (bl ? 'white' : 'gold') : ctr ? 'green' : F.hard ? 'gold' : 'white';
+      /* pixel arrow helper: points the way the fish pulls, pulsing on a hard pull */
+      var arrow = function (tipX, tipY, dir, hot, k) {
+        var shaftW = 16 * k, shaftH = 6 * k, headW = 12 * k, headH = 6 * k, sx = dir > 0 ? tipX - shaftW - headW + 2 : tipX + headW - 2;
+        R(ctx, sx - 1, tipY - shaftH / 2 - 1, shaftW + 2, shaftH + 2, '#10141f');
+        R(ctx, sx, tipY - shaftH / 2, shaftW, shaftH, hot ? '#fff1c9' : '#f9c74f');
+        R(ctx, sx + 1, tipY + shaftH / 2 - 1, shaftW - 1, 1, '#8a4a12');
+        for (var i = 0; i <= headW; i++) {
+          var hw = Math.round(i * headH / headW);
+          var hx = dir > 0 ? tipX - headW + i : tipX + headW - i;
+          R(ctx, hx, tipY - hw - 1, 1, hw * 2 + 3, '#10141f');
         }
-        R(ctx, ax + dir * 18, PY(106), 14, 4, aHotL ? '#ff3a2a' : (F.hard ? '#c1121f' : '#f9c74f'));
-        Art.panel(ctx, PX(114), PY(126), 252, 18, 'dark');
-        var pTxt = F.grace > 0 ? 'SETTLING... HOLD [A] TO REEL' : ((F.hard ? 'HARD PULL ' + (F.pull > 0 ? 'RIGHT' : 'LEFT') : (F.pull > 0 ? 'PULLS RIGHT' : 'PULLS LEFT')) + (F.pull > 0 ? ' - HOLD LEFT' : ' - HOLD RIGHT'));
-        T(ctx, pTxt, PX(240), PY(132), F.grace > 0 ? 'teal' : dangerL ? 'red' : ctrL ? 'green' : 'gold', 'center');
-        Art.panel(ctx, PX(114), PY(148), 252, 16, 'parch');
-        T(ctx, 'HOLD [A] TO REEL - WATCH LINE AND FISH', PX(240), PY(153), 'ink', 'center', null);
+        for (var j = 1; j <= headW - 1; j++) {
+          var hw2 = Math.round(j * headH / headW);
+          var hx2 = dir > 0 ? tipX - headW + j : tipX + headW - j;
+          R(ctx, hx2, tipY - hw2, 1, hw2 * 2 + 1, j > headW - 4 ? (hot ? '#fff1c9' : '#ffd166') : (hot ? '#fff1c9' : '#f9c74f'));
+          R(ctx, hx2, tipY + hw2, 1, 1, '#8a4a12');
+        }
+        R(ctx, tipX, tipY, 1, 1, '#10141f');
+      };
+      if (port) {
+        /* tall phone: 2x LINE/FISH gauge top-left, one full-width directional banner above the scene */
+        Art.panel(ctx, 8, 72, 216, 66, 'dark');
+        Art.text(ctx, 'LINE', 14, 75, { color: 'white', scale: 2, shadow: 'dark' });
+        R(ctx, 76, 76, 138, 10, '#0c141c'); R(ctx, 78, 78, Math.max(1, Math.round(134 * F.tension)), 6, danger ? (bl ? '#ff3a2a' : '#c1121f') : slack ? '#adb5bd' : '#52b788');
+        R(ctx, 78 + Math.round(134 * 0.82), 75, 1, 12, '#fff6d8');   /* snap threshold tick */
+        Art.text(ctx, 'FISH', 14, 90, { color: 'white', scale: 2, shadow: 'dark' });
+        R(ctx, 76, 91, 138, 10, '#0c141c'); R(ctx, 78, 93, Math.max(1, Math.round(134 * F.prog)), 6, '#f9c74f');
+        if (F.grace > 0) R(ctx, 78, 104, Math.round(134 * (F.grace / 1.15)), 3, '#90e0ef');
+        if (danger) {
+          /* bright outlined SNAP RISK! chip: high contrast on dark slate, inside the panel padding */
+          var cwD = Art.textWidth('SNAP RISK!', 2) + 12;
+          R(ctx, 12, 108, cwD + 2, 20, bl ? '#fff1c9' : '#ff6a4a');
+          R(ctx, 13, 109, cwD, 18, bl ? '#c1121f' : '#7a1410');
+          R(ctx, 13, 109, cwD, 2, bl ? '#fff1c9' : '#ff8a5a');
+          Art.text(ctx, 'SNAP RISK!', 19, 111, { color: bl ? '#fffbe6' : '#ffd166', scale: 2, shadow: 'dark' });
+        } else {
+          var cueP = F.grace > 0 ? 'SETTLING...' : slack ? 'SLACK - REEL!' : ctr ? 'GOOD COUNTER!' : wrong ? 'WRONG WAY!' : F.hard ? 'HARD PULL!' : 'HOLD STEADY';
+          Art.text(ctx, cueP, 14, 111, { color: F.grace > 0 ? 'teal' : slack ? 'steel' : ctr ? 'green' : wrong ? 'gold' : 'white', scale: 2, shadow: 'dark' });
+        }
+        Art.panel(ctx, PX(8), PY(122), 464, 32, 'dark');
+        R(ctx, PX(12), PY(126), 456, 1, bCol === 'white' ? '#f9c74f' : '#3a5a70');
+        Art.text(ctx, banners, PX(232), PY(131), { color: bCol, align: 'center', scale: 2, shadow: 'dark' });
+        arrow(F.pull > 0 ? PX(462) : PX(18), PY(138), F.pull > 0 ? 1 : -1, F.hard && bl, 2);
+      } else {
+        /* landscape: gauge panel top-centre, one banner under it with the pull arrow */
+        var fx0 = PX(176), fy0 = PY(36);
+        Art.panel(ctx, fx0, fy0, 128, 66, 'dark');
+        T(ctx, 'LINE', fx0 + 7, fy0 + 6, 'white', 'left'); R(ctx, fx0 + 36, fy0 + 6, 84, 7, '#0c141c');
+        R(ctx, fx0 + 37, fy0 + 7, Math.max(1, Math.round(82 * F.tension)), 5, danger ? (bl ? '#ff3a2a' : '#c1121f') : slack ? '#adb5bd' : '#52b788');
+        R(ctx, fx0 + 37 + Math.round(82 * 0.82), fy0 + 5, 1, 9, '#fff6d8');
+        T(ctx, 'FISH', fx0 + 7, fy0 + 20, 'white', 'left'); R(ctx, fx0 + 36, fy0 + 21, 84, 7, '#0c141c'); R(ctx, fx0 + 37, fy0 + 22, Math.max(1, Math.round(82 * F.prog)), 5, '#f9c74f');
+        if (F.grace > 0) R(ctx, fx0 + 38, fy0 + 31, Math.round(80 * (F.grace / 1.15)), 2, '#90e0ef');
+        if (danger) {
+          var cwD2 = Art.textWidth('SNAP RISK!', 1) + 10;
+          R(ctx, fx0 + 6, fy0 + 38, cwD2 + 2, 15, bl ? '#fff1c9' : '#ff6a4a'); R(ctx, fx0 + 7, fy0 + 39, cwD2, 13, bl ? '#c1121f' : '#7a1410');
+          R(ctx, fx0 + 7, fy0 + 39, cwD2, 2, bl ? '#fff1c9' : '#ff8a5a');
+          T(ctx, 'SNAP RISK!', fx0 + 12, fy0 + 42, bl ? 'white' : 'gold', 'left', 'dark');
+        } else {
+          var cueL = F.grace > 0 ? 'SETTLING...' : slack ? 'SLACK - REEL!' : ctr ? 'GOOD COUNTER!' : wrong ? 'WRONG WAY!' : F.hard ? 'HARD PULL!' : 'HOLD STEADY';
+          T(ctx, cueL, fx0 + 7, fy0 + 42, F.grace > 0 ? 'teal' : slack ? 'steel' : ctr ? 'green' : wrong ? 'gold' : 'white', 'left');
+        }
+        Art.panel(ctx, PX(104), PY(126), 272, 22, 'dark');
+        R(ctx, PX(108), PY(129), 264, 1, '#3a5a70');
+        T(ctx, banners, PX(240), PY(133), bCol, 'center', 'dark');
+        arrow(F.pull > 0 ? PX(372) : PX(108), PY(137), F.pull > 0 ? 1 : -1, F.hard && bl, 1);
       }
     }
   };
@@ -727,6 +946,26 @@
       }
       g.fillStyle = '#14100c'; g.fillRect(91, 11, 11, 18); g.fillStyle = '#3a2414'; g.fillRect(92, 12, 9, 4); g.fillStyle = '#f4ecd8'; g.fillRect(94, 16, 5, 9); g.fillStyle = '#ffd166'; g.fillRect(95, 17, 3, 7); g.fillStyle = '#fffbe0'; g.fillRect(96, 19, 1, 4);
       g.fillStyle = '#5f3c20'; g.fillRect(92, 26, 9, 3); g.fillStyle = '#8a5a30'; g.fillRect(93, 26, 5, 1); g.fillStyle = '#14100c'; g.fillRect(96, 9, 1, 3);
+      /* fish crate with ice and a tail poking out */
+      g.fillStyle = '#14100c'; g.fillRect(4, 26, 25, 21);
+      fBox(g, 5, 27, 22, 18, FWD, 2);
+      g.fillStyle = '#120b07'; g.fillRect(5, 34, 22, 1); g.fillRect(5, 41, 22, 1);
+      fDith(g, 'rgba(6,4,2,.35)', 6, 39, 20, 5, 0);
+      g.fillStyle = '#c9a35f'; g.fillRect(8, 30, 2, 2); g.fillRect(21, 28, 2, 5); fP(g, '#fff3b0', 8, 30);
+      for (var ic = 0; ic < 4; ic++) { fP(g, '#caf0f8', 12 + ic * 3, 28 + (ic & 1)); fP(g, '#eafcff', 13 + ic * 3, 28); }
+      g.fillStyle = '#d8c8a0'; g.fillRect(18, 20, 2, 6); g.fillStyle = '#8a7a5a'; g.fillRect(20, 19, 2, 5); g.fillStyle = '#14100c'; g.fillRect(17, 19, 6, 1);
+      /* coiled dock rope */
+      [0, 1, 2].forEach(function (rr) {
+        for (var a2 = 0; a2 < 44; a2++) {
+          var an = a2 / 44 * Math.PI * 2, qx = Math.round(80 + Math.cos(an) * (16 - rr * 4)), qy = Math.round(51 + Math.sin(an) * (6 - rr * 1.5) + rr);
+          fP(g, '#14100c', qx + 1, qy + 1);
+        }
+        for (var a3 = 0; a3 < 44; a3++) {
+          var an2 = a3 / 44 * Math.PI * 2, qx2 = Math.round(80 + Math.cos(an2) * (16 - rr * 4)), qy2 = Math.round(51 + Math.sin(an2) * (6 - rr * 1.5) + rr);
+          fP(g, a3 % 5 < 2 ? '#e0c080' : '#c9a35f', qx2, qy2);
+        }
+      });
+      g.fillStyle = '#14100c'; g.fillRect(95, 53, 9, 3); g.fillStyle = '#c9a35f'; g.fillRect(96, 53, 7, 2); fP(g, '#e0c080', 97, 53);
     });
   }
   function bobberSprite(f, tense) {
@@ -772,8 +1011,53 @@
       }
     }, false);
   }
+  function pilingsSprite() {
+    return fBake('pilings', 112, 70, function (g) {
+      /* diagonal cross brace behind the posts */
+      for (var q = 0; q < 32; q++) { fP(g, FBP[0], 15 + q, 34 + Math.round(q * 0.6)); fP(g, FBP[1], 14 + q, 32 + Math.round(q * 0.6)); fP(g, FBP[2], 14 + q, 31 + Math.round(q * 0.6)); }
+      var posts = [[6, 20, 8], [44, 34, 9], [82, 12, 8]]; /* x, top, w */
+      posts.forEach(function (pt, pi) {
+        fBox(g, pt[0], pt[1], pt[2], 70 - pt[1], FBP, pi + 1);
+        g.fillStyle = FBP[3]; g.fillRect(pt[0] + 1, pt[1], 1, 70 - pt[1] - 2);
+        g.fillStyle = FBP[0]; g.fillRect(pt[0] + pt[2] - 2, pt[1] + 1, 2, 70 - pt[1] - 2);
+        /* lip cap, rope lashing, barnacles and moss */
+        g.fillStyle = '#14100c'; g.fillRect(pt[0] - 1, pt[1], pt[2] + 2, 2); g.fillStyle = FBP[3]; g.fillRect(pt[0], pt[1] + 1, pt[2], 1);
+        g.fillStyle = '#14100c'; g.fillRect(pt[0] - 1, pt[1] + 7, pt[2] + 2, 4); g.fillStyle = '#c9a35f'; g.fillRect(pt[0], pt[1] + 8, pt[2], 2); fP(g, '#e0c080', pt[0] + 1, pt[1] + 8);
+        fP(g, '#8a8270', pt[0] + 2, pt[1] + 24 + pi * 3); fP(g, '#d8d0b8', pt[0] + 2, pt[1] + 23 + pi * 3);
+        fP(g, '#2b3a34', pt[0] + 4, pt[1] + 36); fP(g, '#4a6a5a', pt[0] + 4, pt[1] + 37);
+        fP(g, '#2b3a34', pt[0] + 3, pt[1] + 46 - pi * 2); fP(g, '#4a6a5a', pt[0] + 4, pt[1] + 46 - pi * 2);
+      });
+    });
+  }
   function drawRail(ctx, t) {
+    /* warm flickering lantern halo behind the pier (Bayer-dithered pool) */
+    var lk = Math.floor(t * 7) % 2;
+    for (var gy2 = 0; gy2 < 48; gy2++) for (var gx2 = 0; gx2 < 48; gx2++) {
+      var dx2 = gx2 - 24, dy2 = gy2 - 22, dd2 = Math.sqrt(dx2 * dx2 + dy2 * dy2);
+      if (dd2 > 23) continue;
+      if (bayAt(94 + gx2, 234 + gy2) < Math.round((1 - dd2 / 23) * (lk ? 7 : 6))) {
+        ctx.fillStyle = dd2 < 11 ? 'rgba(255,214,120,.36)' : 'rgba(255,158,40,.20)';
+        ctx.fillRect(72 + gx2, 236 + gy2, 1, 1);
+      }
+    }
     ctx.drawImage(pierSprite(), 0, 242);
+    ctx.drawImage(pilingsSprite(), 184, 252);
+    /* shoreline surf foam: dithered wash along the pier edge */
+    for (var wy = 296; wy < 320; wy += 2) {
+      var wxs = 177 + Math.sin(t * 2.2 + wy * 0.37) * 4 + (wy - 296) * 0.08;
+      R(ctx, Math.round(wxs), wy, 2 + ((wy >> 1) & 1), 1, (Math.floor(t * 3 + wy) & 1) ? '#eafcff' : '#9fd8e6');
+      if ((wy & 3) === 0) R(ctx, Math.round(wxs) - 2, wy + 1, 2, 1, '#5fa8c8');
+    }
+    /* surf rings lapping around each piling base + dark waterline collar */
+    [[194, 311], [232, 315], [270, 308]].forEach(function (pl, pi) {
+      var lap = Math.round(Math.sin(t * 2.4 + pi * 1.9) * 1);
+      R(ctx, pl[0] - 6, pl[1] + lap, 13, 2, '#0a1526');
+      for (var k = 0; k < 26; k++) {
+        var an = k / 26 * Math.PI * 2, qx = Math.round(pl[0] + Math.cos(an) * (9 + Math.sin(t * 2 + pi) * 1.5)), qy = Math.round(pl[1] + lap + 1 + Math.sin(an) * 2.4);
+        if (bayAt(qx, qy) < 9) fP(ctx, k % 3 ? '#caf0f8' : '#fff6e0', qx, qy);
+      }
+      if ((Math.floor(t * 3 + pi) & 1)) fP(ctx, '#eafcff', pl[0] - 7 - pi, pl[1] + lap);
+    });
     for (var i = 0; i < 9; i++) {
       var px = 2 + i * 19 + Math.round(Math.sin(t * 1.6 + i) * 3), py = 316 - (i & 1) * 2;
       fP(ctx, (Math.floor(t * 2.2) + i) & 1 ? '#caf0f8' : '#7fd8ee', px, py); fP(ctx, '#eafcff', px + 1, py);
@@ -1519,6 +1803,16 @@
     var ff = Math.floor(t * 9) % 4;
     ctx.drawImage(stoveFire(ff), 122, 350, 100, 68);
     ctx.drawImage(stoveGrate(), 120, 352, 98, 68);
+    /* ember glow: Bayer-dithered warm pool spilling from the firebox under the skillet */
+    var stM = Q.pan ? stageOf(Q.pan.t) : 0, embM = Math.floor(t * 8) % 2;
+    for (var eyq = 0; eyq < 120; eyq++) for (var exq = 0; exq < 190; exq++) {
+      var edq = Math.sqrt((exq - 95) * (exq - 95) * 0.42 + (eyq - 56) * (eyq - 56)) / 58;
+      if (edq > 1) continue;
+      if (bayAt(96 + exq, 330 + eyq) < Math.round((1 - edq) * (stM >= 3 ? 8 : stM === 2 ? 7 : 6))) {
+        ctx.fillStyle = edq < 0.4 ? (embM ? 'rgba(255,196,96,.32)' : 'rgba(255,150,50,.24)') : 'rgba(255,120,36,.15)';
+        ctx.fillRect(90 + exq, 322 + eyq, 1, 1);
+      }
+    }
     var panBurn = Q.pan && stageOf(Q.pan.t) === 3;
     ctx.drawImage(skilletRound(), 166, 306);
     if (panBurn) { ctx.globalAlpha = 0.35; fBox(ctx, 212, 368, 84, 58, ['#1a0e08', '#2a1a12', '#3a2418', '#4a2f1e'], 1); ctx.globalAlpha = 1; }
@@ -1526,22 +1820,28 @@
       var st = stageOf(Q.pan.t);
       ctx.save(); ctx.translate(254, 396); ctx.scale(3, 3); drawFood(ctx, 0, 0, Q.pan.e, st, t); ctx.restore();
       var burn = st === 3;
-      for (var w = 0; w < 9; w++) {
-        var ph = (t * 0.42 + w / 9) % 1;
+      for (var w = 0; w < 11; w++) {
+        var ph = (t * 0.42 + w / 11) % 1;
         var wx = Math.round(254 + Math.sin(t * 1.8 + w * 1.3) * (22 + ph * 18) + (w % 3 - 1) * 22);
-        var wy = Math.round(372 - ph * 120);
-        var pc = burn ? (ph < 0.5 ? '#4a4f57' : '#2a2f38') : (ph < 0.4 ? '#f4f7ff' : ph < 0.75 ? '#c8dbe4' : '#8fa9b8');
-        var sz = ph < 0.3 ? 4 : ph < 0.65 ? 6 : 8;
+        var wy = Math.round(374 - ph * 110);
+        var pc = burn ? (ph < 0.5 ? '#6a707a' : '#3a404a') : (ph < 0.4 ? '#f8fbff' : ph < 0.75 ? '#c8dbe4' : '#8fa9b8');
+        var sz = ph < 0.3 ? 4 : ph < 0.65 ? 6 : 9;
         for (var yy = 0; yy < sz; yy++) for (var xx = 0; xx < sz; xx++) {
           if (((xx + yy + w) & 1) === 0 || ph < 0.3) R(ctx, pc, wx + xx - (sz >> 1), wy + yy - (sz >> 1), 1, 1);
         }
       }
-      for (var sp = 0; sp < 9; sp++) {
+      for (var sp = 0; sp < 12; sp++) {
         var spp = (t * 2.2 + sp * 0.17) % 1;
         var spx = 254 + Math.round(Math.cos(sp * 2.3) * (36 + sp * 4) * spp) + Math.round(Math.sin(t * 5 + sp) * 4);
-        var spy = 392 - Math.round(Math.sin(spp * Math.PI) * (26 + (sp % 3) * 10));
-        if (sp % 2) R(ctx, spp < 0.5 ? '#fff275' : '#ff9e1b', spx, spy, 2, 2);
+        var spy = 394 - Math.round(Math.sin(spp * Math.PI) * (28 + (sp % 3) * 11));
+        if (sp % 2) R(ctx, spp < 0.5 ? '#fffbe0' : '#ff9e1b', spx, spy, 2, 2);
         else R(ctx, spp < 0.5 ? '#ffffff' : '#ffd166', spx, spy, 1, 1);
+      }
+      /* firebox ember pops */
+      for (var ef = 0; ef < 6; ef++) {
+        var efp = (t * (1.5 + ef * 0.13) + ef * 0.29) % 1;
+        var efx = 150 + ((ef * 23) % 110) + Math.round(Math.sin(t * 5 + ef) * 5), efy = 404 - Math.round(efp * 46);
+        R(ctx, efx, efy, efp < 0.5 ? 2 : 1, efp < 0.5 ? 2 : 1, efp < 0.4 ? '#fffbe0' : efp < 0.75 ? '#ffd166' : '#ff7a1a');
       }
     }
     /* stage readout above the range: flashes on each doneness change and blinks in the golden/burnt window */
@@ -1583,8 +1883,18 @@
       R(ctx, px2 - 2, barY - 6, 5, barH + 12, '#10141f'); R(ctx, px2 - 1, barY - 5, 3, barH + 10, '#ffffff');
     }
     var msgColM = Q.msg && /BURN|CINDER|NOTHING RAW/.test(Q.msg) ? 'red' : 'gold';
-    if (Q.msgT > 0) MT(Viewport.clipText(Q.msg, 34), 240, 610, msgColM, 'center', 'dark');
-    else MT(Q.pan ? (stNow === 2 ? 'NOW: PULL IT' : stNow === 3 ? 'BURNT - PULL IT OUT' : stNow === 1 ? 'SEARING - WAIT FOR GOLD' : 'WAIT FOR GOLDEN') : 'TAP PLACE PAN TO COOK', 240, 610, stNow === 3 ? 'red' : stNow === 2 ? 'gold' : 'steel', 'center', 'dark');
+    if (Q.msgT > 0) {
+      if (/BURN/.test(Q.msg || '')) {
+        var bmTxt = Viewport.clipText(Q.msg, 34), bwM = Math.min(440, Art.textWidth(bmTxt, 2) + 28), bxM = 240 - Math.round(bwM / 2), blM = Math.floor(t * 8) % 2;
+        R(ctx, bxM - 2, 604, bwM + 4, 26, '#10141f');
+        R(ctx, bxM, 606, bwM, 22, blM ? '#a3160f' : '#7a1410');
+        R(ctx, bxM, 606, bwM, 2, blM ? '#ff8a5a' : '#ff5a3a'); R(ctx, bxM, 626, bwM, 1, '#3a0906');
+        MT(bmTxt, 240, 610, blM ? 'white' : 'gold', 'center', 'dark');
+      } else MT(Viewport.clipText(Q.msg, 34), 240, 610, msgColM, 'center', 'dark');
+    } else if (stNow === 3 && Q.pan) {
+      var blI = Math.floor(t * 6) % 2;
+      MT('BURNT - PULL IT OUT', 240, 610, blI ? 'white' : 'gold', 'center', 'red');
+    } else MT(Q.pan ? (stNow === 2 ? 'NOW: PULL IT' : stNow === 1 ? 'SEARING - WAIT FOR GOLD' : 'WAIT FOR GOLDEN') : 'TAP PLACE PAN TO COOK', 240, 610, stNow === 2 ? 'gold' : 'steel', 'center', 'dark');
     /* raw stores picker */
     Art.panel(ctx, 8, 642, 464, 126, 'dark');
     MT('RAW STORES (L/R)', 20, 650, 'teal', 'left', 'dark');
@@ -1657,6 +1967,16 @@
     var ff = Math.floor(t * 9) % 4;
     ctx.drawImage(stoveFire(ff), 339, 186);
     ctx.drawImage(stoveGrate(), 337, 184);
+    /* ember glow: Bayer-dithered heat breathing out of the firebox and licking under the skillet */
+    var stEg = Q.pan ? stageOf(Q.pan.t) : 0, emb = Math.floor(t * 8) % 2;
+    for (var eyp = 0; eyp < 50; eyp++) for (var exp = 0; exp < 72; exp++) {
+      var edp = Math.sqrt((exp - 36) * (exp - 36) * 0.4 + (eyp - 24) * (eyp - 24)) / 25;
+      if (edp > 1) continue;
+      if (bayAt(332 + exp, 180 + eyp) < Math.round((1 - edp) * (stEg >= 3 ? 8 : stEg === 2 ? 7 : 6))) {
+        ctx.fillStyle = edp < 0.42 ? (emb ? 'rgba(255,196,96,.36)' : 'rgba(255,150,50,.28)') : 'rgba(255,120,36,.17)';
+        ctx.fillRect(330 + exp, 178 + eyp, 1, 1);
+      }
+    }
     /* cast-iron skillet with simmering food */
     ctx.drawImage(skilletSprite(), 358, 206);
     if (Q.pan) {
@@ -1674,9 +1994,24 @@
         var bph = (t * 3 + bb * 0.37) % 1, bx2 = 368 + ((bb * 11 + Math.floor(t * 3 + bb)) % 48), by2 = 222 - Math.round(bph * 3);
         if (bph < 0.7) { R(ctx, bx2, by2, 2, 1, '#fff3b0'); if (bph > 0.5) R(ctx, bx2, by2 - 1, 1, 1, '#ffd166'); }
       }
-      for (var sp = 0; sp < 5; sp++) {
-        var spp = (t * 2.4 + sp * 0.23) % 1, spx = 392 + Math.round((sp - 2) * 9 * spp) + Math.round(Math.sin(sp * 3.1) * 4), spy = 218 - Math.round(Math.sin(spp * Math.PI) * (10 + (sp % 2) * 6));
-        R(ctx, spx, spy, 1, 1, spp < 0.5 ? '#fff275' : '#ff9e1b');
+      for (var sp = 0; sp < 6; sp++) {
+        var spp = (t * 2.4 + sp * 0.23) % 1, spx = 392 + Math.round((sp - 2) * 9 * spp) + Math.round(Math.sin(sp * 3.1) * 4), spy = 214 - Math.round(Math.sin(spp * Math.PI) * (11 + (sp % 2) * 7));
+        R(ctx, spx, spy, 1, 1, spp < 0.5 ? '#fffbe0' : '#ff9e1b');
+        if (sp % 2 === 0) fP(ctx, spp < 0.5 ? '#ffd166' : '#ff7a1a', spx + 1, spy + 1);
+      }
+      /* rising pixel steam wisps: thicker and greyer as the pan heats to burnt */
+      var stL = stageOf(Q.pan.t), boil = stL >= 3 ? 10 : stL === 2 ? 9 : stL === 1 ? 7 : 5;
+      for (var sw2 = 0; sw2 < 7; sw2++) {
+        var wph = (t * (0.34 + stL * 0.06) + sw2 / 7) % 1;
+        var wxL = Math.round(388 + Math.sin(t * 1.7 + sw2 * 1.9) * (6 + wph * 14) + (sw2 % 3 - 1) * 8), wyL = Math.round(208 - wph * 54);
+        var wc = stL >= 3 ? (wph < 0.45 ? '#6a707a' : '#3a404a') : (wph < 0.35 ? '#f4f7ff' : wph < 0.7 ? '#c8dbe4' : '#8fa9b8');
+        var wsz = wph < 0.3 ? 2 : wph < 0.65 ? 3 : 4;
+        for (var vy = 0; vy < wsz; vy++) for (var vx = 0; vx < wsz; vx++) if (((vx + vy + sw2) & 1) === 0 || wph < 0.3) R(ctx, wxL + vx - (wsz >> 1), wyL + vy - (wsz >> 1), 1, 1, wc);
+      }
+      for (var em2 = 0; em2 < boil; em2++) {
+        var eph = (t * (1.7 + em2 * 0.11) + em2 * 0.23) % 1;
+        var emx = Math.round(359 + ((em2 * 13) % 64) + Math.sin(t * 4 + em2) * 3), emy = Math.round(224 - eph * 24);
+        R(ctx, emx, emy, 1, 1, eph < 0.4 ? '#fffbe0' : eph < 0.75 ? '#ffd166' : '#ff7a1a');
       }
     }
     /* stage readout badge by the stove: flashes on stage change, blinks on GOLDEN/BURNT */
@@ -1685,14 +2020,18 @@
       var stCueL = ['RAW', 'SEARED', 'GOLDEN - PULL!', 'BURNT!'][stNowL];
       var hotL = stNowL === 2 && Math.floor(t * 8) % 2 === 0;
       var gcolL = stNowL === 3 ? 'red' : hotL ? 'white' : 'gold';
-      var gwL = Art.textWidth(stCueL, 1) + 16;
-      Art.panel(ctx, 340 - Math.round(gwL / 2), 128, gwL, 20, 'hud');
-      T(ctx, stCueL, 340, 132, gcolL, 'center', 'dark');
+      var gwL = Art.textWidth(stCueL, 1) + 20, gcx = 408, gcy = 78;
+      /* wall space above the stove, clear of the flue/pipe seam, the lantern and the message ribbon */
+      Art.panel(ctx, gcx - Math.round(gwL / 2), gcy, gwL, 20, 'hud');
+      T(ctx, stCueL, gcx, gcy + 4, gcolL, 'center', 'dark');
+      /* little brass pointer chevrons down toward the stove */
+      for (var pc2 = 0; pc2 < 3; pc2++) fP(ctx, pc2 === 1 ? '#fff6d8' : '#c9a227', gcx - 1 + pc2, gcy + 22 + pc2);
     }
     /* stage thermometer */
-    Art.panel(ctx, 262, 228, 124, 68, 'dark');
+    /* stage thermometer (widened so RAW SEAR GOLD BURN keep inner padding) */
+    Art.panel(ctx, 250, 228, 138, 68, 'dark');
     var names = ['RAW', 'SEAR', 'GOLD', 'BURN'], cc = ['#e8b4a0', '#c28a4a', '#f9c74f', '#3a2c24'];
-    var total = 7.6, sx = 268, sw2 = 112;
+    var total = 7.6, sx = 256, sw2 = 126;
     for (var s2 = 0; s2 < 4; s2++) {
       var a0 = STAGE_AT[s2] / total, a1 = (s2 < 3 ? STAGE_AT[s2 + 1] : total) / total;
       var x0 = sx + Math.round(sw2 * a0), x1 = sx + Math.round(sw2 * a1);
@@ -1706,20 +2045,20 @@
         if (gl2) { R(ctx, x0 - 1, 246, 1, 16, '#fff'); R(ctx, x1 - 1, 246, 1, 16, '#fff'); }
       }
       if (stNowL === s2 && s2 === 3) { R(ctx, x0, 247, Math.max(2, x1 - x0 - 1), 1, '#ff3a2a'); R(ctx, x0, 260, Math.max(2, x1 - x0 - 1), 1, '#ff3a2a'); }
-      T(ctx, names[s2], Math.round((x0 + x1) / 2), 264, stNowL === s2 ? (s2 === 2 ? 'gold' : s2 === 3 ? 'red' : 'white') : (s2 === 2 ? 'gold' : 'grey'), 'center');
+      T(ctx, names[s2], Math.round((x0 + x1) / 2), 265, stNowL === s2 ? (s2 === 2 ? 'gold' : s2 === 3 ? 'white' : 'white') : (s2 === 2 ? 'gold' : 'grey'), 'center');
     }
-    if (Q.pan) { var px = sx + Math.round(sw2 * Math.min(1, Q.pan.t / total)); R(ctx, px - 1, 244, 3, 22, '#fff'); }
+    if (Q.pan) { var px = sx + Math.round(sw2 * Math.min(1, Q.pan.t / total)); R(ctx, px - 1, 243, 3, 19, '#fff'); }
     T(ctx, Q.pan ? '[A] PULL IT' : '[A] PLACE IT', 324, 235, 'teal', 'center');
     /* item picker */
-    Art.panel(ctx, 92, 228, 166, 68, 'dark');
+    Art.panel(ctx, 88, 228, 158, 68, 'dark');
     var l = cooklist();
     T(ctx, 'RAW STORES (L/R)', 98, 233, 'teal', 'left');
     if (!l.length) T(ctx, 'NOTHING RAW TO COOK', 98, 258, 'grey', 'left');
     else {
       Q.sel = clamp(Q.sel, 0, l.length - 1);
       var e = l[Q.sel];
-      if (e.kind === 'fish' && BY[e.id]) drawFish(ctx, 118, 262, BY[e.id], e.tr, false, t, 1);
-      else ctx.drawImage(iconSprite(e), 106, 252);
+      if (e.kind === 'fish' && BY[e.id]) drawFish(ctx, 114, 262, BY[e.id], e.tr, false, t, 1);
+      else ctx.drawImage(iconSprite(e), 102, 252);
       T(ctx, itemName(e).slice(0, 18), 98, 243, e.tr ? 'gold' : 'white', 'left');
       var pk = provKind(e);
       T(ctx, pk && Extras.PROV[pk] ? Extras.PROV[pk].name : '', 150, 254, 'green', 'left');
@@ -1736,7 +2075,17 @@
     btn(hot, ctx, 434, 230, 44, 32, 'BACK', function () { Extras.close('deck'); });
     btn(hot, ctx, 388, 266, 44, 32, 'GROG', function () { Rituals.drink(); });
     btn(hot, ctx, 434, 266, 44, 32, 'PLAY', function () { Extras.open('play'); });
-    if (Q.msgT > 0) { Art.panel(ctx, 80, 112, 320, 18, 'parch'); T(ctx, Q.msg, 240, 117, 'ink', 'center', null); }
+    if (Q.msgT > 0) {
+      if (/BURN/.test(Q.msg || '')) {
+        /* bright high-contrast burn warning: dark-red chip, hot top edge, pulsing white/gold text */
+        var bwP = Math.min(330, Art.textWidth(Q.msg, 1) + 24), bxP = 240 - Math.round(bwP / 2), blW = Math.floor(t * 8) % 2;
+        R(ctx, bxP - 2, 110, bwP + 4, 22, '#10141f');
+        R(ctx, bxP, 112, bwP, 18, blW ? '#a3160f' : '#7a1410');
+        R(ctx, bxP, 112, bwP, 2, blW ? '#ff8a5a' : '#ff5a3a'); R(ctx, bxP, 127, bwP, 1, '#3a0906');
+        for (var bd = 0; bd < bwP; bd += 4) fP(ctx, blW ? '#ffd166' : '#fff1c9', bxP + bd + 1, 129);
+        T(ctx, Q.msg, 240, 117, blW ? 'white' : 'gold', 'center', 'dark');
+      } else { Art.panel(ctx, 80, 112, 320, 18, 'parch'); T(ctx, Q.msg, 240, 117, 'ink', 'center', null); }
+    }
     hot.push({ x: 330, y: 160, w: 130, h: 70, fn: function () { GALLEY.A(); } });
     if (ox) { ctx.restore(); for (var hi = h0; hi < hot.length; hi++) hot[hi].x += ox; }
   };

@@ -148,167 +148,265 @@
     var rag = L && L.rag ? L.rag : ['#5a2418', '#8a3a2a', '#b85a3a', '#e0a93a'];
     var hat = L && L.hat ? L.hat : ['#1b263b', '#2a3a52', '#3a4e6a', '#c9a227'];
     var coat = rag[1], coat2 = rag[2], trim = rag[3];
-    var c = cv(36, 48), g = c.getContext('2d'), br = [0, 1][f % 2];
-    /* wide dueling footwork: back leg planted, front knee bent */
-    rct(g, '#1b263b', 8, 34, 8, 10); rct(g, '#2f4f6a', 9, 35, 6, 8);
-    rct(g, '#1b263b', 21, 32 - br, 8, 12); rct(g, '#2f4f6a', 22, 33 - br, 6, 10);
-    rct(g, '#2b2118', 5, 43, 12, 4); rct(g, '#4a3020', 6, 43, 10, 1);
-    rct(g, '#2b2118', 22, 43, 12, 4); rct(g, '#4a3020', 23, 43, 10, 1);
-    /* coat tails flare with the lunge */
-    rct(g, coat, 6, 27, 11, 9); rct(g, coat2, 5, 33, 11, 4);
-    rct(g, coat, 20, 27, 11, 9); rct(g, coat2, 21, 33, 11, 4);
-    rct(g, trim, 6, 33, 10, 1); rct(g, trim, 21, 33, 10, 1);
-    /* torso turned three-quarters */
-    rct(g, coat, 9, 17 + br, 18, 13);
-    rct(g, coat2, 9, 17 + br, 5, 12);
-    rct(g, trim, 16, 18 + br, 2, 11);
-    rct(g, trim, 9, 21 + br, 18, 1);
-    rct(g, '#2b2118', 9, 26 + br, 18, 3);
-    rct(g, '#e0a93a', 16, 26 + br, 4, 3); px(g, '#fff2b0', 17, 27 + br);
-    dith(g, coat2, 12, 29 + br, 13, 3, 3);
-    /* cutlass arm thrust forward, off hand guarding */
-    rct(g, coat2, 25, 19 + br, 6, 4); rct(g, skin[2], 30, 21 + br, 4, 3);
-    rct(g, skin[2], 5, 20 + br, 4, 7); rct(g, skin[1], 5, 26 + br, 4, 2);
-    /* cutlass: curved blade, brass guard, ruby pommel */
-    rct(g, '#c9a227', 30, 20 + br, 5, 2);
-    px(g, '#e0483a', 31, 20 + br);
-    ln(g, 34, 21 + br, 35, 34, '#c8ccd2', 2);
-    ln(g, 33, 21 + br, 33, 32, '#f4f8ff', 1);
-    ln(g, 35, 26 + br, 36, 34, '#8a949c', 1);
-    rct(g, '#e0a93a', 33, 32 + br, 3, 2);
-    /* head with the chosen skin, hair, hat, patch and scar */
-    var hy = 4 + br;
-    rct(g, skin[1], 12, hy + 4, 13, 11);
-    rct(g, skin[2], 13, hy + 5, 11, 9);
-    rct(g, skin[3], 14, hy + 6, 8, 2);
-    rct(g, '#1b110c', 16, hy + 8, 2, 2); rct(g, '#1b110c', 21, hy + 8, 2, 2);
-    rct(g, '#7a3a2a', 18, hy + 12, 4, 1);
-    rct(g, skin[1], 11, hy + 6, 2, 5);
-    rct(g, hair[1], 11, hy + 1, 15, 4); rct(g, hair[0], 11, hy + 2, 3, 6);
-    rct(g, hair[1], 12, hy + 15, 10, 2);
-    if ((p.beard | 0) >= 2) { rct(g, hair[1], 14, hy + 14, 8, 3); px(g, hair[2], 16, hy + 15); }
-    if (p.scar) px(g, '#8a4a3a', 23, hy + 7);
-    if (p.patch) { rct(g, '#0a141b', 16, hy + 7, 4, 3); rct(g, '#2a1a10', 15, hy + 7, 1, 3); }
-    if ((p.hat | 0) === 0) { rct(g, OUT, 9, hy - 4, 19, 3); rct(g, hat[0], 10, hy - 3, 17, 2); rct(g, trim, 9, hy - 1, 20, 1); }
-    else if ((p.hat | 0) === 1) { rct(g, OUT, 10, hy - 3, 18, 3); rct(g, hat[0], 11, hy - 2, 16, 2); rct(g, hat[1], 9, hy + 1, 20, 1); }
-    else if ((p.hat | 0) === 2) { rct(g, hat[0], 12, hy - 1, 14, 3); rct(g, hat[0], 17, hy - 4, 4, 4); rct(g, hat[1], 20, hy, 6, 2); }
-    else { rct(g, hat[1], 12, hy, 14, 2); }
+    var c = cv(36, 48), g = c.getContext('2d'), b = f % 2;
+    function P(x, y, col) { rct(g, col, x, y, 1, 1); }
+    var INK = '#140d0a';
+    var coatD = mix(coat, '#160c10', 0.42), coatDD = mix(coat, '#0d0710', 0.64), coatL = mix(coat2, '#ffe2b0', 0.24);
+    var navyD = '#16263a', navy = '#26405e', navyH = '#44709c';
+    var leaD = '#26170f', lea = '#5e3c20', leaH = '#946638';
+    var goldD = '#8a6414', gold = '#c9a227', goldH = '#ffe08a';
+    var steelD = '#5c6672', steel = '#aeb8c2', steelH = '#f4f8ff';
+    var white = '#fff6dc', whiteS = '#b8a482';
+    /* ----0- back leg (planted, viewer left): breeches, cuff, boot ---- */
+    rct(g, navy, 8, 32 + b, 7, 8);
+    dith(g, navyH, 9, 33 + b, 3, 5, 3); dith(g, navyD, 12, 34 + b, 3, 6, 4);
+    rct(g, INK, 8, 39 + b, 7, 1);
+    rct(g, leaD, 7, 40 + b, 8, 4); rct(g, lea, 8, 40 + b, 6, 3); rct(g, leaH, 8, 40 + b, 4, 1);
+    rct(g, leaD, 4, 43, 10, 3); rct(g, lea, 5, 43, 8, 2); P(6, 43, leaH); P(7, 43, leaH);
+    rct(g, '#0b0708', 4, 46, 10, 1);
+    /* ---- front leg (lunged forward, viewer right) ---- */
+    rct(g, navy, 21, 31 + b, 8, 8);
+    dith(g, navyH, 22, 32 + b, 4, 6, 3); dith(g, navyD, 27, 33 + b, 2, 6, 4);
+    rct(g, INK, 21, 38 + b, 8, 1);
+    rct(g, leaD, 22, 39 + b, 8, 4); rct(g, lea, 23, 39 + b, 6, 3); rct(g, leaH, 23, 39 + b, 4, 1);
+    rct(g, leaD, 22, 42, 12, 4); rct(g, lea, 24, 42, 9, 3); rct(g, leaH, 25, 42, 4, 1); P(27, 43, leaH);
+    rct(g, '#0b0708', 22, 46, 12, 1);
+    /* ---- coat tails flaring behind the lunge ---- */
+    rct(g, coatD, 3, 27 + b, 9, 8); dith(g, coat, 4, 28 + b, 7, 4, 3);
+    rct(g, coatDD, 3, 34 + b, 9, 4); dith(g, INK, 5, 34 + b, 1, 4, 9); dith(g, INK, 9, 35 + b, 1, 3, 9);
+    rct(g, trim, 3, 37 + b, 9, 1); P(4, 37 + b, goldH); rct(g, INK, 3, 38 + b, 9, 1);
+    rct(g, coat, 22, 31 + b, 9, 5); dith(g, coatL, 23, 31 + b, 3, 3, 3); rct(g, coatD, 27, 31 + b, 4, 5);
+    rct(g, trim, 22, 35 + b, 10, 1); rct(g, INK, 22, 36 + b, 10, 1); P(31, 35 + b, goldH);
+    /* ---- torso: waistcoat, shirt, sash ---- */
+    rct(g, '#b88a4a', 15, 19 + b, 8, 11); dith(g, '#8a6414', 20, 20 + b, 3, 9, 4); dith(g, goldH, 15, 19 + b, 4, 7, 3);
+    for (var vy = 21; vy <= 28; vy += 2) P(18, vy + b, goldH);
+    rct(g, white, 14, 16 + b, 10, 4); dith(g, whiteS, 20, 17 + b, 4, 3, 4); rct(g, whiteS, 18, 19 + b, 2, 2);
+    /* coat panels with fold dithering and lapels */
+    rct(g, coat, 8, 18 + b, 8, 12); dith(g, coat2, 9, 19 + b, 3, 6, 3); dith(g, coatD, 12, 24 + b, 4, 6, 4);
+    rct(g, coat2, 21, 17 + b, 8, 13); dith(g, coatL, 21, 18 + b, 4, 7, 3); dith(g, coat, 25, 24 + b, 4, 6, 4);
+    rct(g, trim, 14, 17 + b, 2, 7); rct(g, goldH, 14, 17 + b, 1, 5); P(15, 23 + b, goldD);
+    rct(g, trim, 21, 17 + b, 2, 7); rct(g, goldH, 22, 17 + b, 1, 5); P(21, 23 + b, goldD);
+    /* epaulettes */
+    rct(g, goldD, 7, 17 + b, 6, 2); rct(g, gold, 8, 17 + b, 4, 1); P(8, 17 + b, goldH);
+    rct(g, goldD, 25, 16 + b, 5, 2); rct(g, gold, 26, 16 + b, 4, 1); P(26, 16 + b, goldH);
+    /* sash + brass buckle */
+    rct(g, leaD, 8, 27 + b, 21, 3); rct(g, lea, 9, 27 + b, 19, 1); rct(g, INK, 8, 30 + b, 21, 1);
+    rct(g, goldD, 16, 27 + b, 5, 3); rct(g, gold, 17, 28 + b, 3, 1); P(18, 28 + b, '#e0483a');
+    /* off hand raised in guard (viewer left) */
+    rct(g, coatD, 5, 19 + b, 5, 6); rct(g, coat, 5, 19 + b, 3, 4); dith(g, coat2, 5, 19 + b, 2, 3, 3);
+    rct(g, trim, 4, 17 + b, 5, 2); rct(g, goldH, 4, 17 + b, 3, 1);
+    rct(g, skin[1], 4, 12 + b, 5, 5); rct(g, skin[2], 5, 12 + b, 4, 3); rct(g, skin[3], 5, 12 + b, 3, 1);
+    rct(g, skin[0], 4, 16 + b, 5, 1); P(6, 14 + b, skin[0]); P(7, 14 + b, skin[0]);
+    /* sword arm thrust forward; cutlass raised with a curved sabre blade */
+    rct(g, coat2, 25, 19 + b, 7, 5); rct(g, coatL, 26, 19 + b, 4, 2); dith(g, coat, 29, 21 + b, 3, 3, 4);
+    rct(g, trim, 30, 21 + b, 3, 4); rct(g, goldH, 30, 21 + b, 1, 3);
+    rct(g, skin[1], 31, 21 + b, 3, 5); rct(g, skin[2], 31, 21 + b, 2, 4); P(32, 24 + b, skin[0]);
+    rct(g, goldD, 30, 20 + b, 5, 2); rct(g, gold, 31, 20 + b, 3, 1); P(31, 20 + b, '#e0483a'); P(33, 25 + b, goldD); P(32, 25 + b, gold);
+    for (var j = 0; j < 18; j++) {
+      var yy = 19 + b - j; if (yy < 1) break;
+      var bx = j > 12 ? 34 : 33;
+      P(bx, yy, j % 5 === 0 ? steelH : steel);
+      if (j < 13) P(bx - 1, yy, j % 3 === 0 ? steelH : steelD);
+      if (j >= 15) P(33, yy, steelD);
+    }
+    P(34, 2, steelH); P(33, 3, steelD);
+    /* ---- head: skin ramp, lit cheek, jaw shadow, face ---- */
+    var hy = 5 + b;
+    rct(g, skin[1], 13, hy + 3, 13, 11);
+    rct(g, skin[2], 14, hy + 3, 11, 9);
+    rct(g, skin[3], 15, hy + 4, 8, 2); dith(g, skin[3], 16, hy + 6, 6, 3, 3);
+    dith(g, skin[1], 22, hy + 7, 3, 5, 4);
+    rct(g, skin[1], 12, hy + 6, 2, 4); P(12, hy + 7, skin[0]);
+    rct(g, hair[1], 12, hy + 3, 3, 3); rct(g, hair[2], 12, hy + 3, 2, 1);
+    rct(g, '#1b110c', 16, hy + 5, 4, 1); rct(g, '#1b110c', 21, hy + 5, 4, 1);
+    rct(g, '#f8f0dc', 17, hy + 6, 2, 2); P(18, hy + 6, '#1b110c'); P(18, hy + 7, skin[0]);
+    rct(g, '#f8f0dc', 22, hy + 6, 2, 2); P(23, hy + 6, '#1b110c'); P(23, hy + 7, skin[0]);
+    rct(g, skin[0], 24, hy + 8, 2, 2); rct(g, skin[2], 24, hy + 8, 1, 1);
+    rct(g, '#5a2a20', 19, hy + 10, 5, 1); P(24, hy + 10, skin[0]);
+    if ((p.beard | 0) >= 2) {
+      rct(g, hair[1], 14, hy + 10, 9, 4); dith(g, hair[2], 15, hy + 11, 5, 2, 3); rct(g, '#1b110c', 18, hy + 11, 4, 1);
+    } else {
+      rct(g, skin[1], 15, hy + 11, 8, 3); P(20, hy + 11, skin[0]); P(21, hy + 11, skin[0]);
+    }
+    if (p.scar) { P(20, hy + 4, '#a86050'); P(21, hy + 5, '#d89080'); }
+    if (p.patch) { rct(g, '#0a141b', 16, hy + 5, 5, 4); rct(g, '#2a1a10', 15, hy + 5, 1, 4); dith(g, '#0a141b', 13, hy + 4, 13, 1, 3); }
+    /* neck + cravat */
+    rct(g, skin[1], 16, hy + 13, 6, 2); rct(g, skin[0], 20, hy + 13, 3, 2);
+    rct(g, white, 14, 18 + b, 9, 3); dith(g, whiteS, 20, 18 + b, 3, 2, 4); rct(g, whiteS, 18, 19 + b, 2, 1);
+    /* ---- headgear variants with ink, braid and plume ---- */
+    if ((p.hat | 0) === 0) {
+      rct(g, hat[0], 6, hy + 2, 27, 4); rct(g, hat[1], 8, hy + 1, 23, 3); rct(g, hat[2], 11, hy + 1, 14, 1);
+      rct(g, INK, 6, hy + 5, 27, 1);
+      rct(g, hat[0], 5, hy, 6, 5); rct(g, hat[1], 5, hy, 5, 3); rct(g, hat[2], 6, hy, 3, 1);
+      rct(g, hat[0], 28, hy, 6, 5); rct(g, hat[1], 29, hy, 5, 3); rct(g, hat[2], 30, hy, 3, 1);
+      rct(g, trim, 6, hy + 4, 26, 1); P(11, hy + 4, goldH); P(19, hy + 4, goldH); P(26, hy + 4, goldH);
+      rct(g, hat[0], 12, hy - 4, 13, 7); rct(g, hat[1], 13, hy - 4, 11, 5);
+      dith(g, hat[2], 14, hy - 4, 8, 2, 3); dith(g, hat[0], 20, hy - 2, 4, 4, 4);
+      rct(g, trim, 12, hy - 1, 13, 1); rct(g, goldH, 13, hy - 1, 5, 1);
+      P(18, hy - 2, goldH); P(19, hy - 2, gold); P(19, hy + 4, '#e0483a');
+      rct(g, '#8a1a26', 8, hy - 5, 5, 2); rct(g, '#c0303a', 9, hy - 6, 4, 1); P(12, hy - 3, '#e0606a'); P(10, hy - 3, '#5a0f1a');
+      P(7, hy - 4, '#c0303a'); P(6, hy - 3, '#8a1a26');
+    } else if ((p.hat | 0) === 1) {
+      rct(g, hat[1], 12, hy - 2, 15, 6); rct(g, hat[0], 12, hy + 2, 15, 2); rct(g, hat[2], 13, hy - 2, 10, 2); dith(g, hat[0], 20, hy, 6, 3, 4);
+      rct(g, trim, 13, hy, 13, 1); P(16, hy, goldH); P(18, hy + 1, goldH); P(21, hy + 1, goldH); P(24, hy, goldH);
+      rct(g, hat[1], 9, hy + 1, 4, 2); rct(g, hat[0], 7, hy + 2, 3, 2); rct(g, hat[2], 8, hy + 3, 2, 1);
+    } else if ((p.hat | 0) === 2) {
+      rct(g, hat[0], 12, hy - 1, 14, 4); rct(g, hat[1], 13, hy - 1, 12, 2); rct(g, trim, 12, hy + 2, 14, 1);
+      rct(g, hat[0], 18, hy - 3, 4, 3); rct(g, hat[1], 19, hy - 3, 2, 2);
+      rct(g, hat[1], 8, hy + 2, 4, 2); P(7, hy + 3, hat[0]);
+    } else {
+      rct(g, hair[1], 12, hy - 1, 15, 4); rct(g, hair[2], 13, hy - 1, 9, 2); rct(g, hair[0], 12, hy + 2, 15, 1); P(20, hy + 3, hair[1]); P(14, hy + 3, hair[1]);
+      rct(g, trim, 13, hy + 1, 13, 1);
+    }
     outline(c); return c;
   }
   function stance(f) { if (!A.st) A.st = [bakeStance(0), bakeStance(1)]; return A.st[f % 2]; }
 
-  /* ================================================================ Gold Hoarder 64x64, 5 poses */
+  /* ================================================================ Gold Hoarder 96x96, 5 poses */
   function bakeHoarder(pose) {
-    var c = cv(64, 64), g = c.getContext('2d');
+    var c = cv(96, 96), g = c.getContext('2d');
     var BONE = ['#766e58', '#c8b894', '#efe6cf', '#fffdf0'];
-    var GOLD = ['#6b4a10', '#a8761a', '#d9a82c', '#ffe08a'];
-    var VEL = ['#3a0f2a', '#6a1a3a', '#8e2648', '#c04a64'];
-    var PUR = ['#241034', '#3a1a50', '#552a6e', '#7a4a90'];
+    var GOLD = ['#4a3008', '#7a5510', '#a8761a', '#d9a82c', '#ffe08a'];
+    var VEL = ['#2e0a20', '#3a0f2a', '#6a1a3a', '#8e2648', '#c04a64'];
+    var PUR = ['#1c0a2a', '#241034', '#3a1a50', '#552a6e'];
     var EM = ['#0d4a3a', '#1f8a5a', '#3dd6a0', '#a8ffe0'];
     var wind = pose === 2, strike = pose === 3, recoil = pose === 4;
-    var bob = pose === 1 ? 1 : 0, lunge = strike ? -7 : wind ? 2 : recoil ? 4 : 0, sag = recoil ? 2 : 0;
-    var cx = 32 + lunge;
-    /* robe silhouette: shoulders, waist, ragged hem, royal velvet + purple lining */
-    for (var y = 28; y < 60; y++) {
-      var t = (y - 28) / 32, hw = Math.round(19 + t * 4 - (y > 50 ? (y - 50) * 0.6 : 0));
+    var bob = pose === 1 ? 2 : 0, lunge = strike ? -11 : wind ? 3 : recoil ? 7 : 0, sag = recoil ? 3 : 0;
+    var cx = 46 + lunge;
+    /* robe silhouette: royal velvet with purple lining, dithered folds and gold embroidery */
+    for (var y = 42; y < 92; y++) {
+      var u = (y - 42) / 50, hw = Math.round(27 + u * 7 - (y > 78 ? (y - 78) * 0.65 : 0));
       rct(g, VEL[0], cx - hw - 1, y + bob + sag, hw * 2 + 2, 1);
-      rct(g, y < 34 ? VEL[2] : VEL[1], cx - hw, y + bob + sag, hw * 2, 1);
-      if (y < 36) rct(g, VEL[2], cx - hw, y + bob + sag, hw * 2, 1);
-      rct(g, PUR[1], cx + 2, y + bob + sag, hw - 2, 1);
-      if ((y + pose) % 4 === 0) dith(g, VEL[0], cx - hw + 2, y + bob + sag, hw * 2 - 6, 1, 6);
-      if (y % 6 === 0) dith(g, PUR[2], cx + 3, y + bob + sag, hw - 5, 1, 4);
-      /* gold embroidered edging */
-      if (y > 40 && y % 5 === 0) { px(g, GOLD[2], cx - hw + 2, y + bob + sag); px(g, GOLD[3], cx + hw - 3, y + bob + sag); }
+      var lit = y < 52 ? VEL[3] : y < 64 ? VEL[2] : VEL[1];
+      rct(g, lit, cx - hw, y + bob + sag, hw * 2, 1);
+      rct(g, PUR[2], cx + 3, y + bob + sag, hw - 3, 1);
+      dith(g, VEL[0], cx - hw + 2, y + bob + sag, Math.max(4, Math.round(hw * 0.45)), 1, 6);
+      if ((y + pose) % 4 === 0) dith(g, PUR[1], cx + 5, y + bob + sag, hw - 9, 1, 4);
+      if (((y + pose * 2) % 13) === 0) { px(g, VEL[4], cx - hw + 5, y + bob + sag); px(g, VEL[4], cx + hw - 7, y + bob + sag); }
+      if (y > 58 && y % 6 === 0) { px(g, GOLD[3], cx - hw + 3, y + bob + sag); px(g, GOLD[4], cx - hw + 4, y + bob + sag); px(g, GOLD[3], cx + hw - 4, y + bob + sag); }
+      if (y > 70 && ((y + pose) % 7) === 0) dith(g, VEL[0], cx - hw + 4, y + bob + sag, hw - 8, 1, 3);
     }
-    /* tattered hem notches and the purple lining flash */
-    rct(g, VEL[0], cx - 22, 56 + bob + sag, 6, 4); rct(g, VEL[0], cx + 12, 57 + bob + sag, 8, 3);
-    rct(g, PUR[1], cx - 16, 57 + bob + sag, 8, 3); rct(g, PUR[1], cx + 4, 56 + bob + sag, 9, 4);
-    rct(g, GOLD[1], cx - 20, 55 + bob + sag, 40, 1);
+    /* tattered hem tongues and purple lining flash */
+    rct(g, VEL[0], cx - 33, 86 + bob + sag, 9, 6); rct(g, VEL[0], cx + 18, 87 + bob + sag, 12, 5);
+    rct(g, PUR[2], cx - 24, 87 + bob + sag, 12, 5); rct(g, PUR[2], cx + 6, 86 + bob + sag, 13, 6);
+    dith(g, VEL[1], cx - 19, 88 + bob + sag, 20, 4, 5);
+    rct(g, GOLD[2], cx - 30, 84 + bob + sag, 60, 2); dith(g, GOLD[4], cx - 28, 84 + bob + sag, 38, 1, 6);
     /* exposed ribcage fused with gold plates */
-    rct(g, '#1a0f18', cx - 8, 34 + bob + sag, 16, 15);
-    for (var r = 0; r < 4; r++) {
-      rct(g, GOLD[1], cx - 8, 35 + r * 3 + bob + sag, 16, 1);
-      rct(g, GOLD[3], cx - 7, 35 + r * 3 + bob + sag, 12, 1);
-      px(g, GOLD[0], cx + 6, 36 + r * 3 + bob + sag);
+    rct(g, '#1a0f18', cx - 12, 50 + bob + sag, 24, 23);
+    for (var r = 0; r < 5; r++) {
+      rct(g, GOLD[2], cx - 12, 52 + r * 4 + bob + sag, 24, 2);
+      rct(g, GOLD[4], cx - 11, 52 + r * 4 + bob + sag, 17, 1);
+      px(g, GOLD[0], cx + 9, 53 + r * 4 + bob + sag); px(g, GOLD[1], cx - 11, 53 + r * 4 + bob + sag);
     }
-    rct(g, BONE[2], cx - 1, 34 + bob + sag, 3, 15);
-    rct(g, EM[2], cx - 3, 40 + bob + sag, 2, 2); px(g, EM[3], cx - 3, 40 + bob + sag);
-    rct(g, '#c0303a', cx + 2, 41 + bob + sag, 2, 2); px(g, '#ff8a90', cx + 2, 41 + bob + sag);
+    rct(g, BONE[2], cx - 2, 50 + bob + sag, 4, 23); rct(g, BONE[1], cx + 1, 51 + bob + sag, 1, 21);
+    /* cursed heart: emerald gem in a gold cage */
+    rct(g, GOLD[2], cx - 6, 58 + bob + sag, 12, 10); rct(g, EM[1], cx - 4, 60 + bob + sag, 8, 6); rct(g, EM[2], cx - 3, 61 + bob + sag, 5, 3); px(g, EM[3], cx - 2, 61 + bob + sag);
+    px(g, GOLD[4], cx - 5, 59 + bob + sag); px(g, GOLD[4], cx + 4, 59 + bob + sag);
+    rct(g, '#c0303a', cx + 6, 64 + bob + sag, 3, 3); px(g, '#ff9aa0', cx + 6, 64 + bob + sag);
     /* pauldrons: melted gold plates with ruby studs and spikes */
-    [[-1, cx - 20], [1, cx + 8]].forEach(function (s) {
+    [[-1, cx - 32], [1, cx + 12]].forEach(function (s) {
       var px0 = s[1], dir = s[0];
-      rct(g, GOLD[0], px0 - 1, 27 + bob + sag, 14, 8);
-      rct(g, GOLD[1], px0, 28 + bob + sag, 12, 6);
-      rct(g, GOLD[2], px0 + 1, 28 + bob + sag, 9, 2);
-      rct(g, GOLD[3], px0 + 2, 28 + bob + sag, 4, 1);
-      rct(g, GOLD[1], px0 - 2, 26 + bob + sag, 4, 4); rct(g, GOLD[2], px0 - 1, 26 + bob + sag, 2, 2);
-      rct(g, GOLD[0], px0 + (dir < 0 ? 0 : 9), 24 + bob + sag, 3, 5); px(g, GOLD[3], px0 + (dir < 0 ? 1 : 10), 25 + bob + sag);
-      px(g, '#c0303a', px0 + 5, 30 + bob + sag);
-      dith(g, GOLD[0], px0 + 1, 31 + bob + sag, 11, 2, 5);
+      rct(g, GOLD[0], px0 - 1, 41 + bob + sag, 22, 12);
+      rct(g, GOLD[1], px0, 42 + bob + sag, 20, 10);
+      rct(g, GOLD[2], px0 + 2, 42 + bob + sag, 14, 4);
+      rct(g, GOLD[4], px0 + 3, 42 + bob + sag, 7, 2);
+      dith(g, GOLD[0], px0 + 2, 48 + bob + sag, 17, 4, 5);
+      px(g, GOLD[4], px0 + 1, 43 + bob + sag); px(g, GOLD[3], px0 + 16, 44 + bob + sag);
+      rct(g, GOLD[1], px0 - 3, 34 + bob + sag, 6, 8); rct(g, GOLD[2], px0 - 2, 35 + bob + sag, 4, 5); px(g, GOLD[4], px0 - 2, 35 + bob + sag); px(g, GOLD[0], px0 - 3, 40 + bob + sag);
+      rct(g, GOLD[0], px0 + (dir < 0 ? 0 : 15), 38 + bob + sag, 5, 5); rct(g, GOLD[2], px0 + (dir < 0 ? 1 : 16), 39 + bob + sag, 3, 3); px(g, GOLD[4], px0 + (dir < 0 ? 2 : 17), 39 + bob + sag);
+      rct(g, '#c0303a', px0 + 9, 46 + bob + sag, 3, 3); px(g, '#ff9aa0', px0 + 9, 46 + bob + sag);
+      px(g, GOLD[4], px0 + 3, 47 + bob + sag); px(g, GOLD[4], px0 + 14, 47 + bob + sag);
     });
     /* arms: left gold claw gauntlet, right sword arm */
-    rct(g, '#2a1c30', cx - 24, 33 + bob + sag, 6, 17);
-    rct(g, GOLD[1], cx - 25, 40 + bob + sag, 8, 8);
-    rct(g, GOLD[2], cx - 24, 41 + bob + sag, 6, 3);
-    for (var cl = 0; cl < 3; cl++) { ln(g, cx - 24 + cl * 3, 47 + bob + sag, cx - 26 + cl * 3, 52 + bob + sag, GOLD[2], 1); px(g, GOLD[3], cx - 26 + cl * 3, 52 + bob + sag); }
-    rct(g, '#2a1c30', cx + 18, 33 + bob + sag, 6, 11);
-    rct(g, VEL[2], cx + 18, 33 + bob + sag, 6, 3);
-    /* broadsword: gem hilt, gold crossguard, wide blade with a bright edge */
+    rct(g, '#2a1c30', cx - 37, 49 + bob + sag, 9, 26); rct(g, VEL[2], cx - 37, 49 + bob + sag, 9, 5); dith(g, '#1a1224', cx - 37, 56 + bob + sag, 9, 16, 6);
+    rct(g, GOLD[0], cx - 39, 61 + bob + sag, 13, 12); rct(g, GOLD[1], cx - 38, 62 + bob + sag, 11, 10); rct(g, GOLD[3], cx - 37, 63 + bob + sag, 8, 3); px(g, GOLD[4], cx - 36, 63 + bob + sag);
+    for (var cl = 0; cl < 3; cl++) { ln(g, cx - 36 + cl * 4, 72 + bob + sag, cx - 39 + cl * 4, 79 + bob + sag, GOLD[2], 2); px(g, GOLD[4], cx - 39 + cl * 4, 79 + bob + sag); px(g, GOLD[0], cx - 38 + cl * 4, 80 + bob + sag); }
+    rct(g, '#2a1c30', cx + 27, 49 + bob + sag, 9, 17); rct(g, VEL[2], cx + 27, 49 + bob + sag, 9, 5); rct(g, VEL[3], cx + 28, 49 + bob + sag, 4, 2);
+    /* broadsword: gem hilt, gold crossguard, wide blade with bright edge and fuller */
     var hx, hy, tipx, tipy;
-    if (wind) { hx = cx + 21; hy = 30 + bob; tipx = cx + 16; tipy = 1; }
-    else if (strike) { hx = cx + 20; hy = 39; tipx = cx - 30; tipy = 49; }
-    else if (recoil) { hx = cx + 21; hy = 42 + sag; tipx = cx + 30; tipy = 60; }
-    else { hx = cx + 21; hy = 41 + bob; tipx = cx + 29; tipy = 13 + bob; }
-    ln(g, hx, hy, tipx, tipy, GOLD[0], 5);
-    ln(g, hx, hy, tipx, tipy, GOLD[2], 3);
-    ln(g, hx - 1, hy, tipx - 1, tipy, GOLD[3], 1);
-    px(g, GOLD[3], tipx, tipy);
+    if (wind) { hx = cx + 32; hy = 46 + bob; tipx = cx + 24; tipy = 2; }
+    else if (strike) { hx = cx + 30; hy = 58; tipx = cx - 44; tipy = 74; }
+    else if (recoil) { hx = cx + 32; hy = 63 + sag; tipx = cx + 45; tipy = 91; }
+    else { hx = cx + 32; hy = 62 + bob; tipx = cx + 43; tipy = 20 + bob; }
+    ln(g, hx, hy, tipx, tipy, GOLD[0], 7);
+    ln(g, hx, hy, tipx, tipy, GOLD[1], 5);
+    ln(g, hx, hy, tipx, tipy, GOLD[3], 3);
+    ln(g, hx - 1, hy - 1, tipx - 1, tipy - 1, GOLD[4], 1);
+    for (var tg = 2; tg < 10; tg += 2) px(g, '#fffdf0', Math.round(tipx + (hx - tipx) * tg / 10), Math.round(tipy + (hy - tipy) * tg / 10));
+    px(g, '#fffdf0', tipx, tipy); px(g, GOLD[4], tipx + (tipx > hx ? -2 : 2), tipy - 2);
     var gx = Math.round(hx), gy = Math.round(hy);
-    rct(g, GOLD[1], gx - 5, gy - 1, 11, 2); px(g, GOLD[3], gx - 5, gy - 1); px(g, GOLD[3], gx + 5, gy - 1);
-    rct(g, '#8a5a14', gx - 1, gy + 2, 3, 6);
-    rct(g, '#c0303a', gx - 2, gy + 8, 5, 4); px(g, '#ff9aa0', gx - 1, gy + 8); px(g, '#7a1420', gx + 1, gy + 10);
+    rct(g, GOLD[0], gx - 9, gy - 2, 19, 5); rct(g, GOLD[2], gx - 8, gy - 1, 17, 3); rct(g, GOLD[4], gx - 8, gy - 1, 9, 1); px(g, GOLD[4], gx + 8, gy - 1);
+    rct(g, '#8a5a14', gx - 2, gy + 3, 5, 9); px(g, '#c9a227', gx - 1, gy + 4); px(g, '#5a3a10', gx + 1, gy + 6);
+    rct(g, '#140d0a', gx - 4, gy + 12, 9, 6); rct(g, '#c0303a', gx - 3, gy + 13, 7, 4); rct(g, '#ff8a90', gx - 2, gy + 13, 3, 2); px(g, '#7a1420', gx + 2, gy + 16);
     /* skull: bone with molten gold cheek/jaw plates, ruby eye, gold teeth */
-    rct(g, BONE[2], cx - 8, 9 + bob + sag, 16, 12);
-    rct(g, BONE[3], cx - 7, 9 + bob + sag, 12, 3);
-    rct(g, BONE[1], cx + 3, 11 + bob + sag, 4, 9);
-    rct(g, BONE[1], cx - 8, 17 + bob + sag, 16, 2);
-    rct(g, GOLD[1], cx + 4, 14 + bob + sag, 4, 8); rct(g, GOLD[2], cx + 5, 15 + bob + sag, 2, 5);
-    rct(g, GOLD[1], cx - 9, 17 + bob + sag, 4, 5); px(g, GOLD[3], cx - 8, 17 + bob + sag);
-    rct(g, '#1a0d14', cx - 6, 12 + bob + sag, 4, 4); rct(g, '#1a0d14', cx + 1, 12 + bob + sag, 4, 4);
+    rct(g, BONE[1], cx - 12, 13 + bob + sag, 24, 18);
+    rct(g, BONE[2], cx - 11, 13 + bob + sag, 22, 15);
+    rct(g, BONE[3], cx - 10, 14 + bob + sag, 17, 4);
+    rct(g, BONE[1], cx + 4, 17 + bob + sag, 7, 11);
+    dith(g, BONE[1], cx + 2, 19 + bob + sag, 8, 10, 5);
+    rct(g, BONE[1], cx - 12, 26 + bob + sag, 24, 3); px(g, BONE[3], cx - 9, 15 + bob + sag); px(g, BONE[3], cx - 5, 14 + bob + sag);
+    rct(g, GOLD[1], cx + 6, 21 + bob + sag, 6, 11); rct(g, GOLD[2], cx + 7, 22 + bob + sag, 4, 8); rct(g, GOLD[4], cx + 8, 23 + bob + sag, 2, 3);
+    rct(g, GOLD[1], cx - 13, 25 + bob + sag, 6, 8); rct(g, GOLD[2], cx - 12, 26 + bob + sag, 4, 5); px(g, GOLD[4], cx - 11, 26 + bob + sag);
+    /* sockets: deep ink with burning emerald/red pupils */
+    rct(g, '#140d0a', cx - 9, 18 + bob + sag, 8, 7); rct(g, '#140d0a', cx + 1, 18 + bob + sag, 8, 7);
+    rct(g, '#241a10', cx - 8, 19 + bob + sag, 6, 2); rct(g, '#241a10', cx + 2, 19 + bob + sag, 6, 2);
     var eye = wind ? '#ff2a2a' : EM[2];
     var eye2 = wind ? '#ffd0d0' : EM[3];
-    if (recoil) { ln(g, cx - 6, 12 + bob + sag, cx - 3, 15 + bob + sag, '#5a2a2a', 1); ln(g, cx - 3, 12 + bob + sag, cx - 6, 15 + bob + sag, '#5a2a2a', 1); }
-    else { rct(g, eye, cx - 5, 13 + bob + sag, 2, 1); rct(g, eye2, cx - 5, 13 + bob + sag, 1, 1); rct(g, eye, cx + 2, 13 + bob + sag, 2, 1); rct(g, eye2, cx + 2, 13 + bob + sag, 1, 1); }
-    rct(g, GOLD[0], cx - 1, 16 + bob + sag, 2, 2);
-    rct(g, '#2a1018', cx - 6, 19 + bob + sag, 12, 3);
-    rct(g, BONE[3], cx - 6, 19 + bob + sag, 12, 1);
-    for (var tt = 0; tt < 4; tt++) { rct(g, GOLD[2], cx - 6 + tt * 3, 20 + bob + sag, 2, 2); px(g, GOLD[3], cx - 6 + tt * 3, 20 + bob + sag); }
+    if (recoil) {
+      ln(g, cx - 9, 18 + bob + sag, cx - 3, 24 + bob + sag, '#5a2a2a', 2); ln(g, cx - 3, 18 + bob + sag, cx - 9, 24 + bob + sag, '#5a2a2a', 2);
+      ln(g, cx + 2, 18 + bob + sag, cx + 8, 24 + bob + sag, '#5a2a2a', 2); ln(g, cx + 8, 18 + bob + sag, cx + 2, 24 + bob + sag, '#5a2a2a', 2);
+    } else {
+      rct(g, eye, cx - 7, 20 + bob + sag, 4, 3); px(g, eye2, cx - 6, 20 + bob + sag); px(g, eye2, cx - 7, 21 + bob + sag); if (wind) px(g, '#ff3a3a', cx - 7, 19 + bob + sag);
+      rct(g, eye, cx + 3, 20 + bob + sag, 4, 3); px(g, eye2, cx + 4, 20 + bob + sag); px(g, eye2, cx + 6, 21 + bob + sag); if (wind) px(g, '#ff3a3a', cx + 6, 19 + bob + sag);
+    }
+    /* nasal socket and gold-toothed jaw */
+    rct(g, '#140d0a', cx - 2, 25 + bob + sag, 5, 4); px(g, BONE[1], cx, 27 + bob + sag);
+    rct(g, '#2a1018', cx - 10, 30 + bob + sag, 20, 5);
+    rct(g, BONE[3], cx - 10, 30 + bob + sag, 20, 1);
+    for (var tt = 0; tt < 5; tt++) { rct(g, GOLD[2], cx - 10 + tt * 4, 32 + bob + sag, 3, 3); px(g, GOLD[4], cx - 10 + tt * 4, 32 + bob + sag); px(g, GOLD[0], cx - 8 + tt * 4, 34 + bob + sag); }
+    dith(g, GOLD[1], cx - 8, 34 + bob + sag, 16, 2, 6);
     /* dripping molten gold from jaw and ribs */
-    var drip = (pose === 1 ? 1 : 0);
-    [[cx + 3, 22, 4 + drip], [cx - 5, 23, 3], [cx + 8, 47, 4 + drip], [cx - 10, 50, 3]].forEach(function (d) {
-      rct(g, GOLD[2], d[0], d[1] + bob + sag, 1, d[2]); px(g, GOLD[3], d[0], d[1] + bob + sag + d[2]);
+    var drip = (pose === 1 ? 2 : 0);
+    [[cx + 6, 36, 6 + drip], [cx - 8, 37, 4], [cx + 13, 72, 6 + drip], [cx - 15, 77, 5], [cx + 21, 77, 4]].forEach(function (d) {
+      rct(g, GOLD[2], d[0], d[1] + bob + sag, 2, d[2]); px(g, GOLD[4], d[0], d[1] + bob + sag); rct(g, GOLD[3], d[0], d[1] + bob + sag + d[2] - 1, 2, 1); px(g, GOLD[4], d[0] + 1, d[1] + bob + sag + d[2]);
     });
-    /* crooked jeweled crown */
-    rct(g, GOLD[1], cx - 12, 5 + bob + sag, 24, 4);
-    rct(g, GOLD[2], cx - 11, 5 + bob + sag, 20, 2);
-    rct(g, GOLD[3], cx - 10, 5 + bob + sag, 8, 1);
-    var spikes = [-9, -3, 3, 9];
+    /* crooked jeweled crown: five spikes, velvet band, embers */
+    rct(g, GOLD[0], cx - 17, 8 + bob + sag, 35, 6);
+    rct(g, GOLD[2], cx - 16, 8 + bob + sag, 33, 4);
+    rct(g, GOLD[3], cx - 15, 8 + bob + sag, 24, 2);
+    rct(g, '#7a1a2a', cx - 17, 11 + bob + sag, 35, 2); px(g, '#c0303a', cx - 12, 11 + bob + sag); px(g, '#c0303a', cx + 12, 11 + bob + sag);
+    var spikes = [-14, -6, 1, 8, 14];
     spikes.forEach(function (sx, i) {
-      var hh = [5, 8, 6, 4][i];
-      rct(g, GOLD[0], cx + sx - 1, 2 + bob + sag, 3, hh);
-      rct(g, GOLD[2], cx + sx, 3 + bob + sag, 1, hh - 1);
-      px(g, i % 2 ? EM[2] : '#c0303a', cx + sx, 1 + bob + sag);
+      var hh = [7, 11, 13, 9, 6][i];
+      rct(g, GOLD[0], cx + sx - 2, 11 - hh + bob + sag, 4, hh);
+      rct(g, GOLD[2], cx + sx - 1, 12 - hh + bob + sag, 2, hh - 2);
+      px(g, GOLD[4], cx + sx - 1, 12 - hh + bob + sag);
+      px(g, i % 2 ? EM[3] : '#ff6a6a', cx + sx, 10 - hh + bob + sag);
+      if (wind && i === 2) { px(g, '#ffffff', cx + sx - 1, 11 - hh + bob + sag); px(g, '#fff2b0', cx + sx, 9 - hh + bob + sag); }
     });
-    rct(g, GOLD[1], cx - 12, 8 + bob + sag, 24, 1);
-    [['#c0303a', cx - 8], [EM[2], cx], ['#3a6ad6', cx + 8]].forEach(function (j) { rct(g, j[0], j[1] - 1, 6 + bob + sag, 2, 2); px(g, '#fff2c0', j[1] - 1, 6 + bob + sag); });
+    rct(g, GOLD[1], cx - 17, 14 + bob + sag, 35, 2);
+    [['#c0303a', cx - 11], [EM[2], cx], ['#3a6ad6', cx + 11]].forEach(function (j) { rct(g, '#140d0a', j[1] - 2, 9 + bob + sag, 4, 4); rct(g, j[0], j[1] - 1, 10 + bob + sag, 2, 2); px(g, '#fff2c0', j[1] - 1, 10 + bob + sag); });
+    /* tell glint: wind-up catches a hot rim light on blade, crown and pauldron spikes */
+    if (wind) {
+      ln(g, hx, hy, tipx, tipy, '#fff2b0', 1);
+      px(g, '#ffffff', tipx, tipy); px(g, '#fff2b0', tipx + 2, tipy + 2); px(g, '#ffe9a0', tipx - 2, tipy + 1);
+      px(g, '#fffbe0', cx + 1, 6 + bob); px(g, '#ffffff', cx + 2, 7 + bob);
+      px(g, '#fff2b0', cx - 31, 34 + bob); px(g, '#fff2b0', cx + 27, 38 + bob);
+      rct(g, '#ff6a6a', cx + 23, 19 + bob, 2, 2);
+    }
+    if (strike) { px(g, '#fffdf0', tipx, tipy); px(g, '#fff2b0', tipx + 3, tipy - 1); px(g, '#ffe9a0', tipx + 1, tipy + 3); }
     hard(c); outline(c); return c;
   }
   function hoarder(pose) { if (!A.h) { A.h = []; for (var i = 0; i < 5; i++) A.h.push(bakeHoarder(i)); } return A.h[pose]; }
-  function hoarderGlow(ctx, x, y, pose, t) {
-    var ex = x + (pose === 2 ? 58 : pose === 3 ? 40 : pose === 4 ? 62 : 54), ey = y + 26;
+  function hoarderGlow(ctx, x, y, S, pose, t) {
+    var ex1 = x + S * 0.40, ex2 = x + S * 0.535, ey = y + S * 0.30;
     var col = pose === 2 ? '#ff3a3a' : '#3dd6a0';
-    if (pose !== 4) { px(ctx, col, ex, ey); px(ctx, col, ex + 14, ey); if (Math.sin(t * 7) > 0) { px(ctx, col, ex, ey - 1); px(ctx, col, ex + 14, ey - 1); } }
-    if (Math.sin(t * 4) > 0.6) px(ctx, '#fff2b0', x + 64, y + 8);
+    if (pose !== 4) {
+      px(ctx, col, ex1, ey); px(ctx, col, ex2, ey);
+      if (Math.sin(t * 7) > 0) { px(ctx, col, ex1, ey - S * 0.06); px(ctx, col, ex2, ey - S * 0.06); }
+      if (pose === 2) { px(ctx, '#ffd0d0', ex1, ey); px(ctx, '#ffd0d0', ex2, ey); dith(ctx, '#ff3a3a', ex1 - S * 0.12, ey - S * 0.10, S * 0.36, Math.max(2, S * 0.05), 3); }
+    }
+    if (Math.sin(t * 4) > 0.6) px(ctx, '#fff2b0', x + S * 0.66, y + S * 0.09);
   }
 
   /* ================================================================ grotto arena 480x320 */
@@ -708,13 +806,13 @@
     ctx.drawImage(pc, 100 + pShift, 200);
     if (D.blk > 0) spark(ctx, 142, 218, t, '#8ae0ea');
     if (D.press > 0) slashArc(ctx, 146, 216, t, Math.abs(D.m - 0.5) < 0.14);
-    /* hoarder: 64x64 authored frames, drawn 2x for a towering silhouette */
+    /* hoarder: 96x96 authored frames, drawn large for a towering silhouette */
     var pose = D.done > 0 ? 4 : D.done < 0 ? 4 : D.tel > 0 ? 2 : D.flash > 0 ? 3 : Math.floor(t * 1.7) % 2;
     if (D.done > 0 && Math.sin(t * 20) > 0) pose = 3;
-    var bx = 288, by = 120;
+    var bx = 276, by = 92, bsz = 148;
     var bob = pose < 2 ? Math.round(Math.sin(t * 3.1)) : 0;
-    ctx.drawImage(hoarder(pose), bx, by + bob, 128, 128);
-    hoarderGlow(ctx, bx, by, pose, t);
+    ctx.drawImage(hoarder(pose), bx, by + bob, bsz, bsz);
+    hoarderGlow(ctx, bx, by + bob, bsz, pose, t);
     if (pose === 3) slashArc(ctx, 340, 212, t, false);
     if (D.tel > 0) {
       /* red tells: eyes, crown gems and a dithered floor warning crescent */
@@ -1217,29 +1315,340 @@
     var mx = x + 2 + Math.round(m * (w - 8));
     R(ctx, '#140d0a', mx - 5, y - 5, 11, h + 10); R(ctx, '#fffdf0', mx - 3, y - 3, 7, h + 6); R(ctx, '#8ae0ea', mx - 1, y - 2, 3, h + 4);
   }
-  function mobCave(ctx, vw, vh, port, t) {
-    var R = PhoneUI.R;
-    R(ctx, '#0a0e12', 0, 0, vw, vh);
-    for (var y = 0; y < vh; y += 16) { dith(ctx, '#141c22', 0, y, vw, 8, 4); dith(ctx, '#07090c', 0, y + 8, vw, 8, 5); }
-    var floorY = port ? 706 : 196;
-    R(ctx, '#1a1510', 0, floorY, vw, vh - floorY);
-    for (var fy = floorY; fy < vh; fy += 14) {
-      R(ctx, fy % 28 === floorY % 28 ? '#241c14' : '#1e1710', 0, fy, vw, 13);
-      dith(ctx, '#2e2419', 0, fy + 1, vw, 10, 3); R(ctx, '#0a0706', 0, fy + 13, vw, 1);
-      for (var fx = ((fy * 7) % 37); fx < vw; fx += 46) R(ctx, '#0a0706', fx, fy, 1, 13);
+  /* ---------------------------------------------------------------- Spectral Grotto mobile vault (480x1039 / 693x320 buffers) */
+  function mobGrottoFloor(port) { return port ? 706 : 176; }
+  function mobGrottoLayout(vw, vh, port, F) {
+    return {
+      falls: port
+        ? [{ x: Math.round(vw * 0.585), y0: 170, y1: F - 4, w: 7 }, { x: Math.round(vw * 0.20), y0: 262, y1: F - 6, w: 4 }]
+        : [{ x: Math.round(vw * 0.42), y0: 34, y1: F - 4, w: 5 }, { x: Math.round(vw * 0.72), y0: 46, y1: F - 4, w: 3 }],
+      torches: port
+        ? [{ x: 58, y: 398 }, { x: vw - 58, y: 430 }, { x: Math.round(vw * 0.30), y: 300 }, { x: Math.round(vw * 0.70), y: 300 }]
+        : [{ x: 42, y: 108 }, { x: vw - 42, y: 108 }]
+    };
+  }
+  function mobGrottoHeaps(vw, port, F) {
+    return port
+      ? [{ x: 34, y: F - 2, w: 74, h: 96 }, { x: 116, y: F - 2, w: 36, h: 34 }, { x: vw - 30, y: F - 2, w: 74, h: 122 }, { x: vw - 96, y: F - 2, w: 40, h: 54 }, { x: Math.round(vw * 0.30), y: F - 2, w: 26, h: 20 }]
+      : [{ x: 36, y: F - 2, w: 52, h: 56 }, { x: 110, y: F - 2, w: 26, h: 24 }, { x: vw - 34, y: F - 2, w: 62, h: 70 }, { x: vw - 112, y: F - 2, w: 30, h: 34 }, { x: Math.round(vw * 0.34), y: F - 2, w: 24, h: 20 }];
+  }
+  function bakeMobGrotto(vw, vh, port, F) {
+    var c = cv(vw, vh), g = c.getContext('2d');
+    var ST = ['#120d1c', '#1c1529', '#2a2039', '#3c2e50', '#54426c', '#75608f'];
+    var GOLD = ['#5a3c0c', '#8a6414', '#b88a1e', '#e8c04a', '#ffe9a0'];
+    var EM = ['#0a332c', '#0f5a48', '#1f8a68', '#3dd6a0', '#a8ffe0'];
+    var L = mobGrottoLayout(vw, vh, port, F), heaps = mobGrottoHeaps(vw, port, F);
+    var topY = port ? 142 : 24;
+    rct(g, '#0b0814', 0, 0, vw, vh);
+    /* cavern wall: staggered hand-cut blocks, moss, cracks, damp streaks */
+    for (var y = topY - 10; y < F; y += 18) {
+      var off = (((y - topY) / 18) | 0) % 2 ? 26 : 0;
+      for (var x = -52 + off; x < vw + 52; x += 52) {
+        var tone = (x * 31 + y * 17 + ((x * y) >> 4)) & 11;
+        var baseCol = tone < 2 ? ST[3] : tone < 5 ? ST[2] : tone < 9 ? (tone % 2 ? ST[3] : ST[2]) : ST[1];
+        rct(g, baseCol, x, y, 50, 16);
+        rct(g, tone < 5 ? ST[4] : ST[3], x, y, 50, 1);
+        rct(g, tone > 7 ? '#1a1228' : ST[2], x, y + 1, 50, 2);
+        rct(g, '#0b0814', x, y + 15, 50, 1); rct(g, '#0b0814', x + 49, y, 1, 16);
+        dith(g, tone < 4 ? ST[4] : ST[3], x + 3, y + 2, 42, 6, 2);
+        dith(g, '#140f22', x + 6, y + 9, 34, 5, 3);
+        if (tone === 3 || tone === 10) { rct(g, '#1a1228', x + 8, y + 5, 16, 4); px(g, ST[5], x + 9, y + 6); px(g, ST[5], x + 10, y + 6); rct(g, '#0b0814', x + 26, y + 3, 1, 9); }
+        if (tone === 6 || tone === 1) { dith(g, '#17362a', x + 5, y + 6, 32, 9, 4); dith(g, '#24523a', x + 9, y + 8, 18, 5, 3); px(g, '#3a7a52', x + 12, y + 8); px(g, '#3a7a52', x + 13, y + 11); }
+        if (tone === 2) { rct(g, '#0b0814', x + 20, y + 4, 1, 8); px(g, ST[4], x + 21, y + 5); rct(g, '#0b0814', x + 34, y + 2, 1, 5); rct(g, '#0b0814', x + 35, y + 6, 3, 1); }
+        if (tone === 5) { rct(g, '#16202a', x + 12, y + 10, 2, 6); px(g, '#3a8a96', x + 12, y + 14); }
+        if (tone === 7) { dith(g, ST[4], x + 4, y + 3, 20, 4, 3); px(g, '#fff2b0', x + 7, y + 4); }
+        if (tone === 8) { dith(g, '#1c1529', x + 24, y + 8, 20, 6, 4); rct(g, '#0b0814', x + 30, y + 2, 1, 6); }
+      }
     }
-    for (var sx = 0; sx < vw; sx += 34) {
-      var hh = 10 + ((sx * 13) % 26);
-      R(ctx, '#0b1014', sx, 0, 22, hh); R(ctx, '#0f151a', sx + 4, 0, 10, Math.max(2, hh - 5));
+    if (port) dith(g, '#0a1418', 0, topY, vw, 24, 3);
+    dith(g, '#17362a', 0, F - 26, vw, 26, 3); dith(g, '#24523a', 0, F - 12, vw, 12, 2);
+    /* ceiling teeth */
+    var nT = port ? 8 : 10;
+    for (var i = 0; i < nT; i++) {
+      var sx = Math.round(14 + i * (vw - 28) / (nT - 1)), sl = (port ? 26 : 20) + ((i * 13) % (port ? 26 : 22));
+      for (var j = 0; j < sl; j++) { var ww = Math.max(1, 7 - Math.floor(j / 5)); rct(g, j < 4 ? ST[3] : ST[1], sx - (ww >> 1), topY + j, ww, 1); if (j % 5 === 4) px(g, ST[4], sx - (ww >> 1)); }
+      px(g, ST[4], sx, topY + sl - 1); px(g, '#0b0814', sx + 1, topY + sl - 2);
     }
-    var fl = 0.65 + 0.35 * Math.sin(t * 6.3);
-    [[Math.round(vw * 0.08), port ? 400 : 138], [Math.round(vw * 0.92), port ? 400 : 138]].forEach(function (p, i) {
-      pool(ctx, p[0], p[1], port ? 74 : 56, port ? 64 : 46, 3 + fl * 3, i ? '#b86620' : '#c97a2a');
-      R(ctx, '#2b2118', p[0] - 4, p[1] + 6, 8, 22); R(ctx, '#4a3020', p[0] - 2, p[1] + 8, 4, 18);
-      R(ctx, '#ff9e00', p[0] - 4, p[1] - 10, 8, 12); R(ctx, '#ffd166', p[0] - 2, p[1] - 8, 4, 8); R(ctx, '#fff6d8', p[0] - 1, p[1] - 4, 2, 4);
-      R(ctx, '#14100d', p[0] - 6, p[1] - 12, 12, 3);
+    /* vaulted stone arch ribs springing from the pillars */
+    function archBand(cx, cy, rx, ry, th, seed) {
+      var steps = 96;
+      for (var k = 0; k <= steps; k++) {
+        var a = Math.PI + (k / steps) * Math.PI;
+        var x1 = cx + Math.cos(a) * rx, y1 = cy + Math.sin(a) * ry;
+        var x2 = cx + Math.cos(a) * (rx - th), y2 = cy + Math.sin(a) * (ry - th);
+        var blocks = (((k / 4) | 0) & 1);
+        ln(g, x1, y1, x2, y2, blocks ? ST[3] : ST[2], 1);
+        rct(g, blocks ? ST[3] : ST[2], x2, y2, 1, 1);
+        if (k % 5 === 0) { ln(g, x1, y1, x2, y2, '#0b0814', 1); px(g, ST[5], x1, y1); }
+        if (k % 13 === seed) { dith(g, '#24523a', x2, y2 + 2, 7, 4, 4); px(g, ST[5], x1 + 1, y1 - 1); }
+        if (k % 19 === 2) px(g, EM[2], x2 + 1, y2 + 1);
+      }
+    }
+    archBand(vw / 2, F - 4, vw * 0.49, (F - topY) * 0.84, port ? 18 : 13, 3);
+    archBand(vw / 2, F - 4, vw * 0.36, (F - topY) * 0.66, port ? 12 : 9, 7);
+    /* carved pillars */
+    function pillar(cx0, top, bot, wid) {
+      var hw = wid / 2;
+      rct(g, '#0b0814', cx0 - hw - 2, top, wid + 4, bot - top);
+      rct(g, ST[2], cx0 - hw, top, wid, bot - top);
+      dith(g, ST[3], cx0 - hw, top, Math.ceil(wid * 0.42), bot - top, 5);
+      dith(g, '#0b0814', cx0 + hw * 0.25, top, Math.floor(wid * 0.68), bot - top, 5);
+      for (var yy = top; yy < bot; yy++) {
+        var gr = (yy >> 2) & 1;
+        rct(g, gr ? ST[3] : ST[2], cx0 - hw + 2, yy, Math.max(2, Math.round(wid * 0.2)), 1);
+        rct(g, '#0b0814', cx0 - hw + 1 + Math.max(3, Math.round(wid * 0.2)), yy, 1, 1);
+        rct(g, gr ? ST[4] : ST[3], cx0 + 1, yy, Math.max(2, Math.round(wid * 0.17)), 1);
+        rct(g, '#0b0814', cx0 + 1 + Math.max(3, Math.round(wid * 0.17)), yy, 1, 1);
+        if (yy % 9 === 0) dith(g, '#0b0814', cx0 - hw + 2, yy, wid - 4, 1, 5);
+      }
+      /* carved rune tablet */
+      var ry0 = Math.round(top + (bot - top) * 0.36);
+      rct(g, '#0b0814', cx0 - hw + 3, ry0 - 2, wid - 6, 14);
+      rct(g, ST[1], cx0 - hw + 4, ry0 - 1, wid - 8, 12);
+      rct(g, EM[1], cx0 - 3, ry0 + 1, 6, 8); rct(g, EM[2], cx0 - 2, ry0 + 2, 4, 5); px(g, EM[4], cx0 - 1, ry0 + 3); px(g, ST[4], cx0 - hw + 6, ry0); px(g, ST[4], cx0 + hw - 7, ry0 + 6);
+      /* moss run down the damp side */
+      dith(g, '#17362a', cx0 - hw, Math.round(bot - (bot - top) * 0.3), wid, Math.round((bot - top) * 0.28), 4);
+      dith(g, '#24523a', cx0 - hw, Math.round(bot - (bot - top) * 0.21), Math.max(3, Math.round(wid * 0.42)), Math.round((bot - top) * 0.2), 4);
+      /* capital + plinth */
+      rct(g, '#0b0814', cx0 - hw - 4, top - 6, wid + 8, 8); rct(g, ST[3], cx0 - hw - 3, top - 5, wid + 6, 6); rct(g, ST[4], cx0 - hw - 1, top - 5, wid + 2, 2);
+      rct(g, '#0b0814', cx0 - hw - 5, bot - 8, wid + 10, 9); rct(g, ST[3], cx0 - hw - 4, bot - 7, wid + 8, 7); rct(g, ST[4], cx0 - hw - 2, bot - 7, wid + 4, 2);
+      dith(g, ST[2], cx0 - hw - 3, bot - 4, wid + 6, 3, 4);
+    }
+    if (port) {
+      pillar(24, 180, F, 42); pillar(vw - 24, 180, F, 42); pillar(Math.round(vw * 0.5), 158, F, 26);
+    } else {
+      pillar(22, 42, F, 30); pillar(vw - 22, 42, F, 30); pillar(Math.round(vw * 0.30), 36, F, 18); pillar(Math.round(vw * 0.68), 36, F, 18);
+    }
+    /* backdrop vault door behind the dais */
+    var dx = Math.round(vw * 0.50) - (port ? 44 : 34), dy = port ? 330 : 74, dw = port ? 88 : 68, dh = F - dy - 8;
+    rct(g, '#0b0814', dx - 4, dy - 4, dw + 8, dh + 4);
+    rct(g, ST[1], dx, dy, dw, dh); dith(g, ST[0], dx + 2, dy + 2, dw - 4, dh - 4, 6);
+    var mcx = dx + dw / 2, mcy = dy + Math.round(dh * 0.46), mr = Math.round(dw * 0.36);
+    ring(g, mcx, mcy, mr, mr - 4, ST[3]); ring(g, mcx, mcy, mr - 4, mr - 7, ST[0]); ring(g, mcx, mcy, mr - 7, mr - 9, EM[1]);
+    for (var sp = 0; sp < 8; sp++) { var aa = sp * Math.PI / 4; ln(g, mcx + Math.cos(aa) * mr * 0.45, mcy + Math.sin(aa) * mr * 0.45, mcx + Math.cos(aa) * (mr - 9), mcy + Math.sin(aa) * (mr - 9), ST[2], 2); }
+    rct(g, '#0b0814', mcx - 5, mcy - 5, 10, 10); rct(g, EM[1], mcx - 4, mcy - 4, 8, 8); rct(g, EM[2], mcx - 3, mcy - 3, 5, 5); px(g, EM[4], mcx - 2, mcy - 2); px(g, EM[3], mcx + 1, mcy + 1);
+    /* emerald curse veins threading the wall + crystal clusters on the heaps */
+    function vein(x0, y0, x1, y1, seed) {
+      var n = port ? 30 : 20;
+      for (var k = 0; k <= n; k++) {
+        var u = k / n, xx = Math.round(x0 + (x1 - x0) * u + Math.sin(k * 0.9 + seed) * 5), yy = Math.round(y0 + (y1 - y0) * u);
+        rct(g, EM[1], xx, yy, 2, 2); px(g, EM[2], xx, yy); if (k % 4 === 0) px(g, EM[4], xx, yy - 1);
+        if (k % 7 === 0) ln(g, xx, yy, xx + ((k + seed) % 2 ? 10 : -12), yy + 9, EM[1], 1);
+        if (k % 9 === 0) pool(g, xx, yy, 15, 15, 3, EM[1]);
+      }
+    }
+    function crystal(x, y, n, seed) {
+      dith(g, '#07050c', x - n * 2 - 6, y - 4, n * 6 + 12, 8, 6);
+      for (var k = 0; k < n; k++) {
+        var a = -Math.PI / 2 + (k - (n - 1) / 2) * 0.42 + ((seed % 5) - 2) * 0.04;
+        var len = (port ? 16 : 11) + ((k * 7 + seed * 3) % (port ? 18 : 10));
+        var bx = x + (k - (n - 1) / 2) * 6;
+        for (var j = 0; j < len; j++) {
+          var xx = Math.round(bx + Math.cos(a) * j), yy = Math.round(y + Math.sin(a) * j);
+          var ww = j < len * 0.55 ? 4 : 2;
+          rct(g, '#0b0814', xx - ww / 2 - 1, yy, ww + 2, 1);
+          rct(g, EM[1], xx - ww / 2, yy, ww, 1);
+          px(g, EM[3], xx, yy); px(g, EM[4], xx - 1 + (j % 2), yy);
+        }
+        px(g, '#eafff8', Math.round(bx + Math.cos(a) * (len - 1)), Math.round(y + Math.sin(a) * (len - 1)));
+      }
+      pool(g, x, y - 10, n * 7, 18, 5, EM[1]);
+      pool(g, x, y - 4, n * 11, 9, 2, EM[2]);
+    }
+    if (port) {
+      vein(84, 206, 132, 588, 1); vein(350, 190, 300, 560, 2); vein(232, 236, 250, 512, 3); vein(424, 250, 408, 560, 4);
+      crystal(118, F - 100, 4, 2); crystal(vw - 96, F - 128, 4, 5); crystal(Math.round(vw * 0.30), F - 22, 3, 7);
+    } else {
+      vein(132, 54, 170, 168, 1); vein(540, 48, 508, 166, 2); vein(358, 60, 372, 142, 3); vein(206, 60, 216, 140, 4);
+      vein(74, 66, 98, 152, 5); vein(vw - 76, 66, vw - 104, 152, 6);
+      crystal(196, F - 10, 3, 2); crystal(vw - 122, F - 28, 4, 5); crystal(Math.round(vw * 0.34), F - 22, 3, 7);
+      crystal(Math.round(vw * 0.56), F - 14, 3, 9); crystal(92, F - 16, 3, 4); crystal(vw - 62, F - 18, 3, 8);
+    }
+    /* cascading cave water curtains */
+    L.falls.forEach(function (f) {
+      rct(g, '#0b0814', f.x - f.w - 3, f.y0, f.w * 2 + 6, f.y1 - f.y0);
+      rct(g, '#0d2a34', f.x - f.w - 2, f.y0, f.w * 2 + 4, f.y1 - f.y0);
+      for (var yy = f.y0; yy < f.y1; yy++) {
+        var ww = f.w + Math.round(Math.sin((yy - f.y0) * 0.11) * 1.4);
+        dith(g, '#1d5a68', f.x - ww, yy, ww * 2, 1, 9);
+        rct(g, '#1d5a68', f.x - Math.max(1, ww - 2), yy, Math.max(2, (ww - 2) * 2), 1);
+        dith(g, '#3a8a96', f.x - ww + 1, yy, ww * 2 - 2, 1, 5);
+        if (yy % 5 === 0) rct(g, '#8fe0e4', f.x - ww + ((yy * 7) % Math.max(1, ww * 2 - 2)), yy, 2, 2);
+        if (yy % 9 === 0) rct(g, '#eaffff', f.x - ww + ((yy * 11) % Math.max(1, ww * 2 - 3)), yy, 1, 2);
+      }
+      rct(g, '#0b0814', f.x - f.w * 3 - 2, f.y1 - 3, f.w * 6 + 4, 9);
+      pool(g, f.x, f.y1, f.w * 3 + 4, 9, 5, '#3a8a96');
+      pool(g, f.x - f.w, f.y1 + 1, f.w * 4, 6, 3, '#7de8e0');
+      dith(g, '#eaffff', f.x - f.w, f.y1 - 2, f.w * 2, 3, 3);
     });
-    dith(ctx, '#05070a', 0, 0, vw, 18, 6); dith(ctx, '#05070a', 0, vh - 18, vw, 18, 6);
+    /* wall sconce brackets (flames drawn live) */
+    L.torches.forEach(function (tp) {
+      rct(g, '#0b0814', tp.x - 6, tp.y + 3, 13, 6); rct(g, '#2b2b32', tp.x - 5, tp.y + 4, 11, 4); rct(g, '#5c6470', tp.x - 4, tp.y + 4, 7, 1);
+      rct(g, '#0b0814', tp.x - 2, tp.y - 4, 5, 9); rct(g, '#3a2414', tp.x - 1, tp.y - 3, 3, 7); rct(g, '#6b4a2e', tp.x, tp.y - 2, 1, 5);
+      rct(g, '#0b0814', tp.x - 7, tp.y - 7, 15, 4); rct(g, '#5a3a1e', tp.x - 6, tp.y - 6, 13, 2); px(g, '#a9743f', tp.x - 5, tp.y - 6);
+    });
+    /* treasure heaps, chalices, open chest, spilled coins */
+    function heap(hx, hy, hw, hh) {
+      dith(g, '#07050c', hx - hw - 4, hy - 2, hw * 2 + 8, 8, 6);
+      for (var yy = 0; yy < hh; yy++) {
+        var u = 1 - yy / hh, rw = Math.round(hw * Math.sqrt(Math.max(0, u)));
+        for (var xx = -rw; xx < rw; xx += 3) {
+          var tone = (Math.abs(xx * 3 + yy * 5 + hx) % 5);
+          var col = tone === 0 ? GOLD[4] : tone === 1 ? GOLD[3] : tone < 4 ? GOLD[2] : GOLD[1];
+          rct(g, col, hx + xx, hy - yy, 3, 2);
+          px(g, GOLD[0], hx + xx + 2, hy - yy + 1);
+          if (tone === 0) px(g, '#fffbe0', hx + xx, hy - yy);
+        }
+        if (yy % 7 === 0 && rw > 2) { dith(g, GOLD[0], hx - rw + 4, hy - yy - 1, Math.max(2, rw - 4), 1, 3); dith(g, GOLD[4], hx - rw + 2, hy - yy - 1, Math.max(2, rw - 6), 1, 2); }
+      }
+      dith(g, '#07050c', hx - hw, hy, hw * 2, 4, 5);
+      /* bright crest band and dusted specular coins so the heaps gleam at both sizes */
+      dith(g, GOLD[4], hx - Math.round(hw * 0.86), hy - hh, Math.round(hw * 1.72), 3, 3);
+      dith(g, '#fffbe0', hx - Math.round(hw * 0.62), hy - hh, Math.round(hw * 1.24), 2, 2);
+      for (var gl = 0; gl < 4; gl++) {
+        var gx0 = hx - Math.round(hw * 0.6) + ((gl * 13 + Math.round(hw * 3)) % Math.max(4, Math.round(hw * 1.2)));
+        var gy0 = hy - hh + 3 + ((gl * 7) % Math.max(4, Math.round(hh * 0.45)));
+        px(g, '#fffbe0', gx0, gy0); px(g, GOLD[4], gx0 - 1, gy0); px(g, GOLD[4], gx0 + 1, gy0); px(g, GOLD[4], gx0, gy0 - 1);
+      }
+      for (var sp = 0; sp < Math.round(hw / 3); sp++) {
+        var spx = hx - hw + ((sp * 17) % (hw * 2)), spy = hy - 1 - (sp % 3) * 2;
+        rct(g, GOLD[(sp % 2) ? 4 : 3], spx, spy, 3, 2); px(g, GOLD[0], spx + 2, spy + 1);
+      }
+    }
+    function goblet(x, y) {
+      dith(g, '#07050c', x - 9, y + 1, 18, 3, 6);
+      rct(g, '#140d0a', x - 8, y - 26, 16, 9); rct(g, GOLD[1], x - 7, y - 25, 14, 7); rct(g, GOLD[3], x - 6, y - 24, 10, 3); px(g, '#fffbe0', x - 4, y - 23);
+      rct(g, '#140d0a', x - 8, y - 19, 16, 3); rct(g, GOLD[0], x - 7, y - 18, 14, 2); rct(g, GOLD[2], x - 2, y - 16, 4, 9); px(g, GOLD[3], x - 1, y - 14);
+      rct(g, '#140d0a', x - 7, y - 9, 14, 5); rct(g, GOLD[1], x - 6, y - 8, 12, 3); rct(g, GOLD[3], x - 5, y - 8, 8, 1);
+      rct(g, '#140d0a', x - 9, y - 5, 18, 5); rct(g, GOLD[2], x - 8, y - 4, 16, 3); rct(g, GOLD[3], x - 7, y - 4, 10, 1); rct(g, GOLD[0], x - 8, y - 1, 16, 1);
+      rct(g, '#c0303a', x - 2, y - 24, 3, 2); px(g, '#ff9aa0', x - 2, y - 24); px(g, EM[3], x + 3, y - 23); px(g, '#ffffff', x - 5, y - 22);
+    }
+    function chest(hx, hy, sc) {
+      var w = Math.round(42 * sc), h = Math.round(26 * sc);
+      dith(g, '#07050c', hx - w / 2 - 3, hy - 2, w + 6, 5, 6);
+      rct(g, '#140d0a', hx - w / 2 - 1, hy - h - 1, w + 2, h + 2);
+      rct(g, '#3a2414', hx - w / 2, hy - h, w, h);
+      rct(g, '#5a3a1e', hx - w / 2 + 1, hy - h + 1, w - 2, 3);
+      dith(g, '#6b4226', hx - w / 2 + 2, hy - h + 4, w - 4, h - 6, 4);
+      rct(g, '#140d0a', hx - w / 2 - 2, hy - h - Math.round(9 * sc), w + 4, Math.round(9 * sc) + 1);
+      rct(g, '#7a4a26', hx - w / 2 - 1, hy - h - Math.round(8 * sc), w + 2, Math.max(3, Math.round(6 * sc)));
+      rct(g, '#a9743f', hx - w / 2 + 2, hy - h - Math.round(8 * sc), w - 4, 2);
+      dith(g, '#c9a227', hx - w / 2, hy - h - Math.round(4 * sc), w, 2, 6);
+      [-0.32, 0.32].forEach(function (k) { var bx = Math.round(hx + w * k); rct(g, '#140d0a', bx - 3, hy - h, 6, h); rct(g, '#c9a227', bx - 2, hy - h, 4, h); rct(g, '#ffe08a', bx - 1, hy - h, 1, h - 2); rct(g, '#8a6414', bx + 1, hy - h + 2, 1, h - 3); });
+      for (var i = 0; i < Math.round(w / 4); i++) { px(g, i % 2 ? GOLD[4] : GOLD[3], hx - w / 2 + 3 + (i * 7) % Math.max(1, w - 6), hy - h - Math.round(4 * sc) + (i % 3)); rct(g, GOLD[2], hx - w / 2 + 4 + (i * 5) % Math.max(1, w - 8), hy - h + 1, 2, 2); px(g, GOLD[4], hx - w / 2 + 4 + (i * 5) % Math.max(1, w - 8), hy - h + 1); }
+      rct(g, '#140d0a', hx - 5, hy - h + 2, 11, 11); rct(g, '#c9a227', hx - 4, hy - h + 3, 9, 9); rct(g, '#ffe08a', hx - 3, hy - h + 3, 5, 2); rct(g, '#5a0f1a', hx - 1, hy - h + 6, 3, 4); px(g, '#ff9aa0', hx, hy - h + 6);
+    }
+    heaps.forEach(function (hp) { heap(hp.x, hp.y, hp.w, hp.h); });
+    if (port) {
+      goblet(92, F - 6); goblet(vw - 118, F - 8); goblet(vw - 52, F - 76);
+      chest(vw - 112, F - 2, 1.9); chest(64, F - 2, 1.25);
+    } else {
+      goblet(120, F - 6); goblet(vw - 118, F - 8);
+      chest(vw - 118, F - 2, 1.45); chest(64, F - 2, 1.0);
+    }
+    /* stone floor: perspective flagstones */
+    rct(g, '#140f1e', 0, F, vw, vh - F);
+    var nRows = port ? 8 : 5, rows = [];
+    for (var ri = 0; ri <= nRows; ri++) rows.push(Math.round(F + (vh - F) * Math.pow(ri / nRows, 1.35)));
+    for (var rr = 0; rr < rows.length - 1; rr++) {
+      var y0 = rows[rr], y1 = rows[rr + 1], cw = (port ? 56 : 76) + rr * (port ? 16 : 18);
+      for (var xx2 = -((rr * 13) % cw) - cw; xx2 < vw + cw; xx2 += cw) {
+        var tone2 = (((xx2 / cw) | 0) + rr) & 1;
+        rct(g, '#0b0814', xx2, y0, cw, y1 - y0);
+        rct(g, tone2 ? '#2a2136' : '#241c30', xx2, y0, cw - 1, y1 - y0 - 1);
+        dith(g, '#332a44', xx2 + 1, y0 + 1, cw - 3, Math.min(3, Math.max(1, y1 - y0 - 2)), 3);
+        dith(g, '#1a1428', xx2 + 2, y1 - 3, cw - 5, 2, 4);
+        if (((xx2 * 7 + rr * 11) % 5) === 0) { rct(g, '#1a1428', xx2 + 8, y0 + 3, 10, 2); px(g, '#3d3452', xx2 + 9, y0 + 5); px(g, '#3d3452', xx2 + 10, y0 + 4); }
+        if (((xx2 * 3 + rr * 5) % 7) === 0) dith(g, '#17362a', xx2 + 4, y1 - 3, 12, 2, 4);
+      }
+      rct(g, '#0e0a18', 0, y1 - 1, vw, 1);
+    }
+    /* crimson runner with brass edges down the duelling floor */
+    for (var ry = F + 1; ry < vh; ry++) {
+      var rw2 = Math.round((port ? 62 : 50) + (ry - F) * (port ? 0.30 : 0.36));
+      var lx0 = Math.round(vw / 2 - rw2);
+      rct(g, '#3a1224', lx0, ry, rw2 * 2, 1);
+      if (ry % 4 === 0) dith(g, '#521a30', lx0 + 4, ry, rw2 * 2 - 8, 1, 5);
+      if (ry % 9 === 0) { dith(g, '#241a34', lx0 + rw2 - 10, ry, 20, 1, 6); px(g, '#6b2438', lx0 + rw2 * 0.5, ry); }
+      rct(g, '#0b0814', lx0 - 1, ry, 4, 1); rct(g, '#8a6414', lx0, ry, 3, 1); rct(g, '#c9a227', lx0 + 1, ry, 1, 1);
+      rct(g, '#0b0814', lx0 + rw2 * 2 - 3, ry, 4, 1); rct(g, '#8a6414', lx0 + rw2 * 2 - 3, ry, 3, 1); rct(g, '#c9a227', lx0 + rw2 * 2 - 2, ry, 1, 1);
+    }
+    /* water seeps creeping across the left flagstones with ember reflections */
+    var sw = Math.min(96, Math.round(vw * 0.22)), sh = Math.min(vh - F - 12, port ? 150 : 60);
+    for (var wy = F + 6; wy < vh; wy++) { var wl = Math.round(12 + (wy - F - 6) * (port ? 1.3 : 0.8)); rct(g, '#0c2a30', 12, wy, Math.min(wl, sw), 1); }
+    dith(g, '#12505a', 14, F + 8, sw, sh, 4);
+    for (var wr = 0; wr < 10; wr++) { px(g, wr % 2 ? '#7de8e0' : '#2f8a8a', 16 + (wr * 11) % sw, F + 10 + (wr * 9) % Math.max(1, sh)); }
+    /* edge vignette */
+    dith(g, '#05040a', 0, F, port ? 10 : 8, vh - F, 4); dith(g, '#05040a', vw - (port ? 10 : 8), F, port ? 10 : 8, vh - F, 4);
+    dith(g, '#05040a', 0, 0, vw, topY + 8, 6);
+    return c;
+  }
+  function mobGrottoFx(ctx, vw, vh, port, t, F) {
+    var L = mobGrottoLayout(vw, vh, port, F), heaps = mobGrottoHeaps(vw, port, F);
+    var fl = 0.65 + 0.35 * Math.sin(t * 6.3);
+    /* warm flickering sconce pools, flames, sparks and drifting embers */
+    if (!port) {
+      /* warm dithered torch wash rolling across the back wall between the sconces */
+      pool(ctx, 120, 118, 132, 72, 2 + fl * 1.6, '#7a3f18');
+      pool(ctx, vw - 120, 118, 132, 72, 2 + fl * 1.6, '#7a3f18');
+      pool(ctx, Math.round(vw / 2), 96, 150, 46, 1 + fl, '#5a2c14');
+    }
+    L.torches.forEach(function (tp, i) {
+      var big = i < 2;
+      if (big) pool(ctx, tp.x, tp.y - 8, port ? 78 : 84, port ? 70 : 62, (port ? 3 : 4) + fl * 3, i ? '#b86620' : '#c97a2a');
+      else pool(ctx, tp.x, tp.y - 4, port ? 46 : 28, port ? 40 : 26, 2 + fl * 2, i % 2 ? '#b86620' : '#c97a2a');
+      var f = Math.floor(t * 9 + i * 3), h2 = big ? 12 + (f % 4) : 8 + (f % 3);
+      rct(ctx, '#140d0a', tp.x - 5, tp.y - h2 - 2, 11, 4);
+      rct(ctx, '#ff7a1a', tp.x - 4, tp.y - h2 - 1, 9, h2 + 1);
+      rct(ctx, '#ff9e00', tp.x - 3, tp.y - h2 + 1, 7, h2 - 2);
+      rct(ctx, '#ffd166', tp.x - 2, tp.y - h2 + 3, 4, h2 - 5);
+      rct(ctx, '#fff6c0', tp.x - 1, tp.y - h2 + 6, 2, Math.max(2, h2 - 8));
+      px(ctx, '#ff9e00', tp.x + 4, tp.y - h2 + 2 + (f % 2)); px(ctx, '#ffd166', tp.x + (f % 2 ? 4 : -4), tp.y - h2 - 1);
+      px(ctx, '#ffd166', tp.x - 2 + (f % 3), tp.y - h2 - 3); px(ctx, '#ff7a1a', tp.x + 1 - (f % 2), tp.y - h2 - 5);
+      if (big) for (var e = 0; e < 3; e++) { var ey = (t * 20 + e * 13 + i * 7) % 34; px(ctx, e % 2 ? '#ff9e00' : '#ffd166', tp.x - 3 + ((e * 3 + i) % 7), tp.y - 14 - ey); }
+    });
+    /* animated water streaks, spray specks and drifting mist */
+    L.falls.forEach(function (f, fi) {
+      var span = f.y1 - f.y0;
+      for (var k = 0; k < 5; k++) {
+        var yy = f.y0 + ((t * 120 + k * 37 + fi * 19) % span);
+        var ww = f.w + Math.round(Math.sin((yy - f.y0) * 0.11) * 1.4);
+        rct(ctx, k % 2 ? '#c8f4f4' : '#8fe0e4', f.x - ww + 1 + ((k * 5) % Math.max(1, ww * 2 - 4)), yy, 2, 3);
+      }
+      for (var m = 0; m < 6; m++) {
+        var mx = f.x + Math.round(Math.sin(t * 1.4 + m * 1.9 + fi) * (f.w * 3)), my = f.y1 - 1 + ((m * 5 + Math.floor(t * 6)) % 7);
+        px(ctx, m % 2 ? '#eaffff' : '#8fe0e4', mx, my);
+      }
+      pool(ctx, f.x, f.y1, f.w * 3 + 4, 8, 2 + fl * 2, '#3a8a96');
+    });
+    /* pulsing emerald crystal glints and vein sparks */
+    [[port ? 118 : 196, F - (port ? 100 : 10)], [port ? vw - 96 : vw - 122, F - (port ? 128 : 28)], [port ? Math.round(vw * 0.30) : Math.round(vw * 0.34), F - 22], [Math.round(vw * 0.50), F - (port ? 170 : 56)]].concat(port ? [] : [[Math.round(vw * 0.56), F - 14], [92, F - 16], [vw - 62, F - 18], [vw - 122, F - 58]]).forEach(function (cp, i) {
+      if (Math.sin(t * 2.6 + i * 1.7) > 0.2) { px(ctx, '#a8ffe0', cp[0], cp[1]); px(ctx, '#3dd6a0', cp[0] - 3, cp[1] + 2); px(ctx, '#eafff8', cp[0] + 2, cp[1] - 4); }
+      if (Math.sin(t * 3.4 + i * 2.2) > 0.65) { px(ctx, '#3dd6a0', cp[0] + 6, cp[1] - 8); px(ctx, '#a8ffe0', cp[0] + 7, cp[1] - 10); }
+    });
+    /* gold heap twinkles: 4-point specular stars */
+    heaps.forEach(function (hp, i) {
+      if (Math.sin(t * 4.2 + i * 2.1) < (port ? 0.45 : 0.18)) return;
+      var gx = hp.x + Math.round(Math.sin(i * 3.1 + 0.7) * hp.w * 0.45), gy = hp.y - Math.round(hp.h * 0.62) - ((i * 7) % 9);
+      px(ctx, '#fffbe0', gx, gy); px(ctx, '#ffe9a0', gx - 1, gy); px(ctx, '#ffe9a0', gx + 1, gy); px(ctx, '#ffe9a0', gx, gy - 1); px(ctx, '#ffe9a0', gx, gy + 1);
+      px(ctx, '#fffdf0', gx - 2, gy); px(ctx, '#fffdf0', gx + 2, gy);
+      if (!port) {
+        var gx2 = hp.x - Math.round(Math.sin(i * 1.9 + 0.4) * hp.w * 0.4), gy2 = hp.y - Math.round(hp.h * 0.42) - ((i * 5) % 7);
+        px(ctx, '#fffbe0', gx2, gy2); px(ctx, '#ffe9a0', gx2 - 1, gy2); px(ctx, '#ffe9a0', gx2 + 1, gy2);
+      }
+    });
+    /* low rolling mist bands over the floor */
+    for (var b = 0; b < 3; b++) {
+      var bx = (t * (6 + b * 3) + b * 140) % (vw + 80) - 40;
+      dith(ctx, '#3a8a96', bx, F - 6 - b * 4, port ? 60 : 40, 3, 2);
+    }
+  }
+  function mobCave(ctx, vw, vh, port, t) {
+    var F = mobGrottoFloor(port);
+    var key = 'mg' + vw + 'x' + vh;
+    if (!A[key]) A[key] = bakeMobGrotto(vw, vh, port, F);
+    ctx.drawImage(A[key], 0, 0);
+    mobGrottoFx(ctx, vw, vh, port, t, F);
   }
   function mobDuelDraw(ctx, hot, O) {
     var Vp = PhoneUI.V(), port = Vp.port, vw = Vp.vw, vh = Vp.vh, t = Date.now() / 1000, R = PhoneUI.R;
@@ -1253,27 +1662,29 @@
     } else {
       PhoneUI.header(ctx, O.title, O.sub);
     }
-    var hy = port ? 100 : 40;
-    Art.text(ctx, 'YOU', 22, hy, { color: 'brass', scale: 2, shadow: 'dark' });
-    if (port) mobBar(ctx, 22, hy + 24, 204, 16, O.youPips || 4, Math.max(0, O.hp), ['#a4161a', '#e04a3a', '#ff9a8a'], '#2a1418');
-    else mobBar(ctx, 64, hy, 140, 14, O.youPips || 4, Math.max(0, O.hp), ['#a4161a', '#e04a3a', '#ff9a8a'], '#2a1418');
-    var lw = Art.textWidth(O.foeLabel, 2);
-    Art.text(ctx, O.foeLabel, vw - 22, hy, { color: 'brass', align: 'right', scale: 2, shadow: 'dark' });
-    if (port) mobBar(ctx, vw - 22 - 240, hy + 24, 240, 16, O.foePips, Math.max(0, O.foe), O.foeCols, O.foeOff);
-    else mobBar(ctx, vw - 22 - lw - 10 - 200, hy, 200, 14, O.foePips, Math.max(0, O.foe), O.foeCols, O.foeOff);
+    var hy = port ? 100 : 42;
+    var padX = 24;
+    var youLw = Art.textWidth('YOU', 2), lw = Art.textWidth(O.foeLabel, 2);
+    Art.text(ctx, 'YOU', padX, hy, { color: 'brass', scale: 2, shadow: 'dark' });
+    if (port) mobBar(ctx, padX, hy + 24, 204, 16, O.youPips || 4, Math.max(0, O.hp), ['#a4161a', '#e04a3a', '#ff9a8a'], '#2a1418');
+    else mobBar(ctx, padX + youLw + 10, hy, 136, 14, O.youPips || 4, Math.max(0, O.hp), ['#a4161a', '#e04a3a', '#ff9a8a'], '#2a1418');
+    Art.text(ctx, O.foeLabel, vw - padX, hy, { color: 'brass', align: 'right', scale: 2, shadow: 'dark' });
+    if (port) mobBar(ctx, vw - padX - 240, hy + 24, 240, 16, O.foePips, Math.max(0, O.foe), O.foeCols, O.foeOff);
+    else mobBar(ctx, vw - padX - lw - 10 - 200, hy, 200, 14, O.foePips, Math.max(0, O.foe), O.foeCols, O.foeOff);
     var baseY = port ? 706 : 196;
     var hcx = port ? 132 : 150, fcx = port ? 340 : 520, hs = port ? 4 : 2;
-    shadow(ctx, hcx, baseY + 4, port ? 34 : 22, port ? 9 : 5);
-    shadow(ctx, fcx, baseY + 5, port ? 54 : 34, port ? 12 : 6);
+    shadow(ctx, hcx, baseY + 4, port ? 40 : 24, port ? 10 : 6);
+    shadow(ctx, fcx, baseY + 4, port ? 80 : 46, port ? 11 : 7);
     var pShift = O.press > 0 ? (port ? 10 : 6) : 0;
-    ctx.drawImage(stance(O.press > 0 ? 1 : Math.floor(t * 2) % 2), hcx - 18 * hs + pShift, baseY - 48 * hs);
+    ctx.drawImage(stance(O.press > 0 ? 1 : Math.floor(t * 2) % 2), Math.round(hcx - 18 * hs + pShift), Math.round(baseY - 48 * hs), 36 * hs, 48 * hs);
     var hsx = hcx - 18 * hs + pShift + 36 * hs - 10, hsy = baseY - 28 * hs;
     if (O.blk > 0) { ctx.save(); ctx.translate(hsx, hsy); ctx.scale(2, 2); spark(ctx, 0, 0, t, '#8ae0ea'); ctx.restore(); }
     if (O.press > 0) { ctx.save(); ctx.translate(hsx, hsy); ctx.scale(2, 2); slashArc(ctx, 4, 4, t, Math.abs(O.m - 0.5) < 0.14); ctx.restore(); }
     O.drawFoe(ctx, fcx, baseY, port ? 4 : 2, t);
     if (O.tel > 0) {
-      dith(ctx, '#7a1420', fcx - (port ? 82 : 52), baseY - 10, port ? 164 : 104, 10, 4);
-      R(ctx, '#c0303a', fcx - (port ? 76 : 48), baseY - 12, port ? 152 : 96, 2);
+      dith(ctx, '#7a1420', fcx - (port ? 132 : 72), baseY - 12, port ? 264 : 144, 10, 4);
+      R(ctx, '#c0303a', fcx - (port ? 122 : 66), baseY - 14, port ? 244 : 132, 2);
+      R(ctx, '#ff8a90', fcx - (port ? 60 : 30), baseY - 14, port ? 120 : 60, 1);
       var ty0 = port ? 84 : 44;
       for (var rr = 0; rr < 4; rr++) dith(ctx, '#ff2a2a', 4, (port ? 80 : 44) + 2 + rr, vw - 8, 2, 6 - rr);
       for (rr = 0; rr < 4; rr++) dith(ctx, '#ff2a2a', 4, vh - 4 - rr * 2, vw - 8, 2, 6 - rr);
@@ -1666,8 +2077,13 @@
       drawFoe: function (c, cx, baseY, sc, t) {
         var pose = (D.done > 0 || D.done < 0) ? 4 : D.tel > 0 ? 2 : D.flash > 0 ? 3 : Math.floor(t * 1.7) % 2;
         if (D.done > 0 && Math.sin(t * 20) > 0) pose = 3;
-        var bob = pose < 2 ? Math.round(Math.sin(Math.PI / 2 * t) * 2) : 0;
-        c.drawImage(hoarder(pose), cx - 32 * sc, baseY - 64 * sc + bob);
+        /* 96x96 authored boss grounded on the duelling floor: towering in portrait, framed in landscape */
+        var dw = sc >= 4 ? 272 : 148;
+        var bob = pose < 2 ? Math.round(Math.sin(t * 3.1) * (dw / 112)) : 0;
+        var dx2 = Math.round(cx - dw / 2), dy2 = Math.round(baseY - dw + bob);
+        c.drawImage(hoarder(pose), dx2, dy2, dw, dw);
+        hoarderGlow(c, dx2, dy2, dw, pose, t);
+        if (pose === 2) { px(c, '#ffffff', dx2 + dw * 0.72, dy2 + dw * 0.10); px(c, '#fff2b0', dx2 + dw * 0.72 + 3, dy2 + dw * 0.10 + 2); px(c, '#ffe9a0', dx2 + dw * 0.72 - 3, dy2 + dw * 0.10 + 1); }
       },
       onA: function () { D.A(); }, onB: function () { D.B(); }, onLeave: function () { D.back(); },
       aDone: D.done > 0 ? 'CONTINUE' : 'LEAVE'
@@ -1681,8 +2097,9 @@
       m: TD.m, tel: TD.tel, done: TD.done, msg: TD.msg, press: TD.press, blk: TD.blk,
       drawFoe: function (c, cx, baseY, sc, t) {
         var pose = TD.done > 0 ? 1 : TD.done < 0 ? 0 : TD.tel > 0 ? 2 : Math.floor(t * 1.6) % 2;
-        var bob = Math.round(Math.sin(t * 2.8));
-        c.drawImage(elemental(pose), cx - 24 * sc, baseY - 58 * sc + bob, 48 * sc, 58 * sc);
+        var dw = sc >= 4 ? 220 : 122, dh = Math.round(dw * 58 / 48);
+        var bob = Math.round(Math.sin(t * 2.8) * (sc >= 4 ? 3 : 1.5));
+        c.drawImage(elemental(pose), Math.round(cx - dw / 2), Math.round(baseY - dh + bob), dw, dh);
       },
       onA: function () { TD.A(); }, onB: function () { TD.B(); }, onLeave: function () { TT.back(); },
       aDone: TD.done > 0 ? 'CLAIM' : 'RETRY'

@@ -25,7 +25,7 @@ const FONTS_CONF = '/tmp/fonts.conf';
 const PER_PAGE = 8;
 
 const esc = (s) => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const imgUrl = (file, before) => pathToFileURL(path.join(before ? BEFORE_DIR : AUDIT, file)).href;
+const imgUrl = (file, before, sub) => pathToFileURL(path.join(before ? path.join(AUDIT, sub || 'before-fixes') : AUDIT, file)).href;
 
 function setupFonts() {
   fs.mkdirSync(FONT_PUB, { recursive: true });
@@ -187,8 +187,8 @@ tr:nth-child(even) td { background:#f0e5cc; }
     </div>
     <div class="block-title">EXIT-STATE CHECKS (mode === 'sail' or 'diorama', overlays cleared)</div>
     <table><thead><tr><th style="width:29%">CHECK</th><th style="width:11%">VIEW</th><th style="width:9%">RESULT</th><th>RECORDED STATE</th></tr></thead><tbody>${exitRows}</tbody></table>
-    <div class="note"><b>Story overlays (story.js):</b> storypuzzle / storyduel use native mobileDraw layouts; every row is a ≥44 CSS px target and both exit cleanly to <span class="mono">mode='sail'</span> at 844×390 and 390×844 — no defects found, no story.js change needed. The riddle vault, lockpick, shanty-soothe, dig and captain duel all open from the IslandDiorama g16 Plunder Valley / b13 Mermaid's Hideaway hotspots with the real tap + [A]/[B] paths. Rail fishing, galley skillet, harpoon/flotsam and naval battle are captured with their real exit taps/presses.</div>
-    <div class="note"><b>Result:</b> ${checks.length} checks, ${pass} passed, ${failed} failed; ${defects.length} defects fixed (before: ${before ? before.failed + ' failed checks' : 'n/a'}). Full captured-state list on page 2, defect table + fixes on pages 3–4, before/after screenshots on pages 5–7, contact sheets from page 8 onward.</div>
+    <div class="note"><b>Story overlays (story.js):</b> storypuzzle / storyduel rows are ≥44 CSS px targets and both exit cleanly to <span class="mono">mode='sail'</span> at 844×390 and 390×844. The Curse-Forged Gold Hoarder duel scene art was rebuilt in v253 (Spectral Grotto Treasure Vault, 96×96 boss, rebuilt captain sprite); its logic, hot regions and exit paths are unchanged. The riddle vault, lockpick, shanty-soothe, dig and captain duel open from the IslandDiorama g16 Plunder Valley / b13 Mermaid's Hideaway hotspots with the real tap + [A]/[B] paths. Rail fishing, galley skillet, harpoon/flotsam and naval battle are captured with their real exit taps/presses.</div>
+    <div class="note"><b>Result:</b> ${checks.length} checks, ${pass} passed, ${failed} failed; ${defects.length} defects fixed across v252 (input/cue/HUD fixes) and v253 (art overhaul + HUD polish); before: ${before ? before.failed + ' failed checks' : 'n/a'}. Next pages: capture log, defect table with fixes, before/after screenshots (before-fixes/ and before-v253/ vs after), then contact sheets for all 54 captures.</div>
     ${foot('KEG LORDS / MINIGAMES AUDIT / COVER + SUMMARY', 'COVER')}
   </section>`);
   /* ---------------- page 2: captured states table ---------------- */
@@ -228,15 +228,15 @@ tr:nth-child(even) td { background:#f0e5cc; }
     if (cur.length) groups.push(cur);
     groups.forEach((grp, gi) => {
       pages.push(`<section class="page">
-        <div class="sec-head"><div class="sec-top"><div class="kicker">VISUAL EVIDENCE · ${gi + 1} OF ${groups.length}</div><div class="kicker">before-fixes/ → after</div></div>
+        <div class="sec-head"><div class="sec-top"><div class="kicker">VISUAL EVIDENCE · ${gi + 1} OF ${groups.length}</div><div class="kicker">before (before-fixes/ · before-v253/) → after</div></div>
           <div class="sec-title"><h2>Key Before / After Screenshots</h2><span class="pill">${grp.length} COMPARISONS</span></div>
-          <div class="sec-sub"><span>Left: capture from before the fixes (verify_shots/minigames-audit/before-fixes/). Right: capture after the fixes at the same state and viewport.</span></div></div>
+          <div class="sec-sub"><span>Left: capture from before the change (verify_shots/minigames-audit/before-fixes/ for the v252 input/cue fixes, before-v253/ for the v253 art overhaul). Right: capture after, at the same state and viewport.</span></div></div>
         <div class="pairs">${grp.map((p) => {
           const wide = p.view !== '390x844';
           return `<div class="pair">
             <div class="pair-head"><div class="pair-title">${esc(p.title)}</div><div class="pair-id">${esc(p.id)} · ${esc(p.view)}</div></div>
             <div class="pair-imgs">
-              <div class="pair-col ${wide ? 'wide' : ''}"><img src="${imgUrl(p.file, true)}" alt="before ${esc(p.file)}"><div class="pair-cap">BEFORE · ${esc(p.file)}</div></div>
+              <div class="pair-col ${wide ? 'wide' : ''}"><img src="${imgUrl(p.file, true, p.dir)}" alt="before ${esc(p.file)}"><div class="pair-cap">BEFORE · ${esc(p.dir || 'before-fixes')}/${esc(p.file)}</div></div>
               <div class="pair-col ${wide ? 'wide' : ''}"><img src="${imgUrl(p.file, false)}" alt="after ${esc(p.file)}"><div class="pair-cap">AFTER · ${esc(p.file)}</div></div>
             </div>
             <div class="pair-note">${esc(p.note)}</div>

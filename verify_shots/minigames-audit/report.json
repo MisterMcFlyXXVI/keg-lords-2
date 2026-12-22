@@ -1,5 +1,5 @@
 {
-  "when": "2026-12-22T03:45:11.321Z",
+  "when": "2026-12-22T20:50:34.219Z",
   "views": [
     {
       "name": "844x390",
@@ -177,7 +177,7 @@
       "id": "fishing-cast",
       "group": "Sea & Shore",
       "title": "Rail Fishing - cast",
-      "detail": "{\"phase\":\"cast\",\"castT\":0.17,\"bx\":174,\"by\":176}"
+      "detail": "{\"phase\":\"cast\",\"castT\":0.17,\"bx\":185,\"by\":177}"
     },
     {
       "view": "844x390",
@@ -186,7 +186,7 @@
       "id": "fishing-tension",
       "group": "Sea & Shore",
       "title": "Rail Fishing - tension fight",
-      "detail": "{\"phase\":\"fight\",\"tension\":0.86,\"prog\":0.44,\"hard\":true,\"pull\":-1,\"fish\":\"Relic ANCESTOR\"}"
+      "detail": "{\"phase\":\"fight\",\"tension\":0.86,\"prog\":0.44,\"hard\":true,\"pull\":-1,\"fish\":\"Midnight FINBACK\"}"
     },
     {
       "view": "844x390",
@@ -195,7 +195,7 @@
       "id": "fishing-trophy",
       "group": "Sea & Shore",
       "title": "Rail Fishing - trophy result ribbon",
-      "detail": "{\"phase\":\"result\",\"tr\":true,\"val\":115,\"size\":79}"
+      "detail": "{\"phase\":\"result\",\"tr\":true,\"val\":121,\"size\":93}"
     },
     {
       "view": "844x390",
@@ -213,7 +213,7 @@
       "id": "galley-seared",
       "group": "Sea & Shore",
       "title": "Galley Skillet - SEARED state (t=2.8s)",
-      "detail": "{\"t\":2.87,\"item\":\"fin_crimson\",\"stage\":1,\"flash\":0.38,\"msg\":\"SEARED - KEEP IT MOVING\"}"
+      "detail": "{\"t\":2.88,\"item\":\"fin_crimson\",\"stage\":1,\"flash\":0.37,\"msg\":\"SEARED - KEEP IT MOVING\"}"
     },
     {
       "view": "844x390",
@@ -240,7 +240,7 @@
       "id": "flotsam-active",
       "group": "Sea & Shore",
       "title": "Harpoon / Flotsam - active reticle + cargo",
-      "detail": "{\"phase\":\"play\",\"items\":6,\"target\":{\"x\":142,\"y\":156,\"kind\":\"crate\"}}"
+      "detail": "{\"phase\":\"play\",\"items\":6,\"target\":{\"x\":146,\"y\":161,\"kind\":\"bottle\"}}"
     },
     {
       "view": "844x390",
@@ -249,7 +249,7 @@
       "id": "flotsam-harpoon",
       "group": "Sea & Shore",
       "title": "Harpoon / Flotsam - harpoon in flight",
-      "detail": "{\"harp\":{\"t\":0.12,\"done\":false},\"got\":0}"
+      "detail": "{\"harp\":{\"t\":0.1,\"done\":false},\"got\":0}"
     },
     {
       "view": "844x390",
@@ -258,7 +258,7 @@
       "id": "flotsam-result",
       "group": "Sea & Shore",
       "title": "Harpoon / Flotsam - result ribbon",
-      "detail": "{\"win\":true,\"gold\":63,\"msg\":\"HARPOONED 1 CRATE (+63g), +1 SPECIAL SHOT.\"}"
+      "detail": "{\"win\":true,\"gold\":0,\"msg\":\"HARPOONED 0 CRATES (+0g), A SEALED BOTTLE CHART.\"}"
     },
     {
       "view": "844x390",
@@ -420,7 +420,7 @@
       "id": "fishing-cast",
       "group": "Sea & Shore",
       "title": "Rail Fishing - cast",
-      "detail": "{\"phase\":\"cast\",\"castT\":0.17,\"bx\":177,\"by\":177}"
+      "detail": "{\"phase\":\"cast\",\"castT\":0.18,\"bx\":185,\"by\":177}"
     },
     {
       "view": "390x844",
@@ -438,7 +438,7 @@
       "id": "fishing-trophy",
       "group": "Sea & Shore",
       "title": "Rail Fishing - trophy result ribbon",
-      "detail": "{\"phase\":\"result\",\"tr\":true,\"val\":111,\"size\":72}"
+      "detail": "{\"phase\":\"result\",\"tr\":true,\"val\":120,\"size\":91}"
     },
     {
       "view": "390x844",
@@ -447,7 +447,7 @@
       "id": "galley-raw",
       "group": "Sea & Shore",
       "title": "Galley Skillet - RAW state (t=0.9s)",
-      "detail": "{\"t\":1,\"item\":\"fin_crimson\",\"stage\":0,\"flash\":0,\"msg\":\"SIZZLE... PULL IN THE GOLD WINDOW\"}"
+      "detail": "{\"t\":0.98,\"item\":\"fin_crimson\",\"stage\":0,\"flash\":0,\"msg\":\"SIZZLE... PULL IN THE GOLD WINDOW\"}"
     },
     {
       "view": "390x844",
@@ -456,7 +456,7 @@
       "id": "galley-seared",
       "group": "Sea & Shore",
       "title": "Galley Skillet - SEARED state (t=2.8s)",
-      "detail": "{\"t\":2.9,\"item\":\"fin_crimson\",\"stage\":1,\"flash\":0.35,\"msg\":\"SEARED - KEEP IT MOVING\"}"
+      "detail": "{\"t\":2.88,\"item\":\"fin_crimson\",\"stage\":1,\"flash\":0.37,\"msg\":\"SEARED - KEEP IT MOVING\"}"
     },
     {
       "view": "390x844",
@@ -465,7 +465,7 @@
       "id": "galley-golden",
       "group": "Sea & Shore",
       "title": "Galley Skillet - GOLDEN state (t=4.6s)",
-      "detail": "{\"t\":4.7,\"item\":\"fin_crimson\",\"stage\":2,\"flash\":0.35,\"msg\":\"GOLDEN! PULL IT NOW!\"}"
+      "detail": "{\"t\":4.67,\"item\":\"fin_crimson\",\"stage\":2,\"flash\":0.38,\"msg\":\"GOLDEN! PULL IT NOW!\"}"
     },
     {
       "view": "390x844",
@@ -483,7 +483,7 @@
       "id": "flotsam-active",
       "group": "Sea & Shore",
       "title": "Harpoon / Flotsam - active reticle + cargo",
-      "detail": "{\"phase\":\"play\",\"items\":6,\"target\":{\"x\":145,\"y\":-59,\"kind\":\"bottle\"}}"
+      "detail": "{\"phase\":\"play\",\"items\":6,\"target\":{\"x\":148,\"y\":-48,\"kind\":\"crate\"}}"
     },
     {
       "view": "390x844",
@@ -492,7 +492,7 @@
       "id": "flotsam-harpoon",
       "group": "Sea & Shore",
       "title": "Harpoon / Flotsam - harpoon in flight",
-      "detail": "{\"harp\":{\"t\":0.1,\"done\":false},\"got\":0}"
+      "detail": "{\"harp\":{\"t\":0.05,\"done\":false},\"got\":0}"
     },
     {
       "view": "390x844",
@@ -501,7 +501,7 @@
       "id": "flotsam-result",
       "group": "Sea & Shore",
       "title": "Harpoon / Flotsam - result ribbon",
-      "detail": "{\"win\":true,\"gold\":0,\"msg\":\"HARPOONED 0 CRATES (+0g), A SEALED BOTTLE CHART.\"}"
+      "detail": "{\"win\":true,\"gold\":55,\"msg\":\"HARPOONED 1 CRATE (+55g), +1 SPECIAL SHOT.\"}"
     },
     {
       "view": "390x844",
@@ -713,13 +713,13 @@
       "view": "844x390",
       "name": "844x390 rail fishing casts from ready (phase cast, rod bend, flight)",
       "ok": true,
-      "detail": "{\"phase\":\"cast\",\"castT\":0.17,\"bx\":174,\"by\":176}"
+      "detail": "{\"phase\":\"cast\",\"castT\":0.17,\"bx\":185,\"by\":177}"
     },
     {
       "view": "844x390",
       "name": "844x390 rail fishing enters the tension fight with pull direction + fish",
       "ok": true,
-      "detail": "{\"phase\":\"fight\",\"tension\":0.86,\"prog\":0.44,\"hard\":true,\"pull\":-1,\"fish\":\"Relic ANCESTOR\"}"
+      "detail": "{\"phase\":\"fight\",\"tension\":0.86,\"prog\":0.44,\"hard\":true,\"pull\":-1,\"fish\":\"Midnight FINBACK\"}"
     },
     {
       "view": "844x390",
@@ -731,7 +731,7 @@
       "view": "844x390",
       "name": "844x390 rail fishing trophy result carries tr=true, size and value",
       "ok": true,
-      "detail": "{\"phase\":\"result\",\"tr\":true,\"val\":115,\"size\":79}"
+      "detail": "{\"phase\":\"result\",\"tr\":true,\"val\":121,\"size\":93}"
     },
     {
       "view": "844x390",
@@ -755,13 +755,13 @@
       "view": "844x390",
       "name": "844x390 galley stage changes fire sound/message/flash cues (SEARED, GOLDEN! PULL IT NOW!, burning)",
       "ok": true,
-      "detail": "{\"raw\":{\"t\":0.98,\"item\":\"fin_crimson\",\"stage\":0,\"flash\":0,\"msg\":\"SIZZLE... PULL IN THE GOLD WINDOW\"},\"seared\":{\"t\":2.87,\"item\":\"fin_crimson\",\"stage\":1,\"flash\":0.38,\"msg\":\"SEARED - KEEP IT MOVING\"},\"golden\":{\"t\":4.68,\"item\":\"fin_crimson\",\"stage\":2,\"flash\":0.37,\"msg\":\"GOLDEN! PULL IT NOW!\"},\"burnt\":{\"t\":6.13,\"item\":\"fin_crimson\",\"stage\":3,\"flash\":0.37,\"msg\":\"IT'S BURNING - PULL IT!\"}}"
+      "detail": "{\"raw\":{\"t\":0.98,\"item\":\"fin_crimson\",\"stage\":0,\"flash\":0,\"msg\":\"SIZZLE... PULL IN THE GOLD WINDOW\"},\"seared\":{\"t\":2.88,\"item\":\"fin_crimson\",\"stage\":1,\"flash\":0.37,\"msg\":\"SEARED - KEEP IT MOVING\"},\"golden\":{\"t\":4.68,\"item\":\"fin_crimson\",\"stage\":2,\"flash\":0.37,\"msg\":\"GOLDEN! PULL IT NOW!\"},\"burnt\":{\"t\":6.13,\"item\":\"fin_crimson\",\"stage\":3,\"flash\":0.37,\"msg\":\"IT'S BURNING - PULL IT!\"}}"
     },
     {
       "view": "844x390",
       "name": "844x390 galley burnt stage reached past 5.6s",
       "ok": true,
-      "detail": "{\"t\":6.42,\"stage\":\"burnt\"}"
+      "detail": "{\"t\":6.3,\"stage\":\"burnt\"}"
     },
     {
       "view": "844x390",
@@ -779,7 +779,7 @@
       "view": "844x390",
       "name": "844x390 flotsam event opens live in play phase with floating cargo",
       "ok": true,
-      "detail": "{\"phase\":\"play\",\"items\":6,\"rx\":300,\"ry\":200,\"lv\":{\"ox\":107,\"oy\":0},\"target\":{\"x\":142,\"y\":156,\"kind\":\"crate\"}}"
+      "detail": "{\"phase\":\"play\",\"items\":6,\"rx\":300,\"ry\":200,\"lv\":{\"ox\":107,\"oy\":0},\"target\":{\"x\":146,\"y\":161,\"kind\":\"bottle\"}}"
     },
     {
       "view": "844x390",
@@ -791,19 +791,19 @@
       "view": "844x390",
       "name": "844x390 tapping cargo fires the harpoon line",
       "ok": true,
-      "detail": "{\"harp\":{\"t\":0.12,\"done\":false},\"got\":0}"
+      "detail": "{\"harp\":{\"t\":0.1,\"done\":false},\"got\":0}"
     },
     {
       "view": "844x390",
       "name": "844x390 harpoon line lands on tapped cargo (caught)",
       "ok": true,
-      "detail": "{\"got\":[\"crate\"],\"harp\":false}"
+      "detail": "{\"got\":[\"bottle\"],\"harp\":false}"
     },
     {
       "view": "844x390",
       "name": "844x390 flotsam resolves to result with a reward summary",
       "ok": true,
-      "detail": "{\"phase\":\"result\",\"win\":true,\"g\":63,\"msg\":\"HARPOONED 1 CRATE (+63g), +1 SPECIAL SHOT.\"}"
+      "detail": "{\"phase\":\"result\",\"win\":true,\"g\":0,\"msg\":\"HARPOONED 0 CRATES (+0g), A SEALED BOTTLE CHART.\"}"
     },
     {
       "view": "844x390",
@@ -1067,7 +1067,7 @@
       "view": "390x844",
       "name": "390x844 rail fishing casts from ready (phase cast, rod bend, flight)",
       "ok": true,
-      "detail": "{\"phase\":\"cast\",\"castT\":0.17,\"bx\":177,\"by\":177}"
+      "detail": "{\"phase\":\"cast\",\"castT\":0.18,\"bx\":185,\"by\":177}"
     },
     {
       "view": "390x844",
@@ -1085,7 +1085,7 @@
       "view": "390x844",
       "name": "390x844 rail fishing trophy result carries tr=true, size and value",
       "ok": true,
-      "detail": "{\"phase\":\"result\",\"tr\":true,\"val\":111,\"size\":72}"
+      "detail": "{\"phase\":\"result\",\"tr\":true,\"val\":120,\"size\":91}"
     },
     {
       "view": "390x844",
@@ -1109,13 +1109,13 @@
       "view": "390x844",
       "name": "390x844 galley stage changes fire sound/message/flash cues (SEARED, GOLDEN! PULL IT NOW!, burning)",
       "ok": true,
-      "detail": "{\"raw\":{\"t\":1,\"item\":\"fin_crimson\",\"stage\":0,\"flash\":0,\"msg\":\"SIZZLE... PULL IN THE GOLD WINDOW\"},\"seared\":{\"t\":2.9,\"item\":\"fin_crimson\",\"stage\":1,\"flash\":0.35,\"msg\":\"SEARED - KEEP IT MOVING\"},\"golden\":{\"t\":4.7,\"item\":\"fin_crimson\",\"stage\":2,\"flash\":0.35,\"msg\":\"GOLDEN! PULL IT NOW!\"},\"burnt\":{\"t\":6.13,\"item\":\"fin_crimson\",\"stage\":3,\"flash\":0.37,\"msg\":\"IT'S BURNING - PULL IT!\"}}"
+      "detail": "{\"raw\":{\"t\":0.98,\"item\":\"fin_crimson\",\"stage\":0,\"flash\":0,\"msg\":\"SIZZLE... PULL IN THE GOLD WINDOW\"},\"seared\":{\"t\":2.88,\"item\":\"fin_crimson\",\"stage\":1,\"flash\":0.37,\"msg\":\"SEARED - KEEP IT MOVING\"},\"golden\":{\"t\":4.67,\"item\":\"fin_crimson\",\"stage\":2,\"flash\":0.38,\"msg\":\"GOLDEN! PULL IT NOW!\"},\"burnt\":{\"t\":6.13,\"item\":\"fin_crimson\",\"stage\":3,\"flash\":0.37,\"msg\":\"IT'S BURNING - PULL IT!\"}}"
     },
     {
       "view": "390x844",
       "name": "390x844 galley burnt stage reached past 5.6s",
       "ok": true,
-      "detail": "{\"t\":6.63,\"stage\":\"burnt\"}"
+      "detail": "{\"t\":6.58,\"stage\":\"burnt\"}"
     },
     {
       "view": "390x844",
@@ -1133,7 +1133,7 @@
       "view": "390x844",
       "name": "390x844 flotsam event opens live in play phase with floating cargo",
       "ok": true,
-      "detail": "{\"phase\":\"play\",\"items\":6,\"rx\":300,\"ry\":200,\"lv\":{\"ox\":0,\"oy\":485},\"target\":{\"x\":145,\"y\":-59,\"kind\":\"bottle\"}}"
+      "detail": "{\"phase\":\"play\",\"items\":6,\"rx\":300,\"ry\":200,\"lv\":{\"ox\":0,\"oy\":485},\"target\":{\"x\":148,\"y\":-48,\"kind\":\"crate\"}}"
     },
     {
       "view": "390x844",
@@ -1145,19 +1145,19 @@
       "view": "390x844",
       "name": "390x844 tapping cargo fires the harpoon line",
       "ok": true,
-      "detail": "{\"harp\":{\"t\":0.1,\"done\":false},\"got\":0}"
+      "detail": "{\"harp\":{\"t\":0.05,\"done\":false},\"got\":0}"
     },
     {
       "view": "390x844",
       "name": "390x844 harpoon line lands on tapped cargo (caught)",
       "ok": true,
-      "detail": "{\"got\":[\"bottle\"],\"harp\":false}"
+      "detail": "{\"got\":[\"crate\"],\"harp\":true}"
     },
     {
       "view": "390x844",
       "name": "390x844 flotsam resolves to result with a reward summary",
       "ok": true,
-      "detail": "{\"phase\":\"result\",\"win\":true,\"g\":0,\"msg\":\"HARPOONED 0 CRATES (+0g), A SEALED BOTTLE CHART.\"}"
+      "detail": "{\"phase\":\"result\",\"win\":true,\"g\":55,\"msg\":\"HARPOONED 1 CRATE (+55g), +1 SPECIAL SHOT.\"}"
     },
     {
       "view": "390x844",
@@ -1364,9 +1364,85 @@
       "evidence": "Before 390/844-naval-ammo-reticle.png: reticle ring and vertical bars cross the chip text (portrait worst).",
       "fix": "js/battle.js: drawAim() now runs before drawTelegraphs() in both draw passes, so the warning/counter chip stays fully legible over the reticle; after captures show clean text with the reticle below.",
       "status": "FIXED"
+    },
+    {
+      "id": "VL-01",
+      "area": "Shanty-Soothe backdrop + chest",
+      "defect": "Shanty-Soothe used an empty repeating brick wall and three thin 3px lane lines (SORROW/RAGE/GROGS) on a bare hold floor; the cursed chest was a small static atlas sprite with no curse-specific motion and no hit feedback beyond particles.",
+      "evidence": "Before 844/390-soothe-active.png: flat tiled bricks, three vertical lines, static chest in the corner.",
+      "fix": "js/minigame-shell.js: both desktop lockDraw() and mobile drawLockMobile() now draw a shared vault/tavern alcove: mossy stone arches/pillars with ink joints, flickering wall sconces with ordered-dither light pools, hanging rigging and tattered banners, plank floor, ornate brass-and-timber lane tracks with chevrons and gems, a baked outlined 72x66 cursed chest with idle bob and curse VFX (sorrow blue mist/tears, rage ember cracks/smoke, grogs froth/bubbles), a glowing concertina with floating pixel notes, and per-lane hit ring/burst VFX.",
+      "status": "FIXED"
+    },
+    {
+      "id": "VL-02",
+      "area": "Story Hoarder duel scene + actors",
+      "defect": "The Curse-Forged Gold Hoarder duel played in a pitch-black void with two tiny torches and a thin brick floor strip; the 64x64 boss and player were ungrounded and the player was a small blocky sprite.",
+      "evidence": "Before 844/390-story-duel.png: black void, two torch dots, square brick strip, floating blocky player.",
+      "fix": "js/story.js: new Spectral Grotto Treasure Vault (dithered stone blocks, moss, vault arches and pillars, emerald curse crystal veins and glow pools, two animated cave waterfalls with mist, warm flickering sconces, gold heaps/chalices/chests with specular glints, flagstone floor, brass-edged runner); 96x96 5-pose outlined Gold Hoarder with 4-tone shading and tell glints; rebuilt outlined pirate captain with dithered coat, tricorn, cutlass and contact shadow; HUD labels padded inside the frame (YOU/HOARDER) and a deeper landscape floor band.",
+      "status": "FIXED"
+    },
+    {
+      "id": "VL-03",
+      "area": "Rail Fishing coastal scene + banners",
+      "defect": "Rail Fishing drew a flat banded dark-blue sky/sea with repeating white tick rows, a plain rail with no props, and stacked redundant tension banners (HARD PULL - HOLD RIGHT / HOLD [A] TO REEL / HARD PULL! HOLD RIGHT AGAINST + REEL); SNAP RISK! was low contrast.",
+      "evidence": "Before 844/390-fishing-tension and 844-fishing-cast.png: flat bands, tick rows, triple banners.",
+      "fix": "js/fishing.js: cached Bayer-dithered night sky with twinkling stars, crescent moon with halo and drifting outlined clouds; silhouetted palm islands; 24 moving multi-tone swell rows with dithered foam caps; barnacled pilings with surf foam; fish crate, coiled rope, bait bucket and a flickering dock lantern with a dithered water reflection; flexing rod with fight spray; tension HUD consolidated to ONE directional pull banner plus the LINE/FISH gauge with a bright SNAP RISK! chip in both views.",
+      "status": "FIXED"
+    },
+    {
+      "id": "VL-04",
+      "area": "Harpoon / Flotsam ship-bow scene",
+      "defect": "Harpoon/Flotsam used flat banded horizon colors, tick-mark sea, a simple deck rail and boxy crate/bottle/keg props.",
+      "evidence": "Before 844/390-flotsam-active.png: flat sea bands with tick rows, plain rail, boxy salvage props.",
+      "fix": "js/harpoon.js: ordered-dither sky, moon/sun with halo, layered dithered clouds, circling animated gulls; two island layers and sea stacks; dithered water gradient with a moon/sun light path and 16 rolling swell rows; detailed outlined salvage props (iron-strapped driftwood crate, mossy corked bottle, barnacled barrel, explosive red keg with glint) with waterline contact shadows and foam collars; textured timber bulwark with plank grain, brass cleats, rope coils, lantern post, hatch and casks; brass harpoon with smoke and splash-ring impact; existing backdrop/draw signatures and target coords kept.",
+      "status": "FIXED"
+    },
+    {
+      "id": "VL-05",
+      "area": "Naval Battle and sailing ocean backdrop",
+      "defect": "The naval battle ocean was flat dark-blue bands with sparse white wave ticks, no horizon scenery and no storm/battle lighting.",
+      "evidence": "Before 844/390-naval-telegraph.png and 390-naval-ammo-reticle.png: banded flat sea with tick rows.",
+      "fix": "js/ship-raster.js seaScene(): cached layered GBA ocean for day/night/storm/fleet/ember/fog: ordered-dither sky, sun/moon halo, outlined clouds, horizon sea stacks with reflections and mist, dense tile-cached multi-tone swell rows with dithered troughs and clustered foam caps, drifting whitecaps and foam arcs, storm lightning/fleet flash and ember sparks; water() adds contact shadow, dithered foam fringe and a longer wake. Shared sailing views keep the same API (gate 148 checks passed).",
+      "status": "FIXED"
+    },
+    {
+      "id": "BT-03",
+      "area": "Naval Battle ammo panel overlap",
+      "defect": "The ammo panel let CHAINSHOT [C] collide with the CHAIN / FIRE / BLUND counts in the narrow panel.",
+      "evidence": "Before 390-naval-ammo-reticle.png: CHAINSHOT label overlapped the resource count row.",
+      "fix": "js/battle.js drawAmmoStrip(): shot name and [C] chip on their own row above three framed count chips (CHAIN / FIRE / BLUND), burn and rigging timers on separate strips; both views verified in 844/390-naval-ammo-reticle.png.",
+      "status": "FIXED"
+    },
+    {
+      "id": "BT-04",
+      "area": "Naval Battle callout and guide label collisions",
+      "defect": "INTERRUPTED! / JAW CRIT! float text could sit on the Megalodon splash/tail fin and the IRON HULL PIP guide readout crossed the splash ring; portrait action labels could crowd their plate edges.",
+      "evidence": "Before 844/390-naval-jaw-interrupt.png: callout and guide text near the splash and tail fin.",
+      "fix": "js/battle.js: Megalodon callouts draw in a fixed clear block at band (414,105/116) above/right of the splash and tail; IRON HULL PIP readout fixed at band y=212 on open water, clamped x 150-396; command plates auto-fit labels with >=10 buffer px side padding in both views (portrait PORT/REPAIR/STARBOARD/FIRE [A]/BRACE [B]).",
+      "status": "FIXED"
+    },
+    {
+      "id": "MG-05",
+      "area": "Captain Duel polish",
+      "defect": "In landscape the bottom hint line sat at the clip edge of the footer, and active on-field callouts (PARRY!/RIPOSTE!/STRIKE!) plus HUD pips stayed visible behind the DUEL WON/LOST ribbon.",
+      "evidence": "Before 844-duel-active.png / 844-duel-parry.png: hint on the bottom edge; callouts remained when phase was done.",
+      "fix": "js/minigame-shell.js: landscape footer panel lifted to y=284 h=31 with the hint at y=291 and 8px bottom padding; finishWin()/finishLose() clear u.call/u.callT and drawDuelScene/drawDuelHud skip callouts and combat HUD once phase === done.",
+      "status": "FIXED"
+    },
+    {
+      "id": "FS-06",
+      "area": "Galley Skillet polish",
+      "defect": "In landscape the stage badge collided with the stove chimney seam, the RAW SEAR GOLD BURN pips crowded their cell edges, and the IT'S BURNING warning was a dim dark red.",
+      "evidence": "Before 844-galley-golden/burnt.png and 390-galley-burnt.png.",
+      "fix": "js/fishing.js: landscape badge moved to the wall above the stove (408,78) with brass chevrons clear of the flue seam; thermometer panel widened to x250 w138 so stage pips keep inner padding; burn warnings now a dark-red chip with hot top edge and bright pulsing white/gold text in both views; added dithered ember glow, steam wisps, sizzle sparks and ember pops.",
+      "status": "FIXED"
     }
   ],
-  "before": null,
+  "before": {
+    "failed": 13,
+    "checks": 108,
+    "shots": 52
+  },
   "errors": {
     "page": [],
     "console": [],
@@ -1416,6 +1492,134 @@
       "file": "844-naval-ammo-reticle.png",
       "title": "Naval Battle Chainshot - landscape telegraph chip",
       "note": "Before: reticle ring touched the chip's second text line. After: drawAim() runs first, telegraph chip last so CHAIN SNAG [A] / BRACE [B] stays readable above the reticle."
+    },
+    {
+      "id": "VL-01",
+      "view": "844x390",
+      "file": "844-soothe-active.png",
+      "dir": "before-v253",
+      "title": "Shanty-Soothe - landscape vault alcove",
+      "note": "Before: empty tiled brick wall, three thin lane lines and a static chest in the corner. After: mossy stone arches and pillars, flickering sconces, rigging and banners, brass-and-timber lane tracks, outlined cursed chest with curse VFX, concertina with floating notes and lane-hit bursts."
+    },
+    {
+      "id": "VL-01",
+      "view": "390x844",
+      "file": "390-soothe-active.png",
+      "dir": "before-v253",
+      "title": "Shanty-Soothe - portrait vault alcove",
+      "note": "Before: flat brick backdrop with bare lane lines. After: full-bleed tavern vault with three carved lane arches, sconces, banners, chest, notes and burst VFX; calm gauge kept."
+    },
+    {
+      "id": "VL-02",
+      "view": "844x390",
+      "file": "844-story-duel.png",
+      "dir": "before-v253",
+      "title": "Story Hoarder duel - landscape grotto vault",
+      "note": "Before: pitch-black void, two torch dots, thin brick floor, floating blocky actors. After: Spectral Grotto vault (crystal veins, waterfalls, torch pools, gold heaps, pillars, runner floor), 96x96 outlined Gold Hoarder, rebuilt outlined pirate captain, padded YOU/HOARDER labels."
+    },
+    {
+      "id": "VL-02",
+      "view": "390x844",
+      "file": "390-story-duel.png",
+      "dir": "before-v253",
+      "title": "Story Hoarder duel - portrait grotto vault",
+      "note": "Before: black void with two tiny torches. After: full spectral grotto with vault door, waterfalls, emerald veins and crystals, sconces, treasure heaps, grounded 96x96 hoarder and rebuilt player captain."
+    },
+    {
+      "id": "VL-03",
+      "view": "844x390",
+      "file": "844-fishing-tension.png",
+      "dir": "before-v253",
+      "title": "Rail Fishing - landscape coastal pier + single pull cue",
+      "note": "Before: flat banded sea with tick rows and repeated tension banners. After: dithered night sky, moon, clouds, palm islands, rolling multi-tone swells, pier props and lantern path; ONE directional pull banner plus LINE/FISH gauge with bright SNAP RISK! chip."
+    },
+    {
+      "id": "VL-03",
+      "view": "390x844",
+      "file": "390-fishing-tension.png",
+      "dir": "before-v253",
+      "title": "Rail Fishing - portrait coastal pier + single pull cue",
+      "note": "Before: flat bands, tick rows, three stacked pull/reel banners. After: moon, clouds, stars, islands, barnacled pilings with foam and reflections; single HARD PULL banner with pixel arrow; SNAP RISK! bright on the gauge."
+    },
+    {
+      "id": "VL-04",
+      "view": "844x390",
+      "file": "844-flotsam-active.png",
+      "dir": "before-v253",
+      "title": "Harpoon / Flotsam - landscape ship-bow scene",
+      "note": "Before: flat horizon bands, tick-mark sea, plain rail, boxy crates. After: dithered sky and sea, moon path, islands and sea stacks, gulls, textured bulwark with brass cleats and rope coils, outlined crate/keg/bottle props with foam collars."
+    },
+    {
+      "id": "VL-04",
+      "view": "390x844",
+      "file": "390-flotsam-active.png",
+      "dir": "before-v253",
+      "title": "Harpoon / Flotsam - portrait ship-bow scene",
+      "note": "Before: flat bands and tick rows over a plain deck. After: full-height layered sky and swells, moon path, gulls, salvage props with glints and foam, timber deck with lamp post, hatch and casks."
+    },
+    {
+      "id": "VL-05 / BT-03 / BT-04",
+      "view": "844x390",
+      "file": "844-naval-telegraph.png",
+      "dir": "before-v253",
+      "title": "Naval Battle (Megalodon) - landscape sea, HUD and callouts",
+      "note": "Before: flat banded ocean with sparse ticks. After: dense layered swells and foam arcs, horizon sea stacks and clouds; ammo strip on separate rows (no CHAINSHOT overlap); IRON HULL PIP clear of the splash ring."
+    },
+    {
+      "id": "VL-05 / BT-03 / BT-04",
+      "view": "390x844",
+      "file": "390-naval-jaw-interrupt.png",
+      "dir": "before-v253",
+      "title": "Naval Battle (Megalodon) - portrait sea, HUD and callouts",
+      "note": "Before: flat bands, callout near the splash, ammo label collision. After: dense swells across the frame, sea stacks and clouds, INTERRUPTED! / JAW CRIT! in a clear top-right block, padded action plates, ammo counts on their own row."
+    },
+    {
+      "id": "BT-03 / BT-04",
+      "view": "844x390",
+      "file": "844-naval-ammo-reticle.png",
+      "dir": "before-v253",
+      "title": "Naval Battle (Sloop) - landscape Chainshot reticle and ammo panel",
+      "note": "Before: reticle/telegraph over a flat sea; ammo count row tight. After: dense swell sea, telegraph chip legible over the reticle, CHAIN SHOT [C] on its own row above CHAIN/FIRE/BLUND chips."
+    },
+    {
+      "id": "BT-03 / BT-04",
+      "view": "390x844",
+      "file": "390-naval-ammo-reticle.png",
+      "dir": "before-v253",
+      "title": "Naval Battle (Sloop) - portrait Chainshot reticle and ammo panel",
+      "note": "Before: HUD chip collision plus flat sea. After: compact status chip, separate ammo rows, dense sea, portrait buttons with clean padding."
+    },
+    {
+      "id": "FS-06",
+      "view": "844x390",
+      "file": "844-galley-golden.png",
+      "dir": "before-v253",
+      "title": "Galley Skillet - landscape badge, pips, embers and steam",
+      "note": "Before: golden badge on the chimney seam, crowded stage pips, dim warnings. After: badge on the wall above the stove clear of the flue, padded RAW SEAR GOLD BURN pips, bright burn chip, dithered ember glow and rising steam/sizzle particles."
+    },
+    {
+      "id": "FS-06",
+      "view": "390x844",
+      "file": "390-galley-burnt.png",
+      "dir": "before-v253",
+      "title": "Galley Skillet - portrait burnt warning and embers",
+      "note": "Before: dim red warning, plain firebox. After: dark-red chip with bright pulsing IT'S BURNING - PULL IT!, ember glow under the skillet, steam wisps and sparks."
+    },
+    {
+      "id": "MG-05",
+      "view": "844x390",
+      "file": "844-duel-parry.png",
+      "dir": "before-v253",
+      "title": "Captain Duel - landscape hint line and parry callout",
+      "note": "Before: hint line on the clipped footer edge. After: lifted footer panel with padded hint at y=291, PARRY! callout above the blade clash."
+    },
+    {
+      "id": "MG-05",
+      "view": "390x844",
+      "file": "390-duel-parry.png",
+      "dir": "before-v253",
+      "title": "Captain Duel - portrait parry callout",
+      "note": "Before: no on-field PARRY! callout. After: outlined PARRY! callout and panel during the gold window; callouts and combat HUD clear when the DUEL WON/LOST ribbon shows."
     }
   ]
 }
