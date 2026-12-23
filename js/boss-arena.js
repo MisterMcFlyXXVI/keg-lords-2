@@ -153,82 +153,208 @@
 
   /* ---------------------------------------------------------------- baked background per biome */
   var ART = {};
+  /* worn battle-ring inlay painted in the centre of every arena floor */
+  function drawInlay(g, pal, cx, cy) {
+    dithRingAt(g, pal.floor[0], cx, cy, 62, 54, 7);
+    ring(g, cx, cy, 63, 62, OUT); ring(g, cx, cy, 55, 54, OUT);
+    dithRingAt(g, pal.floor[3], cx, cy, 61, 56, 4);
+    ring(g, cx, cy, 58, 57, pal.grout);
+    for (var i = 0; i < 16; i++) {
+      var a = i / 16 * Math.PI * 2, sx = Math.round(cx + Math.cos(a) * 58.5), sy = Math.round(cy + Math.sin(a) * 58.5);
+      R(g, OUT, sx - 1, sy - 1, 3, 3); R(g, BRASS, sx, sy, 1, 1);
+      if (i % 2 === 0) PX(g, '#fff6d8', sx, sy);
+    }
+    dithDisc(g, pal.floor[1], cx, cy, 32, 5);
+    ring(g, cx, cy, 33, 32, pal.grout);
+    ring(g, cx, cy, 30, 29, pal.groutHi);
+    for (var k = 0; k < 4; k++) {
+      var ka = k * Math.PI / 2 + Math.PI / 4;
+      for (var d = 4; d < 24; d++) PX(g, k % 2 ? pal.floor[3] : pal.floor[0], Math.round(cx + Math.cos(ka) * d), Math.round(cy + Math.sin(ka) * d * 0.92));
+    }
+    disc(g, cx, cy, 5, OUT); disc(g, cx, cy, 4, BRASS); disc(g, cx - 1, cy - 1, 2, '#f0d089'); PX(g, '#fff6d8', cx - 1, cy - 2);
+  }
+  /* biome rim architecture: recessed arches, pillars, crystal veins, magma gutters, icicles, snowdrifts */
+  function paintBiomeRim(g, biome, pal) {
+    var fx0 = AR.X, fy0 = AR.Y, fw = AR.W, fh = AR.H, i, x, y;
+    [112, 240, 368].forEach(function (nx) {
+      R(g, OUT, nx - 14, fy0 - 20, 29, 20);
+      R(g, '#0b0e11', nx - 12, fy0 - 19, 25, 19);
+      for (var a = 0; a < 8; a++) { var aw = Math.round(Math.sqrt(144 - a * a)); R(g, '#0b0e11', nx - aw, fy0 - 20 + a, aw * 2 + 1, 1); }
+      R(g, pal.wall[2], nx - 14, fy0 - 21, 29, 2);
+      R(g, pal.wall[0], nx - 14, fy0 - 19, 2, 19); R(g, pal.wall[2], nx + 13, fy0 - 19, 1, 19);
+      R(g, pal.wall[2], nx - 2, fy0 - 23, 5, 3); PX(g, '#fff6d8', nx, fy0 - 23);
+    });
+    if (biome === 'plenty') {
+      [[fx0 + 62, fy0 + 12], [fx0 + fw - 62, fy0 + 12]].forEach(function (c) {
+        x = c[0]; y = c[1];
+        R(g, OUT, x - 5, y, 11, 22); R(g, '#e8cd8a', x - 4, y + 1, 9, 20); R(g, '#c99a54', x - 4, y + 1, 3, 20);
+        R(g, '#8a6a4a', x - 4, y + 6, 9, 1); R(g, '#8a6a4a', x - 4, y + 15, 9, 1); R(g, '#fff2b0', x + 2, y + 2, 2, 16);
+        R(g, OUT, x - 7, y - 2, 15, 4); R(g, '#e8cd8a', x - 6, y - 1, 13, 2);
+      });
+      [[fx0 + 24, fy0 + fh - 16], [fx0 + fw - 26, fy0 + 20]].forEach(function (c) {
+        for (var r = 0; r < 3; r++) { ring(g, c[0], c[1] + r, 7 - r, 5 - r, OUT); ring(g, c[0], c[1] + r, 6 - r, 5 - r, r === 1 ? '#d2a26a' : '#b8843f'); }
+      });
+      [[fx0 + 74, fy0 + fh - 12], [fx0 + fw - 80, fy0 + fh - 14]].forEach(function (c) {
+        R(g, OUT, c[0] - 1, c[1] - 4, 3, 9); R(g, OUT, c[0] - 4, c[1] - 1, 9, 3);
+        R(g, '#e08a3a', c[0], c[1] - 3, 1, 7); R(g, '#e08a3a', c[0] - 3, c[1], 7, 1); PX(g, '#fff6d8', c[0], c[1]);
+      });
+      line(g, fx0 + 14, fy0 + fh - 8, fx0 + 34, fy0 + fh - 14, OUT, 3); line(g, fx0 + 14, fy0 + fh - 8, fx0 + 34, fy0 + fh - 14, '#8a6a4a', 1);
+      line(g, fx0 + 24, fy0 + fh - 11, fx0 + 29, fy0 + fh - 6, '#8a6a4a', 1);
+      ring(g, fx0 + fw - 52, fy0 + fh - 10, 6, 4, OUT); ring(g, fx0 + fw - 52, fy0 + fh - 10, 5, 4, '#d2a26a');
+    } else if (biome === 'ancient') {
+      for (i = 0; i < 9; i++) { x = fx0 + 12 + i * 42; R(g, '#3d5a2a', x, fy0 - 21, 14, 2); dith(g, '#5f7a36', x + 2, fy0 - 20, 10, 3, 5); PX(g, '#9fbf62', x + 3, fy0 - 21); }
+      [[fx0 - 6, fy0 + 40], [fx0 - 6, fy0 + 130], [fx0 + fw + 1, fy0 + 70], [fx0 + fw + 1, fy0 + 160]].forEach(function (c) {
+        var vx = c[0], vy = c[1];
+        line(g, vx, vy, vx + 5, vy + 10, OUT, 3); line(g, vx, vy, vx + 5, vy + 10, '#2e9a6a', 2); line(g, vx, vy, vx + 4, vy + 9, '#8ff0c0', 1);
+        line(g, vx + 5, vy + 10, vx + 2, vy + 22, '#1f6a4a', 1); PX(g, '#d0ffe8', vx + 2, vy + 3); PX(g, '#d0ffe8', vx + 4, vy + 8);
+      });
+    } else if (biome === 'roar') {
+      for (i = 0; i < 12; i++) { x = fx0 + 14 + i * 30; R(g, '#241a18', x, fy0 - 21, 9, 3); R(g, '#6a4a40', x + 1, fy0 - 21, 4, 1); if (i % 2) PX(g, '#c2451a', x + 6, fy0 - 20); }
+      line(g, fx0 + 8, fy0 + 7, fx0 + fw - 8, fy0 + 7, OUT, 4); line(g, fx0 + 8, fy0 + 7, fx0 + fw - 8, fy0 + 7, '#c2451a', 2);
+      line(g, fx0 + 12, fy0 + 7, fx0 + fw - 20, fy0 + 7, '#ff8a1c', 1);
+      for (i = 0; i < 18; i++) { x = fx0 + 16 + i * 20; if (i % 3 === 0) PX(g, '#ffd166', x, fy0 + 7); }
+      line(g, fx0 + 8, fy0 + fh - 7, fx0 + fw - 8, fy0 + fh - 7, OUT, 4); line(g, fx0 + 8, fy0 + fh - 7, fx0 + fw - 8, fy0 + fh - 7, '#8a2a12', 2);
+      line(g, fx0 + 16, fy0 + fh - 7, fx0 + fw - 28, fy0 + fh - 7, '#ff8a1c', 1);
+      [fx0 + 70, fx0 + 170, fx0 + 270].forEach(function (gx) {
+        R(g, OUT, gx - 1, fy0 + fh + 1, 32, 8); R(g, '#2a201e', gx, fy0 + fh + 2, 30, 6);
+        for (var k = 0; k < 6; k++) R(g, '#6a5a54', gx + 2 + k * 5, fy0 + fh + 2, 2, 6);
+        R(g, '#3a2c2b', gx, fy0 + fh + 4, 30, 1);
+      });
+      [[fx0 + 46, fy0 + 40], [fx0 + fw - 46, fy0 + fh - 46]].forEach(function (c) {
+        for (var r = 0; r < 4; r++) { line(g, c[0] - 8 + r * 4, c[1] + 6, c[0] - 6 + r * 4, c[1] - 4, OUT, 3); line(g, c[0] - 8 + r * 4, c[1] + 6, c[0] - 6 + r * 4, c[1] - 4, '#5a3a30', 1); PX(g, '#c2451a', c[0] - 6 + r * 4, c[1] - 4); }
+      });
+    } else if (biome === 'frost') {
+      for (i = 0; i < 32; i++) { x = fx0 + 2 + i * 12; var ih = 4 + ((i * 5) % 6); R(g, OUT, x - 1, fy0 - 10, 4, ih + 1); R(g, '#d4f0ff', x, fy0 - 10, 2, ih); PX(g, '#ffffff', x, fy0 - 10 + ih - 1); }
+      for (i = 0; i < 6; i++) { var cy3 = fy0 + 16 + i * 32; line(g, fx0 - 7, cy3, fx0 - 1, cy3 + 8, '#9abccc', 1); line(g, fx0 + fw + 7, cy3 + 6, fx0 + fw + 1, cy3 + 14, '#9abccc', 1); }
+      [[fx0 + 20, fy0 + fh - 4], [fx0 + fw - 20, fy0 + fh - 4], [fx0 + 20, fy0 + 4], [fx0 + fw - 20, fy0 + 4]].forEach(function (c) {
+        dithEllipse(g, '#e8f6fc', c[0], c[1], 22, 7, 6); dithEllipse(g, '#ffffff', c[0] - 3, c[1] - 2, 12, 3, 5);
+        dithEllipse(g, '#8aa4b0', c[0] + 2, c[1] + 3, 18, 3, 4);
+      });
+    }
+  }
+  /* corner bone + gold coin heaps tucked beside the braziers */
+  function paintRim(g, biome, pal) {
+    var fx0 = AR.X, fy0 = AR.Y, fw = AR.W, fh = AR.H, i, x, y;
+    var heaps = [[fx0 + 30, fy0 + 26], [fx0 + fw - 36, fy0 + 24], [fx0 + 32, fy0 + fh - 28], [fx0 + fw - 32, fy0 + fh - 26]];
+    for (i = 0; i < heaps.length; i++) {
+      x = heaps[i][0]; y = heaps[i][1];
+      dithEllipse(g, '#000000', x, y + 4, 15, 5, 8);
+      for (var c = 0; c < 9; c++) {
+        var cx2 = x - 8 + ((c * 5 + i * 3) % 17), cy2 = y - ((c % 3 === 0) ? 3 : 1) + (c % 2);
+        R(g, OUT, cx2 - 1, cy2 - 1, 6, 5); R(g, '#c9a227', cx2, cy2, 4, 3); R(g, '#ffd166', cx2, cy2, 3, 1); PX(g, '#fff6d8', cx2, cy2);
+      }
+      var bx2 = x + 6, by2 = y - 4;
+      R(g, OUT, bx2 - 2, by2 - 1, 7, 5); R(g, BONE, bx2 - 1, by2, 5, 3); PX(g, OUT, bx2, by2 + 1); PX(g, OUT, bx2 + 2, by2 + 1);
+      line(g, x - 11, y + 1, x - 4, y - 2, OUT, 2); line(g, x - 11, y + 1, x - 4, y - 2, BONE, 1);
+    }
+  }
   function arenaBackground(biome) {
     var key = 'bg_' + biome; if (ART[key]) return ART[key];
     var pal = BIOMES[biome] || BIOMES.plenty;
     var c = cv(480, 320), g = gc(c);
     R(g, '#0b0e11', 0, 0, 480, 320);
     dith(g, '#151b20', 0, 0, 480, 320, 5);
-    /* top border band (behind the compact HUD) */
-    for (var bx = 0; bx < 480; bx += 24) {
-      R(g, OUT, bx, 0, 1, 46); R(g, pal.wall[1], bx + 1, 2, 22, 40);
-      dith(g, pal.wall[0], bx + 2, 4, 20, 36, 5);
-      R(g, pal.wall[2], bx + 2, 3, 20, 1);
+    /* top border band (behind the compact HUD): weathered stone courses */
+    R(g, pal.wall[1], 0, 0, 480, 48); dith(g, pal.wall[0], 0, 0, 480, 48, 4);
+    for (var bx = 0; bx < 480; bx += 22) {
+      R(g, OUT, bx, 0, 1, 46); R(g, pal.wall[q = hsh(bx, 3)] ? pal.wall[0] : pal.wall[1], bx + 1, 2, 20, 40);
+      if (hsh(bx, 9) > 0.6) R(g, pal.wall[2], bx + 2, 3, 12, 1);
     }
     R(g, OUT, 0, 46, 480, 2); R(g, pal.wall[2], 0, 48, 480, 1);
-    /* arena wall frame */
+    /* arena wall frame: chunky 3/4 wall with top face, side pillars and base trim */
     var fx0 = AR.X, fy0 = AR.Y, fw = AR.W, fh = AR.H;
-    R(g, OUT, fx0 - 8, fy0 - 8, fw + 16, fh + 16);
-    R(g, pal.wall[1], fx0 - 6, fy0 - 6, fw + 12, fh + 12);
-    /* wall bricks around the floor */
-    var wy, wx, bh = 6;
-    for (wy = fy0 - 6; wy < fy0; wy += bh) {
+    R(g, OUT, fx0 - 10, fy0 - 12, fw + 20, fh + 24);
+    R(g, pal.wall[1], fx0 - 8, fy0 - 10, fw + 16, fh + 20);
+    var wy, wx, bh = 5;
+    for (wy = fy0 - 10; wy < fy0; wy += bh) {
       var off = (((wy - fy0) / bh) & 1) ? -9 : 0;
-      for (wx = fx0 - 6 + off; wx < fx0 + fw + 6; wx += 18) {
+      for (wx = fx0 - 8 + off; wx < fx0 + fw + 8; wx += 18) {
         var q = hsh(wx + 7, wy + 13);
-        var x1 = Math.min(fx0 + fw + 6, wx + 17), x0 = Math.max(fx0 - 6, wx);
+        var x1 = Math.min(fx0 + fw + 8, wx + 17), x0 = Math.max(fx0 - 8, wx);
         if (x1 - x0 < 2) continue;
         R(g, pal.wall[q < 0.4 ? 1 : q < 0.8 ? 0 : 2], x0, wy, x1 - x0, bh - 1);
         R(g, OUT, x0, wy + bh - 1, x1 - x0, 1); R(g, OUT, x0, wy, 1, bh - 1);
         if (q > 0.78) R(g, pal.wall[2], x0 + 1, wy, Math.max(2, (x1 - x0) - 2), 1);
       }
     }
-    for (wy = fy0 + fh; wy < fy0 + fh + 6; wy += bh) {
+    for (wy = fy0 + fh; wy < fy0 + fh + 10; wy += bh) {
       var off2 = (((wy - fy0 - fh) / bh) & 1) ? -9 : 0;
-      for (wx = fx0 - 6 + off2; wx < fx0 + fw + 6; wx += 18) {
+      for (wx = fx0 - 8 + off2; wx < fx0 + fw + 8; wx += 18) {
         var q2 = hsh(wx + 11, wy + 29);
-        var x12 = Math.min(fx0 + fw + 6, wx + 17), x02 = Math.max(fx0 - 6, wx);
+        var x12 = Math.min(fx0 + fw + 8, wx + 17), x02 = Math.max(fx0 - 8, wx);
         if (x12 - x02 < 2) continue;
         R(g, pal.wall[q2 < 0.4 ? 1 : q2 < 0.8 ? 0 : 2], x02, wy, x12 - x02, bh - 1);
         R(g, OUT, x02, wy, x12 - x02, 1); R(g, OUT, x02, wy, 1, bh - 1);
       }
     }
-    for (wx = fx0 - 6; wx < fx0; wx += 6) {
-      for (wy = fy0; wy < fy0 + fh; wy += 12) {
-        var q3 = hsh(wx + 3, wy + 17);
-        R(g, pal.wall[q3 < 0.5 ? 1 : 0], wx, wy, 5, 11);
-        R(g, OUT, wx, wy + 11, 6, 1); R(g, pal.wall[2], wx + 1, wy + 8, 4, 1);
-      }
+    /* side pillars: lit inner face, ink joint, cap blocks */
+    for (wx = fx0 - 8; wx < fx0; wx += 4) {
+      R(g, pal.wall[wx % 8 ? 0 : 1], wx, fy0 - 2, 4, fh + 4);
     }
-    for (wx = fx0 + fw; wx < fx0 + fw + 6; wx += 6) {
-      for (wy = fy0; wy < fy0 + fh; wy += 12) {
-        var q4 = hsh(wx + 5, wy + 19);
-        R(g, pal.wall[q4 < 0.5 ? 1 : 0], wx, wy, 5, 11);
-        R(g, OUT, wx, wy + 11, 6, 1); R(g, pal.wall[2], wx + 1, wy + 8, 4, 1);
-      }
+    for (wx = fx0 + fw; wx < fx0 + fw + 8; wx += 4) {
+      R(g, pal.wall[wx % 8 ? 1 : 0], wx, fy0 - 2, 4, fh + 4);
     }
-    /* flagstone floor: 10 x 7 tiles, 4-tone dithered ramp, ink grout */
-    var cols = 10, rows = 7, tw = fw / cols, th = fh / rows;
-    for (var ty = 0; ty < rows; ty++) {
-      for (var tx = 0; tx < cols; tx++) {
-        var x0 = fx0 + Math.round(tx * tw), y0 = fy0 + Math.round(ty * th);
-        var xEnd = fx0 + Math.round((tx + 1) * tw), yEnd = fy0 + Math.round((ty + 1) * th);
-        var w = xEnd - x0, h = yEnd - y0;
-        var hh = hsh(tx * 13 + biome.length * 7, ty * 17 + 5);
-        var ci = hh < 0.25 ? 0 : hh < 0.55 ? 1 : hh < 0.82 ? 2 : 3;
-        R(g, pal.floor[ci], x0, y0, w, h);
-        R(g, pal.floor[Math.min(3, ci + 1)], x0 + 1, y0 + 1, w - 2, 1);
-        R(g, pal.floor[Math.max(0, ci - 1)], x0 + 1, y0 + h - 2, w - 2, 1);
-        dith(g, pal.floor[ci > 0 ? ci - 1 : 0], x0 + 2, y0 + 2, w - 4, h - 4, 2 + ((hh * 9) | 0) % 3);
-        if (hh > 0.70) {
-          var c0x = x0 + 4 + Math.round(hh * 9), c0y = y0 + 4;
-          line(g, c0x, c0y, c0x + 7, c0y + 8, pal.grout, 1);
-          line(g, c0x + 7, c0y + 8, c0x + 3, c0y + 15, pal.grout, 1);
+    for (wy = fy0; wy < fy0 + fh; wy += 14) {
+      R(g, OUT, fx0 - 8, wy, 8, 1); R(g, pal.wall[2], fx0 - 7, wy + 1, 5, 1); R(g, pal.wall[2], fx0 - 3, wy + 1, 2, 1);
+      R(g, OUT, fx0 + fw, wy + 3, 8, 1); R(g, pal.wall[2], fx0 + fw + 1, wy + 4, 5, 1);
+    }
+    R(g, pal.wall[2], fx0 - 8, fy0 - 10, fw + 16, 1); R(g, pal.wall[2], fx0 - 8, fy0 + fh + 9, fw + 16, 1);
+    /* iron wall rings + hanging chains along the top wall face */
+    for (var ci2 = 0; ci2 < 8; ci2++) {
+      var cx3 = 88 + ci2 * 44, cy2 = fy0 - 5;
+      if (ci2 === 2 || ci2 === 5) continue;
+      ring(g, cx3, cy2, 4, 3, OUT); ring(g, cx3, cy2, 3, 2, ci2 % 2 ? '#9aa7b2' : '#5f6b74');
+      PX(g, '#c5d0d8', cx3 - 2, cy2 - 2); PX(g, OUT, cx3 + 1, cy2 + 3);
+    }
+    for (wx = 0; wx < 8; wx++) {
+      var chx = 104 + wx * 38, chy = fy0 - 9;
+      if (chx > 214 && chx < 268) continue;
+      for (var lk = 0; lk < 5; lk++) { PX(g, OUT, chx - 1, chy + lk * 2); PX(g, '#9aa7b2', chx, chy + lk * 2); PX(g, OUT, chx + 1, chy + lk * 2); }
+    }
+    /* hand-set flagstone floor: staggered courses, varied slab widths, cracks, bevels, ink grout */
+    var heights = [32, 29, 30, 31, 28, 31, 29], acc = 0;
+    for (var ty = 0; ty < heights.length; ty++) {
+      var y0 = fy0 + acc, hh2 = heights[ty], yEnd = y0 + hh2; acc += hh2;
+      var seed = ty * 31 + biome.length * 7, xcur = fx0, slab = 0;
+      while (xcur < fx0 + fw) {
+        var rw = 30 + Math.round(hsh(seed + slab * 13, ty * 17 + 5) * 28);
+        if (fx0 + fw - xcur - rw < 22) rw = fx0 + fw - xcur;
+        var xEnd2 = Math.min(fx0 + fw, xcur + rw), w2 = xEnd2 - xcur;
+        var hh3 = hsh(seed + slab * 7 + 3, ty * 11 + 9);
+        var ci3 = hh3 < 0.22 ? 0 : hh3 < 0.52 ? 1 : hh3 < 0.8 ? 2 : 3;
+        R(g, pal.floor[ci3], xcur, y0, w2, hh2);
+        R(g, pal.floor[Math.min(3, ci3 + 1)], xcur + 1, y0 + 1, w2 - 2, 1);
+        R(g, pal.floor[Math.min(3, ci3 + 1)], xcur + 1, y0 + 1, 1, hh2 - 2);
+        R(g, pal.floor[Math.max(0, ci3 - 1)], xcur + 1, y0 + hh2 - 2, w2 - 2, 1);
+        R(g, pal.floor[Math.max(0, ci3 - 1)], xcur + w2 - 2, y0 + 1, 1, hh2 - 2);
+        dith(g, pal.floor[ci3 > 0 ? ci3 - 1 : 0], xcur + 2, y0 + 2, w2 - 4, hh2 - 4, 2 + ((hh3 * 9) | 0) % 3);
+        if (hh3 > 0.35) { var chip = 1 + ((hh3 * 10) | 0) % 3; R(g, pal.floor[Math.max(0, ci3 - 1)], hh3 > 0.7 ? xEnd2 - chip - 1 : xcur + 1, y0 + 1, chip, 2); }
+        if (hh3 > 0.58) {
+          var cck = xcur + 4 + Math.round(hh3 * Math.max(2, w2 - 14)), cky = y0 + 4;
+          line(g, cck, cky, cck + 6, cky + 6, pal.grout, 1);
+          line(g, cck + 6, cky + 6, cck + 2, Math.min(yEnd - 2, cky + 12), pal.grout, 1);
+          if (hh3 > 0.8) { line(g, cck + 6, cky + 6, cck + 12, cky + 9, pal.grout, 1); PX(g, pal.floor[3], cck + 1, cky + 1); }
         }
-        R(g, OUT, x0, y0, w, 1); R(g, OUT, x0, y0, 1, h);
-        R(g, pal.groutHi, x0 + 1, y0 + 1, w - 2, 1); R(g, pal.groutHi, x0 + 1, y0 + 1, 1, h - 2);
+        R(g, OUT, xcur, y0, w2, 1); R(g, OUT, xcur, y0, 1, hh2);
+        R(g, pal.groutHi, xcur + 1, y0 + 1, w2 - 2, 1);
+        xcur = xEnd2; slab++;
       }
     }
+    /* irregular stone edge trim around the floor rim */
+    for (var ex = 0; ex < fw; ex += 9) {
+      var ew2 = Math.min(9, fw - ex), eh = 3 + Math.round(hsh(ex + 11, 41) * 2);
+      R(g, pal.wall[2], fx0 + ex, fy0, ew2, eh); R(g, OUT, fx0 + ex, fy0 + eh, ew2, 1);
+      if (((ex / 9) | 0) % 3 === 1) R(g, pal.wall[0], fx0 + ex + 2, fy0 + 1, 2, 2);
+      R(g, pal.wall[1], fx0 + ex, fy0 + fh - eh, ew2, eh); R(g, OUT, fx0 + ex, fy0 + fh - eh - 1, ew2, 1);
+      if (((ex / 9) | 0) % 4 === 2) R(g, pal.wall[2], fx0 + ex + 1, fy0 + fh - eh + 1, 3, 1);
+    }
+    for (var ey = 0; ey < fh; ey += 9) {
+      var eh2 = Math.min(9, fh - ey), ew = 3 + Math.round(hsh(ey + 17, 53) * 2);
+      R(g, pal.wall[2], fx0, fy0 + ey, ew, eh2); R(g, OUT, fx0 + ew, fy0 + ey, 1, eh2);
+      R(g, pal.wall[1], fx0 + fw - ew, fy0 + ey, ew, eh2); R(g, OUT, fx0 + fw - ew - 1, fy0 + ey, 1, eh2);
+    }
+    /* worn battle-ring inlay in the centre of the flagstones */
+    drawInlay(g, pal, fx0 + fw / 2, fy0 + fh / 2);
     /* biome dressing (ancient is the only green biome; roar and frost stay green-free) */
     var i, j, px, py2, q5;
     if (pal.detail === 'sand') {
@@ -274,6 +400,8 @@
         dithEllipse(g, '#d4f0ff', px, py2, 8, 3, 4);
       }
     }
+    /* biome rim architecture and corner coin/bone heaps */
+    paintBiomeRim(g, biome, pal); paintRim(g, biome, pal);
     /* grounded perimeter shadows inside the floor */
     dith(g, '#000000', fx0, fy0, fw, 8, 7);
     dith(g, '#000000', fx0, fy0 + fh - 6, fw, 6, 6);
@@ -363,168 +491,265 @@
   }
 
   /* ---------------------------------------------------------------- hero + boss sprites */
+  function heroPal() {
+    var pal = null;
+    try { if (window.Costume) { var look = Costume.resolveLook({}); pal = Costume.paletteFor(look.outfit || 'seadog-crimson'); } } catch (e) { }
+    return pal || { coat: '#9c2226', trim: '#b58a3c', hat: '#4a2c1c', cloth: '#8a1c20', shirt: '#c8b68c', leather: '#4a2f1c', brass: '#c69a46', stud: '#e6c070', plume: '#f2e8cf' };
+  }
   function heroArt() {
-    if (ART.hero) return ART.hero;
+    var hp = heroPal();
+    var key = 'hero_' + [hp.coat, hp.trim, hp.hat, hp.cloth, hp.shirt, hp.leather, hp.brass, hp.plume].join('_');
+    if (ART[key]) return ART[key];
     var frames = [];
     for (var f = 0; f < 3; f++) {
-      frames.push(outlined(28, 34, function (g) {
-        var cx = 14, bob = f === 1 ? 1 : 0;
-        R(g, '#2b2118', cx - 7, 24 + bob, 5, 8); R(g, '#3d2c1e', cx + 2, 24 + bob, 5, 8);
-        R(g, '#14100d', cx - 8, 30, 7, 3); R(g, '#14100d', cx + 1, 30, 7, 3);
+      frames.push(outlined(28, 36, function (g) {
+        var cx = 14, bob = f === 1 ? 1 : 0, skin = '#c9936a', skinLt = '#e0b48a', hl = '#f0c9a4';
         if (f === 2) {
-          /* tucked roll ball pose */
-          R(g, '#7a2f2f', cx - 8, 14, 17, 14); R(g, '#a8433a', cx - 7, 15, 14, 8); R(g, '#c9604e', cx - 5, 16, 5, 4);
-          dith(g, '#4a1c1e', cx - 8, 22, 17, 6, 6);
-          R(g, '#2a2330', cx - 9, 10, 18, 5); R(g, '#3f3448', cx - 7, 8, 14, 3); R(g, BRASS, cx - 9, 14, 18, 1);
-          R(g, '#c9936a', cx - 4, 14, 8, 5); PX(g, OUT, cx - 2, 16); PX(g, OUT, cx + 2, 16);
-          R(g, '#c9d6da', cx + 6, 9, 3, 12); PX(g, '#ffffff', cx + 7, 11);
+          /* squash-and-stretch dive-roll: wide tucked ball with boots and hat */
+          R(g, hp.coat, cx - 11, 13, 22, 14); R(g, hp.cloth, cx - 10, 14, 18, 9); R(g, hp.trim, cx - 11, 13, 22, 2);
+          R(g, '#a8433a', cx - 8, 16, 9, 5); R(g, '#c9604e', cx - 6, 17, 4, 3);
+          dith(g, OUT, cx - 11, 22, 22, 6, 5);
+          R(g, hp.leather, cx - 12, 24, 24, 3); R(g, hp.brass, cx - 2, 24, 4, 3);
+          R(g, OUT, cx + 8, 26, 8, 6); R(g, '#2b2118', cx + 9, 27, 6, 4); R(g, hp.trim, cx + 9, 30, 6, 1);
+          R(g, skinLt, cx - 9, 12, 8, 6); PX(g, OUT, cx - 6, 15); PX(g, OUT, cx - 3, 15);
+          R(g, hp.hat, cx - 14, 8, 23, 4); R(g, hp.hat, cx - 10, 4, 16, 4); R(g, hp.trim, cx - 14, 11, 23, 1); R(g, hp.plume || '#f2e8cf', cx - 7, 2, 4, 3);
+          R(g, OUT, cx + 6, 12, 4, 12); R(g, '#c9d6da', cx + 7, 13, 2, 10); PX(g, '#ffffff', cx + 7, 15);
         } else {
-          R(g, '#7a2f2f', cx - 8, 12 + bob, 16, 14); R(g, '#a8433a', cx - 7, 13 + bob, 14, 8); R(g, '#c9604e', cx - 5, 14 + bob, 4, 5);
-          dith(g, '#4a1c1e', cx - 8, 20 + bob, 16, 6, 6);
-          R(g, '#2b2118', cx - 8, 20 + bob, 16, 2); R(g, BRASS, cx - 2, 20 + bob, 4, 2); PX(g, '#fff6d8', cx - 1, 20 + bob);
-          R(g, '#7a2f2f', cx - 11, 14 + bob, 3, 9); R(g, '#a8433a', cx - 11, 15 + bob, 1, 6);
-          R(g, '#7a2f2f', cx + 8, 14 + bob, 3, 9); R(g, BONE, cx + 8, 23 + bob, 3, 3);
-          R(g, '#c9936a', cx - 6, 4 + bob, 12, 9); R(g, '#e0b48a', cx - 5, 5 + bob, 9, 4); R(g, '#f0c9a4', cx - 4, 5 + bob, 3, 2);
-          R(g, '#2b2118', cx - 6, 10 + bob, 12, 3);
-          PX(g, OUT, cx - 3, 8 + bob); PX(g, OUT, cx + 2, 8 + bob);
-          R(g, '#2a2330', cx - 10, 1 + bob, 20, 4); R(g, '#3f3448', cx - 8, -1 + bob, 16, 3); R(g, '#5a4a66', cx - 6, -1 + bob, 8, 1);
-          R(g, BRASS, cx - 10, 3 + bob, 20, 1); PX(g, '#f0d089', cx, 0 + bob);
-          R(g, '#3a2a1a', cx + 9, 18 + bob, 9, 3); R(g, '#5f6b74', cx + 13, 17 + bob, 7, 2); R(g, STEEL, cx + 16, 14 + bob, 2, 4); PX(g, '#fff6d8', cx + 17, 13 + bob);
+          /* boots with a 2-frame run bob */
+          var lx = cx - 7, rx = cx + 2, lo = f === 1 ? -1 : 0, ro = f === 1 ? 1 : 0;
+          R(g, OUT, lx - 1, 29 + lo + bob, 6, 7); R(g, '#2b2118', lx, 30 + lo + bob, 4, 5); R(g, hp.leather, lx, 33 + lo + bob, 4, 2);
+          R(g, OUT, rx - 1, 29 + ro + bob, 6, 7); R(g, '#2b2118', rx, 30 + ro + bob, 4, 5); R(g, hp.leather, rx, 33 + ro + bob, 4, 2);
+          /* tapered coat: broad shoulders, cinched waist, split tails */
+          R(g, hp.coat, cx - 8, 16 + bob, 16, 13); R(g, hp.cloth, cx - 6, 17 + bob, 12, 9);
+          R(g, hp.coat, cx - 9, 20 + bob, 3, 9); R(g, hp.coat, cx + 6, 20 + bob, 3, 9);
+          R(g, hp.coat, cx - 9, 28 + bob, 5, 4); R(g, hp.coat, cx + 4, 28 + bob, 5, 4);
+          dith(g, OUT, cx - 8, 24 + bob, 16, 5, 5);
+          R(g, hp.trim, cx - 8, 16 + bob, 4, 11); R(g, hp.trim, cx + 4, 16 + bob, 4, 2);
+          R(g, hp.shirt, cx - 2, 17 + bob, 4, 5); PX(g, hp.brass, cx - 1, 19 + bob); PX(g, hp.brass, cx - 1, 22 + bob);
+          R(g, hp.leather, cx - 8, 24 + bob, 16, 3); R(g, hp.brass, cx - 2, 24 + bob, 4, 3); PX(g, '#fff6d8', cx - 1, 24 + bob);
+          /* arms: forward pistol arm and sword arm */
+          R(g, hp.coat, cx - 11, 18 + bob, 3, 8); R(g, hp.trim, cx - 11, 18 + bob, 3, 2); R(g, skin, cx - 11, 26 + bob, 3, 3);
+          R(g, hp.coat, cx + 8, 18 + bob, 3, 7); R(g, hp.leather, cx + 8, 25 + bob, 3, 3);
+          /* head with jaw shadow and hair */
+          R(g, skin, cx - 6, 7 + bob, 12, 10); R(g, skinLt, cx - 5, 8 + bob, 9, 4); R(g, hl, cx - 4, 8 + bob, 3, 2);
+          R(g, '#2b2118', cx - 6, 13 + bob, 12, 2); R(g, '#5a3a24', cx - 6, 7 + bob, 3, 5);
+          PX(g, OUT, cx - 3, 11 + bob); PX(g, OUT, cx + 2, 11 + bob);
+          R(g, '#7a4a30', cx - 6, 14 + bob, 4, 1);
+          /* hat from the equipped costume: brim, crown, trim band, plume/stud */
+          R(g, OUT, cx - 11, 4 + bob, 22, 4); R(g, hp.hat, cx - 10, 3 + bob, 20, 4);
+          R(g, hp.hat, cx - 7, -1 + bob, 14, 5); R(g, hp.trim, cx - 7, -1 + bob, 14, 1);
+          R(g, hp.trim, cx - 10, 6 + bob, 20, 1); PX(g, hp.stud || '#fff6d8', cx, 2 + bob);
+          R(g, hp.plume || '#f2e8cf', cx + 5, 1 + bob, 4, 3); PX(g, '#ffffff', cx + 6, 1 + bob);
         }
       }));
     }
-    ART.hero = frames; return frames;
+    ART[key] = frames; return frames;
   }
 
   function bossArt(variant) {
-    var key = 'boss_' + variant; if (ART[key]) return ART[key];
-    var pal = variant === 'shadow' ? ['#1c1028', '#3a2456', '#6a3f8a', '#a97aca', '#e8d4ff']
-      : variant === 'ashen' ? ['#2a100a', '#5a1c0e', '#c2451a', '#ff8a1c', '#ffd166']
-        : ['#3a2808', '#6a4c14', '#e0a93a', '#ffd166', '#fff6d8'];
+    var eyeSafe = !!(A && (A.biome === 'roar' || A.biome === 'frost'));
+    var key = 'boss2_' + variant + (eyeSafe ? '_ng' : '');
+    if (ART[key]) return ART[key];
     function paint(g, f, flash) {
       function c(col, ink) { return flash ? (ink ? OUT : '#fff6d8') : col; }
-      var cx = 26, lean = f === 1 ? 2 : f === 2 ? -3 : 0, bob = f === 1 ? -1 : 0;
+      var cx = 28, lean = f === 1 ? 1 : f === 2 ? -1 : 0, bob = f === 1 ? -1 : 0;
       if (variant === 'gilded') {
-        /* cape */
-        if (f === 1) { R(g, c('#4a1420'), cx - 20, 18, 12, 36); dith(g, c('#8a2a2c'), cx - 19, 22, 10, 28, 5); }
-        /* boots + legs */
-        R(g, c('#24160c'), cx - 10, 46, 6, 12); R(g, c('#3a2415'), cx + 4, 46, 6, 12);
-        R(g, c(OUT, true), cx - 12, 56, 10, 5); R(g, c('#2b2118'), cx - 11, 57, 8, 3);
-        R(g, c(OUT, true), cx + 2, 56, 10, 5); R(g, c('#2b2118'), cx + 3, 57, 8, 3);
-        /* coat body */
-        R(g, c('#3a1820'), cx - 12, 26 + bob, 24, 22); R(g, c('#6a2a2e'), cx - 11, 27 + bob, 22, 14);
-        R(g, c('#8a3a36'), cx - 9, 28 + bob, 7, 8); dith(g, c('#2a1018'), cx - 12, 40 + bob, 24, 8, 6);
-        R(g, c(BRASS), cx - 12, 37 + bob, 24, 2); R(g, c('#fff6d8'), cx - 1, 37 + bob, 3, 2);
-        /* ribs / chest */
-        for (var rb = 0; rb < 4; rb++) {
-          var ry = 28 + rb * 3 + bob, rw = 7 - Math.abs(rb - 1.5) * 1.5;
-          R(g, c(BONE), cx - rw, ry, rw * 2, 2); R(g, c('#b9ad94'), cx - rw + 1, ry + 1, rw * 2 - 2, 1);
+        var eye = eyeSafe ? '#6fd8e8' : '#4fdc7a';
+        /* tattered crimson-and-purple velvet royal cape, 2-frame sway */
+        var sw = f === 1 ? 3 : f === 2 ? -2 : 0;
+        for (var cy = 17; cy < 62; cy++) {
+          var t2 = (cy - 17) / 45, flare = Math.round(t2 * (11 + (f === 1 ? 5 : 0)));
+          var s2 = sw ? Math.round(sw * t2) : 0;
+          var xl = 27 - 12 - flare + s2, xr = 29 + 12 + flare + s2;
+          if (cy < 58) {
+            R(g, c('#3a1020'), xl, cy, xr - xl, 1);
+            R(g, c('#6a1630'), xl + 2, cy, Math.max(2, (xr - xl) - 8), 1);
+            if ((cy & 3) < 2) R(g, c('#4a2460'), xl + 5 + ((cy >> 2) & 1) * 3, cy, 4, 1);
+            R(g, c('#a02838'), xl + 1, cy, 2, 1);
+            if (cy > 50) dith(g, c('#24101c'), xl + 2, cy, xr - xl - 4, 1, 6);
+          } else {
+            R(g, c('#3a1020'), xl + 2 + ((cy * 3 + f) % 6), cy, 4, 1);
+            R(g, c('#6a1630'), xr - 8 - ((cy * 5 + f) % 5), cy, 4, 1);
+          }
         }
-        /* shoulder plates with gold trim */
-        [-1, 1].forEach(function (s) {
-          var sx = cx + s * 13;
-          R(g, c(OUT, true), sx - 5, 22 + bob, 11, 9); R(g, c('#6a4c14'), sx - 4, 23 + bob, 9, 7);
-          R(g, c('#e0a93a'), sx - 4, 23 + bob, 5, 2); R(g, c('#fff6d8'), sx - 3, 23 + bob, 2, 1);
-          R(g, c('#3a1820'), cx + s * 12 - (s > 0 ? 0 : 4), 30 + bob, 5, 15);
+        for (var ct2 = 0; ct2 < 6; ct2++) PX(g, c(BRASS), 15 - ct2 + sw, 20 + ct2 * 2);
+        /* tapered riding boots with gold spurs */
+        R(g, c('#20130a'), 19, 48 + bob, 6, 11); R(g, c('#3a2415'), 21, 49 + bob, 3, 8);
+        R(g, c('#20130a'), 33, 48 + bob, 6, 11); R(g, c('#3a2415'), 35, 49 + bob, 3, 8);
+        R(g, c(OUT, true), 17, 58 + bob, 11, 5); R(g, c('#2b2118'), 18, 59 + bob, 9, 3); R(g, c(BRASS), 18, 58 + bob, 8, 1);
+        R(g, c(OUT, true), 31, 58 + bob, 11, 5); R(g, c('#2b2118'), 32, 59 + bob, 9, 3); R(g, c(BRASS), 32, 58 + bob, 8, 1);
+        /* tapered velvet coat */
+        for (var ty = 25; ty < 48; ty++) {
+          var tw2 = Math.round(11 - (ty - 25) * 0.15);
+          R(g, c(ty < 32 ? '#6a1e2a' : ty < 42 ? '#4a1420' : '#3a1020'), 28 - tw2 + lean, ty + bob, tw2 * 2, 1);
+        }
+        dith(g, c('#2a0c16'), 20 + lean, 41 + bob, 16, 7, 5);
+        R(g, c(BRASS), 17 + lean, 38 + bob, 22, 2); R(g, c('#fff6d8'), 27 + lean, 38 + bob, 4, 2); PX(g, c('#b04a3c'), 28 + lean, 39 + bob);
+        /* melted gold ribcage plates */
+        for (var rb = 0; rb < 5; rb++) {
+          var ry = 28 + rb * 3 + bob, rw = 7 - Math.abs(rb - 2) * 1.2, rx3 = Math.round(28 + lean - rw);
+          R(g, c('#8a5a16'), rx3, ry, rw * 2, 3); R(g, c('#d4a84f'), rx3 + 1, ry, rw * 2 - 2, 2);
+          R(g, c('#ffd166'), rx3 + 2, ry, Math.max(2, rw - 1), 1); PX(g, c('#fff6d8'), rx3 + 3, ry);
+        }
+        /* skull: sunken cheeks, brow shadow, glowing emerald eyes, jaw teeth */
+        var hy = 9 + bob;
+        R(g, c(OUT, true), 18 + lean, hy, 20, 19); R(g, c(BONE), 19 + lean, hy + 1, 18, 16);
+        R(g, c('#fff6d8'), 20 + lean, hy + 1, 10, 5); R(g, c('#b9ad94'), 30 + lean, hy + 2, 6, 3);
+        R(g, c('#b9ad94'), 20 + lean, hy + 9, 4, 6); R(g, c('#8f846e'), 22 + lean, hy + 11, 6, 3);
+        R(g, c('#b9ad94'), 33 + lean, hy + 10, 4, 5);
+        R(g, c('#120d0a', true), 21 + lean, hy + 7, 6, 5); R(g, c('#120d0a', true), 29 + lean, hy + 7, 6, 5);
+        R(g, c(eye), 23 + lean, hy + 9, 3, 2); R(g, c(eye), 31 + lean, hy + 9, 3, 2);
+        PX(g, c('#ffffff'), 23 + lean, hy + 9); PX(g, c('#ffffff'), 31 + lean, hy + 9);
+        if (!flash) { PX(g, eye, 22 + lean, hy + 12); PX(g, eye, 34 + lean, hy + 12); }
+        R(g, c(OUT, true), 27 + lean, hy + 11, 3, 4);
+        for (var tt = 0; tt < 6; tt++) R(g, c(tt % 2 ? '#d8cdb0' : '#fff6d8'), 21 + lean + tt * 3, hy + 15, 2, 2);
+        /* crooked jeweled golden crown */
+        var cr = f === 2 ? 1 : 0;
+        R(g, c(OUT, true), 17 + lean, hy - 3, 22, 6); R(g, c('#8a5a16'), 18 + lean, hy - 2, 20, 4); R(g, c('#d4a84f'), 19 + lean, hy - 2, 18, 2);
+        R(g, c('#ffd166'), 19 + lean, hy - 3, 18, 1);
+        [[19, 4], [24, 7], [29, 5], [34, 7]].forEach(function (sp, si) {
+          var sx = sp[0] + lean, sh = sp[1] + (si === 3 ? cr : 0);
+          R(g, c(OUT, true), sx - 1, hy - sh, 4, sh + 1); R(g, c('#d4a84f'), sx, hy - sh + 1, 2, sh - 1); PX(g, c('#fff6d8'), sx, hy - sh + 1);
+          PX(g, c(si % 2 ? '#b04a3c' : '#5ab0c8'), sx, hy - 2);
         });
-        /* skull + jaw */
-        var hy = 6 + bob;
-        R(g, c(OUT, true), cx - 9, hy, 18, 17); R(g, c(BONE), cx - 8, hy + 1, 16, 14);
-        R(g, c('#fff6d8'), cx - 7, hy + 1, 8, 5); R(g, c('#b9ad94'), cx + 2, hy + 8, 6, 4);
-        R(g, c('#141824', true), cx - 6, hy + 6, 4, 4); R(g, c('#141824', true), cx + 2, hy + 6, 4, 4);
-        R(g, c('#ffd166'), cx - 5, hy + 7, 2, 2); R(g, c('#ffd166'), cx + 3, hy + 7, 2, 2);
-        R(g, c(OUT, true), cx - 1, hy + 9, 3, 3);
-        for (var tt = 0; tt < 5; tt++) R(g, c('#fff6d8'), cx - 5 + tt * 2, hy + 13, 1, 2);
-        /* tricorn with gold crest */
-        R(g, c(OUT, true), cx - 13, hy - 2, 26, 3); R(g, c('#241a20'), cx - 13, hy - 7, 26, 5);
-        R(g, c('#3f2a34'), cx - 11, hy - 10, 22, 4); R(g, c('#e0a93a'), cx - 13, hy - 2, 26, 1);
-        R(g, c('#6a3f20'), cx - 15, hy - 8, 4, 4); R(g, c('#6a3f20'), cx + 12, hy - 8, 4, 4);
-        R(g, c(BRASS), cx - 3, hy - 13, 6, 4); R(g, c('#fff6d8'), cx - 1, hy - 14, 3, 2);
-        /* cutlass arm */
-        var ax = cx + 13, ay = 30 + bob, hx = ax + 3, hy2 = f === 1 ? ay + 2 : ay + 14;
-        R(g, c(OUT, true), ax - 1, ay, 6, 14); R(g, c(BONE), ax, ay + 1, 4, 12);
-        R(g, c(OUT, true), hx - 1, hy2 - 1, 6, 5); R(g, c(BONE), hx, hy2, 4, 3);
-        var bx = hx + 2, by = hy2 + 1, tx = f === 1 ? bx + 13 : bx + 14, ty = f === 1 ? by - 26 : by + 12;
-        line(g, bx, by, tx, ty, c(OUT, true), 4); line(g, bx, by, tx, ty, c('#d9e4e8'), 2); line(g, bx, by, tx, ty, c('#ffffff'), 1);
-        R(g, c(OUT, true), bx - 2, by - 2, 5, 5); R(g, c('#e0a93a'), bx - 1, by - 1, 3, 3);
-        if (f === 1 && !flash) {
-          R(g, '#fff6d8', tx - 4, ty, 9, 1); R(g, '#fff6d8', tx, ty - 4, 1, 9); PX(g, '#ffffff', tx, ty);
+        R(g, c('#b04a3c'), 27 + lean, hy - 1, 3, 2); PX(g, c('#fff6d8'), 27 + lean, hy - 1);
+        /* asymmetric shoulders: spiked left pauldron, golden claw gauntlet right */
+        R(g, c(OUT, true), 7 + lean, 24 + bob, 12, 9); R(g, c('#8a5a16'), 8 + lean, 25 + bob, 10, 7); R(g, c('#d4a84f'), 9 + lean, 25 + bob, 6, 2); PX(g, c('#fff6d8'), 9 + lean, 25 + bob);
+        R(g, c('#5a1e2a'), 12 + lean, 20 + bob, 3, 5); PX(g, c(BRASS), 12 + lean, 20 + bob);
+        var gx = 38 + lean, gy = 28 + bob;
+        R(g, c(OUT, true), gx, gy, 12, 11); R(g, c('#8a5a16'), gx + 1, gy + 1, 10, 9); R(g, c('#d4a84f'), gx + 2, gy + 1, 7, 4); R(g, c('#ffd166'), gx + 3, gy + 2, 4, 2); PX(g, c('#fff6d8'), gx + 3, gy + 2);
+        [[gx + 1, gy + 9, 3, 6], [gx + 5, gy + 10, 3, 7], [gx + 9, gy + 9, 3, 6]].forEach(function (cl) { R(g, c(OUT, true), cl[0], cl[1], cl[2], cl[3]); R(g, c('#ffd166'), cl[0], cl[1], cl[2] - 1, cl[3] - 2); PX(g, c('#ffffff'), cl[0], cl[1]); });
+        /* broad jeweled cutlass: lowered idle, raised in wind-up, swept frame 2 */
+        var hx = gx + 5, hy2 = gy + 8;
+        if (f === 1) {
+          var tx = 44 + lean, ty2 = 2;
+          line(g, hx, hy2, tx, ty2, c(OUT, true), 6); line(g, hx, hy2, tx, ty2, c('#d9e4e8'), 4); line(g, hx, hy2, tx, ty2, c('#ffffff'), 2);
+          line(g, tx - 1, 10, tx + 8, 14, c(OUT, true), 5); line(g, tx - 1, 10, tx + 8, 14, c('#d4a84f'), 3); PX(g, c('#ffd166'), tx + 2, 11);
+          PX(g, c('#b04a3c'), tx, 6); PX(g, c('#5ab0c8'), tx, 8);
+          if (!flash) { R(g, '#fff6d8', 46, 0, 11, 1); R(g, '#fff6d8', 51, -3, 1, 8); PX(g, '#ffffff', 51, 0); }
+        } else {
+          var tx2 = 47 + lean + (f === 2 ? 5 : 0), ty3 = f === 2 ? 34 : 46;
+          line(g, hx, hy2, tx2, ty3, c(OUT, true), 5); line(g, hx, hy2, tx2, ty3, c('#d9e4e8'), 3); line(g, hx, hy2, tx2, ty3, c('#ffffff'), 1);
+          R(g, c(OUT, true), hx - 3, hy2 - 2, 7, 4); R(g, c('#d4a84f'), hx - 2, hy2 - 1, 5, 2); PX(g, c('#fff6d8'), hx - 1, hy2 - 1);
+          PX(g, c('#b04a3c'), tx2 - 1, ty3 - 3); PX(g, c('#5ab0c8'), tx2, ty3 - 4);
         }
       } else if (variant === 'shadow') {
-        /* hooded spectral captain with ink wisps and scythe */
-        R(g, c('#1c1028'), cx - 15, 24 + bob, 30, 30);
-        dith(g, c('#3a2456'), cx - 14, 28 + bob, 28, 22, 5);
-        R(g, c('#6a3f8a'), cx - 9, 30 + bob, 6, 18);
-        /* tattered hem */
-        for (var hx2 = -14; hx2 < 14; hx2 += 4) { var hlen = 6 + Math.round(hsh(hx2 + 20, f) * 8); R(g, c('#1c1028'), cx + hx2, 52 + bob, 3, hlen); R(g, c('#3a2456'), cx + hx2, 52 + bob, 1, Math.max(2, hlen - 3)); }
-        /* arms + claws */
-        R(g, c('#3a2456'), cx - 18, 28 + bob, 8, 6); R(g, c('#6a3f8a'), cx - 19, 30 + bob, 4, 3);
-        R(g, c('#3a2456'), cx + 11, 28 + bob, 8, 6); R(g, c('#6a3f8a'), cx + 13, 30 + bob, 4, 3);
-        /* hood */
-        var hy3 = 4 + bob;
-        R(g, c('#1c1028'), cx - 13, hy3 + 2, 26, 22); R(g, c('#3a2456'), cx - 11, hy3 + 3, 22, 12); R(g, c('#6a3f8a'), cx - 8, hy3 + 4, 9, 5);
-        R(g, c('#120a1c'), cx - 8, hy3 + 10, 16, 11);
-        R(g, c('#e8b6ff'), cx - 5, hy3 + 13, 3, 3); R(g, c('#e8b6ff'), cx + 2, hy3 + 13, 3, 3);
-        PX(g, c('#ffffff'), cx - 4, hy3 + 13); PX(g, c('#ffffff'), cx + 3, hy3 + 13);
-        for (var tt2 = 0; tt2 < 4; tt2++) R(g, c('#a97aca'), cx - 4 + tt2 * 3, hy3 + 20, 1, 3);
-        /* scythe */
-        var sx0 = cx + 16, sy0 = f === 1 ? 14 : 22;
-        line(g, sx0, sy0, sx0 + 2, sy0 + 36, c(OUT, true), 4); line(g, sx0, sy0, sx0 + 2, sy0 + 36, c('#5a4a3a'), 2);
-        for (var bi = 0; bi < 14; bi++) {
-          var ba = -0.5 + bi * 0.14, bx2 = sx0 + 2 + Math.cos(ba) * 15, by2 = sy0 + Math.sin(ba) * 9 - 1;
-          R(g, c(OUT, true), Math.round(bx2) - 1, Math.round(by2) - 1, 3, 3);
-          PX(g, c('#e8d4ff'), Math.round(bx2), Math.round(by2));
+        var drift = f === 1 ? -3 : f === 2 ? 3 : 0;
+        /* hunched ragged midnight cloak tapering into an ink-wisp hem */
+        for (var sy2 = 18; sy2 < 58; sy2++) {
+          var st = (sy2 - 18) / 40, hw2 = Math.round(9 + Math.sin(st * Math.PI) * 5 - st * 2);
+          R(g, c('#140c22'), 28 - hw2 + lean + Math.round(st * 2), sy2 + bob, hw2 * 2 - Math.round(st * 4), 1);
+          R(g, c('#2a1a44'), 30 - hw2 + lean + Math.round(st * 2), sy2 + bob, Math.max(2, hw2 - 4), 1);
+          if (sy2 % 5 === 0) R(g, c('#4a2f74'), 31 - hw2 + lean, sy2 + bob, 4, 1);
         }
-        if (f === 1 && !flash) { PX(g, '#ffffff', sx0 + 16, sy0 - 2); R(g, '#e8d4ff', sx0 + 14, sy0, 5, 1); }
+        /* 6 curling ink-wisp tendrils instead of boxy legs */
+        for (var w2 = 0; w2 < 6; w2++) {
+          var wx2 = 17 + w2 * 4 + lean, wl = 4 + ((w2 + f) % 3) * 2, wsw = (w2 % 2 ? drift : -drift);
+          R(g, c('#140c22'), wx2 + wsw, 56 + bob, 3, wl);
+          R(g, c('#4a2f74'), wx2 + wsw, 56 + bob, 1, Math.max(1, wl - 2));
+          PX(g, c(w2 % 2 ? '#a97aca' : '#6a3f8a'), wx2 + wsw + 1, 56 + bob + wl);
+        }
+        /* ragged scarf streaming to the left */
+        for (var sc2 = 0; sc2 < 24; sc2++) {
+          var sx2 = 25 - sc2 + lean, sy3 = 19 + Math.round(Math.sin(sc2 * 0.45 + f * 2) * 3) + bob - Math.round(sc2 * 0.1);
+          R(g, c('#241634'), sx2, sy3, 2, 4); R(g, c('#5a3a8a'), sx2, sy3, 1, 3); if (sc2 % 6 === 5) PX(g, c('#c79aff'), sx2, sy3 + 1);
+        }
+        /* twin curving shadow-sabres */
+        function sabre(bx3, by3, dir, up) {
+          for (var s3 = 0; s3 < 19; s3++) {
+            var t3 = s3 / 18;
+            var bx4 = bx3 + dir * (t3 * 15), by4 = by3 - (up ? t3 * 20 + Math.sin(t3 * 2.2) * 4 : -t3 * 20 + Math.sin(t3 * 2.4) * 6);
+            R(g, c(OUT, true), Math.round(bx4) - 2, Math.max(0, Math.round(by4)) - 2, 4, 4);
+          }
+          for (var s4 = 0; s4 < 19; s4++) {
+            var t4 = s4 / 18;
+            var bx5 = bx3 + dir * (t4 * 15), by5 = by3 - (up ? t4 * 20 + Math.sin(t4 * 2.2) * 4 : -t4 * 20 + Math.sin(t4 * 2.4) * 6);
+            R(g, c(s4 > 11 ? '#e8d4ff' : '#8a5fc0'), Math.round(bx5) - 1, Math.max(0, Math.round(by5)) - 1, 2, 2);
+            if (s4 % 4 === 0) PX(g, c('#ffffff'), Math.round(bx5), Math.max(0, Math.round(by5)));
+          }
+        }
+        /* arms with clawed wraps */
+        R(g, c(OUT, true), 12 + lean, 26 + bob, 9, 6); R(g, c('#3a2456'), 13 + lean, 27 + bob, 7, 4); R(g, c('#a97aca'), 13 + lean, 29 + bob, 4, 1);
+        R(g, c(OUT, true), 35 + lean, 25 + bob, 10, 6); R(g, c('#3a2456'), 36 + lean, 26 + bob, 8, 4); R(g, c('#a97aca'), 39 + lean, 28 + bob, 4, 1);
+        if (f === 1) { sabre(13 + lean, 28 + bob, -1, 1); sabre(44 + lean, 27 + bob, 1, 1); }
+        else if (f === 2) { sabre(14 + lean, 30 + bob, -1, 0); sabre(43 + lean, 30 + bob, 1, 0); }
+        else { sabre(12 + lean, 32 + bob, -1, 0); sabre(45 + lean, 32 + bob, 1, 0); }
+        /* ragged midnight tricorn with tears + hood */
+        var hy5 = 6 + bob;
+        R(g, c(OUT, true), 12 + lean, hy5 + 1, 32, 5); R(g, c('#140c22'), 13 + lean, hy5, 30, 5);
+        R(g, c('#241634'), 17 + lean, hy5 - 4, 20, 6); R(g, c('#3a2456'), 19 + lean, hy5 - 5, 14, 4); R(g, c('#6a3f8a'), 20 + lean, hy5 - 5, 6, 2);
+        R(g, c('#4a2f74'), 13 + lean, hy5, 30, 1); PX(g, c('#c79aff'), 28 + lean, hy5 - 5);
+        R(g, c('#0b0814'), 16 + lean, hy5 + 3, 3, 2); R(g, c('#0b0814'), 36 + lean, hy5 + 2, 4, 3);
+        /* shadow face with violet-white eyes */
+        R(g, c(OUT, true), 19 + lean, hy5 + 4, 18, 15); R(g, c('#1a1028'), 20 + lean, hy5 + 5, 16, 13);
+        dith(g, c('#2a1a44'), 21 + lean, hy5 + 12, 14, 5, 5);
+        R(g, c('#e8b6ff'), 23 + lean, hy5 + 10, 4, 3); R(g, c('#e8b6ff'), 31 + lean, hy5 + 10, 4, 3);
+        R(g, c('#ffffff'), 24 + lean, hy5 + 10, 2, 2); R(g, c('#ffffff'), 32 + lean, hy5 + 10, 2, 2);
+        if (!flash) { R(g, '#c79aff', 22 + lean, hy5 + 13, 2, 1); R(g, '#c79aff', 33 + lean, hy5 + 13, 2, 1); }
+        for (var tth = 0; tth < 4; tth++) R(g, c(tth % 2 ? '#a97aca' : '#6a3f8a'), 24 + lean + tth * 3, hy5 + 17, 1, 3);
       } else {
-        /* Ashen / Spectral Lord: horned burning skull crown, magma-cracked armor, ember core */
-        R(g, c('#241410'), cx - 15, 24 + bob, 30, 30);
-        dith(g, c('#5a1c0e'), cx - 14, 30 + bob, 28, 20, 5);
-        for (var fm = 0; fm < 5; fm++) { var fx2 = cx - 12 + fm * 6, fh = 4 + ((fm * 3 + f) % 3) * 3; R(g, c('#c2451a'), fx2, 50 + bob, 3, fh); PX(g, c('#ffd166'), fx2 + 1, 51 + bob + fh); }
-        /* shoulder spikes */
-        [-1, 1].forEach(function (s) {
-          var sx = cx + s * 14;
-          R(g, c(OUT, true), sx - 5, 22 + bob, 11, 10); R(g, c('#5a1c0e'), sx - 4, 23 + bob, 9, 8);
-          R(g, c('#c2451a'), sx - 3, 23 + bob, 5, 2);
-          for (var sp = 0; sp < 3; sp++) R(g, c('#ff8a1c'), sx + s * (4 + sp) - 1, 20 + bob - sp * 2, 2, 5);
-        });
-        /* ribs with ember glow */
-        for (var rb2 = 0; rb2 < 4; rb2++) {
-          var ry2 = 28 + rb2 * 3 + bob, rw2 = 8 - Math.abs(rb2 - 1.5) * 1.5;
-          R(g, c('#3a2a26'), cx - rw2, ry2, rw2 * 2, 2); R(g, c('#8a5a4a'), cx - rw2 + 1, ry2, rw2 * 2 - 2, 1);
-          R(g, c('#ff8a1c'), cx - rw2 + 2, ry2, 2, 1); R(g, c('#ff8a1c'), cx + rw2 - 4, ry2, 2, 1);
+        var fl = f === 1 ? 2 : 0;
+        /* charred obsidian lower body with a tattered ember skirt */
+        for (var ay = 42; ay < 62; ay++) {
+          var aw2 = Math.round(9 - (ay - 42) * 0.12);
+          R(g, c('#241412'), 28 - aw2 + lean, ay + bob, aw2 * 2, 1);
+          if (ay % 4 === 0) R(g, c('#5a1c0e'), 30 - aw2 + lean, ay + bob, 4, 1);
         }
-        /* skull + crown horns */
-        var hy4 = 5 + bob;
-        R(g, c(OUT, true), cx - 10, hy4, 20, 18); R(g, c(BONE), cx - 9, hy4 + 1, 18, 15);
-        R(g, c('#d8cdb0'), cx + 2, hy4 + 7, 6, 6); R(g, c('#fff6d8'), cx - 8, hy4 + 1, 9, 5);
-        R(g, c('#141824', true), cx - 7, hy4 + 6, 5, 4); R(g, c('#141824', true), cx + 2, hy4 + 6, 5, 4);
-        R(g, c('#ff8a1c'), cx - 6, hy4 + 7, 3, 2); R(g, c('#ff8a1c'), cx + 3, hy4 + 7, 3, 2);
-        R(g, c(OUT, true), cx - 1, hy4 + 10, 3, 3);
-        for (var tt3 = 0; tt3 < 5; tt3++) R(g, c('#fff6d8'), cx - 5 + tt3 * 2, hy4 + 14, 1, 2);
-        [[-11, 4, 8], [-5, 1, 11], [5, 1, 11], [11, 4, 8]].forEach(function (hr) {
-          R(g, c(OUT, true), cx + hr[0] - 1, hy4 - hr[2], 3, hr[2] + 1); R(g, c('#8a5a4a'), cx + hr[0], hy4 - hr[2] + 1, 1, hr[2] - 1);
-          PX(g, c('#ffd166'), cx + hr[0], hy4 - hr[2]);
+        for (var fm = 0; fm < 5; fm++) { var fx3 = 18 + fm * 5 + lean, fh3 = 3 + ((fm * 3 + f) % 3) * 3; R(g, c('#c2451a'), fx3, 58 + bob, 3, fh3); PX(g, c('#ffd166'), fx3 + 1, 58 + bob + fh3 - 1); }
+        /* cracked obsidian ribcage */
+        for (var ty4 = 26; ty4 < 44; ty4++) { var tw4 = Math.round(10 - (ty4 - 26) * 0.14); R(g, c(ty4 < 32 ? '#3a2a26' : '#241a1a'), 28 - tw4 + lean, ty4 + bob, tw4 * 2, 1); }
+        for (var rb2 = 0; rb2 < 5; rb2++) {
+          var ry2 = 28 + rb2 * 3 + bob, rw2 = 8 - Math.abs(rb2 - 2) * 1.3, rx4 = Math.round(28 + lean - rw2);
+          R(g, c(OUT, true), rx4, ry2, rw2 * 2, 2); R(g, c('#4a3a36'), rx4 + 1, ry2, rw2 * 2 - 2, 1);
+          PX(g, c('#ff8a1c'), rx4 + 2, ry2); PX(g, c('#ff8a1c'), rx4 + rw2 * 2 - 3, ry2);
+        }
+        /* pulsing magma-orange inner core (drawn brighter live before mortar blasts) */
+        disc(g, 28 + lean, 34 + bob, 6 + fl, c(OUT, true)); disc(g, 28 + lean, 34 + bob, 5 + fl, c('#c2451a'));
+        disc(g, 27 + lean, 33 + bob, 3 + fl, c('#ff8a1c')); PX(g, c('#ffd166'), 28 + lean, 33 + bob); PX(g, c('#fff6d8'), 27 + lean, 32 + bob);
+        if (!flash) { PX(g, '#ff8a1c', 21 + lean, 37); PX(g, '#ff8a1c', 35 + lean, 31); PX(g, '#ffd166', 33 + lean, 40); }
+        /* floating charred pauldrons with molten spikes */
+        [-1, 1].forEach(function (s) {
+          var px2 = 28 + s * 18 + lean, py3 = 24 + bob + (f === 1 ? -2 : f === 2 ? 1 : 0);
+          R(g, c(OUT, true), px2 - 6, py3, 13, 9); R(g, c('#241412'), px2 - 5, py3 + 1, 11, 7); R(g, c('#5a1c0e'), px2 - 4, py3 + 1, 7, 2);
+          for (var sp2 = 0; sp2 < 3; sp2++) { R(g, c('#c2451a'), px2 + s * (4 + sp2) - 1, py3 - 3 - sp2, 2, 5); PX(g, c('#ffd166'), px2 + s * (4 + sp2) - 1, py3 - 3 - sp2); }
+          R(g, c('#ff8a1c'), px2 - 2, py3 + 5, 5, 1); PX(g, c('#fff6d8'), px2 - 1, py3 + 5);
         });
-        R(g, c('#ff8a1c'), cx - 2, hy4 - 3, 4, 3); PX(g, c('#fff6d8'), cx, hy4 - 2);
-        /* ember core in the chest */
-        var coreY = 34 + bob, pulse = f === 1 ? 1 : 0;
-        disc(g, cx, coreY, 6 + pulse, c(OUT, true)); disc(g, cx, coreY, 5 + pulse, c('#c2451a')); disc(g, cx - 1, coreY - 1, 3 + pulse, c('#ff8a1c'));
-        PX(g, c('#ffd166'), cx, coreY - 1); PX(g, c('#fff6d8'), cx - 1, coreY - 2);
-        if (!flash) { dithDisc(g, '#ff8a1c', cx, coreY, 11, 3); }
-        /* molten blade arm */
-        var ax3 = cx + 13, ay3 = 30 + bob, ty3 = f === 1 ? ay3 - 22 : ay3 + 14, tx3 = ax3 + (f === 1 ? 9 : 15);
-        R(g, c(OUT, true), ax3 - 1, ay3, 6, 13); R(g, c('#4a3a32'), ax3, ay3 + 1, 4, 11);
-        line(g, ax3 + 2, ay3 + 10, tx3, ty3, c(OUT, true), 4); line(g, ax3 + 2, ay3 + 10, tx3, ty3, c('#c2451a'), 2);
-        line(g, ax3 + 2, ay3 + 10, tx3, ty3, c('#ffd166'), 1);
-        if (f === 1 && !flash) { R(g, '#fff6d8', tx3 - 3, ty3, 7, 1); R(g, '#fff6d8', tx3, ty3 - 3, 1, 7); }
+        /* skull with molten eye sockets and jaw */
+        var hy6 = 9 + bob;
+        R(g, c(OUT, true), 18 + lean, hy6, 20, 19); R(g, c(BONE), 19 + lean, hy6 + 1, 18, 16);
+        R(g, c('#d8cdb0'), 30 + lean, hy6 + 3, 6, 5); R(g, c('#b9ad94'), 20 + lean, hy6 + 10, 4, 5);
+        R(g, c('#120d0a', true), 21 + lean, hy6 + 7, 6, 5); R(g, c('#120d0a', true), 29 + lean, hy6 + 7, 6, 5);
+        R(g, c('#ff8a1c'), 23 + lean, hy6 + 9, 3, 2); R(g, c('#ff8a1c'), 31 + lean, hy6 + 9, 3, 2);
+        PX(g, c('#fff6d8'), 23 + lean, hy6 + 9); PX(g, c('#fff6d8'), 31 + lean, hy6 + 9);
+        R(g, c(OUT, true), 27 + lean, hy6 + 11, 3, 4);
+        for (var tt4 = 0; tt4 < 6; tt4++) R(g, c(tt4 % 2 ? '#d8cdb0' : '#fff6d8'), 21 + lean + tt4 * 3, hy6 + 15, 2, 2);
+        /* horned burning bone-crown */
+        [[19, 5], [25, 9], [31, 9], [37, 5]].forEach(function (hr) {
+          var hx2 = hr[0] + lean, hh = hr[1];
+          R(g, c(OUT, true), hx2 - 2, hy6 + 1 - hh, 4, hh + 1); R(g, c('#d8cdb0'), hx2 - 1, hy6 + 2 - hh, 2, hh - 1);
+          PX(g, c('#fff6d8'), hx2 - 1, hy6 + 2 - hh);
+          if (hx2 < 25) { R(g, c('#ff8a1c'), hx2 - 3, hy6 + 2 - hh, 3, 2); PX(g, c('#ffd166'), hx2 - 2, hy6 + 2 - hh); }
+          else if (hx2 > 31) { R(g, c('#ff8a1c'), hx2 + 1, hy6 + 2 - hh, 3, 2); PX(g, c('#ffd166'), hx2 + 2, hy6 + 2 - hh); }
+        });
+        R(g, c('#c2451a'), 26 + lean, hy6 - 2, 5, 3); PX(g, c('#ffd166'), 28 + lean, hy6 - 2); PX(g, c('#fff6d8'), 28 + lean, hy6 - 1);
+        /* volcanic greatsword */
+        if (f === 1) {
+          var wxp = 44 + lean, wyp = 3;
+          line(g, 39 + lean, 32 + bob, wxp, wyp, c(OUT, true), 6); line(g, 39 + lean, 32 + bob, wxp, wyp, c('#ff8a1c'), 4); line(g, 39 + lean, 32 + bob, wxp, wyp, c('#ffd166'), 2);
+          line(g, wxp - 6, 10, wxp + 5, 13, c(OUT, true), 4); line(g, wxp - 5, 10, wxp + 4, 12, c('#5a1c0e'), 2);
+          if (!flash) { R(g, '#fff6d8', 46, 1, 9, 1); R(g, '#fff6d8', 50, -3, 1, 8); PX(g, '#ffffff', 50, 1); }
+        } else {
+          var tx5 = 46 + lean + (f === 2 ? 5 : 0), ty5 = f === 2 ? 38 : 48;
+          line(g, 39 + lean, 32 + bob, tx5, ty5, c(OUT, true), 6); line(g, 39 + lean, 32 + bob, tx5, ty5, c('#c2451a'), 4); line(g, 39 + lean, 32 + bob, tx5, ty5, c('#ffd166'), 1);
+          R(g, c(OUT, true), 36 + lean, 30 + bob, 7, 4); R(g, c('#5a1c0e'), 37 + lean, 31 + bob, 5, 2); PX(g, c('#ffd166'), 38 + lean, 31 + bob);
+        }
       }
     }
     var frames = [], flash = [];
     for (var f = 0; f < 3; f++) {
       (function (ff) {
-        frames.push(outlined(54, 64, function (g) { paint(g, ff, false); }));
-        flash.push(outlined(54, 64, function (g) { paint(g, ff, true); }));
+        frames.push(outlined(56, 64, function (g) { paint(g, ff, false); }));
+        flash.push(outlined(56, 64, function (g) { paint(g, ff, true); }));
       })(f);
     }
     ART[key] = { frames: frames, flash: flash }; return ART[key];
@@ -624,7 +849,7 @@
       tier: opts.tier | 0, lord: !!opts.lord, hit: null, gun: gun, rng: 20261223,
       hero: { x: AR.X + AR.W / 2, y: AR.Y + AR.H - 46, r: 7, hp: 6, maxHp: 6, inv: 0, flash: 0, face: 1, walk: 0, moving: false, roll: 0, rollCd: 0, rollDX: 0, rollDY: 0, iframe: 0, kx: 0, ky: 0, slash: 0, slashCd: 0, slashAng: 0, slashHit: 0, counterCd: 0, gunCd: 0, reloading: 0, recoil: 0, muzzle: 0, firePose: 0, moveDx: 0, moveDy: 0, invPulse: 0 },
       boss: { x: AR.X + AR.W / 2, y: AR.Y + 54, homeX: AR.X + AR.W / 2, homeY: AR.Y + 54, r: 16, hp: 90, maxHp: 90, phase: 1, stagger: 0, stun: 0, stunMax: 1.8, state: 'idle', stT: 0, cd: 1.0, atk: '', follow: '', n: 0, flash: 0, face: 1, anim: 0, armor: 0, armorMax: 0, armorGlint: 0, weakT: 0, reveal: 0, core: 0, recover: 0, kx: 0, ky: 0, orbs: [], charge: null, homeT: 0 },
-      bullets: [], tele: [], haz: [], props: [], parts: [], tags: [], pickups: [], blasts: [], trail: [],
+      bullets: [], tele: [], haz: [], props: [], parts: [], tags: [], pickups: [], blasts: [], trail: [], decals: [], ghosts: [],
       keys: {}, ptr: {}, stick: { active: false, id: -1, dx: 0, dy: 0 }, mouseAim: { on: false, x: 240, y: 150 },
       fireHeld: false, slashQueued: 0, lastTapT: 0, lastTapX: 0, lastTapY: 0,
       stats: { shots: 0, parries: 0, rolls: 0, kegs: 0, counters: 0, hits: 0, dealt: 0, hitsTaken: 0 }
@@ -638,7 +863,7 @@
     var list = PROP_LAYOUT[biome] || PROP_LAYOUT.plenty, out = [];
     for (var i = 0; i < list.length; i++) {
       var type = list[i][0], x = list[i][1], y = list[i][2];
-      var p = { type: type, x: x, y: y, alive: true, solid: true, hp: 1, flash: 0, fuse: 0, fuseMax: 0.55, cracked: false, crackT: 0, absorbed: 0, hx: 7, hy: 5, w: 20, h: 28, shake: 0 };
+      var p = { type: type, x: x, y: y, alive: true, solid: true, hp: 1, flash: 0, fuse: 0, fuseMax: 0.55, cracked: false, crackT: 0, absorbed: 0, hx: 7, hy: 5, w: 20, h: 28, shake: 0, fall: 0 };
       if (type === 'pillar') { p.hp = 3; p.hx = 8; p.hy = 5; p.w = 26; p.h = 42; }
       else if (type === 'barrel') { p.hp = 2; p.hx = 7; p.hy = 5; p.w = 20; p.h = 28; }
       else if (type === 'crate') { p.hp = 2; p.hx = 9; p.hy = 5; p.w = 24; p.h = 24; }
@@ -646,6 +871,50 @@
       out.push(p);
     }
     A.props = out;
+  }
+  /* concise boss bar titles (long story names stay on the result card) */
+  function barTitle() {
+    if (!A) return '';
+    var nm = (A.boss && A.boss.name) || '';
+    if (/BRINEWAKE/.test(nm)) return 'LORD BRINEWAKE';
+    if (/FORT/.test(nm)) return 'FORT CAPTAIN';
+    return A.variant === 'shadow' ? 'SHADOW CAPTAIN' : A.variant === 'ashen' ? 'ASHEN LORD' : 'GOLD HOARDER';
+  }
+  /* capped floor decals: scorch, splinters, ink, ember, brass shell casings */
+  var DECAL_MAX = 28;
+  function addDecal(type, x, y, o) {
+    if (!A) return;
+    o = o || {};
+    if (type === 'shell') {
+      var shells = 0;
+      for (var s = 0; s < A.decals.length; s++) if (A.decals[s].type === 'shell') shells++;
+      if (shells >= 12) { for (var s2 = 0; s2 < A.decals.length; s2++) if (A.decals[s2].type === 'shell') { A.decals.splice(s2, 1); break; } }
+    } else if (A.decals.length >= DECAL_MAX) {
+      var cut = -1;
+      for (var i = 0; i < A.decals.length; i++) if (A.decals[i].type !== 'shell') { cut = i; break; }
+      A.decals.splice(cut < 0 ? 0 : cut, 1);
+    }
+    A.decals.push({ type: type, x: x, y: y, r: o.r || 8, t: 0, dir: o.dir || 0, life: o.life || 0 });
+  }
+  /* phase 2: drop powder kegs on empty floor, telegraphed by a falling shadow (never on the player) */
+  function dropKegs(n) {
+    var h = A.hero, b = A.boss, placed = 0;
+    function free(x, y) {
+      if (x < AR.X + 30 || x > AR.X + AR.W - 30 || y < AR.Y + 34 || y > AR.Y + AR.H - 18) return false;
+      if (Math.hypot(x - h.x, y - h.y) < 66) return false;
+      if (Math.hypot(x - b.x, y - b.y) < 44) return false;
+      for (var i = 0; i < A.props.length; i++) { var p = A.props[i]; if (p.alive && Math.hypot(p.x - x, p.y - y) < 40) return false; }
+      for (var j = 0; j < A.haz.length; j++) { var z = A.haz[j]; if (z.x !== undefined && Math.hypot(z.x - x, z.y - y) < 46) return false; }
+      return true;
+    }
+    for (var t = 0; t < 60 && placed < n; t++) {
+      var x = AR.X + 36 + RND() * (AR.W - 72), y = AR.Y + 40 + RND() * (AR.H - 64);
+      if (!free(x, y)) continue;
+      if (placed > 0) { var prev = A.props[A.props.length - 1]; if (Math.hypot(prev.x - x, prev.y - y) < 60) continue; }
+      A.props.push({ type: 'keg', x: x, y: y, alive: true, solid: false, hp: 1, flash: 0, fuse: 0, fuseMax: 0.55, cracked: false, crackT: 0, absorbed: 0, hx: 7, hy: 5, w: 22, h: 30, shake: 0, fall: 0.95, fallMax: 0.95 });
+      placed++;
+    }
+    return placed;
   }
   function close() {
     if (!A) return;
@@ -819,6 +1088,7 @@
     g.ammo--; h.gunCd = g.cd; h.muzzle = 0.07; h.recoil = g.recoil; h.firePose = 0.12;
     h.kx -= ax * g.recoil * 16; h.ky -= ay * g.recoil * 16;
     A.stats.shots++;
+    addDecal('shell', h.x - ax * 6, h.y - 3, { r: 3, dir: RND() < 0.5 ? -1 : 1 });
     var np = g.pellets > 1 ? 6 : 3;
     for (var k = 0; k < np; k++) addPart(h.x + ax * 12, h.y - 14 + ay * 12, ax * (40 + RND() * 70) + (RND() - 0.5) * 46, ay * (40 + RND() * 70) + (RND() - 0.5) * 46, { col: g.col[k % g.col.length], g: 70, life: 0.24, s: 2 });
     sfx('hit');
@@ -896,6 +1166,8 @@
     var cols = p.type === 'pillar' ? ['#8a8f7a', '#c5d0d8', '#3a4632'] : ['#8a5a30', '#d2a26a', '#4a2f1b'];
     for (var i = 0; i < 16; i++) addPart(p.x + (RND() - 0.5) * 12, p.y - 6 - RND() * 18, (RND() - 0.5) * 140, -40 - RND() * 90, { col: cols[i % cols.length], g: 230, life: 0.5 + RND() * 0.3, s: i % 3 ? 1 : 2 });
     if (!silent) sfx('clunk');
+    if (p.type === 'crate') addDecal('splinters', p.x, p.y - 2, { r: 13 });
+    if (p.type === 'barrel') addDecal('splinters', p.x, p.y - 2, { r: 11 });
     if (p.type === 'barrel' || p.type === 'crate') {
       for (var c = 0; c < 2; c++) A.pickups.push({ x: p.x, y: p.y - 8, vx: (RND() - 0.5) * 70, vy: -40 - RND() * 40, type: 'coin', val: 1, t: 0, settle: 0 });
       if (RND() < 0.75) A.pickups.push({ x: p.x, y: p.y - 8, vx: (RND() - 0.5) * 50, vy: -50 - RND() * 30, type: 'ammo', val: 2, t: 0, settle: 0 });
@@ -905,16 +1177,23 @@
     if (!p || !p.alive) return false;
     p.alive = false; p.solid = false; p.fuse = 0;
     A.stats.kegs++;
-    /* 40 ms hit-stop + 2px quantized shake + radial blast ring */
-    A.stop = Math.max(A.stop, 2); A.shake = 2; A.flash = Math.max(A.flash, 0.1);
-    A.blasts.push({ x: p.x, y: p.y - 10, t: 0, dur: 0.36, r: 84, col: '#ffd166' });
-    for (var i = 0; i < 26; i++) addPart(p.x, p.y - 12, Math.cos(i / 26 * Math.PI * 2) * (60 + RND() * 90), Math.sin(i / 26 * Math.PI * 2) * (40 + RND() * 60) - 20, { col: i % 3 === 0 ? '#ffd166' : i % 3 === 1 ? '#ff8a1c' : '#3a2a1a', g: 120, life: 0.45 + RND() * 0.3, s: i % 2 ? 2 : 1 });
+    /* 50 ms hit-stop (3 frames) + 3px quantized shake + stepped blast ring + persistent scorch decal */
+    A.stop = Math.max(A.stop, 3); A.shake = 3; A.flash = Math.max(A.flash, 0.12);
+    A.blasts.push({ x: p.x, y: p.y - 10, t: 0, dur: 0.46, r: 84, col: '#ffd166', stepped: true });
+    addDecal('scorch', p.x, p.y - 4, { r: 27 });
+    for (var i = 0; i < 30; i++) addPart(p.x, p.y - 12, Math.cos(i / 30 * Math.PI * 2) * (60 + RND() * 90), Math.sin(i / 30 * Math.PI * 2) * (40 + RND() * 60) - 20, { col: i % 4 === 0 ? '#ffd166' : i % 4 === 1 ? '#ff8a1c' : i % 4 === 2 ? '#fff6d8' : '#3a2a1a', g: 120, life: 0.45 + RND() * 0.3, s: i % 2 ? 2 : 1 });
+    /* flying timber and iron staves */
+    for (var st = 0; st < 8; st++) addPart(p.x + (RND() - 0.5) * 10, p.y - 14 - RND() * 8, (RND() - 0.5) * 190, -70 - RND() * 110, { col: st % 3 === 0 ? '#9aa7b2' : st % 3 === 1 ? '#8a5a30' : '#4a2f1b', g: 260, life: 0.6 + RND() * 0.3, s: st % 2 ? 2 : 1 });
     sfx('boom');
     var b = A.boss, h = A.hero;
-    if (b.hp > 0 && Math.hypot(b.x - p.x, b.y - p.y) < 92) damageBoss(22, { x: p.x, y: p.y, txt: '22', stag: 46, kb: 16, big: true });
+    if (b.hp > 0 && Math.hypot(b.x - p.x, b.y - p.y) < 92) {
+      damageBoss(22, { x: p.x, y: p.y, txt: '22', stag: 46, kb: 16, big: true });
+      /* automatic stagger when the boss is caught inside the blast radius */
+      if (b.hp > 0 && A.phase === 'play') startStagger();
+    }
     if (A.phase === 'play' && Math.hypot(h.x - p.x, h.y - p.y) < 72 && h.iframe <= 0) hurtHero(2, Math.atan2(h.y - p.y, h.x - p.x), 'KEG BLAST');
     for (var j = 0; j < A.props.length; j++) {
-      var o = A.props[j]; if (!o.alive || o === p) continue;
+      var o = A.props[j]; if (!o.alive || o === p || o.fall > 0) continue;
       var d = Math.hypot(o.x - p.x, o.y - p.y);
       if (d > 62) continue;
       if (o.type === 'keg') o.fuse = 0.18;
@@ -924,9 +1203,9 @@
     return true;
   }
   function DANGER() {
-    return A.variant === 'gilded' ? { a: '#ffd166', b: '#b04a3c', bul: '#ffd166', bul2: '#fff6d8', ink: '#8a6a22' }
-      : A.variant === 'shadow' ? { a: '#c79aff', b: '#6a3f8a', bul: '#c79aff', bul2: '#e8d4ff', ink: '#3a2456' }
-        : { a: '#ff8a1c', b: '#c2451a', bul: '#ff8a1c', bul2: '#ffd166', ink: '#5a1c0e' };
+    return A.variant === 'gilded' ? { a: '#ffd166', b: '#b04a3c', bul: '#ffb020', bul2: '#fff6d6', ink: '#8a6a22' }
+      : A.variant === 'shadow' ? { a: '#c79aff', b: '#6a3f8a', bul: '#a45cff', bul2: '#fff6d6', ink: '#3a2456' }
+        : { a: '#ff8a1c', b: '#c2451a', bul: '#ff7a1c', bul2: '#fff6d6', ink: '#5a1c0e' };
   }
   var TELE_DUR = { tri: 0.42, fan: 0.5, charge: 0.6, twin: 0.4, blink: 0.38, scythe: 0.55, ring: 0.48, mortar: 0.62, burst: 0.42, curtain: 0.52, pulse: 0.58 };
   function pickAttack() {
@@ -954,7 +1233,7 @@
     else if (kind === 'fan') A.tele.push({ kind: 'fan', x: cx, y: cy, ang: aim, arc: 1.2, n: 7, t: 0, dur: b.teleDur, col: d.a });
     else if (kind === 'charge') { b.charge = { ang: aim, spd: 300, t: 0.46, hit: false }; A.tele.push({ kind: 'lane', x: b.x, y: b.y - 6, ang: aim, len: 250, w: 22, t: 0, dur: b.teleDur, col: d.a }); tag(b.x, b.y - 70, 'CHARGE!', 'red'); }
     else if (kind === 'blink') { var side = RND() < 0.5 ? -1 : 1, tx = clamp(h.x + side * 150, AR.X + 42, AR.X + AR.W - 42), ty = clamp(h.y - 60, AR.Y + 46, AR.Y + AR.H - 72); b.blinkTo = { x: tx, y: ty }; A.tele.push({ kind: 'glint', x: tx, y: ty - 14, t: 0, dur: b.teleDur, col: d.a, tx: tx, ty: ty }); }
-    else if (kind === 'scythe') A.tele.push({ kind: 'scythe', x: cx, y: cy, ang: aim, arc: 1.7, r0: 34, t: 0, dur: b.teleDur, col: d.a });
+    else if (kind === 'scythe') A.tele.push({ kind: 'scythe', x: cx, y: cy, ang: aim, arc: b.phase >= 2 ? 2.1 : 1.7, r0: 34, t: 0, dur: b.teleDur, col: d.a });
     else if (kind === 'ring') A.tele.push({ kind: 'ring', x: b.x, y: b.y - 12, r: 42, t: 0, dur: b.teleDur, col: d.a, mag: 0 });
     else if (kind === 'mortar') {
       var pts = [{ x: h.x, y: h.y }];
@@ -984,13 +1263,16 @@
       return;
     }
     if (tl.kind === 'glint') {
-      for (var w = 0; w < 12; w++) A.trail.push({ x: b.x + (RND() - 0.5) * 22, y: b.y - 12 - RND() * 34, t: 0, life: 0.55 + RND() * 0.25, c: w % 2 ? '#6a3f8a' : '#c79aff' });
+      A.ghosts.push({ x: b.x, y: b.y, t: 0, life: 0.42 });
+      A.ghosts.push({ x: tl.tx, y: tl.ty, t: 0, life: 0.32 });
+      for (var w = 0; w < 14; w++) A.trail.push({ x: b.x + (RND() - 0.5) * 22, y: b.y - 12 - RND() * 34, t: 0, life: 0.55 + RND() * 0.25, c: w % 2 ? '#6a3f8a' : '#c79aff' });
       b.x = tl.tx; b.y = tl.ty; b.flash = 0.05;
-      for (var w2 = 0; w2 < 12; w2++) A.trail.push({ x: b.x + (RND() - 0.5) * 20, y: b.y - 12 - RND() * 30, t: 0, life: 0.5, c: w2 % 2 ? '#6a3f8a' : '#c79aff' });
+      addDecal('ink', b.x, b.y + 2, { r: 15 });
+      for (var w2 = 0; w2 < 14; w2++) A.trail.push({ x: b.x + (RND() - 0.5) * 20, y: b.y - 12 - RND() * 30, t: 0, life: 0.5, c: w2 % 2 ? '#6a3f8a' : '#c79aff' });
       startAttack('twin'); return;
     }
     if (tl.kind === 'scythe') {
-      var n2 = 7;
+      var n2 = A.variant === 'shadow' && b.phase >= 2 ? 9 : 7;
       for (var s = 0; s < n2; s++) {
         var a3 = tl.ang + (s / (n2 - 1) - 0.5) * (tl.arc || 1.7);
         addBullet({ x: b.x + Math.cos(a3) * (tl.r0 || 34), y: b.y - 12 + Math.sin(a3) * (tl.r0 || 34), vx: Math.cos(a3) * 90, vy: Math.sin(a3) * 90, r: 4, life: 2.1, dmg: 1, friendly: false, kind: 'scythe', col: d.bul, rot: a3, spin: 0, curve: s < n2 / 2 ? 0.55 : -0.55, delay: 0 });
@@ -1014,6 +1296,7 @@
     }
     if (tl.kind === 'mortar') {
       A.haz.push({ type: 'pool', x: tl.x, y: tl.y, r: 22, life: 1.8, tick: 0.5, col: d.a, t: 0 });
+      addDecal('ember', tl.x, tl.y, { r: 20 });
       A.blasts.push({ x: tl.x, y: tl.y - 4, t: 0, dur: 0.3, r: 26, col: d.bul2 });
       for (var e = 0; e < 8; e++) addPart(tl.x, tl.y - 3, (RND() - 0.5) * 110, -50 - RND() * 70, { col: e % 2 ? '#ff8a1c' : '#ffd166', g: 170, life: 0.45, s: 2 });
       if (Math.hypot(h.x - tl.x, h.y - tl.y) < tl.r + 6 && h.iframe <= 0 && h.inv <= 0) { hurtHero(1, Math.atan2(h.y - tl.y, h.x - tl.x), 'MORTAR'); sfx('boom'); }
@@ -1074,10 +1357,19 @@
     }
     tag(b.x, b.y - 76, 'PHASE ' + p, 'red');
     if (p === 2) {
+      /* arena transformation: flash, dust/debris burst, and 2 fresh kegs drop with a falling shadow */
+      A.flash = Math.max(A.flash, 0.22);
+      var dcols = [BIOMES[A.biome].floor[0], BIOMES[A.biome].floor[3], '#efe3c6', '#5a5046'];
+      for (var d0 = 0; d0 < 22; d0++) {
+        var da = d0 / 22 * Math.PI * 2, ds = 40 + RND() * 70;
+        addPart(AR.X + AR.W / 2 + Math.cos(da) * 60 * RND(), AR.Y + AR.H / 2 + Math.sin(da) * 30 * RND(), Math.cos(da) * ds, Math.sin(da) * ds * 0.5 - 30, { col: dcols[d0 % dcols.length], g: 150, life: 0.5 + RND() * 0.3, s: d0 % 2 ? 2 : 1 });
+      }
+      var dropped = dropKegs(2);
+      if (dropped) tag(b.x, b.y - 88, 'POWDER KEGS INCOMING', 'brass');
       if (A.variant === 'gilded') {
         b.armorMax = 16; b.armor = 16;
         b.orbs = [{ ang: 0, cd: 1.5, x: b.x + 46, y: b.y - 14, glint: 0 }, { ang: Math.PI, cd: 2.3, x: b.x - 46, y: b.y - 14, glint: 0 }];
-        tag(b.x, b.y - 88, 'BRASS ORBS', 'brass');
+        tag(b.x, b.y - 96, 'BRASS ORBS', 'brass');
       }
     }
     if (p === 3) {
@@ -1086,7 +1378,20 @@
         var pr = A.props[pi];
         if (pr.alive && pr.type === 'pillar') { pr.cracked = true; pr.crackT = 0.5; pr.solid = false; pr.hp = 0; }
       }
-      tag(b.x, b.y - 88, A.variant === 'gilded' ? 'CHARGE LANE' : A.variant === 'shadow' ? 'STAGGERED RING' : 'MAGMA PULSE', 'brass');
+      /* boss-matched floor hazards ignite/crack across the arena */
+      if (A.variant === 'gilded') {
+        A.haz.push({ type: 'beam', y: AR.Y + 62, x: AR.X + 40, dir: 1, w: 16, len: 64, spd: 104, tick: 0, t: 0, col: '#ffd166' });
+        A.haz.push({ type: 'beam', y: AR.Y + 148, x: AR.X + AR.W - 40, dir: -1, w: 16, len: 64, spd: 88, tick: 0, t: 0, col: '#ffd166' });
+        tag(b.x, b.y - 92, 'COIN BEAMS', 'brass');
+      } else if (A.variant === 'shadow') {
+        A.haz.push({ type: 'ink', x: AR.X + 104, y: AR.Y + 118, rx: 54, ry: 20, life: 9999, tick: 0, t: 0, col: '#3a2456', slow: 0.55 });
+        A.haz.push({ type: 'ink', x: AR.X + AR.W - 104, y: AR.Y + 118, rx: 54, ry: 20, life: 9999, tick: 0, t: 0, col: '#3a2456', slow: 0.55 });
+        tag(b.x, b.y - 92, 'INK CURTAINS', 'red');
+      } else {
+        A.haz.push({ type: 'fissure', x: AR.X + AR.W / 2, y: AR.Y + 34, w: 230, h: 9, life: 9999, tick: 0.5, t: 0, col: '#ff8a1c' });
+        A.haz.push({ type: 'fissure', x: AR.X + AR.W / 2, y: AR.Y + AR.H - 30, w: 230, h: 9, life: 9999, tick: 1.1, t: 0, col: '#ff8a1c' });
+        tag(b.x, b.y - 92, 'MAGMA FISSURES', 'red');
+      }
     }
   }
   function startStagger() {
@@ -1183,7 +1488,13 @@
       h.moving = ml > 0.05;
       if (h.moving) {
         mx /= ml; my /= ml; h.moveDx = mx; h.moveDy = my;
-        slideMove(h, mx * 88 * dt, my * 88 * dt);
+        /* shadow ink pools drag the hero down unless a Lantern counter lights them */
+        var slow = 1;
+        for (var si = 0; si < A.haz.length; si++) {
+          var zz = A.haz[si];
+          if (zz.type === 'ink' && A.boss.weakT <= 0 && Math.abs(h.x - zz.x) < zz.rx && Math.abs(h.y - zz.y) < zz.ry) slow = Math.min(slow, zz.slow || 0.55);
+        }
+        slideMove(h, mx * 88 * slow * dt, my * 88 * slow * dt);
         if (Math.abs(mx) > 0.2) h.face = mx > 0 ? 1 : -1;
         h.walk += dt;
       } else { h.moveDx = 0; h.moveDy = 0; }
@@ -1342,6 +1653,24 @@
             else if (h.inv <= 0) { z.hit = true; hurtHero(1, Math.atan2(h.y - z.y, h.x - z.x), 'MAGMA PULSE'); }
           }
         }
+      } else if (z.type === 'beam') {
+        /* Gilded phase 3: sweeping coin-beam lanes across the flagstones */
+        z.x += z.dir * z.spd * dt;
+        if (z.x > AR.X + AR.W - 34) { z.x = AR.X + AR.W - 34; z.dir = -1; }
+        if (z.x < AR.X + 34) { z.x = AR.X + 34; z.dir = 1; }
+        z.tick = Math.max(0, z.tick - dt);
+        if (Math.floor(A.t * 40) % 2 === 0) addPart(z.x + (RND() - 0.5) * z.len, z.y + (RND() - 0.5) * z.w, 0, -20 - RND() * 30, { col: '#fff6d8', g: 30, life: 0.22, s: 1 });
+        if (Math.abs(h.y - z.y) < z.w / 2 + 2 && Math.abs(h.x - z.x) < z.len / 2 - 4 && z.tick <= 0 && h.iframe <= 0 && h.inv <= 0) { z.tick = 0.85; hurtHero(1, z.dir > 0 ? 0 : Math.PI, 'COIN BEAM'); }
+      } else if (z.type === 'ink') {
+        /* Shadow phase 3: ink curtains slow the hero unless lit by a Lantern counter */
+        z.t += dt; z.tick = Math.max(0, z.tick - dt);
+        if (Math.floor(A.t * 24) % 4 === 0) addPart(z.x + (RND() - 0.5) * z.rx * 1.6, z.y + (RND() - 0.5) * z.ry, 0, -10, { col: A.boss.weakT > 0 ? '#e8d4ff' : '#6a3f8a', g: 20, life: 0.3, s: 1 });
+      } else if (z.type === 'fissure') {
+        /* Ashen phase 3: magma fissures across the outer ring erupt on a beat */
+        z.t += dt; z.tick = Math.max(0, z.tick - dt);
+        var erupt = (z.t % 1.6) < 0.36;
+        if (erupt && Math.floor(A.t * 30) % 2 === 0) addPart(z.x + (RND() - 0.5) * z.w, z.y + (RND() - 0.5) * z.h, (RND() - 0.5) * 30, -40 - RND() * 50, { col: RND() < 0.5 ? '#ffd166' : '#ff8a1c', g: 120, life: 0.35, s: 2 });
+        if (erupt && z.tick <= 0 && Math.abs(h.y - z.y) < z.h / 2 + 3 && Math.abs(h.x - z.x) < z.w / 2 && h.iframe <= 0 && h.inv <= 0) { z.tick = 0.9; hurtHero(1, h.y < z.y ? Math.PI / 2 : -Math.PI / 2, 'MAGMA FISSURE'); }
       }
       if (z.life <= 0 || (z.type === 'pulse' && z.r > z.rMax)) A.haz.splice(i, 1);
     }
@@ -1350,6 +1679,16 @@
     for (var i = 0; i < A.props.length; i++) {
       var p = A.props[i]; p.flash = Math.max(0, p.flash - dt);
       if (!p.alive) continue;
+      if (p.fall > 0) {
+        p.fall -= dt;
+        if (p.fall <= 0) {
+          p.fall = 0; p.solid = true;
+          for (var fd = 0; fd < 8; fd++) addPart(p.x + (RND() - 0.5) * 14, p.y - 1, (RND() - 0.5) * 70, -20 - RND() * 40, { col: '#d9c8a0', g: 140, life: 0.3, s: 1 });
+          tag(p.x, p.y - 36, 'KEG DROP!', 'red');
+          A.shake = Math.max(A.shake, 1);
+        }
+        continue;
+      }
       if (p.type === 'pillar' && p.crackT > 0) {
         p.crackT -= dt;
         if (p.crackT <= 0) { breakProp(p, true); A.shake = Math.max(A.shake, 1); tag(p.x, p.y - 44, 'SHATTERED', 'steel'); }
@@ -1387,6 +1726,8 @@
     for (var j = A.tags.length - 1; j >= 0; j--) { var tg = A.tags[j]; tg.t += dt; tg.y -= 16 * dt; if (tg.t >= tg.life) A.tags.splice(j, 1); }
     for (var k = A.trail.length - 1; k >= 0; k--) { var tr = A.trail[k]; tr.t += dt; tr.y -= 6 * dt; if (tr.t >= tr.life) A.trail.splice(k, 1); }
     for (var m = A.blasts.length - 1; m >= 0; m--) { var bs = A.blasts[m]; bs.t += dt; if (bs.t >= bs.dur) A.blasts.splice(m, 1); }
+    for (var gh = A.ghosts.length - 1; gh >= 0; gh--) { var gs = A.ghosts[gh]; gs.t += dt; if (gs.t >= gs.life) A.ghosts.splice(gh, 1); }
+    for (var dc = A.decals.length - 1; dc >= 0; dc--) { var dd = A.decals[dc]; if (dd.life > 0) { dd.t += dt; if (dd.t >= dd.life) A.decals.splice(dc, 1); } }
   }
   function update(dt) {
     if (!A || !A.active) return;
@@ -1530,6 +1871,7 @@
       line(ctx, tl.x - pxx * hw, tl.y - pyy * hw, tl.x + ux * tl.len - pxx * hw, tl.y + uy * tl.len - pyy * hw, OUT, 1);
       line(ctx, tl.x - pxx * hw, tl.y - pyy * hw, tl.x + pxx * hw, tl.y + pyy * hw, col, 1);
       drawChevron(ctx, tl.x, tl.y, tl.ang, tl.len, col, prog);
+      glint(ctx, tl.x + ux * tl.len * prog, tl.y + uy * tl.len * prog, prog, col);
       return;
     }
     if (tl.kind === 'ring') {
@@ -1539,8 +1881,17 @@
       return;
     }
     if (tl.kind === 'mortar') {
-      drawDangerRing(ctx, tl.x, tl.y, tl.r, col, prog, false);
-      dithDisc(ctx, '#ff8a1c', tl.x, tl.y, Math.max(2, Math.round(tl.r * prog)), 6);
+      /* expanding molten target ring with a bubbling rim */
+      var mr = Math.max(6, Math.round(tl.r * (0.35 + prog * 0.65)));
+      ring(ctx, Math.round(tl.x), Math.round(tl.y), mr + 1, Math.max(0, mr - 1), OUT);
+      dithRingAt(ctx, '#ff8a1c', tl.x, tl.y, mr, Math.max(0, mr - 4), 8);
+      dithRingAt(ctx, '#ffd166', tl.x, tl.y, Math.max(2, mr - 5), Math.max(0, mr - 8), 5 + Math.round(prog * 5));
+      dithDisc(ctx, '#ff8a1c', tl.x, tl.y, Math.max(2, Math.round(tl.r * prog * 0.8)), 6);
+      for (var bub = 0; bub < 8; bub++) {
+        var ba2 = bub / 8 * Math.PI * 2 + A.t * 2.2, br = mr + ((bub + Math.floor(A.t * 12)) % 2 ? 1 : 0);
+        var bx6 = Math.round(tl.x + Math.cos(ba2) * br), by6 = Math.round(tl.y + Math.sin(ba2) * br * 0.95);
+        R(ctx, OUT, bx6 - 1, by6 - 1, 3, 3); PX(ctx, bub % 2 ? '#ffd166' : '#fff6d8', bx6, by6);
+      }
       var drop = Math.round(prog * 10);
       R(ctx, OUT, tl.x - 1, tl.y - tl.r - 14 - drop, 3, 6); R(ctx, '#ffd166', tl.x, tl.y - tl.r - 13 - drop, 1, 4);
       line(ctx, tl.x - 5, tl.y, tl.x + 5, tl.y, OUT, 1); line(ctx, tl.x, tl.y - 5, tl.x, tl.y + 5, OUT, 1);
@@ -1580,9 +1931,19 @@
       return;
     }
     if (tl.kind === 'glint') {
+      /* shrinking ink-sigil portal ring before teleport arrival */
+      var pr2 = Math.round(30 - prog * 20);
+      dithRingAt(ctx, '#6a3f8a', tl.x, tl.y, pr2 + 4, Math.max(0, pr2 - 2), 6 + Math.round(prog * 4));
+      ring(ctx, Math.round(tl.x), Math.round(tl.y), pr2 + 5, Math.max(0, pr2 + 4), OUT);
+      ring(ctx, Math.round(tl.x), Math.round(tl.y), pr2, Math.max(0, pr2 - 1), '#c79aff');
+      for (var sig = 0; sig < 6; sig++) {
+        var sa = sig / 6 * Math.PI * 2 + A.t * 1.5;
+        line(ctx, tl.x + Math.cos(sa) * (pr2 - 6), tl.y + Math.sin(sa) * (pr2 - 6), tl.x + Math.cos(sa + 0.5) * pr2, tl.y + Math.sin(sa + 0.5) * pr2, sig % 2 ? '#e8d4ff' : '#8a5fc0', 1);
+        R(ctx, OUT, Math.round(tl.x + Math.cos(sa) * pr2) - 1, Math.round(tl.y + Math.sin(sa) * pr2) - 1, 3, 3);
+        PX(ctx, '#ffffff', Math.round(tl.x + Math.cos(sa) * pr2), Math.round(tl.y + Math.sin(sa) * pr2));
+      }
       glint(ctx, tl.x, tl.y, prog, col);
-      dithDisc(ctx, col, tl.x, tl.y, 10 + Math.round(prog * 12), 4 + Math.round(prog * 4));
-      dithRingAt(ctx, col, tl.x, tl.y + 22, 14, 11, 6);
+      dithDisc(ctx, '#3a2456', tl.x, tl.y, Math.round(pr2 * 0.55 * prog), 6);
       for (var w = 0; w < 5; w++) { var wa = A.t * 3 + w * 1.3; R(ctx, w % 2 ? '#6a3f8a' : '#c79aff', tl.x + Math.cos(wa) * (8 + prog * 10), tl.y + Math.sin(wa) * (5 + prog * 6), 2, 2); }
       return;
     }
@@ -1604,6 +1965,15 @@
     if (p.flash > 0) shx = Math.floor(A.t * 60) % 2 ? 1 : -1;
     if (p.type === 'keg' && p.fuse > 0) shx = Math.floor(A.t * 40) % 2 ? 1 : -1;
     if (p.type === 'pillar' && p.crackT > 0) shx = Math.floor(A.t * 50) % 2 ? 1 : -1;
+    if (p.fall > 0) {
+      var fg = 1 - p.fall / (p.fallMax || 0.95);
+      /* falling-keg telegraph: growing shadow marker on the landing tile, keg drops in from above */
+      dithEllipse(ctx, '#000000', p.x, p.y + 1, Math.round(6 + fg * 11), Math.round(2 + fg * 4), 10);
+      dithRingAt(ctx, '#ffd166', p.x, p.y + 1, Math.round(17 - fg * 7), Math.round(14 - fg * 7), 6);
+      if (Math.floor(A.t * 16) % 2) { R(ctx, OUT, p.x - 6, p.y - 2, 13, 4); R(ctx, '#ffd166', p.x - 5, p.y - 1, 11, 2); PX(ctx, '#fff6d8', p.x, p.y - 1); }
+      ctx.drawImage(img, Math.round(p.x - p.w / 2), Math.round(p.y - p.h + 2 - (1 - fg) * (1 - fg) * 120));
+      return;
+    }
     drawShadow(ctx, p.x, p.y + 1, Math.max(8, p.w / 2 - 2), 4);
     ctx.drawImage(img, Math.round(p.x - p.w / 2) + shx, Math.round(p.y - p.h + 2));
     if ((p.type === 'barrel' || p.type === 'crate') && p.hp < 2) {
@@ -1623,10 +1993,22 @@
     var rolling = h.roll > 0;
     var frame = rolling ? 2 : (h.moving && Math.floor(h.walk * 9) % 2 === 1 ? 1 : 0);
     if (h.inv > 0 && Math.floor(A.t * 22) % 2 === 0 && !rolling) { drawShadow(ctx, h.x, h.y + 1, 8, 3); return; }
-    drawShadow(ctx, h.x, h.y + 1, rolling ? 11 : 8, rolling ? 3 : 3);
-    ctx.drawImage(art[frame], Math.round(h.x - 14), Math.round(h.y - (rolling ? 24 : 32)));
+    drawShadow(ctx, h.x, h.y + 1, rolling ? 12 : 8, 3);
+    /* dynamic facing toward the aim cursor, roll direction or movement */
+    var ang0 = aimAngle();
+    var face = rolling ? (h.rollDX >= 0 ? 1 : -1) : (A.mouseAim.on ? (Math.cos(ang0) >= 0 ? 1 : -1) : (h.moving && Math.abs(h.moveDx) > 0.2 ? (h.moveDx > 0 ? 1 : -1) : h.face));
+    if (rolling && h.rollDX < 0) { ctx.save(); ctx.translate(Math.round(h.x) * 2, 0); ctx.scale(-1, 1); ctx.drawImage(art[frame], Math.round(h.x - 14), Math.round(h.y - 34)); ctx.restore(); }
+    else if (face < 0) { ctx.save(); ctx.translate(Math.round(h.x) * 2, 0); ctx.scale(-1, 1); ctx.drawImage(art[frame], Math.round(h.x - 14), Math.round(h.y - 34)); ctx.restore(); }
+    else ctx.drawImage(art[frame], Math.round(h.x - 14), Math.round(h.y - 34));
+    /* articulated pistol aimed toward the cursor / facing direction */
+    if (!rolling) {
+      var g0 = A.gun, gl = 10 + (h.recoil > 0 ? 3 : 0);
+      var px0 = h.x + Math.cos(ang0) * 3, py0 = h.y - 17 + Math.sin(ang0) * 3;
+      var px1 = h.x + Math.cos(ang0) * gl, py1 = h.y - 17 + Math.sin(ang0) * gl;
+      line(ctx, px0, py0, px1, py1, OUT, 3); line(ctx, px0, py0, px1, py1, g0.base === 'eye_of_reach' ? '#c5d0d8' : '#9aa7b2', 1); PX(ctx, '#fff6d8', px1, py1);
+    }
     if (h.muzzle > 0) {
-      var ang = aimAngle(), mx = h.x + Math.cos(ang) * 16, my = h.y - 15 + Math.sin(ang) * 16, g = A.gun;
+      var ang = ang0, mx = h.x + Math.cos(ang) * 16, my = h.y - 17 + Math.sin(ang) * 16, g = A.gun;
       dithDisc(ctx, g.col[0], mx, my, 8, 4);
       R(ctx, OUT, mx - 4, my - 1, 9, 3); R(ctx, OUT, mx - 1, my - 4, 3, 9);
       R(ctx, '#fff6d8', mx - 3, my, 7, 1); R(ctx, '#fff6d8', mx, my - 3, 1, 7); R(ctx, '#ffffff', mx - 1, my - 1, 3, 3);
@@ -1644,9 +2026,27 @@
     var b = A.boss, art = bossArt(A.variant), d = DANGER();
     var frame = b.state === 'telegraph' || b.state === 'charge' ? 1 : (Math.floor(b.anim * 2) % 2 === 0 ? 0 : 2);
     if (b.state === 'stagger' && Math.floor(A.t * 14) % 2) frame = 1;
-    drawShadow(ctx, b.x, b.y + 2, b.state === 'stagger' ? 22 : 18, 6);
+    /* Ashen ember halo swirls behind the lord */
+    if (A.variant === 'ashen') {
+      for (var hc = 0; hc < 10; hc++) {
+        var ha = A.t * 1.8 + hc * 0.63, hr = 26 + Math.sin(A.t * 2 + hc) * 3;
+        var hx3 = Math.round(b.x + Math.cos(ha) * hr), hy3 = Math.round(b.y - 28 + Math.sin(ha) * hr * 0.5);
+        PX(ctx, hc % 3 === 0 ? '#ffd166' : hc % 3 === 1 ? '#ff8a1c' : '#c2451a', hx3, hy3);
+        if (hc % 4 === 0) PX(ctx, '#fff6d8', hx3, hy3 - 1);
+      }
+    }
+    drawShadow(ctx, b.x, b.y + 2, b.state === 'stagger' ? 24 : 20, 6);
     var img = b.flash > 0 ? art.flash[frame] : art.frames[frame];
-    ctx.drawImage(img, Math.round(b.x - 27), Math.round(b.y - 56));
+    ctx.drawImage(img, Math.round(b.x - 28), Math.round(b.y - 56));
+    /* obsidian ribcage core flickers brighter before mortar blasts */
+    if (A.variant === 'ashen') {
+      var hot = b.state === 'telegraph' && b.atk === 'mortar';
+      var cr2 = hot ? (Math.floor(A.t * 16) % 2 ? 9 : 12) : (Math.floor(b.anim * 3) % 2 ? 6 : 7);
+      dithDisc(ctx, hot ? '#ffd166' : '#ff8a1c', b.x, b.y - 22, cr2 + 6, hot ? 5 : 3);
+      disc(ctx, Math.round(b.x), Math.round(b.y - 22), hot ? 5 : 4, OUT);
+      disc(ctx, Math.round(b.x), Math.round(b.y - 22), hot ? 4 : 3, hot ? '#ffd166' : '#ff8a1c');
+      PX(ctx, '#fff6d8', b.x, b.y - 23);
+    }
     if (b.state === 'stagger') {
       for (var i = 0; i < 3; i++) {
         var an = A.t * 5 + i * 2.1, sx = Math.round(b.x + Math.cos(an) * 22), sy = Math.round(b.y - 66 + Math.sin(an) * 6);
@@ -1694,42 +2094,92 @@
       ring(ctx, Math.round(z.x), Math.round(z.y), r + 1, Math.max(0, r - 1), OUT);
       dithRingAt(ctx, z.col || '#ff8a1c', z.x, z.y, r + 3, Math.max(0, r - 3), 10);
       dithRingAt(ctx, '#ffd166', z.x, z.y, r + 1, Math.max(0, r - 1), 4);
+    } else if (z.type === 'ink') {
+      /* shadow ink curtain: dark pool, glows bright when lit by a Lantern counter */
+      var lit = A.boss.weakT > 0;
+      dithEllipse(ctx, lit ? '#4a3470' : '#160e26', z.x, z.y, z.rx, z.ry, 9);
+      dithEllipse(ctx, lit ? '#c79aff' : '#3a2456', z.x - 4, z.y - 2, Math.round(z.rx * 0.72), Math.round(z.ry * 0.66), lit ? 6 : 7);
+      dithEllipse(ctx, lit ? '#fff6d6' : '#6a3f8a', z.x - 8, z.y - 4, Math.round(z.rx * 0.34), Math.round(z.ry * 0.34), 6);
+      for (var k3 = 0; k3 < 3; k3++) { var ia = A.t * 1.4 + k3 * 2.1; PX(ctx, lit ? '#ffffff' : '#a97aca', Math.round(z.x + Math.cos(ia) * z.rx * 0.6), Math.round(z.y + Math.sin(ia) * z.ry * 0.6)); }
+      if (!lit) PX(ctx, '#14100d', Math.round(z.x - 12), Math.round(z.y + 2));
+    } else if (z.type === 'beam') {
+      /* gilded sweeping coin-beam lane */
+      var bx0 = Math.round(z.x - z.len / 2), by0 = Math.round(z.y - z.w / 2);
+      R(ctx, OUT, bx0 - 1, by0 - 1, z.len + 2, z.w + 2);
+      dith(ctx, '#ffd166', bx0, by0, z.len, z.w, 8);
+      R(ctx, '#ff8a1c', bx0 + 3, by0 + 3, z.len - 6, z.w - 6);
+      R(ctx, '#ffd166', bx0 + 6, by0 + 5, z.len - 12, z.w - 10);
+      var cg = Math.floor(A.t * 18) % 8;
+      for (var bi = 0; bi < 6; bi++) {
+        var cbx = bx0 + ((bi * 14 + cg * 2) % (z.len - 10)) + 4, cby = by0 + (bi % 2 ? 3 : z.w - 9);
+        R(ctx, OUT, cbx - 1, cby - 1, 7, 7); disc(ctx, cbx + 2, cby + 2, 2, '#ffd166'); PX(ctx, '#fff6d8', cbx + 1, cby + 1);
+      }
+      R(ctx, '#fff6d8', bx0 + 5, by0 + 1, z.len - 10, 1);
+    } else if (z.type === 'fissure') {
+      /* ashen magma fissure with an erupting beat */
+      var ex0 = Math.round(z.x - z.w / 2), ey0 = Math.round(z.y), fh2 = Math.round(z.h / 2);
+      var erupt2 = (z.t % 1.6) < 0.36;
+      R(ctx, OUT, ex0, ey0 - fh2, z.w, z.h);
+      R(ctx, erupt2 ? '#ffd166' : '#8a2a12', ex0 + 1, ey0 - fh2 + 1, z.w - 2, z.h - 2);
+      R(ctx, erupt2 ? '#fff6d8' : '#ff8a1c', ex0 + 4, ey0 - 1, z.w - 8, 2);
+      for (var fi = 0; fi < 9; fi++) {
+        var fx4 = ex0 + 8 + fi * Math.round((z.w - 16) / 8), fj = (fi % 2 ? 1 : -1) * (erupt2 ? 3 : 5);
+        line(ctx, fx4, ey0, fx4 + 5, ey0 + fj, OUT, 3); line(ctx, fx4, ey0, fx4 + 5, ey0 + fj, erupt2 ? '#ffd166' : '#ff8a1c', 1);
+      }
+      if (erupt2) dithEllipse(ctx, '#ff8a1c', z.x, ey0, Math.round(z.w / 2), z.h, 5);
     }
   }
   function drawBlast(ctx, bs) {
-    var p = clamp(bs.t / bs.dur, 0, 1), r = Math.round(bs.r * (0.3 + p * 0.7));
-    dithRingAt(ctx, OUT, bs.x, bs.y, r + 4, Math.max(0, r + 1), 12);
-    dithRingAt(ctx, '#ffd166', bs.x, bs.y, r + 2, Math.max(0, r - 2), 10);
-    dithRingAt(ctx, '#ff8a1c', bs.x, bs.y, r, Math.max(0, r - 4), 6);
-    if (p < 0.5) dithDisc(ctx, '#fff6d8', bs.x, bs.y, Math.round(9 * (1 - p)), 6);
+    var p = clamp(bs.t / bs.dur, 0, 1), step = Math.floor(p * 4) / 4, r = Math.round(bs.r * (0.28 + step * 0.72));
+    /* stepped orange-gold-white pixel blast ring */
+    dithRingAt(ctx, OUT, bs.x, bs.y, r + 6, Math.max(0, r + 3), 12);
+    dithRingAt(ctx, '#ff8a1c', bs.x, bs.y, r + 4, Math.max(0, r - 2), 10);
+    dithRingAt(ctx, '#ffd166', bs.x, bs.y, r + 2, Math.max(0, r - 4), 9);
+    dithRingAt(ctx, '#fff6d8', bs.x, bs.y, r, Math.max(0, r - 7), p < 0.5 ? 10 : 5);
+    if (p < 0.5) dithDisc(ctx, '#fff6d8', bs.x, bs.y, Math.round(10 * (1 - p)), 7);
+    if (p < 0.34) disc(ctx, Math.round(bs.x), Math.round(bs.y), 3, '#ffffff');
   }
   function drawBullets(ctx) {
     for (var i = 0; i < A.bullets.length; i++) {
       var b = A.bullets[i]; if (b.delay > 0) continue;
+      var sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
       if (b.friendly) {
-        var sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp, tail = b.kind === 'beam' ? 16 : b.kind === 'pellet' ? 7 : 9;
+        var tail = b.kind === 'beam' ? 16 : b.kind === 'pellet' ? 7 : 9;
         for (var t = 2; t <= tail; t += 2) R(ctx, t < tail * 0.5 ? b.col[0] : b.col[1], Math.round(b.x - ux * t), Math.round(b.y - uy * t), t < 5 ? 2 : 1, t < 5 ? 2 : 1);
         R(ctx, OUT, Math.round(b.x) - 3, Math.round(b.y) - 3, 6, 6);
         R(ctx, b.col[1], Math.round(b.x) - 2, Math.round(b.y) - 2, 4, 4);
         R(ctx, b.col[0], Math.round(b.x) - 1, Math.round(b.y) - 2, 2, 2); PX(ctx, '#ffffff', b.x - 1, b.y - 1);
-      } else if (b.kind === 'coin') {
-        var cx = Math.round(b.x), cy = Math.round(b.y);
-        disc(ctx, cx, cy, b.r + 1, OUT); disc(ctx, cx, cy, b.r, '#d4a84f');
-        if (Math.abs(Math.sin(b.rot)) > 0.45) { disc(ctx, cx, cy, b.r - 1, '#ffd166'); PX(ctx, '#fff6d8', cx - 1, cy - 1); }
-        else { R(ctx, '#8a6a22', cx, cy - b.r + 1, 1, b.r * 2 - 2); }
-      } else if (b.kind === 'scythe') {
-        var nx = Math.cos(b.rot + Math.PI / 2), ny = Math.sin(b.rot + Math.PI / 2), tx = Math.cos(b.rot), ty = Math.sin(b.rot);
-        for (var k = -3; k <= 3; k++) {
-          var sx = Math.round(b.x + nx * (k * 1.7) - tx * (k * k * 0.4)), sy = Math.round(b.y + ny * (k * 1.7) - ty * (k * k * 0.4));
-          R(ctx, OUT, sx - 1, sy - 1, 3, 3);
-          R(ctx, Math.abs(k) <= 1 ? '#e8d4ff' : b.col, sx, sy, 1, 1);
-        }
-        R(ctx, '#ffffff', Math.round(b.x) - 1, Math.round(b.y) - 1, 2, 2);
       } else {
-        var rx = Math.round(b.x), ry = Math.round(b.y), rr = Math.round(b.r);
-        dithDisc(ctx, b.col, rx, ry, rr + 3, 3);
-        disc(ctx, rx, ry, rr + 1, OUT); disc(ctx, rx, ry, rr, b.col);
-        PX(ctx, '#fff6d8', rx - 1, ry - 1); PX(ctx, DANGER().bul2, rx + 1, ry + 1);
+        var dd = DANGER(), rx = Math.round(b.x), ry = Math.round(b.y), rr = Math.max(2, Math.round(b.r));
+        if (b.kind === 'coin') {
+          /* hot-core coin: amber-gold ring, white core, 1px ink outline, 2-3px trailing spark tail */
+          for (var tc = rr + 2; tc <= rr + 5; tc++) {
+            if ((tc + Math.floor(A.t * 30)) % 2 === 0) PX(ctx, tc < rr + 4 ? '#ffd166' : dd.bul, Math.round(b.x - ux * tc), Math.round(b.y - uy * tc));
+          }
+          dithDisc(ctx, '#ffb020', rx, ry, rr + 4, 3);
+          disc(ctx, rx, ry, rr + 1, OUT); disc(ctx, rx, ry, rr, '#ffb020');
+          if (Math.abs(Math.sin(b.rot)) > 0.45) { disc(ctx, rx, ry, Math.max(1, rr - 1), '#ffd166'); R(ctx, '#fff6d6', rx - 1, ry - 1, 2, 2); PX(ctx, '#ffffff', rx - 1, ry - 1); }
+          else { R(ctx, '#8a6a22', rx, ry - rr + 1, 1, rr * 2 - 2); PX(ctx, '#fff6d6', rx, ry); }
+        } else if (b.kind === 'scythe') {
+          var nx = Math.cos(b.rot + Math.PI / 2), ny = Math.sin(b.rot + Math.PI / 2), tx = Math.cos(b.rot), ty = Math.sin(b.rot);
+          for (var sc = 4; sc <= 9; sc += 2) { if ((sc + Math.floor(A.t * 30)) % 4 === 0) PX(ctx, sc < 7 ? '#fff6d6' : '#a45cff', Math.round(b.x - tx * sc), Math.round(b.y - ty * sc)); }
+          for (var k = -3; k <= 3; k++) {
+            var sx = Math.round(b.x + nx * (k * 1.7) - tx * (k * k * 0.4)), sy = Math.round(b.y + ny * (k * 1.7) - ty * (k * k * 0.4));
+            R(ctx, OUT, sx - 1, sy - 1, 3, 3);
+            R(ctx, Math.abs(k) <= 1 ? '#fff6d6' : '#a45cff', sx, sy, 1, 1);
+          }
+          R(ctx, '#ffffff', rx - 1, ry - 1, 2, 2);
+        } else {
+          /* hot-core orb: 1px ink outline, saturated mid ring, bright core, trailing spark tail */
+          for (var ts = rr + 2; ts <= rr + 5; ts++) {
+            if ((ts + Math.floor(A.t * 34) + i) % 2 === 0) PX(ctx, ts < rr + 4 ? dd.bul2 : dd.bul, Math.round(b.x - ux * ts), Math.round(b.y - uy * ts));
+          }
+          dithDisc(ctx, dd.bul, rx, ry, rr + 4, 3);
+          disc(ctx, rx, ry, rr + 1, OUT);
+          disc(ctx, rx, ry, rr, dd.bul);
+          disc(ctx, rx, ry, Math.max(1, rr - 1), dd.bul2);
+          R(ctx, '#ffffff', rx - 1, ry - 1, 2, 2); PX(ctx, '#ffffff', rx, ry);
+        }
       }
     }
   }
@@ -1743,10 +2193,110 @@
       R(ctx, i % 4 === 0 ? '#ffffff' : '#ffe08a', sx, sy, 1, 1);
     }
   }
+  function drawDecals(ctx) {
+    for (var i = 0; i < A.decals.length; i++) {
+      var d = A.decals[i], x = Math.round(d.x), y = Math.round(d.y);
+      if (d.type === 'scorch') {
+        dithEllipse(ctx, '#120d0a', x, y, d.r, Math.round(d.r * 0.42), 8);
+        dithEllipse(ctx, '#2a1a14', x, y, Math.round(d.r * 0.7), Math.round(d.r * 0.28), 6);
+        var flick = Math.floor(A.t * 5) % 3;
+        if (flick === 0) PX(ctx, '#ff8a1c', x - 5, y - 1); else if (flick === 1) PX(ctx, '#c2451a', x + 4, y + 2);
+        for (var sc = 0; sc < 5; sc++) { var sa2 = sc * 1.3 + 0.4; PX(ctx, '#3a2a22', x + Math.round(Math.cos(sa2) * d.r * 0.8), y + Math.round(Math.sin(sa2) * d.r * 0.34)); }
+      } else if (d.type === 'splinters') {
+        for (var s = 0; s < 5; s++) {
+          var sx4 = x - d.r + ((s * 7 + 3) % Math.max(1, d.r * 2)), sy4 = y - 4 + ((s * 5) % 8);
+          R(ctx, OUT, sx4 - 1, sy4, 4, 2); R(ctx, s % 2 ? '#8a5a30' : '#d2a26a', sx4, sy4, 2, 1);
+        }
+      } else if (d.type === 'ink') {
+        dithEllipse(ctx, '#1a1028', x, y, d.r, Math.round(d.r * 0.46), 9);
+        dithEllipse(ctx, '#3a2456', x - 2, y - 1, Math.round(d.r * 0.6), Math.round(d.r * 0.24), 6);
+        PX(ctx, '#6a3f8a', x + 3, y + 1);
+      } else if (d.type === 'ember') {
+        dithEllipse(ctx, '#3a1c12', x, y, d.r, Math.round(d.r * 0.4), 7);
+        PX(ctx, '#ff8a1c', x - 3, y); PX(ctx, '#ffd166', x + 2, y - 1); PX(ctx, '#c2451a', x + 5, y + 1);
+        if (Math.floor(A.t * 6 + i) % 3 === 0) PX(ctx, '#fff6d8', x, y);
+      } else if (d.type === 'shell') {
+        R(ctx, OUT, x - 1, y - 1, 4, 3); R(ctx, '#d4a84f', x, y, 2, 1); PX(ctx, '#fff6d8', x, y);
+      }
+    }
+  }
+  function drawGhosts(ctx) {
+    for (var i = 0; i < A.ghosts.length; i++) {
+      var g = A.ghosts[i], p = 1 - g.t / g.life, x = Math.round(g.x), y = Math.round(g.y);
+      /* blink afterimage: violet silhouette echo of the captain */
+      dithEllipse(ctx, '#6a3f8a', x, y - 22, 13, 22, Math.round(p * 8));
+      dithEllipse(ctx, '#c79aff', x, y - 30, 8, 12, Math.round(p * 5));
+      for (var k = 0; k < 5; k++) PX(ctx, p > 0.5 ? '#e8d4ff' : '#6a3f8a', x - 8 + k * 4, y - 6 - k * 4 + Math.round(g.t * 30));
+    }
+  }
+  function drawBanners(ctx) {
+    var xs = [70, 196, 314, 420], sway = Math.floor(A.t * 2.5) % 2;
+    var main = A.biome === 'roar' ? '#6a1f1a' : A.biome === 'frost' ? '#3e5868' : A.biome === 'ancient' ? '#3a4a2c' : '#8a2a2c';
+    var hi = A.biome === 'roar' ? '#c2451a' : A.biome === 'frost' ? '#8aa4b0' : A.biome === 'ancient' ? '#6a8a3a' : '#c9604e';
+    for (var i = 0; i < xs.length; i++) {
+      var x = xs[i], y = AR.Y - 19, w = 12, h = 16, sw = (i % 2 ? sway : -sway);
+      /* iron rod + tattered banner with a 1px wind sway */
+      R(ctx, OUT, x - 2, y - 2, w + 4, 3); R(ctx, '#9aa7b2', x - 1, y - 1, w + 2, 1); PX(ctx, '#fff6d8', x - 1, y - 1);
+      R(ctx, OUT, x - 1, y, w + 2, h + 1);
+      R(ctx, main, x, y + 1, w, h); R(ctx, hi, x + 1, y + 1, 3, h - 2);
+      dith(ctx, '#14100d', x + w - 4, y + 2, 4, h - 2, 6);
+      if (A.biome !== 'frost' && A.biome !== 'roar') { R(ctx, BRASS, x + 4, y + 6, 4, 4); PX(ctx, '#fff6d8', x + 4, y + 6); }
+      else { R(ctx, '#efe3c6', x + 5, y + 6, 2, 2); }
+      for (var tx2 = 0; tx2 < w; tx2 += 3) {
+        var tl = 1 + ((i + tx2) % 2) + (sway && (tx2 % 2) ? 1 : 0);
+        R(ctx, main, x + tx2 + (sway ? 1 : 0), y + h, 2, tl);
+      }
+      PX(ctx, OUT, x + (sway ? 1 : 0) - 1, y + h + 1 + (i % 2));
+    }
+  }
+  function drawBiomeLife(ctx) {
+    var fx0 = AR.X, fy0 = AR.Y, fw = AR.W, fh = AR.H, i, x, y, ph, c, t = A.t;
+    if (A.biome === 'plenty') {
+      /* drifting warm dust motes */
+      for (i = 0; i < 14; i++) {
+        ph = hsh(i * 7 + 1, 19); x = fx0 + ((hsh(i * 13, 3) * fw + t * (6 + ph * 10)) % fw); y = fy0 + 10 + ((hsh(i * 5, 11) * (fh - 20) + Math.sin(t * 0.8 + i) * 6 + fh - 20) % (fh - 20));
+        PX(ctx, i % 3 ? '#f0d089' : '#fff6d8', Math.round(x), Math.round(y));
+        if (i % 4 === 0) PX(ctx, '#d4a84f', Math.round(x) + 1, Math.round(y));
+      }
+    } else if (A.biome === 'ancient') {
+      /* rising glowing spores + hanging vine curtains */
+      for (i = 0; i < 16; i++) {
+        ph = hsh(i * 11 + 2, 23); x = fx0 + 14 + hsh(i * 5, 7) * (fw - 28); y = fy0 + fh - 8 - ((t * (10 + ph * 14) + ph * 200) % (fh - 16));
+        dithDisc(ctx, i % 3 === 0 ? '#c8ff9a' : '#7ac04a', x, y, 1, 8);
+        if (i % 2 === 0) PX(ctx, '#e8ffd0', Math.round(x), Math.round(y));
+      }
+      for (i = 0; i < 6; i++) {
+        var vx = fx0 + 26 + i * 62, vl = 10 + ((i * 7) % 9);
+        for (var vy2 = 0; vy2 < vl; vy2++) {
+          var swayV = Math.round(Math.sin(t * 1.7 + i + vy2 * 0.4));
+          R(ctx, vy2 < vl - 2 ? '#4a7a2e' : '#6a9a3e', vx + (vy2 > 4 ? swayV : 0), fy0 - 12 + vy2, 2, 1);
+          if (vy2 % 4 === 2) PX(ctx, '#9fcf62', vx + (vy2 > 4 ? swayV : 0) + 1, fy0 - 12 + vy2);
+        }
+      }
+    } else if (A.biome === 'roar') {
+      /* rising orange embers, strictly zero green */
+      for (i = 0; i < 18; i++) {
+        ph = hsh(i * 9 + 3, 29); x = fx0 + 10 + hsh(i * 7, 5) * (fw - 20) + Math.sin(t * 1.6 + i) * 5; y = fy0 + fh - 4 - ((t * (22 + ph * 26) + ph * 240) % (fh + 6));
+        c = i % 3 === 0 ? '#fff6d8' : i % 3 === 1 ? '#ffd166' : '#ff8a1c';
+        R(ctx, c, Math.round(x), Math.round(y), i % 4 === 0 ? 2 : 1, i % 4 === 0 ? 2 : 1);
+      }
+    } else if (A.biome === 'frost') {
+      /* drifting frost crystals, cyan-white only */
+      for (i = 0; i < 16; i++) {
+        ph = hsh(i * 5 + 4, 31); x = fx0 + ((hsh(i * 11, 3) * fw + t * (4 + ph * 7)) % fw); y = fy0 + 8 + ((hsh(i * 7, 13) * (fh - 16) + t * (3 + ph * 6)) % (fh - 16));
+        PX(ctx, i % 3 === 0 ? '#ffffff' : '#d4f0ff', Math.round(x), Math.round(y));
+        if (i % 3 === 0) { PX(ctx, '#9ffcff', Math.round(x) - 1, Math.round(y)); PX(ctx, '#9ffcff', Math.round(x) + 1, Math.round(y)); }
+      }
+    }
+  }
   function drawWorld(ctx) {
     var pal = BIOMES[A.biome] || BIOMES.plenty;
     ctx.drawImage(arenaBackground(A.biome), 0, 0);
+    drawBanners(ctx);
+    drawBiomeLife(ctx);
     drawFlames(ctx, pal);
+    drawDecals(ctx);
+    drawGhosts(ctx);
     for (var i = 0; i < A.haz.length; i++) drawHaz(ctx, A.haz[i]);
     for (var j = 0; j < A.blasts.length; j++) drawBlast(ctx, A.blasts[j]);
     for (var k = 0; k < A.pickups.length; k++) {
@@ -1802,8 +2352,17 @@
     /* boss panel: name, phase, HP bar with phase notches, stagger meter, armor overlay */
     panel(ctx, hr.boss.x, hr.boss.y, hr.boss.w, hr.boss.h, 'hud');
     R(ctx, PAL.brass, hr.boss.x + 2, hr.boss.y + 2, hr.boss.w - 4, 1);
-    text(ctx, fit(b.name, 124, 1), hr.boss.x + 6, hr.boss.y + 5, { color: b.state === 'stagger' ? 'brass' : 'bone', shadow: 'dark' });
-    text(ctx, b.state === 'stagger' ? 'STAGGER!' : b.state === 'recover' ? 'PUNISH!' : 'P' + b.phase, hr.boss.x + hr.boss.w - 6, hr.boss.y + 5, { color: b.state === 'stagger' || b.state === 'recover' ? 'brass' : 'steel', align: 'right', shadow: 'dark' });
+    text(ctx, fit(barTitle(), 122, 1), hr.boss.x + 6, hr.boss.y + 5, { color: b.state === 'stagger' ? 'brass' : 'bone', shadow: 'dark' });
+    /* concise phase pips: PHASE I / II / III */
+    var pipW = [9, 13, 17], pipX = [0, 10, 24], pip0 = hr.boss.x + hr.boss.w - 45;
+    text(ctx, 'PHASE', pip0 - 3, hr.boss.y + 5, { color: 'steel', align: 'right', shadow: 'dark' });
+    for (var pj = 0; pj < 3; pj++) {
+      var pxq = pip0 + pipX[pj], pwq = pipW[pj], litp = b.phase >= pj + 1, curp = b.phase === pj + 1;
+      R(ctx, OUT, pxq - 1, hr.boss.y + 3, pwq + 2, 11);
+      R(ctx, curp ? (Math.floor(A.t * 8) % 2 ? '#ffd166' : '#f0d089') : litp ? '#8a6a22' : '#20262c', pxq, hr.boss.y + 4, pwq, 9);
+      if (curp) R(ctx, '#fff6d8', pxq, hr.boss.y + 4, pwq, 1);
+      text(ctx, ['I', 'II', 'III'][pj], pxq + Math.round(pwq / 2), hr.boss.y + 6, { color: curp ? 'ink' : litp ? 'bone' : 'steel', align: 'center', shadow: curp ? null : 'dark' });
+    }
     var bx = hr.boss.x + 6, by = hr.boss.y + 14, bw = hr.boss.w - 12, bh = 7;
     R(ctx, OUT, bx - 1, by - 1, bw + 2, bh + 2); R(ctx, '#3a1418', bx, by, bw, bh);
     var fw = Math.round(bw * clamp(b.hp / b.maxHp, 0, 1));
@@ -1819,6 +2378,9 @@
       var aw = Math.round(bw * clamp(b.armor / Math.max(1, b.armorMax), 0, 1));
       R(ctx, OUT, bx - 1, sy + 4, bw + 2, 4); R(ctx, '#20262c', bx, sy + 4, bw, 2); R(ctx, '#9aa7b2', bx, sy + 4, aw, 2);
       if (aw > 0) PX(ctx, '#ffffff', bx + Math.min(aw - 1, bw - 1), sy + 4);
+    }
+    if (b.state === 'stagger' || b.state === 'recover') {
+      text(ctx, b.state === 'stagger' ? 'STAGGER!' : 'PUNISH!', bx + Math.round(bw / 2), by, { color: 'white', align: 'center', shadow: 'dark' });
     }
     /* elemental counter chip */
     panel(ctx, hr.counter.x, hr.counter.y, hr.counter.w, hr.counter.h, 'hud');
@@ -1894,10 +2456,45 @@
     if (f.portrait) {
       var y0 = f.oy + 320;
       R(ctx, OUT, 0, y0, f.vw, 2); R(ctx, PAL.brassDk, 0, y0 + 2, f.vw, 1);
+      /* carved plank deck with brass corner brackets, like a GBA handheld bezel */
       for (var y = y0 + 4; y < f.vh; y += 26) {
         R(ctx, '#15100c', 0, y, f.vw, 24); dith(ctx, '#241a12', 0, y, f.vw, 24, 4); R(ctx, '#2c2118', 0, y + 24, f.vw, 1);
-        for (var x = ((y / 26) & 1) ? 30 : 0; x < f.vw; x += 96) R(ctx, '#1c1410', x, y, 1, 24);
+        R(ctx, '#3a2c1e', 0, y + 23, f.vw, 1);
+        for (var x = ((y / 26) & 1) ? 30 : 0; x < f.vw; x += 96) {
+          R(ctx, '#1c1410', x, y, 1, 24); R(ctx, '#3a2a1a', x + 1, y + 2, 1, 20);
+          PX(ctx, PAL.brassDk, x + 5, y + 4); PX(ctx, PAL.brassDk, x + 5, y + 20);
+        }
       }
+      [[4, y0 + 6, 1, 1], [f.vw - 26, y0 + 6, -1, 1], [4, f.vh - 28, 1, -1], [f.vw - 26, f.vh - 28, -1, -1]].forEach(function (b2) {
+        for (var l = 0; l < 22; l++) {
+          var bx3 = b2[0] + (b2[2] > 0 ? l : 21 - l), by3 = b2[1] + (b2[3] > 0 ? 0 : 21);
+          R(ctx, b2[3] > 0 ? OUT : BRASS, bx3, by3, 1, b2[3] > 0 ? 2 : 1); R(ctx, b2[3] > 0 ? BRASS : OUT, bx3, by3 + 1, 1, 2);
+          var vy4 = b2[1] + (b2[3] > 0 ? l : 21 - l), vx4 = b2[0] + (b2[2] > 0 ? 0 : 21);
+          R(ctx, b2[2] > 0 ? OUT : BRASS, vx4, vy4, b2[2] > 0 ? 2 : 1, 1); R(ctx, b2[2] > 0 ? BRASS : OUT, vx4 + 1, vy4, 2, 1);
+        }
+        R(ctx, OUT, b2[2] > 0 ? b2[0] : b2[0] + 18, b2[3] > 0 ? b2[1] : b2[1] + 18, 4, 4);
+        R(ctx, '#fff6d8', b2[2] > 0 ? b2[0] + 1 : b2[0] + 19, b2[3] > 0 ? b2[1] + 1 : b2[1] + 19, 2, 2);
+      });
+      /* compact Controls Legend / Phase Tip strip between the scene and the touch deck */
+      var lx = 16, ly = y0 + 14, lw = f.vw - 32, lh = 100;
+      panel(ctx, lx, ly, lw, lh, 'parch');
+      R(ctx, OUT, lx, ly, lw, 1); R(ctx, OUT, lx, ly + lh - 1, lw, 1); R(ctx, OUT, lx, ly, 1, lh); R(ctx, OUT, lx + lw - 1, ly, 1, lh);
+      R(ctx, PAL.brass, lx + 2, ly + 2, lw - 4, 1);
+      [[lx + 3, ly + 4], [lx + lw - 7, ly + 4], [lx + 3, ly + lh - 8], [lx + lw - 7, ly + lh - 8]].forEach(function (c2) { R(ctx, OUT, c2[0] - 1, c2[1] - 1, 6, 6); R(ctx, BRASS, c2[0], c2[1], 4, 4); PX(ctx, '#fff6d8', c2[0], c2[1]); });
+      text(ctx, 'CONTROLS', lx + 14, ly + 8, { color: 'ink', shadow: null });
+      R(ctx, '#8a6a22', lx + 78, ly + 11, lw - 96, 1);
+      text(ctx, 'MOVE  STICK / WASD', lx + 14, ly + 22, { color: 'ink', shadow: null });
+      text(ctx, 'FIRE  J / Z OR HOLD FIRE', lx + 232, ly + 22, { color: 'ink', shadow: null });
+      text(ctx, 'SLASH / COUNTER  K / X', lx + 14, ly + 36, { color: 'ink', shadow: null });
+      text(ctx, 'ROLL  SPACE / SHIFT', lx + 232, ly + 36, { color: 'ink', shadow: null });
+      R(ctx, '#b9ad94', lx + 14, ly + 49, lw - 28, 1);
+      text(ctx, 'PHASE TIP', lx + 14, ly + 55, { color: 'red', shadow: null });
+      var tip = A.variant === 'gilded' ? 'ROLL THROUGH GOLD. WATER COUNTER STRIPS BRASS ORBS.'
+        : A.variant === 'shadow' ? 'KEEP MOVING: INK SLOWS UNLESS LANTERN LIGHTS IT.'
+          : 'LURE MORTARS TO THE RIM. KEG BLASTS STAGGER ASHEN.';
+      text(ctx, fit(tip, lw - 112, 1), lx + 84, ly + 55, { color: 'ink', shadow: null });
+      text(ctx, 'PHASE 2 DROPS POWDER KEGS. PHASE 3 CRACKS THE FLOOR.', lx + 14, ly + 71, { color: 'ink', shadow: null });
+      text(ctx, 'KEG BLASTS ALWAYS STAGGER THE CAPTAIN. SLASH IN THE WINDOW!', lx + 14, ly + 84, { color: 'ink', shadow: null });
     } else if (f.ox > 0) {
       R(ctx, '#15100c', 0, 0, f.ox, f.vh); dith(ctx, '#241a12', 0, 0, Math.max(0, f.ox - 4), f.vh, 4);
       for (var ly = 0; ly < f.vh; ly += 26) R(ctx, '#1c1410', 0, ly, Math.max(0, f.ox - 4), 1);
@@ -1915,7 +2512,7 @@
     var vw = f.vw, vh = f.vh, win = !!A.hit;
     dith(ctx, '#05070a', 0, 0, vw, vh, 12);
     var cw = f.portrait ? vw - 48 : f.mobile ? Math.min(460, vw - 60) : 380;
-    var cxx = Math.round((vw - cw) / 2), ch = f.portrait ? 268 : f.mobile ? 214 : 200;
+    var cxx = Math.round((vw - cw) / 2), ch = f.portrait ? 290 : f.mobile ? 224 : 208;
     var cyy = f.mobile ? Math.max(10, Math.round((vh - ch) / 2)) : Math.round((320 - ch) / 2);
     panel(ctx, cxx, cyy, cw, ch, 'hud');
     R(ctx, PAL.brass, cxx + 2, cyy + 2, cw - 4, 2); R(ctx, PAL.brass, cxx + 2, cyy + ch - 4, cw - 4, 2);
@@ -1935,7 +2532,20 @@
     if (win) { text(ctx, '+' + (A.paid || A.reward) + ' GOLD', mid, y, { color: 'brass', align: 'center', scale: f.mobile ? 2 : 1, shadow: 'dark' }); y += lh + (f.mobile ? 6 : 4); }
     else { text(ctx, fit(A.msg || 'THE CAPTAIN KEEPS THE DECK.', cw - 56, 1), mid, y, { color: 'bone', align: 'center', shadow: 'dark' }); y += lh; }
     R(ctx, OUT, cxx + 34, y - 4, cw - 68, 2); R(ctx, PAL.brassDk, cxx + 38, y - 3, cw - 76, 1); y += 8;
-    text(ctx, fit('KEGS ' + A.stats.kegs + '  COUNTERS ' + A.stats.counters + '  PARRY ' + A.stats.parries, cw - 56, 1), mid, y, { color: 'steel', align: 'center', shadow: 'dark' }); y += lh;
+    /* stats pills: KEGS / COUNTERS / PARRIES on their own pill row */
+    var pills = [['KEGS', A.stats.kegs], ['COUNTERS', A.stats.counters], ['PARRIES', A.stats.parries]];
+    var pillGap = 6, pillH = f.portrait ? 24 : 18, rowW = cw - 56, pillW = Math.floor((rowW - pillGap * 2) / 3), pillY = y;
+    for (var pl = 0; pl < 3; pl++) {
+      var pxx = cxx + 28 + pl * (pillW + pillGap);
+      R(ctx, OUT, pxx, pillY, pillW, pillH);
+      R(ctx, '#20262c', pxx + 1, pillY + 1, pillW - 2, pillH - 2);
+      dith(ctx, '#2e363c', pxx + 1, pillY + 1, pillW - 2, Math.round(pillH * 0.45), 5);
+      R(ctx, PAL.brass, pxx + 1, pillY + 1, pillW - 2, 1);
+      R(ctx, OUT, pxx + 2, pillY + pillH - 3, pillW - 4, 2);
+      PX(ctx, '#fff6d8', pxx + 3, pillY + 3); PX(ctx, '#fff6d8', pxx + pillW - 4, pillY + 3);
+      text(ctx, pills[pl][0] + ' ' + pills[pl][1], pxx + Math.round(pillW / 2), pillY + Math.round((pillH - 7) / 2), { color: 'bone', align: 'center', shadow: 'dark' });
+    }
+    y += pillH + 8;
     text(ctx, fit(win ? (A.loot > 0 ? 'LOOT: ' + A.loot + 'G TO YOUR HOLD' : 'LOOT HANDED TO YOUR HOLD') : 'THE DECK FALLS SILENT.', cw - 56, 1), mid, y, { color: win ? 'bone' : 'steel', align: 'center', shadow: 'dark' });
     var btnH = f.portrait ? 64 : f.mobile ? 44 : 30, btnW = cw - 56, btnX = cxx + 28, btnY = cyy + ch - btnH - 16;
     panel(ctx, btnX, btnY, btnW, btnH, 'parch');
@@ -2019,7 +2629,9 @@
     if (!A) return { active: false };
     var b = A.boss, h = A.hero;
     return {
-      active: !!A.active, phase: A.phase, t: +A.t.toFixed(2), biome: A.biome, variant: A.variant, region: A.region,
+      active: !!A.active, phase: A.phase, t: +A.t.toFixed(2), biome: A.biome, variant: A.variant, region: A.region, title: barTitle(),
+      hazList: A.haz.map(function (z) { return z.type; }), scorch: A.decals.filter(function (dd) { return dd.type === 'scorch'; }).length, decals: A.decals.length,
+      fallingKegs: A.props.filter(function (p) { return p.alive && p.type === 'keg' && p.fall > 0; }).length, ghosts: A.ghosts.length,
       boss: { name: b.name, hp: b.hp, maxHp: b.maxHp, phase: b.phase, state: b.state, stun: +b.stun.toFixed(2), stag: Math.round(b.stagger), armor: b.armor, armorMax: b.armorMax, weak: +b.weakT.toFixed(2), core: !!b.core, orbs: b.orbs ? b.orbs.length : 0, x: Math.round(b.x), y: Math.round(b.y) },
       hero: { hp: h.hp, maxHp: h.maxHp, x: Math.round(h.x), y: Math.round(h.y), roll: +h.roll.toFixed(3), rollCd: +h.rollCd.toFixed(3), iframe: +h.iframe.toFixed(3), inv: +h.inv.toFixed(2), moving: !!h.moving, ammo: A.gun.ammo, reloading: +h.reloading.toFixed(2), gunCd: +h.gunCd.toFixed(3), muzzle: +h.muzzle.toFixed(2), slash: +h.slash.toFixed(2), slashCd: +h.slashCd.toFixed(2) },
       gun: { base: A.gun.base, name: A.gun.name, pellets: A.gun.pellets, dmg: A.gun.dmg, cd: A.gun.cd, spread: A.gun.spread, ammo: A.gun.ammo, maxAmmo: A.gun.maxAmmo },
@@ -2028,10 +2640,10 @@
       enemyBullets: A.bullets.filter(function (x) { return !x.friendly; }).length,
       friendlyBullets: A.bullets.filter(function (x) { return x.friendly; }).length,
       hazards: A.haz.length, blasts: A.blasts.length,
-      props: A.props.map(function (p) { return { type: p.type, x: p.x, y: p.y, alive: p.alive, hp: p.hp, cracked: !!p.cracked, absorbed: p.absorbed, fuse: +p.fuse.toFixed(2) }; }),
-      kegs: A.props.filter(function (p) { return p.type === 'keg' && p.alive; }).length,
+      props: A.props.map(function (p) { return { type: p.type, x: p.x, y: p.y, alive: p.alive, hp: p.hp, cracked: !!p.cracked, absorbed: p.absorbed, fuse: +p.fuse.toFixed(2), fall: +(p.fall || 0).toFixed(2) }; }),
+      kegs: A.props.filter(function (p) { return p.type === 'keg' && p.alive && !(p.fall > 0); }).length,
       pickups: A.pickups.length, loot: A.loot, stop: A.stop, shake: A.shake, stats: A.stats, paid: A.paid, reward: A.reward, hit: A.hit, msg: A.msg,
-      result: (A.phase === 'done' || A.phase === 'out') ? { win: !!A.hit, paid: A.paid, loot: A.loot } : null,
+      result: (A.phase === 'done' || A.phase === 'out') ? { win: !!A.hit, paid: A.paid, loot: A.loot, stats: A.stats } : null,
       layout: layoutAudit()
     };
   }

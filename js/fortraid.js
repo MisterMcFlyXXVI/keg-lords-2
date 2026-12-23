@@ -596,5 +596,5 @@
       ribbon: RUN.rib || null, msg: RUN.msg, waveMsg: RUN.waveMsgT > 0 ? RUN.waveMsg : '' };
   }
   Extras.register('fortwave', FR);
-  window.FortRaid = { info: info, open: function (o) { Extras.open('fortwave', o || {}); } };
+  window.FortRaid = { info: info, open: function (o) { Extras.open('fortwave', o || {}); }, startBoss: function () { startFortBoss(); } };
 })();

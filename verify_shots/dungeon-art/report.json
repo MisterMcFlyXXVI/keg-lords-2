@@ -1,6 +1,6 @@
 {
   "gate": "dungeon-art",
-  "when": "2026-12-23T02:12:10.530Z",
+  "when": "2026-12-23T03:14:36.709Z",
   "views": [
     {
       "name": "844x390",
@@ -43,7 +43,7 @@
         {
           "name": "touch floating thumbstick moves on a 360-degree vector",
           "ok": true,
-          "detail": "moved 36.4px at -31.5 deg (want -31)"
+          "detail": "moved 37.2px at -30.7 deg (want -31)"
         },
         {
           "name": "LEAVE restores G.state=play and closes Extras",
@@ -313,12 +313,12 @@
         {
           "name": "360-degree diagonal velocity (WASD/arrows)",
           "ok": true,
-          "detail": "moved 29.7px at 42.3 deg (want 45 deg)"
+          "detail": "moved 31.1px at 42.4 deg (want 45 deg)"
         },
         {
           "name": "mouse cursor aims independently of walk direction",
           "ok": true,
-          "detail": "aim -140.2 deg vs cursor -140.1 deg; walking 50.2 deg"
+          "detail": "aim -140.2 deg vs cursor -140.1 deg; walking 45 deg"
         },
         {
           "name": "desktop fire (left mouse) shoots along the decoupled aim vector",
@@ -383,7 +383,7 @@
         {
           "name": "mid-fight 360 dive-roll capture: rolling + i-frames + bullets + aim indicator + flipped cover",
           "ok": true,
-          "detail": "roll=0.2 iframe=0.2 orbs=6 aimHold=true coverUp=1 enemies=3"
+          "detail": "roll=0.18 iframe=0.183 orbs=6 aimHold=true coverUp=1 enemies=3"
         },
         {
           "name": "three firearms registered: flintlock, eye_of_reach, blunderbuss",
@@ -418,7 +418,7 @@
         {
           "name": "blunderbuss fires a 6-pellet spread volley with heavy stagger, short falloff and slow reload",
           "ok": true,
-          "detail": "pellets=6 spreadArc=0.79 rad dmg=1 life=0.25 kb=660 pdmg=2 cd=0.58 shootCd=0.53 ammo 6->5"
+          "detail": "pellets=6 spreadArc=0.78 rad dmg=1 life=0.25 kb=660 pdmg=2 cd=0.58 shootCd=0.53 ammo 6->5"
         },
         {
           "name": "fire profile capture: all three weapons + HUD states rendered",
@@ -453,7 +453,7 @@
         {
           "name": "dive-roll shadow tightens and tucks under the rolled sprite",
           "ok": true,
-          "detail": "stand {\"x\":240,\"y\":198,\"rx\":8,\"ry\":3,\"roll\":false,\"core\":true} -> roll {\"x\":240,\"y\":218,\"rx\":6,\"ry\":2,\"roll\":true,\"core\":true}"
+          "detail": "stand {\"x\":240,\"y\":198,\"rx\":8,\"ry\":3,\"roll\":false,\"core\":true} -> roll {\"x\":240,\"y\":222,\"rx\":6,\"ry\":2,\"roll\":true,\"core\":true}"
         },
         {
           "name": "coastal cove palms use 3-frame wind-sway strips with grounded shadows",
@@ -473,12 +473,12 @@
         {
           "name": "enemy hit shows a 1-frame white/ink flash and directional knockback tilt",
           "ok": true,
-          "detail": "poke={\"kind\":\"runner\",\"hp\":1,\"hitT\":0.14,\"flash\":true,\"kx\":22,\"ky\":-148,\"dead\":false} live={\"x\":244,\"y\":172,\"kind\":\"runner\",\"hp\":1,\"variant\":\"plain\",\"st\":\"idle\",\"hitT\":0.14,\"flash\":true,\"tilt\":-2,\"kx\":22,\"ky\":-148,\"tx\":1,\"ty\":0}"
+          "detail": "poke={\"kind\":\"runner\",\"hp\":1,\"hitT\":0.14,\"flash\":true,\"kx\":22,\"ky\":-148,\"dead\":false} live={\"x\":243,\"y\":175,\"kind\":\"runner\",\"hp\":1,\"variant\":\"plain\",\"st\":\"idle\",\"hitT\":0.14,\"flash\":true,\"tilt\":-2,\"kx\":22,\"ky\":-148,\"tx\":1,\"ty\":0}"
         },
         {
           "name": "gun fire pops per-gun muzzle FX with brass/ember sparks and leaves clean impact decals",
           "ok": true,
-          "detail": "muzzle=blunderbuss partsMax=38 impacts 0 -> 8"
+          "detail": "muzzle=blunderbuss partsMax=35 impacts 0 -> 8"
         },
         {
           "name": "find sources wired: chests, shrines, vaults, raids, commendations",
@@ -658,7 +658,7 @@
         {
           "name": "ammo refund procs without spending ammo; kill vents reload; room transition clears streaks, heat and fx",
           "ok": true,
-          "detail": "{\"refund\":3,\"killVent\":{\"cd0\":0.221,\"cd1\":0.131},\"hygiene\":{\"before\":{\"streak\":1,\"fx\":1},\"after\":{\"heat\":0,\"overheatT\":0,\"streak\":0,\"fx\":0}}}"
+          "detail": "{\"refund\":7,\"killVent\":{\"cd0\":0.221,\"cd1\":0.131},\"hygiene\":{\"before\":{\"streak\":1,\"fx\":1},\"after\":{\"heat\":0,\"overheatT\":0,\"streak\":0,\"fx\":0}}}"
         },
         {
           "name": "ricochet reflects off a wall and keeps flying (bounce counter increments)",
@@ -703,7 +703,7 @@
         {
           "name": "leg 1: real Arrow-key doorway walk enters the linked room",
           "ok": true,
-          "detail": "room 1 player={\"x\":434,\"y\":176,\"fx\":-1,\"fy\":0,\"kx\":0,\"ky\":0}"
+          "detail": "room 1 player={\"x\":428,\"y\":176,\"fx\":-1,\"fy\":0,\"kx\":0,\"ky\":0}"
         },
         {
           "name": "leg 1: uncleared room slams iron grates",
@@ -786,6 +786,11 @@
           "detail": "{\"k\":\"floor\",\"x\":157,\"y\":58,\"w\":380,\"h\":210}"
         },
         {
+          "name": "arena: HUD boss bar uses the concise title, not the truncated story name",
+          "ok": true,
+          "detail": "GOLD HOARDER"
+        },
+        {
           "name": "arena: zero HUD/control overlap + layout audit clean",
           "ok": true,
           "detail": ""
@@ -841,14 +846,19 @@
           "detail": "{\"hp0\":6,\"hp1\":6,\"x0\":240,\"x1\":285}"
         },
         {
-          "name": "arena: keg detonates with hit-stop, 2px shake, blast ring and heavy boss damage",
+          "name": "arena: keg detonates with 50ms hit-stop, 3px shake, blast ring, scorch decal, auto STAGGER and heavy boss damage",
           "ok": true,
-          "detail": "{\"kegs0\":1,\"kegs1\":0,\"stop\":2,\"shake\":2,\"blasts\":1,\"hp0\":90,\"hp1\":68}"
+          "detail": "{\"kegs0\":1,\"kegs1\":0,\"stop\":3,\"shake\":3,\"blasts\":1,\"hp0\":90,\"hp1\":68,\"scorch\":1,\"decals\":2,\"state\":\"stagger\"}"
         },
         {
           "name": "arena: Gilded Captain phase 2 spawns brass orbs and armor",
           "ok": true,
           "detail": "{\"phase\":2,\"orbs\":2,\"armor\":16}"
+        },
+        {
+          "name": "arena: phase 2 transformation drops 2 fresh powder kegs with a falling telegraph away from the player",
+          "ok": true,
+          "detail": "{\"g2drop\":true,\"g2kegs\":{\"falling\":2,\"drops\":[{\"x\":391,\"y\":189,\"d\":154},{\"x\":355,\"y\":115,\"d\":157}]},\"g2land\":true}"
         },
         {
           "name": "arena: Water counter strips Gilded armor",
@@ -859,6 +869,11 @@
           "name": "arena: phase 3 shatters low stone pillars and adds a telegraphed charge lane",
           "ok": true,
           "detail": "{\"phase\":3,\"pillarGone\":true,\"gtel\":{\"kind\":\"lane\",\"dur\":0.6}}"
+        },
+        {
+          "name": "arena: Gilded phase 3 cracks 2 sweeping coin-beam floor hazards",
+          "ok": true,
+          "detail": "[\"beam\",\"beam\"]"
         },
         {
           "name": "arena: stagger window shows STAGGER! and a counter slash deals bonus damage",
@@ -873,7 +888,7 @@
         {
           "name": "arena: Shadow phase 2 sweeps a curved scythe wave",
           "ok": true,
-          "detail": "{\"phase\":2,\"scythe\":{\"kind\":\"scythe\",\"dur\":0.55},\"bullets\":7}"
+          "detail": "{\"phase\":2,\"scythe\":{\"kind\":\"scythe\",\"dur\":0.55},\"bullets\":9}"
         },
         {
           "name": "arena: Lantern counter reveals and weakens the Shadow Captain",
@@ -884,6 +899,16 @@
           "name": "arena: Shadow phase 3 fires a staggered radial ring with a recovery pause",
           "ok": true,
           "detail": "{\"phase\":3,\"ring\":{\"kind\":\"ring\",\"dur\":0.48},\"r2\":{\"tele\":[\"ring\"],\"enemy\":12,\"state\":\"recover\"}}"
+        },
+        {
+          "name": "arena: Shadow phase 3 opens 2 slowing ink-curtain pools",
+          "ok": true,
+          "detail": "{\"title\":\"SHADOW CAPTAIN\",\"ink\":[\"ink\",\"ink\"]}"
+        },
+        {
+          "name": "arena: concise HUD boss title maps LORD BRINEWAKE",
+          "ok": true,
+          "detail": "LORD BRINEWAKE"
         },
         {
           "name": "arena: Ashen mortar telegraphed rings become ember pools",
@@ -898,7 +923,12 @@
         {
           "name": "arena: Ashen phase 3 magma-ring pulse exposes the core",
           "ok": true,
-          "detail": "{\"phase\":3,\"pulse\":{\"mag\":true,\"dur\":0.58},\"aafter\":{\"hz\":1,\"core\":true}}"
+          "detail": "{\"phase\":3,\"pulse\":{\"mag\":true,\"dur\":0.58},\"aafter\":{\"hz\":3,\"core\":true}}"
+        },
+        {
+          "name": "arena: Ashen phase 3 splits 2 magma fissures across the outer ring",
+          "ok": true,
+          "detail": "[\"fissure\",\"fissure\"]"
         },
         {
           "name": "arena: 4 biome skins (plenty, ancient, roar, frost) are available",
@@ -913,7 +943,12 @@
         {
           "name": "arena: victory pays the loot reward and holds a result handoff",
           "ok": true,
-          "detail": "{\"result\":{\"win\":true,\"paid\":120,\"loot\":0},\"phase\":\"done\",\"paid\":120}"
+          "detail": "{\"result\":{\"win\":true,\"paid\":120,\"loot\":0,\"stats\":{\"shots\":0,\"parries\":0,\"rolls\":0,\"kegs\":0,\"counters\":0,\"hits\":0,\"dealt\":200,\"hitsTaken\":0}},\"phase\":\"done\",\"paid\":120,\"title\":\"GOLD HOARDER\"}"
+        },
+        {
+          "name": "arena: victory result carries KEGS / COUNTERS / PARRIES stats for the pill row",
+          "ok": true,
+          "detail": "{\"shots\":0,\"parries\":0,\"rolls\":0,\"kegs\":0,\"counters\":0,\"hits\":0,\"dealt\":200,\"hitsTaken\":0}"
         },
         {
           "name": "arena: closing returns cleanly to the story overlay without stranding",
@@ -924,6 +959,16 @@
           "name": "arena: legacy timing-duel fallback still opens when BossArena is unavailable",
           "ok": true,
           "detail": "{\"ok\":true,\"u\":{\"hp\":3,\"foe\":3,\"atk\":\"slash\"},\"err\":\"\",\"arenaOn\":false}"
+        },
+        {
+          "name": "arena: Fort Raid wave-2 handoff opens the boss arena and a win advances the fort",
+          "ok": true,
+          "detail": "{\"fortArena\":true,\"fortAi\":{\"active\":true,\"variant\":\"gilded\",\"biome\":\"ancient\",\"title\":\"FORT CAPTAIN\",\"name\":\"THE FORT CAPTAIN\"},\"fortAfter\":true,\"fortEnd\":{\"extra\":\"fortwave\",\"arena\":false,\"wave\":3,\"phase\":\"win\",\"reward\":true}}"
+        },
+        {
+          "name": "arena: Dungeon Captain trigger opens the boss arena and a win clears the room",
+          "ok": true,
+          "detail": "{\"dStart\":{\"arenaOn\":1,\"room\":0,\"variant\":\"shadow\"},\"dunArena\":true,\"dunAi\":{\"active\":true,\"variant\":\"shadow\",\"biome\":\"ancient\",\"title\":\"SHADOW CAPTAIN\",\"arenaOn\":1,\"room\":0,\"roomCleared\":false},\"dunAfter\":true,\"dunEnd\":{\"extra\":\"dungeon\",\"arena\":false,\"arenaOn\":0,\"roomCleared\":true,\"phase\":\"play\"}}"
         },
         {
           "name": "no page errors",
@@ -987,12 +1032,18 @@
         "gungeon-bosses/aboss-844-telegraph.png",
         "gungeon-bosses/aboss-844-fan.png",
         "gungeon-bosses/aboss-844-keg-blast.png",
+        "gungeon-bosses/aboss-844-phase2-kegs.png",
+        "gungeon-bosses/aboss-844-gilded-phase3.png",
         "gungeon-bosses/aboss-844-stagger-punish.png",
         "gungeon-bosses/aboss-844-ring.png",
+        "gungeon-bosses/aboss-844-ashen-phase3.png",
         "gungeon-bosses/aboss-844-frost.png",
         "gungeon-bosses/aboss-844-roar.png",
         "gungeon-bosses/aboss-844-victory-loot.png",
-        "gungeon-bosses/aboss-844-story-aafter.png"
+        "gungeon-bosses/aboss-844-story-aafter.png",
+        "gungeon-bosses/aboss-844-fort-handoff.png",
+        "gungeon-bosses/aboss-844-dungeon-handoff.png",
+        "gungeon-bosses/aboss-844-dungeon-victory.png"
       ],
       "errors": {
         "page": [],
@@ -1150,14 +1201,14 @@
             "ky": 0
           },
           "mid": {
-            "x": 271,
+            "x": 272,
             "y": 179,
             "fx": 0.789,
             "fy": -0.474,
             "kx": 0,
             "ky": 0
           },
-          "angleDeg": -31.5
+          "angleDeg": -30.7
         },
         "scenes": {
           "cove": {
@@ -1182,9 +1233,9 @@
             "kegsAfter": 3,
             "boom": false,
             "green": {
-              "green": 83664,
+              "green": 83656,
               "total": 887040,
-              "pct": 9.432
+              "pct": 9.431
             },
             "seams": {
               "hSeam": 19.137,
@@ -1298,9 +1349,9 @@
             "kegsAfter": 1,
             "boom": false,
             "green": {
-              "green": 87264,
+              "green": 86984,
               "total": 887040,
-              "pct": 9.838
+              "pct": 9.806
             },
             "seams": {
               "hSeam": 11.951,
@@ -1355,9 +1406,9 @@
             "kegsAfter": 1,
             "boom": true,
             "green": {
-              "green": 57340,
+              "green": 57452,
               "total": 887040,
-              "pct": 6.464
+              "pct": 6.477
             },
             "seams": {
               "hSeam": 10.822,
@@ -1613,7 +1664,7 @@
           }
         },
         "aim360": {
-          "velDeg": 42.3,
+          "velDeg": 42.4,
           "aimDeg": -140.2,
           "shotDeg": -139.7,
           "ammo0": 8,
@@ -1674,8 +1725,8 @@
           "ammoEnd": 7
         },
         "rollShot": {
-          "roll": 0.2,
-          "iframe": 0.2,
+          "roll": 0.18,
+          "iframe": 0.183,
           "shots": 6,
           "aimHold": true,
           "aimDrag": true,
@@ -1790,9 +1841,9 @@
               "shots": [
                 {
                   "x": 282.9,
-                  "y": 191.9,
-                  "vx": 539.3,
-                  "vy": -26.5,
+                  "y": 191.8,
+                  "vx": 539.2,
+                  "vy": -28.5,
                   "gun": "eye_of_reach",
                   "dmg": 4,
                   "life": 1.1,
@@ -1834,10 +1885,32 @@
               "ammo1": 5,
               "shots": [
                 {
-                  "x": 264,
-                  "y": 188.2,
-                  "vx": 220.7,
-                  "vy": -102.8,
+                  "x": 265.6,
+                  "y": 187.2,
+                  "vx": 252,
+                  "vy": -123.7,
+                  "gun": "blunderbuss",
+                  "dmg": 1,
+                  "life": 0.25,
+                  "kb": 110,
+                  "pdmg": 2
+                },
+                {
+                  "x": 266.9,
+                  "y": 188.8,
+                  "vx": 277.7,
+                  "vy": -90.2,
+                  "gun": "blunderbuss",
+                  "dmg": 1,
+                  "life": 0.25,
+                  "kb": 110,
+                  "pdmg": 2
+                },
+                {
+                  "x": 266.8,
+                  "y": 191.3,
+                  "vx": 276.8,
+                  "vy": -41,
                   "gun": "blunderbuss",
                   "dmg": 1,
                   "life": 0.25,
@@ -1846,9 +1919,9 @@
                 },
                 {
                   "x": 265.2,
-                  "y": 189.7,
-                  "vx": 243.9,
-                  "vy": -72.5,
+                  "y": 193.4,
+                  "vx": 243.5,
+                  "vy": 2.1,
                   "gun": "blunderbuss",
                   "dmg": 1,
                   "life": 0.25,
@@ -1856,10 +1929,10 @@
                   "pdmg": 2
                 },
                 {
-                  "x": 265,
-                  "y": 191.8,
-                  "vx": 238.9,
-                  "vy": -30.8,
+                  "x": 266.5,
+                  "y": 196,
+                  "vx": 269.5,
+                  "vy": 53.3,
                   "gun": "blunderbuss",
                   "dmg": 1,
                   "life": 0.25,
@@ -1867,32 +1940,10 @@
                   "pdmg": 2
                 },
                 {
-                  "x": 266,
-                  "y": 193.8,
-                  "vx": 259.4,
-                  "vy": 8.3,
-                  "gun": "blunderbuss",
-                  "dmg": 1,
-                  "life": 0.25,
-                  "kb": 110,
-                  "pdmg": 2
-                },
-                {
-                  "x": 265.2,
-                  "y": 195.7,
-                  "vx": 244.1,
-                  "vy": 47.6,
-                  "gun": "blunderbuss",
-                  "dmg": 1,
-                  "life": 0.25,
-                  "kb": 110,
-                  "pdmg": 2
-                },
-                {
-                  "x": 265.3,
-                  "y": 198,
-                  "vx": 246.6,
-                  "vy": 92.5,
+                  "x": 264.5,
+                  "y": 197.2,
+                  "vx": 229.8,
+                  "vy": 77.6,
                   "gun": "blunderbuss",
                   "dmg": 1,
                   "life": 0.25,
@@ -3092,7 +3143,7 @@
               "slain": 3,
               "clearedNow": 2,
               "player": {
-                "x": 434,
+                "x": 428,
                 "y": 176,
                 "fx": -1,
                 "fy": 0,
@@ -3490,8 +3541,10 @@
           "reward": 320,
           "lines": [
             "CAPTAIN DEFEATED - BOUNTY CLAIMED",
-            "ROOMS CLEARED 9/9"
-          ]
+            "ROOMS CLEARED 9/9",
+            "CHEST FIND: GALE-BITTEN FLINTLOCK"
+          ],
+          "chestFind": "flint_gale_bitten"
         },
         "sailBack": {
           "state": "play",
@@ -3659,17 +3712,37 @@
           "keg": {
             "kegs0": 1,
             "kegs1": 0,
-            "stop": 2,
-            "shake": 2,
+            "stop": 3,
+            "shake": 3,
             "blasts": 1,
             "hp0": 90,
-            "hp1": 68
+            "hp1": 68,
+            "scorch": 1,
+            "decals": 2,
+            "state": "stagger"
           },
           "gilded": {
             "p2": {
               "phase": 2,
               "orbs": 2,
-              "armor": 16
+              "armor": 16,
+              "drop": true,
+              "kegs": {
+                "falling": 2,
+                "drops": [
+                  {
+                    "x": 391,
+                    "y": 189,
+                    "d": 154
+                  },
+                  {
+                    "x": 355,
+                    "y": 115,
+                    "d": 157
+                  }
+                ]
+              },
+              "land": true
             },
             "counter": {
               "armor": 0,
@@ -3681,7 +3754,11 @@
             "gtel": {
               "kind": "lane",
               "dur": 0.6
-            }
+            },
+            "haz": [
+              "beam",
+              "beam"
+            ]
           },
           "stagger": {
             "stag0": {
@@ -3699,12 +3776,13 @@
             "blink": true,
             "twin": true,
             "biome": "ancient",
+            "title": "SHADOW CAPTAIN",
             "p2": 2,
             "scythe": {
               "kind": "scythe",
               "dur": 0.55
             },
-            "scyB": 7,
+            "scyB": 9,
             "weak": {
               "weak": 4.5,
               "phase": 3,
@@ -3721,7 +3799,11 @@
               ],
               "enemy": 12,
               "state": "recover"
-            }
+            },
+            "ink": [
+              "ink",
+              "ink"
+            ]
           },
           "ashen": {
             "mortar": [
@@ -3752,9 +3834,13 @@
               "dur": 0.58
             },
             "aafter": {
-              "hz": 1,
+              "hz": 3,
               "core": true
-            }
+            },
+            "fis": [
+              "fissure",
+              "fissure"
+            ]
           },
           "biomes": {
             "agreen": {
@@ -3783,10 +3869,21 @@
             "result": {
               "win": true,
               "paid": 120,
-              "loot": 0
+              "loot": 0,
+              "stats": {
+                "shots": 0,
+                "parries": 0,
+                "rolls": 0,
+                "kegs": 0,
+                "counters": 0,
+                "hits": 0,
+                "dealt": 200,
+                "hitsTaken": 0
+              }
             },
             "phase": "done",
-            "paid": 120
+            "paid": 120,
+            "title": "GOLD HOARDER"
           },
           "aafter": {
             "arena": false,
@@ -3803,6 +3900,53 @@
             },
             "err": "",
             "arenaOn": false
+          },
+          "fortHandoff": {
+            "fortStart": {
+              "wave": 1,
+              "host": "extras"
+            },
+            "fortArena": true,
+            "fortAi": {
+              "active": true,
+              "variant": "gilded",
+              "biome": "ancient",
+              "title": "FORT CAPTAIN",
+              "name": "THE FORT CAPTAIN"
+            },
+            "fortAfter": true,
+            "fortEnd": {
+              "extra": "fortwave",
+              "arena": false,
+              "wave": 3,
+              "phase": "win",
+              "reward": true
+            }
+          },
+          "dungeonHandoff": {
+            "dStart": {
+              "arenaOn": 1,
+              "room": 0,
+              "variant": "shadow"
+            },
+            "dunArena": true,
+            "dunAi": {
+              "active": true,
+              "variant": "shadow",
+              "biome": "ancient",
+              "title": "SHADOW CAPTAIN",
+              "arenaOn": 1,
+              "room": 0,
+              "roomCleared": false
+            },
+            "dunAfter": true,
+            "dunEnd": {
+              "extra": "dungeon",
+              "arena": false,
+              "arenaOn": 0,
+              "roomCleared": true,
+              "phase": "play"
+            }
           }
         }
       }
@@ -4123,12 +4267,12 @@
         {
           "name": "mouse cursor aims independently of walk direction",
           "ok": true,
-          "detail": "aim -139.9 deg vs cursor -140.1 deg; walking 45 deg"
+          "detail": "aim -140.4 deg vs cursor -140.1 deg; walking 45 deg"
         },
         {
           "name": "desktop fire (left mouse) shoots along the decoupled aim vector",
           "ok": true,
-          "detail": "shot -133.3 deg, aim -133.5 deg, ammo 8 -> 7"
+          "detail": "shot -134 deg, aim -134.1 deg, ammo 8 -> 7"
         },
         {
           "name": "touch drag-to-aim pad fires along its 360-degree drag vector",
@@ -4188,7 +4332,7 @@
         {
           "name": "mid-fight 360 dive-roll capture: rolling + i-frames + bullets + aim indicator + flipped cover",
           "ok": true,
-          "detail": "roll=0.2 iframe=0.2 orbs=6 aimHold=true coverUp=1 enemies=3"
+          "detail": "roll=0.2 iframe=0.2 orbs=6 aimHold=true coverUp=1 enemies=2"
         },
         {
           "name": "three firearms registered: flintlock, eye_of_reach, blunderbuss",
@@ -4283,7 +4427,7 @@
         {
           "name": "gun fire pops per-gun muzzle FX with brass/ember sparks and leaves clean impact decals",
           "ok": true,
-          "detail": "muzzle=blunderbuss partsMax=38 impacts 0 -> 8"
+          "detail": "muzzle=blunderbuss partsMax=36 impacts 0 -> 8"
         },
         {
           "name": "find sources wired: chests, shrines, vaults, raids, commendations",
@@ -4463,7 +4607,7 @@
         {
           "name": "ammo refund procs without spending ammo; kill vents reload; room transition clears streaks, heat and fx",
           "ok": true,
-          "detail": "{\"refund\":6,\"killVent\":{\"cd0\":0.221,\"cd1\":0.131},\"hygiene\":{\"before\":{\"streak\":1,\"fx\":1},\"after\":{\"heat\":0,\"overheatT\":0,\"streak\":0,\"fx\":0}}}"
+          "detail": "{\"refund\":9,\"killVent\":{\"cd0\":0.221,\"cd1\":0.131},\"hygiene\":{\"before\":{\"streak\":1,\"fx\":1},\"after\":{\"heat\":0,\"overheatT\":0,\"streak\":0,\"fx\":0}}}"
         },
         {
           "name": "ricochet reflects off a wall and keeps flying (bounce counter increments)",
@@ -4596,6 +4740,11 @@
           "detail": "{\"k\":\"floor\",\"x\":50,\"y\":130,\"w\":380,\"h\":210}"
         },
         {
+          "name": "arena: HUD boss bar uses the concise title, not the truncated story name",
+          "ok": true,
+          "detail": "GOLD HOARDER"
+        },
+        {
           "name": "arena: zero HUD/control overlap + layout audit clean",
           "ok": true,
           "detail": ""
@@ -4651,14 +4800,19 @@
           "detail": "{\"hp0\":6,\"hp1\":6,\"x0\":240,\"x1\":289}"
         },
         {
-          "name": "arena: keg detonates with hit-stop, 2px shake, blast ring and heavy boss damage",
+          "name": "arena: keg detonates with 50ms hit-stop, 3px shake, blast ring, scorch decal, auto STAGGER and heavy boss damage",
           "ok": true,
-          "detail": "{\"kegs0\":1,\"kegs1\":0,\"stop\":2,\"shake\":2,\"blasts\":1,\"hp0\":90,\"hp1\":68}"
+          "detail": "{\"kegs0\":1,\"kegs1\":0,\"stop\":3,\"shake\":3,\"blasts\":1,\"hp0\":90,\"hp1\":68,\"scorch\":1,\"decals\":2,\"state\":\"stagger\"}"
         },
         {
           "name": "arena: Gilded Captain phase 2 spawns brass orbs and armor",
           "ok": true,
           "detail": "{\"phase\":2,\"orbs\":2,\"armor\":16}"
+        },
+        {
+          "name": "arena: phase 2 transformation drops 2 fresh powder kegs with a falling telegraph away from the player",
+          "ok": true,
+          "detail": "{\"g2drop\":true,\"g2kegs\":{\"falling\":2,\"drops\":[{\"x\":391,\"y\":189,\"d\":154},{\"x\":355,\"y\":115,\"d\":157}]},\"g2land\":true}"
         },
         {
           "name": "arena: Water counter strips Gilded armor",
@@ -4669,6 +4823,11 @@
           "name": "arena: phase 3 shatters low stone pillars and adds a telegraphed charge lane",
           "ok": true,
           "detail": "{\"phase\":3,\"pillarGone\":true,\"gtel\":{\"kind\":\"lane\",\"dur\":0.6}}"
+        },
+        {
+          "name": "arena: Gilded phase 3 cracks 2 sweeping coin-beam floor hazards",
+          "ok": true,
+          "detail": "[\"beam\",\"beam\"]"
         },
         {
           "name": "arena: stagger window shows STAGGER! and a counter slash deals bonus damage",
@@ -4683,7 +4842,7 @@
         {
           "name": "arena: Shadow phase 2 sweeps a curved scythe wave",
           "ok": true,
-          "detail": "{\"phase\":2,\"scythe\":{\"kind\":\"scythe\",\"dur\":0.55},\"bullets\":7}"
+          "detail": "{\"phase\":2,\"scythe\":{\"kind\":\"scythe\",\"dur\":0.55},\"bullets\":9}"
         },
         {
           "name": "arena: Lantern counter reveals and weakens the Shadow Captain",
@@ -4694,6 +4853,16 @@
           "name": "arena: Shadow phase 3 fires a staggered radial ring with a recovery pause",
           "ok": true,
           "detail": "{\"phase\":3,\"ring\":{\"kind\":\"ring\",\"dur\":0.48},\"r2\":{\"tele\":[\"ring\"],\"enemy\":12,\"state\":\"recover\"}}"
+        },
+        {
+          "name": "arena: Shadow phase 3 opens 2 slowing ink-curtain pools",
+          "ok": true,
+          "detail": "{\"title\":\"SHADOW CAPTAIN\",\"ink\":[\"ink\",\"ink\"]}"
+        },
+        {
+          "name": "arena: concise HUD boss title maps LORD BRINEWAKE",
+          "ok": true,
+          "detail": "LORD BRINEWAKE"
         },
         {
           "name": "arena: Ashen mortar telegraphed rings become ember pools",
@@ -4708,7 +4877,12 @@
         {
           "name": "arena: Ashen phase 3 magma-ring pulse exposes the core",
           "ok": true,
-          "detail": "{\"phase\":3,\"pulse\":{\"mag\":true,\"dur\":0.58},\"aafter\":{\"hz\":1,\"core\":true}}"
+          "detail": "{\"phase\":3,\"pulse\":{\"mag\":true,\"dur\":0.58},\"aafter\":{\"hz\":3,\"core\":true}}"
+        },
+        {
+          "name": "arena: Ashen phase 3 splits 2 magma fissures across the outer ring",
+          "ok": true,
+          "detail": "[\"fissure\",\"fissure\"]"
         },
         {
           "name": "arena: 4 biome skins (plenty, ancient, roar, frost) are available",
@@ -4723,7 +4897,12 @@
         {
           "name": "arena: victory pays the loot reward and holds a result handoff",
           "ok": true,
-          "detail": "{\"result\":{\"win\":true,\"paid\":120,\"loot\":0},\"phase\":\"done\",\"paid\":120}"
+          "detail": "{\"result\":{\"win\":true,\"paid\":120,\"loot\":0,\"stats\":{\"shots\":0,\"parries\":0,\"rolls\":0,\"kegs\":0,\"counters\":0,\"hits\":0,\"dealt\":200,\"hitsTaken\":0}},\"phase\":\"done\",\"paid\":120,\"title\":\"GOLD HOARDER\"}"
+        },
+        {
+          "name": "arena: victory result carries KEGS / COUNTERS / PARRIES stats for the pill row",
+          "ok": true,
+          "detail": "{\"shots\":0,\"parries\":0,\"rolls\":0,\"kegs\":0,\"counters\":0,\"hits\":0,\"dealt\":200,\"hitsTaken\":0}"
         },
         {
           "name": "arena: closing returns cleanly to the story overlay without stranding",
@@ -4734,6 +4913,16 @@
           "name": "arena: legacy timing-duel fallback still opens when BossArena is unavailable",
           "ok": true,
           "detail": "{\"ok\":true,\"u\":{\"hp\":3,\"foe\":3,\"atk\":\"slash\"},\"err\":\"\",\"arenaOn\":false}"
+        },
+        {
+          "name": "arena: Fort Raid wave-2 handoff opens the boss arena and a win advances the fort",
+          "ok": true,
+          "detail": "{\"fortArena\":true,\"fortAi\":{\"active\":true,\"variant\":\"gilded\",\"biome\":\"ancient\",\"title\":\"FORT CAPTAIN\",\"name\":\"THE FORT CAPTAIN\"},\"fortAfter\":true,\"fortEnd\":{\"extra\":\"fortwave\",\"arena\":false,\"wave\":3,\"phase\":\"win\",\"reward\":true}}"
+        },
+        {
+          "name": "arena: Dungeon Captain trigger opens the boss arena and a win clears the room",
+          "ok": true,
+          "detail": "{\"dStart\":{\"arenaOn\":1,\"room\":0,\"variant\":\"shadow\"},\"dunArena\":true,\"dunAi\":{\"active\":true,\"variant\":\"shadow\",\"biome\":\"ancient\",\"title\":\"SHADOW CAPTAIN\",\"arenaOn\":1,\"room\":0,\"roomCleared\":false},\"dunAfter\":true,\"dunEnd\":{\"extra\":\"dungeon\",\"arena\":false,\"arenaOn\":0,\"roomCleared\":true,\"phase\":\"play\"}}"
         },
         {
           "name": "no page errors",
@@ -4797,12 +4986,18 @@
         "gungeon-bosses/aboss-390-telegraph.png",
         "gungeon-bosses/aboss-390-fan.png",
         "gungeon-bosses/aboss-390-keg-blast.png",
+        "gungeon-bosses/aboss-390-phase2-kegs.png",
+        "gungeon-bosses/aboss-390-gilded-phase3.png",
         "gungeon-bosses/aboss-390-stagger-punish.png",
         "gungeon-bosses/aboss-390-ring.png",
+        "gungeon-bosses/aboss-390-ashen-phase3.png",
         "gungeon-bosses/aboss-390-frost.png",
         "gungeon-bosses/aboss-390-roar.png",
         "gungeon-bosses/aboss-390-victory-loot.png",
-        "gungeon-bosses/aboss-390-story-aafter.png"
+        "gungeon-bosses/aboss-390-story-aafter.png",
+        "gungeon-bosses/aboss-390-fort-handoff.png",
+        "gungeon-bosses/aboss-390-dungeon-handoff.png",
+        "gungeon-bosses/aboss-390-dungeon-victory.png"
       ],
       "errors": {
         "page": [],
@@ -4992,9 +5187,9 @@
             "kegsAfter": 3,
             "boom": false,
             "green": {
-              "green": 196064,
+              "green": 196096,
               "total": 1994880,
-              "pct": 9.828
+              "pct": 9.83
             },
             "seams": {
               "hSeam": 19.137,
@@ -5108,9 +5303,9 @@
             "kegsAfter": 1,
             "boom": false,
             "green": {
-              "green": 246848,
+              "green": 246736,
               "total": 1994880,
-              "pct": 12.374
+              "pct": 12.368
             },
             "seams": {
               "hSeam": 11.951,
@@ -5165,9 +5360,9 @@
             "kegsAfter": 1,
             "boom": true,
             "green": {
-              "green": 168472,
+              "green": 167056,
               "total": 1994880,
-              "pct": 8.445
+              "pct": 8.374
             },
             "seams": {
               "hSeam": 10.822,
@@ -5424,8 +5619,8 @@
         },
         "aim360": {
           "velDeg": 45,
-          "aimDeg": -139.9,
-          "shotDeg": -133.3,
+          "aimDeg": -140.4,
+          "shotDeg": -134,
           "ammo0": 8,
           "ammo1": 7,
           "shots": 1
@@ -5490,7 +5685,7 @@
           "aimHold": true,
           "aimDrag": true,
           "coversUp": 1,
-          "enemies": 3,
+          "enemies": 2,
           "hp": 4,
           "hpBefore": 4
         },
@@ -5600,9 +5795,9 @@
               "shots": [
                 {
                   "x": 282.9,
-                  "y": 191.9,
-                  "vx": 539.4,
-                  "vy": -26.2,
+                  "y": 191.8,
+                  "vx": 539.2,
+                  "vy": -28.6,
                   "gun": "eye_of_reach",
                   "dmg": 4,
                   "life": 1.1,
@@ -5644,10 +5839,10 @@
               "ammo1": 5,
               "shots": [
                 {
-                  "x": 265.4,
-                  "y": 187.4,
-                  "vx": 249.8,
-                  "vy": -119.8,
+                  "x": 265.6,
+                  "y": 186.8,
+                  "vx": 252.4,
+                  "vy": -130.9,
                   "gun": "blunderbuss",
                   "dmg": 1,
                   "life": 0.25,
@@ -5655,10 +5850,10 @@
                   "pdmg": 2
                 },
                 {
-                  "x": 266.4,
-                  "y": 189.3,
-                  "vx": 269.8,
-                  "vy": -81.9,
+                  "x": 264.6,
+                  "y": 189.8,
+                  "vx": 231.4,
+                  "vy": -70.3,
                   "gun": "blunderbuss",
                   "dmg": 1,
                   "life": 0.25,
@@ -5666,10 +5861,10 @@
                   "pdmg": 2
                 },
                 {
-                  "x": 267,
-                  "y": 191.6,
-                  "vx": 281.4,
-                  "vy": -35.2,
+                  "x": 265,
+                  "y": 191.8,
+                  "vx": 239.8,
+                  "vy": -30.9,
                   "gun": "blunderbuss",
                   "dmg": 1,
                   "life": 0.25,
@@ -5677,10 +5872,10 @@
                   "pdmg": 2
                 },
                 {
-                  "x": 266.7,
+                  "x": 265.1,
                   "y": 193.5,
-                  "vx": 275.5,
-                  "vy": 3.3,
+                  "vx": 243.2,
+                  "vy": 2.2,
                   "gun": "blunderbuss",
                   "dmg": 1,
                   "life": 0.25,
@@ -5688,9 +5883,9 @@
                   "pdmg": 2
                 },
                 {
-                  "x": 265.5,
-                  "y": 195.6,
-                  "vx": 250.4,
+                  "x": 265.4,
+                  "y": 195.7,
+                  "vx": 247.4,
                   "vy": 46.2,
                   "gun": "blunderbuss",
                   "dmg": 1,
@@ -5699,10 +5894,10 @@
                   "pdmg": 2
                 },
                 {
-                  "x": 264.7,
+                  "x": 266,
                   "y": 197.6,
-                  "vx": 234.9,
-                  "vy": 85.6,
+                  "vx": 259.4,
+                  "vy": 85.9,
                   "gun": "blunderbuss",
                   "dmg": 1,
                   "life": 0.25,
@@ -7471,17 +7666,37 @@
           "keg": {
             "kegs0": 1,
             "kegs1": 0,
-            "stop": 2,
-            "shake": 2,
+            "stop": 3,
+            "shake": 3,
             "blasts": 1,
             "hp0": 90,
-            "hp1": 68
+            "hp1": 68,
+            "scorch": 1,
+            "decals": 2,
+            "state": "stagger"
           },
           "gilded": {
             "p2": {
               "phase": 2,
               "orbs": 2,
-              "armor": 16
+              "armor": 16,
+              "drop": true,
+              "kegs": {
+                "falling": 2,
+                "drops": [
+                  {
+                    "x": 391,
+                    "y": 189,
+                    "d": 154
+                  },
+                  {
+                    "x": 355,
+                    "y": 115,
+                    "d": 157
+                  }
+                ]
+              },
+              "land": true
             },
             "counter": {
               "armor": 0,
@@ -7493,7 +7708,11 @@
             "gtel": {
               "kind": "lane",
               "dur": 0.6
-            }
+            },
+            "haz": [
+              "beam",
+              "beam"
+            ]
           },
           "stagger": {
             "stag0": {
@@ -7511,12 +7730,13 @@
             "blink": true,
             "twin": true,
             "biome": "ancient",
+            "title": "SHADOW CAPTAIN",
             "p2": 2,
             "scythe": {
               "kind": "scythe",
               "dur": 0.55
             },
-            "scyB": 7,
+            "scyB": 9,
             "weak": {
               "weak": 4.5,
               "phase": 3,
@@ -7533,7 +7753,11 @@
               ],
               "enemy": 12,
               "state": "recover"
-            }
+            },
+            "ink": [
+              "ink",
+              "ink"
+            ]
           },
           "ashen": {
             "mortar": [
@@ -7564,9 +7788,13 @@
               "dur": 0.58
             },
             "aafter": {
-              "hz": 1,
+              "hz": 3,
               "core": true
-            }
+            },
+            "fis": [
+              "fissure",
+              "fissure"
+            ]
           },
           "biomes": {
             "agreen": {
@@ -7595,10 +7823,21 @@
             "result": {
               "win": true,
               "paid": 120,
-              "loot": 0
+              "loot": 0,
+              "stats": {
+                "shots": 0,
+                "parries": 0,
+                "rolls": 0,
+                "kegs": 0,
+                "counters": 0,
+                "hits": 0,
+                "dealt": 200,
+                "hitsTaken": 0
+              }
             },
             "phase": "done",
-            "paid": 120
+            "paid": 120,
+            "title": "GOLD HOARDER"
           },
           "aafter": {
             "arena": false,
@@ -7615,6 +7854,53 @@
             },
             "err": "",
             "arenaOn": false
+          },
+          "fortHandoff": {
+            "fortStart": {
+              "wave": 1,
+              "host": "extras"
+            },
+            "fortArena": true,
+            "fortAi": {
+              "active": true,
+              "variant": "gilded",
+              "biome": "ancient",
+              "title": "FORT CAPTAIN",
+              "name": "THE FORT CAPTAIN"
+            },
+            "fortAfter": true,
+            "fortEnd": {
+              "extra": "fortwave",
+              "arena": false,
+              "wave": 3,
+              "phase": "win",
+              "reward": true
+            }
+          },
+          "dungeonHandoff": {
+            "dStart": {
+              "arenaOn": 1,
+              "room": 0,
+              "variant": "shadow"
+            },
+            "dunArena": true,
+            "dunAi": {
+              "active": true,
+              "variant": "shadow",
+              "biome": "ancient",
+              "title": "SHADOW CAPTAIN",
+              "arenaOn": 1,
+              "room": 0,
+              "roomCleared": false
+            },
+            "dunAfter": true,
+            "dunEnd": {
+              "extra": "dungeon",
+              "arena": false,
+              "arenaOn": 0,
+              "roomCleared": true,
+              "phase": "play"
+            }
           }
         }
       }

@@ -1402,6 +1402,7 @@ async function runView(browser, view, baseUrl) {
     rec.state.arena = { start: { phase: ai.phase, biome: ai.biome, variant: ai.variant, layout: ai.layout, props: ai.props.map((p) => p.type), gun: ai.gun } };
     await shotA('start');
     check('arena: bounded 380x210 floor inside the 480x320 frame', ai.layout.floor.w === 380 && ai.layout.floor.h === 210 && ai.layout.frame.w === 480 && ai.layout.frame.h === 320, JSON.stringify(ai.layout.floor));
+    check('arena: HUD boss bar uses the concise title, not the truncated story name', ai.title === 'GOLD HOARDER', ai.title);
     check('arena: zero HUD/control overlap + layout audit clean', ai.layout.ok && ai.layout.errors.length === 0, ai.layout.errors.join('; '));
     check('arena: 4 destructible cover props incl. powder keg and stone pillar', ai.props.length === 4 && ai.props.some((p) => p.type === 'keg') && ai.props.some((p) => p.type === 'pillar'), ai.props.map((p) => p.type).join(','));
     const b2s = await page.evaluate(() => { const f = BossArena.frameOf(); const s = Minigame.bufToScene(f.ox + 50, f.oy + 58); const fl = Minigame.bufToFloor(f.ox + 240, f.oy + 163); return { s, fl }; });
@@ -1446,14 +1447,18 @@ async function runView(browser, view, baseUrl) {
 
     /* powder keg: 40 ms hit-stop, 2px shake, radial blast and boss damage */
     await openFresh({ variant: 'gilded', region: 'roar', biome: 'roar' });
-    const keg = await page.evaluate(() => { const b0 = Minigame.arenaInfo(); Minigame.arenaKeg(); const k1 = Minigame.arenaInfo(); return { kegs0: b0.kegs, kegs1: k1.kegs, stop: k1.stop, shake: k1.shake, blasts: k1.blasts, hp0: b0.boss.hp, hp1: k1.boss.hp }; });
+    const keg = await page.evaluate(() => { const b0 = Minigame.arenaInfo(); Minigame.arenaKeg(); const k1 = Minigame.arenaInfo(); return { kegs0: b0.kegs, kegs1: k1.kegs, stop: k1.stop, shake: k1.shake, blasts: k1.blasts, hp0: b0.boss.hp, hp1: k1.boss.hp, scorch: k1.scorch, decals: k1.decals, state: k1.boss.state }; });
     await shotA('keg-blast');
     rec.state.arena.keg = keg;
-    check('arena: keg detonates with hit-stop, 2px shake, blast ring and heavy boss damage', keg.kegs1 === keg.kegs0 - 1 && keg.stop >= 1 && keg.shake >= 2 && keg.blasts >= 1 && keg.hp1 <= keg.hp0 - 15, JSON.stringify(keg));
+    check('arena: keg detonates with 50ms hit-stop, 3px shake, blast ring, scorch decal, auto STAGGER and heavy boss damage', keg.kegs1 === keg.kegs0 - 1 && keg.stop >= 3 && keg.shake >= 3 && keg.blasts >= 1 && keg.scorch >= 1 && keg.state === 'stagger' && keg.hp1 <= keg.hp0 - 15, JSON.stringify(keg));
 
     /* Gilded Captain: P1 -> P2 brass orbs + armor, Water counter strips armor, P3 pillar shatter + charge lane */
     await openFresh({ variant: 'gilded', region: 'roar', biome: 'roar' });
     await page.evaluate(() => Minigame.arenaHit(32));
+    const g2drop = await wf(() => { const i = Minigame.arenaInfo(); return i.boss.phase === 2 && i.fallingKegs === 2; }, null, 4000);
+    const g2kegs = await page.evaluate(() => { const i = Minigame.arenaInfo(); const h = i.hero; return { falling: i.fallingKegs, drops: i.props.filter((p) => p.type === 'keg' && p.alive && p.fall > 0).map((p) => ({ x: Math.round(p.x), y: Math.round(p.y), d: Math.round(Math.hypot(p.x - h.x, p.y - h.y)) })) }; });
+    await shotA('phase2-kegs');
+    const g2land = await wf(() => { const i = Minigame.arenaInfo(); return i.boss.phase === 2 && i.fallingKegs === 0 && i.kegs >= 3 && i.boss.state !== 'phase'; }, null, 5000);
     await waitPhase(2);
     const ag2 = await page.evaluate(() => Minigame.arenaInfo().boss);
     await page.evaluate(() => { Minigame.arenaStagger(); Minigame.arenaSlash(); });
@@ -1462,16 +1467,21 @@ async function runView(browser, view, baseUrl) {
     await page.evaluate(() => Minigame.arenaHit(32));
     await waitPhase(2);
     await page.evaluate(() => Minigame.arenaHit(29));
+    const g3hazOk = await wf(() => { const i = Minigame.arenaInfo(); return i.boss.phase === 3 && i.hazList.filter((t) => t === 'beam').length === 2; }, null, 4000);
+    const g3haz = await page.evaluate(() => Minigame.arenaInfo().hazList.slice());
     await waitPhase(3);
     const g3 = await page.evaluate(() => Minigame.arenaInfo().boss);
     const pillarGone = await wf(() => { const p = Minigame.arenaInfo().props.find((p) => p.type === 'pillar'); return p && !p.alive; }, null, 5000);
     await page.evaluate(() => Minigame.arenaShot('charge'));
     await waitTele('lane');
     const gtel = await page.evaluate(() => { const t = Minigame.arenaInfo().telegraphs[0]; return { kind: t && t.kind, dur: t && t.dur }; });
-    rec.state.arena.gilded = { p2: { phase: ag2.phase, orbs: ag2.orbs, armor: ag2.armor }, counter: gc, p3: g3.phase, pillarGone, gtel };
+    await shotA('gilded-phase3');
+    rec.state.arena.gilded = { p2: { phase: ag2.phase, orbs: ag2.orbs, armor: ag2.armor, drop: g2drop, kegs: g2kegs, land: g2land }, counter: gc, p3: g3.phase, pillarGone, gtel, haz: g3haz };
     check('arena: Gilded Captain phase 2 spawns brass orbs and armor', ag2.phase === 2 && ag2.orbs === 2 && ag2.armor > 0, JSON.stringify({ phase: ag2.phase, orbs: ag2.orbs, armor: ag2.armor }));
+    check('arena: phase 2 transformation drops 2 fresh powder kegs with a falling telegraph away from the player', g2drop && g2kegs.falling === 2 && g2kegs.drops.length === 2 && g2kegs.drops.every((d) => d.d >= 58) && g2land, JSON.stringify({ g2drop, g2kegs, g2land }));
     check('arena: Water counter strips Gilded armor', gc.armor === 0 && gc.counters === 1, JSON.stringify(gc));
     check('arena: phase 3 shatters low stone pillars and adds a telegraphed charge lane', g3.phase === 3 && pillarGone === true && gtel.kind === 'lane' && gtel.dur >= 0.35 && gtel.dur <= 0.65, JSON.stringify({ phase: g3.phase, pillarGone, gtel }));
+    check('arena: Gilded phase 3 cracks 2 sweeping coin-beam floor hazards', g3hazOk && g3haz.filter((t) => t === 'beam').length === 2, JSON.stringify(g3haz));
 
     /* stagger punish window */
     await openFresh({ variant: 'gilded', region: 'roar', biome: 'roar' });
@@ -1499,6 +1509,8 @@ async function runView(browser, view, baseUrl) {
     const shScyB = await page.evaluate(() => Minigame.arenaInfo().enemyBullets);
     await page.evaluate(() => { Minigame.arenaStagger(); Minigame.arenaSlash(); });
     const shW = await page.evaluate(() => { const i = Minigame.arenaInfo(); return { weak: i.boss.weak, phase: i.boss.phase, hp: i.boss.hp }; });
+    const shInkOk = await wf(() => { const i = Minigame.arenaInfo(); return i.boss.phase === 3 && i.hazList.filter((t) => t === 'ink').length === 2; }, null, 4000);
+    const shInk = await page.evaluate(() => Minigame.arenaInfo().hazList.slice());
     await waitPhase(3);
     const sh3 = await page.evaluate(() => Minigame.arenaInfo().boss);
     await page.evaluate(() => Minigame.arenaShot('ring'));
@@ -1507,11 +1519,17 @@ async function runView(browser, view, baseUrl) {
     const shRing2 = await wf(() => { const i = Minigame.arenaInfo(); return i.telegraphs.some((t) => t.kind === 'ring') && i.enemyBullets >= 8 && i.boss.state === 'recover'; }, null, 6000);
     const shR2 = await page.evaluate(() => { const i = Minigame.arenaInfo(); return { tele: i.telegraphs.map((t) => t.kind), enemy: i.enemyBullets, state: i.boss.state }; });
     await shotA('ring');
-    rec.state.arena.shadow = { blink: shBlink, twin: shTwin, biome: sh0.biome, p2: sh2.phase, scythe: shScy, scyB: shScyB, weak: shW, p3: sh3.phase, ring: shRing, r2: shR2 };
+    rec.state.arena.shadow = { blink: shBlink, twin: shTwin, biome: sh0.biome, title: sh0.title, p2: sh2.phase, scythe: shScy, scyB: shScyB, weak: shW, p3: sh3.phase, ring: shRing, r2: shR2, ink: shInk };
     check('arena: Shadow Captain blinks with a tell, then aims twin bolts', shBlink && shTwin && sh0.biome === 'ancient', JSON.stringify({ blink: shBlink, twin: shTwin, biome: sh0.biome }));
     check('arena: Shadow phase 2 sweeps a curved scythe wave', sh2.phase === 2 && shScy.kind === 'scythe' && shScy.dur >= 0.35 && shScy.dur <= 0.65 && shScyB >= 5, JSON.stringify({ phase: sh2.phase, scythe: shScy, bullets: shScyB }));
     check('arena: Lantern counter reveals and weakens the Shadow Captain', shW.weak > 0, JSON.stringify(shW));
     check('arena: Shadow phase 3 fires a staggered radial ring with a recovery pause', sh3.phase === 3 && shRing.kind === 'ring' && shRing.dur >= 0.35 && shRing.dur <= 0.65 && shRing2 && shR2.enemy >= 12 && shR2.state === 'recover', JSON.stringify({ phase: sh3.phase, ring: shRing, r2: shR2 }));
+    check('arena: Shadow phase 3 opens 2 slowing ink-curtain pools', sh0.title === 'SHADOW CAPTAIN' && shInkOk && shInk.filter((t) => t === 'ink').length === 2, JSON.stringify({ title: sh0.title, ink: shInk }));
+
+    /* concise HUD title for the story lord name */
+    await openFresh({ variant: 'shadow', region: 'ancient', biome: 'ancient', name: 'LORD BRINEWAKE' });
+    const brTitle = await page.evaluate(() => Minigame.arenaInfo().title);
+    check('arena: concise HUD boss title maps LORD BRINEWAKE', brTitle === 'LORD BRINEWAKE', brTitle);
 
     /* Ashen Lord: mortars/pools, alternating curtains, magma-ring pulse + exposed core */
     await openFresh({ variant: 'ashen', region: 'roar', biome: 'roar', name: 'THE ASHEN LORD' });
@@ -1527,6 +1545,8 @@ async function runView(browser, view, baseUrl) {
     const ashC = await page.evaluate(() => { const t = Minigame.arenaInfo().telegraphs[0]; return { kind: t && t.kind, dur: t && t.dur, mode: t && t.mode }; });
     const ashCB = await waitEnemy(5);
     await page.evaluate(() => Minigame.arenaHit(29));
+    const ashFisOk = await wf(() => { const i = Minigame.arenaInfo(); return i.boss.phase === 3 && i.hazList.filter((t) => t === 'fissure').length === 2; }, null, 4000);
+    const ashFis = await page.evaluate(() => Minigame.arenaInfo().hazList.slice());
     await waitPhase(3);
     const ash3 = await page.evaluate(() => Minigame.arenaInfo().boss);
     await page.evaluate(() => Minigame.arenaShot('pulse'));
@@ -1534,10 +1554,12 @@ async function runView(browser, view, baseUrl) {
     const ashP = await page.evaluate(() => { const t = Minigame.arenaInfo().telegraphs[0]; return { mag: t && t.mag, dur: t && t.dur }; });
     const ashPAfter = await wf(() => { const i = Minigame.arenaInfo(); return i.hazards >= 1 && i.boss.core === true; }, null, 6000);
     const ashPA = await page.evaluate(() => { const i = Minigame.arenaInfo(); return { hz: i.hazards, core: i.boss.core }; });
-    rec.state.arena.ashen = { mortar: ashMt, pools: ashPools, p2: ash2.phase, curtain: ashC, bullets: ashCB, p3: ash3.phase, pulse: ashP, aafter: ashPA };
+    await shotA('ashen-phase3');
+    rec.state.arena.ashen = { mortar: ashMt, pools: ashPools, p2: ash2.phase, curtain: ashC, bullets: ashCB, p3: ash3.phase, pulse: ashP, aafter: ashPA, fis: ashFis };
     check('arena: Ashen mortar telegraphed rings become ember pools', ashMt.length === 3 && ashMt.every((t) => t.kind === 'mortar' && t.dur >= 0.35 && t.dur <= 0.65) && ashPools, JSON.stringify({ mortar: ashMt, pools: ashPools }));
     check('arena: Ashen phase 2 alternates telegraphed bullet curtains', ash2.phase === 2 && ashC.kind === 'curtain' && ashC.dur >= 0.35 && ashC.dur <= 0.65 && ashCB, JSON.stringify({ phase: ash2.phase, curtain: ashC, bullets: ashCB }));
     check('arena: Ashen phase 3 magma-ring pulse exposes the core', ash3.phase === 3 && ashP.mag === true && ashPAfter && ashPA.core === true, JSON.stringify({ phase: ash3.phase, pulse: ashP, aafter: ashPA }));
+    check('arena: Ashen phase 3 splits 2 magma fissures across the outer ring', ashFisOk && ashFis.filter((t) => t === 'fissure').length === 2, JSON.stringify(ashFis));
 
     /* biome skins: 4 keys, roar and frost stay agreen-free */
     const agScan = () => page.evaluate(() => { const cv = document.getElementById('screen'), g = cv.getContext('2d'), f = BossArena.frameOf(), den = Viewport.DENSITY || 2; const img = g.getImageData(Math.round((f.ox + 54) * den), Math.round((f.oy + 62) * den), Math.round(372 * den), Math.round(202 * den)); let n = 0; for (let i = 0; i < img.data.length; i += 4) { const r = img.data[i], gg = img.data[i + 1], b = img.data[i + 2]; if (gg > r + 18 && gg > b + 18 && gg > 60) n++; } return { count: n, biomes: Object.keys(BossArena.BIOMES), biome: Minigame.arenaInfo().biome }; });
@@ -1555,10 +1577,11 @@ async function runView(browser, view, baseUrl) {
 
     /* victory + loot handoff, then dismiss back to the story host */
     await openFresh({ variant: 'gilded', region: 'roar', biome: 'roar', name: 'THE CURSE-FORGED GOLD HOARDER', reward: 120 });
-    const win = await page.evaluate(async () => { const w = Minigame.arenaHit(200); await new Promise((r) => setTimeout(r, 260)); return { result: w.result, phase: w.phase, paid: w.paid }; });
+    const win = await page.evaluate(async () => { const w = Minigame.arenaHit(200); await new Promise((r) => setTimeout(r, 260)); return { result: w.result, phase: w.phase, paid: w.paid, title: w.title }; });
     await shotA('victory-loot');
     rec.state.arena.victory = win;
-    check('arena: victory pays the loot reward and holds a result handoff', win.phase === 'done' && win.result && win.result.win === true && win.paid === 120 && win.result.paid === 120, JSON.stringify(win));
+    check('arena: victory pays the loot reward and holds a result handoff', win.phase === 'done' && win.result && win.result.win === true && win.paid === 120 && win.result.paid === 120 && win.title === 'GOLD HOARDER', JSON.stringify(win));
+    check('arena: victory result carries KEGS / COUNTERS / PARRIES stats for the pill row', !!win.result.stats && typeof win.result.stats.kegs === 'number' && typeof win.result.stats.counters === 'number' && typeof win.result.stats.parries === 'number', JSON.stringify(win.result.stats));
     await page.evaluate(() => Minigame.tap(240, 160));
     await page.waitForTimeout(600);
     const aafter = await page.evaluate(() => ({ arena: Minigame.arenaActive(), active: Minigame.active(), extra: Extras.current(), state: Game.state }));
@@ -1576,6 +1599,46 @@ async function runView(browser, view, baseUrl) {
     });
     rec.state.arena.legacy = legacy;
     check('arena: legacy timing-duel fallback still opens when BossArena is unavailable', legacy.ok && legacy.arenaOn === false && legacy.err === '', JSON.stringify(legacy));
+    await page.evaluate(() => { try { Extras.close('play'); } catch (e) { } });
+    await page.waitForTimeout(250);
+
+    /* live handoff 1: Fort Raid wave-2 boss arena (startFortBoss -> openBoss -> win -> fort win) */
+    await page.evaluate(() => { Extras.open('fortwave', { kind: 'fort' }); });
+    await waitFor(() => Extras.current() === 'fortwave' && window.FortRaid && FortRaid.info(), null, 6000);
+    await page.waitForTimeout(650);
+    const fortStart = await page.evaluate(() => { FortRaid.startBoss(); const st = Minigame.state(); return { wave: FortRaid.info() && FortRaid.info().wave, host: st && st.host }; });
+    const fortArena = await wf(() => Minigame.arenaActive() && Minigame.arenaInfo().phase === 'play', null, 8000);
+    const fortAi = await page.evaluate(() => { const i = Minigame.arenaInfo(); return { active: Minigame.arenaActive(), variant: i.variant, biome: i.biome, title: i.title, name: i.boss.name }; });
+    await page.evaluate(() => Minigame.arenaHit(200));
+    await wf(() => Minigame.arenaInfo().phase === 'done', null, 4000);
+    await shotA('fort-handoff');
+    await page.evaluate(() => Minigame.tap(240, 160));
+    const fortAfter = await wf(() => { const f = Extras.current() === 'fortwave' && window.FortRaid && FortRaid.info(); return f && f.wave === 3 && f.ph === 'win' && !Minigame.arenaActive(); }, null, 7000);
+    const fortEnd = await page.evaluate(() => { const f = FortRaid.info(); return { extra: Extras.current(), arena: Minigame.arenaActive(), wave: f && f.wave, phase: f && f.ph, reward: !!(f && f.reward) }; });
+    rec.state.arena.fortHandoff = { fortStart, fortArena, fortAi, fortAfter, fortEnd };
+    check('arena: Fort Raid wave-2 handoff opens the boss arena and a win advances the fort', fortArena && fortAi.variant === 'gilded' && fortAi.title === 'FORT CAPTAIN' && fortAfter && fortEnd.arena === false && fortEnd.wave === 3 && fortEnd.phase === 'win' && fortEnd.reward, JSON.stringify({ fortArena, fortAi, fortAfter, fortEnd }));
+    await page.evaluate(() => { try { Extras.close('play'); } catch (e) { } });
+    await page.waitForTimeout(300);
+
+    /* live handoff 2: Dungeon Captain trigger (startCaptainArena -> openBoss -> win -> room cleared) */
+    await page.evaluate(() => { Dungeon.open({ islandId: 'thieves' }); });
+    await waitFor(() => window.Dungeon.active() && Extras.current() === 'dungeon' && Dungeon.info() && Dungeon.info().roomId >= 0, null, 8000);
+    await page.waitForTimeout(500);
+    const dStart = await page.evaluate(() => Dungeon.testCaptainArena('shadow'));
+    const dunArena = await wf(() => Minigame.arenaActive() && Minigame.arenaInfo().phase === 'play', null, 8000);
+    const dunAi = await page.evaluate(() => { const i = Minigame.arenaInfo(); const d = Dungeon.info(); return { active: Minigame.arenaActive(), variant: i.variant, biome: i.biome, title: i.title, arenaOn: d.arenaOn, room: d.roomId, roomCleared: d.roomCleared }; });
+    await shotA('dungeon-handoff');
+    await page.evaluate(() => Minigame.arenaHit(200));
+    await wf(() => Minigame.arenaInfo().phase === 'done', null, 4000);
+    await shotA('dungeon-victory');
+    await page.evaluate(() => Minigame.tap(240, 160));
+    const dunAfter = await wf(() => { const d = Dungeon.info(); return d && d.arenaOn === 0 && d.roomCleared === true && Minigame.arenaActive() === false; }, null, 7000);
+    const dunEnd = await page.evaluate(() => { const d = Dungeon.info(); return { extra: Extras.current(), arena: Minigame.arenaActive(), arenaOn: d && d.arenaOn, roomCleared: d && d.roomCleared, phase: d && d.phase }; });
+    rec.state.arena.dungeonHandoff = { dStart, dunArena, dunAi, dunAfter, dunEnd };
+    check('arena: Dungeon Captain trigger opens the boss arena and a win clears the room', dunArena && dStart && dStart.arenaOn === 1 && dunAi.variant === 'shadow' && dunAi.title === 'SHADOW CAPTAIN' && dunAi.arenaOn === 1 && dunAfter && dunEnd.arena === false && dunEnd.arenaOn === 0 && dunEnd.roomCleared === true, JSON.stringify({ dStart, dunArena, dunAi, dunAfter, dunEnd }));
+    await page.evaluate(() => { try { Dungeon.close(); } catch (e) { } });
+    await waitFor(() => !window.Dungeon.active(), null, 5000).catch(() => { });
+    await page.waitForTimeout(250);
     await page.evaluate(() => { try { Extras.close('play'); } catch (e) { } });
     await page.waitForTimeout(300);
 

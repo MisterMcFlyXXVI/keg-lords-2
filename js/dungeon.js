@@ -4961,7 +4961,7 @@
     if (!S.open) return null;
     var L = layout(), P = S.P, r = S.room;
     return {
-      open: S.open, phase: S.phase, tier: S.tier, biome: S.biome, islandId: S.islandId, islandName: S.islandName, quest: S.quest, questName: S.questName, seed: S.seed,
+      open: S.open, phase: S.phase, tier: S.tier, biome: S.biome, islandId: S.islandId, islandName: S.islandName, quest: S.quest, questName: S.questName, seed: S.seed, arenaOn: S.arenaOn || 0, arenaWin: S.arenaWin || 0,
       rooms: S.graph ? S.graph.count : 0, cleared: S.clearedCount, roomId: S.roomId, roomType: r ? r.type : '', roomTemplate: r ? r.template : '', roomTitle: r ? roomTitle(r) : '', gates: r ? !!r.gates : false,
       roomCleared: r ? !!r.cleared : false, enemies: r ? aliveEnemies(r) : 0, props: r ? r.props.filter(function (p) { return !p.dead; }).length : 0,
       kegs: r ? r.props.filter(function (p) { return !p.dead && p.type === 'keg'; }).length : 0, crates: r ? r.props.filter(function (p) { return !p.dead && p.type === 'crate'; }).length : 0,
@@ -5155,6 +5155,15 @@
     gvStill: function (sec) { if (!S.gv) resetGunState(); S.gv.stillT = sec === undefined ? 10 : sec; return S.gv.stillT; },
     gvPickup: function (type, x, y, val) { roomPickup(type, x, y, val); return S.room ? S.room.pickups.length : 0; },
     gvPickups: function () { var r = S.room; if (!r) return []; return r.pickups.map(function (p) { return { type: p.type, x: Math.round(p.x), y: Math.round(p.y) }; }); },
+    testCaptainArena: function (variant) {
+      if (!S.open || !S.room) return null;
+      var r = S.room, v = variant === 'shadow' || variant === 'ashen' ? variant : 'gilded';
+      r.cleared = false;
+      var cap = { dead: false, kind: 'captain', variant: v, x: 240, y: 150, hp: 6, maxHp: 6 };
+      r.enemies.push(cap);
+      startCaptainArena(r, cap);
+      return { arenaOn: S.arenaOn, room: S.roomId, variant: v };
+    },
     configFor: function (id, o) { return islandConfig(id, o); },
     pilots: function () { return Object.keys(PILOTS); },
     archetypes: function () { return Object.keys(ARCH); }
