@@ -764,23 +764,45 @@
     var vp = window.Viewport || {};
     return { mobile: !!vp.mobile, portrait: !!vp.portrait, vw: vp.w || 480, vh: vp.h || 320 };
   }
+  /* Portrait frame: real HUD header at the top, the 480x320 mode centred below it, a touch-tip
+     strip, then thumb-sized controls that fill the rest of the glass (no dead vertical bands). */
+  var PT = { hudH: 140, arenaY: 148, legendY: 476, legendH: 88, ctrlTop: 572 };
+  function portraitLayout() {
+    var v = vpInfo(), vw = v.vw, vh = v.vh;
+    var ctrlTop = PT.ctrlTop, ctrlBot = vh - 12;
+    var H = Math.max(180, ctrlBot - ctrlTop);
+    var gap = Math.max(8, Math.round(H * 0.03));
+    var sSide = clamp(Math.round(H * 0.48), 160, 240);
+    var rollH = clamp(Math.round(H * 0.22), 84, 116);
+    var slashH = clamp(Math.round(H * 0.28), 96, 136);
+    var fireS = clamp(Math.round(H * 0.46), 150, 224);
+    var lx = 16, lw = 228, rx = 252, rw = 216;
+    var ly0 = ctrlTop + Math.max(0, Math.floor((H - (sSide + gap + rollH)) / 2));
+    var ry0 = ctrlTop + Math.max(0, Math.floor((H - (slashH + gap + fireS)) / 2));
+    var stX = lx + Math.round((lw - sSide) / 2), frX = rx + Math.round((rw - fireS) / 2);
+    var rollY = ly0 + sSide + gap, fireY = ry0 + slashH + gap;
+    return {
+      vw: vw, vh: vh, arenaY: PT.arenaY, legendY: PT.legendY, legendH: PT.legendH,
+      stick: { x: stX, y: ly0, w: sSide, h: sSide, cx: stX + Math.round(sSide / 2), cy: ly0 + Math.round(sSide / 2), r: Math.round(sSide / 2) },
+      roll: { x: lx, y: rollY, w: lw, h: rollH, cx: lx + Math.round(lw / 2), cy: rollY + Math.round(rollH / 2) },
+      slash: { x: rx, y: ry0, w: rw, h: slashH, cx: rx + Math.round(rw / 2), cy: ry0 + Math.round(slashH / 2), r: Math.round(Math.min(rw, slashH) / 2) },
+      fire: { x: frX, y: fireY, w: fireS, h: fireS, cx: frX + Math.round(fireS / 2), cy: fireY + Math.round(fireS / 2), r: Math.round(fireS / 2) }
+    };
+  }
   function frameOf() {
     var v = vpInfo();
     if (!v.mobile) return { mobile: false, portrait: false, vw: 480, vh: 320, ox: 0, oy: 0 };
-    if (v.portrait) return { mobile: true, portrait: true, vw: v.vw, vh: v.vh, ox: 0, oy: 72 };
+    if (v.portrait) return { mobile: true, portrait: true, vw: v.vw, vh: v.vh, ox: 0, oy: PT.arenaY };
     return { mobile: true, portrait: false, vw: v.vw, vh: v.vh, ox: Math.round((v.vw - 480) / 2), oy: 0 };
   }
   /* touch controls in buffer coordinates; >=44 CSS px at 844x390 (scale ~1.22) and 390x844 (~0.81) */
   function controlsOf() {
     var f = frameOf();
     if (!f.mobile) return { mobile: false };
-    if (f.portrait) return {
-      mobile: true, portrait: true,
-      stick: { x: 24, y: 604, w: 172, h: 172, cx: 110, cy: 690, r: 86 },
-      roll: { x: 40, y: 820, w: 124, h: 74, cx: 102, cy: 857 },
-      fire: { x: 286, y: 690, w: 152, h: 152, cx: 362, cy: 766, r: 76 },
-      slash: { x: 280, y: 524, w: 156, h: 116, cx: 358, cy: 582, r: 64 }
-    };
+    if (f.portrait) {
+      var pl = portraitLayout();
+      return { mobile: true, portrait: true, stick: pl.stick, roll: pl.roll, fire: pl.fire, slash: pl.slash };
+    }
     return {
       mobile: true, portrait: false,
       stick: { x: 8, y: 164, w: 92, h: 96, cx: 54, cy: 212, r: 46 },
@@ -790,6 +812,12 @@
     };
   }
   function hudRects() {
+    var f = frameOf();
+    if (f.portrait) return {
+      boss: { x: 8, y: 6, w: 464, h: 52 },
+      player: { x: 8, y: 64, w: 262, h: 76 },
+      counter: { x: 276, y: 64, w: 196, h: 76 }
+    };
     return {
       player: { x: 6, y: 5, w: 140, h: 32 },
       boss: { x: 150, y: 5, w: 186, h: 32 },
@@ -2397,6 +2425,89 @@
     else text(ctx, 'READY', hr.counter.x + 24, hr.counter.y + 23, { color: 'steel', shadow: 'dark' });
     ctx.restore();
   }
+  /* Portrait HUD: 2x type on three opaque plates (boss / player / counter) so every label
+     reads on a phone. Coordinates are absolute buffer units; hudRects() matches this layout. */
+  function drawHudPortrait(ctx) {
+    var h = A.hero, b = A.boss, g = A.gun;
+    /* boss plate: title, phase, HP trough with phase notches, stagger and armor meters */
+    panel(ctx, 8, 6, 464, 52, 'hud');
+    R(ctx, PAL.brass, 10, 8, 460, 1);
+    text(ctx, fit(barTitle(), 300, 2), 16, 11, { color: b.state === 'stagger' ? 'brass' : 'bone', scale: 2, shadow: 'dark' });
+    text(ctx, 'PHASE ' + ['I', 'II', 'III'][clamp(b.phase, 1, 3) - 1], 464, 11, { color: 'steel', align: 'right', scale: 2, shadow: 'dark' });
+    var bx = 16, by = 28, bw = 448, bh = 10;
+    R(ctx, OUT, bx - 1, by - 1, bw + 2, bh + 2); R(ctx, '#3a1418', bx, by, bw, bh);
+    var fw = Math.round(bw * clamp(b.hp / b.maxHp, 0, 1));
+    if (fw > 0) {
+      R(ctx, '#b04a3c', bx, by, fw, bh); R(ctx, '#e0594a', bx, by, fw, 3); R(ctx, '#ffb0a0', bx, by, fw, 1);
+      dith(ctx, '#8a2a2c', bx, by + 5, fw, 5, 5);
+    }
+    R(ctx, '#14100d', bx + Math.round(bw * 0.66), by, 2, bh); R(ctx, '#14100d', bx + Math.round(bw * 0.33), by, 2, bh);
+    var sy = 42, sfw = Math.round(bw * clamp(b.stagger / 100, 0, 1));
+    R(ctx, OUT, bx - 1, sy - 1, bw + 2, 7); R(ctx, '#2a2014', bx, sy, bw, 5);
+    if (sfw > 0) { R(ctx, b.state === 'stagger' ? '#ffd166' : '#d4a84f', bx, sy, sfw, 5); R(ctx, '#fff6d8', bx, sy, sfw, 1); }
+    if (b.armor > 0) {
+      var aw = Math.round(bw * clamp(b.armor / Math.max(1, b.armorMax), 0, 1));
+      R(ctx, OUT, bx - 1, sy + 6, bw + 2, 4); R(ctx, '#20262c', bx, sy + 6, bw, 2); R(ctx, '#9aa7b2', bx, sy + 6, aw, 2);
+    }
+    if (b.state === 'stagger' || b.state === 'recover') {
+      text(ctx, b.state === 'stagger' ? 'STAGGER!' : 'PUNISH!', bx + Math.round(bw / 2), by + 1, { color: 'white', align: 'center', shadow: 'dark' });
+    }
+    /* player plate: hearts, dodge state, ammo pips and reload meter, all at 2x */
+    panel(ctx, 8, 64, 262, 76, 'hud');
+    R(ctx, PAL.brass, 10, 66, 258, 1);
+    text(ctx, 'YOU', 16, 70, { color: 'brass', scale: 2, shadow: 'dark' });
+    var ready = h.rollCd <= 0 && h.roll <= 0;
+    text(ctx, ready ? 'DODGE READY' : 'DODGE WAIT', 262, 70, { color: ready ? 'brass' : 'steel', align: 'right', scale: 2, shadow: 'dark' });
+    for (var i = 0; i < h.maxHp; i++) {
+      var hx = 16 + i * 30, hy = 90, on = i < h.hp;
+      R(ctx, OUT, hx - 2, hy - 2, 20, 18); R(ctx, on ? '#b04a3c' : '#2a1a18', hx, hy, 16, 14);
+      if (on) { R(ctx, '#e0594a', hx, hy, 16, 4); R(ctx, '#ffc2b0', hx + 2, hy + 2, 4, 3); }
+    }
+    var step = Math.max(10, Math.min(16, Math.floor(136 / Math.max(1, g.maxAmmo))));
+    var ax = 16, ay = 118;
+    for (var a = 0; a < g.maxAmmo; a++) {
+      var onA = a < g.ammo;
+      R(ctx, OUT, ax + a * step - 1, ay - 1, 10, 16);
+      R(ctx, onA ? '#d4a84f' : (h.reloading > 0 ? '#5f6b74' : '#2a2f33'), ax + a * step, ay, 8, 14);
+      if (onA) R(ctx, '#fff6d8', ax + a * step, ay, 8, 2);
+    }
+    if (h.reloading > 0) {
+      var rw = Math.round(100 * (1 - h.reloading / (g.reload + 0.15)));
+      R(ctx, OUT, 150, ay + 3, 106, 9); R(ctx, '#2a2f33', 151, ay + 4, 104, 7);
+      R(ctx, '#9aa7b2', 151, ay + 4, clamp(rw, 0, 104), 7);
+    }
+    /* counter plate: name, tool and window state */
+    panel(ctx, 276, 64, 196, 76, 'hud');
+    R(ctx, PAL.brass, 278, 66, 192, 1);
+    var tool = A.variant === 'gilded' ? 'WATER' : A.variant === 'shadow' ? 'LANTERN' : 'HEAVY COMBO';
+    var toolCol = A.variant === 'gilded' ? '#9fd8e6' : A.variant === 'shadow' ? '#e8d4ff' : '#ff8a1c';
+    var cwin = (b.state === 'stagger' || b.state === 'recover' || (b.state === 'telegraph' && Math.hypot(b.x - h.x, b.y - h.y) < 80)) && h.counterCd <= 0;
+    R(ctx, OUT, 446, 72, 18, 18); R(ctx, toolCol, 448, 74, 14, 14); R(ctx, '#ffffff', 450, 76, 4, 4); dith(ctx, '#14100d', 448, 82, 14, 5, 6);
+    text(ctx, 'COUNTER', 284, 70, { color: 'steel', scale: 2, shadow: 'dark' });
+    text(ctx, fit(tool, 150, 2), 284, 90, { color: cwin ? 'brass' : 'bone', scale: 2, shadow: 'dark' });
+    if (cwin) text(ctx, 'WINDOW!', 284, 110, { color: 'brass', scale: 2, shadow: 'dark' });
+    else if (A.variant === 'gilded' && b.armor > 0) text(ctx, 'ARMOR ' + b.armor, 284, 110, { color: 'steel', scale: 2, shadow: 'dark' });
+    else text(ctx, 'READY', 284, 110, { color: 'steel', scale: 2, shadow: 'dark' });
+  }
+  /* Portrait touch legend: parchment strip between the arena and the controls. No keyboard
+     wording: every line names the on-screen control instead of WASD / SPACE. */
+  function drawLegendPortrait(ctx) {
+    var L = PT, lx = 16, ly = L.legendY, lw = 448, lh = L.legendH;
+    panel(ctx, lx, ly, lw, lh, 'parch');
+    R(ctx, OUT, lx, ly, lw, 1); R(ctx, OUT, lx, ly + lh - 1, lw, 1); R(ctx, OUT, lx, ly, 1, lh); R(ctx, OUT, lx + lw - 1, ly, 1, lh);
+    R(ctx, PAL.brass, lx + 2, ly + 2, lw - 4, 1);
+    [[lx + 3, ly + 4], [lx + lw - 7, ly + 4], [lx + 3, ly + lh - 8], [lx + lw - 7, ly + lh - 8]].forEach(function (c2) { R(ctx, OUT, c2[0] - 1, c2[1] - 1, 6, 6); R(ctx, BRASS, c2[0], c2[1], 4, 4); PX(ctx, '#fff6d8', c2[0], c2[1]); });
+    text(ctx, 'STICK: MOVE', lx + 12, ly + 7, { color: 'ink', scale: 2, shadow: null });
+    text(ctx, 'SLASH: HIT', lx + 236, ly + 7, { color: 'ink', scale: 2, shadow: null });
+    text(ctx, 'FIRE: HOLD', lx + 12, ly + 23, { color: 'ink', scale: 2, shadow: null });
+    text(ctx, 'ROLL: DODGE', lx + 236, ly + 23, { color: 'ink', scale: 2, shadow: null });
+    R(ctx, '#b9ad94', lx + 12, ly + 41, lw - 24, 1);
+    var tip = A.variant === 'gilded' ? 'ROLL THROUGH GOLD. WATER COUNTER STRIPS BRASS ORBS.'
+      : A.variant === 'shadow' ? 'KEEP MOVING: INK SLOWS UNLESS LANTERN LIGHTS IT.'
+        : 'LURE MORTARS TO THE RIM. KEG BLASTS STAGGER ASHEN.';
+    var lines = (window.Art && Art.wrap) ? Art.wrap(tip, 35).slice(0, 2) : [tip];
+    for (var i = 0; i < lines.length; i++) text(ctx, lines[i], lx + 12, ly + 46 + i * 16, { color: 'ink', scale: 2, shadow: null });
+  }
   function drawControls(ctx, ct) {
     if (!ct.mobile) return;
     var h = A.hero, st = ct.stick;
@@ -2454,9 +2565,9 @@
     R(ctx, '#0b0e11', 0, 0, f.vw, f.vh);
     dith(ctx, '#151b20', 0, 0, f.vw, f.vh, 5);
     if (f.portrait) {
-      var y0 = f.oy + 320;
-      R(ctx, OUT, 0, y0, f.vw, 2); R(ctx, PAL.brassDk, 0, y0 + 2, f.vw, 1);
-      /* carved plank deck with brass corner brackets, like a GBA handheld bezel */
+      /* full-buffer carved plank deck + brass bezel around the centred 480x320 mode */
+      R(ctx, OUT, 0, 0, f.vw, 3); R(ctx, PAL.brassDk, 0, 2, f.vw, 1);
+      var y0 = 0;
       for (var y = y0 + 4; y < f.vh; y += 26) {
         R(ctx, '#15100c', 0, y, f.vw, 24); dith(ctx, '#241a12', 0, y, f.vw, 24, 4); R(ctx, '#2c2118', 0, y + 24, f.vw, 1);
         R(ctx, '#3a2c1e', 0, y + 23, f.vw, 1);
@@ -2465,7 +2576,7 @@
           PX(ctx, PAL.brassDk, x + 5, y + 4); PX(ctx, PAL.brassDk, x + 5, y + 20);
         }
       }
-      [[4, y0 + 6, 1, 1], [f.vw - 26, y0 + 6, -1, 1], [4, f.vh - 28, 1, -1], [f.vw - 26, f.vh - 28, -1, -1]].forEach(function (b2) {
+      [[14, f.oy - 6, 1, 1], [f.vw - 26, f.oy - 6, -1, 1], [14, f.oy + 314, 1, -1], [f.vw - 26, f.oy + 314, -1, -1]].forEach(function (b2) {
         for (var l = 0; l < 22; l++) {
           var bx3 = b2[0] + (b2[2] > 0 ? l : 21 - l), by3 = b2[1] + (b2[3] > 0 ? 0 : 21);
           R(ctx, b2[3] > 0 ? OUT : BRASS, bx3, by3, 1, b2[3] > 0 ? 2 : 1); R(ctx, b2[3] > 0 ? BRASS : OUT, bx3, by3 + 1, 1, 2);
@@ -2475,26 +2586,6 @@
         R(ctx, OUT, b2[2] > 0 ? b2[0] : b2[0] + 18, b2[3] > 0 ? b2[1] : b2[1] + 18, 4, 4);
         R(ctx, '#fff6d8', b2[2] > 0 ? b2[0] + 1 : b2[0] + 19, b2[3] > 0 ? b2[1] + 1 : b2[1] + 19, 2, 2);
       });
-      /* compact Controls Legend / Phase Tip strip between the scene and the touch deck */
-      var lx = 16, ly = y0 + 14, lw = f.vw - 32, lh = 100;
-      panel(ctx, lx, ly, lw, lh, 'parch');
-      R(ctx, OUT, lx, ly, lw, 1); R(ctx, OUT, lx, ly + lh - 1, lw, 1); R(ctx, OUT, lx, ly, 1, lh); R(ctx, OUT, lx + lw - 1, ly, 1, lh);
-      R(ctx, PAL.brass, lx + 2, ly + 2, lw - 4, 1);
-      [[lx + 3, ly + 4], [lx + lw - 7, ly + 4], [lx + 3, ly + lh - 8], [lx + lw - 7, ly + lh - 8]].forEach(function (c2) { R(ctx, OUT, c2[0] - 1, c2[1] - 1, 6, 6); R(ctx, BRASS, c2[0], c2[1], 4, 4); PX(ctx, '#fff6d8', c2[0], c2[1]); });
-      text(ctx, 'CONTROLS', lx + 14, ly + 8, { color: 'ink', shadow: null });
-      R(ctx, '#8a6a22', lx + 78, ly + 11, lw - 96, 1);
-      text(ctx, 'MOVE  STICK / WASD', lx + 14, ly + 22, { color: 'ink', shadow: null });
-      text(ctx, 'FIRE  J / Z OR HOLD FIRE', lx + 232, ly + 22, { color: 'ink', shadow: null });
-      text(ctx, 'SLASH / COUNTER  K / X', lx + 14, ly + 36, { color: 'ink', shadow: null });
-      text(ctx, 'ROLL  SPACE / SHIFT', lx + 232, ly + 36, { color: 'ink', shadow: null });
-      R(ctx, '#b9ad94', lx + 14, ly + 49, lw - 28, 1);
-      text(ctx, 'PHASE TIP', lx + 14, ly + 55, { color: 'red', shadow: null });
-      var tip = A.variant === 'gilded' ? 'ROLL THROUGH GOLD. WATER COUNTER STRIPS BRASS ORBS.'
-        : A.variant === 'shadow' ? 'KEEP MOVING: INK SLOWS UNLESS LANTERN LIGHTS IT.'
-          : 'LURE MORTARS TO THE RIM. KEG BLASTS STAGGER ASHEN.';
-      text(ctx, fit(tip, lw - 112, 1), lx + 84, ly + 55, { color: 'ink', shadow: null });
-      text(ctx, 'PHASE 2 DROPS POWDER KEGS. PHASE 3 CRACKS THE FLOOR.', lx + 14, ly + 71, { color: 'ink', shadow: null });
-      text(ctx, 'KEG BLASTS ALWAYS STAGGER THE CAPTAIN. SLASH IN THE WINDOW!', lx + 14, ly + 84, { color: 'ink', shadow: null });
     } else if (f.ox > 0) {
       R(ctx, '#15100c', 0, 0, f.ox, f.vh); dith(ctx, '#241a12', 0, 0, Math.max(0, f.ox - 4), f.vh, 4);
       for (var ly = 0; ly < f.vh; ly += 26) R(ctx, '#1c1410', 0, ly, Math.max(0, f.ox - 4), 1);
@@ -2574,7 +2665,8 @@
     }
     ctx.restore();
     R(ctx, OUT, f.ox - 2, f.oy - 2, 484, 2); R(ctx, OUT, f.ox - 2, f.oy + 320, 484, 2); R(ctx, OUT, f.ox - 2, f.oy, 2, 320); R(ctx, OUT, f.ox + 480, f.oy, 2, 320);
-    drawHud(ctx, f.ox, f.oy);
+    if (f.portrait) { drawHudPortrait(ctx); drawLegendPortrait(ctx); }
+    else drawHud(ctx, f.ox, f.oy);
     var ct = controlsOf();
     if (ct.mobile) drawControls(ctx, ct);
     if (A.phase === 'in' || A.phase === 'out') {
@@ -2601,8 +2693,10 @@
     var f = frameOf(), hr = hudRects(), ct = controlsOf(), errs = [], list = [], ctrl = [];
     var keys = ['player', 'boss', 'counter'], i, j;
     var floor = { k: 'floor', x: AR.X + f.ox, y: AR.Y + f.oy, w: AR.W, h: AR.H };
+    /* portrait HUD plates are placed in absolute buffer units (not mode-local) */
+    var hox = f.portrait ? 0 : f.ox, hoy = f.portrait ? 0 : f.oy;
     for (i = 0; i < keys.length; i++) {
-      var r = { k: keys[i], x: hr[keys[i]].x + f.ox, y: hr[keys[i]].y + f.oy, w: hr[keys[i]].w, h: hr[keys[i]].h };
+      var r = { k: keys[i], x: hr[keys[i]].x + hox, y: hr[keys[i]].y + hoy, w: hr[keys[i]].w, h: hr[keys[i]].h };
       list.push(r);
       if (r.x < 0 || r.x + r.w > f.vw || r.y < 0 || r.y + r.h > f.vh) errs.push(keys[i] + ' outside buffer');
       if (overlap(r, floor)) errs.push(keys[i] + ' overlaps the arena floor');

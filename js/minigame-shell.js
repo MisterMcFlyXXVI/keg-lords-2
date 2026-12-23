@@ -387,7 +387,7 @@
     text(ctx, rk, TITLE.x + TITLE.w - 7, TITLE.y + 8, { color: 'steel', align: 'right', shadow: 'dark' });
   }
   function hintText() {
-    if (S.arenaOn) return S.phase === 'done' ? 'TAP TO CLOSE' : 'MOVE WASD. FIRE J. SLASH / COUNTER K. ROLL SPACE.';
+    if (S.arenaOn) return S.phase === 'done' ? 'TAP TO CLOSE' : 'STICK: MOVE. FIRE: SHOOT. SLASH: COUNTER. ROLL: DODGE.';
     if (S.phase === 'done') return 'TAP TO CLOSE';
     if (S.kind === 'dig') return 'TAP WHEN THE MARKER CROSSES THE GOLD SWEET SPOT';
     if (S.kind === 'vault') return 'TAP A RING. [A/D] PICKS, [Z] TURNS IT. SET EVERY RUNE NORTH.';

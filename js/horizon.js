@@ -357,8 +357,10 @@
     if (o && o.w) {
       /* mobile watch-voyage cuts: the cloud rides the sea horizon at the boat's own view width and
          slides across as the bow turns toward it, so the omen stays in view on phones */
-      var vw = o.w, hz = o.horizon || 100, sc2 = clamp(1.1 - d / (cell() * SCALE_R), 0.45, 0.95);
-      var x2 = clamp((o.cx || vw / 2) + rel / (Math.PI / 2) * vw * 0.4, 70, vw - 70), y2 = Math.round(hz + (o.dy || 40) + Math.sin(t * 0.8) * 1);
+      var vw = o.w, hz = o.horizon || 100, sc2 = clamp(1.1 - d / (cell() * SCALE_R), o.scMin || 0.45, o.scMax || 0.95);
+      /* optional x0/x1 keep the cloud inside an uncovered sky window (landscape deck HUD inset) */
+      var xlo = o.x0 !== undefined ? o.x0 : 70, xhi = o.x1 !== undefined ? o.x1 : vw - 70;
+      var x2 = clamp((o.cx || vw / 2) + rel / (Math.PI / 2) * vw * 0.4, xlo, Math.max(xlo, xhi)), y2 = Math.round(hz + (o.dy || 40) + Math.sin(t * 0.8) * 1);
       vaporPuffs(ctx, e.kind, Math.round(x2), y2, sc2, t, 0.5);
       drawCloud(ctx, e.kind, Math.round(x2), y2, sc2, t);
       ctx.globalAlpha = 0.5; R(ctx, 0, hz - 1, vw, 1, K.col); ctx.globalAlpha = 1;

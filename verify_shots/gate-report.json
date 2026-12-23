@@ -1,7 +1,7 @@
 {
-  "gate": "keg-lords-v217",
-  "generatedAt": "2026-12-20T18:13:53.170Z",
-  "url": "http://127.0.0.1:44733",
+  "gate": "keg-lords-v256",
+  "generatedAt": "2026-12-23T19:43:41.552Z",
+  "url": "http://127.0.0.1:40233",
   "viewports": {
     "390x844": {
       "name": "390x844",
@@ -44,7 +44,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "IRONBESS"
+          "detail": "DOG-EARED JACK"
         },
         {
           "name": "Captain left/right arrows present >= 44 CSS px",
@@ -59,7 +59,7 @@
         {
           "name": "Captain arrow advances selection",
           "ok": true,
-          "detail": "sel 0 -> 1 SEAWRACK"
+          "detail": "sel 0 -> 1 CUTLASS KATE"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -114,7 +114,7 @@
         {
           "name": "Curtain closes over the old beat before the swap",
           "ok": true,
-          "detail": "{\"beat\":1,\"trans\":0.19}"
+          "detail": "{\"beat\":1,\"trans\":0.13}"
         },
         {
           "name": "Tap advances cutscene to beat 2",
@@ -174,7 +174,7 @@
         {
           "name": "Cutscene beat 3 paints varied pixel art",
           "ok": true,
-          "detail": "colour buckets=192"
+          "detail": "colour buckets=193"
         },
         {
           "name": "A key advances cutscene to beat 4",
@@ -274,7 +274,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.67"
+          "detail": "dur=24 step=0.7"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -284,7 +284,7 @@
         {
           "name": "SKIP transitions to live full-sail",
           "ok": true,
-          "detail": "{\"sail\":2,\"speed\":167}"
+          "detail": "{\"sail\":2,\"speed\":165}"
         },
         {
           "name": "Touch helm controls visible after cast-off",
@@ -364,7 +364,7 @@
         {
           "name": "Minigame launches from hotspot DIG",
           "ok": true,
-          "detail": "{\"active\":true,\"kind\":\"dig\",\"phase\":\"in\",\"name\":\"PLUNDER VALLEY BURIED CACHE\",\"tier\":1}"
+          "detail": "{\"active\":true,\"kind\":\"dig\",\"phase\":\"play\",\"name\":\"PLUNDER VALLEY BURIED CACHE\",\"tier\":1}"
         },
         {
           "name": "Minigame closes back to diorama",
@@ -374,7 +374,7 @@
         {
           "name": "Explore Trail opens scroll overlay",
           "ok": true,
-          "detail": "{\"state\":\"extra\",\"active\":true,\"legs\":3,\"leg\":null,\"hasCur\":true,\"hot\":4}"
+          "detail": "{\"state\":\"extra\",\"active\":true,\"legs\":3,\"leg\":null,\"hasCur\":true,\"hot\":3}"
         },
         {
           "name": "Trail overlay closes",
@@ -384,7 +384,7 @@
         {
           "name": "Commendations NEXT pager >= 44 CSS px",
           "ok": true,
-          "detail": "{\"w\":121.875,\"h\":45.489894128970164}"
+          "detail": "{\"w\":121.875,\"h\":48.73917228103946}"
         },
         {
           "name": "Commendations NEXT pager moves to the next page",
@@ -435,7 +435,7 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "IRONBESS"
+          "name": "DOG-EARED JACK"
         },
         "captainArrow": {
           "sel": 1,
@@ -452,7 +452,7 @@
             "greybeard-bosun",
             "wrapped-scout"
           ],
-          "name": "SEAWRACK",
+          "name": "CUTLASS KATE",
           "costume": {
             "n": 10,
             "male": 5,
@@ -491,7 +491,7 @@
           "state": "play",
           "mode": "sail",
           "sail": 2,
-          "speed": 167,
+          "speed": 165,
           "dpad": "grid",
           "ab": "block",
           "overflow": true
@@ -522,7 +522,7 @@
         "minigame": {
           "active": true,
           "kind": "dig",
-          "phase": "in",
+          "phase": "play",
           "name": "PLUNDER VALLEY BURIED CACHE",
           "tier": 1
         },
@@ -533,12 +533,12 @@
           "legs": 3,
           "leg": null,
           "hasCur": true,
-          "hot": 4
+          "hot": 3
         },
         "commend": {
           "down": {
             "w": 121.875,
-            "h": 45.489894128970164
+            "h": 48.73917228103946
           },
           "before": 0,
           "after": 5
@@ -597,7 +597,7 @@
         {
           "name": "Captain generator opens",
           "ok": true,
-          "detail": "SALTMAW"
+          "detail": "HALF-HITCH"
         },
         {
           "name": "Captain left/right arrows present >= 44 CSS px",
@@ -612,7 +612,7 @@
         {
           "name": "Captain arrow advances selection",
           "ok": true,
-          "detail": "sel 0 -> 1 CUTLASS KATE"
+          "detail": "sel 0 -> 1 SEAWRACK"
         },
         {
           "name": "Captain confirm hotspot present",
@@ -787,7 +787,7 @@
         {
           "name": "Cast-off runs with 24s timeline",
           "ok": true,
-          "detail": "dur=24 step=0.65"
+          "detail": "dur=24 step=0.7"
         },
         {
           "name": "Cast-off SKIP target >= 44 CSS px",
@@ -797,7 +797,7 @@
         {
           "name": "SKIP transitions to live full-sail",
           "ok": true,
-          "detail": "{\"sail\":2,\"speed\":171}"
+          "detail": "{\"sail\":2,\"speed\":165}"
         },
         {
           "name": "Touch helm controls visible after cast-off",
@@ -877,7 +877,7 @@
         {
           "name": "Minigame launches from hotspot DIG",
           "ok": true,
-          "detail": "{\"active\":true,\"kind\":\"dig\",\"phase\":\"in\",\"name\":\"PLUNDER VALLEY BURIED CACHE\",\"tier\":1}"
+          "detail": "{\"active\":true,\"kind\":\"dig\",\"phase\":\"play\",\"name\":\"PLUNDER VALLEY BURIED CACHE\",\"tier\":1}"
         },
         {
           "name": "Minigame closes back to diorama",
@@ -887,7 +887,7 @@
         {
           "name": "Explore Trail opens scroll overlay",
           "ok": true,
-          "detail": "{\"state\":\"extra\",\"active\":true,\"legs\":3,\"leg\":null,\"hasCur\":true,\"hot\":4}"
+          "detail": "{\"state\":\"extra\",\"active\":true,\"legs\":3,\"leg\":null,\"hasCur\":true,\"hot\":3}"
         },
         {
           "name": "Trail overlay closes",
@@ -946,7 +946,7 @@
         },
         "captain": {
           "state": "pirates",
-          "name": "SALTMAW"
+          "name": "HALF-HITCH"
         },
         "captainArrow": {
           "sel": 1,
@@ -963,7 +963,7 @@
             "greybeard-bosun",
             "wrapped-scout"
           ],
-          "name": "CUTLASS KATE",
+          "name": "SEAWRACK",
           "costume": {
             "n": 10,
             "male": 5,
@@ -1002,7 +1002,7 @@
           "state": "play",
           "mode": "sail",
           "sail": 2,
-          "speed": 171,
+          "speed": 165,
           "dpad": "grid",
           "ab": "block",
           "overflow": true
@@ -1033,7 +1033,7 @@
         "minigame": {
           "active": true,
           "kind": "dig",
-          "phase": "in",
+          "phase": "play",
           "name": "PLUNDER VALLEY BURIED CACHE",
           "tier": 1
         },
@@ -1044,7 +1044,7 @@
           "legs": 3,
           "leg": null,
           "hasCur": true,
-          "hot": 4
+          "hot": 3
         },
         "commend": {
           "down": {

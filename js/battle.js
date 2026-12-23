@@ -1869,6 +1869,142 @@
     }
   }
 
+  /* Portrait battle HUD (390x844 and taller): 2x type on opaque plates that fill the dead sky
+     above the centred 480x320 action band. Absolute buffer coordinates, recorded in B.hudRects. */
+  var HUDP_H = 244;
+  var HP = {
+    sos: { x: 8, y: 6, w: 272, h: 46 },
+    counter: { x: 286, y: 6, w: 186, h: 46 },
+    boss: { x: 8, y: 56, w: 464, h: 40 },
+    status: { x: 8, y: 100, w: 464, h: 36 },
+    hull: { x: 8, y: 142, w: 224, h: 40 },
+    keg: { x: 240, y: 142, w: 232, h: 40 },
+    ammo: { x: 8, y: 188, w: 464, h: 56 }
+  };
+  function pTapH() {
+    var cssY = 1;
+    try {
+      var scr = document.getElementById('screen'), rc = scr ? scr.getBoundingClientRect() : null;
+      if (rc && rc.height && window.Viewport && Viewport.h) cssY = rc.height / Viewport.h;
+    } catch (e) { }
+    return Math.max(56, Math.ceil(46 / Math.max(0.2, cssY)));
+  }
+  function pBar(ctx, x, y, w, h, frac, col, hi) {
+    ctx.fillStyle = '#14100d'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+    ctx.fillStyle = '#231b14'; ctx.fillRect(x, y, w, h);
+    var fw = Math.max(0, Math.round(w * Math.max(0, Math.min(1, frac))));
+    if (fw > 0) {
+      ctx.fillStyle = col; ctx.fillRect(x, y, fw, h);
+      ctx.fillStyle = hi; ctx.fillRect(x, y, fw, Math.min(2, h));
+      ctx.fillStyle = '#14100d'; ctx.fillRect(x + fw, y, 1, h);
+    }
+  }
+  function drawHudPortrait(ctx) {
+    var boss = B.v.boss || { hp: 0, maxHp: 1 };
+    var frac = Math.max(0, Math.min(1, boss.hp / (boss.maxHp || 1)));
+    var blink = Math.sin(B.banner * 9) > 0;
+    var fit = Viewport.fitText, toes = myStation();
+    var tapH = pTapH();
+    B.hudP = { sos: HP.sos, counter: HP.counter, boss: HP.boss, status: HP.status, hull: HP.hull, keg: HP.keg, ammo: HP.ammo };
+    B.hudRects = B.hudP;
+    /* SOS / boss name plate */
+    Art.panel(ctx, HP.sos.x, HP.sos.y, HP.sos.w, HP.sos.h, 'parch');
+    Art.text(ctx, fit('[!] CREW SOS', 142, 2), 16, 11, { color: blink ? 'red' : 'ink', scale: 2, shadow: null });
+    var defenders = Crew.defendersOf(B.v.id).length;
+    Art.text(ctx, fit(defenders + ' AT GUNS', 108, 2), 272, 11, { color: 'ink', align: 'right', scale: 2, shadow: null });
+    Art.text(ctx, fit(B.bossName, 256, 2), 16, 29, { color: 'brown', scale: 2, shadow: null });
+    /* counter plate: label, cooldown readout and charge bar */
+    var bLabel = braceLabel();
+    var bCd = B.captain === 'gilded' ? B.waterCd : B.captain === 'shadow' ? B.lanternCd : B.braceCd;
+    var bMax = B.captain === 'gilded' ? 9 : B.captain === 'shadow' ? 8 : 3;
+    Art.panel(ctx, HP.counter.x, HP.counter.y, HP.counter.w, HP.counter.h, 'dark');
+    Art.text(ctx, fit(bLabel, 110, 2), 294, 11, { color: bCd > 0 ? 'grey' : 'white', scale: 2, shadow: null });
+    Art.text(ctx, bCd > 0 ? Math.ceil(bCd) + 'S' : 'READY', 464, 11, { color: bCd > 0 ? 'steel' : 'brass', align: 'right', scale: 2, shadow: null });
+    pBar(ctx, 294, 34, 170, 8, bCd > 0 ? 1 - bCd / bMax : 1, (B.braceT > 0 || B.capRust > 0 || B.capLit > 0) ? '#d4a84f' : '#2a9d8f', '#fff6d8');
+    /* boss health plate */
+    var bTitle = B.captain ? B.bossName : B.bossType === 'kraken' ? 'THE KRAKEN' : B.bossType === 'megalodon' ? B.bossName : 'SKELETON SLOOP';
+    Art.panel(ctx, HP.boss.x, HP.boss.y, HP.boss.w, HP.boss.h, 'dark');
+    Art.text(ctx, fit(bTitle, 286, 2), 16, 61, { color: 'teal', scale: 2, shadow: null });
+    Art.text(ctx, Math.max(0, Math.ceil(boss.hp)) + '/' + boss.maxHp, 464, 61, { color: 'gold', align: 'right', scale: 2, shadow: null });
+    var bk = frac > 0.5 ? ['#5fae4a', '#b6e39a'] : frac > 0.22 ? ['#d4a84f', '#fff0b8'] : ['#e07a2a', '#ffd0a0'];
+    pBar(ctx, 16, 80, 448, 10, frac, bk[0], bk[1]);
+    /* status / cue plate: same cue grammar as the in-band HUD */
+    var cue = null;
+    if (B.captain === 'ashen') {
+      if (B.fire > 0) cue = { label: 'FIRE!', col: blink ? 'red' : 'gold', right: Math.round(B.fire) + '%', bar: Math.min(1, B.fire / 100) };
+      else cue = { label: B.ashOpen > 0 ? '[A] CUTLASS COMBO -35' : 'FIRE OUT', col: 'teal', right: B.ashOpen > 0 ? 'BOARD!' : 'DECK SAFE', bar: 0 };
+    } else if (B.captain === 'gilded' && B.capRust > 0) {
+      cue = { label: 'SOAKED - GOLD RUSTS', col: 'teal', right: Math.ceil(B.capRust) + 'S', bar: 0 };
+    } else if (B.captain === 'shadow' && B.capLit > 0) {
+      cue = { label: 'LANTERN LIT - SHADOW BURNS', col: 'gold', right: Math.ceil(B.capLit) + 'S', bar: 0 };
+    } else if (B.bossType === 'megalodon' && B.bossPhase === 'submerge') {
+      cue = { label: 'FIN LOCK ' + laneName(B.megLane) + ' - BRACE [B]', col: 'gold', right: Math.max(0, 1.5 - B.bossT).toFixed(1) + 'S', bar: 0 };
+    } else if (B.bossType === 'megalodon' && B.bossPhase === 'charge') {
+      cue = { label: 'JAW OPEN! AIM ' + laneName(B.megLane), col: 'gold', right: 'FIRE [A]', bar: 0 };
+    } else if (B.bossType === 'megalodon' && B.bossPhase === 'stunned') {
+      cue = { label: 'STAGGERED! BELLY OPEN', col: 'gold', right: 'FIRE [A]', bar: 0 };
+    } else if (B.bossType === 'kraken' && B.tentacles) {
+      var pinNow = B.pinShown || !!(window.Ammo && Ammo.bound && Ammo.bound() > 0);
+      cue = { label: pinNow ? 'PINNED! TENTACLE HELD' : 'TENTACLE CURL - CUT IT [A]', col: pinNow ? 'bone' : 'teal', right: 'BRACE [B]', bar: 0 };
+    } else if (B.bossType === 'skelly_sloop' && (B.bossPhase === 'fuse' || B.bossPhase === 'volley')) {
+      cue = { label: 'VOLLEY ' + laneName(B.volleyLane) + ' INCOMING', col: 'teal', right: B.braceT > 0 ? 'BRACED' : 'BRACE [B]', bar: 0 };
+    } else if (B.keg) {
+      cue = { label: 'KEG IN LANE ' + (B.keg.lane + 1), col: 'green', right: 'AIM + FIRE [A]', bar: 0 };
+    }
+    Art.panel(ctx, HP.status.x, HP.status.y, HP.status.w, HP.status.h, 'dark');
+    if (cue) {
+      var rt = String(cue.right || ''), rtw = Art.textWidth ? Art.textWidth(rt, 2) : rt.length * 12;
+      Art.text(ctx, fit(cue.label, 438 - rtw, 2), 16, 108, { color: cue.col, scale: 2, shadow: null });
+      if (rt) Art.text(ctx, rt, 464, 108, { color: cue.col, align: 'right', scale: 2, shadow: null });
+      if (cue.bar) pBar(ctx, 16, 126, 448, 5, cue.bar, '#e07a2a', '#ffd0a0');
+    } else {
+      Art.text(ctx, fit(toes === 'center' ? 'CENTRE: REPAIR THE HULL' : 'TAP PORT / CENTRE / STARBOARD TO AIM', 448, 2), 16, 111, { color: 'steel', scale: 2, shadow: null });
+    }
+    /* hull plate */
+    var hull = boss.sloopHp || 0, maxHull = boss.maxSloopHp || 100;
+    var hf = Math.max(0, Math.min(1, hull / maxHull));
+    Art.panel(ctx, HP.hull.x, HP.hull.y, HP.hull.w, HP.hull.h, 'dark');
+    Art.text(ctx, 'HULL', 16, 148, { color: 'teal', scale: 2, shadow: null });
+    Art.text(ctx, Math.max(0, Math.ceil(hull)) + '/' + maxHull, 224, 148, { color: hf < 0.35 ? 'red' : 'bone', align: 'right', scale: 2, shadow: null });
+    var hk = hf > 0.5 ? ['#3fb6cf', '#c8f6ff'] : hf > 0.25 ? ['#d4a84f', '#fff0b8'] : ['#e07a2a', '#ffd0a0'];
+    pBar(ctx, 16, 168, 208, 8, hf, hk[0], hk[1]);
+    /* keg chip: a live touch action (no keyboard token) whenever the crow's nest holds kegs */
+    var kegs = window.Arc ? Arc.kegs() : 0;
+    Art.panel(ctx, HP.keg.x, HP.keg.y, HP.keg.w, HP.keg.h, 'parch');
+    if (kegs > 0) {
+      Art.text(ctx, 'FIRE KEG', 248, 155, { color: 'red', scale: 2, shadow: null });
+      Art.text(ctx, fit((Arc.kegFmt ? Arc.kegFmt(kegs) : String(kegs)) + ' IN NEST', 120, 2), 464, 155, { color: 'brown', align: 'right', scale: 2, shadow: null });
+      B.barHits.push({ x: HP.keg.x - (B.ox || 0), y: (188 - tapH) - (B.oy || 0), w: HP.keg.w, h: tapH, act: 'keg' });
+    } else {
+      Art.text(ctx, 'KEG NEST', 248, 155, { color: 'brown', scale: 2, shadow: null });
+      Art.text(ctx, 'EMPTY', 464, 155, { color: 'ink', align: 'right', scale: 2, shadow: null });
+    }
+    /* ammo plate: loaded shot + three drum chips at 2x; tap the plate to cycle the shot */
+    Art.panel(ctx, HP.ammo.x, HP.ammo.y, HP.ammo.w, HP.ammo.h, 'dark');
+    if (window.Ammo) {
+      var t = Ammo.get(), types = Ammo.TYPES;
+      ctx.fillStyle = '#14100c'; ctx.fillRect(15, 197, 16, 16);
+      ctx.fillStyle = '#d4a84f'; ctx.fillRect(16, 197, 14, 2);
+      ctx.fillStyle = t.cool; ctx.fillRect(16, 199, 14, 12);
+      ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(16, 199, 14, 2);
+      Art.text(ctx, fit(t.name, 300, 2), 40, 197, { color: 'white', scale: 2, shadow: null });
+      var burn = (Ammo.burnLeft ? Ammo.burnLeft() : 0), bound = (Ammo.bound ? Ammo.bound() : 0);
+      var hintTxt = burn > 0 ? 'BURNING ' + Math.ceil(burn) + 'S' : bound > 0 ? 'RIGGED ' + Math.ceil(bound) + 'S' : 'TAP: SWAP';
+      Art.text(ctx, hintTxt, 464, 197, { color: burn > 0 ? 'gold' : 'teal', align: 'right', scale: 2, shadow: null });
+      var chips = types.length - 1, chipW = Math.floor((448 - 6 * Math.max(0, chips - 1)) / Math.max(1, chips));
+      for (var i = 0; i < chips; i++) {
+        var q = types[i + 1], n = (Ammo.stock ? (Ammo.stock(q.id) | 0) : 0), sel = (t.id === q.id);
+        var cx = 16 + i * (chipW + 6), cy = 220;
+        ctx.fillStyle = '#14100c'; ctx.fillRect(cx - 1, cy - 1, chipW + 2, 24);
+        ctx.fillStyle = sel ? '#2f5566' : '#16242c'; ctx.fillRect(cx, cy, chipW, 22);
+        if (sel) { ctx.fillStyle = '#d4a84f'; ctx.fillRect(cx, cy, chipW, 2); ctx.fillRect(cx, cy + 20, chipW, 2); }
+        else { ctx.fillStyle = '#243844'; ctx.fillRect(cx, cy, chipW, 2); }
+        Art.text(ctx, q.short + ' ' + n, cx + (chipW >> 1), cy + 4, { color: n > 0 ? (sel ? 'gold' : 'bone') : 'steel', align: 'center', scale: 2, shadow: null });
+      }
+    }
+    B.barHits.push({ x: HP.ammo.x - (B.ox || 0), y: HP.ammo.y - (B.oy || 0), w: HP.ammo.w, h: Math.max(HP.ammo.h, tapH), act: 'ammo' });
+  }
+
   /* ---- top-docked SOS / result ribbons: the same compact ribbon grammar as the Group A horizon frays ---- */
   function drawRibbonAt(ctx, vw, vh, spec) {
     if (!(window.Horizon && Horizon.ribbon)) return null;
@@ -1930,11 +2066,17 @@
     /* Portrait fights keep room under the 480x320 action band for the command bar: when the centred band
        would push the bar into the D-pad / A-B pads (375x667, 360x640, 390x844), raise the band just enough
        that the bar docks between the band and the pads instead of covering either one. */
+    var portHud = false;
     if (B.phase === 'fight' && window.Viewport && Viewport.portrait) {
       var padTopB = padTopBuffer();
       if (padTopB != null) {
-        var needOy = Math.floor(padTopB - 6 - 132 - 8 - H);   /* 132 = portrait bar height (6+56+8+56+6) */
-        if (needOy < oy) oy = Math.max(0, needOy);
+        var barTopB = padTopB - 6 - 132;                    /* 132 = portrait bar height (6+56+8+56+6) */
+        var needOy = Math.floor(barTopB - 8 - H);
+        if (needOy >= HUDP_H + 6) {
+          /* the 2x portrait HUD fits above the band: centre the action between HUD and command bar */
+          portHud = true;
+          oy = Math.max(HUDP_H + 6, Math.min(needOy, Math.round((HUDP_H + barTopB - H) / 2)));
+        } else if (needOy < oy) oy = Math.max(0, needOy);
       }
     }
     B.ox = ox; B.oy = oy;
@@ -2051,8 +2193,10 @@
     if (B.hitFlash > 0) ctx.drawImage(SPR.flash[B.hitFlash > 0.22 ? 2 : 1], 0, 0);
     if (B.braceT > 0) ctx.drawImage(SPR.brace, 0, 0);
     /* HUD stays inside the 480x320 band; the intro / result ribbons dock at the top of the buffer */
-    if (B.phase === 'fight') drawHUD(ctx);
+    if (B.phase === 'fight' && !portHud) drawHUD(ctx);
     ctx.restore();
+    /* portrait HUD header fills the sky above the centred band (2x labels, touch chips only) */
+    if (B.phase === 'fight' && portHud) drawHudPortrait(ctx);
     /* portrait touch command bar docks in the deck strip below the 480x320 action band */
     if (B.phase === 'fight' && window.Viewport && Viewport.mobile) {
       var pLay = commandBarLayout();
