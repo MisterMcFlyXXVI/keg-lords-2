@@ -220,7 +220,8 @@
     wipe: 0, wipeIn: true, name: '', sub: '', tier: 0, region: 'shore',
     reward: 0, paid: 0, curse: null, variant: 'gilded', lord: false,
     misses: 0, hit: false, msg: '', aims: [], parts: [], resultCp: null, flash: 0,
-    d: null, v: null, l: null, u: null, press: null
+    d: null, v: null, l: null, u: null, press: null,
+    opts: null, host: 'self', arenaOn: false
   };
   var onWin = null, onLose = null, onClose = null;
 
@@ -258,7 +259,8 @@
     opts = opts || {};
     S.open = true; S.phase = 'in'; S.t = 0; S.stop = 0; S.shake = 0;
     S.wipe = 0; S.wipeIn = true;
-    S.kind = opts.kind === 'lock' ? 'lock' : opts.kind === 'vault' ? 'vault' : opts.kind === 'duel' ? 'duel' : 'dig';
+    S.kind = opts.kind === 'lock' ? 'lock' : opts.kind === 'vault' ? 'vault' : (opts.kind === 'duel' || opts.kind === 'boss') ? 'duel' : 'dig';
+    S.opts = opts; S.host = opts.host || 'self'; S.arenaOn = false;
     S.name = opts.name || 'ISLAND CHALLENGE';
     S.tier = clamp(opts.tier | 0, 0, 4);
     S.region = REGION_KEYS[opts.region] ? opts.region : 'shore';
@@ -277,8 +279,29 @@
     else openDuel();
   }
   function close() {
+    if (S.arenaOn && window.BossArena) { try { BossArena.close(); } catch (e) { } }
+    S.arenaOn = false; S.host = 'self';
     S.open = false; S.phase = 'closed'; S.aims = []; S.parts = [];
     S.d = null; S.v = null; S.l = null; S.u = null;
+  }
+  function syncArena() {
+    if (!window.BossArena) return;
+    var st = BossArena.state(); if (!st) return;
+    S.phase = st.phase; S.t = st.t; S.hit = !!st.hit; S.paid = st.paid || 0; S.msg = st.msg || '';
+    if (st.hero && st.boss) {
+      S.u = {
+        hp: st.hero.hp, foe: st.boss.phase === 1 ? 3 : st.boss.phase === 2 ? 2 : 1,
+        phase: st.boss.state, atk: st.boss.atk, stagger: st.boss.stun, hits: st.stats.dealt,
+        parries: st.stats.parries, dodges: st.stats.rolls, whiffs: 0, call: '', callT: 0, callCol: 'brass'
+      };
+    }
+  }
+  function openBoss(opts) {
+    var o = {}, k;
+    opts = opts || {};
+    for (k in opts) if (opts.hasOwnProperty(k)) o[k] = opts[k];
+    o.kind = 'boss'; o.host = opts.host || 'extras';
+    open(o);
   }
   function finishWin() {
     if (S.phase === 'done' || S.phase === 'out') return;
@@ -364,6 +387,7 @@
     text(ctx, rk, TITLE.x + TITLE.w - 7, TITLE.y + 8, { color: 'steel', align: 'right', shadow: 'dark' });
   }
   function hintText() {
+    if (S.arenaOn) return S.phase === 'done' ? 'TAP TO CLOSE' : 'MOVE WASD. FIRE J. SLASH / COUNTER K. ROLL SPACE.';
     if (S.phase === 'done') return 'TAP TO CLOSE';
     if (S.kind === 'dig') return 'TAP WHEN THE MARKER CROSSES THE GOLD SWEET SPOT';
     if (S.kind === 'vault') return 'TAP A RING. [A/D] PICKS, [Z] TURNS IT. SET EVERY RUNE NORTH.';
@@ -1760,6 +1784,32 @@
     return frames;
   }
   function openDuel() {
+    if (window.BossArena) {
+      S.arenaOn = true;
+      var ao = S.opts || {};
+      BossArena.open({
+        variant: S.variant, region: S.region, biome: ao.biome || '', name: ao.name || '',
+        lord: S.lord, tier: S.tier, reward: S.reward, host: S.host
+      }, {
+        onWin: function () {
+          var paid = 0;
+          if (onWin) { try { paid = onWin(S); } catch (e) { } }
+          S.paid = paid || S.reward; S.hit = true;
+          return S.paid;
+        },
+        onLose: function () {
+          S.hit = false;
+          if (onLose) { try { onLose(S); } catch (e) { } }
+        },
+        onClose: function () {
+          S.open = false; S.phase = 'closed'; S.arenaOn = false; S.u = null; S.aims = []; S.parts = [];
+          var cb = onClose; onClose = null;
+          if (cb) { try { cb(); } catch (e) { } }
+        }
+      });
+      syncArena();
+      return;
+    }
     S.u = {
       hp: 3, foe: 3, phase: 'idle', t: 0, atk: 'slash', window: 0,
       stagger: 0, hits: 0, parries: 0, dodges: 0, whiffs: 0,
@@ -2342,6 +2392,7 @@
     }
   }
   function duelDraw(ctx) {
+    if (S.arenaOn && window.BossArena) { BossArena.draw(ctx); S.aims = BossArena.aims(); return; }
     drawDuelScene(ctx, V, { mobile: false, portrait: false });
     drawDuelHud(ctx, V, { mobile: false, portrait: false });
     S.aims = [{ x: V.x + 40, y: V.y + 40, w: V.w - 80, h: V.h - 50 }];
@@ -2455,6 +2506,7 @@
     if (Math.floor(S.t * 3) % 2) { R(ctx, PAL.brassDk, cx - 5, btnY + btnH + 8, 11, 2); PX(ctx, PAL.brassDk, cx - 1, btnY + btnH + 10); }
   }
   function drawDuelMobile(ctx) {
+    if (S.arenaOn && window.BossArena) { BossArena.draw(ctx); S.aims = BossArena.aims(); return; }
     var portrait = MV.portrait, w = MV.vw, h = MV.vh;
     ctx.clearRect(0, 0, w, h);
     var rc = { x: 0, y: 0, w: w, h: h };
@@ -2537,6 +2589,7 @@
   /* ---------------------------------------------------------------- loop */
   function update(dt) {
     if (!S.open) return;
+    if (S.arenaOn && window.BossArena) { BossArena.update(dt); syncArena(); return; }
     /* a long frame must never skip a parry window or a falling note */
     if (dt > 0.05) dt = 0.05;
     /* hit-stop: 1-3 frozen frames with the shake peak held, then the game resumes */
@@ -3043,6 +3096,12 @@
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
     metrics();
+    if (S.arenaOn && window.BossArena) {
+      ctx.clearRect(0, 0, MV.vw, MV.vh);
+      BossArena.draw(ctx);
+      S.aims = BossArena.aims();
+      return;
+    }
     if (MV.mobile) {
       if (S.kind === 'duel') drawDuelMobile(ctx);
       else drawMiniMobile(ctx);
@@ -3058,6 +3117,7 @@
   }
   function tapAt(x, y) {
     if (!S.open) return false;
+    if (S.arenaOn && window.BossArena) return BossArena.tap(x, y);
     if (S.phase === 'done') { dismiss(); return true; }
     if (S.phase !== 'play') return true;
     if (S.kind === 'dig') digTap();
@@ -3103,6 +3163,7 @@
   }
   function a() {
     if (!S.open) return;
+    if (S.arenaOn && window.BossArena) { BossArena.pressA(); return; }
     if (S.phase === 'done') { dismiss(); return; }
     if (S.phase !== 'play') return;
     if (S.kind === 'dig') digTap();
@@ -3130,10 +3191,12 @@
     }
   }, true);
   function down(x, y) {
+    if (S.arenaOn) return;
     var mp = mapPointer(x, y);
     S.press = { x: mp.x, y: mp.y, sx: mp.x, sy: mp.y, moved: 0, t: performance.now() };
   }
   function move(x, y) {
+    if (S.arenaOn) return;
     if (!S.press) return;
     var mp = mapPointer(x, y), mxp = mp.x, myp = mp.y;
     S.press.moved += Math.abs(mxp - S.press.x) + Math.abs(myp - S.press.y);
@@ -3148,6 +3211,7 @@
     }
   }
   function up(x, y) {
+    if (S.arenaOn) return true;
     if (!S.press) return true;
     var p = S.press; S.press = null;
     var mp = mapPointer(x, y);
@@ -3180,8 +3244,23 @@
   loadAtlas();
 
   window.Minigame = {
-    open: open, close: close, update: update, draw: draw,
-    tap: tap, a: a, down: down, move: move, up: up,
+    open: open, openBoss: openBoss, close: close, update: update, draw: draw,
+    tap: tap, a: a, pressA: a, down: down, move: move, up: up,
+    pressB: function () { if (S.arenaOn && window.BossArena) { BossArena.pressB(); return; } if (S.open && S.phase === 'done') dismiss(); },
+    pressSlash: function () { if (S.arenaOn && window.BossArena) BossArena.pressSlash(); },
+    back: function () { if (S.arenaOn && window.BossArena) { BossArena.leave(); return; } if (S.open) close(); },
+    arenaActive: function () { return !!(S.arenaOn && window.BossArena && BossArena.active()); },
+    arenaInfo: function () { return window.BossArena ? BossArena.info() : null; },
+    arenaHit: function (n) { return window.BossArena ? BossArena.arenaHit(n) : null; },
+    arenaKeg: function () { return window.BossArena ? BossArena.arenaKeg() : null; },
+    arenaShot: function (k) { return window.BossArena ? BossArena.arenaShot(k) : null; },
+    arenaStagger: function () { return window.BossArena ? BossArena.arenaStagger() : null; },
+    arenaSetGun: function (id) { return window.BossArena ? BossArena.arenaSetGun(id) : null; },
+    arenaRoll: function (dx, dy) { return window.BossArena ? BossArena.arenaRoll(dx, dy) : null; },
+    arenaSlash: function () { return window.BossArena ? BossArena.arenaSlash() : null; },
+    arenaBullet: function (x, y, a, sp) { return window.BossArena ? BossArena.arenaBullet(x, y, a, sp) : null; },
+    bufToScene: function (x, y) { return window.BossArena ? BossArena.bufToScene(x, y) : { x: x, y: y }; },
+    bufToFloor: function (x, y) { return window.BossArena ? BossArena.bufToFloor(x, y) : { x: x, y: y, inFloor: false }; },
     cycleSel: cyclePick, layoutAudit: layoutAudit, cancelPress: function () { S.press = null; },
     active: function () { return S.open; }, state: function () { return S; },
     atlasReady: atlasReady, sprites: SPR, view: V

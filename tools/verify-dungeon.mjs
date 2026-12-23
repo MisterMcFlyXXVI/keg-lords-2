@@ -11,6 +11,7 @@ import { chromium } from 'playwright';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SHOTS = path.join(ROOT, 'verify_shots', 'dungeon-art');
+const BSHOTS = path.join(ROOT, 'verify_shots', 'gungeon-bosses');
 const REPORT_PATH = path.join(SHOTS, 'report.json');
 const VIEWS = [
   { name: '844x390', short: '844', width: 844, height: 390, dpr: 1 },
@@ -1378,6 +1379,206 @@ async function runView(browser, view, baseUrl) {
     rec.state.sailBack = sailBack;
     check('exit from sail-launched dungeon restores sail + touch controls', sailBack.state === 'play' && sailBack.mode === 'sail' && !sailBack.active && !sailBack.extra && sailBack.dpad !== 'none' && sailBack.ab !== 'none', JSON.stringify(sailBack));
 
+    /* ---------- 10. Gungeon-grade Captain Boss Arena (Minigame.openBoss + story duel handoff) ---------- */
+    const shotA = async (name) => { const file = 'aboss-' + view.short + '-' + name + '.png'; await page.screenshot({ path: path.join(BSHOTS, file), fullPage: false }); rec.shots.push('gungeon-bosses/' + file); return file; };
+    {
+      const src = path.join(ROOT, 'verify_shots', 'minigames-audit', view.short + '-duel-result.png');
+      if (fs.existsSync(src)) { const dst = 'before-' + view.short + '-duel.png'; fs.copyFileSync(src, path.join(BSHOTS, dst)); rec.shots.push('gungeon-bosses/' + dst); }
+    }
+    const wf = async (fn, arg, timeout) => { try { await page.waitForFunction(fn, arg, { timeout: timeout || 9000, polling: 40 }); return true; } catch (e) { return false; } };
+    const openFresh = async (o) => {
+      await page.evaluate((opt) => { Minigame.openBoss(opt || {}); }, o || {});
+      await waitFor(() => Minigame.arenaActive() && Minigame.arenaInfo().phase === 'play', null, 8000);
+      await page.waitForTimeout(60);
+    };
+    const waitPhase = (p) => wf((ph) => { const i = Minigame.arenaInfo(); return i.phase === 'play' && i.boss.phase >= ph && i.boss.state !== 'phase'; }, p);
+    const waitTele = (k) => wf((kind) => Minigame.arenaInfo().telegraphs.some((t) => t.kind === kind), k);
+    const waitEnemy = (n) => wf((nn) => Minigame.arenaInfo().enemyBullets >= nn, n);
+    const waitGun = () => wf(() => { const i = Minigame.arenaInfo(); return i.hero.gunCd <= 0.001 && i.hero.reloading <= 0; }, null, 6000);
+    await page.evaluate(() => { Extras.open('storyduel'); });
+    await waitFor(() => Minigame.arenaActive() && Minigame.arenaInfo().phase === 'play', null, 10000);
+    await page.waitForTimeout(120);
+    let ai = await page.evaluate(() => Minigame.arenaInfo());
+    rec.state.arena = { start: { phase: ai.phase, biome: ai.biome, variant: ai.variant, layout: ai.layout, props: ai.props.map((p) => p.type), gun: ai.gun } };
+    await shotA('start');
+    check('arena: bounded 380x210 floor inside the 480x320 frame', ai.layout.floor.w === 380 && ai.layout.floor.h === 210 && ai.layout.frame.w === 480 && ai.layout.frame.h === 320, JSON.stringify(ai.layout.floor));
+    check('arena: zero HUD/control overlap + layout audit clean', ai.layout.ok && ai.layout.errors.length === 0, ai.layout.errors.join('; '));
+    check('arena: 4 destructible cover props incl. powder keg and stone pillar', ai.props.length === 4 && ai.props.some((p) => p.type === 'keg') && ai.props.some((p) => p.type === 'pillar'), ai.props.map((p) => p.type).join(','));
+    const b2s = await page.evaluate(() => { const f = BossArena.frameOf(); const s = Minigame.bufToScene(f.ox + 50, f.oy + 58); const fl = Minigame.bufToFloor(f.ox + 240, f.oy + 163); return { s, fl }; });
+    rec.state.arena.bufTo = b2s;
+    check('arena: bufToScene / bufToFloor unified hit-testing', b2s.s.x === 50 && b2s.s.y === 58 && b2s.fl.x === 190 && b2s.fl.y === 105 && b2s.fl.inFloor === true, JSON.stringify(b2s));
+    if (view.width === 844 || view.width === 390) check('arena: touch controls meet 44 CSS px and stay out of HUD/floor', ai.layout.controls.length === 4 && ai.layout.ok, JSON.stringify(ai.layout.controls.map((c) => c.k + ':' + c.w + 'x' + c.h)));
+
+    /* fan telegraph: 350-650 ms tell, zero live bullets before it lands, volley aafter */
+    await page.evaluate(() => Minigame.arenaShot('fan'));
+    const fanTele = await page.evaluate(() => { const i = Minigame.arenaInfo(); const t = i.telegraphs[0]; return { dur: t && t.dur, kind: t && t.kind, enemy: i.enemyBullets }; });
+    await shotA('telegraph');
+    const fanSpawn = await waitEnemy(5);
+    const fanInfo = await page.evaluate(() => { const i = Minigame.arenaInfo(); return { enemy: i.enemyBullets, tele: i.telegraphs.length }; });
+    await shotA('fan');
+    rec.state.arena.fan = { fanTele, fanInfo };
+    check('arena: fan shows a 350-650 ms telegraph with zero live bullets before it lands', fanTele.kind === 'fan' && fanTele.dur >= 0.35 && fanTele.dur <= 0.65 && fanTele.enemy === 0, JSON.stringify(fanTele));
+    check('arena: bullet fan spawns only aafter the telegraph resolves', fanSpawn && fanInfo.enemy >= 5, JSON.stringify(fanInfo));
+
+    /* gun cadence parity */
+    const aguns = {};
+    await waitGun();
+    await page.evaluate(() => { Minigame.arenaSetGun('flintlock'); });
+    aguns.f0 = await page.evaluate(() => { const i = Minigame.arenaInfo(); Minigame.pressA(); const j = Minigame.arenaInfo(); return { pellets: i.gun.pellets, ammo0: i.hero.ammo, ammo1: j.hero.ammo, friendly: j.friendlyBullets, cd: i.gun.cd }; });
+    await waitGun();
+    await page.evaluate(() => { Minigame.arenaSetGun('blunderbuss'); });
+    aguns.b0 = await page.evaluate(() => { const i = Minigame.arenaInfo(); Minigame.pressA(); const j = Minigame.arenaInfo(); return { pellets: i.gun.pellets, friendly: j.friendlyBullets, spread: i.gun.spread, cd: i.gun.cd, ammo: i.gun.ammo, maxAmmo: i.gun.maxAmmo }; });
+    await waitGun();
+    aguns.e0 = await page.evaluate(() => { Minigame.arenaSetGun('eye_of_reach'); const i = Minigame.arenaInfo(); return { pellets: i.gun.pellets, cd: i.gun.cd, dmg: i.gun.dmg }; });
+    rec.state.arena.aguns = aguns;
+    check('arena: flintlock fires 1 pellet and uses ammo', aguns.f0.pellets === 1 && aguns.f0.ammo1 === aguns.f0.ammo0 - 1 && aguns.f0.friendly >= 1, JSON.stringify(aguns.f0));
+    check('arena: blunderbuss fires a 6-pellet spread volley', aguns.b0.pellets === 6 && aguns.b0.spread > 0.1 && aguns.b0.friendly >= 6, JSON.stringify(aguns.b0));
+    check('arena: eye_of_reach is a slow, heavy single shot', aguns.e0.pellets === 1 && aguns.e0.cd > aguns.f0.cd && aguns.e0.dmg > 5, JSON.stringify(aguns.e0));
+
+    /* committed dodge-roll: 220 ms active, ~140 ms i-frames, 420 ms cooldown; rolls through a bullet */
+    await openFresh({ variant: 'gilded', region: 'roar', biome: 'roar' });
+    const dodge = await page.evaluate(() => { const i0 = Minigame.arenaInfo(); Minigame.arenaRoll(1, 0); const i1 = Minigame.arenaInfo(); Minigame.arenaBullet(i1.hero.x + 26, i1.hero.y - 14, Math.PI, 160); const cd = Minigame.arenaRoll(1, 0); return { roll: i1.hero.roll, iframe: i1.hero.iframe, rollCd: i1.hero.rollCd, cdGuard: cd.hero.rollCd, hp0: i0.hero.hp, x0: i0.hero.x }; });
+    await wf(() => Minigame.arenaInfo().hero.roll <= 0, null, 4000);
+    const dodge1 = await page.evaluate(() => Minigame.arenaInfo().hero);
+    rec.state.arena.dodge = { dodge, hp1: dodge1.hp, x1: dodge1.x };
+    check('arena: roll has a 220 ms active window, ~140 ms i-frames and a 420 ms cooldown', Math.abs(dodge.roll - 0.22) < 0.03 && Math.abs(dodge.iframe - 0.14) < 0.03 && Math.abs(dodge.rollCd - 0.42) < 0.03 && dodge.cdGuard > 0.3, JSON.stringify(dodge));
+    check('arena: rolling through a bullet takes no damage (i-frames)', dodge1.hp === dodge.hp0 && dodge1.x > dodge.x0, JSON.stringify({ hp0: dodge.hp0, hp1: dodge1.hp, x0: dodge.x0, x1: dodge1.x }));
+
+    /* powder keg: 40 ms hit-stop, 2px shake, radial blast and boss damage */
+    await openFresh({ variant: 'gilded', region: 'roar', biome: 'roar' });
+    const keg = await page.evaluate(() => { const b0 = Minigame.arenaInfo(); Minigame.arenaKeg(); const k1 = Minigame.arenaInfo(); return { kegs0: b0.kegs, kegs1: k1.kegs, stop: k1.stop, shake: k1.shake, blasts: k1.blasts, hp0: b0.boss.hp, hp1: k1.boss.hp }; });
+    await shotA('keg-blast');
+    rec.state.arena.keg = keg;
+    check('arena: keg detonates with hit-stop, 2px shake, blast ring and heavy boss damage', keg.kegs1 === keg.kegs0 - 1 && keg.stop >= 1 && keg.shake >= 2 && keg.blasts >= 1 && keg.hp1 <= keg.hp0 - 15, JSON.stringify(keg));
+
+    /* Gilded Captain: P1 -> P2 brass orbs + armor, Water counter strips armor, P3 pillar shatter + charge lane */
+    await openFresh({ variant: 'gilded', region: 'roar', biome: 'roar' });
+    await page.evaluate(() => Minigame.arenaHit(32));
+    await waitPhase(2);
+    const ag2 = await page.evaluate(() => Minigame.arenaInfo().boss);
+    await page.evaluate(() => { Minigame.arenaStagger(); Minigame.arenaSlash(); });
+    const gc = await page.evaluate(() => { const i = Minigame.arenaInfo(); return { armor: i.boss.armor, counters: i.stats.counters, hp: i.boss.hp }; });
+    await openFresh({ variant: 'gilded', region: 'roar', biome: 'roar' });
+    await page.evaluate(() => Minigame.arenaHit(32));
+    await waitPhase(2);
+    await page.evaluate(() => Minigame.arenaHit(29));
+    await waitPhase(3);
+    const g3 = await page.evaluate(() => Minigame.arenaInfo().boss);
+    const pillarGone = await wf(() => { const p = Minigame.arenaInfo().props.find((p) => p.type === 'pillar'); return p && !p.alive; }, null, 5000);
+    await page.evaluate(() => Minigame.arenaShot('charge'));
+    await waitTele('lane');
+    const gtel = await page.evaluate(() => { const t = Minigame.arenaInfo().telegraphs[0]; return { kind: t && t.kind, dur: t && t.dur }; });
+    rec.state.arena.gilded = { p2: { phase: ag2.phase, orbs: ag2.orbs, armor: ag2.armor }, counter: gc, p3: g3.phase, pillarGone, gtel };
+    check('arena: Gilded Captain phase 2 spawns brass orbs and armor', ag2.phase === 2 && ag2.orbs === 2 && ag2.armor > 0, JSON.stringify({ phase: ag2.phase, orbs: ag2.orbs, armor: ag2.armor }));
+    check('arena: Water counter strips Gilded armor', gc.armor === 0 && gc.counters === 1, JSON.stringify(gc));
+    check('arena: phase 3 shatters low stone pillars and adds a telegraphed charge lane', g3.phase === 3 && pillarGone === true && gtel.kind === 'lane' && gtel.dur >= 0.35 && gtel.dur <= 0.65, JSON.stringify({ phase: g3.phase, pillarGone, gtel }));
+
+    /* stagger punish window */
+    await openFresh({ variant: 'gilded', region: 'roar', biome: 'roar' });
+    await page.evaluate(() => Minigame.arenaStagger());
+    const stag0 = await page.evaluate(() => { const i = Minigame.arenaInfo(); return { state: i.boss.state, stun: i.boss.stun, stag: i.boss.stag, hp: i.boss.hp }; });
+    await shotA('stagger-punish');
+    const stag1 = await page.evaluate(() => { const c = Minigame.arenaSlash(); return { hp: c.boss.hp, counters: c.stats.counters }; });
+    rec.state.arena.stagger = { stag0, stag1 };
+    check('arena: stagger window shows STAGGER! and a counter slash deals bonus damage', stag0.state === 'stagger' && stag0.stun > 1 && stag0.stag === 100 && stag1.hp <= stag0.hp - 12, JSON.stringify({ stag0, stag1 }));
+
+    /* Shadow Captain: blink + twin bolts, scythe wave + Lantern, staggered radial ring + recovery pause */
+    await openFresh({ variant: 'shadow', region: 'ancient', biome: 'ancient', name: 'THE SHADOW CAPTAIN' });
+    await page.evaluate(() => Minigame.arenaShot('blink'));
+    const shBlink = await waitTele('glint');
+    const shTwin = await waitTele('chevron');
+    await openFresh({ variant: 'shadow', region: 'ancient', biome: 'ancient', name: 'THE SHADOW CAPTAIN' });
+    const sh0 = await page.evaluate(() => Minigame.arenaInfo());
+    await page.evaluate(() => Minigame.arenaHit(32));
+    await waitPhase(2);
+    const sh2 = await page.evaluate(() => Minigame.arenaInfo().boss);
+    await page.evaluate(() => Minigame.arenaShot('scythe'));
+    await waitTele('scythe');
+    const shScy = await page.evaluate(() => { const t = Minigame.arenaInfo().telegraphs[0]; return { kind: t && t.kind, dur: t && t.dur }; });
+    await waitEnemy(5);
+    const shScyB = await page.evaluate(() => Minigame.arenaInfo().enemyBullets);
+    await page.evaluate(() => { Minigame.arenaStagger(); Minigame.arenaSlash(); });
+    const shW = await page.evaluate(() => { const i = Minigame.arenaInfo(); return { weak: i.boss.weak, phase: i.boss.phase, hp: i.boss.hp }; });
+    await waitPhase(3);
+    const sh3 = await page.evaluate(() => Minigame.arenaInfo().boss);
+    await page.evaluate(() => Minigame.arenaShot('ring'));
+    await waitTele('ring');
+    const shRing = await page.evaluate(() => { const t = Minigame.arenaInfo().telegraphs[0]; return { kind: t && t.kind, dur: t && t.dur }; });
+    const shRing2 = await wf(() => { const i = Minigame.arenaInfo(); return i.telegraphs.some((t) => t.kind === 'ring') && i.enemyBullets >= 8 && i.boss.state === 'recover'; }, null, 6000);
+    const shR2 = await page.evaluate(() => { const i = Minigame.arenaInfo(); return { tele: i.telegraphs.map((t) => t.kind), enemy: i.enemyBullets, state: i.boss.state }; });
+    await shotA('ring');
+    rec.state.arena.shadow = { blink: shBlink, twin: shTwin, biome: sh0.biome, p2: sh2.phase, scythe: shScy, scyB: shScyB, weak: shW, p3: sh3.phase, ring: shRing, r2: shR2 };
+    check('arena: Shadow Captain blinks with a tell, then aims twin bolts', shBlink && shTwin && sh0.biome === 'ancient', JSON.stringify({ blink: shBlink, twin: shTwin, biome: sh0.biome }));
+    check('arena: Shadow phase 2 sweeps a curved scythe wave', sh2.phase === 2 && shScy.kind === 'scythe' && shScy.dur >= 0.35 && shScy.dur <= 0.65 && shScyB >= 5, JSON.stringify({ phase: sh2.phase, scythe: shScy, bullets: shScyB }));
+    check('arena: Lantern counter reveals and weakens the Shadow Captain', shW.weak > 0, JSON.stringify(shW));
+    check('arena: Shadow phase 3 fires a staggered radial ring with a recovery pause', sh3.phase === 3 && shRing.kind === 'ring' && shRing.dur >= 0.35 && shRing.dur <= 0.65 && shRing2 && shR2.enemy >= 12 && shR2.state === 'recover', JSON.stringify({ phase: sh3.phase, ring: shRing, r2: shR2 }));
+
+    /* Ashen Lord: mortars/pools, alternating curtains, magma-ring pulse + exposed core */
+    await openFresh({ variant: 'ashen', region: 'roar', biome: 'roar', name: 'THE ASHEN LORD' });
+    await page.evaluate(() => Minigame.arenaShot('mortar'));
+    const ashMt = await page.evaluate(() => Minigame.arenaInfo().telegraphs.map((t) => ({ kind: t.kind, dur: t.dur })));
+    const ashPools = await wf(() => Minigame.arenaInfo().hazards >= 3, null, 6000);
+    await openFresh({ variant: 'ashen', region: 'roar', biome: 'roar', name: 'THE ASHEN LORD' });
+    await page.evaluate(() => Minigame.arenaHit(32));
+    await waitPhase(2);
+    const ash2 = await page.evaluate(() => Minigame.arenaInfo().boss);
+    await page.evaluate(() => Minigame.arenaShot('curtain'));
+    await waitTele('curtain');
+    const ashC = await page.evaluate(() => { const t = Minigame.arenaInfo().telegraphs[0]; return { kind: t && t.kind, dur: t && t.dur, mode: t && t.mode }; });
+    const ashCB = await waitEnemy(5);
+    await page.evaluate(() => Minigame.arenaHit(29));
+    await waitPhase(3);
+    const ash3 = await page.evaluate(() => Minigame.arenaInfo().boss);
+    await page.evaluate(() => Minigame.arenaShot('pulse'));
+    await waitTele('ring');
+    const ashP = await page.evaluate(() => { const t = Minigame.arenaInfo().telegraphs[0]; return { mag: t && t.mag, dur: t && t.dur }; });
+    const ashPAfter = await wf(() => { const i = Minigame.arenaInfo(); return i.hazards >= 1 && i.boss.core === true; }, null, 6000);
+    const ashPA = await page.evaluate(() => { const i = Minigame.arenaInfo(); return { hz: i.hazards, core: i.boss.core }; });
+    rec.state.arena.ashen = { mortar: ashMt, pools: ashPools, p2: ash2.phase, curtain: ashC, bullets: ashCB, p3: ash3.phase, pulse: ashP, aafter: ashPA };
+    check('arena: Ashen mortar telegraphed rings become ember pools', ashMt.length === 3 && ashMt.every((t) => t.kind === 'mortar' && t.dur >= 0.35 && t.dur <= 0.65) && ashPools, JSON.stringify({ mortar: ashMt, pools: ashPools }));
+    check('arena: Ashen phase 2 alternates telegraphed bullet curtains', ash2.phase === 2 && ashC.kind === 'curtain' && ashC.dur >= 0.35 && ashC.dur <= 0.65 && ashCB, JSON.stringify({ phase: ash2.phase, curtain: ashC, bullets: ashCB }));
+    check('arena: Ashen phase 3 magma-ring pulse exposes the core', ash3.phase === 3 && ashP.mag === true && ashPAfter && ashPA.core === true, JSON.stringify({ phase: ash3.phase, pulse: ashP, aafter: ashPA }));
+
+    /* biome skins: 4 keys, roar and frost stay agreen-free */
+    const agScan = () => page.evaluate(() => { const cv = document.getElementById('screen'), g = cv.getContext('2d'), f = BossArena.frameOf(), den = Viewport.DENSITY || 2; const img = g.getImageData(Math.round((f.ox + 54) * den), Math.round((f.oy + 62) * den), Math.round(372 * den), Math.round(202 * den)); let n = 0; for (let i = 0; i < img.data.length; i += 4) { const r = img.data[i], gg = img.data[i + 1], b = img.data[i + 2]; if (gg > r + 18 && gg > b + 18 && gg > 60) n++; } return { count: n, biomes: Object.keys(BossArena.BIOMES), biome: Minigame.arenaInfo().biome }; });
+    await openFresh({ variant: 'gilded', region: 'frost', biome: 'frost', name: 'THE GILDED CAPTAIN' });
+    await shotA('frost');
+    const agreen = await agScan();
+    await openFresh({ variant: 'ashen', region: 'roar', biome: 'roar', name: 'THE ASHEN LORD' });
+    await shotA('roar');
+    const agreen2 = await agScan();
+    await openFresh({ variant: 'gilded', region: 'plenty', biome: 'plenty', name: 'THE GILDED CAPTAIN' });
+    const gPlenty = await agScan();
+    rec.state.arena.biomes = { agreen, agreen2, plenty: gPlenty.biome };
+    check('arena: 4 biome skins (plenty, ancient, roar, frost) are available', agreen.biomes.length === 4 && ['plenty', 'ancient', 'roar', 'frost'].every((k) => agreen.biomes.includes(k)), agreen.biomes.join(','));
+    check('arena: roar and frost floor pixels contain zero agreen', agreen.biome === 'frost' && agreen2.biome === 'roar' && agreen.count === 0 && agreen2.count === 0, JSON.stringify({ frost: agreen.count, roar: agreen2.count }));
+
+    /* victory + loot handoff, then dismiss back to the story host */
+    await openFresh({ variant: 'gilded', region: 'roar', biome: 'roar', name: 'THE CURSE-FORGED GOLD HOARDER', reward: 120 });
+    const win = await page.evaluate(async () => { const w = Minigame.arenaHit(200); await new Promise((r) => setTimeout(r, 260)); return { result: w.result, phase: w.phase, paid: w.paid }; });
+    await shotA('victory-loot');
+    rec.state.arena.victory = win;
+    check('arena: victory pays the loot reward and holds a result handoff', win.phase === 'done' && win.result && win.result.win === true && win.paid === 120 && win.result.paid === 120, JSON.stringify(win));
+    await page.evaluate(() => Minigame.tap(240, 160));
+    await page.waitForTimeout(600);
+    const aafter = await page.evaluate(() => ({ arena: Minigame.arenaActive(), active: Minigame.active(), extra: Extras.current(), state: Game.state }));
+    rec.state.arena.aafter = aafter;
+    await shotA('story-aafter');
+    check('arena: closing returns cleanly to the story overlay without stranding', aafter.arena === false && aafter.active === false && aafter.extra === 'storyduel' && aafter.state === 'extra', JSON.stringify(aafter));
+
+    /* legacy fallback duel entry still works when the arena is unavailable */
+    const legacy = await page.evaluate(() => {
+      const BA = window.BossArena; window.BossArena = undefined;
+      let ok = false, u = null, err = '';
+      try { Minigame.open({ kind: 'duel', variant: 'gilded', region: 'shore', reward: 40 }); const st = Minigame.state(); u = st.u && { hp: st.u.hp, foe: st.u.foe, atk: st.u.atk }; ok = !!(st.u && st.u.atk); Minigame.close(); } catch (e) { err = String(e); }
+      window.BossArena = BA;
+      return { ok, u, err, arenaOn: Minigame.state().arenaOn };
+    });
+    rec.state.arena.legacy = legacy;
+    check('arena: legacy timing-duel fallback still opens when BossArena is unavailable', legacy.ok && legacy.arenaOn === false && legacy.err === '', JSON.stringify(legacy));
+    await page.evaluate(() => { try { Extras.close('play'); } catch (e) { } });
+    await page.waitForTimeout(300);
+
     rec.errors.http = rec.errors.http.filter((u) => !/favicon/.test(u));
     check('no page errors', rec.errors.page.length === 0, rec.errors.page.slice(0, 2).join(' | '));
     check('no console errors', rec.errors.console.length === 0, rec.errors.console.slice(0, 2).join(' | '));
@@ -1392,6 +1593,7 @@ async function runView(browser, view, baseUrl) {
 
 const { server, url } = await startServer();
 fs.mkdirSync(SHOTS, { recursive: true });
+fs.mkdirSync(BSHOTS, { recursive: true });
 const browser = await chromium.launch(launchOptions());
 const report = { gate: 'dungeon-art', when: new Date().toISOString(), views: [] };
 try {

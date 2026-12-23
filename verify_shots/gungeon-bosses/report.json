@@ -1,0 +1,505 @@
+{
+  "gate": "gungeon-bosses",
+  "when": "2026-12-23T02:12:10.530Z",
+  "ok": true,
+  "views": [
+    {
+      "name": "844x390",
+      "checks": [
+        {
+          "name": "arena: bounded 380x210 floor inside the 480x320 frame",
+          "ok": true,
+          "detail": "{\"k\":\"floor\",\"x\":157,\"y\":58,\"w\":380,\"h\":210}"
+        },
+        {
+          "name": "arena: zero HUD/control overlap + layout audit clean",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "arena: 4 destructible cover props incl. powder keg and stone pillar",
+          "ok": true,
+          "detail": "barrel,crate,pillar,keg"
+        },
+        {
+          "name": "arena: bufToScene / bufToFloor unified hit-testing",
+          "ok": true,
+          "detail": "{\"s\":{\"x\":50,\"y\":58},\"fl\":{\"x\":190,\"y\":105,\"inFloor\":true}}"
+        },
+        {
+          "name": "arena: touch controls meet 44 CSS px and stay out of HUD/floor",
+          "ok": true,
+          "detail": "[\"stick:92x96\",\"roll:88x50\",\"slash:74x56\",\"fire:78x80\"]"
+        },
+        {
+          "name": "arena: fan shows a 350-650 ms telegraph with zero live bullets before it lands",
+          "ok": true,
+          "detail": "{\"dur\":0.5,\"kind\":\"fan\",\"enemy\":0}"
+        },
+        {
+          "name": "arena: bullet fan spawns only aafter the telegraph resolves",
+          "ok": true,
+          "detail": "{\"enemy\":7,\"tele\":0}"
+        },
+        {
+          "name": "arena: flintlock fires 1 pellet and uses ammo",
+          "ok": true,
+          "detail": "{\"pellets\":1,\"ammo0\":8,\"ammo1\":7,\"friendly\":1,\"cd\":0.26}"
+        },
+        {
+          "name": "arena: blunderbuss fires a 6-pellet spread volley",
+          "ok": true,
+          "detail": "{\"pellets\":6,\"friendly\":6,\"spread\":0.3,\"cd\":0.62,\"ammo\":4,\"maxAmmo\":4}"
+        },
+        {
+          "name": "arena: eye_of_reach is a slow, heavy single shot",
+          "ok": true,
+          "detail": "{\"pellets\":1,\"cd\":0.46,\"dmg\":9}"
+        },
+        {
+          "name": "arena: roll has a 220 ms active window, ~140 ms i-frames and a 420 ms cooldown",
+          "ok": true,
+          "detail": "{\"roll\":0.22,\"iframe\":0.14,\"rollCd\":0.42,\"cdGuard\":0.42,\"hp0\":6,\"x0\":240}"
+        },
+        {
+          "name": "arena: rolling through a bullet takes no damage (i-frames)",
+          "ok": true,
+          "detail": "{\"hp0\":6,\"hp1\":6,\"x0\":240,\"x1\":285}"
+        },
+        {
+          "name": "arena: keg detonates with hit-stop, 2px shake, blast ring and heavy boss damage",
+          "ok": true,
+          "detail": "{\"kegs0\":1,\"kegs1\":0,\"stop\":2,\"shake\":2,\"blasts\":1,\"hp0\":90,\"hp1\":68}"
+        },
+        {
+          "name": "arena: Gilded Captain phase 2 spawns brass orbs and armor",
+          "ok": true,
+          "detail": "{\"phase\":2,\"orbs\":2,\"armor\":16}"
+        },
+        {
+          "name": "arena: Water counter strips Gilded armor",
+          "ok": true,
+          "detail": "{\"armor\":0,\"counters\":1,\"hp\":39}"
+        },
+        {
+          "name": "arena: phase 3 shatters low stone pillars and adds a telegraphed charge lane",
+          "ok": true,
+          "detail": "{\"phase\":3,\"pillarGone\":true,\"gtel\":{\"kind\":\"lane\",\"dur\":0.6}}"
+        },
+        {
+          "name": "arena: stagger window shows STAGGER! and a counter slash deals bonus damage",
+          "ok": true,
+          "detail": "{\"stag0\":{\"state\":\"stagger\",\"stun\":1.8,\"stag\":100,\"hp\":90},\"stag1\":{\"hp\":67,\"counters\":1}}"
+        },
+        {
+          "name": "arena: Shadow Captain blinks with a tell, then aims twin bolts",
+          "ok": true,
+          "detail": "{\"blink\":true,\"twin\":true,\"biome\":\"ancient\"}"
+        },
+        {
+          "name": "arena: Shadow phase 2 sweeps a curved scythe wave",
+          "ok": true,
+          "detail": "{\"phase\":2,\"scythe\":{\"kind\":\"scythe\",\"dur\":0.55},\"bullets\":7}"
+        },
+        {
+          "name": "arena: Lantern counter reveals and weakens the Shadow Captain",
+          "ok": true,
+          "detail": "{\"weak\":4.5,\"phase\":3,\"hp\":26}"
+        },
+        {
+          "name": "arena: Shadow phase 3 fires a staggered radial ring with a recovery pause",
+          "ok": true,
+          "detail": "{\"phase\":3,\"ring\":{\"kind\":\"ring\",\"dur\":0.48},\"r2\":{\"tele\":[\"ring\"],\"enemy\":12,\"state\":\"recover\"}}"
+        },
+        {
+          "name": "arena: Ashen mortar telegraphed rings become ember pools",
+          "ok": true,
+          "detail": "{\"mortar\":[{\"kind\":\"mortar\",\"dur\":0.62},{\"kind\":\"mortar\",\"dur\":0.62},{\"kind\":\"mortar\",\"dur\":0.62}],\"pools\":true}"
+        },
+        {
+          "name": "arena: Ashen phase 2 alternates telegraphed bullet curtains",
+          "ok": true,
+          "detail": "{\"phase\":2,\"curtain\":{\"kind\":\"curtain\",\"dur\":0.52,\"mode\":\"card\"},\"bullets\":true}"
+        },
+        {
+          "name": "arena: Ashen phase 3 magma-ring pulse exposes the core",
+          "ok": true,
+          "detail": "{\"phase\":3,\"pulse\":{\"mag\":true,\"dur\":0.58},\"aafter\":{\"hz\":1,\"core\":true}}"
+        },
+        {
+          "name": "arena: 4 biome skins (plenty, ancient, roar, frost) are available",
+          "ok": true,
+          "detail": "plenty,ancient,roar,frost"
+        },
+        {
+          "name": "arena: roar and frost floor pixels contain zero agreen",
+          "ok": true,
+          "detail": "{\"frost\":0,\"roar\":0}"
+        },
+        {
+          "name": "arena: victory pays the loot reward and holds a result handoff",
+          "ok": true,
+          "detail": "{\"result\":{\"win\":true,\"paid\":120,\"loot\":0},\"phase\":\"done\",\"paid\":120}"
+        },
+        {
+          "name": "arena: closing returns cleanly to the story overlay without stranding",
+          "ok": true,
+          "detail": "{\"arena\":false,\"active\":false,\"extra\":\"storyduel\",\"state\":\"extra\"}"
+        },
+        {
+          "name": "arena: legacy timing-duel fallback still opens when BossArena is unavailable",
+          "ok": true,
+          "detail": "{\"ok\":true,\"u\":{\"hp\":3,\"foe\":3,\"atk\":\"slash\"},\"err\":\"\",\"arenaOn\":false}"
+        },
+        {
+          "name": "no page errors",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no console errors",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "arena": {
+        "errors": [],
+        "ok": true,
+        "hud": [
+          {
+            "k": "player",
+            "x": 113,
+            "y": 5,
+            "w": 140,
+            "h": 32
+          },
+          {
+            "k": "boss",
+            "x": 257,
+            "y": 5,
+            "w": 186,
+            "h": 32
+          },
+          {
+            "k": "counter",
+            "x": 449,
+            "y": 5,
+            "w": 132,
+            "h": 32
+          }
+        ],
+        "controls": [
+          {
+            "k": "stick",
+            "x": 8,
+            "y": 164,
+            "w": 92,
+            "h": 96
+          },
+          {
+            "k": "roll",
+            "x": 10,
+            "y": 106,
+            "w": 88,
+            "h": 50
+          },
+          {
+            "k": "slash",
+            "x": 614,
+            "y": 84,
+            "w": 74,
+            "h": 56
+          },
+          {
+            "k": "fire",
+            "x": 610,
+            "y": 150,
+            "w": 78,
+            "h": 80
+          }
+        ],
+        "floor": {
+          "k": "floor",
+          "x": 157,
+          "y": 58,
+          "w": 380,
+          "h": 210
+        },
+        "frame": {
+          "x": 107,
+          "y": 0,
+          "w": 480,
+          "h": 320
+        },
+        "view": {
+          "vw": 693,
+          "vh": 320,
+          "mobile": true,
+          "portrait": false
+        }
+      },
+      "shots": [
+        "gungeon-bosses/before-844-duel.png",
+        "gungeon-bosses/aboss-844-start.png",
+        "gungeon-bosses/aboss-844-telegraph.png",
+        "gungeon-bosses/aboss-844-fan.png",
+        "gungeon-bosses/aboss-844-keg-blast.png",
+        "gungeon-bosses/aboss-844-stagger-punish.png",
+        "gungeon-bosses/aboss-844-ring.png",
+        "gungeon-bosses/aboss-844-frost.png",
+        "gungeon-bosses/aboss-844-roar.png",
+        "gungeon-bosses/aboss-844-victory-loot.png",
+        "gungeon-bosses/aboss-844-story-aafter.png"
+      ]
+    },
+    {
+      "name": "390x844",
+      "checks": [
+        {
+          "name": "arena: bounded 380x210 floor inside the 480x320 frame",
+          "ok": true,
+          "detail": "{\"k\":\"floor\",\"x\":50,\"y\":130,\"w\":380,\"h\":210}"
+        },
+        {
+          "name": "arena: zero HUD/control overlap + layout audit clean",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "arena: 4 destructible cover props incl. powder keg and stone pillar",
+          "ok": true,
+          "detail": "barrel,crate,pillar,keg"
+        },
+        {
+          "name": "arena: bufToScene / bufToFloor unified hit-testing",
+          "ok": true,
+          "detail": "{\"s\":{\"x\":50,\"y\":58},\"fl\":{\"x\":190,\"y\":105,\"inFloor\":true}}"
+        },
+        {
+          "name": "arena: touch controls meet 44 CSS px and stay out of HUD/floor",
+          "ok": true,
+          "detail": "[\"stick:172x172\",\"roll:124x74\",\"slash:156x116\",\"fire:152x152\"]"
+        },
+        {
+          "name": "arena: fan shows a 350-650 ms telegraph with zero live bullets before it lands",
+          "ok": true,
+          "detail": "{\"dur\":0.5,\"kind\":\"fan\",\"enemy\":0}"
+        },
+        {
+          "name": "arena: bullet fan spawns only aafter the telegraph resolves",
+          "ok": true,
+          "detail": "{\"enemy\":7,\"tele\":0}"
+        },
+        {
+          "name": "arena: flintlock fires 1 pellet and uses ammo",
+          "ok": true,
+          "detail": "{\"pellets\":1,\"ammo0\":8,\"ammo1\":7,\"friendly\":1,\"cd\":0.26}"
+        },
+        {
+          "name": "arena: blunderbuss fires a 6-pellet spread volley",
+          "ok": true,
+          "detail": "{\"pellets\":6,\"friendly\":6,\"spread\":0.3,\"cd\":0.62,\"ammo\":4,\"maxAmmo\":4}"
+        },
+        {
+          "name": "arena: eye_of_reach is a slow, heavy single shot",
+          "ok": true,
+          "detail": "{\"pellets\":1,\"cd\":0.46,\"dmg\":9}"
+        },
+        {
+          "name": "arena: roll has a 220 ms active window, ~140 ms i-frames and a 420 ms cooldown",
+          "ok": true,
+          "detail": "{\"roll\":0.22,\"iframe\":0.14,\"rollCd\":0.42,\"cdGuard\":0.42,\"hp0\":6,\"x0\":240}"
+        },
+        {
+          "name": "arena: rolling through a bullet takes no damage (i-frames)",
+          "ok": true,
+          "detail": "{\"hp0\":6,\"hp1\":6,\"x0\":240,\"x1\":289}"
+        },
+        {
+          "name": "arena: keg detonates with hit-stop, 2px shake, blast ring and heavy boss damage",
+          "ok": true,
+          "detail": "{\"kegs0\":1,\"kegs1\":0,\"stop\":2,\"shake\":2,\"blasts\":1,\"hp0\":90,\"hp1\":68}"
+        },
+        {
+          "name": "arena: Gilded Captain phase 2 spawns brass orbs and armor",
+          "ok": true,
+          "detail": "{\"phase\":2,\"orbs\":2,\"armor\":16}"
+        },
+        {
+          "name": "arena: Water counter strips Gilded armor",
+          "ok": true,
+          "detail": "{\"armor\":0,\"counters\":1,\"hp\":39}"
+        },
+        {
+          "name": "arena: phase 3 shatters low stone pillars and adds a telegraphed charge lane",
+          "ok": true,
+          "detail": "{\"phase\":3,\"pillarGone\":true,\"gtel\":{\"kind\":\"lane\",\"dur\":0.6}}"
+        },
+        {
+          "name": "arena: stagger window shows STAGGER! and a counter slash deals bonus damage",
+          "ok": true,
+          "detail": "{\"stag0\":{\"state\":\"stagger\",\"stun\":1.8,\"stag\":100,\"hp\":90},\"stag1\":{\"hp\":67,\"counters\":1}}"
+        },
+        {
+          "name": "arena: Shadow Captain blinks with a tell, then aims twin bolts",
+          "ok": true,
+          "detail": "{\"blink\":true,\"twin\":true,\"biome\":\"ancient\"}"
+        },
+        {
+          "name": "arena: Shadow phase 2 sweeps a curved scythe wave",
+          "ok": true,
+          "detail": "{\"phase\":2,\"scythe\":{\"kind\":\"scythe\",\"dur\":0.55},\"bullets\":7}"
+        },
+        {
+          "name": "arena: Lantern counter reveals and weakens the Shadow Captain",
+          "ok": true,
+          "detail": "{\"weak\":4.5,\"phase\":3,\"hp\":26}"
+        },
+        {
+          "name": "arena: Shadow phase 3 fires a staggered radial ring with a recovery pause",
+          "ok": true,
+          "detail": "{\"phase\":3,\"ring\":{\"kind\":\"ring\",\"dur\":0.48},\"r2\":{\"tele\":[\"ring\"],\"enemy\":12,\"state\":\"recover\"}}"
+        },
+        {
+          "name": "arena: Ashen mortar telegraphed rings become ember pools",
+          "ok": true,
+          "detail": "{\"mortar\":[{\"kind\":\"mortar\",\"dur\":0.62},{\"kind\":\"mortar\",\"dur\":0.62},{\"kind\":\"mortar\",\"dur\":0.62}],\"pools\":true}"
+        },
+        {
+          "name": "arena: Ashen phase 2 alternates telegraphed bullet curtains",
+          "ok": true,
+          "detail": "{\"phase\":2,\"curtain\":{\"kind\":\"curtain\",\"dur\":0.52,\"mode\":\"card\"},\"bullets\":true}"
+        },
+        {
+          "name": "arena: Ashen phase 3 magma-ring pulse exposes the core",
+          "ok": true,
+          "detail": "{\"phase\":3,\"pulse\":{\"mag\":true,\"dur\":0.58},\"aafter\":{\"hz\":1,\"core\":true}}"
+        },
+        {
+          "name": "arena: 4 biome skins (plenty, ancient, roar, frost) are available",
+          "ok": true,
+          "detail": "plenty,ancient,roar,frost"
+        },
+        {
+          "name": "arena: roar and frost floor pixels contain zero agreen",
+          "ok": true,
+          "detail": "{\"frost\":0,\"roar\":0}"
+        },
+        {
+          "name": "arena: victory pays the loot reward and holds a result handoff",
+          "ok": true,
+          "detail": "{\"result\":{\"win\":true,\"paid\":120,\"loot\":0},\"phase\":\"done\",\"paid\":120}"
+        },
+        {
+          "name": "arena: closing returns cleanly to the story overlay without stranding",
+          "ok": true,
+          "detail": "{\"arena\":false,\"active\":false,\"extra\":\"storyduel\",\"state\":\"extra\"}"
+        },
+        {
+          "name": "arena: legacy timing-duel fallback still opens when BossArena is unavailable",
+          "ok": true,
+          "detail": "{\"ok\":true,\"u\":{\"hp\":3,\"foe\":3,\"atk\":\"slash\"},\"err\":\"\",\"arenaOn\":false}"
+        },
+        {
+          "name": "no page errors",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no console errors",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "arena": {
+        "errors": [],
+        "ok": true,
+        "hud": [
+          {
+            "k": "player",
+            "x": 6,
+            "y": 77,
+            "w": 140,
+            "h": 32
+          },
+          {
+            "k": "boss",
+            "x": 150,
+            "y": 77,
+            "w": 186,
+            "h": 32
+          },
+          {
+            "k": "counter",
+            "x": 342,
+            "y": 77,
+            "w": 132,
+            "h": 32
+          }
+        ],
+        "controls": [
+          {
+            "k": "stick",
+            "x": 24,
+            "y": 604,
+            "w": 172,
+            "h": 172
+          },
+          {
+            "k": "roll",
+            "x": 40,
+            "y": 820,
+            "w": 124,
+            "h": 74
+          },
+          {
+            "k": "slash",
+            "x": 280,
+            "y": 524,
+            "w": 156,
+            "h": 116
+          },
+          {
+            "k": "fire",
+            "x": 286,
+            "y": 690,
+            "w": 152,
+            "h": 152
+          }
+        ],
+        "floor": {
+          "k": "floor",
+          "x": 50,
+          "y": 130,
+          "w": 380,
+          "h": 210
+        },
+        "frame": {
+          "x": 0,
+          "y": 72,
+          "w": 480,
+          "h": 320
+        },
+        "view": {
+          "vw": 480,
+          "vh": 1039,
+          "mobile": true,
+          "portrait": true
+        }
+      },
+      "shots": [
+        "gungeon-bosses/before-390-duel.png",
+        "gungeon-bosses/aboss-390-start.png",
+        "gungeon-bosses/aboss-390-telegraph.png",
+        "gungeon-bosses/aboss-390-fan.png",
+        "gungeon-bosses/aboss-390-keg-blast.png",
+        "gungeon-bosses/aboss-390-stagger-punish.png",
+        "gungeon-bosses/aboss-390-ring.png",
+        "gungeon-bosses/aboss-390-frost.png",
+        "gungeon-bosses/aboss-390-roar.png",
+        "gungeon-bosses/aboss-390-victory-loot.png",
+        "gungeon-bosses/aboss-390-story-aafter.png"
+      ]
+    }
+  ]
+}

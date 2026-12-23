@@ -2649,7 +2649,7 @@
     enterRoom(S.graph.entryId, null);
   }
   function cleanup() {
-    S.open = false; S.phase = 'closed'; S.room = null; S.roomId = -1; S.result = null;
+    S.open = false; S.phase = 'closed'; S.room = null; S.roomId = -1; S.result = null; S.arenaOn = 0; S.arenaWin = 0;
     S.parts = []; S.rings = []; S.slashes = []; S.pb = []; S.eb = []; S.timers = [];
     S.keys = {}; S.hnav = {}; S.ptr = {}; S.touchBtn = { a: false, b: false, roll: false };
     S.stick = { x: 0, y: 0, active: false, ox: 0, oy: 0, tx: 0, ty: 0, id: -1, r: 38 };
@@ -2713,6 +2713,41 @@
     }
     S.clearedCount = countCleared();
     setToast(roomTitle(room), 1.9);
+    /* on-foot room entry: a live bounty captain opens the boss arena; warp() (fromDir falsy) never triggers */
+    if (fromDir && S.phase === 'play' && !room.cleared && window.Minigame && Minigame.openBoss) {
+      for (var ca = 0; ca < room.enemies.length; ca++) {
+        var ce = room.enemies[ca];
+        if (!ce.dead && ce.kind === 'captain') { startCaptainArena(room, ce); break; }
+      }
+    }
+  }
+  function startCaptainArena(room, cap) {
+    S.arenaOn = 1; S.arenaWin = 0;
+    var variant = cap.variant === 'shadow' || cap.variant === 'ashen' ? cap.variant : 'gilded';
+    var biome = BIOMES[S.biome] ? S.biome : 'ancient';
+    var reward = 80 + (S.tier | 0) * 40;
+    try {
+      Minigame.openBoss({
+        variant: variant, region: S.biome, biome: biome, name: 'THE DUNGEON CAPTAIN', reward: reward,
+        onWin: function () { S.arenaWin = 1; return reward; },
+        onLose: function () { S.arenaWin = 0; },
+        onClose: function () {
+          S.arenaOn = 0;
+          if (!S.open || !S.room) return;
+          if (S.arenaWin) {
+            S.arenaWin = 0;
+            var r = S.room;
+            for (var i = 0; i < r.enemies.length; i++) { var e = r.enemies[i]; if (!e.dead) { e.dead = true; e.hp = 0; } }
+            if (window.Crew && Crew.addPersonal) { try { Crew.addPersonal(reward); } catch (e0) { } }
+            if (window.Extras && Extras.guildXp) { try { Extras.guildXp('souls', 80); } catch (e1) { } }
+            roomCleared(r);
+          } else {
+            S.arenaWin = 0;
+            defeat();
+          }
+        }
+      });
+    } catch (e) { S.arenaOn = 0; }
   }
   function dropClearLoot(room) {
     var n = 2 + S.tier + (room.type === 'vault' ? 2 : 0);

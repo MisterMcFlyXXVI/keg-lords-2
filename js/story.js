@@ -739,7 +739,19 @@
 
   /* ================================================================ Curse-Forged Gold Hoarder: timing duel */
   var D = { overWorld: false };
-  D.open = function () { D.hp = 4; D.bhp = 10; D.m = 0; D.dir = 1; D.atk = 0; D.tel = 0; D.cd = 2; D.msg = 'STRIKE IN THE GOLD. BLOCK THE RED TELL.'; D.done = 0; D.flash = 0; D.blk = 0; D.press = 0; };
+  D.open = function () {
+    D.hp = 4; D.bhp = 10; D.m = 0; D.dir = 1; D.atk = 0; D.tel = 0; D.cd = 2; D.msg = 'STRIKE IN THE GOLD. BLOCK THE RED TELL.'; D.done = 0; D.flash = 0; D.blk = 0; D.press = 0;
+    D.arena = 0;
+    if (window.Minigame && Minigame.openBoss) {
+      D.arena = 1;
+      Minigame.openBoss({
+        variant: 'gilded', region: 'roar', biome: 'roar', name: 'THE CURSE-FORGED GOLD HOARDER', reward: 120,
+        onWin: function () { D.arena = 0; D.done = 1; D.bhp = 0; D.msg = 'THE CURSE SHATTERS! THE HOARDER\'S GOLD IS YOURS.'; return 120; },
+        onLose: function () { D.arena = 0; D.done = -1; D.msg = 'YOU FALL... THE HOARDER LAUGHS.'; },
+        onClose: function () { D.arena = 0; }
+      });
+    }
+  };
   D.back = function () { Extras.close(); };
   D.update = function (dt) {
     if (D.done) return;
@@ -928,7 +940,23 @@
   function elemental(f) { if (!A.el) A.el = [bakeElemental(0), bakeElemental(1), bakeElemental(2)]; return A.el[f % 3]; }
 
   var TD = { on: false, hp: 4, bhp: 12, m: 0, dir: 1, tel: 0, cd: 2, done: 0, msg: '', flash: 0, blk: 0, press: 0 };
-  TD.open = function () { TD.on = true; TD.hp = 4; TD.bhp = 12; TD.m = 0; TD.dir = 1; TD.tel = 0; TD.cd = 2; TD.done = 0; TD.msg = 'STRIKE IN THE GOLD. BLOCK THE RED TELL.'; TD.flash = 0; TD.blk = 0; TD.press = 0; };
+  TD.open = function () {
+    TD.on = true; TD.hp = 4; TD.bhp = 12; TD.m = 0; TD.dir = 1; TD.tel = 0; TD.cd = 2; TD.done = 0; TD.msg = 'STRIKE IN THE GOLD. BLOCK THE RED TELL.'; TD.flash = 0; TD.blk = 0; TD.press = 0;
+    TD.arena = 0;
+    if (window.Minigame && Minigame.openBoss) {
+      TD.arena = 1;
+      Minigame.openBoss({
+        variant: 'shadow', region: 'ancient', biome: 'ancient', name: 'LORD BRINEWAKE', reward: 160,
+        onWin: function () { TD.arena = 0; TD.done = 1; TD.bhp = 0; TD.msg = 'LORD BRINEWAKE IS BROKEN!'; return 160; },
+        onLose: function () { TD.arena = 0; TD.done = -1; TD.msg = 'THE TIDE DRAGS YOU UNDER...'; },
+        onClose: function () {
+          TD.arena = 0; TD.on = false;
+          if (TD.done > 0) TT.duelWin();
+          else { TT.msg = 'LORD BRINEWAKE STILL HOLDS THE CAVERN. TRY THE DUEL AGAIN.'; TT.view = 'detail'; }
+        }
+      });
+    }
+  };
   TD.update = function (dt) {
     if (TD.done) return;
     TD.m += TD.dir * dt * (0.9 + (12 - TD.bhp) * 0.06); if (TD.m > 1) { TD.m = 1; TD.dir = -1; } if (TD.m < 0) { TD.m = 0; TD.dir = 1; }

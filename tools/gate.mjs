@@ -597,7 +597,7 @@ async function main() {
   const { server, url } = await startServer();
   let browser;
   const report = {
-    gate: 'keg-lords-v217',
+    gate: 'keg-lords-v255',
     generatedAt: new Date().toISOString(),
     url,
     viewports: {},

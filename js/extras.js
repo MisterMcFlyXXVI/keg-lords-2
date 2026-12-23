@@ -424,6 +424,7 @@
   }
   function close(toState) {
     var g = G(); if (!g) return;
+    if (arenaOn()) { try { Minigame.close(); } catch (e) { } }
     var mod = M.mods[M.mode]; if (mod && mod.close) mod.close();
     var wasDeck = M.prev === 'deck';
     M.mode = null; M.hot = [];
@@ -1408,11 +1409,17 @@
 
   /* menus freeze the voyage world, but their own water, fish and sparkles run on this clock */
   function tickClock(dt) { M.t += dt; }
+  /* the Gungeon-grade captain boss arena owns input/draw/update while an Extras host runs it */
+  function arenaOn() {
+    try { return !!(window.Minigame && Minigame.arenaActive && Minigame.arenaActive() && Minigame.state && Minigame.state().host === 'extras'); } catch (e) { return false; }
+  }
   function update(dt) {
+    if (arenaOn()) { Minigame.update(dt); return; }
     var m = mod(); if (!m) return;
     if (m.update) m.update(dt, G());
   }
   function draw(ctx, g) {
+    if (arenaOn()) { Minigame.draw(ctx); M.hot = (window.BossArena && BossArena.aims()) || []; return M.hot; }
     var m = mod(), hot = [];
     if (!m) { M.hot = hot; return hot; }
     var V = window.Viewport, fr = typeof m.frame === 'function' ? m.frame() : m.frame;
@@ -1448,10 +1455,10 @@
     Art.text(ctx, 'CLOSE', x + w / 2, y + Math.round((h - 14) / 2), { color: 'brass', align: 'center', scale: 2, shadow: 'dark' });
     hot.push({ x: x, y: y, w: w, h: h, fn: function () { back(); } });
   }
-  function pressA() { var m = mod(); if (m && m.A) m.A(); }
-  function releaseA() { var m = mod(); if (m && m.Aup) m.Aup(); }
-  function pressB() { var m = mod(); if (m && m.B) m.B(); else if (m && m.back) m.back(); else close(); }
-  function back() { var m = mod(); if (m && m.back) m.back(); else close(); }
+  function pressA() { if (arenaOn()) { Minigame.a(); return; } var m = mod(); if (m && m.A) m.A(); }
+  function releaseA() { if (arenaOn()) return; var m = mod(); if (m && m.Aup) m.Aup(); }
+  function pressB() { if (arenaOn()) { Minigame.pressB(); return; } var m = mod(); if (m && m.B) m.B(); else if (m && m.back) m.back(); else close(); }
+  function back() { if (arenaOn()) { Minigame.back(); return; } var m = mod(); if (m && m.back) m.back(); else close(); }
   function nav(dir) { var m = mod(); if (m && m.nav) m.nav(dir); }
   /* Small drawn buttons still own a >=44 CSS px touch target: an exact hit wins,
      otherwise the nearest expanded box within reach takes the tap. */
@@ -1476,6 +1483,7 @@
       }
     }
     if (near) { if (near.fn) near.fn(x, y); return; }
+    if (arenaOn()) { Minigame.tap(x, y); return; }
     if (m && m.tap) m.tap(x - (M.off ? M.off.x : 0), y - (M.off ? M.off.y : 0));
   }
 

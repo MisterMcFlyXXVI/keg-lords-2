@@ -559,10 +559,29 @@
       RUN.waveGap -= dt;
       if (RUN.waveGap <= 0) {
         if (RUN.wave >= 3) win();
+        else if (RUN.wave === 2 && window.Minigame && Minigame.openBoss) startFortBoss();
         else { beginWave(RUN.wave + 1, L); P.hp = RUN.wave === 2 ? Math.min(P.maxHp, P.hp + 1) : P.maxHp; }
       }
     }
   };
+  /* the fort captain steps out of the keep after wave 2: Gungeon-grade boss arena, then win or lose */
+  function startFortBoss() {
+    if (!RUN) return;
+    RUN.boss = 1; RUN.bossWin = 0; RUN.hold.left = false; RUN.hold.right = false;
+    try {
+      Minigame.openBoss({
+        variant: 'gilded', region: 'ancient', biome: 'ancient', name: 'THE FORT CAPTAIN', reward: 180,
+        onWin: function () { RUN.bossWin = 1; return 180; },
+        onLose: function () { RUN.bossWin = 0; },
+        onClose: function () {
+          if (!RUN) return;
+          RUN.boss = 0;
+          if (RUN.bossWin) { RUN.bossWin = 0; RUN.wave = 3; RUN.waveMsg = 'THE FORT CAPTAIN FALLS!'; RUN.waveMsgT = 1.0; win(); }
+          else lose();
+        }
+      });
+    } catch (e) { RUN.boss = 0; beginWave(3, layout()); }
+  }
   function info() {
     if (!RUN) return null;
     var L = layout(), P = RUN.P, boss = bossOf();

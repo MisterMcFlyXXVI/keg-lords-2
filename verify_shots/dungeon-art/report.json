@@ -1,6 +1,6 @@
 {
   "gate": "dungeon-art",
-  "when": "2026-12-22T01:16:59.048Z",
+  "when": "2026-12-23T02:12:10.530Z",
   "views": [
     {
       "name": "844x390",
@@ -43,7 +43,7 @@
         {
           "name": "touch floating thumbstick moves on a 360-degree vector",
           "ok": true,
-          "detail": "moved 37.2px at -30.7 deg (want -31)"
+          "detail": "moved 36.4px at -31.5 deg (want -31)"
         },
         {
           "name": "LEAVE restores G.state=play and closes Extras",
@@ -318,12 +318,12 @@
         {
           "name": "mouse cursor aims independently of walk direction",
           "ok": true,
-          "detail": "aim -140.1 deg vs cursor -140.1 deg; walking 50.2 deg"
+          "detail": "aim -140.2 deg vs cursor -140.1 deg; walking 50.2 deg"
         },
         {
           "name": "desktop fire (left mouse) shoots along the decoupled aim vector",
           "ok": true,
-          "detail": "shot -139.6 deg, aim -139.2 deg, ammo 8 -> 7"
+          "detail": "shot -139.7 deg, aim -139.3 deg, ammo 8 -> 7"
         },
         {
           "name": "touch drag-to-aim pad fires along its 360-degree drag vector",
@@ -348,7 +348,7 @@
         {
           "name": "touch [ROLL] button starts a dive-roll",
           "ok": true,
-          "detail": "rollCount 1 -> 2 roll=0.2"
+          "detail": "rollCount 1 -> 2 roll=0.22"
         },
         {
           "name": "combat room starts with knocked-over cover (tables / barricades)",
@@ -378,7 +378,7 @@
         {
           "name": "tap on the fire pad auto-locks the nearest enemy and fires at it",
           "ok": true,
-          "detail": "aim -81.2 deg (enemy -81.2 deg), enemies=4, ammo 8 -> 7, shots on line=1"
+          "detail": "aim 156.7 deg (enemy 156.6 deg), enemies=3, ammo 8 -> 7, shots on line=0"
         },
         {
           "name": "mid-fight 360 dive-roll capture: rolling + i-frames + bullets + aim indicator + flipped cover",
@@ -418,7 +418,7 @@
         {
           "name": "blunderbuss fires a 6-pellet spread volley with heavy stagger, short falloff and slow reload",
           "ok": true,
-          "detail": "pellets=6 spreadArc=0.83 rad dmg=1 life=0.25 kb=660 pdmg=2 cd=0.58 shootCd=0.53 ammo 6->5"
+          "detail": "pellets=6 spreadArc=0.79 rad dmg=1 life=0.25 kb=660 pdmg=2 cd=0.58 shootCd=0.53 ammo 6->5"
         },
         {
           "name": "fire profile capture: all three weapons + HUD states rendered",
@@ -453,7 +453,7 @@
         {
           "name": "dive-roll shadow tightens and tucks under the rolled sprite",
           "ok": true,
-          "detail": "stand {\"x\":240,\"y\":198,\"rx\":8,\"ry\":3,\"roll\":false,\"core\":true} -> roll {\"x\":240,\"y\":222,\"rx\":6,\"ry\":2,\"roll\":true,\"core\":true}"
+          "detail": "stand {\"x\":240,\"y\":198,\"rx\":8,\"ry\":3,\"roll\":false,\"core\":true} -> roll {\"x\":240,\"y\":218,\"rx\":6,\"ry\":2,\"roll\":true,\"core\":true}"
         },
         {
           "name": "coastal cove palms use 3-frame wind-sway strips with grounded shadows",
@@ -473,12 +473,12 @@
         {
           "name": "enemy hit shows a 1-frame white/ink flash and directional knockback tilt",
           "ok": true,
-          "detail": "poke={\"kind\":\"runner\",\"hp\":1,\"hitT\":0.14,\"flash\":true,\"kx\":22,\"ky\":-148,\"dead\":false} live={\"x\":245,\"y\":165,\"kind\":\"runner\",\"hp\":1,\"variant\":\"plain\",\"st\":\"idle\",\"hitT\":0.14,\"flash\":true,\"tilt\":-2,\"kx\":22,\"ky\":-148,\"tx\":1,\"ty\":0}"
+          "detail": "poke={\"kind\":\"runner\",\"hp\":1,\"hitT\":0.14,\"flash\":true,\"kx\":22,\"ky\":-148,\"dead\":false} live={\"x\":244,\"y\":172,\"kind\":\"runner\",\"hp\":1,\"variant\":\"plain\",\"st\":\"idle\",\"hitT\":0.14,\"flash\":true,\"tilt\":-2,\"kx\":22,\"ky\":-148,\"tx\":1,\"ty\":0}"
         },
         {
           "name": "gun fire pops per-gun muzzle FX with brass/ember sparks and leaves clean impact decals",
           "ok": true,
-          "detail": "muzzle=blunderbuss partsMax=35 impacts 0 -> 8"
+          "detail": "muzzle=blunderbuss partsMax=38 impacts 0 -> 8"
         },
         {
           "name": "find sources wired: chests, shrines, vaults, raids, commendations",
@@ -628,7 +628,7 @@
         {
           "name": "hazard roles: ignite burn dot ticks, frost chills, wash soaks + extinguishes burn + knocks back, tar leaves slow patch",
           "ok": true,
-          "detail": "{\"burn\":{\"burnT\":2.4,\"burnDps\":0.7},\"burnAfter\":{\"hp\":78.47500000000001,\"burnT\":1.58},\"burnHp0\":80,\"chill\":{\"chillT\":2,\"chillSlow\":0.58},\"wash\":{\"burnT\":0,\"soakedT\":3.2,\"ky0\":0,\"ky\":-215},\"tar\":{\"tarT\":1.7,\"fx\":1}}"
+          "detail": "{\"burn\":{\"burnT\":2.4,\"burnDps\":0.7},\"burnAfter\":{\"hp\":78.47500000000001,\"burnT\":1.55},\"burnHp0\":80,\"chill\":{\"chillT\":2,\"chillSlow\":0.58},\"wash\":{\"burnT\":0,\"soakedT\":3.2,\"ky0\":0,\"ky\":-215},\"tar\":{\"tarT\":1.7,\"fx\":1}}"
         },
         {
           "name": "utility roles: hunter mark marks + amplifies next hit, armor breaker shreds gilded foe with bonus damage",
@@ -648,7 +648,7 @@
         {
           "name": "pierce passes through both dummies with falloff; burst fires extra round without extra ammo and resets after swap",
           "ok": true,
-          "detail": "{\"fired\":{\"pierceAmmo\":11,\"burst\":{\"left\":1,\"ammo\":11}},\"fired2\":{\"pierceHits\":2,\"p1hp\":49.760000000000005,\"p2hp\":58.198,\"burstShots\":1,\"burstLeft\":0}}"
+          "detail": "{\"fired\":{\"pierceAmmo\":11,\"burst\":{\"left\":1,\"ammo\":11}},\"fired2\":{\"pierceHits\":2,\"p1hp\":51.760000000000005,\"p2hp\":58.198,\"burstShots\":1,\"burstLeft\":0}}"
         },
         {
           "name": "streak tier climbs on kills and resets to 0 on player damage; overheat locks firing then vents on gun swap",
@@ -658,7 +658,7 @@
         {
           "name": "ammo refund procs without spending ammo; kill vents reload; room transition clears streaks, heat and fx",
           "ok": true,
-          "detail": "{\"refund\":9,\"killVent\":{\"cd0\":0.221,\"cd1\":0.131},\"hygiene\":{\"before\":{\"streak\":1,\"fx\":1},\"after\":{\"heat\":0,\"overheatT\":0,\"streak\":0,\"fx\":0}}}"
+          "detail": "{\"refund\":3,\"killVent\":{\"cd0\":0.221,\"cd1\":0.131},\"hygiene\":{\"before\":{\"streak\":1,\"fx\":1},\"after\":{\"heat\":0,\"overheatT\":0,\"streak\":0,\"fx\":0}}}"
         },
         {
           "name": "ricochet reflects off a wall and keeps flying (bounce counter increments)",
@@ -781,6 +781,151 @@
           "detail": "{\"state\":\"play\",\"mode\":\"sail\",\"extra\":false,\"active\":false,\"dpad\":\"grid\",\"ab\":\"block\",\"top\":\"flex\"}"
         },
         {
+          "name": "arena: bounded 380x210 floor inside the 480x320 frame",
+          "ok": true,
+          "detail": "{\"k\":\"floor\",\"x\":157,\"y\":58,\"w\":380,\"h\":210}"
+        },
+        {
+          "name": "arena: zero HUD/control overlap + layout audit clean",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "arena: 4 destructible cover props incl. powder keg and stone pillar",
+          "ok": true,
+          "detail": "barrel,crate,pillar,keg"
+        },
+        {
+          "name": "arena: bufToScene / bufToFloor unified hit-testing",
+          "ok": true,
+          "detail": "{\"s\":{\"x\":50,\"y\":58},\"fl\":{\"x\":190,\"y\":105,\"inFloor\":true}}"
+        },
+        {
+          "name": "arena: touch controls meet 44 CSS px and stay out of HUD/floor",
+          "ok": true,
+          "detail": "[\"stick:92x96\",\"roll:88x50\",\"slash:74x56\",\"fire:78x80\"]"
+        },
+        {
+          "name": "arena: fan shows a 350-650 ms telegraph with zero live bullets before it lands",
+          "ok": true,
+          "detail": "{\"dur\":0.5,\"kind\":\"fan\",\"enemy\":0}"
+        },
+        {
+          "name": "arena: bullet fan spawns only aafter the telegraph resolves",
+          "ok": true,
+          "detail": "{\"enemy\":7,\"tele\":0}"
+        },
+        {
+          "name": "arena: flintlock fires 1 pellet and uses ammo",
+          "ok": true,
+          "detail": "{\"pellets\":1,\"ammo0\":8,\"ammo1\":7,\"friendly\":1,\"cd\":0.26}"
+        },
+        {
+          "name": "arena: blunderbuss fires a 6-pellet spread volley",
+          "ok": true,
+          "detail": "{\"pellets\":6,\"friendly\":6,\"spread\":0.3,\"cd\":0.62,\"ammo\":4,\"maxAmmo\":4}"
+        },
+        {
+          "name": "arena: eye_of_reach is a slow, heavy single shot",
+          "ok": true,
+          "detail": "{\"pellets\":1,\"cd\":0.46,\"dmg\":9}"
+        },
+        {
+          "name": "arena: roll has a 220 ms active window, ~140 ms i-frames and a 420 ms cooldown",
+          "ok": true,
+          "detail": "{\"roll\":0.22,\"iframe\":0.14,\"rollCd\":0.42,\"cdGuard\":0.42,\"hp0\":6,\"x0\":240}"
+        },
+        {
+          "name": "arena: rolling through a bullet takes no damage (i-frames)",
+          "ok": true,
+          "detail": "{\"hp0\":6,\"hp1\":6,\"x0\":240,\"x1\":285}"
+        },
+        {
+          "name": "arena: keg detonates with hit-stop, 2px shake, blast ring and heavy boss damage",
+          "ok": true,
+          "detail": "{\"kegs0\":1,\"kegs1\":0,\"stop\":2,\"shake\":2,\"blasts\":1,\"hp0\":90,\"hp1\":68}"
+        },
+        {
+          "name": "arena: Gilded Captain phase 2 spawns brass orbs and armor",
+          "ok": true,
+          "detail": "{\"phase\":2,\"orbs\":2,\"armor\":16}"
+        },
+        {
+          "name": "arena: Water counter strips Gilded armor",
+          "ok": true,
+          "detail": "{\"armor\":0,\"counters\":1,\"hp\":39}"
+        },
+        {
+          "name": "arena: phase 3 shatters low stone pillars and adds a telegraphed charge lane",
+          "ok": true,
+          "detail": "{\"phase\":3,\"pillarGone\":true,\"gtel\":{\"kind\":\"lane\",\"dur\":0.6}}"
+        },
+        {
+          "name": "arena: stagger window shows STAGGER! and a counter slash deals bonus damage",
+          "ok": true,
+          "detail": "{\"stag0\":{\"state\":\"stagger\",\"stun\":1.8,\"stag\":100,\"hp\":90},\"stag1\":{\"hp\":67,\"counters\":1}}"
+        },
+        {
+          "name": "arena: Shadow Captain blinks with a tell, then aims twin bolts",
+          "ok": true,
+          "detail": "{\"blink\":true,\"twin\":true,\"biome\":\"ancient\"}"
+        },
+        {
+          "name": "arena: Shadow phase 2 sweeps a curved scythe wave",
+          "ok": true,
+          "detail": "{\"phase\":2,\"scythe\":{\"kind\":\"scythe\",\"dur\":0.55},\"bullets\":7}"
+        },
+        {
+          "name": "arena: Lantern counter reveals and weakens the Shadow Captain",
+          "ok": true,
+          "detail": "{\"weak\":4.5,\"phase\":3,\"hp\":26}"
+        },
+        {
+          "name": "arena: Shadow phase 3 fires a staggered radial ring with a recovery pause",
+          "ok": true,
+          "detail": "{\"phase\":3,\"ring\":{\"kind\":\"ring\",\"dur\":0.48},\"r2\":{\"tele\":[\"ring\"],\"enemy\":12,\"state\":\"recover\"}}"
+        },
+        {
+          "name": "arena: Ashen mortar telegraphed rings become ember pools",
+          "ok": true,
+          "detail": "{\"mortar\":[{\"kind\":\"mortar\",\"dur\":0.62},{\"kind\":\"mortar\",\"dur\":0.62},{\"kind\":\"mortar\",\"dur\":0.62}],\"pools\":true}"
+        },
+        {
+          "name": "arena: Ashen phase 2 alternates telegraphed bullet curtains",
+          "ok": true,
+          "detail": "{\"phase\":2,\"curtain\":{\"kind\":\"curtain\",\"dur\":0.52,\"mode\":\"card\"},\"bullets\":true}"
+        },
+        {
+          "name": "arena: Ashen phase 3 magma-ring pulse exposes the core",
+          "ok": true,
+          "detail": "{\"phase\":3,\"pulse\":{\"mag\":true,\"dur\":0.58},\"aafter\":{\"hz\":1,\"core\":true}}"
+        },
+        {
+          "name": "arena: 4 biome skins (plenty, ancient, roar, frost) are available",
+          "ok": true,
+          "detail": "plenty,ancient,roar,frost"
+        },
+        {
+          "name": "arena: roar and frost floor pixels contain zero agreen",
+          "ok": true,
+          "detail": "{\"frost\":0,\"roar\":0}"
+        },
+        {
+          "name": "arena: victory pays the loot reward and holds a result handoff",
+          "ok": true,
+          "detail": "{\"result\":{\"win\":true,\"paid\":120,\"loot\":0},\"phase\":\"done\",\"paid\":120}"
+        },
+        {
+          "name": "arena: closing returns cleanly to the story overlay without stranding",
+          "ok": true,
+          "detail": "{\"arena\":false,\"active\":false,\"extra\":\"storyduel\",\"state\":\"extra\"}"
+        },
+        {
+          "name": "arena: legacy timing-duel fallback still opens when BossArena is unavailable",
+          "ok": true,
+          "detail": "{\"ok\":true,\"u\":{\"hp\":3,\"foe\":3,\"atk\":\"slash\"},\"err\":\"\",\"arenaOn\":false}"
+        },
+        {
           "name": "no page errors",
           "ok": true,
           "detail": ""
@@ -836,7 +981,18 @@
         "dart-844-minimap-reveal.png",
         "dart-844-vault.png",
         "dart-844-vault-claiming.png",
-        "dart-844-vault-result.png"
+        "dart-844-vault-result.png",
+        "gungeon-bosses/before-844-duel.png",
+        "gungeon-bosses/aboss-844-start.png",
+        "gungeon-bosses/aboss-844-telegraph.png",
+        "gungeon-bosses/aboss-844-fan.png",
+        "gungeon-bosses/aboss-844-keg-blast.png",
+        "gungeon-bosses/aboss-844-stagger-punish.png",
+        "gungeon-bosses/aboss-844-ring.png",
+        "gungeon-bosses/aboss-844-frost.png",
+        "gungeon-bosses/aboss-844-roar.png",
+        "gungeon-bosses/aboss-844-victory-loot.png",
+        "gungeon-bosses/aboss-844-story-aafter.png"
       ],
       "errors": {
         "page": [],
@@ -994,14 +1150,14 @@
             "ky": 0
           },
           "mid": {
-            "x": 272,
+            "x": 271,
             "y": 179,
             "fx": 0.789,
             "fy": -0.474,
             "kx": 0,
             "ky": 0
           },
-          "angleDeg": -30.7
+          "angleDeg": -31.5
         },
         "scenes": {
           "cove": {
@@ -1026,9 +1182,9 @@
             "kegsAfter": 3,
             "boom": false,
             "green": {
-              "green": 83660,
+              "green": 83664,
               "total": 887040,
-              "pct": 9.431
+              "pct": 9.432
             },
             "seams": {
               "hSeam": 19.137,
@@ -1084,7 +1240,7 @@
             "kegsAfter": 8,
             "boom": false,
             "green": {
-              "green": 75312,
+              "green": 75308,
               "total": 887040,
               "pct": 8.49
             },
@@ -1142,9 +1298,9 @@
             "kegsAfter": 1,
             "boom": false,
             "green": {
-              "green": 87272,
+              "green": 87264,
               "total": 887040,
-              "pct": 9.839
+              "pct": 9.838
             },
             "seams": {
               "hSeam": 11.951,
@@ -1199,9 +1355,9 @@
             "kegsAfter": 1,
             "boom": true,
             "green": {
-              "green": 46484,
+              "green": 57340,
               "total": 887040,
-              "pct": 5.24
+              "pct": 6.464
             },
             "seams": {
               "hSeam": 10.822,
@@ -1458,8 +1614,8 @@
         },
         "aim360": {
           "velDeg": 42.3,
-          "aimDeg": -140.1,
-          "shotDeg": -139.6,
+          "aimDeg": -140.2,
+          "shotDeg": -139.7,
           "ammo0": 8,
           "ammo1": 7,
           "shots": 1
@@ -1508,12 +1664,12 @@
         },
         "autolock": {
           "auto": true,
-          "wantDeg": -81.2,
-          "aimDeg": -81.2,
-          "diff": 0,
-          "shotsAlive": 1,
-          "freshShots": 1,
-          "enemies": 4,
+          "wantDeg": 156.6,
+          "aimDeg": 156.7,
+          "diff": 0.003,
+          "shotsAlive": 0,
+          "freshShots": 0,
+          "enemies": 3,
           "ammo0": 8,
           "ammoEnd": 7
         },
@@ -1635,8 +1791,8 @@
                 {
                   "x": 282.9,
                   "y": 191.9,
-                  "vx": 539.4,
-                  "vy": -25.8,
+                  "vx": 539.3,
+                  "vy": -26.5,
                   "gun": "eye_of_reach",
                   "dmg": 4,
                   "life": 1.1,
@@ -1678,21 +1834,10 @@
               "ammo1": 5,
               "shots": [
                 {
-                  "x": 266.2,
-                  "y": 186.8,
-                  "vx": 263.9,
-                  "vy": -130,
-                  "gun": "blunderbuss",
-                  "dmg": 1,
-                  "life": 0.25,
-                  "kb": 110,
-                  "pdmg": 2
-                },
-                {
-                  "x": 264.3,
-                  "y": 189.7,
-                  "vx": 227.2,
-                  "vy": -72.8,
+                  "x": 264,
+                  "y": 188.2,
+                  "vx": 220.7,
+                  "vy": -102.8,
                   "gun": "blunderbuss",
                   "dmg": 1,
                   "life": 0.25,
@@ -1701,9 +1846,9 @@
                 },
                 {
                   "x": 265.2,
-                  "y": 191.5,
-                  "vx": 245.1,
-                  "vy": -37.4,
+                  "y": 189.7,
+                  "vx": 243.9,
+                  "vy": -72.5,
                   "gun": "blunderbuss",
                   "dmg": 1,
                   "life": 0.25,
@@ -1712,9 +1857,9 @@
                 },
                 {
                   "x": 265,
-                  "y": 193.9,
-                  "vx": 241,
-                  "vy": 11.9,
+                  "y": 191.8,
+                  "vx": 238.9,
+                  "vy": -30.8,
                   "gun": "blunderbuss",
                   "dmg": 1,
                   "life": 0.25,
@@ -1722,10 +1867,10 @@
                   "pdmg": 2
                 },
                 {
-                  "x": 264.7,
-                  "y": 195.2,
-                  "vx": 234.9,
-                  "vy": 37.8,
+                  "x": 266,
+                  "y": 193.8,
+                  "vx": 259.4,
+                  "vy": 8.3,
                   "gun": "blunderbuss",
                   "dmg": 1,
                   "life": 0.25,
@@ -1733,10 +1878,21 @@
                   "pdmg": 2
                 },
                 {
-                  "x": 266.4,
-                  "y": 198.5,
-                  "vx": 267.4,
-                  "vy": 103.8,
+                  "x": 265.2,
+                  "y": 195.7,
+                  "vx": 244.1,
+                  "vy": 47.6,
+                  "gun": "blunderbuss",
+                  "dmg": 1,
+                  "life": 0.25,
+                  "kb": 110,
+                  "pdmg": 2
+                },
+                {
+                  "x": 265.3,
+                  "y": 198,
+                  "vx": 246.6,
+                  "vy": 92.5,
                   "gun": "blunderbuss",
                   "dmg": 1,
                   "life": 0.25,
@@ -3345,6 +3501,309 @@
           "dpad": "grid",
           "ab": "block",
           "top": "flex"
+        },
+        "arena": {
+          "start": {
+            "phase": "play",
+            "biome": "roar",
+            "variant": "gilded",
+            "layout": {
+              "errors": [],
+              "ok": true,
+              "hud": [
+                {
+                  "k": "player",
+                  "x": 113,
+                  "y": 5,
+                  "w": 140,
+                  "h": 32
+                },
+                {
+                  "k": "boss",
+                  "x": 257,
+                  "y": 5,
+                  "w": 186,
+                  "h": 32
+                },
+                {
+                  "k": "counter",
+                  "x": 449,
+                  "y": 5,
+                  "w": 132,
+                  "h": 32
+                }
+              ],
+              "controls": [
+                {
+                  "k": "stick",
+                  "x": 8,
+                  "y": 164,
+                  "w": 92,
+                  "h": 96
+                },
+                {
+                  "k": "roll",
+                  "x": 10,
+                  "y": 106,
+                  "w": 88,
+                  "h": 50
+                },
+                {
+                  "k": "slash",
+                  "x": 614,
+                  "y": 84,
+                  "w": 74,
+                  "h": 56
+                },
+                {
+                  "k": "fire",
+                  "x": 610,
+                  "y": 150,
+                  "w": 78,
+                  "h": 80
+                }
+              ],
+              "floor": {
+                "k": "floor",
+                "x": 157,
+                "y": 58,
+                "w": 380,
+                "h": 210
+              },
+              "frame": {
+                "x": 107,
+                "y": 0,
+                "w": 480,
+                "h": 320
+              },
+              "view": {
+                "vw": 693,
+                "vh": 320,
+                "mobile": true,
+                "portrait": false
+              }
+            },
+            "props": [
+              "barrel",
+              "crate",
+              "pillar",
+              "keg"
+            ],
+            "gun": {
+              "base": "flintlock",
+              "name": "FLINTLOCK",
+              "pellets": 1,
+              "dmg": 5,
+              "cd": 0.26,
+              "spread": 0.03,
+              "ammo": 8,
+              "maxAmmo": 8
+            }
+          },
+          "bufTo": {
+            "s": {
+              "x": 50,
+              "y": 58
+            },
+            "fl": {
+              "x": 190,
+              "y": 105,
+              "inFloor": true
+            }
+          },
+          "fan": {
+            "fanTele": {
+              "dur": 0.5,
+              "kind": "fan",
+              "enemy": 0
+            },
+            "fanInfo": {
+              "enemy": 7,
+              "tele": 0
+            }
+          },
+          "aguns": {
+            "f0": {
+              "pellets": 1,
+              "ammo0": 8,
+              "ammo1": 7,
+              "friendly": 1,
+              "cd": 0.26
+            },
+            "b0": {
+              "pellets": 6,
+              "friendly": 6,
+              "spread": 0.3,
+              "cd": 0.62,
+              "ammo": 4,
+              "maxAmmo": 4
+            },
+            "e0": {
+              "pellets": 1,
+              "cd": 0.46,
+              "dmg": 9
+            }
+          },
+          "dodge": {
+            "dodge": {
+              "roll": 0.22,
+              "iframe": 0.14,
+              "rollCd": 0.42,
+              "cdGuard": 0.42,
+              "hp0": 6,
+              "x0": 240
+            },
+            "hp1": 6,
+            "x1": 285
+          },
+          "keg": {
+            "kegs0": 1,
+            "kegs1": 0,
+            "stop": 2,
+            "shake": 2,
+            "blasts": 1,
+            "hp0": 90,
+            "hp1": 68
+          },
+          "gilded": {
+            "p2": {
+              "phase": 2,
+              "orbs": 2,
+              "armor": 16
+            },
+            "counter": {
+              "armor": 0,
+              "counters": 1,
+              "hp": 39
+            },
+            "p3": 3,
+            "pillarGone": true,
+            "gtel": {
+              "kind": "lane",
+              "dur": 0.6
+            }
+          },
+          "stagger": {
+            "stag0": {
+              "state": "stagger",
+              "stun": 1.8,
+              "stag": 100,
+              "hp": 90
+            },
+            "stag1": {
+              "hp": 67,
+              "counters": 1
+            }
+          },
+          "shadow": {
+            "blink": true,
+            "twin": true,
+            "biome": "ancient",
+            "p2": 2,
+            "scythe": {
+              "kind": "scythe",
+              "dur": 0.55
+            },
+            "scyB": 7,
+            "weak": {
+              "weak": 4.5,
+              "phase": 3,
+              "hp": 26
+            },
+            "p3": 3,
+            "ring": {
+              "kind": "ring",
+              "dur": 0.48
+            },
+            "r2": {
+              "tele": [
+                "ring"
+              ],
+              "enemy": 12,
+              "state": "recover"
+            }
+          },
+          "ashen": {
+            "mortar": [
+              {
+                "kind": "mortar",
+                "dur": 0.62
+              },
+              {
+                "kind": "mortar",
+                "dur": 0.62
+              },
+              {
+                "kind": "mortar",
+                "dur": 0.62
+              }
+            ],
+            "pools": true,
+            "p2": 2,
+            "curtain": {
+              "kind": "curtain",
+              "dur": 0.52,
+              "mode": "card"
+            },
+            "bullets": true,
+            "p3": 3,
+            "pulse": {
+              "mag": true,
+              "dur": 0.58
+            },
+            "aafter": {
+              "hz": 1,
+              "core": true
+            }
+          },
+          "biomes": {
+            "agreen": {
+              "count": 0,
+              "biomes": [
+                "plenty",
+                "ancient",
+                "roar",
+                "frost"
+              ],
+              "biome": "frost"
+            },
+            "agreen2": {
+              "count": 0,
+              "biomes": [
+                "plenty",
+                "ancient",
+                "roar",
+                "frost"
+              ],
+              "biome": "roar"
+            },
+            "plenty": "plenty"
+          },
+          "victory": {
+            "result": {
+              "win": true,
+              "paid": 120,
+              "loot": 0
+            },
+            "phase": "done",
+            "paid": 120
+          },
+          "aafter": {
+            "arena": false,
+            "active": false,
+            "extra": "storyduel",
+            "state": "extra"
+          },
+          "legacy": {
+            "ok": true,
+            "u": {
+              "hp": 3,
+              "foe": 3,
+              "atk": "slash"
+            },
+            "err": "",
+            "arenaOn": false
+          }
         }
       }
     },
@@ -3389,7 +3848,7 @@
         {
           "name": "touch floating thumbstick moves on a 360-degree vector",
           "ok": true,
-          "detail": "moved 27.8px at -30.3 deg (want -31)"
+          "detail": "moved 25.6px at -30.6 deg (want -31)"
         },
         {
           "name": "LEAVE restores G.state=play and closes Extras",
@@ -3499,7 +3958,7 @@
         {
           "name": "seacave: keg blast leaves scorch/splinter decals",
           "ok": true,
-          "detail": "boom=true decals 0 -> 19"
+          "detail": "boom=true decals 0 -> 17"
         },
         {
           "name": "seacave: edge scenery frames the perimeter (palmCluster, fernClump, shrub, mossTrim, driftCluster, vineCurtain, ivyDrape, rimDamp)",
@@ -3659,17 +4118,17 @@
         {
           "name": "360-degree diagonal velocity (WASD/arrows)",
           "ok": true,
-          "detail": "moved 25.5px at 45 deg (want 45 deg)"
+          "detail": "moved 28.3px at 45 deg (want 45 deg)"
         },
         {
           "name": "mouse cursor aims independently of walk direction",
           "ok": true,
-          "detail": "aim -139.6 deg vs cursor -140.1 deg; walking 45 deg"
+          "detail": "aim -139.9 deg vs cursor -140.1 deg; walking 45 deg"
         },
         {
           "name": "desktop fire (left mouse) shoots along the decoupled aim vector",
           "ok": true,
-          "detail": "shot -132.9 deg, aim -133.2 deg, ammo 8 -> 7"
+          "detail": "shot -133.3 deg, aim -133.5 deg, ammo 8 -> 7"
         },
         {
           "name": "touch drag-to-aim pad fires along its 360-degree drag vector",
@@ -3679,7 +4138,7 @@
         {
           "name": "dive-roll (Space) launches a committed roll with live i-frames",
           "ok": true,
-          "detail": "rollSeen=true rollCount 0 -> 1 iframeMax=0.23"
+          "detail": "rollSeen=true rollCount 0 -> 1 iframeMax=0.30"
         },
         {
           "name": "rolling through a live incoming orb takes 0 HP damage (i-frame save)",
@@ -3689,12 +4148,12 @@
         {
           "name": "i-frames end with the tuck and leave a short recovery window",
           "ok": true,
-          "detail": "iframe after=0 recovery seen=0.15"
+          "detail": "iframe after=0 recovery seen=0.13"
         },
         {
           "name": "touch [ROLL] button starts a dive-roll",
           "ok": true,
-          "detail": "rollCount 1 -> 2 roll=0.18"
+          "detail": "rollCount 1 -> 2 roll=0.2"
         },
         {
           "name": "combat room starts with knocked-over cover (tables / barricades)",
@@ -3724,12 +4183,12 @@
         {
           "name": "tap on the fire pad auto-locks the nearest enemy and fires at it",
           "ok": true,
-          "detail": "aim -81.2 deg (enemy -81.2 deg), enemies=4, ammo 8 -> 6, shots on line=1"
+          "detail": "aim -81.2 deg (enemy -81.3 deg), enemies=4, ammo 8 -> 7, shots on line=1"
         },
         {
           "name": "mid-fight 360 dive-roll capture: rolling + i-frames + bullets + aim indicator + flipped cover",
           "ok": true,
-          "detail": "roll=0.13 iframe=0.133 orbs=6 aimHold=true coverUp=1 enemies=2"
+          "detail": "roll=0.2 iframe=0.2 orbs=6 aimHold=true coverUp=1 enemies=3"
         },
         {
           "name": "three firearms registered: flintlock, eye_of_reach, blunderbuss",
@@ -3754,17 +4213,17 @@
         {
           "name": "flintlock fires one medium-fast round with crisp knockback and a snappy reload",
           "ok": true,
-          "detail": "shots=1 speed=300 dmg=2 kb=100 cd=0.24 ammo 8->7 kick=0.023"
+          "detail": "shots=1 speed=300 dmg=2 kb=100 cd=0.24 ammo 8->7 kick=0.04"
         },
         {
           "name": "eye_of_reach fires one fast high-damage bolt with slower reload and thin sightline telegraph",
           "ok": true,
-          "detail": "shots=1 speed=540 dmg=4 cd=0.44 shootCd=0.373 telegraph={\"on\":true,\"len\":118} ammo 6->5"
+          "detail": "shots=1 speed=540 dmg=4 cd=0.44 shootCd=0.39 telegraph={\"on\":true,\"len\":118} ammo 7->6"
         },
         {
           "name": "blunderbuss fires a 6-pellet spread volley with heavy stagger, short falloff and slow reload",
           "ok": true,
-          "detail": "pellets=6 spreadArc=0.82 rad dmg=1 life=0.25 kb=660 pdmg=2 cd=0.58 shootCd=0.53 ammo 5->4"
+          "detail": "pellets=6 spreadArc=0.8 rad dmg=1 life=0.25 kb=660 pdmg=2 cd=0.58 shootCd=0.53 ammo 6->5"
         },
         {
           "name": "fire profile capture: all three weapons + HUD states rendered",
@@ -3799,7 +4258,7 @@
         {
           "name": "dive-roll shadow tightens and tucks under the rolled sprite",
           "ok": true,
-          "detail": "stand {\"x\":240,\"y\":198,\"rx\":8,\"ry\":3,\"roll\":false,\"core\":true} -> roll {\"x\":240,\"y\":226,\"rx\":6,\"ry\":2,\"roll\":true,\"core\":true}"
+          "detail": "stand {\"x\":240,\"y\":198,\"rx\":8,\"ry\":3,\"roll\":false,\"core\":true} -> roll {\"x\":240,\"y\":222,\"rx\":6,\"ry\":2,\"roll\":true,\"core\":true}"
         },
         {
           "name": "coastal cove palms use 3-frame wind-sway strips with grounded shadows",
@@ -3819,12 +4278,12 @@
         {
           "name": "enemy hit shows a 1-frame white/ink flash and directional knockback tilt",
           "ok": true,
-          "detail": "poke={\"kind\":\"runner\",\"hp\":1,\"hitT\":0.14,\"flash\":true,\"kx\":-140,\"ky\":55,\"dead\":false} live={\"x\":196,\"y\":225,\"kind\":\"runner\",\"hp\":1,\"variant\":\"shadow\",\"st\":\"idle\",\"hitT\":0.14,\"flash\":true,\"tilt\":-3,\"kx\":-140,\"ky\":55,\"tx\":1,\"ty\":0}"
+          "detail": "poke={\"kind\":\"runner\",\"hp\":1,\"hitT\":0.14,\"flash\":true,\"kx\":22,\"ky\":-148,\"dead\":false} live={\"x\":244,\"y\":174,\"kind\":\"runner\",\"hp\":1,\"variant\":\"plain\",\"st\":\"idle\",\"hitT\":0.14,\"flash\":true,\"tilt\":-2,\"kx\":22,\"ky\":-148,\"tx\":1,\"ty\":0}"
         },
         {
           "name": "gun fire pops per-gun muzzle FX with brass/ember sparks and leaves clean impact decals",
           "ok": true,
-          "detail": "muzzle=blunderbuss partsMax=34 impacts 0 -> 8"
+          "detail": "muzzle=blunderbuss partsMax=38 impacts 0 -> 8"
         },
         {
           "name": "find sources wired: chests, shrines, vaults, raids, commendations",
@@ -3894,7 +4353,7 @@
         {
           "name": "K-11 tavern exposes a thumb-sized ARMORY button for the hideout rack",
           "ok": true,
-          "detail": "{\"n\":12,\"armory\":[{\"x\":102,\"y\":961,\"w\":88,\"h\":66}],\"css\":{\"w\":71.5,\"h\":53.6}}"
+          "detail": "{\"n\":12,\"armory\":[{\"x\":8,\"y\":961,\"w\":111,\"h\":66}],\"css\":{\"w\":90.2,\"h\":53.6}}"
         },
         {
           "name": "Weaponsmith shop sells Deckhand's Iron: personal gold -480, equips immediately, save ledger records it",
@@ -3974,7 +4433,7 @@
         {
           "name": "hazard roles: ignite burn dot ticks, frost chills, wash soaks + extinguishes burn + knocks back, tar leaves slow patch",
           "ok": true,
-          "detail": "{\"burn\":{\"burnT\":2.4,\"burnDps\":0.7},\"burnAfter\":{\"hp\":78.47500000000001,\"burnT\":1.6},\"burnHp0\":80,\"chill\":{\"chillT\":2,\"chillSlow\":0.58},\"wash\":{\"burnT\":0,\"soakedT\":3.2,\"ky0\":0,\"ky\":-215},\"tar\":{\"tarT\":1.7,\"fx\":1}}"
+          "detail": "{\"burn\":{\"burnT\":2.4,\"burnDps\":0.7},\"burnAfter\":{\"hp\":78.47500000000001,\"burnT\":1.55},\"burnHp0\":80,\"chill\":{\"chillT\":2,\"chillSlow\":0.58},\"wash\":{\"burnT\":0,\"soakedT\":3.2,\"ky0\":0,\"ky\":-215},\"tar\":{\"tarT\":1.7,\"fx\":1}}"
         },
         {
           "name": "utility roles: hunter mark marks + amplifies next hit, armor breaker shreds gilded foe with bonus damage",
@@ -4004,7 +4463,7 @@
         {
           "name": "ammo refund procs without spending ammo; kill vents reload; room transition clears streaks, heat and fx",
           "ok": true,
-          "detail": "{\"refund\":11,\"killVent\":{\"cd0\":0.221,\"cd1\":0.131},\"hygiene\":{\"before\":{\"streak\":1,\"fx\":1},\"after\":{\"heat\":0,\"overheatT\":0,\"streak\":0,\"fx\":0}}}"
+          "detail": "{\"refund\":6,\"killVent\":{\"cd0\":0.221,\"cd1\":0.131},\"hygiene\":{\"before\":{\"streak\":1,\"fx\":1},\"after\":{\"heat\":0,\"overheatT\":0,\"streak\":0,\"fx\":0}}}"
         },
         {
           "name": "ricochet reflects off a wall and keeps flying (bounce counter increments)",
@@ -4132,6 +4591,151 @@
           "detail": "{\"state\":\"play\",\"mode\":\"sail\",\"extra\":false,\"active\":false,\"dpad\":\"grid\",\"ab\":\"block\",\"top\":\"flex\"}"
         },
         {
+          "name": "arena: bounded 380x210 floor inside the 480x320 frame",
+          "ok": true,
+          "detail": "{\"k\":\"floor\",\"x\":50,\"y\":130,\"w\":380,\"h\":210}"
+        },
+        {
+          "name": "arena: zero HUD/control overlap + layout audit clean",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "arena: 4 destructible cover props incl. powder keg and stone pillar",
+          "ok": true,
+          "detail": "barrel,crate,pillar,keg"
+        },
+        {
+          "name": "arena: bufToScene / bufToFloor unified hit-testing",
+          "ok": true,
+          "detail": "{\"s\":{\"x\":50,\"y\":58},\"fl\":{\"x\":190,\"y\":105,\"inFloor\":true}}"
+        },
+        {
+          "name": "arena: touch controls meet 44 CSS px and stay out of HUD/floor",
+          "ok": true,
+          "detail": "[\"stick:172x172\",\"roll:124x74\",\"slash:156x116\",\"fire:152x152\"]"
+        },
+        {
+          "name": "arena: fan shows a 350-650 ms telegraph with zero live bullets before it lands",
+          "ok": true,
+          "detail": "{\"dur\":0.5,\"kind\":\"fan\",\"enemy\":0}"
+        },
+        {
+          "name": "arena: bullet fan spawns only aafter the telegraph resolves",
+          "ok": true,
+          "detail": "{\"enemy\":7,\"tele\":0}"
+        },
+        {
+          "name": "arena: flintlock fires 1 pellet and uses ammo",
+          "ok": true,
+          "detail": "{\"pellets\":1,\"ammo0\":8,\"ammo1\":7,\"friendly\":1,\"cd\":0.26}"
+        },
+        {
+          "name": "arena: blunderbuss fires a 6-pellet spread volley",
+          "ok": true,
+          "detail": "{\"pellets\":6,\"friendly\":6,\"spread\":0.3,\"cd\":0.62,\"ammo\":4,\"maxAmmo\":4}"
+        },
+        {
+          "name": "arena: eye_of_reach is a slow, heavy single shot",
+          "ok": true,
+          "detail": "{\"pellets\":1,\"cd\":0.46,\"dmg\":9}"
+        },
+        {
+          "name": "arena: roll has a 220 ms active window, ~140 ms i-frames and a 420 ms cooldown",
+          "ok": true,
+          "detail": "{\"roll\":0.22,\"iframe\":0.14,\"rollCd\":0.42,\"cdGuard\":0.42,\"hp0\":6,\"x0\":240}"
+        },
+        {
+          "name": "arena: rolling through a bullet takes no damage (i-frames)",
+          "ok": true,
+          "detail": "{\"hp0\":6,\"hp1\":6,\"x0\":240,\"x1\":289}"
+        },
+        {
+          "name": "arena: keg detonates with hit-stop, 2px shake, blast ring and heavy boss damage",
+          "ok": true,
+          "detail": "{\"kegs0\":1,\"kegs1\":0,\"stop\":2,\"shake\":2,\"blasts\":1,\"hp0\":90,\"hp1\":68}"
+        },
+        {
+          "name": "arena: Gilded Captain phase 2 spawns brass orbs and armor",
+          "ok": true,
+          "detail": "{\"phase\":2,\"orbs\":2,\"armor\":16}"
+        },
+        {
+          "name": "arena: Water counter strips Gilded armor",
+          "ok": true,
+          "detail": "{\"armor\":0,\"counters\":1,\"hp\":39}"
+        },
+        {
+          "name": "arena: phase 3 shatters low stone pillars and adds a telegraphed charge lane",
+          "ok": true,
+          "detail": "{\"phase\":3,\"pillarGone\":true,\"gtel\":{\"kind\":\"lane\",\"dur\":0.6}}"
+        },
+        {
+          "name": "arena: stagger window shows STAGGER! and a counter slash deals bonus damage",
+          "ok": true,
+          "detail": "{\"stag0\":{\"state\":\"stagger\",\"stun\":1.8,\"stag\":100,\"hp\":90},\"stag1\":{\"hp\":67,\"counters\":1}}"
+        },
+        {
+          "name": "arena: Shadow Captain blinks with a tell, then aims twin bolts",
+          "ok": true,
+          "detail": "{\"blink\":true,\"twin\":true,\"biome\":\"ancient\"}"
+        },
+        {
+          "name": "arena: Shadow phase 2 sweeps a curved scythe wave",
+          "ok": true,
+          "detail": "{\"phase\":2,\"scythe\":{\"kind\":\"scythe\",\"dur\":0.55},\"bullets\":7}"
+        },
+        {
+          "name": "arena: Lantern counter reveals and weakens the Shadow Captain",
+          "ok": true,
+          "detail": "{\"weak\":4.5,\"phase\":3,\"hp\":26}"
+        },
+        {
+          "name": "arena: Shadow phase 3 fires a staggered radial ring with a recovery pause",
+          "ok": true,
+          "detail": "{\"phase\":3,\"ring\":{\"kind\":\"ring\",\"dur\":0.48},\"r2\":{\"tele\":[\"ring\"],\"enemy\":12,\"state\":\"recover\"}}"
+        },
+        {
+          "name": "arena: Ashen mortar telegraphed rings become ember pools",
+          "ok": true,
+          "detail": "{\"mortar\":[{\"kind\":\"mortar\",\"dur\":0.62},{\"kind\":\"mortar\",\"dur\":0.62},{\"kind\":\"mortar\",\"dur\":0.62}],\"pools\":true}"
+        },
+        {
+          "name": "arena: Ashen phase 2 alternates telegraphed bullet curtains",
+          "ok": true,
+          "detail": "{\"phase\":2,\"curtain\":{\"kind\":\"curtain\",\"dur\":0.52,\"mode\":\"card\"},\"bullets\":true}"
+        },
+        {
+          "name": "arena: Ashen phase 3 magma-ring pulse exposes the core",
+          "ok": true,
+          "detail": "{\"phase\":3,\"pulse\":{\"mag\":true,\"dur\":0.58},\"aafter\":{\"hz\":1,\"core\":true}}"
+        },
+        {
+          "name": "arena: 4 biome skins (plenty, ancient, roar, frost) are available",
+          "ok": true,
+          "detail": "plenty,ancient,roar,frost"
+        },
+        {
+          "name": "arena: roar and frost floor pixels contain zero agreen",
+          "ok": true,
+          "detail": "{\"frost\":0,\"roar\":0}"
+        },
+        {
+          "name": "arena: victory pays the loot reward and holds a result handoff",
+          "ok": true,
+          "detail": "{\"result\":{\"win\":true,\"paid\":120,\"loot\":0},\"phase\":\"done\",\"paid\":120}"
+        },
+        {
+          "name": "arena: closing returns cleanly to the story overlay without stranding",
+          "ok": true,
+          "detail": "{\"arena\":false,\"active\":false,\"extra\":\"storyduel\",\"state\":\"extra\"}"
+        },
+        {
+          "name": "arena: legacy timing-duel fallback still opens when BossArena is unavailable",
+          "ok": true,
+          "detail": "{\"ok\":true,\"u\":{\"hp\":3,\"foe\":3,\"atk\":\"slash\"},\"err\":\"\",\"arenaOn\":false}"
+        },
+        {
           "name": "no page errors",
           "ok": true,
           "detail": ""
@@ -4187,7 +4791,18 @@
         "dart-390-minimap-reveal.png",
         "dart-390-vault.png",
         "dart-390-vault-claiming.png",
-        "dart-390-vault-result.png"
+        "dart-390-vault-result.png",
+        "gungeon-bosses/before-390-duel.png",
+        "gungeon-bosses/aboss-390-start.png",
+        "gungeon-bosses/aboss-390-telegraph.png",
+        "gungeon-bosses/aboss-390-fan.png",
+        "gungeon-bosses/aboss-390-keg-blast.png",
+        "gungeon-bosses/aboss-390-stagger-punish.png",
+        "gungeon-bosses/aboss-390-ring.png",
+        "gungeon-bosses/aboss-390-frost.png",
+        "gungeon-bosses/aboss-390-roar.png",
+        "gungeon-bosses/aboss-390-victory-loot.png",
+        "gungeon-bosses/aboss-390-story-aafter.png"
       ],
       "errors": {
         "page": [],
@@ -4345,14 +4960,14 @@
             "ky": 0
           },
           "mid": {
-            "x": 264,
-            "y": 184,
+            "x": 262,
+            "y": 185,
             "fx": 0.556,
             "fy": -0.333,
             "kx": 0,
             "ky": 0
           },
-          "angleDeg": -30.3
+          "angleDeg": -30.6
         },
         "scenes": {
           "cove": {
@@ -4377,9 +4992,9 @@
             "kegsAfter": 3,
             "boom": false,
             "green": {
-              "green": 196080,
+              "green": 196064,
               "total": 1994880,
-              "pct": 9.829
+              "pct": 9.828
             },
             "seams": {
               "hSeam": 19.137,
@@ -4435,9 +5050,9 @@
             "kegsAfter": 8,
             "boom": false,
             "green": {
-              "green": 116240,
+              "green": 116256,
               "total": 1994880,
-              "pct": 5.827
+              "pct": 5.828
             },
             "seams": {
               "hSeam": 19.76,
@@ -4493,9 +5108,9 @@
             "kegsAfter": 1,
             "boom": false,
             "green": {
-              "green": 247168,
+              "green": 246848,
               "total": 1994880,
-              "pct": 12.39
+              "pct": 12.374
             },
             "seams": {
               "hSeam": 11.951,
@@ -4542,7 +5157,7 @@
               "shallow": 0
             },
             "lights": 5,
-            "decals": 19,
+            "decals": 17,
             "solids": 7,
             "enemies": 3,
             "gates": true,
@@ -4550,9 +5165,9 @@
             "kegsAfter": 1,
             "boom": true,
             "green": {
-              "green": 168080,
+              "green": 168472,
               "total": 1994880,
-              "pct": 8.426
+              "pct": 8.445
             },
             "seams": {
               "hSeam": 10.822,
@@ -4809,8 +5424,8 @@
         },
         "aim360": {
           "velDeg": 45,
-          "aimDeg": -139.6,
-          "shotDeg": -132.9,
+          "aimDeg": -139.9,
+          "shotDeg": -133.3,
           "ammo0": 8,
           "ammo1": 7,
           "shots": 1
@@ -4827,8 +5442,8 @@
           "saves0": 0,
           "savesAfter": 1,
           "rollCount": 1,
-          "iframeMax": 0.233,
-          "recMax": 0.15,
+          "iframeMax": 0.3,
+          "recMax": 0.133,
           "iframeAfter": 0
         },
         "coverBlock": {
@@ -4859,23 +5474,23 @@
         },
         "autolock": {
           "auto": true,
-          "wantDeg": -81.2,
+          "wantDeg": -81.3,
           "aimDeg": -81.2,
-          "diff": 0,
+          "diff": 0.002,
           "shotsAlive": 1,
           "freshShots": 1,
           "enemies": 4,
           "ammo0": 8,
-          "ammoEnd": 6
+          "ammoEnd": 7
         },
         "rollShot": {
-          "roll": 0.13,
-          "iframe": 0.133,
+          "roll": 0.2,
+          "iframe": 0.2,
           "shots": 6,
           "aimHold": true,
           "aimDrag": true,
           "coversUp": 1,
-          "enemies": 2,
+          "enemies": 3,
           "hp": 4,
           "hpBefore": 4
         },
@@ -4939,18 +5554,18 @@
               "ammo1": 7,
               "shots": [
                 {
-                  "x": 270.9,
-                  "y": 192.4,
+                  "x": 266,
+                  "y": 192.7,
                   "vx": 299.6,
                   "vy": -15.2,
                   "gun": "flintlock",
                   "dmg": 2,
-                  "life": 0.78,
+                  "life": 0.8,
                   "kb": 100,
                   "pdmg": 1
                 }
               ],
-              "shootCd": 0.173,
+              "shootCd": 0.19,
               "gunSpec": {
                 "id": "flintlock",
                 "num": 1,
@@ -4969,7 +5584,7 @@
                 "on": false,
                 "len": 0
               },
-              "gunKick": 0.023,
+              "gunKick": 0.04,
               "skin": "sailor",
               "name": "FLINTLOCK",
               "hud": {
@@ -4980,22 +5595,22 @@
               }
             },
             "eye_of_reach": {
-              "ammo0": 6,
-              "ammo1": 5,
+              "ammo0": 7,
+              "ammo1": 6,
               "shots": [
                 {
-                  "x": 291.9,
-                  "y": 191.3,
-                  "vx": 539.3,
-                  "vy": -27.9,
+                  "x": 282.9,
+                  "y": 191.9,
+                  "vx": 539.4,
+                  "vy": -26.2,
                   "gun": "eye_of_reach",
                   "dmg": 4,
-                  "life": 1.08,
+                  "life": 1.1,
                   "kb": 165,
                   "pdmg": 2
                 }
               ],
-              "shootCd": 0.373,
+              "shootCd": 0.39,
               "gunSpec": {
                 "id": "eye_of_reach",
                 "num": 2,
@@ -5014,7 +5629,7 @@
                 "on": true,
                 "len": 118
               },
-              "gunKick": 0.023,
+              "gunKick": 0.04,
               "skin": "sailor",
               "name": "EYE OF REACH",
               "hud": {
@@ -5025,14 +5640,14 @@
               }
             },
             "blunderbuss": {
-              "ammo0": 5,
-              "ammo1": 4,
+              "ammo0": 6,
+              "ammo1": 5,
               "shots": [
                 {
-                  "x": 265.1,
-                  "y": 187.1,
-                  "vx": 243.1,
-                  "vy": -125.4,
+                  "x": 265.4,
+                  "y": 187.4,
+                  "vx": 249.8,
+                  "vy": -119.8,
                   "gun": "blunderbuss",
                   "dmg": 1,
                   "life": 0.25,
@@ -5040,32 +5655,10 @@
                   "pdmg": 2
                 },
                 {
-                  "x": 264.8,
-                  "y": 189.7,
-                  "vx": 236.2,
-                  "vy": -73.4,
-                  "gun": "blunderbuss",
-                  "dmg": 1,
-                  "life": 0.25,
-                  "kb": 110,
-                  "pdmg": 2
-                },
-                {
-                  "x": 265.3,
-                  "y": 192.1,
-                  "vx": 246.4,
-                  "vy": -25.3,
-                  "gun": "blunderbuss",
-                  "dmg": 1,
-                  "life": 0.25,
-                  "kb": 110,
-                  "pdmg": 2
-                },
-                {
-                  "x": 267.7,
-                  "y": 193.7,
-                  "vx": 293.5,
-                  "vy": 6.3,
+                  "x": 266.4,
+                  "y": 189.3,
+                  "vx": 269.8,
+                  "vy": -81.9,
                   "gun": "blunderbuss",
                   "dmg": 1,
                   "life": 0.25,
@@ -5074,9 +5667,9 @@
                 },
                 {
                   "x": 267,
-                  "y": 195.8,
-                  "vx": 280.7,
-                  "vy": 48.2,
+                  "y": 191.6,
+                  "vx": 281.4,
+                  "vy": -35.2,
                   "gun": "blunderbuss",
                   "dmg": 1,
                   "life": 0.25,
@@ -5084,10 +5677,32 @@
                   "pdmg": 2
                 },
                 {
-                  "x": 266.2,
-                  "y": 198,
-                  "vx": 264.2,
-                  "vy": 93.2,
+                  "x": 266.7,
+                  "y": 193.5,
+                  "vx": 275.5,
+                  "vy": 3.3,
+                  "gun": "blunderbuss",
+                  "dmg": 1,
+                  "life": 0.25,
+                  "kb": 110,
+                  "pdmg": 2
+                },
+                {
+                  "x": 265.5,
+                  "y": 195.6,
+                  "vx": 250.4,
+                  "vy": 46.2,
+                  "gun": "blunderbuss",
+                  "dmg": 1,
+                  "life": 0.25,
+                  "kb": 110,
+                  "pdmg": 2
+                },
+                {
+                  "x": 264.7,
+                  "y": 197.6,
+                  "vx": 234.9,
+                  "vy": 85.6,
                   "gun": "blunderbuss",
                   "dmg": 1,
                   "life": 0.25,
@@ -6698,6 +7313,309 @@
           "dpad": "grid",
           "ab": "block",
           "top": "flex"
+        },
+        "arena": {
+          "start": {
+            "phase": "play",
+            "biome": "roar",
+            "variant": "gilded",
+            "layout": {
+              "errors": [],
+              "ok": true,
+              "hud": [
+                {
+                  "k": "player",
+                  "x": 6,
+                  "y": 77,
+                  "w": 140,
+                  "h": 32
+                },
+                {
+                  "k": "boss",
+                  "x": 150,
+                  "y": 77,
+                  "w": 186,
+                  "h": 32
+                },
+                {
+                  "k": "counter",
+                  "x": 342,
+                  "y": 77,
+                  "w": 132,
+                  "h": 32
+                }
+              ],
+              "controls": [
+                {
+                  "k": "stick",
+                  "x": 24,
+                  "y": 604,
+                  "w": 172,
+                  "h": 172
+                },
+                {
+                  "k": "roll",
+                  "x": 40,
+                  "y": 820,
+                  "w": 124,
+                  "h": 74
+                },
+                {
+                  "k": "slash",
+                  "x": 280,
+                  "y": 524,
+                  "w": 156,
+                  "h": 116
+                },
+                {
+                  "k": "fire",
+                  "x": 286,
+                  "y": 690,
+                  "w": 152,
+                  "h": 152
+                }
+              ],
+              "floor": {
+                "k": "floor",
+                "x": 50,
+                "y": 130,
+                "w": 380,
+                "h": 210
+              },
+              "frame": {
+                "x": 0,
+                "y": 72,
+                "w": 480,
+                "h": 320
+              },
+              "view": {
+                "vw": 480,
+                "vh": 1039,
+                "mobile": true,
+                "portrait": true
+              }
+            },
+            "props": [
+              "barrel",
+              "crate",
+              "pillar",
+              "keg"
+            ],
+            "gun": {
+              "base": "flintlock",
+              "name": "FLINTLOCK",
+              "pellets": 1,
+              "dmg": 5,
+              "cd": 0.26,
+              "spread": 0.03,
+              "ammo": 8,
+              "maxAmmo": 8
+            }
+          },
+          "bufTo": {
+            "s": {
+              "x": 50,
+              "y": 58
+            },
+            "fl": {
+              "x": 190,
+              "y": 105,
+              "inFloor": true
+            }
+          },
+          "fan": {
+            "fanTele": {
+              "dur": 0.5,
+              "kind": "fan",
+              "enemy": 0
+            },
+            "fanInfo": {
+              "enemy": 7,
+              "tele": 0
+            }
+          },
+          "aguns": {
+            "f0": {
+              "pellets": 1,
+              "ammo0": 8,
+              "ammo1": 7,
+              "friendly": 1,
+              "cd": 0.26
+            },
+            "b0": {
+              "pellets": 6,
+              "friendly": 6,
+              "spread": 0.3,
+              "cd": 0.62,
+              "ammo": 4,
+              "maxAmmo": 4
+            },
+            "e0": {
+              "pellets": 1,
+              "cd": 0.46,
+              "dmg": 9
+            }
+          },
+          "dodge": {
+            "dodge": {
+              "roll": 0.22,
+              "iframe": 0.14,
+              "rollCd": 0.42,
+              "cdGuard": 0.42,
+              "hp0": 6,
+              "x0": 240
+            },
+            "hp1": 6,
+            "x1": 289
+          },
+          "keg": {
+            "kegs0": 1,
+            "kegs1": 0,
+            "stop": 2,
+            "shake": 2,
+            "blasts": 1,
+            "hp0": 90,
+            "hp1": 68
+          },
+          "gilded": {
+            "p2": {
+              "phase": 2,
+              "orbs": 2,
+              "armor": 16
+            },
+            "counter": {
+              "armor": 0,
+              "counters": 1,
+              "hp": 39
+            },
+            "p3": 3,
+            "pillarGone": true,
+            "gtel": {
+              "kind": "lane",
+              "dur": 0.6
+            }
+          },
+          "stagger": {
+            "stag0": {
+              "state": "stagger",
+              "stun": 1.8,
+              "stag": 100,
+              "hp": 90
+            },
+            "stag1": {
+              "hp": 67,
+              "counters": 1
+            }
+          },
+          "shadow": {
+            "blink": true,
+            "twin": true,
+            "biome": "ancient",
+            "p2": 2,
+            "scythe": {
+              "kind": "scythe",
+              "dur": 0.55
+            },
+            "scyB": 7,
+            "weak": {
+              "weak": 4.5,
+              "phase": 3,
+              "hp": 26
+            },
+            "p3": 3,
+            "ring": {
+              "kind": "ring",
+              "dur": 0.48
+            },
+            "r2": {
+              "tele": [
+                "ring"
+              ],
+              "enemy": 12,
+              "state": "recover"
+            }
+          },
+          "ashen": {
+            "mortar": [
+              {
+                "kind": "mortar",
+                "dur": 0.62
+              },
+              {
+                "kind": "mortar",
+                "dur": 0.62
+              },
+              {
+                "kind": "mortar",
+                "dur": 0.62
+              }
+            ],
+            "pools": true,
+            "p2": 2,
+            "curtain": {
+              "kind": "curtain",
+              "dur": 0.52,
+              "mode": "card"
+            },
+            "bullets": true,
+            "p3": 3,
+            "pulse": {
+              "mag": true,
+              "dur": 0.58
+            },
+            "aafter": {
+              "hz": 1,
+              "core": true
+            }
+          },
+          "biomes": {
+            "agreen": {
+              "count": 0,
+              "biomes": [
+                "plenty",
+                "ancient",
+                "roar",
+                "frost"
+              ],
+              "biome": "frost"
+            },
+            "agreen2": {
+              "count": 0,
+              "biomes": [
+                "plenty",
+                "ancient",
+                "roar",
+                "frost"
+              ],
+              "biome": "roar"
+            },
+            "plenty": "plenty"
+          },
+          "victory": {
+            "result": {
+              "win": true,
+              "paid": 120,
+              "loot": 0
+            },
+            "phase": "done",
+            "paid": 120
+          },
+          "aafter": {
+            "arena": false,
+            "active": false,
+            "extra": "storyduel",
+            "state": "extra"
+          },
+          "legacy": {
+            "ok": true,
+            "u": {
+              "hp": 3,
+              "foe": 3,
+              "atk": "slash"
+            },
+            "err": "",
+            "arenaOn": false
+          }
         }
       }
     }
