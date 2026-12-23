@@ -459,6 +459,8 @@
     RUN.reward = window.Horizon.fortReward(RUN.fort);
     /* fort raid clear can surface a hidden gun variant find into the history ledger */
     try { if (window.GunVariants && GunVariants.grantFind) { var gf = GunVariants.grantFind('raid', RUN.fort ? (RUN.fort.id || 1) : 1); if (gf) RUN.gunFind = gf.name; } } catch (e) { }
+    /* co-primary blade parity: raid clears also surface a hidden sword variant find */
+    try { if (window.SwordVariants && SwordVariants.grantFind) { var sf = SwordVariants.grantFind('raid', RUN.fort ? (RUN.fort.id || 1) : 1); if (sf) RUN.swordFind = sf.name; } } catch (e) { }
   }
   function retry() {
     if (!RUN || RUN.ph !== 'lose') return;

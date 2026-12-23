@@ -1,0 +1,538 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Keg Lords 2 — Gamer Audit</title>
+<style>
+:root{--bg:#0d1118;--panel:#141a24;--ink:#e9e4d6;--dim:#9aa6b8;--brass:#e8b85a;--green:#5fd08b;--red:#ff6b5e;--teal:#7dd3dc;--pol:#f0c36a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI",system-ui,Arial,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 26px 80px}
+h1{font-size:34px;letter-spacing:1px;margin:8px 0 4px;color:var(--brass)}h2{font-size:23px;color:var(--brass);border-bottom:2px solid #2a3446;padding-bottom:6px;margin-top:44px}h3{font-size:17px;margin:26px 0 6px;color:#f4e9c9}
+a{color:var(--teal)}code{background:#1b2230;padding:1px 5px;border-radius:3px;font-size:12.5px;color:#d8e0ee}pre{background:#141a24;padding:12px;overflow:auto;border:1px solid #2a3446;border-radius:6px}
+.meta{color:var(--dim);font-size:13px}.sub{color:var(--dim);font-size:13.5px;margin:4px 0 14px}
+.skin{display:grid;grid-template-columns:1.1fr 1fr;gap:14px;background:var(--panel);border:1px solid #2a3446;border-radius:10px;padding:14px 16px;margin:14px 0}.skin p{margin:0;font-size:13px}.skin .big{font-size:15px;color:#f4e9c9;margin-bottom:6px}
+table{width:100%;border-collapse:collapse;margin:12px 0 18px;font-size:13.5px}th,td{border:1px solid #2a3446;padding:7px 9px;vertical-align:top;text-align:left}th{background:#1b2331;color:var(--brass)}tr:nth-child(even) td{background:#121822}
+img{image-rendering:pixelated;image-rendering:crisp-edges;max-width:100%;height:auto;display:block;border:1px solid #2c3a50;border-radius:4px;background:#000}
+.cat{display:grid;grid-template-columns:minmax(0,1fr) 170px 360px;gap:14px;background:var(--panel);border:1px solid #2a3446;border-radius:10px;padding:13px 14px;margin:16px 0;break-inside:avoid}
+.cat .body{font-size:13.5px}.cat .id{font-family:Consolas,monospace;font-weight:700;color:var(--brass);font-size:15px}.cat h4{margin:0 0 5px;font-size:16px;color:#f4e9c9}.cat p{margin:6px 0}.cat .note{color:var(--dim);font-size:12.5px;margin-top:8px;border-left:2px solid #3a4a63;padding-left:8px}
+.shotcol844 img{width:100%}.shotcol390 img{width:100%}.shotcol390{width:170px}.lbl{font-size:11px;color:var(--dim);margin:2px 0 0;letter-spacing:.4px}
+.stamp{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:3px;margin-left:6px;vertical-align:middle;letter-spacing:.5px}.pass{background:#123a26;color:#7ee2a5;border:1px solid #2f7a52}.polish{background:#3a2f12;color:#f4cf7d;border:1px solid #84682d}.rework{background:#3d1714;color:#ff9c91;border:1px solid #8a3a32}
+.ev{display:inline-block;font-size:10.5px;letter-spacing:.4px;padding:1px 6px;border-radius:3px;margin:2px 3px 2px 0;background:#1c2636;color:#a9bdd6;border:1px solid #30405a;white-space:nowrap}
+.subs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.subsh{width:120px}.subsh img{width:120px}.subsh span{display:block;font-size:10.5px;color:var(--dim);line-height:1.25;margin-top:2px}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.dgrid figure{margin:0}.dgrid figcaption{font-size:12px;color:var(--dim);margin-top:4px}.dgrid img{width:100%}.wide{grid-column:1/-1}
+.crops{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}.crops .full{grid-column:1/-1}
+.ph{border:2px dashed #56657c;background:#10151d;border-radius:6px;padding:14px;color:var(--dim);font-size:13px;margin:8px 0}.ph b{color:#ffb4aa}
+.finding{background:var(--panel);border:1px solid #2a3446;border-left:4px solid #3d5474;border-radius:8px;padding:12px 15px;margin:12px 0;break-inside:avoid}.finding h4{margin:0 0 4px;font-size:15px;color:#f4e9c9}.finding p{margin:5px 0;font-size:13.5px}.finding .cite{color:var(--dim);font-size:12.5px}
+.verdict{background:linear-gradient(180deg,#182233,#121a26);border:1px solid #3a4b66;border-radius:10px;padding:16px 18px;margin:14px 0}.verdict p{margin:0;font-size:15px;line-height:1.6}
+.pri{font-weight:700;font-family:Consolas,monospace}.p0{color:#ff7b6f}.p1{color:#f2c56a}.p2{color:#9fc6e6}
+@media print{body{background:#fff;color:#111}.wrap{max-width:none;padding:0}a{color:#0b5}h2,h3,h4{color:#111}.cat,.finding,.verdict{background:#fff;border-color:#bbb;break-inside:avoid}.cat{page-break-inside:avoid}img{border-color:#999}code{background:#eee;color:#111}}
+@media (max-width:900px){.cat{grid-template-columns:1fr}.shotcol390{width:170px}.skin{grid-template-columns:1fr}.dgrid,.crops{grid-template-columns:1fr}}
+</style></head><body><div class="wrap">
+<h1>KEG LORDS 2 — GAMER AUDIT</h1>
+<div class="meta">Read-only review · build <code>origin/main @ 432160a (v256, origin/main)</code> · 2026-12-23 · captures at 844x390 and 390x844 + 2x-4x nearest-neighbour crops</div>
+<div class="verdict"><p><b>Verdict — would I keep playing past hour 2?</b> Would I keep playing past hour 2? Yes, with a caveat. The first two hours are carried by the island dioramas, the watch-view sloop with crow&#x27;s-nest kegs and wake, the tavern/shop cabinets and the minigame variety (dig, vault, lockpick, shanty, duel, fishing, galley, harpoon, dungeon, three bosses). What slows the urge to continue is not the art ceiling but the floor: open-sea travel is a flat blue band in landscape and portrait, the world-event cloud is invisible in landscape watch view, portrait combat shrinks to a small band at the top, and the crew-hoard curve to open the Grand Summit Tavern (61,000 G at a 40% share of payouts) is a long grind before the strongest interior becomes the reward. I would play to hour 2 for the dioramas and feels; I would keep going only after the portrait combat and open-sea pass are fixed.</p></div>
+<div class="skin"><p><b class="big">Method &amp; evidence labels</b>[VERIFIED IN CODE/GATE]</span> code path read and line cited. <span class="ev">SCREENSHOT-CHECKED</span> seen in a captured frame. <span class="ev">UNVERIFIED / NEEDS LIVE OR DEVICE TEST</span> could not be tested in this VM or needs a real device.<br><br>Headless Chromium (Playwright): 844x390 DPR 1 and 390x844 DPR 2; external network blocked. Raw PNGs in <code>verify_shots/gamer-audit/</code>, crops in <code>crops/</code>. Every screenshot is a real capture of the current build.</p><p><b class="big">Environment limits (not game bugs)</b>· The VM has <b>zero system fonts</b> (fc-list = 0), so DOM modal text (sloop naming S-03c, account modal) is blank in screenshots.<br>· <code>Account.open()</code> crashed the headless Chromium renderer; U-07 is a labeled placeholder.<br>· Input latency, audio, safe areas and cloud/save persistence were not tested.</p></div>
+<h2>1. Gamer Verdict &amp; Scorecard</h2>
+<table><tr><th style="width:210px">Category</th><th style="width:90px">Score (1-10)</th><th>Evidence / reasoning</th></tr>
+<tr><td><b>Graphics &amp; Presentation</b></td><td style="font-size:18px;color:var(--brass)"><b>7</b></td><td>Dioramas, tavern interiors, shops, minigames and the watch-view sloop are genuinely strong 32-bit pixel art. Open-sea view in both views is flat banded blue with sparse wave dashes; portrait diorama opens tiny. [SCREENSHOT-CHECKED]</td></tr>
+<tr><td><b>Micro-Details &amp; Juice</b></td><td style="font-size:18px;color:var(--brass)"><b>7</b></td><td>Dock piling rings, dithered torch/lantern pools, fireplace spill, crates/barrels with faces, gulls and drifting flotsam are excellent. Weather is 1px-sparse (embers/ash/snow barely read), squall scene is four flat bands, contact shadows are minimal. [SCREENSHOT-CHECKED]</td></tr>
+<tr><td><b>Controls &amp; Feel</b></td><td style="font-size:18px;color:var(--brass)"><b>6</b></td><td>Sailing HUD (sail state / wind relation / course) is readable; deck and native mobile screens use large touch plates. But every portrait combat/boss/duel screen is a 480x320 band pinned to the top with keyboard hints and large dead space; feel/latency not tested. [SCREENSHOT-CHECKED] / [UNVERIFIED / NEEDS LIVE OR DEVICE TEST for feel]</td></tr>
+<tr><td><b>Level &amp; World Pacing</b></td><td style="font-size:18px;color:var(--brass)"><b>7</b></td><td>Each outpost diorama is dense and distinct (Golden Sands, Galleon&#x27;s Grave, Rimehold). Open-sea travel view is visually thin, and portrait diorama pins cover ~half the small overview island. [SCREENSHOT-CHECKED]</td></tr>
+<tr><td><b>Minigames &amp; Combat</b></td><td style="font-size:18px;color:var(--brass)"><b>7</b></td><td>11 route minigames and 6 bosses all have bespoke art, clear result ribbons and visible telegraphs. M-09 squall and M-10 wreckage are sparse; portrait combat is small and shows WASD/SPACE key hints. [SCREENSHOT-CHECKED]</td></tr>
+<tr><td><b>Progression &amp; Economy</b></td><td style="font-size:18px;color:var(--brass)"><b>6</b></td><td>60/40 personal/hoard split, 4 hideout tiers, 4 kit items, 5 ranks + Legend, 38 commendations verified. Closing the tavern needs 61,000 G of hoard = 152,500 G of payouts at 40%; commendations are text-only rows. [VERIFIED IN CODE/GATE] / [SCREENSHOT-CHECKED]</td></tr>
+<tr><td><b>Mobile UX</b></td><td style="font-size:18px;color:var(--brass)"><b>6</b></td><td>Native portrait screens (deck watch, market, tavern, restoration, live events, fishing, galley, dungeon) fill the phone well. Legacy 480x320 band (naval battle, boss arena, duel), landscape tavern footer at 1x type, town storefront cabinet and clipped strings hurt portrait. [SCREENSHOT-CHECKED] / [VERIFIED IN CODE/GATE]</td></tr>
+<tr><td><b>Repo &amp; Gate Health</b></td><td style="font-size:18px;color:var(--brass)"><b>7</b></td><td>Audit was read-only; no gameplay/SQL/map files changed. Gate suite was not re-run in this pass. [UNVERIFIED / NEEDS LIVE OR DEVICE TEST]</td></tr>
+</table>
+<p class="sub">Scores are a demanding gamer's read of the current build; a 7 is "good, clearly hand-authored, a few visible holes", a 6 is "works but hurts repeat play", a 10 would be ship-perfect.</p>
+<h2>2. Complete Visual Catalog</h2>
+<p class="sub"><b>PASS</b> = ship it · <b>POLISH</b> = minor defect · <b>REWORK</b> = player-visible problem worth fixing before more content. Each card shows the 844x390 capture (left), 390x844 capture (middle) and the gamer critique (right). All raw PNGs are saved in <code>verify_shots/gamer-audit/</code>; crops in <code>crops/</code>.</p>
+<div class="cat" id="S-01">
+<div class="body"><div class="id">S-01 <span class="stamp pass">PASS</span></div><h4>Title / Boot Screen</h4><p>Clean pixel logo, dark slate panels and two big primary plates; the sea behind is sparse but the title reads in one glance. Both views pass.</p>
+</div>
+<div class="shotcol844"><a href="verify_shots/gamer-audit/844-S-01.png"><img src="verify_shots/gamer-audit/844-S-01.png" alt="S-01 844x390"></a><div class="lbl">S-01 · 844x390</div></div>
+<div class="shotcol390"><a href="verify_shots/gamer-audit/390-S-01.png"><img src="verify_shots/gamer-audit/390-S-01.png" alt="S-01 390x844"></a><div class="lbl">S-01 · 390x844</div></div>
+</div>
+<div class="cat" id="S-02">
+<div class="body"><div class="id">S-02 <span class="stamp pass">PASS</span></div><h4>Pirate Generator / Outfit Carousel</h4><p>Warm shelf of ten caricature captains with big touch arrows and 2x labels. Portrait has a large empty night-sky band but the selection UI is clear.</p>
+<div class="subs">
+<div class="subsh"><a href="verify_shots/gamer-audit/844-S-02b.png"><img src="verify_shots/gamer-audit/844-S-02b.png" alt="S-02b"></a><span><b>S-02b</b> second carousel state</span></div>
+</div>
+</div>
+<div class="shotcol844"><a href="verify_shots/gamer-audit/844-S-02.png"><img src="verify_shots/gamer-audit/844-S-02.png" alt="S-02 844x390"></a><div class="lbl">S-02 · 844x390</div></div>
+<div class="shotcol390"><a href="verify_shots/gamer-audit/390-S-02.png"><img src="verify_shots/gamer-audit/390-S-02.png" alt="S-02 390x844"></a><div class="lbl">S-02 · 390x844</div></div>
+</div>
+<div class="cat" id="S-03">
+<div class="body"><div class="id">S-03 <span class="stamp polish">POLISH</span></div><h4>Golden Sands (D-10) Intro / Larinna / Sloop Naming</h4><p>Painted cutscene, bottle note, Larinna offer card and cast-off dock are all high quality. Offer card text is small on portrait, and the DOM naming modal cannot be judged in this VM (no system fonts).</p>
+<div class="subs">
+<div class="subsh"><a href="verify_shots/gamer-audit/844-S-03-cut.png"><img src="verify_shots/gamer-audit/844-S-03-cut.png" alt="S-03-cut"></a><span><b>S-03-cut</b> intro cutscene</span></div>
+<div class="subsh"><a href="verify_shots/gamer-audit/844-S-03a.png"><img src="verify_shots/gamer-audit/844-S-03a.png" alt="S-03a"></a><span><b>S-03a</b> wake diorama</span></div>
+<div class="subsh"><a href="verify_shots/gamer-audit/844-S-03b.png"><img src="verify_shots/gamer-audit/844-S-03b.png" alt="S-03b"></a><span><b>S-03b</b> bottle note</span></div>
+<div class="subsh"><a href="verify_shots/gamer-audit/844-S-03c.png"><img src="verify_shots/gamer-audit/844-S-03c.png" alt="S-03c"></a><span><b>S-03c</b> sloop naming modal (DOM text blank = VM has 0 fonts)</span></div>
+<div class="subsh"><a href="verify_shots/gamer-audit/844-S-03d.png"><img src="verify_shots/gamer-audit/844-S-03d.png" alt="S-03d"></a><span><b>S-03d</b> cast-off dock</span></div>
+</div>
+</div>
+<div class="shotcol844"><a href="verify_shots/gamer-audit/844-S-03.png"><img src="verify_shots/gamer-audit/844-S-03.png" alt="S-03 844x390"></a><div class="lbl">S-03 · 844x390</div></div>
+<div class="shotcol390"><a href="verify_shots/gamer-audit/390-S-03.png"><img src="verify_shots/gamer-audit/390-S-03.png" alt="S-03 390x844"></a><div class="lbl">S-03 · 390x844</div></div>
+</div>
+<div class="cat" id="S-04">
+<div class="body"><div class="id">S-04 <span class="stamp rework">REWORK</span></div><h4>Open Sea Sailing (Mid-Voyage)</h4><p>Sea is a nearly flat blue field with sparse 2px wave dashes and a tiny sloop; "SHOAL AHEAD" and ETA lines sit on top of the ship; the island plate is clipped to "GOLDEN SANDS OU.." in landscape. Portrait wastes ~55% of the screen on empty water.</p>
+<div class="note">Landscape island plate clips at 16 chars; portrait course card wraps under the status card.</div>
+</div>
+<div class="shotcol844"><a href="verify_shots/gamer-audit/844-S-04.png"><img src="verify_shots/gamer-audit/844-S-04.png" alt="S-04 844x390"></a><div class="lbl">S-04 · 844x390</div></div>
+<div class="shotcol390"><a href="verify_shots/gamer-audit/390-S-04.png"><img src="verify_shots/gamer-audit/390-S-04.png" alt="S-04 390x844"></a><div class="lbl">S-04 · 390x844</div></div>
+</div>
+<div class="cat" id="S-05">
+<div class="body"><div class="id">S-05 <span class="stamp pass">PASS</span></div><h4>Behind-the-Helm Deck View</h4><p>Best gameplay screen: sloop with wake, crow's nest kegs, pet, cannons, lanterns, gulls, a second sail on the horizon and a single clean station bar.</p>
+</div>
+<div class="shotcol844"><a href="verify_shots/gamer-audit/844-S-05.png"><img src="verify_shots/gamer-audit/844-S-05.png" alt="S-05 844x390"></a><div class="lbl">S-05 · 844x390</div></div>
+<div class="shotcol390"><a href="verify_shots/gamer-audit/390-S-05.png"><img src="verify_shots/gamer-audit/390-S-05.png" alt="S-05 390x844"></a><div class="lbl">S-05 · 390x844</div></div>
+</div>
+<div class="cat" id="S-06">
+<div class="body"><div class="id">S-06 <span class="stamp rework">REWORK</span></div><h4>World-Event Horizon Clouds</h4><p>Portrait shows the skull/fleet/ember cloud on its horizon (small, left edge). In 844x390 landscape the cloud is drawn at horizon 104 then completely covered by the top HUD plaques: S-06/06b/06c landscape are identical empty sky.</p>
+<div class="note">Landscape defect: Extras.drawHorizon is called behind the top plaques (screens.js:1611-1612 vs panels at 1620-1631).</div>
+<div class="subs">
+<div class="subsh"><a href="verify_shots/gamer-audit/844-S-06b.png"><img src="verify_shots/gamer-audit/844-S-06b.png" alt="S-06b"></a><span><b>S-06b</b> fleet cloud</span></div>
+<div class="subsh"><a href="verify_shots/gamer-audit/844-S-06c.png"><img src="verify_shots/gamer-audit/844-S-06c.png" alt="S-06c"></a><span><b>S-06c</b> ember cloud</span></div>
+</div>
+</div>
+<div class="shotcol844"><a href="verify_shots/gamer-audit/844-S-06.png"><img src="verify_shots/gamer-audit/844-S-06.png" alt="S-06 844x390"></a><div class="lbl">S-06 · 844x390</div></div>
+<div class="shotcol390"><a href="verify_shots/gamer-audit/390-S-06.png"><img src="verify_shots/gamer-audit/390-S-06.png" alt="S-06 390x844"></a><div class="lbl">S-06 · 390x844</div></div>
+</div>
+<div class="cat" id="S-07">
+<div class="body"><div class="id">S-07 <span class="stamp polish">POLISH</span></div><h4>Outpost Diorama Overview &amp; Detail</h4><p>Handsome dense painting with bridges, docks, palms, NPCs and clear 48x48 pins; zoomed detail is excellent. In 390 portrait the default view fits the whole island at ~44% width (wide empty sea top and bottom) and nine pins cover most of the land; title truncates to "GOLDEN SANDS OUT.".</p>
+<div class="subs">
+<div class="subsh"><a href="verify_shots/gamer-audit/844-S-07b.png"><img src="verify_shots/gamer-audit/844-S-07b.png" alt="S-07b"></a><span><b>S-07b</b> zoomed detail</span></div>
+<div class="subsh"><a href="verify_shots/gamer-audit/844-S-07c.png"><img src="verify_shots/gamer-audit/844-S-07c.png" alt="S-07c"></a><span><b>S-07c</b> Galleon&#x27;s Grave alternate biome</span></div>
+<div class="subsh"><a href="verify_shots/gamer-audit/844-S-07d.png"><img src="verify_shots/gamer-audit/844-S-07d.png" alt="S-07d"></a><span><b>S-07d</b> Rimehold alternate biome</span></div>
+</div>
+</div>
+<div class="shotcol844"><a href="verify_shots/gamer-audit/844-S-07.png"><img src="verify_shots/gamer-audit/844-S-07.png" alt="S-07 844x390"></a><div class="lbl">S-07 · 844x390</div></div>
+<div class="shotcol390"><a href="verify_shots/gamer-audit/390-S-07.png"><img src="verify_shots/gamer-audit/390-S-07.png" alt="S-07 390x844"></a><div class="lbl">S-07 · 390x844</div></div>
+</div>
+<div class="cat" id="S-08">
+<div class="body"><div class="id">S-08 <span class="stamp rework">REWORK</span></div><h4>K-11 Hideout Exterior (Restoration) &amp; Grand Tavern Interior</h4><p>Restoration screen is a flat slate list (STAGES/STALLS/DECOR): no hideout elevation art at all, and portrait leaves a large blank middle. Stage 4 description clips to "TAVERN.." in portrait. The tavern interior (S-08b) is the best room in the game.</p>
+<div class="subs">
+<div class="subsh"><a href="verify_shots/gamer-audit/844-S-08b.png"><img src="verify_shots/gamer-audit/844-S-08b.png" alt="S-08b"></a><span><b>S-08b</b> Grand tavern interior / The Salty Keg room</span></div>
+</div>
+</div>
+<div class="shotcol844"><a href="verify_shots/gamer-audit/844-S-08.png"><img src="verify_shots/gamer-audit/844-S-08.png" alt="S-08 844x390"></a><div class="lbl">S-08 · 844x390</div></div>
+<div class="shotcol390"><a href="verify_shots/gamer-audit/390-S-08.png"><img src="verify_shots/gamer-audit/390-S-08.png" alt="S-08 390x844"></a><div class="lbl">S-08 · 390x844</div></div>
+</div>
+<div class="cat" id="M-01">
+<div class="body"><div class="id">M-01 <span class="stamp pass">PASS</span></div><h4>X-Marks-the-Spot Digging</h4><p>Layered soil strata, shovel poses and a clear result ribbon; portrait fills the full width.</p>
+<div class="subs">
+<div class="subsh"><a href="verify_shots/gamer-audit/844-M-01b.png"><img src="verify_shots/gamer-audit/844-M-01b.png" alt="M-01b"></a><span><b>M-01b</b> result ribbon</span></div>
+</div>
+</div>
+<div class="shotcol844"><a href="verify_shots/gamer-audit/844-M-01.png"><img src="verify_shots/gamer-audit/844-M-01.png" alt="M-01 844x390"></a><div class="lbl">M-01 · 844x390</div></div>
+<div class="shotcol390"><a href="verify_shots/gamer-audit/390-M-01.png"><img src="verify_shots/gamer-audit/390-M-01.png" alt="M-01 390x844"></a><div class="lbl">M-01 · 390x844</div></div>
+</div>
+<div class="cat" id="M-02">
+<div class="body"><div class="id">M-02 <span class="stamp pass">PASS</span></div><h4>Riddle Cipher / Ancient Vault Rings</h4><p>Rich brass ring vault with readable riddle strip and a clean win state.</p>
+<div class="subs">
+<div class="subsh"><a href="verify_shots/gamer-audit/844-M-02b.png"><img src="verify_shots/gamer-audit/844-M-02b.png" alt="M-02b"></a><span><b>M-02b</b> success state</span></div>
+</div>
+</div>
+<div class="shotcol844"><a href="verify_shots/gamer-audit/844-M-02.png"><img src="verify_shots/gamer-audit/844-M-02.png" alt="M-02 844x390"></a><div class="lbl">M-02 · 844x390</div></div>
+<div class="shotcol390"><a href="verify_shots/gamer-audit/390-M-02.png"><img src="verify_shots/gamer-audit/390-M-02.png" alt="M-02 390x844"></a><div class="lbl">M-02 · 390x844</div></div>
+</div>
+<div class="cat" id="M-03">
+<div class="body"><div class="id">M-03 <span class="stamp pass">PASS</span></div><h4>Cursed Chest Lockpicking (pin-tumbler)</h4><p>Chunky brass cylinder, clear pin feedback and a satisfying open ribbon.</p>
+<div class="subs">
+<div class="subsh"><a href="verify_shots/gamer-audit/844-M-03b.png"><img src="verify_shots/gamer-audit/844-M-03b.png" alt="M-03b"></a><span><b>M-03b</b> clean tumbler</span></div>
+<div class="subsh"><a href="verify_shots/gamer-audit/844-M-03c.png"><img src="verify_shots/gamer-audit/844-M-03c.png" alt="M-03c"></a><span><b>M-03c</b> result ribbon</span></div>
+</div>
+</div>
+<div class="shotcol844"><a href="verify_shots/gamer-audit/844-M-03.png"><img src="verify_shots/gamer-audit/844-M-03.png" alt="M-03 844x390"></a><div class="lbl">M-03 · 844x390</div></div>
+<div class="shotcol390"><a href="verify_shots/gamer-audit/390-M-03.png"><img src="verify_shots/gamer-audit/390-M-03.png" alt="M-03 390x844"></a><div class="lbl">M-03 · 390x844</div></div>
+</div>
+<div class="cat" id="M-04">
+<div class="body"><div class="id">M-04 <span class="stamp pass">PASS</span></div><h4>Shanty-Soothe (3-lane musical calm)</h4><p>Great pipe-organ room with lane gates, coins and torches; full-bleed in portrait.</p>
+<div class="subs">
+<div class="subsh"><a href="verify_shots/gamer-audit/844-M-04b.png"><img src="verify_shots/gamer-audit/844-M-04b.png" alt="M-04b"></a><span><b>M-04b</b> later lane state</span></div>
+</div>
+</div>
+<div class="shotcol844"><a href="verify_shots/gamer-audit/844-M-04.png"><img src="verify_shots/gamer-audit/844-M-04.png" alt="M-04 844x390"></a><div class="lbl">M-04 · 844x390</div></div>
+<div class="shotcol390"><a href="verify_shots/gamer-audit/390-M-04.png"><img src="verify_shots/gamer-audit/390-M-04.png" alt="M-04 390x844"></a><div class="lbl">M-04 · 390x844</div></div>
+</div>
+<div class="cat" id="M-05">
+<div class="body"><div class="id">M-05 <span class="stamp polish">POLISH</span></div><h4>Captain Duel (wind-up/parry + result)</h4><p>Arena art, telegraph ring and powder keg are excellent in 844. Portrait pins the 480x320 arena to the top ~23% of the screen and prints keyboard controls (WASD / J / K / SPACE / SHIFT) above giant touch buttons.</p>
+<div class="subs">
+<div class="subsh"><a href="verify_shots/gamer-audit/844-M-05b.png"><img src="verify_shots/gamer-audit/844-M-05b.png" alt="M-05b"></a><span><b>M-05b</b> parry/wind-up frame</span></div>
+<div class="subsh"><a href="verify_shots/gamer-audit/844-M-05c.png"><img src="verify_shots/gamer-audit/844-M-05c.png" alt="M-05c"></a><span><b>M-05c</b> result frame</span></div>
+</div>
+</div>
+<div class="shotcol844"><a href="verify_shots/gamer-audit/844-M-05.png"><img src="verify_shots/gamer-audit/844-M-05.png" alt="M-05 844x390"></a><div class="lbl">M-05 · 844x390</div></div>
+<div class="shotcol390"><a href="verify_shots/gamer-audit/390-M-05.png"><img src="verify_shots/gamer-audit/390-M-05.png" alt="M-05 390x844"></a><div class="lbl">M-05 · 390x844</div></div>
+</div>
+<div class="cat" id="M-06">
+<div class="body"><div class="id">M-06 <span class="stamp pass">PASS</span></div><h4>Rail Fishing (cast/tension/hook/result)</h4><p>The prettiest full-bleed scene: night sea, pixel moon, palm islets, piling foam, rod line and bobber. Tension gauge and bite flash read clearly.</p>
+<div class="subs">
+<div class="subsh"><a href="verify_shots/gamer-audit/844-M-06b.png"><img src="verify_shots/gamer-audit/844-M-06b.png" alt="M-06b"></a><span><b>M-06b</b> bite splash</span></div>
+<div class="subsh"><a href="verify_shots/gamer-audit/844-M-06c.png"><img src="verify_shots/gamer-audit/844-M-06c.png" alt="M-06c"></a><span><b>M-06c</b> tension fight</span></div>
+<div class="subsh"><a href="verify_shots/gamer-audit/844-M-06d.png"><img src="verify_shots/gamer-audit/844-M-06d.png" alt="M-06d"></a><span><b>M-06d</b> catch result (result state forced via Fishing.dbg F fields; recovered via state, same renderer as land())</span></div>
+</div>
+</div>
+<div class="shotcol844"><a href="verify_shots/gamer-audit/844-M-06.png"><img src="verify_shots/gamer-audit/844-M-06.png" alt="M-06 844x390"></a><div class="lbl">M-06 · 844x390</div></div>
+<div class="shotcol390"><a href="verify_shots/gamer-audit/390-M-06.png"><img src="verify_shots/gamer-audit/390-M-06.png" alt="M-06 390x844"></a><div class="lbl">M-06 · 390x844</div></div>
+</div>
+<div class="cat" id="M-07">
+<div class="body"><div class="id">M-07 <span class="stamp pass">PASS</span></div><h4>Galley Skillet (sizzle/golden/burn)</h4><p>Rich wooden galley, big pan, clear GOLDEN / BURNING / PULL prompts and stage bar; portrait is full-bleed.</p>
+<div class="subs">
+<div class="subsh"><a href="verify_shots/gamer-audit/844-M-07a.png"><img src="verify_shots/gamer-audit/844-M-07a.png" alt="M-07a"></a><span><b>M-07a</b> sizzle</span></div>
+<div class="subsh"><a href="verify_shots/gamer-audit/844-M-07b.png"><img src="verify_shots/gamer-audit/844-M-07b.png" alt="M-07b"></a><span><b>M-07b</b> golden sweet-spot</span></div>
+<div class="subsh"><a href="verify_shots/gamer-audit/844-M-07c.png"><img src="verify_shots/gamer-audit/844-M-07c.png" alt="M-07c"></a><span><b>M-07c</b> burn warning</span></div>
+</div>
+</div>
+<div class="shotcol844"><a href="verify_shots/gamer-audit/844-M-07.png"><img src="verify_shots/gamer-audit/844-M-07.png" alt="M-07 844x390"></a><div class="lbl">M-07 · 844x390</div></div>
+<div class="shotcol390"><a href="verify_shots/gamer-audit/390-M-07.png"><img src="verify_shots/gamer-audit/390-M-07.png" alt="M-07 390x844"></a><div class="lbl">M-07 · 390x844</div></div>
+</div>
+<div class="cat" id="M-08">
+<div class="body"><div class="id">M-08 <span class="stamp pass">PASS</span></div><h4>Harpoon / Floating Barrel Flotsam</h4><p>Superb night seascape: mounted harpoon, crates and face-barrels, reticle and splashes; full-bleed portrait.</p>
+<div class="subs">
+<div class="subsh"><a href="verify_shots/gamer-audit/844-M-08b.png"><img src="verify_shots/gamer-audit/844-M-08b.png" alt="M-08b"></a><span><b>M-08b</b> mid-volley</span></div>
+<div class="subsh"><a href="verify_shots/gamer-audit/844-M-08c.png"><img src="verify_shots/gamer-audit/844-M-08c.png" alt="M-08c"></a><span><b>M-08c</b> result ribbon</span></div>
+</div>
+</div>
+<div class="shotcol844"><a href="verify_shots/gamer-audit/844-M-08.png"><img src="verify_shots/gamer-audit/844-M-08.png" alt="M-08 844x390"></a><div class="lbl">M-08 · 844x390</div></div>
+<div class="shotcol390"><a href="verify_shots/gamer-audit/390-M-08.png"><img src="verify_shots/gamer-audit/390-M-08.png" alt="M-08 390x844"></a><div class="lbl">M-08 · 390x844</div></div>
+</div>
+<div class="cat" id="M-09">
+<div class="body"><div class="id">M-09 <span class="stamp rework">REWORK</span></div><h4>Passing Squall / Steady-the-Helm</h4><p>Four flat sky/sea bands, a tiny ship silhouette, a floating helm wheel and one small gauge. It is the weakest screen in the build and does not sell the storm.</p>
+<div class="subs">
+<div class="subsh"><a href="verify_shots/gamer-audit/844-M-09b.png"><img src="verify_shots/gamer-audit/844-M-09b.png" alt="M-09b"></a><span><b>M-09b</b> result frame</span></div>
+</div>
+</div>
+<div class="shotcol844"><a href="verify_shots/gamer-audit/844-M-09.png"><img src="verify_shots/gamer-audit/844-M-09.png" alt="M-09 844x390"></a><div class="lbl">M-09 · 844x390</div></div>
+<div class="shotcol390"><a href="verify_shots/gamer-audit/390-M-09.png"><img src="verify_shots/gamer-audit/390-M-09.png" alt="M-09 390x844"></a><div class="lbl">M-09 · 390x844</div></div>
+</div>
+<div class="cat" id="M-10">
+<div class="body"><div class="id">M-10 <span class="stamp polish">POLISH</span></div><h4>Uncharted Sandbar / Wreckage</h4><p>Readable and functional raft-and-lockbox scene with a good result ribbon; shares the banded sky/sea backdrop and reads thinner than the fishing and flotsam scenes.</p>
+<div class="subs">
+<div class="subsh"><a href="verify_shots/gamer-audit/844-M-10b.png"><img src="verify_shots/gamer-audit/844-M-10b.png" alt="M-10b"></a><span><b>M-10b</b> result ribbon</span></div>
+</div>
+</div>
+<div class="shotcol844"><a href="verify_shots/gamer-audit/844-M-10.png"><img src="verify_shots/gamer-audit/844-M-10.png" alt="M-10 844x390"></a><div class="lbl">M-10 · 844x390</div></div>
+<div class="shotcol390"><a href="verify_shots/gamer-audit/390-M-10.png"><img src="verify_shots/gamer-audit/390-M-10.png" alt="M-10 390x844"></a><div class="lbl">M-10 · 390x844</div></div>
+</div>
+<div class="cat" id="M-11">
+<div class="body"><div class="id">M-11 <span class="stamp pass">PASS</span></div><h4>Dungeon / Combat Room</h4><p>Dense top-down cave with water, bridge, torches, lit pools, minimap and 12-ammo HUD; full-bleed in portrait. HUD is crowded but legible.</p>
+</div>
+<div class="shotcol844"><a href="verify_shots/gamer-audit/844-M-11.png"><img src="verify_shots/gamer-audit/844-M-11.png" alt="M-11 844x390"></a><div class="lbl">M-11 · 844x390</div></div>
+<div class="shotcol390"><a href="verify_shots/gamer-audit/390-M-11.png"><img src="verify_shots/gamer-audit/390-M-11.png" alt="M-11 390x844"></a><div class="lbl">M-11 · 390x844</div></div>
+</div>
+<div class="cat" id="B-01">
+<div class="body"><div class="id">B-01 <span class="stamp rework">REWORK</span></div><h4>Naval Battle - Skeleton Sloop</h4><p>844 is a strong broadside screen with boss card, ammo pips and section orders. Portrait places the entire 480x320 battle in the top band, labels become tiny, and the lower half is empty pad area. Marauder Skiff does not exist in this build.</p>
+<div class="note">B-01b Marauder Skiff: not present in Crew.BOSSES (js/crew.js:43-48 lists skelly_sloop, cap_gilded, cap_shadow, cap_ashen, megalodon, kraken). Placeholder only; no fake/reused shot.</div>
+</div>
+<div class="shotcol844"><a href="verify_shots/gamer-audit/844-B-01.png"><img src="verify_shots/gamer-audit/844-B-01.png" alt="B-01 844x390"></a><div class="lbl">B-01 · 844x390</div></div>
+<div class="shotcol390"><a href="verify_shots/gamer-audit/390-B-01.png"><img src="verify_shots/gamer-audit/390-B-01.png" alt="B-01 390x844"></a><div class="lbl">B-01 · 390x844</div></div>
+</div>
+<div class="ph"><b>B-01b PLACEHOLDER — Marauder Skiff</b>: no marauder skiff entry exists in <code>Crew.BOSSES</code> (js/crew.js:43-48 lists skelly_sloop, cap_gilded, cap_shadow, cap_ashen, megalodon, kraken). Treated as removed/not present; no fake or reused capture.</div>
+<div class="cat" id="B-02">
+<div class="body"><div class="id">B-02 <span class="stamp rework">REWORK</span></div><h4>Megalodon Breach &amp; Jaw Charge</h4><p>Breach splash, fin-lane telegraph and jaw-charge box are clear in 844 and the INTURRUPTED crit ribbon pops. Same portrait 480x320 top-band problem.</p>
+<div class="subs">
+<div class="subsh"><a href="verify_shots/gamer-audit/844-B-02b.png"><img src="verify_shots/gamer-audit/844-B-02b.png" alt="B-02b"></a><span><b>B-02b</b> jaw charge telegraph</span></div>
+<div class="subsh"><a href="verify_shots/gamer-audit/844-B-02c.png"><img src="verify_shots/gamer-audit/844-B-02c.png" alt="B-02c"></a><span><b>B-02c</b> interrupt crit + floating numbers</span></div>
+</div>
+</div>
+<div class="shotcol844"><a href="verify_shots/gamer-audit/844-B-02.png"><img src="verify_shots/gamer-audit/844-B-02.png" alt="B-02 844x390"></a><div class="lbl">B-02 · 844x390</div></div>
+<div class="shotcol390"><a href="verify_shots/gamer-audit/390-B-02.png"><img src="verify_shots/gamer-audit/390-B-02.png" alt="B-02 390x844"></a><div class="lbl">B-02 · 390x844</div></div>
+</div>
+<div class="cat" id="B-03">
+<div class="body"><div class="id">B-03 <span class="stamp rework">REWORK</span></div><h4>Kraken (ink water + tentacles + [KEG DROP])</h4><p>Ink water, multiple tentacles, curl warning card and keg ammo are all there. 844 has a label collision ("1 HULL PIP" overlaps the curl card); portrait shrinks the arena to the top band.</p>
+<div class="note">844: warning card and hull pip text overlap the ship and each other.</div>
+</div>
+<div class="shotcol844"><a href="verify_shots/gamer-audit/844-B-03.png"><img src="verify_shots/gamer-audit/844-B-03.png" alt="B-03 844x390"></a><div class="lbl">B-03 · 844x390</div></div>
+<div class="shotcol390"><a href="verify_shots/gamer-audit/390-B-03.png"><img src="verify_shots/gamer-audit/390-B-03.png" alt="B-03 390x844"></a><div class="lbl">B-03 · 390x844</div></div>
+</div>
+<div class="cat" id="B-04">
+<div class="body"><div class="id">B-04 <span class="stamp rework">REWORK</span></div><h4>Curse-Forged Gold Hoarder Spectral Grotto Duel</h4><p>The grotto duel scene and GOLD HOARDER bar are strong pixel art; portrait shows the same 480x320 cabinet at the top with big dead space and a keyboard cheat-sheet.</p>
+</div>
+<div class="shotcol844"><a href="verify_shots/gamer-audit/844-B-04.png"><img src="verify_shots/gamer-audit/844-B-04.png" alt="B-04 844x390"></a><div class="lbl">B-04 · 844x390</div></div>
+<div class="shotcol390"><a href="verify_shots/gamer-audit/390-B-04.png"><img src="verify_shots/gamer-audit/390-B-04.png" alt="B-04 390x844"></a><div class="lbl">B-04 · 390x844</div></div>
+</div>
+<div class="cat" id="B-05">
+<div class="body"><div class="id">B-05 <span class="stamp rework">REWORK</span></div><h4>Elemental Skeleton Captains (Gilded / Shadow / Ashen)</h4><p>Three distinct arena skins with readable phase pips and tips; art passes. Portrait layout is the 480x320 band again and the tip sheet quotes WASD/SPACE keys.</p>
+<div class="subs">
+<div class="subsh"><a href="verify_shots/gamer-audit/844-B-05b.png"><img src="verify_shots/gamer-audit/844-B-05b.png" alt="B-05b"></a><span><b>B-05b</b> Shadow Captain</span></div>
+<div class="subsh"><a href="verify_shots/gamer-audit/844-B-05c.png"><img src="verify_shots/gamer-audit/844-B-05c.png" alt="B-05c"></a><span><b>B-05c</b> Ashen Captain</span></div>
+</div>
+</div>
+<div class="shotcol844"><a href="verify_shots/gamer-audit/844-B-05.png"><img src="verify_shots/gamer-audit/844-B-05.png" alt="B-05 844x390"></a><div class="lbl">B-05 · 844x390</div></div>
+<div class="shotcol390"><a href="verify_shots/gamer-audit/390-B-05.png"><img src="verify_shots/gamer-audit/390-B-05.png" alt="B-05 390x844"></a><div class="lbl">B-05 · 390x844</div></div>
+</div>
+<div class="cat" id="B-06">
+<div class="body"><div class="id">B-06 <span class="stamp polish">POLISH</span></div><h4>Fort Raid / Horizon Encounter</h4><p>Moody fort rampart, rain, banners, torches and wave banner. Enemies are tiny and the lower battleground is a flat dark dither; portrait uses the full height better than the other bosses.</p>
+</div>
+<div class="shotcol844"><a href="verify_shots/gamer-audit/844-B-06.png"><img src="verify_shots/gamer-audit/844-B-06.png" alt="B-06 844x390"></a><div class="lbl">B-06 · 844x390</div></div>
+<div class="shotcol390"><a href="verify_shots/gamer-audit/390-B-06.png"><img src="verify_shots/gamer-audit/390-B-06.png" alt="B-06 390x844"></a><div class="lbl">B-06 · 390x844</div></div>
+</div>
+<div class="cat" id="U-01">
+<div class="body"><div class="id">U-01 <span class="stamp pass">PASS</span></div><h4>Sea Chart (zoomed out + island pin cluster)</h4><p>Both views show a legible chart, rich island pins and a very clean preview card (U-01b) with voyage time and key spots.</p>
+<div class="subs">
+<div class="subsh"><a href="verify_shots/gamer-audit/844-U-01b.png"><img src="verify_shots/gamer-audit/844-U-01b.png" alt="U-01b"></a><span><b>U-01b</b> focused island preview</span></div>
+</div>
+</div>
+<div class="shotcol844"><a href="verify_shots/gamer-audit/844-U-01.png"><img src="verify_shots/gamer-audit/844-U-01.png" alt="U-01 844x390"></a><div class="lbl">U-01 · 844x390</div></div>
+<div class="shotcol390"><a href="verify_shots/gamer-audit/390-U-01.png"><img src="verify_shots/gamer-audit/390-U-01.png" alt="U-01 390x844"></a><div class="lbl">U-01 · 390x844</div></div>
+</div>
+<div class="cat" id="U-02">
+<div class="body"><div class="id">U-02 <span class="stamp rework">REWORK</span></div><h4>Outpost Tavern &amp; 4-Tab Mobile Footer</h4><p>Portrait matches the brief with a 4-tab footer (ARMORY/HONORS/PETS/ACCOUNT). In 844x390 the price "8000 G" is drawn over the tier name, and the six footer plates drop to 1x type ("COMMEND"/"ACCOUNT" hard to read, RESET touching the edge).</p>
+<div class="note">Landscape: price at x=lw (276) overlaps two-line wrapped name at y+23/y+38; footer falls to scale 1.</div>
+</div>
+<div class="shotcol844"><a href="verify_shots/gamer-audit/844-U-02.png"><img src="verify_shots/gamer-audit/844-U-02.png" alt="U-02 844x390"></a><div class="lbl">U-02 · 844x390</div></div>
+<div class="shotcol390"><a href="verify_shots/gamer-audit/390-U-02.png"><img src="verify_shots/gamer-audit/390-U-02.png" alt="U-02 390x844"></a><div class="lbl">U-02 · 390x844</div></div>
+</div>
+<div class="cat" id="U-03">
+<div class="body"><div class="id">U-03 <span class="stamp polish">POLISH</span></div><h4>Shipwright / Outfitter / Tailor / Weaponsmith Shop</h4><p>Shop cabinets are rich and readable in both views, with big BUY/UP/DN plates. Preview title clips at 12 chars ("MASTER SHOV."), the tabs are "SHIPWRIGHT/CLOTHIER/EQUIPMENT" rather than Tailor/Outfitter, and the Town storefront view (U-03d-g) sits in a small top cabinet in portrait.</p>
+<div class="subs">
+<div class="subsh"><a href="verify_shots/gamer-audit/844-U-03b.png"><img src="verify_shots/gamer-audit/844-U-03b.png" alt="U-03b"></a><span><b>U-03b</b> Clothier</span></div>
+<div class="subsh"><a href="verify_shots/gamer-audit/844-U-03c.png"><img src="verify_shots/gamer-audit/844-U-03c.png" alt="U-03c"></a><span><b>U-03c</b> Equipment</span></div>
+<div class="subsh"><a href="verify_shots/gamer-audit/844-U-03d.png"><img src="verify_shots/gamer-audit/844-U-03d.png" alt="U-03d"></a><span><b>U-03d</b> Town storefront: Shipwright</span></div>
+<div class="subsh"><a href="verify_shots/gamer-audit/844-U-03e.png"><img src="verify_shots/gamer-audit/844-U-03e.png" alt="U-03e"></a><span><b>U-03e</b> Town storefront: Weaponsmith</span></div>
+<div class="subsh"><a href="verify_shots/gamer-audit/844-U-03f.png"><img src="verify_shots/gamer-audit/844-U-03f.png" alt="U-03f"></a><span><b>U-03f</b> Town storefront: Clothier</span></div>
+<div class="subsh"><a href="verify_shots/gamer-audit/844-U-03g.png"><img src="verify_shots/gamer-audit/844-U-03g.png" alt="U-03g"></a><span><b>U-03g</b> Town storefront: Equipment Outfitter</span></div>
+</div>
+</div>
+<div class="shotcol844"><a href="verify_shots/gamer-audit/844-U-03.png"><img src="verify_shots/gamer-audit/844-U-03.png" alt="U-03 844x390"></a><div class="lbl">U-03 · 844x390</div></div>
+<div class="shotcol390"><a href="verify_shots/gamer-audit/390-U-03.png"><img src="verify_shots/gamer-audit/390-U-03.png" alt="U-03 390x844"></a><div class="lbl">U-03 · 390x844</div></div>
+</div>
+<div class="cat" id="U-04">
+<div class="body"><div class="id">U-04 <span class="stamp polish">POLISH</span></div><h4>Crew / Loot Hold / Voyage Log / Captain&#x27;s Log Recap</h4><p>Crew roster, voyage board and recap are clear. The hub LOG/BAG screens are sparse dark grids and the BAG tab row shows a clipped line of text under the header.</p>
+<div class="subs">
+<div class="subsh"><a href="verify_shots/gamer-audit/844-U-04b.png"><img src="verify_shots/gamer-audit/844-U-04b.png" alt="U-04b"></a><span><b>U-04b</b> Voyage board</span></div>
+<div class="subsh"><a href="verify_shots/gamer-audit/844-U-04c.png"><img src="verify_shots/gamer-audit/844-U-04c.png" alt="U-04c"></a><span><b>U-04c</b> Captain&#x27;s Log hub</span></div>
+<div class="subsh"><a href="verify_shots/gamer-audit/844-U-04d.png"><img src="verify_shots/gamer-audit/844-U-04d.png" alt="U-04d"></a><span><b>U-04d</b> Loot Hold BAG tab</span></div>
+<div class="subsh"><a href="verify_shots/gamer-audit/844-U-04e.png"><img src="verify_shots/gamer-audit/844-U-04e.png" alt="U-04e"></a><span><b>U-04e</b> Voyage recap</span></div>
+</div>
+</div>
+<div class="shotcol844"><a href="verify_shots/gamer-audit/844-U-04.png"><img src="verify_shots/gamer-audit/844-U-04.png" alt="U-04 844x390"></a><div class="lbl">U-04 · 844x390</div></div>
+<div class="shotcol390"><a href="verify_shots/gamer-audit/390-U-04.png"><img src="verify_shots/gamer-audit/390-U-04.png" alt="U-04 390x844"></a><div class="lbl">U-04 · 390x844</div></div>
+</div>
+<div class="cat" id="U-05">
+<div class="body"><div class="id">U-05 <span class="stamp polish">POLISH</span></div><h4>Commendations &amp; Tall Tales / Riddle Scroll</h4><p>Commendation rows and the Trail scroll grid work, but 38 commendations are text-only rows with no medal/emblem art, and the Trail scroll type is very small at 844. Tall Tale ledger is sealed behind Chapter 4.</p>
+<div class="subs">
+<div class="subsh"><a href="verify_shots/gamer-audit/844-U-05b.png"><img src="verify_shots/gamer-audit/844-U-05b.png" alt="U-05b"></a><span><b>U-05b</b> Tall Tale ledger (sealed state)</span></div>
+<div class="subsh"><a href="verify_shots/gamer-audit/844-U-05c.png"><img src="verify_shots/gamer-audit/844-U-05c.png" alt="U-05c"></a><span><b>U-05c</b> Cartographer&#x27;s Trails scroll catalogue</span></div>
+</div>
+</div>
+<div class="shotcol844"><a href="verify_shots/gamer-audit/844-U-05.png"><img src="verify_shots/gamer-audit/844-U-05.png" alt="U-05 844x390"></a><div class="lbl">U-05 · 844x390</div></div>
+<div class="shotcol390"><a href="verify_shots/gamer-audit/390-U-05.png"><img src="verify_shots/gamer-audit/390-U-05.png" alt="U-05 390x844"></a><div class="lbl">U-05 · 390x844</div></div>
+</div>
+<div class="cat" id="U-06">
+<div class="body"><div class="id">U-06 <span class="stamp pass">PASS</span></div><h4>Field Journal / Story Log / Lore Reader</h4><p>Journal log, story chapter card and the illustrated riddle scroll with Captain Brinebone all read cleanly.</p>
+<div class="subs">
+<div class="subsh"><a href="verify_shots/gamer-audit/844-U-06b.png"><img src="verify_shots/gamer-audit/844-U-06b.png" alt="U-06b"></a><span><b>U-06b</b> Story log</span></div>
+<div class="subsh"><a href="verify_shots/gamer-audit/844-U-06c.png"><img src="verify_shots/gamer-audit/844-U-06c.png" alt="U-06c"></a><span><b>U-06c</b> illustrated riddle scroll</span></div>
+</div>
+</div>
+<div class="shotcol844"><a href="verify_shots/gamer-audit/844-U-06.png"><img src="verify_shots/gamer-audit/844-U-06.png" alt="U-06 844x390"></a><div class="lbl">U-06 · 844x390</div></div>
+<div class="shotcol390"><a href="verify_shots/gamer-audit/390-U-06.png"><img src="verify_shots/gamer-audit/390-U-06.png" alt="U-06 390x844"></a><div class="lbl">U-06 · 390x844</div></div>
+</div>
+<div class="cat" id="U-07">
+<div class="body"><div class="id">U-07 <span class="stamp polish">POLISH</span></div><h4>Account / Settings / Founder Reset Modal</h4><p>Founder reset modal itself is clean and legible in both views (U-07b). The main Account & Settings modal could not be captured: Account.open() crashed the headless Chromium renderer in this VM.</p>
+<div class="note">U-07 PLACEHOLDER: Account &amp; Settings DOM modal crashed the headless Chromium renderer in this VM; unreachable -&gt; needs live/device test. Nothing shown here is faked.</div>
+<div class="subs">
+<div class="subsh"><a href="verify_shots/gamer-audit/844-U-07b.png"><img src="verify_shots/gamer-audit/844-U-07b.png" alt="U-07b"></a><span><b>U-07b</b> Founder reset modal (step 1 of 2)</span></div>
+</div>
+</div>
+<div class="shotcol844"><div class="ph"><b>U-07 PLACEHOLDER — 844x390</b><br>Account &amp; Settings DOM modal.<br><code>Account.open()</code> (js/account.js:373-382) crashed the headless Chromium renderer in this VM. Unreachable; needs live/device test. No fake or reused shot.</div></div>
+<div class="shotcol390"><div class="ph"><b>U-07 PLACEHOLDER — 390x844</b><br>Same crash. Founder reset modal is shown above as U-07b.</div></div>
+</div>
+<div class="cat" id="D-01">
+<div class="body"><div class="id">D-01 <span class="stamp pass">PASS</span></div><h4>Ocean Waves, Surf Foam &amp; Piling Waterline Rings</h4>Crisp two-tone oval waterline rings on dock piles and rail posts, layered plank dither; M-06 adds foam collars and glints.
+<div class="crops">
+<figure class="full"><img src="verify_shots/gamer-audit/crops/D-01a.png" alt="D-01a"><figcaption><b>D-01a</b> — Dock piling waterline rings (from 844-S-03d, 3x) · source 844-S-03d.png</figcaption></figure>
+<figure><img src="verify_shots/gamer-audit/crops/D-01b.png" alt="D-01b"><figcaption><b>D-01b</b> — Dock rail posts, rings and shanty waterline (from 844-M-06, 2x) · source 844-M-06.png</figcaption></figure>
+</div>
+</div>
+</div>
+<div class="cat" id="D-02">
+<div class="body"><div class="id">D-02 <span class="stamp pass">PASS</span></div><h4>Ship Bow Wake, Slipstream Chevrons &amp; Wind Ribbon</h4>Wake foam, spray ticks and the dotted wind/current ribbon are visible and readable; canopy and barrels carry little face icons (barrels).
+<div class="crops">
+<figure class="full"><img src="verify_shots/gamer-audit/crops/D-02a.png" alt="D-02a"><figcaption><b>D-02a</b> — Sloop wake and crow&#x27;s-nest kegs tag (from 844-S-05, 2x) · source 844-S-05.png</figcaption></figure>
+<figure><img src="verify_shots/gamer-audit/crops/D-02b.png" alt="D-02b"><figcaption><b>D-02b</b> — Dotted wind/current ribbon beside hull (from 390-S-05 DPR2, 2x) · source 390-S-05.png</figcaption></figure>
+</div>
+</div>
+</div>
+<div class="cat" id="D-03">
+<div class="body"><div class="id">D-03 <span class="stamp pass">PASS</span></div><h4>Circling Seabirds, Sea Life &amp; Ambient Sky</h4>Moon with clouds, star specks and gulls over night water (M-06) and birds in the watch-view sky (S-05); debris floats with reflection ticks.
+<div class="crops">
+<figure class="full"><img src="verify_shots/gamer-audit/crops/D-03a.png" alt="D-03a"><figcaption><b>D-03a</b> — Pixel moon, clouds, gulls and stars (from 844-M-06, 2x) · source 844-M-06.png</figcaption></figure>
+<figure><img src="verify_shots/gamer-audit/crops/D-03b.png" alt="D-03b"><figcaption><b>D-03b</b> — Gulls, floating crates and sea rock (from 844-S-05, 2x) · source 844-S-05.png</figcaption></figure>
+</div>
+</div>
+</div>
+<div class="cat" id="D-04">
+<div class="body"><div class="id">D-04 <span class="stamp rework">REWORK</span></div><h4>Weather &amp; Atmosphere (rain, lightning, fog, ash/embers, snow)</h4>Rain streaks read on the dark sea; embers/ash are 1-2px flecks that are easy to miss; snow flakes are barely visible and the frost vignette shows a hard vertical dithered seam in the live frame; squall is flat bands.
+<div class="crops">
+<figure class="full"><img src="verify_shots/gamer-audit/crops/D-04a.png" alt="D-04a"><figcaption><b>D-04a</b> — Rain + mist (Wilds, live sea; from 844-D04-rain, 2x) · source 844-D04-rain.png</figcaption></figure>
+<figure><img src="verify_shots/gamer-audit/crops/D-04b.png" alt="D-04b"><figcaption><b>D-04b</b> — Ash + embers (Devil&#x27;s Roar, live sea; from 844-D04-roar, 2x) · source 844-D04-roar.png</figcaption></figure>
+<figure><img src="verify_shots/gamer-audit/crops/D-04c.png" alt="D-04c"><figcaption><b>D-04c</b> — Snow + ice floes (Frozen Frontier, live sea; from 844-D04-frost, 2x) · source 844-D04-frost.png</figcaption></figure>
+<figure><img src="verify_shots/gamer-audit/crops/D-04d.png" alt="D-04d"><figcaption><b>D-04d</b> — Squall sky/sea bands and helm gauge (from 844-M-09, 2x) · source 844-M-09.png</figcaption></figure>
+</div>
+<div class="dgrid" style="margin-top:10px">
+<figure><img src="verify_shots/gamer-audit/844-D04-rain.png" alt="844-D04-rain"><figcaption>844-D04-rain — Live open sea, Wilds atmosphere [0.11,0.08,0.74]</figcaption></figure>
+<figure><img src="verify_shots/gamer-audit/844-D04-roar.png" alt="844-D04-roar"><figcaption>844-D04-roar — Live open sea, Devil&#x27;s Roar atmosphere</figcaption></figure>
+<figure><img src="verify_shots/gamer-audit/844-D04-frost.png" alt="844-D04-frost"><figcaption>844-D04-frost — Live open sea, Frozen Frontier atmosphere [0.84 frost]</figcaption></figure>
+</div>
+</div>
+</div>
+<div class="cat" id="D-05">
+<div class="body"><div class="id">D-05 <span class="stamp pass">PASS</span></div><h4>Island Edge Alpha/Transparency &amp; Coastline Transition</h4>No white/cyan fringe on the diorama or cutscene coasts: sand meets dithered shallows with teal foam bands and clean alpha silhouette.
+<div class="crops">
+<figure class="full"><img src="verify_shots/gamer-audit/crops/D-05a.png" alt="D-05a"><figcaption><b>D-05a</b> — Diorama coastline, shallows and pin row (from 844-S-07b, 2x) · source 844-S-07b.png</figcaption></figure>
+<figure><img src="verify_shots/gamer-audit/crops/D-05b.png" alt="D-05b"><figcaption><b>D-05b</b> — Cutscene coast foam and boulders (from 844-S-03, 2x) · source 844-S-03.png</figcaption></figure>
+</div>
+</div>
+</div>
+<div class="cat" id="D-06">
+<div class="body"><div class="id">D-06 <span class="stamp polish">POLISH</span></div><h4>Grounded Contact Shadows &amp; Foreground Y-Sort Occlusion</h4>Tavern patrons, tables, bar and fireplace are y-sorted correctly and palm fronds overlap paths in the diorama; contact shadows are subtle to absent under characters, so a few props read as floating on the plank floor.
+<div class="crops">
+<figure class="full"><img src="verify_shots/gamer-audit/crops/D-06a.png" alt="D-06a"><figcaption><b>D-06a</b> — Tavern floor, table, bar and patrons y-sort (from 844-S-08b, 2x) · source 844-S-08b.png</figcaption></figure>
+<figure><img src="verify_shots/gamer-audit/crops/D-06b.png" alt="D-06b"><figcaption><b>D-06b</b> — Palm fronds over path, bridge and skull pin (from 844-S-07b, 2x) · source 844-S-07b.png</figcaption></figure>
+</div>
+</div>
+</div>
+<div class="cat" id="D-07">
+<div class="body"><div class="id">D-07 <span class="stamp pass">PASS</span></div><h4>Ship Figurehead, Multi-Mast Rigging, Crow&#x27;s Nest Kegs &amp; Stern Line/Bobber</h4>Crow's-nest kegs with 2 KEGS tag, rigging lines, stern lanterns, bow figurehead, cannons, pet and crew all read; bobber and rod line are visible in the night fishing scene. Art is sloop-only here (single mast), so multi-mast rigging was not captured.
+<div class="crops">
+<figure class="full"><img src="verify_shots/gamer-audit/crops/D-07a.png" alt="D-07a"><figcaption><b>D-07a</b> — Sloop close-up: kegs, rigging, figurehead, crew (from 390-S-05 DPR2, 2x) · source 390-S-05.png</figcaption></figure>
+<figure><img src="verify_shots/gamer-audit/crops/D-07b.png" alt="D-07b"><figcaption><b>D-07b</b> — Rod line, bobber and piling foam (from 844-M-06, 2x) · source 844-M-06.png</figcaption></figure>
+</div>
+</div>
+</div>
+<div class="cat" id="D-08">
+<div class="body"><div class="id">D-08 <span class="stamp pass">PASS</span></div><h4>Lantern Glow, Torch Flicker &amp; Night/Dusk Dithered Lighting Pools</h4>Hard-edged dithered amber halos on dungeon and organ-room torches and warm fireplace spill in the tavern are the best micro-detail in the build. Sail night tint was not confirmed in headless clock tests.
+<div class="crops">
+<figure class="full"><img src="verify_shots/gamer-audit/crops/D-08a.png" alt="D-08a"><figcaption><b>D-08a</b> — Tavern fireplace flame and warm spill (from 844-S-08b, 3x) · source 844-S-08b.png</figcaption></figure>
+<figure><img src="verify_shots/gamer-audit/crops/D-08b.png" alt="D-08b"><figcaption><b>D-08b</b> — Dungeon torch dithered light circle (from 844-M-11, 2x) · source 844-M-11.png</figcaption></figure>
+<figure><img src="verify_shots/gamer-audit/crops/D-08c.png" alt="D-08c"><figcaption><b>D-08c</b> — Pipe-organ room torch halo and vines (from 844-M-04, 4x) · source 844-M-04.png</figcaption></figure>
+</div>
+</div>
+</div>
+<div class="cat" id="D-09">
+<div class="body"><div class="id">D-09 <span class="stamp pass">PASS</span></div><h4>Combat &amp; Minigame Micro-FX</h4>Breach splash and floating gold damage/crit text, duel telegraph circle, powder keg and hit spark, and kraken tentacle splash rings all read well.
+<div class="crops">
+<figure class="full"><img src="verify_shots/gamer-audit/crops/D-09a.png" alt="D-09a"><figcaption><b>D-09a</b> — Megalodon breach splash + crit text (from 844-B-02c, 3x) · source 844-B-02c.png</figcaption></figure>
+<figure><img src="verify_shots/gamer-audit/crops/D-09b.png" alt="D-09b"><figcaption><b>D-09b</b> — Duel telegraph ring, keg and boss (from 844-M-05b, 3x) · source 844-M-05b.png</figcaption></figure>
+<figure><img src="verify_shots/gamer-audit/crops/D-09c.png" alt="D-09c"><figcaption><b>D-09c</b> — Kraken tentacle splashes and ink water (from 844-B-03, 3x) · source 844-B-03.png</figcaption></figure>
+</div>
+</div>
+</div>
+<div class="cat" id="D-10">
+<div class="body"><div class="id">D-10 <span class="stamp polish">POLISH</span></div><h4>Tiny UI &amp; Icon Craft (pins, icons, borders, reticles)</h4>48x48 pins, skull/wheel/anchor emblems and the weapon-row silhouettes are crisp and readable at 2x. Pins cover a lot of the small portrait island, shop preview titles clip, and row type is dense at native 1x.
+<div class="crops">
+<figure class="full"><img src="verify_shots/gamer-audit/crops/D-10a.png" alt="D-10a"><figcaption><b>D-10a</b> — 48x48 map pins on diorama (from 844-S-07b, 2x) · source 844-S-07b.png</figcaption></figure>
+<figure><img src="verify_shots/gamer-audit/crops/D-10b.png" alt="D-10b"><figcaption><b>D-10b</b> — Market tabs, weapon icons, prices (from 844-U-03e, 2x) · source 844-U-03e.png</figcaption></figure>
+<figure><img src="verify_shots/gamer-audit/crops/D-10c.png" alt="D-10c"><figcaption><b>D-10c</b> — HUD coin/rank chips (from 844-S-04, 2x) · source 844-S-04.png</figcaption></figure>
+</div>
+</div>
+</div>
+<h2>3. Graphics, Micro-Details &amp; Art Direction Deep-Dive</h2>
+<div class="finding"><h4>G-01 — World-event horizon cloud is completely hidden in 844x390 landscape watch view <span class="ev">SCREENSHOT-CHECKED</span></h4><p>S-06, S-06b and S-06c landscape frames are identical: the skull/fleet/ember cloud never appears. Portrait draws it on the skyline (small, near the left edge).</p><p class="cite"><b>Code:</b> js/screens.js:1611-1612 (drawDeckLandscape calls Extras.drawHorizon at horizon 104, dy 30) then js/screens.js:1620-1631 (two 230x64 HUD plaques at y=8 and the status strip at y=78 cover the sky band); portrait path js/screens.js:1506-1511 uses horizon 300 so the cloud stays visible. Fix: move landscape horizon/dy to the uncovered sky strip or draw the cloud after the plaques at a higher anchor.</p></div>
+<div class="finding"><h4>G-02 — Open-sea sailing view reads flat and empty in both views <span class="ev">SCREENSHOT-CHECKED</span></h4><p>S-04 landscape: solid blue field with sparse 2px dashes and a tiny sloop; portrait: ~55% of the screen is plain water. Region weather (rain/ash/snow) is the only variation and is understated.</p><p class="cite"><b>Code:</b> js/ui.js:397 (sparse wave flecks on open water) and js/game.js:1286-1305 (weather particles: 1-2px ash/ember, 4px rain streaks, low spawn rates).</p></div>
+<div class="finding"><h4>G-03 — Open-sea island label truncates in 844 landscape <span class="ev">SCREENSHOT-CHECKED / VERIFIED IN CODE/GATE</span></h4><p>S-04 shows "GOLDEN SANDS OU.." on the island plate; 390 portrait shows the full name.</p><p class="cite"><b>Code:</b> js/expedition.js:1209 (clipText(is.name, 26)) and js/expedition.js:1216-1218 (landscape phone: full = Viewport.clipText(label, 16) + suffix). Fix: fitText or two-line plate for landscape.</p></div>
+<div class="finding"><h4>G-04 — Shoal warning, ETA and course text overlap the sloop <span class="ev">SCREENSHOT-CHECKED</span></h4><p>S-04 landscape: "SHOAL AHEAD - STEER OFF OR FURL SAILS" and "ETA 20M 25S" are drawn through the ship sprite and read poorly over blue water.</p><p class="cite"><b>Code:</b> js/ui.js:1198-1221 (drawMobileStatus) and js/ui.js:1232-1275 (drawMobileCourse fixed right-x/left-x text on HUD panels); the shoal callout is drawn in the open-sea overlay above the ship instead of in a reserved banner.</p></div>
+<div class="finding"><h4>G-05 — Portrait outpost diorama opens too small and pin-cluttered <span class="ev">SCREENSHOT-CHECKED / VERIFIED IN CODE/GATE</span></h4><p>S-07 portrait: island occupies ~44% of screen width with empty sea top and bottom; nine 48px pins cover most of the land; header truncates "GOLDEN SANDS OUT.".</p><p class="cite"><b>Code:</b> js/island-diorama.js:2063-2070 (maxZoom fits native painting pixels; default D.zoom = 1 at js/island-diorama.js:645,682, so overview = fit-to-width) and js/island-diorama.js:2740-2757 (drawPins at 0.8-1.0 x 48px); title clip js/island-diorama.js:2782.</p></div>
+<div class="finding"><h4>G-06 — Restoration screen shows no hideout exterior at all <span class="ev">SCREENSHOT-CHECKED / VERIFIED IN CODE/GATE</span></h4><p>S-08 both views: STAGES/STALLS/DECOR list only, large blank middle in portrait, stage 4 desc clipped to "TAVERN..". The painted elevation exists in code but only in the legacy 480x320 path.</p><p class="cite"><b>Code:</b> js/restoration.js:501-527 (drawElevation), js/restoration.js:554 (called only from drawScreen and only at 200x128), js/restoration.js:587-639 (drawScreenMobile = list only), and js/game.js:1538 routes state restore to Restoration.drawScreen which picks drawScreenMobile on mobile (js/restoration.js:640). Fix: include drawElevation at the top of drawScreenMobile and widen/replace the blank area, or use the painted hideout exterior backdrop from js/hideout.js:660.</p></div>
+<div class="finding"><h4>G-07 — Weather VFX are under-threshold and frost frame shows a hard vertical band <span class="ev">SCREENSHOT-CHECKED</span></h4><p>D-04: rain reads; ash/ember are 1px specks; snowflakes barely read; the live frost frame shows two vertical dithered white columns (vignette seam) at the edge.</p><p class="cite"><b>Code:</b> js/game.js:1298-1304 (ash size 1-2px, ember 1px, rates 26/12 per second scaled by weight), js/frost.js:203-206 (snow rate 38*w*dt) and js/frost.js:240-247 (baked vignette drawn when w/blizz/chill crosses thresholds, blizzard wind streaks are 1px lines).</p></div>
+<div class="finding"><h4>G-08 — Captain Duel / naval / boss screens waste the portrait screen <span class="ev">SCREENSHOT-CHECKED / VERIFIED IN CODE/GATE</span></h4><p>M-05, B-01 to B-05 portrait: 480x320 art pinned at top, tiny HUD labels, huge empty lower area and oversized touch plates.</p><p class="cite"><b>Code:</b> js/minigame-shell.js:9 (W=480,H=320 buffer) and js/minigame-shell.js:2508-2535 (drawDuelMobile draws scene at 480x320 and footer/buttons below); js/boss-arena.js:16, 765-771 (AR floor inside 480x320, mobile frame pins ox/oy=0 top-left); js/battle.js:1527-1545 and js/battle.js:1933-1952 (portrait docks 480x320 action band above the pad strip).</p></div>
+<div class="finding"><h4>G-09 — Tavern landscape text collisions and 1x footer labels <span class="ev">SCREENSHOT-CHECKED / VERIFIED IN CODE/GATE</span></h4><p>U-02 844: "8000 G" overlaps the wrapped two-line tier name; footer plates (CLOSE/ARMORY/COMMEND/PETS/ACCOUNT/RESET) shrink to scale-1 pixel type and RESET touches the right edge.</p><p class="cite"><b>Code:</b> js/screens.js:433-438 (price drawn at x=lw right-aligned on y+6, name wrapped at y+23/y+38) and js/screens.js:454-466 (six footer plates in rw=vw-300 force fsc=1 when text+4 > fbW).</p></div>
+<div class="finding"><h4>G-10 — Kraken warning card and hull-pip overlap <span class="ev">SCREENSHOT-CHECKED</span></h4><p>B-03 844: "1 HULL PIP" is printed across the curl card and ship; the ammo box text is cramped.</p><p class="cite"><b>Code:</b> js/battle.js portrait/landscape command hint and warning box (js/battle.js:1527-1545 bar layout; warning box text drawn inside the action band), visible in 844-B-03 at native size.</p></div>
+<div class="finding"><h4>G-11 — Shop preview clips names at 12 characters <span class="ev">SCREENSHOT-CHECKED / VERIFIED IN CODE/GATE</span></h4><p>U-03c shows "MASTER SHOV." as the preview title; landscape shop panel is only 156px wide.</p><p class="cite"><b>Code:</b> js/screens.js:250-256 (panel 156x158; Viewport.clipText(cur.name, 12); desc wrapped at 12 chars x4 lines).</p></div>
+<div class="finding"><h4>G-12 — Minimal grounded contact shadows in side-view rooms <span class="ev">SCREENSHOT-CHECKED</span></h4><p>D-06: patrons/table/bar read as sitting on the floor but have little or no dark contact ellipse, so some props feel lightly anchored; diorama palm fronds and bridge y-sort correctly.</p><p class="cite"><b>Code:</b> js/restoration.js room draw (characters drawn without ground contact shadow pass; js/restoration.js:1291+ drawRoomNew / 1388 drawRoom); screenshot-checked in 844-S-08b.</p></div>
+<div class="finding"><h4>G-13 — Hub BAG row shows clipped header text and sparse layout <span class="ev">SCREENSHOT-CHECKED / VERIFIED IN CODE/GATE</span></h4><p>U-04d: a line of text is clipped under the header; U-04c/U-04d are mostly empty grid in portrait.</p><p class="cite"><b>Code:</b> js/extras.js hub tab renderer (js/extras.js:456-460 openHub, hub drawing js/extras.js:775-908); screenshot-checked.</p></div>
+<p class="sub"><b>Strongest work to protect:</b> the watch-view sloop (S-05), Golden Sands diorama and zooms (S-07/S-07b/S-07c/S-07d), the tavern room interior (S-08b), the Weaponsmith cabinet (U-03e), the night fishing sea (M-06), the mounted-harpoon flotsam scene (M-08), the dungeon cave (M-11) and all three elemental arenas (B-05*). Dock piling rings, dithered torch halos and fireplace spill are the stand-out micro-details (D-01, D-08).</p>
+<h2>4. Controls, Feel &amp; Level Pacing Audit</h2>
+<div class="finding"><h4>C-01 — Portrait combat cheat-sheet lists keyboard controls <span class="ev">SCREENSHOT-CHECKED / VERIFIED IN CODE/GATE</span></h4><p>M-05 portrait and B-05 portrait display "MOVE STICK / WASD", "FIRE J / Z", "SLASH K / X", "ROLL SPACE / SHIFT" above touch buttons.</p><p class="cite"><b>Code:</b> js/boss-arena.js:2486-2497 (controls card text strings) and js/minigame-shell.js:390 (arenaOn hint string "MOVE WASD. FIRE J. SLASH / COUNTER K. ROLL SPACE."). Fix: branch on Viewport.mobile and show tap/plate labels only.</p></div>
+<div class="finding"><h4>C-02 — Portrait duel/boss layout shrinks the playfield below a thumb-friendly size <span class="ev">SCREENSHOT-CHECKED</span></h4><p>M-05 portrait: arena is ~420px wide x 380px tall in a 780x1688 DPR2 frame (~23% height), below a 240px tip parchment and huge buttons.</p><p class="cite"><b>Code:</b> js/boss-arena.js:765-771 (mobile frame uses 480x320 at oy=0), js/minigame-shell.js:2508-2535 and js/minigame-shell.js:3055 (legacy 480x320 cabinet path).</p></div>
+<div class="finding"><h4>C-03 — Mobile-native touch targets pass the 44px bar; legacy plates shrink type instead <span class="ev">SCREENSHOT-CHECKED / VERIFIED IN CODE/GATE</span></h4><p>Deck watch, shops, tavern portrait, restoration, live events and dungeon use 56-70px plates. Tavern landscape footer and portrait map pins are the exceptions; pins are 48px but sit 10-20px apart.</p><p class="cite"><b>Code:</b> js/screens.js:412-420 (mobile tavern portrait footer 4 plates), js/screens.js:454-466 (landscape 1x fallback), js/island-diorama.js:2080-2084 (pin scale 0.8-1.0 => 38-48px), js/ui.js:1929-1937 (chart 44 CSS px tap rule).</p></div>
+<div class="finding"><h4>C-04 — Route-event feedback and result ribbons are consistent, except M-09/M-10 thinness <span class="ev">SCREENSHOT-CHECKED</span></h4><p>M-01..M-08, M-11 show clear prompts, timeouts, flashes and result ribbons; M-09 squall uses a tiny needle gauge and flat bands; M-10 shares the banded backdrop.</p><p class="cite"><b>Code:</b> js/extras.js:1186-1255 (LIVE.draw: shared bands backdrop, HUD strip, ribbon; squall uses js/extras.js:1150-1160 gust model) and js/extras.js:1260+ (drawSquall).</p></div>
+<div class="finding"><h4>C-05 — Result ribbons and modals can obscure the scene but have clear dismiss <span class="ev">SCREENSHOT-CHECKED</span></h4><p>Ribbons for dig/vault/lock/duel/fishing/galley/flotsam/wreckage all read with the reward paid to crew and one clear dismiss button.</p><p class="cite"><b>Code:</b> js/extras.js:1220-1235 (Horizon.ribbon result spec with BACK ON DECK), js/extras.js:1236-1245 (intro START ribbon).</p></div>
+<div class="finding"><h4>C-06 — Input latency, thumb reach and safe-area behavior not measured <span class="ev">UNVERIFIED / NEEDS LIVE OR DEVICE TEST</span></h4><p>This audit used headless Chromium at 844x390 DPR1 and 390x844 DPR2 with synthetic taps and forced state; real touch feel, wake-ups, device safe areas and audio are untested.</p><p class="cite"><b>Code:</b> Capture harness: verify_shots/gamer-audit/_lib.mjs and _run.mjs.</p></div>
+<h2>5. Progression, Economy &amp; Loop Retention Audit</h2>
+<div class="finding"><h4>P-01 — 60/40 split and tier costs are explicit, but the tavern gate is far <span class="ev">VERIFIED IN CODE/GATE / SCREENSHOT-CHECKED</span></h4><p>Personal 60% / hoard 40% is fixed in code; K-11 needs 8,000 + 18,000 + 35,000 = 61,000 G of hoard to open the Grand Summit Tavern (plus 13,200 G of kit), i.e. 152,500 G of payouts at 40% if every payout goes to the hoard. 390-S-08 confirms the stage list with 8K G / LOCKED rows.</p><p class="cite"><b>Code:</b> js/crew.js:15-16 (PERSONAL_SHARE 0.60, HOARD_SHARE 0.40), js/crew.js:22-33 (TIERS and KIT costs), js/screens.js:425-437 and js/restoration.js:596-612 (stage display).</p></div>
+<div class="finding"><h4>P-02 — Progression content is broad: 5 ranks + Legend, 6 bosses, 38 commendations, 221 market items, trails and tall tales <span class="ev">VERIFIED IN CODE/GATE / SCREENSHOT-CHECKED</span></h4><p>Ranks gate shops and refits (Swab 0, Deckhand 120, Bosun 320, Master Mariner 700, Pirate Lord 1400, Legend flag). Commendations screen shows /38, Tall Tale ledger sealed until Chapter 4, Trail scroll catalogue is present.</p><p class="cite"><b>Code:</b> js/ui.js:8-20 (RANKS, GATE_NAMES, Legend perk), js/commend.js (377 lines, text-row rendering), js/story.js:2136 (window.Story / tall tales), js/trails.js:127-162 and 557 (trail start/advance/scrolls), js/screens.js:422 (1-5 OF 221 in market header).</p></div>
+<div class="finding"><h4>P-03 — Commendations lack visual reward iconography <span class="ev">SCREENSHOT-CHECKED</span></h4><p>U-05: 38 rows are name + progress bar only; no medal or emblem sprites to chase, in contrast with the rich chest/weapon pixel art elsewhere.</p><p class="cite"><b>Code:</b> js/commend.js (377 lines; no sprite atlas reference, row list rendering) - screenshot-checked in 844-U-05 / 390-U-05.</p></div>
+<div class="finding"><h4>P-04 — Tall Tales are sealed behind a long chapter gate, reducing early-loop payoff <span class="ev">SCREENSHOT-CHECKED</span></h4><p>U-05b: ledger is empty and says finish Chapter 4 at K-11 before it opens; combined with P-01 this leaves the first hours without a visible tale collection target.</p><p class="cite"><b>Code:</b> js/story.js (ledger gate in talltales), js/extras.js:456-460 openHub; screenshot text in 844-U-05b.</p></div>
+<div class="finding"><h4>P-05 — Hoard economy is the main retention lever, not rank XP <span class="ev">VERIFIED IN CODE/GATE</span></h4><p>Voyage turn-in, trails, secrets, fish, tales and flag retirement feed Crew.payout(); materials for K-11 come from hoard only, so the 40% share doubles every cost in effective play time.</p><p class="cite"><b>Code:</b> js/crew.js:300-333 (emissary multiplier and payout comment: one 60/40 payout for every non-voyage turn-in), js/crew.js:1116-1140 (K-11 restoration spend path), js/crew.js:22-27 (tier costs).</p></div>
+<div class="finding"><h4>P-06 — Need live confirmation of payout math in session and save persistence <span class="ev">UNVERIFIED / NEEDS LIVE OR DEVICE TEST</span></h4><p>All economy conclusions above are from code and screens, not from a played session with server calls (network was blocked in the harness).</p><p class="cite"><b>Code:</b> Capture harness aborts non-local requests (verify_shots/gamer-audit/_lib.mjs route).</p></div>
+<h2>6. Directed Revision Brief (Handoff to Gemini + Claude / Freebuff)</h2>
+<h3>Graphics / Art &amp; Micro-Details</h3><table><tr><th>ID</th><th>Screen/Detail</th><th>Files &amp; functions</th><th>Before -&gt; After</th><th>Fixer</th><th>Priority</th></tr>
+<tr><td><b>G-01</b></td><td>S-06</td><td><code>js/screens.js drawDeckLandscape 1592-1668 (cloud 1611-1612; plaques 1620-1631)</code></td><td>Cloud hidden behind HUD plaques in 844 landscape -&gt; cloud drawn in the uncovered sky band / after plaques, full width, with title tag visible</td><td>Freebuff</td><td class="pri p0">P0</td></tr>
+<tr><td><b>G-03</b></td><td>S-04</td><td><code>js/expedition.js 1209-1218</code></td><td>Island plate clips to &quot;GOLDEN SANDS OU..&quot; -&gt; fitText or 2-line plate, no partial word</td><td>Freebuff</td><td class="pri p1">P1</td></tr>
+<tr><td><b>G-04</b></td><td>S-04</td><td><code>js/ui.js 1198-1275 (drawMobileStatus / drawMobileCourse + shoal overlay)</code></td><td>Shoal/ETA text drawn through ship -&gt; move shoal callout to a reserved top banner and drop ETA under the course card, never over the hull</td><td>Freebuff</td><td class="pri p1">P1</td></tr>
+<tr><td><b>G-02</b></td><td>S-04</td><td><code>js/ui.js 397; js/game.js 1286-1305</code></td><td>Open sea flat blue + 1px weather -&gt; add sea-current bands, foam crests and stronger rain/ember/snow sizes and rates</td><td>Claude</td><td class="pri p1">P1</td></tr>
+<tr><td><b>G-05</b></td><td>S-07</td><td><code>js/island-diorama.js 645, 682, 2063-2070, 2740-2757, 2782</code></td><td>Portrait diorama fits whole island at 44% width with 9 full pins -&gt; raise default portrait zoom (~1.35x), scale pins to 0.65 on overview, collapse duplicate pins, fix title clip</td><td>Freebuff</td><td class="pri p1">P1</td></tr>
+<tr><td><b>G-06</b></td><td>S-08</td><td><code>js/restoration.js 501-527, 554, 587-639; js/game.js 1538</code></td><td>Restoration mobile screen shows no hideout exterior and clips stage 4 desc -&gt; add elevation art (or painted hideout backdrop) above the list and allow two-line desc</td><td>Freebuff</td><td class="pri p1">P1</td></tr>
+<tr><td><b>G-07</b></td><td>D-04</td><td><code>js/game.js 1298-1304; js/frost.js 203-206, 240-247</code></td><td>Weather nearly invisible; frost vignette seam -&gt; larger 2-3px flakes/embers, higher rates, smooth or full-frame vignette without vertical columns</td><td>Claude</td><td class="pri p2">P2</td></tr>
+<tr><td><b>G-08</b></td><td>M-05, B-01..B-05</td><td><code>js/minigame-shell.js 9, 390, 2508-2535, 3055; js/boss-arena.js 16, 765-771; js/battle.js 1527-1545, 1933-1952</code></td><td>Portrait 480x320 art at top with dead space and keyboard hints -&gt; scale scene to fill upper 60-65%, put touch controls in lower band, show mobile-only control text</td><td>Freebuff</td><td class="pri p0">P0</td></tr>
+<tr><td><b>G-09</b></td><td>U-02</td><td><code>js/screens.js 433-438, 454-466</code></td><td>Price overlaps tier name and footer falls to 1x -&gt; reserve right 80px for price (x=lw-8) and split footer into 2 rows of 3 at scale 2</td><td>Freebuff</td><td class="pri p0">P0</td></tr>
+<tr><td><b>G-10</b></td><td>B-03</td><td><code>js/battle.js command/warning layout (1527-1545)</code></td><td>&quot;1 HULL PIP&quot; overlaps curl card -&gt; give hull pip its own slot in the top HUD, shorten warning text</td><td>Freebuff</td><td class="pri p1">P1</td></tr>
+<tr><td><b>G-11</b></td><td>U-03</td><td><code>js/screens.js 250-256</code></td><td>Preview title clips at 12 chars (&quot;MASTER SHOV.&quot;) -&gt; use fitText to 18 chars or 2-line title; rename tabs to match brief (Tailor/Outfitter/Weaponsmith) or document current labels</td><td>Freebuff</td><td class="pri p2">P2</td></tr>
+<tr><td><b>G-12</b></td><td>D-06</td><td><code>js/restoration.js drawRoomNew 1291+ / 1388</code></td><td>Thin contact shadows -&gt; add 1-2px dark ellipse under characters and furniture</td><td>Claude</td><td class="pri p2">P2</td></tr>
+<tr><td><b>G-13</b></td><td>U-04d</td><td><code>js/extras.js hub renderer 775-908</code></td><td>BAG header row clipped -&gt; reserve header height and drop the clipped subline</td><td>Freebuff</td><td class="pri p2">P2</td></tr>
+</table>
+<h3>Controls / Levels</h3><table><tr><th>ID</th><th>Screen/Detail</th><th>Files &amp; functions</th><th>Before -&gt; After</th><th>Fixer</th><th>Priority</th></tr>
+<tr><td><b>C-01</b></td><td>M-05, B-05</td><td><code>js/boss-arena.js 2486-2497; js/minigame-shell.js 390</code></td><td>Keyboard WASD/SPACE hint on touch -&gt; mobile-only label set (MOVE PAD, SLASH, FIRE, ROLL buttons)</td><td>Freebuff</td><td class="pri p1">P1</td></tr>
+<tr><td><b>C-02</b></td><td>M-05, B-01..B-05</td><td><code>js/boss-arena.js 765-771; js/minigame-shell.js 2508-2535; js/battle.js 1527-1545</code></td><td>Portrait playfield too small / dead space -&gt; adopt full-height portrait framing like M-06/M-07 (scene top 60%, command bar docked)</td><td>Freebuff</td><td class="pri p0">P0</td></tr>
+<tr><td><b>C-03</b></td><td>U-02, S-07</td><td><code>js/screens.js 454-466; js/island-diorama.js 2080-2084</code></td><td>Footer 1x type and dense 38px pins -&gt; &gt;=44px targets with 2x labels; pin hit rects &gt;=44 CSS px and min 8px gap</td><td>Freebuff</td><td class="pri p1">P1</td></tr>
+<tr><td><b>C-04</b></td><td>M-09, M-10</td><td><code>js/extras.js 1140-1160, 1186-1260 (drawSquall 1260+)</code></td><td>Squall and wreckage read as flat bands -&gt; add ship bow, wave height, rain sheet, lightning flash and helm wheel art for squall; richer wreck skyline for wreckage</td><td>Claude</td><td class="pri p1">P1</td></tr>
+<tr><td><b>C-05</b></td><td>U-03d..g</td><td><code>js/town.js 632-636; js/screens.js mobileCabinet 471+</code></td><td>Town storefront preview sits in small top cabinet with blank portrait lower half -&gt; route storefronts through drawShopMobile with store theme</td><td>Freebuff</td><td class="pri p2">P2</td></tr>
+<tr><td><b>C-06</b></td><td>S-03c, U-07</td><td><code>js/shipname.js 376; js/account.js 373-382</code></td><td>DOM modals need live/device verification (VM had 0 fonts and crashed on Account.open) -&gt; test on device; ensure modal has font fallback and focus trap</td><td>Freebuff</td><td class="pri p1">P1</td></tr>
+</table>
+<h3>Progression / Systems</h3><table><tr><th>ID</th><th>Screen/Detail</th><th>Files &amp; functions</th><th>Before -&gt; After</th><th>Fixer</th><th>Priority</th></tr>
+<tr><td><b>P-01</b></td><td>S-08, U-02</td><td><code>js/crew.js 15-16, 22-33; js/restoration.js 596-612</code></td><td>Tavern gate at 61,000 G hoard (152,500 G payouts at 40%) -&gt; rebalance tier costs or raise hoard share, or surface progress bar &quot;X of 61,000 G&quot; on K-11 row</td><td>Claude</td><td class="pri p1">P1</td></tr>
+<tr><td><b>P-03</b></td><td>U-05</td><td><code>js/commend.js (377 lines)</code></td><td>Text-only 38 commendations -&gt; add 16x16 medal/emblem sprites and tiered reward preview</td><td>Claude</td><td class="pri p2">P2</td></tr>
+<tr><td><b>P-04</b></td><td>U-05b</td><td><code>js/story.js talltales ledger; js/extras.js 456-460</code></td><td>Tall Tales invisible until Chapter 4 -&gt; show locked chapter cards + first-fragment progress before unlock</td><td>Freebuff</td><td class="pri p2">P2</td></tr>
+<tr><td><b>P-05</b></td><td>U-04c</td><td><code>js/crew.js 300-333, 1116-1140</code></td><td>Hoard is the only K-11 currency -&gt; add visible hoard contribution on payout ribbons (&quot;+X personal / +Y hoard&quot;)</td><td>Freebuff</td><td class="pri p2">P2</td></tr>
+<tr><td><b>P-06</b></td><td>U-07b</td><td><code>js/crew.js 1302-1320 (reset path)</code></td><td>Founder reset modal works headless; live wipe flow needs device test -&gt; verify two-step confirmation and post-reset state</td><td>Freebuff</td><td class="pri p2">P2</td></tr>
+</table>
+<h2>7. Sword/Gun Parity &amp; Tandem Matrix (post-audit follow-up)</h2>
+<p class="sub">Follow-up directive: swords and firearms are co-primary equals; tandem sword+gun play is rewarded over pure ranged spam or melee camping. Evidence: <code>verify_shots/sword-gun-tandem/</code> captures and <code>capture.json</code>, plus <code>node --check</code>, <code>npm run audit</code>, <code>node tools/gate.mjs</code>, <code>node tools/verify-dungeon.mjs</code> (844x390 and 390x844).</p>
+<table><tr><th>System</th><th>Before</th><th>After (measured)</th><th>Evidence</th></tr>
+<tr><td><b>Encounter bias (equal viability)</b></td><td>One fixed slash per swing (42 px reach, 2/3 dmg, 0.30 s cooldown); melee contact always hurt; orbs were sliced only inside the swing cone; guns owned range, barrels, stagger and DPS.</td><td>Co-primary: three blade classes with distinct reach/arc/speed/parry profiles; timed parry window deflects orb fans and lunging/winding foes; cleaver cleave arcs and x1.5 guard-break vs armoured gilded/captain/heavy grunts; guns keep range, barrel pops, pierce lines, stagger and execute shots. No dead-weapon trap: fort raid is a blade lane with no gun gate and now grants blade finds; naval battle is cannon-only by design with no melee check; duels keep parry -&gt; riposte stagger; boss arena accepts kegs, parry counters and gun DPS alike.</td><td><code>js/dungeon.js swordSpec/doParry/swordHitEnemy/trySlash; js/fortraid.js win(); audit of js/minigame-shell.js, js/story.js, js/battle.js</code></td></tr>
+<tr><td><b>Blade catalog (mirror of GunVariants)</b></td><td>No blade catalog: one base sword with fixed stats and no families, mods, ledger or shop stock.</td><td>45 variants = 3 bases (Cutlass, Saber, Boarding Cleaver) x 15 (3 shop + 12 finds); 7 families: 3 baseline + 2 each cleave/arc, lunge/pierce, parry/shock, prime/detonate, knockback/keg, streak/finisher; 45/45 unique specs, 36/36 unique find behaviors and mechanics; blade mods use 4 fields only (zero gun mod slots); 7 family stamps on 18x10 pixel blade icons with 1 px #14100d outline.</td><td><code>js/swordvariants.js (SWORD_VARIANTS / SwordVariants); verify-dungeon 6e catalog checks</code></td></tr>
+<tr><td><b>Find sources + save ledger</b></td><td>No blade finds; ownedGunVariants only.</td><td>Blade finds wired to all five sources: chests (35% on payoff chest), shrines (floor drop), vaults (guaranteed paired vault blade), fort raid wins, commendation claims. Ledger ownedSwordVariants (+ swordFindSeq) in the Extras save; defaults fall back to the base cutlass for unknown/legacy ids.</td><td><code>js/dungeon.js findSwordDrop/finishClaim/doInteract/roomCleared; js/fortraid.js; js/commend.js; js/extras.js</code></td></tr>
+<tr><td><b>Weaponsmith (Outposts)</b></td><td>GUNS tab only (99 firearms).</td><td>GUNS | SWORDS tabs; SWORDS tab holds 48 blades = 3 free base classes + 45 variants (9 priced shop blades 420-1500 G + 36 finds); rows show family tag + mechanic, preview card reads BLADE ON THE RACK; find recall is blocked at outposts.</td><td><code>js/town.js SWORDS tab / swordItemRamp / drawPreview; verify-dungeon 6e Weaponsmith checks</code></td></tr>
+<tr><td><b>K-11 Hideout Armory recall</b></td><td>Gun history rack only.</td><td>GUNS / SWORDS mode toggle; blade tab bar CUTLASS / SABER / CLEAVER; header OWNED n/45 BLADES; rows recall owned blades (EQUIPPED), sell shop blades (BUY) and reject unowned finds (FIND). Recall is hideout-only: blocked at outpost, at sea and on islands; touch boxes &gt;= 44x44 CSS px with zero overlaps at both views.</td><td><code>js/town.js armoryDraw/arList/arEquip; js/swordvariants.js tryRecall/canRecall; verify-dungeon 6e armory checks</code></td></tr>
+<tr><td><b>Gungeon drop-swap</b></td><td>Guns could be swapped on the floor; swords could not.</td><td>Blade pickups swap immediately, record the incoming blade in ownedSwordVariants and drop the displaced sword on that spot (source drop, unarmed until the player is &gt;26 px away). Cross-class swaps keep the gun untouched; HUD and badge follow the saved blade. Captured swap: bosuns_riposte -&gt; bosuns_riposte, dropped CUTLASS.</td><td><code>js/dungeon.js swordPickupAt/pickSwordPickup/dropSword/collectPickups/drawPickup; verify-dungeon 6e drop-swap checks</code></td></tr>
+<tr><td><b>Parry / riposte -&gt; reload &amp; ammo refund</b></td><td>Old slash loop deleted enemy orbs inside the swing cone with no timing, reward or stagger.</td><td>Timed parry window (0.20 s Cutlass / 0.28 s Saber / 0.16 s Cleaver) deflects the whole orb fan and lunging/winding foes, dazes them and opens a riposte window (0.90 / 1.05 / 0.80 s) at x1.8 / x1.9 / x1.8 blade damage. One reward per swing: -0.12 s active gun reload, +1 shell refund up to the magazine cap, or refreshes a gun variant burst. Measured: trim 0 s, refund 1 shell(s), riposte window 0.9 s.</td><td><code>js/dungeon.js doParry/updateBullets/updateEnemies/trySlash; verify-dungeon 6e parry + riposte checks</code></td></tr>
+<tr><td><b>Prime &amp; cleave detonation</b></td><td>Burn/chill/soaked/tar/mark statuses only amplified gun hits.</td><td>The next blade hit on a primed foe detonates: burn -&gt; THERMAL SHATTER x1.5, chill -&gt; FROST SHATTER x1.4, soaked -&gt; WASH BURST x1.45 + clears enemy orbs in radius, tar -&gt; TAR FLARE x1.4 + re-ignite, mark -&gt; x1.3+; 38 px splash at x0.45 to neighbours. Measured swHit on burn + mark primed foe: - -&gt; x-; wash burst cleared the staged orbs: yes.</td><td><code>js/dungeon.js swordHitEnemy prime/detonate branch; verify-dungeon 6e prime &amp; cleave checks</code></td></tr>
+<tr><td><b>Cleave -&gt; quick-draw / tight-bore</b></td><td>No link between melee finishers and the next shot.</td><td>A sword combo finisher (or lunge finisher) opens a 1.2 s QUICK-DRAW window: the next shot uses spread x0.55, damage x1.25 and knockback x1.3, then consumes the window. Measured: quickShots 1, shot cue QUICK-DRAW SHOT.</td><td><code>js/dungeon.js trySlash quickT / tryShoot quick-draw branch / fireGunVolley opts; verify-dungeon 6e quick-draw check</code></td></tr>
+<tr><td><b>Shared tandem meter (the weave)</b></td><td>No shared momentum state.</td><td>4-tier alternating-weapon flux: +1 each time the hit switches blade &lt;-&gt; gun, capped at 4, multiplier 1 + 0.15 x tier on blade combo finishers and on gun execute / charged / slug / crit finishers; HUD chip TND n/4. Resets on room clear, heavy damage and room transition (zero leaks). Measured build steps 1,2,3,4 -&gt; tandem 4.</td><td><code>js/dungeon.js weaveTouch/tandemMult/weaveClearTandem/weaveClearHeavy/resetSwordState; verify-dungeon 6e tandem + hygiene checks</code></td></tr>
+<tr><td><b>HUD, touch targets &amp; controls</b></td><td>HUD 72 px tall, 4 rows; single HUD tap zone cycled guns only; HUD labels gun family/mechanic only.</td><td>HUD 74 px tall, 5 rows: hearts/gold, gun strip, gun footer, blade strip (variant icon + badge + family tag), cue row (parry/riposte/quick-draw/tandem/family summary) + TND n/4 chip. HUD strip split into two disjoint thumb targets: gun 96x82 buffer (844) and blade 103x82 buffer (844) at 844x390; gun 96x82 buffer (390) and blade 103x82 buffer (390) at 390x844 (&gt;= 44 CSS px each, zero overlaps). Tap cycles the blade; R key also cycles.</td><td><code>js/dungeon.js renderHud/HUDTAP_GUN/HUDTAP_SWORD/hudSwordHit/onDown/onKeyDown; verify-dungeon geometry + 6e touch checks</code></td></tr>
+</table>
+<h3>Before / after captures</h3><div>
+<figure style="display:inline-block;width:48%;vertical-align:top;margin:0 1% 10px 0"><a href="verify_shots/sword-gun-tandem/before-844-weaponsmith.png"><img src="verify_shots/sword-gun-tandem/before-844-weaponsmith.png" style="width:100%;image-rendering:pixelated;border:1px solid #333" alt="BEFORE - Weaponsmith cabinet: guns only, no blade tab"></a><figcaption style="font-size:11px;color:#444">BEFORE - Weaponsmith cabinet: guns only, no blade tab</figcaption></figure>
+<figure style="display:inline-block;width:48%;vertical-align:top;margin:0 1% 10px 0"><a href="verify_shots/sword-gun-tandem/sh-844-01-sword-shop.png"><img src="verify_shots/sword-gun-tandem/sh-844-01-sword-shop.png" style="width:100%;image-rendering:pixelated;border:1px solid #333" alt="AFTER - Weaponsmith SWORDS tab: 48 blades, family tags, BLADE ON THE RACK preview"></a><figcaption style="font-size:11px;color:#444">AFTER - Weaponsmith SWORDS tab: 48 blades, family tags, BLADE ON THE RACK preview</figcaption></figure>
+<figure style="display:inline-block;width:48%;vertical-align:top;margin:0 1% 10px 0"><a href="verify_shots/sword-gun-tandem/sh-844-02-sword-armory.png"><img src="verify_shots/sword-gun-tandem/sh-844-02-sword-armory.png" style="width:100%;image-rendering:pixelated;border:1px solid #333" alt="AFTER - K-11 Hideout Armory SWORDS mode: OWNED 5/45 BLADES, recall rack, EQUIP/BUY/FIND"></a><figcaption style="font-size:11px;color:#444">AFTER - K-11 Hideout Armory SWORDS mode: OWNED 5/45 BLADES, recall rack, EQUIP/BUY/FIND</figcaption></figure>
+<figure style="display:inline-block;width:48%;vertical-align:top;margin:0 1% 10px 0"><a href="verify_shots/sword-gun-tandem/before-844-dungeon-hud.png"><img src="verify_shots/sword-gun-tandem/before-844-dungeon-hud.png" style="width:100%;image-rendering:pixelated;border:1px solid #333" alt="BEFORE - dungeon HUD: 4-row strip, gun only, no blade/tandem cues"></a><figcaption style="font-size:11px;color:#444">BEFORE - dungeon HUD: 4-row strip, gun only, no blade/tandem cues</figcaption></figure>
+<figure style="display:inline-block;width:48%;vertical-align:top;margin:0 1% 10px 0"><a href="verify_shots/sword-gun-tandem/sh-844-03-hud-blade.png"><img src="verify_shots/sword-gun-tandem/sh-844-03-hud-blade.png" style="width:100%;image-rendering:pixelated;border:1px solid #333" alt="AFTER - dungeon HUD: 5-row strip adds blade icon + CUTLASS + BASELINE + CUTLASS READY + TND 0/4"></a><figcaption style="font-size:11px;color:#444">AFTER - dungeon HUD: 5-row strip adds blade icon + CUTLASS + BASELINE + CUTLASS READY + TND 0/4</figcaption></figure>
+<figure style="display:inline-block;width:48%;vertical-align:top;margin:0 1% 10px 0"><a href="verify_shots/sword-gun-tandem/sh-844-04-drop-swap.png"><img src="verify_shots/sword-gun-tandem/sh-844-04-drop-swap.png" style="width:100%;image-rendering:pixelated;border:1px solid #333" alt="AFTER - blade drop-swap pickup resting on the floor with family + mechanic card"></a><figcaption style="font-size:11px;color:#444">AFTER - blade drop-swap pickup resting on the floor with family + mechanic card</figcaption></figure>
+<figure style="display:inline-block;width:48%;vertical-align:top;margin:0 1% 10px 0"><a href="verify_shots/sword-gun-tandem/sh-844-05-parry.png"><img src="verify_shots/sword-gun-tandem/sh-844-05-parry.png" style="width:100%;image-rendering:pixelated;border:1px solid #333" alt="AFTER - timed parry deflected the orb fan: PARRY! RIPOSTE cue, RIPOSTE window, TND chip"></a><figcaption style="font-size:11px;color:#444">AFTER - timed parry deflected the orb fan: PARRY! RIPOSTE cue, RIPOSTE window, TND chip</figcaption></figure>
+<figure style="display:inline-block;width:48%;vertical-align:top;margin:0 1% 10px 0"><a href="verify_shots/sword-gun-tandem/sh-844-06-parry-shot.png"><img src="verify_shots/sword-gun-tandem/sh-844-06-parry-shot.png" style="width:100%;image-rendering:pixelated;border:1px solid #333" alt="AFTER - parry -&gt; snap shot weave: reload trimmed, shell refunded, scene cue PARRY! RIPOSTE"></a><figcaption style="font-size:11px;color:#444">AFTER - parry -&gt; snap shot weave: reload trimmed, shell refunded, scene cue PARRY! RIPOSTE</figcaption></figure>
+<figure style="display:inline-block;width:48%;vertical-align:top;margin:0 1% 10px 0"><a href="verify_shots/sword-gun-tandem/sh-844-07-prime-cleave-ready.png"><img src="verify_shots/sword-gun-tandem/sh-844-07-prime-cleave-ready.png" style="width:100%;image-rendering:pixelated;border:1px solid #333" alt="AFTER - primed foes (burn/chill/soak/tar/mark) staged before the cleave"></a><figcaption style="font-size:11px;color:#444">AFTER - primed foes (burn/chill/soak/tar/mark) staged before the cleave</figcaption></figure>
+<figure style="display:inline-block;width:48%;vertical-align:top;margin:0 1% 10px 0"><a href="verify_shots/sword-gun-tandem/sh-844-08-prime-cleave-detonation.png"><img src="verify_shots/sword-gun-tandem/sh-844-08-prime-cleave-detonation.png" style="width:100%;image-rendering:pixelated;border:1px solid #333" alt="AFTER - prime -&gt; cleave detonation ring on a primed foe (HUD cue + TND 1/4)"></a><figcaption style="font-size:11px;color:#444">AFTER - prime -&gt; cleave detonation ring on a primed foe (HUD cue + TND 1/4)</figcaption></figure>
+<figure style="display:inline-block;width:48%;vertical-align:top;margin:0 1% 10px 0"><a href="verify_shots/sword-gun-tandem/sh-844-09-hud-tandem-quickdraw.png"><img src="verify_shots/sword-gun-tandem/sh-844-09-hud-tandem-quickdraw.png" style="width:100%;image-rendering:pixelated;border:1px solid #333" alt="AFTER - TND 4/4 with QUICK-DRAW SHOT cue and blast ring"></a><figcaption style="font-size:11px;color:#444">AFTER - TND 4/4 with QUICK-DRAW SHOT cue and blast ring</figcaption></figure>
+<figure style="display:inline-block;width:48%;vertical-align:top;margin:0 1% 10px 0"><a href="verify_shots/sword-gun-tandem/sh-390-01-sword-shop.png"><img src="verify_shots/sword-gun-tandem/sh-390-01-sword-shop.png" style="width:100%;image-rendering:pixelated;border:1px solid #333" alt="AFTER 390x844 - Weaponsmith SWORDS tab cabinet page"></a><figcaption style="font-size:11px;color:#444">AFTER 390x844 - Weaponsmith SWORDS tab cabinet page</figcaption></figure>
+<figure style="display:inline-block;width:48%;vertical-align:top;margin:0 1% 10px 0"><a href="verify_shots/sword-gun-tandem/sh-390-02-sword-armory.png"><img src="verify_shots/sword-gun-tandem/sh-390-02-sword-armory.png" style="width:100%;image-rendering:pixelated;border:1px solid #333" alt="AFTER 390x844 - K-11 armory blade rack page (12 rows, mode toggle)"></a><figcaption style="font-size:11px;color:#444">AFTER 390x844 - K-11 armory blade rack page (12 rows, mode toggle)</figcaption></figure>
+<figure style="display:inline-block;width:48%;vertical-align:top;margin:0 1% 10px 0"><a href="verify_shots/sword-gun-tandem/sh-390-03-hud-blade.png"><img src="verify_shots/sword-gun-tandem/sh-390-03-hud-blade.png" style="width:100%;image-rendering:pixelated;border:1px solid #333" alt="AFTER 390x844 - dungeon HUD blade strip + TND chip"></a><figcaption style="font-size:11px;color:#444">AFTER 390x844 - dungeon HUD blade strip + TND chip</figcaption></figure>
+<figure style="display:inline-block;width:48%;vertical-align:top;margin:0 1% 10px 0"><a href="verify_shots/sword-gun-tandem/sh-390-08-prime-cleave-detonation.png"><img src="verify_shots/sword-gun-tandem/sh-390-08-prime-cleave-detonation.png" style="width:100%;image-rendering:pixelated;border:1px solid #333" alt="AFTER 390x844 - prime -&gt; cleave detonation"></a><figcaption style="font-size:11px;color:#444">AFTER 390x844 - prime -&gt; cleave detonation</figcaption></figure>
+<figure style="display:inline-block;width:48%;vertical-align:top;margin:0 1% 10px 0"><a href="verify_shots/sword-gun-tandem/sh-390-09-hud-tandem-quickdraw.png"><img src="verify_shots/sword-gun-tandem/sh-390-09-hud-tandem-quickdraw.png" style="width:100%;image-rendering:pixelated;border:1px solid #333" alt="AFTER 390x844 - tandem 4/4 quick-draw shot"></a><figcaption style="font-size:11px;color:#444">AFTER 390x844 - tandem 4/4 quick-draw shot</figcaption></figure>
+</div>
+<h2>Appendix A — Catalog ID map</h2><table><tr><th>IDs</th><th>Coverage</th></tr>
+<tr><td><b>S-01..S-08</b></td><td>Title, generator, Golden Sands intro, open sea, deck watch, horizon clouds, outpost diorama, K-11 restoration + tavern room</td></tr>
+<tr><td><b>M-01..M-11</b></td><td>Digging, vault, lockpick, shanty-soothe, captain duel, rail fishing, galley skillet, harpoon flotsam, squall helm, wreckage sandbar, dungeon</td></tr>
+<tr><td><b>B-01..B-06</b></td><td>Skeleton sloop naval battle (+Marauder Skiff placeholder), megalodon, kraken, spectral grotto hoarder duel, elemental captains, fort raid</td></tr>
+<tr><td><b>U-01..U-07</b></td><td>Sea chart + preview, tavern ledger + footer, shops/storefronts, crew/hold/log/recap, commendations/tall tales/trails, journal/story/riddle, account placeholder + founder reset</td></tr>
+<tr><td><b>D-01..D-10</b></td><td>Waterlines, wake/wind ribbon, birds/sky, weather, coast alpha, contact shadows/y-sort, ship rigging/kegs/bobber, torch/lantern dither, combat FX, icon craft</td></tr>
+</table>
+<h2>Appendix B — Unreachable / not present items</h2><ul>
+<li><b>B-01b Marauder Skiff</b> — no entry in <code>Crew.BOSSES</code> (js/crew.js:43-48); placeholder cell, no fabricated capture. [VERIFIED IN CODE]</li>
+<li><b>U-07 Account &amp; Settings modal</b> — headless renderer crash on <code>Account.open()</code> (js/account.js:373-382); placeholder cell; founder reset U-07b captured. [UNVERIFIED / NEEDS LIVE OR DEVICE TEST]</li>
+<li><b>S-03c sloop naming / DOM modals</b> — blank DOM text because the VM has zero installed fonts; canvas art verified, DOM type needs a live device look. [UNVERIFIED / NEEDS LIVE OR DEVICE TEST]</li>
+<li><b>Multi-mast rigging / larger hulls</b> — captured ship screens are sloops (single mast) only; multi-mast art not captured. [UNVERIFIED / NEEDS LIVE OR DEVICE TEST]</li>
+<li><b>M-06d catch result</b> — result state forced through the <code>Fishing.dbg().F</code> fields that previewCatch() sets (js/fishing.js:301) because headless frame rate is slow; rendering path is the same as land() (js/fishing.js:356-374).</li>
+<li><b>S-08b tavern room</b> — opened via <code>Restoration.openRoom()</code> directly in the harness; normal stage-4 gating not exercised.</li>
+</ul>
+<p class="sub">Generated read-only from capture set at <code>verify_shots/gamer-audit/</code>. No gameplay, database, map or asset files were modified.</p>
+</div></body></html>

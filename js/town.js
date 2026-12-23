@@ -161,6 +161,14 @@
     var slot = r.base === 'eye_of_reach' ? 'w_eye' : r.base === 'blunderbuss' ? 'w_blunder' : 'w_flint';
     return skinOf(WSK, TW().eq[slot] || 'sailor').c;
   }
+  /* 4-tone ramp for a SWORDS tab row icon: variant ramp, or the base sword's cosmetic skin ramp */
+  function swordRampFor(val) {
+    if (!window.SwordVariants) return skinOf(WSK, 'sailor').c;
+    var r = SwordVariants.resolve(val);
+    if (r.variant) return r.variant.ramp;
+    var slot = r.base === 'saber' ? 'w_sab' : r.base === 'cleaver' ? 'w_clv' : 'w_cut';
+    return skinOf(WSK, TW().eq[slot] || 'sailor').c;
+  }
 
   /* ------------------------------------------------------------ catalogue */
   function mk(o) { return o; }
@@ -327,6 +335,54 @@
       });
     }
     wp.push({ id: 'guns', name: 'GUNS', items: gunItems });
+    /* SWORDS tab: 3 free base sword classes + the 45-variant blade catalog (3 shop baselines per base,
+       12 finds each). Co-primary with GUNS. Shopping a shop variant buys and equips immediately;
+       history recall of any owned blade is blocked here (outpost) and lives only on the K-11 rack. */
+    var swordItems = [];
+    if (window.SwordVariants) {
+      var SV = SwordVariants;
+      var swordDesc = {
+        cutlass: 'BALANCED DECK BLADE - 42PX REACH, 0.30S SWING, 0.20S PARRY',
+        saber: 'FAST RIPOSTE BLADE - 48PX REACH, 0.23S SWING, 0.28S PARRY',
+        cleaver: 'HEAVY GUARD-BREAK BLADE - 38PX REACH, 0.42S SWING, 0.16S PARRY'
+      };
+      var swordSlot = { cutlass: 'w_cut', saber: 'w_sab', cleaver: 'w_clv' };
+      SV.BASES.forEach(function (b) {
+        var sinfo = SV.BASE[b], sslot = swordSlot[b] || 'w_cut', slabel = sinfo.name;
+        swordItems.push({
+          id: 'sword_' + b, name: slabel, price: 0, desc: swordDesc[b] || sinfo.role,
+          pv: { weapon: b, sword: b, skin: TW().eq[sslot] || 'sailor' }, slot: 'sword', val: b, req: 0,
+          has: function () { return true; },
+          worn: function () { return (TW().eq.sword || 'cutlass') === b; },
+          buy: function () { this.equip(); return { ok: true, msg: slabel + ' EQUIPPED' }; },
+          equip: function () { TW().eq.sword = b; Extras.save(); try { if (window.Dungeon && Dungeon.setSword) Dungeon.setSword(b, true); } catch (e) { } return true; }
+        });
+      });
+      SV.VARIANTS.forEach(function (v) {
+        var sslot2 = swordSlot[v.base] || 'w_cut';
+        swordItems.push({
+          id: 'sv_' + v.id, name: v.name, price: v.shop ? v.price : 0, desc: v.desc,
+          pv: { weapon: v.base, sword: v.base, swordVariant: v.id, skin: TW().eq[sslot2] || 'sailor' }, slot: 'sword', val: v.id,
+          variantId: v.id, find: !v.shop, shop: v.shop, req: 0, equipMsg: 'RECALL ONLY AT THE K-11 HIDEOUT ARMORY RACK',
+          has: function () { return SV.isOwned(v.id); },
+          worn: function () { return (TW().eq.sword || 'cutlass') === v.id; },
+          buy: function () {
+            if (!v.shop) return { ok: false, msg: 'FIND IT IN CHESTS, SHRINES, VAULTS, RAIDS OR COMMENDATIONS' };
+            if (SV.isOwned(v.id)) return { ok: false, msg: 'ALREADY OWNED - RECALL AT THE K-11 HIDEOUT RACK' };
+            if (!Crew.spendPersonal(v.price)) return { ok: false, msg: 'NOT ENOUGH PERSONAL GOLD' };
+            SV.addOwned(v.id); TW().eq.sword = v.id; Extras.save();
+            try { if (window.Dungeon && Dungeon.setSword) Dungeon.setSword(v.id, true); } catch (e) { }
+            return { ok: true, msg: v.name + ' BOUGHT AND EQUIPPED' };
+          },
+          equip: function () {
+            var r = SV.tryRecall(v.id, 'outpost');
+            if (!r.ok) { this.equipMsg = r.msg; return false; }
+            return true;
+          }
+        });
+      });
+    }
+    wp.push({ id: 'swords', name: 'SWORDS', items: swordItems });
     wp.push({ id: 'cut', name: 'CUTLASS', items: ids(['bl_steel', 'bl_gold', 'bl_flint', 'bl_bone'].concat(WSK.map(function (k) { return 'bl_' + k.id; })).map(function (i) { var it = cosItem(i, { weapon: 'cutlass' }); if (it) { var v = Cosmetics.find(i).val; it.pv.skin = skinOf(WSK, v).id === v ? v : v === 'gold' ? 'gilded' : v === 'bone' ? 'sailor' : 'sovereign'; if (v === 'steel') it.pv.skin = 'sailor'; } return it; })) });
     [['flint', 'FLINTLOCK', 'flintlock', 1.3], ['blunder', 'BLUNDERBUSS', 'blunderbuss', 1.6], ['eye', 'EYE-OF-REACH', 'eye', 1.4]].forEach(function (w) {
       wp.push({ id: w[0], name: w[1], items: WSK.map(function (k) { return twItem('w_' + w[0] + '_' + k.id, k.n + ' ' + w[1], Math.round(k.p * w[3] / 10) * 10, 'w_' + w[0], k.id, 'A ' + k.n + ' FINISH FOR YOUR ' + w[1] + '.', { weapon: w[2], skin: k.id }); }) });
@@ -436,7 +492,21 @@
       T(ctx, 'MOORED AT THE PIER', cx, y + 6, 'teal', 'center');
     } else if (pv.weapon) {
       R(ctx, x + 6, y + 18, w - 12, 80, '#14202a'); for (var j = 0; j < 4; j++) R(ctx, x + 6, y + 18 + j * 20, w - 12, 1, '#1f3040');
-      if (pv.variant && window.GunVariants) {
+      if (pv.swordVariant && window.SwordVariants) {
+        var svpv = SwordVariants.get(pv.swordVariant) || SwordVariants.resolve(pv.swordVariant).variant;
+        if (svpv) {
+          /* pixel-only blade preview: class silhouette at 5x with ramp + accent swatches */
+          SwordVariants.draw(ctx, svpv.id, cx - 45, y + 36, 5, { ramp: skinOf(WSK, pv.skin).c });
+          for (var sws = 0; sws < 4; sws++) { R(ctx, '#14100d', cx - 30 + sws * 15, y + 86, 12, 8); R(ctx, svpv.ramp[sws], cx - 29 + sws * 15, y + 87, 10, 6); }
+          R(ctx, '#14100d', cx + 36, y + 84, 12, 12); R(ctx, svpv.accent, cx + 37, y + 85, 10, 10); R(ctx, svpv.accent2, cx + 39, y + 87, 6, 6);
+          T(ctx, 'BLADE ON THE RACK', cx, y + 6, 'teal', 'center');
+          T(ctx, SwordVariants.familyTag(svpv), cx, y + 99, 'teal', 'center');
+          T(ctx, fitStr(SwordVariants.hudSummary(svpv), w - 14), cx, y + 110, 'teal', 'center');
+        }
+      } else if (pv.sword && window.SwordVariants) {
+        SwordVariants.draw(ctx, pv.sword, cx - 27, y + 42, 3, { ramp: skinOf(WSK, pv.skin).c });
+        T(ctx, 'ON THE RACK', cx, y + 6, 'teal', 'center');
+      } else if (pv.variant && window.GunVariants) {
         var vpv = GunVariants.get(pv.variant) || GunVariants.resolve(pv.variant).variant;
         if (vpv) {
           /* pixel-only variant preview: base silhouette at 5x with ramp + accent swatches */
@@ -551,23 +621,29 @@
       R(ctx, 20, y, 300, 20, sel ? '#7a2b1e' : '#1a2430'); if (sel) R(ctx, 21, y + 1, 298, 2, '#a8482c'); R(ctx, 20, y, 300, 1, 'rgba(255,255,255,.06)'); R(ctx, 20, y + 19, 300, 1, sel ? '#f9c74f' : '#3f6f80');
       var gunRow = c.tab.id === 'guns' && window.GunVariants && m.slot === 'gun';
       var gvItem = gunRow ? GunVariants.get(m.val) : null;
-      var nameX = gunRow ? 44 : 28;
+      var swordRow = c.tab.id === 'swords' && window.SwordVariants && m.slot === 'sword';
+      var svItem = swordRow ? SwordVariants.get(m.val) : null;
+      var iconRow = gunRow || swordRow;
+      var nameX = iconRow ? 44 : 28;
       if (gunRow) GunVariants.draw(ctx, m.val, 22, y + 5, 1, { ramp: gunItemRamp(m) });
+      else if (swordRow) SwordVariants.draw(ctx, m.val, 22, y + 5, 1, { ramp: swordRampFor(m.val) });
       var tag, tcol;
-      if (gvItem) {
+      if (gvItem || svItem) {
+        var rowVar = gvItem || svItem;
         if (eq) { tag = 'WORN'; tcol = 'gold'; }
         else if (own) { tag = 'K-11 RACK'; tcol = 'teal'; }
-        else if (gvItem.shop) { tag = gvItem.price + ' G'; tcol = gold() >= gvItem.price ? 'gold' : 'red'; }
+        else if (rowVar.shop) { tag = rowVar.price + ' G'; tcol = gold() >= rowVar.price ? 'gold' : 'red'; }
         else { tag = 'FIND'; tcol = 'teal'; }
       } else {
         tag = eq ? 'WORN' : own ? 'OWN IT' : lk ? lk.tag : m.price > 0 ? m.price + ' G' : (m.earn ? 'EARN IT' : 'MILESTONE');
         tcol = eq ? 'gold' : own ? 'green' : lk ? 'red' : m.price > 0 ? (gold() >= m.price ? 'gold' : 'red') : 'teal';
       }
       var nw = Math.max(36, 312 - nameX - Art.textWidth(tag) - 6);
-      var ny = gvItem ? y + 3 : y + 6;
+      var ny = (gvItem || svItem) ? y + 3 : y + 6;
       T(ctx, fitStr(m.name, nw), nameX, ny, eq ? 'gold' : own ? 'grey' : lk ? 'grey' : 'white', 'left');
       T(ctx, tag, 312, ny, tcol, 'right');
       if (gvItem) T(ctx, fitStr(GunVariants.familyTag(gvItem) + ' ' + GunVariants.hudSummary(gvItem), Math.max(40, 304 - nameX)), nameX, y + 11, 'teal', 'left');
+      else if (svItem) T(ctx, fitStr(SwordVariants.familyTag(svItem) + ' ' + SwordVariants.hudSummary(svItem), Math.max(40, 304 - nameX)), nameX, y + 11, 'teal', 'left');
       (function (ixx) { hot.push({ x: 20, y: y, w: 300, h: 20, fn: function () { if (SH.sel === ixx) act(); else { SH.sel = ixx; sfx('ui'); } } }); })(ix);
       y += step;
     }
@@ -637,7 +713,7 @@
   /* ------------------------------------------------------------ K-11 Hideout armory rack
      The ONLY place that can recall any gun variant in ownedGunVariants. Full-bleed native
      mobile page (>=44 CSS px touch rows/tabs/buttons, zero overlap) with a 480x320 desktop fallback. */
-  var AR = { tab: 0, page: 0, msg: '', msgT: 0, t: 0, boxes: [] };
+  var AR = { mode: 0, tab: 0, page: 0, msg: '', msgT: 0, t: 0, boxes: [] };
   function arSay(m) { AR.msg = String(m || ''); AR.msgT = 2.4; toast(AR.msg, 'gold'); }
   function arFit(str, maxW, sc) {
     str = String(str); sc = sc || 1;
@@ -646,37 +722,73 @@
     while (str.length > 3 && Art.textWidth(str.slice(0, str.length - 1) + '..', sc) > maxW) str = str.slice(0, str.length - 1);
     return str + '..';
   }
+  function arSwordSlot(base) { return base === 'saber' ? 'w_sab' : base === 'cleaver' ? 'w_clv' : 'w_cut'; }
+  function arIsSwordMode() { return AR.mode === 1 && !!window.SwordVariants; }
   function arRamp(item) {
+    if (arIsSwordMode()) {
+      if (item.v) return item.v.ramp;
+      var sinfo = SwordVariants.BASE[item.id] || SwordVariants.BASE.cutlass;
+      return skinOf(WSK, TW().eq[arSwordSlot(sinfo.id)] || 'sailor').c;
+    }
     if (item.v) return item.v.ramp;
     var info = GunVariants.BASE[item.id] || GunVariants.BASE.flintlock;
     return skinOf(WSK, TW().eq[info.slot] || 'sailor').c;
   }
   function arList() {
+    if (arIsSwordMode()) {
+      var sbase = SwordVariants.BASES[AR.tab] || 'cutlass';
+      var sout = [{ kind: 'base', id: sbase, name: SwordVariants.BASE[sbase].name }];
+      SwordVariants.byBase(sbase).forEach(function (v) { sout.push({ kind: 'variant', id: v.id, v: v, name: v.name }); });
+      return sout;
+    }
     var base = GunVariants.BASES[AR.tab] || 'flintlock';
     var out = [{ kind: 'base', id: base, name: GunVariants.BASE[base].name }];
     GunVariants.byBase(base).forEach(function (v) { out.push({ kind: 'variant', id: v.id, v: v, name: v.name }); });
     return out;
   }
-  function arEquip(id, ctx) {
-    var r = GunVariants.tryRecall(id, ctx || GunVariants.context());
-    if (r.ok) { arSay(r.msg.replace(' EQUIPPED', ' EQUIPPED AT THE K-11 RACK')); sfx('ui'); }
+  function arEquip(id, ctx, mode) {
+    var sword = mode === 1 || (mode === undefined && arIsSwordMode());
+    if (mode === undefined && !sword && window.SwordVariants && (SwordVariants.get(id) || SwordVariants.BASE[id])) sword = true;
+    if (mode === 0) sword = false;
+    var r = sword ? SwordVariants.tryRecall(id, ctx || SwordVariants.context()) : GunVariants.tryRecall(id, ctx || GunVariants.context());
+    if (r.ok) { arSay(String(r.msg).replace(' EQUIPPED', ' EQUIPPED AT THE K-11 RACK')); sfx('ui'); }
     else { sfx('error'); arSay(r.msg); }
     return r;
   }
-  function arAct(item) {
+  function arAct(item, mode) {
     if (!item) return false;
+    var sword = mode === 1 || (mode === undefined && arIsSwordMode());
+    if (sword) {
+      var SV = SwordVariants, seq = TW().eq.sword || 'cutlass';
+      if (item.kind === 'base') {
+        if (seq === item.id) { arSay(item.name + ' ALREADY EQUIPPED'); return true; }
+        return !!arEquip(item.id, null, 1).ok;
+      }
+      var sv = item.v;
+      if (seq === sv.id) { arSay(sv.name + ' ALREADY EQUIPPED'); return true; }
+      if (SV.isOwned(sv.id)) return !!arEquip(sv.id, null, 1).ok;
+      if (sv.shop) {
+        if (!Crew.spendPersonal(sv.price)) { sfx('error'); arSay('NOT ENOUGH PERSONAL GOLD'); return false; }
+        SV.addOwned(sv.id);
+        var sr2 = arEquip(sv.id, null, 1);
+        if (sr2.ok) { AR.msg = sv.name + ' BOUGHT - SWAPPED AT THE K-11 RACK'; AR.msgT = 2.4; toast(AR.msg, 'gold'); sfx('buy'); }
+        return !!sr2.ok;
+      }
+      sfx('error'); arSay('FIND IT IN CHESTS, SHRINES, VAULTS, RAIDS OR COMMENDATIONS');
+      return false;
+    }
     var eq = TW().eq.gun || 'flintlock';
     if (item.kind === 'base') {
       if (eq === item.id) { arSay(item.name + ' ALREADY EQUIPPED'); return true; }
-      return !!arEquip(item.id).ok;
+      return !!arEquip(item.id, null, 0).ok;
     }
     var v = item.v;
     if (eq === v.id) { arSay(v.name + ' ALREADY EQUIPPED'); return true; }
-    if (GunVariants.isOwned(v.id)) return !!arEquip(v.id).ok;
+    if (GunVariants.isOwned(v.id)) return !!arEquip(v.id, null, 0).ok;
     if (v.shop) {
       if (!Crew.spendPersonal(v.price)) { sfx('error'); arSay('NOT ENOUGH PERSONAL GOLD'); return false; }
       GunVariants.addOwned(v.id);
-      var rr2 = arEquip(v.id);
+      var rr2 = arEquip(v.id, null, 0);
       if (rr2.ok) { AR.msg = v.name + ' BOUGHT - SWAPPED AT THE K-11 RACK'; AR.msgT = 2.4; toast(AR.msg, 'gold'); sfx('buy'); }
       return !!rr2.ok;
     }
@@ -696,35 +808,63 @@
     R(ctx, 0, 0, vw, vh, '#100c09');
     for (var py = 0; py < vh; py += mobile ? 24 : 16) R(ctx, 0, py, vw, 1, '#1a130e');
     R(ctx, '#2b2119', 0, 0, vw, 3); R(ctx, '#8a6a22', 0, 3, vw, 1);
-    var topY = port ? 6 : 4, headH = port ? 78 : (mobile ? 26 : 24);
+    var topY = port ? 6 : 4, headH = port ? 86 : (mobile ? 26 : 24);
     Art.panel(ctx, padX, topY, vw - padX * 2, headH, 'hud');
     R(ctx, '#d4a84f', padX + 1, topY + 1, vw - padX * 2 - 2, 2);
+    var ownedLine = arIsSwordMode() ? 'OWNED ' + SwordVariants.owned().length + '/45 BLADES' : 'OWNED ' + GunVariants.owned().length + '/96 GUNS';
     if (port) {
       Art.text(ctx, 'K-11 HIDEOUT ARMORY', padX + 12, topY + 8, { color: 'brass', scale: 2, shadow: 'dark' });
-      Art.text(ctx, 'RECALL RACK - K-11 ONLY', padX + 12, topY + 30, { color: 'steel', scale: 2, shadow: 'dark' });
-      Art.text(ctx, 'OWNED ' + GunVariants.owned().length + '/96 GUNS', padX + 12, topY + 56, { color: 'teal', scale: 1, shadow: 'dark' });
+      Art.text(ctx, 'RECALL RACK - K-11 ONLY', padX + 12, topY + 30, { color: 'steel', scale: 1, shadow: 'dark' });
+      Art.text(ctx, ownedLine, padX + 12, topY + 44, { color: 'teal', scale: 1, shadow: 'dark' });
       Art.text(ctx, gold() + ' G', vw - padX - 12, topY + 8, { color: 'gold', scale: 2, shadow: 'dark', align: 'right' });
+      /* GUNS / SWORDS mode toggle inside the tall portrait header: 84x55 buffer px = 68x44.7 CSS px */
+      var mw = 84, mh = 55, mg = 6, my = topY + 30, mx1 = vw - padX - 8 - mw, mx0 = mx1 - mg - mw;
+      [['GUNS', 0, mx0], ['SWORDS', 1, mx1]].forEach(function (m) {
+        var mon = AR.mode === m[1];
+        Art.panel(ctx, m[2], my, mw, mh, mon ? 'parch' : 'hud');
+        if (mon) { R(ctx, '#f0d089', m[2] + 1, my + 1, mw - 2, 2); R(ctx, '#8a6a22', m[2] + 1, my + mh - 3, mw - 2, 2); }
+        Art.text(ctx, arFit(m[0], mw - 8, 2), m[2] + mw / 2, my + Math.round((mh - 14) / 2), { color: mon ? 'ink' : 'gold', align: 'center', scale: 2, shadow: mon ? null : 'dark' });
+        (function (mm) { addBox('mode' + mm, m[2], my, mw, mh, function () { AR.mode = mm; AR.tab = 0; AR.page = 0; AR.msg = ''; sfx('ui'); }); })(m[1]);
+      });
     } else if (mobile) {
       Art.text(ctx, 'K-11 HIDEOUT ARMORY', padX + 8, topY + 6, { color: 'brass', scale: 2, shadow: 'dark' });
       Art.text(ctx, 'RECALL RACK', padX + 272, topY + 9, { color: 'steel', scale: 1, shadow: 'dark' });
+      Art.text(ctx, ownedLine, padX + 364, topY + 9, { color: 'teal', scale: 1, shadow: 'dark' });
       Art.text(ctx, gold() + ' G', vw - padX - 10, topY + 6, { color: 'gold', scale: 2, shadow: 'dark', align: 'right' });
     } else {
       Art.text(ctx, 'K-11 HIDEOUT ARMORY', padX + 8, topY + 8, { color: 'brass', scale: 1, shadow: 'dark' });
+      Art.text(ctx, ownedLine, padX + 160, topY + 8, { color: 'teal', scale: 1, shadow: 'dark' });
       Art.text(ctx, gold() + ' G', vw - padX - 8, topY + 8, { color: 'gold', scale: 1, shadow: 'dark', align: 'right' });
     }
-    /* base-gun tabs */
+    /* mode + base tabs: portrait uses the header toggle + 3 base tabs; other layouts use one 5-button row */
     var tabY = topY + headH + 4, tabH = port ? 56 : (mobile ? 37 : 30);
     var gap = port ? 6 : (mobile ? 4 : 4);
-    var tabW = Math.floor((vw - padX * 2 - gap * 2) / 3);
     var tabSc = mobile ? 2 : 1;
-    for (var ti = 0; ti < 3; ti++) {
-      var bx = padX + ti * (tabW + gap), on = AR.tab === ti;
-      Art.panel(ctx, bx, tabY, tabW, tabH, on ? 'parch' : 'hud');
-      if (on) { R(ctx, '#f0d089', bx + 1, tabY + 1, tabW - 2, 2); R(ctx, '#8a6a22', bx + 1, tabY + tabH - 3, tabW - 2, 2); }
-      var tl = GunVariants.BASES[ti] === 'eye_of_reach' ? 'EYE OF REACH' : GunVariants.BASES[ti].toUpperCase();
-      tl = arFit(tl, tabW - 6, tabSc);
-      Art.text(ctx, tl, bx + tabW / 2, tabY + Math.round((tabH - (tabSc === 2 ? 14 : 7)) / 2), { color: on ? 'ink' : 'gold', align: 'center', scale: tabSc, shadow: on ? null : 'dark' });
-      (function (ii) { addBox('tab' + ii, bx, tabY, tabW, tabH, function () { AR.tab = ii; AR.page = 0; AR.msg = ''; sfx('ui'); }); })(ti);
+    function drawTab(kind, bx2, bw2, on, label, fn) {
+      Art.panel(ctx, bx2, tabY, bw2, tabH, on ? 'parch' : 'hud');
+      if (on) { R(ctx, '#f0d089', bx2 + 1, tabY + 1, bw2 - 2, 2); R(ctx, '#8a6a22', bx2 + 1, tabY + tabH - 3, bw2 - 2, 2); }
+      Art.text(ctx, arFit(label, bw2 - 6, tabSc), bx2 + bw2 / 2, tabY + Math.round((tabH - (tabSc === 2 ? 14 : 7)) / 2), { color: on ? 'ink' : 'gold', align: 'center', scale: tabSc, shadow: on ? null : 'dark' });
+      addBox(kind, bx2, tabY, bw2, tabH, fn);
+    }
+    var SWN = { cutlass: 'CUTLASS', saber: 'SABER', cleaver: 'CLEAVER' };
+    function baseLabel(i) {
+      if (arIsSwordMode()) return SWN[SwordVariants.BASES[i]] || 'BLADE';
+      return GunVariants.BASES[i] === 'eye_of_reach' ? 'EYE OF REACH' : GunVariants.BASES[i].toUpperCase();
+    }
+    if (port) {
+      var tabW = Math.floor((vw - padX * 2 - gap * 2) / 3);
+      for (var ti = 0; ti < 3; ti++) {
+        (function (ii, xx, lbl) { drawTab('tab' + ii, xx, tabW, AR.tab === ii, lbl, function () { AR.tab = ii; AR.page = 0; AR.msg = ''; sfx('ui'); }); })(ti, padX + ti * (tabW + gap), baseLabel(ti));
+      }
+    } else {
+      var cellW = Math.floor((vw - padX * 2 - gap * 4) / 5);
+      var modeLbl = ['GUNS', 'SWORDS'];
+      for (var mi = 0; mi < 2; mi++) {
+        (function (mm) { drawTab('mode' + mm, padX + mm * (cellW + gap), cellW, AR.mode === mm, modeLbl[mm], function () { AR.mode = mm; AR.tab = 0; AR.page = 0; AR.msg = ''; sfx('ui'); }); })(mi);
+      }
+      for (var tj = 0; tj < 3; tj++) {
+        (function (ii, xx, lbl) { drawTab('tab' + ii, xx, cellW, AR.tab === ii, lbl, function () { AR.tab = ii; AR.page = 0; AR.msg = ''; sfx('ui'); }); })(tj, padX + (tj + 2) * (cellW + gap), baseLabel(tj));
+      }
     }
     /* rows of base gun + its 32 variants */
     var rowTop = tabY + tabH + (mobile ? 6 : 4);
@@ -738,17 +878,18 @@
     var pages = Math.max(1, Math.ceil(all.length / per));
     if (AR.page >= pages) AR.page = pages - 1; if (AR.page < 0) AR.page = 0;
     var start = AR.page * per;
-    var eq = TW().eq.gun || 'flintlock';
+    var lib = arIsSwordMode() ? SwordVariants : GunVariants;
+    var eq = arIsSwordMode() ? (TW().eq.sword || 'cutlass') : (TW().eq.gun || 'flintlock');
     var rowSc = mobile ? 2 : 1;
     for (var ri = 0; ri < per; ri++) {
       var it = all[start + ri]; if (!it) break;
       var ry = rowTop + ri * (rowH + rowGap);
-      var isOwn = it.kind === 'base' ? true : GunVariants.isOwned(it.id);
+      var isOwn = it.kind === 'base' ? true : lib.isOwned(it.id);
       var isEq = eq === it.id;
       Art.panel(ctx, padX, ry, vw - padX * 2, rowH, isEq ? 'parch' : 'hud');
       if (isEq) { R(ctx, '#f0d089', padX + 1, ry + 1, vw - padX * 2 - 2, 2); R(ctx, '#8a6a22', padX + 1, ry + rowH - 3, vw - padX * 2 - 2, 2); }
       var iconY = ry + Math.round((rowH - 20) / 2);
-      GunVariants.draw(ctx, it.id, padX + 10, iconY, 2, { ramp: arRamp(it) });
+      lib.draw(ctx, it.id, padX + 10, iconY, 2, { ramp: arRamp(it) });
       var tag, tcol;
       if (isEq) { tag = 'EQUIPPED'; tcol = 'ink'; }
       else if (it.kind === 'base') { tag = 'EQUIP'; tcol = 'gold'; }
@@ -764,7 +905,7 @@
       Art.text(ctx, arFit(it.name, maxName, rowSc), nameX, ty, { color: isEq ? 'ink' : (isOwn ? 'bone' : 'steel'), scale: rowSc, shadow: isEq ? null : 'dark' });
       Art.text(ctx, tag, vw - padX - 12, ty, { color: tcol, align: 'right', scale: rowSc, shadow: isEq ? null : 'dark' });
       if (twoLine) {
-        var gline2 = GunVariants.familyTag(it.v) + ' ' + GunVariants.hudSummary(it.v);
+        var gline2 = lib.familyTag(it.v) + ' ' + lib.hudSummary(it.v);
         Art.text(ctx, arFit(gline2, vw - padX - 20 - nameX, rowSc), nameX, ty + lh + 1, { color: isEq ? 'ink' : 'teal', scale: rowSc, shadow: isEq ? null : 'dark' });
       }
       (function (item) { addBox('row:' + item.id, padX, ry, vw - padX * 2, rowH, function () { arAct(item); }); })(it);
@@ -817,14 +958,16 @@
     open: function () { Extras.open('armory', {}); },
     close: function () { if (Extras.current && Extras.current() === 'armory') Extras.close(); },
     state: function () {
-      return { active: !!(Extras.current && Extras.current() === 'armory'), context: GunVariants.context(), tab: AR.tab, page: AR.page, msg: AR.msg, boxes: AR.boxes.slice() };
+      return { active: !!(Extras.current && Extras.current() === 'armory'), context: GunVariants.context(), mode: AR.mode, tab: AR.tab, page: AR.page, msg: AR.msg, boxes: AR.boxes.slice() };
     },
     equip: function (id, ctx) { return arEquip(id, ctx); },
-    act: function (id) {
+    act: function (id, mode) {
+      if (mode !== undefined) { AR.mode = mode ? 1 : 0; AR.page = 0; }
       var list = arList(), it = null;
       for (var i = 0; i < list.length; i++) if (list[i].id === id) it = list[i];
-      return arAct(it);
+      return arAct(it, mode);
     },
+    setMode: function (m) { AR.mode = m ? 1 : 0; AR.tab = Math.max(0, Math.min(2, AR.tab | 0)); AR.page = 0; AR.msg = ''; },
     setTab: function (i) { AR.tab = Math.max(0, Math.min(2, i | 0)); AR.page = 0; AR.msg = ''; },
     setPage: function (p) { AR.page = Math.max(0, p | 0); },
     list: arList

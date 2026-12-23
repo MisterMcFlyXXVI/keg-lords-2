@@ -1,0 +1,273 @@
+{
+  "caps": {
+    "U-01": {
+      "id": "U-01",
+      "view": "844x390",
+      "file": "844-U-01.png",
+      "label": "Sea Chart overview",
+      "note": "zoomed-out chart, default tab"
+    },
+    "U-01b": {
+      "id": "U-01b",
+      "view": "844x390",
+      "file": "844-U-01b.png",
+      "label": "Sea Chart focused island pin cluster",
+      "note": "openChartFocus merrick"
+    },
+    "U-02": {
+      "id": "U-02",
+      "view": "844x390",
+      "file": "844-U-02.png",
+      "label": "Outpost tavern ledger (The Glorious Sea Dog)",
+      "note": "tavern cabinet + footer"
+    },
+    "U-03": {
+      "id": "U-03",
+      "view": "844x390",
+      "file": "844-U-03.png",
+      "label": "Shipwright / market shop cabinet (cat 0)",
+      "note": "legacy shop state"
+    },
+    "U-03b": {
+      "id": "U-03b",
+      "view": "844x390",
+      "file": "844-U-03b.png",
+      "label": "Clothier tab in market shop cabinet",
+      "note": "shopCat 1"
+    },
+    "U-03c": {
+      "id": "U-03c",
+      "view": "844x390",
+      "file": "844-U-03c.png",
+      "label": "Equipment tab in market shop cabinet",
+      "note": "shopCat 2"
+    },
+    "U-03d": {
+      "id": "U-03d",
+      "view": "844x390",
+      "file": "844-U-03d.png",
+      "label": "Town shipwright storefront cabinet",
+      "note": "Town.open shipwright"
+    },
+    "U-03e": {
+      "id": "U-03e",
+      "view": "844x390",
+      "file": "844-U-03e.png",
+      "label": "Town weaponsmith storefront cabinet",
+      "note": "Town.open weaponsmith"
+    },
+    "U-03f": {
+      "id": "U-03f",
+      "view": "844x390",
+      "file": "844-U-03f.png",
+      "label": "Town clothier/tailor storefront cabinet",
+      "note": "Town.open clothier"
+    },
+    "U-03g": {
+      "id": "U-03g",
+      "view": "844x390",
+      "file": "844-U-03g.png",
+      "label": "Town equipment outfitter storefront cabinet",
+      "note": "Town.open outfitter"
+    },
+    "U-04": {
+      "id": "U-04",
+      "view": "844x390",
+      "file": "844-U-04.png",
+      "label": "Crew roster cabinet",
+      "note": "crew state"
+    },
+    "U-04b": {
+      "id": "U-04b",
+      "view": "844x390",
+      "file": "844-U-04b.png",
+      "label": "Voyage board cabinet",
+      "note": "voyage state"
+    },
+    "U-04c": {
+      "id": "U-04c",
+      "view": "844x390",
+      "file": "844-U-04c.png",
+      "label": "Ship actions hub",
+      "note": "Extras hub"
+    },
+    "U-04d": {
+      "id": "U-04d",
+      "view": "844x390",
+      "file": "844-U-04d.png",
+      "label": "Loot Hold - BAG tab",
+      "note": "openHub(1)"
+    },
+    "U-04e": {
+      "id": "U-04e",
+      "view": "844x390",
+      "file": "844-U-04e.png",
+      "label": "Captain's Log recap",
+      "note": "Extras recap"
+    },
+    "U-05": {
+      "id": "U-05",
+      "view": "844x390",
+      "file": "844-U-05.png",
+      "label": "Commendations ledger",
+      "note": "Cmd.open"
+    },
+    "U-05b": {
+      "id": "U-05b",
+      "view": "844x390",
+      "file": "844-U-05b.png",
+      "label": "Tall Tales story log",
+      "note": "talltales"
+    },
+    "U-05c": {
+      "id": "U-05c",
+      "view": "844x390",
+      "file": "844-U-05c.png",
+      "label": "Cartographer's trail / riddle scroll",
+      "note": "Extras scroll"
+    },
+    "U-06": {
+      "id": "U-06",
+      "view": "844x390",
+      "file": "844-U-06.png",
+      "label": "Captain's Log - Field Journal tab",
+      "note": "openHub(5)"
+    },
+    "U-06b": {
+      "id": "U-06b",
+      "view": "844x390",
+      "file": "844-U-06b.png",
+      "label": "Captain's Log - Story Log tab",
+      "note": "openHub(6)"
+    },
+    "U-06c": {
+      "id": "U-06c",
+      "view": "844x390",
+      "file": "844-U-06c.png",
+      "label": "Story riddle site",
+      "note": "storypuzzle"
+    },
+    "U-07b": {
+      "id": "U-07b",
+      "view": "844x390",
+      "file": "844-U-07b.png",
+      "label": "Founder reset modal (step 1 of 2)",
+      "note": "Screens.resetAct(1); offline crew founder = true"
+    }
+  },
+  "info": {
+    "U-01@844": {
+      "state": "map",
+      "sel": "merrick",
+      "popup": "merrick",
+      "tab": 0,
+      "keys": [
+        "maps",
+        "mapTab",
+        "chartView",
+        "chartRect",
+        "chartMap",
+        "mapSel",
+        "mapPopup",
+        "mapFrom",
+        "chartFollow",
+        "mapFocus",
+        "_chartMotion",
+        "chartBtns"
+      ]
+    },
+    "U-02@844": {
+      "state": "tavern",
+      "hot": [
+        "donate",
+        "donate",
+        "tier",
+        "kit",
+        "kit",
+        "kit",
+        "kit",
+        "rest",
+        "close",
+        "armory",
+        "commend",
+        "pets",
+        "account",
+        "resetcrew"
+      ]
+    },
+    "U-03@844": {
+      "state": "shop",
+      "cat": 2,
+      "hot": [
+        "cat",
+        "cat",
+        "cat",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "buy",
+        "scroll",
+        "scroll",
+        "close"
+      ]
+    },
+    "U-03d@844": {
+      "cur": "shop",
+      "state": "extra"
+    },
+    "U-04@844": {
+      "state": "play"
+    },
+    "U-05@844": {
+      "state": "commend",
+      "hot": 12
+    },
+    "U-05c@844": {
+      "cur": "scroll"
+    },
+    "U-06@844": {
+      "cur": "hub",
+      "tab": 5
+    },
+    "U-06b@844": {
+      "cur": "hub",
+      "tab": 6
+    },
+    "U-07b@844": {
+      "open": true,
+      "founder": true,
+      "state": "play"
+    }
+  },
+  "errors": {
+    "page": [],
+    "console": []
+  },
+  "notes": {
+    "ok_U-01": 1,
+    "ok_U-01b": 1,
+    "ok_U-02": 1,
+    "ok_U-03": 1,
+    "ok_U-03b": 1,
+    "ok_U-03c": 1,
+    "ok_U-03d": 1,
+    "ok_U-03e": 1,
+    "ok_U-03f": 1,
+    "ok_U-03g": 1,
+    "ok_U-04": 1,
+    "ok_U-04b": 1,
+    "ok_U-04c": 1,
+    "ok_U-04d": 1,
+    "ok_U-04e": 1,
+    "ok_U-05": 1,
+    "ok_U-05b": 1,
+    "ok_U-05c": 1,
+    "ok_U-06": 1,
+    "ok_U-06b": 1,
+    "ok_U-06c": 1,
+    "U-07": "Account.open() / tapping the title ACCOUNT hotspot crashed the headless Chromium renderer (Target crashed) in this VM; no screenshot captured. Needs live/device test.",
+    "ok_U-07b": 1
+  }
+}

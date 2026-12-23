@@ -1,0 +1,142 @@
+{
+  "caps": {
+    "B-01": {
+      "id": "B-01",
+      "view": "844x390",
+      "file": "844-B-01.png",
+      "label": "Naval battle - Skeleton Sloop (ammo reticle [C], HUD)",
+      "note": "{\"phase\":\"fight\",\"bossPhase\":\"fuse\",\"ammo\":\"chain\",\"guide\":{\"id\":\"chain\",\"short\":\"CHAIN\",\"hull\":0.6,\"speed\":380,\"drop\":1,\"guide\":\"MAST LOCK\",\"role\":\"LOCK / PIN\",\"cool\":\"#9aa7b0\"}}"
+    },
+    "B-02": {
+      "id": "B-02",
+      "view": "844x390",
+      "file": "844-B-02.png",
+      "label": "Megalodon breach - submerge lane telegraph",
+      "note": "{\"phase\":\"submerge\",\"tele\":{\"type\":\"meg-submerge\",\"lane\":0,\"label\":\"FIN LOCK: PORT LANE 0.9S\",\"cue\":\"BRACE [B]\",\"warn\":0.88,\"laneX\":136}}"
+    },
+    "B-02b": {
+      "id": "B-02b",
+      "view": "844x390",
+      "file": "844-B-02b.png",
+      "label": "Megalodon breach - jaw charge telegraph",
+      "note": "{\"phase\":\"charge\",\"tele\":{\"type\":\"meg-charge\",\"lane\":1,\"label\":\"BREACH! JAW OPEN: STERN\",\"cue\":\"FIRE [A] JAW CRIT!\",\"warn\":1.12,\"laneX\":156}}"
+    },
+    "B-02c": {
+      "id": "B-02c",
+      "view": "844x390",
+      "file": "844-B-02c.png",
+      "label": "Megalodon breach - jaw interrupt hit-stop",
+      "note": "{\"phase\":\"stunned\",\"hs\":40,\"res\":\"JAW CRIT!\"}"
+    },
+    "B-03": {
+      "id": "B-03",
+      "view": "844x390",
+      "file": "844-B-03.png",
+      "label": "Kraken - ink water + multi-segment tentacles + keg drop",
+      "note": "{\"phase\":\"fight\",\"bossPhase\":\"wrap\",\"ammo\":\"iron\",\"ink\":0.6,\"tips\":4}"
+    },
+    "B-04": {
+      "id": "B-04",
+      "view": "844x390",
+      "file": "844-B-04.png",
+      "label": "Curse-Forged Gold Hoarder spectral grotto duel (story.js)",
+      "note": "story duel active"
+    },
+    "B-05": {
+      "id": "B-05",
+      "view": "844x390",
+      "file": "844-B-05.png",
+      "label": "Elemental Skeleton Captain - Gilded Captain (boss arena)",
+      "note": "{\"variant\":\"gilded\",\"biome\":\"plenty\",\"title\":\"GOLD HOARDER\",\"name\":\"THE GILDED CAPTAIN\",\"phase\":1}"
+    },
+    "B-05b": {
+      "id": "B-05b",
+      "view": "844x390",
+      "file": "844-B-05b.png",
+      "label": "Elemental Skeleton Captain - Shadow Captain (boss arena)",
+      "note": "{\"variant\":\"shadow\",\"biome\":\"ancient\",\"title\":\"SHADOW CAPTAIN\",\"name\":\"THE SHADOW CAPTAIN\",\"phase\":1}"
+    },
+    "B-05c": {
+      "id": "B-05c",
+      "view": "844x390",
+      "file": "844-B-05c.png",
+      "label": "Elemental Skeleton Captain - Ashen Captain (boss arena)",
+      "note": "{\"variant\":\"ashen\",\"biome\":\"roar\",\"title\":\"ASHEN LORD\",\"name\":\"THE ASHEN LORD\",\"phase\":1}"
+    },
+    "B-06": {
+      "id": "B-06",
+      "view": "844x390",
+      "file": "844-B-06.png",
+      "label": "Fort Raid courtyard combat / horizon encounter",
+      "note": "{\"wave\":1,\"phase\":\"play\",\"enemies\":3,\"keys\":[\"mode\",\"onFoot\",\"kind\",\"ph\",\"wave\",\"waveMax\",\"waveAlive\",\"waveTotal\",\"t\",\"hp\",\"hpMax\",\"fort\",\"anchor\",\"player\"]}"
+    }
+  },
+  "info": {
+    "B-03@844": {
+      "keys": [
+        "phase",
+        "bossType",
+        "captain",
+        "bossPhase",
+        "bossT",
+        "station",
+        "aim",
+        "reload",
+        "reloadMax",
+        "sweet",
+        "sweetCrit",
+        "sweetCount",
+        "jitterCount",
+        "lastJitter",
+        "megLane",
+        "megWarnT",
+        "bellyT",
+        "volleyLane",
+        "volleyCount",
+        "krakenInk",
+        "stun",
+        "braceT",
+        "braceCd",
+        "hitStop",
+        "hitStopMs",
+        "shake",
+        "shakeKickX",
+        "recoil",
+        "interruptCount",
+        "lastResult",
+        "tentacles",
+        "guide",
+        "telegraph",
+        "ammo",
+        "bossHp",
+        "hullHp"
+      ]
+    },
+    "B-04@844": {
+      "cur": "storyduel",
+      "hot": [
+        "stick",
+        "roll",
+        "slash",
+        "fire"
+      ]
+    }
+  },
+  "errors": {
+    "page": [],
+    "console": []
+  },
+  "notes": {
+    "ok_B-01": 1,
+    "B-01b": "no marauder skiff entry in Crew.BOSSES: [\"skelly_sloop\",\"cap_gilded\",\"cap_shadow\",\"cap_ashen\",\"megalodon\",\"kraken\"]",
+    "ok_B-02": 1,
+    "ok_B-02b": 1,
+    "ok_B-02c": 1,
+    "ok_B-03": 1,
+    "ok_B-04": 1,
+    "ok_B-05": 1,
+    "ok_B-05b": 1,
+    "ok_B-05c": 1,
+    "ok_B-06": 1
+  }
+}

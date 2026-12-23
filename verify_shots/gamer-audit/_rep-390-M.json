@@ -1,0 +1,284 @@
+{
+  "caps": {
+    "M-01": {
+      "id": "M-01",
+      "view": "390x844",
+      "file": "390-M-01.png",
+      "label": "X-Marks-the-Spot dig (active)",
+      "note": "sweet-spot strike"
+    },
+    "M-01b": {
+      "id": "M-01b",
+      "view": "390x844",
+      "file": "390-M-01b.png",
+      "label": "X-Marks-the-Spot dig (result ribbon)",
+      "note": "{\"hit\":true,\"paid\":128}"
+    },
+    "M-02": {
+      "id": "M-02",
+      "view": "390x844",
+      "file": "390-M-02.png",
+      "label": "Riddle Cipher / Ancient Vault rings (active)",
+      "note": "rings + riddle"
+    },
+    "M-02b": {
+      "id": "M-02b",
+      "view": "390x844",
+      "file": "390-M-02b.png",
+      "label": "Riddle Cipher / Ancient Vault rings (result ribbon)",
+      "note": "{\"hit\":true,\"paid\":113}"
+    },
+    "M-03": {
+      "id": "M-03",
+      "view": "390x844",
+      "file": "390-M-03.png",
+      "label": "Cursed chest pin-tumbler lockpick (active)",
+      "note": "cursed chest lock stage"
+    },
+    "M-04": {
+      "id": "M-04",
+      "view": "390x844",
+      "file": "390-M-04.png",
+      "label": "Shanty-Soothe 3-lane musical calm (active)",
+      "note": "after lockpick stage"
+    },
+    "M-04b": {
+      "id": "M-04b",
+      "view": "390x844",
+      "file": "390-M-04b.png",
+      "label": "Shanty-Soothe (result ribbon)",
+      "note": "{\"hit\":true,\"paid\":90}"
+    },
+    "M-03b": {
+      "id": "M-03b",
+      "view": "390x844",
+      "file": "390-M-03b.png",
+      "label": "Pin-tumbler lockpick on a shore treasure (active)",
+      "note": "clean lock, shear line"
+    },
+    "M-03c": {
+      "id": "M-03c",
+      "view": "390x844",
+      "file": "390-M-03c.png",
+      "label": "Pin-tumbler lockpick (result ribbon)",
+      "note": "{\"hit\":true,\"paid\":88}"
+    },
+    "M-05": {
+      "id": "M-05",
+      "view": "390x844",
+      "file": "390-M-05.png",
+      "label": "Captain Duel (active parry wind-up)",
+      "note": "duel with parry window"
+    },
+    "M-05b": {
+      "id": "M-05b",
+      "view": "390x844",
+      "file": "390-M-05b.png",
+      "label": "Captain Duel (PARRY! callout)",
+      "note": "parry stagger callout"
+    },
+    "M-05c": {
+      "id": "M-05c",
+      "view": "390x844",
+      "file": "390-M-05c.png",
+      "label": "Captain Duel (result ribbon)",
+      "note": "{\"hit\":false,\"paid\":0}"
+    },
+    "M-06": {
+      "id": "M-06",
+      "view": "390x844",
+      "file": "390-M-06.png",
+      "label": "Rail Fishing (casting)",
+      "note": "{\"phase\":\"cast\",\"castT\":0.22,\"bx\":287}"
+    },
+    "M-06b": {
+      "id": "M-06b",
+      "view": "390x844",
+      "file": "390-M-06b.png",
+      "label": "Rail Fishing (bite splash)",
+      "note": "{\"phase\":\"bite\",\"fish\":\"Sand ANCESTOR\"}"
+    },
+    "M-06c": {
+      "id": "M-06c",
+      "view": "390x844",
+      "file": "390-M-06c.png",
+      "label": "Rail Fishing (tension fight)",
+      "note": "{\"phase\":\"fight\",\"tension\":0.88,\"prog\":0.43,\"fish\":\"Sand ANCESTOR\"}"
+    },
+    "M-06d": {
+      "id": "M-06d",
+      "view": "390x844",
+      "file": "390-M-06d.png",
+      "label": "Rail Fishing (catch result)",
+      "note": "{\"phase\":\"ready\",\"r\":null}"
+    },
+    "M-07": {
+      "id": "M-07",
+      "view": "390x844",
+      "file": "390-M-07.png",
+      "label": "Galley Skillet (picker / raw)",
+      "note": "galley open"
+    },
+    "M-07a": {
+      "id": "M-07a",
+      "view": "390x844",
+      "file": "390-M-07a.png",
+      "label": "Galley Skillet (SEARED)",
+      "note": "{\"t\":2.93,\"stage\":1,\"flash\":0.32,\"msg\":\"SEARED - KEEP IT MOVING\"}"
+    },
+    "M-07b": {
+      "id": "M-07b",
+      "view": "390x844",
+      "file": "390-M-07b.png",
+      "label": "Galley Skillet (GOLDEN! PULL IT NOW!)",
+      "note": "{\"t\":4.72,\"stage\":2,\"flash\":0.33,\"msg\":\"GOLDEN! PULL IT NOW!\"}"
+    },
+    "M-07c": {
+      "id": "M-07c",
+      "view": "390x844",
+      "file": "390-M-07c.png",
+      "label": "Galley Skillet (BURNING)",
+      "note": "{\"t\":6.17,\"stage\":3,\"flash\":0.33,\"msg\":\"IT'S BURNING - PULL IT!\"}"
+    },
+    "M-08": {
+      "id": "M-08",
+      "view": "390x844",
+      "file": "390-M-08.png",
+      "label": "Harpoon / floating barrel flotsam (active)",
+      "note": "live drifting cargo + reticle"
+    },
+    "M-08b": {
+      "id": "M-08b",
+      "view": "390x844",
+      "file": "390-M-08b.png",
+      "label": "Harpoon / flotsam (harpoon in flight)",
+      "note": "{\"x\":294,\"y\":248,\"kind\":\"bomb\"}"
+    },
+    "M-08c": {
+      "id": "M-08c",
+      "view": "390x844",
+      "file": "390-M-08c.png",
+      "label": "Harpoon / flotsam (result ribbon)",
+      "note": "{\"phase\":\"result\",\"win\":true,\"g\":63,\"got\":2}"
+    },
+    "M-09": {
+      "id": "M-09",
+      "view": "390x844",
+      "file": "390-M-09.png",
+      "label": "Passing squall / steady-the-helm route event (active)",
+      "note": "live route event"
+    },
+    "M-09b": {
+      "id": "M-09b",
+      "view": "390x844",
+      "file": "390-M-09b.png",
+      "label": "Passing squall / steady-the-helm route event (result ribbon)",
+      "note": "{\"phase\":\"result\",\"res\":{\"win\":true,\"g\":0}}"
+    },
+    "M-10": {
+      "id": "M-10",
+      "view": "390x844",
+      "file": "390-M-10.png",
+      "label": "Uncharted sandbar / wreckage route event (active)",
+      "note": "live route event"
+    },
+    "M-10b": {
+      "id": "M-10b",
+      "view": "390x844",
+      "file": "390-M-10b.png",
+      "label": "Uncharted sandbar / wreckage route event (result ribbon)",
+      "note": "{\"phase\":\"result\",\"res\":{\"win\":true,\"g\":78},\"found\":2}"
+    },
+    "M-11": {
+      "id": "M-11",
+      "view": "390x844",
+      "file": "390-M-11.png",
+      "label": "Dungeon / combat room (active)",
+      "note": "{\"enemies\":0,\"gun\":\"FLINTLOCK\"}"
+    }
+  },
+  "info": {
+    "M-09@390": {
+      "idx": 1,
+      "vid": "dbg_squall",
+      "phase": "play",
+      "t": 0.8,
+      "keys": [
+        "idx",
+        "vid",
+        "mate",
+        "t",
+        "phase",
+        "res",
+        "got",
+        "needle",
+        "v",
+        "zone",
+        "limit",
+        "need",
+        "gust",
+        "flash"
+      ]
+    },
+    "M-10@390": {
+      "idx": 2,
+      "vid": "dbg_wreckage",
+      "phase": "play",
+      "t": 0.7,
+      "keys": [
+        "idx",
+        "vid",
+        "mate",
+        "t",
+        "phase",
+        "res",
+        "got",
+        "limit",
+        "px",
+        "py",
+        "dir",
+        "frame",
+        "anim",
+        "dig",
+        "found",
+        "pouch",
+        "spots",
+        "pouchPos"
+      ]
+    }
+  },
+  "errors": {
+    "page": [],
+    "console": []
+  },
+  "notes": {
+    "ok_M-01": 1,
+    "ok_M-01b": 1,
+    "ok_M-02": 1,
+    "ok_M-02b": 1,
+    "ok_M-03": 1,
+    "ok_M-04": 1,
+    "ok_M-04b": 1,
+    "ok_M-03b": 1,
+    "ok_M-03c": 1,
+    "ok_M-05": 1,
+    "ok_M-05b": 1,
+    "ok_M-05c": 1,
+    "ok_M-06": 1,
+    "ok_M-06b": 1,
+    "ok_M-06c": 1,
+    "ok_M-06d": 1,
+    "ok_M-07": 1,
+    "ok_M-07a": 1,
+    "ok_M-07b": 1,
+    "ok_M-07c": 1,
+    "ok_M-08": 1,
+    "ok_M-08b": 1,
+    "ok_M-08c": 1,
+    "ok_M-09": 1,
+    "ok_M-09b": 1,
+    "ok_M-10": 1,
+    "ok_M-10b": 1,
+    "ok_M-11": 1
+  }
+}

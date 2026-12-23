@@ -1,0 +1,198 @@
+{
+  "caps": {
+    "S-01": {
+      "id": "S-01",
+      "view": "844x390",
+      "file": "844-S-01.png",
+      "label": "Title & boot",
+      "note": "fresh boot, clean save"
+    },
+    "S-02": {
+      "id": "S-02",
+      "view": "844x390",
+      "file": "844-S-02.png",
+      "label": "Infinite Pirate Generator",
+      "note": "fresh roster"
+    },
+    "S-02b": {
+      "id": "S-02b",
+      "view": "844x390",
+      "file": "844-S-02b.png",
+      "label": "Pirate Generator - next base + outfit carousel",
+      "note": "after next arrow"
+    },
+    "S-03-cut": {
+      "id": "S-03-cut",
+      "view": "844x390",
+      "file": "844-S-03-cut.png",
+      "label": "Opening cutscene"
+    },
+    "S-03a": {
+      "id": "S-03a",
+      "view": "844x390",
+      "file": "844-S-03a.png",
+      "label": "Golden Sands wake-up (D-10)",
+      "note": "opening wake"
+    },
+    "S-03b": {
+      "id": "S-03b",
+      "view": "844x390",
+      "file": "844-S-03b.png",
+      "label": "Bottle note",
+      "note": "message in a bottle"
+    },
+    "S-03": {
+      "id": "S-03",
+      "view": "844x390",
+      "file": "844-S-03.png",
+      "label": "Golden Sands: Larinna sloop offer",
+      "note": "opening offer panel"
+    },
+    "S-03c": {
+      "id": "S-03c",
+      "view": "844x390",
+      "file": "844-S-03c.png",
+      "label": "Sloop naming modal (DOM)",
+      "note": "christen your ship"
+    },
+    "S-03d": {
+      "id": "S-03d",
+      "view": "844x390",
+      "file": "844-S-03d.png",
+      "label": "Cast-off live camera",
+      "note": "24s cast-off timeline"
+    },
+    "S-04": {
+      "id": "S-04",
+      "view": "844x390",
+      "file": "844-S-04.png",
+      "label": "Open sea sailing (mid-voyage)",
+      "note": "ship, wake, HUD, touch helm"
+    },
+    "S-05": {
+      "id": "S-05",
+      "view": "844x390",
+      "file": "844-S-05.png",
+      "label": "Behind-the-helm deck view",
+      "note": "deck / watch view with active voyage"
+    },
+    "S-06": {
+      "id": "S-06",
+      "view": "844x390",
+      "file": "844-S-06.png",
+      "label": "Horizon world-event cloud - Green-Eyed Skull Cloud (Fort Raid)",
+      "note": "cloud layer over the deck watch horizon"
+    },
+    "S-06b": {
+      "id": "S-06b",
+      "view": "844x390",
+      "file": "844-S-06b.png",
+      "label": "Horizon world-event cloud - Galleon Cloud (Skeleton Fleet)",
+      "note": "kind=fleet + Flameheart taunt"
+    },
+    "S-06c": {
+      "id": "S-06c",
+      "view": "844x390",
+      "file": "844-S-06c.png",
+      "label": "Horizon world-event cloud - Ember Tornado (Volcanic Boss)",
+      "note": "kind=ember"
+    },
+    "S-07": {
+      "id": "S-07",
+      "view": "844x390",
+      "file": "844-S-07.png",
+      "label": "Golden Sands (D-10) diorama overview",
+      "note": "overview + pins"
+    },
+    "S-07b": {
+      "id": "S-07b",
+      "view": "844x390",
+      "file": "844-S-07b.png",
+      "label": "Golden Sands diorama zoomed detail",
+      "note": "zoom x~2.1"
+    },
+    "S-07c": {
+      "id": "S-07c",
+      "view": "844x390",
+      "file": "844-S-07c.png",
+      "label": "Galleon's Grave (R-8) alternate biome diorama",
+      "note": "alternate biome"
+    },
+    "S-07d": {
+      "id": "S-07d",
+      "view": "844x390",
+      "file": "844-S-07d.png",
+      "label": "Rimehold (C-21) glacial alternate biome diorama",
+      "note": "alternate biome"
+    },
+    "S-08": {
+      "id": "S-08",
+      "view": "844x390",
+      "file": "844-S-08.png",
+      "label": "K-11 Hideout exterior (restoration state)",
+      "note": "restore cabinet"
+    },
+    "S-08b": {
+      "id": "S-08b",
+      "view": "844x390",
+      "file": "844-S-08b.png",
+      "label": "K-11 Grand Summit Tavern interior",
+      "note": "tavernroom"
+    }
+  },
+  "info": {
+    "S-04@844": {
+      "state": "play",
+      "mode": "sail",
+      "sail": 2,
+      "speed": 81,
+      "voyage": true,
+      "x": 175069,
+      "y": 476313,
+      "hud": 3
+    },
+    "S-05@844": {
+      "state": "deck",
+      "mode": "sail",
+      "voyage": true,
+      "cur": null
+    },
+    "S-06@844": {
+      "we": "ember",
+      "mode": "sail",
+      "state": "deck"
+    },
+    "S-07@844": {
+      "slug": "d10-golden-sands-outpost",
+      "zoom": 2.1,
+      "cx": 1248,
+      "cy": 832,
+      "pins": 8
+    },
+    "S-08@844": {
+      "state": "restore",
+      "hot": 6
+    },
+    "S-08b@844": {
+      "state": "tavernroom",
+      "hot": 4
+    }
+  },
+  "errors": {
+    "page": [],
+    "console": []
+  },
+  "notes": {
+    "ok_S-04": 1,
+    "ok_S-05": 1,
+    "ok_S-06": 1,
+    "ok_S-06b": 1,
+    "ok_S-06c": 1,
+    "ok_S-07": 1,
+    "ok_S-07b": 1,
+    "ok_S-07c": 1,
+    "ok_S-07d": 1,
+    "ok_S-08": 1,
+    "ok_S-08b": 1
+  }
+}

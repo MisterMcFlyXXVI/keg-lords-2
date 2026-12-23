@@ -101,6 +101,11 @@
       var gf = GunVariants.grantFind('commendation', LIST.indexOf(c) + 1);
       if (gf && window.Game && Game.toast) Game.toast('GUN FIND: ' + gf.name, 'teal');
     }
+    /* co-primary blade parity: commendations can also surface a hidden sword variant find */
+    if (window.SwordVariants && SwordVariants.grantFind) {
+      var sfnd = SwordVariants.grantFind('commendation', LIST.indexOf(c) + 1);
+      if (sfnd && window.Game && Game.toast) Game.toast('BLADE FIND: ' + sfnd.name, 'teal');
+    }
     if (window.Extras) Extras.save();
     if (window.Game && Game.toast) Game.toast('WARDROBE: ' + c.r, 'gold');
     if (window.Chiptune) try { Chiptune.sfx('coin'); } catch (e) { }

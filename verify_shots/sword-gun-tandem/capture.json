@@ -1,0 +1,786 @@
+{
+  "views": {
+    "390": {
+      "name": "390x844",
+      "shots": [
+        "sh-390-01-sword-shop.png",
+        "sh-390-02-sword-armory.png",
+        "sh-390-02b-sword-armory-finds.png",
+        "sh-390-03-hud-blade.png",
+        "sh-390-04-drop-swap.png",
+        "sh-390-05-parry.png",
+        "sh-390-06-parry-shot.png",
+        "sh-390-07-prime-cleave-ready.png",
+        "sh-390-08-prime-cleave-detonation.png",
+        "sh-390-09-hud-tandem-quickdraw.png"
+      ],
+      "info": {
+        "shop": {
+          "cur": "shop",
+          "tabs": [
+            "GUNS",
+            "SWORDS",
+            "CUTLASS",
+            "FLINTLOCK",
+            "BLUNDERBUSS",
+            "EYE-OF-REACH"
+          ],
+          "bladeTab": "SWORDS",
+          "bladeItems": 48,
+          "sample": [
+            "CUTLASS",
+            "SABER",
+            "BOARDING CLEAVER",
+            "DECKHAND'S IRON CUTLASS"
+          ]
+        },
+        "armory": {
+          "context": "hideout",
+          "mode": 1,
+          "tab": 0,
+          "boxes": 20,
+          "msg": ""
+        },
+        "hud": {
+          "hud": {
+            "x": 6,
+            "y": 4,
+            "w": 194,
+            "h": 74
+          },
+          "hudTap": {
+            "x": 2,
+            "y": 0,
+            "w": 96,
+            "h": 82
+          },
+          "hudSwordTap": {
+            "x": 101,
+            "y": 0,
+            "w": 103,
+            "h": 82
+          },
+          "sword": "cutlass",
+          "swordName": "CUTLASS",
+          "swordFamily": "baseline",
+          "sw": {
+            "tandem": 0,
+            "tandemMax": 4,
+            "chain": 0,
+            "last": "",
+            "parryT": 0,
+            "riposteT": 0,
+            "quickT": 0,
+            "cue": "",
+            "cueT": 0,
+            "parries": 0,
+            "riposteHits": 0,
+            "primes": 0,
+            "detonations": 0,
+            "quickShots": 0,
+            "tandemFinishers": 0,
+            "cleaveHits": 0,
+            "lungeHits": 0,
+            "guardBreaks": 0,
+            "lastParry": null,
+            "combo": 0
+          },
+          "layout": "portrait"
+        },
+        "dropSwap": {
+          "placed": {
+            "sword": "bosuns_riposte",
+            "x": 284,
+            "y": 200
+          },
+          "mid": {
+            "pickups": [
+              {
+                "sword": "bosuns_riposte",
+                "x": 284,
+                "y": 200,
+                "cd": 0,
+                "armed": true,
+                "dropped": false,
+                "source": "test"
+              }
+            ],
+            "gun": "flintlock",
+            "sword": "cutlass"
+          },
+          "after": {
+            "sword": "bosuns_riposte",
+            "swordVariant": "bosuns_riposte",
+            "swordName": "BOSUN'S RIPOSTE",
+            "lastDrop": {
+              "sword": "cutlass",
+              "name": "CUTLASS",
+              "x": 247,
+              "y": 198,
+              "incoming": "bosuns_riposte",
+              "fromSource": "test"
+            },
+            "pickups": [
+              {
+                "sword": "bosuns_riposte",
+                "x": 284,
+                "y": 200,
+                "cd": 0,
+                "armed": true,
+                "dropped": false,
+                "source": "test"
+              },
+              {
+                "sword": "cutlass",
+                "x": 247,
+                "y": 198,
+                "cd": 0,
+                "armed": false,
+                "dropped": true,
+                "source": "drop"
+              }
+            ],
+            "owned": [
+              "bosuns_riposte",
+              "masters_guardbreaker",
+              "duelists_riposte",
+              "breachers_riposte",
+              "admirals_breach_cleaver"
+            ]
+          }
+        },
+        "parryShot": {
+          "parry": {
+            "hp": 4,
+            "sw": {
+              "tandem": 0,
+              "tandemMax": 4,
+              "chain": 0,
+              "last": "",
+              "parryT": 0,
+              "riposteT": 0.65,
+              "quickT": 0,
+              "cue": "PARRY! RIPOSTE",
+              "cueT": 0.6,
+              "parries": 5,
+              "riposteHits": 0,
+              "primes": 0,
+              "detonations": 0,
+              "quickShots": 0,
+              "tandemFinishers": 0,
+              "cleaveHits": 0,
+              "lungeHits": 0,
+              "guardBreaks": 0,
+              "lastParry": {
+                "cdBefore": 0,
+                "cdAfter": 0,
+                "trim": 0,
+                "ammoBefore": 2,
+                "ammoAfter": 3,
+                "refund": 1,
+                "burstGranted": false,
+                "riposteT": 0.9
+              },
+              "combo": 1
+            },
+            "orbs": 0
+          },
+          "shot": {
+            "hp": 4,
+            "ammo": 2,
+            "sw": {
+              "tandem": 0,
+              "tandemMax": 4,
+              "chain": 0,
+              "last": "",
+              "parryT": 0,
+              "riposteT": 0.45,
+              "quickT": 0,
+              "cue": "PARRY! RIPOSTE",
+              "cueT": 0.4,
+              "parries": 5,
+              "riposteHits": 0,
+              "primes": 0,
+              "detonations": 0,
+              "quickShots": 0,
+              "tandemFinishers": 0,
+              "cleaveHits": 0,
+              "lungeHits": 0,
+              "guardBreaks": 0,
+              "lastParry": {
+                "cdBefore": 0,
+                "cdAfter": 0,
+                "trim": 0,
+                "ammoBefore": 2,
+                "ammoAfter": 3,
+                "refund": 1,
+                "burstGranted": false,
+                "riposteT": 0.9
+              },
+              "combo": 1
+            },
+            "playerShots": 1
+          }
+        },
+        "primeCleave": {
+          "staged": {
+            "a": 5,
+            "b": 6,
+            "before": [
+              {
+                "i": 5,
+                "kind": "grunt",
+                "variant": "ember",
+                "x": 274,
+                "y": 192,
+                "hp": 40,
+                "maxHp": 40,
+                "dead": false,
+                "burnT": 4,
+                "burnDps": 3,
+                "chillT": 4,
+                "chillSlow": 0.4,
+                "soakedT": 4,
+                "tarT": 4,
+                "dazeT": 0,
+                "markT": 4,
+                "oilT": 0,
+                "armorShred": 0,
+                "kx": 0,
+                "ky": 0
+              },
+              {
+                "i": 6,
+                "kind": "grunt",
+                "variant": "frost",
+                "x": 274,
+                "y": 220,
+                "hp": 40,
+                "maxHp": 40,
+                "dead": false,
+                "burnT": 4,
+                "burnDps": 3,
+                "chillT": 4,
+                "chillSlow": 0.4,
+                "soakedT": 4,
+                "tarT": 4,
+                "dazeT": 0,
+                "markT": 4,
+                "oilT": 0,
+                "armorShred": 0,
+                "kx": 0,
+                "ky": 0
+              }
+            ]
+          },
+          "hit": {
+            "hit": {
+              "before": 38.5,
+              "after": 28.840000000000003,
+              "dealt": 9.66,
+              "dead": false,
+              "real": 9.66,
+              "detonations": 1,
+              "riposteHits": 0,
+              "guardBreaks": 0,
+              "tandemFinishers": 1
+            },
+            "after": {
+              "tandem": 1,
+              "tandemMax": 4,
+              "chain": 1,
+              "last": "sword",
+              "parryT": 0,
+              "riposteT": 0,
+              "quickT": 0,
+              "cue": "THERMAL SHATTER + MARK",
+              "cueT": 0.95,
+              "parries": 0,
+              "riposteHits": 0,
+              "primes": 1,
+              "detonations": 1,
+              "quickShots": 0,
+              "tandemFinishers": 1,
+              "cleaveHits": 0,
+              "lungeHits": 0,
+              "guardBreaks": 0,
+              "lastParry": null,
+              "combo": 0
+            },
+            "foes": [
+              {
+                "i": 5,
+                "kind": "grunt",
+                "variant": "ember",
+                "x": 274,
+                "y": 192,
+                "hp": 28.840000000000003,
+                "maxHp": 40,
+                "dead": false,
+                "burnT": 0,
+                "burnDps": 0,
+                "chillT": 3.48,
+                "chillSlow": 0.4,
+                "soakedT": 3.48,
+                "tarT": 3.48,
+                "dazeT": 0,
+                "markT": 0,
+                "oilT": 0,
+                "armorShred": 0,
+                "kx": 0,
+                "ky": -90
+              },
+              {
+                "i": 6,
+                "kind": "grunt",
+                "variant": "frost",
+                "x": 274,
+                "y": 220,
+                "hp": 34.153,
+                "maxHp": 40,
+                "dead": false,
+                "burnT": 3.48,
+                "burnDps": 3,
+                "chillT": 3.48,
+                "chillSlow": 0.4,
+                "soakedT": 3.48,
+                "tarT": 3.48,
+                "dazeT": 0,
+                "markT": 3.48,
+                "oilT": 0,
+                "armorShred": 0,
+                "kx": 0,
+                "ky": 70
+              }
+            ],
+            "hp": 4
+          }
+        },
+        "tandem": {
+          "steps": [
+            {
+              "after": "blade",
+              "t": 1,
+              "chain": 1
+            },
+            {
+              "after": "gun",
+              "t": 2,
+              "chain": 2
+            },
+            {
+              "after": "blade",
+              "t": 3,
+              "chain": 3
+            },
+            {
+              "after": "gun",
+              "t": 4,
+              "chain": 4
+            }
+          ],
+          "quickT": 1.2,
+          "quickShots": 1,
+          "tandemFinishers": 2,
+          "cue": "QUICK-DRAW SHOT",
+          "tandem": 4
+        }
+      },
+      "errors": {
+        "page": [],
+        "console": []
+      }
+    },
+    "844": {
+      "name": "844x390",
+      "shots": [
+        "sh-844-01-sword-shop.png",
+        "sh-844-02-sword-armory.png",
+        "sh-844-02b-sword-armory-finds.png",
+        "sh-844-03-hud-blade.png",
+        "sh-844-04-drop-swap.png",
+        "sh-844-05-parry.png",
+        "sh-844-06-parry-shot.png",
+        "sh-844-07-prime-cleave-ready.png",
+        "sh-844-08-prime-cleave-detonation.png",
+        "sh-844-09-hud-tandem-quickdraw.png"
+      ],
+      "info": {
+        "shop": {
+          "cur": "shop",
+          "tabs": [
+            "GUNS",
+            "SWORDS",
+            "CUTLASS",
+            "FLINTLOCK",
+            "BLUNDERBUSS",
+            "EYE-OF-REACH"
+          ],
+          "bladeTab": "SWORDS",
+          "bladeItems": 48,
+          "sample": [
+            "CUTLASS",
+            "SABER",
+            "BOARDING CLEAVER",
+            "DECKHAND'S IRON CUTLASS"
+          ]
+        },
+        "armory": {
+          "context": "hideout",
+          "mode": 1,
+          "tab": 0,
+          "boxes": 13,
+          "msg": ""
+        },
+        "hud": {
+          "hud": {
+            "x": 6,
+            "y": 4,
+            "w": 194,
+            "h": 74
+          },
+          "hudTap": {
+            "x": 109,
+            "y": 0,
+            "w": 96,
+            "h": 82
+          },
+          "hudSwordTap": {
+            "x": 208,
+            "y": 0,
+            "w": 103,
+            "h": 82
+          },
+          "sword": "cutlass",
+          "swordName": "CUTLASS",
+          "swordFamily": "baseline",
+          "sw": {
+            "tandem": 0,
+            "tandemMax": 4,
+            "chain": 0,
+            "last": "",
+            "parryT": 0,
+            "riposteT": 0,
+            "quickT": 0,
+            "cue": "",
+            "cueT": 0,
+            "parries": 0,
+            "riposteHits": 0,
+            "primes": 0,
+            "detonations": 0,
+            "quickShots": 0,
+            "tandemFinishers": 0,
+            "cleaveHits": 0,
+            "lungeHits": 0,
+            "guardBreaks": 0,
+            "lastParry": null,
+            "combo": 0
+          },
+          "layout": "rail"
+        },
+        "dropSwap": {
+          "placed": {
+            "sword": "bosuns_riposte",
+            "x": 284,
+            "y": 200
+          },
+          "mid": {
+            "pickups": [
+              {
+                "sword": "bosuns_riposte",
+                "x": 284,
+                "y": 200,
+                "cd": 0,
+                "armed": true,
+                "dropped": false,
+                "source": "test"
+              }
+            ],
+            "gun": "flintlock",
+            "sword": "cutlass"
+          },
+          "after": {
+            "sword": "bosuns_riposte",
+            "swordVariant": "bosuns_riposte",
+            "swordName": "BOSUN'S RIPOSTE",
+            "lastDrop": {
+              "sword": "cutlass",
+              "name": "CUTLASS",
+              "x": 247,
+              "y": 198,
+              "incoming": "bosuns_riposte",
+              "fromSource": "test"
+            },
+            "pickups": [
+              {
+                "sword": "bosuns_riposte",
+                "x": 284,
+                "y": 200,
+                "cd": 0,
+                "armed": true,
+                "dropped": false,
+                "source": "test"
+              },
+              {
+                "sword": "cutlass",
+                "x": 247,
+                "y": 198,
+                "cd": 0,
+                "armed": false,
+                "dropped": true,
+                "source": "drop"
+              }
+            ],
+            "owned": [
+              "bosuns_riposte",
+              "masters_guardbreaker",
+              "duelists_riposte",
+              "breachers_riposte",
+              "admirals_breach_cleaver"
+            ]
+          }
+        },
+        "parryShot": {
+          "parry": {
+            "hp": 4,
+            "sw": {
+              "tandem": 0,
+              "tandemMax": 4,
+              "chain": 0,
+              "last": "",
+              "parryT": 0,
+              "riposteT": 0.717,
+              "quickT": 0,
+              "cue": "PARRY! RIPOSTE",
+              "cueT": 0.67,
+              "parries": 5,
+              "riposteHits": 0,
+              "primes": 0,
+              "detonations": 0,
+              "quickShots": 0,
+              "tandemFinishers": 0,
+              "cleaveHits": 0,
+              "lungeHits": 0,
+              "guardBreaks": 0,
+              "lastParry": {
+                "cdBefore": 0,
+                "cdAfter": 0,
+                "trim": 0,
+                "ammoBefore": 2,
+                "ammoAfter": 3,
+                "refund": 1,
+                "burstGranted": false,
+                "riposteT": 0.9
+              },
+              "combo": 1
+            },
+            "orbs": 0
+          },
+          "shot": {
+            "hp": 4,
+            "ammo": 2,
+            "sw": {
+              "tandem": 0,
+              "tandemMax": 4,
+              "chain": 0,
+              "last": "",
+              "parryT": 0,
+              "riposteT": 0.533,
+              "quickT": 0,
+              "cue": "PARRY! RIPOSTE",
+              "cueT": 0.48,
+              "parries": 5,
+              "riposteHits": 0,
+              "primes": 0,
+              "detonations": 0,
+              "quickShots": 0,
+              "tandemFinishers": 0,
+              "cleaveHits": 0,
+              "lungeHits": 0,
+              "guardBreaks": 0,
+              "lastParry": {
+                "cdBefore": 0,
+                "cdAfter": 0,
+                "trim": 0,
+                "ammoBefore": 2,
+                "ammoAfter": 3,
+                "refund": 1,
+                "burstGranted": false,
+                "riposteT": 0.9
+              },
+              "combo": 1
+            },
+            "playerShots": 1
+          }
+        },
+        "primeCleave": {
+          "staged": {
+            "a": 5,
+            "b": 6,
+            "before": [
+              {
+                "i": 5,
+                "kind": "grunt",
+                "variant": "ember",
+                "x": 274,
+                "y": 192,
+                "hp": 40,
+                "maxHp": 40,
+                "dead": false,
+                "burnT": 4,
+                "burnDps": 3,
+                "chillT": 4,
+                "chillSlow": 0.4,
+                "soakedT": 4,
+                "tarT": 4,
+                "dazeT": 0,
+                "markT": 4,
+                "oilT": 0,
+                "armorShred": 0,
+                "kx": 0,
+                "ky": 0
+              },
+              {
+                "i": 6,
+                "kind": "grunt",
+                "variant": "frost",
+                "x": 274,
+                "y": 220,
+                "hp": 40,
+                "maxHp": 40,
+                "dead": false,
+                "burnT": 4,
+                "burnDps": 3,
+                "chillT": 4,
+                "chillSlow": 0.4,
+                "soakedT": 4,
+                "tarT": 4,
+                "dazeT": 0,
+                "markT": 4,
+                "oilT": 0,
+                "armorShred": 0,
+                "kx": 0,
+                "ky": 0
+              }
+            ]
+          },
+          "hit": {
+            "hit": {
+              "before": 38.5,
+              "after": 28.840000000000003,
+              "dealt": 9.66,
+              "dead": false,
+              "real": 9.66,
+              "detonations": 1,
+              "riposteHits": 0,
+              "guardBreaks": 0,
+              "tandemFinishers": 1
+            },
+            "after": {
+              "tandem": 1,
+              "tandemMax": 4,
+              "chain": 1,
+              "last": "sword",
+              "parryT": 0,
+              "riposteT": 0,
+              "quickT": 0,
+              "cue": "THERMAL SHATTER + MARK",
+              "cueT": 0.95,
+              "parries": 0,
+              "riposteHits": 0,
+              "primes": 1,
+              "detonations": 1,
+              "quickShots": 0,
+              "tandemFinishers": 1,
+              "cleaveHits": 0,
+              "lungeHits": 0,
+              "guardBreaks": 0,
+              "lastParry": null,
+              "combo": 0
+            },
+            "foes": [
+              {
+                "i": 5,
+                "kind": "grunt",
+                "variant": "ember",
+                "x": 274,
+                "y": 192,
+                "hp": 28.840000000000003,
+                "maxHp": 40,
+                "dead": false,
+                "burnT": 0,
+                "burnDps": 0,
+                "chillT": 3.5,
+                "chillSlow": 0.4,
+                "soakedT": 3.5,
+                "tarT": 3.5,
+                "dazeT": 0,
+                "markT": 0,
+                "oilT": 0,
+                "armorShred": 0,
+                "kx": 0,
+                "ky": -90
+              },
+              {
+                "i": 6,
+                "kind": "grunt",
+                "variant": "frost",
+                "x": 274,
+                "y": 220,
+                "hp": 34.153,
+                "maxHp": 40,
+                "dead": false,
+                "burnT": 3.5,
+                "burnDps": 3,
+                "chillT": 3.5,
+                "chillSlow": 0.4,
+                "soakedT": 3.5,
+                "tarT": 3.5,
+                "dazeT": 0,
+                "markT": 3.5,
+                "oilT": 0,
+                "armorShred": 0,
+                "kx": 0,
+                "ky": 70
+              }
+            ],
+            "hp": 4
+          }
+        },
+        "tandem": {
+          "steps": [
+            {
+              "after": "blade",
+              "t": 1,
+              "chain": 1
+            },
+            {
+              "after": "gun",
+              "t": 2,
+              "chain": 2
+            },
+            {
+              "after": "blade",
+              "t": 3,
+              "chain": 3
+            },
+            {
+              "after": "gun",
+              "t": 4,
+              "chain": 4
+            }
+          ],
+          "quickT": 1.2,
+          "quickShots": 1,
+          "tandemFinishers": 2,
+          "cue": "QUICK-DRAW SHOT",
+          "tandem": 4
+        }
+      },
+      "errors": {
+        "page": [],
+        "console": []
+      }
+    }
+  }
+}

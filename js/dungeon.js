@@ -18,7 +18,7 @@
   var PARCH = '#d9c18a', PARCH_D = '#b99a64', PARCH_L = '#efe0b4';
   var MINIMAP = { x: 378, y: 4, w: 96, h: 82 };
   var BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
-  var HUD = { x: 6, y: 4, w: 194, h: 46 };
+  var HUD = { x: 6, y: 4, w: 194, h: 74 };
   var ARSENAL_ORDER = ['flintlock', 'eye_of_reach', 'blunderbuss'];
   var ARSENAL = {
     flintlock: {
@@ -100,6 +100,177 @@
   }
   function gunVariantNow() { return (window.GunVariants && S.gun) ? GunVariants.get(S.gun) : null; }
   function variantBeh() { var v = gunVariantNow(); return (v && v.behavior) || {}; }
+
+  /* ---------------- sword catalog + co-primary melee specs (mirrors the gun variant pipeline) ---------------- */
+  var SWORD_ORDER = ['cutlass', 'saber', 'cleaver'];
+  var SWORD_ARSENAL = {
+    cutlass: { id: 'cutlass', name: 'CUTLASS', num: 1, slot: 'w_cut', role: 'BALANCED DECK BLADE', dmg: 2, finDmg: 3, reach: 42, arc: 0.32, cd: 0.30, atkDur: 0.20, kb: 95, finKb: 155, parryWindow: 0.20, riposteWindow: 0.90, riposteMult: 1.8, guardBreak: 1.0, propMult: 1.0, cleaveTargets: 1, cleaveFalloff: 1.0, detonateMult: 1.5 },
+    saber: { id: 'saber', name: 'SABER', num: 2, slot: 'w_sab', role: 'FAST RIPOSTE BLADE', dmg: 2, finDmg: 3, reach: 48, arc: 0.50, cd: 0.23, atkDur: 0.16, kb: 85, finKb: 135, parryWindow: 0.28, riposteWindow: 1.05, riposteMult: 1.9, guardBreak: 0.9, propMult: 0.9, cleaveTargets: 1, cleaveFalloff: 1.0, detonateMult: 1.45 },
+    cleaver: { id: 'cleaver', name: 'BOARDING CLEAVER', num: 3, slot: 'w_clv', role: 'HEAVY GUARD-BREAK BLADE', dmg: 3, finDmg: 4, reach: 38, arc: 0.08, cd: 0.42, atkDur: 0.24, kb: 130, finKb: 190, parryWindow: 0.16, riposteWindow: 0.80, riposteMult: 1.8, guardBreak: 1.5, propMult: 1.3, cleaveTargets: 2, cleaveFalloff: 0.85, detonateMult: 1.6 }
+  };
+  function eqSwordId(v) {
+    if (window.SwordVariants) { var r = SwordVariants.resolve(v); return r.variant ? r.variant.id : r.base; }
+    var s = String(v || '').toLowerCase().trim().replace(/^sword_/, '');
+    return SWORD_ARSENAL[s] ? s : 'cutlass';
+  }
+  function swordFromSave() { return eqSwordId(savedTownEq().sword) || 'cutlass'; }
+  function swordSpec(id) {
+    var eq = eqSwordId(id), baseId = 'cutlass', v = null;
+    if (window.SwordVariants) { var r = SwordVariants.resolve(eq); baseId = r.base; v = r.variant || null; }
+    var b = SWORD_ARSENAL[baseId] || SWORD_ARSENAL.cutlass, spec = {}, k;
+    for (k in b) spec[k] = b[k];
+    spec.base = baseId; spec.id = baseId; spec.variant = v ? v.id : '';
+    spec.short = v ? v.short : b.name;
+    spec.family = 'baseline'; spec.familyTag = 'BASE'; spec.mechanic = b.role; spec.mods = {}; spec.behavior = {};
+    spec.baseStats = { dmg: b.dmg, finDmg: b.finDmg, reach: b.reach, arc: b.arc, cd: b.cd, kb: b.kb, parryWindow: b.parryWindow };
+    if (v) {
+      spec.name = v.name; spec.desc = v.desc; spec.ramp = v.ramp.slice(); spec.accent = v.accent; spec.accent2 = v.accent2;
+      spec.pattern = v.pattern; spec.palette = v.palette; spec.shop = !!v.shop; spec.price = v.price || 0;
+      spec.family = v.family || 'baseline'; spec.familyTag = window.SwordVariants ? SwordVariants.familyTag(v) : String(spec.family).toUpperCase();
+      spec.mechanic = v.mechanic || ''; spec.mods = v.mods || {}; spec.behavior = v.behavior || {};
+      var md = spec.mods, bh = spec.behavior;
+      spec.dmg = +(b.dmg * (md.dmgMult || 1)).toFixed(3); spec.finDmg = +(b.finDmg * (md.dmgMult || 1)).toFixed(3);
+      spec.reach = Math.round(b.reach * (md.reachMult || 1));
+      spec.cd = +(b.cd * (md.speedMult || 1)).toFixed(4);
+      spec.atkDur = +(b.atkDur * Math.max(0.75, Math.min(1, md.speedMult || 1))).toFixed(4);
+      spec.parryWindow = +((bh.parryWindowSec !== undefined ? bh.parryWindowSec : b.parryWindow) * (md.parryMult || 1)).toFixed(4);
+      spec.riposteWindow = +(bh.riposteWindowSec !== undefined ? bh.riposteWindowSec : b.riposteWindow).toFixed(3);
+      spec.riposteMult = +(bh.riposteMult !== undefined ? bh.riposteMult : b.riposteMult).toFixed(3);
+      spec.guardBreak = +(bh.guardBreak !== undefined ? bh.guardBreak : b.guardBreak).toFixed(3);
+      spec.propMult = +(bh.propMult !== undefined ? bh.propMult : (b.propMult || 1)).toFixed(3);
+      spec.kbMult = +(bh.kbMult !== undefined ? bh.kbMult : 1).toFixed(3);
+      spec.cleaveTargets = bh.cleaveTargets !== undefined ? (bh.cleaveTargets | 0) : b.cleaveTargets;
+      spec.cleaveFalloff = bh.cleaveFalloff !== undefined ? bh.cleaveFalloff : b.cleaveFalloff;
+      if (bh.cleaveArc !== undefined) spec.arc = bh.cleaveArc;
+      spec.detonateMult = +(bh.primeMult !== undefined ? bh.primeMult : b.detonateMult).toFixed(3);
+      spec.primeRadius = bh.primeRadius || 38;
+      spec.primeBurnSec = bh.primeBurnSec || 0;
+      spec.lungeDist = bh.lungeDist || 0; spec.lungePierce = bh.lungePierce || 0;
+      spec.parryShock = bh.parryShock || null;
+      spec.finisherMult = +(bh.finisherMult !== undefined ? bh.finisherMult : 1).toFixed(3);
+      spec.comboWindow = +(bh.comboWindowSec !== undefined ? bh.comboWindowSec : 0.58).toFixed(3);
+    } else { spec.familyTag = 'BASE'; spec.mechanic = b.role; }
+    return spec;
+  }
+  function swordVariantNow() { return (window.SwordVariants && S.sword) ? SwordVariants.get(S.sword) : null; }
+  function resetSwordState() {
+    S.sw = { riposteT: 0, quickT: 0, tandem: 0, tandemMax: 4, last: '', chain: 0, parries: 0, parryRewarded: false, riposteHits: 0, primes: 0, detonations: 0, quickShots: 0, tandemFinishers: 0, cleaveHits: 0, lungeHits: 0, guardBreaks: 0, lastCue: '', cueT: 0, lastParry: null };
+  }
+  function weaveTouch(weapon) {
+    if (!S.sw) resetSwordState();
+    var sw = S.sw;
+    if (sw.last !== weapon) {
+      sw.chain = Math.min(sw.tandemMax, (sw.chain || 0) + 1);
+      sw.tandem = Math.min(sw.tandemMax, Math.max(sw.tandem || 0, sw.chain));
+      if ((sw.tandem || 0) >= 2) { sw.cueT = 0.7; sw.lastCue = 'TANDEM x' + sw.tandem; }
+    }
+    sw.last = weapon;
+  }
+  function weaveClearTandem() { if (!S.sw) return; S.sw.tandem = 0; S.sw.chain = 0; S.sw.last = ''; S.sw.lastCue = ''; S.sw.cueT = 0; }
+  function weaveClearHeavy() { weaveClearTandem(); if (S.sw) { S.sw.quickT = 0; S.sw.riposteT = 0; } if (S.P) S.P.parryT = 0; }
+  function tandemMult() { return 1 + 0.15 * ((S.sw && S.sw.tandem) || 0); }
+  function swordSkinRamp(id) {
+    var sp = swordSpec(id);
+    if (sp.variant && window.SwordVariants) {
+      var v = SwordVariants.get(sp.variant);
+      if (v) return { d: v.ramp[1], b: v.ramp[2], h: v.ramp[3], l: v.ramp[0], skin: v.palette, variant: v.id, accent: v.accent, accent2: v.accent2, pattern: v.pattern };
+    }
+    var sk = savedTownEq()[sp.slot] || 'sailor', list = (window.Town && Town.WSK) || null, c = null;
+    if (list) for (var i = 0; i < list.length; i++) if (list[i].id === sk) { c = list[i].c; break; }
+    if (!c) c = {
+      sailor: ['#1b110c', '#6a5a48', '#a89878', '#d8cdb0'], admiral: ['#0e1a30', '#2a4a8a', '#4a7ac0', '#cfe0ff'],
+      sovereign: ['#2a1060', '#5a2aa0', '#8a5ae0', '#f9c74f'], seadog: ['#3a0f10', '#7a1f22', '#b3302e', '#e8c2a0'],
+      kraken: ['#0e2e36', '#1d6f8b', '#2fa4b8', '#8ae0ea'], ashen: ['#1a0a06', '#6a2a0a', '#e85d04', '#ffd166'],
+      gilded: ['#5a3d0a', '#a8761a', '#e0a93a', '#ffe08a'], obsidian: ['#0a0810', '#241a34', '#4a2a6a', '#b88ae6'],
+      spectral: ['#0e3a44', '#2f7a88', '#7ad7d7', '#e8ffff']
+    }[sk] || ['#1b110c', '#6a5a48', '#a89878', '#d8cdb0'];
+    return { d: c[1], b: c[2], h: c[3], l: c[0], skin: sk };
+  }
+  /* Timed sword parry: while P.parryT is live, an incoming orb or lunging foe is deflected instead of hitting.
+     Reward: riposte window, trimmed gun reload, one refunded shell (or a refreshed variant burst round). */
+  function doParry(x, y, orb, foe) {
+    var P = S.P; if (!P || !S.sw || P.parryT <= 0) return false;
+    var sp = swordSpec(S.sword), sw = S.sw;
+    /* the parry window stays live for its full duration so a simultaneous orb fan is fully deflected */
+    sw.parries = (sw.parries || 0) + 1;
+    sw.riposteT = sp.riposteWindow;
+    var vobj = window.GunVariants ? GunVariants.get(S.gun) : null, bh = (vobj && vobj.behavior) || {};
+    /* one reload trim / shell refund / burst refresh per swing, even when the parry window eats a whole orb fan */
+    if (!sw.parryRewarded) {
+      sw.parryRewarded = true;
+      var cdBefore = P.shootCd || 0, ammoBefore = P.ammo;
+      P.shootCd = Math.max(0, cdBefore - 0.12);
+      if (P.ammo < P.maxAmmo) P.ammo = Math.min(P.maxAmmo, P.ammo + 1);
+      var burstGranted = false;
+      if (bh.burst && bh.burst.count > 1 && S.gv && !S.gv.burst) { S.gv.burst = { left: (bh.burst.count | 0) - 1, t: bh.burst.intervalSec || 0.08, interval: bh.burst.intervalSec || 0.08, gun: S.gun }; burstGranted = true; }
+      sw.lastParry = { cdBefore: +cdBefore.toFixed(3), cdAfter: +P.shootCd.toFixed(3), trim: +(cdBefore - P.shootCd).toFixed(3), ammoBefore: ammoBefore, ammoAfter: P.ammo, refund: P.ammo - ammoBefore, burstGranted: burstGranted, riposteT: +sw.riposteT.toFixed(3) };
+    }
+    sw.cueT = 0.85; sw.lastCue = 'PARRY! RIPOSTE';
+    S.hitstop = Math.max(S.hitstop, 0.03); S.shake = Math.max(S.shake, 2);
+    S.rings.push({ x: P.x, y: P.y - 4, r: 8, max: sp.parryShock ? sp.parryShock.radiusPx : 34, t: 0, dur: 0.24, col: '#fff6d8' });
+    emit(x, y, 10, { cols: ['#fff6d8', '#ffd166', '#d4a84f'], speed: 74, g: 20, life: 0.34, big: true });
+    sfx('clunk');
+    if (foe) {
+      foe.dazeT = Math.max(foe.dazeT || 0, 0.55); foe.hitT = 0.14;
+      foe.state = 'idle'; foe.cd = Math.max(foe.cd || 0, 0.9);
+      var fd = dist(P.x, P.y, foe.x, foe.y) || 1; foe.kx += (foe.x - P.x) / fd * 120; foe.ky += (foe.y - P.y) / fd * 120;
+    }
+    if (sp.parryShock) {
+      var ps = sp.parryShock;
+      for (var i = 0; i < S.room.enemies.length; i++) {
+        var e = S.room.enemies[i]; if (e.dead || e.spawnT > 0) continue;
+        if (dist(P.x, P.y, e.x, e.y) <= ps.radiusPx + e.r) {
+          var ed = dist(P.x, P.y, e.x, e.y) || 1;
+          damageEnemy(e, ps.dmg, (e.x - P.x) / ed, (e.y - P.y) / ed, 110);
+          if (!e.dead) e.dazeT = Math.max(e.dazeT || 0, ps.dazeSec || 0.35);
+        }
+      }
+      emit(P.x, P.y - 4, 14, { cols: ['#bfe8fb', '#fff6d8', '#d4a84f'], speed: 92, g: 0, life: 0.36 });
+    }
+    if (orb) emit(orb.x, orb.y, 4, { cols: ['#fff6d8', '#ffd166'], speed: 40, g: 0, life: 0.3 });
+    return true;
+  }
+  /* Sword hit: parry-riposte bonus, guard-break vs armoured foes, prime & detonate on gun-applied statuses,
+     tandem finisher bonus, and alternating-weapon flux for the shared tandem meter. */
+  function swordHitEnemy(e, dmg, ux, uy, kb, sp, o) {
+    if (!e || e.dead || e.spawnT > 0) return 0;
+    o = o || {};
+    if (!S.sw) resetSwordState();
+    var sw = S.sw, real = dmg, tags = [];
+    weaveTouch('sword');
+    if (sw.riposteT > 0) { real *= (sp.riposteMult || 1.8); sw.riposteHits = (sw.riposteHits || 0) + 1; sw.riposteT = 0; tags.push('RIPOSTE'); if (!e.dead) e.dazeT = Math.max(e.dazeT || 0, 0.5); }
+    var det = false, detTag = '';
+    if (e.burnT > 0) { real *= (sp.detonateMult || 1.5); detTag = 'THERMAL SHATTER'; e.burnT = 0; e.burnDps = 0; det = true; }
+    else if (e.chillT > 0) { real *= Math.max(1.4, (sp.detonateMult || 1.5) - 0.1); detTag = 'FROST SHATTER'; e.chillT = 0; det = true; }
+    else if (e.soakedT > 0) { real *= 1.45; detTag = 'WASH BURST'; e.soakedT = 0; det = true; }
+    else if (e.tarT > 0) { real *= 1.4; detTag = 'TAR FLARE'; e.tarT = 0; det = true; if (!e.dead) { e.burnT = Math.max(e.burnT || 0, 1.8); e.burnDps = Math.max(e.burnDps || 0, 0.6); } }
+    if (e.markT > 0) { real *= Math.max(1.3, e.markMult || 1.3); detTag = detTag ? detTag + ' + MARK' : 'MARK BROKEN'; e.markT = 0; e.markMult = 0; det = true; }
+    if (isArmored(e) && sp.guardBreak > 1) { real *= sp.guardBreak; e.armorShred = Math.max(e.armorShred || 0, 0.35); sw.guardBreaks = (sw.guardBreaks || 0) + 1; tags.push('GUARD BREAK'); }
+    if (o.fin && sw.tandem > 0) { real *= tandemMult(); sw.tandemFinishers = (sw.tandemFinishers || 0) + 1; sw.lastCue = 'TANDEM FINISH x' + tandemMult().toFixed(2); sw.cueT = Math.max(sw.cueT || 0, 0.8); }
+    if (sp.finisherMult > 1 && o.fin) real *= sp.finisherMult;
+    damageEnemy(e, real, ux, uy, (kb || 0) * (e.kegCarrier ? 1.3 : 1));
+    if (det && S.room) {
+      sw.primes++; sw.detonations = (sw.detonations || 0) + 1;
+      var rad = sp.primeRadius || 38, isFrost = detTag.indexOf('FROST') === 0, isWash = detTag.indexOf('WASH') === 0, isTar = detTag.indexOf('TAR') === 0;
+      S.rings.push({ x: e.x, y: e.y - 4, r: 6, max: rad, t: 0, dur: 0.26, col: isFrost ? '#bfe8fb' : isWash ? '#8ae0ea' : isTar ? '#8a5a30' : '#ffd166' });
+      emit(e.x, e.y - 6, 16, { cols: isFrost ? ['#bfe8fb', '#fff6d8', '#8ae0ea'] : isWash ? ['#8ae0ea', '#fff6d8', '#bfe8fb'] : ['#ff8a1c', '#ffd166', '#fff6d8'], speed: 92, up: 26, g: 90, life: 0.45, big: true });
+      S.shake = Math.max(S.shake, 2.6);
+      addDecal(S.room, 'impact', clamp(e.x, 14, W - 14), clamp(e.y, 30, H - 14), 3);
+      sw.lastCue = detTag; sw.cueT = 0.95;
+      for (var q = 0; q < S.room.enemies.length; q++) {
+        var o2 = S.room.enemies[q]; if (o2 === e || o2.dead || o2.spawnT > 0) continue;
+        var od = dist(e.x, e.y, o2.x, o2.y);
+        if (od <= rad + o2.r) {
+          damageEnemy(o2, Math.max(1, real * 0.45), (o2.x - e.x) / (od || 1), (o2.y - e.y) / (od || 1), 70);
+          if (!o2.dead && isFrost) o2.dazeT = Math.max(o2.dazeT || 0, 0.35);
+          if (!o2.dead && isWash) o2.chillT = Math.max(o2.chillT || 0, 0.5);
+        }
+      }
+      if (isWash) clearEnemyShots(e.x, e.y, rad);
+    }
+    if (tags.length) { sw.lastCue = tags.join(' '); sw.cueT = Math.max(sw.cueT || 0, 0.7); }
+    return real;
+  }
   function pullLoot(radius, strength) {
     var room = S.room, P = S.P; if (!room || !P) return 0;
     var moved = 0;
@@ -144,6 +315,7 @@
     if (bh.burnDps && bh.popVsSlowed && (e.chillT > 0 || e.tarT > 0 || e.oilT > 0)) real *= bh.popVsSlowed;
     var extraKb = bh.soakedSec ? (bh.splashKb || 0) : 0;
     damageEnemy(e, real, ux, uy, (kb || 0) + extraKb);
+    if (real > 0) weaveTouch('gun');
     if (e.dead) return real;
     if (bh.burnDps) { e.burnT = Math.max(e.burnT || 0, bh.burnSec || 2); e.burnDps = bh.burnDps; }
     if (bh.burnDps && bh.oilSec) e.oilT = Math.max(e.oilT || 0, bh.oilSec);
@@ -175,9 +347,9 @@
     return real;
   }
   /* spawn one volley for the current gun; burst follow-ups call this with no ammo cost */
-  function fireGunVolley(gun, vobj, bh, followup, dmgMul) {
+  function fireGunVolley(gun, vobj, bh, followup, dmgMul, opts) {
     var P = S.P; if (!P || !S.room) return 0;
-    var vm = dmgMul || 1;
+    var vm = dmgMul || 1, kbMul = (opts && opts.kbMult) || 1, spreadMul = (opts && opts.spreadMult) || 1;
     var room = S.room, pal = BIOMES[S.biome] || BIOMES.ancient, col = gun.id === 'eye_of_reach' ? '#bfe8fb' : gun.id === 'blunderbuss' ? mix(pal.flame[1], '#fff6d8', 0.25) : pal.flame[1];
     var ax = P.ax, ay = P.ay, base = Math.atan2(ay, ax), mlen = gun.id === 'eye_of_reach' ? 16 : gun.id === 'blunderbuss' ? 13 : 11;
     var bx = P.x + ax * mlen, by = P.y - 4 + ay * mlen, i;
@@ -194,7 +366,7 @@
         var ex = en.x - bx, ey = (en.y - 5) - by, proj = ex * ax + ey * ay, perp = Math.abs(ex * ay - ey * ax);
         if (proj >= 0 && proj <= range && perp <= hw2 + en.r) {
           var fall = Math.pow(bh.pierceFalloff || 0.9, hits);
-          hitEnemy(en, gun.dmg * fall * vm, ax, ay, gun.kb * (bh.railBeam.knockbackMult || 1), gun, vobj);
+          hitEnemy(en, gun.dmg * fall * vm, ax, ay, gun.kb * (bh.railBeam.knockbackMult || 1) * kbMul, gun, vobj);
           hits++;
         }
       }
@@ -202,11 +374,11 @@
       if (S.gv) S.gv.rails = (S.gv.rails || 0) + 1;
       emit(endx, endy, 8, { cols: [col, '#fff6d8', '#ffd166'], speed: 60, angle: base + Math.PI, spread: 0.8, g: 20, life: 0.28 });
     } else {
-      var n = gun.pellets | 0;
+      var n = gun.pellets | 0, spr = gun.spread * spreadMul;
       for (i = 0; i < n; i++) {
-        var off = n > 1 ? ((i / (n - 1)) - 0.5) * 2 * gun.spread + (Math.random() - 0.5) * 0.06 : (Math.random() - 0.5) * gun.spread;
+        var off = n > 1 ? ((i / (n - 1)) - 0.5) * 2 * spr + (Math.random() - 0.5) * 0.06 : (Math.random() - 0.5) * spr;
         var ang = base + off, spd = gun.speed * (n > 1 ? 0.88 + Math.random() * 0.24 : 1);
-        var b0 = { x: bx, y: by, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: gun.life, dmg: gun.dmg * vm, kb: gun.kb, pdmg: Math.max(1, Math.round(gun.propDmg * vm)), gun: gun.id, col: vm > 1.05 ? '#fff6d8' : col, crit: vm > 1.05 };
+        var b0 = { x: bx, y: by, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: gun.life, dmg: gun.dmg * vm, kb: gun.kb * kbMul, pdmg: Math.max(1, Math.round(gun.propDmg * vm)), gun: gun.id, col: vm > 1.05 ? '#fff6d8' : col, crit: vm > 1.05 };
         if (gun.variant) {
           b0.vid = gun.variant; b0.bounces = bh.bounces || 0; b0.bounceDmgMult = bh.bounceDmgMult || 1; b0.postBounceSnapRad = bh.postBounceSnapRad || 0;
           b0.trickBankBonus = bh.trickBankBonus || 0; b0.crit = b0.crit || false;
@@ -2171,7 +2343,7 @@
     var hp = def.hp + (variant === 'gilded' ? 1 : 0) + (kind === 'captain' ? S.tier : 0);
     return {
       kind: kind, variant: variant, x: Math.round(x), y: Math.round(y), hp: hp, maxHp: hp, r: def.r,
-      spd: def.spd * (variant === 'shadow' ? 1.15 : 1), dead: false, deadT: 0, spawnT: 0, hitT: 0, flashT: 0, kx: 0, ky: 0,
+      spd: def.spd * (variant === 'shadow' ? 1.15 : 1), kegCarrier: kind === 'runner', dead: false, deadT: 0, spawnT: 0, hitT: 0, flashT: 0, kx: 0, ky: 0,
       state: 'spawn', stT: 0, tx: 1, ty: 0, lx: 0, ly: 0, cd: 0.6, fuse: 2.8, face: 1, bob: rng() * 6,
       dropCoin: variant === 'gilded' || rng() < 0.35
     };
@@ -2632,6 +2804,8 @@
     S.mouse = { x: 240, y: 176, ok: false }; S.aimMode = 'move'; S.fireKey = false; S.mouseFire = false; S.coverBlocks = 0;
     S.lastA = 0; S.pendingDoor = null; S.lockMsgT = 0; S.muzzle = 0;
     S.gun = gunFromSave(); S.muzzleGun = gunSpec(S.gun).id;
+    S.sword = swordFromSave(); resetSwordState();
+    S.swordFindsPending = {}; S.swordVaultFind = null; S.lastSwordDrop = null;
     resetGunState(); S.lootPulled = 0;
     S.gunFindsPending = {}; S.vaultFind = null; S.vaultFindPicked = false; S.lastDrop = null;
     S.gold = 0; S.clearedCount = 0; S.result = null; S.camX = 240;
@@ -2640,7 +2814,7 @@
       x: 240, y: 198, fx: 0, fy: 1, ax: 0, ay: 1, face: 1, hearts: 4, maxHp: 4, ammo: 8, maxAmmo: 12,
       inv: 0.5, roll: 0, rollDir: { x: 0, y: 1 }, rollCd: 0, iframe: 0, rec: 0, rollCount: 0, iframeSaves: 0, trail: [],
       atk: 0, atkDur: 0.2, atkCd: 0, combo: 0, comboT: 0,
-      walk: 0, shootCd: 0, digT: 0, kx: 0, ky: 0, safeX: 240, safeY: 198, gun: S.gun, gunKick: 0, gunFlash: 0.45, sightT: 0
+      walk: 0, shootCd: 0, digT: 0, kx: 0, ky: 0, safeX: 240, safeY: 198, gun: S.gun, gunKick: 0, gunFlash: 0.45, sightT: 0, parryT: 0, sword: S.sword
     };
     try { var cnv = document.getElementById('screen'); if (cnv) cnv.style.cursor = 'crosshair'; } catch (e0) { }
     S.open = true;
@@ -2680,7 +2854,9 @@
     var P = S.P;
     S.roomId = id; S.room = room; room.visited = true;
     S.pendingDoor = null; S.pb = []; S.eb = []; S.slashes = []; S.rings = [];
-    resetGunState();
+    resetGunState(); resetSwordState();
+    /* melee timers and combo state never cross a room boundary */
+    P.parryT = 0; P.combo = 0; P.comboT = 0;
     if (fromDir) { var pos = ARRIVE[fromDir]; P.x = pos[0]; P.y = pos[1]; }
     else { P.x = 240; P.y = 198; }
     P.safeX = P.x; P.safeY = P.y; P.kx = 0; P.ky = 0; P.roll = 0; P.iframe = 0; P.rec = 0; P.trail = [];
@@ -2773,6 +2949,7 @@
     if (!room || room.cleared) return;
     room.cleared = true; room.gates = false; room.active = false;
     S.clearedCount = countCleared();
+    weaveClearTandem();
     sfx('chest'); delay(0.12, function () { sfx('coin'); });
     setMsg('ROOM CLEARED', 1.5);
     S.flash = Math.max(S.flash, 0.07);
@@ -2782,6 +2959,10 @@
       if (!room.vaultFindId) {
         var vf = findDrop('vault', room.payoff ? room.payoff.x - 30 : 210, room.payoff ? room.payoff.y + 14 : 186);
         if (vf) { room.vaultFindId = vf.id; S.vaultFind = vf.id; }
+      }
+      if (!room.swordFindId) {
+        var vsf = findSwordDrop('vault', room.payoff ? room.payoff.x + 30 : 270, room.payoff ? room.payoff.y + 14 : 186);
+        if (vsf) { room.swordFindId = vsf.id; S.swordVaultFind = vsf.id; }
       }
     }
     checkUnlocks();
@@ -2832,6 +3013,18 @@
       /* ordinary payoff chests can also hide a gun variant find (goes straight into the ledger) */
       var cfind = GunVariants.grantFind('chest', S.tier | 0);
       if (cfind) { S.result.chestFind = cfind.id; S.result.lines.push('CHEST FIND: ' + cfind.name); }
+    }
+    if (S.swordVaultFind && window.SwordVariants) {
+      var sfind = SwordVariants.get(S.swordVaultFind);
+      if (sfind) {
+        if (!SwordVariants.isOwned(sfind.id)) { SwordVariants.addOwned(sfind.id); SwordVariants.noteFind(); }
+        S.result.vaultSwordFind = sfind.id;
+        S.result.lines.push('VAULT BLADE: ' + sfind.name);
+        toast('VAULT BLADE: ' + sfind.name, 'gold');
+      }
+    } else if (window.SwordVariants && Math.random() < 0.35) {
+      var csf = SwordVariants.grantFind('chest', S.tier | 0);
+      if (csf) { S.result.chestSwordFind = csf.id; S.result.lines.push('CHEST BLADE: ' + csf.name); }
     }
     S.phase = 'result'; S.rt = 0; S.flash = 0.14; S.shake = 3;
     sfx('chest'); delay(0.14, function () { sfx('coin'); });
@@ -3019,6 +3212,71 @@
     sfx('pickup');
     emit(p.x, p.y - 4, 10, { cols: ['#ffd166', '#fff6d8', '#d4a84f'], speed: 46, up: 22, g: 80, life: 0.4 });
   }
+  /* Ground blade pickup: variant swaps equip immediately and leave the displaced sword on this spot. */
+  function swordPickupAt(id, x, y, opts) {
+    if (!S.room) return null;
+    opts = opts || {};
+    var eq = eqSwordId(id);
+    var p = {
+      type: 'sword', sword: eq, x: clamp(x, 22, W - 22), y: clamp(y, 48, H - 26), t: 0,
+      cd: opts.cd || 0, armed: !opts.dropped, dropped: !!opts.dropped, source: opts.source || '', find: !!opts.find
+    };
+    S.room.pickups.push(p);
+    return p;
+  }
+  /* Spawn a blade find on the floor from a chest, shrine, vault or test source. Unlock happens on pickup. */
+  function findSwordDrop(source, x, y) {
+    if (!S.room || !S.P || !window.SwordVariants) return null;
+    S.swordFindsPending = S.swordFindsPending || {};
+    var v = SwordVariants.pickFind(source, S.swordFindsPending);
+    if (!v) return null;
+    S.swordFindsPending[v.id] = 1;
+    var px = x === undefined ? S.P.x + 28 : x, py = y === undefined ? S.P.y + 2 : y;
+    var pk = swordPickupAt(v.id, px, py, { cd: 0.15, source: source || 'find', find: true });
+    return { id: v.id, name: v.name, x: Math.round(pk.x), y: Math.round(pk.y) };
+  }
+  function pickSwordPickup(room, p) {
+    var incoming = eqSwordId(p.sword), old = S.sword;
+    if (incoming === old) { setMsg(swordSpec(old).name + ' ALREADY IN HAND', 0.9); sfx('ui'); return; }
+    setSword(incoming, true);
+    if (window.SwordVariants) {
+      var v = SwordVariants.get(incoming);
+      if (v) { SwordVariants.addOwned(v.id); if (S.swordFindsPending) delete S.swordFindsPending[v.id]; }
+    }
+    if (p.source === 'vault') { S.swordVaultFindPicked = true; S.swordVaultFind = incoming; }
+    /* swap and leave behind: displaced blade drops here, armed only after the player walks away */
+    room.pickups.push({ type: 'sword', sword: old, x: p.x, y: p.y, t: 0, cd: 0.25, armed: false, dropped: true, source: 'drop' });
+    S.lastSwordDrop = { sword: old, name: swordSpec(old).name, x: Math.round(p.x), y: Math.round(p.y), incoming: incoming, fromSource: p.source || '' };
+    setMsg('PICKED UP ' + swordSpec(incoming).name + ' - ' + swordSpec(old).name + ' DROPPED', 1.5);
+    sfx('pickup');
+    emit(p.x, p.y - 4, 10, { cols: ['#ffd166', '#fff6d8', '#d4a84f'], speed: 46, up: 22, g: 80, life: 0.4 });
+  }
+  function persistSword(id) {
+    try {
+      if (!(window.Extras && Extras.S && Extras.save)) return;
+      var s = Extras.S();
+      if (!s.town) s.town = { owned: {}, eq: {} };
+      if (!s.town.eq) s.town.eq = {};
+      s.town.eq.sword = id; Extras.save();
+    } catch (e) { }
+  }
+  function setSword(id, quiet) {
+    var sw = eqSwordId(id);
+    if (!sw) return false;
+    S.sword = sw;
+    var sp = swordSpec(sw);
+    if (S.P) { S.P.sword = sw; S.P.combo = 0; S.P.comboT = 0; S.P.parryT = 0; }
+    resetSwordState();
+    persistSword(sw);
+    if (!quiet) { setMsg(sp.name + ' READY', 0.9); sfx('pickup'); }
+    return true;
+  }
+  function cycleSword(dir) {
+    var curBase = swordSpec(S.sword).id;
+    var i = SWORD_ORDER.indexOf(curBase); if (i < 0) i = 0;
+    i = (i + (dir || 1) + SWORD_ORDER.length) % SWORD_ORDER.length;
+    return setSword(SWORD_ORDER[i]);
+  }
   /* Signature Gungeon dive-roll: committed 360-degree dash with true i-frames (P.iframe), takeoff/landing
      dust puffs and a short recovery window (P.rec) after the tuck ends. */
   function startRoll(dirOrVec) {
@@ -3040,25 +3298,56 @@
   }
   function trySlash() {
     var P = S.P; if (!P || P.roll > 0 || P.atkCd > 0 || P.digT > 0 || S.phase !== 'play') return;
-    P.combo = P.comboT > 0 ? (P.combo % 3) + 1 : 1; P.comboT = 0.58; P.atk = 0.2; P.atkDur = 0.2; P.atkCd = 0.3;
-    var room = S.room, fx = P.ax, fy = P.ay, dmg = P.combo >= 3 ? 3 : 2, kb = P.combo >= 3 ? 155 : 95, i;
-    S.slashes.push({ x: P.x, y: P.y - 4, dx: fx, dy: fy, t: 0.16, dur: 0.16, combo: P.combo });
+    if (!S.sw) resetSwordState();
+    var sp = swordSpec(S.sword), room = S.room, i;
+    P.combo = P.comboT > 0 ? (P.combo % 3) + 1 : 1; P.comboT = sp.comboWindow || 0.58;
+    P.atk = sp.atkDur; P.atkDur = sp.atkDur; P.atkCd = sp.cd;
+    P.parryT = sp.parryWindow; S.sw.parryRewarded = false;
+    var fin = P.combo >= 3, fx = P.ax, fy = P.ay, dmg = fin ? sp.finDmg : sp.dmg, kb = (fin ? sp.finKb : sp.kb) * (sp.kbMult || 1);
+    var arc = sp.arc - (fin ? 0.05 : 0); if (arc < -0.1) arc = -0.1;
+    S.slashes.push({ x: P.x, y: P.y - 4, dx: fx, dy: fy, t: 0.16, dur: 0.16, combo: P.combo, reach: sp.reach, arc: arc, heavy: fin });
     sfx('sword');
+    /* cleave arc: up to cleaveTargets enemies in the swing cone, nearest first, splash at cleaveFalloff */
+    var cands = [];
     for (i = 0; i < room.enemies.length; i++) {
       var e = room.enemies[i]; if (e.dead || e.spawnT > 0) continue;
       var dx = e.x - P.x, dy = (e.y - 6) - P.y, d = Math.hypot(dx, dy) || 1;
-      if (d < 42 + e.r && (d < 18 || (dx * fx + dy * fy) / d > 0.32)) damageEnemy(e, dmg, dx / d, dy / d, kb);
+      if (d < sp.reach + e.r && (d < 18 || (dx * fx + dy * fy) / d > arc)) cands.push({ e: e, d: d, ux: dx / d, uy: dy / d });
+    }
+    cands.sort(function (a, b) { return a.d - b.d; });
+    var cap = Math.max(1, sp.cleaveTargets || 1), hits = 0, hitList = [];
+    for (i = 0; i < cands.length && hits < cap; i++) {
+      var h = cands[i], mult = hits === 0 ? 1 : (sp.cleaveFalloff || 0.8);
+      swordHitEnemy(h.e, dmg * mult, h.ux, h.uy, kb, sp, { fin: fin, cleave: hits > 0 });
+      hitList.push(h.e); hits++;
+    }
+    if (hits > 1 && S.sw) S.sw.cleaveHits = (S.sw.cleaveHits || 0) + (hits - 1);
+    /* lunge on the combo finisher: committed dash along the aim vector that pierces a line of foes */
+    if (fin && sp.lungeDist) {
+      var lx = P.x, ly = P.y;
+      movePlayer(fx * sp.lungeDist, fy * sp.lungeDist);
+      var moved = Math.hypot(P.x - lx, P.y - ly), lhits = 0, pierced = [];
+      for (i = 0; i < room.enemies.length; i++) {
+        var le = room.enemies[i]; if (le.dead || le.spawnT > 0 || pierced.indexOf(le) >= 0 || hitList.indexOf(le) >= 0) continue;
+        var ax = le.x - lx, ay = (le.y - 6) - ly, proj = ax * fx + ay * fy, perp = Math.abs(ax * fy - ay * fx);
+        if (proj >= -le.r && proj <= moved + le.r + 10 && perp <= 16 + le.r && lhits < (sp.lungePierce || 1)) {
+          swordHitEnemy(le, dmg * 1.15, fx, fy, kb, sp, { fin: true, lunge: true });
+          pierced.push(le); lhits++;
+        }
+      }
+      if (moved > 2) {
+        if (S.sw) S.sw.lungeHits = (S.sw.lungeHits || 0) + Math.max(1, lhits);
+        emit(P.x, P.y + 4, 8, { cols: ['#efe3c6', '#c8b89a', '#9a8a6c'], speed: 40, up: 8, g: 30, life: 0.3 });
+      }
     }
     for (i = 0; i < room.props.length; i++) {
       var p = room.props[i]; if (p.dead) continue;
       var pdx = p.x - P.x, pdy = (p.y - 2) - P.y, pd = Math.hypot(pdx, pdy) || 1;
-      if (pd < 38 && (pd < 16 || (pdx * fx + pdy * fy) / pd > 0.3)) damageProp(p, dmg, pdx / pd, pdy / pd);
+      if (pd < sp.reach - 4 && (pd < 16 || (pdx * fx + pdy * fy) / pd > arc + 0.02)) damageProp(p, dmg * (sp.propMult || 1), pdx / pd, pdy / pd);
     }
-    for (i = S.eb.length - 1; i >= 0; i--) {
-      var b = S.eb[i], bdx = b.x - P.x, bdy = b.y - P.y, bd = Math.hypot(bdx, bdy) || 1;
-      if (bd < 40 && (bd < 14 || (bdx * fx + bdy * fy) / bd > 0.3)) { emit(b.x, b.y, 4, { cols: ['#fff6d8', '#ffd166'], speed: 40, g: 0, life: 0.3 }); S.eb.splice(i, 1); }
-    }
-    S.shake = Math.max(S.shake, 1.2);
+    /* cleave -> snap-shot: a combo finisher opens a brief quick-draw (tight-bore, bonus crit) window */
+    if (fin && S.sw) { S.sw.quickT = 1.2; S.sw.cueT = 0.8; S.sw.lastCue = 'QUICK-DRAW'; }
+    S.shake = Math.max(S.shake, fin ? 2.0 : 1.2);
   }
   function tryShoot() {
     var P = S.P; if (!P || P.roll > 0 || P.rec > 0 || P.shootCd > 0 || P.digT > 0 || S.phase !== 'play') return;
@@ -3075,9 +3364,20 @@
     if (bh.streakCritChance) { var ctier = Math.min(S.gv.streak || 0, bh.streakMaxTier || 0); if (ctier > 0 && Math.random() < bh.streakCritChance * ctier) { dmgMul = Math.max(dmgMul, bh.streakCritMult || 1.6); crit = true; } }
     if (bh.scopedChargeMult && S.gv.stillT >= (bh.stillnessSec || 0.4)) { dmgMul *= bh.scopedChargeMult; S.gv.charges = (S.gv.charges || 0) + 1; S.gv.stillT = 0; }
     if (crit) { S.gv.crits = (S.gv.crits || 0) + 1; S.rings.push({ x: P.x, y: P.y - 6, r: 4, max: 20, t: 0, dur: 0.2, col: '#fff6d8' }); }
+    /* tandem finisher: an alternating sword+gun meter boosts execute / charged / slug / crit shots */
+    if (S.sw && S.sw.tandem > 0) {
+      var tfin = crit || !!bh.slugCollapse || !!bh.lowHpThreshold || (!!bh.scopedChargeMult && S.gv.charges > 0);
+      if (tfin) { dmgMul *= tandemMult(); S.sw.tandemFinishers = (S.sw.tandemFinishers || 0) + 1; S.sw.cueT = 0.8; S.sw.lastCue = 'TANDEM FINISH x' + tandemMult().toFixed(2); }
+    }
+    /* cleave -> quick-draw window: faster, tighter, heavier next shot */
+    var fopts = null;
+    if (S.sw && S.sw.quickT > 0) {
+      fopts = { spreadMult: 0.55, kbMult: 1.3 };
+      dmgMul *= 1.25; S.sw.quickShots = (S.sw.quickShots || 0) + 1; S.sw.quickT = 0; S.sw.cueT = 0.7; S.sw.lastCue = 'QUICK-DRAW SHOT';
+    }
     S.gv.sinceShot = 0;
     P.shootCd = gun.cooldown;
-    fireGunVolley(gun, vobj, bh, false, dmgMul);
+    fireGunVolley(gun, vobj, bh, false, dmgMul, fopts);
     if (bh.burst && bh.burst.count > 1) S.gv.burst = { left: (bh.burst.count | 0) - 1, t: bh.burst.intervalSec || 0.08, interval: bh.burst.intervalSec || 0.08, gun: S.gun };
     if (bh.heatPerShot) {
       S.gv.heat += bh.heatPerShot;
@@ -3183,6 +3483,7 @@
     var P = S.P; if (!P || P.inv > 0 || P.iframe > 0 || S.phase !== 'play') return;
     P.hearts = Math.max(0, P.hearts - dmg); P.inv = 1.15; S.shake = Math.max(S.shake, 4); S.flash = Math.max(S.flash, 0.12);
     if (S.gv) S.gv.streak = 0;
+    weaveClearHeavy();
     sfx('burn'); emit(P.x, P.y - 4, 10, { cols: ['#c1121f', '#ff6b6b', '#efe3c6'], speed: 70, up: 20, g: 120, life: 0.45 });
     if (hazard) { setMsg('THE HAZARD BURNS!', 1.2); P.x = P.safeX; P.y = P.safeY; }
     else { var d = dist(P.x, P.y, sx, sy) || 1; P.kx = (P.x - sx) / d * 150; P.ky = (P.y - sy) / d * 150; }
@@ -3201,6 +3502,15 @@
         if (p.cd > 0) continue;
         if (gd < 34 && gd > 0.5) { p.x += gdx / gd * 86 * tick; p.y += gdy / gd * 86 * tick; }
         if (gd < 13) { room.pickups.splice(i, 1); pickGunPickup(room, p); }
+        continue;
+      }
+      if (p.type === 'sword') {
+        if (p.cd > 0) p.cd = Math.max(0, p.cd - tick);
+        var sdx = P.x - p.x, sdy = (P.y - 2) - p.y, sd = Math.hypot(sdx, sdy);
+        if (p.armed === false) { if (sd > 26) p.armed = true; else continue; }
+        if (p.cd > 0) continue;
+        if (sd < 34 && sd > 0.5) { p.x += sdx / sd * 86 * tick; p.y += sdy / sd * 86 * tick; }
+        if (sd < 13) { room.pickups.splice(i, 1); pickSwordPickup(room, p); }
         continue;
       }
       var dx = P.x - p.x, dy = (P.y - 2) - p.y, d = Math.hypot(dx, dy);
@@ -3243,7 +3553,8 @@
         sh.used = true; S.P.hearts = S.P.maxHp; sfx('chest'); S.flash = Math.max(S.flash, 0.08);
         emit(sh.x, sh.y - 8, 22, { cols: ['#ffd166', '#ff8a1c', '#fff6d8'], speed: 60, up: 36, g: 30, life: 0.8, big: true });
         var sf = findDrop('shrine', sh.x + 26, sh.y + 12);
-        setMsg(sf ? 'RESTED - A GUN FOUND: ' + sf.name : 'RESTED - HEARTS RESTORED', 1.9);
+        var ssf = findSwordDrop('shrine', sh.x - 26, sh.y + 12);
+        setMsg(sf ? 'RESTED - A GUN FOUND: ' + sf.name : ssf ? 'RESTED - A BLADE FOUND: ' + ssf.name : 'RESTED - HEARTS RESTORED', 1.9);
       }
     } else if (it.type === 'door') { S.lockMsgT = 0; bumpLock(S.room, it.dir); }
     else if (it.type === 'cover') flipCover(it.prop);
@@ -3357,7 +3668,9 @@
             if (d < (e.kind === 'captain' ? 34 : 28) && e.cd <= 0) { e.state = 'wind'; e.stT = e.kind === 'captain' ? 0.42 : 0.34; e.tx = ux; e.ty = uy; }
           }
         }
-        if (P.inv <= 0 && P.iframe <= 0 && d < e.r + 8) hurtPlayer(1, e.x, e.y);
+        if (P.inv <= 0 && P.iframe <= 0 && d < e.r + 8) {
+          if (!(P.parryT > 0 && (e.state === 'lunge' || e.state === 'wind') && doParry(e.x, e.y, null, e))) hurtPlayer(1, e.x, e.y);
+        }
       } else if (e.kind === 'marksman') {
         if (e.state === 'aim') {
           e.stT -= dt;
@@ -3375,7 +3688,9 @@
           else if (d > 156) moveMob(e, ux * eSpd * dt, uy * eSpd * dt);
           else { var sgn = (Math.floor(e.bob) & 1) ? 1 : -1; moveMob(e, -uy * sgn * eSpd * 0.95 * dt, ux * sgn * eSpd * 0.95 * dt); }
         }
-        if (P.inv <= 0 && P.iframe <= 0 && d < e.r + 7) hurtPlayer(1, e.x, e.y);
+        if (P.inv <= 0 && P.iframe <= 0 && d < e.r + 7) {
+          if (!(P.parryT > 0 && (e.state === 'lunge' || e.state === 'wind') && doParry(e.x, e.y, null, e))) hurtPlayer(1, e.x, e.y);
+        }
       } else if (e.kind === 'runner') {
         e.fuse -= dt;
         if (Math.random() < dt * 20) emit(e.x + (Math.random() * 8 - 4), e.y - 14, 1, { cols: ['#ffd166', '#ff8a1c', '#fff6d8'], speed: 22, up: 28, g: 60, life: 0.3 });
@@ -3477,7 +3792,8 @@
       if (!dead) {
         var db = dist(b.x, b.y, P.x, P.y - 3);
         if (db < 9) {
-          if (P.iframe > 0) {
+          if (P.parryT > 0 && doParry(b.x, b.y, b, null)) { dead = true; }
+          else if (P.iframe > 0) {
             /* dive-roll i-frames: the orb passes straight through the tuck */
             if (P.iframeSavesV !== b) { P.iframeSaves++; P.iframeSavesV = b; emit(b.x, b.y, 5, { cols: ['#fff6d8', '#bfe8fb', '#d4a84f'], speed: 44, g: 0, life: 0.24 }); }
           } else if (P.inv <= 0) { hurtPlayer(1, b.x, b.y); dead = true; }
@@ -3580,6 +3896,11 @@
     if (P.gunKick > 0) P.gunKick = Math.max(0, P.gunKick - dt);
     if (P.gunFlash > 0) P.gunFlash = Math.max(0, P.gunFlash - dt);
     if (P.sightT > 0) P.sightT = Math.max(0, P.sightT - dt);
+    if (P.parryT > 0) P.parryT = Math.max(0, P.parryT - dt);
+    if (!S.sw) resetSwordState();
+    if (S.sw.riposteT > 0) S.sw.riposteT = Math.max(0, S.sw.riposteT - dt);
+    if (S.sw.quickT > 0) S.sw.quickT = Math.max(0, S.sw.quickT - dt);
+    if (S.sw.cueT > 0) S.sw.cueT = Math.max(0, S.sw.cueT - dt);
     tickGunVariant(dt);
     for (var tr = P.trail.length - 1; tr >= 0; tr--) { P.trail[tr].t -= dt; if (P.trail[tr].t <= 0) P.trail.splice(tr, 1); }
     if (P.digT > 0) {
@@ -3895,6 +4216,25 @@
       }
       return;
     }
+    if (pk.type === 'sword') {
+      var sr = swordSkinRamp(pk.sword);
+      dithDiscA(g, pk.dropped ? '#c8b89a' : BRASS, pk.x, py + 3, 13, 3);
+      ring(g, pk.x, py + 3, 12, 11, pk.dropped ? '#c8b89a' : BRASS_L);
+      R(g, OUT, pk.x - 12, py - 7, 24, 15); R(g, '#1c1510', pk.x - 11, py - 6, 22, 13);
+      R(g, pk.dropped ? '#5a4a38' : BRASS_D, pk.x - 11, py - 6, 22, 1);
+      if (window.SwordVariants) SwordVariants.draw(g, pk.sword, pk.x - 9, py - 5, 1, { ramp: [sr.l, sr.d, sr.b, sr.h] });
+      if (!pk.dropped) { PX(g, '#fff6d8', pk.x - 13, py - 9); PX(g, BRASS_L, pk.x + 12, py - 9); }
+      if (window.SwordVariants) {
+        var svv = SwordVariants.get(pk.sword);
+        if (svv) {
+          var sline = SwordVariants.familyTag(svv) + ' ' + SwordVariants.hudSummary(svv), stw = Art.textWidth(sline) + 8;
+          var stx = clamp(Math.round(pk.x - stw / 2), 4, W - stw - 4), sty0 = clamp(py - 25, 4, H - 14);
+          R(g, 'rgba(12,9,7,0.84)', stx, sty0, stw, 12); R(g, BRASS, stx, sty0, stw, 1); R(g, OUT, stx, sty0 + 12, stw, 1);
+          text(g, sline, stx + 4, sty0 + 2, { color: 'gold', shadow: null });
+        }
+      }
+      return;
+    }
     if (pk.type === 'coin') { R(g, OUT, pk.x - 4, py - 4, 8, 8); R(g, BRASS_D, pk.x - 3, py - 3, 6, 6); R(g, BRASS, pk.x - 2, py - 2, 4, 4); R(g, BRASS_L, pk.x - 2, py - 2, 2, 2); }
     else if (pk.type === 'ammo') { R(g, OUT, pk.x - 5, py - 4, 10, 8); R(g, '#4a525a', pk.x - 4, py - 3, 8, 6); R(g, '#9aa7b2', pk.x - 3, py - 2, 4, 2); R(g, BRASS, pk.x - 1, py, 3, 2); PX(g, BRASS_L, pk.x, py); }
     else { R(g, OUT, pk.x - 4, py - 4, 8, 8); R(g, '#c1121f', pk.x - 3, py - 3, 6, 6); R(g, '#e2443a', pk.x - 2, py - 2, 2, 2); R(g, '#6f9a4a', pk.x, py - 5, 2, 2); PX(g, '#ffd166', pk.x - 1, py - 3); }
@@ -4171,7 +4511,7 @@
     }
     /* sword arcs */
     for (i = 0; i < S.slashes.length; i++) {
-      var sl = S.slashes[i], sp2 = 1 - sl.t / sl.dur, ang = Math.atan2(sl.dy, sl.dx), R0 = 44 - (1 - sp2) * 6, a0 = ang - 1.15 + sp2 * 0.5, a1 = ang + 1.15 - sp2 * 0.5;
+      var sl = S.slashes[i], sp2 = 1 - sl.t / sl.dur, ang = Math.atan2(sl.dy, sl.dx), R0 = (sl.reach || 44) - (1 - sp2) * 6, span = Math.max(0.6, Math.acos(clamp(sl.arc === undefined ? 0.32 : sl.arc, -1, 1))), a0 = ang - span + sp2 * 0.5, a1 = ang + span - sp2 * 0.5;
       for (var ri = 0; ri < 3; ri++) {
         var rr2 = R0 - ri * 6 - (1 - sp2) * 9;
         if (rr2 < 8) continue;
@@ -4470,6 +4810,10 @@
     R(g, BRASS_D, hx + 1, hy + 1, hw - 2, 1); R(g, BRASS, hx + 1, hy + 2, hw - 2, 1); R(g, BRASS_L, hx + 2, hy + 2, 46, 1);
     R(g, '#5a4520', hx + 1, hy + hh - 2, hw - 2, 1);
     R(g, OUT, hx + 1, hy + 14, hw - 2, 1); R(g, '#3a2d20', hx + 1, hy + 15, hw - 2, 1);
+    /* recessed row dividers: gun strip / gun footer / sword strip / sword cue + tandem footer */
+    R(g, OUT, hx + 1, hy + 33, hw - 2, 1); R(g, '#3a2d20', hx + 1, hy + 34, hw - 2, 1);
+    R(g, OUT, hx + 1, hy + 46, hw - 2, 1); R(g, '#3a2d20', hx + 1, hy + 47, hw - 2, 1);
+    R(g, OUT, hx + 1, hy + 61, hw - 2, 1); R(g, '#3a2d20', hx + 1, hy + 62, hw - 2, 1);
     PX(g, BRASS_L, hx + 3, hy + 3); PX(g, BRASS_L, hx + hw - 4, hy + 3);
     PX(g, BRASS_D, hx + 3, hy + hh - 3); PX(g, BRASS_D, hx + hw - 4, hy + hh - 3);
     /* row 1: hearts + gold */
@@ -4505,10 +4849,30 @@
         var hline = GunVariants.familyTag(vv) + ' ' + GunVariants.hudSummary(vv);
         var maxW = hw - 12 - (meter ? Art.textWidth(meter) + 8 : 0);
         while (hline.length > 4 && Art.textWidth(hline) > maxW) hline = hline.slice(0, -1);
-        text(g, hline, hx + 5, hy + 34, { color: 'teal', shadow: 'dark' });
-        if (meter) text(g, meter, hx + hw - 5, hy + 34, { align: 'right', color: S.gv && S.gv.overheatT > 0 ? 'red' : 'gold', shadow: 'dark' });
+        text(g, hline, hx + 5, hy + 36, { color: 'teal', shadow: 'dark' });
+        if (meter) text(g, meter, hx + hw - 5, hy + 36, { align: 'right', color: S.gv && S.gv.overheatT > 0 ? 'red' : 'gold', shadow: 'dark' });
       }
     }
+    /* row 4: active sword variant strip - blade sprite, name badge, family tag */
+    var swp = swordSpec(S.sword), swv = swordVariantNow(), swr = swordSkinRamp(S.sword), sw = S.sw || {};
+    if (window.SwordVariants) SwordVariants.draw(g, S.sword, hx + 5, hy + 48, 1, { ramp: [swr.l, swr.d, swr.b, swr.h] });
+    else { R(g, '#c5d0d8', hx + 5, hy + 52, 15, 2); R(g, BRASS, hx + 4, hy + 49, 2, 8); }
+    var swname = swp.short || swp.name;
+    if (window.Art && Art.textWidth) { while (swname.length > 2 && Art.textWidth(swname) > 92) swname = swname.slice(0, -1); }
+    text(g, swname, hx + 28, hy + 50, { color: sw.riposteT > 0 ? 'bone' : 'gold', shadow: 'dark' });
+    if (swv && window.SwordVariants) text(g, SwordVariants.familyTag(swv), hx + hw - 6, hy + 50, { align: 'right', color: 'teal', shadow: 'dark' });
+    /* row 5: parry / combo cue (left) + tandem weave meter (right) */
+    var scue = '', scol = 'teal';
+    if (sw.cueT > 0 && sw.lastCue) { scue = sw.lastCue; scol = 'gold'; }
+    else if (sw.riposteT > 0) { scue = 'RIPOSTE WINDOW'; scol = 'gold'; }
+    else if (sw.quickT > 0) { scue = 'QUICK-DRAW'; scol = 'gold'; }
+    else if (swv && window.SwordVariants) scue = swp.familyTag + ' ' + SwordVariants.hudSummary(swv);
+    else scue = swp.name + ' READY';
+    var tchip = 'TND ' + (sw.tandem || 0) + '/' + (sw.tandemMax || 4), tndCol = (sw.tandem || 0) > 0 ? 'gold' : 'steel';
+    var scmax = hw - 12 - Art.textWidth(tchip) - 6;
+    while (scue.length > 4 && Art.textWidth(scue) > scmax) scue = scue.slice(0, -1);
+    text(g, scue, hx + 5, hy + 64, { color: scol, shadow: 'dark' });
+    text(g, tchip, hx + hw - 5, hy + 64, { align: 'right', color: tndCol, shadow: 'dark' });
     drawMinimap(g);
     /* tiny top-corner room toast that fades out */
     if (S.toastT > 0 && S.toast) {
@@ -4739,6 +5103,7 @@
       text(ctx, S.questName || '', 6, 20, { color: 'steel', shadow: 'dark' });
       text(ctx, 'ROOM ' + countCleared() + '/' + (S.graph ? S.graph.count : 0), 6, 32, { color: 'bone', shadow: 'dark' });
       text(ctx, 'GUN ' + (gunSpec(S.gun).short || gunSpec(S.gun).name), 6, 44, { color: 'gold', shadow: 'dark' });
+      text(ctx, 'BLADE ' + (swordSpec(S.sword).short || swordSpec(S.sword).name), 6, 56, { color: 'gold', shadow: 'dark' });
     }
     drawControls(ctx, L);
   }
@@ -4760,17 +5125,24 @@
     return q.x >= b.x - 4 && q.x <= b.x + b.w + 4 && q.y >= b.y - 4 && q.y <= b.y + b.h + 4;
   }
   function inRect(x, y, r) { return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h; }
-  /* HUD weapon strip doubles as the touch gun-switch target; padded to stay >= 44x44 CSS px in both views */
-  function hudTapRect(L) {
-    if (!L) L = layout();
-    var pad = 6;
-    if (L.mode === 'portrait') return { x: Math.max(0, HUD.x - pad), y: 0, w: HUD.w + pad * 2, h: Math.max(HUD.h + pad * 2, 60) };
-    var tx = L.ox + Math.max(0, HUD.x - pad) * (L.gs || 1), ty = L.oy + Math.max(0, HUD.y - pad) * (L.gs || 1);
-    return { x: tx, y: ty, w: (HUD.w + pad * 2 - Math.max(0, pad - HUD.x)) * (L.gs || 1), h: (HUD.h + pad * 2 - Math.max(0, pad - HUD.y)) * (L.gs || 1) };
+  /* HUD weapon strip splits into two thumb targets: left half cycles the gun, right half cycles the blade.
+     Both rects stay >= 44x44 CSS px in every layout and never overlap each other. */
+  var HUDTAP_GUN = { x: HUD.x - 4, y: HUD.y - 4, w: 96, h: HUD.h + 8 };
+  var HUDTAP_SWORD = { x: HUD.x + 95, y: HUD.y - 4, w: HUD.w - 95 + 4, h: HUD.h + 8 };
+  function hudBufRect(br, L) {
+    if (L.mode === 'portrait') return { x: br.x, y: br.y, w: br.w, h: br.h };
+    var gs = L.gs || 1;
+    return { x: L.ox + br.x * gs, y: L.oy + br.y * gs, w: br.w * gs, h: br.h * gs };
   }
+  function hudTapRect(L) { if (!L) L = layout(); return hudBufRect(HUDTAP_GUN, L); }
+  function hudSwordTapRect(L) { if (!L) L = layout(); return hudBufRect(HUDTAP_SWORD, L); }
   function hudGunHit(p, L) {
     if (!S.open || S.phase !== 'play') return false;
     return inRect(p.x, p.y, hudTapRect(L));
+  }
+  function hudSwordHit(p, L) {
+    if (!S.open || S.phase !== 'play') return false;
+    return inRect(p.x, p.y, hudSwordTapRect(L));
   }
   /* Pointer position -> room-buffer world position (portrait view is a 2x zoom of a 240x320 slice). */
   function worldPoint(p, L) {
@@ -4816,7 +5188,8 @@
     }
     var hit = hitControl(p.x, p.y);
     if (!hit) {
-      if (hudGunHit(p, L)) { S.ptr[id].role = 'gun'; cycleGun(1); }
+      if (hudSwordHit(p, L)) { S.ptr[id].role = 'sword'; cycleSword(1); }
+      else if (hudGunHit(p, L)) { S.ptr[id].role = 'gun'; cycleGun(1); }
       else S.ptr[id].role = 'none';
       return;
     }
@@ -4892,6 +5265,8 @@
     } else if (code === 'Space' || code === 'ShiftLeft' || code === 'ShiftRight') {
       /* [ROLL] desktop trigger: committed 360-degree dive-roll along the movement vector */
       e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) startRoll(moveVec());
+    } else if (code === 'KeyR') {
+      e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) cycleSword(1);
     } else if (code === 'KeyZ' || code === 'KeyJ') {
       e.preventDefault(); e.stopImmediatePropagation(); S.fireKey = true; if (!e.repeat) tryShoot();
     } else if (code === 'KeyC' || code === 'KeyK') {
@@ -4983,11 +5358,18 @@
       gunAccent: gunSkinRamp(S.gun).accent || '', ownedGunVariants: (window.GunVariants ? GunVariants.owned().slice() : []),
       gunPickups: r ? r.pickups.filter(function (p) { return p.type === 'gun'; }).map(function (p) { return { gun: p.gun, x: Math.round(p.x), y: Math.round(p.y), cd: +((p.cd || 0)).toFixed(2), armed: p.armed !== false, dropped: !!p.dropped, source: p.source || '' }; }) : [],
       lastDrop: S.lastDrop || null,
+      sword: S.sword, swordBase: swordSpec(S.sword).id, swordVariant: swordSpec(S.sword).variant, swordName: swordSpec(S.sword).name, swordBadge: swordSpec(S.sword).short,
+      swordFamily: swordSpec(S.sword).family, swordFamilyTag: swordSpec(S.sword).familyTag, swordMechanic: swordSpec(S.sword).mechanic,
+      swordSpec: (function () { var ss = swordSpec(S.sword); return { id: ss.id, num: ss.num, dmg: ss.dmg, finDmg: ss.finDmg, reach: ss.reach, arc: ss.arc, cd: ss.cd, atkDur: ss.atkDur, kb: ss.kb, finKb: ss.finKb, parryWindow: ss.parryWindow, riposteWindow: ss.riposteWindow, riposteMult: ss.riposteMult, guardBreak: ss.guardBreak, propMult: ss.propMult, detonateMult: ss.detonateMult, cleaveTargets: ss.cleaveTargets, cleaveFalloff: ss.cleaveFalloff, lungeDist: ss.lungeDist || 0, lungePierce: ss.lungePierce || 0, finisherMult: ss.finisherMult || 1, comboWindow: ss.comboWindow || 0.58, parryShock: ss.parryShock || null, base: ss.baseStats }; })(),
+      sw: S.sw ? { tandem: S.sw.tandem || 0, tandemMax: S.sw.tandemMax || 4, chain: S.sw.chain || 0, last: S.sw.last || '', parryT: +((S.P && S.P.parryT) || 0).toFixed(3), riposteT: +(S.sw.riposteT || 0).toFixed(3), quickT: +(S.sw.quickT || 0).toFixed(3), cue: S.sw.lastCue || '', cueT: +(S.sw.cueT || 0).toFixed(2), parries: S.sw.parries || 0, riposteHits: S.sw.riposteHits || 0, primes: S.sw.primes || 0, detonations: S.sw.detonations || 0, quickShots: S.sw.quickShots || 0, tandemFinishers: S.sw.tandemFinishers || 0, cleaveHits: S.sw.cleaveHits || 0, lungeHits: S.sw.lungeHits || 0, guardBreaks: S.sw.guardBreaks || 0, lastParry: S.sw.lastParry || null, combo: (S.P && S.P.combo) || 0 } : null,
+      swordPickups: r ? r.pickups.filter(function (p) { return p.type === 'sword'; }).map(function (p) { return { sword: p.sword, x: Math.round(p.x), y: Math.round(p.y), cd: +((p.cd || 0)).toFixed(2), armed: p.armed !== false, dropped: !!p.dropped, source: p.source || '' }; }) : [],
+      lastSwordDrop: S.lastSwordDrop || null, ownedSwordVariants: (window.SwordVariants ? SwordVariants.owned().slice() : []),
+      swordRamp: (function () { var sr2 = swordSkinRamp(S.sword); return [sr2.l, sr2.d, sr2.b, sr2.h]; })(),
       gunSkin: gunSkinRamp(S.gun).skin, gunRamp: (function () { var rr2 = gunSkinRamp(S.gun); return [rr2.l, rr2.d, rr2.b, rr2.h]; })(),
       gunSpec: (function () { var gg = gunSpec(S.gun); return { id: gg.id, num: gg.num, cooldown: gg.cooldown, speed: gg.speed, dmg: gg.dmg, pellets: gg.pellets, spread: gg.spread, life: gg.life, kb: gg.kb, propDmg: gg.propDmg, sight: gg.sight, cost: gg.cost }; })(),
       shootCd: P ? +P.shootCd.toFixed(3) : 0, gunKick: P ? +P.gunKick.toFixed(3) : 0, gunFlash: P ? +P.gunFlash.toFixed(2) : 0,
       telegraph: (function () { if (!P || !r) return { on: false, len: 0 }; var ap = aimPoint(r, P); var sl = sightline(r, P, ap.x, ap.y); return { on: sl.on, len: sl.len }; })(),
-      hud: { x: HUD.x, y: HUD.y, w: HUD.w, h: HUD.h }, hudTap: hudTapRect(L),
+      hud: { x: HUD.x, y: HUD.y, w: HUD.w, h: HUD.h }, hudTap: hudTapRect(L), hudSwordTap: hudSwordTapRect(L),
       player: P ? { x: Math.round(P.x), y: Math.round(P.y), fx: +P.fx.toFixed(3), fy: +P.fy.toFixed(3), kx: +P.kx.toFixed(1), ky: +P.ky.toFixed(1) } : null,
       aim: P ? { x: +P.ax.toFixed(3), y: +P.ay.toFixed(3), mode: S.aimMode, hold: !!S.aim.hold, auto: !!(S.aim.hold && S.aim.auto), drag: !!(S.aim.hold && S.aim.drag) } : null,
       iframe: P ? +P.iframe.toFixed(3) : 0, recover: P ? +P.rec.toFixed(3) : 0, rollCount: P ? P.rollCount : 0, iframeSaves: P ? P.iframeSaves : 0,
@@ -5143,6 +5525,17 @@
     gun: function () { return S.gun; }, setGun: setGun, dropGun: dropGun, dropFind: findDrop,
     variants: function () { return window.GunVariants ? GunVariants.VARIANTS.slice() : []; },
     ownedVariants: function () { return window.GunVariants ? GunVariants.owned().slice() : []; },
+    /* co-primary blade API + verification hooks */
+    setSword: setSword, cycleSword: cycleSword, dropSword: function (id, x, y) { if (!S.open || !S.room || !S.P) return null; var eq = eqSwordId(id); var pk = swordPickupAt(eq, x === undefined ? S.P.x + 6 : x, y === undefined ? S.P.y + 2 : y, { cd: 0, source: 'test' }); return pk ? { sword: pk.sword, x: Math.round(pk.x), y: Math.round(pk.y) } : null; },
+    dropSwordFind: findSwordDrop,
+    swords: function () { return SWORD_ORDER.map(function (id) { var s = swordSpec(id); return { id: s.id, name: s.name, num: s.num, role: s.role, dmg: s.dmg, reach: s.reach, arc: s.arc, cd: s.cd, parryWindow: s.parryWindow }; }); },
+    swordVariants: function () { return window.SwordVariants ? SwordVariants.VARIANTS.slice() : []; },
+    ownedSwordVariants: function () { return window.SwordVariants ? SwordVariants.owned().slice() : []; },
+    swSlash: function () { if (S.phase !== 'play' || !S.P) return null; trySlash(); return S.sw ? { combo: S.P.combo, riposteT: +(S.sw.riposteT || 0).toFixed(2), quickT: +(S.sw.quickT || 0).toFixed(2) } : null; },
+    swSetCombo: function (n) { if (!S.P) return 0; S.P.combo = Math.max(0, Math.min(2, (n | 0) - 1)); S.P.comboT = (n | 0) >= 2 ? 5 : 0; return S.P.combo; },
+    swHit: function (i, dmg, fin) { var e = S.room && S.room.enemies[i]; if (!e || e.dead) return null; var sp = swordSpec(S.sword), b = e.hp; var real = swordHitEnemy(e, dmg === undefined ? sp.dmg : dmg, 0, -1, 90, sp, { fin: !!fin }); return { before: b, after: e.hp, dealt: +(b - e.hp).toFixed(3), dead: !!e.dead, real: +real.toFixed(3), detonations: S.sw.detonations, riposteHits: S.sw.riposteHits, guardBreaks: S.sw.guardBreaks, tandemFinishers: S.sw.tandemFinishers }; },
+    swSetStatus: function (i, st) { var e = S.room && S.room.enemies[i]; if (!e) return false; st = st || {}; ['burnT', 'burnDps', 'chillT', 'chillSlow', 'soakedT', 'tarT', 'markT', 'markMult', 'dazeT', 'oilT', 'armorShred'].forEach(function (k) { if (st[k] !== undefined) e[k] = st[k]; }); return true; },
+    swParryNow: function () { if (!S.P || !S.open) return null; if (S.sw) S.sw.parryRewarded = false; S.P.parryT = Math.max(S.P.parryT || 0, 0.2); var ok = doParry(S.P.x + 10, S.P.y, null, null); return { ok: ok, sw: info().sw }; },
     /* Verification hooks for variant mechanics (deterministic dummy targets and hit/fire probes). */
     gvEnemies: function () { var r = S.room; if (!r) return []; return r.enemies.map(function (e, i) { return { i: i, kind: e.kind, variant: e.variant, x: Math.round(e.x), y: Math.round(e.y), hp: e.hp, maxHp: e.maxHp, dead: !!e.dead, burnT: +(e.burnT || 0).toFixed(2), burnDps: e.burnDps || 0, chillT: +(e.chillT || 0).toFixed(2), chillSlow: e.chillSlow || 0, soakedT: +(e.soakedT || 0).toFixed(2), tarT: +(e.tarT || 0).toFixed(2), dazeT: +(e.dazeT || 0).toFixed(2), markT: +(e.markT || 0).toFixed(2), oilT: +(e.oilT || 0).toFixed(2), armorShred: +(e.armorShred || 0).toFixed(2), kx: Math.round(e.kx || 0), ky: Math.round(e.ky || 0) }; }).filter(function (o) { return !o.dead; }); },
     gvSpawn: function (x, y, hp, variant) { var r = S.room; if (!r) return -1; var e = makeEnemy('grunt', variant || 'normal', x, y, function () { return 0.5; }); e.spawnT = 0; e.state = 'idle'; e.hp = hp || 20; e.maxHp = hp || 20; r.enemies.push(e); return r.enemies.length - 1; },

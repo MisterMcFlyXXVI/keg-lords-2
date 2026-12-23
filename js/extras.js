@@ -24,7 +24,9 @@
       field: { found: {}, taken: {}, stash: {}, tale: {}, firsts: {} },
       grog: 0, mateTune: 0, treasure: {},
       /* gun variant history ledger (ids from js/gunvariants.js) */
-      ownedGunVariants: [], gunFindSeq: 0
+      ownedGunVariants: [], gunFindSeq: 0,
+      /* sword variant history ledger (ids from js/swordvariants.js) */
+      ownedSwordVariants: [], swordFindSeq: 0
     };
   }
   function merge(base, d) {

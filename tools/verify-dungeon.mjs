@@ -1190,6 +1190,393 @@ async function runView(browser, view, baseUrl) {
       await waitFor(() => !window.Dungeon.active(), null, 5000);
     }
 
+    /* ---------- 6e. Sword/gun parity: 45-blade catalog, Weaponsmith/Armory surfaces, drop-swap, parry->shot weave, prime->cleave, tandem meter ---------- */
+    {
+      const src = {
+        dungeon: fs.readFileSync(path.join(ROOT, 'js', 'dungeon.js'), 'utf8'),
+        raid: fs.readFileSync(path.join(ROOT, 'js', 'fortraid.js'), 'utf8'),
+        commend: fs.readFileSync(path.join(ROOT, 'js', 'commend.js'), 'utf8')
+      };
+      const findSrc = { chest: /SwordVariants\.grantFind\('chest'/.test(src.dungeon), shrine: /findSwordDrop\('shrine'/.test(src.dungeon), vault: /findSwordDrop\('vault'/.test(src.dungeon), raid: /SwordVariants\.grantFind\('raid'/.test(src.raid), commend: /SwordVariants\.grantFind\('commendation'/.test(src.commend) };
+      check('blade find sources wired: chests, shrines, vaults, raid wins, commendations (co-primary with guns)',
+        findSrc.chest && findSrc.shrine && findSrc.vault && findSrc.raid && findSrc.commend, JSON.stringify(findSrc));
+      const cat = await page.evaluate(() => {
+        const SV = SwordVariants, counts = {}, finds = {}, shopIds = {}, fam = {}, stamps = {}, keys = {};
+        SV.BASES.forEach((b) => { counts[b] = SV.byBase(b).length; finds[b] = SV.byBase(b).filter((v) => v.find).length; shopIds[b] = SV.shopStock(b).map((v) => v.id); fam[b] = {}; SV.byBase(b).forEach((v) => { fam[b][v.family] = (fam[b][v.family] || 0) + 1; }); });
+        SV.VARIANTS.forEach((v) => { Object.keys(v.behavior || {}).forEach((k) => { keys[k] = (keys[k] || 0) + 1; }); });
+        Object.keys(SV.FAMILY).forEach((k) => { const list = SV.VARIANTS.filter((v) => v.family === k); stamps[k] = list.length > 0 && list.every((v) => SV.stampRects(v.id).length >= 1 && SV.iconRects(v.id).stamp.length >= 1); });
+        const unk = SV.resolve('dragon_slayer_9000');
+        const modKeys = SV.VARIANTS.every((v) => Object.keys(v.mods || {}).sort().join(',') === 'dmgMult,parryMult,reachMult,speedMult');
+        const fieldsOk = SV.VARIANTS.every((v) => !!v.family && !!SV.FAMILY[v.family] && v.mods && v.behavior && typeof v.mechanic === 'string' && v.mechanic.length > 3 && !!SV.hudSummary(v) && !!SV.familyTag(v));
+        const specKeys = SV.VARIANTS.map((v) => JSON.stringify({ b: v.base, f: v.family, m: v.mods, be: v.behavior, t: v.mechanic }));
+        const findBeh = SV.FINDS.map((v) => JSON.stringify(v.behavior)), findMech = SV.FINDS.map((v) => v.mechanic);
+        const shopDesc = SV.VARIANTS.filter((v) => v.shop).every((v) => /K-11 HIDEOUT ARMORY AND OUTPOST WEAPONSMITHS/.test(v.desc));
+        const findDesc = SV.VARIANTS.filter((v) => v.find).every((v) => /CHESTS, SHRINES, VAULTS, RAIDS OR COMMENDATIONS/.test(v.desc));
+        if (!Town.STORES.weapons) Town.build();
+        const st = Town.STORES.weapons, tab = st.tabs.find((t) => t.id === 'swords');
+        const items = tab ? tab.items : [];
+        const ownedBefore = SV.owned().slice();
+        const bos = items.find((i) => i.id === 'sv_bosuns_riposte');
+        const blocked = bos ? bos.equip() : null, blockMsg = bos ? bos.equipMsg : '';
+        const gb = items.find((i) => i.id === 'sv_masters_guardbreaker');
+        Crew.addPersonal(5000);
+        const gold0 = Crew.personal();
+        let buyMsg = '', bought = false;
+        if (gb) { const r = gb.buy(); buyMsg = r.msg || ''; bought = SV.isOwned('masters_guardbreaker'); }
+        const buyFind = items.find((i) => i.id === 'sv_' + SV.FINDS[0].id);
+        const findTry = buyFind ? buyFind.buy() : null;
+        return {
+          total: SV.VARIANTS.length, counts, finds, shopIds, fam, stamps, keys, modKeys, fieldsOk,
+          unk: { id: unk.id, base: unk.base, variant: !!unk.variant, fallback: !!unk.fallback },
+          legacy: [SV.resolve('saber').base, SV.resolve('sword_cleaver').base, SV.resolve('rapier').base],
+          sig: { specs: specKeys.length, specUnique: new Set(specKeys).size, finds: SV.FINDS.length, behUnique: new Set(findBeh).size, mechUnique: new Set(findMech).size },
+          descOk: shopDesc && findDesc,
+          tabs: st.tabs.map((t) => ({ id: t.id, name: t.name })),
+          stock: { items: items.length, base: items.filter((i) => /^sword_/.test(i.id)).length, shop: items.filter((i) => i.variantId && i.shop).map((i) => i.variantId), finds: items.filter((i) => i.variantId && i.find).length, prices: items.filter((i) => i.variantId && i.shop).map((i) => i.price) },
+          outpost: { ownedBefore: ownedBefore.length, blocked: blocked, blockMsg: blockMsg, bought: bought, buyMsg: buyMsg, goldDelta: gold0 - Crew.personal(), eq: (Extras.S().town.eq || {}).sword, findTry: findTry ? findTry.ok : null, findMsg: findTry ? findTry.msg : '' }
+        };
+      });
+      const wantShop = {
+        cutlass: ['deckhands_iron_cutlass', 'bosuns_riposte', 'masters_guardbreaker'],
+        saber: ['quartermasters_saber', 'duelists_riposte', 'admirals_guardbreaker'],
+        cleaver: ['boarding_cleaver', 'breachers_riposte', 'admirals_breach_cleaver']
+      };
+      const basesOk = ['cutlass', 'saber', 'cleaver'].every((b) => cat.counts[b] === 15 && cat.finds[b] === 12 && cat.shopIds[b].join(',') === wantShop[b].join(',') && cat.shopIds[b].length === 3);
+      check('SWORD_VARIANTS catalog: 45 blades = 15 per base (3 shop + 12 finds) with explicit family/mods/behavior/mechanic on every entry',
+        cat.total === 45 && basesOk && cat.fieldsOk && cat.descOk,
+        'total=' + cat.total + ' counts=' + JSON.stringify(cat.counts) + ' finds=' + JSON.stringify(cat.finds) + ' shop=' + JSON.stringify(cat.shopIds) + ' fields=' + cat.fieldsOk + ' desc=' + cat.descOk);
+      const wantQuota = { baseline: 3, cleave_arc:2, lunge_pierce:2, parry_shock:2, prime_detonate:2, knockback_keg:2, streak_finisher:2 };
+      check('sword family quotas per base: 3 shop baselines + 2 each cleave/arc, lunge/pierce, parry/shock, prime/detonate, knockback/keg, streak/finisher',
+        ['cutlass', 'saber', 'cleaver'].every((b) => Object.keys(wantQuota).every((k) => cat.fam[b][k] === wantQuota[k])), JSON.stringify(cat.fam));
+      check('hand-authored blade signatures: 45/45 unique specs, 36/36 unique find behaviors and mechanics; blade mods use 4 fields only (no gun mod slots)',
+        cat.sig.specs === 45 && cat.sig.specUnique === 45 && cat.sig.finds === 36 && cat.sig.behUnique === 36 && cat.sig.mechUnique === 36 && cat.modKeys,
+        JSON.stringify(cat.sig) + ' modKeys=' + cat.modKeys);
+      check('blade silhouettes: 7 family stamps present on every variant icon', Object.keys(wantQuota).every((k) => cat.stamps[k]) && Object.keys(cat.stamps).length === 7, JSON.stringify(cat.stamps));
+      check('unknown/legacy blade ids fall back safely to the cutlass / named bases',
+        cat.unk.fallback && cat.unk.id === 'cutlass' && cat.unk.base === 'cutlass' && !cat.unk.variant && cat.legacy.join(',') === 'saber,cleaver,saber', JSON.stringify(cat.unk) + ' legacy=' + cat.legacy.join(','));
+      check('Weaponsmith SWORDS tab: 48 blades (3 base + 45 variants = 9 shop + 36 finds), 9 priced shop blades, find shop-recall blocked at outpost',
+        cat.tabs[0].id === 'guns' && cat.tabs[1].id === 'swords' && cat.tabs[1].name === 'SWORDS' && cat.stock.items === 48 && cat.stock.base === 3 && cat.stock.finds === 36 && cat.stock.shop.join(',') === [].concat(wantShop.cutlass, wantShop.saber, wantShop.cleaver).join(',') && cat.stock.prices.every((p) => p > 0) && cat.outpost.blocked === false && /RECALL ONLY AT THE K-11 HIDEOUT ARMORY RACK/.test(cat.outpost.blockMsg) && cat.outpost.findTry === false && /FIND IT IN CHESTS/.test(cat.outpost.findMsg),
+        'tabs=' + cat.tabs.map((t) => t.name).join(',') + ' items=' + cat.stock.items + ' base=' + cat.stock.base + ' shop=' + cat.stock.shop.length + ' finds=' + cat.stock.finds + ' outpost=' + JSON.stringify(cat.outpost));
+      check('outpost shop sells + equips a shop blade (Master\'s Guardbreaker 1300 G) and the dungeon follows the save',
+        cat.outpost.bought && /BOUGHT AND EQUIPPED/.test(cat.outpost.buyMsg) && cat.outpost.goldDelta === 1300 && cat.outpost.eq === 'masters_guardbreaker', JSON.stringify(cat.outpost));
+      const recall = await page.evaluate(() => {
+        SwordVariants.addOwned('bosuns_riposte');
+        const o = SwordVariants.tryRecall('bosuns_riposte', 'outpost'), s = SwordVariants.tryRecall('bosuns_riposte', 'sea'), i = SwordVariants.tryRecall('bosuns_riposte', 'island');
+        const eq0 = (Extras.S().town.eq || {}).sword;
+        const h = SwordVariants.tryRecall('bosuns_riposte', 'hideout');
+        const eq1 = (Extras.S().town.eq || {}).sword;
+        Dungeon.setSword('cutlass', true);
+        return { outpost: o.ok, sea: s.ok, island: i.ok, eq0: eq0, hideout: h.ok, eq1: eq1, msg: String(o.msg || ''), eqAfterReset: (Extras.S().town.eq || {}).sword };
+      });
+      check('blade history recall is hideout-only: blocked at outpost, at sea and on islands; allowed at the K-11 Hideout armory',
+        recall.outpost === false && recall.sea === false && recall.island === false && recall.eq0 === 'masters_guardbreaker' && recall.hideout === true && recall.eq1 === 'bosuns_riposte' && /K-11 HIDEOUT/.test(recall.msg) && recall.eqAfterReset === 'cutlass', JSON.stringify(recall));
+      /* runtime weave loop in a live combat room */
+      I = await arena({ islandId: 'chicken', scenic: 'coastal_cove' }, 500);
+      await page.evaluate(() => { Dungeon.warp(Dungeon.info().targetId, true); });
+      await page.waitForTimeout(360);
+      await page.evaluate(() => { Dungeon.slay(); });
+      await page.waitForTimeout(360);
+      /* three base blade classes: distinct reach, arc, speed and parry window */
+      const bases = await page.evaluate(() => {
+        const list = Dungeon.swords();
+        Dungeon.setSword('cutlass', true); const c = Dungeon.info();
+        Dungeon.setSword('saber', true); const s = Dungeon.info();
+        Dungeon.setSword('cleaver', true); const v = Dungeon.info();
+        Dungeon.setSword('cutlass', true);
+        return { list: list, cutlass: { base: c.swordBase, name: c.swordName, reach: c.swordSpec.reach, arc: c.swordSpec.arc, cd: c.swordSpec.cd, parry: c.swordSpec.parryWindow }, saber: { base: s.swordBase, reach: s.swordSpec.reach, arc: s.swordSpec.arc, cd: s.swordSpec.cd, parry: s.swordSpec.parryWindow }, cleaver: { base: v.swordBase, reach: v.swordSpec.reach, arc: v.swordSpec.arc, cd: v.swordSpec.cd, parry: v.swordSpec.parryWindow, cleave: v.swordSpec.cleaveTargets } };
+      });
+      check('three co-primary blade classes with distinct reach/arc/speed/parry profiles: cutlass 42/0.32/0.30/0.20, saber 48/0.50/0.23/0.28, cleaver 38/0.08/0.42/0.16 (+2 cleave targets)',
+        bases.list.length === 3 && bases.cutlass.base === 'cutlass' && bases.cutlass.reach === 42 && bases.cutlass.arc === 0.32 && bases.cutlass.cd === 0.3 && bases.cutlass.parry === 0.2 && bases.saber.base === 'saber' && bases.saber.reach === 48 && bases.saber.arc === 0.5 && bases.saber.cd === 0.23 && bases.saber.parry === 0.28 && bases.cleaver.base === 'cleaver' && bases.cleaver.reach === 38 && bases.cleaver.arc === 0.08 && bases.cleaver.cd === 0.42 && bases.cleaver.parry === 0.16 && bases.cleaver.cleave === 2,
+        JSON.stringify(bases));
+      check('dungeon run defaults to the cutlass blade alongside the flintlock', I.sword === 'cutlass' && I.gun === 'flintlock' && !!I.sw && I.sw.tandem === 0 && I.sw.tandemMax === 4, 'sword=' + I.sword + ' gun=' + I.gun);
+      const pStage = await page.evaluate(() => {
+        const I0 = Dungeon.info(), p = I0.player;
+        Dungeon.gvAmmo(2); Dungeon.gvFire(true);
+        const cd0 = Dungeon.info().shootCd, ammo0 = Dungeon.info().ammo;
+        for (let k = 0; k < 5; k++) { const a = k * (Math.PI * 2 / 5) + 0.35; const sx = p.x + Math.cos(a) * 13, sy = (p.y - 3) + Math.sin(a) * 13; Dungeon.enemyShot(sx, sy, -Math.cos(a) * 70, -Math.sin(a) * 70, k % 2 ? '#ffd166' : '#c8a0ff'); }
+        const sl = Dungeon.swSlash();
+        return { cd0: +cd0.toFixed(3), ammo0: ammo0, sl: sl, orbs0: Dungeon.info().shots.length, hp0: I0.hp };
+      });
+      await page.waitForTimeout(280);
+      const pRes = await page.evaluate(() => { const Ii = Dungeon.info(); return { hp: Ii.hp, ammo: Ii.ammo, sw: Ii.sw, orbs: Ii.shots.length }; });
+      check('timed sword parry deflects an orb fan: no HP loss, orbs cleared, the parry opens a riposte window and trims the active gun reload by 120 ms',
+        pStage.cd0 > 0.12 && pStage.orbs0 >= 4 && pRes.hp === pStage.hp0 && pRes.orbs === 0 && pRes.sw.parries >= 1 && pRes.sw.lastParry && pRes.sw.lastParry.trim === 0.12 && pRes.sw.lastParry.cdAfter < pRes.sw.lastParry.cdBefore && pRes.sw.riposteT > 0.4,
+        JSON.stringify({ stage: pStage, res: { hp: pRes.hp, ammo: pRes.ammo, orbs: pRes.orbs, parries: pRes.sw.parries, lastParry: pRes.sw.lastParry, riposteT: pRes.sw.riposteT } }));
+      check('parry refunds one shell into the magazine (2 -> 3 of 8)',
+        pRes.sw.lastParry && pRes.sw.lastParry.ammoBefore === 1 && pRes.sw.lastParry.refund === 1 && pRes.sw.lastParry.ammoAfter === 2 && pRes.ammo >= 2,
+        JSON.stringify({ lastParry: pRes.sw.lastParry, ammo: pRes.ammo }));
+      const riposte = await page.evaluate(() => {
+        /* second parry with a full magazine: no ammo overflow, riposte hit gets the blade multiplier and daze */
+        Dungeon.gvAmmo(6);
+        const p = Dungeon.info().player;
+        const e = Dungeon.gvSpawn(p.x + 30, p.y + 2, 40, 'ember');
+        const rr = Dungeon.swParryNow();
+        const h = Dungeon.swHit(e, 2, false);
+        const I2 = Dungeon.info();
+        return { ok: rr && rr.ok, lp: rr && rr.sw ? rr.sw.lastParry : null, riposteT: rr && rr.sw ? rr.sw.riposteT : 0, hit: h, sw: { riposteHits: I2.sw.riposteHits } };
+      });
+      check('riposte: a blade hit inside the parry window deals x1.8 cutlass riposte damage and counts as a riposte',
+        riposte.ok && riposte.riposteT > 0.5 && riposte.hit && riposte.hit.real >= 3.59 && riposte.hit.real <= 3.61 && riposte.sw.riposteHits >= 1,
+        JSON.stringify(riposte));
+      const guard = await page.evaluate(() => {
+        Dungeon.setSword('cleaver', true);
+        const p = Dungeon.info().player;
+        const a = Dungeon.gvSpawn(p.x + 30, p.y - 24, 60, 'gilded'), b = Dungeon.gvSpawn(p.x + 30, p.y + 24, 3, 'tar');
+        const ha = Dungeon.swHit(a, 2, false), hb = Dungeon.swHit(b, 2, false);
+        const Ii = Dungeon.info();
+        Dungeon.setSword('cutlass', true);
+        return { gilded: ha, plain: hb, guardBreaks: Ii.sw.guardBreaks };
+      });
+      check('guard-break pressure: the cleaver deals x1.5 to armoured gilded foes (2 -> 3.0) and counts a guard break, plain foes stay 2.0',
+        guard.gilded && guard.plain && guard.gilded.real >= 2.99 && guard.gilded.real <= 3.01 && guard.plain.real >= 1.99 && guard.plain.real <= 2.01 && guard.guardBreaks >= 1,
+        JSON.stringify(guard));
+      const prime = await page.evaluate(() => {
+        const out = {};
+        Dungeon.setSword('cutlass', true);
+        const A = Dungeon.gvSpawn(200, 150, 120, 'ember'), B = Dungeon.gvSpawn(216, 150, 120, 'frost');
+        Dungeon.swSetStatus(A, { burnT: 3, burnDps: 3, markT: 3, markMult: 1.4 });
+        const hBurn = Dungeon.swHit(A, 2, false);
+        const ens = Dungeon.gvEnemies(), a1 = ens.find((x) => x.i === A), b1 = ens.find((x) => x.i === B);
+        out.burnMark = { hit: hBurn, aHp: a1 && a1.hp, bHp: b1 && b1.hp, det: Dungeon.info().sw.detonations, cue: Dungeon.info().sw.cue };
+        Dungeon.swSetStatus(A, { chillT: 3, burnT: 0, markT: 0, markMult: 0 });
+        out.chill = { hit: Dungeon.swHit(A, 2, false), det: Dungeon.info().sw.detonations };
+        /* real gun prime -> blade detonation */
+        const burnGun = GunVariants.VARIANTS.find((v) => v.behavior && v.behavior.burnDps);
+        const markGun = GunVariants.VARIANTS.find((v) => v.behavior && v.behavior.markMult && !v.behavior.burnDps) || GunVariants.VARIANTS.find((v) => v.behavior && v.behavior.markMult);
+        Dungeon.gvHit(A, burnGun.id, 0.1, 0); Dungeon.gvHit(A, markGun.id, 0.1, 0);
+        const a2 = Dungeon.gvEnemies().find((x) => x.i === A), det0 = Dungeon.info().sw.detonations;
+        const hGun = Dungeon.swHit(A, 2, false);
+        const I4 = Dungeon.info();
+        out.gun = { burnGun: burnGun.id, markGun: markGun.id, primed: { burnT: a2 && a2.burnT, markT: a2 && a2.markT }, det0: det0, hit: hGun, detAfter: I4.sw.detonations, cue: I4.sw.cue };
+        /* soaked wash burst clears enemy orbs in the blast radius */
+        const soakGun = GunVariants.VARIANTS.find((v) => v.behavior && v.behavior.soakedSec);
+        const C = Dungeon.gvSpawn(244, 170, 120, 'tar');
+        Dungeon.gvHit(C, soakGun.id, 0.1, 0);
+        Dungeon.enemyShot(248, 168, 20, 0, '#8ae0ea'); Dungeon.enemyShot(240, 172, -20, 0, '#8ae0ea');
+        const orbs0 = Dungeon.info().shots.length, detW0 = Dungeon.info().sw.detonations;
+        const hWash = Dungeon.swHit(C, 2, false);
+        const I5 = Dungeon.info();
+        out.wash = { gun: soakGun.id, orbs0: orbs0, hit: hWash, orbsAfter: I5.shots.length, det: I5.sw.detonations - detW0 };
+        return out;
+      });
+      check('prime & cleave: burn + mark on a foe detonates on the next blade hit (2 -> 4.2), splash burns a neighbour within 38 px, chill shatters (2 -> 2.8)',
+        prime.burnMark.hit.real >= 4.19 && prime.burnMark.hit.real <= 4.21 && prime.burnMark.det === 1 && prime.burnMark.bHp < 120 && /THERMAL SHATTER/.test(prime.burnMark.cue) && prime.chill.hit.real >= 2.79 && prime.chill.hit.real <= 2.81 && prime.chill.det === 2,
+        JSON.stringify(prime.burnMark) + ' chill=' + JSON.stringify(prime.chill));
+      check('gun-applied burn + mark primes the blade detonation; gun-applied soak detonates as a wash burst that clears enemy orbs',
+        prime.gun.primed.burnT > 0 && prime.gun.primed.markT > 0 && prime.gun.detAfter === prime.gun.det0 + 1 && prime.gun.hit.real >= 2.99 && /THERMAL SHATTER|MARK BROKEN/.test(prime.gun.cue) && prime.wash.orbs0 >= 2 && prime.wash.det === 1 && prime.wash.orbsAfter === 0,
+        JSON.stringify(prime.gun) + ' wash=' + JSON.stringify(prime.wash));
+      /* finisher -> quick-draw window -> tighter/heavier snap shot; tandem finisher bonus */
+      await page.evaluate(() => { Dungeon.warp(Dungeon.info().targetId, true); Dungeon.setSword('cutlass', true); Dungeon.setGun('flintlock', true); Dungeon.gvAmmo(6); });
+      await page.waitForTimeout(140);
+      const q1 = await page.evaluate(() => {
+        const p = Dungeon.info().player;
+        const D = Dungeon.gvSpawn(p.x - 26, p.y + 2, 300, 'tar');
+        Dungeon.swHit(D, 1, false); Dungeon.gvHit(D, 'deckhands_iron', 1, 0);
+        Dungeon.swHit(D, 1, false); Dungeon.gvHit(D, 'deckhands_iron', 1, 0);
+        const tandem0 = Dungeon.info().sw.tandem;
+        Dungeon.swSetCombo(3);
+        const sl = Dungeon.swSlash();
+        const I1 = Dungeon.info();
+        return { tandem0: tandem0, sl: sl, quickT: I1.sw.quickT, combo: I1.sw.combo, cue: I1.sw.cue, ammo: I1.ammo, gunDmg: I1.gunSpec.dmg, gunKb: I1.gunSpec.kb };
+      });
+      await page.waitForTimeout(30);
+      const q2 = await page.evaluate(() => {
+        const I0 = Dungeon.info();
+        Dungeon.gvFire(true);
+        const I2 = Dungeon.info();
+        const sh = I2.playerShots[0] || null;
+        const p = I2.player;
+        const E = Dungeon.gvSpawn(p.x + 24, p.y - 2, 200, 'tar');
+        const hFin = Dungeon.swHit(E, 2, true);
+        const I3 = Dungeon.info();
+        return { quickShots: I2.sw.quickShots, quickT: I2.sw.quickT, cue: I2.sw.cue, ammo0: I0.ammo, ammo1: I2.ammo, shot: sh, gunDmg: I0.gunSpec.dmg, gunKb: I0.gunSpec.kb, tandem: I3.sw.tandem, hFin: hFin, tandemFinishers: I3.sw.tandemFinishers, cue3: I3.sw.cue };
+      });
+      check('cleave combo finisher opens a 1.2 s quick-draw window (cue QUICK-DRAW) that tightens spread and adds +25% damage, +30% knockback to the next shot only',
+        q1.sl && q1.combo === 3 && q1.quickT > 0.9 && /QUICK-DRAW/.test(q1.cue) && q2.quickShots === 1 && q2.quickT === 0 && /QUICK-DRAW SHOT/.test(q2.cue) && q2.ammo1 === q2.ammo0 - 1 && q2.shot && q2.shot.dmg >= q2.gunDmg * 1.2 && q2.shot.kb > q2.gunKb * 1.25,
+        JSON.stringify({ q1: q1, shot: q2.shot, gunDmg: q2.gunDmg, gunKb: q2.gunKb, quickShots: q2.quickShots, cue: q2.cue, ammo: q2.ammo0 + '->' + q2.ammo1 }));
+      check('alternating blade/gun hits fill the tandem meter to 4/4, which boosts the blade finisher damage x1.6 (2 -> 3.2) and counts a tandem finisher',
+        q1.tandem0 === 4 && q2.tandem === 4 && q2.hFin && q2.hFin.real >= 3.19 && q2.hFin.real <= 3.21 && q2.tandemFinishers >= 1 && /TANDEM FINISH/.test(q2.cue3),
+        JSON.stringify({ tandem: q2.tandem, hFin: q2.hFin, tandemFinishers: q2.tandemFinishers, cue: q2.cue3 }));
+      await page.evaluate(() => { Dungeon.warp(Dungeon.info().targetId, true); });
+      await page.waitForTimeout(140);
+      const tnd = await page.evaluate(() => {
+        const out = {}, seq = [];
+        const p = Dungeon.info().player;
+        const E = Dungeon.gvSpawn(p.x - 26, p.y + 2, 300, 'tar');
+        Dungeon.swHit(E, 1, false); seq.push(Dungeon.info().sw.tandem);
+        Dungeon.gvHit(E, 'deckhands_iron', 1, 0); seq.push(Dungeon.info().sw.tandem);
+        Dungeon.swHit(E, 1, false); seq.push(Dungeon.info().sw.tandem);
+        Dungeon.gvHit(E, 'deckhands_iron', 1, 0); seq.push(Dungeon.info().sw.tandem);
+        Dungeon.gvHit(E, 'deckhands_iron', 1, 0); seq.push(Dungeon.info().sw.tandem);
+        out.seq = seq; out.built = Dungeon.info().sw.tandem; out.chain = Dungeon.info().sw.chain;
+        Dungeon.gvHurt();
+        const I1 = Dungeon.info();
+        out.heavy = { tandem: I1.sw.tandem, chain: I1.sw.chain, quickT: I1.sw.quickT, riposteT: I1.sw.riposteT, hp: I1.hp };
+        Dungeon.swHit(E, 1, false); Dungeon.gvHit(E, 'deckhands_iron', 1, 0);
+        out.rebuilt = Dungeon.info().sw.tandem;
+        return out;
+      });
+      check('tandem meter climbs only when the weapon alternates (1,2,3,4,4), resets to 0 on heavy damage, and rebuilds from alternating hits',
+        tnd.seq.join(',') === '1,2,3,4,4' && tnd.built === 4 && tnd.chain === 4 && tnd.heavy.tandem === 0 && tnd.heavy.chain === 0 && tnd.heavy.quickT === 0 && tnd.heavy.riposteT === 0 && tnd.rebuilt === 2,
+        JSON.stringify(tnd));
+      /* room-clear reset on a fresh run: enter an uncleared combat room, build tandem on a live foe, then clear it */
+      await page.evaluate(() => { if (Dungeon.active()) Dungeon.close(); });
+      await waitFor(() => !window.Dungeon.active(), null, 5000);
+      I = await arena({ islandId: 'snake', scenic: 'hillside' }, 450);
+      await page.evaluate(() => { const Ii = Dungeon.info(); const n = Ii.nodes.find((x) => x.type === 'combat' && x.template === 'hillside') || Ii.nodes.find((x) => x.type === 'combat'); if (n) Dungeon.warp(n.id, false); });
+      await page.waitForTimeout(1250);
+      const tndClear = await page.evaluate(() => {
+        const I0 = Dungeon.info(), ens = Dungeon.gvEnemies();
+        const out = { hadEnemies: ens.length, cleared0: I0.roomCleared };
+        if (!ens.length) return out;
+        const E = ens[0].i;
+        Dungeon.swHit(E, 0.25, false); Dungeon.gvHit(E, 'deckhands_iron', 0.25, 0);
+        out.built = Dungeon.info().sw.tandem;
+        Dungeon.slay();
+        return out;
+      });
+      await page.waitForTimeout(620);
+      const tndAfter = await page.evaluate(() => { const Ii = Dungeon.info(); return { cleared: Ii.roomCleared, enemies: Ii.enemies, tandem: Ii.sw.tandem, chain: Ii.sw.chain, cueT: Ii.sw.cueT, cue: Ii.sw.cue }; });
+      check('clearing a live combat room resets the tandem meter and weave chain cleanly', tndClear.hadEnemies >= 1 && tndClear.cleared0 === false && tndClear.built >= 2 && tndAfter.cleared === true && tndAfter.tandem === 0 && tndAfter.chain === 0 && tndAfter.cueT === 0, JSON.stringify({ before: tndClear, after: tndAfter }));
+      await page.evaluate(() => { Dungeon.warp(Dungeon.info().targetId, true); });
+      await page.waitForTimeout(220);
+      const hyg = await page.evaluate(() => {
+        Dungeon.warp(Dungeon.info().targetId, true);
+        const p = Dungeon.info().player;
+        const E = Dungeon.gvSpawn(p.x + 24, p.y + 2, 300, 'tar');
+        Dungeon.swHit(E, 1, false); Dungeon.gvHit(E, 'deckhands_iron', 1, 0); Dungeon.swHit(E, 1, false);
+        const burnGun = GunVariants.VARIANTS.find((v) => v.behavior && v.behavior.burnDps);
+        Dungeon.gvHit(E, burnGun.id, 1, 0);
+        Dungeon.swSetCombo(3); Dungeon.swSlash();
+        const before = Dungeon.info();
+        Dungeon.warp(Dungeon.info().targetId, true);
+        const after = Dungeon.info();
+        return { before: { tandem: before.sw.tandem, parryT: before.sw.parryT, quickT: before.sw.quickT }, after: { tandem: after.sw.tandem, chain: after.sw.chain, riposteT: after.sw.riposteT, quickT: after.sw.quickT, parryT: after.sw.parryT, combo: after.sw.combo, detonations: after.sw.detonations, parries: after.sw.parries, cueT: after.sw.cueT } };
+      });
+      check('room transition leaks no sword/tandem state (tandem, chain, riposte, quick-draw, parry window, combo, counters all reset)',
+        hyg.before.tandem >= 2 && hyg.before.parryT > 0 && hyg.before.quickT > 0 && hyg.after.tandem === 0 && hyg.after.chain === 0 && hyg.after.riposteT === 0 && hyg.after.quickT === 0 && hyg.after.parryT === 0 && hyg.after.combo === 0 && hyg.after.detonations === 0 && hyg.after.parries === 0 && hyg.after.cueT === 0,
+        JSON.stringify(hyg));
+      /* Gungeon drop-swap: pickup swaps blade and leaves the displaced sword on the floor, unarmed until the player steps away */
+      await page.evaluate(() => { Dungeon.slay(); });
+      await page.waitForTimeout(420);
+      const swA = await page.evaluate(() => { const I0 = Dungeon.info(), p = I0.player; const placed = Dungeon.dropSword('bosuns_riposte', p.x + 4, p.y + 1); return { placed: placed, sword0: I0.sword, swordBase0: I0.swordBase, gun0: I0.gun, cleared: I0.roomCleared }; });
+      await page.waitForTimeout(680);
+      const swB = await page.evaluate(() => { const Ii = Dungeon.info(); return { sword: Ii.sword, swordBase: Ii.swordBase, swordVariant: Ii.swordVariant, swordFamily: Ii.swordFamily, owned: Ii.ownedSwordVariants, lastDrop: Ii.lastSwordDrop, pickups: Ii.swordPickups, gun: Ii.gun }; });
+      check('blade drop-swap: picking up Bosun\'s Riposte equips it, records it in ownedSwordVariants, and drops the old Cutlass on the floor (unarmed, source drop)',
+        swA.placed && swA.sword0 === 'cutlass' && swB.sword === 'bosuns_riposte' && swB.swordVariant === 'bosuns_riposte' && swB.swordBase === 'cutlass' && swB.owned.includes('bosuns_riposte') && swB.lastDrop && swB.lastDrop.sword === 'cutlass' && swB.lastDrop.incoming === 'bosuns_riposte' && swB.pickups.some((p) => p.sword === 'cutlass' && p.dropped === true && p.armed === false && p.source === 'drop'),
+        JSON.stringify({ a: swA, b: swB }));
+      await page.evaluate(() => { const I0 = Dungeon.info(), p = I0.player; Dungeon.dropSword('quartermasters_saber', p.x + 4, p.y + 1); });
+      await page.waitForTimeout(680);
+      const swC = await page.evaluate(() => { const Ii = Dungeon.info(); return { sword: Ii.sword, swordBase: Ii.swordBase, swordVariant: Ii.swordVariant, family: Ii.swordFamily, reach: Ii.swordSpec.reach, arc: Ii.swordSpec.arc, parry: Ii.swordSpec.parryWindow, owned: Ii.ownedSwordVariants, lastDrop: Ii.lastSwordDrop, droppedList: Ii.swordPickups.map((p) => p.sword + ':' + (p.dropped ? 'dropped' : 'find') + ':' + (p.armed ? 'armed' : 'safe')), gun: Ii.gun }; });
+      check('cross-class blade swap: Quartermaster\'s Saber equips its base profile (reach 48, arc 0.50, parry 0.28), leaves the previous blade behind and never touches the gun',
+        swC.sword === 'quartermasters_saber' && swC.swordBase === 'saber' && swC.swordVariant === 'quartermasters_saber' && swC.reach === 48 && swC.arc === 0.5 && swC.parry === 0.28 && swC.owned.includes('quartermasters_saber') && swC.lastDrop && swC.lastDrop.sword === 'bosuns_riposte' && swC.lastDrop.incoming === 'quartermasters_saber' && swC.gun === swB.gun && swC.droppedList.some((x) => /bosuns_riposte:dropped:safe/.test(x)),
+        JSON.stringify(swC));
+      /* HUD surfaces: blade strip, family tag + summary cue, TND chip, quick-draw cue, pickup card */
+      await page.evaluate(() => { SwordVariants.addOwned('cut_barnacled'); Dungeon.setSword('cut_barnacled', true); });
+      await page.waitForTimeout(160);
+      const hudLbl = await page.evaluate(() => {
+        const seen = []; const origT = Art.text;
+        Art.text = function (ctx, s) { seen.push(String(s)); return origT.apply(Art, arguments); };
+        let Ii;
+        try { Extras.draw(document.getElementById('screen').getContext('2d'), Game.g); Ii = Dungeon.info(); } finally { Art.text = origT; }
+        return { badge: Ii.swordBadge, name: Ii.swordName, fam: Ii.swordFamilyTag, tnd: seen.filter((x) => /^TND \d\/4$/.test(x)), famHits: seen.filter((x) => x === Ii.swordFamilyTag).length, cueHits: seen.filter((x) => x.indexOf(Ii.swordFamilyTag + ' ') === 0).length, badgeHit: seen.some((x) => x && x.length >= 4 && Ii.swordBadge && Ii.swordBadge.indexOf(x) === 0) };
+      });
+      await shot('sword-hud-label');
+      const hudCue = await page.evaluate(() => {
+        const seen = []; const origT = Art.text;
+        Art.text = function (ctx, s) { seen.push(String(s)); return origT.apply(Art, arguments); };
+        try { Dungeon.swSetCombo(3); Dungeon.swSlash(); Extras.draw(document.getElementById('screen').getContext('2d'), Game.g); } finally { Art.text = origT; }
+        const Ii = Dungeon.info();
+        return { cue: Ii.sw.cue, quickT: Ii.sw.quickT, quick: seen.filter((x) => x === 'QUICK-DRAW').length, tnd: seen.filter((x) => /^TND \d\/4$/.test(x)) };
+      });
+      check('HUD blade strip: active blade badge + family tag (CLEAVE/ARC) + TND n/4 tandem chip; finisher swaps the cue row to QUICK-DRAW',
+        hudLbl.tnd.length === 1 && hudLbl.famHits >= 1 && hudLbl.cueHits >= 1 && hudLbl.badgeHit && hudCue.quick >= 1 && hudCue.quickT > 0.9 && hudCue.tnd.length === 1,
+        JSON.stringify({ hud: hudLbl, cue: hudCue }));
+      await page.waitForTimeout(120);
+      await page.evaluate(() => { const Ii = Dungeon.info(); Dungeon.dropSwordFind('shrine', Ii.player.x + 46, Ii.player.y - 10); });
+      await page.waitForTimeout(340);
+      const card = await page.evaluate(() => {
+        const seen = []; const origT = Art.text;
+        Art.text = function (ctx, s) { seen.push(String(s)); return origT.apply(Art, arguments); };
+        let Ii;
+        try { Extras.draw(document.getElementById('screen').getContext('2d'), Game.g); Ii = Dungeon.info(); } finally { Art.text = origT; }
+        const pk = Ii.swordPickups.filter((p) => p.source === 'shrine')[0] || null;
+        const cardLine = seen.filter((x) => /^(BASELINE|CLEAVE\/ARC|LUNGE\/PIERCE|PARRY\/SHOCK|PRIME\/DETONATE|KNOCK\/KEG|STREAK\/FINISH) /.test(x));
+        return { pk: pk, cardLine: cardLine.slice(0, 3) };
+      });
+      check('a shrine blade find spawns on the floor with a pixel pickup card showing family tag + mechanic summary', !!card.pk && card.pk.dropped === false && card.pk.source === 'shrine' && card.cardLine.length >= 1, JSON.stringify(card));
+      /* real touch: HUD blade half cycles swords, gun half still cycles guns, no shot fired */
+      await page.evaluate(() => { Dungeon.setSword('cutlass', true); Dungeon.setGun('flintlock', true); });
+      await page.waitForTimeout(140);
+      const tI0 = await info();
+      await tapBuffer(tI0.hudSwordTap.x + tI0.hudSwordTap.w / 2, tI0.hudSwordTap.y + tI0.hudSwordTap.h / 2);
+      await page.waitForTimeout(150);
+      const tI1 = await info();
+      await tapBuffer(tI0.hudTap.x + tI0.hudTap.w / 2, tI0.hudTap.y + tI0.hudTap.h / 2);
+      await page.waitForTimeout(150);
+      const tI2 = await info();
+      check('touch: tapping the HUD blade half cycles the sword (cutlass -> saber) while the gun half cycles guns; neither fires a shot',
+        tI1.sword === 'saber' && tI1.gun === 'flintlock' && tI1.ammo === tI0.ammo && tI2.gun === 'eye_of_reach' && tI2.sword === 'saber' && tI2.ammo === tI0.ammo,
+        'sword ' + tI0.sword + ' -> ' + tI1.sword + ' -> ' + tI2.sword + ', gun ' + tI0.gun + ' -> ' + tI1.gun + ' -> ' + tI2.gun + ', ammo ' + tI0.ammo + ' -> ' + tI2.ammo);
+      /* K-11 armory blade mode: touch boxes >= 44 CSS px, zero overlaps, blade labels, mode toggle, recall row */
+      await page.evaluate(() => { if (Dungeon.active()) Dungeon.close(); });
+      await waitFor(() => !window.Dungeon.active(), null, 5000);
+      await page.waitForTimeout(200);
+      await page.evaluate(() => Armory.open());
+      await waitFor(() => Extras.current() === 'armory', null, 4000);
+      await page.waitForTimeout(300);
+      await page.evaluate(() => { SwordVariants.addOwned('bosuns_riposte'); SwordVariants.addOwned('duelists_riposte'); Armory.setMode(1); });
+      await page.waitForTimeout(300);
+      const armGeo = await page.evaluate(() => {
+        const st = Armory.state(), c = document.getElementById('screen').getBoundingClientRect();
+        const sx = c.width / Viewport.w, sy = c.height / Viewport.h, out = { active: st.active, context: st.context, mode: st.mode, boxes: [], small: [], overlaps: [], outside: [] };
+        st.boxes.forEach((b) => { const cw = +(b.w * sx).toFixed(1), ch = +(b.h * sy).toFixed(1); out.boxes.push({ k: b.kind, css: [cw, ch] }); if (cw < 44 - 0.01 || ch < 44 - 0.01) out.small.push(b.kind + ' ' + cw + 'x' + ch); if (b.x < -0.5 || b.y < -0.5 || b.x + b.w > Viewport.w + 0.5 || b.y + b.h > Viewport.h + 0.5) out.outside.push(b.kind); });
+        for (let i = 0; i < st.boxes.length; i++) for (let j = i + 1; j < st.boxes.length; j++) { const a = st.boxes[i], b = st.boxes[j]; if (a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y) out.overlaps.push(a.kind + '/' + b.kind); }
+        out.n = st.boxes.length; out.modes = out.boxes.filter((b) => /^mode/.test(b.k)).map((b) => b.k); return out;
+      });
+      check('K-11 armory SWORDS mode: blade history rack opens in hideout context with GUNS/SWORDS mode buttons and >= 44x44 CSS px boxes, zero overlaps',
+        armGeo.active && armGeo.context === 'hideout' && armGeo.mode === 1 && armGeo.n >= 8 && armGeo.modes.length >= 2 && armGeo.small.length === 0 && armGeo.overlaps.length === 0 && armGeo.outside.length === 0,
+        (armGeo.small.length ? 'small: ' + armGeo.small.join(', ') + ' | ' : '') + (armGeo.overlaps.length ? 'overlaps: ' + armGeo.overlaps.join(', ') + ' | ' : '') + (armGeo.outside.length ? 'outside: ' + armGeo.outside.join(', ') + ' | ' : '') + 'n=' + armGeo.n + ' modes=' + armGeo.modes.join(','));
+      const armLbl = await page.evaluate(() => {
+        const seen = []; const origT = Art.text;
+        Art.text = function (ctx, s) { seen.push(String(s)); return origT.apply(Art, arguments); };
+        try { Extras.draw(document.getElementById('screen').getContext('2d'), Game.g); } finally { Art.text = origT; }
+        return { swTab: seen.filter((x) => /SWORDS|BLADES/.test(x)).length, fam: seen.filter((x) => /BASELINE|CLEAVE\/ARC|LUNGE\/PIERCE|PARRY\/SHOCK|PRIME\/DETONATE|KNOCK\/KEG|STREAK\/FINISH/.test(x)).length, sample: seen.filter((x) => /RIPOSTE|GUARD|CUTLASS|SABER|CLEAVER/.test(x)).slice(0, 5), msg: Armory.state().msg };
+      });
+      await shot('sword-armory-mode');
+      const armTap = async (kind) => { const b = await page.evaluate((k) => { const s = Armory.state(); return s.boxes.find((x) => x.kind === k) || null; }, kind); if (!b) return false; await tapBuffer(b.x + b.w / 2, b.y + b.h / 2); await page.waitForTimeout(200); return true; };
+      const modeBack = await armTap('mode0'); const m0 = await page.evaluate(() => Armory.state().mode);
+      const modeAgain = await armTap('mode1'); const m1 = await page.evaluate(() => Armory.state().mode);
+      const rowFirst = await page.evaluate(() => { const s = Armory.state(); return s.boxes.find((x) => /^row:/.test(x.kind)) || null; });
+      let rowRes = null;
+      if (rowFirst) { await tapBuffer(rowFirst.x + rowFirst.w / 2, rowFirst.y + rowFirst.h / 2); await page.waitForTimeout(220); rowRes = await page.evaluate(() => ({ msg: Armory.state().msg, eq: (Extras.S().town.eq || {}).sword, mode: Armory.state().mode })); }
+      check('armory mode toggle works by touch (SWORDS -> GUNS -> SWORDS) and tapping a blade row recalls/acts on it with feedback',
+        modeBack && m0 === 0 && modeAgain && m1 === 1 && !!rowFirst && !!rowRes && rowRes.mode === 1 && /EQUIPPED|OWN|FIND|RACK|CANNOT|NOT/.test(rowRes.msg || '') && armLbl.swTab >= 1 && armLbl.fam >= 2,
+        JSON.stringify({ m0: m0, m1: m1, row: rowFirst && rowFirst.kind, res: rowRes, lbl: armLbl }));
+      await page.evaluate(() => { if (Extras.current() === 'armory') Extras.close(); });
+      await waitFor(() => !Extras.active() && Game.state === 'play', null, 4000);
+      /* Weaponsmith SWORDS tab drawn labels via real keyboard nav (right arrow switches guns -> swords) */
+      await page.evaluate(() => { Town.open('weapons'); });
+      await waitFor(() => Extras.current() === 'shop', null, 4000);
+      await page.waitForTimeout(320);
+      await page.keyboard.press('ArrowRight');
+      await page.waitForTimeout(260);
+      await page.keyboard.press('ArrowDown');
+      await page.waitForTimeout(220);
+      const shopLbl = await page.evaluate(() => {
+        const seen = []; const origT = Art.text;
+        Art.text = function (ctx, s) { seen.push(String(s)); return origT.apply(Art, arguments); };
+        try { Extras.draw(document.getElementById('screen').getContext('2d'), Game.g); } finally { Art.text = origT; }
+        return { fam: seen.filter((x) => /BASELINE|CLEAVE\/ARC|LUNGE\/PIERCE|PARRY\/SHOCK|PRIME\/DETONATE|KNOCK\/KEG|STREAK\/FINISH/.test(x)).length, swordsTab: seen.some((x) => x === 'SWORDS'), blade: seen.filter((x) => /BLADE|RIPOSTE|GUARD|DECK|SABER|CLEAVER|CUTLASS/.test(x)).slice(0, 8), stockMsg: seen.filter((x) => /ON THE RACK|OWNED|FIND IT/.test(x)).slice(0, 3) };
+      });
+      await shot('sword-shop-tab');
+      check('Weaponsmith SWORDS tab drawn with blade rows, family/mechanic labels and the blade preview card', shopLbl.swordsTab && shopLbl.fam >= 2 && shopLbl.blade.length >= 2, JSON.stringify(shopLbl));
+      await page.evaluate(() => { if (Extras.current() === 'shop') Extras.close(); });
+      await waitFor(() => !Extras.active() && Game.state === 'play', null, 4000);
+      await page.evaluate(() => { Dungeon.setSword('cutlass', true); Dungeon.setGun('flintlock', true); if (Dungeon.active()) Dungeon.close(); });
+      await waitFor(() => !window.Dungeon.active(), null, 5000);
+    }
+
     /* ---------- 7. Tier 2 medium island: graph rules + UN-WARPED walk for the connected minimap ---------- */
     I = await arena({ islandId: 'snake' }, 500);
     rec.state.snake = { rooms: I.rooms, nodes: I.nodes, edges: I.edges, targetId: I.targetId, biome: I.biome, path: I.path };
@@ -1334,12 +1721,23 @@ async function runView(browser, view, baseUrl) {
       out.boxes.forEach((bx) => { if (ov(ht, bx.r)) out.hudTap.overlaps.push(bx.name); });
       if (ov(ht, mm)) out.hudTap.overlaps.push('minimap');
       if (!(ht.x >= scr.x - 0.5 && ht.y >= scr.y - 0.5 && ht.x + ht.w <= scr.x + scr.w + 0.5 && ht.y + ht.h <= scr.y + scr.h + 0.5)) out.hudTap.overlaps.push('outside-screen');
+      /* right half of the HUD strip is the blade thumb target: >= 44 CSS px, no overlap with the gun half, controls, minimap or screen edge */
+      const hs = Ii.hudSwordTap, hsCss = [+(hs.w * sc).toFixed(1), +(hs.h * sc).toFixed(1)];
+      out.hudSwordTap = { rect: hs, css: hsCss, overlaps: [] };
+      if (hsCss[0] < 44 - 0.01 || hsCss[1] < 44 - 0.01) out.small.push('hudSwordTap ' + hsCss[0] + 'x' + hsCss[1]);
+      out.boxes.forEach((bx) => { if (ov(hs, bx.r)) out.hudSwordTap.overlaps.push(bx.name); });
+      if (ov(hs, mm)) out.hudSwordTap.overlaps.push('minimap');
+      if (ov(ht, hs)) out.hudSwordTap.overlaps.push('hudGunTap');
+      if (!(hs.x >= scr.x - 0.5 && hs.y >= scr.y - 0.5 && hs.x + hs.w <= scr.x + scr.w + 0.5 && hs.y + hs.h <= scr.y + scr.h + 0.5)) out.hudSwordTap.overlaps.push('outside-screen');
       out.screen = scr; out.minimap = mm;
       return out;
     });
     rec.state.geometry = geo;
-    check('touch controls + HUD gun tap >= 44x44 CSS px with zero overlaps (' + geo.mode + ')', geo.small.length === 0 && geo.overlaps.length === 0 && geo.hudTap.overlaps.length === 0 && geo.hudTap.css[0] >= 44 && geo.hudTap.css[1] >= 44,
-      (geo.small.length ? 'small: ' + geo.small.join(', ') + ' | ' : '') + (geo.overlaps.length ? 'overlaps: ' + geo.overlaps.join(', ') + ' | ' : '') + geo.boxes.map((b) => b.name + ':' + b.css.join('x')).join(' ') + ' | hudGunTap:' + geo.hudTap.css.join('x') + (geo.hudTap.overlaps.length ? ' overlaps ' + geo.hudTap.overlaps.join(',') : ''));
+          check('touch controls + HUD gun tap >= 44x44 CSS px with zero overlaps (' + geo.mode + ')', geo.small.length === 0 && geo.overlaps.length === 0 && geo.hudTap.overlaps.length === 0 && geo.hudTap.css[0] >= 44 && geo.hudTap.css[1] >= 44,
+        (geo.small.length ? 'small: ' + geo.small.join(', ') + ' | ' : '') + (geo.overlaps.length ? 'overlaps: ' + geo.overlaps.join(', ') + ' | ' : '') + geo.boxes.map((b) => b.name + ':' + b.css.join('x')).join(' ') + ' | hudGunTap:' + geo.hudTap.css.join('x') + (geo.hudTap.overlaps.length ? ' overlaps ' + geo.hudTap.overlaps.join(',') : ''));
+      check('HUD blade tap >= 44x44 CSS px, disjoint from the gun tap, controls, minimap and screen edge (' + geo.mode + ')',
+        geo.small.filter((s) => /hudSwordTap/.test(s)).length === 0 && geo.hudSwordTap.overlaps.length === 0 && geo.hudSwordTap.css[0] >= 44 && geo.hudSwordTap.css[1] >= 44,
+        'hudBladeTap:' + geo.hudSwordTap.css.join('x') + ' rect=' + JSON.stringify(geo.hudSwordTap.rect) + (geo.hudSwordTap.overlaps.length ? ' overlaps ' + geo.hudSwordTap.overlaps.join(',') : ''));
     if (geo.mode === 'rail') {
       check('landscape uses edge rail layout (844x390 -> ' + geo.vw + 'x' + geo.vh + ')', geo.vw >= 640 && geo.vh <= 500 && geo.boxes.every((b) => b.r.x + b.r.w <= geo.view.x + 0.5 || b.r.x >= geo.view.x + geo.view.w - 0.5),
         'view x=' + geo.view.x + ' w=' + geo.view.w + ' of ' + geo.vw);
