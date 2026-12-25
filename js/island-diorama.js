@@ -716,7 +716,8 @@
     var a = h.action || 'talk';
     D.sel = null;
     if (typeof h.run === 'function') {
-      try { h.run(h); } catch (e) { }
+      try { h.run(h); }
+      catch (e) { console.warn('[diorama] ' + h.id + ' failed', e); toast('THAT DID NOT WORK. TRY AGAIN.', 'red'); sfx('error'); }
       syncChrome();
       return;
     }
@@ -983,6 +984,19 @@
       });
     }
     sfx('ui');
+  }
+  /* HUNT: the boss arena with a single beast, hosted like any other diorama challenge. */
+  function hunt(o) {
+    if (!activePlay() || D.intro || D.challenge || !window.Minigame || !Minigame.openBoss || !window.BossArena) return false;
+    D.sel = null; D.drag = null; D.pinch = null; D.pointers = {};
+    D.challenge = { mg: true, kind: 'hunt', phase: 'aim', shake: 0, flash: 0, t: 0 };
+    try {
+      Minigame.openBoss({
+        host: 'diorama', variant: 'gilded', region: o.region, reward: o.reward, hunt: o.hunt,
+        onWin: o.onWin, onLose: o.onLose, onClose: function () { closeAll(); }
+      });
+    } catch (e) { D.challenge = null; console.warn('[diorama] hunt failed', e); return false; }
+    return true;
   }
   /* A hit is a stop in the gold band. Digging needs three firm strikes; a
      vault turns one dial per hit and breaks a pick on a miss; a duel needs
@@ -3168,7 +3182,7 @@
 
   window.IslandDiorama = {
     init: init, enter: enter, enterForIsland: enterForIsland, leave: leave,
-    forIsland: forIsland, has: has, draw: draw, update: update, tap: tap,
+    hunt: hunt, forIsland: forIsland, has: has, draw: draw, update: update, tap: tap,
     pressA: pressA, pressB: pressB, focusHotspot: focusHotspot, revealSecret: revealSecret, kegSpot: kegSpot,
     beginIntro: beginIntro, skipIntro: introSkip, finishIntro: finishIntro, introState: function () { return D.intro; },
     introPoints: function () {

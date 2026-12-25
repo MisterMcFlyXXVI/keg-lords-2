@@ -313,11 +313,16 @@
     var B = BEAST[b.k]; sfx('sword');
     if (b.k === 'viper' && !b.charmed && Math.random() < 0.35) { bite(b); return true; }
     b.hp--; b.hit = 0.25; b.stun = 0.5; b.dir = b.dir === 1 ? -1 : 1;
-    if (b.hp <= 0) {
-      b.dead = true; S().field.taken[b.key] = now(); Extras.stat('hunt', 1); Extras.guildXp(B.xp, 45);
-      addFood('meat', B.item, b.k, B.val + ri(0, 15), B.prov); toast('+1 ' + B.item + ' (RAW)', 'gold'); S().field.firsts[b.k] = 1; Extras.save();
-    }
+    if (b.hp <= 0) slay(b);
     return true;
+  }
+  /* meat, XP and journal credit for a downed beast; false when the food bag has no room */
+  function slay(b) {
+    var B = BEAST[b.k];
+    b.dead = true; S().field.taken[b.key] = now(); Extras.stat('hunt', 1); Extras.guildXp(B.xp, 45);
+    var got = addFood('meat', B.item, b.k, B.val + ri(0, 15), B.prov);
+    toast(got ? '+1 ' + B.item + ' (RAW)' : 'NO ROOM FOR ' + B.item, got ? 'gold' : 'red'); S().field.firsts[b.k] = 1; Extras.save();
+    return got;
   }
   function bite(b) {
     var g = G(); if (g) g.shake = 3; sfx('error');
@@ -342,8 +347,20 @@
     var isle = World.islandById ? World.islandById(islandId) : null; if (!isle) return false;
     var P = pop(isle), b = null;
     for (var i = 0; i < P.bs.length; i++) if (aliveBeast(P.bs[i])) { b = P.bs[i]; break; }
-    if (!b) { toast('NO BEASTS ABOUT JUST NOW', 'grey'); sfx('error'); return false; }
-    return swing(b);
+    /* outposts, hideouts and hunted-out isles still offer a stray from the region */
+    if (!b) {
+      var list = BEAST_BY[isle.region] || BEAST_BY.sea, k = list[ri(0, list.length - 1)];
+      b = { key: isle.id + ':stray', k: k, hp: BEAST[k].hp, dead: false };
+    }
+    if (!window.IslandDiorama || !IslandDiorama.hunt) { toast('NO PLACE TO HUNT HERE', 'grey'); sfx('error'); return false; }
+    var B = BEAST[b.k], ok = IslandDiorama.hunt({
+      region: isle.region, reward: B.val,
+      hunt: { kind: b.k, name: B.name, hp: B.hp, prize: '+1 ' + B.item },
+      onWin: function () { slay(b); return B.val; },
+      onLose: function () { toast('THE ' + B.name + ' GOT AWAY', 'grey'); }
+    });
+    if (!ok) { toast('CANNOT HUNT RIGHT NOW', 'grey'); sfx('error'); }
+    return ok;
   }
 
   /* ------------------------------------------------------------ secrets: actors and interaction */
@@ -815,9 +832,9 @@
     P.bs.forEach(function (b) { if (aliveBeast(b)) { aliveN++; if (!target) target = b; } });
     out.push({
       id: 'explore-hunt', icon: 'skull', x: pos[1].x, y: pos[1].y,
-      name: 'HUNT THE WILDS', sub: target ? 'NEAREST: ' + BEAST[target.k].name + ' ' + target.hp + '/' + BEAST[target.k].hp : 'NO BEASTS ABOUT',
-      blurb: 'WILD LIFE ROAMS EVERY ISLE. STRIKE TO HUNT FOR PROVISIONS AND SOULS RENOWN.',
-      primary: target ? 'HUNT' : 'READ THE TRACKS', action: 'explore',
+      name: 'HUNT THE WILDS', sub: target ? 'NEAREST: ' + BEAST[target.k].name : 'FRESH TRACKS ON THE SHORE',
+      blurb: 'WILD LIFE ROAMS EVERY ISLE. HUNT IT DOWN FOR PROVISIONS AND RENOWN.',
+      primary: 'HUNT', action: 'explore',
       run: function () { huntAt(ctx.islandId); }
     });
     var jp = secretForIsland(ctx.islandId);
