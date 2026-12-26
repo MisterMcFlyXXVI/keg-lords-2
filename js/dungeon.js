@@ -1,4 +1,4 @@
-/* Keg Lords - Enter the Gungeon-grade procedural island room crawler (js/dungeon.js).
+/* Keg Lords - procedural island room crawler (js/dungeon.js).
    Island quests run through hand-built, asymmetrical pixel-art chamber archetypes scaled by tier:
      Tier 1 small cays: 1-2 rooms. Tier 2 medium islands: 4-6 rooms + loot alcove.
      Tier 3 strongholds: 8-10 rooms, locked grates, hazards, campfire shrine, Vault at max graph depth.
@@ -3277,7 +3277,7 @@
     i = (i + (dir || 1) + SWORD_ORDER.length) % SWORD_ORDER.length;
     return setSword(SWORD_ORDER[i]);
   }
-  /* Signature Gungeon dive-roll: committed 360-degree dash with true i-frames (P.iframe), takeoff/landing
+  /* Signature dive-roll: committed 360-degree dash with true i-frames (P.iframe), takeoff/landing
      dust puffs and a short recovery window (P.rec) after the tuck ends. */
   function startRoll(dirOrVec) {
     var P = S.P; if (!P || P.roll > 0 || P.rollCd > 0 || P.rec > 0 || S.phase !== 'play' || P.digT > 0) return;

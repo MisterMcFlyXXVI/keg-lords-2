@@ -355,7 +355,7 @@
     if (!window.IslandDiorama || !IslandDiorama.hunt) { toast('NO PLACE TO HUNT HERE', 'grey'); sfx('error'); return false; }
     var B = BEAST[b.k], ok = IslandDiorama.hunt({
       region: isle.region, reward: B.val,
-      hunt: { kind: b.k, name: B.name, hp: B.hp, prize: '+1 ' + B.item },
+      hunt: { key: islandId, kind: b.k, name: B.name, hp: B.hp, prize: '+1 ' + B.item },
       onWin: function () { slay(b); return B.val; },
       onLose: function () { toast('THE ' + B.name + ' GOT AWAY', 'grey'); }
     });

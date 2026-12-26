@@ -566,7 +566,7 @@
       }
     }
   };
-  /* the fort captain steps out of the keep after wave 2: Gungeon-grade boss arena, then win or lose */
+  /* the fort captain steps out of the keep after wave 2: full boss arena, then win or lose */
   function startFortBoss() {
     if (!RUN) return;
     RUN.boss = 1; RUN.bossWin = 0; RUN.hold.left = false; RUN.hold.right = false;

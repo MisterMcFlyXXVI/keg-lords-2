@@ -1799,13 +1799,16 @@ async function runView(browser, view, baseUrl) {
     let ai = await page.evaluate(() => Minigame.arenaInfo());
     rec.state.arena = { start: { phase: ai.phase, biome: ai.biome, variant: ai.variant, layout: ai.layout, props: ai.props.map((p) => p.type), gun: ai.gun } };
     await shotA('start');
-    check('arena: bounded 380x210 floor inside the 480x320 frame', ai.layout.floor.w === 380 && ai.layout.floor.h === 210 && ai.layout.frame.w === 480 && ai.layout.frame.h === 320, JSON.stringify(ai.layout.floor));
+    const floors = await page.evaluate(() => ArenaFloors.ORDER.map((id) => ArenaFloors.validate(id)));
+    check('arena: every floor template is walled, fully reachable, with clear spawns and props', floors.length >= 3 && floors.every((r) => r.ok), JSON.stringify(floors));
+    const L = ai.layout;
+    check('arena: camera view stays inside the painted world on the Gold Hoarder vault floor', ai.floorId === 'vault' && L.frame.w === 480 && ai.cam.x >= 0 && ai.cam.y >= 0 && ai.cam.x + L.frame.w <= L.world.w && ai.cam.y + L.frame.h <= L.world.h, JSON.stringify({ floor: ai.floorId, cam: ai.cam, view: L.frame, world: L.world }));
     check('arena: HUD boss bar uses the concise title, not the truncated story name', ai.title === 'GOLD HOARDER', ai.title);
     check('arena: zero HUD/control overlap + layout audit clean', ai.layout.ok && ai.layout.errors.length === 0, ai.layout.errors.join('; '));
-    check('arena: 4 destructible cover props incl. powder keg and stone pillar', ai.props.length === 4 && ai.props.some((p) => p.type === 'keg') && ai.props.some((p) => p.type === 'pillar'), ai.props.map((p) => p.type).join(','));
-    const b2s = await page.evaluate(() => { const f = BossArena.frameOf(); const s = Minigame.bufToScene(f.ox + 50, f.oy + 58); const fl = Minigame.bufToFloor(f.ox + 240, f.oy + 163); return { s, fl }; });
+    check('arena: destructible cover props incl. powder keg and stone pillar', ai.props.length >= 4 && ai.props.some((p) => p.type === 'keg') && ai.props.some((p) => p.type === 'pillar'), ai.props.map((p) => p.type).join(','));
+    const b2s = await page.evaluate(() => { const f = BossArena.frameOf(), c = Minigame.arenaInfo().cam; const s = Minigame.bufToScene(f.ox + 50, f.oy + 58); const fl = Minigame.bufToFloor(f.ox + 240, f.oy + 163); return { s, fl, c, X: BossArena.ARENA.X, Y: BossArena.ARENA.Y }; });
     rec.state.arena.bufTo = b2s;
-    check('arena: bufToScene / bufToFloor unified hit-testing', b2s.s.x === 50 && b2s.s.y === 58 && b2s.fl.x === 190 && b2s.fl.y === 105 && b2s.fl.inFloor === true, JSON.stringify(b2s));
+    check('arena: bufToScene / bufToFloor unified hit-testing through the camera', b2s.s.x === 50 + b2s.c.x && b2s.s.y === 58 + b2s.c.y && b2s.fl.x === 240 + b2s.c.x - b2s.X && b2s.fl.y === 163 + b2s.c.y - b2s.Y && b2s.fl.inFloor === true, JSON.stringify(b2s));
     if (view.width === 844 || view.width === 390) check('arena: touch controls meet 44 CSS px and stay out of HUD/floor', ai.layout.controls.length === 4 && ai.layout.ok, JSON.stringify(ai.layout.controls.map((c) => c.k + ':' + c.w + 'x' + c.h)));
 
     /* fan telegraph: 350-650 ms tell, zero live bullets before it lands, volley aafter */

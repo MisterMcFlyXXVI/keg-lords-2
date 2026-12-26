@@ -1411,7 +1411,7 @@
 
   /* menus freeze the voyage world, but their own water, fish and sparkles run on this clock */
   function tickClock(dt) { M.t += dt; }
-  /* the Gungeon-grade captain boss arena owns input/draw/update while an Extras host runs it */
+  /* the captain boss arena owns input/draw/update while an Extras host runs it */
   function arenaOn() {
     try { return !!(window.Minigame && Minigame.arenaActive && Minigame.arenaActive() && Minigame.state && Minigame.state().host === 'extras'); } catch (e) { return false; }
   }

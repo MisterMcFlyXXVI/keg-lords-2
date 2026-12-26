@@ -1,5 +1,5 @@
-/* Keg Lords — Gungeon-grade Captain Boss Arena (js/boss-arena.js).
-   Bounded 2D arena (380x210 playable floor inside the 480x320 GBA buffer) with 4 biome skins,
+/* Keg Lords — Captain Boss Arena (js/boss-arena.js).
+   Camera-panned 2D arenas with floor shapes from js/arena-floors.js, 4 biome skins,
    destructible cover, 8-way movement + corner slide, committed dodge-roll with i-frames,
    GunVariants gun cadence, cutlass slash/parry, elemental counters, telegraphed bullet grammar,
    3-phase boss archetypes (gilded / shadow / ashen) and a compact non-overlapping HUD.
@@ -13,7 +13,12 @@
     steelLt: '#c5d0d8', brass: BRASS, brassDk: '#8a6a22', brassLt: '#f0d089', bone: BONE, boneDk: '#b9ad94', red: '#b04a3c'
   };
   var BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
-  var AR = { X: 50, Y: 58, W: 380, H: 210 };   /* playable floor inside the 480x320 GBA buffer */
+  /* Playable floor in world coordinates. X/Y are the fixed wall margins (so the camera never leaves
+     painted stone); W/H are set from the floor template each time an arena opens. */
+  var AR = { X: 56, Y: 72, W: 520, H: 360 };
+  var MARGIN_R = 56, MARGIN_B = 48;
+  function worldW() { return AR.X + AR.W + MARGIN_R; }
+  function worldH() { return AR.Y + AR.H + MARGIN_B; }
 
   /* ---------------------------------------------------------------- pixel helpers */
   function cv(w, h) {
@@ -144,14 +149,6 @@
     return biome;
   }
 
-  /* ---------------------------------------------------------------- prop layouts (2-4 cover props + keg per arena) */
-  var PROP_LAYOUT = {
-    plenty: [['barrel', 96, 118], ['crate', 296, 126], ['pillar', 156, 84], ['keg', 166, 154]],
-    ancient: [['crate', 92, 98], ['barrel', 300, 106], ['pillar', 206, 66], ['keg', 190, 150]],
-    roar: [['barrel', 104, 132], ['crate', 286, 114], ['pillar', 190, 72], ['keg', 300, 152]],
-    frost: [['crate', 100, 106], ['barrel', 292, 138], ['pillar', 212, 72], ['keg', 170, 140]]
-  };
-
   /* ---------------------------------------------------------------- baked background per biome */
   var ART = {};
   /* worn battle-ring inlay painted in the centre of every arena floor */
@@ -177,7 +174,8 @@
   /* biome rim architecture: recessed arches, pillars, crystal veins, magma gutters, icicles, snowdrifts */
   function paintBiomeRim(g, biome, pal) {
     var fx0 = AR.X, fy0 = AR.Y, fw = AR.W, fh = AR.H, i, x, y;
-    [112, 240, 368].forEach(function (nx) {
+    A.floor.exit.forEach(function (ex0) {
+      var nx = fx0 + ex0;
       R(g, OUT, nx - 14, fy0 - 20, 29, 20);
       R(g, '#0b0e11', nx - 12, fy0 - 19, 25, 19);
       for (var a = 0; a < 8; a++) { var aw = Math.round(Math.sqrt(144 - a * a)); R(g, '#0b0e11', nx - aw, fy0 - 20 + a, aw * 2 + 1, 1); }
@@ -203,20 +201,20 @@
       line(g, fx0 + 24, fy0 + fh - 11, fx0 + 29, fy0 + fh - 6, '#8a6a4a', 1);
       ring(g, fx0 + fw - 52, fy0 + fh - 10, 6, 4, OUT); ring(g, fx0 + fw - 52, fy0 + fh - 10, 5, 4, '#d2a26a');
     } else if (biome === 'ancient') {
-      for (i = 0; i < 9; i++) { x = fx0 + 12 + i * 42; R(g, '#3d5a2a', x, fy0 - 21, 14, 2); dith(g, '#5f7a36', x + 2, fy0 - 20, 10, 3, 5); PX(g, '#9fbf62', x + 3, fy0 - 21); }
-      [[fx0 - 6, fy0 + 40], [fx0 - 6, fy0 + 130], [fx0 + fw + 1, fy0 + 70], [fx0 + fw + 1, fy0 + 160]].forEach(function (c) {
+      for (i = 0; i * 42 < fw - 20; i++) { x = fx0 + 12 + i * 42; R(g, '#3d5a2a', x, fy0 - 21, 14, 2); dith(g, '#5f7a36', x + 2, fy0 - 20, 10, 3, 5); PX(g, '#9fbf62', x + 3, fy0 - 21); }
+      [[fx0 - 6, fy0 + 40], [fx0 - 6, fy0 + fh - 80], [fx0 + fw + 1, fy0 + 70], [fx0 + fw + 1, fy0 + fh - 50]].forEach(function (c) {
         var vx = c[0], vy = c[1];
         line(g, vx, vy, vx + 5, vy + 10, OUT, 3); line(g, vx, vy, vx + 5, vy + 10, '#2e9a6a', 2); line(g, vx, vy, vx + 4, vy + 9, '#8ff0c0', 1);
         line(g, vx + 5, vy + 10, vx + 2, vy + 22, '#1f6a4a', 1); PX(g, '#d0ffe8', vx + 2, vy + 3); PX(g, '#d0ffe8', vx + 4, vy + 8);
       });
     } else if (biome === 'roar') {
-      for (i = 0; i < 12; i++) { x = fx0 + 14 + i * 30; R(g, '#241a18', x, fy0 - 21, 9, 3); R(g, '#6a4a40', x + 1, fy0 - 21, 4, 1); if (i % 2) PX(g, '#c2451a', x + 6, fy0 - 20); }
+      for (i = 0; i * 30 < fw - 20; i++) { x = fx0 + 14 + i * 30; R(g, '#241a18', x, fy0 - 21, 9, 3); R(g, '#6a4a40', x + 1, fy0 - 21, 4, 1); if (i % 2) PX(g, '#c2451a', x + 6, fy0 - 20); }
       line(g, fx0 + 8, fy0 + 7, fx0 + fw - 8, fy0 + 7, OUT, 4); line(g, fx0 + 8, fy0 + 7, fx0 + fw - 8, fy0 + 7, '#c2451a', 2);
       line(g, fx0 + 12, fy0 + 7, fx0 + fw - 20, fy0 + 7, '#ff8a1c', 1);
-      for (i = 0; i < 18; i++) { x = fx0 + 16 + i * 20; if (i % 3 === 0) PX(g, '#ffd166', x, fy0 + 7); }
+      for (i = 0; i * 20 < fw - 20; i++) { x = fx0 + 16 + i * 20; if (i % 3 === 0) PX(g, '#ffd166', x, fy0 + 7); }
       line(g, fx0 + 8, fy0 + fh - 7, fx0 + fw - 8, fy0 + fh - 7, OUT, 4); line(g, fx0 + 8, fy0 + fh - 7, fx0 + fw - 8, fy0 + fh - 7, '#8a2a12', 2);
       line(g, fx0 + 16, fy0 + fh - 7, fx0 + fw - 28, fy0 + fh - 7, '#ff8a1c', 1);
-      [fx0 + 70, fx0 + 170, fx0 + 270].forEach(function (gx) {
+      [fx0 + 70, fx0 + fw / 2 - 16, fx0 + fw - 100].forEach(function (gx) {
         R(g, OUT, gx - 1, fy0 + fh + 1, 32, 8); R(g, '#2a201e', gx, fy0 + fh + 2, 30, 6);
         for (var k = 0; k < 6; k++) R(g, '#6a5a54', gx + 2 + k * 5, fy0 + fh + 2, 2, 6);
         R(g, '#3a2c2b', gx, fy0 + fh + 4, 30, 1);
@@ -225,8 +223,8 @@
         for (var r = 0; r < 4; r++) { line(g, c[0] - 8 + r * 4, c[1] + 6, c[0] - 6 + r * 4, c[1] - 4, OUT, 3); line(g, c[0] - 8 + r * 4, c[1] + 6, c[0] - 6 + r * 4, c[1] - 4, '#5a3a30', 1); PX(g, '#c2451a', c[0] - 6 + r * 4, c[1] - 4); }
       });
     } else if (biome === 'frost') {
-      for (i = 0; i < 32; i++) { x = fx0 + 2 + i * 12; var ih = 4 + ((i * 5) % 6); R(g, OUT, x - 1, fy0 - 10, 4, ih + 1); R(g, '#d4f0ff', x, fy0 - 10, 2, ih); PX(g, '#ffffff', x, fy0 - 10 + ih - 1); }
-      for (i = 0; i < 6; i++) { var cy3 = fy0 + 16 + i * 32; line(g, fx0 - 7, cy3, fx0 - 1, cy3 + 8, '#9abccc', 1); line(g, fx0 + fw + 7, cy3 + 6, fx0 + fw + 1, cy3 + 14, '#9abccc', 1); }
+      for (i = 0; i * 12 < fw - 6; i++) { x = fx0 + 2 + i * 12; var ih = 4 + ((i * 5) % 6); R(g, OUT, x - 1, fy0 - 10, 4, ih + 1); R(g, '#d4f0ff', x, fy0 - 10, 2, ih); PX(g, '#ffffff', x, fy0 - 10 + ih - 1); }
+      for (i = 0; i * 32 < fh - 20; i++) { var cy3 = fy0 + 16 + i * 32; line(g, fx0 - 7, cy3, fx0 - 1, cy3 + 8, '#9abccc', 1); line(g, fx0 + fw + 7, cy3 + 6, fx0 + fw + 1, cy3 + 14, '#9abccc', 1); }
       [[fx0 + 20, fy0 + fh - 4], [fx0 + fw - 20, fy0 + fh - 4], [fx0 + 20, fy0 + 4], [fx0 + fw - 20, fy0 + 4]].forEach(function (c) {
         dithEllipse(g, '#e8f6fc', c[0], c[1], 22, 7, 6); dithEllipse(g, '#ffffff', c[0] - 3, c[1] - 2, 12, 3, 5);
         dithEllipse(g, '#8aa4b0', c[0] + 2, c[1] + 3, 18, 3, 4);
@@ -249,19 +247,27 @@
       line(g, x - 11, y + 1, x - 4, y - 2, OUT, 2); line(g, x - 11, y + 1, x - 4, y - 2, BONE, 1);
     }
   }
+  var BG = [];   /* most recent world bakes, newest last */
   function arenaBackground(biome) {
-    var key = 'bg_' + biome; if (ART[key]) return ART[key];
+    var key = biome + ':' + A.floorId;
+    for (var bi = 0; bi < BG.length; bi++) if (BG[bi].key === key) return BG[bi].c;
     var pal = BIOMES[biome] || BIOMES.plenty;
-    var c = cv(480, 320), g = gc(c);
-    R(g, '#0b0e11', 0, 0, 480, 320);
-    dith(g, '#151b20', 0, 0, 480, 320, 5);
-    /* top border band (behind the compact HUD): weathered stone courses */
-    R(g, pal.wall[1], 0, 0, 480, 48); dith(g, pal.wall[0], 0, 0, 480, 48, 4);
-    for (var bx = 0; bx < 480; bx += 22) {
-      R(g, OUT, bx, 0, 1, 46); R(g, pal.wall[q = hsh(bx, 3)] ? pal.wall[0] : pal.wall[1], bx + 1, 2, 20, 40);
-      if (hsh(bx, 9) > 0.6) R(g, pal.wall[2], bx + 2, 3, 12, 1);
+    var ww = worldW(), wh = worldH();
+    var c = cv(ww, wh), g = gc(c);
+    /* solid rock courses out to the world edge, shaded back so the floor reads first */
+    R(g, pal.wall[1], 0, 0, ww, wh);
+    for (var ry = 0, row = 0; ry < wh; ry += 12, row++) {
+      for (var bx = (row & 1) ? -11 : 0; bx < ww; bx += 22) {
+        var rq = hsh(bx + 41, ry + 3);
+        R(g, OUT, bx, ry, 1, 12); R(g, OUT, bx, ry + 11, 22, 1);
+        R(g, pal.wall[rq < 0.5 ? 0 : 1], bx + 1, ry, 21, 11);
+        if (rq > 0.7) R(g, pal.wall[2], bx + 2, ry + 1, 12, 1);
+      }
     }
-    R(g, OUT, 0, 46, 480, 2); R(g, pal.wall[2], 0, 48, 480, 1);
+    dith(g, '#0b0e11', 0, 0, ww, wh, 9);
+    R(g, OUT, AR.X - 16, AR.Y - 26, AR.W + 32, AR.H + 44);
+    R(g, pal.wall[1], AR.X - 14, AR.Y - 24, AR.W + 28, 14); dith(g, pal.wall[0], AR.X - 14, AR.Y - 24, AR.W + 28, 14, 5);
+    R(g, pal.wall[2], AR.X - 14, AR.Y - 24, AR.W + 28, 1);
     /* arena wall frame: chunky 3/4 wall with top face, side pillars and base trim */
     var fx0 = AR.X, fy0 = AR.Y, fw = AR.W, fh = AR.H;
     R(g, OUT, fx0 - 10, fy0 - 12, fw + 20, fh + 24);
@@ -301,19 +307,24 @@
     }
     R(g, pal.wall[2], fx0 - 8, fy0 - 10, fw + 16, 1); R(g, pal.wall[2], fx0 - 8, fy0 + fh + 9, fw + 16, 1);
     /* iron wall rings + hanging chains along the top wall face */
-    for (var ci2 = 0; ci2 < 8; ci2++) {
-      var cx3 = 88 + ci2 * 44, cy2 = fy0 - 5;
-      if (ci2 === 2 || ci2 === 5) continue;
+    for (var ci2 = 0; ci2 * 44 < fw - 60; ci2++) {
+      var cx3 = fx0 + 38 + ci2 * 44, cy2 = fy0 - 5;
+      if (ci2 % 3 === 2) continue;
       ring(g, cx3, cy2, 4, 3, OUT); ring(g, cx3, cy2, 3, 2, ci2 % 2 ? '#9aa7b2' : '#5f6b74');
       PX(g, '#c5d0d8', cx3 - 2, cy2 - 2); PX(g, OUT, cx3 + 1, cy2 + 3);
     }
-    for (wx = 0; wx < 8; wx++) {
-      var chx = 104 + wx * 38, chy = fy0 - 9;
-      if (chx > 214 && chx < 268) continue;
+    for (wx = 0; wx * 38 < fw - 80; wx++) {
+      var chx = fx0 + 54 + wx * 38, chy = fy0 - 9;
+      if (Math.abs(chx - (fx0 + fw / 2)) < 28) continue;
       for (var lk = 0; lk < 5; lk++) { PX(g, OUT, chx - 1, chy + lk * 2); PX(g, '#9aa7b2', chx, chy + lk * 2); PX(g, OUT, chx + 1, chy + lk * 2); }
     }
     /* hand-set flagstone floor: staggered courses, varied slab widths, cracks, bevels, ink grout */
-    var heights = [32, 29, 30, 31, 28, 31, 29], acc = 0;
+    var heights = [], acc = 0, rows = [32, 29, 30, 31, 28, 31, 29];
+    for (var hi = 0, left = fh; left > 0; hi++) {
+      var step0 = rows[hi % rows.length];
+      if (left - step0 < 16) step0 = left;
+      heights.push(step0); left -= step0;
+    }
     for (var ty = 0; ty < heights.length; ty++) {
       var y0 = fy0 + acc, hh2 = heights[ty], yEnd = y0 + hh2; acc += hh2;
       var seed = ty * 31 + biome.length * 7, xcur = fx0, slab = 0;
@@ -357,9 +368,9 @@
     /* worn battle-ring inlay in the centre of the flagstones */
     drawInlay(g, pal, fx0 + fw / 2, fy0 + fh / 2);
     /* biome dressing (ancient is the only green biome; roar and frost stay green-free) */
-    var i, j, px, py2, q5;
+    var i, j, px, py2, q5, dense = Math.max(1, Math.round(fw * fh / (380 * 210)));
     if (pal.detail === 'sand') {
-      for (i = 0; i < 16; i++) {
+      for (i = 0; i < 16 * dense; i++) {
         px = fx0 + 10 + Math.round(hsh(i * 7 + 1, 3) * (fw - 20));
         py2 = fy0 + 8 + Math.round(hsh(i * 11 + 5, 9) * (fh - 16));
         dithEllipse(g, '#efe0aa', px, py2, 9 + (i % 3) * 3, 4, 5);
@@ -367,7 +378,7 @@
         if (i % 4 === 0) { PX(g, '#b04a3c', px + 3, py2 + 1); PX(g, '#fff6d8', px + 3, py2); }
       }
     } else if (pal.detail === 'moss') {
-      for (i = 0; i < 18; i++) {
+      for (i = 0; i < 18 * dense; i++) {
         px = fx0 + 8 + Math.round(hsh(i * 9 + 2, 7) * (fw - 16));
         py2 = fy0 + 8 + Math.round(hsh(i * 5 + 3, 11) * (fh - 16));
         dithEllipse(g, '#5f7a36', px, py2, 8 + (i % 4) * 3, 4, 5);
@@ -375,7 +386,7 @@
         if (i % 3 === 0) { R(g, '#3d5a2a', px, py2, 1, 4); PX(g, '#9fbf62', px, py2 - 1); }
       }
     } else if (pal.detail === 'magma') {
-      for (i = 0; i < 10; i++) {
+      for (i = 0; i < 10 * dense; i++) {
         px = fx0 + 14 + Math.round(hsh(i * 7 + 4, 5) * (fw - 28));
         py2 = fy0 + 12 + Math.round(hsh(i * 13 + 1, 8) * (fh - 24));
         line(g, px - 12, py2, px, py2 + 5, '#c2451a', 2);
@@ -386,13 +397,13 @@
         dithDisc(g, '#ff8a1c', px, py2 + 3, 5, 3);
       }
       /* basalt rim chips, no green */
-      for (i = 0; i < 24; i++) {
+      for (i = 0; i < 24 * dense; i++) {
         px = fx0 + 6 + Math.round(hsh(i * 3 + 9, 2) * (fw - 12));
         py2 = fy0 + 6 + Math.round(hsh(i * 17 + 3, 4) * (fh - 12));
         R(g, '#241a18', px, py2, 2, 1); PX(g, '#6a4a40', px, py2);
       }
     } else if (pal.detail === 'ice') {
-      for (i = 0; i < 12; i++) {
+      for (i = 0; i < 12 * dense; i++) {
         px = fx0 + 14 + Math.round(hsh(i * 7 + 6, 3) * (fw - 28));
         py2 = fy0 + 12 + Math.round(hsh(i * 11 + 2, 7) * (fh - 24));
         line(g, px - 14, py2 - 4, px + 6, py2 + 2, '#cfeaf4', 1);
@@ -409,7 +420,8 @@
     dith(g, '#000000', fx0, fy0, 5, fh, 6);
     dith(g, '#000000', fx0 + fw - 5, fy0, 5, fh, 6);
     /* corner brazier bowls (flames draw live) */
-    var corners = [[12, 12], [AR.W - 12, 12], [12, AR.H - 12], [AR.W - 12, AR.H - 12]];
+    paintPits(g, pal);
+    var corners = A.floor.braziers;
     for (i = 0; i < corners.length; i++) {
       var sx = fx0 + corners[i][0], sy = fy0 + corners[i][1];
       dithDisc(g, '#000000', sx, sy + 4, 11, 8);
@@ -418,6 +430,53 @@
       R(g, OUT, sx - 3, sy - 5, 7, 3); R(g, '#5f6b74', sx - 2, sy - 4, 5, 2); PX(g, BRASS, sx - 1, sy - 4);
       R(g, OUT, sx - 4, sy + 8, 9, 3); R(g, '#3a2a1a', sx - 3, sy + 8, 7, 2);
     }
+    BG.push({ key: key, c: c }); if (BG.length > 3) BG.shift();
+    return c;
+  }
+  /* Carved-away floor: sea in the sun-bleached and temple skins, lava under basalt, black water under ice. */
+  var PIT = {
+    plenty: ['#0e2230', '#1c3a4e', '#2e5a72', '#7ab0c4'], ancient: ['#0a1210', '#14241e', '#22382c', '#5a7a52'],
+    roar: ['#2a0c06', '#8a2a12', '#c2451a', '#ffb020'], frost: ['#06101c', '#12243a', '#1e3a5a', '#d4f0ff']
+  };
+  function paintPits(g, pal) {
+    var t = PIT[A.biome] || PIT.plenty, list = A.floor.blocks, i, x, y;
+    var pits = list.filter(function (b) { return b.kind === 'pit'; });
+    /* lip first, then the fill, so neighbouring steps merge into one basin */
+    pits.forEach(function (b) { R(g, OUT, AR.X + b.x - 3, AR.Y + b.y - 3, b.w + 6, b.h + 6); R(g, pal.wall[2], AR.X + b.x - 2, AR.Y + b.y - 2, b.w + 4, b.h + 4); });
+    for (i = 0; i < pits.length; i++) {
+      var b = pits[i]; x = AR.X + b.x; y = AR.Y + b.y;
+      R(g, t[1], x, y, b.w, b.h); dith(g, t[0], x, y, b.w, b.h, 6);
+      for (var k = 0; k < Math.floor(b.w * b.h / 260); k++) {
+        var px = x + 3 + Math.floor(hsh(k * 7 + i, 11) * Math.max(1, b.w - 14)), py = y + 3 + Math.floor(hsh(k * 13 + i, 5) * Math.max(1, b.h - 6));
+        R(g, t[2], px, py, 8, 1); if (k % 3 === 0) R(g, t[3], px + 2, py, 3, 1);
+      }
+    }
+    /* shadowed drop along every north lip */
+    pits.forEach(function (b) {
+      if (!ArenaFloors.blockAt(A.floor, b.x + b.w / 2, b.y - 1, 0, 0, 0)) dith(g, '#000000', AR.X + b.x, AR.Y + b.y, b.w, 7, 10);
+    });
+  }
+  /* Raised masonry block: lit top face over a shaded front face, 1px ink, 1-2px contact shadow. */
+  var LIFT = 14;
+  function wallSprite(b) {
+    var key = 'wall_' + A.biome + '_' + b.w + 'x' + b.h;
+    if (ART[key]) return ART[key];
+    var pal = BIOMES[A.biome] || BIOMES.plenty, c = cv(b.w, b.h + LIFT + 2), g = gc(c), x, y;
+    var topH = b.h, faceY = topH;
+    R(g, OUT, 0, 0, b.w, b.h + LIFT);
+    R(g, pal.wall[0], 1, 1, b.w - 2, topH - 1);
+    for (y = 1; y < topH; y += 16) for (x = ((y >> 4) & 1) ? -12 : 0; x < b.w; x += 26) {
+      var x0 = Math.max(1, x), x1 = Math.min(b.w - 1, x + 25), h = Math.min(15, topH - y);
+      R(g, hsh(x + 5, y) < 0.5 ? pal.wall[0] : pal.wall[2], x0, y, x1 - x0, h);
+      dith(g, pal.wall[1], x0, y + (h >> 1), x1 - x0, h - (h >> 1), 6);
+      R(g, OUT, x0, y + h, x1 - x0, 1); R(g, OUT, x1, y, 1, h);
+    }
+    R(g, mix(pal.wall[2], '#ffffff', 0.3), 1, 1, b.w - 2, 1);
+    R(g, OUT, 0, faceY, b.w, 1);
+    R(g, pal.wall[1], 1, faceY + 1, b.w - 2, LIFT - 2);
+    dith(g, '#000000', 1, faceY + 7, b.w - 2, LIFT - 8, 6);
+    for (x = 8; x < b.w - 4; x += 18) R(g, OUT, x, faceY + 1, 1, LIFT - 2);
+    dith(g, '#000000', 0, b.h + LIFT, b.w, 2, 9);
     ART[key] = c; return c;
   }
 
@@ -765,8 +824,10 @@
     var vp = window.Viewport || {};
     return { mobile: !!vp.mobile, portrait: !!vp.portrait, vw: vp.w || 480, vh: vp.h || 320 };
   }
-  /* Portrait frame: HUD header, the 480x320 arena, a one-line dismissible hint, then the thumb zones. */
-  var PT = { hudH: 140, arenaY: 148, hintY: 476, hintH: 56, zoneTop: 540 };
+  /* Portrait frame: HUD header, the camera view, a one-line dismissible hint, then the thumb zones. */
+  var PT = { hudH: 140, arenaY: 148, hintH: 56 };
+  /* The view grows into whatever the thumb arc leaves free (SLASH is its highest button). */
+  function portraitViewH(v) { var slashTop = v.vh - 12 - 298 - 52; return clamp(slashTop - PT.arenaY - PT.hintH - 12, 240, 480); }
   function ctl(cx, cy, r) { return { x: cx - r, y: cy - r, w: r * 2, h: r * 2, cx: cx, cy: cy, r: r }; }
   function stickZone(x, y, w, h, cx, cy, r) { return { x: x, y: y, w: w, h: h, cx: cx, cy: cy, r: r }; }
   /* Left: floating stick anywhere in its zone. Right: thumb arc with FIRE at the corner, ROLL beside
@@ -775,17 +836,49 @@
     var v = vpInfo(), bot = v.vh - 12;
     return {
       vw: v.vw, vh: v.vh, arenaY: PT.arenaY,
-      stick: stickZone(0, PT.zoneTop, 216, Math.max(180, bot - PT.zoneTop), 108, bot - 160, 84),
+      stick: stickZone(0, PT.arenaY + portraitViewH(v) + PT.hintH + 8, 216, bot - PT.arenaY - portraitViewH(v) - PT.hintH - 8, 108, bot - 160, 84),
       fire: ctl(400, bot - 160, 72),
       roll: ctl(276, bot - 80, 52),
       slash: ctl(300, bot - 298, 52)
     };
   }
+  /* ox/oy/w/h is the camera view in buffer coordinates. */
   function frameOf() {
     var v = vpInfo();
-    if (!v.mobile) return { mobile: false, portrait: false, vw: 480, vh: 320, ox: 0, oy: 0 };
-    if (v.portrait) return { mobile: true, portrait: true, vw: v.vw, vh: v.vh, ox: 0, oy: PT.arenaY };
-    return { mobile: true, portrait: false, vw: v.vw, vh: v.vh, ox: Math.round((v.vw - 480) / 2), oy: 0 };
+    if (!v.mobile) return { mobile: false, portrait: false, vw: 480, vh: 320, ox: 0, oy: 0, w: 480, h: 320 };
+    if (v.portrait) return { mobile: true, portrait: true, vw: v.vw, vh: v.vh, ox: 0, oy: PT.arenaY, w: 480, h: portraitViewH(v) };
+    return { mobile: true, portrait: false, vw: v.vw, vh: v.vh, ox: Math.round((v.vw - 480) / 2), oy: 0, w: 480, h: 320 };
+  }
+  /* Part of the view no HUD panel or thumb button covers: the camera keeps the captain inside it. */
+  function safeInsets(f) {
+    if (f.portrait) return { l: 24, t: 24, r: 24, b: 24 };
+    if (f.mobile) return { l: 56, t: 44, r: 56, b: 20 };
+    return { l: 24, t: 44, r: 24, b: 20 };
+  }
+  /* Follow the captain, lean toward the aim, then clamp: captain stays safe, view stays inside the world. */
+  function camGoal() {
+    var f = frameOf(), s = safeInsets(f), h = A.hero, b = A.boss, lx, ly;
+    if (A.aim.on || A.mouseAim.on) { var ang = aimAngle(); lx = Math.cos(ang) * 56; ly = Math.sin(ang) * 56; }
+    else {
+      /* auto-aim: frame the captain and the foe together when they are close enough */
+      lx = clamp((b.x - h.x) * 0.5, -96, 96); ly = clamp((b.y - 24 - (h.y - 18)) * 0.6, -110, 110);
+    }
+    lx += h.moveDx * 18; ly += h.moveDy * 18;
+    var cx = h.x + lx - f.w / 2, cy = h.y - 18 + ly - f.h / 2;
+    cx = clamp(cx, h.x + 24 - (f.w - s.r), h.x - 24 - s.l);
+    cy = clamp(cy, h.y + 12 - (f.h - s.b), h.y - 40 - s.t);
+    return { x: clamp(cx, 0, Math.max(0, worldW() - f.w)), y: clamp(cy, 0, Math.max(0, worldH() - f.h)) };
+  }
+  function updateCam(dt) {
+    var g = camGoal(), k = 1 - Math.pow(0.002, dt);
+    A.cam.x += (g.x - A.cam.x) * k; A.cam.y += (g.y - A.cam.y) * k;
+  }
+  /* Whole-pixel view origin with 1-2px hit shake and gun recoil, never past the world edge. */
+  function viewOrigin() {
+    var f = frameOf(), x = A.cam.x, y = A.cam.y, h = A.hero;
+    if (A.shake > 0) { x -= Math.round(Math.sin(A.t * 92) * Math.min(2, A.shake)); y -= Math.round(Math.cos(A.t * 71) * Math.min(2, A.shake)); }
+    if (h.muzzle > 0) { var a = aimAngle(); x -= Math.round(Math.cos(a) * 1.4); y -= Math.round(Math.sin(a) * 1.4); }
+    return { x: clamp(Math.round(x), 0, Math.max(0, worldW() - f.w)), y: clamp(Math.round(y), 0, Math.max(0, worldH() - f.h)) };
   }
   /* touch controls in buffer coordinates; >=44 CSS px at 844x390 (scale ~1.22) and 390x844 (~0.81) */
   function controlsOf() {
@@ -817,7 +910,12 @@
       counter: { x: 342, y: 5, w: 132, h: 32 }
     };
   }
-  function bufToScene(x, y) { var f = frameOf(); return { x: x - f.ox, y: y - f.oy }; }
+  function bufToView(x, y) { var f = frameOf(); return { x: x - f.ox, y: y - f.oy }; }
+  /* scene = world coordinates, the space every entity lives in */
+  function bufToScene(x, y) {
+    var v = bufToView(x, y), c = A ? viewOrigin() : { x: 0, y: 0 };
+    return { x: v.x + c.x, y: v.y + c.y };
+  }
   function bufToFloor(x, y) {
     var s = bufToScene(x, y);
     return { x: s.x - AR.X, y: s.y - AR.Y, inFloor: s.x >= AR.X && s.x <= AR.X + AR.W && s.y >= AR.Y && s.y <= AR.Y + AR.H };
@@ -865,34 +963,38 @@
     var region = opts.region || 'shore';
     var biome = opts.biome && BIOMES[opts.biome] ? opts.biome : biomeOf(region);
     var gun = readGun();
+    var floorId = ArenaFloors.pick(variant, opts.hunt, opts.layout), floor = ArenaFloors.get(floorId);
+    AR.W = floor.w; AR.H = floor.h;
     A = {
+      floorId: floorId, floor: floor, cam: { x: 0, y: 0 },
       active: true, phase: 'in', t: 0, wipe: 0, wipeIn: true, doneT: 0, stop: 0, shake: 0, flash: 0, msg: '', msgT: 0,
       opts: opts, variant: variant, region: region, biome: biome, reward: opts.reward || 60, paid: 0, loot: 0,
       tier: opts.tier | 0, lord: !!opts.lord, hit: null, gun: gun, rng: 20261223,
-      hero: { x: AR.X + AR.W / 2, y: AR.Y + AR.H - 46, r: 7, hp: 6, maxHp: 6, inv: 0, flash: 0, face: 1, walk: 0, moving: false, roll: 0, rollCd: 0, rollDX: 0, rollDY: 0, iframe: 0, kx: 0, ky: 0, slash: 0, slashCd: 0, slashAng: 0, slashHit: 0, counterCd: 0, gunCd: 0, reloading: 0, recoil: 0, muzzle: 0, firePose: 0, moveDx: 0, moveDy: 0, invPulse: 0 },
-      boss: { x: AR.X + AR.W / 2, y: AR.Y + 54, homeX: AR.X + AR.W / 2, homeY: AR.Y + 54, r: 16, hp: 90, maxHp: 90, phase: 1, stagger: 0, stun: 0, stunMax: 1.8, state: 'idle', stT: 0, cd: 1.0, atk: '', follow: '', n: 0, flash: 0, face: 1, anim: 0, armor: 0, armorMax: 0, armorGlint: 0, weakT: 0, reveal: 0, core: 0, recover: 0, kx: 0, ky: 0, orbs: [], charge: null, homeT: 0 },
+      hero: { x: AR.X + floor.hero[0], y: AR.Y + floor.hero[1], r: 7, hp: 6, maxHp: 6, inv: 0, flash: 0, face: 1, walk: 0, moving: false, roll: 0, rollCd: 0, rollDX: 0, rollDY: 0, iframe: 0, kx: 0, ky: 0, slash: 0, slashCd: 0, slashAng: 0, slashHit: 0, counterCd: 0, gunCd: 0, reloading: 0, recoil: 0, muzzle: 0, firePose: 0, moveDx: 0, moveDy: 0, invPulse: 0 },
+      boss: { x: AR.X + floor.boss[0], y: AR.Y + floor.boss[1], r: 16, hp: 90, maxHp: 90, phase: 1, stagger: 0, stun: 0, stunMax: 1.8, state: 'idle', stT: 0, cd: 1.0, atk: '', follow: '', n: 0, flash: 0, face: 1, anim: 0, armor: 0, armorMax: 0, armorGlint: 0, weakT: 0, reveal: 0, core: 0, recover: 0, kx: 0, ky: 0, orbs: [], charge: null, homeT: 0 },
       bullets: [], tele: [], haz: [], props: [], parts: [], tags: [], pickups: [], blasts: [], trail: [], decals: [], ghosts: [],
       acc: 0, buf: { roll: 0, slash: 0 }, aim: { on: false, ang: 0 }, perf: { steps: 0, dropped: 0, warned: 0 },
-      keys: {}, ptr: {}, stick: { active: false, id: -1, dx: 0, dy: 0, ox: 0, oy: 0 }, mouseAim: { on: false, x: 240, y: 150 },
+      keys: {}, ptr: {}, stick: { active: false, id: -1, dx: 0, dy: 0, ox: 0, oy: 0 }, mouseAim: { on: false, x: 240, y: 150 },   /* view coordinates */
       fireHeld: false, slashQueued: 0, lastTapT: 0, lastTapX: 0, lastTapY: 0,
       stats: { shots: 0, parries: 0, rolls: 0, kegs: 0, counters: 0, hits: 0, dealt: 0, hitsTaken: 0 }
     };
     A.hunt = opts.hunt || null;
     A.boss.name = variant === 'gilded' ? 'THE GILDED CAPTAIN' : variant === 'shadow' ? 'THE SHADOW CAPTAIN' : 'THE ASHEN LORD';
     if (opts.name) A.boss.name = String(opts.name).toUpperCase();
-    setupProps(biome);
+    setupProps();
     if (A.hunt) {
       /* one beast, one stone pillar for cover: no kegs or loot crates to farm */
       A.boss.name = String(A.hunt.name).toUpperCase();
       A.boss.hp = A.boss.maxHp = 10 + (A.hunt.hp | 0) * 6; A.boss.r = 16;
       A.props = A.props.filter(function (p) { return p.type === 'pillar'; });
     }
+    A.cam = camGoal();
     return A;
   }
-  function setupProps(biome) {
-    var list = PROP_LAYOUT[biome] || PROP_LAYOUT.plenty, out = [];
+  function setupProps() {
+    var list = A.floor.props, out = [];
     for (var i = 0; i < list.length; i++) {
-      var type = list[i][0], x = list[i][1], y = list[i][2];
+      var type = list[i][0], x = AR.X + list[i][1], y = AR.Y + list[i][2];
       var p = { type: type, x: x, y: y, alive: true, solid: true, hp: 1, flash: 0, fuse: 0, fuseMax: 0.55, cracked: false, crackT: 0, absorbed: 0, hx: 7, hy: 5, w: 20, h: 28, shake: 0, fall: 0 };
       if (type === 'pillar') { p.hp = 3; p.hx = 8; p.hy = 5; p.w = 26; p.h = 42; }
       else if (type === 'barrel') { p.hp = 2; p.hx = 7; p.hy = 5; p.w = 20; p.h = 28; }
@@ -927,18 +1029,40 @@
     }
     A.decals.push({ type: type, x: x, y: y, r: o.r || 8, t: 0, dir: o.dir || 0, life: o.life || 0 });
   }
+  function blockAt(x, y, side, above, below) { return ArenaFloors.blockAt(A.floor, x - AR.X, y - AR.Y, side, above, below); }
+  /* can a figure stand here? m = [side, top, bottom] margins inside the perimeter */
+  function onFloor(x, y, m) {
+    if (x < AR.X + m[0] || x > AR.X + AR.W - m[0] || y < AR.Y + m[1] || y > AR.Y + AR.H - m[2]) return false;
+    return !blockAt(x, y, m[0], 8, 18);
+  }
+  /* nearest standable point to a wanted one (blink targets, mortar marks, dropped loot) */
+  function nudge(x, y, m) {
+    x = clamp(x, AR.X + m[0], AR.X + AR.W - m[0]); y = clamp(y, AR.Y + m[1], AR.Y + AR.H - m[2]);
+    for (var r = 0; r < 260; r += 8) for (var k = 0; k < 16; k++) {
+      var a = k / 16 * Math.PI * 2, nx = x + Math.cos(a) * r, ny = y + Math.sin(a) * r;
+      if (onFloor(nx, ny, m)) return { x: nx, y: ny };
+    }
+    return { x: AR.X + A.floor.hero[0], y: AR.Y + A.floor.hero[1] };
+  }
+  /* slide the boss or beast along walls; true when something stopped it */
+  function stepFoe(b, dx, dy, m) {
+    var stopped = false;
+    if (dx) { if (onFloor(b.x + dx, b.y, m)) b.x += dx; else stopped = true; }
+    if (dy) { if (onFloor(b.x, b.y + dy, m)) b.y += dy; else stopped = true; }
+    return stopped;
+  }
   /* phase 2: drop powder kegs on empty floor, telegraphed by a falling shadow (never on the player) */
   function dropKegs(n) {
     var h = A.hero, b = A.boss, placed = 0;
     function free(x, y) {
-      if (x < AR.X + 30 || x > AR.X + AR.W - 30 || y < AR.Y + 34 || y > AR.Y + AR.H - 18) return false;
-      if (Math.hypot(x - h.x, y - h.y) < 66) return false;
+      if (!onFloor(x, y, [30, 34, 18])) return false;
+      if (Math.hypot(x - h.x, y - h.y) < 66 || Math.hypot(x - h.x, y - h.y) > 210) return false;
       if (Math.hypot(x - b.x, y - b.y) < 44) return false;
       for (var i = 0; i < A.props.length; i++) { var p = A.props[i]; if (p.alive && Math.hypot(p.x - x, p.y - y) < 40) return false; }
       for (var j = 0; j < A.haz.length; j++) { var z = A.haz[j]; if (z.x !== undefined && Math.hypot(z.x - x, z.y - y) < 46) return false; }
       return true;
     }
-    for (var t = 0; t < 60 && placed < n; t++) {
+    for (var t = 0; t < 200 && placed < n; t++) {
       var x = AR.X + 36 + RND() * (AR.W - 72), y = AR.Y + 40 + RND() * (AR.H - 64);
       if (!free(x, y)) continue;
       if (placed > 0) { var prev = A.props[A.props.length - 1]; if (Math.hypot(prev.x - x, prev.y - y) < 60) continue; }
@@ -1030,7 +1154,7 @@
       }
       A.ptr[e.pointerId] = { role: 'none' }; return;
     }
-    var sc = bufToScene(p.x, p.y);
+    var sc = bufToView(p.x, p.y);
     var isMouse = e.pointerType === 'mouse' || e.pointerType === 'pen';
     A.ptr[e.pointerId] = { role: isMouse || e.button === 0 ? 'fire' : 'none', sx: sc.x, sy: sc.y, t: performance.now(), moved: 0, mouse: isMouse };
     if (isMouse) { A.mouseAim.on = true; A.mouseAim.x = sc.x; A.mouseAim.y = sc.y; }
@@ -1063,10 +1187,10 @@
       return;
     }
     if (rec.role === 'fire' && rec.mouse) {
-      var sc = bufToScene(p.x, p.y);
+      var sc = bufToView(p.x, p.y);
       A.mouseAim.on = true; A.mouseAim.x = sc.x; A.mouseAim.y = sc.y;
     }
-    if (A.phase === 'play') { var s2 = bufToScene(p.x, p.y); rec.moved += Math.abs(s2.x - rec.sx) + Math.abs(s2.y - rec.sy); rec.sx = s2.x; rec.sy = s2.y; }
+    if (A.phase === 'play') { var s2 = bufToView(p.x, p.y); rec.moved += Math.abs(s2.x - rec.sx) + Math.abs(s2.y - rec.sy); rec.sx = s2.x; rec.sy = s2.y; }
   }
   function onPtrUp(e) {
     if (!A || !A.active) return;
@@ -1081,7 +1205,7 @@
     if (rec.role !== 'fire') return;
     /* desktop click on the scene: double-click rolls in the tap direction, single click fires */
     if (A.phase !== 'play' || rec.moved > 22) return;
-    var now = performance.now(), dx = rec.sx - A.hero.x, dy = rec.sy - A.hero.y;
+    var now = performance.now(), cam = viewOrigin(), dx = rec.sx + cam.x - A.hero.x, dy = rec.sy + cam.y - A.hero.y;
     if (now - A.lastTapT < 300 && Math.hypot(dx, dy) > 6) { rollNow(dx, dy); A.lastTapT = 0; }
     else { A.lastTapT = now; A.lastTapX = rec.sx; A.lastTapY = rec.sy; }
   }
@@ -1101,7 +1225,7 @@
     var h = A.hero, b = A.boss;
     if (A.aim.on) return A.aim.ang;
     if (A.mouseAim.on) {
-      var mx = A.mouseAim.x - h.x, my = A.mouseAim.y - (h.y - 14);
+      var mx = A.mouseAim.x + A.cam.x - h.x, my = A.mouseAim.y + A.cam.y - (h.y - 14);
       if (Math.abs(mx) + Math.abs(my) > 2) return Math.atan2(my, mx);
     }
     return Math.atan2(b.y - h.y, b.x - h.x);
@@ -1291,12 +1415,12 @@
     if (kind === 'tri' || kind === 'twin' || kind === 'burst') A.tele.push({ kind: 'chevron', x: cx, y: cy, ang: aim, len: kind === 'tri' ? 130 : 116, spread: kind === 'twin' ? 0.1 : 0.2, n: kind === 'twin' ? 2 : 3, t: 0, dur: b.teleDur, col: d.a });
     else if (kind === 'fan') A.tele.push({ kind: 'fan', x: cx, y: cy, ang: aim, arc: 1.2, n: 7, t: 0, dur: b.teleDur, col: d.a });
     else if (kind === 'charge') { b.charge = { ang: aim, spd: 300, t: 0.46, hit: false }; A.tele.push({ kind: 'lane', x: b.x, y: b.y - 6, ang: aim, len: 250, w: 22, t: 0, dur: b.teleDur, col: d.a }); tag(b.x, b.y - 70, 'CHARGE!', 'red'); }
-    else if (kind === 'blink') { var side = RND() < 0.5 ? -1 : 1, tx = clamp(h.x + side * 150, AR.X + 42, AR.X + AR.W - 42), ty = clamp(h.y - 60, AR.Y + 46, AR.Y + AR.H - 72); b.blinkTo = { x: tx, y: ty }; A.tele.push({ kind: 'glint', x: tx, y: ty - 14, t: 0, dur: b.teleDur, col: d.a, tx: tx, ty: ty }); }
+    else if (kind === 'blink') { var side = RND() < 0.5 ? -1 : 1, to = nudge(h.x + side * 150, h.y - 60, [42, 46, 72]), tx = to.x, ty = to.y; b.blinkTo = { x: tx, y: ty }; A.tele.push({ kind: 'glint', x: tx, y: ty - 14, t: 0, dur: b.teleDur, col: d.a, tx: tx, ty: ty }); }
     else if (kind === 'scythe') A.tele.push({ kind: 'scythe', x: cx, y: cy, ang: aim, arc: b.phase >= 2 ? 2.1 : 1.7, r0: 34, t: 0, dur: b.teleDur, col: d.a });
     else if (kind === 'ring') A.tele.push({ kind: 'ring', x: b.x, y: b.y - 12, r: 42, t: 0, dur: b.teleDur, col: d.a, mag: 0 });
     else if (kind === 'mortar') {
       var pts = [{ x: h.x, y: h.y }];
-      for (var i = 0; i < 2; i++) pts.push({ x: clamp(h.x + (RND() - 0.5) * 120 + (i ? 36 : -36), AR.X + 24, AR.X + AR.W - 24), y: clamp(h.y + (RND() - 0.5) * 90, AR.Y + 28, AR.Y + AR.H - 16) });
+      for (var i = 0; i < 2; i++) pts.push(nudge(h.x + (RND() - 0.5) * 120 + (i ? 36 : -36), h.y + (RND() - 0.5) * 90, [24, 28, 16]));
       for (var j = 0; j < pts.length; j++) A.tele.push({ kind: 'mortar', x: pts[j].x, y: pts[j].y, r: 26, t: 0, dur: b.teleDur, col: d.a });
     }
     else if (kind === 'curtain') { var mode = (b.n % 2) ? 'diag' : 'card'; A.tele.push({ kind: 'curtain', mode: mode, t: 0, dur: b.teleDur, col: d.a }); }
@@ -1367,12 +1491,12 @@
         var u = (c + 0.5) / lanes;
         if (mode === 'card') {
           var lx = AR.X + 30 + u * (AR.W - 60);
-          enemyShot(lx, AR.Y + 12, Math.PI / 2, 86, d.bul, { r: 3, delay: c * 0.04 });
-          enemyShot(lx + 24, AR.Y + AR.H - 8, -Math.PI / 2, 86, d.bul, { r: 3, delay: 0.12 + c * 0.04 });
+          enemyShot(lx, AR.Y + 12, Math.PI / 2, 86, d.bul, { r: 3, delay: c * 0.04, life: 6 });
+          enemyShot(lx + 24, AR.Y + AR.H - 8, -Math.PI / 2, 86, d.bul, { r: 3, delay: 0.12 + c * 0.04, life: 6 });
         } else {
           var ly = AR.Y + 26 + u * (AR.H - 64);
-          enemyShot(AR.X + 12, ly, 0.12, 86, d.bul, { r: 3, delay: c * 0.04 });
-          enemyShot(AR.X + AR.W - 12, ly + 20, Math.PI - 0.12, 86, d.bul, { r: 3, delay: 0.12 + c * 0.04 });
+          enemyShot(AR.X + 12, ly, 0.12, 86, d.bul, { r: 3, delay: c * 0.04, life: 7 });
+          enemyShot(AR.X + AR.W - 12, ly + 20, Math.PI - 0.12, 86, d.bul, { r: 3, delay: 0.12 + c * 0.04, life: 7 });
         }
       }
       return;
@@ -1440,16 +1564,16 @@
       }
       /* boss-matched floor hazards ignite/crack across the arena */
       if (A.variant === 'gilded') {
-        A.haz.push({ type: 'beam', y: AR.Y + 62, x: AR.X + 40, dir: 1, w: 16, len: 64, spd: 104, tick: 0, t: 0, col: '#ffd166' });
-        A.haz.push({ type: 'beam', y: AR.Y + 148, x: AR.X + AR.W - 40, dir: -1, w: 16, len: 64, spd: 88, tick: 0, t: 0, col: '#ffd166' });
+        A.haz.push({ type: 'beam', y: AR.Y + AR.H * 0.3, x: AR.X + 40, dir: 1, w: 16, len: 64, spd: 104, tick: 0, t: 0, col: '#ffd166' });
+        A.haz.push({ type: 'beam', y: AR.Y + AR.H * 0.7, x: AR.X + AR.W - 40, dir: -1, w: 16, len: 64, spd: 88, tick: 0, t: 0, col: '#ffd166' });
         tag(b.x, b.y - 92, 'COIN BEAMS', 'brass');
       } else if (A.variant === 'shadow') {
-        A.haz.push({ type: 'ink', x: AR.X + 104, y: AR.Y + 118, rx: 54, ry: 20, life: 9999, tick: 0, t: 0, col: '#3a2456', slow: 0.55 });
-        A.haz.push({ type: 'ink', x: AR.X + AR.W - 104, y: AR.Y + 118, rx: 54, ry: 20, life: 9999, tick: 0, t: 0, col: '#3a2456', slow: 0.55 });
+        A.haz.push({ type: 'ink', x: AR.X + AR.W * 0.27, y: AR.Y + AR.H * 0.56, rx: 54, ry: 20, life: 9999, tick: 0, t: 0, col: '#3a2456', slow: 0.55 });
+        A.haz.push({ type: 'ink', x: AR.X + AR.W * 0.73, y: AR.Y + AR.H * 0.56, rx: 54, ry: 20, life: 9999, tick: 0, t: 0, col: '#3a2456', slow: 0.55 });
         tag(b.x, b.y - 92, 'INK CURTAINS', 'red');
       } else {
-        A.haz.push({ type: 'fissure', x: AR.X + AR.W / 2, y: AR.Y + 34, w: 230, h: 9, life: 9999, tick: 0.5, t: 0, col: '#ff8a1c' });
-        A.haz.push({ type: 'fissure', x: AR.X + AR.W / 2, y: AR.Y + AR.H - 30, w: 230, h: 9, life: 9999, tick: 1.1, t: 0, col: '#ff8a1c' });
+        A.haz.push({ type: 'fissure', x: AR.X + AR.W / 2, y: AR.Y + 34, w: 260, h: 9, life: 9999, tick: 0.5, t: 0, col: '#ff8a1c' });
+        A.haz.push({ type: 'fissure', x: AR.X + AR.W / 2, y: AR.Y + AR.H - 30, w: 260, h: 9, life: 9999, tick: 1.1, t: 0, col: '#ff8a1c' });
         tag(b.x, b.y - 92, 'MAGMA FISSURES', 'red');
       }
     }
@@ -1506,7 +1630,7 @@
   function slideMove(ent, dx, dy) {
     var hw = 7, hd = 5;
     function blocked(nx, ny) {
-      if (nx < AR.X + 10 || nx > AR.X + AR.W - 10 || ny < AR.Y + 18 || ny > AR.Y + AR.H - 8) return true;
+      if (!onFloor(nx, ny, [10, 18, 8])) return true;
       for (var i = 0; i < A.props.length; i++) {
         var p = A.props[i]; if (!p.alive || !p.solid) continue;
         if (Math.abs(nx - p.x) < p.hx + hw && Math.abs(ny - p.y) < p.hy + hd) return true;
@@ -1566,11 +1690,7 @@
   function updateBeast(dt) {
     var b = A.boss, h = A.hero;
     b.flash = Math.max(0, b.flash - dt); b.anim += dt; b.stT += dt;
-    function move(dx, dy) {
-      var nx = clamp(b.x + dx, AR.X + 26, AR.X + AR.W - 26), ny = clamp(b.y + dy, AR.Y + 28, AR.Y + AR.H - 12);
-      var stopped = nx !== b.x + dx || ny !== b.y + dy;
-      b.x = nx; b.y = ny; return stopped;
-    }
+    function move(dx, dy) { return stepFoe(b, dx, dy, [26, 28, 12]); }
     if (Math.abs(b.kx) + Math.abs(b.ky) > 0.2) { move(b.kx * dt, b.ky * dt); var kd = Math.pow(0.001, dt); b.kx *= kd; b.ky *= kd; }
     var dx = h.x - b.x, dy = h.y - b.y, d = Math.hypot(dx, dy) || 1;
     if (b.state !== 'charge') b.face = dx >= 0 ? 1 : -1;
@@ -1594,8 +1714,7 @@
     if (b.reveal > 0) b.reveal = Math.max(0, b.reveal - dt * 0.4);
     b.anim += dt;
     if (Math.abs(b.kx) + Math.abs(b.ky) > 0.2) {
-      b.x = clamp(b.x + b.kx * dt, AR.X + 26, AR.X + AR.W - 26);
-      b.y = clamp(b.y + b.ky * dt, AR.Y + 28, AR.Y + AR.H - 46);
+      stepFoe(b, b.kx * dt, b.ky * dt, [26, 28, 46]);
       var kd = Math.pow(0.001, dt); b.kx *= kd; b.ky *= kd;
     } else { b.kx = 0; b.ky = 0; }
     if (b.orbs && b.orbs.length) {
@@ -1633,8 +1752,7 @@
     if (b.state === 'charge') {
       b.stT += dt;
       var ch = b.charge; if (!ch) { b.state = 'idle'; b.cd = 0.6; return; }
-      b.x = clamp(b.x + Math.cos(ch.ang) * ch.spd * dt, AR.X + 20, AR.X + AR.W - 20);
-      b.y = clamp(b.y + Math.sin(ch.ang) * ch.spd * dt, AR.Y + 24, AR.Y + AR.H - 30);
+      var slammed = stepFoe(b, Math.cos(ch.ang) * ch.spd * dt, Math.sin(ch.ang) * ch.spd * dt, [20, 24, 30]);
       if (Math.floor(b.stT * 60) % 2 === 0) A.trail.push({ x: b.x + (RND() - 0.5) * 14, y: b.y - 8 - RND() * 18, t: 0, life: 0.35, c: d.b });
       if (!ch.hit && Math.hypot(h.x - b.x, h.y - b.y) < 20 && h.iframe <= 0 && h.inv <= 0) { ch.hit = true; hurtHero(2, ch.ang, 'CHARGE'); }
       for (var pi = 0; pi < A.props.length; pi++) {
@@ -1645,7 +1763,7 @@
           else hitProp(pr, 3);
         }
       }
-      if (b.stT >= (ch.t || 0.46) || b.x <= AR.X + 21 || b.x >= AR.X + AR.W - 21 || b.y <= AR.Y + 25 || b.y >= AR.Y + AR.H - 31) {
+      if (b.stT >= (ch.t || 0.46) || slammed) {
         b.state = 'recover'; b.stT = 0; b.recover = 1.05; b.charge = null;
         tag(b.x, b.y - 72, 'PUNISH!', 'brass'); A.shake = Math.max(A.shake, 1);
       }
@@ -1658,10 +1776,12 @@
     }
     /* idle: gentle stalk and pick the next telegraphed attack */
     b.homeT += dt;
+    /* stay north of the captain and near enough to share the screen */
     var wantX = clamp(h.x + Math.sin(b.homeT * 0.7) * 90, AR.X + 58, AR.X + AR.W - 58);
-    var wantY = b.phase >= 3 ? AR.Y + 70 : AR.Y + 56;
-    b.x += clamp(wantX - b.x, -26 * dt, 26 * dt);
-    b.y += clamp(wantY - b.y, -20 * dt, 20 * dt);
+    var wantY = clamp(h.y - (b.phase >= 3 ? 110 : 130), AR.Y + 56, AR.Y + AR.H - 80);
+    var far = Math.hypot(h.x - b.x, h.y - b.y) > 210 ? 2.2 : 1;
+    stepFoe(b, clamp(wantX - b.x, -26 * far * dt, 26 * far * dt), 0, [26, 28, 46]);
+    stepFoe(b, 0, clamp(wantY - b.y, -20 * far * dt, 20 * far * dt), [26, 28, 46]);
     b.face = h.x >= b.x ? 1 : -1;
     if (A.tele.length === 0) { b.cd -= dt; if (b.cd <= 0) startAttack(pickAttack()); }
   }
@@ -1682,6 +1802,10 @@
       if (bl.life <= 0 || bl.x < AR.X - 8 || bl.x > AR.X + AR.W + 8 || bl.y < AR.Y - 8 || bl.y > AR.Y + AR.H + 8) {
         if (bl.friendly) addPart(clamp(bl.x, AR.X, AR.X + AR.W), clamp(bl.y, AR.Y, AR.Y + AR.H), (RND() - 0.5) * 40, -20, { col: bl.col[1] || '#d4a84f', g: 90, life: 0.2, s: 1 });
         list.splice(i, 1); continue;
+      }
+      if (bl.friendly || bl.age > 0.16) {
+        var wl = blockAt(bl.x, bl.y + 10, 0, 0, 0);
+        if (wl && wl.kind === 'wall') { addPart(bl.x, bl.y, (RND() - 0.5) * 50, -26, { col: '#c5d0d8', g: 90, life: 0.2, s: 1 }); list.splice(i, 1); continue; }
       }
       if (bl.friendly) {
         var hit = false;
@@ -1795,7 +1919,7 @@
       if (pk.settle < 1) {
         pk.x += pk.vx * dt; pk.y += pk.vy * dt; pk.vy += 160 * dt; pk.vx *= Math.pow(0.02, dt);
         pk.x = clamp(pk.x, AR.X + 14, AR.X + AR.W - 14); pk.y = clamp(pk.y, AR.Y + 24, AR.Y + AR.H - 12);
-        if (pk.t > 0.35) pk.settle = 1;
+        if (pk.t > 0.35) { pk.settle = 1; var rest = nudge(pk.x, pk.y, [14, 24, 12]); pk.x = rest.x; pk.y = rest.y; }
       }
       if (pk.t > 0.25 && Math.hypot(pk.x - h.x, pk.y - h.y) < 24) {
         if (pk.type === 'coin') { A.loot += pk.val; tag(h.x, h.y - 36, '+' + pk.val + 'G', 'brass'); }
@@ -1843,7 +1967,7 @@
     if (A.phase === 'in') {
       A.wipe += dt / 0.22;
       if (A.wipe >= 1) { A.wipe = 1; A.phase = 'play'; A.boss.cd = 0.9; }
-      updateFx(dt); return;
+      updateFx(dt); updateCam(dt); return;
     }
     if (A.phase === 'out') {
       A.wipe += dt / 0.18;
@@ -1854,7 +1978,7 @@
     if (A.phase === 'done') { A.doneT += dt; updateFx(dt); return; }
     if (A.buf.roll > 0) { A.buf.roll -= dt; if (rollNow(0, 0)) A.buf.roll = 0; }
     if (A.buf.slash > 0) { A.buf.slash -= dt; if (slashPress()) A.buf.slash = 0; }
-    updateHero(dt); updateBoss(dt); updateTele(dt); updateBullets(dt); updateHaz(dt); updateProps(dt); updatePickups(dt); updateFx(dt);
+    updateHero(dt); updateCam(dt); updateBoss(dt); updateTele(dt); updateBullets(dt); updateHaz(dt); updateProps(dt); updatePickups(dt); updateFx(dt);
   }
 
   /* ---------------------------------------------------------------- public input helpers (also used by shell/extras) */
@@ -1879,7 +2003,7 @@
     if (A.phase !== 'play') return true;
     var sc = bufToScene(x, y);
     var now = performance.now(), dx = sc.x - A.hero.x, dy = sc.y - A.hero.y;
-    if (!controlsOf().mobile) { A.mouseAim.on = true; A.mouseAim.x = sc.x; A.mouseAim.y = sc.y; }
+    if (!controlsOf().mobile) { var vp2 = bufToView(x, y); A.mouseAim.on = true; A.mouseAim.x = vp2.x; A.mouseAim.y = vp2.y; }
     if (now - A.lastTapT < 300 && Math.hypot(dx, dy) > 6) { rollNow(dx, dy); A.lastTapT = 0; }
     else { A.lastTapT = now; A.lastTapX = sc.x; A.lastTapY = sc.y; tryShoot(); }
     return true;
@@ -2058,9 +2182,9 @@
   }
   function drawShadow(ctx, x, y, rx, ry) { dithEllipse(ctx, '#000000', x, y, rx, ry, 10); }
   function drawFlames(ctx, pal) {
-    var corners = [[AR.X + 12, AR.Y + 12], [AR.X + AR.W - 12, AR.Y + 12], [AR.X + 12, AR.Y + AR.H - 12], [AR.X + AR.W - 12, AR.Y + AR.H - 12]];
-    for (var i = 0; i < 4; i++) {
-      var fx = corners[i][0], fy = corners[i][1], fr = Math.floor(A.t * 11 + i * 1.7) % 3, fh = 6 + fr * 2;
+    var spots = A.floor.braziers;
+    for (var i = 0; i < spots.length; i++) {
+      var fx = AR.X + spots[i][0], fy = AR.Y + spots[i][1], fr = Math.floor(A.t * 11 + i * 1.7) % 3, fh = 6 + fr * 2;
       dithDisc(ctx, pal.glow, fx, fy - 2, 12, 3);
       R(ctx, OUT, fx - 3, fy - 6 - fh, 7, fh + 2);
       R(ctx, '#c2451a', fx - 2, fy - 5 - fh, 5, fh); R(ctx, '#ff8a1c', fx - 2, fy - 3 - fh, 5, fh - 2); R(ctx, '#ffd166', fx - 1, fy - 2 - fh, 3, Math.max(2, fh - 4));
@@ -2351,7 +2475,7 @@
     }
   }
   function drawBanners(ctx) {
-    var xs = [70, 196, 314, 420], sway = Math.floor(A.t * 2.5) % 2;
+    var xs = [AR.X + 20, AR.X + Math.round(AR.W * 0.36), AR.X + Math.round(AR.W * 0.64), AR.X + AR.W - 32], sway = Math.floor(A.t * 2.5) % 2;
     var main = A.biome === 'roar' ? '#6a1f1a' : A.biome === 'frost' ? '#3e5868' : A.biome === 'ancient' ? '#3a4a2c' : '#8a2a2c';
     var hi = A.biome === 'roar' ? '#c2451a' : A.biome === 'frost' ? '#8aa4b0' : A.biome === 'ancient' ? '#6a8a3a' : '#c9604e';
     for (var i = 0; i < xs.length; i++) {
@@ -2387,7 +2511,7 @@
         if (i % 2 === 0) PX(ctx, '#e8ffd0', Math.round(x), Math.round(y));
       }
       for (i = 0; i < 6; i++) {
-        var vx = fx0 + 26 + i * 62, vl = 10 + ((i * 7) % 9);
+        var vx = fx0 + 26 + i * Math.round((fw - 60) / 5), vl = 10 + ((i * 7) % 9);
         for (var vy2 = 0; vy2 < vl; vy2++) {
           var swayV = Math.round(Math.sin(t * 1.7 + i + vy2 * 0.4));
           R(ctx, vy2 < vl - 2 ? '#4a7a2e' : '#6a9a3e', vx + (vy2 > 4 ? swayV : 0), fy0 - 12 + vy2, 2, 1);
@@ -2410,9 +2534,19 @@
       }
     }
   }
-  function drawWorld(ctx) {
+  /* brass arrow on the view edge toward a boss the camera has left behind */
+  function drawFoePointer(ctx, cam, f) {
+    var b = A.boss, x = b.x - cam.x, y = b.y - 24 - cam.y, s = safeInsets(f);
+    if (A.phase !== 'play' || (x > -8 && x < f.w + 8 && y > -8 && y < f.h + 8)) return;
+    var px = clamp(x, s.l, f.w - s.r), py = clamp(y, s.t, f.h - s.b), a = Math.atan2(y - py, x - px);
+    for (var d = 0; d < 9; d++) for (var k = -d; k <= d; k += 1) {
+      var qx = Math.round(px + Math.cos(a) * (8 - d) - Math.sin(a) * k * 0.8), qy = Math.round(py + Math.sin(a) * (8 - d) + Math.cos(a) * k * 0.8);
+      R(ctx, Math.abs(k) === d || d === 8 ? OUT : BRASS, qx, qy, 2, 2);
+    }
+  }
+  function drawWorld(ctx, cam, f) {
     var pal = BIOMES[A.biome] || BIOMES.plenty;
-    ctx.drawImage(arenaBackground(A.biome), 0, 0);
+    ctx.drawImage(arenaBackground(A.biome), cam.x, cam.y, f.w, f.h, cam.x, cam.y, f.w, f.h);
     drawBanners(ctx);
     drawBiomeLife(ctx);
     drawFlames(ctx, pal);
@@ -2430,6 +2564,10 @@
       var p = A.props[pi]; if (!p.alive) continue;
       (function (pp) { ents.push({ y: pp.y, fn: function () { drawProp(ctx, pp); } }); })(p);
     }
+    /* raised walls sort by their back edge: a figure north of one is covered to the ankles only */
+    A.floor.blocks.forEach(function (bk) {
+      if (bk.kind === 'wall') ents.push({ y: AR.Y + bk.y + 1, fn: function () { ctx.drawImage(wallSprite(bk), AR.X + bk.x, AR.Y + bk.y - LIFT); } });
+    });
     ents.push({ y: A.boss.y, fn: function () { drawBossSprite(ctx); } });
     ents.push({ y: A.hero.y, fn: function () { drawHeroSprite(ctx); } });
     ents.sort(function (a, b) { return a.y - b.y; });
@@ -2587,8 +2725,9 @@
   var hintOff = false;
   try { hintOff = window.localStorage.getItem(HINT_KEY) === '1'; } catch (e) { }
   function hintRect() {
-    if (hintOff || !frameOf().portrait) return null;
-    return { x: 16, y: PT.hintY, w: 448, h: PT.hintH };
+    var f = frameOf();
+    if (hintOff || !f.portrait) return null;
+    return { x: 16, y: f.oy + f.h + 4, w: 448, h: PT.hintH };
   }
   function dismissHint() {
     hintOff = true; sfx('ui');
@@ -2657,16 +2796,14 @@
     if (counter) { var on = Math.floor(A.t * 10) % 2; ring(ctx, sl.cx, sl.cy, sl.r + 4, sl.r + 2, on ? '#ffd166' : '#fff6d8'); }
     label(sl, counter ? 'CNTR' : 'SLASH', -4 * sc, counter ? 'white' : 'bone');
     if (A.aim.on) {
-      for (var d = 18; d <= 66; d += 8) { var px = Math.round(f0x(h.x + Math.cos(A.aim.ang) * d)), py = Math.round(f0y(h.y - 14 + Math.sin(A.aim.ang) * d)); R(ctx, OUT, px - 2, py - 2, 4, 4); R(ctx, '#efe3c6', px - 1, py - 1, 2, 2); }
+      for (var d = 18; d <= 66; d += 8) { var fr2 = frameOf(), cam = viewOrigin(), px = Math.round(h.x + Math.cos(A.aim.ang) * d - cam.x + fr2.ox), py = Math.round(h.y - 14 + Math.sin(A.aim.ang) * d - cam.y + fr2.oy); R(ctx, OUT, px - 2, py - 2, 4, 4); R(ctx, '#efe3c6', px - 1, py - 1, 2, 2); }
     }
-    function f0x(x) { return x + frameOf().ox; }
-    function f0y(y) { return y + frameOf().oy; }
   }
 
   /* ---------------------------------------------------------------- result overlay, main draw, layout audit, API */
   var DECK = { key: '', c: null };
   function drawDeck(ctx, f) {
-    var key = f.vw + 'x' + f.vh + ':' + f.ox + ':' + f.oy + ':' + (f.portrait ? 1 : 0);
+    var key = f.vw + 'x' + f.vh + ':' + f.h + ':' + f.ox + ':' + f.oy + ':' + (f.portrait ? 1 : 0);
     if (DECK.key !== key) { DECK.c = cv(f.vw, f.vh); paintDeck(gc(DECK.c), f); DECK.key = key; }
     ctx.drawImage(DECK.c, 0, 0);
   }
@@ -2685,7 +2822,7 @@
           PX(ctx, PAL.brassDk, x + 5, y + 4); PX(ctx, PAL.brassDk, x + 5, y + 20);
         }
       }
-      [[14, f.oy - 6, 1, 1], [f.vw - 26, f.oy - 6, -1, 1], [14, f.oy + 314, 1, -1], [f.vw - 26, f.oy + 314, -1, -1]].forEach(function (b2) {
+      [[14, f.oy - 6, 1, 1], [f.vw - 26, f.oy - 6, -1, 1], [14, f.oy + f.h - 6, 1, -1], [f.vw - 26, f.oy + f.h - 6, -1, -1]].forEach(function (b2) {
         for (var l = 0; l < 22; l++) {
           var bx3 = b2[0] + (b2[2] > 0 ? l : 21 - l), by3 = b2[1] + (b2[3] > 0 ? 0 : 21);
           R(ctx, b2[3] > 0 ? OUT : BRASS, bx3, by3, 1, b2[3] > 0 ? 2 : 1); R(ctx, b2[3] > 0 ? BRASS : OUT, bx3, by3 + 1, 1, 2);
@@ -2758,22 +2895,23 @@
     var f = frameOf();
     ctx.imageSmoothingEnabled = false;
     drawDeck(ctx, f);
-    var shx = A.shake > 0 ? Math.round(Math.sin(A.t * 92) * Math.min(2, A.shake)) : 0;
-    var shy = A.shake > 0 ? Math.round(Math.cos(A.t * 71) * Math.min(2, A.shake)) : 0;
+    var cam = viewOrigin();
     ctx.save();
-    ctx.beginPath(); ctx.rect(f.ox, f.oy, 480, 320); ctx.clip();
-    ctx.translate(f.ox + shx, f.oy + shy);
-    drawWorld(ctx);
+    ctx.beginPath(); ctx.rect(f.ox, f.oy, f.w, f.h); ctx.clip();
+    ctx.translate(f.ox - cam.x, f.oy - cam.y);
+    drawWorld(ctx, cam, f);
+    ctx.translate(cam.x, cam.y);
+    drawFoePointer(ctx, cam, f);
     if (A.flash > 0) {
       var fw = A.flash > 0.1 ? 3 : 1;
-      R(ctx, '#efe3c6', 0, 0, 480, fw); R(ctx, '#efe3c6', 0, 320 - fw, 480, fw); R(ctx, '#efe3c6', 0, 0, fw, 320); R(ctx, '#efe3c6', 480 - fw, 0, fw, 320);
+      R(ctx, '#efe3c6', 0, 0, f.w, fw); R(ctx, '#efe3c6', 0, f.h - fw, f.w, fw); R(ctx, '#efe3c6', 0, 0, fw, f.h); R(ctx, '#efe3c6', f.w - fw, 0, fw, f.h);
     }
     if (A.phase === 'in' || A.phase === 'out') {
-      var p = clamp(A.wipe, 0, 1), k = Math.round(p * 12) / 12, edge = f.ox + Math.round(480 * k);
-      if (k < 1) { R(ctx, '#0b0e11', A.wipeIn ? edge : f.ox, f.oy, A.wipeIn ? f.ox + 480 - edge : edge - f.ox, 320); R(ctx, PAL.brass, A.wipeIn ? edge : edge - 2, f.oy, 2, 320); }
+      var p = clamp(A.wipe, 0, 1), k = Math.round(p * 12) / 12, edge = f.ox + Math.round(f.w * k);
+      if (k < 1) { R(ctx, '#0b0e11', A.wipeIn ? edge : f.ox, f.oy, A.wipeIn ? f.ox + f.w - edge : edge - f.ox, f.h); R(ctx, PAL.brass, A.wipeIn ? edge : edge - 2, f.oy, 2, f.h); }
     }
     ctx.restore();
-    R(ctx, OUT, f.ox - 2, f.oy - 2, 484, 2); R(ctx, OUT, f.ox - 2, f.oy + 320, 484, 2); R(ctx, OUT, f.ox - 2, f.oy, 2, 320); R(ctx, OUT, f.ox + 480, f.oy, 2, 320);
+    R(ctx, OUT, f.ox - 2, f.oy - 2, f.w + 4, 2); R(ctx, OUT, f.ox - 2, f.oy + f.h, f.w + 4, 2); R(ctx, OUT, f.ox - 2, f.oy, 2, f.h); R(ctx, OUT, f.ox + f.w, f.oy, 2, f.h);
     if (f.portrait) { drawHudPortrait(ctx); drawHint(ctx); }
     else drawHud(ctx, f.ox, f.oy);
     var ct = controlsOf();
@@ -2802,14 +2940,16 @@
   function layoutAudit() {
     var f = frameOf(), hr = hudRects(), ct = controlsOf(), errs = [], list = [], ctrl = [];
     var keys = ['player', 'boss', 'counter'], i, j;
-    var floor = { k: 'floor', x: AR.X + f.ox, y: AR.Y + f.oy, w: AR.W, h: AR.H };
+    var si = safeInsets(f);
+    var view = { k: 'view', x: f.ox, y: f.oy, w: f.w, h: f.h };
+    var safe = { k: 'safe', x: f.ox + si.l, y: f.oy + si.t, w: f.w - si.l - si.r, h: f.h - si.t - si.b };
     /* portrait HUD plates are placed in absolute buffer units (not mode-local) */
     var hox = f.portrait ? 0 : f.ox, hoy = f.portrait ? 0 : f.oy;
     for (i = 0; i < keys.length; i++) {
       var r = { k: keys[i], x: hr[keys[i]].x + hox, y: hr[keys[i]].y + hoy, w: hr[keys[i]].w, h: hr[keys[i]].h };
       list.push(r);
       if (r.x < 0 || r.x + r.w > f.vw || r.y < 0 || r.y + r.h > f.vh) errs.push(keys[i] + ' outside buffer');
-      if (overlap(r, floor)) errs.push(keys[i] + ' overlaps the arena floor');
+      if (overlap(r, safe)) errs.push(keys[i] + ' overlaps the camera safe area');
     }
     for (i = 0; i < list.length; i++) for (j = i + 1; j < list.length; j++) if (overlap(list[i], list[j])) errs.push('hud overlap ' + list[i].k + '/' + list[j].k);
     if (ct.mobile) {
@@ -2821,7 +2961,8 @@
         ctrl.push(cr);
         if (cr.x < 0 || cr.y < 0 || cr.x + cr.w > f.vw || cr.y + cr.h > f.vh) errs.push(names[i] + ' outside buffer');
         for (j = 0; j < list.length; j++) if (overlap(cr, list[j])) errs.push(names[i] + ' overlaps hud ' + list[j].k);
-        if (overlap(cr, floor)) errs.push(names[i] + ' overlaps the arena floor');
+        if (overlap(cr, safe)) errs.push(names[i] + ' overlaps the camera safe area');
+        if (f.portrait && overlap(cr, view)) errs.push(names[i] + ' overlaps the camera view');
         var pw = cr.w * sx, ph = cr.h * sy;
         if (pw < 43.9 || ph < 43.9) errs.push(names[i] + ' under 44 CSS px: ' + pw.toFixed(1) + 'x' + ph.toFixed(1));
       }
@@ -2829,13 +2970,13 @@
       if (hint) for (i = 0; i < ctrl.length; i++) if (overlap(ctrl[i], hint)) errs.push(ctrl[i].k + ' overlaps the hint');
       for (i = 0; i < ctrl.length; i++) for (j = i + 1; j < ctrl.length; j++) if (overlap(ctrl[i], ctrl[j])) errs.push('controls overlap ' + ctrl[i].k + '/' + ctrl[j].k);
     }
-    return { errors: errs, ok: errs.length === 0, hud: list, controls: ctrl, floor: floor, frame: { x: f.ox, y: f.oy, w: 480, h: 320 }, view: { vw: f.vw, vh: f.vh, mobile: f.mobile, portrait: f.portrait } };
+    return { errors: errs, ok: errs.length === 0, hud: list, controls: ctrl, floor: { x: AR.X, y: AR.Y, w: AR.W, h: AR.H }, frame: view, safe: safe, world: { w: worldW(), h: worldH() }, view: { vw: f.vw, vh: f.vh, mobile: f.mobile, portrait: f.portrait } };
   }
   function info() {
     if (!A) return { active: false };
     var b = A.boss, h = A.hero;
     return {
-      active: !!A.active, phase: A.phase, t: +A.t.toFixed(2), biome: A.biome, variant: A.variant, region: A.region, title: barTitle(),
+      active: !!A.active, floorId: A.floorId, cam: A.active ? viewOrigin() : null, phase: A.phase, t: +A.t.toFixed(2), biome: A.biome, variant: A.variant, region: A.region, title: barTitle(),
       hazList: A.haz.map(function (z) { return z.type; }), scorch: A.decals.filter(function (dd) { return dd.type === 'scorch'; }).length, decals: A.decals.length,
       fallingKegs: A.props.filter(function (p) { return p.alive && p.type === 'keg' && p.fall > 0; }).length, ghosts: A.ghosts.length,
       boss: { name: b.name, hp: b.hp, maxHp: b.maxHp, phase: b.phase, state: b.state, stun: +b.stun.toFixed(2), stag: Math.round(b.stagger), armor: b.armor, armorMax: b.armorMax, weak: +b.weakT.toFixed(2), core: !!b.core, orbs: b.orbs ? b.orbs.length : 0, x: Math.round(b.x), y: Math.round(b.y) },
@@ -2890,6 +3031,7 @@
     state: function () { return A; }, active: function () { return !!(A && A.active); },
     bufToScene: bufToScene, bufToFloor: bufToFloor, layoutAudit: layoutAudit, hudRects: hudRects, controlsOf: controlsOf, frameOf: frameOf,
     arenaInfo: info, arenaHit: arenaHit, arenaKeg: arenaKeg, arenaShot: arenaShot, arenaStagger: arenaStagger, arenaSetGun: arenaSetGun, arenaRoll: arenaRoll, arenaSlash: arenaSlash, arenaBullet: arenaBullet,
-    GUNS: GUNS, BIOMES: BIOMES, ARENA: AR
+    GUNS: GUNS, BIOMES: BIOMES, ARENA: AR,
+    standable: function (x, y) { return !!(A && onFloor(x, y, [10, 18, 8])); }
   };
 })();

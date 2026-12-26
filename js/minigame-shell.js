@@ -1789,7 +1789,7 @@
       var ao = S.opts || {};
       BossArena.open({
         variant: S.variant, region: S.region, biome: ao.biome || '', name: ao.name || '',
-        lord: S.lord, tier: S.tier, reward: S.reward, host: S.host, hunt: ao.hunt || null
+        lord: S.lord, tier: S.tier, reward: S.reward, host: S.host, hunt: ao.hunt || null, layout: ao.layout || ''
       }, {
         onWin: function () {
           var paid = 0;
