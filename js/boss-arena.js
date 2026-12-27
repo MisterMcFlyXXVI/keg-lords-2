@@ -247,9 +247,315 @@
       line(g, x - 11, y + 1, x - 4, y - 2, OUT, 2); line(g, x - 11, y + 1, x - 4, y - 2, BONE, 1);
     }
   }
+  /* ---------------------------------------------------------------- floor styles + set dressing
+     Everything here is baked into the world canvas once. Roar and frost colours stay free of green. */
+  var SEAM = { plenty: ['#8a6a34', '#c2a45c'], ancient: ['#3d5a2a', '#6a8a3a'], roar: ['#4a3f3a', '#6a5a52'], frost: ['#a8c8d4', '#e8f6fc'] };
+  var DUST = { plenty: '#efe0aa', ancient: '#8a9472', roar: '#7a6a62', frost: '#eaf6fc' };
+  var TIMBER = {
+    plenty: ['#3a2414', '#6a4628', '#80572f', '#a8804a'], ancient: ['#2a2014', '#4e3c24', '#63502e', '#8a7448'],
+    roar: ['#160c0a', '#33201a', '#422a20', '#6a4636'], frost: ['#2a2c34', '#4e5460', '#626a76', '#98a4b0']
+  };
+  var WATER = {
+    plenty: ['#14384e', '#2a6a8a', '#d4f0ff'], ancient: ['#123634', '#1f5a5a', '#c8e8d8'],
+    roar: ['#1c1018', '#3a2430', '#c9a08a'], frost: ['#0e2438', '#2a4e78', '#ffffff']
+  };
+  function paintTemple(g, biome, pal) {
+    var fx0 = AR.X, fy0 = AR.Y, fw = AR.W, fh = AR.H, T = 26, x, y, i = 0;
+    for (y = 0; y < fh; y += T) for (x = 0; x < fw; x += T, i++) {
+      var w = Math.min(T, fw - x), h = Math.min(T, fh - y), px = fx0 + x, py = fy0 + y, q = hsh(x + 3, y + 7);
+      var ci = q < 0.2 ? 0 : q < 0.62 ? 1 : 2;
+      R(g, pal.floor[ci], px, py, w, h);
+      R(g, OUT, px, py, w, 1); R(g, OUT, px, py, 1, h);
+      R(g, pal.groutHi, px + 1, py + 1, w - 2, 1); R(g, pal.floor[3], px + 1, py + 2, 1, h - 4);
+      R(g, pal.floor[2], px + 2, py + h - 2, w - 3, 1);
+      dith(g, pal.floor[2], px + 3, py + 3, w - 6, h - 6, 2 + ((q * 17) | 0) % 4);
+      var carved = (((x / T) | 0) + ((y / T) | 0)) % 4 === 0 && w === T && h === T;
+      if (carved && q > 0.35) { ring(g, px + 13, py + 13, 7, 6, pal.grout); ring(g, px + 13, py + 12, 6, 5, pal.floor[3]); R(g, pal.grout, px + 12, py + 10, 3, 7); R(g, pal.grout, px + 10, py + 12, 7, 3); }
+      if (q > 0.93) { R(g, OUT, px + 3, py + 3, w - 6, h - 6); R(g, pal.grout, px + 4, py + 5, w - 8, h - 9); dith(g, pal.floor[2], px + 4, py + h - 9, w - 8, 5, 6); }
+      else if (q > 0.8) { line(g, px + 3, py + 4, px + 12, py + 13, pal.grout, 1); line(g, px + 12, py + 13, px + 9, py + h - 3, pal.grout, 1); }
+    }
+  }
+  function paintPlanks(g, biome) {
+    var fx0 = AR.X, fy0 = AR.Y, fw = AR.W, fh = AR.H, t = TIMBER[biome] || TIMBER.plenty, y, row = 0;
+    for (y = 0; y < fh; y += 14, row++) {
+      var h = Math.min(14, fh - y), x = -((row * 47) % 90);
+      while (x < fw) {
+        var len = 66 + Math.round(hsh(row * 7 + 2, x + 500) * 70), x0 = Math.max(0, x), x1 = Math.min(fw, x + len);
+        if (x1 - x0 > 1) {
+          var px = fx0 + x0, py = fy0 + y, w = x1 - x0, q = hsh(x + 900, row);
+          R(g, t[q < 0.3 ? 1 : 2], px, py, w, h);
+          R(g, t[3], px + 1, py + 1, w - 2, 1); R(g, t[1], px, py + h - 3, w, 2);
+          R(g, OUT, px, py + h - 1, w, 1); R(g, OUT, px, py, 1, h);
+          for (var k = 0; k < w / 22; k++) { var gx = px + 4 + Math.floor(hsh(row + k * 13, x + 7) * Math.max(1, w - 18)); R(g, t[1], gx, py + 4 + (k % 3) * 2, 6 + (k % 4) * 3, 1); }
+          if (w > 12) { PX(g, OUT, px + 4, py + 4); PX(g, t[3], px + 4, py + 3); PX(g, OUT, px + 4, py + h - 5); PX(g, OUT, px + w - 4, py + 4); }
+          if (q > 0.84) dith(g, t[0], px + 2, py + 2, w - 4, h - 4, 7);
+          if (q > 0.5 && q < 0.56) { ring(g, px + (w >> 1), py + 6, 3, 2, t[0]); PX(g, t[0], px + (w >> 1), py + 6); }
+        }
+        x += len;
+      }
+    }
+    /* wet sheen in long soft bands */
+    for (var i = 0; i < 22; i++) {
+      var sx = fx0 + 20 + Math.floor(hsh(i * 7, 61) * (fw - 60)), sy = fy0 + 10 + Math.floor(hsh(i * 11, 67) * (fh - 20));
+      dithEllipse(g, (WATER[biome] || WATER.plenty)[1], sx, sy, 14 + (i % 4) * 6, 3, 4);
+      R(g, (WATER[biome] || WATER.plenty)[2], sx - 5, sy - 1, 7 + (i % 3) * 3, 1);
+    }
+  }
+  /* small stone with ink outline and a 1-2px contact shadow */
+  function stone(g, pal, x, y, r) {
+    dithEllipse(g, '#000000', x + 1, y + Math.round(r * 0.6), r + 1, 2, 10);
+    disc(g, x, y, r, OUT); disc(g, x, y, r - 1, pal.wall[0]); R(g, pal.wall[2], x - (r >> 1), y - (r >> 1), Math.max(1, r - 1), 1);
+  }
+  function lightPool(g, x, y, rx) {
+    var ry = Math.round(rx * 0.55);
+    dithEllipse(g, '#ff8a1c', x, y, rx, ry, 1); dithEllipse(g, '#ffb020', x, y, Math.round(rx * 0.7), Math.round(ry * 0.7), 2);
+    dithEllipse(g, '#ffd166', x, y, Math.round(rx * 0.4), Math.round(ry * 0.4), 3);
+  }
+  var DRESS = {
+    runner: function (g, d, x, y) {
+      R(g, OUT, x - 1, y - 1, d.w + 2, d.h + 2); R(g, '#6a1f1a', x, y, d.w, d.h); R(g, '#8a2a2c', x + 6, y, d.w - 12, d.h);
+      dith(g, '#4a1410', x + 6, y, d.w - 12, d.h, 3);
+      [x + 2, x + d.w - 5].forEach(function (bx) { R(g, '#8a6a22', bx, y, 3, d.h); R(g, '#d4a84f', bx + 1, y, 1, d.h); });
+      for (var dy = 22; dy < d.h - 20; dy += 46) {
+        var cx = x + (d.w >> 1);
+        for (var k = -9; k <= 9; k++) { var w = 9 - Math.abs(k); R(g, '#d4a84f', cx - w, y + dy + k, 1, 1); R(g, '#d4a84f', cx + w, y + dy + k, 1, 1); }
+        R(g, '#4a1410', cx - 2, y + dy - 2, 5, 5); PX(g, '#f0d089', cx, y + dy);
+      }
+      /* bare patches and a torn end */
+      for (var i = 0; i < 9; i++) dithEllipse(g, '#3a1410', x + 10 + Math.floor(hsh(i, 71) * (d.w - 20)), y + Math.floor(hsh(i * 3, 73) * d.h), 6 + (i % 3) * 3, 3 + (i % 2) * 2, 6);
+      for (var f = 2; f < d.w - 2; f += 5) { R(g, '#d4a84f', x + f, y - 5, 1, 4); if (f % 15 !== 2) R(g, '#d4a84f', x + f, y + d.h + 1, 1, 3 + (f % 3)); }
+    },
+    coins: function (g, d, x, y) {
+      for (var i = 0; i < d.n; i++) {
+        var a = hsh(i * 5 + d.x, 83) * 6.283, rr = Math.sqrt(hsh(i * 9, d.y + 89)) * d.r;
+        var cx = Math.round(x + Math.cos(a) * rr), cy = Math.round(y + Math.sin(a) * rr * 0.55);
+        R(g, '#4a3410', cx - 1, cy + 1, 4, 2); R(g, OUT, cx - 1, cy - 1, 4, 3); R(g, i % 3 ? '#d4a84f' : '#f0d089', cx, cy - 1, 2, 2);
+        if (i % 7 === 0) PX(g, '#fff6d8', cx, cy - 1);
+      }
+    },
+    cracks: function (g, d, x, y, pal) {
+      for (var b = 0; b < 4; b++) {
+        var a = b * 1.57 + hsh(d.x, b) * 0.9, px = x, py = y;
+        for (var k = 0; k < 3; k++) {
+          var nx = px + Math.cos(a + (hsh(d.y + k, b) - 0.5) * 1.4) * d.r / 3, ny = py + Math.sin(a + (hsh(d.x + k, b) - 0.5) * 1.4) * d.r / 4;
+          line(g, px, py, nx, ny, OUT, k === 0 ? 2 : 1); line(g, px, py + 1, nx, ny + 1, pal.floor[3], 1); line(g, px, py, nx, ny, OUT, 1);
+          px = nx; py = ny;
+        }
+      }
+      for (var c = 0; c < 5; c++) R(g, pal.grout, x - 8 + c * 4, y - 3 + (c * 7) % 7, 2, 2);
+    },
+    rubble: function (g, d, x, y, pal) {
+      dithEllipse(g, pal.grout, x, y + 2, d.r, Math.round(d.r * 0.5), 6);
+      for (var i = 0; i < d.n; i++) {
+        var a = hsh(i + d.x, 97) * 6.283, rr = hsh(i, d.y + 101) * d.r;
+        stone(g, pal, Math.round(x + Math.cos(a) * rr), Math.round(y + Math.sin(a) * rr * 0.55), 2 + (i % 3 === 0 ? 2 : 0));
+      }
+    },
+    table: function (g, d, x, y) {
+      /* a collapsed table lies flat, so it reads as floor litter rather than cover */
+      dithEllipse(g, '#000000', x + 2, y + 5, 28, 8, 8);
+      for (var i = 0; i < 3; i++) { R(g, OUT, x - 24 + i * 2, y - 10 + i * 6, 44, 6); R(g, i % 2 ? '#6a4628' : '#80572f', x - 23 + i * 2, y - 9 + i * 6, 42, 4); R(g, '#a8804a', x - 22 + i * 2, y - 9 + i * 6, 30, 1); }
+      line(g, x - 26, y + 9, x - 14, y + 16, OUT, 4); line(g, x - 25, y + 9, x - 14, y + 15, '#80572f', 2);
+      line(g, x + 22, y - 12, x + 32, y - 4, OUT, 4); line(g, x + 22, y - 12, x + 31, y - 5, '#80572f', 2);
+      ring(g, x + 30, y + 9, 4, 2, '#d4a84f'); R(g, OUT, x - 32, y - 2, 6, 5); R(g, '#9aa7b2', x - 31, y - 1, 4, 3);
+    },
+    drain: function (g, d, x, y, pal, biome) {
+      var m = SEAM[biome] || SEAM.plenty;
+      R(g, OUT, x, y, d.w, d.h); R(g, pal.wall[0], x + 1, y, 2, d.h); R(g, pal.wall[2], x + d.w - 2, y, 1, d.h);
+      R(g, pal.grout, x + 3, y, d.w - 6, d.h); dith(g, '#000000', x + 3, y, d.w - 6, d.h, 8);
+      for (var ry = 9; ry < d.h; ry += 19) R(g, (WATER[biome] || WATER.plenty)[1], x + 4, y + ry, 2, 5 + (ry % 7));
+      /* a few iron grates, and breaks where the lining has slumped */
+      for (var gy = 34; gy < d.h - 24; gy += 104) {
+        R(g, OUT, x - 2, y + gy, d.w + 4, 20); R(g, pal.wall[2], x - 1, y + gy + 1, d.w + 2, 18);
+        for (var bar = 3; bar < 17; bar += 4) R(g, OUT, x + 1, y + gy + bar, d.w - 2, 2);
+      }
+      for (var br = 80; br < d.h; br += 122) { R(g, pal.wall[0], x - 1, y + br, d.w + 2, 7); R(g, pal.wall[2], x - 1, y + br, d.w + 2, 1); R(g, OUT, x - 1, y + br + 7, d.w + 2, 1); }
+      for (var i = 0; i < d.h / 16; i++) {
+        var side = hsh(i, d.x) < 0.5 ? x - 1 : x + d.w, sy = y + Math.floor(hsh(i * 3, d.x + 5) * d.h);
+        dithEllipse(g, m[0], side, sy, 4 + (i % 4), 3 + (i % 3), 10); dithEllipse(g, m[1], side, sy - 1, 2 + (i % 2), 2, 7);
+      }
+    },
+    plinth: function (g, d, x, y, pal) {
+      dithEllipse(g, '#000000', x + 2, y + 6, 19, 7, 10);
+      R(g, OUT, x - 15, y - 7, 31, 15); R(g, pal.wall[1], x - 14, y + 2, 29, 5); R(g, pal.wall[0], x - 14, y - 6, 29, 8); R(g, pal.wall[2], x - 14, y - 6, 29, 1);
+      disc(g, x - 1, y - 3, 8, OUT); disc(g, x - 1, y - 4, 7, pal.wall[2]); disc(g, x - 1, y - 4, 4, pal.wall[0]);
+      line(g, x - 6, y - 8, x + 4, y - 1, OUT, 1); stone(g, pal, x + 18, y + 6, 4); stone(g, pal, x - 19, y + 3, 3); stone(g, pal, x + 12, y + 10, 2);
+    },
+    web: function (g, d, x, y, pal, biome) {
+      var sx = d.x > AR.W / 2 ? -1 : 1, sy = d.y > AR.H / 2 ? -1 : 1, col = biome === 'frost' ? '#e8f6fc' : '#b9ad94';
+      for (var i = 0; i <= 4; i++) {
+        var a = i / 4 * Math.PI / 2, ex = x + sx * Math.cos(a) * d.r, ey = y + sy * Math.sin(a) * d.r * 0.8;
+        for (var t = 0.05; t < 1; t += 0.035) if (((t * 60) | 0) % 3) PX(g, col, x + (ex - x) * t, y + (ey - y) * t);
+      }
+      for (var k = 1; k <= 3; k++) for (var j = 0; j <= 24; j++) {
+        var b = j / 24 * Math.PI / 2, sag = 1 - 0.12 * Math.abs(Math.sin(b * 4));
+        if (j % 3) PX(g, col, x + sx * Math.cos(b) * d.r * k / 4 * sag, y + sy * Math.sin(b) * d.r * 0.8 * k / 4 * sag);
+      }
+    },
+    dust: function (g, d, x, y, pal, biome) {
+      var col = DUST[biome] || DUST.plenty;
+      dithEllipse(g, col, x, y, d.r, Math.round(d.r * 0.4), 2); dithEllipse(g, col, x + 6, y - 2, Math.round(d.r * 0.55), Math.round(d.r * 0.2), 3);
+      for (var i = 0; i < d.r / 2; i++) PX(g, col, x - d.r + hsh(i, d.x) * d.r * 2, y - d.r * 0.4 + hsh(i, d.y) * d.r * 0.8);
+    },
+    scorch: function (g, d, x, y) {
+      var ry = Math.round(d.r * 0.55);
+      dithEllipse(g, '#120c0c', x, y, d.r, ry, 5); dithEllipse(g, '#120c0c', x - 5, y + 2, Math.round(d.r * 0.65), Math.round(ry * 0.65), 8);
+      dithEllipse(g, '#6a5a54', x + 8, y - 3, Math.round(d.r * 0.4), Math.round(ry * 0.3), 4);
+      for (var i = 0; i < d.r; i++) {
+        var px = x - d.r + hsh(i, d.x + 3) * d.r * 2, py = y - ry + hsh(i, d.y + 9) * ry * 2;
+        PX(g, i % 5 === 0 ? '#8a4a2a' : i % 2 ? '#8a7a72' : '#0c0808', px, py);
+      }
+    },
+    /* decorative fissure: 1px, broken, dim and still, so it never reads as the live hazard */
+    fissure: function (g, d, x, y, pal, biome) {
+      var lit = biome === 'roar', px = x, py = y;
+      for (var k = 1; k <= 6; k++) {
+        var nx = x + d.w * k / 6, ny = y + d.h * k / 6 + (hsh(d.x, k) - 0.5) * 16;
+        line(g, px, py + 1, nx, ny + 1, OUT, 2);
+        if (k !== 3) line(g, px, py, nx, ny, lit ? '#8a2a12' : pal.grout, 1);
+        if (lit && k % 2) PX(g, '#c2451a', (px + nx) >> 1, (py + ny) >> 1);
+        if (k === 2 || k === 4) line(g, nx, ny, nx + 7, ny + (k === 2 ? 9 : -9), OUT, 1);
+        px = nx; py = ny;
+      }
+    },
+    bones: function (g, d, x, y) {
+      var bone = '#b9ad94';
+      dithEllipse(g, '#000000', x, y + 4, 17, 5, 8);
+      for (var i = 0; i < 4; i++) { var rx = x - 12 + i * 6; line(g, rx, y - 5, rx + 3, y - 1, OUT, 3); line(g, rx + 3, y - 1, rx + 2, y + 4, OUT, 3); line(g, rx, y - 5, rx + 3, y - 1, bone, 1); line(g, rx + 3, y - 1, rx + 2, y + 4, bone, 1); }
+      line(g, x - 15, y + 5, x + 12, y + 6, OUT, 3); line(g, x - 15, y + 5, x + 12, y + 6, bone, 1);
+      disc(g, x + 17, y, 4, OUT); disc(g, x + 17, y - 1, 3, bone); PX(g, OUT, x + 16, y - 1); PX(g, OUT, x + 19, y - 1); PX(g, '#4a3a30', x + 14, y - 3);
+    },
+    sand: function (g, d, x, y, pal, biome) {
+      var c = biome === 'roar' ? ['#4a3f3a', '#6a5a52'] : biome === 'frost' ? ['#cfeaf4', '#ffffff'] : ['#c2a060', '#e8cd8a'];
+      var ry = Math.round(d.r * 0.34);
+      /* a ragged drift: three soft lobes rather than one plate */
+      [[0, 0, 1], [-0.55, 0.3, 0.55], [0.6, -0.25, 0.45]].forEach(function (l, n) {
+        var lx = Math.round(x + l[0] * d.r), ly = Math.round(y + l[1] * ry), lr = Math.round(d.r * l[2]), lry = Math.max(3, Math.round(ry * l[2]));
+        dithEllipse(g, c[0], lx, ly, lr, lry, 6); dithEllipse(g, c[1], lx - 3, ly - 2, Math.round(lr * 0.55), Math.max(2, Math.round(lry * 0.5)), n ? 4 : 7);
+      });
+      for (var i = 0; i < d.r; i++) PX(g, i % 2 ? c[1] : c[0], x - d.r - 8 + hsh(i, d.x) * (d.r * 2 + 16), y - ry - 5 + hsh(i, d.y) * (ry * 2 + 10));
+    },
+    net: function (g, d, x, y) {
+      dithEllipse(g, '#000000', x + (d.w >> 1) + 2, y + (d.h >> 1) + 3, d.w >> 1, d.h >> 1, 5);
+      for (var k = -d.h; k < d.w; k += 17) {
+        var a0 = Math.max(0, -k), a1 = Math.min(d.h, d.w - k);
+        if (a1 > a0) {
+          line(g, x + k + a0, y + a0 + 1, x + k + a1, y + a1 + 1, OUT, 2); line(g, x + d.w - k - a0, y + a0 + 1, x + d.w - k - a1, y + a1 + 1, OUT, 2);
+          line(g, x + k + a0, y + a0, x + k + a1, y + a1, '#d2a26a', 1); line(g, x + d.w - k - a0, y + a0, x + d.w - k - a1, y + a1, '#b8904f', 1);
+        }
+      }
+      [[0, 0], [d.w, 0], [0, d.h], [d.w, d.h], [d.w >> 1, 0]].forEach(function (c) { disc(g, x + c[0], y + c[1], 4, OUT); disc(g, x + c[0], y + c[1], 3, '#9aa7b2'); PX(g, '#efe3c6', x + c[0] - 1, y + c[1] - 1); });
+    },
+    lantern: function (g, d, x, y) {
+      lightPool(g, x, y + 6, 30);
+      dithEllipse(g, '#000000', x + 1, y + 7, 7, 3, 10);
+      R(g, OUT, x - 5, y - 9, 11, 16); R(g, '#8a6a22', x - 4, y - 8, 9, 14); R(g, '#ffd166', x - 3, y - 5, 7, 8); R(g, '#fff6d8', x - 1, y - 3, 3, 4);
+      R(g, '#5a3d14', x, y - 5, 1, 8); R(g, '#d4a84f', x - 4, y - 8, 9, 2); ring(g, x, y - 11, 3, 2, OUT);
+    },
+    surf: function (g, d, x, y, pal, biome) {
+      var c = WATER[biome] || WATER.plenty, left = d.side === 'left', len = left ? d.h : d.w, deep = left ? d.w : d.h;
+      for (var i = 0; i < len; i++) {
+        var reach = Math.round(deep * 0.72 + Math.sin((i + d.x) * 0.11) * deep * 0.16 + Math.sin(i * 0.31) * 2);
+        var sx = left ? x : x + i, sy = left ? y + i : y + d.h - reach;
+        dith(g, c[1], sx, sy, left ? reach : 1, left ? 1 : reach, 9);
+        var near = Math.round(reach * 0.55);
+        dith(g, c[0], sx, left ? sy : y + d.h - near, left ? near : 1, left ? 1 : near, 9);
+        /* dark wet line on the timber just past the water */
+        dith(g, '#000000', left ? x + reach : sx, left ? sy : sy - 3, left ? 3 : 1, left ? 1 : 3, 8);
+      }
+    }
+  };
+  function paintDress(g, biome, pal) {
+    var list = A.floor.dress || [];
+    for (var i = 0; i < list.length; i++) {
+      var d = list[i];
+      if (d.lair && A.hunt) continue;
+      DRESS[d.k](g, d, AR.X + d.x, AR.Y + d.y, pal, biome);
+    }
+  }
+  /* 4 foam frames for the cove waterline, baked once per biome and drawn over the still water */
+  var FOAM = {};
+  function drawFoam(ctx) {
+    var list = A.floor.dress || [], frame = Math.floor(A.t * 4) % 4;
+    for (var i = 0; i < list.length; i++) {
+      var d = list[i]; if (d.k !== 'surf') continue;
+      var key = A.biome + '_' + d.x + '_' + d.y + '_' + frame, c = FOAM[key];
+      if (!c) {
+        var col = (WATER[A.biome] || WATER.plenty)[2], left = d.side === 'left', len = left ? d.h : d.w, deep = left ? d.w : d.h;
+        c = FOAM[key] = cv(d.w + 8, d.h + 8); var g = gc(c);
+        var push = [0, 2, 3, 1][frame];
+        for (var k = 0; k < len; k++) {
+          var reach = Math.round(deep * 0.72 + Math.sin((k + d.x) * 0.11) * deep * 0.16 + Math.sin(k * 0.31) * 2) + push - 2;
+          if ((k + frame * 3) % 17 < 12) PX(g, col, left ? reach : k, left ? k : d.h - reach);
+          if ((k + frame * 5) % 23 < 5) PX(g, col, left ? reach - 7 : k, left ? k : d.h - reach + 7);
+        }
+      }
+      ctx.drawImage(c, AR.X + d.x, AR.Y + d.y);
+    }
+  }
+  /* 3/4 perimeter trim: cornice, buttresses, candle alcoves, lit lips and soft rim shade */
+  function paintTrim(g, biome, pal) {
+    var fx0 = AR.X, fy0 = AR.Y, fw = AR.W, fh = AR.H, x, y, i;
+    var hi = mix(pal.wall[2], '#ffffff', 0.3);
+    /* rim shade on the floor, strongest under the north wall */
+    dith(g, '#000000', fx0, fy0 + 8, fw, 8, 4); dith(g, '#000000', fx0, fy0 + 16, fw, 8, 1);
+    dith(g, '#000000', fx0 + 5, fy0, 7, fh, 3); dith(g, '#000000', fx0 + fw - 12, fy0, 7, fh, 3);
+    /* cornice over the north wall */
+    R(g, OUT, fx0 - 14, fy0 - 29, fw + 28, 6); R(g, pal.wall[0], fx0 - 13, fy0 - 28, fw + 26, 4); R(g, hi, fx0 - 13, fy0 - 28, fw + 26, 1);
+    for (x = 8; x < fw; x += 14) R(g, OUT, fx0 + x, fy0 - 24, 3, 3);
+    function taken(cx) { return A.floor.exit.some(function (e) { return Math.abs(e - cx) < 34; }); }
+    for (x = 36, i = 0; x < fw - 20; x += 72, i++) {
+      if (taken(x)) continue;
+      var px = fx0 + x;
+      if (i % 2) {
+        R(g, OUT, px - 8, fy0 - 20, 17, 17); R(g, '#0b0e11', px - 6, fy0 - 18, 13, 15); R(g, hi, px - 8, fy0 - 4, 17, 2);
+        R(g, '#efe3c6', px - 1, fy0 - 9, 3, 5); R(g, '#ff8a1c', px - 1, fy0 - 13, 3, 4); PX(g, '#fff6d8', px, fy0 - 11);
+        dithDisc(g, '#ffb020', px, fy0 - 11, 6, 3);
+      } else {
+        dith(g, '#000000', px + 7, fy0 - 22, 5, 30, 9);
+        R(g, OUT, px - 8, fy0 - 26, 16, 34); R(g, pal.wall[0], px - 7, fy0 - 25, 14, 32); R(g, pal.wall[2], px - 7, fy0 - 25, 4, 32);
+        dith(g, pal.wall[1], px + 1, fy0 - 25, 6, 32, 9); R(g, OUT, px - 9, fy0 - 2, 18, 1); R(g, hi, px - 8, fy0 - 1, 16, 2); R(g, hi, px - 7, fy0 - 25, 14, 1);
+      }
+    }
+    /* side walls: lit inner bevel on the west, shaded on the east, with stepped buttresses */
+    R(g, hi, fx0 - 2, fy0, 1, fh); R(g, OUT, fx0 - 1, fy0, 1, fh); R(g, OUT, fx0 + fw, fy0, 2, fh); R(g, pal.wall[1], fx0 + fw + 2, fy0, 2, fh);
+    for (y = 54; y < fh - 40; y += 96) {
+      [[fx0 - 14, 1], [fx0 + fw + 2, -1]].forEach(function (w) {
+        var bx = w[0], by = fy0 + y;
+        R(g, OUT, bx - 1, by - 1, 14, 30); R(g, pal.wall[0], bx, by, 12, 18); R(g, pal.wall[2], bx, by, 12, 2);
+        R(g, pal.wall[1], bx, by + 18, 12, 10); R(g, OUT, bx, by + 17, 12, 1); dith(g, '#000000', bx, by + 29, 12, 4, 9);
+      });
+    }
+    /* south lip catches the light */
+    R(g, OUT, fx0 - 2, fy0 + fh, fw + 4, 2); R(g, hi, fx0 - 2, fy0 + fh + 2, fw + 4, 2); R(g, pal.wall[1], fx0 - 2, fy0 + fh + 4, fw + 4, 6); R(g, OUT, fx0 - 2, fy0 + fh + 10, fw + 4, 1);
+    for (x = 20; x < fw; x += 34) R(g, OUT, fx0 + x, fy0 + fh + 4, 1, 6);
+  }
+  /* stone faces and bevels wherever a pit meets floor, so the cut reads as a stepped drop */
+  function paintBevels(g, pal) {
+    var hi = mix(pal.wall[2], '#ffffff', 0.3);
+    function floorAt(x, y) { return x > 0 && x < AR.W && y > 0 && y < AR.H && !ArenaFloors.blockAt(A.floor, x, y, 0, 0, 0); }
+    A.floor.blocks.forEach(function (b) {
+      if (b.kind !== 'pit') return;
+      var x = AR.X + b.x, y = AR.Y + b.y, k;
+      for (k = 0; k < b.w; k += 4) {
+        var w = Math.min(4, b.w - k);
+        if (floorAt(b.x + k + 2, b.y - 2)) {
+          R(g, hi, x + k, y - 3, w, 2); R(g, OUT, x + k, y - 1, w, 1); R(g, pal.wall[0], x + k, y, w, 6); R(g, pal.wall[1], x + k, y + 6, w, 5);
+          R(g, OUT, x + k, y + 11, w, 1); dith(g, '#000000', x + k, y + 12, w, 4, 9); if ((b.x + k) % 16 === 0) R(g, OUT, x + k, y, 1, 11);
+        }
+        if (floorAt(b.x + k + 2, b.y + b.h + 2)) { R(g, OUT, x + k, y + b.h - 1, w, 1); R(g, hi, x + k, y + b.h, w, 2); }
+      }
+      for (k = 0; k < b.h; k += 4) {
+        var h = Math.min(4, b.h - k);
+        if (floorAt(b.x - 2, b.y + k + 2)) { R(g, hi, x - 3, y + k, 2, h); R(g, OUT, x - 1, y + k, 1, h); R(g, pal.wall[0], x, y + k, 4, h); R(g, OUT, x + 4, y + k, 1, h); }
+        if (floorAt(b.x + b.w + 2, b.y + k + 2)) { R(g, OUT, x + b.w - 5, y + k, 1, h); R(g, pal.wall[1], x + b.w - 4, y + k, 4, h); R(g, OUT, x + b.w, y + k, 1, h); R(g, hi, x + b.w + 1, y + k, 2, h); }
+      }
+    });
+  }
+
   var BG = [];   /* most recent world bakes, newest last */
   function arenaBackground(biome) {
-    var key = biome + ':' + A.floorId;
+    var key = biome + ':' + A.floorId + (A.hunt ? ':wild' : '');
     for (var bi = 0; bi < BG.length; bi++) if (BG[bi].key === key) return BG[bi].c;
     var pal = BIOMES[biome] || BIOMES.plenty;
     var ww = worldW(), wh = worldH();
@@ -318,6 +624,10 @@
       if (Math.abs(chx - (fx0 + fw / 2)) < 28) continue;
       for (var lk = 0; lk < 5; lk++) { PX(g, OUT, chx - 1, chy + lk * 2); PX(g, '#9aa7b2', chx, chy + lk * 2); PX(g, OUT, chx + 1, chy + lk * 2); }
     }
+    var style = A.floor.style || 'flag';
+    if (style === 'temple') paintTemple(g, biome, pal);
+    else if (style === 'planks') paintPlanks(g, biome);
+    else {
     /* hand-set flagstone floor: staggered courses, varied slab widths, cracks, bevels, ink grout */
     var heights = [], acc = 0, rows = [32, 29, 30, 31, 28, 31, 29];
     for (var hi = 0, left = fh; left > 0; hi++) {
@@ -352,6 +662,7 @@
         xcur = xEnd2; slab++;
       }
     }
+    }
     /* irregular stone edge trim around the floor rim */
     for (var ex = 0; ex < fw; ex += 9) {
       var ew2 = Math.min(9, fw - ex), eh = 3 + Math.round(hsh(ex + 11, 41) * 2);
@@ -366,10 +677,11 @@
       R(g, pal.wall[1], fx0 + fw - ew, fy0 + ey, ew, eh2); R(g, OUT, fx0 + fw - ew - 1, fy0 + ey, 1, eh2);
     }
     /* worn battle-ring inlay in the centre of the flagstones */
-    drawInlay(g, pal, fx0 + fw / 2, fy0 + fh / 2);
+    if (A.floor.inlay) drawInlay(g, pal, fx0 + fw / 2, fy0 + fh / 2);
     /* biome dressing (ancient is the only green biome; roar and frost stay green-free) */
     var i, j, px, py2, q5, dense = Math.max(1, Math.round(fw * fh / (380 * 210)));
-    if (pal.detail === 'sand') {
+    if (style === 'planks') { /* timber carries its own wear */ }
+    else if (pal.detail === 'sand') {
       for (i = 0; i < 16 * dense; i++) {
         px = fx0 + 10 + Math.round(hsh(i * 7 + 1, 3) * (fw - 20));
         py2 = fy0 + 8 + Math.round(hsh(i * 11 + 5, 9) * (fh - 16));
@@ -389,12 +701,8 @@
       for (i = 0; i < 10 * dense; i++) {
         px = fx0 + 14 + Math.round(hsh(i * 7 + 4, 5) * (fw - 28));
         py2 = fy0 + 12 + Math.round(hsh(i * 13 + 1, 8) * (fh - 24));
-        line(g, px - 12, py2, px, py2 + 5, '#c2451a', 2);
-        line(g, px, py2 + 5, px + 13, py2 + 1, '#8a2a12', 2);
-        line(g, px - 10, py2, px, py2 + 4, '#ff8a1c', 1);
-        line(g, px + 1, py2 + 5, px + 11, py2 + 2, '#ffd166', 1);
-        dithDisc(g, '#8a2a12', px, py2 + 3, 9, 3);
-        dithDisc(g, '#ff8a1c', px, py2 + 3, 5, 3);
+        line(g, px - 12, py2, px, py2 + 5, OUT, 1);
+        line(g, px, py2 + 5, px + 13, py2 + 1, '#8a2a12', 1);
       }
       /* basalt rim chips, no green */
       for (i = 0; i < 24 * dense; i++) {
@@ -413,17 +721,22 @@
       }
     }
     /* biome rim architecture and corner coin/bone heaps */
-    paintBiomeRim(g, biome, pal); paintRim(g, biome, pal);
+    paintBiomeRim(g, biome, pal); if (!A.hunt) paintRim(g, biome, pal);
+    paintTrim(g, biome, pal); paintDress(g, biome, pal);
     /* grounded perimeter shadows inside the floor */
     dith(g, '#000000', fx0, fy0, fw, 8, 7);
     dith(g, '#000000', fx0, fy0 + fh - 6, fw, 6, 6);
     dith(g, '#000000', fx0, fy0, 5, fh, 6);
     dith(g, '#000000', fx0 + fw - 5, fy0, 5, fh, 6);
     /* corner brazier bowls (flames draw live) */
-    paintPits(g, pal);
+    paintPits(g, pal); paintBevels(g, pal);
     var corners = A.floor.braziers;
     for (i = 0; i < corners.length; i++) {
       var sx = fx0 + corners[i][0], sy = fy0 + corners[i][1];
+      /* warm pool under each brazier, chained back to the nearer side wall */
+      lightPool(g, sx, sy + 6, 46);
+      var toX = corners[i][0] < AR.W / 2 ? fx0 - 2 : fx0 + fw + 2;
+      if (Math.abs(toX - sx) < 30) for (var lk = 0; lk <= 6; lk++) { var cx4 = Math.round(sx + (toX - sx) * lk / 6), cy4 = Math.round(sy + 2 - lk * 2 + Math.sin(lk / 6 * Math.PI) * 4); R(g, OUT, cx4 - 1, cy4 - 1, 4, 3); PX(g, '#9aa7b2', cx4, cy4); }
       dithDisc(g, '#000000', sx, sy + 4, 11, 8);
       disc(g, sx, sy + 2, 8, OUT); disc(g, sx, sy + 1, 7, pal.wall[0]); disc(g, sx - 1, sy - 1, 5, pal.wall[2]);
       ring(g, sx, sy + 2, 8, 7, BRASS); ring(g, sx, sy + 2, 5, 4, '#8a6a22');
@@ -456,6 +769,38 @@
       if (!ArenaFloors.blockAt(A.floor, b.x + b.w / 2, b.y - 1, 0, 0, 0)) dith(g, '#000000', AR.X + b.x, AR.Y + b.y, b.w, 7, 10);
     });
   }
+  /* Cove rock: packed boulders over a strata face, corners cut in two steps, cargo lashed on top. */
+  function paintCliff(g, pal, w, h) {
+    var hi = mix(pal.wall[2], '#ffffff', 0.3), x, y, row = 0;
+    R(g, OUT, 0, 0, w, h + LIFT); R(g, pal.wall[1], 1, 1, w - 2, h - 1);
+    /* angular ledges of uneven size, each with a lit top edge, a shaded foot and clipped corners */
+    for (y = 1; y < h; row++) {
+      var rh = Math.min(h - y, 18 + ((hsh(row, w) * 16) | 0)); if (h - y - rh < 10) rh = h - y;
+      for (x = 1; x < w - 1;) {
+        var q = hsh(x + 3, y + w), rw = 24 + ((q * 38) | 0); if (w - 1 - x - rw < 18) rw = w - 1 - x;
+        var tone = q < 0.33 ? pal.wall[0] : q < 0.66 ? mix(pal.wall[0], pal.wall[2], 0.5) : pal.wall[1];
+        R(g, tone, x, y, rw, rh); R(g, hi, x + 3, y + 1, Math.max(2, rw - 9), 1); R(g, pal.wall[2], x + 1, y + 2, 2, Math.max(1, rh - 7));
+        dith(g, pal.wall[1], x + (rw >> 1), y + 3, (rw >> 1) - 1, Math.max(1, rh - 6), 7); dith(g, '#000000', x, y + rh - 5, rw, 4, 6);
+        R(g, OUT, x, y + rh - 1, rw, 1); R(g, OUT, x + rw - 1, y, 1, rh);
+        R(g, OUT, x, y, 3, 2); R(g, OUT, x + rw - 4, y, 3, 3); R(g, OUT, x, y + rh - 4, 2, 3);
+        if (q > 0.55 && rh > 14) { line(g, x + rw * 0.4, y + 3, x + rw * 0.55, y + rh * 0.6, OUT, 1); line(g, x + rw * 0.55, y + rh * 0.6, x + rw * 0.5, y + rh - 2, OUT, 1); }
+        x += rw;
+      }
+      y += rh;
+    }
+    R(g, OUT, 0, h, w, 1); R(g, pal.wall[1], 1, h + 1, w - 2, LIFT - 2);
+    for (x = 3; x < w - 6; x += 11) { var s2 = hsh(x, h); R(g, pal.wall[0], x, h + 2, 6, 3 + ((s2 * 5) | 0)); R(g, OUT, x + 7, h + 1, 1, LIFT - 3); R(g, pal.wall[2], x, h + 2, 6, 1); }
+    dith(g, '#000000', 1, h + 8, w - 2, LIFT - 9, 7); dith(g, '#000000', 0, h + LIFT, w, 2, 9);
+    if (w > 100) {
+      var crate = propSprite('crate', A.biome, false), barrel = propSprite('barrel', A.biome, false);
+      g.drawImage(crate, w - 62, h - 48); g.drawImage(crate, w - 40, h - 46); g.drawImage(crate, w - 52, h - 66); g.drawImage(barrel, 18, h - 44);
+      DRESS.net(g, { w: 70, h: 44 }, w - 70, h - 62);
+    }
+    /* two-step notch on the free bottom corners */
+    [[0, 1], [w, -1]].forEach(function (e) {
+      for (var n = 0; n < 2; n++) { var nw = 8 - n * 4, ny = h + LIFT - (n + 1) * 5; g.clearRect(e[1] > 0 ? 0 : w - nw, ny, nw, 5 + 2); R(g, OUT, e[1] > 0 ? nw : w - nw - 1, ny, 1, 5); R(g, OUT, e[1] > 0 ? 0 : w - nw, ny - 1, nw, 1); }
+    });
+  }
   /* Raised masonry block: lit top face over a shaded front face, 1px ink, 1-2px contact shadow. */
   var LIFT = 14;
   function wallSprite(b) {
@@ -463,6 +808,7 @@
     if (ART[key]) return ART[key];
     var pal = BIOMES[A.biome] || BIOMES.plenty, c = cv(b.w, b.h + LIFT + 2), g = gc(c), x, y;
     var topH = b.h, faceY = topH;
+    if (A.floor.style === 'planks') { paintCliff(g, pal, b.w, b.h); ART[key] = c; return c; }
     R(g, OUT, 0, 0, b.w, b.h + LIFT);
     R(g, pal.wall[0], 1, 1, b.w - 2, topH - 1);
     for (y = 1; y < topH; y += 16) for (x = ((y >> 4) & 1) ? -12 : 0; x < b.w; x += 26) {
@@ -524,6 +870,16 @@
         [[4, 4], [18, 4], [4, 19], [18, 19]].forEach(function (p) { R(g, STEEL, p[0], p[1], 2, 2); PX(g, BONE, p[0], p[1]); });
         dith(g, wd[0], 2, 18, 20, 5, 5);
       });
+    } else if (type === 'stack') {
+      var cr = propSprite('crate', biome, false);
+      c = cv(44, 46); var sg = gc(c);
+      sg.drawImage(cr, 0, 20); sg.drawImage(cr, 19, 18); sg.drawImage(cr, 8, 0);
+      dith(sg, '#000000', 9, 21, 22, 3, 8);
+    } else if (type === 'barrels') {
+      var br = propSprite('barrel', biome, false);
+      c = cv(42, 40); var bg2 = gc(c);
+      bg2.drawImage(br, 10, 0); bg2.drawImage(br, 0, 10); bg2.drawImage(br, 20, 9);
+      R(bg2, OUT, 9, 26, 14, 4); R(bg2, '#a8804a', 10, 27, 12, 1);
     } else if (type === 'keg') {
       c = outlined(22, 30, function (g) {
         var rd = ['#3a1216', '#8a2a2c', '#e0594a', '#ffc2b0'];
@@ -1000,6 +1356,8 @@
       else if (type === 'barrel') { p.hp = 2; p.hx = 7; p.hy = 5; p.w = 20; p.h = 28; }
       else if (type === 'crate') { p.hp = 2; p.hx = 9; p.hy = 5; p.w = 24; p.h = 24; }
       else if (type === 'keg') { p.hp = 1; p.hx = 7; p.hy = 5; p.w = 22; p.h = 30; }
+      else if (type === 'stack') { p.hp = 3; p.hx = 17; p.hy = 7; p.w = 44; p.h = 46; }
+      else if (type === 'barrels') { p.hp = 3; p.hx = 15; p.hy = 6; p.w = 42; p.h = 40; }
       out.push(p);
     }
     A.props = out;
@@ -1343,6 +1701,7 @@
     if (p.hp <= 0) breakProp(p);
     else { addPart(p.x, p.y - 14, (RND() - 0.5) * 44, -30, { col: '#d2a26a', g: 130, life: 0.3, s: 2 }); sfx('clunk'); }
   }
+  function isWood(t) { return t === 'barrel' || t === 'crate' || t === 'stack' || t === 'barrels'; }
   function breakProp(p, silent) {
     if (!p.alive) return;
     p.alive = false; p.solid = false; p.fuse = 0;
@@ -1350,8 +1709,9 @@
     for (var i = 0; i < 16; i++) addPart(p.x + (RND() - 0.5) * 12, p.y - 6 - RND() * 18, (RND() - 0.5) * 140, -40 - RND() * 90, { col: cols[i % cols.length], g: 230, life: 0.5 + RND() * 0.3, s: i % 3 ? 1 : 2 });
     if (!silent) sfx('clunk');
     if (p.type === 'crate') addDecal('splinters', p.x, p.y - 2, { r: 13 });
+    if (p.type === 'stack' || p.type === 'barrels') addDecal('splinters', p.x, p.y - 2, { r: 20 });
     if (p.type === 'barrel') addDecal('splinters', p.x, p.y - 2, { r: 11 });
-    if (p.type === 'barrel' || p.type === 'crate') {
+    if (isWood(p.type)) {
       for (var c = 0; c < 2; c++) A.pickups.push({ x: p.x, y: p.y - 8, vx: (RND() - 0.5) * 70, vy: -40 - RND() * 40, type: 'coin', val: 1, t: 0, settle: 0 });
       if (RND() < 0.75) A.pickups.push({ x: p.x, y: p.y - 8, vx: (RND() - 0.5) * 50, vy: -50 - RND() * 30, type: 'ammo', val: 2, t: 0, settle: 0 });
     }
@@ -1380,7 +1740,7 @@
       var d = Math.hypot(o.x - p.x, o.y - p.y);
       if (d > 62) continue;
       if (o.type === 'keg') o.fuse = 0.18;
-      else if (o.type === 'barrel' || o.type === 'crate') breakProp(o, true);
+      else if (isWood(o.type)) breakProp(o, true);
     }
     if (A.phase === 'play') tag(p.x, p.y - 44, 'KEG BLAST!', 'brass');
     return true;
@@ -2181,6 +2541,22 @@
     }
   }
   function drawShadow(ctx, x, y, rx, ry) { dithEllipse(ctx, '#000000', x, y, rx, ry, 10); }
+  /* heavier contact shadow for the fighters, so they lift off busy floors */
+  function footShadow(ctx, x, y, rx, ry) { dithEllipse(ctx, '#000000', x, y, rx + 4, ry + 2, 5); dithEllipse(ctx, '#000000', x, y, rx, ry, 13); }
+  /* soft 2px dark rim around a fighter sprite, baked once per image */
+  var RIMS = new WeakMap();
+  function silhouette(img, into) {
+    var g = gc(into); g.clearRect(0, 0, into.width, into.height); g.globalCompositeOperation = 'source-over'; g.drawImage(img, 0, 0);
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgba(12,7,5,0.55)'; g.fillRect(0, 0, into.width, into.height);
+    g.globalCompositeOperation = 'source-over'; return into;
+  }
+  function rimmed(img) {
+    var r = RIMS.get(img); if (r) return r;
+    var sil = silhouette(img, cv(img.width, img.height));
+    r = cv(img.width + 4, img.height + 4); var g = gc(r);
+    [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (d) { g.drawImage(sil, d[0] + 2, d[1] + 2); });
+    g.drawImage(img, 2, 2); RIMS.set(img, r); return r;
+  }
   function drawFlames(ctx, pal) {
     var spots = A.floor.braziers;
     for (var i = 0; i < spots.length; i++) {
@@ -2208,10 +2584,11 @@
     }
     drawShadow(ctx, p.x, p.y + 1, Math.max(8, p.w / 2 - 2), 4);
     ctx.drawImage(img, Math.round(p.x - p.w / 2) + shx, Math.round(p.y - p.h + 2));
-    if ((p.type === 'barrel' || p.type === 'crate') && p.hp < 2) {
+    var full = p.type === 'stack' || p.type === 'barrels' ? 3 : 2;
+    if (isWood(p.type) && p.hp < full) {
       var bw = 14;
       R(ctx, OUT, p.x - bw / 2 - 1, p.y - p.h - 4, bw + 2, 5);
-      R(ctx, '#2a2014', p.x - bw / 2, p.y - p.h - 3, bw, 3); R(ctx, '#e0594a', p.x - bw / 2, p.y - p.h - 3, Math.round(bw * (p.hp / 2)), 3);
+      R(ctx, '#2a2014', p.x - bw / 2, p.y - p.h - 3, bw, 3); R(ctx, '#e0594a', p.x - bw / 2, p.y - p.h - 3, Math.round(bw * (p.hp / full)), 3);
     }
     if (p.type === 'keg' && p.fuse > 0) {
       var pg = 1 - p.fuse / p.fuseMax;
@@ -2224,14 +2601,14 @@
     var h = A.hero, art = heroArt();
     var rolling = h.roll > 0;
     var frame = rolling ? 2 : (h.moving && Math.floor(h.walk * 9) % 2 === 1 ? 1 : 0);
-    if (h.inv > 0 && Math.floor(A.t * 22) % 2 === 0 && !rolling) { drawShadow(ctx, h.x, h.y + 1, 8, 3); return; }
-    drawShadow(ctx, h.x, h.y + 1, rolling ? 12 : 8, 3);
+    if (h.inv > 0 && Math.floor(A.t * 22) % 2 === 0 && !rolling) { footShadow(ctx, h.x, h.y + 1, 9, 3); return; }
+    footShadow(ctx, h.x, h.y + 1, rolling ? 12 : 9, 3);
     /* dynamic facing toward the aim cursor, roll direction or movement */
     var ang0 = aimAngle();
     var face = rolling ? (h.rollDX >= 0 ? 1 : -1) : (A.mouseAim.on ? (Math.cos(ang0) >= 0 ? 1 : -1) : (h.moving && Math.abs(h.moveDx) > 0.2 ? (h.moveDx > 0 ? 1 : -1) : h.face));
-    if (rolling && h.rollDX < 0) { ctx.save(); ctx.translate(Math.round(h.x) * 2, 0); ctx.scale(-1, 1); ctx.drawImage(art[frame], Math.round(h.x - 14), Math.round(h.y - 34)); ctx.restore(); }
-    else if (face < 0) { ctx.save(); ctx.translate(Math.round(h.x) * 2, 0); ctx.scale(-1, 1); ctx.drawImage(art[frame], Math.round(h.x - 14), Math.round(h.y - 34)); ctx.restore(); }
-    else ctx.drawImage(art[frame], Math.round(h.x - 14), Math.round(h.y - 34));
+    if (rolling && h.rollDX < 0) { ctx.save(); ctx.translate(Math.round(h.x) * 2, 0); ctx.scale(-1, 1); ctx.drawImage(rimmed(art[frame]), Math.round(h.x - 16), Math.round(h.y - 36)); ctx.restore(); }
+    else if (face < 0) { ctx.save(); ctx.translate(Math.round(h.x) * 2, 0); ctx.scale(-1, 1); ctx.drawImage(rimmed(art[frame]), Math.round(h.x - 16), Math.round(h.y - 36)); ctx.restore(); }
+    else ctx.drawImage(rimmed(art[frame]), Math.round(h.x - 16), Math.round(h.y - 36));
     /* articulated pistol aimed toward the cursor / facing direction */
     if (!rolling) {
       var g0 = A.gun, gl = 10 + (h.recoil > 0 ? 3 : 0);
@@ -2255,7 +2632,7 @@
     } else if (h.roll <= 0) dithRingAt(ctx, '#f0d089', h.x, h.y + 2, 14, 12, 3);
   }
   /* the island's own beast art, baked at 1x and doubled so it reads at arena size */
-  var BEASTCV = null;
+  var BEASTCV = null, BEASTSIL = null;
   function drawBeast(ctx) {
     var b = A.boss;
     if (!BEASTCV) BEASTCV = cv(48, 44);
@@ -2263,6 +2640,10 @@
     if (b.state === 'telegraph') drawChevron(ctx, b.x, b.y - 8, Math.atan2(b.charge.y, b.charge.x), 110, '#e05252', b.stT / 0.6);
     if (window.Explore) Explore.beast(g, { k: A.hunt.kind, x: 24, y: 40, dir: b.face, ph: 0, hit: 0, tele: 0, charmed: 0 }, b.state === 'stagger' ? 0 : b.anim);
     var shake = b.flash > 0 ? 2 : 0;
+    footShadow(ctx, b.x, b.y + 1, 24, 6);
+    if (!BEASTSIL) BEASTSIL = cv(48, 44);
+    silhouette(BEASTCV, BEASTSIL);
+    [[-2, 0], [2, 0], [0, -2], [0, 2]].forEach(function (d) { ctx.drawImage(BEASTSIL, Math.round(b.x - 48 + shake) + d[0], Math.round(b.y - 80) + d[1], 96, 88); });
     ctx.drawImage(BEASTCV, Math.round(b.x - 48 + shake), Math.round(b.y - 80), 96, 88);
     if (b.state === 'stagger' || b.state === 'recover') glint(ctx, b.x, b.y - 52, 0.5, '#ffd166');
   }
@@ -2280,9 +2661,9 @@
         if (hc % 4 === 0) PX(ctx, '#fff6d8', hx3, hy3 - 1);
       }
     }
-    drawShadow(ctx, b.x, b.y + 2, b.state === 'stagger' ? 24 : 20, 6);
+    footShadow(ctx, b.x, b.y + 2, b.state === 'stagger' ? 24 : 20, 6);
     var img = b.flash > 0 ? art.flash[frame] : art.frames[frame];
-    ctx.drawImage(img, Math.round(b.x - 28), Math.round(b.y - 56));
+    ctx.drawImage(rimmed(img), Math.round(b.x - 30), Math.round(b.y - 58));
     /* obsidian ribcage core flickers brighter before mortar blasts */
     if (A.variant === 'ashen') {
       var hot = b.state === 'telegraph' && b.atk === 'mortar';
@@ -2549,6 +2930,7 @@
     ctx.drawImage(arenaBackground(A.biome), cam.x, cam.y, f.w, f.h, cam.x, cam.y, f.w, f.h);
     drawBanners(ctx);
     drawBiomeLife(ctx);
+    drawFoam(ctx);
     drawFlames(ctx, pal);
     drawDecals(ctx);
     drawGhosts(ctx);
@@ -3032,6 +3414,7 @@
     bufToScene: bufToScene, bufToFloor: bufToFloor, layoutAudit: layoutAudit, hudRects: hudRects, controlsOf: controlsOf, frameOf: frameOf,
     arenaInfo: info, arenaHit: arenaHit, arenaKeg: arenaKeg, arenaShot: arenaShot, arenaStagger: arenaStagger, arenaSetGun: arenaSetGun, arenaRoll: arenaRoll, arenaSlash: arenaSlash, arenaBullet: arenaBullet,
     GUNS: GUNS, BIOMES: BIOMES, ARENA: AR,
+    worldCanvas: function () { return A ? arenaBackground(A.biome) : null; },
     standable: function (x, y) { return !!(A && onFloor(x, y, [10, 18, 8])); }
   };
 })();
