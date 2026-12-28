@@ -1977,11 +1977,13 @@ async function runView(browser, view, baseUrl) {
     check('arena: roar and frost floor pixels contain zero agreen', agreen.biome === 'frost' && agreen2.biome === 'roar' && agreen.count === 0 && agreen2.count === 0, JSON.stringify({ frost: agreen.count, roar: agreen2.count }));
 
     /* the whole baked world of every floor, boss and hunt dressing, in both no-green climates */
-    const bakes = [];
+    const bakes = [], cover = [];
     for (const layout of ['vault', 'nave', 'ring', 'cove']) for (const biome of ['roar', 'frost']) for (const wild of [false, true]) {
       await openFresh({ variant: 'gilded', region: biome, biome, layout, hunt: wild ? { key: 'scan', kind: 'boar', name: 'BOAR', hp: 3 } : null });
+      if (wild) cover.push(await page.evaluate(() => { const I = Minigame.arenaInfo(), t = I.props.filter((p) => p.alive).map((p) => p.type); return { floor: I.floorId, biome: I.biome, n: t.length, types: t.join(',') }; }));
       bakes.push(await page.evaluate(() => { const c = BossArena.worldCanvas(), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 1] > d[i] + 16 && d[i + 1] > d[i + 2] + 12 && d[i + 1] > 72) n++; const I = Minigame.arenaInfo(); return { floor: I.floorId, biome: I.biome, green: n }; }));
     }
+    check('arena: every HUNT floor keeps at least 4 cover props with a breakable cluster and no keg', cover.length === 8 && cover.every((c) => c.n >= 4 && /stack|barrels/.test(c.types) && /pillar/.test(c.types) && !/keg/.test(c.types)), JSON.stringify(cover.map((c) => c.floor + ':' + c.types)));
     check('arena: every roar and frost floor bake (boss and hunt dressing) has zero green pixels', bakes.length === 16 && bakes.every((b) => b.green === 0), JSON.stringify(bakes.filter((b) => b.green)));
 
     /* victory + loot handoff, then dismiss back to the story host */

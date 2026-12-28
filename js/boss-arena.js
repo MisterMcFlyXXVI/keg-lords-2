@@ -1339,10 +1339,10 @@
     if (opts.name) A.boss.name = String(opts.name).toUpperCase();
     setupProps();
     if (A.hunt) {
-      /* one beast, one stone pillar for cover: no kegs or loot crates to farm */
+      /* one beast, pillars and breakable clusters for cover: no powder kegs, no coin drops */
       A.boss.name = String(A.hunt.name).toUpperCase();
       A.boss.hp = A.boss.maxHp = 10 + (A.hunt.hp | 0) * 6; A.boss.r = 16;
-      A.props = A.props.filter(function (p) { return p.type === 'pillar'; });
+      A.props = A.props.filter(function (p) { return p.type === 'pillar' || isWood(p.type); });
     }
     A.cam = camGoal();
     return A;
@@ -1712,7 +1712,7 @@
     if (p.type === 'stack' || p.type === 'barrels') addDecal('splinters', p.x, p.y - 2, { r: 20 });
     if (p.type === 'barrel') addDecal('splinters', p.x, p.y - 2, { r: 11 });
     if (isWood(p.type)) {
-      for (var c = 0; c < 2; c++) A.pickups.push({ x: p.x, y: p.y - 8, vx: (RND() - 0.5) * 70, vy: -40 - RND() * 40, type: 'coin', val: 1, t: 0, settle: 0 });
+      for (var c = 0; c < (A.hunt ? 0 : 2); c++) A.pickups.push({ x: p.x, y: p.y - 8, vx: (RND() - 0.5) * 70, vy: -40 - RND() * 40, type: 'coin', val: 1, t: 0, settle: 0 });
       if (RND() < 0.75) A.pickups.push({ x: p.x, y: p.y - 8, vx: (RND() - 0.5) * 50, vy: -50 - RND() * 30, type: 'ammo', val: 2, t: 0, settle: 0 });
     }
   }

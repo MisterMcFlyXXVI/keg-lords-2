@@ -8,7 +8,8 @@
      style     base floor: 'flag' stones, 'temple' tiles or ship 'planks'
      dress     flat set dressing baked into the floor, never collides:
                  { k: kind, x, y, w, h, r, n, lair: true (boss fights only) }
-   'stack' and 'barrels' props are solid, breakable cover clusters.
+   'stack' and 'barrels' props are solid, breakable cover clusters; hunts keep them
+   and the pillars (no kegs), so every floor needs at least 4 non-keg props.
    To add a shape, add an entry and check it with ArenaFloors.validate(id). */
 (function () {
   'use strict';
