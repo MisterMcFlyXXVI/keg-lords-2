@@ -1806,6 +1806,8 @@ async function runView(browser, view, baseUrl) {
     check('arena: HUD boss bar uses the concise title, not the truncated story name', ai.title === 'GOLD HOARDER', ai.title);
     check('arena: zero HUD/control overlap + layout audit clean', ai.layout.ok && ai.layout.errors.length === 0, ai.layout.errors.join('; '));
     check('arena: destructible cover props incl. powder keg and stone pillar', ai.props.length >= 4 && ai.props.some((p) => p.type === 'keg') && ai.props.some((p) => p.type === 'pillar'), ai.props.map((p) => p.type).join(','));
+    const clear = await page.evaluate(() => { const f = BossArena.frameOf(), c = BossArena.controlsOf(); return ['stick', 'roll', 'slash', 'fire'].filter((k) => c[k].x < f.ox + f.w && c[k].x + c[k].w > f.ox && c[k].y < f.oy + f.h && c[k].y + c[k].h > f.oy); });
+    check('arena: no thumb control sits on the combat view, so shots never vanish under one', clear.length === 0, JSON.stringify(clear));
     const b2s = await page.evaluate(() => { const f = BossArena.frameOf(), c = Minigame.arenaInfo().cam; const s = Minigame.bufToScene(f.ox + 50, f.oy + 58); const fl = Minigame.bufToFloor(f.ox + 240, f.oy + 163); return { s, fl, c, X: BossArena.ARENA.X, Y: BossArena.ARENA.Y }; });
     rec.state.arena.bufTo = b2s;
     check('arena: bufToScene / bufToFloor unified hit-testing through the camera', b2s.s.x === 50 + b2s.c.x && b2s.s.y === 58 + b2s.c.y && b2s.fl.x === 240 + b2s.c.x - b2s.X && b2s.fl.y === 163 + b2s.c.y - b2s.Y && b2s.fl.inFloor === true, JSON.stringify(b2s));

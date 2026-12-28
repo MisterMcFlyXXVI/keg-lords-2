@@ -1180,6 +1180,14 @@
     var vp = window.Viewport || {};
     return { mobile: !!vp.mobile, portrait: !!vp.portrait, vw: vp.w || 480, vh: vp.h || 320 };
   }
+  /* Landscape: each thumb gets its own column outside the combat view, inside the safe-area insets.
+     Nothing is drawn over the view, so no shot can vanish under a button; the view narrows if it must. */
+  function sideColumns(v) {
+    var vp = window.Viewport || {}, si = vp.safe || {}, scale = vp.scaleY || 1.22;
+    var l = si.left || 0, r = si.right || 0, min = Math.max(44, Math.ceil(60 / scale) + 4);
+    var col = clamp(Math.floor((v.vw - l - r - 440) / 2), min, 84), free = v.vw - l - r - col * 2, w = Math.min(480, free);
+    return { l: l, r: r, b: si.bottom || 0, col: col, w: w, ox: l + col + Math.round((free - w) / 2) };
+  }
   /* Portrait frame: HUD header, the camera view, a one-line dismissible hint, then the thumb zones. */
   var PT = { hudH: 140, arenaY: 148, hintH: 56 };
   /* The view grows into whatever the thumb arc leaves free (SLASH is its highest button). */
@@ -1203,7 +1211,8 @@
     var v = vpInfo();
     if (!v.mobile) return { mobile: false, portrait: false, vw: 480, vh: 320, ox: 0, oy: 0, w: 480, h: 320 };
     if (v.portrait) return { mobile: true, portrait: true, vw: v.vw, vh: v.vh, ox: 0, oy: PT.arenaY, w: 480, h: portraitViewH(v) };
-    return { mobile: true, portrait: false, vw: v.vw, vh: v.vh, ox: Math.round((v.vw - 480) / 2), oy: 0, w: 480, h: 320 };
+    var sd = sideColumns(v);
+    return { mobile: true, portrait: false, vw: v.vw, vh: v.vh, ox: sd.ox, oy: 0, w: sd.w, h: 320 };
   }
   /* Part of the view no HUD panel or thumb button covers: the camera keeps the captain inside it. */
   function safeInsets(f) {
@@ -1244,14 +1253,14 @@
       var pl = portraitLayout();
       return { mobile: true, portrait: true, stick: pl.stick, roll: pl.roll, fire: pl.fire, slash: pl.slash };
     }
-    var rx = f.vw - 45;
-    return {
-      mobile: true, portrait: false,
-      stick: stickZone(0, 56, 150, 264, 62, 232, 52),
-      fire: ctl(rx, 242, 40),
-      roll: ctl(rx - 75, 284, 32),
-      slash: ctl(rx - 2, 164, 32)
-    };
+    /* right column, bottom up: ROLL, FIRE, SLASH. Left column: the floating stick. */
+    var sd = sideColumns(vpInfo()), bottom = 320 - sd.b - 3;
+    var rf = Math.min(40, Math.floor(sd.col / 2) - 2), rs = Math.min(30, rf), rx = f.vw - sd.r - Math.ceil(sd.col / 2);
+    var roll = ctl(rx, bottom - rs, rs), fire = ctl(rx, roll.cy - rs - 6 - rf, rf), slash = ctl(rx, fire.cy - rf - 8 - rs, rs);
+    var sr = Math.floor((sd.col - 1) / 2.2), minX = sd.l + sr + 1, maxX = f.ox - Math.ceil(sr * 1.2);
+    var stick = stickZone(0, 56, f.ox - 1, 264, Math.round((minX + maxX) / 2), bottom - Math.ceil(sr * 1.2) - 8, sr);
+    stick.minX = minX; stick.maxX = maxX;
+    return { mobile: true, portrait: false, stick: stick, fire: fire, roll: roll, slash: slash };
   }
   function hudRects() {
     var f = frameOf();
@@ -1505,7 +1514,7 @@
       if (!A.stick.active && inRect(p, ct.stick)) {
         var r = ct.stick.r;
         A.stick.active = true; A.stick.id = e.pointerId; A.stick.dx = 0; A.stick.dy = 0;
-        A.stick.ox = clamp(p.x, ct.stick.x + r, ct.stick.x + ct.stick.w - r);
+        A.stick.ox = clamp(p.x, ct.stick.minX || ct.stick.x + r, ct.stick.maxX || ct.stick.x + ct.stick.w - r);
         A.stick.oy = clamp(p.y, ct.stick.y + r, ct.stick.y + ct.stick.h - r);
         A.ptr[e.pointerId] = { role: 'stick' };
         updateStick(p, ct); return;
@@ -2964,6 +2973,7 @@
       text(ctx, tg.txt, Math.round(tg.x), Math.round(tg.y), { color: tg.col || 'bone', align: 'center', shadow: 'dark' });
     }
   }
+  function hudX(f) { return f.portrait ? 0 : f.mobile ? Math.round((f.vw - 480) / 2) : f.ox; }
   function drawHud(ctx, ox, oy) {
     var hr = hudRects(), h = A.hero, b = A.boss, g = A.gun;
     ctx.save(); ctx.translate(ox, oy);
@@ -3178,14 +3188,14 @@
     if (counter) { var on = Math.floor(A.t * 10) % 2; ring(ctx, sl.cx, sl.cy, sl.r + 4, sl.r + 2, on ? '#ffd166' : '#fff6d8'); }
     label(sl, counter ? 'CNTR' : 'SLASH', -4 * sc, counter ? 'white' : 'bone');
     if (A.aim.on) {
-      for (var d = 18; d <= 66; d += 8) { var fr2 = frameOf(), cam = viewOrigin(), px = Math.round(h.x + Math.cos(A.aim.ang) * d - cam.x + fr2.ox), py = Math.round(h.y - 14 + Math.sin(A.aim.ang) * d - cam.y + fr2.oy); R(ctx, OUT, px - 2, py - 2, 4, 4); R(ctx, '#efe3c6', px - 1, py - 1, 2, 2); }
+      for (var d = 18; d <= 66; d += 8) { var fr2 = frameOf(), cam = viewOrigin(), px = Math.round(h.x + Math.cos(A.aim.ang) * d - cam.x + fr2.ox), py = Math.round(h.y - 14 + Math.sin(A.aim.ang) * d - cam.y + fr2.oy); if (px < fr2.ox + 2 || px > fr2.ox + fr2.w - 2 || py < fr2.oy + 2 || py > fr2.oy + fr2.h - 2) continue; R(ctx, OUT, px - 2, py - 2, 4, 4); R(ctx, '#efe3c6', px - 1, py - 1, 2, 2); }
     }
   }
 
   /* ---------------------------------------------------------------- result overlay, main draw, layout audit, API */
   var DECK = { key: '', c: null };
   function drawDeck(ctx, f) {
-    var key = f.vw + 'x' + f.vh + ':' + f.h + ':' + f.ox + ':' + f.oy + ':' + (f.portrait ? 1 : 0);
+    var key = f.vw + 'x' + f.vh + ':' + f.w + ':' + f.h + ':' + f.ox + ':' + f.oy + ':' + (f.portrait ? 1 : 0);
     if (DECK.key !== key) { DECK.c = cv(f.vw, f.vh); paintDeck(gc(DECK.c), f); DECK.key = key; }
     ctx.drawImage(DECK.c, 0, 0);
   }
@@ -3219,7 +3229,7 @@
       for (var ly = 0; ly < f.vh; ly += 26) R(ctx, '#1c1410', 0, ly, Math.max(0, f.ox - 4), 1);
       R(ctx, OUT, f.ox - 3, 0, 3, f.vh); R(ctx, PAL.brassDk, f.ox - 2, 0, 1, f.vh);
     }
-    var rx = f.ox + 480;
+    var rx = f.ox + f.w;
     if (rx < f.vw) {
       var rw = f.vw - rx;
       R(ctx, '#15100c', rx, 0, rw, f.vh); dith(ctx, '#241a12', rx + 4, 0, Math.max(0, rw - 4), f.vh, 4);
@@ -3295,7 +3305,7 @@
     ctx.restore();
     R(ctx, OUT, f.ox - 2, f.oy - 2, f.w + 4, 2); R(ctx, OUT, f.ox - 2, f.oy + f.h, f.w + 4, 2); R(ctx, OUT, f.ox - 2, f.oy, 2, f.h); R(ctx, OUT, f.ox + f.w, f.oy, 2, f.h);
     if (f.portrait) { drawHudPortrait(ctx); drawHint(ctx); }
-    else drawHud(ctx, f.ox, f.oy);
+    else drawHud(ctx, hudX(f), f.oy);
     var ct = controlsOf();
     if (ct.mobile) drawControls(ctx, ct);
     if (A.phase === 'in' || A.phase === 'out') {
@@ -3326,7 +3336,7 @@
     var view = { k: 'view', x: f.ox, y: f.oy, w: f.w, h: f.h };
     var safe = { k: 'safe', x: f.ox + si.l, y: f.oy + si.t, w: f.w - si.l - si.r, h: f.h - si.t - si.b };
     /* portrait HUD plates are placed in absolute buffer units (not mode-local) */
-    var hox = f.portrait ? 0 : f.ox, hoy = f.portrait ? 0 : f.oy;
+    var hox = hudX(f), hoy = f.portrait ? 0 : f.oy;
     for (i = 0; i < keys.length; i++) {
       var r = { k: keys[i], x: hr[keys[i]].x + hox, y: hr[keys[i]].y + hoy, w: hr[keys[i]].w, h: hr[keys[i]].h };
       list.push(r);
@@ -3344,7 +3354,9 @@
         if (cr.x < 0 || cr.y < 0 || cr.x + cr.w > f.vw || cr.y + cr.h > f.vh) errs.push(names[i] + ' outside buffer');
         for (j = 0; j < list.length; j++) if (overlap(cr, list[j])) errs.push(names[i] + ' overlaps hud ' + list[j].k);
         if (overlap(cr, safe)) errs.push(names[i] + ' overlaps the camera safe area');
-        if (f.portrait && overlap(cr, view)) errs.push(names[i] + ' overlaps the camera view');
+        if (overlap(cr, view)) errs.push(names[i] + ' overlaps the camera view');
+        var vs = vp.safe || {};
+        if (!f.portrait && names[i] !== 'stick' && (cr.x < (vs.left || 0) || cr.x + cr.w > f.vw - (vs.right || 0) || cr.y + cr.h > f.vh - (vs.bottom || 0))) errs.push(names[i] + ' inside the safe-area inset');
         var pw = cr.w * sx, ph = cr.h * sy;
         if (pw < 43.9 || ph < 43.9) errs.push(names[i] + ' under 44 CSS px: ' + pw.toFixed(1) + 'x' + ph.toFixed(1));
       }
