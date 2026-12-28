@@ -1447,8 +1447,10 @@
     if (!A) return;
     A.active = false; A.phase = 'closed';
     var cb = HOOKS && HOOKS.onClose; HOOKS = null;
-    if (cb) { try { cb(); } catch (e) { } }
+    if (cb) { try { cb(); } catch (e) { hookFailed('onClose', e); } }
   }
+  /* a broken reward or recap hook must not stall the fight, but it must not be silent either */
+  function hookFailed(name, e) { try { console.error('[arena] ' + name + ' hook failed: ' + (e && e.stack || e)); } catch (e2) { } }
   function dismiss() {
     if (!A || A.phase !== 'done') return;
     A.phase = 'out'; A.wipe = 0; A.wipeIn = false; sfx('ui');
@@ -1873,6 +1875,11 @@
   }
 
   /* ---------------------------------------------------------------- damage / phases / stagger */
+  /* Lethal hits and phase changes can happen in the middle of a bullet, hazard or telegraph loop.
+     Never shrink those arrays in place: swap in a new one, and each loop stops when its list is stale. */
+  function dropHostileShots(puff) {
+    A.bullets = A.bullets.filter(function (bl) { if (bl.friendly) return true; puff(bl); return false; });
+  }
   function damageBoss(n, o) {
     o = o || {};
     if (!A || A.phase !== 'play') return 0;
@@ -1903,11 +1910,8 @@
     if (A.hunt) return;
     b.phase = p; b.state = 'phase'; b.stT = 0; b.flash = 0.16; b.stagger = 0; b.charge = null;
     A.stop = Math.max(A.stop, 2); A.shake = Math.max(A.shake, 2); A.flash = Math.max(A.flash, 0.16);
-    A.tele.length = 0;
-    for (var i = A.bullets.length - 1; i >= 0; i--) {
-      var bl = A.bullets[i];
-      if (!bl.friendly) { for (var k = 0; k < 2; k++) addPart(bl.x, bl.y, (RND() - 0.5) * 80, (RND() - 0.5) * 80, { col: DANGER().bul2, g: 60, life: 0.35, s: 2 }); A.bullets.splice(i, 1); }
-    }
+    A.tele = [];
+    dropHostileShots(function (bl) { for (var k = 0; k < 2; k++) addPart(bl.x, bl.y, (RND() - 0.5) * 80, (RND() - 0.5) * 80, { col: DANGER().bul2, g: 60, life: 0.35, s: 2 }); });
     tag(b.x, b.y - 76, 'PHASE ' + p, 'red');
     if (p === 2) {
       /* arena transformation: flash, dust/debris burst, and 2 fresh kegs drop with a falling shadow */
@@ -1951,7 +1955,7 @@
     var b = A.boss;
     if (b.hp <= 0 || b.state === 'stagger') return;
     b.state = 'stagger'; b.stunMax = A.variant === 'ashen' ? 2.0 : 1.8; b.stun = b.stunMax; b.stagger = 100; b.stT = 0;
-    A.tele.length = 0; b.charge = null;
+    A.tele = []; b.charge = null;
     if (A.variant === 'ashen') b.core = 1;
     A.stop = Math.max(A.stop, 2); A.shake = Math.max(A.shake, 2); A.flash = Math.max(A.flash, 0.14);
     tag(b.x, b.y - 80, 'STAGGER!', 'brass');
@@ -1975,23 +1979,23 @@
     A.phase = 'done'; A.hit = false; A.doneT = 0; A.msg = msg || 'YOU FALL.'; A.paid = 0;
     if (A.hunt) A.msg = 'THE ' + A.boss.name + ' DRIVES YOU OFF.';
     A.stop = Math.max(A.stop, 3); A.shake = 3;
-    for (var i = A.bullets.length - 1; i >= 0; i--) { var bl = A.bullets[i]; if (!bl.friendly) { addPart(bl.x, bl.y, 0, -10, { col: '#5f6b74', g: 50, life: 0.3, s: 1 }); A.bullets.splice(i, 1); } }
-    A.tele.length = 0; A.haz.length = 0;
+    dropHostileShots(function (bl) { addPart(bl.x, bl.y, 0, -10, { col: '#5f6b74', g: 50, life: 0.3, s: 1 }); });
+    A.tele = []; A.haz = [];
     sfx('error');
-    if (HOOKS && HOOKS.onLose) { try { HOOKS.onLose(A); } catch (e) { } }
+    if (HOOKS && HOOKS.onLose) { try { HOOKS.onLose(A); } catch (e) { hookFailed('onLose', e); } }
   }
   function victory() {
     if (!A || A.phase !== 'play') return;
     A.phase = 'done'; A.hit = true; A.doneT = 0; A.msg = A.hunt ? 'THE HUNT IS DONE.' : 'THE CAPTAIN FALLS.';
     A.stop = Math.max(A.stop, 3); A.shake = Math.max(A.shake, 2); A.flash = 0.2;
-    A.tele.length = 0; A.haz.length = 0;
-    for (var i = A.bullets.length - 1; i >= 0; i--) { var bl = A.bullets[i]; if (!bl.friendly) { addPart(bl.x, bl.y, (RND() - 0.5) * 50, -20, { col: '#ffd166', g: 60, life: 0.35, s: 2 }); A.bullets.splice(i, 1); } }
+    A.tele = []; A.haz = [];
+    dropHostileShots(function (bl) { addPart(bl.x, bl.y, (RND() - 0.5) * 50, -20, { col: '#ffd166', g: 60, life: 0.35, s: 2 }); });
     var b = A.boss;
     for (var k = 0; k < 40; k++) addPart(b.x + (RND() - 0.5) * 26, b.y - 10 - RND() * 40, (RND() - 0.5) * 180, -40 - RND() * 150, { col: k % 3 === 0 ? '#ffd166' : k % 3 === 1 ? '#efe3c6' : DANGER().bul, g: 180, life: 0.8 + RND() * 0.6, s: k % 2 ? 2 : 1 });
     tag(b.x, b.y - 70, 'VICTORY!', 'brass');
     sfx('chest');
     var paid = 0;
-    if (HOOKS && HOOKS.onWin) { try { paid = HOOKS.onWin(A) | 0; } catch (e) { paid = 0; } }
+    if (HOOKS && HOOKS.onWin) { try { paid = HOOKS.onWin(A) | 0; } catch (e) { paid = 0; hookFailed('onWin', e); } }
     A.paid = paid || A.reward;
   }
 
@@ -2155,9 +2159,10 @@
     if (A.tele.length === 0) { b.cd -= dt; if (b.cd <= 0) startAttack(pickAttack()); }
   }
   function updateTele(dt) {
-    for (var i = A.tele.length - 1; i >= 0; i--) {
-      var tl = A.tele[i]; tl.t += dt;
-      if (tl.t >= tl.dur) { A.tele.splice(i, 1); execTele(tl); }
+    var list = A.tele;
+    for (var i = list.length - 1; i >= 0; i--) {
+      var tl = list[i]; tl.t += dt;
+      if (tl.t >= tl.dur) { list.splice(i, 1); execTele(tl); if (A.tele !== list) return; }
     }
   }
   function updateBullets(dt) {
@@ -2188,16 +2193,20 @@
         }
         if (hit) { list.splice(i, 1); continue; }
         if (b.hp > 0 && Math.abs(bl.x - b.x) < b.r + 4 && Math.abs(bl.y - (b.y - 22)) < 22) {
+          list.splice(i, 1);
           damageBoss(bl.dmg, { x: bl.x - bl.vx * 0.02, y: bl.y, txt: '' + bl.dmg, stag: bl.kind === 'pellet' ? 3 : 6 });
           for (var sp = 0; sp < 3; sp++) addPart(bl.x, bl.y, (RND() - 0.5) * 70, (RND() - 0.5) * 70, { col: DANGER().bul2, g: 60, life: 0.24, s: 2 });
-          list.splice(i, 1); continue;
+          if (A.bullets !== list) return;
+          continue;
         }
       } else {
         var dhero = Math.hypot(bl.x - h.x, bl.y - (h.y - 14));
         if (dhero < 9 + bl.r) {
           if (h.iframe > 0 || h.inv > 0) continue;
+          list.splice(i, 1);
           hurtHero(bl.dmg || 1, Math.atan2(bl.vy, bl.vx), 'SHOT');
-          list.splice(i, 1); continue;
+          if (A.bullets !== list) return;
+          continue;
         }
         var absorbed = false;
         /* enemy shots ignore cover for the first 160 ms so a shot never dies inside the captain's own feet */
@@ -2214,9 +2223,9 @@
     }
   }
   function updateHaz(dt) {
-    var h = A.hero;
-    for (var i = A.haz.length - 1; i >= 0; i--) {
-      var z = A.haz[i]; z.life -= dt;
+    var h = A.hero, list = A.haz;
+    for (var i = list.length - 1; i >= 0; i--) {
+      var z = list[i]; z.life -= dt;
       if (z.type === 'pool') {
         z.tick -= dt;
         if (z.tick <= 0) {
@@ -2252,7 +2261,8 @@
         if (erupt && Math.floor(A.t * 30) % 2 === 0) addPart(z.x + (RND() - 0.5) * z.w, z.y + (RND() - 0.5) * z.h, (RND() - 0.5) * 30, -40 - RND() * 50, { col: RND() < 0.5 ? '#ffd166' : '#ff8a1c', g: 120, life: 0.35, s: 2 });
         if (erupt && z.tick <= 0 && Math.abs(h.y - z.y) < z.h / 2 + 3 && Math.abs(h.x - z.x) < z.w / 2 && h.iframe <= 0 && h.inv <= 0) { z.tick = 0.9; hurtHero(1, h.y < z.y ? Math.PI / 2 : -Math.PI / 2, 'MAGMA FISSURE'); }
       }
-      if (z.life <= 0 || (z.type === 'pulse' && z.r > z.rMax)) A.haz.splice(i, 1);
+      if (A.haz !== list) return;
+      if (z.life <= 0 || (z.type === 'pulse' && z.r > z.rMax)) list.splice(i, 1);
     }
   }
   function updateProps(dt) {
@@ -2348,7 +2358,10 @@
     if (A.buf.roll > 0) { A.buf.roll -= dt; if (rollNow(0, 0)) A.buf.roll = 0; }
     if (A.buf.slash > 0) { A.buf.slash -= dt; if (slashPress()) A.buf.slash = 0; }
     updateHero(dt); updateCam(dt); updateBoss(dt); updateTele(dt); updateBullets(dt); updateHaz(dt); updateProps(dt); updatePickups(dt); updateFx(dt);
+    trim();
   }
+  var LIMITS = { tele: 32, haz: 24, blasts: 12, pickups: 32, trail: 96, ghosts: 12 };
+  function trim() { for (var k in LIMITS) if (A[k].length > LIMITS[k]) A[k].splice(0, A[k].length - LIMITS[k]); }
 
   /* ---------------------------------------------------------------- public input helpers (also used by shell/extras) */
   function pressA() {
@@ -3291,7 +3304,7 @@
     ctx.save();
     ctx.beginPath(); ctx.rect(f.ox, f.oy, f.w, f.h); ctx.clip();
     ctx.translate(f.ox - cam.x, f.oy - cam.y);
-    drawWorld(ctx, cam, f);
+    try { drawWorld(ctx, cam, f); } catch (e) { ctx.restore(); throw e; }
     ctx.translate(cam.x, cam.y);
     drawFoePointer(ctx, cam, f);
     if (A.flash > 0) {

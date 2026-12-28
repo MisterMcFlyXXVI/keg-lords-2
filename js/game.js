@@ -2134,14 +2134,23 @@
     if (window.IslandDiorama && IslandDiorama.onViewport) IslandDiorama.onViewport();
   }
 
+  /* The next frame is booked first and each stage is guarded, so one thrown error can never freeze
+     the game. Each distinct message is logged once. */
+  var loopErrors = {};
+  function guarded(stage, fn) {
+    try { fn(); } catch (e) {
+      var key = stage + ':' + (e && e.message);
+      if (!loopErrors[key]) { loopErrors[key] = 1; console.error('[loop] ' + stage + ' failed: ' + (e && e.stack || e)); }
+    }
+  }
   function loop(ts) {
+    requestAnimationFrame(loop);
     var dt = Math.min(0.05, (ts - (loop.last || ts)) / 1000);
     loop.last = ts;
     G.bobTime += dt;
-    update(dt);
-    render();
-    if (window.Extras && Extras.postFx) Extras.postFx(ctx, canvas, G.time);
-    requestAnimationFrame(loop);
+    guarded('update', function () { update(dt); });
+    guarded('render', render);
+    guarded('postFx', function () { if (window.Extras && Extras.postFx) Extras.postFx(ctx, canvas, G.time); });
   }
 
   function init() {

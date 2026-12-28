@@ -2055,6 +2055,43 @@ async function runView(browser, view, baseUrl) {
     await page.evaluate(() => { try { Extras.close('play'); } catch (e) { } });
     await page.waitForTimeout(300);
 
+    /* lethal hits through the real combat loop: shots in flight on the frame the blow lands */
+    for (const side of ['captain', 'player']) {
+      await page.evaluate(() => { Dungeon.open({ islandId: 'thieves' }); });
+      await waitFor(() => window.Dungeon.active() && Extras.current() === 'dungeon' && Dungeon.info() && Dungeon.info().roomId >= 0, null, 8000);
+      await page.waitForTimeout(500);
+      await page.evaluate(() => Dungeon.testCaptainArena('ashen'));
+      await wf(() => Minigame.arenaActive() && Minigame.arenaInfo().phase === 'play', null, 8000);
+      const before = rec.errors.page.length + rec.errors.console.length;
+      const dead = await page.evaluate(async (who) => {
+        const A = BossArena.state(), h = A.hero, b = A.boss;
+        const shot = (x, y) => ({ x, y, vx: 1, vy: 0, r: 3, life: 6, dmg: 1, friendly: false, kind: 'orb', col: '#ff8a1c', rot: 0, spin: 0, curve: 0, delay: 0, age: 0 });
+        b.cd = 99; A.bullets.length = 0; A.haz.length = 0; A.tele.length = 0;
+        if (who === 'captain') {
+          h.inv = 99; h.x = b.x; h.y = b.y + 70; b.hp = 1;
+          for (let i = 0; i < 6; i++) A.bullets.push(shot(b.x - 150, b.y + 30 + i * 6));
+          BossArena.pressA();
+        } else {
+          h.hp = 1; h.inv = 0; h.iframe = 0;
+          for (let i = 0; i < 6; i++) A.bullets.push(shot(h.x, h.y - 14));
+          for (let i = 0; i < 3; i++) A.haz.push({ type: 'pool', x: h.x, y: h.y, r: 30, life: 3, tick: 0.01, col: '#ff8a1c' });
+        }
+        const gaps = []; let last = performance.now(); const t0 = last;
+        await new Promise((res) => { (function f() { const n = performance.now(); gaps.push(n - last); last = n; if (n - t0 < 1500) requestAnimationFrame(f); else res(); })(); });
+        const bob = Game.g.bobTime; await new Promise((res) => setTimeout(res, 400));
+        gaps.sort((x, y) => x - y);
+        const I = Minigame.arenaInfo();
+        return { phase: I.phase, bossHp: I.boss.hp, heroHp: I.hero.hp, win: I.result && I.result.win, advancing: Game.g.bobTime - bob > 0.15, frames: gaps.length, p50: +gaps[gaps.length >> 1].toFixed(1), p95: +gaps[Math.floor(gaps.length * 0.95)].toFixed(1), max: +gaps[gaps.length - 1].toFixed(1) };
+      }, side);
+      await page.evaluate(() => Minigame.tap(240, 160));
+      const closed = await wf(() => Minigame.arenaActive() === false && Dungeon.info().arenaOn === 0, null, 7000);
+      const fresh = rec.errors.page.length + rec.errors.console.length - before;
+      const ok = side === 'captain' ? dead.bossHp === 0 && dead.win === true : dead.heroHp === 0 && dead.win === false;
+      check('arena: lethal ' + side + ' hit in a captain fight reaches the end state with frames advancing and no errors', ok && dead.phase === 'done' && dead.advancing && dead.frames > 20 && closed && fresh === 0, JSON.stringify({ ...dead, closed, errors: fresh }));
+      await page.evaluate(() => { try { Dungeon.close(); } catch (e) { } try { Extras.close('play'); } catch (e) { } });
+      await page.waitForTimeout(400);
+    }
+
     rec.errors.http = rec.errors.http.filter((u) => !/favicon/.test(u));
     check('no page errors', rec.errors.page.length === 0, rec.errors.page.slice(0, 2).join(' | '));
     check('no console errors', rec.errors.console.length === 0, rec.errors.console.slice(0, 2).join(' | '));
