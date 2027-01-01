@@ -69,7 +69,7 @@
   var PEND = {};          /* voyage id -> {boss, sloop} HP deltas not yet acknowledged by the server */
   var INFL = {};          /* deltas currently in flight */
   var listeners = [], toastFns = [], syncTimer = null, ashoreFns = [];
-  var AWAY_MS = 45000, BOOT = Date.now();
+  var AWAY_MS = 45000, SLIP_MS = 10 * 60 * 1000, BOOT = Date.now();
   var CHEST_VALUE = [150, 350, 750, 1500];   /* the Gold Hoarder servant's prices by tier */
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -570,7 +570,8 @@
   function bankForCaptain() {
     var f = S.boarding && friendById(S.boarding.owner), v = f && f.voyage;
     if (!f || !f.away || !v || v.status === 'done' || NET.banking) return;
-    if (v.status !== 'landfall' && now() < v.arrivalAt) return;
+    var held = v.encounter && !v.encounter.cleared ? SLIP_MS : 0;
+    if (v.status !== 'landfall' && now() < v.arrivalAt + held) return;
     NET.banking = true;
     Cloud.rpc('kl_finish_voyage', { p_world: S.worldId, p_captain: f.id, p_voyage: v.id, p_value: haulValue(v) })
       .then(function () { NET.banking = false; poll(); }, function () { NET.banking = false; });
@@ -692,6 +693,8 @@
       var pend = PEND[v.id] || { boss: 0, sloop: 0 }, fl = INFL[v.id] || { boss: 0, sloop: 0 };
       v.boss = v.boss || { type: row.encounter_type };
       v.boss.type = row.encounter_type;
+      /* a helper's phone first learns of the fight from this row: a captain must still look like one */
+      v.boss.captain = (BOSSES[row.encounter_type] || {}).captain || null;
       if (!v.boss.name || row.encounter_type === 'megalodon') v.boss.name = bossLabel(v, row.encounter_type);
       v.boss.maxHp = row.max_boss_hp; v.boss.maxSloopHp = row.max_sloop_hp;
       v.boss.hp = clamp(row.boss_hp + pend.boss + fl.boss, 0, row.max_boss_hp);
@@ -750,6 +753,7 @@
     });
     S.cursor = maxId;
     NET.synced = true;
+    standIn();
     save(); emit();
     bankForCaptain();
   }
@@ -826,11 +830,6 @@
     if (!has) {
       v.defenders.push({ pid: S.me.id, name: S.me.name, cosmetics: S.me.cosmetics, station: 'port', last: now() });
       logLine(S.me.name + ' manned the cannons aboard ' + v.toName + ' RUN.');
-    }
-    if (v.firstMate && v.firstMate.id !== S.me.id) {
-      var mateHas = false;
-      for (var j = 0; j < v.defenders.length; j++) if (v.defenders[j].pid === v.firstMate.id) mateHas = true;
-      if (!mateHas) v.defenders.push({ pid: v.firstMate.id, name: v.firstMate.name, cosmetics: v.firstMate.cosmetics, station: 'center', last: now(), ai: true });
     }
     sendStation(v);
     save();
@@ -971,13 +970,14 @@
     v.boss = v.boss || bossFor(v);
     var mineV = S.voyage && S.voyage.id === v.id;
     if (mineV) {
-      v.remainingMs = Math.max(12000, v.arrivalAt - now());
+      var met = v.encounter && v.encounter.at ? v.encounter.at : now();
+      v.remainingMs = Math.max(12000, v.arrivalAt - met);
+      v.bossAt = met;
       v.status = 'under_attack';
       S.boarding = null;
     }
     v.battle = v.battle || { status: 'active' };
     registerBattle(v);
-    joinBattle(v.id);
     if (mineV) logLine('[!] SOS: ' + bossLabel(v) + ' is on ' + v.toName + ' RUN. ' + S.me.name + ' called the crew.');
     save(); emit();
     if (mineV) publish(true);
@@ -1014,17 +1014,63 @@
     emit();
   }
 
+  /* ------- unanswered attacks ------- */
+  /* anyone at a station in the last minute, here or on another phone */
+  function manned(v) {
+    if (window.Battle && Battle.isOpen && Battle.isOpen() && S.activeVoyageId === v.id) return true;
+    var t = now();
+    return (v.defenders || []).some(function (d) { return !d.ai && t - (d.last || 0) < 60000; });
+  }
+  /* ten minutes with nobody at the guns: she slips away, nothing won or lost, and sails on */
+  function slipAway(v, remaining) {
+    var met = v.encounter.at;
+    v.encounter.cleared = true;
+    v.status = 'sailing'; v.boss = null; v.battle = null; v.bossAt = 0; v.defenders = [];
+    v.arrivalAt = met + SLIP_MS + remaining; v.voyageEtaMs = v.arrivalAt;
+    logLine('NOBODY MANNED THE GUNS. SHE SLIPPED AWAY ON THE ' + v.toName + ' RUN.');
+    if (inWorld()) Cloud.rpc('kl_slip_battle', { p_world: S.worldId, p_voyage: v.id }).catch(function () { });
+    publish(true);
+  }
+  /* the captain is ashore: the crew aboard raises the attack that is due on their voyage */
+  function standIn() {
+    var f = S.boarding && friendById(S.boarding.owner), v = f && f.voyage;
+    if (!v || v.status === 'done') return;
+    var e = v.encounter, t = now();
+    var due = !!(f.away && e && !e.cleared && t >= e.at && t < e.at + SLIP_MS);
+    if (due) {
+      v.status = 'under_attack'; v.bossAt = e.at; v.boss = v.boss || bossFor(v);
+      registerBattle(v);
+    } else if (f.away && v.status === 'under_attack' && e && t >= e.at + SLIP_MS && !manned(v)) {
+      v.status = 'sailing'; v.boss = null; v.battle = null;
+      Cloud.rpc('kl_slip_battle', { p_world: S.worldId, p_voyage: v.id }).catch(function () { });
+    }
+    if (v.status === 'under_attack' && S.alerted !== v.id) {
+      S.alerted = v.id;
+      notify('ALL HANDS: ' + bossLabel(v) + '! ANSWER THE SOS', 'red');
+    }
+  }
+  /* how many pirates sail this ship, captain included */
+  function crewAboard(v) {
+    var owner = v && ownerIdOf(v);
+    return owner ? 1 + guestsOf(owner).length : 1;
+  }
+
   function tickVoyage() {
     var t = now(), changed = false;
     if (S.voyage && !waitingForCrew()) {
       var v = S.voyage;
       if (v.status === 'sailing') {
         if (v.encounter && !v.encounter.cleared && t >= v.encounter.at) {
-          beginBattle(v); changed = true;
+          if (t >= v.encounter.at + SLIP_MS && !(v.battle && v.battle.status === 'active' && manned(v))) slipAway(v, Math.max(12000, v.arrivalAt - v.encounter.at));
+          else beginBattle(v);
+          changed = true;
         } else if (t >= v.arrivalAt) {
           deliverCargo(v); changed = true;
           publish(true);
         }
+      } else if (v.status === 'under_attack' && v.encounter && t >= (v.bossAt || v.encounter.at) + SLIP_MS && !manned(v)) {
+        slipAway(v, v.remainingMs || 12000);
+        changed = true;
       }
     }
     /* simulated friends sail on their own clocks; real crewmates are driven by their own phones */
@@ -1498,7 +1544,7 @@
     damage: damage, repair: repair, hullDamage: hullDamage,
     sosList: sosList, speedBonus: speedBonus, voyageDuration: voyageDuration,
     friends: function () { return S.friends; }, friendVoyages: friendVoyages,
-    joinShip: joinShip, leaveShip: leaveShip, guestCourse: guestCourse, guestCourseBlock: guestCourseBlock, waitingForCrew: waitingForCrew, berthsFor: berthsFor, guestsOf: guestsOf, onAshore: onAshore, boarding: function () { return S.boarding; },
+    joinShip: joinShip, crewAboard: crewAboard, leaveShip: leaveShip, guestCourse: guestCourse, guestCourseBlock: guestCourseBlock, waitingForCrew: waitingForCrew, berthsFor: berthsFor, guestsOf: guestsOf, onAshore: onAshore, boarding: function () { return S.boarding; },
     assignedMate: assignedMate, applyTailwind: applyTailwind,
     unlockNextTier: unlockNextTier, buyKit: buyKit, buyRestore: buyRestore,
     log: function () { return S.log; }, logLine: logLine,

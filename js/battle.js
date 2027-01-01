@@ -605,6 +605,22 @@
     }
   }
 
+  /* On a shared ship, an unmanned cannon or repair post is worked slowly by a deckhand.
+     Only one phone runs them (the fighter first in line), so more phones do not mean more deckhands. */
+  function autoGunners(list) {
+    if (!B.v || !B.v.boss || !Crew.crewAboard || Crew.crewAboard(B.v) < 2) return;
+    var people = list.filter(function (d) { return !d.ai; }), held = {}, lead = '';
+    people.forEach(function (d) { held[d.station] = 1; if (!lead || String(d.pid) < lead) lead = String(d.pid); });
+    if (lead && lead !== String(myId())) return;
+    ['port', 'starboard'].forEach(function (st) {
+      if (held[st]) return;
+      Crew.damage(B.v.id, 3);
+      B.shots.push({ x: STATION_X[st], y: 218, tx: BOSS_X - 16, ty: LANES[1] + 10, t: 0, dur: 0.28, crit: false });
+      puff(STATION_X[st], 216, '#9aa7b2', 3, 30);
+    });
+    if (!held.center && B.v.boss.sloopHp / B.v.boss.maxSloopHp < 0.4) Crew.repair(B.v.id, 2);
+  }
+
   function aiDefenders(dt) {
     var list = stationDefs();
     B.aiT += dt; B.aiRepairT += dt;
@@ -624,7 +640,7 @@
         puff(116, 210, '#90e0ef', 3, 20);
       }
     }
-    if (B.aiT > 1.6) B.aiT = 0;
+    if (B.aiT > 1.6) { autoGunners(list); B.aiT = 0; }
     if (B.aiRepairT > 1.2) B.aiRepairT = 0;
   }
 

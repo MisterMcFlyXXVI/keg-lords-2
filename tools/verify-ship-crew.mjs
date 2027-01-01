@@ -31,7 +31,7 @@ const ok = (name, cond, detail) => {
 
 function crewServer() {
   const world = { id: 'w1', name: 'TEST CREW', invite_code: 'ABC234', hoard: 0, hoard_tier: 1, kit: {}, founder_id: 'cap', reset_epoch: 0 };
-  const members = {}, events = [], away = new Set();
+  const members = {}, events = [], away = new Set(), battles = [];
   let seq = 0;
   const handler = (uid) => async (route) => {
     const req = route.request(), url = new URL(req.url()), p = url.pathname, m = req.method();
@@ -50,7 +50,29 @@ function crewServer() {
     if (p === '/rest/v1/rpc/kl_world_state') {
       /* a closed phone is backdated past the away limit instead of waiting it out */
       const list = Object.values(members).map((x) => away.has(x.user_id) ? { ...x, updated_at: new Date(Date.now() - 120000).toISOString() } : { ...x, updated_at: new Date().toISOString() });
-      return send({ world, members: list, events: events.filter((e) => e.id > body.p_since), battles: [], server_now: Date.now() });
+      return send({ world, members: list, events: events.filter((e) => e.id > body.p_since), battles, server_now: Date.now() });
+    }
+    if (p === '/rest/v1/rpc/kl_begin_battle') {
+      let b = battles.find((x) => x.voyage_id === body.p_voyage);
+      if (!b) { b = { id: 'b' + (++seq), voyage_id: body.p_voyage, owner_id: body.p_owner, encounter_type: body.p_type, status: 'active', boss_hp: body.p_boss_hp, max_boss_hp: body.p_boss_hp, base: body.p_boss_hp, sloop_hp: body.p_sloop_hp, max_sloop_hp: body.p_sloop_hp, fighters: [], active_defenders: [] }; battles.push(b); }
+      return send(b);
+    }
+    if (p === '/rest/v1/rpc/kl_battle_station') {
+      const b = battles.find((x) => x.id === body.p_battle);
+      if (!b) return send(null);
+      if (!b.fighters.includes(uid)) { if (b.fighters.length) { b.max_boss_hp += Math.floor(b.base / 2); b.boss_hp += Math.floor(b.base / 2); } b.fighters.push(uid); }
+      b.active_defenders = b.active_defenders.filter((d) => d.pid !== uid).concat({ pid: uid, name: body.p_name, cosmetics: body.p_cosmetics, station: body.p_station, last: Date.now() });
+      return send(b);
+    }
+    if (p === '/rest/v1/rpc/kl_battle_delta') {
+      const b = battles.find((x) => x.id === body.p_battle);
+      if (b) { b.boss_hp = Math.max(0, Math.min(b.max_boss_hp, b.boss_hp + body.p_boss_delta)); b.sloop_hp = Math.max(0, Math.min(b.max_sloop_hp, b.sloop_hp + body.p_sloop_delta)); }
+      return send(b || null);
+    }
+    if (p === '/rest/v1/rpc/kl_slip_battle') {
+      const i = battles.findIndex((x) => x.voyage_id === body.p_voyage && x.status === 'active');
+      if (i >= 0) battles.splice(i, 1);
+      return send({ ok: true });
     }
     if (p === '/rest/v1/rpc/kl_finish_voyage') {
       const cap = members[body.p_captain], guests = Object.values(members).filter((x) => x.aboard === body.p_captain).map((x) => x.user_id);
@@ -83,7 +105,7 @@ function crewServer() {
     if (p === '/rest/v1/rpc/kl_leave_ship') { me.aboard = null; return send({ ok: true }); }
     return send(m === 'GET' ? [] : {});
   };
-  return { handler, members, events, away };
+  return { handler, members, events, away, battles };
 }
 
 for (const v of [{ n: '390x844', width: 390, height: 844 }, { n: '844x390', width: 844, height: 390 }]) {
@@ -202,6 +224,54 @@ for (const v of [{ n: '390x844', width: 390, height: 844 }, { n: '844x390', widt
   ok('the captain returns to the new voyage', back.id === srv.members.cap.voyage.id && back.st === 'sailing' && srv.members.cap.voyage.id === back.id, JSON.stringify(back));
   const paid = srv.events.find((e) => e.kind === 'haul').payload.captain_each;
   ok('with their share, paid once', back.gold - closed.gold === paid, JSON.stringify({ closed, back, paid }));
+
+  /* ---- a Skelly Captain attacks with both aboard */
+  const attack = (pg, ago) => pg.evaluate((ago) => { const v = Crew.voyage(); v.status = 'sailing'; v.encounter = { at: Date.now() - ago, type: 'cap_gilded', cleared: false }; v.arrivalAt = Date.now() + 600000; v.battle = null; v.boss = null; Crew.tickVoyage(); Crew.syncNow(); }, ago);
+  await attack(cap3, 0);
+  await mate.waitForTimeout(5000);
+  ok('the attack calls the crew but mans nothing by itself', await cap3.evaluate(() => Crew.voyage().status === 'under_attack') && srv.battles.length === 1 && srv.battles[0].fighters.length === 0, JSON.stringify(srv.battles.map((b) => b.fighters)));
+  ok('the guest sees the SOS', await mate.evaluate(() => Crew.sosList().some((x) => x.owner === 'cap')));
+  const solo = srv.battles[0].max_boss_hp, vid = await cap3.evaluate(() => Crew.voyage().id);
+  const enter = (pg) => pg.evaluate((vid) => { if (Battle.open(vid)) Game.g.state = 'battle'; }, vid);
+  await enter(mate); await mate.waitForTimeout(2500);
+  ok('one fighter faces the normal captain', srv.battles[0].max_boss_hp === solo);
+  ok('the helper sees a captain, not a sea monster', await mate.evaluate(() => Crew.friendById('cap').voyage.boss.captain === 'gilded'));
+  await shot(mate, 'fight-aboard');
+  await mate.waitForTimeout(5000);
+  ok('deckhands work the empty posts', srv.battles[0].boss_hp < srv.battles[0].max_boss_hp, JSON.stringify(srv.battles[0]));
+  await enter(cap3); await mate.waitForTimeout(3000);
+  ok('a second fighter toughens the captain by half', srv.battles[0].max_boss_hp === solo + Math.floor(solo / 2), JSON.stringify({ solo, now: srv.battles[0].max_boss_hp }));
+  ok('both are at the guns of one fight', srv.battles[0].fighters.length === 2 && await cap3.evaluate((m) => Crew.voyage().boss.maxHp === m, srv.battles[0].max_boss_hp));
+  for (const pg of [cap3, mate]) await pg.evaluate(() => { Battle.close(); Game.g.state = 'play'; });
+
+  await cap3.evaluate(() => { const v = Crew.voyage(); v.status = 'sailing'; v.encounter.at = Date.now() - 11 * 60000; Crew.tickVoyage(); });
+  ok('a captain coming back late does not cancel a fight the crew is in', await cap3.evaluate(() => Crew.voyage().status === 'under_attack') && srv.battles.length === 1);
+
+  /* ---- nobody answers: she slips away */
+  srv.battles.length = 0;
+  await attack(cap3, 11 * 60000);
+  const slip = await cap3.evaluate(() => { const v = Crew.voyage(); return { status: v.status, cleared: v.encounter.cleared, cargo: (v.cargo || []).length, left: v.arrivalAt - Date.now() }; });
+  ok('an unanswered attack slips away with nothing lost', slip.status === 'sailing' && slip.cleared && slip.left > 0, JSON.stringify(slip));
+
+  /* ---- the captain is ashore when the attack falls due: the guest can still fight it */
+  await cap3.evaluate(() => { const v = Crew.voyage(); v.id += '-next'; /* a voyage meets one enemy */ v.encounter = { at: Date.now() + 5000, type: 'cap_ashen', cleared: false }; v.arrivalAt = Date.now() + 600000; v.battle = null; Crew.syncNow(); });
+  await cap3.waitForTimeout(2000);
+  await cap3.close(); srv.away.add('cap');
+  await mate.waitForTimeout(8000);
+  ok('a guest raises the attack for an absent captain', await mate.evaluate(() => Crew.sosList().some((x) => x.owner === 'cap')) && srv.battles.length === 1, JSON.stringify(srv.battles.length));
+
+  /* ---- the guest wins it; the captain comes back and finds the spoils */
+  const holdCount = await mate.evaluate(() => (Crew.friendById('cap').voyage.cargo || []).length);
+  Object.assign(srv.battles[0], { status: 'resolved', result: 'win', boss_hp: 0 });
+  const cap4 = await cap.context().newPage();
+  await cap4.route(/supabase\.co/, srv.handler('cap'));
+  srv.away.delete('cap');
+  await cap4.goto(BASE);
+  await cap4.waitForFunction(() => window.Crew && Crew.inWorld && Crew.inWorld() && !Crew.waitingForCrew(), null, { timeout: 30000 });
+  await cap4.waitForTimeout(5000);
+  const won = await cap4.evaluate(() => { const v = Crew.voyage(); return v && { status: v.status, cleared: v.encounter.cleared, cargo: v.cargo.length }; });
+  ok('the returning captain gets the win and the bonus loot', won && won.status === 'sailing' && won.cleared && won.cargo === holdCount + 1, JSON.stringify({ holdCount, won }));
+  await cap4.close();
 
   await mate.evaluate(() => { Game.g.state = 'crew'; });
   await tapAct(mate, 'shipleave', 'cap');

@@ -1069,8 +1069,10 @@
     var f = captainShip();
     if (!f) return false;
     var s = G.sloop, v = f.voyage, to = null;
-    if (v && v.status === 'sailing' && v.worldPath && window.Expedition) {
-      var p = (Date.now() - v.startedAt) / Math.max(1, v.arrivalAt - v.startedAt);
+    if (v && (v.status === 'sailing' || v.status === 'under_attack') && v.worldPath && window.Expedition) {
+      /* under attack she heaves to where she met the enemy */
+      var at = v.status === 'under_attack' && v.encounter ? v.encounter.at : Date.now();
+      var p = (at - v.startedAt) / Math.max(1, v.arrivalAt - v.startedAt);
       to = Expedition.locate(v, Math.max(0, Math.min(1, p)));
     }
     /* an absent captain's last report is stale: trust the voyage */

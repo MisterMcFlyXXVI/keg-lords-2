@@ -31,7 +31,7 @@ For the gate locally, install Chromium with `npx playwright install --with-deps 
 
 ## Cloud and saves
 
-Local play works offline in `localStorage`. `js/supabase-config.js` ships a configured Supabase project URL and public anon key for optional accounts, shared crew worlds, and cloud saves (RLS-protected; never put a `service_role` key there). The cloud payload now includes the timestamped `kl_arc_v1` story-milestone snapshot at `wallet.arc`, merged by true-flag union so one-time story progress does not reset across devices. Apply `supabase/schema.sql` (then `supabase/restore_spend.sql` for K-11 restoration prices and `supabase/ship_crew.sql` for joining a crewmate's ship) in the Supabase SQL editor, and configure Auth redirect URLs for your deployed origin.
+Local play works offline in `localStorage`. `js/supabase-config.js` ships a configured Supabase project URL and public anon key for optional accounts, shared crew worlds, and cloud saves (RLS-protected; never put a `service_role` key there). The cloud payload now includes the timestamped `kl_arc_v1` story-milestone snapshot at `wallet.arc`, merged by true-flag union so one-time story progress does not reset across devices. Apply `supabase/schema.sql` (then `supabase/restore_spend.sql` for K-11 restoration prices `supabase/ship_crew.sql` for joining a crewmate's ship and `supabase/ship_fights.sql` for fights aboard it) in the Supabase SQL editor, and configure Auth redirect URLs for your deployed origin.
 
 ## Friends beta: trust model and Supabase settings
 
