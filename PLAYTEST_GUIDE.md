@@ -3,7 +3,7 @@
 **Play:** https://keg-lords.vercel.app (iPhone: open in Safari, Share, Add to Home Screen, then play from that icon).
 This is a small trusted-friends beta. Things will be rough, and your feedback is the point.
 
-## Get the latest build (v264 or newer)
+## Get the latest build (v265 or newer)
 1. Open the game while online and wait about 10 seconds.
 2. If **NEW CHARTS ASHORE** appears, tap **UPDATE NOW**.
 3. If it does not, swipe the app closed, reopen it, wait, then close and reopen once more.
@@ -34,7 +34,7 @@ This is a small trusted-friends beta. Things will be rough, and your feedback is
 
 ## Known rough edges
 - iPhone Safari can hold an old build; see the steps above.
-- Sideways play has narrow side rails for the controls, and the health bars cover the top of the fight.
+- Sideways play has narrow side rails for the controls and a slightly shorter fight view.
 - **RESET CREW PROGRESS** is founder only and wipes the shared hoard, restoration and story for everyone. Do not ask for a test of it.
 - Trusted friends only: the game trusts what your phone reports, and offline progress lives on that device.
 

@@ -1206,18 +1206,21 @@
       slash: ctl(300, bot - 298, 52)
     };
   }
+  /* Landscape: the HUD plates get their own header strip, so the view starts below them and no bar
+     sits on the fight. The top safe area is already outside the buffer (#stage applies it). */
+  var LAND_HUD_H = 40;
   /* ox/oy/w/h is the camera view in buffer coordinates. */
   function frameOf() {
     var v = vpInfo();
     if (!v.mobile) return { mobile: false, portrait: false, vw: 480, vh: 320, ox: 0, oy: 0, w: 480, h: 320 };
     if (v.portrait) return { mobile: true, portrait: true, vw: v.vw, vh: v.vh, ox: 0, oy: PT.arenaY, w: 480, h: portraitViewH(v) };
     var sd = sideColumns(v);
-    return { mobile: true, portrait: false, vw: v.vw, vh: v.vh, ox: sd.ox, oy: 0, w: sd.w, h: 320 };
+    return { mobile: true, portrait: false, vw: v.vw, vh: v.vh, ox: sd.ox, oy: LAND_HUD_H, w: sd.w, h: 320 - LAND_HUD_H };
   }
   /* Part of the view no HUD panel or thumb button covers: the camera keeps the captain inside it. */
   function safeInsets(f) {
     if (f.portrait) return { l: 24, t: 24, r: 24, b: 24 };
-    if (f.mobile) return { l: 56, t: 44, r: 56, b: 20 };
+    if (f.mobile) return { l: 56, t: 24, r: 56, b: 20 };
     return { l: 24, t: 44, r: 24, b: 20 };
   }
   /* Follow the captain, lean toward the aim, then clamp: captain stays safe, view stays inside the world. */
@@ -2999,9 +3002,11 @@
       if (on) { R(ctx, '#e0594a', px, py, 8, 2); PX(ctx, '#ffc2b0', px + 1, py + 1); }
     }
     var ready = h.rollCd <= 0 && h.roll <= 0;
-    R(ctx, OUT, hr.player.x + 5, hr.player.y + 19, 41, 9); R(ctx, ready ? '#d4a84f' : '#2a2f33', hr.player.x + 6, hr.player.y + 20, 39, 7);
-    R(ctx, ready ? '#f0d089' : '#3a444c', hr.player.x + 6, hr.player.y + 20, 39, 2);
-    text(ctx, ready ? fit('DODGE', 35, 1) : 'WAIT', hr.player.x + 8, hr.player.y + 22, { color: ready ? 'ink' : 'steel', shadow: null });
+    /* dodge pill: 10px inside around 7px type, sized from the measured label */
+    var dl = ready ? 'DODGE' : 'WAIT', dw = window.Art && Art.textWidth ? Art.textWidth(dl, 1) : dl.length * 6 - 1;
+    R(ctx, OUT, hr.player.x + 5, hr.player.y + 17, 41, 12); R(ctx, ready ? '#d4a84f' : '#2a2f33', hr.player.x + 6, hr.player.y + 18, 39, 10);
+    R(ctx, ready ? '#f0d089' : '#3a444c', hr.player.x + 6, hr.player.y + 18, 39, 1);
+    text(ctx, dl, hr.player.x + 6 + Math.floor((39 - dw) / 2), hr.player.y + 20, { color: ready ? 'ink' : 'steel', shadow: null });
     var ax = hr.player.x + 50, ay = hr.player.y + 20;
     for (var a = 0; a < g.maxAmmo; a++) {
       var onA = a < g.ammo;
@@ -3242,6 +3247,11 @@
       for (var ly = 0; ly < f.vh; ly += 26) R(ctx, '#1c1410', 0, ly, Math.max(0, f.ox - 4), 1);
       R(ctx, OUT, f.ox - 3, 0, 3, f.vh); R(ctx, PAL.brassDk, f.ox - 2, 0, 1, f.vh);
     }
+    if (!f.portrait && f.oy > 0) {
+      /* HUD header: one plank beam over the view, closed by a brass rail */
+      R(ctx, '#15100c', f.ox, 0, f.w, f.oy); dith(ctx, '#241a12', f.ox, 0, f.w, f.oy - 3, 4);
+      R(ctx, PAL.brassDk, f.ox, f.oy - 3, f.w, 1);
+    }
     var rx = f.ox + f.w;
     if (rx < f.vw) {
       var rw = f.vw - rx;
@@ -3318,7 +3328,7 @@
     ctx.restore();
     R(ctx, OUT, f.ox - 2, f.oy - 2, f.w + 4, 2); R(ctx, OUT, f.ox - 2, f.oy + f.h, f.w + 4, 2); R(ctx, OUT, f.ox - 2, f.oy, 2, f.h); R(ctx, OUT, f.ox + f.w, f.oy, 2, f.h);
     if (f.portrait) { drawHudPortrait(ctx); drawHint(ctx); }
-    else drawHud(ctx, hudX(f), f.oy);
+    else drawHud(ctx, hudX(f), 0);
     var ct = controlsOf();
     if (ct.mobile) drawControls(ctx, ct);
     if (A.phase === 'in' || A.phase === 'out') {
@@ -3349,12 +3359,14 @@
     var view = { k: 'view', x: f.ox, y: f.oy, w: f.w, h: f.h };
     var safe = { k: 'safe', x: f.ox + si.l, y: f.oy + si.t, w: f.w - si.l - si.r, h: f.h - si.t - si.b };
     /* portrait HUD plates are placed in absolute buffer units (not mode-local) */
-    var hox = hudX(f), hoy = f.portrait ? 0 : f.oy;
+    var hox = hudX(f), hoy = 0;
     for (i = 0; i < keys.length; i++) {
       var r = { k: keys[i], x: hr[keys[i]].x + hox, y: hr[keys[i]].y + hoy, w: hr[keys[i]].w, h: hr[keys[i]].h };
       list.push(r);
       if (r.x < 0 || r.x + r.w > f.vw || r.y < 0 || r.y + r.h > f.vh) errs.push(keys[i] + ' outside buffer');
       if (overlap(r, safe)) errs.push(keys[i] + ' overlaps the camera safe area');
+      /* 2px is the plate's own outline, drawn outside its rect */
+      if (f.mobile && !f.portrait && r.y + r.h + 2 > f.oy) errs.push(keys[i] + ' overlaps the camera view');
     }
     for (i = 0; i < list.length; i++) for (j = i + 1; j < list.length; j++) if (overlap(list[i], list[j])) errs.push('hud overlap ' + list[i].k + '/' + list[j].k);
     if (ct.mobile) {
