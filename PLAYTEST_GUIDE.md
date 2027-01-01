@@ -1,0 +1,46 @@
+# Keg Lords: Friends Beta
+
+**Play:** https://keg-lords.vercel.app (iPhone: open in Safari, Share, Add to Home Screen, then play from that icon).
+This is a small trusted-friends beta. Things will be rough, and your feedback is the point.
+
+## Get the latest build (v264 or newer)
+1. Open the game while online and wait about 10 seconds.
+2. If **NEW CHARTS ASHORE** appears, tap **UPDATE NOW**.
+3. If it does not, swipe the app closed, reopen it, wait, then close and reopen once more.
+
+**Do not clear Safari website data or delete the icon to force an update.** That can erase a save that is not bound to an account. There is no version number on screen, so say in your report if you did steps 1-3.
+
+## Pick a mission
+
+**A. Opening and economy**
+1. **NEW** game, pick a captain, and start on Golden Sands: tap the bottle, then Larinna, buy the sloop and christen it.
+2. Cast off and sail to K-11 (Sea Dog). Press **A** to go ashore.
+3. Tap the **HUNT** spot and win. A hunt pays **meat**, not gold.
+4. Sail to a **Seapost**. Tap **SHIP**, **LOOT HOLD**, **BAG**, **SELL ALL**.
+5. Check the split: 60% to your gold, 40% to the Crew Hoard.
+
+**B. Fights and minigames**
+1. Captain fight: sail to **Thieves' Haven**, **ENTER EXPEDITION**, and reach the captain in the vault. Win once, and lose once if you like.
+2. Duel, dig and pick-lock: try them on **Mermaid's Hideaway** or **Rime Cay**.
+3. Fish from the rail (**SHIP**, **CAST LINE**). On a voyage, open the deck and try **GALLEY**.
+4. Play one fight upright and one sideways. Which felt better?
+
+**C. Crew and sync** (needs two people)
+1. On the title screen tap **ACCOUNT & CREW**, then **CREATE ACCOUNT**. Confirm the e-mail. No e-mail within a few minutes? Tell the founder.
+2. One player taps **CREATE SHARED WORLD** and sends the 6-letter code.
+3. The other types the code and taps **JOIN**. On iPhone, type the code inside the Home Screen app: an invite link opens Safari, which keeps a separate save.
+4. Check that you see each other's ship, hoard changes, and an **SOS** when a voyage is attacked.
+5. Close the app, reopen, and check that gold, ship name and crew are still there.
+
+## Known rough edges
+- iPhone Safari can hold an old build; see the steps above.
+- Sideways play has narrow side rails for the controls, and the health bars cover the top of the fight.
+- **RESET CREW PROGRESS** is founder only and wipes the shared hoard, restoration and story for everyone. Do not ask for a test of it.
+- Trusted friends only: the game trusts what your phone reports, and offline progress lives on that device.
+
+## Bug report (copy and fill in)
+- **Screen:** upright (390x844) or sideways (844x390), and phone model
+- **What I did:**
+- **What I expected:**
+- **What happened:**
+- **Screenshot:**

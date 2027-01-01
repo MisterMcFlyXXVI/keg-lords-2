@@ -33,6 +33,21 @@ For the gate locally, install Chromium with `npx playwright install --with-deps 
 
 Local play works offline in `localStorage`. `js/supabase-config.js` ships a configured Supabase project URL and public anon key for optional accounts, shared crew worlds, and cloud saves (RLS-protected; never put a `service_role` key there). The cloud payload now includes the timestamped `kl_arc_v1` story-milestone snapshot at `wallet.arc`, merged by true-flag union so one-time story progress does not reset across devices. Apply `supabase/schema.sql` (and `supabase/restore_spend.sql` for K-11 restoration prices) in the Supabase SQL editor, and configure Auth redirect URLs for your deployed origin.
 
+## Friends beta: trust model and Supabase settings
+
+Share `PLAYTEST_GUIDE.md` with testers. This beta is for trusted friends only:
+
+- The economy RPCs trust the client. Amounts such as `kl_hoard_add` are what the phone reports.
+- Offline crew state lives on the device. Clearing site data erases an unbound save.
+- `kl_reset_world` is founder only (`FOUNDER_ONLY`) and wipes the shared world.
+- Row level security limits each crew's rows to its members.
+
+In the Supabase dashboard (the project is shared with other apps, so add to these settings rather than replacing them):
+
+- **Authentication, URL Configuration, Redirect URLs:** add `https://keg-lords.vercel.app/**`. Confirmation and reset links use the page address without `?invite=`; the app stores the invite code on first load, in that browser only.
+- **Authentication, e-mail:** the built-in mailer delivers only to your Supabase team's addresses. Friends need either custom SMTP or **Confirm email** turned off.
+- Run order for a fresh database: `supabase/schema.sql`. For an older one: `supabase/migrate_p0_pass1.sql`, then `supabase/restore_spend.sql`.
+
 ## Project map
 
 - `index.html`, `sw.js` — app shell and offline cache (`keg-lords-v218`)
