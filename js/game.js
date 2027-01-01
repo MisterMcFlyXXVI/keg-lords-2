@@ -75,6 +75,8 @@
     dirs.up = false; dirs.down = false; dirs.left = false; dirs.right = false;
     G.aHeld = false; G.deckHold = false;
     chartPtrs = {}; chartMoved = false; chartPinch = null;
+    sailPtrs = {}; sailPinch = null; sailTap = null;
+    ['BossArena', 'Dungeon', 'IslandDiorama'].forEach(function (n) { try { if (window[n] && window[n].releaseInput) window[n].releaseInput(); } catch (e) { } });
     try {
       Array.prototype.forEach.call(document.querySelectorAll('.dbtn.on, #btnA.on, #btnB.on'), function (b) { b.classList.remove('on'); });
     } catch (e) { }

@@ -527,6 +527,7 @@
   function arrive(v, g) {
     if (!v || v.arrivedLogged) return;
     v.arrivedLogged = true;
+    prompt = null;   /* a sea event left unanswered does not follow her into port */
     var p = v.destPoint || islandPoint(destIsland(v)) || { x: g.sloop.x, y: g.sloop.y };
     g.sloop.x = p.x; g.sloop.y = p.y; g.sloop.sail = 0; g.sloop.speed = 0;
     g.mode = 'sail'; g.cam.x = p.x; g.cam.y = p.y;
@@ -583,6 +584,7 @@
   function engageEvent() {
     var v = crew(), p = prompt; if (!v || !p) return false;
     prompt = null;
+    if (v.status !== 'sailing') return false;
     if (!v.eventDone) v.eventDone = {};
     v.eventDone[p.i] = 1;
     if (window.Crew) Crew.save();

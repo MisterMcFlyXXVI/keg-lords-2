@@ -5166,7 +5166,7 @@
   }
   function isMouse(e) { return e.pointerType === 'mouse' || e.pointerType === 'pen'; }
   function onDown(e) {
-    if (!S.open) return;
+    if (!S.open || (window.Game && Game.modalOpen && Game.modalOpen())) return;
     e.stopPropagation(); e.preventDefault();
     var id = e.pointerId, p = evtPos(e), L = layout(), mouse = isMouse(e);
     if (mouse) {
@@ -5251,8 +5251,15 @@
     if (rec.btn === 'retry' && inBtn(p, S.btnRetry)) { restartRun(); return; }
   }
   function onCtx(e) { if (S.open) { e.preventDefault(); e.stopPropagation(); } }
-  function onKeyDown(e) {
+  function releaseInput() {
     if (!S.open) return;
+    S.keys = {}; S.hnav = {}; S.ptr = {}; S.touchBtn = { a: false, b: false, roll: false };
+    if (S.stick) { S.stick.active = false; S.stick.id = -1; S.stick.x = 0; S.stick.y = 0; }
+    if (S.aim) { S.aim.hold = false; S.aim.drag = false; S.aim.auto = false; S.aim.id = -1; S.aim.x = 0; S.aim.y = 0; }
+    S.fireKey = false; S.mouseFire = false;
+  }
+  function onKeyDown(e) {
+    if (!S.open || (window.Game && Game.modalOpen && Game.modalOpen())) return;
     var code = e.code;
     if (KEYDIR[code]) {
       e.preventDefault(); e.stopImmediatePropagation();
@@ -5517,6 +5524,7 @@
     return pk ? { gun: pk.gun, x: Math.round(pk.x), y: Math.round(pk.y) } : null;
   }
   window.Dungeon = {
+    releaseInput: releaseInput,
     open: function (o) { if (window.Extras && Extras.open) Extras.open('dungeon', o || {}); else { startRun(o || {}); } },
     close: leaveToIsland2,
     active: function () { return !!S.open; },

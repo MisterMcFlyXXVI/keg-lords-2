@@ -48,6 +48,7 @@
   function unlock() {
     if (!ctx) return;
     if (ctx.state !== 'running') {
+      resuming = false;   /* a resume() that iOS never settled must not block the next one */
       try { var p = ctx.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
     }
     if (musicOn && !timer) startMusic();
@@ -85,6 +86,14 @@
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) { pause(); return; }
       if (ctx) resume();
+    });
+  }
+
+  /* iOS only lets a suspended or "interrupted" context wake inside a gesture. The fight and
+     dungeon screens stop their own events, so listen first, in the capture phase. */
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    ['pointerdown', 'pointerup', 'touchend', 'keydown'].forEach(function (n) {
+      window.addEventListener(n, function () { if (ctx && ctx.state !== 'running') unlock(); }, true);
     });
   }
 

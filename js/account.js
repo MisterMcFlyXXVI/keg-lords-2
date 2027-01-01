@@ -8,6 +8,7 @@
   var F = { email: '', password: '', worldName: '', code: '', pirate: '', newpw: '', recovery: false };   /* form values survive re-renders */
   var view = { choice: null, busy: false, status: '' };
   var pushTimer = null, pushing = false, lastPull = 0, lastPush = 0;
+  var inflight = null, signingOut = false, leaveAnyway = false;
 
   function K() { return Cloud.KEYS; }
   function esc(s) {
@@ -108,11 +109,12 @@
   }
 
   function push(force) {
-    if (!Cloud.signedIn() || pushing) return Promise.resolve();
+    if (!Cloud.signedIn()) return Promise.resolve();
+    if (pushing) return inflight;
     pushing = true;
     var uid = Cloud.userId(), st = readSync(), base = st.uid === uid ? (st.rev | 0) : 0;
     var p = collect();
-    return Cloud.rpc('kl_save_profile', { p_name: p.name, p_wallet: p.wallet, p_save: p.save, p_base_rev: base, p_force: !!force })
+    inflight = Cloud.rpc('kl_save_profile', { p_name: p.name, p_wallet: p.wallet, p_save: p.save, p_base_rev: base, p_force: !!force })
       .then(function (r) {
         if (r && r.ok) {
           writeSync({ uid: uid, rev: r.rev, hash: hashOf(p), at: Date.now() });
@@ -125,6 +127,7 @@
       })
       .catch(function (e) { view.status = 'SYNC PAUSED: ' + nice(e); })
       .then(function () { pushing = false; if (isOpen()) render(); });
+    return inflight;
   }
 
   /* Pull on login / startup / return to the app; bind the local pirate if the account is new. */
@@ -159,9 +162,28 @@
     if (!Cloud.signedIn() || pushTimer || view.choice) return;
     pushTimer = setTimeout(function () { pushTimer = null; push(false); }, 12000);
   }
+  /* resolves once the latest local save has been sent (or the send has failed) */
   function flush() {
     if (pushTimer) { clearTimeout(pushTimer); pushTimer = null; }
-    if (Cloud.signedIn() && !view.choice) push(false);
+    if (!Cloud.signedIn() || view.choice) return Promise.resolve();
+    return Promise.resolve(pushing ? inflight : null).then(function () { return view.choice ? null : push(false); });
+  }
+  /* sign-out waits for the save and the crew outbox, but never hangs on a dead connection */
+  function signOut() {
+    if (signingOut) return;
+    signingOut = true;
+    say('SENDING YOUR LAST CHANGES...', 'ok');
+    var work = flush().then(function () { return Crew.flushOutbox(); });
+    var cap = new Promise(function (res) { setTimeout(res, 8000); });
+    Promise.race([work, cap]).catch(function () { }).then(function () {
+      var left = Crew.pending();
+      if (left && !leaveAnyway) {
+        leaveAnyway = true; signingOut = false;
+        say(left + ' CREW ACTION(S) NOT SENT. TAP SIGN OUT AGAIN TO LEAVE AND DROP THEM.', 'err');
+        return null;
+      }
+      return Cloud.signOut().then(function () { signingOut = false; leaveAnyway = false; view.choice = null; writeSync({}); say('SIGNED OUT. YOU ARE A LOCAL PIRATE AGAIN.', 'ok'); });
+    });
   }
 
   /* ------------------------------------------------------------ invite links */
@@ -236,10 +258,7 @@
       Cloud.magicLink(F.email).then(function () { say('MAGIC LINK SENT. OPEN IT ON THIS DEVICE.', 'ok'); })
         .catch(function (e) { say(nice(e), 'err'); }).then(function () { busy(false); });
     },
-    signout: function () {
-      flush();
-      Cloud.signOut().then(function () { view.choice = null; writeSync({}); say('SIGNED OUT. YOU ARE A LOCAL PIRATE AGAIN.', 'ok'); });
-    },
+    signout: signOut,
     sync: function () { busy(true); flush(); reconcile().then(function () { return push(false); }).then(function () { busy(false); }); },
     name: function () {
       if (Crew.rename(F.pirate)) { touch(); say('PIRATE NAME SET.', 'ok'); } else say('PICK A NAME (LETTERS AND NUMBERS).', 'err');

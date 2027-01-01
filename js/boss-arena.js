@@ -1475,7 +1475,7 @@
   }
   function inRect(p, r) { return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h; }
   function onKey(e) {
-    if (!A || !A.active) return;
+    if (!A || !A.active || (window.Game && Game.modalOpen && Game.modalOpen())) return;
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return;
     var c = e.code, used = true;
     if (c === 'KeyW' || c === 'ArrowUp' || c === 'KeyS' || c === 'ArrowDown' || c === 'KeyA' || c === 'ArrowLeft' || c === 'KeyD' || c === 'ArrowRight') {
@@ -1500,7 +1500,7 @@
     if (c === 'KeyJ' || c === 'KeyZ') { A.fireHeld = false; }
   }
   function onPtrDown(e) {
-    if (!A || !A.active) return;
+    if (!A || !A.active || (window.Game && Game.modalOpen && Game.modalOpen())) return;
     var tgt = e.target;
     if (!tgt || tgt.tagName !== 'CANVAS') return;   /* DOM A/B buttons keep their own handlers */
     var p = bufPoint(e); if (!p.ok) return;
@@ -1580,6 +1580,13 @@
     var now = performance.now(), cam = viewOrigin(), dx = rec.sx + cam.x - A.hero.x, dy = rec.sy + cam.y - A.hero.y;
     if (now - A.lastTapT < 300 && Math.hypot(dx, dy) > 6) { rollNow(dx, dy); A.lastTapT = 0; }
     else { A.lastTapT = now; A.lastTapX = rec.sx; A.lastTapY = rec.sy; }
+  }
+  /* focus lost or a modal opened: nothing stays held */
+  function releaseInput() {
+    if (!A) return;
+    A.keys = {}; A.ptr = {}; A.fireHeld = false; A.aim.on = false; A.mouseAim.on = false;
+    A.stick.active = false; A.stick.id = -1; A.stick.dx = 0; A.stick.dy = 0;
+    A.buf.roll = 0; A.buf.slash = 0;
   }
   function register() {
     if (LIS) return; LIS = true;
@@ -3446,7 +3453,7 @@
 
   window.BossArena = {
     open: open, close: close, update: update, draw: draw, aims: aims, info: info,
-    tap: tap, pressA: pressA, pressB: pressB, pressSlash: pressSlash, leave: leave, dismiss: dismiss,
+    releaseInput: releaseInput, tap: tap, pressA: pressA, pressB: pressB, pressSlash: pressSlash, leave: leave, dismiss: dismiss,
     state: function () { return A; }, active: function () { return !!(A && A.active); },
     bufToScene: bufToScene, bufToFloor: bufToFloor, layoutAudit: layoutAudit, hudRects: hudRects, controlsOf: controlsOf, frameOf: frameOf,
     arenaInfo: info, arenaHit: arenaHit, arenaKeg: arenaKeg, arenaShot: arenaShot, arenaStagger: arenaStagger, arenaSetGun: arenaSetGun, arenaRoll: arenaRoll, arenaSlash: arenaSlash, arenaBullet: arenaBullet,

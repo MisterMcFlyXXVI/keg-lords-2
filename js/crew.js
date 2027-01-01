@@ -1384,6 +1384,7 @@
     inWorld: inWorld, applyState: applyState,
     netOk: function () { return NET.ok; },
     pending: function () { return S.outbox.length; },
+    flushOutbox: flushOutbox,
     personal: function () { return S.personal; },
     hoard: function () { return S.hoard; },
     me: function () { return S.me; },

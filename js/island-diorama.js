@@ -1853,8 +1853,9 @@
   }
   function activePlay() { var g = G(); return D.active && g && g.mode === 'diorama' && g.state === 'play'; }
 
+  function releaseInput() { D.drag = null; D.pinch = null; D.pointers = {}; }
   function onDown(e) {
-    if (!activePlay()) return;
+    if (!activePlay() || (window.Game && Game.modalOpen && Game.modalOpen())) return;
     e.preventDefault(); e.stopPropagation();
     try { Chiptune.unlock(); } catch (er) { }
     var p = toCanvas(e);
@@ -3181,7 +3182,7 @@
   }
 
   window.IslandDiorama = {
-    init: init, enter: enter, enterForIsland: enterForIsland, leave: leave,
+    releaseInput: releaseInput, init: init, enter: enter, enterForIsland: enterForIsland, leave: leave,
     hunt: hunt, forIsland: forIsland, has: has, draw: draw, update: update, tap: tap,
     pressA: pressA, pressB: pressB, focusHotspot: focusHotspot, revealSecret: revealSecret, kegSpot: kegSpot,
     beginIntro: beginIntro, skipIntro: introSkip, finishIntro: finishIntro, introState: function () { return D.intro; },

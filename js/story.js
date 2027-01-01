@@ -143,10 +143,12 @@
   /* ================================================================ captain duel stance 36x48 */
   function bakeStance(f) {
     var L = (window.Pirate && Pirate.look && Pirate.look()) || null, p = L && L.p || {};
-    var skin = L && L.skin ? L.skin : ['#a86a48', '#c98a62', '#e8b98a', '#f8d8b0'];
-    var hair = L && L.hair ? L.hair : ['#2b1a10', '#4a3020', '#6b4a2e', '#8a6a44'];
-    var rag = L && L.rag ? L.rag : ['#5a2418', '#8a3a2a', '#b85a3a', '#e0a93a'];
-    var hat = L && L.hat ? L.hat : ['#1b263b', '#2a3a52', '#3a4e6a', '#c9a227'];
+    /* a picker look may carry fewer tones than the stance paints: fill each ramp tone by tone */
+    function tones(got, def) { return def.map(function (d, i) { return (got && typeof got[i] === 'string' && got[i]) || d; }); }
+    var skin = tones(L && L.skin, ['#a86a48', '#c98a62', '#e8b98a', '#f8d8b0']);
+    var hair = tones(L && L.hair, ['#2b1a10', '#4a3020', '#6b4a2e', '#8a6a44']);
+    var rag = tones(L && L.rag, ['#5a2418', '#8a3a2a', '#b85a3a', '#e0a93a']);
+    var hat = tones(L && L.hat, ['#1b263b', '#2a3a52', '#3a4e6a', '#c9a227']);
     var coat = rag[1], coat2 = rag[2], trim = rag[3];
     var c = cv(36, 48), g = c.getContext('2d'), b = f % 2;
     function P(x, y, col) { rct(g, col, x, y, 1, 1); }

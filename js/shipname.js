@@ -355,6 +355,7 @@
   window.addEventListener('keydown', function (e) {
     if (e.repeat) return;
     if (ST.domOpen) return;             /* the DOM input owns typing keys while the modal is up */
+    if (window.Game && Game.modalOpen && Game.modalOpen()) return;
     var g = window.Game && Game.g;
     if (!g || g.state !== 'shipname') return;
     if (e.code === 'Enter' || e.code === 'NumpadEnter') { close(true); e.stopImmediatePropagation(); return; }

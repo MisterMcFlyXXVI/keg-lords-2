@@ -551,7 +551,7 @@
   window.addEventListener('keydown', function (e) {
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return;   /* typing in a text field is never a game key */
     var g = window.Game && window.Game.g;
-    if (!g) return;
+    if (!g || (window.Game && Game.modalOpen && Game.modalOpen())) return;
     if (!isOpen()) return;
     if (e.code === 'Escape' || e.code === 'KeyB') { close(); e.stopImmediatePropagation(); return; }
     if (e.code === 'ArrowLeft' || e.code === 'ArrowUp') { ST.sel = (ST.sel + IDS.length - 1) % IDS.length; e.stopImmediatePropagation(); return; }
