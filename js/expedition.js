@@ -852,6 +852,7 @@
 
   function startCourse(toId) {
     var g = g_(); if (!g || !toId) return false;
+    if (window.Crew && Crew.boarding()) { if (window.Game && Game.toast) Game.toast('THE CAPTAIN SETS THE COURSE', 'grey'); return false; }
     var v = crew();
     if (v && (v.status === 'sailing' || v.status === 'under_attack')) {
       if (window.Game && Game.toast) Game.toast('ALREADY UNDERWAY TO ' + v.toName, 'gold');
@@ -1348,7 +1349,7 @@
   }
 
   window.Expedition = {
-    begin: begin, tick: tick, anchorage: function (is) { return anchorage(islandPoint(is), is); }, camHeld: function () { return camHeld(g_()); }, active: active, sailing: sailing,
+    begin: begin, tick: tick, locate: locate, anchorage: function (is) { return anchorage(islandPoint(is), is); }, camHeld: function () { return camHeld(g_()); }, active: active, sailing: sailing,
     reconcile: reconcile, nearbyIslands: nearbyIslands, divert: divert, resumeCourse: resumeCourse, goAshore: goAshore,
     tapPanel: tapPanel, panelAction: panelAction, landfallOpen: landfallOpen, landfallPending: landfallPending,
     setZoom: setZoom, zoomBy: zoomBy,

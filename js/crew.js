@@ -68,7 +68,7 @@
   var NET = { ok: true, polling: false, lastPub: '', lastPubAt: 0, lastOutboxAt: 0, mutSeq: 0, pollSeq: 0 };
   var PEND = {};          /* voyage id -> {boss, sloop} HP deltas not yet acknowledged by the server */
   var INFL = {};          /* deltas currently in flight */
-  var listeners = [], toastFns = [], syncTimer = null;
+  var listeners = [], toastFns = [], syncTimer = null, ashoreFns = [];
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function rid(p) { return p + Math.floor(Math.random() * 1e9).toString(36); }
@@ -294,6 +294,12 @@
     var personal = Math.round(total * PERSONAL_SHARE);
     var hoard = total - personal;
     if (window.Restoration) hoard = Math.round(hoard * (1 + Restoration.hoardBonus()));   /* summit tavern +15% */
+    var aboard = myGuests(), share = 0;
+    if (aboard.length) {
+      share = Math.floor(personal / (aboard.length + 1));
+      personal -= share * aboard.length;
+      if (share > 0) postEvent('share', { to: aboard.map(function (f) { return f.id; }), each: share, key: Cloud.uuid() });
+    }
     addPersonal(personal);
     addHoard(hoard);
     var mateBonus = 0, mateName = '';
@@ -306,7 +312,7 @@
     var xy = Math.round((rep || 0) * coop);
     return {
       base: base, baseTier: tier, coop: coop, coOpPct: Math.round((coop - 1) * 100),
-      total: total, personal: personal, hoard: hoard, rep: xy,
+      total: total, personal: personal, hoard: hoard, rep: xy, share: share, guests: aboard.length,
       mateBonus: mateBonus, mateName: mateName
     };
   }
@@ -413,11 +419,12 @@
       if (p.text) logLine(p.text);
     } else if (ev.kind === 'hoard') {
       if (!mine) logLine((ev.name || 'A PIRATE') + ' MOVED ' + (ev.n > 0 ? ev.n + 'g INTO' : (-ev.n) + 'g OUT OF') + ' THE HOARD.');
-    } else if (ev.kind === 'mate_offer') {
-      if (p.mate && p.mate.id === S.me.id && p.owner !== S.me.id && !S.boarding) {
-        S.boarding = { owner: p.owner, name: ev.name || 'A CAPTAIN', voyage: p.voyage_id, at: now() };
-        logLine((ev.name || 'A CAPTAIN') + ' PLEDGED YOU AS FIRST MATE.');
-        notify((ev.name || 'A CAPTAIN') + ' MADE YOU FIRST MATE', 'gold');
+    } else if (ev.kind === 'share') {
+      if (!mine && p.to && p.to.indexOf(S.me.id) >= 0 && !S.paid['share:' + p.key]) {
+        S.paid['share:' + p.key] = 1;
+        addPersonal(p.each | 0);
+        logLine('YOUR SHARE OF ' + (ev.name || 'THE CAPTAIN') + "'S HAUL: " + (p.each | 0) + 'g.');
+        notify('YOUR SHARE: +' + (p.each | 0) + 'g', 'gold');
       }
     } else if (ev.kind === 'mate_board') {
       var v = S.voyage;
@@ -489,6 +496,7 @@
         sailTrim: vv ? (vv.sailTrim || 0) : 0, passiveCatchLog: vv ? (vv.passiveCatchLog || []) : []
       };
     } catch (e) { }
+    if (S.boarding) ship = null;
     NET.pubBusy = true;
     Cloud.patch('kl_world_members?world_id=eq.' + S.worldId + '&user_id=eq.' + Cloud.userId(), {
       voyage: snap, ship: ship, cosmetics: publicCos(), pirate_name: S.me.name, updated_at: new Date().toISOString()
@@ -501,10 +509,12 @@
   function applyMembers(members) {
     var me = Cloud.userId(), out = [];
     S.memberCount = members.length;
+    var mine = null;
     members.forEach(function (m) {
-      if (m.user_id === me) return;
+      if (m.user_id === me) { mine = m; return; }
       var f = friendById(m.user_id) || { id: m.user_id };
       f.real = true; f.name = m.name || 'PIRATE'; f.cosmetics = m.cosmetics || {}; f.ship = m.ship || null;
+      f.aboard = m.aboard || null;
       var snap = m.voyage;
       if (snap && snap.id) {
         var cur = f.voyage && f.voyage.id === snap.id ? f.voyage : null;
@@ -518,16 +528,74 @@
             cur.firstMate = optimisticMate;
           }
         } else f.voyage = snap;
-        /* a boarding that the captain never accepted ends */
-        if (S.boarding && S.boarding.owner === f.id && S.boarding.voyage === snap.id && now() - S.boarding.at > 10000
-          && snap.firstMate && snap.firstMate.id !== me) {
-          S.boarding = null;
-          notify('THAT SLOOP ALREADY HAS A FIRST MATE', 'grey');
-        }
       } else f.voyage = null;
       out.push(f);
     });
     S.friends = out;
+    /* a poll that started before my own join or leave is stale about my berth */
+    if (NET.mutSeq === NET.pollSeq) applyBerth(mine && mine.aboard);
+    crewTheShip();
+  }
+
+  /* ------- joining a crewmate's ship ------- */
+  function applyBerth(captainId) {
+    var was = S.boarding && S.boarding.owner;
+    if (captainId) {
+      var f = friendById(captainId);
+      if (!f) return;
+      S.boarding = { owner: f.id, name: f.name, voyage: f.voyage ? f.voyage.id : null, at: was === f.id ? S.boarding.at : now() };
+    } else if (was) {
+      S.boarding = null;
+      notify('YOU ARE BACK ON YOUR OWN SLOOP', 'teal');
+      ashoreFns.forEach(function (fn) { try { fn(); } catch (e) { } });
+    }
+  }
+  function onAshore(fn) { ashoreFns.push(fn); }
+  function berthsFor(cosmetics) {
+    var k = cosmetics && cosmetics.ship && cosmetics.ship.klass;
+    return k === 'galleon' ? 3 : k === 'brigantine' ? 2 : 1;
+  }
+  function guestsOf(captainId) {
+    var out = S.friends.filter(function (f) { return f.aboard === captainId; });
+    if (captainId !== S.me.id && S.boarding && S.boarding.owner === captainId) out.push(S.me);
+    return out;
+  }
+  function myGuests() { return inWorld() ? guestsOf(S.me.id) : []; }
+  /* the first guest stands as first mate on whatever voyage I am sailing */
+  function crewTheShip() {
+    var v = S.voyage;
+    if (!v) return;
+    var g = myGuests();
+    if (v.firstMate && !g.some(function (f) { return f.id === v.firstMate.id; })) v.firstMate = null;
+    if (!v.firstMate && g.length) v.firstMate = { id: g[0].id, name: g[0].name, cosmetics: g[0].cosmetics };
+  }
+  function shipError(e) {
+    var why = String((e && e.message) || '');
+    if (/SHIP_FULL/.test(why)) return 'THAT SHIP IS FULL';
+    if (/CAPTAIN_IS_A_GUEST/.test(why)) return 'THEY ARE ABOARD ANOTHER SHIP';
+    if (/kl_board_ship|kl_leave_ship|schema cache|HTTP 404/i.test(why)) return 'SHIP JOINING IS NOT SWITCHED ON YET';
+    return 'COULD NOT REACH THE CREW. TRY AGAIN';
+  }
+  /* cancels whatever I was sailing: the caller warns first */
+  function joinShip(captainId) {
+    if (!inWorld() || !friendById(captainId)) return Promise.reject(new Error('NO SHIP'));
+    return Cloud.rpc('kl_board_ship', { p_world: S.worldId, p_captain: captainId }).then(function () {
+      NET.mutSeq++;
+      clearVoyageMirror();
+      S.voyage = null; PEND = {}; INFL = {};
+      S.friends.forEach(function (f) { if (f.aboard === S.me.id) f.aboard = null; });
+      applyBerth(captainId);
+      logLine('CAME ABOARD ' + S.boarding.name + "'S SHIP.");
+      save(); emit(); publish(true); poll();
+    }, function (e) { throw new Error(shipError(e)); });
+  }
+  function leaveShip() {
+    if (!S.boarding) return Promise.resolve();
+    return Cloud.rpc('kl_leave_ship', { p_world: S.worldId }).then(function () {
+      NET.mutSeq++;
+      applyBerth(null);
+      save(); emit(); publish(true); poll();
+    }, function (e) { throw new Error(shipError(e)); });
   }
 
   function mergeRowDefenders(v, row) {
@@ -752,6 +820,7 @@
   }
 
   function startVoyage(fromIslandId, faction, toIslandId) {
+    if (S.boarding) { notify('YOU ARE ABOARD ANOTHER SHIP', 'grey'); return null; }
     if (S.voyage && S.voyage.status !== 'done') return S.voyage;
     var from = islandById(fromIslandId) || { id: 'plunder', name: 'PLUNDER OUTPOST' };
     var to = toIslandId ? islandById(toIslandId) : null;
@@ -781,6 +850,7 @@
       notify('A CRIMSON REAPER HUNTER SAILS FOR YOU', 'red');
     }
     S.voyage = v;
+    crewTheShip();
     logLine('VOYAGE SIGNED: ' + from.name + ' TO ' + to.name + ' FOR THE ' + FACTION[faction].name + '.');
     save(); emit();
     publish(true);
@@ -1005,36 +1075,6 @@
       .filter(function (x) { return x.v && (x.v.status === 'sailing' || x.v.status === 'landfall' || x.v.status === 'under_attack'); });
   }
   function matePayload(v, mate) { return { owner: ownerIdOf(v) || S.me.id, voyage_id: v.id, mate: mate }; }
-  function boardAsMate(ownerId) {
-    var f = friendById(ownerId);
-    if (!f || !f.voyage) return null;
-    S.boarding = { owner: f.id, name: f.name, voyage: f.voyage.id, at: now() };
-    var mate = { id: S.me.id, name: S.me.name, cosmetics: S.me.cosmetics };
-    f.voyage.firstMate = mate;
-    logLine('BOARDED ' + f.name + "'S SLOOP AS FIRST MATE.");
-    postEvent('mate_board', matePayload(f.voyage, mate), f.voyage.id);
-    save(); emit();
-    return f.voyage;
-  }
-  function unboard() {
-    if (!S.boarding) return;
-    var f = friendById(S.boarding.owner);
-    if (f && f.voyage && f.voyage.firstMate && f.voyage.firstMate.id === S.me.id) {
-      postEvent('mate_leave', { owner: f.id, voyage_id: f.voyage.id, mate_id: S.me.id }, f.voyage.id);
-      f.voyage.firstMate = null;
-    }
-    S.boarding = null; save(); emit();
-  }
-  function offerMate(friendId) {
-    var v = S.voyage, f = friendById(friendId);
-    if (!v || !f) return false;
-    v.firstMate = { id: f.id, name: f.name, cosmetics: f.cosmetics };
-    logLine(f.name + ' JOINED AS YOUR ASSIGNED FIRST MATE.');
-    postEvent('mate_offer', { owner: S.me.id, voyage_id: v.id, mate: v.firstMate }, v.id);
-    save(); emit();
-    publish(true);
-    return true;
-  }
   function assignedMate() { return S.voyage && S.voyage.firstMate ? S.voyage.firstMate : null; }
 
   /* Tailwind: only a first mate can boost the captain's voyage. The cut is computed once by the
@@ -1136,6 +1176,7 @@
   function resetWorldMirror() {
     S.cursor = 0; S.processed = {}; S.friends = []; S.events = []; S.memberCount = 1;
     PEND = {}; INFL = {}; NET.lastPub = '';
+    S.boarding = null;
     if (S.voyage) { S.voyage.defenders = []; S.voyage.battle = null; if (S.voyage.status === 'under_attack' && S.voyage.boss) S.voyage.boss = null; }
   }
   function enterWorld(w, seededFromSolo) {
@@ -1158,9 +1199,11 @@
     S.worldId = ''; S.worldName = ''; S.inviteCode = ''; S.worlds = [];
     S.hoardBase = solo ? solo.hoard : 0; S.hoardTier = solo ? solo.tier : 1; S.kit = solo ? solo.kit : {};
     S.solo = null; S.crewName = 'THE SALT CREW'; S.outbox = [];
+    var rode = !!S.boarding;
     resetWorldMirror();
     refreshHoard();
     save(); emit();
+    if (rode) ashoreFns.forEach(function (fn) { try { fn(); } catch (e) { } });
   }
   function ident() { return { p_pirate: S.me.name, p_cosmetics: publicCos() }; }
 
@@ -1274,7 +1317,7 @@
     if (!fromSave) migrate();
     restoreVoyageMirror();
     if (S.worldId && !(window.Cloud && Cloud.signedIn())) {
-      S.worldId = ''; S.friends = []; S.outbox = [];
+      S.worldId = ''; S.friends = []; S.outbox = []; S.boarding = null;
       if (S.solo) { S.hoardBase = S.solo.hoard; S.hoardTier = S.solo.tier; S.kit = S.solo.kit; S.solo = null; }
     }
     if (S.worldId) S.me.id = Cloud.userId();
@@ -1389,8 +1432,8 @@
     damage: damage, repair: repair, hullDamage: hullDamage,
     sosList: sosList, speedBonus: speedBonus, voyageDuration: voyageDuration,
     friends: function () { return S.friends; }, friendVoyages: friendVoyages,
-    boardAsMate: boardAsMate, unboard: unboard, boarding: function () { return S.boarding; },
-    offerMate: offerMate, assignedMate: assignedMate, applyTailwind: applyTailwind,
+    joinShip: joinShip, leaveShip: leaveShip, berthsFor: berthsFor, guestsOf: guestsOf, onAshore: onAshore, boarding: function () { return S.boarding; },
+    assignedMate: assignedMate, applyTailwind: applyTailwind,
     unlockNextTier: unlockNextTier, buyKit: buyKit, buyRestore: buyRestore,
     log: function () { return S.log; }, logLine: logLine,
     friendById: friendById, fmtMs: fmtMs, timeLeft: function (v) { return Math.max(0, v.arrivalAt - now()); },

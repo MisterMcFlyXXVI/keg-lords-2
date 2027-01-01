@@ -666,7 +666,6 @@
       if (v.status === 'under_attack') acts.push({ label: 'MAN CANNONS', act: 'battle', col: 'red', on: true });
       if (v.status === 'landfall' && !v.stageDone) acts.push({ label: 'ISLAND STAGE', act: 'stage', on: true });
       acts.push({ label: 'WATCH VOYAGE', act: 'deck' });
-      if (!v.firstMate && Crew.friends().length) acts.push({ label: 'CALL FIRST MATE', act: 'mate' });
       if (v.status === 'sailing') {
         var armed = !!(g.cancelArm && Date.now() - g.cancelArm < 4000);
         acts.push({ label: armed ? 'TAP TO CONFIRM' : 'CANCEL COURSE', act: 'cancelcourse', col: armed ? 'red' : '' });
@@ -714,6 +713,41 @@
     return sh.hot;
   }
 
+  /* one crewmate: where they are, how full their ship is, and what a tap does */
+  function crewRow(f) {
+    var mine = Crew.boarding(), v = f.voyage, cap = f.aboard && (f.aboard === me().id ? me() : Crew.friendById(f.aboard));
+    var berths = Crew.berthsFor(f.cosmetics), taken = Crew.guestsOf(f.id).length;
+    var klass = berths === 3 ? 'GALLEON' : berths === 2 ? 'BRIG' : 'SLOOP';
+    var status = cap ? 'ABOARD ' + cap.name : !v ? 'IN PORT' : v.status === 'under_attack' ? 'CREW SOS ' + v.toName
+      : v.status === 'sailing' ? 'TO ' + v.toName + ' ' + Crew.fmtMs(Crew.timeLeft(v)) : 'ARRIVED AT ' + v.toName;
+    var here = !!(mine && mine.owner === f.id);
+    var act = here ? 'shipleave' : (!cap && taken < berths) ? 'shipjoin' : '';
+    return { status: status, ship: cap ? 'AS A GUEST' : klass + ' ' + taken + '/' + berths + ' FILLED', here: here, act: act,
+      label: here ? 'LEAVE' : act ? 'JOIN' : cap ? '' : 'FULL', sos: !cap && !!v && v.status === 'under_attack' };
+  }
+  function myShipLine() {
+    var b = Crew.boarding();
+    if (b) return 'ABOARD ' + b.name;
+    var v = Crew.voyage(), n = Crew.berthsFor({ ship: me().ship }), t = Crew.guestsOf(me().id).length;
+    return (v ? 'TO ' + v.toName + ' ' + Crew.fmtMs(Crew.timeLeft(v)) : 'NO VOYAGE') + '  ' + t + '/' + n + ' GUESTS';
+  }
+  /* the warning before a ship is joined or left: it owns every tap while it is up */
+  function drawShipAsk(ctx, g) {
+    var ask = g.shipAsk, join = ask.act === 'shipjoin', f = Crew.friendById(ask.owner) || { name: 'THE CAPTAIN' };
+    var text = join
+      ? 'JOIN ' + f.name + "'S SHIP? YOUR CURRENT VOYAGE IS CANCELLED AND YOUR SLOOP RETURNS TO THE SEA DOG." + (Crew.guestsOf(me().id).length ? ' YOUR OWN GUESTS ARE PUT ASHORE.' : '')
+      : 'LEAVE ' + f.name + "'S SHIP? YOU RETURN TO THE SEA DOG ON YOUR OWN SLOOP.";
+    var sh = mScreen(ctx, join ? 'JOIN SHIP' : 'LEAVE SHIP', { tag: '', info: '' });
+    var x = sh.x, w = sh.w, y = sh.y, bh = 62, ph = Math.min(sh.h - bh - 8, 190);
+    Art.panel(ctx, x, y, w, ph, 'parch');
+    var ls = Art.wrap(text, Math.floor((w - 28) / 12)).slice(0, Math.max(1, Math.floor((ph - 20) / 18)));
+    for (var i = 0; i < ls.length; i++) Art.text(ctx, ls[i], x + 14, y + 12 + i * 18, { color: 'ink', scale: 2, shadow: null });
+    var by = y + ph + 8, bw = Math.floor((w - 8) / 2);
+    mBtn(ctx, ask.busy ? 'SENDING' : join ? 'JOIN' : 'LEAVE', x, by, bw, bh, !ask.busy, 'red');
+    mBtn(ctx, 'STAY', x + bw + 8, by, bw, bh, true, 'wood');
+    return [{ x: x, y: by, w: bw, h: bh, act: 'shipyes' }, { x: x + bw + 8, y: by, w: bw, h: bh, act: 'shipno' }];
+  }
+
   function drawCrewMobile(ctx, g) {
     var online = Crew.online();
     var sh = mScreen(ctx, 'CREW ROSTER', {
@@ -728,34 +762,33 @@
     Art.panel(ctx, x, y, w, capH, 'hud');
     rr(ctx, P.brass, x, y, 4, capH);
     Art.text(ctx, Viewport.clipText(me().name + ' (YOU)', cpl), x + 16, y + 8, { color: 'brass', scale: 2, shadow: 'dark' });
-    Art.text(ctx, Viewport.clipText(v ? 'TO ' + v.toName + '  ' + Crew.fmtMs(Crew.timeLeft(v)) : 'NO VOYAGE SIGNED', cpl), x + 16, y + 30, { color: 'bone', scale: 2, shadow: 'dark' });
+    Art.text(ctx, Viewport.clipText(myShipLine(), cpl), x + 16, y + 30, { color: 'bone', scale: 2, shadow: 'dark' });
     if (port && v && v.firstMate) Art.text(ctx, Viewport.clipText('MATE ' + v.firstMate.name, cpl), x + 16, y + 54, { color: 'steel', scale: 2, shadow: 'dark' });
     y += capH + gap;
-    var fv = Crew.friendVoyages();
+    var fv = Crew.friends();
     var rowH = port ? 92 : 43;
     for (var i = 0; i < fv.length; i++) {
       if (y + rowH > bottom - (port ? 84 : 0)) break;
-      var f = fv[i].friend, fvoy = fv[i].v;
-      var sos = fvoy.status === 'under_attack';
-      var boarding = Crew.boarding() && Crew.boarding().owner === f.id;
+      var f = fv[i], r = crewRow(f), tag = r.here ? 'green' : r.act ? 'brass' : 'steel';
       Art.panel(ctx, x, y, w, rowH, 'hud');
-      if (sos) rr(ctx, P.red || '#c1121f', x, y, 4, rowH);
+      if (r.sos) rr(ctx, P.red || '#c1121f', x, y, 4, rowH);
       Art.text(ctx, Viewport.clipText(f.name, 20), x + 16, y + (port ? 10 : 5), { color: 'bone', scale: 2, shadow: 'dark' });
-      Art.text(ctx, port ? (sos ? 'CREW SOS' : fvoy.status === 'landfall' ? 'LANDFALL' : 'SAILING') : (sos ? 'CREW SOS' : boarding ? 'ON BOARD' : 'TAP TO BOARD'), x + w - 14, y + (port ? 10 : 5), { color: sos ? 'red' : (!port && !boarding) ? 'brass' : boarding ? 'green' : 'steel', align: 'right', scale: 2, shadow: 'dark' });
-      Art.text(ctx, Viewport.clipText('TO ' + fvoy.toName + ' ' + Crew.fmtMs(Crew.timeLeft(fvoy)), cpl), x + 16, y + (port ? 34 : 23), { color: 'steel', scale: 2, shadow: 'dark' });
-      if (port) Art.text(ctx, boarding ? 'ON BOARD  TAP TO LEAVE' : 'TAP TO BOARD AS MATE', x + 16, y + 62, { color: boarding ? 'green' : 'brass', scale: 2, shadow: 'dark' });
-      sh.hot.push({ x: x, y: y, w: w, h: rowH, act: boarding ? 'unboard' : 'board', owner: f.id });
+      /* landscape rows are two lines: the berth count shares the top line with the action */
+      Art.text(ctx, port ? r.label : r.ship + (r.label ? '  ' + r.label : ''), x + w - 14, y + (port ? 10 : 5), { color: tag, align: 'right', scale: 2, shadow: 'dark' });
+      Art.text(ctx, Viewport.clipText(r.status, cpl), x + 16, y + (port ? 34 : 23), { color: r.sos ? 'red' : 'steel', scale: 2, shadow: 'dark' });
+      if (port) Art.text(ctx, Viewport.clipText(r.ship, cpl), x + 16, y + 62, { color: tag, scale: 2, shadow: 'dark' });
+      if (r.act) sh.hot.push({ x: x, y: y, w: w, h: rowH, act: r.act, owner: f.id });
       y += rowH + gap;
     }
     if (!fv.length) {
       Art.panel(ctx, x, y, w, 76, 'hud');
-      Art.text(ctx, (Crew.friends().length ? 'NO CREWMATES AT SEA.' : 'NO CREWMATES YET.'), x + 16, y + 12, { color: 'bone', scale: 2, shadow: 'dark' });
-      Art.text(ctx, (Crew.friends().length ? 'THEIR VOYAGES SHOW HERE.' : 'INVITE: ACCOUNT & CREW.'), x + 16, y + 38, { color: 'steel', scale: 2, shadow: 'dark' });
+      Art.text(ctx, 'NO CREWMATES YET.', x + 16, y + 12, { color: 'bone', scale: 2, shadow: 'dark' });
+      Art.text(ctx, 'INVITE: ACCOUNT & CREW.', x + 16, y + 38, { color: 'steel', scale: 2, shadow: 'dark' });
       y += 84;
     }
     if (port && bottom - y >= 60) {
       Art.panel(ctx, x, y, w, Math.min(84, bottom - y), 'hud');
-      mLines(ctx, 'A FIRST MATE EARNS A 25% BONUS CUT ON TURN-IN.', x + 14, y + 12, cpl, Math.max(1, Math.min(3, Math.floor((bottom - y - 16) / 18))), 'steel');
+      mLines(ctx, 'HAULS SPLIT EQUALLY BETWEEN EVERYONE ABOARD.', x + 14, y + 12, cpl, Math.max(1, Math.min(3, Math.floor((bottom - y - 16) / 18))), 'steel');
     }
     return sh.hot;
   }
@@ -764,7 +797,7 @@
   function drawTavern(ctx, g) { return isMob() ? drawTavernMobile(ctx, g) : drawTavernLegacy(ctx, g); }
   function drawTally(ctx, g) { return isMob() ? drawTallyMobile(ctx, g) : drawTallyLegacy(ctx, g); }
   function drawVoyage(ctx, g) { return isMob() ? drawVoyageMobile(ctx, g) : drawVoyageLegacy(ctx, g); }
-  function drawCrew(ctx, g) { return isMob() ? drawCrewMobile(ctx, g) : drawCrewLegacy(ctx, g); }
+  function drawCrew(ctx, g) { return g.shipAsk ? drawShipAsk(ctx, g) : isMob() ? drawCrewMobile(ctx, g) : drawCrewLegacy(ctx, g); }
   function drawDeck(ctx, g) {
     if (isMob() && window.Viewport && Viewport.portrait) return drawDeckMobile(ctx, g);
     if (isMob() && window.Viewport && Viewport.landscape) return drawDeckLandscape(ctx, g);
@@ -1140,7 +1173,6 @@
     if (v.status === 'under_attack') btn('MAN CANNONS', 'battle', '#c1121f');
     if (v.status === 'landfall' && !v.stageDone) btn('ISLAND STAGE', 'stage');
     btn('WATCH VOYAGE', 'deck');
-    if (!v.firstMate && Crew.friends().length) btn('CALL FIRST MATE', 'mate');
     /* a sailing voyage can only be cancelled (signing another would do nothing); two taps, the first arms it */
     if (v.status === 'sailing') {
       var armed = !!(g.cancelArm && Date.now() - g.cancelArm < 4000);
@@ -1204,27 +1236,25 @@
     if (v && v.firstMate) Art.text(ctx, 'MATE ' + v.firstMate.name, 448, y + 11, { color: 'brown', align: 'right', shadow: null });
     y += 34;
 
-    var fv = Crew.friendVoyages();
-    if (!Crew.friends().length) Art.text(ctx, 'NO CREWMATES YET. INVITE FRIENDS FROM ACCOUNT & CREW.', 240, y + 20, { color: 'brown', align: 'center', shadow: null });
+    var fv = Crew.friends();
+    if (!fv.length) Art.text(ctx, 'NO CREWMATES YET. INVITE FRIENDS FROM ACCOUNT & CREW.', 240, y + 20, { color: 'brown', align: 'center', shadow: null });
     for (var i = 0; i < fv.length; i++) {
-      var f = fv[i].friend, fvoy = fv[i].v;
-      var sos = fvoy.status === 'under_attack';
-      plate(ctx, 24, y - 4, 432, 38, sos ? 'red' : 'wood', false);
+      var f = fv[i], r = crewRow(f);
+      plate(ctx, 24, y - 4, 432, 38, r.sos ? 'red' : 'wood', false);
       Art.text(ctx, f.name, 32, y, { color: 'dark', shadow: null });
-      Art.text(ctx, sos ? '[!] CREW SOS' : fvoy.status === 'landfall' ? 'LANDFALL' : 'SAILING',
-        448, y, { color: sos ? 'red' : 'brown', align: 'right', shadow: null });
-      Art.text(ctx, 'TO ' + fvoy.toName + '   ' + Crew.fmtMs(Crew.timeLeft(fvoy)), 32, y + 11, { color: 'brown', shadow: null });
-      var boarding = Crew.boarding() && Crew.boarding().owner === f.id;
-      button(ctx, 320, y + 20, 128, 15, boarding ? 'green' : 'wood');
-      Art.text(ctx, boarding ? 'ON BOARD AS MATE' : Viewport.hint('[A] BOARD AS MATE'), 384, y + 24, { color: 'white', align: 'center', shadow: null });
-      /* the whole crewmate row is the target, so a thumb never needs the 15px plate */
-      hot.push({ x: 24, y: y - 4, w: 432, h: 38, act: boarding ? 'unboard' : 'board', owner: f.id });
+      Art.text(ctx, r.status, 448, y, { color: r.sos ? 'red' : 'brown', align: 'right', shadow: null });
+      Art.text(ctx, r.ship, 32, y + 11, { color: 'brown', shadow: null });
+      if (r.act) {
+        button(ctx, 320, y + 20, 128, 15, r.here ? 'green' : 'wood');
+        Art.text(ctx, r.here ? 'LEAVE SHIP' : 'JOIN SHIP', 384, y + 24, { color: 'white', align: 'center', shadow: null });
+        hot.push({ x: 24, y: y - 4, w: 432, h: 38, act: r.act, owner: f.id });
+      }
       y += 42;
       if (y > 190) break;
     }
     if (window.ShipName && ShipName.plaque) ShipName.plaque(ctx, 24, 220, 150, ShipName.crest());
-    Art.text(ctx, 'TAP A CREWMATE TO HOP ABOARD AS FIRST MATE.', 240, 248, { color: 'brown', align: 'center', shadow: null });
-    Art.text(ctx, 'YOUR MATE EARNS A 25% BONUS CUT ON TURN-IN.', 240, 260, { color: 'brown', align: 'center', shadow: null });
+    Art.text(ctx, 'TAP A CREWMATE TO SAIL ON THEIR SHIP.', 240, 248, { color: 'brown', align: 'center', shadow: null });
+    Art.text(ctx, 'HAULS SPLIT EQUALLY BETWEEN EVERYONE ABOARD.', 240, 260, { color: 'brown', align: 'center', shadow: null });
     Art.text(ctx, crewHint(), 240, 285, { color: 'teal', align: 'center', shadow: 'dark' });
     hot.push({ x: 12, y: 36, w: 456, h: 10, act: 'close' });
     return hot;

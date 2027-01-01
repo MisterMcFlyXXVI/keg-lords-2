@@ -683,11 +683,9 @@
       case 'pack': Extras.openHub(0); break;
       case 'pets': Extras.openHub(4); break;
       case 'stairs': if (Extras.legendUnlocked()) Legend.open(); else { Chiptune.sfx('error'); addToast('ONLY PIRATE LEGENDS KNOW THESE STAIRS', 'grey'); } break;
-      case 'mate': assignMate(); break;
-      case 'board':
-        if (Crew.boardAsMate(h.owner)) { addToast('ABOARD AS FIRST MATE', 'gold'); openDeck(); }
-        break;
-      case 'unboard': Crew.unboard(); addToast('BACK ON YOUR OWN DECK', 'teal'); break;
+      case 'shipjoin': case 'shipleave': G.shipAsk = { act: h.act, owner: h.owner }; Chiptune.sfx('ui'); break;
+      case 'shipno': G.shipAsk = null; Chiptune.sfx('ui'); break;
+      case 'shipyes': confirmShip(); break;
       case 'barrel': if (Screens.deckBarrel(G)) { Chiptune.sfx('pickup'); addToast('SUPPLIES STOWED', 'gold'); } break;
     }
   }
@@ -709,6 +707,7 @@
     }
   }
   function closeOverlay() {
+    G.shipAsk = null;
     if (modalOpen()) return;
     if (G.state === 'map' && G.mapPopup) { if (window.UI && UI.closeChartPopup) UI.closeChartPopup(G); Chiptune.sfx('ui'); return; }
     if (G.state === 'pirates') { if (window.Pirate) Pirate.back(); return; }
@@ -822,6 +821,7 @@
     doAction();
   }
   function pressB() {
+    if (G.state === 'play' && G.mode === 'sail' && captainShip()) { Chiptune.sfx('error'); addToast('THE CAPTAIN HAS THE HELM', 'grey'); return; }
     if (modalOpen()) return;
     ensureAudio();
     if (cutsceneNow()) { Intro.skipCut(); return; }
@@ -1033,26 +1033,57 @@
     if (Expedition.cancelCourse()) { G.state = 'play'; Chiptune.sfx('ui'); }
     else { Chiptune.sfx('error'); addToast('TOO LATE, SHE IS ARRIVING', 'grey'); }
   }
-  function assignMate() {
-    var friends = Crew.friends();
-    var v = Crew.voyage();
-    if (!v) { Chiptune.sfx('error'); return; }
-    var pick = null;
-    for (var i = 0; i < friends.length; i++) {
-      var contains = v.firstMate && v.firstMate.id === friends[i].id;
-      if (!contains) { pick = friends[i]; break; }
-    }
-    if (!pick) { Chiptune.sfx('error'); return; }
-    Crew.offerMate(pick.id);
-    Chiptune.sfx('map');
-    addToast(pick.name + ' JOINS AS FIRST MATE', 'gold');
-  }
   function openFishing() {
     if (G.state !== 'play' && G.state !== 'deck') return;
     if (G.mode !== 'sail') { Chiptune.sfx('error'); addToast('CAST FROM THE SLOOP RAIL - BOARD YOUR SLOOP', 'grey'); return; }
     /* Extras.open remembers 'play' or 'deck' as the return state: do not flatten it here */
     Extras.open('fish');
   }
+  /* ---------------- sailing on a crewmate's ship ---------------- */
+  function toSeaDog() {
+    var p = window.Expedition && Expedition.anchorage(World.islandById('seadog'));
+    if (!p) return;
+    G.sloop.x = p.x; G.sloop.y = p.y; G.sloop.sail = 0; G.sloop.speed = 0;
+    if (G.mode !== 'diorama') G.mode = 'sail';
+    G.cam.x = p.x; G.cam.y = p.y; G.camLock = null;
+    save();
+  }
+  function confirmShip() {
+    var ask = G.shipAsk;
+    if (!ask || ask.busy) return;
+    ask.busy = true;
+    var joining = ask.act === 'shipjoin';
+    (joining ? Crew.joinShip(ask.owner) : Crew.leaveShip()).then(function () {
+      G.shipAsk = null;
+      if (joining) { toSeaDog(); G.mode = 'sail'; G.state = 'play'; addToast('ABOARD. THE CAPTAIN HAS THE HELM', 'gold'); }
+      Chiptune.sfx('map');
+    }, function (e) { G.shipAsk = null; Chiptune.sfx('error'); addToast(e.message, 'red'); });
+  }
+  /* While aboard, my view rides the captain's ship: along their charted route by the clock
+     (so it keeps moving when they close the game), otherwise to their last reported spot. */
+  function captainShip() {
+    var b = window.Crew && Crew.boarding();
+    return b ? Crew.friendById(b.owner) : null;
+  }
+  function followCaptain(dt) {
+    var f = captainShip();
+    if (!f) return false;
+    var s = G.sloop, v = f.voyage, to = null;
+    if (v && v.status === 'sailing' && v.worldPath && window.Expedition) {
+      var p = (Date.now() - v.startedAt) / Math.max(1, v.arrivalAt - v.startedAt);
+      to = Expedition.locate(v, Math.max(0, Math.min(1, p)));
+    }
+    if (!to) to = f.ship || (v && v.destPoint);
+    if (to && typeof to.x === 'number') {
+      var far = Math.hypot(to.x - s.x, to.y - s.y) > 600, k = far ? 1 : Math.min(1, dt * 3);
+      var dx = (to.x - s.x) * k, dy = (to.y - s.y) * k;
+      if (Math.hypot(dx, dy) > 0.5) s.angle = Math.atan2(dy, dx);
+      s.x += dx; s.y += dy;
+    }
+    s.sail = 0; s.speed = 0;
+    return true;
+  }
+
   function openDeck() {
     if (window.Crew) Crew.tickVoyage();
     if (window.Extras && Extras.flag) Extras.flag('deck');
@@ -1221,7 +1252,7 @@
        frame 0 -> 1 -> 2, the sloop glides out, and the camera pulls off the pier */
     var castoff = window.Intro && Intro.castoffInput ? Intro.castoffInput(dt, G) : false;
     if (castoff) { up = down = left = right = false; }
-    updateSail(dt, up, down, left, right);
+    if (!followCaptain(dt)) updateSail(dt, up, down, left, right);
 
     /* target island label + regional sea */
     var is = currentIsland();
@@ -1954,11 +1985,14 @@
     /* living-world actors (sea trails, markers) + the captain's sloop; no island prop scatter */
     if (window.Extras) Extras.fieldList(list, x0, y0, x1, y1);
     /* one Y-sorted list: props, crew/NPCs and the sloop */
-    list.push({ y: G.sloop.y, sloop: 1 });
+    var cap = G.mode === 'sail' ? captainShip() : null;
+    if (cap) list.push({ y: G.sloop.y, mate: { name: cap.name, cosmetics: cap.cosmetics, ship: { x: G.sloop.x, y: G.sloop.y, angle: G.sloop.angle } } });
+    else list.push({ y: G.sloop.y, sloop: 1 });
     /* crewmates from this world: last published ship position, drawn with their own hull and a name tag */
     if (G.mode === 'sail' && window.Crew && Crew.inWorld && Crew.inWorld()) {
       Crew.friends().forEach(function (f) {
-        var sh = f && f.real && f.ship;
+        if (captainShip() === f) return;
+        var sh = f && f.real && !f.aboard && f.ship;
         if (!sh || typeof sh.x !== 'number' || sh.x < x0 - 60 || sh.x > x1 + 60 || sh.y < y0 - 60 || sh.y > y1 + 60) return;
         list.push({ y: sh.y, mate: f });
       });
@@ -2172,7 +2206,7 @@
     try { var cr = JSON.parse(localStorage.getItem('keg_lords.crew.v1') || 'null'); if (cr && cr.voyage) G.hasSave = true; } catch (e) { }
 
     bindInput();
-    if (window.Crew) Crew.onToast(addToast);
+    if (window.Crew) { Crew.onToast(addToast); Crew.onAshore(toSeaDog); }
     document.getElementById('btnSpy').classList.toggle('hidden', !G.upgrades.spy);
     document.getElementById('musicLabel').textContent = G.music ? 'MUSIC' : 'MUTED';
 
