@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Keg Lords - Connection Test</title>
+<style>
+  body { margin: 0; padding: 16px; background: #1c2226; color: #efe3c6; font: 16px/1.4 ui-monospace, Menlo, monospace; }
+  h1 { color: #d4a84f; font-size: 20px; margin: 0 0 8px; }
+  p { margin: 8px 0; color: #9aa7b2; }
+  input, button { font: inherit; min-height: 48px; border: 2px solid #d4a84f; border-radius: 4px; box-sizing: border-box; }
+  input { width: 100%; background: #14100d; color: #efe3c6; text-align: center; font-size: 24px; letter-spacing: 6px; }
+  button { width: 100%; margin-top: 8px; background: #d4a84f; color: #14100d; font-weight: bold; }
+  .box { border: 2px solid #9aa7b2; border-radius: 4px; padding: 12px; margin-top: 12px; white-space: pre-wrap; }
+  #verdict { color: #d4a84f; font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>CONNECTION TEST</h1>
+<p>Two phones. Type the same 4 digits on both, tap START, and keep both screens on for one minute.</p>
+<input id="code" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="4 digit code">
+<button id="go" type="button">START</button>
+<div class="box" id="state">NOT STARTED</div>
+<div class="box" id="nums">NO READINGS YET</div>
+<div class="box" id="verdict">-</div>
+<button id="copy" type="button">COPY RESULTS</button>
+<script src="js/supabase-config.js"></script>
+<script src="js/live.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var link = null, timer = null, me = Math.random().toString(36).slice(2, 8);
+  var sent = {}, times = [], count = 0, lost = 0, seen = 0, status = 'NOT STARTED';
+
+  function pct(a, p) { var s = a.slice().sort(function (x, y) { return x - y; }); return s[Math.min(s.length - 1, Math.floor(s.length * p))]; }
+  function report() {
+    var now = Date.now();
+    for (var k in sent) if (now - sent[k] > 3000) { delete sent[k]; lost++; }
+    $('state').textContent = status + (status === 'CONNECTED' ? (now - seen < 3000 ? ' - FRIEND FOUND' : ' - WAITING FOR FRIEND') : '');
+    if (!times.length) return;
+    var typical = Math.round(pct(times, 0.5) / 2), slow = Math.round(pct(times, 0.95) / 2), miss = Math.round(100 * lost / (lost + times.length));
+    $('nums').textContent = 'TYPICAL DELAY  ' + typical + ' ms\nSLOW MOMENTS   ' + slow + ' ms\nDROPPED        ' + miss + ' %\nREADINGS       ' + times.length;
+    $('verdict').textContent = times.length < 100 ? 'MEASURING... ' + times.length + '/100'
+      : slow <= 250 && miss <= 2 ? 'GOOD: LIVE CO-OP WILL WORK' : slow <= 500 && miss <= 5 ? 'USABLE: EXPECT SOME JUMPINESS' : 'POOR: LIVE CO-OP WOULD FEEL BAD';
+  }
+  function got(event, d) {
+    if (!d) return;
+    if (event === 'ping') { seen = Date.now(); link.send('pong', { to: d.from, n: d.n }); }
+    else if (event === 'pong' && d.to === me && sent[d.n]) { seen = Date.now(); times.push(Date.now() - sent[d.n]); delete sent[d.n]; if (times.length > 600) times.shift(); }
+  }
+  $('go').addEventListener('click', function () {
+    var code = $('code').value.replace(/\D/g, '');
+    if (code.length !== 4) { status = 'TYPE 4 DIGITS FIRST'; $('state').textContent = status; return; }
+    if (link) link.close();
+    clearInterval(timer);
+    sent = {}; times = []; lost = 0; seen = 0;
+    link = Live.join('kl-linktest-' + code, got, function (s) {
+      status = s === 'open' ? 'CONNECTED' : s === 'lost' ? 'CONNECTION LOST, RETRYING' : s === 'refused' ? 'SERVER REFUSED' : 'CONNECTING';
+      report();
+    });
+    var n = 0;
+    timer = setInterval(function () {
+      /* pings only count once a friend is there, so waiting alone is not "dropped" */
+      n++;
+      if (Date.now() - seen < 3000) { if (link.send('ping', { from: me, n: n })) sent[n] = Date.now(); }
+      else if (n % 5 === 0) link.send('ping', { from: me, n: 0 });
+      report();
+    }, 200);
+  });
+  $('copy').addEventListener('click', function () {
+    var text = $('nums').textContent + '\n' + $('verdict').textContent;
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { $('copy').textContent = 'COPIED'; }, function () { $('copy').textContent = 'TAKE A SCREENSHOT INSTEAD'; });
+    else $('copy').textContent = 'TAKE A SCREENSHOT INSTEAD';
+  });
+})();
+</script>
+</body>
+</html>
