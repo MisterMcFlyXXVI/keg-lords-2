@@ -131,23 +131,19 @@ for (const v of [{ n: '390x844', width: 390, height: 844 }, { n: '844x390', widt
     ok('the voyage arrives at K-11', end.logged, JSON.stringify(end));
     for (let k = 0; k < 5 && (await S()).state !== 'play'; k++) await key('z', 700);   /* read the voyage log */
     ok('the voyage log closes back to the helm', (await S()).state === 'play', JSON.stringify(await S()));
-    /* she anchors just off shore: sail the last stretch on the sail and wheel */
-    for (let k = 0; k < 60; k++) {
-      const h = await pg.evaluate(() => {
-        const s = Game.g.sloop, i = World.islandById('seadog'), near = World.nearestLand(s.x, s.y, 150) || World.nearestShore(s.x, s.y, 155);
-        let d = Math.atan2(i.sy - s.y, i.sx - s.x) - s.angle; d = Math.atan2(Math.sin(d), Math.cos(d));
-        return { near: !!near, turn: d, sail: s.sail };
-      });
-      if (h.near) break;
-      if (h.sail === 0) await key('x', 150);   /* B trims the sails: furled to half */
-      const k1 = Math.abs(h.turn) > 0.25 ? (h.turn > 0 ? 'ArrowRight' : 'ArrowLeft') : null;
-      if (k1) await pg.keyboard.down(k1);
-      await wait(k1 ? 200 : 500);
-      if (k1) await pg.keyboard.up(k1);
-    }
     for (let k = 0; k < 6 && (await S()).mode !== 'diorama'; k++) await key('z', 900);
     ok('docks and goes ashore at K-11 with A', (await S()).mode === 'diorama' && (await S()).isle === 'seadog', JSON.stringify(await S()));
     await shot('k11'); await pg.evaluate(() => IslandDiorama.leave()); await wait(800);
+
+    /* ---------------- every port's anchorage is close enough for A to land */
+    const far = await pg.evaluate(() => World.islands.filter((i) => !i.decor).filter((i) => {
+      const p = Expedition.anchorage(i), n = p && (World.nearestLand(p.x, p.y, 150) || World.nearestShore(p.x, p.y, 155));
+      return !n;
+    }).map((i) => i.id));
+    ok('arrival leaves every island within landing range', far.length === 0, far.join(' '));
+
+    /* ---------------- no made-up crew, including ones left in an older save */
+    ok('a new pirate has no placeholder crew', await pg.evaluate(() => Crew.friends().length === 0 && !/REDFIN|MATE SALT|OLD BARNACLE|SHARPEYE/.test(JSON.stringify(Crew.S))));
 
     /* ---------------- fishing and galley from the sloop */
     await pg.evaluate(() => { Game.g.state = 'play'; Game.g.mode = 'sail'; });
@@ -301,6 +297,17 @@ for (const v of [{ n: '390x844', width: 390, height: 844 }, { n: '844x390', widt
     await pg.reload(); await boot(); await tapBuf(await pg.evaluate(() => Viewport.w / 2), await pg.evaluate(() => { const r = Game.g.titleRows.find((q) => q.act !== 'new'); return r.y + r.h / 2; })); await wait(1500);
     const relic = await pg.evaluate(() => { const c = Cosmetics.cos(), L = Art.LIVERIES[c.ship.livery]; return { owned: !!c.owned.hull_relic, worn: L && L.name }; });
     ok('GOLDEN RELIC SAILS are still owned and flying after a reload', relic.owned && relic.worn === 'GOLDEN RELIC SAILS', JSON.stringify(relic));
+
+    /* ---------------- an older save that still holds the placeholders is cleaned on load */
+    await pg.evaluate(() => {
+      Crew.S.friends.push({ id: 'friend0', name: 'CAPT. REDFIN', voyage: null });
+      Crew.S.voyage = Crew.S.voyage || { id: 'vx', status: 'done' };
+      Crew.S.voyage.firstMate = { id: 'friend0', name: 'CAPT. REDFIN' };
+      Crew.S.boarding = { owner: 'friend0', name: 'CAPT. REDFIN', voyage: 'x', at: Date.now() };
+      Crew.save();
+    });
+    await pg.reload(); await boot();
+    ok('an old save loses the placeholder crew on reload', await pg.evaluate(() => Crew.friends().length === 0 && !Crew.boarding() && !(Crew.voyage() && Crew.voyage().firstMate)));
 
     /* ---------------- invite link, signup, sign in, join, sign out */
     await pg.goto(BASE + '?invite=ABC234'); await pg.waitForSelector('#fEmail', { state: 'visible', timeout: 30000 });

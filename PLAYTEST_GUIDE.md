@@ -3,7 +3,7 @@
 **Play:** https://keg-lords.vercel.app (iPhone: open in Safari, Share, Add to Home Screen, then play from that icon).
 This is a small trusted-friends beta. Things will be rough, and your feedback is the point.
 
-## Get the latest build (v266 or newer)
+## Get the latest build (v267 or newer)
 1. Open the game while online and wait about 10 seconds.
 2. If **NEW CHARTS ASHORE** appears, tap **UPDATE NOW**.
 3. If it does not, swipe the app closed, reopen it, wait, then close and reopen once more.
@@ -14,7 +14,7 @@ This is a small trusted-friends beta. Things will be rough, and your feedback is
 
 **A. Opening and economy**
 1. **NEW** game, pick a captain, and start on Golden Sands: tap the bottle, then Larinna, buy the sloop and christen it.
-2. Cast off and sail to K-11 (Sea Dog). Press **A** to go ashore. If nothing happens, the ship stopped just short: trim sails with **B** and steer closer.
+2. Cast off and sail to K-11 (Sea Dog). Press **A** to go ashore.
 3. Tap the **HUNT** spot and win. A hunt pays **meat**, not gold.
 4. Sail to a **Seapost**. Tap **SHIP**, **LOOT HOLD**, **BAG**, **SELL ALL**.
 5. Check the split: 60% to your gold, 40% to the Crew Hoard.

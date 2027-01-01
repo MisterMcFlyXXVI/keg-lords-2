@@ -666,7 +666,7 @@
       if (v.status === 'under_attack') acts.push({ label: 'MAN CANNONS', act: 'battle', col: 'red', on: true });
       if (v.status === 'landfall' && !v.stageDone) acts.push({ label: 'ISLAND STAGE', act: 'stage', on: true });
       acts.push({ label: 'WATCH VOYAGE', act: 'deck' });
-      if (!v.firstMate) acts.push({ label: 'CALL FIRST MATE', act: 'mate' });
+      if (!v.firstMate && Crew.friends().length) acts.push({ label: 'CALL FIRST MATE', act: 'mate' });
       if (v.status === 'sailing') {
         var armed = !!(g.cancelArm && Date.now() - g.cancelArm < 4000);
         acts.push({ label: armed ? 'TAP TO CONFIRM' : 'CANCEL COURSE', act: 'cancelcourse', col: armed ? 'red' : '' });
@@ -749,8 +749,8 @@
     }
     if (!fv.length) {
       Art.panel(ctx, x, y, w, 76, 'hud');
-      Art.text(ctx, 'NO CREWMATES AT SEA.', x + 16, y + 12, { color: 'bone', scale: 2, shadow: 'dark' });
-      Art.text(ctx, 'THEIR VOYAGES SHOW HERE.', x + 16, y + 38, { color: 'steel', scale: 2, shadow: 'dark' });
+      Art.text(ctx, (Crew.friends().length ? 'NO CREWMATES AT SEA.' : 'NO CREWMATES YET.'), x + 16, y + 12, { color: 'bone', scale: 2, shadow: 'dark' });
+      Art.text(ctx, (Crew.friends().length ? 'THEIR VOYAGES SHOW HERE.' : 'INVITE: ACCOUNT & CREW.'), x + 16, y + 38, { color: 'steel', scale: 2, shadow: 'dark' });
       y += 84;
     }
     if (port && bottom - y >= 60) {
@@ -1140,7 +1140,7 @@
     if (v.status === 'under_attack') btn('MAN CANNONS', 'battle', '#c1121f');
     if (v.status === 'landfall' && !v.stageDone) btn('ISLAND STAGE', 'stage');
     btn('WATCH VOYAGE', 'deck');
-    if (!v.firstMate) btn('CALL FIRST MATE', 'mate');
+    if (!v.firstMate && Crew.friends().length) btn('CALL FIRST MATE', 'mate');
     /* a sailing voyage can only be cancelled (signing another would do nothing); two taps, the first arms it */
     if (v.status === 'sailing') {
       var armed = !!(g.cancelArm && Date.now() - g.cancelArm < 4000);
@@ -1205,6 +1205,7 @@
     y += 34;
 
     var fv = Crew.friendVoyages();
+    if (!Crew.friends().length) Art.text(ctx, 'NO CREWMATES YET. INVITE FRIENDS FROM ACCOUNT & CREW.', 240, y + 20, { color: 'brown', align: 'center', shadow: null });
     for (var i = 0; i < fv.length; i++) {
       var f = fv[i].friend, fvoy = fv[i].v;
       var sos = fvoy.status === 'under_attack';

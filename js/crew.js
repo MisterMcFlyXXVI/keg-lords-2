@@ -1,5 +1,5 @@
 /* Crew — personal gold, crew hoard, voyages, SOS encounters, First Mates and shared worlds.
-   Offline: everything runs from localStorage with a simulated crew.
+   Offline: everything runs from localStorage, sailing solo.
    Online (Supabase configured + signed in + a world joined): the world row, crew members,
    active battles and events are the source of truth and this module just mirrors them. */
 (function () {
@@ -147,25 +147,16 @@
   }
 
   /* ------- identities ------- */
-  var FRIEND_NAMES = ['CAPT. REDFIN', 'MATE SALT', 'OLD BARNACLE', 'POLLY SHARPEYE'];
-  var FRIEND_COS = [
-    { coat: 'emerald', hat: 'plume', patch: 'gold', blade: 'gold', ship: { livery: 1, emblem: 'kraken', figurehead: 'mermaid', lantern: 'warm' } },
-    { coat: 'teal', hat: 'tricorn', patch: 'black', blade: 'steel', ship: { livery: 3, emblem: 'skull', figurehead: 'none', lantern: 'ghost' } },
-    { coat: 'char', hat: 'crown', patch: 'black', blade: 'flint', ship: { livery: 4, emblem: 'sun', figurehead: 'dragon', lantern: 'ember' } },
-    { coat: 'crimson', hat: 'bandana', patch: 'gold', blade: 'cutlass', ship: { livery: 2, emblem: 'cutlass', figurehead: 'none', lantern: 'warm' } }
-  ];
-
-  function seedFriends() {
-    if (S.friends.length) return;
-    var isles = World.islands.filter(function (i) { return !i.decor && i.kind !== 'seaport'; });
-    for (var i = 0; i < FRIEND_NAMES.length; i++) {
-      var a = isles[(i * 7 + 3) % isles.length];
-      var b = isles[(i * 11 + 19) % isles.length];
-      S.friends.push({
-        id: 'friend' + i, name: FRIEND_NAMES[i], cosmetics: FRIEND_COS[i],
-        voyage: makeVoyage(a, b, ['hoarders', 'souls', 'merchant'][i % 3], i * 47000)
-      });
-    }
+  /* Saves from before v267 carry four made-up crewmates (ids friend0-3). Only real players sail now. */
+  function dropPlaceholderCrew() {
+    function fake(id) { return /^friend\d$/.test(String(id || '')); }
+    S.friends = (S.friends || []).filter(function (f) { return f && !fake(f.id); });
+    if (S.boarding && fake(S.boarding.owner)) S.boarding = null;
+    if (fake(S.activeVoyageId)) S.activeVoyageId = null;
+    var v = S.voyage;
+    if (!v) return;
+    if (v.firstMate && fake(v.firstMate.id)) v.firstMate = null;
+    if (v.defenders) v.defenders = v.defenders.filter(function (d) { return !fake(d.pid); });
   }
 
   function chartCells(a, b) {
@@ -1168,7 +1159,6 @@
     S.hoardBase = solo ? solo.hoard : 0; S.hoardTier = solo ? solo.tier : 1; S.kit = solo ? solo.kit : {};
     S.solo = null; S.crewName = 'THE SALT CREW'; S.outbox = [];
     resetWorldMirror();
-    seedFriends();
     refreshHoard();
     save(); emit();
   }
@@ -1288,7 +1278,7 @@
       if (S.solo) { S.hoardBase = S.solo.hoard; S.hoardTier = S.solo.tier; S.kit = S.solo.kit; S.solo = null; }
     }
     if (S.worldId) S.me.id = Cloud.userId();
-    if (!S.worldId) seedFriends();
+    dropPlaceholderCrew();
     refreshHoard();
     if (!S.log.length) logLine('THE CREW LOG IS OPEN. SIGN A VOYAGE AND SPLIT THE LOOT.');
     save();

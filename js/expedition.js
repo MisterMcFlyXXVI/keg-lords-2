@@ -524,11 +524,26 @@
     if (n && window.Game && Game.toast) Game.toast('STERN LINE: ' + v.passiveCatchLog[v.passiveCatchLog.length - 1].name, 'teal');
   }
 
+  /* The route ends outside the island's bounds, which can be too far out for [A] to land.
+     Ease in toward the island until the shore is comfortably in reach. */
+  function anchorage(p, is) {
+    if (!p || !is || !is.parts) return p;
+    var tx = is.parts[0].x, ty = is.parts[0].y, d = Math.hypot(tx - p.x, ty - p.y);
+    var q = p;
+    for (var s = 0; s <= d; s += 8) {
+      var x = p.x + (tx - p.x) * (s / (d || 1)), y = p.y + (ty - p.y) * (s / (d || 1));
+      if (!water(x, y)) break;
+      q = { x: x, y: y };
+      if (World.nearestLand(x, y, 110) || World.nearestShore(x, y, 115)) break;
+    }
+    return q;
+  }
   function arrive(v, g) {
     if (!v || v.arrivedLogged) return;
     v.arrivedLogged = true;
     prompt = null;   /* a sea event left unanswered does not follow her into port */
-    var p = v.destPoint || islandPoint(destIsland(v)) || { x: g.sloop.x, y: g.sloop.y };
+    var p = anchorage(v.destPoint || islandPoint(destIsland(v)), destIsland(v)) || { x: g.sloop.x, y: g.sloop.y };
+    v.destPoint = p;
     g.sloop.x = p.x; g.sloop.y = p.y; g.sloop.sail = 0; g.sloop.speed = 0;
     g.mode = 'sail'; g.cam.x = p.x; g.cam.y = p.y;
     v.voyageEtaMs = v.arrivalAt;
@@ -1333,7 +1348,7 @@
   }
 
   window.Expedition = {
-    begin: begin, tick: tick, camHeld: function () { return camHeld(g_()); }, active: active, sailing: sailing,
+    begin: begin, tick: tick, anchorage: function (is) { return anchorage(islandPoint(is), is); }, camHeld: function () { return camHeld(g_()); }, active: active, sailing: sailing,
     reconcile: reconcile, nearbyIslands: nearbyIslands, divert: divert, resumeCourse: resumeCourse, goAshore: goAshore,
     tapPanel: tapPanel, panelAction: panelAction, landfallOpen: landfallOpen, landfallPending: landfallPending,
     setZoom: setZoom, zoomBy: zoomBy,
