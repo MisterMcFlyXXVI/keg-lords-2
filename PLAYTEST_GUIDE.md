@@ -26,7 +26,7 @@ This is a small trusted-friends beta. Things will be rough, and your feedback is
 4. Play one fight upright and one sideways. Which felt better?
 
 **C. Crew and sync** (needs two people)
-1. On the title screen tap **ACCOUNT & CREW**, then **CREATE ACCOUNT**. Confirm the e-mail. No e-mail within a few minutes? Tell the founder.
+1. On the title screen tap **ACCOUNT & CREW**, then **CREATE ACCOUNT**. No confirmation e-mail is needed.
 2. One player taps **CREATE SHARED WORLD** and sends the 6-letter code.
 3. The other types the code and taps **JOIN**. On iPhone, type the code inside the Home Screen app: an invite link opens Safari, which keeps a separate save.
 4. Check that you see each other's ship, hoard changes, and an **SOS** when a voyage is attacked.
