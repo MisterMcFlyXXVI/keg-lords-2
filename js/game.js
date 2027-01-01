@@ -1073,7 +1073,8 @@
       var p = (Date.now() - v.startedAt) / Math.max(1, v.arrivalAt - v.startedAt);
       to = Expedition.locate(v, Math.max(0, Math.min(1, p)));
     }
-    if (!to) to = f.ship || (v && v.destPoint);
+    /* an absent captain's last report is stale: trust the voyage */
+    if (!to) to = f.away ? (v && v.destPoint) : (f.ship || (v && v.destPoint));
     if (to && typeof to.x === 'number') {
       var far = Math.hypot(to.x - s.x, to.y - s.y) > 600, k = far ? 1 : Math.min(1, dt * 3);
       var dx = (to.x - s.x) * k, dy = (to.y - s.y) * k;
@@ -1115,7 +1116,7 @@
   }
   function syncVoyage() {
     var v = Crew.voyage();
-    if (!v) return;
+    if (!v || Crew.waitingForCrew()) return;
     if (v.status === 'landfall' && v.cargo && v.cargo.length && !v.stowed) {
       v.stowed = true;
       var n = v.cargo.length;

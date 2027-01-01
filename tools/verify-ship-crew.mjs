@@ -1,4 +1,4 @@
-/* Two phones, one crew: joining a crewmate's ship, berths, riding along, the split and leaving.
+/* Two phones, one crew: joining a crewmate's ship, berths, riding along, pay and leaving.
    Supabase is answered by a shared local mock: nothing leaves the machine.
    Run: KL_CHROME=/path/to/chromium node tools/verify-ship-crew.mjs [--shots dir] */
 import http from 'node:http';
@@ -31,7 +31,7 @@ const ok = (name, cond, detail) => {
 
 function crewServer() {
   const world = { id: 'w1', name: 'TEST CREW', invite_code: 'ABC234', hoard: 0, hoard_tier: 1, kit: {}, founder_id: 'cap', reset_epoch: 0 };
-  const members = {}, events = [];
+  const members = {}, events = [], away = new Set();
   let seq = 0;
   const handler = (uid) => async (route) => {
     const req = route.request(), url = new URL(req.url()), p = url.pathname, m = req.method();
@@ -41,12 +41,36 @@ function crewServer() {
     members[uid] = members[uid] || { user_id: uid, name: uid.toUpperCase(), cosmetics: {}, voyage: null, ship: null, aboard: null };
     const me = members[uid];
     if (p === '/rest/v1/kl_world_members' && m === 'PATCH') {
-      Object.assign(me, { voyage: body.voyage, ship: body.ship, cosmetics: body.cosmetics, name: body.pirate_name });
+      Object.assign(me, { voyage: body.voyage, ship: body.ship, cosmetics: body.cosmetics, name: body.pirate_name, updated_at: new Date().toISOString() });
+      away.delete(uid);
       return send([]);
     }
     if (p === '/rest/v1/kl_world_events') { events.push({ ...body, id: ++seq }); return send([]); }
     if (p === '/rest/v1/rpc/kl_my_worlds') return send([world]);
-    if (p === '/rest/v1/rpc/kl_world_state') return send({ world, members: Object.values(members), events: events.filter((e) => e.id > body.p_since), battles: [] });
+    if (p === '/rest/v1/rpc/kl_world_state') {
+      /* a closed phone is backdated past the away limit instead of waiting it out */
+      const list = Object.values(members).map((x) => away.has(x.user_id) ? { ...x, updated_at: new Date(Date.now() - 120000).toISOString() } : { ...x, updated_at: new Date().toISOString() });
+      return send({ world, members: list, events: events.filter((e) => e.id > body.p_since), battles: [], server_now: Date.now() });
+    }
+    if (p === '/rest/v1/rpc/kl_finish_voyage') {
+      const cap = members[body.p_captain], guests = Object.values(members).filter((x) => x.aboard === body.p_captain).map((x) => x.user_id);
+      if (!away.has(body.p_captain)) return send({ message: 'CAPTAIN_ABOARD' }, 400);
+      if (!cap.voyage || cap.voyage.id !== body.p_voyage || cap.voyage.status === 'done') return send({ ok: false });
+      const personal = Math.round(body.p_value * 0.6);
+      const toName = cap.voyage.toName;
+      cap.voyage = { ...cap.voyage, status: 'done', cargo: [] };
+      world.hoard += body.p_value - personal;
+      events.push({ id: ++seq, client_uid: 'haul-' + seq, user_id: uid, kind: 'haul', name: cap.name, payload: { captain: body.p_captain, voyage: body.p_voyage, to: guests, each: personal, captain_each: personal, where: toName } });
+      return send({ ok: true, each: personal });
+    }
+    if (p === '/rest/v1/rpc/kl_guest_course') {
+      const cap = members[body.p_captain];
+      if (!away.has(body.p_captain)) return send({ message: 'CAPTAIN_ABOARD' }, 400);
+      if (cap.voyage && cap.voyage.status !== 'done') return send({ message: 'UNDERWAY' }, 400);
+      cap.voyage = body.p_voyage;
+      events.push({ id: ++seq, client_uid: 'course-' + seq, user_id: uid, kind: 'course', name: cap.name, payload: { captain: body.p_captain, voyage: body.p_voyage } });
+      return send({ ok: true });
+    }
     if (p === '/rest/v1/rpc/kl_hoard_add') { world.hoard += body.p_n; return send({ world }); }
     if (p === '/rest/v1/rpc/kl_board_ship') {
       const cap = members[body.p_captain], k = cap.cosmetics?.ship?.klass, berths = k === 'galleon' ? 3 : k === 'brigantine' ? 2 : 1;
@@ -59,7 +83,7 @@ function crewServer() {
     if (p === '/rest/v1/rpc/kl_leave_ship') { me.aboard = null; return send({ ok: true }); }
     return send(m === 'GET' ? [] : {});
   };
-  return { handler, members, events };
+  return { handler, members, events, away };
 }
 
 for (const v of [{ n: '390x844', width: 390, height: 844 }, { n: '844x390', width: 844, height: 390 }]) {
@@ -79,7 +103,7 @@ for (const v of [{ n: '390x844', width: 390, height: 844 }, { n: '844x390', widt
     await pg.evaluate((uid) => { Crew.rename(uid); Game.g.state = 'play'; Game.g.mode = 'sail'; if (window.Intro && Intro.active && Intro.active()) Intro.skip(); }, uid);
     return pg;
   };
-  const cap = await phone('cap'), mate = await phone('mate'), late = await phone('late');
+  const cap = await phone('cap'); let mate = await phone('mate'); const late = await phone('late');
   const wait = (ms) => mate.waitForTimeout(ms);
   const shot = async (pg, n) => { if (SHOTS) await pg.screenshot({ path: `${SHOTS}/${n}-${v.n}.png` }); };
   const tapAct = async (pg, act, owner) => {
@@ -137,10 +161,47 @@ for (const v of [{ n: '390x844', width: 390, height: 844 }, { n: '844x390', widt
   await cap2.goto(BASE);
   await cap2.waitForFunction(() => window.Crew && Crew.inWorld() && Crew.guestsOf(Crew.S.me.id).length === 1, null, { timeout: 30000 });
   const before = await mate.evaluate(() => Crew.personal());
+  /* the guest closes their game: they are paid when they come back */
+  const mateCtx = mate.context();
+  await mate.close();
   const res = await cap2.evaluate(() => { const p = Crew.personal(), r = Crew.turnIn(1000, 1, 0, 'merchant'); return { r, got: Crew.personal() - p }; });
-  await cap2.waitForTimeout(4500);
+  await cap2.waitForTimeout(2500);
+  mate = await mateCtx.newPage();
+  await mate.route(/supabase\.co/, srv.handler('mate'));
+  await mate.goto(BASE);
+  await mate.waitForFunction((b) => window.Crew && Crew.inWorld && Crew.inWorld() && Crew.personal() > b, before, { timeout: 30000 }).catch(() => { });
   const got = (await mate.evaluate(() => Crew.personal())) - before;
-  ok('a haul splits equally between everyone aboard', res.r.share > 0 && got === res.r.share && Math.abs(res.got - got) <= 1 && res.got + got + res.r.hoard === res.r.total, JSON.stringify({ res, got }));
+  ok('everyone aboard is paid in full, even if away', res.r.share > 0 && got === res.got && res.got + res.r.hoard === res.r.total, JSON.stringify({ res, got }));
+  await mate.evaluate(() => { Game.g.state = 'play'; Game.g.mode = 'sail'; });
+
+  /* ---- the captain closes up before arrival: the crew carries the voyage on */
+  await cap2.evaluate(() => { Crew.voyage().arrivalAt = Date.now() + 4000; Crew.voyage().encounter = null; Crew.syncNow(); });
+  await cap2.waitForTimeout(2000);
+  const closed = await cap2.evaluate(() => ({ id: Crew.voyage().id, gold: Crew.personal() }));
+  await cap2.close();
+  srv.away.add('cap');
+  const g0 = await mate.evaluate(() => Crew.personal());
+  await mate.waitForTimeout(8000);
+  const g1 = await mate.evaluate(() => Crew.personal());
+  ok('the haul is banked for the crew while the captain is away', g1 > g0 && srv.members.cap.voyage.status === 'done', JSON.stringify({ g0, g1, st: srv.members.cap.voyage.status }));
+  await mate.waitForTimeout(3500);
+  ok('it is banked only once', (await mate.evaluate(() => Crew.personal())) === g1 && srv.events.filter((e) => e.kind === 'haul').length === 1);
+  const to = await mate.evaluate(() => World.islands.find((i) => !i.decor && i.kind !== 'seaport' && i.id !== Crew.friendById('cap').voyage.voyageDest && i.id !== 'seadog').id);
+  await mate.evaluate((to) => { Game.g.state = 'play'; Expedition.startCourse(to); }, to);
+  await mate.waitForTimeout(2500);
+  ok('a guest sets the next course', srv.members.cap.voyage.status === 'sailing' && srv.members.cap.voyage.id !== closed.id, JSON.stringify(srv.members.cap.voyage && srv.members.cap.voyage.status));
+  const h = await pos(mate); await mate.waitForTimeout(6000); const i = await pos(mate);
+  ok('and the ship sails it', Math.hypot(i.x - h.x, i.y - h.y) > 30, JSON.stringify({ h, i }));
+
+  const cap3 = await cap.context().newPage();
+  await cap3.route(/supabase\.co/, srv.handler('cap'));
+  await cap3.goto(BASE);
+  await cap3.waitForFunction(() => window.Crew && Crew.inWorld && Crew.inWorld() && !Crew.waitingForCrew(), null, { timeout: 30000 });
+  await cap3.waitForTimeout(4000);
+  const back = await cap3.evaluate(() => ({ id: Crew.voyage() && Crew.voyage().id, st: Crew.voyage() && Crew.voyage().status, gold: Crew.personal() }));
+  ok('the captain returns to the new voyage', back.id === srv.members.cap.voyage.id && back.st === 'sailing' && srv.members.cap.voyage.id === back.id, JSON.stringify(back));
+  const paid = srv.events.find((e) => e.kind === 'haul').payload.captain_each;
+  ok('with their share, paid once', back.gold - closed.gold === paid, JSON.stringify({ closed, back, paid }));
 
   await mate.evaluate(() => { Game.g.state = 'crew'; });
   await tapAct(mate, 'shipleave', 'cap');
@@ -151,7 +212,7 @@ for (const v of [{ n: '390x844', width: 390, height: 844 }, { n: '844x390', widt
     return !Crew.boarding() && Math.hypot(Game.g.sloop.x - p.x, Game.g.sloop.y - p.y) < 60;
   }));
   ok('no console or page errors', !errors.length, errors.slice(0, 4).join(' | '));
-  for (const pg of [cap2, mate, late]) await pg.context().close();
+  for (const pg of [cap3, mate, late]) await pg.context().close();
 }
 await browser.close(); server.close();
 console.log(`\n${passes} passed, ${failures} failed`);

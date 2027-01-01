@@ -69,6 +69,8 @@
   var PEND = {};          /* voyage id -> {boss, sloop} HP deltas not yet acknowledged by the server */
   var INFL = {};          /* deltas currently in flight */
   var listeners = [], toastFns = [], syncTimer = null, ashoreFns = [];
+  var AWAY_MS = 45000, BOOT = Date.now();
+  var CHEST_VALUE = [150, 350, 750, 1500];   /* the Gold Hoarder servant's prices by tier */
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function rid(p) { return p + Math.floor(Math.random() * 1e9).toString(36); }
@@ -295,9 +297,9 @@
     var hoard = total - personal;
     if (window.Restoration) hoard = Math.round(hoard * (1 + Restoration.hoardBonus()));   /* summit tavern +15% */
     var aboard = myGuests(), share = 0;
+    /* sailing together pays what sailing alone pays: everyone aboard gets the full cut, the hoard its share once */
     if (aboard.length) {
-      share = Math.floor(personal / (aboard.length + 1));
-      personal -= share * aboard.length;
+      share = personal;
       if (share > 0) postEvent('share', { to: aboard.map(function (f) { return f.id; }), each: share, key: Cloud.uuid() });
     }
     addPersonal(personal);
@@ -426,6 +428,20 @@
         logLine('YOUR SHARE OF ' + (ev.name || 'THE CAPTAIN') + "'S HAUL: " + (p.each | 0) + 'g.');
         notify('YOUR SHARE: +' + (p.each | 0) + 'g', 'gold');
       }
+    } else if (ev.kind === 'haul') {
+      var cut = p.captain === S.me.id ? p.captain_each : (p.to && p.to.indexOf(S.me.id) >= 0 ? p.each : null);
+      if (cut !== null && !S.paid['haul:' + p.voyage]) {
+        S.paid['haul:' + p.voyage] = 1;
+        addPersonal(cut | 0);
+        logLine('THE CREW BANKED THE HAUL AT ' + (p.where || 'PORT') + '. YOUR SHARE: ' + (cut | 0) + 'g.');
+        notify('HAUL BANKED: +' + (cut | 0) + 'g', 'gold');
+      }
+      if (p.captain === S.me.id && S.voyage && S.voyage.id === p.voyage) { clearVoyageMirror(); S.voyage = null; }
+    } else if (ev.kind === 'course') {
+      if (p.captain === S.me.id && p.voyage && (!S.voyage || S.voyage.status === 'done' || S.voyage.id === p.voyage.id)) {
+        S.voyage = p.voyage;
+        notify('YOUR CREW SET SAIL FOR ' + S.voyage.toName, 'gold');
+      }
     } else if (ev.kind === 'mate_board') {
       var v = S.voyage;
       if (p.owner === S.me.id && v && v.id === p.voyage_id && p.mate && (!v.firstMate || v.firstMate.id === p.mate.id)) {
@@ -479,7 +495,7 @@
   }
   /* one snapshot upload at a time: a slow older PATCH can never land after a newer one */
   function publish(force) {
-    if (!inWorld()) return;
+    if (!inWorld() || waitingForCrew()) return;
     if (NET.pubBusy) { NET.pubAgain = true; return; }
     var snap = S.voyage ? snapshotOf(S.voyage) : null;
     var sj = JSON.stringify(snap);
@@ -506,7 +522,7 @@
     });
   }
 
-  function applyMembers(members) {
+  function applyMembers(members, serverNow) {
     var me = Cloud.userId(), out = [];
     S.memberCount = members.length;
     var mine = null;
@@ -515,6 +531,8 @@
       var f = friendById(m.user_id) || { id: m.user_id };
       f.real = true; f.name = m.name || 'PIRATE'; f.cosmetics = m.cosmetics || {}; f.ship = m.ship || null;
       f.aboard = m.aboard || null;
+      var seen = Date.parse(m.updated_at);
+      f.away = !!(serverNow && seen && serverNow - seen > AWAY_MS);
       var snap = m.voyage;
       if (snap && snap.id) {
         var cur = f.voyage && f.voyage.id === snap.id ? f.voyage : null;
@@ -538,6 +556,52 @@
   }
 
   /* ------- joining a crewmate's ship ------- */
+  /* A guest may have banked or re-charted my voyage while I was away: for a few seconds after
+     opening, hear the crew before delivering or publishing my own copy. Offline, carry on. */
+  function waitingForCrew() { return inWorld() && !NET.synced && now() - BOOT < 12000; }
+
+  /* The captain's game is closed and the ship has arrived: bank the haul for everyone aboard. */
+  function haulValue(v) {
+    var tier = v.faction === 'merchant' ? 1 : 2, count = 2 + (v.stageDone ? 1 : 0);   /* the guest aboard counts as mate */
+    var chests = (v.cargo || []).map(function (c) { return c.tier | 0; });
+    if (v.status === 'sailing') for (var i = 0; i < count; i++) chests.push(Math.min(3, tier + (i === count - 1 && count > 2 ? 1 : 0)));
+    return chests.slice(0, 5).reduce(function (sum, t) { return sum + CHEST_VALUE[Math.max(0, Math.min(3, t))]; }, 0);
+  }
+  function bankForCaptain() {
+    var f = S.boarding && friendById(S.boarding.owner), v = f && f.voyage;
+    if (!f || !f.away || !v || v.status === 'done' || NET.banking) return;
+    if (v.status !== 'landfall' && now() < v.arrivalAt) return;
+    NET.banking = true;
+    Cloud.rpc('kl_finish_voyage', { p_world: S.worldId, p_captain: f.id, p_voyage: v.id, p_value: haulValue(v) })
+      .then(function () { NET.banking = false; poll(); }, function () { NET.banking = false; });
+  }
+  /* why a guest cannot set the next course right now; '' when they can */
+  function guestCourseBlock() {
+    var f = S.boarding && friendById(S.boarding.owner);
+    if (!f) return 'NOT ABOARD A SHIP';
+    if (!f.away) return 'THE CAPTAIN SETS THE COURSE';
+    if (f.voyage && f.voyage.status !== 'done') return 'SHE IS STILL UNDERWAY';
+    return '';
+  }
+  /* `chart` plots the water route (Expedition owns the map) */
+  function guestCourse(fromId, toId, chart) {
+    var f = S.boarding && friendById(S.boarding.owner);
+    var from = islandById(fromId), to = islandById(toId);
+    if (guestCourseBlock() || !from || !to) return Promise.reject(new Error(guestCourseBlock() || 'NO SUCH ISLAND'));
+    var v = makeVoyage(from, to, ['hoarders', 'souls', 'merchant'][(S.log.length) % 3]);
+    v.encounter = null;                       /* nobody hunts a ship whose captain is ashore */
+    v.durationMs = voyageDuration(from, to);
+    v.arrivalAt = now() + v.durationMs; v.voyageEtaMs = v.arrivalAt; v.voyageStartMs = v.startedAt;
+    v.voyageOrigin = from.id; v.voyageDest = to.id;
+    if (!chart(v)) return Promise.reject(new Error('NO CLEAR WATER COURSE TO ' + to.name));
+    return Cloud.rpc('kl_guest_course', { p_world: S.worldId, p_captain: f.id, p_voyage: v }).then(function () {
+      f.voyage = v;
+      logLine('YOU CHARTED A COURSE TO ' + to.name + '.');
+      save(); emit(); poll();
+    }, function (e) {
+      throw new Error(/UNDERWAY/.test(String(e && e.message)) ? 'A CREWMATE ALREADY SET THE COURSE' : shipError(e));
+    });
+  }
   function applyBerth(captainId) {
     var was = S.boarding && S.boarding.owner;
     if (captainId) {
@@ -677,7 +741,7 @@
       return;
     }
     setWorld(st.world, true);
-    applyMembers(st.members || []);
+    applyMembers(st.members || [], st.server_now);
     (st.battles || []).forEach(applyBattleRow);
     var maxId = S.cursor;
     (st.events || []).forEach(function (ev) {
@@ -685,7 +749,9 @@
       if (ev.id > maxId) maxId = ev.id;
     });
     S.cursor = maxId;
+    NET.synced = true;
     save(); emit();
+    bankForCaptain();
   }
 
   function flushBattle() {
@@ -950,7 +1016,7 @@
 
   function tickVoyage() {
     var t = now(), changed = false;
-    if (S.voyage) {
+    if (S.voyage && !waitingForCrew()) {
       var v = S.voyage;
       if (v.status === 'sailing') {
         if (v.encounter && !v.encounter.cleared && t >= v.encounter.at) {
@@ -1432,7 +1498,7 @@
     damage: damage, repair: repair, hullDamage: hullDamage,
     sosList: sosList, speedBonus: speedBonus, voyageDuration: voyageDuration,
     friends: function () { return S.friends; }, friendVoyages: friendVoyages,
-    joinShip: joinShip, leaveShip: leaveShip, berthsFor: berthsFor, guestsOf: guestsOf, onAshore: onAshore, boarding: function () { return S.boarding; },
+    joinShip: joinShip, leaveShip: leaveShip, guestCourse: guestCourse, guestCourseBlock: guestCourseBlock, waitingForCrew: waitingForCrew, berthsFor: berthsFor, guestsOf: guestsOf, onAshore: onAshore, boarding: function () { return S.boarding; },
     assignedMate: assignedMate, applyTailwind: applyTailwind,
     unlockNextTier: unlockNextTier, buyKit: buyKit, buyRestore: buyRestore,
     log: function () { return S.log; }, logLine: logLine,

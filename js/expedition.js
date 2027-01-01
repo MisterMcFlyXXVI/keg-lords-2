@@ -850,9 +850,30 @@
     };
   }
 
+  /* aboard with the captain ashore: chart from where the ship lies and hand the course to the crew */
+  function guestStart(g, toId) {
+    var say = function (m, c) { if (window.Game && Game.toast) Game.toast(m, c); };
+    var why = Crew.guestCourseBlock();
+    if (why) { say(why, 'grey'); return false; }
+    var to = World.islandById(toId), f = Crew.friendById(Crew.boarding().owner), last = f.voyage;
+    var from = (last && World.islandById(last.voyageDest || last.to)) || currentPort();
+    if (!to || !from || to.id === from.id) { say('SHE IS ALREADY THERE', 'gold'); return false; }
+    Crew.guestCourse(from.id, to.id, function (v) {
+      var start = { x: g.sloop.x, y: g.sloop.y }, goal = islandPoint(to);
+      var route = planRoute(water(start.x, start.y) ? start : islandPoint(from), goal);
+      if (!route || !route.pts || route.pts.length < 2) return false;
+      v.worldPath = route.pts; v.routeLen = Math.max(1, route.len);
+      v.originPoint = route.pts[0]; v.destPoint = goal; v.autoAnchor = true; v.passiveCatchLog = [];
+      return true;
+    }).then(function () { say('COURSE SET: ' + to.name, 'gold'); }, function (e) { say(e.message, 'red'); });
+    g.dialog = null; g.mapTab = 0; g.mapPopup = null; g.mapSel = null; g.hotspots = [];
+    g.mapFrom = null; g.chartFollow = false; g.state = 'play';
+    return true;
+  }
+
   function startCourse(toId) {
     var g = g_(); if (!g || !toId) return false;
-    if (window.Crew && Crew.boarding()) { if (window.Game && Game.toast) Game.toast('THE CAPTAIN SETS THE COURSE', 'grey'); return false; }
+    if (window.Crew && Crew.boarding()) return guestStart(g, toId);
     var v = crew();
     if (v && (v.status === 'sailing' || v.status === 'under_attack')) {
       if (window.Game && Game.toast) Game.toast('ALREADY UNDERWAY TO ' + v.toName, 'gold');

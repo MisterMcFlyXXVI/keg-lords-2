@@ -69,6 +69,94 @@ drop trigger if exists kl_members_clear_guests on public.kl_world_members;
 create trigger kl_members_clear_guests after delete on public.kl_world_members
   for each row execute function public.kl_clear_guests();
 
+-- ------------------------------------------------ idle voyages: the captain is away
+-- A captain's phone reports in every few seconds while the game is open. After 45 s of silence
+-- anyone aboard may bank the haul of an arrived voyage and chart the next one.
+
+create or replace function public.kl_finish_voyage(p_world uuid, p_captain uuid, p_voyage text, p_value bigint)
+returns jsonb
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+  uid uuid := auth.uid();
+  cap public.kl_world_members;
+  guests uuid[];
+  total bigint;
+  personal bigint;
+begin
+  if uid is null then raise exception 'NOT_SIGNED_IN' using errcode = '28000'; end if;
+  perform 1 from public.kl_worlds where id = p_world for update;
+  if not exists (select 1 from public.kl_world_members where world_id = p_world and user_id = uid and aboard = p_captain) then
+    raise exception 'NOT_ABOARD';
+  end if;
+  select * into cap from public.kl_world_members where world_id = p_world and user_id = p_captain;
+  if cap.updated_at > now() - interval '45 seconds' then raise exception 'CAPTAIN_ABOARD'; end if;
+  -- already banked, or the captain moved on: nothing to pay
+  if cap.voyage is null or cap.voyage ->> 'id' is distinct from p_voyage or cap.voyage ->> 'status' = 'done' then
+    return jsonb_build_object('ok', false);
+  end if;
+  if coalesce((cap.voyage ->> 'arrivalAt')::numeric, 0) > extract(epoch from now()) * 1000 + 60000 then
+    raise exception 'STILL_AT_SEA';
+  end if;
+  select array_agg(user_id order by joined_at) into guests
+    from public.kl_world_members where world_id = p_world and aboard = p_captain;
+  total := least(greatest(coalesce(p_value, 0), 0), 6000);
+  personal := round(total * 0.6);
+  -- everyone aboard is paid what a lone captain would be; the hoard takes its share once
+  update public.kl_world_members set voyage = cap.voyage || '{"status":"done","cargo":[]}'::jsonb
+   where world_id = p_world and user_id = p_captain;
+  update public.kl_worlds set hoard = hoard + (total - personal), updated_at = now() where id = p_world;
+  insert into public.kl_world_events (world_id, user_id, kind, name, voyage_id, dedupe_key, payload)
+  values (p_world, uid, 'haul', cap.pirate_name, p_voyage, 'haul:' || p_voyage,
+          jsonb_build_object('captain', p_captain, 'voyage', p_voyage, 'to', to_jsonb(guests), 'each', personal,
+            'captain_each', personal, 'where', cap.voyage ->> 'toName'))
+  on conflict do nothing;
+  return jsonb_build_object('ok', true, 'each', personal);
+end;
+$$;
+
+create or replace function public.kl_guest_course(p_world uuid, p_captain uuid, p_voyage jsonb)
+returns jsonb
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+  uid uuid := auth.uid();
+  cap public.kl_world_members;
+begin
+  if uid is null then raise exception 'NOT_SIGNED_IN' using errcode = '28000'; end if;
+  perform 1 from public.kl_worlds where id = p_world for update;
+  if not exists (select 1 from public.kl_world_members where world_id = p_world and user_id = uid and aboard = p_captain) then
+    raise exception 'NOT_ABOARD';
+  end if;
+  select * into cap from public.kl_world_members where world_id = p_world and user_id = p_captain;
+  if cap.updated_at > now() - interval '45 seconds' then raise exception 'CAPTAIN_ABOARD'; end if;
+  if cap.voyage is not null and cap.voyage ->> 'status' <> 'done' then raise exception 'UNDERWAY'; end if;
+  if p_voyage ->> 'status' is distinct from 'sailing' or pg_column_size(p_voyage) > 60000 then raise exception 'BAD_COURSE'; end if;
+  update public.kl_world_members set voyage = p_voyage where world_id = p_world and user_id = p_captain;
+  insert into public.kl_world_events (world_id, user_id, kind, name, voyage_id, payload)
+  values (p_world, uid, 'course', cap.pirate_name, p_voyage ->> 'id',
+          jsonb_build_object('captain', p_captain, 'voyage', p_voyage));
+  return jsonb_build_object('ok', true);
+end;
+$$;
+
+-- "last heard from" must come from the server's clock, not a phone's
+create or replace function public.kl_stamp_member()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if current_user = 'authenticated' then new.updated_at := now(); end if;
+  return new;
+end;
+$$;
+drop trigger if exists kl_members_stamp on public.kl_world_members;
+create trigger kl_members_stamp before update on public.kl_world_members
+  for each row execute function public.kl_stamp_member();
+
 create or replace function public.kl_world_state(p_world uuid, p_since bigint default 0)
 returns jsonb
 language sql stable
@@ -94,6 +182,10 @@ $$;
 
 revoke all on function public.kl_board_ship(uuid, uuid) from public, anon;
 revoke all on function public.kl_leave_ship(uuid) from public, anon;
+revoke all on function public.kl_finish_voyage(uuid, uuid, text, bigint) from public, anon;
+revoke all on function public.kl_guest_course(uuid, uuid, jsonb) from public, anon;
+grant execute on function public.kl_finish_voyage(uuid, uuid, text, bigint) to authenticated;
+grant execute on function public.kl_guest_course(uuid, uuid, jsonb) to authenticated;
 revoke all on function public.kl_clear_guests() from public, anon, authenticated;
 grant execute on function public.kl_board_ship(uuid, uuid) to authenticated;
 grant execute on function public.kl_leave_ship(uuid) to authenticated;

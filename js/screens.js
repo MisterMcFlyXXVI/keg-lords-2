@@ -788,7 +788,7 @@
     }
     if (port && bottom - y >= 60) {
       Art.panel(ctx, x, y, w, Math.min(84, bottom - y), 'hud');
-      mLines(ctx, 'HAULS SPLIT EQUALLY BETWEEN EVERYONE ABOARD.', x + 14, y + 12, cpl, Math.max(1, Math.min(3, Math.floor((bottom - y - 16) / 18))), 'steel');
+      mLines(ctx, 'EVERYONE ABOARD IS PAID IN FULL, AT THE HELM OR AWAY.', x + 14, y + 12, cpl, Math.max(1, Math.min(3, Math.floor((bottom - y - 16) / 18))), 'steel');
     }
     return sh.hot;
   }
@@ -1254,7 +1254,7 @@
     }
     if (window.ShipName && ShipName.plaque) ShipName.plaque(ctx, 24, 220, 150, ShipName.crest());
     Art.text(ctx, 'TAP A CREWMATE TO SAIL ON THEIR SHIP.', 240, 248, { color: 'brown', align: 'center', shadow: null });
-    Art.text(ctx, 'HAULS SPLIT EQUALLY BETWEEN EVERYONE ABOARD.', 240, 260, { color: 'brown', align: 'center', shadow: null });
+    Art.text(ctx, 'EVERYONE ABOARD IS PAID IN FULL.', 240, 260, { color: 'brown', align: 'center', shadow: null });
     Art.text(ctx, crewHint(), 240, 285, { color: 'teal', align: 'center', shadow: 'dark' });
     hot.push({ x: 12, y: 36, w: 456, h: 10, act: 'close' });
     return hot;
