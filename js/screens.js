@@ -761,7 +761,17 @@
     var port = sh.port, capH = port ? 76 : 52, gap = port ? 8 : 4;
     Art.panel(ctx, x, y, w, capH, 'hud');
     rr(ctx, P.brass, x, y, 4, capH);
-    Art.text(ctx, Viewport.clipText(me().name + ' (YOU)', cpl), x + 16, y + 8, { color: 'brass', scale: 2, shadow: 'dark' });
+    /* my own card is the lock switch when I have guests, and the cancel button when aboard */
+    var ship = Crew.boarding(), cap = ship && Crew.friendById(ship.owner), helm = null;
+    if (cap) {
+      if (cap.locked) helm = { label: 'LOCKED', col: 'red' };
+      else if (cap.voyage && cap.voyage.status === 'sailing') helm = { label: g.cancelArm && Date.now() - g.cancelArm < 4000 ? 'TAP AGAIN' : 'CANCEL COURSE', col: 'brass', act: 'guestcancel' };
+    } else if (online && Crew.guestsOf(me().id).length) {
+      helm = Crew.courseLocked() ? { label: 'UNLOCK COURSE', col: 'red', act: 'shiplock' } : { label: 'LOCK COURSE', col: 'brass', act: 'shiplock' };
+    }
+    if (helm && helm.act) sh.hot.push({ x: x, y: y, w: w, h: capH, act: helm.act });
+    if (helm) Art.text(ctx, helm.label, x + w - 14, y + 8, { color: helm.col, align: 'right', scale: 2, shadow: 'dark' });
+    Art.text(ctx, Viewport.clipText(me().name + ' (YOU)', helm ? Math.max(6, cpl - helm.label.length - 1) : cpl), x + 16, y + 8, { color: 'brass', scale: 2, shadow: 'dark' });
     Art.text(ctx, Viewport.clipText(myShipLine(), cpl), x + 16, y + 30, { color: 'bone', scale: 2, shadow: 'dark' });
     if (port && v && v.firstMate) Art.text(ctx, Viewport.clipText('MATE ' + v.firstMate.name, cpl), x + 16, y + 54, { color: 'steel', scale: 2, shadow: 'dark' });
     y += capH + gap;

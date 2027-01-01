@@ -1,5 +1,5 @@
 /* Keg Lords — offline service worker (cache first for the game shell; Supabase traffic is never cached) */
-var CACHE = 'keg-lords-v271';
+var CACHE = 'keg-lords-v272';
 /* v192: precache only the code shell (index.html, manifest, icons, every script the shell runs,
    ~3 MB) so a new version installs and takes over in seconds on a phone. Every image, sprite,
    chart and cutscene painting is cached by the fetch handler on first view. */
@@ -30,6 +30,8 @@ var ASSETS = [
   'js/raster-islands.js',
   'js/world.js',
   'js/ambient.js',
+  'js/live.js',
+  'js/helm.js',
   'js/crew.js',
   'js/expedition.js',
   'js/cosmetics.js',

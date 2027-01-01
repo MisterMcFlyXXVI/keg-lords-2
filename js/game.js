@@ -662,6 +662,12 @@
       case 'rest': tavernRest(); break;
       case 'sign': signVoyage(); break;
       case 'cancelcourse': cancelCourseTap(); break;
+      case 'shiplock': Crew.setCourseLock(!Crew.courseLocked()); Chiptune.sfx('ui'); break;
+      case 'guestcancel':
+        if (!G.cancelArm || Date.now() - G.cancelArm > 4000) { G.cancelArm = Date.now(); addToast('TAP AGAIN TO CANCEL THE COURSE', 'gold'); break; }
+        G.cancelArm = 0;
+        Crew.guestCancel().then(function () { addToast('COURSE CANCELLED', 'gold'); }, function (e) { addToast(e.message, 'red'); });
+        break;
       case 'battle': openBattle(h.owner || null); break;
       case 'battle2': openBattle(h.owner); break;
       case 'stage': openStage(); break;
@@ -820,8 +826,16 @@
     if (myVoyage && myVoyage.status === 'under_attack') { openBattle(null); return; }
     doAction();
   }
+  /* one helm to a ship: a crewmate takes it when free; the captain waits while a crewmate holds it */
+  function helmRefused() {
+    if (!window.Helm || G.state !== 'play' || G.mode !== 'sail') return false;
+    var why = captainShip() ? Helm.take() : (Helm.holder() ? Helm.holder() + ' HAS THE HELM' : '');
+    if (!why) { if (captainShip() && G.sloop.sail === 0) addToast('YOU HAVE THE HELM', 'gold'); return false; }
+    Chiptune.sfx('error'); addToast(why, 'grey');
+    return true;
+  }
   function pressB() {
-    if (G.state === 'play' && G.mode === 'sail' && captainShip()) { Chiptune.sfx('error'); addToast('THE CAPTAIN HAS THE HELM', 'grey'); return; }
+    if (helmRefused()) return;
     if (modalOpen()) return;
     ensureAudio();
     if (cutsceneNow()) { Intro.skipCut(); return; }
@@ -1055,7 +1069,7 @@
     var joining = ask.act === 'shipjoin';
     (joining ? Crew.joinShip(ask.owner) : Crew.leaveShip()).then(function () {
       G.shipAsk = null;
-      if (joining) { toSeaDog(); G.mode = 'sail'; G.state = 'play'; addToast('ABOARD. THE CAPTAIN HAS THE HELM', 'gold'); }
+      if (joining) { toSeaDog(); G.mode = 'sail'; G.state = 'play'; addToast('ABOARD. PRESS SAILS TO TAKE A FREE HELM', 'gold'); }
       Chiptune.sfx('map');
     }, function (e) { G.shipAsk = null; Chiptune.sfx('error'); addToast(e.message, 'red'); });
   }
@@ -1075,8 +1089,9 @@
       var p = (at - v.startedAt) / Math.max(1, v.arrivalAt - v.startedAt);
       to = Expedition.locate(v, Math.max(0, Math.min(1, p)));
     }
-    /* an absent captain's last report is stale: trust the voyage */
-    if (!to) to = f.away ? (v && v.destPoint) : (f.ship || (v && v.destPoint));
+    /* an absent captain's last report is stale: trust the voyage, or where the crew last left her */
+    var parked = f.ship && f.ship.parked && (!v || v.status === 'done') ? f.ship : null;
+    if (!to) to = f.away ? (parked || (v && v.destPoint)) : (f.ship || (v && v.destPoint));
     if (to && typeof to.x === 'number') {
       var far = Math.hypot(to.x - s.x, to.y - s.y) > 600, k = far ? 1 : Math.min(1, dt * 3);
       var dx = (to.x - s.x) * k, dy = (to.y - s.y) * k;
@@ -1255,7 +1270,8 @@
        frame 0 -> 1 -> 2, the sloop glides out, and the camera pulls off the pier */
     var castoff = window.Intro && Intro.castoffInput ? Intro.castoffInput(dt, G) : false;
     if (castoff) { up = down = left = right = false; }
-    if (!followCaptain(dt)) updateSail(dt, up, down, left, right);
+    if (!(window.Helm && Helm.follow(G.sloop, Math.min(1, dt * 8))) &&
+        ((window.Helm && Helm.mine()) || !followCaptain(dt))) updateSail(dt, up, down, left, right);
 
     /* target island label + regional sea */
     var is = currentIsland();

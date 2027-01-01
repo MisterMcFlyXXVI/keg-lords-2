@@ -442,6 +442,19 @@
         S.voyage = p.voyage;
         notify('YOUR CREW SET SAIL FOR ' + S.voyage.toName, 'gold');
       }
+    } else if (ev.kind === 'cancel') {
+      if (p.captain === S.me.id && S.voyage && S.voyage.id === p.voyage && S.voyage.status === 'sailing') {
+        clearVoyageMirror(); S.voyage = null;
+        /* furl her, or the captain's set sails would keep the wheel in their hands */
+        if (window.Game && Game.g) { Game.g.sloop.sail = 0; Game.g.sloop.speed = 0; }
+        notify('YOUR CREW CANCELLED THE COURSE', 'gold');
+      }
+    } else if (ev.kind === 'parked') {
+      /* a crewmate sailed her while I was away: she is where they left her */
+      if (p.captain === S.me.id && (!S.voyage || S.voyage.status === 'done') && window.Game && Game.g) {
+        Game.g.sloop.x = p.x; Game.g.sloop.y = p.y; Game.g.sloop.angle = +p.angle || 0;
+        if (Game.g.cam) { Game.g.cam.x = p.x; Game.g.cam.y = p.y; }
+      }
     } else if (ev.kind === 'mate_board') {
       var v = S.voyage;
       if (p.owner === S.me.id && v && v.id === p.voyage_id && p.mate && (!v.firstMate || v.firstMate.id === p.mate.id)) {
@@ -514,9 +527,10 @@
     } catch (e) { }
     if (S.boarding) ship = null;
     NET.pubBusy = true;
-    Cloud.patch('kl_world_members?world_id=eq.' + S.worldId + '&user_id=eq.' + Cloud.userId(), {
-      voyage: snap, ship: ship, cosmetics: publicCos(), pirate_name: S.me.name, updated_at: new Date().toISOString()
-    }).catch(function () { NET.lastPub = ''; }).then(function () {
+    var row = { voyage: snap, ship: ship, cosmetics: publicCos(), pirate_name: S.me.name, updated_at: new Date().toISOString() };
+    /* only sent once used, so a crew without the helm update keeps publishing */
+    if (typeof S.courseLock === 'boolean') row.course_lock = S.courseLock;
+    Cloud.patch('kl_world_members?world_id=eq.' + S.worldId + '&user_id=eq.' + Cloud.userId(), row).catch(function () { NET.lastPub = ''; }).then(function () {
       NET.pubBusy = false;
       if (NET.pubAgain) { NET.pubAgain = false; publish(true); }
     });
@@ -531,6 +545,7 @@
       var f = friendById(m.user_id) || { id: m.user_id };
       f.real = true; f.name = m.name || 'PIRATE'; f.cosmetics = m.cosmetics || {}; f.ship = m.ship || null;
       f.aboard = m.aboard || null;
+      f.locked = !!m.locked;
       var seen = Date.parse(m.updated_at);
       f.away = !!(serverNow && seen && serverNow - seen > AWAY_MS);
       var snap = m.voyage;
@@ -580,9 +595,26 @@
   function guestCourseBlock() {
     var f = S.boarding && friendById(S.boarding.owner);
     if (!f) return 'NOT ABOARD A SHIP';
-    if (!f.away) return 'THE CAPTAIN SETS THE COURSE';
+    if (f.locked) return 'THE CAPTAIN LOCKED THE COURSE';
+    if (window.Helm && Helm.holder()) return Helm.holder() + ' HAS THE HELM';
     if (f.voyage && f.voyage.status !== 'done') return 'SHE IS STILL UNDERWAY';
     return '';
+  }
+  function guestCancel() {
+    var f = S.boarding && friendById(S.boarding.owner), v = f && f.voyage;
+    if (!v || v.status !== 'sailing') return Promise.reject(new Error('NO COURSE TO CANCEL'));
+    return Cloud.rpc('kl_guest_cancel', { p_world: S.worldId, p_captain: f.id, p_voyage: v.id }).then(function () {
+      f.voyage = null;
+      logLine('YOU CANCELLED THE COURSE TO ' + v.toName + '.');
+      save(); emit(); poll();
+    }, function (e) { throw new Error(shipError(e)); });
+  }
+  /* the captain's lock: nobody else sets or cancels the course, or takes the wheel */
+  function courseLocked() { return !!S.courseLock; }
+  function setCourseLock(on) {
+    S.courseLock = !!on;
+    logLine(on ? 'COURSE LOCKED: ONLY YOU SAIL HER.' : 'COURSE UNLOCKED: THE CREW MAY SAIL HER.');
+    save(); emit(); publish(true);
   }
   /* `chart` plots the water route (Expedition owns the map) */
   function guestCourse(fromId, toId, chart) {
@@ -638,6 +670,7 @@
     var why = String((e && e.message) || '');
     if (/SHIP_FULL/.test(why)) return 'THAT SHIP IS FULL';
     if (/CAPTAIN_IS_A_GUEST/.test(why)) return 'THEY ARE ABOARD ANOTHER SHIP';
+    if (/COURSE_LOCKED/.test(why)) return 'THE CAPTAIN LOCKED THE COURSE';
     if (/kl_board_ship|kl_leave_ship|schema cache|HTTP 404/i.test(why)) return 'SHIP JOINING IS NOT SWITCHED ON YET';
     return 'COULD NOT REACH THE CREW. TRY AGAIN';
   }
@@ -1544,7 +1577,7 @@
     damage: damage, repair: repair, hullDamage: hullDamage,
     sosList: sosList, speedBonus: speedBonus, voyageDuration: voyageDuration,
     friends: function () { return S.friends; }, friendVoyages: friendVoyages,
-    joinShip: joinShip, crewAboard: crewAboard, leaveShip: leaveShip, guestCourse: guestCourse, guestCourseBlock: guestCourseBlock, waitingForCrew: waitingForCrew, berthsFor: berthsFor, guestsOf: guestsOf, onAshore: onAshore, boarding: function () { return S.boarding; },
+    joinShip: joinShip, crewAboard: crewAboard, guestCancel: guestCancel, courseLocked: courseLocked, setCourseLock: setCourseLock, leaveShip: leaveShip, guestCourse: guestCourse, guestCourseBlock: guestCourseBlock, waitingForCrew: waitingForCrew, berthsFor: berthsFor, guestsOf: guestsOf, onAshore: onAshore, boarding: function () { return S.boarding; },
     assignedMate: assignedMate, applyTailwind: applyTailwind,
     unlockNextTier: unlockNextTier, buyKit: buyKit, buyRestore: buyRestore,
     log: function () { return S.log; }, logLine: logLine,

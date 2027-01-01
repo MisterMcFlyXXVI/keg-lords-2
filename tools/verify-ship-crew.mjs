@@ -42,6 +42,7 @@ function crewServer() {
     const me = members[uid];
     if (p === '/rest/v1/kl_world_members' && m === 'PATCH') {
       Object.assign(me, { voyage: body.voyage, ship: body.ship, cosmetics: body.cosmetics, name: body.pirate_name, updated_at: new Date().toISOString() });
+      if ('course_lock' in body) me.locked = body.course_lock;
       away.delete(uid);
       return send([]);
     }
@@ -87,10 +88,26 @@ function crewServer() {
     }
     if (p === '/rest/v1/rpc/kl_guest_course') {
       const cap = members[body.p_captain];
-      if (!away.has(body.p_captain)) return send({ message: 'CAPTAIN_ABOARD' }, 400);
+      if (cap.locked) return send({ message: 'COURSE_LOCKED' }, 400);
       if (cap.voyage && cap.voyage.status !== 'done') return send({ message: 'UNDERWAY' }, 400);
       cap.voyage = body.p_voyage;
       events.push({ id: ++seq, client_uid: 'course-' + seq, user_id: uid, kind: 'course', name: cap.name, payload: { captain: body.p_captain, voyage: body.p_voyage } });
+      return send({ ok: true });
+    }
+    if (p === '/rest/v1/rpc/kl_guest_cancel') {
+      const cap = members[body.p_captain];
+      if (cap.locked) return send({ message: 'COURSE_LOCKED' }, 400);
+      if (!cap.voyage || cap.voyage.id !== body.p_voyage || cap.voyage.status !== 'sailing') return send({ ok: false });
+      cap.voyage = null;
+      events.push({ id: ++seq, client_uid: 'cancel-' + seq, user_id: uid, kind: 'cancel', name: cap.name, payload: { captain: body.p_captain, voyage: body.p_voyage } });
+      return send({ ok: true });
+    }
+    if (p === '/rest/v1/rpc/kl_helm_park') {
+      const cap = members[body.p_captain];
+      if (cap.locked || !away.has(body.p_captain)) return send({ ok: false });
+      const spot = { x: body.p_x, y: body.p_y, angle: body.p_angle, parked: Date.now() };
+      cap.ship = { ...cap.ship, ...spot };
+      events.push({ id: ++seq, client_uid: 'park-' + seq, user_id: uid, kind: 'parked', name: cap.name, payload: { captain: body.p_captain, ...spot } });
       return send({ ok: true });
     }
     if (p === '/rest/v1/rpc/kl_hoard_add') { world.hoard += body.p_n; return send({ world }); }
@@ -105,7 +122,19 @@ function crewServer() {
     if (p === '/rest/v1/rpc/kl_leave_ship') { me.aboard = null; return send({ ok: true }); }
     return send(m === 'GET' ? [] : {});
   };
-  return { handler, members, events, away, battles };
+  /* stand-in for the live channel: whatever one phone broadcasts, the others in the room hear */
+  const rooms = {};
+  const socket = (ws) => {
+    let topic = '';
+    ws.onMessage((raw) => {
+      const m = JSON.parse(raw);
+      if (m.event === 'phx_join') { topic = m.topic; (rooms[topic] = rooms[topic] || new Set()).add(ws); ws.send(JSON.stringify({ topic, event: 'phx_reply', ref: m.ref, payload: { status: 'ok' } })); }
+      else if (m.event === 'broadcast') for (const o of rooms[m.topic] || []) if (o !== ws) o.send(JSON.stringify({ topic: m.topic, event: 'broadcast', payload: m.payload }));
+    });
+    ws.onClose(() => rooms[topic]?.delete(ws));
+  };
+  const wire = async (pg, uid) => { await pg.route(/supabase\.co/, handler(uid)); await pg.routeWebSocket(/supabase\.co\/realtime/, socket); };
+  return { wire, members, events, away, battles };
 }
 
 for (const v of [{ n: '390x844', width: 390, height: 844 }, { n: '844x390', width: 844, height: 390 }]) {
@@ -119,7 +148,7 @@ for (const v of [{ n: '390x844', width: 390, height: 844 }, { n: '844x390', widt
     const pg = await ctx.newPage();
     pg.on('pageerror', (e) => errors.push(uid + ' page: ' + e.message));
     pg.on('console', (m) => { if (m.type() === 'error' && !/status of 400/.test(m.text())) errors.push(uid + ' ' + m.text()); });
-    await pg.route(/supabase\.co/, srv.handler(uid));
+    await srv.wire(pg, uid);
     await pg.goto(BASE);
     await pg.waitForFunction(() => window.Game && Game.g && Game.g.state === 'title' && window.Crew && Crew.inWorld(), null, { timeout: 30000 });
     await pg.evaluate((uid) => { Crew.rename(uid); Game.g.state = 'play'; Game.g.mode = 'sail'; if (window.Intro && Intro.active && Intro.active()) Intro.skip(); }, uid);
@@ -179,7 +208,7 @@ for (const v of [{ n: '390x844', width: 390, height: 844 }, { n: '844x390', widt
   ok('and I stay aboard', await mate.evaluate(() => Crew.boarding()?.owner === 'cap'));
 
   const cap2 = await cap.context().newPage();
-  await cap2.route(/supabase\.co/, srv.handler('cap'));
+  await srv.wire(cap2, 'cap');
   await cap2.goto(BASE);
   await cap2.waitForFunction(() => window.Crew && Crew.inWorld() && Crew.guestsOf(Crew.S.me.id).length === 1, null, { timeout: 30000 });
   const before = await mate.evaluate(() => Crew.personal());
@@ -189,7 +218,7 @@ for (const v of [{ n: '390x844', width: 390, height: 844 }, { n: '844x390', widt
   const res = await cap2.evaluate(() => { const p = Crew.personal(), r = Crew.turnIn(1000, 1, 0, 'merchant'); return { r, got: Crew.personal() - p }; });
   await cap2.waitForTimeout(2500);
   mate = await mateCtx.newPage();
-  await mate.route(/supabase\.co/, srv.handler('mate'));
+  await srv.wire(mate, 'mate');
   await mate.goto(BASE);
   await mate.waitForFunction((b) => window.Crew && Crew.inWorld && Crew.inWorld() && Crew.personal() > b, before, { timeout: 30000 }).catch(() => { });
   const got = (await mate.evaluate(() => Crew.personal())) - before;
@@ -216,7 +245,7 @@ for (const v of [{ n: '390x844', width: 390, height: 844 }, { n: '844x390', widt
   ok('and the ship sails it', Math.hypot(i.x - h.x, i.y - h.y) > 30, JSON.stringify({ h, i }));
 
   const cap3 = await cap.context().newPage();
-  await cap3.route(/supabase\.co/, srv.handler('cap'));
+  await srv.wire(cap3, 'cap');
   await cap3.goto(BASE);
   await cap3.waitForFunction(() => window.Crew && Crew.inWorld && Crew.inWorld() && !Crew.waitingForCrew(), null, { timeout: 30000 });
   await cap3.waitForTimeout(4000);
@@ -264,14 +293,65 @@ for (const v of [{ n: '390x844', width: 390, height: 844 }, { n: '844x390', widt
   const holdCount = await mate.evaluate(() => (Crew.friendById('cap').voyage.cargo || []).length);
   Object.assign(srv.battles[0], { status: 'resolved', result: 'win', boss_hp: 0 });
   const cap4 = await cap.context().newPage();
-  await cap4.route(/supabase\.co/, srv.handler('cap'));
+  await srv.wire(cap4, 'cap');
   srv.away.delete('cap');
   await cap4.goto(BASE);
   await cap4.waitForFunction(() => window.Crew && Crew.inWorld && Crew.inWorld() && !Crew.waitingForCrew(), null, { timeout: 30000 });
   await cap4.waitForTimeout(5000);
   const won = await cap4.evaluate(() => { const v = Crew.voyage(); return v && { status: v.status, cleared: v.encounter.cleared, cargo: v.cargo.length }; });
   ok('the returning captain gets the win and the bonus loot', won && won.status === 'sailing' && won.cleared && won.cargo === holdCount + 1, JSON.stringify({ holdCount, won }));
-  await cap4.close();
+  /* ---- the course lock and the shared helm, captain and guest both playing */
+  const sea = (pg) => pg.evaluate(() => { Game.g.state = 'play'; Game.g.mode = 'sail'; });
+  const crew = (pg) => pg.evaluate(() => { Game.g.state = 'crew'; });
+  await crew(cap4); await wait(400);
+  const lockBtn = await tapAct(cap4, 'shiplock');
+  ok('the captain can lock the course', !!lockBtn && lockBtn.h >= 44 && await cap4.evaluate(() => Crew.courseLocked()), JSON.stringify(lockBtn));
+  await shot(cap4, 'captain-locked');
+  await mate.waitForTimeout(5000);
+  await crew(mate); await mate.waitForTimeout(400);
+  await shot(mate, 'guest-locked');
+  ok('a locked course cannot be cancelled by the crew', await mate.evaluate(() => Crew.guestCancel().then(() => false, (e) => e.message === 'THE CAPTAIN LOCKED THE COURSE')) && !!srv.members.cap.voyage);
+  await tapAct(cap4, 'shiplock'); await mate.waitForTimeout(5000);
+  await shot(mate, 'guest-unlocked');
+  await tapAct(mate, 'guestcancel'); const armed = !!srv.members.cap.voyage;
+  await tapAct(mate, 'guestcancel'); await mate.waitForTimeout(6000);
+  ok('unlocked, a guest cancels with two taps', armed && await cap4.evaluate(() => !Crew.voyage()), JSON.stringify({ armed, left: srv.members.cap.voyage && srv.members.cap.voyage.status }));
+
+  await sea(mate); await sea(cap4); await mate.waitForTimeout(1500);
+  const s0 = await pos(mate);
+  await mate.keyboard.press('x'); await mate.waitForTimeout(3000);
+  const s1 = await pos(mate), s2 = await pos(cap4);
+  ok('a guest takes a free helm and sails her', await mate.evaluate(() => Helm.mine()) && Math.hypot(s1.x - s0.x, s1.y - s0.y) > 20, JSON.stringify({ s0, s1 }));
+  ok('the captain\'s screen follows the guest at the wheel', Math.hypot(s1.x - s2.x, s1.y - s2.y) < 60, JSON.stringify({ s1, s2 }));
+  await cap4.keyboard.press('x'); await cap4.waitForTimeout(300);
+  ok('one helm: the captain waits while a crewmate holds it', await cap4.evaluate(() => Helm.holder() === 'MATE' && Game.g.sloop.sail === 0), JSON.stringify([await cap4.evaluate(() => [Helm.holder(), Game.g.sloop.sail, Game.g.state, Game.g.mode, Crew.voyage() && Crew.voyage().status]), await mate.evaluate(() => [Helm.mine(), Game.g.sloop.sail, Game.g.state])]));
+  await shot(mate, 'guest-helm');
+  await mate.evaluate(() => { Game.g.sloop.sail = 0; Game.g.sloop.speed = 0; }); await mate.waitForTimeout(8000);
+  ok('furled and left alone, the helm comes free', await mate.evaluate(() => !Helm.mine()) && await cap4.evaluate(() => !Helm.holder()));
+  await cap4.keyboard.press('x'); await cap4.waitForTimeout(1000);
+  await mate.keyboard.press('x'); await mate.waitForTimeout(500);
+  ok('and the captain then has it to themselves', await mate.evaluate(() => !Helm.mine() && Helm.holder() === 'CAP'));
+  await cap4.evaluate(() => { Game.g.sloop.sail = 0; Game.g.sloop.speed = 0; }); await mate.waitForTimeout(3500);
+  await mate.keyboard.press('x'); await mate.waitForTimeout(800);
+  await crew(cap4); await wait(300); await tapAct(cap4, 'shiplock'); await mate.waitForTimeout(6000);
+  ok('locking takes the helm back', await mate.evaluate(() => !Helm.mine() && Helm.take() === 'THE CAPTAIN LOCKED THE COURSE'));
+  await tapAct(cap4, 'shiplock'); await mate.waitForTimeout(5000);
+
+  /* ---- steering while the captain is away leaves her where the crew put her */
+  await sea(cap4);
+  await cap4.close(); srv.away.add('cap'); await mate.waitForTimeout(5000);
+  await mate.keyboard.press('x'); await mate.waitForTimeout(6500);
+  await mate.evaluate(() => { Game.g.sloop.sail = 0; Game.g.sloop.speed = 0; }); await mate.waitForTimeout(8000);
+  const spot = srv.members.cap.ship, held = await pos(mate);
+  ok('the ship stays where the crew left her', !!spot?.parked && Math.hypot(spot.x - held.x, spot.y - held.y) < 40, JSON.stringify({ spot, held }));
+  const cap5 = await cap.context().newPage();
+  await srv.wire(cap5, 'cap'); srv.away.delete('cap');
+  await cap5.goto(BASE);
+  await cap5.waitForFunction(() => window.Crew && Crew.inWorld && Crew.inWorld() && !Crew.waitingForCrew(), null, { timeout: 30000 });
+  await cap5.waitForTimeout(3000);
+  const home = await pos(cap5);
+  ok('the returning captain finds her there', Math.hypot(home.x - spot.x, home.y - spot.y) < 60, JSON.stringify({ spot, home }));
+  await cap5.close();
 
   await mate.evaluate(() => { Game.g.state = 'crew'; });
   await tapAct(mate, 'shipleave', 'cap');

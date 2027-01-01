@@ -3,7 +3,7 @@
 **Play:** https://keg-lords.vercel.app (iPhone: open in Safari, Share, Add to Home Screen, then play from that icon).
 This is a small trusted-friends beta. Things will be rough, and your feedback is the point.
 
-## Get the latest build (v271 or newer)
+## Get the latest build (v272 or newer)
 1. Open the game while online and wait about 10 seconds.
 2. If **NEW CHARTS ASHORE** appears, tap **UPDATE NOW**.
 3. If it does not, swipe the app closed, reopen it, wait, then close and reopen once more.
@@ -34,6 +34,8 @@ This is a small trusted-friends beta. Things will be rough, and your feedback is
 6. Sail together: open **CREW ROSTER**, tap a crewmate with a free berth, then **JOIN**. Your voyage is cancelled and you ride their ship until you tap **LEAVE**. A sloop takes 1 guest, a brigantine 2, a galleon 3. Everyone aboard is paid the same as sailing alone, even if their game is closed.
 7. Captain closes the game: after about a minute, the haul is banked and everyone is paid when the ship arrives, and a guest can pick the next island on the chart. The captain gets their share and the ship's new spot on reopening.
 8. Sea fights aboard: when the SOS shows, each of you taps it and picks a station. The enemy is tougher with more fighters. If nobody fights for 10 minutes, the ship slips away with no reward and no loss.
+9. One helm: when no course is set, press sails to take a free helm; furl and leave it for a few seconds to give it up.
+10. Course lock: a captain with guests taps their own card in the crew list to lock. Guests then cannot set or cancel the course or take the helm.
 
 ## Known rough edges
 - iPhone Safari can hold an old build; see the steps above.
