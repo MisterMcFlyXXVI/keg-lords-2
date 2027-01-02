@@ -319,6 +319,15 @@
     };
   }
 
+  /* an island fight pays everyone aboard, whether they fought or not; `fought` were paid on the spot */
+  function shareFight(fought, each) {
+    var owner = S.boarding ? S.boarding.owner : S.me.id;
+    if (!inWorld() || each <= 0) return;
+    var to = [owner].concat(guestsOf(owner).map(function (f) { return f.id; }))
+      .filter(function (id, i, all) { return id !== S.me.id && fought.indexOf(id) < 0 && all.indexOf(id) === i; });
+    if (to.length) postEvent('share', { to: to, each: each, key: Cloud.uuid() });
+  }
+
   /* One 60 / 40 payout for every non-voyage turn-in (trails, secrets, fish, tales, legend, flag retirement).
      Personal gets the rounded 60%, the Crew Hoard gets the exact remainder, so the two always sum to the total. */
   function payout(total, why) {
@@ -501,9 +510,20 @@
     c.ship = S.me.ship;
     return c;
   }
+  /* what turnIn adds for this pirate, apart from crew size and one-off toasts */
+  function payBonus(faction) {
+    var m = S.kit.range ? 1.02 : 1;
+    try {
+      if (window.Extras && Extras.guildPerk) m *= Extras.guildPerk(faction || 'hoarders');
+      if (window.Restoration) m *= 1 + Restoration.voyBonus();
+      if (window.Emissary && Emissary.payMult) m *= Emissary.payMult();
+    } catch (e) { }
+    return +m.toFixed(3);
+  }
   function snapshotOf(v) {
     var o = {};
     for (var k in v) if (k !== 'boss' && k !== 'defenders' && k !== 'battle' && k !== 'stowed') o[k] = v[k];
+    o.payMult = payBonus(v.faction);
     return o;
   }
   /* one snapshot upload at a time: a slow older PATCH can never land after a newer one */
@@ -521,6 +541,7 @@
       ship = {
         x: Math.round(g.x), y: Math.round(g.y), angle: +(+g.angle).toFixed(2),
         voyageOrigin: vv ? vv.voyageOrigin : null, voyageDest: vv ? vv.voyageDest : null,
+        payMult: payBonus('hoarders'),
         voyageStartMs: vv ? vv.voyageStartMs : null, voyageEtaMs: vv ? vv.voyageEtaMs : null,
         sailTrim: vv ? (vv.sailTrim || 0) : 0, passiveCatchLog: vv ? (vv.passiveCatchLog || []) : []
       };
@@ -580,7 +601,8 @@
     var tier = v.faction === 'merchant' ? 1 : 2, count = 2 + (v.stageDone ? 1 : 0);   /* the guest aboard counts as mate */
     var chests = (v.cargo || []).map(function (c) { return c.tier | 0; });
     if (v.status === 'sailing') for (var i = 0; i < count; i++) chests.push(Math.min(3, tier + (i === count - 1 && count > 2 ? 1 : 0)));
-    return chests.slice(0, 5).reduce(function (sum, t) { return sum + CHEST_VALUE[Math.max(0, Math.min(3, t))]; }, 0);
+    var base = chests.slice(0, 5).reduce(function (sum, t) { return sum + CHEST_VALUE[Math.max(0, Math.min(3, t))]; }, 0);
+    return Math.round(base * clamp(+v.payMult || 1, 1, 2));
   }
   function bankForCaptain() {
     var f = S.boarding && friendById(S.boarding.owner), v = f && f.voyage;
@@ -622,10 +644,10 @@
     var from = islandById(fromId), to = islandById(toId);
     if (guestCourseBlock() || !from || !to) return Promise.reject(new Error(guestCourseBlock() || 'NO SUCH ISLAND'));
     var v = makeVoyage(from, to, ['hoarders', 'souls', 'merchant'][(S.log.length) % 3]);
-    v.encounter = null;                       /* nobody hunts a ship whose captain is ashore */
     v.durationMs = voyageDuration(from, to);
     v.arrivalAt = now() + v.durationMs; v.voyageEtaMs = v.arrivalAt; v.voyageStartMs = v.startedAt;
     v.voyageOrigin = from.id; v.voyageDest = to.id;
+    v.payMult = (f.ship && +f.ship.payMult) || 1;     /* the captain's own bonuses, as they last sent them */
     if (!chart(v)) return Promise.reject(new Error('NO CLEAR WATER COURSE TO ' + to.name));
     return Cloud.rpc('kl_guest_course', { p_world: S.worldId, p_captain: f.id, p_voyage: v }).then(function () {
       f.voyage = v;
@@ -1577,7 +1599,7 @@
     damage: damage, repair: repair, hullDamage: hullDamage,
     sosList: sosList, speedBonus: speedBonus, voyageDuration: voyageDuration,
     friends: function () { return S.friends; }, friendVoyages: friendVoyages,
-    joinShip: joinShip, crewAboard: crewAboard, guestCancel: guestCancel, courseLocked: courseLocked, setCourseLock: setCourseLock, leaveShip: leaveShip, guestCourse: guestCourse, guestCourseBlock: guestCourseBlock, waitingForCrew: waitingForCrew, berthsFor: berthsFor, guestsOf: guestsOf, onAshore: onAshore, boarding: function () { return S.boarding; },
+    joinShip: joinShip, crewAboard: crewAboard, shareFight: shareFight, guestCancel: guestCancel, courseLocked: courseLocked, setCourseLock: setCourseLock, leaveShip: leaveShip, guestCourse: guestCourse, guestCourseBlock: guestCourseBlock, waitingForCrew: waitingForCrew, berthsFor: berthsFor, guestsOf: guestsOf, onAshore: onAshore, boarding: function () { return S.boarding; },
     assignedMate: assignedMate, applyTailwind: applyTailwind,
     unlockNextTier: unlockNextTier, buyKit: buyKit, buyRestore: buyRestore,
     log: function () { return S.log; }, logLine: logLine,

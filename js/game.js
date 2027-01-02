@@ -1375,7 +1375,9 @@
     var steer = (right ? 1 : 0) - (left ? 1 : 0);
     if (window.Curse) steer += Curse.sway();
     /* the hull class sets the top speed and how hard she answers the wheel */
-    var CL = window.Cosmetics ? Cosmetics.shipClass() : { speed: 1, accel: 1, turn: 1 };
+    /* at a crewmate's wheel she handles like their hull, not mine */
+    var host = captainShip(), klass = host && host.cosmetics && host.cosmetics.ship && host.cosmetics.ship.klass;
+    var CL = window.Cosmetics ? Cosmetics.shipClass(host ? klass || 'sloop' : null) : { speed: 1, accel: 1, turn: 1 };
     /* the breeze veers in slow, readable steps: a new heading every 20-32 s, easing at ~3 deg/s */
     if (typeof G.windTarget !== 'number') G.windTarget = G.wind || 0.7;
     if (typeof G.windTurnT !== 'number') G.windTurnT = 14;

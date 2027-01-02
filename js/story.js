@@ -2135,5 +2135,16 @@
       aDone: TD.done > 0 ? 'CLAIM' : 'RETRY'
     });
   };
-  window.Story = { drawLog: drawLog, drawLogMobile: drawLogMobile, st: st, chapter: chapter, frags: frags, openTales: function () { if (window.Extras) Extras.open('talltales'); }, talesUnlocked: talesUnlocked, TALL: TALL, taleRec: taleRec };
+  /* a story boss beaten on a crewmate's ship counts only if I had reached that fight myself */
+  function coopCredit(boss) {
+    if (boss === 'THE CURSE-FORGED GOLD HOARDER' && st().ch === 3 && !st().won) { win(); return true; }
+    if (boss !== 'LORD BRINEWAKE' || !talesUnlocked()) return false;
+    return TALE_ORDER.some(function (tid) {
+      var leg = taleLeg(tid);
+      if (!leg || leg.type !== 'duel') return false;
+      TT.tale = tid; taleLegDone(); TT.tale = null; TT.view = 'list';
+      return true;
+    });
+  }
+  window.Story = { coopCredit: coopCredit, drawLog: drawLog, drawLogMobile: drawLogMobile, st: st, chapter: chapter, frags: frags, openTales: function () { if (window.Extras) Extras.open('talltales'); }, talesUnlocked: talesUnlocked, TALL: TALL, taleRec: taleRec };
 })();

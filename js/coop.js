@@ -25,11 +25,11 @@
   }
 
   /* ---------------- called by the arena ---------------- */
-  /* every captain fight (not a beast hunt) opened on a shared ship is open to the crew */
+  /* every captain fight and beast hunt opened on a shared ship is open to the crew */
   function opened(A) {
     if (pending) { guest = pending; pending = null; guest.A = A; A.coop = 'guest'; return; }
     host = guest = null;
-    if (!A.hunt && crewed()) { host = { fid: me().id + ':' + now(), A: A, at: now(), base: 0, allies: {}, targetAt: 0, target: null }; A.coop = 'host'; }
+    if (crewed()) { host = { fid: me().id + ':' + now(), A: A, at: now(), base: 0, allies: {}, targetAt: 0, target: null }; A.coop = 'host'; }
   }
   /* whom the boss aims at: one standing pirate for a few seconds, then another */
   function target(A) {
@@ -52,6 +52,28 @@
     if (host && !up) return false;
     A.hero.down = true; A.hero.revive = 0;
     return true;
+  }
+
+  /* ---------------- pay and progress ---------------- */
+  var FIGHT_BONUS = 0.25;   /* on top of the reward, for pirates who fought together */
+  function bonusOf(reward) { return Math.round(reward * FIGHT_BONUS); }
+  /* the host is paid by whatever started the fight; the rest of the ship is paid here, once */
+  function payCrew(A) {
+    if (!host || host.A !== A || host.paid || !A.hit) return;
+    host.paid = true;
+    var reward = Math.max(0, Math.round(A.paid || A.reward || 0)), fought = Object.keys(host.allies);
+    if (fought.length && bonusOf(reward) > 0) {
+      Crew.addPersonal(bonusOf(reward));
+      if (window.Game && Game.toast) Game.toast('CREW FIGHT BONUS +' + bonusOf(reward) + 'g', 'gold');
+    }
+    if (Crew.shareFight) Crew.shareFight(fought, reward);
+  }
+  /* a joiner's own story and guild move on only where they had reached that same fight */
+  function credit(d) {
+    try {
+      if (window.Story && Story.coopCredit) Story.coopCredit(String(d.boss));
+      if (d.boss === 'THE DUNGEON CAPTAIN' && window.Extras && Extras.guildXp) Extras.guildXp('souls', 80);
+    } catch (e) { console.warn('[coop] credit failed', e); }
   }
 
   /* ---------------- incoming ---------------- */
@@ -122,7 +144,9 @@
       var b = A.boss;
       if (typeof b.tx === 'number') { var k = Math.min(1, dt * 12); b.x += (b.tx - b.x) * k; b.y += (b.ty - b.y) * k; }
       for (var i = 0; i < b.orbs.length; i++) { var o = b.orbs[i]; o.x = b.x + Math.cos(o.ang) * 46; o.y = b.y - 14 + Math.sin(o.ang) * 30; }
-      if (b.state === 'charge' && !h.down && Math.hypot(h.x - b.x, h.y - b.y) < 20 && b.charge) arena().coop.hurt(2, b.charge.ang, 'CHARGE');
+      /* the charge is judged here: a captain's carries an angle, a beast's a direction */
+      if (b.state === 'charge' && !h.down && b.charge && Math.hypot(h.x - b.x, h.y - b.y) < (A.hunt ? 18 : 20))
+        arena().coop.hurt(A.hunt ? 1 : 2, A.hunt ? Math.atan2(b.charge.y, b.charge.x) : b.charge.ang, 'CHARGE');
     }
   }
   function tick() {
@@ -132,6 +156,7 @@
     var s = session();
     if (!s || !s.A) return;
     var A = arena().state();
+    if (host && s.A.phase !== 'play' && s.A.hit) payCrew(s.A);
     if (A !== s.A || !live(A)) {
       if (host) Helm.send('f:s', { fid: host.fid, b: snapshot(s.A.boss), players: [], over: s.A.hit ? 'win' : 'lose' });
       host = guest = null;
@@ -146,7 +171,7 @@
       if (!crewed()) return;
       if (t - host.at < JOIN_MS && A.phase !== 'done' && t - (host.sentInvite || 0) > 900) {
         host.sentInvite = t;
-        Helm.send('f:invite', { fid: host.fid, from: me().name, variant: A.variant, region: A.region, biome: A.biome, floorId: A.floorId, boss: A.boss.name, tier: A.tier, lord: A.lord, reward: A.reward });
+        Helm.send('f:invite', { fid: host.fid, from: me().name, variant: A.variant, region: A.region, biome: A.biome, floorId: A.floorId, boss: A.boss.name, tier: A.tier, lord: A.lord, reward: A.reward, hunt: A.hunt });
       }
       if (allies().length) {
         var tele = A.tele.filter(function (tl) { return !tl.sent && !tl.second; });
@@ -211,8 +236,13 @@
       open: function () {
         var reward = Math.max(0, Math.min(400, d.reward | 0));
         Minigame.openBoss({
-          variant: d.variant, region: d.region, biome: d.biome, floorId: d.floorId, name: d.boss, tier: d.tier, lord: d.lord, reward: reward,
-          onWin: function () { Crew.addPersonal(reward); return reward; },
+          variant: d.variant, region: d.region, biome: d.biome, floorId: d.floorId, name: d.boss, hunt: d.hunt || null, tier: d.tier, lord: d.lord, reward: reward,
+          onWin: function () {
+            var paid = reward + bonusOf(reward);
+            Crew.addPersonal(paid);
+            credit(d);
+            return paid;
+          },
           onLose: function () { },
           onClose: function () { Extras.close(); }
         });

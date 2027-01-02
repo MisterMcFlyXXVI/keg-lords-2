@@ -2084,7 +2084,7 @@
     b.flash = Math.max(0, b.flash - dt); b.anim += dt; b.stT += dt;
     function move(dx, dy) { return stepFoe(b, dx, dy, [26, 28, 12]); }
     if (Math.abs(b.kx) + Math.abs(b.ky) > 0.2) { move(b.kx * dt, b.ky * dt); var kd = Math.pow(0.001, dt); b.kx *= kd; b.ky *= kd; }
-    var dx = h.x - b.x, dy = h.y - b.y, d = Math.hypot(dx, dy) || 1;
+    var aim = foeTarget(), dx = aim.x - b.x, dy = aim.y - b.y, d = Math.hypot(dx, dy) || 1;
     if (b.state !== 'charge') b.face = dx >= 0 ? 1 : -1;
     if (b.state === 'stagger') { b.stun -= dt; if (b.stun <= 0) { b.state = 'idle'; b.stagger = 0; b.stT = 0; b.cd = 0.5; } return; }
     if (b.state === 'idle') {
@@ -2100,8 +2100,8 @@
     } else if (b.stT >= 0.8) { b.state = 'idle'; b.stT = 0; b.cd = 0.9 + RND() * 0.7; }
   }
   function updateBoss(dt) {
-    if (A.hunt) { updateBeast(dt); return; }
     if (A.coop === 'guest') { A.boss.flash = Math.max(0, A.boss.flash - dt); A.boss.anim += dt; return; }
+    if (A.hunt) { updateBeast(dt); return; }
     var b = A.boss, h = foeTarget(), d = DANGER();
     b.flash = Math.max(0, b.flash - dt); b.weakT = Math.max(0, b.weakT - dt);
     if (b.reveal > 0) b.reveal = Math.max(0, b.reveal - dt * 0.4);

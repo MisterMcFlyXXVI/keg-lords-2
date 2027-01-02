@@ -241,7 +241,7 @@ for (const v of [{ n: '390x844', width: 390, height: 844 }, { n: '844x390', widt
   ok('standing by them revives them', !gs.down && gs.hero === 3, JSON.stringify(gs));
   await cap.evaluate(() => BossArena.arenaHit(999)); await mate.waitForTimeout(1500);
   hs = await arena(cap); gs = await arena(mate);
-  ok('victory reaches both, and the joiner is paid', hs.hit && gs.hit && gs.phase === 'done' && (await mate.evaluate(() => Crew.personal())) - gold0 === 100, JSON.stringify({ hs, gs, paid: (await mate.evaluate(() => Crew.personal())) - gold0 }));
+  ok('victory reaches both, and the joiner is paid', hs.hit && gs.hit && gs.phase === 'done' && (await mate.evaluate(() => Crew.personal())) - gold0 === 125, JSON.stringify({ hs, gs, paid: (await mate.evaluate(() => Crew.personal())) - gold0 }));
   for (const pg of [cap, mate]) await pg.evaluate(() => BossArena.dismiss());
   await mate.waitForTimeout(1500);
   /* a second fight, lost together */
@@ -254,6 +254,48 @@ for (const v of [{ n: '390x844', width: 390, height: 844 }, { n: '844x390', widt
   ok('with everyone down the fight is lost for both', hs.phase === 'done' && !hs.hit && gs.phase === 'done' && !gs.hit, JSON.stringify({ hs, gs }));
   for (const pg of [cap, mate]) await pg.evaluate(() => BossArena.dismiss());
   await mate.waitForTimeout(1500);
+  ok('a lost fight pays nobody', (await mate.evaluate(() => Crew.personal())) - gold0 === 125);
+
+  /* ---- aboard but not fighting: still paid */
+  const gold1 = await mate.evaluate(() => Crew.personal()), capGold = await cap.evaluate(() => Crew.personal());
+  await fight(cap); await shield(cap);
+  await mate.waitForSelector('#coopInvite', { timeout: 8000 }).catch(() => { });
+  await mate.locator('#coopInvite button', { hasText: 'NOT NOW' }).tap();
+  await cap.waitForTimeout(800); await cap.evaluate(() => BossArena.arenaHit(999));
+  await mate.waitForFunction((g) => Crew.personal() > g, gold1, { timeout: 20000 }).catch(() => { });
+  await mate.waitForTimeout(5000);
+  ok('crew who stay aboard are paid the reward, once', (await mate.evaluate(() => Crew.personal())) - gold1 === 100, String((await mate.evaluate(() => Crew.personal())) - gold1));
+  ok('a captain fighting alone gets no crew bonus', (await cap.evaluate(() => Crew.personal())) === capGold);
+  await cap.evaluate(() => BossArena.dismiss()); await mate.waitForTimeout(1500);
+
+  /* ---- the story's own fight, joined by a pirate at the same step */
+  await mate.evaluate(() => { Story.st().ch = 3; });
+  await cap.evaluate(() => { Story.st().ch = 3; Extras.open('storyduel'); }); await shield(cap);
+  await mate.waitForSelector('#coopInvite', { timeout: 8000 }).catch(() => { });
+  await mate.getByText('JOIN FIGHT').tap(); await shield(mate); await mate.waitForTimeout(1500);
+  ok('a story fight can be joined', (await arena(mate)).role === 'guest');
+  await cap.evaluate(() => BossArena.arenaHit(999)); await mate.waitForTimeout(2000);
+  ok('the joiner at that step gets the story credit', await mate.evaluate(() => Story.st().won === 1));
+  for (const pg of [cap, mate]) await pg.evaluate(() => { BossArena.dismiss(); });
+  await mate.waitForTimeout(1500);
+  await cap.evaluate(() => { Extras.close(); Game.g.state = 'play'; Game.g.mode = 'sail'; });
+
+  /* ---- a beast hunt for two */
+  await cap.evaluate(() => {
+    Extras.register('t2', { open: () => Minigame.openBoss({ variant: 'gilded', region: 'ancient', reward: 55, hunt: { key: 'x', kind: 'crab', name: 'ARMORED CRAB', hp: 3 }, onClose: () => Extras.close() }) });
+    Extras.open('t2');
+  });
+  await shield(cap);
+  await mate.waitForSelector('#coopInvite', { timeout: 8000 }).catch(() => { });
+  await mate.getByText('JOIN FIGHT').tap(); await shield(mate); await mate.waitForTimeout(2500);
+  let hh = await arena(cap), hg = await arena(mate);
+  ok('a hunt can be joined and the beast is tougher', hg.role === 'guest' && hh.max === 45 && hg.max === 45 && Math.hypot(hh.bx - hg.bx, hh.by - hg.by) < 40, JSON.stringify({ hh, hg }));
+  await shot(mate, 'hunt-together');
+  await mate.evaluate(() => BossArena.coop.damage(999, {})); await mate.waitForTimeout(2000);
+  ok('the guest can finish the beast off', (await arena(cap)).hit && (await arena(mate)).hit);
+  for (const pg of [cap, mate]) await pg.evaluate(() => { BossArena.dismiss(); });
+  await mate.waitForTimeout(1500);
+
   ok('and both are back at sea', await mate.evaluate(() => Game.g.state === 'play' && Coop.role() === '') && await cap.evaluate(() => Game.g.state === 'play' && Coop.role() === ''));
 
   /* the captain closes the game: the charted route keeps the guest moving */
@@ -296,6 +338,8 @@ for (const v of [{ n: '390x844', width: 390, height: 844 }, { n: '844x390', widt
   await mate.evaluate((to) => { Game.g.state = 'play'; Expedition.startCourse(to); }, to);
   await mate.waitForTimeout(2500);
   ok('a guest sets the next course', srv.members.cap.voyage.status === 'sailing' && srv.members.cap.voyage.id !== closed.id, JSON.stringify(srv.members.cap.voyage && srv.members.cap.voyage.status));
+  ok('a crew-set voyage can be attacked and keeps the captain\'s bonus', 'encounter' in srv.members.cap.voyage && srv.members.cap.voyage.payMult >= 1, JSON.stringify(srv.members.cap.voyage.payMult));
+  srv.members.cap.voyage.encounter = null;
   const h = await pos(mate); await mate.waitForTimeout(6000); const i = await pos(mate);
   ok('and the ship sails it', Math.hypot(i.x - h.x, i.y - h.y) > 30, JSON.stringify({ h, i }));
 

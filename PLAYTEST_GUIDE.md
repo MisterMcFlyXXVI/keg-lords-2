@@ -3,7 +3,7 @@
 **Play:** https://keg-lords.vercel.app (iPhone: open in Safari, Share, Add to Home Screen, then play from that icon).
 This is a small trusted-friends beta. Things will be rough, and your feedback is the point.
 
-## Get the latest build (v273 or newer)
+## Get the latest build (v274 or newer)
 1. Open the game while online and wait about 10 seconds.
 2. If **NEW CHARTS ASHORE** appears, tap **UPDATE NOW**.
 3. If it does not, swipe the app closed, reopen it, wait, then close and reopen once more.
@@ -36,7 +36,7 @@ This is a small trusted-friends beta. Things will be rough, and your feedback is
 8. Sea fights aboard: when the SOS shows, each of you taps it and picks a station. The enemy is tougher with more fighters. If nobody fights for 10 minutes, the ship slips away with no reward and no loss.
 9. One helm: when no course is set, press sails to take a free helm; furl and leave it for a few seconds to give it up.
 10. Course lock: a captain with guests taps their own card in the crew list to lock. Guests then cannot set or cancel the course or take the helm.
-11. Captain fights ashore: when someone on your ship starts one, the rest get JOIN FIGHT. The captain boss is tougher for each pirate. If you go down, a crewmate revives you by standing next to you.
+11. Fights ashore (captain bosses and beast hunts): when someone on your ship starts one, the rest get JOIN FIGHT. The foe is tougher for each pirate. Everyone aboard is paid the reward on a win; those who fought together get a 25% bonus. If you go down, a crewmate revives you by standing next to you.
 
 ## Known rough edges
 - iPhone Safari can hold an old build; see the steps above.
