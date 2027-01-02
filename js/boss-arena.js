@@ -1331,7 +1331,7 @@
     var region = opts.region || 'shore';
     var biome = opts.biome && BIOMES[opts.biome] ? opts.biome : biomeOf(region);
     var gun = readGun();
-    var floorId = ArenaFloors.pick(variant, opts.hunt, opts.layout), floor = ArenaFloors.get(floorId);
+    var floorId = opts.floorId || ArenaFloors.pick(variant, opts.hunt, opts.layout), floor = ArenaFloors.get(floorId);
     AR.W = floor.w; AR.H = floor.h;
     A = {
       floorId: floorId, floor: floor, cam: { x: 0, y: 0 },
@@ -1357,6 +1357,7 @@
       A.props = A.props.filter(function (p) { return p.type === 'pillar' || isWood(p.type); });
     }
     A.cam = camGoal();
+    if (window.Coop) Coop.opened(A);
     return A;
   }
   function setupProps() {
@@ -1619,6 +1620,7 @@
     A.bullets.push(o); return true;
   }
   function rollNow(dx, dy) {
+    if (A && A.hero.down) return false;
     if (!A || A.phase !== 'play') return false;
     var h = A.hero, b = A.boss;
     if (h.roll > 0 || h.rollCd > 0) return false;
@@ -1637,6 +1639,7 @@
     h.reloading = g.reload + 0.15; sfx('clunk');
   }
   function tryShoot() {
+    if (A && A.hero.down) return false;
     if (!A || A.phase !== 'play') return false;
     var h = A.hero, g = A.gun;
     if (h.roll > 0 || h.gunCd > 0 || h.reloading > 0) return false;
@@ -1658,6 +1661,7 @@
     return true;
   }
   function slashPress() {
+    if (A && A.hero.down) return false;
     if (!A || A.phase !== 'play') return false;
     var h = A.hero, b = A.boss;
     if (h.roll > 0 || h.slashCd > 0) return false;
@@ -1789,7 +1793,7 @@
     return n % 3 === 0 ? 'pulse' : (n % 2 ? 'curtain' : 'burst');
   }
   function startAttack(kind) {
-    var b = A.boss, h = A.hero, d = DANGER();
+    var b = A.boss, h = foeTarget(), d = DANGER();
     if (!TELE_DUR[kind]) kind = 'tri';
     b.state = 'telegraph'; b.atk = kind; b.stT = 0; b.teleDur = TELE_DUR[kind]; b.recover = 0;
     var aim = Math.atan2(h.y - b.y, h.x - b.x), cx = b.x, cy = b.y - 16;
@@ -1833,7 +1837,8 @@
       b.x = tl.tx; b.y = tl.ty; b.flash = 0.05;
       addDecal('ink', b.x, b.y + 2, { r: 15 });
       for (var w2 = 0; w2 < 14; w2++) A.trail.push({ x: b.x + (RND() - 0.5) * 20, y: b.y - 12 - RND() * 30, t: 0, life: 0.5, c: w2 % 2 ? '#6a3f8a' : '#c79aff' });
-      startAttack('twin'); return;
+      if (A.coop !== 'guest') startAttack('twin');
+      return;
     }
     if (tl.kind === 'scythe') {
       var n2 = A.variant === 'shadow' && b.phase >= 2 ? 9 : 7;
@@ -1895,6 +1900,8 @@
     if (!A || A.phase !== 'play') return 0;
     var b = A.boss; if (b.hp <= 0) return 0;
     n = Math.max(1, Math.round(n || 1));
+    /* a joining pirate's hits are counted by whoever started the fight */
+    if (A.coop === 'guest') { Coop.hit(n, o); b.flash = 0.04; A.stats.dealt += n; tag(b.x + (RND() - 0.5) * 14, b.y - 62, o.txt || ('' + n), 'bone'); sfx('hit'); return n; }
     var mult = 1;
     if (b.state === 'stagger') mult *= 1.75;
     else if (b.state === 'recover') mult *= 1.25;
@@ -1931,7 +1938,7 @@
         var da = d0 / 22 * Math.PI * 2, ds = 40 + RND() * 70;
         addPart(AR.X + AR.W / 2 + Math.cos(da) * 60 * RND(), AR.Y + AR.H / 2 + Math.sin(da) * 30 * RND(), Math.cos(da) * ds, Math.sin(da) * ds * 0.5 - 30, { col: dcols[d0 % dcols.length], g: 150, life: 0.5 + RND() * 0.3, s: d0 % 2 ? 2 : 1 });
       }
-      var dropped = dropKegs(2);
+      var dropped = A.coop === 'guest' ? 0 : dropKegs(2);
       if (dropped) tag(b.x, b.y - 88, 'POWDER KEGS INCOMING', 'brass');
       if (A.variant === 'gilded') {
         b.armorMax = 16; b.armor = 16;
@@ -1973,7 +1980,7 @@
   }
   function hurtHero(dmg, ang, why) {
     var h = A.hero;
-    if (!A || A.phase !== 'play' || h.iframe > 0 || h.inv > 0) return false;
+    if (!A || A.phase !== 'play' || h.down || h.iframe > 0 || h.inv > 0) return false;
     h.hp = Math.max(0, h.hp - dmg); h.inv = 1.05; h.flash = 0.25;
     h.kx += Math.cos(ang) * 108; h.ky += Math.sin(ang) * 108;
     A.stats.hitsTaken++; A.stats.hits++;
@@ -1981,6 +1988,7 @@
     tag(h.x, h.y - 44, '-' + dmg, 'red');
     for (var i = 0; i < 10; i++) addPart(h.x, h.y - 14, (RND() - 0.5) * 140, -30 - RND() * 80, { col: i % 2 ? '#b04a3c' : '#fff6d8', g: 160, life: 0.45, s: 2 });
     sfx('error');
+    if (h.hp <= 0 && window.Coop && Coop.fell(A)) { tag(h.x, h.y - 56, 'DOWN!', 'red'); return true; }
     if (h.hp <= 0) { defeat(why === 'KEG BLAST' ? 'CAUGHT IN THE BLAST.' : 'THE CAPTAIN KEEPS THE DECK.'); return true; }
     return true;
   }
@@ -2035,6 +2043,7 @@
       h.reloading -= dt;
       if (h.reloading <= 0) { h.reloading = 0; g.ammo = g.maxAmmo; sfx('ui'); }
     }
+    if (h.down) { h.moving = false; h.roll = 0; return; }
     if (Math.abs(h.kx) + Math.abs(h.ky) > 1) {
       slideMove(h, h.kx * dt, h.ky * dt);
       var kf = Math.pow(0.0005, dt); h.kx *= kf; h.ky *= kf;
@@ -2092,7 +2101,8 @@
   }
   function updateBoss(dt) {
     if (A.hunt) { updateBeast(dt); return; }
-    var b = A.boss, h = A.hero, d = DANGER();
+    if (A.coop === 'guest') { A.boss.flash = Math.max(0, A.boss.flash - dt); A.boss.anim += dt; return; }
+    var b = A.boss, h = foeTarget(), d = DANGER();
     b.flash = Math.max(0, b.flash - dt); b.weakT = Math.max(0, b.weakT - dt);
     if (b.reveal > 0) b.reveal = Math.max(0, b.reveal - dt * 0.4);
     b.anim += dt;
@@ -2137,7 +2147,7 @@
       var ch = b.charge; if (!ch) { b.state = 'idle'; b.cd = 0.6; return; }
       var slammed = stepFoe(b, Math.cos(ch.ang) * ch.spd * dt, Math.sin(ch.ang) * ch.spd * dt, [20, 24, 30]);
       if (Math.floor(b.stT * 60) % 2 === 0) A.trail.push({ x: b.x + (RND() - 0.5) * 14, y: b.y - 8 - RND() * 18, t: 0, life: 0.35, c: d.b });
-      if (!ch.hit && Math.hypot(h.x - b.x, h.y - b.y) < 20 && h.iframe <= 0 && h.inv <= 0) { ch.hit = true; hurtHero(2, ch.ang, 'CHARGE'); }
+      var own = A.hero; if (!ch.hit && Math.hypot(own.x - b.x, own.y - b.y) < 20 && own.iframe <= 0 && own.inv <= 0) { ch.hit = true; hurtHero(2, ch.ang, 'CHARGE'); }
       for (var pi = 0; pi < A.props.length; pi++) {
         var pr = A.props[pi]; if (!pr.alive) continue;
         if (Math.abs(pr.x - b.x) < 18 + pr.hx && Math.abs(pr.y - b.y) < 16 + pr.hy) {
@@ -2368,6 +2378,7 @@
     if (A.buf.roll > 0) { A.buf.roll -= dt; if (rollNow(0, 0)) A.buf.roll = 0; }
     if (A.buf.slash > 0) { A.buf.slash -= dt; if (slashPress()) A.buf.slash = 0; }
     updateHero(dt); updateCam(dt); updateBoss(dt); updateTele(dt); updateBullets(dt); updateHaz(dt); updateProps(dt); updatePickups(dt); updateFx(dt);
+    if (window.Coop) Coop.frame(A, dt);
     trim();
   }
   var LIMITS = { tele: 32, haz: 24, blasts: 12, pickups: 32, trail: 96, ghosts: 12 };
@@ -2983,7 +2994,8 @@
       if (bk.kind === 'wall') ents.push({ y: AR.Y + bk.y + 1, fn: function () { ctx.drawImage(wallSprite(bk), AR.X + bk.x, AR.Y + bk.y - LIFT); } });
     });
     ents.push({ y: A.boss.y, fn: function () { drawBossSprite(ctx); } });
-    ents.push({ y: A.hero.y, fn: function () { drawHeroSprite(ctx); } });
+    ents.push({ y: A.hero.y, fn: function () { if (A.hero.down) drawDown(ctx, A.hero.x, A.hero.y, A.hero.revive); else drawHeroSprite(ctx); } });
+    if (A.coop) Coop.allies().forEach(function (al) { ents.push({ y: al.y, fn: function () { drawAlly(ctx, al); } }); });
     ents.sort(function (a, b) { return a.y - b.y; });
     for (var e = 0; e < ents.length; e++) ents[e].fn();
     for (var t = 0; t < A.trail.length; t++) { var tr = A.trail[t]; var al = 1 - tr.t / tr.life; R(ctx, tr.c, Math.round(tr.x), Math.round(tr.y), al > 0.6 ? 3 : 2, 2); }
@@ -2997,6 +3009,24 @@
     }
   }
   function hudX(f) { return f.portrait ? 0 : f.mobile ? Math.round((f.vw - 480) / 2) : f.ox; }
+  /* a fallen pirate: a brass ring to stand in, filling as the revive runs */
+  function drawDown(ctx, x, y, prog) {
+    ring(ctx, x, y - 2, 15, 13, '#d4a84f');
+    R(ctx, OUT, x - 9, y - 8, 19, 8); R(ctx, '#b04a3c', x - 8, y - 7, 17, 6); R(ctx, '#efe3c6', x + 5, y - 7, 4, 6);
+    if (prog > 0) { R(ctx, OUT, x - 11, y - 20, 22, 5); R(ctx, '#efe3c6', x - 10, y - 19, Math.min(20, prog * 10), 3); }
+    text(ctx, 'DOWN', Math.round(x), Math.round(y - 32), { color: 'red', align: 'center', shadow: 'dark' });
+  }
+  function drawAlly(ctx, al) {
+    if (al.down) { drawDown(ctx, al.x, al.y, 0); }
+    else {
+      var art = heroArt(), img = rimmed(art[al.roll ? 2 : 0]);
+      footShadow(ctx, al.x, al.y + 1, 9, 3);
+      if (al.face < 0) { ctx.save(); ctx.translate(Math.round(al.x) * 2, 0); ctx.scale(-1, 1); ctx.drawImage(img, Math.round(al.x - 16), Math.round(al.y - 36)); ctx.restore(); }
+      else ctx.drawImage(img, Math.round(al.x - 16), Math.round(al.y - 36));
+    }
+    text(ctx, String(al.name).slice(0, 10), Math.round(al.x), Math.round(al.y - 46), { color: 'teal', align: 'center', shadow: 'dark' });
+  }
+  function foeTarget() { return window.Coop && A.coop ? Coop.target(A) : A.hero; }
   function drawHud(ctx, ox, oy) {
     var hr = hudRects(), h = A.hero, b = A.boss, g = A.gun;
     ctx.save(); ctx.translate(ox, oy);
@@ -3452,6 +3482,7 @@
   function arenaSlash() { if (A && A.phase === 'play') slashPress(); return info(); }
 
   window.BossArena = {
+    coop: { damage: damageBoss, phase: enterPhase, win: victory, lose: defeat, hurt: hurtHero },
     open: open, close: close, update: update, draw: draw, aims: aims, info: info,
     releaseInput: releaseInput, tap: tap, pressA: pressA, pressB: pressB, pressSlash: pressSlash, leave: leave, dismiss: dismiss,
     state: function () { return A; }, active: function () { return !!(A && A.active); },

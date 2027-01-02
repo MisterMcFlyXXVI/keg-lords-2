@@ -201,6 +201,61 @@ for (const v of [{ n: '390x844', width: 390, height: 844 }, { n: '844x390', widt
   await shot(late, 'crew-list-full');
   ok('the server rule refuses a second guest', await late.evaluate(() => Crew.joinShip('cap').then(() => false, (e) => e.message === 'THAT SHIP IS FULL')));
 
+  /* ---- a captain fight on the island, crew joining in */
+  const fight = (pg) => pg.evaluate(() => {
+    Extras.register('t', { open: () => Minigame.openBoss({ variant: 'gilded', region: 'ancient', biome: 'ancient', name: 'THE SKELLY CAPTAIN', reward: 100, onClose: () => Extras.close() }) });
+    Extras.open('t');
+  });
+  const arena = (pg) => pg.evaluate(() => { const A = BossArena.state(); return A && { active: A.active, phase: A.phase, role: Coop.role(), allies: Coop.allies().length, hp: A.boss.hp, max: A.boss.maxHp, bx: A.boss.x, by: A.boss.y, floor: A.floorId, hero: A.hero.hp, down: !!A.hero.down, msg: A.msg, hit: A.hit }; });
+  const shield = (pg) => pg.evaluate(() => { BossArena.state().hero.inv = 9999; });
+  const gold0 = await mate.evaluate(() => Crew.personal());
+  await fight(cap); await shield(cap);
+  await mate.waitForSelector('#coopInvite', { timeout: 8000 }).catch(() => { });
+  const btns = await mate.$$eval('#coopInvite button', (l) => l.map((b) => b.getBoundingClientRect().height));
+  ok('a crewmate aboard is invited into the fight', btns.length === 2 && btns.every((h) => h >= 44), JSON.stringify(btns));
+  ok('someone not aboard is not', await late.evaluate(() => !document.getElementById('coopInvite')));
+  await shot(mate, 'fight-invite');
+  await mate.getByText('JOIN FIGHT').tap(); await shield(mate); await mate.waitForTimeout(2000);
+  let hs = await arena(cap), gs = await arena(mate);
+  ok('they stand in the same arena', hs.role === 'host' && gs.role === 'guest' && hs.floor === gs.floor && hs.allies === 1 && gs.allies === 1, JSON.stringify({ hs, gs }));
+  ok('the captain is tougher for two', hs.max === 144 && gs.max === 144, JSON.stringify({ hs, gs }));
+  ok('both see her in the same place', Math.hypot(hs.bx - gs.bx, hs.by - gs.by) < 40, JSON.stringify({ hs, gs }));
+  ok('only the fight\'s own thumb controls show', await mate.evaluate(() => ['dpad', 'abtns'].every((id) => getComputedStyle(document.getElementById(id)).display === 'none')));
+  await shot(mate, 'fight-together'); await shot(cap, 'fight-together-host');
+  await mate.evaluate(() => BossArena.coop.damage(20, {})); await mate.waitForTimeout(1200);
+  const after = await arena(cap);
+  ok('the guest\'s hits count', after.hp <= hs.hp - 20 && (await arena(mate)).hp === after.hp, JSON.stringify({ before: hs.hp, after: after.hp }));
+  const tele = await mate.evaluate(async () => { for (let i = 0; i < 40; i++) { const A = BossArena.state(); if (A.tele.length || A.bullets.some((b) => !b.friendly)) return true; await new Promise((r) => setTimeout(r, 200)); } return false; });
+  ok('the guest sees her attacks', tele);
+  /* the guest goes down, the host walks over and stands by */
+  await mate.evaluate(() => { const h = BossArena.state().hero; h.inv = 0; h.iframe = 0; h.hp = 1; BossArena.coop.hurt(1, 0, 'SHOT'); h.inv = 9999; });
+  await mate.waitForTimeout(600);
+  ok('a downed pirate is not out of the fight', (await arena(mate)).down && (await arena(mate)).phase === 'play' && (await arena(cap)).phase === 'play');
+  await shot(mate, 'fight-down');
+  for (let i = 0; i < 14; i++) {
+    const at = await mate.evaluate(() => ({ x: BossArena.state().hero.x, y: BossArena.state().hero.y }));
+    await cap.evaluate((at) => { const h = BossArena.state().hero; h.x = at.x + 8; h.y = at.y; }, at);
+    await mate.waitForTimeout(250);
+  }
+  gs = await arena(mate);
+  ok('standing by them revives them', !gs.down && gs.hero === 3, JSON.stringify(gs));
+  await cap.evaluate(() => BossArena.arenaHit(999)); await mate.waitForTimeout(1500);
+  hs = await arena(cap); gs = await arena(mate);
+  ok('victory reaches both, and the joiner is paid', hs.hit && gs.hit && gs.phase === 'done' && (await mate.evaluate(() => Crew.personal())) - gold0 === 100, JSON.stringify({ hs, gs, paid: (await mate.evaluate(() => Crew.personal())) - gold0 }));
+  for (const pg of [cap, mate]) await pg.evaluate(() => BossArena.dismiss());
+  await mate.waitForTimeout(1500);
+  /* a second fight, lost together */
+  await fight(cap); await shield(cap);
+  await mate.waitForSelector('#coopInvite', { timeout: 8000 }).catch(() => { });
+  await mate.getByText('JOIN FIGHT').tap(); await mate.waitForTimeout(1500);
+  for (const pg of [mate, cap]) { await pg.evaluate(() => { const h = BossArena.state().hero; h.inv = 0; h.iframe = 0; h.hp = 1; BossArena.coop.hurt(1, 0, 'SHOT'); }); await pg.waitForTimeout(900); }
+  await mate.waitForTimeout(1200);
+  hs = await arena(cap); gs = await arena(mate);
+  ok('with everyone down the fight is lost for both', hs.phase === 'done' && !hs.hit && gs.phase === 'done' && !gs.hit, JSON.stringify({ hs, gs }));
+  for (const pg of [cap, mate]) await pg.evaluate(() => BossArena.dismiss());
+  await mate.waitForTimeout(1500);
+  ok('and both are back at sea', await mate.evaluate(() => Game.g.state === 'play' && Coop.role() === '') && await cap.evaluate(() => Game.g.state === 'play' && Coop.role() === ''));
+
   /* the captain closes the game: the charted route keeps the guest moving */
   await cap.close();
   const d = await pos(mate); await mate.waitForTimeout(6000); const e = await pos(mate);

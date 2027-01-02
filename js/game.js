@@ -1472,7 +1472,8 @@
   function syncTouchHud() {
     var xm = (G.state === 'extra' && window.Extras && Extras.current) ? Extras.current() : null;
     var cut = cutsceneNow();
-    var hide = cut || castoffNow() || G.mode === 'diorama' || G.state === 'title' || G.state === 'pirates' || G.state === 'shop' || G.state === 'tavern' ||
+    /* a boss arena draws its own thumb controls, whoever is hosting it */
+    var hide = cut || castoffNow() || !!(window.BossArena && BossArena.active()) || G.mode === 'diorama' || G.state === 'title' || G.state === 'pirates' || G.state === 'shop' || G.state === 'tavern' ||
       G.state === 'map' || G.state === 'deck' || G.state === 'voyage' || G.state === 'crew' || G.state === 'tally' ||
       G.state === 'restore' || G.state === 'voyagelog' || G.state === 'dialog' ||
       G.state === 'commend' || G.state === 'emissary' || G.state === 'shipname' || G.state === 'arcscroll' ||

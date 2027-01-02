@@ -4,7 +4,8 @@
 (function () {
   'use strict';
   var STALE = 2500, IDLE = 6000;
-  var room = null, key = '', mine = false, idleAt = 0, other = null, shore = 0, parkAt = 0, moved = false;
+  var listeners = [];
+  var room = null, key = '', mine = false, idleAt = 0, other = null, shore = 0, parkAt = 0, ashoreAt = 0, moved = false;
 
   function now() { return Date.now(); }
   function game() { return window.Game && Game.g; }
@@ -21,7 +22,9 @@
   function remote() { return other && now() - other.at < STALE && !underway() ? other : null; }
 
   function got(event, d) {
-    if (!d || !d.id || d.id === Crew.me().id) return;
+    if (!d) return;
+    if (event.indexOf('f:') === 0) { listeners.forEach(function (fn) { fn(event, d); }); return; }
+    if (!d.id || d.id === Crew.me().id) return;
     if (event === 'ashore') { if (aboard() && d.id === aboard().owner) shore = now(); return; }
     if (event === 'free') { if (other && other.id === d.id) other = null; return; }
     if (event !== 'helm' || !isFinite(d.x) || !isFinite(d.y)) return;
@@ -96,7 +99,7 @@
       if (t - parkAt > 5000) { parkAt = t; park(); }
     }
     var captainSide = !aboard();
-    if (captainSide && g.mode !== 'sail') room.send('ashore', { id: me.id });
+    if (captainSide && g.mode !== 'sail' && t - ashoreAt > 900) { ashoreAt = t; room.send('ashore', { id: me.id }); }
     if (mine || (captainSide && holding() && !remote() && !underway())) {
       room.send('helm', { id: me.id, name: me.name, x: Math.round(g.sloop.x), y: Math.round(g.sloop.y), angle: +(+g.sloop.angle || 0).toFixed(3) });
     }
@@ -119,6 +122,10 @@
   window.Helm = {
     mine: function () { return mine; },
     holder: function () { var r = remote(); return r ? r.name : ''; },
-    take: take, blocked: blocked, follow: follow
+    take: take, blocked: blocked, follow: follow,
+    /* the same room carries co-op fights */
+    crewed: function () { return !!ownerId(); },
+    on: function (fn) { listeners.push(fn); },
+    send: function (event, data) { if (!room) return false; data.id = data.id || Crew.me().id; return room.send(event, data); }
   };
 })();
